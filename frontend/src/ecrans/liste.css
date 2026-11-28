@@ -51,8 +51,8 @@
 .champ-recherche .champ { margin: 0; }
 .champ-recherche .champ > .lib-champ { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
 .champ-recherche textarea { min-height: 34px; height: 34px; padding: 6px 10px 6px 34px; font: var(--t-14)/20px var(--police-texte); resize: none; overflow-wrap: anywhere; }
-.recherche .actions { margin: 0; }
-.recherche .actions .bouton { min-height: 34px; }
+.recherche .actions { margin: 0; flex: 0 0 auto; }
+.recherche .actions .bouton { min-height: 34px; white-space: nowrap; }
 
 /* Forms in a line, in a section of E-6 */
 .formulaire-ligne { display: flex; gap: var(--e-2); align-items: flex-end; flex-wrap: wrap; margin: var(--e-4) 0 0; }
