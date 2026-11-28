@@ -109,7 +109,15 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
 
     await page.setViewportSize({ width: 390, height: 844 });
     const g = form.getByRole('group', { name: 'Étoile' });
-    const [classe, curseur, couleur] = [await g.getByLabel('Classe').boundingBox(), await g.locator('input[type=range]').boundingBox(), await g.getByLabel('Couleur').boundingBox()];
+    const mesure = async () => [await g.getByLabel('Classe').boundingBox(), await g.locator('input[type=range]').boundingBox(), await g.getByLabel('Couleur').boundingBox()];
+    // The layout reflows after the viewport change: wait (on the page) for the stack before measuring.
+    await page.waitForFunction(() => {
+      const gr = document.querySelector('[role=group][aria-label="Étoile"]');
+      const r = (e: Element | null) => e?.getBoundingClientRect();
+      const [cl, cu, co] = [r(gr?.querySelector('select') ?? null), r(gr?.querySelector('input[type=range]') ?? null), r(gr?.querySelector('input[type=text], input:not([type])') ?? null)];
+      return window.innerWidth === 390 && !!cl && !!cu && !!co && cu.y >= cl.y + cl.height - 1 && co.y >= cu.y + cu.height - 1;
+    }, undefined, { timeout: 10000 }).catch(() => undefined);
+    const [classe, curseur, couleur] = await mesure();
     assert.ok(curseur.y >= classe.y + classe.height - 1 && couleur.y >= curseur.y + curseur.height - 1, 'les trois champs sont empilés à 390 px');
     assert.ok(classe.x + classe.width <= 391 && couleur.x + couleur.width <= 391, 'rien ne déborde');
     await page.screenshot({ path: `${SHOTS}/forme-390.png`, fullPage: true });
