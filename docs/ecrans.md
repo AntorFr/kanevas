@@ -5289,7 +5289,7 @@ by the guardian and the visual review (the epic's decision above). Details of th
   the message and the button « Afficher les éléments du système », which brings the row back and removes the parameter; reloading the page with the parameter keeps the box ticked.
 - **Criteria (other cases).** *No system attached*: the search « pisto » shows no checkbox and no pastille. *Player mode* (Antor GM): the same rows, pastille and box as Léa's.
   *E-8*: on the list of « Objet », the box ticked removes « Pistolet laser », keeps « Fusil à pompe » (« Personnalisé »), « Effacer les filtres » unticks it and clears the parameter,
-  and the tree view gives way to the flat list while it is on. *Box ticked in a universe whose only objects are elements*: the message, the button and (GM) « Nouveau objet ».
+  and the tree view gives way to the flat list while it is on. *Box ticked in a universe whose only objects are elements*: the message, the button and (GM) « Nouvel objet ».
   *Offline or error with the box ticked*: the screen's own text, the box stays ticked, « Réessayer » replays with the filter. *System name of 60 characters*: cut with « … », tooltip complete.
   *390 px*: the pastille wraps under the title, the box does not overflow.
 
