@@ -137,6 +137,11 @@ export function ListeRecherche({ universId, type, recherche, onRecherche, sousTy
               Effacer la recherche
             </Bouton>
           )}
+          {sansSysteme && onToutEffacer && (
+            <Bouton variante="fantome" icone={X} onClick={onToutEffacer}>
+              Effacer les filtres
+            </Bouton>
+          )}
           {bascule}
         </div>
         {onSansSysteme && (
