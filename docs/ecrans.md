@@ -5420,3 +5420,31 @@ Mockup: `docs/maquettes/e09-personnalisation.html` (the element with its button,
 
 *Components (verdict of the design-system guardian, `kanevas-systemes-jeu-surcharge`).* Existing, eight: `Pastille` (`accent`, Lucide icon 12 px), `Bouton` (primary, danger, ghost), `BoiteDialogue` (danger, 36 px icon pastille, body scrolling under 760 px), `Menu`, `Toast`, `Champ` states, `Chargement`, `ErreurChargement`. New, one, which is only a text-rendering function: the count sentence of `FenetreCopies`; no token is created. `MarquePersonnalise`, `BoutonPersonnaliser`, `FenetreRevenir` and `FenetreCopies` live under `frontend/src/ecrans/fiche/`, not in `ui/`. Errors are inline with `role="alert"`; the read-only reminder is no full-width `Bandeau`. The charte gets one line in § 4.
 
+
+## Screen details for `kanevas-agentique` (framing, 2026-11-28)
+
+| Screen | Reached from | Serves | Journeys |
+|---|---|---|---|
+| **E-39 Library of agentic elements** | E-5 Administration (« Bibliothèque agentique »), `/administration/bibliotheque` | read-only list of every element: kind, origin, what it does, where it is active | P-37, P-39 |
+
+**Format.** Web, desktop first, phone readable; the layout of E-5 (admin sidebar « Administration », no universe navigation). Mockup: `docs/maquettes/e39-bibliotheque-agentique.html`.
+
+### E-39 Library of agentic elements (administrator)
+- **Roles.** Instance administrator: reads. Everyone else (GM, player, a user with no role): « Page introuvable. » — hidden, the address answers like an unregistered path (the guard of `/api/instance`, AD-86). There is **no** button to add, modify, import or withdraw: the page says in a note « L'ajout, la modification et l'import se font par l'API ou le MCP. » (B-144).
+- **Content.** Filters « Sorte » (all, instruction, skill, agent) and « Origine » (all, livré, ajouté). A table, one row per element: name, kind, origin badge (« Livré » / « Ajouté »), scope (« Globale » / « Non globale »), and **« Actif dans »**: « Partout »; « Là où l'outil <nom> est activé »; or the chips of its imports (universe names, and system names with « <n> univers »); « Nulle part » for an added, non-global, never-imported element. Selecting a row opens a panel beside the table: description, the body rendered (`rendreMarkdown`, nature `texte`), for an agent the tools it may use, the creation and modification dates.
+- **States.**
+
+| State | What the administrator sees | Can do |
+|---|---|---|
+| Loading | « Chargement de la bibliothèque… » in the list area | wait |
+| Empty (no added element) | the delivered ones are listed anyway; a line « Aucun élément ajouté. » under the filters | read |
+| Filter with no match | « Aucun élément ne correspond. » | clear filters |
+| Error | « Impossible de charger la bibliothèque. » | « Réessayer » |
+| Lost connection | the last list stays, banner « Connexion perdue. » | wait |
+| Refusal (not the administrator) | « Page introuvable. » (hidden) | « Mes univers » |
+| Long content | name truncated with its full text in the panel; body scrolls inside the panel; more than 12 chips fold into « + n autres » | open the panel |
+| Target gone | an import whose universe or system was deleted does not exist (B-148): never a stale chip | — |
+
+- **Criteria.** Given Antor (administrator) and a non-global skill imported in two universes, when he opens E-39, then the skill's row reads « Ajouté », « Non globale » and the two universe names under « Actif dans », and no add, edit or import button anywhere on the page. Given Léa, a player, when she types `/administration/bibliotheque`, then she sees « Page introuvable. » and nothing of the library (no count, no name). Given the delivered base instruction, then its row reads « Livré », « Globale », « Partout », and its panel shows its full text.
+- **Components** *(to settle with the design-system guardian when the slice designs the screen; no new one expected)*: the table, badges, chips and side panel of E-5, E-18 and E-20.
+- **Reached by** the sidebar of E-5 and a link in E-5's panel list; also the address bar.

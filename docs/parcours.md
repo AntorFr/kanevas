@@ -1633,3 +1633,50 @@ Steps 4, 6, 7 and 8 of P-27 (the rest belongs to `elements`, `recherche`). What 
 - **Step 7** — a GM of the system deletes the element: the window says how many universes hold a copy, names those the account belongs to (never the others), and says the copies stay; afterwards each copy is an ordinary sheet, its history reads « devenue fiche ordinaire », and the universe loses nothing.
 - **Step 8** — detaching the universe from its system, or choosing another system for it, asks for a confirmation **when the universe holds copies** (it states how many); with none, the gesture is the one of today, no window. Attaching an unattached universe to a system never touches a copy (a copy only exists under a system).
 - **Failure paths.** A player: no button, and 403 by the route. A GM in player mode: no button, 403 `mode_joueur` by the route. The original deleted while the GM was reading it: « Page introuvable. » on the next read; pressing « Personnaliser » on an element deleted meanwhile: « Cet élément n'existe plus. » (nothing created). The copy already gone (another GM reverted): « Cette fiche n'est plus personnalisée. » and the screen shows the system's element. The E-14 and E-15 windows fail as their screens say (unreadable counts: nothing is sent; right lost: « Vous ne pouvez plus modifier cet univers. »).
+
+## `kanevas-agentique` — the library of agentic elements (framing, 2026-11-28)
+
+**Who.** The instance administrator (`parents` group, AD-86) curates a library of agentic elements; the assistant of every member of every universe (E-12) uses the ones that are active there. A GM or a player never edits the library and never sees it as a screen: they see its effect in the assistant's answers.
+
+**Vocabulary.** *Element* (« élément agentique »), of one of three *kinds*: **instruction** (a text added to the assistant's system prompt), **skill** (a named procedure the assistant reads when a request matches its description), **agent** (a named specialist the assistant hands a request to, with a list of tools it may use). *Global* = active everywhere. *Imported* = active only where the administrator imported it: a universe, or a game system (then in every universe attached to it). *Delivered* = shipped with the product, never editable; *added* = put in the library by the administrator.
+
+- **B-141** — One library holds every agentic element of the assistant, of three kinds: instruction, skill, agent. Each has a name (unique per kind, case-insensitive), a one-sentence description, a Markdown body, and — for an agent — the list of tools it may use. *(P-37, P-38, P-39)*
+- **B-142** — An element is active in a universe when it is global, **or** provided by a tool that is activated in that universe, **or** imported in that universe, **or** imported in the game system the universe is attached to. An added element that is not global and has no import is active nowhere. A global element cannot be imported. *(P-37, P-38)*
+- **B-143** — An element has an origin: **delivered** (the product ships it: the global instructions, and the elements a tool brings, active wherever that tool is activated with no separate import) or **added**. A delivered element is never modified, imported, withdrawn or made non-global: every attempt is refused. *(P-39)*
+- **B-144** — Adding, modifying, importing into a universe or a game system, withdrawing an import, and withdrawing an element are done **by the API or the MCP only, and only by the instance administrator**; nobody else, a GM included, can do any of them, and there is no editing from a screen. Reading the library is the administrator's too. *(P-37, P-39)*
+- **B-145** — The assistant of a member uses the elements active in the universe it serves: instructions shape its answers; it reads a skill when the request matches the skill's description; it hands a request to an agent when it fits. A skill or an agent **never widens the rights** of the member: the tools and the rights of the member's own assistant bound them. *(P-38)*
+- **B-146** — A library screen (E-39), for the administrator, lists every element with its kind, its origin, what it does (description and body) and **where it is active** (everywhere, with which tool, or the universes and game systems it is imported in). *(P-37, P-39)*
+- **B-147** — The administrator's access is the one access of the instance level: the administrator's session, or an API token of level `administrateur` (AD-sons-6, `kanevas-sons`); this epic adds no other. *(P-37)*
+- **B-148** — Withdrawing an added element removes its imports with it; deleting a universe or a game system removes the imports that target it. Neither touches any sheet, section or other element. *(P-37)*
+
+### P-37 — Add a skill from eneria and open it to two universes (administrator, on a laptop, with Claude Code and the MCP door)
+1. Antor, instance administrator, has an API token of level `administrateur` plugged into his Claude Code. He asks it to add eneria's « Préparation de séance » skill (`SKILL.md` of the `AntorFr/eneria` repository) to the library, not global — by the MCP tool `ajouter_element_agentique`.
+2. He opens the library (E-39): the skill is listed, kind « Skill », origin « Ajouté », « Active nulle part ».
+3. A GM of « Lame d'Ébène » asks her assistant (E-12) to prepare Saturday: nothing changes, the skill is inactive.
+4. Antor imports the skill into « Lame d'Ébène » and « Les Landes grises » (`importer_element`, once per target). E-39 now lists the two universes under « Actif dans ».
+5. **Moment fort** — the GM of « Lame d'Ébène » asks again: her assistant reads the skill and follows its procedure; the GM of « Les Landes grises » likewise; the GM of « Brume », a third universe, does not see it: her assistant never lists it.
+6. Later he imports the skill into a game system instead (« Stars Without Number »): every universe attached to it gets the skill.
+- **Failure paths.** A non-administrator token (even `ecriture`): 403 `niveau_insuffisant`, no tool listed. A GM calling the route: « Page introuvable. » (hidden, like `/api/instance`). A name already taken in the kind: refused `nom_pris`. A `SKILL.md` with no name or description: refused `contenu_invalide`. Importing into a universe that does not exist: `introuvable`. The skill modified by the administrator while the model reads it: the next request uses the new body.
+
+### P-38 — The assistant uses what is active (GM, Friday evening, at a desk)
+1. Mira, GM of « Lame d'Ébène », opens the assistant (E-12) and writes « prépare la séance de samedi ».
+2. The server builds the assistant's prompt from the elements active in her universe (B-142): the global instructions, the instructions imported there, then one line (name and description) per active skill and agent.
+3. The assistant calls `lire_skill` on « Préparation de séance », then works as it says, with the tools Mira's own assistant has.
+4. **Moment fort** — for the faction round, it calls `demander_a_agent` on « Chef de faction » and shows its answer; the agent used only tools Mira can use.
+5. A player of the same universe asks the same: the skill is listed (it is active in the universe), the agent's tools are narrowed to the player's catalogue, so a GM-only tool is simply absent.
+- **Failure paths.** A skill withdrawn between the list and the read: the tool answers « Introuvable. » and the assistant says so. An agent that fails or times out: the fixed message « L'agent n'a pas répondu. », nothing is written. No element active: the assistant behaves as before, with its delivered base instruction only.
+
+### P-39 — Read the library and meet a delivered element (administrator)
+1. Antor opens « Administration » (E-5), then « Bibliothèque agentique » (E-39).
+2. He sees « Instruction de base » (delivered, global: « Active partout ») and an element a tool brings (« Carte spatiale — Lecture d'un système », delivered, « Active là où l'outil est activé »), with their text.
+3. **Moment fort** — he asks Claude Code to modify the base instruction: refused `element_livre`; the library is unchanged.
+4. He filters on « Ajouté » and opens an element to see where it is active.
+- **Failure paths.** Library unreadable: « Impossible de charger la bibliothèque. » with « Réessayer ». A GM or a player typing the address: « Page introuvable. ».
+
+### `kanevas-agentique` — out of scope
+- Editing, adding, importing or withdrawing **from a screen** (E-39 is read-only; B-144).
+- Any writer other than the instance administrator: a GM's own elements per universe, a player's.
+- Seeing the library or the active elements from a universe's settings (E-14), as a GM: the effect shows in the assistant, the list is the administrator's.
+- Porting what eneria's skills depend on: Python scripts, ElevenLabs, Codex. A skill is one Markdown text; auxiliary files of a skill directory are not imported.
+- Offering skills and agents through the MCP door to an external client (it has its own): they feed Kanevas's assistant only.
+- Activation by role (a skill for the GM and not the players), history or versions of an element, export.
