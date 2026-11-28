@@ -1353,7 +1353,7 @@ the lore and finds Éneria's bodies at their places with their illustrations. *F
    universes unchanged, and so will every universe she joins later.
 3. Léa changes the accesses and the permissions of her token (« Modifier les accès », E-23; she adds the Galaxie tool to a
    token that had « Contenu » alone): the pill goes, the value is
-   unchanged and her script keeps working with it. If she loses the value before copying it, there is no way to read it again: she revokes the
+   unchanged and her script keeps working with it. Later, her import script no longer needs content: she unchecks « Contenu », and the script gets 401 `jeton_invalide` on the content routes from its next request. The admin can do the same on **E-5**, which marks the token « Modifié par l'admin » on her page. If she loses the value before copying it, there is no way to read it again: she revokes the
    token (« Révoquer », confirmation) and creates another.
 4. Another token, forgotten by its owner, still works: the admin revokes it on **E-5** (confirmation naming
    the token and its owner); its owner then reads « Révoqué par l'admin » on E-23, and the script gets 401
