@@ -33,7 +33,7 @@ test('0055 : montée depuis 0054, la modification et la conception gardent leurs
   const avantK = db.prepare('SELECT * FROM swn_conceptions').get() as any;
   const avantV = versionsSource(db, 1);
 
-  assert.deepEqual(migrate(db), [55]);
+  assert.deepEqual(migrate(db), [55, 56, 57, 58]);
   assert.deepEqual(db.pragma('foreign_key_check'), []);
 
   assert.deepEqual(db.prepare('SELECT * FROM swn_catalogue_modifications').get(), { ...avantM, composants: 0, composants_par_classe: 0 });
