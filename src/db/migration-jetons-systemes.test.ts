@@ -1,5 +1,5 @@
-// Migration 0053 (AD-155, AD-systemes-api-4): `jetons_systemes`. The 0052 database is built by the test itself
-// (migrations ≤ 0052, then SQL rows in the former schema).
+// Migration 0057 (AD-155, AD-systemes-api-4): `jetons_systemes`. The 0056 database is built by the test itself
+// (migrations ≤ 0056, then SQL rows in the former schema).
 import assert from 'node:assert/strict';
 import { copyFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,15 +13,15 @@ const D = '2022-02-02T10:00:00.000Z';
 const FUTUR = '2999-01-01T00:00:00.000Z';
 const MAINTENANT = new Date('2023-01-01T00:00:00.000Z');
 
-test('0053 : un jeton de contenu, un d’outil et un révoqué restent lisibles, sans ligne de système', () => {
+test('0057 : un jeton de contenu, un d’outil et un révoqué restent lisibles, sans ligne de système', () => {
   const dir = mkdtempSync(join(tmpdir(), 'migration-jetons-systemes-'));
   try {
     const source = new URL('./migrations/', import.meta.url);
     for (const file of readdirSync(source)) {
-      if (/^\d{4}-.+\.sql$/.test(file) && Number(file.slice(0, 4)) <= 52) copyFileSync(new URL(file, source), join(dir, file));
+      if (/^\d{4}-.+\.sql$/.test(file) && Number(file.slice(0, 4)) <= 56) copyFileSync(new URL(file, source), join(dir, file));
     }
     const db = openDb(':memory:');
-    assert.equal(migrate(db, dir + '/').at(-1), 52);
+    assert.equal(migrate(db, dir + '/').at(-1), 56);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'jetons_systemes'").get().n, 0);
 
     db.prepare('INSERT INTO comptes (id, username, cree_le) VALUES (1, ?, ?)').run('ana', D);
@@ -40,7 +40,7 @@ test('0053 : un jeton de contenu, un d’outil et un révoqué restent lisibles,
     db.prepare("INSERT INTO jetons_outils (jeton_id, outil) VALUES (2, 'swn')").run();
     const avant = db.prepare('SELECT * FROM jetons_api ORDER BY id').all();
 
-    assert.deepEqual(migrate(db), [53, 54]);
+    assert.deepEqual(migrate(db), [57, 58]);
 
     assert.deepEqual(db.prepare('SELECT * FROM jetons_api ORDER BY id').all(), avant, 'no token row moves');
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM jetons_systemes').get().n, 0);

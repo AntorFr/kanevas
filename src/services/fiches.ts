@@ -44,7 +44,7 @@ import {
 export const LIMITE_LISTE = 100;
 
 interface FicheRow {
-  /** The element a copy customises (AD-153); absent on a base held short of 0054. */
+  /** The element a copy customises (AD-153); absent on a base held short of 0058. */
   surcharge_de?: number | null;
   id: number;
   univers_id: number;
@@ -755,7 +755,7 @@ function systemeDeUnivers(db: Db, universId: number): number {
   return u?.systeme_id ?? -1;
 }
 
-/** `surcharge_de` of a sheet; `null` when none (and on a base held short of 0054). */
+/** `surcharge_de` of a sheet; `null` when none (and on a base held short of 0058). */
 function ficheSurcharge(db: Db, ficheId: number): number | null {
   const r = db.prepare('SELECT * FROM fiches WHERE id = ?').get(ficheId) as { surcharge_de?: number | null } | undefined;
   return r?.surcharge_de ?? null;
@@ -763,7 +763,7 @@ function ficheSurcharge(db: Db, ficheId: number): number | null {
 
 /** The system whose hidden space is this universe row (AD-151), `null` for a real universe. */
 function systemeDeEspace(db: Db, universId: number): { id: number; nom: string } | null {
-  // `SELECT *`: a base held short of 0052 (the migration tests seed an old schema) has no space column.
+  // `SELECT *`: a base held short of 0056 (the migration tests seed an old schema) has no space column.
   const u = db.prepare('SELECT * FROM univers WHERE id = ?').get(universId) as { espace_systeme_id?: number | null } | undefined;
   if (u?.espace_systeme_id == null) return null;
   return (db.prepare('SELECT id, nom FROM systemes_jeu WHERE id = ?').get(u.espace_systeme_id) as { id: number; nom: string } | undefined) ?? null;
@@ -1183,7 +1183,7 @@ function conditionElements(
   const where = ['f.univers_id = ?'];
   const params: (string | number)[] = [e.espaceId];
   // An element the universe has customised is listed through its copy, once (AD-surcharge-2). A base held short of
-  // 0054 has no column, hence no copy to hide.
+  // 0058 has no column, hence no copy to hide.
   if (colonneSurcharge(db)) {
     where.push('NOT EXISTS (SELECT 1 FROM fiches c WHERE f.id = c.surcharge_de AND c.univers_id = ?)');
     params.push(universId);

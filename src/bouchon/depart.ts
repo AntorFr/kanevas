@@ -91,7 +91,7 @@ export function semerBouchon(db: Db): boolean {
       (c) => c.name === 'espace_systeme_id',
     );
     const element = (sid: number, acteur: number, type: string, noms: string[]) => {
-      if (!espaces) return; // a base held short of 0052: the migration creates the spaces, the elements come later
+      if (!espaces) return; // a base held short of 0056: the migration creates the spaces, the elements come later
       const espace = (db.prepare('SELECT id FROM univers WHERE espace_systeme_id = ?').get(sid) as { id: number }).id;
       db.prepare("INSERT OR IGNORE INTO membres (univers_id, compte_id, role) VALUES (?, ?, 'mj')").run(espace, acteur);
       for (const titre of noms) {
@@ -110,7 +110,7 @@ export function semerBouchon(db: Db): boolean {
     ]));
     elements.push(() => element(cof.id, id.antor, 'objet', ['Lame grise', 'Sceau de Val-Fortin']));
     // `kanevas-systemes-jeu-api-ecran`: a system attached to no universe, of which Antor is a GM (E-23, « Écriture »
-    // offered). Written with the elements: a base held short of 0052 has no space, hence no GM of a system.
+    // offered). Written with the elements: a base held short of 0056 has no space, hence no GM of a system.
     elements.push(() => {
       if (!espaces) return;
       const swn = creerSysteme(db, id.antor, { nom: 'Stars Without Number' });

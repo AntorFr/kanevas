@@ -508,7 +508,7 @@ function inserer(
     }
     // The column defaults to 1: only a token without content says so.
     if (!contenu) db.prepare('UPDATE jetons_api SET contenu = 0 WHERE id = ?').run(lastInsertRowid);
-    // A token with no system reads no table of systems (the seed also runs on bases older than 0053).
+    // A token with no system reads no table of systems (the seed also runs on bases older than 0057).
     return versJeton(db, ligne(db, Number(lastInsertRowid))!, systemes.length === 0 ? [] : undefined);
   })();
 }
