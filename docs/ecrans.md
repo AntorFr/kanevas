@@ -5257,8 +5257,8 @@ Mockups: none new; the E-9 banner and the E-17 pictogram are judged on captures 
 Finished mockup: none new — the existing `docs/maquettes/e17-recherche.html` and `e08-liste-fiches.html` are the layout; the pictogram and the filter are judged on captures
 by the guardian and the visual review (the epic's decision above). Details of the part « E-17 Search and E-8 lists » of `kanevas-systemes-jeu`:
 
-- **Row.** The row of E-17 and the card of E-8 (grid, list, tree) carry, after the type badge, a neutral `Pastille` (guardian's verdict): icon `Dices` and the **system's name**
-  for an element left at the original (`origine: systeme`), truncated with « … » and a tooltip with the full name; the word « Personnalisé » alone for a customisation
+- **Row.** The row of E-17 and the card of E-8 (grid, list, tree) carry, after the type badge, a `Pastille` (guardian's verdict): icon `Dices` and the **system's name**
+  for an element left at the original (`origine: systeme`), truncated with « … » and a tooltip with the full name; the `MarquePersonnalise` (« Personnalisé », `accent`, icon `Layers`) alone for a customisation
   (`surcharge`, the universe's own sheet); nothing for a sheet of the universe. On a phone (390 px) the pastille wraps under the title, as the adventure's status does. Never an icon on the thumbnail (it carries the type's).
 - **Filter.** A checkbox « Masquer les éléments du système » (the field of « sous-lieux compris », not a switch: it is a filter, not a saved setting), beside the type filter on
   E-17 and in the filter bar of E-8. It shows **only in a universe with an attached system** (the universe view says so). It sends `origine=univers`, is kept in the address (`?sans-systeme=1`,
