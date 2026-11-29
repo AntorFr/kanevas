@@ -42,7 +42,7 @@ test('0054 : montée depuis 0053, la modification et la conception à vise garde
   const avantV = versionsSource(db, 1);
   assert.ok(avantI.length > 0);
 
-  assert.deepEqual(migrate(db), [54, 55, 56, 57, 58]);
+  assert.deepEqual(migrate(db), [54, 55, 56, 57, 58, 59]);
   assert.deepEqual(db.pragma('foreign_key_check'), []);
 
   // the columns of 0055 (default 0) are not part of what 0054 must keep
