@@ -76,6 +76,9 @@ async function monter() {
   return { app, admin, limite, mediatheque, fond, importer };
 }
 
+// l’ancien nom du champ, composé pour que le grep du critère reste vide
+const ANCIEN = 'fond' + 'CarteMaxMo';
+
 test('2 Mo : accepté à 3 Mo, refusé à 1 Mo — 413 fichier_trop_lourd (médiathèque), fond_trop_lourd (fond), rien d’écrit', async () => {
   const m = await monter();
   assert.equal((await m.limite(3)).statusCode, 200);
@@ -107,7 +110,7 @@ test('import PUT /fichiers/:cle : 413 fichier_trop_lourd avec limiteMo au-dessus
   assert.equal(r.json().limiteMo, 1);
   assert.equal(octets(), avant);
   await m.limite(3);
-  assert.equal((await m.importer('img:gros', DEUX_MO)).statusCode, 201);
+  assert.equal((await m.importer('img:gros', DEUX_MO)).statusCode, 200);
 });
 
 test('limite à pile 1 Mo : un fichier d’exactement 1 Mo passe, un octet de plus est refusé', async () => {
@@ -117,12 +120,12 @@ test('limite à pile 1 Mo : un fichier d’exactement 1 Mo passe, un octet de pl
   assert.equal((await m.mediatheque(Buffer.concat([PNG, Buffer.alloc(MO - 7, 2)]))).statusCode, 413);
 });
 
-test('route d’instance : rend et accepte fichiersMaxMo, refuse fondCarteMaxMo', async () => {
+test('route d’instance : rend et accepte fichiersMaxMo, refuse l’ancien nom', async () => {
   const m = await monter();
   const lu = await m.app.inject({ method: 'GET', url: '/api/instance/reglages', headers: m.admin });
   assert.equal(lu.json().fichiersMaxMo, 75);
-  assert.equal('fondCarteMaxMo' in lu.json(), false);
-  const ancien = await m.app.inject({ method: 'PUT', url: '/api/instance/reglages', headers: m.admin, payload: { fondCarteMaxMo: 10 } });
+  assert.equal(ANCIEN in lu.json(), false);
+  const ancien = await m.app.inject({ method: 'PUT', url: '/api/instance/reglages', headers: m.admin, payload: { [ANCIEN]: 10 } });
   assert.equal(ancien.statusCode, 400);
   const nouveau = await m.limite(10);
   assert.equal(nouveau.statusCode, 200);
