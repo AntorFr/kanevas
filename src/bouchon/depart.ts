@@ -318,6 +318,9 @@ export function semerBouchon(db: Db): boolean {
       if (modulesActifs().some((m) => m.nom === 'swn')) {
         // The galaxy tool is on for the system, visible to GMs and players (B-71).
         poserActivation(db, id.antor, { niveau: 'systeme', id: systeme.id }, 'swn/galaxie', true);
+        // « Essai Kanka » follows the same system, so the galaxy tool is on there and the stub's assistant sees the
+        // delivered skill « Trajet dans la galaxie » (AD-agentique-4).
+        rattacherSysteme(db, id.antor, essai.id, systeme.id);
         semerGalaxieEssai(db, eneria.id);
         semerVaisseauxEssai(db, { antor: id.antor, lea: id.lea }, systeme.id, eneria.id);
         // Starting activation of the retirement slice: « Univers voisin » forces the designer on, « Éneria d'essai » follows the system.

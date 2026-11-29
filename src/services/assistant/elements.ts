@@ -53,3 +53,24 @@ export function ouEstActif(_db: Db, element: ElementLivre): string {
   const outil = modulesActifs().flatMap((m) => m.outils).find((o) => o.cle === cle);
   return `Là où l'outil ${outil?.libelle ?? cle} est activé`;
 }
+
+/**
+ * The system text of a request, composed once (AD-agentique-3): the instruction `base` opens it as is, without a heading;
+ * the other instructions follow under « Instructions », one line per name; then « Skills disponibles » (name and
+ * description, never the body). Without any other element, it is `base` alone, byte for byte.
+ */
+export function compositionAssistant(db: Db, universId: number, audience: Audience): string {
+  const actifs = elementsActifs(db, universId, audience);
+  const base = actifs.find((e) => e.sorte === 'instruction' && e.cle === 'base');
+  const autres = actifs.filter((e) => e.sorte === 'instruction' && e !== base);
+  const skills = actifs.filter((e) => e.sorte === 'skill');
+  const blocs: string[] = [];
+  if (base) blocs.push(base.contenu);
+  if (autres.length > 0) blocs.push(['Instructions', ...autres.map((e) => `- ${e.nom} : ${e.contenu}`)].join('\n'));
+  if (skills.length > 0) blocs.push(['Skills disponibles', ...skills.map((e) => `- ${e.nom} — ${e.description}`)].join('\n'));
+  return blocs.join('\n\n');
+}
+
+/** The skills an audience sees in a universe, for `lire_skill` (AD-agentique-4). */
+export const skillsActives = (db: Db, universId: number, audience: Audience): ElementLivre[] =>
+  elementsActifs(db, universId, audience).filter((e) => e.sorte === 'skill');
