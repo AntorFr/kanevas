@@ -628,3 +628,8 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/carte-systeme-ciel-ecran.test.ts` | `douze repères d’heure sur le bord ; la case « heures » les cache et les remontre` | affichage | — | gardé |
 | `src/e2e/carte-systeme-ciel-ecran.test.ts` | `le zoom de 0,5× à 4× ne change ni le nombre ni le rayon moyen des grains, ni le rayon des étoiles` | affichage | — | gardé |
 | `src/e2e/carte-systeme-ciel-ecran.test.ts` | `une ceinture à rochers 0 donne 800 grains, un nuage sans rochers aucun astéroïde` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ensemble-besoin.test.ts` | `E-23 le ciel d’un système, ensemble > Léa voit le même ciel qu’Antor : même voile, mêmes nombres de grains et d’étoiles` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ensemble-besoin.test.ts` | `E-23 le ciel d’un système, ensemble > un système que Léa ne lit pas : « Page introuvable. », aucun canvas, aucune teinte` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ensemble-besoin.test.ts` | `E-23 le ciel d’un système, ensemble > sans ceinture ni nuage : le fond et les douze heures seulement, sans erreur` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ensemble-besoin.test.ts` | `E-23 le ciel d’un système, ensemble > une ceinture aux rochers extrêmes plafonne à 4 000 grains ; un voile qui n’est pas une couleur laisse le ciel neutre` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ensemble-besoin.test.ts` | `E-23 le ciel d’un système, ensemble > à 390 px le ciel est le même qu’à 1280 px : mêmes grains, voile, douze repères` | affichage | — | gardé |
