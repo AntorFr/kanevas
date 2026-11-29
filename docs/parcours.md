@@ -1666,7 +1666,7 @@ Steps 4, 6, 7 and 8 of P-27 (the rest belongs to `elements`, `recherche`). What 
 3. The assistant calls `lire_skill` on « Préparation de séance », then works as it says, with the tools Mira's own assistant has.
 4. **Moment fort** — for the faction round, it calls `demander_a_agent` on « Chef de faction » and shows its answer; the agent used only tools Mira can use.
 5. A player of the same universe asks the same: he sees the skills and agents imported « pour tous » (and the global ones), **never** one imported « MJ uniquement » — not in the list, and `lire_skill` / `demander_a_agent` on its name answer « Introuvable. »; an agent he may use has its tools narrowed to the player's catalogue, so a GM-only tool is simply absent.
-- **Failure paths.** A skill withdrawn between the list and the read: the tool answers « Introuvable. » and the assistant says so. An agent that fails or times out: the fixed message « L'agent n'a pas répondu. », nothing is written. No element active: the assistant behaves as before, with its delivered base instruction only.
+- **Failure paths.** A skill withdrawn between the list and the read: the tool answers « Introuvable. » and the assistant says so. An agent that fails or times out: the fixed message « L'agent n'a pas répondu. », no cause shown and no event returned; the failure itself writes nothing (what the agent had already written before failing stays, as in any assistant turn that fails). No element active: the assistant behaves as before, with its delivered base instruction only.
 
 ### P-39 — Read the library and meet a delivered element (administrator)
 1. Antor opens « Administration » (E-5), then « Bibliothèque agentique » (E-39).
