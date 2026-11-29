@@ -53,8 +53,8 @@ test('W-2 les quatre effets du livre : valeurs de W-4', () => {
   assert.equal(calculer(C2, [{ ...reac(true), points: 4 }, mod('soutes_optimisees_livre')], R).masseLibre, 20)
   assert.equal(calculer(C2, [mod('soutes_optimisees_livre'), mod('soutes_optimisees_livre')], R).masseLibre, 18)
   for (const [valeur, rep, armure] of [[2, 0, 7], [2, 3, 10], [0, 4, 9], [2, 20, 27]] as const) {
-    assert.equal(calculer(C2, [mod('blindage_renforce', { valeur, puissance: 1, masse: 1 })], R, null, rep).armure, armure)
-    assert.equal(calculer(coque(4, 300000), [mod('blindage_renforce', { valeur, puissance: 1, masse: 1 })], R, null, rep).armure, armure)
+    assert.equal(calculer(C2, [mod('blindage_renforce', { valeur, puissance: 0, masse: 0 })], R, null, rep).armure, armure)
+    assert.equal(calculer(coque(4, 300000), [mod('blindage_renforce', { valeur, puissance: 0, masse: 0 })], R, null, rep).armure, armure)
   }
   assert.equal(nu.armure, 5)
   // W-3 rounded down, at least 1: the use DROPS by P − max(1, ⌊P/2⌋) and M − max(1, ⌊M/2⌋); a unit of 1 is left as it is

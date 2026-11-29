@@ -305,6 +305,10 @@ function verifierEffet(nature: 'modifications' | 'amenagements', d: Record<strin
   if (d.effet_pct !== undefined && !entierDans(d.effet_pct, 1, 1000)) return { champ: 'effet_pct', raison: 'nombre entier de 1 à 1 000 attendu' };
   if (effet === 'blindage_renforce') {
     if (!entierDans(d.valeur, 0, 9)) return { champ: 'valeur', raison: 'nombre entier de 0 à 9 attendu.' };
+    // AD-blindage-1: the cost (1 Power, 1 Mass) belongs to the effect, the line carries none.
+    for (const c of ['puissance', 'masse']) {
+      if (d[c] !== undefined && d[c] !== 0) return { champ: c, raison: 'paramètre réservé à son effet' };
+    }
   } else {
     const v = d.valeur;
     if (v !== undefined && !entierDans(v, -9, 20)) return { champ: 'valeur', raison: 'nombre entier de −9 à 20 attendu' };

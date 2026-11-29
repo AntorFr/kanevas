@@ -39,8 +39,8 @@ function catalogue(): any {
     modifications: [
       { cle: 'optimise-l', nom: 'optimise-l', ...el, effet: 'soutes_optimisees_livre', limite: 1 },
       { cle: 'optimise-2', nom: 'optimise-2', ...el, effet: 'soutes_optimisees_livre', limite: 1 },
-      { cle: 'blindage-l', nom: 'blindage-l', ...el, puissance: 1, masse: 1, effet: 'blindage_renforce', limite: 1, valeur: 2 },
-      { cle: 'blindage-0', nom: 'blindage-0', ...el, puissance: 1, masse: 1, effet: 'blindage_renforce', limite: 1, valeur: 0 },
+      { cle: 'blindage-l', nom: 'blindage-l', ...el, puissance: 0, masse: 0, effet: 'blindage_renforce', limite: 1, valeur: 2 },
+      { cle: 'blindage-0', nom: 'blindage-0', ...el, puissance: 0, masse: 0, effet: 'blindage_renforce', limite: 1, valeur: 0 },
       { cle: 'montage-l', nom: 'montage-l', ...el, effet: 'montages_specialises', limite: 1, vise: VISE('laser-z') },
       { cle: 'surcharge-l', nom: 'surcharge-l', ...el, effet: 'surcharge_cumulable', limite: 3, effet_pct: 50, vise: VISE('laser-z') },
       { cle: 'reacteur-i', nom: 'reacteur-i', ...el, effet: 'echange', sens: 'puissance_vers_masse', points_max: 5, echange_puissance: 1, echange_masse: 0.5, echange_arrondi: 'installation', limite: 3 },
@@ -103,7 +103,7 @@ test('W-4 blindage renforcé : valeur + Réparation, une fois, toute classe', as
   const w = await monde();
   const c = (coq: string, choix: object[], reparation?: number) => w.ok({ coque: coq, choix, ...(reparation === undefined ? {} : { reparation }) });
   let r = await c('fregate-r', [M('blindage-l')]);
-  assert.equal(r.armure, 7); assert.deepEqual(ajuste(r, 0), { armure: 2 });
+  assert.equal(r.armure, 7); assert.deepEqual(ajuste(r, 0), { armure: 2, puissance: 1, masse: 1 });
   assert.equal((await c('fregate-r', [M('blindage-l')], 3)).armure, 10);
   assert.equal((await c('fregate-r', [M('blindage-0')], 4)).armure, 9);
   assert.equal((await c('fregate-r', [M('blindage-l')], 20)).armure, 27);
@@ -115,7 +115,7 @@ test('W-4 blindage renforcé : valeur + Réparation, une fois, toute classe', as
 });
 
 test('W-4 blindage renforcé : coût fixe de 1 Puissance et 1 Masse, une seule fois, toute classe', async () => {
-  // the cost is the row's own keys (puissance 1, masse 1); the effect adds only armour, so nothing is taken off twice
+  // AD-blindage-1: the cost is the effect's (the row carries 0 and 0), taken once by the calculation
   const w = await monde();
   for (const [coq, base] of [['fregate-r', 5], ['c3', 5], ['c4', 5]] as const) {
     for (const rep of [0, 3]) {

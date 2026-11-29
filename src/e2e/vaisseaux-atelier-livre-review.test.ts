@@ -21,7 +21,7 @@ const catalogue = (muet = false) => {
     armes: [{ cle: 'laser-z', nom: 'Laser Z', ...el, puissance: 10, masse: 1, emport: 1, munitions: 0, cout_munition: 0 }],
     modifications: [
       { cle: 'optimise-l', nom: 'Optimise L', ...el, cout: 0, puissance: 0, masse: 0, limite: 1, ...si({ effet: 'soutes_optimisees_livre' }) },
-      { cle: 'blindage-l', nom: 'Blindage L', ...el, cout: 0, puissance: 1, masse: 1, limite: 1, ...si({ effet: 'blindage_renforce', valeur: 2 }) },
+      { cle: 'blindage-l', nom: 'Blindage L', ...el, cout: 0, puissance: 0, masse: 0, limite: 1, ...si({ effet: 'blindage_renforce', valeur: 2 }) },
       { cle: 'montage-l', nom: 'Montage L', ...el, cout: 0, puissance: 0, masse: 0, limite: 1, ...si({ effet: 'montages_specialises', vise: { nature: 'armes', cle: 'laser-z' } }) },
       { cle: 'surcharge-l', nom: 'Surcharge L', ...el, cout: 0, puissance: 0, masse: 0, limite: 2, ...si({ effet: 'surcharge_cumulable', effet_pct: 50, vise: { nature: 'armes', cle: 'laser-z' } }) },
     ],
