@@ -2536,3 +2536,15 @@ Slice of the epic after `-elements`. It details AD-153, AD-157 and AD-158 and ad
 **Not decided here.** What `kanevas-ios` pins and how it downloads (its own feature); any change to the application, to its build, or to the image.
 
 **Proof.** Test of AD-web-publie-6; on the first tag: the Release lists `kanevas-web-<version>.tar.gz` and its `.sha256`, and on a machine with Node and no Rust `tar xzf … && node lancer-bouchon.mjs` prints an address that serves the page.
+
+
+## `kanevas-espace-systeme` (2026-11-29)
+
+| Id | Decision |
+|---|---|
+| **AD-espace-systeme-1** | The sidebar knows two spaces. `Barre.tsx` gets a **system branch** beside the universe's (address `/systemes/:sid…`), fed by `ITEMS_SYSTEME` (same `Item` shape, `role` meaning *GM of the system* / *reader* / *admin*) and the system's activated types (as `itemsLore`); no second sidebar component. Rejected: keeping the tabs and adding links (two navigations for one page); a sidebar per screen (screens never carry the shell, `registre.ts`). |
+| **AD-espace-systeme-2** | One screen file per address in `frontend/src/ecrans/` (first level only, glob): `systeme.tsx` (type list), `systeme-parametres.tsx`, `systeme-acces-api.tsx`, `systeme-membres.tsx`; the blocks of the former tabs (`onglet-systeme`, `onglet-elements`, `panneau`, `onglet-mj`) are moved, not rewritten. Old `?type=` and `/univers/:id/systeme` addresses redirect (B-146). |
+| **AD-espace-systeme-3** | The script activity of a system is a **read of `historique`** by `GET /api/systemes/:sid/activite-api` (GM of the system, `introuvable` otherwise, 50 lines). Rejected: opening batches for system writes (needs `lots_import.univers_id` nullable or a space id, a new import contract and a migration for a screen that only reads). Renewed if a script ever needs a batch report on a system. |
+| **AD-espace-systeme-4** | What a role does not carry is **absent**, never disabled: the entries are filtered server-side where the data say (types read by `lectureSysteme`), the route answers `introuvable` to anyone it hides from. The place of « Sons » (fixed top group of the system bar) is written here for `kanevas-sons`. |
+
+**Proof.** Source-scan: no system route is added outside `routes/systemes.ts`; a service test of the activity read (GM, reader, admin-only, foreign account); a screen test per role of the bar.

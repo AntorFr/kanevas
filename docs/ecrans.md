@@ -5520,3 +5520,28 @@ Mockup: `docs/maquettes/e09-personnalisation.html` (the element with its button,
 
 *Components (verdict of the design-system guardian, `kanevas-systemes-jeu-surcharge`).* Existing, eight: `Pastille` (`accent`, Lucide icon 12 px), `Bouton` (primary, danger, ghost), `BoiteDialogue` (danger, 36 px icon pastille, body scrolling under 760 px), `Menu`, `Toast`, `Champ` states, `Chargement`, `ErreurChargement`. New, one, which is only a text-rendering function: the count sentence of `FenetreCopies`; no token is created. `MarquePersonnalise`, `BoutonPersonnaliser`, `FenetreRevenir` and `FenetreCopies` live under `frontend/src/ecrans/fiche/`, not in `ui/`. Errors are inline with `role="alert"`; the read-only reminder is no full-width `Bandeau`. The charte gets one line in § 4.
 
+
+
+## `kanevas-espace-systeme` — E-15 walked like a universe (2026-11-29)
+
+E-15 keeps its number and becomes **a set of addresses behind the system's sidebar**, as a universe is. The sidebar on `/systemes/:sid[/…]`
+(and on `/systemes/:sid/fiches/:fid`, B-142) is the one of `Barre.tsx` with a system branch: the two outside links (« Mes univers », « Systèmes de jeu ») stay,
+then the fixed top group (empty today; « Sons » will stand there, P-37 step 5), then the types activated for the system (icon and name of the type, as the Lore), then the section **« Système de jeu »**.
+
+| Address | Entry | Content | Who |
+|---|---|---|---|
+| `/systemes/:sid/types/:slug` | the type | the list of the elements of that type (former tab « Éléments »), « Nouvel élément » for the GM of the system | GM of the system: writes; reader: reads |
+| `/systemes/:sid/fiches/:fid` | the type of the element, current | the sheet of the element (unchanged `systeme-fiche.tsx`) | as today |
+| `/systemes/:sid/parametres` | « Paramètres » (`settings`) | two blocks: « Types de fiche » (the switches, former tab) and « Outils » (former tab, same visibility rule) | GM of the system writes; reader sees the types read-only; the tools block as today |
+| `/systemes/:sid/acces-api` | « Accès par API » (`key-round`) | the address `…/api/v1/systemes/<id>` to copy, then « Écritures de scripts » (E-39 below) | GM of the system |
+| `/systemes/:sid/membres` | « Membres » (`users`) | former tab « MJ du système », unchanged | instance admin |
+
+The old `?type=` values land: `mj` → `membres`, `outils` and none → `parametres`, `elements` → the first type of the bar; `/univers/:id/systeme` as today redirects to `/systemes/:sid`.
+Entries show by the rule of the sidebar (`items.ts`: an entry shows when a registered screen answers its address **and** the role carries it); the system branch needs its own item list (`ITEMS_SYSTEME`) and the type entries come from the system's activated types, a reader reading them only if it reads the elements.
+
+### E-39 — « Accès par API » of a system (GM of the system)
+
+Reached by « Système de jeu ▸ Accès par API ». Same layout as E-18 minus the batches: a one-line introduction « Un jeton permet à un script d'écrire dans ce système avec vos droits, par l'API. Les jetons se règlent dans « Mes jetons d'API ». » (link to E-23), the address to copy, then the panel
+**« Écritures de scripts »**: the last 50 lines, newest first — date, token name, element title (link, plain text if deleted), action (« créé », « modifié », « supprimé »; a section is « <élément> › <section> »). States: loading, empty (« Aucune écriture de script pour l'instant. »), error (`ErreurChargement`). A deleted token keeps its name in the line. No mockup of its own: it reuses the E-18 panel rows (finished mockup `e18-acces-api.html`) and the sidebar of E-3; `[À TRANCHER]` resolved in the discussion.
+
+Matrix (role × entry): admin without a role on the system sees « Membres » only; GM of the system sees types, Paramètres (write), Accès par API; reader sees types and Paramètres (read-only); an admin who is also GM sees all four. In player mode (a GM of an attached universe acting as player) the GM-only entries are hidden and writes refused, as in a universe.
