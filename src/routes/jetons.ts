@@ -49,7 +49,7 @@ export function registerJetonsRoutes(app: FastifyInstance) {
   });
 
   app.patch('/api/compte/jetons/:jid', async (request) =>
-    ({ jeton: modifierAcces(app.db, proprietaire(request), jid(request), corps(request).acces, app.horloge()) }));
+    ({ jeton: modifierAcces(app.db, proprietaire(request), jid(request), corps(request).acces, app.horloge(), { contenu: corps(request).contenu, outils: corps(request).outils }) }));
 
   app.delete('/api/compte/jetons/:jid', async (request) =>
     ({ jeton: revoquerJeton(app.db, proprietaire(request), jid(request), app.horloge()) }));
@@ -68,7 +68,7 @@ export function registerJetonsRoutes(app: FastifyInstance) {
   });
 
   app.patch('/api/instance/jetons/:jid', async (request) =>
-    ({ jeton: modifierAcces(app.db, admin(request), jid(request), corps(request).acces, app.horloge()) }));
+    ({ jeton: modifierAcces(app.db, admin(request), jid(request), corps(request).acces, app.horloge(), { contenu: corps(request).contenu, outils: corps(request).outils }) }));
 
   app.delete('/api/instance/jetons/:jid', async (request) =>
     ({ jeton: revoquerJeton(app.db, admin(request), jid(request), app.horloge()) }));
