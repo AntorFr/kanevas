@@ -216,7 +216,7 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
     });
     for (const z of dispo.zones) {
       const [x, y] = ecran(z.ancre[0], z.ancre[1]);
-      liste.push({ cle: `zone:${z.cle}`, genre: 'zone', nom: nomFormation(z.formation), x, y, rayon: 0 });
+      liste.push({ cle: `zone:${z.cle}`, genre: 'zone', nom: nomFormation(z.formation), x, y, rayon: RAYON_MIN_PX });
     }
     // At a phone's width a crowded map labels the selected element only (the count is of the elements the reader reads).
     const sobre = taille.w < LARGEUR_COMPACTE && marques.length > ELEMENTS_ETIQUETES;
