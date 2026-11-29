@@ -9,6 +9,7 @@ import { abreger, abregerType, placerEtiquetteType, BLOCS_MAX, bloc, cases, COTE
 import { BLOCS_FENETRE_MAX, TAILLE_FOND, boiteGrille, boiteZoneConnue, cadrerZoneConnue, zoomDecouverte, zoomMinimal } from './carte-cadrage';
 import { couleurEtoile, rayonEtoile } from './carte-geometrie';
 import { nomsVisibles, SEUIL_NOMS, type CandidatNom } from './carte-noms';
+import { FondGalaxie } from './FondGalaxie';
 import { ZoneHexagones } from './ZoneHexagones';
 import type { Geste, Reference, RouteCarte, Selection, SystemeCarte, Touche, VueBlocs, VueGalaxie, ZoneCarte } from './types';
 
@@ -364,6 +365,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     return `M${pts.join('L')}Z`;
   };
   const etoiles = [...donnees.blocs.values()].flat().filter(([q, r]) => !donnees.occupes.has(`${q},${r}`));
+  const zonesLues = useMemo(() => [...donnees.zones.values()], [donnees.zones]);
   const cielVide = !premier && !echec && systemes.length === 0 && etoiles.length === 0;
   const grille = cielVide ? null : boiteGrille(boiteZoneConnue(systemes, [...donnees.zones.values()], etoiles.map(([q, r]) => ({ q, r }))));
   const coinG = grille && { a: { x: (grille.x0 - vue.vx) * vue.s + taille.w / 2, y: (grille.y0 - vue.vy) * vue.s + taille.h / 2 }, b: { x: (grille.x1 - vue.vx) * vue.s + taille.w / 2, y: (grille.y1 - vue.vy) * vue.s + taille.h / 2 } };
@@ -384,6 +386,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
 
   return (
     <div className={`gx-carte${mode ? ' en-geste' : ''}`} ref={cadre} onPointerDownCapture={() => { cadrageAuto.current = false; gesteLecteur.current = true; }} onKeyDownCapture={() => { cadrageAuto.current = false; gesteLecteur.current = true; }}>
+      {pret && <FondGalaxie cle={`galaxie-${galaxie.id}`} vx={vue.vx} vy={vue.vy} s={vue.s} w={taille.w} h={taille.h} zones={zonesLues} />}
       <svg
         ref={svg}
         className="gx-svg"
