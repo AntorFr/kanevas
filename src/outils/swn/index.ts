@@ -7,6 +7,7 @@ import { importerGalaxie, NATURES_GALAXIE } from '../../services/swn/import-gala
 import { donneesGalaxie, donneesVaisseaux } from '../../services/swn/donnees-outils.js';
 import { presenceDeFiche } from '../../services/swn/presence.js';
 import { outilsAssistant } from './assistant.js';
+import { elementsGalaxie } from './elements-agentiques.js';
 import { outilVaisseau } from './assistant-vaisseaux.js';
 import type { DeclarationCarte, DeclarationGenerateur, DeclarationModule, SectionGeree } from '../declaration.js';
 
@@ -70,6 +71,7 @@ export const swn: DeclarationModule = {
       niveau: 'systeme+univers', forme: { type: 'nombre', min: 1, max: 20, entier: true }, defaut: 5 },
   },
   outils: [swnGalaxie, swnVaisseaux],
+  elementsAgentiques: elementsGalaxie,
   // Loaded at registration of the routes: a static import closes a cycle
   // (registre → swn → routes → routes/fiches → fiches → types-fiche → droits → outils → registre).
   routes: async (app, garde) => {

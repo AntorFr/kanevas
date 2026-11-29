@@ -3,6 +3,7 @@ import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
 import type { Db } from '../db/db.js';
 import type { Acteur, Role } from '../services/types.js';
 import type { Outil, Porte } from '../services/assistant/types.js';
+import type { ElementLivre } from '../services/assistant/elements.js';
 
 export type ValeurReglage = boolean | number | string;
 export type Forme =
@@ -169,6 +170,8 @@ export interface DeclarationModule {
   libelle: string;
   reglagesCommuns: Reglages;
   outils: DeclarationOutil[];
+  /** The delivered elements (instructions, skills, agents) this module brings to the assistant, no registry naming any (AD-agentique-2). */
+  elementsAgentiques?(): ElementLivre[];
   routes?(app: FastifyInstance, garde: (cle: string) => preHandlerHookHandler): void | Promise<void>;
 }
 
@@ -228,7 +231,7 @@ const declaration = z.strictObject({
       recalcul: z.enum(['geste', 'proposition']), composant: z.boolean().optional(), versionSource: fonction, produire: fonction, apresEcriture: fonction.optional(),
     })).optional(),
     ecran: z.strictObject({ libelle: z.string().min(1), icone: z.string().min(1) }),
-  })), routes: fonction.optional(),
+  })), elementsAgentiques: fonction.optional(), routes: fonction.optional(),
 });
 
 /** Developer errors abort registration, before a module can serve anything. */
