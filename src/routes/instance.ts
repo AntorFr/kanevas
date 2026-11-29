@@ -87,7 +87,7 @@ export function registerInstanceRoutes(app: FastifyInstance) {
     if (typeof v !== 'number' || !Number.isInteger(v) || v < FOND_CARTE_MAX_MO_MIN || v > FOND_CARTE_MAX_MO_MAX) {
       throw new ErreurService('invalide', 'Entre 1 et 500 Mo.', undefined, 'fondCarteMaxMo');
     }
-    poserReglage(app.db, 'fond_carte_max_mo', String(v), request.session!.id);
+    poserReglage(app.db, 'fichiers_max_mo', String(v), request.session!.id);
     return { fondCarteMaxMo: v };
   });
 

@@ -174,7 +174,7 @@ test('critère : Antor en mode Joueur ne peut pas écrire', async () => {
 
 test('critère : fond .pdf → 400 fond_invalide, > 25 Mo → 413 fond_trop_lourd, rien d’écrit', async () => {
   const m = await monter();
-  m.app.db.prepare("INSERT INTO reglages_instance (cle, valeur, modifie_le) VALUES ('fond_carte_max_mo', '25', 'x') ON CONFLICT (cle) DO UPDATE SET valeur = '25'").run();
+  m.app.db.prepare("INSERT INTO reglages_instance (cle, valeur, modifie_le) VALUES ('fichiers_max_mo', '25', 'x') ON CONFLICT (cle) DO UPDATE SET valeur = '25'").run();
   const pdf = await envoyer(m.app, m.antor, 'POST', m.cartes, 'plan.pdf', Buffer.from('%PDF-1.4 hello'), { titre: 'P', forme: 'illustree' });
   assert.equal(pdf.statusCode, 400);
   assert.equal(pdf.json().code, 'fond_invalide');

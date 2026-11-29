@@ -228,11 +228,11 @@ test('lecture : le MJ lit texte, version, cleOrigine ; le texte d’une carte ne
 test('reglages : fondCarteMaxMo 75 par défaut, valeur posée, valeur hors bornes ignorée', () => {
   const m = monde();
   assert.equal(fondCarteMaxMo(m.db), 75);
-  poserReglage(m.db, 'fond_carte_max_mo', '120', m.antor.id);
+  poserReglage(m.db, 'fichiers_max_mo', '120', m.antor.id);
   assert.equal(fondCarteMaxMo(m.db), 120);
-  assert.equal(lireReglage(m.db, 'fond_carte_max_mo'), '120');
+  assert.equal(lireReglage(m.db, 'fichiers_max_mo'), '120');
   for (const x of ['0', '501', '-3', '1.5', 'abc', '']) {
-    poserReglage(m.db, 'fond_carte_max_mo', x, null);
+    poserReglage(m.db, 'fichiers_max_mo', x, null);
     assert.equal(fondCarteMaxMo(m.db), 75, x);
   }
   assert.equal(lireReglage(m.db, 'inconnu'), null);
