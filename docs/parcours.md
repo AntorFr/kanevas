@@ -296,7 +296,8 @@ thing at a time, and keeps the trace of who changed what (decisions of Monsieur,
   in « lecture + écriture » writes only where that player may write. A token restricted to tools
   (`kanevas-outils`, B-65) keeps that restriction, set on E-23: it writes those tools' data and no
   content, whatever its level. *(P-25)*
-- **B-jeton-1** *(kanevas-jeton-unique)* — A token's permissions **add up**: when creating it, its owner chooses « Contenu » and/or any offerable tools (at least one), so that **one key** can import the galaxy and write sheets, or several keys split the work — his choice. The accesses (universes, level) are shared by all its permissions and the account's role decides at each use, as before; permissions are fixed at creation; tokens created before keep their value, scope and behaviour. *(P-jeton-unique-1, E-23, E-5)*
+- **B-jeton-1** *(kanevas-jeton-unique)* — A token's permissions **add up**: when creating it, its owner chooses « Contenu » and/or any offerable tools (at least one), so that **one key** can import the galaxy and write sheets, or several keys split the work — his choice. The accesses (universes, level) are shared by all its permissions and the account's role decides at each use, as before; permissions can be changed afterwards in « Modifier les accès » (B-jeton-2) without changing the value; tokens created before keep their value, scope and behaviour. *(P-jeton-unique-1, E-23, E-5)*
+- **B-jeton-2** *(kanevas-jeton-permissions)* — The owner of an active token (or the instance admin, as for the accesses) can change its permissions — « Contenu » and the offerable tools — after its creation, in « Modifier les accès », with the same rule as at creation (at least one permission; a tool only if offerable). The value, name and expiry never change: a script keeps its key when its need grows (the galaxy tool added to a content token) or shrinks (« Contenu » removed: 401 `jeton_invalide` on the content routes and `/mcp` from the next request). *(P-25, E-23, E-5)*
 - **B-95** — The **instance admin** sees every token of the instance on E-5 (name, owner, accesses,
   last use), **revokes** any of them and **changes its accesses**; the owner sees on E-23 « Modifié par
   l'admin » or « Révoqué par l'admin ». « Tous mes univers » takes **exceptions** — a universe at another
@@ -1411,8 +1412,9 @@ the lore and finds Éneria's bodies at their places with their illustrations. *F
 2. A token of Léa's misbehaves in Éneria: Antor asks the admin, who on **E-5** adds to the token's « tous mes
    univers » (« Tous les univers du compte » on E-5) the exception « Éneria : — » (B-95); Léa's page shows « Modifié par l'admin », her other
    universes unchanged, and so will every universe she joins later.
-3. Léa changes the accesses of her token (« Modifier les accès », E-23): the pill goes, the value is
-   unchanged. If she loses the value before copying it, there is no way to read it again: she revokes the
+3. Léa changes the accesses and the permissions of her token (« Modifier les accès », E-23; she adds the Galaxie tool to a
+   token that had « Contenu » alone): the pill goes, the value is
+   unchanged and her script keeps working with it. Later, her import script no longer needs content: she unchecks « Contenu », and the script gets 401 `jeton_invalide` on the content routes from its next request. The admin can do the same on **E-5**, which marks the token « Modifié par l'admin » on her page. If she loses the value before copying it, there is no way to read it again: she revokes the
    token (« Révoquer », confirmation) and creates another.
 4. Another token, forgotten by its owner, still works: the admin revokes it on **E-5** (confirmation naming
    the token and its owner); its owner then reads « Révoqué par l'admin » on E-23, and the script gets 401

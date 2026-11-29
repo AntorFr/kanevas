@@ -26,7 +26,7 @@
    exceptions, ou une liste d'univers), le jeton montré une seule fois, « Modifier les
    accès », « Révoquer ». Parcours P-25 (docs/parcours.md). Hors de tout univers : barre de
    e01-accueil.html, entrée « Mes jetons d'API » du menu du compte. Le groupe « Ce que le jeton peut faire »
-   (kanevas-jeton-unique, B-jeton-1 : Contenu + outils cumulables) est dessiné dans la boîte de création.
+   (kanevas-jeton-unique, B-jeton-1 : Contenu + outils cumulables) est dessiné dans la boîte de création et, préremplie, dans « Modifier les accès » (kanevas-jeton-permissions, B-jeton-2 : Contenu coché, outils décochés ; note « La valeur du jeton ne change pas. » à la place de celle de la création).
    Cadre, tokens et composants : e18-acces-api.html (boîtes, bascules segmentées, lignes de liste).
    Le document prime sur la maquette.
 
@@ -713,7 +713,7 @@ body.etat-perdue .actions-ligne .bouton { opacity: .45; }
         <label class="case-perm"><input type="checkbox" checked> <span>Contenu <small>fiches, sections, relations, fichiers, cartes, export</small></span></label>
         <label class="case-perm"><input type="checkbox"> <span>Galaxie <small>Systèmes de jeu · Stars Without Number — import de la galaxie</small></span></label>
         <label class="case-perm"><input type="checkbox"> <span>Catalogue d'essai <small>Essai · catalogue d'équipement</small></span></label>
-        <span class="aide-genre">Un seul jeton peut tout faire, ou créez-en un par script : les accès ci-dessous valent pour tout ce que vous cochez.</span>
+        <span class="aide-genre" id="aide-perm" data-creer="Un seul jeton peut tout faire, ou créez-en un par script : les accès ci-dessous valent pour tout ce que vous cochez." data-modifier="La valeur du jeton ne change pas.">Un seul jeton peut tout faire, ou créez-en un par script : les accès ci-dessous valent pour tout ce que vous cochez.</span>
         <span class="erreur" id="err-perm" hidden>Cochez au moins une permission.</span>
       </div>
       <div class="champ">
@@ -911,7 +911,7 @@ body.etat-perdue .actions-ligne .bouton { opacity: .45; }
     var creer = m === 'creer';
     $('#dlg-nouveau-titre').textContent = creer ? 'Créer un jeton' : 'Modifier les accès';
     $('#valider-jeton').textContent = creer ? 'Créer le jeton' : 'Enregistrer';
-    $('#champ-nom').hidden = !creer; $('#champ-duree').hidden = !creer; $('#champ-permissions').hidden = !creer;
+    $('#champ-nom').hidden = !creer; $('#champ-duree').hidden = !creer; $('#champ-permissions').hidden = false; $('#aide-perm').textContent = $('#aide-perm').getAttribute(creer ? 'data-creer' : 'data-modifier'); $('#err-perm').hidden = true;
     $('#form-jeton').hidden = false; $('#face-jeton').hidden = true; $('#err-nom').hidden = true; $('#err-sauve').hidden = true;
     $('#nom-jeton').classList.remove('en-erreur'); $('#nom-jeton').value = creer ? (nom || '') : '';
     ouvrir($('#voile-nouveau'), depuis || $('#nouveau-jeton'), creer ? $('#nom-jeton') : $('#bloc-tous .genre button[aria-checked=true]'));
