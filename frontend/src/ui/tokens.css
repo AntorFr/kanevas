@@ -32,6 +32,7 @@
   --danger: #ec7b6f;
   --sur-danger: #1a0c0a;
   --danger-fond: rgba(236,123,111,.14);
+  --neutre-fond: rgba(166,167,176,.14); --clair-fond: rgba(235,236,240,.10);
   --focus: #9aa6f5;
   --voile: rgba(5,6,9,.62);
   --ombre-flottant: 0 0 0 1px rgba(255,255,255,.06), 0 12px 32px -6px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.35);
@@ -88,6 +89,7 @@
   --danger: #b4352b;
   --sur-danger: #ffffff;
   --danger-fond: rgba(180,53,43,.10);
+  --neutre-fond: rgba(74,76,88,.10); --clair-fond: rgba(26,27,34,.07);
   --focus: #3a4cc0;
   --voile: rgba(20,22,34,.38);
   --ombre-flottant: 0 0 0 1px rgba(22,26,44,.08), 0 12px 32px -8px rgba(22,26,44,.22), 0 2px 6px rgba(22,26,44,.08);
