@@ -1002,7 +1002,7 @@ reference vocabulary into core keys follows the table below and is **the contrac
 
 | Constant | Value |
 |---|---|
-| `TUILE_POUSSIERE_PX` | 700 |
+| `TUILE_POUSSIERE_PX` | 700 (the detail veils use the same grid) |
 | `GRAINS_PAR_TUILE` | 80 (drawn while `k ≥ SEUIL_POUSSIERE_K` = 0,15) |
 | `VOILES_DETAIL_PAR_TUILE` | 3; 2 under `k < 0,3`; 1 under `k < 0,15` |
 | `RAYON_VOILE_DETAIL_PX` | 160 to 490 |
@@ -1014,9 +1014,10 @@ reference vocabulary into core keys follows the table below and is **the contrac
 | `OPACITE_PROPRE_VOILE_DETAIL` | 0,08 to 0,16 |
 | `RAYON_GRAIN_PX`, `OPACITE_GRAIN` | 0,6 to 1,8 px; 0,25 to 0,85; the drawn radius is `max(0,5, radius × min(1, k))` |
 | `RAYON_HEX_PX` | 28, the drawn hexagon radius at k = 1 (`k` = the view's scale ÷ 28) |
+| `RAYON_VOILE_REGION_PX`, `OPACITE_VOILE_REGION` | 900 to 2 000 px; 0,10 to 0,18 |
 | `TEINTES_REGION` | eight `#rrggbb`, neutral names (`indigo`, `cyan`, `vert`, `or`, `rouge`, `violet`, `orange`, `rose`) |
 
-Zone ambience. A veil is always drawn; only its **tint** is conditioned by the zones. A tile whose centre is in a **readable** zone takes the hue of that zone: the six palette names of `couleur` map to hues of `TEINTES_REGION` by the table `TEINTE_DE_ZONE` of the file: `accent` → `indigo`, `table` → `vert`, `ambre` → `or`, `danger` → `rouge`, `neutre` → `violet`, `clair` → `cyan` (`orange`, `rose` are left to the hash). A tile in no readable zone (or in a zone the reader cannot read, which colours nothing) takes `TEINTES_REGION[hash % 8]`. `zonesLues` is the list of the zones the view holds, each `{ contour, plages, couleur }` as the view's `ZoneCarte`. The centre of a tile in world pixels becomes a hexagon by `versHex(x / RAYON_HEX_PX, y / RAYON_HEX_PX)` (`RAYON_HEX_PX` = 28, the drawn hexagon radius at k = 1, declared in the file) and is tested against the zone: inside `contour` (point in polygon, axial vertices taken to the plane by `versPlan`) or, for a zone carrying `plages`, whose `[r, q0, q1]` range holds the hexagon; if several zones hold it, the first of the list wins. Same key, same tile, same grains and veils for every reader holding the same readable zones.
+Draw order: large regions, detail veils, then grains. Zone ambience. A veil is always drawn; only its **tint** is conditioned by the zones. A tile whose centre is in a **readable** zone takes the hue of that zone: the six palette names of `couleur` map to hues of `TEINTES_REGION` by the table `TEINTE_DE_ZONE` of the file: `accent` → `indigo`, `table` → `vert`, `ambre` → `or`, `danger` → `rouge`, `neutre` → `violet`, `clair` → `cyan` (`orange`, `rose` are left to the hash). A tile in no readable zone (or in a zone the reader cannot read, which colours nothing) takes `TEINTES_REGION[hash % 8]`. `zonesLues` is the list of the zones the view holds, each `{ contour, plages, couleur }` as the view's `ZoneCarte`. The centre of a tile in world pixels becomes a hexagon by `versHex(x / RAYON_HEX_PX, y / RAYON_HEX_PX)` (`RAYON_HEX_PX` = 28, the drawn hexagon radius at k = 1, declared in the file) and is tested against the zone: inside `contour` (point in polygon, axial vertices taken to the plane by `versPlan`) or, for a zone carrying `plages`, whose `[r, q0, q1]` range holds the hexagon; if several zones hold it, the first of the list wins. Same key, same tile, same grains and veils for every reader holding the same readable zones.
 
 **The night side (`kanevas-carte-rendu-nuit`, B-124, AD-nuit-1).** Three keys of `aspect`, drawn by the core on the side turned away from the star, accepted on `tellurique` and `verrouillee` (a living world; any other kind refuses them with the path and the kinds, AD-aspects-reliefs-1):
 
