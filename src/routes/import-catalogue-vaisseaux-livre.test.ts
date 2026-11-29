@@ -154,3 +154,18 @@ test('H-8 : « vise » est accepté et ignoré sur tout effet, absent il passe a
   for (const cle of ['montage-l', 'surcharge-l', 'optimise-l', 'blindage-l', 'simple']) assert.ok(!('vise' in (await w.ligne('modifications', cle)).donnees), cle);
   assert.equal((await w.ligne('modifications', 'montage-l')).donnees.limite, 2);
 });
+
+test('AD-blindage-1 : le blindage renforcé refuse puissance 1 puis masse 1 sur sa ligne, nomme le champ, les autres lignes passent', async () => {
+  const w = await monde();
+  for (const [champ, patch] of [['puissance', { puissance: 1 }], ['masse', { masse: 1 }]] as const) {
+    const f = catalogue();
+    Object.assign(f.modifications.find((x: any) => x.cle === 'blindage-l'), patch);
+    const r = await w.post(f);
+    assert.equal(r.statusCode, 200, r.body);
+    const refus = r.json().refus;
+    assert.equal(refus.length, 1, JSON.stringify(refus));
+    assert.equal(refus[0].cle, 'blindage-l'); assert.equal(refus[0].champ, champ);
+    assert.ok(JSON.stringify(refus[0]).includes('paramètre réservé à son effet'), JSON.stringify(refus[0]));
+    assert.ok(await w.ligne('modifications', 'optimise-l'), 'une autre ligne passe');
+  }
+});
