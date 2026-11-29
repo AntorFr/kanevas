@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { chargerModule } from '../../../wasm/charger';
-import { coteDemande, dimensionsCorps, disposer, grainsAnneau, type Plan } from './carte-geometrie';
+import { coteDemande, dimensionsCorps, disposer, grainsDeCeinture, type Plan } from './carte-geometrie';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
 import { chargerClasses, cleSprite, eclairages } from './lumiere-corps';
 import type { InterieurSysteme } from './types';
@@ -63,7 +63,7 @@ export default function CarteCompacte({ systeme, cote }: { systeme: InterieurSys
     g.fillStyle = trait;
     for (const z of dispo.zones) {
       if (z.forme !== 'anneau') continue;
-      for (const gr of grainsAnneau(z.formation, plan)) {
+      for (const gr of grainsDeCeinture(z.formation, plan)) {
         g.globalAlpha = gr.l;
         g.beginPath(); g.arc(cx + gr.x * echelle, cy + gr.y * echelle, Math.max(0.5, gr.r * Math.sqrt(echelle)), 0, 7); g.fill();
       }

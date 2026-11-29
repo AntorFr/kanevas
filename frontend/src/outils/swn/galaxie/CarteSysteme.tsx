@@ -6,7 +6,7 @@ import { lire, useConnexionPerdue } from '../../../api';
 import { chargerModule } from '../../../wasm/charger';
 import { Alerte, Bouton, BoutonIcone, Case, useToasts } from '../../../ui';
 import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser';
-import { centresNuage, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, dimensionsCorps, disposer, grainsAnneau, orbitesAstres, placeApresPas, placeDepuisPoint, COTE_COURONNE_PX, PORTEE_COURONNE, queueDeComete, queuesComete, RAYON_MIN_PX, RAYON_TETE_MIN_PX, rayonOrbite, trajectoireDeComete, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
+import { centresNuage, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, dimensionsCorps, disposer, grainsDeCeinture, orbitesAstres, placeApresPas, placeDepuisPoint, COTE_COURONNE_PX, PORTEE_COURONNE, queueDeComete, queuesComete, RAYON_MIN_PX, RAYON_TETE_MIN_PX, rayonOrbite, trajectoireDeComete, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
 import { typeDeRoute, type FamilleRoute } from './type-route';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
 import { chargerClasses, cleSprite, eclairages, type Eclairage } from './lumiere-corps';
@@ -294,7 +294,7 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
       for (const z of dispo.zones) {
         if (z.forme === 'anneau') {
           g.fillStyle = jeton.trait;
-          for (const gr of grainsAnneau(z.formation, p)) {
+          for (const gr of grainsDeCeinture(z.formation, p)) {
             const [x, y] = ecran(gr.x, gr.y);
             g.globalAlpha = gr.l;
             g.beginPath(); g.arc(x, y, Math.max(0.5, gr.r * Math.sqrt(echelle)), 0, 7); g.fill();
