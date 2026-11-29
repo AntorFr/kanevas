@@ -115,3 +115,29 @@ test('Z-4 points et vise refusés sans leur effet, vise admis pour les quatre ef
     assert.equal(refus({ ...L('modifications', 'x', { effet }), vise: V }), null, effet)
   }
 })
+
+// AD-blindage-1 (review): the cost of the reinforced plating is the effect's, 1 Power and 1 Mass, once per design; values written by hand from W-4.
+test('W-4 blindage renforcé : −1 Puissance, −1 Masse, classes 1 et 3, une fois, soutes optimisées dans les deux ordres', () => {
+  const blindage = (q = 1) => mod('blindage_renforce', { valeur: 0, puissance: 0, masse: 0 }, false, q)
+  for (const classe of [1, 3]) {
+    for (const rep of [0, 3]) {
+      const r = calculer(coque(classe, 300000), [blindage()], R, null, rep)
+      assert.equal(r.armure, 5 + rep, `classe ${classe} réparation ${rep}`)
+      assert.equal(r.puissanceLibre, 19, `classe ${classe} puissance`)
+      assert.equal(r.masseLibre, 19, `classe ${classe} masse`)
+      assert.deepEqual(r.lignes[0]!.ajuste, { armure: 5 + rep - 5, puissance: 1, masse: 1 })
+    }
+  }
+  // two lines of the effect: paid once
+  const deux = calculer(C2, [blindage(), blindage()], R, null, 3)
+  assert.equal(deux.puissanceLibre, 19); assert.equal(deux.masseLibre, 19); assert.equal(deux.armure, 8)
+  // the cost never reads the line's own numbers: only the effect's
+  const sans = calculer(C2, [], R)
+  assert.equal(sans.puissanceLibre, 20); assert.equal(sans.masseLibre, 20)
+  // optimised holds act on the final free mass whatever the order: 20 − 1 = 19 → 17.5
+  const opt = mod('soutes_optimisees_livre')
+  for (const ordre of [[blindage(), opt], [opt, blindage()]]) {
+    const r = calculer(C2, ordre, R)
+    assert.equal(r.masseLibre, 17.5); assert.equal(r.puissanceLibre, 19)
+  }
+})
