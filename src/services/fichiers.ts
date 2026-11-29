@@ -235,7 +235,7 @@ export async function assurerFichier(
       throw e;
     }
     if (e instanceof ErreurService && e.code === 'invalide') {
-      const erreur = e.champ ? e : new ErreurService('invalide', e.message, undefined, 'nom');
+      const erreur = e.champ || e.detail === 'fichier_trop_lourd' ? e : new ErreurService('invalide', e.message, undefined, 'nom');
       if (lotId !== null) {
         noterDansLot(db, lotId, 'fichiers', 'refusees', [
           { cle, objet: 'fichier', raison: erreur.message, gravite: 'refus' },
