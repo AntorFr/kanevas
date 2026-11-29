@@ -1711,7 +1711,7 @@ the sheet of an element keeps it, and what the tabs carried moves to its entries
 - **B-142** — The sheet of an element of the system (`/systemes/:sid/fiches/:fid`) keeps the same sidebar, its type
   entry marked current. *(P-37)*
 - **B-143** — « Paramètres » carries what the tabs « Types de fiche » and « Outils » carried today, with the same rights
-  (the type switches: GM of the system writes, a reader sees them read-only; the tools block: as today). *(P-37)*
+  (the type switches: GM of the system writes, a reader sees them read-only; the « Outils » block shows, as today, to an account that is a GM of an attached universe and is not on `?mode=joueur`). *(P-37)*
 - **B-144** — « Accès par API » shows the system's **script activity**: the address of the system's import API and the
   writes scripts made on its elements (when, which token, which element, what), newest first. It does not set tokens
   (they stay in « Mes jetons d'API », E-23) and opens no batch. For the GM of the system only. *(P-38)*
@@ -1722,7 +1722,7 @@ the sheet of an element keeps it, and what the tabs carried moves to its entries
 ### P-37 — Walk a game system (GM of the system, reader, admin)
 
 - **Step 1** — From « Systèmes de jeu » (outside links of the sidebar, unchanged), the account opens a system. It lands on the
-  first activated type of the bar; with none activated, a GM of the system lands on « Paramètres », the admin alone on « Membres ».
+  first activated type of the bar; with none activated, a GM of the system or a reader lands on « Paramètres », the admin alone (no role on the system) on « Membres ». The old addresses land by the same rule (E-15).
 - **Step 2** — The GM of the system goes from a type to another, to « Paramètres », to « Accès par API », by the sidebar, with no tab. The list of a type is
   today's « Éléments » list restricted to that type, with « Nouvel élément » for the GM; the sheet of an element opens with the bar kept.
 - **Step 3** — A reader (member of an attached universe) walks the types read-only, sees « Paramètres » read-only (the switches without their
@@ -1730,7 +1730,7 @@ the sheet of an element keeps it, and what the tabs carried moves to its entries
 - **Step 4** — The admin sees « Membres » (add and remove GMs as today); an admin with no other right sees that entry alone.
 - **Step 5** — Where « Sons » of `kanevas-sons` goes: **« Sons »** is a library, so it stands in the fixed top group of the bar (above
   the types, as « Médiathèque » of a universe does), for whoever may read the system's sounds; that epic fills the entry, not the bar.
-- **Failure paths.** A type deactivated or unknown, a system the account cannot read, an entry the role does not carry: « Page introuvable. », as an unregistered address. A right lost while on the page: the next read answers as today (« Vous ne pouvez plus modifier ce système. »).
+- **Failure paths.** The sheet of an element whose type has since been deactivated stays readable (the bar then has no current type). A type deactivated or unknown, a system the account cannot read, an entry the role does not carry: « Page introuvable. », as an unregistered address. A right lost while on the page: the next read answers as today (« Vous ne pouvez plus modifier ce système. »).
 
 ### P-38 — Follow what scripts wrote on a system (GM of the system)
 
