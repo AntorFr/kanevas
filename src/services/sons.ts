@@ -3,11 +3,12 @@ import type { Readable } from 'node:stream';
 import type { Db } from '../db/db.js';
 import { attachmentsDir } from '../config/env.js';
 import { tirerCleSon } from './cles.js';
+import { cleFicheValide } from './cles-forme.js';
 import { exigerRole } from './droits.js';
 import { ErreurService, introuvable, refuse } from './erreurs.js';
 import { ecrire } from './historique.js';
 import { fichiersMaxMo, limiterFlux } from './reglages.js';
-import { abandonner, ecrireFlux, promouvoir, supprimerFichier } from './stockage.js';
+import { abandonner, ecrireFlux, lireFichier, promouvoir, supprimerFichier } from './stockage.js';
 import type { Acteur } from './types.js';
 
 /**
@@ -197,6 +198,8 @@ export interface DepotSon {
   adresse?: string;
   referenceOrigine?: string | null;
   boucleSansCouture?: boolean;
+  /** A key the caller carries (the `PUT`); absent, the key is drawn from the name (AD-146). */
+  cle?: string;
 }
 
 const invalide = (message: string, detail: string | undefined, champ?: string) =>
@@ -209,7 +212,7 @@ function nomValide(nom: unknown): string {
 }
 
 function typeValide(type: unknown): TypeSon {
-  if (!TYPES_SON.includes(type as TypeSon)) throw invalide('Type de son inconnu.', undefined, 'type');
+  if (!TYPES_SON.includes(type as TypeSon)) throw invalide('Type de son inconnu.', 'type_invalide', 'type');
   return type as TypeSon;
 }
 
@@ -232,6 +235,10 @@ export async function deposerSon(
   const type = typeValide(depot.type);
   const visibilite = depot.visibilite ?? 'mj';
   if (visibilite !== 'joueurs' && visibilite !== 'mj') throw invalide('Visibilité inconnue.', undefined, 'visibilite');
+  const cleVoulue = depot.cle;
+  if (cleVoulue !== undefined && (typeof cleVoulue !== 'string' || !cleFicheValide(cleVoulue))) {
+    throw invalide('Clé de son invalide.', undefined, 'cle');
+  }
   const ecrit = await ecrireFlux(limiterFlux(flux, fichiersMaxMo(db)), racine);
   let disque: string | null = null;
   try {
@@ -241,6 +248,20 @@ export async function deposerSon(
     const id = ecrire(db, acteur.compteId, () => {
       exigerMJHorsModeJoueur(db, acteur, universId);
       const maintenant = new Date().toISOString();
+      if (cleVoulue !== undefined) {
+        const porteur = db
+          .prepare(
+            `SELECT s.id FROM sons s WHERE s.cle = ?
+             UNION ALL SELECT a.son_id FROM sons_cles_anciennes a WHERE a.cle = ?`,
+          )
+          .get(cleVoulue, cleVoulue) as { id: number } | undefined;
+        if (porteur) {
+          // The key is the only thing told: its holder is in this library (a replay), or it is another's.
+          const ici = db.prepare('SELECT 1 FROM sons_bibliotheques WHERE son_id = ? AND univers_id = ?').get(porteur.id, universId);
+          if (ici) throw new ErreurSonExistant(cleVoulue);
+          throw new ErreurService('conflit', 'Cette clé est déjà prise.', 'cle_prise');
+        }
+      }
       let octetsId: number;
       const connu = db.prepare('SELECT id FROM sons_octets WHERE empreinte = ?').get(ecrit.empreinte) as
         | { id: number }
@@ -267,7 +288,7 @@ export async function deposerSon(
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .run(
-            tirerCleSon(db, nomPropre),
+            cleVoulue ?? tirerCleSon(db, nomPropre),
             nomPropre,
             type,
             depot.description ?? '',
@@ -385,4 +406,69 @@ export function supprimerSonsDeUnivers(db: Db, universId: number): void {
        (SELECT s.id FROM sections s JOIN fiches f ON f.id = s.fiche_id WHERE f.univers_id = ?)`,
   ).run(universId);
   db.prepare('DELETE FROM sons_bibliotheques WHERE univers_id = ?').run(universId);
+}
+
+/**
+ * « Importer celui-là » (after `son_existant`): the sound of this key, which the GM reads here or holds in a library
+ * he is a GM of, joins this universe's library « GM only ». Already held here: `son_existant` with its key.
+ */
+export function importerSon(db: Db, acteur: Acteur, universId: number, cle: string): SonVue {
+  return ecrire(db, acteur.compteId, () => {
+    exigerMJHorsModeJoueur(db, acteur, universId);
+    const s = db
+      .prepare(
+        `SELECT * FROM sons WHERE cle = ?
+         UNION ALL SELECT s.* FROM sons_cles_anciennes a JOIN sons s ON s.id = a.son_id WHERE a.cle = ?`,
+      )
+      .get(cle, cle) as LigneSon | undefined;
+    if (!s) throw introuvable();
+    const lisible =
+      ligneLue(db, acteur, universId, 'mj', s.id) !== null ||
+      db
+        .prepare(
+          `SELECT 1 FROM sons_bibliotheques b JOIN membres m ON m.univers_id = b.univers_id
+           WHERE b.son_id = ? AND m.compte_id = ? AND m.role = 'mj'`,
+        )
+        .get(s.id, acteur.compteId) !== undefined;
+    if (!lisible) throw introuvable();
+    const ici = db.prepare('SELECT 1 FROM sons_bibliotheques WHERE son_id = ? AND univers_id = ?').get(s.id, universId);
+    if (ici) throw new ErreurSonExistant(s.cle);
+    db.prepare('INSERT INTO sons_bibliotheques (son_id, univers_id, visibilite, ajoute_le) VALUES (?, ?, ?, ?)').run(
+      s.id,
+      universId,
+      'mj',
+      new Date().toISOString(),
+    );
+    return vue(db, s, { visibilite: 'mj', propre: true });
+  });
+}
+
+export interface SonOuvert {
+  /** The digest, the `ETag`. */
+  empreinte: string;
+  taille: number;
+  format: FormatAudio;
+  /** A stream of the bytes `debut..fin` (both included), read from the disk. */
+  flux(plage?: { debut: number; fin: number }): Promise<Readable>;
+}
+
+/** AD-sons-4: the file of a sound as the reader reads it; unknown, hidden and unread are the same `introuvable`. */
+export function ouvrirSon(db: Db, acteur: Acteur, universId: number, cle: string, racine: string = attachmentsDir): SonOuvert {
+  const { s } = sonLu(db, acteur, universId, cle);
+  const o = db.prepare('SELECT empreinte, disque, taille, format FROM sons_octets WHERE id = ?').get(s.octets_id) as {
+    empreinte: string;
+    disque: string;
+    taille: number;
+    format: FormatAudio;
+  };
+  return {
+    empreinte: o.empreinte,
+    taille: o.taille,
+    format: o.format,
+    flux: async (plage) => {
+      const f = await lireFichier(o.disque, racine, plage);
+      if (!f) throw introuvable();
+      return f.flux;
+    },
+  };
 }
