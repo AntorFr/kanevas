@@ -618,3 +618,8 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/galaxie-etoiles-systemes-ecran-besoin.test.ts` | `E-21 la galaxie dessine ses étoiles par classe et par taille, le dialogue règle l’étoile d’un système > panneau : Léa lit « Étoile de classe G — jaune » d’un système de classe G, sans aucun champ ni « Modifier »` | affichage | — | gardé |
 | `src/e2e/galaxie-etoiles-systemes-ecran-besoin.test.ts` | `E-21 la galaxie dessine ses étoiles par classe et par taille, le dialogue règle l’étoile d’un système > vide : une galaxie sans aucun système ni étoile tirée affiche « Le ciel est vide ici. » et garde « Placer un système » au MJ` | affichage | — | gardé |
 | `src/e2e/carte-systeme-nuit-ecran.test.ts` | `E-23 un monde à lueur montre une face nocturne lumineuse > la face nocturne du sprite s’éclaire avec lueur, et la fenêtre montre la même teinte que la carte` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ecran.test.ts` | `${theme} ${largeur} px : ceinture d’au moins 800 grains, nuage de plusieurs matériaux, fond teinté du voile, mêmes nombres après rechargement` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ecran.test.ts` | `le même système sans voile n’a pas la teinte` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ecran.test.ts` | `douze repères d’heure sur le bord ; la case « heures » les cache et les remontre` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ecran.test.ts` | `le zoom de 0,5× à 4× ne change ni le nombre ni le rayon moyen des grains, ni le rayon des étoiles` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ecran.test.ts` | `une ceinture à rochers 0 donne 800 grains, un nuage sans rochers aucun astéroïde` | affichage | — | gardé |

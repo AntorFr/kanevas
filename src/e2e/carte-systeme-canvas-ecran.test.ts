@@ -111,10 +111,10 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
       assert.equal(corps.length, 12);
       assert.equal(c.zoom, 1);
       nonChevauchement(c, `${largeur} px`);
-      // the hour marks (12 h, 3 h, 6 h, 9 h) are obstacles too: no label covers them (recette B-89)
+      // the twelve hour marks are obstacles too: no label covers them (recette B-89)
       const heures = await page.locator('.cs-heure text').evaluateAll((els: Element[]) =>
         els.map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent, x: r.x, y: r.y, w: r.width, h: r.height }; }));
-      assert.equal(heures.length, 4);
+      assert.equal(heures.length, 12);
       const etiq = await page.locator('.cs-etiquette').evaluateAll((els: Element[]) =>
         els.map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent, x: r.x, y: r.y, w: r.width, h: r.height }; }));
       for (const h of heures) for (const e of etiq) {
