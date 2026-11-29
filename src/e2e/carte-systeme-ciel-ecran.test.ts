@@ -129,7 +129,7 @@ describe('E-23 le ciel d’un système', { skip: skipBrowser, timeout: 600000 },
         const z = await zoom();
         if (cible > 1 ? z >= cible : z <= cible) return;
         await page.getByRole('button', { name: bouton }).click();
-        await page.waitForTimeout(150);
+        await page.waitForFunction((avant: number) => (window as Any).__carteSysteme().zoom !== avant, z, { timeout: 10000 });
       }
     };
     await vers(4, /Zoom avant/);
