@@ -34,8 +34,8 @@ const catalogue = () => ({
   armes: [{ cle: 'laser-z', nom: 'Laser Z', ...el, puissance: 10, masse: 1, emport: 1, munitions: 0, cout_munition: 0 }],
   modifications: [
     { cle: 'optimise-z', nom: 'Optimise Z', ...el, limite: 1, effet: 'soutes_optimisees_livre' },
-    { cle: 'blindage-z', nom: 'Blindage Z', ...el, puissance: 1, masse: 1, limite: 1, effet: 'blindage_renforce', valeur: 2 },
-    { cle: 'blindage-0', nom: 'Plaque nulle', ...el, puissance: 1, masse: 1, limite: 1, effet: 'blindage_renforce', valeur: 0 },
+    { cle: 'blindage-z', nom: 'Blindage Z', ...el, puissance: 0, masse: 0, limite: 1, effet: 'blindage_renforce', valeur: 2 },
+    { cle: 'blindage-0', nom: 'Plaque nulle', ...el, puissance: 0, masse: 0, limite: 1, effet: 'blindage_renforce', valeur: 0 },
     { cle: 'montage-z', nom: 'Montage Z', ...el, limite: 1, effet: 'montages_specialises', vise: cible },
     { cle: 'surcharge-z', nom: 'Surcharge Z', ...el, limite: 2, effet: 'surcharge_cumulable', effet_pct: 50, vise: cible },
   ],
@@ -129,7 +129,7 @@ describe('B-87 · E-22 : légendes des quatre règles du livre et ligne de cons�
     await attendreTexte(c, /puissance \+10/);
     await m.poser(m.etoile, { coque: 'fregate-r', choix: [l('modifications', 'blindage-z')], reparation: 3 });
     const d = await ouvrir(m, 'Léa', m.etoile);
-    await attendreTexte(d, /armure \+5/);
+    await attendreTexte(d, /masse \+1, puissance \+1, armure \+5/);
     await d.screenshot({ path: `${SHOTS}-consequences.png`, fullPage: true });
     assert.match(await resultats(d), /Armure\s*10/);
   });
