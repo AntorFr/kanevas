@@ -77,18 +77,22 @@ export function dessinerCeinture(g: CanvasRenderingContext2D, f: FormationSystem
   return { grains: grains.length, rayon: grains.length > 0 ? somme / grains.length : 0 };
 }
 
+/** The gas is drawn fuller than its raw puffs (e23-ciel mock-up: ample, frank halo where the rocks float). */
+const GAZ_AMPLEUR = 1.5;
+const GAZ_DENSITE = 2;
+
 export interface BilanNuage { bouffees: number; asteroides: number; materiaux: string[] }
 /** The gas of a cloud (soft puffs, no edge), over which its rocks are drawn as irregular polygons by material. */
 export function dessinerNuage(g: CanvasRenderingContext2D, f: FormationSysteme, plan: Plan, ecran: Ecran, echelle: number, j: JetonsCiel,
   avecRochers = true): BilanNuage {
-  const gaz = couleurValide(f.parametres.brume) ?? (couleurValide(j.gaz) ?? '#8a8fb8');
+  const gaz = couleurValide(f.parametres.brume) ?? (couleurValide(j.gaz) ?? j.etoile);
   const bouffees = gazDeNuage(f);
   for (const b of bouffees) {
     const [wx, wy] = plan(rayonOrbite(b.o), b.h);
     const [x, y] = ecran(wx, wy);
-    const r = Math.max(6, b.rayon * U * echelle);
+    const r = Math.max(28, b.rayon * U * echelle * GAZ_AMPLEUR);
     const d = g.createRadialGradient(x, y, 0, x, y, r);
-    d.addColorStop(0, avecAlpha(gaz, b.alpha));
+    d.addColorStop(0, avecAlpha(gaz, Math.min(0.5, b.alpha * GAZ_DENSITE)));
     d.addColorStop(1, avecAlpha(gaz, 0));
     g.fillStyle = d;
     g.fillRect(x - r, y - r, 2 * r, 2 * r);
@@ -104,7 +108,7 @@ export function dessinerNuage(g: CanvasRenderingContext2D, f: FormationSysteme, 
       noms.add(nom);
       const n = a.sommets.length;
       const pts = a.sommets.map((s, k) => [x + Math.cos((2 * Math.PI * k) / n) * a.r * s, y + Math.sin((2 * Math.PI * k) / n) * a.r * s] as const);
-      g.globalAlpha = 1;
+      g.globalAlpha = 0.9;
       g.fillStyle = couleurMateriau(nom, j);
       g.beginPath();
       pts.forEach(([px, py], k) => (k === 0 ? g.moveTo(px, py) : g.lineTo(px, py)));

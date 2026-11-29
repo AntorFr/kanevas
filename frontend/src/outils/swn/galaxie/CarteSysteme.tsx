@@ -657,12 +657,6 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
                 const [ox, oy] = ecran(o.cx, o.cy);
                 return <circle key={o.cle} className="cs-orbite" data-cle={o.cle} cx={Math.round(ox)} cy={Math.round(oy)} r={o.rayon * echelle} />;
               })}
-              {heures && reperes.map((r) => (
-                <g key={r.h} className="cs-heure" data-heure={r.h % 12}>
-                  <line x1={ccx + r.x1} y1={ccy + r.y1} x2={ccx + r.x2} y2={ccy + r.y2} />
-                  <text x={Math.round(ccx + r.lx)} y={Math.round(ccy + r.ly)} textAnchor="middle" dominantBaseline="middle">{r.h} h</text>
-                </g>
-              ))}
               {dispo.transition > 0 && (
                 <>
                   <defs>
@@ -678,6 +672,15 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
             </svg>
             <canvas ref={toile} className="cs-toile" aria-hidden="true"
               width={Math.round(taille.w * dpr)} height={Math.round(taille.h * dpr)} style={{ width: taille.w, height: taille.h }} />
+            {/* The hour marks read above the sky (gas, rocks), under the bodies. */}
+            <svg className="cs-traits cs-reperes" width={taille.w} height={taille.h} aria-hidden="true">
+              {heures && reperes.map((r) => (
+                  <g key={r.h} className="cs-heure" data-heure={r.h % 12}>
+                    <line x1={ccx + r.x1} y1={ccy + r.y1} x2={ccx + r.x2} y2={ccy + r.y2} />
+                    <text x={Math.round(ccx + r.lx)} y={Math.round(ccy + r.ly)} textAnchor="middle" dominantBaseline="middle">{r.h} h</text>
+                  </g>
+                ))}
+            </svg>
             {dispo.corps.map((c) => (
               <BoutonCorps key={c.cle} c={c} rayon={dimDe(c.cle).rayon} ecran={ecran} choisi={c.cle === selection} onChoisir={() => onSelection(c.cle)}
                 glissable={mj && !perdue && deplacable(c.astre)} />
