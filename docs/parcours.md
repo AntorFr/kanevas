@@ -296,6 +296,8 @@ thing at a time, and keeps the trace of who changed what (decisions of Monsieur,
   in « lecture + écriture » writes only where that player may write. A token restricted to tools
   (`kanevas-outils`, B-65) keeps that restriction, set on E-23: it writes those tools' data and no
   content, whatever its level. *(P-25)*
+- **B-jeton-1** *(kanevas-jeton-unique)* — A token's permissions **add up**: when creating it, its owner chooses « Contenu » and/or any offerable tools (at least one), so that **one key** can import the galaxy and write sheets, or several keys split the work — his choice. The accesses (universes, level) are shared by all its permissions and the account's role decides at each use, as before; permissions can be changed afterwards in « Modifier les accès » (B-jeton-2) without changing the value; tokens created before keep their value, scope and behaviour. *(P-jeton-unique-1, E-23, E-5)*
+- **B-jeton-2** *(kanevas-jeton-permissions)* — The owner of an active token (or the instance admin, as for the accesses) can change its permissions — « Contenu » and the offerable tools — after its creation, in « Modifier les accès », with the same rule as at creation (at least one permission; a tool only if offerable). The value, name and expiry never change: a script keeps its key when its need grows (the galaxy tool added to a content token) or shrinks (« Contenu » removed: 401 `jeton_invalide` on the content routes and `/mcp` from the next request). *(P-25, E-23, E-5)*
 - **B-95** — The **instance admin** sees every token of the instance on E-5 (name, owner, accesses,
   last use), **revokes** any of them and **changes its accesses**; the owner sees on E-23 « Modifié par
   l'admin » or « Révoqué par l'admin ». « Tous mes univers » takes **exceptions** — a universe at another
@@ -313,7 +315,7 @@ thing at a time, and keeps the trace of who changed what (decisions of Monsieur,
   never matches a word that sits only in a GM block he cannot read. *(P-24)*
 - **B-99** — Every sheet has a **readable key** `type:name`, unique in the universe: an imported
   sheet keeps its origin key; a sheet born in Kanevas receives one at creation from its type and
-  title (« Ténébria », a place → `lieu:tenebria`; taken → `lieu:tenebria-2`). Renaming the sheet or
+  title (« Ormévane », a place → `lieu:ormevane`; taken → `lieu:ormevane-2`). Renaming the sheet or
   changing its type does not change it. The GM sees it on E-9 and changes it, warned that what cites
   it will no longer find it; a former key keeps leading to the sheet — an import or a read by a former key reaches the
   same sheet, never a duplicate. A key is `<type>:<name>` for a sheet born in Kanevas (lowercase
@@ -427,6 +429,21 @@ thing at a time, and keeps the trace of who changed what (decisions of Monsieur,
 - **B-21** — When a GM asks their assistant (E-12) to update the world from a report,
   the assistant proposes new section content without writing anything; the GM sees the current and
   proposed content, then applies or abandons it in one action. Nothing applies itself. *(P-5)*
+
+- **B-cr-aventure-1** — *(`kanevas-cr-aventure`)* The GM **changes the adventure of an existing session
+  report**, from the report's sheet (E-9), among the adventures of the universe, with the rules of its creation
+  (B-19: an adventure he reads, of the same universe). The sheet keeps its id, its sections, its relations and the links that
+  aim at it; nothing is deleted and recreated. A member who is not a GM does not see the gesture. *(P-4, step 3)*
+- **B-cr-aventure-2** — *(`kanevas-cr-aventure`)* The **import** writes the adventure (`campagne`, an origin key)
+  of a report that already exists, like the other header fields (B-47) and under the header fingerprint
+  (AD-139); the batch counts it as a written sheet; it no longer answers « campagne non modifiable, ignorée ». A key that is not an
+  adventure of the universe stays refused (« campagne inconnue »). *(P-10)*
+- **B-cr-aventure-3** — *(`kanevas-cr-aventure`)* The **export** gives the new adventure of a moved report, with no
+  work of its own once B-cr-aventure-1 and 2 are delivered (`GET /export`, AD-export-1, gives each sheet in its read form, at the instant of the snapshot): verified, not built. *(P-10)*
+- **B-cr-aventure-4** — *(`kanevas-cr-aventure`)* The block « Comptes-rendus » of an **adventure's sheet** (B-60) also lists
+  the reports of its scenarios (all its descendants of type adventure reached through an unbroken chain of adventures by parent, at any depth, that the reader reads; an adventure filed under a sheet of another type is left out; an unread scenario cuts off what is under it), each with the **name of its own scenario**;
+  the sheet of a scenario lists its own, as before. Without it, filing a report under its scenario would make it disappear from its
+  campaign's page. *(P-4)*
 
 ### Maps
 - **B-22** — A GM creates an illustrated map (a background image dropped onto the map, freely
@@ -633,6 +650,43 @@ thing at a time, and keeps the trace of who changed what (decisions of Monsieur,
   a weapon** may be taken several times and the installations add up. The four effects of B-86 are replaced, not kept.
   A catalogue that employs none of them keeps working as before. *(P-19, P-20)*
 
+### Ship designer rules (`kanevas-concepteur-vaisseaux`)
+
+*(kanevas-concepteur-vaisseaux — the rule ledger is `docs/vaisseaux-regles.md`; Monsieur's instruction of 2026-11-15: every
+rule of the book, one by one, before any proposal, so that no conversion meets one more.)*
+
+- **B-88** — The designer shall carry **every rule of the book** on hulls, fittings, defences, weapons and modifications:
+  each rule has a row in the ledger with its verdict (carried, text, outside the designer, or gap and the change that closes
+  it), and **no gap is left « to see at conversion »**. A rule that the designer shows without computing (a game effect) is
+  stated on the element, never silently dropped. *(P-19, P-22)*
+- **B-89** — The **target of a modification is chosen on the design, at installation**, never stated by the catalogue
+  (gap EC-14 of the ledger): a catalogue row says what the mod does, a design line says which weapon or fitting each installation aims at.
+  Several installations of one mod (specialised mountings, weapon overcharge, oversized mountings) may aim at **different**
+  elements; a mod that aims at nothing (compact magazines) is not asked for a target. Specialised mountings take **half,
+  rounded down, at least 1, of the power and of the mass of the target, per installation**; a weapon overcharge adds
+  50 % of the target's power per installation; oversized mountings let the ship mount a weapon or fitting of the class
+  above. *(P-19, P-22)*
+- **B-90** — The designer shall enforce the structure of the hulls and fittings as the book states it: a **weapon's minimum
+  class**; the **rounded-up** product of a hash multiplier; hulls **without a Spike drive** (stations); a fitting whose
+  count depends on another (auto-targeting: once per gun); a **speed that goes below 0**. *(P-19)*
+- **B-91** — The designer shall **compute the capacities** the book gives to fittings from the design (hidden cargo,
+  maximum crew, life-support duration, hydroponic and cold-sleep people, exodus colonists, lifeboats, luxury cabins, colony)
+  and **show the effect line** of every element; both read from the catalogue, never typed on the design. *(P-19)*
+- **B-92** — The designer shall give the **running cost of the crew** (pay and food per day, robots at 1 000 cr each, player
+  characters unpaid), a **build time** that follows the pace of the yard, and a **price divisor** (1, 2 or 4) for regions
+  where ships are easy to get; the three are settings of the module, kept by system, then universe. *(P-19)*
+- **B-93** — The designer shall carry the **modification rules of the book**: pretech components (flat or per hull class),
+  the engineer's **Maintenance** score and the alert when more mods are maintained than it allows, **installation days** (with
+  or without a yard), and the **refit** (a mod made part of the hull: no Maintenance, 5 × the credits, 2 × the components,
+  at most twice the Repair skill). *(P-19, P-22)*
+- **B-94** — A **design or catalogue saved before** this epic keeps working: a target stated as one for the whole line
+  stays valid, a catalogue that says none of the new fields reads as before, and no saved result changes without a new
+  save. *(P-19, P-22)*
+- **B-95** — The **ships of Éneria** (the ten examples and the four ships of the campaign) shall be converted by a replayable
+  script and pushed by the import API, **without any difference left open**: the reference figures (the prototype's prices,
+  HP, AC, power, mass, hardpoints, build days, upkeep) are replayed on the real data, and the report of what was not
+  converted is empty. *(P-22)*
+
 ### Spatial map (`kanevas-carte-spatiale`, Monsieur's decisions of 2026-11-11)
 
 The SWN galaxy of the tool (`swn/galaxie`, B-68 to B-85) gets its interior: every star system, drawn or defined, opens on a
@@ -811,6 +865,7 @@ the frame says « Image indisponible. » and keeps « Remplacer » and « Retire
    publish it — it opens as a **sheet** (E-9) of type session report, which names the adventure.
 3. They edit it later; others read it from the adventure or the **report list**
    (E-13).
+   *(`kanevas-cr-aventure`)* Maëlle, the GM, finds a report filed under the whole campaign instead of its scenario: she opens it, « Changer d'aventure… » (E-9), picks the scenario and confirms; the « Campagne » line names it at once and the report keeps its address, its relations and the links that aim at it. If the write fails, the dialog says so and keeps her choice; if the scenario was deleted meanwhile, it says « Introuvable. » and offers the list again. Under a campaign, the reports of all its scenarios, however deep, show on its page with the scenario's name.
 
 ### P-5 — Update the world after the game (GM)
 1. They read reports (E-13 → E-9).
@@ -889,7 +944,10 @@ He first wants a disposable trial, then the real collection, without duplicates 
    **campaigns** first, then sheets, parents first (origin key, type, title, parent, aliases,
    labels, Markdown sections with their `[[…]]` links, GM blocks, images,
    audience) — session reports with their campaign key —, then relations, and closes the batch
-   (the order from AD-104).
+   (the order from AD-104). *(`kanevas-cr-aventure`)* A report already in Kanevas whose `campagne` key now names another adventure
+   (a scenario, say) is moved by the replay: the sheet is counted as written, its id, relations and links stay, and no
+   « campagne non modifiable » warning appears; a key that is not an adventure of the universe is a counted refusal « campagne inconnue ».
+   The next export gives the new adventure.
    Files, images and documents, first go into the **media library** (E-19), each with its
    permissions — « Réservée au MJ » for those Kanka only displays in GM content, « Visible des
    joueurs » otherwise —, including the 385 MB unused by any sheet; sheets reference them.
@@ -1143,12 +1201,19 @@ the density of generated systems never changes based on a territory she cannot s
    In the first slice, Léa shares the ship link with Roxane, a player
    who has no design of her own on it: Roxane reads « Étoile du soir » (Léa's second design, on a hull of the system, which she may read) read-only, with « Enregistrer » and « Annuler »
    absent, and « Vent d'Orak » is « Page introuvable. » for her (not hers to read).
+6. *(kanevas-concepteur-vaisseaux, B-90 to B-94; Léa goes on with the design of step 2, saved.)* **First, the compatibility (B-94):** a design saved before this epic (a line of specialised mountings carrying one `vise` for the whole line, written by an earlier slice) opens without error: each installation of the line shows that target in its own « Visée » row, the totals are those shown before, and nothing is rewritten until she saves; a design whose line had no target opens with the blocking alert of its line, « Choisissez l'élément visé » (with its count, « (1 installation sur 3) », when the line has several installations). Then Léa puts a weapon of class 3 on a hull of class 2: the blocking
+   alert « Classe de coque inadaptée » refuses the save; she chooses a lighter weapon. She sets « dont joueurs » and « dont robots »
+   and reads the crew cost per day and the robots' one-off cost (a robot without an automation fitting raises the blocking alert « Des robots exigent un système d'automatisation. »; she adds the fitting first, then the robots; more players than living crew, or a crew made only of robots, raise the two other blocking alerts of E-22); the results show the capacities the fittings give (hidden cargo,
+   maximum crew, provisions, lifeboats) and each element's effect line. On a station there is no Spike drive to choose and the
+   speed reads « N/A »; on another hull a speed malus reads « −1 » with the watch alert « Vitesse négative : malus aux jets de Pilotage »; an auto-targeting system beyond her number of weapons is refused with « Limite dépassée : … », and an element whose mass follows the hull factor weighs a whole number per installation, rounded up (B-90). She adds a specialised mounting and, in its « Visée » row (E-22), chooses which of her weapons it aims at (a second row for a second installation; a second specialised mounting on the same weapon is refused with « Cet élément est déjà visé par un montage spécialisé », while an overcharge may be aimed at it again); she adds a pretech modification, reads the components, the installation days and the Maintenance alert, and
+   makes one mod part of the hull (refit), then reads its cost. Antor changes the price divisor, the yard pace, the daily pay or the daily food on E-20 (a cadence of 0 is refused with « Valeur hors limites. »): her
+   design is « Calculée avec d'anciens réglages »; after « Recalculer » she reads « Chantier : N jours » (⌈price / pace⌉, 25 000 cr by default) for the new pace and the price « (÷2) » for a divisor of 2.
 *Highlight*: budgets recalculate before their eyes, and the sheet's section stays consistent with what
 is calculated.
 *Failure*: a recalculation that fails — « Le recalcul n'a pas abouti. Réessayez. », the text unchanged; the usage removed meanwhile — « Vous ne pouvez plus recalculer cette section. »; connection lost — « Connexion perdue. », the buttons disabled. Antor disables the designer — the sheet shows « Caractéristiques » as text with « Outil
 désactivé », without editing; Roxane opens Léa's « Vent d'Orak », which she cannot read — « Page introuvable. »;
 two concurrent writes — the second refused with « Recharger »; calculating an invalid design —
-blocking alerts (a doubling with no target, a second system engine), « Enregistrer » refuses and explains why; Antor withdraws the hull of « Étoile du soir » from the universe or masks « Lance d'essai » — the design keeps its text, the line says « Élément retiré de cet univers » and « Enregistrer » stays disabled (withdrawn), or Léa still sees the masked element on her design but does not find it in her choices; on a phone, the catalogue is browsed in one column.
+blocking alerts (a doubling with no target, a second system engine), « Enregistrer » refuses and explains why; Antor withdraws the hull of « Étoile du soir » from the universe or masks « Lance d'essai » — the design keeps its text, the line says « Élément retiré de cet univers » and « Enregistrer » stays disabled (withdrawn), or Léa still sees the masked element on her design but does not find it in her choices; a save that fails reads « L'action n'a pas abouti. Réessayez. » and keeps every value typed (a forced « Intégrées à la coque » or « Modificateurs Int + Con » out of bounds is refused by the server the same way); on a phone, the catalogue is browsed in one column.
 
 ### P-20 — Migrate Éneria's current tools (Monsieur, Saturday, Mac and private repository)
 *Current files (map, ships) remain usable; Monsieur wants to switch over.*
@@ -1170,6 +1235,21 @@ refused (401/403 depending on the import API) and nothing written.
    conceptions, 3 éléments locaux de catalogue seront effacés »; at system level, it adds universes
    still using them.
 *Failure*: a GM who is not the system owner does not see system data deletion.
+
+### P-22 — Put Éneria's ships through the complete designer (Antor, GM, after the build)
+*(kanevas-concepteur-vaisseaux; the build waits for `kanevas-synchro`, Monsieur's decision of 2026-11-15)*
+1. At the Mac, **the conversion script** of the `eneria` repository (`_outils/kanevas`) reads the prototype's data and
+   writes the catalogue (12 hulls, 6 drives, 40 fittings, 9 defences, 19 weapons, 18 modifications, 10 examples) and the
+   14 designs; it states for each modification what it does, never which element it aims at. It pushes them through the
+   import API with an API token of the GM's account that reaches the universe and carries the tool `swn/vaisseaux` (AD-144, B-65; E-23; P-20 steps 1 to 3; the script, the token and the report are P-20's).
+2. **E-22** of « Éneria »: Antor opens a converted design, sees the price, HP, AC, power and mass of the prototype's
+   reference figures, the capacities and the crew costs, and the sheet's section in step. The campaign's ships
+   (`classe-hyperion`, `le-pie-rouge`, …) are opened and checked against their sheets.
+3. *(B-93)* The ten examples carry no modification, so the book's rules of modification (components, installation days, Maintenance, refit) are read on the four campaign designs that carry some: Antor opens one, reads « Composants prétech », « Installation » and « Maintenance » and checks them against the ledger's § 13.1. Only if a converted design carries a specialised mounting or an overcharge (none of the prototype's ten examples carries any modification), **E-22** asks which weapon each installation aims at:
+   the choice is on the design line and the section shows it. Otherwise the step is empty, and the rule is proved on constructed designs by the construction tasks (B-95, § 13 of `vaisseaux-regles.md`).
+4. The report of the conversion says « 0 non converti »; the figures replayed on the real data are the proof of B-95.
+*Failure*: a rule of the book that the catalogue cannot state stops the conversion with the rule named (the ledger's
+row): this is what B-88 forbids to remain.
 
 ### From properties to sheets and links (`kanevas-fiches-liees`)
 
@@ -1283,6 +1363,12 @@ From the private Éneria repository, a script reads `atlas/systemes/*.yaml`, `sy
 (the galaxy already created on Éneria's seed by the conversion of P-20); the batch report counts created, unchanged and refused elements (bodies and map elements alike, each by its key). *Moment fort:* the GM opens the galaxy and a system of
 the lore and finds Éneria's bodies at their places with their illustrations. *Failure path:* a refused element is reported with its path in the file and nothing is half written (as P-20).
 
+### P-jeton-unique-1 — One key for the galaxy and the sheets (Monsieur, GM, Éneria's import)
+1. On « Mes jetons d'API » (E-23) Monsieur chooses « Créer un jeton », names it « Import Éneria », and in « Ce que le jeton peut faire » leaves « Contenu » checked and checks « Galaxie ». He picks « Une liste d'univers » (Éneria, lecture + écriture) and creates it; the value is shown once.
+2. His script uses that one key: it imports the galaxy (`PUT …/outils/swn/galaxie/…`, batch opened with `?outil=swn/galaxie`) and writes sheets (`PUT …/fiches/<cle>`, batch without `?outil=`). No second key, no second variable in the script.
+3. *Alternative:* he prefers one key per script (a content key for the lore, a tool key for the galaxy): the same form, one box each. Nothing forces either choice.
+4. *Failure path:* nothing checked → « Cochez au moins une permission. » and nothing is created. A key without « Galaxie » on the galaxy route: 401 `jeton_invalide`, as today. Tokens made before this slice work as they did.
+
 ### P-22 — Bring Kanevas up to date from the Éneria base (Monsieur, GM, a Saturday, Mac)
 1. The script opens a batch (`POST /lots`), then reads the lists of sheets, files and maps (B-105,
    B-90) and compares each fingerprint with the one it kept at its last run. A file sent again
@@ -1316,7 +1402,7 @@ the lore and finds Éneria's bodies at their places with their illustrations. *F
    moved: the agent reads it again and asks Monsieur.
 4. The agent creates « Les Veilleurs », a faction: Kanevas gives it `faction:les-veilleurs` (B-99),
    which the agent writes into its faction data; the agent's data cite sheets by key
-   (`lieu:tenebria`), and Monsieur opens `/univers/eneria/lieu/tenebria` (B-101) to read what it wrote.
+   (`lieu:ormevane`), and Monsieur opens `/univers/eneria/lieu/ormevane` (B-101) to read what it wrote.
 
 ### P-25 — Manage one's tokens (Léa, player; Antor, GM)
 1. Léa opens « Mes jetons d'API » (**E-23**), creates « Agent de Léa », « tous mes univers », in
@@ -1325,8 +1411,9 @@ the lore and finds Éneria's bodies at their places with their illustrations. *F
 2. A token of Léa's misbehaves in Éneria: Antor asks the admin, who on **E-5** adds to the token's « tous mes
    univers » (« Tous les univers du compte » on E-5) the exception « Éneria : — » (B-95); Léa's page shows « Modifié par l'admin », her other
    universes unchanged, and so will every universe she joins later.
-3. Léa changes the accesses of her token (« Modifier les accès », E-23): the pill goes, the value is
-   unchanged. If she loses the value before copying it, there is no way to read it again: she revokes the
+3. Léa changes the accesses and the permissions of her token (« Modifier les accès », E-23; she adds the Galaxie tool to a
+   token that had « Contenu » alone): the pill goes, the value is
+   unchanged and her script keeps working with it. Later, her import script no longer needs content: she unchecks « Contenu », and the script gets 401 `jeton_invalide` on the content routes from its next request. The admin can do the same on **E-5**, which marks the token « Modifié par l'admin » on her page. If she loses the value before copying it, there is no way to read it again: she revokes the
    token (« Révoquer », confirmation) and creates another.
 4. Another token, forgotten by its owner, still works: the admin revokes it on **E-5** (confirmation naming
    the token and its owner); its owner then reads « Révoqué par l'admin » on E-23, and the script gets 401
@@ -1338,7 +1425,7 @@ the lore and finds Éneria's bodies at their places with their illustrations. *F
 2. He opens it, compares with the previous value, and restores it (B-103); the history now carries his
    restoration. A sheet deleted by mistake two weeks ago: he reads its sections in the history and
    copies back what he needs.
-3. He changes the key `lieu:tenebria-2` to `lieu:tenebria-la-noire` on E-9 (B-99), and the universe's
+3. He changes the key `lieu:ormevane-2` to `lieu:ormevane-la-noire` on E-9 (B-99), and the universe's
    identifier `eneria-v2` back to `eneria` on E-14 (B-100); the former addresses still open the sheet.
 
 ### P-27 — Read a system as a map (Antor, GM; Léa, Player — `kanevas-carte-rendu`)
@@ -1348,7 +1435,7 @@ bodies are at the scale of the orbits (B-113), each with its allure: a violet wo
 sun, a belt as grains of rock, a nebula as a soft orange gas with asteroids. The names are there, never hidden by the corona. *Moment fort:* the
 comet of the system crosses the transition zone on a long ellipse, tail away from the star; he chooses it, its trajectory turns gold, its illustration
 and text open in the panel. A jump point shows an arrow, « 3 cases » and the colour of its route; he clicks it: the neighbour's portrait, « Enter the system ». Léa, on her
-phone, sees the same map with what she may read. *Failure path:* a setting the core does not render is named in the import report; a secret body is
+phone, sees the same map with what she may read. *Failure path:* a setting the core does not render is named in the import report; a comet whose perihelion is missing or too large is drawn with a bounded perihelion, one on its star has its tail straight up, and none is ever hidden (no body has a secret); a hidden system is
 absent for Léa, and so are its name and its route.
 
 ### P-28 — Cross the galaxy (Antor, GM; Léa, Player — `kanevas-carte-rendu`)
@@ -1356,7 +1443,7 @@ absent for Léa, and so are its name and its route.
 The galaxy opens on the whole known zone, centred, with the names of the defined systems, differing in size and colour; the drawn stars show their class.
 In the map, Antor chooses « Zones » (« Par défaut », « Toutes », « Aucune ») and sees the Pirates zone in red, routes in the colour of their type; he types « Lyb » in the
 search and the map goes there. *Moment fort:* he double-clicks a system: it opens on its map; « Galaxy » brings him back to where he was. In « travel » mode he
-picks two systems and reads the duration by engine. Léa sees only what the GM lets her see (B-97): she too has « Zones », opens the map on the zones the GM marked to open with it, reads the legend of the four route types (no « MJ seul » line), and a click in the void of a zone selects nothing. *Failure path:* a hidden zone does not hide the routes that cross it from the list; no system → the empty sky says so; a zone block that does not arrive → « Impossible de charger une partie de la carte. ».
+picks two systems and reads the duration by engine. Léa sees only what the GM lets her see (B-97); she opens a system's panel and reads its star, « Étoile de classe G — jaune », with no field to change. She too has « Zones », opens the map on the zones the GM marked to open with it, reads the legend of the four route types (no « MJ seul » line), and a click in the void of a zone selects nothing. *Failure path:* a hidden zone does not hide the routes that cross it from the list; no system → the empty sky says so; a zone block that does not arrive → « Impossible de charger une partie de la carte. ».
 
 ### P-29 — Share a place (Léa, Player; Antor, GM — `kanevas-carte-rendu`)
 
@@ -1366,7 +1453,7 @@ secret body gives « Page introuvable. », byte for byte like an unknown one.
 ### P-30 — Prepare and correct the map (Antor, GM; his script)
 
 In « create / edit » mode Antor places a system, draws a route, moves a body by hand (B-121). On a defined system he sets its **star** — class, continuous size, optional free colour — in the system's dialogue (B-117), and on each zone of the galaxy the switch « Affichée à l'ouverture de la carte » (B-118). His atlas script pushes the new
-format (B-122) and the bodies' settings; the report names the settings that stay unrendered. *Moment fort:* the recipe: both maps side by side at the same framing, and Monsieur judges (B-123).
+format (B-122) and the bodies' settings; the report names the settings that stay unrendered. *Failure path (the dialogue):* a colour typed « violet » is refused under its field (« Couleur invalide : #rrggbb attendu. »), nothing is saved and the other values stay typed. *Moment fort:* the recipe: both maps side by side at the same framing, and Monsieur judges (B-123).
 
 ### The battle map (`kanevas-battlemap`)
 
@@ -1606,9 +1693,9 @@ Done on 2026-10-16 on the proposal (`cadrage` skill, step 6).
 
 | Cross-check | Result |
 |---|---|
-| Each need has a journey | B-57 P-17 · B-58 P-17, P-21 · B-59 P-17, P-18 · B-60 P-17 · B-61 P-17 · B-62 P-17, P-19 · B-63 P-21 · B-64 P-18, P-19 · B-65 P-20 · B-66 P-19 · B-67 P-19 · B-68 P-18, P-19 · B-69 P-18, P-19 · B-70 P-18, P-19 · B-71 P-18 · B-72 P-18 · B-73 P-18 · B-74 P-18 · B-75 P-19 · B-76 P-19 · B-77 P-19 · B-78 P-18, P-19, P-20 · B-79 P-20 · B-80 P-19, P-20 · B-81 P-18, P-20 · B-82 P-19, P-20 · B-83 P-19, P-20 · B-84 P-18, P-20 · B-85 P-19, P-20 · B-86 P-19, P-20 · B-87 P-19, P-20 — **holds**. |
-| Each human action in a journey has a screen | P-17: E-15, E-20, E-14 · P-18: E-10, E-21, E-9 (GM document) · P-19: E-8/E-9, E-22 · P-20: the script (outside the product, like Kanka import); its result is read on E-18; real tests are in the private repository · P-21: E-20 — **holds**, with one action without a screen: conversion and replay (Monsieur's decision). |
-| Each screen has its data | E-20: `outils_systeme`, `outils_univers`, owner, catalogues (version, counts) · E-21: `swn_systemes`, `swn_routes`, `swn_zones`, generated blocks (not stored), seed · E-22: `swn_conceptions`, catalogues, `sections.gere_par` · E-9: `gere_par`, `source_version` — **holds**. |
+| Each need has a journey | B-57 P-17 · B-58 P-17, P-21 · B-59 P-17, P-18 · B-60 P-17 · B-61 P-17 · B-62 P-17, P-19 · B-63 P-21 · B-64 P-18, P-19 · B-65 P-20 · B-66 P-19 · B-67 P-19 · B-68 P-18, P-19 · B-69 P-18, P-19 · B-70 P-18, P-19 · B-71 P-18 · B-72 P-18 · B-73 P-18 · B-74 P-18 · B-75 P-19 · B-76 P-19 · B-77 P-19 · B-78 P-18, P-19, P-20 · B-79 P-20 · B-80 P-19, P-20 · B-81 P-18, P-20 · B-82 P-19, P-20 · B-83 P-19, P-20 · B-84 P-18, P-20 · B-85 P-19, P-20 · B-86 P-19, P-20 · B-87 P-19, P-20 · B-88 P-19, P-22 · B-89 P-19, P-22 · B-90 P-19 · B-91 P-19 · B-92 P-19 · B-93 P-19, P-22 · B-94 P-19, P-22 · B-95 P-22 — **holds**. |
+| Each human action in a journey has a screen | P-17: E-15, E-20, E-14 · P-18: E-10, E-21, E-9 (GM document) · P-19: E-8/E-9, E-22, and E-20 for the settings changed in step 6 (`diviseur_prix`, `cadence_chantier`, `solde_jour`, `vivres_jour`) · P-20: the script (outside the product, like Kanka import); its result is read on E-18; real tests are in the private repository · P-21: E-20 · P-22: step 1 is the script (outside the product), steps 2-3 on E-22 — **holds**, with one action without a screen: conversion and replay (Monsieur's decision). |
+| Each screen has its data | E-20: `outils_systeme`, `outils_univers`, owner, catalogues (version, counts), the concepteur settings (`diviseur_prix`, `cadence_chantier`, `solde_jour`, `vivres_jour`) · E-21: `swn_systemes`, `swn_routes`, `swn_zones`, generated blocks (not stored), seed · E-22: `swn_conceptions` (with the per-installation `cibles`, `pj`, `robots`, `integre`), catalogues, `sections.gere_par` · E-9: `gere_par`, `source_version` — **holds**. |
 | Each entity serves a journey | tool setting P-17, P-21 · owner P-17 · managed section P-19 · token scope P-20 · catalogues P-17, P-19 · placed systems, routes, zones P-18 · design P-19 — **holds**. |
 | Gaps filled by a written choice | one `swn` module with two tools (AD-121); the galaxy map is a module table (`swn_galaxies`) that E-10 adds to its list, `cartes` does not change (AD-122); owner of a system created before the epic: any attached GM, since the creator is not stored; no real dependency between the two tools (the mechanism is exercised with a trial module); the GM document: a sheet chosen or created from E-21; a player sees all non-secret systems (no per-player “known systems”); the engine for a journey is chosen in the tool; who creates a ship (the GM creates the sheet, the player designs if they are its author: “a player does not create a sheet” rule retained); E-22 in two states (list, workshop); caching a block according to reading level ([TO VERIFY], AD-132). Tests on real data run in pods, never in CI (Monsieur's decision, 2026-10-16). |
 

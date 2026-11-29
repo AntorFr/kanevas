@@ -27,7 +27,7 @@ async function monde() {
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
   const g = one(app, 'SELECT id FROM swn_galaxies WHERE univers_id = ?', E).id as number;
   const sys = (cle: string, q: number, r: number, secret: number) =>
-    app.db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,3,'accent','',?,0)")
+    app.db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',?,0)")
       .run(g, E, cle, cle, q, r, secret).lastInsertRowid as number;
   const astre = (sid: number, cle: string, type: string, taille: number, aspect = '{}') =>
     app.db.prepare('INSERT INTO swn_astres (systeme_id, cle, genre, type, orbite, heure, taille, aspect) VALUES (?,?,?,?,?,?,?,?)')
@@ -51,14 +51,15 @@ test('B-89 : un même corps rendu deux fois (deux serveurs, deux caches) donne l
   assert.equal(octets(ra), octets(rb));
 });
 
-test('B-89 : deux corps d\'aspect identique donnent la même image ; un type ou un côté changés en donnent une autre', async () => {
+test('B-89 : un corps se redessine à l\'identique ; un autre corps (sa graine vient de sa clé, B-114), un autre type ou un autre côté donnent une autre image', async () => {
   const w = await monde();
   const s = w.sys('ens-b', 72, 73, 0);
   w.astre(s, 'ref', 'rocheux', 1); w.astre(s, 'jumeau', 'rocheux', 1);
   w.astre(s, 'lave', 'lave', 1);
   const img = async (cle: string, cote = 96) => octets(await w.get('lea', 72, 73, `/astres/${cle}/illustration?cote=${cote}`));
   const ref = await img('ref');
-  assert.equal(await img('jumeau'), ref);
+  assert.equal(await img('ref'), ref);
+  assert.notEqual(await img('jumeau'), ref);
   assert.notEqual(await img('lave'), ref);
   assert.notEqual(await img('ref', 128), ref);
 });

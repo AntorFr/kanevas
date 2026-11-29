@@ -52,8 +52,10 @@ export interface Jeton {
   niveauTous: NiveauPose | null;
   univers: AccesUnivers[];
   modifieParAdmin: { par: number; le: string } | null;
-  /** The tools it writes (K-6); empty is the content token. */
+  /** The tools it writes (K-6). */
   outils: string[];
+  /** Whether it reaches the content routes (column `contenu`). */
+  contenu: boolean;
 }
 
 /** The token of a request: the guard gives it the universe of the address. */
@@ -101,6 +103,7 @@ interface JetonRow {
   niveau_tous: NiveauPose | null;
   modifie_par_admin_par: number | null;
   modifie_par_admin_le: string | null;
+  contenu: number;
 }
 
 const universDe = (db: Db, jetonId: number): AccesUnivers[] =>
@@ -132,6 +135,7 @@ const versJeton = (db: Db, r: JetonRow): Jeton => ({
       ? { par: r.modifie_par_admin_par, le: r.modifie_par_admin_le }
       : null,
   outils: outilsDe(db, r.id),
+  contenu: r.contenu === 1,
 });
 
 const ligne = (db: Db, id: number): JetonRow | undefined =>
@@ -254,7 +258,7 @@ function verifierSaisie(entree: { nom: unknown; dureeJours: unknown }): { nom: s
   return { nom, duree: entree.dureeJours as number };
 }
 
-type EntreeJeton = { nom: unknown; dureeJours: unknown; acces: unknown; outils?: unknown };
+type EntreeJeton = { nom: unknown; dureeJours: unknown; acces: unknown; outils?: unknown; contenu?: unknown };
 type EntreeJetonUnivers = { nom: unknown; dureeJours: unknown; outils?: unknown };
 
 /**
@@ -279,8 +283,12 @@ export function creerJeton(
   if (typeof a !== 'number') {
     const { nom, duree } = verifierSaisie(a);
     const acces = normaliser(db, compteId, a.acces, new Set());
-    const outils = a.outils === undefined ? [] : outilsChoisis(db, compteId, acces, a.outils);
-    return { jeton: inserer(db, compteId, nom, duree, valeur, b instanceof Date ? b : new Date(), acces, outils), valeur };
+    // Compatibility: an absent `contenu` is « content unless tools are asked » (B-jeton-1).
+    if (a.contenu !== undefined && typeof a.contenu !== 'boolean') throw champ('Erreur : les permissions sont invalides.', 'permissions');
+    const { contenu, outils } = permissionsVoulues(
+      db, compteId, acces, a.contenu ?? a.outils === undefined, a.outils === undefined ? [] : a.outils, new Set(),
+    );
+    return { jeton: inserer(db, compteId, nom, duree, valeur, b instanceof Date ? b : new Date(), acces, outils, contenu), valeur };
   }
   const universId = a;
   const entree = b as EntreeJetonUnivers;
@@ -300,17 +308,33 @@ export function creerJeton(
 }
 
 /**
- * The tools of a new tool token (K-6): at least one, each one offered in a universe the token reaches and where the owner
- * is a GM (`outilsOffrables`). Otherwise `invalide`, `champ: outils`.
+ * The one rule of a token's permissions, shared by the creation and the edit (AD-jeton-permissions-1): at least one of
+ * `contenu` / one tool, else `invalide`, `champ: permissions`; each tool offered to the **owner** in a universe the token
+ * reaches (`outilsOffrables`), else `invalide`, `champ: outils` — except a tool already carried (`portes`), kept even if
+ * no longer offerable.
  */
+function permissionsVoulues(
+  db: Db,
+  proprietaire: number,
+  acces: { tous: boolean; niveauTous: NiveauPose | null; lignes: { universId: number; niveau: NiveauAcces }[] },
+  contenu: boolean,
+  brut: unknown,
+  portes: Set<string>,
+): { contenu: boolean; outils: string[] } {
+  const outils = outilsChoisis(db, proprietaire, acces, brut, portes);
+  if (!contenu && outils.length === 0) throw champ('Cochez au moins une permission.', 'permissions');
+  return { contenu, outils };
+}
+
 function outilsChoisis(
   db: Db,
   compteId: number,
   acces: { tous: boolean; niveauTous: NiveauPose | null; lignes: { universId: number; niveau: NiveauAcces }[] },
   brut: unknown,
+  portes: Set<string>,
 ): string[] {
   const faux = () => champ('Erreur : un outil ne reçoit pas de catalogue dans cet univers.', 'outils');
-  if (!Array.isArray(brut) || brut.length === 0 || brut.some((o) => typeof o !== 'string')) throw faux();
+  if (!Array.isArray(brut) || brut.some((o) => typeof o !== 'string')) throw faux();
   const offerts = new Set(
     outilsOffrables(db, compteId)
       .filter((o) => o.univers.some((u) => {
@@ -319,7 +343,7 @@ function outilsChoisis(
       }))
       .map((o) => o.cle),
   );
-  if (brut.some((o) => !offerts.has(o as string))) throw faux();
+  if (brut.some((o) => !offerts.has(o as string) && !portes.has(o as string))) throw faux();
   return [...new Set(brut as string[])];
 }
 
@@ -372,6 +396,7 @@ function inserer(
   maintenant: Date,
   acces: { tous: boolean; niveauTous: NiveauPose | null; lignes: { universId: number; niveau: NiveauAcces }[] },
   outils: string[],
+  contenu: boolean = outils.length === 0,
 ): Jeton {
   const creeLe = maintenant.toISOString();
   const expireLe = new Date(maintenant.getTime() + duree * JOUR_MS).toISOString();
@@ -386,6 +411,8 @@ function inserer(
     for (const outil of outils) {
       db.prepare('INSERT INTO jetons_outils (jeton_id, outil) VALUES (?, ?)').run(lastInsertRowid, outil);
     }
+    // The column defaults to 1: only a token without content says so.
+    if (!contenu) db.prepare('UPDATE jetons_api SET contenu = 0 WHERE id = ?').run(lastInsertRowid);
     return versJeton(db, ligne(db, Number(lastInsertRowid))!);
   })();
 }
@@ -401,7 +428,9 @@ function jetonDe(db: Db, acteur: ActeurJeton, jetonId: number): JetonRow {
 }
 
 /**
- * Changes the accesses of a token (B-94, B-95): its owner or the instance admin. The admin marks it
+ * Changes the accesses and/or the permissions of a token (B-94, B-95, B-jeton-2): its owner or the instance admin. The
+ * accesses are `acces` (absent keeps them); the permissions are `contenu` and `outils` together (the full set wanted),
+ * absent keep them; neither is `invalide`. One transaction. The value, name and expiry are no parameter. The admin marks it
  * « modified by the admin »; the owner saving clears the mark. A revoked or expired token cannot be changed
  * (`conflit`, `jeton_revoque`).
  */
@@ -411,16 +440,35 @@ export function modifierAcces(
   jetonId: number,
   acces: unknown,
   maintenant: Date = new Date(),
+  permissions: { contenu?: unknown; outils?: unknown } = {},
 ): Jeton {
   return db.transaction(() => {
     const row = jetonDe(db, acteur, jetonId);
     if (etatDe(row, maintenant) !== 'actif') {
       throw new ErreurService('conflit', 'Ce jeton est révoqué.', 'jeton_revoque');
     }
-    const portes = new Set(universDe(db, row.id).map((u) => u.universId));
-    const n = normaliser(db, row.compte_id, acces, portes);
-    db.prepare('UPDATE jetons_api SET tous = ?, niveau_tous = ? WHERE id = ?').run(n.tous ? 1 : 0, n.niveauTous, row.id);
-    poserLignes(db, row.id, n.lignes);
+    const veutPermissions = permissions.contenu !== undefined || permissions.outils !== undefined;
+    if (acces === undefined && !veutPermissions) throw champ('Erreur : les accès sont invalides.', 'acces');
+    if (veutPermissions && (typeof permissions.contenu !== 'boolean' || permissions.outils === undefined)) {
+      throw champ('Erreur : les permissions sont invalides.', 'permissions');
+    }
+    const lignesActuelles = universDe(db, row.id);
+    const portes = new Set(lignesActuelles.map((u) => u.universId));
+    const n = acces === undefined
+      ? { tous: row.tous === 1, niveauTous: row.niveau_tous, lignes: lignesActuelles.map(({ universId, niveau }) => ({ universId, niveau })) }
+      : normaliser(db, row.compte_id, acces, portes);
+    const perms = veutPermissions
+      ? permissionsVoulues(db, row.compte_id, n, permissions.contenu as boolean, permissions.outils, new Set(outilsDe(db, row.id)))
+      : null;
+    if (acces !== undefined) {
+      db.prepare('UPDATE jetons_api SET tous = ?, niveau_tous = ? WHERE id = ?').run(n.tous ? 1 : 0, n.niveauTous, row.id);
+      poserLignes(db, row.id, n.lignes);
+    }
+    if (perms) {
+      db.prepare('UPDATE jetons_api SET contenu = ? WHERE id = ?').run(perms.contenu ? 1 : 0, row.id);
+      db.prepare('DELETE FROM jetons_outils WHERE jeton_id = ?').run(row.id);
+      for (const outil of perms.outils) db.prepare('INSERT INTO jetons_outils (jeton_id, outil) VALUES (?, ?)').run(row.id, outil);
+    }
     const parAdmin = acteur.compteId !== row.compte_id;
     db.prepare('UPDATE jetons_api SET modifie_par_admin_par = ?, modifie_par_admin_le = ? WHERE id = ?').run(
       parAdmin ? acteur.compteId : null,
