@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { chargerModule } from '../../../wasm/charger';
-import { coteDemande, dimensionsCorps, disposer, grainsDeCeinture, type Plan } from './carte-geometrie';
+import { coteDemande, dimensionsCorps, disposer, type Plan } from './carte-geometrie';
+import { dessinerCeinture, dessinerNuage, lireJetonsCiel } from './ciel-dessin';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
 import { chargerClasses, cleSprite, eclairages } from './lumiere-corps';
 import type { InterieurSysteme } from './types';
@@ -57,16 +58,13 @@ export default function CarteCompacte({ systeme, cote }: { systeme: InterieurSys
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, cote, cote);
     if (!dispo || !plan) return;
-    const s = getComputedStyle(t);
-    const trait = s.getPropertyValue('--ciel-trait').trim() || s.getPropertyValue('--bord-fort').trim();
+    const jetons = lireJetonsCiel(t);
     const [cx, cy] = [cote / 2, cote / 2];
-    g.fillStyle = trait;
+    const ecran = (x: number, y: number): [number, number] => [cx + x * echelle, cy + y * echelle];
+    // The same grains and gas as the system's map, with no starfield.
     for (const z of dispo.zones) {
-      if (z.forme !== 'anneau') continue;
-      for (const gr of grainsDeCeinture(z.formation, plan)) {
-        g.globalAlpha = gr.l;
-        g.beginPath(); g.arc(cx + gr.x * echelle, cy + gr.y * echelle, Math.max(0.5, gr.r * Math.sqrt(echelle)), 0, 7); g.fill();
-      }
+      if (z.forme === 'anneau') dessinerCeinture(g, z.formation, plan, ecran, jetons);
+      else dessinerNuage(g, z.formation, plan, ecran, echelle, jetons, false);
     }
     g.globalAlpha = 1;
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';

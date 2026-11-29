@@ -178,7 +178,7 @@
 .cs-etat { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--texte-2); }
 .cs-traits, .cs-toile { position: absolute; left: 0; top: 0; pointer-events: none; }
 .cs-orbite { fill: none; stroke: var(--ciel-trait); stroke-width: 1; }
-.cs-heure line { stroke: var(--ciel-trait); stroke-width: 1; opacity: .35; }
+.cs-heure line { stroke: var(--ciel-trait); stroke-width: 1; }
 .cs-heure text { fill: var(--texte-3); font-size: var(--t-12); }
 .cs-transition { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 2 6; stroke-linecap: round; }
 .cs-corps { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 0; padding: 0; background: transparent; cursor: pointer; }

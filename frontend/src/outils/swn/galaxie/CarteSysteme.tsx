@@ -6,7 +6,8 @@ import { lire, useConnexionPerdue } from '../../../api';
 import { chargerModule } from '../../../wasm/charger';
 import { Alerte, Bouton, BoutonIcone, Case, useToasts } from '../../../ui';
 import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser';
-import { centresNuage, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, dimensionsCorps, disposer, grainsDeCeinture, orbitesAstres, placeApresPas, placeDepuisPoint, COTE_COURONNE_PX, PORTEE_COURONNE, queueDeComete, queuesComete, RAYON_MIN_PX, RAYON_TETE_MIN_PX, rayonOrbite, trajectoireDeComete, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
+import { reperesDHeure, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, dimensionsCorps, disposer, orbitesAstres, placeApresPas, placeDepuisPoint, COTE_COURONNE_PX, PORTEE_COURONNE, queueDeComete, queuesComete, RAYON_MIN_PX, RAYON_TETE_MIN_PX, rayonOrbite, trajectoireDeComete, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
+import { dessinerCeinture, dessinerFond, dessinerNuage, lireJetonsCiel } from './ciel-dessin';
 import { typeDeRoute, type FamilleRoute } from './type-route';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
 import { chargerClasses, cleSprite, eclairages, type Eclairage } from './lumiere-corps';
@@ -25,9 +26,6 @@ const POLICE = '12px';
 const HAUTEUR_ETIQUETTE = 15;
 /** A jump arrow's disc for the labels (it is 14 × 12 px) and the longest name a jump label carries. */
 const RAYON_FLECHE = 9;
-// Gap (px) from the hour circle to the centre of its mark: past the arrow of a jump point (12 px high) when the circle is the transition's.
-const DECALAGE_REPERE_PX = 14;
-const DECALAGE_REPERE_SORTIE_PX = 26;
 // Room kept round the fitted view when the transition dominates, so the hour marks and the exit labels stay inside the sky.
 const RESERVE_TRANSITION_PX = 30;
 const NOM_SORTIE_MAX = 24;
@@ -72,7 +70,7 @@ const ELEMENTS_ETIQUETES = 8;
 /** The sky's colours for the canvas, read from the tokens (a canvas cannot take a CSS variable). */
 const lireTokens = (el: Element) => {
   const s = getComputedStyle(el);
-  return { accent: s.getPropertyValue('--accent').trim(), trait: s.getPropertyValue('--ciel-trait').trim(), or: s.getPropertyValue('--ciel-or').trim() };
+  return { accent: s.getPropertyValue('--accent').trim(), trait: s.getPropertyValue('--ciel-trait').trim(), or: s.getPropertyValue('--ciel-or').trim(), ciel: lireJetonsCiel(el) };
 };
 
 /** E-23, the canvas (AD-carte-3): the interior as `lireInterieur` answered it, drawn by the core; nothing is filtered here. */
@@ -247,6 +245,17 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
   };
   const cometeChoisie = dispo?.corps.find((c) => c.genre === 'comete' && c.cle === selection) ?? null;
 
+  // The twelve hour marks on the rim of the system (AD-ciel-3), in pixels from the centre: a tick pointing outward and its number's place.
+  const reperes = useMemo(() => {
+    if (!dispo) return [];
+    return reperesDHeure(Math.max(dispo.transition, 3 * U) * echelle).map((r) => {
+      const long = Math.hypot(r.x2 - r.x1, r.y2 - r.y1);
+      const d = Math.hypot(r.x1, r.y1) + Math.max(long + 8, 18);
+      const k = d / Math.max(1e-6, Math.hypot(r.x1, r.y1));
+      return { ...r, lx: r.x1 * k, ly: r.y1 * k };
+    });
+  }, [dispo, echelle]);
+
   // What a label must clear besides the bodies: the hour marks (when drawn) and the transition circle.
   const obstacles = useMemo(() => {
     const liste: Obstacle[] = [];
@@ -263,16 +272,14 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
       liste.push(...queuesComete(x, y, dimDe(c.cle).cote, c.astre.aspect, queueDe(c).queue));
     }
     if (heures) {
-      const rh = Math.max(dispo.transition, 3 * U);
-      const decalageRepere = dispo.transition >= 3 * U ? DECALAGE_REPERE_SORTIE_PX : DECALAGE_REPERE_PX;
-      for (let h = 0; h < 12; h += 3) {
-        const [tx, ty] = ecran(...p(rh + decalageRepere / Math.max(echelle, 0.01), h));
-        const m = mesureur(`${h === 0 ? 12 : h} h`);
-        liste.push({ type: 'rect', x: tx - m.largeur / 2, y: ty - m.hauteur / 2, largeur: m.largeur, hauteur: m.hauteur });
+      const [ox, oy] = ecran(0, 0);
+      for (const r of reperes) {
+        const m = mesureur(`${r.h} h`);
+        liste.push({ type: 'rect', x: ox + r.lx - m.largeur / 2, y: oy + r.ly - m.hauteur / 2, largeur: m.largeur, hauteur: m.hauteur });
       }
     }
     return liste;
-  }, [dispo, ecran, echelle, heures, mesureur, plan, dims, cibles.sorties]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dispo, ecran, echelle, heures, mesureur, plan, dims, cibles.sorties, reperes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const etiquettes = useMemo(
     () => (taille.w > 0 ? placerEtiquettes(cibles.liste, { largeur: taille.w, hauteur: taille.h, zoom: vue.zoom }, mesureur, obstacles) : []),
@@ -291,30 +298,26 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, taille.w, taille.h);
       const p = planRef.current!;
+      // The sky, under every other pass: the starfield and the wash of the `voile`, then the belts and the clouds (AD-ciel-1, AD-ciel-2).
+      const fond = dessinerFond(g, `${interieur.q}:${interieur.r}`, taille.w, taille.h, [vueRef.current.dx, vueRef.current.dy], [cx, cy], interieur.voile ?? null, jeton.ciel);
+      t.setAttribute('data-ciel-fond', JSON.stringify({ etoiles: fond.etoiles, rayon: fond.rayon, voile: fond.voile }));
+      t.setAttribute('data-etoiles-rayon', fond.rayon.toFixed(3));
+      const ceintures: { cle: string; grains: number; rayon: number }[] = [];
+      const nuage = { bouffees: 0, asteroides: 0, materiaux: new Set<string>() };
       for (const z of dispo.zones) {
         if (z.forme === 'anneau') {
-          g.fillStyle = jeton.trait;
-          for (const gr of grainsDeCeinture(z.formation, p)) {
-            const [x, y] = ecran(gr.x, gr.y);
-            g.globalAlpha = gr.l;
-            g.beginPath(); g.arc(x, y, Math.max(0.5, gr.r * Math.sqrt(echelle)), 0, 7); g.fill();
-          }
-          g.globalAlpha = 1;
+          ceintures.push({ cle: z.cle, ...dessinerCeinture(g, z.formation, p, ecran, jeton.ciel) });
         } else {
-          for (const [o, h, tn] of centresNuage(z.formation)) {
-            const [wx, wy] = p(rayonOrbite(o), h);
-            const [x, y] = ecran(wx, wy);
-            const r = Math.max(8, tn * U * echelle);
-            // A soft area: concentric discs, the widest the faintest (no colour outside the tokens).
-            g.fillStyle = jeton.trait;
-            for (let k = 0; k < 7; k++) {
-              g.globalAlpha = 0.09;
-              g.beginPath(); g.arc(x, y, r * (1 - k / 7), 0, 7); g.fill();
-            }
-            g.globalAlpha = 1;
-          }
+          const b = dessinerNuage(g, z.formation, p, ecran, echelle, jeton.ciel);
+          nuage.bouffees += b.bouffees; nuage.asteroides += b.asteroides; b.materiaux.forEach((m) => nuage.materiaux.add(m));
         }
       }
+      g.globalAlpha = 1;
+      const dense = ceintures.reduce((m, c) => (c.grains > m.grains ? c : m), { grains: 0, rayon: 0 });
+      t.setAttribute('data-ceinture', JSON.stringify({ grains: dense.grains, rayon: dense.rayon, ceintures }));
+      t.setAttribute('data-ceinture-grains', String(dense.grains));
+      t.setAttribute('data-ceinture-rayon', dense.rayon.toFixed(3));
+      t.setAttribute('data-nuage', JSON.stringify({ bouffees: nuage.bouffees, asteroides: nuage.asteroides, materiaux: [...nuage.materiaux].sort() }));
       // The trajectories (AD-cometes-2) under the sprites: dashes in the sky's trait colour, the chosen comet's whole and gold, on top.
       const cometes = dispo.corps.filter((c) => c.genre === 'comete');
       const rMaxExt = Math.max(0, ...dispo.corps.filter((c) => c.astre.genre !== 'lune').map((c) => c.astre.orbite ?? 0)) * 1.25;
@@ -610,8 +613,6 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
 
   // One ring per body, at its own orbit (a moon around its planet): AD-echelle-1.
   const anneaux = dispo ? orbitesAstres(dispo) : [];
-  const rayonHeures = dispo ? Math.max(dispo.transition, 3 * U) : 0;
-  const pointHeure = (h: number, r: number): [number, number] => { const p = planRef.current; return p ? ecran(...p(r, h)) : [0, 0]; };
   const [ccx, ccy] = ecran(0, 0);
 
   return (
@@ -648,17 +649,12 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
                 const [ox, oy] = ecran(o.cx, o.cy);
                 return <circle key={o.cle} className="cs-orbite" data-cle={o.cle} cx={Math.round(ox)} cy={Math.round(oy)} r={o.rayon * echelle} />;
               })}
-              {heures && Array.from({ length: 12 }, (_, h) => {
-                const [x1, y1] = pointHeure(h, 0);
-                const [x2, y2] = pointHeure(h, rayonHeures);
-                const [tx, ty] = pointHeure(h, rayonHeures + (dispo.transition >= 3 * U ? DECALAGE_REPERE_SORTIE_PX : DECALAGE_REPERE_PX) / Math.max(echelle, 0.01));
-                return (
-                  <g key={h} className="cs-heure" data-heure={h}>
-                    <line x1={x1} y1={y1} x2={x2} y2={y2} />
-                    {h % 3 === 0 && <text x={Math.round(tx)} y={Math.round(ty)} textAnchor="middle" dominantBaseline="middle">{h === 0 ? 12 : h} h</text>}
-                  </g>
-                );
-              })}
+              {heures && reperes.map((r) => (
+                <g key={r.h} className="cs-heure" data-heure={r.h % 12}>
+                  <line x1={ccx + r.x1} y1={ccy + r.y1} x2={ccx + r.x2} y2={ccy + r.y2} />
+                  <text x={Math.round(ccx + r.lx)} y={Math.round(ccy + r.ly)} textAnchor="middle" dominantBaseline="middle">{r.h} h</text>
+                </g>
+              ))}
               {dispo.transition > 0 && (
                 <>
                   <defs>

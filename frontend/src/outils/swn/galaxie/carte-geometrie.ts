@@ -186,9 +186,9 @@ export const REPERE_LONGUEUR_PX = 8;
 export const REPERE_LONGUEUR_QUART_PX = 14;
 export const REPERE_ETIQUETTE_PX = 12;
 
-type Materiaux = readonly [string, number][];
+export type Materiaux = readonly [string, number][];
 /** The `[nom, poids]` list of a formation (absent or unusable: one `roche`). */
-function materiauxDe(f: FormationSysteme): Materiaux {
+export function materiauxDe(f: FormationSysteme): Materiaux {
   const l = f.parametres.materiaux;
   const out: [string, number][] = [];
   if (Array.isArray(l)) {
