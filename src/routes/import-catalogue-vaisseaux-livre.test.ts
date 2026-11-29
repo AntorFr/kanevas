@@ -23,7 +23,7 @@ function catalogue(version = 'v1'): any {
     armes: [{ cle: 'canon-r', nom: 'Canon R', emport: 1, munitions: 0, cout_munition: 0, ...el }],
     modifications: [
       { cle: 'optimise-l', nom: 'Optimise L', ...el, effet: 'soutes_optimisees_livre', limite: 1 },
-      { cle: 'blindage-l', nom: 'Blindage L', ...el, effet: 'blindage_renforce', limite: 1, valeur: 2 },
+      { cle: 'blindage-l', nom: 'Blindage L', ...el, puissance: 1, masse: 1, effet: 'blindage_renforce', limite: 1, valeur: 2 },
       { cle: 'montage-l', nom: 'Montage L', ...el, effet: 'montages_specialises', limite: 1, vise: VISE },
       { cle: 'surcharge-l', nom: 'Surcharge L', ...el, effet: 'surcharge_cumulable', limite: 2, effet_pct: 50, vise: VISE },
       { cle: 'simple', nom: 'Simple', ...el },
@@ -124,7 +124,7 @@ test('W-7 : les bornes passent (valeur 0 et 9, effet_pct 1 et 1 000, limite 2 et
   const w = await monde();
   const f = catalogue();
   const m = (cle: string, o: Record<string, unknown>) => f.modifications.push({ cle, nom: cle, ...el, limite: 1, ...o });
-  m('b0', { effet: 'blindage_renforce', valeur: 0 }); m('b9', { effet: 'blindage_renforce', valeur: 9 });
+  m('b0', { puissance: 1, masse: 1, effet: 'blindage_renforce', valeur: 0 }); m('b9', { puissance: 1, masse: 1, effet: 'blindage_renforce', valeur: 9 });
   m('s1', { effet: 'surcharge_cumulable', effet_pct: 1, vise: VISE }); m('s1000', { effet: 'surcharge_cumulable', effet_pct: 1000, vise: VISE, limite: 3 });
   const r = await w.post(f);
   assert.deepEqual(r.json().refus, []);

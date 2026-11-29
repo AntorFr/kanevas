@@ -39,7 +39,7 @@ const catalogue = () => ({
   armes: [{ cle: 'laser-z', nom: 'Laser Z', ...el, puissance: 10, masse: 1, emport: 1, munitions: 0, cout_munition: 0 }],
   modifications: [
     { cle: 'optimise-z', nom: 'Optimise Z', ...el, limite: 1, effet: 'soutes_optimisees_livre' },
-    { cle: 'blindage-z', nom: 'Blindage Z', ...el, limite: 1, effet: 'blindage_renforce', valeur: 2 },
+    { cle: 'blindage-z', nom: 'Blindage Z', ...el, puissance: 1, masse: 1, limite: 1, effet: 'blindage_renforce', valeur: 2 },
     { cle: 'montage-z', nom: 'Montage Z', ...el, limite: 1, effet: 'montages_specialises', vise: { nature: 'armes', cle: 'laser-z' } },
     { cle: 'surcharge-z', nom: 'Surcharge Z', ...el, limite: 2, effet: 'surcharge_cumulable', effet_pct: 50, vise: { nature: 'armes', cle: 'laser-z' } },
     { cle: 'reacteur-i', nom: 'Réacteur arrondi', ...el, limite: 3, effet: 'echange', sens: 'puissance_vers_masse', points_max: 5, echange_puissance: 1, echange_masse: 0.5, echange_arrondi: 'installation' },

@@ -39,8 +39,8 @@ function catalogue(): any {
     modifications: [
       { cle: 'optimise-l', nom: 'optimise-l', ...el, effet: 'soutes_optimisees_livre', limite: 1 },
       { cle: 'optimise-2', nom: 'optimise-2', ...el, effet: 'soutes_optimisees_livre', limite: 1 },
-      { cle: 'blindage-l', nom: 'blindage-l', ...el, effet: 'blindage_renforce', limite: 1, valeur: 2 },
-      { cle: 'blindage-0', nom: 'blindage-0', ...el, effet: 'blindage_renforce', limite: 1, valeur: 0 },
+      { cle: 'blindage-l', nom: 'blindage-l', ...el, puissance: 1, masse: 1, effet: 'blindage_renforce', limite: 1, valeur: 2 },
+      { cle: 'blindage-0', nom: 'blindage-0', ...el, puissance: 1, masse: 1, effet: 'blindage_renforce', limite: 1, valeur: 0 },
       { cle: 'montage-l', nom: 'montage-l', ...el, effet: 'montages_specialises', limite: 1, vise: VISE('laser-z') },
       { cle: 'surcharge-l', nom: 'surcharge-l', ...el, effet: 'surcharge_cumulable', limite: 3, effet_pct: 50, vise: VISE('laser-z') },
       { cle: 'reacteur-i', nom: 'reacteur-i', ...el, effet: 'echange', sens: 'puissance_vers_masse', points_max: 5, echange_puissance: 1, echange_masse: 0.5, echange_arrondi: 'installation', limite: 3 },
@@ -112,6 +112,20 @@ test('W-4 blindage renforcé : valeur + Réparation, une fois, toute classe', as
   assert.equal((await c('fregate-r', [])).armure, 5);
   r = await c('fregate-r', [M('blindage-l'), M('blindage-0')], 3);
   assert.equal(r.armure, 10, 'applied once');
+});
+
+test('W-4 blindage renforcé : coût fixe de 1 Puissance et 1 Masse, une seule fois, toute classe', async () => {
+  // the cost is the row's own keys (puissance 1, masse 1); the effect adds only armour, so nothing is taken off twice
+  const w = await monde();
+  for (const [coq, base] of [['fregate-r', 5], ['c3', 5], ['c4', 5]] as const) {
+    for (const rep of [0, 3]) {
+      const nu = await w.ok({ coque: coq, choix: [], reparation: rep });
+      const r = await w.ok({ coque: coq, choix: [M('blindage-0')], reparation: rep });
+      assert.equal(r.armure, base + rep, `${coq} rep ${rep}`);
+      assert.equal(nu.puissanceLibre - r.puissanceLibre, 1, `${coq} power`);
+      assert.equal(nu.masseLibre - r.masseLibre, 1, `${coq} mass`);
+    }
+  }
 });
 
 test('W-4 montages spécialisés', async () => {
