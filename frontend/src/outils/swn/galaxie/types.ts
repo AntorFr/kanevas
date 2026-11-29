@@ -67,7 +67,7 @@ export interface ElementSysteme {
   reserve?: boolean; version?: number;
 }
 export interface InterieurSysteme {
-  q: number; r: number; nom: string | null; etat: 'tire' | 'defini'; transition?: number; astres: AstreSysteme[]; formations: FormationSysteme[];
+  q: number; r: number; nom: string | null; etat: 'tire' | 'defini'; transition?: number; voile?: string | null; astres: AstreSysteme[]; formations: FormationSysteme[];
   elements?: ElementSysteme[];
   /** The GM outside Player mode only (AD-edition-2): the write tokens. Absent for everyone else. */
   peutEcrire?: true; versionSysteme?: number;
