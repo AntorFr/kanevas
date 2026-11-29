@@ -117,20 +117,25 @@ describe('kanevas-cr-aventure-ecran-dialogue, E-9 Changer d’aventure', { skip:
   });
 
   test('plus de 100 aventures : 100 d’abord, « Charger la suite » ajoute le reste', async () => {
-    for (let i = 0; i < 102; i++) await api(antor, 'POST', `/api/univers/${U}/fiches`, { type: 'aventure', titre: `Aventure en masse ${String(i).padStart(3, '0')}` });
-    await ouvrir(antor, cr, 'Séance 7');
-    await bouton(antor).click();
-    const d = antor.getByRole('dialog');
-    const radios = d.getByRole('radiogroup').getByRole('radio');
-    await d.getByRole('button', { name: 'Charger la suite' }).waitFor();
-    assert.equal(await radios.count(), 100);
-    await d.getByRole('button', { name: 'Charger la suite' }).click();
-    await d.getByRole('button', { name: 'Charger la suite' }).waitFor({ state: 'detached' });
-    assert.equal(await radios.count(), 104, '2 (Couronne, Landes) + 102');
-    await shot(antor, 'suite-chargee');
-    await d.getByRole('button', { name: 'Annuler' }).click();
-    for (const f of (await api(antor, 'GET', `/api/univers/${U}/fiches?type=aventure&q=masse`)).fiches ?? []) {
-      await api(antor, 'DELETE', `/api/univers/${U}/fiches/${f.id}`);
+    try {
+      for (let i = 0; i < 102; i++) await api(antor, 'POST', `/api/univers/${U}/fiches`, { type: 'aventure', titre: `Aventure en masse ${String(i).padStart(3, '0')}` });
+      await ouvrir(antor, cr, 'Séance 7');
+      await bouton(antor).click();
+      const d = antor.getByRole('dialog');
+      const radios = d.getByRole('radiogroup').getByRole('radio');
+      await d.getByRole('button', { name: 'Charger la suite' }).waitFor();
+      assert.equal(await radios.count(), 100);
+      await d.getByRole('button', { name: 'Charger la suite' }).click();
+      // The button is renamed on click: the proof the rest has arrived is the radio count.
+      for (let essai = 0; essai < 150 && (await radios.count()) < 104; essai++) await antor.waitForTimeout(100);
+      assert.equal(await radios.count(), 104, '2 (Couronne, Landes) + 102');
+      await d.getByRole('button', { name: 'Charger la suite' }).waitFor({ state: 'detached' });
+      await shot(antor, 'suite-chargee');
+      await d.getByRole('button', { name: 'Annuler' }).click();
+    } finally {
+      for (const f of (await api(antor, 'GET', `/api/univers/${U}/fiches?type=aventure&q=masse`)).fiches ?? []) {
+        await api(antor, 'DELETE', `/api/univers/${U}/fiches/${f.id}`);
+      }
     }
   });
 
