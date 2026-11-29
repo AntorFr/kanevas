@@ -27,7 +27,9 @@ const HAUTEUR_ETIQUETTE = 15;
 /** A jump arrow's disc for the labels (it is 14 × 12 px) and the longest name a jump label carries. */
 const RAYON_FLECHE = 9;
 // Room kept round the fitted view when the transition dominates, so the hour marks and the exit labels stay inside the sky.
-const RESERVE_TRANSITION_PX = 30;
+const RESERVE_TRANSITION_PX = 36;
+// Gap (px) from the rim to the centre of an hour's number: past the 14 px arrow of a jump point and its outline.
+const DISTANCE_LIBELLE_PX = 26;
 const NOM_SORTIE_MAX = 24;
 const coupeNom = (nom: string) => ([...nom].length > NOM_SORTIE_MAX ? `${[...nom].slice(0, NOM_SORTIE_MAX - 1).join('').trimEnd()}…` : nom);
 /** A body waiting for the server's answer is dimmed by opacity alone (charte, drag gesture). */
@@ -83,6 +85,8 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
   const navigate = useNavigate();
   const racine = useRef<HTMLDivElement>(null);
   const toile = useRef<HTMLCanvasElement>(null);
+  // The starfield has a canvas of its own under the overlay: the map's pixels (a comet's tail read by a test) stay those of the bodies.
+  const fondRef = useRef<HTMLCanvasElement>(null);
   const [etat, setEtat] = useState<Etat>('chargement');
   const planRef = useRef<Plan | null>(null);
   const [taille, setTaille] = useState({ w: 0, h: 0 });
@@ -250,7 +254,7 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
     if (!dispo) return [];
     return reperesDHeure(Math.max(dispo.transition, 3 * U) * echelle).map((r) => {
       const long = Math.hypot(r.x2 - r.x1, r.y2 - r.y1);
-      const d = Math.hypot(r.x1, r.y1) + Math.max(long + 8, 18);
+      const d = Math.hypot(r.x1, r.y1) + Math.max(long + 8, DISTANCE_LIBELLE_PX);
       const k = d / Math.max(1e-6, Math.hypot(r.x1, r.y1));
       return { ...r, lx: r.x1 * k, ly: r.y1 * k };
     });
@@ -299,7 +303,9 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
       g.clearRect(0, 0, taille.w, taille.h);
       const p = planRef.current!;
       // The sky, under every other pass: the starfield and the wash of the `voile`, then the belts and the clouds (AD-ciel-1, AD-ciel-2).
-      const fond = dessinerFond(g, `${interieur.q}:${interieur.r}`, taille.w, taille.h, [vueRef.current.dx, vueRef.current.dy], [cx, cy], interieur.voile ?? null, jeton.ciel);
+      const gf = fondRef.current?.getContext('2d');
+      if (gf) { gf.setTransform(dpr, 0, 0, dpr, 0, 0); gf.clearRect(0, 0, taille.w, taille.h); }
+      const fond = dessinerFond(gf ?? g, `${interieur.q}:${interieur.r}`, taille.w, taille.h, [vueRef.current.dx, vueRef.current.dy], [cx, cy], interieur.voile ?? null, jeton.ciel);
       t.setAttribute('data-ciel-fond', JSON.stringify({ etoiles: fond.etoiles, rayon: fond.rayon, voile: fond.voile }));
       t.setAttribute('data-etoiles-rayon', fond.rayon.toFixed(3));
       const ceintures: { cle: string; grains: number; rayon: number }[] = [];
@@ -644,6 +650,8 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
         {etat === 'chargement' && <p className="cs-etat" role="status">Chargement du système…</p>}
         {dispo && taille.w > 0 && (
           <>
+            <canvas ref={fondRef} className="cs-fond" aria-hidden="true"
+              width={Math.round(taille.w * dpr)} height={Math.round(taille.h * dpr)} style={{ width: taille.w, height: taille.h }} />
             <svg className="cs-traits" width={taille.w} height={taille.h} aria-hidden="true">
               {orbites && anneaux.map((o) => {
                 const [ox, oy] = ecran(o.cx, o.cy);

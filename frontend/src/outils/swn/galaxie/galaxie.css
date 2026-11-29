@@ -176,7 +176,7 @@
 }
 .cs-ciel:active { cursor: grabbing; }
 .cs-etat { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--texte-2); }
-.cs-traits, .cs-toile { position: absolute; left: 0; top: 0; pointer-events: none; }
+.cs-fond, .cs-traits, .cs-toile { position: absolute; left: 0; top: 0; pointer-events: none; }
 .cs-orbite { fill: none; stroke: var(--ciel-trait); stroke-width: 1; }
 .cs-heure line { stroke: var(--ciel-trait); stroke-width: 1; }
 .cs-heure text { fill: var(--texte-3); font-size: var(--t-12); }
