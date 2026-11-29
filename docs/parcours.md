@@ -1651,6 +1651,8 @@ is never deduced from a role in a universe, the admin grants it explicitly.
 4. He presses « Personnaliser pour cet univers », changes the damage, saves: universe 1 now lists his version marked
    « Personnalisé »; universes 2 to 4 still show the original. — E-9.
 5. In universe 2, he turns on « Masquer les éléments du système »: the pistol disappears from the search, his own sheets stay. — E-17.
+   *Same on a list*: on the « Objet » list (grid, list or tree) the box is in the filter bar; ticked, the tree gives way to the flat list, « Effacer les filtres » unticks it. — E-8.
+   *Failure path*: searching « laser » with the box ticked finds nothing but the element: « Aucun résultat sans les éléments du système. » and the button « Afficher les éléments du système » brings the pistol back. — E-17.
 6. Back in universe 1 he presses « Revenir à l'élément du système »: the copy goes after a confirmation. — E-9.
 7. Later Antor deletes « Laser pistol » from the system (a window giving the **number** of universes that customised it; the confirmation naming the account's own universes comes with slice `surcharge`): universe 1's copy stays,
    now an ordinary sheet of universe 1, no longer marked « Personnalisé » (B-120). — E-9, E-15.
