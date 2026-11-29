@@ -1670,8 +1670,8 @@ Steps 4, 6, 7 and 8 of P-27 (the rest belongs to `elements`, `recherche`). What 
 
 ### P-39 — Read the library and meet a delivered element (administrator)
 1. Antor opens « Administration » (E-5), then « Bibliothèque agentique » (E-39).
-2. He sees « Instruction de base » (delivered, global: « Partout ») and the skill « Trajet dans la galaxie » (delivered by the tool « Galaxie », `swn/galaxie`, which already offers the assistant `swn_galaxie_trajet`: « Là où l'outil Galaxie est activé »), with their text. The slice that builds the mechanism delivers this one skill, no other.
-3. **Moment fort** — he asks Claude Code to modify the base instruction: refused `element_livre`; the library is unchanged.
+2. He sees « Instruction de base » (delivered, global: « Partout ») and the skill « Trajet dans la galaxie » (delivered by the tool « Galaxie », `swn/galaxie`, which already offers the assistant `swn_galaxie_trajet`: « Là où l'outil Galaxie est activé »), with their text: the tester sees on screen the two rows with « Livré », the base's full text in the panel with « Livré avec le produit », and the skill's body rendered as Markdown (readable in the light and dark themes and at 390 px). The slice that builds the mechanism delivers this one skill, no other.
+3. **Moment fort** (out of screen: Claude Code through the API or MCP; the screen tester only sees, on E-39 afterwards, the base instruction unchanged) — he asks Claude Code to modify the base instruction: refused `element_livre`; the library is unchanged.
 4. He filters on « Ajouté » and opens an element to see where it is active, and for whom (« pour tous » / « MJ uniquement »).
 - **Failure paths.** Library unreadable: « Impossible de charger la bibliothèque. » with « Réessayer ». A GM or a player typing the address: « Page introuvable. ».
 
