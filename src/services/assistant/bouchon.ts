@@ -268,10 +268,19 @@ function regleDecors(a: Appel, message: string): string | Promise<string> | null
   return n === undefined ? null : decors(a, n);
 }
 
-type Regle = { motif: RegExp; agir: (a: Appel, m: RegExpMatchArray, message: string) => string | Promise<string> | null };
+type Regle = { motif: RegExp; agir: (a: Appel, m: RegExpMatchArray, message: string) => string | Promise<string | null> | null };
 
 /** Ordered: the first rule whose keywords appear in the message wins (AD-78); a rule answering `null` passes. */
 const REGLES: Regle[] = [
+  {
+    // A journey question: the stub reads the delivered skill first (AD-agentique-4).
+    motif: /trajet|itin[ée]raire/i,
+    agir: async (a) => {
+      if (!a.a('lire_skill')) return null;
+      const r = await a.faire('lire_skill', { nom: 'Trajet dans la galaxie' });
+      return r.ok ? String((r.donnees as Donnees).contenu) : r.erreur;
+    },
+  },
   { motif: /direction.*artistique|artistique.*direction/i, agir: (a) => direction(a) },
   { motif: /./s, agir: (a, _m, message) => regleCarte(a, message) },
   { motif: /./s, agir: (a, _m, message) => regleDecors(a, message) },

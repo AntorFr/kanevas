@@ -6,7 +6,7 @@ import { ClaudeAgentTransport } from './claude-agent.js';
 import { disponibilite, type ConfigAssistant } from './disponibilite.js';
 import { jetonEffectif } from './jeton.js';
 import { ErreurAssistant } from './erreurs.js';
-import { INSTRUCTION_SYSTEME } from './instruction.js';
+import { compositionAssistant } from './elements.js';
 import type { AgentTransport, MessageFil } from './transport.js';
 import type { AdaptateurChoisi } from '../images/index.js';
 import type { ContexteDemande, Evenement, Outil, Resultat } from './types.js';
@@ -112,6 +112,8 @@ export async function repondre(
   const transport = deps.transport ?? transportDe(config);
 
   const catalogue = catalogueDe(db, compteId, universId, { porte: 'assistant', images: deps.images });
+  // The one place the system text is composed (AD-agentique-3); the audience is read from `membres`, like the catalogue.
+  const systeme = compositionAssistant(db, universId, { mj: catalogue.role === 'mj' });
   const evenements: Evenement[] = [];
   const abort = new AbortController();
   const echeance = new Echeance(deps.delaiMs ?? DELAI_MS, () => abort.abort());
@@ -146,7 +148,7 @@ export async function repondre(
   try {
     const texte = await Promise.race([
       transport.repondre({
-        systeme: INSTRUCTION_SYSTEME,
+        systeme,
         historique: historique.slice(-MAX_HISTORIQUE),
         message,
         outils,

@@ -79,11 +79,12 @@ test('ouEstActif : Partout / Là où l’outil Galaxie est activé', async () =>
 
 test('INSTRUCTION_SYSTEME : octet pour octet l’ancien texte', async () => {
   const { INSTRUCTION_SYSTEME } = await import('./instruction.js');
-  const { execFileSync } = await import('node:child_process');
-  // A fixed commit: the parent of the one that turned instruction.ts into a re-export (a moving merge-base is already the re-export).
-  const ancien = execFileSync('git', ['show', 'fa61a6b86ed68fd65e22a9a4e55ba0c5ade8542a:src/services/assistant/instruction.ts']).toString();
-  const attendu = Function(`${ancien.replace('export const', 'const')}; return INSTRUCTION_SYSTEME;`)() as string;
-  assert.equal(Buffer.compare(Buffer.from(INSTRUCTION_SYSTEME), Buffer.from(attendu)), 0);
+  // The text as it stood before the library took it over (commit 2b6e5db9^), frozen by its digest: the merge-base moves.
+  const { createHash } = await import('node:crypto');
+  assert.equal(
+    createHash('sha256').update(INSTRUCTION_SYSTEME).digest('hex'),
+    '5e468c9f7978f224313b7370da13fcd5ab95d4f63d601e39a319db7b0dee88bc',
+  );
   assert.equal(INSTRUCTION_SYSTEME.endsWith('\n'), false);
 });
 
