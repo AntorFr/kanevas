@@ -105,7 +105,7 @@ The book lists **18** mods, and the prototype's data too. Each is mapped to what
 | L-54 | Extended mass support (1 · 10 % · 1 · **yes**) | lose up to 10 free power, gain **half** that in free mass, rounded down; each installation | effect `echange` (`points_max` 10, `arrondi installation`) | carried |
 | L-55 | Power trunk streamlining (1 · 10 % · 1 · **yes**) | lose up to 5 free mass, gain **twice** as much free power | effect `echange` | carried |
 | L-56 | Regenerative armour (3 · 15 % · 2/class · no) | armour +5 | effect `armure` | carried |
-| L-57 | Reinforced armour (1 · 5 % · 0 · no) | armour + the engineer's Repair level; costs 1 power and 1 mass, fixed (the `puissance` 1 / `masse` 1 keys of the row) | effect `blindage_renforce` (B-87) | carried |
+| L-57 | Reinforced armour (1 · 5 % · 0 · no) | armour + the engineer's Repair level; the ship loses 1 power and 1 mass, fixed, once per design: the effect's own cost, taken by the calculation (the row's `puissance` and `masse` stay 0) | effect `blindage_renforce` (B-87, AD-blindage-1) | carried |
 | L-58 | **Oversized mountings** (2 · 15 % · 1/class · **yes**) | pick **one weapon or fitting** that requires a hull class higher than the ship's: the ship may mount it | none | **carried** (H-8, H-cibles-1) : effect `surdimensionne`, with a target per installation |
 | L-59 | **Specialized mountings** (1 · 10 % · 0 · **yes**) | pick **one weapon or fitting at installation**; that element needs only **half** the power and mass **per installation, rounded down, minimum 1** | effect `montages_specialises`: the catalogue must state the target and the limit is 1; the half is **rounded up**, applied to the whole line | **carried** (H-8, H-cibles-1) : EC-14 and the rounding |
 | L-60 | **Weapon overcharge** (2 · 5 % · 0 · **yes**) | one weapon of the engineer's choice needs **+50 % power** per installation, rolls its damage twice and keeps the better | effect `surcharge_cumulable`: the catalogue must state the target, one target per line | **carried** (H-8, H-cibles-1) : EC-14 (the target is chosen at installation) |
@@ -160,7 +160,7 @@ Gaps are numbered **EC-n** here (a gap of the conversion, not a screen: `E-n` is
 | EC-8 | Base of the system drive's 10 % cut (hull, not fitting) | C1: the label does not say the base | L-17 states it; the ledger carries the base as a field (`reduction_base`) |
 | EC-9 | Colour of a territory (hex colour vs six palette names) | C4 + C7: palette sized on invented zones. **Not a ship rule**: zones are not the object of this epic | Not covered here (out of scope, not extended): the zone values are neither listed nor converted by this epic (§ 13.2); the format of the galaxy tool owns them |
 | EC-10 | « Optimised cargo holds »: −10 % of total free mass, rounded up, cargo doubled | C1: derived from the label by the fifth slice | L-49 in the ledger, with the book's wording and the reading chosen |
-| EC-11 | « Reinforced armour »: armour + the engineer's Repair | C1 | L-57: one row, one verdict |
+| EC-11 | « Reinforced armour »: armour + the engineer's Repair | C1 | L-57: one row, one verdict; the cost is the effect's (AD-blindage-1) |
 | EC-12 | « Specialized mountings »: half of power **and** mass of the chosen element, minimum 1 | C1 + C3: the target of the choice taken for a property of the element | L-59, H-8: the target is stored **in the design**, per installation |
 | EC-13 | « Weapon overcharge »: multiple installations | C1 + C3 | L-60, H-8, and the limit comes from the book, not from the format |
 | EC-14 | Target required by the catalogue (`vise`); limit 1 of the mountings vs several in the book | C3 + C4: the sixth slice wrote the rule from the arbitration text, without a real element to try; `Éneria d'essai` could not show that the real source picks at installation | H-8; and the inventory gives, for each effect, **who chooses the target and when** (§ 10) |
@@ -300,7 +300,7 @@ Costs are a % of the bare hull; the components (`composants`, H-9) and Repair mi
 | Power trunk streamlining | **lose up to 5 mass, gain twice in power; per installation** | V | `P`, `M` | — | `+` |
 | Q-ship cladding | text | — | — | — | no |
 | Regenerative armour | **armour +5** | V | `Arm` | — | no |
-| Reinforced armour | **armour + the engineer's Repair** (`blindage_renforce`); it **costs 1 power and 1 mass, fixed**: the `puissance` 1 / `masse` 1 keys of the catalogue row, no hull-class multiplier, never taken off by the effect | V; F (Repair level of the design) | `Arm` (the cost goes through the row's keys, not the effect) | — | no |
+| Reinforced armour | **armour + the engineer's Repair** (`blindage_renforce`); it **costs 1 power and 1 mass, fixed**, once per design, whatever the hull class, `valeur`, repair skill or `x_puissance` / `x_masse`: the effect takes them from the free power and the free mass (AD-blindage-1); the row's `puissance` and `masse` are 0 and any other value is refused at import | V; F (Repair level of the design) | `Arm P M` (the effect carries the cost; the row keeps 0 and 0) | — | no |
 | **Specialized mountings** | **the chosen element needs half its power and mass, per installation, rounded down, minimum 1** (`montages_specialises`, H-8) | **E** | `P`, `M` of the target | **I**: one element per installation | `+` |
 | Volley capacitors | text (4 command points once) | — | — | — | no |
 | **Weapon overcharge** | **the chosen weapon needs +50 % power per installation; damage rolled twice (text)** (`surcharge_cumulable`, H-8) | **E** (a weapon) | `P` of the target | **I**: one weapon per installation | `+` |
@@ -391,7 +391,7 @@ Source: the keys of `_outils/vaisseaux_donnees.json` (branch `feature/kanevas-ou
 | `vitesse` (1) | effect `vitesse`, `valeur` | |
 | `puissance`, `masse`, `variable` (3, 3, 2) | effect `echange` with `sens`, `echange_puissance`, `echange_masse`, `points_max`, `echange_arrondi` | `variable.perd/max/gain` become `sens`, `points_max` and the two exchange figures; `etiq` is the label the interface writes from them |
 | `armure` (1) | effect `armure`, `valeur` 5 | |
-| `armureFix` (1) | effect `blindage_renforce` | Éneria's data notes `puissance` −1 and `masse` −1; the conversion writes them as `puissance` 1 and `masse` 1 on the row, and the effect adds only the armour |
+| `armureFix` (1) | effect `blindage_renforce` | Éneria's data notes `puissance` −1 and `masse` −1; the conversion writes `puissance` 0 and `masse` 0 on the row, the cost being the effect's own (AD-blindage-1) |
 | *(none)* | `soutes_optimisees_livre`, `magasins_doubles`, `montages_specialises`, `surdimensionne`, `surcharge_cumulable`, `moteur_niveau` | six effects the data states only in words (`effet`/`desc`): the conversion sets the code of each row from § 10.6 |
 
 ### 12.7 Examples (10 rows) and campaign ships (4 rows) → `swn_catalogue_exemples` and the sheets
