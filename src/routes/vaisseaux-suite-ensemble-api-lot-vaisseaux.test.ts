@@ -71,7 +71,7 @@ const catalogue = (version = 'suite-1', surcharge: Any = {}): Any => ({
   ],
   modifications: [
     { cle: 'optimise-l', nom: 'Optimise L', ...el, limite: 1, effet: 'soutes_optimisees_livre' },
-    { cle: 'blindage-l', nom: 'Blindage L', ...el, limite: 1, effet: 'blindage_renforce', valeur: 2 },
+    { cle: 'blindage-l', nom: 'Blindage L', ...el, puissance: 1, masse: 1, limite: 1, effet: 'blindage_renforce', valeur: 2 },
     { cle: 'montage-l', nom: 'Montage L', ...el, limite: 1, effet: 'montages_specialises', vise: { nature: 'armes', cle: 'laser-z' } },
     { cle: 'surcharge-l', nom: 'Surcharge L', ...el, limite: 2, effet: 'surcharge_cumulable', effet_pct: 50, vise: { nature: 'armes', cle: 'laser-z' } },
     { cle: 'reacteur-i', nom: 'Réacteur arrondi', ...el, limite: 3, effet: 'echange', sens: 'puissance_vers_masse', points_max: 5, echange_puissance: 1, echange_masse: 0.5, echange_arrondi: 'installation' },
