@@ -57,48 +57,50 @@ describe('E-21 le fond de la galaxie : un calque canvas derrière le SVG', { ski
   }, { timeout: 120000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
-  for (const schema of ['light', 'dark'] as const) {
-    it(`${schema} : le calque est derrière le SVG, muet, aria-hidden, plein à l'ouverture, identique d'une ouverture à l'autre`, async () => {
-      const un = await ouvre(schema);
-      const geo = await un.page.evaluate(() => {
-        const f = document.querySelector('canvas.gx-fond')!;
-        const s = document.querySelector('svg.gx-svg')!;
-        const cs = getComputedStyle(f);
-        const pos = f.compareDocumentPosition(s);
-        return { hidden: f.getAttribute('aria-hidden'), pe: cs.pointerEvents, avant: !!(pos & Node.DOCUMENT_POSITION_FOLLOWING), texte: f.textContent, zf: cs.zIndex, zs: getComputedStyle(s).zIndex, pf: cs.position, ps: getComputedStyle(s).position, nb: document.querySelectorAll('canvas.gx-fond').length };
-      });
-      assert.equal(geo.nb, 1);
-      assert.equal(geo.hidden, 'true');
-      assert.equal(geo.pe, 'none');
-      assert.equal(geo.avant, true, 'le calque précède le SVG dans le DOM (dessous)');
-      assert.equal(geo.texte, '');
-      const p = await lire(un.page);
-      assert.ok(p.n > 0, 'pixels non vides à l\'ouverture');
-      const carte = await un.page.locator('.gx-carte').boundingBox();
-      const toile = await un.page.locator('canvas.gx-fond').boundingBox();
-      assert.ok(Math.abs(carte.width - toile.width) < 1.5 && Math.abs(carte.height - toile.height) < 1.5, 'le calque couvre la carte');
-      await un.page.screenshot({ path: `${SHOTS}/ouverture-${schema}.png` });
-      const e1 = await empreinte(un.page);
-      await un.ctx.close();
-      const deux = await ouvre(schema);
-      const e2 = await empreinte(deux.page);
-      await deux.ctx.close();
-      assert.equal(e1, e2, 'deux ouvertures de la même galaxie donnent le même calque');
+  const presenceEtStabilite = async (schema: 'light' | 'dark') => {
+    const un = await ouvre(schema);
+    const geo = await un.page.evaluate(() => {
+      const f = document.querySelector('canvas.gx-fond')!;
+      const s = document.querySelector('svg.gx-svg')!;
+      const cs = getComputedStyle(f);
+      const pos = f.compareDocumentPosition(s);
+      return { hidden: f.getAttribute('aria-hidden'), pe: cs.pointerEvents, avant: !!(pos & Node.DOCUMENT_POSITION_FOLLOWING), texte: f.textContent, zf: cs.zIndex, zs: getComputedStyle(s).zIndex, pf: cs.position, ps: getComputedStyle(s).position, nb: document.querySelectorAll('canvas.gx-fond').length };
     });
+    assert.equal(geo.nb, 1);
+    assert.equal(geo.hidden, 'true');
+    assert.equal(geo.pe, 'none');
+    assert.equal(geo.avant, true, 'le calque précède le SVG dans le DOM (dessous)');
+    assert.equal(geo.texte, '');
+    const p = await lire(un.page);
+    assert.ok(p.n > 0, 'pixels non vides à l\'ouverture');
+    const carte = await un.page.locator('.gx-carte').boundingBox();
+    const toile = await un.page.locator('canvas.gx-fond').boundingBox();
+    assert.ok(Math.abs(carte.width - toile.width) < 1.5 && Math.abs(carte.height - toile.height) < 1.5, 'le calque couvre la carte');
+    await un.page.screenshot({ path: `${SHOTS}/ouverture-${schema}.png` });
+    const e1 = await empreinte(un.page);
+    await un.ctx.close();
+    const deux = await ouvre(schema);
+    const e2 = await empreinte(deux.page);
+    await deux.ctx.close();
+    assert.equal(e1, e2, 'deux ouvertures de la même galaxie donnent le même calque');
+  };
+  const zoomMinimal = async (schema: 'light' | 'dark') => {
+    const { page, ctx } = await ouvre(schema);
+    const avant = await empreinte(page);
+    const moins = page.getByRole('button', { name: 'Zoom arrière' });
+    for (let i = 0; i < 40 && !(await moins.isDisabled()); i++) await moins.click();
+    assert.equal(await moins.isDisabled(), true, '« − » désactivé au zoom minimal');
+    await page.waitForFunction((h: string) => (document.querySelector('canvas.gx-fond') as HTMLCanvasElement).toDataURL() !== h, avant, { timeout: 10000 });
+    const min = await lire(page);
+    assert.ok(min.n > 0, 'des voiles au zoom minimal');
+    await page.screenshot({ path: `${SHOTS}/zoom-min-${schema}.png` });
+    await ctx.close();
+  };
 
-    it(`${schema} : au zoom minimal le calque porte encore des pixels (les voiles) et suit le zoom`, async () => {
-      const { page, ctx } = await ouvre(schema);
-      const avant = await empreinte(page);
-      const moins = page.getByRole('button', { name: 'Zoom arrière' });
-      for (let i = 0; i < 40 && !(await moins.isDisabled()); i++) await moins.click();
-      assert.equal(await moins.isDisabled(), true, '« − » désactivé au zoom minimal');
-      await page.waitForFunction((h: string) => (document.querySelector('canvas.gx-fond') as HTMLCanvasElement).toDataURL() !== h, avant, { timeout: 10000 });
-      const min = await lire(page);
-      assert.ok(min.n > 0, 'des voiles au zoom minimal');
-      await page.screenshot({ path: `${SHOTS}/zoom-min-${schema}.png` });
-      await ctx.close();
-    });
-  }
+  it("light : le calque est derrière le SVG, muet, aria-hidden, plein à l'ouverture, identique d'une ouverture à l'autre", () => presenceEtStabilite('light'));
+  it('light : au zoom minimal le calque porte encore des pixels (les voiles) et suit le zoom', () => zoomMinimal('light'));
+  it("dark : le calque est derrière le SVG, muet, aria-hidden, plein à l'ouverture, identique d'une ouverture à l'autre", () => presenceEtStabilite('dark'));
+  it('dark : au zoom minimal le calque porte encore des pixels (les voiles) et suit le zoom', () => zoomMinimal('dark'));
 
   it('le calque n\'intercepte rien : un clic sur un système le sélectionne, un glisser déplace la vue', async () => {
     const { page, ctx } = await ouvre('light');
