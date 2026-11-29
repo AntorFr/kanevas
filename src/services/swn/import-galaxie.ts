@@ -78,7 +78,7 @@ function lireFichier(corps: unknown): Fichier {
 }
 
 const CHAMPS_SYSTEME = ['cle', 'nom', 'q', 'r', 'taille', 'couleur', 'classe', 'notes', 'secret'];
-const CHAMPS_ZONE = ['cle', 'nom', 'contour', 'couleur', 'densite', 'secret'];
+const CHAMPS_ZONE = ['cle', 'nom', 'contour', 'couleur', 'densite', 'secret', 'affichage_defaut'];
 const CHAMPS_ROUTE = ['depuis', 'vers', 'publique', 'type_lien'];
 
 function champInconnu(item: Record<string, unknown>, permis: string[]): string | null {
@@ -170,7 +170,8 @@ export function importerGalaxie(db: Db, acteur: Acteur, universId: number, galax
             return 'creees';
           }
           const egal = ligne.nom === v.nom && JSON.stringify(JSON.parse(ligne.contour)) === JSON.stringify(v.contour) && ligne.plages === (v.plages && serialiserPlages(v.plages))
-            && ligne.couleur === v.couleur && ligne.densite === v.densite && (ligne.secret === 1) === v.secret;
+            && ligne.couleur === v.couleur && ligne.densite === v.densite && (ligne.secret === 1) === v.secret
+            && (!Object.hasOwn(brut, 'affichage_defaut') || (ligne.affichage_defaut === 1) === v.affichage_defaut);
           if (egal) return 'inchangees';
           if (ligne.version !== ligne.version_importee) throw new ErreurService('conflit', HORS_SYNCHRO, 'hors_synchro');
           const { version } = modifierZone(db, acteur, universId, g.id, cle, { ...entree, version: ligne.version });

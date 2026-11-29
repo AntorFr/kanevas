@@ -164,7 +164,7 @@ export function normaliserSysteme(entree: unknown): SystemeNormalise {
     secret: a(c, 'secret') ? boolValide('secret', c.secret) : false,
   };
 }
-export interface ZoneNormalisee { nom: string; contour: [number, number][]; plages: Plage[] | null; couleur: string; densite: number | null; secret: boolean }
+export interface ZoneNormalisee { nom: string; contour: [number, number][]; plages: Plage[] | null; couleur: string; densite: number | null; secret: boolean; affichage_defaut: boolean }
 export function normaliserZone(entree: unknown): ZoneNormalisee {
   const c = corps(entree);
   return {
@@ -172,6 +172,7 @@ export function normaliserZone(entree: unknown): ZoneNormalisee {
     couleur: a(c, 'couleur') ? couleurValide(c.couleur) : 'accent',
     densite: a(c, 'densite') ? densiteValide(c.densite) : null,
     secret: a(c, 'secret') ? boolValide('secret', c.secret) : false,
+    affichage_defaut: a(c, 'affichage_defaut') ? boolValide('affichage_defaut', c.affichage_defaut) : true,
   };
 }
 export function booleenImport(champ: string, v: unknown): boolean { return boolValide(champ, v); }
@@ -314,16 +315,16 @@ export function retirerRoute(db: Db, acteur: Acteur | number, universId: number,
 }
 
 export function dessinerZone(db: Db, acteur: Acteur | number, universId: number, galaxieId: number,
-  z: { nom: unknown; contour: unknown; couleur?: unknown; densite?: unknown; secret?: unknown },
+  z: { nom: unknown; contour: unknown; couleur?: unknown; densite?: unknown; secret?: unknown; affichage_defaut?: unknown },
   /** The import brings its own `cle` (T-9). */
   importe?: { cle: string }): { id: number; cle: string; version: number } {
   const ac = acteurDe(acteur);
   return db.transaction(() => {
     const g = exigerEcritureGalaxie(db, ac, universId, galaxieId);
-    const { nom, contour, plages, couleur, densite, secret } = normaliserZone(z);
+    const { nom, contour, plages, couleur, densite, secret, affichage_defaut } = normaliserZone(z);
     const cle = importe?.cle ?? cleDe(nom, clesDe(db, 'swn_zones', g.id));
-    const id = Number(db.prepare(`INSERT INTO swn_zones (galaxie_id, univers_id, cle, nom, contour, plages, couleur, densite, secret)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(g.id, universId, cle, nom, JSON.stringify(contour), plages && serialiserPlages(plages), couleur, densite, secret ? 1 : 0).lastInsertRowid);
+    const id = Number(db.prepare(`INSERT INTO swn_zones (galaxie_id, univers_id, cle, nom, contour, plages, couleur, densite, secret, affichage_defaut)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(g.id, universId, cle, nom, JSON.stringify(contour), plages && serialiserPlages(plages), couleur, densite, secret ? 1 : 0, affichage_defaut ? 1 : 0).lastInsertRowid);
     apresEcriture(db, ac.compteId, universId);
     return { id, cle, version: 1 };
   })();
@@ -347,6 +348,7 @@ export function modifierZone(db: Db, acteur: Acteur | number, universId: number,
     if (a(c, 'couleur')) { sets.push('couleur = ?'); vals.push(couleurValide(c.couleur)); }
     if (a(c, 'densite')) { sets.push('densite = ?'); vals.push(densiteValide(c.densite)); }
     if (a(c, 'secret')) { sets.push('secret = ?'); vals.push(boolValide('secret', c.secret) ? 1 : 0); }
+    if (a(c, 'affichage_defaut')) { sets.push('affichage_defaut = ?'); vals.push(boolValide('affichage_defaut', c.affichage_defaut) ? 1 : 0); }
     if (z.version !== version) throw PERIME('territoire');
     db.prepare(`UPDATE swn_zones SET ${[...sets, 'version = version + 1'].join(', ')} WHERE id = ?`).run(...vals, z.id);
     apresEcriture(db, ac.compteId, universId);
