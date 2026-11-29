@@ -622,3 +622,8 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/galaxie-fond-calque-ecran.test.ts` | `E-21 le fond de la galaxie : un calque canvas derrière le SVG > dark : le calque est derrière le SVG, muet, aria-hidden, plein à l'ouverture, identique d'une ouverture à l'autre` | affichage | — | gardé |
 | `src/e2e/galaxie-fond-calque-ecran.test.ts` | `E-21 le fond de la galaxie : un calque canvas derrière le SVG > dark : au zoom minimal le calque porte encore des pixels (les voiles) et suit le zoom` | affichage | — | gardé |
 | `src/e2e/galaxie-fond-calque-ecran.test.ts` | `E-21 le fond de la galaxie : un calque canvas derrière le SVG > le calque n'intercepte rien : un clic sur un système le sélectionne, un glisser déplace la vue` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ecran.test.ts` | `${theme} ${largeur} px : ceinture d’au moins 800 grains, nuage de plusieurs matériaux, fond teinté du voile, mêmes nombres après rechargement` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ecran.test.ts` | `le même système sans voile n’a pas la teinte` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ecran.test.ts` | `douze repères d’heure sur le bord ; la case « heures » les cache et les remontre` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ecran.test.ts` | `le zoom de 0,5× à 4× ne change ni le nombre ni le rayon moyen des grains, ni le rayon des étoiles` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ecran.test.ts` | `une ceinture à rochers 0 donne 800 grains, un nuage sans rochers aucun astéroïde` | affichage | — | gardé |
