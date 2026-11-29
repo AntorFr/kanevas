@@ -80,8 +80,8 @@ test('ouEstActif : Partout / Là où l’outil Galaxie est activé', async () =>
 test('INSTRUCTION_SYSTEME : octet pour octet l’ancien texte', async () => {
   const { INSTRUCTION_SYSTEME } = await import('./instruction.js');
   const { execFileSync } = await import('node:child_process');
-  const base = execFileSync('git', ['merge-base', 'HEAD', 'origin/feature/kanevas-agentique-livres']).toString().trim();
-  const ancien = execFileSync('git', ['show', `${base}:src/services/assistant/instruction.ts`]).toString();
+  // A fixed commit: the parent of the one that turned instruction.ts into a re-export (a moving merge-base is already the re-export).
+  const ancien = execFileSync('git', ['show', 'fa61a6b86ed68fd65e22a9a4e55ba0c5ade8542a:src/services/assistant/instruction.ts']).toString();
   const attendu = Function(`${ancien.replace('export const', 'const')}; return INSTRUCTION_SYSTEME;`)() as string;
   assert.equal(Buffer.compare(Buffer.from(INSTRUCTION_SYSTEME), Buffer.from(attendu)), 0);
   assert.equal(INSTRUCTION_SYSTEME.endsWith('\n'), false);
