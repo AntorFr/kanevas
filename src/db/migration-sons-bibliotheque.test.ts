@@ -17,22 +17,22 @@ const cle = (db: ReturnType<typeof openDb>, c: string) =>
   db.prepare('SELECT valeur FROM reglages_instance WHERE cle = ?').get(c) as { valeur: string } | undefined;
 const nb = (db: ReturnType<typeof openDb>, t: string) => (db.prepare(`SELECT count(*) n FROM ${t}`).get() as { n: number }).n;
 
-test('0053 : montée depuis 0052, la limite de fond de carte garde sa valeur sous fichiers_max_mo', () => {
+test('0059 : montée depuis 0058, la limite de fond de carte garde sa valeur sous fichiers_max_mo', () => {
   const db = openDb(':memory:');
-  migrate(db, dossierJusqua(52));
+  migrate(db, dossierJusqua(58));
   db.prepare("INSERT INTO reglages_instance (cle, valeur, modifie_le, modifie_par) VALUES ('fond_carte_max_mo', '120', '2026-10-01T00:00:00.000Z', NULL)").run();
   assert.equal(cle(db, 'fichiers_max_mo'), undefined);
 
-  assert.deepEqual(migrate(db), [53]);
+  assert.deepEqual(migrate(db), [59]);;
 
   assert.equal(cle(db, 'fichiers_max_mo')?.valeur, '120');
   assert.equal(cle(db, 'fond_carte_max_mo'), undefined);
   assert.deepEqual(db.pragma('foreign_key_check'), []);
 });
 
-test('0053 : sans limite posée, aucune clé n’est inventée ; les tables des sons sont vides ; Genre et Émotion existent', () => {
+test('0059 : sans limite posée, aucune clé n’est inventée ; les tables des sons sont vides ; Genre et Émotion existent', () => {
   const db = openDb(':memory:');
-  migrate(db, dossierJusqua(52));
+  migrate(db, dossierJusqua(58));
   migrate(db);
   assert.equal(cle(db, 'fichiers_max_mo'), undefined);
   for (const t of ['sons', 'sons_octets', 'sons_bibliotheques', 'sons_cles_anciennes', 'sections_sons', 'sons_valeurs']) {
@@ -44,7 +44,7 @@ test('0053 : sans limite posée, aucune clé n’est inventée ; les tables des 
   );
 });
 
-test('0053 : la base refuse un format hors liste, une clé de son en double et un octet vide', () => {
+test('0059 : la base refuse un format hors liste, une clé de son en double et un octet vide', () => {
   const db = openDb(':memory:');
   migrate(db);
   const octets = (e: string, f: string, t: number) =>
