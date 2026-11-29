@@ -6,6 +6,7 @@ import { tirerCleSon } from './cles.js';
 import { exigerRole } from './droits.js';
 import { ErreurService, introuvable, refuse } from './erreurs.js';
 import { ecrire } from './historique.js';
+import { fichiersMaxMo, limiterFlux } from './reglages.js';
 import { abandonner, ecrireFlux, promouvoir, supprimerFichier } from './stockage.js';
 import type { Acteur } from './types.js';
 
@@ -231,7 +232,7 @@ export async function deposerSon(
   const type = typeValide(depot.type);
   const visibilite = depot.visibilite ?? 'mj';
   if (visibilite !== 'joueurs' && visibilite !== 'mj') throw invalide('Visibilité inconnue.', undefined, 'visibilite');
-  const ecrit = await ecrireFlux(flux, racine);
+  const ecrit = await ecrireFlux(limiterFlux(flux, fichiersMaxMo(db)), racine);
   let disque: string | null = null;
   try {
     if (ecrit.taille === 0) throw invalide('Le fichier est vide.', 'fichier_vide');

@@ -1,4 +1,5 @@
 import type { Db } from '../db/db.js';
+import { ErreurService } from './erreurs.js';
 
 /** The only reader and writer of `reglages_instance` (AD-143): settings of the whole instance. */
 
@@ -20,10 +21,32 @@ export function poserReglage(db: Db, cle: string, valeur: string, compteId: numb
   ).run(cle, valeur, new Date().toISOString(), compteId);
 }
 
-/** The largest map background, in MB: the setting, else 75. A stored value out of range is ignored. */
-export function fondCarteMaxMo(db: Db): number {
+/** The largest file, in MB, for sounds, the media library and map backgrounds (AD-sons-2): the setting, else 75. A stored value out of range is ignored. */
+export function fichiersMaxMo(db: Db): number {
   const n = Number(lireReglage(db, 'fichiers_max_mo'));
   return Number.isInteger(n) && n >= FOND_CARTE_MAX_MO_MIN && n <= FOND_CARTE_MAX_MO_MAX
     ? n
     : FOND_CARTE_MAX_MO_DEFAUT;
+}
+
+/** A file over the instance limit (B-135): the limit rides with the refusal, in MB. */
+export class ErreurFichierTropLourd extends ErreurService {
+  constructor(readonly limiteMo: number) {
+    super('invalide', `Fichier trop lourd : ${limiteMo} Mo au plus.`, 'fichier_trop_lourd');
+    this.name = 'ErreurFichierTropLourd';
+  }
+}
+
+/** Limits a stream to `limiteMo`, failing with `erreur` as soon as it is exceeded. */
+export async function* limiterFlux(
+  flux: AsyncIterable<Buffer | Uint8Array>,
+  limiteMo: number,
+  erreur: (limiteMo: number) => Error = (mo) => new ErreurFichierTropLourd(mo),
+): AsyncGenerator<Buffer | Uint8Array> {
+  let n = 0;
+  for await (const morceau of flux) {
+    n += morceau.length;
+    if (n > limiteMo * 1024 * 1024) throw erreur(limiteMo);
+    yield morceau;
+  }
 }

@@ -8,7 +8,7 @@ import { ErreurService, introuvable, invalide, refuse } from './erreurs.js';
 import { chargerFiche, LIMITE_LISTE, validerTitre } from './fiches.js';
 import { curseurApi, PAGE_LECTURE_API, typeParSignature } from './fichiers.js';
 import { empreinteCarte } from './empreintes.js';
-import { fondCarteMaxMo } from './reglages.js';
+import { fichiersMaxMo, limiterFlux } from './reglages.js';
 import { libelleRelation } from './natures.js';
 import { lireRelations } from './relations.js';
 import {
@@ -191,23 +191,13 @@ function porteEcriture(db: Db, compteId: number, modeJoueur: boolean, carteId: n
   return c;
 }
 
-/** Limits a stream to the background size, failing as soon as it is exceeded. */
-async function* limiter(flux: Flux, limiteMo: number): AsyncGenerator<Buffer | Uint8Array> {
-  let n = 0;
-  for await (const morceau of flux) {
-    n += morceau.length;
-    if (n > limiteMo * 1024 * 1024) throw new ErreurFondTropLourd(limiteMo);
-    yield morceau;
-  }
-}
-
 /** Writes a background to `tmp/` and checks it is an image; leaves nothing behind on a refusal. */
 export async function ecrireFond(
   db: Db,
   flux: Flux,
   racine: string,
 ): Promise<{ temporaire: string; type: string; empreinte: string }> {
-  const ecrit = await ecrireFlux(limiter(flux, fondCarteMaxMo(db)), racine);
+  const ecrit = await ecrireFlux(limiterFlux(flux, fichiersMaxMo(db), (mo) => new ErreurFondTropLourd(mo)), racine);
   const type = ecrit.taille === 0 ? '' : typeParSignature(ecrit.debut);
   if (!type.startsWith('image/')) {
     await abandonner(ecrit.temporaire, racine);

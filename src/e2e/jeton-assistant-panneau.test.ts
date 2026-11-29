@@ -379,7 +379,7 @@ describe('E-5 panneau « Jeton de l\'assistant » (B-51, P-15)', { skip: raisonS
         assert.equal(await lim.getByText('Limite enregistrée.').count(), 0);
       }
       assert.equal((await page.request.fetch(`${s.base}/api/instance/reglages`)).status(), 200);
-      assert.equal(((await (await page.request.fetch(`${s.base}/api/instance/reglages`)).json()) as { fondCarteMaxMo: number }).fondCarteMaxMo, 75, 'refus : rien écrit');
+      assert.equal(((await (await page.request.fetch(`${s.base}/api/instance/reglages`)).json()) as { fichiersMaxMo: number }).fichiersMaxMo, 75, 'refus : rien écrit');
       await champ.fill('20');
       await lim.getByRole('button', { name: 'Enregistrer' }).click();
       await lim.getByText('Limite enregistrée.').waitFor();
