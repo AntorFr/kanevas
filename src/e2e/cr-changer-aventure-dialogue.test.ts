@@ -133,8 +133,11 @@ describe('kanevas-cr-aventure-ecran-dialogue, E-9 Changer d’aventure', { skip:
       await shot(antor, 'suite-chargee');
       await d.getByRole('button', { name: 'Annuler' }).click();
     } finally {
-      for (const f of (await api(antor, 'GET', `/api/univers/${U}/fiches?type=aventure&q=masse`)).fiches ?? []) {
-        await api(antor, 'DELETE', `/api/univers/${U}/fiches/${f.id}`);
+      // The list is capped at 100 per page: delete page by page until none is left (102 were created).
+      for (let page = 0; page < 5; page++) {
+        const restantes = (await api(antor, 'GET', `/api/univers/${U}/fiches?type=aventure&q=masse`)).fiches ?? [];
+        if (restantes.length === 0) break;
+        for (const f of restantes) await api(antor, 'DELETE', `/api/univers/${U}/fiches/${f.id}`);
       }
     }
   });
