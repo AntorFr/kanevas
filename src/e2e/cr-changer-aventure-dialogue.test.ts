@@ -142,9 +142,10 @@ describe('kanevas-cr-aventure-ecran-dialogue, E-9 Changer d’aventure', { skip:
       await suite.waitFor({ timeout: 60000 });
       assert.equal(await radios.count(), 100);
       await suite.click();
-      await suite.waitFor({ state: 'detached', timeout: 60000 });
+      // The button is renamed on click: the proof the rest has arrived is the radio count.
       await radios.nth(103).waitFor({ state: 'visible', timeout: 60000 });
       assert.equal(await radios.count(), 104, '2 (Couronne, Landes) + 102');
+      await suite.waitFor({ state: 'detached', timeout: 60000 });
       await shot(antor, 'suite-chargee');
       await d.getByRole('button', { name: 'Annuler' }).click();
     } finally {
