@@ -2,8 +2,9 @@ import '@fastify/multipart';
 import type { FastifyInstance } from 'fastify';
 
 import { changerCleFiche } from '../services/cles.js';
-import { roleDe } from '../services/droits.js';
-import { ErreurService, invalide, refuse } from '../services/erreurs.js';
+import { espaceDe, lectureSysteme, roleDe } from '../services/droits.js';
+import { ErreurService, introuvable, invalide, refuse } from '../services/erreurs.js';
+import { copiesDeElement, personnaliser, revenir } from '../services/surcharge.js';
 import { proposerRecalcul, recalculerSection } from '../services/sections-gerees.js';
 import {
   changerSousType,
@@ -59,6 +60,8 @@ export function acteur(request: { session?: { id: number } | null; query?: unkno
   return { compteId: request.session!.id, modeJoueur: q.mode === 'joueur' };
 }
 
+const acteurUnivers = acteur;
+
 function chaine(valeur: unknown, message: string): string {
   if (typeof valeur !== 'string') throw invalide(message);
   return valeur;
@@ -66,19 +69,55 @@ function chaine(valeur: unknown, message: string): string {
 
 const BASCULES = ['joueursLisent', 'joueursEcrivent', 'auteurLit', 'auteurEcrit'] as const;
 
-/** Sheets and sections; thin routes over `services/` (AD-2): no guard of their own. */
+/**
+ * Sheets and sections; thin routes over `services/` (AD-2): no guard of their own. The same handlers serve the
+ * sheets of a system's hidden space under `/api/systemes/:sys/fiches` (AD-157): the address names the system, the
+ * space is read from it, and the services decide with the account's right on the system (`roleDe`, AD-152).
+ */
 export function registerFichesRoutes(app: FastifyInstance) {
-  const base = '/api/univers/:id/fiches';
-  type P = { id: string; fid?: string; sid?: string; rid?: string };
+  monter(app, '/api/univers/:id/fiches', false);
+  // Customising an element of the universe's system (AD-157, AD-surcharge-1); `:fid` is the element or its copy.
+  app.post('/api/univers/:id/fiches/:fid/personnaliser', async (request, reply) => {
+    const p = request.params as { id: string; fid: string };
+    const r = personnaliser(app.db, acteur(request), idDeChemin(p.id), idDeChemin(p.fid));
+    return reply.code(r.creee ? 201 : 200).send(r.fiche);
+  });
+  app.delete('/api/univers/:id/fiches/:fid/personnalisation', async (request, reply) => {
+    const p = request.params as { id: string; fid: string };
+    revenir(app.db, acteur(request), idDeChemin(p.id), idDeChemin(p.fid));
+    return reply.code(204).send();
+  });
+  app.register(async (espace) => {
+    // 404 for who reads nothing of the system, 403 for a reader who writes (AD-157), before any validation of the body.
+    espace.addHook('preHandler', async (request) => {
+      const sys = idDeChemin((request.params as { sys: string }).sys);
+      const droit = lectureSysteme(app.db, request.session!.id, sys);
+      if (!droit) throw introuvable();
+      if (request.method !== 'GET' && request.method !== 'HEAD' && droit.role !== 'mj') throw refuse();
+    });
+    monter(espace, '/api/systemes/:sys/fiches', true);
+    // What the confirmations of E-14 and E-15 announce (AD-surcharge-4); a GM of the system only.
+    espace.get('/api/systemes/:sys/fiches/:fid/copies', async (request) => {
+      const p = request.params as { sys: string; fid: string };
+      return copiesDeElement(app.db, request.session!.id, idDeChemin(p.sys), idDeChemin(p.fid));
+    });
+  });
+}
+
+function monter(app: FastifyInstance, base: string, systeme: boolean) {
+  type P = { id?: string; sys?: string; fid?: string; sid?: string; rid?: string };
   const ids = (request: { params: unknown }) => {
     const p = request.params as P;
     return {
-      univers: idDeChemin(p.id),
+      univers: systeme ? (espaceDe(app.db, idDeChemin(p.sys!)) ?? 0) : idDeChemin(p.id!),
       fiche: p.fid === undefined ? 0 : idDeChemin(p.fid),
       section: p.sid === undefined ? 0 : idDeChemin(p.sid),
       relation: p.rid === undefined ? 0 : idDeChemin(p.rid),
     };
   };
+  // On a system's space the account's right is the one read, never the player mode of a screen (AD-152).
+  const acteur = (request: { session?: { id: number } | null; query?: unknown }): Acteur =>
+    systeme ? { compteId: request.session!.id } : acteurUnivers(request);
 
   app.post(base, async (request, reply) => {
     const b = corps(request);
@@ -206,12 +245,13 @@ export function registerFichesRoutes(app: FastifyInstance) {
       visibilite: q.visibilite as string | undefined,
       curseur: q.curseur as string | undefined,
       recherche: q.q as string | undefined,
+      origine: q.origine as string | undefined,
       parent,
     });
   });
 
   // Sub-types of the sheets the caller reads, grouped without case, with their count.
-  app.get('/api/univers/:id/sous-types', async (request) => {
+  if (!systeme) app.get('/api/univers/:id/sous-types', async (request) => {
     const q = request.query as Record<string, unknown>;
     if (q.type !== undefined && typeof q.type !== 'string') throw invalide('Requête invalide.');
     return {
@@ -249,7 +289,7 @@ export function registerFichesRoutes(app: FastifyInstance) {
   });
 
   // Labels carried by at least one sheet the caller reads (AD-118 (4)).
-  app.get('/api/univers/:id/etiquettes', async (request) =>
+  if (!systeme) app.get('/api/univers/:id/etiquettes', async (request) =>
     etiquettesProposees(app.db, acteur(request), ids(request).univers),
   );
 
@@ -407,7 +447,7 @@ export function registerFichesRoutes(app: FastifyInstance) {
     return reply.code(201).send(r);
   });
 
-  app.get('/api/univers/:id/natures', async (request) => ({
+  if (!systeme) app.get('/api/univers/:id/natures', async (request) => ({
     natures: listerNatures(app.db, request.session!.id, idDeChemin((request.params as { id: string }).id)),
   }));
 

@@ -18,8 +18,8 @@ backend service functions, called in the same way by routes and agent tools
 | **account** | Authelia identifier (`username`, unique), creation date; no role | — | the account itself; members of a shared universe (its identifier); a GM entering an exact identifier to add it learns only whether it exists; the instance admin | created at first sign-in (B-1) |
 | **universe** | name, description, creation date | → game system (optional) | its members; its name: the instance admin | creation: any account (B-2); update: GM |
 | **member** | (universe, account, GM \| Player role) | universe, account | universe members; the instance admin | universe GM; instance admin (this table only, AD-9); at least one GM per universe (B-5) |
-| **game system** | name | ← universes; → templates | any universe GM (name only); content: members of an attached universe | creation: any GM; reference content: GM of an attached universe |
-| **template** | type (rule, creature, item), name, content | game system | members of an attached universe | GM of an attached universe (B-14) |
+| **game system** | name; hidden **space** carrying its elements (AD-151) | ← universes | any universe GM (name only); content: members of an attached universe | creation: any GM; elements: GMs of the system, granted by the admin (AD-152) |
+| **system element** | a sheet of the system's space (type rule, creature or object) | game system | members of an attached universe (player-readable sections); GMs of the system | GMs of the system |
 | **sheet** | type (the product list, AD-102: character, location, faction, item, event, quest, session report, and since `kanevas-import` creature, race, ship, lore, story, rule, note; *(kanevas-fiches-liees)* family; `disparu` payload of a character, creature, faction, family, place, item or ship — dead, destroyed or extinct depending on the type), free-form **subtype** (B-52), title, creation date (original date if provided by the import, B-50), update date, payload versioned by type (AD-6) — character: PC \| NPC; session report: its campaign; optional **illustration** (at most one image, AD-93); *(kanevas-import)* optional **parent** (a sheet in the same universe, AD-99), **aliases**, **labels**, optional **origin key** | universe; → sections; → parent; ← children | anyone who reads at least one of its sections; otherwise it does not exist (B-9); its illustration, aliases, labels: anyone who sees the sheet; its origin key: the GM; *(kanevas-fiches-liees)* its « disparu » mark: anyone who sees the sheet | creation: GM; a session report: any member (B-19); illustration, title, type, subtype, parent, aliases, labels, deletion: GM (B-38 to B-40, B-52); *(kanevas-fiches-liees)* the « disparu » mark: GM (B-67) |
 | **section** | title, order, content (Markdown since `kanevas-import`, AD-95, with its **GM blocks**, AD-98), update date; player read and write permissions; author (an account) with their read and write permissions; *(kanevas-import)* origin key, last import version | sheet; → relations, attachments, links | the GM; a player according to the toggles (AD-19), **without its GM blocks** | content: anyone with write permission, **a GM only if it contains a GM block**; structure and audience: GM |
 | **relation** | *(kanevas-fiches-liees)* **nature** (a key of the product's list, or none: free), **qualifier** (free text, optional with a nature, required without — the former « type »), directed | carrying section → target sheet; the nature is allowed for the pair (source type → target type) | anyone who reads the section **and** the target sheet (otherwise the target is not named); read backwards from the target under the same two guards | GM |
@@ -112,7 +112,7 @@ member (B-6). They never read or change the description, sheets or anything else
 | Table | Columns (excluding keys) | Constraints |
 |---|---|---|
 | `systemes_jeu` | `id`, `nom`, `cree_le` | `nom` 1 to 80 characters after trimming; **case-insensitively unique** (`COLLATE NOCASE`) |
-| `gabarits` | `id`, `systeme_id`, `type` (`regle` \| `creature` \| `objet`), `nom`, `contenu` (Markdown source, AD-95; at most 100,000 characters, AD-106), `version` (integer, 1 at creation, AD-85), `cree_le`, `modifie_le` | `type` constrained to these three values, fixed at creation; `nom` 1 to 120 characters; `contenu` at most 20,000 *(100,000 since `kanevas-import`, AD-106: the same constant for all Markdown text)*; `nom` case-insensitively unique per (system, type); **no deletion** |
+| `gabarits` *(dropped by `kanevas-systemes-jeu`, below)* | `id`, `systeme_id`, `type` (`regle` \| `creature` \| `objet`), `nom`, `contenu` (Markdown source, AD-95; at most 100,000 characters, AD-106), `version` (integer, 1 at creation, AD-85), `cree_le`, `modifie_le` | `type` constrained to these three values, fixed at creation; `nom` 1 to 120 characters; `contenu` at most 20,000 *(100,000 since `kanevas-import`, AD-106: the same constant for all Markdown text)*; `nom` case-insensitively unique per (system, type); **no deletion** |
 | `univers` (addition) | `systeme_id`, optional, → `systemes_jeu` | `NULL` by default (no existing universe is attached) |
 
 A universe has **at most one** system; a system can serve several universes. Detaching resets
@@ -1031,6 +1031,45 @@ The colours are the core's (a warm yellow for the cities, a blue-green for the g
 
 **Rules kept.** A body has no secret of its own (the system's hides it); `lisibilite.ts` stays the only reader of `secret`; the import never overwrites what the GM changed (AD-atlas-3).
 
+## `kanevas-systemes-jeu` scope: the model (2026-11-22)
+
+**A system owns a space**: a technical row of `univers` (`univers.espace_systeme_id` → `systemes_jeu`, unique, `NULL` for a
+real universe) that holds the system's element sheets. It is never listed (selector, E-1, admin counts), has no key in the
+URL and cannot be entered as a universe. This reuses `fiches`, `sections`, FTS5, links, history, keys and the import without a second
+sheet table. Its `membres` rows (role `mj`) are **the GMs of the system** (B-114): written only by the admin.
+
+| Entity | Change |
+|---|---|
+| `univers` | + `espace_systeme_id` (nullable, unique) |
+| `fiches` | + `surcharge_de` (nullable, → a sheet of the system's space): set only on the universe's copy; at most one per (universe, element); the copy's `type` equals the original's |
+| `gabarits` | **dropped** (no data kept, owner's decision); `systemes_jeu.nom` stays |
+| `jetons_systemes` | `jeton_id`, `systeme_id`, `niveau` (`lecture` \| `ecriture`), like `jetons_univers` (AD-144) |
+
+**Rights** (rule 14, new): read of a system's sheet = member of an attached universe (any role) or GM of the system, to the sections
+`joueurs_lisent` for the first, all for the second; an account that is both reads **all** of them, whichever address it enters by (the right is the account's, not the address's; `lectureSysteme` takes it into account), while the copy of `personnaliser` always carries the players' sections; write = GM of the system (a `membres` row of the space), never deduced from a universe
+role; the instance admin writes `membres` of a space only. An element with no readable section is « Page introuvable. » (AD-22). The instance admin reads no element of a system he is not a GM of: E-15 opens for him on the « GMs of the system » tab only (the only thing he writes there). A system is addressed by its `id` only, `systemes_jeu` has no key.
+Customisation: `personnaliser` copies the sheet and **the sections the universe's players read** (the only ones `lectureSysteme` hands to a universe, same visibility flags; the GM-only sections of the system's GMs are not copied and the customised sheet is therefore a player-level one) into the universe, GM outside player mode only;
+Deleting an element or detaching the universe from its system, or moving it to another system, sets `surcharge_de` to `NULL` on the copies (AD-158, B-120). `revenir` deletes the copy (`supprimerFiche`, AD-119). The universe's views substitute the copy for the original by `surcharge_de`.
+Migration: next free number when the slice merges (AD-51); existing systems get no GM until the admin grants one.
+
+### `jetons_systemes` (`kanevas-systemes-jeu-api`, AD-155, AD-systemes-api-3 and 4)
+
+| Column | Type | Rule |
+|---|---|---|
+| `jeton_id` | INTEGER NOT NULL | → `jetons_api(id)` ON DELETE CASCADE |
+| `systeme_id` | INTEGER NOT NULL | → `systemes_jeu(id)` ON DELETE CASCADE (no system is deleted today, the clause keeps the table clean the day one is) |
+| `niveau` | TEXT NOT NULL | `CHECK (niveau IN ('lecture', 'ecriture'))`; there is **no** `aucun` row: a system the token does not reach has no row |
+
+Primary key `(jeton_id, systeme_id)`; index on `systeme_id`. Written only by `services/jetons.ts` (creation, change of accesses), in the transaction that
+writes the token or replaces its rows; read only there (`systemesDe`, private; `niveauSysteme`, exported). A token revoked or expired keeps its rows, like `jetons_univers`.
+**Never stored: the account's right.** A row says what the token may reach; whether the account is a GM of the system or reads it is read from `membres` of the space and of the
+attached universes at each use (AD-144, AD-152) — removing a GM of a system, or an account from a universe, changes no `jetons_systemes` row.
+Rule (token and system): a row may be written only for a system the account **reads** at that moment, and `ecriture` only where it is a GM of the system; a row already carried
+for a system no longer read stays until the owner saves (it may be lowered or removed, never raised or added), as for a universe left.
+No existing token gets a row: after the migration every token reads nothing on `/api/v1/systemes/…`, and its universe door is unchanged.
+Migration: `CREATE TABLE jetons_systemes …`, no data to move; the number is the next free one when the slice merges (AD-51); a rise test plays it on a base of the previous schema
+holding a content token, a tool token and a revoked one, and finds the three unchanged and without a row.
+
 ## `kanevas-cr-aventure` scope: the model
 
 No new entity, no migration. A session report's adventure is `fiches.charge.campagne_id` (unchanged); it becomes **writable by the GM** after creation.
@@ -1040,3 +1079,10 @@ Rules:
 2. Nothing else of the sheet moves (id, key, sections, relations, `liens`, `parent_id`).
 3. The list `listerComptesRendus({campagneId})` returns the reports whose adventure is that one **or any descendant of it of type `aventure` that the caller reads** (reached through a chain of `aventure` sheets by `parent_id`, at any depth — the 50 levels of AD-115 cannot be exceeded; the walk tests the caller's read at each node, so a scenario the caller does not read brings nothing, nor does what is under it; an adventure under a sheet of another type is not a scenario); each line carries its own adventure (`campagneId`, `campagneNom`), from which the screen shows the scenario's name when it differs from the page's adventure. The deletion count of an adventure (AD-119) stays on direct reports. The filter is one for every reader of `listerComptesRendus({campagneId})` (the route `?campagne=`, E-9's block, E-13's list (through the route's filter, there is no screen filter); no assistant list calls it): all give the widened result with each line's own adventure; nothing else widens (the deletion count, the « Campagne » line of a report, the bilan).
 4. The import fingerprint of the header (AD-139) already holds `campagne_id` for a report: a change of adventure is a change of header.
+
+## `kanevas-systemes-jeu-surcharge`: the customisation (2026-11-22)
+
+- `fiches.surcharge_de INTEGER NULL REFERENCES fiches(id)` and a **unique partial index** on `(univers_id, surcharge_de) WHERE surcharge_de IS NOT NULL`: at most one copy per (universe, element). The foreign key has no `ON DELETE` action: a service that deletes an original detaches its copies first, in the same transaction (AD-surcharge-3), so a forgotten path fails loudly instead of silently orphaning a copy. What SQL cannot check is checked in the service (`services/surcharge.ts`): the original lives in the space of the system **attached to the copy's universe**, the copy's `type` is the original's, a copy is never an original (no chain), and the copy's universe is a real one.
+- `personnaliser` copies: the title, the `type`, the payload (`charge`) of the type, the aliases, and every section the universe's players read, with the same `joueurs_lisent` and the same order. It never copies: GM-only sections, labels, relations, attachments and the header illustration (the files belong to the space, AD-65; the copy starts without them and the GM adds his own), `parent_id` (the copy is a root sheet of the universe, like any element listed there), the keys (the copy draws its own, AD-146: a key is never shared between two sheets) and `source_version`. Sections are written through `insererSection`, so their links are extracted and their `contenu_public` computed (AD-114, AD-116); the copy is created by `creerFiche`, origin as the gesture's (`ecran`, `mcp`, `assistant`).
+- **The history line** (AD-147): the single migration of the slice (owned by the `socle` task) rebuilds `historique` to widen the `action` CHECK with `'detachee'` and gives the trigger of `fiches` a branch for `UPDATE OF surcharge_de` from a value to `NULL`: a line `objet = 'fiche'`, `action = 'detachee'`, shown as « devenue fiche ordinaire » (E-24), in the universe of the copy, with the account that deleted the element or detached the universe as author (`contexte_ecriture` of that write). The same update does not move `modifie_le` (the sheet's content did not change). The creation of the copy is an ordinary `creation` line; its deletion by `revenir` an ordinary deletion.
+- **Migration**: `0058-surcharge.sql` (renumbered 0053 → 0054 → 0058 when the slice caught up with its target; `jetons_systemes` took 0057, AD-51); one `ALTER TABLE … ADD COLUMN` (nullable, no default), the index, the rebuild of `historique` (the widened `action` CHECK) and the trigger branch. No sheet row changes: every existing sheet has `surcharge_de = NULL`. The climb test plays it on a base of the previous schema (sheets, sections, history lines present) and checks that nothing moved and that a copy can then be created.

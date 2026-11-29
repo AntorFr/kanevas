@@ -68,12 +68,12 @@ have it (sheet, map and, since `kanevas-import`, search E-17).
 | **E-12 Assistant** | floating button, on every universe screen | converse; see what the assistant has written, with a link; GM: update proposals (current/proposed, **« Appliquer »**, **« Abandonner »**) | P-3, P-5, P-6, P-7 |
 | **E-13 Session reports** | « Comptes-rendus » navigation; E-3 | all readable session reports in the universe, newest first, with their campaign (*`kanevas-scenarios`*: the adventure it names, campaign or scenario) | P-4, P-5 |
 | **E-14 Universe settings** | « Univers » navigation (GM) | name, description, game system (choose from the catalogue, create one) | P-8 |
-| **E-15 Game system** | E-16; link from E-3 and E-14 | shared reference: rules, creatures, items; add, edit (GM of an attached universe); outside a universe's frame | P-8 |
-| **E-16 Game systems** | reduced sidebar; universe selector menu | systems attached to the account's universes, each with those of its universes using it | P-8 |
+| **E-15 Game system** | E-16; link from E-3 and E-14; E-5 (admin) | *(amended, `kanevas-systemes-jeu`)* the system's elements as sheets (list, read; add, edit, delete: GM of the system) and the tab « MJ du système » (admin); readers of an attached universe read only; outside a universe's frame | P-8 |
+| **E-16 Game systems** | reduced sidebar; universe selector menu | systems attached to the account's universes, each with those of its universes using it; *(amended, `kanevas-systemes-jeu`)* plus the systems the account is a GM of, even with no universe (`GET /api/systemes`, AD-155) | P-8 |
 | **E-17 Search** *(kanevas-import)* | « Rechercher » in the sidebar; `/`; a label tapped on E-9 ; *(kanevas-fiches-liees)* « Chercher parmi » of a « Fiches liées » block | search all types, titles, aliases and readable sections; filter by type; *(kanevas-fiches-liees)* advanced search: linked to a sheet, by nature, sub-places included, alive / dead and by label; *(kanevas-scenarios)* the status badge of an adventure result | P-12, P-10, P-17 |
 | **E-19 Media library** *(kanevas-import)* | « Médiathèque » navigation; « Choisir dans la médiathèque » in the editor and illustration (E-9) | see files (images, documents) accessible to the account and where they are used; GM: add, rename, set visibility, delete | P-16, P-10 |
 | **E-18 API access** *(kanevas-import)* | « Univers » ▸ « Accès par API » navigation (GM) | create, list, revoke the universe's API tokens; see import batches and their refusals *(`kanevas-synchro`: batches only; tokens move to E-23 and E-5)* | P-10 *(P-11 replaced by P-25)* |
-| **E-23 My API tokens** *(kanevas-synchro)* | account menu (every account) | create, change the accesses and permissions of, revoke one's API tokens; the value shown once (B-94) | P-25 |
+| **E-23 My API tokens** *(kanevas-synchro)* | account menu (every account) | create, change the accesses and permissions of, revoke one's API tokens, systems included (« Systèmes de jeu » block); the value shown once (B-94) | P-25, P-28 |
 | **E-20 Tools** *(kanevas-outils)* | « Outils » tab of E-15 (system) and E-14 (universe) | enable a tool, set its visibility per role and its settings (system value, universe value), import a catalogue (preview then confirmation), see dependencies, disable, delete data; the system's responsible | P-17, P-21 |
 | **E-21 Galaxy map** *(kanevas-outils)* | E-10 (a tool map); E-3; a shareable link | explore the grid, measure, calculate a route; GM: place, promote, plot, draw, Player mode, GM document | P-18, P-20 |
 | **E-22 Ship designer** *(kanevas-outils)* | « Outils » sidebar; a ship sheet's managed section (E-9); a shareable link | readable designs list and a design's workshop: choices, budgets, warnings, save, recalculate | P-19 |
@@ -116,7 +116,7 @@ E-16 live outside universes: their cells describe the role in a universe attache
 | E-2 | create | create | create |
 | E-3 | everything | no preparation or scenarios ; *(kanevas-scenarios)* « Campagnes en cours »: those he reads, with their status | — |
 | E-4 | everything | — | — (through E-5) |
-| E-5 | — | — | list universes and their members; add, change a role, remove a member; see assistant token status, connect or reconnect the subscription; *(kanevas-synchro)* set the maximum size of a map background (B-89); see all tokens, change their accesses and permissions, revoke them (B-95, B-jeton-2) |
+| E-5 | — | — | list universes and their members; add, change a role, remove a member; see assistant token status, connect or reconnect the subscription; *(kanevas-synchro)* set the maximum size of a map background (B-89); see all tokens, change their accesses and permissions, revoke them (B-95, B-jeton-2); *(kanevas-systemes-jeu)* list the systems (name, universes, number of GMs) and open one on its « MJ du système » tab |
 | E-6 | *retired (`kanevas-scenarios`)* | — | — |
 | E-7 | *retired (`kanevas-scenarios`)* | — | — |
 | E-8 | read, search, create; each sheet's thumbnail (its illustration, or the drawn fallback) ; *(kanevas-fiches-liees)* the mark on the thumbnail (Mort, Morte, Détruit, Détruite, Éteinte depending on the type), the type's filter (Vivants / Morts, Intacts / Détruits…) ; *(kanevas-scenarios)* for the « Aventure » type: the status badge, the « Statut » filter, the status menu on a card or a tree line (outside player mode), the creation form with sub-type suggestions and « Visible des joueurs » ; *(kanevas-fiche-mj-seul)* the « MJ seul » badge on a sheet players cannot see, the « Visibilité » filter | read, search; thumbnails of visible sheets ; *(kanevas-fiches-liees)* the « gone » mark and its filter, the same as the GM sees them (the « Marquer … » entry is on E-9 only, hidden from a player) ; *(kanevas-scenarios)* adventures: the status badge and the « Statut » filter; the status menu and « Nouvelle aventure » ; *(kanevas-fiche-mj-seul)* no « MJ seul » badge, no « Visibilité » filter (**hidden**) | — |
@@ -127,12 +127,17 @@ E-16 live outside universes: their cells describe the role in a universe attache
 | E-26, E-27, E-28 *(assistant additions)* | « Demander à l'assistant », the « Annuler » banner (E-26); « Préparé » batch (E-27); a composed map, « MJ seul » (E-28) | **hidden**: « Page introuvable. » | « Page introuvable. » |
 | E-13 | all session reports ; *(kanevas-scenarios)* the adventure of each, « Aventure supprimée » when it is gone | readable session reports ; the adventure column only for an adventure he reads (**hidden** otherwise, deleted or closed alike) | — |
 | E-14 | everything; « Supprimer l'univers » (*kanevas-import*) | — (« Page introuvable. ») | « Page introuvable. » |
-| E-15 (outside a universe; columns describe the role in a universe **attached to the system**) | read; « Ajouter … », « Modifier » | read (« Lecture seule »); neither « Ajouter » nor « Modifier » | « Page introuvable. », unless also a member of an attached universe: then the column for that role applies (an admin who is GM of an attached universe reads and edits) |
-| E-16 (outside a universe) | own systems, with own universes and role | own systems, « Lecture seule » | list of own systems (as GM or Player if a member of an attached universe); otherwise empty — the screen is offered to every account |
+| E-15 (outside a universe; columns describe the role in a universe **attached to the system**; *amended by `kanevas-systemes-jeu`, AD-152*: the write right is the **system's GM**, never the universe's role) | read; « Lecture seule » badge; « Nouvel élément », edit, « Supprimer l'élément » only if also a GM **of the system**; tab « MJ du système » absent | read (« Lecture seule »); no write control, no « MJ du système » tab | « Page introuvable. », unless a member of an attached universe (that column applies) or a GM of the system |
+| E-15, GM **of the system** (any role in a universe, or none) | elements: read, « Nouvel élément », edit, delete; tab « MJ du système » absent | same | same; no universe needed |
+| E-15, **instance admin** | tab « MJ du système » (« Ajouter », « Retirer »), plus the other columns' rights if also member of an attached universe or GM of the system; the admin who is neither sees that sole tab, no element, no « Nouvel élément » | not applicable (the admin has no « Joueur » role here: a player member of an attached universe falls in the player column of the first row) | not applicable: this row is the admin without a role, who sees the sole « MJ du système » tab |
+| E-9 in a system space (`/systemes/:sid/fiches/:fid`) | read-only unless GM of the system (full editor, « Supprimer l'élément »); a section reserved to GMs of the system is absent for a reader | read-only, player-readable sections | « Page introuvable. » unless GM of the system |
+| E-9 of a system element opened from a universe | banner « Élément de <système> — lecture seule »; the button « Personnaliser pour cet univers » (slice `surcharge`) only for a GM outside player mode | banner; the button is **absent** (hidden, never greyed) | no role: the element is not offered (« Page introuvable. » by address) unless the account is a GM of the system (E-9 of the system space) |
+| E-16 (outside a universe) | own systems, with own universes and role; *(amended)* also the systems it is a GM of, with no universe of the account | own systems, « Lecture seule » | the systems it is a GM of (the admin reaches the others through E-5); otherwise empty — the screen is offered to every account |
 | E-17 *(kanevas-import)* | search all sheets in the universe, including GM blocks; in **Player mode**, as a player (no GM blocks or sheets unreadable by a player); filters: enabled types; sheets of disabled types remain results under « Tous » | search readable content, excluding GM blocks; type and label filters from visible sheets only; mode toggle: absent (hidden); GM blocks: excluded from search (never read); « Alias et étiquettes… » on E-9: hidden | — |
+| E-8 and E-17 *(amended by `kanevas-systemes-jeu-recherche`)* | the `Pastille` of the system / « Personnalisé » and the checkbox « Masquer les éléments du système » (only in a universe attached to a system; **hidden** otherwise; same in Player mode) | the same, for what he reads | — |
 | E-19 *(kanevas-import)* | everything: add, rename, visibility, delete; complete « Utilisé dans » | files visible to players and files they added; « Utilisé dans » restricted to readable sheets; no adding from E-19 (**hidden**; they add a file through a section they write, E-9), no settings or deletion (**hidden**) | — |
 | E-18 *(kanevas-import)* | *(kanevas-synchro: batches only; tokens move to E-23, and to E-5 for the admin)* create a token; see and revoke all the universe's tokens (including another GM's); see batches | — (**hidden**: absent from the sidebar, « Page introuvable. » by address) | — |
-| E-23 *(kanevas-synchro)* | its tokens: create, change accesses and permissions, revoke | its tokens: create, change accesses and permissions, revoke | its tokens |
+| E-23 (My API tokens) *(kanevas-synchro)* | its tokens: create, change accesses and permissions, revoke | its tokens: create, change accesses and permissions, revoke | its tokens ; the block « Systèmes de jeu » lists the systems the account reads (GM of a system: « Écriture » offered; member of an attached universe, player included: « Lecture »; neither: no block; the admin is no exception, and E-5 shows the owner's lines, not the admin's). The block depends on the account's rights on systems, not on its role in the universe: the two first columns are the same |
 | E-24 *(kanevas-synchro)* | read the universe's history, filter, restore a value under 30 days old | — | — |
 
 What `kanevas-scenarios` adds to the lines above: **E-17** — the status badge on the result card of an adventure, for every role that reads the sheet; **E-12** — the GM creates sheets through `creer_fiche` (AD-126), with a « Fiche « X » créée » writing block and « Ouvrir » leading to E-9; the player has no creation tool; **E-18** — no « Campagnes » or « Scénarios » counter in a lot: adventures count among « Fiches ».
@@ -558,6 +563,10 @@ Three panels, in this order, each bearing the style guide's « MJ seul » badge 
 > Since `kanevas-illustrations`, E-15 lives **outside a universe's frame**, at
 > `/systemes/:sid` (see “Game systems, outside universes” below, AD-94); what follows still applies
 > to its content, actions and text.
+>
+> *Superseded by `kanevas-systemes-jeu` (last section of this file): the tabs Rules / Creatures / Objects, « Ajouter une règle » and the
+> write right of a GM of an attached universe described below are replaced by the system's elements as sheets and the right of the
+> GMs of the system (AD-152).*
 
 Reached from E-14 (« Ouvrir le système ») and E-3 (« Système de jeu » block, below) —
 and from E-16; its address is now `/systemes/:sid` (*superseded by the
@@ -1477,8 +1486,8 @@ Each card (« Carte de système » component in `docs/charte.md`):
 - if the account is GM of none of their universes: the « Lecture seule » badge (`eye`) at the
   top right of the header;
 - the **name** (Fraunces 18 px, at most two lines, « … », tooltip);
-- in `--texte-3`: « Utilisé par 2 univers », then « 3 règles · 4 créatures · 2 objets » (« 1 règle »,
-  « aucune créature »…);
+- in `--texte-3`: « Utilisé par 2 univers » *(`kanevas-systemes-jeu`: the per-type counts « 3 règles · 4 créatures · 2 objets » are
+  **removed** with the gabarits, AD-156; `GET /api/systemes` carries no `entrees` and nothing replaces them)*;
 - **their universes** using it, as chips (seal, name, role badge); within the card,
   chips are not separate links (the whole card is one); they lead to E-3 on E-15.
 
@@ -1544,12 +1553,12 @@ tooltip and in the chip's accessible label.
 | Matrix row | GM of an attached universe | Player of an attached universe (and GM of none) | Account without an attached universe (Teo; instance admin without a role) |
 |---|---|---|---|
 | « Systèmes de jeu » in the reduced sidebar and selector menu | yes | yes | yes (empty E-16) |
-| system in E-16 | yes, with their universes and role | yes, « Lecture seule » | absent |
-| E-15: read | yes | yes | « Page introuvable. » |
-| E-15: « Ajouter … », « Modifier » | yes | **absent** | — |
+| system in E-16 | yes, with their universes and role | yes, « Lecture seule » | absent, unless GM of the system (then listed, « MJ du système », even with no universe of the account) |
+| E-15: read | yes | yes | « Page introuvable. » (GM of the system: reads and edits) |
+| E-15: « Nouvel élément », edit, « Supprimer l'élément » *(amended, AD-152)* | **absent**, unless also a GM **of the system** (the universe's role gives no write) | **absent** | GM of the system only |
 | names of other accounts' universes | never | never | never |
 | `GET /api/systemes/:sid` | 200 | 200 | **404**, same body as an unknown identifier |
-| entry `POST`/`PUT` | 201 / 200 | **403** | **404** |
+| element `POST`/`PATCH`/`DELETE` on `/api/systemes/:sid/fiches` *(amended, AD-157)* | 403, unless GM of the system (201 / 200 / 204) | **403** | **404** (GM of the system: 201 / 200 / 204) |
 
 #### Criteria (systems)
 
@@ -3413,7 +3422,7 @@ Criteria:
 
 **What `kanevas-outils-cadre` builds of E-20** (everything above except the catalogue block, « Voir les éléments » and « Supprimer les données de l'outil… », which `catalogue` and `retrait` add; the card leaves no empty slot for them). Architecture: `ARCHITECTURE.md`, « Detail of `kanevas-outils-cadre` ».
 - **Where**: one component `PanneauOutils` (`frontend/src/ecrans/outils/`), mounted as the « Outils » tab beside « Types de fiche » in E-14 (`niveau: 'univers'`, GM only, like the rest of that page) and in E-15 (`niveau: 'systeme'`); it follows the pattern of `ecrans/types-reglage/`. Tab content loads on opening the tab (`GET …/outils`).
-- **Top of E-15**: « Responsable : <nom> » (« vous » when it is the viewer; « Aucun responsable : tout MJ d'un univers rattaché agit » when none) and, for the responsible or any GM when none, the button « Transférer la responsabilité » opening a dialog: a list of the GMs of the attached universes (name only), « Transférer » / « Annuler », and the sentence « <Nom> pourra activer les outils et régler le système ; vous gardez vos droits de MJ. ». Refusal when the target stopped being a GM meanwhile: « Ce compte n'est plus MJ d'un univers de ce système. ».
+- **Top of E-15**: « Responsable : <nom> » (« vous » when it is the viewer; « Aucun responsable : tout MJ d'un univers rattaché agit » when none: unchanged, the tools and the catalogue stay with the responsible, or with any GM of an attached universe when there is none; the system's GMs as such manage neither) and, for the responsible or any GM when none, the button « Transférer la responsabilité » opening a dialog: a list of the GMs of the attached universes (name only), « Transférer » / « Annuler », and the sentence « <Nom> pourra activer les outils et régler le système ; vous gardez vos droits de MJ. ». Refusal when the target stopped being a GM meanwhile: « Ce compte n'est plus MJ d'un univers de ce système. ».
 - **Card of a tool**: title, « <Type> · <Module> » (« Carte dynamique », « Générateur », « Aide de jeu »), the description. A switch row: on the system tab « Activé » / « Désactivé » (« Système · activé »); on the universe tab a three-way choice « Suit le système (Activé) », « Activé », « Désactivé ». Two checkboxes « MJ » and « Joueurs » (on the universe tab with « Suit le système » as a third state each, shown as the inherited value in grey). Dependencies: « Demande : Essai A » with the dependency's current state. Each setting: its label, effective value, origin « Système · Oui » or « Univers · Non » (or « Par défaut »), and on the universe tab « Remplacer pour l'univers » (opens the field with « Enregistrer » / « Annuler » and, once overridden, « Revenir à la valeur du système »). A setting reserved to the universe has no system row on the system tab. « Réglages communs · <Module> » is a card above the module's tools, same rows.
 - **Refusals in the card**: the dependency text « <Outil> demande <autre outil> : activez-le d'abord. » (or « <Autre outil> demande <Outil> : désactivez-le d'abord. ») shown under the switch, which stays where it was; a stale value: « Ce réglage a changé depuis que vous l'avez ouvert. » + « Recharger »; a value out of its shape: the field's own message under the field. A non-responsible GM on the system tab sees every value and none of the switches, checkboxes, « Remplacer » or « Transférer » (hidden, not disabled), plus the line « Seul le responsable du système règle ces valeurs. ».
 - **Sidebar « Outils »** (section heading, as « Lore »): one entry per tool enabled **and** visible to the viewer, in the order of the registry; absent altogether when there is none. It opens the tool's screen at `/univers/:id/outils/:module/:outil`. A tool turned off or hidden meanwhile: the address answers « Page introuvable. » at the next load; the bar refreshes after a change made on E-20 in the same session.
@@ -5379,6 +5388,174 @@ Zone panels (B-118, B-119): on a system map, a click on a ring or a cloud of the
 
 Cross-check: B-113 to B-116 → E-23; B-117, B-118 → E-21; B-119 → E-21, E-23 and their routes (the portrait is the existing read `lireInterieur` of a readable system only; the distance and colour come from `lireSorties`, which gains two fields); B-120, B-121 → both; B-122 → the import API (no screen, P-30); B-123 → the recette (P-30).
 
+## `kanevas-systemes-jeu` — the system's elements as sheets (2026-11-22)
+
+No new layout: the system's page and the sheet screens are reused in a « system space ».
+
+- **E-15 Game system (rewritten).** Tabs of E-15 (`Onglets`), each shown only to who may use it: **« Types de fiche »** (the types switch, the default tab, kept by the existing screen tests) and **« Éléments »** (the E-8 list of the system's sheets, grouped by type; for the system's GMs the button « Nouvel élément »), **« MJ du système »** (admin only) and **« Outils »** (E-20, the system's responsible, unchanged). The admin who is not a GM of the system sees the sole « MJ du système » tab, no element. Tabs
+  « Règles / Créatures / Objets » of the gabarits are replaced by the types filter of E-8. Readers who are not GMs of the system see
+  the list read-only. Element address: `/systemes/:sid/fiches/:fid`.
+- **E-9 Sheet, in a system space.** The ordinary sheet (sections, links) for the system's GMs, with the breadcrumb « <système> › <élément> » and, for them, « Supprimer l'élément » in the sheet's menu; read-only for the rest (no editing control at all, the section reserved to the GM of the system is simply absent for a reader: hidden, never disabled).
+- *Delivered by `kanevas-systemes-jeu-elements-ecrans`.* E-9 of the space (`frontend/src/ecrans/systeme-fiche.tsx`) is its own screen, not the universe's sheet page: for the GMs of the system « Renommer », « Supprimer l'élément » (confirmation), « Ajouter une section », per section « Modifier » (Markdown editor), « Retirer » and the switch « Lue par les joueurs »; relations, attachments, illustration and tree are not offered in a space. The types switch stays in its own tab « Types de fiche » (the default one); the type words coming with `GET /api/systemes/:sid` (`mots[]`: `singulier`, `pluriel`, `nouveau`, `icone`). The banner of an element opened from a universe is `fiche/bandeau-element.tsx` (`BandeauElement`, slot `actions` for the slice `surcharge`); the universe's sheet page then draws everything as a player would, whatever the role.
+- **E-9 Sheet, a system element opened from a universe.** Banner « Élément de <système> — lecture seule » and, for a GM
+  outside player mode, the button « Personnaliser pour cet univers » (creates the copy and opens it). On a customisation: mark
+  « Personnalisé », link « Voir l'élément du système » and the button « Revenir à l'élément du système » (confirmation: deletes this
+  copy only). The view of a sheet carries what these show: `origine` (`systeme`, `univers`, `surcharge`), `systeme: {id, nom}` for an element or a customisation, and `surchargeDe` (the id of the original, only for a copy, read by who reads the system) which the link « Voir l'élément du système » opens (AD-157). The customisation and the return belong to `kanevas-systemes-jeu-surcharge`; this slice (`-elements`) shows the banner only.
+- **E-17 Search and E-8 lists.** Pictogram on the system's elements (the component is the design-system guardian's verdict),
+  filter « Masquer les éléments du système » beside the type filter, kept in the address (`?sans-systeme=1`). Empty result with the filter on says
+  so and offers to turn it off.
+- **Reaching E-15 as the admin.** « Administration » (E-5) lists the systems beside the universes (`GET /api/instance/systemes`: name, universes, number of GMs); a row opens E-15 on the « MJ du système » tab, even for a system with no GM or no universe. Removing the last GM is allowed (B-114).
+- **E-15, « MJ du système » tab.** The admin types the account's identifier in one field and presses « Ajouter » (same gesture as the
+  admin's universe members, AD-86); each GM is a row with « Retirer ». A system created by an account gives that account no GM
+  row: the admin grants it. Enabling or disabling a type of the system is the GMs' switch only.
+- **E-23 My API tokens (block « Systèmes de jeu »; superseded by the section « E-23 — the « Systèmes de jeu » block » below, which is the text to build from; the creation and the change of accesses live on E-23, E-18 keeps the batches only).** *Superseded wording:* « None / Read / Write » is « — / Lecture / Écriture » there.
+- **E-14** unchanged (attach/detach); « Create a system » stays.
+
+Matrix: system GM — edits elements, customises in his universes; admin — grants and removes system GMs, does not edit unless granted;
+GM of an attached universe — reads, customises in his universe; player — reads player-readable sections.
+Mockups: none new; the E-9 banner and the E-17 pictogram are judged on captures by the guardian and the visual review.
+
+## `kanevas-systemes-jeu-recherche` — pictogram and filter of the system's elements (2026-11-22)
+
+Finished mockup: none new — the existing `docs/maquettes/e17-recherche.html` and `e08-liste-fiches.html` are the layout; the pictogram and the filter are judged on captures
+by the guardian and the visual review (the epic's decision above). Details of the part « E-17 Search and E-8 lists » of `kanevas-systemes-jeu`:
+
+- **Row.** The row of E-17 and the card of E-8 (grid, list, tree) carry, after the type badge, a `Pastille` (guardian's verdict): icon `Dices` and the **system's name**
+  for an element left at the original (`origine: systeme`), truncated with « … » and a tooltip with the full name; the `MarquePersonnalise` (« Personnalisé », `accent`, icon `Layers`) alone for a customisation
+  (`surcharge`, the universe's own sheet); nothing for a sheet of the universe. On a phone (390 px) the pastille wraps under the title, as the adventure's status does. Never an icon on the thumbnail (it carries the type's).
+- **Filter.** A checkbox « Masquer les éléments du système » (the field of « sous-lieux compris », not a switch: it is a filter, not a saved setting), beside the type filter on
+  E-17 and in the filter bar of E-8. It shows **only in a universe with an attached system** (the universe view says so). It sends `origine=univers`, is kept in the address (`?sans-systeme=1`,
+  history replacement) and is cleared by « Effacer les filtres » of E-8; on E-8 it counts as a filter (the tree view gives way to the flat list while it is on, as for the others). It is kept
+  **per screen**: E-17 and each E-8 list have their own, the address is the only memory (AD-recherche-2).
+- **Empty result with the filter on.** When the result is empty and `sans-systeme` is on, the text is « Aucun résultat sans les éléments du système. » (`role="status"`) and under it a ghost
+  button with the `eye` icon « Afficher les éléments du système », which removes `sans-systeme` from the address and gives the focus back to the checkbox. With the filter off, the screen's own empty state stays
+  (« Aucune fiche ne correspond. »). A label chip or a type chip in place does not change this: it is the filter that is offered off.
+- **Words.** One word per object: the **pastille** is what is drawn on a row or a card; « pictogram » in B-117 and P-27 is that pastille (icon `Dices` + system name). A copy
+  wears the word « Personnalisé » everywhere (E-9 mark, E-17, E-8); the English words of the E-9 notes above are only a gloss, the screen texts are French (« Élément de <système> — lecture seule », « Personnaliser pour cet univers », « Voir l'élément du système », « Revenir à l'élément du système »).
+- **States added to E-17 and E-8.** *filter on, results*: the elements at the original are absent, the copies and the universe's sheets stay; *no system attached*: no checkbox,
+  no pastille anywhere; *Player mode* and *player*: same pastille and filter (the system's name is public to the universe's members), the GM-only things stay GM-only.
+  - *E-17, box ticked alone* (no word, no other filter): the box **counts as a filter**, so the screen lists the readable sheets of the universe that are not elements left at the
+    original (no « Cherchez un nom… » prompt); if there are none, the filtered-empty message. Unticked with nothing else, the initial state stays.
+  - *E-17, « Lié à » and the box together*: the most specific text wins, in this order: « Aucune fiche liée à « <nom> » pour ces critères. » (then the button is still
+    offered under it), then « Aucun résultat sans les éléments du système. », then « Aucune fiche ne correspond. ».
+  - *E-8, list empty*: with the box off, the list's own text (« Aucun personnage pour l'instant. », « Aucune fiche dans cet univers. ») and the GM's « Nouveau … » stay;
+    with the box on and the unfiltered list non-empty (only elements of the system there), the filtered-empty message **and** the GM's « Nouveau … » (creating is not
+    filtered), plus the button. *with the box on and the universe having no sheet of that object at all*: the same filtered-empty message and button (the box is what is on, and it can be turned off), and the GM's « Nouveau … »; the list's own text shows only with the box off. E-8 « Aventures » is the same list with the same box. In the space of a system (E-15) the lists carry neither box nor pastille.
+  - *loading*: toggling the box keeps the previous rows greyed (`aria-busy`, as the other filters of E-8 and E-17) until the new page comes, then replaces them; the box
+    stays enabled. *error / offline with the filter on*: the screens' own texts (« Impossible de charger les fiches. », and offline the common banner « Connexion perdue. Ce que vous voyez peut être dépassé ; rien n'est enregistré tant qu'elle ne revient pas. »), the box and the address unchanged,
+    « Réessayer » replays the same request with `origine=univers`.
+  - *extreme content*: a long system name is cut with « … » (tooltip with the whole name) on both screens; at 390 px the box goes on its own line under the type filter
+    (E-17) or wraps in the filter bar of E-8 (never a horizontal scroll), 44 px touch height like « sous-lieux compris ».
+- **Roles.** Everyone who reads the universe sees the pastille and the filter; the filter changes only what is shown to that reader, never what he may read (AD-63 holds: no counter, no « N hidden »).
+- **Criteria (E-17, Léa, universe attached).** Given « Pistolet laser » (element left at the original), « Fusil à pompe » (customised in the universe) and « Le Pistolero » (sheet of the universe): when Léa searches « pisto »,
+  three rows, the first with the pastille « Dices · <system> », the second « Personnalisé », the third none; with the box ticked, two rows and `?sans-systeme=1` in the address; with « laser » and the box ticked,
+  the message and the button « Afficher les éléments du système », which brings the row back and removes the parameter; reloading the page with the parameter keeps the box ticked.
+- **Criteria (other cases).** *No system attached*: the search « pisto » shows no checkbox and no pastille. *Player mode* (Antor GM): the same rows, pastille and box as Léa's.
+  *E-8*: on the list of « Objet », the box ticked removes « Pistolet laser », keeps « Fusil à pompe » (« Personnalisé »), « Effacer les filtres » unticks it and clears the parameter,
+  and the tree view gives way to the flat list while it is on. *Box ticked in a universe whose only objects are elements*: the message, the button and (GM) « Nouvel objet ».
+  *Offline or error with the box ticked*: the screen's own text, the box stays ticked, « Réessayer » replays with the filter. *System name of 60 characters*: cut with « … », tooltip complete.
+  *390 px*: the pastille wraps under the title, the box does not overflow.
+
+### E-23 (My API tokens) — the « Systèmes de jeu » block (`kanevas-systemes-jeu-api`, B-118, P-28, AD-155, AD-systemes-api-1 to 4)
+
+*Mockup*: `docs/maquettes/e23-jetons.html`, states `#etat-systemes`, `#etat-sans-systeme`, `#etat-systemes-erreur`, and the second line of the first
+token of the list. The block lands in the box « Créer un jeton » and in « Modifier les accès », **after** « Univers atteints » and before the note of the
+form; E-5's box « Modifier les accès » carries the same block (the choices are the **owner's**, as for universes). Nothing else of E-23 moves: the
+block is added to the form `kanevas-jeton-unique` leaves, it is not a rewrite of it.
+
+- **What it lists.** One line per system the account **reads** (`GET /api/systemes`, AD-155: GM of the system, or member of an attached universe), by name, with a
+  role pill on the same pattern as the universes (« MJ du système » `mj`, « Lecteur » `table`) and a choice **« — » / « Lecture » / « Écriture »**,
+  **« — » by default**. « Écriture » exists **only** on a line where the account is a GM of the system (`peutEcrire`); elsewhere the line has two choices.
+  No « Tous mes systèmes », no « Comme le reste »: a system joined later never gets a level by itself, it is chosen here. A line moved off « — » is
+  a row of `jetons_systemes`; saving with every line on « — » writes none, and that is allowed (a token that reads no system).
+- **Wording.** Label « Systèmes de jeu ». Small text under the list: « Un système n'est jamais compris dans « Tous mes univers » : choisissez-le ici.
+  « Écriture » n'est offerte que là où vous êtes MJ du système. » It does **not** repeat the note about the account's rights (« Un jeton n'a jamais plus de
+  droits que votre compte… » already covers it, and the system's lines are no exception).
+- **Absent when there is nothing to choose.** An account that reads no system (no attached universe, GM of no system) sees **no block and no label**: the form
+  is the one of `kanevas-jeton-unique`, unchanged — except in « Modifier les accès » of a token that still carries a row: the block then shows those rows only (the account may no longer read the systems), each lowerable or settable to « — ». The block is also hidden, with its values kept, while the permission « Contenu » of `kanevas-jeton-unique` is
+  unchecked (a tool-only token opens no system route, AD-systemes-api-2); checking « Contenu » again shows it as it was; saving « Modifier les accès » with « Contenu » unchecked sends no `systemes` key, so the rows stay as they were.
+- **The line of a token** (second line of its accesses, after the universes): « Systèmes : Stars Without Number : écriture · Chroniques Oubliées Fantasy : lecture »,
+  only the lines off « — »; a token with no system row shows nothing more. A system the account no longer reads keeps its entry, followed by
+  « (plus lecteur) » (as « (plus membre) » for a universe); a system where the account is no longer a GM and the token says « écriture »
+  reads « Stars Without Number : écriture (lecture seule, vous n'êtes plus MJ du système) » — the level shown is the one **chosen**, the effective one is the lesser (as for a player's universe, E-23 above).
+- **« Modifier les accès »** opens with the token's current lines (the same entries as above, kept even for a system no longer read: the line is shown and its choice can only be lowered or set to « — », never raised). Saving replaces the rows of the token in
+  `jetons_systemes` with the lines off « — »; the token's universes, value, name and expiry do not change. The admin's box on E-5 shows the **owner's** lines.
+- **States of the block.** *Loading* (in « Créer un jeton » **and** in « Modifier les accès »): the block's label and a skeleton of two lines while `GET /api/systemes` runs (the rest of the form is usable; the save button of « Modifier les accès » is disabled until the list has answered, since the rows to keep are not known before; « Créer un jeton » is never held, nothing being lost by creating without the block). *Load error*: « Impossible de charger les systèmes. » with « Réessayer » in the block (alert style of the box's save error), the list absent, the rest of the form usable; creating then sends
+  no `systemes` (nothing to lose), while « Modifier les accès » keeps the token's existing rows untouched (no `systemes` key is sent). *Save error*: the box's own « Impossible d'enregistrer. ».
+  *A refusal* (`ecriture` on a system the account is no longer a GM of by then, 400 `invalide`, `champ: systemes`): « Vous n'êtes plus MJ de ce système. » under the line, the box reloaded with the real choices, nothing created. *Connection lost*: as the rest of the box.
+- **Place of the block.** After « Univers atteints » in the creation box, after the list « Accès par univers » in « Modifier les accès », and in the same place in E-5's box. **Vocabulary**: « Systèmes de jeu » is the label, the second line of a token reads « Systèmes : … »; levels are « Lecture » / « Écriture » (a system has no « Lecture + écriture »: its one writable level is the elements').
+- **Roles.** Every account that reads a system sees the block; a player of an attached universe reads the system, so he may give a token « Lecture » on it (the
+  elements come back at player level, AD-152) — he never gets « Écriture ». The instance admin who is neither GM of a system nor member of an attached universe reads
+  none: his block is absent.
+
+| State | What is seen | What can be done |
+|---|---|---|
+| no system read | no block | — |
+| loading | label + two skeleton lines | the rest of the form |
+| load error | « Impossible de charger les systèmes. » + « Réessayer » | « Réessayer »; the rest of the form |
+| long names | a system name cut at 80 characters with a tooltip, the pill stays visible | — |
+| 390 px | the choice of a line wraps under the name, 36 px targets (as the universes' lines) | — |
+| refused on save | « Vous n'êtes plus MJ de ce système. » under the line; the box is reloaded with the real choices of the block, **the name, the expiry and every other choice already typed are kept** | change the line, « Enregistrer » |
+| level saved but not offered (the account is no longer a GM, or no longer reads the system) | the line is shown with the **chosen** level checked, and « Écriture » disabled (not removed) with the suffix of the line; for a system no longer read, « (plus lecteur) » | lower it or set « — », never raise it |
+| save error, offline, connection lost | the box's own states (« Impossible d'enregistrer. », the offline banner): the block's choices are disabled with the rest of the box, nothing is lost | as the box |
+| load error on creation | « Impossible de charger les systèmes. » + « Réessayer »; a line under it: « Sans cette liste, le jeton sera créé sans accès à un système. » | « Réessayer », or create anyway |
+| many systems | the list scrolls inside the box after eight lines, the label stays | — |
+
+*Components* (verdict of the gardien, `docs/charte.md`): **Liste d'accès** (with five variants written there: its own options per call, the third choice per line, the suffix « (plus lecteur) », the role pill passed by the caller, a refusal under one line), **Choix segmenté** (`petit`, unchanged), `Pastille` (`mj` / `table`), `.squelette`, the box's `.alerte` and **Ligne de jeton** (a second line of accesses); no new component, no new token.
+
+*Acceptance.* (The stub's seed of `kanevas-systemes-jeu-api-ecran` keeps « Les Cendres de Vaëlis » attached to « Chroniques Oubliées Fantasy », where Antor is a Player, and adds the system « Stars Without Number » of which Antor is a GM; no universe is detached or created; Teo belongs to no universe attached to a system.) Given Antor, GM of « Stars Without Number » and reader of « Chroniques Oubliées Fantasy », when he opens « Créer un jeton », then the block lists the two with « — », « Écriture » exists on the first only;
+after « Créer le jeton » with « Écriture » on the first, the line of the token reads « Systèmes : Stars Without Number : écriture ». Given a token that says « écriture » on a system whose GM Antor was removed from, when he opens « Modifier les accès », then the line reads « lecture seule, vous n'êtes plus MJ du système » and « Écriture » is disabled. Given the admin on E-5 opening the box of Antor's token, the block lists Antor's systems, not the admin's. Given Teo, who belongs to no universe attached to a system and is a GM of no system, when he opens the box, then the block is
+absent; when the admin adds him as a GM of a system and he reloads, then it appears with that system, « Écriture » offered. Given Léa, a player of « Lame d'Ébène » attached to « CoF Mini », the block lists it with « — » and « Lecture » only.
+
+Given the list of systems failing to load, when Antor opens « Créer un jeton » (or « Modifier les accès »), then the block shows « Impossible de charger les systèmes. » and « Réessayer » (and, on creation, « Sans cette liste, le jeton sera créé sans accès à un système. »), the rest of the form works, and « Modifier les accès » stays disabled until the list has answered; when he presses « Réessayer » and it answers, the lines appear. Given the list still loading, then the block shows its label and two skeleton lines and the rest of the form is usable. Given Antor, removed from the GMs of « Stars Without Number » while the box was open, when he saves « Écriture » on it, then « Vous n'êtes plus MJ de ce système. » shows under the line, the box reloads the real choices and the name and expiry he typed are kept. Given « Contenu » unchecked, when he saves, then no system is sent and the token's rows on systems are untouched. Given nine systems read, then the list scrolls inside the box after eight lines and the label stays.
+
+Mockups: `e15-systeme-de-jeu.html` is rewritten for this slice (three tabs by role, elements grouped by type, deletion window, GMs of the system; the states are listed at its head); no other new one: the E-9 banner and the E-17 pictogram are judged on captures by the guardian and the visual review.
+
+Design-system verdicts for `kanevas-systemes-jeu-elements` (guardian, decided under mandate): E-15 tabs → `Onglets` (`ui/onglets.tsx`), replacing the screen's own `role="tablist"` and its `.nb` counters; a tab shows only to who can use it. E-15 list of elements → E-8 list (`LigneFicheLiee`, `VignetteFiche`), replacing the `entree-ligne` rows. « New element » → `Button` primary with `Plus`, GM of the system only. Types switch → `Interrupteur`. « GMs of the system » panel → `ListeMembres` with a variant without role selector or pill (to be listed in the charte inventory). Deleting an element → `Fenetre` (the « Nouvel élément » form is inline, no window), danger button « Supprimer l'élément ». Administration list of systems → the instance `liste-instance` panel. E-16 card → the System card minus the per-type counts. Sections read by players only → `Panneau` (`reserveMj`). The E-9 banner is **new**: `BandeauElement` (`frontend/src/ecrans/fiche/bandeau-element.tsx`), specified in `docs/charte.md` (« System element banner »).
+
+**States and texts of `kanevas-systemes-jeu-elements`** (shared text: that of « Screen details for `kanevas-premiere-fiche` »).
+
+*E-15, tab « Éléments ».*
+
+| State | What is shown | Available actions |
+|---|---|---|
+| vide | GM of the system: « Ce système n'a encore aucun élément. » and « Nouvel élément »; reader: « Ce système n'a encore aucun élément à voir. » | GM: « Nouvel élément » |
+| chargement | no title, « Chargement du système… » | — |
+| erreur | « Impossible de charger ce système. »; write failure: « L'action n'a pas abouti. Réessayez. », input kept | « Réessayer » |
+| connexion perdue | the banner; « Nouvel élément » and the editors disabled, text in progress kept | read |
+| refus | no right to read: « Page introuvable. » with the link « Systèmes de jeu »; GM right removed while open: « Vous ne pouvez plus modifier ce système. » on the next write | « Systèmes de jeu » |
+| contenu long | 100 elements per page, then « Charger la suite »; a title is truncated with « … » and a tooltip | same |
+
+*E-15, tab « MJ du système » (admin).*
+
+| State | What is shown | Available actions |
+|---|---|---|
+| vide | « Ce système n'a aucun MJ. Personne ne peut le modifier tant que vous n'en ajoutez pas. » | « Ajouter » |
+| chargement | « Chargement… » | — |
+| erreur | « Impossible de charger cette page. »; write failure: « L'action n'a pas abouti. Réessayez. » above the list | « Réessayer » |
+| connexion perdue | the banner; « Ajouter » and « Retirer » disabled | read |
+| refus | unknown identifier: « Aucun compte ne porte cet identifiant. » below the field; account already a GM: « Ce compte est déjà MJ de ce système. »; removal of a GM already removed (another admin, meanwhile): « Ce compte n'est plus MJ de ce système. » as a toast, the list reloads; a non-admin: the tab is absent | correct the field |
+| contenu long | 200 GMs: the list scrolls; an identifier truncated with « … » and a tooltip | same |
+
+*E-9 (system space, and element opened from a universe).* States: loading (« Chargement de la fiche… »), error (« Impossible de charger cette fiche. », « Réessayer »), lost connection (banner, editors disabled), unknown or unreadable element (« Page introuvable. »), permission lost while editing (« Vous ne pouvez plus modifier ce système. » on the next write, text kept), long system name in the banner (truncated with « … », tooltip, the banner never wraps over the title). **Deleting an element** (« Supprimer l'élément », a `Fenetre`): « Supprimer « <titre> » ? Cet élément disparaît du système pour tous les univers. » with « Supprimer l'élément » (danger) and « Annuler »; when universes hold a customised copy of it, the window names **the number** of universes concerned, never their names unless the account belongs to them, and says « Leurs copies restent, comme fiches ordinaires. » (B-120; the confirmation naming the account's own universes belongs to slice `surcharge`, which adds the detaching, this slice deleting an element with no copy). Refusal (right lost or element already deleted): « Cet élément n'existe plus. » then back to the list; failure: « L'action n'a pas abouti. Réessayez. ».
+
+*E-15, « Nouvel élément » form (GM of the system).* A form **inline in the « Éléments » tab** (no window: the button « Nouvel élément » is hidden while it is open) with two fields, « Nom » (1 to 80 characters, as a sheet's title; the field stops typing at 80, so a longer name is never sent and no text is written for it) and « Type » (the types of the system, unchanged list), and the buttons « Créer l'élément » (primary) and « Annuler ». While sending, « Créer l'élément » is disabled and the fields keep their text (loading); with the connection lost the banner shows and the form is disabled, its text kept; the form has no « not applicable » state. Refusal: empty name → « Erreur : le nom est obligatoire. » below the field, nothing created; right lost → « Vous ne pouvez plus modifier ce système. »; failure → « L'action n'a pas abouti. Réessayez. », input kept. On success the form closes, the toast « « <nom> » créé » shows and the element appears in the list, grouped under its type; the GM opens it to write its sections (E-9). Two elements may share a name (as sheets of a universe do): no « already taken » refusal. Adding a GM of the system (« MJ du système » tab): an empty field → « Erreur : l'identifiant est obligatoire. » below the field, nothing sent.
+
+*Types switch.* The switch of the GM of the system is labelled « Types du système » (one checkbox per type the system offers); the removal toast of the « MJ du système » tab reads « <identifiant> n'est plus MJ du système. ».
+
+*E-16, system with no universe of the account.* For a GM of the system with none of their universes attached, the card shows the system with the badge « MJ du système » and **no « Dans vos univers » line** (the block is absent, not empty, so no « aucun univers » is written); opening it leads to E-15 as for any card.
+
+*E-5 list of systems (admin).* Empty: « Aucun système dans le catalogue. »; error: « Impossible de charger les systèmes. » with « Réessayer »; 100 systems: the panel scrolls, a name truncated with « … ». A row: name, « N univers », « N MJ »; opens E-15.
+
+*Badge and banner.* The badge « Lecture seule » (page header of E-15 and card of E-16) and the banner « … — lecture seule » (E-9) say the same fact on two different screens, never together.
+
+*Reaching a system without a universe.* A GM of the system reads it from **E-16**, which lists the systems the account reads (`GET /api/systemes`, AD-155) — its universes, if any, shown under « Dans vos univers » — and opens it from there; the admin uses E-5.
+
+*Criteria added by the review.*
+- Given Antor, a GM of « Stars Without Number » attached to none of his universes, when he opens « Systèmes de jeu », then he sees « Stars Without Number » with « MJ du système » and opens it.
+- Given a system with no GM, when the admin opens its « MJ du système » tab, then he reads « Ce système n'a aucun MJ. Personne ne peut le modifier tant que vous n'en ajoutez pas. ».
+- Given Mira, GM of a universe attached to the system but not a GM of it, when she opens an element, then she sees the banner and no « Nouvel élément », no « Supprimer l'élément ».
+
 ### E-9 — the adventure of a session report (`kanevas-cr-aventure`, B-cr-aventure-1 and 4)
 
 **The « Campagne : <nom> » line of a report** (header of E-9, registry of header lines) gains, **for the GM outside player mode only**, a
@@ -5401,3 +5578,50 @@ the name of its own scenario (a link to its sheet, the neutral `badge-type` pill
 
 Cross-check: B-cr-aventure-1 → E-9 line « Campagne », `PATCH /fiches/:fid {campagne}`; B-cr-aventure-4 → E-9 block, `GET /comptes-rendus?campagne=` (same route, wider
 filter); B-cr-aventure-2 and 3 have no screen (import and export).
+
+## `kanevas-systemes-jeu-surcharge` — customise, go back, and the confirmations of a disappearing original (2026-11-22)
+
+It adds to the screens `-elements` laid out (E-9 of the element opened from a universe, E-9 and E-15 of the system's space, E-14), in components of its own: `MarquePersonnalise`, `BoutonPersonnaliser` and `FenetreRevenir` (`actions-surcharge.tsx`: the button and the return window) and `FenetreCopies` (the count of copies in a confirmation).
+
+**E-9 — an element opened from a universe (GM outside player mode).** Under the read-only reminder « Élément de <système> — lecture seule » (a line of the page in the muted style, **not** a full-width `Bandeau`), the button « Personnaliser pour cet univers » (primary `Bouton`, in the header's action row, beside the link « Voir l'élément du système » that `-elements` already carries). Pressing it: the button is inactive and says « Création… » until the copy exists, then the screen shows **the copy** (same address as the universe's sheets, `/univers/:u/<type>/<cle>`), the reminder line is gone and the toast « Fiche personnalisée pour cet univers » appears. Failure: « L'action n'a pas abouti. Réessayez. » under the button as an inline error (`role="alert"`), nothing created. Element deleted meanwhile: « Cet élément n'existe plus. » then back to the list. A reader who is not a GM of the universe, or a GM in player mode, has **no** button (hidden, never greyed).
+
+**E-9 — a customisation.** The ordinary sheet and its editors, plus: the mark « Personnalisé » next to the title (a `Pastille` of sense `accent` with a 12 px Lucide icon of the system's elements, never the character ◈, so that the colour never carries it alone; its accessible name « Fiche personnalisée à partir de l'élément du système »); the link « Voir l'élément du système » (a link in the title's row, not a button; → `/systemes/:sid/fiches/:fid`, shown only to who reads the system, so for a GM of the universe it opens the original's player sections and a system's GM all of them); and, in the sheet's menu, « Revenir à l'élément du système » (GM outside player mode only). It opens a `BoiteDialogue` danger variant with its 36 px icon pastille, the body scrolling under 760 px: title « Revenir à l'élément du système ? »; the sheet's menu also carries the usual « Renommer » and « Historique »; body « La version de cet univers, « <titre> », sera supprimée. L'élément du système la remplace ; les liens écrits vers cette version ne mèneront plus nulle part. », buttons « Revenir à l'élément » (danger) and « Annuler ». After it: the screen shows the system's element (same read-only view as before the customisation), toast « Retour à l'élément du système ». The copy gone already (another GM): « Cette fiche n'est plus personnalisée. » and the element is shown. A copy whose original is deleted is no longer a customisation: no mark, no link, no button (an ordinary sheet).
+
+**E-8 lists, E-17 search, links.** The customised entry is listed once (B-116), with its own title, **without** the system's pictogram of `-recherche` (a copy counts as the universe's own, B-117) and **with** the mark « Personnalisé » (the same `MarquePersonnalise`, a `Pastille` `accent` with its icon, after the title; the accessible name is the one of E-9). In search results the mark sits on the result row, never replaced by the pictogram. A written link `[[…]]` to the element reads as the copy's title, as an ordinary link, with no mark inside the text; a link to a copy that went back reads as a link to a deleted sheet (AD-surcharge-5): the written title as plain text, no link. Mark and filter do not combine: the filter « Masquer les éléments du système » hides pictogrammed elements only, never a copy.
+
+**E-15 — deleting an element** (the window of `-elements`, completed). When the element has copies, the body adds: « N univers l'ont personnalisé. » and, for each universe the account has a role in, « Votre univers « <nom> » garde sa version, qui devient une fiche ordinaire. » (up to five names, then « … et N autres de vos univers »); title « Supprimer « <titre> » ? », buttons « Supprimer l'élément » (danger) and « Annuler »; on a phone the body shortens to the counts (the sentence about links is left out, also in the return window of E-9) and the buttons stack, « Annuler » last; the other universes are never named. « Leurs copies restent, comme fiches ordinaires. » stays. While the counts load the button « Supprimer l'élément » is inactive; if they fail to load: « Impossible de vérifier les copies. Réessayez. » and the button stays inactive (a deletion is never done blind).
+
+**E-14 — « Système de jeu » panel.** « Rattacher » with « Aucun système » or **another** system, on a universe that holds N ≥ 1 copies, opens a `BoiteDialogue` (danger variant, 36 px icon pastille, body scrolling under 760 px): title « Détacher cet univers de « <système> » ? » (« Changer de système ? » for another system), body « N fiches personnalisées restent dans l'univers, comme fiches ordinaires. Elles ne seront plus liées à l'élément du système. », buttons « Détacher » / « Changer de système » (danger) and « Annuler ». With no copy, or an unattached universe, or the same system chosen again: no window and the gesture of today. « Créer un système » on an attached universe (it attaches to another system) is the same move and asks the same. The count is read with the universe (`systeme.personnalisees`); it is read again when the window opens; if the read fails the alert « Impossible de vérifier les copies. Rien n'a été envoyé. » shows under the field (see States) and nothing is sent.
+
+**States** (E-9 element, E-9 copy, E-15 window, E-14 window; each states what is on screen and what the tester compares).
+- *Loading* of the sheet: the sheet's skeleton (`Chargement`), no button and no mark yet. *Failure to read*: `ErreurChargement` « Impossible de charger la fiche. » with « Réessayer »; the page keeps its place. *Offline*: the bar's banner « Connexion perdue. » (already the shell's text) and every button of this slice inactive; reading what is loaded stays possible.
+- *Extreme content*: a very long title wraps on several lines, the mark stays on the last line of the title and the buttons keep their own row (never pushed off screen); at 360 px the buttons stack full width.
+- *Empty*: none of these surfaces can be empty (a button or a window on an existing sheet); the counts of E-15 and E-14 are the only list, and 0 copies means the window does not open.
+- *In progress*: « Personnaliser pour cet univers » says « Création… » (above); « Revenir à l'élément » says « Retour… », « Détacher » / « Changer de système » say « Envoi… », « Supprimer l'élément » says « Suppression… »; the other button of the window and the closing are inactive while it runs.
+- *Failure of the send itself* (network, server): the window **stays open**, an inline `role="alert"` above its buttons says « L'action n'a pas abouti. Réessayez. », nothing changed, the buttons are active again.
+- *Failure of the check of E-14*: the alert « Impossible de vérifier les copies. Rien n'a été envoyé. » shows under the field of the panel and « Rattacher » stays active for a new try (nothing is sent without the check). E-15 is different, and says so: « Impossible de vérifier les copies. Réessayez. » inside the window, « Supprimer l'élément » inactive (see above).
+- *Right lost meanwhile* (the next write answers 403/404): « Vous ne pouvez plus modifier cet univers. » and the window closes.
+- *Two GMs*: a GM saves the copy while another goes back to the element: the save answers « Cette fiche n'est plus personnalisée. », the typed text stays in the editor (copyable) and the element is shown beside it; the reverse (the copy was edited when the other goes back) loses the copy as the confirmation said.
+- *Words*: counts are pluralised — « 1 univers l'a personnalisé » / « N univers l'ont personnalisé »; « 1 fiche personnalisée reste » / « N fiches personnalisées restent ». The sentence naming the account's universes is left out when the account has no role in any universe holding a copy (only the count shows); no bound on N, the list of names stops at five.
+
+**History line.** The sheet's history (the existing « Historique » of the sheet's menu, reading `historique`) shows, on the detached copy, the line « Devenue fiche ordinaire », dated, authored by the account who deleted or detached (no reason is stored: the line is the same for the three causes); it needs no new screen. It is the only trace of a detachment, written once per copy.
+
+**Roles** (matrix; « — » means the control does not exist, hidden, never greyed):
+
+| Control | GM of the universe | GM in player mode | Player | System GM, no role in the universe (admin or not) | Admin, none of these |
+|---|---|---|---|---|---|
+| Personnaliser (E-9 element) | yes | — | — | — | — |
+| Revenir à l'élément (menu of the copy) | yes | — | — | — | — |
+| Mark « Personnalisé » (E-9, lists, search) | yes | yes | yes | — (does not read the universe) | — |
+| Link « Voir l'élément du système » on a copy | yes (player sections of the original) | yes, same | yes (a player of an attached universe always reads the system) | — | — |
+| E-14 confirmation | yes | — | — | — | — |
+| E-15 confirmation | yes if also a GM of the system (the account sees its own universes named, never others), else — | — | — | yes (the account sees the universes it has a role in named, never others) | — (the admin who is not a GM of the system does not delete elements; player mode does not exist on E-15, outside a universe) |
+
+In the system's space (E-9 and E-15 opened from `/systemes/:sid`) there is no « Personnaliser »: customising is a gesture of a universe.
+
+*Delivered by `kanevas-systemes-jeu-surcharge-ecrans`.* The button sits in the title's row of `EnteteFiche` (`actionsElement`); the mark and the link « Voir l'élément du système » are on the line under the title (`ligne-surcharge`), the link going to `/systemes/<id of the universe's system>/fiches/<surchargeDe>`; `BandeauElement` is now the muted line (no fill, no border). « Revenir à l'élément du système » is the danger entry of the sheet's menu. E-14: `verifierCopies` in `parametres.tsx` rereads `systeme.personnalisees` before « Rattacher » (another system or none) and « Créer et rattacher » on an attached universe; E-15: `SuppressionElement` in `systeme-fiche.tsx` reads `…/copies` at each opening.
+
+Mockup: `docs/maquettes/e09-personnalisation.html` (the element with its button, the customisation with its mark and menu, the three windows).
+
+*Components (verdict of the design-system guardian, `kanevas-systemes-jeu-surcharge`).* Existing, eight: `Pastille` (`accent`, Lucide icon 12 px), `Bouton` (primary, danger, ghost), `BoiteDialogue` (danger, 36 px icon pastille, body scrolling under 760 px), `Menu`, `Toast`, `Champ` states, `Chargement`, `ErreurChargement`. New, one, which is only a text-rendering function: the count sentence of `FenetreCopies`; no token is created. `MarquePersonnalise`, `BoutonPersonnaliser`, `FenetreRevenir` and `FenetreCopies` live under `frontend/src/ecrans/fiche/`, not in `ui/`. Errors are inline with `role="alert"`; the read-only reminder is no full-width `Bandeau`. The charte gets one line in § 4.
+
