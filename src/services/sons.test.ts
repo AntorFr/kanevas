@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { migrate, openDb, type Db } from '../db/db.js';
 import { assurerCompte } from './comptes.js';
 import { ErreurService } from './erreurs.js';
+import { poserReglage } from './reglages.js';
 import { ajouterMembre } from './membres.js';
 import {
   deposerSon,
@@ -295,4 +296,19 @@ test('système : un univers rattaché lit les sons de l’espace du système sel
   assert.equal(lireSon(m.db, m.a, m.u.id, ferme.cle).visibilite, 'mj');
   assert.equal((await err(() => retirerDeBibliotheque(m.db, m.a, m.u.id, ouvert.cle))) !== null, true);
   assert.equal((await err(() => modifierBibliotheque(m.db, m.a, m.u.id, ouvert.cle, { visibilite: 'mj' }))) !== null, true);
+});
+
+test('limite unique (B-135) : un dépôt au-dessus de fichiers_max_mo donne fichier_trop_lourd avec la limite, rien d’écrit ; relevée, il passe', async () => {
+  const m = monde();
+  poserReglage(m.db, 'fichiers_max_mo', '1', m.antor.id);
+  const deux = Buffer.concat([MP3(1), Buffer.alloc(2 * 1024 * 1024, 5)]);
+  const e = await err(() => depot(m, deux, 'Gros'));
+  assert.ok(e);
+  assert.equal(e.code, 'invalide');
+  assert.equal(e.detail, 'fichier_trop_lourd');
+  assert.equal((e as unknown as { limiteMo: number }).limiteMo, 1);
+  assert.equal(nb(m.db, 'sons'), 0);
+  assert.equal(fichiers(m.racine).length, 0);
+  poserReglage(m.db, 'fichiers_max_mo', '3', m.antor.id);
+  assert.equal((await depot(m, deux, 'Gros')).format, 'mp3');
 });
