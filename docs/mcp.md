@@ -46,6 +46,27 @@ Parameters of the system tools (the system is never one, AD-mcp-sj-2): `systeme_
 `personnaliser_fiche` and `revenir_au_systeme` `fiche`. A token with no row for the universe's system lists none of the eight `systeme_*` tools and, called by name, answers `introuvable`; a `lecture`
 token lists the three readers and answers `lecture_seule` to a `systeme_*` writer called by name; so does a token with a row on the system, even `ecriture`, whose account is not a GM of the system (the message is the same: « Ce jeton est en lecture seule. »). `personnaliser_fiche` and `revenir_au_systeme` belong to the universe's own list (GM of the universe, `ecriture` universe token): they need no row in `jetons_systemes`. Rights are read again at each request: a token whose account stopped being a GM of the system lists the readers only.
 
+### The agentic library (administrator token)
+
+On bare `/mcp` only — never on `/mcp/:univers`, never in the assistant — a token of level `administrateur` whose account is
+still an administrator (AD-portes-1) lists seven more tools; any other token (an `ecriture` one included, or one whose account
+stopped being an administrator) lists none, and called by name they answer « Introuvable. » like an unregistered tool.
+
+| Tool | Parameters |
+|---|---|
+| `lister_elements_agentiques` | `sorte?` (`instruction`, `skill`, `agent`), `curseur?` |
+| `lire_element_agentique` | `id` |
+| `ajouter_element_agentique` | `sorte`, `nom`, `description?`, `contenu`, `outils?` (agent), `global?` |
+| `modifier_element_agentique` | `id`, `version`, any of `nom`, `description`, `contenu`, `outils`, `global` |
+| `retirer_element_agentique` | `id` |
+| `importer_element` | `id`, `cible` (`{univers}` or `{systeme}`), `visibilite` (`tous` or `mj`) |
+| `retirer_import_element` | `id`, `cible` |
+
+A delivered element answers `element_livre` to a change or a withdrawal; the other refusals are `nom_pris`, `element_global`,
+`imports_existants`, `element_modifie` (read the element again), `contenu_invalide` and `introuvable`. The same actions are
+on `/api/v1/instance/agentique/elements…` for the same token (403 `niveau_insuffisant` for any other level).
+In stub mode, `JETON_BOUCHON_ADMIN` opens both.
+
 Not offered on this door: `generer_image`, `proposer_mise_a_jour`, `modifier_section`, `ajouter_a_section`.
 
 ## Fingerprints (precondition of a write)
