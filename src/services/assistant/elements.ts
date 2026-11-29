@@ -53,3 +53,8 @@ export function ouEstActif(_db: Db, element: ElementLivre): string {
   const outil = modulesActifs().flatMap((m) => m.outils).find((o) => o.cle === cle);
   return `Là où l'outil ${outil?.libelle ?? cle} est activé`;
 }
+
+/** Every delivered element, whatever the universe: the administrator's library (E-39). */
+export function elementsLivres(): ElementLivre[] {
+  return livres();
+}
