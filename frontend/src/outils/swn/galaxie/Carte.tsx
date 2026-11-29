@@ -14,6 +14,7 @@ import { ZoneHexagones } from './ZoneHexagones';
 import { placerEtiquettes, type CorpsEtiquette } from './etiquettes';
 import { typeDeRoute, type FamilleRoute } from './type-route';
 import { MARQUE_NON_PUBLIQUE, STYLE_ROUTE, styleDeZone, traitDeRoute } from './zones-style';
+import { ANCIENNES } from './ecriture';
 import { cleDeZone, ancreDeZone, rectDansZone, zonesAffichees, type ChoixZones, type FormeZone } from './zones-affichage';
 import type { Geste, Reference, RouteCarte, Selection, SystemeCarte, Touche, VueBlocs, VueGalaxie, ZoneCarte } from './types';
 
@@ -435,7 +436,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         {coinG && <rect x={coinG.a.x} y={coinG.a.y} width={coinG.b.x - coinG.a.x} height={coinG.b.y - coinG.a.y} fill="url(#gx-grille)" className="gx-zone-connue" />}
         {manquants.map((m) => <polygon key={cleBloc(m.bx, m.by)} points={blocPoly(m)} fill="url(#gx-hachure)" className="gx-manquant" />)}
         {affichees.map((z) => {
-          const st = styleDeZone(z.couleur);
+          const st = styleDeZone(ANCIENNES[z.couleur] ?? z.couleur);
           const cle = cleDeZone(z);
           const choisie = z.cle !== undefined && selection?.k === 'zone' && selection.cle === z.cle;
           const nom = nomsZones.get(cle);

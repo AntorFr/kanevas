@@ -51,7 +51,7 @@ export function erreurNom(nom: string): string | undefined {
 }
 
 /** The seed of the stub used older colour names; they map onto the six of the server. */
-const ANCIENNES: Record<string, string> = { bleu: 'accent', vert: 'table', rouge: 'danger' };
+export const ANCIENNES: Record<string, string> = { bleu: 'accent', vert: 'table', rouge: 'danger' };
 export const couleurServeur = (c: string | null): string => (c !== null && COULEURS.some((x) => x.nom === c) ? c : (c !== null && ANCIENNES[c]) || 'accent');
 
 // ---- Writes of the interior of a system (AD-edition-5): each call answers the system as the read gives it.
