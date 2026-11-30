@@ -335,6 +335,11 @@ export const catalogueVaisseaux: DeclarationCatalogue = {
     resume: (d: Record<string, unknown>) => resume(nom, d),
   })),
   stockage: stockageVaisseaux,
+  /** AD-blindage-1: the line of a `blindage_renforce` states no cost, absent reads 0 (the other lines keep their required fields). */
+  preparer(nature, champs) {
+    if (nature !== 'modifications' || champs.effet !== 'blindage_renforce') return champs;
+    return { puissance: 0, masse: 0, ...champs };
+  },
   /** H-8: `vise` of a modification is tolerated and never stored, so the replay compares without it. */
   conserve(nature, donnees) {
     if (nature !== 'modifications' || donnees.vise === undefined) return donnees;
