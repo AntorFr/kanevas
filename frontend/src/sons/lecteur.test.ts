@@ -169,3 +169,45 @@ test('aucune écriture dans le stockage du navigateur', async () => {
   }
   assert.deepEqual(appels, []);
 });
+
+test('une musique arrêtée pendant son chargement ne joue pas quand la réponse arrive', async () => {
+  const m = monde();
+  let rendre: (r: ReponseFichier) => void = () => {};
+  m.deps.chercher = (url) => new Promise((ok) => { rendre = ok; void url; });
+  const l = creerLecteur(m.deps);
+  const p = l.jouer(son('m1', 'musique'));
+  assert.equal(l.etat().entrees[0].statut, 'chargement');
+  l.arreter('m1');
+  rendre({ ok: true, status: 200, headers: { get: () => '10' }, arrayBuffer: async () => new ArrayBuffer(1) });
+  await p;
+  assert.deepEqual(l.etat().entrees, []);
+  assert.equal(m.sources.length, 0, 'aucune source créée pour un son abandonné');
+});
+
+test('deux musiques lancées coup sur coup : la seconde remplace la première même encore en chargement', async () => {
+  const m = monde();
+  const l = creerLecteur(m.deps);
+  const p1 = l.jouer(son('m1', 'musique'));
+  const p2 = l.jouer(son('m2', 'musique'));
+  await Promise.all([p1, p2]);
+  assert.deepEqual(l.etat().entrees.map((e) => e.id), ['m2']);
+});
+
+test('une erreur serveur 500 donne « Lecture interrompue », pas « n’est plus disponible »', async () => {
+  const l = creerLecteur(monde({ '/f/x': { status: 500 } }).deps);
+  await l.jouer(son('x'));
+  assert.equal(l.etat().entrees[0].statut, 'interrompue');
+  assert.equal(l.etat().avis.length, 0);
+});
+
+test('« Tout couper » pendant un chargement : rien ne joue ensuite', async () => {
+  const m = monde();
+  let rendre: (r: ReponseFichier) => void = () => {};
+  m.deps.chercher = () => new Promise((ok) => { rendre = ok; });
+  const l = creerLecteur(m.deps);
+  const p = l.jouer(son('a'));
+  l.toutCouper();
+  rendre({ ok: true, status: 200, headers: { get: () => '10' }, arrayBuffer: async () => new ArrayBuffer(1) });
+  await p;
+  assert.deepEqual(l.etat().entrees, []);
+});
