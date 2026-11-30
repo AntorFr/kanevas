@@ -52,7 +52,7 @@
 .gx-zones-commande { display: flex; align-items: center; gap: var(--e-2); margin-left: auto; color: var(--texte-2); font-size: var(--t-13); }
 .gx-zones-commande .segments-groupe { margin: 0; }
 .gx-zones-commande legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.gx-zones-commande .segments [role="radio"] { min-height: 36px; padding: 0 var(--e-3); }
+.gx-zones-commande .segments [role="radio"] { white-space: nowrap; min-height: 36px; padding: 0 var(--e-3); }
 .gx-p.zone { border-radius: 2px; border-color: var(--accent); background: var(--accent-fond); }
 .gx-colonne { display: flex; flex-direction: column; gap: var(--e-3); min-width: 0; }
 .gx-bloc { background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); padding: var(--e-3) var(--e-4); }
