@@ -270,10 +270,10 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
         <h1>{galaxie.titre}</h1>
         <p className="gx-sous">Carte de la galaxie</p>
         {mj && galaxie.visible === false && <Pastille sens="mj">MJ seul</Pastille>}
-      </div>
-      <div className="gx-zones-commande">
+      <div className="gx-zones-commande"><span aria-hidden="true">Zones</span>
         <Segments<ChoixZones> legende="Zones" disabled={objets.zones.size === 0} valeur={choixZones} onChange={choisirZones}
           options={[{ valeur: 'defaut', libelle: 'Par défaut' }, { valeur: 'toutes', libelle: 'Toutes' }, { valeur: 'aucune', libelle: 'Aucune' }]} />
+      </div>
       </div>
       {mj && (
         <div className="gx-commandes" role="group" aria-label="Modifier la carte">

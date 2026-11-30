@@ -401,7 +401,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   {
     const ancres = affichees.flatMap((z) => { const a = ancreDeZone(formeDe(z)); return a ? [{ z, a }] : []; });
     for (const { z, a } of ancres) corpsNoms.push({ cle: `z:${z.id}`, genre: 'zone', nom: `${z.nom}${z.secret ? ' · Secret' : ''}`, x: a.x, y: a.y, rayon: 0 });
-    for (const x of systemes) { const p = px(x.q, x.r); corpsNoms.push({ cle: `s:${x.cle}`, genre: 'etoile', nom: '', x: p.x, y: p.y, rayon: Math.max(rayonEtoile(x.taille), 22) }); }
+    for (const x of systemes) { const p = px(x.q, x.r); corpsNoms.push({ cle: `s:${x.cle}`, genre: 'etoile', nom: '', x: p.x, y: p.y, rayon: rayonEtoile(x.taille) + 3 }); }
     const placees = placerEtiquettes(corpsNoms, { largeur: taille.w, hauteur: taille.h }, (t) => ({ largeur: [...t].length * 7, hauteur: 14 }));
     for (const { z } of ancres) {
       const e = placees.find((x) => x.cle === `z:${z.id}`);
@@ -572,7 +572,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
           <li><span className="gx-p choisi" />Sélectionné</li>
           <li><span className="gx-p depart" />Départ / arrivée</li>
           {LEGENDE_ROUTES.map(([f, texte]) => <li key={f}><Trait famille={f} />{texte}</li>)}
-          <li><Trait famille="public" marque />MJ seul</li>
+          {galaxie.niveau === 'mj' && <li><Trait famille="public" marque />MJ seul</li>}
           <li><span className="gx-p zone" />Zone</li>
           {[...classes].map(([lettre, c]) => <li key={lettre}><span className="gx-p" style={{ background: c }} />Étoile {lettre}</li>)}
         </ul>
@@ -607,7 +607,7 @@ const ecart = (k: string, q0: number, r0: number) => {
   return Math.hypot(bx * COTE_BLOC + 2 - q0, by * COTE_BLOC + 2 - r0);
 };
 
-const LEGENDE_ROUTES: readonly [FamilleRoute, string][] = [['public', 'Type public'], ['private', 'Type privé'], ['pirate', 'Type pirate'], ['autre', 'Autre type']];
+const LEGENDE_ROUTES: readonly [FamilleRoute, string][] = [['public', 'Route · type public'], ['private', 'Route · type privé'], ['pirate', 'Route · type pirate'], ['autre', 'Route · autre type']];
 
 /** A 24 px legend segment that reproduces the stroke of a family (or the mark of a GM-only route) exactly. */
 function Trait({ famille, marque }: { famille: FamilleRoute; marque?: boolean }) {
