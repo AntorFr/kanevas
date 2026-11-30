@@ -115,7 +115,8 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
       await lea.page.reload();
       await systeme(lea.page, 'Vael').waitFor();
       assert.equal(await lea.page.locator(`g[data-route="${rid}"]`).count(), 0);
-      assert.equal(await lea.page.getByText('Pirate').count(), 0);
+      // the legend names the four types of route (« Route · type pirate »): it is not the type of this route
+      assert.equal(await lea.page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => !e.closest('.gx-legende') && e.children.length === 0 && /pirate/i.test(e.textContent ?? '')).length), 0);
       await hors(lea.page, `${largeur}-07-lea-privee`);
       await lea.ctx.close();
 

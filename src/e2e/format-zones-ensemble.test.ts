@@ -140,11 +140,26 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     const plus = page.getByRole('button', { name: 'Zoom avant' });
     for (let i = 0; i < 8 && (await cible.count()) === 0 && (await plus.getAttribute('aria-disabled')) !== 'true'; i++) await plus.click();
   };
-  /** True when a zone (the one of this key, or any zone when no key: a player's zones carry none) is painted under the point. */
+  /**
+   * True when a zone (the one of this key, or any zone when no key: a player's zones carry none) is painted under the point.
+   * The fill takes no pointer (B-118: the empty inside of a zone selects nothing), so it is asked by geometry, not by hit test.
+   */
   const sous = (page: Any, p: { x: number; y: number }, cle = ''): Promise<boolean> =>
-    page.evaluate(({ x, y, cle }: Any) => document.elementsFromPoint(x, y).some((e: Element) => e.closest(cle ? `g.gx-zone[data-zone="${cle}"]` : 'g.gx-zone')), { x: p.x, y: p.y, cle });
+    page.evaluate(({ x, y, cle }: Any) => [...document.querySelectorAll(cle ? `g.gx-zone[data-zone="${cle}"]` : 'g.gx-zone')].some((g) =>
+      [...g.querySelectorAll('path.gx-zone-plein, polygon:not(.gx-zone-bord)')].some((el) => {
+        const e = el as SVGGeometryElement;
+        return e.isPointInFill(new DOMPoint(x, y).matrixTransform(e.getScreenCTM()!.inverse()));
+      })), { x: p.x, y: p.y, cle });
+  /** A screen point of the outline of a zone (its clickable band): the first vertex of its first border. */
+  const surContour = (page: Any, cle: string): Promise<{ x: number; y: number }> => page.evaluate((k: string) => {
+    const el = document.querySelector(`g.gx-zone[data-zone="${k}"] .gx-zone-bord`) as SVGPolylineElement;
+    const v = el.points.getItem(0);
+    const m = el.getScreenCTM()!;
+    const q = new DOMPoint(v.x, v.y).matrixTransform(m);
+    return { x: q.x, y: q.y };
+  }, cle);
 
-  it('1280 px : Antor voit l’anneau rempli sur un hexagone membre et vide dans le trou, l’étiquette sur un membre ; le clic sur le remplissage dit « Hexagones 800 »', async () => {
+  it('1280 px : Antor voit l’anneau rempli sur un hexagone membre et vide dans le trou, l’étiquette sur un membre ; le clic sur le contour dit « Hexagones 800 », le vide ne sélectionne rien', async () => {
     const m = await monde();
     await m.put([ANNEAU()]);
     const { page } = await ouvre(m, 'Antor');
@@ -167,7 +182,11 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     const q = (b.x + b.width / 2 - o.x) / dx - r / 2;
     assert.ok(!(q > -2 && q < 5 && r > -2 && r < 5), `l’étiquette est sur un hexagone membre, pas dans le trou : (${q.toFixed(1)}, ${r.toFixed(1)})`);
 
-    const p = hex2(-6, 1);
+    const vide = hex2(-6, 1); // inside the ring, far from its edge: nothing is selected (B-118)
+    await page.mouse.click(vide.x, vide.y);
+    await page.waitForTimeout(300);
+    assert.equal(await page.getByText('Hexagones', { exact: true }).count(), 0, 'le vide d’une zone ne sélectionne rien');
+    const p = await surContour(page, 'anneau');
     await page.mouse.click(p.x, p.y);
     await page.getByText('Hexagones', { exact: true }).waitFor();
     await page.getByText('800', { exact: true }).waitFor();
@@ -184,8 +203,6 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     await m.put([ANNEAU(), prive([[-1, -1], [0, -1], [-1, 0], [0, 0], [1, 0], [2, 0]])]);
     const antor = await ouvre(m, 'Antor');
     await antor.page.locator('g.gx-zone[data-zone="reserve"]').waitFor();
-    await zoomerJusqua(antor.page, antor.page.getByText('Réserve privée'));
-    await antor.page.getByText('Réserve privée').first().waitFor();
     await antor.page.screenshot({ path: `${SHOTS}/1280-04-antor-prive.png`, fullPage: true });
     const hexA = await reperes(antor.page);
     assert.equal(await sous(antor.page, hexA(0, 0), 'reserve'), true);

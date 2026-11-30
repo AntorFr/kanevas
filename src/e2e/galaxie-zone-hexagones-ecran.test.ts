@@ -51,15 +51,29 @@ describe('E-21 dessine une zone d\'hexagones d\'un bloc', { skip: skipBrowser, t
     return c;
   };
   const zoneEl = (page: Any, cle: string) => page.locator(`g[data-zone="${cle}"]`);
-  // A point of the page that hits the fill of the zone: scan the bounding box of its fill.
+  // A point of the page painted by the fill, well away from the outline (B-118: the fill takes no pointer, so it is asked by geometry).
   const pointSurPlein = async (page: Any, cle: string) => page.evaluate((k: string) => {
-    const el = document.querySelector(`g[data-zone="${k}"] path.gx-zone-plein`)!;
+    const el = document.querySelector(`g[data-zone="${k}"] path.gx-zone-plein`) as SVGPathElement;
     const b = el.getBoundingClientRect();
     const svg = document.querySelector('svg.gx-svg')!.getBoundingClientRect();
+    const inv = el.getScreenCTM()!.inverse();
     for (let y = Math.max(b.y, svg.y + 5); y < Math.min(b.bottom, svg.bottom - 5); y += 6) {
       for (let x = Math.max(b.x, svg.x + 5); x < Math.min(b.right, svg.right - 5); x += 6) {
-        // well inside the fill (3 px from its edge) : a click on a hexagon border would pick the neighbour hexagon
-        if ([[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, -3], [3, -3], [-3, 3]].every(([dx, dy]) => document.elementFromPoint(x + dx!, y + dy!) === el)) return { x, y };
+        if ([[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10], [10, 10], [-10, -10], [10, -10], [-10, 10]].every(([dx, dy]) => el.isPointInFill(new DOMPoint(x + dx!, y + dy!).matrixTransform(inv)))
+          && ![[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10]].some(([dx, dy]) => document.elementFromPoint(x + dx!, y + dy!)?.classList.contains('gx-zone-bord'))) return { x, y };
+      }
+    }
+    return null;
+  }, cle);
+  // A point of the outline (its clickable band) inside the map's frame.
+  const pointSurContour = async (page: Any, cle: string) => page.evaluate((k: string) => {
+    const svg = document.querySelector('svg.gx-svg')!.getBoundingClientRect();
+    for (const el of document.querySelectorAll(`g[data-zone="${k}"] .gx-zone-bord`) as unknown as SVGPolylineElement[]) {
+      const m = el.getScreenCTM()!;
+      for (let i = 0; i < el.points.numberOfItems; i++) {
+        const v = el.points.getItem(i);
+        const q = new DOMPoint(v.x, v.y).matrixTransform(m);
+        if (q.x > svg.x + 30 && q.x < svg.right - 30 && q.y > svg.y + 30 && q.y < svg.bottom - 30 && document.elementFromPoint(q.x, q.y) === el) return { x: q.x, y: q.y };
       }
     }
     return null;
@@ -95,9 +109,14 @@ describe('E-21 dessine une zone d\'hexagones d\'un bloc', { skip: skipBrowser, t
       assert.equal(await zoneEl(page, cle800).locator('path.gx-zone-plein').evaluate((e: Any) => getComputedStyle(e).fill !== 'none'), true, 'remplie');
       await hors(page, `01-zone-800-${w}`);
       const p = await pointSurPlein(page, cle800);
-      assert.ok(p, 'un point du remplissage est cliquable');
+      assert.ok(p, 'un point du remplissage, loin du contour');
       await page.mouse.click(p.x, p.y);
+      await page.waitForTimeout(300);
       const panneau = page.getByRole('region', { name: 'Zone sélectionnée' });
+      assert.equal(await panneau.count(), 0, 'le vide d’une zone ne sélectionne rien (B-118)');
+      const c = await pointSurContour(page, cle800);
+      assert.ok(c, 'un point du contour est cliquable');
+      await page.mouse.click(c.x, c.y);
       await panneau.waitFor();
       await panneau.getByText('Hexagones', { exact: true }).waitFor();
       await panneau.getByText('800', { exact: true }).waitFor();
