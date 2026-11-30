@@ -115,7 +115,7 @@ describe('E-21 le fond de la galaxie : un calque canvas derrière le SVG', { ski
     await page.mouse.down();
     await page.mouse.move(b.x + 260, b.y + 160, { steps: 6 });
     await page.mouse.up();
-    await page.waitForTimeout(500);
+    await page.waitForFunction((ref: string) => (document.querySelector('canvas.gx-fond') as HTMLCanvasElement).toDataURL() !== ref, avant);
     assert.notEqual(await empreinte(page), avant, 'le calque suit le glisser');
     await ctx.close();
   });
