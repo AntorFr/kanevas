@@ -116,7 +116,7 @@ export function ZoneHexagones({ zone, decal, echelle, style, choisie, cliquable,
         <path className="gx-zone-plein" d={g.plein} style={{ stroke: 'none', pointerEvents: 'none' }} />
         <path className="gx-zone-trait" d={g.bord} vectorEffect="non-scaling-stroke" style={{ fill: 'none', pointerEvents: 'none' }} />
         {cliquable && g.bord.split('M').filter(Boolean).map((boucle, i) => (
-          <polygon key={i} className="gx-zone-bord" points={boucle.replace(/Z$/, '').split('L').join(' ')} vectorEffect="non-scaling-stroke" onClick={onClic} />
+          <polyline key={i} className="gx-zone-bord" points={boucle.split('L').map((q) => q.replace('Z', '')).concat(boucle.split('L')[0]!.replace('Z', '')).join(' ')} vectorEffect="non-scaling-stroke" onClick={onClic} />
         ))}
       </g>
       {children}
