@@ -1,3 +1,4 @@
+import { Library } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
@@ -149,6 +150,7 @@ function Administration() {
               </li>
             ))}
           </ul>
+          <Link className="lien-bibliotheque" to="/administration/bibliotheque"><Library size={14} strokeWidth={1.75} aria-hidden="true" />Bibliothèque agentique</Link>
           {visibles.length < liste.length && <Bouton onClick={() => setAffiches(visibles.length + PAGE)}>Charger la suite</Bouton>}
         </section>
         <section className="panneau">

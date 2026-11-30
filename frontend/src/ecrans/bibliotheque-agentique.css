@@ -1,0 +1,13 @@
+/* E-39 Bibliothèque agentique: filters, the table, and the in-flow panel beside it. */
+.biblio-filtres { display: flex; flex-wrap: wrap; gap: var(--e-4); margin: var(--e-3) 0; }
+.biblio-zones { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-4); align-items: start; }
+.biblio-zones.avec-panneau { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+@media (max-width: 760px) { .biblio-zones.avec-panneau { grid-template-columns: minmax(0, 1fr); } }
+.biblio-liste { min-width: 0; }
+.biblio-chips { display: inline-flex; flex-wrap: wrap; gap: var(--e-1); }
+.biblio-nulle-part { color: var(--texte-3); }
+.biblio-detail { display: flex; flex-direction: column; gap: var(--e-3); }
+.biblio-titre { font-size: var(--t-16); overflow-wrap: anywhere; }
+.biblio-detail h3 { font-size: var(--t-12); font-weight: 500; color: var(--texte-2); margin-bottom: var(--e-1); }
+.biblio-texte { max-height: 45vh; overflow-y: auto; border: 1px solid var(--bord); border-radius: var(--rayon-panneau); padding: var(--e-3); }
+.biblio-dates { color: var(--texte-3); font-size: var(--t-12); }

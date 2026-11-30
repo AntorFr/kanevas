@@ -275,7 +275,7 @@ function Contenu({ onNavigue }: { onNavigue: () => void }) {
           </div>
         )}
         {horsUnivers.map((i) => (
-          <Link key={i.libelle} to={i.chemin(0)} className="item" aria-current={pathname === i.chemin(0) || pathname.startsWith(`${i.chemin(0)}/`) ? 'page' : undefined}>
+          <Link key={i.libelle} to={i.chemin(0)} className="item" aria-current={(pathname === i.chemin(0) || pathname.startsWith(`${i.chemin(0)}/`)) && !horsUnivers.some((a) => a !== i && a.chemin(0).startsWith(`${i.chemin(0)}/`) && (pathname === a.chemin(0) || pathname.startsWith(`${a.chemin(0)}/`))) ? 'page' : undefined}>
             <i.icone size={16} strokeWidth={1.75} aria-hidden="true" />
             {i.libelle}
           </Link>

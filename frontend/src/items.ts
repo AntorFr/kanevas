@@ -2,6 +2,7 @@ import {
   History,
   Images,
   KeyRound,
+  Library,
   LayoutGrid,
   Map as Carte,
   Search,
@@ -53,6 +54,8 @@ export const ITEMS_UNIVERS: Item[] = [
   { libelle: 'Historique', icone: History, section: 'Univers', role: 'mj', horsModeJoueur: true, chemin: (id) => `/univers/${id}/historique` },
   // « Administration » (E-5): instance admins only, wherever the bar is.
   { libelle: 'Administration', icone: ShieldCheck, section: 'Instance', groupe: GROUPE_ADMIN, horsUnivers: true, chemin: () => '/administration' },
+  // E-39 (kanevas-agentique): a sub-item of « Administration », the instance admin's only.
+  { libelle: 'Bibliothèque agentique', icone: Library, section: 'Instance', groupe: GROUPE_ADMIN, horsUnivers: true, chemin: () => '/administration/bibliotheque' },
 ];
 
 /**
