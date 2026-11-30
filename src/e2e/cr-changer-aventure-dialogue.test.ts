@@ -126,8 +126,8 @@ describe('kanevas-cr-aventure-ecran-dialogue, E-9 Changer d’aventure', { skip:
       await d.getByRole('button', { name: 'Charger la suite' }).waitFor();
       assert.equal(await radios.count(), 100);
       await d.getByRole('button', { name: 'Charger la suite' }).click();
-      // The button is renamed on click: the proof the rest has arrived is the radio count.
-      for (let essai = 0; essai < 150 && (await radios.count()) < 104; essai++) await antor.waitForTimeout(100);
+      // The button is renamed on click: the proof the rest has arrived is the 104th radio being visible.
+      await radios.nth(103).waitFor({ state: 'visible' });
       assert.equal(await radios.count(), 104, '2 (Couronne, Landes) + 102');
       await d.getByRole('button', { name: 'Charger la suite' }).waitFor({ state: 'detached' });
       await shot(antor, 'suite-chargee');
