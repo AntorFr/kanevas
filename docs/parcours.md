@@ -645,7 +645,7 @@ thing at a time, and keeps the trace of who changed what (decisions of Monsieur,
 - **B-87** — When a catalogue states them, the system shall apply the four rules of the book that the effects of B-86
   had only derived from their labels. Four gaps the replay of the reference cases on the real data left open (decision of
   Monsieur, 2026-11-13; no gap is accepted, B-79 holds). **Optimised holds** reduce the design's free mass by 10 %
-  (rounded up) and double its cargo; **reinforced armour** adds the armour it states and the engineer's repair skill;
+  (rounded up) and double its cargo; **reinforced armour** adds the armour it states and the engineer's repair skill, and takes 1 power and 1 mass;
   **specialised mountings** take half, at least 1, of the power and of the mass of the weapon they aim at; **overloading
   a weapon** may be taken several times and the installations add up. The four effects of B-86 are replaced, not kept.
   A catalogue that employs none of them keeps working as before. *(P-19, P-20)*
