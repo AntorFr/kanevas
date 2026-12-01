@@ -11,6 +11,11 @@ import { couleurEtoile, rayonEtoile } from './carte-geometrie';
 import { nomsVisibles, SEUIL_NOMS, type CandidatNom } from './carte-noms';
 import { FondGalaxie } from './FondGalaxie';
 import { ZoneHexagones } from './ZoneHexagones';
+import { placerEtiquettes, type CorpsEtiquette } from './etiquettes';
+import { typeDeRoute, type FamilleRoute } from './type-route';
+import { MARQUE_NON_PUBLIQUE, STYLE_ROUTE, styleDeZone, traitDeRoute } from './zones-style';
+import { ANCIENNES } from './ecriture';
+import { cleDeZone, ancreDeZone, rectDansZone, zonesAffichees, type ChoixZones, type FormeZone } from './zones-affichage';
 import type { Geste, Reference, RouteCarte, Selection, SystemeCarte, Touche, VueBlocs, VueGalaxie, ZoneCarte } from './types';
 
 const RACINE_3 = Math.sqrt(3);
@@ -51,6 +56,8 @@ export interface PropsCarte {
   onVide: (vide: boolean) => void;
   /** Bumped after each write: the blocks kept so far are dropped and asked again. */
   rev?: number;
+  /** Which zones are drawn (`?zones=`): the default ones, all, none; the chosen zone stays in every case. */
+  zones?: ChoixZones;
   /** The GM's gesture in progress: the next tap goes to `onToucher` instead of selecting. */
   geste?: Geste | null;
   onToucher?: (t: Touche) => void;
@@ -61,7 +68,7 @@ export interface PropsCarte {
 export interface ObjetsCarte { systemes: Map<string, SystemeCarte>; routes: Map<number, RouteCarte>; zones: Map<number, ZoneCarte> }
 
 /** The hexagonal SVG: pan, zoom, pinch, and only the blocks it shows (AD-132, AD-133). */
-export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, centrer, onIntrouvable, onVide, rev = 0, geste: mode = null, onToucher, onObjets }: PropsCarte) {
+export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', geste: mode = null, onToucher, onObjets }: PropsCarte) {
   const perdue = useConnexionPerdue();
   const cadre = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -382,6 +389,25 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     candidats.push({ cle: `g:${q},${r}`, x: p.x, y: p.y + rayonEtoile(t) + 3, texte: `Étoile ${q}, ${r}`, priorite: 1, taille: t });
   }
   const noms = nomsVisibles(candidats, { s: vue.s });
+  // Zones drawn (the chosen one stays), and the name of each at its anchor: kept only when its rectangle lies inside the zone.
+  const cleChoisie = selection?.k === 'zone' ? selection.cle : null;
+  const cleesAffichees = new Set(zonesAffichees(zonesLues, choixZones, cleChoisie));
+  const affichees = zonesLues.filter((z) => cleesAffichees.has(cleDeZone(z)));
+  const formeDe = (z: ZoneCarte): FormeZone => z.plages
+    ? { plages: z.plages, plan: { x0: decal.x, y0: decal.y, rayon: vue.s } }
+    : { contour: z.contour.map(([q, r]) => { const p = px(q, r); return [p.x, p.y] as const; }) };
+  const corpsNoms: CorpsEtiquette[] = [];
+  const nomsZones = new Map<string, { x: number; y: number; texte: string }>();
+  {
+    const ancres = affichees.flatMap((z) => { const a = ancreDeZone(formeDe(z)); return a ? [{ z, a }] : []; });
+    for (const { z, a } of ancres) corpsNoms.push({ cle: `z:${z.id}`, genre: 'zone', nom: `${z.nom}${z.secret ? ' · Secret' : ''}`, x: a.x, y: a.y, rayon: 0 });
+    for (const x of systemes) { const p = px(x.q, x.r); corpsNoms.push({ cle: `s:${x.cle}`, genre: 'etoile', nom: '', x: p.x, y: p.y, rayon: rayonEtoile(x.taille) + 3 }); }
+    const placees = placerEtiquettes(corpsNoms, { largeur: taille.w, hauteur: taille.h }, (t) => ({ largeur: [...t].length * 7, hauteur: 14 }));
+    for (const { z } of ancres) {
+      const e = placees.find((x) => x.cle === `z:${z.id}`);
+      if (e?.visible && rectDansZone(e, formeDe(z))) nomsZones.set(cleDeZone(z), { x: e.x + e.largeur / 2, y: e.y + e.hauteur / 2, texte: e.texte });
+    }
+  }
   const ligne = chemin.map((c) => px(c.q, c.r)).map((p) => `${p.x},${p.y}`).join(' ');
 
   return (
@@ -409,23 +435,27 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         </defs>
         {coinG && <rect x={coinG.a.x} y={coinG.a.y} width={coinG.b.x - coinG.a.x} height={coinG.b.y - coinG.a.y} fill="url(#gx-grille)" className="gx-zone-connue" />}
         {manquants.map((m) => <polygon key={cleBloc(m.bx, m.by)} points={blocPoly(m)} fill="url(#gx-hachure)" className="gx-manquant" />)}
-        {[...donnees.zones.values()].map((z) => {
+        {affichees.map((z) => {
+          const st = styleDeZone(ANCIENNES[z.couleur] ?? z.couleur);
+          const cle = cleDeZone(z);
+          const choisie = z.cle !== undefined && selection?.k === 'zone' && selection.cle === z.cle;
+          const nom = nomsZones.get(cle);
+          const cible = z.cle !== undefined && !mode;
+          const choisir = (e: React.MouseEvent) => { e.stopPropagation(); if (!geste.current.bouge) onSelection({ k: 'zone', cle: z.cle! }); };
+          const etiquette = nom && (
+            <text className={cible ? 'gx-zone-nom cible' : 'gx-zone-nom'} x={nom.x} y={nom.y} textAnchor="middle" dominantBaseline="central"
+              onClick={cible ? choisir : undefined}>{nom.texte}</text>
+          );
+          const style = { '--zf': st.fond, '--zs': st.contour } as React.CSSProperties;
           if (z.plages) {
-            return <ZoneHexagones key={z.id} zone={z} decal={decal} echelle={vue.s} etiquettes={vue.s >= SEUIL_ETIQUETTES}
-              choisie={z.cle !== undefined && selection?.k === 'zone' && selection.cle === z.cle} cliquable={z.cle !== undefined} mode={!!mode}
-              onClic={() => { if (!geste.current.bouge) onSelection({ k: 'zone', cle: z.cle! }); }} />;
+            return <ZoneHexagones key={z.id} zone={z} decal={decal} echelle={vue.s} style={style} choisie={choisie} cliquable={cible} onClic={choisir}>{etiquette}</ZoneHexagones>;
           }
-          const pts = z.contour.map(([q, r]) => px(q, r));
-          const c = pts.reduce((a, p) => ({ x: a.x + p.x / pts.length, y: a.y + p.y / pts.length }), { x: 0, y: 0 });
+          const pts = z.contour.map(([q, r]) => px(q, r)).map((p) => `${p.x},${p.y}`).join(' ');
           return (
-            <g key={z.id} className={`gx-zone gx-c-${z.couleur}${z.secret ? ' secrete' : ''}${z.cle !== undefined && selection?.k === 'zone' && selection.cle === z.cle ? ' choisie' : ''}`}
-              data-zone={z.cle}>
-              <polygon points={pts.map((p) => `${p.x},${p.y}`).join(' ')} />
-              {z.cle !== undefined && !mode && (
-                <polygon className="gx-zone-bord" points={pts.map((p) => `${p.x},${p.y}`).join(' ')}
-                  onClick={(e) => { e.stopPropagation(); if (!geste.current.bouge) onSelection({ k: 'zone', cle: z.cle! }); }} />
-              )}
-              <text x={c.x} y={c.y} textAnchor="middle">{abreger(z.nom)}{z.secret ? ' · Secret' : ''}</text>
+            <g key={z.id} className={`gx-zone gx-c-${z.couleur}${z.secret ? ' secrete' : ''}${choisie ? ' choisie' : ''}`} style={style} data-zone={z.cle}>
+              <polygon points={pts} />
+              {cible && <polygon className="gx-zone-bord" points={pts} onClick={choisir} />}
+              {etiquette}
             </g>
           );
         })}
@@ -433,15 +463,17 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
           const a = px(r.depuis.q, r.depuis.r);
           const b = px(r.vers.q, r.vers.r);
           const prive = r.publique === false;
+          const famille = typeDeRoute(r.type_lien);
+          const trait = traitDeRoute(famille, r.publique);
           return (
-            <g key={r.id} className={`gx-route${prive ? ' privee' : ''}${selection?.k === 'route' && selection.id === r.id ? ' choisie' : ''}`}
+            <g key={r.id} data-famille={famille} style={{ '--rc': trait.couleur, '--rw': trait.epaisseur === 'fine' ? 1 : 2 } as React.CSSProperties} className={`gx-route${prive ? ' privee' : ''}${selection?.k === 'route' && selection.id === r.id ? ' choisie' : ''}`}
               data-route={r.id}>
-              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeDasharray={prive ? '6 5' : undefined} />
+              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeDasharray={trait.trait || undefined} />
               {r.publique !== undefined && !mode && (
                 <line className="gx-route-touche" x1={a.x} y1={a.y} x2={b.x} y2={b.y}
                   onClick={(e) => { e.stopPropagation(); if (!geste.current.bouge) onSelection({ k: 'route', id: r.id }); }} />
               )}
-              {prive && <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 6} textAnchor="middle">Privée</text>}
+              {prive && <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 6} textAnchor="middle">{MARQUE_NON_PUBLIQUE.mot}</text>}
               {r.type_lien && vue.s >= SEUIL_ETIQUETTES && (() => {
                 const court = abregerType(r.type_lien);
                 const c = placerEtiquetteType(a, b, [...court].length * 7, 14);
@@ -539,7 +571,8 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
           <li><span className="gx-p systeme" />Système</li>
           <li><span className="gx-p choisi" />Sélectionné</li>
           <li><span className="gx-p depart" />Départ / arrivée</li>
-          <li><span className="gx-p route" />Route</li>
+          {LEGENDE_ROUTES.map(([f, texte]) => <li key={f}><Trait famille={f} />{texte}</li>)}
+          {galaxie.niveau === 'mj' && <li><Trait famille="public" marque />MJ seul</li>}
           <li><span className="gx-p zone" />Zone</li>
           {[...classes].map(([lettre, c]) => <li key={lettre}><span className="gx-p" style={{ background: c }} />Étoile {lettre}</li>)}
         </ul>
@@ -573,3 +606,16 @@ const ecart = (k: string, q0: number, r0: number) => {
   const [bx, by] = k.split(',').map(Number) as [number, number];
   return Math.hypot(bx * COTE_BLOC + 2 - q0, by * COTE_BLOC + 2 - r0);
 };
+
+const LEGENDE_ROUTES: readonly [FamilleRoute, string][] = [['public', 'Route · type public'], ['private', 'Route · type privé'], ['pirate', 'Route · type pirate'], ['autre', 'Route · autre type']];
+
+/** A 24 px legend segment that reproduces the stroke of a family (or the mark of a GM-only route) exactly. */
+function Trait({ famille, marque }: { famille: FamilleRoute; marque?: boolean }) {
+  const t = STYLE_ROUTE[famille];
+  const dash = marque ? MARQUE_NON_PUBLIQUE.trait : t.trait;
+  return (
+    <svg className="gx-trait" width="24" height="8" aria-hidden="true">
+      <line x1="0" y1="4" x2="24" y2="4" style={{ stroke: marque ? 'var(--mj)' : t.couleur, strokeWidth: t.epaisseur === 'fine' && !marque ? 1 : 2 }} strokeDasharray={dash || undefined} />
+    </svg>
+  );
+}

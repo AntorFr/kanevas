@@ -199,7 +199,7 @@ export function FormRoute({ base, depart, arrivee, onFini, onAnnuler, onIntrouva
   );
 }
 
-export interface BrouillonZone { nom: string; couleur: string; densite: string; secret: boolean }
+export interface BrouillonZone { nom: string; couleur: string; densite: string; secret: boolean; affichageDefaut: boolean }
 
 /** « Nouvelle zone » (and the edit of a zone): the density is a percentage, empty = the zone does not change it. */
 export function FormZone({ base, points, cle, version, brouillon, onFini, onAnnuler, onCorriger, onRecharger, onIntrouvable }: {
@@ -225,7 +225,7 @@ export function FormZone({ base, points, cle, version, brouillon, onFini, onAnnu
       densite = p / 100;
     }
     if (m) return;
-    const corps = { nom: v.nom.trim(), couleur: v.couleur, secret: v.secret, ...(modif ? {} : { contour: points }), ...(densite !== null ? { densite } : {}) };
+    const corps = { nom: v.nom.trim(), couleur: v.couleur, secret: v.secret, affichage_defaut: v.affichageDefaut, ...(modif ? {} : { contour: points }), ...(densite !== null ? { densite } : {}) };
     const res = await e.envoyer(() => modif
       ? appeler('PATCH', `${base}/zones/${encodeURIComponent(cle)}`, { ...corps, version })
       : appeler('POST', `${base}/zones`, corps));
@@ -242,6 +242,7 @@ export function FormZone({ base, points, cle, version, brouillon, onFini, onAnnu
           <Champ etiquette="Densité de systèmes" facultatif inputMode="decimal" value={v.densite} erreur={erreurDensite}
             onChange={(ev: { target: { value: string } }) => setV({ ...v, densite: ev.target.value })} />
           <Interrupteur etiquette="Secrète" coche={v.secret} onChange={(secret) => setV({ ...v, secret })} />
+          <Interrupteur etiquette="Affichée à l’ouverture de la carte" coche={v.affichageDefaut} onChange={(affichageDefaut) => setV({ ...v, affichageDefaut })} />
         </fieldset>
         {croise && (
           <p className="echec" role="alert">
@@ -257,7 +258,7 @@ export function FormZone({ base, points, cle, version, brouillon, onFini, onAnnu
 }
 
 export const brouillonSystemeVide = (): BrouillonSysteme => ({ nom: '', taille: 0.5, classe: '', couleur: '', notes: '', secret: false });
-export const brouillonZoneVide = (): BrouillonZone => ({ nom: '', couleur: 'danger', densite: '', secret: false });
+export const brouillonZoneVide = (): BrouillonZone => ({ nom: '', couleur: 'danger', densite: '', secret: false, affichageDefaut: true });
 
 /** « Modifier » of a route: its visibility and its type of link change (the ends and the length do not). */
 export function FormRoutePublique({ base, route, onFini, onAnnuler, onRecharger, onIntrouvable }: {
@@ -286,6 +287,6 @@ export function FormRoutePublique({ base, route, onFini, onAnnuler, onRecharger,
 }
 
 export const brouillonDeZone = (z: ZoneCarte): BrouillonZone => ({
-  nom: z.nom, couleur: couleurServeur(z.couleur), secret: z.secret === true,
+  nom: z.nom, couleur: couleurServeur(z.couleur), secret: z.secret === true, affichageDefaut: z.affichage_defaut !== false,
   densite: z.densite === null || z.densite === undefined ? '' : String(Math.round(z.densite * 100)),
 });
