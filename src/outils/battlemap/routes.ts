@@ -68,7 +68,7 @@ export interface Porte {
   garde: (cle: string) => preHandlerHookHandler;
   acteur: (request: FastifyRequest) => Acteur;
   universId: (request: FastifyRequest) => number;
-  /** True on the token door: only the sections already carried by a token (`parJeton`) are registered. */
+  /** True on the token door: it omits the flux route and the `onClose` hook; every section is registered, a tool opens to a token only through the scope guard. */
   jeton?: boolean;
 }
 
@@ -82,7 +82,7 @@ export const porteSession = (garde: (cle: string) => preHandlerHookHandler): Por
 
 /**
  * Routes of the asset library and the art direction (E-25, E-26), the maps and tables and the batches, thin over `services/battlemap-*`.
- * One section per tool, the guard key first; a token door registers the sections whose `parJeton` is true. An unusable tool, a caller
+ * One section per tool, the guard key first; the token door registers them all, a tool being offered to a token by `parJeton` in `services/jetons.ts` and opened by the scope guard. An unusable tool, a caller
  * with no write right, a hidden map: all the same 404 as an unregistered path. A GM in Player mode who writes is `refuse`
  * (AD-battlemap-assets-5), an error the common handler already words.
  */
