@@ -14,7 +14,7 @@ import { moteurOccupe } from '../../services/battlemap-generation.js';
 import {
   accepterLigne, arreterLot, ecarterLigne, enregistrerLot, lancerLot, lireLot, reessayerLigne, regenererLigne, reprendreLot,
 } from '../../services/battlemap-lots.js';
-import { appliquerCommandes, creerCarte, lireCarte, reglerCarte, supprimerCarte } from '../../services/battlemap-cartes.js';
+import { appliquerCommandes, cartesComposees, creerCarte, lireCarte, reglerCarte, supprimerCarte } from '../../services/battlemap-cartes.js';
 import { appliquerCommandesTable, creerTable, definirProprietaire, lireTable, ouvertureFlux } from '../../services/battlemap-tables.js';
 import {
   ajouterReference, ajouterReferenceDepuisFichier, annulerDirection, ecrireDirection, legenderReference, lireDirection, retirerReference,
@@ -212,6 +212,9 @@ export function enregistrerBattlemap(app: FastifyInstance, porte: Porte): void {
     // tool; a service refusal (`introuvable` for a hidden map, `refuse` in Player mode, `conflit`, `invalide`) is worded by the common handler.
     const carte = (request: Req) => entier((request.params as { cid: string }).cid);
 
+    // The readable maps of the universe (AD-battlemap-api-7): `cartesComposees` filters by role, never a count of hidden ones.
+    app.get(`${RACINE}/cartes`, cartes, (request) => ({ cartes: cartesComposees(app.db, acteur(request), univers(request)) }));
+
     app.post(`${RACINE}/cartes`, cartes, (request, reply) => {
       const b = corps(request);
       return reply.code(201).send(creerCarte(app.db, acteur(request), univers(request), { titre: b.titre, largeur: b.largeur, hauteur: b.hauteur }));
@@ -264,6 +267,8 @@ export function enregistrerBattlemap(app: FastifyInstance, porte: Porte): void {
     });
 
     // The stream of AD-159 (AD-battlemap-table-6): versions and a display count only. Same refusals as the table's read.
+    // Not carried by a token (AD-battlemap-api-6): a script reads `GET …/table` and its `version`.
+    if (porte.jeton) return;
     app.addHook('onClose', async () => fermerTout());
     app.get(`${RACINE}/cartes/:cid(^[0-9]+$)/flux`, cartes, proteger((request, reply) => {
       const affichage = (request.query as Record<string, unknown>).role === 'affichage';
@@ -332,5 +337,5 @@ export function enregistrerBattlemap(app: FastifyInstance, porte: Porte): void {
 
   sectionAssets();
   sectionGeneration();
-  if (!porte.jeton) sectionCartes();
+  sectionCartes();
 }
