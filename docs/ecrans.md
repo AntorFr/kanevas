@@ -492,6 +492,7 @@ and `/administration/univers/:id`.
 | connexion perdue | the banner; « Ajouter », role change and « Retirer » disabled; loaded lists remain | read |
 | refus | any account outside the group: « Page introuvable. » (the entry does not exist in its sidebar); a nonexistent universe: « Page introuvable. »; group removed when the session expires: « Page introuvable. » | « Mes univers » |
 | contenu long | 300 universes: « Charger la suite »; 200 members: the list scrolls; an 80-character name and a long username are truncated with « … » and a tooltip | same |
+| suggestion (amended, B-121) | the member list's field is the account field of E-4, calling the admin's route for the selected universe; same panel, same rows, same keys; the list never offers a member of the selected universe; changing the selected universe closes the panel and drops any pending answer (the typed text stays); no match, failed call, lost connection or empty field: no panel, no message | ↓ / ↑, Enter, click, Esc; « Ajouter » unchanged |
 
 *Criteria.*
 - Given « Admin » (`parents` group), without a role in « Lame d'Ébène », when they open
@@ -506,6 +507,7 @@ and `/administration/univers/:id`.
 - Given Admin, a GM member of « Brume » (a universe the test creates; the seeded stub world has no « Brume »: use « Les Cendres de Vaëlis » there, where Admin is GM), when they open administration, « Brume » has an « Ouvrir » link leading to its overview, and « Lame d'Ébène » has none; if they remove themselves from « Brume » (sole member: refused for the last-GM reason), the link remains.
 - Given Admin and an account « nadia » that has never signed in, when they try to
   add it, they see « Ce compte ne s'est jamais connecté. ».
+- *(amended, `kanevas-suggestion-comptes`, B-121)* Given Admin, who has no role in « Lame d'Ébène » (members `antor`, `lea`), and the stub account `teo` in no universe, when they select « Lame d'Ébène » and type « te » in « Identifiant du compte », they see `teo` offered, pick it with the keyboard, the field reads `teo` and « Ajouter » adds Téo; typing « le » offers nothing (`lea` is a member); a Player who calls the admin's route gets « Page introuvable. ».
 
 ### Completion of `kanevas-recours-admin`
 
