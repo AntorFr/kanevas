@@ -11,3 +11,5 @@
 .biblio-detail h3 { font-size: var(--t-12); font-weight: 500; color: var(--texte-2); margin-bottom: var(--e-1); }
 .biblio-texte { max-height: 45vh; overflow-y: auto; border: 1px solid var(--bord); border-radius: var(--rayon-panneau); padding: var(--e-3); }
 .biblio-dates { color: var(--texte-3); font-size: var(--t-12); }
+
+.biblio-pastilles { display: flex; flex-wrap: wrap; gap: var(--e-2); margin: 0; }

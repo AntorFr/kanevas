@@ -90,6 +90,9 @@ function CorpsPanneau({ id }: { id: string }) {
   return (
     <div className="biblio-detail">
       <h2 className="biblio-titre">{e.nom}</h2>
+      <p className="biblio-pastilles">
+        <Pastille sens="neutre">{NOM_SORTE[e.sorte]}</Pastille> <Origine e={e} /> <Pastille sens="neutre">{e.globale ? 'Globale' : 'Non globale'}</Pastille>
+      </p>
       <section>
         <h3>Ce qu’il fait</h3>
         <p>{e.description}</p>

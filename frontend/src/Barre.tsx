@@ -274,12 +274,17 @@ function Contenu({ onNavigue }: { onNavigue: () => void }) {
             </Link>
           </div>
         )}
-        {horsUnivers.map((i) => (
-          <Link key={i.libelle} to={i.chemin(0)} className="item" aria-current={(pathname === i.chemin(0) || pathname.startsWith(`${i.chemin(0)}/`)) && !horsUnivers.some((a) => a !== i && a.chemin(0).startsWith(`${i.chemin(0)}/`) && (pathname === a.chemin(0) || pathname.startsWith(`${a.chemin(0)}/`))) ? 'page' : undefined}>
-            <i.icone size={16} strokeWidth={1.75} aria-hidden="true" />
-            {i.libelle}
-          </Link>
-        ))}
+        {horsUnivers.map((i) => {
+          const exact = pathname === i.chemin(0);
+          const dessous = pathname.startsWith(`${i.chemin(0)}/`);
+          // The parent stays marked on the page of its sub-item (« true »: on the path, « page »: the page itself).
+          return (
+            <Link key={i.libelle} to={i.chemin(0)} className={`item${i.sous ? ' sous' : ''}`} aria-current={exact || (dessous && !horsUnivers.some((a) => a !== i && a.sous && a.chemin(0) === pathname)) ? 'page' : dessous ? 'true' : undefined}>
+              <i.icone size={16} strokeWidth={1.75} aria-hidden="true" />
+              {i.libelle}
+            </Link>
+          );
+        })}
         {sections.map((s) => (
           <div key={s} className="groupe">
             {s && <div className="groupe-titre">{s}</div>}

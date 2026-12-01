@@ -33,6 +33,8 @@ export interface Item {
   groupe?: string;
   /** Also shown, without its section heading, below « Mes univers » outside a universe. */
   horsUnivers?: boolean;
+  /** Drawn indented under the item before it, whose address is its prefix. */
+  sous?: boolean;
   /** The link carries the player-mode view of the GM (`?mode=joueur`) when it is on. */
   garderMode?: boolean;
   /** Hidden while the GM is in player mode (E-24: the history is the GM's, not the player's view). */
@@ -55,7 +57,7 @@ export const ITEMS_UNIVERS: Item[] = [
   // « Administration » (E-5): instance admins only, wherever the bar is.
   { libelle: 'Administration', icone: ShieldCheck, section: 'Instance', groupe: GROUPE_ADMIN, horsUnivers: true, chemin: () => '/administration' },
   // E-39 (kanevas-agentique): a sub-item of « Administration », the instance admin's only.
-  { libelle: 'Bibliothèque agentique', icone: Library, section: 'Instance', groupe: GROUPE_ADMIN, horsUnivers: true, chemin: () => '/administration/bibliotheque' },
+  { libelle: 'Bibliothèque agentique', icone: Library, section: 'Instance', groupe: GROUPE_ADMIN, horsUnivers: true, sous: true, chemin: () => '/administration/bibliotheque' },
 ];
 
 /**
