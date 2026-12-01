@@ -10,7 +10,7 @@ process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 const { migrate, openDb } = await import('../../db/db.js');
 const { semerBouchon } = await import('../../bouchon/depart.js');
-const { ancienSchema, ligneApres0059 } = await import('../../db/semis-ancien.js');
+const { ancienSchema, ligneApres0060 } = await import('../../db/semis-ancien.js');
 const { viderCacheBlocs } = await import('./cache-blocs.js');
 const { lireInterieur } = await import('./interieur.js');
 const { lireSorties } = await import('./sorties.js');
@@ -376,9 +376,9 @@ test('0044 : montée depuis 0043 avec le semis, tout reste, swn_elements neuve e
   // 0058 adds fiches.surcharge_de (NULL after the climb): not a datum to find again
   const tout = (t: string) => (db.prepare(`SELECT * FROM ${t} ORDER BY 1`).all() as any[]).map(({ surcharge_de, ...r }) => r);
   const avant = { s: tout('swn_systemes'), a: tout('swn_astres'), f: tout('fiches'), g: tout('swn_galaxies') };
-  assert.deepEqual(migrate(db), [44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 59]);
+  assert.deepEqual(migrate(db), [44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 59, 60]);
   assert.ok(tables().includes('swn_elements'));
-  assert.deepEqual({ s: tout('swn_systemes'), a: tout('swn_astres'), f: tout('fiches'), g: tout('swn_galaxies') }, { ...avant, s: (avant.s as any[]).map(ligneApres0059) });
+  assert.deepEqual({ s: tout('swn_systemes'), a: tout('swn_astres'), f: tout('fiches'), g: tout('swn_galaxies') }, { ...avant, s: (avant.s as any[]).map(ligneApres0060) });
   assert.equal((db.prepare('SELECT COUNT(*) n FROM swn_elements').get() as any).n, 0);
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
   assert.deepEqual(migrate(db), []);
