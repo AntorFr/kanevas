@@ -7,7 +7,6 @@ import { battlemap } from './battlemap/index.js';
 /** Every module that ships, in one list; the ones marked `reserveBouchon` (the trial module alone) are offered only under the stub or in test. */
 const TOUS: DeclarationModule[] = [essai, swn, battlemap];
 
-
 export function modulesActifs(): DeclarationModule[] {
   const stub = env.KANEVAS_STUB === '1' || env.NODE_ENV === 'test';
   // A tool that says it is not available (generation without an image engine) is absent, like an unregistered one.
