@@ -1711,7 +1711,7 @@ Steps 4, 6, 7 and 8 of P-27 (the rest belongs to `elements`, `recherche`). What 
 1. Antor opens E-4, types « te » in « Identifiant du compte »: under the field, `teo` appears (« le » would offer nothing: `lea` is already a member of Lame d'Ébène).
    He moves down with the arrow keys, presses Enter: the field reads `teo`. « Ajouter » adds Téo with the role chosen. — E-4.
 2. On E-5, once a universe is selected, the admin does the same in the member list. — E-5.
-3. On E-15's « MJ du système » tab, the admin types the first letters of the future GM, clicks the suggestion, « Ajouter ». — E-15.
+3. On E-15's « MJ du système » tab, the admin types the first letters of the future GM (« le »): `lea` is offered, never `mira`, already a GM; the admin clicks the suggestion, the field reads `lea`, « Ajouter » makes Léa a GM of the system. — E-15.
 4. Someone who has never signed in is typed in full and refused as today (« Ce compte ne s'est jamais connecté. » / « Aucun compte ne porte cet identifiant. »): no account is created, nobody is invited. — E-4, E-5, E-15.
 
 **Out of scope of `kanevas-suggestion-comptes`:** creating accounts; inviting someone who has no account; the suggestion anywhere else
