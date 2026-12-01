@@ -212,3 +212,17 @@ describe('placerEtiquettes avec ancres et rectDansZone (deux zones voisines)', (
     assert.deepEqual(placer('Marches', 'Confins').p, placer('Marches', 'Confins').p);
   });
 });
+
+describe('ancreDeZone : plateau d\'egale distance (B-118)', () => {
+  it('un rectangle large a son ancre au milieu de la bande, pas au bord de la voisine', () => {
+    const a = ancreDeZone({ contour: [[200, 0], [400, 0], [400, 100], [200, 100]] })!;
+    assert.ok(Math.abs(a.x - 300) < 1, `x = ${a.x}`);
+    assert.ok(Math.abs(a.y - 50) < 1, `y = ${a.y}`);
+    const g = ancreDeZone({ contour: [[0, 0], [200, 0], [200, 100], [0, 100]] })!;
+    assert.ok(Math.abs(g.x - 100) < 1, `x = ${g.x}`);
+  });
+  it('un rectangle haut a son ancre au milieu verticalement', () => {
+    const a = ancreDeZone({ contour: [[0, 0], [100, 0], [100, 400], [0, 400]] })!;
+    assert.ok(Math.abs(a.x - 50) < 1 && Math.abs(a.y - 200) < 1, `${a.x},${a.y}`);
+  });
+});
