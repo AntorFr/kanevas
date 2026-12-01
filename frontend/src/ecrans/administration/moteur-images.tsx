@@ -252,7 +252,7 @@ export function MoteurImages() {
             <span className="jeton-etiquette">1. Ouvrez cette adresse</span>
             <div className="jeton-ligne moteur-valeur">
               <ValeurCopiable etiquette="Adresse" valeur={connexion.adresse} messageCopie="Adresse copiée." />
-              <a ref={ouvrir} className="bouton neutre petit" href={connexion.adresse} target="_blank" rel="noopener noreferrer">
+              <a ref={ouvrir} className="bouton neutre" href={connexion.adresse} target="_blank" rel="noopener noreferrer">
                 <ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" />
                 Ouvrir
               </a>
@@ -276,7 +276,7 @@ export function MoteurImages() {
   }
 
   return (
-    <section className="panneau jeton-assistant" aria-labelledby="moteur-titre" aria-busy={phase === 'demarrage' || undefined}>
+    <section className="panneau jeton-assistant moteur-images" aria-labelledby="moteur-titre" aria-busy={phase === 'demarrage' || undefined}>
       <h2 id="moteur-titre">Moteur d’images</h2>
       {corps}
     </section>
