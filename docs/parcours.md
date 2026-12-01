@@ -1735,8 +1735,8 @@ the sheet of an element keeps it, and what the tabs carried moves to its entries
 ### P-38 — Follow what scripts wrote on a system (GM of the system)
 
 The GM opens « Accès par API » and reads, newest first, the last writes scripts made on the system's elements. A system with no script write
-says « Aucune écriture de script pour l'instant. » and still shows the address. Closing the question left to the design: scripts on a
-system leave **no batch** today (`lotId = null`, `src/routes/import-systemes.ts`), so the page reads the history lines of origin `import`
+says « Aucune écriture de script ces 90 derniers jours. » and still shows the address. Closing the question left to the design: scripts on a
+system leave **no batch** today (`lotId = null`, `src/routes/import-systemes.ts`), so the page reads the history lines of origin `import` and `mcp` (every write by a token)
 (AD-147); opening a batch for them is **out of scope** (it widens the import contract).
 
 ### Out of scope of `kanevas-espace-systeme`
