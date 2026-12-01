@@ -114,9 +114,13 @@ describe('E-21 dessine une zone d\'hexagones d\'un bloc', { skip: skipBrowser, t
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       const panneau = page.getByRole('region', { name: 'Zone sélectionnée' });
       assert.equal(await panneau.count(), 0, 'le vide d’une zone ne sélectionne rien (B-118)');
-      const c = await pointSurContour(page, cle800);
-      assert.ok(c, 'un point du contour est cliquable');
-      await page.mouse.click(c.x, c.y);
+      // the point is read again before each tap: a tap right after the previous one can be taken for a double tap that moves the view
+      for (let essai = 0; essai < 5 && (await panneau.count()) === 0; essai++) {
+        const c = await pointSurContour(page, cle800);
+        assert.ok(c, 'un point du contour est cliquable');
+        await page.mouse.click(c.x, c.y);
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      }
       await panneau.waitFor();
       await panneau.getByText('Hexagones', { exact: true }).waitFor();
       await panneau.getByText('800', { exact: true }).waitFor();
