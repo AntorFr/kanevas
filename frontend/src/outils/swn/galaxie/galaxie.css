@@ -49,7 +49,7 @@
 .gx-p.choisi { border-color: var(--focus); }
 .gx-p.depart { border-color: var(--table); }
 .gx-trait { flex: none; }
-.gx-zones-commande { display: flex; align-items: center; gap: var(--e-2); margin-left: auto; color: var(--texte-2); font-size: var(--t-13); }
+.gx-zones-commande { display: flex; align-items: center; gap: var(--e-2); color: var(--texte-2); font-size: var(--t-13); }
 .gx-zones-commande .segments-groupe { margin: 0; }
 .gx-zones-commande legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .gx-zones-commande .segments [role="radio"] { white-space: nowrap; min-height: 36px; padding: 0 var(--e-3); }
