@@ -961,7 +961,7 @@ Rules:
 3. The list `listerComptesRendus({campagneId})` returns the reports whose adventure is that one **or any descendant of it of type `aventure` that the caller reads** (reached through a chain of `aventure` sheets by `parent_id`, at any depth — the 50 levels of AD-115 cannot be exceeded; the walk tests the caller's read at each node, so a scenario the caller does not read brings nothing, nor does what is under it; an adventure under a sheet of another type is not a scenario); each line carries its own adventure (`campagneId`, `campagneNom`), from which the screen shows the scenario's name when it differs from the page's adventure. The deletion count of an adventure (AD-119) stays on direct reports. The filter is one for every reader of `listerComptesRendus({campagneId})` (the route `?campagne=`, E-9's block, E-13's list (through the route's filter, there is no screen filter); no assistant list calls it): all give the widened result with each line's own adventure; nothing else widens (the deletion count, the « Campagne » line of a report, the bilan).
 4. The import fingerprint of the header (AD-139) already holds `campagne_id` for a report: a change of adventure is a change of header.
 
-## `kanevas-sons` scope: the sound library (2026-11-27; migration 0053 and the following ones, numbered when each slice merges, AD-51)
+## `kanevas-sons` scope: the sound library (2026-11-27; migration 0060 for the sound library and the following ones, numbered when each slice merges, AD-51)
 
 A library is **a universe or a system's space** (AD-151: a system's space is a hidden `univers` row), so one table of
 library parts serves the three levels; the global library is not stored, it is a query.

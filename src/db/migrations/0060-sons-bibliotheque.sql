@@ -1,4 +1,4 @@
--- kanevas-sons-bibliotheque-donnees (AD-sons-1, AD-sons-2, B-135; number taken at merge, AD-51).
+-- kanevas-sons-bibliotheque-donnees (AD-sons-1, AD-sons-2, B-135; numbered 0060 when the slice entered the feature, AD-51).
 -- The sound library: a common part (`sons`), one row per file on disk (`sons_octets`), the part per library
 -- (`sons_bibliotheques`, a library being a universe or a system's space), the former keys, the entries of a
 -- section (empty here) and the generic categories. The limit of a map background becomes the limit of every file.
