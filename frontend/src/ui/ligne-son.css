@@ -1,0 +1,16 @@
+.liste-sons { list-style: none; margin: 0; padding: 4px; border: 1px solid var(--bord); border-radius: var(--rayon-panneau); background: var(--surface); }
+.ligne-son { position: relative; display: flex; align-items: center; gap: var(--e-3); min-height: 56px; padding: var(--e-2) var(--e-3); border-radius: var(--rayon-champ); }
+.ligne-son + .ligne-son::before { content: ""; position: absolute; top: -1px; left: 52px; right: 8px; border-top: 1px solid var(--bord); }
+.ligne-son:hover, .ligne-son:focus-within { background: var(--surface-2); }
+.ligne-son .bouton-icone { flex: none; }
+.ligne-son.joue .bouton-icone { background: var(--accent-fond); color: var(--accent); }
+.ligne-son-corps { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ligne-son-nom { font-size: var(--t-14); font-weight: 500; color: var(--texte); text-decoration: none; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ligne-son-nom:hover { text-decoration: underline; }
+.ligne-son-meta { font-size: var(--t-13); color: var(--texte-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ligne-son-pastilles { flex: none; display: flex; align-items: center; gap: var(--e-2); }
+@media (max-width: 760px) {
+  .ligne-son { flex-wrap: wrap; }
+  .ligne-son .bouton-icone { min-width: 36px; min-height: 36px; }
+  .ligne-son-pastilles { flex-basis: 100%; padding-left: 48px; }
+}
