@@ -111,7 +111,7 @@ describe('E-21 dessine une zone d\'hexagones d\'un bloc', { skip: skipBrowser, t
       const p = await pointSurPlein(page, cle800);
       assert.ok(p, 'un point du remplissage, loin du contour');
       await page.mouse.click(p.x, p.y);
-      await page.waitForTimeout(300);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       const panneau = page.getByRole('region', { name: 'Zone sélectionnée' });
       assert.equal(await panneau.count(), 0, 'le vide d’une zone ne sélectionne rien (B-118)');
       const c = await pointSurContour(page, cle800);

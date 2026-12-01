@@ -113,7 +113,7 @@ describe('E-21 les zones choisies, colorées, les routes tracées par type, le v
     const panneau = page.getByRole('region', { name: 'Zone sélectionnée' });
     // the empty inside: nothing selected, no form
     await page.mouse.click(boite.x + boite.width / 2, boite.y + boite.height / 2);
-    await page.waitForTimeout(400);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     assert.equal(await panneau.count(), 0, 'aucune sélection au clic dans le vide');
     assert.equal(await page.getByRole('button', { name: 'Enregistrer' }).count(), 0, 'aucun formulaire');
     // the outline selects
@@ -123,7 +123,7 @@ describe('E-21 les zones choisies, colorées, les routes tracées par type, le v
     await panneau.getByText('Friche calme').first().waitFor();
     await hors(page, 'contour-selectionne');
     await bouton(page, 'Aucune').click();
-    await page.waitForTimeout(300);
+    await page.waitForFunction(() => document.querySelectorAll('g[data-zone]').length === 1);
     assert.deepEqual(await vue(page), [cleCachee], 'seule la zone choisie reste sous « Aucune »');
     await ctx.close();
   });
@@ -173,7 +173,7 @@ describe('E-21 les zones choisies, colorées, les routes tracées par type, le v
     await page.waitForFunction((k: string) => !document.querySelector(`g[data-zone="${k}"]`) || document.querySelector('[role=region][aria-label="Zone sélectionnée"]') !== null, clePirate);
     await ctx.close();
     const r = await ouvre('Antor', 'dark', 1280);
-    await r.page.waitForTimeout(500);
+    await r.page.locator('g[data-zone]').first().waitFor();
     assert.ok(!(await vue(r.page)).includes(clePirate), 'cachée à la réouverture');
     await bouton(r.page, 'Toutes').click();
     await zone(r.page, clePirate).waitFor();
@@ -189,7 +189,7 @@ describe('E-21 les zones choisies, colorées, les routes tracées par type, le v
     for (const largeur of [1280, 390]) {
       it(`capture ${schema} ${largeur} px : la carte avec ses zones et ses routes`, async () => {
         const { page, ctx } = await ouvre('Antor', schema, largeur, '?zones=toutes');
-        await page.waitForTimeout(400);
+        await page.locator('g.gx-zone').first().waitFor();
         await hors(page, `carte-${schema}-${largeur}`);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'pas de défilement horizontal');
         await ctx.close();

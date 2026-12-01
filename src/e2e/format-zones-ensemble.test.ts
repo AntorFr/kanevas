@@ -184,7 +184,7 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
 
     const vide = hex2(-6, 1); // inside the ring, far from its edge: nothing is selected (B-118)
     await page.mouse.click(vide.x, vide.y);
-    await page.waitForTimeout(300);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     assert.equal(await page.getByText('Hexagones', { exact: true }).count(), 0, 'le vide d’une zone ne sélectionne rien');
     const p = await surContour(page, 'anneau');
     await page.mouse.click(p.x, p.y);

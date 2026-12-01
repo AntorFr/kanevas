@@ -148,7 +148,7 @@ describe('B-81 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
       antor.page.waitForResponse((r: Any) => r.url().endsWith(`/routes/${id}`) && r.request().method() === 'PATCH'),
       fm.getByRole('button', { name: 'Enregistrer' }).click(),
     ]);
-    await antor.page.getByText('Privée').first().waitFor();
+    await antor.page.getByText('MJ seul').first().waitFor();
     const gardee = antor.page.locator('svg text.gx-route-type', { hasText: 'Pirate' });
     await zoomer(antor.page, gardee);
     await gardee.first().waitFor();
@@ -156,7 +156,8 @@ describe('B-81 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     await lea.page.reload();
     await systeme(lea.page, 'Vael').waitFor();
     await zoomer(lea.page, lea.page.locator('svg text.gx-route-type', { hasText: 'Pirate' }));
-    assert.equal(await lea.page.getByText('Pirate').count(), 0, 'Léa ne lit plus rien de la route');
+    // the legend names the four types of route (« Route · type pirate »): it is not the type of this route
+    assert.equal(await lea.page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => !e.closest('.gx-legende') && e.children.length === 0 && /pirate/i.test(e.textContent ?? '')).length), 0, 'Léa ne lit plus rien de la route');
     await lea.page.screenshot({ path: `${SHOTS}/1280-05-lea-privee.png`, fullPage: true });
     await antor.ctx.close(); await lea.ctx.close();
   });
