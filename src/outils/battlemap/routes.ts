@@ -331,5 +331,6 @@ export function enregistrerBattlemap(app: FastifyInstance, porte: Porte): void {
   };
 
   sectionAssets();
-  if (!porte.jeton) { sectionCartes(); sectionGeneration(); }
+  sectionGeneration();
+  if (!porte.jeton) sectionCartes();
 }
