@@ -439,5 +439,3 @@ The doors written by this lot are in `src/routes/*-lot-mediatheque.test.ts` (the
 | `src/e2e/battlemap-distance-ensemble-ecran-besoin.test.ts` | `E-29 : Léa glisse la garde de 2 cases : « Ce pion n’est pas à vous. », la garde revient, la table et l’écran de Teo ne bougent pas` | affichage | — | gardé |
 | `src/e2e/battlemap-distance-ensemble-ecran-besoin.test.ts` | `E-29 : connexion de Léa coupée, « Reconnexion… » et plus de prise ; au retour la pastille part, la prise revient, la garde est où le MJ l’a mise` | affichage | — | gardé |
 | `src/e2e/battlemap-distance-ensemble-ecran-besoin.test.ts` | `E-29 : la carte cachée pendant que Léa tient sa prise : son écran devient « Page introuvable. », Mira n’a pas bougé` | affichage | — | gardé |
-| `src/e2e/sons-bibliotheque-ecran.test.ts` | `MJ : dépose, voit « Orage lointain » (Musique, MJ seul), l’entend, doublon, fichier refusé, fiche` | affichage | — | gardé |
-| `src/e2e/sons-bibliotheque-ecran.test.ts` | `joueur : ne voit pas le son « MJ seul », la fiche est « Son introuvable » ; ouvert, il le voit en lecture seule` | affichage | — | gardé |
