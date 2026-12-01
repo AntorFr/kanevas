@@ -165,3 +165,77 @@ describe('E-39 bibliothèque agentique : tous les autres', { skip: skipBrowser }
     assert.equal(await page.getByRole('link', { name: /Bibliothèque agentique/ }).count(), 0);
   });
 });
+
+describe('E-39 bibliothèque agentique : maquette et navigation (revérification)', { skip: skipBrowser }, () => {
+  test('E-39 : l’en-tête du panneau d’une skill livrée porte les pastilles « Skill », « Livré » et « Non globale »', async () => {
+    const { page } = await connecte(browser, srv.base, 'admin');
+    await ouvrir(page);
+    const det = page.waitForResponse((x: Any) => decodeURIComponent(x.url()).includes(`${LISTE}/livre:`) && !decodeURIComponent(x.url()).endsWith('livre:base'));
+    await page.getByText('Trajet dans la galaxie', { exact: true }).first().click();
+    await det;
+    const panneau = page.locator('[aria-label="Élément Trajet dans la galaxie"]');
+    await panneau.getByText(/swn_galaxie_trajet/).first().waitFor();
+    // The pills sit in the header of the panel, above the description and the body (maquette e39, l. 46).
+    const entete = await page.evaluate(`(() => {
+      const el = document.querySelector('[aria-label="Élément Trajet dans la galaxie"]');
+      const feuilles = [...el.querySelectorAll('*')].filter((n) => n.children.length === 0);
+      const haut = (t) => {
+        const n = feuilles.find((f) => (typeof t === 'string' ? f.textContent.trim() === t : t.test(f.textContent)));
+        return n ? n.getBoundingClientRect().top : null;
+      };
+      return { ys: [haut('Skill'), haut('Livré'), haut('Non globale')], corps: haut(/swn_galaxie_trajet/) };
+    })()`);
+    for (const y of entete.ys) assert.notEqual(y, null, 'les trois pastilles sont dans le panneau');
+    for (const y of entete.ys) assert.ok(y < entete.corps, 'chaque pastille est au-dessus du corps');
+    await page.screenshot({ path: join(SHOTS, 'e39-panneau-pastilles.png') });
+  });
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`E-39 (${theme}, 390 px) : le fil d’Ariane montre « Bibliothèque agentique » en entier, sans troncature`, async () => {
+      const { page: p0 } = await connecte(browser, srv.base, 'admin');
+      const ctx = await browser.newContext({ storageState: await p0.context().storageState(), colorScheme: theme, baseURL: srv.base, viewport: { width: 390, height: 844 } });
+      const page = await ctx.newPage();
+      page.setDefaultTimeout(30000);
+      await ouvrir(page);
+      const ariane = page.getByRole('navigation', { name: 'Fil d’Ariane' });
+      const courant = ariane.locator('[aria-current=page]');
+      await courant.waitFor();
+      assert.equal((await courant.innerText()).trim(), 'Bibliothèque agentique');
+      // No element of the trail (the current name, its wrappers, the trail itself) clips its content: text-overflow ellipsis or hidden overflow.
+      const coupes = await page.evaluate(`[...document.querySelectorAll('nav[aria-label="Fil d’Ariane"], nav[aria-label="Fil d’Ariane"] *')].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.trim())`);
+      assert.deepEqual(coupes, [], 'aucun élément du fil d’Ariane ne coupe son contenu');
+      const rendu = await page.evaluate(`(() => { const el = document.querySelector('nav[aria-label="Fil d’Ariane"] [aria-current=page]'); const range = document.createRange(); range.selectNodeContents(el); return { visible: el.clientWidth, texte: range.getBoundingClientRect().width }; })()`);
+      assert.ok(rendu.visible + 1 >= rendu.texte, `le texte (${rendu.texte} px) tient dans son élément (${rendu.visible} px)`);
+      const r = await courant.boundingBox();
+      assert.ok(r.x >= 0 && r.x + r.width <= 390, 'le nom tient dans la largeur de 390 px');
+      await page.screenshot({ path: join(SHOTS, `e39-ariane-${theme}-390.png`) });
+      await ctx.close();
+    });
+  }
+
+  test('E-39 : « Bibliothèque agentique » est un sous-item décalé sous « Administration », qui reste marquée', async () => {
+    const { page } = await connecte(browser, srv.base, 'admin');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await ouvrir(page);
+    const parent = page.getByRole('link', { name: 'Administration', exact: true }).first();
+    const sous = page.getByRole('link', { name: 'Bibliothèque agentique', exact: true }).first();
+    await sous.waitFor();
+    assert.equal(await sous.getAttribute('aria-current'), 'page', 'le sous-item est la page courante');
+    assert.notEqual(await parent.getAttribute('aria-current'), null, '« Administration » reste marquée sur E-39');
+    const bp = await parent.boundingBox();
+    const bs = await sous.boundingBox();
+    assert.ok(bs.y > bp.y, 'le sous-item est sous « Administration »');
+    const dx = await page.evaluate(`(() => {
+      const gauche = (s) => {
+        const a = [...document.querySelectorAll('a')].find((n) => n.textContent.trim() === s);
+        const w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+        const r = document.createRange();
+        r.selectNodeContents(w.nextNode());
+        return r.getBoundingClientRect().left;
+      };
+      return gauche('Bibliothèque agentique') - gauche('Administration');
+    })()`);
+    assert.ok(dx >= 8, `le texte du sous-item est en retrait d’au moins 8 px (obtenu ${dx})`);
+    await page.screenshot({ path: join(SHOTS, 'e39-sous-item.png') });
+  });
+});
