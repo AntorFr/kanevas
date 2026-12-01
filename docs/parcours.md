@@ -1706,7 +1706,7 @@ the sheet of an element keeps it, and what the tabs carried moves to its entries
 (who writes, who manages the GMs stay as `kanevas-systemes-jeu` fixed them, B-114/B-119); the epic changes where things are.
 
 - **B-141** — On a system, the sidebar lists the **sheet types activated for the system** (one entry per type, like the
-  Lore of a universe), then a section **« Système de jeu »** with « Paramètres », « Accès par API » and « Membres »; the
+  Lore of a universe), then a section **« Système de jeu »** with « Paramètres », « Accès par API » (added by the slice of B-144, not by the first one) and « Membres »; the
   tabs disappear. A reader sees every entry it may use and **none it may not** (no greyed entry, no count of what is hidden). *(P-37)*
 - **B-142** — The sheet of an element of the system (`/systemes/:sid/fiches/:fid`) keeps the same sidebar, its type
   entry marked current. *(P-37)*
@@ -1723,10 +1723,11 @@ the sheet of an element keeps it, and what the tabs carried moves to its entries
 
 - **Step 1** — From « Systèmes de jeu » (outside links of the sidebar, unchanged), the account opens a system. It lands on the
   first activated type of the bar; with none activated, a GM of the system or a reader lands on « Paramètres », the admin alone (no role on the system) on « Membres ». The old addresses land by the same rule (E-15).
-- **Step 2** — The GM of the system goes from a type to another, to « Paramètres », to « Accès par API », by the sidebar, with no tab. The list of a type is
+- **Step 2** — The GM of the system goes from a type to another, to « Paramètres » (and, once its slice is built, to « Accès par API »), by the sidebar, with no tab. The list of a type is
   today's « Éléments » list restricted to that type, with « Nouvel élément » for the GM; the sheet of an element opens with the bar kept.
+- **Step 2 bis** — The GM of the system opens « Paramètres », switches a type on or off (the bar follows without reload) and, as a GM of an attached universe outside `?mode=joueur`, sees the « Outils » block; an old bookmark (`?type=outils`) lands there, `?type=mj` for a non-admin says « Page introuvable. », and for the admin lands on « Membres » (B-143, B-146); on `?mode=joueur` the « Outils » block is absent.
 - **Step 3** — A reader (member of an attached universe) walks the types read-only, sees « Paramètres » read-only (the switches without their
-  controls, « Lecture seule ») and no « Accès par API », no « Membres ».
+  controls, « Lecture seule ») and no « Accès par API » (GM of the system only), no « Membres ».
 - **Step 4** — The admin sees « Membres » (add and remove GMs as today); an admin with no other right sees that entry alone.
 - **Step 5** — Where « Sons » of `kanevas-sons` goes: **« Sons »** is a library, so it stands in the fixed top group of the bar (above
   the types, as « Médiathèque » of a universe does), for whoever may read the system's sounds; that epic fills the entry, not the bar.
