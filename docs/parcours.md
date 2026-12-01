@@ -1734,12 +1734,12 @@ the sheet of an element keeps it, and what the tabs carried moves to its entries
 
 ### P-38 — Follow what scripts wrote on a system (GM of the system)
 
-*Who*: a GM of a system (say, the one who ran a script on « Stars Without Number »), who wants to check, after the run, that the script wrote what he expected. Closing the question left to the design: scripts on a
+*Who*: Claire, GM of « Stars Without Number » in her own copy, who has just run an import script on it before Saturday's session and wants to check that the script wrote what she expected. Closing the question left to the design: scripts on a
 system leave **no batch** today (`lotId = null`, `src/routes/import-systemes.ts`), so the page reads the history lines of origin `import` and `mcp` (every write by a token)
 (AD-147); opening a batch for them is **out of scope** (it widens the import contract).
 
-- **Step 1** — The GM opens « Système de jeu ▸ Accès par API ». The address `…/api/v1/systemes/<id>` shows at once, ready to copy for the next script.
-- **Step 2** *(the strong moment)* — Under « Écritures de scripts » he reads, newest first, the last writes scripts made on the system's elements (date, token, element, action), and sees his script's lines. A system with no script write says « Aucune écriture de script ces 90 derniers jours. » and still shows the address.
+- **Step 1** — Claire opens « Système de jeu ▸ Accès par API ». The address `…/api/v1/systemes/<id>` shows at once, ready to copy for her next script.
+- **Step 2** *(the strong moment)* — Under « Écritures de scripts » he reads, newest first, the last writes scripts made on the system's elements (date, token, element, action), and sees her script's lines. A system with no script write says « Aucune écriture de script ces 90 derniers jours. » and still shows the address.
 - **Failure paths.** A load error says « Impossible de charger les écritures de scripts. » with « Réessayer », the address staying copyable; offline, the banner « Connexion perdue. » (with no line read yet, the error text); a GM who lost the role meanwhile gets « Page introuvable. » in place of the page at the next read; a reader, a foreign account or the admin with no role who opens the address gets « Page introuvable. » and has no entry.
 
 ### Out of scope of `kanevas-espace-systeme`
