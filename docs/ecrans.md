@@ -344,7 +344,7 @@ sees « Impossible : l'univers doit garder au moins un MJ. » and the list is un
 list (same component) and of E-15's « MJ du système » tab is a combobox: from the first character, a list under the field offers at most
 8 existing accounts whose identifier starts with the input (case-insensitive), alphabetical, without the target's current members;
 ↓ / ↑ move, Enter or a click picks (the field takes the identifier; Enter on no highlighted item still submits the typed text),
-Esc closes. No match: no list, no message. A failed suggestion call shows nothing and the field keeps working as a free field.
+The list is a listbox whose accessible name is « Comptes proposés ». Esc closes. No match: no list, no message. A failed suggestion call shows nothing and the field keeps working as a free field.
 The row of an option is the identifier and nothing else. Same field, same words, in the three places.
 
 *Criterion.* Given the stub accounts `antor`, `lea`, `teo`, `mira` (`lea` already a player of Lame d'Ébène, `teo` in no universe), when Antor types « te » in E-4 he sees `teo` offered (and typing « le » offers nothing: `lea` is already a member), picks `teo`, the field

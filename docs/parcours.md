@@ -1712,7 +1712,9 @@ Steps 4, 6, 7 and 8 of P-27 (the rest belongs to `elements`, `recherche`). What 
    He moves down with the arrow keys, presses Enter: the field reads `teo`. « Ajouter » adds Téo with the role chosen. — E-4.
 2. On E-5, once a universe is selected, the admin types « te » in the member list's « Identifiant du compte » (Antor's Lame d'Ébène selected): `teo` is offered, Enter picks it, « Ajouter » adds Téo; without a selected universe there is no field. — E-5.
 3. On E-15's « MJ du système » tab, the admin types the first letters of the future GM, clicks the suggestion, « Ajouter ». — E-15.
-4. Someone who has never signed in is typed in full and refused as today (« Ce compte ne s'est jamais connecté. » / « Aucun compte ne porte cet identifiant. »): no account is created, nobody is invited. — E-4, E-5, E-15.
+4. Someone who has never signed in is typed in full and refused as today (« Ce compte ne s'est jamais connecté. » / « Aucun compte ne porte cet identifiant. »): no account is created, nobody is invited. If the suggestion call itself fails, nothing shows (no panel, no message) and the field stays a free field: the same typed identifier is added as in step 4. — E-4, E-5, E-15.
+
+Strong moment: the pick — the field takes the identifier at once, the admin or GM sees exactly what « Ajouter » will send.
 
 **Out of scope of `kanevas-suggestion-comptes`:** creating accounts; inviting someone who has no account; the suggestion anywhere else
 than these three forms (sheet links, relations, search); listing all accounts on a screen.
