@@ -43,7 +43,7 @@
   those of `docs/donnees.md`; only `src/services/` reads or writes them
   (AD-2) — routes and agent tools never carry SQL. A migration takes the next
   number when its slice merges (AD-51).
-- Attachments (AD-7, AD-65): bytes under `<db dir>/attachments/` (`ATTACHMENTS_DIR`), written only through
+- Attachments (AD-7, AD-65; sounds too, `services/sons.ts`, AD-sons-2; the size limit is the one setting `fichiers_max_mo` for sounds, the media library (413 `fichier_trop_lourd`) and map backgrounds (413 `fond_trop_lourd`)): bytes under `<db dir>/attachments/` (`ATTACHMENTS_DIR`), written only through
   `services/stockage.ts` (tmp/ then rename; `tmp/` emptied at startup). `ajouterFichier` in
   `services/fichiers.ts` is the one upload function of the media library for the screens (AD-117: every file is a row of `fichiers`, its
   visibility deduced from where it is added, never sent by the client); the import API's `assurerFichier` (same service, `PUT /fichiers/:cle`, AD-104) is the only other writer: its visibility comes from the script (`joueurs` or `mj`; B-48 is retired, a replay without it leaves the file's), and it resolves `fichiers_attente`; `fichierLisible` is the one read rule; only
