@@ -107,7 +107,20 @@ function ancrePolygone(poly: readonly Point[]): { x: number; y: number } | null 
     balayer(c[0] - demi, c[1] - demi, c[0] + demi, c[1] + demi, 8);
     demi /= 2;
   }
-  const f = (meilleur as { p: Point }).p;
+  const f = (meilleur as { p: Point; d: number }).p;
+  const dmax = (meilleur as { d: number }).d;
+  // A plateau (a rectangle's middle band) ties many points: the first by x hugs a neighbour's edge, so take the
+  // middle of the tied points when it is itself as far from the edge.
+  let sx = 0, sy = 0, n = 0;
+  const N = 200;
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+    const p: Point = [x0 + ((x1 - x0) * i) / N, y0 + ((y1 - y0) * j) / N];
+    if (distanceBord(p, poly) >= dmax * (1 - 1e-6) && dansPolygone(p, poly)) { sx += p[0]; sy += p[1]; n++; }
+  }
+  if (n > 1) {
+    const c: Point = [sx / n, sy / n];
+    if (dansPolygone(c, poly) && distanceBord(c, poly) >= dmax * (1 - 1e-6)) return { x: c[0], y: c[1] };
+  }
   return { x: f[0], y: f[1] };
 }
 
