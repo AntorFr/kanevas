@@ -175,6 +175,8 @@ export type DeclarationOutil = DeclarationCarte | DeclarationGenerateur | Declar
 export interface DeclarationModule {
   nom: string;
   libelle: string;
+  /** Only the trial module sets it: offered under `KANEVAS_STUB=1` or `NODE_ENV=test`, never in a real deployment. */
+  reserveBouchon?: true;
   reglagesCommuns: Reglages;
   outils: DeclarationOutil[];
   routes?(app: FastifyInstance, garde: (cle: string) => preHandlerHookHandler): void | Promise<void>;
@@ -205,7 +207,7 @@ const reglages = z.record(z.string().min(1), z.strictObject({
 }));
 const fonction = z.custom<(...args: never[]) => unknown>((v) => typeof v === 'function');
 const declaration = z.strictObject({
-  nom: z.string().regex(/^[a-z][a-z0-9-]*$/), libelle: z.string().min(1), reglagesCommuns: reglages,
+  nom: z.string().regex(/^[a-z][a-z0-9-]*$/), libelle: z.string().min(1), reserveBouchon: z.literal(true).optional(), reglagesCommuns: reglages,
   outils: z.array(z.strictObject({
     cle: z.string(), libelle: z.string().min(1), description: z.string(),
     type: z.enum(['carte', 'generateur', 'aide']),
