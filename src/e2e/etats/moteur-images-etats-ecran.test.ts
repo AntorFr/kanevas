@@ -9,7 +9,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
-import { attendre, connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendre, connecte, launch, skipBrowser, startServer, type Any, type Server } from '../harnais.test.ts';
 
 const URL_CODEX = '**/api/instance/image/codex';
 
