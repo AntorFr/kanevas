@@ -8,7 +8,7 @@ const mod = (d: Donnees) => ({ nature: 'modifications' as const, donnees: d });
 
 test('les quatre effets du livre : la légende dit la règle du livre (W-6)', () => {
   assert.equal(legende(mod({ effet: 'soutes_optimisees_livre' }), 2), 'soutes −10 % de masse libre, fret ×2');
-  assert.equal(legende(mod({ effet: 'blindage_renforce', valeur: 2 }), 2), 'armure +2 et réparation');
+  assert.equal(legende(mod({ effet: 'blindage_renforce', valeur: 2 }), 2), 'armure +2 et réparation, −1 puissance, −1 masse');
   assert.equal(legende(mod({ effet: 'montages_specialises' }), 2), 'puissance et masse de l’arme visée ÷ 2');
   assert.equal(legende(mod({ effet: 'surcharge_cumulable', effet_pct: 50 }), 2), 'puissance de l’arme +50 % par installation');
 });
