@@ -336,6 +336,9 @@ GM).
 | connexion perdue | the banner; « Ajouter », role change, « Retirer » disabled | — |
 | refus | for a Player: the « Membres » item is absent and its address shows « Page introuvable. » | « Mes univers » |
 | contenu long | 200 members: the list scrolls; the username is truncated with « … » and a tooltip | same |
+| suggestion (amended, B-121) | empty field: no panel; typing: the previous panel stays until the answer of the latest input arrives (an older answer is dropped), at most 8 rows, no sign of further matches (the GM keeps typing to narrow); no match, failed call or empty field: no panel and no message, the field stays free | ↓ / ↑, Enter, click, Esc; typing and « Ajouter » unchanged |
+| suggestion, connexion perdue | the field stays editable; the suggestion call fails silently, so no panel | typing; « Ajouter » disabled as above |
+| suggestion, identifiant long | a row truncates with « … » and a tooltip, like the member list | same |
 
 *Criterion.* Given Antor, sole GM of Lame d'Ébène, when he tries to remove Antor, he
 sees « Impossible : l'univers doit garder au moins un MJ. » and the list is unchanged.
@@ -344,7 +347,7 @@ sees « Impossible : l'univers doit garder au moins un MJ. » and the list is un
 list (same component) and of E-15's « MJ du système » tab is a combobox: from the first character, a list under the field offers at most
 8 existing accounts whose identifier starts with the input (case-insensitive), alphabetical, without the target's current members;
 ↓ / ↑ move, Enter or a click picks (the field takes the identifier; Enter on no highlighted item still submits the typed text),
-Esc closes. No match: no list, no message. A failed suggestion call shows nothing and the field keeps working as a free field.
+Esc closes; no row is highlighted when the panel opens. The panel is named « Comptes proposés » (`aria-label`). No match: no list, no message. A failed suggestion call shows nothing and the field keeps working as a free field.
 The row of an option is the identifier and nothing else. Same field, same words, in the three places.
 
 *Criterion.* Given the stub accounts `antor`, `lea`, `teo`, `mira` (`lea` already a player of Lame d'Ébène, `teo` in no universe), when Antor types « te » in E-4 he sees `teo` offered (and typing « le » offers nothing: `lea` is already a member), picks `teo`, the field
