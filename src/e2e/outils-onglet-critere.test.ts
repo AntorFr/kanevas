@@ -172,8 +172,10 @@ describe('onglet « Outils » de E-14 et E-15 et transfert de responsabilité', 
         const { page, ctx } = await ouvre('Léa');
         await page.goto(e14("Éneria d'essai"));
         await page.getByText('Page introuvable.').waitFor();
+        // E-15: the Outils block is for a GM of an attached universe; a reader of the page gets the types only, read only
         await page.goto(e15("Système d'essai"));
-        await page.getByText('Page introuvable.').waitFor();
+        await page.getByRole('switch').first().waitFor();
+        assert.equal(await page.getByRole('heading', { name: 'Essai A', level: 2 }).count(), 0);
         assert.equal(await page.getByRole('tab', { name: 'Outils' }).count(), 0);
         await ctx.close();
       });

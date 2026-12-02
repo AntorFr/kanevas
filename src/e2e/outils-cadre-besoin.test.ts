@@ -419,7 +419,7 @@ test('mira : MJ rattachée non responsable lit outils et valeurs, sans interrupt
   assert.match(texte, /Seul le responsable du système règle ces valeurs\./);
   assert.match(texte, /Essai A[\s\S]*Système · Activé/);
   assert.match(texte, /Pas de charges de carburant[\s\S]*Système · Oui/);
-  assert.equal(await mira.getByRole('switch').count(), 0);
+  assert.equal(await mira.locator('section').getByRole('switch').count(), 0);
   assert.equal(await mira.getByRole('checkbox').count(), 0);
   assert.equal(await mira.getByRole('button', { name: /Remplacer|Transférer|Activer|Importer|Supprimer/ }).count(), 0);
   await photo(mira, 'mira-lecture-seule');
@@ -452,7 +452,7 @@ test('mira : sur « Système ancien » (sans responsable stocké) elle a l’int
   await attendreCartesSysteme(mira);
   assert.equal(await A.getByRole('switch').count(), 1);
   // 8 interrupteurs : les trois outils d'essai, swn/galaxie et swn/vaisseaux (module swn), battlemap/generation, battlemap/assets et battlemap/cartes (module battlemap), portée « tous »
-  assert.equal(await mira.getByRole('switch').count(), 8);
+  assert.equal(await mira.locator('section').getByRole('switch').count(), 8);
   await ecrire(mira, /\/systemes\/4\/outils\/essai\/a\/activation$/, () => A.getByRole('switch').click());
   await A.getByText(rx('Système · Activé')).waitFor();
   await photo(mira, 'systeme-ancien-mira');
@@ -663,7 +663,7 @@ test('transfert : Antor transfère à Mira ; elle a l’interrupteur au système
   await antor.getByText(/Responsable : mira/i).waitFor();
   await antor.getByRole('heading', { name: 'Essai A', level: 2 }).waitFor();
   await attendreCartesSysteme(antor);
-  assert.equal(await antor.getByRole('switch').count(), 0);
+  assert.equal(await antor.locator('section').getByRole('switch').count(), 0);
   assert.equal(await antor.getByRole('checkbox').count(), 0);
   assert.equal(await antor.getByRole('button', { name: /Transférer|Remplacer/ }).count(), 0);
   assert.match(await antor.locator('main').innerText(), /Seul le responsable du système règle ces valeurs\./);
@@ -672,7 +672,7 @@ test('transfert : Antor transfère à Mira ; elle a l’interrupteur au système
   await ouvrirSysteme(mira);
   await mira.getByText(/Responsable : vous/).waitFor();
   await attendreCartesSysteme(mira);
-  assert.equal(await mira.getByRole('switch').count(), 8);
+  assert.equal(await mira.locator('section').getByRole('switch').count(), 8);
   await photo(mira, 'apres-transfert-mira');
   // Mira really writes at the system now; Antor's write is refused
   const avantG = await carte(mira, 'Essai G').getByRole('switch').getAttribute('aria-checked');
