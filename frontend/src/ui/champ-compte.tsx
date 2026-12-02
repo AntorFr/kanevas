@@ -119,7 +119,7 @@ export function ChampCompte({
                 choisir(nom);
               }}
             >
-              <span className="titre-option">{nom}</span>
+              <span className="titre-option" title={nom}>{nom}</span>
             </div>
           ))}
         </div>
