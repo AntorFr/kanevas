@@ -802,3 +802,13 @@ fn lumiere_avec_un_signe_plus_n_est_pas_un_rrggbb_et_est_refusee() {
         assert!(matches!(dessiner_avec(&corps(), 64, VERSION_RENDU, None, Some(l)), Err(ErreurRendu::Aspect(_))), "lumiere {l:?}");
     }
 }
+
+/// Panne : le dessin d'une étoile disparue dépend du hasard, ou se confond avec l'étoile ordinaire.
+#[test]
+fn disparue_deux_dessins_donnent_les_memes_octets_differents_de_l_etoile_ordinaire() {
+    for t in ["jaune", "naine_rouge"] {
+        let a = image(t, json!({ "disparue": true }), 96);
+        assert_eq!(a, image(t, json!({ "disparue": true }), 96), "{t}");
+        assert_ne!(a, image(t, json!({}), 96), "{t}");
+    }
+}

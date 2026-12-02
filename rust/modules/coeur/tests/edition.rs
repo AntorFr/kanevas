@@ -113,7 +113,7 @@ fn tri(mut v: Vec<&'static str>) -> Vec<&'static str> {
 #[test]
 fn types_astre_rend_la_liste_de_chaque_genre() {
     assert_eq!(tri(types_astre("planete").unwrap()), ["gazeuse", "glace", "lave", "rocheux", "tellurique", "verrouillee"]);
-    assert_eq!(tri(types_astre("lune").unwrap()), ["glace", "lave", "rocheux"]);
+    assert_eq!(tri(types_astre("lune").unwrap()), ["gazeuse", "glace", "lave", "rocheux", "tellurique", "verrouillee"]);
     assert_eq!(types_astre("comete").unwrap(), ["comete"]);
     assert_eq!(
         tri(types_astre("etoile").unwrap()),
@@ -531,4 +531,95 @@ fn trier_aspect_un_objet_inconnu_est_retire_en_entier_une_seule_fois() {
     let r = trie("tellurique", r#"{"x":{"a":{"b":1}}}"#);
     assert_eq!(r["inconnues"], json!(["aspect.x"]));
     assert_eq!(r["garde"], json!({}));
+}
+
+// ---- `kanevas-carte-rendu-atlas-format-coeur` (AD-atlas-format-1) -------------------------------------------
+
+/// Panne : la lune garde ses trois types d'avant, ou prend un type que la planète n'a pas.
+#[test]
+fn une_lune_prend_les_six_types_de_planete() {
+    assert_eq!(tri(types_astre("lune").unwrap()), tri(types_astre("planete").unwrap()));
+    assert_eq!(types_astre("lune").unwrap().len(), 6);
+}
+
+/// Panne : `disparue` accepté sur un autre type qu'une étoile, ou refusé sans nommer la clé.
+#[test]
+fn disparue_sur_une_etoile_passe_et_sur_un_rocheux_est_refuse_en_nommant_la_cle() {
+    assert!(valider_aspect("jaune", r#"{"disparue":true}"#).is_ok());
+    let e = valider_aspect("rocheux", r#"{"disparue":true}"#).unwrap_err().to_string();
+    assert!(e.contains("disparue"), "{e}");
+}
+
+fn nuage_avec(extra: Value) -> String {
+    let mut p = json!({"orbite": 1.23, "heure": 9.8, "brume": "#b0507a", "centres": [[1.23, 9.8, 1.21]]});
+    p.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+    p.to_string()
+}
+
+/// Panne : le voile valide n'est pas accepté, ou n'est pas re-sérialisé tel quel.
+#[test]
+fn voile_valide_d_un_nuage_passe_et_se_reserialise() {
+    let p = nuage_avec(json!({"voile": {"couleur": "#112233", "force": 0.5}}));
+    let sortie: Value = serde_json::from_str(&valider_formation("nuage", &p).unwrap()).unwrap();
+    assert_eq!(sortie["voile"], json!({"couleur": "#112233", "force": 0.5}));
+    // the bounds themselves
+    for f in [0.0, 1.0] {
+        assert!(valider_formation("nuage", &nuage_avec(json!({"voile": {"couleur": "#112233", "force": f}}))).is_ok(), "{f}");
+    }
+    // force is optional (default is the reader's)
+    assert!(valider_formation("nuage", &nuage_avec(json!({"voile": {"couleur": "#112233"}}))).is_ok());
+}
+
+/// Panne : une borne ou une forme du voile n'est pas gardée.
+#[test]
+fn voile_refuse_force_hors_bornes_couleur_fausse_cle_inconnue_et_non_objet() {
+    for v in [
+        json!({"couleur": "#112233", "force": 1.1}),
+        json!({"couleur": "#112233", "force": -0.1}),
+        json!({"couleur": "#112233", "force": "0.5"}),
+        json!({"couleur": "#12", "force": 0.5}),
+        json!({"couleur": "112233", "force": 0.5}),
+        json!({"couleur": "#11223g", "force": 0.5}),
+        json!({"force": 0.5}),
+        json!({}),
+        json!({"couleur": "#112233", "autre": 1}),
+        json!("#112233"),
+        json!(null),
+        json!(0.5),
+    ] {
+        assert!(valider_formation("nuage", &nuage_avec(json!({ "voile": v }))).is_err(), "{v}");
+    }
+}
+
+/// Panne : une borne ou une forme de la lentille n'est pas gardée, ou un défaut est exigé.
+#[test]
+fn lentille_valide_passe_hors_bornes_refusee() {
+    for l in [json!({}), json!({"force": 2.0}), json!({"force": 0.0}), json!({"couleur": "#ffffff"}), json!({"force": 1.0, "couleur": "#a0b0c0"})] {
+        let sortie: Value = serde_json::from_str(&valider_formation("nuage", &nuage_avec(json!({ "lentille": l.clone() }))).unwrap()).unwrap();
+        assert_eq!(sortie["lentille"], l, "re-sérialisée sans défaut injecté");
+    }
+    for l in [json!({"force": 2.1}), json!({"force": -0.1}), json!({"force": "1"}), json!({"couleur": "#12"}), json!({"couleur": 1}), json!({"autre": 1}), json!(1), json!(null), json!("x")] {
+        assert!(valider_formation("nuage", &nuage_avec(json!({ "lentille": l.clone() }))).is_err(), "{l}");
+    }
+}
+
+/// Panne : un anneau accepte voile ou lentille.
+#[test]
+fn voile_et_lentille_refuses_sur_un_anneau() {
+    let base = json!({"de": 1.3, "a": 1.7});
+    for (k, v) in [("voile", json!({"couleur": "#112233", "force": 0.5})), ("lentille", json!({"force": 1.0}))] {
+        let mut p = base.clone();
+        p[k] = v;
+        assert!(valider_formation("anneau", &p.to_string()).is_err(), "{k}");
+    }
+}
+
+/// Panne : un `parametres` d'avant change d'octets (une valeur par défaut injectée).
+#[test]
+fn un_nuage_d_avant_sans_voile_ni_lentille_garde_ses_octets() {
+    let p = nuage_avec(json!({}));
+    let sortie: Value = serde_json::from_str(&valider_formation("nuage", &p).unwrap()).unwrap();
+    assert_eq!(sortie, serde_json::from_str::<Value>(&p).unwrap());
+    assert!(sortie.get("voile").is_none() && sortie.get("lentille").is_none());
+    assert_eq!(valider_formation("nuage", &p).unwrap(), valider_formation("nuage", &valider_formation("nuage", &p).unwrap()).unwrap());
 }
