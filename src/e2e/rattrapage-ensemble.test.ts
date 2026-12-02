@@ -69,7 +69,7 @@ describe('kanevas-fiches-liees-rattrapage, l’epic et main fusionnés, au bouch
     await antor.goto(`/univers/${U}/fiche/${ids['Maître Aldric']}`);
     await antor.getByRole('heading', { level: 1, name: 'Maître Aldric' }).waitFor();
     const g = antor.getByRole('region', { name: /Apparence/ }).getByRole('group', { name: 'Relations' });
-    await antor.waitForFunction(() => [...document.querySelectorAll('[role=group][aria-label=Relations]')].some((e) => (e as HTMLElement).innerText.includes('trésorier')));
+    await antor.waitForFunction(() => [...document.querySelectorAll('[role=group][aria-label=Relations]')].some((e) => (e as HTMLElement).innerText.replace(/’/g, "'").replace(/\s+/g, ' ').includes('membre de · La Guilde des Brumes — trésorier')));
     const t = norm(await g.innerText());
     assert.ok(t.includes('se situe à · Port-Sel — habite'), t);
     assert.ok(t.includes('membre de · La Guilde des Brumes — trésorier'), t);
