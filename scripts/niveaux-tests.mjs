@@ -834,11 +834,228 @@ export function choisirNiveau(niveau, touches, fichiers, lire, lireBase = () => 
     .filter((f) => !TEST_ECRAN.test(f) || gardes.has(f));
 }
 
-// CLI: node scripts/niveaux-tests.mjs --liste ecrans|fiche <base>
+// ---------------------------------------------------------------------------------------------
+// Level `socle` (AD-socle-1 to 6): every test file a `{base}..HEAD` change can reach, screen tests included.
+// ---------------------------------------------------------------------------------------------
+
+const DOCUMENTATION = [
+  (f) => f.startsWith('docs/'),
+  (f) => ['README.md', 'ARCHITECTURE.md', 'CLAUDE.md'].includes(f),
+  (f) => f.startsWith('.agent/'),
+  (f) => f.startsWith('.github/'),
+];
+const estDoc = (f) => DOCUMENTATION.some((r) => r(f));
+const estTest = (f) => (f.startsWith('src/') || f.startsWith('frontend/src/')) && f.endsWith('.test.ts');
+/** AD-socle-5: what prepares every test (the package lock, the compiler settings, the Node version). */
+const PREPARE = (f) => f === 'package-lock.json' || /(^|\/)tsconfig[^/]*\.json$/.test(f) || /(^|\/)(\.nvmrc|\.node-version)$/.test(f);
+/** The build configuration read by `npm run build` (AD-socle-4), beside `src/`, `frontend/` and `rust/`. */
+const CONFIG_BUILD = /^(package(-lock)?\.json|tsconfig[^/]*\.json|vite\.config\.[^/]+|\.nvmrc|\.node-version|Dockerfile)$/;
+
+const LECTURES = new Set(['readFileSync', 'readFile', 'readdirSync', 'readdir', 'statSync', 'lstatSync', 'existsSync', 'accessSync',
+  'createReadStream', 'opendirSync', 'copyFileSync', 'cpSync', 'readlinkSync', 'realpathSync']);
+const LANCEURS = new Set(['spawn', 'spawnSync', 'execFile', 'execFileSync', 'fork']);
+const SHELLS = new Set(['exec', 'execSync']);
+const BASES = new Set(['join', 'resolve', 'dirname', 'normalize', 'fileURLToPath', 'pathToFileURL']);
+
+/**
+ * What a source names or calls beyond its imports (AD-socle-4), from the parser: `litteraux` (every string literal and the
+ * words of a command), `douteux` (a read, run or served call whose path argument is not literal), `construit` (a reference to the build).
+ */
+function lectures(source, fichier) {
+  const genre = /\.tsx$/.test(fichier) ? ts.ScriptKind.TSX : SOURCE_JS.test(fichier) ? ts.ScriptKind.JS : ts.ScriptKind.TS;
+  const sf = ts.createSourceFile(fichier, source, ts.ScriptTarget.Latest, false, genre);
+  const K = ts.SyntaxKind;
+  const litteraux = new Set();
+  const consts = new Map();
+  let douteux = false;
+  let construit = false;
+  const lit = (t) => {
+    litteraux.add(t);
+    if (/\s/.test(t)) for (const m of t.split(/\s+/)) litteraux.add(m.replace(/^['"]|['"]$/g, ''));
+    if (/(^|[\/\s])dist(\/|$|\s)/.test(t) || /\bnpm run build\b/.test(t)) construit = true;
+  };
+  const initialiseurs = (n) => {
+    if (n.kind === K.VariableDeclaration && n.initializer && ts.isIdentifier(n.name)) consts.set(n.name.text, n.initializer);
+    ts.forEachChild(n, initialiseurs);
+  };
+  initialiseurs(sf);
+  const nomAppel = (e) => (ts.isIdentifier(e) ? e.text : ts.isPropertyAccessExpression(e) ? e.name.text : null);
+  const litteral = (e, prof = 0) => {
+    if (!e || prof > 6) return false;
+    if (ts.isStringLiteralLike(e)) return true;
+    if (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isNonNullExpression(e)) return litteral(e.expression, prof + 1);
+    if (ts.isTemplateExpression(e)) return e.templateSpans.every((s) => litteral(s.expression, prof + 1));
+    if (ts.isIdentifier(e)) return ['__dirname', '__filename'].includes(e.text) || (consts.has(e.text) && litteral(consts.get(e.text), prof + 1));
+    if (ts.isPropertyAccessExpression(e)) {
+      if (ts.isMetaProperty(e.expression)) return true; // import.meta.dirname / filename / url
+      if (ts.isIdentifier(e.expression) && e.expression.text === 'process' && ['execPath', 'argv0'].includes(e.name.text)) return true;
+      return false;
+    }
+    if (ts.isBinaryExpression(e) && e.operatorToken.kind === K.PlusToken) return litteral(e.left, prof + 1) && litteral(e.right, prof + 1);
+    if (ts.isNewExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === 'URL') return (e.arguments ?? []).every((a) => litteral(a, prof + 1));
+    if (ts.isCallExpression(e)) {
+      const n = nomAppel(e.expression);
+      if (n === 'cwd') return true;
+      return BASES.has(n) && e.arguments.every((a) => litteral(a, prof + 1));
+    }
+    return false;
+  };
+  const commande = (e) => ts.isStringLiteralLike(e) || (e && ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === 'process');
+  const visiter = (n) => {
+    if (ts.isStringLiteralLike(n)) {
+      const p = n.parent;
+      const specifieur = p && ((ts.isImportDeclaration(p) || ts.isExportDeclaration(p)) && p.moduleSpecifier === n || ts.isExternalModuleReference(p)
+        || (ts.isCallExpression(p) && p.expression.kind === K.ImportKeyword));
+      if (!specifieur) lit(n.text);
+    } else if (ts.isTemplateExpression(n)) {
+      lit(n.head.text);
+      for (const s of n.templateSpans) lit(s.literal.text);
+    } else if (ts.isIdentifier(n) && n.text === 'FRONTEND_DIR') construit = true;
+    else if (ts.isArrayLiteralExpression(n)) {
+      const e = n.elements;
+      for (let i = 0; i + 1 < e.length; i++) if (ts.isStringLiteralLike(e[i]) && e[i].text === 'run' && ts.isStringLiteralLike(e[i + 1]) && e[i + 1].text.startsWith('build')) construit = true;
+    } else if (ts.isCallExpression(n)) {
+      const nom = nomAppel(n.expression);
+      const a = n.arguments[0];
+      if (LECTURES.has(nom) && !litteral(a)) douteux = true;
+      else if (LANCEURS.has(nom) && !commande(a) && !litteral(a)) douteux = true;
+      else if (SHELLS.has(nom) && !litteral(a)) douteux = true;
+    }
+    ts.forEachChild(n, visiter);
+  };
+  visiter(sf);
+  return { litteraux, douteux, construit };
+}
+
+/** The tracked files a literal names: a file, or a folder (every file under it), from the root then from the folder of `depuis`. */
+function fichiersNommes(litteral, depuis, fichiers, dossiers) {
+  const t = litteral.trim();
+  if (t === '' || t.length > 240 || /[\n\r*]/.test(t) || t === '.' || t === '..' || t === '/') return null;
+  const dossier = depuis.split('/').slice(0, -1).join('/');
+  const trouves = new Set();
+  let est_dossier = false;
+  for (const c of [normaliser(t), normaliser(dossier + '/' + t)]) {
+    if (!c) continue;
+    if (fichiers.has(c)) trouves.add(c);
+    const sous = dossiers.get(c);
+    if (sous) { est_dossier = true; sous.forEach((f) => trouves.add(f)); }
+  }
+  return { trouves, dossier: est_dossier };
+}
+
+/**
+ * AD-socle-1 to 6: the test files (`src/`, `frontend/src/`) that the `touches` can reach, sorted; the screen tests are exactly
+ * those `choisirTestsEcran` chooses (AD-socle-2). When in doubt, every test.
+ */
+export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'utf8'), lireBase = () => null) {
+  const ecrans = choisirTestsEcran(touches, fichiers, lire, lireBase);
+  const tous = choisirFichiers(fichiers.filter((f) => f.startsWith('src/') || f.startsWith('frontend/src/')));
+  const horsEcran = tous.filter((f) => !TEST_ECRAN.test(f));
+  const existants = new Set(fichiers);
+  const choisis = new Set(ecrans);
+  const toutJouer = () => horsEcran.forEach((f) => choisis.add(f));
+
+  const dossiers = new Map(); // folder → tracked files under it
+  for (const f of fichiers) {
+    const parts = f.split('/');
+    for (let i = 1; i < parts.length; i++) {
+      const d = parts.slice(0, i).join('/');
+      if (!dossiers.has(d)) dossiers.set(d, new Set());
+      dossiers.get(d).add(f);
+    }
+  }
+  const construits = fichiers.filter((f) => !f.endsWith('.test.ts') && (f.startsWith('src/') || f.startsWith('frontend/') || f.startsWith('rust/') || CONFIG_BUILD.test(f)));
+  const { analyse, cible } = outilsModules(fichiers, lire);
+  const modulesConnus = new Set(fichiers.map((f) => MODULE_RUST.exec(f)?.[1]).filter(Boolean).map(nomDeModule));
+  const aretes = new Map();
+  const aretesDe = (f) => {
+    if (aretes.has(f)) return aretes.get(f);
+    const r = { vers: new Set(), lus: new Set(), douteux: false, construit: false };
+    aretes.set(f, r);
+    if (/\.css$/.test(f)) {
+      for (const m of lire(f).matchAll(/@import\s+(?:url\(\s*)?['"]([^'"]+)['"]/g)) { const t = resoudreImport(m[1], f, existants) ?? resoudreImport('./' + m[1], f, existants); if (t) r.vers.add(t); }
+      return r;
+    }
+    if (!SOURCE.test(f)) return r;
+    const a = analyse(f);
+    for (const i of a.imports) { const t = cible(i.spec, f); if (t) r.vers.add(t); }
+    for (const x of a.reexports) { if (x.type) continue; const t = cible(x.spec, f); if (t) r.vers.add(t); }
+    for (const g of a.globs) for (const t of fichiersDuGlob(g.motifs, f, fichiers)) r.vers.add(t);
+    for (const w of noeudsWasm(f, a, modulesConnus)) r.vers.add(w);
+    const l = lectures(lire(f), f);
+    let explique = false;
+    for (const t of l.litteraux) {
+      const n = fichiersNommes(t, f, existants, dossiers);
+      if (!n) continue;
+      if (n.dossier) explique = true;
+      n.trouves.forEach((x) => { if (x !== f) r.lus.add(x); });
+    }
+    // The application's own sources read volumes at run time (data dirs, uploads): that is not a read of the repository, and
+    // counting it would put every test in doubt. The doubt is that of what a test, its harness and the scripts read.
+    const applicatif = (f.startsWith('src/') || f.startsWith('frontend/src/')) && !f.endsWith('.test.ts') && !f.startsWith('src/e2e/') && !f.startsWith('src/scripts-tests/');
+    r.douteux = l.douteux && !explique && !applicatif;
+    r.construit = l.construit && !applicatif; // the test or its harness serves the build; the application merely knows where it is
+    return r;
+  };
+  const atteinte = (test) => {
+    const vus = new Set([test]);
+    const pile = [test];
+    let douteux = false, construit = false;
+    while (pile.length) {
+      const f = pile.pop();
+      const a = f.startsWith('wasm:') ? { vers: [], lus: [], douteux: false, construit: false } : aretesDe(f);
+      douteux ||= a.douteux;
+      if (a.construit && !construit) { construit = true; for (const c of construits) if (!vus.has(c)) { vus.add(c); pile.push(c); } }
+      for (const v of a.vers) if (!vus.has(v)) { vus.add(v); pile.push(v); }
+      // A test file read as data is a leaf: what it reads itself is its own business.
+      for (const v of a.lus) if (!vus.has(v)) { vus.add(v); if (!v.endsWith('.test.ts')) pile.push(v); }
+    }
+    return { vus, douteux, construit };
+  };
+  const portees = new Map(tous.map((t) => [t, atteinte(t)]));
+  const placees = new Set();
+  for (const p of portees.values()) p.vus.forEach((f) => placees.add(f));
+  const { graphe, ecartes } = lireGraphe(fichiers, lire);
+  for (const v of graphe.values()) v.forEach((f) => placees.add(f));
+  ecartes.forEach((f) => placees.add(f));
+  // AD-socle-3: a file only imported as a type is erased by the build, no test reaches it, and it is no unknown path either.
+  for (const f of fichiers) {
+    if (!SOURCE.test(f)) continue;
+    for (const spec of analyse(f).types) { const t = cible(spec, f); if (t) placees.add(t); }
+  }
+  const douteux = horsEcran.filter((t) => portees.get(t).douteux);
+
+  for (const f of touches) {
+    const test = f.endsWith('.test.ts');
+    if (!existants.has(f)) { // AD-socle-6: the reach of a deleted file cannot be read from the head
+      if (test || estDoc(f)) continue;
+      toutJouer();
+      continue;
+    }
+    if (estTest(f) && !TEST_ECRAN.test(f)) choisis.add(f);
+    let sans = false;
+    if (PREPARE(f)) { toutJouer(); continue; }
+    if (/(^|\/)package\.json$/.test(f)) {
+      const avant = lireBase(f), apres = lire(f);
+      if (f === 'package.json' && avant != null && apres != null && packageSans(avant, apres)) sans = true;
+      else { toutJouer(); continue; }
+    }
+    const noeud = MODULE_RUST.exec(f);
+    const atteint = (vus) => vus.has(f) || (noeud ? vus.has(`wasm:${nomDeModule(noeud[1])}`) : CARGO.includes(f) && [...vus].some((v) => v.startsWith('wasm:')));
+    for (const t of horsEcran) if (atteint(portees.get(t).vus)) choisis.add(t);
+    if (!estDoc(f)) douteux.forEach((t) => choisis.add(t));
+    if (placees.has(f) || test || sans || estDoc(f) || f.startsWith('rust/')) continue;
+    if (noeud || CARGO.includes(f)) continue;
+    toutJouer(); // a path no rule places: when in doubt, we play
+  }
+  return [...choisis].sort();
+}
+
+// CLI: node scripts/niveaux-tests.mjs --liste ecrans|fiche|socle <base>
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [drapeau, niveau, base] = process.argv.slice(2);
-  if (drapeau !== '--liste' || !['ecrans', 'fiche'].includes(niveau) || !base) {
-    console.error('Usage: node scripts/niveaux-tests.mjs --liste ecrans|fiche <base>');
+  if (drapeau !== '--liste' || !['ecrans', 'fiche', 'socle'].includes(niveau) || !base) {
+    console.error('Usage: node scripts/niveaux-tests.mjs --liste ecrans|fiche|socle <base>');
     process.exit(2);
   }
   const git = (...a) => {
@@ -846,13 +1063,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (r.status !== 0) { console.error(`git ${a.join(' ')} failed: ${(r.stderr || '').trim()}`); process.exit(2); }
     return r.stdout.split('\n').filter(Boolean);
   };
-  const touches = git('diff', '--name-only', base, 'HEAD');
+  // The socle reads a rename as a deletion and an addition: the old path is a removed file (AD-socle-6).
+  const touches = git('diff', '--name-only', ...(niveau === 'socle' ? ['--no-renames'] : []), base, 'HEAD');
   const fichiers = git('ls-files');
   try {
-    const choisis = choisirNiveau(niveau, touches, fichiers, (f) => readFileSync(f, 'utf8'), (f) => {
+    const lireBase = (f) => {
       const r = spawnSync('git', ['show', `${base}:${f}`], { encoding: 'utf8', maxBuffer: 1 << 28 });
       return r.status === 0 ? r.stdout : null;
-    });
+    };
+    const lireTete = (f) => readFileSync(f, 'utf8');
+    const choisis = niveau === 'socle' ? choisirSocle(touches, fichiers, lireTete, lireBase) : choisirNiveau(niveau, touches, fichiers, lireTete, lireBase);
     if (choisis.length) console.log(choisis.join('\n'));
   } catch (e) {
     console.error(e.message);
