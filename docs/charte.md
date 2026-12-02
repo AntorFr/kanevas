@@ -296,9 +296,11 @@ For each: **V** visual, **C** behavioural. All have the focus ring (2 px `--focu
   `--accent-fond` halo. A section's textarea keeps the reading typography (Newsreader
   18 px) on `--surface`, bordered by `--accent` with a halo, footer « 313 / 100 000 », keyboard help,
   « Annuler », « Enregistrer ». Checkbox: 16 px, outline `--bord-champ`; checked in `--mj`
-  for « Secrète (MJ seul) », in `--accent` for the search filter « sous-lieux compris ».
+  for « Secrète (MJ seul) », in `--accent` for the search filter « sous-lieux compris » and for the token permissions of E-23. `Case` takes an optional `detail` (kanevas-jeton-unique): a 12 px `--texte-3` line under the 13 px label, inside the `<label>` (clickable, part of the accessible name); without it the output is unchanged.
 - C: a visible label linked to the field; the error appears beneath in `--danger` with
   « Erreur : » before it, linked by `aria-describedby`; input is never lost on failure.
+- *Variants of the ship designer's « Visée » rows (`kanevas-concepteur-vaisseaux-cibles`, guardian's verdict, no new token or component):* the list form repeated once per installation of a modification line, labelled « Visée 1 », « Visée 2 » (« Visée » alone for one installation), options grouped by a native `optgroup`; the alert of a row (`.vx-alerte`, blocking or watch) sits **under the row it concerns** and is linked to its select by `aria-describedby` (`aria-invalid` alone is not enough); the muted help line (`.vx-sous` style, 12 px `--texte-3`) is the one shared muted line of the workshop.
+- *The workshop's numeric stepper `Equipage` and its two variants (`kanevas-concepteur-vaisseaux-mods-livre`, guardian's verdict, no new token or component):* `maximum` follows a value that may change (« Intégrées à la coque » takes the line's quantity; the value clamps down with it) and `minimum` (0 by default) lets a field be signed (« Modificateurs Int + Con », −10 to 10): the field is then a text input that accepts the typographic « − » (or a hyphen) and shows « − »; its refusal line reads « un nombre entier de −10 à 10 ». The label sits above, « sur n » beside the control; at 390 px they stack. Never a second `.vx-stepper` (the quantity's).
 
 **Navigation item.**
 - V: 30 px (40 on phones), radius `--rayon-item`, 16 px `--texte-3` icon and 13 px
@@ -323,13 +325,19 @@ For each: **V** visual, **C** behavioural. All have the focus ring (2 px `--focu
   Joueur : vous voyez ce que voit un joueur. »
 - C: `role="radiogroup"`, two `role="radio"`; ← → switch; the banner is `role="status"`.
 
-**Segments** (an exclusive choice among a few: the galaxy system « Taille », E-21; `frontend/src/ui/segments.tsx`).
+**Segments** (an exclusive choice among a few; `frontend/src/ui/segments.tsx`; the galaxy system « Taille » of E-21 is now a `Curseur`, no longer a `Segments`).
 - V: the segments sit on a `--surface-2` background, radius `--rayon-champ`, each at least 44 px high; the checked one
   on `--accent` / `--sur-accent`; the legend above, `--texte-2` 13 px. Disabled: 45 % opacity.
 - C: `role="radiogroup"` labelled by the legend, one `role="radio"` per segment with `aria-checked`; a single tab stop
   (the checked segment); ← → ↑ ↓ move and select, wrapping around.
 - *`mj` variant* (`variante="mj"`, the GM's « Déplacer » three-frame choice): the checked segment on `--mj-fond` / `--mj` inset-bordered by `--mj-bord`, instead of the accent.
 
+
+**ApercuEtoile** (the star of a system as the galaxy map draws it: E-21's system dialogue at 40 px and its panel at 56 px; `frontend/src/ui/apercu-etoile.tsx`, `kanevas-carte-rendu-galaxie-systemes`).
+- V: an SVG disc on `--surface-2`, radius from `rayonEtoile(taille)` (the map's own function), filled with the free colour if set, else the colour of the class (a datum of the core, `classes_etoile()`, like a free colour: no token), outlined 1 px `--texte-3` so a pale star stays visible on the light ground. No hexadecimal in the component. No animation; redrawn live while the slider moves.
+- C: `aria-hidden="true"` in the dialogue (the « Classe » field says it); in the panel `role="img"` with `aria-label` « Étoile de classe <label> », colour never saying it alone. A Player gets it in the panel only.
+- Contrast: the outline against `--surface-2` is measured with `contraste.py` in both themes before the screen is built (task `-ecran`).
+**ChampCouleur — optional variant** (`frontend/src/ui/champ-couleur.tsx`): an empty value is valid when the field is optional; a ghost `Bouton` « Effacer la couleur » shows when it holds a value; the server's `champ: couleur` refusal goes through `erreur`. **Curseur** also serves E-21 (size, `pas` 0.01, `affichage`).
 **Conversion line** (`LigneConversion`, `frontend/src/ui/composants.tsx`; the « = Orbite 4 · 7 h » line under the « Déplacer » fields).
 - V: 13 px `--texte-2`, tabular figures, one line; « = — » while the entry is not valid.
 - C: `aria-live="polite"`; each field of the form points to it with `aria-describedby`. Its text comes from `texteConversion` (`ui/glisser.ts`).
@@ -375,6 +383,10 @@ For each: **V** visual, **C** behavioural. All have the focus ring (2 px `--focu
   connection `--danger` on `--danger-fond` with `wifi-off`; stub mode `--mj` on `--mj-fond`.
 - C: `role="status"`, not dismissible; exact text in `docs/ecrans.md`. Lost connection: every
   write action is disabled (`aria-disabled`, 45 %).
+
+**System element banner** (`BandeauElement`, `frontend/src/ecrans/fiche/bandeau-element.tsx`, E-9, `kanevas-systemes-jeu`; guardian verdict).
+- V: a strip under the sheet header, before the first section, in the page and not sticky (the `Banner` above is an application state, full width under the top bar). `--accent-fond` background, `--accent-texte` text 13 px, `--bord` border on four sides, `Eye` icon 14 px (`lucide-react`), no tint of meaning: the word « lecture seule » carries the state. The system's name is a link to E-15 for who reads it. An actions zone on the right stays empty in `elements`; `surcharge` puts « Personnaliser pour cet univers » (small neutral `Button`) and the « Personnalisé » pill (`accent`) there, in components of its own.
+- C: `role="status"`, text « Élément de <système> — lecture seule », not dismissible; actions follow the text in tab order; under 760 px the strip stacks under the text; no animation. Absent in the system's own space for a GM of the system.
 
 **Assistant panel** (E-12, `kanevas-assistant-membre`).
 - V: an **inverted** floating « Demander à Kanevas » button (`--texte` on `--fond`, see “Deliberate
@@ -443,7 +455,8 @@ For each: **V** visual, **C** behavioural. All have the focus ring (2 px `--focu
   to its sheet, at least 24 px high. Only adventure fields returned by the server appear.
   A deleted adventure is plain text for the GM; a hidden one leaves no placeholder or
   separator. Dates use a semantic `time` element. Without the adventure option (E-9 block),
-  the same row keeps only its title, author and date.
+  the same row keeps only its title, author and date; the block of an adventure's sheet turns the option on for the
+  rows of a scenario only (`cr.campagneId` differs from the sheet's id), the adventure's own rows staying without a pill.
 
 **Adventure sheet blocks** (`fiche/blocs-fiche/`, E-9, AD-124).
 - Visual: the compact panels of `e09-aventure.html`, `--surface` and `--bord`,
@@ -497,10 +510,25 @@ instead of an image.
 - **Side panel** (`ui/panneau-lateral.tsx`, promoted from `.med-panneau` of `ecrans/mediatheque.tsx`, reused by E-19 and E-25). V: 300 px, `--surface`, `--bord` left rule, icon label and « Fermer » header; full-screen sheet on a phone. C: named `aside`, Esc closes and returns the focus to the card.
 - **Variants added**: `Segments` « count » (a `--texte-3` number after the label); `Alerte` `avertissement` in a **neutral** tint (amber means « GM only »); the attachment thumbnail with an editable caption (E-26 reference images).
 **System map** (E-23, `kanevas-carte-spatiale-carte`; verdict of the gardien).
-- V: a `<canvas>` on `--ciel` (new token: `#0b0b10`→`#17182a` gradient, the same in both themes, a space stays dark), orbit rings in `--ciel-trait` (1 px, low alpha), hours 12 and 3 in `--texte-3`, selected body ringed in `--accent`, transition circle and exits dotted `--accent`; labels in `--texte` over a `--ciel-halo` shadow (new token), 12 px; frame radius `--rayon-panneau`, border `--bord`. Panel at the right (320 px), below the map at 390 px (`Panneau`, `Bouton`, `Pastille`, `Case`, `BoutonIcone` as they are).
+- V: a `<canvas>` on `--ciel` (new token: `#0b0b10`→`#17182a` gradient, the same in both themes, a space stays dark), orbit rings in `--ciel-trait` (1 px, low alpha), the twelve hour marks on the transition circle (ticks `--ciel-trait`, numbers `--texte-3`, `kanevas-carte-rendu-habillage-ciel`), selected body ringed in `--accent`, transition zone a halo of `--accent` (gradient to a low alpha, dotted edge, legend « Zone de transition »), each exit an arrow filled by the colour of its route (`--route-*`, below) with a `--ciel` outline; labels in `--texte` over a `--ciel-halo` shadow (new token), 12 px; frame radius `--rayon-panneau`, border `--bord`. Panel at the right (320 px), below the map at 390 px (`Panneau`, `Bouton`, `Pastille`, `Case`, `BoutonIcone` as they are).
 - C: every body is a keyboard target (Tab, Enter opens the panel, `aria-label` name, type, place); the canvas is `role="application"` and points to the list, its text alternative and fallback; drag to pan, wheel / pinch / « + » « − » to zoom, « Recentrer »; no zoom animation under `prefers-reduced-motion`; labels never overlap (move, shorten, collapse).
 - *Drag gesture* (GM outside player mode; constants and rules in `frontend/src/ui/glisser.ts`): mouse — drag a body, it follows the pointer without snapping, release writes. Touch — a press of 300 ms (`APPUI_LONG_MS`) then drag moves the body; a plain drag always pans the view. Keyboard, the second path: on a selected body ← → move the hour and ↑ ↓ the orbit by 0.25, Shift ×4; presses are sent once, 600 ms after the last, and the live region announces « <nom> déplacé ». While the request is in flight the body is dimmed by opacity (never a colour) and reads « Enregistrement… »; on an error or a refusal it returns to its place. A moon moves around its planet, a planet takes its moons along.
+- **Jump points** (`kanevas-carte-rendu-habillage-sorties`; verdict of the gardien, 2026-11-23). Existing: `.cs-sortie` becomes a 14 × 12 px filled arrow (hit area 24 px, 44 px with a coarse pointer, `--focus` ring kept), its label `.cs-etiquette.sortie` in `--texte` over `--ciel-halo`, the legend in the zone label style (`--texte-2` italic); nothing new in `frontend/src/ui`. New tokens, declared in `:root`, `[data-theme="light"]` and `.cs-ciel` (the sky imposes the dark values in both themes): `--route-public` `#5ad1c4`, `--route-private` `#efe27a`, `--route-pirate` `#ff6b6b`, `--route-autre` `#a6a7b0` (no type or any other text; neutral); outside the sky, light theme, for `-zones-routes`: `#0b7a70`, `#7d6a00`, `#c0332b`, `#4a4c58` (to be measured again on the galaxy's real ground). Contrast of each on `--ciel` / `--ciel-lueur` (non-text 3:1): public 10.61 / 9.46, private 14.80 / 13.19, pirate 7.08 / 6.30, autre 8.20 / 7.31 (on a white surface: 5.21, 5.34, 5.60, 8.52). The hues are close to each other (pirate/public 1.50:1), so the type is **never carried by hue alone**: it is in the `aria-label` and the `title` of the arrow.
 - New tokens `--ciel`, `--ciel-trait`, `--ciel-halo`: contrasts of `--texte-3` and the label over `--ciel` measured with `contraste.py` in both themes before the screen is built.
+
+**Zones and routes of the galaxy** (E-21, `kanevas-carte-rendu-zones-routes`; verdict of the gardien, 2026-11-23). Existing: the « Zones » command (`Segments`, default variant, never `mj`: every reader uses it; « Par défaut » / « Toutes » / « Aucune »), the zone form's « Affichée à l'ouverture de la carte » (`Interrupteur`, GM only), `Champ`, `Bouton`, the legend (`Bouton` with `aria-expanded` and the `.gx-legende` list, which gains four type lines and the « MJ seul » mark: content, not a component). New, by path: `frontend/src/outils/swn/galaxie/galaxie.css`, `zones-style.ts`, `zones-affichage.ts` (logic, not components).
+- **Zone tints**: each of the six names of `COULEURS` sets a **fill and an outline**, by token only: `accent` `--accent-fond` / `--accent`, `table` `--table-fond` / `--table`, `ambre` `--mj-fond` / `--mj`, `danger` `--danger-fond` / `--danger`, and two **new tokens**, `--neutre-fond` and `--clair-fond` (a value per theme, declared in `tokens.css`; outlines `--texte-3` and `--texte`); any other text is `neutre`. A secret zone keeps its `--mj-trame` hatching, the chosen zone its `--focus` outline. Each outline reaches 3:1 on the galaxy's ground in both themes (measured with `contraste.py` at the build, the values in this entry); the tint never carries identity alone, the name is inside the zone.
+- **Route strokes**: the colour is `--route-public|private|pirate|autre` declared by `-habillage-sorties` (**not declared again here**; the light-theme values written there are measured again on the galaxy's ground by this slice, ≥ 3:1); the pattern says the type (public solid, private dotted `2 5`, pirate long dash `10 6`, autre thin solid), the `<title>` and the legend too; a GM-only route adds the dash-dot `10 4 2 4` and the word « MJ seul », independent of the type and of the hue. The invisible touch band (18 px) stays.
+- **Legend**: one 24 px segment per type reproducing `STYLE_ROUTE` exactly, one dash-dot segment « MJ seul »; `aria-hidden` marks, readable text, no per-colour legend of zones.
+- On a phone (< 760 px) the toolbar with « Zones » stacks under the map's title as the rest of the toolbar does.
+
+**Sky of a system** (`kanevas-carte-rendu-habillage-ciel`, B-115, E-23; verdict of the gardien: six new tokens `--ciel-etoile`, `--ciel-gaz`, `--ciel-roche`, `--ciel-roche-sombre`, `--ciel-metal`, `--ciel-glace`, no component; `--ciel-or` is the comets', `--ciel-lueur` an earlier one).
+- V: new tokens, the same in both themes (a space stays dark), contrasts over `--ciel` measured by `frontend/src/ui/contraste-ciel.test.ts` (the repository holds no `contraste.py`; threshold 3:1; decorative, outside 1.4.11, but kept): `--ciel-etoile` `#e6e8ff` (16,22:1, the neutral star), `--ciel-gaz` `#8a8fb8` (6,27:1; neutral gas, drawn at 20 to 44 % alpha at the centre of a puff), `--ciel-roche` `#8a7f72` (5,01:1), `--ciel-roche-sombre` `#6b6459` (3,36:1; `#4f4a58` fell to 2,29:1: not that one), `--ciel-metal` `#aab3c4` (9,31:1), `--ciel-glace` `#bfe3f2` (14,48:1). A material is a token, an unknown material takes `--ciel-roche`; the **`voile` and a cloud's `brume` are data** (`#rrggbb` of the GM), never tokens (AD-rendu-6). The canvas reads the tokens with `getComputedStyle` on `.cs-ciel` with the others. Grains 0,4 to 1,6 px, stars 0,4 to 1,4 px, rocks 1,5 to 4 px: constants in pixels, never multiplied by the zoom. Hour marks: ticks `--ciel-trait` (8 px, 14 px at 12, 3, 6, 9), numbers `--texte-3` (5,89:1 on `--ciel`, threshold 4,5:1).
+- C: everything of the sky is decorative (not a target, not in the tab order, no text, no announcement); nothing moves under reduced motion. A material is never information (the panel and the lists say what a formation is). To measure at build: the gas over the wash of a `voile`.
+
+**Comets** (`kanevas-carte-rendu-cometes`, B-116, E-23; verdict of the gardien: one new token, no component).
+- V: the chosen comet's trajectory is a **2 px continuous** line in `--ciel-or` (new token, `#f2c36b` in both themes, a space stays dark: 11,96:1 on `#0b0b10` and 10,66:1 on `#17182a`, threshold 3:1 for non-text, measured with `contraste.py`); the other comets' trajectories are 1 px dashed `--ciel-trait` (existing). `--ciel-or` is not `--element-ambre` (`#f2a33c`, an element ring) nor `--mj*` (« GM only »): the line is told apart by its stroke, never by colour alone. The tail is the picture's own, turned and faded; the coma (12 px radius, 24 px across, the aspect's `couleur`) shows when the picture is under 24 px, the head is never under 4 px; every size is a constant in pixels or orbit units (the coma's 12 px radius is a literal of the canvas pass), never multiplied by the zoom. Token read by `lireTokens` with `--accent` and `--ciel-trait`.
+- C: the trajectory is decorative (not a target, not in the tab order); the text alternative of the map says « Trajectoire de <nom> affichée » when a comet is chosen. No animation.
 
 **Body illustration** (panel, dialog, map sprite).
 - V: a 4/3 frame in the panel (`--bord`, radius `--rayon-champ`), the image `role="img"` with `aria-label` « Illustration de <nom>, <type> »; blurred low-resolution version first (never a flat disc), the sharp one in a 160 ms (`--duree`) fade; unavailable: the blurred version stays with « Illustration indisponible. » and « Réessayer » below (`Alerte` with action).
@@ -539,6 +567,13 @@ Existing, taken as they are: `Interrupteur` for « Suivre le MJ » (floating pil
   line, lines separated by `--bord`; name 14 px `--texte`; the choice wraps under the name on a phone. C: one line = one
   radiogroup labelled by the universe name; a universe the account left keeps its line, followed by « (plus membre) » in `--texte-3`; a
   refusal (« Choisissez au moins un univers. ») in `--danger`, tied to the list by `aria-describedby`.
+- **`kanevas-systemes-jeu-api` — variants of the two above, no new component, no token (verdict of the design-system guardian, 2026-11-22).** *Liste d'accès*, used for the
+  block « Systèmes de jeu » of E-23: (1) the list takes **its own set of options per call** (« — » / « Lecture » / « Écriture » for a system, where `TOUS` is hard-wired to
+  « Lecture + écriture »); (2) a line carries `ecritureOfferte` (the third choice exists on that line only: two choices on a line where the account is a reader); (3) the suffix of a
+  line the account left is a prop (`libelleAbsent`: « (plus lecteur) » for a system, « (plus membre) » for a universe); (4) the role pill is passed by the caller (`Pastille`
+  `mj` / `table` with « MJ du système » / « Lecteur »; `PastilleRole` stays « MJ » / « Joueur »); (5) a refusal can be tied to **one line** (message under the line, `aria-describedby` on that
+  line's group) as well as to the whole list. Loading: two lines of the `.squelette` class; load error: the box's `.alerte` with a « Réessayer » `Bouton`. *Ligne de jeton*: the
+  accesses may be two lines, the second (« Systèmes : … ») in `--texte-3` 13 px. `liste-acces.tsx`, `choix-segmente.tsx`, `ligne-jeton.tsx` and `jetons.css` are the files concerned.
 - **Ligne de jeton** (`frontend/src/ui/ligne-jeton.tsx`, with `ListeJetons`; named object + meta + actions revealed on hover; class `ligne-jeton`, **not** `.jeton`, which is the relation-target pill
   of `ui.css`). V: frame `--rayon-panneau`, inner `--bord` line; line 60 px min, `--rayon-champ`, hover and focus-within `--surface-2`; icon disc
   28 px `--surface-2` (inactive: transparent, `--texte-3`); name 14 px 500 on one line, cut with a tooltip (inactive `--texte-2`); accesses 13 px
@@ -551,8 +586,10 @@ Existing, taken as they are: `Interrupteur` for « Suivre le MJ » (floating pil
   `aria-label` and a toast; never copied by itself.
 - **Pastille** gains the *sens* `accent` (`--accent-texte` on `--accent-fond`, icon and word): « Modifié par l'admin ». « Révoqué » and « Révoqué par l'admin » are
   `danger`, « Expiré » `neutre`. Contrast of `--danger` on `--danger-fond` and of `--accent-texte` on `--accent-fond` in a 22 px pill measured in both themes (`contraste.py`, § 5).
+- **Pastille « système »** (`kanevas-systemes-jeu-recherche`): the `neutre` *sens* with the icon `Dices` and the system's name marks an element of the game system on a result row (E-17) and a card (E-8); « Personnalisé » (`MarquePersonnalise`: `accent`, icon `Layers`) marks its copy. The filter « Masquer les éléments du système » is a checkbox, same spec as « sous-lieux compris » (a filter, never the `Interrupteur`, which is for saved settings). Empty filtered result: text in `--texte-2` and a ghost `Bouton` with `eye`. No token added.
 - **Fenêtre** (`Fenetre` in `frontend/src/ui/composants.tsx`) gains a *large* variant (560 px, scrolling inside itself) and a *locked* property (neither Esc nor the veil closes it while a value is
   shown — E-23).
+- **Customisation mark** (`kanevas-systemes-jeu-surcharge`, `MarquePersonnalise` under `frontend/src/ecrans/fiche/`, no new component of `ui/`): the `Pastille` of *sens* `accent` « Personnalisé » with a 12 px Lucide icon beside the sheet's title; the confirmations of a return or a detachment are `BoiteDialogue` danger with the 36 px icon pastille and a body that scrolls under 760 px; no new token.
 
 ## 5. Thresholds
 
@@ -636,3 +673,5 @@ Tokens marked *(new)* are added without changing anything existing.
 - V: the tokens of `Toast` (`--surface`, `--ombre-flottant`, radius `--rayon-champ`, 40 px, icon `circle-check` in `--table`, 13 px text); between the text and « Fermer », an action in `--accent-texte`, 13 px, weight 500, underlined on hover and focus, target at least 24 px, ring `--focus`; at 390 px full width minus the assistant button, the text wraps on two lines before the action is cut.
 - C: `ToastInfo.action?: {libelle; href | onClick}` and `useToasts().toast(texte, action?)`; the action is a real link or button reachable by keyboard; a toast with an action does not fade after 4 s but stays while the pointer or focus is on it, or until « Fermer » (WCAG 2.2.1); announced in the `role="status"` region, never takes the focus; no motion under `prefers-reduced-motion`. A failure is never a toast (`Alerte` with action).
 - Inventory by path: `CadreBlocFiche` lives in `frontend/src/ecrans/fiche/bloc-fiche.tsx` (not in `ui/`) and frames « Sur la carte spatiale ».
+
+**Star class colours are data, not tokens** (`kanevas-carte-rendu-galaxie-systemes`, verdict of the gardien): the seven colours of `classes_etoile()` (`docs/donnees.md`) belong to the core, as a system's free `couleur` belongs to its row; a star keeps its colour in both themes and is outlined 1 px `--texte-3`. No hexadecimal of a class in `frontend/`.

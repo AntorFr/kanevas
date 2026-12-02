@@ -47,7 +47,11 @@ export interface StockageCatalogue {
   effacer(db: Db, cible: CibleCatalogue): void;
 }
 /** What a nature may check beyond its own schema: whether another element is known at the import's level (V-10). */
-export interface ContexteVerification { existe(nature: string, cle: string): boolean }
+export interface ContexteVerification {
+  existe(nature: string, cle: string): boolean
+  /** The data of an element known at the import's level (the file's valid ones first), `null` when unknown. */
+  donnees(nature: string, cle: string): Record<string, unknown> | null
+}
 export interface DeclarationCatalogue {
   natures: { nom: string; libelle: string; libellePluriel: string;
     schema: z.ZodObject; resume(donnees: Record<string, unknown>): string }[];
@@ -59,6 +63,8 @@ export interface DeclarationCatalogue {
   verifier?(nature: string, donnees: Record<string, unknown>, ctx: ContexteVerification): { champ: string; raison: string } | null;
   /** The part of a valid element the storage keeps; the replay compares this form with the stored one. Left out: all of it. */
   conserve?(nature: string, donnees: Record<string, unknown>): Record<string, unknown>;
+  /** The fields of a file's element as the schema reads them: a default one effect states for its own lines (absent = 0). Left out: as written. */
+  preparer?(nature: string, champs: Record<string, unknown>): Record<string, unknown>;
 }
 /** Where a tool's data are counted and erased: one universe, or one system's shared level (D-1). */
 export type Portee = { niveau: 'univers'; universId: number } | { niveau: 'systeme'; systemeId: number };
@@ -167,6 +173,8 @@ export type DeclarationOutil = DeclarationCarte | DeclarationGenerateur | Declar
 export interface DeclarationModule {
   nom: string;
   libelle: string;
+  /** Only the trial module sets it: offered under `KANEVAS_STUB=1` or `NODE_ENV=test`, never in a real deployment. */
+  reserveBouchon?: true;
   reglagesCommuns: Reglages;
   outils: DeclarationOutil[];
   routes?(app: FastifyInstance, garde: (cle: string) => preHandlerHookHandler): void | Promise<void>;
@@ -197,7 +205,7 @@ const reglages = z.record(z.string().min(1), z.strictObject({
 }));
 const fonction = z.custom<(...args: never[]) => unknown>((v) => typeof v === 'function');
 const declaration = z.strictObject({
-  nom: z.string().regex(/^[a-z][a-z0-9-]*$/), libelle: z.string().min(1), reglagesCommuns: reglages,
+  nom: z.string().regex(/^[a-z][a-z0-9-]*$/), libelle: z.string().min(1), reserveBouchon: z.literal(true).optional(), reglagesCommuns: reglages,
   outils: z.array(z.strictObject({
     cle: z.string(), libelle: z.string().min(1), description: z.string(),
     type: z.enum(['carte', 'generateur', 'aide']),
@@ -214,6 +222,7 @@ const declaration = z.strictObject({
         poserMasque: fonction, retraits: fonction, poserRetrait: fonction, compter: fonction, effacer: fonction }),
       verifier: fonction.optional(),
       conserve: fonction.optional(),
+      preparer: fonction.optional(),
     }).optional(),
     donnees: z.strictObject({ compter: fonction, effacer: fonction, utilisations: fonction.optional() }).optional(),
     importation: z.strictObject({
@@ -271,7 +280,7 @@ export function verifierDeclaration(module: DeclarationModule): void {
     }
     if (outil.importation) {
       const noms = outil.importation.natures.map((n) => n.nom);
-      if (new Set(noms).size !== noms.length) throw new Error('Duplicate importation nature.');
+      if (new Set(noms).size !== noms.length || noms.some((n) => outil.catalogue?.natures.some((c) => c.nom === n))) throw new Error('Duplicate importation nature.');
     }
     verifierReglages(outil.reglages);
     outils.set(outil.cle, outil);

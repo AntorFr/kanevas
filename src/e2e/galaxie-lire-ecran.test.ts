@@ -207,8 +207,10 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     assert.ok(await a.page.locator('.gx-route.privee').count() >= 1, 'route privée en tirets');
     assert.equal(await a.page.locator('.gx-route.privee line').first().getAttribute('stroke-dasharray') !== null, true);
     const mj = await texte(a.page);
-    assert.match(mj, /Privée/);
-    assert.match(mj, /Secret/);
+    assert.match(mj, /MJ seul/, 'la route non publique porte « MJ seul » (B-118)');
+    assert.ok(!/Privée/.test(mj), 'plus « Privée »');
+    // the zone's name is kept only when it fits its polygon (AD-zonesroutes-4): the secret zone is asked by its drawing
+    assert.ok(await a.page.locator('g.gx-zone.secrete').count() >= 1, 'zone secrète dessinée');
     await a.page.getByLabel('Rechercher un système', { exact: true }).first().fill('fant');
     await a.page.locator('.gx-recherche').getByRole('button', { name: 'Station fantôme' }).waitFor();
     await calculer(a.page, 'Port-Sel', 'Hesper', '2');
@@ -385,7 +387,7 @@ describe('E-10, droits retirés, trajet sans chemin et nom long', { skip: skipBr
     sql((db) => {
       const g = db.prepare("SELECT galaxie_id, univers_id, id FROM swn_systemes WHERE cle = 'port-sel'").get() as Any;
       db.prepare("UPDATE swn_systemes SET nom = ? WHERE cle = 'hesper'").run(LONG);
-      const r = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, secret) VALUES (?, ?, 'lointain', 'Lointain', 9, -2, 2, 0)").run(g.galaxie_id, g.univers_id);
+      const r = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, secret) VALUES (?, ?, 'lointain', 'Lointain', 9, -2, 0.45, 0)").run(g.galaxie_id, g.univers_id);
       db.prepare('INSERT INTO swn_routes (galaxie_id, univers_id, depuis_id, vers_id, publique, longueur) VALUES (?, ?, ?, ?, 1, 12)')
         .run(g.galaxie_id, g.univers_id, g.id, r.lastInsertRowid);
     });

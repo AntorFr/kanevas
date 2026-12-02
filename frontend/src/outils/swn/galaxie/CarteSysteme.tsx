@@ -6,8 +6,11 @@ import { lire, useConnexionPerdue } from '../../../api';
 import { chargerModule } from '../../../wasm/charger';
 import { Alerte, Bouton, BoutonIcone, Case, useToasts } from '../../../ui';
 import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser';
-import { centresNuage, coteDemande, disposer, grainsAnneau, placeApresPas, placeDepuisPoint, PORTEE_COURONNE, queuesComete, rayonOrbite, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
+import { reperesDHeure, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, dimensionsCorps, disposer, orbitesAstres, placeApresPas, placeDepuisPoint, COTE_COURONNE_PX, PORTEE_COURONNE, queueDeComete, queuesComete, RAYON_MIN_PX, RAYON_TETE_MIN_PX, rayonOrbite, trajectoireDeComete, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
+import { dessinerCeinture, dessinerFond, dessinerNuage, lireJetonsCiel } from './ciel-dessin';
+import { typeDeRoute, type FamilleRoute } from './type-route';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
+import { chargerClasses, cleSprite, eclairages, type Eclairage } from './lumiere-corps';
 import { placerEtiquettes, type CorpsEtiquette, type EtiquettePlacee, type Obstacle } from './etiquettes';
 import { lireEchecEdition, useEdition, type EchecEdition } from './Edition';
 import { COTE_MARQUE, placerMarques } from './elements-geometrie';
@@ -21,6 +24,14 @@ export const ZOOM_MAX = 4;
 const PAS = 1.5;
 const POLICE = '12px';
 const HAUTEUR_ETIQUETTE = 15;
+/** A jump arrow's disc for the labels (it is 14 × 12 px) and the longest name a jump label carries. */
+const RAYON_FLECHE = 9;
+// Room kept round the fitted view when the transition dominates, so the hour marks and the exit labels stay inside the sky.
+const RESERVE_TRANSITION_PX = 36;
+// Gap (px) from the rim to the centre of an hour's number: past the 14 px arrow of a jump point and its outline.
+const DISTANCE_LIBELLE_PX = 26;
+const NOM_SORTIE_MAX = 24;
+const coupeNom = (nom: string) => ([...nom].length > NOM_SORTIE_MAX ? `${[...nom].slice(0, NOM_SORTIE_MAX - 1).join('').trimEnd()}…` : nom);
 /** A body waiting for the server's answer is dimmed by opacity alone (charte, drag gesture). */
 const OPACITE_ENVOI = 0.4;
 /** A finger that moves this far (px) before the long press is over is panning the view. */
@@ -34,6 +45,8 @@ export interface CroquisCarte {
   sorties: { q: number; r: number; heure: number }[];
 }
 declare global { interface Window { __carteSysteme?: () => CroquisCarte } }
+
+interface SortieDessinee { q: number; r: number; x: number; y: number; cap: number; distance: number; nom: string; type: string; famille: FamilleRoute }
 
 type Etat = 'chargement' | 'pret' | 'indisponible';
 
@@ -59,7 +72,7 @@ const ELEMENTS_ETIQUETES = 8;
 /** The sky's colours for the canvas, read from the tokens (a canvas cannot take a CSS variable). */
 const lireTokens = (el: Element) => {
   const s = getComputedStyle(el);
-  return { accent: s.getPropertyValue('--accent').trim(), trait: s.getPropertyValue('--ciel-trait').trim() };
+  return { accent: s.getPropertyValue('--accent').trim(), trait: s.getPropertyValue('--ciel-trait').trim(), or: s.getPropertyValue('--ciel-or').trim(), ciel: lireJetonsCiel(el) };
 };
 
 /** E-23, the canvas (AD-carte-3): the interior as `lireInterieur` answered it, drawn by the core; nothing is filtered here. */
@@ -72,6 +85,8 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
   const navigate = useNavigate();
   const racine = useRef<HTMLDivElement>(null);
   const toile = useRef<HTMLCanvasElement>(null);
+  // The starfield has a canvas of its own under the overlay: the map's pixels (a comet's tail read by a test) stay those of the bodies.
+  const fondRef = useRef<HTMLCanvasElement>(null);
   const [etat, setEtat] = useState<Etat>('chargement');
   const planRef = useRef<Plan | null>(null);
   const [taille, setTaille] = useState({ w: 0, h: 0 });
@@ -145,11 +160,19 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
     return () => o.disconnect();
   }, [etat]);
 
-  const ajuste = dispo && taille.w > 0 ? Math.min(taille.w, taille.h) / 2 / (etendue * 1.12) : 1;
+  const ajuste = dispo && taille.w > 0 ? Math.max(8, Math.min(taille.w, taille.h) / 2 - (dispo.transition > 0 && dispo.transition >= etendue ? RESERVE_TRANSITION_PX : 0)) / (etendue * 1.12) : 1;
   const echelle = ajuste * vue.zoom;
+  // Radius and sprite side in screen pixels: from the fit only, so a body keeps its size at every zoom (AD-echelle-1).
+  const dims = useMemo(() => (dispo ? dimensionsCorps(dispo.corps, ajuste) : new Map<string, { rayon: number; cote: number }>()), [dispo, ajuste]);
+  const dimDe = (cle: string) => dims.get(cle) ?? { rayon: RAYON_MIN_PX, cote: 2 * RAYON_MIN_PX };
   const cx = taille.w / 2 + vue.dx;
   const cy = taille.h / 2 + vue.dy;
   const ecran = useCallback((x: number, y: number): [number, number] => [cx + x * echelle, cy + y * echelle], [cx, cy, echelle]);
+
+  // The light of each body (E-23): the angle toward its star and that star's colour, once the core's class colours are read.
+  const [classesLues, setClassesLues] = useState(false);
+  useEffect(() => { void chargerClasses().then(() => setClassesLues(true)); }, []);
+  const lumieres = useMemo(() => (dispo && classesLues ? eclairages(dispo.corps) : new Map<string, Eclairage>()), [dispo, classesLues]);
 
   // Sprites: the blurred version of every body at once, the sharp one once the zoom has settled.
   const sprites = useRef<Sprites | null>(null);
@@ -161,12 +184,15 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
   useEffect(() => {
     if (!dispo || taille.w === 0) return;
     const demander = () => {
-      for (const c of dispo.corps) sprites.current?.demander(c.cle, c.aspect, coteDemande(c.cote * echelle, dpr));
+      for (const c of dispo.corps) {
+        const e = lumieres.get(c.cle);
+        sprites.current?.demander(cleSprite(c.cle, e), c.aspect, coteDemande(dimDe(c.cle).cote, dpr), e?.angle, e?.lumiere);
+      }
     };
     // First pass at once (the blurred versions come first in the queue); later zooms wait for the gesture to settle.
     const t = setTimeout(demander, 0);
     return () => clearTimeout(t);
-  }, [dispo, taille.w, echelle, dpr]);
+  }, [dispo, taille.w, dims, dpr, lumieres]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   // Labels.
   const mesureur = useMemo(() => {
@@ -178,22 +204,19 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
 
   // The marks of the elements the reader reads (the answer holds no other), placed on their orbit or around their body.
   const marques = useMemo(
-    () => (dispo && plan ? placerMarques(affiche.elements ?? [], dispo.corps, plan, ecran, echelle) : []),
-    [dispo, plan, affiche, ecran, echelle],
+    () => (dispo && plan ? placerMarques(affiche.elements ?? [], dispo.corps, plan, ecran, echelle, new Map([...dims].map(([k, v]) => [k, v.rayon]))) : []),
+    [dispo, plan, affiche, ecran, echelle, dims],
   );
 
   const cibles = useMemo(() => {
-    if (!dispo) return { liste: [] as CorpsEtiquette[], sorties: [] as { q: number; r: number; x: number; y: number; nom: string }[] };
+    if (!dispo) return { liste: [] as CorpsEtiquette[], sorties: [] as SortieDessinee[] };
     const liste: CorpsEtiquette[] = dispo.corps.map((c) => {
       const [x, y] = ecran(c.x, c.y);
-      const rayon = Math.max(4, c.rayon * echelle);
-      // A star's glow is drawn out to ~0.9 of its sprite's half-side: a label does not sit on it.
-      const halo = c.astre.genre === 'etoile' ? Math.max(rayon, (c.cote * echelle) / 2 * PORTEE_COURONNE) : undefined;
-      return { cle: c.cle, genre: c.genre, nom: nomAstre(c.astre), x, y, rayon, ...(halo ? { halo } : {}) };
+      return { cle: c.cle, genre: c.genre, nom: nomAstre(c.astre), x, y, rayon: dimDe(c.cle).rayon };
     });
     for (const z of dispo.zones) {
       const [x, y] = ecran(z.ancre[0], z.ancre[1]);
-      liste.push({ cle: `zone:${z.cle}`, genre: 'zone', nom: nomFormation(z.formation), x, y, rayon: 0 });
+      liste.push({ cle: `zone:${z.cle}`, genre: 'zone', nom: nomFormation(z.formation), x, y, rayon: RAYON_MIN_PX });
     }
     // At a phone's width a crowded map labels the selected element only (the count is of the elements the reader reads).
     const sobre = taille.w < LARGEUR_COMPACTE && marques.length > ELEMENTS_ETIQUETES;
@@ -201,16 +224,41 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
       const visible = !sobre || m.cle === selectionElement;
       liste.push({ cle: `element:${m.cle}`, genre: 'element', nom: visible ? nomElement(m.element) : '', x: m.x, y: m.y, rayon: COTE_MARQUE / 2 });
     }
-    const ex = planRef.current && dispo.transition > 0
-      ? sorties.map((s) => {
-        const [wx, wy] = planRef.current!(dispo.transition, s.heure);
-        const [x, y] = ecran(wx, wy);
-        return { q: s.q, r: s.r, x, y, nom: s.nom && s.nom !== '' ? s.nom : `Système sans nom (${s.q}, ${s.r})` };
-      })
+    const [hx, hy] = ecran(0, 0);
+    const ex: SortieDessinee[] = dispo.transition > 0
+      ? pointsDeSaut(sorties, dispo.transition * echelle, ECART_FLECHE_PX).map((p) => ({
+        q: p.q, r: p.r, x: hx + p.x, y: hy + p.y, cap: p.cap, distance: p.distance,
+        nom: p.nom && p.nom !== '' ? p.nom : `Système sans nom (${p.q}, ${p.r})`,
+        type: (p.type_lien ?? '').trim(), famille: typeDeRoute(p.type_lien),
+      }))
       : [];
-    for (const e of ex) liste.push({ cle: `sortie:${e.q},${e.r}`, genre: 'comete', nom: e.nom, x: e.x, y: e.y, rayon: 7 });
+    if (dispo.transition > 0) liste.push({ cle: 'zone:transition', genre: 'zone', nom: 'Zone de transition', x: hx - dispo.transition * echelle * Math.SQRT1_2, y: hy - dispo.transition * echelle * Math.SQRT1_2, rayon: 0 });
+    for (const e of ex) liste.push({ cle: `sortie:${e.q},${e.r}`, genre: 'comete', nom: `${coupeNom(e.nom)} · ${libelleDistance(e.distance)}`, x: e.x, y: e.y, rayon: RAYON_FLECHE, entier: true });
     return { liste, sorties: ex };
   }, [dispo, ecran, echelle, sorties, marques, taille.w, selectionElement]);
+
+  // A comet's tail as drawn (AD-cometes-1): away from the star it turns round, in screen pixels (its length follows the fit, never the zoom).
+  const LONGUEUR_BASE_QUEUE_PX = 12 + 32 + 4;
+  const queueDe = (c: CorpsPlace) => {
+    const etoile = dispo?.corps.find((e) => e.astre.genre === 'etoile' && e.astre.etoile_rang === c.astre.etoile_rang)
+      ?? dispo?.corps.find((e) => e.astre.genre === 'etoile' && e.astre.etoile_rang === 0) ?? { x: 0, y: 0 };
+    const la = typeof c.astre.aspect?.longueur === 'number' ? c.astre.aspect.longueur : 0.55;
+    const q = queueDeComete({ x: c.x, y: c.y, orbite: c.astre.orbite ?? undefined, heure: c.astre.heure ?? undefined, aspect: c.astre.aspect }, etoile, la);
+    // The geometry's length follows the fit; a readable base (past the 12 px coma, 32 px of tail) is added so the tail is never hidden by it.
+    return { etoile, queue: { ...q, longueur: LONGUEUR_BASE_QUEUE_PX + q.longueur * ajuste } };
+  };
+  const cometeChoisie = dispo?.corps.find((c) => c.genre === 'comete' && c.cle === selection) ?? null;
+
+  // The twelve hour marks on the rim of the system (AD-ciel-3), in pixels from the centre: a tick pointing outward and its number's place.
+  const reperes = useMemo(() => {
+    if (!dispo) return [];
+    return reperesDHeure(Math.max(dispo.transition, 3 * U) * echelle).map((r) => {
+      const long = Math.hypot(r.x2 - r.x1, r.y2 - r.y1);
+      const d = Math.hypot(r.x1, r.y1) + Math.max(long + 8, DISTANCE_LIBELLE_PX);
+      const k = d / Math.max(1e-6, Math.hypot(r.x1, r.y1));
+      return { ...r, lx: r.x1 * k, ly: r.y1 * k };
+    });
+  }, [dispo, echelle]);
 
   // What a label must clear besides the bodies: the hour marks (when drawn) and the transition circle.
   const obstacles = useMemo(() => {
@@ -219,21 +267,23 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
     if (!dispo || !p) return liste;
     const [cx, cy] = ecran(0, 0);
     if (dispo.transition > 0) liste.push({ type: 'anneau', x: cx, y: cy, rayon: dispo.transition * echelle });
+    for (const e of cibles.sorties) liste.push({ type: 'disque', x: e.x, y: e.y, rayon: RAYON_FLECHE });
     for (const c of dispo.corps) {
-      if (c.genre !== 'comete') continue;
       const [x, y] = ecran(c.x, c.y);
-      liste.push(...queuesComete(x, y, c.cote * echelle, c.astre.aspect));
+      // A star's glow is drawn out to ~0.9 of its sprite's half-side: a label does not sit on it (an obstacle, never part of the radius).
+      if (c.astre.genre === 'etoile') liste.push({ type: 'disque', x, y, rayon: dimDe(c.cle).cote / 2 * PORTEE_COURONNE });
+      if (c.genre !== 'comete') continue;
+      liste.push(...queuesComete(x, y, dimDe(c.cle).cote, c.astre.aspect, queueDe(c).queue));
     }
     if (heures) {
-      const rh = Math.max(dispo.transition, 3 * U);
-      for (let h = 0; h < 12; h += 3) {
-        const [tx, ty] = ecran(...p(rh + 14 / Math.max(echelle, 0.01), h));
-        const m = mesureur(`${h === 0 ? 12 : h} h`);
-        liste.push({ type: 'rect', x: tx - m.largeur / 2, y: ty - m.hauteur / 2, largeur: m.largeur, hauteur: m.hauteur });
+      const [ox, oy] = ecran(0, 0);
+      for (const r of reperes) {
+        const m = mesureur(`${r.h} h`);
+        liste.push({ type: 'rect', x: ox + r.lx - m.largeur / 2, y: oy + r.ly - m.hauteur / 2, largeur: m.largeur, hauteur: m.hauteur });
       }
     }
     return liste;
-  }, [dispo, ecran, echelle, heures, mesureur, plan]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dispo, ecran, echelle, heures, mesureur, plan, dims, cibles.sorties, reperes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const etiquettes = useMemo(
     () => (taille.w > 0 ? placerEtiquettes(cibles.liste, { largeur: taille.w, hauteur: taille.h, zoom: vue.zoom }, mesureur, obstacles) : []),
@@ -252,46 +302,132 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, taille.w, taille.h);
       const p = planRef.current!;
+      // The sky, under every other pass: the starfield and the wash of the `voile`, then the belts and the clouds (AD-ciel-1, AD-ciel-2).
+      const gf = fondRef.current?.getContext('2d');
+      if (gf) { gf.setTransform(dpr, 0, 0, dpr, 0, 0); gf.clearRect(0, 0, taille.w, taille.h); }
+      const fond = dessinerFond(gf ?? g, `${interieur.q}:${interieur.r}`, taille.w, taille.h, [vueRef.current.dx, vueRef.current.dy], [cx, cy], interieur.voile ?? null, jeton.ciel);
+      t.setAttribute('data-ciel-fond', JSON.stringify({ etoiles: fond.etoiles, rayon: fond.rayon, voile: fond.voile }));
+      t.setAttribute('data-etoiles-rayon', fond.rayon.toFixed(3));
+      const ceintures: { cle: string; grains: number; rayon: number }[] = [];
+      const nuage = { bouffees: 0, asteroides: 0, materiaux: new Set<string>() };
       for (const z of dispo.zones) {
         if (z.forme === 'anneau') {
-          g.fillStyle = jeton.trait;
-          for (const gr of grainsAnneau(z.formation, p)) {
-            const [x, y] = ecran(gr.x, gr.y);
-            g.globalAlpha = gr.l;
-            g.beginPath(); g.arc(x, y, Math.max(0.5, gr.r * Math.sqrt(echelle)), 0, 7); g.fill();
-          }
-          g.globalAlpha = 1;
+          ceintures.push({ cle: z.cle, ...dessinerCeinture(g, z.formation, p, ecran, jeton.ciel) });
         } else {
-          for (const [o, h, tn] of centresNuage(z.formation)) {
-            const [wx, wy] = p(rayonOrbite(o), h);
-            const [x, y] = ecran(wx, wy);
-            const r = Math.max(8, tn * U * echelle);
-            // A soft area: concentric discs, the widest the faintest (no colour outside the tokens).
-            g.fillStyle = jeton.trait;
-            for (let k = 0; k < 7; k++) {
-              g.globalAlpha = 0.09;
-              g.beginPath(); g.arc(x, y, r * (1 - k / 7), 0, 7); g.fill();
-            }
-            g.globalAlpha = 1;
-          }
+          const b = dessinerNuage(g, z.formation, p, ecran, echelle, jeton.ciel);
+          nuage.bouffees += b.bouffees; nuage.asteroides += b.asteroides; b.materiaux.forEach((m) => nuage.materiaux.add(m));
         }
       }
+      g.globalAlpha = 1;
+      const dense = ceintures.reduce((m, c) => (c.grains > m.grains ? c : m), { grains: 0, rayon: 0 });
+      t.setAttribute('data-ceinture', JSON.stringify({ grains: dense.grains, rayon: dense.rayon, ceintures }));
+      t.setAttribute('data-ceinture-grains', String(dense.grains));
+      t.setAttribute('data-ceinture-rayon', dense.rayon.toFixed(3));
+      t.setAttribute('data-nuage', JSON.stringify({ bouffees: nuage.bouffees, asteroides: nuage.asteroides, materiaux: [...nuage.materiaux].sort() }));
+      // The trajectories (AD-cometes-2) under the sprites: dashes in the sky's trait colour, the chosen comet's whole and gold, on top.
+      const cometes = dispo.corps.filter((c) => c.genre === 'comete');
+      const rMaxExt = Math.max(0, ...dispo.corps.filter((c) => c.astre.genre !== 'lune').map((c) => c.astre.orbite ?? 0)) * 1.25;
+      const trajets: { cle: string; couleur: string; epaisseur: number; tirets: boolean }[] = [];
+      for (const c of [...cometes.filter((k) => k.cle !== selection), ...cometes.filter((k) => k.cle === selection)]) {
+        const choisie = c.cle === selection;
+        const { points } = trajectoireDeComete({ x: c.x, y: c.y, orbite: c.astre.orbite ?? undefined, heure: c.astre.heure ?? undefined, aspect: c.astre.aspect },
+          queueDe(c).etoile, Math.max(rMaxExt, c.astre.orbite ?? 0));
+        g.strokeStyle = choisie ? jeton.or : jeton.trait; g.lineWidth = choisie ? 2 : 1;
+        g.setLineDash(choisie ? [] : [4, 4]);
+        g.beginPath();
+        points.forEach(([wx, wy], i) => { const [px, py] = ecran(wx, wy); if (i === 0) g.moveTo(px, py); else g.lineTo(px, py); });
+        g.stroke();
+        g.setLineDash([]);
+        trajets.push({ cle: c.cle, couleur: g.strokeStyle as string, epaisseur: g.lineWidth, tirets: !choisie });
+      }
+      t.setAttribute('data-trajet-comete', JSON.stringify(trajets));
+      const queues: { cle: string; angle: number; longueur: number }[] = [];
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
       const maintenant = performance.now();
       for (const c of dispo.corps) {
         const [x, y] = ecran(c.x, c.y);
-        const cote = c.cote * echelle;
+        const cote = dimDe(c.cle).cote;
         if (x + cote < 0 || y + cote < 0 || x - cote > taille.w || y - cote > taille.h) continue;
-        for (const { image: im, alpha } of sprites.current?.couches(c.cle, coteDemande(cote, dpr), maintenant) ?? []) {
-          g.globalAlpha = enEnvoiRef.current.has(c.cle) ? alpha * OPACITE_ENVOI : alpha;
-          g.drawImage(im, x - cote / 2 + c.decalage[0] * cote, y - cote / 2 + c.decalage[1] * cote, cote, cote);
+        const couches = sprites.current?.couches(cleSprite(c.cle, lumieres.get(c.cle)), coteDemande(cote, dpr), maintenant) ?? [];
+        if (c.genre === 'comete') {
+          // The picture turned about its head, faded along the tail up to its length (the head offset turns with it).
+          const { queue } = queueDe(c);
+          const sens = typeof c.astre.aspect?.sens === 'number' && c.astre.aspect.sens < 0 ? -1 : 1;
+          queues.push({ cle: c.cle, angle: queue.rotation + Math.atan2(0.6, -sens * 0.8), longueur: queue.longueur });
+          const demi = Math.ceil(Math.max(cote * 1.5, queue.longueur + 4));
+          const oc = document.createElement('canvas');
+          oc.width = oc.height = Math.ceil(2 * demi * dpr);
+          const o = oc.getContext('2d');
+          if (o) {
+            o.setTransform(dpr, 0, 0, dpr, demi * dpr, demi * dpr);
+            o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high';
+            o.rotate(queue.rotation);
+            for (const { image: im, alpha } of couches) {
+              o.globalAlpha = alpha;
+              o.drawImage(im, -cote / 2 + c.decalage[0] * cote, -cote / 2 + c.decalage[1] * cote, cote, cote);
+            }
+            o.setTransform(dpr, 0, 0, dpr, demi * dpr, demi * dpr);
+            o.globalAlpha = 1;
+            o.globalCompositeOperation = 'destination-in';
+            // The picture ends at its own square: the fade must reach nothing before it, whatever the tail's length.
+            const ux = -sens * 0.8, uy = 0.6, hx = -c.decalage[0] * cote, hy = -c.decalage[1] * cote;
+            const versBord = Math.min((Math.sign(ux) * cote / 2 - hx) / ux, (Math.sign(uy) * cote / 2 - hy) / uy);
+            const Lm = Math.max(1, Math.min(queue.longueur, versBord * 0.95));
+            const fondu = o.createLinearGradient(0, 0, queue.dx * Lm, queue.dy * Lm);
+            // Eased over the whole length, so the picture's own tail dies out smoothly and never ends in a cut.
+            for (const [pos, a] of [[0, 1], [0.15, 0.9], [0.4, 0.55], [0.7, 0.2], [0.9, 0.05], [1, 0]] as const) fondu.addColorStop(pos, `rgba(0,0,0,${a})`);
+            o.fillStyle = fondu;
+            o.fillRect(-demi, -demi, 2 * demi, 2 * demi);
+            g.globalAlpha = enEnvoiRef.current.has(c.cle) ? OPACITE_ENVOI : 1;
+            g.drawImage(oc, x - demi, y - demi, 2 * demi, 2 * demi);
+          }
+          g.globalAlpha = enEnvoiRef.current.has(c.cle) ? OPACITE_ENVOI : 1;
+          // The tail itself: a filament along the drawn direction, as long as the geometry says, tapering and fading to nothing.
+          {
+            const rgb = (() => {
+              const h = (typeof c.astre.aspect?.couleur === 'string' && /^#[0-9a-f]{3,8}$/i.test(c.astre.aspect.couleur) ? c.astre.aspect.couleur : jeton.or).slice(1);
+              const v = h.length <= 4 ? h.split('').map((k) => k + k) : (h.match(/../g) ?? []);
+              const n = v.slice(0, 3).map((k) => parseInt(k, 16));
+              return n.length === 3 && n.every(Number.isFinite) ? n : [242, 195, 107];
+            })();
+            const L = queue.longueur;
+            const w0 = Math.max(1.5, Math.min(4, cote * 0.12));
+            g.save();
+            g.translate(x, y); g.rotate(Math.atan2(queue.dy, queue.dx));
+            const f = g.createLinearGradient(0, 0, L, 0);
+            for (const [pos, a] of [[0, 0.75], [0.25, 0.45], [0.55, 0.18], [0.85, 0.04], [1, 0]] as const) f.addColorStop(pos, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`);
+            g.fillStyle = f;
+            g.beginPath(); g.moveTo(0, -w0); g.lineTo(L, 0); g.lineTo(0, w0); g.closePath(); g.fill();
+            g.restore();
+          }
+          // Readability (AD-cometes-3): a head never under RAYON_TETE_MIN_PX, and a coma when the picture is small.
+          const teinte = typeof c.astre.aspect?.couleur === 'string' && /^#[0-9a-f]{3,8}$/i.test(c.astre.aspect.couleur) ? c.astre.aspect.couleur : jeton.or;
+          g.globalAlpha = 1;
+          if (cote < COTE_COURONNE_PX) {
+            const coma = g.createRadialGradient(x, y, 0, x, y, 12);
+            coma.addColorStop(0, teinte); coma.addColorStop(1, 'rgba(0,0,0,0)');
+            g.globalCompositeOperation = 'lighter';
+            g.fillStyle = coma;
+            g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill();
+            g.globalCompositeOperation = 'source-over';
+          }
+          if (dimDe(c.cle).rayon < RAYON_TETE_MIN_PX) {
+            g.fillStyle = teinte;
+            g.beginPath(); g.arc(x, y, RAYON_TETE_MIN_PX, 0, 7); g.fill();
+          }
+        } else {
+          for (const { image: im, alpha } of couches) {
+            g.globalAlpha = enEnvoiRef.current.has(c.cle) ? alpha * OPACITE_ENVOI : alpha;
+            g.drawImage(im, x - cote / 2 + c.decalage[0] * cote, y - cote / 2 + c.decalage[1] * cote, cote, cote);
+          }
         }
         g.globalAlpha = 1;
         if (c.cle === selection) {
           g.strokeStyle = jeton.accent; g.lineWidth = 2;
-          g.beginPath(); g.arc(x, y, Math.max(8, c.rayon * echelle + 5), 0, 7); g.stroke();
+          g.beginPath(); g.arc(x, y, Math.max(8, dimDe(c.cle).rayon + 5), 0, 7); g.stroke();
         }
       }
+      t.setAttribute('data-queue-comete', JSON.stringify(queues));
       if (sprites.current?.enFondu(performance.now())) image = requestAnimationFrame(tracer);
     };
     tracer();
@@ -470,7 +606,7 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
   useEffect(() => {
     window.__carteSysteme = () => ({
       pret: etat === 'pret' && taille.w > 0, largeur: taille.w, hauteur: taille.h, zoom: vueRef.current.zoom, decalage: [vueRef.current.dx, vueRef.current.dy],
-      corps: cibles.liste.map((c) => ({ cle: c.cle, genre: c.genre, x: c.x, y: c.y, rayon: c.rayon })),
+      corps: cibles.liste.filter((c) => c.cle !== 'zone:transition').map((c) => ({ cle: c.cle, genre: c.genre, x: c.x, y: c.y, rayon: dimDe(c.cle).rayon })),
       etiquettes,
       sorties: sorties.map((s) => ({ q: s.q, r: s.r, heure: s.heure })),
     });
@@ -481,15 +617,8 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
     return <Alerte>La carte ne peut pas s’afficher ici.</Alerte>;
   }
 
-  const orbitesTracees = dispo
-    ? Array.from({ length: Math.min(40, Math.max(1, Math.ceil(Math.max(
-      ...interieur.astres.map((a) => (typeof a.orbite === 'number' ? a.orbite : 0)),
-      ...interieur.formations.map((f) => Number(f.forme === 'anneau' ? f.parametres.a : f.parametres.orbite) || 0),
-      Number(interieur.transition) || 0,
-    ) - 0.3))) }, (_, i) => i + 1)
-    : [];
-  const rayonHeures = dispo ? Math.max(dispo.transition, 3 * U) : 0;
-  const pointHeure = (h: number, r: number): [number, number] => { const p = planRef.current; return p ? ecran(...p(r, h)) : [0, 0]; };
+  // One ring per body, at its own orbit (a moon around its planet): AD-echelle-1.
+  const anneaux = dispo ? orbitesAstres(dispo) : [];
   const [ccx, ccy] = ecran(0, 0);
 
   return (
@@ -507,7 +636,7 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
         ref={racine}
         className="cs-ciel"
         role="application"
-        aria-label="Carte du système"
+        aria-label={cometeChoisie ? `Carte du système. Trajectoire de ${nomAstre(cometeChoisie.astre)} affichée` : 'Carte du système'}
         aria-describedby="gx-liste-corps"
         data-zoom={vue.zoom.toFixed(3)}
         data-pret={etat === 'pret' && taille.w > 0 ? 'oui' : 'non'}
@@ -521,32 +650,44 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
         {etat === 'chargement' && <p className="cs-etat" role="status">Chargement du système…</p>}
         {dispo && taille.w > 0 && (
           <>
+            <canvas ref={fondRef} className="cs-fond" aria-hidden="true"
+              width={Math.round(taille.w * dpr)} height={Math.round(taille.h * dpr)} style={{ width: taille.w, height: taille.h }} />
             <svg className="cs-traits" width={taille.w} height={taille.h} aria-hidden="true">
-              {orbites && orbitesTracees.map((o) => (
-                <circle key={o} className="cs-orbite" cx={ccx} cy={ccy} r={rayonOrbite(o) * echelle} />
-              ))}
-              {heures && Array.from({ length: 12 }, (_, h) => {
-                const [x1, y1] = pointHeure(h, 0);
-                const [x2, y2] = pointHeure(h, rayonHeures);
-                const [tx, ty] = pointHeure(h, rayonHeures + 14 / Math.max(echelle, 0.01));
-                return (
-                  <g key={h} className="cs-heure" data-heure={h}>
-                    <line x1={x1} y1={y1} x2={x2} y2={y2} />
-                    {h % 3 === 0 && <text x={tx} y={ty} textAnchor="middle" dominantBaseline="middle">{h === 0 ? 12 : h} h</text>}
-                  </g>
-                );
+              {orbites && anneaux.map((o) => {
+                const [ox, oy] = ecran(o.cx, o.cy);
+                return <circle key={o.cle} className="cs-orbite" data-cle={o.cle} cx={Math.round(ox)} cy={Math.round(oy)} r={o.rayon * echelle} />;
               })}
-              {dispo.transition > 0 && <circle className="cs-transition" cx={ccx} cy={ccy} r={dispo.transition * echelle} />}
+              {dispo.transition > 0 && (
+                <>
+                  <defs>
+                    <radialGradient id="cs-halo-degrade" cx="50%" cy="50%" r="50%">
+                      <stop offset="66.7%" style={{ stopColor: 'var(--accent)', stopOpacity: 0 }} />
+                      <stop offset="100%" style={{ stopColor: 'var(--accent)', stopOpacity: 0.22 }} />
+                    </radialGradient>
+                  </defs>
+                  <circle className="cs-halo" cx={ccx} cy={ccy} r={dispo.transition * echelle} fill="url(#cs-halo-degrade)" />
+                  <circle className="cs-transition" cx={ccx} cy={ccy} r={dispo.transition * echelle} />
+                </>
+              )}
             </svg>
             <canvas ref={toile} className="cs-toile" aria-hidden="true"
               width={Math.round(taille.w * dpr)} height={Math.round(taille.h * dpr)} style={{ width: taille.w, height: taille.h }} />
+            {/* The hour marks read above the sky (gas, rocks), under the bodies. */}
+            <svg className="cs-traits cs-reperes" width={taille.w} height={taille.h} aria-hidden="true">
+              {heures && reperes.map((r) => (
+                  <g key={r.h} className="cs-heure" data-heure={r.h % 12}>
+                    <line x1={ccx + r.x1} y1={ccy + r.y1} x2={ccx + r.x2} y2={ccy + r.y2} />
+                    <text x={Math.round(ccx + r.lx)} y={Math.round(ccy + r.ly)} textAnchor="middle" dominantBaseline="middle">{r.h} h</text>
+                  </g>
+                ))}
+            </svg>
             {dispo.corps.map((c) => (
-              <BoutonCorps key={c.cle} c={c} ecran={ecran} echelle={echelle} choisi={c.cle === selection} onChoisir={() => onSelection(c.cle)}
+              <BoutonCorps key={c.cle} c={c} rayon={dimDe(c.cle).rayon} ecran={ecran} choisi={c.cle === selection} onChoisir={() => onSelection(c.cle)}
                 glissable={mj && !perdue && deplacable(c.astre)} />
             ))}
             {dispo.corps.filter((c) => enEnvoi.has(c.cle)).map((c) => {
               const [x, y] = ecran(c.x, c.y);
-              return <span key={c.cle} className="cs-enregistrement" style={{ left: x, top: y + Math.max(10, c.rayon * echelle) + 4 }}>Enregistrement…</span>;
+              return <span key={c.cle} className="cs-enregistrement" style={{ left: x, top: y + Math.max(10, dimDe(c.cle).rayon) + 4 }}>Enregistrement…</span>;
             })}
             {marques.map((m) => (
               <MarqueElement key={m.cle} cle={m.cle} x={m.x} y={m.y} icone={m.element.aspect.icone} couleur={m.element.aspect.couleur}
@@ -558,15 +699,21 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
               <button
                 key={`${s.q},${s.r}`}
                 type="button"
-                className="cs-sortie"
+                className={`cs-sortie ${s.famille}`}
+                data-famille={s.famille}
                 style={{ left: s.x, top: s.y }}
-                aria-label={`Aller au système ${s.nom}`}
+                aria-label={`Aller au système ${s.nom}, ${libelleDistance(s.distance)}${s.type ? `, route ${s.type}` : ''}`}
+                title={s.type || undefined}
                 onClick={() => navigate(`${adresseVoisin}${s.q}/${s.r}${suffixe}`)}
-              />
+              >
+                <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true" style={{ transform: `rotate(${s.cap}rad)` }}>
+                  <polygon points="7,0 14,12 7,9 0,12" />
+                </svg>
+              </button>
             ))}
             {etiquettes.filter((e) => e.visible).map((e) => (
               <span key={e.cle} className={`cs-etiquette${e.cle.startsWith('zone:') ? ' zone' : e.cle.startsWith('sortie:') ? ' sortie' : e.cle.startsWith('element:') ? ' element' : ''}`}
-                data-cle={e.cle} style={{ left: e.x, top: e.y }}>{e.texte}</span>
+                data-cle={e.cle} style={{ left: Math.round(e.x), top: Math.round(e.y) }}>{e.texte}</span>
             ))}
           </>
         )}
@@ -581,11 +728,11 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
   );
 }
 
-function BoutonCorps({ c, ecran, echelle, choisi, onChoisir, glissable }: {
-  c: CorpsPlace; ecran: (x: number, y: number) => [number, number]; echelle: number; choisi: boolean; onChoisir: () => void; glissable: boolean;
+function BoutonCorps({ c, rayon, ecran, choisi, onChoisir, glissable }: {
+  c: CorpsPlace; rayon: number; ecran: (x: number, y: number) => [number, number]; choisi: boolean; onChoisir: () => void; glissable: boolean;
 }) {
   const [x, y] = ecran(c.x, c.y);
-  const d = Math.max(22, c.rayon * echelle * 2);
+  const d = Math.max(22, rayon * 2);
   return (
     <button
       type="button"
