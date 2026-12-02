@@ -371,7 +371,7 @@ describe('E-5 panneau « Jeton de l\'assistant » (B-51, P-15)', { skip: raisonS
       const hauts = await page.getByRole('region').evaluateAll((l) => l.map((n) => n.getAttribute('aria-label') ?? n.textContent?.slice(0, 20)));
       assert.ok(hauts.findIndex((x) => /Limites/.test(x ?? '')) > hauts.findIndex((x) => /Jeton de l/.test(x ?? '')), 'sous le jeton');
       const champ = lim.getByLabel('Taille maximale d’un fichier (Mo)', { exact: true });
-      await lim.getByText('S’applique aux sons, à la médiathèque et aux fonds de carte.', { exact: true }).waitFor();
+      await lim.getByText('S’applique aux prochains envois de sons, de fichiers et de fonds de carte ; les fichiers déjà posés restent.', { exact: true }).waitFor();
       assert.equal(await champ.inputValue(), '75');
       for (const v of ['0', '501', '']) {
         await champ.fill(v);
