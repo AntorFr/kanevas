@@ -435,7 +435,8 @@ export function orbitesAstres(d: Disposition): AnneauOrbite[] {
       const mere = parCle.get(cleMere);
       out.push({ cle: c.cle, cx: mere?.x ?? 0, cy: mere?.y ?? 0, rayon: distanceLune(k) });
     } else if (c.genre !== 'etoile') {
-      const e = centreDe(c.astre.etoile_rang, etoiles);
+      // A companion star is itself an `etoile` astre: its ring stays around the main star, never around itself.
+      const e = c.astre.genre === 'etoile' ? { x: 0, y: 0 } : centreDe(c.astre.etoile_rang, etoiles);
       out.push({ cle: c.cle, cx: e.x, cy: e.y, rayon: rayonOrbite(Math.max(0, num(c.astre.orbite))) });
     }
   }
