@@ -17,6 +17,7 @@ import {
 } from '../services/instance.js';
 import { fondCarteMaxMo, FOND_CARTE_MAX_MO_MAX, FOND_CARTE_MAX_MO_MIN, poserReglage } from '../services/reglages.js';
 import { ErreurService } from '../services/erreurs.js';
+import { listerElements, lireElement } from '../services/assistant/bibliotheque.js';
 import { corpsAjout, corpsRole, idDeChemin } from './univers.js';
 
 /** Authelia group that makes an instance admin (B-6, AD-86). */
@@ -145,4 +146,10 @@ export function registerInstanceRoutes(app: FastifyInstance) {
     retirerMJSysteme(app.db, acteur(request), idDeChemin(p.sid), idDeChemin(p.compteId));
     return reply.code(204).send();
   });
+
+  // AD-agentique-6/7: the library, read-only here; a non-administrator never reaches it (hook above).
+  app.get('/api/instance/agentique/elements', async () => ({ elements: listerElements(app.db) }));
+  app.get('/api/instance/agentique/elements/:id', async (request) =>
+    lireElement(app.db, (request.params as { id: string }).id),
+  );
 }
