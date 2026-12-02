@@ -1,4 +1,4 @@
-// ecrans: parametres, systeme
+// ecrans: parametres, systeme, systeme-parametres
 // Browser test of kanevas-outils-cadre-onglet, written from the exit criterion and docs/ecrans.md
 // « What kanevas-outils-cadre builds of E-20 » — not from the code. Stub world with the seed.
 // Screenshots go to /tmp/cap-onglet (never into the workspace).
@@ -20,7 +20,7 @@ describe('onglet « Outils » de E-14 et E-15 et transfert de responsabilité', 
         await c.page.setViewportSize({ width: vue.width, height: vue.height });
         return c;
       };
-      const e15 = (nom: string) => `/systemes/${ids[nom]}?type=outils`;
+      const e15 = (nom: string) => `/systemes/${ids[nom]}/parametres`;
       const e14 = (nom: string) => `/univers/${ids[nom]}/parametres?onglet=outils`;
       const carte = (page: Any, titre: string) => page.getByRole('region', { name: titre });
       const photo = (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${vue.nom}-${nom}.png`, fullPage: true });

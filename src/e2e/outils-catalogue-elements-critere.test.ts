@@ -1,4 +1,4 @@
-// ecrans: vue-ensemble
+// ecrans: vue-ensemble, systeme-parametres
 // Browser test of kanevas-outils-catalogue-elements, written from the exit criterion and docs/ecrans.md
 // (E-20 « Voir les éléments ») — not from the code. Stub world with the seed. Screenshots go to
 // /tmp/cap-catalogue-elements (never into the workspace). Léa has no screen: her reads are API calls.
@@ -27,7 +27,7 @@ describe('Voir les éléments d’un catalogue (E-20)', { skip: skipBrowser, tim
   };
   const U = (nom: string) => `/api/univers/${ids[nom]}/outils/${G}/catalogue`;
   const e14 = (q = '') => `/univers/${ids["Éneria d'essai"]}/parametres?onglet=outils${q}`;
-  const e15 = (q = '') => `/systemes/${ids["Système d'essai"]}?type=outils${q}`;
+  const e15 = (q = '') => `/systemes/${ids["Système d'essai"]}/parametres${q}`;
   const carte = (page: Any) => page.getByRole('region', { name: 'Essai G' });
   const panneau = (page: Any) => page.getByRole('region', { name: /^Éléments/ });
   const ligne = (page: Any, nom: string) => panneau(page).getByRole('listitem').filter({ hasText: nom });

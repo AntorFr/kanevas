@@ -1,4 +1,4 @@
-// ecrans: administration, systeme
+// ecrans: administration, systeme, systeme-membres
 // B-114 / E-15 « MJ du système » : l'admin ouvre depuis « Administration » un système sans MJ, ajoute un compte, le retire.
 import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
@@ -33,8 +33,7 @@ describe('B-114 : l’admin gère les MJ d’un système depuis Administration (
     await page.getByRole('heading', { name: 'Systèmes de jeu' }).waitFor();
     await attendre(page);
     await page.getByRole('link', { name: rx('Zeta') }).click();
-    await page.getByRole('tab', { name: 'MJ du système' }).waitFor();
-    assert.match(page.url(), /type=mj/);
+    await page.waitForURL(/\/systemes\/\d+\/membres/);
     await page.getByText(/Ce système n.a aucun MJ/).waitFor();
     await page.getByLabel('Identifiant du compte').fill('lea');
     await page.getByRole('button', { name: 'Ajouter' }).click();
@@ -47,9 +46,8 @@ describe('B-114 : l’admin gère les MJ d’un système depuis Administration (
     const fin = await admin.ctx.request.get(`/api/instance/systemes/${sid}/membres`);
     assert.deepEqual(await fin.json(), []);
     // a non-admin reaches no such tab
-    await antor.page.goto(`/systemes/${sid}?type=mj`);
+    await antor.page.goto(`/systemes/${sid}/membres`);
     await antor.page.getByText(/introuvable/i).first().waitFor();
-    assert.equal(await antor.page.getByRole('tab', { name: 'MJ du système' }).count(), 0);
     void lea;
   });
 });

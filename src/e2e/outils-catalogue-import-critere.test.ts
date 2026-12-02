@@ -1,4 +1,4 @@
-// ecrans: parametres, systeme
+// ecrans: parametres, systeme, systeme-parametres
 // Browser test of kanevas-outils-catalogue-import, written from the exit criterion and docs/ecrans.md
 // (E-20 « The import dialog ») — not from the code. Stub world with the seed; files derived from the
 // sample at run time. Screenshots go to /tmp/cap-catalogue-import (never into the workspace).
@@ -25,7 +25,7 @@ describe('import d’un catalogue depuis la carte (E-20)', { skip: skipBrowser, 
         await c.page.setViewportSize({ width: vue.width, height: vue.height });
         return c;
       };
-      const e15 = (nom: string, q = '') => `/systemes/${ids[nom]}?type=outils${q}`;
+      const e15 = (nom: string, q = '') => `/systemes/${ids[nom]}/parametres${q}`;
       const e14 = (nom: string, q = '') => `/univers/${ids[nom]}/parametres?onglet=outils${q}`;
       const carte = (page: Any) => page.getByRole('region', { name: 'Essai G' });
       const ouvrir = async (page: Any) => { await carte(page).getByRole('button', { name: 'Importer un catalogue…' }).click(); return page.getByRole('dialog'); };
@@ -150,7 +150,7 @@ describe('import d’un catalogue depuis la carte (E-20)', { skip: skipBrowser, 
         await antor.page.goto(e14('Éneria d\'essai', '&mode=joueur'));
         await antor.page.getByText('Page introuvable.').waitFor();
         assert.equal(await antor.page.getByRole('button', { name: 'Importer un catalogue…' }).count(), 0);
-        await antor.page.goto(e15("Système d'essai", '&mode=joueur'));
+        await antor.page.goto(e15("Système d'essai", '?mode=joueur'));
         await antor.page.getByText('Page introuvable.').waitFor();
         assert.equal(await antor.page.getByRole('button', { name: 'Importer un catalogue…' }).count(), 0);
         await antor.ctx.close();

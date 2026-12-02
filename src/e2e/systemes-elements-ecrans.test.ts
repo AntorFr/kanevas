@@ -1,4 +1,4 @@
-// ecrans: systeme, fiche, recherche
+// ecrans: systeme, fiche, recherche, systeme-membres
 // Écrans des éléments de système (kanevas-systemes-jeu-elements-ecrans), écrits depuis le critère de la fiche :
 // un MJ du système crée, modifie et supprime un élément depuis E-9 de l'espace ; une joueuse le trouve dans la
 // recherche de son univers et l'ouvre sous le bandeau, sans bouton de modification ; l'admin voit les onglets d'E-15,
@@ -43,8 +43,9 @@ describe('kanevas-systemes-jeu-elements-ecrans : éléments de système à l’�
     const pm: Any = mira.page;
     await pm.goto(`/systemes/${sid}`);
     await attendre(pm);
-    assert.equal(await pm.getByRole('tab', { name: 'MJ du système' }).count(), 0, 'un MJ ne voit pas « MJ du système »');
-    await pm.getByRole('tab', { name: 'Éléments' }).click();
+    await pm.goto(`/systemes/${sid}/membres`);
+    await pm.getByText(/introuvable/i).first().waitFor();
+    await pm.goto(`/systemes/${sid}`);
     await pm.getByText('Ce système n’a encore aucun élément.').waitFor();
     await pm.getByRole('button', { name: 'Nouvel élément' }).click();
     const boite = pm.locator('form.formulaire-ligne');
@@ -118,8 +119,8 @@ describe('kanevas-systemes-jeu-elements-ecrans : éléments de système à l’�
     assert.equal(await antor.page.getByRole('button', { name: /Supprimer l’élément|Renommer/ }).count(), 0);
 
     // --- Admin : onglets d'E-15
-    await admin.page.goto(`/systemes/${sid}`);
-    await admin.page.getByRole('tab', { name: 'MJ du système' }).waitFor();
+    await admin.page.goto(`/systemes/${sid}/membres`);
+    await admin.page.getByLabel(/identifiant/i).waitFor();
 
     // --- Mira supprime, avec confirmation
     await pm.goto(`/systemes/${sid}/fiches/${fid}`);

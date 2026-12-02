@@ -1,4 +1,4 @@
-// ecrans: systeme, vue-ensemble
+// ecrans: systeme, vue-ensemble, systeme-parametres
 // Black-box complements for kanevas-import-types, written from the need only (docs/parcours.md B-42, B-52,
 // P-13, P-14 step 2; docs/ecrans.md « Les types » and E-14/E-15/E-9). They add what types-besoin-verification
 // leaves out: refusal of the non-GM and of `compte_rendu` on the settings routes, the empty sidebar, a link
@@ -120,9 +120,8 @@ describe('kanevas-import-types : compléments au besoin', { skip: skipBrowser },
     const antor = await connecte(browser, srv.base, 'antor');
     const systemes = (await fetchAs(antor.page, 'GET', '/api/systemes')).corps as { id: number; nom: string }[];
     const cof = systemes.find((s) => s.nom === 'CoF Mini')!.id;
-    await antor.page.goto(`/systemes/${cof}`);
+    await antor.page.goto(`/systemes/${cof}/parametres`);
     await attendre(antor.page);
-    await antor.page.getByRole('tab', { name: 'Types de fiche' }).click();
     await antor.page.getByText(/Utilisé par \d+ univers?\./).waitFor();
     const t = await texte(antor.page);
     for (const nom of ['Personnage', 'Lieu', 'Faction', 'Objet', 'Événement', 'Quête', 'Créature', 'Race', 'Vaisseau', 'Savoir', 'Récit', 'Règle', 'Note']) {
