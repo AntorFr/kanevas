@@ -176,19 +176,97 @@ export function flux(graine: string): () => number {
   };
 }
 
-export interface Grain { x: number; y: number; r: number; l: number }
-/** The grains of a ring: a band over its orbit range, in world pixels. */
-export function grainsAnneau(f: FormationSysteme, plan: Plan): Grain[] {
+export interface Grain { x: number; y: number; r: number; l: number; m: number }
+export const GRAINS_CEINTURE_MIN = 800;
+export const GRAINS_CEINTURE_MAX = 4000;
+export const ROCHERS_DEFAUT = 0.8;
+export const PUFFS_PAR_CENTRE = 14;
+export const ASTEROIDES_PAR_CENTRE_MAX = 60;
+export const REPERE_LONGUEUR_PX = 8;
+export const REPERE_LONGUEUR_QUART_PX = 14;
+export const REPERE_ETIQUETTE_PX = 12;
+
+export type Materiaux = readonly [string, number][];
+/** The `[nom, poids]` list of a formation (absent or unusable: one `roche`). */
+export function materiauxDe(f: FormationSysteme): Materiaux {
+  const l = f.parametres.materiaux;
+  const out: [string, number][] = [];
+  if (Array.isArray(l)) {
+    for (const e of l) if (Array.isArray(e) && typeof e[0] === 'string') out.push([e[0], Math.max(0, num(e[1], 1))]);
+  }
+  return out.length > 0 && out.some((e) => e[1] > 0) ? out : [['roche', 1]];
+}
+/** Index of a material drawn by weight. */
+function tirerMateriau(mat: Materiaux, u: number): number {
+  const total = mat.reduce((s, e) => s + e[1], 0);
+  let reste = u * total;
+  for (let i = 0; i < mat.length; i++) { reste -= mat[i]?.[1] ?? 0; if (reste < 0) return i; }
+  return mat.length - 1;
+}
+const rochersDe = (f: FormationSysteme, max: number): number => Math.min(max, Math.max(0, num(f.parametres.rochers, ROCHERS_DEFAUT)));
+
+/** The grains of a belt: thousands over its orbit range, denser in the middle, in world pixels (AD-ciel-2). */
+export function grainsDeCeinture(f: FormationSysteme, plan: Plan): Grain[] {
   const de = rayonOrbite(num(f.parametres.de));
   const a = Math.max(de + 3, rayonOrbite(num(f.parametres.a)));
-  const n = Math.min(700, Math.round(180 + Math.max(0, num(f.parametres.rochers, 0.8)) * 220));
+  const n = Math.round(GRAINS_CEINTURE_MIN + (rochersDe(f, 1.5) / 1.5) * (GRAINS_CEINTURE_MAX - GRAINS_CEINTURE_MIN));
+  const mat = materiauxDe(f);
   const g = flux(f.cle);
   const out: Grain[] = [];
   for (let i = 0; i < n; i++) {
-    const [x, y] = plan(de + (a - de) * g(), g() * 12);
-    out.push({ x, y, r: 0.5 + g() * 1.4, l: 0.45 + g() * 0.55 });
+    const d = de + (a - de) * ((g() + g()) / 2);
+    const [x, y] = plan(d, g() * 12);
+    out.push({ x, y, r: 0.4 + g() * 1.2, l: 0.4 + g() * 0.6, m: tirerMateriau(mat, g()) });
   }
   return out;
+}
+
+export interface Bouffee { o: number; h: number; rayon: number; alpha: number }
+/** The soft gas of a cloud: overlapping puffs around each centre (`o` orbit, `h` hour, `rayon` in orbit units). */
+export function gazDeNuage(f: FormationSysteme): Bouffee[] {
+  const g = flux(f.cle + ':gaz');
+  const out: Bouffee[] = [];
+  for (const [o, h, tn] of centresNuage(f)) {
+    for (let i = 0; i < PUFFS_PAR_CENTRE; i++) {
+      const dx = (g() - 0.5) * tn * 0.8;
+      const dh = (g() - 0.5) * tn * 0.8 * 6 / Math.PI * U / Math.max(U, rayonOrbite(o));
+      out.push({ o: Math.max(0, o + dx), h: h + dh, rayon: tn * (0.35 + g() * 0.35), alpha: 0.1 + g() * 0.12 });
+    }
+  }
+  return out;
+}
+
+export interface Asteroide { x: number; y: number; r: number; sommets: number[]; m: number }
+/** The rocks of a cloud: irregular polygons inside each centre's disc, in world pixels. */
+export function asteroidesDeNuage(f: FormationSysteme, plan: Plan): Asteroide[] {
+  const rochers = rochersDe(f, 1);
+  const mat = materiauxDe(f);
+  const g = flux(f.cle + ':rochers');
+  const out: Asteroide[] = [];
+  for (const [o, h, tn] of centresNuage(f)) {
+    const [cx, cy] = plan(rayonOrbite(o), h);
+    const n = Math.round(ASTEROIDES_PAR_CENTRE_MAX * rochers * tn);
+    for (let i = 0; i < n; i++) {
+      const d = Math.sqrt(g()) * tn * U;
+      const ang = g() * 2 * Math.PI;
+      const nb = 5 + Math.floor(g() * 3);
+      const sommets: number[] = [];
+      for (let k = 0; k < nb; k++) sommets.push(0.6 + g() * 0.5);
+      out.push({ x: cx + d * Math.cos(ang), y: cy + d * Math.sin(ang), r: 1.5 + g() * 2.5, sommets, m: tirerMateriau(mat, g()) });
+    }
+  }
+  return out;
+}
+
+export interface RepereHeure { h: number; x1: number; y1: number; x2: number; y2: number; lx: number; ly: number }
+const net = (n: number): number => Math.round(n * 1e6) / 1e6 + 0;
+/** The twelve hour marks on a circle of `rayon` pixels: 12 at the top, clockwise, ticks pointing outward (AD-ciel-3). */
+export function reperesDHeure(rayon: number): RepereHeure[] {
+  return Array.from({ length: 12 }, (_, h) => {
+    const s = Math.sin((h * Math.PI) / 6), c = -Math.cos((h * Math.PI) / 6);
+    const len = h % 3 === 0 ? REPERE_LONGUEUR_QUART_PX : REPERE_LONGUEUR_PX;
+    return { h: h === 0 ? 12 : h, x1: net(rayon * s), y1: net(rayon * c), x2: net((rayon + len) * s), y2: net((rayon + len) * c), lx: net((rayon + len + REPERE_ETIQUETTE_PX) * s), ly: net((rayon + len + REPERE_ETIQUETTE_PX) * c) };
+  });
 }
 
 /** Part of a star sprite's half-side its glow reaches (the renderer's corona fades out between 0.85 and 1): labels stay outside it. */
