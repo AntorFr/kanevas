@@ -93,6 +93,11 @@ const genreDe = (a: AstreSysteme): GenreCorps =>
   a.genre === 'etoile' ? (a.etoile_rang > 0 ? 'compagne' : 'etoile') : a.genre === 'lune' ? 'lune'
     : a.genre === 'comete' ? 'comete' : a.type === 'anomalie' ? 'anomalie' : 'planete';
 
+/** The centre of the bodies of a star rank: the star's place, the origin when the rank has no star. */
+export function centreDe(rang: number, etoiles: ReadonlyMap<number, { x: number; y: number }>): { x: number; y: number } {
+  return etoiles.get(rang) ?? { x: 0, y: 0 };
+}
+
 /** Where every body and zone sits, and how far the system extends (a very high orbit extends it). */
 export function disposer(s: InterieurSysteme, plan: Plan): Disposition {
   const corps: CorpsPlace[] = [];
@@ -108,6 +113,15 @@ export function disposer(s: InterieurSysteme, plan: Plan): Disposition {
     if (a.genre === 'etoile' && a.etoile_rang === 0) { place(a, 0, 0); continue; }
     const [x, y] = plan(rayonOrbite(Math.max(0, num(a.orbite))), num(a.heure));
     place(a, x, y);
+  }
+  // The centre of a planet (or a comet) is its own star: the companion of its `etoile_rang` (the main star when none answers).
+  // A companion keeps the place it took above; the bodies hung on it are moved by its place, in a second pass.
+  const etoiles = new Map<number, CorpsPlace>();
+  for (const c of corps) if (c.astre.genre === 'etoile') etoiles.set(c.astre.etoile_rang, c);
+  for (const c of corps) {
+    if (c.astre.genre === 'etoile' || c.astre.genre === 'lune') continue;
+    const e = centreDe(c.astre.etoile_rang, etoiles);
+    c.x += e.x; c.y += e.y;
   }
   const rang = new Map<string, number>();
   for (const a of s.astres) {
@@ -362,21 +376,27 @@ export function queuesComete(x: number, y: number, cote: number, aspect: Record<
   ];
 }
 
-/** The spacing, in world units, a body has to its neighbours (AD-echelle-1): for a body hung on the centre the smallest gap to another
- *  distinct orbit radius (two bodies on one radius are not neighbours; the central star counts as radius 0); alone, its own orbit radius;
- *  a moon's is `PAS_LUNE`; a planet with moons is capped at `U` so its radius stays under the first moon. */
+/** The spacing, in world units, a body has to its neighbours (AD-echelle-1): for a body hung on a star the smallest gap to another
+ *  distinct orbit radius round the same star (two bodies on one radius are not neighbours; the star itself counts as radius 0, and a
+ *  companion is on the main star's orbits like a planet); alone, its own orbit radius; a moon's is `PAS_LUNE`; a planet with moons is
+ *  capped at `U` so its radius stays under the first moon. */
 export function ecartsOrbites(corps: readonly CorpsPlace[]): Map<string, number> {
   const rayonDe = (c: CorpsPlace) => (c.genre === 'etoile' ? 0 : rayonOrbite(Math.max(0, num(c.astre.orbite))));
   const centre = corps.filter((c) => c.astre.genre !== 'lune');
-  const rayons = centre.map(rayonDe);
+  // the star a body turns round: a companion turns round the main one; a star's own radius is 0 for the bodies of its rank
+  const groupeDe = (c: CorpsPlace) => (c.astre.genre === 'etoile' ? 0 : c.astre.etoile_rang);
   const avecLunes = new Set(corps.filter((c) => c.astre.genre === 'lune' && c.astre.parent_cle !== null).map((c) => c.astre.parent_cle));
   const out = new Map<string, number>();
-  centre.forEach((c, i) => {
+  for (const c of centre) {
+    const g = groupeDe(c);
+    const rayons = centre.filter((o) => groupeDe(o) === g).map(rayonDe);
+    if (g > 0) rayons.push(0);
+    const r = rayonDe(c);
     let ecart = Infinity;
-    for (const r of rayons) { const d = Math.abs(r - rayons[i]!); if (d > 1e-9 && d < ecart) ecart = d; }
-    if (!Number.isFinite(ecart)) ecart = rayons[i]!;
+    for (const o of rayons) { const d = Math.abs(o - r); if (d > 1e-9 && d < ecart) ecart = d; }
+    if (!Number.isFinite(ecart)) ecart = r;
     out.set(c.cle, avecLunes.has(c.cle) ? Math.min(ecart, U) : ecart);
-  });
+  }
   for (const c of corps) if (c.astre.genre === 'lune') out.set(c.cle, PAS_LUNE);
   return out;
 }
@@ -385,9 +405,14 @@ export function ecartsOrbites(corps: readonly CorpsPlace[]): Map<string, number>
 export function dimensionsCorps(corps: readonly CorpsPlace[], ajuste: number): Map<string, { rayon: number; cote: number }> {
   const ecarts = ecartsOrbites(corps);
   const out = new Map<string, { rayon: number; cote: number }>();
+  const mettre = (c: CorpsPlace, rayon: number) => out.set(c.cle, { rayon, cote: (rayon * 2) / fraction(c.astre) });
+  for (const c of corps) if (c.astre.genre !== 'lune') mettre(c, rayonAstre(c.astre.taille, (ecarts.get(c.cle) ?? 0) * ajuste, c.genre, ajuste));
+  // a body round a planet is a small mark: at most its own drawing, never over a quarter of its planet (B-122)
   for (const c of corps) {
-    const rayon = rayonAstre(c.astre.taille, (ecarts.get(c.cle) ?? 0) * ajuste, c.genre, ajuste);
-    out.set(c.cle, { rayon, cote: (rayon * 2) / fraction(c.astre) });
+    if (c.astre.genre !== 'lune') continue;
+    const propre = rayonAstre(c.astre.taille, (ecarts.get(c.cle) ?? 0) * ajuste, c.genre, ajuste);
+    const mere = out.get(c.astre.parent_cle ?? '');
+    mettre(c, mere ? Math.min(propre, mere.rayon / 4) : propre);
   }
   return out;
 }
@@ -400,6 +425,8 @@ export function orbitesAstres(d: Disposition): AnneauOrbite[] {
   const parCle = new Map(d.corps.map((c) => [c.cle, c]));
   const rang = new Map<string, number>();
   const out: AnneauOrbite[] = [];
+  const etoiles = new Map<number, CorpsPlace>();
+  for (const c of d.corps) if (c.astre.genre === 'etoile') etoiles.set(c.astre.etoile_rang, c);
   for (const c of d.corps) {
     if (c.astre.genre === 'lune') {
       const cleMere = c.astre.parent_cle ?? '';
@@ -408,7 +435,8 @@ export function orbitesAstres(d: Disposition): AnneauOrbite[] {
       const mere = parCle.get(cleMere);
       out.push({ cle: c.cle, cx: mere?.x ?? 0, cy: mere?.y ?? 0, rayon: distanceLune(k) });
     } else if (c.genre !== 'etoile') {
-      out.push({ cle: c.cle, cx: 0, cy: 0, rayon: rayonOrbite(Math.max(0, num(c.astre.orbite))) });
+      const e = centreDe(c.astre.etoile_rang, etoiles);
+      out.push({ cle: c.cle, cx: e.x, cy: e.y, rayon: rayonOrbite(Math.max(0, num(c.astre.orbite))) });
     }
   }
   return out;
