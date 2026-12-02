@@ -1653,12 +1653,12 @@ is never deduced from a role in a universe, the admin grants it explicitly.
 
 ### `kanevas-suggestion-comptes` — suggesting accounts where one is added by identifier
 
-- **B-121** — In each of the three forms that add an account by its identifier (E-4 Members, E-5 Administration's member list,
+- **B-156** — In each of the three forms that add an account by its identifier (E-4 Members, E-5 Administration's member list,
   E-15's « MJ du système » tab), the field offers the **existing accounts whose identifier starts with what is typed**, in a list
   under the field, chosen with the keyboard or the mouse; choosing one fills the field, and « Ajouter » adds that account as it does
   for a typed identifier. The entry stays free: an identifier no suggestion matches is typed and submitted as before, with the same
   refusals. Nothing is suggested for an empty field, a reader who may not add gets no suggestion (E-4: the GM of the universe;
-  E-5 and the E-15 tab: the instance admin), and the list names nobody who is already a member of the target. *(P-30)*
+  E-5 and the E-15 tab: the instance admin), and the list names nobody who is already a member of the target. *(P-42)*
 
 ### P-27 — One pistol, four universes (Antor, GM of four universes on Stars Without Number; the admin once)
 1. The admin opens « Administration » (E-5), then the system in its list, then the tab « MJ du système » of E-15, and adds Antor (B-114). — E-5, E-15.
@@ -1714,12 +1714,12 @@ Steps 4, 6, 7 and 8 of P-27 (the rest belongs to `elements`, `recherche`). What 
 - **Step 8** — detaching the universe from its system, or choosing another system for it, asks for a confirmation **when the universe holds copies** (it states how many); with none, the gesture is the one of today, no window. Attaching an unattached universe to a system never touches a copy (a copy only exists under a system).
 - **Failure paths.** A player: no button, and 403 by the route. A GM in player mode: no button, 403 `mode_joueur` by the route. The original deleted while the GM was reading it: « Page introuvable. » on the next read; pressing « Personnaliser » on an element deleted meanwhile: « Cet élément n'existe plus. » (nothing created). The copy already gone (another GM reverted): « Cette fiche n'est plus personnalisée. » and the screen shows the system's element. The E-14 and E-15 windows fail as their screens say (unreadable counts: nothing is sent; right lost: « Vous ne pouvez plus modifier cet univers. »).
 
-### P-30 — Add someone without remembering their identifier (Antor, GM; the admin; the system's GM)
+### P-42 — Add someone without remembering their identifier (Antor, GM; the admin; the system's GM)
 
 1. Antor opens E-4, types « te » in « Identifiant du compte »: under the field, `teo` appears (« le » would offer nothing: `lea` is already a member of Lame d'Ébène).
    He moves down with the arrow keys, presses Enter: the field reads `teo`. « Ajouter » adds Téo with the role chosen. — E-4.
 2. On E-5, once a universe is selected, the admin does the same in the member list. — E-5.
-3. On E-15's « MJ du système » tab, the admin types the first letters of the future GM, clicks the suggestion, « Ajouter ». — E-15.
+3. On E-15's « MJ du système » list (a tab; the « Membres » page once `kanevas-espace-systeme` has moved it), the admin types the first letters of the future GM, clicks the suggestion, « Ajouter ». — E-15.
 4. Someone who has never signed in is typed in full and refused as today (« Ce compte ne s'est jamais connecté. » / « Aucun compte ne porte cet identifiant. »): no account is created, nobody is invited. — E-4, E-5, E-15.
 5. If the suggestion call alone fails (a server error, not a lost connection — which disables « Ajouter » as on every write), nothing shows under the field: the identifier is typed in full and « Ajouter » works as in step 4. — E-4, E-5, E-15.
 
