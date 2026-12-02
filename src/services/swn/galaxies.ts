@@ -25,7 +25,7 @@ export interface LigneRoute {
 }
 export interface LigneZone {
   id: number; galaxie_id: number; cle: string; nom: string; contour: string; plages: string | null; couleur: string;
-  densite: number | null; secret: number; version: number;
+  densite: number | null; secret: number; version: number; affichage_defaut: number;
 }
 
 /** Row filters of G-2, written once: every read of the galaxy (view, system, search, journey, cache) uses them. */

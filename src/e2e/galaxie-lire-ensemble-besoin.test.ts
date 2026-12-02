@@ -253,14 +253,16 @@ test('P-18 échec / critère : Léa tape « fant » : « Aucun système ne corre
   await s.ctx.close();
 });
 
-test('E-21 : Antor (MJ) voit « Station fantôme », « Marches interdites · Secret », la route « Privée » et le choix « Routes »', opts, async () => {
+test('E-21 : Antor (MJ) voit « Station fantôme », « Marches interdites · Secret », la route « MJ seul » et le choix « Routes »', opts, async () => {
   const m = await monde();
   const s = await session(m, 'antor', 1200, 800);
   await ouvrirGalaxie(s, m);
   const t = await texteDe(s.page);
   assert.match(t, /Station fantôme/);
-  assert.match(t, /Marches interdites · Secret/);
-  assert.match(t, /Privée/);
+  // the name of a zone is kept only when it fits inside its polygon (AD-zonesroutes-4): the secret zone is asked by its drawing
+  assert.ok(await s.page.locator('g.gx-zone.secrete').count() >= 1, 'la zone secrète est dessinée');
+  assert.match(t, /MJ seul/, 'la route non publique porte « MJ seul » (B-118)');
+  assert.ok(!/Privée/.test(t), 'plus « Privée »');
   assert.equal(await s.page.getByLabel('Routes').count(), 1);
   await s.ctx.close();
 });

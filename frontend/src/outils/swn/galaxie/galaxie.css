@@ -13,16 +13,15 @@
 .gx-nom-genere { fill: var(--texte-2); font-size: var(--t-12); pointer-events: none; paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; }
 .gx-disque { pointer-events: none; fill: var(--texte-3); stroke: var(--texte-3); stroke-width: 1; }
 .gx-vide { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.gx-route line:not(.gx-route-touche) { stroke: var(--texte-2); stroke-width: 2; }
-.gx-route.privee line:not(.gx-route-touche) { stroke: var(--mj); }
+.gx-route line:not(.gx-route-touche) { stroke: var(--rc, var(--texte-2)); stroke-width: var(--rw, 2); }
 .gx-route text { fill: var(--mj); font-size: var(--t-12); }
 .gx-route text.gx-route-type { fill: var(--texte); cursor: pointer; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
 .gx-type-lien { overflow-wrap: anywhere; }
 .gx-chemin { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; opacity: .85; pointer-events: none; }
-.gx-zone :is(polygon, path):not(.gx-zone-bord) { fill: var(--accent-fond); stroke: var(--accent); stroke-width: 1; pointer-events: none; }
+.gx-zone :is(polygon, path):not(.gx-zone-bord) { fill: var(--zf, var(--accent-fond)); stroke: var(--zs, var(--accent)); stroke-width: 1; pointer-events: none; }
 .gx-zone.secrete :is(polygon, path):not(.gx-zone-bord) { fill: var(--mj-trame); stroke: var(--mj); stroke-dasharray: 4 4; }
-.gx-zone text { fill: var(--texte-2); font-size: var(--t-12); pointer-events: none; }
-.gx-zone.gx-c-rouge :is(polygon, path):not(.gx-zone-bord) { fill: var(--danger-fond); stroke: var(--danger); }
+.gx-zone text { fill: var(--texte-2); font-size: var(--t-12); pointer-events: none; paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; }
+.gx-zone text.cible { pointer-events: auto; cursor: pointer; }
 .gx-systeme { cursor: pointer; outline: none; }
 .gx-systeme text { fill: var(--texte); font-size: var(--t-12); pointer-events: none; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
 .gx-zone-touche { fill: transparent; }
@@ -49,7 +48,11 @@
 .gx-p.systeme { background: var(--accent); border-color: var(--surface); }
 .gx-p.choisi { border-color: var(--focus); }
 .gx-p.depart { border-color: var(--table); }
-.gx-p.route { border-radius: 0; border: 0; border-top: 2px solid var(--texte-2); height: 0; }
+.gx-trait { flex: none; }
+.gx-zones-commande { display: flex; align-items: center; gap: var(--e-2); color: var(--texte-2); font-size: var(--t-13); }
+.gx-zones-commande .segments-groupe { margin: 0; }
+.gx-zones-commande legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.gx-zones-commande .segments [role="radio"] { white-space: nowrap; min-height: 36px; padding: 0 var(--e-3); }
 .gx-p.zone { border-radius: 2px; border-color: var(--accent); background: var(--accent-fond); }
 .gx-colonne { display: flex; flex-direction: column; gap: var(--e-3); min-width: 0; }
 .gx-bloc { background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); padding: var(--e-3) var(--e-4); }
@@ -91,10 +94,6 @@
 .gx-c-danger .gx-point { fill: var(--danger); }
 .gx-c-neutre .gx-point { fill: var(--texte-3); }
 .gx-c-clair .gx-point { fill: var(--texte); }
-.gx-zone.gx-c-danger :is(polygon, path):not(.gx-zone-bord) { fill: var(--danger-fond); stroke: var(--danger); }
-.gx-zone.gx-c-table :is(polygon, path):not(.gx-zone-bord) { stroke: var(--table); }
-.gx-zone.gx-c-ambre :is(polygon, path):not(.gx-zone-bord) { stroke: var(--mj); }
-.gx-zone.gx-c-neutre :is(polygon, path):not(.gx-zone-bord) { stroke: var(--texte-3); }
 .gx-zone .gx-zone-bord { fill: none; stroke: transparent; stroke-width: 14px; pointer-events: stroke; cursor: pointer; }
 .gx-zone.choisie :is(polygon, path):not(.gx-zone-bord) { stroke: var(--focus); stroke-width: 3; }
 .gx-route .gx-route-touche { stroke: transparent; stroke-width: 18px; cursor: pointer; }
