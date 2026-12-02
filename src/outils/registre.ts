@@ -4,11 +4,13 @@ import { essai } from './essai/index.js';
 import { swn } from './swn/index.js';
 import { battlemap } from './battlemap/index.js';
 
-/** The only module list; `swn` is always registered, the trial module never in a real deployment. */
+/** Every module that ships, in one list; the ones marked `reserveBouchon` (the trial module alone) are offered only under the stub or in test. */
+const TOUS: DeclarationModule[] = [essai, swn, battlemap];
+
 export function modulesActifs(): DeclarationModule[] {
   const stub = env.KANEVAS_STUB === '1' || env.NODE_ENV === 'test';
   // A tool that says it is not available (generation without an image engine) is absent, like an unregistered one.
-  return (stub ? [essai, swn, battlemap] : [swn]).map((m) =>
+  return TOUS.filter((m) => stub || !m.reserveBouchon).map((m) =>
     m.outils.some((o) => o.disponible?.() === false) ? { ...m, outils: m.outils.filter((o) => o.disponible?.() !== false) } : m);
 }
 
