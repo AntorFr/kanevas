@@ -23,7 +23,7 @@ function catalogue(version = 'v1'): any {
     armes: [{ cle: 'canon-r', nom: 'Canon R', emport: 1, munitions: 0, cout_munition: 0, ...el }],
     modifications: [
       { cle: 'optimise-l', nom: 'Optimise L', ...el, effet: 'soutes_optimisees_livre', limite: 1 },
-      { cle: 'blindage-l', nom: 'Blindage L', ...el, effet: 'blindage_renforce', limite: 1, valeur: 2 },
+      { cle: 'blindage-l', nom: 'Blindage L', ...el, puissance: 0, masse: 0, effet: 'blindage_renforce', limite: 1, valeur: 2 },
       { cle: 'montage-l', nom: 'Montage L', ...el, effet: 'montages_specialises', limite: 1, vise: VISE },
       { cle: 'surcharge-l', nom: 'Surcharge L', ...el, effet: 'surcharge_cumulable', limite: 2, effet_pct: 50, vise: VISE },
       { cle: 'simple', nom: 'Simple', ...el },
@@ -124,7 +124,7 @@ test('W-7 : les bornes passent (valeur 0 et 9, effet_pct 1 et 1 000, limite 2 et
   const w = await monde();
   const f = catalogue();
   const m = (cle: string, o: Record<string, unknown>) => f.modifications.push({ cle, nom: cle, ...el, limite: 1, ...o });
-  m('b0', { effet: 'blindage_renforce', valeur: 0 }); m('b9', { effet: 'blindage_renforce', valeur: 9 });
+  m('b0', { puissance: 0, masse: 0, effet: 'blindage_renforce', valeur: 0 }); m('b9', { puissance: 0, masse: 0, effet: 'blindage_renforce', valeur: 9 });
   m('s1', { effet: 'surcharge_cumulable', effet_pct: 1, vise: VISE }); m('s1000', { effet: 'surcharge_cumulable', effet_pct: 1000, vise: VISE, limite: 3 });
   const r = await w.post(f);
   assert.deepEqual(r.json().refus, []);
@@ -153,4 +153,19 @@ test('H-8 : « vise » est accepté et ignoré sur tout effet, absent il passe a
   assert.deepEqual(r.json().refus, []);
   for (const cle of ['montage-l', 'surcharge-l', 'optimise-l', 'blindage-l', 'simple']) assert.ok(!('vise' in (await w.ligne('modifications', cle)).donnees), cle);
   assert.equal((await w.ligne('modifications', 'montage-l')).donnees.limite, 2);
+});
+
+test('AD-blindage-1 : le blindage renforcé refuse puissance 1 puis masse 1 sur sa ligne, nomme le champ, les autres lignes passent', async () => {
+  const w = await monde();
+  for (const [champ, patch] of [['puissance', { puissance: 1 }], ['masse', { masse: 1 }]] as const) {
+    const f = catalogue();
+    Object.assign(f.modifications.find((x: any) => x.cle === 'blindage-l'), patch);
+    const r = await w.post(f);
+    assert.equal(r.statusCode, 200, r.body);
+    const refus = r.json().refus;
+    assert.equal(refus.length, 1, JSON.stringify(refus));
+    assert.equal(refus[0].cle, 'blindage-l'); assert.equal(refus[0].champ, champ);
+    assert.ok(JSON.stringify(refus[0]).includes('paramètre réservé à son effet'), JSON.stringify(refus[0]));
+    assert.ok(await w.ligne('modifications', 'optimise-l'), 'une autre ligne passe');
+  }
 });
