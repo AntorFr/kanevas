@@ -38,8 +38,12 @@ export interface Item {
   horsModeJoueur?: boolean;
 }
 
-/** What an account is on a system (AD-152: never a universe's role): GM of the system, reader of its elements, instance admin. */
-export type RoleSysteme = 'mj-systeme' | 'lecteur' | 'admin';
+/**
+ * What an account is on a system (AD-152, B-149): GM of the system, GM of an attached universe (read in `mesUnivers`,
+ * never while in player mode), any other account that reads the system, instance admin. `rattache` is not a rank: it
+ * marks an account with a role in an attached universe (the entry « Vos univers »).
+ */
+export type RoleSysteme = 'mj-systeme' | 'mj-univers' | 'membre' | 'admin' | 'rattache';
 
 /** Authelia group carried by `GET /api/moi` that makes an instance admin (B-6). */
 export const GROUPE_ADMIN = 'parents';
@@ -72,19 +76,34 @@ export const itemsLore = (types: TypeVue[]): Item[] =>
   }));
 
 /**
- * The items of a system's bar, section « Système de jeu » (AD-espace-systeme-1). `chemin(sid)` is the concrete address.
- * An item a role does not carry is absent, never greyed (AD-espace-systeme-4).
+ * The items of a system's bar, section « Système de jeu » (AD-espace-systeme-1), in the order of E-15: « Membres » then
+ * « Paramètres ». `chemin(sid)` is the concrete address. An item a role does not carry is absent, never greyed (AD-espace-systeme-4).
  */
 export const ITEMS_SYSTEME: Item[] = [
-  { libelle: 'Paramètres', icone: Settings2, section: 'Système de jeu', role: ['mj-systeme', 'lecteur'], garderMode: true, chemin: (sid) => `/systemes/${sid}/parametres` },
   { libelle: 'Membres', icone: ContactRound, section: 'Système de jeu', role: 'admin', garderMode: true, chemin: (sid) => `/systemes/${sid}/membres` },
+  { libelle: 'Paramètres', icone: Settings2, section: 'Système de jeu', role: ['mj-systeme', 'mj-univers'], garderMode: true, chemin: (sid) => `/systemes/${sid}/parametres` },
 ];
 
-/** The roles an account holds on the system it has read; the admin flag comes from `/api/moi`. A GM of the system is not also counted a reader. */
-export function rolesDeSysteme(systeme: Pick<SystemeComplet, 'peutEcrire' | 'fiches'>, admin: boolean): RoleSysteme[] {
+/** The fixed entries at the head of a system's bar, outside any titled group. */
+export const ITEMS_SYSTEME_FIXES: Item[] = [
+  { libelle: 'Vos univers', icone: LayoutGrid, role: 'rattache', garderMode: true, chemin: (sid) => `/systemes/${sid}/univers` },
+];
+
+/**
+ * The roles an account holds on the system it has read; the admin flag comes from `/api/moi`. A GM of the system is
+ * nothing else; a GM of an attached universe counts only outside player mode; any other reader is a `membre`.
+ */
+export function rolesDeSysteme(
+  systeme: Pick<SystemeComplet, 'peutEcrire' | 'fiches' | 'mesUnivers'>,
+  admin: boolean,
+  modeJoueur = false,
+): RoleSysteme[] {
   const roles: RoleSysteme[] = [];
+  const mesUnivers = systeme.mesUnivers ?? [];
   if (systeme.peutEcrire) roles.push('mj-systeme');
-  else if (systeme.fiches !== undefined) roles.push('lecteur');
+  else if (!modeJoueur && mesUnivers.some((u) => u.role === 'mj')) roles.push('mj-univers');
+  else if (systeme.fiches !== undefined) roles.push('membre');
+  if (mesUnivers.length > 0) roles.push('rattache');
   if (admin) roles.push('admin');
   return roles;
 }
@@ -104,13 +123,17 @@ export const itemsTypesSysteme = (systeme: SystemeComplet): Item[] | null =>
     : typesActifsSysteme(systeme).map((m) => ({
         libelle: m.pluriel,
         icone: iconeDeNom(m.icone),
-        section: 'Lore',
+        section: 'Éléments',
         garderMode: true,
         chemin: (sid: number | string) => `/systemes/${sid}/types/${encodeURIComponent(m.type)}`,
       }));
 
+const duRole = (roles: RoleSysteme[]) => (i: Item) => [i.role].flat().some((r) => r !== undefined && (roles as string[]).includes(r));
+
 /** The entries of « Système de jeu » the account holds a role for (before the registry's filter, which the bar adds). */
-export const itemsSysteme = (systeme: SystemeComplet, admin: boolean): Item[] => {
-  const roles = rolesDeSysteme(systeme, admin);
-  return ITEMS_SYSTEME.filter((i) => [i.role].flat().some((r) => r !== undefined && (roles as string[]).includes(r)));
-};
+export const itemsSysteme = (systeme: SystemeComplet, admin: boolean, modeJoueur = false): Item[] =>
+  ITEMS_SYSTEME.filter(duRole(rolesDeSysteme(systeme, admin, modeJoueur)));
+
+/** The fixed entries at the head of the bar the account holds a role for. */
+export const itemsFixesSysteme = (systeme: SystemeComplet, admin: boolean, modeJoueur = false): Item[] =>
+  ITEMS_SYSTEME_FIXES.filter(duRole(rolesDeSysteme(systeme, admin, modeJoueur)));
