@@ -1,4 +1,5 @@
-// AD-niveau-6: no decision of scripts/rejouer-tests.mjs reads the existence of an artefact git ignores.
+// AD-niveau-6: no decision of scripts/rejouer-tests.mjs reads the existence of an artefact git ignores;
+// the one it names, resultats.tap, is the report it writes (`rapport:` of .sdlc.yaml), never read.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -18,8 +19,13 @@ describe('rejouer : aucun état gardé', () => {
     }
   });
   test('le script ne nomme aucun artefact ignoré par git hors de ses étapes de construction', () => {
-    const lignes = source.split('\n').filter((l) => /dist|resultats\.tap|node_modules/.test(l));
+    const lignes = source.split('\n').filter((l) => /dist|node_modules/.test(l));
     assert.deepEqual(lignes, [], `artefact cité : ${lignes.join(' / ')}`);
+  });
+  test("resultats.tap n'est nommé qu'une fois : le rapport qu'il écrit, jamais un état qu'il lit", () => {
+    const lignes = source.split('\n').filter((l) => /resultats\.tap/.test(l)).map((l) => l.trim());
+    assert.deepEqual(lignes, ["const TAP = 'resultats.tap';"]);
+    assert.doesNotMatch(source, /readFileSync\(TAP|readFileSync\(['"]resultats\.tap/);
   });
   test('le build et le wasm suivent les fichiers rejoués, sans condition sur le disque', () => {
     assert.match(source, /startsWith\('src\/e2e\/'\)/);

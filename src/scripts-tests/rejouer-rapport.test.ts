@@ -1,0 +1,76 @@
+// `rejouer:` writes the report the chain reads after it (`rapport: resultats.tap` of .sdlc.yaml):
+// without it, `attester` can neither replay a carried red nor prove a correction's tests alone
+// (« aucun rapport resultats.tap après la commande », 2026-12-01).
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const RACINE = fileURLToPath(new URL('../../', import.meta.url));
+const jetables: string[] = [];
+after(() => { for (const d of jetables) rmSync(d, { recursive: true, force: true }); });
+
+const EN = "import assert from 'node:assert/strict';\nimport { describe, test } from 'node:test';\n";
+const FICHIER = `${EN}describe('X', () => {\n  test('vert', () => { assert.ok(true); });\n  test('rouge', () => { assert.fail('rouge'); });\n});\n`;
+
+function depot(): string {
+  const d = mkdtempSync(join(tmpdir(), 'rejeu-rapport-'));
+  jetables.push(d);
+  cpSync(join(RACINE, 'scripts'), join(d, 'scripts'), { recursive: true });
+  symlinkSync(join(RACINE, 'node_modules'), join(d, 'node_modules'));
+  writeFileSync(join(d, 'package.json'), JSON.stringify({ type: 'module' }));
+  mkdirSync(join(d, 'frontend/src'), { recursive: true });
+  mkdirSync(join(d, 'src'), { recursive: true });
+  writeFileSync(join(d, 'src/x.test.ts'), FICHIER);
+  return d;
+}
+const rejoue = (d: string, ...noms: string[]) => {
+  const env = { ...process.env, NODE_OPTIONS: '' };
+  delete env.NODE_TEST_CONTEXT;
+  return spawnSync(process.execPath, ['scripts/rejouer-tests.mjs', ...noms], { cwd: d, encoding: 'utf8', env });
+};
+const rapport = (d: string) => readFileSync(join(d, 'resultats.tap'), 'utf8');
+
+describe('rejeu : le rapport resultats.tap', () => {
+  test('un test nommé vert est écrit « ok » dans resultats.tap, sous son describe', () => {
+    const d = depot();
+    const r = rejoue(d, 'X > vert');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const tap = rapport(d);
+    assert.match(tap, /^TAP version/m);
+    assert.match(tap, /# Subtest: X$/m);
+    assert.match(tap, /^\s+ok \d+ - vert$/m);
+  });
+
+  test('un test nommé rouge est écrit « not ok », et la sortie est non nulle', () => {
+    const d = depot();
+    const r = rejoue(d, 'X > rouge');
+    assert.notEqual(r.status, 0);
+    assert.match(rapport(d), /^\s+not ok \d+ - rouge$/m);
+  });
+
+  test("un rapport laissé par un run précédent est remplacé, jamais lu comme celui du rejeu", () => {
+    const d = depot();
+    writeFileSync(join(d, 'resultats.tap'), 'TAP version 13\nok 1 - périmé\n1..1\n');
+    const r = rejoue(d, 'X > vert');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.doesNotMatch(rapport(d), /périmé/);
+  });
+
+  test("un nom qu'aucun fichier ne déclare sort 1 et ne laisse aucun rapport, même ancien", () => {
+    const d = depot();
+    writeFileSync(join(d, 'resultats.tap'), 'TAP version 13\nok 1 - périmé\n1..1\n');
+    const r = rejoue(d, 'X > absent');
+    assert.equal(r.status, 1);
+    assert.equal(existsSync(join(d, 'resultats.tap')), false);
+  });
+
+  test('le rapport lisible reste sur la sortie standard', () => {
+    const d = depot();
+    const r = rejoue(d, 'X > vert');
+    assert.match(r.stdout, /vert/);
+  });
+});
