@@ -3,6 +3,7 @@ import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
 import type { Db } from '../db/db.js';
 import type { Acteur, Role } from '../services/types.js';
 import type { Outil, Porte } from '../services/assistant/types.js';
+import type { ElementLivre } from '../services/assistant/elements.js';
 
 export type ValeurReglage = boolean | number | string;
 export type Forme =
@@ -47,7 +48,11 @@ export interface StockageCatalogue {
   effacer(db: Db, cible: CibleCatalogue): void;
 }
 /** What a nature may check beyond its own schema: whether another element is known at the import's level (V-10). */
-export interface ContexteVerification { existe(nature: string, cle: string): boolean }
+export interface ContexteVerification {
+  existe(nature: string, cle: string): boolean
+  /** The data of an element known at the import's level (the file's valid ones first), `null` when unknown. */
+  donnees(nature: string, cle: string): Record<string, unknown> | null
+}
 export interface DeclarationCatalogue {
   natures: { nom: string; libelle: string; libellePluriel: string;
     schema: z.ZodObject; resume(donnees: Record<string, unknown>): string }[];
@@ -59,6 +64,8 @@ export interface DeclarationCatalogue {
   verifier?(nature: string, donnees: Record<string, unknown>, ctx: ContexteVerification): { champ: string; raison: string } | null;
   /** The part of a valid element the storage keeps; the replay compares this form with the stored one. Left out: all of it. */
   conserve?(nature: string, donnees: Record<string, unknown>): Record<string, unknown>;
+  /** The fields of a file's element as the schema reads them: a default one effect states for its own lines (absent = 0). Left out: as written. */
+  preparer?(nature: string, champs: Record<string, unknown>): Record<string, unknown>;
 }
 /** Where a tool's data are counted and erased: one universe, or one system's shared level (D-1). */
 export type Portee = { niveau: 'univers'; universId: number } | { niveau: 'systeme'; systemeId: number };
@@ -169,6 +176,8 @@ export interface DeclarationModule {
   libelle: string;
   reglagesCommuns: Reglages;
   outils: DeclarationOutil[];
+  /** The delivered elements (instructions, skills, agents) this module brings to the assistant, no registry naming any (AD-agentique-2). */
+  elementsAgentiques?(): ElementLivre[];
   routes?(app: FastifyInstance, garde: (cle: string) => preHandlerHookHandler): void | Promise<void>;
 }
 
@@ -214,6 +223,7 @@ const declaration = z.strictObject({
         poserMasque: fonction, retraits: fonction, poserRetrait: fonction, compter: fonction, effacer: fonction }),
       verifier: fonction.optional(),
       conserve: fonction.optional(),
+      preparer: fonction.optional(),
     }).optional(),
     donnees: z.strictObject({ compter: fonction, effacer: fonction, utilisations: fonction.optional() }).optional(),
     importation: z.strictObject({
@@ -228,7 +238,7 @@ const declaration = z.strictObject({
       recalcul: z.enum(['geste', 'proposition']), composant: z.boolean().optional(), versionSource: fonction, produire: fonction, apresEcriture: fonction.optional(),
     })).optional(),
     ecran: z.strictObject({ libelle: z.string().min(1), icone: z.string().min(1) }),
-  })), routes: fonction.optional(),
+  })), elementsAgentiques: fonction.optional(), routes: fonction.optional(),
 });
 
 /** Developer errors abort registration, before a module can serve anything. */
@@ -271,7 +281,7 @@ export function verifierDeclaration(module: DeclarationModule): void {
     }
     if (outil.importation) {
       const noms = outil.importation.natures.map((n) => n.nom);
-      if (new Set(noms).size !== noms.length) throw new Error('Duplicate importation nature.');
+      if (new Set(noms).size !== noms.length || noms.some((n) => outil.catalogue?.natures.some((c) => c.nom === n))) throw new Error('Duplicate importation nature.');
     }
     verifierReglages(outil.reglages);
     outils.set(outil.cle, outil);

@@ -53,3 +53,6 @@
 .limites-formulaire .limites-champ { width: 110px; }
 .limites { margin-top: var(--e-4); }
 .limites > h2 { font-size: var(--t-12); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--texte-3); margin-bottom: var(--e-2); }
+
+/* E-39 link under the list of universes */
+.lien-bibliotheque { display: inline-flex; align-items: center; gap: var(--e-2); margin-top: var(--e-3); }

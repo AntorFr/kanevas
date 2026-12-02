@@ -1,6 +1,6 @@
 // Montée de kanevas-systemes-jeu-elements, écrite depuis le critère de la fiche : sur une base d'exemple au schéma précédent
 // (gabarits présents, systèmes rattachés ou non), chaque système reçoit son espace caché et la table `gabarits` disparaît.
-// La base d'avant est construite par le test lui-même (migrations ≤ 0051, puis des lignes SQL dans l'ancien schéma).
+// La base d'avant est construite par le test lui-même (migrations ≤ 0055, puis des lignes SQL dans l'ancien schéma).
 import assert from 'node:assert/strict';
 import { copyFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,10 +14,10 @@ const D = '2022-02-02T10:00:00.000Z';
 function baseAvant(dir: string) {
   const source = new URL('./migrations/', import.meta.url);
   for (const file of readdirSync(source)) {
-    if (/^\d{4}-.+\.sql$/.test(file) && Number(file.slice(0, 4)) <= 51) copyFileSync(new URL(file, source), join(dir, file));
+    if (/^\d{4}-.+\.sql$/.test(file) && Number(file.slice(0, 4)) <= 55) copyFileSync(new URL(file, source), join(dir, file));
   }
   const db = openDb(':memory:');
-  assert.equal(migrate(db, dir + '/').at(-1), 51);
+  assert.equal(migrate(db, dir + '/').at(-1), 55);
   return db;
 }
 
@@ -35,7 +35,7 @@ test('montée : chaque système, rattaché ou non, reçoit un espace caché uniq
     g.run(2, 'creature', 'Loup', 'Mord', D, D);
     assert.equal((db.prepare('SELECT COUNT(*) n FROM gabarits').get() as { n: number }).n, 3);
 
-    assert.equal(migrate(db)[0], 52);
+    assert.equal(migrate(db)[0], 56);
 
     assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'gabarits'").get(), undefined, 'gabarits disparue');
     const espaces = db.prepare('SELECT id, espace_systeme_id FROM univers WHERE espace_systeme_id IS NOT NULL ORDER BY espace_systeme_id').all() as { id: number; espace_systeme_id: number }[];
@@ -59,7 +59,7 @@ test('montée : une base sans aucun système se monte sans créer d’espace', (
   const dir = mkdtempSync(join(tmpdir(), 'montee-espace-vide-'));
   try {
     const db = baseAvant(dir);
-    assert.equal(migrate(db)[0], 52);
+    assert.equal(migrate(db)[0], 56);
     assert.equal((db.prepare('SELECT COUNT(*) n FROM univers').get() as { n: number }).n, 0);
     assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'gabarits'").get(), undefined);
     db.close();

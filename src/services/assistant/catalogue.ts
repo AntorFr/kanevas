@@ -20,6 +20,7 @@ import { outilsEcritureMcp } from './outils-ecriture-mcp.js';
 import { outilsEcritureSysteme, outilsLectureSysteme, outilsPersonnalisation } from './outils-systeme.js';
 import { lectureSysteme } from '../droits.js';
 import { systemeRattache } from '../systemes.js';
+import { skillsActives } from './elements.js';
 import type { Catalogue, ContexteDemande, Evenement, Outil, Porte, Resultat } from './types.js';
 
 /** Most sheets a search returns (AD-74). */
@@ -386,6 +387,23 @@ export function catalogueDe(
     for (const declare of module.outils) {
       if (!declare.outilsAssistant || !accessible(db, acteur, universId, declare.cle)) continue;
       outils.push(...declare.outilsAssistant({ db, acteur, universId, role, porte, niveau }));
+    }
+  }
+
+  // `lire_skill` (AD-agentique-4): the assistant's door only, and only where the audience sees a skill.
+  if (porte === 'assistant') {
+    const audience = { mj: role === 'mj' };
+    if (skillsActives(db, universId, audience).length > 0) {
+      outils.push(outil(
+        'lire_skill',
+        "Lit le corps d'une skill listée dans « Skills disponibles », par son nom exact.",
+        z.strictObject({ nom: z.string().min(1) }),
+        ({ nom }) => {
+          const s = skillsActives(db, universId, audience).find((e) => e.nom === nom);
+          if (!s) throw new ErreurService('introuvable', INTROUVABLE);
+          return { donnees: { nom: s.nom, contenu: s.contenu } };
+        },
+      ));
     }
   }
 

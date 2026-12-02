@@ -58,7 +58,7 @@ export function FormulaireJeton({
   /** Absent: a creation. */
   jeton?: JetonVue;
   univers: UniversChoix[];
-  /** The tools a creation may offer (E-23 only: a scope cannot be changed afterwards). */
+  /** The tools a creation may offer (the owner's, on E-23 and E-5). */
   outilsOffrables?: OutilOffrable[];
   url: string;
   titreModifier?: string;
@@ -84,8 +84,8 @@ export function FormulaireJeton({
   const [revoque, setRevoque] = useState(false);
   const [montre, setMontre] = useState<{ nom: string; valeur: string } | null>(null);
   const [sansListe, setSansListe] = useState(false);
-  const [contenu, setContenu] = useState(true);
-  const [outils, setOutils] = useState<string[]>([]);
+  const [contenu, setContenu] = useState(jeton ? jeton.contenu !== false : true);
+  const [outils, setOutils] = useState<string[]>(jeton?.outils ?? []);
   const [sansPermission, setSansPermission] = useState(false);
 
   const creation = !jeton;
@@ -110,8 +110,8 @@ export function FormulaireJeton({
       actif = false;
     };
   }, [essaiSys, systemesFournis, chargerSystemes]);
-  // « Contenu » unchecked (or a tool-only token): the block is hidden, its values kept, no `systemes` sent.
-  const sansContenu = creation ? !contenu : jeton.contenu === false;
+  // « Contenu » unchecked: the block is hidden, its values kept, no `systemes` sent.
+  const sansContenu = !contenu;
   const lignesSys = lus.etat === 'ok' ? lignesSystemes(lus.liste, sys, courant, refus) : [];
   const attendSystemes = !creation && lus.etat === 'chargement';
 
@@ -124,6 +124,11 @@ export function FormulaireJeton({
     });
     setSys((m) => ({ ...m, [id]: v }));
   }
+  // A tool the token carries and the owner can no longer offer stays listed (by its key), checked and clearable.
+  const portesNonOffrables: OutilOffrable[] = (courant?.outils ?? [])
+    .filter((c) => !outilsOffrables.some((o) => o.cle === c))
+    .map((c) => ({ cle: c, libelle: c, module: '', libelleModule: '', univers: [] }));
+  const outilsListes = [...outilsOffrables, ...portesNonOffrables];
 
   function poser(id: number, v: ChoixAcces) {
     setSansListe(false);
@@ -134,7 +139,7 @@ export function FormulaireJeton({
     e?.preventDefault();
     if (enCours || attendSystemes) return;
     if (creation && nom.trim() === '') return setNomVide(true);
-    if (creation && !contenu && outils.length === 0) return setSansPermission(true);
+    if (!contenu && outils.length === 0) return setSansPermission(true);
     if (listeVide(forme)) return setSansListe(true);
     setEnCours(true);
     setEchec(null);
@@ -164,11 +169,13 @@ export function FormulaireJeton({
             setOuvertLe(frais.modifieParAdmin?.le ?? null);
             setForme(formeDe(frais));
             setSys(systemesDe(frais));
+            setContenu(frais.contenu !== false);
+            setOutils(frais.outils ?? []);
             setChanges(true);
           }
           return;
         }
-        await appeler('PATCH', url, { acces: corpsAcces(forme), ...systemes });
+        await appeler('PATCH', url, { acces: corpsAcces(forme), contenu, outils, ...systemes });
         onChange('Accès enregistrés.');
         onFermer();
       }
@@ -230,44 +237,46 @@ export function FormulaireJeton({
                 onChange={(e: { target: { value: string } }) => setNom(e.target.value)}
               />
               <ChoixSegmente legende="Durée" options={DUREES} valeur={duree} onChange={setDuree} />
-              <span id="lib-permissions" className="titre-liste-acces">
-                Ce que le jeton peut faire
-              </span>
-              <div className="cases-outils" role="group" aria-labelledby="lib-permissions">
-                <Case
-                  etiquette="Contenu"
-                  detail="fiches, sections, relations, fichiers, cartes, export"
-                  checked={contenu}
-                  onChange={(e) => {
-                    setSansPermission(false);
-                    setContenu(e.target.checked);
-                  }}
-                />
-                {outilsOffrables.map((o) => (
-                  <Case
-                    key={o.cle}
-                    etiquette={o.libelle}
-                    detail={o.libelleModule}
-                    checked={outils.includes(o.cle)}
-                    onChange={(e) => {
-                      setSansPermission(false);
-                      setOutils((l) => (e.target.checked ? [...l, o.cle] : l.filter((c) => c !== o.cle)));
-                    }}
-                  />
-                ))}
-                <p className="note-jeton">
-                  Un seul jeton peut tout faire, ou créez-en un par script : les accès ci-dessous valent pour tout ce que vous cochez.
-                </p>
-                {outilsOffrables.length === 0 && <p className="note-jeton">Aucun outil de vos univers ne reçoit de catalogue par l’API.</p>}
-                {sansPermission && (
-                  <p role="alert" className="erreur-boite">
-                    Cochez au moins une permission.
-                  </p>
-                )}
-              </div>
             </>
           )}
-          {!creation && <p className="note-jeton">Les permissions d’un jeton ne changent pas : créez-en un autre.</p>}
+          <span id="lib-permissions" className="titre-liste-acces">
+            Ce que le jeton peut faire
+          </span>
+          <div className="cases-outils" role="group" aria-labelledby="lib-permissions">
+            <Case
+              etiquette="Contenu"
+              detail="fiches, sections, relations, fichiers, cartes, export"
+              checked={contenu}
+              onChange={(e) => {
+                setSansPermission(false);
+                setContenu(e.target.checked);
+              }}
+            />
+            {outilsListes.map((o) => (
+              <Case
+                key={o.cle}
+                etiquette={o.libelle}
+                detail={o.libelleModule}
+                checked={outils.includes(o.cle)}
+                onChange={(e) => {
+                  setSansPermission(false);
+                  setOutils((l) => (e.target.checked ? [...l, o.cle] : l.filter((c) => c !== o.cle)));
+                }}
+              />
+            ))}
+            {creation && (
+              <p className="note-jeton">
+                Un seul jeton peut tout faire, ou créez-en un par script : les accès ci-dessous valent pour tout ce que vous cochez.
+              </p>
+            )}
+            {outilsListes.length === 0 && <p className="note-jeton">Aucun outil de vos univers ne reçoit de catalogue par l’API.</p>}
+            {sansPermission && (
+              <p role="alert" className="erreur-boite">
+                Cochez au moins une permission.
+              </p>
+            )}
+          </div>
+          {!creation && <p className="note-jeton">La valeur du jeton ne change pas.</p>}
           <ChoixSegmente
             legende="Univers atteints"
             options={modes(admin)}
