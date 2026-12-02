@@ -441,3 +441,6 @@ The doors written by this lot are in `src/routes/*-lot-mediatheque.test.ts` (the
 | `src/e2e/battlemap-distance-ensemble-ecran-besoin.test.ts` | `E-29 : la carte cachée pendant que Léa tient sa prise : son écran devient « Page introuvable. », Mira n’a pas bougé` | affichage | — | gardé |
 | `src/e2e/sons-bibliotheque-ecran.test.ts` | `MJ : dépose, voit « Orage lointain » (Musique, MJ seul), l’entend, doublon, fichier refusé, fiche` | affichage | — | gardé |
 | `src/e2e/sons-bibliotheque-ecran.test.ts` | `joueur : ne voit pas le son « MJ seul », la fiche est « Son introuvable » ; ouvert, il le voit en lecture seule` | affichage | — | gardé |
+| `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-31 + E-34 : le MJ joue un son d’un clic, ouvre une fiche puis la carte — la barre le liste toujours ; « Tout couper » la vide` | affichage | — | gardé |
+| `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-34 : le joueur entend un son ouvert depuis E-31, la barre le suit d’une page à l’autre et il l’arrête lui-même` | affichage | — | gardé |
+| `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-5 « Limites » : l’administrateur règle « Taille maximale d’un fichier (Mo) » avec la note de la conception ; le MJ n’y accède pas` | affichage | — | gardé |
