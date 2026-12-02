@@ -1030,6 +1030,7 @@ export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'u
     if (!existants.has(f)) { // AD-socle-6: the reach of a deleted file cannot be read from the head
       if (test || estDoc(f)) continue;
       toutJouer();
+      tous.filter((t) => TEST_ECRAN.test(t)).forEach((t) => choisis.add(t)); // the screens too: nothing tells what the file fed
       continue;
     }
     if (estTest(f) && !TEST_ECRAN.test(f)) choisis.add(f);
