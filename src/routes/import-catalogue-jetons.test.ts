@@ -221,7 +221,8 @@ test('jetons avec outils (service ; les routes par univers d’E-18 sont retiré
   assert.deepEqual(listerJetons(w.app.db, w.id('antor'), w.E)[0]!.outils, [{ cle: G, libelle: 'Essai G' }]);
   assert.throws(() => creerJeton(w.app.db, w.id('antor'), w.E, { nom: 'Mauvais', dureeJours: 30, outils: ['essai/h'] }), (e: any) => e.champ === 'outils');
   const p = listerOutilsProposables(w.app.db, w.id('antor'), w.E);
-  assert.deepEqual(p.map((o: any) => ({ cle: o.cle, libelle: o.libelle })), [{ cle: G, libelle: 'Essai G' }, { cle: 'swn/galaxie', libelle: 'Galaxie' }, { cle: 'swn/vaisseaux', libelle: 'Concepteur de vaisseaux' }]);
+  assert.deepEqual(p.map((o: any) => ({ cle: o.cle, libelle: o.libelle })), [{ cle: G, libelle: 'Essai G' }, { cle: 'swn/galaxie', libelle: 'Galaxie' }, { cle: 'swn/vaisseaux', libelle: 'Concepteur de vaisseaux' },
+    { cle: 'battlemap/generation', libelle: 'Génération' }, { cle: 'battlemap/assets', libelle: 'Bibliothèque' }, { cle: 'battlemap/cartes', libelle: 'Cartes' }]);
   assert.equal(typeof p[0]!.module, 'string');
   assert.deepEqual(listerOutilsProposables(w.app.db, w.id('antor'), w.K), []);
   // Joueur : refusé.
@@ -258,5 +259,8 @@ test('jetons/outils : rôle (type) et libellé du module de chaque outil propos�
     { cle: G, libelle: 'Essai G', module: 'essai', libelleModule: "Module d'essai", type: 'generateur' },
     { cle: 'swn/galaxie', libelle: 'Galaxie', module: 'swn', libelleModule: 'Stars Without Number', type: 'carte' },
     { cle: 'swn/vaisseaux', libelle: 'Concepteur de vaisseaux', module: 'swn', libelleModule: 'Stars Without Number', type: 'generateur' },
+    { cle: 'battlemap/generation', libelle: 'Génération', module: 'battlemap', libelleModule: 'Battle map', type: 'generateur' },
+    { cle: 'battlemap/assets', libelle: 'Bibliothèque', module: 'battlemap', libelleModule: 'Battle map', type: 'aide' },
+    { cle: 'battlemap/cartes', libelle: 'Cartes', module: 'battlemap', libelleModule: 'Battle map', type: 'carte' },
   ]);
 });

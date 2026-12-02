@@ -68,7 +68,7 @@ describe('niveau local : déclaration dans .sdlc.yaml', () => {
     assert.equal(champ('commande'), 'npm ci && node scripts/tests-attestes.mjs');
     assert.equal(champ('rapport'), 'resultats.tap');
     assert.equal(champ('format'), 'tap');
-    assert.equal(champ('delai'), '90m');
+    assert.equal(champ('delai'), '120m');
   });
   test('les commandes déclarées existent comme scripts npm et fichiers', () => {
     const pkg = JSON.parse(readFileSync(join(RACINE, 'package.json'), 'utf8'));
