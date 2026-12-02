@@ -26,3 +26,14 @@ export interface SystemeCompte {
   mesUnivers: { id: number; nom: string; role: Role }[];
   peutEcrire: boolean;
 }
+
+/**
+ * `GET /api/systemes/:sid` (`lireSystemeComplet`): the system as the account reads it. `fiches` is present
+ * only for who reads the elements — the instance admin with no role on the system gets the types and none (AD-espace-systeme-4).
+ */
+export interface SystemeComplet extends SystemeCompte {
+  types: { type: string; active: boolean }[];
+  mots: { type: string; singulier: string; pluriel: string; nouveau: string; icone: string }[];
+  fiches?: unknown[];
+  suivant?: string | null;
+}

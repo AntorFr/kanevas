@@ -12,7 +12,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import type { Role } from './types';
+import type { Role, SystemeComplet } from './types';
 import { iconeDeNom, type TypeVue } from './types-contexte';
 
 /**
@@ -26,8 +26,8 @@ export interface Item {
   chemin: (universId: number | string) => string;
   /** Section heading in the bar; items with the same one are grouped. */
   section?: string;
-  /** Only this role sees it. */
-  role?: Role;
+  /** Only this role sees it; in a system's bar, one or several of the roles the account holds on it (`RoleSysteme`). */
+  role?: Role | RoleSysteme | RoleSysteme[];
   /** Only accounts whose `GET /api/moi` carries this group see it. */
   groupe?: string;
   /** Also shown, without its section heading, below « Mes univers » outside a universe. */
@@ -37,6 +37,9 @@ export interface Item {
   /** Hidden while the GM is in player mode (E-24: the history is the GM's, not the player's view). */
   horsModeJoueur?: boolean;
 }
+
+/** What an account is on a system (AD-152: never a universe's role): GM of the system, reader of its elements, instance admin. */
+export type RoleSysteme = 'mj-systeme' | 'lecteur' | 'admin';
 
 /** Authelia group carried by `GET /api/moi` that makes an instance admin (B-6). */
 export const GROUPE_ADMIN = 'parents';
@@ -67,3 +70,47 @@ export const itemsLore = (types: TypeVue[]): Item[] =>
     section: 'Lore',
     chemin: (id: number | string) => `/univers/${id}/fiches/${t.slug}`,
   }));
+
+/**
+ * The items of a system's bar, section « Système de jeu » (AD-espace-systeme-1). `chemin(sid)` is the concrete address.
+ * An item a role does not carry is absent, never greyed (AD-espace-systeme-4).
+ */
+export const ITEMS_SYSTEME: Item[] = [
+  { libelle: 'Paramètres', icone: Settings2, section: 'Système de jeu', role: ['mj-systeme', 'lecteur'], garderMode: true, chemin: (sid) => `/systemes/${sid}/parametres` },
+  { libelle: 'Membres', icone: ContactRound, section: 'Système de jeu', role: 'admin', garderMode: true, chemin: (sid) => `/systemes/${sid}/membres` },
+];
+
+/** The roles an account holds on the system it has read; the admin flag comes from `/api/moi`. A GM of the system is not also counted a reader. */
+export function rolesDeSysteme(systeme: Pick<SystemeComplet, 'peutEcrire' | 'fiches'>, admin: boolean): RoleSysteme[] {
+  const roles: RoleSysteme[] = [];
+  if (systeme.peutEcrire) roles.push('mj-systeme');
+  else if (systeme.fiches !== undefined) roles.push('lecteur');
+  if (admin) roles.push('admin');
+  return roles;
+}
+
+/** The activated types of a system, in the server's order, with their words (the list of types is never copied here). */
+export function typesActifsSysteme(systeme: Pick<SystemeComplet, 'types' | 'mots'>) {
+  return systeme.types.flatMap((t) => {
+    const m = t.active ? systeme.mots.find((x) => x.type === t.type) : undefined;
+    return m ? [m] : [];
+  });
+}
+
+/** The type entries of a system's bar: the activated types, only when `fiches` is present (nothing for the admin alone). `null` = no group at all. */
+export const itemsTypesSysteme = (systeme: SystemeComplet): Item[] | null =>
+  systeme.fiches === undefined
+    ? null
+    : typesActifsSysteme(systeme).map((m) => ({
+        libelle: m.pluriel,
+        icone: iconeDeNom(m.icone),
+        section: 'Lore',
+        garderMode: true,
+        chemin: (sid: number | string) => `/systemes/${sid}/types/${encodeURIComponent(m.type)}`,
+      }));
+
+/** The entries of « Système de jeu » the account holds a role for (before the registry's filter, which the bar adds). */
+export const itemsSysteme = (systeme: SystemeComplet, admin: boolean): Item[] => {
+  const roles = rolesDeSysteme(systeme, admin);
+  return ITEMS_SYSTEME.filter((i) => [i.role].flat().some((r) => r !== undefined && (roles as string[]).includes(r)));
+};
