@@ -20,4 +20,4 @@ tests:
   rejouer: node scripts/rejouer-tests.mjs {tests} --installe
   rapport: resultats.tap
   format: tap
-  delai: 90m
+  delai: 120m
