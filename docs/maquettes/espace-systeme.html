@@ -26,7 +26,7 @@
 
    Compte par défaut : antor, MJ DU SYSTÈME CoF Mini et MJ de « Les Lames Grises » (univers rattaché).
    États à ouvrir par l'adresse (rôle, puis page : #etat-mj,parametres) :
-     rôle   mj (défaut) · mjuniv (MJ d'un univers rattaché, pas du système) · mjjoueur (id., en ?mode=joueur)
+     rôle   mj (défaut ; responsable) · mjseul (MJ du système sans rôle d'univers) · mjmodejoueur (MJ du système en ?mode=joueur) · mjuniv (MJ d'un univers rattaché, pas du système) · mjjoueur (id., en ?mode=joueur)
             · joueur (Joueuse d'un univers rattaché) · admin (admin sans autre droit) · adminmj (admin et MJ)
      page   univers (défaut) · type · acces · parametres · membres · fiche · introuvable
      autre  long (12 univers, un nom de 80 caractères) · chargement · erreur · perdue (connexion perdue)
@@ -725,14 +725,17 @@ body.etat-perdue .membres-sys [data-ecrit], body.etat-perdue .ajout-mj [data-ecr
 
   var h = decodeURIComponent(location.hash || ''), et = h.indexOf('#etat-') === 0 ? h.slice(6).split(',') : [];
   var a = function (x) { return et.indexOf(x) >= 0; };
-  var ROLES = ['mj', 'mjuniv', 'mjjoueur', 'joueur', 'admin', 'adminmj'];
+  var ROLES = ['mj', 'mjuniv', 'mjjoueur', 'joueur', 'admin', 'adminmj', 'mjseul', 'mjmodejoueur'];
   var role = ROLES.filter(a)[0] || 'mj';
   var page = ['univers', 'type', 'acces', 'parametres', 'membres', 'fiche', 'introuvable'].filter(a)[0] || 'univers';
-  var estMJSys = role === 'mj' || role === 'adminmj';
+  var estMJSys = role === 'mj' || role === 'adminmj' || role === 'mjseul' || role === 'mjmodejoueur';
   var estAdmin = role === 'admin' || role === 'adminmj';
-  var aUnRole = role !== 'admin';                    /* un rôle dans un univers rattaché */
+  var aUnRole = role !== 'admin' && role !== 'mjseul';                    /* un rôle dans un univers rattaché */
   var lecteur = !estMJSys && role !== 'admin';
   var voitParam = estMJSys || role === 'mjuniv';
+  /* Outils et Responsable : MJ d'un univers rattaché, hors ?mode=joueur (E-20) ; mjseul n'a aucun rôle d'univers, mjmodejoueur est en mode joueur */
+  var voitOutils = role === 'mj' || role === 'mjuniv' || role === 'adminmj';
+  var estResponsable = role === 'mj' || role === 'adminmj';
   var droits = { univers: aUnRole, sons: estMJSys, types: !estAdmin || estMJSys, membres: estAdmin, parametres: voitParam, acces: estMJSys };
   var TYPES = [['users-round', 'Personnages', 'Les figures du système'], ['shield', 'Règles', ''], ['paw-print', 'Créatures', ''], ['gem', 'Objets', '']];
   TYPES = [['scroll-text', 'Règles'], ['users-round', 'Créatures'], ['gem', 'Objets']];
@@ -761,8 +764,8 @@ body.etat-perdue .membres-sys [data-ecrit], body.etat-perdue .ajout-mj [data-ecr
     fiche: function () { return '<header class="entete-espace"><h1>Attaque au contact</h1><p class="sous">Règle · CoF Mini</p></header><p style="margin-top:24px;color:var(--texte-2)">La fiche de l\'élément garde la barre du système et ne porte aucune puce d\'univers. Le type « Règles » reste l\'entrée courante.</p>'; },
     parametres: function () { return '<header class="entete-espace"><h1>Paramètres</h1><p class="sous">' + (estMJSys ? 'Ce que le système propose à ses univers.' : '<span class="pastille lecture">' + ic('eye') + 'Lecture seule</span>') + '</p></header>' +
       '<section class="bloc-param"><h2>Types de fiche</h2>' + [['Règles', 1], ['Créatures', 1], ['Objets', 1], ['Lieux', 0]].map(function (t) { return '<div class="ligne-reglage"><span class="lib">' + t[0] + '</span><span class="interrupteur ' + (t[1] ? 'on ' : '') + (estMJSys ? '' : 'lect') + '" role="img" aria-label="' + (t[1] ? 'Activé' : 'Désactivé') + '"></span></div>'; }).join('') + '</section>' +
-      '<section class="bloc-param"><h2>Outils</h2><div class="ligne-reglage"><span class="lib">Carte spatiale<small>Outil du système, activé pour ses univers.</small></span><span class="interrupteur on ' + (estMJSys ? '' : 'lect') + '" role="img" aria-label="Activé"></span></div></section>' +
-      '<section class="bloc-param"><div class="ligne-reglage"><span class="lib">Responsable : mira<small>Elle seule règle les outils de ce système.</small></span><button class="bouton">Transférer la responsabilité</button></div></section>'; },
+      (voitOutils ? '<section class="bloc-param"><h2>Outils</h2><div class="ligne-reglage"><span class="lib">Carte spatiale<small>Outil du système, activé pour ses univers.</small></span><span class="interrupteur on ' + (estResponsable ? '' : 'lect') + '" role="img" aria-label="Activé"></span></div></section>' : '') +
+      (voitOutils ? '<section class="bloc-param"><div class="ligne-reglage"><span class="lib">Responsable : ' + (estResponsable ? 'vous' : 'mira') + '<small>' + (estResponsable ? 'Vous seul réglez les outils de ce système.' : 'Elle seule règle les outils de ce système.') + '</small></span>' + (estResponsable ? '<button class="bouton">Transférer la responsabilité</button>' : '') + '</div></section>' : ''); },
     acces: function () { return '<header class="entete-espace"><h1>Accès par API</h1><p class="sous">Un jeton permet à un script d\'écrire dans ce système avec vos droits, par l\'API. Les jetons se règlent dans <a href="e23-jetons.html">Mes jetons d\'API</a>.</p></header>' +
       '<div class="adresse"><span class="lib">Adresse</span><div class="copie"><code class="saisie" style="display:flex;align-items:center">https://kanevas.exemple/api/v1/systemes/12</code><button class="bouton">' + ic('copy') + 'Copier</button></div></div>' +
       '<section class="section-api"><h2>Écritures de scripts</h2><ul class="lignes">' + [['aujourd\'hui 09:12', 'antor', 'import-cof', '<a href="#etat-' + role + ',fiche">Attaque au contact</a> — Section « Règle » réécrite'], ['hier 21:40', 'antor', 'import-cof', '<a href="#etat-' + role + ',fiche">Loup des brumes</a> — Fiche créée'], ['hier 21:38', 'mira', 'mcp-mira', '<a href="#etat-' + role + ',fiche">Repos</a> — Titre changé']].map(function (l) { return '<li><time>' + l[0] + '</time><span><b>' + l[1] + '</b> <span class="via">via ' + l[2] + '</span><br>' + l[3] + '</span></li>'; }).join('') + '</ul></section>'; },
