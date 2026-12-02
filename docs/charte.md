@@ -466,7 +466,7 @@ For each: **V** visual, **C** behavioural. All have the focus ring (2 px `--focu
   Preparation is absent for players and in player mode; report pagination uses the server's
   filtered pages. Existing sheets keep these blocks when their type is deactivated.
 
-**Compact universe card** (E-41, `ui/carte-univers.tsx`, `compacte` variant of E-1's universe card, `kanevas-espace-systeme-univers`): no drawn header, no description, no system, no member count; `Sceau` `moyen` on the left over two rows, the name in the title face 18 px on one line cut by `text-overflow`, `PastilleRole` under it, left-aligned. Inner rule `--bord` (`--bord-fort` on hover), background `--surface` then `--surface-2` on hover, radius `--rayon-panneau`, no shadow, transition `--duree`, focus ring `--focus`. The whole card is one link; the role is icon and word, never a tint alone. No value written by hand.
+**Compact universe card** (E-41, `ui/carte-univers.tsx`, `compacte` variant of E-1's universe card, `kanevas-espace-systeme-univers`): no drawn header, no description, no system, no member count; `Sceau` `moyen` on the left over two rows, the name in the title face 18 px on one line, cut at 24 characters by `coupe` (`text-overflow` only as a safeguard), `PastilleRole` under it, left-aligned. Inner rule `--bord` (`--bord-fort` on hover), background `--surface` then `--surface-2` on hover, radius `--rayon-panneau`, no shadow, transition `--duree`, focus ring `--focus`. The whole card is one link; the role is icon and word, never a tint alone. No value written by hand.
 
 **System card** (E-16) and **universe card** (E-1): the sheet card, with a drawn header
 instead of an image.
