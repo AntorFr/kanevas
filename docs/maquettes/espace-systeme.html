@@ -780,7 +780,13 @@ body.etat-perdue .membres-sys [data-ecrit], body.etat-perdue .ajout-mj [data-ecr
   var autorise = { univers: droits.univers, type: droits.types, fiche: droits.types, parametres: droits.parametres, acces: droits.acces, membres: droits.membres, introuvable: true };
   var vue = autorise[page] ? page : 'introuvable';
   var c = $('#contenu');
-  if (a('chargement')) c.innerHTML = '<div role="status" aria-label="Chargement des univers…"><span class="os" style="width:220px;height:36px"></span><ul class="grille-univers">' + [1,2,3,4].map(function () { return '<li><span class="os" style="height:72px;border-radius:12px;display:block"></span></li>'; }).join('') + '</ul><p class="statut">Chargement des univers…</p></div>';
+  if (vue === 'acces' && autorise[vue] && (a('chargement') || a('erreur'))) {
+    var corpsPanneau = a('chargement')
+      ? '<div role="status" aria-label="Chargement des écritures de scripts…">' + [1,2,3].map(function () { return '<span class="os" style="height:40px;margin-top:8px"></span>'; }).join('') + '</div>'
+      : '<div class="alerte" role="alert">' + ic('circle-alert') + '<div class="corps-alerte"><span>Impossible de charger les écritures de scripts.</span><button class="bouton petit">Réessayer</button></div></div>';
+    c.innerHTML = P.acces().replace(/<section class="section-api">[\s\S]*<\/section>/, '<section class="section-api"><h2>Écritures de scripts</h2>' + corpsPanneau + '</section>');
+  }
+  else if (a('chargement')) c.innerHTML = '<div role="status" aria-label="Chargement des univers…"><span class="os" style="width:220px;height:36px"></span><ul class="grille-univers">' + [1,2,3,4].map(function () { return '<li><span class="os" style="height:72px;border-radius:12px;display:block"></span></li>'; }).join('') + '</ul><p class="statut">Chargement des univers…</p></div>';
   else if (a('erreur')) c.innerHTML = '<div class="alerte" role="alert">' + ic('circle-alert') + '<div class="corps-alerte"><span>Impossible de charger ce système.</span><button class="bouton petit">Réessayer</button></div></div>';
   else c.innerHTML = P[vue]();
   if (a('perdue')) $('#perdue').hidden = false;
