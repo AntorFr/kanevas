@@ -336,7 +336,7 @@ GM).
 | connexion perdue | the banner; « Ajouter », role change, « Retirer » disabled | — |
 | refus | for a Player: the « Membres » item is absent and its address shows « Page introuvable. » | « Mes univers » |
 | contenu long | 200 members: the list scrolls; the username is truncated with « … » and a tooltip | same |
-| suggestion (amended, B-121) | empty field: no panel; typing: the previous panel stays until the answer of the latest input arrives (an older answer is dropped), at most 8 rows, no sign of further matches (the GM keeps typing to narrow); no match, failed call or empty field: no panel and no message, the field stays free | ↓ / ↑, Enter, click, Esc; typing and « Ajouter » unchanged |
+| suggestion (amended, B-156) | empty field: no panel; typing: the previous panel stays until the answer of the latest input arrives (an older answer is dropped), at most 8 rows, no sign of further matches (the GM keeps typing to narrow); no match, failed call or empty field: no panel and no message, the field stays free | ↓ / ↑, Enter, click, Esc; typing and « Ajouter » unchanged |
 | suggestion, connexion perdue | the field stays editable; the suggestion call fails silently, so no panel | typing; « Ajouter » disabled as above |
 | suggestion, identifiant long | a row truncates with « … » and a tooltip, like the member list | same |
 

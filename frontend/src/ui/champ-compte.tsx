@@ -9,7 +9,7 @@ const DELAI_MS = 200;
 const MAX_LIGNES = 8;
 
 /**
- * The account identifier field (B-121). With `urlSuggestions` it is a combobox over the accounts that route
+ * The account identifier field (B-156). With `urlSuggestions` it is a combobox over the accounts that route
  * proposes for the typed prefix; without it, the plain `Champ`. The text stays free: a suggestion only fills it.
  */
 export function ChampCompte({
