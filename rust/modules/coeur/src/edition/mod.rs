@@ -66,7 +66,7 @@ pub fn types_astre(genre: &str) -> Result<Vec<&'static str>, ErreurEdition> {
             })
             .collect(),
         "planete" => parmi(&["tellurique", "verrouillee", "glace", "rocheux", "lave", "gazeuse"]),
-        "lune" => parmi(&["rocheux", "glace", "lave"]),
+        "lune" => parmi(&["tellurique", "verrouillee", "glace", "rocheux", "lave", "gazeuse"]),
         "comete" => parmi(&["comete"]),
         g => return Err(ErreurEdition::GenreInconnu(g.to_string())),
     })

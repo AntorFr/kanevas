@@ -55,6 +55,47 @@ fn anneau(o: &Map<String, Value>) -> Result<(), ErreurEdition> {
     Ok(())
 }
 
+/// The veil of a cloud: `{couleur, force}`, the colour required, the strength in [0, 1] (default 0.5, the reader's).
+fn voile(v: &Value) -> Result<(), ErreurEdition> {
+    let o = v.as_object().ok_or_else(|| ErreurEdition::HorsBornes("`voile` must be an object {couleur, force}".into()))?;
+    for (k, x) in o {
+        match k.as_str() {
+            "couleur" => {
+                if !est_couleur(x) {
+                    return Err(ErreurEdition::HorsBornes("`voile.couleur` must be a colour `#rrggbb`".into()));
+                }
+            }
+            "force" => {
+                nombre_dans(x, "voile.force", 0.0, 1.0)?;
+            }
+            _ => return Err(ErreurEdition::CleInconnue(format!("voile.{k}"))),
+        }
+    }
+    if !o.contains_key("couleur") {
+        return Err(ErreurEdition::Invalide("`voile` needs a `couleur`".into()));
+    }
+    Ok(())
+}
+
+/// The lens of a cloud (an anomaly): `{force, couleur}`, the strength in [0, 2] (default 1), the colour `#rrggbb` (default white).
+fn lentille(v: &Value) -> Result<(), ErreurEdition> {
+    let o = v.as_object().ok_or_else(|| ErreurEdition::HorsBornes("`lentille` must be an object {force, couleur}".into()))?;
+    for (k, x) in o {
+        match k.as_str() {
+            "force" => {
+                nombre_dans(x, "lentille.force", 0.0, 2.0)?;
+            }
+            "couleur" => {
+                if !est_couleur(x) {
+                    return Err(ErreurEdition::HorsBornes("`lentille.couleur` must be a colour `#rrggbb`".into()));
+                }
+            }
+            _ => return Err(ErreurEdition::CleInconnue(format!("lentille.{k}"))),
+        }
+    }
+    Ok(())
+}
+
 fn nuage(o: &Map<String, Value>) -> Result<(), ErreurEdition> {
     for (k, v) in o {
         if commun(k, v)? {
@@ -74,6 +115,8 @@ fn nuage(o: &Map<String, Value>) -> Result<(), ErreurEdition> {
                     return Err(ErreurEdition::HorsBornes("`brume` must be null or a colour `#rrggbb`".into()));
                 }
             }
+            "voile" => voile(v)?,
+            "lentille" => lentille(v)?,
             "centres" => {
                 let l = v.as_array().filter(|l| (1..=16).contains(&l.len()));
                 let l = l.ok_or_else(|| ErreurEdition::HorsBornes("`centres` must hold 1 to 16 centres".into()))?;
