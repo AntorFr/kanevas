@@ -13,8 +13,6 @@ before(async () => {
   if (skipBrowser) return;
   srv = await startServer();
   browser = await launch();
-  await connecte(browser, srv.base, 'Léa');
-  await connecte(browser, srv.base, 'Téo');
   p = (await connecte(browser, srv.base, 'Antor')).page;
   await creerUnivers(p, 'Suggestion comptes');
   await p.getByRole('heading', { name: 'Suggestion comptes', level: 1 }).waitFor();
