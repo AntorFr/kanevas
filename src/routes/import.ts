@@ -17,7 +17,7 @@ import {
 import { importerAtlasParJeton, importerGalaxieParJeton } from '../services/swn/import-galaxie-lot.js';
 import { importerConceptionsParJeton } from '../services/swn/import-conceptions-lot.js';
 import { OUTIL_VAISSEAUX } from '../services/swn/calcul-vaisseau.js';
-import { exigerOutil } from '../services/outils.js';
+import { accessible, exigerOutil } from '../services/outils.js';
 import { listerGalaxiesImport } from '../services/swn/import-galaxie.js';
 import { OUTIL_GALAXIE } from '../services/swn/galaxies.js';
 import { lireContexteImport } from '../services/import.js';
@@ -59,6 +59,8 @@ export type PorteeImport = 'contenu' | 'outil' | 'ouverture' | 'lot';
 declare module 'fastify' {
   interface FastifyContextConfig {
     portee?: PorteeImport;
+    /** The tool a route of the `outil` scope carries when its address does not name it. */
+    outil?: string;
   }
 }
 
@@ -73,7 +75,9 @@ function porteeOuverte(portee: PorteeImport | undefined, jeton: Jeton, request: 
     }
     case 'outil': {
       const { module, outil } = request.params as { module?: string; outil?: string };
-      return jeton.outils.includes(`${module}/${outil}`);
+      // A route with no `:module/:outil` in its path names its tool in its config (AD-battlemap-api-2).
+      const cle = module === undefined && outil === undefined ? request.routeOptions.config?.outil : `${module}/${outil}`;
+      return typeof cle === 'string' && jeton.outils.includes(cle);
     }
     default: return false;
   }
@@ -162,6 +166,29 @@ export async function registerImportRoutes(app: FastifyInstance) {
 
     // The system door lives under `/api/v1` only (AD-systemes-api-1): the alias gets nothing new.
     enregistrerRoutesSystemes(scope, app);
+
+    // The battle map's tools by token (AD-battlemap-api-1): the screen's routes, registered once under `/api/v1` only (no alias). The
+    // token carries the tool (`config.outil`, `porteeOuverte`), then the tool must be usable by its account right now, else the 404 of an
+    // unregistered path (AD-battlemap-api-2). The acteur is the account itself: no player mode (AD-27).
+    const { enregistrerBattlemap } = await import('../outils/battlemap/routes.js');
+    await scope.register(async (porte) => {
+      porte.setErrorHandler((erreur: Error & { statusCode?: number }, request, reply) => {
+        if (erreur.statusCode === 413) {
+          return reply.code(413).send({ message: 'Ce fichier est trop volumineux (8 Mio au plus).', code: 'fichier_trop_gros' });
+        }
+        return scope.errorHandler(erreur as never, request, reply);
+      });
+      enregistrerBattlemap(porte, {
+        racine: '/api/v1/univers/:id/outils/battlemap',
+        garde: (cle) => async (request, reply) => {
+          const j = request.jeton as JetonRequete;
+          if (!accessible(app.db, { compteId: j.compteId }, j.universId, cle)) return reply.callNotFound();
+        },
+        acteur: (request) => ({ compteId: (request.jeton as JetonRequete).compteId }),
+        universId: (request) => (request.jeton as JetonRequete).universId,
+        jeton: true,
+      });
+    });
 
     // One registration, two prefixes: the alias keeps the existing import script running.
     for (const prefixe of PREFIXES) {

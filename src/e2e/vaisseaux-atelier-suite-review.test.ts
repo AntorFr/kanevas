@@ -30,7 +30,7 @@ const catalogue = (muet = false) => {
       { cle: 'optimise-z', nom: 'Optimise Z', ...el, limite: 1, ...si({ effet: 'soutes_optimisees_livre' }) },
       { cle: 'montage-z', nom: 'Montage Z', ...el, limite: 1, ...si({ effet: 'montages_specialises', vise: { nature: 'armes', cle: 'laser-z' } }) },
       { cle: 'surcharge-z', nom: 'Surcharge Z', ...el, limite: 2, ...si({ effet: 'surcharge_cumulable', effet_pct: 50, vise: { nature: 'armes', cle: 'laser-z' } }) },
-      { cle: 'blindage-z', nom: 'Blindage Z', ...el, limite: 1, ...si({ effet: 'blindage_renforce', valeur: 2 }) },
+      { cle: 'blindage-z', nom: 'Blindage Z', ...el, puissance: 0, masse: 0, limite: 1, ...si({ effet: 'blindage_renforce', valeur: 2 }) },
       { cle: 'reacteur-i', nom: 'Réacteur I', ...el, limite: 3, ...si({ effet: 'echange', sens: 'puissance_vers_masse', points_max: 5, echange_puissance: 1, echange_masse: 0.5, echange_arrondi: 'installation' }) },
     ],
     exemples: [],
