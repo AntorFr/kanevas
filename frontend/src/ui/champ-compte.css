@@ -1,0 +1,3 @@
+/* The account field's panel (B-121): floats under the field, at its width; colours only through tokens.css. */
+.champ-compte { position: relative; }
+.champ-compte .liste-comptes { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; margin: var(--e-1) 0 0; }
