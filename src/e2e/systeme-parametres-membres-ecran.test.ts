@@ -1,4 +1,4 @@
-// ecrans: systeme-parametres, systeme-membres, barre, systeme
+// ecrans: systeme-parametres, systeme-membres, systeme
 // Browser test of kanevas-espace-systeme-barre-ecrans-reglages (E-15 « Paramètres » and « Membres », B-143, B-145,
 // AD-espace-systeme-2 and -4), written from the exit criterion. The effect (the type written, the right refused) is proved at its
 // door by src/routes/systemes*.test.ts; here only what the user sees. Stub world with the seed, shots in /tmp/cap-parametres.
