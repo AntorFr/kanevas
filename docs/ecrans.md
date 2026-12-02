@@ -343,7 +343,7 @@ GM).
 *Criterion.* Given Antor, sole GM of Lame d'Ébène, when he tries to remove Antor, he
 sees « Impossible : l'univers doit garder au moins un MJ. » and the list is unchanged.
 
-*(amended, `kanevas-suggestion-comptes`, B-121)* **Account suggestion.** The « Identifiant du compte » field of E-4, of E-5's member
+*(amended, `kanevas-suggestion-comptes`, B-121; built on E-4 so far, E-5 and E-15 follow in the next slices)* **Account suggestion.** The « Identifiant du compte » field of E-4, of E-5's member
 list (same component) and of E-15's « MJ du système » tab is a combobox: from the first character, a list under the field offers at most
 8 existing accounts whose identifier starts with the input (case-insensitive), alphabetical, without the target's current members;
 ↓ / ↑ move, Enter or a click picks (the field takes the identifier; Enter on no highlighted item still submits the typed text),

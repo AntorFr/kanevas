@@ -2542,6 +2542,8 @@ Slice of the epic after `-elements`. It details AD-153, AD-157 and AD-158 and ad
 
 ### Detail of `kanevas-suggestion-comptes` (suggesting accounts in the three add forms, B-121, P-30)
 
+**Built so far.** Only the `{univers}` target: `suggererComptes` refuses `{instance}` and `{systeme}` (« Cible de suggestion non prise en charge. »), only `GET /api/univers/:id/comptes` exists, and `ChampCompte` is wired on E-4 only: `ListeMembres` shows it when it receives the URL of its route, so E-5 keeps the free field and E-15's « MJ du système » tab is unchanged. The `/api/instance/...` routes and the other two screens below are the next slices of the epic.
+
 **Why.** The three « add by identifier » forms are blind: a typo is only found by the refusal. The suggestion needs one read of `comptes` that answers a prefix, and a rule on who may read it.
 
 | Id | Decision |
