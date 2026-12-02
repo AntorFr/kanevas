@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Replays only the named tests (`tests.rejouer` of .sdlc.yaml). Names are `describe > test` as in
-// resultats.tap; a name found in no file is an error (an unknown name is not a green).
+// resultats.tap; a name found in no file is an error (an unknown name is not a green). Like the suite,
+// it writes one TAP line per test it plays to `resultats.tap` (the `rapport:` the chain reads after
+// `rejouer:`), replacing what was there, and node's usual report on stdout.
 //
 //   node scripts/rejouer-tests.mjs "<name>" ["<name>" ...]    # or names separated by | or line ends
 //   node scripts/rejouer-tests.mjs "<name>" --installe        # the Wasm build was done by `tests.installation`: skip it
 //   node scripts/rejouer-tests.mjs --fichiers "<name>" ...    # prints `name<TAB>file`, plays and builds nothing (`tests.fichiers`)
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
@@ -17,6 +19,9 @@ const args = process.argv.slice(2);
 const installe = args.includes('--installe');
 const listeFichiers = args.includes('--fichiers');
 const demandes = args.filter((a) => a !== '--installe' && a !== '--fichiers');
+const TAP = 'resultats.tap';
+// A report left by an earlier run must never be read as this replay's: it goes before anything can fail.
+if (!listeFichiers) rmSync(TAP, { force: true });
 if (demandes.join('').trim() === '') {
   console.error('Usage: node scripts/rejouer-tests.mjs "<test name>" ...');
   process.exit(2);
@@ -69,7 +74,13 @@ for (const [cmd, args] of etapes) {
 console.log(`Replaying ${noms.length} test name(s) in ${fichiers.length} file(s).`);
 const r = spawnSync(
   process.execPath,
-  ['--import', 'tsx', '--test', '--test-concurrency=1', ...noms.map((n) => `--test-name-pattern=${motif(n)}`), ...fichiers],
+  [
+    '--import', 'tsx', '--test', '--test-concurrency=1',
+    // stdout keeps node's default report (spec on a terminal, TAP otherwise), as before the file.
+    `--test-reporter=${process.stdout.isTTY ? 'spec' : 'tap'}`, '--test-reporter-destination=stdout',
+    '--test-reporter=tap', `--test-reporter-destination=${TAP}`,
+    ...noms.map((n) => `--test-name-pattern=${motif(n)}`), ...fichiers,
+  ],
   {
     stdio: 'inherit',
     // A fresh startup lock: an interrupted run cannot block this one.
