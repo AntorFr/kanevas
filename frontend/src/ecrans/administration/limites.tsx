@@ -99,7 +99,7 @@ export function Limites() {
             </div>
           )}
         </div>
-        <p className="note-admin">S’applique aux sons, à la médiathèque et aux fonds de carte.</p>
+        <p className="note-admin">S’applique aux prochains envois de sons, de fichiers et de fonds de carte ; les fichiers déjà posés restent.</p>
       </form>
     );
   }
