@@ -4,10 +4,11 @@ import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom';
 
 import { appeler } from './api';
 import { useMoi, useUnivers, useVue } from './cadre-contexte';
-import { ITEMS_UNIVERS, itemsLore, type Item } from './items';
+import { GROUPE_ADMIN, ITEMS_UNIVERS, itemsLore, itemsSysteme, itemsTypesSysteme, typesActifsSysteme, type Item } from './items';
 import { useEntreesOutils } from './outils/entrees';
 import { outilClient } from './outils/registre';
 import { ecranEnregistre } from './registre';
+import { sidDeLAdresse, useSysteme } from './systeme-contexte';
 import { type ChoixTheme, useTheme } from './theme';
 import { typesActifs, useTypes } from './types-contexte';
 import { adresseUnivers, refUniversDeLAdresse, universDeLAdresse, universDeRef } from './adresse-univers';
@@ -195,9 +196,79 @@ function Compte() {
   );
 }
 
+/**
+ * The groups of a system's bar (E-15, AD-espace-systeme-1), under the outside links: the types activated for the
+ * system (the group « Lore », as in a universe), then « Système de jeu ». Both read the shared system once; an entry
+ * shows only when its screen is registered and the account's role carries it. Every entry keeps `?mode=joueur`.
+ */
+function GroupesSysteme({ sid, pathname, search }: { sid: string; pathname: string; search: string }) {
+  const { etat, systeme, recharger } = useSysteme();
+  const moi = useMoi();
+  const admin = moi.etat === 'ok' && moi.valeur.groups.includes(GROUPE_ADMIN);
+  const suffixe = new URLSearchParams(search).get('mode') === 'joueur' ? '?mode=joueur' : '';
+  const lien = (i: Item) => (
+    <Link key={i.libelle} to={i.chemin(sid) + suffixe} className="item" aria-current={itemCourant(i, sid, pathname) ? 'page' : undefined}>
+      <i.icone size={16} strokeWidth={1.75} aria-hidden="true" />
+      {i.libelle}
+    </Link>
+  );
+  const enregistre = (i: Item) => ecranEnregistre(i.chemin(sid), undefined);
+  // The top group of fixed entries (« Sons », later) is empty: nothing is drawn for it.
+  if (etat === 'introuvable') return null;
+  if (etat === 'chargement' || etat === 'erreur' || !systeme) {
+    // The role is not known: no « Système de jeu ».
+    return (
+      <div className="groupe">
+        <div className="groupe-titre">Lore</div>
+        {etat === 'chargement' ? (
+          <div role="status" aria-label="Chargement des types">
+            {[62, 48, 56].map((l) => (
+              <span key={l} className="item item-squelette" aria-hidden="true">
+                <span className="squelette" style={{ width: `${l}%` }} />
+              </span>
+            ))}
+          </div>
+        ) : (
+          <div className="lore-etat">
+            <p role="alert">Impossible de charger les types.</p>
+            <Bouton petit onClick={recharger}>
+              Réessayer
+            </Bouton>
+          </div>
+        )}
+      </div>
+    );
+  }
+  const types = itemsTypesSysteme(systeme);
+  const typesVisibles = (types ?? []).filter(enregistre);
+  const aucunType = types !== null && typesActifsSysteme(systeme).length === 0;
+  const entrees = itemsSysteme(systeme, admin).filter(enregistre);
+  return (
+    <>
+      {types !== null && (aucunType || typesVisibles.length > 0) && (
+        <div className="groupe">
+          <div className="groupe-titre">Lore</div>
+          {aucunType && (
+            <div className="lore-etat">
+              <p>Aucun type de fiche activé.</p>
+            </div>
+          )}
+          {typesVisibles.map(lien)}
+        </div>
+      )}
+      {entrees.length > 0 && (
+        <div className="groupe">
+          <div className="groupe-titre">Système de jeu</div>
+          {entrees.map(lien)}
+        </div>
+      )}
+    </>
+  );
+}
+
 /** The bar's content: universe selector and items inside a universe, « Mes univers » outside. */
 function Contenu({ onNavigue }: { onNavigue: () => void }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { univers } = useUnivers();
   const { section, mode } = useVue();
   const moi = useMoi();
@@ -207,6 +278,8 @@ function Contenu({ onNavigue }: { onNavigue: () => void }) {
   // gets the bar of a screen outside (no selector, no name) — the refusal state of docs/ecrans.md.
   const connu = univers.etat !== 'ok' || lu !== undefined;
   const dedans = ref !== null && connu;
+  const sid = dedans ? null : sidDeLAdresse(pathname);
+  const systemeLu = useSysteme();
   // The links carry the key when the list gave it, else the reference as typed.
   const id: string = lu ? adresseUnivers(lu) : (ref ?? '');
   const idNum = lu?.id ?? (ref !== null && /^\d+$/.test(ref) ? Number(ref) : null);
@@ -249,7 +322,7 @@ function Contenu({ onNavigue }: { onNavigue: () => void }) {
       window.removeEventListener('resize', mesurer);
       obs?.disconnect();
     };
-  }, [items.length, outils.length, dedans]);
+  }, [items.length, outils.length, dedans, sid, systemeLu.etat]);
 
   return (
     <>
@@ -280,6 +353,7 @@ function Contenu({ onNavigue }: { onNavigue: () => void }) {
             {i.libelle}
           </Link>
         ))}
+        {sid !== null && <GroupesSysteme sid={sid} pathname={pathname} search={search} />}
         {sections.map((s) => (
           <div key={s} className="groupe">
             {s && <div className="groupe-titre">{s}</div>}

@@ -7,6 +7,7 @@ import { Barre, Sceau, adresseUnivers, refUniversDeLAdresse, universDeRef } from
 import { useUnivers, useVue, type AncetreAriane, type ModeVue } from './cadre-contexte';
 import { ITEMS_UNIVERS, itemsLore, type Item } from './items';
 import { ecranEnregistre } from './registre';
+import { useSysteme } from './systeme-contexte';
 import { iconeDuType, useTypes } from './types-contexte';
 import { Bandeau, Menu } from './ui';
 import './cadre.css';
@@ -43,7 +44,7 @@ function maillonsAncetres(racine: string, ancetres: AncetreAriane[], telephone: 
  * answers, then the last crumb it gave (a sheet's title). Outside a universe: « Mes univers »,
  * then « Créer un univers ».
  */
-export function maillons(pathname: string, nomUnivers: string | undefined, titre: string | undefined, dedans: boolean, section?: string, lore: Item[] = [], ancetres: AncetreAriane[] = [], telephone = false, bascule = false, adresse?: string | number): Maillon[] {
+export function maillons(pathname: string, nomUnivers: string | undefined, titre: string | undefined, dedans: boolean, section?: string, lore: Item[] = [], ancetres: AncetreAriane[] = [], telephone = false, bascule = false, adresse?: string | number, systeme?: { nom?: string; page: string }): Maillon[] {
   if (!dedans) {
     // E-5: the instance screen, not a universe's; its crumb says where it sits in the bar.
     if (pathname === '/administration' || pathname.startsWith('/administration/')) {
@@ -56,6 +57,15 @@ export function maillons(pathname: string, nomUnivers: string | undefined, titre
       const liste: Maillon[] = [{ libelle: section ?? 'Système', vers: `/systemes/${espace.params.sid}`, icone: 'systemes-court' }];
       if (titre) liste.push({ libelle: titre });
       return liste;
+    }
+    // A page of a system's bar: « Systèmes de jeu › <system> › <page> », the system's crumb leading back to the landing.
+    const page = matchPath('/systemes/:sid/:page/*', pathname);
+    if (page && systeme && ['parametres', 'membres', 'types'].includes(page.params.page!)) {
+      return [
+        { libelle: 'Systèmes de jeu', vers: '/systemes', icone: 'systemes', long: true },
+        { libelle: systeme.nom ?? titre ?? '…', vers: `/systemes/${page.params.sid}`, icone: 'systemes-court' },
+        { libelle: systeme.page },
+      ];
     }
     if (matchPath('/systemes/:sid', pathname)) {
       const liste: Maillon[] = [{ libelle: 'Systèmes de jeu', vers: '/systemes', icone: 'systemes', long: true }];
@@ -103,6 +113,17 @@ function useTelephoneAriane(): boolean {
   return oui;
 }
 
+/** The label of the page of a system's bar the address names, `undefined` elsewhere (a type shows its plural once the system is read). */
+function pageDeSysteme(pathname: string, systeme?: { mots: { type: string; pluriel: string }[] }): string | undefined {
+  const m = matchPath('/systemes/:sid/:page/*', pathname);
+  if (!m) return undefined;
+  if (m.params.page === 'parametres') return 'Paramètres';
+  if (m.params.page === 'membres') return 'Membres';
+  if (m.params.page !== 'types') return undefined;
+  const type = matchPath('/systemes/:sid/types/:type', pathname)?.params.type;
+  return type === undefined ? undefined : (systeme?.mots.find((x) => x.type === type)?.pluriel ?? '…');
+}
+
 function Ariane() {
   const telephone = useTelephoneAriane();
   const { pathname } = useLocation();
@@ -117,7 +138,9 @@ function Ariane() {
   const nom = lu ? lu.nom : univers.etat === 'chargement' ? '…' : undefined;
   const { types } = useTypes();
   const lore = itemsLore(types);
-  const liste = maillons(pathname, nom, titre, dedans, section, lore, ancetres, telephone, bascule, id ?? undefined);
+  const { systeme } = useSysteme();
+  const pageSysteme = pageDeSysteme(pathname, systeme);
+  const liste = maillons(pathname, nom, titre, dedans, section, lore, ancetres, telephone, bascule, id ?? undefined, pageSysteme ? { nom: systeme?.nom, page: pageSysteme } : undefined);
   const typeDe = (t: string) => iconeDuType(types, t);
   const icones = dedans ? new Map([...ITEMS_UNIVERS, ...lore].map((i) => [i.libelle, i.icone])) : new Map();
   return (
