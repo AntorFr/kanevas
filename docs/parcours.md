@@ -1731,7 +1731,7 @@ account may use it), the **types activated for the system**, then the section **
 - **B-153** — « **Paramètres** » carries what the tabs « Types de fiche » and « Outils » carried, **and « Transférer la responsabilité »** (beside the
   Outils, with the « Responsable » line it belongs to). It shows **only to a GM of the system and to a GM of an attached universe who is not on `?mode=joueur`**; a
   player has no such entry. Rights inside, unchanged: the type switches are written by the GM of the system and read-only for a GM of an attached universe
-  (« Lecture seule »); the « Outils » block shows to a GM of an attached universe not on `?mode=joueur` (and the responsible acts there, as today). *(P-40)*
+  (« Lecture seule »); the « Outils » block shows to a GM of an attached universe not on `?mode=joueur` (and the responsible acts there, as today); a GM of the system with no such role has the type switches only. *(P-40)*
 - **B-154** — « **Accès par API** » shows the system's **script activity**: the address of the system's import API and the writes scripts made on its
   elements (when, which account, which token, which element, what), newest first. It does not set tokens (they stay in « Mes jetons d'API », E-23) and opens no
   batch. For the GM of the system only. *(P-41)*
