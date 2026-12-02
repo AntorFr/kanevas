@@ -208,6 +208,11 @@ Tests of the harness itself (`harnais-*`, `demarrage-suite-besoin`, `diagnostic-
 | `src/e2e/membres-suggestion-comptes.test.ts` | `E-4 : « te » propose teo, ↓ puis Entrée le met dans le champ, Ajouter ajoute Téo` | affichage | — | gardé |
 | `src/e2e/membres-suggestion-comptes.test.ts` | `E-4 : « le » ne propose rien (lea est déjà membre)` | affichage | — | gardé |
 | `src/e2e/membres-suggestion-comptes.test.ts` | `E-4 : « zz » ne propose rien et Ajouter répond que le compte ne s’est jamais connecté` | affichage | — | gardé |
+| `src/e2e/membres-suggestion-comptes-besoin.test.ts` | `E-4 : « te » ouvre « Comptes proposés » sans ligne active, Échap le ferme et garde la saisie` | affichage | — | gardé |
+| `src/e2e/membres-suggestion-comptes-besoin.test.ts` | `E-4 : Entrée sans ligne active ajoute le texte tapé, pas la suggestion` | affichage | — | gardé |
+| `src/e2e/membres-suggestion-comptes-besoin.test.ts` | `E-4 : un clic sur « mira » la met dans le champ, le focus y reste, Ajouter ajoute Mira` | affichage | — | gardé |
+| `src/e2e/membres-suggestion-comptes-besoin.test.ts` | `E-4 : « te » après l’ajout de Téo, plus de panneau et aucun message` | affichage | — | gardé |
+| `src/e2e/membres-suggestion-comptes-besoin.test.ts` | `E-4 : appel de suggestion en échec, rien ne s’affiche et le champ libre ajoute` | affichage | — | gardé |
 | `src/e2e/wasm-navigateur.test.ts` | `AD-rust-6 the proof page shows the pinned value of fnv1a("kanevas") computed by the Wasm module` | affichage | — | gardé |
 | `src/e2e/harnais-attendre.test.ts` | `harnais : attendre > rend la main après la réponse retardée et le rendu retardé qui la suit` | effet | — | gardé — règle du harnais, rien n’est affiché à l’utilisateur |
 | `src/e2e/harnais-attendre.test.ts` | `harnais : attendre > 'networkidle' d'un appel direct exécute attendre` | effet | — | gardé — règle du harnais, rien n’est affiché à l’utilisateur |
