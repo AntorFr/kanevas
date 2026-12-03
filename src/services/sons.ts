@@ -268,9 +268,12 @@ export async function deposerSon(
         | undefined;
       if (connu) {
         octetsId = connu.id;
-        const role = exigerRole(db, universId, acteur.compteId);
+        // Rule 6: « visible to the account » — judged in every universe where he has a role, with his role there.
+        const roles = db
+          .prepare('SELECT univers_id AS u, role FROM membres WHERE compte_id = ? ORDER BY (univers_id = ?) DESC, univers_id')
+          .all(acteur.compteId, universId) as { u: number; role: 'mj' | 'joueur' }[];
         for (const s of db.prepare('SELECT * FROM sons WHERE octets_id = ? ORDER BY id').all(octetsId) as LigneSon[]) {
-          if (ligneLue(db, acteur, universId, role, s.id)) throw new ErreurSonExistant(s.cle);
+          if (roles.some((r) => ligneLue(db, acteur, r.u, r.role, s.id))) throw new ErreurSonExistant(s.cle);
         }
       } else {
         disque = promouvoir(ecrit.temporaire, racine);
