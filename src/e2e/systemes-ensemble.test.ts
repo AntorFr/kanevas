@@ -68,7 +68,14 @@ async function systeme(page: Any, id: number, onglet = 'Types de fiche'): Promis
   await page.goto(`/univers/${id}/systeme`);
   await page.getByRole('heading', { level: 1 }).waitFor();
   await attendre(page);
-  await ongletVers(page, onglet);
+  // « Paramètres » is a page of the bar, not a tab: whoever has it opens it (a player has none and stays on the elements)
+  const entree = page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Paramètres', exact: true });
+  await page.waitForURL(/\/systemes\/\d+/);
+  await entree.waitFor({ timeout: 5000 }).catch(() => undefined); // a player has no « Paramètres »
+  if (onglet === 'Types de fiche' && (await entree.count())) {
+    await entree.click();
+    await attendre(page);
+  } else if (onglet !== 'Types de fiche') await ongletVers(page, onglet);
 }
 async function ongletVers(page: Any, onglet: string): Promise<void> {
   // the tab name carries its count since E-15 shows « Règles 3 » (maquette e15)
@@ -267,7 +274,8 @@ describe('P-8 univers non rattaché, détachement', opts, () => {
     await rattacher(admin, 'CoF Mini');
     await voit(admin, 'Utilisé par 3 univers');
     await systeme(admin, idBrume);
-    await voit(admin, 'Types de fiche');
+    // the page « Paramètres » of the system (the tab « Types de fiche » is gone): its types and its use are read there
+    await voit(admin, 'Utilisé par 3 univers');
     await parametres(admin, idBrume);
     await rattacher(admin, 'Aucun système');
     await voit(admin, "Cet univers n'est rattaché à aucun système de jeu.");
@@ -276,13 +284,13 @@ describe('P-8 univers non rattaché, détachement', opts, () => {
     await attendre(admin);
     assert.ok(!/Ouvrir le système/.test(await texte(admin)));
     await systeme(mira, idLandes);
-    await voit(mira, 'Types de fiche');
+    await voit(mira, 'Référentiel commun');
     await voit(mira, 'utilisé par 2 univers');
   });
 
   test('un univers détaché pendant que le joueur lit : au prochain chargement la page du joueur dit « Page introuvable. »', opts, async () => {
     await systeme(lea, idLame);
-    await voit(lea, 'Types de fiche');
+    await voit(lea, 'Référentiel commun');
     await parametres(antor, idLame);
     await rattacher(antor, 'Aucun système');
     await voit(antor, "Cet univers n'est rattaché à aucun système de jeu.");
@@ -299,7 +307,7 @@ describe('P-8 univers non rattaché, détachement', opts, () => {
     assert.ok((await optionsCatalogue(antor)).includes('CoF Mini'), 'the system stays in the catalogue');
     await rattacher(antor, 'CoF Mini');
     await systeme(antor, idLame);
-    await voit(antor, 'Types de fiche');
+    await voit(antor, 'Utilisé par');
   });
 });
 
@@ -327,7 +335,7 @@ describe('B-29 états de E-14 et E-15', opts, () => {
   test('erreur : « Impossible de charger cette page. » (E-14) et « Impossible de charger ce système. » (E-15), « Réessayer » rend le contenu', opts, async () => {
     const cas: [string, RegExp, string, string][] = [
       [`/univers/${idLame}/parametres`, /\/api\/(systemes$|univers\/\d+$)/, 'Impossible de charger cette page.', 'Utilisé par'],
-      [`/univers/${idLame}/systeme`, /\/api\/(univers\/\d+$|systemes\/\d+)/, 'Impossible de charger ce système.', 'Types de fiche'],
+      [`/univers/${idLame}/systeme`, /\/api\/(univers\/\d+$|systemes\/\d+)/, 'Impossible de charger ce système.', 'Référentiel commun'],
     ];
     // replayed alone, the universe has no system yet: attach one so that the page writes « Utilisé par »
     const prete = await antor.context().newPage();
@@ -342,7 +350,8 @@ describe('B-29 états de E-14 et E-15', opts, () => {
       await page.goto(url);
       await voit(page, message);
       await page.unroute(motif);
-      await page.getByRole('button', { name: rxExact('Réessayer') }).first().click();
+      // the bar of a system has its own « Réessayer » (its types): the page's is the one of the main area
+      await page.locator('main').getByRole('button', { name: rxExact('Réessayer') }).first().click();
       await voit(page, apres);
       await page.close();
     }

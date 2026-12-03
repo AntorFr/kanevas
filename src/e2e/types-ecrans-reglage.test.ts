@@ -154,18 +154,15 @@ describe('kanevas-types-ecrans-reglage, au navigateur', { skip: skipBrowser }, (
     await capture(antor, 'e14-sans-systeme');
   });
 
-  test('Léa : E-14 « Page introuvable. » ; E-15 « Lecture seule », interrupteurs désactivés', async () => {
+  test('Léa : E-14 et E-15 « Page introuvable. » (un joueur n’a pas « Paramètres »)', async () => {
     await lea.goto(`/univers/${lame}/parametres`);
     await attendre(lea);
     assert.match(await lea.locator('body').innerText(), /Page introuvable\./);
     await capture(lea, 'e14-joueur');
     await lea.goto(`/systemes/${cof}/parametres`);
     await attendre(lea);
-    await lea.getByRole('switch').first().waitFor();
-    assert.match(await lea.locator('body').innerText(), /Lecture seule/);
-    for (const s of (await lea.getByRole('switch').all()) as Any[]) {
-      assert.ok((await s.isDisabled()) || (await s.getAttribute('aria-disabled')) === 'true');
-    }
+    await lea.getByText('Page introuvable.').waitFor();
+    assert.equal(await lea.getByRole('switch').count(), 0);
     await capture(lea, 'e15-joueur');
   });
 

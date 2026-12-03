@@ -150,9 +150,9 @@ describe('import d’un catalogue depuis la carte (E-20)', { skip: skipBrowser, 
         await antor.page.goto(e14('Éneria d\'essai', '&mode=joueur'));
         await antor.page.getByText('Page introuvable.').waitFor();
         assert.equal(await antor.page.getByRole('button', { name: 'Importer un catalogue…' }).count(), 0);
-        // E-15: no Outils block in player mode, the types of the system stay
+        // E-15: Antor is no GM of the system, so in player mode « Paramètres » is not his: « Page introuvable. »
         await antor.page.goto(e15("Système d'essai", '?mode=joueur'));
-        await antor.page.getByRole('switch').first().waitFor();
+        await antor.page.getByText('Page introuvable.').waitFor();
         assert.equal(await carte(antor.page).count(), 0);
         assert.equal(await antor.page.getByRole('button', { name: 'Importer un catalogue…' }).count(), 0);
         await antor.ctx.close();

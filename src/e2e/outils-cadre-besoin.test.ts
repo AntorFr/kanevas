@@ -609,16 +609,13 @@ test('garde : Léa (Joueuse) n’a pas l’onglet, ni son adresse, ni son API, a
   await lea.getByText(PAS_TROUVE).first().waitFor();
   assert.equal(await lea.getByRole('tab', { name: 'Outils' }).count(), 0);
   await lea.goto(`/systemes/${SYS}/parametres`);
-  await lea.getByRole('heading', { name: "Système d'essai", level: 1 }).waitFor();
+  await lea.getByText(PAS_TROUVE).first().waitFor();
   assert.equal(await lea.getByRole('tab', { name: 'Outils' }).count(), 0);
   await lea.goto(`/systemes/${SYS}/parametres?onglet=outils`);
-  await lea.getByRole('heading', { name: "Système d'essai", level: 1 }).waitFor();
+  await lea.getByText(PAS_TROUVE).first().waitFor();
   assert.equal(await lea.getByRole('heading', { name: 'Essai A', level: 2 }).count(), 0);
-  // sans gabarits, l'écran n'a que l'onglet « Types de fiche » (le paramètre est type=outils, pas onglet) : ses
-  // interrupteurs sont tous désactivés pour un lecteur
-  const actifs = await lea.getByRole('switch').evaluateAll((l: Any[]) =>
-    l.filter((e) => !e.disabled && e.getAttribute('aria-disabled') !== 'true').length);
-  assert.equal(actifs, 0);
+  // a player has no « Paramètres » page at all: no switch to read
+  assert.equal(await lea.getByRole('switch').count(), 0);
   await photo(lea, 'lea-systeme-sans-onglet');
   await ouvrirSysteme(antor);
   const avant = await carte(antor, 'Essai A').getByRole('switch').getAttribute('aria-checked');

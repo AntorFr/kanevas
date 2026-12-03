@@ -103,7 +103,7 @@ describe('kanevas-import-types : écrans', { skip: skipBrowser }, () => {
     await antor.ctx.close();
   });
 
-  test('rôles : Léa voit « Vaisseaux » dans la barre, E-14 lui est « Page introuvable. » et E-15 est en « Lecture seule »', async () => {
+  test('rôles : Léa voit « Vaisseaux » dans la barre, E-14 lui est « Page introuvable. » et E-15 lit aussi « Page introuvable. »', async () => {
     const lea = await connecte(browser, srv.base, 'Léa');
     await ouvrir(lea.page, LAME);
     const b = await barre(lea.page);
@@ -112,10 +112,8 @@ describe('kanevas-import-types : écrans', { skip: skipBrowser }, () => {
     await ouvrir(lea.page, `${LAME}/parametres`);
     assert.match(await texte(lea.page), /Page introuvable\./);
     await ouvrir(lea.page, '/systemes/1/parametres');
-    assert.match(await texte(lea.page), /Lecture seule/);
-    for (const s of await lea.page.getByRole('switch').all()) {
-      assert.ok(await s.isDisabled() || (await s.getAttribute('aria-disabled')) === 'true', 'interrupteur actif pour une joueuse');
-    }
+    assert.match(await texte(lea.page), /Page introuvable\./);
+    assert.equal(await lea.page.getByRole('switch').count(), 0, 'un joueur n’a pas « Paramètres »');
     await lea.ctx.close();
   });
 

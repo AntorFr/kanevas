@@ -26,6 +26,8 @@ describe('E-15 Paramètres et Membres d’un système : pages de la barre, sans 
     const adm = await connecte(browser, srv.base, 'Admin');
     const r = await adm.ctx.request.post(`/api/instance/systemes/${sid}/membres`, { data: { username: 'mira' } });
     assert.equal(r.status(), 201);
+    const r2 = await adm.ctx.request.post(`/api/instance/systemes/${sid}/membres`, { data: { username: 'teo' } });
+    assert.equal(r2.status(), 201);
     await adm.ctx.close();
   }, { timeout: 120000 });
   after(async () => {
@@ -45,7 +47,7 @@ describe('E-15 Paramètres et Membres d’un système : pages de la barre, sans 
     await p.getByRole('heading', { level: 1, name: "Système d'essai" }).waitFor();
     await p.getByText(/Référentiel commun · utilisé par \d+ univers/).waitFor();
     assert.equal(await p.getByText('Lecture seule').count(), 0, 'le MJ du système écrit');
-    await p.getByText('Dans vos univers').waitFor();
+    assert.equal(await p.getByText('Dans vos univers').count(), 0, 'aucune puce « Dans vos univers »');
     // a type switched: the shared system is read again
     const sw = p.getByRole('switch').first();
     await sw.waitFor();
@@ -61,21 +63,45 @@ describe('E-15 Paramètres et Membres d’un système : pages de la barre, sans 
     // the type entries of the bar arrive with the lists of the next task: here the re-read itself is what is seen
     assert.notEqual(await sw.getAttribute('aria-checked'), etat, `${nom} reste réglé après la relecture`);
     await p.screenshot({ path: `${SHOTS}/mira-parametres.png`, fullPage: true });
+    // Mira is also a GM of an attached universe: « Outils » and « Responsable » are here for her, and gone in player mode, types kept
+    await outils(p).waitFor();
+    await p.getByText(/Responsable/).first().waitFor();
+    await p.goto(`/systemes/${sid}/parametres?mode=joueur`);
+    await attendre(p);
+    await p.getByRole('switch').first().waitFor();
+    assert.equal(await outils(p).count(), 0, 'pas de bloc Outils en mode joueur');
+    assert.equal(await p.getByRole('button', { name: 'Transférer la responsabilité' }).count(), 0);
+    assert.equal(await p.getByText(/Responsable/).count(), 0, 'ni « Responsable »');
+    await entree(p, 'Paramètres').waitFor();
     await ctx.close();
   });
 
-  it('Léa, joueuse : les mêmes blocs en lecture seule, ni « Membres » ni bloc « Outils »', async () => {
+  it('Léa, joueuse : ni « Paramètres » ni « Membres » dans la barre, « Page introuvable. » sur les deux adresses', async () => {
     const { page: p, ctx } = await connecte(browser, srv.base, 'Léa');
+    await p.goto(`/systemes/${sid}`);
+    await attendre(p);
+    assert.equal(await entree(p, 'Paramètres').count(), 0, 'un joueur n’a pas « Paramètres »');
+    assert.equal(await entree(p, 'Membres').count(), 0);
+    await p.goto(`/systemes/${sid}/parametres`);
+    await p.getByText('Page introuvable.').waitFor();
+    assert.equal(await p.getByRole('switch').count(), 0);
+    assert.equal(await outils(p).count(), 0);
+    assert.equal(await p.getByText('Dans vos univers').count(), 0);
+    await p.screenshot({ path: `${SHOTS}/lea-introuvable.png`, fullPage: true });
+    await ctx.close();
+  });
+
+  it('Teo, MJ du système sans univers rattaché : les types seuls, sans « Outils » ni « Responsable »', async () => {
+    const { page: p, ctx } = await connecte(browser, srv.base, 'Teo');
     await p.goto(`/systemes/${sid}`);
     await attendre(p);
     await entree(p, 'Paramètres').click();
     await p.waitForURL(new RegExp(`/systemes/${sid}/parametres`));
     await p.getByRole('switch').first().waitFor();
-    await p.getByText('Lecture seule').first().waitFor();
-    assert.equal(await entree(p, 'Membres').count(), 0);
-    for (const s of (await p.getByRole('switch').all()) as Any[]) assert.ok((await s.isDisabled()) || (await s.getAttribute('aria-disabled')) === 'true');
+    assert.equal(await p.getByText('Lecture seule').count(), 0);
     assert.equal(await outils(p).count(), 0);
-    await p.screenshot({ path: `${SHOTS}/lea-lecture.png`, fullPage: true });
+    assert.equal(await p.getByText(/Responsable/).count(), 0);
+    assert.equal(await p.getByRole('button', { name: 'Transférer la responsabilité' }).count(), 0);
     await ctx.close();
   });
 
@@ -106,25 +132,32 @@ describe('E-15 Paramètres et Membres d’un système : pages de la barre, sans 
     await lea.ctx.close();
   });
 
-  it('Antor, MJ d’un univers rattaché : le bloc « Outils » est sur « Paramètres », absent en ?mode=joueur, et n’y revient pas au clic de la barre', async () => {
+  it('Antor, MJ d’un univers rattaché : types en lecture seule, « Responsable », « Transférer la responsabilité » et « Outils » ; en ?mode=joueur l’entrée disparaît et l’adresse lit « Page introuvable. »', async () => {
     const { page: p, ctx } = await connecte(browser, srv.base, 'Antor');
-    await p.goto(`/systemes/${sid}/parametres`);
+    await p.goto(`/systemes/${sid}`);
     await attendre(p);
+    await entree(p, 'Paramètres').click();
+    await p.waitForURL(new RegExp(`/systemes/${sid}/parametres`));
+    await p.getByText('Lecture seule').first().waitFor();
     await outils(p).waitFor();
+    await p.getByText(/Responsable/).first().waitFor();
+    await p.getByRole('button', { name: 'Transférer la responsabilité' }).waitFor();
+    assert.equal(await p.getByText('Dans vos univers').count(), 0);
+    assert.equal(await p.getByRole('tab').count(), 0);
     await p.screenshot({ path: `${SHOTS}/antor-outils.png`, fullPage: true });
-    await p.goto(`/systemes/${sid}/parametres?mode=joueur`);
+    await p.goto(`/systemes/${sid}?mode=joueur`);
     await attendre(p);
-    await p.getByRole('switch').first().waitFor();
+    assert.equal(await entree(p, 'Paramètres').count(), 0, 'pas d’entrée en mode joueur');
+    await p.goto(`/systemes/${sid}/parametres?mode=joueur`);
+    await p.getByText('Page introuvable.').waitFor();
     assert.equal(await outils(p).count(), 0, 'pas de bloc Outils en mode joueur');
-    assert.equal(await p.getByText(/Responsable :/).count(), 0, 'ni son responsable');
-    // first click of the bar: elsewhere and back to « Paramètres »
-    const premier = barre(p).getByRole('link', { name: /^(?!Paramètres$|Membres$)/ }).filter({ hasNotText: /Mes univers|Systèmes de jeu/ }).first();
+    assert.equal(await p.getByRole('switch').count(), 0, 'ni types');
+    // a click of the bar in player mode leaves no Paramètres to come back to
+    const premier = barre(p).getByRole('link').filter({ hasNotText: /Mes univers|Systèmes de jeu/ }).first();
     if (await premier.count()) {
       await premier.click();
       await attendre(p);
-      await entree(p, 'Paramètres').click();
-      await p.waitForURL(new RegExp(`/systemes/${sid}/parametres`));
-      await p.getByRole('switch').first().waitFor();
+      assert.equal(await entree(p, 'Paramètres').count(), 0);
       assert.equal(await outils(p).count(), 0, 'le bloc ne revient pas au clic de la barre');
     }
     await p.screenshot({ path: `${SHOTS}/antor-mode-joueur.png`, fullPage: true });

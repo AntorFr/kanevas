@@ -57,7 +57,7 @@ describe('kanevas-il-systemes-ecrans', { skip: skipBrowser }, () => {
     const t2 = await va(mira, `/systemes/${ids['CoF Mini']}`);
     assert.match(t2, /utilisé par 2 univers/);
     assert.doesNotMatch(t2, /Lame d'Ébène/);
-    assert.match(t2, /Les Landes grises/);
+    assert.doesNotMatch(t2, /Dans vos univers/, 'plus de puces d’univers sur la page d’un système');
   });
 
   test('Antor ouvre CoF Mini depuis E-16 : fil, barre réduite, item courant', opts, async () => {
