@@ -2,7 +2,7 @@
 //   admin    : list = base (global, « Partout ») + « Trajet dans la galaxie » (tool swn/galaxie); no date, never invented
 //   détail   : livre:base carries contenu + html (rendered), cree/modifie null; unknown / foreign-shaped ids = « Introuvable. »
 //   accès    : MJ, player, no-role account, anonymous: byte-for-byte the answer of an unknown path (anonymous: 401); with or without a valid id
-//   lecture  : read-only, no write verb answers for admin
+//   écriture : see instance-agentique-ecriture.test.ts (the old « read-only » test was replaced there)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -84,20 +84,6 @@ test('admin : un id inconnu ou mal formé est « Introuvable. » (404), jamais u
     assert.equal(r.statusCode, 404, id);
     assert.match(r.body, /Introuvable\./, id);
   }
-  await app.close();
-});
-
-test('admin : lecture seule — aucun verbe d’écriture ne répond', async () => {
-  const app = await buildApp();
-  const admin = await connecter(app, 'admin');
-  const ref = await get(app, admin, '/api/instance/agentique/inconnu');
-  for (const method of ['POST', 'PATCH', 'PUT', 'DELETE'] as const) {
-    for (const url of [LISTE, `${LISTE}/livre:base`]) {
-      const r = await app.inject({ method, url, headers: admin, payload: { nom: 'x' } });
-      assert.equal(r.statusCode, 404, `${method} ${url}`);
-    }
-  }
-  assert.equal(ref.statusCode, 404);
   await app.close();
 });
 
