@@ -9,8 +9,11 @@
 .barre-lecteur-droite { display: flex; align-items: center; gap: var(--e-3); margin-left: auto; }
 .barre-lecteur-curseurs { display: flex; align-items: center; gap: var(--e-3); }
 .barre-lecteur-volumes { display: none; }
+/* The assistant's floating button (fixed, z 30) sits over the bar's right edge: keep its place free. */
+body.asst-present .barre-lecteur { padding-right: calc(240px + var(--e-5)); }
 body.avec-barre-lecteur main.principal { padding-bottom: var(--e-7); }
 @media (max-width: 760px) {
+  body.asst-present .barre-lecteur { padding-right: calc(44px + var(--e-3) * 2); }
   .barre-lecteur-volumes { display: inline-flex; }
   .barre-lecteur-curseurs { display: none; flex-basis: 100%; }
   .barre-lecteur-curseurs.ouvert { display: flex; }
