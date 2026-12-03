@@ -1706,49 +1706,63 @@ Steps 4, 6, 7 and 8 of P-27 (the rest belongs to `elements`, `recherche`). What 
 - **Failure paths.** A player: no button, and 403 by the route. A GM in player mode: no button, 403 `mode_joueur` by the route. The original deleted while the GM was reading it: « Page introuvable. » on the next read; pressing « Personnaliser » on an element deleted meanwhile: « Cet élément n'existe plus. » (nothing created). The copy already gone (another GM reverted): « Cette fiche n'est plus personnalisée. » and the screen shows the system's element. The E-14 and E-15 windows fail as their screens say (unreadable counts: nothing is sent; right lost: « Vous ne pouvez plus modifier cet univers. »).
 
 
-## Framing of `kanevas-espace-systeme` (2026-11-29)
+## Framing of `kanevas-espace-systeme` (2026-11-29, reopened 2026-12-02)
 
 The page of a game system (`/systemes/:sid`, E-15) is a row of tabs (« Types de fiche », « Éléments », « Outils », « MJ du système ») inside the
-sidebar « outside a universe ». It becomes a **space walked like a universe**: the sidebar shows the system's own entries,
-the sheet of an element keeps it, and what the tabs carried moves to its entries. Nothing is added to what a role may do
-(who writes, who manages the GMs stay as `kanevas-systemes-jeu` fixed them, B-114/B-119); the epic changes where things are.
+sidebar « outside a universe », under a header with chips « Dans vos univers ». It becomes a **space walked like a universe**: the sidebar shows the
+system's own entries, the sheet of an element keeps it, and what the tabs and the header carried moves to its entries. Nothing is added to what a role
+may do on the elements (who writes, who manages the GMs stay as `kanevas-systemes-jeu` fixed them, B-114/B-119); the epic changes where things are, and
+who sees « Paramètres ».
 
-- **B-141** — On a system, the sidebar lists the **sheet types activated for the system** (one entry per type, like the
-  Lore of a universe), then a section **« Système de jeu »** with « Paramètres », « Accès par API » (added by the slice of B-144, not by the first one) and « Membres »; the
-  tabs disappear. A reader sees every entry it may use and **none it may not** (no greyed entry, no count of what is hidden). *(P-37)*
-- **B-142** — The sheet of an element of the system (`/systemes/:sid/fiches/:fid`) keeps the same sidebar, its type
-  entry marked current. *(P-37)*
-- **B-143** — « Paramètres » carries what the tabs « Types de fiche » and « Outils » carried today, with the same rights
-  (the type switches: GM of the system writes, a reader sees them read-only; the « Outils » block shows, as today, to an account that is a GM of an attached universe and is not on `?mode=joueur`). *(P-37)*
-- **B-144** — « Accès par API » shows the system's **script activity**: the address of the system's import API and the
-  writes scripts made on its elements (when, which token, which element, what), newest first. It does not set tokens
-  (they stay in « Mes jetons d'API », E-23) and opens no batch. For the GM of the system only. *(P-38)*
-- **B-145** — « Membres » is the former tab « MJ du système », unchanged, for the instance admin only. *(P-37)*
-- **B-146** — The address of a system stays readable from the old ones: `/systemes/:sid?type=…` and
-  `/univers/:id/systeme` land on the matching entry. *(P-37)*
+The bar, top to bottom: the two outside links (« Mes univers », « Systèmes de jeu »), the **fixed top group** (« Vos univers », then « Sons » when the
+account may use it), the **types activated for the system**, then the section **« Système de jeu »** in the order of a universe's section: « Membres »,
+« Paramètres », « Accès par API ». An entry the role does not carry is **absent**, never greyed, and a hidden thing is never counted.
 
-### P-37 — Walk a game system (GM of the system, reader, admin)
+- **B-149** — On a system, the sidebar lists the **sheet types activated for the system** (one entry per type, like the Lore of a universe), then a
+  section **« Système de jeu »** holding, in this order, « Membres », « Paramètres » and « Accès par API »; the tabs disappear. A reader sees every entry
+  it may use and **none it may not**. *(P-40)*
+- **B-150** — The sheet of an element of the system (`/systemes/:sid/fiches/:fid`) keeps the same sidebar, its type entry marked current. It carries
+  **no chip** of universes (the header of today disappears). *(P-40)*
+- **B-151** — « **Vos univers** » (fixed top group) opens a page with **one card per universe attached to the system in which the account has a role**
+  (GM or player), each leading to the universe. A universe in which the account has no role is never named, on this page or in any response (AD-84, AD-94). The entry is
+  absent for an account with no role in an attached universe (the admin alone, a GM of the system with no universe of their own). *(P-40)*
+- **B-152** — « **Membres** » is the former tab « MJ du système », unchanged, for the instance admin only; the form that adds a GM is the one
+  `kanevas-suggestion-comptes` changes (the suggestion of accounts), which lands under this entry whichever epic enters `main` first. *(P-40)*
+- **B-153** — « **Paramètres** » carries what the tabs « Types de fiche » and « Outils » carried, **and « Transférer la responsabilité »** (beside the
+  Outils, with the « Responsable » line it belongs to). It shows **only to a GM of the system and to a GM of an attached universe who is not on `?mode=joueur`**; a
+  player has no such entry. Rights inside, unchanged: the type switches are written by the GM of the system and read-only for a GM of an attached universe
+  (« Lecture seule »); the « Outils » block shows to a GM of an attached universe not on `?mode=joueur` (and the responsible acts there, as today); a GM of the system with no such role has the type switches only. *(P-40)*
+- **B-154** — « **Accès par API** » shows the system's **script activity**: the address of the system's import API and the writes scripts made on its
+  elements (when, which account, which token, which element, what), newest first. It does not set tokens (they stay in « Mes jetons d'API », E-23) and opens no
+  batch. For the GM of the system only. *(P-41)*
+- **B-155** — The address of a system stays readable from the old ones: `/systemes/:sid?type=…` and `/univers/:id/systeme` land on the matching entry. *(P-40)*
 
-- **Step 1** — From « Systèmes de jeu » (outside links of the sidebar, unchanged), the account opens a system. It lands on the
-  first activated type of the bar; with none activated, a GM of the system or a reader lands on « Paramètres », the admin alone (no role on the system) on « Membres ». The old addresses land by the same rule (E-15).
-- **Step 2** — The GM of the system goes from a type to another, to « Paramètres » (and, once its slice is built, to « Accès par API »), by the sidebar, with no tab. The list of a type is
-  today's « Éléments » list restricted to that type, with « Nouvel élément » for the GM; the sheet of an element opens with the bar kept.
-- **Step 2 bis** — The GM of the system opens « Paramètres », switches a type on or off (the bar follows without reload) and, as a GM of an attached universe outside `?mode=joueur`, sees the « Outils » block; an old bookmark (`?type=outils`) lands there, `?type=mj` for a non-admin says « Page introuvable. », and for the admin lands on « Membres » (B-143, B-146); on `?mode=joueur` the « Outils » block is absent.
-- **Step 3** — A reader (member of an attached universe) walks the types read-only, sees « Paramètres » read-only (the switches without their
-  controls, « Lecture seule ») and no « Accès par API » (GM of the system only), no « Membres ».
-- **Step 4** — The admin sees « Membres » (add and remove GMs as today); an admin with no other right sees that entry alone.
-- **Step 5** — Where « Sons » of `kanevas-sons` goes: **« Sons »** is a library, so it stands in the fixed top group of the bar (above
-  the types, as « Médiathèque » of a universe does), for whoever may read the system's sounds; that epic fills the entry, not the bar.
-- **Failure paths.** The sheet of an element whose type has since been deactivated stays readable (the bar then has no current type). A type deactivated or unknown, a system the account cannot read, an entry the role does not carry: « Page introuvable. », as an unregistered address. A right lost while on the page: the next read answers as today (« Vous ne pouvez plus modifier ce système. »).
+### P-40 — Walk a game system (GM of the system, reader, admin)
 
-### P-38 — Follow what scripts wrote on a system (GM of the system)
+Cast of the steps: Mira, GM of the system « CoF Mini » and of the universe « Éneria » that uses it; Léa, a player of « Éneria »; Antor, instance admin with no role on the system. « Accès par API » (step 2) and « Vos univers » (step 4) are built by `kanevas-espace-systeme-acces-api` and `kanevas-espace-systeme-univers`; the first slice's bar has neither.
 
-The GM opens « Accès par API » and reads, newest first, the last writes scripts made on the system's elements. A system with no script write
-says « Aucune écriture de script ces 90 derniers jours. » and still shows the address. Closing the question left to the design: scripts on a
-system leave **no batch** today (`lotId = null`, `src/routes/import-systemes.ts`), so the page reads the history lines of origin `import` and `mcp` (every write by a token)
-(AD-147); opening a batch for them is **out of scope** (it widens the import contract).
+- **Step 1** — From « Systèmes de jeu » (outside link of the sidebar, unchanged), the account opens a system. It lands on the first activated type of the bar; with
+  none, on the first entry it carries among « Paramètres », « Vos univers », « Membres » (E-15). The old addresses land by the same rule.
+- **Step 2** — The GM of the system goes from a type to another, to « Paramètres », to « Accès par API », by the sidebar, with no tab. The list of a type is
+  today's « Éléments » list restricted to that type, with « Nouvel élément » for the GM; the sheet of an element opens with the bar kept and no chip.
+- **Step 3** — A reader walks the types read-only. A player of an attached universe has **no « Paramètres »**; a GM of an attached universe (not the
+  system's) sees « Paramètres » with the types read-only and the « Outils » block; neither has « Accès par API » or « Membres ».
+- **Step 4** — « Vos univers »: any account with a role in an attached universe opens the page and takes one of its cards to the universe.
+- **Step 5** — The admin sees « Membres » (add and remove GMs as today); an admin with no other right sees that entry alone and lands on it.
+- **Step 5 bis** — Mira activates a type in « Paramètres »: the bar gains its entry without a reload. She sees there « Outils » and « Responsable » with « Transférer la responsabilité » (as a GM of « Éneria »; on `?mode=joueur` she loses those two and keeps the type switches). Léa has no « Paramètres » and, by its address, reads « Page introuvable. ». A bookmark `/systemes/:sid?type=elements` or `/univers/:id/systeme` lands by the rule of step 1, `?type=outils` on « Paramètres » for an account that has it (Mira, Antor) and by the rule of step 1 for the others, `?type=mj` on « Membres » for Antor and « Page introuvable. » for anyone else.
+- **Step 6** — « Sons » (`kanevas-sons`, the system's library) is **an entry of the fixed top group, for the GM of the system only**, not a tab. The epic
+  that enters `main` second makes the move: it takes the library out of the tab `kanevas-sons-systeme` gave the page, adds the entry, and redirects
+  `/systemes/:sid?onglet=sons` to it. The global library is « Sonothèque » (home bar and the universe/system selector menu, `kanevas-sons-globale`); a universe's own library keeps « Sons ».
+- **Failure paths.** The sheet of an element whose type has since been deactivated stays readable (the bar then has no current type). A type deactivated or unknown, a system the account cannot read, an entry the role does not carry: « Page introuvable. », as an unregistered address. A player of an attached universe on a system with no activated type has no entry and reads « Page introuvable. » until « Vos univers » lands. A right lost while on the page: the next read answers as today (« Vous ne pouvez plus modifier ce système. »).
+
+### P-41 — Follow what scripts wrote on a system (GM of the system)
+
+The GM opens « Accès par API » and reads, newest first, the last writes scripts made on the system's elements, as the lines of a universe's history read (date, account, element, what
+changed) with the token's name. A system with no script write says « Aucune écriture de script ces 90 derniers jours. » and still shows the address. Closing the question left to the
+design: scripts on a system leave **no batch** today (`lotId = null`, `src/routes/import-systemes.ts`), so the page reads the history lines of origin `import` and `mcp` (every write by a token)
+(AD-147); opening a batch for them is **out of scope** (it widens the import contract: batches belong to a universe).
 
 ### Out of scope of `kanevas-espace-systeme`
 
-Changing who has which right on a system; setting tokens from a system; the sounds themselves (`kanevas-sons`); a landing page of a system
-(overview); opening batches for system writes; a list of the universes attached to a system (the universe side already names its system).
+Changing who has which right on a system; setting tokens from a system; the sounds themselves (`kanevas-sons`, whose entry's place is P-40 step 6); a landing page of a system
+(overview); opening batches for system writes; a list of the universes attached to a system **beyond the ones the account has a role in** (« Vos univers »).

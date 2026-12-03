@@ -4,7 +4,7 @@ import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom';
 
 import { appeler } from './api';
 import { useMoi, useUnivers, useVue } from './cadre-contexte';
-import { GROUPE_ADMIN, ITEMS_UNIVERS, itemsLore, itemsSysteme, itemsTypesSysteme, typesActifsSysteme, type Item } from './items';
+import { GROUPE_ADMIN, ITEMS_UNIVERS, itemsFixesSysteme, itemsLore, itemsSysteme, itemsTypesSysteme, typesActifsSysteme, type Item } from './items';
 import { useEntreesOutils } from './outils/entrees';
 import { outilClient } from './outils/registre';
 import { ecranEnregistre } from './registre';
@@ -205,7 +205,8 @@ function GroupesSysteme({ sid, pathname, search }: { sid: string; pathname: stri
   const { etat, systeme, recharger } = useSysteme();
   const moi = useMoi();
   const admin = moi.etat === 'ok' && moi.valeur.groups.includes(GROUPE_ADMIN);
-  const suffixe = new URLSearchParams(search).get('mode') === 'joueur' ? '?mode=joueur' : '';
+  const modeJoueur = new URLSearchParams(search).get('mode') === 'joueur';
+  const suffixe = modeJoueur ? '?mode=joueur' : '';
   const lien = (i: Item) => (
     <Link key={i.libelle} to={i.chemin(sid) + suffixe} className="item" aria-current={itemCourant(i, sid, pathname) ? 'page' : undefined}>
       <i.icone size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -219,7 +220,7 @@ function GroupesSysteme({ sid, pathname, search }: { sid: string; pathname: stri
     // The role is not known: no « Système de jeu ».
     return (
       <div className="groupe">
-        <div className="groupe-titre">Lore</div>
+        <div className="groupe-titre">Éléments</div>
         {etat === 'chargement' ? (
           <div role="status" aria-label="Chargement des types">
             {[62, 48, 56].map((l) => (
@@ -242,12 +243,14 @@ function GroupesSysteme({ sid, pathname, search }: { sid: string; pathname: stri
   const types = itemsTypesSysteme(systeme);
   const typesVisibles = (types ?? []).filter(enregistre);
   const aucunType = types !== null && typesActifsSysteme(systeme).length === 0;
-  const entrees = itemsSysteme(systeme, admin).filter(enregistre);
+  const entrees = itemsSysteme(systeme, admin, modeJoueur).filter(enregistre);
+  const fixes = itemsFixesSysteme(systeme, admin, modeJoueur).filter(enregistre);
   return (
     <>
+      {fixes.length > 0 && <div className="groupe">{fixes.map(lien)}</div>}
       {types !== null && (aucunType || typesVisibles.length > 0) && (
         <div className="groupe">
-          <div className="groupe-titre">Lore</div>
+          <div className="groupe-titre">Éléments</div>
           {aucunType && (
             <div className="lore-etat">
               <p>Aucun type de fiche activé.</p>

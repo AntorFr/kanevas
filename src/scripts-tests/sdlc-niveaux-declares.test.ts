@@ -31,7 +31,7 @@ describe('niveaux déclarés dans .sdlc.yaml', () => {
     for (const nom of ['commande', 'local', 'ecrans', 'fiche']) assert.doesNotMatch(cle(nom) ?? '', /npm run/, `${nom} passe par package.json`);
   });
   test('rejouer ne réinstalle pas et passe --installe après les noms', () => {
-    assert.equal(cle('rejouer'), 'node scripts/rejouer-tests.mjs {tests} --installe');
+    assert.equal(cle('rejouer'), 'node scripts/rejouer-tests.mjs --rapport resultats.tap {tests} --installe');
   });
   test("chaque chemin d'outillage existe et couvre les scripts que les commandes lancent", () => {
     const chemins = outillage();
