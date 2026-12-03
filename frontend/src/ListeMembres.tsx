@@ -46,7 +46,7 @@ export function ListeMembres({
   entetes?: boolean;
   /** E-5 order: the list first, then the add form (with its note and failure message). E-4 keeps the form on top. */
   formulaireApres?: boolean;
-  /** The route that proposes accounts (E-4 only); without it the identifier field is the plain one (E-5). */
+  /** The route that proposes accounts (E-4 and E-5); without it the identifier field is the plain one. */
   urlSuggestions?: string;
 }) {
   const perdue = useConnexionPerdue();

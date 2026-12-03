@@ -68,6 +68,7 @@ function Membres({ id, nom, surChangement }: { id: number; nom: string; surChang
   return (
     <ListeMembres
       base={`/api/instance/univers/${id}/membres`}
+      urlSuggestions={`/api/instance/univers/${id}/comptes`}
       nomUnivers={nom}
       entetes
       formulaireApres
