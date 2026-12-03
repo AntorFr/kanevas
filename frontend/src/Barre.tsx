@@ -198,7 +198,7 @@ function Compte() {
 
 /**
  * The groups of a system's bar (E-15, AD-espace-systeme-1), under the outside links: the types activated for the
- * system (the group « Lore », as in a universe), then « Système de jeu ». Both read the shared system once; an entry
+ * system (the group « Éléments »), then « Système de jeu ». Both read the shared system once; an entry
  * shows only when its screen is registered and the account's role carries it. Every entry keeps `?mode=joueur`.
  */
 function GroupesSysteme({ sid, pathname, search }: { sid: string; pathname: string; search: string }) {
