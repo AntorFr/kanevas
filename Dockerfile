@@ -75,7 +75,7 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 # The image engine (AD-50, AD-90): the `codex` executable, pinned. Its credentials are not in the image
-# (`auth.json` is put in CODEX_HOME on the volume by the operator).
+# (`auth.json` is written in CODEX_HOME on the volume by the connection from administration, or put there by the operator).
 ARG CODEX_VERSION=0.162.0
 RUN npm install -g @openai/codex@${CODEX_VERSION} \
   && npm cache clean --force \

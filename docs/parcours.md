@@ -1092,6 +1092,14 @@ or the server has restarted — « La connexion a expiré. Recommencez. »; the 
 « La connexion n'a pas pu démarrer. Réessayez. »; in every case the previous state remains. If the token comes from
 the deployment, the panel says « Jeton fourni par le déploiement. » and reconnects in the same way.
 
+#### P-15 bis — Connect the image engine (Admin, instance admin) (*`kanevas-connexion-codex`*)
+*Admin, who already connected the assistant (P-15), wants the battle map's image generation: the assistant works; « Génération » of the battle map is absent from « Outils » because the instance has no signed-in image engine.*
+1. **Administration** (E-5), « Moteur d'images » block: « Moteur non connecté. »; « Connecter le moteur ».
+2. Kanevas shows an address and a code (« Ouvrir », « Copier » for each). Admin opens the address, signs in to ChatGPT, types the code.
+3. Without pasting anything back, the block says « Moteur connecté le 1 décembre 2026. » within seconds; in a universe where Admin is a GM (or where a GM looks), Réglages › « Outils » now lists « Génération » (it is the GM's to enable, as ever). *(Highlight: the code is typed on the other side; the screen finds out by itself.)*
+4. « Déconnecter le moteur » (confirmation) takes the engine away: « Moteur non connecté. »; « Génération » disappears from « Outils », and the assistant can no longer generate images.
+*Failure*: the state read fails — « Impossible de charger l'état du moteur. » with « Réessayer »; the disconnection fails — « La déconnexion n'a pas abouti. »; Admin cancels — the previous state is shown again; the network is cut or the poll fails — the block keeps its content, a banner or « La connexion n'a pas pu être suivie. » says so; the code is not accepted or the connection ends in error — « La connexion n'a pas abouti. Recommencez. »; the 15 minutes pass — « La connexion a expiré. Recommencez. »; the program does not start — « La connexion n'a pas pu démarrer. Réessayez. »; in every case the previous state remains.
+
 ### P-16 — Organize and share files (Antor, GM, then Léa, Player)
 *After import, the media library of « Lame d'Ébène » holds 1,100 images and 40 documents, including those
 unused by any sheet in Kanka.*
