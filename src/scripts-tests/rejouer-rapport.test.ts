@@ -1,6 +1,8 @@
-// `rejouer:` writes the report the chain reads after it (`rapport: resultats.tap` of .sdlc.yaml):
-// without it, `attester` can neither replay a carried red nor prove a correction's tests alone
-// (« aucun rapport resultats.tap après la commande », 2026-12-01).
+// `rejouer:` writes the report the chain reads after it (`rapport: resultats.tap` of .sdlc.yaml) when
+// asked to (`--rapport resultats.tap`): without it, `attester` can neither replay a carried red nor
+// prove a correction's tests alone (« aucun rapport resultats.tap après la commande », 2026-12-01).
+// Without the option it writes nothing: tests of the suite run the script from the repository's root,
+// where the suite writes its own report (2026-12-02, reports lost mid-suite).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -27,11 +29,12 @@ function depot(): string {
   writeFileSync(join(d, 'src/x.test.ts'), FICHIER);
   return d;
 }
-const rejoue = (d: string, ...noms: string[]) => {
+const lance = (d: string, ...args: string[]) => {
   const env = { ...process.env, NODE_OPTIONS: '' };
   delete env.NODE_TEST_CONTEXT;
-  return spawnSync(process.execPath, ['scripts/rejouer-tests.mjs', ...noms], { cwd: d, encoding: 'utf8', env });
+  return spawnSync(process.execPath, ['scripts/rejouer-tests.mjs', ...args], { cwd: d, encoding: 'utf8', env });
 };
+const rejoue = (d: string, ...noms: string[]) => lance(d, ...noms, '--rapport', 'resultats.tap');
 const rapport = (d: string) => readFileSync(join(d, 'resultats.tap'), 'utf8');
 
 describe('rejeu : le rapport resultats.tap', () => {
@@ -66,6 +69,21 @@ describe('rejeu : le rapport resultats.tap', () => {
     const r = rejoue(d, 'X > absent');
     assert.equal(r.status, 1);
     assert.equal(existsSync(join(d, 'resultats.tap')), false);
+  });
+
+  test("sans --rapport, rien n'est écrit ni effacé : le rapport de la suite, à la racine, reste intact", () => {
+    const d = depot();
+    writeFileSync(join(d, 'resultats.tap'), 'TAP version 13\nok 1 - la suite\n1..1\n');
+    const vert = lance(d, 'X > vert');
+    assert.equal(vert.status, 0, vert.stdout + vert.stderr);
+    const absent = lance(d, 'X > absent');
+    assert.equal(absent.status, 1);
+    assert.equal(rapport(d), 'TAP version 13\nok 1 - la suite\n1..1\n');
+  });
+
+  test('--rapport sans fichier est refusé', () => {
+    const r = lance(depot(), 'X > vert', '--rapport');
+    assert.equal(r.status, 2);
   });
 
   test('le rapport lisible reste sur la sortie standard', () => {

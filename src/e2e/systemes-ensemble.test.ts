@@ -329,6 +329,12 @@ describe('B-29 états de E-14 et E-15', opts, () => {
       [`/univers/${idLame}/parametres`, /\/api\/(systemes$|univers\/\d+$)/, 'Impossible de charger cette page.', 'Utilisé par'],
       [`/univers/${idLame}/systeme`, /\/api\/(univers\/\d+$|systemes\/\d+)/, 'Impossible de charger ce système.', 'Types de fiche'],
     ];
+    // replayed alone, the universe has no system yet: attach one so that the page writes « Utilisé par »
+    const prete = await antor.context().newPage();
+    prete.setDefaultTimeout(8000);
+    await parametres(prete, idLame);
+    if (await prete.getByText('Cet univers n’est rattaché à aucun système de jeu.').count()) await creerEtRattacher(prete, 'Système des erreurs');
+    await prete.close();
     for (const [url, motif, message, apres] of cas) {
       const page = await antor.context().newPage();
       page.setDefaultTimeout(8000);
