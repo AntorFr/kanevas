@@ -59,7 +59,7 @@ have it (sheet, map and, since `kanevas-import`, search E-17).
 | **E-2 Create a universe** | E-1 | name, description; the creator becomes GM | P-1 |
 | **E-3 Universe overview** | E-1; universe selector; E-5 (admin who has become a member) | active campaigns (*`kanevas-scenarios`*: « Campagnes en cours », the adventures), latest reports, preparation (GM), visible maps | P-2, P-3, P-4, P-6 |
 | **E-4 Members** | « Univers » navigation (GM) | list, add by username, change role, remove | P-2 |
-| **E-5 Administration** | navigation (instance admin) | list the instance's universes, manage their members — never their content; set the assistant token (B-51) *(`kanevas-synchro`: see all API tokens, change their accesses, revoke them, B-95)* | P-2, P-15, P-25 |
+| **E-5 Administration** | navigation (instance admin) | list the instance's universes, manage their members — never their content; set the assistant token (B-51), connect or disconnect the image engine *(`kanevas-connexion-codex`)* *(`kanevas-synchro`: see all API tokens, change their accesses, revoke them, B-95)* | P-2, P-15, P-25 |
 | **E-6 Campagne**, **E-7 Scénario** | *retired (`kanevas-scenarios-suivi`)* — an adventure is a sheet: its list is E-8 of the « Aventure » type, its page E-9, with the blocks « Préparation » and « Comptes-rendus » | — | — |
 | **E-8 Sheet list** | « Lore » navigation | sheets of one type that the account can read, in a grid of illustrated cards; search within that type; create (GM); *(kanevas-scenarios)* « Aventure » type: status badge and filter, status menu (GM), « Nouvelle aventure » with sub-type | P-3, P-6 |
 | **E-9 Sheet** | E-8; a token; a link; E-13 | read and write permitted sections; add, reorder, remove a section, set its audience, relate (GM); attach a file (both addition paths, AD-111), restrict a file to the GM (GM), remove a reference; set the subtype (GM); set, replace, remove the illustration (GM); Player mode toggle (GM). A session report opens here. ; *(kanevas-scenarios)* on an adventure: the status line and its menu (GM) | P-3 to P-7 |
@@ -3393,6 +3393,74 @@ l'abonnement » button; status messages are in an `aria-live="polite"` region, e
 - Given an open connection, when Admin reloads the page, the panel shows the read state (« Aucun jeton posé. » or « Jeton posé… ») without an address or « Code » field; when they click « Connecter l'abonnement », a new address appears; and « Valider » in a second tab left on the old connection says « La connexion a expiré. Recommencez. ».
 - Given the panel displayed, when the network is cut, « Connecter l'abonnement » (or « Reconnecter »), « Valider » and « Annuler » are disabled and the banner appears; when the network returns they reactivate.
 - Given Léa (outside the group), when she calls a panel route, she receives 404.
+
+## Screen details for `kanevas-connexion-codex`
+
+> **E-5** gets a second panel, nothing else (P-15 bis). Finished mockup: `docs/maquettes/e05-administration-codex.html`
+> (every state below). It reuses the panel, the buttons, the notices and the `aria-live` region of « Jeton de l'assistant » above:
+> no new component, no new token (design-system guardian verdict: 12 elements, all existing — `Panneau`, `Bouton`, `Alerte`, `Bandeau`, `Chargement`, `ValeurCopiable`; the address's and the code's own CSS is not copied from `jeton-assistant.tsx`). Common texts (loading, error, connection lost, refusal) are those of E-5.
+
+**Location.** A full-width « Moteur d'images » section **directly below** « Jeton de l'assistant » (above « Limites »), visible
+regardless of the universe selection, same addresses. The engine belongs to the instance. The panel **never** shows anything of
+`auth.json` (not its content, not a path, not an account).
+
+**What is seen.** Title; a status line: « Moteur connecté le 1 décembre 2026. » (the file's date) or « Moteur non connecté. »; the
+sentence below it: connected — « La génération d'images est disponible : « Génération » de la battle map et l'assistant. »; not
+connected — « Sans moteur, la génération d'images est absente. » (the criteria below play the stub with `KANEVAS_STUB_CODEX=connexion`, where the engine depends on the file like the real one); the « Connecter le moteur » button (« Reconnecter le moteur » once connected) and, once connected, « Déconnecter le moteur ».
+Clicking « Connecter » starts the session (AD-codex-3): the section shows « 1. Ouvrez cette adresse » with the address read only,
+« Ouvrir » (new tab, `rel="noopener noreferrer"`) and « Copier »; « 2. Saisissez ce code » with the code in a
+monospaced block, « Copier » beside it (both are `ValeurCopiable` without `secret`, 13 px, no variant; the confirmation is its toast, no second inline « Copiée. » zone); « Annuler »; and « En attente de votre connexion… » (`role="status"`) followed by « Cette
+connexion expire dans 15 minutes. Reste 14 min. » (rounded up, « Reste moins d'une minute. » below one, refreshed every second, not
+announced). There is **no field and no « Valider »**: the screen polls the session every 3 s and, when it is `connectee`, replaces
+the block with « Moteur connecté le … » in a `role="status"` region. Reloading the page restarts from the read state (no address, no code); the server's session lives until its
+expiry; a second « Connecter » replaces it, and the first tab then reads « La connexion a expiré. Recommencez. » at its next poll.
+« Déconnecter le moteur » opens a confirmation (inline, same pattern as « Révoquer le jeton » of E-5): « Déconnecter le moteur
+d'images ? La génération d'images sera indisponible jusqu'à une nouvelle connexion. » with « Déconnecter » and « Annuler »; while it runs « Déconnexion… ».
+
+| State | What is seen | Available actions |
+|---|---|---|
+| loading | « Chargement de l'état du moteur… » | — |
+| not connected | « Moteur non connecté. » + « Sans moteur, la génération d'images est absente. » | « Connecter le moteur » |
+| connected | « Moteur connecté le 1 décembre 2026. » + « La génération d'images est disponible : … » | « Reconnecter le moteur », « Déconnecter le moteur » |
+| starting | « Connexion en cours… » (button disabled, `aria-busy`); up to 30 s, then « startup error »; nothing can be cancelled in this state | none |
+| waiting | address, code, « En attente de votre connexion… », remaining time | « Ouvrir », « Copier » ×2, « Annuler » |
+| just connected | « Moteur connecté le … » (`role="status"`), address and code gone | « Reconnecter », « Déconnecter » |
+| failure | « La connexion n'a pas abouti. Recommencez. »; old state stays | « Connecter » (« Reconnecter » and « Déconnecter le moteur » if connected) |
+| expired | after 15 minutes, a replaced or unknown session, a restarted server: « La connexion a expiré. Recommencez. »; old state stays | same as failure |
+| startup error | « La connexion n'a pas pu démarrer. Réessayez. » (`codex` absent, nothing printed within 30 s, exit before the code); no detail | same as failure |
+| cancelled | « Annuler » stops the session; address and code go, the previous state (status line and sentence) is shown again, no message | same as failure |
+| poll error | a poll answering an error other than an expiry: address and code stay, « La connexion n'a pas pu être suivie. » under them; the next poll (3 s) clears it | « Annuler » |
+| confirming | confirmation text above | « Déconnecter », « Annuler » |
+| disconnecting | « Déconnexion… », buttons disabled | — |
+| disconnection failed | « La déconnexion n'a pas abouti. » + the state read afterwards | « Reconnecter le moteur », « Déconnecter le moteur » if still connected, else « Connecter le moteur » |
+| read error | « Impossible de charger l'état du moteur. » with « Réessayer »; the rest of the page stays usable | « Réessayer » |
+| connection lost | banner (the state shown may be stale until the network returns); « Connecter/Reconnecter », « Déconnecter » and « Annuler » disabled; the loaded state stays | read |
+| refusal | any account that is not the instance admin (GM or Player of a universe, or no role): the page is « Page introuvable. »; a panel route answers 404 | « Mes univers » |
+| long content | the address (more than 200 characters) or the code wraps in a scrolling area without widening the page; the date follows the interface language | same |
+
+**Keyboard and screen reader.** The panel is a titled `section`; opening the connection places focus on « Ouvrir »; on expiry,
+failure or cancellation focus returns to the « Connecter » button; after confirming, to the status line; status messages are in
+an `aria-live="polite"` region, except the remaining time; the code block is selectable text, read letter by letter (`aria-label`
+« Code : B O U C … »).
+
+**Needs.** No new `B-n`: this is the instance-level connection of the same kind as B-51 (the assistant's token), for the image engine of AD-88. Léa, in the criteria, is a Player of a universe and not the instance admin.
+
+**Elsewhere (E-14).** Réglages › « Outils » (E-14) lists « Génération » only while an engine exists (AD-88, decided at each read): connecting or
+disconnecting changes the list at the next load, with no restart. A GM sees « Génération » only while an engine exists; a Player does not open Réglages. Nothing else of E-14 or of the battle map changes.
+
+*Criteria.* (Under `KANEVAS_STUB=1` with `KANEVAS_STUB_CODEX=connexion`, AD-codex-5.)
+- Given Admin and a stub without an engine, when they open `/administration`, the panel says « Moteur non connecté. »; « Génération » is not listed in Réglages › « Outils » of a universe where `battlemap` is enabled.
+- Given the panel, when Admin clicks « Connecter le moteur », they see the address `https://auth.openai.com/codex/device`, the code, « En attente de votre connexion… » and no field; within a few seconds, with no gesture, « Moteur connecté le <date du jour>. » replaces the block.
+- Given the engine connected, « Génération » is listed in Réglages › « Outils » (no restart); after « Déconnecter le moteur » and its confirmation, the panel says « Moteur non connecté. » and « Génération » is gone.
+- Given a program that exits 1, that prints nothing, or whose address is outside `openai.com`/`chatgpt.com`: « La connexion n'a pas abouti. Recommencez. » / « La connexion n'a pas pu démarrer. Réessayez. »; the old state stays. Given the clock moved past 15 minutes: « La connexion a expiré. Recommencez. » and the program is stopped.
+- Given an open session, when Admin reloads, the panel shows the read state without an address or code; a second « Connecter » replaces the session and the first tab reads the expiry.
+- Given the panel displayed, when the network is cut, the buttons are disabled and the banner appears; when it returns they reactivate.
+- Given Léa (a Player, not the instance admin), every route of the panel answers 404 exactly like an unknown route.
+- Given « Connecter le moteur » just clicked, « Connexion en cours… » shows with the button disabled and no « Annuler »; given « Annuler » clicked while waiting, address and code go and the previous status line is shown again with no message.
+- Given a poll that answers an error while waiting, the address and the code stay with « La connexion n'a pas pu être suivie. », cleared by the next good poll; given a disconnection that fails, « La déconnexion n'a pas abouti. » shows and the state read afterwards is the one displayed; given a state read that fails, « Impossible de charger l'état du moteur. » with « Réessayer » shows and the rest of the page works.
+- Given a GM or a Player of a universe, or an account with no role, `/administration` reads « Page introuvable. ».
+- Given an address or a code of more than 200 characters, it wraps in a scrolling area and the page does not widen.
+- No response, log line or error of the routes contains anything of the program's output other than the address and the code of the start answer, nor anything of `auth.json`.
 
 ## Screen details for `kanevas-outils` (scope)
 
