@@ -56,6 +56,11 @@ function lireCorps<T>(schema: z.ZodType<T>, request: FastifyRequest, detail = 'c
   return r.data;
 }
 
+/** AD-ajout-3, -4: a delivered element is refused first, before any body validation. */
+function refuserLivre(id: string): void {
+  if (id.startsWith('livre:')) throw new ErreurService('refuse', 'Un élément livré ne se modifie pas.', 'element_livre');
+}
+
 /** Authelia group that makes an instance admin (B-6, AD-86). */
 export const GROUPE_ADMIN = 'parents';
 
@@ -231,6 +236,7 @@ export function registerInstanceRoutes(app: FastifyInstance) {
 
   app.patch('/api/instance/agentique/elements/:id', async (request) => {
     const { id } = request.params as { id: string };
+    refuserLivre(id);
     const e = modifierElement(app.db, request.session!.id, id, lireCorps(CORPS_MODIF, request));
     return vueElementAjoute(app.db, e.id);
   });
@@ -242,6 +248,7 @@ export function registerInstanceRoutes(app: FastifyInstance) {
 
   app.put('/api/instance/agentique/elements/:id/imports/univers/:uid', async (request, reply) => {
     const p = request.params as { id: string; uid: string };
+    refuserLivre(p.id);
     const { visibilite } = lireCorps(CORPS_IMPORT, request, 'visibilite_invalide');
     const r = importerElement(app.db, request.session!.id, p.id, idDeChemin(p.uid), visibilite);
     return reply.code(r.cree ? 201 : 200).send({ visibilite: r.visibilite });
