@@ -16,7 +16,7 @@ import { lireEchecEdition, useEdition, type EchecEdition } from './Edition';
 import { COTE_MARQUE, placerMarques } from './elements-geometrie';
 import { MarqueElement } from './MarqueElement';
 import { modifierAstreSysteme } from './ecriture';
-import { libelleGenreElement, nomAstre, nomElement, nomFormation, placeAstre, placeElement, typeAstre } from './systeme-libelles';
+import { estDisparue, libelleGenreElement, nomAstre, nomElement, nomFormation, placeAstre, placeElement, typeAstre } from './systeme-libelles';
 import type { AstreSysteme, InterieurSysteme, SortieSysteme } from './types';
 
 export const ZOOM_MIN = 0.5;
@@ -271,7 +271,7 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
     for (const c of dispo.corps) {
       const [x, y] = ecran(c.x, c.y);
       // A star's glow is drawn out to ~0.9 of its sprite's half-side: a label does not sit on it (an obstacle, never part of the radius).
-      if (c.astre.genre === 'etoile') liste.push({ type: 'disque', x, y, rayon: dimDe(c.cle).cote / 2 * PORTEE_COURONNE });
+      if (c.astre.genre === 'etoile' && !estDisparue(c.astre)) liste.push({ type: 'disque', x, y, rayon: dimDe(c.cle).cote / 2 * PORTEE_COURONNE });
       if (c.genre !== 'comete') continue;
       liste.push(...queuesComete(x, y, dimDe(c.cle).cote, c.astre.aspect, queueDe(c).queue));
     }

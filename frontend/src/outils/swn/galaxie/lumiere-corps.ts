@@ -63,7 +63,9 @@ export function etoileDe(astre: AstreSysteme, astres: AstreSysteme[]): AstreSyst
   if (a.genre === 'lune') a = a.parent_cle === null ? undefined : parCle.get(a.parent_cle);
   if (!a || a.genre === 'etoile') return null;
   // A body of a companion: `etoile_rang` names the star it circles.
-  return astres.find((s) => s.genre === 'etoile' && s.etoile_rang === a!.etoile_rang) ?? null;
+  const e = astres.find((s) => s.genre === 'etoile' && s.etoile_rang === a!.etoile_rang) ?? null;
+  // A star gone casts no light: its bodies are drawn on the unlit face, as with no star (B-122).
+  return e && e.aspect?.disparue === true ? null : e;
 }
 
 /** Reads the class colours from the core once (the browser holds no list of its own). Never rejects. */
