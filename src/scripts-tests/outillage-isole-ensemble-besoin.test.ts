@@ -12,7 +12,7 @@ import { after, before, describe, test } from 'node:test';
 
 const RACINE = resolve('.');
 const { NODE_TEST_CONTEXT: _ctx, ...ENV } = process.env;
-const QUATRE = ['scripts/tests-attestes.mjs', 'scripts/niveaux-tests.mjs', 'scripts/rejouer-tests.mjs', 'scripts/playwright.mjs'];
+const QUATRE = ['scripts/tests-attestes.mjs', 'scripts/niveaux-tests.mjs', 'scripts/avancement-tests.mjs', 'scripts/rejouer-tests.mjs', 'scripts/playwright.mjs'];
 
 function declarations(): Map<string, string> {
   const lignes = readFileSync(join(RACINE, '.sdlc.yaml'), 'utf8').split('\n');
@@ -42,9 +42,9 @@ describe('outillage de test : ce que .sdlc.yaml déclare', () => {
 
   test('les_quatre_niveaux_appellent_les_juges_directement_sans_npm_run', () => {
     const d = declarations();
-    assert.equal(d.get('commande'), 'npm ci && node scripts/tests-attestes.mjs');
+    assert.equal(d.get('commande'), 'npm ci && node scripts/tests-attestes.mjs --faits {faits}');
     assert.equal(d.get('local'), 'npm ci && node scripts/tests-attestes.mjs --local');
-    assert.equal(d.get('fiche'), 'npm ci && node scripts/tests-attestes.mjs --fiche {base}');
+    assert.equal(d.get('fiche'), 'npm ci && node scripts/tests-attestes.mjs --fiche {base} --faits {faits}');
     assert.equal(d.get('ecrans'), 'node scripts/tests-attestes.mjs --ecrans {base} --installe');
   });
 

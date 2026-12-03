@@ -24,10 +24,10 @@ describe('niveaux déclarés dans .sdlc.yaml', () => {
     assert.equal(cle('fichiers'), 'node scripts/rejouer-tests.mjs --fichiers {tests}');
   });
   test('les niveaux appellent tests-attestes.mjs directement ; {base} précède --installe', () => {
-    assert.equal(cle('commande'), 'npm ci && node scripts/tests-attestes.mjs');
+    assert.equal(cle('commande'), 'npm ci && node scripts/tests-attestes.mjs --faits {faits}');
     assert.equal(cle('local'), 'npm ci && node scripts/tests-attestes.mjs --local');
     assert.equal(cle('ecrans'), 'node scripts/tests-attestes.mjs --ecrans {base} --installe');
-    assert.equal(cle('fiche'), 'npm ci && node scripts/tests-attestes.mjs --fiche {base}');
+    assert.equal(cle('fiche'), 'npm ci && node scripts/tests-attestes.mjs --fiche {base} --faits {faits}');
     for (const nom of ['commande', 'local', 'ecrans', 'fiche']) assert.doesNotMatch(cle(nom) ?? '', /npm run/, `${nom} passe par package.json`);
   });
   test('rejouer ne réinstalle pas et passe --installe après les noms', () => {
@@ -49,7 +49,7 @@ describe('niveaux déclarés dans .sdlc.yaml', () => {
   test("l'outillage ne nomme que des scripts de jugement : ni package.json, ni dossier, ni installation ou construction", () => {
     const chemins = outillage();
     assert.deepEqual([...chemins].sort(), [
-      'scripts/niveaux-tests.mjs', 'scripts/playwright.mjs', 'scripts/rejouer-tests.mjs', 'scripts/tests-attestes.mjs',
+      'scripts/avancement-tests.mjs', 'scripts/niveaux-tests.mjs', 'scripts/playwright.mjs', 'scripts/rejouer-tests.mjs', 'scripts/tests-attestes.mjs',
     ]);
     for (const c of chemins) {
       assert.match(c, /^scripts\/[\w.-]+\.mjs$/, `${c} n'est pas un script .mjs exact`);
