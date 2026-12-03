@@ -1729,6 +1729,8 @@ Steps 4, 6, 7 and 8 of P-27 (the rest belongs to `elements`, `recherche`). What 
 - **B-148** — Withdrawing an added element removes its imports with it; deleting a universe or a game system removes the imports that target it. Neither touches any sheet, section or other element. *(P-37)*
 
 ### P-37 — Add a skill from eneria and open it to two universes (administrator, on a laptop, with Claude Code and the MCP door)
+> *Built so far (`kanevas-agentique-ajout`):* the administrator's **session** routes `/api/instance/agentique/elements…` (add, modify, withdraw, import into a **universe**, withdraw an import; recipe in the README, « Library writes in stub mode »). The MCP tools, the `administrateur` token level, the `/api/v1/instance/…` routes and the import into a game system come with `kanevas-agentique-portes` and `kanevas-agentique-systeme`: steps 1, 6 and the token refusals below are not playable yet.
+
 1. Antor, instance administrator, has created in the token form (E-23, the level `administrateur` of `kanevas-sons`, offered to him alone) an API token of that level and plugged it into his Claude Code, on the MCP door where that level's tools are served. He asks it to add eneria's « Préparation de séance » skill (`SKILL.md` of the `AntorFr/eneria` repository) to the library, not global — by the MCP tool `ajouter_element_agentique`.
 2. He opens the library (E-39): the skill is listed, kind « Skill », origin « Ajouté », « Nulle part ».
 3. A GM of « Lame d'Ébène » asks her assistant (E-12) to prepare Saturday: nothing changes, the skill is inactive.

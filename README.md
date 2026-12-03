@@ -391,6 +391,20 @@ At the browser, as `antor`, « ⋯ » ▸ « Marquer mort » on « Bran Corvalis
 
 **Deletion recipe** (`kanevas-import-tenir`, in stub mode: `npm run build && PORT=3055 DB_PATH=/tmp/k.db KANEVAS_STUB=1 npm start`, fresh seeded database: remove the file or change `DB_PATH` before replaying the other recipes, since this one deletes « Port-Sel » and universe 4; « Essai Kanka » is universe 4). As `antor` in « Lame d'Ébène », sheet « Port-Sel »: click the title, type « Port-Sel-sur-Brume », Enter renames it. « ⋯ ▸ Supprimer la fiche… » opens a box that counts what goes (3 sections, 3 relations, 1 map place, 2 files that stay, 5 children moved under « Les Sphères ») and says the files stay in the media library; confirming returns to the list of the type (toast « Fiche supprimée. »), the old address answers « Page introuvable. », the children sit under « Les Sphères », and a link to it (section « Apparence » of « Maître Aldric ») reads « lien cassé » for `antor` and plain text for `lea`. In « Essai Kanka » ▸ settings, « Supprimer l'univers »: typing « essai kanka » leaves the button inactive, the exact name deletes it and `lea` no longer sees it. Without a browser (`JETON` as in “API access recipe” above; `B=http://localhost:3055/api/import/v1/univers/4`; open a lot with `curl -X POST -H "Authorization: Bearer $JETON" $B/lots` and set `LOT` to the `lotId` of the answer (`POST $B/lots/$LOT/clore` then `GET $B/lots/$LOT` shows `compteurs.fiches.supprimees`); the body of the `PUT` is `{"type":"lieu","titre":"Havre-Gris","sections":[]}`, « Havre-Gris » is not in the seed): `curl -X PUT -H "Authorization: Bearer $JETON" -H 'content-type: application/json' -d '{"type":"lieu","titre":"Havre-Gris","sections":[]}' "$B/fiches/lieu:havre-gris?lot=$LOT"`, then `curl -X DELETE "$B/fiches/lieu:havre-gris?lot=$LOT" -H "Authorization: Bearer $JETON"` (204), and the same `PUT` answers `creee` again (no tombstone). A file goes the same way: after the « File import recipe » has pushed `doc:tarifs`, `curl -X DELETE "$B/fichiers/doc:tarifs?lot=$LOT" -H "Authorization: Bearer $JETON"` answers 204, the file leaves `GET $B/fichiers`, and the closed batch reports `compteurs.fichiers.supprimees` (a file added on screen is deleted by its id in digits; an unknown key is a 204 too; AD-fichiers-suppr-1).
 
+### Library writes in stub mode (`kanevas-agentique-ajout`)
+
+Start the stub (see above, here on port 3055), then log in as the administrator and write through the session routes (E-39 only reads). An added element's id is its row number as a string (`"1"` is the stub's « Préparer une séance »); a delivered one is `livre:<cle>` and refuses every write (`element_livre`).
+
+```
+curl -s -c /tmp/c -o /dev/null -d compte=admin http://localhost:3055/connexion-bouchon
+curl -s -b /tmp/c -H 'content-type: application/json' -X POST http://localhost:3055/api/instance/agentique/elements \
+  -d '{"sorte":"skill","contenu":"---\nname: Ma skill\ndescription: Quand je prépare\n---\nCorps."}'   # sorte: instruction | skill | agent; not global, so active nowhere
+curl -s -b /tmp/c -H 'content-type: application/json' -X PUT http://localhost:3055/api/instance/agentique/elements/<id>/imports/univers/<uid> \
+  -d '{"visibilite":"tous"}'   # or "mj"; a second PUT changes the audience (200, the first is 201)
+```
+
+`PATCH` takes the `version` read, `DELETE` withdraws the element and its imports. Any other account gets « Page introuvable. ».
+
 ### End-to-end tests
 
 `npm test` also runs `src/e2e/`: `node dist/server.js` in stub mode, driven by real Chromium through
