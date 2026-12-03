@@ -202,13 +202,13 @@ function Compte() {
  * shows only when its screen is registered and the account's role carries it. Every entry keeps `?mode=joueur`.
  */
 function GroupesSysteme({ sid, pathname, search }: { sid: string; pathname: string; search: string }) {
-  const { etat, systeme, recharger } = useSysteme();
+  const { etat, systeme, recharger, typeCourant } = useSysteme();
   const moi = useMoi();
   const admin = moi.etat === 'ok' && moi.valeur.groups.includes(GROUPE_ADMIN);
   const modeJoueur = new URLSearchParams(search).get('mode') === 'joueur';
   const suffixe = modeJoueur ? '?mode=joueur' : '';
   const lien = (i: Item) => (
-    <Link key={i.libelle} to={i.chemin(sid) + suffixe} className="item" aria-current={itemCourant(i, sid, pathname) ? 'page' : undefined}>
+    <Link key={i.libelle} to={i.chemin(sid) + suffixe} className="item" aria-current={itemCourant(i, sid, pathname) || (i.typeCle !== undefined && i.typeCle === typeCourant && pathname.startsWith(`/systemes/${sid}/fiches/`)) ? 'page' : undefined}>
       <i.icone size={16} strokeWidth={1.75} aria-hidden="true" />
       {i.libelle}
     </Link>

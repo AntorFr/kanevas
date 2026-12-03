@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { ErreurApi, appeler, lire } from '../api';
 import { useTitreAriane } from '../cadre-contexte';
+import { useSysteme, useTypeCourantSysteme } from '../systeme-contexte';
 import type { Ecran } from '../registre';
 import { Alerte, Bouton, BoiteDialogue, Champ, ErreurChargement, PageIntrouvable, Pastille, SqueletteFiche, useToasts } from '../ui';
 import { Eye } from 'lucide-react';
@@ -16,13 +17,7 @@ import './fiche/fiche.css';
 
 const ECHEC = 'L’action n’a pas abouti. Réessayez.';
 
-interface Entete {
-  nom: string;
-  peutEcrire: boolean;
-  mots: { type: string; singulier: string; icone: string }[];
-}
-
-type Etat = { k: 'chargement' } | { k: 'erreur' } | { k: 'introuvable' } | { k: 'ok'; fiche: FicheVue; entete: Entete };
+type Etat = { k: 'chargement' } | { k: 'erreur' } | { k: 'introuvable' } | { k: 'ok'; fiche: FicheVue };
 
 /** E-15: the confirmation of the deletion of an element, with the count of its copies read at each opening (AD-surcharge-4). */
 function SuppressionElement({ sid, fiche, enCours, echec, onConfirmer, onFermer }: {
@@ -77,12 +72,14 @@ function FicheEspace() {
   const [supprimer, setSupprimer] = useState(false);
   const [enCours, setEnCours] = useState(false);
   const fiche = etat.k === 'ok' ? etat.fiche : undefined;
-  useTitreAriane(fiche?.titre, etat.k === 'ok' ? etat.entete.nom : undefined);
+  // The system is the one the bar already read (AD-espace-systeme-5); the bar keeps the type of this element current.
+  const { systeme: entete, etat: etatSysteme, recharger } = useSysteme();
+  useTitreAriane(fiche?.titre, entete?.nom);
+  useTypeCourantSysteme(fiche?.type);
 
   const lireTout = useCallback(async (): Promise<Etat> => {
     try {
-      const [f, s] = await Promise.all([lire<FicheVue>(base), lire<Entete>(`/api/systemes/${sid}`)]);
-      return { k: 'ok', fiche: f, entete: s };
+      return { k: 'ok', fiche: await lire<FicheVue>(base) };
     } catch (e) {
       return e instanceof ErreurApi && e.statut === 404 ? { k: 'introuvable' } : { k: 'erreur' };
     }
@@ -102,11 +99,12 @@ function FicheEspace() {
     if (e.k === 'ok') setEtat(e);
   }, [lireTout]);
 
+  if (etatSysteme === 'introuvable') return <PageIntrouvable retour="systemes" />;
+  if (etatSysteme === 'erreur') return <ErreurChargement texte="Impossible de charger cet élément." onReessayer={recharger} />;
   if (etat.k === 'introuvable') return <PageIntrouvable retour="systemes" />;
   if (etat.k === 'erreur') return <ErreurChargement texte="Impossible de charger cet élément." onReessayer={() => setEssai((n) => n + 1)} />;
-  if (etat.k === 'chargement' || !fiche) return <SqueletteFiche cadre />;
+  if (etat.k === 'chargement' || !fiche || !entete) return <SqueletteFiche cadre />;
 
-  const { entete } = etat;
   const ecrit = entete.peutEcrire;
   const type = entete.mots.find((t) => t.type === fiche.type);
   const Icone = iconeDeNom(type?.icone);

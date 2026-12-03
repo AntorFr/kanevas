@@ -36,6 +36,8 @@ export interface Item {
   garderMode?: boolean;
   /** Hidden while the GM is in player mode (E-24: the history is the GM's, not the player's view). */
   horsModeJoueur?: boolean;
+  /** A type entry of a system's bar: the key of the type, so a sheet of that type keeps it current. */
+  typeCle?: string;
 }
 
 /**
@@ -125,6 +127,7 @@ export const itemsTypesSysteme = (systeme: SystemeComplet): Item[] | null =>
         icone: iconeDeNom(m.icone),
         section: 'Éléments',
         garderMode: true,
+        typeCle: m.type,
         chemin: (sid: number | string) => `/systemes/${sid}/types/${encodeURIComponent(m.type)}`,
       }));
 

@@ -12,9 +12,12 @@ export interface SystemeLu {
   systeme?: SystemeComplet;
   /** Reads again (a switch of a type, a lost right, « Réessayer »); the system already read stays on screen meanwhile. */
   recharger: () => void;
+  /** The type of the element on screen (`/systemes/:sid/fiches/:fid`), so the bar keeps its type current; `undefined` elsewhere. */
+  typeCourant?: string;
+  poserTypeCourant: (type: string | undefined) => void;
 }
 
-const Contexte = createContext<SystemeLu>({ etat: 'chargement', recharger: () => {} });
+const Contexte = createContext<SystemeLu>({ etat: 'chargement', recharger: () => {}, poserTypeCourant: () => {} });
 
 interface Lecture {
   sid: string;
@@ -37,6 +40,7 @@ export function FournisseurSysteme({ children }: { children: ReactNode }) {
   const cible = sidDeLAdresse(pathname);
   const [lecture, setLecture] = useState<Lecture | null>(null);
   const [essai, setEssai] = useState(0);
+  const [typeCourant, poserTypeCourant] = useState<string>();
 
   useEffect(() => {
     if (cible === null) {
@@ -65,10 +69,19 @@ export function FournisseurSysteme({ children }: { children: ReactNode }) {
   }, []);
 
   const valeur = useMemo<SystemeLu>(
-    () => (cible !== null && lecture?.sid === cible ? { etat: lecture.etat, systeme: lecture.systeme, recharger } : { etat: 'chargement', recharger }),
-    [cible, lecture, recharger],
+    () => (cible !== null && lecture?.sid === cible ? { etat: lecture.etat, systeme: lecture.systeme, recharger, typeCourant, poserTypeCourant } : { etat: 'chargement', recharger, typeCourant, poserTypeCourant }),
+    [cible, lecture, recharger, typeCourant],
   );
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }
 
 export const useSysteme = () => useContext(Contexte);
+
+/** Tells the bar the type of the element on screen; leaving the screen withdraws it. */
+export function useTypeCourantSysteme(type: string | undefined): void {
+  const { poserTypeCourant } = useSysteme();
+  useEffect(() => {
+    poserTypeCourant(type);
+    return () => poserTypeCourant(undefined);
+  }, [type, poserTypeCourant]);
+}
