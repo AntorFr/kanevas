@@ -67,12 +67,28 @@ test('préfixe vide ou blanc : [] ; seul l’identifiant sort', () => {
   assert.deepEqual(Object.keys(premier), ['username']);
 });
 
-test('gardes : joueur refuse, étranger et id inconnu introuvable, cibles non branchées invalide', () => {
+test('gardes : joueur refuse, étranger et id inconnu introuvable, cible système non branchée invalide', () => {
   const { db, antor, lea, u } = monde();
   const teo = assurerCompte(db, 'teo').id;
   assert.equal(err(() => suggererComptes(db, { compteId: lea }, { univers: u }, 'te')).code, 'refuse');
   assert.equal(err(() => suggererComptes(db, { compteId: teo }, { univers: u }, 'te')).code, 'introuvable');
   assert.equal(err(() => suggererComptes(db, { compteId: antor }, { univers: 9999 }, 'te')).code, 'introuvable');
-  assert.equal(err(() => suggererComptes(db, { compteId: antor }, { instance: u }, 'te')).code, 'invalide');
   assert.equal(err(() => suggererComptes(db, { compteId: antor }, { systeme: 1 }, 'te')).code, 'invalide');
+});
+
+test('cible instance : admin lit hors membres, tout autre acteur ou id inconnu introuvable, préfixe vide []', () => {
+  const { db, antor, lea, u } = monde(['tess']);
+  const admin = assurerCompte(db, 'admin').id;
+  const lit = (a: { compteId: number; admin?: boolean }, id: number, p: string) => suggererComptes(db, a, { instance: id }, p);
+  assert.deepEqual(noms(lit({ compteId: admin, admin: true }, u, 'te')), ['teo', 'tess']);
+  assert.deepEqual(lit({ compteId: admin, admin: true }, u, 'le'), []); // lea est membre
+  assert.deepEqual(lit({ compteId: admin, admin: true }, u, '  '), []);
+  assert.deepEqual(lit({ compteId: admin, admin: true }, u, '%'), []);
+  for (const a of [{ compteId: antor }, { compteId: antor, admin: false }, { compteId: lea }, { compteId: admin }]) {
+    assert.equal(err(() => lit(a, u, 'te')).code, 'introuvable');
+  }
+  assert.equal(err(() => lit({ compteId: admin, admin: true }, 9999, 'te')).code, 'introuvable');
+  // le plafond de 8
+  for (const n of ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'k8', 'k9']) assurerCompte(db, n);
+  assert.equal(lit({ compteId: admin, admin: true }, u, 'k').length, 8);
 });

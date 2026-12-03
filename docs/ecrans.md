@@ -116,7 +116,7 @@ E-16 live outside universes: their cells describe the role in a universe attache
 | E-2 | create | create | create |
 | E-3 | everything | no preparation or scenarios ; *(kanevas-scenarios)* « Campagnes en cours »: those he reads, with their status | — |
 | E-4 | everything | — | — (through E-5) |
-| E-5 | — | — | list universes and their members; add, change a role, remove a member; see assistant token status, connect or reconnect the subscription; *(kanevas-synchro)* set the maximum size of a map background (B-89); see all tokens, change their accesses and permissions, revoke them (B-95, B-jeton-2); *(kanevas-systemes-jeu)* list the systems (name, universes, number of GMs) and open one on its « MJ du système » tab |
+| E-5 | — | — | list universes and their members; add, change a role, remove a member; see assistant token status, connect or reconnect the subscription; *(kanevas-synchro)* set the maximum size of a map background (B-89); see all tokens, change their accesses and permissions, revoke them (B-95, B-jeton-2); *(kanevas-suggestion-comptes, B-121)* suggest existing accounts in the selected universe's member field (the route is Admin's alone: a Player or GM gets « Page introuvable. », and the field is not theirs to see) ; *(kanevas-systemes-jeu)* list the systems (name, universes, number of GMs) and open one on its « MJ du système » tab |
 | E-6 | *retired (`kanevas-scenarios`)* | — | — |
 | E-7 | *retired (`kanevas-scenarios`)* | — | — |
 | E-8 | read, search, create; each sheet's thumbnail (its illustration, or the drawn fallback) ; *(kanevas-fiches-liees)* the mark on the thumbnail (Mort, Morte, Détruit, Détruite, Éteinte depending on the type), the type's filter (Vivants / Morts, Intacts / Détruits…) ; *(kanevas-scenarios)* for the « Aventure » type: the status badge, the « Statut » filter, the status menu on a card or a tree line (outside player mode), the creation form with sub-type suggestions and « Visible des joueurs » ; *(kanevas-fiche-mj-seul)* the « MJ seul » badge on a sheet players cannot see, the « Visibilité » filter | read, search; thumbnails of visible sheets ; *(kanevas-fiches-liees)* the « gone » mark and its filter, the same as the GM sees them (the « Marquer … » entry is on E-9 only, hidden from a player) ; *(kanevas-scenarios)* adventures: the status badge and the « Statut » filter; the status menu and « Nouvelle aventure » ; *(kanevas-fiche-mj-seul)* no « MJ seul » badge, no « Visibilité » filter (**hidden**) | — |
@@ -343,11 +343,11 @@ GM).
 *Criterion.* Given Antor, sole GM of Lame d'Ébène, when he tries to remove Antor, he
 sees « Impossible : l'univers doit garder au moins un MJ. » and the list is unchanged.
 
-*(amended, `kanevas-suggestion-comptes`, B-156; built on E-4 so far, E-5 and E-15 follow in the next slices)* **Account suggestion.** The « Identifiant du compte » field of E-4, of E-5's member
+*(amended, `kanevas-suggestion-comptes`, B-156; built on E-4 and E-5 so far, E-15 follows in the next slice)* **Account suggestion.** The « Identifiant du compte » field of E-4, of E-5's member
 list (same component) and of E-15's « MJ du système » tab is a combobox: from the first character, a list under the field offers at most
 8 existing accounts whose identifier starts with the input (case-insensitive), alphabetical, without the target's current members;
 ↓ / ↑ move, Enter or a click picks (the field takes the identifier; Enter on no highlighted item still submits the typed text),
-Esc closes; no row is highlighted when the panel opens. The panel is named « Comptes proposés » (`aria-label`). No match: no list, no message. A failed suggestion call shows nothing and the field keeps working as a free field.
+Esc closes; no row is highlighted when the panel opens. The list is a listbox whose accessible name is « Comptes proposés » (`aria-label`). No match: no list, no message. A failed suggestion call shows nothing and the field keeps working as a free field.
 The row of an option is the identifier and nothing else. Same field, same words, in the three places.
 
 *Criteria, one per screen* (stub accounts `antor`, `lea`, `teo`, `mira`; `lea` is already a player of Lame d'Ébène, `teo` is in no universe and is no GM of any system):
@@ -501,6 +501,7 @@ and `/administration/univers/:id`.
 | connexion perdue | the banner; « Ajouter », role change and « Retirer » disabled; loaded lists remain | read |
 | refus | any account outside the group: « Page introuvable. » (the entry does not exist in its sidebar); a nonexistent universe: « Page introuvable. »; group removed when the session expires: « Page introuvable. » | « Mes univers » |
 | contenu long | 300 universes: « Charger la suite »; 200 members: the list scrolls; an 80-character name and a long username are truncated with « … » and a tooltip | same |
+| suggestion (amended, B-121) | the member list's field is the account field of E-4, calling the admin's route for the selected universe; same panel, same rows, same keys; the list never offers a member of the selected universe; changing the selected universe closes the panel and drops any pending answer (the typed text stays); while an answer is awaited, nothing is shown (no spinner; the previous panel stays until the new answer replaces it, and an answer older than the last keystroke is dropped); more than 8 matches: only the first 8, no count and no scrolling; a long identifier is truncated with « … » and its full text in the option's title, as in the member list; no universe selected: no field (the form needs one); no match, failed call, lost connection or empty field: no panel, no message; at 760 px and narrower, where « Ajouter » wraps under the fields, the panel opens in the flow (it pushes « Ajouter » down) and never covers it | ↓ / ↑, Enter, click, Esc; « Ajouter » unchanged |
 
 *Criteria.*
 - Given « Admin » (`parents` group), without a role in « Lame d'Ébène », when they open
@@ -515,6 +516,7 @@ and `/administration/univers/:id`.
 - Given Admin, a GM member of « Brume » (a universe the test creates; the seeded stub world has no « Brume »: use « Les Cendres de Vaëlis » there, where Admin is GM), when they open administration, « Brume » has an « Ouvrir » link leading to its overview, and « Lame d'Ébène » has none; if they remove themselves from « Brume » (sole member: refused for the last-GM reason), the link remains.
 - Given Admin and an account « nadia » that has never signed in, when they try to
   add it, they see « Ce compte ne s'est jamais connecté. ».
+- *(amended, `kanevas-suggestion-comptes`, B-121)* Given Admin, who has no role in « Lame d'Ébène » (members `antor`, `lea`), and the stub account `teo` in no universe, when they select « Lame d'Ébène » and type « te » in « Identifiant du compte », they see `teo` offered, pick it with the keyboard, the field reads `teo` and « Ajouter » adds Téo; typing « le » offers nothing (`lea` is a member); a Player who calls the admin's route gets « Page introuvable. ».
 
 ### Completion of `kanevas-recours-admin`
 

@@ -208,6 +208,15 @@ Tests of the harness itself (`harnais-*`, `demarrage-suite-besoin`, `diagnostic-
 | `src/e2e/membres-suggestion-comptes.test.ts` | `E-4 : « te » propose teo, ↓ puis Entrée le met dans le champ, Ajouter ajoute Téo` | affichage | — | gardé |
 | `src/e2e/membres-suggestion-comptes.test.ts` | `E-4 : « le » ne propose rien (lea est déjà membre)` | affichage | — | gardé |
 | `src/e2e/membres-suggestion-comptes.test.ts` | `E-4 : « zz » ne propose rien et Ajouter répond que le compte ne s’est jamais connecté` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes.test.ts` | `E-5 : « le » ne propose rien (lea est déjà membre de Lame d’Ébène)` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes.test.ts` | `E-5 : un identifiant jamais connecté est refusé sans rien créer` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes.test.ts` | `E-5 : changer d’univers ferme le panneau et garde le texte tapé` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes.test.ts` | `E-5 : « te » propose teo, ↓ puis Entrée le met dans le champ, Ajouter ajoute Téo` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes.test.ts` | `E-5 à 390 px : le panneau ouvert ne recouvre pas « Ajouter »` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes-besoin.test.ts` | `E-5 : « te » propose teo seul, aucune ligne active à l’ouverture, Échap ferme le panneau et garde le texte` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes-besoin.test.ts` | `E-5 : une saisie sans compte correspondant ne propose rien et « Ajouter » la refuse` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes-besoin.test.ts` | `E-5 : « te », ↓ puis Entrée remplit le champ avec teo, « Ajouter » ajoute Téo et « te » ne le propose plus` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes-besoin.test.ts` | `E-5 : une joueuse qui ouvre l’administration lit « Page introuvable. » et n’a pas le champ` | affichage | — | gardé |
 | `src/e2e/wasm-navigateur.test.ts` | `AD-rust-6 the proof page shows the pinned value of fnv1a("kanevas") computed by the Wasm module` | affichage | — | gardé |
 | `src/e2e/harnais-attendre.test.ts` | `harnais : attendre > rend la main après la réponse retardée et le rendu retardé qui la suit` | effet | — | gardé — règle du harnais, rien n’est affiché à l’utilisateur |
 | `src/e2e/harnais-attendre.test.ts` | `harnais : attendre > 'networkidle' d'un appel direct exécute attendre` | effet | — | gardé — règle du harnais, rien n’est affiché à l’utilisateur |

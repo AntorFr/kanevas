@@ -36,6 +36,7 @@ export function ListeMembres({
   entetes,
   formulaireApres,
   urlSuggestions,
+  saisie,
 }: {
   base: string;
   nomUnivers: string;
@@ -46,13 +47,16 @@ export function ListeMembres({
   entetes?: boolean;
   /** E-5 order: the list first, then the add form (with its note and failure message). E-4 keeps the form on top. */
   formulaireApres?: boolean;
-  /** The route that proposes accounts (E-4 only); without it the identifier field is the plain one (E-5). */
+  /** The route that proposes accounts (E-4 and E-5); without it the identifier field is the plain one. */
   urlSuggestions?: string;
+  /** The typed identifier held by the caller, so it survives the list being remounted (E-5 changing universe). */
+  saisie?: [string, (v: string) => void];
 }) {
   const perdue = useConnexionPerdue();
   const { toast } = useToasts();
   const [liste, setListe] = useState<Membre[]>(membres);
-  const [identifiant, setIdentifiant] = useState('');
+  const [saisieLocale, setSaisieLocale] = useState('');
+  const [identifiant, setIdentifiant] = saisie ?? [saisieLocale, setSaisieLocale];
   const [roleAjout, setRoleAjout] = useState<Role>('joueur');
   const [echec, setEchec] = useState<string>();
   const [enCours, setEnCours] = useState<string>();

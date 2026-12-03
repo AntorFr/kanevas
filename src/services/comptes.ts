@@ -1,6 +1,7 @@
 import type { Db } from '../db/db.js';
 import { invalide } from './erreurs.js';
 import { exigerMJ } from './droits.js';
+import { exigerAdmin, exigerUnivers } from './instance.js';
 import type { Acteur, Compte } from './types.js';
 
 interface CompteRow {
@@ -35,7 +36,7 @@ export function assurerCompte(db: Db, username: string): Compte {
   return trouverCompte(db, nom)!;
 }
 
-/** Where a suggestion is read: the target names the guard (AD-suggestion-comptes-1). Only `{univers}` is wired. */
+/** Where a suggestion is read: the target names the guard (AD-suggestion-comptes-1). `{univers}` and `{instance}` (the universe id, admin guard of `ajouterMembreInstance`) are wired. */
 export type CibleSuggestion = { univers: number } | { instance: number } | { systeme: number };
 
 const MAX_SUGGESTIONS = 8;
@@ -47,12 +48,19 @@ const MAX_SUGGESTIONS = 8;
  */
 export function suggererComptes(
   db: Db,
-  acteur: Acteur,
+  acteur: Acteur & { admin?: boolean },
   cible: CibleSuggestion,
   prefixe: string,
 ): { username: string }[] {
-  if (!('univers' in cible)) throw invalide('Cible de suggestion non prise en charge.');
-  exigerMJ(db, cible.univers, acteur.compteId);
+  let universId: number;
+  if ('univers' in cible) {
+    universId = cible.univers;
+    exigerMJ(db, universId, acteur.compteId);
+  } else if ('instance' in cible) {
+    universId = cible.instance;
+    exigerAdmin({ compteId: acteur.compteId, admin: acteur.admin === true });
+    exigerUnivers(db, universId);
+  } else throw invalide('Cible de suggestion non prise en charge.');
   const debut = prefixe.trim();
   if (!debut) return [];
   const motif = debut.replace(/[\\%_]/g, (c) => `\\${c}`) + '%';
@@ -64,5 +72,5 @@ export function suggererComptes(
         ORDER BY c.username COLLATE NOCASE, c.username
         LIMIT ?`,
     )
-    .all(motif, cible.univers, MAX_SUGGESTIONS) as { username: string }[];
+    .all(motif, universId, MAX_SUGGESTIONS) as { username: string }[];
 }
