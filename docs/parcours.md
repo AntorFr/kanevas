@@ -645,7 +645,7 @@ thing at a time, and keeps the trace of who changed what (decisions of Monsieur,
 - **B-87** — When a catalogue states them, the system shall apply the four rules of the book that the effects of B-86
   had only derived from their labels. Four gaps the replay of the reference cases on the real data left open (decision of
   Monsieur, 2026-11-13; no gap is accepted, B-79 holds). **Optimised holds** reduce the design's free mass by 10 %
-  (rounded up) and double its cargo; **reinforced armour** adds the armour it states and the engineer's repair skill;
+  (rounded up) and double its cargo; **reinforced armour** adds the armour it states and the engineer's repair skill, and takes 1 power and 1 mass;
   **specialised mountings** take half, at least 1, of the power and of the mass of the weapon they aim at; **overloading
   a weapon** may be taken several times and the installations add up. The four effects of B-86 are replaced, not kept.
   A catalogue that employs none of them keeps working as before. *(P-19, P-20)*
@@ -1597,6 +1597,14 @@ Done on 2026-10-16 on the proposal (`cadrage` skill, step 6).
 | Each entity serves a journey | tool setting P-17, P-21 · owner P-17 · managed section P-19 · token scope P-20 · catalogues P-17, P-19 · placed systems, routes, zones P-18 · design P-19 — **holds**. |
 | Gaps filled by a written choice | one `swn` module with two tools (AD-121); the galaxy map is a module table (`swn_galaxies`) that E-10 adds to its list, `cartes` does not change (AD-122); owner of a system created before the epic: any attached GM, since the creator is not stored; no real dependency between the two tools (the mechanism is exercised with a trial module); the GM document: a sheet chosen or created from E-21; a player sees all non-secret systems (no per-player “known systems”); the engine for a journey is chosen in the tool; who creates a ship (the GM creates the sheet, the player designs if they are its author: “a player does not create a sheet” rule retained); E-22 in two states (list, workshop); caching a block according to reading level ([TO VERIFY], AD-132). Tests on real data run in pods, never in CI (Monsieur's decision, 2026-10-16). |
 
+### The battle map by token (`kanevas-battlemap-api`)
+
+- **B-battlemap-api-1** — A script with a token does **everything the battle map screens do**, with the rights of the token's owner: the asset library (drop one image at a time or take files of the media library, set category, footprint, tags and visibility, list, search, retire after reading how many maps use the asset), the art direction (read it, write it, undo one step, its reference images), generation batches (the lines, start, stop, resume; accept, regenerate with a remark, discard, retry a line; absent without an image engine, as on screen), composed maps (create, list, read, apply commands, rename, resize, delete) and game tables (create, read the state, commands: pawns, owners, fog, shared view; reset). *(P-battlemap-api-1)*
+- **B-battlemap-api-2** — The three tools of the battle map (**Library**, **Generation**, **Maps**) are chosen among a token's permissions like the galaxy and the ship designer. A token without the tool is refused; a tool the owner cannot use at this moment (disabled, hidden from their role, no image engine) answers like an unknown path. *(P-battlemap-api-1)*
+- **B-battlemap-api-3** — A **player's** token does only what a player does on screen: it reads the visible assets, the maps the GM showed, moves what a player moves at a table; it never receives what the GM-only layer or the fog hide, and a read-only token writes nothing. *(P-battlemap-api-1)*
+
+**P-battlemap-api-1 — A script plays the battle map without a screen.** (1) The GM creates a token with the three tools (E-23, unchanged). (2) The script drops images into the library and sets their category and tags, or takes files already in the media library. (3) It writes the art direction and its reference images. (4) It lists the assets to make, starts the batch, reads its progress, accepts, regenerates with a remark or discards each draft (or stops the batch). (5) It creates a map, applies commands (place assets, layers, walls, text), renames or resizes it. (6) It starts the table, adds pawns, gives one to a player, moves them, reveals the fog, shares the view, then resets. (7) A player's token reads the same table and moves its own pawn, nothing more. *Failure paths*: no tool: refused; read-only token: refused on every write; generation without an engine: absent; a map that changed under the script (`version`): the screen's conflict answer.
+
 ## Cross-check of the `kanevas-battlemap` framing
 
 - Each need has a journey: B-96, B-97, B-98, B-99, B-100 → P-26; B-101…B-104 → P-27; B-105…B-107, B-109 → P-28; B-108, B-109 → P-29; B-110 → P-21 (tool removal), P-26.
@@ -1645,12 +1653,12 @@ is never deduced from a role in a universe, the admin grants it explicitly.
 
 ### `kanevas-suggestion-comptes` — suggesting accounts where one is added by identifier
 
-- **B-121** — In each of the three forms that add an account by its identifier (E-4 Members, E-5 Administration's member list,
+- **B-156** — In each of the three forms that add an account by its identifier (E-4 Members, E-5 Administration's member list,
   E-15's « MJ du système » tab), the field offers the **existing accounts whose identifier starts with what is typed**, in a list
   under the field, chosen with the keyboard or the mouse; choosing one fills the field, and « Ajouter » adds that account as it does
   for a typed identifier. The entry stays free: an identifier no suggestion matches is typed and submitted as before, with the same
   refusals. Nothing is suggested for an empty field, a reader who may not add gets no suggestion (E-4: the GM of the universe;
-  E-5 and the E-15 tab: the instance admin), and the list names nobody who is already a member of the target. *(P-30)*
+  E-5 and the E-15 tab: the instance admin), and the list names nobody who is already a member of the target. *(P-42)*
 
 ### P-27 — One pistol, four universes (Antor, GM of four universes on Stars Without Number; the admin once)
 1. The admin opens « Administration » (E-5), then the system in its list, then the tab « MJ du système » of E-15, and adds Antor (B-114). — E-5, E-15.
@@ -1706,13 +1714,16 @@ Steps 4, 6, 7 and 8 of P-27 (the rest belongs to `elements`, `recherche`). What 
 - **Step 8** — detaching the universe from its system, or choosing another system for it, asks for a confirmation **when the universe holds copies** (it states how many); with none, the gesture is the one of today, no window. Attaching an unattached universe to a system never touches a copy (a copy only exists under a system).
 - **Failure paths.** A player: no button, and 403 by the route. A GM in player mode: no button, 403 `mode_joueur` by the route. The original deleted while the GM was reading it: « Page introuvable. » on the next read; pressing « Personnaliser » on an element deleted meanwhile: « Cet élément n'existe plus. » (nothing created). The copy already gone (another GM reverted): « Cette fiche n'est plus personnalisée. » and the screen shows the system's element. The E-14 and E-15 windows fail as their screens say (unreadable counts: nothing is sent; right lost: « Vous ne pouvez plus modifier cet univers. »).
 
-### P-30 — Add someone without remembering their identifier (Antor, GM; the admin; the system's GM)
+### P-42 — Add someone without remembering their identifier (Antor, GM; the admin; the system's GM)
+
+*Built so far: steps 1, 4 and 5 on E-4; steps 2 and 3 (E-5, E-15) are the next slices of the epic.*
 
 1. Antor opens E-4, types « te » in « Identifiant du compte »: under the field, `teo` appears (« le » would offer nothing: `lea` is already a member of Lame d'Ébène).
    He moves down with the arrow keys, presses Enter: the field reads `teo`. « Ajouter » adds Téo with the role chosen. — E-4.
-2. On E-5, once a universe is selected, the admin types « te » in the member list's « Identifiant du compte » (Antor's Lame d'Ébène selected): `teo` is offered, Enter picks it, « Ajouter » adds Téo; without a selected universe there is no field. — E-5.
-3. On E-15's « MJ du système » tab, the admin types the first letters of the future GM, clicks the suggestion, « Ajouter ». — E-15.
-4. Someone who has never signed in is typed in full and refused as today (« Ce compte ne s'est jamais connecté. » / « Aucun compte ne porte cet identifiant. »): no account is created, nobody is invited. If the suggestion call itself fails, nothing shows (no panel, no message) and the field stays a free field: the same typed identifier is added as in step 4. — E-4, E-5, E-15.
+2. On E-5, once a universe is selected, the admin does the same in the member list (Antor's Lame d'Ébène selected: `teo` is offered, Enter picks it, « Ajouter » adds Téo); without a selected universe there is no field. — E-5.
+3. On E-15's « MJ du système » list (a tab; the « Membres » page once `kanevas-espace-systeme` has moved it), the admin types the first letters of the future GM, clicks the suggestion, « Ajouter ». — E-15.
+4. Someone who has never signed in is typed in full and refused as today (« Ce compte ne s'est jamais connecté. » / « Aucun compte ne porte cet identifiant. »): no account is created, nobody is invited. — E-4, E-5, E-15.
+5. If the suggestion call alone fails (a server error, not a lost connection — which disables « Ajouter » as on every write), nothing shows under the field: the identifier is typed in full and « Ajouter » works as in step 4. — E-4, E-5, E-15.
 
 Strong moment: the pick — the field takes the identifier at once, the admin or GM sees exactly what « Ajouter » will send.
 

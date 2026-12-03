@@ -205,6 +205,9 @@ Tests of the harness itself (`harnais-*`, `demarrage-suite-besoin`, `diagnostic-
 | `src/e2e/acces-api-relation-nature.test.ts` | `l’exemple de relation lit nature et qualificatif, et la page dit que type est déprécié` | affichage | — | gardé |
 | `src/e2e/creer-univers-apercu.test.ts` | `E-2 : aucun sceau tant que le nom est vide, puis l’initiale dès la saisie` | affichage | — | gardé |
 | `src/e2e/membres-pastille-largeur.test.ts` | `E-4 ${schema} bureau : pastille « MJ » ~58 px et « Joueur » ~80 px, chevron visible` | affichage | — | gardé |
+| `src/e2e/membres-suggestion-comptes.test.ts` | `E-4 : « te » propose teo, ↓ puis Entrée le met dans le champ, Ajouter ajoute Téo` | affichage | — | gardé |
+| `src/e2e/membres-suggestion-comptes.test.ts` | `E-4 : « le » ne propose rien (lea est déjà membre)` | affichage | — | gardé |
+| `src/e2e/membres-suggestion-comptes.test.ts` | `E-4 : « zz » ne propose rien et Ajouter répond que le compte ne s’est jamais connecté` | affichage | — | gardé |
 | `src/e2e/wasm-navigateur.test.ts` | `AD-rust-6 the proof page shows the pinned value of fnv1a("kanevas") computed by the Wasm module` | affichage | — | gardé |
 | `src/e2e/harnais-attendre.test.ts` | `harnais : attendre > rend la main après la réponse retardée et le rendu retardé qui la suit` | effet | — | gardé — règle du harnais, rien n’est affiché à l’utilisateur |
 | `src/e2e/harnais-attendre.test.ts` | `harnais : attendre > 'networkidle' d'un appel direct exécute attendre` | effet | — | gardé — règle du harnais, rien n’est affiché à l’utilisateur |
