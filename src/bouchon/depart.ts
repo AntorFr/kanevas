@@ -342,7 +342,8 @@ export function semerBouchon(db: Db): boolean {
       });
     }
     // Three added skills (AD-ajout-6), through the service writes: imported for all, for the GM only, never imported.
-    if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'elements_agentiques_imports'").get()) {
+    // A base migrated short of the library (the migration test) has no table yet: nothing to seed there.
+    try {
       const skill = (nom: string, description: string, contenu: string) =>
         ajouterSkill(db, id.admin, { sorte: 'skill', nom, description, contenu, global: false });
       const seance = skill('Préparer une séance', 'Aide le MJ à préparer la prochaine séance.', 'Propose un plan de séance à partir des fiches lues.');
@@ -350,6 +351,8 @@ export function semerBouchon(db: Db): boolean {
       const notes = skill('Notes du MJ', 'Range les notes secrètes du MJ.', 'Classe les notes du MJ sans les révéler aux joueurs.');
       importerSkill(db, id.admin, notes.id, essai.id, 'mj');
       skill('Brouillon', 'Un skill en cours d’écriture.', 'Brouillon de skill, pas encore ouvert à un univers.');
+    } catch (e) {
+      if (!/no such table/.test(String((e as Error).message))) throw e;
     }
     creerEspacesManquants(db);
     for (const ecrire of elements) ecrire();
