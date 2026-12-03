@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { useTitreAriane } from '../cadre-contexte';
+import { useMoi, useTitreAriane } from '../cadre-contexte';
+import { GROUPE_ADMIN, rolesDeSysteme } from '../items';
 import type { Ecran } from '../registre';
 import { useSysteme } from '../systeme-contexte';
 import type { SystemeComplet } from '../types';
 import { ChargementListe, ErreurChargement, PageIntrouvable } from '../ui';
 import { EnteteSysteme, peutLireOutils } from './systeme/entete';
 import { PanneauOutils } from './outils/panneau';
+import { ResponsableSysteme } from './outils/responsable';
 import { OngletTypesSysteme } from './types-reglage/onglet-systeme';
 import './ecrans.css';
 import './liste.css';
@@ -46,21 +48,30 @@ export function BlocsParametres({ systeme, mode, recharger }: { systeme: Systeme
           recharger();
         }}
       />
-      {peutLireOutils(systeme, mode) && <PanneauOutils key={sid} id={sid} niveau="systeme" />}
+      {peutLireOutils(systeme, mode) && (
+        <>
+          <ResponsableSysteme key={`r${sid}`} id={sid} />
+          <PanneauOutils key={sid} id={sid} niveau="systeme" />
+        </>
+      )}
     </>
   );
 }
 
-/** E-15 « Paramètres » of a system (`/systemes/:sid/parametres`): its types and its tools, read only for a reader. */
+/** E-15 « Paramètres » of a system (`/systemes/:sid/parametres`): its types (read only for a GM of an attached universe), « Responsable » and its tools. */
 function SystemeParametres() {
   const { etat, systeme, recharger } = useSysteme();
   const [params] = useSearchParams();
+  const moi = useMoi();
+  const admin = moi.etat === 'ok' && moi.valeur.groups.includes(GROUPE_ADMIN);
   useTitreAriane(systeme?.nom);
+  if (moi.etat === 'chargement') return <ChargementListe texte="Chargement du système…" />;
   if (etat === 'introuvable') return <PageIntrouvable retour="systemes" />;
   if (etat === 'erreur') return <ErreurChargement texte="Impossible de charger ce système." onReessayer={recharger} />;
   if (!systeme) return <ChargementListe texte="Chargement du système…" />;
-  // The instance admin with no role reads no types: this page is not for them.
-  if (systeme.fiches === undefined) return <PageIntrouvable retour="systemes" />;
+  // Only a GM of the system or of an attached universe (outside player mode) has this page; a player, the admin alone, never (AD-espace-systeme-4).
+  const roles = rolesDeSysteme(systeme, admin, params.get('mode') === 'joueur');
+  if (!roles.includes('mj-systeme') && !roles.includes('mj-univers')) return <PageIntrouvable retour="systemes" />;
   return (
     <div className="page-liste page-systeme">
       <EnteteSysteme systeme={systeme} />
