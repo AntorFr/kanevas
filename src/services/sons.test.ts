@@ -140,14 +140,30 @@ test('son_existant : mêmes octets, autre nom, le premier visible du déposant �
   assert.deepEqual(readdirSync(join(m.racine, 'tmp')), []);
 });
 
-test('mêmes octets dans un autre univers du MJ : son neuf, une seule ligne sons_octets, un seul fichier, aucun son_existant', async () => {
+test('mêmes octets dans un autre univers du MJ : son_existant avec la clé du premier (règle 6), rien déposé', async () => {
   const m = monde();
   const a = await depot(m, MP3(1), 'Taverne');
-  const b = await depot(m, MP3(1), 'Taverne bis', {}, m.u2.id);
-  assert.notEqual(a.cle, b.cle);
-  assert.equal(nb(m.db, 'sons'), 2);
+  const e = await err(() => depot(m, MP3(1), 'Taverne bis', {}, m.u2.id));
+  assert.ok(e instanceof ErreurSonExistant);
+  assert.equal(e.detail, 'son_existant');
+  assert.equal(e.cle, a.cle);
+  assert.equal(nb(m.db, 'sons'), 1);
   assert.equal(nb(m.db, 'sons_octets'), 1);
   assert.equal(fichiers(m.racine).length, 1);
+});
+
+test('son_existant sans fuite : un son « MJ seul » vu par le déposant seulement comme joueur ailleurs → son neuf, aucune clé', async () => {
+  const m = monde();
+  const prive = await depot(m, MP3(1), 'Prive'); // « MJ seul » in u, where Léa is a player
+  const uLea = creerUnivers(m.db, m.lea.id, { nom: 'Chez Léa' });
+  const mien = await deposerSon(m.db, m.l, uLea.id, flux(MP3(1)), 'Le mien', { type: 'fond' }, m.racine);
+  assert.notEqual(mien.cle, prive.cle);
+  assert.equal(nb(m.db, 'sons'), 2);
+  assert.equal(nb(m.db, 'sons_octets'), 1);
+  // …but once opened to players in u, Léa sees it there and is told
+  await modifierBibliotheque(m.db, m.a, m.u.id, prive.cle, { visibilite: 'joueurs' });
+  const e = await err(() => deposerSon(m.db, m.l, uLea.id, flux(MP3(1)), 'Encore', { type: 'fond' }, m.racine));
+  assert.equal(e?.detail, 'son_existant');
 });
 
 test('son_existant sans fuite : le son identique n’est pas visible du déposant → son neuf, octets partagés, réponse sans clé', async () => {
