@@ -53,6 +53,12 @@
 .limites-formulaire .limites-champ { width: 110px; }
 .limites { margin-top: var(--e-4); }
 .limites > h2 { font-size: var(--t-12); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--texte-3); margin-bottom: var(--e-2); }
+.jeton-assistant .moteur-valeur { align-items: center; }
+.jeton-assistant .moteur-valeur > .bouton { min-height: 34px; flex: none; min-width: 5.5rem; justify-content: center; text-align: center; }
+.jeton-assistant.moteur-images .bouton.danger { background: var(--surface-3); border-color: var(--danger); color: var(--danger); font-weight: 500; }
+.jeton-assistant.moteur-images .bouton.danger:hover { background: var(--danger-fond); filter: none; }
+.jeton-assistant .moteur-valeur .valeur-copiable-bloc { flex: 1 1 20rem; }
+.jeton-assistant .moteur-valeur .valeur-copiable code { white-space: normal; overflow-wrap: anywhere; max-height: 64px; overflow-y: auto; }
 
 /* E-39 link under the list of universes */
 .lien-bibliotheque { display: inline-flex; align-items: center; gap: var(--e-2); margin-top: var(--e-3); }

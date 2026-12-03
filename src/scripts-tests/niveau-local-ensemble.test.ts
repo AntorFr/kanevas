@@ -62,13 +62,13 @@ const en_tete = "import assert from 'node:assert/strict';\nimport { describe, te
 describe('niveau local : déclaration dans .sdlc.yaml', () => {
   test('local: et rejouer: sont déclarés, avec leur gabarit', () => {
     assert.equal(champ('local'), 'npm ci && node scripts/tests-attestes.mjs --local');
-    assert.equal(champ('rejouer'), 'node scripts/rejouer-tests.mjs {tests} --installe');
+    assert.equal(champ('rejouer'), 'node scripts/rejouer-tests.mjs --rapport resultats.tap {tests} --installe');
   });
   test('la suite attestée est inchangée : commande, rapport, format, délai', () => {
     assert.equal(champ('commande'), 'npm ci && node scripts/tests-attestes.mjs');
     assert.equal(champ('rapport'), 'resultats.tap');
     assert.equal(champ('format'), 'tap');
-    assert.equal(champ('delai'), '90m');
+    assert.equal(champ('delai'), '120m');
   });
   test('les commandes déclarées existent comme scripts npm et fichiers', () => {
     const pkg = JSON.parse(readFileSync(join(RACINE, 'package.json'), 'utf8'));

@@ -107,6 +107,8 @@ interface BaseOutil {
   importation?: DeclarationImportation;
   /** `false` hides the tool from the registry (decided at each read, never stored): the generation without an image engine (AD-88). */
   disponible?(): boolean;
+  /** Carried by a token with no catalogue nor importation (AD-battlemap-api-3): a tool of the script door. */
+  parJeton?: true;
   outilsAssistant?(ctx: ContexteOutil): Outil[];
   /** The block this tool adds to a sheet, read only, or null when the reader sees nothing (AD-liens-3). */
   blocsFiche?(db: Db, acteur: Acteur, universId: number, ficheId: number): BlocFiche | null;
@@ -174,6 +176,8 @@ export type DeclarationOutil = DeclarationCarte | DeclarationGenerateur | Declar
 export interface DeclarationModule {
   nom: string;
   libelle: string;
+  /** Only the trial module sets it: offered under `KANEVAS_STUB=1` or `NODE_ENV=test`, never in a real deployment. */
+  reserveBouchon?: true;
   reglagesCommuns: Reglages;
   outils: DeclarationOutil[];
   /** The delivered elements (instructions, skills, agents) this module brings to the assistant, no registry naming any (AD-agentique-2). */
@@ -206,7 +210,7 @@ const reglages = z.record(z.string().min(1), z.strictObject({
 }));
 const fonction = z.custom<(...args: never[]) => unknown>((v) => typeof v === 'function');
 const declaration = z.strictObject({
-  nom: z.string().regex(/^[a-z][a-z0-9-]*$/), libelle: z.string().min(1), reglagesCommuns: reglages,
+  nom: z.string().regex(/^[a-z][a-z0-9-]*$/), libelle: z.string().min(1), reserveBouchon: z.literal(true).optional(), reglagesCommuns: reglages,
   outils: z.array(z.strictObject({
     cle: z.string(), libelle: z.string().min(1), description: z.string(),
     type: z.enum(['carte', 'generateur', 'aide']),
@@ -231,7 +235,7 @@ const declaration = z.strictObject({
         libelle: z.string().min(1), libellePluriel: z.string().min(1) })).min(1),
       appliquer: fonction,
     }).optional(),
-    reglages, disponible: fonction.optional(), outilsAssistant: fonction.optional(), blocsFiche: fonction.optional(), cartes: fonction.optional(),
+    reglages, disponible: fonction.optional(), parJeton: z.literal(true).optional(), outilsAssistant: fonction.optional(), blocsFiche: fonction.optional(), cartes: fonction.optional(),
     creation: z.strictObject({ libelle: z.string().min(1), creer: fonction, rendreVisible: fonction, supprimer: fonction.optional() }).optional(),
     sections: z.array(z.strictObject({
       type: z.string().regex(/^[a-z][a-z0-9_-]*$/), libelle: z.string().min(1), usage: z.string().min(1),
