@@ -107,7 +107,7 @@ describe('outillage de test : une branche au manifeste différent de main', () =
     assert.match(JSON.parse(avant[0]).dependencies.zod, /^\^4\.99\.0$/);
     // A judge that differs from the clone's HEAD (replay: judges come from main) shows up in the status; anything else must not.
     const declares = liste(declarations().get('outillage') ?? '');
-    const chemins = git('status', '--porcelain').split('\n').filter(Boolean).map((l) => l.replace(/^\S+\s+/, ''));
+    const chemins = git('status', '--porcelain').split('\n').filter(Boolean).map((l) => l.replace(/^\s*\S+\s+/, ''));
     assert.deepEqual(chemins.filter((c) => !declares.includes(c)), []);
   });
 
