@@ -212,6 +212,7 @@ Tests of the harness itself (`harnais-*`, `demarrage-suite-besoin`, `diagnostic-
 | `src/e2e/administration-suggestion-comptes.test.ts` | `E-5 : un identifiant jamais connecté est refusé sans rien créer` | affichage | — | gardé |
 | `src/e2e/administration-suggestion-comptes.test.ts` | `E-5 : changer d’univers ferme le panneau et garde le texte tapé` | affichage | — | gardé |
 | `src/e2e/administration-suggestion-comptes.test.ts` | `E-5 : « te » propose teo, ↓ puis Entrée le met dans le champ, Ajouter ajoute Téo` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes.test.ts` | `E-5 à 390 px : le panneau ouvert ne recouvre pas « Ajouter »` | affichage | — | gardé |
 | `src/e2e/administration-suggestion-comptes-besoin.test.ts` | `E-5 : « te » propose teo seul, aucune ligne active à l’ouverture, Échap ferme le panneau et garde le texte` | affichage | — | gardé |
 | `src/e2e/administration-suggestion-comptes-besoin.test.ts` | `E-5 : une saisie sans compte correspondant ne propose rien et « Ajouter » la refuse` | affichage | — | gardé |
 | `src/e2e/administration-suggestion-comptes-besoin.test.ts` | `E-5 : « te », ↓ puis Entrée remplit le champ avec teo, « Ajouter » ajoute Téo et « te » ne le propose plus` | affichage | — | gardé |

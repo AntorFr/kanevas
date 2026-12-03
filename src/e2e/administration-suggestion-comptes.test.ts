@@ -81,3 +81,24 @@ test('E-5 : « te » propose teo, ↓ puis Entrée le met dans le champ, Ajouter
   await p.getByLabel('Rôle de teo').waitFor();
   await p.getByText('3 membres').waitFor();
 });
+
+test('E-5 à 390 px : le panneau ouvert ne recouvre pas « Ajouter »', opts, async () => {
+  await p.setViewportSize({ width: 390, height: 800 });
+  await p.goto(`/administration/univers/${landes}`);
+  await champ().waitFor();
+  await champ().fill('te');
+  await p.getByRole('option', { name: 'teo' }).waitFor();
+  const bouton = p.getByRole('button', { name: rxExact('Ajouter') });
+  await bouton.waitFor();
+  const b = await bouton.boundingBox();
+  const l = await p.getByRole('listbox').boundingBox();
+  assert.ok(b && l);
+  const recouvre = b.x < l.x + l.width && l.x < b.x + b.width && b.y < l.y + l.height && l.y < b.y + b.height;
+  assert.equal(recouvre, false, `« Ajouter » ${JSON.stringify(b)} recouvert par le panneau ${JSON.stringify(l)}`);
+  const el = await bouton.evaluate((n: Element) => {
+    const r = n.getBoundingClientRect();
+    return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === n || n.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  });
+  assert.equal(el, true);
+  await p.setViewportSize({ width: 1280, height: 800 });
+});
