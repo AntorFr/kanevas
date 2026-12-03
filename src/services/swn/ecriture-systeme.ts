@@ -628,6 +628,26 @@ export function poserTransition(db: Db, acteur: Acteur | number, universId: numb
   });
 }
 
+/**
+ * The tint of the system's starfield (B-115): `#rrggbb` or null (the core's neutral sky). Written by the atlas import only
+ * (`docs/donnees.md`); same token and same import marks as `poserTransition`.
+ */
+export function poserVoile(db: Db, acteur: Acteur | number, universId: number, galaxieId: number, q: number, r: number,
+  entree: JetonSysteme & { voile?: unknown },
+  marques: MarquesImport = {}): ResultatEcriture {
+  const e = objet(entree);
+  return ecrire(db, acteur, universId, galaxieId, q, r, jetonDe(e), nomAncrageDe(e), (c) => {
+    if (!present(e, 'voile')) throw invalide('voile', 'Le voile : #rrggbb ou null.');
+    if (e.voile !== null && !(typeof e.voile === 'string' && /^#[0-9a-f]{6}$/.test(e.voile))) throw invalide('voile', 'Le voile : #rrggbb ou null.');
+    if (!c.ancre && versionValide('versionSysteme', jetonDe(e)) !== c.systeme.version) throw aChange();
+    c.db.prepare('UPDATE swn_systemes SET voile = ?, version = version + 1 WHERE id = ?').run(e.voile, c.systeme.id);
+    if (marques.importee === true) {
+      c.db.prepare('UPDATE swn_systemes SET version_importee = version WHERE id = ? AND version_importee = ?').run(c.systeme.id, c.systeme.version);
+    }
+    return {};
+  });
+}
+
 export const systemeInconnu = () => new ErreurService('introuvable', 'Système introuvable.', 'systeme_inconnu');
 
 /**
