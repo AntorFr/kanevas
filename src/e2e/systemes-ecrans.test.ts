@@ -65,12 +65,15 @@ describe('kanevas-il-systemes-ecrans', { skip: skipBrowser }, () => {
     await antor.getByRole('link', { name: /CoF Mini/ }).first().click();
     await attendre(antor);
     await antor.getByRole('heading', { level: 1, name: 'CoF Mini' }).waitFor();
-    assert.match(antor.url(), new RegExp(`/systemes/${ids['CoF Mini']}`));
+    // The landing rule: the first type of the system, then the bar keeps it current.
+    assert.match(antor.url(), new RegExp(`/systemes/${ids['CoF Mini']}/types/personnage$`));
     const fil = (await antor.getByRole('navigation', { name: /Fil d.Ariane/ }).innerText()).replace(/\s+/g, ' ');
-    assert.match(fil, /Systèmes de jeu CoF Mini/);
-    const courant = antor.locator('[aria-current="page"]');
-    assert.match(await courant.allInnerTexts().then((a: string[]) => a.join('|')), /Systèmes de jeu/);
-    assert.equal(await antor.getByRole('link', { name: 'Personnages' }).count(), 0);
+    assert.match(fil, /Systèmes de jeu CoF Mini Personnages/);
+    const barre = antor.getByRole('complementary', { name: 'Barre latérale' });
+    const courant = barre.locator('[aria-current="page"]');
+    assert.match(await courant.allInnerTexts().then((a: string[]) => a.join('|')), /Personnages/);
+    assert.equal(await barre.getByRole('link', { name: 'Personnages', exact: true }).count(), 1);
+    assert.equal(await barre.getByRole('link', { name: 'Vue d’ensemble' }).count(), 0, 'la barre d’un système n’est pas celle d’un univers');
     await photo(antor, 'antor-e15');
   });
 
@@ -78,7 +81,7 @@ describe('kanevas-il-systemes-ecrans', { skip: skipBrowser }, () => {
     await va(antor, `/univers/${ids["Lame d'Ébène"]}`);
     await antor.getByRole('link', { name: /Ouvrir le système/ }).click();
     await attendre(antor);
-    assert.match(antor.url(), new RegExp(`/systemes/${ids['CoF Mini']}$`));
+    assert.match(antor.url(), new RegExp(`/systemes/${ids['CoF Mini']}/types/personnage$`));
     await va(antor, `/univers/${ids["Lame d'Ébène"]}`);
     await antor.getByRole('button', { name: /Lame d'Ébène/ }).first().click();
     assert.ok(await antor.getByRole('menuitem', { name: /Systèmes de jeu/ }).or(antor.getByRole('link', { name: /^Systèmes de jeu$/ })).first().isVisible());

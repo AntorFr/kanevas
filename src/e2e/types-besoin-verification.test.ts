@@ -61,7 +61,7 @@ describe('kanevas-import-types : écrans', { skip: skipBrowser }, () => {
     await ouvrir(antor.page, '/systemes');
     await antor.page.getByRole('link', { name: /CoF Mini/ }).first().click();
     await attendre(antor.page);
-    await antor.page.goto(antor.page.url().replace(/\/?$/, '/parametres'));
+    await antor.page.goto(`/systemes/${antor.page.url().match(/\/systemes\/(\d+)/)![1]}/parametres`);
     await attendre(antor.page);
     const vaisseau = antor.page.getByRole('switch', { name: /Vaisseau/ });
     await vaisseau.click();
