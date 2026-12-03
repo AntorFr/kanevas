@@ -169,8 +169,12 @@ describe('jouer : une liste de fichiers', () => {
     commit();
     const s = socle(base);
     assert.equal(s.status, 0, s.stderr);
-    writeFileSync(join(clone, 'liste-socle.txt'), s.stdout);
-    const attendus = lignes(s.stdout).length;
+    // Ce fichier-ci écrit des chemins non littéraux : le socle le range dans toute liste (dans le doute on joue) ;
+    // le rejouer ici ferait jouer ce test par lui-même sans fin.
+    const soi = 'src/scripts-tests/socle-jouer-ensemble-besoin.test.ts';
+    const sans = lignes(s.stdout).filter((f) => f !== soi);
+    writeFileSync(join(clone, 'liste-socle.txt'), `${sans.join('\n')}\n`);
+    const attendus = sans.length;
     assert.ok(attendus > 0 && attendus < 300);
     const r = jouer('liste-socle.txt');
     assert.equal(r.status, 0, (r.stdout + r.stderr).slice(-4000));
