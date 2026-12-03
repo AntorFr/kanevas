@@ -1724,7 +1724,7 @@ Steps 4, 6, 7 and 8 of P-27 (the rest belongs to `elements`, `recherche`). What 
 
 ### P-42 — Add someone without remembering their identifier (Antor, GM; the admin; the system's GM)
 
-*Built so far: steps 1, 4 and 5 on E-4; steps 2 and 3 (E-5, E-15) are the next slices of the epic.*
+*Built so far: steps 1, 2, 4 and 5 on E-4 and E-5; step 3 (E-15) is the next slice of the epic.*
 
 1. Antor opens E-4, types « te » in « Identifiant du compte »: under the field, `teo` appears (« le » would offer nothing: `lea` is already a member of Lame d'Ébène).
    He moves down with the arrow keys, presses Enter: the field reads `teo`. « Ajouter » adds Téo with the role chosen. — E-4.
