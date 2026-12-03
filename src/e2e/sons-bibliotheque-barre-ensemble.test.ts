@@ -130,3 +130,30 @@ test('E-5 « Limites » : l’administrateur règle « Taille maximale d’un fi
   await mj.goto('/administration');
   await mj.getByText('Page introuvable.').waitFor();
 });
+
+test('E-32 : « Retirer de la bibliothèque » demande confirmation, « Annuler » garde le son, « Retirer » ramène à E-31 avec « Son retiré de la bibliothèque »', opts, async () => {
+  const antor = (await connecte(browser, srv.base, 'Antor')).page;
+  await antor.goto(`/univers/${uid}/sons`);
+  await antor.getByRole('heading', { name: 'Sons', level: 1 }).waitFor();
+  const deposee = antor.waitForResponse((r: Any) => /\/sons(\?|$)/.test(r.url()) && r.request().method() === 'POST');
+  await antor.locator('input[type=file]').setInputFiles(fichier('Cloche à retirer.ogg', audio(8 * 1024, 5)));
+  assert.equal((await deposee).status(), 200);
+  await antor.getByRole('link', { name: rxExact('Cloche à retirer') }).click();
+  await antor.getByRole('heading', { name: 'Cloche à retirer', level: 1 }).waitFor();
+  await antor.getByRole('button', { name: rxExact('Retirer de la bibliothèque') }).click();
+  await antor.getByText(rx('Retirer Cloche à retirer de la bibliothèque de cet univers ?')).waitFor();
+  await antor.screenshot({ path: '/tmp/e32-retrait-dialogue.png' });
+
+  await antor.getByRole('button', { name: rxExact('Annuler') }).click();
+  await antor.getByText(rx('Retirer Cloche à retirer de la bibliothèque de cet univers ?')).waitFor({ state: 'hidden' });
+  assert.ok(await antor.getByRole('heading', { name: 'Cloche à retirer', level: 1 }).count());
+
+  await antor.getByRole('button', { name: rxExact('Retirer de la bibliothèque') }).click();
+  const retire = antor.waitForResponse((r: Any) => r.request().method() === 'DELETE' && /\/sons\//.test(r.url()));
+  await antor.getByRole('button', { name: rxExact('Retirer') }).click();
+  assert.equal((await retire).status(), 204);
+  await antor.getByText(rx('Son retiré de la bibliothèque')).waitFor();
+  await antor.getByRole('heading', { name: 'Sons', level: 1 }).waitFor();
+  assert.equal(await antor.getByRole('link', { name: rxExact('Cloche à retirer') }).count(), 0);
+  await antor.screenshot({ path: '/tmp/e31-apres-retrait.png' });
+});
