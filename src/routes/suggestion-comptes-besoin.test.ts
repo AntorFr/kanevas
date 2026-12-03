@@ -136,3 +136,15 @@ test('B-121 échec : sans session, 401 et aucun identifiant', async () => {
   assert.ok(!r.body.includes('teo'));
   await app.close();
 });
+
+test('B-156 échec (critère amendé) : joueur de l’univers 403, MJ d’un autre univers et id inconnu 404, sans identifiant rendu', async () => {
+  const app = await buildApp();
+  const { lea, teo, id } = await lame(app);
+  await app.inject({ method: 'POST', url: '/api/univers', headers: teo, payload: { nom: 'Autre' } });
+  for (const [h, cible, statut] of [[lea, id, 403], [teo, id, 404], [teo, 99999, 404]] as [H, number, number][]) {
+    const r = await suggere(app, h, cible, 'mi');
+    assert.equal(r.statusCode, statut, `cible ${cible}`);
+    assert.ok(!r.body.includes('mira'), `aucun identifiant rendu, cible ${cible}`);
+  }
+  await app.close();
+});
