@@ -1,4 +1,5 @@
 import { Minus, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { Alerte, Bouton, BoutonIcone, Fenetre } from '../../../ui';
@@ -6,8 +7,9 @@ import { chargerModule } from '../../../wasm/charger';
 import { COTE_FLOU, dessineurDuCoeur } from './carte-sprites';
 import { aspectDe, disposer, type Plan } from './carte-geometrie';
 import { chargerClasses, eclairages, type Eclairage } from './lumiere-corps';
-import { nomAstre, placeAstre, typeAstre } from './systeme-libelles';
-import { LigneFiche } from './Liens';
+import { nomAstre, nomElement, placeAstre, typeAstre } from './systeme-libelles';
+import { adresseFiche, LigneFiche } from './Liens';
+import { useEdition } from './Edition';
 import type { AstreSysteme, InterieurSysteme } from './types';
 
 type Image =
@@ -134,6 +136,7 @@ export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, ac
       </dl>
       <p className="gx-note">Hexagone {q}, {r}</p>
       <LigneFiche fiche={astre.fiche} />
+      <Lieux astre={astre} interieur={interieur} />
       <div className="gx-actions">
         <Bouton disabled={ouverte && hd.k === 'chargement'} onClick={() => setOuverte(true)}>Voir l’illustration</Bouton>
         {actions}
@@ -192,5 +195,23 @@ function FenetreImage({ titre, libelle, flou, hd, onFermer, onReessayer }: {
         </>
       )}
     </Fenetre>
+  );
+}
+
+/** CS-9: the elements put on this body, by name, each a link to its sheet when the reader reads it; no section without any, never a count. */
+function Lieux({ astre, interieur }: { astre: AstreSysteme; interieur?: InterieurSysteme }) {
+  const { place } = useEdition();
+  const lieux = (interieur?.elements ?? []).filter((e) => e.sur === astre.cle)
+    .map((e) => ({ e, nom: nomElement(e) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  if (lieux.length === 0) return null;
+  return (
+    <section className="cs-lieux" aria-labelledby={`lieux-${astre.cle}`}>
+      <h3 id={`lieux-${astre.cle}`}>Lieux</h3>
+      <ul>
+        {lieux.map(({ e, nom }) => (
+          <li key={e.cle}>{e.fiche ? <Link to={adresseFiche(place.universId, e.fiche.id)}>{nom}</Link> : nom}</li>
+        ))}
+      </ul>
+    </section>
   );
 }

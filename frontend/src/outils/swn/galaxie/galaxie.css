@@ -283,3 +283,8 @@
   .gx-etoile { grid-template-columns: minmax(0, 1fr); }
   .gx-etoile .champ-couleur .bouton, .gx-etoile .curseur { min-height: 44px; }
 }
+
+/* CS-9: the « Lieux » of a body's dialog, one line per element. */
+.cs-lieux h3 { margin: var(--espace-2, 8px) 0 var(--espace-1, 4px); font-size: 1em; }
+.cs-lieux ul { margin: 0; padding-left: 1.2em; max-width: 100%; }
+.cs-lieux li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -202,9 +202,9 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
     return (t: string) => ({ largeur: Math.ceil(c ? c.measureText(t).width : t.length * 7) + 2, hauteur: HAUTEUR_ETIQUETTE });
   }, [etat]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The marks of the elements the reader reads (the answer holds no other), placed on their orbit or around their body.
+  // The marks of the elements the reader reads (the answer holds no other) placed on an orbit: one put on a body is not drawn (CS-9), its dialog lists it.
   const marques = useMemo(
-    () => (dispo && plan ? placerMarques(affiche.elements ?? [], dispo.corps, plan, ecran, echelle, new Map([...dims].map(([k, v]) => [k, v.rayon]))) : []),
+    () => (dispo && plan ? placerMarques((affiche.elements ?? []).filter((e) => e.sur === null), dispo.corps, plan, ecran, echelle, new Map([...dims].map(([k, v]) => [k, v.rayon]))) : []),
     [dispo, plan, affiche, ecran, echelle, dims],
   );
 
