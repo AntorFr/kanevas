@@ -1716,11 +1716,14 @@ Steps 4, 6, 7 and 8 of P-27 (the rest belongs to `elements`, `recherche`). What 
 
 ### P-42 — Add someone without remembering their identifier (Antor, GM; the admin; the system's GM)
 
+*Built so far: steps 1, 4 and 5 on E-4; steps 2 and 3 (E-5, E-15) are the next slices of the epic.*
+
 1. Antor opens E-4, types « te » in « Identifiant du compte »: under the field, `teo` appears (« le » would offer nothing: `lea` is already a member of Lame d'Ébène).
    He moves down with the arrow keys, presses Enter: the field reads `teo`. « Ajouter » adds Téo with the role chosen. — E-4.
 2. On E-5, once a universe is selected, the admin does the same in the member list. — E-5.
 3. On E-15's « MJ du système » list (a tab; the « Membres » page once `kanevas-espace-systeme` has moved it), the admin types the first letters of the future GM, clicks the suggestion, « Ajouter ». — E-15.
 4. Someone who has never signed in is typed in full and refused as today (« Ce compte ne s'est jamais connecté. » / « Aucun compte ne porte cet identifiant. »): no account is created, nobody is invited. — E-4, E-5, E-15.
+5. If the suggestion call alone fails (a server error, not a lost connection — which disables « Ajouter » as on every write), nothing shows under the field: the identifier is typed in full and « Ajouter » works as in step 4. — E-4, E-5, E-15.
 
 **Out of scope of `kanevas-suggestion-comptes`:** creating accounts; inviting someone who has no account; the suggestion anywhere else
 than these three forms (sheet links, relations, search); listing all accounts on a screen.
