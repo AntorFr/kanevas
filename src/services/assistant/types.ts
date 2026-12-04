@@ -34,7 +34,13 @@ export interface Evenement {
  * show ("Introuvable." …) and never an event (AD-74, AD-76).
  */
 export type Resultat =
-  | { ok: true; donnees: unknown; evenement?: Evenement }
+  | {
+    ok: true;
+    donnees: unknown;
+    evenement?: Evenement;
+    /** The events of a nested turn (AD-agents-4): the outer collector adds them in order and strips them from the result. */
+    evenements?: Evenement[];
+  }
   | {
     ok: false;
     erreur: string;

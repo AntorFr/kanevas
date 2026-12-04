@@ -368,3 +368,7 @@ export function importsUnivers(db: Db, id: string): ImportUnivers[] {
      JOIN univers u ON u.id = i.univers_id WHERE i.element_id = ? ORDER BY u.nom`,
   ).all(n) as { uid: number; nom: string; visibilite: Visibilite }[]).map((r) => ({ univers: { id: r.uid, nom: r.nom }, visibilite: r.visibilite }));
 }
+
+/** The agents an audience sees in a universe, for `demander_a_agent` (AD-agents-2, AD-agents-3). */
+export const agentsActifs = (db: Db, universId: number, audience: Audience): ElementLivre[] =>
+  elementsActifs(db, universId, audience).filter((e) => e.sorte === 'agent');
