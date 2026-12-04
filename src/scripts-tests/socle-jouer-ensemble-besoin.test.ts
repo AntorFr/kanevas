@@ -185,11 +185,16 @@ describe('jouer : une liste de fichiers', () => {
     assert.equal(r.status, 0, (r.stdout + r.stderr).slice(-4000));
     const tap = readFileSync(join(clone, 'resultats.tap'), 'utf8');
     const sources = echantillon.map((f) => readFileSync(join(clone, f), 'utf8')).join('\n');
+    // Titres des fichiers de l'échantillon : littéraux, ou gabarits dont chaque ${…} vaut n'importe quoi.
+    const titres = [...sources.matchAll(/\b(?:describe|test|it)\s*\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g)].map((m) => {
+      const morceaux = m[2].split(/\$\{[^}]*\}/).map((x) => x.replace(/\\(.)/g, '$1').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      return new RegExp(`^${morceaux.join('.*')}$`);
+    });
     const rapport = tap.split('\n').filter((l) => /^\s*(not )?ok \d+ - /.test(l));
     assert.ok(!rapport.some((l) => /^\s*not ok/.test(l)));
     for (const l of rapport) {
       const nom = l.replace(/^\s*(not )?ok \d+ - /, '').replace(/ # .*$/, '');
-      for (const part of nom.split(' > ')) assert.ok(sources.includes(part), `test hors échantillon : ${nom}`);
+      for (const part of nom.split(' > ')) assert.ok(titres.some((t) => t.test(part)), `test hors échantillon : ${nom}`);
     }
   });
 });
