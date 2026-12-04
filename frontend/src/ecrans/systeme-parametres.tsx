@@ -35,7 +35,7 @@ export function BlocsParametres({ systeme, mode, recharger }: { systeme: Systeme
           {PLUS_DROIT}
         </div>
       )}
-      <section className="bloc-param" aria-labelledby={`types-${sid}`}>
+      <div role="group" className="bloc-param" aria-labelledby={`types-${sid}`}>
       <h2 id={`types-${sid}`}>Types de fiche</h2>
       <OngletTypesSysteme
         systemeId={sid}
@@ -50,16 +50,16 @@ export function BlocsParametres({ systeme, mode, recharger }: { systeme: Systeme
           recharger();
         }}
       />
-      </section>
+      </div>
       {peutLireOutils(systeme, mode) && (
         <>
-          <section className="bloc-param" aria-labelledby={`outils-${sid}`}>
+          <div role="group" className="bloc-param" aria-labelledby={`outils-${sid}`}>
             <h2 id={`outils-${sid}`}>Outils</h2>
             <PanneauOutils key={sid} id={sid} niveau="systeme" />
-          </section>
-          <section className="bloc-param" aria-label="Responsable">
+          </div>
+          <div role="group" className="bloc-param" aria-label="Responsable">
             <ResponsableSysteme key={`r${sid}`} id={sid} />
-          </section>
+          </div>
         </>
       )}
     </>
