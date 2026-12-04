@@ -193,8 +193,10 @@ function nomLivre(sorte: SorteElement, nom: string): boolean {
 }
 
 function nomPrisParAjoute(db: Db, sorte: SorteElement, nom: string, sauf?: number): boolean {
-  const r = db.prepare('SELECT id FROM elements_agentiques WHERE sorte = ? AND nom = ? COLLATE NOCASE AND id IS NOT ?').get(sorte, nom, sauf ?? null);
-  return r !== undefined;
+  // SQLite's NOCASE folds ASCII only: the fold is done here, like `nomLivre`, so accents fold too.
+  const plie = nom.toLowerCase();
+  const lignes = db.prepare('SELECT id, nom FROM elements_agentiques WHERE sorte = ? AND id IS NOT ?').all(sorte, sauf ?? null) as { id: number; nom: string }[];
+  return lignes.some((l) => l.nom.toLowerCase() === plie);
 }
 
 interface Champs { nom: string; description: string; contenu: string; outils: string[] | null }
