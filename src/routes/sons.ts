@@ -1,17 +1,21 @@
 import '@fastify/multipart';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 
-import { invalide } from '../services/erreurs.js';
+import { ErreurService, invalide } from '../services/erreurs.js';
 import {
   deposerSon,
   importerSon,
+  lireCategoriesSons,
   lireSon,
   listerSons,
   modifierBibliotheque,
   modifierSon,
   ouvrirSon,
+  remplacerFichier,
   retirerDeBibliotheque,
   type DepotSon,
+  type FiltresSons,
+  type ModificationBibliotheque,
   type FormatAudio,
   type ModificationSon,
   type TypeSon,
@@ -74,6 +78,80 @@ function champsDepot(c: Record<string, unknown>): { nom?: string; depot: DepotSo
   };
 }
 
+
+const liste = (v: unknown): string[] => (v === undefined ? [] : Array.isArray(v) ? v : [v]).map(String);
+
+/**
+ * The filters of the list, from the query: `etiquette=Catégorie:Valeur` (repeated; values of one category add up, categories
+ * accumulate), `propre=<tag>` (repeated), `sansEtiquetteDans=<catégorie>` (repeated), `texte`, `type`, `source`,
+ * `boucleSansCouture`, `ecoute`, `depuis`. The service judges each value.
+ */
+function filtresDeRequete(q: Record<string, unknown>): FiltresSons {
+  const f: FiltresSons = {};
+  const texteQ = texte(Array.isArray(q.texte) ? q.texte[0] : q.texte, 'texte');
+  if (texteQ !== undefined) f.texte = texteQ;
+  const type = texte(q.type, 'type');
+  if (type !== undefined && type !== '') f.type = type as TypeSon;
+  const source = texte(q.source, 'source');
+  if (source !== undefined && source !== '') f.source = source;
+  const depuis = texte(q.depuis, 'depuis');
+  if (depuis !== undefined && depuis !== '') f.depuis = depuis;
+  const boucle = booleen(q.boucleSansCouture, 'boucleSansCouture');
+  if (boucle !== undefined) f.boucleSansCouture = boucle;
+  const ecoute = booleen(q.ecoute, 'ecoute');
+  if (ecoute !== undefined) f.ecoute = ecoute;
+  const gen: Record<string, string[]> = {};
+  for (const e of liste(q.etiquette)) {
+    const i = e.indexOf(':');
+    if (i <= 0) throw new ErreurService('invalide', 'Étiquette : « Catégorie:Valeur ».', undefined, 'etiquettes');
+    (gen[e.slice(0, i)] ??= []).push(e.slice(i + 1));
+  }
+  if (Object.keys(gen).length > 0) f.etiquettes = gen;
+  const propres = liste(q.propre);
+  if (propres.length > 0) f.etiquettesPropres = propres;
+  const sans = liste(q.sansEtiquetteDans);
+  if (sans.length > 0) f.sansEtiquetteDans = sans;
+  return f;
+}
+
+const objet = (v: unknown): Record<string, unknown> => {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) throw invalide('Requête invalide.');
+  return v as Record<string, unknown>;
+};
+
+function modificationCommune(c: Record<string, unknown>): ModificationSon {
+  if (typeof c.version !== 'number') throw invalide('La version du son est attendue.');
+  const bool = (v: unknown, nom: string) => {
+    if (v === undefined) return undefined;
+    if (typeof v !== 'boolean') throw invalide(`Le réglage « ${nom} » doit être vrai ou faux.`);
+    return v;
+  };
+  return {
+    version: c.version,
+    nom: texte(c.nom, 'nom'),
+    cle: texte(c.cle, 'cle'),
+    type: c.type as TypeSon | undefined,
+    description: texte(c.description, 'description'),
+    source: texte(c.source, 'source'),
+    auteur: texte(c.auteur, 'auteur'),
+    licence: texte(c.licence, 'licence'),
+    adresse: texte(c.adresse, 'adresse'),
+    referenceOrigine: c.referenceOrigine === null ? null : texte(c.referenceOrigine, 'referenceOrigine'),
+    boucleSansCouture: bool(c.boucleSansCouture, 'boucleSansCouture'),
+    ecoute: bool(c.ecoute, 'ecoute'),
+    prive: bool(c.prive, 'prive'),
+    etiquettes: c.etiquettes as Record<string, string[]> | undefined,
+  };
+}
+
+function modificationBibliotheque(b: Record<string, unknown>): ModificationBibliotheque {
+  return {
+    visibilite: b.visibilite as VisibiliteSon | undefined,
+    etiquettesPropres: b.etiquettesPropres as string[] | undefined,
+    notes: b.notes === undefined ? undefined : (b.notes as string),
+  };
+}
+
 /**
  * The sound library of a universe (AD-sons-2, AD-sons-4; B-121 to B-135): thin routes over `services/sons.ts`,
  * which owns every rule. A sound the reader does not read is the `introuvable` of an unknown key, from one path.
@@ -114,7 +192,7 @@ export function registerSonsRoutes(app: FastifyInstance) {
 
   app.get(base, async (request) => {
     const a = acteur(request);
-    return { sons: listerSons(app.db, a, univers(request)) };
+    return { sons: listerSons(app.db, a, univers(request), filtresDeRequete((request.query ?? {}) as Record<string, unknown>)) };
   });
 
   // Screen deposit: the key is drawn by the server, never typed.
@@ -137,40 +215,52 @@ export function registerSonsRoutes(app: FastifyInstance) {
     importerSon(app.db, acteur(request), univers(request), cleDe(request)),
   );
 
+  // One route: the body is `{commun, bibliotheque}` (both parts at once) or, flat, the common part with its `version`.
   app.patch(`${base}/:cle`, async (request) => {
     const a = acteur(request);
     const b = corps(request);
     const u = univers(request);
     const cle = cleDe(request);
-    const commun = b.commun;
-    const biblio = b.bibliotheque;
+    const enveloppe = b.commun !== undefined || b.bibliotheque !== undefined;
+    const commun = enveloppe ? b.commun : b;
+    const biblio = enveloppe ? b.bibliotheque : undefined;
     if (commun === undefined && biblio === undefined) throw invalide('Rien à modifier.');
-    if ((commun !== undefined && (typeof commun !== 'object' || commun === null || Array.isArray(commun))) ||
-        (biblio !== undefined && (typeof biblio !== 'object' || biblio === null || Array.isArray(biblio)))) {
-      throw invalide('Requête invalide.');
+    let courante = cle;
+    if (commun !== undefined) courante = modifierSon(app.db, a, u, cle, modificationCommune(objet(commun))).cle;
+    if (biblio !== undefined) modifierBibliotheque(app.db, a, u, courante, modificationBibliotheque(objet(biblio)));
+    return lireSon(app.db, a, u, courante);
+  });
+
+  // The library part: last write wins, no `version`.
+  app.patch(`${base}/:cle/bibliotheque`, async (request) => {
+    const a = acteur(request);
+    return modifierBibliotheque(app.db, a, univers(request), cleDe(request), modificationBibliotheque(corps(request)));
+  });
+
+  // Replaces the file; the `version` read from the common part rides in the query or the `version` header-less form field.
+  app.put(`${base}/:cle/fichier`, async (request, reply) => {
+    const a = acteur(request);
+    const q = (request.query ?? {}) as Record<string, unknown>;
+    let version = q.version === undefined ? NaN : Number(q.version);
+    let flux: AsyncIterable<Buffer>;
+    const req = request as unknown as Parameters<typeof recevoir>[0];
+    if (req.isMultipart()) {
+      const part = await req.file();
+      if (!part || part.fieldname !== 'fichier') throw invalide('Champ « fichier » manquant.');
+      const v = (part.fields.version as { value?: unknown } | undefined)?.value;
+      if (v !== undefined) version = Number(v);
+      flux = (async function* () {
+        for await (const morceau of part.file) yield morceau as Buffer;
+        if (part.file.truncated) throw invalide('Envoi interrompu.');
+      })();
+    } else {
+      const bd = request.body;
+      if (!bd || typeof (bd as { on?: unknown }).on !== 'function') throw invalide('Fichier audio attendu (corps brut ou multipart).');
+      flux = bd as AsyncIterable<Buffer>;
     }
-    if (commun !== undefined) {
-      const c = commun as Record<string, unknown>;
-      if (typeof c.version !== 'number') throw invalide('La version du son est attendue.');
-      modifierSon(app.db, a, u, cle, {
-        version: c.version,
-        nom: texte(c.nom, 'nom'),
-        type: c.type as TypeSon | undefined,
-        description: texte(c.description, 'description'),
-        source: texte(c.source, 'source'),
-        auteur: texte(c.auteur, 'auteur'),
-        licence: texte(c.licence, 'licence'),
-        adresse: texte(c.adresse, 'adresse'),
-        referenceOrigine: c.referenceOrigine === null ? null : texte(c.referenceOrigine, 'referenceOrigine'),
-        boucleSansCouture: typeof c.boucleSansCouture === 'boolean' ? c.boucleSansCouture : undefined,
-      } satisfies ModificationSon);
-    }
-    if (biblio !== undefined) {
-      modifierBibliotheque(app.db, a, u, cle, {
-        visibilite: (biblio as Record<string, unknown>).visibilite as VisibiliteSon,
-      });
-    }
-    return lireSon(app.db, a, u, cle);
+    if (!Number.isInteger(version)) throw new ErreurService('invalide', 'La version du son est attendue.', undefined, 'version');
+    const r = await remplacerFichier(app.db, a, univers(request), cleDe(request), version, flux);
+    return reply.send({ ...r.son, inchange: r.resultat === 'inchange' });
   });
 
   app.delete(`${base}/:cle`, async (request, reply) => {
@@ -200,4 +290,7 @@ export function registerSonsRoutes(app: FastifyInstance) {
       .header('Content-Length', plage.fin - plage.debut + 1)
       .send(await son.flux(plage));
   });
+
+  // Any signed-in account reads the generic categories and their values, in their order.
+  app.get('/api/sons/tags', async () => ({ categories: lireCategoriesSons(app.db) }));
 }
