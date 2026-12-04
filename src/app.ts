@@ -13,6 +13,7 @@ import { registerMcpRoutes } from './routes/mcp.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerSessionRoutes } from './routes/session.js';
 import { ConnexionClaude } from './services/assistant/connexion-claude.js';
+import { ConnexionCodex } from './services/images/connexion-codex.js';
 import type { ConfigAssistant } from './services/assistant/disponibilite.js';
 import type { DepsRepondre } from './services/assistant/repondre.js';
 import { purgerHistorique } from './services/historique.js';
@@ -26,6 +27,8 @@ declare module 'fastify' {
     assistantDeps: DepsRepondre;
     /** The single token connection session (AD-112); tests set its `options`. */
     connexionClaude: ConnexionClaude;
+    /** The single Codex connection session (AD-codex-1); tests set its `options`. */
+    connexionCodex: ConnexionCodex;
     /** The one configuration the assistant reads: the test override if any, else the environment. */
     configAssistant: () => ConfigAssistant;
   }
@@ -59,8 +62,10 @@ export async function buildApp() {
   app.decorate('assistantDeps', {});
   app.decorate('configAssistant', () => app.assistantDeps.config ?? env);
   app.decorate('connexionClaude', new ConnexionClaude({ config: () => app.configAssistant() }));
+  app.decorate('connexionCodex', new ConnexionCodex({ config: () => app.configAssistant() }));
   app.addHook('onClose', async () => {
     await app.connexionClaude.fermer();
+    await app.connexionCodex.fermer();
     db.close();
   });
 

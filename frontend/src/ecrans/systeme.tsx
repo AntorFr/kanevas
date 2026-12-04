@@ -1,169 +1,123 @@
-import { Dices, Eye } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 
-import { ErreurApi, appeler } from '../api';
+import { ErreurApi, lire } from '../api';
 import { useMoi, useTitreAriane } from '../cadre-contexte';
-import type { SystemeCompte } from '../types';
+import { GROUPE_ADMIN, itemsSysteme } from '../items';
 import type { Ecran } from '../registre';
-import { ChargementListe, ErreurChargement, PageIntrouvable, Pastille } from '../ui';
-import { GROUPE_ADMIN } from '../items';
-import { OngletMJSysteme } from './systeme/onglet-mj';
+import { atterrissage } from '../systeme-regles';
+import { useSysteme } from '../systeme-contexte';
+import type { SystemeComplet } from '../types';
+import { ChargementListe, ErreurChargement, PageIntrouvable } from '../ui';
 import { OngletElements, type TypeSysteme } from './systeme/onglet-elements';
 import type { Fiche } from './fiche/types';
-import { PucesUnivers } from './systeme/puces';
-import { OngletTypesSysteme } from './types-reglage/onglet-systeme';
-import { PanneauOutils } from './outils/panneau';
-import { ResponsableSysteme } from './outils/responsable';
+import { EnteteSysteme } from './systeme/entete';
 import './ecrans.css';
 import './liste.css';
 import './reglages.css';
 import './cartes.css';
 
-interface Page extends SystemeCompte {
-  types: { type: string; active: boolean }[];
-  mots: Omit<TypeSysteme, 'active'>[];
-  /** The elements, for who reads them; absent for the instance admin who reads nothing of the system. */
+/** The query that survives a landing: everything but the old `?type=` of the tabs. */
+function requeteGardee(params: URLSearchParams): string {
+  const p = new URLSearchParams(params);
+  p.delete('type');
+  const s = p.toString();
+  return s === '' ? '' : `?${s}`;
+}
+
+/**
+ * E-15, `/systemes/:sid`: lands on the first entry of the bar the account has (AD-espace-systeme-5), keeping the
+ * query. The old `?type=` of the tabs lands by the same rule, except `outils` (« Paramètres » when the account has it) and `mj` (« Membres », admin only).
+ */
+function SystemeAtterrissage() {
+  const { etat, systeme, recharger } = useSysteme();
+  const [params] = useSearchParams();
+  const moi = useMoi();
+  const admin = moi.etat === 'ok' && moi.valeur.groups.includes(GROUPE_ADMIN);
+  useTitreAriane(systeme?.nom);
+  if (moi.etat === 'chargement') return <ChargementListe texte="Chargement du système…" />;
+  if (etat === 'introuvable') return <PageIntrouvable retour="systemes" />;
+  if (etat === 'erreur') return <ErreurChargement texte="Impossible de charger ce système." onReessayer={recharger} />;
+  if (!systeme) return <ChargementListe texte="Chargement du système…" />;
+  const modeJoueur = params.get('mode') === 'joueur';
+  const ancien = params.get('type');
+  const entree = (libelle: string) => itemsSysteme(systeme, admin, modeJoueur).find((i) => i.libelle === libelle);
+  let chemin: string | null;
+  if (ancien === 'mj') {
+    const membres = entree('Membres');
+    chemin = membres ? membres.chemin(systeme.id) : null;
+  } else if (ancien === 'outils' && entree('Paramètres')) {
+    chemin = entree('Paramètres')!.chemin(systeme.id);
+  } else {
+    chemin = atterrissage(systeme, admin, modeJoueur)?.split('?')[0] ?? null;
+  }
+  if (chemin === null) return <PageIntrouvable retour="systemes" />;
+  return <Navigate to={{ pathname: chemin, search: requeteGardee(params) }} replace />;
+}
+
+interface Page {
   fiches?: Fiche[];
   suivant?: string | null;
 }
 
-const PLUS_DROIT = 'Vous ne pouvez plus modifier ce système.';
-
-/**
- * E-15 Système de jeu, at its own address (AD-94): the tabs « Types de fiche » (the switches of its types, the default), « Éléments » (the system's sheets), « Outils » and « MJ du système » (instance admin). Each tab shows only to who may use it.
- */
-function Systeme() {
-  const { sid } = useParams();
-  const [params, setParams] = useSearchParams();
-  const moi = useMoi();
-  const estAdmin = moi.etat === 'ok' && moi.valeur.groups.includes(GROUPE_ADMIN);
-  const onglet = params.get('type');
-  const [entete, setEntete] = useState<Page>();
-  const [etat, setEtat] = useState<'chargement' | 'ok' | 'erreur' | 'introuvable'>('chargement');
+/** E-15, `/systemes/:sid/types/:type`: the list of one type of the system. An unknown or disabled type is « Page introuvable. » */
+function SystemeType() {
+  const { sid, type } = useParams();
+  const { etat, systeme, recharger } = useSysteme();
+  useTitreAriane(systeme?.nom);
+  const [page, setPage] = useState<{ cle: string; p?: Page; erreur?: 'introuvable' | 'erreur' }>();
   const [essai, setEssai] = useState(0);
-  const [plusDroit, setPlusDroit] = useState(false);
-  useTitreAriane(entete?.nom);
-
-  const base = `/api/systemes/${sid}`;
-  const charger = useCallback(() => appeler<Page>('GET', base), [base]);
-
-  // Another system's address: nothing of the previous one stays.
-  useEffect(() => {
-    setEntete(undefined);
-    setPlusDroit(false);
-  }, [sid]);
+  const cle = `${sid}/${type}`;
+  const lisible = systeme !== undefined && systeme.fiches !== undefined;
+  const connu = lisible && systeme.types.some((t) => t.type === type && t.active);
 
   useEffect(() => {
+    if (!connu) return;
     let actif = true;
-    setEtat('chargement');
-    charger().then(
-      (p) => {
-        if (!actif) return;
-        setEntete(p);
-        setEtat('ok');
-      },
-      (e: unknown) => {
-        if (actif) setEtat(e instanceof ErreurApi && e.statut === 404 ? 'introuvable' : 'erreur');
-      },
+    lire<Page>(`/api/systemes/${sid}?type=${encodeURIComponent(type!)}`).then(
+      (p) => actif && setPage({ cle, p }),
+      (e: unknown) => actif && setPage({ cle, erreur: e instanceof ErreurApi && e.statut === 404 ? 'introuvable' : 'erreur' }),
     );
     return () => {
       actif = false;
     };
-  }, [charger, essai]);
+  }, [connu, sid, type, cle, essai]);
 
   if (etat === 'introuvable') return <PageIntrouvable retour="systemes" />;
-  if (!entete) {
-    if (etat === 'erreur') return <ErreurChargement texte="Impossible de charger ce système." onReessayer={() => setEssai((n) => n + 1)} />;
-    return <ChargementListe texte="Chargement du système…" />;
-  }
-  const peutEcrire = entete.peutEcrire;
-  const types: TypeSysteme[] = entete.types.flatMap((t) => {
-    const m = entete.mots.find((x) => x.type === t.type);
-    return m ? [{ ...m, active: t.active }] : [];
-  });
-  const peutLireOutils = params.get('mode') !== 'joueur' && entete.mesUnivers.some((u) => u.role === 'mj');
-  const voitElements = entete.fiches !== undefined;
-  // The first tab the account may use, when the address names none (the admin with no link sees the sole « MJ du système »).
-  const surOutils = onglet === 'outils';
-  const surMJ = onglet === 'mj' || (!voitElements && !surOutils);
-  const surElements = onglet === 'elements' && voitElements;
-  const surTypes = !surOutils && !surMJ && !surElements;
-  if (surMJ && moi.etat === 'chargement') return <ChargementListe texte="Chargement du système…" />;
-  if (surMJ && !estAdmin) return <PageIntrouvable retour="systemes" />;
-  if (surOutils && !peutLireOutils) return <PageIntrouvable retour="systemes" />;
-
+  if (etat === 'erreur') return <ErreurChargement texte="Impossible de charger ce système." onReessayer={recharger} />;
+  if (!systeme) return <ChargementListe texte="Chargement du système…" />;
+  // The admin with no role reads no element; a type that is unknown or disabled is no page.
+  if (!connu) return <PageIntrouvable retour="systemes" />;
+  const lu = page?.cle === cle ? page : undefined;
+  if (lu?.erreur === 'introuvable') return <PageIntrouvable retour="systemes" />;
   return (
     <div className="page-liste page-systeme">
-      <div className="entete-sys">
-      <header className="tete-liste">
-        <span className="glyphe-type" aria-hidden="true">
-          <Dices size={20} strokeWidth={1.75} />
-        </span>
-        <h1 title={entete.nom}>{entete.nom}</h1>
-      </header>
-      <p className="sous-sys">
-        <span>Référentiel commun · utilisé par {entete.nbUnivers} univers</span>
-        {!peutEcrire && (
-          <Pastille sens="neutre" icone={Eye}>
-            Lecture seule
-          </Pastille>
-        )}
-      </p>
-      <div className="vos-univers">
-        <span>Dans vos univers</span>
-        <PucesUnivers univers={entete.mesUnivers} lien />
-      </div>
-      {peutLireOutils && <ResponsableSysteme key={sid} id={sid!} />}
-      </div>
-      {plusDroit && (
-        <div className="echec" role="alert">
-          {PLUS_DROIT}
-        </div>
+      <EnteteSysteme systeme={systeme} />
+      {lu?.erreur === 'erreur' ? (
+        <ErreurChargement texte="Impossible de charger les éléments." onReessayer={() => { setPage(undefined); setEssai((n) => n + 1); }} />
+      ) : !lu?.p ? (
+        <ChargementListe texte="Chargement des éléments…" />
+      ) : (
+        <OngletElements
+          systemeId={sid!}
+          type={type!}
+          types={typesDe(systeme)}
+          fiches={lu.p.fiches ?? []}
+          suite={Boolean(lu.p.suivant)}
+          peutEcrire={systeme.peutEcrire}
+        />
       )}
-      <div className="barre-outils">
-        <div role="tablist" className="onglets">
-          {voitElements && (
-            <button type="button" role="tab" aria-selected={surTypes} className={surTypes ? 'actif' : undefined}
-              onClick={() => setParams({}, { replace: true })}>Types de fiche</button>
-          )}
-          {voitElements && (
-            <button type="button" role="tab" aria-selected={surElements} className={surElements ? 'actif' : undefined}
-              onClick={() => setParams({ type: 'elements' }, { replace: true })}>Éléments</button>
-          )}
-          {peutLireOutils && <button type="button" role="tab" aria-selected={surOutils} className={surOutils ? 'actif' : undefined}
-            onClick={() => setParams({ type: 'outils' }, { replace: true })}>Outils</button>}
-          {estAdmin && <button type="button" role="tab" aria-selected={surMJ} className={surMJ ? 'actif' : undefined}
-            onClick={() => setParams({ type: 'mj' }, { replace: true })}>MJ du système</button>}
-        </div>
-      </div>
-      {surTypes && (
-        <div role="tabpanel">
-          <OngletTypesSysteme
-            systemeId={sid!}
-            systemeNom={entete.nom}
-            actifs={types}
-            nbUnivers={entete.nbUnivers}
-            peutEcrire={peutEcrire}
-            onChange={(t, active) =>
-              setEntete((h) => (h ? { ...h, types: h.types.map((x) => (x.type === t ? { ...x, active } : x)) } : h))
-            }
-            onDroitPerdu={() => {
-              setPlusDroit(true);
-              setEssai((n) => n + 1);
-            }}
-          />
-        </div>
-      )}
-      {surElements && (
-        <div role="tabpanel">
-          <OngletElements systemeId={sid!} types={types} fiches={entete.fiches ?? []} suite={Boolean(entete.suivant)} peutEcrire={peutEcrire} />
-        </div>
-      )}
-      {surMJ && <div role="tabpanel"><OngletMJSysteme key={sid} id={sid!} nom={entete.nom} /></div>}
-      {surOutils && <div role="tabpanel"><PanneauOutils key={sid} id={sid!} niveau="systeme" /></div>}
     </div>
   );
 }
 
-export default { chemin: '/systemes/:sid', composant: Systeme } satisfies Ecran;
+const typesDe = (systeme: SystemeComplet): TypeSysteme[] =>
+  systeme.types.flatMap((t) => {
+    const m = systeme.mots.find((x) => x.type === t.type);
+    return m ? [{ ...m, active: t.active }] : [];
+  });
+
+export default [
+  { chemin: '/systemes/:sid', composant: SystemeAtterrissage },
+  { chemin: '/systemes/:sid/types/:type', composant: SystemeType },
+] satisfies Ecran[];
