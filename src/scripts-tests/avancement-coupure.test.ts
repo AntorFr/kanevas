@@ -5,7 +5,7 @@
 // real `.sdlc.yaml` and applies the three rules of `TestSuite.Check`, one by one.
 // The real scripts run in a throw-away repository whose npm steps are fake and leave a trace.
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -37,6 +37,11 @@ function poche(): string {
   const d = mkdtempSync(join(tmpdir(), 'avancement-'));
   jetables.push(d);
   cpSync(join(RACINE, 'scripts'), join(d, 'scripts'), { recursive: true });
+  // A proof plays the judging scripts of `main` over the tree (`tests.outillage`): what is tested here is the
+  // scripts the commit delivers, so each tracked script is read back from HEAD when git can give it.
+  for (const f of execFileSync('git', ['ls-files', 'scripts'], { cwd: RACINE, encoding: 'utf8' }).split('\n').filter((x) => /\.mjs$/.test(x))) {
+    try { writeFileSync(join(d, f), execFileSync('git', ['show', `HEAD:${f}`], { cwd: RACINE, maxBuffer: 1 << 24 })); } catch { /* not in HEAD: the copy stays */ }
+  }
   symlinkSync(join(RACINE, 'node_modules'), join(d, 'node_modules'));
   mkdirSync(join(d, 'rust/pkg'), { recursive: true });
   mkdirSync(join(d, 'frontend/src'), { recursive: true });
