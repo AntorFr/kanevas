@@ -22,7 +22,7 @@ describe('ecrans_liste : déclaration', () => {
   });
   test('ecrans, fiche et local ne bougent pas', () => {
     assert.equal(cle('ecrans'), 'node scripts/tests-attestes.mjs --ecrans {base} --installe');
-    assert.equal(cle('fiche'), 'npm ci && node scripts/tests-attestes.mjs --fiche {base}');
+    assert.equal(cle('fiche'), 'npm ci && node scripts/tests-attestes.mjs --fiche {base} --faits {faits}');
     assert.equal(cle('local'), 'npm ci && node scripts/tests-attestes.mjs --local');
   });
 });
