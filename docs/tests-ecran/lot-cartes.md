@@ -3,7 +3,7 @@
 Inventory of the screen files of `src/e2e/` whose name starts with `galaxie-`, `cartes-`, `carte-`, `graphe-`, `relier-`, `relation-`, `relations-`, `bloc-`, `liees-`, `liens-`. Form and classes: [README](README.md).
 The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shared world they build is `src/routes/monde-lot-cartes.ts`, not a test file); the others were already there.
 
-**State of the lot.** 429 tests listed: 165 `affichage`, 86 `effet`, 178 `les deux`.
+**State of the lot.** 432 tests listed: 168 `affichage`, 86 `effet`, 178 `les deux`.
 - Decision `retiré`: the test is no more in `src/e2e/`; its door is green (replayed). These tests opened no browser: they read the API of a real server, and they run now on the app in-process.
 - Decision `allégé`: the effect expectations went to the door, the screen keeps what is displayed.
 - Decision `allégé` is also given, in the files lightened in pass 2 (`cartes-*`, `carte-illustree-ecran`, `galaxie-tenir-*`, `liens-ensemble-besoin`), to the `les deux` lines: the API reads of an effect (statuses, served background, filtered elements, leaks in a response, counts) are out; what stays is the visible result of the gesture and the client's own computation (keyboard/drag step, centre). The nine pure-API tests of `liens-ensemble-besoin` were removed (doors: `liens-lecture-besoin`, `liens-ecriture-besoin`, `liens-ecran-restantes`).
@@ -642,3 +642,6 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/galaxie-lieux-ecran.test.ts` | `E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joueuse un seul, le canvas aucune marque > la joueuse : un seul lieu, aucune trace du réservé ; un corps dont tous les éléments sont réservés n’a pas de section` | affichage | — | gardé |
 | `src/e2e/galaxie-lieux-ecran.test.ts` | `E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joueuse un seul, le canvas aucune marque > un corps sans élément n’a pas la section, pour le MJ comme pour la joueuse ; un lieu sans fiche reste un nom, sans lien` | affichage | — | gardé |
 | `src/e2e/galaxie-lieux-ecran.test.ts` | `E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joueuse un seul, le canvas aucune marque > à 390 px : la section tient dans le dialogue sans le faire déborder` | affichage | — | gardé |
+| `src/e2e/carte-systeme-atlas-format-ecran-besoin.test.ts` | `E-23 le format d’atlas à l’écran : étoile disparue et compagne > E-23 liste des corps : l’étoile disparue lit « Étoile disparue · … » à la place de son type, Alpha reste ordinaire` | affichage | — | gardé |
+| `src/e2e/carte-systeme-atlas-format-ecran-besoin.test.ts` | `E-23 le format d’atlas à l’écran : étoile disparue et compagne > E-23 liste des corps : deux étoiles ordinaires ne portent aucune mention « Étoile disparue », la compagne reste « Compagne · … »` | affichage | — | gardé |
+| `src/e2e/carte-systeme-atlas-format-ecran-besoin.test.ts` | `E-23 le format d’atlas à l’écran : étoile disparue et compagne > E-23 carte à deux étoiles dont une disparue : le canvas se dessine, sans erreur de page, à 1280 et à 390 px` | affichage | — | gardé |
