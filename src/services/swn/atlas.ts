@@ -312,7 +312,7 @@ function lunesDe(l: Lecteur, o: Obj, chemin: string): LuneAtlas[] {
 function lireZone(l: Lecteur, o: unknown, i: number, etoiles: Set<string>): ZoneAtlas | null {
   const base = `zones[${i}].`;
   if (!objet(o)) { l.refuser(`zones[${i}]`, 'zones', 'Une zone est un objet.'); return null; }
-  l.inconnues(o, ['cle', 'forme', 'nom', 'parametres', 'fiche', 'description', 'etoile'], base);
+  l.inconnues(o, ['cle', 'forme', 'nom', 'parametres', 'fiche', 'description', 'etoile', 'voile', 'lentille'], base);
   const cle = l.cle(o, base);
   let forme: 'anneau' | 'nuage' | null = null;
   if (o.forme === 'anneau' || o.forme === 'nuage') forme = o.forme;
@@ -320,10 +320,33 @@ function lireZone(l: Lecteur, o: unknown, i: number, etoiles: Set<string>): Zone
   let parametres: Obj = {};
   if (!objet(o.parametres)) l.refuser(`${base}parametres`, 'parametres', 'Les paramètres : un objet.');
   else if (forme) {
-    try {
-      parametres = JSON.parse(leCoeur().valider_formation(forme, JSON.stringify(o.parametres))) as Obj;
-    } catch (e) {
-      l.refuser(`${base}parametres`, 'parametres', e instanceof Error && e.message ? `Valeur refusée : ${e.message}` : 'Valeur refusée.');
+    // `voile` and `lentille` may sit on the zone or in `parametres` (same result); the core validates both.
+    const fusion: Obj = { ...o.parametres };
+    let ok = true;
+    for (const cleZone of ['voile', 'lentille'] as const) {
+      if (!present(o, cleZone)) continue;
+      try {
+        const seule = JSON.parse(leCoeur().valider_formation(forme, JSON.stringify({ [cleZone]: o[cleZone] }))) as Obj;
+        if (present(o.parametres, cleZone)) {
+          const autre = JSON.parse(leCoeur().valider_formation(forme, JSON.stringify({ [cleZone]: o.parametres[cleZone] }))) as Obj;
+          if (!memeJson(JSON.stringify(seule[cleZone]), autre[cleZone])) {
+            l.refuser(`${base}${cleZone}`, cleZone, `La clé ${cleZone} est dite deux fois, avec deux valeurs.`);
+            ok = false;
+            continue;
+          }
+        }
+        fusion[cleZone] = o[cleZone];
+      } catch (e) {
+        l.refuser(`${base}${cleZone}`, cleZone, e instanceof Error && e.message ? `Valeur refusée : ${e.message}` : 'Valeur refusée.');
+        ok = false;
+      }
+    }
+    if (ok) {
+      try {
+        parametres = JSON.parse(leCoeur().valider_formation(forme, JSON.stringify(fusion))) as Obj;
+      } catch (e) {
+        l.refuser(`${base}parametres`, 'parametres', e instanceof Error && e.message ? `Valeur refusée : ${e.message}` : 'Valeur refusée.');
+      }
     }
   }
   // No default here: a zone that does not say its star keeps the one its row holds (the main one at creation).
