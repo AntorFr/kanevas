@@ -11,15 +11,16 @@ deploiement:
 tests:
   installation: npm ci && npm run build:wasm
   fichiers: node scripts/rejouer-tests.mjs --fichiers {tests}
-  outillage: [scripts/tests-attestes.mjs, scripts/niveaux-tests.mjs, scripts/rejouer-tests.mjs, scripts/playwright.mjs]
-  commande: npm ci && node scripts/tests-attestes.mjs
+  outillage: [scripts/tests-attestes.mjs, scripts/niveaux-tests.mjs, scripts/avancement-tests.mjs, scripts/rejouer-tests.mjs, scripts/playwright.mjs]
+  commande: npm ci && node scripts/tests-attestes.mjs --faits {faits}
   local: npm ci && node scripts/tests-attestes.mjs --local
   ecrans: node scripts/tests-attestes.mjs --ecrans {base} --installe
   ecrans_liste: npm ci --ignore-scripts --loglevel=error >/dev/null && node scripts/niveaux-tests.mjs --liste ecrans {base}
   socle_liste: npm ci --ignore-scripts --loglevel=error >/dev/null && node scripts/niveaux-tests.mjs --liste socle {base}
   jouer: npm ci && node scripts/tests-attestes.mjs --jouer {fichiers}
-  fiche: npm ci && node scripts/tests-attestes.mjs --fiche {base}
+  fiche: npm ci && node scripts/tests-attestes.mjs --fiche {base} --faits {faits}
   rejouer: node scripts/rejouer-tests.mjs --rapport resultats.tap {tests} --installe
   rapport: resultats.tap
+  avancement: resultats-avancement.tap
   format: tap
   delai: 120m
