@@ -33,7 +33,7 @@ describe('declaration de l\'installation dans .sdlc.yaml', () => {
   test('outillage: ne nomme que les quatre scripts qui jugent (ni package.json, ni dossier, ni installation)', () => {
     assert.equal(
       ligne('outillage').trim(),
-      'outillage: [scripts/tests-attestes.mjs, scripts/niveaux-tests.mjs, scripts/rejouer-tests.mjs, scripts/playwright.mjs]',
+      'outillage: [scripts/tests-attestes.mjs, scripts/niveaux-tests.mjs, scripts/avancement-tests.mjs, scripts/rejouer-tests.mjs, scripts/playwright.mjs]',
     );
     assert.doesNotMatch(ligne('outillage'), /package|\/[,\]]|rust-wasm|copier-wasm/);
   });

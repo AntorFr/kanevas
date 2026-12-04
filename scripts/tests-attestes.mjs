@@ -9,12 +9,14 @@
 //   npm run tests:local                          # --local: no src/e2e/ file, no `build`, no Playwright
 //   npm run tests:ecrans -- <base>               # --ecrans <base>: only the screen tests chosen for <base>..HEAD
 //   npm run tests:attestes -- --jouer <liste>    # --jouer <path>: only the files listed there, one per line (empty list: build:wasm and typecheck only)
+//   --faits <path> (after the other arguments, not with --jouer): files already played, one per line, not played again; none left: `1..0`, no build
 //   --installe (after the other arguments): `tests.installation` already ran `build:wasm`; skip only that step
 //   npm run tests:fiche -- <base>                # --fiche <base>: the suite minus the screen tests not chosen
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
-import { isAbsolute, join, normalize } from 'node:path';
+import { dirname, isAbsolute, join, normalize } from 'node:path';
+import { enJeu, repartir } from './avancement-tests.mjs';
 import { choisirFichiers } from './niveaux-tests.mjs';
 import { assurerPlaywright } from './playwright.mjs';
 
@@ -34,6 +36,21 @@ const concurrence = iConc >= 0 ? Number(args[iConc + 1]) : Math.min(availablePar
 if (!Number.isSafeInteger(concurrence) || concurrence < 1) {
   console.error('--concurrence expects a positive integer.');
   process.exit(2);
+}
+
+// The report of an earlier run is never read as this one's (AD-avancement-2).
+repartir();
+
+// `--faits <path>`: files of an earlier attempt (missing or empty list: nothing removed, unknown names ignored).
+function lireFaits() {
+  const i = args.indexOf('--faits');
+  if (i < 0 || jouer) return new Set();
+  const chemin = args[i + 1];
+  if (!chemin || chemin.startsWith('--')) {
+    console.error('--faits expects the path of a list of files already played.');
+    process.exit(2);
+  }
+  try { return new Set(readFileSync(chemin, 'utf8').split('\n').map((l) => l.trim()).filter(Boolean)); } catch { return new Set(); }
 }
 
 // `--jouer <path>`: the files named by a list (one repository-relative `*.test.ts` of `src/` or
@@ -99,6 +116,16 @@ if (niveau) {
   }
 }
 
+const faits = lireFaits();
+if (faits.size && !jouer) {
+  fichiers = fichiers.filter((f) => !faits.has(f));
+  if (!fichiers.length) {
+    console.log('--faits: every chosen file was already played, nothing to play.');
+    writeFileSync(TAP, 'TAP version 13\n1..0\n');
+    process.exit(0);
+  }
+}
+
 if (!local && fichiers.some((f) => f.startsWith('src/e2e/'))) assurerPlaywright();
 
 console.log(`Test file concurrency: ${concurrence}${iConc < 0 ? ' (default)' : ' (--concurrence)'}. Harness startups run one at a time.`);
@@ -122,19 +149,51 @@ if (!fichiers.length) {
   process.exit(0);
 }
 
-const suite = spawnSync(
-  process.execPath,
-  [
-    '--import', 'tsx', '--test',
-    `--test-concurrency=${concurrence}`,
-    '--test-reporter=spec', '--test-reporter-destination=stdout',
-    '--test-reporter=tap', `--test-reporter-destination=${TAP}`,
-    ...fichiers,
-  ],
-  {
-    stdio: 'inherit',
-    // A fresh lock for each run: an interrupted suite cannot block the next one.
-    env: { ...process.env, KANEVAS_E2E_STARTUP_LOCK: join(mkdtempSync(join(tmpdir(), 'tests-attestes-')), 'startup.lock') },
-  },
-);
-process.exit(suite.status ?? 1);
+// One `node --test` per file (AD-avancement-3): the reporter of `avancement-tests.mjs` closes each
+// file's block in `resultats-avancement.tap`; `resultats.tap` gathers the files played here.
+const verrou = join(mkdtempSync(join(tmpdir(), 'tests-attestes-')), 'startup.lock');
+const sortie = [];
+let rouge = false;
+let suivant = 0;
+const rangs = new Map();
+await Promise.all(Array.from({ length: Math.min(concurrence, fichiers.length) }, async () => {
+  while (suivant < fichiers.length) {
+    const fichier = fichiers[suivant++];
+    const rang = suivant;
+    const tap = join(dirname(verrou), `${rang}.tap`);
+    enJeu(fichier);
+    const r = await new Promise((fin) => {
+      const enfant = spawn(process.execPath, [
+        '--import', 'tsx', '--test',
+        '--test-reporter=spec', '--test-reporter-destination=stdout',
+        '--test-reporter=tap', `--test-reporter-destination=${tap}`,
+        '--test-reporter=./scripts/avancement-tests.mjs', '--test-reporter-destination=stderr',
+        fichier,
+      ], {
+        env: { ...process.env, KANEVAS_E2E_STARTUP_LOCK: verrou, AVANCEMENT_FICHIER: fichier, AVANCEMENT_RANG: String(rang) },
+      });
+      let texte = '';
+      enfant.stdout.on('data', (d) => { texte += d; });
+      enfant.stderr.on('data', (d) => { texte += d; });
+      enfant.on('close', (code) => fin({ code, texte }));
+    });
+    process.stdout.write(r.texte);
+    if (r.code !== 0) rouge = true;
+    let corps = '';
+    try { corps = readFileSync(tap, 'utf8'); } catch { /* the child died before writing */ }
+    rangs.set(rang, corps);
+  }
+}));
+
+// The TAP of the files, in the order of the list, the top-level lines renumbered.
+let total = 0;
+const lignes = ['TAP version 13'];
+for (const [, corps] of [...rangs].sort((a, b) => a[0] - b[0])) {
+  for (const l of corps.split('\n')) {
+    if (/^TAP version|^1\.\./.test(l) || /^# (tests|suites|pass|fail|cancelled|skipped|todo|duration_ms)\b/.test(l) || l === '') continue;
+    lignes.push(/^(not )?ok \d+ /.test(l) ? l.replace(/^((?:not )?ok )\d+/, (_, p) => `${p}${++total}`) : l);
+  }
+}
+lignes.push(`1..${total}`);
+writeFileSync(TAP, `${lignes.join('\n')}\n`);
+process.exit(rouge ? 1 : 0);
