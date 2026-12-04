@@ -27,6 +27,8 @@ interface Element {
   globale: boolean;
   /** « Partout », « Là où l'outil … est activé », « Nulle part », or the chips of the imports. */
   actifDans: string | Cible[];
+  /** Added elements only: the universes it is imported into, and for whom. */
+  imports?: { univers: { id: string; nom: string }; visibilite: 'tous' | 'mj' }[];
   outils?: string[];
   cree: string | null;
   modifie: string | null;
@@ -54,13 +56,19 @@ const ORIGINES = [
 
 const dateLongue = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 
+/** An added, non global element lists its imports as chips; every other one keeps the sentence the API gives. */
+const cibles = (e: Element): Element['actifDans'] =>
+  e.origine === 'ajoute' && !e.globale && e.imports && e.imports.length > 0
+    ? e.imports.map((i) => ({ nom: i.univers.nom, pour: i.visibilite === 'mj' ? 'mj' : 'table' }) as Cible)
+    : e.actifDans;
+
 function ActifDans({ valeur }: { valeur: Element['actifDans'] }) {
   if (typeof valeur === 'string') return valeur === 'Nulle part' ? <span className="biblio-nulle-part">{valeur}</span> : <>{valeur}</>;
   const vues = valeur.slice(0, CHIPS_MAX);
   return (
     <span className="biblio-chips">
       {vues.map((c, i) => (
-        <Pastille key={i} sens={c.pour} icone={c.pour === 'mj' ? Lock : Eye}>
+        <Pastille key={i} sens={c.pour === 'mj' ? 'mj' : 'table'} icone={c.pour === 'mj' ? Lock : Eye}>
           {c.nom} · {c.pour === 'mj' ? 'MJ uniquement' : 'pour tous'}
         </Pastille>
       ))}
@@ -78,7 +86,7 @@ const COLONNES: Colonne<Element>[] = [
   { cle: 'sorte', entete: 'Sorte', cellule: (e) => <Pastille sens="neutre">{NOM_SORTE[e.sorte]}</Pastille> },
   { cle: 'origine', entete: 'Origine', cellule: (e) => <Origine e={e} /> },
   { cle: 'portee', entete: 'Portée', cellule: (e) => (e.globale ? 'Globale' : 'Non globale') },
-  { cle: 'actif', entete: 'Actif dans', cellule: (e) => <ActifDans valeur={e.actifDans} /> },
+  { cle: 'actif', entete: 'Actif dans', cellule: (e) => <ActifDans valeur={cibles(e)} /> },
 ];
 
 /** The body of the panel: the element read on its own (`GET /:id`), so a failure leaves the list as it is. */
@@ -111,7 +119,7 @@ function CorpsPanneau({ id }: { id: string }) {
       )}
       <section>
         <h3>Actif dans</h3>
-        <p><ActifDans valeur={e.actifDans} /></p>
+        <p><ActifDans valeur={cibles(e)} /></p>
       </section>
       <p className="biblio-dates">
         {e.origine === 'livre' || (!e.cree && !e.modifie)

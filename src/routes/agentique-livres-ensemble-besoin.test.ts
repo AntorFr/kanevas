@@ -77,8 +77,10 @@ test('route : l’administrateur reçoit base (livrée, globale, Partout) et Tra
   const w = await monde();
   const r = await w.app.inject({ method: 'GET', url: URL_LISTE, headers: w.h.admin });
   assert.equal(r.statusCode, 200);
-  const els = r.json().elements as any[];
+  const tous = r.json().elements as any[];
+  const els = tous.filter((e) => e.origine === 'livre');
   assert.equal(els.length, 2);
+  assert.equal(tous.length - els.length, 3, 'les trois skills ajoutées du bouchon');
   const base = els.find((e) => e.id === 'livre:base');
   assert.ok(base);
   assert.equal(base.sorte, 'instruction');
@@ -95,10 +97,39 @@ test('route : l’administrateur reçoit base (livrée, globale, Partout) et Tra
   await w.app.close();
 });
 
+test('bouchon : trois skills ajoutées dans Essai Kanka — pour tous, MJ uniquement, nulle part (E-39, AD-ajout-6)', async () => {
+  const w = await monde();
+  const els = (await w.app.inject({ method: 'GET', url: URL_LISTE, headers: w.h.admin })).json().elements as any[];
+  const ajoutes = els.filter((e) => e.origine === 'ajoute');
+  assert.deepEqual(ajoutes.map((e) => e.nom).sort(), ['Brouillon', 'Notes du MJ', 'Préparer une séance']);
+  for (const e of ajoutes) {
+    assert.equal(e.sorte, 'skill', e.nom);
+    assert.equal(e.globale, false, e.nom);
+  }
+  const par = (n: string) => ajoutes.find((e) => e.nom === n);
+  const seance = par('Préparer une séance');
+  assert.equal(seance.imports.length, 1);
+  assert.equal(seance.imports[0].univers.nom, 'Essai Kanka');
+  assert.equal(seance.imports[0].visibilite, 'tous');
+  assert.equal(seance.actifDans, 'Essai Kanka');
+  const notes = par('Notes du MJ');
+  assert.equal(notes.imports.length, 1);
+  assert.equal(notes.imports[0].univers.nom, 'Essai Kanka');
+  assert.equal(notes.imports[0].visibilite, 'mj');
+  const brouillon = par('Brouillon');
+  assert.deepEqual(brouillon.imports, []);
+  assert.equal(brouillon.actifDans, 'Nulle part');
+  // Never replayed twice: a second seeding leaves the library as it is.
+  assert.equal(semerBouchon(w.app.db), false);
+  const apres = (await w.app.inject({ method: 'GET', url: URL_LISTE, headers: w.h.admin })).json().elements as any[];
+  assert.equal(apres.length, els.length);
+  await w.app.close();
+});
+
 test('route : un élément livré n’a ni date de création ni de modification (jamais une date inventée)', async () => {
   const w = await monde();
   const els = (await w.app.inject({ method: 'GET', url: URL_LISTE, headers: w.h.admin })).json().elements as any[];
-  for (const e of els) {
+  for (const e of els.filter((x) => x.origine === 'livre')) {
     assert.equal(e.cree, null, e.nom);
     assert.equal(e.modifie, null, e.nom);
   }
@@ -147,7 +178,7 @@ test('route : aucune écriture n’existe (B-143, hors tranche) : POST, PATCH, D
     assert.ok(r.statusCode >= 400, `${method} ${url} -> ${r.statusCode}`);
   }
   const els = (await w.app.inject({ method: 'GET', url: URL_LISTE, headers: w.h.admin })).json().elements as any[];
-  assert.equal(els.length, 2);
+  assert.equal(els.length, 5, '2 livrés + 3 ajoutés du bouchon, rien de plus');
   await w.app.close();
 });
 
