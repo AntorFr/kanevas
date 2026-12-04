@@ -1,6 +1,7 @@
 import './tokens.css';
 import './ui.css';
 import './jetons.css';
+import './champ-pastilles.css';
 import './historique.css';
 
 export * from './composants';

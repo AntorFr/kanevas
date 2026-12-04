@@ -379,7 +379,7 @@ function Demo() {
         </Etat>
       </Groupe>
 
-      <Groupe id="d-champ-pastilles" titre="Champ à pastilles">
+      <Groupe id="d-champ-pastilles" titre="Saisie d’étiquettes">
         <Etat titre="Vide">
           <ChampPastilles etiquette="Étiquettes" valeurs={pastillesVide} onChange={setPastillesVide} max={20} longueurMax={40} quoi="étiquettes" />
         </Etat>
