@@ -50,23 +50,30 @@ async function essai(suffixe: (fid: number) => string) {
   return { fid, lea, modeJ };
 }
 
-for (const forme of ['id de la fiche', 'id de la fiche puis 0', 'un seul chiffre fixe 3']) {
-  test(`critère : station « Réservé au MJ » absente de la joueuse, clé visible terminée par ${forme}`, async () => {
-    const suf = forme === 'id de la fiche' ? (f: number) => String(f) : forme === 'un seul chiffre fixe 3' ? () => '3' : (f: number) => `${f}0`;
-    const { fid, lea, modeJ } = await essai(suf);
-    assert.equal(lea.statusCode, 200, lea.body);
-    assert.equal(modeJ.body, lea.body);
-    const j = lea.json();
-    assert.deepEqual(j.elements.map((e: any) => e.nom), ['Visible']);
-    assert.ok(!lea.body.includes('Oméga'));
-    assert.ok(!lea.body.includes('"reserve"'));
-    // le lien de fiche de la station n'apparaît nulle part comme clé non nulle
-    const liens: string[] = [];
-    const parcourir = (n: unknown, c: string): void => {
-      if (Array.isArray(n)) n.forEach((x, i) => parcourir(x, `${c}[${i}]`));
-      else if (n && typeof n === 'object') for (const [k, x] of Object.entries(n)) { if (/fiche/i.test(k) && x !== null) liens.push(`${c}.${k}`); parcourir(x, `${c}.${k}`); }
-    };
-    parcourir(j, '$');
-    assert.deepEqual(liens, [], `fiche ${fid}`);
-  });
+async function verifier(suffixe: (fid: number) => string) {
+  const { fid, lea, modeJ } = await essai(suffixe);
+  assert.equal(lea.statusCode, 200, lea.body);
+  assert.equal(modeJ.body, lea.body);
+  const j = lea.json();
+  assert.deepEqual(j.elements.map((e: any) => e.nom), ['Visible']);
+  assert.ok(!lea.body.includes('Oméga'));
+  assert.ok(!lea.body.includes('"reserve"'));
+  // le lien de fiche de la station n'apparaît nulle part comme clé non nulle
+  const liens: string[] = [];
+  const parcourir = (n: unknown, c: string): void => {
+    if (Array.isArray(n)) n.forEach((x, i) => parcourir(x, `${c}[${i}]`));
+    else if (n && typeof n === 'object') for (const [k, x] of Object.entries(n)) { if (/fiche/i.test(k) && x !== null) liens.push(`${c}.${k}`); parcourir(x, `${c}.${k}`); }
+  };
+  parcourir(j, '$');
+  assert.deepEqual(liens, [], `fiche ${fid}`);
 }
+
+test('critère : station « Réservé au MJ » absente de la joueuse, clé visible terminée par id de la fiche', async () => {
+  await verifier((f) => String(f));
+});
+test('critère : station « Réservé au MJ » absente de la joueuse, clé visible terminée par id de la fiche puis 0', async () => {
+  await verifier((f) => `${f}0`);
+});
+test('critère : station « Réservé au MJ » absente de la joueuse, clé visible terminée par un seul chiffre fixe 3', async () => {
+  await verifier(() => '3');
+});
