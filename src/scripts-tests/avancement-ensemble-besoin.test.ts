@@ -31,6 +31,11 @@ function poche(extra: Record<string, string> = {}): string {
   const d = mkdtempSync(join(tmpdir(), 'avancement-besoin-'));
   jetables.push(d);
   cpSync(join(RACINE, 'scripts'), join(d, 'scripts'), { recursive: true });
+  // A proof plays the judging scripts of `main` over the tree (`tests.outillage`): what is tested is the scripts the
+  // commit delivers, so each tracked script is read back from HEAD when git can give it.
+  for (const f of execFileSync('git', ['ls-files', 'scripts'], { cwd: RACINE, encoding: 'utf8' }).split('\n').filter((x) => /\.mjs$/.test(x))) {
+    try { writeFileSync(join(d, f), execFileSync('git', ['show', `HEAD:${f}`], { cwd: RACINE, maxBuffer: 1 << 24 })); } catch { /* not in HEAD: the copy stays */ }
+  }
   symlinkSync(join(RACINE, 'node_modules'), join(d, 'node_modules'));
   mkdirSync(join(d, 'rust/pkg'), { recursive: true });
   mkdirSync(join(d, 'frontend/src'), { recursive: true });
