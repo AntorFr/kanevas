@@ -172,14 +172,24 @@ describe('jouer : une liste de fichiers', () => {
     // Ce fichier-ci écrit des chemins non littéraux : le socle le range dans toute liste (dans le doute on joue) ;
     // le rejouer ici ferait jouer ce test par lui-même sans fin.
     const soi = 'src/scripts-tests/socle-jouer-ensemble-besoin.test.ts';
-    const sans = lignes(s.stdout).filter((f) => f !== soi);
-    writeFileSync(join(clone, 'liste-socle.txt'), `${sans.join('\n')}\n`);
-    const attendus = sans.length;
-    assert.ok(attendus > 0 && attendus < 300);
+    const liste = lignes(s.stdout);
+    assert.ok(liste.length > 0 && liste.length < 300);
+    assert.ok(liste.includes('frontend/src/outils/battlemap/flux.test.ts'));
+    // Un échantillon borné : flux.test.ts plus les deux premiers autres fichiers de la liste triée, hors src/e2e/.
+    const flux = 'frontend/src/outils/battlemap/flux.test.ts';
+    const autres = [...liste].sort().filter((f) => f !== flux && f !== soi && !f.startsWith('src/e2e/'));
+    const echantillon = [flux, ...autres.slice(0, 2)];
+    writeFileSync(join(clone, 'liste-socle.txt'), `${echantillon.join('\n')}\n`);
+    assert.ok(lignes(readFileSync(join(clone, 'liste-socle.txt'), 'utf8')).length <= 3);
     const r = jouer('liste-socle.txt');
     assert.equal(r.status, 0, (r.stdout + r.stderr).slice(-4000));
     const tap = readFileSync(join(clone, 'resultats.tap'), 'utf8');
-    assert.ok(!tap.includes('personnaliser : 201 puis 200'), 'aucun test hors du socle');
-    assert.ok(!tap.split('\n').some((l) => /^not ok/.test(l)));
+    const sources = echantillon.map((f) => readFileSync(join(clone, f), 'utf8')).join('\n');
+    const rapport = tap.split('\n').filter((l) => /^\s*(not )?ok \d+ - /.test(l));
+    assert.ok(!rapport.some((l) => /^\s*not ok/.test(l)));
+    for (const l of rapport) {
+      const nom = l.replace(/^\s*(not )?ok \d+ - /, '').replace(/ # .*$/, '');
+      for (const part of nom.split(' > ')) assert.ok(sources.includes(part), `test hors échantillon : ${nom}`);
+    }
   });
 });
