@@ -46,6 +46,7 @@ async function freePort(): Promise<number> {
 
 interface Serveur {
   base: string;
+  db: string;
   stop: () => void;
 }
 
@@ -76,6 +77,7 @@ async function demarrerSansVerrou(): Promise<Serveur> {
   }
   return {
     base,
+    db: join(dossier, 'kanevas.db'),
     stop: () => {
       child.kill('SIGKILL');
       rmSync(dossier, { recursive: true, force: true });
@@ -133,6 +135,33 @@ describe('E-39 sur le monde du bouchon : les skills ajoutées', { skip: raisonSa
       await page.getByText('Essai Kanka · MJ uniquement').nth(1).waitFor();
       for (const nom of [/^Ajouter/, /^Modifier/, /^Importer/, /^Supprimer/]) assert.equal(await page.getByRole('button', { name: nom }).count(), 0, String(nom));
       await capture(page, 'e39-bouchon-ajoutes');
+      // AD-sourcesys-4 / B-146: the seed's system import reads as a chip, with its universe count, and no gesture imports.
+      const rappel = lignes.filter({ hasText: 'Rappel du système' });
+      await rappel.getByText("Système d'essai — 2 univers · pour tous").waitFor();
+      await rappel.getByRole('button', { name: /Rappel du système/ }).click();
+      await page.getByRole('heading', { name: 'Actif dans' }).waitFor();
+      assert.equal(await page.getByText("Système d'essai — 2 univers · pour tous").count(), 2);
+      assert.equal(await page.getByRole('button', { name: /import/i }).count(), 0);
+      await capture(page, 'e39-bouchon-chip-systeme');
+      // The system's row goes (a bare one, universes detached first): the chip is gone after a reload, the element stays.
+      const Base = (await import('better-sqlite3')).default;
+      const base = new Base(s.db);
+      try {
+        base.pragma('foreign_keys = ON');
+        const sid = Number(base.prepare("INSERT INTO systemes_jeu (nom, cree_le) VALUES ('Système nu', '2026-01-01')").run().lastInsertRowid);
+        const eid = String((base.prepare("SELECT id FROM elements_agentiques WHERE nom = 'Rappel du système'").get() as { id: number }).id);
+        const put = await page.request.put(`/api/instance/agentique/elements/${eid}/imports/systemes/${sid}`, { data: { visibilite: 'mj' } });
+        assert.equal(put.status(), 201);
+        await page.reload();
+        await lignes.filter({ hasText: 'Rappel du système' }).getByText('Système nu — 0 univers · MJ uniquement').waitFor();
+        base.prepare('DELETE FROM systemes_jeu WHERE id = ?').run(sid);
+        await page.reload();
+        const apres = page.getByRole('table', { name: 'Éléments agentiques' }).locator('tbody tr').filter({ hasText: 'Rappel du système' });
+        await apres.getByText("Système d'essai — 2 univers · pour tous").waitFor();
+        assert.equal(await page.getByText('Système nu').count(), 0);
+      } finally {
+        base.close();
+      }
     } finally {
       s.stop();
     }
