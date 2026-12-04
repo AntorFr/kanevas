@@ -13,7 +13,7 @@ universes and linked from the universe settings; each element is a **real sheet*
 
 ```txt
 Dockerfile                        Single image: Fastify API + built frontend; a `wasm` stage compiles the Rust, no Rust at runtime
-rust/                             Cargo workspace (AD-rust-1): `modules/<name>/` one crate per Wasm module, `exemple` as a template, `coeur` the product crate (modules `generation`, `rendu` — the body illustrations —, `reglages` — the defaults, the validation and the merge of the generator's settings — and `edition`, the conversions and validations of the map writes); `pkg/` is generated and git-ignored
+rust/                             Cargo workspace (AD-rust-1): `modules/<name>/` one crate per Wasm module, `exemple` as a template, `battlemap-core` the battle map's crate, `coeur` the product crate (modules `generation`, `rendu` — the body illustrations —, `reglages` — the defaults, the validation and the merge of the generator's settings — and `edition`, the conversions and validations of the map writes); `pkg/` is generated and git-ignored
 src/wasm/, frontend/src/wasm/       Wasm loaders (server, browser) and their tests; see the « Rust / WebAssembly » section below
 scripts/rust-wasm.sh              `npm run build:wasm`: compiles each crate of `rust/modules/` to Wasm into `rust/pkg/<module>/`
 scripts/faux-setup-token.mjs        The stub's `claude setup-token` (copied into the image)
