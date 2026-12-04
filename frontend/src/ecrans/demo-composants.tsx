@@ -16,6 +16,7 @@ import {
   Case,
   Champ,
   ChampCouleur,
+  ChampPastilles,
   Curseur,
   Interrupteur,
   LigneConversion,
@@ -92,6 +93,9 @@ function Demo() {
   const [erreurCurseur, setErreurCurseur] = useState(false);
   const [secteur, setSecteur] = useState('#12abcd');
   const [applique, setApplique] = useState(0);
+  const [pastillesVide, setPastillesVide] = useState<string[]>([]);
+  const [pastillesPleines, setPastillesPleines] = useState<string[]>(['forêt', 'combat']);
+  const [pastillesRefus, setPastillesRefus] = useState<string[]>(['taverne', 'ville']);
 
   return (
     <div className="demo">
@@ -372,6 +376,21 @@ function Demo() {
           <ChampCouleur etiquette="Couleur de la faction" valeur={couleur} onChange={setCouleur} />
           <ChampCouleur etiquette="Couleur du secteur" valeur={secteur} onChange={setSecteur} />
           <ChampCouleur etiquette="Couleur libre" valeur="" onChange={() => {}} />
+        </Etat>
+      </Groupe>
+
+      <Groupe id="d-champ-pastilles" titre="Champ à pastilles">
+        <Etat titre="Vide">
+          <ChampPastilles etiquette="Étiquettes" valeurs={pastillesVide} onChange={setPastillesVide} max={20} longueurMax={40} quoi="étiquettes" />
+        </Etat>
+        <Etat titre="Avec pastilles et propositions">
+          <ChampPastilles etiquette="Étiquettes" valeurs={pastillesPleines} onChange={setPastillesPleines} max={20} longueurMax={40} quoi="étiquettes" propositions={['forêt', 'combat', 'ambiance', 'tempête']} />
+        </Etat>
+        <Etat titre="Refus d’une valeur (plafond de 2 : tapez une troisième)">
+          <ChampPastilles etiquette="Alias" valeurs={pastillesRefus} onChange={setPastillesRefus} max={2} longueurMax={40} quoi="alias" />
+        </Etat>
+        <Etat titre="Désactivé">
+          <ChampPastilles etiquette="Étiquettes" valeurs={['forêt', 'combat']} onChange={() => {}} max={20} longueurMax={40} quoi="étiquettes" disabled />
         </Etat>
       </Groupe>
 

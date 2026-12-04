@@ -29,6 +29,7 @@ export * from './pion-table';
 export * from './pastille-connexion';
 export * from './curseur';
 export * from './champ-couleur';
+export * from './champ-pastilles';
 export * from './liste-choix';
 export * from './barre-application';
 export * from './choix-segmente';
