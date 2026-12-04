@@ -111,7 +111,8 @@ export function elementsLivres(): ElementLivre[] {
 /**
  * The system text of a request, composed once (AD-agentique-3): the instruction `base` opens it as is, without a heading;
  * the other instructions follow under « Instructions », one line per name; then « Skills disponibles » (name and
- * description, never the body). Without any other element, it is `base` alone, byte for byte.
+ * description, never the body); then « Agents disponibles » (AD-agents-1: name and description, ordered by name without
+ * regard to case, never the body nor `outils`; no block, heading included, when the audience sees none). Without any other element, it is `base` alone, byte for byte.
  */
 export function compositionAssistant(db: Db, universId: number, audience: Audience): string {
   const actifs = elementsActifs(db, universId, audience);
@@ -122,6 +123,10 @@ export function compositionAssistant(db: Db, universId: number, audience: Audien
   if (base) blocs.push(base.contenu);
   if (autres.length > 0) blocs.push(['Instructions', ...autres.map((e) => `- ${e.nom} : ${e.contenu}`)].join('\n'));
   if (skills.length > 0) blocs.push(['Skills disponibles', ...skills.map((e) => `- ${e.nom} — ${e.description}`)].join('\n'));
+  const agents = actifs
+    .filter((e) => e.sorte === 'agent')
+    .sort((a, b) => a.nom.toLowerCase().localeCompare(b.nom.toLowerCase()) || (a.nom < b.nom ? -1 : a.nom > b.nom ? 1 : 0));
+  if (agents.length > 0) blocs.push(['Agents disponibles', ...agents.map((e) => `- ${e.nom} — ${e.description}`)].join('\n'));
   return blocs.join('\n\n');
 }
 
