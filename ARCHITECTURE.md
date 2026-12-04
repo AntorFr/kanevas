@@ -52,7 +52,7 @@ Maps and graphs (E-10, E-11) are built. `kanevas-monde` adds a proposed section 
   (`Cadre.tsx`, `Barre.tsx`) is shared by all screens; `/demo-composants` (stub mode only, 404 otherwise) shows the components (AD-92 for fonts and icons).
 - `src/services/systemes.ts`: catalogue, attach, create and attach, templates; editing
   a universe is in `src/services/univers.ts`; their routes are `src/routes/systemes.ts`
-  (AD-83 to AD-85, AD-94). Screens: E-14 (« Paramètres »), E-16 (« Systèmes de jeu », `ecrans/systemes.tsx`), E-15 (« Système de jeu », `/systemes/:sid`, `ecrans/systeme.tsx`; the old `/univers/:id/systeme` address redirects through `ecrans/systeme-ancien.tsx`) and the « Système de jeu » block of E-3.
+  (AD-83 to AD-85, AD-94). Screens: E-14 (« Paramètres »), E-16 (« Systèmes de jeu », `ecrans/systemes.tsx`), E-15 (« Système de jeu », a space browsed by the bar, no tabs: `ecrans/systeme.tsx` is the landing (rule `systeme-regles.ts`) and the list of a type at `/systemes/:sid/types/:type`, `ecrans/systeme-parametres.tsx` is `/systemes/:sid/parametres`, `ecrans/systeme-membres.tsx` is `/systemes/:sid/membres`, `systeme-contexte.tsx` reads `GET /api/systemes/:sid` once for the bar and the screens; the old `/univers/:id/systeme` address redirects through `ecrans/systeme-ancien.tsx`) and the « Système de jeu » block of E-3.
 - Instance administration: `src/services/instance.ts`, its routes `src/routes/instance.ts`
   (`/api/instance`, AD-86, AD-87) and screen E-5 (`frontend/src/ecrans/administration.tsx`).
 
