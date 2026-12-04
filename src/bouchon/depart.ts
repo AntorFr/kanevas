@@ -350,6 +350,13 @@ export function semerBouchon(db: Db): boolean {
       importerSkill(db, id.admin, seance.id, essai.id, 'tous');
       const notes = skill('Notes du MJ', 'Range les notes secrètes du MJ.', 'Classe les notes du MJ sans les révéler aux joueurs.');
       importerSkill(db, id.admin, notes.id, essai.id, 'mj');
+      // Two added agents (AD-agents-5): the GM-only one holds `creer_fiche`, the one for all only `chercher`.
+      const agent = (nom: string, description: string, contenu: string, outils: string[]) =>
+        ajouterSkill(db, id.admin, { sorte: 'agent', nom, description, contenu, outils, global: false });
+      const chef = agent('Chef de faction', 'Mène les factions et crée leurs fiches.', 'Tu mènes les factions du monde ; tu cherches et tu crées des fiches.', ['chercher', 'creer_fiche']);
+      importerSkill(db, id.admin, chef.id, essai.id, 'mj');
+      const veilleur = agent('Veilleur', 'Surveille le monde et retrouve les fiches.', 'Tu veilles sur le monde ; tu cherches des fiches, sans rien écrire.', ['chercher']);
+      importerSkill(db, id.admin, veilleur.id, essai.id, 'tous');
       skill('Brouillon', 'Un skill en cours d’écriture.', 'Brouillon de skill, pas encore ouvert à un univers.');
     } catch (e) {
       if (!/no such table/.test(String((e as Error).message))) throw e;

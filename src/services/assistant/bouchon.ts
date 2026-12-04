@@ -268,10 +268,39 @@ function regleDecors(a: Appel, message: string): string | Promise<string> | null
   return n === undefined ? null : decors(a, n);
 }
 
+/** « Crée une fiche « T » »: the nested turn of an agent holding `creer_fiche` (AD-agents-5). */
+async function creerUneFiche(a: Appel, titre: string): Promise<string> {
+  if (!a.a('creer_fiche')) return absent('creer_fiche');
+  const r = await a.faire('creer_fiche', { type: 'lieu', titre });
+  return r.ok ? `Fiche « ${(r.donnees as Donnees).titre} » créée.` : r.erreur;
+}
+
+/** « Demande à l'agent « N » : M » (AD-agents-5): the real tool, the nested answer as the reply. */
+async function demanderAgent(a: Appel, nom: string, demande: string): Promise<string> {
+  if (!a.a('demander_a_agent')) return absent('demander_a_agent');
+  const r = await a.faire('demander_a_agent', { nom, demande });
+  return r.ok ? String((r.donnees as Donnees).reponse) : r.erreur;
+}
+
 type Regle = { motif: RegExp; agir: (a: Appel, m: RegExpMatchArray, message: string) => string | Promise<string | null> | null };
 
 /** Ordered: the first rule whose keywords appear in the message wins (AD-78); a rule answering `null` passes. */
 const REGLES: Regle[] = [
+  {
+    // The nested turn of an agent (AD-agents-5): « panne » plays a transport failure that quotes a fake token.
+    motif: /^\s*panne/i,
+    agir: () => {
+      throw new ErreurTransport('Échec de transport : jeton sk-ant-oat01-FAUX-JETON-DU-BOUCHON refusé.');
+    },
+  },
+  {
+    motif: /^\s*demande [àa] l['’]agent «\s*(.+?)\s*»\s*:\s*(.+?)\s*$/is,
+    agir: (a, m) => demanderAgent(a, m[1]!, m[2]!),
+  },
+  {
+    motif: /cr[ée]e une fiche(?:\s*«\s*(.+?)\s*»|\s+(.+?))\s*[.!?]?\s*$/i,
+    agir: (a, m) => creerUneFiche(a, (m[1] ?? m[2]!).trim()),
+  },
   {
     // A journey question: the stub reads the delivered skill first (AD-agentique-4).
     motif: /trajet|itin[ée]raire/i,
