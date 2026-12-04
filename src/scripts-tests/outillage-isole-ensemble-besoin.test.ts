@@ -105,7 +105,10 @@ describe('outillage de test : une branche au manifeste différent de main', () =
     const apres = ['package.json', 'package-lock.json', 'scripts/rust-wasm.sh', 'scripts/copier-wasm.mjs'].map((f) => readFileSync(join(copie, f), 'utf8'));
     assert.deepEqual(apres, avant);
     assert.match(JSON.parse(avant[0]).dependencies.zod, /^\^4\.99\.0$/);
-    assert.equal(git('status', '--porcelain'), '');
+    // A judge that differs from the clone's HEAD (replay: judges come from main) shows up in the status; anything else must not.
+    const declares = liste(declarations().get('outillage') ?? '');
+    const chemins = git('status', '--porcelain').split('\n').filter(Boolean).map((l) => l.replace(/^\s*\S+\s+/, ''));
+    assert.deepEqual(chemins.filter((c) => !declares.includes(c)), []);
   });
 
   test('les_juges_poses_rendent_un_choix_valide_pour_ecrans_et_fiche_malgre_le_manifeste_different', () => {
