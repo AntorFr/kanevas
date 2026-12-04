@@ -12,7 +12,7 @@ import { after, before, describe, test } from 'node:test';
 
 const RACINE = resolve('.');
 const { NODE_TEST_CONTEXT: _ctx, ...ENV } = process.env;
-const QUATRE = ['scripts/tests-attestes.mjs', 'scripts/niveaux-tests.mjs', 'scripts/rejouer-tests.mjs', 'scripts/playwright.mjs'];
+const QUATRE = ['scripts/tests-attestes.mjs', 'scripts/niveaux-tests.mjs', 'scripts/avancement-tests.mjs', 'scripts/rejouer-tests.mjs', 'scripts/playwright.mjs'];
 
 function declarations(): Map<string, string> {
   const lignes = readFileSync(join(RACINE, '.sdlc.yaml'), 'utf8').split('\n');
@@ -42,9 +42,9 @@ describe('outillage de test : ce que .sdlc.yaml déclare', () => {
 
   test('les_quatre_niveaux_appellent_les_juges_directement_sans_npm_run', () => {
     const d = declarations();
-    assert.equal(d.get('commande'), 'npm ci && node scripts/tests-attestes.mjs');
+    assert.equal(d.get('commande'), 'npm ci && node scripts/tests-attestes.mjs --faits {faits}');
     assert.equal(d.get('local'), 'npm ci && node scripts/tests-attestes.mjs --local');
-    assert.equal(d.get('fiche'), 'npm ci && node scripts/tests-attestes.mjs --fiche {base}');
+    assert.equal(d.get('fiche'), 'npm ci && node scripts/tests-attestes.mjs --fiche {base} --faits {faits}');
     assert.equal(d.get('ecrans'), 'node scripts/tests-attestes.mjs --ecrans {base} --installe');
   });
 
@@ -105,7 +105,10 @@ describe('outillage de test : une branche au manifeste différent de main', () =
     const apres = ['package.json', 'package-lock.json', 'scripts/rust-wasm.sh', 'scripts/copier-wasm.mjs'].map((f) => readFileSync(join(copie, f), 'utf8'));
     assert.deepEqual(apres, avant);
     assert.match(JSON.parse(avant[0]).dependencies.zod, /^\^4\.99\.0$/);
-    assert.equal(git('status', '--porcelain'), '');
+    // Only the judges themselves may differ from the commit: a proof plays those of `main` over a tree whose branch changed them.
+    const poses = liste(declarations().get('outillage') ?? '');
+    const sales = git('status', '--porcelain').split('\n').filter(Boolean).map((l) => l.replace(/^\s*\S+\s+/, ''));
+    assert.deepEqual(sales.filter((f) => !poses.includes(f)), []);
   });
 
   test('les_juges_poses_rendent_un_choix_valide_pour_ecrans_et_fiche_malgre_le_manifeste_different', () => {

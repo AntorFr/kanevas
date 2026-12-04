@@ -17,3 +17,4 @@ rapport-tests.json
 resultats.tap
 rust/pkg/
 rust/target/
+resultats-avancement.tap
