@@ -2,10 +2,12 @@ import type { Readable } from 'node:stream';
 
 import type { Db } from '../db/db.js';
 import { attachmentsDir } from '../config/env.js';
-import { tirerCleSon } from './cles.js';
+import { changerCleSon, tirerCleSon } from './cles.js';
 import { cleFicheValide } from './cles-forme.js';
 import { exigerRole } from './droits.js';
 import { ErreurService, introuvable, refuse } from './erreurs.js';
+import { contenuPublic, rendreMarkdown } from './markdown.js';
+import { MAX_CONTENU_SECTION } from './sections.js';
 import { ecrire } from './historique.js';
 import { fichiersMaxMo, limiterFlux } from './reglages.js';
 import { abandonner, ecrireFlux, lireFichier, promouvoir, supprimerFichier } from './stockage.js';
@@ -56,6 +58,22 @@ export interface SonVue {
   visibilite: VisibiliteSon;
   /** Whether the sound is a row of the universe's own library (else it comes from its system's). */
   propre: boolean;
+  /** Generic tags of the common part: category → values, in the order of the categories and values. */
+  etiquettes: Record<string, string[]>;
+  /** Own tags of the library that decides for the reader, in alphabetical order. */
+  etiquettesPropres: string[];
+  /** The Notes of that library, rendered: a player's are those without GM blocks (AD-114). */
+  notesHtml: string;
+  /** The Notes source: only for a GM outside player mode who reads the sound in his own library, never for a player. */
+  notes?: string;
+}
+
+/** The refusal of a stale `version`: `son_modifie`, carrying the current common part. */
+export class ErreurSonModifie extends ErreurService {
+  constructor(readonly courant: SonVue) {
+    super('conflit', 'Ce son a été modifié entre-temps.', 'son_modifie');
+    this.name = 'ErreurSonModifie';
+  }
 }
 
 /** The refusal of a deposit whose identical sound the depositor already sees: carries its key. */
@@ -105,7 +123,7 @@ function ligneLue(
   universId: number,
   role: 'mj' | 'joueur',
   sonId: number,
-): { visibilite: VisibiliteSon; propre: boolean } | null {
+): LigneLue | null {
   const { propre, systeme } = bibliotheques(db, universId);
   const lire = db.prepare('SELECT visibilite FROM sons_bibliotheques WHERE son_id = ? AND univers_id = ?');
   const mj = role === 'mj' && !acteur.modeJoueur;
@@ -113,16 +131,28 @@ function ligneLue(
     if (id === null) continue;
     const l = lire.get(sonId, id) as { visibilite: VisibiliteSon } | undefined;
     if (!l) continue; // the system's row decides when there is one, else the universe's own
-    return mj || l.visibilite === 'joueurs' ? { visibilite: l.visibilite, propre: estPropre } : null;
+    return mj || l.visibilite === 'joueurs' ? { visibilite: l.visibilite, propre: estPropre, univers: id, mj } : null;
   }
   return null;
 }
 
-function vue(db: Db, s: LigneSon, l: { visibilite: VisibiliteSon; propre: boolean }): SonVue {
+interface LigneLue {
+  visibilite: VisibiliteSon;
+  propre: boolean;
+  /** The library whose row decides (its Notes and own tags are the ones shown). */
+  univers: number;
+  /** Reader is a GM outside player mode. */
+  mj: boolean;
+}
+
+function vue(db: Db, s: LigneSon, l: LigneLue): SonVue {
   const o = db.prepare('SELECT format, taille FROM sons_octets WHERE id = ?').get(s.octets_id) as {
     format: FormatAudio;
     taille: number;
   };
+  const n = db
+    .prepare('SELECT notes, notes_public FROM sons_bibliotheques WHERE son_id = ? AND univers_id = ?')
+    .get(s.id, l.univers) as { notes: string; notes_public: string } | undefined;
   return {
     cle: s.cle,
     nom: s.nom,
@@ -143,7 +173,42 @@ function vue(db: Db, s: LigneSon, l: { visibilite: VisibiliteSon; propre: boolea
     taille: o.taille,
     visibilite: l.visibilite,
     propre: l.propre,
+    etiquettes: etiquettesDe(db, s.id),
+    etiquettesPropres: (
+      db.prepare('SELECT tag FROM sons_tags_locaux WHERE son_id = ? AND univers_id = ? ORDER BY tag COLLATE NOCASE').all(s.id, l.univers) as {
+        tag: string;
+      }[]
+    ).map((r) => r.tag),
+    notesHtml: n ? rendreMarkdown(l.mj ? n.notes : n.notes_public, { nature: l.mj ? 'section' : undefined, reglagesImage: false }) : '',
+    ...(n && l.mj && l.propre ? { notes: n.notes } : {}),
   };
+}
+
+function etiquettesDe(db: Db, sonId: number): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  const rows = db
+    .prepare(
+      `SELECT c.nom AS categorie, v.nom AS valeur FROM sons_tags t
+       JOIN sons_valeurs v ON v.id = t.valeur_id JOIN sons_categories c ON c.id = v.categorie_id
+       WHERE t.son_id = ? ORDER BY c.position, v.position`,
+    )
+    .all(sonId) as { categorie: string; valeur: string }[];
+  for (const r of rows) (out[r.categorie] ??= []).push(r.valeur);
+  return out;
+}
+
+export interface CategorieSon {
+  nom: string;
+  valeurs: string[];
+}
+
+/** The generic categories and their values in their order; any account may read them. */
+export function lireCategoriesSons(db: Db): CategorieSon[] {
+  const out: CategorieSon[] = [];
+  const cats = db.prepare('SELECT id, nom FROM sons_categories ORDER BY position, id').all() as { id: number; nom: string }[];
+  const vals = db.prepare('SELECT nom FROM sons_valeurs WHERE categorie_id = ? ORDER BY position, id');
+  for (const c of cats) out.push({ nom: c.nom, valeurs: (vals.all(c.id) as { nom: string }[]).map((v) => v.nom) });
+  return out;
 }
 
 /** The sound of this key (current or former) as the reader reads it; unknown or unread are the same `introuvable`. */
@@ -165,20 +230,95 @@ export function lireSon(db: Db, acteur: Acteur, universId: number, cle: string):
   return vue(db, s, l);
 }
 
-/** Every sound of the universe's library and of its system's, as the reader reads them, by name. */
-export function listerSons(db: Db, acteur: Acteur, universId: number): SonVue[] {
+export interface FiltresSons {
+  /** Free text: the FTS indexes only deliver candidates (AD-63); a player's search never reaches the GM text of the Notes. */
+  texte?: string;
+  type?: TypeSon;
+  /** Generic tags: values of one category add up (OR), categories accumulate (AND). */
+  etiquettes?: Record<string, string[]>;
+  /** Own tags of the library that decides for the reader: the sound carries all of them. */
+  etiquettesPropres?: string[];
+  /** « Sans étiquette dans X »: the sound has no value in any of these categories. */
+  sansEtiquetteDans?: string[];
+  /** The `source` field, compared whole, without case. */
+  source?: string;
+  boucleSansCouture?: boolean;
+  /** GM only: a player's filter on it is ignored (it would tell what he may not read). */
+  ecoute?: boolean;
+  /** ISO date or instant: sounds deposited at or after it. */
+  depuis?: string;
+}
+
+/** FTS5 match expression from free text: each word quoted and prefixed, never the user's syntax. */
+function requeteFts(texte: string): string | null {
+  const mots = texte.normalize('NFC').match(/[\p{L}\p{N}]+/gu);
+  return mots ? mots.map((m) => `"${m}"*`).join(' ') : null;
+}
+
+function categorieInconnue(db: Db, nom: string): never {
+  void db;
+  throw invalide(`Catégorie d’étiquettes inconnue : ${nom}.`, undefined, 'etiquettes');
+}
+
+/**
+ * Every sound of the universe's library and of its system's, as the reader reads them, by name, narrowed by the
+ * filters. The only search of the sounds (AD-63).
+ */
+export function listerSons(db: Db, acteur: Acteur, universId: number, filtres: FiltresSons = {}): SonVue[] {
   const role = exigerRole(db, universId, acteur.compteId);
+  const mj = role === 'mj' && !acteur.modeJoueur;
   const { propre, systeme } = bibliotheques(db, universId);
+  if (filtres.type !== undefined) typeValide(filtres.type);
+  const categories = new Set((db.prepare('SELECT nom FROM sons_categories').all() as { nom: string }[]).map((c) => c.nom));
+  for (const nom of [...Object.keys(filtres.etiquettes ?? {}), ...(filtres.sansEtiquetteDans ?? [])]) {
+    if (!categories.has(nom)) categorieInconnue(db, nom);
+  }
+  let candidats: Set<number> | null = null;
+  if (filtres.texte !== undefined && filtres.texte.trim() !== '') {
+    const q = requeteFts(filtres.texte);
+    candidats = new Set();
+    if (q) {
+      for (const r of db.prepare('SELECT rowid AS id FROM recherche_sons WHERE recherche_sons MATCH ?').all(q) as { id: number }[]) {
+        candidats.add(r.id);
+      }
+      // The column is chosen by the role, here: a player's query is on `notes_public` and never sees `notes`.
+      const colonne = mj ? 'notes' : 'notes_public';
+      for (const r of db
+        .prepare(`SELECT son_id AS id FROM recherche_sons_notes WHERE recherche_sons_notes MATCH ? AND univers_id IN (?, ?)`)
+        .all(`${colonne} : (${q})`, propre, systeme ?? propre) as { id: number }[]) {
+        candidats.add(r.id);
+      }
+    }
+  }
   const ids = db
     .prepare(
       `SELECT DISTINCT s.* FROM sons s JOIN sons_bibliotheques b ON b.son_id = s.id
        WHERE b.univers_id IN (?, ?) ORDER BY s.nom COLLATE NOCASE, s.id`,
     )
     .all(propre, systeme ?? propre) as LigneSon[];
+  const propres = (filtres.etiquettesPropres ?? []).map((t) => t.trim().toLowerCase()).filter((t) => t !== '');
+  const depuis = filtres.depuis === undefined || filtres.depuis === '' ? null : filtres.depuis;
   const out: SonVue[] = [];
   for (const s of ids) {
+    if (candidats && !candidats.has(s.id)) continue;
+    if (filtres.type !== undefined && s.type !== filtres.type) continue;
+    if (filtres.source !== undefined && s.source.trim().toLowerCase() !== filtres.source.trim().toLowerCase()) continue;
+    if (filtres.boucleSansCouture !== undefined && (s.boucle_sans_couture === 1) !== filtres.boucleSansCouture) continue;
+    if (mj && filtres.ecoute !== undefined && (s.ecoute === 1) !== filtres.ecoute) continue;
+    if (depuis !== null && s.depose_le < depuis) continue;
     const l = ligneLue(db, acteur, universId, role, s.id);
-    if (l) out.push(vue(db, s, l));
+    if (!l) continue;
+    const v = vue(db, s, l);
+    let ok = true;
+    for (const [cat, valeurs] of Object.entries(filtres.etiquettes ?? {})) {
+      if (valeurs.length > 0 && !valeurs.some((x) => v.etiquettes[cat]?.includes(x))) ok = false;
+    }
+    for (const cat of filtres.sansEtiquetteDans ?? []) if ((v.etiquettes[cat] ?? []).length > 0) ok = false;
+    if (propres.length > 0) {
+      const miennes = v.etiquettesPropres.map((t) => t.toLowerCase());
+      if (!propres.every((t) => miennes.includes(t))) ok = false;
+    }
+    if (ok) out.push(v);
   }
   return out;
 }
@@ -313,7 +453,7 @@ export async function deposerSon(
     });
     await abandonner(ecrit.temporaire, racine); // gone already when promoted
     const s = db.prepare('SELECT * FROM sons WHERE id = ?').get(id) as LigneSon;
-    return vue(db, s, { visibilite, propre: true });
+    return vue(db, s, { visibilite, propre: true, univers: universId, mj: true });
   } catch (e) {
     await abandonner(ecrit.temporaire, racine);
     if (disque) supprimerFichier(disque, racine);
@@ -325,6 +465,8 @@ export interface ModificationSon {
   /** The `version` the editor read: a stale one is refused `son_modifie`. */
   version: number;
   nom?: string;
+  /** Another key: the former one keeps resolving (AD-146). */
+  cle?: string;
   type?: TypeSon;
   description?: string;
   source?: string;
@@ -333,6 +475,33 @@ export interface ModificationSon {
   adresse?: string;
   referenceOrigine?: string | null;
   boucleSansCouture?: boolean;
+  ecoute?: boolean;
+  prive?: boolean;
+  /** Generic tags, category → values: REPLACES the whole set of the sound. */
+  etiquettes?: Record<string, string[]>;
+}
+
+/** The ids of the values named by `etiquettes`; an unknown category or value is `invalide` (`champ: etiquettes`). */
+function valeursConnues(db: Db, etiquettes: unknown): number[] {
+  const mal = () => invalide('Étiquette inconnue.', undefined, 'etiquettes');
+  if (typeof etiquettes !== 'object' || etiquettes === null || Array.isArray(etiquettes)) throw mal();
+  const ids = new Set<number>();
+  const chercher = db.prepare(
+    `SELECT v.id FROM sons_valeurs v JOIN sons_categories c ON c.id = v.categorie_id WHERE c.nom = ? AND v.nom = ?`,
+  );
+  for (const [cat, valeurs] of Object.entries(etiquettes)) {
+    if (!Array.isArray(valeurs)) throw mal();
+    for (const v of valeurs) {
+      const r = typeof v === 'string' ? (chercher.get(cat, v) as { id: number } | undefined) : undefined;
+      if (!r) throw mal();
+      ids.add(r.id);
+    }
+  }
+  return [...ids];
+}
+
+function sonModifie(db: Db, s: LigneSon, l: LigneLue): ErreurSonModifie {
+  return new ErreurSonModifie(vue(db, db.prepare('SELECT * FROM sons WHERE id = ?').get(s.id) as LigneSon, l));
 }
 
 /** Rule 2, common part: a GM (outside player mode) of the universe that reads the sound. */
@@ -340,14 +509,14 @@ export function modifierSon(db: Db, acteur: Acteur, universId: number, cle: stri
   return ecrire(db, acteur.compteId, () => {
     const { s, l, role } = sonLu(db, acteur, universId, cle);
     if (role !== 'mj' || acteur.modeJoueur) throw refuse();
-    if (m.version !== s.version) {
-      throw new ErreurService('conflit', 'Ce son a été modifié entre-temps.', 'son_modifie');
-    }
+    if (m.version !== s.version) throw sonModifie(db, s, l);
     const nom = m.nom === undefined ? s.nom : nomValide(m.nom);
     const type = m.type === undefined ? s.type : typeValide(m.type);
+    const etiquettes = m.etiquettes === undefined ? null : valeursConnues(db, m.etiquettes);
+    if (m.cle !== undefined && m.cle !== s.cle) changerCleSon(db, s.id, m.cle);
     db.prepare(
       `UPDATE sons SET nom = ?, type = ?, description = ?, source = ?, auteur = ?, licence = ?, adresse = ?,
-         reference_origine = ?, boucle_sans_couture = ?, version = version + 1, modifie_le = ? WHERE id = ?`,
+         reference_origine = ?, boucle_sans_couture = ?, ecoute = ?, prive = ?, version = version + 1, modifie_le = ? WHERE id = ?`,
     ).run(
       nom,
       type,
@@ -358,9 +527,16 @@ export function modifierSon(db: Db, acteur: Acteur, universId: number, cle: stri
       m.adresse ?? s.adresse,
       m.referenceOrigine === undefined ? s.reference_origine : m.referenceOrigine,
       m.boucleSansCouture === undefined ? s.boucle_sans_couture : m.boucleSansCouture ? 1 : 0,
+      m.ecoute === undefined ? s.ecoute : m.ecoute ? 1 : 0,
+      m.prive === undefined ? s.prive : m.prive ? 1 : 0,
       new Date().toISOString(),
       s.id,
     );
+    if (etiquettes) {
+      db.prepare('DELETE FROM sons_tags WHERE son_id = ?').run(s.id);
+      const poser = db.prepare('INSERT INTO sons_tags (son_id, valeur_id) VALUES (?, ?)');
+      for (const id of etiquettes) poser.run(s.id, id);
+    }
     return vue(db, db.prepare('SELECT * FROM sons WHERE id = ?').get(s.id) as LigneSon, l);
   });
 }
@@ -374,24 +550,121 @@ function ecritureBibliotheque(db: Db, acteur: Acteur, universId: number, cle: st
   return { s, l };
 }
 
-/** Rule 2, library part: « Ouvert aux joueurs » / « MJ seul ». */
-export function modifierBibliotheque(
+export interface ModificationBibliotheque {
+  /** « Ouvert aux joueurs » (`joueurs`) / « MJ seul » (`mj`). */
+  visibilite?: VisibiliteSon;
+  /** Own tags: REPLACES the library's; trimmed, 1 to 40 characters, duplicates ignored. */
+  etiquettesPropres?: string[];
+  /** Notes in Markdown; the public copy is computed here (AD-114). */
+  notes?: string;
+}
+
+/** Rule 2, library part. No `version`: last write wins. */
+export function modifierBibliotheque(db: Db, acteur: Acteur, universId: number, cle: string, m: ModificationBibliotheque): SonVue {
+  if (m.visibilite !== undefined && m.visibilite !== 'joueurs' && m.visibilite !== 'mj') {
+    throw invalide('Visibilité inconnue.', undefined, 'visibilite');
+  }
+  let tags: string[] | null = null;
+  if (m.etiquettesPropres !== undefined) {
+    if (!Array.isArray(m.etiquettesPropres)) throw invalide('Étiquettes propres : une liste.', undefined, 'etiquettesPropres');
+    const vus = new Map<string, string>();
+    for (const t of m.etiquettesPropres) {
+      const n = typeof t === 'string' ? t.trim() : '';
+      if (n.length < 1 || n.length > 40) {
+        throw invalide('Une étiquette fait de 1 à 40 caractères.', undefined, 'etiquettesPropres');
+      }
+      if (!vus.has(n.toLowerCase())) vus.set(n.toLowerCase(), n);
+    }
+    tags = [...vus.values()];
+  }
+  if (m.notes !== undefined && (typeof m.notes !== 'string' || m.notes.length > MAX_CONTENU_SECTION)) {
+    throw invalide('Notes trop longues.', undefined, 'notes');
+  }
+  return ecrire(db, acteur.compteId, () => {
+    const { s } = ecritureBibliotheque(db, acteur, universId, cle);
+    if (m.visibilite !== undefined) {
+      db.prepare('UPDATE sons_bibliotheques SET visibilite = ? WHERE son_id = ? AND univers_id = ?').run(m.visibilite, s.id, universId);
+    }
+    if (m.notes !== undefined) {
+      db.prepare('UPDATE sons_bibliotheques SET notes = ?, notes_public = ? WHERE son_id = ? AND univers_id = ?').run(
+        m.notes,
+        contenuPublic(m.notes),
+        s.id,
+        universId,
+      );
+    }
+    if (tags) {
+      db.prepare('DELETE FROM sons_tags_locaux WHERE son_id = ? AND univers_id = ?').run(s.id, universId);
+      const poser = db.prepare('INSERT INTO sons_tags_locaux (son_id, univers_id, tag) VALUES (?, ?, ?)');
+      for (const t of tags) poser.run(s.id, universId, t);
+    }
+    const ligne = db.prepare('SELECT visibilite FROM sons_bibliotheques WHERE son_id = ? AND univers_id = ?').get(s.id, universId) as {
+      visibilite: VisibiliteSon;
+    };
+    return vue(db, s, { visibilite: ligne.visibilite, propre: true, univers: universId, mj: true });
+  });
+}
+
+export interface ResultatRemplacement {
+  /** `inchange`: the same bytes, nothing moved. */
+  resultat: 'remplace' | 'inchange';
+  son: SonVue;
+}
+
+/**
+ * Replaces the file of a sound (AD-sons-2): the same write path as the deposit. Name, key and tags stay, `version`
+ * advances, « Écouté » goes back to false; the former `sons_octets` row and file wait for the purge.
+ */
+export async function remplacerFichier(
   db: Db,
   acteur: Acteur,
   universId: number,
   cle: string,
-  m: { visibilite: VisibiliteSon },
-): SonVue {
-  if (m.visibilite !== 'joueurs' && m.visibilite !== 'mj') throw invalide('Visibilité inconnue.', undefined, 'visibilite');
-  return ecrire(db, acteur.compteId, () => {
-    const { s } = ecritureBibliotheque(db, acteur, universId, cle);
-    db.prepare('UPDATE sons_bibliotheques SET visibilite = ? WHERE son_id = ? AND univers_id = ?').run(
-      m.visibilite,
-      s.id,
-      universId,
-    );
-    return vue(db, s, { visibilite: m.visibilite, propre: true });
-  });
+  version: number,
+  flux: Readable | AsyncIterable<Buffer | Uint8Array>,
+  racine: string = attachmentsDir,
+): Promise<ResultatRemplacement> {
+  const avant = sonLu(db, acteur, universId, cle);
+  if (avant.role !== 'mj' || acteur.modeJoueur) throw refuse();
+  if (version !== avant.s.version) throw sonModifie(db, avant.s, avant.l);
+  const ecrit = await ecrireFlux(limiterFlux(flux, fichiersMaxMo(db)), racine);
+  let disque: string | null = null;
+  try {
+    if (ecrit.taille === 0) throw invalide('Le fichier est vide.', 'fichier_vide');
+    const format = formatAudio(ecrit.debut);
+    if (!format) throw invalide('Ce fichier n’est pas un son (MP3, OGG, FLAC, WAV ou M4A).', 'format_inconnu');
+    const resultat = ecrire(db, acteur.compteId, () => {
+      const { s, l, role } = sonLu(db, acteur, universId, cle);
+      if (role !== 'mj' || acteur.modeJoueur) throw refuse();
+      if (version !== s.version) throw sonModifie(db, s, l);
+      const actuel = db.prepare('SELECT empreinte FROM sons_octets WHERE id = ?').get(s.octets_id) as { empreinte: string };
+      if (actuel.empreinte === ecrit.empreinte) return { resultat: 'inchange' as const, id: s.id, l };
+      let octetsId: number;
+      const connu = db.prepare('SELECT id FROM sons_octets WHERE empreinte = ?').get(ecrit.empreinte) as { id: number } | undefined;
+      if (connu) octetsId = connu.id;
+      else {
+        disque = promouvoir(ecrit.temporaire, racine);
+        octetsId = Number(
+          db
+            .prepare('INSERT INTO sons_octets (empreinte, disque, taille, format) VALUES (?, ?, ?, ?)')
+            .run(ecrit.empreinte, disque, ecrit.taille, format).lastInsertRowid,
+        );
+      }
+      db.prepare('UPDATE sons SET octets_id = ?, ecoute = 0, version = version + 1, modifie_le = ? WHERE id = ?').run(
+        octetsId,
+        new Date().toISOString(),
+        s.id,
+      );
+      return { resultat: 'remplace' as const, id: s.id, l };
+    });
+    await abandonner(ecrit.temporaire, racine); // gone already when promoted
+    const s = db.prepare('SELECT * FROM sons WHERE id = ?').get(resultat.id) as LigneSon;
+    return { resultat: resultat.resultat, son: vue(db, s, resultat.l) };
+  } catch (e) {
+    await abandonner(ecrit.temporaire, racine);
+    if (disque) supprimerFichier(disque, racine);
+    throw e;
+  }
 }
 
 /** Rule 5: removes the sound from this library only; the sound, its file and its places stay (B-131). */
@@ -442,7 +715,7 @@ export function importerSon(db: Db, acteur: Acteur, universId: number, cle: stri
       'mj',
       new Date().toISOString(),
     );
-    return vue(db, s, { visibilite: 'mj', propre: true });
+    return vue(db, s, { visibilite: 'mj', propre: true, univers: universId, mj: true });
   });
 }
 
