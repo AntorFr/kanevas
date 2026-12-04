@@ -33,6 +33,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { FournisseurToasts } from '/src/ui/toast.tsx';
 import { BlocsParametres } from '/src/ecrans/systeme-parametres.tsx';
+import { EnteteSysteme } from '/src/ecrans/systeme/entete.tsx';
 import '/src/ui/tokens.css';
 import '/src/ui/ui.css';
 window.recharges = 0;
@@ -57,6 +58,9 @@ for (const [id, ecrit] of [['racine', true], ['lecture', false]]) {
     h(MemoryRouter, null, h(FournisseurToasts, null, h(BlocsParametres, { systeme: systeme(ecrit), mode: null, recharger: () => { window.recharges += 1; } }))),
   );
 }
+const sys = systeme(false);
+createRoot(document.getElementById('entete-avec')).render(h(MemoryRouter, null, h(EnteteSysteme, { systeme: sys })));
+createRoot(document.getElementById('entete-sans')).render(h(MemoryRouter, null, h(EnteteSysteme, { systeme: sys, sansLectureSeule: true })));
 window.pret = true;
 `;
 
@@ -87,7 +91,7 @@ describe('Paramètres d’un système : bloc « Types de fiche » (composant, DO
             s.middlewares.use(async (req, res, next) => {
               if (req.url !== '/essai.html') return next();
               res.setHeader('content-type', 'text/html');
-              res.end(await s.transformIndexHtml('/essai.html', '<!doctype html><html><head></head><body><div id="racine"></div><div id="lecture"></div><script type="module" src="/@id/__x00__essai-parametres.tsx"></script></body></html>'));
+              res.end(await s.transformIndexHtml('/essai.html', '<!doctype html><html><head></head><body><div id="racine"></div><div id="lecture"></div><div id="entete-avec"></div><div id="entete-sans"></div><script type="module" src="/@id/__x00__essai-parametres.tsx"></script></body></html>'));
             });
           },
         },
@@ -131,6 +135,23 @@ describe('Paramètres d’un système : bloc « Types de fiche » (composant, DO
     await p.getByText('L’action n’a pas abouti. Réessayez.').first().waitFor();
     assert.equal(await p.evaluate('window.recharges'), 0);
     assert.equal(await lieu.getAttribute('aria-checked'), 'false');
+    await p.close();
+  });
+
+  test('Paramètres : le bloc des types est titré « Types de fiche » ; sans univers rattaché, ni « Outils » ni « Responsable »', async () => {
+    const p = await page();
+    const r = p.locator('#racine');
+    await r.getByRole('heading', { name: 'Types de fiche', level: 2 }).waitFor();
+    assert.equal(await r.getByRole('heading', { name: 'Outils' }).count(), 0);
+    assert.equal(await r.getByText('Transférer la responsabilité').count(), 0);
+    await p.close();
+  });
+
+  test('l’en-tête : « Lecture seule » pour un lecteur, absente quand la page la déclare contradictoire (Membres)', async () => {
+    const p = await page();
+    assert.equal(await p.locator('#entete-avec').getByText('Lecture seule').count(), 1);
+    assert.equal(await p.locator('#entete-sans').getByText('Lecture seule').count(), 0);
+    await p.locator('#entete-sans').getByText('Référentiel commun · utilisé par 2 univers').waitFor();
     await p.close();
   });
 
