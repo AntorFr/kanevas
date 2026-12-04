@@ -8,7 +8,7 @@ export const peutLireOutils = (systeme: Pick<SystemeCompte, 'mesUnivers'>, mode:
   mode !== 'joueur' && systeme.mesUnivers.some((u) => u.role === 'mj');
 
 /** The page header of a system (E-15), above every page of its bar: name, common reference, read-only badge. */
-export function EnteteSysteme({ systeme }: { systeme: SystemeCompte }) {
+export function EnteteSysteme({ systeme, sansLectureSeule = false }: { systeme: SystemeCompte; sansLectureSeule?: boolean }) {
   return (
     <div className="entete-sys">
       <header className="tete-liste">
@@ -19,7 +19,7 @@ export function EnteteSysteme({ systeme }: { systeme: SystemeCompte }) {
       </header>
       <p className="sous-sys">
         <span>Référentiel commun · utilisé par {systeme.nbUnivers} univers</span>
-        {!systeme.peutEcrire && (
+        {!systeme.peutEcrire && !sansLectureSeule && (
           <Pastille sens="neutre" icone={Eye}>
             Lecture seule
           </Pastille>

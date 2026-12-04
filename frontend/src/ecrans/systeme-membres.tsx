@@ -21,7 +21,8 @@ function SystemeMembres() {
   if (!systeme) return <ChargementListe texte="Chargement du système…" />;
   return (
     <div className="page-liste page-systeme">
-      <EnteteSysteme systeme={systeme} />
+      <EnteteSysteme systeme={systeme} sansLectureSeule />
+      <h2>MJ du système</h2>
       <OngletMJSysteme key={systeme.id} id={String(systeme.id)} nom={systeme.nom} />
     </div>
   );
