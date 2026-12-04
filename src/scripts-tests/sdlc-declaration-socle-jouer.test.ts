@@ -43,7 +43,7 @@ describe('socle_liste et jouer : déclaration', () => {
   });
   test('les commandes de fichiers et d’outillage n’ont pas bougé', () => {
     assert.equal(cle('fichiers'), 'node scripts/rejouer-tests.mjs --fichiers {tests}');
-    assert.deepEqual([...outillage].sort(), ['scripts/niveaux-tests.mjs', 'scripts/playwright.mjs', 'scripts/rejouer-tests.mjs', 'scripts/tests-attestes.mjs']);
+    assert.deepEqual([...outillage].sort(), ['scripts/avancement-tests.mjs', 'scripts/niveaux-tests.mjs', 'scripts/playwright.mjs', 'scripts/rejouer-tests.mjs', 'scripts/tests-attestes.mjs']);
   });
 });
 
