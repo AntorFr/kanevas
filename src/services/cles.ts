@@ -42,6 +42,12 @@ export function tirerCleUnivers(db: Db, nom: string, id: number): string {
   return suffixer(baseCleUnivers(nom, id), CLE_UNIVERS_MAX, (c) => prise.get(c, c) !== undefined);
 }
 
+/** Key of a new sound, from its name, unique on the instance (current keys and former keys). */
+export function tirerCleSon(db: Db, nom: string): string {
+  const prise = db.prepare('SELECT 1 FROM sons WHERE cle = ? UNION ALL SELECT 1 FROM sons_cles_anciennes WHERE cle = ?');
+  return suffixer(slug(nom) || 'son', CLE_FICHE_MAX, (c) => prise.get(c, c) !== undefined);
+}
+
 // ---- change by a GM ----
 
 const cleInvalide = (message: string) => new ErreurService('invalide', message, undefined, 'cle');

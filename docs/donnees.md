@@ -292,7 +292,7 @@ sheet and role): an element's sheet is **in the same universe** as the map; an
 **illustrated** map carries elements with positions, a **graph** elements without positions; at most **100
 elements** per map (AD-72); only a GM outside Player mode creates a map, configures it (title,
 visibility), changes its background, places, moves or removes an element; a background is only an image of
-at most 25 MB (AD-69; *`kanevas-synchro`: the instance setting `fond_carte_max_mo`, AD-143*). Removing an element deletes its row, never the sheet.
+at most 25 MB (AD-69; *`kanevas-synchro`: the instance setting, now `fichiers_max_mo`, AD-143*). Removing an element deletes its row, never the sheet.
 
 Reading, evaluated for **the caller's account and mode** (AD-68): a map is readable if the
 account is a GM outside Player mode, or if it is visible. An element is returned if its sheet is readable
@@ -822,7 +822,7 @@ stored (AD-139).
   `sections.contenu_public`, AD-114), `version` (integer, +1 at each text write, AD-59's rule). No
   `[[…]]` link is active in a map's text: no row in `liens`. A map attaches to one sheet at most; a sheet has any number of maps.
 - `reglages_instance` (`cle` primary key, `valeur`, `modifie_le`, `modifie_par`): one row
-  `fond_carte_max_mo` (integer 1–500; absent = 75).
+  `fichiers_max_mo` (formerly `fond_carte_max_mo`; one limit for every file, `kanevas-sons-bibliotheque`) (integer 1–500; absent = 75).
 - `lots_import`: the counters gain the nature `cartes`.
 - Removed: `fiches.dernier_import`, `sections.dernier_import`, `sections.version_importee`,
   `fichiers.dernier_import` (the `campagnes` and `scenarios` tables that also had them are gone
@@ -961,7 +961,7 @@ Rules:
 3. The list `listerComptesRendus({campagneId})` returns the reports whose adventure is that one **or any descendant of it of type `aventure` that the caller reads** (reached through a chain of `aventure` sheets by `parent_id`, at any depth — the 50 levels of AD-115 cannot be exceeded; the walk tests the caller's read at each node, so a scenario the caller does not read brings nothing, nor does what is under it; an adventure under a sheet of another type is not a scenario); each line carries its own adventure (`campagneId`, `campagneNom`), from which the screen shows the scenario's name when it differs from the page's adventure. The deletion count of an adventure (AD-119) stays on direct reports. The filter is one for every reader of `listerComptesRendus({campagneId})` (the route `?campagne=`, E-9's block, E-13's list (through the route's filter, there is no screen filter); no assistant list calls it): all give the widened result with each line's own adventure; nothing else widens (the deletion count, the « Campagne » line of a report, the bilan).
 4. The import fingerprint of the header (AD-139) already holds `campagne_id` for a report: a change of adventure is a change of header.
 
-## `kanevas-sons` scope: the sound library (2026-11-27; migration 0053 and the following ones, numbered when each slice merges, AD-51)
+## `kanevas-sons` scope: the sound library (2026-11-27; migration 0060 for the first slice, the following ones numbered when each slice merges, AD-51)
 
 A library is **a universe or a system's space** (AD-151: a system's space is a hidden `univers` row), so one table of
 library parts serves the three levels; the global library is not stored, it is a query.
