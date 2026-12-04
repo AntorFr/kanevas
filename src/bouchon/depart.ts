@@ -17,6 +17,7 @@ import { ajouterSection, changerAudience, ecrireContenu, lireSection } from '../
 import { poserEtiquetage } from '../services/etiquettes.js';
 import { relierSection } from '../services/relations.js';
 import { creerCarte, ajouterElement } from '../services/cartes.js';
+import { ajouterElement as ajouterSkill, importerElement as importerSkill } from '../services/assistant/elements.js';
 import { changerStatutFiche, creerFiche, deplacerFiche, lireFiche, marquerDisparu } from '../services/fiches.js';
 import { creerCompteRendu } from '../services/comptes_rendus.js';
 import { ajouterTache } from '../services/preparation.js';
@@ -91,7 +92,7 @@ export function semerBouchon(db: Db): boolean {
       (c) => c.name === 'espace_systeme_id',
     );
     const element = (sid: number, acteur: number, type: string, noms: string[]) => {
-      if (!espaces) return; // a base held short of 0052: the migration creates the spaces, the elements come later
+      if (!espaces) return; // a base held short of 0056: the migration creates the spaces, the elements come later
       const espace = (db.prepare('SELECT id FROM univers WHERE espace_systeme_id = ?').get(sid) as { id: number }).id;
       db.prepare("INSERT OR IGNORE INTO membres (univers_id, compte_id, role) VALUES (?, ?, 'mj')").run(espace, acteur);
       for (const titre of noms) {
@@ -110,7 +111,7 @@ export function semerBouchon(db: Db): boolean {
     ]));
     elements.push(() => element(cof.id, id.antor, 'objet', ['Lame grise', 'Sceau de Val-Fortin']));
     // `kanevas-systemes-jeu-api-ecran`: a system attached to no universe, of which Antor is a GM (E-23, « Écriture »
-    // offered). Written with the elements: a base held short of 0052 has no space, hence no GM of a system.
+    // offered). Written with the elements: a base held short of 0056 has no space, hence no GM of a system.
     elements.push(() => {
       if (!espaces) return;
       const swn = creerSysteme(db, id.antor, { nom: 'Stars Without Number' });
@@ -339,6 +340,19 @@ export function semerBouchon(db: Db): boolean {
       creerCompteRendu(db, id.lea, lame.id, couronne.id, {
         titre: 'Séance 12', texte: 'La compagnie poursuit la piste du sceau brisé.',
       });
+    }
+    // Three added skills (AD-ajout-6), through the service writes: imported for all, for the GM only, never imported.
+    // A base migrated short of the library (the migration test) has no table yet: nothing to seed there.
+    try {
+      const skill = (nom: string, description: string, contenu: string) =>
+        ajouterSkill(db, id.admin, { sorte: 'skill', nom, description, contenu, global: false });
+      const seance = skill('Préparer une séance', 'Aide le MJ à préparer la prochaine séance.', 'Propose un plan de séance à partir des fiches lues.');
+      importerSkill(db, id.admin, seance.id, essai.id, 'tous');
+      const notes = skill('Notes du MJ', 'Range les notes secrètes du MJ.', 'Classe les notes du MJ sans les révéler aux joueurs.');
+      importerSkill(db, id.admin, notes.id, essai.id, 'mj');
+      skill('Brouillon', 'Un skill en cours d’écriture.', 'Brouillon de skill, pas encore ouvert à un univers.');
+    } catch (e) {
+      if (!/no such table/.test(String((e as Error).message))) throw e;
     }
     creerEspacesManquants(db);
     for (const ecrire of elements) ecrire();

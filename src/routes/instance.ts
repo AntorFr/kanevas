@@ -1,6 +1,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { ErreurConnexion } from '../services/assistant/connexion-claude.js';
+import { choisirAdaptateur } from '../services/images/index.js';
+import { ErreurConnexionCodex } from '../services/images/connexion-codex.js';
 import { disponibilite } from '../services/assistant/disponibilite.js';
 import { etatJeton } from '../services/assistant/jeton.js';
 import {
@@ -17,7 +19,47 @@ import {
 } from '../services/instance.js';
 import { fondCarteMaxMo, FOND_CARTE_MAX_MO_MAX, FOND_CARTE_MAX_MO_MIN, poserReglage } from '../services/reglages.js';
 import { ErreurService } from '../services/erreurs.js';
+import { z } from 'zod';
+import { listerElements, lireElement, vueElementAjoute } from '../services/assistant/bibliotheque.js';
+import {
+  ajouterElement,
+  importerElement,
+  modifierElement,
+  retirerElement,
+  retirerImport,
+} from '../services/assistant/elements.js';
 import { corpsAjout, corpsRole, idDeChemin } from './univers.js';
+
+const SORTE = z.enum(['instruction', 'skill', 'agent']);
+const CORPS_AJOUT = z.strictObject({
+  sorte: SORTE,
+  nom: z.string().optional(),
+  description: z.string().optional(),
+  contenu: z.string(),
+  outils: z.array(z.string()).nullable().optional(),
+  global: z.boolean().optional(),
+});
+const CORPS_MODIF = z.strictObject({
+  version: z.number().int(),
+  nom: z.string().optional(),
+  description: z.string().optional(),
+  contenu: z.string().optional(),
+  outils: z.array(z.string()).nullable().optional(),
+  global: z.boolean().optional(),
+});
+const CORPS_IMPORT = z.strictObject({ visibilite: z.enum(['tous', 'mj']) });
+
+/** A body outside its strict schema is `invalide` (400): an unknown field, a wrong type, a missing `visibilite`. */
+function lireCorps<T>(schema: z.ZodType<T>, request: FastifyRequest, detail = 'contenu_invalide'): T {
+  const r = schema.safeParse(request.body ?? {});
+  if (!r.success) throw new ErreurService('invalide', 'Requête invalide.', detail);
+  return r.data;
+}
+
+/** AD-ajout-3, -4: a delivered element is refused first, before any body validation. */
+function refuserLivre(id: string): void {
+  if (id.startsWith('livre:')) throw new ErreurService('refuse', 'Un élément livré ne se modifie pas.', 'element_livre');
+}
 
 /** Authelia group that makes an instance admin (B-6, AD-86). */
 export const GROUPE_ADMIN = 'parents';
@@ -78,6 +120,40 @@ export function registerInstanceRoutes(app: FastifyInstance) {
     await app.connexionClaude.annuler();
     return reply.code(204).send();
   });
+
+  // AD-codex-3: the image engine's connection (the file's date and the adapter's word, never the file).
+  const etatMoteur = (e: { connecte: boolean; connecteLe: string | null }) => ({ ...e, moteur: choisirAdaptateur().nom });
+  const refusCodex = (reply: FastifyReply, e: unknown) => {
+    if (!(e instanceof ErreurConnexionCodex)) throw e;
+    if (e.diagnostic) app.log.warn({ code: e.code, cause: e.diagnostic }, 'connexion Codex impossible');
+    return reply.code(e.code === 'connexion_expiree' ? 410 : 502).send({ message: e.message, code: e.code });
+  };
+
+  app.get('/api/instance/image/codex', async () => etatMoteur(app.connexionCodex.etat()));
+
+  app.post('/api/instance/image/codex/connexion', async (_request, reply) => {
+    try {
+      return reply.code(201).send(await app.connexionCodex.demarrer());
+    } catch (e) {
+      return refusCodex(reply, e);
+    }
+  });
+
+  app.get('/api/instance/image/codex/connexion/:connexionId', async (request, reply) => {
+    try {
+      const { connexionId } = request.params as { connexionId: string };
+      return { etat: app.connexionCodex.etatSession(connexionId) };
+    } catch (e) {
+      return refusCodex(reply, e);
+    }
+  });
+
+  app.delete('/api/instance/image/codex/connexion', async (_request, reply) => {
+    await app.connexionCodex.annuler();
+    return reply.code(204).send();
+  });
+
+  app.delete('/api/instance/image/codex', async () => etatMoteur(await app.connexionCodex.deconnecter()));
 
   // AD-143: the instance settings (admin only, by the hook above).
   app.get('/api/instance/reglages', async () => ({ fondCarteMaxMo: fondCarteMaxMo(app.db) }));
@@ -143,6 +219,44 @@ export function registerInstanceRoutes(app: FastifyInstance) {
   app.delete('/api/instance/systemes/:sid/membres/:compteId', async (request, reply) => {
     const p = request.params as { sid: string; compteId: string };
     retirerMJSysteme(app.db, acteur(request), idDeChemin(p.sid), idDeChemin(p.compteId));
+    return reply.code(204).send();
+  });
+
+  // AD-agentique-6/7: the library, read-only here; a non-administrator never reaches it (hook above).
+  app.get('/api/instance/agentique/elements', async () => ({ elements: listerElements(app.db) }));
+  app.get('/api/instance/agentique/elements/:id', async (request) =>
+    lireElement(app.db, (request.params as { id: string }).id),
+  );
+
+  // AD-agentique-7, AD-ajout-3, -4: the administrator's writes; the hook above answers anyone else like an unknown address.
+  app.post('/api/instance/agentique/elements', async (request, reply) => {
+    const e = ajouterElement(app.db, request.session!.id, lireCorps(CORPS_AJOUT, request));
+    return reply.code(201).send(vueElementAjoute(app.db, e.id));
+  });
+
+  app.patch('/api/instance/agentique/elements/:id', async (request) => {
+    const { id } = request.params as { id: string };
+    refuserLivre(id);
+    const e = modifierElement(app.db, request.session!.id, id, lireCorps(CORPS_MODIF, request));
+    return vueElementAjoute(app.db, e.id);
+  });
+
+  app.delete('/api/instance/agentique/elements/:id', async (request, reply) => {
+    retirerElement(app.db, (request.params as { id: string }).id);
+    return reply.code(204).send();
+  });
+
+  app.put('/api/instance/agentique/elements/:id/imports/univers/:uid', async (request, reply) => {
+    const p = request.params as { id: string; uid: string };
+    refuserLivre(p.id);
+    const { visibilite } = lireCorps(CORPS_IMPORT, request, 'visibilite_invalide');
+    const r = importerElement(app.db, request.session!.id, p.id, idDeChemin(p.uid), visibilite);
+    return reply.code(r.cree ? 201 : 200).send({ visibilite: r.visibilite });
+  });
+
+  app.delete('/api/instance/agentique/elements/:id/imports/univers/:uid', async (request, reply) => {
+    const p = request.params as { id: string; uid: string };
+    retirerImport(app.db, p.id, idDeChemin(p.uid));
     return reply.code(204).send();
   });
 }

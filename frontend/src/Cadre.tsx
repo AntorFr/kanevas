@@ -4,8 +4,8 @@ import { Link, Outlet, matchPath, useLocation, useNavigate } from 'react-router-
 
 import { useConnexionPerdue } from './api';
 import { Barre, Sceau, adresseUnivers, refUniversDeLAdresse, universDeRef } from './Barre';
-import { useUnivers, useVue, type AncetreAriane, type ModeVue } from './cadre-contexte';
-import { ITEMS_UNIVERS, itemsLore, type Item } from './items';
+import { useMoi, useUnivers, useVue, type AncetreAriane, type ModeVue } from './cadre-contexte';
+import { GROUPE_ADMIN, ITEMS_UNIVERS, itemsLore, type Item } from './items';
 import { ecranEnregistre } from './registre';
 import { iconeDuType, useTypes } from './types-contexte';
 import { Bandeau, Menu } from './ui';
@@ -43,9 +43,11 @@ function maillonsAncetres(racine: string, ancetres: AncetreAriane[], telephone: 
  * answers, then the last crumb it gave (a sheet's title). Outside a universe: « Mes univers »,
  * then « Créer un univers ».
  */
-export function maillons(pathname: string, nomUnivers: string | undefined, titre: string | undefined, dedans: boolean, section?: string, lore: Item[] = [], ancetres: AncetreAriane[] = [], telephone = false, bascule = false, adresse?: string | number): Maillon[] {
+export function maillons(pathname: string, nomUnivers: string | undefined, titre: string | undefined, dedans: boolean, section?: string, lore: Item[] = [], ancetres: AncetreAriane[] = [], telephone = false, bascule = false, adresse?: string | number, admin = false): Maillon[] {
   if (!dedans) {
     // E-5: the instance screen, not a universe's; its crumb says where it sits in the bar.
+    // Only the instance admin's crumb names the library: anyone else reads the trail of an unknown address.
+    if (admin && pathname === '/administration/bibliotheque') return [{ libelle: 'Instance', long: true }, { libelle: 'Administration', vers: '/administration' }, { libelle: 'Bibliothèque agentique' }];
     if (pathname === '/administration' || pathname.startsWith('/administration/')) {
       return [{ libelle: 'Instance' }, { libelle: 'Administration' }];
     }
@@ -107,6 +109,7 @@ function Ariane() {
   const telephone = useTelephoneAriane();
   const { pathname } = useLocation();
   const { univers } = useUnivers();
+  const moi = useMoi();
   const { titre, section, ancetres, bascule } = useVue();
   const navigate = useNavigate();
   const ref = refUniversDeLAdresse(pathname);
@@ -117,7 +120,7 @@ function Ariane() {
   const nom = lu ? lu.nom : univers.etat === 'chargement' ? '…' : undefined;
   const { types } = useTypes();
   const lore = itemsLore(types);
-  const liste = maillons(pathname, nom, titre, dedans, section, lore, ancetres, telephone, bascule, id ?? undefined);
+  const liste = maillons(pathname, nom, titre, dedans, section, lore, ancetres, telephone, bascule, id ?? undefined, moi.etat === 'ok' && moi.valeur.groups.includes(GROUPE_ADMIN));
   const typeDe = (t: string) => iconeDuType(types, t);
   const icones = dedans ? new Map([...ITEMS_UNIVERS, ...lore].map((i) => [i.libelle, i.icone])) : new Map();
   return (
