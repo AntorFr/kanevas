@@ -282,6 +282,15 @@ async function demanderAgent(a: Appel, nom: string, demande: string): Promise<st
   return r.ok ? String((r.donnees as Donnees).reponse) : r.erreur;
 }
 
+/** « Chercher X »: the one tool a read-only agent holds (AD-agents-5); lists the titles found. */
+async function chercherSeul(a: Appel, mots: string): Promise<string> {
+  if (!a.a('chercher')) return absent('chercher');
+  const r = await a.faire('chercher', { mots });
+  if (!r.ok) return r.erreur;
+  const titres = ((r.donnees as Donnees).fiches as Donnees[]).map((f) => f.titre);
+  return titres.length ? `Trouvé : ${titres.join(', ')}.` : INTROUVABLE;
+}
+
 type Regle = { motif: RegExp; agir: (a: Appel, m: RegExpMatchArray, message: string) => string | Promise<string | null> | null };
 
 /** Ordered: the first rule whose keywords appear in the message wins (AD-78); a rule answering `null` passes. */
@@ -301,6 +310,7 @@ const REGLES: Regle[] = [
     motif: /cr[ée]e une fiche(?:\s*«\s*(.+?)\s*»|\s+(.+?))\s*[.!?]?\s*$/i,
     agir: (a, m) => creerUneFiche(a, (m[1] ?? m[2]!).trim()),
   },
+  { motif: /^\s*chercher\s+(.+?)\s*[.!?]?\s*$/i, agir: (a, m) => chercherSeul(a, m[1]!) },
   {
     // A journey question: the stub reads the delivered skill first (AD-agentique-4).
     motif: /trajet|itin[ée]raire/i,

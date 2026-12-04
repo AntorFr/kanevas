@@ -326,6 +326,7 @@ test('bouchon · « Veilleur » répond à une recherche pour le MJ comme pour l
     const r = await b.dire(h, "demande à l'agent « Veilleur » : chercher Anse");
     assert.equal(r.reponse.includes(FIXE), false);
     assert.equal(r.reponse.includes('Introuvable.'), false);
+    assert.ok(r.reponse.startsWith('Trouvé : '), r.reponse);
   }
   await b.app.close();
 });
