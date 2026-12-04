@@ -411,7 +411,10 @@ An element is also importable into a game system, for every universe attached to
 ```
 curl -s -b /tmp/c -H 'content-type: application/json' -X PUT http://localhost:3055/api/instance/agentique/elements/<id>/imports/systemes/<sid> \
   -d '{"visibilite":"tous"}'   # same codes; an unknown system is « introuvable »; the wider of a system and a universe import wins
+curl -s -b /tmp/c http://localhost:3055/api/instance/agentique/elements   # every element id; an added one lists its `imports` (universes, with their ids) and `importsSysteme` (`systeme.id`, `nom`, `nbUnivers`, `visibilite`)
 ```
+
+Where the ids are read: the element's from that list (« Rappel du système » carries its system import in `importsSysteme`, which gives the system's `id`); the universes' from `GET /api/univers`. The module `essai` is the stub's trial module, active whenever `KANEVAS_STUB=1`, so the seeded « Système d'essai » (attached to « Éneria d'essai » and « Univers voisin ») is there on a fresh database. No gesture of the product deletes a system: to see the cascade, detach its universes (`rattacherSysteme` with `null`) and delete the `systemes_jeu` row directly in the database file with foreign keys on; the import and its chip are then gone, the element stays. The wider-wins rule is read in the assistant's prompt of a player of a universe attached to the system, not in `GET /elements`, which lists each import as written.
 
 `PATCH` takes the `version` read, `DELETE` withdraws the element and its imports. Any other account gets « Page introuvable. ».
 
