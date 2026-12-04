@@ -185,3 +185,93 @@ test("hors_synchro : voile et étoile d'une zone changés dans Kanevas puis chan
   assert.ok(x.json().refus.some((f: any) => f.chemin === 'zones[0]' || f.chemin === 'zones[0].etoile'), x.body);
   assert.equal(lignes(w), avant);
 });
+
+// Reopening (option A): voile and lentille may be said on the zone or in parametres, same result written in parametres.
+const VOILE = { couleur: '#aabbcc', force: 0.5 };
+const LENTILLE = { force: 1.5, couleur: '#ffffff' };
+const parametresDe = (w: any, cle: string) => JSON.parse(w.un('SELECT parametres p FROM swn_formations WHERE cle = ?', cle).p);
+
+test('voile et lentille sur la zone : écrits dans parametres, même résultat que la forme parametres, rejeu inchangé', async () => {
+  const sur = await monde();
+  const a: any = nouveau();
+  a.zones[1].parametres = { orbite: 5, heure: 2 };
+  a.zones[1].voile = VOILE;
+  a.zones[1].lentille = LENTILLE;
+  const r = await sur.put(a);
+  assert.equal(r.statusCode, 200, r.body);
+  assert.equal(r.json().appliquee, true, r.body);
+  const p = parametresDe(sur, 'nuage-un');
+  assert.deepEqual([p.voile, p.lentille], [VOILE, LENTILLE]);
+  const base = lignes(sur);
+  const r2 = await sur.put(a);
+  assert.equal(r2.json().appliquee, true, r2.body);
+  assert.equal(total(r2.json(), 'creees') + total(r2.json(), 'mises_a_jour') + total(r2.json(), 'refusees'), 0, r2.body);
+  assert.equal(lignes(sur), base);
+  // The parametres form, replayed over the rows written by the zone form: unchanged too.
+  const r3 = await sur.put(nouveau());
+  assert.equal(r3.json().appliquee, true, r3.body);
+  assert.equal(total(r3.json(), 'mises_a_jour') + total(r3.json(), 'refusees'), 0, r3.body);
+  assert.equal(lignes(sur), base);
+  // And the same bytes as the parametres form on a fresh base.
+  const dans = await monde();
+  assert.equal((await dans.put(nouveau())).json().appliquee, true);
+  assert.deepEqual(parametresDe(dans, 'nuage-un'), p);
+});
+
+test('voile de zone : force absente non écrite, valeur invalide refusée au chemin de la zone, rien écrit', async () => {
+  const w = await monde();
+  const a: any = nouveau();
+  a.zones[1].parametres = { orbite: 5, heure: 2 };
+  a.zones[1].voile = { couleur: '#112233' };
+  assert.equal((await w.put(a)).json().appliquee, true);
+  assert.equal(parametresDe(w, 'nuage-un').voile.couleur, '#112233');
+  // The default force is applied by the core on reading, never written.
+  assert.equal(parametresDe(w, 'nuage-un').voile.force, undefined);
+  const base = lignes(w);
+  const cas: Array<[(z: any) => void, string]> = [
+    [(z) => { z.voile = { couleur: '#112233', force: 1.1 }; }, 'zones[1].voile'],
+    [(z) => { z.voile = { couleur: '#12', force: 0.5 }; }, 'zones[1].voile'],
+    [(z) => { z.voile = 'rouge'; }, 'zones[1].voile'],
+    [(z) => { z.lentille = { force: 2.1 }; }, 'zones[1].lentille'],
+    [(z) => { z.voile = { couleur: '#112233', force: 0.5 }; z.parametres.voile = { couleur: '#445566', force: 0.5 }; }, 'zones[1].voile'],
+  ];
+  for (const [mut, chemin] of cas) {
+    const b: any = nouveau();
+    b.zones[1].parametres = { orbite: 5, heure: 2 };
+    mut(b.zones[1]);
+    const r = await w.put(b);
+    assert.equal(r.statusCode, 200, r.body);
+    assert.equal(r.json().appliquee, false, chemin);
+    assert.ok(r.json().refus.some((f: any) => f.chemin === chemin), `${chemin} : ${r.body}`);
+    assert.equal(lignes(w), base, chemin);
+  }
+});
+
+test('voile ou lentille sur un anneau : refusés au chemin de la clé, rien écrit', async () => {
+  const w = await monde();
+  assert.equal((await w.put(nouveau())).json().appliquee, true);
+  const base = lignes(w);
+  for (const cle of ['voile', 'lentille']) {
+    const a: any = nouveau();
+    a.zones[0][cle] = cle === 'voile' ? VOILE : LENTILLE;
+    const r = await w.put(a);
+    assert.equal(r.json().appliquee, false, cle);
+    assert.ok(r.json().refus.some((f: any) => f.chemin === `zones[0].${cle}`), `${cle} : ${r.body}`);
+    assert.equal(lignes(w), base, cle);
+  }
+});
+
+test('voile de zone changé après modification du MJ : hors_synchro, tout annulé', async () => {
+  const w = await monde();
+  const a: any = nouveau();
+  a.zones[1].parametres = { orbite: 5, heure: 2 };
+  a.zones[1].voile = VOILE;
+  assert.equal((await w.put(a)).json().appliquee, true);
+  w.app.db.prepare('UPDATE swn_formations SET version = version + 1 WHERE cle = ?').run('nuage-un');
+  const avant = lignes(w);
+  a.zones[1].voile = { couleur: '#445566', force: 0.2 };
+  const r = await w.put(a);
+  assert.equal(r.json().appliquee, false, r.body);
+  assert.ok(r.json().refus.some((f: any) => f.code === 'hors_synchro'), r.body);
+  assert.equal(lignes(w), avant);
+});
