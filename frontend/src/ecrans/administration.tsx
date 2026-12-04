@@ -1,3 +1,4 @@
+import { Library } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
@@ -8,6 +9,7 @@ import { ListeMembres, type Membre } from '../ListeMembres';
 import type { Ecran } from '../registre';
 import { JetonAssistant } from './administration/jeton-assistant';
 import { JetonsApi } from './administration/jetons-api';
+import { MoteurImages } from './administration/moteur-images';
 import { Limites } from './administration/limites';
 import { Bouton, Chargement, EtatVide, ErreurChargement, PageIntrouvable } from '../ui';
 import './ecrans.css';
@@ -116,15 +118,15 @@ function Administration() {
     </>
   );
 
-  if (univers.etat === 'chargement') return <>{entete}<Chargement texte="Chargement des univers…" /><Systemes /><JetonAssistant /><Limites /><JetonsApi /></>;
+  if (univers.etat === 'chargement') return <>{entete}<Chargement texte="Chargement des univers…" /><Systemes /><JetonAssistant /><MoteurImages /><Limites /><JetonsApi /></>;
   if (univers.etat === 'erreur') {
-    return <>{entete}<ErreurChargement texte="Impossible de charger les univers." onReessayer={recharger} /><Systemes /><JetonAssistant /><Limites /><JetonsApi /></>;
+    return <>{entete}<ErreurChargement texte="Impossible de charger les univers." onReessayer={recharger} /><Systemes /><JetonAssistant /><MoteurImages /><Limites /><JetonsApi /></>;
   }
   const liste = frais ?? univers.valeur;
   const choisi = selection === null ? undefined : liste.find((u) => u.id === selection);
   if (selection !== null && !choisi) return <PageIntrouvable />;
   if (liste.length === 0) {
-    return <>{entete}<div className="vide-pointille"><EtatVide titre="Aucun univers sur l’instance pour l’instant." /></div><Systemes /><JetonAssistant /><Limites /><JetonsApi /></>;
+    return <>{entete}<div className="vide-pointille"><EtatVide titre="Aucun univers sur l’instance pour l’instant." /></div><Systemes /><JetonAssistant /><MoteurImages /><Limites /><JetonsApi /></>;
   }
   // The selected universe stays visible even beyond the first page.
   const rang = choisi ? liste.indexOf(choisi) + 1 : 0;
@@ -149,6 +151,7 @@ function Administration() {
               </li>
             ))}
           </ul>
+          <Link className="lien-bibliotheque" to="/administration/bibliotheque"><Library size={14} strokeWidth={1.75} aria-hidden="true" />Bibliothèque agentique</Link>
           {visibles.length < liste.length && <Bouton onClick={() => setAffiches(visibles.length + PAGE)}>Charger la suite</Bouton>}
         </section>
         <section className="panneau">
@@ -164,7 +167,7 @@ function Administration() {
           )}
         </section>
       </div>
-      <Systemes /><JetonAssistant /><Limites /><JetonsApi />
+      <Systemes /><JetonAssistant /><MoteurImages /><Limites /><JetonsApi />
     </>
   );
 }

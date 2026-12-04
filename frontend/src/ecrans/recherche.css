@@ -6,17 +6,16 @@
 .saisie-recherche .champ { margin: 0; }
 .saisie-recherche .champ > .lib-champ { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
 .saisie-recherche input { padding-left: 34px; min-height: 34px; }
-.filtres-recherche { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-top: var(--e-3); }
+.filtres-recherche { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); margin-top: var(--e-3); }
 .pastille-filtre { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; max-width: 100%; padding: 0 var(--e-3); font: inherit; font-size: var(--t-13);
   color: var(--texte-2); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-pastille); cursor: pointer; }
 .pastille-filtre > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pastille-filtre.tirets { border-style: dashed; }
 .pastille-filtre.actif { color: var(--accent-texte); background: var(--accent-fond); border-color: var(--accent); }
 .pastille-filtre:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-/* On a phone the row of types scrolls inside itself, never the page. */
+/* On a phone the row of types wraps, never scrolls sideways; the system box goes on its own line. */
 @media (max-width: 760px) {
-  .filtres-recherche:not(.etiquettes) { flex-wrap: nowrap; overflow-x: auto; }
-  .filtres-recherche:not(.etiquettes) .pastille-filtre { flex: none; }
+  .filtres-recherche:not(.etiquettes) { flex-wrap: wrap; }
 }
 .note-recherche { margin-top: var(--e-5); color: var(--texte-3); }
 .vide-recherche { margin-top: 14px; padding: 28px; text-align: center; color: var(--texte-2); border: 1px dashed var(--bord-fort); border-radius: 12px; }

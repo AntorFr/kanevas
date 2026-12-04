@@ -130,11 +130,17 @@ describe('kanevas-import-recherche, E-17 en bouchon (B-37, B-52, P-12 étape 4)'
     const { ctx, page } = await connecte(browser, srv.base, 'Léa');
     await recherche(page, '?q=taverne');
     assert.match(await principal(page), /Le Pendu Joyeux/);
+    // Each wait below is a state that cannot precede the filter's result (pill pressed, address
+    // carrying its `type=`); « Le Pendu Joyeux » alone proves nothing, it is already shown under « Tous ».
     await pastille(page, 'Lieux').click();
+    await page.getByRole('button', { name: 'Lieux', exact: true }).and(page.locator('[aria-pressed="true"]')).waitFor();
+    await page.waitForURL(/[?&]type=/);
     await attendre(page);
     assert.match(await principal(page), /Le Pendu Joyeux/);
     await pastille(page, 'Personnages').click();
-    await attendre(page);
+    await page.getByRole('button', { name: 'Personnages', exact: true }).and(page.locator('[aria-pressed="true"]')).waitFor();
+    await page.waitForURL(/[?&]type=personnage/);
+    await page.getByText(AUCUNE).waitFor();
     assert.match(await principal(page), new RegExp(AUCUNE));
     await shot(page, 'lea-taverne');
     await ctx.close();
