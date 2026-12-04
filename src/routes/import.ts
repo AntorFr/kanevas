@@ -8,12 +8,16 @@ import { LONGUEUR_ALIAS, LONGUEUR_ETIQUETTE, MAX_ALIAS, MAX_ETIQUETTES } from '.
 import { MAX_CONTENU_SECTION } from '../services/sections.js';
 import { resoudreUnivers } from '../services/cles.js';
 import { ErreurService, introuvable } from '../services/erreurs.js';
-import { niveauEffectif, verifierJeton, type Jeton, type JetonRequete } from '../services/jetons.js';
+import { niveauEffectif, niveauSysteme, verifierJeton, type Jeton, type JetonRequete, type JetonSysteme } from '../services/jetons.js';
+import { enregistrerRoutesSystemes, optionsListe } from './import-systemes.js';
 import { cloreLot, lireLot, MAX_RAPPORT, ouvrirLot } from '../services/lots.js';
 import {
   appliquerCatalogueParJeton, apercuCatalogueParJeton, niveauDeRequete,
 } from '../services/import-catalogue.js';
 import { importerAtlasParJeton, importerGalaxieParJeton } from '../services/swn/import-galaxie-lot.js';
+import { importerConceptionsParJeton } from '../services/swn/import-conceptions-lot.js';
+import { OUTIL_VAISSEAUX } from '../services/swn/calcul-vaisseau.js';
+import { accessible, exigerOutil } from '../services/outils.js';
 import { listerGalaxiesImport } from '../services/swn/import-galaxie.js';
 import { OUTIL_GALAXIE } from '../services/swn/galaxies.js';
 import { lireContexteImport } from '../services/import.js';
@@ -41,7 +45,7 @@ declare module 'fastify' {
   }
   interface FastifyRequest {
     /** The verified API token of the import scope; never set elsewhere. */
-    jeton: JetonRequete | null;
+    jeton: JetonRequete | JetonSysteme | null;
   }
 }
 
@@ -55,6 +59,8 @@ export type PorteeImport = 'contenu' | 'outil' | 'ouverture' | 'lot';
 declare module 'fastify' {
   interface FastifyContextConfig {
     portee?: PorteeImport;
+    /** The tool a route of the `outil` scope carries when its address does not name it. */
+    outil?: string;
   }
 }
 
@@ -69,7 +75,9 @@ function porteeOuverte(portee: PorteeImport | undefined, jeton: Jeton, request: 
     }
     case 'outil': {
       const { module, outil } = request.params as { module?: string; outil?: string };
-      return jeton.outils.includes(`${module}/${outil}`);
+      // A route with no `:module/:outil` in its path names its tool in its config (AD-battlemap-api-2).
+      const cle = module === undefined && outil === undefined ? request.routeOptions.config?.outil : `${module}/${outil}`;
+      return typeof cle === 'string' && jeton.outils.includes(cle);
     }
     default: return false;
   }
@@ -125,7 +133,23 @@ export async function registerImportRoutes(app: FastifyInstance) {
       }
       // The universe of the address (AD-jetons-1): a key or an id; unknown, out of the token's reach or without
       // a current role for its account, it is the same 404. The level is that of the request, never stored.
-      const { id } = request.params as { id?: string };
+      const { id, sid } = request.params as { id?: string; sid?: string };
+      // The system door (AD-systemes-api-1, 2): `:sid` is digits only, the level is the token's row and the account's right now.
+      if (sid !== undefined) {
+        const systemeId = /^\d+$/.test(sid) && Number.isSafeInteger(Number(sid)) ? Number(sid) : -1;
+        const { niveau: pose, droit } = niveauSysteme(app.db, jeton, systemeId);
+        if (pose === 'aucun' || droit === null) throw introuvable();
+        const niveau = pose === 'ecriture' && droit === 'mj' ? 'ecriture' : 'lecture';
+        request.jeton = { ...jeton, systemeId, niveau };
+        if (pose === 'lecture' && request.method !== 'GET' && request.method !== 'HEAD') {
+          return reply.code(403).send({ message: 'Ce jeton est en lecture seule.', code: 'lecture_seule' });
+        }
+        // A write on a system belongs to no batch.
+        if ((request.query as { lot?: unknown }).lot !== undefined) {
+          throw new ErreurService('invalide', 'Un système ne se lit ni ne s\'écrit par un lot.', undefined, 'lot');
+        }
+        return;
+      }
       if (id === undefined) return;
       const univers = resoudreUnivers(app.db, id);
       if (!univers) throw introuvable();
@@ -137,8 +161,34 @@ export async function registerImportRoutes(app: FastifyInstance) {
       }
     });
 
-    const jetonDe = (request: FastifyRequest) => request.jeton!;
+    const jetonDe = (request: FastifyRequest) => request.jeton as JetonRequete;
     const entier = (v: string) => (/^\d+$/.test(v) ? Number(v) : -1);
+
+    // The system door lives under `/api/v1` only (AD-systemes-api-1): the alias gets nothing new.
+    enregistrerRoutesSystemes(scope, app);
+
+    // The battle map's tools by token (AD-battlemap-api-1): the screen's routes, registered once under `/api/v1` only (no alias). The
+    // token carries the tool (`config.outil`, `porteeOuverte`), then the tool must be usable by its account right now, else the 404 of an
+    // unregistered path (AD-battlemap-api-2). The acteur is the account itself: no player mode (AD-27).
+    const { enregistrerBattlemap } = await import('../outils/battlemap/routes.js');
+    await scope.register(async (porte) => {
+      porte.setErrorHandler((erreur: Error & { statusCode?: number }, request, reply) => {
+        if (erreur.statusCode === 413) {
+          return reply.code(413).send({ message: 'Ce fichier est trop volumineux (8 Mio au plus).', code: 'fichier_trop_gros' });
+        }
+        return scope.errorHandler(erreur as never, request, reply);
+      });
+      enregistrerBattlemap(porte, {
+        racine: '/api/v1/univers/:id/outils/battlemap',
+        garde: (cle) => async (request, reply) => {
+          const j = request.jeton as JetonRequete;
+          if (!accessible(app.db, { compteId: j.compteId }, j.universId, cle)) return reply.callNotFound();
+        },
+        acteur: (request) => ({ compteId: (request.jeton as JetonRequete).compteId }),
+        universId: (request) => (request.jeton as JetonRequete).universId,
+        jeton: true,
+      });
+    });
 
     // One registration, two prefixes: the alias keeps the existing import script running.
     for (const prefixe of PREFIXES) {
@@ -243,18 +293,7 @@ export async function registerImportRoutes(app: FastifyInstance) {
       // Reads of the sheets (B-80, B-81, AD-149): the account's rights; unreadable, unknown or foreign is one 404.
       scope.get(`${base}/fiches`, { config: { portee: 'contenu' } }, async (request) => {
         const j = jetonDe(request);
-        const q = request.query as { depuis?: unknown; apres?: unknown };
-        const options: { depuis?: string; apres?: number } = {};
-        if (q.depuis !== undefined) {
-          if (typeof q.depuis !== 'string') throw new ErreurService('invalide', '« depuis » doit être une date ISO 8601.', undefined, 'depuis');
-          options.depuis = q.depuis;
-        }
-        if (q.apres !== undefined) {
-          if (typeof q.apres !== 'string' || !estId(q.apres)) {
-            throw new ErreurService('invalide', '« apres » doit être un identifiant.', undefined, 'apres');
-          }
-          options.apres = Number(q.apres);
-        }
+        const options = optionsListe(request.query as Record<string, unknown>);
         return listerFichesApi(app.db, { compteId: j.compteId }, j.universId, options);
       });
 
@@ -457,6 +496,20 @@ export async function registerImportRoutes(app: FastifyInstance) {
         const { gid, cle } = request.params as { gid: string; cle: string };
         const { lot } = request.query as { lot?: unknown };
         return importerAtlasParJeton(app.db, jetonDe(request), lotDeRequete(lot), entier(gid), cle, request.body, app.horloge());
+      });
+
+      // The ship designs of the designer (I-1): the token carries `swn/vaisseaux`; a disabled tool answers like an unknown path.
+      scope.put(`${base}/outils/:module/:outil/conceptions`, {
+        config: { portee: 'outil' }, errorHandler: erreurFichier,
+      }, async (request, reply) => {
+        if (cleOutil(request) !== OUTIL_VAISSEAUX) return reply.callNotFound();
+        const j = jetonDe(request);
+        try { exigerOutil(app.db, { compteId: j.compteId }, j.universId, OUTIL_VAISSEAUX); } catch (e) {
+          if (e instanceof ErreurService && e.code === 'introuvable') return reply.callNotFound();
+          throw e;
+        }
+        const { lot } = request.query as { lot?: unknown };
+        return importerConceptionsParJeton(app.db, j, lotDeRequete(lot), request.body, app.horloge());
       });
 
       scope.post(`${base}/lots/:lid/clore`, { config: { portee: 'lot' } }, async (request) => {

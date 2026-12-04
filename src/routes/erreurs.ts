@@ -2,6 +2,8 @@ import type { FastifyInstance } from 'fastify';
 
 import { ErreurCatalogue } from '../services/catalogues.js';
 import { ErreurFondTropLourd } from '../services/cartes.js';
+import { ErreurFichierTropLourd } from '../services/reglages.js';
+import { ErreurSonExistant } from '../services/sons.js';
 import { ErreurService, type CodeErreur } from '../services/erreurs.js';
 
 const STATUT: Record<CodeErreur, number> = {
@@ -19,7 +21,7 @@ const STATUT: Record<CodeErreur, number> = {
 export function registerErreurs(app: FastifyInstance) {
   app.setErrorHandler((erreur, request, reply) => {
     if (erreur instanceof ErreurService) {
-      const corps: { message: string; code?: string; champ?: string; cause?: string; attendu?: string; recu?: unknown; limiteMo?: number } =
+      const corps: { message: string; code?: string; champ?: string; cause?: string; attendu?: string; recu?: unknown; limiteMo?: number; cle?: string } =
         { message: erreur.message };
       if (erreur instanceof ErreurCatalogue) {
         corps.cause = erreur.cause;
@@ -30,6 +32,8 @@ export function registerErreurs(app: FastifyInstance) {
         corps.champ = erreur.champ;
         corps.code ??= 'invalide';
       }
+      // The identical sound the caller already sees: its key rides with the refusal (rule 6).
+      if (erreur instanceof ErreurSonExistant) corps.cle = erreur.cle;
       let statut = STATUT[erreur.code];
       // Attachments: an empty file is a 400, a full section a 409 or 403 (B-24, AD-117); both carry their code.
       if (erreur.detail === 'fichier_vide') corps.code = erreur.detail;
@@ -39,6 +43,11 @@ export function registerErreurs(app: FastifyInstance) {
       if (erreur.detail === 'fond_trop_lourd') {
         statut = 413;
         if (erreur instanceof ErreurFondTropLourd) corps.limiteMo = erreur.limiteMo;
+      }
+      // A file over the instance limit (B-135): 413, carrying the limit in MB.
+      if (erreur.detail === 'fichier_trop_lourd') {
+        statut = 413;
+        if (erreur instanceof ErreurFichierTropLourd) corps.limiteMo = erreur.limiteMo;
       }
       // A stale fingerprint on an import write (AD-140): 412, where `section_modifiee` stays 409.
       if (erreur.detail === 'empreinte_perimee') statut = 412;

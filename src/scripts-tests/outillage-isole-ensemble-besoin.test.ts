@@ -53,7 +53,7 @@ describe('outillage de test : ce que .sdlc.yaml déclare', () => {
     assert.doesNotMatch(d.get('ecrans') ?? '', /npm/);
     assert.doesNotMatch(d.get('rejouer') ?? '', /npm/);
     assert.ok((d.get('ecrans') ?? '').indexOf('{base}') < (d.get('ecrans') ?? '').indexOf('--installe'));
-    assert.equal(d.get('rejouer'), 'node scripts/rejouer-tests.mjs {tests} --installe');
+    assert.equal(d.get('rejouer'), 'node scripts/rejouer-tests.mjs --rapport resultats.tap {tests} --installe');
   });
 
   test('les_cles_non_concernees_restent_celles_dhier', () => {
@@ -105,7 +105,9 @@ describe('outillage de test : une branche au manifeste différent de main', () =
     const apres = ['package.json', 'package-lock.json', 'scripts/rust-wasm.sh', 'scripts/copier-wasm.mjs'].map((f) => readFileSync(join(copie, f), 'utf8'));
     assert.deepEqual(apres, avant);
     assert.match(JSON.parse(avant[0]).dependencies.zod, /^\^4\.99\.0$/);
-    assert.equal(git('status', '--porcelain'), '');
+    // the judges themselves may differ from HEAD's (the overlay rewrites them): everything else must be untouched
+    const juges = liste(declarations().get('outillage') ?? '').map((c) => `:(exclude)${c}`);
+    assert.equal(git('status', '--porcelain', '--', '.', ...juges), '');
   });
 
   test('les_juges_poses_rendent_un_choix_valide_pour_ecrans_et_fiche_malgre_le_manifeste_different', () => {

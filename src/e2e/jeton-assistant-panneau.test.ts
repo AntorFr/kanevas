@@ -370,7 +370,8 @@ describe('E-5 panneau « Jeton de l\'assistant » (B-51, P-15)', { skip: raisonS
       await lim.waitFor();
       const hauts = await page.getByRole('region').evaluateAll((l) => l.map((n) => n.getAttribute('aria-label') ?? n.textContent?.slice(0, 20)));
       assert.ok(hauts.findIndex((x) => /Limites/.test(x ?? '')) > hauts.findIndex((x) => /Jeton de l/.test(x ?? '')), 'sous le jeton');
-      const champ = lim.getByLabel(/Taille maximale/);
+      const champ = lim.getByLabel('Taille maximale d’un fichier (Mo)', { exact: true });
+      await lim.getByText('S’applique aux prochains envois de sons, de fichiers et de fonds de carte ; les fichiers déjà posés restent.', { exact: true }).waitFor();
       assert.equal(await champ.inputValue(), '75');
       for (const v of ['0', '501', '']) {
         await champ.fill(v);
@@ -379,7 +380,7 @@ describe('E-5 panneau « Jeton de l\'assistant » (B-51, P-15)', { skip: raisonS
         assert.equal(await lim.getByText('Limite enregistrée.').count(), 0);
       }
       assert.equal((await page.request.fetch(`${s.base}/api/instance/reglages`)).status(), 200);
-      assert.equal(((await (await page.request.fetch(`${s.base}/api/instance/reglages`)).json()) as { fondCarteMaxMo: number }).fondCarteMaxMo, 75, 'refus : rien écrit');
+      assert.equal(((await (await page.request.fetch(`${s.base}/api/instance/reglages`)).json()) as { fichiersMaxMo: number }).fichiersMaxMo, 75, 'refus : rien écrit');
       await champ.fill('20');
       await lim.getByRole('button', { name: 'Enregistrer' }).click();
       await lim.getByText('Limite enregistrée.').waitFor();

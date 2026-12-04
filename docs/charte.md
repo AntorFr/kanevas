@@ -299,6 +299,8 @@ For each: **V** visual, **C** behavioural. All have the focus ring (2 px `--focu
   for « Secrète (MJ seul) », in `--accent` for the search filter « sous-lieux compris » and for the token permissions of E-23. `Case` takes an optional `detail` (kanevas-jeton-unique): a 12 px `--texte-3` line under the 13 px label, inside the `<label>` (clickable, part of the accessible name); without it the output is unchanged.
 - C: a visible label linked to the field; the error appears beneath in `--danger` with
   « Erreur : » before it, linked by `aria-describedby`; input is never lost on failure.
+- *Variants of the ship designer's « Visée » rows (`kanevas-concepteur-vaisseaux-cibles`, guardian's verdict, no new token or component):* the list form repeated once per installation of a modification line, labelled « Visée 1 », « Visée 2 » (« Visée » alone for one installation), options grouped by a native `optgroup`; the alert of a row (`.vx-alerte`, blocking or watch) sits **under the row it concerns** and is linked to its select by `aria-describedby` (`aria-invalid` alone is not enough); the muted help line (`.vx-sous` style, 12 px `--texte-3`) is the one shared muted line of the workshop.
+- *The workshop's numeric stepper `Equipage` and its two variants (`kanevas-concepteur-vaisseaux-mods-livre`, guardian's verdict, no new token or component):* `maximum` follows a value that may change (« Intégrées à la coque » takes the line's quantity; the value clamps down with it) and `minimum` (0 by default) lets a field be signed (« Modificateurs Int + Con », −10 to 10): the field is then a text input that accepts the typographic « − » (or a hyphen) and shows « − »; its refusal line reads « un nombre entier de −10 à 10 ». The label sits above, « sur n » beside the control; at 390 px they stack. Never a second `.vx-stepper` (the quantity's).
 
 **Navigation item.**
 - V: 30 px (40 on phones), radius `--rayon-item`, 16 px `--texte-3` icon and 13 px
@@ -548,6 +550,13 @@ Existing, taken as they are: `Interrupteur` for « Suivre le MJ » (floating pil
   line, lines separated by `--bord`; name 14 px `--texte`; the choice wraps under the name on a phone. C: one line = one
   radiogroup labelled by the universe name; a universe the account left keeps its line, followed by « (plus membre) » in `--texte-3`; a
   refusal (« Choisissez au moins un univers. ») in `--danger`, tied to the list by `aria-describedby`.
+- **`kanevas-systemes-jeu-api` — variants of the two above, no new component, no token (verdict of the design-system guardian, 2026-11-22).** *Liste d'accès*, used for the
+  block « Systèmes de jeu » of E-23: (1) the list takes **its own set of options per call** (« — » / « Lecture » / « Écriture » for a system, where `TOUS` is hard-wired to
+  « Lecture + écriture »); (2) a line carries `ecritureOfferte` (the third choice exists on that line only: two choices on a line where the account is a reader); (3) the suffix of a
+  line the account left is a prop (`libelleAbsent`: « (plus lecteur) » for a system, « (plus membre) » for a universe); (4) the role pill is passed by the caller (`Pastille`
+  `mj` / `table` with « MJ du système » / « Lecteur »; `PastilleRole` stays « MJ » / « Joueur »); (5) a refusal can be tied to **one line** (message under the line, `aria-describedby` on that
+  line's group) as well as to the whole list. Loading: two lines of the `.squelette` class; load error: the box's `.alerte` with a « Réessayer » `Bouton`. *Ligne de jeton*: the
+  accesses may be two lines, the second (« Systèmes : … ») in `--texte-3` 13 px. `liste-acces.tsx`, `choix-segmente.tsx`, `ligne-jeton.tsx` and `jetons.css` are the files concerned.
 - **Ligne de jeton** (`frontend/src/ui/ligne-jeton.tsx`, with `ListeJetons`; named object + meta + actions revealed on hover; class `ligne-jeton`, **not** `.jeton`, which is the relation-target pill
   of `ui.css`). V: frame `--rayon-panneau`, inner `--bord` line; line 60 px min, `--rayon-champ`, hover and focus-within `--surface-2`; icon disc
   28 px `--surface-2` (inactive: transparent, `--texte-3`); name 14 px 500 on one line, cut with a tooltip (inactive `--texte-2`); accesses 13 px
@@ -560,8 +569,10 @@ Existing, taken as they are: `Interrupteur` for « Suivre le MJ » (floating pil
   `aria-label` and a toast; never copied by itself.
 - **Pastille** gains the *sens* `accent` (`--accent-texte` on `--accent-fond`, icon and word): « Modifié par l'admin ». « Révoqué » and « Révoqué par l'admin » are
   `danger`, « Expiré » `neutre`. Contrast of `--danger` on `--danger-fond` and of `--accent-texte` on `--accent-fond` in a 22 px pill measured in both themes (`contraste.py`, § 5).
+- **Pastille « système »** (`kanevas-systemes-jeu-recherche`): the `neutre` *sens* with the icon `Dices` and the system's name marks an element of the game system on a result row (E-17) and a card (E-8); « Personnalisé » (`MarquePersonnalise`: `accent`, icon `Layers`) marks its copy. The filter « Masquer les éléments du système » is a checkbox, same spec as « sous-lieux compris » (a filter, never the `Interrupteur`, which is for saved settings). Empty filtered result: text in `--texte-2` and a ghost `Bouton` with `eye`. No token added.
 - **Fenêtre** (`Fenetre` in `frontend/src/ui/composants.tsx`) gains a *large* variant (560 px, scrolling inside itself) and a *locked* property (neither Esc nor the veil closes it while a value is
   shown — E-23).
+- **Customisation mark** (`kanevas-systemes-jeu-surcharge`, `MarquePersonnalise` under `frontend/src/ecrans/fiche/`, no new component of `ui/`): the `Pastille` of *sens* `accent` « Personnalisé » with a 12 px Lucide icon beside the sheet's title; the confirmations of a return or a detachment are `BoiteDialogue` danger with the 36 px icon pastille and a body that scrolls under 760 px; no new token.
 
 ## 5. Thresholds
 
