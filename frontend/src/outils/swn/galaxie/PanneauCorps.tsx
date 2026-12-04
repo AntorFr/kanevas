@@ -2,7 +2,7 @@ import { Minus, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { Alerte, Bouton, BoutonIcone, Fenetre } from '../../../ui';
+import { Alerte, Bouton, BoutonIcone, Fenetre, Pastille } from '../../../ui';
 import { chargerModule } from '../../../wasm/charger';
 import { COTE_FLOU, dessineurDuCoeur } from './carte-sprites';
 import { aspectDe, disposer, type Plan } from './carte-geometrie';
@@ -209,7 +209,7 @@ function Lieux({ astre, interieur }: { astre: AstreSysteme; interieur?: Interieu
       <h3 id={`lieux-${astre.cle}`}>Lieux</h3>
       <ul>
         {lieux.map(({ e, nom }) => (
-          <li key={e.cle}>{e.fiche ? <Link to={adresseFiche(place.universId, e.fiche.id)}>{nom}</Link> : nom}</li>
+          <li key={e.cle}>{e.fiche ? <Link to={adresseFiche(place.universId, e.fiche.id)}>{nom}</Link> : nom}{e.reserve && <> <Pastille sens="mj">MJ seul</Pastille></>}</li>
         ))}
       </ul>
     </section>
