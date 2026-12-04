@@ -4,11 +4,13 @@ import { rendreMarkdown } from '../markdown.js';
 import {
   elementsAjoutes,
   elementsLivres,
+  importsSysteme,
   importsUnivers,
   lireElementAjoute,
   ouEstActif,
   type ElementAjoute,
   type ElementLivre,
+  type ImportSysteme,
   type ImportUnivers,
   type SorteElement,
 } from './elements.js';
@@ -29,6 +31,8 @@ export interface VueElement {
   /** Added elements only (AD-ajout-5). */
   version?: number;
   imports?: ImportUnivers[];
+  /** Added elements only (AD-sourcesys-2): the imports into a game system, with its universe count. */
+  importsSysteme?: ImportSysteme[];
 }
 
 const vue = (db: Db, e: ElementLivre): VueElement => ({
@@ -57,10 +61,11 @@ const vueAjoute = (db: Db, e: ElementAjoute): VueElement => ({
   modifie: e.modifie_le,
   version: e.version,
   imports: importsUnivers(db, e.id),
+  importsSysteme: importsSysteme(db, e.id),
 });
 
 const ouEstActifAjoute = (db: Db, e: ElementAjoute): string => {
-  const noms = importsUnivers(db, e.id).map((i) => i.univers.nom);
+  const noms = [...importsSysteme(db, e.id).map((i) => i.systeme.nom), ...importsUnivers(db, e.id).map((i) => i.univers.nom)];
   return noms.length === 0 ? 'Nulle part' : noms.join(', ');
 };
 

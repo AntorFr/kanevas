@@ -313,6 +313,16 @@ export function semerBouchon(db: Db): boolean {
       const systeme = creerEtRattacherSysteme(db, id.antor, eneria.id, { nom: "Système d'essai" });
       const voisin = creerUnivers(db, id.antor, { nom: 'Univers voisin' });
       rattacherSysteme(db, id.antor, voisin.id, systeme.id);
+      // AD-sourcesys-4: the only system import of the seed; « Système d'essai » exists only with the `essai` module.
+      try {
+        const rappel = ajouterSkill(db, id.admin, {
+          sorte: 'skill', nom: 'Rappel du système', description: 'Rappelle aux tables les règles du système.',
+          contenu: 'Rappelle les règles du système de jeu quand la table les oublie.', global: false,
+        });
+        importerSkill(db, id.admin, rappel.id, { systeme: systeme.id }, 'tous');
+      } catch (e) {
+        if (!/no such table/.test(String((e as Error).message))) throw e;
+      }
       const ancien = creerUnivers(db, id.mira, { nom: 'Univers ancien' });
       const systemeAncien = creerSystemeAncienPourBouchon(db, 'Système ancien');
       rattacherSysteme(db, id.mira, ancien.id, systemeAncien.id);
