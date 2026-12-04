@@ -166,7 +166,20 @@ test('critère : la station « Réservé au MJ » est absente pour la joueuse et
   const j = lea.json();
   assert.deepEqual(j.elements.map((e: any) => e.nom), ['Visible']);
   assert.deepEqual(j.astres.map((a: any) => a.cle).sort(), ['etoile', 'mere']);
-  for (const interdit of ['Oméga', 'Station Oméga', String(fid) + '"', '"reserve"', '"secret"', 'versionSysteme']) assert.ok(!lea.body.includes(interdit), interdit);
+  for (const interdit of ['Oméga', 'Station Oméga', '"reserve"', '"secret"', 'versionSysteme']) assert.ok(!lea.body.includes(interdit), interdit);
+  // no non-null sheet link at any depth (`fiche: null` is legitimate); no value is compared to the sheet id
+  const liensDeFiche: string[] = [];
+  const parcourir = (n: unknown, chemin: string): void => {
+    if (Array.isArray(n)) n.forEach((x, i) => parcourir(x, `${chemin}[${i}]`));
+    else if (n && typeof n === 'object') {
+      for (const [k, x] of Object.entries(n)) {
+        if (/^fiche/i.test(k) && x !== null) liensDeFiche.push(`${chemin}.${k}`);
+        parcourir(x, `${chemin}.${k}`);
+      }
+    }
+  };
+  parcourir(j, '$');
+  assert.deepEqual(liensDeFiche, []);
   assert.ok(Object.keys(j).every((k) => !/compte|nombre|total|count|cache/i.test(k)), Object.keys(j).join());
   const elementRead = await w.req('lea', 'GET', `interieur/42/43/astres/mere/elements`);
   assert.equal(elementRead.statusCode, 403);
