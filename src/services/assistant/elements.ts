@@ -73,7 +73,8 @@ function enElement(l: LigneElement): ElementLivre {
 /**
  * What is active in a universe for an audience (AD-agentique-1), re-read at each call, never stored.
  * Delivered elements first, then the added ones (by id): global ones for everyone, imported ones for the audience the import
- * names; an element reached by several imports takes the widest (`tous`). Imports into a game system are not read yet.
+ * names; an element reached by several imports, of the universe or of its system (read from `univers.systeme_id` at each call,
+ * AD-sourcesys-1), takes the widest (`tous`).
  */
 export function elementsActifs(db: Db, universId: number, audience: Audience): ElementLivre[] {
   const livre = livres().filter((e) => e.portee === 'globale' || outilActif(db, universId, e.portee.outil));
@@ -81,9 +82,11 @@ export function elementsActifs(db: Db, universId: number, audience: Audience): E
     `SELECT ${COLONNES} FROM elements_agentiques e
      WHERE e.global = 1
         OR EXISTS (SELECT 1 FROM elements_agentiques_imports i
-                   WHERE i.element_id = e.id AND i.univers_id = ? AND (i.visibilite = 'tous' OR ? = 1))
+                   WHERE i.element_id = e.id AND (i.visibilite = 'tous' OR ? = 1)
+                     AND (i.univers_id = ?
+                          OR i.systeme_id = (SELECT systeme_id FROM univers WHERE id = ?)))
      ORDER BY e.id`,
-  ).all(universId, audience.mj ? 1 : 0) as LigneElement[];
+  ).all(audience.mj ? 1 : 0, universId, universId) as LigneElement[];
   return [...livre, ...lignes.map(enElement)];
 }
 
@@ -93,8 +96,11 @@ export function ouEstActif(db: Db, element: ElementLivre): string {
     if (element.ajoute.global) return 'Partout';
     const noms = db.prepare(
       `SELECT u.nom FROM elements_agentiques_imports i JOIN univers u ON u.id = i.univers_id
-       WHERE i.element_id = ? ORDER BY u.nom`,
-    ).all(element.ajoute.id) as { nom: string }[];
+       WHERE i.element_id = ?
+       UNION ALL
+       SELECT s.nom FROM elements_agentiques_imports i JOIN systemes_jeu s ON s.id = i.systeme_id
+       WHERE i.element_id = ? ORDER BY 1`,
+    ).all(element.ajoute.id, element.ajoute.id) as { nom: string }[];
     return noms.length === 0 ? 'Nulle part' : noms.map((n) => n.nom).join(', ');
   }
   if (element.portee === 'globale') return 'Partout';
@@ -148,6 +154,12 @@ export interface ElementAjoute {
   cree_le: string;
   modifie_le: string;
 }
+
+/** An import into a game system: the chip of E-39; `nbUnivers` counts the universes attached to it (AD-sourcesys-1). */
+export interface ImportSysteme { systeme: { id: number; nom: string; nbUnivers: number }; visibilite: Visibilite }
+
+/** Where an import goes: a universe (its id) or a game system. */
+export type CibleImport = number | { systeme: number };
 
 export interface ImportUnivers { univers: { id: number; nom: string }; visibilite: Visibilite }
 
@@ -305,27 +317,36 @@ export function retirerElement(db: Db, id: string): void {
   })();
 }
 
-/** Upsert of an import into a universe: `cree` tells a creation (201) from a change or a no-op (200). */
+/** The column and the id a target names; an unknown universe or system is `introuvable` (checked in the caller's transaction). */
+function cibleExistante(db: Db, cible: CibleImport): { colonne: 'univers_id' | 'systeme_id'; id: number } {
+  const systeme = typeof cible === 'object';
+  const id = systeme ? cible.systeme : cible;
+  const table = systeme ? 'systemes_jeu' : 'univers';
+  if (!Number.isInteger(id) || !db.prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id)) throw introuvable();
+  return { colonne: systeme ? 'systeme_id' : 'univers_id', id };
+}
+
+/** Upsert of an import into a universe or a system: `cree` tells a creation (201) from a change or a no-op (200). */
 export function importerElement(
   db: Db,
   compteId: number,
   id: string,
-  universId: number,
+  cible: CibleImport,
   visibilite: Visibilite,
 ): { cree: boolean; visibilite: Visibilite } {
   const n = idLigne(id);
   if (visibilite !== 'tous' && visibilite !== 'mj') throw refus('invalide', 'Visibilité inconnue.', 'visibilite_invalide');
   return db.transaction(() => {
     const l = ligne(db, n);
-    if (!db.prepare('SELECT 1 FROM univers WHERE id = ?').get(universId)) throw introuvable();
+    const { colonne, id: cibleId } = cibleExistante(db, cible);
     if (l.global === 1) throw refus('conflit', 'Un élément global n\u2019a pas d\u2019import.', 'element_global');
-    const existant = db.prepare('SELECT id, visibilite FROM elements_agentiques_imports WHERE element_id = ? AND univers_id = ?')
-      .get(n, universId) as { id: number; visibilite: Visibilite } | undefined;
+    const existant = db.prepare(`SELECT id, visibilite FROM elements_agentiques_imports WHERE element_id = ? AND ${colonne} = ?`)
+      .get(n, cibleId) as { id: number; visibilite: Visibilite } | undefined;
     const now = new Date().toISOString();
     if (!existant) {
       db.prepare(
-        'INSERT INTO elements_agentiques_imports (element_id, univers_id, visibilite, importe_le, importe_par) VALUES (?, ?, ?, ?, ?)',
-      ).run(n, universId, visibilite, now, compteId);
+        `INSERT INTO elements_agentiques_imports (element_id, ${colonne}, visibilite, importe_le, importe_par) VALUES (?, ?, ?, ?, ?)`,
+      ).run(n, cibleId, visibilite, now, compteId);
       return { cree: true, visibilite };
     }
     if (existant.visibilite !== visibilite) {
@@ -337,11 +358,13 @@ export function importerElement(
 }
 
 /** An import that does not exist is `introuvable`, never a silent success. */
-export function retirerImport(db: Db, id: string, universId: number): void {
+export function retirerImport(db: Db, id: string, cible: CibleImport): void {
   const n = idLigne(id);
   db.transaction(() => {
     ligne(db, n);
-    const r = db.prepare('DELETE FROM elements_agentiques_imports WHERE element_id = ? AND univers_id = ?').run(n, universId);
+    const colonne = typeof cible === 'object' ? 'systeme_id' : 'univers_id';
+    const cibleId = typeof cible === 'object' ? cible.systeme : cible;
+    const r = db.prepare(`DELETE FROM elements_agentiques_imports WHERE element_id = ? AND ${colonne} = ?`).run(n, cibleId);
     if (r.changes === 0) throw introuvable();
   })();
 }
@@ -362,4 +385,17 @@ export function importsUnivers(db: Db, id: string): ImportUnivers[] {
     `SELECT u.id AS uid, u.nom AS nom, i.visibilite AS visibilite FROM elements_agentiques_imports i
      JOIN univers u ON u.id = i.univers_id WHERE i.element_id = ? ORDER BY u.nom`,
   ).all(n) as { uid: number; nom: string; visibilite: Visibilite }[]).map((r) => ({ univers: { id: r.uid, nom: r.nom }, visibilite: r.visibilite }));
+}
+
+/** The system imports of an added element, with the count of universes attached to each (AD-sourcesys-1). */
+export function importsSysteme(db: Db, id: string): ImportSysteme[] {
+  const n = idLigne(id);
+  ligne(db, n);
+  return (db.prepare(
+    `SELECT s.id AS sid, s.nom AS nom, i.visibilite AS visibilite,
+            (SELECT COUNT(*) FROM univers u WHERE u.systeme_id = s.id) AS nb
+     FROM elements_agentiques_imports i JOIN systemes_jeu s ON s.id = i.systeme_id
+     WHERE i.element_id = ? ORDER BY s.nom`,
+  ).all(n) as { sid: number; nom: string; visibilite: Visibilite; nb: number }[])
+    .map((r) => ({ systeme: { id: r.sid, nom: r.nom, nbUnivers: r.nb }, visibilite: r.visibilite }));
 }
