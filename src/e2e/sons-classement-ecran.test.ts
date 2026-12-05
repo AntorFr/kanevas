@@ -145,6 +145,28 @@ test('MJ : étiquettes propres et Notes (bloc MJ) ; la liste trouve « sans éti
   await antor.getByRole('link', { name: rxExact('Vent doux') }).waitFor({ state: 'detached' });
   assert.equal(await antor.getByRole('link', { name: rxExact('Orage lointain') }).count(), 1);
   assert.equal(new URL(antor.url()).searchParams.get('nonecoute'), '1');
+
+  // Phone width: a row carrying several long own labels wraps inside the viewport, no sideways scroll.
+  const patch = await antor.evaluate(async ([u, c]: string[]) => {
+    const v = (await (await fetch(`/api/univers/${u}/sons/${c}`)).json()).version;
+    return (await fetch(`/api/univers/${u}/sons/${c}/bibliotheque`, {
+      method: 'PATCH', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ version: v, etiquettesPropres: ['Taverne enfumée', 'Forêt profonde', 'Marché animé', 'Cathédrale vide', 'Port de nuit'] }),
+    })).status;
+  }, [uid, 'vent-neuf']);
+  assert.equal(patch, 200);
+  await antor.setViewportSize({ width: 390, height: 800 });
+  await antor.goto(`/univers/${uid}/sons`);
+  await antor.getByRole('link', { name: rxExact('Vent doux') }).waitFor();
+  const debord = await antor.evaluate(() => {
+    const l = document.querySelector('.ligne-son-pastilles')!.getBoundingClientRect();
+    const racine = document.documentElement;
+    return { defilement: racine.scrollWidth - racine.clientWidth, droite: l.right, largeur: racine.clientWidth };
+  });
+  assert.ok(debord.defilement <= 0, JSON.stringify(debord));
+  assert.ok(debord.droite <= debord.largeur, JSON.stringify(debord));
+  await antor.screenshot({ path: '/tmp/rev/e31-390.png' });
+  await antor.setViewportSize({ width: 1280, height: 720 });
 });
 
 test('joueuse : fiche ouverte en lecture, sans Clé, Écouté, Privé, remplacement ni bloc MJ des Notes ; la liste sans « Non écouté »', opts, async () => {
