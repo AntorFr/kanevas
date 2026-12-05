@@ -4,7 +4,7 @@
 .biblio-zones.avec-panneau { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
 @media (max-width: 760px) { .biblio-zones.avec-panneau { grid-template-columns: minmax(0, 1fr); } }
 .biblio-liste { min-width: 0; overflow-x: auto; }
-.biblio-chips { display: inline-flex; flex-wrap: wrap; gap: var(--e-1); }
+.biblio-chips { display: flex; flex-wrap: nowrap; gap: var(--e-1); }
 .biblio-nulle-part { color: var(--texte-3); }
 .biblio-detail { display: flex; flex-direction: column; gap: var(--e-3); }
 .biblio-titre { font-size: var(--t-16); overflow-wrap: anywhere; }
@@ -13,6 +13,9 @@
 .biblio-dates { color: var(--texte-3); font-size: var(--t-12); }
 
 .biblio-pastilles { display: flex; flex-wrap: wrap; gap: var(--e-2); margin: 0; }
-/* A chip of « Actif dans » wraps instead of running under the panel (E-39). */
-.biblio-chips .pastille { height: auto; min-height: 22px; white-space: normal; padding-block: 2px; }
-.biblio-chips .pastille svg { flex: none; }
+/* The chips of « Actif dans » stay on one line (E-39, rows of regular height): the column takes the width left by the others
+   (max-width: 0 lets the table shrink it under its content) and a chip too long is cut with an ellipsis, its full text in the title. */
+.biblio-chips { flex-wrap: nowrap; max-width: 100%; vertical-align: middle; }
+.biblio-chips .pastille { display: block; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 22px; }
+.biblio-chips .pastille svg { display: inline-block; vertical-align: -2px; margin-right: 4px; }
+@media (min-width: 761px) { .biblio-liste .tableau-donnees td:last-child { width: 100%; max-width: 0; } }

@@ -72,7 +72,7 @@ function ActifDans({ valeur }: { valeur: Element['actifDans'] }) {
   if (typeof valeur === 'string') return valeur === 'Nulle part' ? <span className="biblio-nulle-part">{valeur}</span> : <>{valeur}</>;
   const vues = valeur.slice(0, CHIPS_MAX);
   return (
-    <span className="biblio-chips">
+    <span className="biblio-chips" title={vues.map((c) => `${c.nom} · ${c.pour === 'mj' ? 'MJ uniquement' : 'pour tous'}`).join(', ')}>
       {vues.map((c, i) => (
         <Pastille key={i} sens={c.pour === 'mj' ? 'mj' : 'table'} icone={c.pour === 'mj' ? Lock : Eye}>
           {c.nom} · {c.pour === 'mj' ? 'MJ uniquement' : 'pour tous'}
