@@ -1770,6 +1770,10 @@ changed) with the token's name. A system with no script write says « Aucune éc
 design: scripts on a system leave **no batch** today (`lotId = null`, `src/routes/import-systemes.ts`), so the page reads the history lines of origin `import` and `mcp` (every write by a token)
 (AD-147); opening a batch for them is **out of scope** (it widens the import contract: batches belong to a universe).
 
+- **Step 1** — Claire opens « Système de jeu ▸ Accès par API ». The address `…/api/v1/systemes/<id>` shows at once, ready to copy for her next script.
+- **Step 2** *(the strong moment)* — Under « Écritures de scripts » she reads, newest first, the last writes scripts made on the system's elements (date, the account, « via » the token, the element, what changed, as the history of a universe reads), and sees the lines of her script. A system with no script write says « Aucune écriture de script ces 90 derniers jours. » and still shows the address.
+- **Failure paths.** A load error says « Impossible de charger les écritures de scripts. » with « Réessayer », the address staying copyable; offline, the banner « Connexion perdue. » (with no line read yet, the error text); a GM who lost the role meanwhile gets « Page introuvable. » in place of the page at the next read; a reader, a foreign account or the admin with no role who opens the address gets « Page introuvable. » and has no entry.
+
 ### Out of scope of `kanevas-espace-systeme`
 
 Changing who has which right on a system; setting tokens from a system; the sounds themselves (`kanevas-sons`, whose entry's place is P-40 step 6); a landing page of a system

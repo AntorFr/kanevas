@@ -58,7 +58,7 @@ describe('kanevas-espace-systeme-barre, besoin assemblé : la barre d’un syst�
   }
   const corps = (p: Any): Promise<string> => p.locator('body').innerText();
 
-  it('B-149 nominal : la barre du MJ du système, types sous « Éléments » puis « Système de jeu » sans « Membres » ni « Accès par API » ni onglet', { timeout: 120000 }, async () => {
+  it('B-149 nominal : la barre du MJ du système, types sous « Éléments » puis « Système de jeu » sans « Membres » ni onglet, « Accès par API » en dernier', { timeout: 120000 }, async () => {
     const p: Any = mira.page;
     await va(p, `/systemes/${sid}/types/personnage`);
     await p.getByRole('heading', { level: 1, name: 'Zeta' }).waitFor();
@@ -71,7 +71,8 @@ describe('kanevas-espace-systeme-barre, besoin assemblé : la barre d’un syst�
     assert.equal(await b.getByRole('link', { name: 'Personnages', exact: true }).count(), 1);
     assert.equal(await b.getByRole('link', { name: 'Objets', exact: true }).count(), 1);
     assert.equal(await b.getByRole('link', { name: 'Membres', exact: true }).count(), 0);
-    assert.equal(await b.getByText(/Accès par API/).count(), 0, 'pas d’« Accès par API » dans cette tranche');
+    const entrees = await b.getByRole('link').allInnerTexts();
+    assert.equal(entrees[entrees.length - 1], 'Accès par API', 'E-40 : dernière entrée de « Système de jeu »');
     assert.equal(await b.getByText(/Vos univers/).count(), 0, 'pas de « Vos univers » dans cette tranche');
     assert.equal(await p.getByRole('tab').count(), 0);
     await p.screenshot({ path: '/tmp/kanevas-ensemble-barre-mj.png' });

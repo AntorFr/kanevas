@@ -78,12 +78,13 @@ export const itemsLore = (types: TypeVue[]): Item[] =>
   }));
 
 /**
- * The items of a system's bar, section « Système de jeu » (AD-espace-systeme-1), in the order of E-15: « Membres » then
- * « Paramètres ». `chemin(sid)` is the concrete address. An item a role does not carry is absent, never greyed (AD-espace-systeme-4).
+ * The items of a system's bar, section « Système de jeu » (AD-espace-systeme-1), in the order of E-15: « Membres », « Paramètres »
+ * then « Accès par API ». `chemin(sid)` is the concrete address. An item a role does not carry is absent, never greyed (AD-espace-systeme-4).
  */
 export const ITEMS_SYSTEME: Item[] = [
   { libelle: 'Membres', icone: ContactRound, section: 'Système de jeu', role: 'admin', garderMode: true, chemin: (sid) => `/systemes/${sid}/membres` },
   { libelle: 'Paramètres', icone: Settings2, section: 'Système de jeu', role: ['mj-systeme', 'mj-univers'], garderMode: true, chemin: (sid) => `/systemes/${sid}/parametres` },
+  { libelle: 'Accès par API', icone: KeyRound, section: 'Système de jeu', role: 'mj-systeme', garderMode: true, chemin: (sid) => `/systemes/${sid}/acces-api` },
 ];
 
 /** The fixed entries at the head of a system's bar, outside any titled group. */
