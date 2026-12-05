@@ -153,6 +153,12 @@ describe('E-39 sur le monde du bouchon : les skills ajoutées', { skip: raisonSa
       assert.ok(chip.x + chip.width <= liste.x + liste.width + 1, 'the chip stays inside the list, not under the panel');
       const defile = await page.locator('.biblio-liste').evaluate((el) => el.scrollWidth - el.clientWidth);
       assert.ok(defile <= 1, `the list does not scroll sideways at 1440 px (${defile})`);
+      // Panel open: the chips stay on one line, so the rows keep a regular height (no 2-3 line chip).
+      const hauteurs = await page.getByRole('table', { name: 'Éléments agentiques' }).locator('tbody tr').evaluateAll((trs) => trs.map((t) => Math.round(t.getBoundingClientRect().height)));
+      assert.ok(hauteurs.length >= 4, 'several rows');
+      assert.ok(Math.max(...hauteurs) - Math.min(...hauteurs) <= 4, `rows of regular height with the panel open (${hauteurs.join(', ')})`);
+      const hChip = await rappel.getByText("Système d'essai — 2 univers · pour tous").evaluate((e) => e.getBoundingClientRect().height);
+      assert.ok(hChip <= 30, `the system chip is on one line (${hChip})`);
       await capture(page, 'e39-bouchon-chip-systeme-1440');
       // The system's row goes (a bare one, universes detached first): the chip is gone after a reload, the element stays.
       const Base = (await import('better-sqlite3')).default;
