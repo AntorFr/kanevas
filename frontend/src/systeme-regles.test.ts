@@ -69,20 +69,20 @@ test('atterrissage : un type activé dont la clé demande l’échappement reste
   assert.equal(regles.atterrissage(s, false, false), '/systemes/7/types/a%20b%2Fc');
 });
 
-test('entrées par rôle : MJ du système et MJ d’univers → Paramètres seul ; joueur → rien ; admin seul → Membres seul', () => {
-  assert.deepEqual(libelles(mj, false), ['Paramètres']);
+test('entrées par rôle : MJ du système → Paramètres puis Accès par API ; MJ d’univers → Paramètres seul ; joueur → rien ; admin seul → Membres seul', () => {
+  assert.deepEqual(libelles(mj, false), ['Paramètres', 'Accès par API']);
   assert.deepEqual(libelles(mjUnivers, false), ['Paramètres']);
   assert.deepEqual(libelles(joueur, false), []);
   assert.deepEqual(libelles(adminSeul, true), ['Membres']);
 });
-test('entrées par rôle : MJ d’un univers sur ?mode=joueur n’a pas Paramètres ; le MJ du système le garde', () => {
+test('entrées par rôle : MJ d’un univers sur ?mode=joueur n’a pas Paramètres ; le MJ du système les garde, avec Accès par API', () => {
   assert.deepEqual(libelles(mjUnivers, false, true), []);
-  assert.deepEqual(libelles(mj, false, true), ['Paramètres']);
+  assert.deepEqual(libelles(mj, false, true), ['Paramètres', 'Accès par API']);
   const mjDesDeux = sys({ peutEcrire: true, fiches: [], mesUnivers: [{ id: 1, nom: 'U', role: 'mj' }] });
-  assert.deepEqual(libelles(mjDesDeux, false, true), ['Paramètres']);
+  assert.deepEqual(libelles(mjDesDeux, false, true), ['Paramètres', 'Accès par API']);
 });
-test('entrées par rôle : admin aussi MJ → Membres puis Paramètres (ordre de E-15) ; admin joueur → Membres seul', () => {
-  assert.deepEqual(libelles(mj, true), ['Membres', 'Paramètres']);
+test('entrées par rôle : admin aussi MJ → Membres, Paramètres puis Accès par API (ordre de E-15, E-40) ; admin MJ d’univers → sans Accès par API ; admin joueur → Membres seul', () => {
+  assert.deepEqual(libelles(mj, true), ['Membres', 'Paramètres', 'Accès par API']);
   assert.deepEqual(libelles(mjUnivers, true), ['Membres', 'Paramètres']);
   assert.deepEqual(libelles(joueur, true), ['Membres']);
 });
