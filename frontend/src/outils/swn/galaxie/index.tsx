@@ -98,7 +98,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
       (s) => {
         if (!actif) return;
         setPanneau({ k: 'ok', s });
-        if (premiereLecture.current) setCentrer({ q: s.q, r: s.r, n: 1 });
+        if (premiereLecture.current && lien) setCentrer({ q: s.q, r: s.r, n: 1 });
         premiereLecture.current = false;
       },
       (e: unknown) => {

@@ -607,6 +607,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
             zoomMin={sMin + 1e-6}
             zoomMax={sMax}
             pleinEcran={plein.etat !== 'page'}
+            sansZoom={(premier && !echec) || cielVide || (donnees.systemes.size === 1 && donnees.zones.size === 0)}
             sansPleinEcran={echec && plein.etat === 'page'}
             onZoomAvant={() => setVueUtilisateur((v) => ({ ...v, s: borne(v.s * 1.4) }))}
             onZoomArriere={() => setVueUtilisateur((v) => ({ ...v, s: borne(v.s / 1.4) }))}

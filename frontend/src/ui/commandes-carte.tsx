@@ -66,6 +66,7 @@ export function ColonneZoom({
   zoomMax,
   pleinEcran,
   sansPleinEcran = false,
+  sansZoom = false,
   onZoomAvant,
   onZoomArriere,
   onRecentrer,
@@ -77,6 +78,8 @@ export function ColonneZoom({
   pleinEcran: boolean;
   /** The map failed in the page: the button is absent (in full screen it stays, so the reader can leave). */
   sansPleinEcran?: boolean;
+  /** Nothing to zoom over (loading, empty map): « + », « − » and « Recentrer » are disabled. */
+  sansZoom?: boolean;
   onZoomAvant: () => void;
   onZoomArriere: () => void;
   onRecentrer: () => void;
@@ -84,9 +87,9 @@ export function ColonneZoom({
 }) {
   return (
     <div className="cc-colonne" role="group" aria-label="Zoom de la carte">
-      <Commande etiquette="Zoom avant" icone={Plus} inactif={zoom >= zoomMax} onClick={onZoomAvant} />
-      <Commande etiquette="Zoom arrière" icone={Minus} inactif={zoom <= zoomMin} onClick={onZoomArriere} />
-      <Commande etiquette="Recentrer" icone={Crosshair} onClick={onRecentrer} />
+      <Commande etiquette="Zoom avant" icone={Plus} inactif={sansZoom || zoom >= zoomMax} onClick={onZoomAvant} />
+      <Commande etiquette="Zoom arrière" icone={Minus} inactif={sansZoom || zoom <= zoomMin} onClick={onZoomArriere} />
+      <Commande etiquette="Recentrer" icone={Crosshair} inactif={sansZoom} onClick={onRecentrer} />
       {!sansPleinEcran && <Commande etiquette={pleinEcran ? 'Quitter le plein écran' : 'Plein écran'} icone={pleinEcran ? Minimize : Maximize} appuye={pleinEcran} onClick={onPleinEcran} />}
     </div>
   );

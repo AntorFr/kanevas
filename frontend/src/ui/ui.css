@@ -458,7 +458,7 @@ html:has(.barre-application) { scroll-padding-bottom: 6rem; }
 .commandes-carte .bouton { width: auto; }
 @media (max-width: 760px) { .cc-bas-gauche { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 4px); } }
 /* Full window (usePleinEcran sets `plein-fenetre` on body; the map's container wears `conteneur-carte`): it fills the window, between the panels (40) and the veil (50). */
-body.plein-fenetre .conteneur-carte { position: fixed; inset: 0; z-index: 45; }
+body.plein-fenetre .conteneur-carte { position: fixed; inset: 0; z-index: 45; width: auto; height: auto; max-height: none; border-radius: 0; }
 
 /* ---------- BandeauAnnulable (charte § 4, « Reversible notice ») ---------- */
 .bandeau-annulable { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-3); padding: var(--e-2) var(--e-3);
