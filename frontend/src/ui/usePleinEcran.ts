@@ -53,7 +53,9 @@ export function creerPleinEcran(env: EnvPleinEcran = { document, window } as unk
   const change = (e: EtatPlein) => { etat = e; ecouteurs.forEach((f) => f()); };
 
   const surTouche = (e: { key?: string; defaultPrevented?: boolean }) => {
-    if (e.key === 'Escape' && !e.defaultPrevented) sortir();
+    // A dialog open takes Escape first (its own listener closes it).
+    const dialogue = (doc as { querySelector?: (s: string) => unknown }).querySelector?.('[role="dialog"], [role="alertdialog"]');
+    if (e.key === 'Escape' && !e.defaultPrevented && !dialogue) sortir();
   };
   const surChangement = () => {
     if (etat === 'natif' && !natifActif()) {

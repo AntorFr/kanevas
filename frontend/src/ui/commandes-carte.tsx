@@ -65,6 +65,7 @@ export function ColonneZoom({
   zoomMin,
   zoomMax,
   pleinEcran,
+  sansPleinEcran = false,
   onZoomAvant,
   onZoomArriere,
   onRecentrer,
@@ -74,6 +75,8 @@ export function ColonneZoom({
   zoomMin: number;
   zoomMax: number;
   pleinEcran: boolean;
+  /** The map failed in the page: the button is absent (in full screen it stays, so the reader can leave). */
+  sansPleinEcran?: boolean;
   onZoomAvant: () => void;
   onZoomArriere: () => void;
   onRecentrer: () => void;
@@ -84,7 +87,7 @@ export function ColonneZoom({
       <Commande etiquette="Zoom avant" icone={Plus} inactif={zoom >= zoomMax} onClick={onZoomAvant} />
       <Commande etiquette="Zoom arrière" icone={Minus} inactif={zoom <= zoomMin} onClick={onZoomArriere} />
       <Commande etiquette="Recentrer" icone={Crosshair} onClick={onRecentrer} />
-      <Commande etiquette={pleinEcran ? 'Quitter le plein écran' : 'Plein écran'} icone={pleinEcran ? Minimize : Maximize} appuye={pleinEcran} onClick={onPleinEcran} />
+      {!sansPleinEcran && <Commande etiquette={pleinEcran ? 'Quitter le plein écran' : 'Plein écran'} icone={pleinEcran ? Minimize : Maximize} appuye={pleinEcran} onClick={onPleinEcran} />}
     </div>
   );
 }

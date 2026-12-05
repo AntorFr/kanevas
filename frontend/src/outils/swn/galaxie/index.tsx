@@ -1,10 +1,10 @@
-import { Eye, EyeOff, FileText, KeyRound, SlidersHorizontal, MapPinPlus, Pencil, PenLine, Route as IconeRoute, Settings2, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, FileText, KeyRound, MapPin, Spline, Shapes, SlidersHorizontal, MapPinPlus, Pencil, PenLine, Route as IconeRoute, Settings2, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { ErreurApi, appeler, lire, useConnexionPerdue } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
-import { Bouton, Menu, PageIntrouvable, Pastille, Segments, type EntreeMenu } from '../../../ui';
+import { Bouton, Menu, PageIntrouvable, PanneauLateral, Pastille, Segments, type EntreeMenu } from '../../../ui';
 import type { PropsOutil } from '../../types';
 import { CarteHex, type ObjetsCarte } from './Carte';
 import { DialogueDocument, DialogueGraine, DialogueRenommer, DialogueSuppression } from './Dialogues';
@@ -264,6 +264,25 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
   const zoneSel = selection?.k === 'zone' ? [...objets.zones.values()].find((z) => z.cle === selection.cle) : undefined;
   const surFini = () => { setFormulaire(null); rafraichir(); };
 
+  // The one panel over the map: a writing form first, else what is selected (AD-pleinecran-2).
+  const contenuPanneau = (() => {
+    if (mj && formulaire) {
+      if (formulaire.k === 'systeme') return { nom: 'Système', libelle: 'Système', icone: MapPin };
+      if (formulaire.k === 'route') return { nom: 'Nouvelle route', libelle: 'Route', icone: IconeRoute };
+      return { nom: 'Nouvelle zone', libelle: 'Zone', icone: Shapes };
+    }
+    if (selection && (selection.k === 'systeme' || selection.k === 'genere')) return { nom: 'Système', libelle: 'Système', icone: MapPin };
+    if (mj && routeSel && selection?.k === 'route') return { nom: 'Route', libelle: 'Route', icone: Spline };
+    if (mj && zoneSel && selection?.k === 'zone') return { nom: 'Zone', libelle: 'Zone', icone: Shapes };
+    return null;
+  })();
+  const fermerPanneau = () => { if (mj && formulaire) abandonner(); else setSelection(null); };
+  /** Escape reaching the map (full screen included): the panel, a form or a gesture goes first; the page stays as it is. */
+  const surEchap = () => {
+    if (contenuPanneau) { fermerPanneau(); return true; }
+    return geste !== null;
+  };
+
   return (
     <div className="gx">
       <div className="gx-entete">
@@ -321,53 +340,73 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
           base={base} suffixe={suffixe} galaxie={galaxie} selection={selection} onSelection={choisir} mesure={mesure}
           chemin={chemin} centrer={centrer} onIntrouvable={surIntrouvable} onVide={setVide}
           rev={rev} zones={choixZones} geste={mj ? geste : null} onToucher={toucher} onObjets={setObjets}
-        />
-        <div className="gx-colonne">
-          {mj && formulaire?.k === 'systeme' && (
-            <FormSysteme
-              key={`${formulaire.mode}-${formulaire.cle ?? ''}-${formulaire.n}`} base={base} mode={formulaire.mode} q={formulaire.q} r={formulaire.r}
-              brouillon={formulaire.brouillon} version={formulaire.version} cle={formulaire.cle} nbRoutes={formulaire.nbRoutes}
-              onFini={(cle) => { surFini(); setCentrer({ q: formulaire.q, r: formulaire.r, n: Date.now() }); choisir({ k: 'systeme', cle }); }}
-              onAnnuler={abandonner}
-              onDeplacer={(b) => { setFormulaire({ ...formulaire, brouillon: b }); setGeste({ k: 'deplacer', cle: formulaire.cle ?? '' }); }}
-              onRecharger={() => void rechargerSysteme(formulaire.cle!)} onIntrouvable={surIntrouvable}
-            />
+          surEchap={surEchap}
+        >
+          {contenuPanneau && (
+            <PanneauLateral ancre nom={contenuPanneau.nom} libelle={contenuPanneau.libelle} icone={contenuPanneau.icone} onFermer={fermerPanneau} echap={!dialogue}>
+              <div ref={panneauRef}>
+                {mj && formulaire?.k === 'systeme' && (
+                  <FormSysteme
+                    key={`${formulaire.mode}-${formulaire.cle ?? ''}-${formulaire.n}`} base={base} mode={formulaire.mode} q={formulaire.q} r={formulaire.r}
+                    brouillon={formulaire.brouillon} version={formulaire.version} cle={formulaire.cle} nbRoutes={formulaire.nbRoutes}
+                    onFini={(cle) => { surFini(); setCentrer({ q: formulaire.q, r: formulaire.r, n: Date.now() }); choisir({ k: 'systeme', cle }); }}
+                    onAnnuler={abandonner}
+                    onDeplacer={(b) => { setFormulaire({ ...formulaire, brouillon: b }); setGeste({ k: 'deplacer', cle: formulaire.cle ?? '' }); }}
+                    onRecharger={() => void rechargerSysteme(formulaire.cle!)} onIntrouvable={surIntrouvable}
+                  />
+                )}
+                {mj && formulaire?.k === 'route' && (
+                  <FormRoute base={base} depart={formulaire.depart} arrivee={formulaire.arrivee} onFini={surFini} onAnnuler={abandonner} onIntrouvable={surIntrouvable} />
+                )}
+                {mj && formulaire?.k === 'zone' && (
+                  <FormZone base={base} points={formulaire.points} brouillon={brouillonZone} onFini={surFini} onAnnuler={abandonner} onIntrouvable={surIntrouvable}
+                    onCorriger={(b) => { setBrouillonZone(b); setGeste({ k: 'zone', points: formulaire.points }); setFormulaire(null); }} />
+                )}
+                {selection && (selection.k === 'systeme' || selection.k === 'genere') && (
+                  <PanneauSystemeVue
+                    selection={selection} etat={panneau} secret={selection.k === 'systeme' ? selection.secret : undefined} mesure={mesure}
+                    onDepuis={(r) => { setDepart(r); setResultat(null); }} onVers={(r) => { setArrivee(r); setResultat(null); }}
+                    onReessayer={() => setEssai((n) => n + 1)}
+                    adresseInterieur={(q, r) => `/univers/${universId}/outils/swn/galaxie/${galaxie.id}/interieur/${q}/${r}`}
+                    gestes={mj ? {
+                      onModifier: () => systemeSel && selection.k === 'systeme' && modifier(systemeSel, selection.cle),
+                      onRetirer: () => setDialogue('retirer'),
+                      masque: {
+                        universId, galaxieId: galaxie.id, versionGalaxie: galaxie.version, onFait: rafraichir,
+                        onRecharger: () => { setEssai((n) => n + 1); rafraichir(); }, onIntrouvable: surIntrouvable,
+                      },
+                      onPromouvoir: (q, r) => setFormulaire({ k: 'systeme', mode: 'promouvoir', q, r, brouillon: brouillonSystemeVide(), nbRoutes: 0, n: Date.now() }),
+                    } : undefined}
+                  />
+                )}
+                {mj && routeSel && selection?.k === 'route' && (
+                  <PanneauRoute base={base} route={routeSel} systemes={objets.systemes}
+                    onFini={() => { setSelection(null); rafraichir(); }} onRecharger={rafraichir} onIntrouvable={surIntrouvable} />
+                )}
+                {mj && zoneSel && selection?.k === 'zone' && (
+                  <PanneauZone base={base} zone={zoneSel}
+                    onFini={() => { setSelection(null); rafraichir(); }} onRecharger={rafraichir} onIntrouvable={surIntrouvable} />
+                )}
+              </div>
+            </PanneauLateral>
           )}
-          {mj && formulaire?.k === 'route' && (
-            <FormRoute base={base} depart={formulaire.depart} arrivee={formulaire.arrivee} onFini={surFini} onAnnuler={abandonner} onIntrouvable={surIntrouvable} />
+          {mj && dialogue && dialogue !== 'retirer' && (() => {
+            const commun = {
+              base, galaxie, onFermer: () => setDialogue(null), onChange: rafraichir, onIntrouvable: surIntrouvable, onRecharger: () => void relireGalaxie(),
+            };
+            if (dialogue === 'renommer') return <DialogueRenommer {...commun} />;
+            if (dialogue === 'graine') return <DialogueGraine {...commun} />;
+            if (dialogue === 'document') return <DialogueDocument {...commun} universId={universId} />;
+            return <DialogueSuppression {...commun} onSupprimee={() => navigate(`/univers/${universId}/cartes`)} />;
+          })()}
+          {mj && dialogue === 'retirer' && systemeSel && selection?.k === 'systeme' && systemeSel.version !== undefined && (
+            <RetraitSysteme base={base} systeme={{ cle: selection.cle, nom: systemeSel.nom }} nbRoutes={systemeSel.routes.length} version={systemeSel.version}
+              onFini={() => { setDialogue(null); setSelection(null); rafraichir(); }} onFermer={() => setDialogue(null)}
+              onRecharger={() => { setEssai((n) => n + 1); }} onIntrouvable={surIntrouvable} />
           )}
-          {mj && formulaire?.k === 'zone' && (
-            <FormZone base={base} points={formulaire.points} brouillon={brouillonZone} onFini={surFini} onAnnuler={abandonner} onIntrouvable={surIntrouvable}
-              onCorriger={(b) => { setBrouillonZone(b); setGeste({ k: 'zone', points: formulaire.points }); setFormulaire(null); }} />
-          )}
+        </CarteHex>
+        <div className="gx-outils">
           <Recherche base={base} suffixe={suffixe} onChoisir={(r) => { setCentrer({ q: r.q, r: r.r, n: Date.now() }); choisir({ k: 'systeme', cle: r.cle }); }} />
-          <div ref={panneauRef}>
-            {selection && (selection.k === 'systeme' || selection.k === 'genere') && (
-              <PanneauSystemeVue
-                selection={selection} etat={panneau} secret={selection.k === 'systeme' ? selection.secret : undefined} mesure={mesure}
-                onDepuis={(r) => { setDepart(r); setResultat(null); }} onVers={(r) => { setArrivee(r); setResultat(null); }}
-                onReessayer={() => setEssai((n) => n + 1)}
-                adresseInterieur={(q, r) => `/univers/${universId}/outils/swn/galaxie/${galaxie.id}/interieur/${q}/${r}`}
-                gestes={mj ? {
-                  onModifier: () => systemeSel && selection.k === 'systeme' && modifier(systemeSel, selection.cle),
-                  onRetirer: () => setDialogue('retirer'),
-                  masque: {
-                    universId, galaxieId: galaxie.id, versionGalaxie: galaxie.version, onFait: rafraichir,
-                    onRecharger: () => { setEssai((n) => n + 1); rafraichir(); }, onIntrouvable: surIntrouvable,
-                  },
-                  onPromouvoir: (q, r) => setFormulaire({ k: 'systeme', mode: 'promouvoir', q, r, brouillon: brouillonSystemeVide(), nbRoutes: 0, n: Date.now() }),
-                } : undefined}
-              />
-            )}
-            {mj && routeSel && selection?.k === 'route' && (
-              <PanneauRoute base={base} route={routeSel} systemes={objets.systemes}
-                onFini={() => { setSelection(null); rafraichir(); }} onRecharger={rafraichir} onIntrouvable={surIntrouvable} />
-            )}
-            {mj && zoneSel && selection?.k === 'zone' && (
-              <PanneauZone base={base} zone={zoneSel}
-                onFini={() => { setSelection(null); rafraichir(); }} onRecharger={rafraichir} onIntrouvable={surIntrouvable} />
-            )}
-          </div>
           <Trajet
             base={base} suffixe={suffixe} mj={mj} depart={depart} arrivee={arrivee}
             onDepart={(r) => { setDepart(r); setResultat(null); }} onArrivee={(r) => { setArrivee(r); setResultat(null); }}
@@ -375,20 +414,6 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
           />
         </div>
       </div>
-      {mj && dialogue && dialogue !== 'retirer' && (() => {
-        const commun = {
-          base, galaxie, onFermer: () => setDialogue(null), onChange: rafraichir, onIntrouvable: surIntrouvable, onRecharger: () => void relireGalaxie(),
-        };
-        if (dialogue === 'renommer') return <DialogueRenommer {...commun} />;
-        if (dialogue === 'graine') return <DialogueGraine {...commun} />;
-        if (dialogue === 'document') return <DialogueDocument {...commun} universId={universId} />;
-        return <DialogueSuppression {...commun} onSupprimee={() => navigate(`/univers/${universId}/cartes`)} />;
-      })()}
-      {mj && dialogue === 'retirer' && systemeSel && selection?.k === 'systeme' && systemeSel.version !== undefined && (
-        <RetraitSysteme base={base} systeme={{ cle: selection.cle, nom: systemeSel.nom }} nbRoutes={systemeSel.routes.length} version={systemeSel.version}
-          onFini={() => { setDialogue(null); setSelection(null); rafraichir(); }} onFermer={() => setDialogue(null)}
-          onRecharger={() => { setEssai((n) => n + 1); }} onIntrouvable={surIntrouvable} />
-      )}
     </div>
   );
 }

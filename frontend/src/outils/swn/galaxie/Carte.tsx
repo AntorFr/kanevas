@@ -1,11 +1,13 @@
-import { Crosshair, Minus, Plus } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { Bouton } from '../../../ui';
+import { ColonneZoom, CommandesCarte } from '../../../ui/commandes-carte';
+import { hauteurPage } from '../../../ui/plein-ecran';
+import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { EtatVide } from '../../../ui/etats';
 import { classeDeCle, classesEtoile } from '../../../wasm/coeur';
-import { abreger, abregerType, placerEtiquetteType, BLOCS_MAX, bloc, cases, COTE_BLOC, distanceHex, TAILLE_MAX, versHex, versPlan } from './geo';
+import { abreger, abregerType, placerEtiquetteType, BLOCS_MAX, bloc, cases, COTE_BLOC, distanceHex, tailleMaximaleGalaxie, versHex, versPlan } from './geo';
 import { BLOCS_FENETRE_MAX, TAILLE_FOND, boiteGrille, boiteZoneConnue, cadrerZoneConnue, zoomDecouverte, zoomMinimal } from './carte-cadrage';
 import { couleurEtoile, rayonEtoile } from './carte-geometrie';
 import { nomsVisibles, SEUIL_NOMS, type CandidatNom } from './carte-noms';
@@ -63,13 +65,19 @@ export interface PropsCarte {
   onToucher?: (t: Touche) => void;
   /** The systems, routes and zones loaded so far, for the panels that name them. */
   onObjets?: (o: ObjetsCarte) => void;
+  /** What floats over the map inside its container (panels, forms, dialogs): it follows the container into full screen (AD-pleinecran-2). */
+  children?: ReactNode;
+  /** Escape reached the container with no dialog open: true when the screen closed something (a panel, a form, a gesture), so the page stays in full screen. */
+  surEchap?: () => boolean;
 }
 
 export interface ObjetsCarte { systemes: Map<string, SystemeCarte>; routes: Map<number, RouteCarte>; zones: Map<number, ZoneCarte> }
 
 /** The hexagonal SVG: pan, zoom, pinch, and only the blocks it shows (AD-132, AD-133). */
-export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', geste: mode = null, onToucher, onObjets }: PropsCarte) {
+export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', geste: mode = null, onToucher, onObjets, children, surEchap }: PropsCarte) {
   const perdue = useConnexionPerdue();
+  const plein = usePleinEcran();
+  const [hauteur, setHauteur] = useState<number | undefined>(undefined);
   const cadre = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [taille, setTaille] = useState({ w: 600, h: 400 });
@@ -123,7 +131,31 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const boiteConnue = useMemo(() => boiteZoneConnue([...donnees.systemes.values()], [...donnees.zones.values()]), [donnees.systemes, donnees.zones]);
   // Before the first framing nothing is known: the view opens as wide as the cap allows, to read the blocks where far systems may be.
   const sMin = cadree.current ? zoomMinimal(taille, boiteConnue, ENCART_COMMANDES) : zoomDecouverte(taille);
-  const borne = useCallback((s: number) => Math.min(TAILLE_MAX, Math.max(sMin, s)), [sMin]);
+  // The high bound grows with the window: one hexagon fills it at the most (AD-pleinecran-1).
+  const sMax = tailleMaximaleGalaxie(taille.w, taille.h);
+  const borne = useCallback((s: number) => Math.min(sMax, Math.max(sMin, s)), [sMin, sMax]);
+
+  // In the page the container takes the window below what precedes it (the header); in full screen the CSS takes over.
+  useEffect(() => {
+    if (plein.etat !== 'page') return;
+    const mesurer = () => {
+      const el = cadre.current;
+      if (!el) return;
+      const h = Math.round(hauteurPage(window.innerHeight, el.getBoundingClientRect().top + window.scrollY));
+      setHauteur((p) => (p === h ? p : h));
+    };
+    mesurer();
+    window.addEventListener('resize', mesurer);
+    return () => window.removeEventListener('resize', mesurer);
+  });
+  // Leaving full screen puts the focus back on its button.
+  const etatPrecedent = useRef(plein.etat);
+  useEffect(() => {
+    if (etatPrecedent.current !== 'page' && plein.etat === 'page') {
+      cadre.current?.querySelector<HTMLElement>('button[aria-label="Plein écran"]')?.focus();
+    }
+    etatPrecedent.current = plein.etat;
+  }, [plein.etat]);
 
   useEffect(() => {
     const el = cadre.current;
@@ -411,7 +443,14 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const ligne = chemin.map((c) => px(c.q, c.r)).map((p) => `${p.x},${p.y}`).join(' ');
 
   return (
-    <div className={`gx-carte${mode ? ' en-geste' : ''}`} ref={cadre} onPointerDownCapture={() => { cadrageAuto.current = false; gesteLecteur.current = true; }} onKeyDownCapture={() => { cadrageAuto.current = false; gesteLecteur.current = true; }}>
+    <div
+      className={`gx-carte conteneur-carte${mode ? ' en-geste' : ''}`}
+      ref={cadre}
+      style={plein.etat === 'page' && hauteur !== undefined ? { height: hauteur } : undefined}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && surEchap && !document.querySelector('[role="dialog"], [role="alertdialog"]') && surEchap()) e.preventDefault();
+      }}
+      onPointerDownCapture={() => { cadrageAuto.current = false; gesteLecteur.current = true; }} onKeyDownCapture={() => { cadrageAuto.current = false; gesteLecteur.current = true; }}>
       {pret && <FondGalaxie cle={`galaxie-${galaxie.id}`} vx={vue.vx} vy={vue.vy} s={vue.s} w={taille.w} h={taille.h} zones={zonesLues} />}
       <svg
         ref={svg}
@@ -560,23 +599,37 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
           <Bouton petit onClick={() => { setEchec(false); setRelance((n) => n + 1); }}>Réessayer</Bouton>
         </div>
       )}
-      <div className="gx-zoom">
-        <Bouton aria-label="Zoom avant" title="Zoom avant" onClick={() => setVueUtilisateur((v) => ({ ...v, s: borne(v.s * 1.4) }))} disabled={vue.s >= TAILLE_MAX}><Plus size={16} aria-hidden="true" /></Bouton>
-        <Bouton aria-label="Zoom arrière" title="Zoom arrière" onClick={() => setVueUtilisateur((v) => ({ ...v, s: borne(v.s / 1.4) }))} disabled={vue.s <= sMin + 1e-6}><Minus size={16} aria-hidden="true" /></Bouton>
-        <Bouton icone={Crosshair} onClick={() => setVue(cadrage())}>Recentrer</Bouton>
-      </div>
-      <div className="gx-legende-zone">
-        <Bouton className="gx-legende-bouton" aria-expanded={legende} onClick={() => setLegende((o) => !o)}>Légende</Bouton>
-        <ul className={`gx-legende${legende ? ' ouverte' : ''}`} aria-label="Légende">
-          <li><span className="gx-p systeme" />Système</li>
-          <li><span className="gx-p choisi" />Sélectionné</li>
-          <li><span className="gx-p depart" />Départ / arrivée</li>
-          {LEGENDE_ROUTES.map(([f, texte]) => <li key={f}><Trait famille={f} />{texte}</li>)}
-          {galaxie.niveau === 'mj' && <li><Trait famille="public" marque />MJ seul</li>}
-          <li><span className="gx-p zone" />Zone</li>
-          {[...classes].map(([lettre, c]) => <li key={lettre}><span className="gx-p" style={{ background: c }} />Étoile {lettre}</li>)}
-        </ul>
-      </div>
+      <CommandesCarte
+        hautGauche={perdue && plein.etat !== 'page' ? <p className="gx-perdue echec" role="status">Connexion perdue.</p> : undefined}
+        hautDroite={(
+          <ColonneZoom
+            zoom={vue.s}
+            zoomMin={sMin + 1e-6}
+            zoomMax={sMax}
+            pleinEcran={plein.etat !== 'page'}
+            sansPleinEcran={echec && plein.etat === 'page'}
+            onZoomAvant={() => setVueUtilisateur((v) => ({ ...v, s: borne(v.s * 1.4) }))}
+            onZoomArriere={() => setVueUtilisateur((v) => ({ ...v, s: borne(v.s / 1.4) }))}
+            onRecentrer={() => setVue(cadrage())}
+            onPleinEcran={() => plein.basculer(cadre.current ?? undefined)}
+          />
+        )}
+        basGauche={(
+          <div className="gx-legende-zone">
+            <Bouton className="gx-legende-bouton" aria-expanded={legende} onClick={() => setLegende((o) => !o)}>Légende</Bouton>
+            <ul className={`gx-legende${legende ? ' ouverte' : ''}`} aria-label="Légende">
+              <li><span className="gx-p systeme" />Système</li>
+              <li><span className="gx-p choisi" />Sélectionné</li>
+              <li><span className="gx-p depart" />Départ / arrivée</li>
+              {LEGENDE_ROUTES.map(([f, texte]) => <li key={f}><Trait famille={f} />{texte}</li>)}
+              {galaxie.niveau === 'mj' && <li><Trait famille="public" marque />MJ seul</li>}
+              <li><span className="gx-p zone" />Zone</li>
+              {[...classes].map(([lettre, c]) => <li key={lettre}><span className="gx-p" style={{ background: c }} />Étoile {lettre}</li>)}
+            </ul>
+          </div>
+        )}
+      />
+      {children}
     </div>
   );
 }
