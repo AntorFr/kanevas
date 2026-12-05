@@ -444,17 +444,6 @@ html:has(.barre-application) { scroll-padding-bottom: 6rem; }
 @media (max-width: 760px) { .barre-application { padding: var(--e-2) var(--e-3); } .barre-application .bouton.principal { flex: 1 1 100%; } }
 .liste-choix .choix[aria-selected="true"] .vignette-choix { background: var(--surface-3); }
 
-/* ---------- BandeauAnnulable (charte § 4, « Reversible notice ») ---------- */
-.bandeau-annulable { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-3); padding: var(--e-2) var(--e-3);
-  border: 1px solid var(--accent); border-radius: var(--rayon-champ); background: var(--accent-fond); color: var(--texte); font-size: var(--t-13); }
-.bandeau-annulable .ba-texte { overflow-wrap: anywhere; }
-.bandeau-annulable .ba-note { flex-basis: 100%; color: var(--texte-2); }
-.bandeau-annulable .ba-erreur { color: var(--danger); }
-
-/* Aperçu d'étoile (apercu-etoile.tsx) */
-.apercu-etoile { flex: none; display: block; border-radius: var(--rayon-champ); background: var(--surface-2); }
-.apercu-etoile circle { fill: var(--surface-3); stroke: var(--texte-3); stroke-width: 1; vector-effect: non-scaling-stroke; }
-
 /* Floating controls of a map (AD-pleinecran-2): the frame is inert, the controls catch the pointer. */
 .commandes-carte { position: absolute; inset: 0; z-index: 4; pointer-events: none;
   padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
@@ -470,3 +459,14 @@ html:has(.barre-application) { scroll-padding-bottom: 6rem; }
 @media (max-width: 760px) { .cc-bas-gauche { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 4px); } }
 /* Full window (usePleinEcran sets `plein-fenetre` on body; the map's container wears `conteneur-carte`): it fills the window, between the panels (40) and the veil (50). */
 body.plein-fenetre .conteneur-carte { position: fixed; inset: 0; z-index: 45; }
+
+/* ---------- BandeauAnnulable (charte § 4, « Reversible notice ») ---------- */
+.bandeau-annulable { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-3); padding: var(--e-2) var(--e-3);
+  border: 1px solid var(--accent); border-radius: var(--rayon-champ); background: var(--accent-fond); color: var(--texte); font-size: var(--t-13); }
+.bandeau-annulable .ba-texte { overflow-wrap: anywhere; }
+.bandeau-annulable .ba-note { flex-basis: 100%; color: var(--texte-2); }
+.bandeau-annulable .ba-erreur { color: var(--danger); }
+
+/* Aperçu d'étoile (apercu-etoile.tsx) */
+.apercu-etoile { flex: none; display: block; border-radius: var(--rayon-champ); background: var(--surface-2); }
+.apercu-etoile circle { fill: var(--surface-3); stroke: var(--texte-3); stroke-width: 1; vector-effect: non-scaling-stroke; }
