@@ -1,8 +1,8 @@
-import { Tags, X } from 'lucide-react';
-import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { Tags } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import { ErreurApi, appeler, lire, useConnexionPerdue } from '../../api';
-import { Bouton, Champ, Fenetre, useToasts } from '../../ui';
+import { Bouton, ChampPastilles, Fenetre, useToasts } from '../../ui';
 import type { FicheVue } from './types';
 
 export const MAX_ALIAS = 20;
@@ -10,27 +10,6 @@ export const MAX_ETIQUETTES = 20;
 export const LONGUEUR_ALIAS = 120;
 export const LONGUEUR_ETIQUETTE = 40;
 const ECHEC = 'L’action n’a pas abouti. Réessayez.';
-
-const cle = (s: string) => s.toLocaleLowerCase('fr');
-const longueur = (s: string) => Array.from(s).length;
-
-/**
- * Adds `texte` to `liste` (E-9 box rules): trimmed, empty ignored, a duplicate without case ignored.
- * Returns the new list or the refusal to show; pure.
- */
-export function ajouterPastille(
-  liste: string[],
-  texte: string,
-  max: number,
-  longueurMax: number,
-  quoi: string,
-): { liste: string[]; erreur?: string } {
-  const t = texte.trim();
-  if (t === '' || liste.some((x) => cle(x) === cle(t))) return { liste };
-  if (longueur(t) > longueurMax) return { liste, erreur: `${longueurMax} caractères au plus.` };
-  if (liste.length >= max) return { liste, erreur: `${max} ${quoi} au plus.` };
-  return { liste: [...liste, t] };
-}
 
 /** The refusal codes of `PUT …/etiquetage` (AD-118), in the words of the interface. */
 export function messageRefus(code: string | undefined): string | undefined {
@@ -46,88 +25,6 @@ export function messageRefus(code: string | undefined): string | undefined {
     default:
       return undefined;
   }
-}
-
-function ChampPastilles({
-  etiquette,
-  valeurs,
-  onChange,
-  max,
-  longueurMax,
-  quoi,
-  propositions,
-  autoFocus,
-}: {
-  etiquette: string;
-  valeurs: string[];
-  onChange: (v: string[]) => void;
-  max: number;
-  longueurMax: number;
-  quoi: string;
-  propositions?: string[];
-  autoFocus?: boolean;
-}) {
-  const [saisie, setSaisie] = useState('');
-  const [erreur, setErreur] = useState<string>();
-  const idListe = useId();
-
-  function valider() {
-    if (saisie.trim() === '') return;
-    const r = ajouterPastille(valeurs, saisie, max, longueurMax, quoi);
-    setErreur(r.erreur);
-    if (r.erreur) return;
-    onChange(r.liste);
-    setSaisie('');
-  }
-
-  function touche(e: KeyboardEvent) {
-    if (e.key !== 'Enter') return;
-    // Enter adds the pill; it never submits the box.
-    e.preventDefault();
-    valider();
-  }
-
-  return (
-    <div className="champ-pastilles">
-      <Champ
-        etiquette={etiquette}
-        value={saisie}
-        autoFocus={autoFocus}
-        autoComplete="off"
-        erreur={erreur}
-        list={propositions && propositions.length > 0 ? idListe : undefined}
-        onKeyDown={touche}
-        onChange={(e: { target: { value: string } }) => {
-          setSaisie(e.target.value);
-          setErreur(undefined);
-        }}
-        onBlur={valider}
-      />
-      {propositions && propositions.length > 0 && (
-        <datalist id={idListe}>
-          {propositions
-            .filter((p) => !valeurs.some((v) => cle(v) === cle(p)))
-            .map((p) => (
-              <option key={p} value={p} />
-            ))}
-        </datalist>
-      )}
-      {valeurs.length > 0 && (
-        <ul className="pastilles-saisies" aria-label={`${etiquette} saisis`}>
-          {valeurs.map((v) => (
-            <li key={v} className="pastille neutre">
-              <span className="texte-pastille" title={v}>
-                {v}
-              </span>
-              <button type="button" aria-label={`Retirer « ${v} »`} onClick={() => onChange(valeurs.filter((x) => x !== v))}>
-                <X size={12} strokeWidth={2} aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
 }
 
 /** E-9 « Alias et étiquettes… »: both lists replaced at once (AD-118), GM outside player mode. */

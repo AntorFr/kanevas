@@ -9,6 +9,7 @@ import { ITEMS_UNIVERS, itemsLore, type Item } from './items';
 import { ecranEnregistre } from './registre';
 import { iconeDuType, useTypes } from './types-contexte';
 import { Bandeau, Menu } from './ui';
+import { BarreLecteur } from './ui/barre-lecteur';
 import './cadre.css';
 
 const bouchon = typeof document !== 'undefined' && document.querySelector('meta[name="kanevas-bouchon"]') !== null;
@@ -292,6 +293,7 @@ export function Cadre() {
           <main className="principal">
             <Outlet />
           </main>
+          <BarreLecteur />
         </div>
       </div>
     </div>
