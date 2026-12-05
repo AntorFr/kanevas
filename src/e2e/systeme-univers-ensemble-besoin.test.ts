@@ -124,6 +124,7 @@ describe('kanevas-espace-systeme-univers, besoin assemblé : « Vos univers » d
     assert.ok(texte.indexOf('Vos univers') < texte.indexOf('Éléments'), '« Vos univers » précède les types');
     await entree.click();
     await p.waitForURL(`**/systemes/${sid}/univers`);
+    await b.locator('a[aria-current="page"]', { hasText: 'Vos univers' }).waitFor();
     assert.equal(await b.getByRole('link', { name: 'Vos univers', exact: true }).getAttribute('aria-current'), 'page');
     assert.equal(await b.getByRole('link', { name: 'Personnages', exact: true }).getAttribute('aria-current'), null);
     await va(p, `/systemes/${sid}/types/personnage?mode=joueur`);
