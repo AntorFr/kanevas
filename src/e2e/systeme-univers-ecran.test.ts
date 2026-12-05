@@ -133,12 +133,12 @@ describe('kanevas-espace-systeme-univers-ecran : « Vos univers » d’un systè
     await p.setViewportSize({ width: 1280, height: 800 });
     // Mira (GM of the system, no universe) and the admin alone: no entry
     await va(mira.page, `/systemes/${sid}/parametres`);
-    await mira.page.getByRole('heading', { name: 'Paramètres' }).first().waitFor();
+    await barre(mira.page).getByRole('link', { name: 'Paramètres' }).waitFor();
     assert.equal(await barre(mira.page).getByRole('link', { name: 'Vos univers' }).count(), 0);
     const admin = await connecte(browser, s.base, 'Admin');
     admin.page.setDefaultTimeout(30000);
     await va(admin.page, `/systemes/${sid}/membres`);
-    await admin.page.getByRole('heading', { name: 'Membres' }).first().waitFor();
+    await barre(admin.page).getByRole('link', { name: 'Membres' }).waitFor();
     assert.equal(await barre(admin.page).getByRole('link', { name: 'Vos univers' }).count(), 0);
     await va(admin.page, `/systemes/${sid}/univers`);
     await admin.page.getByText('Page introuvable.').waitFor();
