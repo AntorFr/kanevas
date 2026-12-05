@@ -13,3 +13,6 @@
 .biblio-dates { color: var(--texte-3); font-size: var(--t-12); }
 
 .biblio-pastilles { display: flex; flex-wrap: wrap; gap: var(--e-2); margin: 0; }
+/* A chip of « Actif dans » wraps instead of running under the panel (E-39). */
+.biblio-chips .pastille { height: auto; min-height: 22px; white-space: normal; padding-block: 2px; }
+.biblio-chips .pastille svg { flex: none; }
