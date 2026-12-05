@@ -112,9 +112,12 @@ describe('kanevas-espace-systeme-univers-ecran : « Vos univers » d’un systè
     const p: Any = lea.page;
     await va(p, `/systemes/${sid}/univers`);
     await p.getByRole('heading', { name: 'Vos univers' }).waitFor();
-    const premier = barre(p).locator('a.item').first();
-    assert.equal((await premier.innerText()).trim(), 'Vos univers', 'en tête de la barre');
-    assert.equal(await premier.getAttribute('aria-current'), 'page', 'marquée courante');
+    // after the two fixed outside-universe links, « Vos univers » opens the system's own group
+    const libelles = (await barre(p).locator('a.item').allInnerTexts()).map((t: string) => t.trim());
+    const dehors = libelles.indexOf('Systèmes de jeu');
+    assert.ok(dehors >= 0);
+    assert.equal(libelles[dehors + 1], 'Vos univers', 'en tête du groupe du système');
+    assert.equal(await barre(p).getByRole('link', { name: 'Vos univers' }).getAttribute('aria-current'), 'page', 'marquée courante');
     assert.equal(await barre(p).locator('a.item[aria-current="page"]').count(), 1);
     // plus de puces sous le titre
     assert.doesNotMatch(await p.locator('body').innerText(), /Dans vos univers/);
