@@ -1,4 +1,3 @@
-import { KeyRound } from 'lucide-react';
 import { useRef } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 
@@ -119,12 +118,7 @@ function SystemeAccesApi() {
   return (
     <div className="page-liste page-acces-api page-systeme">
       <EnteteSysteme systeme={systeme} />
-      <header className="tete-liste">
-        <span className="glyphe-type" aria-hidden="true">
-          <KeyRound size={20} strokeWidth={1.75} />
-        </span>
-        <h1>Accès par API</h1>
-      </header>
+      <h2>Accès par API</h2>
       <p className="intro">
         Un jeton permet à un script d’écrire dans ce système avec vos droits, par l’API. Les jetons se règlent dans{' '}
         <Link to="/compte/jetons">Mes jetons d’API</Link>.

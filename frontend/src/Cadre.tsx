@@ -60,7 +60,7 @@ export function maillons(pathname: string, nomUnivers: string | undefined, titre
     }
     // A page of a system's bar: « Systèmes de jeu › <system> › <page> », the system's crumb leading back to the landing.
     const page = matchPath('/systemes/:sid/:page/*', pathname);
-    if (page && systeme && ['parametres', 'membres', 'types'].includes(page.params.page!)) {
+    if (page && systeme && ['parametres', 'membres', 'types', 'acces-api'].includes(page.params.page!)) {
       return [
         { libelle: 'Systèmes de jeu', vers: '/systemes', icone: 'systemes', long: true },
         { libelle: systeme.nom ?? titre ?? '…', vers: `/systemes/${page.params.sid}`, icone: 'systemes-court' },
@@ -119,6 +119,7 @@ function pageDeSysteme(pathname: string, systeme?: { mots: { type: string; pluri
   if (!m) return undefined;
   if (m.params.page === 'parametres') return 'Paramètres';
   if (m.params.page === 'membres') return 'Membres';
+  if (m.params.page === 'acces-api') return 'Accès par API';
   if (m.params.page !== 'types') return undefined;
   const type = matchPath('/systemes/:sid/types/:type', pathname)?.params.type;
   return type === undefined ? undefined : (systeme?.mots.find((x) => x.type === type)?.pluriel ?? '…');
