@@ -107,6 +107,41 @@ describe('kanevas-espace-systeme-univers-ecran : « Vos univers » d’un systè
     assert.doesNotMatch(await teo.page.locator('body').innerText(), /Joueur 1|Forge-Lune|Caché/);
   });
 
+  it('la barre : « Vos univers » en tête et courante pour Léa, ?mode=joueur porté ; absente pour Mira (MJ sans univers) et l’admin seul', { timeout: 120000 }, async () => {
+    const barre = (p: Any) => p.getByRole('complementary', { name: 'Barre latérale' });
+    const p: Any = lea.page;
+    await va(p, `/systemes/${sid}/univers`);
+    await p.getByRole('heading', { name: 'Vos univers' }).waitFor();
+    const premier = barre(p).locator('a.item').first();
+    assert.equal((await premier.innerText()).trim(), 'Vos univers', 'en tête de la barre');
+    assert.equal(await premier.getAttribute('aria-current'), 'page', 'marquée courante');
+    assert.equal(await barre(p).locator('a.item[aria-current="page"]').count(), 1);
+    // plus de puces sous le titre
+    assert.doesNotMatch(await p.locator('body').innerText(), /Dans vos univers/);
+    // ?mode=joueur is carried by the entry
+    await va(p, `/systemes/${sid}/univers?mode=joueur`);
+    await p.getByRole('heading', { name: 'Vos univers' }).waitFor();
+    assert.match((await barre(p).getByRole('link', { name: 'Vos univers' }).getAttribute('href')) ?? '', /\/systemes\/\d+\/univers\?mode=joueur$/);
+    // 390 px: the « Menu » drawer carries the entry
+    await p.setViewportSize({ width: 390, height: 800 });
+    await va(p, `/systemes/${sid}/univers`);
+    await p.getByRole('button', { name: 'Menu' }).click();
+    await p.getByRole('link', { name: 'Vos univers' }).first().waitFor();
+    await p.screenshot({ path: '/tmp/kanevas-systeme-univers-tiroir-390.png' });
+    await p.setViewportSize({ width: 1280, height: 800 });
+    // Mira (GM of the system, no universe) and the admin alone: no entry
+    await va(mira.page, `/systemes/${sid}/parametres`);
+    await mira.page.getByRole('heading', { name: 'Paramètres' }).first().waitFor();
+    assert.equal(await barre(mira.page).getByRole('link', { name: 'Vos univers' }).count(), 0);
+    const admin = await connecte(browser, s.base, 'Admin');
+    admin.page.setDefaultTimeout(30000);
+    await va(admin.page, `/systemes/${sid}/membres`);
+    await admin.page.getByRole('heading', { name: 'Membres' }).first().waitFor();
+    assert.equal(await barre(admin.page).getByRole('link', { name: 'Vos univers' }).count(), 0);
+    await va(admin.page, `/systemes/${sid}/univers`);
+    await admin.page.getByText('Page introuvable.').waitFor();
+  });
+
   it('l’échec du chargement propose « Réessayer », qui recharge', { timeout: 120000 }, async () => {
     const p: Any = lea.page;
     let panne = true;
