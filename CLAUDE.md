@@ -45,6 +45,7 @@
   those of `docs/donnees.md`; only `src/services/` reads or writes them
   (AD-2) — routes and agent tools never carry SQL. A migration takes the next
   number when its slice merges (AD-51).
+- Sounds search (AD-sons-classement-1): `listerSons` in `services/sons.ts` is the one search of the sounds, never a second; FTS5 (`recherche_sons`, `recherche_sons_notes`) only yields candidate ids and is written by triggers only, never by hand; a player's query uses `notes_public`, chosen by role in the service.
 - Attachments (AD-7, AD-65; sounds too, `services/sons.ts`, AD-sons-2; the size limit is the one setting `fichiers_max_mo` for sounds, the media library (413 `fichier_trop_lourd`) and map backgrounds (413 `fond_trop_lourd`)): bytes under `<db dir>/attachments/` (`ATTACHMENTS_DIR`), written only through
   `services/stockage.ts` (tmp/ then rename; `tmp/` emptied at startup). `ajouterFichier` in
   `services/fichiers.ts` is the one upload function of the media library for the screens (AD-117: every file is a row of `fichiers`, its
