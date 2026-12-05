@@ -143,6 +143,17 @@ describe('E-39 sur le monde du bouchon : les skills ajoutées', { skip: raisonSa
       assert.equal(await page.getByText("Système d'essai — 2 univers · pour tous").count(), 2);
       assert.equal(await page.getByRole('button', { name: /import/i }).count(), 0);
       await capture(page, 'e39-bouchon-chip-systeme');
+      // E-39 (maquette): the panel sits beside the table, never over it, and the chip reads whole at 1440 px.
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const liste = await page.locator('.biblio-liste').boundingBox();
+      const lateral = await page.locator('aside.panneau-lateral').boundingBox();
+      const chip = await rappel.getByText("Système d'essai — 2 univers · pour tous").boundingBox();
+      assert.ok(liste && lateral && chip, 'list, panel and chip are laid out');
+      assert.ok(lateral.x >= liste.x + liste.width - 1, `the panel (x=${lateral.x}) starts after the list (right=${liste.x + liste.width})`);
+      assert.ok(chip.x + chip.width <= liste.x + liste.width + 1, 'the chip stays inside the list, not under the panel');
+      const defile = await page.locator('.biblio-liste').evaluate((el) => el.scrollWidth - el.clientWidth);
+      assert.ok(defile <= 1, `the list does not scroll sideways at 1440 px (${defile})`);
+      await capture(page, 'e39-bouchon-chip-systeme-1440');
       // The system's row goes (a bare one, universes detached first): the chip is gone after a reload, the element stays.
       const Base = (await import('better-sqlite3')).default;
       const base = new Base(s.db);
