@@ -175,7 +175,7 @@ describe('kanevas-espace-systeme-acces-api-ecran : « Accès par API » d’un s
     assert.ok(large.adresse <= 760.5, `adresse ${large.adresse}`);
     assert.equal(large.dir, 'row');
     await p.setViewportSize({ width: 390, height: 800 });
-    await p.waitForTimeout(300);
+    await p.waitForFunction("getComputedStyle(document.querySelector('li.ligne-historique')).flexDirection === 'column'");
     const etroit = await p.evaluate(() => ({
       dir: getComputedStyle(document.querySelector('li.ligne-historique')!).flexDirection,
       debord: document.documentElement.scrollWidth > window.innerWidth,
