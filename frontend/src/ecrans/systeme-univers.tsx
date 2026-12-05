@@ -18,7 +18,7 @@ function SystemeUnivers() {
   if (etat === 'introuvable') return <PageIntrouvable retour="systemes" />;
   if (etat === 'erreur') return <ErreurChargement texte="Impossible de charger ce système." onReessayer={recharger} />;
   if (!systeme) return <ChargementListe texte="Chargement des univers…" />;
-  const univers = systeme.mesUnivers ?? [];
+  const univers = systeme.mesUnivers;
   if (univers.length === 0) return <PageIntrouvable retour="systemes" />;
   return (
     <div className="page-liste page-systeme page-univers-systeme">
