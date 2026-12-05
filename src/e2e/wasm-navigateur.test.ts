@@ -134,7 +134,7 @@ test('the coeur module in Chromium draws the same bytes as the Node binding (AD-
     await page.waitForFunction(() => document.getElementById('coeur-edition')?.textContent, undefined, { timeout: 30_000 });
     const e = JSON.parse((await page.textContent('#coeur-edition'))!);
     assert.deepEqual(e.types.planete.sort(), ['gazeuse', 'glace', 'lave', 'rocheux', 'tellurique', 'verrouillee']);
-    assert.deepEqual(e.types.lune.sort(), ['glace', 'lave', 'rocheux']);
+    assert.deepEqual(e.types.lune.sort(), ['gazeuse', 'glace', 'lave', 'rocheux', 'tellurique', 'verrouillee']);
     assert.deepEqual(e.types.comete, ['comete']);
     assert.equal(e.galactique.length, 6);
     for (const g of e.galactique) {
