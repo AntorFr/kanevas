@@ -259,4 +259,19 @@ export function registerInstanceRoutes(app: FastifyInstance) {
     retirerImport(app.db, p.id, idDeChemin(p.uid));
     return reply.code(204).send();
   });
+
+  // AD-sourcesys-2: the same import into a game system; `visibilite` is required, the codes are those of the universe's.
+  app.put('/api/instance/agentique/elements/:id/imports/systemes/:sid', async (request, reply) => {
+    const p = request.params as { id: string; sid: string };
+    refuserLivre(p.id);
+    const { visibilite } = lireCorps(CORPS_IMPORT, request, 'visibilite_invalide');
+    const r = importerElement(app.db, request.session!.id, p.id, { systeme: idDeChemin(p.sid) }, visibilite);
+    return reply.code(r.cree ? 201 : 200).send({ visibilite: r.visibilite });
+  });
+
+  app.delete('/api/instance/agentique/elements/:id/imports/systemes/:sid', async (request, reply) => {
+    const p = request.params as { id: string; sid: string };
+    retirerImport(app.db, p.id, { systeme: idDeChemin(p.sid) });
+    return reply.code(204).send();
+  });
 }

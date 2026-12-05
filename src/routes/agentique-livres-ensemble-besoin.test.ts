@@ -80,7 +80,7 @@ test('route : l’administrateur reçoit base (livrée, globale, Partout) et Tra
   const tous = r.json().elements as any[];
   const els = tous.filter((e) => e.origine === 'livre');
   assert.equal(els.length, 2);
-  assert.equal(tous.length - els.length, 5, 'les cinq éléments ajoutés du bouchon (3 skills, 2 agents)');
+  assert.equal(tous.length - els.length, 6, 'les cinq éléments ajoutés d’Essai Kanka (3 skills, 2 agents) + « Rappel du système » (AD-sourcesys-4)');
   const base = els.find((e) => e.id === 'livre:base');
   assert.ok(base);
   assert.equal(base.sorte, 'instruction');
@@ -100,7 +100,7 @@ test('route : l’administrateur reçoit base (livrée, globale, Partout) et Tra
 test('bouchon : cinq éléments ajoutés dans Essai Kanka (3 skills, 2 agents) — pour tous, MJ uniquement, nulle part (E-39, AD-ajout-6)', async () => {
   const w = await monde();
   const els = (await w.app.inject({ method: 'GET', url: URL_LISTE, headers: w.h.admin })).json().elements as any[];
-  const ajoutes = els.filter((e) => e.origine === 'ajoute');
+  const ajoutes = els.filter((e) => e.origine === 'ajoute' && e.nom !== 'Rappel du système');
   assert.deepEqual(ajoutes.map((e) => e.nom).sort(), ['Brouillon', 'Chef de faction', 'Notes du MJ', 'Préparer une séance', 'Veilleur']);
   for (const e of ajoutes) {
     assert.equal(e.sorte, ['Chef de faction', 'Veilleur'].includes(e.nom) ? 'agent' : 'skill', e.nom);
@@ -178,7 +178,7 @@ test('route : aucune écriture n’existe (B-143, hors tranche) : POST, PATCH, D
     assert.ok(r.statusCode >= 400, `${method} ${url} -> ${r.statusCode}`);
   }
   const els = (await w.app.inject({ method: 'GET', url: URL_LISTE, headers: w.h.admin })).json().elements as any[];
-  assert.equal(els.length, 7, '2 livrés + 5 ajoutés du bouchon, rien de plus');
+  assert.equal(els.length, 8, '2 livrés + 5 ajoutés d’Essai Kanka + « Rappel du système », rien de plus');
   await w.app.close();
 });
 
@@ -217,7 +217,11 @@ test('texte système : désactiver l’outil retire la skill du texte (le texte 
   const w = await monde();
   const off = await w.app.inject({ method: 'PUT', url: `/api/systemes/${w.S}/outils/swn/galaxie/activation`, headers: w.h.antor, payload: { active: false } });
   assert.equal(off.statusCode < 300, true);
-  assert.equal((await demande(w, 'mira', w.E)).systeme, ANCIEN);
+  // « Rappel du système » (skill ajoutée, sans outil, importée dans le système d'essai) reste listée : seule la skill de l'outil part.
+  const { systeme } = await demande(w, 'mira', w.E);
+  assert.ok(systeme.startsWith(ANCIEN));
+  assert.equal(systeme.includes(SKILL), false);
+  assert.ok(systeme.includes('Rappel du système'));
   await w.app.close();
 });
 
