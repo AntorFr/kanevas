@@ -74,6 +74,14 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates openssl \
   && rm -rf /var/lib/apt/lists/*
 
+# Sound measures (AD-sons-3): ffmpeg, pinned (bookworm package); `ffprobe` comes from the same package.
+ARG FFMPEG_VERSION=7:5.1.9-0+deb12u1
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ffmpeg=${FFMPEG_VERSION} \
+  && rm -rf /var/lib/apt/lists/* \
+  && ffmpeg -version \
+  && ffprobe -version
+
 # The image engine (AD-50, AD-90): the `codex` executable, pinned. Its credentials are not in the image
 # (`auth.json` is written in CODEX_HOME on the volume by the connection from administration, or put there by the operator).
 ARG CODEX_VERSION=0.162.0
