@@ -1,15 +1,24 @@
-import { Lock, Music, RotateCcw, WifiOff } from 'lucide-react';
+import { Check, EyeOff, Lock, Music, RotateCcw, Tag, Tags, WifiOff } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { appeler, envoyerFichier, ErreurApi, lire, useConnexionPerdue } from '../../api';
 import { useBasculeMode, useCharge } from '../../cadre-contexte';
 import { lecteur, useLecteur } from '../../sons/lecteur';
 import type { UniversListe } from '../../types';
-import { Alerte, Bouton, ChargementListe, ErreurChargement, LigneSon, ListeSons, Pastille, useSurvolPage, useToasts, VideIcone, VoileDepot, ZoneDepot } from '../../ui';
+import { Alerte, Bouton, Champ, ChargementListe, ErreurChargement, LigneSon, ListeSons, Menu, Pastille, PuceFiltre, useSurvolPage, useToasts, VideIcone, VoileDepot, ZoneDepot } from '../../ui';
 import '../ecrans.css';
 import {
+  adresseDeFiltres,
   adresseSon,
+  auPlus,
+  dateValide,
+  filtresDeAdresse,
+  nbFiltres,
+  requeteDeFiltres,
+  TYPES,
+  useCategories,
+  type Filtres,
   apiSons,
   fichierSon,
   idLecture,
@@ -20,6 +29,24 @@ import {
   ECHEC_LECTURE,
   type Son,
 } from './commun';
+
+const SANS = 'sans étiquette';
+const MAX_CHIPS = 8;
+
+/** The active filters in the user's words, in the order of the bar (chips and the empty-result line). */
+export function puces(f: Filtres): { cle: string; libelle: string; retirer: (f: Filtres) => Filtres }[] {
+  const l: { cle: string; libelle: string; retirer: (f: Filtres) => Filtres }[] = [];
+  if (f.q.trim() !== '') l.push({ cle: 'q', libelle: `« ${f.q.trim()} »`, retirer: (x) => ({ ...x, q: '' }) });
+  for (const t of f.types) l.push({ cle: `t:${t}`, libelle: `type ${LIBELLE_TYPE[t]}`, retirer: (x) => ({ ...x, types: x.types.filter((y) => y !== t) }) });
+  for (const e of f.etiquettes) l.push({ cle: `e:${e}`, libelle: `étiquette ${e.replace(':', ' : ')}`, retirer: (x) => ({ ...x, etiquettes: x.etiquettes.filter((y) => y !== e) }) });
+  for (const c of f.sans) l.push({ cle: `s:${c}`, libelle: `${SANS} dans ${c}`, retirer: (x) => ({ ...x, sans: x.sans.filter((y) => y !== c) }) });
+  for (const e of f.propres) l.push({ cle: `p:${e}`, libelle: `étiquette propre ${e}`, retirer: (x) => ({ ...x, propres: x.propres.filter((y) => y !== e) }) });
+  if (f.source.trim() !== '') l.push({ cle: 'source', libelle: `source ${f.source.trim()}`, retirer: (x) => ({ ...x, source: '' }) });
+  if (f.boucle) l.push({ cle: 'boucle', libelle: 'boucle sans coupure', retirer: (x) => ({ ...x, boucle: false }) });
+  if (f.nonEcoute) l.push({ cle: 'ne', libelle: 'non écouté', retirer: (x) => ({ ...x, nonEcoute: false }) });
+  if (f.depuis !== '') l.push({ cle: 'depuis', libelle: `depuis le ${f.depuis}`, retirer: (x) => ({ ...x, depuis: '' }) });
+  return l;
+}
 
 const SEUIL_PROGRES = 5 * 1024 * 1024;
 const FORMATS = 'audio/*,.mp3,.ogg,.flac,.wav,.m4a';
@@ -76,8 +103,14 @@ export function ListeDesSons() {
   const q = suffixeMode(mode === 'joueur');
   const jouant = useLecteur().entrees;
 
+  const [params, setParams] = useSearchParams();
+  const filtres = filtresDeAdresse(params, mj);
+  const requete = requeteDeFiltres(filtres, mode === 'joueur');
+  const cats = useCategories();
+  const [texte, setTexte] = useState(filtres.q);
   const [etat, setEtat] = useState<'chargement' | 'ok' | 'erreur'>('chargement');
   const [sons, setSons] = useState<Son[]>([]);
+  const [tous, setTous] = useState<Son[]>([]);
   const [rev, setRev] = useState(0);
   const [envois, setEnvois] = useState<Envoi[]>([]);
   const [avis, setAvis] = useState<Avis[]>([]);
@@ -90,7 +123,7 @@ export function ListeDesSons() {
     let actif = true;
     // A refresh keeps the list already shown.
     if (sonsRef.current.length === 0) setEtat('chargement');
-    lire<{ sons: Son[] }>(`${apiSons(id)}${q}`).then(
+    lire<{ sons: Son[] }>(`${apiSons(id)}${requete}`).then(
       (r) => {
         if (!actif) return;
         setSons(r.sons);
@@ -101,7 +134,27 @@ export function ListeDesSons() {
     return () => {
       actif = false;
     };
+  }, [id, requete, rev, univers.etat]);
+
+  // The library's own tags and the sources offered by the menus come from the unfiltered list.
+  useEffect(() => {
+    if (univers.etat !== 'ok') return;
+    let actif = true;
+    lire<{ sons: Son[] }>(`${apiSons(id)}${q}`).then((r) => actif && setTous(r.sons), () => undefined);
+    return () => {
+      actif = false;
+    };
   }, [id, q, rev, univers.etat]);
+
+  const changer = (f: Filtres) => setParams(adresseDeFiltres(f), { replace: true });
+  // The text is typed freely; the address (and the search) follows a moment after.
+  useEffect(() => {
+    if (texte === filtres.q) return;
+    const t = setTimeout(() => changer({ ...filtres, q: texte }), 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [texte]);
+  useEffect(() => setTexte(filtres.q), [filtres.q]);
 
   const envoyer = useCallback(
     (fichier: File, numero: number) => {
@@ -163,6 +216,27 @@ export function ListeDesSons() {
 
   const { survol, props } = useSurvolPage(mj, deposer);
 
+  const visibles = filtres.types.length > 1 ? sons.filter((s) => filtres.types.includes(s.type)) : sons;
+  const actifs = puces(filtres);
+  const proprement = [...new Set(tous.flatMap((s) => s.etiquettesPropres))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const sources = [...new Set(tous.map((s) => s.source).filter((x) => x !== ''))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const bascule = (liste: string[], v: string) => (liste.includes(v) ? liste.filter((x) => x !== v) : [...liste, v]);
+  const depuisInvalide = filtres.depuis !== '' && !dateValide(filtres.depuis);
+
+  const entreesEtiquettes = cats.categories.flatMap((c) => [
+    { titre: c.nom },
+    {
+      libelle: SANS,
+      icone: filtres.sans.includes(c.nom) ? Check : undefined,
+      onChoisir: () => changer({ ...filtres, sans: bascule(filtres.sans, c.nom) }),
+    },
+    ...c.valeurs.map((v) => ({
+      libelle: v,
+      icone: filtres.etiquettes.includes(`${c.nom}:${v}`) ? Check : undefined,
+      onChoisir: () => changer({ ...filtres, etiquettes: bascule(filtres.etiquettes, `${c.nom}:${v}`) }),
+    })),
+  ]);
+
   if (univers.etat === 'chargement') return <ChargementListe texte="Chargement des sons…" />;
 
   return (
@@ -170,6 +244,7 @@ export function ListeDesSons() {
       {survol && <VoileDepot texte="Déposez les sons pour les ajouter." />}
       <header className="sons-tete">
         <h1>Sons</h1>
+        {etat === 'ok' && <span className="sons-compte" role="status">{visibles.length} {visibles.length > 1 ? 'sons' : 'son'}</span>}
       </header>
 
       {mj && (
@@ -196,6 +271,74 @@ export function ListeDesSons() {
         </ul>
       )}
 
+      <div className="sons-filtres" role="search">
+        <Champ
+          etiquette="Chercher un son"
+          type="search"
+          value={texte}
+          autoComplete="off"
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTexte(e.target.value)}
+        />
+        <div className="sons-filtres-ligne">
+          {TYPES.map((t) => (
+            <PuceFiltre key={t} actif={filtres.types.includes(t)} onChange={() => changer({ ...filtres, types: bascule(filtres.types, t) as typeof filtres.types })}>
+              {LIBELLE_TYPE[t]}
+            </PuceFiltre>
+          ))}
+          {cats.etat === 'ok' && cats.categories.length > 0 && (
+            <Menu etiquette="Étiquettes" varianteDeclencheur="fantome-petit" icone={Tags} declencheur="Étiquettes" aligne="debut" entrees={entreesEtiquettes} />
+          )}
+          {mj && (
+            <Menu
+              etiquette="Étiquettes propres"
+              varianteDeclencheur="fantome-petit"
+              icone={Tag}
+              declencheur="Étiquettes propres"
+              aligne="debut"
+              entrees={
+                proprement.length === 0
+                  ? [{ contenu: <span>Aucune étiquette propre</span> }]
+                  : proprement.map((t) => ({
+                      libelle: t,
+                      icone: filtres.propres.includes(t) ? Check : undefined,
+                      onChoisir: () => changer({ ...filtres, propres: bascule(filtres.propres, t) }),
+                    }))
+              }
+            />
+          )}
+          <PuceFiltre actif={filtres.boucle} onChange={(v) => changer({ ...filtres, boucle: v })}>Boucle sans coupure</PuceFiltre>
+          {mj && <PuceFiltre actif={filtres.nonEcoute} onChange={(v) => changer({ ...filtres, nonEcoute: v })}>Non écouté</PuceFiltre>}
+        </div>
+        <div className="sons-filtres-ligne">
+          <Champ
+            etiquette="Source"
+            list="sons-sources"
+            value={filtres.source}
+            autoComplete="off"
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => changer({ ...filtres, source: e.target.value })}
+          />
+          <datalist id="sons-sources">{sources.map((x) => <option key={x} value={x} />)}</datalist>
+          <Champ
+            etiquette="Depuis"
+            type="date"
+            value={filtres.depuis}
+            erreur={depuisInvalide ? 'Date invalide' : undefined}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => changer({ ...filtres, depuis: e.target.value })}
+          />
+        </div>
+        {actifs.length > 0 && (
+          <div className="sons-filtres-ligne" aria-label="Filtres actifs">
+            {actifs.slice(0, MAX_CHIPS).map((a) => (
+              <PuceFiltre key={a.cle} actif onChange={() => changer(a.retirer(filtres))}>{a.libelle}</PuceFiltre>
+            ))}
+            {actifs.length > MAX_CHIPS && <span className="sons-plus">+{actifs.length - MAX_CHIPS} filtres</span>}
+            <Bouton petit variante="fantome" onClick={() => changer({ q: '', types: [], etiquettes: [], sans: [], propres: [], source: '', boucle: false, nonEcoute: false, depuis: '' })}>
+              Effacer les filtres
+            </Bouton>
+          </div>
+        )}
+      </div>
+
       {perdue && etat === 'ok' && (
         <Alerte
           sens="avertissement"
@@ -207,14 +350,19 @@ export function ListeDesSons() {
 
       {etat === 'chargement' && <ChargementListe texte="Chargement des sons…" />}
       {etat === 'erreur' && <ErreurChargement texte="Impossible de charger les sons" onReessayer={() => setRev((n) => n + 1)} />}
-      {etat === 'ok' && sons.length === 0 && (
+      {etat === 'ok' && visibles.length === 0 && nbFiltres(filtres) === 0 && (
         <VideIcone icone={Music}>
           <p>{mj ? 'Aucun son — Ajouter un son' : 'Aucun son pour l’instant'}</p>
         </VideIcone>
       )}
-      {sons.length > 0 && etat !== 'erreur' && (
+      {etat === 'ok' && visibles.length === 0 && nbFiltres(filtres) > 0 && (
+        <VideIcone icone={Music}>
+          <p>Aucun résultat pour {actifs.map((a) => a.libelle).join(' + ')}</p>
+        </VideIcone>
+      )}
+      {visibles.length > 0 && etat !== 'erreur' && (
         <ListeSons etiquette="Sons de l’univers">
-          {sons.map((s) => (
+          {visibles.map((s) => (
             <LigneSon
               key={s.cle}
               nom={s.nom}
@@ -226,6 +374,11 @@ export function ListeDesSons() {
                 <>
                   <Pastille sens="neutre">{LIBELLE_TYPE[s.type]}</Pastille>
                   {mj && s.visibilite === 'mj' && <Pastille sens="mj" icone={Lock}>MJ seul</Pastille>}
+                  {mj && !s.ecoute && <Pastille sens="accent" icone={EyeOff}>non écouté</Pastille>}
+                  {auPlus(Object.values(s.etiquettes).flat(), 2).vus.map((t) => <Pastille key={`g${t}`} sens="neutre">{t}</Pastille>)}
+                  {auPlus(Object.values(s.etiquettes).flat(), 2).reste > 0 && <Pastille sens="neutre">+{auPlus(Object.values(s.etiquettes).flat(), 2).reste}</Pastille>}
+                  {s.propre && auPlus(s.etiquettesPropres, 3).vus.map((t) => <Pastille key={`p${t}`} sens="neutre">{t}</Pastille>)}
+                  {s.propre && auPlus(s.etiquettesPropres, 3).reste > 0 && <Pastille sens="neutre">+{auPlus(s.etiquettesPropres, 3).reste}</Pastille>}
                 </>
               }
             />
