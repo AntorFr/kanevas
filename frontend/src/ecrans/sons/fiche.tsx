@@ -75,7 +75,7 @@ export function FicheSon() {
 
   const [etat, setEtat] = useState<'chargement' | 'ok' | 'erreur' | 'introuvable'>('chargement');
   const [son, setSon] = useState<Son>();
-  const sonRef = useRef<Son>();
+  const sonRef = useRef<Son | undefined>(undefined);
   const [rev, setRev] = useState(0);
   const [saisie, setSaisie] = useState<Saisie>(saisieDe({ cle: '', nom: '' } as Son));
   const [erreurs, setErreurs] = useState<Partial<Record<NomChamp, string>>>({});
