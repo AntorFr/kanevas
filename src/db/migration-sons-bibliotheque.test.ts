@@ -23,7 +23,7 @@ test('0060 : montée depuis 0059, la limite de fond de carte garde sa valeur sou
   db.prepare("INSERT INTO reglages_instance (cle, valeur, modifie_le, modifie_par) VALUES ('fond_carte_max_mo', '120', '2026-10-01T00:00:00.000Z', NULL)").run();
   assert.equal(cle(db, 'fichiers_max_mo'), undefined);
 
-  assert.deepEqual(migrate(db), [60]);
+  assert.deepEqual(migrate(db), [60, 61]);
 
   assert.equal(cle(db, 'fichiers_max_mo')?.valeur, '120');
   assert.equal(cle(db, 'fond_carte_max_mo'), undefined);

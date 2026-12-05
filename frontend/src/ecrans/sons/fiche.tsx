@@ -1,17 +1,48 @@
-import { FileQuestion, Lock, Play, Square } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { FileQuestion, Lock, Play, RotateCcw, Square, Upload } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
-import { appeler, ErreurApi, lire } from '../../api';
+import { appeler, envoyerFichier, ErreurApi, lire } from '../../api';
 import { useBasculeMode, useCharge, useTitreAriane } from '../../cadre-contexte';
 import { lecteur, useLecteur } from '../../sons/lecteur';
 import type { TypeSon } from '../../sons/regles';
 import type { UniversListe } from '../../types';
-import { Bouton, BoiteDialogue, Champ, ErreurChargement, Interrupteur, Panneau, Pastille, Chargement, useToasts } from '../../ui';
+import { Alerte, Bouton, BoiteDialogue, Champ, ChampPastilles, ChargementListe, ErreurChargement, Interrupteur, Markdown, Panneau, Pastille, PuceFiltre, Chargement, useToasts } from '../../ui';
 import '../ecrans.css';
-import { adresseSons, apiSons, ECHEC_LECTURE, fichierSon, idLecture, LIBELLE_TYPE, suffixeMode, TYPES, type Son } from './commun';
+import { adresseSon, adresseSons, apiSons, ECHEC_LECTURE, fichierSon, idLecture, LIBELLE_TYPE, suffixeMode, TYPES, useCategories, type Son } from './commun';
 
 const ECHEC_ENREGISTREMENT = 'Enregistrement impossible';
+const MAX_NOTES = 100000;
+const SEUIL_PROGRES = 5 * 1024 * 1024;
+
+/** The text fields of the common part and the Notes, as typed. */
+const CHAMPS = ['nom', 'cle', 'description', 'source', 'auteur', 'licence', 'adresse', 'referenceOrigine', 'notes'] as const;
+type NomChamp = (typeof CHAMPS)[number];
+type Saisie = Record<NomChamp, string>;
+
+export function saisieDe(s: Son): Saisie {
+  return {
+    nom: s.nom,
+    cle: s.cle,
+    description: s.description,
+    source: s.source,
+    auteur: s.auteur,
+    licence: s.licence,
+    adresse: s.adresse,
+    referenceOrigine: s.referenceOrigine ?? '',
+    notes: s.notes ?? '',
+  };
+}
+
+/** What a refused save tells the user, by the code of the refusal. */
+export function messageDeRefus(e: unknown): { cle?: string; perime?: boolean; toast?: string } {
+  if (e instanceof ErreurApi) {
+    if (e.code === 'son_modifie') return { perime: true };
+    if (e.code === 'cle_prise') return { cle: 'Cette clé est déjà prise' };
+    if (e.details?.champ === 'cle') return { cle: 'Clé : lettres, chiffres et tirets seulement.' };
+  }
+  return { toast: ECHEC_ENREGISTREMENT };
+}
 
 /** The page of an unknown key, of a removed sound, of a « GM only » sound for a player and of an account with no role: one page. */
 function SonIntrouvable({ vers }: { vers: string }) {
@@ -44,10 +75,15 @@ export function FicheSon() {
 
   const [etat, setEtat] = useState<'chargement' | 'ok' | 'erreur' | 'introuvable'>('chargement');
   const [son, setSon] = useState<Son>();
+  const sonRef = useRef<Son | undefined>(undefined);
   const [rev, setRev] = useState(0);
-  const [nom, setNom] = useState('');
-  const [description, setDescription] = useState('');
-  const [erreurNom, setErreurNom] = useState<string>();
+  const [saisie, setSaisie] = useState<Saisie>(saisieDe({ cle: '', nom: '' } as Son));
+  const [erreurs, setErreurs] = useState<Partial<Record<NomChamp, string>>>({});
+  const [perime, setPerime] = useState<string>();
+  const [envoi, setEnvoi] = useState<{ pct: number; gros: boolean }>();
+  const [avisFichier, setAvisFichier] = useState<{ texte: string; fichier?: File }>();
+  const choixFichier = useRef<HTMLInputElement>(null);
+  const cats = useCategories();
   const [boite, setBoite] = useState(false);
   const [retrait, setRetrait] = useState<{ enCours: boolean; echec: boolean }>({ enCours: false, echec: false });
 
@@ -61,9 +97,9 @@ export function FicheSon() {
     lire<Son>(`${apiSons(id)}/${encodeURIComponent(cle)}${q}`).then(
       (s) => {
         if (!actif) return;
+        sonRef.current = s;
         setSon(s);
-        setNom(s.nom);
-        setDescription(s.description);
+        setSaisie(saisieDe(s));
         setEtat('ok');
       },
       (e: unknown) => actif && setEtat(e instanceof ErreurApi && e.statut === 404 ? 'introuvable' : 'erreur'),
@@ -75,35 +111,123 @@ export function FicheSon() {
 
   const retour = adresseSons(id, mode === 'joueur');
 
-  /** Saves a patch at once; on a failure the fields go back to the sound's values. */
-  async function enregistrer(corps: unknown): Promise<boolean> {
+  /** Saves a patch at once; on a failure the typed text stays (it is not lost) and the refusal is told. */
+  async function enregistrer(corps: unknown, champ?: NomChamp): Promise<Son | undefined> {
     try {
       const s = await appeler<Son>('PATCH', `${apiSons(id)}/${encodeURIComponent(cle)}`, corps);
+      const avant = saisieDe(sonRef.current ?? s);
+      sonRef.current = s;
       setSon(s);
-      setNom(s.nom);
-      setDescription(s.description);
-      return true;
-    } catch {
-      if (son) {
-        setNom(son.nom);
-        setDescription(son.description);
-      }
-      toast(ECHEC_ENREGISTREMENT);
-      return false;
+      setPerime(undefined);
+      setErreurs({});
+      // The saved field takes the server's value; a field typed meanwhile keeps its text.
+      setSaisie((x) => {
+        const neuf = saisieDe(s);
+        return Object.fromEntries(CHAMPS.map((c) => [c, c !== champ && x[c] !== avant[c] ? x[c] : neuf[c]])) as Saisie;
+      });
+      if (champ === 'cle' && s.cle !== cle) navigate(adresseSon(id, s.cle, mode === 'joueur'), { replace: true });
+      return s;
+    } catch (e) {
+      const m = messageDeRefus(e);
+      if (m.perime) setPerime(champ ? saisie[champ] : undefined);
+      if (m.cle) setErreurs({ cle: m.cle });
+      if (m.toast) toast(m.toast);
+      return undefined;
     }
   }
 
-  const commun = (champs: Record<string, unknown>) => enregistrer({ commun: { version: son!.version, ...champs } });
+  const commun = (champs: Record<string, unknown>, champ?: NomChamp) =>
+    enregistrer({ commun: { version: son!.version, ...champs } }, champ);
 
-  async function validerNom() {
-    if (!son || nom === son.nom) return;
-    if (nom.trim() === '') {
-      setErreurNom('Le nom est obligatoire.');
-      setNom(son.nom);
+  /** A text field saves when it loses focus, if it changed. */
+  async function quitter(champ: NomChamp) {
+    if (!son) return;
+    const v = saisie[champ];
+    if (champ === 'notes') {
+      if (v === (son.notes ?? '')) return;
+      if (Array.from(v).length > MAX_NOTES) {
+        setErreurs({ notes: 'Notes : 100 000 caractères au plus' });
+        return;
+      }
+      setErreurs({});
+      await enregistrer({ bibliotheque: { notes: v } }, 'notes');
       return;
     }
-    setErreurNom(undefined);
-    await commun({ nom: nom.trim() });
+    if (champ === 'referenceOrigine') {
+      if (v === (son.referenceOrigine ?? '')) return;
+      await commun({ referenceOrigine: v.trim() === '' ? null : v }, champ);
+      return;
+    }
+    if (v === (son[champ] as string)) return;
+    if (champ === 'nom' && v.trim() === '') {
+      setErreurs({ nom: 'Le nom est obligatoire.' });
+      setSaisie((x) => ({ ...x, nom: son.nom }));
+      return;
+    }
+    if (champ === 'cle' && v.trim() === '') {
+      setErreurs({ cle: 'Clé : lettres, chiffres et tirets seulement.' });
+      setSaisie((x) => ({ ...x, cle: son.cle }));
+      return;
+    }
+    setErreurs({});
+    await commun({ [champ]: champ === 'nom' || champ === 'cle' ? v.trim() : v }, champ);
+  }
+
+  const champTexte = (champ: NomChamp, etiquette: string, extra: Record<string, unknown> = {}) => (
+    <Champ
+      etiquette={etiquette}
+      value={saisie[champ]}
+      erreur={erreurs[champ]}
+      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSaisie((x) => ({ ...x, [champ]: e.target.value }))}
+      onBlur={() => void quitter(champ)}
+      {...extra}
+    />
+  );
+
+  async function basculerEtiquette(categorie: string, valeur: string) {
+    if (!son) return;
+    const actuelles = son.etiquettes[categorie] ?? [];
+    const suivantes = actuelles.includes(valeur) ? actuelles.filter((v) => v !== valeur) : [...actuelles, valeur];
+    const etiquettes = { ...son.etiquettes, [categorie]: suivantes };
+    if (suivantes.length === 0) delete etiquettes[categorie];
+    await commun({ etiquettes });
+  }
+
+  function remplacer(fichier: File) {
+    if (!son) return;
+    setAvisFichier(undefined);
+    const gros = fichier.size > SEUIL_PROGRES;
+    setEnvoi({ pct: 0, gros });
+    const { promesse } = envoyerFichier<Son & { inchange?: boolean }>(
+      `${apiSons(id)}/${encodeURIComponent(cle)}/fichier?version=${son.version}`,
+      fichier,
+      (pct) => setEnvoi({ pct, gros }),
+      'PUT',
+    );
+    promesse.then(
+      (r) => {
+        setEnvoi(undefined);
+        const { inchange, ...courant } = r;
+        sonRef.current = courant as Son;
+        setSon(courant as Son);
+        setSaisie(saisieDe(courant as Son));
+        toast(inchange ? 'Même fichier : rien n’a changé' : 'Fichier remplacé');
+      },
+      (e: unknown) => {
+        setEnvoi(undefined);
+        if (e instanceof ErreurApi && e.code === 'son_modifie') return setPerime('');
+        if (e instanceof ErreurApi && (e.statut === 413 || e.code === 'fichier_trop_lourd')) {
+          const limite = e.details?.limiteMo;
+          return setAvisFichier({ texte: typeof limite === 'number' ? `Fichier trop lourd (limite ${limite} Mo)` : 'Fichier trop lourd' });
+        }
+        if (e instanceof ErreurApi && e.code === 'format_inconnu') {
+          return setAvisFichier({ texte: 'Ce fichier n’est pas un son reconnu (mp3, ogg, flac, wav, m4a).' });
+        }
+        if (e instanceof ErreurApi && e.statut === 0) return setAvisFichier({ texte: 'Envoi interrompu', fichier });
+        if (e instanceof ErreurApi && e.statut === 404) return setEtat('introuvable');
+        setAvisFichier({ texte: 'L’action n’a pas abouti. Réessayez.' });
+      },
+    );
   }
 
   async function basculerLecture() {
@@ -151,17 +275,23 @@ export function FicheSon() {
         {ecouter}
       </header>
 
+      {perime !== undefined && (
+        <Alerte
+          sens="avertissement"
+          action={
+            <Bouton petit icone={RotateCcw} onClick={() => { setPerime(undefined); setRev((n) => n + 1); }}>Recharger</Bouton>
+          }
+        >
+          Ce son a été modifié ailleurs
+          {perime !== '' && <> — votre texte, non enregistré : <q>{perime}</q></>}
+        </Alerte>
+      )}
+
       <Panneau titre="Le son">
         {ecrit ? (
           <>
-            <Champ
-              etiquette="Nom"
-              value={nom}
-              maxLength={200}
-              erreur={erreurNom}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNom(e.target.value)}
-              onBlur={() => void validerNom()}
-            />
+            {champTexte('nom', 'Nom', { maxLength: 200 })}
+            {champTexte('cle', 'Clé', { maxLength: 80, autoComplete: 'off' })}
             <Champ
               etiquette="Type"
               liste
@@ -172,17 +302,70 @@ export function FicheSon() {
                 <option key={t} value={t}>{LIBELLE_TYPE[t]}</option>
               ))}
             </Champ>
-            <Champ
-              etiquette="Description"
-              zone
-              facultatif
-              placeholder="Où et quand l’utiliser"
-              value={description}
-              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setDescription(e.target.value)}
-              onBlur={() => {
-                if (description !== son.description) void commun({ description });
-              }}
-            />
+            <div className="son-groupe">
+              <h3>Étiquettes génériques</h3>
+              {cats.etat === 'chargement' && <ChargementListe texte="Chargement des étiquettes…" />}
+              {cats.etat === 'erreur' && (
+                <ErreurChargement texte="Étiquettes indisponibles" onReessayer={cats.relire} />
+              )}
+              {cats.etat === 'ok' &&
+                cats.categories.map((c) => (
+                  <div key={c.nom} className="son-groupe" role="group" aria-label={c.nom}>
+                    <h3>{c.nom}</h3>
+                    <div className="son-puces">
+                      {c.valeurs.map((v) => (
+                        <PuceFiltre key={v} actif={(son.etiquettes[c.nom] ?? []).includes(v)} onChange={() => void basculerEtiquette(c.nom, v)}>
+                          {v}
+                        </PuceFiltre>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+            </div>
+            {champTexte('description', 'Description', { zone: true, facultatif: true, placeholder: 'Où et quand l’utiliser' })}
+            {champTexte('source', 'Source', { facultatif: true })}
+            {champTexte('auteur', 'Auteur', { facultatif: true })}
+            {champTexte('licence', 'Licence', { facultatif: true })}
+            {champTexte('adresse', 'Adresse', { facultatif: true })}
+            {champTexte('referenceOrigine', 'Référence d’origine', { facultatif: true })}
+            <Interrupteur etiquette="Boucle sans coupure" ecrit coche={son.boucleSansCouture} onChange={(v) => void commun({ boucleSansCouture: v })} />
+            <Interrupteur etiquette="Écouté" ecrit coche={son.ecoute} onChange={(v) => void commun({ ecoute: v })} />
+            <Interrupteur etiquette="Privé" ecrit coche={son.prive} onChange={(v) => void commun({ prive: v })} />
+            <p className="son-note">Caché aux MJ des bibliothèques qui ne tiennent pas ce son.</p>
+            <div className="son-remplacer">
+              <input
+                ref={choixFichier}
+                type="file"
+                accept="audio/*,.mp3,.ogg,.flac,.wav,.m4a"
+                aria-label="Fichier de remplacement"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) remplacer(f);
+                }}
+              />
+              <Bouton icone={Upload} ecrit disabled={envoi !== undefined} onClick={() => choixFichier.current?.click()}>
+                Remplacer le fichier
+              </Bouton>
+              {envoi && (
+                <span role="status">
+                  Envoi en cours{envoi.gros ? ` ${envoi.pct} %` : ''}
+                  {envoi.gros && <progress max={100} value={envoi.pct} aria-label="Envoi du fichier" />}
+                </span>
+              )}
+            </div>
+            {avisFichier && (
+              <Alerte
+                action={
+                  <span className="sons-avis-actions">
+                    {avisFichier.fichier && <Bouton petit icone={RotateCcw} onClick={() => remplacer(avisFichier.fichier!)}>Réessayer</Bouton>}
+                    <Bouton petit variante="fantome" onClick={() => setAvisFichier(undefined)}>Fermer</Bouton>
+                  </span>
+                }
+              >
+                {avisFichier.texte}
+              </Alerte>
+            )}
           </>
         ) : (
           <dl className="son-lecture">
@@ -190,17 +373,40 @@ export function FicheSon() {
             <dd>{son.nom}</dd>
             <dt>Type</dt>
             <dd>{LIBELLE_TYPE[son.type]}</dd>
-            {son.description !== '' && (
+            {Object.keys(son.etiquettes).length > 0 && (
               <>
-                <dt>Description</dt>
-                <dd>{son.description}</dd>
+                <dt>Étiquettes</dt>
+                <dd className="son-puces">
+                  {Object.entries(son.etiquettes).flatMap(([c, vs]) => vs.map((v) => <Pastille key={`${c}${v}`} sens="neutre">{`${c} : ${v}`}</Pastille>))}
+                </dd>
+              </>
+            )}
+            {[
+              ['Description', son.description],
+              ['Source', son.source],
+              ['Auteur', son.auteur],
+              ['Licence', son.licence],
+              ['Adresse', son.adresse],
+              ['Référence d’origine', son.referenceOrigine ?? ''],
+            ].map(([lib, v]) =>
+              v === '' ? null : (
+                <Fragment key={lib}>
+                  <dt>{lib}</dt>
+                  <dd>{v}</dd>
+                </Fragment>
+              ),
+            )}
+            {son.boucleSansCouture && (
+              <>
+                <dt>Boucle sans coupure</dt>
+                <dd>Oui</dd>
               </>
             )}
           </dl>
         )}
       </Panneau>
 
-      {ecrit && son.propre && (
+      {ecrit && son.propre ? (
         <Panneau titre="Dans cette bibliothèque">
           <Interrupteur
             etiquette="Ouvert aux joueurs"
@@ -209,12 +415,30 @@ export function FicheSon() {
             onChange={(v) => {
               const avant = son;
               setSon({ ...avant, visibilite: v ? 'joueurs' : 'mj' });
-              void enregistrer({ bibliotheque: { visibilite: v ? 'joueurs' : 'mj' } }).then((ok) => {
-                if (!ok) setSon(avant);
+              void enregistrer({ bibliotheque: { visibilite: v ? 'joueurs' : 'mj' } }).then((r) => {
+                if (!r) setSon(avant);
               });
             }}
           />
           {son.visibilite === 'mj' && <Pastille sens="mj" icone={Lock}>MJ seul</Pastille>}
+          <ChampPastilles
+            etiquette="Étiquettes de cette bibliothèque"
+            valeurs={son.etiquettesPropres}
+            max={Number.MAX_SAFE_INTEGER}
+            longueurMax={40}
+            quoi="étiquettes"
+            onChange={(v) => void enregistrer({ bibliotheque: { etiquettesPropres: v } })}
+          />
+          <Champ
+            etiquette="Notes"
+            zone
+            facultatif
+            value={saisie.notes}
+            erreur={erreurs.notes}
+            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setSaisie((x) => ({ ...x, notes: e.target.value }))}
+            onBlur={() => void quitter('notes')}
+          />
+          {son.notesHtml.trim() !== '' && <Markdown className="son-notes" html={son.notesHtml} label="Notes rendues" />}
           <div className="actions">
             <Bouton
               variante="danger"
@@ -228,6 +452,17 @@ export function FicheSon() {
             </Bouton>
           </div>
         </Panneau>
+      ) : (
+        (son.etiquettesPropres.length > 0 || son.notesHtml.trim() !== '') && (
+          <Panneau titre="Dans cette bibliothèque">
+            {son.etiquettesPropres.length > 0 && (
+              <div className="son-puces" aria-label="Étiquettes de cette bibliothèque">
+                {son.etiquettesPropres.map((t) => <Pastille key={t} sens="neutre">{t}</Pastille>)}
+              </div>
+            )}
+            {son.notesHtml.trim() !== '' && <Markdown className="son-notes" html={son.notesHtml} label="Notes" />}
+          </Panneau>
+        )
       )}
 
       {boite && (

@@ -40,7 +40,7 @@ test('0058 : montée — aucune copie, fiches et historique intacts, rejeu vide,
   const { db, dir } = baseAvant();
   try {
     assert.ok(!tout(db, 'PRAGMA table_info(fiches)').some((c: Any) => c.name === 'surcharge_de'));
-    assert.deepEqual(migrate(db), [58, 59, 60]);
+    assert.deepEqual(migrate(db), [58, 59, 60, 61]);
     assert.deepEqual(tout(db, 'SELECT id, titre, modifie_le, surcharge_de FROM fiches ORDER BY id'), [
       { id: 1, titre: 'Épée', modifie_le: '2026-01-02T00:00:00.000Z', surcharge_de: null },
       { id: 2, titre: 'Épée', modifie_le: '2026-01-02T00:00:00.000Z', surcharge_de: null },

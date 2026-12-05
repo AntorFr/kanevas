@@ -8,9 +8,9 @@
 .ligne-son-nom { font-size: var(--t-14); font-weight: 500; color: var(--texte); text-decoration: none; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ligne-son-nom:hover { text-decoration: underline; }
 .ligne-son-meta { font-size: var(--t-13); color: var(--texte-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ligne-son-pastilles { flex: none; display: flex; align-items: center; gap: var(--e-2); }
+.ligne-son-pastilles { flex: none; display: flex; flex-wrap: wrap; align-items: center; min-width: 0; gap: var(--e-2); }
 @media (max-width: 760px) {
   .ligne-son { flex-wrap: wrap; }
   .ligne-son .bouton-icone { min-width: 36px; min-height: 36px; }
-  .ligne-son-pastilles { flex-basis: 100%; padding-left: 48px; }
+  .ligne-son-pastilles { flex: 1 1 100%; box-sizing: border-box; max-width: 100%; padding-left: 48px; }
 }

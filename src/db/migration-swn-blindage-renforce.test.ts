@@ -47,7 +47,7 @@ test('0059 : montée depuis 0058, les lignes blindage_renforce (système et univ
   const avantV = versionsSource(db, 1);
   const avantOutils = [db.prepare('SELECT * FROM outils_systeme').all(), db.prepare('SELECT * FROM outils_univers').all()];
 
-  assert.deepEqual(migrate(db), [59, 60]);
+  assert.deepEqual(migrate(db), [59, 60, 61]);
   assert.deepEqual(db.pragma('foreign_key_check'), []);
 
   const apres = lire();
