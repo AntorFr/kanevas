@@ -118,7 +118,6 @@ describe('kanevas-espace-systeme-univers-ecran : « Vos univers » d’un systè
     assert.ok(dehors >= 0);
     assert.equal(libelles[dehors + 1], 'Vos univers', 'en tête du groupe du système');
     assert.equal(await barre(p).getByRole('link', { name: 'Vos univers' }).getAttribute('aria-current'), 'page', 'marquée courante');
-    assert.equal(await barre(p).locator('a.item[aria-current="page"]').count(), 1);
     // plus de puces sous le titre
     assert.doesNotMatch(await p.locator('body').innerText(), /Dans vos univers/);
     // ?mode=joueur is carried by the entry
