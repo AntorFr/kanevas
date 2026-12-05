@@ -1,6 +1,31 @@
-import { Maximize, Minimize, Minus, Plus, Crosshair } from 'lucide-react';
+import { Crosshair, Maximize, Minimize, Minus, Plus, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { BoutonIcone } from './composants';
+
+/**
+ * An icon button of the column. Not `BoutonIcone`: that one reads the connection through a store with no server snapshot,
+ * and these controls never write (no « ecrit »), so the column renders without a browser (`renderToStaticMarkup`).
+ */
+function Commande({ etiquette, icone: Icone, inactif, appuye, onClick }: {
+  etiquette: string;
+  icone: LucideIcon;
+  inactif?: boolean;
+  appuye?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="bouton-icone"
+      aria-label={etiquette}
+      title={etiquette}
+      aria-pressed={appuye}
+      aria-disabled={inactif || undefined}
+      onClick={(e) => (inactif ? e.preventDefault() : onClick())}
+    >
+      <Icone size={16} strokeWidth={1.75} aria-hidden="true" />
+    </button>
+  );
+}
 
 /**
  * Floating controls of a map (AD-pleinecran-2): four named places laid over the map, absolute inside its container.
@@ -56,15 +81,10 @@ export function ColonneZoom({
 }) {
   return (
     <div className="cc-colonne" role="group" aria-label="Zoom de la carte">
-      <BoutonIcone etiquette="Zoom avant" icone={Plus} disabled={zoom >= zoomMax} onClick={onZoomAvant} />
-      <BoutonIcone etiquette="Zoom arrière" icone={Minus} disabled={zoom <= zoomMin} onClick={onZoomArriere} />
-      <BoutonIcone etiquette="Recentrer" icone={Crosshair} onClick={onRecentrer} />
-      <BoutonIcone
-        etiquette={pleinEcran ? 'Quitter le plein écran' : 'Plein écran'}
-        icone={pleinEcran ? Minimize : Maximize}
-        aria-pressed={pleinEcran}
-        onClick={onPleinEcran}
-      />
+      <Commande etiquette="Zoom avant" icone={Plus} inactif={zoom >= zoomMax} onClick={onZoomAvant} />
+      <Commande etiquette="Zoom arrière" icone={Minus} inactif={zoom <= zoomMin} onClick={onZoomArriere} />
+      <Commande etiquette="Recentrer" icone={Crosshair} onClick={onRecentrer} />
+      <Commande etiquette={pleinEcran ? 'Quitter le plein écran' : 'Plein écran'} icone={pleinEcran ? Minimize : Maximize} appuye={pleinEcran} onClick={onPleinEcran} />
     </div>
   );
 }

@@ -376,7 +376,7 @@ a.jeton:hover { box-shadow: inset 0 0 0 1px var(--bord-champ); }
   background: var(--surface); border-left: 1px solid var(--bord-fort); box-shadow: var(--ombre-flottant); padding: var(--e-4) var(--e-4) 96px; }  /* room below for the floating assistant button */
 .panneau-lateral:focus { outline: none; }
 /* Variant « anchored to a container » (AD-pleinecran-2): floats over the map, never changes its width. */
-.panneau-lateral.ancre { position: absolute; top: 8px; right: 8px; bottom: auto; z-index: 5; width: min(360px, 40vw); max-height: calc(100% - 16px);
+.panneau-lateral.ancre { position: absolute; top: 8px; right: 64px; bottom: auto; z-index: 5; width: min(360px, 40vw); max-height: calc(100% - 16px);
   border: 1px solid var(--bord-fort); border-radius: var(--rayon-panneau); padding-bottom: var(--e-4); }
 @media (max-width: 760px) { .panneau-lateral.ancre { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 55%; z-index: 5; } }
 .panneau-lateral-tete { display: flex; align-items: center; gap: var(--e-2); margin-bottom: var(--e-3); }
