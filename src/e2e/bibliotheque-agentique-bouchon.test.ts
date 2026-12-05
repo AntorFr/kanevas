@@ -130,6 +130,11 @@ describe('E-39 sur le monde du bouchon : les skills ajoutées', { skip: raisonSa
       await notes.getByText('Essai Kanka · MJ uniquement').waitFor();
       await brouillon.getByText('Nulle part', { exact: true }).waitFor();
       assert.equal(await notes.getByText('pour tous').count(), 0);
+      // Panel closed at 1440 px: every row has the same height (« Non globale » stays on one line).
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const hauteursFermees = await page.getByRole('table', { name: 'Éléments agentiques' }).locator('tbody tr').evaluateAll((trs) => trs.map((t) => Math.round(t.getBoundingClientRect().height)));
+      assert.ok(hauteursFermees.length >= 4, 'several rows');
+      assert.ok(Math.max(...hauteursFermees) - Math.min(...hauteursFermees) <= 4, `rows of regular height with the panel closed (${hauteursFermees.join(', ')})`);
       await notes.getByRole('button', { name: /Notes du MJ/ }).click();
       await page.getByRole('heading', { name: 'Actif dans' }).waitFor();
       await page.getByText('Essai Kanka · MJ uniquement').nth(1).waitFor();
