@@ -171,14 +171,15 @@ describe('kanevas-espace-systeme-barre-ecrans-types : la barre d’un système, 
     await t.getByText('Page introuvable.').waitFor();
   });
 
-  it('un joueur sans type activé n’a aucune entrée et lit « Page introuvable. »', { timeout: 120000 }, async () => {
+  it('un joueur sans type activé n’a que « Vos univers » et y atterrit', { timeout: 120000 }, async () => {
     const lues = await (await mira.ctx.request.get(`/api/systemes/${sid}`)).json();
     for (const ty of lues.types.filter((x: Any) => x.active)) {
       assert.equal((await mira.ctx.request.put(`/api/systemes/${sid}/types/${ty.type}`, { data: { active: false } })).status(), 200);
     }
     const p: Any = lea.page;
     await va(p, `/systemes/${sid}`);
-    await p.getByText('Page introuvable.').waitFor();
+    await p.waitForURL(`**/systemes/${sid}/univers`);
+    await p.getByRole('heading', { name: 'Vos univers' }).waitFor();
     assert.equal(await barre(p).getByRole('link', { name: 'Paramètres' }).count(), 0);
     assert.equal(await barre(p).getByRole('link', { name: 'Membres' }).count(), 0);
     // un type désactivé n’est plus une page pour le MJ non plus
