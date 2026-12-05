@@ -177,7 +177,7 @@ test('forme autre qu’illustree : 400', async () => {
 
 test('fond au-dessus du plafond : 413 fond_trop_lourd avec la limite ; plafond relevé, le même envoi passe', async () => {
   const { app, put, nb, nbOctets } = await monter();
-  poserReglage(app.db, 'fond_carte_max_mo', '1', null);
+  poserReglage(app.db, 'fichiers_max_mo', '1', null);
   const gros = Buffer.concat([PNG, Buffer.alloc(1024 * 1024 + 10, 1)]);
   const r = await put('car:l', { titre: 'Gros' }, gros);
   assert.equal(r.statusCode, 413, r.body);
@@ -185,7 +185,7 @@ test('fond au-dessus du plafond : 413 fond_trop_lourd avec la limite ; plafond r
   assert.match(r.body, /1/);
   assert.equal(nb(), 0);
   assert.equal(nbOctets(), 0);
-  poserReglage(app.db, 'fond_carte_max_mo', '100', null);
+  poserReglage(app.db, 'fichiers_max_mo', '100', null);
   assert.equal((await put('car:l', { titre: 'Gros' }, gros)).statusCode, 200);
 });
 
@@ -234,7 +234,7 @@ test('plafond relevé à 100 Mo : un fond de 80 Mo traverse la limite multipart,
   const gros = Buffer.concat([PNG, Buffer.alloc(80 * 1024 * 1024, 1)]);
   const defaut = await put('car:m', { titre: 'M' }, gros);
   assert.equal(defaut.statusCode, 413, defaut.body.slice(0, 200));
-  poserReglage(app.db, 'fond_carte_max_mo', '100', null);
+  poserReglage(app.db, 'fichiers_max_mo', '100', null);
   const r = await put('car:m', { titre: 'M' }, gros);
   assert.equal(r.statusCode, 200, r.body.slice(0, 200));
   assert.equal((await liste(lecteurMj)).find((c) => c.titre === 'M')!.sha256Fond, sha(gros));

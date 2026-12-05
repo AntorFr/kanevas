@@ -1,0 +1,296 @@
+import '@fastify/multipart';
+import type { FastifyInstance, FastifyReply } from 'fastify';
+
+import { ErreurService, invalide } from '../services/erreurs.js';
+import {
+  deposerSon,
+  importerSon,
+  lireCategoriesSons,
+  lireSon,
+  listerSons,
+  modifierBibliotheque,
+  modifierSon,
+  ouvrirSon,
+  remplacerFichier,
+  retirerDeBibliotheque,
+  type DepotSon,
+  type FiltresSons,
+  type ModificationBibliotheque,
+  type FormatAudio,
+  type ModificationSon,
+  type TypeSon,
+  type VisibiliteSon,
+} from '../services/sons.js';
+import { acteur, corps } from './fiches.js';
+import { idDeChemin } from './univers.js';
+
+const TYPE_MIME: Record<FormatAudio, string> = {
+  mp3: 'audio/mpeg',
+  ogg: 'audio/ogg',
+  flac: 'audio/flac',
+  wav: 'audio/wav',
+  m4a: 'audio/mp4',
+};
+
+/** A single `bytes=` range over a file of `taille` bytes: null when there is none to honour, `'hors'` when out of bounds. */
+export function lirePlage(entete: string | undefined, taille: number): { debut: number; fin: number } | 'hors' | null {
+  const m = /^bytes=(\d*)-(\d*)$/.exec((entete ?? '').trim());
+  if (!m || (m[1] === '' && m[2] === '')) return null;
+  if (m[1] === '') {
+    const n = Number(m[2]);
+    return n === 0 || taille === 0 ? 'hors' : { debut: Math.max(0, taille - n), fin: taille - 1 };
+  }
+  const debut = Number(m[1]);
+  const fin = m[2] === '' ? taille - 1 : Math.min(Number(m[2]), taille - 1);
+  if (debut >= taille || (m[2] !== '' && Number(m[2]) < debut)) return 'hors';
+  return { debut, fin };
+}
+
+const texte = (v: unknown, nom: string): string | undefined => {
+  if (v === undefined || v === null) return undefined;
+  if (typeof v !== 'string') throw invalide(`Le champ « ${nom} » doit être un texte.`);
+  return v;
+};
+
+function booleen(v: unknown, nom: string): boolean | undefined {
+  if (v === undefined || v === null || v === '') return undefined;
+  if (v === true || v === 'true') return true;
+  if (v === false || v === 'false') return false;
+  throw invalide(`Le réglage « ${nom} » doit être vrai ou faux.`);
+}
+
+/** The deposit's fields, from a form, the query or a JSON object; the service judges each. */
+function champsDepot(c: Record<string, unknown>): { nom?: string; depot: DepotSon } {
+  const ref = c.referenceOrigine;
+  return {
+    nom: texte(c.nom, 'nom'),
+    depot: {
+      type: c.type as TypeSon,
+      visibilite: texte(c.visibilite, 'visibilite') as VisibiliteSon | undefined,
+      description: texte(c.description, 'description'),
+      source: texte(c.source, 'source'),
+      auteur: texte(c.auteur, 'auteur'),
+      licence: texte(c.licence, 'licence'),
+      adresse: texte(c.adresse, 'adresse'),
+      referenceOrigine: ref === undefined || ref === '' ? undefined : (texte(ref, 'referenceOrigine') ?? null),
+      boucleSansCouture: booleen(c.boucleSansCouture, 'boucleSansCouture'),
+    },
+  };
+}
+
+
+const liste = (v: unknown): string[] => (v === undefined ? [] : Array.isArray(v) ? v : [v]).map(String);
+
+/**
+ * The filters of the list, from the query: `etiquette=Catégorie:Valeur` (repeated; values of one category add up, categories
+ * accumulate), `propre=<tag>` (repeated), `sansEtiquetteDans=<catégorie>` (repeated), `texte`, `type`, `source`,
+ * `boucleSansCouture`, `ecoute`, `depuis`. The service judges each value.
+ */
+function filtresDeRequete(q: Record<string, unknown>): FiltresSons {
+  const f: FiltresSons = {};
+  const texteQ = texte(Array.isArray(q.texte) ? q.texte[0] : q.texte, 'texte');
+  if (texteQ !== undefined) f.texte = texteQ;
+  const type = texte(q.type, 'type');
+  if (type !== undefined && type !== '') f.type = type as TypeSon;
+  const source = texte(q.source, 'source');
+  if (source !== undefined && source !== '') f.source = source;
+  const depuis = texte(q.depuis, 'depuis');
+  if (depuis !== undefined && depuis !== '') f.depuis = depuis;
+  const boucle = booleen(q.boucleSansCouture, 'boucleSansCouture');
+  if (boucle !== undefined) f.boucleSansCouture = boucle;
+  const ecoute = booleen(q.ecoute, 'ecoute');
+  if (ecoute !== undefined) f.ecoute = ecoute;
+  const gen: Record<string, string[]> = {};
+  for (const e of liste(q.etiquette)) {
+    const i = e.indexOf(':');
+    if (i <= 0) throw new ErreurService('invalide', 'Étiquette : « Catégorie:Valeur ».', undefined, 'etiquettes');
+    (gen[e.slice(0, i)] ??= []).push(e.slice(i + 1));
+  }
+  if (Object.keys(gen).length > 0) f.etiquettes = gen;
+  const propres = liste(q.propre);
+  if (propres.length > 0) f.etiquettesPropres = propres;
+  const sans = liste(q.sansEtiquetteDans);
+  if (sans.length > 0) f.sansEtiquetteDans = sans;
+  return f;
+}
+
+const objet = (v: unknown): Record<string, unknown> => {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) throw invalide('Requête invalide.');
+  return v as Record<string, unknown>;
+};
+
+function modificationCommune(c: Record<string, unknown>): ModificationSon {
+  if (typeof c.version !== 'number') throw invalide('La version du son est attendue.');
+  const bool = (v: unknown, nom: string) => {
+    if (v === undefined) return undefined;
+    if (typeof v !== 'boolean') throw invalide(`Le réglage « ${nom} » doit être vrai ou faux.`);
+    return v;
+  };
+  return {
+    version: c.version,
+    nom: texte(c.nom, 'nom'),
+    cle: texte(c.cle, 'cle'),
+    type: c.type as TypeSon | undefined,
+    description: texte(c.description, 'description'),
+    source: texte(c.source, 'source'),
+    auteur: texte(c.auteur, 'auteur'),
+    licence: texte(c.licence, 'licence'),
+    adresse: texte(c.adresse, 'adresse'),
+    referenceOrigine: c.referenceOrigine === null ? null : texte(c.referenceOrigine, 'referenceOrigine'),
+    boucleSansCouture: bool(c.boucleSansCouture, 'boucleSansCouture'),
+    ecoute: bool(c.ecoute, 'ecoute'),
+    prive: bool(c.prive, 'prive'),
+    etiquettes: c.etiquettes as Record<string, string[]> | undefined,
+  };
+}
+
+function modificationBibliotheque(b: Record<string, unknown>): ModificationBibliotheque {
+  return {
+    visibilite: b.visibilite as VisibiliteSon | undefined,
+    etiquettesPropres: b.etiquettesPropres as string[] | undefined,
+    notes: b.notes === undefined ? undefined : (b.notes as string),
+  };
+}
+
+/**
+ * The sound library of a universe (AD-sons-2, AD-sons-4; B-121 to B-135): thin routes over `services/sons.ts`,
+ * which owns every rule. A sound the reader does not read is the `introuvable` of an unknown key, from one path.
+ */
+export function registerSonsRoutes(app: FastifyInstance) {
+  const base = '/api/univers/:id/sons';
+  const univers = (request: { params: unknown }) => idDeChemin((request.params as { id: string }).id);
+  const cleDe = (request: { params: unknown }) => (request.params as { cle: string }).cle;
+
+  // A raw audio body is handed to the service as the request's own stream: nothing is buffered.
+  const brut = (_request: unknown, payload: unknown, done: (e: Error | null, b?: unknown) => void) => done(null, payload);
+  app.addContentTypeParser('application/octet-stream', brut);
+  app.addContentTypeParser(/^audio\//, brut);
+
+  /** The deposit of a request: multipart (fields before the `fichier`) or the raw body with the fields in the query. */
+  async function recevoir(request: Parameters<typeof acteur>[0] & {
+    isMultipart(): boolean;
+    file(): Promise<{ fieldname: string; file: AsyncIterable<unknown> & { truncated?: boolean }; fields: Record<string, unknown> } | undefined>;
+    body?: unknown;
+    query?: unknown;
+  }) {
+    if (request.isMultipart()) {
+      const part = await request.file();
+      if (!part || part.fieldname !== 'fichier') throw invalide('Champ « fichier » manquant.');
+      const c: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(part.fields)) c[k] = (v as { value?: unknown } | undefined)?.value;
+      const flux = (async function* () {
+        for await (const morceau of part.file) yield morceau as Buffer;
+        if (part.file.truncated) throw invalide('Envoi interrompu.');
+      })();
+      return { flux, ...champsDepot(c) };
+    }
+    const b = request.body;
+    if (!b || typeof (b as { on?: unknown }).on !== 'function') throw invalide('Fichier audio attendu (corps brut ou multipart).');
+    const flux = b as AsyncIterable<Buffer>;
+    return { flux, ...champsDepot((request.query ?? {}) as Record<string, unknown>) };
+  }
+
+  app.get(base, async (request) => {
+    const a = acteur(request);
+    return { sons: listerSons(app.db, a, univers(request), filtresDeRequete((request.query ?? {}) as Record<string, unknown>)) };
+  });
+
+  // Screen deposit: the key is drawn by the server, never typed.
+  app.post(base, async (request) => {
+    const a = acteur(request);
+    const r = await recevoir(request as never);
+    return deposerSon(app.db, a, univers(request), r.flux, r.nom ?? '', r.depot);
+  });
+
+  app.get(`${base}/:cle`, async (request) => lireSon(app.db, acteur(request), univers(request), cleDe(request)));
+
+  app.put(`${base}/:cle`, async (request) => {
+    const a = acteur(request);
+    const cle = cleDe(request);
+    const r = await recevoir(request as never);
+    return deposerSon(app.db, a, univers(request), r.flux, r.nom ?? cle, { ...r.depot, cle });
+  });
+
+  app.post(`${base}/:cle/importer`, async (request) =>
+    importerSon(app.db, acteur(request), univers(request), cleDe(request)),
+  );
+
+  // One route: the body is `{commun, bibliotheque}` (both parts at once) or, flat, the common part with its `version`.
+  app.patch(`${base}/:cle`, async (request) => {
+    const a = acteur(request);
+    const b = corps(request);
+    const u = univers(request);
+    const cle = cleDe(request);
+    const enveloppe = b.commun !== undefined || b.bibliotheque !== undefined;
+    const commun = enveloppe ? b.commun : b;
+    const biblio = enveloppe ? b.bibliotheque : undefined;
+    if (commun === undefined && biblio === undefined) throw invalide('Rien à modifier.');
+    let courante = cle;
+    if (commun !== undefined) courante = modifierSon(app.db, a, u, cle, modificationCommune(objet(commun))).cle;
+    if (biblio !== undefined) modifierBibliotheque(app.db, a, u, courante, modificationBibliotheque(objet(biblio)));
+    return lireSon(app.db, a, u, courante);
+  });
+
+  // The library part: last write wins, no `version`.
+  app.patch(`${base}/:cle/bibliotheque`, async (request) => {
+    const a = acteur(request);
+    return modifierBibliotheque(app.db, a, univers(request), cleDe(request), modificationBibliotheque(corps(request)));
+  });
+
+  // Replaces the file; the `version` read from the common part rides in the query or the `version` header-less form field.
+  app.put(`${base}/:cle/fichier`, async (request, reply) => {
+    const a = acteur(request);
+    const q = (request.query ?? {}) as Record<string, unknown>;
+    let version = q.version === undefined ? NaN : Number(q.version);
+    let flux: AsyncIterable<Buffer>;
+    const req = request as unknown as Parameters<typeof recevoir>[0];
+    if (req.isMultipart()) {
+      const part = await req.file();
+      if (!part || part.fieldname !== 'fichier') throw invalide('Champ « fichier » manquant.');
+      const v = (part.fields.version as { value?: unknown } | undefined)?.value;
+      if (v !== undefined) version = Number(v);
+      flux = (async function* () {
+        for await (const morceau of part.file) yield morceau as Buffer;
+        if (part.file.truncated) throw invalide('Envoi interrompu.');
+      })();
+    } else {
+      const bd = request.body;
+      if (!bd || typeof (bd as { on?: unknown }).on !== 'function') throw invalide('Fichier audio attendu (corps brut ou multipart).');
+      flux = bd as AsyncIterable<Buffer>;
+    }
+    if (!Number.isInteger(version)) throw new ErreurService('invalide', 'La version du son est attendue.', undefined, 'version');
+    const r = await remplacerFichier(app.db, a, univers(request), cleDe(request), version, flux);
+    return reply.send({ ...r.son, inchange: r.resultat === 'inchange' });
+  });
+
+  app.delete(`${base}/:cle`, async (request, reply) => {
+    retirerDeBibliotheque(app.db, acteur(request), univers(request), cleDe(request));
+    return reply.code(204).send();
+  });
+
+  // AD-sons-4: ranges, one door; the whole file is never held in memory.
+  app.get(`${base}/:cle/fichier`, async (request, reply: FastifyReply) => {
+    const son = ouvrirSon(app.db, acteur(request), univers(request), cleDe(request));
+    const etag = `"${son.empreinte}"`;
+    reply
+      .header('Accept-Ranges', 'bytes')
+      .header('ETag', etag)
+      .header('Cache-Control', 'private, no-cache')
+      .header('X-Content-Type-Options', 'nosniff')
+      .type(TYPE_MIME[son.format]);
+    if (request.headers['if-none-match'] === etag) return reply.code(304).send();
+    const plage = lirePlage(request.headers.range, son.taille);
+    if (plage === 'hors') {
+      return reply.code(416).header('Content-Range', `bytes */${son.taille}`).type('application/json').send({ message: 'Plage hors du fichier.' });
+    }
+    if (!plage) return reply.header('Content-Length', son.taille).send(await son.flux());
+    return reply
+      .code(206)
+      .header('Content-Range', `bytes ${plage.debut}-${plage.fin}/${son.taille}`)
+      .header('Content-Length', plage.fin - plage.debut + 1)
+      .send(await son.flux(plage));
+  });
+
+  // Any signed-in account reads the generic categories and their values, in their order.
+  app.get('/api/sons/tags', async () => ({ categories: lireCategoriesSons(app.db) }));
+}

@@ -53,17 +53,19 @@ test('W-2 les quatre effets du livre : valeurs de W-4', () => {
   assert.equal(calculer(C2, [{ ...reac(true), points: 4 }, mod('soutes_optimisees_livre')], R).masseLibre, 20)
   assert.equal(calculer(C2, [mod('soutes_optimisees_livre'), mod('soutes_optimisees_livre')], R).masseLibre, 18)
   for (const [valeur, rep, armure] of [[2, 0, 7], [2, 3, 10], [0, 4, 9], [2, 20, 27]] as const) {
-    assert.equal(calculer(C2, [mod('blindage_renforce', { valeur })], R, null, rep).armure, armure)
-    assert.equal(calculer(coque(4, 300000), [mod('blindage_renforce', { valeur })], R, null, rep).armure, armure)
+    assert.equal(calculer(C2, [mod('blindage_renforce', { valeur, puissance: 0, masse: 0 })], R, null, rep).armure, armure)
+    assert.equal(calculer(coque(4, 300000), [mod('blindage_renforce', { valeur, puissance: 0, masse: 0 })], R, null, rep).armure, armure)
   }
   assert.equal(nu.armure, 5)
-  for (const [p, m, ep, em] of [[10, 1, 5, 1], [7, 3, 4, 1.5], [6, 4, 3, 2], [1, 1, 1, 1], [4, 2.5, 2, 1.5]] as const) {
+  // W-3 rounded down, at least 1: the use DROPS by P − max(1, ⌊P/2⌋) and M − max(1, ⌊M/2⌋); a unit of 1 is left as it is
+  for (const [p, m, ep, em] of [[10, 1, -5, 0], [7, 3, -4, -2], [6, 4, -3, -2], [1, 1, 0, 0], [4, 2.5, -2, -1.5]] as const) {
     const r = calculer(C2, [L('armes', 'laser-z', { emport: 1, puissance: p, masse: m }), mod('montages_specialises', {}, true)], R)
     assert.deepEqual(r.lignes[1]!.ajuste, { masse: em, puissance: ep }, `${p}/${m}`)
   }
+  // one mounting halves ONE unit: two lasers on the line change nothing to the figure
   const m2 = calculer(C2, [laser(2), mod('montages_specialises', {}, true)], R)
-  assert.deepEqual(m2.lignes[1]!.ajuste, { masse: 1, puissance: 10 })
-  assert.equal(calculer(C2, [laser(), mod('montages_specialises', {}, true)], R).puissanceLibre, 5)
+  assert.deepEqual(m2.lignes[1]!.ajuste, { masse: 0, puissance: -5 })
+  assert.equal(calculer(C2, [laser(), mod('montages_specialises', {}, true)], R).puissanceLibre, 15)
   for (const [q, plus, libre] of [[1, 5, 5], [2, 10, 0], [3, 15, -5]] as const) {
     const r = calculer(C2, [laser(), mod('surcharge_cumulable', { effet_pct: 50, limite: 3 }, true, q)], R)
     assert.deepEqual(r.lignes[1]!.ajuste, { puissance: plus }); assert.equal(r.puissanceLibre, libre)
@@ -71,7 +73,9 @@ test('W-2 les quatre effets du livre : valeurs de W-4', () => {
   assert.ok(codes(calculer(C2, [laser(), mod('surcharge_cumulable', { effet_pct: 50, limite: 3 }, true, 3)], R)).includes('puissance_insuffisante'))
   for (const effet of ['montages_specialises', 'surcharge_cumulable']) {
     assert.ok(codes(calculer(C2, [laser(), mod(effet, { effet_pct: 50 })], R)).includes('cible_invalide'), effet)
-    assert.ok(codes(calculer(C2, [laser(), { ...mod(effet, { effet_pct: 50 }), vise: { nature: 'amenagements', cle: 'soute-z' } }, soute(8)], R)).includes('cible_invalide'), effet)
+    const surFitting = codes(calculer(C2, [laser(), { ...mod(effet, { effet_pct: 50 }), vise: { nature: 'amenagements', cle: 'soute-z' } }, soute(8)], R))
+    // H-10 (3): a mounting may aim at a fitting, an overcharge at a weapon alone
+    assert.equal(surFitting.includes('cible_invalide'), effet === 'surcharge_cumulable', effet)
   }
 })
 
@@ -109,5 +113,31 @@ test('Z-4 points et vise refusés sans leur effet, vise admis pour les quatre ef
   assert.equal(refus({ ...L('modifications', 'x', {}), vise: V }), 'vise')
   for (const effet of ['soutes_doublees', 'magasins_doubles', 'montages_specialises', 'surcharge_cumulable']) {
     assert.equal(refus({ ...L('modifications', 'x', { effet }), vise: V }), null, effet)
+  }
+})
+
+// AD-blindage-1 (review): the cost of the reinforced plating is the effect's, 1 Power and 1 Mass, once per design; values written by hand from W-4.
+test('W-4 blindage renforcé : −1 Puissance, −1 Masse, classes 1 et 3, une fois, soutes optimisées dans les deux ordres', () => {
+  const blindage = (q = 1) => mod('blindage_renforce', { valeur: 0, puissance: 0, masse: 0 }, false, q)
+  for (const classe of [1, 3]) {
+    for (const rep of [0, 3]) {
+      const r = calculer(coque(classe, 300000), [blindage()], R, null, rep)
+      assert.equal(r.armure, 5 + rep, `classe ${classe} réparation ${rep}`)
+      assert.equal(r.puissanceLibre, 19, `classe ${classe} puissance`)
+      assert.equal(r.masseLibre, 19, `classe ${classe} masse`)
+      assert.deepEqual(r.lignes[0]!.ajuste, { armure: 5 + rep - 5, puissance: 1, masse: 1 })
+    }
+  }
+  // two lines of the effect: paid once
+  const deux = calculer(C2, [blindage(), blindage()], R, null, 3)
+  assert.equal(deux.puissanceLibre, 19); assert.equal(deux.masseLibre, 19); assert.equal(deux.armure, 8)
+  // the cost never reads the line's own numbers: only the effect's
+  const sans = calculer(C2, [], R)
+  assert.equal(sans.puissanceLibre, 20); assert.equal(sans.masseLibre, 20)
+  // optimised holds act on the final free mass whatever the order: 20 − 1 = 19 → 17.5
+  const opt = mod('soutes_optimisees_livre')
+  for (const ordre of [[blindage(), opt], [opt, blindage()]]) {
+    const r = calculer(C2, ordre, R)
+    assert.equal(r.masseLibre, 17.5); assert.equal(r.puissanceLibre, 19)
   }
 })

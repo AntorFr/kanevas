@@ -5,7 +5,7 @@
 //   nominal   : a token created by the route with contenu + swn/galaxie opens a content lot and a tool lot (201 each)
 //   bords     : read level is shared by both permissions (403 lecture_seule on both writes, 200 on both reads);
 //               the universe list is shared (another universe: 404 on both)
-//   exclusion : permissions do not change after creation (PATCH with contenu/outils changes nothing);
+//   exclusion : (permissions edit: see jeton-permissions-porte.test.ts);
 //               the role decides at each use (a GM turned player no longer writes the tool, still reads)
 //   échec     : nothing checked -> 400 invalide permissions (covered in jeton-unique-gardes.test.ts)
 import assert from 'node:assert/strict';
@@ -71,26 +71,6 @@ test('la liste d’univers vaut pour toutes les permissions : un autre univers r
     const { valeur } = await w.creer('ecriture', { contenu: true, outils: [G] });
     assert.equal((await w.req(valeur, 'GET', w.L, '')).statusCode, 404, 'contenu');
     assert.equal((await w.req(valeur, 'GET', w.L, '/outils/swn/galaxie/galaxies')).statusCode, 404, 'outil');
-  } finally { await w.app.close(); }
-});
-
-test('les permissions ne changent pas après la création : un PATCH qui porte contenu/outils ne change rien', async () => {
-  const w = await monde();
-  try {
-    const contenuSeul = await w.creer('ecriture', { contenu: true });
-    const outilSeul = await w.creer('ecriture', { contenu: false, outils: [G] });
-    for (const [t, corps] of [[contenuSeul, { outils: [G] }], [outilSeul, { contenu: true, outils: [] }]] as const) {
-      const acces = { tous: false, univers: [{ universId: w.E, niveau: 'ecriture' }] };
-      await w.app.inject({ method: 'PATCH', url: `/api/compte/jetons/${t.jeton.id}`, headers: w.antor, payload: { acces, ...corps } });
-    }
-    const liste = (await w.app.inject({ method: 'GET', url: '/api/compte/jetons', headers: w.antor })).json().jetons as
-      { id: number; contenu: boolean; outils: string[] }[];
-    const c = liste.find((x) => x.id === contenuSeul.jeton.id)!;
-    const o = liste.find((x) => x.id === outilSeul.jeton.id)!;
-    assert.deepEqual([c.contenu, c.outils], [true, []]);
-    assert.deepEqual([o.contenu, o.outils], [false, [G]]);
-    assert.equal((await w.req(contenuSeul.valeur, 'GET', w.E, '/outils/swn/galaxie/galaxies')).statusCode, 401);
-    assert.equal((await w.req(outilSeul.valeur, 'GET', w.E, '')).statusCode, 401);
   } finally { await w.app.close(); }
 });
 
