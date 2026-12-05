@@ -447,3 +447,7 @@ The doors written by this lot are in `src/routes/*-lot-mediatheque.test.ts` (the
 | `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-5 « Limites » : la note dit « S’applique aux prochains envois de sons, de fichiers et de fonds de carte ; les fichiers déjà posés restent. »` | affichage | — | gardé |
 | `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-5 « Limites » : l’administrateur règle « Taille maximale d’un fichier (Mo) » avec la note de la conception ; le MJ n’y accède pas` | affichage | — | gardé |
 | `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-32 : « Retirer de la bibliothèque » demande confirmation, « Annuler » garde le son, « Retirer » ramène à E-31 avec « Son retiré de la bibliothèque »` | affichage | — | gardé |
+| `src/e2e/sons-classement-ecran.test.ts` | `MJ : règle type, étiquette, description, coche « Écouté », puis remplace le fichier (« Écouté » revient décoché)` | affichage | — | gardé |
+| `src/e2e/sons-classement-ecran.test.ts` | `MJ : change la clé (prise : « Cette clé est déjà prise »), puis une clé libre suit l’adresse` | affichage | — | gardé |
+| `src/e2e/sons-classement-ecran.test.ts` | `MJ : étiquettes propres et Notes (bloc MJ) ; la liste trouve « sans étiquette dans Émotion » et « Non écouté »` | affichage | — | gardé |
+| `src/e2e/sons-classement-ecran.test.ts` | `joueuse : fiche ouverte en lecture, sans Clé, Écouté, Privé, remplacement ni bloc MJ des Notes ; la liste sans « Non écouté »` | affichage | — | gardé |
