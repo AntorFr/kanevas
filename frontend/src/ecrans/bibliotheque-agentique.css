@@ -19,3 +19,9 @@
 .biblio-chips .pastille { display: block; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 22px; }
 .biblio-chips .pastille svg { display: inline-block; vertical-align: -2px; margin-right: 4px; }
 @media (min-width: 761px) { .biblio-liste .tableau-donnees td:last-child { width: 100%; max-width: 0; } }
+/* Panel open: it already says the sort, origin and scope of the chosen element, so the table keeps Nom and « Actif dans » and the chips read whole. */
+@media (min-width: 761px) {
+  .biblio-zones.avec-panneau .tableau-donnees :is(th, td):nth-child(2),
+  .biblio-zones.avec-panneau .tableau-donnees :is(th, td):nth-child(3),
+  .biblio-zones.avec-panneau .tableau-donnees :is(th, td):nth-child(4) { display: none; }
+}
