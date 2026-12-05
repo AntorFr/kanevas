@@ -29,6 +29,7 @@ interface Element {
   actifDans: string | Cible[];
   /** Added elements only: the universes it is imported into, and for whom. */
   imports?: { univers: { id: string; nom: string }; visibilite: 'tous' | 'mj' }[];
+  importsSysteme?: { systeme: { id: number; nom: string; nbUnivers: number }; visibilite: 'tous' | 'mj' }[];
   outils?: string[];
   cree: string | null;
   modifie: string | null;
@@ -58,15 +59,20 @@ const dateLongue = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { 
 
 /** An added, non global element lists its imports as chips; every other one keeps the sentence the API gives. */
 const cibles = (e: Element): Element['actifDans'] =>
-  e.origine === 'ajoute' && !e.globale && e.imports && e.imports.length > 0
-    ? e.imports.map((i) => ({ nom: i.univers.nom, pour: i.visibilite === 'mj' ? 'mj' : 'table' }) as Cible)
+  e.origine === 'ajoute' && !e.globale && ((e.imports?.length ?? 0) > 0 || (e.importsSysteme?.length ?? 0) > 0)
+    ? [
+        ...(e.importsSysteme ?? []).map(
+          (i) => ({ nom: `${i.systeme.nom} — ${i.systeme.nbUnivers} univers`, pour: i.visibilite === 'mj' ? 'mj' : 'table' }) as Cible,
+        ),
+        ...(e.imports ?? []).map((i) => ({ nom: i.univers.nom, pour: i.visibilite === 'mj' ? 'mj' : 'table' }) as Cible),
+      ]
     : e.actifDans;
 
 function ActifDans({ valeur }: { valeur: Element['actifDans'] }) {
   if (typeof valeur === 'string') return valeur === 'Nulle part' ? <span className="biblio-nulle-part">{valeur}</span> : <>{valeur}</>;
   const vues = valeur.slice(0, CHIPS_MAX);
   return (
-    <span className="biblio-chips">
+    <span className="biblio-chips" title={vues.map((c) => `${c.nom} · ${c.pour === 'mj' ? 'MJ uniquement' : 'pour tous'}`).join(', ')}>
       {vues.map((c, i) => (
         <Pastille key={i} sens={c.pour === 'mj' ? 'mj' : 'table'} icone={c.pour === 'mj' ? Lock : Eye}>
           {c.nom} · {c.pour === 'mj' ? 'MJ uniquement' : 'pour tous'}

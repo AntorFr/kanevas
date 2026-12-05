@@ -27,13 +27,15 @@ async function monde() {
   const un = (nom: string) => (db.prepare('SELECT id FROM univers WHERE nom = ?').get(nom) as { id: number }).id;
   return { db, un, antor: assurerCompte(db, 'antor').id, outils, el };
 }
-const cles = (l: { cle: string }[]) => l.map((e) => e.cle);
+// « Rappel du système » (ajoutée, importée dans le système d'essai, AD-sourcesys-4) est active à Éneria : ces tests suivent la skill de l'outil.
+const cles = (l: { cle: string }[]) => l.map((e) => e.cle).filter((c) => !c.startsWith('ajoute:'));
 
 test('outil activé → base et Trajet dans la galaxie', async () => {
   const { db, un, el } = await monde();
   const l = el.elementsActifs(db, un("Éneria d'essai"), { mj: true });
   assert.deepEqual(cles(l), ['base', 'trajet-galaxie']);
-  assert.deepEqual(l.map((e) => e.sorte), ['instruction', 'skill']);
+  assert.deepEqual(l.map((e) => e.sorte), ['instruction', 'skill', 'skill']);
+  assert.equal(l[2].nom, 'Rappel du système');
   assert.equal(l[1].nom, 'Trajet dans la galaxie');
   assert.ok(l[1].contenu.includes('swn_galaxie_trajet'));
 });

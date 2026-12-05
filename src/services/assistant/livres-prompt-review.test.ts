@@ -77,8 +77,9 @@ test('lire_skill : absent du catalogue sans skill active et de la porte MCP ; ou
   assert.equal(noms(antor, u, 'mcp').includes('lire_skill'), false);
   assert.equal(noms(mira, un('Univers ancien'), 'assistant').includes('lire_skill'), false);
   assert.equal(noms(mira, un('Les Landes grises'), 'assistant').includes('lire_skill'), false);
+  // « Rappel du système » (ajoutée, importée dans le système d'essai) garde lire_skill dans Éneria même l'outil coupé.
   outils.poserActivation(db, antor, { niveau: 'univers', id: u }, 'swn/galaxie', false);
-  assert.equal(noms(antor, u, 'assistant').includes('lire_skill'), false);
+  assert.equal(noms(antor, u, 'assistant').includes('lire_skill'), true);
 });
 
 test('lire_skill : l’outil capturé avant la coupure répond Introuvable., pas le corps', async () => {
