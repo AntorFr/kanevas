@@ -87,7 +87,7 @@ describe('E-23 la face éclairée de chaque astre regarde son étoile', { skip: 
     const a = await barycentre(page, corps('pa').x, corps('pa').y, corps('pa').rayon);
     assert.ok(a.dx > 0.5, `planète A, à gauche de son étoile : éclairée à droite (${a.dx})`);
     const b = await barycentre(page, corps('pb').x, corps('pb').y, corps('pb').rayon);
-    assert.ok(b.dx > 0.5, `planète B, à gauche de sa compagne : éclairée à droite (${b.dx})`);
+    assert.ok(b.dx < -0.5, `planète B, à droite de sa compagne : éclairée à gauche (${b.dx})`);
     const l = await barycentre(page, corps('pa-lune').x, corps('pa-lune').y, corps('pa-lune').rayon);
     // The moon's place depends on the fit's scale: what is seen is the light looking at the star, whatever the direction on screen.
     const lune = corps('pa-lune'), etoile = corps('etoile');
