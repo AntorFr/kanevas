@@ -22,7 +22,7 @@ function SystemeUnivers() {
   if (univers.length === 0) return <PageIntrouvable retour="systemes" />;
   return (
     <div className="page-liste page-systeme page-univers-systeme">
-      <EnteteSysteme systeme={systeme} />
+      <EnteteSysteme systeme={systeme} sansLectureSeule sansNombre />
       <h2>Vos univers</h2>
       <p className="intro-univers">Les univers où vous jouez avec ce système.</p>
       <ul className="grille-cartes" aria-label="Vos univers">
