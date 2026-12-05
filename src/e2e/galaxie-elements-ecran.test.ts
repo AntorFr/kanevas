@@ -111,20 +111,23 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
 
   it('Vael II déplacée : le vaisseau la suit après rechargement (même lieu « Sur Vael II », marque déplacée)', async () => {
     const { page, ctx } = await ouvrir('Antor', A);
-    const avant = await page.locator('button.cs-element').first().boundingBox();
+    assert.equal(await page.locator('button.cs-element').count(), 0, 'un élément posé sur un corps n’est pas dessiné');
     sql((db) => db.prepare("UPDATE swn_astres SET orbite = 5, heure = 10 WHERE cle = 'v-vael2'").run());
     await page.reload();
     await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
-    const apres = await page.locator('button.cs-element').first().boundingBox();
-    assert.ok(Math.hypot(apres.x - avant.x, apres.y - avant.y) > 30, 'la marque a suivi la planète');
-    await page.locator('button.cs-element').first().click();
+    assert.equal(await page.locator('button.cs-element').count(), 0);
+    await page.locator('.cs-corps[data-cle="v-vael2"]').click();
+    const corps = page.getByRole('region', { name: 'Corps sélectionné' });
+    await corps.getByRole('heading', { name: 'Lieux' }).waitFor();
+    assert.deepEqual(await corps.locator('.cs-lieux li').allInnerTexts(), ['Aube-Brisée']);
+    await page.getByRole('list', { name: 'Éléments du système' }).getByRole('button', { name: /Aube-Brisée/ }).click();
     assert.match(await page.getByRole('region', { name: 'Élément sélectionné' }).innerText(), /Sur Vael II/);
     await ctx.close();
   });
 
   it('Antor : « Réservé au MJ » écrit, « MJ seul » au panneau et à la liste ; « Modifier… » sans nom refusé ; « Retirer Aube-Brisée ? »', async () => {
     const { page, ctx } = await ouvrir('Antor', A);
-    await page.locator('button.cs-element').first().click();
+    await page.getByRole('list', { name: 'Éléments du système' }).getByRole('button', { name: /Aube-Brisée/ }).click();
     const panneau = page.getByRole('region', { name: 'Élément sélectionné' });
     const interrupteur = panneau.getByRole('switch', { name: 'Réservé au MJ' });
     assert.equal(await page.getByRole('switch').count(), 1, 'seul commutateur de l’écran');
@@ -210,7 +213,7 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
     for (const [l, h] of [[1280, 900], [390, 780]] as const) {
       const { page, ctx } = await ouvrir('Antor', C, l, h);
       await page.locator('button.cs-element').first().waitFor();
-      assert.equal(await page.locator('button.cs-element').count(), 8);
+      assert.equal(await page.locator('button.cs-element').count(), 6, 'les 8 éléments, moins les 2 posés sur un corps (CS-9)');
       await page.locator('.cs-etiquette').first().waitFor();
       await page.waitForFunction(() => document.querySelectorAll('.cs-etiquette').length >= 8);
       const rects = await page.evaluate(`(() => {

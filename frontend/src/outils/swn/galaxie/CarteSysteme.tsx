@@ -16,7 +16,7 @@ import { lireEchecEdition, useEdition, type EchecEdition } from './Edition';
 import { COTE_MARQUE, placerMarques } from './elements-geometrie';
 import { MarqueElement } from './MarqueElement';
 import { modifierAstreSysteme } from './ecriture';
-import { libelleGenreElement, nomAstre, nomElement, nomFormation, placeAstre, placeElement, typeAstre } from './systeme-libelles';
+import { estDisparue, libelleGenreElement, nomAstre, nomElement, nomFormation, placeAstre, placeElement, typeAstre } from './systeme-libelles';
 import type { AstreSysteme, InterieurSysteme, SortieSysteme } from './types';
 
 export const ZOOM_MIN = 0.5;
@@ -202,9 +202,9 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
     return (t: string) => ({ largeur: Math.ceil(c ? c.measureText(t).width : t.length * 7) + 2, hauteur: HAUTEUR_ETIQUETTE });
   }, [etat]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The marks of the elements the reader reads (the answer holds no other), placed on their orbit or around their body.
+  // The marks of the elements the reader reads (the answer holds no other) placed on an orbit: one put on a body is not drawn (CS-9), its dialog lists it.
   const marques = useMemo(
-    () => (dispo && plan ? placerMarques(affiche.elements ?? [], dispo.corps, plan, ecran, echelle, new Map([...dims].map(([k, v]) => [k, v.rayon]))) : []),
+    () => (dispo && plan ? placerMarques((affiche.elements ?? []).filter((e) => e.sur === null), dispo.corps, plan, ecran, echelle, new Map([...dims].map(([k, v]) => [k, v.rayon]))) : []),
     [dispo, plan, affiche, ecran, echelle, dims],
   );
 
@@ -271,7 +271,7 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
     for (const c of dispo.corps) {
       const [x, y] = ecran(c.x, c.y);
       // A star's glow is drawn out to ~0.9 of its sprite's half-side: a label does not sit on it (an obstacle, never part of the radius).
-      if (c.astre.genre === 'etoile') liste.push({ type: 'disque', x, y, rayon: dimDe(c.cle).cote / 2 * PORTEE_COURONNE });
+      if (c.astre.genre === 'etoile' && !estDisparue(c.astre)) liste.push({ type: 'disque', x, y, rayon: dimDe(c.cle).cote / 2 * PORTEE_COURONNE });
       if (c.genre !== 'comete') continue;
       liste.push(...queuesComete(x, y, dimDe(c.cle).cote, c.astre.aspect, queueDe(c).queue));
     }
