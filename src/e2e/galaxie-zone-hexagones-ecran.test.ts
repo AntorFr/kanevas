@@ -60,12 +60,13 @@ describe('E-21 dessine une zone d\'hexagones d\'un bloc', { skip: skipBrowser, t
     for (let y = Math.max(b.y, svg.y + 5); y < Math.min(b.bottom, svg.bottom - 5); y += 6) {
       for (let x = Math.max(b.x, svg.x + 5); x < Math.min(b.right, svg.right - 5); x += 6) {
         if ([[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10], [10, 10], [-10, -10], [10, -10], [-10, 10]].every(([dx, dy]) => el.isPointInFill(new DOMPoint(x + dx!, y + dy!).matrixTransform(inv)))
+          && [[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10]].every(([dx, dy]) => !['circle', 'text', 'line', 'polyline', 'path', 'g'].includes(document.elementFromPoint(x + dx!, y + dy!)?.tagName.toLowerCase() ?? 'g')) // nothing under the tap: no system, star or route (the map is full height now)
           && ![[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10]].some(([dx, dy]) => document.elementFromPoint(x + dx!, y + dy!)?.classList.contains('gx-zone-bord'))) return { x, y };
       }
     }
     return null;
   }, cle);
-  // A point of the outline (its clickable band) inside the map's frame.
+  // A point of the outline (its clickable band) inside the map's frame; on the full-height map the bands of the two loops can overlap at a vertex, any band of the zone selects it.
   const pointSurContour = async (page: Any, cle: string) => page.evaluate((k: string) => {
     const svg = document.querySelector('svg.gx-svg')!.getBoundingClientRect();
     for (const el of document.querySelectorAll(`g[data-zone="${k}"] .gx-zone-bord`) as unknown as SVGPolylineElement[]) {
@@ -73,7 +74,7 @@ describe('E-21 dessine une zone d\'hexagones d\'un bloc', { skip: skipBrowser, t
       for (let i = 0; i < el.points.numberOfItems; i++) {
         const v = el.points.getItem(i);
         const q = new DOMPoint(v.x, v.y).matrixTransform(m);
-        if (q.x > svg.x + 30 && q.x < svg.right - 30 && q.y > svg.y + 30 && q.y < svg.bottom - 30 && document.elementFromPoint(q.x, q.y) === el) return { x: q.x, y: q.y };
+        if (q.x > svg.x + 30 && q.x < svg.right - 30 && q.y > svg.y + 30 && q.y < svg.bottom - 30 && document.elementFromPoint(q.x, q.y)?.closest(`g[data-zone="${k}"] .gx-zone-bord`)) return { x: q.x, y: q.y };
       }
     }
     return null;
