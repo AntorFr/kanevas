@@ -39,10 +39,12 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     const b = await systeme(page, nom).locator('.gx-zone-touche').boundingBox();
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   };
+  // where Vael is, so that the scale read from it stays right once a test has moved it
+  let hexVael: [number, number] = [7, 0];
   const hex = async (page: Any, q: number, r: number) => {
     const p = await centreSysteme(page, 'Port-Sel');
     const v = await centreSysteme(page, 'Vael');
-    const s = (v.x - p.x) / (7 * R3);
+    const s = (v.x - p.x) / (R3 * (hexVael[0] + hexVael[1] / 2));
     return { x: p.x + s * R3 * (q + r / 2), y: p.y + s * 1.5 * r };
   };
   const toucher = async (page: Any, q: number, r: number) => {
@@ -50,6 +52,13 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     await page.locator('svg.gx-svg').scrollIntoViewIfNeeded();
     const p = await hex(page, q, r);
     await page.mouse.click(p.x, p.y);
+  };
+  // The panel of a selected system floats over the map (CS-27) and can cover the next target: it is closed first (a form is never closed here).
+  const clic = async (page: Any, nom: string) => {
+    if (await page.getByRole('region', { name: 'Système sélectionné' }).count()) {
+      await page.getByRole('complementary', { name: 'Système' }).getByRole('button', { name: 'Fermer' }).click();
+    }
+    await systeme(page, nom).click();
   };
   const menu = async (page: Any, ouvrant: string, entree: string) => {
     await page.getByRole('button', { name: ouvrant }).click();
@@ -113,8 +122,8 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     // Tracer une route privée Port Noir → Vael : la longueur est affichée, jamais saisie
     await page.getByRole('button', { name: 'Tracer une route' }).click();
     await page.getByText('Touchez le système de départ, puis celui d’arrivée.').waitFor();
-    await systeme(page, 'Port Noir').click();
-    await systeme(page, 'Vael').click();
+    await clic(page, 'Port Noir');
+    await clic(page, 'Vael');
     const route = section(page, 'Nouvelle route');
     await route.getByText('De Port Noir à Vael').waitFor();
     await route.getByText('Longueur : 6 cases').waitFor();
@@ -162,7 +171,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     const { page, ctx } = await ouvre('Antor');
     await page.goto(adresse);
     await attendreSysteme(page, 'Port Noir');
-    await systeme(page, 'Port Noir').click();
+    await clic(page, 'Port Noir');
     await section(page, 'Système sélectionné').getByRole('heading', { name: 'Port Noir' }).waitFor();
     await page.getByRole('radio', { name: /Joueur/ }).click();
     await page.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
@@ -232,16 +241,23 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     // Déplacer Vael d'un hexagone (the map was centred on Relais: « Recentrer » brings Vael back)
     await page.getByRole('button', { name: 'Recentrer' }).click();
     await attendreSysteme(page, 'Vael');
-    await systeme(page, 'Vael').click();
+    await clic(page, 'Vael');
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
     await section(page, 'Modifier le système').getByRole('button', { name: 'Déplacer' }).click();
     await page.getByText('Touchez le nouvel hexagone.').waitFor();
     // the map opens on the whole known zone: one step closer so the hexagon (7, -1) is not under the touch area of a system
     await page.getByRole('button', { name: 'Zoom avant' }).click();
+    // the form floats over the right of the map (CS-27) where Vael sits: the map is dragged left so that the hexagon is outside the panel
+    const zone = await page.locator('svg.gx-svg').boundingBox();
+    await page.mouse.move(zone.x + 500, zone.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(zone.x + 60, zone.y + 40, { steps: 10 });
+    await page.mouse.up();
     await toucher(page, 7, -1);
     await section(page, 'Modifier le système').getByText(/routes seront recalculées/).waitFor();
     await section(page, 'Modifier le système').getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await page.waitForFunction(() => !document.querySelector('section[aria-label="Modifier le système"]'));
+    hexVael = [7, -1];
     // the step closer taken for the touch is undone: the whole known zone is in view again
     // the map reloads after the write: « Recentrer » is pressed again until the reloaded zone is framed
     for (let i = 0; i < 20; i++) {
@@ -252,7 +268,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     await attendreSysteme(page, 'Relais');
 
     // Antor ouvre « Modifier » ; Mira modifie Vael avec la version lue ; Antor enregistre → conflit, puis « Recharger »
-    await systeme(page, 'Vael').click();
+    await clic(page, 'Vael');
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
     const form = section(page, 'Modifier le système');
     await form.waitFor();
@@ -376,7 +392,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     await form.getByRole('button', { name: 'Annuler' }).click();
 
     // hexagone pris : Hesper vers l'hexagone de Port-Sel
-    await systeme(page, 'Hesper').click();
+    await clic(page, 'Hesper');
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
     const mod = section(page, 'Modifier le système');
     await mod.getByRole('button', { name: 'Déplacer' }).click();
@@ -389,15 +405,15 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
 
     // deux extrémités égales, puis route existante
     await page.getByRole('button', { name: 'Tracer une route' }).click();
-    await systeme(page, 'Vael').click();
-    await systeme(page, 'Vael').click();
+    await clic(page, 'Vael');
+    await clic(page, 'Vael');
     await page.getByText('Choisissez deux systèmes différents.').waitFor();
     assert.equal(await section(page, 'Nouvelle route').count(), 0, 'aucun formulaire de route');
     await hors(page, '19-meme-extremite');
     await page.getByRole('button', { name: 'Annuler', exact: true }).click();
     await page.getByRole('button', { name: 'Tracer une route' }).click();
-    await systeme(page, 'Port-Sel').click();
-    await systeme(page, 'Vael').click();
+    await clic(page, 'Port-Sel');
+    await clic(page, 'Vael');
     await section(page, 'Nouvelle route').getByRole('button', { name: 'Tracer', exact: true }).click();
     await page.getByText('Ces deux systèmes sont déjà reliés.').waitFor();
     await hors(page, '20-route-existante');
@@ -418,7 +434,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     await ctx.close();
   });
 
-  it('à 390 px : « Modifier la carte ▾ » porte les gestes, le formulaire s\'ouvre sous la carte, contrôles de 44 px ; Léa n\'a aucune commande', async () => {
+  it('à 390 px : « Modifier la carte ▾ » porte les gestes, le formulaire s\'ouvre en feuille au bas de la carte, contrôles de 44 px ; Léa n\'a aucune commande', async () => {
     const { page, ctx } = await ouvre('Antor', 390, 780);
     await page.goto(adresse);
     await attendreSysteme(page, 'Port-Sel').catch(() => undefined);
@@ -439,12 +455,13 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     await page.mouse.click(cadre.x, cadre.y);
     const form = page.getByRole('region', { name: /Nouveau système|Promouvoir ce système/ });
     await form.waitFor();
-    const dessous = await page.evaluate(() => {
-      const c = document.querySelector('svg.gx-svg')!.getBoundingClientRect();
-      const f = document.querySelector('section.gx-form')!.getBoundingClientRect();
-      return f.top >= c.bottom - 2;
+    // at 390 px the form is the bottom sheet of the map container (CS-27), not a block under the map
+    const feuille = await page.evaluate(() => {
+      const c = document.querySelector('.gx-carte')!.getBoundingClientRect();
+      const f = document.querySelector('aside.panneau-lateral.ancre')!.getBoundingClientRect();
+      return f.top >= c.top && f.bottom <= c.bottom + 1 && f.bottom >= c.bottom - 16;
     });
-    assert.ok(dessous, 'le formulaire s\'ouvre sous la carte');
+    assert.ok(feuille, 'le formulaire s\'ouvre en feuille au bas de la carte');
     const petits = await form.evaluate((f: Element) => [...f.querySelectorAll('button, input:not([type=radio]):not([type=checkbox]), select, textarea, [role=switch], label:has(input[type=radio])')]
       .map((e) => ({ n: (e.getAttribute('aria-label') || e.textContent || (e as HTMLInputElement).name || e.tagName).trim().slice(0, 30), h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width }))
       .filter((x) => x.h > 0 && (x.h < 44 || x.w < 44)));

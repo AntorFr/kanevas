@@ -163,7 +163,7 @@ async function dezoomer(page: Any, fois = 2): Promise<void> {
   for (let i = 0; i < fois; i++) await page.getByRole('button', { name: 'Zoom arrière' }).click();
 }
 
-test('P-18 1-2 / critère : Léa à 390 px ouvre « Galaxie d’essai » depuis Cartes, appuie sur « Vael » (panneau sous la carte), calcule Port-Sel vers Vael, moteur 2 : « 7 cases · 4,5 jours »', opts, async () => {
+test('P-18 1-2 / critère : Léa à 390 px ouvre « Galaxie d’essai » depuis Cartes, appuie sur « Vael » (panneau ancré en bas de la carte), calcule Port-Sel vers Vael, moteur 2 : « 7 cases · 4,5 jours »', opts, async () => {
   const m = await monde();
   const s = await session(m, 'lea');
   const { page } = s;
@@ -181,9 +181,11 @@ test('P-18 1-2 / critère : Léa à 390 px ouvre « Galaxie d’essai » depuis 
   const t = await texteDe(page);
   assert.match(t, /Vael/);
   assert.match(t, /7 cases depuis Port-Sel/);
-  const carte = await page.getByRole('img', { name: 'Carte de la galaxie' }).boundingBox();
-  const bouton = await page.getByRole('button', { name: 'Trajet depuis ici' }).boundingBox();
-  assert.ok(bouton.y > carte.y + carte.height - 1, 'le panneau s’ouvre sous la carte');
+  const conteneur = await page.locator('.gx-carte').boundingBox();
+  const feuille = await page.getByRole('complementary', { name: 'Système' }).boundingBox();
+  assert.ok(feuille.y >= conteneur.y && feuille.y + feuille.height <= conteneur.y + conteneur.height + 1, 'le panneau s’ouvre ancré dans le conteneur de la carte');
+  assert.ok(feuille.y + feuille.height >= conteneur.y + conteneur.height - 16, 'la feuille est au bas de la carte');
+  assert.ok(await page.getByRole('button', { name: 'Trajet depuis ici' }).isVisible());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390), 'pas de débordement horizontal à 390 px');
   await page.screenshot({ path: '/tmp/shots/galaxie-vael-390.png' });
 
@@ -285,6 +287,8 @@ test('E-21 mesure : la souris sur « Hesper », « Vael » étant le départ : l
   const s = await session(m, 'lea', 1200, 800);
   await ouvrirGalaxie(s, m, '?systeme=vael');
   await s.page.getByRole('button', { name: 'Trajet depuis ici' }).click();
+  // the panel floats over the map (CS-27): close it so it does not cover Hesper, the start stays set
+  await s.page.getByRole('complementary', { name: 'Système' }).getByRole('button', { name: 'Fermer' }).click();
   // the legend covers the lower left of the map: pan the map so that Hesper leaves it
   await s.page.mouse.move(600, 300);
   await s.page.mouse.down();

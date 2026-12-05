@@ -70,8 +70,9 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
     await form.getByLabel('Nom', { exact: true }).fill('Brouillon');
     await form.getByRole('button', { name: 'Déplacer' }).click();
     await page.getByText('Touchez le nouvel hexagone.').waitFor();
-    await toucher(page, 2, 0);
-    await form.getByText('Hexagone (2, 0)').waitFor();
+    // the form floats over the right of the map (CS-27) and covers the known zone at 1280 px: the new hexagon is taken on the left, outside the panel
+    await toucher(page, -2, 0);
+    await form.getByText('Hexagone (−2, 0)').waitFor();
     assert.equal(await form.getByLabel('Nom', { exact: true }).inputValue(), 'Brouillon');
     assert.equal(await curseur.inputValue(), '0.8', 'le curseur garde sa valeur');
     await form.getByRole('button', { name: 'Placer', exact: true }).click();
