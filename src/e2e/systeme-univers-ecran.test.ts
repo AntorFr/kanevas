@@ -118,6 +118,11 @@ describe('kanevas-espace-systeme-univers-ecran : « Vos univers » d’un systè
     assert.ok(dehors >= 0);
     assert.equal(libelles[dehors + 1], 'Vos univers', 'en tête du groupe du système');
     assert.equal(await barre(p).getByRole('link', { name: 'Vos univers' }).getAttribute('aria-current'), 'page', 'marquée courante');
+    // un seul item courant dans la barre : « Systèmes de jeu » ne se marque pas sur une sous-page
+    assert.equal(await barre(p).locator('a[aria-current="page"]').count(), 1);
+    assert.equal(await barre(p).getByRole('link', { name: 'Systèmes de jeu' }).getAttribute('aria-current'), null);
+    // le groupe fixe est fermé par un filet sous sa dernière entrée
+    assert.equal(await barre(p).locator('.groupe-fixe').evaluate((e: Element) => getComputedStyle(e).borderBottomWidth), '1px');
     // plus de puces sous le titre
     assert.doesNotMatch(await p.locator('body').innerText(), /Dans vos univers/);
     // ?mode=joueur is carried by the entry
