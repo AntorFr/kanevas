@@ -80,7 +80,7 @@ describe('kanevas-espace-systeme-acces-api-ecran : « Accès par API » d’un s
     const p: Any = mira.page;
     await va(p, `/systemes/${sidVide}/acces-api`);
     await p.getByText('Aucune écriture de script ces 90 derniers jours.').waitFor();
-    await p.getByRole('heading', { level: 1, name: 'Accès par API' }).waitFor();
+    await p.getByRole('heading', { level: 2, name: 'Accès par API' }).waitFor();
     const corps = await p.locator('body').innerText();
     assert.ok(corps.includes(`${s.base}/api/v1/systemes/${sidVide}`), 'l’adresse porte l’id du système');
     assert.match(corps, /Un jeton permet à un script d’écrire dans ce système avec vos droits, par l’API\./);
@@ -307,7 +307,7 @@ describe('kanevas-espace-systeme-acces-api-ecran : « Accès par API » d’un s
     await p.getByRole('button', { name: 'Réessayer' }).click();
     await p.getByText('Page introuvable.').waitFor();
     assert.equal(p.url(), url, 'en place : l’adresse ne bouge pas');
-    assert.equal(await p.getByRole('heading', { level: 1, name: 'Accès par API' }).count(), 0);
+    assert.equal(await p.getByRole('heading', { name: 'Accès par API' }).count(), 0);
     await ctx.close();
   });
 

@@ -151,3 +151,9 @@ test('fil d’Ariane : Systèmes de jeu › système › page ; le nom du systè
   assert.equal(l[1].vers, '/systemes/7');
   assert.equal(l[0].vers, '/systemes');
 });
+
+test('fil d’Ariane : « Accès par API » est une page de la barre d’un système (E-40)', () => {
+  const l = cadre.maillons('/systemes/7/acces-api', undefined, undefined, false, undefined, [], [], false, false, undefined, { nom: 'Zeta', page: 'Accès par API' });
+  assert.deepEqual(l.map((x) => x.libelle), ['Systèmes de jeu', 'Zeta', 'Accès par API']);
+  assert.equal(l[1].vers, '/systemes/7');
+});
