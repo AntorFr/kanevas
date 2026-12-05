@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { ErreurApi, appeler, lire, useConnexionPerdue } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
-import { Bouton, Menu, PageIntrouvable, Pastille, type EntreeMenu } from '../../../ui';
+import { Bouton, Menu, PageIntrouvable, Pastille, Segments, type EntreeMenu } from '../../../ui';
 import type { PropsOutil } from '../../types';
 import { CarteHex, type ObjetsCarte } from './Carte';
 import { DialogueDocument, DialogueGraine, DialogueRenommer, DialogueSuppression } from './Dialogues';
@@ -13,7 +13,8 @@ import { PanneauRoute, PanneauZone, RetraitSysteme } from './PanneauxEcriture';
 import Reglages from './Reglages';
 import Systeme from './Systeme';
 import { PanneauSystemeVue, Recherche, Trajet, type EtatPanneau } from './Panneaux';
-import { CONFLIT, couleurServeur, tailleNom } from './ecriture';
+import { CONFLIT, couleurServeur } from './ecriture';
+import type { ChoixZones } from './zones-affichage';
 import type { Geste, PanneauSysteme, Reference, Resultat, Selection, SystemeCarte, Touche, VueGalaxie, VueTrajet } from './types';
 import './galaxie.css';
 
@@ -58,6 +59,12 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
   const etroit = useEtroit();
   const [params, setParams] = useSearchParams();
   const lien = params.get('systeme');
+  const choixZones: ChoixZones = params.get('zones') === 'toutes' ? 'toutes' : params.get('zones') === 'aucune' ? 'aucune' : 'defaut';
+  const choisirZones = (c: ChoixZones) => {
+    const p = new URLSearchParams(params);
+    if (c === 'defaut') p.delete('zones'); else p.set('zones', c);
+    setParams(p, { replace: true });
+  };
   const [selection, setSelection] = useState<Selection | null>(lien ? { k: 'systeme', cle: lien } : null);
   const [panneau, setPanneau] = useState<EtatPanneau>({ k: 'chargement' });
   const [essai, setEssai] = useState(0);
@@ -199,7 +206,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
     setGeste(null);
     setFormulaire({
       k: 'systeme', mode: 'modifier', q: s.q, r: s.r, cle, version: s.version, nbRoutes: s.routes.length,
-      brouillon: { nom: s.nom, taille: tailleNom(s.taille), couleur: couleurServeur(s.couleur), notes: s.notes, secret: s.secret === true },
+      brouillon: { nom: s.nom, taille: s.taille, classe: s.classe ?? '', couleur: s.couleur ?? '', notes: s.notes, secret: s.secret === true },
       n: Date.now(),
     });
   }, []);
@@ -263,6 +270,10 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
         <h1>{galaxie.titre}</h1>
         <p className="gx-sous">Carte de la galaxie</p>
         {mj && galaxie.visible === false && <Pastille sens="mj">MJ seul</Pastille>}
+      <div className="gx-zones-commande"><span aria-hidden="true">Zones</span>
+        <Segments<ChoixZones> legende="Zones" disabled={objets.zones.size === 0} valeur={choixZones} onChange={choisirZones}
+          options={[{ valeur: 'defaut', libelle: 'Par défaut' }, { valeur: 'toutes', libelle: 'Toutes' }, { valeur: 'aucune', libelle: 'Aucune' }]} />
+      </div>
       </div>
       {mj && (
         <div className="gx-commandes" role="group" aria-label="Modifier la carte">
@@ -309,7 +320,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
         <CarteHex
           base={base} suffixe={suffixe} galaxie={galaxie} selection={selection} onSelection={choisir} mesure={mesure}
           chemin={chemin} centrer={centrer} onIntrouvable={surIntrouvable} onVide={setVide}
-          rev={rev} geste={mj ? geste : null} onToucher={toucher} onObjets={setObjets}
+          rev={rev} zones={choixZones} geste={mj ? geste : null} onToucher={toucher} onObjets={setObjets}
         />
         <div className="gx-colonne">
           {mj && formulaire?.k === 'systeme' && (

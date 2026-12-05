@@ -1,6 +1,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { ErreurConnexion } from '../services/assistant/connexion-claude.js';
+import { choisirAdaptateur } from '../services/images/index.js';
+import { ErreurConnexionCodex } from '../services/images/connexion-codex.js';
 import { disponibilite } from '../services/assistant/disponibilite.js';
 import { etatJeton } from '../services/assistant/jeton.js';
 import {
@@ -10,6 +12,10 @@ import {
   listerUniversInstance,
   retirerMembreInstance,
   type ActeurInstance,
+  listerSystemesInstance,
+  listerMJSysteme,
+  ajouterMJSysteme,
+  retirerMJSysteme,
 } from '../services/instance.js';
 import { fondCarteMaxMo, FOND_CARTE_MAX_MO_MAX, FOND_CARTE_MAX_MO_MIN, poserReglage } from '../services/reglages.js';
 import { ErreurService } from '../services/erreurs.js';
@@ -75,6 +81,40 @@ export function registerInstanceRoutes(app: FastifyInstance) {
     return reply.code(204).send();
   });
 
+  // AD-codex-3: the image engine's connection (the file's date and the adapter's word, never the file).
+  const etatMoteur = (e: { connecte: boolean; connecteLe: string | null }) => ({ ...e, moteur: choisirAdaptateur().nom });
+  const refusCodex = (reply: FastifyReply, e: unknown) => {
+    if (!(e instanceof ErreurConnexionCodex)) throw e;
+    if (e.diagnostic) app.log.warn({ code: e.code, cause: e.diagnostic }, 'connexion Codex impossible');
+    return reply.code(e.code === 'connexion_expiree' ? 410 : 502).send({ message: e.message, code: e.code });
+  };
+
+  app.get('/api/instance/image/codex', async () => etatMoteur(app.connexionCodex.etat()));
+
+  app.post('/api/instance/image/codex/connexion', async (_request, reply) => {
+    try {
+      return reply.code(201).send(await app.connexionCodex.demarrer());
+    } catch (e) {
+      return refusCodex(reply, e);
+    }
+  });
+
+  app.get('/api/instance/image/codex/connexion/:connexionId', async (request, reply) => {
+    try {
+      const { connexionId } = request.params as { connexionId: string };
+      return { etat: app.connexionCodex.etatSession(connexionId) };
+    } catch (e) {
+      return refusCodex(reply, e);
+    }
+  });
+
+  app.delete('/api/instance/image/codex/connexion', async (_request, reply) => {
+    await app.connexionCodex.annuler();
+    return reply.code(204).send();
+  });
+
+  app.delete('/api/instance/image/codex', async () => etatMoteur(await app.connexionCodex.deconnecter()));
+
   // AD-143: the instance settings (admin only, by the hook above).
   app.get('/api/instance/reglages', async () => ({ fondCarteMaxMo: fondCarteMaxMo(app.db) }));
 
@@ -120,6 +160,25 @@ export function registerInstanceRoutes(app: FastifyInstance) {
   app.delete('/api/instance/univers/:id/membres/:compteId', async (request, reply) => {
     const p = request.params as { id: string; compteId: string };
     retirerMembreInstance(app.db, acteur(request), idDeChemin(p.id), idDeChemin(p.compteId));
+    return reply.code(204).send();
+  });
+
+  // AD-157: the systems and their GMs (the space's members), with no floor of one GM (B-114).
+  app.get('/api/instance/systemes', async (request) => listerSystemesInstance(app.db, acteur(request)));
+
+  app.get('/api/instance/systemes/:sid/membres', async (request) =>
+    listerMJSysteme(app.db, acteur(request), idDeChemin((request.params as { sid: string }).sid)),
+  );
+
+  app.post('/api/instance/systemes/:sid/membres', async (request, reply) => {
+    const sid = idDeChemin((request.params as { sid: string }).sid);
+    const { username } = corpsAjout(request);
+    return reply.code(201).send(ajouterMJSysteme(app.db, acteur(request), sid, username));
+  });
+
+  app.delete('/api/instance/systemes/:sid/membres/:compteId', async (request, reply) => {
+    const p = request.params as { sid: string; compteId: string };
+    retirerMJSysteme(app.db, acteur(request), idDeChemin(p.sid), idDeChemin(p.compteId));
     return reply.code(204).send();
   });
 }

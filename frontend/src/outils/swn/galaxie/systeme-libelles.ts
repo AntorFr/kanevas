@@ -15,9 +15,14 @@ const CORPS: Record<string, string> = {
 };
 const brut = (t: string) => { const s = t.replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
 
+/** A star whose `aspect` carries `disparue: true` (the core's key, B-122). */
+export const estDisparue = (a: Pick<AstreSysteme, 'genre' | 'aspect'>): boolean => a.genre === 'etoile' && a.aspect?.disparue === true;
+
 /** « Étoile jaune », « Compagne · Étoile naine rouge », « Lune · Rocheux », « Tellurique », « Comète », « Anomalie ». */
 export function typeAstre(a: AstreSysteme): string {
   if (a.genre === 'etoile') {
+    // A star gone (B-122): the line says so and replaces « Compagne · … ».
+    if (estDisparue(a)) return `Étoile disparue · ${ETOILES[a.type] ?? a.type.replace(/_/g, ' ')}`;
     const base = `Étoile ${ETOILES[a.type] ?? a.type.replace(/_/g, ' ')}`;
     return a.etoile_rang > 0 ? `Compagne · ${base}` : base;
   }

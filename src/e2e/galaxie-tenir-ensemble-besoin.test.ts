@@ -237,7 +237,8 @@ test('P-18 étape 4 / E-21 : Antor place « Port Noir » (hexagone vide), trace 
   assert.equal(v.json.routes.find((r: Any) => r.id === 4).publique, false);
   assert.equal(v.json.systemes.find((s: Any) => s.nom === 'Port Noir').secret, true);
   // mode Joueur
-  await page.getByText('Second territoire · Secret').waitFor();
+  // the name of a zone is shown only when it fits its polygon (AD-zonesroutes-4): the new secret zone is asked by its drawing
+  await page.waitForFunction(() => document.querySelectorAll('g.gx-zone.secrete').length >= 2);
   await page.getByRole('radio', { name: 'Mode Joueur' }).click();
   await page.waitForFunction(() => !document.body.innerText.includes('Port Noir'));
   const t = await corps(page);

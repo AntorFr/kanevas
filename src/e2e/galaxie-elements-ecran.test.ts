@@ -49,7 +49,7 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
     gid = Number(String(cartes.cartes.find((c: Any) => c.titre === "Galaxie d'essai").adresse).split('/').pop());
     await a.ctx.close();
     sql((db) => {
-      const sys = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,3,'accent','',0,1)");
+      const sys = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',0,1)");
       const ast = db.prepare('INSERT INTO swn_astres (systeme_id, cle, genre, parent_id, etoile_rang, type, nom, orbite, heure, taille) VALUES (?,?,?,?,?,?,?,?,?,?)');
       const el = db.prepare('INSERT INTO swn_elements (systeme_id, cle, genre, nom, astre_id, orbite, heure, aspect, secret) VALUES (?,?,?,?,?,?,?,?,?)');
       const aspect = (icone: string, couleur: string) => JSON.stringify({ icone, couleur });
@@ -111,20 +111,23 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
 
   it('Vael II déplacée : le vaisseau la suit après rechargement (même lieu « Sur Vael II », marque déplacée)', async () => {
     const { page, ctx } = await ouvrir('Antor', A);
-    const avant = await page.locator('button.cs-element').first().boundingBox();
+    assert.equal(await page.locator('button.cs-element').count(), 0, 'un élément posé sur un corps n’est pas dessiné');
     sql((db) => db.prepare("UPDATE swn_astres SET orbite = 5, heure = 10 WHERE cle = 'v-vael2'").run());
     await page.reload();
     await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
-    const apres = await page.locator('button.cs-element').first().boundingBox();
-    assert.ok(Math.hypot(apres.x - avant.x, apres.y - avant.y) > 30, 'la marque a suivi la planète');
-    await page.locator('button.cs-element').first().click();
+    assert.equal(await page.locator('button.cs-element').count(), 0);
+    await page.locator('.cs-corps[data-cle="v-vael2"]').click();
+    const corps = page.getByRole('region', { name: 'Corps sélectionné' });
+    await corps.getByRole('heading', { name: 'Lieux' }).waitFor();
+    assert.deepEqual(await corps.locator('.cs-lieux li').allInnerTexts(), ['Aube-Brisée']);
+    await page.getByRole('list', { name: 'Éléments du système' }).getByRole('button', { name: /Aube-Brisée/ }).click();
     assert.match(await page.getByRole('region', { name: 'Élément sélectionné' }).innerText(), /Sur Vael II/);
     await ctx.close();
   });
 
   it('Antor : « Réservé au MJ » écrit, « MJ seul » au panneau et à la liste ; « Modifier… » sans nom refusé ; « Retirer Aube-Brisée ? »', async () => {
     const { page, ctx } = await ouvrir('Antor', A);
-    await page.locator('button.cs-element').first().click();
+    await page.getByRole('list', { name: 'Éléments du système' }).getByRole('button', { name: /Aube-Brisée/ }).click();
     const panneau = page.getByRole('region', { name: 'Élément sélectionné' });
     const interrupteur = panneau.getByRole('switch', { name: 'Réservé au MJ' });
     assert.equal(await page.getByRole('switch').count(), 1, 'seul commutateur de l’écran');
@@ -210,7 +213,7 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
     for (const [l, h] of [[1280, 900], [390, 780]] as const) {
       const { page, ctx } = await ouvrir('Antor', C, l, h);
       await page.locator('button.cs-element').first().waitFor();
-      assert.equal(await page.locator('button.cs-element').count(), 8);
+      assert.equal(await page.locator('button.cs-element').count(), 6, 'les 8 éléments, moins les 2 posés sur un corps (CS-9)');
       await page.locator('.cs-etiquette').first().waitFor();
       await page.waitForFunction(() => document.querySelectorAll('.cs-etiquette').length >= 8);
       const rects = await page.evaluate(`(() => {
@@ -218,12 +221,24 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
         var tous = function (q) { return Array.prototype.slice.call(document.querySelectorAll(q)).map(r); };
         return { etiquettes: tous('.cs-etiquette'), corps: tous('.cs-corps'), marques: tous('button.cs-element') };
       })()`);
+      // The drawn disc of each body: the map's hook gives its centre (relative to the map) and its screen radius; the offset of the map comes from the centre of the hit button.
+      const disques = await page.evaluate(`(() => {
+        var cr = window.__carteSysteme();
+        return cr.corps.filter(function (k) { return k.rayon > 0 && document.querySelector('.cs-corps[data-cle="' + k.cle + '"]'); }).map(function (k) {
+          var b = document.querySelector('.cs-corps[data-cle="' + k.cle + '"]').getBoundingClientRect();
+          return { id: k.cle, cx: b.x + b.width / 2, cy: b.y + b.height / 2, r: k.rayon };
+        });
+      })()`);
+      const surDisque = (e: Any, d: Any) => {
+        const px = Math.max(e.x, Math.min(d.cx, e.x + e.w)), py = Math.max(e.y, Math.min(d.cy, e.y + e.h));
+        return Math.hypot(px - d.cx, py - d.cy) < d.r - 0.5;
+      };
 
       const cognent = (a: Any, b: Any) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
       assert.ok(rects.etiquettes.length > 0);
       for (const e of rects.etiquettes) {
-        // the hit square of a body is its sprite with its halo, wider than the disc the labels clear: judged strictly at 390 px, where the sprites are small
-        if (l === 390) for (const c of rects.corps) assert.ok(!cognent(e, c), `l’étiquette ${e.id} chevauche le corps ${c.id}`);
+        // judged against the drawn disc (the hook's screen radius), never the 22 px hit button, which is wider than the body at 390 px
+        if (l === 390) for (const d of disques) assert.ok(!surDisque(e, d), `l’étiquette ${e.id} chevauche le corps ${d.id}`);
         for (const m of rects.marques) assert.ok(!cognent(e, m), `l’étiquette ${e.id} chevauche la marque ${m.id}`);
       }
       for (let i = 0; i < rects.etiquettes.length; i++) for (let j = i + 1; j < rects.etiquettes.length; j++) {
