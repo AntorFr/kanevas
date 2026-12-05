@@ -80,7 +80,7 @@ test('route : l’administrateur reçoit base (livrée, globale, Partout) et Tra
   const tous = r.json().elements as any[];
   const els = tous.filter((e) => e.origine === 'livre');
   assert.equal(els.length, 2);
-  assert.equal(tous.length - els.length, 3, 'les trois skills ajoutées du bouchon');
+  assert.equal(tous.length - els.length, 5, 'les cinq éléments ajoutés du bouchon (3 skills, 2 agents)');
   const base = els.find((e) => e.id === 'livre:base');
   assert.ok(base);
   assert.equal(base.sorte, 'instruction');
@@ -97,13 +97,13 @@ test('route : l’administrateur reçoit base (livrée, globale, Partout) et Tra
   await w.app.close();
 });
 
-test('bouchon : trois skills ajoutées dans Essai Kanka — pour tous, MJ uniquement, nulle part (E-39, AD-ajout-6)', async () => {
+test('bouchon : cinq éléments ajoutés dans Essai Kanka (3 skills, 2 agents) — pour tous, MJ uniquement, nulle part (E-39, AD-ajout-6)', async () => {
   const w = await monde();
   const els = (await w.app.inject({ method: 'GET', url: URL_LISTE, headers: w.h.admin })).json().elements as any[];
   const ajoutes = els.filter((e) => e.origine === 'ajoute');
-  assert.deepEqual(ajoutes.map((e) => e.nom).sort(), ['Brouillon', 'Notes du MJ', 'Préparer une séance']);
+  assert.deepEqual(ajoutes.map((e) => e.nom).sort(), ['Brouillon', 'Chef de faction', 'Notes du MJ', 'Préparer une séance', 'Veilleur']);
   for (const e of ajoutes) {
-    assert.equal(e.sorte, 'skill', e.nom);
+    assert.equal(e.sorte, ['Chef de faction', 'Veilleur'].includes(e.nom) ? 'agent' : 'skill', e.nom);
     assert.equal(e.globale, false, e.nom);
   }
   const par = (n: string) => ajoutes.find((e) => e.nom === n);
@@ -178,7 +178,7 @@ test('route : aucune écriture n’existe (B-143, hors tranche) : POST, PATCH, D
     assert.ok(r.statusCode >= 400, `${method} ${url} -> ${r.statusCode}`);
   }
   const els = (await w.app.inject({ method: 'GET', url: URL_LISTE, headers: w.h.admin })).json().elements as any[];
-  assert.equal(els.length, 5, '2 livrés + 3 ajoutés du bouchon, rien de plus');
+  assert.equal(els.length, 7, '2 livrés + 5 ajoutés du bouchon, rien de plus');
   await w.app.close();
 });
 

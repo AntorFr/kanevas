@@ -6,15 +6,19 @@ import { ClaudeAgentTransport } from './claude-agent.js';
 import { disponibilite, type ConfigAssistant } from './disponibilite.js';
 import { jetonEffectif } from './jeton.js';
 import { ErreurAssistant } from './erreurs.js';
+import { exigerRole } from '../droits.js';
+import { demanderAgent } from './agents.js';
 import { compositionAssistant } from './elements.js';
 import type { AgentTransport, MessageFil } from './transport.js';
 import type { AdaptateurChoisi } from '../images/index.js';
-import type { ContexteDemande, Evenement, Outil, Resultat } from './types.js';
+import type { Evenement } from './types.js';
+import { DELAI_MS, jouerTour } from './tour.js';
+
+export { DELAI_MS };
 
 /** AD-75 limits, checked by the routes (400) and read by the screen. */
 export const MAX_MESSAGE = 2000;
 export const MAX_HISTORIQUE = 20;
-export const DELAI_MS = 120_000;
 
 export interface Reponse {
   reponse: string;
@@ -30,54 +34,8 @@ export interface DepsRepondre {
   images?: AdaptateurChoisi;
   /** Aborted when the client leaves: stops the engine, nothing is attached (AD-89). */
   signal?: AbortSignal;
-}
-
-/**
- * The deadline of a request (AD-75). It stops while a `horsDelai` tool runs (AD-90: the time spent
- * in the image tool is not counted), and resumes with what was left.
- */
-class Echeance {
-  private minuteur: NodeJS.Timeout | undefined;
-  private reste: number;
-  private debut = 0;
-  private enCours = 0;
-  readonly depasse: Promise<never>;
-
-  constructor(
-    delaiMs: number,
-    private readonly surDelai: () => void,
-  ) {
-    this.reste = delaiMs;
-    let rejeter!: (e: Error) => void;
-    this.depasse = new Promise<never>((_, rejet) => (rejeter = rejet));
-    this.depasse.catch(() => {});
-    this.rejeter = rejeter;
-    this.armer();
-  }
-  private rejeter: (e: Error) => void;
-
-  private armer() {
-    this.debut = Date.now();
-    this.minuteur = setTimeout(() => {
-      this.surDelai();
-      this.rejeter(new Error('delai'));
-    }, this.reste);
-  }
-
-  pause() {
-    if (this.enCours++ > 0) return;
-    clearTimeout(this.minuteur);
-    this.reste = Math.max(0, this.reste - (Date.now() - this.debut));
-  }
-
-  reprendre() {
-    if (--this.enCours > 0) return;
-    this.armer();
-  }
-
-  arreter() {
-    clearTimeout(this.minuteur);
-  }
+  /** Deadline of a nested agent turn, apart from the request's (AD-agents-4); default `DELAI_MS`. */
+  delaiAgentMs?: number;
 }
 
 function transportDe(config: ConfigAssistant): AgentTransport {
@@ -111,56 +69,31 @@ export async function repondre(
   }
   const transport = deps.transport ?? transportDe(config);
 
-  const catalogue = catalogueDe(db, compteId, universId, { porte: 'assistant', images: deps.images });
+  const role = exigerRole(db, universId, compteId);
+  const catalogue = catalogueDe(db, compteId, universId, {
+    porte: 'assistant',
+    images: deps.images,
+    agent: (nom, demande, signal) => demanderAgent(
+      db,
+      { compteId, universId, audience: { mj: role === 'mj' } },
+      nom,
+      demande,
+      { transport, images: deps.images, signal: signal ?? deps.signal, delaiAgentMs: deps.delaiAgentMs },
+    ),
+  });
   // The one place the system text is composed (AD-agentique-3); the audience is read from `membres`, like the catalogue.
   const systeme = compositionAssistant(db, universId, { mj: catalogue.role === 'mj' });
-  const evenements: Evenement[] = [];
-  const abort = new AbortController();
-  const echeance = new Echeance(deps.delaiMs ?? DELAI_MS, () => abort.abort());
-  if (deps.signal) {
-    if (deps.signal.aborted) abort.abort();
-    else deps.signal.addEventListener('abort', () => abort.abort(), { once: true });
-  }
-  // Shared by every tool call of this request (AD-89: one image per request).
-  const contexte: ContexteDemande = { signal: abort.signal };
-  const collecter = (r: Resultat): Resultat => {
-    if (r.ok && r.evenement) {
-      // A map composed in several batches is one event (AD-battlemap-assistant-6): same map, one block.
-      const e = r.evenement;
-      const deja = e.type === 'carte_composee' ? evenements.findIndex((x) => x.type === 'carte_composee' && x.cible.carteId === e.cible.carteId) : -1;
-      if (deja >= 0) evenements[deja] = e;
-      else evenements.push(e);
-    }
-    return r;
-  };
-  const outils: Outil[] = catalogue.outils.map((o) => ({
-    ...o,
-    executer(args, c = contexte) {
-      if (!o.horsDelai) {
-        const r = o.executer(args, c);
-        return r instanceof Promise ? r.then(collecter) : collecter(r);
-      }
-      echeance.pause();
-      return Promise.resolve(o.executer(args, c)).then(collecter).finally(() => echeance.reprendre());
-    },
-  }));
-
   try {
-    const texte = await Promise.race([
-      transport.repondre({
-        systeme,
-        historique: historique.slice(-MAX_HISTORIQUE),
-        message,
-        outils,
-        abort,
-      }),
-      echeance.depasse,
-    ]);
+    const { texte, evenements } = await jouerTour(transport, {
+      systeme,
+      historique: historique.slice(-MAX_HISTORIQUE),
+      message,
+      outils: catalogue.outils,
+      delaiMs: deps.delaiMs ?? DELAI_MS,
+      signal: deps.signal,
+    });
     return { reponse: texte, evenements };
   } catch {
-    abort.abort();
     throw new ErreurAssistant('assistant_erreur', "L'assistant n'a pas pu répondre.");
-  } finally {
-    echeance.arreter();
   }
 }
