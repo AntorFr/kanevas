@@ -220,6 +220,8 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     // hover tag with Vael as departure
     await (await montre(a.page, 'Vael')).click();
     await a.page.getByRole('button', { name: 'Trajet depuis ici' }).click();
+    // the anchored panel floats over the map (CS-27) and covers Hesper at 1280 px: close it before hovering
+    await a.page.getByRole('complementary', { name: 'Système' }).getByRole('button', { name: 'Fermer' }).click();
     await (await montre(a.page, 'Hesper')).hover();
     await a.page.getByRole('tooltip').filter({ hasText: 'Hesper · 6 cases' }).waitFor();
     await hors(a.page, 'bureau-survol');
