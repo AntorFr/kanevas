@@ -4,7 +4,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { ErreurService, invalide } from '../services/erreurs.js';
 import {
   deposerSon,
-  importerSon,
+  importerCeluiLa,
   lireCategoriesSons,
   lireSon,
   listerSons,
@@ -212,7 +212,7 @@ export function registerSonsRoutes(app: FastifyInstance) {
   });
 
   app.post(`${base}/:cle/importer`, async (request) =>
-    importerSon(app.db, acteur(request), univers(request), cleDe(request)),
+    importerCeluiLa(app.db, acteur(request), univers(request), cleDe(request)),
   );
 
   // One route: the body is `{commun, bibliotheque}` (both parts at once) or, flat, the common part with its `version`.
