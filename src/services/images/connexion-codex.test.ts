@@ -125,7 +125,7 @@ describe('kanevas-connexion-codex-session : session ConnexionCodex', () => {
 
   // Panne visée : deux sessions vivantes (AD-5) ; l'ancien identifiant reste valable.
   it('remplacement : le second démarrage tue le premier, son identifiant est expiré', async () => {
-    const { c, home } = monter(noeud(`${IMPRIME} require('fs').appendFileSync(process.env.CODEX_HOME+'/pids', process.pid+'\\n'); setInterval(()=>{},1000)`));
+    const { c, home } = monter(noeud(`require('fs').appendFileSync(process.env.CODEX_HOME+'/pids', process.pid+'\\n'); ${IMPRIME} setInterval(()=>{},1000)`));
     const a = await c.demarrer();
     const b = await c.demarrer();
     assert.notEqual(a.connexionId, b.connexionId);
