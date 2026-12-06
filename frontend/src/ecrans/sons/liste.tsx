@@ -28,6 +28,8 @@ import {
   tailleLisible,
   ECHEC_LECTURE,
   type Son,
+  dureeDeLigne,
+  minutesEnSecondes,
 } from './commun';
 
 const SANS = 'sans étiquette';
@@ -45,6 +47,9 @@ export function puces(f: Filtres): { cle: string; libelle: string; retirer: (f: 
   if (f.boucle) l.push({ cle: 'boucle', libelle: 'boucle sans coupure', retirer: (x) => ({ ...x, boucle: false }) });
   if (f.nonEcoute) l.push({ cle: 'ne', libelle: 'non écouté', retirer: (x) => ({ ...x, nonEcoute: false }) });
   if (f.depuis !== '') l.push({ cle: 'depuis', libelle: `depuis le ${f.depuis}`, retirer: (x) => ({ ...x, depuis: '' }) });
+  const minutes = (m: string) => `${m} min`;
+  if (f.dureeMin !== '') l.push({ cle: 'dmin', libelle: `durée d’au moins ${minutes(f.dureeMin)}`, retirer: (x) => ({ ...x, dureeMin: '' }) });
+  if (f.dureeMax !== '') l.push({ cle: 'dmax', libelle: `durée d’au plus ${minutes(f.dureeMax)}`, retirer: (x) => ({ ...x, dureeMax: '' }) });
   return l;
 }
 
@@ -208,7 +213,7 @@ export function ListeDesSons() {
   async function basculer(s: Son) {
     const lid = idLecture(id, s.cle);
     try {
-      await lecteur().jouer({ id: lid, nom: s.nom, type: s.type, url: fichierSon(id, s.cle, mode === 'joueur') });
+      await lecteur().jouer({ id: lid, nom: s.nom, type: s.type, url: fichierSon(id, s.cle, mode === 'joueur'), gain: s.gain });
     } catch {
       toast(ECHEC_LECTURE);
     }
@@ -221,6 +226,11 @@ export function ListeDesSons() {
   const proprement = [...new Set(tous.flatMap((s) => s.etiquettesPropres))].sort((a, b) => a.localeCompare(b, 'fr'));
   const sources = [...new Set(tous.map((s) => s.source).filter((x) => x !== ''))].sort((a, b) => a.localeCompare(b, 'fr'));
   const bascule = (liste: string[], v: string) => (liste.includes(v) ? liste.filter((x) => x !== v) : [...liste, v]);
+  const bMin = minutesEnSecondes(filtres.dureeMin);
+  const bMax = minutesEnSecondes(filtres.dureeMax);
+  const dureeInvalide =
+    (filtres.dureeMin !== '' && bMin === null) || (filtres.dureeMax !== '' && bMax === null) ||
+    (bMin !== null && bMax !== null && bMin > bMax);
   const depuisInvalide = filtres.depuis !== '' && !dateValide(filtres.depuis);
 
   const entreesEtiquettes = cats.categories.flatMap((c) => [
@@ -325,6 +335,29 @@ export function ListeDesSons() {
             erreur={depuisInvalide ? 'Date invalide' : undefined}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => changer({ ...filtres, depuis: e.target.value })}
           />
+          <fieldset className="sons-duree" aria-label="Durée">
+            <legend>Durée (minutes)</legend>
+            <Champ
+              etiquette="Min"
+              type="number"
+              min={0}
+              step="any"
+              inputMode="decimal"
+              value={filtres.dureeMin}
+              erreur={dureeInvalide ? 'Durée invalide' : undefined}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => changer({ ...filtres, dureeMin: e.target.value })}
+            />
+            <Champ
+              etiquette="Max"
+              type="number"
+              min={0}
+              step="any"
+              inputMode="decimal"
+              value={filtres.dureeMax}
+              erreur={dureeInvalide ? 'Durée invalide' : undefined}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => changer({ ...filtres, dureeMax: e.target.value })}
+            />
+          </fieldset>
         </div>
         {actifs.length > 0 && (
           <div className="sons-filtres-ligne" aria-label="Filtres actifs">
@@ -332,7 +365,7 @@ export function ListeDesSons() {
               <PuceFiltre key={a.cle} actif onChange={() => changer(a.retirer(filtres))}>{a.libelle}</PuceFiltre>
             ))}
             {actifs.length > MAX_CHIPS && <span className="sons-plus">+{actifs.length - MAX_CHIPS} filtres</span>}
-            <Bouton petit variante="fantome" onClick={() => changer({ q: '', types: [], etiquettes: [], sans: [], propres: [], source: '', boucle: false, nonEcoute: false, depuis: '' })}>
+            <Bouton petit variante="fantome" onClick={() => changer({ q: '', types: [], etiquettes: [], sans: [], propres: [], source: '', boucle: false, nonEcoute: false, depuis: '', dureeMin: '', dureeMax: '' })}>
               Effacer les filtres
             </Bouton>
           </div>
@@ -367,7 +400,7 @@ export function ListeDesSons() {
               key={s.cle}
               nom={s.nom}
               vers={adresseSon(id, s.cle, mode === 'joueur')}
-              meta={[s.source, tailleLisible(s.taille)].filter((m) => m !== '')}
+              meta={[dureeDeLigne(s) ?? '', s.source, tailleLisible(s.taille)].filter((m) => m !== '')}
               joue={jouant.some((e) => e.id === idLecture(id, s.cle))}
               onBasculer={() => void basculer(s)}
               pastilles={

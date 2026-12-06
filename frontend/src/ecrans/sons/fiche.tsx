@@ -9,7 +9,7 @@ import type { TypeSon } from '../../sons/regles';
 import type { UniversListe } from '../../types';
 import { Alerte, Bouton, BoiteDialogue, Champ, ChampPastilles, ChargementListe, ErreurChargement, Interrupteur, Markdown, Panneau, Pastille, PuceFiltre, Chargement, useToasts } from '../../ui';
 import '../ecrans.css';
-import { adresseSon, adresseSons, apiSons, ECHEC_LECTURE, fichierSon, idLecture, LIBELLE_TYPE, suffixeMode, TYPES, useCategories, type Son } from './commun';
+import { adresseSon, adresseSons, apiSons, ECHEC_LECTURE, fichierSon, idLecture, LIBELLE_TYPE, lignesMesures, suffixeMode, TYPES, useCategories, type Son } from './commun';
 
 const ECHEC_ENREGISTREMENT = 'Enregistrement impossible';
 const MAX_NOTES = 100000;
@@ -233,7 +233,7 @@ export function FicheSon() {
   async function basculerLecture() {
     if (!son) return;
     try {
-      await lecteur().jouer({ id: idLecture(id, cle), nom: son.nom, type: son.type, url: fichierSon(id, cle, mode === 'joueur') });
+      await lecteur().jouer({ id: idLecture(id, cle), nom: son.nom, type: son.type, url: fichierSon(id, cle, mode === 'joueur'), gain: son.gain });
     } catch {
       toast(ECHEC_LECTURE);
     }
@@ -404,6 +404,22 @@ export function FicheSon() {
             )}
           </dl>
         )}
+      </Panneau>
+
+      <Panneau titre="Mesures">
+        <div className="son-mesures">
+          {(() => {
+            const l = lignesMesures(son);
+            return (
+              <>
+                {l.fichier.length > 0 && <p>{l.fichier.join(' · ')}</p>}
+                {l.sonie.length > 0 && <p>{l.sonie.join(' · ')}</p>}
+                {l.gain && <p className="son-note">{l.gain}</p>}
+                {l.etat && <p className="son-note" role="status">{l.etat}</p>}
+              </>
+            );
+          })()}
+        </div>
       </Panneau>
 
       {ecrit && son.propre ? (
