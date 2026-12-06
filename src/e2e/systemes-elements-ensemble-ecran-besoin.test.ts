@@ -1,4 +1,4 @@
-// ecrans: systeme, fiche, recherche, administration, systemes
+// ecrans: systeme, fiche, recherche, administration, systemes, systeme-membres
 // Tests d'écran de kanevas-systemes-jeu-elements, écrits depuis le besoin (critère de la fiche, docs/ecrans.md, P-27) : ce que
 // l'utilisateur voit. Les effets (droits, lignes, codes) ont leur porte dans src/routes/systemes-elements-ensemble-besoin.test.ts.
 // Mise en place par les routes ; chaque geste attend ce que l'écran affiche après lui.
@@ -88,9 +88,10 @@ describe('kanevas-systemes-jeu-elements : écrans E-5, E-9, E-15, E-16, E-17', (
     const p: Any = w.mira.page;
     await p.goto(`/systemes/${w.sid}`);
     await attendre(p);
-    await p.getByRole('tab', { name: 'Éléments' }).click();
     await p.getByText(/aucun élément/i).waitFor();
-    assert.equal(await p.getByRole('tab', { name: 'MJ du système' }).count(), 0, 'un MJ du système non admin ne voit pas « MJ du système »');
+    await p.goto(`/systemes/${w.sid}/membres`);
+    await p.getByText(/introuvable/i).first().waitFor();
+    await p.goto(`/systemes/${w.sid}`);
     await p.getByRole('button', { name: 'Nouvel élément' }).click();
     // nom vide : refusé, rien créé
     await p.getByRole('button', { name: /Créer l.élément/ }).click();
@@ -128,7 +129,6 @@ describe('kanevas-systemes-jeu-elements : écrans E-5, E-9, E-15, E-16, E-17', (
     assert.equal((await sup).status(), 204);
     assert.equal((await w.mira.ctx.request.get(`/api/systemes/${w.sid}/fiches/${fid}`)).status(), 404);
     await p.goto(`/systemes/${w.sid}`);
-    await p.getByRole('tab', { name: 'Éléments' }).click();
     await p.getByText(/aucun élément/i).waitFor();
   });
 
@@ -141,7 +141,7 @@ describe('kanevas-systemes-jeu-elements : écrans E-5, E-9, E-15, E-16, E-17', (
     await p.getByText(/1 univers/).first().waitFor();
     await p.getByText(/0 MJ/).first().waitFor();
     await p.getByRole('link', { name: /Zeta/ }).first().click();
-    await p.getByRole('tab', { name: 'MJ du système' }).waitFor();
+    await p.waitForURL(/\/systemes\/\d+\/membres/);
     await p.getByText(/Ce système n.a aucun MJ/).waitFor();
     await p.screenshot({ path: '/tmp/kanevas-ensemble-admin-mj.png' });
     assert.equal(await p.getByRole('button', { name: 'Nouvel élément' }).count(), 0, 'l’admin sans lien ne crée pas d’élément');
@@ -172,14 +172,12 @@ describe('kanevas-systemes-jeu-elements : écrans E-5, E-9, E-15, E-16, E-17', (
     const lecteur: Any = w.antor.page;
     await lecteur.goto(`/systemes/${w.sid}`);
     await attendre(lecteur);
-    await lecteur.getByRole('tab', { name: 'Éléments' }).click();
-    const manques = await manquants([['lecteur : « Ce système n’a encore aucun élément à voir. »', () => lecteur.getByText(/Ce système n.a encore aucun élément à voir\./)]]);
+    const manques = await manquants([['lecteur : « Aucun élément de ce type. »', () => lecteur.getByText('Aucun élément de ce type.')]]);
     assert.equal((await w.admin.ctx.request.post(`/api/instance/systemes/${w.sid}/membres`, { data: { username: 'mira' } })).status(), 201);
     const p: Any = w.mira.page;
     await p.goto(`/systemes/${w.sid}`);
     await attendre(p);
-    await p.getByRole('tab', { name: 'Éléments' }).click();
-    manques.push(...(await manquants([['MJ : « Ce système n’a encore aucun élément. »', () => p.getByText(/Ce système n.a encore aucun élément\./)]])));
+    manques.push(...(await manquants([['MJ : « Aucun élément de ce type. »', () => p.getByText('Aucun élément de ce type.')]])));
     await p.getByRole('button', { name: 'Nouvel élément' }).click();
     manques.push(...(await manquants([['champ « Nom »', () => p.getByLabel('Nom')]])));
     await p.getByRole('button', { name: /Créer l.élément/ }).click();
@@ -190,8 +188,7 @@ describe('kanevas-systemes-jeu-elements : écrans E-5, E-9, E-15, E-16, E-17', (
   it('textes d’état de l’onglet « MJ du système » (docs/ecrans.md) : vide, identifiant inconnu, compte déjà MJ', { timeout: 240000 }, async () => {
     const w = await monde();
     const p: Any = w.admin.page;
-    await p.goto(`/systemes/${w.sid}`);
-    await p.getByRole('tab', { name: 'MJ du système' }).click();
+    await p.goto(`/systemes/${w.sid}/membres`);
     const manques = await manquants([['vide : « Ce système n’a aucun MJ. Personne ne peut le modifier tant que vous n’en ajoutez pas. »', () => p.getByText(/Ce système n.a aucun MJ\. Personne ne peut le modifier tant que vous n.en ajoutez pas\./)]]);
     await p.getByLabel(/identifiant/i).fill('personne-ici');
     await p.getByRole('button', { name: 'Ajouter' }).click();
@@ -241,20 +238,20 @@ describe('kanevas-systemes-jeu-elements : écrans E-5, E-9, E-15, E-16, E-17', (
     await p.goto(`/systemes/${w.sid}`);
     await attendre(p);
     await p.getByRole('heading', { level: 1, name: 'Zeta' }).waitFor();
-    await p.getByRole('tab', { name: 'Éléments' }).click();
     await p.getByText(/aucun élément/i).waitFor();
     assert.equal(await p.getByRole('button', { name: 'Nouvel élément' }).count(), 0);
-    assert.equal(await p.getByRole('tab', { name: 'MJ du système' }).count(), 0);
+    await p.goto(`/systemes/${w.sid}/membres`);
+    await p.getByText(/introuvable/i).first().waitFor();
     const teo = await connecte(w.browser, w.s.base, 'Teo');
     await teo.page.goto(`/systemes/${w.sid}`);
     await teo.page.getByText('Page introuvable.').waitFor();
   });
 
-  it('E-15 : « Nouvel élément » suit la maquette e15 (#zone-ajout) : titre, Nom, Type puis boutons, un par rangée, boutons à droite', { timeout: 240000 }, async () => {
+  it('E-15 : « Nouvel élément » suit la maquette e15 (#zone-ajout) : titre, Nom puis boutons, boutons à droite (le type est celui de la liste)', { timeout: 240000 }, async () => {
     const w = await monde();
     assert.equal((await w.admin.ctx.request.post(`/api/instance/systemes/${w.sid}/membres`, { data: { username: 'mira' } })).status(), 201);
     const p: Any = w.mira.page;
-    await p.goto(`/systemes/${w.sid}?type=elements`);
+    await p.goto(`/systemes/${w.sid}/types/personnage`);
     await attendre(p);
     await p.getByRole('button', { name: 'Nouvel élément' }).first().click();
     const boite = p.locator('form').filter({ has: p.getByRole('heading', { name: 'Nouvel élément' }) });
@@ -263,18 +260,16 @@ describe('kanevas-systemes-jeu-elements : écrans E-5, E-9, E-15, E-16, E-17', (
     const form = await box(boite);
     const titre = await box(boite.getByRole('heading', { name: 'Nouvel élément' }));
     const nom = await box(boite.getByLabel('Nom'));
-    const type = await box(boite.getByLabel('Type'));
+    assert.equal(await boite.getByLabel('Type').count(), 0, 'plus de sélecteur de type');
     const annuler = await box(boite.getByRole('button', { name: 'Annuler' }));
     const creer = await box(boite.getByRole('button', { name: /Créer l.élément/ }));
     await p.screenshot({ path: '/tmp/kanevas-elements-formulaire-maquette.png' });
     assert.ok(titre.y + titre.height <= nom.y + 1, 'le titre est au-dessus de Nom');
-    assert.ok(nom.y + nom.height <= type.y + 1, 'Nom est au-dessus de Type, sans partager sa rangée');
-    assert.ok(type.y + type.height <= annuler.y + 1, 'Annuler est sous Type');
-    assert.ok(type.y + type.height <= creer.y + 1, 'Créer est sous Type');
+    assert.ok(nom.y + nom.height <= annuler.y + 1, 'Annuler est sous Nom');
+    assert.ok(nom.y + nom.height <= creer.y + 1, 'Créer est sous Nom');
     assert.ok(Math.abs(annuler.y - creer.y) < 4, 'Annuler et Créer partagent une rangée');
     assert.ok(annuler.x < creer.x, 'Annuler à gauche de Créer');
     assert.ok(nom.width > form.width / 2, 'Nom occupe la largeur du formulaire');
-    assert.ok(type.width > form.width / 2, 'Type occupe la largeur du formulaire');
     assert.ok(form.x + form.width - (creer.x + creer.width) < 40, 'les boutons sont calés à droite');
   });
 });
