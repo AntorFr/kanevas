@@ -22,3 +22,8 @@
 .son-remplacer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3); }
 .son-remplacer input[type=file] { display: none; }
 .son-note { color: var(--texte-3); font-size: var(--t-13); margin: 0; }
+.son-bibliotheques { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-2); }
+.sons-ligne-importer { margin-left: var(--e-2); }
+.globale-deja-etroit { display: none; }
+@media (max-width: 760px) { .globale-deja { display: none; } .globale-deja-etroit { display: inline-flex; } }
+.importer-liste { max-height: 40vh; overflow-y: auto; }

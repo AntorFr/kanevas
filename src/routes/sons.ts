@@ -4,10 +4,18 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { ErreurService, invalide } from '../services/erreurs.js';
 import {
   deposerSon,
-  importerSon,
+  estMJQuelquePart,
+  importerCeluiLa,
   lireCategoriesSons,
   lireSon,
   listerSons,
+  lireSonGlobal,
+  modifierSonGlobal,
+  ouvrirSonGlobal,
+  remplacerFichierGlobal,
+  sonsGlobaux,
+  type FiltresSonsGlobaux,
+  type SonOuvert,
   modifierBibliotheque,
   modifierSon,
   ouvrirSon,
@@ -114,6 +122,14 @@ function filtresDeRequete(q: Record<string, unknown>): FiltresSons {
   return f;
 }
 
+/** The optional `visibilite` of an import, from the JSON body when there is one. */
+function visibiliteImport(b: Record<string, unknown>): VisibiliteSon | undefined {
+  const v = typeof b === 'object' && b !== null ? b.visibilite : undefined;
+  if (v === undefined || v === null) return undefined;
+  if (typeof v !== 'string') throw new ErreurService('invalide', 'Visibilité inconnue.', undefined, 'visibilite');
+  return v as VisibiliteSon;
+}
+
 const objet = (v: unknown): Record<string, unknown> => {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) throw invalide('Requête invalide.');
   return v as Record<string, unknown>;
@@ -212,7 +228,9 @@ export function registerSonsRoutes(app: FastifyInstance) {
   });
 
   app.post(`${base}/:cle/importer`, async (request) =>
-    importerSon(app.db, acteur(request), univers(request), cleDe(request)),
+    importerCeluiLa(app.db, acteur(request), univers(request), cleDe(request), {
+      visibilite: visibiliteImport((request.body ?? {}) as Record<string, unknown>),
+    }),
   );
 
   // One route: the body is `{commun, bibliotheque}` (both parts at once) or, flat, the common part with its `version`.
@@ -237,13 +255,13 @@ export function registerSonsRoutes(app: FastifyInstance) {
     return modifierBibliotheque(app.db, a, univers(request), cleDe(request), modificationBibliotheque(corps(request)));
   });
 
-  // Replaces the file; the `version` read from the common part rides in the query or the `version` header-less form field.
-  app.put(`${base}/:cle/fichier`, async (request, reply) => {
-    const a = acteur(request);
-    const q = (request.query ?? {}) as Record<string, unknown>;
-    let version = q.version === undefined ? NaN : Number(q.version);
+  /** The replacement's bytes and `version`: multipart (field `version` before the `fichier`) or raw body with `?version=`. */
+  async function recevoirRemplacement(request: unknown) {
+    const req = request as Parameters<typeof recevoir>[0];
+    let version = NaN;
+    const q = (req.query ?? {}) as Record<string, unknown>;
+    if (q.version !== undefined) version = Number(q.version);
     let flux: AsyncIterable<Buffer>;
-    const req = request as unknown as Parameters<typeof recevoir>[0];
     if (req.isMultipart()) {
       const part = await req.file();
       if (!part || part.fieldname !== 'fichier') throw invalide('Champ « fichier » manquant.');
@@ -254,11 +272,18 @@ export function registerSonsRoutes(app: FastifyInstance) {
         if (part.file.truncated) throw invalide('Envoi interrompu.');
       })();
     } else {
-      const bd = request.body;
+      const bd = req.body;
       if (!bd || typeof (bd as { on?: unknown }).on !== 'function') throw invalide('Fichier audio attendu (corps brut ou multipart).');
       flux = bd as AsyncIterable<Buffer>;
     }
     if (!Number.isInteger(version)) throw new ErreurService('invalide', 'La version du son est attendue.', undefined, 'version');
+    return { version, flux };
+  }
+
+  // Replaces the file; the `version` read from the common part rides in the query or a form field.
+  app.put(`${base}/:cle/fichier`, async (request, reply) => {
+    const a = acteur(request);
+    const { version, flux } = await recevoirRemplacement(request);
     const r = await remplacerFichier(app.db, a, univers(request), cleDe(request), version, flux);
     return reply.send({ ...r.son, inchange: r.resultat === 'inchange' });
   });
@@ -269,8 +294,7 @@ export function registerSonsRoutes(app: FastifyInstance) {
   });
 
   // AD-sons-4: ranges, one door; the whole file is never held in memory.
-  app.get(`${base}/:cle/fichier`, async (request, reply: FastifyReply) => {
-    const son = ouvrirSon(app.db, acteur(request), univers(request), cleDe(request));
+  async function servirFichier(request: { headers: Record<string, unknown> }, reply: FastifyReply, son: SonOuvert) {
     const etag = `"${son.empreinte}"`;
     reply
       .header('Accept-Ranges', 'bytes')
@@ -279,7 +303,7 @@ export function registerSonsRoutes(app: FastifyInstance) {
       .header('X-Content-Type-Options', 'nosniff')
       .type(TYPE_MIME[son.format]);
     if (request.headers['if-none-match'] === etag) return reply.code(304).send();
-    const plage = lirePlage(request.headers.range, son.taille);
+    const plage = lirePlage(request.headers.range as string | undefined, son.taille);
     if (plage === 'hors') {
       return reply.code(416).header('Content-Range', `bytes */${son.taille}`).type('application/json').send({ message: 'Plage hors du fichier.' });
     }
@@ -289,6 +313,67 @@ export function registerSonsRoutes(app: FastifyInstance) {
       .header('Content-Range', `bytes ${plage.debut}-${plage.fin}/${son.taille}`)
       .header('Content-Length', plage.fin - plage.debut + 1)
       .send(await son.flux(plage));
+  }
+
+  app.get(`${base}/:cle/fichier`, async (request, reply: FastifyReply) =>
+    servirFichier(request, reply, ouvrirSon(app.db, acteur(request), univers(request), cleDe(request))),
+  );
+
+  // The global library (AD-sons-globale-1): no universe, no player mode; the role alone decides. An account that is a GM
+  // nowhere gets the 404 of an unregistered path, byte for byte; a sound it does not see, the `introuvable` of an unknown key.
+  const globale = async (request: { session?: { id: number } | null }, reply: FastifyReply) => {
+    if (estMJQuelquePart(app.db, acteur(request as never).compteId)) return false;
+    await reply.callNotFound();
+    return true;
+  };
+  const compte = (request: unknown) => acteur(request as never).compteId;
+
+  app.get('/api/sons', async (request, reply) => {
+    if (await globale(request, reply)) return reply;
+    const q = (request.query ?? {}) as Record<string, unknown>;
+    const f: FiltresSonsGlobaux = {};
+    const texteQ = texte(Array.isArray(q.q) ? q.q[0] : q.q, 'q');
+    if (texteQ !== undefined) f.texte = texteQ;
+    const type = texte(q.type, 'type');
+    if (type !== undefined && type !== '') f.type = type as TypeSon;
+    const gen: Record<string, string[]> = {};
+    for (const e of liste(q.tags)) {
+      const i = e.indexOf(':');
+      if (i <= 0) throw new ErreurService('invalide', 'Étiquette : « Catégorie:Valeur ».', undefined, 'tags');
+      (gen[e.slice(0, i)] ??= []).push(e.slice(i + 1));
+    }
+    if (Object.keys(gen).length > 0) f.etiquettes = gen;
+    const sans = liste(q.sans).flatMap((x) => x.split(',')).filter((x) => x !== '');
+    if (sans.length > 0) f.sansEtiquetteDans = sans;
+    const lim = q.limite === undefined ? undefined : Number(q.limite);
+    const apres = texte(q.apres, 'apres');
+    return sonsGlobaux(app.db, compte(request), f, { apres, limite: lim });
+  });
+
+  app.get('/api/sons/:cle', async (request, reply) => {
+    if (await globale(request, reply)) return reply;
+    return lireSonGlobal(app.db, compte(request), cleDe(request));
+  });
+
+  app.get('/api/sons/:cle/fichier', async (request, reply: FastifyReply) => {
+    if (await globale(request, reply)) return reply;
+    return servirFichier(request, reply, ouvrirSonGlobal(app.db, compte(request), cleDe(request)));
+  });
+
+  app.patch('/api/sons/:cle', async (request, reply) => {
+    if (await globale(request, reply)) return reply;
+    const b = objet(corps(request));
+    const m = modificationCommune(b);
+    // The library's fields are not read by `modificationCommune`: the service refuses them (`invalide`, `champ`).
+    Object.assign(m, modificationBibliotheque(b));
+    return modifierSonGlobal(app.db, acteur(request), cleDe(request), m);
+  });
+
+  app.put('/api/sons/:cle/fichier', async (request, reply) => {
+    if (await globale(request, reply)) return reply;
+    const { version, flux } = await recevoirRemplacement(request);
+    const r = await remplacerFichierGlobal(app.db, acteur(request), cleDe(request), version, flux);
+    return reply.send({ ...r.son, inchange: r.inchange });
   });
 
   // Any signed-in account reads the generic categories and their values, in their order.
