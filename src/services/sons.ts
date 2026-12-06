@@ -260,6 +260,49 @@ function categorieInconnue(db: Db, nom: string): never {
   throw invalide(`Catégorie d’étiquettes inconnue : ${nom}.`, undefined, 'etiquettes');
 }
 
+/** The filters shared by every search of the sounds: unknown type or category is refused the same way. */
+function validerFiltres(db: Db, filtres: FiltresSons): void {
+  if (filtres.type !== undefined) typeValide(filtres.type);
+  const categories = new Set((db.prepare('SELECT nom FROM sons_categories').all() as { nom: string }[]).map((c) => c.nom));
+  for (const nom of [...Object.keys(filtres.etiquettes ?? {}), ...(filtres.sansEtiquetteDans ?? [])]) {
+    if (!categories.has(nom)) categorieInconnue(db, nom);
+  }
+}
+
+/**
+ * Candidate ids of the free text (null: no text). `recherche_sons` always; the Notes index only when `notes` names the
+ * column the reader may query and the libraries it covers.
+ */
+function candidatsTexte(
+  db: Db,
+  texte: string | undefined,
+  notes?: { colonne: 'notes' | 'notes_public'; univers: [number, number] },
+): Set<number> | null {
+  if (texte === undefined || texte.trim() === '') return null;
+  const candidats = new Set<number>();
+  const q = requeteFts(texte);
+  if (!q) return candidats;
+  for (const r of db.prepare('SELECT rowid AS id FROM recherche_sons WHERE recherche_sons MATCH ?').all(q) as { id: number }[]) {
+    candidats.add(r.id);
+  }
+  if (notes) {
+    for (const r of db
+      .prepare(`SELECT son_id AS id FROM recherche_sons_notes WHERE recherche_sons_notes MATCH ? AND univers_id IN (?, ?)`)
+      .all(`${notes.colonne} : (${q})`, notes.univers[0], notes.univers[1]) as { id: number }[]) {
+      candidats.add(r.id);
+    }
+  }
+  return candidats;
+}
+
+/** Generic tags: values of a category in OR, categories in AND, « sans étiquette dans » in AND. */
+function etiquettesRetenues(etiquettes: Record<string, string[]>, filtres: FiltresSons): boolean {
+  for (const [cat, valeurs] of Object.entries(filtres.etiquettes ?? {})) {
+    if (valeurs.length > 0 && !valeurs.some((x) => etiquettes[cat]?.includes(x))) return false;
+  }
+  return !(filtres.sansEtiquetteDans ?? []).some((cat) => (etiquettes[cat] ?? []).length > 0);
+}
+
 /**
  * Every sound of the universe's library and of its system's, as the reader reads them, by name, narrowed by the
  * filters. The only search of the sounds (AD-63).
@@ -268,28 +311,9 @@ export function listerSons(db: Db, acteur: Acteur, universId: number, filtres: F
   const role = exigerRole(db, universId, acteur.compteId);
   const mj = role === 'mj' && !acteur.modeJoueur;
   const { propre, systeme } = bibliotheques(db, universId);
-  if (filtres.type !== undefined) typeValide(filtres.type);
-  const categories = new Set((db.prepare('SELECT nom FROM sons_categories').all() as { nom: string }[]).map((c) => c.nom));
-  for (const nom of [...Object.keys(filtres.etiquettes ?? {}), ...(filtres.sansEtiquetteDans ?? [])]) {
-    if (!categories.has(nom)) categorieInconnue(db, nom);
-  }
-  let candidats: Set<number> | null = null;
-  if (filtres.texte !== undefined && filtres.texte.trim() !== '') {
-    const q = requeteFts(filtres.texte);
-    candidats = new Set();
-    if (q) {
-      for (const r of db.prepare('SELECT rowid AS id FROM recherche_sons WHERE recherche_sons MATCH ?').all(q) as { id: number }[]) {
-        candidats.add(r.id);
-      }
-      // The column is chosen by the role, here: a player's query is on `notes_public` and never sees `notes`.
-      const colonne = mj ? 'notes' : 'notes_public';
-      for (const r of db
-        .prepare(`SELECT son_id AS id FROM recherche_sons_notes WHERE recherche_sons_notes MATCH ? AND univers_id IN (?, ?)`)
-        .all(`${colonne} : (${q})`, propre, systeme ?? propre) as { id: number }[]) {
-        candidats.add(r.id);
-      }
-    }
-  }
+  validerFiltres(db, filtres);
+  // The column is chosen by the role, here: a player's query is on `notes_public` and never sees `notes`.
+  const candidats = candidatsTexte(db, filtres.texte, { colonne: mj ? 'notes' : 'notes_public', univers: [propre, systeme ?? propre] });
   const ids = db
     .prepare(
       `SELECT DISTINCT s.* FROM sons s JOIN sons_bibliotheques b ON b.son_id = s.id
@@ -309,11 +333,7 @@ export function listerSons(db: Db, acteur: Acteur, universId: number, filtres: F
     const l = ligneLue(db, acteur, universId, role, s.id);
     if (!l) continue;
     const v = vue(db, s, l);
-    let ok = true;
-    for (const [cat, valeurs] of Object.entries(filtres.etiquettes ?? {})) {
-      if (valeurs.length > 0 && !valeurs.some((x) => v.etiquettes[cat]?.includes(x))) ok = false;
-    }
-    for (const cat of filtres.sansEtiquetteDans ?? []) if ((v.etiquettes[cat] ?? []).length > 0) ok = false;
+    let ok = etiquettesRetenues(v.etiquettes, filtres);
     if (propres.length > 0) {
       const miennes = v.etiquettesPropres.map((t) => t.toLowerCase());
       if (!propres.every((t) => miennes.includes(t))) ok = false;
@@ -888,23 +908,10 @@ export function sonsGlobaux(
   page: { apres?: string; limite?: number } = {},
 ): PageSonsGlobaux {
   if (!estMJQuelquePart(db, compteId)) return { sons: [], suivant: null };
-  if (filtres.type !== undefined) typeValide(filtres.type);
-  const categories = new Set((db.prepare('SELECT nom FROM sons_categories').all() as { nom: string }[]).map((c) => c.nom));
-  for (const nom of [...Object.keys(filtres.etiquettes ?? {}), ...(filtres.sansEtiquetteDans ?? [])]) {
-    if (!categories.has(nom)) categorieInconnue(db, nom);
-  }
+  validerFiltres(db, filtres);
   const limite = Math.min(Math.max(Math.trunc(page.limite ?? SONS_PAGE_DEFAUT) || SONS_PAGE_DEFAUT, 1), SONS_PAGE_MAX);
   const depart = page.apres === undefined || page.apres === '' ? null : decurseur(page.apres);
-  let candidats: Set<number> | null = null;
-  if (filtres.texte !== undefined && filtres.texte.trim() !== '') {
-    candidats = new Set();
-    const q = requeteFts(filtres.texte);
-    if (q) {
-      for (const r of db.prepare('SELECT rowid AS id FROM recherche_sons WHERE recherche_sons MATCH ?').all(q) as { id: number }[]) {
-        candidats.add(r.id);
-      }
-    }
-  }
+  const candidats = candidatsTexte(db, filtres.texte);
   const sql = `SELECT * FROM sons s WHERE 1 = 1
        ${filtres.type !== undefined ? 'AND s.type = @type' : ''}
        ${depart ? 'AND (s.nom COLLATE NOCASE > @nom OR (s.nom COLLATE NOCASE = @nom AND s.id > @id))' : ''}
@@ -919,12 +926,7 @@ export function sonsGlobaux(
     if (candidats && !candidats.has(s.id)) continue;
     if (!sonVisibleGlobalement(db, compteId, s.id)) continue;
     const etiquettes = etiquettesDe(db, s.id);
-    let ok = true;
-    for (const [cat, valeurs] of Object.entries(filtres.etiquettes ?? {})) {
-      if (valeurs.length > 0 && !valeurs.some((x) => etiquettes[cat]?.includes(x))) ok = false;
-    }
-    for (const cat of filtres.sansEtiquetteDans ?? []) if ((etiquettes[cat] ?? []).length > 0) ok = false;
-    if (!ok) continue;
+    if (!etiquettesRetenues(etiquettes, filtres)) continue;
     if (sons.length === limite) {
       suivant = dernier ? curseur(dernier) : null;
       break;
