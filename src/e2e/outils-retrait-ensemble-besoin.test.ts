@@ -1,4 +1,4 @@
-// ecrans: fiche, parametres, systeme, vue-ensemble
+// ecrans: fiche, parametres, systeme, vue-ensemble, systeme-parametres
 // Black-box tests of the feature kanevas-outils-retrait, written from its sheet (« Livre », exit criterion),
 // docs/parcours.md (B-63, P-21) and docs/ecrans.md (E-20 « Supprimer les données de l'outil… », its criteria and
 // states) — not from the code. Real server in stub mode WITH its starting world (AD-55), real Chromium for the
@@ -112,8 +112,7 @@ const bouton = /Supprimer les données de l[’']outil/;
 async function ouvrirOutils(page: Any, niveau: 'univers' | 'systeme', id: number): Promise<void> {
   if (niveau === 'univers') await page.goto(`/univers/${id}/parametres?onglet=outils`);
   else {
-    await page.goto(`/systemes/${id}`);
-    await page.getByRole('tab', { name: 'Outils' }).click();
+    await page.goto(`/systemes/${id}/parametres`);
   }
   await carte(page, 'Concepteur de vaisseaux').waitFor();
 }
@@ -272,8 +271,7 @@ test('E-20 · Mira (non responsable) : ni bouton ni ligne au niveau système, 40
   const m = await monde();
   const b = await navigateur();
   const { page } = await connecte(b, m.base, 'mira');
-  await page.goto(`/systemes/${SYSTEME}`);
-  await page.getByRole('tab', { name: 'Outils' }).click();
+  await page.goto(`/systemes/${SYSTEME}/parametres`);
   await carte(page, 'Concepteur de vaisseaux').waitFor();
   assert.equal(await page.getByRole('button', { name: bouton }).count(), 0);
   assert.equal(await page.getByText('Désactiver garde tout ; supprimer efface.').count(), 0);
