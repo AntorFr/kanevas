@@ -8,7 +8,7 @@ export const peutLireOutils = (systeme: Pick<SystemeCompte, 'mesUnivers'>, mode:
   mode !== 'joueur' && systeme.mesUnivers.some((u) => u.role === 'mj');
 
 /** The page header of a system (E-15), above every page of its bar: name, common reference, read-only badge. */
-export function EnteteSysteme({ systeme, sansLectureSeule = false }: { systeme: SystemeCompte; sansLectureSeule?: boolean }) {
+export function EnteteSysteme({ systeme, sansLectureSeule = false, sansNombre = false }: { systeme: SystemeCompte; sansLectureSeule?: boolean; sansNombre?: boolean }) {
   return (
     <div className="entete-sys">
       <header className="tete-liste">
@@ -17,14 +17,17 @@ export function EnteteSysteme({ systeme, sansLectureSeule = false }: { systeme: 
         </span>
         <h1 title={systeme.nom}>{systeme.nom}</h1>
       </header>
-      <p className="sous-sys">
-        <span>Référentiel commun · utilisé par {systeme.nbUnivers} univers</span>
-        {!systeme.peutEcrire && !sansLectureSeule && (
-          <Pastille sens="neutre" icone={Eye}>
-            Lecture seule
-          </Pastille>
-        )}
-      </p>
+      {(!sansNombre || (!systeme.peutEcrire && !sansLectureSeule)) && (
+        <p className="sous-sys">
+          {/* `sansNombre`: « Vos univers » never shows the total of attached universes (E-41, AD-84). */}
+          <span>{sansNombre ? 'Référentiel commun' : `Référentiel commun · utilisé par ${systeme.nbUnivers} univers`}</span>
+          {!systeme.peutEcrire && !sansLectureSeule && (
+            <Pastille sens="neutre" icone={Eye}>
+              Lecture seule
+            </Pastille>
+          )}
+        </p>
+      )}
     </div>
   );
 }

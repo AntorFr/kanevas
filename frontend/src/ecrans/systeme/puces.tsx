@@ -4,7 +4,8 @@ import type { SystemeCompte } from '../../types';
 import { PastilleRole, Sceau } from '../../ui';
 
 const COUPE = 24;
-const coupe = (nom: string) => {
+/** A name cut at 24 characters with « … » (the full name goes in a `title`); shared by the chips and the compact universe card. */
+export const coupe = (nom: string) => {
   const lettres = Array.from(nom);
   return lettres.length > COUPE ? `${lettres.slice(0, COUPE).join('')}…` : nom;
 };

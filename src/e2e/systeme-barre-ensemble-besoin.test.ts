@@ -234,7 +234,7 @@ describe('kanevas-espace-systeme-barre, besoin assemblé : la barre d’un syst�
     assert.equal(chemin(lea.page), `/systemes/${sid}/types/personnage`);
   });
 
-  it('B-149 bord : sans type activé, le MJ du système atterrit sur « Paramètres » et la barre dit « Aucun type de fiche activé. » ; Léa lit « Page introuvable. »', { timeout: 180000 }, async () => {
+  it('B-149 bord : sans type activé, le MJ du système atterrit sur « Paramètres » et la barre dit « Aucun type de fiche activé. » ; Léa atterrit sur « Vos univers »', { timeout: 180000 }, async () => {
     const lues = await (await mira.ctx.request.get(`/api/systemes/${sid}`)).json();
     for (const ty of lues.types.filter((x: Any) => x.active)) {
       assert.equal((await mira.ctx.request.put(`/api/systemes/${sid}/types/${ty.type}`, { data: { active: false } })).status(), 200);
@@ -243,7 +243,8 @@ describe('kanevas-espace-systeme-barre, besoin assemblé : la barre d’un syst�
     await mira.page.waitForURL(`**/systemes/${sid}/parametres`);
     await barre(mira.page).getByText('Aucun type de fiche activé.').waitFor();
     await va(lea.page, `/systemes/${sid}`);
-    await lea.page.getByText('Page introuvable.').waitFor();
+    await lea.page.waitForURL(`**/systemes/${sid}/univers`);
+    await lea.page.getByRole('heading', { name: 'Vos univers' }).waitFor();
     // un type désactivé n’est plus une page de liste
     await va(mira.page, `/systemes/${sid}/types/personnage`);
     await mira.page.getByText('Page introuvable.').waitFor();

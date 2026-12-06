@@ -247,7 +247,7 @@ function GroupesSysteme({ sid, pathname, search }: { sid: string; pathname: stri
   const fixes = itemsFixesSysteme(systeme, admin, modeJoueur).filter(enregistre);
   return (
     <>
-      {fixes.length > 0 && <div className="groupe">{fixes.map(lien)}</div>}
+      {fixes.length > 0 && <div className="groupe groupe-fixe">{fixes.map(lien)}</div>}
       {types !== null && (aucunType || typesVisibles.length > 0) && (
         <div className="groupe">
           <div className="groupe-titre">Éléments</div>
@@ -344,7 +344,7 @@ function Contenu({ onNavigue }: { onNavigue: () => void }) {
               <Library size={16} strokeWidth={1.75} aria-hidden="true" />
               Mes univers
             </Link>
-            <Link to="/systemes" className="item" aria-current={pathname === '/systemes' || pathname.startsWith('/systemes/') ? 'page' : undefined}>
+            <Link to="/systemes" className="item" aria-current={pathname === '/systemes' || /^\/systemes\/[^/]+\/?$/.test(pathname) ? 'page' : undefined}>
               <Dices size={16} strokeWidth={1.75} aria-hidden="true" />
               Systèmes de jeu
             </Link>
