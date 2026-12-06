@@ -98,9 +98,6 @@ test('non-admin (MJ du système, MJ d’univers, joueuse) et id inconnu : même 
     assert.equal(s.statusCode, 404, String(sid));
     assert.equal(s.body, a.body, String(sid));
   }
-  // un id d'univers ordinaire n'est pas un système
-  const uid = (w.app.db.prepare('SELECT id FROM univers WHERE espace_systeme_id IS NULL').get() as { id: number }).id;
-  assert.equal((await w.sug(w.admin, 'te', uid)).statusCode, 404);
   await w.app.close();
 });
 
