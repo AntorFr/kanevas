@@ -145,7 +145,9 @@ describe('kanevas-connexion-codex-session : session ConnexionCodex', () => {
     assert.equal(c.etatSession(d.connexionId), 'attente');
     h.t += 1000;
     assert.throws(() => c.etatSession(d.connexionId), (e: { code?: string }) => e.code === 'connexion_expiree');
-    const pid = Number(readFileSync(join(home, 'pid'), 'utf8'));
+    const fPid = join(home, 'pid');
+    assert.ok(await attendre(() => existsSync(fPid) && readFileSync(fPid, 'utf8').length > 0));
+    const pid = Number(readFileSync(fPid, 'utf8'));
     assert.ok(await attendre(() => !vivant(pid)));
   });
 
@@ -171,7 +173,9 @@ describe('kanevas-connexion-codex-session : session ConnexionCodex', () => {
   it('fermer tue aussi le programme', async () => {
     const { c, home } = monter(noeud(`${IMPRIME} require('fs').writeFileSync(process.env.CODEX_HOME+'/pid', String(process.pid)); setInterval(()=>{},1000)`));
     await c.demarrer();
-    const pid = Number(readFileSync(join(home, 'pid'), 'utf8'));
+    const fPid = join(home, 'pid');
+    assert.ok(await attendre(() => existsSync(fPid) && readFileSync(fPid, 'utf8').length > 0));
+    const pid = Number(readFileSync(fPid, 'utf8'));
     await c.fermer();
     assert.ok(await attendre(() => !vivant(pid)));
   });
