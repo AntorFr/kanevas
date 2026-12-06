@@ -715,43 +715,6 @@ export function supprimerSonsDeUnivers(db: Db, universId: number): void {
   db.prepare('DELETE FROM sons_bibliotheques WHERE univers_id = ?').run(universId);
 }
 
-/**
- * « Importer celui-là » (after `son_existant`; the library's own door, `POST /univers/:id/sons/:cle/importer`; the
- * global library's door is `importerSon`): the sound of this key, which the GM reads here or holds in a library
- * he is a GM of, joins this universe's library « GM only ». Already held here: `son_existant` with its key.
- */
-export function importerCeluiLa(
-  db: Db,
-  acteur: Acteur,
-  universId: number,
-  cle: string,
-  options: { visibilite?: VisibiliteSon } = {},
-): SonVue {
-  const visibilite = options.visibilite ?? 'mj';
-  if (visibilite !== 'joueurs' && visibilite !== 'mj') throw invalide('Visibilité inconnue.', undefined, 'visibilite');
-  return ecrire(db, acteur.compteId, () => {
-    exigerMJHorsModeJoueur(db, acteur, universId);
-    const s = db
-      .prepare(
-        `SELECT * FROM sons WHERE cle = ?
-         UNION ALL SELECT s.* FROM sons_cles_anciennes a JOIN sons s ON s.id = a.son_id WHERE a.cle = ?`,
-      )
-      .get(cle, cle) as LigneSon | undefined;
-    if (!s) throw introuvable();
-    // Rule 3: the sound is read here or anywhere the account sees it in the global library.
-    if (!sonVisibleGlobalement(db, acteur.compteId, s.id)) throw introuvable();
-    const ici = db.prepare('SELECT 1 FROM sons_bibliotheques WHERE son_id = ? AND univers_id = ?').get(s.id, universId);
-    if (ici) throw new ErreurSonExistant(s.cle);
-    db.prepare('INSERT INTO sons_bibliotheques (son_id, univers_id, visibilite, ajoute_le) VALUES (?, ?, ?, ?)').run(
-      s.id,
-      universId,
-      visibilite,
-      new Date().toISOString(),
-    );
-    return vue(db, s, { visibilite, propre: true, univers: universId, mj: true });
-  });
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // The global library (AD-sons-globale-1): a query, not a table. One function decides who sees a sound there.
 // The global doors take the account alone: the player mode is the state of a universe's frame, never read here.

@@ -5,7 +5,7 @@ import { ErreurService, invalide } from '../services/erreurs.js';
 import {
   deposerSon,
   estMJQuelquePart,
-  importerCeluiLa,
+  importerSon,
   lireCategoriesSons,
   lireSon,
   listerSons,
@@ -227,11 +227,13 @@ export function registerSonsRoutes(app: FastifyInstance) {
     return deposerSon(app.db, a, univers(request), r.flux, r.nom ?? cle, { ...r.depot, cle });
   });
 
-  app.post(`${base}/:cle/importer`, async (request) =>
-    importerCeluiLa(app.db, acteur(request), univers(request), cleDe(request), {
+  // Idempotent (B-122): already held here, 200 `inchange: true` and the row untouched.
+  app.post(`${base}/:cle/importer`, async (request) => {
+    const r = importerSon(app.db, acteur(request), univers(request), cleDe(request), {
       visibilite: visibiliteImport((request.body ?? {}) as Record<string, unknown>),
-    }),
-  );
+    });
+    return { ...r.son, inchange: r.inchange };
+  });
 
   // One route: the body is `{commun, bibliotheque}` (both parts at once) or, flat, the common part with its `version`.
   app.patch(`${base}/:cle`, async (request) => {
