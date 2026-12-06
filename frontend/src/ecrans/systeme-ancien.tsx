@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { ErreurApi, lire } from '../api';
 import { Chargement, ErreurChargement, PageIntrouvable } from '../ui';
@@ -11,6 +11,9 @@ import type { Ecran } from '../registre';
  */
 function SystemeAncien() {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  // The whole query follows (`?mode=joueur`, and the old `?type=` which the landing reads).
+  const requete = params.toString() === '' ? '' : `?${params.toString()}`;
   const [etat, setEtat] = useState<{ k: 'attente' } | { k: 'vers'; sid: number } | { k: 'introuvable' } | { k: 'erreur' }>({ k: 'attente' });
   const [essai, setEssai] = useState(0);
   useEffect(() => {
@@ -24,7 +27,7 @@ function SystemeAncien() {
       actif = false;
     };
   }, [id, essai]);
-  if (etat.k === 'vers') return <Navigate to={`/systemes/${etat.sid}`} replace />;
+  if (etat.k === 'vers') return <Navigate to={`/systemes/${etat.sid}${requete}`} replace />;
   if (etat.k === 'introuvable') return <PageIntrouvable retour="systemes" />;
   if (etat.k === 'erreur') return <ErreurChargement texte="Impossible de charger ce système." onReessayer={() => setEssai((n) => n + 1)} />;
   return <Chargement texte="Chargement du système…" />;
