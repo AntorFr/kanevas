@@ -201,8 +201,10 @@ function lireSonie(stderr: string): Sonie | null {
     const n = Number(m[1]);
     return Number.isFinite(n) ? n : null;
   };
+  const integree = nombre(/\bI:\s+(-?\d+(?:\.\d+)?)\s+LUFS/);
   return {
-    lufs: nombre(/\bI:\s+(-?\d+(?:\.\d+)?)\s+LUFS/),
+    // −70 LUFS or less is silence, no level at all: null (AD-sons-mesures-1)
+    lufs: integree === null || integree <= -70 ? null : integree,
     lra: nombre(/\bLRA:\s+(-?\d+(?:\.\d+)?)\s+LU\b/),
     creteDbtp: nombre(/\bPeak:\s+(-?\d+(?:\.\d+)?)\s+dBFS/),
   };
