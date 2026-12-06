@@ -1747,7 +1747,7 @@ account may use it), the **types activated for the system**, then the section **
 
 ### P-40 — Walk a game system (GM of the system, reader, admin)
 
-Cast of the steps: Mira, GM of the system « CoF Mini » and of the universe « Éneria » that uses it; Léa, a player of « Éneria »; Antor, instance admin with no role on the system. « Accès par API » (step 2) and « Vos univers » (step 4) are built by `kanevas-espace-systeme-acces-api` and `kanevas-espace-systeme-univers`; the first slice's bar had neither; « Vos univers » is built since `kanevas-espace-systeme-univers`, « Accès par API » is not yet.
+Cast of the steps: Mira, GM of the system « CoF Mini » and of the universe « Éneria » that uses it; Léa, a player of « Éneria »; Antor, instance admin with no role on the system. « Accès par API » (step 2) is built by `kanevas-espace-systeme-acces-api` (E-40) and « Vos univers » (step 4) by `kanevas-espace-systeme-univers`; the first slice's bar had neither, both are built now.
 
 - **Step 1** — From « Systèmes de jeu » (outside link of the sidebar, unchanged), the account opens a system. It lands on the first activated type of the bar; with
   none, on the first entry it carries among « Paramètres », « Vos univers », « Membres » (E-15). The old addresses land by the same rule.
@@ -1769,6 +1769,10 @@ The GM opens « Accès par API » and reads, newest first, the last writes scrip
 changed) with the token's name. A system with no script write says « Aucune écriture de script ces 90 derniers jours. » and still shows the address. Closing the question left to the
 design: scripts on a system leave **no batch** today (`lotId = null`, `src/routes/import-systemes.ts`), so the page reads the history lines of origin `import` and `mcp` (every write by a token)
 (AD-147); opening a batch for them is **out of scope** (it widens the import contract: batches belong to a universe).
+
+- **Step 1** — Claire opens « Système de jeu ▸ Accès par API ». The address `…/api/v1/systemes/<id>` shows at once, ready to copy for her next script.
+- **Step 2** *(the strong moment)* — Under « Écritures de scripts » she reads, newest first, the last writes scripts made on the system's elements (date, the account, « via » the token, the element, what changed, as the history of a universe reads), and sees the lines of her script. A system with no script write says « Aucune écriture de script ces 90 derniers jours. » and still shows the address.
+- **Failure paths.** A load error says « Impossible de charger les écritures de scripts. » with « Réessayer », the address staying copyable; offline, the banner « Connexion perdue. » (with no line read yet, the error text); a GM who lost the role meanwhile gets « Page introuvable. » in place of the page at the next read; a reader, a foreign account or the admin with no role who opens the address gets « Page introuvable. » and has no entry.
 
 ### Out of scope of `kanevas-espace-systeme`
 
