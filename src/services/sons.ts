@@ -9,6 +9,8 @@ import { ErreurService, introuvable, refuse } from './erreurs.js';
 import { contenuPublic, rendreMarkdown } from './markdown.js';
 import { MAX_CONTENU_SECTION } from './sections.js';
 import { ecrire } from './historique.js';
+import { mesurerSon, mesuresDe, type MesuresDeSon } from './sons-mesures.js';
+export { gainDe } from '../core/sons-niveaux.js';
 import { fichiersMaxMo, limiterFlux } from './reglages.js';
 import { abandonner, ecrireFlux, lireFichier, promouvoir, supprimerFichier } from './stockage.js';
 import type { Acteur } from './types.js';
@@ -54,6 +56,10 @@ export interface SonVue {
   modifieLe: string;
   format: FormatAudio;
   taille: number;
+  /** Duration (seconds), measures and playback gain: `mesuresDe` computes them, for the view and for the list. */
+  duree: MesuresDeSon['duree'];
+  mesure: MesuresDeSon['mesure'];
+  gain: MesuresDeSon['gain'];
   /** Visibility in the library that decides for the reader (`mj` shown to a GM only). */
   visibilite: VisibiliteSon;
   /** Whether the sound is a row of the universe's own library (else it comes from its system's). */
@@ -171,6 +177,7 @@ function vue(db: Db, s: LigneSon, l: LigneLue): SonVue {
     modifieLe: s.modifie_le,
     format: o.format,
     taille: o.taille,
+    ...mesuresDe(db, s.type, s.octets_id),
     visibilite: l.visibilite,
     propre: l.propre,
     etiquettes: etiquettesDe(db, s.id),
@@ -247,6 +254,9 @@ export interface FiltresSons {
   ecoute?: boolean;
   /** ISO date or instant: sounds deposited at or after it. */
   depuis?: string;
+  /** Duration bounds in seconds; a sound with no duration yet matches neither. */
+  dureeMin?: number;
+  dureeMax?: number;
 }
 
 /** FTS5 match expression from free text: each word quoted and prefixed, never the user's syntax. */
@@ -297,6 +307,13 @@ export function listerSons(db: Db, acteur: Acteur, universId: number, filtres: F
     )
     .all(propre, systeme ?? propre) as LigneSon[];
   const propres = (filtres.etiquettesPropres ?? []).map((t) => t.trim().toLowerCase()).filter((t) => t !== '');
+  for (const champ of ['dureeMin', 'dureeMax'] as const) {
+    const n = filtres[champ];
+    if (n !== undefined && (typeof n !== 'number' || !Number.isFinite(n) || n < 0)) throw invalide('Durée invalide.', undefined, champ);
+  }
+  if (filtres.dureeMin !== undefined && filtres.dureeMax !== undefined && filtres.dureeMin > filtres.dureeMax) {
+    throw invalide('Durée minimale supérieure à la durée maximale.', undefined, 'dureeMin');
+  }
   const depuis = filtres.depuis === undefined || filtres.depuis === '' ? null : filtres.depuis;
   const out: SonVue[] = [];
   for (const s of ids) {
@@ -310,6 +327,8 @@ export function listerSons(db: Db, acteur: Acteur, universId: number, filtres: F
     if (!l) continue;
     const v = vue(db, s, l);
     let ok = true;
+    if (filtres.dureeMin !== undefined && (v.duree === null || v.duree < filtres.dureeMin)) ok = false;
+    if (filtres.dureeMax !== undefined && (v.duree === null || v.duree > filtres.dureeMax)) ok = false;
     for (const [cat, valeurs] of Object.entries(filtres.etiquettes ?? {})) {
       if (valeurs.length > 0 && !valeurs.some((x) => v.etiquettes[cat]?.includes(x))) ok = false;
     }
@@ -385,6 +404,7 @@ export async function deposerSon(
     if (ecrit.taille === 0) throw invalide('Le fichier est vide.', 'fichier_vide');
     const format = formatAudio(ecrit.debut);
     if (!format) throw invalide('Ce fichier n’est pas un son (MP3, OGG, FLAC, WAV ou M4A).', 'format_inconnu');
+    let aMesurer = 0;
     const id = ecrire(db, acteur.compteId, () => {
       exigerMJHorsModeJoueur(db, acteur, universId);
       const maintenant = new Date().toISOString();
@@ -449,9 +469,11 @@ export async function deposerSon(
       db.prepare(
         'INSERT INTO sons_bibliotheques (son_id, univers_id, visibilite, ajoute_le) VALUES (?, ?, ?, ?)',
       ).run(sonId, universId, visibilite, maintenant);
+      aMesurer = octetsId;
       return sonId;
     });
     await abandonner(ecrit.temporaire, racine); // gone already when promoted
+    void mesurerSon(db, aMesurer, racine); // after the commit, outside the request (AD-sons-mesures-1)
     const s = db.prepare('SELECT * FROM sons WHERE id = ?').get(id) as LigneSon;
     return vue(db, s, { visibilite, propre: true, univers: universId, mj: true });
   } catch (e) {
@@ -633,6 +655,7 @@ export async function remplacerFichier(
     if (ecrit.taille === 0) throw invalide('Le fichier est vide.', 'fichier_vide');
     const format = formatAudio(ecrit.debut);
     if (!format) throw invalide('Ce fichier n’est pas un son (MP3, OGG, FLAC, WAV ou M4A).', 'format_inconnu');
+    let aMesurer = 0;
     const resultat = ecrire(db, acteur.compteId, () => {
       const { s, l, role } = sonLu(db, acteur, universId, cle);
       if (role !== 'mj' || acteur.modeJoueur) throw refuse();
@@ -655,9 +678,11 @@ export async function remplacerFichier(
         new Date().toISOString(),
         s.id,
       );
+      aMesurer = octetsId;
       return { resultat: 'remplace' as const, id: s.id, l };
     });
     await abandonner(ecrit.temporaire, racine); // gone already when promoted
+    if (aMesurer > 0) void mesurerSon(db, aMesurer, racine);
     const s = db.prepare('SELECT * FROM sons WHERE id = ?').get(resultat.id) as LigneSon;
     return { resultat: resultat.resultat, son: vue(db, s, resultat.l) };
   } catch (e) {
