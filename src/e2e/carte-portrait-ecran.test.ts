@@ -68,6 +68,12 @@ describe('Portrait d’un système monté seul', { skip: skipBrowser, timeout: 3
     let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
     return n;
   }, [x0, x1]);
+  const bordPeint = (page: Any) => page.waitForFunction(() => {
+    const c = document.querySelector('canvas') as HTMLCanvasElement;
+    const d = c.getContext('2d')!.getImageData(0, 0, Math.floor(c.width * 0.2), c.height).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 0) return true;
+    return false;
+  }, undefined, { timeout: 30000 });
   const sprites = async (page: Any, x0: number, x1: number) => { await page.waitForFunction(([a, b]: number[]) => {
     const c = document.querySelector('canvas') as HTMLCanvasElement;
     const k = c.width / c.getBoundingClientRect().width;
@@ -76,12 +82,10 @@ describe('Portrait d’un système monté seul', { skip: skipBrowser, timeout: 3
     return false;
   }, [x0, x1], { timeout: 30000 }); };
 
-  for (const largeur of [358, 1248]) for (const theme of ['sombre', 'clair']) {
-    it(`${largeur + 32} px, thème ${theme} : 11 corps, le bord de l’étoile et 8 corps en rang, « + 3 astres » sous le cadre, sans nom ni contrôle`, async () => {
+  const onzeCorps = async (largeur: number, theme: string) => {
       const page = await ouvrir(interieur([ETOILE, ...corps(11)]), { largeur, theme });
       try {
         await sprites(page, largeur * 0.55, largeur);
-        await page.waitForTimeout(800);
         const cadre = page.locator('.rg-portrait-cadre');
         assert.equal(await cadre.getAttribute('data-corps'), '8');
         assert.equal(await cadre.getAttribute('aria-hidden'), 'true');
@@ -101,13 +105,16 @@ describe('Portrait d’un système monté seul', { skip: skipBrowser, timeout: 3
         for (const nom of ['Nom-p0', 'Nom-soleil', 'Système-neutre']) assert.ok(!html.includes(nom), nom);
         await page.screenshot({ path: `${SHOTS}/portrait-${largeur + 32}-${theme}.png` });
       } finally { await page.close(); }
-    });
-  }
+  };
+  it('390 px, thème sombre : 11 corps, le bord de l’étoile et 8 corps en rang, « + 3 astres » sous le cadre, sans nom ni contrôle', () => onzeCorps(358, 'sombre'));
+  it('390 px, thème clair : 11 corps, le bord de l’étoile et 8 corps en rang, « + 3 astres » sous le cadre, sans nom ni contrôle', () => onzeCorps(358, 'clair'));
+  it('1280 px, thème sombre : 11 corps, le bord de l’étoile et 8 corps en rang, « + 3 astres » sous le cadre, sans nom ni contrôle', () => onzeCorps(1248, 'sombre'));
+  it('1280 px, thème clair : 11 corps, le bord de l’étoile et 8 corps en rang, « + 3 astres » sous le cadre, sans nom ni contrôle', () => onzeCorps(1248, 'clair'));
 
   it('un système sans corps : le bord de l’étoile seul, rien à droite, pas de « + n astres »', async () => {
     const page = await ouvrir(interieur([ETOILE]));
     try {
-      await page.waitForTimeout(800);
+      await bordPeint(page);
       assert.equal(await page.locator('.rg-portrait-cadre').getAttribute('data-corps'), '0');
       assert.ok(await peint(page, 0, 358 * 0.3) > 0);
       assert.equal(await peint(page, 358 * 0.5, 358), 0);
@@ -127,7 +134,7 @@ describe('Portrait d’un système monté seul', { skip: skipBrowser, timeout: 3
   it('lecture en cours : cadre sur le ciel, aria-busy, le bord de l’étoile seul, aucun spinner ni texte', async () => {
     const page = await ouvrir(null);
     try {
-      await page.waitForTimeout(500);
+      await bordPeint(page);
       const cadre = page.locator('.rg-portrait-cadre');
       assert.equal(await cadre.getAttribute('aria-busy'), 'true');
       assert.equal(await cadre.evaluate((e: Element) => getComputedStyle(e).backgroundColor), 'rgb(11, 11, 16)');
@@ -141,7 +148,7 @@ describe('Portrait d’un système monté seul', { skip: skipBrowser, timeout: 3
   it('lecture échouée : rien du tout, ni cadre ni message', async () => {
     const page = await ouvrir(null, { echec: true });
     try {
-      await page.waitForTimeout(300);
+      await page.waitForSelector('#racine > div', { state: 'attached' });
       assert.equal(await page.locator('#racine').innerHTML(), '<div style="width: 358px;"></div>');
     } finally { await page.close(); }
   });
@@ -153,7 +160,8 @@ describe('Portrait d’un système monté seul', { skip: skipBrowser, timeout: 3
       const q = new URLSearchParams({ d: JSON.stringify(interieur([ETOILE, ...corps(5)])), w: '358' });
       await page.goto(`${base}/index.html?${q}`);
       await page.waitForSelector('.rg-portrait-cadre canvas');
-      await page.waitForTimeout(1500);
+      await page.waitForEvent('requestfailed', (r: Any) => r.url().endsWith('.wasm'), { timeout: 30000 }).catch(() => undefined);
+      await bordPeint(page);
       assert.ok(await peint(page, 0, 358 * 0.3) > 0);
       assert.equal(await peint(page, 358 * 0.5, 358), 0);
     } finally { await page.close(); }
