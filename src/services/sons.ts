@@ -720,7 +720,15 @@ export function supprimerSonsDeUnivers(db: Db, universId: number): void {
  * global library's door is `importerSon`): the sound of this key, which the GM reads here or holds in a library
  * he is a GM of, joins this universe's library « GM only ». Already held here: `son_existant` with its key.
  */
-export function importerCeluiLa(db: Db, acteur: Acteur, universId: number, cle: string): SonVue {
+export function importerCeluiLa(
+  db: Db,
+  acteur: Acteur,
+  universId: number,
+  cle: string,
+  options: { visibilite?: VisibiliteSon } = {},
+): SonVue {
+  const visibilite = options.visibilite ?? 'mj';
+  if (visibilite !== 'joueurs' && visibilite !== 'mj') throw invalide('Visibilité inconnue.', undefined, 'visibilite');
   return ecrire(db, acteur.compteId, () => {
     exigerMJHorsModeJoueur(db, acteur, universId);
     const s = db
@@ -730,24 +738,17 @@ export function importerCeluiLa(db: Db, acteur: Acteur, universId: number, cle: 
       )
       .get(cle, cle) as LigneSon | undefined;
     if (!s) throw introuvable();
-    const lisible =
-      ligneLue(db, acteur, universId, 'mj', s.id) !== null ||
-      db
-        .prepare(
-          `SELECT 1 FROM sons_bibliotheques b JOIN membres m ON m.univers_id = b.univers_id
-           WHERE b.son_id = ? AND m.compte_id = ? AND m.role = 'mj'`,
-        )
-        .get(s.id, acteur.compteId) !== undefined;
-    if (!lisible) throw introuvable();
+    // Rule 3: the sound is read here or anywhere the account sees it in the global library.
+    if (!sonVisibleGlobalement(db, acteur.compteId, s.id)) throw introuvable();
     const ici = db.prepare('SELECT 1 FROM sons_bibliotheques WHERE son_id = ? AND univers_id = ?').get(s.id, universId);
     if (ici) throw new ErreurSonExistant(s.cle);
     db.prepare('INSERT INTO sons_bibliotheques (son_id, univers_id, visibilite, ajoute_le) VALUES (?, ?, ?, ?)').run(
       s.id,
       universId,
-      'mj',
+      visibilite,
       new Date().toISOString(),
     );
-    return vue(db, s, { visibilite: 'mj', propre: true, univers: universId, mj: true });
+    return vue(db, s, { visibilite, propre: true, univers: universId, mj: true });
   });
 }
 
@@ -1059,6 +1060,27 @@ export interface SonOuvert {
 /** AD-sons-4: the file of a sound as the reader reads it; unknown, hidden and unread are the same `introuvable`. */
 export function ouvrirSon(db: Db, acteur: Acteur, universId: number, cle: string, racine: string = attachmentsDir): SonOuvert {
   const { s } = sonLu(db, acteur, universId, cle);
+  const o = db.prepare('SELECT empreinte, disque, taille, format FROM sons_octets WHERE id = ?').get(s.octets_id) as {
+    empreinte: string;
+    disque: string;
+    taille: number;
+    format: FormatAudio;
+  };
+  return {
+    empreinte: o.empreinte,
+    taille: o.taille,
+    format: o.format,
+    flux: async (plage) => {
+      const f = await lireFichier(o.disque, racine, plage);
+      if (!f) throw introuvable();
+      return f.flux;
+    },
+  };
+}
+
+/** The file of a sound the account sees in the global library (AD-sons-4); hidden and unknown are the same `introuvable`. */
+export function ouvrirSonGlobal(db: Db, compteId: number, cle: string, racine: string = attachmentsDir): SonOuvert {
+  const s = sonGlobalLu(db, compteId, cle);
   const o = db.prepare('SELECT empreinte, disque, taille, format FROM sons_octets WHERE id = ?').get(s.octets_id) as {
     empreinte: string;
     disque: string;
