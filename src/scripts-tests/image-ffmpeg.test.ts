@@ -20,8 +20,24 @@ function runs(texte: string): string[] {
   return texte.replace(/\\\n/g, ' ').split('\n').filter((l) => /^RUN /.test(l));
 }
 
-test('image : ARG FFMPEG_VERSION épinglé sur le paquet bookworm, dans l’étage runtime', () => {
-  assert.match(etage('runtime'), /^ARG FFMPEG_VERSION=7:5\.1\.9-0\+deb12u1\s*$/m);
+test('image : ARG FFMPEG_VERSION épinglé sur le paquet trixie, dans l’étage runtime', () => {
+  assert.match(etage('runtime'), /^ARG FFMPEG_VERSION=7:7\.1\.6-0\+deb13u1\s*$/m);
+});
+
+test('image : deps et runtime partent de node:20-trixie-slim, sans bookworm hors de l’étage wasm', () => {
+  for (const nom of ['deps', 'runtime']) {
+    assert.match(etage(nom), /^FROM node:20-trixie-slim AS /m, nom);
+  }
+  const reste = dockerfile.split('\n').filter((l) => !/^FROM rust:.*-bookworm AS wasm\s*$/.test(l));
+  assert.doesNotMatch(reste.join('\n'), /bookworm|deb12u/);
+  assert.match(dockerfile, /^FROM rust:\$\{RUST_VERSION\}-bookworm AS wasm/m);
+});
+
+test('docs : plus de node:20-bookworm-slim dans README.md ni CLAUDE.md', () => {
+  for (const f of ['README.md', 'CLAUDE.md']) {
+    const t = readFileSync(join(import.meta.dirname, '../..', f), 'utf8');
+    assert.doesNotMatch(t, /node:20-bookworm-slim/, f);
+  }
 });
 
 test('image : ffmpeg est installé épinglé et les listes apt nettoyées dans la même couche runtime', () => {

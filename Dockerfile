@@ -21,7 +21,7 @@ COPY scripts/rust-wasm.sh ./scripts/rust-wasm.sh
 
 RUN bash scripts/rust-wasm.sh
 
-FROM node:20-bookworm-slim AS deps
+FROM node:20-trixie-slim AS deps
 
 WORKDIR /app
 
@@ -58,7 +58,7 @@ FROM scratch AS web
 
 COPY --from=web-assemblage /web/ /
 
-FROM node:20-bookworm-slim AS runtime
+FROM node:20-trixie-slim AS runtime
 
 WORKDIR /app
 
@@ -74,8 +74,8 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates openssl \
   && rm -rf /var/lib/apt/lists/*
 
-# Sound measures (AD-sons-3): ffmpeg, pinned (bookworm package); `ffprobe` comes from the same package.
-ARG FFMPEG_VERSION=7:5.1.9-0+deb12u1
+# Sound measures (AD-sons-3): ffmpeg, pinned (trixie package); `ffprobe` comes from the same package.
+ARG FFMPEG_VERSION=7:7.1.6-0+deb13u1
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ffmpeg=${FFMPEG_VERSION} \
   && rm -rf /var/lib/apt/lists/* \
