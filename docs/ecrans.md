@@ -345,7 +345,7 @@ GM).
 *Criterion.* Given Antor, sole GM of Lame d'Ébène, when he tries to remove Antor, he
 sees « Impossible : l'univers doit garder au moins un MJ. » and the list is unchanged.
 
-*(amended, `kanevas-suggestion-comptes`, B-156; built on E-4 and E-5 so far, E-15 follows in the next slice)* **Account suggestion.** The « Identifiant du compte » field of E-4, of E-5's member
+*(amended, `kanevas-suggestion-comptes`, B-156; built on E-4, E-5 and E-15)* **Account suggestion.** The « Identifiant du compte » field of E-4, of E-5's member
 list (same component) and of E-15's « MJ du système » tab is a combobox: from the first character, a list under the field offers at most
 8 existing accounts whose identifier starts with the input (case-insensitive), alphabetical, without the target's current members;
 ↓ / ↑ move, Enter or a click picks (the field takes the identifier; Enter on no highlighted item still submits the typed text),
@@ -356,7 +356,7 @@ The row of an option is the identifier and nothing else. Same field, same words,
 
 - **E-4 Members.** Antor types « te » in « Identifiant du compte » and sees `teo` offered (« le » offers nothing: `lea` is already a member); he picks `teo` with ↓ and Enter, the field reads `teo`, and « Ajouter » adds Téo with the role chosen. « zz » offers nothing and « Ajouter » answers « Ce compte ne s'est jamais connecté. »
 - **E-5 Administration.** The admin selects Lame d'Ébène, types « te » in the member list's field, sees `teo`, picks it with a click, and « Ajouter » adds Téo; « le » offers nothing there either.
-- **E-15 « MJ du système ».** The admin opens a system's GM list (the tab today; the « Membres » page once `kanevas-espace-systeme` has moved it), types « te », sees `teo`, picks it, and « Ajouter » designates Téo; the accounts already GMs of that system are never offered.
+- **E-15 « MJ du système ».** The admin opens a system's GM list (the « Membres » page of the system, `/systemes/:sid/membres`), types « te », sees `teo`, picks it, and « Ajouter » designates Téo; the accounts already GMs of that system are never offered.
 - **Who gets the field's list.** A player of the universe has no E-4 form; an account that is not the instance admin has no E-5 and no GM list on E-15: nobody sees a list they could not use.
 
 *Where the field already exists.* The ARIA pattern (combobox input, `aria-activedescendant`, listbox below, ↑ ↓ Enter Esc) and the list's look are those of the sub-type field of E-9 (`frontend/src/ecrans/fiche/sous-type.tsx`, `ui/liste-liens`): the new field takes their keys, words and styles; it cannot be that component, which filters a local list and saves on Enter, while this one asks the server and only fills the field.
