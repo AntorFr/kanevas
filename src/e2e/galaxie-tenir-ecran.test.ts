@@ -356,6 +356,9 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     const { page, ctx } = await ouvre('Antor');
     await page.goto(adresse);
     await attendreSysteme(page, 'Vael');
+    // starting state read here: the other tests of the file share one server and leave zones and routes behind
+    const zonesAuDepart = await page.locator('[data-zone]').count();
+    const routesAuDepart = await page.locator('.gx-route.privee').count();
 
     // nom vide
     await page.getByRole('button', { name: 'Placer un système' }).click();
@@ -429,8 +432,8 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     await z.getByText('Ce contour se croise. Corrigez-le.').waitFor();
     await hors(page, '21-contour-croise');
     await z.getByRole('button', { name: 'Annuler' }).click();
-    assert.equal(await page.locator('[data-zone]').count(), 2, 'aucune zone de plus');
-    assert.equal(await page.locator('.gx-route.privee').count(), 2, 'aucune route de plus');
+    assert.equal(await page.locator('[data-zone]').count(), zonesAuDepart, 'aucune zone de plus');
+    assert.equal(await page.locator('.gx-route.privee').count(), routesAuDepart, 'aucune route de plus');
     await ctx.close();
   });
 
