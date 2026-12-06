@@ -12,17 +12,18 @@ import {
 } from './galaxies.js';
 
 export interface SystemeVue {
-  id: number; cle: string; nom: string; q: number; r: number; taille: number; couleur: string; secret?: boolean;
+  id: number; cle: string; nom: string; q: number; r: number; taille: number; couleur: string | null; classe?: string; secret?: boolean;
   version?: number;
 }
 export interface BoutRoute { cle: string; q: number; r: number }
 export interface RouteVue { id: number; depuis: BoutRoute; vers: BoutRoute; longueur: number; publique?: boolean; version?: number; type_lien?: string }
 /** A set zone has `contour: []`, its ranges `[r, q0, q1]` in `plages` and the `hexagones` count (Z-3); a polygon zone has neither. */
-export interface ZoneVue { id: number; nom: string; contour: Point[]; plages?: Plage[]; hexagones?: number; couleur: string; secret?: boolean; cle?: string; version?: number; densite?: number | null }
+export interface ZoneVue { id: number; nom: string; contour: Point[]; plages?: Plage[]; hexagones?: number; couleur: string; affichage_defaut: boolean; secret?: boolean; cle?: string; version?: number; densite?: number | null }
 export interface VueBlocs { blocs: BlocGenere[]; systemes: SystemeVue[]; routes: RouteVue[]; zones: ZoneVue[] }
 
 function systemeVue(s: LigneSysteme, niveau: NiveauLecture): SystemeVue {
   const vue: SystemeVue = { id: s.id, cle: s.cle, nom: s.nom, q: s.q, r: s.r, taille: s.taille, couleur: s.couleur };
+  if (s.classe !== null) vue.classe = s.classe;
   if (niveau === 'mj') { vue.secret = estMasque(s); vue.version = s.version; }
   return vue;
 }
@@ -68,7 +69,7 @@ export function lireBlocs(
       boite = [Math.min(...qs), Math.max(...qs), Math.min(...rs), Math.max(...rs)];
     }
     if (boite[1] < qMin || boite[0] > qMax || boite[3] < rMin || boite[2] > rMax) continue;
-    const zone: ZoneVue = { id: z.id, nom: z.nom, contour, couleur: z.couleur };
+    const zone: ZoneVue = { id: z.id, nom: z.nom, contour, couleur: z.couleur, affichage_defaut: z.affichage_defaut === 1 };
     if (plages) { zone.plages = plages; zone.hexagones = compterPlages(plages); }
     if (niveau === 'mj') { zone.secret = z.secret === 1; zone.cle = z.cle; zone.version = z.version; }
     zones.push(zone);
@@ -77,7 +78,7 @@ export function lireBlocs(
 }
 
 export interface PanneauSysteme {
-  nom: string; q: number; r: number; taille: number; couleur: string; notes: string;
+  nom: string; q: number; r: number; taille: number; couleur: string | null; classe?: string; notes: string;
   routes: { avec: { cle: string; nom: string }; longueur: number }[];
   lien: string;
   /** Level `mj` only. */
@@ -99,6 +100,7 @@ export function lireSysteme(db: Db, acteur: Acteur, universId: number, galaxieId
   }
   const panneau: PanneauSysteme = { nom: s.nom, q: s.q, r: s.r, taille: s.taille, couleur: s.couleur, notes: s.notes, routes,
     lien: `/univers/${universId}/outils/swn/galaxie/${galaxie.id}?systeme=${encodeURIComponent(s.cle)}` };
+  if (s.classe !== null) panneau.classe = s.classe;
   if (niveau === 'mj') Object.assign(panneau, { id: s.id, secret: estMasque(s), promu: s.promu === 1, version: s.version });
   return panneau;
 }
@@ -140,7 +142,7 @@ export function lireZone(db: Db, acteur: Acteur, universId: number, galaxieId: n
   const { galaxie, niveau } = galaxieLisible(db, acteur, universId, galaxieId);
   const z = zonesLisibles(db, galaxie.id, niveau).find((c) => c.cle === cle);
   if (!z) throw introuvable();
-  const zone: ZoneVue = { id: z.id, nom: z.nom, contour: JSON.parse(z.contour) as Point[], couleur: z.couleur };
+  const zone: ZoneVue = { id: z.id, nom: z.nom, contour: JSON.parse(z.contour) as Point[], couleur: z.couleur, affichage_defaut: z.affichage_defaut === 1 };
   if (z.plages !== null) { zone.plages = lirePlages(z.plages); zone.hexagones = compterPlages(zone.plages); }
   if (niveau === 'mj') { zone.secret = z.secret === 1; zone.cle = z.cle; zone.version = z.version; zone.densite = z.densite; }
   return zone;

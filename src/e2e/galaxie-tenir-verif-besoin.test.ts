@@ -154,7 +154,7 @@ describe('E-21 en écriture : états, confirmations et conflits (vérification)'
     await page.getByRole('button', { name: 'Placer un système' }).click();
     await page.getByText('Touchez un hexagone.').waitFor();
     const f = section(page, 'Nouveau système');
-    await toucher(page, 4, 8, apparu(f), true);
+    await toucher(page, 4, 5, apparu(f), true);
     await f.getByLabel('Nom', { exact: true }).fill('n'.repeat(81));
     await f.getByRole('button', { name: 'Placer', exact: true }).click();
     await f.getByText('Erreur : 80 caractères au plus.').waitFor();
@@ -250,7 +250,7 @@ describe('E-21 en écriture : états, confirmations et conflits (vérification)'
     await page.getByRole('button', { name: 'Placer un système' }).click();
     await page.getByText('Touchez un hexagone.').waitFor();
     const f = section(page, 'Nouveau système');
-    await toucher(page, 4, 8, apparu(f), true);
+    await toucher(page, 4, 5, apparu(f), true);
     await f.getByLabel('Nom', { exact: true }).fill('Brouillon');
     await page.getByRole('radio', { name: 'Mode Joueur' }).click();
     await f.waitFor({ state: 'detached' });
@@ -262,7 +262,7 @@ describe('E-21 en écriture : états, confirmations et conflits (vérification)'
     await systeme(page, 'Alpha').waitFor();
     await page.getByRole('button', { name: 'Placer un système' }).click();
     await page.getByText('Touchez un hexagone.').waitFor();
-    await toucher(page, 4, 8, apparu(section(page, 'Nouveau système')), true);
+    await toucher(page, 4, 5, apparu(section(page, 'Nouveau système')), true);
     assert.equal(await section(page, 'Nouveau système').getByLabel('Nom', { exact: true }).inputValue(), '');
     await ctx.close();
   });

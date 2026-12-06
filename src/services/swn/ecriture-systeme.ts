@@ -3,6 +3,7 @@
 // `BEGIN IMMEDIATE` transaction: guard, anchoring of a drawn system, gesture, `apresEcriture`. A refusal rolls
 // everything back, anchoring included. The core decides what a body or a zone may carry (AD-140): this file only
 // converts the three coordinate systems to `(orbite, heure)` and validates through it.
+import { tailleSysteme } from './tirage-etoiles.js';
 import type { Db } from '../../db/db.js';
 import { cleDe } from '../../outils/swn/regles/cle.js';
 import { chargerModule } from '../../wasm/charger.js';
@@ -19,6 +20,8 @@ export interface Coeur {
   galactique_vers_orbite_heure(dq: number, dr: number, rayon: number): Float64Array;
   types_astre(genre: string): string;
   valider_aspect(type: string, json: string): string;
+  trier_aspect(type: string, json: string): string;
+  graine_de(cle_systeme: string, cle_corps: string): number;
   valider_formation(forme: string, json: string): string;
   catalogue_aspects(): string;
 }
@@ -185,9 +188,6 @@ export interface JetonSysteme { versionSysteme?: unknown }
 const systemeDe = (db: Db, g: LigneGalaxie, q: number, r: number): LigneSysteme | undefined =>
   db.prepare('SELECT * FROM swn_systemes WHERE galaxie_id = ? AND q = ? AND r = ?').get(g.id, q, r) as LigneSysteme | undefined;
 
-/** Colour of a system from the class letter of its star (the six names of the palette) and size from its size. */
-const COULEUR_LETTRE: Record<string, string> = { M: 'danger', K: 'ambre', G: 'ambre', F: 'clair', A: 'clair', B: 'accent' };
-const tailleSysteme = (t: number): number => (t < 1.0 ? 1 : t < 1.6 ? 2 : 3);
 
 /**
  * Anchors the drawn system of `(q, r)`: the `swn_systemes` row (E-21's promotion, `placerSysteme`) and the drawn
@@ -203,7 +203,7 @@ function ancrerTire(db: Db, ac: Acteur, universId: number, g: LigneGalaxie, q: n
   // One signal per call, sent by the caller after the gesture (`sansSignal` holds back the one of `placerSysteme`).
   const { valeur } = sansSignal(() => placerSysteme(db, ac, universId, g.id, {
     nom: nom ?? `Système (${q}, ${r})`, q, r,
-    taille: tailleSysteme(tire.etoile.taille), couleur: COULEUR_LETTRE[tire.etoile.lettre] ?? 'accent',
+    taille: tailleSysteme(tire.etoile.taille), couleur: null, classe: tire.etoile.lettre,
   }));
   const ids = new Map<string, number>();
   const insererAstre = db.prepare(`INSERT INTO swn_astres (systeme_id, cle, genre, parent_id, etoile_rang, type, nom, orbite, heure, taille, aspect)
@@ -621,6 +621,26 @@ export function poserTransition(db: Db, acteur: Acteur | number, universId: numb
     if (!c.ancre && versionValide('versionSysteme', jetonDe(e)) !== c.systeme.version) throw aChange();
     c.db.prepare('UPDATE swn_systemes SET transition = ?, version = version + 1 WHERE id = ?').run(rayon, c.systeme.id);
     // The import keeps the system in step with its own file (B-48): the system row the galaxy import wrote stays unmodified.
+    if (marques.importee === true) {
+      c.db.prepare('UPDATE swn_systemes SET version_importee = version WHERE id = ? AND version_importee = ?').run(c.systeme.id, c.systeme.version);
+    }
+    return {};
+  });
+}
+
+/**
+ * The tint of the system's starfield (B-115): `#rrggbb` or null (the core's neutral sky). Written by the atlas import only
+ * (`docs/donnees.md`); same token and same import marks as `poserTransition`.
+ */
+export function poserVoile(db: Db, acteur: Acteur | number, universId: number, galaxieId: number, q: number, r: number,
+  entree: JetonSysteme & { voile?: unknown },
+  marques: MarquesImport = {}): ResultatEcriture {
+  const e = objet(entree);
+  return ecrire(db, acteur, universId, galaxieId, q, r, jetonDe(e), nomAncrageDe(e), (c) => {
+    if (!present(e, 'voile')) throw invalide('voile', 'Le voile : #rrggbb ou null.');
+    if (e.voile !== null && !(typeof e.voile === 'string' && /^#[0-9a-f]{6}$/.test(e.voile))) throw invalide('voile', 'Le voile : #rrggbb ou null.');
+    if (!c.ancre && versionValide('versionSysteme', jetonDe(e)) !== c.systeme.version) throw aChange();
+    c.db.prepare('UPDATE swn_systemes SET voile = ?, version = version + 1 WHERE id = ?').run(e.voile, c.systeme.id);
     if (marques.importee === true) {
       c.db.prepare('UPDATE swn_systemes SET version_importee = version WHERE id = ? AND version_importee = ?').run(c.systeme.id, c.systeme.version);
     }

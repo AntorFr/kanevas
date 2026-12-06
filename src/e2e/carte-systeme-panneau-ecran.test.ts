@@ -49,7 +49,7 @@ describe('E-23 le panneau d’un corps', { skip: skipBrowser, timeout: 600000 },
     await a.ctx.close();
     const db = new Database(dbPath);
     try {
-      const centre = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,3,'accent','',0,0)")
+      const centre = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',0,0)")
         .run(gid, univers, 'pn-centre', 'Centre-panneau', O.q, O.r).lastInsertRowid as number;
       const ast = db.prepare('INSERT INTO swn_astres (systeme_id, cle, genre, parent_id, etoile_rang, type, nom, orbite, heure, taille) VALUES (?,?,?,?,?,?,?,?,?,?)');
       TYPES.forEach(([cle, genre, type], i) => ast.run(centre, cle, genre, null, 0, type, cle === 'gamma' ? null : `Corps-${cle}`, cle === 'soleil' ? 0 : i, cle === 'alpha' ? 7 : i + 1, 0.3));
@@ -72,17 +72,19 @@ describe('E-23 le panneau d’un corps', { skip: skipBrowser, timeout: 600000 },
       assert.match(texte, new RegExp(`Hexagone ${O.q}, ${O.r}`));
       // « Voir l'illustration » only: no GM action
       for (const m of ['Déplacer', 'Modifier', 'Lier', 'Illustrer la fiche', 'Retirer']) assert.equal(await p.getByRole('button', { name: new RegExp(m) }).count(), 0, m);
-      if (l === 390) {
-        const bc = await page.locator('.cs-ciel').boundingBox();
-        const bp = await p.boundingBox();
-        assert.ok(bp.y >= bc.y + bc.height - 1, 'à 390 px le panneau est sous la carte');
-      } else {
-        const bc = await page.locator('.cs-ciel').boundingBox();
-        const bp = await p.boundingBox();
-        assert.ok(bp.x >= bc.x + bc.width - 1, 'au bureau le panneau est à droite');
-      }
       // the sharp version arrives
       await page.waitForFunction(() => document.querySelector('.cs-panneau .cs-net.pret') !== null, undefined, { timeout: 30000 });
+      if (l === 390) {
+        const bc = await page.locator('.cs-ciel').boundingBox();
+        const bp = await page.locator('.panneau-lateral').boundingBox();
+        assert.ok(bp.y >= bc.y + bc.height / 3 && bp.y + bp.height <= bc.y + bc.height + 1, `à 390 px le panneau est une feuille au bas de la carte ${JSON.stringify({ bc, bp })}`);
+        assert.ok(bp.height <= bc.height * 0.55 + 1, 'la feuille ne passe pas 55 % de la carte');
+      } else {
+        const bc = await page.locator('.cs-ciel').boundingBox();
+        const bp = await page.locator('.panneau-lateral').boundingBox();
+        assert.ok(bp.x >= bc.x + bc.width / 2 && bp.x + bp.width <= bc.x + bc.width + 1, 'au bureau le panneau flotte à droite, sur la carte');
+        assert.ok(bp.width <= 361, 'au plus 360 px');
+      }
       await hors(page, `${l}-panneau`);
       const b = await page.locator('.cs-ciel').boundingBox();
       await page.mouse.click(b.x + 8, b.y + 8);
@@ -206,6 +208,8 @@ describe('E-23 le panneau d’un corps', { skip: skipBrowser, timeout: 600000 },
         const { page, ctx } = await ouvrir('Léa', l, h);
         await page.evaluate((t: string) => { document.documentElement.setAttribute('data-theme', t); }, theme);
         for (const [cle] of TYPES) {
+          const fermer = page.locator('.panneau-lateral').getByRole('button', { name: 'Fermer' });
+          if (await fermer.count()) await fermer.click(); // the floating panel of the previous body may cover this one
           await page.locator(`.cs-corps[data-cle="${cle}"]`).click();
           await page.waitForFunction(() => document.querySelector('.cs-panneau .cs-net.pret') !== null, undefined, { timeout: 30000 });
           await hors(page, `${l}-${theme}-${cle}`);

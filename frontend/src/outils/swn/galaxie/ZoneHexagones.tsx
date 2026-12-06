@@ -1,9 +1,8 @@
 // A zone that is a set of hexagons (B-84, Z-6): two <path> for the whole zone — the fill by bands (one run of a
 // row is one polygon) and the outer edge only. Both are computed once on the unit plane (hexagon radius 1) and
 // memoised on `(id, version)`; panning and zooming only move the group's transform, nothing is recomputed.
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
-import { abreger } from './geo';
 import type { ZoneCarte } from './types';
 
 type Plage = readonly [number, number, number];
@@ -105,21 +104,22 @@ export function geometrieDe(z: Pick<ZoneCarte, 'id' | 'version' | 'plages'>): Ge
 
 export const estEnsemble = (z: Pick<ZoneCarte, 'plages'>) => z.plages !== undefined;
 
-export function ZoneHexagones({ zone, decal, echelle, etiquettes, choisie, cliquable, mode, onClic, nomAbrege }: {
-  zone: ZoneCarte; decal: { x: number; y: number }; echelle: number;
-  etiquettes: boolean; choisie: boolean; cliquable: boolean; mode: boolean; onClic: () => void; nomAbrege?: string;
+export function ZoneHexagones({ zone, decal, echelle, style, choisie, cliquable, onClic, children }: {
+  zone: ZoneCarte; decal: { x: number; y: number }; echelle: number; style?: CSSProperties;
+  choisie: boolean; cliquable: boolean; onClic: (e: React.MouseEvent) => void; children?: ReactNode;
 }): ReactNode {
   const g = geometrieDe(zone);
   const secret = zone.secret === true;
-  const c = { x: g.centre.x * echelle + decal.x, y: g.centre.y * echelle + decal.y };
   return (
-    <g className={`gx-zone gx-ens gx-c-${zone.couleur}${secret ? ' secrete' : ''}${choisie ? ' choisie' : ''}`} data-zone={zone.cle} data-calculs={g.calculs}>
+    <g className={`gx-zone gx-ens gx-c-${zone.couleur}${secret ? ' secrete' : ''}${choisie ? ' choisie' : ''}`} style={style} data-zone={zone.cle} data-calculs={g.calculs}>
       <g transform={`translate(${decal.x} ${decal.y}) scale(${echelle})`}>
-        <path className="gx-zone-plein" d={g.plein} style={{ stroke: 'none', pointerEvents: cliquable && !mode ? 'fill' : 'none', cursor: cliquable && !mode ? 'pointer' : undefined }}
-          onClick={cliquable && !mode ? onClic : undefined} />
+        <path className="gx-zone-plein" d={g.plein} style={{ stroke: 'none', pointerEvents: 'none' }} />
         <path className="gx-zone-trait" d={g.bord} vectorEffect="non-scaling-stroke" style={{ fill: 'none', pointerEvents: 'none' }} />
+        {cliquable && g.bord.split('M').filter(Boolean).map((boucle, i) => (
+          <polyline key={i} className="gx-zone-bord" points={boucle.split('L').map((q) => q.replace('Z', '')).concat(boucle.split('L')[0]!.replace('Z', '')).join(' ')} vectorEffect="non-scaling-stroke" onClick={onClic} />
+        ))}
       </g>
-      {etiquettes && <text x={c.x} y={c.y} textAnchor="middle">{nomAbrege ?? abreger(zone.nom)}{secret ? ' · Secret' : ''}</text>}
+      {children}
     </g>
   );
 }

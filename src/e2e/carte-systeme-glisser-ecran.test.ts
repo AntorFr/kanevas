@@ -47,10 +47,9 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
     const b = await page.locator(`.cs-corps[data-cle="${cle}"]`).boundingBox();
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   };
-  /** Selecting a body opens the side panel and narrows the sky: done before measuring, so the drag does not move the layout. */
-  const choisir = async (page: Any, cle: string) => {
-    await page.locator(`.cs-corps[data-cle="${cle}"]`).click();
-    await dormir(600);
+  /** The panel floats over the right of the map: a selection would cover the bodies of that side, so the drag starts on the bare map. */
+  const choisir = async (page: Any, _cle: string) => {
+    await page.getByRole('application').waitFor();
   };
   /** The hour a body is drawn at, read on the map's hook from the star (12 at the top, 3 at the right). */
   const heureSurEcran = async (page: Any, cle: string) => {
@@ -79,7 +78,7 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
     const cartes = (await (await a.page.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;
     gid = Number(String(cartes.cartes.find((c: Any) => c.titre === "Galaxie d'essai").adresse).split('/').pop());
     sql((db) => {
-      const sys = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,3,'accent','',0,0)");
+      const sys = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',0,0)");
       for (const [cle, nom, p] of [['gl-centre', 'Centre-glisser', O], ['gl-voisin', 'Voisin-glisser', VOISIN]] as const) {
         const id = sys.run(gid, univers, cle, nom, p.q, p.r).lastInsertRowid as number;
         const ast = db.prepare('INSERT INTO swn_astres (systeme_id, cle, genre, parent_id, etoile_rang, type, nom, orbite, heure, taille) VALUES (?,?,?,?,?,?,?,?,?,?)');
@@ -228,6 +227,8 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
     assert.equal(ecritures.length, 0);
     assert.equal((await lireApi(page, tire.q, tire.r)).etat, 'tire');
     // again, and anchor
+    const fermer = page.getByRole('complementary', { name: 'Astre' }).getByRole('button', { name: 'Fermer' });
+    if (await fermer.count()) await fermer.click(); // the floating panel may cover the planet
     const de2 = await centre(page, planete.cle);
     await glisser(page, de2, cible);
     await dialogue.waitFor();

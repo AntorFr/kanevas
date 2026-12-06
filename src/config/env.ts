@@ -23,6 +23,9 @@ const envSchema = z.object({
   KANEVAS_STUB: z.enum(['1']).optional(),
   // Stub mode only: `1` skips the starting-world seeding (e2e servers that build their own world).
   KANEVAS_SANS_SEMIS: z.enum(['1']).optional(),
+  // Stub mode only: `1` keeps the starting world but not the asset library and art direction of the `battlemap` module
+  // (e2e servers that start from an empty library with the tool off).
+  KANEVAS_SANS_SEMIS_BATTLEMAP: z.enum(['1']).optional(),
   // Session cookie signing secret (AD-56); absent, one is created once in <data dir>/session.key.
   SESSION_SECRET: z.string().min(16).optional(),
   PORT: z.coerce.number().int().positive().default(3001),
@@ -41,6 +44,9 @@ const envSchema = z.object({
   // Codex image engine (AD-50, AD-88): directory holding `auth.json` (put there by the operator, never
   // logged). Empty or absent = `<db dir>/codex`, i.e. `/data/codex` in production.
   CODEX_HOME: z.string().optional(),
+  // Stub mode only (AD-codex-5): `connexion` makes the stub engine depend on `<CODEX_HOME>/auth.json` like the real one.
+  // Set by the tests of the Codex connection only; refused outside the stub.
+  KANEVAS_STUB_CODEX: z.enum(['connexion']).optional(),
   // LLM transports reused from Antre-du-maitre (AD-10): no route calls them; only
   // ANTHROPIC_MODEL is read, by the assistant's claude-agent adapter (AD-73).
   ANTHROPIC_API_KEY: z.string().optional(),
@@ -60,6 +66,10 @@ if (env.KANEVAS_STUB) {
       `KANEVAS_STUB=1 refuses to start with OIDC variables set (${posees.join(', ')}).`,
     );
   }
+}
+
+if (env.KANEVAS_STUB_CODEX && !env.KANEVAS_STUB) {
+  throw new Error('KANEVAS_STUB_CODEX requires KANEVAS_STUB=1.');
 }
 
 // Production writes to the /data volume (the image creates it). Without that

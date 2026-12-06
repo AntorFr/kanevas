@@ -41,10 +41,12 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
     await page.getByRole('button', { name: 'Modifier la carte' }).click();
     await page.getByRole('menuitem', { name: nom }).click();
   };
-  // The labels fold away with the system names while the map is zoomed out (E-21): zoom until they are drawn.
-  const zoomer = async (page: Any, etiquette: Any) => {
-    const plus = page.getByRole('button', { name: 'Zoom avant' });
-    for (let i = 0; i < 6 && (await etiquette.count()) === 0 && (await plus.getAttribute('aria-disabled')) !== 'true'; i++) await plus.click();
+  // The labels fold away with the system names while the map is zoomed out (E-21): zoom, with the wheel on the route itself, until they are drawn
+  // (the buttons zoom on the middle of the map, which on the full-height map is no longer where the route is).
+  const zoomer = async (page: Any, etiquette: Any, route: Any) => {
+    const b = await route.locator('line.gx-route-touche').boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    for (let i = 0; i < 8 && (await etiquette.count()) === 0; i++) await page.mouse.wheel(0, -300);
   };
 
   before(async () => {
@@ -84,7 +86,7 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
       const rid = (await rep.json()).id as number;
       await form.waitFor({ state: 'detached' });
       const etiquette = page.locator(`g[data-route="${rid}"] text`, { hasText: 'Pirate' });
-      await zoomer(page, etiquette);
+      await zoomer(page, etiquette, page.locator(`g[data-route="${rid}"]`));
       await etiquette.waitFor();
       await hors(page, `${largeur}-03-etiquette`);
 
@@ -115,7 +117,8 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
       await lea.page.reload();
       await systeme(lea.page, 'Vael').waitFor();
       assert.equal(await lea.page.locator(`g[data-route="${rid}"]`).count(), 0);
-      assert.equal(await lea.page.getByText('Pirate').count(), 0);
+      // the legend names the four types of route (« Route · type pirate »): it is not the type of this route
+      assert.equal(await lea.page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => !e.closest('.gx-legende') && e.children.length === 0 && /pirate/i.test(e.textContent ?? '')).length), 0);
       await hors(lea.page, `${largeur}-07-lea-privee`);
       await lea.ctx.close();
 
@@ -170,7 +173,7 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
       const rid = (await rep.json()).id as number;
       await form.waitFor({ state: 'detached' });
       const etiquette = page.locator(`g[data-route="${rid}"] text.gx-route-type`);
-      await zoomer(page, etiquette);
+      await zoomer(page, etiquette, page.locator(`g[data-route="${rid}"]`));
       await etiquette.waitFor();
       await hors(page, `${largeur}-08-long`);
       // abridged on the map, the full type as the tooltip
