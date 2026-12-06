@@ -1,4 +1,4 @@
-// ecrans: systeme, fiche, recherche
+// ecrans: systeme, fiche, recherche, systeme-membres
 // Écrans des éléments de système (kanevas-systemes-jeu-elements-ecrans), écrits depuis le critère de la fiche :
 // un MJ du système crée, modifie et supprime un élément depuis E-9 de l'espace ; une joueuse le trouve dans la
 // recherche de son univers et l'ouvre sous le bandeau, sans bouton de modification ; l'admin voit les onglets d'E-15,
@@ -43,19 +43,19 @@ describe('kanevas-systemes-jeu-elements-ecrans : éléments de système à l’�
     const pm: Any = mira.page;
     await pm.goto(`/systemes/${sid}`);
     await attendre(pm);
-    assert.equal(await pm.getByRole('tab', { name: 'MJ du système' }).count(), 0, 'un MJ ne voit pas « MJ du système »');
-    await pm.getByRole('tab', { name: 'Éléments' }).click();
-    await pm.getByText('Ce système n’a encore aucun élément.').waitFor();
+    await pm.goto(`/systemes/${sid}/membres`);
+    await pm.getByText(/introuvable/i).first().waitFor();
+    await pm.goto(`/systemes/${sid}/types/objet`);
+    await pm.getByText('Aucun élément de ce type.').waitFor();
     await pm.getByRole('button', { name: 'Nouvel élément' }).click();
     const boite = pm.locator('form.formulaire-ligne');
     await boite.getByRole('heading', { name: 'Nouvel élément' }).waitFor();
     const yNom = (await boite.getByLabel('Nom').boundingBox())!.y;
-    const yType = (await boite.getByLabel('Type').boundingBox())!.y;
-    assert.ok(yType > yNom, 'Nom puis Type, empilés');
+    assert.ok(yNom > 0);
+    assert.equal(await boite.getByLabel('Type').count(), 0, 'le type est celui de la liste : plus de sélecteur');
     await boite.getByLabel('Nom').fill('');
     await boite.getByRole('button', { name: 'Créer l’élément' }).click();
     await boite.getByText('Erreur : le nom est obligatoire.').waitFor();
-    await boite.getByLabel('Type').selectOption({ label: 'Objet' });
     await boite.getByLabel('Nom').fill('Épée runique');
     await boite.getByRole('button', { name: 'Créer l’élément' }).click();
     await pm.getByRole('heading', { level: 1, name: 'Épée runique' }).waitFor();
@@ -87,7 +87,7 @@ describe('kanevas-systemes-jeu-elements-ecrans : éléments de système à l’�
     await pm.screenshot({ path: '/tmp/kanevas-elements-espace.png' });
 
     // la liste de l'onglet porte l'élément, groupé par type
-    await pm.goto(`/systemes/${sid}?type=elements`);
+    await pm.goto(`/systemes/${sid}/types/objet`);
     await pm.getByRole('link', { name: 'Épée d’aube' }).waitFor();
 
     // --- Léa : recherche de son univers, bandeau, lecture seule
@@ -118,8 +118,8 @@ describe('kanevas-systemes-jeu-elements-ecrans : éléments de système à l’�
     assert.equal(await antor.page.getByRole('button', { name: /Supprimer l’élément|Renommer/ }).count(), 0);
 
     // --- Admin : onglets d'E-15
-    await admin.page.goto(`/systemes/${sid}`);
-    await admin.page.getByRole('tab', { name: 'MJ du système' }).waitFor();
+    await admin.page.goto(`/systemes/${sid}/membres`);
+    await admin.page.getByLabel(/identifiant/i).waitFor();
 
     // --- Mira supprime, avec confirmation
     await pm.goto(`/systemes/${sid}/fiches/${fid}`);
@@ -130,8 +130,8 @@ describe('kanevas-systemes-jeu-elements-ecrans : éléments de système à l’�
     await pm.getByRole('button', { name: 'Supprimer l’élément' }).click();
     await pm.getByRole('alertdialog').getByRole('button', { name: 'Supprimer l’élément' }).click();
     await pm.getByRole('heading', { level: 1, name: 'Zeta' }).waitFor();
-    await pm.goto(`/systemes/${sid}?type=elements`);
-    await pm.getByText('Ce système n’a encore aucun élément.').waitFor();
+    await pm.goto(`/systemes/${sid}/types/objet`);
+    await pm.getByText('Aucun élément de ce type.').waitFor();
     // Léa ne le trouve plus
     await pl.goto(`/univers/${uid}/fiches/${fid}`);
     await pl.getByText(/introuvable/i).first().waitFor();
@@ -154,15 +154,16 @@ describe('kanevas-systemes-jeu-elements-ecrans : éléments de système à l’�
     assert.ok(g.status() < 300);
     const pm: Any = mira.page;
     pm.setDefaultTimeout(30000);
-    await pm.goto(`/systemes/${sid}?type=elements`);
+    await pm.goto(`/systemes/${sid}/types/personnage`);
     await attendre(pm);
     await pm.getByRole('button', { name: 'Nouvel élément' }).click();
     const boite = pm.locator('form.formulaire-ligne');
     await pm.screenshot({ path: '/tmp/kanevas-elements-formulaire.png' });
-    const typeParDefaut = await boite.getByLabel('Type').inputValue();
+    const typeParDefaut = 'personnage';
     await boite.getByLabel('Nom').fill('Premier');
     await boite.getByRole('button', { name: 'Créer l’élément' }).click();
     await pm.getByRole('heading', { level: 1, name: 'Premier' }).waitFor();
     assert.ok(typeParDefaut.length > 0);
+    assert.match(await pm.locator('.sous-sys').innerText(), /Personnage/, 'l’élément est du type de la liste d’où il est créé');
   });
 });
