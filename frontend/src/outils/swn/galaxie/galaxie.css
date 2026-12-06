@@ -200,7 +200,7 @@
 .cs-etiquette.zone { color: var(--texte-2); font-style: italic; }
 
 /* E-23, the panel of a body and its picture (no new panel class: `gx-bloc gx-panneau`). The panel sits right of the sky, below it on a phone. */
-@media (min-width: 900px) { .cs-illustration, .cs-grande { position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--bord); border-radius: var(--rayon-champ);
+.cs-illustration, .cs-grande { position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--bord); border-radius: var(--rayon-champ);
   background: radial-gradient(circle at 50% 50%, var(--ciel-lueur), var(--ciel) 70%); overflow: hidden; margin-bottom: var(--e-2); }
 .cs-illustration.reduite { width: 96px; }
 .cs-illustration img, .cs-grande img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
