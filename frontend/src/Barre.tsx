@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronsUpDown, Dices, KeyRound, Library, LogOut, Monitor, Moon, Sun } from 'lucide-react';
+import { Check, ChevronDown, ChevronsUpDown, Dices, KeyRound, Library, LogOut, Monitor, Moon, Music, Sun } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom';
 
@@ -43,6 +43,8 @@ export function Sceau({ nom, petit }: { nom: string; petit?: boolean }) {
 
 function Selecteur({ courant, onChoix }: { courant: string; onChoix: () => void }) {
   const { univers, recharger } = useUnivers();
+  const moi = useMoi();
+  const sonotheque = moi.etat === 'ok' && moi.valeur.mjQuelquePart === true && ecranEnregistre('/sons', undefined);
   const [ouvert, setOuvert] = useState(false);
   const racine = useRef<HTMLDivElement>(null);
   const bouton = useRef<HTMLButtonElement>(null);
@@ -121,6 +123,12 @@ function Selecteur({ courant, onChoix }: { courant: string; onChoix: () => void 
             <Dices size={16} strokeWidth={1.75} aria-hidden="true" />
             Systèmes de jeu
           </Link>
+          {sonotheque && (
+            <Link to="/sons" className="menu-entree" onClick={choisi}>
+              <Music size={16} strokeWidth={1.75} aria-hidden="true" />
+              Sonothèque
+            </Link>
+          )}
         </div>
       )}
     </div>
@@ -230,6 +238,7 @@ function Contenu({ onNavigue }: { onNavigue: () => void }) {
   const sections = [...new Set(items.map((i) => i.section ?? ''))];
   if (dedans) sections.splice(Math.min(1, sections.length), 0, 'Lore');
   if (dedans && outils.length > 0) sections.splice(Math.min(1, sections.length), 0, 'Outils');
+  const sonotheque = moi.etat === 'ok' && moi.valeur.mjQuelquePart === true && ecranEnregistre('/sons', undefined);
   const horsUnivers = dedans ? [] : ITEMS_UNIVERS.filter((i) => i.horsUnivers && visible(i, i.chemin(0)));
 
   // True while the nav has more entries below the visible part (drawer on a short phone): shows a « more below » cue.
@@ -272,6 +281,12 @@ function Contenu({ onNavigue }: { onNavigue: () => void }) {
               <Dices size={16} strokeWidth={1.75} aria-hidden="true" />
               Systèmes de jeu
             </Link>
+            {sonotheque && (
+              <Link to="/sons" className="item" aria-current={pathname === '/sons' || pathname.startsWith('/sons/') ? 'page' : undefined}>
+                <Music size={16} strokeWidth={1.75} aria-hidden="true" />
+                Sonothèque
+              </Link>
+            )}
           </div>
         )}
         {horsUnivers.map((i) => (
