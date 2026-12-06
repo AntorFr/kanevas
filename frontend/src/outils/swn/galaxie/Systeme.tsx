@@ -112,7 +112,7 @@ function Page({ universId, cible, base, suffixeMode }: { universId: number; cibl
         surEchap={surEchap}
       >
         {contenuPanneau && (
-          <PanneauLateral ancre nom={contenuPanneau.nom} libelle={contenuPanneau.libelle} icone={contenuPanneau.icone} onFermer={fermerPanneau} echap={ajout === null}>
+          <PanneauLateral ancre garderFocus nom={contenuPanneau.nom} libelle={contenuPanneau.libelle} icone={contenuPanneau.icone} onFermer={fermerPanneau} echap={ajout === null}>
             {elementChoisi && mj && formulaire === 'deplacer' && <FormulaireDeplacerElement key={`ed-${elementChoisi.cle}`} element={elementChoisi} onFermer={fermerFormulaire} />}
             {elementChoisi && mj && formulaire === 'poser' && <FormulairePoserSurAstre key={`ep-${elementChoisi.cle}`} element={elementChoisi} onFermer={fermerFormulaire} />}
             {elementChoisi && mj && formulaire === 'modifier' && <FormulaireModifierElement key={`em-${elementChoisi.cle}`} element={elementChoisi} onFermer={fermerFormulaire} />}

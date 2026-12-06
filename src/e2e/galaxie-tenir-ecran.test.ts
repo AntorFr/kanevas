@@ -50,7 +50,19 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
   const toucher = async (page: Any, q: number, r: number) => {
     // the star group makes the form taller: once « Déplacer » has closed it the page can stay scrolled past the map
     await page.locator('svg.gx-svg').scrollIntoViewIfNeeded();
-    const p = await hex(page, q, r);
+    let p = await hex(page, q, r);
+    // the floating panel covers the right of the map (CS-27): a hexagon under it is brought to the left by a drag of the bare map
+    const panneau = (await page.locator('aside.panneau-lateral').count()) ? await page.locator('aside.panneau-lateral').boundingBox() : null;
+    if (panneau && p.x >= panneau.x - 24 && p.x <= panneau.x + panneau.width + 24) {
+      const carte = await page.locator('svg.gx-svg').boundingBox();
+      const de = { x: carte.x + 120, y: carte.y + 40 };
+      await page.mouse.move(de.x, de.y);
+      await page.mouse.down();
+      await page.mouse.move(de.x - (p.x - (carte.x + carte.width * 0.35)) / 2, de.y, { steps: 5 });
+      await page.mouse.move(de.x - (p.x - (carte.x + carte.width * 0.35)), de.y, { steps: 5 });
+      await page.mouse.up();
+      p = await hex(page, q, r);
+    }
     await page.mouse.click(p.x, p.y);
   };
   // The panel of a selected system floats over the map (CS-27) and can cover the next target: it is closed first (a form is never closed here).

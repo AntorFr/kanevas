@@ -14,6 +14,7 @@ export function PanneauLateral({
   echap = true,
   classe,
   ancre = false,
+  garderFocus = false,
   children,
 }: {
   /** Accessible name of the `aside`. */
@@ -26,6 +27,8 @@ export function PanneauLateral({
   classe?: string;
   /** « Anchored to a container »: absolute over the map (the container is `position: relative`), `min(360px, 40vw)`, a bottom sheet on a phone. */
   ancre?: boolean;
+  /** The focus stays where it was when the panel opens (the map's keys keep working: Escape reaches the panel through the map). */
+  garderFocus?: boolean;
   children: ReactNode;
 }) {
   const ouvrant = useRef<HTMLElement | null>(null);
@@ -33,7 +36,7 @@ export function PanneauLateral({
   if (ouvrant.current === null && typeof document !== 'undefined') ouvrant.current = document.activeElement as HTMLElement | null;
   useEffect(() => {
     // Focus enters the panel so that Escape reaches it; a field already focused inside keeps it.
-    if (racine.current && !racine.current.contains(document.activeElement)) racine.current.focus({ preventScroll: true });
+    if (!garderFocus && racine.current && !racine.current.contains(document.activeElement)) racine.current.focus({ preventScroll: true });
     const o = ouvrant.current;
     return () => {
       queueMicrotask(() => o?.isConnected && o.focus());

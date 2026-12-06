@@ -159,8 +159,9 @@ describe('E-23 la queue et la trajectoire d’une comète', { skip: skipBrowser,
   it('à 390 px dézoomé au minimum la tête et la coma restent dessinées et aucune étiquette ne recouvre la queue', async () => {
     const { page, ctx } = await ouvrir(390, 780);
     await attendre(page, 'data-queue-comete', 'comete');
-    for (let i = 0; i < 8; i++) await page.getByRole('button', { name: /Zoom arrière/ }).click();
-    await page.waitForFunction(() => (window as Any).__carteSysteme().zoom <= 0.51);
+    // the lowest zoom is the fit of the whole system (zoom 1, AD-pleinecran-1): « Recentrer » returns to it
+    await page.getByRole('button', { name: 'Recentrer' }).click();
+    await page.waitForFunction(() => (window as Any).__carteSysteme().zoom <= 1.01);
     // wait for the head's pixels to be drawn (the canvas is transparent where nothing is drawn), not for a delay
     await page.waitForFunction(() => {
       const co = (window as Any).__carteSysteme().corps.find((c: Any) => c.cle === 'comete');
@@ -208,7 +209,11 @@ describe('E-23 la queue et la trajectoire d’une comète', { skip: skipBrowser,
         const r = cv.getBoundingClientRect(); const k = cv.width / r.width; const g = cv.getContext('2d')!;
         return a.map(([x, y]) => { const d = g.getImageData(Math.round(x * k) - 1, Math.round(y * k) - 1, 3, 3).data; let m = 0; for (let i = 3; i < d.length; i += 4) m = Math.max(m, d[i]); return m; });
       }, pts);
-      assert.ok(alphas[2] > 0, `de l’encre à 34 px de la tête, hors coma (${alphas})`);
+      // the fit puts the outermost orbit at the edge of the map (AD-pleinecran-1): on a phone the end of a tail pointing outward leaves the canvas; the ink is read at the farthest sample the canvas still holds, at 34 px at most
+      const dansToile = await page.locator('canvas.cs-toile').evaluate((cv: HTMLCanvasElement) => cv.getBoundingClientRect().width);
+      const dedans = pts.map(([x, y], i) => (x >= 1 && x <= dansToile - 1 && y >= 1 ? i : -1)).filter((i) => i >= 0 && i <= 2);
+      const loin = dedans[dedans.length - 1] ?? 0;
+      assert.ok(alphas[loin] > 0, `de l’encre à ${[14, 24, 34][loin]} px de la tête, hors coma (${alphas})`);
       await ctx.close();
   };
   it('à orbite 8, la queue dessinée mesure au moins 32 px hors coma, lue sur les pixels (1440 px)', () => queueLisible(1440, 900));

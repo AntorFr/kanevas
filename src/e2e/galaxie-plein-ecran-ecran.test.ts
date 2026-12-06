@@ -369,7 +369,7 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
       await page.mouse.down();
       await page.mouse.move(zone.x + 900, zone.y + 300, { steps: 10 });
       await page.mouse.up();
-      await page.waitForTimeout(400);
+      await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
     }
     await page.getByRole('button', { name: 'Réessayer' }).waitFor();
     assert.equal(await bouton(page, 'Quitter le plein écran').count(), 1, 'le bouton reste, la lectrice peut sortir');

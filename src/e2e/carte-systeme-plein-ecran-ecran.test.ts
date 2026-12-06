@@ -232,7 +232,7 @@ describe('E-23 la carte d’un système remplit la fenêtre, passe en plein écr
     const z = await boite(page, '.cs-ciel');
     await page.mouse.move(z.x + z.width / 2, z.y + z.height / 2);
     for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 400);
-    await page.waitForTimeout(300);
+    await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
     assert.deepEqual(await g(), avant, 'dézoomer au zoom 1 ne change rien (plus de 0,5×)');
     await ctx.close();
   });

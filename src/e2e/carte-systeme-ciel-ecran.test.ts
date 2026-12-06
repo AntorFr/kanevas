@@ -119,7 +119,7 @@ describe('E-23 le ciel d’un système', { skip: skipBrowser, timeout: 600000 },
     }
   });
 
-  it('le zoom de 0,5× à 4× ne change ni le nombre ni le rayon moyen des grains, ni le rayon des étoiles', async () => {
+  it('le zoom de l’ajustement (1×) à 4× ne change ni le nombre ni le rayon moyen des grains, ni le rayon des étoiles', async () => {
     const { page, ctx } = await ouvrir(A, 1280, 800);
     const lire = async () => ({ g: Number(await page.locator('canvas[data-ceinture]').getAttribute('data-ceinture-grains')), r: await page.locator('canvas[data-ceinture]').getAttribute('data-ceinture-rayon'), e: await page.locator('canvas[data-ceinture]').getAttribute('data-etoiles-rayon') });
     const base = await lire();
@@ -135,8 +135,8 @@ describe('E-23 le ciel d’un système', { skip: skipBrowser, timeout: 600000 },
     await vers(4, /Zoom avant/);
     assert.ok((await zoom()) >= 3.9, `zoom ${await zoom()}`);
     const haut = await lire();
-    await vers(0.5, /Zoom arrière/);
-    assert.ok((await zoom()) <= 0.55, `zoom ${await zoom()}`);
+    await vers(1, /Zoom arrière/);
+    assert.ok((await zoom()) <= 1.05, `zoom ${await zoom()}`);
     const bas = await lire();
     for (const l of [haut, bas]) { assert.equal(l.g, base.g); assert.equal(l.r, base.r); assert.equal(l.e, base.e); }
     await ctx.close();

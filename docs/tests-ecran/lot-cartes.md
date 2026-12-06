@@ -458,8 +458,8 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/carte-systeme-canvas-ecran.test.ts` | `${largeur} px : 12 corps dessinés, aucune étiquette ne chevauche une autre ni un corps (crochet de test)` | affichage | — | gardé |
 | `src/e2e/carte-systeme-canvas-ecran.test.ts` | `un glisser déplace la vue ; Recentrer la ramène` | affichage | — | gardé |
 | `src/e2e/carte-systeme-canvas-ecran.test.ts` | `un glisser n’est pas un toucher : il ne désélectionne pas` | affichage | — | gardé |
-| `src/e2e/carte-systeme-canvas-ecran.test.ts` | `la molette et « + » « − » zooment entre 0,5× et 4× et pas au-delà` | affichage | — | gardé |
-| `src/e2e/carte-systeme-canvas-ecran.test.ts` | `un pincement (deux doigts simulés) zoome la vue, borné à [0,5×, 4×]` | affichage | — | gardé |
+| `src/e2e/carte-systeme-canvas-ecran.test.ts` | `la molette et « + » « − » zooment de l’ajustement (1×) à la borne haute et pas au-delà` | affichage | — | gardé |
+| `src/e2e/carte-systeme-canvas-ecran.test.ts` | `un pincement (deux doigts simulés) zoome la vue, borné à [1×, la borne haute]` | affichage | — | gardé |
 | `src/e2e/carte-systeme-canvas-ecran.test.ts` | `les cases « orbites » et « heures » sont cochées et masquent puis montrent leurs traits` | affichage | — | gardé |
 | `src/e2e/carte-systeme-canvas-ecran.test.ts` | `un toucher sur le ciel vide désélectionne ; un toucher sur un corps le sélectionne` | affichage | — | gardé |
 | `src/e2e/carte-systeme-canvas-ecran.test.ts` | `au toucher (écran tactile), un tap sur le ciel vide désélectionne` | affichage | — | gardé |
@@ -665,7 +665,7 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/carte-systeme-ciel-ecran.test.ts` | `${theme} ${largeur} px : ceinture d’au moins 800 grains, nuage de plusieurs matériaux, fond teinté du voile, mêmes nombres après rechargement` | affichage | — | gardé |
 | `src/e2e/carte-systeme-ciel-ecran.test.ts` | `le même système sans voile n’a pas la teinte` | affichage | — | gardé |
 | `src/e2e/carte-systeme-ciel-ecran.test.ts` | `douze repères d’heure sur le bord ; la case « heures » les cache et les remontre` | affichage | — | gardé |
-| `src/e2e/carte-systeme-ciel-ecran.test.ts` | `le zoom de 0,5× à 4× ne change ni le nombre ni le rayon moyen des grains, ni le rayon des étoiles` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ecran.test.ts` | `le zoom de l’ajustement (1×) à 4× ne change ni le nombre ni le rayon moyen des grains, ni le rayon des étoiles` | affichage | — | gardé |
 | `src/e2e/carte-systeme-ciel-ecran.test.ts` | `une ceinture à rochers 0 donne 800 grains, un nuage sans rochers aucun astéroïde` | affichage | — | gardé |
 | `src/e2e/galaxie-lieux-ecran.test.ts` | `E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joueuse un seul, le canvas aucune marque > le MJ : « Lieux » liste les deux éléments de l’hôte par nom (Alpha avant Zeta), marqués « MJ seul » pour le réservé ; le canvas n’a aucune marque pour eux` | affichage | — | gardé |
 | `src/e2e/galaxie-lieux-ecran.test.ts` | `E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joueuse un seul, le canvas aucune marque > la joueuse : un seul lieu, aucune trace du réservé ; un corps dont tous les éléments sont réservés n’a pas de section` | affichage | — | gardé |

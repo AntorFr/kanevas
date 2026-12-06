@@ -162,25 +162,32 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     await ctx.close();
   });
 
-  it('la molette et « + » « − » zooment entre 0,5× et 4× et pas au-delà', async () => {
+  it('la molette et « + » « − » zooment de l’ajustement (1×) à la borne haute et pas au-delà', async () => {
     const { page, ctx } = await ouvrir('Léa', 1280, 800);
     await prete(page);
     const b = await page.locator('.cs-ciel').boundingBox();
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-    for (let i = 0; i < 40; i++) await page.mouse.wheel(0, -400);
-    await page.waitForFunction(() => (window as Any).__carteSysteme().zoom >= 3.99);
-    assert.equal((await croquis(page)).zoom, 4);
+    for (let i = 0; i < 80; i++) await page.mouse.wheel(0, -400);
+    const haut = await page.waitForFunction(() => { const z = (window as Any).__carteSysteme().zoom; return z > 4 ? z : false; });
+    const zmax = (await croquis(page)).zoom;
+    assert.ok(zmax > 4 && zmax <= 400, `la borne haute dépasse 4× (le détail d’un astre) sans passer 400× : ${zmax}`);
+    assert.equal(await page.getByRole('button', { name: /Zoom avant/ }).getAttribute('aria-disabled'), 'true');
+    for (let i = 0; i < 80; i++) await page.mouse.wheel(0, -400);
+    assert.equal((await croquis(page)).zoom, zmax, 'la molette ne passe pas la borne haute');
+    void haut;
+    for (let i = 0; i < 80 && (await croquis(page)).zoom > 1.0001; i++) await page.getByRole('button', { name: /Zoom arrière/ }).click();
+    assert.equal((await croquis(page)).zoom, 1);
+    assert.equal(await page.getByRole('button', { name: /Zoom arrière/ }).getAttribute('aria-disabled'), 'true');
+    for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 400);
+    assert.equal((await croquis(page)).zoom, 1, 'jamais en dessous de l’ensemble');
     await page.getByRole('button', { name: /Zoom avant/ }).click();
-    assert.equal((await croquis(page)).zoom, 4);
-    for (let i = 0; i < 6; i++) await page.getByRole('button', { name: /Zoom arrière/ }).click();
-    await page.waitForFunction(() => (window as Any).__carteSysteme().zoom <= 0.51);
-    assert.equal((await croquis(page)).zoom, 0.5);
+    await page.waitForFunction(() => (window as Any).__carteSysteme().zoom > 1);
     await page.getByRole('button', { name: 'Recentrer' }).click();
     await page.waitForFunction(() => (window as Any).__carteSysteme().zoom === 1);
     await ctx.close();
   });
 
-  it('un pincement (deux doigts simulés) zoome la vue, borné à [0,5×, 4×]', async () => {
+  it('un pincement (deux doigts simulés) zoome la vue, borné à [1×, la borne haute]', async () => {
     const { page, ctx } = await ouvrir('Léa', 390, 780);
     await prete(page);
     const b = await page.locator('.cs-ciel').boundingBox();
@@ -194,18 +201,18 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     for (const d of [40, 55, 75, 100, 130]) await touch('touchMove', deux(d));
     await touch('touchEnd', []);
     const ouvert = (await croquis(page)).zoom;
-    assert.ok(ouvert > avant * 1.5 && ouvert <= 4, `zoom après écartement : ${ouvert}`);
+    assert.ok(ouvert > avant * 1.5 && ouvert <= 400, `zoom après écartement : ${ouvert}`);
     // pinching in, far more than needed: the floor holds
     await touch('touchStart', deux(130));
     for (const d of [100, 70, 40, 20, 10, 4]) await touch('touchMove', deux(d));
     await touch('touchEnd', []);
     const ferme = (await croquis(page)).zoom;
-    assert.ok(ferme < ouvert && ferme >= 0.5, `zoom après rapprochement : ${ferme}`);
+    assert.ok(ferme < ouvert && ferme >= 1, `zoom après rapprochement : ${ferme}`);
     // pinching out, far more than needed: the ceiling holds
     await touch('touchStart', deux(10));
     for (let d = 20; d < 700; d += 60) await touch('touchMove', deux(d));
     await touch('touchEnd', []);
-    assert.ok((await croquis(page)).zoom <= 4);
+    assert.ok((await croquis(page)).zoom <= 400);
     await ctx.close();
   });
 

@@ -45,6 +45,8 @@ describe('E-23 une comète montre sa queue détournée de l’étoile et sa traj
   const queue = async (page: Any, cle: string) => (await crochet(page, 'data-queue-comete')).find((t: Any) => t.cle === cle);
   const corps = async (page: Any, cle: string) => ((await page.evaluate(() => (window as Any).__carteSysteme())).corps as Any[]).find((c) => c.cle === cle);
   const choisir = async (page: Any, cle: string) => {
+    const fermer = page.locator('.panneau-lateral').getByRole('button', { name: 'Fermer' });
+    if (await fermer.count()) await fermer.click(); // the floating panel of the previous comet may cover this one
     await page.locator(`.cs-corps[data-cle="${cle}"]`).click();
     await page.waitForFunction((k: string) => JSON.parse(document.querySelector('canvas.cs-toile')?.getAttribute('data-trajet-comete') ?? '[]').every((t: Any) => (t.cle === k) === (t.epaisseur === 2)), cle, { timeout: 30000 });
   };
@@ -295,8 +297,9 @@ describe('E-23 une comète montre sa queue détournée de l’étoile et sa traj
   it('E-23 à 390 px dézoomé au minimum, la tête et la coma d’une comète lointaine restent dessinées', async () => {
     const { page, ctx } = await ouvrir('Léa', LOIN, 390, 780);
     await attendre(page, 'data-queue-comete', 'c');
-    for (let i = 0; i < 8; i++) await page.getByRole('button', { name: /Zoom arrière/ }).click();
-    await page.waitForFunction(() => (window as Any).__carteSysteme().zoom <= 0.51);
+    // the lowest zoom is the fit of the whole system (zoom 1, AD-pleinecran-1)
+    await page.getByRole('button', { name: 'Recentrer' }).click();
+    await page.waitForFunction(() => (window as Any).__carteSysteme().zoom <= 1.01);
     await page.waitForFunction(() => {
       const co = (window as Any).__carteSysteme().corps.find((c: Any) => c.cle === 'c');
       const cv = document.querySelector('canvas.cs-toile') as HTMLCanvasElement | null;
