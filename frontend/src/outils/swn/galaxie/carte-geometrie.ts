@@ -2,6 +2,7 @@
 // position of an orbit and an hour is the core's (`orbite_heure_vers_plan`, AD-143), injected as `plan`.
 import type { AstreSysteme, FormationSysteme, InterieurSysteme } from './types';
 import type { GenreCorps, Obstacle } from './etiquettes';
+import { FRACTION_DETAIL } from './geo';
 
 /** `plan(rayon, heure)` → `[x, y]` (12 at the top, 3 at the right): the core's function. */
 export type Plan = (rayon: number, heure: number) => [number, number];
@@ -30,6 +31,18 @@ export function placeApresPas(orbite: number | null, heure: number, pas: { orbit
     orbite: lune || orbite === null ? orbite : Math.min(ORBITE_MAX, Math.max(0, arrondi2(orbite + pas.orbite))),
     heure: h >= 12 ? 0 : h,
   };
+}
+
+/** The system map never zooms beyond this factor, whatever the window and the gap (AD-pleinecran-1). */
+export const ZOOM_ABSOLU_MAX = 400;
+
+/** Highest zoom of a system: a body and the gap to its nearest orbit (`ecartMinPx`, in fitted-view pixels) fill the window.
+ *  At least 1, at most `ZOOM_ABSOLU_MAX`; a gap that is not positive gives the maximum. */
+export function zoomMaxSysteme(ecartMinPx: number, largeur: number, hauteur: number): number {
+  const m = Math.min(largeur, hauteur);
+  if (!(ecartMinPx > 0)) return ZOOM_ABSOLU_MAX;
+  const z = (FRACTION_DETAIL * (Number.isFinite(m) ? m : 0) * 2) / ecartMinPx;
+  return Math.max(1, Math.min(ZOOM_ABSOLU_MAX, z));
 }
 
 /** Smallest radius of a body on screen, in pixels (AD-echelle-1): it wins over the half-spacing. */

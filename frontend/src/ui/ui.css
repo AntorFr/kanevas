@@ -375,6 +375,10 @@ a.jeton:hover { box-shadow: inset 0 0 0 1px var(--bord-champ); }
 .panneau-lateral { position: fixed; top: 0; right: 0; bottom: 0; z-index: 30; width: min(400px, 100%); overflow-y: auto;
   background: var(--surface); border-left: 1px solid var(--bord-fort); box-shadow: var(--ombre-flottant); padding: var(--e-4) var(--e-4) 96px; }  /* room below for the floating assistant button */
 .panneau-lateral:focus { outline: none; }
+/* Variant « anchored to a container » (AD-pleinecran-2): floats over the map, never changes its width. */
+.panneau-lateral.ancre { position: absolute; top: 8px; right: 64px; bottom: auto; z-index: 5; width: min(360px, 40vw); max-height: calc(100% - 16px);
+  border: 1px solid var(--bord-fort); border-radius: var(--rayon-panneau); padding-bottom: var(--e-4); }
+@media (max-width: 760px) { .panneau-lateral.ancre { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 55%; z-index: 5; } }
 .panneau-lateral-tete { display: flex; align-items: center; gap: var(--e-2); margin-bottom: var(--e-3); }
 .panneau-lateral-libelle { flex: 1; display: flex; align-items: center; gap: var(--e-2); color: var(--texte-3); font-size: var(--t-13); }
 @media (max-width: 760px) { .panneau-lateral { width: 100%; z-index: 35; } }
@@ -439,6 +443,22 @@ a.jeton:hover { box-shadow: inset 0 0 0 1px var(--bord-champ); }
 html:has(.barre-application) { scroll-padding-bottom: 6rem; }
 @media (max-width: 760px) { .barre-application { padding: var(--e-2) var(--e-3); } .barre-application .bouton.principal { flex: 1 1 100%; } }
 .liste-choix .choix[aria-selected="true"] .vignette-choix { background: var(--surface-3); }
+
+/* Floating controls of a map (AD-pleinecran-2): the frame is inert, the controls catch the pointer. */
+.commandes-carte { position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+.cc-place { position: absolute; display: flex; gap: var(--e-2); }
+.cc-place > *, .cc-place button, .cc-place a, .cc-place input, .cc-place label, .cc-place select { pointer-events: auto; }
+.cc-haut-gauche { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); }
+.cc-haut-droite { top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); flex-direction: column; }
+.cc-bas-gauche { bottom: max(8px, env(safe-area-inset-bottom)); left: max(8px, env(safe-area-inset-left)); }
+.cc-bas { bottom: max(8px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); }
+.cc-colonne { display: flex; flex-direction: column; gap: var(--e-1); pointer-events: none; }
+.commandes-carte .bouton-icone, .commandes-carte .bouton { min-width: 44px; min-height: 44px; width: 44px; height: 44px; background: var(--surface); border: 1px solid var(--bord-fort); box-shadow: var(--ombre-flottant); }
+.commandes-carte .bouton { width: auto; }
+@media (max-width: 760px) { .cc-bas-gauche { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 4px); } }
+/* Full window (usePleinEcran sets `plein-fenetre` on body; the map's container wears `conteneur-carte`): it fills the window, between the panels (40) and the veil (50). */
+body.plein-fenetre .conteneur-carte { position: fixed; inset: 0; z-index: 45; width: auto; height: auto; max-height: none; border-radius: 0; }
 
 /* ---------- BandeauAnnulable (charte § 4, « Reversible notice ») ---------- */
 .bandeau-annulable { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-3); padding: var(--e-2) var(--e-3);

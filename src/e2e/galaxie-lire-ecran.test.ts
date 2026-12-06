@@ -93,10 +93,11 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     const t = await panneau.innerText();
     assert.match(t, /7 cases depuis Port-Sel/);
     await panneau.getByRole('button', { name: 'Trajet depuis ici' }).waitFor();
-    // the panel opens below the map
+    // at 390 px the panel is a sheet anchored at the bottom of the map container (CS-27), not a block under the map
     const bc = await page.locator('.gx-carte').boundingBox();
-    const bp = await panneau.boundingBox();
-    assert.ok(bp.y >= bc.y + bc.height - 2, 'panneau sous la carte');
+    const bp = await page.getByRole('complementary', { name: 'Système' }).boundingBox();
+    assert.ok(bp.y >= bc.y && bp.y + bp.height <= bc.y + bc.height + 1, 'le panneau flotte dans le conteneur de la carte');
+    assert.ok(bp.y + bp.height >= bc.y + bc.height - 16, 'la feuille est au bas de la carte');
     await hors(page, '390-panneau');
 
     // Calculer disabled while an end is missing
@@ -118,8 +119,7 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     assert.ok(!/Privée|Secret|MJ seul/.test(corps), 'aucune marque réservée au MJ');
     await hors(page, '390-fant');
 
-    // link
-    await (await montre(page, 'Vael')).click();
+    // link: Vael is still selected, its sheet floats at the bottom of the map and covers it (CS-27), so it is not pressed again
     await panneau.getByRole('button', { name: 'Copier le lien' }).click();
     await page.getByText('Lien copié').waitFor();
     const lien = (await page.evaluate(() => navigator.clipboard.readText())) as string;
@@ -220,6 +220,8 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     // hover tag with Vael as departure
     await (await montre(a.page, 'Vael')).click();
     await a.page.getByRole('button', { name: 'Trajet depuis ici' }).click();
+    // the anchored panel floats over the map (CS-27) and covers Hesper at 1280 px: close it before hovering
+    await a.page.getByRole('complementary', { name: 'Système' }).getByRole('button', { name: 'Fermer' }).click();
     await (await montre(a.page, 'Hesper')).hover();
     await a.page.getByRole('tooltip').filter({ hasText: 'Hesper · 6 cases' }).waitFor();
     await hors(a.page, 'bureau-survol');

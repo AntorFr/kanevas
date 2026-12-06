@@ -1,12 +1,14 @@
-import { Minus, Plus, ScanSearch } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as PointerReact } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as PointerReact, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { lire, useConnexionPerdue } from '../../../api';
 import { chargerModule } from '../../../wasm/charger';
-import { Alerte, Bouton, BoutonIcone, Case, useToasts } from '../../../ui';
+import { Alerte, Bouton, Case, useToasts } from '../../../ui';
+import { ColonneZoom, CommandesCarte } from '../../../ui/commandes-carte';
+import { hauteurPage } from '../../../ui/plein-ecran';
+import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser';
-import { reperesDHeure, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, dimensionsCorps, disposer, orbitesAstres, placeApresPas, placeDepuisPoint, COTE_COURONNE_PX, PORTEE_COURONNE, queueDeComete, queuesComete, RAYON_MIN_PX, RAYON_TETE_MIN_PX, rayonOrbite, trajectoireDeComete, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
+import { reperesDHeure, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, dimensionsCorps, disposer, ecartsOrbites, orbitesAstres, placeApresPas, placeDepuisPoint, COTE_COURONNE_PX, PORTEE_COURONNE, queueDeComete, queuesComete, RAYON_MIN_PX, RAYON_TETE_MIN_PX, rayonOrbite, trajectoireDeComete, U, zoomMaxSysteme, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
 import { dessinerCeinture, dessinerFond, dessinerNuage, lireJetonsCiel } from './ciel-dessin';
 import { typeDeRoute, type FamilleRoute } from './type-route';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
@@ -19,8 +21,8 @@ import { modifierAstreSysteme } from './ecriture';
 import { estDisparue, libelleGenreElement, nomAstre, nomElement, nomFormation, placeAstre, placeElement, typeAstre } from './systeme-libelles';
 import type { AstreSysteme, InterieurSysteme, SortieSysteme } from './types';
 
-export const ZOOM_MIN = 0.5;
-export const ZOOM_MAX = 4;
+/** The fit of the whole system is the lowest zoom; the highest one is `zoomMaxSysteme` (AD-pleinecran-1). */
+export const ZOOM_MIN = 1;
 const PAS = 1.5;
 const POLICE = '12px';
 const HAUTEUR_ETIQUETTE = 15;
@@ -63,6 +65,10 @@ interface Props {
   /** The selected element (a key of `interieur.elements`) and its setter: the marks are buttons of the sky. */
   selectionElement?: string | null;
   onSelectionElement?: (cle: string | null) => void;
+  /** What floats over the map inside its container (panel, forms, dialogs): it follows the container into full screen (AD-pleinecran-2). */
+  children?: ReactNode;
+  /** Escape reached the container with no dialog open: true when the screen closed something (a panel, a form), so the page stays in full screen. */
+  surEchap?: () => boolean;
 }
 
 /** Under this width (px) of the sky, the labels of the elements show on selection only when the map holds more than `ELEMENTS_ETIQUETES`. */
@@ -81,9 +87,13 @@ type Provisoire = Record<string, { orbite: number | null; heure: number }>;
 /** The star of rank 0 has no place of its own: it is the centre. */
 const deplacable = (a: AstreSysteme | undefined): a is AstreSysteme => a !== undefined && !(a.genre === 'etoile' && a.etoile_rang === 0);
 
-export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement }: Props) {
+export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, children, surEchap }: Props) {
   const navigate = useNavigate();
   const racine = useRef<HTMLDivElement>(null);
+  const cadre = useRef<HTMLDivElement>(null);
+  const plein = usePleinEcran();
+  const [hauteur, setHauteur] = useState<number | undefined>(undefined);
+  const [relance, setRelance] = useState(0);
   const toile = useRef<HTMLCanvasElement>(null);
   // The starfield has a canvas of its own under the overlay: the map's pixels (a comet's tail read by a test) stay those of the bodies.
   const fondRef = useRef<HTMLCanvasElement>(null);
@@ -129,7 +139,7 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
       () => { if (vivant) setEtat('indisponible'); },
     );
     return () => { vivant = false; };
-  }, []);
+  }, [relance]);
 
   // The exits: a second read of the tool, under the same guards; a failure draws none (the map is not blocked by it).
   useEffect(() => {
@@ -162,6 +172,36 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
 
   const ajuste = dispo && taille.w > 0 ? Math.max(8, Math.min(taille.w, taille.h) / 2 - (dispo.transition > 0 && dispo.transition >= etendue ? RESERVE_TRANSITION_PX : 0)) / (etendue * 1.12) : 1;
   const echelle = ajuste * vue.zoom;
+  // The high bound grows with the window: the narrowest gap between two orbits, as fitted, fills it at the most (AD-pleinecran-1). One body: no range.
+  const zoomMax = useMemo(() => {
+    if (!dispo || taille.w === 0 || dispo.corps.length < 2) return ZOOM_MIN;
+    const ecarts = [...ecartsOrbites(dispo.corps).values()].filter((e) => e > 0);
+    if (ecarts.length === 0) return ZOOM_MIN;
+    return zoomMaxSysteme(Math.min(...ecarts) * ajuste, taille.w, taille.h);
+  }, [dispo, taille.w, taille.h, ajuste]);
+  const aVoir = interieur.astres.length > 0 || interieur.formations.length > 0 || (interieur.elements ?? []).length > 0;
+
+  // In the page the container takes the window below what precedes it (the header); in full screen the CSS takes over.
+  useEffect(() => {
+    if (plein.etat !== 'page') return;
+    const mesurer = () => {
+      const el = cadre.current;
+      if (!el) return;
+      const h = Math.round(hauteurPage(window.innerHeight, el.getBoundingClientRect().top + window.scrollY));
+      setHauteur((p) => (p === h ? p : h));
+    };
+    mesurer();
+    window.addEventListener('resize', mesurer);
+    return () => window.removeEventListener('resize', mesurer);
+  });
+  // Leaving full screen puts the focus back on its button.
+  const etatPrecedent = useRef(plein.etat);
+  useEffect(() => {
+    if (etatPrecedent.current !== 'page' && plein.etat === 'page') {
+      cadre.current?.querySelector<HTMLElement>('button[aria-label="Plein écran"]')?.focus();
+    }
+    etatPrecedent.current = plein.etat;
+  }, [plein.etat]);
   // Radius and sprite side in screen pixels: from the fit only, so a body keeps its size at every zoom (AD-echelle-1).
   const dims = useMemo(() => (dispo ? dimensionsCorps(dispo.corps, ajuste) : new Map<string, { rayon: number; cote: number }>()), [dispo, ajuste]);
   const dimDe = (cle: string) => dims.get(cle) ?? { rayon: RAYON_MIN_PX, cote: 2 * RAYON_MIN_PX };
@@ -434,16 +474,16 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
     return () => cancelAnimationFrame(image);
   });
 
-  // Gestures: drag moves the view, wheel and pinch zoom it between 0,5× and 4×.
+  // Gestures: drag moves the view, wheel and pinch zoom it between the fit (1) and `zoomMax`.
   const zoomer = useCallback((facteur: number, px?: number, py?: number) => {
     setVue((v) => {
-      const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, v.zoom * facteur));
+      const z = Math.min(zoomMax, Math.max(ZOOM_MIN, v.zoom * facteur));
       const k = z / v.zoom;
       const ox = (px ?? taille.w / 2) - taille.w / 2;
       const oy = (py ?? taille.h / 2) - taille.h / 2;
       return { zoom: z, dx: ox - (ox - v.dx) * k, dy: oy - (oy - v.dy) * k };
     });
-  }, [taille.w, taille.h]);
+  }, [taille.w, taille.h, zoomMax]);
   const recentrer = useCallback(() => setVue({ zoom: 1, dx: 0, dy: 0 }), []);
 
   useEffect(() => {
@@ -613,25 +653,42 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
     return () => { delete window.__carteSysteme; };
   });
 
-  if (etat === 'indisponible') {
-    return <Alerte>La carte ne peut pas s’afficher ici.</Alerte>;
-  }
-
-  // One ring per body, at its own orbit (a moon around its planet): AD-echelle-1.
   const anneaux = dispo ? orbitesAstres(dispo) : [];
   const [ccx, ccy] = ecran(0, 0);
+  const enPlein = plein.etat !== 'page';
 
-  return (
-    <div className="cs-carte">
-      <div className="cs-controles">
-        <Case etiquette="orbites" checked={orbites} onChange={(e) => setOrbites(e.target.checked)} />
-        <Case etiquette="heures" checked={heures} onChange={(e) => setHeures(e.target.checked)} />
-        <span className="cs-boutons">
-          <BoutonIcone etiquette="Zoom avant (+)" infobulle="+" icone={Plus} onClick={() => zoomer(PAS)} />
-          <BoutonIcone etiquette="Zoom arrière (−)" infobulle="−" icone={Minus} onClick={() => zoomer(1 / PAS)} />
-          <BoutonIcone etiquette="Recentrer" icone={ScanSearch} onClick={recentrer} />
-        </span>
-      </div>
+  const conteneur = (contenu: ReactNode) => (
+    <div
+      ref={cadre}
+      className="cs-carte conteneur-carte"
+      style={!enPlein && hauteur !== undefined ? { height: hauteur } : undefined}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && surEchap && !document.querySelector('[role="dialog"], [role="alertdialog"]') && surEchap()) e.preventDefault();
+      }}
+    >
+      {contenu}
+    </div>
+  );
+
+  if (etat === 'indisponible') {
+    return conteneur(
+      <>
+        <div className="cs-erreur">
+          <Alerte action={<Bouton petit onClick={() => { setEtat('chargement'); setRelance((n) => n + 1); }}>Réessayer</Bouton>}>La carte ne peut pas s’afficher ici.</Alerte>
+        </div>
+        <CommandesCarte
+          hautDroite={enPlein ? (
+            <ColonneZoom zoom={vue.zoom} zoomMin={ZOOM_MIN} zoomMax={zoomMax} pleinEcran sansZoom
+              onZoomAvant={() => undefined} onZoomArriere={() => undefined} onRecentrer={() => undefined} onPleinEcran={() => plein.basculer(cadre.current ?? undefined)} />
+          ) : undefined}
+        />
+        {children}
+      </>,
+    );
+  }
+
+  return conteneur(
+    <>
       <div
         ref={racine}
         className="cs-ciel"
@@ -718,13 +775,36 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
           </>
         )}
       </div>
-      {echecGeste && (
-        <div className="ed-echec cs-echec-geste">
-          <p className="echec" role="alert">{echecGeste.message}</p>
-          {echecGeste.recharger && <Bouton petit onClick={() => { void edition.recharger().then(() => setEchecGeste(undefined), () => undefined); }}>Recharger</Bouton>}
-        </div>
-      )}
-    </div>
+      <CommandesCarte
+        hautGauche={perdue && enPlein ? <p className="gx-perdue echec" role="status">Connexion perdue.</p> : undefined}
+        hautDroite={(
+          <ColonneZoom
+            zoom={vue.zoom}
+            zoomMin={ZOOM_MIN}
+            zoomMax={zoomMax}
+            pleinEcran={enPlein}
+            sansZoom={etat !== 'pret' || taille.w === 0 || !aVoir}
+            onZoomAvant={() => zoomer(PAS)}
+            onZoomArriere={() => zoomer(1 / PAS)}
+            onRecentrer={recentrer}
+            onPleinEcran={() => plein.basculer(cadre.current ?? undefined)}
+          />
+        )}
+        basGauche={(
+          <div className="cs-cases">
+            <Case etiquette="orbites" checked={orbites} onChange={(e) => setOrbites(e.target.checked)} />
+            <Case etiquette="heures" checked={heures} onChange={(e) => setHeures(e.target.checked)} />
+          </div>
+        )}
+        bas={echecGeste ? (
+          <div className="ed-echec cs-echec-geste">
+            <p className="echec" role="alert">{echecGeste.message}</p>
+            {echecGeste.recharger && <Bouton petit onClick={() => { void edition.recharger().then(() => setEchecGeste(undefined), () => undefined); }}>Recharger</Bouton>}
+          </div>
+        ) : undefined}
+      />
+      {children}
+    </>,
   );
 }
 

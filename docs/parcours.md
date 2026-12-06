@@ -1438,24 +1438,24 @@ the lore and finds Éneria's bodies at their places with their illustrations. *F
 
 ### P-27 — Read a system as a map (Antor, GM; Léa, Player — `kanevas-carte-rendu`)
 
-Antor opens Clyra from the galaxy: the map takes the whole window over a starfield (B-120). The star is a modest disc with its halo; the
+Antor opens Clyra from the galaxy: the map takes the whole window below the header over a starfield (B-120); he presses « Plein écran » to have the header and the sidebar covered too, zooms to a body with « + » or the wheel, and leaves with Escape, back at his scroll position (on a phone that refuses the API, the map takes the window by layout). The star is a modest disc with its halo; the
 bodies are at the scale of the orbits (B-113), each with its allure: a violet world with turquoise glow, a giant with its rings turned toward the
 sun, a belt as grains of rock, a nebula as a soft orange gas with asteroids; the sky behind is tinted by the system's veil and the twelve hours are marks on its rim. The names are there, never hidden by the corona. *Moment fort:* the
 comet of the system crosses the transition zone on a long ellipse, tail away from the star; he chooses it, its trajectory turns gold, its illustration
 and text open in the panel. A jump point shows an arrow, « 3 cases » and the colour of its route; he clicks it: the neighbour's portrait, « Enter the system ». Léa, on her
 phone, sees the same map with what she may read. *Failure path:* a setting the core does not render is named in the import report; a comet whose perihelion is missing or too large is drawn with a bounded perihelion, one on its star has its tail straight up, and none is ever hidden (no body has a secret); a hidden system is
-absent for Léa, and so are its name and its route; an invalid veil or a belt without rocks changes nothing but the tint and the grain count, with no error.
+absent for Léa, and so are its name and its route; an invalid veil or a belt without rocks changes nothing but the tint and the grain count, with no error; a map that does not load shows « La carte ne peut pas s'afficher ici. » and « Réessayer », and a lost connection shows « Connexion perdue. » on the map and disables the writes, as in P-28.
 
 ### P-28 — Cross the galaxy (Antor, GM; Léa, Player — `kanevas-carte-rendu`)
 
 The galaxy opens on the whole known zone, centred, with the names of the defined systems, differing in size and colour; the drawn stars show their class.
 In the map, Antor chooses « Zones » (« Par défaut », « Toutes », « Aucune ») and sees the Pirates zone in red, routes in the colour of their type; he types « Lyb » in the
 search and the map goes there. *Moment fort:* he double-clicks a system: it opens on its map; « Galaxy » brings him back to where he was. In « travel » mode he
-picks two systems and reads the duration by engine. Léa sees only what the GM lets her see (B-97); she opens a system's panel and reads its star, « Étoile de classe G — jaune », with no field to change. She too has « Zones », opens the map on the zones the GM marked to open with it, reads the legend of the four route types (no « MJ seul » line), and a click in the void of a zone selects nothing. *Failure path:* a hidden zone does not hide the routes that cross it from the list; no system → the empty sky says so; a zone block that does not arrive → « Impossible de charger une partie de la carte. ».
+picks two systems and reads the duration by engine. Léa sees only what the GM lets her see (B-97); *Plein écran* works as in P-27 of this feature (`kanevas-carte-rendu`, not the battlemap's), and « + » stops when a hexagon fills the window. She opens a system's panel and reads its star, « Étoile de classe G — jaune », with no field to change. She too has « Zones », opens the map on the zones the GM marked to open with it, reads the legend of the four route types (no « MJ seul » line), and a click in the void of a zone selects nothing. *Failure path:* a hidden zone does not hide the routes that cross it from the list; no system → the empty sky says so; a zone block that does not arrive → « Impossible de charger une partie de la carte. »; a map that does not load shows « La carte ne peut pas s'afficher ici. » and « Réessayer », with no full-screen button; a lost connection shows « Connexion perdue. » on the map and disables the writes.
 
 ### P-29 — Share a place (Léa, Player; Antor, GM — `kanevas-carte-rendu`)
 
-Antor copies the address of Clyra II and sends it to Léa, who opens it from the link: the system, the body chosen, the panel open. *Failure path:* an address toward a
+Antor copies the address of Clyra II and sends it to Léa, who opens it from the link: the system, the body chosen, the panel open, floating over the map (a bottom sheet on her phone); Escape closes it, the map stays where it is, and she can go to full screen and zoom on the body from there. *Failure path:* an address toward a
 secret body gives « Page introuvable. », byte for byte like an unknown one.
 
 ### P-30 — Prepare and correct the map (Antor, GM; his script)

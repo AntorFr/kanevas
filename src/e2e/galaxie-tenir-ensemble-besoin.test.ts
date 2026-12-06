@@ -209,6 +209,8 @@ test('P-18 étape 4 / E-21 : Antor place « Port Noir » (hexagone vide), trace 
   // tracer
   await page.getByRole('button', { name: 'Tracer une route' }).click();
   await page.getByText(rx("Touchez le système de départ, puis celui d'arrivée.")).waitFor();
+  // the panel of the system just placed floats over the map (CS-27) and covers Vael: it is closed before the route is traced
+  await page.getByRole('complementary', { name: 'Système' }).getByRole('button', { name: 'Fermer' }).click();
   await page.getByRole('button', { name: 'Port Noir' }).click();
   await page.getByRole('button', { name: 'Vael' }).click();
   await page.getByText('De Port Noir à Vael').waitFor();

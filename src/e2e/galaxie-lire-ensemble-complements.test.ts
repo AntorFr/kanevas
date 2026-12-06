@@ -219,22 +219,24 @@ test('E-21 : à 390 px la légende se replie dans un bouton « Légende » qui l
   await s.ctx.close();
 });
 
-test('E-21 : à 1280 px la carte est à gauche et, à droite (320 px), recherche, panneau du système et « Trajet » se suivent de haut en bas', opts, async () => {
+test('E-21 : à 1280 px la carte prend toute la largeur, le panneau du système flotte à droite (360 px) sans la rétrécir, recherche et « Trajet » se suivent sous la carte', opts, async () => {
   const m = await monde();
   const s = await session(m, 'lea', 1280, 800);
   const { page } = s;
   await ouvrir(page, m);
+  const avant = await page.locator('.gx-carte').boundingBox();
   await page.getByRole('button', { name: 'Vael' }).click();
   await page.getByRole('button', { name: 'Trajet depuis ici' }).waitFor();
-  const carte = await page.getByRole('img', { name: 'Carte de la galaxie' }).boundingBox();
+  const carte = await page.locator('.gx-carte').boundingBox();
+  const feuille = await page.getByRole('complementary', { name: 'Système' }).boundingBox();
   const recherche = await page.getByLabel('Rechercher un système').boundingBox();
-  const panneau = await page.getByRole('button', { name: 'Trajet depuis ici' }).boundingBox();
   const bloc = await trajetBloc(page).boundingBox();
-  assert.ok(recherche.x >= carte.x + carte.width - 1, 'la recherche est à droite de la carte');
-  assert.ok(panneau.x >= carte.x + carte.width - 1 && bloc.x >= carte.x + carte.width - 1);
-  assert.ok(recherche.y < panneau.y && panneau.y < bloc.y, 'ordre : recherche, panneau, trajet');
-  assert.ok(bloc.width >= 288 && bloc.width <= 321, `colonne d’environ 320 px, obtenu ${bloc.width}`);
-  assert.ok(carte.width > 600, `la carte prend le reste de la largeur, obtenu ${carte.width}`);
+  assert.equal(carte.width, avant.width, 'ouvrir le panneau ne change pas la largeur de la carte');
+  assert.ok(carte.width > 800, `la carte prend toute la largeur, obtenu ${carte.width}`);
+  assert.ok(feuille.x >= carte.x + carte.width / 2 && feuille.x + feuille.width <= carte.x + carte.width, 'le panneau est dans la moitié droite de la carte');
+  assert.ok(feuille.y >= carte.y && feuille.y + feuille.height <= carte.y + carte.height + 1, 'le panneau flotte dans le conteneur');
+  assert.ok(feuille.width >= 300 && feuille.width <= 361, `panneau d’environ 360 px, obtenu ${feuille.width}`);
+  assert.ok(recherche.y >= carte.y + carte.height - 1 && bloc.y > recherche.y, 'ordre : la carte, la recherche, puis le trajet');
   await page.screenshot({ path: '/tmp/shots/galaxie-bureau-1280.png' });
   await s.ctx.close();
 });

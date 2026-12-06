@@ -28,6 +28,8 @@ describe('E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joue
     return c;
   };
   const dialogueDe = async (page: Any, cle: string) => {
+    const fermer = page.locator('.panneau-lateral').getByRole('button', { name: 'Fermer' });
+    if (await fermer.count()) await fermer.click(); // the floating panel of the previous body may cover this one
     await page.locator(`.cs-corps[data-cle="${cle}"]`).click();
     const p = page.getByRole('region', { name: 'Corps sélectionné' });
     await p.waitFor();
