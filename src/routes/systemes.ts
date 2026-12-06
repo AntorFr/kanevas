@@ -8,6 +8,7 @@ import {
   listerSystemes,
   rattacherSysteme,
 } from '../services/systemes.js';
+import { activiteApiSysteme } from '../services/historique.js';
 import { lireSystemeComplet } from '../services/systemes-elements.js';
 import { reglerTypeSysteme, reglerTypeUnivers, typesDeLUnivers } from '../services/types-fiche.js';
 import { changerCleUnivers } from '../services/cles.js';
@@ -93,6 +94,10 @@ export function registerSystemesRoutes(app: FastifyInstance) {
       { type: q.type as string | undefined, curseur: q.curseur as string | undefined },
     );
   });
+
+  app.get('/api/systemes/:sid/activite-api', async (request) => ({
+    lignes: activiteApiSysteme(app.db, acteur(request), sid(request)),
+  }));
 
   app.get('/api/univers/:id/types', async (request) =>
     typesDeLUnivers(app.db, request.session!.id, idUnivers(request)),

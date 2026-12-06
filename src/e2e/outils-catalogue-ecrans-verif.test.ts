@@ -1,4 +1,4 @@
-// ecrans: acces-api, parametres, systeme
+// ecrans: acces-api, parametres, systeme, systeme-parametres
 // Feature-level browser tests of kanevas-outils-catalogue: E-20 (catalogue block, import dialog, « Voir les éléments »)
 // and E-18 (scope of a token), written from docs/ecrans.md and the feature's exit criterion. Stub world with the seed.
 // Screenshots: /tmp/cap-catalogue-verif (proofs of the moment, not committed).
@@ -49,8 +49,7 @@ describe('E-20 catalogue: écrans', { skip: skipBrowser, timeout: 600000 }, () =
     return { E: E.id as number, V: us.find((u) => u.nom === 'Univers voisin').id as number, S: E.systeme.id as number };
   }
   async function ouvrirOutilsSysteme(page: Any, S: number) {
-    await page.goto(`/systemes/${S}`);
-    await page.getByRole('tab', { name: /^Outils/ }).click();
+    await page.goto(`/systemes/${S}/parametres`);
     const carte = page.locator('section, article, div').filter({ hasText: 'Essai G' }).filter({ has: page.getByRole('button', { name: /Voir les éléments/ }) }).last();
     await carte.getByRole('button', { name: /Voir les éléments/ }).waitFor();
     return carte;
