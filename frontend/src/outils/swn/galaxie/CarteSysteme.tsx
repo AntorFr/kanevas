@@ -20,6 +20,7 @@ import { MarqueElement } from './MarqueElement';
 import { modifierAstreSysteme } from './ecriture';
 import { estDisparue, libelleGenreElement, nomAstre, nomElement, nomFormation, placeAstre, placeElement, typeAstre } from './systeme-libelles';
 import type { AstreSysteme, InterieurSysteme, SortieSysteme } from './types';
+import CartePortrait, { type PropsPortrait } from './CartePortrait';
 
 /** The fit of the whole system is the lowest zoom; the highest one is `zoomMaxSysteme` (AD-pleinecran-1). */
 export const ZOOM_MIN = 1;
@@ -87,7 +88,12 @@ type Provisoire = Record<string, { orbite: number | null; heure: number }>;
 /** The star of rank 0 has no place of its own: it is the centre. */
 const deplacable = (a: AstreSysteme | undefined): a is AstreSysteme => a !== undefined && !(a.genre === 'etoile' && a.etoile_rang === 0);
 
-export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, children, surEchap }: Props) {
+/** The map of a system, or with `portrait` its painted thumbnail (AD-rendu-4): no gesture, no control, no label, from the interior already read. */
+export default function CarteSysteme(props: Props | PropsPortrait) {
+  return 'portrait' in props ? <CartePortrait {...props} /> : <CarteSystemeComplete {...props} />;
+}
+
+function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, children, surEchap }: Props) {
   const navigate = useNavigate();
   const racine = useRef<HTMLDivElement>(null);
   const cadre = useRef<HTMLDivElement>(null);
