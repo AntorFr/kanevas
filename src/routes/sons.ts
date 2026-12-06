@@ -121,7 +121,7 @@ function filtresDeRequete(q: Record<string, unknown>): FiltresSons {
   return f;
 }
 
-/** A duration bound of the query, in seconds: a number from 0 to 86 400, else 422 `invalide` naming the field. */
+/** A duration bound of the query, in seconds: a number from 0 to 86 400, else 400 `invalide` naming the field. */
 function duree(v: unknown, nom: 'dureeMin' | 'dureeMax'): number | undefined {
   const t = texte(Array.isArray(v) ? v[0] : v, nom);
   if (t === undefined || t.trim() === '') return undefined;
