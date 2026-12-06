@@ -1747,7 +1747,7 @@ account may use it), the **types activated for the system**, then the section **
 
 ### P-40 — Walk a game system (GM of the system, reader, admin)
 
-Cast of the steps: Mira, GM of the system « CoF Mini » and of the universe « Éneria » that uses it; Léa, a player of « Éneria »; Antor, instance admin with no role on the system. « Accès par API » (step 2) and « Vos univers » (step 4) are built by `kanevas-espace-systeme-acces-api` and `kanevas-espace-systeme-univers`; the first slice's bar has neither.
+Cast of the steps: Mira, GM of the system « CoF Mini » and of the universe « Éneria » that uses it; Léa, a player of « Éneria »; Antor, instance admin with no role on the system. « Accès par API » (step 2) and « Vos univers » (step 4) are built by `kanevas-espace-systeme-acces-api` and `kanevas-espace-systeme-univers`; the first slice's bar had neither; « Vos univers » is built since `kanevas-espace-systeme-univers`, « Accès par API » is not yet.
 
 - **Step 1** — From « Systèmes de jeu » (outside link of the sidebar, unchanged), the account opens a system. It lands on the first activated type of the bar; with
   none, on the first entry it carries among « Paramètres », « Vos univers », « Membres » (E-15). The old addresses land by the same rule.

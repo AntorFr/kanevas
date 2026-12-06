@@ -1,10 +1,9 @@
-import { Copy, Dices, Feather, Library, Plus, UsersRound } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Copy, Feather, Library, Plus, UsersRound } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 import { useMoi, useUnivers } from '../cadre-contexte';
-import type { UniversListe } from '../types';
-import { Avatar, Bouton, BoutonIcone, ErreurChargement, PastilleRole, Sceau, useToasts } from '../ui';
-import { VisuelUnivers } from '../ui/dessins';
+import { Avatar, Bouton, BoutonIcone, ErreurChargement, useToasts } from '../ui';
+import { CarteUnivers } from '../ui/carte-univers';
 import type { Ecran } from '../registre';
 import './ecrans.css';
 import './accueil.css';
@@ -32,43 +31,6 @@ function SqueletteListe() {
         Chargement de vos univers…
       </p>
     </div>
-  );
-}
-
-/** One universe card (E-1): a drawn header, the name, the description, the system and the members. */
-function CarteUnivers({ u }: { u: UniversListe }) {
-  const membres = u.nbMembres ?? 0;
-  return (
-    <Link className="carte-dessin" to={`/univers/${u.cle ?? u.id}`}>
-      {/* The text comes first in the source (read first, the link's name starts with the universe); CSS puts the header on top. */}
-      <div className="pied-dessin">
-        <span className="lien-carte une-ligne nom-u" title={u.nom}>
-          {u.nom}
-        </span>
-        {u.description && <span className="desc-carte">{u.description}</span>}
-        <span className="meta-u">
-          {u.systeme ? (
-            <span className="sys-u" title={`Système de jeu : ${u.systeme.nom}`}>
-              <Dices size={14} strokeWidth={1.75} aria-hidden="true" />
-              <span className="t">{u.systeme.nom}</span>
-            </span>
-          ) : (
-            <span>Sans système de jeu</span>
-          )}
-          <span>
-            <UsersRound size={14} strokeWidth={1.75} aria-hidden="true" />
-            {membres} membre{membres > 1 ? 's' : ''}
-          </span>
-        </span>
-      </div>
-      <div className="entete-dessin tete-univers">
-        <VisuelUnivers nom={u.nom} />
-        <span className="pos-sceau">
-          <Sceau nom={u.nom} taille="moyen" />
-        </span>
-        <PastilleRole role={u.role} />
-      </div>
-    </Link>
   );
 }
 
