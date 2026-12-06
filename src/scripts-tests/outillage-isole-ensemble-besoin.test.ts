@@ -105,7 +105,10 @@ describe('outillage de test : une branche au manifeste différent de main', () =
     const apres = ['package.json', 'package-lock.json', 'scripts/rust-wasm.sh', 'scripts/copier-wasm.mjs'].map((f) => readFileSync(join(copie, f), 'utf8'));
     assert.deepEqual(apres, avant);
     assert.match(JSON.parse(avant[0]).dependencies.zod, /^\^4\.99\.0$/);
-    assert.equal(git('status', '--porcelain'), '');
+    // Only the judges themselves may differ from the commit: a proof plays those of `main` over a tree whose branch changed them.
+    const poses = liste(declarations().get('outillage') ?? '');
+    const sales = git('status', '--porcelain').split('\n').filter(Boolean).map((l) => l.replace(/^\s*\S+\s+/, ''));
+    assert.deepEqual(sales.filter((f) => !poses.includes(f)), []);
   });
 
   test('les_juges_poses_rendent_un_choix_valide_pour_ecrans_et_fiche_malgre_le_manifeste_different', () => {
