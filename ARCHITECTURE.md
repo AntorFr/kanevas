@@ -2559,7 +2559,7 @@ Slice of the epic after `-elements`. It details AD-153, AD-157 and AD-158 and ad
 
 ### Detail of `kanevas-suggestion-comptes` (suggesting accounts in the three add forms, B-156, P-42)
 
-**Built so far.** The `{univers}` and `{instance}` targets: `suggererComptes` still refuses `{systeme}` (« Cible de suggestion non prise en charge. »); `GET /api/univers/:id/comptes` (E-4) and `GET /api/instance/univers/:id/comptes` (E-5, admin only, behind `exigerAdmin` like the add route) exist, and `ChampCompte` is wired on E-4 and E-5: `ListeMembres` shows it when it receives the URL of its route, and E-5 holds the typed text in `Administration` (`saisie`) so it survives the change of universe. E-15's « MJ du système » tab is unchanged: its route and screen are the next slice of the epic.
+**Built so far.** The three targets, `{univers}`, `{instance}` and `{systeme}`: `GET /api/univers/:id/comptes` (E-4), `GET /api/instance/univers/:id/comptes` (E-5) and `GET /api/instance/systemes/:sid/comptes` (E-15; admin only, behind `exigerAdminDeSysteme`, the guard that `ajouterMJSysteme` shares, so a non-admin or an unknown system gets the same 404 as the add; the GMs of the system are excluded) exist, and `ChampCompte` is wired on E-4, E-5 and on the « MJ du système » tab (`ecrans/systeme/onglet-mj.tsx`). `ListeMembres` shows it when it receives the URL of its route, and E-5 holds the typed text in `Administration` (`saisie`) so it survives the change of universe. Nothing is left of the epic's slices.
 
 **Why.** The three « add by identifier » forms are blind: a typo is only found by the refusal. The suggestion needs one read of `comptes` that answers a prefix, and a rule on who may read it.
 
