@@ -299,3 +299,20 @@ test('/api/moi : mjQuelquePart vrai pour un MJ, faux pour un joueur', async () =
   assert.equal((await m.get(m.mira, '/api/moi')).json().mjQuelquePart, true);
   assert.equal((await m.get(m.lea, '/api/moi')).json().mjQuelquePart, false);
 });
+
+test('B-122 : importer deux fois est sans effet — 200 inchange:true, la ligne de bibliothèque intacte, rien dupliqué', async () => {
+  const m = await monter();
+  const s = await m.deposer(m.lame, 'Taverne');
+  const url = `/api/univers/${m.essai}/sons/${s.cle}/importer`;
+  const un = await m.json(m.antor, 'POST', url, { visibilite: 'joueurs' });
+  assert.equal(un.statusCode, 200, un.body);
+  assert.equal(un.json().inchange, false);
+  await m.json(m.antor, 'PATCH', `/api/univers/${m.essai}/sons/${s.cle}/bibliotheque`, { notes: 'MES-NOTES' });
+  const avant = m.app.db.prepare('SELECT * FROM sons_bibliotheques WHERE univers_id = ?').all(m.essai);
+  const deux = await m.json(m.antor, 'POST', url, { visibilite: 'mj' });
+  assert.equal(deux.statusCode, 200, deux.body);
+  assert.equal(deux.json().inchange, true);
+  assert.equal(deux.json().cle, s.cle);
+  assert.deepEqual(m.app.db.prepare('SELECT * FROM sons_bibliotheques WHERE univers_id = ?').all(m.essai), avant);
+  assert.equal(m.fichiers(), 1);
+});
