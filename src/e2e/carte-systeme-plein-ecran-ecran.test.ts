@@ -270,6 +270,10 @@ describe('E-23 la carte d’un système remplit la fenêtre, passe en plein écr
       await page.keyboard.press('Escape');
       await dlg.first().waitFor({ state: 'detached' });
       assert.equal(await bouton(page, 'Quitter le plein écran').count(), 1, 'Échap n’a fermé que la boîte : le plein écran demeure');
+      assert.equal(await page.locator('aside.panneau-lateral').count(), 1, 'Échap n’a pas fermé le panneau non plus');
+      await page.keyboard.press('Escape');
+      await page.locator('aside.panneau-lateral').waitFor({ state: 'detached' });
+      assert.equal(await bouton(page, 'Quitter le plein écran').count(), 1, 'le panneau se ferme d’abord');
       await page.keyboard.press('Escape');
       await bouton(page, 'Plein écran').waitFor();
       await ctx.close();
