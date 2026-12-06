@@ -143,7 +143,11 @@ test('B-123 : un MJ qui ne voit pas le son identique le dépose sans le savoir �
 
 test('B-130 : un MJ qui ne voit pas un son ne peut pas l’importer — la réponse est celle d’une clé inconnue, octet pour octet', async () => {
   const m = await monter();
-  const cle = (await m.brut(m.antor, 'POST', `${m.baseU}?nom=Secret&type=musique`, audio(600, 6))).json().cle as string;
+  const dep = (await m.brut(m.antor, 'POST', `${m.baseU}?nom=Secret&type=musique`, audio(600, 6))).json() as { cle: string; version: number };
+  const cle = dep.cle;
+  // Rule 3 of the global library: a public sound is seen by any GM, so only a private one stays hidden from a stranger.
+  const prive = await m.app.inject({ method: 'PATCH', url: `${m.baseU}/${cle}`, headers: m.antor, payload: { version: dep.version, prive: true } as object });
+  assert.equal(prive.statusCode, 200, prive.body);
   const cree = await m.app.inject({ method: 'POST', url: '/api/univers', headers: m.lea, payload: { nom: 'Cave de Léa' } as object });
   const sien = (cree.json().id ?? cree.json().univers?.id) as number;
   const cache = await m.app.inject({ method: 'POST', url: `/api/univers/${sien}/sons/${cle}/importer`, headers: m.lea });
