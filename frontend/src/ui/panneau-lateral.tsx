@@ -40,7 +40,11 @@ export function PanneauLateral({
     };
   }, []);
   return (
-    <aside ref={racine} tabIndex={-1} className={`panneau-lateral${ancre ? ' ancre' : ''}${classe ? ` ${classe}` : ''}`} aria-label={nom} onKeyDown={(e) => e.key === 'Escape' && echap && onFermer()}>
+    <aside ref={racine} tabIndex={-1} className={`panneau-lateral${ancre ? ' ancre' : ''}${classe ? ` ${classe}` : ''}`} aria-label={nom} onKeyDown={(e) => {
+        // A dialog opened from the panel (even mounted elsewhere) takes the Escape: it closes alone, the panel stays.
+        const dansBoite = e.target instanceof Element && e.target.closest('[role="dialog"], [role="alertdialog"]') !== null;
+        if (e.key === 'Escape' && echap && !dansBoite) onFermer();
+      }}>
       <div className="panneau-lateral-tete">
         <span className="panneau-lateral-libelle"><Icone size={14} strokeWidth={1.75} aria-hidden="true" />{libelle}</span>
         <button type="button" className="bouton-icone" aria-label="Fermer" title="Fermer" onClick={onFermer}>
