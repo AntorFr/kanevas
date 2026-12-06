@@ -175,6 +175,7 @@ test('joueur (MJ nulle part) : pas d’entrée « Sonothèque », /sons et /sons
 });
 
 test('E-33 à 390 px : la liste tient sur une colonne et « Importer dans… » reste sur la ligne', opts, async () => {
+  await deposer(antor, lame, 'Chant très long des marais brumeux au crépuscule', 3);
   await antor.setViewportSize({ width: 390, height: 800 });
   await antor.goto('/sons');
   await antor.getByRole('heading', { name: 'Sonothèque', level: 1 }).waitFor();
@@ -183,6 +184,10 @@ test('E-33 à 390 px : la liste tient sur une colonne et « Importer dans… » 
   const box = await b.boundingBox();
   assert.ok(box && box.x >= 0 && box.x + box.width <= 390, JSON.stringify(box));
   assert.ok(await antor.evaluate(() => document.documentElement.scrollWidth <= 390));
+  const droites = await antor.getByRole('button', { name: /^Importer .* dans/ }).evaluateAll((els) =>
+    els.map((e) => Math.round(e.getBoundingClientRect().right)));
+  assert.ok(droites.length >= 2, JSON.stringify(droites));
+  assert.equal(new Set(droites).size, 1, `bouton « Importer dans… » à droite de chaque rangée : ${JSON.stringify(droites)}`);
   await antor.screenshot({ path: '/tmp/e33-390.png' });
   await antor.setViewportSize({ width: 1280, height: 800 });
 });
