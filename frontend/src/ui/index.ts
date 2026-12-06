@@ -40,3 +40,4 @@ export * from './valeur-copiable';
 export * from './ligne-historique';
 export * from './comparaison';
 export * from './ligne-son';
+export * from './ligne-choix';

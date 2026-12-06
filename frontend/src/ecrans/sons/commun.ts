@@ -30,6 +30,15 @@ export interface Son {
   notesHtml: string;
   /** The Notes source: a GM in his own library only. */
   notes?: string;
+  /** Global library only (`/api/sons/:cle`): the libraries the account writes that hold the sound. */
+  dejaDans?: BibliothequeEcrite[];
+}
+
+/** A library the account writes (a universe or a system) that holds a sound. */
+export interface BibliothequeEcrite {
+  id: number;
+  nom: string;
+  systeme: boolean;
 }
 
 export interface CategorieSon {
