@@ -82,3 +82,7 @@
 .liste-elements .ligne-liee { padding: 0 var(--e-3); }
 .liste-elements .chevron-ligne { margin-left: auto; color: var(--texte-3); }
 .liste-elements .jeton { background: none; padding-inline: 0; }
+
+/* E-15 « Paramètres »: a titled block (types, tools), the responsible line apart. */
+.bloc-param { margin-top: var(--e-6); }
+.bloc-param > h2 { font: 500 var(--t-22)/1.25 var(--police-titre); margin-bottom: var(--e-2); }
