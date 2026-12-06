@@ -22,7 +22,7 @@ export interface ActeurInstance {
 }
 
 /** A non-admin gets "not found", as for an unknown resource (AD-87). */
-function exigerAdmin(acteur: ActeurInstance): void {
+export function exigerAdmin(acteur: ActeurInstance): void {
   if (acteur.admin !== true) throw introuvable();
 }
 
@@ -41,7 +41,7 @@ export function listerUniversInstance(
   return rows.map((r) => ({ id: r.id, nom: r.nom, nbMembres: r.n }));
 }
 
-function exigerUnivers(db: Db, universId: number): void {
+export function exigerUnivers(db: Db, universId: number): void {
   if (!db.prepare('SELECT 1 FROM univers WHERE id = ? AND espace_systeme_id IS NULL').get(universId)) throw introuvable();
 }
 

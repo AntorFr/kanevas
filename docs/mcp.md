@@ -32,8 +32,8 @@ The tools of a game-system module ride the same door (AD-outils-5): where the mo
 system has it, `swn_lire_systeme` (read) and, with an `ecriture` token of a GM, the nine write tools of the system map
 (`swn_placer_astre`, `swn_deplacer_astre`, `swn_completer_astre`, `swn_tracer_formation`, `swn_ancrer_systeme`,
 `swn_placer_element`, `swn_completer_element`, `swn_masquer_systeme`, `swn_retirer`) — the same objects as the assistant's,
-fed by `catalogueDe`; a player's token reads only (`swn_lire_systeme`). `swn_galaxie_trajet` stays the assistant's. Today the
-module is active only under `KANEVAS_STUB=1` / `NODE_ENV=test`.
+fed by `catalogueDe`; a player's token reads only (`swn_lire_systeme`). `swn_galaxie_trajet` stays the assistant's. The
+module is active in every deployment (AD-modules-production-1).
 
 The elements of the universe's game system (AD-159 of the `kanevas-systemes-jeu` table of `ARCHITECTURE.md`, « MCP door and assistant »: not the battle map's live stream): when the universe has an attached system and the token has a
 level on it, `systeme_chercher`, `systeme_lire_fiche`, `systeme_lire_section` (any level of token, provided it has a row for the system: a token made with `systemes:[{id, niveau}]`, AD-155), and with an `ecriture` token of a GM of the system

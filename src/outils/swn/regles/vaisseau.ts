@@ -393,7 +393,10 @@ export function calculer(
     } else if (e.effet === 'blindage_renforce' && !blindageVu) {
       blindageVu = true
       blindage = (e.valeur ?? 0) + reparation
-      ajustes.set(i, { armure: blindage })
+      // AD-blindage-1: the cost of the effect, paid once per design like its armour; the mass before the optimised holds step.
+      puissanceLibre -= 1
+      masseLibre -= 1
+      ajustes.set(i, { armure: blindage, puissance: 1, masse: 1 })
     }
   })
   // W-2, last mass step: the optimised holds act once, on the final free mass; a free mass of 0 or below is unchanged.

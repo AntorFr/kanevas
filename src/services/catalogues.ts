@@ -157,7 +157,7 @@ function importCatalogue(db: Db, acteur: Acteur, cible: CibleOutils, cle: string
         if (seen.has(itemKey)) { reject(nature.nom, itemKey, 'cle', 'clé en double dans le fichier'); continue; }
         seen.add(itemKey);
         const { cle: _cle, ...fields } = item as Record<string, unknown>;
-        const parsed = nature.schema.safeParse(fields);
+        const parsed = nature.schema.safeParse(catalogue.preparer?.(nature.nom, fields) ?? fields);
         if (!parsed.success) {
           const issue = parsed.error.issues[0]!;
           const champ = issue.code === 'unrecognized_keys' ? issue.keys[0]! : issue.path.map(String).join('.');

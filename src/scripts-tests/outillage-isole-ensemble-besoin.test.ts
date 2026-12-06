@@ -53,7 +53,7 @@ describe('outillage de test : ce que .sdlc.yaml déclare', () => {
     assert.doesNotMatch(d.get('ecrans') ?? '', /npm/);
     assert.doesNotMatch(d.get('rejouer') ?? '', /npm/);
     assert.ok((d.get('ecrans') ?? '').indexOf('{base}') < (d.get('ecrans') ?? '').indexOf('--installe'));
-    assert.equal(d.get('rejouer'), 'node scripts/rejouer-tests.mjs {tests} --installe');
+    assert.equal(d.get('rejouer'), 'node scripts/rejouer-tests.mjs --rapport resultats.tap {tests} --installe');
   });
 
   test('les_cles_non_concernees_restent_celles_dhier', () => {

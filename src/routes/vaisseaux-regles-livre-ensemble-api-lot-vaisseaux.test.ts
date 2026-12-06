@@ -70,8 +70,8 @@ const catalogue = (version = 'livre-1', surcharge: Any = {}): Any => ({
   modifications: [
     { cle: 'optimise-l', nom: 'Optimise L', ...mod, effet: 'soutes_optimisees_livre' },
     { cle: 'optimise-l2', nom: 'Optimise L2', ...mod, effet: 'soutes_optimisees_livre' },
-    { cle: 'blindage-l', nom: 'Blindage L', ...mod, effet: 'blindage_renforce', valeur: 2 },
-    { cle: 'blindage-0', nom: 'Blindage 0', ...mod, effet: 'blindage_renforce', valeur: 0 },
+    { cle: 'blindage-l', nom: 'Blindage L', ...mod, puissance: 0, masse: 0, effet: 'blindage_renforce', valeur: 2 },
+    { cle: 'blindage-0', nom: 'Blindage 0', ...mod, puissance: 0, masse: 0, effet: 'blindage_renforce', valeur: 0 },
     ...['laser-z', 'canon-z', 'canon-p', 'laser-u', 'canon-m', 'canon-q'].map((a) => ({ cle: `montage-${a}`, nom: `Montage ${a}`, ...mod, effet: 'montages_specialises', vise: { nature: 'armes', cle: a } })),
     { cle: 'surcharge-l', nom: 'Surcharge L', ...el, limite: 3, effet: 'surcharge_cumulable', effet_pct: 50, vise: { nature: 'armes', cle: 'laser-z' } },
     { cle: 'surcharge-q', nom: 'Surcharge Q', ...el, limite: 3, effet: 'surcharge_cumulable', effet_pct: 50, vise: { nature: 'armes', cle: 'canon-q' } },
@@ -285,7 +285,7 @@ describe('B-87 import : refus avec leur champ, le reste passe', () => {
 
   it('blindage renforcé : valeur 0 et 9 passent ; 10, −1, 1,5, absente refusées (champ valeur) ; limite 2 refusée (champ limite)', async () => {
     const m = await monde(false);
-    const b = { ...mod, effet: 'blindage_renforce' };
+    const b = { ...mod, puissance: 0, masse: 0, effet: 'blindage_renforce' };
     const cat = catalogue('b-1', { modifications: [
       { cle: 'b-0', nom: 'B 0', ...b, valeur: 0 },
       { cle: 'b-9', nom: 'B 9', ...b, valeur: 9 },
@@ -338,7 +338,7 @@ describe('B-87 import : refus avec leur champ, le reste passe', () => {
   it('les quatre anciens codes sont un effet inconnu (champ effet) ; le reste du fichier passe', async () => {
     const m = await monde(false);
     const cat = catalogue('a-1', { modifications: [
-      { cle: 'bon', nom: 'Bon', ...mod, effet: 'blindage_renforce', valeur: 1 },
+      { cle: 'bon', nom: 'Bon', ...mod, puissance: 0, masse: 0, effet: 'blindage_renforce', valeur: 1 },
       { cle: 'vieux-1', nom: 'Vieux 1', ...mod, effet: 'soutes_optimisees', effet_pct: 10 },
       { cle: 'vieux-2', nom: 'Vieux 2', ...el, effet: 'armure_par_classe' },
       { cle: 'vieux-3', nom: 'Vieux 3', ...mod, effet: 'montage_specialise', valeur: 1 },
@@ -374,7 +374,7 @@ describe('B-87 import : refus avec leur champ, le reste passe', () => {
       assert.equal(bis.json.natures[n].ajoutes, 0, n);
       assert.equal(bis.json.natures[n].modifies, 0, n);
     }
-    const retire = await importer(m, catalogue('imp-3', { modifications: [{ cle: 'blindage-l', nom: 'Blindage L', ...mod, effet: 'blindage_renforce', valeur: 3 }] }));
+    const retire = await importer(m, catalogue('imp-3', { modifications: [{ cle: 'blindage-l', nom: 'Blindage L', ...mod, puissance: 0, masse: 0, effet: 'blindage_renforce', valeur: 3 }] }));
     assert.equal(retire.json.natures.modifications.modifies, 1);
     assert.equal((await lire('blindage-l')).donnees.valeur, 3);
   });

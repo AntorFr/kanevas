@@ -59,7 +59,7 @@ have it (sheet, map and, since `kanevas-import`, search E-17).
 | **E-2 Create a universe** | E-1 | name, description; the creator becomes GM | P-1 |
 | **E-3 Universe overview** | E-1; universe selector; E-5 (admin who has become a member) | active campaigns (*`kanevas-scenarios`*: « Campagnes en cours », the adventures), latest reports, preparation (GM), visible maps | P-2, P-3, P-4, P-6 |
 | **E-4 Members** | « Univers » navigation (GM) | list, add by username, change role, remove | P-2 |
-| **E-5 Administration** | navigation (instance admin) | list the instance's universes, manage their members — never their content; set the assistant token (B-51) *(`kanevas-synchro`: see all API tokens, change their accesses, revoke them, B-95)* | P-2, P-15, P-25 |
+| **E-5 Administration** | navigation (instance admin) | list the instance's universes, manage their members — never their content; set the assistant token (B-51), connect or disconnect the image engine *(`kanevas-connexion-codex`)* *(`kanevas-synchro`: see all API tokens, change their accesses, revoke them, B-95)* | P-2, P-15, P-25 |
 | **E-6 Campagne**, **E-7 Scénario** | *retired (`kanevas-scenarios-suivi`)* — an adventure is a sheet: its list is E-8 of the « Aventure » type, its page E-9, with the blocks « Préparation » and « Comptes-rendus » | — | — |
 | **E-8 Sheet list** | « Lore » navigation | sheets of one type that the account can read, in a grid of illustrated cards; search within that type; create (GM); *(kanevas-scenarios)* « Aventure » type: status badge and filter, status menu (GM), « Nouvelle aventure » with sub-type | P-3, P-6 |
 | **E-9 Sheet** | E-8; a token; a link; E-13 | read and write permitted sections; add, reorder, remove a section, set its audience, relate (GM); attach a file (both addition paths, AD-111), restrict a file to the GM (GM), remove a reference; set the subtype (GM); set, replace, remove the illustration (GM); Player mode toggle (GM). A session report opens here. ; *(kanevas-scenarios)* on an adventure: the status line and its menu (GM) | P-3 to P-7 |
@@ -116,7 +116,7 @@ E-16 live outside universes: their cells describe the role in a universe attache
 | E-2 | create | create | create |
 | E-3 | everything | no preparation or scenarios ; *(kanevas-scenarios)* « Campagnes en cours »: those he reads, with their status | — |
 | E-4 | everything | — | — (through E-5) |
-| E-5 | — | — | list universes and their members; add, change a role, remove a member; see assistant token status, connect or reconnect the subscription; *(kanevas-synchro)* set the maximum size of a map background (B-89); see all tokens, change their accesses and permissions, revoke them (B-95, B-jeton-2); *(kanevas-systemes-jeu)* list the systems (name, universes, number of GMs) and open one on its « MJ du système » tab |
+| E-5 | — | — | list universes and their members; add, change a role, remove a member; see assistant token status, connect or reconnect the subscription; *(kanevas-synchro)* set the maximum size of a map background (B-89); see all tokens, change their accesses and permissions, revoke them (B-95, B-jeton-2); *(kanevas-suggestion-comptes, B-121)* suggest existing accounts in the selected universe's member field (the route is Admin's alone: a Player or GM gets « Page introuvable. », and the field is not theirs to see) ; *(kanevas-systemes-jeu)* list the systems (name, universes, number of GMs) and open one on its « MJ du système » tab |
 | E-6 | *retired (`kanevas-scenarios`)* | — | — |
 | E-7 | *retired (`kanevas-scenarios`)* | — | — |
 | E-8 | read, search, create; each sheet's thumbnail (its illustration, or the drawn fallback) ; *(kanevas-fiches-liees)* the mark on the thumbnail (Mort, Morte, Détruit, Détruite, Éteinte depending on the type), the type's filter (Vivants / Morts, Intacts / Détruits…) ; *(kanevas-scenarios)* for the « Aventure » type: the status badge, the « Statut » filter, the status menu on a card or a tree line (outside player mode), the creation form with sub-type suggestions and « Visible des joueurs » ; *(kanevas-fiche-mj-seul)* the « MJ seul » badge on a sheet players cannot see, the « Visibilité » filter | read, search; thumbnails of visible sheets ; *(kanevas-fiches-liees)* the « gone » mark and its filter, the same as the GM sees them (the « Marquer … » entry is on E-9 only, hidden from a player) ; *(kanevas-scenarios)* adventures: the status badge and the « Statut » filter; the status menu and « Nouvelle aventure » ; *(kanevas-fiche-mj-seul)* no « MJ seul » badge, no « Visibilité » filter (**hidden**) | — |
@@ -336,19 +336,28 @@ GM).
 | connexion perdue | the banner; « Ajouter », role change, « Retirer » disabled | — |
 | refus | for a Player: the « Membres » item is absent and its address shows « Page introuvable. » | « Mes univers » |
 | contenu long | 200 members: the list scrolls; the username is truncated with « … » and a tooltip | same |
+| suggestion (amended, B-156) | empty field: no panel; typing: the previous panel stays until the answer of the latest input arrives (an older answer is dropped), at most 8 rows, no sign of further matches (the GM keeps typing to narrow); no match, failed call or empty field: no panel and no message, the field stays free | ↓ / ↑, Enter, click, Esc; typing and « Ajouter » unchanged |
+| suggestion, connexion perdue | the field stays editable; the suggestion call fails silently, so no panel | typing; « Ajouter » disabled as above |
+| suggestion, identifiant long | a row truncates with « … » and a tooltip, like the member list | same |
 
 *Criterion.* Given Antor, sole GM of Lame d'Ébène, when he tries to remove Antor, he
 sees « Impossible : l'univers doit garder au moins un MJ. » and the list is unchanged.
 
-*(amended, `kanevas-suggestion-comptes`, B-121)* **Account suggestion.** The « Identifiant du compte » field of E-4, of E-5's member
+*(amended, `kanevas-suggestion-comptes`, B-156; built on E-4 and E-5 so far, E-15 follows in the next slice)* **Account suggestion.** The « Identifiant du compte » field of E-4, of E-5's member
 list (same component) and of E-15's « MJ du système » tab is a combobox: from the first character, a list under the field offers at most
 8 existing accounts whose identifier starts with the input (case-insensitive), alphabetical, without the target's current members;
 ↓ / ↑ move, Enter or a click picks (the field takes the identifier; Enter on no highlighted item still submits the typed text),
-Esc closes. No match: no list, no message. A failed suggestion call shows nothing and the field keeps working as a free field.
+Esc closes; no row is highlighted when the panel opens. The list is a listbox whose accessible name is « Comptes proposés » (`aria-label`). No match: no list, no message. A failed suggestion call shows nothing and the field keeps working as a free field.
 The row of an option is the identifier and nothing else. Same field, same words, in the three places.
 
-*Criterion.* Given the stub accounts `antor`, `lea`, `teo`, `mira` (`lea` already a player of Lame d'Ébène, `teo` in no universe), when Antor types « te » in E-4 he sees `teo` offered (and typing « le » offers nothing: `lea` is already a member), picks `teo`, the field
-reads `teo`, and « Ajouter » adds Téo; typing « zz » offers nothing and « Ajouter » answers « Ce compte ne s'est jamais connecté. »
+*Criteria, one per screen* (stub accounts `antor`, `lea`, `teo`, `mira`; `lea` is already a player of Lame d'Ébène, `teo` is in no universe and is no GM of any system):
+
+- **E-4 Members.** Antor types « te » in « Identifiant du compte » and sees `teo` offered (« le » offers nothing: `lea` is already a member); he picks `teo` with ↓ and Enter, the field reads `teo`, and « Ajouter » adds Téo with the role chosen. « zz » offers nothing and « Ajouter » answers « Ce compte ne s'est jamais connecté. »
+- **E-5 Administration.** The admin selects Lame d'Ébène, types « te » in the member list's field, sees `teo`, picks it with a click, and « Ajouter » adds Téo; « le » offers nothing there either.
+- **E-15 « MJ du système ».** The admin opens a system's GM list (the tab today; the « Membres » page once `kanevas-espace-systeme` has moved it), types « te », sees `teo`, picks it, and « Ajouter » designates Téo; the accounts already GMs of that system are never offered.
+- **Who gets the field's list.** A player of the universe has no E-4 form; an account that is not the instance admin has no E-5 and no GM list on E-15: nobody sees a list they could not use.
+
+*Where the field already exists.* The ARIA pattern (combobox input, `aria-activedescendant`, listbox below, ↑ ↓ Enter Esc) and the list's look are those of the sub-type field of E-9 (`frontend/src/ecrans/fiche/sous-type.tsx`, `ui/liste-liens`): the new field takes their keys, words and styles; it cannot be that component, which filters a local list and saves on Enter, while this one asks the server and only fills the field.
 
 ### E-8 Sheet list
 
@@ -492,6 +501,7 @@ and `/administration/univers/:id`.
 | connexion perdue | the banner; « Ajouter », role change and « Retirer » disabled; loaded lists remain | read |
 | refus | any account outside the group: « Page introuvable. » (the entry does not exist in its sidebar); a nonexistent universe: « Page introuvable. »; group removed when the session expires: « Page introuvable. » | « Mes univers » |
 | contenu long | 300 universes: « Charger la suite »; 200 members: the list scrolls; an 80-character name and a long username are truncated with « … » and a tooltip | same |
+| suggestion (amended, B-121) | the member list's field is the account field of E-4, calling the admin's route for the selected universe; same panel, same rows, same keys; the list never offers a member of the selected universe; changing the selected universe closes the panel and drops any pending answer (the typed text stays); while an answer is awaited, nothing is shown (no spinner; the previous panel stays until the new answer replaces it, and an answer older than the last keystroke is dropped); more than 8 matches: only the first 8, no count and no scrolling; a long identifier is truncated with « … » and its full text in the option's title, as in the member list; no universe selected: no field (the form needs one); no match, failed call, lost connection or empty field: no panel, no message; at 760 px and narrower, where « Ajouter » wraps under the fields, the panel opens in the flow (it pushes « Ajouter » down) and never covers it | ↓ / ↑, Enter, click, Esc; « Ajouter » unchanged |
 
 *Criteria.*
 - Given « Admin » (`parents` group), without a role in « Lame d'Ébène », when they open
@@ -506,6 +516,7 @@ and `/administration/univers/:id`.
 - Given Admin, a GM member of « Brume » (a universe the test creates; the seeded stub world has no « Brume »: use « Les Cendres de Vaëlis » there, where Admin is GM), when they open administration, « Brume » has an « Ouvrir » link leading to its overview, and « Lame d'Ébène » has none; if they remove themselves from « Brume » (sole member: refused for the last-GM reason), the link remains.
 - Given Admin and an account « nadia » that has never signed in, when they try to
   add it, they see « Ce compte ne s'est jamais connecté. ».
+- *(amended, `kanevas-suggestion-comptes`, B-121)* Given Admin, who has no role in « Lame d'Ébène » (members `antor`, `lea`), and the stub account `teo` in no universe, when they select « Lame d'Ébène » and type « te » in « Identifiant du compte », they see `teo` offered, pick it with the keyboard, the field reads `teo` and « Ajouter » adds Téo; typing « le » offers nothing (`lea` is a member); a Player who calls the admin's route gets « Page introuvable. ».
 
 ### Completion of `kanevas-recours-admin`
 
@@ -3383,6 +3394,74 @@ l'abonnement » button; status messages are in an `aria-live="polite"` region, e
 - Given the panel displayed, when the network is cut, « Connecter l'abonnement » (or « Reconnecter »), « Valider » and « Annuler » are disabled and the banner appears; when the network returns they reactivate.
 - Given Léa (outside the group), when she calls a panel route, she receives 404.
 
+## Screen details for `kanevas-connexion-codex`
+
+> **E-5** gets a second panel, nothing else (P-15 bis). Finished mockup: `docs/maquettes/e05-administration-codex.html`
+> (every state below). It reuses the panel, the buttons, the notices and the `aria-live` region of « Jeton de l'assistant » above:
+> no new component, no new token (design-system guardian verdict: 12 elements, all existing — `Panneau`, `Bouton`, `Alerte`, `Bandeau`, `Chargement`, `ValeurCopiable`; the address's and the code's own CSS is not copied from `jeton-assistant.tsx`). Common texts (loading, error, connection lost, refusal) are those of E-5.
+
+**Location.** A full-width « Moteur d'images » section **directly below** « Jeton de l'assistant » (above « Limites »), visible
+regardless of the universe selection, same addresses. The engine belongs to the instance. The panel **never** shows anything of
+`auth.json` (not its content, not a path, not an account).
+
+**What is seen.** Title; a status line: « Moteur connecté le 1 décembre 2026. » (the file's date) or « Moteur non connecté. »; the
+sentence below it: connected — « La génération d'images est disponible : « Génération » de la battle map et l'assistant. »; not
+connected — « Sans moteur, la génération d'images est absente. » (the criteria below play the stub with `KANEVAS_STUB_CODEX=connexion`, where the engine depends on the file like the real one); the « Connecter le moteur » button (« Reconnecter le moteur » once connected) and, once connected, « Déconnecter le moteur ».
+Clicking « Connecter » starts the session (AD-codex-3): the section shows « 1. Ouvrez cette adresse » with the address read only,
+« Ouvrir » (new tab, `rel="noopener noreferrer"`) and « Copier »; « 2. Saisissez ce code » with the code in a
+monospaced block, « Copier » beside it (both are `ValeurCopiable` without `secret`, 13 px, no variant; the confirmation is its toast, no second inline « Copiée. » zone); « Annuler »; and « En attente de votre connexion… » (`role="status"`) followed by « Cette
+connexion expire dans 15 minutes. Reste 14 min. » (rounded up, « Reste moins d'une minute. » below one, refreshed every second, not
+announced). There is **no field and no « Valider »**: the screen polls the session every 3 s and, when it is `connectee`, replaces
+the block with « Moteur connecté le … » in a `role="status"` region. Reloading the page restarts from the read state (no address, no code); the server's session lives until its
+expiry; a second « Connecter » replaces it, and the first tab then reads « La connexion a expiré. Recommencez. » at its next poll.
+« Déconnecter le moteur » opens a confirmation (inline, same pattern as « Révoquer le jeton » of E-5): « Déconnecter le moteur
+d'images ? La génération d'images sera indisponible jusqu'à une nouvelle connexion. » with « Déconnecter » and « Annuler »; while it runs « Déconnexion… ».
+
+| State | What is seen | Available actions |
+|---|---|---|
+| loading | « Chargement de l'état du moteur… » | — |
+| not connected | « Moteur non connecté. » + « Sans moteur, la génération d'images est absente. » | « Connecter le moteur » |
+| connected | « Moteur connecté le 1 décembre 2026. » + « La génération d'images est disponible : … » | « Reconnecter le moteur », « Déconnecter le moteur » |
+| starting | « Connexion en cours… » (button disabled, `aria-busy`); up to 30 s, then « startup error »; nothing can be cancelled in this state | none |
+| waiting | address, code, « En attente de votre connexion… », remaining time | « Ouvrir », « Copier » ×2, « Annuler » |
+| just connected | « Moteur connecté le … » (`role="status"`), address and code gone | « Reconnecter », « Déconnecter » |
+| failure | « La connexion n'a pas abouti. Recommencez. »; old state stays | « Connecter » (« Reconnecter » and « Déconnecter le moteur » if connected) |
+| expired | after 15 minutes, a replaced or unknown session, a restarted server: « La connexion a expiré. Recommencez. »; old state stays | same as failure |
+| startup error | « La connexion n'a pas pu démarrer. Réessayez. » (`codex` absent, nothing printed within 30 s, exit before the code); no detail | same as failure |
+| cancelled | « Annuler » stops the session; address and code go, the previous state (status line and sentence) is shown again, no message | same as failure |
+| poll error | a poll answering an error other than an expiry: address and code stay, « La connexion n'a pas pu être suivie. » under them; the next poll (3 s) clears it | « Annuler » |
+| confirming | confirmation text above | « Déconnecter », « Annuler » |
+| disconnecting | « Déconnexion… », buttons disabled | — |
+| disconnection failed | « La déconnexion n'a pas abouti. » + the state read afterwards | « Reconnecter le moteur », « Déconnecter le moteur » if still connected, else « Connecter le moteur » |
+| read error | « Impossible de charger l'état du moteur. » with « Réessayer »; the rest of the page stays usable | « Réessayer » |
+| connection lost | banner (the state shown may be stale until the network returns); « Connecter/Reconnecter », « Déconnecter » and « Annuler » disabled; the loaded state stays | read |
+| refusal | any account that is not the instance admin (GM or Player of a universe, or no role): the page is « Page introuvable. »; a panel route answers 404 | « Mes univers » |
+| long content | the address (more than 200 characters) or the code wraps in a scrolling area without widening the page; the date follows the interface language | same |
+
+**Keyboard and screen reader.** The panel is a titled `section`; opening the connection places focus on « Ouvrir »; on expiry,
+failure or cancellation focus returns to the « Connecter » button; after confirming, to the status line; status messages are in
+an `aria-live="polite"` region, except the remaining time; the code block is selectable text, read letter by letter (`aria-label`
+« Code : B O U C … »).
+
+**Needs.** No new `B-n`: this is the instance-level connection of the same kind as B-51 (the assistant's token), for the image engine of AD-88. Léa, in the criteria, is a Player of a universe and not the instance admin.
+
+**Elsewhere (E-14).** Réglages › « Outils » (E-14) lists « Génération » only while an engine exists (AD-88, decided at each read): connecting or
+disconnecting changes the list at the next load, with no restart. A GM sees « Génération » only while an engine exists; a Player does not open Réglages. Nothing else of E-14 or of the battle map changes.
+
+*Criteria.* (Under `KANEVAS_STUB=1` with `KANEVAS_STUB_CODEX=connexion`, AD-codex-5.)
+- Given Admin and a stub without an engine, when they open `/administration`, the panel says « Moteur non connecté. »; « Génération » is not listed in Réglages › « Outils » of a universe where `battlemap` is enabled.
+- Given the panel, when Admin clicks « Connecter le moteur », they see the address `https://auth.openai.com/codex/device`, the code, « En attente de votre connexion… » and no field; within a few seconds, with no gesture, « Moteur connecté le <date du jour>. » replaces the block.
+- Given the engine connected, « Génération » is listed in Réglages › « Outils » (no restart); after « Déconnecter le moteur » and its confirmation, the panel says « Moteur non connecté. » and « Génération » is gone.
+- Given a program that exits 1, that prints nothing, or whose address is outside `openai.com`/`chatgpt.com`: « La connexion n'a pas abouti. Recommencez. » / « La connexion n'a pas pu démarrer. Réessayez. »; the old state stays. Given the clock moved past 15 minutes: « La connexion a expiré. Recommencez. » and the program is stopped.
+- Given an open session, when Admin reloads, the panel shows the read state without an address or code; a second « Connecter » replaces the session and the first tab reads the expiry.
+- Given the panel displayed, when the network is cut, the buttons are disabled and the banner appears; when it returns they reactivate.
+- Given Léa (a Player, not the instance admin), every route of the panel answers 404 exactly like an unknown route.
+- Given « Connecter le moteur » just clicked, « Connexion en cours… » shows with the button disabled and no « Annuler »; given « Annuler » clicked while waiting, address and code go and the previous status line is shown again with no message.
+- Given a poll that answers an error while waiting, the address and the code stay with « La connexion n'a pas pu être suivie. », cleared by the next good poll; given a disconnection that fails, « La déconnexion n'a pas abouti. » shows and the state read afterwards is the one displayed; given a state read that fails, « Impossible de charger l'état du moteur. » with « Réessayer » shows and the rest of the page works.
+- Given a GM or a Player of a universe, or an account with no role, `/administration` reads « Page introuvable. ».
+- Given an address or a code of more than 200 characters, it wraps in a scrolling area and the page does not widen.
+- No response, log line or error of the routes contains anything of the program's output other than the address and the code of the start answer, nor anything of `auth.json`.
+
 ## Screen details for `kanevas-outils` (scope)
 
 > **Built so far (`kanevas-outils-cadre`):** the « Outils » tab of E-14 and E-15 without catalogue at that point (`kanevas-outils-catalogue` then adds « Importer un catalogue… » and « Voir les éléments »; « Supprimer les données de l'outil… » is added by `kanevas-outils-retrait`, below), the system's responsible and « Transférer la responsabilité », the sidebar's « Outils » section; E-21 (read side: see « What `kanevas-outils-galaxie-lire` builds of E-21 and E-10 » below), E-22 and removal are other slices and not built.
@@ -3761,13 +3840,13 @@ Criteria:
 
 **What `kanevas-outils-format-vaisseaux-regles-livre` changes of E-22** (B-87, `ARCHITECTURE.md` W-1 to W-7): **captions and the same display filter only — no new control, no new state (the one new case of an existing block is the repair skill below), no mockup frame**; it replaces the captions of the four effects of the previous slice. A catalogue that employs none renders as before.
 
-- *Modification row.* « soutes −10 % de masse libre, fret ×2 » (`soutes_optimisees_livre`), « armure +2 et réparation » (`blindage_renforce`, the value stated; the result block reads the sum with the repair skill she entered), « puissance et masse de l'arme visée ÷ 2 » (`montages_specialises`), « puissance de l'arme +50 % par installation » (`surcharge_cumulable`).
+- *Modification row.* « soutes −10 % de masse libre, fret ×2 » (`soutes_optimisees_livre`), « armure +2 et réparation, −1 puissance, −1 masse » (`blindage_renforce`, the value stated; the result block reads the sum with the repair skill she entered; the point of power and of mass is the effect's cost, AD-blindage-1), « puissance et masse de l'arme visée ÷ 2 » (`montages_specialises`), « puissance de l'arme +50 % par installation » (`surcharge_cumulable`).
 - *Target element (superseded by the « Visée » rows of « The complete designer », H-8: one target per installation, none stated by the catalogue).* For the four new effects, the « Élément visé » select serves the mounting and the overload (weapons) only; the two doublings of B-83 (« soutes doublées », « magasins doublés ») keep their select, their eligible lines, their empty state (« Aucun élément à viser dans cette conception. ») and the blocking alert. With no weapon in the design, the select of a mounting or an overload reads that same muted line and the same alert shows.
-- *Consequence line.* Under the targeted rows and the two untargeted ones, the muted line reads the server's `ajuste`, signed as the server sends it: mounting « masse +1, puissance +5 » (a laser of power 10, mass 1), overload « puissance +10 » (two installations at 50 % on that laser), reinforced armour « armure +5 » (value 2 and repair skill 3), optimised holds « masse −2 » (a free mass of 20); a free mass of 0 or below reads no `ajuste` line. A reinforced armour of value 0 reads « armure +0 et réparation » and its `ajuste` line follows the repair skill entered (nothing while it is 0).
+- *Consequence line.* Under the targeted rows and the two untargeted ones, the muted line reads the server's `ajuste`, signed as the server sends it: mounting « masse +1, puissance +5 » (a laser of power 10, mass 1), overload « puissance +10 » (two installations at 50 % on that laser), reinforced armour « masse +1, puissance +1, armure +5 » (value 2 and repair skill 3; the point of power and of mass are always there), optimised holds « masse −2 » (a free mass of 20); a free mass of 0 or below reads no `ajuste` line. A reinforced armour of value 0 reads « armure +0 et réparation, −1 puissance, −1 masse » and its `ajuste` line reads « masse +1, puissance +1 » plus the armour once the repair skill entered is above 0.
 - *Repair skill.* The block « Compétence de réparation » is also present as soon as a chosen element is a reinforced armour (`blindage_renforce`), prefilled with 0, same stepper, same read-only text for a reader who cannot write.
 - *Wording.* **Supersedes** the previous slice's captions of the four old effects (« soutes −10 % de masse », « armure +2 » by class, « emports ±1 », « puissance de l'arme +50 % » and « arrondi par installation » as it stood) and its « Wording » note on « emports »: only the captions of this paragraph are read; the mounting no longer says « emports ».
 - *Roles and states.* Unchanged: loading, error, offline, refusal, conflict, stale, removed element, read-only (the same captions as text, no control). **Long content**: the longest captions (« soutes −10 % de masse libre, fret ×2 », « puissance de l'arme +50 % par installation ») wrap inside the row, no horizontal scroll at 390 px.
-- *Import refusals (E-20).* The old codes read « effet inconnu : <code> »; new texts: « … champ `valeur` : nombre entier de 0 à 9 attendu. », « … champ `effet_pct` : paramètre réservé à son effet »; « … champ `limite` : limite 1 attendue » for the three effects other than the overload (optimised holds, reinforced armour, mounting), none for the overload. Also: « … champ `limite` : nombre entier de 1 ou plus attendu. » (overload). **Withdrawn by `kanevas-concepteur-vaisseaux` (H-8):** « … champ `vise` : élément visé exigé » (mounting, overload) and « … champ `vise` : paramètre réservé à son effet. » (a catalogue never states a target: `vise` is tolerated and ignored, never refused), and « … champ `limite` : limite 1 attendue » for the mounting (`montages_specialises` is repeatable: no limit imposed).
+- *Import refusals (E-20).* The old codes read « effet inconnu : <code> »; new texts: « … champ `valeur` : nombre entier de 0 à 9 attendu. », « … champ `effet_pct` : paramètre réservé à son effet »; « … champ `puissance` » or « … champ `masse` : paramètre réservé à son effet » on a reinforced armour row that carries a value other than 0 (AD-blindage-1); « … champ `limite` : limite 1 attendue » for the three effects other than the overload (optimised holds, reinforced armour, mounting), none for the overload. Also: « … champ `limite` : nombre entier de 1 ou plus attendu. » (overload). **Withdrawn by `kanevas-concepteur-vaisseaux` (H-8):** « … champ `vise` : élément visé exigé » (mounting, overload) and « … champ `vise` : paramètre réservé à son effet. » (a catalogue never states a target: `vise` is tolerated and ignored, never refused), and « … champ `limite` : limite 1 attendue » for the mounting (`montages_specialises` is repeatable: no limit imposed).
 - *Rule sheets (E-9).* The sheets state each rule in words (W-6), with no figure of a real game.
 
 ## What `kanevas-outils-retrait` builds (E-20 deletion dialog)

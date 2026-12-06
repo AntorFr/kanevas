@@ -9,7 +9,7 @@
 // Frégate R: class 2, cost 300 000, power 20, mass 20, armour 5. Laser Z: power 10, mass 1. Soute Z: mass 8, cargo 10.
 // B-87 légendes       : « soutes −10 % de masse libre, fret ×2 », « armure +2 et réparation », « puissance et masse de l'arme visée ÷ 2 », « puissance de l'arme +50 % par installation »
 // B-87 conséquences   : soutes sur coque nue « masse −2 » ; montage sur Laser Z « masse +1, puissance +5 » ; surcharge ×2 « puissance +10 » ;
-//                       blindage 2 + réparation 3 « armure +5 » ; bords : blindage de valeur 0 « armure +0 et réparation », sans ligne de conséquence à réparation 0 ;
+//                       blindage 2 + réparation 3 « armure +5 » ; bords : blindage de valeur 0 « armure +0 et réparation », ligne « masse +1, puissance +1 » même à réparation 0 ;
 //                       masse libre négative : aucune ligne « masse − »
 // B-87 réparation     : le bloc « Compétence de réparation » apparaît dès qu'un blindage renforcé est choisi, prérempli à 0, et le résultat lit armure 5 → 7 puis 10 à 3
 // B-87 élément visé   : montage et surcharge → les armes seulement ; sans arme : « Aucun élément à viser dans cette conception. » et alerte bloquante
@@ -34,8 +34,8 @@ const catalogue = () => ({
   armes: [{ cle: 'laser-z', nom: 'Laser Z', ...el, puissance: 10, masse: 1, emport: 1, munitions: 0, cout_munition: 0 }],
   modifications: [
     { cle: 'optimise-z', nom: 'Optimise Z', ...el, limite: 1, effet: 'soutes_optimisees_livre' },
-    { cle: 'blindage-z', nom: 'Blindage Z', ...el, limite: 1, effet: 'blindage_renforce', valeur: 2 },
-    { cle: 'blindage-0', nom: 'Plaque nulle', ...el, limite: 1, effet: 'blindage_renforce', valeur: 0 },
+    { cle: 'blindage-z', nom: 'Blindage Z', ...el, puissance: 0, masse: 0, limite: 1, effet: 'blindage_renforce', valeur: 2 },
+    { cle: 'blindage-0', nom: 'Plaque nulle', ...el, puissance: 0, masse: 0, limite: 1, effet: 'blindage_renforce', valeur: 0 },
     { cle: 'montage-z', nom: 'Montage Z', ...el, limite: 1, effet: 'montages_specialises', vise: cible },
     { cle: 'surcharge-z', nom: 'Surcharge Z', ...el, limite: 2, effet: 'surcharge_cumulable', effet_pct: 50, vise: cible },
   ],
@@ -129,12 +129,12 @@ describe('B-87 · E-22 : légendes des quatre règles du livre et ligne de cons�
     await attendreTexte(c, /puissance \+10/);
     await m.poser(m.etoile, { coque: 'fregate-r', choix: [l('modifications', 'blindage-z')], reparation: 3 });
     const d = await ouvrir(m, 'Léa', m.etoile);
-    await attendreTexte(d, /armure \+5/);
+    await attendreTexte(d, /masse \+1, puissance \+1, armure \+5/);
     await d.screenshot({ path: `${SHOTS}-consequences.png`, fullPage: true });
     assert.match(await resultats(d), /Armure\s*10/);
   });
 
-  it('bord : blindage de valeur 0 « armure +0 et réparation », sans ligne de conséquence tant que la réparation est 0', async () => {
+  it('bord : blindage de valeur 0 « armure +0 et réparation », ligne « masse +1, puissance +1 » même à réparation 0', async () => {
     const m = await monde(true);
     await m.poser(m.etoile, { coque: 'fregate-r', choix: [l('modifications', 'blindage-0')] });
     const a = await ouvrir(m, 'Léa', m.etoile);

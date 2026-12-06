@@ -47,7 +47,7 @@ test('0053 : montée depuis 0052, valeurs de la table reconstruite gardées, nou
   const avantK = db.prepare('SELECT * FROM swn_conceptions').get() as any;
   const avantV = versionsSource(db, 1);
 
-  assert.deepEqual(migrate(db), [53, 54, 55, 56, 57, 58]);
+  assert.deepEqual(migrate(db), [53, 54, 55, 56, 57, 58, 59]);
   assert.deepEqual(db.pragma('foreign_key_check'), []);
 
   const apresA = db.prepare('SELECT * FROM swn_catalogue_amenagements ORDER BY cle').all() as any[];
