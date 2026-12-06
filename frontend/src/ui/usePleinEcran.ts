@@ -5,7 +5,7 @@ import { apresRefus, apresSortieNative, basculer, type EtatPlein } from './plein
 
 /** Class set on `body` while the container takes the window by layout (the CSS of the layer reads it). */
 export const CLASSE_FENETRE = 'plein-fenetre';
-/** Class set on `body` for the scroll lock, in every full-screen state. */
+/** Marker class set on `body` in every full-screen state; no CSS rule reads it (scroll is held by `plein-fenetre`, or by the browser in native mode). */
 export const CLASSE_VERROU = 'plein-verrou';
 
 /** What the controller needs of a full-screen target: the standard API and its `webkit` twin. */
