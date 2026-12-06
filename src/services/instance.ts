@@ -117,9 +117,14 @@ export function listerMJSysteme(db: Db, acteur: ActeurInstance, systemeId: numbe
   return listerMembresNoyau(db, espaceOuIntrouvable(db, systemeId));
 }
 
-export function ajouterMJSysteme(db: Db, acteur: ActeurInstance, systemeId: number, username: string): Membre {
+/** The guard of the add of a GM of a system, shared with the suggestion: admin, then the system's space id. */
+export function exigerAdminDeSysteme(db: Db, acteur: ActeurInstance, systemeId: number): number {
   exigerAdmin(acteur);
-  return ajouterMembreNoyau(db, espaceOuIntrouvable(db, systemeId), username, 'mj', {
+  return espaceOuIntrouvable(db, systemeId);
+}
+
+export function ajouterMJSysteme(db: Db, acteur: ActeurInstance, systemeId: number, username: string): Membre {
+  return ajouterMembreNoyau(db, exigerAdminDeSysteme(db, acteur, systemeId), username, 'mj', {
     jamaisConnecte: 'Aucun compte ne porte cet identifiant.',
     dejaMembre: 'Ce compte est déjà MJ de ce système.',
   });

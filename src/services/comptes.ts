@@ -1,7 +1,7 @@
 import type { Db } from '../db/db.js';
 import { invalide } from './erreurs.js';
 import { exigerMJ } from './droits.js';
-import { exigerAdmin, exigerUnivers } from './instance.js';
+import { exigerAdmin, exigerAdminDeSysteme, exigerUnivers } from './instance.js';
 import type { Acteur, Compte } from './types.js';
 
 interface CompteRow {
@@ -36,14 +36,14 @@ export function assurerCompte(db: Db, username: string): Compte {
   return trouverCompte(db, nom)!;
 }
 
-/** Where a suggestion is read: the target names the guard (AD-suggestion-comptes-1). `{univers}` and `{instance}` (the universe id, admin guard of `ajouterMembreInstance`) are wired. */
+/** Where a suggestion is read: the target names the guard (AD-suggestion-comptes-1). `{univers}`, `{instance}` (the universe id, admin guard of `ajouterMembreInstance`) and `{systeme}` (admin guard of `ajouterMJSysteme`) are wired. */
 export type CibleSuggestion = { univers: number } | { instance: number } | { systeme: number };
 
 const MAX_SUGGESTIONS = 8;
 
 /**
  * Usernames starting with `prefixe` (case-insensitive, LIKE wildcards literal), alphabetical, at
- * most 8, minus the members of the target's universe. Blank prefix: `[]` with no read. Same guard
+ * most 8, minus the members of the target's universe (the GMs of a system). Blank prefix: `[]` with no read. Same guard
  * as the add of a member (AD-suggestion-comptes-1, -2).
  */
 export function suggererComptes(
@@ -60,7 +60,10 @@ export function suggererComptes(
     universId = cible.instance;
     exigerAdmin({ compteId: acteur.compteId, admin: acteur.admin === true });
     exigerUnivers(db, universId);
-  } else throw invalide('Cible de suggestion non prise en charge.');
+  } else {
+    // The space of the system holds its GMs as `membres` (AD-152): same exclusion as for a universe.
+    universId = exigerAdminDeSysteme(db, { compteId: acteur.compteId, admin: acteur.admin === true }, cible.systeme);
+  }
   const debut = prefixe.trim();
   if (!debut) return [];
   const motif = debut.replace(/[\\%_]/g, (c) => `\\${c}`) + '%';
