@@ -336,7 +336,7 @@ export function ListeDesSons() {
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => changer({ ...filtres, depuis: e.target.value })}
           />
             <Champ
-              etiquette="Durée min (minutes)"
+              etiquette="Durée Min (minutes)"
               type="number"
               min={0}
               step="any"
@@ -346,7 +346,7 @@ export function ListeDesSons() {
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => changer({ ...filtres, dureeMin: e.target.value })}
             />
             <Champ
-              etiquette="Durée max (minutes)"
+              etiquette="Durée Max (minutes)"
               type="number"
               min={0}
               step="any"
