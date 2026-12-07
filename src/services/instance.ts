@@ -22,7 +22,7 @@ export interface ActeurInstance {
 }
 
 /** A non-admin gets "not found", as for an unknown resource (AD-87). */
-function exigerAdmin(acteur: ActeurInstance): void {
+export function exigerAdmin(acteur: ActeurInstance): void {
   if (acteur.admin !== true) throw introuvable();
 }
 
@@ -41,7 +41,7 @@ export function listerUniversInstance(
   return rows.map((r) => ({ id: r.id, nom: r.nom, nbMembres: r.n }));
 }
 
-function exigerUnivers(db: Db, universId: number): void {
+export function exigerUnivers(db: Db, universId: number): void {
   if (!db.prepare('SELECT 1 FROM univers WHERE id = ? AND espace_systeme_id IS NULL').get(universId)) throw introuvable();
 }
 
@@ -117,9 +117,14 @@ export function listerMJSysteme(db: Db, acteur: ActeurInstance, systemeId: numbe
   return listerMembresNoyau(db, espaceOuIntrouvable(db, systemeId));
 }
 
-export function ajouterMJSysteme(db: Db, acteur: ActeurInstance, systemeId: number, username: string): Membre {
+/** The guard of the add of a GM of a system, shared with the suggestion: admin, then the system's space id. */
+export function exigerAdminDeSysteme(db: Db, acteur: ActeurInstance, systemeId: number): number {
   exigerAdmin(acteur);
-  return ajouterMembreNoyau(db, espaceOuIntrouvable(db, systemeId), username, 'mj', {
+  return espaceOuIntrouvable(db, systemeId);
+}
+
+export function ajouterMJSysteme(db: Db, acteur: ActeurInstance, systemeId: number, username: string): Membre {
+  return ajouterMembreNoyau(db, exigerAdminDeSysteme(db, acteur, systemeId), username, 'mj', {
     jamaisConnecte: 'Aucun compte ne porte cet identifiant.',
     dejaMembre: 'Ce compte est déjà MJ de ce système.',
   });
