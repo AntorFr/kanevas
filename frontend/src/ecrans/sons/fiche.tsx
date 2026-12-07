@@ -412,8 +412,8 @@ export function FicheSon() {
             const l = lignesMesures(son);
             return (
               <>
-                {l.fichier.length > 0 && <p>{l.fichier.join(' · ')}</p>}
-                {l.sonie.length > 0 && <p>{l.sonie.join(' · ')}</p>}
+                {l.fichier.length > 0 && <p>{l.fichier.map((x, i) => <span key={x}>{i > 0 && ' · '}<span className="mesure">{x}</span></span>)}</p>}
+                {l.sonie.length > 0 && <p>{l.sonie.map((x, i) => <span key={x}>{i > 0 && ' · '}<span className="mesure">{x}</span></span>)}</p>}
                 {l.gain && <p className="son-note">{l.gain}</p>}
                 {l.etat && <p className="son-note" role="status">{l.etat}</p>}
               </>

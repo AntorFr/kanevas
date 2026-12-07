@@ -24,6 +24,4 @@
 .son-note { color: var(--texte-3); font-size: var(--t-13); margin: 0; }
 
 .son-mesures p { margin: 0 0 var(--e-2); }
-.sons-duree { display: flex; gap: var(--e-2); border: 0; padding: 0; margin: 0; min-width: 0; }
-.sons-duree legend { color: var(--texte-3); font-size: var(--t-13); padding: 0; }
-.sons-duree .champ { min-width: 90px; }
+.son-mesures .mesure { white-space: nowrap; }

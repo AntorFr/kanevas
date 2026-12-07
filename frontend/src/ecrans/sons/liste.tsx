@@ -335,10 +335,8 @@ export function ListeDesSons() {
             erreur={depuisInvalide ? 'Date invalide' : undefined}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => changer({ ...filtres, depuis: e.target.value })}
           />
-          <fieldset className="sons-duree" aria-label="Durée">
-            <legend>Durée (minutes)</legend>
             <Champ
-              etiquette="Min"
+              etiquette="Durée min (minutes)"
               type="number"
               min={0}
               step="any"
@@ -348,7 +346,7 @@ export function ListeDesSons() {
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => changer({ ...filtres, dureeMin: e.target.value })}
             />
             <Champ
-              etiquette="Max"
+              etiquette="Durée max (minutes)"
               type="number"
               min={0}
               step="any"
@@ -357,7 +355,6 @@ export function ListeDesSons() {
               erreur={dureeInvalide ? 'Durée invalide' : undefined}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => changer({ ...filtres, dureeMax: e.target.value })}
             />
-          </fieldset>
         </div>
         {actifs.length > 0 && (
           <div className="sons-filtres-ligne" aria-label="Filtres actifs">
