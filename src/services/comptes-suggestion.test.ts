@@ -67,13 +67,15 @@ test('préfixe vide ou blanc : [] ; seul l’identifiant sort', () => {
   assert.deepEqual(Object.keys(premier), ['username']);
 });
 
-test('gardes : joueur refuse, étranger et id inconnu introuvable, cible système non branchée invalide', () => {
+test('gardes : joueur refuse, étranger et id inconnu introuvable, la cible système suit la garde de l’ajout d’un MJ de système', () => {
   const { db, antor, lea, u } = monde();
   const teo = assurerCompte(db, 'teo').id;
   assert.equal(err(() => suggererComptes(db, { compteId: lea }, { univers: u }, 'te')).code, 'refuse');
   assert.equal(err(() => suggererComptes(db, { compteId: teo }, { univers: u }, 'te')).code, 'introuvable');
   assert.equal(err(() => suggererComptes(db, { compteId: antor }, { univers: 9999 }, 'te')).code, 'introuvable');
-  assert.equal(err(() => suggererComptes(db, { compteId: antor }, { systeme: 1 }, 'te')).code, 'invalide');
+  // cible système : non-admin et id inconnu introuvable, comme ajouterMJSysteme
+  for (const a of [antor, lea, teo]) assert.equal(err(() => suggererComptes(db, { compteId: a }, { systeme: 1 }, 'te')).code, 'introuvable');
+  assert.equal(err(() => suggererComptes(db, { compteId: antor, admin: true }, { systeme: 9999 }, 'te')).code, 'introuvable');
 });
 
 test('cible instance : admin lit hors membres, tout autre acteur ou id inconnu introuvable, préfixe vide []', () => {

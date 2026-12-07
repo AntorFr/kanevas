@@ -182,6 +182,17 @@ export function registerInstanceRoutes(app: FastifyInstance) {
     listerMJSysteme(app.db, acteur(request), idDeChemin((request.params as { sid: string }).sid)),
   );
 
+  app.get('/api/instance/systemes/:sid/comptes', async (request) => {
+    const q = (request.query as { q?: unknown }).q;
+    const comptes = suggererComptes(
+      app.db,
+      acteur(request),
+      { systeme: idDeChemin((request.params as { sid: string }).sid) },
+      typeof q === 'string' ? q : '',
+    );
+    return { comptes };
+  });
+
   app.post('/api/instance/systemes/:sid/membres', async (request, reply) => {
     const sid = idDeChemin((request.params as { sid: string }).sid);
     const { username } = corpsAjout(request);
