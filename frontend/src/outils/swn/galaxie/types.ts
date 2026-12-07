@@ -56,7 +56,11 @@ export interface AstreSysteme {
   /** GM only. */
   version?: number;
 }
-export interface FicheLiee { id: number; titre: string }
+export interface FicheLiee {
+  id: number; titre: string;
+  /** Plain text, 280 characters at most, of the sheet's first section the reader reads (AD-apercus-1). */
+  resume?: string;
+}
 export interface FormationSysteme { cle: string; forme: 'anneau' | 'nuage'; nom: string | null; parametres: Record<string, unknown>; etoile_rang: number; version?: number; fiche?: FicheLiee | null;
   /** Plain text, for the writing GM only. */
   description?: string }

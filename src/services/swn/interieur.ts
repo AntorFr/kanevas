@@ -7,8 +7,9 @@ import { lirePlages } from '../../outils/swn/regles/forme.js';
 import type { Point } from '../../outils/swn/regles/hex.js';
 import { chargerModule } from '../../wasm/charger.js';
 import { introuvable } from '../erreurs.js';
+import { texteBrut } from '../markdown.js';
 import type { Acteur } from '../types.js';
-import { roleDe, sqlFicheLisible } from '../droits.js';
+import { roleDe, sqlFicheLisible, sqlSectionLisible } from '../droits.js';
 import { colonneReserve, estReserve, sqlElementLisible, systemeLisible } from './lisibilite.js';
 import { aspectLu, type AspectElement, type GenreElement } from './elements-aspect.js';
 import { galaxieLisible, zonesLisibles, type LigneGalaxie, type NiveauLecture } from './galaxies.js';
@@ -34,7 +35,12 @@ function leCoeur(): Coeur {
   return coeur;
 }
 
-export interface FicheLiee { id: number; titre: string }
+export interface FicheLiee {
+  id: number; titre: string;
+  /** At most 280 characters of plain text of the first section the reader reads (AD-apercus-1); absent when it has none. */
+  resume?: string;
+}
+export const RESUME_MAX = 280;
 export interface AstreVue {
   cle: string; genre: 'etoile' | 'planete' | 'lune' | 'comete'; parent_cle: string | null; etoile_rang: number; type: string;
   nom: string | null; orbite: number | null; heure: number; taille: number; aspect: Record<string, unknown>;
@@ -192,8 +198,16 @@ function fichesLisibles(db: Db, acteur: Acteur, universId: number, ids: (number 
   if (!role) return new Map();
   const lisible = sqlFicheLisible(role, acteur, 'f');
   const lignes = db.prepare(`SELECT f.id, f.titre FROM fiches f WHERE f.univers_id = ? AND f.id IN (${uniques.map(() => '?').join(',')})
-      ${lisible ? `AND ${lisible.sql}` : ''}`).all(universId, ...uniques, ...(lisible?.params ?? [])) as FicheLiee[];
-  return new Map(lignes.map((l) => [l.id, { id: l.id, titre: l.titre }]));
+      ${lisible ? `AND ${lisible.sql}` : ''}`).all(universId, ...uniques, ...(lisible?.params ?? [])) as { id: number; titre: string }[];
+  // The summary: `contenu_public` of the first section this reader reads (the same predicate as the sheet's), never `contenu`.
+  const sections = sqlSectionLisible(role, acteur, 's');
+  const lireSection = db.prepare(`SELECT s.contenu_public FROM sections s WHERE s.fiche_id = ? AND trim(s.contenu_public) <> ''
+      ${sections ? `AND ${sections.sql}` : ''} ORDER BY s.ordre LIMIT 1`);
+  return new Map(lignes.map((l) => {
+    const section = lireSection.get(l.id, ...(sections?.params ?? [])) as { contenu_public: string } | undefined;
+    const resume = section ? texteBrut(section.contenu_public, RESUME_MAX) : '';
+    return [l.id, { id: l.id, titre: l.titre, ...(resume !== '' ? { resume } : {}) }];
+  }));
 }
 
 const ligneVersion = (db: Db, systemeId: number): number =>
