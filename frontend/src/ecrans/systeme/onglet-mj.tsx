@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { ErreurApi, appeler } from '../../api';
 import { useCharge } from '../../cadre-contexte';
 import type { Membre } from '../../ListeMembres';
-import { Avatar, Bouton, BoiteDialogue, Champ, Chargement, ErreurChargement, useToasts } from '../../ui';
+import { Avatar, Bouton, BoiteDialogue, ChampCompte, Chargement, ErreurChargement, useToasts } from '../../ui';
 
 const ECHEC = 'L’action n’a pas abouti. Réessayez.';
 
@@ -82,11 +82,12 @@ export function OngletMJSysteme({ id, nom }: { id: string; nom: string }) {
         </ul>
       )}
       <form className="formulaire-ligne" onSubmit={ajouter} noValidate aria-label="Ajouter un MJ">
-        <Champ
+        <ChampCompte
           etiquette="Identifiant du compte"
           placeholder="Identifiant du compte"
           value={identifiant}
-          onChange={(e: { target: { value: string } }) => setIdentifiant(e.target.value)}
+          onChange={setIdentifiant}
+          urlSuggestions={`/api/instance/systemes/${id}/comptes`}
         />
         <Bouton type="submit" variante="principal" ecrit icone={UserPlus} enCours={enCours === 'ajout'}>
           Ajouter
