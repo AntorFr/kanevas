@@ -248,14 +248,14 @@ describe('E-23 liste des corps : parcours P-22 en version texte', { skip: skipBr
     await ctx.close();
   });
 
-  it('depuis le panneau d’un système de la galaxie, « Ouvrir le système » mène à son intérieur, pour la joueuse comme pour le MJ', async () => {
+  it('depuis le panneau d’un système de la galaxie, « Entrer dans le système » mène à son intérieur, pour la joueuse comme pour le MJ', async () => {
     for (const compte of ['Léa', 'Antor']) {
       const { page, ctx } = await connecte(browser, srv.base, compte);
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(`${adresseGalaxie}?systeme=sb-ordre`);
       const panneau = page.getByRole('region', { name: 'Système sélectionné' });
       await panneau.getByRole('heading', { name: 'Ordre-test' }).waitFor();
-      await panneau.getByRole('link', { name: 'Ouvrir le système' }).click();
+      await panneau.getByRole('link', { name: 'Entrer dans le système' }).click();
       await page.getByRole('heading', { name: 'Corps (9)' }).waitFor();
       assert.match(new URL(page.url()).pathname, /\/interieur\/44\/45$/, compte);
       await page.getByRole('link', { name: /Galaxie/ }).first().click();

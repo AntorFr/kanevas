@@ -81,7 +81,7 @@ describe('E-21 verification : l’étoile d’un système, sa carte, son dialogu
       form.getByRole('button', { name: 'Enregistrer', exact: true }).click(),
     ]);
     assert.equal(rep.status(), 200);
-    await page.getByRole('img', { name: 'Étoile de classe B — bleue' }).waitFor();
+    await page.getByText('Classe B — bleue', { exact: true }).waitFor();
     assert.equal(await page.getByText('Classe B — bleue').count(), 1);
     assert.equal((await api('antor', 'GET', `${G()}/systemes/hesper`)).json.classe, 'B');
     await page.screenshot({ path: `${SHOTS}/classe-bleue.png`, fullPage: true });
@@ -91,7 +91,7 @@ describe('E-21 verification : l’étoile d’un système, sa carte, son dialogu
   it('dialogue : Léa n’a aucun champ Classe, Taille ou Couleur, même après avoir ouvert le panneau du système', async () => {
     const { page, ctx } = await ouvre('lea');
     await systeme(page, 'Vael').click();
-    await page.getByRole('img', { name: /Étoile de classe/ }).waitFor();
+    await page.getByText(/^Classe [MKGFABV] — /).waitFor();
     assert.equal(await page.getByRole('combobox', { name: 'Classe' }).count(), 0);
     assert.equal(await page.getByRole('slider').count(), 0);
     assert.equal(await page.getByRole('textbox', { name: 'Couleur' }).count(), 0);

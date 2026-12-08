@@ -110,13 +110,11 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
     assert.match(lettre, /^[MKGFABV]$/);
     const libelle = (await form.getByLabel('Classe').locator('option:checked').textContent())!;
     await enregistrer(page, form);
-    // The map redraws after the save: wait (on the page) for the class to settle, or time out and let the assertion say what was drawn.
-    await page.waitForFunction((l: string) => document.querySelector('g.gx-systeme[aria-label="Hesper"] .gx-point')?.getAttribute('data-classe') === l, lettre, { timeout: 10000 }).catch(() => undefined);
     assert.equal(await systeme(page, 'Hesper').locator('.gx-point').getAttribute('data-classe'), lettre);
     await systeme(page, 'Hesper').click();
     const panneau = page.getByRole('region', { name: 'Système sélectionné' });
-    await panneau.getByRole('img', { name: `Étoile de classe ${libelle}` }).first().waitFor({ timeout: 10000 }).catch(() => undefined);
-    assert.ok(await panneau.getByRole('img', { name: `Étoile de classe ${libelle}` }).count() === 1, `panneau : Étoile de classe ${libelle}`);
+    await panneau.getByText(`Classe ${libelle.trim()}`, { exact: true }).waitFor();
+    assert.equal(await panneau.getByText(`Classe ${libelle.trim()}`, { exact: true }).count(), 1, `panneau : Classe ${libelle}`);
     await ctx.close();
   });
 
@@ -159,13 +157,9 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
     const { page, ctx } = await ouvre('Léa');
     await systeme(page, 'Vael').click();
     const panneau = page.getByRole('region', { name: 'Système sélectionné' });
-    const image = panneau.getByRole('img', { name: /^Étoile de classe / });
-    await image.waitFor();
-    const libelle = (await image.getAttribute('aria-label'))!.replace('Étoile de classe ', '');
-    assert.ok(libelle.length > 0);
-    await panneau.getByText(`Classe ${libelle}`).waitFor();
-    const taille = await image.boundingBox();
-    assert.deepEqual([Math.round(taille.width), Math.round(taille.height)], [56, 56]);
+    const ligne = panneau.getByText(/^Classe [MKGFABV] — /);
+    await ligne.waitFor();
+    assert.ok(((await ligne.textContent())!).length > 'Classe X — '.length, 'le libellé de la classe est écrit');
     assert.equal(await panneau.locator('select, input[type=range], textarea').count(), 0, 'aucun champ de l’étoile');
     assert.equal(await panneau.getByLabel('Classe', { exact: true }).count(), 0);
     assert.equal(await panneau.getByLabel('Couleur', { exact: true }).count(), 0);
