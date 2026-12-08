@@ -399,8 +399,8 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   }
   function appuiTactile(e: React.PointerEvent) {
     if (e.pointerType !== 'touch' || geste.current.bouge || pointeurs.current.size !== 1) return;
-    const p = position(e);
-    const courant = { t: performance.now(), x: p.x, y: p.y };
+    // Window coordinates: the page may scroll between the two taps (the panel is brought into view), the finger does not move.
+    const courant = { t: performance.now(), x: e.clientX, y: e.clientY };
     dernierTactile.current = courant.t;
     if (estDoubleToucher(dernierAppui.current, courant)) {
       const h = hexPremierAppui.current;
