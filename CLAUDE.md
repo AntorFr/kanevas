@@ -23,7 +23,7 @@
 - Build and test in containers (reference). In a pod without Docker, Node >= 20 on the host runs the same commands
   (`npm ci && npm run build:wasm && npm run typecheck && npm test`), see the README. The Node-only image
   (`docker run --rm -v "$PWD":/src -w /src node:20-trixie-slim sh -c "npm ci && npm run typecheck && npm test"`)
-  has no Rust: it only works once `rust/pkg/` exists (see the Rust → Wasm item below), and neither Playwright nor Chromium: the e2e tests **fail** without them (AD-harnais-4), so that route covers typecheck and the non-e2e tests only; `npm ci && npm run tests:attestes` (which installs Playwright locally) plays everything.
+  has no Rust: it only works once `rust/pkg/` exists (see the Rust → Wasm item below), and neither Playwright nor Chromium: the e2e tests **fail** without them (AD-harnais-4), so that route covers typecheck and the non-e2e tests only; the real loudness tests (`sons-mesures`) need `ffmpeg`/`ffprobe` on the host (the trixie image of the Dockerfile has them, `node:20-trixie-slim` alone does not) and step aside without them — green there does not mean they played; `npm ci && npm run tests:attestes` (which installs Playwright locally) plays everything.
 - Rust → Wasm (`rust/`, AD-rust-1 to 10): the Node-only Docker command above is not enough any more, it has no Rust; `npm run build:wasm` (needs `cargo`, the wasm target and `wasm-bindgen`, see README « Rust / WebAssembly ») must have run before `typecheck`, `build` and `npm test`; `tests:attestes` runs it itself.
 - `npm run typecheck` : `tsc --noEmit` on the API and on `frontend/`. `npm test` : `node --import tsx --test`
   on the files found by `find` in `src` and `frontend/src` — Node 20 (CI, image) does not expand globs
