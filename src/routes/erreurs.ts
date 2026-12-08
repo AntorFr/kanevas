@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { ErreurCatalogue } from '../services/catalogues.js';
 import { ErreurFondTropLourd } from '../services/cartes.js';
 import { ErreurFichierTropLourd } from '../services/reglages.js';
-import { ErreurSonExistant, ErreurSonModifie } from '../services/sons.js';
+import { ErreurSonExistant, ErreurSonModifie, ErreurSonUtilise } from '../services/sons.js';
 import { ErreurService, type CodeErreur } from '../services/erreurs.js';
 
 const STATUT: Record<CodeErreur, number> = {
@@ -21,7 +21,7 @@ const STATUT: Record<CodeErreur, number> = {
 export function registerErreurs(app: FastifyInstance) {
   app.setErrorHandler((erreur, request, reply) => {
     if (erreur instanceof ErreurService) {
-      const corps: { message: string; code?: string; champ?: string; cause?: string; attendu?: string; recu?: unknown; limiteMo?: number; cle?: string; courant?: unknown } =
+      const corps: { message: string; code?: string; champ?: string; cause?: string; attendu?: string; recu?: unknown; limiteMo?: number; cle?: string; courant?: unknown; sections?: unknown } =
         { message: erreur.message };
       if (erreur instanceof ErreurCatalogue) {
         corps.cause = erreur.cause;
@@ -36,6 +36,8 @@ export function registerErreurs(app: FastifyInstance) {
       if (erreur instanceof ErreurSonExistant) corps.cle = erreur.cle;
       // A stale `version`: the current common part rides with the refusal.
       if (erreur instanceof ErreurSonModifie) corps.courant = erreur.courant;
+      // A sound removed while placed: the sections the caller reads that hold it ride with the refusal.
+      if (erreur instanceof ErreurSonUtilise) corps.sections = erreur.sections;
       let statut = STATUT[erreur.code];
       // Attachments: an empty file is a 400, a full section a 409 or 403 (B-24, AD-117); both carry their code.
       if (erreur.detail === 'fichier_vide') corps.code = erreur.detail;

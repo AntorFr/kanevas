@@ -1,3 +1,4 @@
+import { supprimerSonsDeFiche } from './sons.js';
 import { blocsDeFiche } from '../outils/blocs.js';
 import type { Db } from '../db/db.js';
 import {
@@ -482,6 +483,7 @@ export function supprimerFiche(db: Db, acteur: Acteur, universId: number, ficheI
     // The sheet goes first so that its history line keeps its sections (AD-147, trigger BEFORE DELETE);
     // the sections then go without a line of their own, their sheet being gone. The check waits for the commit.
     db.pragma('defer_foreign_keys = ON');
+    supprimerSonsDeFiche(db, f.id);
     db.prepare('DELETE FROM fiches WHERE id = ?').run(f.id);
     db.prepare('DELETE FROM sections WHERE fiche_id = ?').run(f.id);
     return bilan;
