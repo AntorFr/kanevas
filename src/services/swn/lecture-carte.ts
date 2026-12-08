@@ -79,7 +79,7 @@ export function lireBlocs(
 
 export interface PanneauSysteme {
   nom: string; q: number; r: number; taille: number; couleur: string | null; classe?: string; notes: string;
-  routes: { avec: { cle: string; nom: string }; longueur: number }[];
+  routes: { avec: { cle: string; nom: string }; longueur: number; type_lien?: string }[];
   lien: string;
   /** Level `mj` only. */
   id?: number; secret?: boolean; promu?: boolean; version?: number;
@@ -96,7 +96,7 @@ export function lireSysteme(db: Db, acteur: Acteur, universId: number, galaxieId
   for (const ro of routesLisibles(db, galaxie.id, niveau)) {
     const voisin = ro.depuis_id === s.id ? ro.vers_id : ro.vers_id === s.id ? ro.depuis_id : null;
     const avec = voisin === null ? undefined : parId.get(voisin);
-    if (avec) routes.push({ avec: { cle: avec.cle, nom: avec.nom }, longueur: ro.longueur });
+    if (avec) routes.push({ avec: { cle: avec.cle, nom: avec.nom }, longueur: ro.longueur, ...(ro.type_lien !== null ? { type_lien: ro.type_lien } : {}) });
   }
   const panneau: PanneauSysteme = { nom: s.nom, q: s.q, r: s.r, taille: s.taille, couleur: s.couleur, notes: s.notes, routes,
     lien: `/univers/${universId}/outils/swn/galaxie/${galaxie.id}?systeme=${encodeURIComponent(s.cle)}` };

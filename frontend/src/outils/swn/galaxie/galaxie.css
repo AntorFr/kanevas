@@ -285,3 +285,15 @@
 .cs-lieux h3 { margin: var(--espace-2, 8px) 0 var(--espace-1, 4px); font-size: 1em; }
 .cs-lieux ul { margin: 0; padding-left: 1.2em; max-width: 100%; }
 .cs-lieux li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* E-21 panel of a system: routes with their type, lieux notables (B-119, P-28). */
+.gx-panneau .rg-portrait { margin-bottom: var(--e-2); }
+.gx-panneau h3 { margin: var(--e-2) 0 var(--e-1); font-size: var(--t-13); color: var(--texte-2); }
+.gx-panneau .gx-routes li { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-3); align-items: baseline; padding: var(--e-1) 0; overflow-wrap: anywhere; }
+.gx-lien-voisin { background: transparent; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; text-align: left; min-height: 24px; }
+.gx-type-route { display: inline-flex; align-items: center; gap: var(--e-1); }
+.gx-pastille-route { width: 10px; height: 10px; border-radius: 50%; background: var(--route-autre); flex: none; }
+.gx-routes li[data-famille="public"] .gx-pastille-route { background: var(--route-public); }
+.gx-routes li[data-famille="private"] .gx-pastille-route { background: var(--route-private); }
+.gx-routes li[data-famille="pirate"] .gx-pastille-route { background: var(--route-pirate); }
+.gx-route-duree { color: var(--texte-2); }

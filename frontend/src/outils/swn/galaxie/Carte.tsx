@@ -7,7 +7,8 @@ import { hauteurPage } from '../../../ui/plein-ecran';
 import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { EtatVide } from '../../../ui/etats';
 import { classeDeCle, classesEtoile } from '../../../wasm/coeur';
-import { abreger, abregerType, placerEtiquetteType, BLOCS_MAX, bloc, cases, COTE_BLOC, distanceHex, tailleMaximaleGalaxie, versHex, versPlan } from './geo';
+import { abreger, abregerType, placerEtiquetteType, BLOCS_MAX, bloc, cases, COTE_BLOC, distanceHex, tailleMaximaleGalaxie, versHex, versPlan, type Hex } from './geo';
+import { estDoubleToucher, type Appui } from './double-toucher';
 import { BLOCS_FENETRE_MAX, TAILLE_FOND, boiteGrille, boiteZoneConnue, cadrerZoneConnue, zoomDecouverte, zoomMinimal } from './carte-cadrage';
 import { couleurEtoile, rayonEtoile } from './carte-geometrie';
 import { nomsVisibles, SEUIL_NOMS, type CandidatNom } from './carte-noms';
@@ -63,6 +64,8 @@ export interface PropsCarte {
   /** The GM's gesture in progress: the next tap goes to `onToucher` instead of selecting. */
   geste?: Geste | null;
   onToucher?: (t: Touche) => void;
+  /** Double click or double tap on a defined system or a drawn star (CG-14): enters it. Never on an empty hexagon, never during a gesture. */
+  onEntrer?: (q: number, r: number) => void;
   /** The systems, routes and zones loaded so far, for the panels that name them. */
   onObjets?: (o: ObjetsCarte) => void;
   /** What floats over the map inside its container (panels, forms, dialogs): it follows the container into full screen (AD-pleinecran-2). */
@@ -74,7 +77,7 @@ export interface PropsCarte {
 export interface ObjetsCarte { systemes: Map<string, SystemeCarte>; routes: Map<number, RouteCarte>; zones: Map<number, ZoneCarte> }
 
 /** The hexagonal SVG: pan, zoom, pinch, and only the blocks it shows (AD-132, AD-133). */
-export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', geste: mode = null, onToucher, onObjets, children, surEchap }: PropsCarte) {
+export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap }: PropsCarte) {
   const perdue = useConnexionPerdue();
   const plein = usePleinEcran();
   const [hauteur, setHauteur] = useState<number | undefined>(undefined);
@@ -371,6 +374,35 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     if (genere) onSelection({ k: 'genere', q: h.q, r: h.r });
   }
 
+  const dernierAppui = useRef<Appui | null>(null);
+  const dernierTactile = useRef(0);
+
+  /** The hexagon under a point of the map when it holds a defined system or a drawn star, else `null`. */
+  function hexEntrable(e: React.MouseEvent | React.PointerEvent): Hex | null {
+    const u = versUnite(position(e), vueRef.current);
+    const h = versHex(u.x, u.y);
+    const defini = [...donnees.systemes.values()].some((s) => s.q === h.q && s.r === h.r);
+    const tire = donnees.blocs.get(cleBloc(bloc(h.q), bloc(h.r)))?.some(([q, r]) => q === h.q && r === h.r) ?? false;
+    return defini || tire ? h : null;
+  }
+  function entrerPar(e: React.MouseEvent | React.PointerEvent) {
+    if (mode || !onEntrer) return;
+    const h = hexEntrable(e);
+    if (h) onEntrer(h.q, h.r);
+  }
+  /** The mouse's double click; the double tap of a finger comes from `pointerup`, whatever click the browser adds. */
+  function doubleClic(e: React.MouseEvent) {
+    if (performance.now() - dernierTactile.current < 600) return;
+    entrerPar(e);
+  }
+  function appuiTactile(e: React.PointerEvent) {
+    if (e.pointerType !== 'touch' || geste.current.bouge || pointeurs.current.size !== 1) return;
+    const p = position(e);
+    const courant = { t: performance.now(), x: p.x, y: p.y };
+    dernierTactile.current = courant.t;
+    if (estDoubleToucher(dernierAppui.current, courant)) { dernierAppui.current = null; entrerPar(e); } else dernierAppui.current = courant;
+  }
+
   /** A system tapped: selected, or handed to the gesture in progress (a route end). */
   function toucherSysteme(s: SystemeCarte) {
     if (mode?.k === 'route' && onToucher) return onToucher({ k: 'systeme', systeme: s });
@@ -459,7 +491,8 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         aria-label="Carte de la galaxie"
         onPointerDown={bas}
         onPointerMove={deplace}
-        onPointerUp={haut}
+        onPointerUp={(e) => { appuiTactile(e); haut(e); }}
+        onDoubleClick={doubleClic}
         onPointerCancel={haut}
         onClick={toucheVide}
         style={pret || echec ? undefined : { visibility: 'hidden' }}

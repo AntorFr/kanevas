@@ -17,7 +17,7 @@ export interface VueBlocs {
 }
 export interface PanneauSysteme {
   nom: string; q: number; r: number; taille: number; couleur: string | null; classe?: string; notes: string;
-  routes: { avec: { cle: string; nom: string }; longueur: number }[]; lien: string;
+  routes: { avec: { cle: string; nom: string }; longueur: number; type_lien?: string }[]; lien: string;
   /** Level `mj` only. */
   id?: number; secret?: boolean; promu?: boolean; version?: number;
 }
