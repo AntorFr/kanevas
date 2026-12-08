@@ -6,6 +6,7 @@ import { env } from '../config/env.js';
 import { assurerCompte, lireCompte } from '../services/comptes.js';
 import { resoudreFiche, resoudreUnivers } from '../services/cles.js';
 import { introuvable } from '../services/erreurs.js';
+import { estMJQuelquePart } from '../services/sons.js';
 import { invalide } from '../services/erreurs.js';
 import { contenuPublic, rendreApercu } from '../services/markdown.js';
 import { exigerRole, resolveurLiens } from '../services/droits.js';
@@ -199,6 +200,7 @@ function registerGuardedRoutes(app: FastifyInstance) {
       username: compte.username,
       groups: request.session!.groups,
       limites: { contenuSection: MAX_CONTENU_SECTION },
+      mjQuelquePart: estMJQuelquePart(app.db, compte.id),
     };
   });
 

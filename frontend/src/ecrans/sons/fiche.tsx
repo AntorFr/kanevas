@@ -1,15 +1,17 @@
-import { FileQuestion, Lock, Play, RotateCcw, Square, Upload } from 'lucide-react';
+import { FileQuestion, Library, Lock, Play, RotateCcw, Square, Upload } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { appeler, envoyerFichier, ErreurApi, lire } from '../../api';
-import { useBasculeMode, useCharge, useTitreAriane } from '../../cadre-contexte';
+import { useBasculeMode, useCharge, useMoi, useTitreAriane } from '../../cadre-contexte';
 import { lecteur, useLecteur } from '../../sons/lecteur';
 import type { TypeSon } from '../../sons/regles';
 import type { UniversListe } from '../../types';
-import { Alerte, Bouton, BoiteDialogue, Champ, ChampPastilles, ChargementListe, ErreurChargement, Interrupteur, Markdown, Panneau, Pastille, PuceFiltre, Chargement, useToasts } from '../../ui';
+import { Alerte, Bouton, BoiteDialogue, Champ, PageIntrouvable, ChampPastilles, ChargementListe, ErreurChargement, Interrupteur, Markdown, Panneau, Pastille, PuceFiltre, Chargement, useToasts } from '../../ui';
 import '../ecrans.css';
 import { adresseSon, adresseSons, apiSons, ECHEC_LECTURE, fichierSon, idLecture, LIBELLE_TYPE, suffixeMode, TYPES, useCategories, type Son } from './commun';
+import { adresseGlobale, apiGlobale, fichierGlobal, ID_GLOBAL } from './globale-commun';
+import { ImporterDans } from './importer';
 
 const ECHEC_ENREGISTREMENT = 'Enregistrement impossible';
 const MAX_NOTES = 100000;
@@ -45,7 +47,7 @@ export function messageDeRefus(e: unknown): { cle?: string; perime?: boolean; to
 }
 
 /** The page of an unknown key, of a removed sound, of a « GM only » sound for a player and of an account with no role: one page. */
-function SonIntrouvable({ vers }: { vers: string }) {
+function SonIntrouvable({ vers, globale }: { vers: string; globale?: boolean }) {
   return (
     <div className="page-message" role="alert">
       <div className="ic-message">
@@ -54,24 +56,37 @@ function SonIntrouvable({ vers }: { vers: string }) {
       <h1>Son introuvable</h1>
       <div className="actions">
         <Link className="bouton neutre" to={vers}>
-          Retour aux sons
+          {globale ? 'Retour à la sonothèque' : 'Retour aux sons'}
         </Link>
       </div>
     </div>
   );
 }
 
-/** E-32 Sound: the common part and the universe's library part for a GM; read-only text for a player. */
+/**
+ * E-32 Sound: the common part and the universe's library part for a GM; read-only text for a player. The same
+ * component answers `/sons/:cle` (no universe in the address): the common part editable by a GM who sees the sound,
+ * the library part replaced by the panel « Bibliothèques » (AD-sons-globale-1).
+ */
 export function FicheSon() {
-  const { id = '', cle = '' } = useParams();
+  const { id: idAdresse, cle = '' } = useParams();
+  const globale = idAdresse === undefined;
+  const id = idAdresse ?? '';
+  const moi = useMoi();
+  const hors = globale && moi.etat === 'ok' && moi.valeur.mjQuelquePart !== true;
   const navigate = useNavigate();
   const { toast } = useToasts();
-  const [univers] = useCharge<UniversListe>(`/api/univers/${id}`);
+  const [univers] = useCharge<UniversListe>(globale ? null : `/api/univers/${id}`);
   const role = univers.etat === 'ok' ? univers.valeur.role : undefined;
   const mode = useBasculeMode(role === 'mj');
-  const q = suffixeMode(mode === 'joueur');
-  const ecrit = role === 'mj' && mode === 'mj';
-  const jouant = useLecteur().entrees.some((e) => e.id === idLecture(id, cle));
+  // Outside any universe no player mode applies: the role alone decides, and a GM somewhere writes the common part.
+  const q = globale ? '' : suffixeMode(mode === 'joueur');
+  const ecrit = globale ? moi.etat === 'ok' : role === 'mj' && mode === 'mj';
+  const racineApi = globale ? apiGlobale : apiSons(id);
+  const jouant = useLecteur().entrees.some((e) => e.id === (globale ? ID_GLOBAL : id) + ':' + cle);
+  const [importer, setImporter] = useState(false);
+  const [echecPrive, setEchecPrive] = useState<string>();
+  const dernierRefus = useRef<unknown>(undefined);
 
   const [etat, setEtat] = useState<'chargement' | 'ok' | 'erreur' | 'introuvable'>('chargement');
   const [son, setSon] = useState<Son>();
@@ -87,14 +102,14 @@ export function FicheSon() {
   const [boite, setBoite] = useState(false);
   const [retrait, setRetrait] = useState<{ enCours: boolean; echec: boolean }>({ enCours: false, echec: false });
 
-  useTitreAriane(son?.nom, 'Sons');
+  useTitreAriane(son?.nom, globale ? 'Sonothèque' : 'Sons');
 
   useEffect(() => {
-    if (univers.etat === 'erreur' && univers.statut === 404) setEtat('introuvable');
-    if (univers.etat !== 'ok') return;
+    if (!globale && univers.etat === 'erreur' && univers.statut === 404) setEtat('introuvable');
+    if (globale ? moi.etat !== 'ok' || hors : univers.etat !== 'ok') return;
     let actif = true;
     setEtat((e) => (e === 'ok' ? e : 'chargement'));
-    lire<Son>(`${apiSons(id)}/${encodeURIComponent(cle)}${q}`).then(
+    lire<Son>(`${racineApi}/${encodeURIComponent(cle)}${q}`).then(
       (s) => {
         if (!actif) return;
         sonRef.current = s;
@@ -107,14 +122,14 @@ export function FicheSon() {
     return () => {
       actif = false;
     };
-  }, [id, cle, q, rev, univers.etat]);
+  }, [id, cle, q, rev, univers.etat, globale, moi.etat, hors, racineApi]);
 
-  const retour = adresseSons(id, mode === 'joueur');
+  const retour = globale ? '/sons' : adresseSons(id, mode === 'joueur');
 
   /** Saves a patch at once; on a failure the typed text stays (it is not lost) and the refusal is told. */
-  async function enregistrer(corps: unknown, champ?: NomChamp): Promise<Son | undefined> {
+  async function enregistrer(corps: unknown, champ?: NomChamp, sansToast = false): Promise<Son | undefined> {
     try {
-      const s = await appeler<Son>('PATCH', `${apiSons(id)}/${encodeURIComponent(cle)}`, corps);
+      const s = await appeler<Son>('PATCH', `${racineApi}/${encodeURIComponent(cle)}`, corps);
       const avant = saisieDe(sonRef.current ?? s);
       sonRef.current = s;
       setSon(s);
@@ -125,9 +140,11 @@ export function FicheSon() {
         const neuf = saisieDe(s);
         return Object.fromEntries(CHAMPS.map((c) => [c, c !== champ && x[c] !== avant[c] ? x[c] : neuf[c]])) as Saisie;
       });
-      if (champ === 'cle' && s.cle !== cle) navigate(adresseSon(id, s.cle, mode === 'joueur'), { replace: true });
+      if (champ === 'cle' && s.cle !== cle) navigate(globale ? adresseGlobale(s.cle) : adresseSon(id, s.cle, mode === 'joueur'), { replace: true });
       return s;
     } catch (e) {
+      dernierRefus.current = e;
+      if (sansToast) return undefined;
       const m = messageDeRefus(e);
       if (m.perime) setPerime(champ ? saisie[champ] : undefined);
       if (m.cle) setErreurs({ cle: m.cle });
@@ -136,8 +153,22 @@ export function FicheSon() {
     }
   }
 
-  const commun = (champs: Record<string, unknown>, champ?: NomChamp) =>
-    enregistrer({ commun: { version: son!.version, ...champs } }, champ);
+  // The global door takes the common part flat; a library's takes `{commun, bibliotheque}`.
+  const commun = (champs: Record<string, unknown>, champ?: NomChamp, sansToast = false) =>
+    enregistrer(globale ? { version: son!.version, ...champs } : { commun: { version: son!.version, ...champs } }, champ, sansToast);
+
+  /** « Privé »: back to its place on a refusal, which says why. */
+  async function changerPrive(v: boolean) {
+    const avant = son!;
+    setEchecPrive(undefined);
+    setSon({ ...avant, prive: v });
+    const r = await commun({ prive: v }, undefined, true);
+    if (r) return;
+    setSon(avant);
+    const e = dernierRefus.current;
+    if (e instanceof ErreurApi && e.code === 'son_modifie') return setPerime('');
+    setEchecPrive(e instanceof ErreurApi && e.code === 'prive_reserve' ? 'Réservé aux MJ d’une bibliothèque qui tient ce son' : 'Changement impossible');
+  }
 
   /** A text field saves when it loses focus, if it changed. */
   async function quitter(champ: NomChamp) {
@@ -199,7 +230,7 @@ export function FicheSon() {
     const gros = fichier.size > SEUIL_PROGRES;
     setEnvoi({ pct: 0, gros });
     const { promesse } = envoyerFichier<Son & { inchange?: boolean }>(
-      `${apiSons(id)}/${encodeURIComponent(cle)}/fichier?version=${son.version}`,
+      `${racineApi}/${encodeURIComponent(cle)}/fichier?version=${son.version}`,
       fichier,
       (pct) => setEnvoi({ pct, gros }),
       'PUT',
@@ -233,7 +264,11 @@ export function FicheSon() {
   async function basculerLecture() {
     if (!son) return;
     try {
-      await lecteur().jouer({ id: idLecture(id, cle), nom: son.nom, type: son.type, url: fichierSon(id, cle, mode === 'joueur') });
+      await lecteur().jouer(
+        globale
+          ? { id: `${ID_GLOBAL}:${cle}`, nom: son.nom, type: son.type, url: fichierGlobal(cle) }
+          : { id: idLecture(id, cle), nom: son.nom, type: son.type, url: fichierSon(id, cle, mode === 'joueur') },
+      );
     } catch {
       toast(ECHEC_LECTURE);
     }
@@ -257,7 +292,8 @@ export function FicheSon() {
     navigate(retour);
   }
 
-  if (etat === 'introuvable') return <SonIntrouvable vers={retour} />;
+  if (hors) return <PageIntrouvable />;
+  if (etat === 'introuvable') return <SonIntrouvable vers={retour} globale={globale} />;
   if (etat === 'erreur') return <ErreurChargement texte="Impossible de charger ce son" onReessayer={() => setRev((n) => n + 1)} />;
   if (etat === 'chargement' || !son) return <Chargement texte="Chargement du son…" />;
 
@@ -330,7 +366,15 @@ export function FicheSon() {
             {champTexte('referenceOrigine', 'Référence d’origine', { facultatif: true })}
             <Interrupteur etiquette="Boucle sans coupure" ecrit coche={son.boucleSansCouture} onChange={(v) => void commun({ boucleSansCouture: v })} />
             <Interrupteur etiquette="Écouté" ecrit coche={son.ecoute} onChange={(v) => void commun({ ecoute: v })} />
-            <Interrupteur etiquette="Privé" ecrit coche={son.prive} onChange={(v) => void commun({ prive: v })} />
+            {globale && (son.dejaDans ?? []).length === 0 ? (
+              <dl className="son-lecture">
+                <dt>Privé</dt>
+                <dd>{son.prive ? 'Privé' : 'Public'}</dd>
+              </dl>
+            ) : (
+              <Interrupteur etiquette="Privé" ecrit coche={son.prive} onChange={(v) => void changerPrive(v)} />
+            )}
+            {echecPrive && <Alerte sens="avertissement">{echecPrive}</Alerte>}
             <p className="son-note">Caché aux MJ des bibliothèques qui ne tiennent pas ce son.</p>
             <div className="son-remplacer">
               <input
@@ -406,7 +450,24 @@ export function FicheSon() {
         )}
       </Panneau>
 
-      {ecrit && son.propre ? (
+      {globale ? (
+        <Panneau
+          titre="Bibliothèques"
+          actions={<Bouton icone={Library} onClick={() => setImporter(true)}>Importer dans…</Bouton>}
+        >
+          {(son.dejaDans ?? []).length === 0 ? (
+            <p className="son-note">Aucune de vos bibliothèques ne tient ce son.</p>
+          ) : (
+            <ul className="son-bibliotheques">
+              {(son.dejaDans ?? []).map((b) => (
+                <li key={`${b.systeme ? 's' : 'u'}${b.id}`}>
+                  <Link to={b.systeme ? `/systemes/${b.id}/sons` : adresseSon(b.id, son.cle)}>Dans {b.nom}</Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panneau>
+      ) : ecrit && son.propre ? (
         <Panneau titre="Dans cette bibliothèque">
           <Interrupteur
             etiquette="Ouvert aux joueurs"
@@ -463,6 +524,14 @@ export function FicheSon() {
             {son.notesHtml.trim() !== '' && <Markdown className="son-notes" html={son.notesHtml} label="Notes" />}
           </Panneau>
         )
+      )}
+
+      {importer && (
+        <ImporterDans
+          son={{ cle: son.cle, nom: son.nom, dejaDans: son.dejaDans ?? [] }}
+          onFermer={() => setImporter(false)}
+          onImporte={() => setRev((n) => n + 1)}
+        />
       )}
 
       {boite && (

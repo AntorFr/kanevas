@@ -51,6 +51,9 @@ export function maillons(pathname: string, nomUnivers: string | undefined, titre
     if (pathname === '/administration' || pathname.startsWith('/administration/')) {
       return [{ libelle: 'Instance' }, { libelle: 'Administration' }];
     }
+    // E-33: the global sound library and, below it, one sound.
+    if (pathname === '/sons') return [{ libelle: 'Sonothèque' }];
+    if (matchPath('/sons/:cle', pathname)) return titre ? [{ libelle: 'Sonothèque', vers: '/sons' }, { libelle: titre }] : [{ libelle: 'Sonothèque', vers: '/sons' }];
     if (pathname === '/systemes') return [{ libelle: 'Systèmes de jeu', icone: 'systemes' }];
     // E-9 of a system's space: « <system> › <element> », the system's crumb leading back to its page.
     const espace = matchPath('/systemes/:sid/fiches/:fid', pathname);
