@@ -380,14 +380,14 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const hexPremierAppui = useRef<Hex | null>(null);
 
   /** The hexagon under a point of the map when it holds a defined system or a drawn star, else `null`. */
-  function hexEntrable(e: React.MouseEvent | React.PointerEvent): Hex | null {
+  function hexEntrable(e: { clientX: number; clientY: number }): Hex | null {
     const u = versUnite(position(e), vueRef.current);
     const h = versHex(u.x, u.y);
     const defini = [...donnees.systemes.values()].some((s) => s.q === h.q && s.r === h.r);
     const tire = donnees.blocs.get(cleBloc(bloc(h.q), bloc(h.r)))?.some(([q, r]) => q === h.q && r === h.r) ?? false;
     return defini || tire ? h : null;
   }
-  function entrerPar(e: React.MouseEvent | React.PointerEvent, deja?: Hex | null) {
+  function entrerPar(e: { clientX: number; clientY: number }, deja?: Hex | null) {
     if (mode || !onEntrer) return;
     const h = deja !== undefined ? deja : hexEntrable(e);
     if (h) onEntrer(h.q, h.r);
@@ -397,17 +397,31 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     if (performance.now() - dernierTactile.current < 600) return;
     entrerPar(e);
   }
-  function appuiTactile(e: React.PointerEvent) {
-    if (e.pointerType !== 'touch' || geste.current.bouge || pointeurs.current.size !== 1) return;
-    // Window coordinates: the page may scroll between the two taps (the panel is brought into view), the finger does not move.
+  /** The finger's taps, read on the document: the second tap of a double tap may land on the panel the first one brought into view. */
+  function appuiTactile(e: PointerEvent) {
+    if (e.pointerType !== 'touch') return;
+    // Window coordinates: the page may scroll between the two taps, the finger does not move.
     const courant = { t: performance.now(), x: e.clientX, y: e.clientY };
-    dernierTactile.current = courant.t;
     if (estDoubleToucher(dernierAppui.current, courant)) {
       const h = hexPremierAppui.current;
       dernierAppui.current = null; hexPremierAppui.current = null;
+      dernierTactile.current = courant.t;
       entrerPar(e, h);
-    } else { dernierAppui.current = courant; hexPremierAppui.current = hexEntrable(e); }
+      return;
+    }
+    dernierAppui.current = null; hexPremierAppui.current = null;
+    if (geste.current.bouge || pointeurs.current.size !== 1 || !svg.current?.contains(e.target as Node)) return;
+    dernierTactile.current = courant.t;
+    dernierAppui.current = courant;
+    hexPremierAppui.current = hexEntrable(e);
   }
+  const appuiTactileRef = useRef(appuiTactile);
+  appuiTactileRef.current = appuiTactile;
+  useEffect(() => {
+    const ecoute = (e: PointerEvent) => appuiTactileRef.current(e);
+    document.addEventListener('pointerup', ecoute, true);
+    return () => document.removeEventListener('pointerup', ecoute, true);
+  }, []);
 
   /** A system tapped: selected, or handed to the gesture in progress (a route end). */
   function toucherSysteme(s: SystemeCarte) {
@@ -497,7 +511,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         aria-label="Carte de la galaxie"
         onPointerDown={bas}
         onPointerMove={deplace}
-        onPointerUp={(e) => { appuiTactile(e); haut(e); }}
+        onPointerUp={haut}
         onDoubleClick={doubleClic}
         onPointerCancel={haut}
         onClick={toucheVide}
