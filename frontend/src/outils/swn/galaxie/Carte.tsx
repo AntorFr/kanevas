@@ -376,6 +376,8 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
 
   const dernierAppui = useRef<Appui | null>(null);
   const dernierTactile = useRef(0);
+  /** The hexagon under the first tap: the map may slide between the two taps (the panel scrolls into view), so the second one enters it, not what is now under the finger. */
+  const hexPremierAppui = useRef<Hex | null>(null);
 
   /** The hexagon under a point of the map when it holds a defined system or a drawn star, else `null`. */
   function hexEntrable(e: React.MouseEvent | React.PointerEvent): Hex | null {
@@ -385,9 +387,9 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     const tire = donnees.blocs.get(cleBloc(bloc(h.q), bloc(h.r)))?.some(([q, r]) => q === h.q && r === h.r) ?? false;
     return defini || tire ? h : null;
   }
-  function entrerPar(e: React.MouseEvent | React.PointerEvent) {
+  function entrerPar(e: React.MouseEvent | React.PointerEvent, deja?: Hex | null) {
     if (mode || !onEntrer) return;
-    const h = hexEntrable(e);
+    const h = deja !== undefined ? deja : hexEntrable(e);
     if (h) onEntrer(h.q, h.r);
   }
   /** The mouse's double click; the double tap of a finger comes from `pointerup`, whatever click the browser adds. */
@@ -400,7 +402,11 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     const p = position(e);
     const courant = { t: performance.now(), x: p.x, y: p.y };
     dernierTactile.current = courant.t;
-    if (estDoubleToucher(dernierAppui.current, courant)) { dernierAppui.current = null; entrerPar(e); } else dernierAppui.current = courant;
+    if (estDoubleToucher(dernierAppui.current, courant)) {
+      const h = hexPremierAppui.current;
+      dernierAppui.current = null; hexPremierAppui.current = null;
+      entrerPar(e, h);
+    } else { dernierAppui.current = courant; hexPremierAppui.current = hexEntrable(e); }
   }
 
   /** A system tapped: selected, or handed to the gesture in progress (a route end). */
