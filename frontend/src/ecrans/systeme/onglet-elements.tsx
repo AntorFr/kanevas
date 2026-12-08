@@ -19,11 +19,13 @@ export interface TypeSysteme {
 const ECHEC = 'L’action n’a pas abouti. Réessayez.';
 
 /**
- * E-15, tab « Éléments »: the system's elements grouped by type (the list of E-8, one line per element), « Nouvel élément »
- * for a GM of the system. An element opens in the system's space (E-9).
+ * E-15, the list of one type of a system (the list of E-8, one line per element): its plural as the heading, « Nouvel élément »
+ * of that type for a GM of the system. An element opens in the system's space (E-9).
  */
-export function OngletElements({ systemeId, types, fiches, suite, peutEcrire }: {
+export function OngletElements({ systemeId, type: typeCle, types, fiches, suite, peutEcrire }: {
   systemeId: string;
+  /** The type this list is restricted to. */
+  type: string;
   types: TypeSysteme[];
   fiches: Fiche[];
   suite: boolean;
@@ -33,18 +35,15 @@ export function OngletElements({ systemeId, types, fiches, suite, peutEcrire }: 
   const { toast } = useToasts();
   const actifs = types.filter((t) => t.active);
   const [ouvert, setOuvert] = useState(false);
-  const [type, setType] = useState('');
-  const [filtre, setFiltre] = useState('');
+  const type = typeCle;
   const [titre, setTitre] = useState('');
   const [erreur, setErreur] = useState<string>();
   const [enCours, setEnCours] = useState(false);
   const groupes = types
-    .filter((t) => filtre === '' || t.type === filtre)
-    .map((t) => ({ t, lignes: fiches.filter((f) => f.type === t.type) }))
-    .filter((g) => g.lignes.length > 0);
+    .filter((t) => t.type === typeCle)
+    .map((t) => ({ t, lignes: fiches.filter((f) => f.type === t.type) }));
 
   function ouvrir() {
-    setType(actifs[0]?.type ?? '');
     setTitre('');
     setErreur(undefined);
     setOuvert(true);
@@ -73,51 +72,34 @@ export function OngletElements({ systemeId, types, fiches, suite, peutEcrire }: 
 
   return (
     <>
-      <div className="barre-outils filtre-elements">
-        <Champ liste etiquette="Type d’élément" value={filtre} onChange={(e: { target: { value: string } }) => setFiltre(e.target.value)}>
-          <option value="">Tous les types</option>
-          {types.map((t) => (
-            <option key={t.type} value={t.type}>{t.pluriel}</option>
-          ))}
-        </Champ>
-        {peutEcrire && !ouvert && (
-          <Bouton variante="principal" ecrit icone={Plus} disabled={actifs.length === 0} onClick={ouvrir}>
+      {peutEcrire && !ouvert && (
+        <div className="barre-outils filtre-elements">
+          <Bouton variante="principal" ecrit icone={Plus} disabled={!actifs.some((t) => t.type === typeCle)} onClick={ouvrir}>
             Nouvel élément
           </Bouton>
-        )}
-      </div>
+        </div>
+      )}
       {ouvert && (
         <form className="formulaire-ligne ouvert empile" noValidate onSubmit={(e) => void creer(e)}>
           <h3>Nouvel élément</h3>
           <Champ etiquette="Nom" value={titre} autoComplete="off" maxLength={80} erreur={erreur}
             onChange={(e: { target: { value: string } }) => { setTitre(e.target.value); setErreur(undefined); }} />
-          <Champ liste etiquette="Type" value={type} onChange={(e: { target: { value: string } }) => setType(e.target.value)}>
-            {actifs.map((t) => (
-              <option key={t.type} value={t.type}>{t.singulier}</option>
-            ))}
-          </Champ>
           <div className="actions">
             <Bouton type="button" onClick={() => setOuvert(false)}>Annuler</Bouton>
             <Bouton variante="principal" type="submit" ecrit disabled={enCours}>Créer l’élément</Bouton>
           </div>
         </form>
       )}
-      {groupes.length === 0 ? (
-        <p className="note-sys">
-          {fiches.length > 0
-            ? 'Aucun élément de ce type.'
-            : peutEcrire
-              ? 'Ce système n’a encore aucun élément.'
-              : 'Ce système n’a encore aucun élément à voir.'}
-        </p>
-      ) : (
-        groupes.map(({ t, lignes }) => {
-          const Icone = iconeDeNom(t.icone);
-          return (
-            <section key={t.type} className="groupe-elements" aria-label={t.pluriel}>
-              <h2>
-                <Icone size={16} strokeWidth={1.75} aria-hidden="true" /> {t.pluriel}
-              </h2>
+      {groupes.map(({ t, lignes }) => {
+        const Icone = iconeDeNom(t.icone);
+        return (
+          <section key={t.type} className="groupe-elements" aria-label={t.pluriel}>
+            <h2>
+              <Icone size={16} strokeWidth={1.75} aria-hidden="true" /> {t.pluriel}
+            </h2>
+            {lignes.length === 0 ? (
+              <p className="note-sys">Aucun élément de ce type.</p>
+            ) : (
               <ul className="liste-elements">
                 {lignes.map((f) => (
                   <li key={f.id} className="ligne-liee">
@@ -127,11 +109,11 @@ export function OngletElements({ systemeId, types, fiches, suite, peutEcrire }: 
                   </li>
                 ))}
               </ul>
-            </section>
-          );
-        })
-      )}
-      {suite && <p className="note-sys">D’autres éléments existent : affinez par type.</p>}
+            )}
+          </section>
+        );
+      })}
+      {suite && <p className="note-sys">D’autres éléments de ce type existent.</p>}
     </>
   );
 }

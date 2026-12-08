@@ -1,0 +1,5 @@
+/* The account field's panel (B-156): floats under the field, at its width; colours only through tokens.css. */
+.champ-compte { position: relative; }
+.champ-compte .liste-comptes { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; margin: var(--e-1) 0 0; }
+/* docs/charte.md: 50vh at every width (liste-liens.css raises it to 70vh under 760 px for the « [[ » list). */
+@media (max-width: 760px) { .champ-compte .liste-comptes { max-height: 50vh; } }

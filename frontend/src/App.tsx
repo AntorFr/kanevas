@@ -2,6 +2,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 
 import { FournisseurCadre } from './cadre-contexte';
 import { Cadre } from './Cadre';
+import { FournisseurSysteme } from './systeme-contexte';
 import { FournisseurTypes } from './types-contexte';
 import { ecrans } from './registre';
 import { FournisseurToasts, PageIntrouvable } from './ui';
@@ -13,9 +14,11 @@ const routeur = createBrowserRouter([
     element: (
       <FournisseurCadre>
         <FournisseurTypes>
-          <FournisseurToasts>
-            <Cadre />
-          </FournisseurToasts>
+          <FournisseurSysteme>
+            <FournisseurToasts>
+              <Cadre />
+            </FournisseurToasts>
+          </FournisseurSysteme>
         </FournisseurTypes>
       </FournisseurCadre>
     ),

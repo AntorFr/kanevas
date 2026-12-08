@@ -32,7 +32,7 @@ function catalogue(version = 'v1', retirer = false): any {
     defenses: [], armes: [{ cle: 'canon-r', nom: 'Canon R', emport: 1, munitions: 0, cout_munition: 0, ...el }],
     modifications: [
       { cle: 'optimise-l', nom: 'Optimise L', ...el, effet: 'soutes_optimisees_livre', limite: 1 },
-      { cle: 'blindage-l', nom: 'Blindage L', ...el, effet: 'blindage_renforce', limite: 1, valeur: 2 },
+      { cle: 'blindage-l', nom: 'Blindage L', ...el, puissance: 0, masse: 0, effet: 'blindage_renforce', limite: 1, valeur: 2 },
       { cle: 'montage-l', nom: 'Montage L', ...el, effet: 'montages_specialises', limite: 1, vise: VISE },
       { cle: 'surcharge-l', nom: 'Surcharge L', ...el, effet: 'surcharge_cumulable', limite: 2, vise: VISE, ...si({ effet_pct: 50 }) },
       { cle: 'echange-i', nom: 'Echange I', ...el, effet: 'echange', limite: 3, points_max: 3, sens: 'puissance_vers_masse', echange_puissance: 1, echange_masse: 0.5, ...si({ echange_arrondi: 'installation' }) },
@@ -134,10 +134,9 @@ test('Z-1 : valeurs mal formées refusées avec leur champ et la phrase d\'E-20,
     ['modifications', 'echange-i', { echange_arrondi: 'autre' }, 'echange_arrondi', P.arr],
     ['modifications', 'echange-i', { echange_arrondi: null }, 'echange_arrondi', P.arr],
     ['modifications', 'echange-i', { echange_arrondi: undefined }, 'limite', P.lim],
-    // limite 1 for the three effects that need it
+    // limite 1 for the effects that need it (montages_specialises no longer: H-8)
     ['modifications', 'optimise-l', { limite: 2 }, 'limite', P.lim],
     ['modifications', 'blindage-l', { limite: 2 }, 'limite', P.lim],
-    ['modifications', 'montage-l', { limite: 2 }, 'limite', P.lim],
   ];
   for (const [nature, cle, patch, champ, phrase] of cas) {
     const f = catalogue();
@@ -164,7 +163,7 @@ test('Z-1 : les bornes passent', async () => {
   const f = catalogue();
   const m = (cle: string, o: Record<string, unknown>) => f.modifications.push({ cle, nom: cle, ...el, limite: 1, ...o });
   m('o1', { effet: 'surcharge_cumulable', effet_pct: 1, vise: VISE }); m('o1000', { effet: 'surcharge_cumulable', effet_pct: 1000, limite: 3, vise: VISE });
-  m('b0', { effet: 'blindage_renforce', valeur: 0 }); m('b9', { effet: 'blindage_renforce', valeur: 9 });
+  m('b0', { puissance: 0, masse: 0, effet: 'blindage_renforce', valeur: 0 }); m('b9', { puissance: 0, masse: 0, effet: 'blindage_renforce', valeur: 9 });
   m('e1', { effet: 'echange', limite: 1, points_max: 3, sens: 'masse_vers_puissance', echange_puissance: 1, echange_masse: 0.5 }); // without rounding, limite 1
   f.amenagements.push({ cle: 'rb', nom: 'RB', ...el, effet: 'moteur_systeme', rend_puissance: [1, 1, 1, 1], rend_masse: [1, 1, 1, 1], reduction_cout_pct: 1, reduction_base: 'coque' });
   const r = await w.post(f);
@@ -195,7 +194,7 @@ test('Z-7 : fiches de règles — colonnes nouvelles seulement quand une ligne l
   assert.ok(ligneDe(mo, 'Echange I').includes('par installation'), ligneDe(mo, 'Echange I'));
   for (const [nom, libelle, regle] of [
     ['Optimise L', 'Soutes optimisées', 'Réduit de 10 % la masse libre et double le fret.'],
-    ['Blindage L', 'Blindage renforcé', "Ajoute l'armure indiquée et la Réparation de l'ingénieur."],
+    ['Blindage L', 'Blindage renforcé', "Ajoute l'armure indiquée et la Réparation de l'ingénieur ; retire 1 Puissance et 1 Masse."],
     ['Montage L', 'Montages spécialisés', "Prend la moitié, au moins 1, de la puissance et de la masse de l'arme visée."],
     ['Surcharge L', "Surcharge d'arme", "Augmente de 50 % la puissance de l'arme visée, autant de fois que l'installation est prise."],
   ]) { const l = ligneDe(mo, nom); assert.ok(l.includes(libelle), l); assert.ok(l.includes(regle), l); }

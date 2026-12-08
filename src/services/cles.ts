@@ -42,6 +42,12 @@ export function tirerCleUnivers(db: Db, nom: string, id: number): string {
   return suffixer(baseCleUnivers(nom, id), CLE_UNIVERS_MAX, (c) => prise.get(c, c) !== undefined);
 }
 
+/** Key of a new sound, from its name, unique on the instance (current keys and former keys). */
+export function tirerCleSon(db: Db, nom: string): string {
+  const prise = db.prepare('SELECT 1 FROM sons WHERE cle = ? UNION ALL SELECT 1 FROM sons_cles_anciennes WHERE cle = ?');
+  return suffixer(slug(nom) || 'son', CLE_FICHE_MAX, (c) => prise.get(c, c) !== undefined);
+}
+
 // ---- change by a GM ----
 
 const cleInvalide = (message: string) => new ErreurService('invalide', message, undefined, 'cle');
@@ -114,6 +120,27 @@ export function changerCleUnivers(
     db.prepare('INSERT OR REPLACE INTO univers_cles_anciennes (cle, univers_id) VALUES (?, ?)').run(univers.cle, universId);
     return { cle, ancienne: univers.cle };
   })();
+}
+
+/**
+ * A sound's new key (AD-146): the old one keeps resolving (`sons_cles_anciennes`); a key held by another sound, or the
+ * former key of another sound, is `cle_prise`; the sound's own former key may be taken back. The caller has judged the
+ * right (a GM who reads the sound, outside player mode) and runs inside `ecrire`.
+ */
+export function changerCleSon(db: Db, sonId: number, cle: unknown): { cle: string; ancienne: string | null } {
+  const son = db.prepare('SELECT cle FROM sons WHERE id = ?').get(sonId) as { cle: string } | undefined;
+  if (!son) throw introuvable();
+  if (typeof cle !== 'string' || !cleFicheValide(cle)) {
+    throw cleInvalide('Clé : minuscules, chiffres, « - » et « _ », au plus un « : », de 2 à 200 caractères, avec au moins une lettre.');
+  }
+  if (cle === son.cle) return { cle, ancienne: null };
+  const autre = db.prepare('SELECT 1 FROM sons WHERE cle = ? AND id <> ?').get(cle, sonId);
+  const ancienne = db.prepare('SELECT son_id FROM sons_cles_anciennes WHERE cle = ?').get(cle) as { son_id: number } | undefined;
+  if (autre !== undefined || (ancienne !== undefined && ancienne.son_id !== sonId)) throw clePrise();
+  if (ancienne !== undefined) db.prepare('DELETE FROM sons_cles_anciennes WHERE cle = ?').run(cle);
+  db.prepare('UPDATE sons SET cle = ? WHERE id = ?').run(cle, sonId);
+  db.prepare('INSERT INTO sons_cles_anciennes (cle, son_id, change_le) VALUES (?, ?, ?)').run(son.cle, sonId, new Date().toISOString());
+  return { cle, ancienne: son.cle };
 }
 
 // ---- resolution (no right check: the caller reads the target under its own guards) ----

@@ -3,8 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 
 import { ErreurApi, appeler, lire, useConnexionPerdue } from '../../api';
 import { iconeDuType, useTypes } from '../../types-contexte';
-import { Alerte, Bouton, Champ, Fenetre } from '../../ui';
-import { LigneChoix } from './ligne-choix';
+import { Alerte, Bouton, Champ, Fenetre, LigneChoix } from '../../ui';
 import { LONGUEUR_RECHERCHE } from './liste-recherche';
 import type { Fiche, PageFiches } from './types';
 
