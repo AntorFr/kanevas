@@ -282,9 +282,10 @@ describe('E-5 Administration : recours, états et exclusions complémentaires (B
       const { page } = w.admin;
       await page.goto(`/administration/univers/${w.lame}`);
       await page.getByText('2 membres').waitFor();
-      await page.getByRole('textbox').first().waitFor();
+      await page.getByRole('combobox', { name: 'Identifiant du compte' }).waitFor();
       assert.equal(await page.getByText(SECRET).count(), 0);
-      assert.equal(await page.getByRole('textbox').count(), 1, 'only the member identifier field');
+      assert.equal(await page.getByRole('textbox').count(), 0, 'no name nor description field');
+      assert.equal(await page.getByRole('combobox', { name: 'Identifiant du compte' }).count(), 1, 'only the member identifier field');
       await page.getByText('Pour lire le contenu, l’admin s’ajoute lui-même', { exact: false }).or(
         page.getByText("Pour lire le contenu, l'admin s'ajoute lui-même", { exact: false }),
       ).first().waitFor();

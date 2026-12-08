@@ -58,7 +58,7 @@ interface UniversInstance {
 const PAGE = 100;
 
 /** Members of the selected universe; keyed by id so a change of selection resets the state. */
-function Membres({ id, nom, surChangement }: { id: number; nom: string; surChangement: () => void }) {
+function Membres({ id, nom, surChangement, saisie }: { id: number; nom: string; surChangement: () => void; saisie: [string, (v: string) => void] }) {
   const { recharger: rechargerUnivers } = useUnivers();
   const moi = useMoi();
   const [membres, recharger] = useCharge<Membre[]>(`/api/instance/univers/${id}/membres`);
@@ -69,7 +69,9 @@ function Membres({ id, nom, surChangement }: { id: number; nom: string; surChang
   return (
     <ListeMembres
       base={`/api/instance/univers/${id}/membres`}
+      urlSuggestions={`/api/instance/univers/${id}/comptes`}
       nomUnivers={nom}
+      saisie={saisie}
       entetes
       formulaireApres
       membres={membres.valeur}
@@ -95,6 +97,7 @@ function Administration() {
   const moi = useMoi();
   const { univers: miens } = useUnivers();
   const [univers, recharger] = useCharge<UniversInstance[]>('/api/instance/univers');
+  const saisieCompte = useState(''); // survives the change of universe (the field remounts, the text stays)
   const [affiches, setAffiches] = useState(PAGE);
   // Member counts after a write: reloaded silently, so the screen does not flash a loading state.
   const [frais, setFrais] = useState<UniversInstance[] | null>(null);
@@ -156,7 +159,7 @@ function Administration() {
           {choisi ? (
             <>
               <h2>Membres — {choisi.nom}</h2>
-              <Membres key={choisi.id} id={choisi.id} nom={choisi.nom} surChangement={rafraichir} />
+              <Membres key={choisi.id} id={choisi.id} nom={choisi.nom} surChangement={rafraichir} saisie={saisieCompte} />
             </>
           ) : (
             <div className="vide-pointille">
