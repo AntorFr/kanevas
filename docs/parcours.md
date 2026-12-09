@@ -1853,23 +1853,23 @@ from « Cartes ».
 
 - **Step 1** — The overview (E-3) shows the shell with the domain « Savoir » current; the bottom bar offers « Savoir », « Atelier », « Séance » (no « Univers »: B-160).
 - **Step 2** *(the strong moment)* — One tap on the search entry, a word, the sheet; the domain never changed, the back button returns to the result list.
-- **Step 3** — From the sheet, a link opens a map: the address is the same as before this epic (B-159), the domain still « Savoir ».
+- **Step 3** — From the sheet, a link opens a map: the address is the same as before this epic (B-159), the domain still « Savoir ». The assistant button, the breadcrumb and the Mode toggle sit where they did on every step (B-167).
 - **Failure paths.** A link to a screen of another domain (a ship sheet's tool): the shell switches the current domain to « Atelier » by itself; a link to a hidden sheet says « Introuvable. » as today and the domain stays.
 
 ### P-44 — Build a character and a ship (the GM, the player)
 
 Antor prepares a new player's character, then designs the party's ship. Camille, a player, creates her own character.
 
-- **Step 1** — Antor taps « Atelier »: the hub shows « Personnages », « Vaisseaux », « Éditeur de carte », « Bibliothèque d'assets » as cards, each with what is in progress.
+- **Step 1** — Antor taps « Atelier »: the hub shows « Vaisseaux », « Éditeur de carte », « Bibliothèque d'assets » as cards — and « Personnages » once its tool exists, a card never being drawn before its tool registers — each with what is in progress when the tool says it.
 - **Step 2** *(the strong moment)* — He opens « Vaisseaux » (the ship designer, E-22), designs, goes back through the rail to « Atelier »: the card now says « 1 en cours ».
-- **Step 3** — Camille's hub shows only « Personnages » (and the tools visible to her role); a tool she cannot use is absent from the hub and the rail, never greyed.
+- **Step 3** — Camille's hub shows only the tools visible to her role (« Personnages » when that tool exists); a tool she cannot use is absent from the hub and the rail, never greyed.
 - **Failure paths.** No tool enabled in the universe: « Atelier » is absent for a player and, for the GM, a hub that says « Aucun outil activé » with « Activer des outils » (E-20). 
 
 ### P-45 — Run the Saturday session (the GM)
 
 Antor opens « Séance » on his laptop, starts the players' display on the second screen, launches the scene's sounds, rolls from a sheet, opens the battle map in play, folds the sidebar and plays.
 
-- **Step 1** — « Séance » opens on the table hub: the adventure of the day, the players' display (state, « Ouvrir l'écran joueurs »), the scene's sounds, the maps ready to play, the dice.
+- **Step 1** — « Séance » opens on the table hub: the adventure of the day, the players' display (state, « Ouvrir l'écran joueurs »), the scene's sounds, the maps to play, the dice — each slot the table tool fills appears when that tool exists, and not before.
 - **Step 2** *(the strong moment)* — With the players' display on, the domain's header says so from every page of « Séance »; Antor folds the sidebar to the rail and stays one click from each page.
 - **Step 3** — At the end, « Comptes-rendus » (in « Séance ») takes the session report; the table hub then proposes « Écrire le compte-rendu » for the adventure.
 - **Failure paths.** The players' display is lost (no tab open): the header says « Écran joueurs : non affiché » and the hub offers to reopen it; the sounds library empty: the card says so with a link to « Sons ».
@@ -1896,6 +1896,8 @@ The first time an account opens a universe after the change a notice names the f
 
 - **Step 1** — The notice lists, for the role, the entries that moved (a player is not told about « Univers »).
 - **Failure paths.** Browser storage refused: the notice shows at each opening and is dismissed for the visit only.
+
+*Coverage notes.* B-161 (a tool declares its domain) is a developer property, proved by the registry test and an `inject` of the tools-entries route, not by a journey; the mockups draw future tools (characters, display state, dice) as if present, to show their place (AD-navigation-4).
 
 ### Out of scope of `kanevas-navigation`
 

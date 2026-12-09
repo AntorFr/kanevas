@@ -5760,15 +5760,15 @@ Inside a universe, from left to right:
 | *Outside the domains* | the assistant (E-12, floating), « Mes jetons d'API » (E-23, account menu), « Administration » (E-5, rail foot), « Mes univers », « Systèmes de jeu », « Sonothèque » (universe selector menu) | as today |
 
 An entry with no role-visible screen is absent (the existing rule: an item shows only when a registered screen answers its address); a domain whose entries are all absent is absent.
-Screens that are reached from another (E-11, E-21, E-23 « Système », E-24) keep their current parent: the domain is computed from the address (B-158), by the entry that matches it, the ancestor
+Screens that are reached from another (E-11, E-21, the system map reached from E-21, E-24) keep their current parent: the domain is computed from the address (B-158), by the entry that matches it, the ancestor
 sheet's type counting as today (`itemCourant`).
 
 ### New screens
 
 | Screen | Reached from | Purpose | Journeys |
 |---|---|---|---|
-| **E-42 Atelier hub** | the rail (« Atelier ») | cards of every build tool visible to the role, each with its state (« 1 en cours », « 3 assets en attente ») and a primary action (« Nouveau personnage », « Nouveau vaisseau »); GM with no tool: « Aucun outil activé » + « Activer des outils » (E-20) | P-44 |
-| **E-43 Table hub** | the rail (« Séance ») | GM: the adventure of the day, **players' display** (state, « Ouvrir l'écran joueurs », link of E-30), the scene's sounds, maps ready to play (E-29), « Écrire le compte-rendu »; player: what is shared (her character, the shared map, the reports), « Rien n'est partagé pour l'instant. » when nothing is | P-45, P-46 |
+| **E-42 Atelier hub** | the rail (« Atelier ») | cards of every build tool visible to the role, each with an optional state line and a primary action (« Nouveau vaisseau »; « Nouveau personnage » once the tool `swn/personnages` exists — **a card exists only when its tool registers and its screen answers, never as a placeholder**). The state line (« 1 en cours », « 3 assets en attente ») is read from the tool's own entry, in the payload of the existing tools-entries route (no new route), shown only when the tool supplies it; « assets en attente » is for a GM only; GM with no tool: « Aucun outil activé » + « Activer des outils » (E-20) | P-44 |
+| **E-43 Table hub** | the rail (« Séance ») | GM: **players' display** (state, « Ouvrir l'écran joueurs », link of E-30), the scene's sounds, the maps to play (E-29), the dice (future tool), « Écrire le compte-rendu »; player: what she may read — « shared » means *readable under the existing guards*, there is no sharing gesture (her character, the maps and reports she reads, the dice) — « Rien n'est partagé pour l'instant. » when nothing is. **Every slot filled by the table tool (display state, scene sounds, dice, an « adventure of the day ») is supplied by that tool's epic; this epic defines no data for it and the slot is absent until the tool exists.** The mockups draw it as if it did | P-45, P-46 |
 | **E-44 Domain shell** | every screen of a universe | rail, domain sidebar, fold, bottom bar on phone, the players' display chip, the first-visit notice (B-165) — no address of its own | P-43, P-47, P-48 |
 
 The hubs only **compose what the services already say** (counts of what the role may read, the state of the display): no number about a sheet the reader cannot read, none about a hidden one (rule 11 of `docs/donnees.md`).
