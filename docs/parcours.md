@@ -1802,3 +1802,103 @@ design: scripts on a system leave **no batch** today (`lotId = null`, `src/route
 
 Changing who has which right on a system; setting tokens from a system; the sounds themselves (`kanevas-sons`, whose entry's place is P-40 step 6); a landing page of a system
 (overview); opening batches for system writes; a list of the universes attached to a system **beyond the ones the account has a role in** (« Vos univers »).
+
+## Framing of `kanevas-navigation` (2026-12-09)
+
+Today a universe has **one flat sidebar** (« Rechercher », « Vue d'ensemble », « Comptes-rendus », « Cartes », « Médiathèque », an « Outils » section filled by the
+server, « Lore », « Univers »). It was right for a wiki; it no longer is for a product that is also a **workshop** (characters, ships, maps) and a **table**
+(synchronised players' display, sounds, dice, battle map): the same list mixes what a player reads in the evening, what the GM builds on Tuesday and
+what the GM runs on Saturday, and every new epic (`kanevas-sons`, `kanevas-battlemap`, the PC tool, the dice) adds one more line to it. The study
+`docs/etude-navigation.md` (Roll20, Foundry, Kanka, World Anvil, D&D Beyond…) shows the pattern worth keeping: **the table and the library are two places**, the
+menu is **the same structure for every role with only what the role may read** (Kanka; Kanevas already decides it by the role read in `membres`), and a regrouping
+must **keep familiar addresses and teach itself once** (World Anvil's and D&D Beyond's redesigns).
+
+This epic **stops at the mockups** (decision of the owner, 2026-12-09): it studies, draws and has an organisation by domains validated; nothing is built
+until an explicit decision of the owner is written in the discussion. The needs below are what the mockups must prove and what a later plan would build.
+
+### Needs
+
+- **B-157** — Inside a universe the navigation is organised by **domains of use**, four of them: **« Savoir »** (read and find: search, overview, the types of sheets, maps,
+  media library), **« Atelier »** (build: characters, ships, battle-map assets and editor — every tool that produces something), **« Séance »** (run the
+  game: the table, the players' display, sounds, dice, the battle map in play, session reports) and **« Univers »** (administer: members, settings, tools, API access, history). Each
+  existing entry of the sidebar has exactly one domain (cross-check in `docs/ecrans.md`, « Navigation by domains »); none disappears, none is duplicated.
+- **B-158** — At any time **one domain is current**, shown in the shell; the sidebar lists **only that domain's entries**, and one gesture (a click or tap, a
+  keyboard shortcut) changes domain from any screen. The current domain is **computed from the address** of the screen (never stored), so a shared link, a reload
+  and the back button always land in the right domain.
+- **B-159** — **No address changes.** Every route of `docs/ecrans.md` keeps its path; the old bookmarks and the links stored in sheets (`[[…]]`, shareable links of
+  maps and tools) still work.
+- **B-160** — **A role sees only its domains and entries**: a player has « Savoir », « Atelier » (only the tools visible to the role) and « Séance » (what the GM shares: her
+  character, the dice, the shared map, the reports); « Univers » is the GM's. A domain with no entry for the role is **absent**, not empty, and the shell never carries a
+  count or a placeholder for what is hidden (same rule as the sheets, AD-64). A GM in Player mode sees the player's domains exactly.
+- **B-161** — **A tool declares its domain** when it registers (the client registry of tools and the server's entry of the tool), in the same place as its icon and its
+  visibility; a screen of a universe still registers by its own file (AD-16) and **no shell file is edited** for a new screen. A tool with no declared domain lands in « Atelier ».
+- **B-162** — Each of « Atelier » and « Séance » opens on a **hub** (a landing page): what can be done there, as cards with their state (a ship in progress, a map
+  ready to play, the sounds of the scene), for a GM and for a player. « Savoir » opens on today's overview (E-3), « Univers » on « Paramètres ».
+- **B-163** — **During play the chrome gets out of the way**: in « Séance » the sidebar can fold to the domain rail alone (and back), the choice is kept in the browser
+  as the theme is, and the screen shows whether **the players' display is on** (and since when) from any page of the domain.
+- **B-164** — **On a phone** the four domains are a **bottom bar** (thumb reach, four targets of 44 px at least), the sidebar of the domain is the drawer of today's « Menu »; the
+  breakpoints stay those of the charter (760 px, 480 px).
+- **B-165** — **The change teaches itself once**: the first time an account opens a universe after the change, a dismissible notice names the four domains and where the
+  old entries went (« Cartes › Savoir »…); it is shown once per account and browser and can be reopened from the account menu (« Revoir les domaines »).
+- **B-166** — **Outside a universe nothing changes**: the reduced sidebar (« Mes univers », « Systèmes de jeu », « Sonothèque », « Administration »), the system's
+  own bar (`kanevas-espace-systeme`) and the account menu stay as they are; the rail of domains exists only inside a universe. « Administration » stays reachable from the universe (instance admin).
+- **B-167** — The assistant (floating button), the breadcrumb and the Mode MJ / Mode Joueur toggle **keep their place and behaviour**.
+
+### Journeys
+
+### P-43 — Find and read, as a player, the evening before the game (a player)
+
+Léa opens the universe on her phone. She lands in « Savoir » on the overview, taps the search field, finds the faction her character joined, reads the sheet, follows a link to a place, then opens the map
+from « Cartes ».
+
+- **Step 1** — The overview (E-3) shows the shell with the domain « Savoir » current; the bottom bar offers « Savoir », « Atelier », « Séance » (no « Univers »: B-160).
+- **Step 2** *(the strong moment)* — One tap on the search entry, a word, the sheet; the domain never changed, the back button returns to the result list.
+- **Step 3** — From the sheet, a link opens a map: the address is the same as before this epic (B-159), the domain still « Savoir ».
+- **Failure paths.** A link to a screen of another domain (a ship sheet's tool): the shell switches the current domain to « Atelier » by itself; a link to a hidden sheet says « Introuvable. » as today and the domain stays.
+
+### P-44 — Build a character and a ship (the GM, the player)
+
+Antor prepares a new player's character, then designs the party's ship. Camille, a player, creates her own character.
+
+- **Step 1** — Antor taps « Atelier »: the hub shows « Personnages », « Vaisseaux », « Éditeur de carte », « Bibliothèque d'assets » as cards, each with what is in progress.
+- **Step 2** *(the strong moment)* — He opens « Vaisseaux » (the ship designer, E-22), designs, goes back through the rail to « Atelier »: the card now says « 1 en cours ».
+- **Step 3** — Camille's hub shows only « Personnages » (and the tools visible to her role); a tool she cannot use is absent from the hub and the rail, never greyed.
+- **Failure paths.** No tool enabled in the universe: « Atelier » is absent for a player and, for the GM, a hub that says « Aucun outil activé » with « Activer des outils » (E-20). 
+
+### P-45 — Run the Saturday session (the GM)
+
+Antor opens « Séance » on his laptop, starts the players' display on the second screen, launches the scene's sounds, rolls from a sheet, opens the battle map in play, folds the sidebar and plays.
+
+- **Step 1** — « Séance » opens on the table hub: the adventure of the day, the players' display (state, « Ouvrir l'écran joueurs »), the scene's sounds, the maps ready to play, the dice.
+- **Step 2** *(the strong moment)* — With the players' display on, the domain's header says so from every page of « Séance »; Antor folds the sidebar to the rail and stays one click from each page.
+- **Step 3** — At the end, « Comptes-rendus » (in « Séance ») takes the session report; the table hub then proposes « Écrire le compte-rendu » for the adventure.
+- **Failure paths.** The players' display is lost (no tab open): the header says « Écran joueurs : non affiché » and the hub offers to reopen it; the sounds library empty: the card says so with a link to « Sons ».
+
+### P-46 — Sit at the table, as a player (a player)
+
+During the session Léa opens « Séance » on her phone: her character, the dice, the map the GM shares, the reports. She rolls from her character sheet and reads the result.
+
+- **Step 1** — The player's hub shows only what the GM shares and what the role may use (B-160); the Mode Joueur of a GM shows the same.
+- **Step 2** — She rolls from the sheet; the result is visible where the table tool decides (the tool's own epic), the shell adds nothing.
+- **Failure paths.** Nothing shared yet: « Rien n'est partagé pour l'instant. » rather than an empty page.
+
+### P-47 — Administer the universe without it being in the way (the GM)
+
+The GM opens « Univers » for the members, the settings, the tools, the API access and the history. The domain exists only for the GM; a GM in Player mode no longer sees it, and sees it again on switching back.
+
+- **Step 1** — « Univers » opens on « Paramètres »; the other entries are those of today's section « Univers ».
+- **Step 2** — The instance admin keeps « Administration » (B-166): at the foot of the rail, with the account, never in a domain.
+- **Failure paths.** A GM whose only role is in a system space has no « Univers » domain there (the system bar of `kanevas-espace-systeme` applies).
+
+### P-48 — Discover the new organisation (every account, once)
+
+The first time an account opens a universe after the change a notice names the four domains and where the old entries went. Dismissing it never shows it again on that browser; « Revoir les domaines » in the account menu reopens it.
+
+- **Step 1** — The notice lists, for the role, the entries that moved (a player is not told about « Univers »).
+- **Failure paths.** Browser storage refused: the notice shows at each opening and is dismissed for the visit only.
+
+### Out of scope of `kanevas-navigation`
+
+The tools themselves (the PC sheet, the table and players' display, the dice, the battle map, their screens, their data); renaming or moving any route; a customisable sidebar (Kanka's per-role layout);
+a command palette; the system space's bar and the pages outside a universe; the assistant's own screen; any implementation until the owner writes the decision in the discussion; the translation of existing French
+docs.
