@@ -324,6 +324,7 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     const { page, ctx } = await ouvrir('Léa', 1280, 800);
     await prete(page);
     await page.getByRole('button', { name: /Aller au système Voisin-est/ }).click();
+    await page.getByRole('link', { name: 'Entrer dans le système' }).click();
     await page.waitForURL(`**${adr(O.q + 1, O.r)}`);
     await ctx.close();
   });
