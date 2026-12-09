@@ -6,7 +6,7 @@ import { ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { Bouton } from '../../../ui';
 import CartePortrait from './CartePortrait';
 import { adresseFiche } from './Liens';
-import { joursDeRoute, lieuxNotables, typeDeRouteEnMots, zonesDeHexagone } from './panneau-logique';
+import { joursDeRoute, lieuxNotables, typeDeRouteEnMots, voisinsDefinis, zonesDeHexagone } from './panneau-logique';
 import { useInterieur } from './useInterieur';
 import { useEtoile } from './etoile-classes';
 import { CommutateurMasque } from './Masquer';
@@ -108,7 +108,7 @@ export interface GestesSysteme {
   masque: { universId: number; galaxieId: number; versionGalaxie: number; onFait: () => void; onRecharger: () => void; onIntrouvable: () => void };
 }
 
-export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, onVers, onReessayer, adresseInterieur, gestes, base, suffixe, universId, zones, onChoisir }: {
+export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, onVers, onReessayer, adresseInterieur, gestes, base, suffixe, universId, zones, onChoisir, systemes }: {
   selection: { k: 'systeme'; cle: string } | { k: 'genere'; q: number; r: number };
   etat: EtatPanneau; secret?: boolean; mesure: Reference | null;
   onDepuis: (r: Resultat) => void; onVers: (r: Resultat) => void; onReessayer: () => void;
@@ -122,6 +122,8 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
   zones: readonly ZoneCarte[];
   /** A neighbour of the routes list: selects it. */
   onChoisir: (cle: string) => void;
+  /** The systems the map has loaded: the nearest defined ones of a drawn star are read from them. */
+  systemes: Iterable<{ cle: string; nom: string; q: number; r: number }>;
 }) {
   const [copie, setCopie] = useState(false);
   const [champ, setChamp] = useState<string | null>(null);
@@ -142,6 +144,7 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
         <dl className="gx-kv"><dt>Hexagone</dt><dd>{selection.q}, {selection.r}</dd>
           <LigneZones zones={zonesDeHexagone(selection.q, selection.r, zones)} />
           {d !== null && <><dt>Distance</dt><dd>{cases(d)}{mesure ? ` depuis ${mesure.nom}` : ''}</dd></>}</dl>
+        <VoisinsDefinis voisins={voisinsDefinis(selection, systemes)} onChoisir={onChoisir} />
         {gestes && <div className="gx-actions"><Bouton icone={Pencil} ecrit onClick={() => gestes.onPromouvoir(selection.q, selection.r)}>Promouvoir ce système</Bouton></div>}
         {gestes && (
           <CommutateurMasque place={{ universId: gestes.masque.universId, galaxieId: gestes.masque.galaxieId, q: selection.q, r: selection.r }}
@@ -236,6 +239,23 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
     </section>
       );
     }}</Interieur>
+  );
+}
+
+/** « Systèmes définis les plus proches » of a drawn star: each one selects it. */
+function VoisinsDefinis({ voisins, onChoisir }: { voisins: { cle: string; nom: string; distance: number }[]; onChoisir: (cle: string) => void }) {
+  return (
+    <div className="gx-routes-bloc gx-voisins">
+      <h3>Systèmes définis les plus proches</h3>
+      {voisins.length === 0 ? <p className="gx-note">Aucun système défini à proximité.</p> : (
+        <ul className="gx-routes">{voisins.map((v) => (
+          <li key={v.cle}>
+            <button type="button" className="gx-lien-voisin" onClick={() => onChoisir(v.cle)}>{v.nom}</button>
+            <span className="gx-route-duree">{cases(v.distance)}</span>
+          </li>
+        ))}</ul>
+      )}
+    </div>
   );
 }
 

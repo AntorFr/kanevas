@@ -2,6 +2,7 @@
 import type { AstreSysteme, ZoneCarte } from './types';
 import { dansPolygone } from './zones-affichage';
 import { typeDeRoute, type FamilleRoute } from './type-route';
+import { distanceHex } from './geo';
 
 /** Names of the loaded zones (readable ones only: the server gave nothing else) that hold the hexagon, in the order given. */
 export function zonesDeHexagone(q: number, r: number, zones: readonly Pick<ZoneCarte, 'nom' | 'contour' | 'plages'>[]): string[] {
@@ -31,4 +32,23 @@ export const LIEUX_MAX = 5;
 export function lieuxNotables(astres: readonly AstreSysteme[]): { lieux: AstreSysteme[]; reste: number } {
   const avecFiche = astres.filter((a) => a.fiche);
   return { lieux: avecFiche.slice(0, LIEUX_MAX), reste: Math.max(0, avecFiche.length - LIEUX_MAX) };
+}
+
+export const VOISINS_MAX = 5;
+
+export interface VoisinDefini { cle: string; nom: string; distance: number }
+
+/**
+ * The defined systems nearest to a hexagon among those the map has loaded (E-21, B-119, AD-apercus-1): by distance
+ * then name, 5 at most. The caller gives the systems the guard let through, so no hidden one is ever here.
+ */
+export function voisinsDefinis(
+  depart: { q: number; r: number },
+  systemes: Iterable<{ cle: string; nom: string; q: number; r: number }>,
+  max = VOISINS_MAX,
+): VoisinDefini[] {
+  const liste: VoisinDefini[] = [];
+  for (const s of systemes) liste.push({ cle: s.cle, nom: s.nom, distance: distanceHex(depart, s) });
+  liste.sort((a, b) => a.distance - b.distance || a.nom.localeCompare(b.nom, 'fr') || (a.cle < b.cle ? -1 : a.cle > b.cle ? 1 : 0));
+  return liste.slice(0, max);
 }

@@ -368,7 +368,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
                     selection={selection} etat={panneau} secret={selection.k === 'systeme' ? selection.secret : undefined} mesure={mesure}
                     onDepuis={(r) => { setDepart(r); setResultat(null); }} onVers={(r) => { setArrivee(r); setResultat(null); }}
                     onReessayer={() => setEssai((n) => n + 1)}
-                    base={base} suffixe={suffixe} universId={universId} zones={[...objets.zones.values()]}
+                    base={base} suffixe={suffixe} universId={universId} zones={[...objets.zones.values()]} systemes={[...objets.systemes.values()]}
                     onChoisir={(cle) => choisir({ k: 'systeme', cle })}
                     adresseInterieur={(q, r) => `/univers/${universId}/outils/swn/galaxie/${galaxie.id}/interieur/${q}/${r}`}
                     gestes={mj ? {
