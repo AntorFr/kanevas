@@ -1,0 +1,180 @@
+// ecrans: cartes, systeme
+// Browser test of kanevas-carte-rendu-apercus-galaxie-retour (E-21, E-23, B-119, P-28, AD-apercus-1, CG-25, CS-28), written from the exit
+// criterion, not from the code. Fixture: the trial galaxy (Port-Sel 0,0 = reference · Vael 7,0 · Hesper 1,5). The pure key has its unit
+// test (frontend/src/outils/swn/galaxie/vue-retour-revue.test.ts). The screen keeps what is seen: the bar, the view, the selection, « depuis ».
+// Screenshots go to /tmp/cap-apercu-retour (never into the workspace).
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { after, before, describe, it } from 'node:test';
+import { launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+
+const SHOTS = '/tmp/cap-apercu-retour';
+
+describe('E-21 / E-23 : « Galaxie » ramène à la vue quittée', { skip: skipBrowser, timeout: 900000 }, () => {
+  let srv: Server;
+  let browser: Any;
+  let univers = 0;
+  let gid = 0;
+  const adresse = () => `/univers/${univers}/outils/swn/galaxie/${gid}`;
+  const panneau = (page: Any) => page.getByRole('region', { name: 'Système sélectionné' });
+  const cle = () => `kanevas.galaxie.${gid}.vue`;
+
+  async function ouvrir(compte: string, largeur = 1280, theme = 'dark') {
+    const ctx = await browser.newContext({ baseURL: srv.base, viewport: { width: largeur, height: largeur < 600 ? 844 : 900 }, colorScheme: theme, hasTouch: largeur < 600 });
+    await ctx.request.post('/connexion-bouchon', { form: { compte }, maxRedirects: 0 });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(30000);
+    await page.goto(adresse());
+    await page.getByRole('button', { name: 'Port-Sel' }).waitFor();
+    return { ctx, page };
+  }
+  const etoile = (page: Any, nom: string) => page.locator('svg').getByRole('button', { name: nom, exact: true });
+  const centre = async (page: Any, nom: string) => { const b = await etoile(page, nom).boundingBox(); return [Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2)]; };
+  /** Moves the view by a drag on an empty point and zooms in once, so the view is not the opening one. */
+  async function bouger(page: Any) {
+    await page.getByRole('button', { name: 'Zoom avant' }).click();
+    await page.waitForTimeout(300);
+    const [x, y] = [640, 760];
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 60, y - 40, { steps: 8 }); await page.mouse.up();
+    await page.waitForTimeout(300);
+  }
+  const dezoomer = async (page: Any) => {
+    const z = page.getByRole('button', { name: 'Zoom arrière' });
+    for (let i = 0; i < 3 && (await z.getAttribute('aria-disabled')) !== 'true'; i++) await z.click();
+    await page.waitForTimeout(400);
+  };
+  const proche = (a: number[], b: number[]) => Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2;
+
+  before(async () => {
+    mkdirSync(SHOTS, { recursive: true });
+    srv = await startServer({ KANEVAS_SANS_SEMIS: '' });
+    browser = await launch();
+    const ctx = await browser.newContext({ baseURL: srv.base });
+    await ctx.request.post('/connexion-bouchon', { form: { compte: 'antor' }, maxRedirects: 0 });
+    const us = (await (await ctx.request.get('/api/univers')).json()) as Any;
+    univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
+    const cartes = (await (await ctx.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;
+    gid = Number(String(cartes.cartes.find((c: Any) => c.titre === "Galaxie d'essai").adresse).split('/').pop());
+    await ctx.close();
+  });
+  after(async () => { await browser?.close(); srv?.stop(); });
+
+  it('« Galaxie » est dans la barre du bas, seule, et plus dans l’en-tête', async () => {
+    const { page, ctx } = await ouvrir('lea');
+    await page.goto(`${adresse()}/interieur/7/0`);
+    const barre = page.getByRole('toolbar', { name: 'Barre de la carte' });
+    await barre.waitFor();
+    assert.equal(await barre.getByRole('link', { name: 'Galaxie', exact: true }).count(), 1);
+    assert.equal(await page.getByRole('link', { name: /Galaxie/ }).count(), 1, 'le seul lien « Galaxie » de la page');
+    assert.equal(await page.locator('header').getByText('← Galaxie').count(), 0);
+    await barre.getByRole('link', { name: 'Galaxie' }).scrollIntoViewIfNeeded();
+    assert.ok(await barre.getByRole('link', { name: 'Galaxie' }).isVisible());
+    await page.screenshot({ path: `${SHOTS}/1-barre-1280.png` });
+    await ctx.close();
+  });
+
+  it('après un déplacement et un zoom, « Entrer dans le système » puis « Galaxie » : même vue, même système sélectionné, distance depuis le système quitté', async () => {
+    const { page, ctx } = await ouvrir('lea');
+    await bouger(page);
+    await etoile(page, 'Vael').click();
+    await panneau(page).getByRole('heading', { name: 'Vael' }).waitFor();
+    const avantVael = await centre(page, 'Vael');
+    const avantPort = await centre(page, 'Port-Sel');
+    await page.screenshot({ path: `${SHOTS}/2-avant-1280-dark.png` });
+    await panneau(page).getByRole('link', { name: 'Entrer dans le système' }).click();
+    await page.waitForURL(`**${adresse()}/interieur/7/0`);
+    assert.ok(await page.evaluate((k: string) => sessionStorage.getItem(k) !== null, cle()), 'la clé de vue est écrite');
+    await page.getByRole('toolbar', { name: 'Barre de la carte' }).getByRole('link', { name: 'Galaxie' }).click();
+    await page.waitForURL(`**${adresse()}`);
+    await panneau(page).getByRole('heading', { name: 'Vael' }).waitFor();
+    assert.ok(proche(await centre(page, 'Vael'), avantVael), 'Vael est au même point de l’écran');
+    assert.ok(proche(await centre(page, 'Port-Sel'), avantPort), 'Port-Sel aussi : même centre, même zoom');
+    assert.equal(await page.evaluate((k: string) => sessionStorage.getItem(k), cle()), null, 'la clé est effacée après lecture');
+    await dezoomer(page);
+    await page.waitForTimeout(400);
+    await etoile(page, 'Hesper').click();
+    await panneau(page).getByRole('heading', { name: 'Hesper' }).waitFor();
+    assert.match((await panneau(page).innerText()).replace(/\s+/g, ' '), /Distance 6 cases depuis Vael/);
+    await page.screenshot({ path: `${SHOTS}/3-retour-1280-dark.png` });
+    await ctx.close();
+  });
+
+  it('le double clic note la vue comme « Entrer dans le système » : « Galaxie » revient au même centre et au même zoom', async () => {
+    const { page, ctx } = await ouvrir('lea');
+    await bouger(page);
+    const avantPort = await centre(page, 'Port-Sel');
+    const [vx, vy] = await centre(page, 'Vael');
+    await page.mouse.dblclick(vx, vy);
+    await page.waitForURL(`**${adresse()}/interieur/7/0`);
+    await page.getByRole('link', { name: 'Galaxie', exact: true }).click();
+    await panneau(page).getByRole('heading', { name: 'Vael' }).waitFor();
+    assert.ok(proche(await centre(page, 'Port-Sel'), avantPort));
+    await ctx.close();
+  });
+
+  it('clé de 13 h, ou d’une autre galaxie : ignorée ; la galaxie sélectionne le système quitté, qui sert de référence', async () => {
+    for (const abimer of ['13h', 'autre']) {
+      const { page, ctx } = await ouvrir('lea');
+      await bouger(page);
+      await etoile(page, 'Vael').click();
+      await panneau(page).getByRole('link', { name: 'Entrer dans le système' }).click();
+      await page.waitForURL(`**${adresse()}/interieur/7/0`);
+      await page.evaluate(([k, a]: [string, string]) => {
+        const v = JSON.parse(sessionStorage.getItem(k)!);
+        if (a === '13h') v.ecrit -= 13 * 3_600_000; else v.galaxie += 1;
+        sessionStorage.setItem(k, JSON.stringify(v));
+      }, [cle(), abimer]);
+      await page.getByRole('link', { name: 'Galaxie', exact: true }).click();
+      await page.waitForURL(`**${adresse()}`);
+      await panneau(page).getByRole('heading', { name: 'Vael' }).waitFor();
+      await dezoomer(page);
+      await page.waitForTimeout(400);
+      await etoile(page, 'Hesper').click();
+      await panneau(page).getByRole('heading', { name: 'Hesper' }).waitFor();
+      assert.match((await panneau(page).innerText()).replace(/\s+/g, ' '), /Distance 6 cases depuis Vael/, abimer);
+      await ctx.close();
+    }
+  });
+
+  it('sans clé et sans système quitté : ouverture ordinaire, rien de sélectionné, distance depuis la référence', async () => {
+    const { page, ctx } = await ouvrir('lea');
+    assert.equal(await panneau(page).count(), 0);
+    await etoile(page, 'Hesper').click();
+    await panneau(page).getByRole('heading', { name: 'Hesper' }).waitFor();
+    assert.match((await panneau(page).innerText()).replace(/\s+/g, ' '), /depuis Port-Sel/);
+    await ctx.close();
+  });
+
+  it('« Trajet depuis ici » remplace le système quitté comme référence', async () => {
+    const { page, ctx } = await ouvrir('lea');
+    await etoile(page, 'Vael').click();
+    await panneau(page).getByRole('link', { name: 'Entrer dans le système' }).click();
+    await page.waitForURL(`**${adresse()}/interieur/7/0`);
+    await page.getByRole('link', { name: 'Galaxie', exact: true }).click();
+    await panneau(page).getByRole('heading', { name: 'Vael' }).waitFor();
+    await etoile(page, 'Hesper').click();
+    await panneau(page).getByRole('button', { name: 'Trajet depuis ici' }).click();
+    await etoile(page, 'Port-Sel').click();
+    await panneau(page).getByRole('heading', { name: 'Port-Sel' }).waitFor();
+    assert.match((await panneau(page).innerText()).replace(/\s+/g, ' '), /depuis Hesper/);
+    await ctx.close();
+  });
+
+  async function capture(largeur: number, theme: string) {
+    const { page, ctx } = await ouvrir('lea', largeur, theme);
+    await page.goto(`${adresse()}/interieur/7/0`);
+    const barre = page.getByRole('toolbar', { name: 'Barre de la carte' });
+    await barre.waitFor();
+    await barre.getByRole('link', { name: 'Galaxie' }).scrollIntoViewIfNeeded();
+    assert.ok((await barre.getByRole('link', { name: 'Galaxie' }).boundingBox()).height >= 44);
+    await page.screenshot({ path: `${SHOTS}/4-systeme-${largeur}-${theme}.png` });
+    await barre.getByRole('link', { name: 'Galaxie' }).click();
+    await page.waitForURL(`**${adresse()}`);
+    await panneau(page).getByRole('heading', { name: 'Vael' }).waitFor();
+    await page.screenshot({ path: `${SHOTS}/5-galaxie-${largeur}-${theme}.png` });
+    await ctx.close();
+  }
+  it('captures 390 px, thème light : le retour montre la barre et la sélection', () => capture(390, 'light'));
+  it('captures 390 px, thème dark : le retour montre la barre et la sélection', () => capture(390, 'dark'));
+  it('captures 1280 px, thème light : le retour montre la barre et la sélection', () => capture(1280, 'light'));
+});

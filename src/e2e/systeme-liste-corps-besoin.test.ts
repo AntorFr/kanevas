@@ -144,7 +144,7 @@ describe('E-23 liste des corps : parcours P-22 en version texte', { skip: skipBr
       assert.deepEqual(anneau && trie(anneau), trie(['Zone sans nom', 'Anneau', 'Orbite 2,9 à 3,3']));
       const nuage = v.zones.find((l) => l.includes('Nuage'));
       assert.ok(nuage?.includes('Zone sans nom'));
-      assert.match(v.t, /Ordre-test/); assert.match(v.t, /Défini/); assert.match(v.t, /Hexagone 44, 45/); assert.match(v.t, /← Galaxie/);
+      assert.match(v.t, /Ordre-test/); assert.match(v.t, /Défini/); assert.match(v.t, /Hexagone 44, 45/); assert.doesNotMatch(v.t, /← Galaxie/); /* le lien « Galaxie » est dans la barre du bas (galaxie-retour-vue-ecran) */
     }
     assert.deepEqual(vus[1].corps, vus[0].corps, 'joueuse = MJ');
     assert.deepEqual(vus[2].corps, vus[0].corps, 'MJ en mode joueur = joueuse');
