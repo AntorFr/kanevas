@@ -37,7 +37,7 @@
 .admin-zones .formulaire-ligne .champ:first-child { flex: 1 1 12rem; min-width: 12rem; }
 .admin-zones .formulaire-ligne .champ:nth-child(2) { flex: none; min-width: 0; width: 7rem; }
 .admin-zones .formulaire-ligne .bouton { flex: none; white-space: nowrap; }
-@media (max-width: 760px) { .admin-zones .formulaire-ligne { flex-wrap: wrap; } }
+@media (max-width: 760px) { .admin-zones .formulaire-ligne { flex-wrap: wrap; } .admin-zones .formulaire-ligne .champ-compte .liste-comptes { position: static; } }
 .pastille.selectionne { background: var(--accent-fond); color: var(--accent-texte); }
 
 /* Panel « Jeton de l'assistant »: full width under the two zones */

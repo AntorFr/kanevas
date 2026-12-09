@@ -118,7 +118,7 @@ E-16 live outside universes: their cells describe the role in a universe attache
 | E-2 | create | create | create |
 | E-3 | everything | no preparation or scenarios ; *(kanevas-scenarios)* « Campagnes en cours »: those he reads, with their status | — |
 | E-4 | everything | — | — (through E-5) |
-| E-5 | — | — | list universes and their members; add, change a role, remove a member; see assistant token status, connect or reconnect the subscription; *(kanevas-synchro)* set the maximum size of a map background (B-89); see all tokens, change their accesses and permissions, revoke them (B-95, B-jeton-2); *(kanevas-systemes-jeu)* list the systems (name, universes, number of GMs) and open one (its « Membres » entry, `kanevas-espace-systeme`; formerly the « MJ du système » tab) |
+| E-5 | — | — | list universes and their members; add, change a role, remove a member; see assistant token status, connect or reconnect the subscription; *(kanevas-synchro)* set the maximum size of a map background (B-89); see all tokens, change their accesses and permissions, revoke them (B-95, B-jeton-2); *(kanevas-suggestion-comptes, B-156)* suggest existing accounts in the selected universe's member field (the route is Admin's alone: a Player or GM gets « Page introuvable. », and the field is not theirs to see) ; *(kanevas-systemes-jeu)* list the systems (name, universes, number of GMs) and open one (its « Membres » entry, `kanevas-espace-systeme`; formerly the « MJ du système » tab) |
 | E-6 | *retired (`kanevas-scenarios`)* | — | — |
 | E-7 | *retired (`kanevas-scenarios`)* | — | — |
 | E-8 | read, search, create; each sheet's thumbnail (its illustration, or the drawn fallback) ; *(kanevas-fiches-liees)* the mark on the thumbnail (Mort, Morte, Détruit, Détruite, Éteinte depending on the type), the type's filter (Vivants / Morts, Intacts / Détruits…) ; *(kanevas-scenarios)* for the « Aventure » type: the status badge, the « Statut » filter, the status menu on a card or a tree line (outside player mode), the creation form with sub-type suggestions and « Visible des joueurs » ; *(kanevas-fiche-mj-seul)* the « MJ seul » badge on a sheet players cannot see, the « Visibilité » filter | read, search; thumbnails of visible sheets ; *(kanevas-fiches-liees)* the « gone » mark and its filter, the same as the GM sees them (the « Marquer … » entry is on E-9 only, hidden from a player) ; *(kanevas-scenarios)* adventures: the status badge and the « Statut » filter; the status menu and « Nouvelle aventure » ; *(kanevas-fiche-mj-seul)* no « MJ seul » badge, no « Visibilité » filter (**hidden**) | — |
@@ -338,9 +338,28 @@ GM).
 | connexion perdue | the banner; « Ajouter », role change, « Retirer » disabled | — |
 | refus | for a Player: the « Membres » item is absent and its address shows « Page introuvable. » | « Mes univers » |
 | contenu long | 200 members: the list scrolls; the username is truncated with « … » and a tooltip | same |
+| suggestion (amended, B-156) | empty field: no panel; typing: the previous panel stays until the answer of the latest input arrives (an older answer is dropped), at most 8 rows, no sign of further matches (the GM keeps typing to narrow); no match, failed call or empty field: no panel and no message, the field stays free | ↓ / ↑, Enter, click, Esc; typing and « Ajouter » unchanged |
+| suggestion, connexion perdue | the field stays editable; the suggestion call fails silently, so no panel | typing; « Ajouter » disabled as above |
+| suggestion, identifiant long | a row truncates with « … » and a tooltip, like the member list | same |
 
 *Criterion.* Given Antor, sole GM of Lame d'Ébène, when he tries to remove Antor, he
 sees « Impossible : l'univers doit garder au moins un MJ. » and the list is unchanged.
+
+*(amended, `kanevas-suggestion-comptes`, B-156; built on E-4, E-5 and E-15)* **Account suggestion.** The « Identifiant du compte » field of E-4, of E-5's member
+list (same component) and of E-15's « Membres » page (`/systemes/:sid/membres`, formerly the « MJ du système » tab) is a combobox: from the first character, a list under the field offers at most
+8 existing accounts whose identifier starts with the input (case-insensitive), alphabetical, without the target's current members;
+↓ / ↑ move, Enter or a click picks (the field takes the identifier; Enter on no highlighted item still submits the typed text),
+Esc closes; no row is highlighted when the panel opens. The list is a listbox whose accessible name is « Comptes proposés » (`aria-label`). No match: no list, no message. A failed suggestion call shows nothing and the field keeps working as a free field.
+The row of an option is the identifier and nothing else. Same field, same words, in the three places.
+
+*Criteria, one per screen* (stub accounts `antor`, `lea`, `teo`, `mira`; `lea` is already a player of Lame d'Ébène, `teo` is in no universe and is no GM of any system):
+
+- **E-4 Members.** Antor types « te » in « Identifiant du compte » and sees `teo` offered (« le » offers nothing: `lea` is already a member); he picks `teo` with ↓ and Enter, the field reads `teo`, and « Ajouter » adds Téo with the role chosen. « zz » offers nothing and « Ajouter » answers « Ce compte ne s'est jamais connecté. »
+- **E-5 Administration.** The admin selects Lame d'Ébène, types « te » in the member list's field, sees `teo`, picks it with a click, and « Ajouter » adds Téo; « le » offers nothing there either.
+- **E-15 « MJ du système ».** The admin opens a system's GM list (the « Membres » page of the system, `/systemes/:sid/membres`), types « te », sees `teo`, picks it, and « Ajouter » designates Téo; the accounts already GMs of that system are never offered.
+- **Who gets the field's list.** A player of the universe has no E-4 form; an account that is not the instance admin has no E-5 and no GM list on E-15: nobody sees a list they could not use.
+
+*Where the field already exists.* The ARIA pattern (combobox input, `aria-activedescendant`, listbox below, ↑ ↓ Enter Esc) and the list's look are those of the sub-type field of E-9 (`frontend/src/ecrans/fiche/sous-type.tsx`, `ui/liste-liens`): the new field takes their keys, words and styles; it cannot be that component, which filters a local list and saves on Enter, while this one asks the server and only fills the field.
 
 ### E-8 Sheet list
 
@@ -484,6 +503,7 @@ and `/administration/univers/:id`.
 | connexion perdue | the banner; « Ajouter », role change and « Retirer » disabled; loaded lists remain | read |
 | refus | any account outside the group: « Page introuvable. » (the entry does not exist in its sidebar); a nonexistent universe: « Page introuvable. »; group removed when the session expires: « Page introuvable. » | « Mes univers » |
 | contenu long | 300 universes: « Charger la suite »; 200 members: the list scrolls; an 80-character name and a long username are truncated with « … » and a tooltip | same |
+| suggestion (amended, B-121) | the member list's field is the account field of E-4, calling the admin's route for the selected universe; same panel, same rows, same keys; the list never offers a member of the selected universe; changing the selected universe closes the panel and drops any pending answer (the typed text stays); while an answer is awaited, nothing is shown (no spinner; the previous panel stays until the new answer replaces it, and an answer older than the last keystroke is dropped); more than 8 matches: only the first 8, no count and no scrolling; a long identifier is truncated with « … » and its full text in the option's title, as in the member list; no universe selected: no field (the form needs one); no match, failed call, lost connection or empty field: no panel, no message; at 760 px and narrower, where « Ajouter » wraps under the fields, the panel opens in the flow (it pushes « Ajouter » down) and never covers it | ↓ / ↑, Enter, click, Esc; « Ajouter » unchanged |
 
 *Criteria.*
 - Given « Admin » (`parents` group), without a role in « Lame d'Ébène », when they open
@@ -498,6 +518,7 @@ and `/administration/univers/:id`.
 - Given Admin, a GM member of « Brume » (a universe the test creates; the seeded stub world has no « Brume »: use « Les Cendres de Vaëlis » there, where Admin is GM), when they open administration, « Brume » has an « Ouvrir » link leading to its overview, and « Lame d'Ébène » has none; if they remove themselves from « Brume » (sole member: refused for the last-GM reason), the link remains.
 - Given Admin and an account « nadia » that has never signed in, when they try to
   add it, they see « Ce compte ne s'est jamais connecté. ».
+- *(amended, `kanevas-suggestion-comptes`, B-121)* Given Admin, who has no role in « Lame d'Ébène » (members `antor`, `lea`), and the stub account `teo` in no universe, when they select « Lame d'Ébène » and type « te » in « Identifiant du compte », they see `teo` offered, pick it with the keyboard, the field reads `teo` and « Ajouter » adds Téo; typing « le » offers nothing (`lea` is a member); a Player who calls the admin's route gets « Page introuvable. ».
 
 ### Completion of `kanevas-recours-admin`
 
@@ -5747,6 +5768,9 @@ Design-system verdicts for `kanevas-systemes-jeu-elements` (guardian, decided un
 | connexion perdue | the banner; « Ajouter » and « Retirer » disabled | read |
 | refus | unknown identifier: « Aucun compte ne porte cet identifiant. » below the field; account already a GM: « Ce compte est déjà MJ de ce système. »; removal of a GM already removed (another admin, meanwhile): « Ce compte n'est plus MJ de ce système. » as a toast, the list reloads; a non-admin: the tab is absent | correct the field |
 | contenu long | 200 GMs: the list scrolls; an identifier truncated with « … » and a tooltip | same |
+| suggestion (amended, B-121) | the tab's field is the account field of E-4 and E-5 (`ChampCompte`), calling the admin's route for this system; same panel (listbox « Comptes proposés »), same rows, same keys; the list never offers an account that is already a GM of the system; while an answer is awaited, nothing is shown (no spinner; the previous panel stays until the new answer replaces it, and an answer older than the last keystroke is dropped); more than 8 matches: only the first 8, no count, no scrolling; a long identifier is truncated with « … » and its full text in the option's title; no match, failed call, lost connection or empty field: no panel, no message; picking a suggestion only fills the field, nothing is added until « Ajouter » | ↓ / ↑, Enter, click, Esc; « Ajouter » unchanged |
+
+*Criterion (suggestion).* *(amended, `kanevas-suggestion-comptes`, B-121)* Given Admin, who is not a GM of a system whose only GM is `mira` (the test designates her; the seeded world has no GM of its own), and the stub account `lea` (not a GM of it), when they open the system's « Membres » page (`/systemes/:sid/membres`) and type « le » in « Identifiant du compte », they see `lea` offered, pick it with a click, the field reads `lea` and « Ajouter » makes Léa a GM of the system; typing « mi » offers nothing (`mira` is already a GM); a non-admin (a GM of the system, a member of an attached universe) gets « Page introuvable. » on the « Membres » page and so no field, and calling the admin's route gets « Page introuvable. ». No line is highlighted when the panel opens (the highlighted line takes the raised-surface background of the theme, `--surface-3`, and `aria-selected="true"`); the first ↓ highlights the first line, and Enter with none highlighted sends the typed text.
 
 *E-9 (system space, and element opened from a universe).* States: loading (« Chargement de la fiche… »), error (« Impossible de charger cette fiche. », « Réessayer »), lost connection (banner, editors disabled), unknown or unreadable element (« Page introuvable. »), permission lost while editing (« Vous ne pouvez plus modifier ce système. » on the next write, text kept), long system name in the banner (truncated with « … », tooltip, the banner never wraps over the title). **Deleting an element** (« Supprimer l'élément », a `Fenetre`): « Supprimer « <titre> » ? Cet élément disparaît du système pour tous les univers. » with « Supprimer l'élément » (danger) and « Annuler »; when universes hold a customised copy of it, the window names **the number** of universes concerned, never their names unless the account belongs to them, and says « Leurs copies restent, comme fiches ordinaires. » (B-120; the confirmation naming the account's own universes belongs to slice `surcharge`, which adds the detaching, this slice deleting an element with no copy). Refusal (right lost or element already deleted): « Cet élément n'existe plus. » then back to the list; failure: « L'action n'a pas abouti. Réessayez. ».
 
