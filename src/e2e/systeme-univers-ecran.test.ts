@@ -114,7 +114,8 @@ describe('kanevas-espace-systeme-univers-ecran : « Vos univers » d’un systè
     await p.getByRole('heading', { name: 'Vos univers' }).waitFor();
     // after the two fixed outside-universe links, « Vos univers » opens the system's own group
     const libelles = (await barre(p).locator('a.item').allInnerTexts()).map((t: string) => t.trim());
-    const dehors = libelles.indexOf('Systèmes de jeu');
+    // the fixed links are « Systèmes de jeu » and, for a GM somewhere, « Sonothèque » (E-33)
+    const dehors = Math.max(libelles.indexOf('Systèmes de jeu'), libelles.indexOf('Sonothèque'));
     assert.ok(dehors >= 0);
     assert.equal(libelles[dehors + 1], 'Vos univers', 'en tête du groupe du système');
     assert.equal(await barre(p).getByRole('link', { name: 'Vos univers' }).getAttribute('aria-current'), 'page', 'marquée courante');

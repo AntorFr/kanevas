@@ -4,8 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { ErreurApi, appeler, lire, useConnexionPerdue } from '../../api';
 import { badgeFiche, iconeDuType, useTypes } from '../../types-contexte';
 import { useUnivers } from '../../cadre-contexte';
-import { Alerte, Bouton, BoutonIcone, Champ, Fenetre, Menu, useToasts } from '../../ui';
-import { LigneChoix } from './ligne-choix';
+import { Alerte, Bouton, BoutonIcone, Champ, Fenetre, Menu, useToasts, LigneChoix } from '../../ui';
 import { LONGUEUR_RECHERCHE } from './liste-recherche';
 import type { Enfant, Fiche, FicheVue, PageEnfants, PageFiches } from './types';
 

@@ -168,7 +168,9 @@ test('cle_prise d’une autre bibliothèque ; clé invalide ; importer celui-là
   assert.equal(imp.statusCode, 200, imp.body);
   assert.equal(imp.json().visibilite, 'mj');
   const encore = await m.app.inject({ method: 'POST', url: `${m.base}/pris/importer`, headers: m.antor });
-  assert.equal(encore.json().code, 'son_existant');
+  assert.equal(encore.statusCode, 200, encore.body);
+  assert.equal(encore.json().inchange, true);
+  assert.equal(encore.json().visibilite, 'mj');
   const lea = await m.app.inject({ method: 'POST', url: `${m.base}/pris/importer`, headers: m.lea });
   assert.ok(lea.statusCode >= 400);
   const inv = await m.app.inject({ method: 'GET', url: `${m.base}/pris/fichier`, headers: { ...m.antor, range: 'bytes=10-2' } });

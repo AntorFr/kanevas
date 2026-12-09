@@ -451,6 +451,10 @@ The doors written by this lot are in `src/routes/*-lot-mediatheque.test.ts` (the
 | `src/e2e/sons-classement-ecran.test.ts` | `MJ : change la clé (prise : « Cette clé est déjà prise »), puis une clé libre suit l’adresse` | affichage | — | gardé |
 | `src/e2e/sons-classement-ecran.test.ts` | `MJ : étiquettes propres et Notes (bloc MJ) ; la liste trouve « sans étiquette dans Émotion » et « Non écouté »` | affichage | — | gardé |
 | `src/e2e/sons-classement-ecran.test.ts` | `joueuse : fiche ouverte en lecture, sans Clé, Écouté, Privé, remplacement ni bloc MJ des Notes ; la liste sans « Non écouté »` | affichage | — | gardé |
+| `src/e2e/sons-globale-ecran.test.ts` | `E-33 : le MJ ouvre « Sonothèque » depuis la barre, trouve le son par étiquette, l’écoute, l’importe, ouvre-le et y ajoute ses Notes` | affichage | — | gardé |
+| `src/e2e/sons-globale-ecran.test.ts` | `E-33 : un MJ d’un autre univers ne voit pas le son privé ; E-32 de /sons : « Privé » en texte, « Son introuvable » identique` | affichage | — | gardé |
+| `src/e2e/sons-globale-ecran.test.ts` | `joueur (MJ nulle part) : pas d’entrée « Sonothèque », /sons et /sons/:cle répondent « Page introuvable. »` | affichage | — | gardé |
+| `src/e2e/sons-globale-ecran.test.ts` | `E-33 à 390 px : la liste tient sur une colonne et « Importer dans… » reste sur la ligne` | affichage | — | gardé |
 | `src/e2e/sons-mesures-ecran.test.ts` | `E-32 : un son mesuré montre « Mesures » : format, sonie −23,0 LUFS, crête, plage, gain de lecture ; E-31 en montre la durée` | affichage | — | gardé |
 | `src/e2e/sons-mesures-ecran.test.ts` | `E-32 : le gain de lecture d’un fond à −23 LUFS se lit « −1,0 dB » (cible −24) et celui d’une musique « +5,0 dB » (cible −18)` | affichage | — | gardé |
 | `src/e2e/sons-mesures-ecran.test.ts` | `E-32 et E-31 : tant que la mesure est vide, « Mesure en cours » tient la place des lignes et le bouton Écouter reste là` | affichage | — | gardé |
