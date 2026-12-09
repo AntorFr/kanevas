@@ -104,14 +104,22 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
 
   it('une classe choisie fixe la classe de l’étoile de la carte et celle du panneau', async () => {
     const { page, ctx } = await ouvre('Antor');
+    const avant = await systeme(page, 'Hesper').locator('.gx-point').getAttribute('data-classe');
     const form = await modifier(page, 'Hesper');
-    await form.getByLabel('Classe').selectOption({ index: 3 });
-    const lettre = await form.getByLabel('Classe').inputValue();
+    // The chosen class must differ from the one drawn now, or the save would prove nothing about the redraw.
+    const lettres = await form.getByLabel('Classe').locator('option').evaluateAll((o: HTMLOptionElement[]) => o.map((x) => x.value).filter((v) => v !== ''));
+    const lettre = lettres.find((l: string) => l !== avant)!;
     assert.match(lettre, /^[MKGFABV]$/);
+    await form.getByLabel('Classe').selectOption(lettre);
     const libelle = (await form.getByLabel('Classe').locator('option:checked').textContent())!;
     await enregistrer(page, form);
+    // The map redraws after the save, and the saved system stays selected (the panel follows it): no second click, which could land
+    // on a map still re-centring and select another hexagon. A failure to settle says what was drawn.
+    const atteint = () => page.waitForFunction((l: string) => document.querySelector('g.gx-systeme[aria-label="Hesper"] .gx-point')?.getAttribute('data-classe') === l, lettre, { timeout: 15000 });
+    await atteint().catch(async () => {
+      assert.fail(`la carte dessine la classe ${await systeme(page, 'Hesper').locator('.gx-point').getAttribute('data-classe')} au lieu de ${lettre} (avant : ${avant})`);
+    });
     assert.equal(await systeme(page, 'Hesper').locator('.gx-point').getAttribute('data-classe'), lettre);
-    await systeme(page, 'Hesper').click();
     const panneau = page.getByRole('region', { name: 'Système sélectionné' });
     await panneau.getByText(`Classe ${libelle.trim()}`, { exact: true }).waitFor();
     assert.equal(await panneau.getByText(`Classe ${libelle.trim()}`, { exact: true }).count(), 1, `panneau : Classe ${libelle}`);
