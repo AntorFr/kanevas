@@ -673,3 +673,51 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/galaxie-lieux-ecran.test.ts` | `E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joueuse un seul, le canvas aucune marque > la joueuse : un seul lieu, aucune trace du réservé ; un corps dont tous les éléments sont réservés n’a pas de section` | affichage | — | gardé |
 | `src/e2e/galaxie-lieux-ecran.test.ts` | `E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joueuse un seul, le canvas aucune marque > un corps sans élément n’a pas la section, pour le MJ comme pour la joueuse ; un lieu sans fiche reste un nom, sans lien` | affichage | — | gardé |
 | `src/e2e/galaxie-lieux-ecran.test.ts` | `E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joueuse un seul, le canvas aucune marque > à 390 px : la section tient dans le dialogue sans le faire déborder` | affichage | — | gardé |
+| `src/e2e/carte-portrait-ecran.test.ts` | `390 px, thème sombre : 11 corps, le bord de l’étoile et 8 corps en rang, « + 3 astres » sous le cadre, sans nom ni contrôle` | affichage | — | gardé |
+| `src/e2e/carte-portrait-ecran.test.ts` | `390 px, thème clair : 11 corps, le bord de l’étoile et 8 corps en rang, « + 3 astres » sous le cadre, sans nom ni contrôle` | affichage | — | gardé |
+| `src/e2e/carte-portrait-ecran.test.ts` | `1280 px, thème sombre : 11 corps, le bord de l’étoile et 8 corps en rang, « + 3 astres » sous le cadre, sans nom ni contrôle` | affichage | — | gardé |
+| `src/e2e/carte-portrait-ecran.test.ts` | `1280 px, thème clair : 11 corps, le bord de l’étoile et 8 corps en rang, « + 3 astres » sous le cadre, sans nom ni contrôle` | affichage | — | gardé |
+| `src/e2e/carte-portrait-ecran.test.ts` | `un système sans corps : le bord de l’étoile seul, rien à droite, pas de « + n astres »` | affichage | — | gardé |
+| `src/e2e/carte-portrait-ecran.test.ts` | `huit corps ou moins : aucun « + n astres »` | affichage | — | gardé |
+| `src/e2e/carte-portrait-ecran.test.ts` | `lecture en cours : cadre sur le ciel, aria-busy, le bord de l’étoile seul, aucun spinner ni texte` | affichage | — | gardé |
+| `src/e2e/carte-portrait-ecran.test.ts` | `lecture échouée : rien du tout, ni cadre ni message` | affichage | — | gardé |
+| `src/e2e/carte-portrait-ecran.test.ts` | `noyau non chargé : le cadre garde le bord de l’étoile, sans corps` | affichage | — | gardé |
+| `src/e2e/carte-portrait-ecran.test.ts` | `sans l’astre secret dans l’intérieur reçu, le portrait n’en dessine aucun (même largeur de fente, une seule planète)` | affichage | — | gardé |
+| `src/e2e/carte-systeme-saut-ecran.test.ts` | `un clic sur la flèche ouvre la carte du voisin (nom, portrait, « 3 cases », type) sans quitter ; Échap la ferme et rend le focus à la flèche` | affichage | — | gardé |
+| `src/e2e/carte-systeme-saut-ecran.test.ts` | `« Entrer dans le système » ouvre la carte du voisin` | affichage | — | gardé |
+| `src/e2e/carte-systeme-saut-ecran.test.ts` | `« Fermer », un appui ailleurs et un second clic sur la même flèche ferment ; une autre flèche remplace la carte` | affichage | — | gardé |
+| `src/e2e/carte-systeme-saut-ecran.test.ts` | `un voisin lu sans astre dit « Aucun astre. » à la place du portrait` | affichage | — | gardé |
+| `src/e2e/carte-systeme-saut-ecran.test.ts` | `sans lecture du voisin (404 ou erreur), la carte ne montre ni portrait ni message d’erreur, et laisse entrer` | affichage | — | gardé |
+| `src/e2e/carte-systeme-saut-ecran.test.ts` | `une joueuse n’a pas de flèche, donc pas de carte, vers un voisin qu’elle ne lit pas` | affichage | — | gardé |
+| `src/e2e/carte-systeme-saut-ecran.test.ts` | `Échap ne ferme que la carte : elle ne quitte pas le plein écran` | affichage | — | gardé |
+| `src/e2e/carte-systeme-saut-ecran.test.ts` | `« Autre système… » ouvre la recherche au-dessus de la carte ; un résultat ouvre sa carte ; Échap ferme et rend le focus au bouton` | affichage | — | gardé |
+| `src/e2e/carte-systeme-saut-ecran.test.ts` | `la recherche ne propose que des systèmes lisibles (jamais le voisin privé)` | affichage | — | gardé |
+| `src/e2e/galaxie-apercu-resume-ecran.test.ts` | `Léa : le panneau d’un astre lié porte « Résumé » et « Lire la fiche », sans texte du MJ ni description` | affichage | — | gardé |
+| `src/e2e/galaxie-apercu-resume-ecran.test.ts` | `Léa : un astre sans fiche n’a ni « Résumé », ni description, ni lien` | affichage | — | gardé |
+| `src/e2e/galaxie-apercu-resume-ecran.test.ts` | `Antor (MJ) : l’astre lié montre le résumé ; l’astre sans fiche montre sa description` | affichage | — | gardé |
+| `src/e2e/galaxie-apercu-resume-ecran.test.ts` | `étroit (390 px) : le résumé et le lien restent lisibles` | affichage | — | gardé |
+| `src/e2e/galaxie-panneau-systeme-ecran.test.ts` | `porte : GET systemes/:cle donne le type de chaque route, et rien d’une route privée à Léa` | effet | — | gardé — no door: a read of the guarded route by a Player context, kept beside the screen it feeds |
+| `src/e2e/galaxie-panneau-systeme-ecran.test.ts` | `Léa à 1280 px : portrait, nom, Entrer, lignes, routes typées au moteur 2, lieu notable en lien` | affichage | — | gardé |
+| `src/e2e/galaxie-panneau-systeme-ecran.test.ts` | `Léa : « Entrer dans le système » mène à la carte du système` | affichage | — | gardé |
+| `src/e2e/galaxie-panneau-systeme-ecran.test.ts` | `Antor (MJ) : « MJ seul » sur un système secret, et la route privée est une ligne du panneau` | affichage | — | gardé |
+| `src/e2e/galaxie-panneau-systeme-ecran.test.ts` | `double clic : sur un système défini il ouvre sa carte, sur un hexagone vide il ne fait rien` | affichage | — | gardé |
+| `src/e2e/galaxie-panneau-systeme-ecran.test.ts` | `double clic sur une étoile tirée : « Système non défini » n’a que Entrer, Hexagone, Zone et la distance, et le double clic l’ouvre` | affichage | — | gardé |
+| `src/e2e/galaxie-panneau-systeme-ecran.test.ts` | `une zone lisible où tombe l’hexagone tiré donne sa ligne Zone ; hors zone, pas de ligne` | affichage | — | gardé |
+| `src/e2e/galaxie-panneau-systeme-ecran.test.ts` | `double toucher (tactile, 390 px) : deux appuis espacés de 500 ms n’entrent pas` | affichage | — | gardé |
+| `src/e2e/galaxie-panneau-systeme-ecran.test.ts` | `double toucher (tactile, 800 px, panneau flottant) sur un système pas encore sélectionné : les deux appuis entrent` | affichage | — | gardé |
+| `src/e2e/galaxie-panneau-systeme-ecran.test.ts` | `double toucher (tactile, 390 px) sur un système pas encore sélectionné : les deux appuis au même endroit entrent` | affichage | — | gardé |
+| `src/e2e/galaxie-panneau-systeme-ecran.test.ts` | `double toucher sur un hexagone vide : rien` | affichage | — | gardé |
+| `src/e2e/galaxie-panneau-systeme-ecran.test.ts` | `thèmes et largeurs : captures du panneau de Vael à 390 et 1280 px, thème clair et sombre` | affichage | — | gardé |
+| `src/e2e/galaxie-retour-vue-ecran.test.ts` | `« Galaxie » est dans la barre du bas, seule, et plus dans l’en-tête` | affichage | — | gardé |
+| `src/e2e/galaxie-retour-vue-ecran.test.ts` | `après un déplacement et un zoom, « Entrer dans le système » puis « Galaxie » : même vue, même système sélectionné, distance depuis le système quitté` | affichage | — | gardé |
+| `src/e2e/galaxie-retour-vue-ecran.test.ts` | `le double clic note la vue comme « Entrer dans le système » : « Galaxie » revient au même centre et au même zoom` | affichage | — | gardé |
+| `src/e2e/galaxie-retour-vue-ecran.test.ts` | `clé de 13 h, ou d’une autre galaxie : ignorée ; la galaxie sélectionne le système quitté, qui sert de référence` | affichage | — | gardé |
+| `src/e2e/galaxie-retour-vue-ecran.test.ts` | `sans clé et sans système quitté : ouverture ordinaire, rien de sélectionné, distance depuis la référence` | affichage | — | gardé |
+| `src/e2e/galaxie-retour-vue-ecran.test.ts` | `« Trajet depuis ici » remplace le système quitté comme référence` | affichage | — | gardé |
+| `src/e2e/galaxie-retour-vue-ecran.test.ts` | `captures 390 px, thème light : le retour montre la barre et la sélection` | affichage | — | gardé |
+| `src/e2e/galaxie-retour-vue-ecran.test.ts` | `captures 390 px, thème dark : le retour montre la barre et la sélection` | affichage | — | gardé |
+| `src/e2e/galaxie-retour-vue-ecran.test.ts` | `captures 1280 px, thème light : le retour montre la barre et la sélection` | affichage | — | gardé |
+| `src/e2e/galaxie-voisins-definis-ecran.test.ts` | `une étoile tirée liste ses systèmes définis par distance puis nom, « Nom · N cases » ; un clic sur l’un le sélectionne` | affichage | — | gardé |
+| `src/e2e/galaxie-voisins-definis-ecran.test.ts` | `un système défini sélectionné n’a pas la liste (elle est celle d’une étoile tirée)` | affichage | — | gardé |
+| `src/e2e/galaxie-voisins-definis-ecran.test.ts` | `exclusion : un système caché au joueur n’est pas dans sa liste ; le MJ le lit` | affichage | — | gardé |
+| `src/e2e/galaxie-voisins-definis-ecran.test.ts` | `largeurs et thèmes : captures du panneau d’une étoile tirée à 390 et 1280 px, clair et sombre, sans défilement horizontal` | affichage | — | gardé |
