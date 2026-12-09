@@ -9,7 +9,16 @@
 .ligne-son-nom:hover { text-decoration: underline; }
 .ligne-son-meta { font-size: var(--t-13); color: var(--texte-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ligne-son-pastilles { flex: none; display: flex; flex-wrap: wrap; align-items: center; min-width: 0; gap: var(--e-2); }
+.ligne-son { flex-wrap: wrap; }
+.ligne-son-commandes { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1, 4px); }
+.ligne-son-pied { flex: 1 1 100%; box-sizing: border-box; padding-left: 40px; font-size: var(--t-13); color: var(--texte-2); overflow-wrap: anywhere; white-space: pre-wrap; }
+.ligne-son-nom:not(a) { cursor: default; }
+.ligne-son-nom:not(a):hover { text-decoration: none; }
+.ligne-son.absent { border: 1px dashed var(--bord-champ); }
+.ligne-son.absent + .ligne-son::before, .ligne-son + .ligne-son.absent::before { display: none; }
+.ligne-son-absent { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; color: var(--texte-3); }
 @media (max-width: 760px) {
+  .ligne-son-commandes { flex: 1 1 100%; padding-left: 40px; }
   .ligne-son { flex-wrap: wrap; }
   .ligne-son .bouton-icone { min-width: 36px; min-height: 36px; }
   .ligne-son-pastilles { flex: 1 1 100%; box-sizing: border-box; max-width: 100%; padding-left: 48px; }

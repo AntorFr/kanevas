@@ -1,0 +1,11 @@
+/* E-36 « Sons » : le bloc d'une section. Couleurs par tokens seulement ; l'ambre reste « MJ seul ». */
+.sons-ajouts { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-top: var(--e-2); }
+.sons-note { margin: var(--e-2) 0 0; color: var(--texte-3); font-size: var(--t-13); }
+.sons-erreur { margin: 0; color: var(--danger); font-size: var(--t-13); }
+.sons-form { display: flex; flex-direction: column; gap: var(--e-3); margin-top: var(--e-3); padding: var(--e-3); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); background: var(--surface); min-width: 0; }
+.sons-form-titre { margin: 0; font-size: var(--t-14); font-weight: 600; }
+.sons-form-actions { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.sons-choisi { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); overflow-wrap: anywhere; }
+.sons-choix { display: flex; flex-direction: column; gap: var(--e-3); min-width: 0; }
+.sons-groupe h5 { margin: 0 0 var(--e-2); display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-13); font-weight: 600; color: var(--texte-3); }
+.bloc-section .liste-sons { min-width: 0; max-width: 100%; }
