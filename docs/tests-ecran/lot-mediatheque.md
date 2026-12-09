@@ -455,3 +455,9 @@ The doors written by this lot are in `src/routes/*-lot-mediatheque.test.ts` (the
 | `src/e2e/sons-globale-ecran.test.ts` | `E-33 : un MJ d’un autre univers ne voit pas le son privé ; E-32 de /sons : « Privé » en texte, « Son introuvable » identique` | affichage | — | gardé |
 | `src/e2e/sons-globale-ecran.test.ts` | `joueur (MJ nulle part) : pas d’entrée « Sonothèque », /sons et /sons/:cle répondent « Page introuvable. »` | affichage | — | gardé |
 | `src/e2e/sons-globale-ecran.test.ts` | `E-33 à 390 px : la liste tient sur une colonne et « Importer dans… » reste sur la ligne` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : un son placé dans deux sections montre « Utilisé dans » avec les deux ; le dialogue de retrait les liste, Annuler garde le son, « Retirer « Pluie » » le retire` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : un son sans entrée n’a pas « Utilisé dans » et se retire sans liste de sections` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : le joueur ne voit dans « Utilisé dans » que la section qu’il lit` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : au-delà de 50 sections « Voir la suite » charge la page suivante, et le dialogue de retrait les liste toutes` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : une section posée pendant que le dialogue est ouvert l’ajoute à la liste, le son reste, et la confirmation suivante le retire` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 à 390 px : le dialogue de retrait tient dans l’écran, ses boutons sont atteignables` | affichage | — | gardé |
