@@ -266,7 +266,7 @@ export function FicheSon() {
     try {
       await lecteur().jouer(
         globale
-          ? { id: `${ID_GLOBAL}:${cle}`, nom: son.nom, type: son.type, url: fichierGlobal(cle) }
+          ? { id: `${ID_GLOBAL}:${cle}`, nom: son.nom, type: son.type, url: fichierGlobal(cle), gain: son.gain }
           : { id: idLecture(id, cle), nom: son.nom, type: son.type, url: fichierSon(id, cle, mode === 'joueur'), gain: son.gain },
       );
     } catch {

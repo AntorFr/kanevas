@@ -83,6 +83,7 @@ const signe = (n: number) => (n > 0 ? '+' : '') + nombre(n);
 /** The lines of the « Mesures » block (E-32): the label/value pairs of the file, the loudness ones, the gain, and a state text. */
 export function lignesMesures(s: Son): { fichier: string[]; sonie: string[]; gain: string | null; etat: string | null } {
   const m = s.mesure;
+  if (!m) return { fichier: [], sonie: [], gain: null, etat: null };
   if (m.etat === 'en_cours') return { fichier: [], sonie: [], gain: null, etat: MESURE_EN_COURS };
   if (m.etat === 'indisponible') return { fichier: [], sonie: [], gain: null, etat: MESURE_INDISPONIBLE };
   const fichier = [

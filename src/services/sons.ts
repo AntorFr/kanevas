@@ -812,6 +812,10 @@ export interface SonGlobal {
   modifieLe: string;
   format: FormatAudio;
   taille: number;
+  /** Duration, measures and playback gain, computed by `mesuresDe` on the bytes as in a library. */
+  duree: MesuresDeSon['duree'];
+  mesure: MesuresDeSon['mesure'];
+  gain: MesuresDeSon['gain'];
   etiquettes: Record<string, string[]>;
   /** Only the libraries the account writes and that hold the sound, never the others nor their number. */
   dejaDans: { id: number; nom: string; systeme: boolean }[];
@@ -847,6 +851,7 @@ function vueGlobale(db: Db, compteId: number, s: LigneSon): SonGlobal {
     modifieLe: s.modifie_le,
     format: o.format,
     taille: o.taille,
+    ...mesuresDe(db, s.type, s.octets_id),
     etiquettes: etiquettesDe(db, s.id),
     dejaDans: bibliothequesEcritesQuiTiennent(db, compteId, s.id),
   };
