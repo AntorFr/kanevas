@@ -448,7 +448,7 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/systeme-liste-corps-besoin.test.ts` | `serveur muet à l’ouverture : « Impossible de charger l’outil. » et « Réessayer » ramène la liste` | affichage | — | gardé |
 | `src/e2e/systeme-liste-corps-besoin.test.ts` | `réseau perdu après la lecture : la liste reste sous « Connexion perdue. », qui s’en va au retour du réseau` | affichage | — | gardé |
 | `src/e2e/systeme-liste-corps-besoin.test.ts` | `sans session, l’adresse du système passe par la connexion et ne montre aucun corps` | affichage | — | gardé |
-| `src/e2e/systeme-liste-corps-besoin.test.ts` | `depuis le panneau d’un système de la galaxie, « Ouvrir le système » mène à son intérieur, pour la joueuse comme pour le MJ` | affichage | — | gardé |
+| `src/e2e/systeme-liste-corps-besoin.test.ts` | `depuis le panneau d’un système de la galaxie, « Entrer dans le système » mène à son intérieur, pour la joueuse comme pour le MJ` | affichage | — | gardé |
 | `src/e2e/systeme-liste-corps-ecran.test.ts` | `un hexagone tiré : le MJ voit « Tiré » et la liste, recharge et retrouve les mêmes lignes` | affichage | — | gardé |
 | `src/e2e/systeme-liste-corps-ecran.test.ts` | `une joueuse lit un système défini : l’anomalie et l’astre nommé, l’astre sans nom lu « Astre sans nom »` | affichage | — | gardé |
 | `src/e2e/systeme-liste-corps-ecran.test.ts` | `hexagone sans étoile ; système secret pour la joueuse et pour le MJ en mode joueur : « Page introuvable. »` | affichage | — | gardé |
