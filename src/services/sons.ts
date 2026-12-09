@@ -1175,6 +1175,15 @@ function sectionLecteur(db: Db, acteur: Acteur, sectionId: number): { s: Section
   return { s: r, universId: r.univers_id, lecteur: { acteur, universId: r.univers_id, role } };
 }
 
+const AvecTable = new WeakSet<Db>();
+/** A base still climbing (the seed of a migration test at an earlier schema) has no entries table yet: no entries. */
+function tableDesEntrees(db: Db): boolean {
+  if (AvecTable.has(db)) return true;
+  const la = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sections_sons'").get() !== undefined;
+  if (la) AvecTable.add(db);
+  return la;
+}
+
 const ENTREES = 'SELECT * FROM sections_sons WHERE section_id = ? ORDER BY position';
 
 /**
@@ -1182,6 +1191,7 @@ const ENTREES = 'SELECT * FROM sections_sons WHERE section_id = ? ORDER BY posit
  * none; a caller with no role in the universe gets `introuvable`.
  */
 export function sonsDeSection(db: Db, acteur: Acteur, sectionId: number): EntreeSon[] {
+  if (!tableDesEntrees(db)) return [];
   const c = sectionLecteur(db, acteur, sectionId);
   if (!c || !peutLireSection(c.lecteur.role, c.s, acteur)) return [];
   return (db.prepare(ENTREES).all(sectionId) as LigneEntree[])
