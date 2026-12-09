@@ -19,6 +19,8 @@ export interface PropsPortrait {
   interieur: InterieurSysteme | null;
   /** The read failed (unknown, hidden, foreign hexagon, network): nothing at all is drawn. */
   echec?: boolean;
+  /** The free colour of the system, which lights its star as on the map (as `lumiereDeEtoile` takes it). */
+  couleur?: string | null;
 }
 
 /** `n` planets and comets that did not fit the row, said under the frame. */
@@ -29,7 +31,7 @@ export const libelleOmis = (n: number): string => `+ ${n} ${n === 1 ? 'astre' : 
  * at a third of its planet. It takes the interior already read, draws it with the core's sprites and carries no gesture, no
  * control and no label; the counts are said in words by whoever mounts it.
  */
-export default function CartePortrait({ interieur, echec = false }: PropsPortrait) {
+export default function CartePortrait({ interieur, echec = false, couleur = null }: PropsPortrait) {
   const cadre = useRef<HTMLDivElement>(null);
   const toile = useRef<HTMLCanvasElement>(null);
   const [largeur, setLargeur] = useState(LARGEUR_DEFAUT);
@@ -62,7 +64,7 @@ export default function CartePortrait({ interieur, echec = false }: PropsPortrai
   const astres = interieur?.astres ?? [];
   const etoile: AstreSysteme | undefined = astres.find((a) => a.genre === 'etoile' && a.etoile_rang === 0);
   const parCle = new Map(astres.map((a) => [a.cle, a]));
-  const lumiere = lumiereDeEtoile(etoile);
+  const lumiere = lumiereDeEtoile(etoile, couleur);
   const lumieres = (() => {
     if (!mise || !etoile || !classesLues) return new Map<string, { angle?: number; lumiere?: string }>();
     const lignes = mise.corps.map((c) => ({ cle: c.cle, astre: parCle.get(c.cle)!, x: c.x, y: c.y }));

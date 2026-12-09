@@ -181,7 +181,7 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
       const { lieux, reste } = lieuxNotables(lecture.interieur?.astres ?? []);
       return (
     <section className="gx-bloc gx-panneau" aria-label="Système sélectionné">
-      <Portrait lecture={lecture} />
+      <Portrait lecture={lecture} couleur={s.couleur} />
       <div className="gx-tete"><h2>{s.nom}</h2>{estSecret && <span className="pastille mj">MJ seul</span>}</div>
       <div className="gx-actions">
         <Link className="bouton principal" to={adresseInterieur(s.q, s.r)} onClick={() => surEntrer?.(s.q, s.r)}>Entrer dans le système</Link>
@@ -267,9 +267,9 @@ function Interieur({ base, q, r, suffixe, children }: { base: string; q: number;
 }
 
 /** The portrait, or nothing at all when the read fails (E-21 states). */
-function Portrait({ lecture }: { lecture: LectureInterieur }) {
+function Portrait({ lecture, couleur }: { lecture: LectureInterieur; couleur?: string | null }) {
   const interieur: InterieurSysteme | null = lecture.interieur;
-  return <CartePortrait portrait interieur={interieur} echec={lecture.etat === 'introuvable' || lecture.etat === 'erreur'} />;
+  return <CartePortrait portrait interieur={interieur} couleur={couleur} echec={lecture.etat === 'introuvable' || lecture.etat === 'erreur'} />;
 }
 
 /** The « Zone » / « Zones » row: absent when the hexagon lies in no readable zone. */
