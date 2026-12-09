@@ -2,6 +2,7 @@ import type { Db } from '../db/db.js';
 import { ErreurService, introuvable, refuse } from './erreurs.js';
 import { resolveurFichiers, resolveurFichiersEnAttente } from './fichiers-lecture.js';
 import { etatGere } from './sections-gerees-etat.js';
+import { resolveurSons } from './sons.js';
 import { extraireLiens, rendreMarkdown, type ResolveurLiens } from './markdown.js';
 import type { Acteur, Audience, Role, SectionRow, SectionVue } from './types.js';
 
@@ -336,6 +337,7 @@ export function rendreSection(
     liens: resolveurLiens(db, universId, role, acteur, source),
     fichiers: resolveurFichiers(db, universId, role, acteur, source),
     fichiersEnAttente: resolveurFichiersEnAttente(role, acteur),
+    sons: resolveurSons(db, acteur, universId, role, source),
     formeLiens,
   });
 }

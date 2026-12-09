@@ -1,4 +1,4 @@
-import { supprimerSonsDeFiche } from './sons.js';
+import { sonsDeSection, supprimerSonsDeFiche } from './sons.js';
 import { blocsDeFiche } from '../outils/blocs.js';
 import type { Db } from '../db/db.js';
 import {
@@ -826,6 +826,7 @@ function lireFicheDans(
     sections: lisibles.map((s) => ({
       ...vueSection(db, universId, role, s, acteur, formeLiens),
       piecesJointes: lireLignes(db, acteur, universId, role, s.id),
+      sons: sonsDeSection(db, acteur, s.id),
     })),
   };
 }

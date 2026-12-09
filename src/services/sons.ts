@@ -6,7 +6,7 @@ import { changerCleSon, tirerCleSon } from './cles.js';
 import { cleFicheValide } from './cles-forme.js';
 import { exigerRole, peutLireSection } from './droits.js';
 import { ErreurService, introuvable, refuse } from './erreurs.js';
-import { contenuPublic, rendreMarkdown } from './markdown.js';
+import { contenuPublic, extraireSons, rendreMarkdown, type ResolveurSons } from './markdown.js';
 import { MAX_CONTENU_SECTION } from './sections.js';
 import { ecrire } from './historique.js';
 import { fichiersMaxMo, limiterFlux } from './reglages.js';
@@ -1361,6 +1361,31 @@ export function poserSonsDeSection(
       .map((e) => entreeLue(db, lecteur, e))
       .filter((e): e is EntreeSon => e !== null);
   });
+}
+
+/**
+ * The resolver of the `son:cle:K` of a text for one reader (AD-sons-7, AD-100): one query per key, the sound read by the
+ * one rule of the library (`ligneLue`); a sound he does not read and an unknown key read the same, so the text tells
+ * nothing of a sound he cannot see. Undefined when the text holds none.
+ */
+export function resolveurSons(db: Db, acteur: Acteur, universId: number, role: Role, source: string): ResolveurSons | undefined {
+  if (!source.includes('son:cle:')) return undefined;
+  const cles = extraireSons(source);
+  if (cles.length === 0) return undefined;
+  const lus = new Map<string, { cle: string; nom: string }>();
+  for (const cle of cles) {
+    const s = db
+      .prepare(
+        `SELECT * FROM sons WHERE cle = ?
+         UNION ALL SELECT s.* FROM sons_cles_anciennes a JOIN sons s ON s.id = a.son_id WHERE a.cle = ?`,
+      )
+      .get(cle, cle) as LigneSon | undefined;
+    if (s && ligneLue(db, acteur, universId, role, s.id)) lus.set(cle, { cle: s.cle, nom: s.nom });
+  }
+  return (cle) => {
+    const l = lus.get(cle);
+    return l ? { genre: 'son', cle: l.cle, nom: l.nom } : { genre: 'cache' };
+  };
 }
 
 /** Called by `retirerSection` in its transaction: the entries of this section go. */

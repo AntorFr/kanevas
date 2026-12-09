@@ -1,3 +1,4 @@
+import type { EntreeSon } from './sons.js';
 import type { BlocFiche } from '../outils/declaration.js';
 export type Role = 'mj' | 'joueur';
 
@@ -83,6 +84,8 @@ export interface SectionVue {
   audience?: Audience;
   /** Attachments the caller sees; filled by a sheet read (AD-67). */
   piecesJointes?: PieceJointeVue[];
+  /** The sound entries the caller reads, in order (AD-sons-7); filled by a sheet read. */
+  sons?: EntreeSon[];
   /** Only on a section managed by a tool (AD-128): the banner's state, never the source. */
   geree?: Geree;
 }
