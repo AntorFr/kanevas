@@ -19,7 +19,7 @@ export interface PropsPortrait {
   interieur: InterieurSysteme | null;
   /** The read failed (unknown, hidden, foreign hexagon, network): nothing at all is drawn. */
   echec?: boolean;
-  /** The free colour of the system, which lights its star as on the map (as `lumiereDeEtoile` takes it). */
+  /** The colour the map gives the star of this system (its free colour, else its class colour). */
   couleur?: string | null;
 }
 

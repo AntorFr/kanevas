@@ -181,7 +181,7 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
       const { lieux, reste } = lieuxNotables(lecture.interieur?.astres ?? []);
       return (
     <section className="gx-bloc gx-panneau" aria-label="Système sélectionné">
-      <Portrait lecture={lecture} couleur={s.couleur} />
+      <Portrait lecture={lecture} couleur={etoile.fond} />
       <div className="gx-tete"><h2>{s.nom}</h2>{estSecret && <span className="pastille mj">MJ seul</span>}</div>
       <div className="gx-actions">
         <Link className="bouton principal" to={adresseInterieur(s.q, s.r)} onClick={() => surEntrer?.(s.q, s.r)}>Entrer dans le système</Link>
