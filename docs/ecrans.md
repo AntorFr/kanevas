@@ -5745,7 +5745,7 @@ Inside a universe, from left to right:
    (`--accent-fond`); at the foot, the assistant's place stays the floating button, the account (avatar, menu: theme, « Mes jetons d'API », « Revoir les domaines », « Se déconnecter ») and, for an instance admin,
    « Administration ».
 2. **The domain's sidebar** (240 px): the title of the domain, then its entries, grouped as today (icon, sentence-case group titles). It folds (a handle at its edge, shortcut `[`), leaving the rail alone;
-   the fold is remembered in the browser, per domain « Séance » only by default open elsewhere (B-163).
+   the fold is remembered in the browser, like the theme (B-163); it opens expanded in every domain.
 3. **The top bar** is unchanged (breadcrumb, Mode MJ / Mode Joueur) and gains, in « Séance » only, the **players' display chip** (« Écran joueurs : affiché depuis 20:42 » / « non affiché »).
 4. **Phone** (≤ 760 px): the rail becomes a **bottom bar** with the domains (labels kept, 44 px targets); the domain's sidebar is the drawer of the « Menu » button as today; the players' display chip moves under the title.
 

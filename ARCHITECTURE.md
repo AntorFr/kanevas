@@ -2651,3 +2651,23 @@ Kanevas declares the two commands of the chain's test *socle* (rule R37; `tests-
 
 **Rejected.** A map module → tests kept in a file (drifts from the code; AD-touches-1). Running every test and trusting the cache of the run (what the chain removes). Following only `import` edges: a test that reads `scripts/*.mjs` or a migration folder would be skipped by the very change it is about (the source-scan tests of `src/scripts-tests/` and `src/services/` are such tests). Selecting by the name of the changed file in a test's text (a substring is no read). A new script `scripts/socle.mjs` (a second place for the choice; AD-outillage-1 would need the new name declared and judged from `main` before it exists). Typechecking only the touched files (`tsc` is global; a type change reaches files no test imports).
 *Measured, not designed:* the size of the socle on real diffs is noted in the commit of the socle task and carried to the README by the feature's assembly (as AD-touches-8 did), not decided here; the owner's decision of 2026-12-01 is « no prior measure ».
+
+## Cadrage `kanevas-navigation` (2026-12-09)
+
+Study and mockups only (decision of the owner, 2026-12-09); the decisions below are the proposal the mockups draw, and bind a later construction only once the owner writes it. Ids `AD-navigation-1…6`.
+
+| AD | Decision |
+|---|---|
+| AD-navigation-1 | **A domain is a property of an entry, not a place in the tree.** `Item` (`frontend/src/items.ts`) and the client tool registry (`OUTILS_CLIENT`, AD-133) gain `domaine: 'savoir' \| 'atelier' \| 'seance' \| 'univers'`; the server's tool entry (`outils/entrees.ts`) carries it too, declared by the module with its icon. A missing value is « atelier » for a tool. No new table, no new route: the list of domains is a constant of the client. |
+| AD-navigation-2 | **The current domain is computed from the address** (`itemCourant`, extended): the entry that matches the address, the ancestor sheet's type counting as today. It is never stored, so a link, a reload and the back button agree (B-158). The only state kept in the browser is cosmetic (the fold of the sidebar), as `kanevas-theme` is. |
+| AD-navigation-3 | **No route changes.** The router stays one (AD-16): a screen registers by its file and the shell is not edited for it; the shell reads `ecranEnregistre(url)` as today, so an entry shows only when a screen answers it (B-159, B-161). |
+| AD-navigation-4 | **The role decides the entries, the shell decides nothing.** The domains and entries a role sees come from the same sources as today (the role read in `membres`, the visibility of a tool, Player mode); a hub composes **service reads under the reader's guards** and returns no count of what is hidden (AD-64, rule 11). A hub has no table of its own: « Atelier » asks the tools' entries, « Séance » asks the display's state (the table tool's epic exposes it; until then the chip is absent, not faked). |
+| AD-navigation-5 | **The shell is a layout of `Cadre.tsx`, replacing `Barre.tsx`'s universe branch only**; the outside-universe bar, the system bar (`GroupesSysteme`) and the account menu are untouched (B-166). The assistant's floating root and the breadcrumb are not moved (B-167). |
+| AD-navigation-6 | **The first-visit notice** is a browser-side flag per account and browser (B-165), never a server column; a refused storage shows the notice at each opening. |
+
+**Rejected.** *A server-side per-user menu layout* (Kanka's premium sidebar): a table, an admin screen and a permission matrix for a choice the product does not need yet (hors périmètre). *Domains in the URL*
+(`/univers/:id/savoir/…`): it breaks every shared link and sheet link (B-159) for no gain, the domain being deducible. *Domains as a second router*: it duplicates AD-16. *A fifth domain for « Cartes »*: the maps
+serve reading, building and playing; each screen keeps its single place by its purpose and the other domains link to it.
+
+**Open point [À TRANCHER, recommended].** Does the galaxy map (E-21) read as « Savoir » (a place to explore) or « Atelier » (a place to edit)? **Recommended: « Savoir »**, through « Cartes » (as today); a
+GM edits there with the same screen; it moves if the carte-spatiale epic adds a distinct editor screen.
