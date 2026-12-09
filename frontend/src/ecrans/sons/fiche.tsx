@@ -7,9 +7,9 @@ import { useBasculeMode, useCharge, useMoi, useTitreAriane } from '../../cadre-c
 import { lecteur, useLecteur } from '../../sons/lecteur';
 import type { TypeSon } from '../../sons/regles';
 import type { UniversListe } from '../../types';
-import { Alerte, Bouton, BoiteDialogue, Champ, PageIntrouvable, ChampPastilles, ChargementListe, ErreurChargement, Interrupteur, Markdown, Panneau, Pastille, PuceFiltre, Chargement, useToasts } from '../../ui';
+import { Alerte, Bouton, BoiteDialogue, Champ, PageIntrouvable, ChampPastilles, ChargementListe, ErreurChargement, Interrupteur, Markdown, Panneau, Pastille, PuceFiltre, Chargement, LigneFicheLiee, useToasts } from '../../ui';
 import '../ecrans.css';
-import { adresseSon, adresseSons, apiSons, ECHEC_LECTURE, fichierSon, idLecture, LIBELLE_TYPE, suffixeMode, TYPES, useCategories, type Son } from './commun';
+import { adresseSon, adresseSons, apiSons, ECHEC_LECTURE, fichierSon, idLecture, LIBELLE_TYPE, suffixeMode, TYPES, useCategories, ficheDeUtilisation, type Son, type UtilisationSon } from './commun';
 import { adresseGlobale, apiGlobale, fichierGlobal, ID_GLOBAL } from './globale-commun';
 import { ImporterDans } from './importer';
 
@@ -101,6 +101,11 @@ export function FicheSon() {
   const cats = useCategories();
   const [boite, setBoite] = useState(false);
   const [retrait, setRetrait] = useState<{ enCours: boolean; echec: boolean }>({ enCours: false, echec: false });
+  // « Utilisé dans »: the first page comes with the sound, the next ones on « Voir la suite ».
+  const [suiteUtil, setSuiteUtil] = useState<{ lignes: UtilisationSon[]; page: number; suivante: boolean; etat: 'repos' | 'chargement' | 'echec' }>();
+  // What the removal dialog shows (and sends back as `vu`): the sections read, loaded in full before it opens.
+  const [vues, setVues] = useState<UtilisationSon[]>();
+  const [ouverture, setOuverture] = useState(false);
 
   useTitreAriane(son?.nom, globale ? 'Sonothèque' : 'Sons');
 
@@ -114,6 +119,7 @@ export function FicheSon() {
         if (!actif) return;
         sonRef.current = s;
         setSon(s);
+        setSuiteUtil({ lignes: s.utilisations ?? [], page: 1, suivante: s.suivante === true, etat: 'repos' });
         setSaisie(saisieDe(s));
         setEtat('ok');
       },
@@ -274,11 +280,60 @@ export function FicheSon() {
     }
   }
 
+  const pageUtilisations = (p: number) =>
+    lire<Son>(`${apiSons(id)}/${encodeURIComponent(cle)}${q}${q ? '&' : '?'}page=${p}`);
+
+  async function voirLaSuite() {
+    if (!suiteUtil || suiteUtil.etat === 'chargement') return;
+    setSuiteUtil({ ...suiteUtil, etat: 'chargement' });
+    try {
+      const s = await pageUtilisations(suiteUtil.page + 1);
+      setSuiteUtil((x) => x && { lignes: [...x.lignes, ...(s.utilisations ?? [])], page: x.page + 1, suivante: s.suivante === true, etat: 'repos' });
+    } catch {
+      setSuiteUtil((x) => x && { ...x, etat: 'echec' });
+    }
+  }
+
+  /** « Retirer de la bibliothèque »: a placed sound first shows every section the reader reads, all pages loaded. */
+  async function demanderRetrait() {
+    setRetrait({ enCours: false, echec: false });
+    if (!suiteUtil || suiteUtil.lignes.length === 0) {
+      setVues(undefined);
+      setBoite(true);
+      return;
+    }
+    setOuverture(true);
+    try {
+      let lignes = suiteUtil.lignes;
+      let page = suiteUtil.page;
+      let suivante = suiteUtil.suivante;
+      while (suivante) {
+        const s = await pageUtilisations(page + 1);
+        lignes = [...lignes, ...(s.utilisations ?? [])];
+        page += 1;
+        suivante = s.suivante === true;
+      }
+      setSuiteUtil({ lignes, page, suivante: false, etat: 'repos' });
+      setVues(lignes);
+      setBoite(true);
+    } catch {
+      toast('L’action n’a pas abouti. Réessayez.');
+    } finally {
+      setOuverture(false);
+    }
+  }
+
   async function retirer() {
     setRetrait({ enCours: true, echec: false });
     try {
-      await appeler('DELETE', `${apiSons(id)}/${encodeURIComponent(cle)}`);
+      await appeler('DELETE', `${apiSons(id)}/${encodeURIComponent(cle)}`, vues ? { vu: vues.map((u) => u.sectionId) } : undefined);
     } catch (e) {
+      if (e instanceof ErreurApi && e.code === 'son_utilise' && Array.isArray(e.details?.sections)) {
+        // The sections moved since the dialog opened: show the new list and ask again, sending nothing unseen.
+        setVues(e.details.sections as UtilisationSon[]);
+        setRetrait({ enCours: false, echec: false });
+        return;
+      }
       if (e instanceof ErreurApi && e.statut === 404) {
         setBoite(false);
         setEtat('introuvable');
@@ -467,7 +522,29 @@ export function FicheSon() {
             </ul>
           )}
         </Panneau>
-      ) : ecrit && son.propre ? (
+      ) : null}
+
+      {!globale && suiteUtil && suiteUtil.lignes.length > 0 && (
+        <Panneau titre="Utilisé dans">
+          <ul className="son-utilise">
+            {suiteUtil.lignes.map((u) => (
+              <LigneFicheLiee key={u.sectionId} universId={id} fiche={ficheDeUtilisation(u, Number(id))} qualificatif={u.sectionTitre} />
+            ))}
+          </ul>
+          {suiteUtil.etat === 'echec' && (
+            <Alerte action={<Bouton petit onClick={() => void voirLaSuite()}>Réessayer</Bouton>}>Impossible de charger la suite.</Alerte>
+          )}
+          {suiteUtil.suivante && (
+            <div className="actions">
+              <Bouton variante="fantome" disabled={suiteUtil.etat === 'chargement'} onClick={() => void voirLaSuite()}>
+                {suiteUtil.etat === 'chargement' ? 'Chargement…' : 'Voir la suite'}
+              </Bouton>
+            </div>
+          )}
+        </Panneau>
+      )}
+
+      {globale ? null : ecrit && son.propre ? (
         <Panneau titre="Dans cette bibliothèque">
           <Interrupteur
             etiquette="Ouvert aux joueurs"
@@ -501,14 +578,7 @@ export function FicheSon() {
           />
           {son.notesHtml.trim() !== '' && <Markdown className="son-notes" html={son.notesHtml} label="Notes rendues" />}
           <div className="actions">
-            <Bouton
-              variante="danger"
-              ecrit
-              onClick={() => {
-                setRetrait({ enCours: false, echec: false });
-                setBoite(true);
-              }}
-            >
+            <Bouton variante="danger" ecrit disabled={ouverture} onClick={() => void demanderRetrait()}>
               Retirer de la bibliothèque
             </Bouton>
           </div>
@@ -537,12 +607,25 @@ export function FicheSon() {
       {boite && (
         <BoiteDialogue
           titre={`Retirer ${son.nom} de la bibliothèque de cet univers ?`}
-          texte="Le son n’apparaîtra plus dans les sons de cet univers."
-          action="Retirer"
+          texte={
+            vues
+              ? 'Le son n’apparaîtra plus dans les sons de cet univers. Ces sections gardent une entrée « son manquant » :'
+              : 'Le son n’apparaîtra plus dans les sons de cet univers.'
+          }
+          action={vues ? `Retirer « ${son.nom} »` : 'Retirer'}
           enCours={retrait.enCours}
           onConfirmer={() => void retirer()}
           onFermer={() => setBoite(false)}
         >
+          {vues && (
+            <ul className="son-utilise">
+              {vues.map((u) => (
+                <li key={u.sectionId}>
+                  {u.ficheTitre} — {u.sectionTitre}
+                </li>
+              ))}
+            </ul>
+          )}
           {retrait.echec && <p role="alert" className="echec">L’action n’a pas abouti. Réessayez.</p>}
         </BoiteDialogue>
       )}
