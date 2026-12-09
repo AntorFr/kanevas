@@ -106,8 +106,13 @@ test('E-36 MJ : ajoute un son de l’univers et un son manquant par le bloc, rè
   await ouvrir(antor, f, 'Taverne');
   await antor.getByText(rx('Aucun son sur cette section')).waitFor();
 
+  assert.match(await antor.getByRole('button', { name: rxExact('Ajouter un son') }).getAttribute('class'), /principal/, '« Ajouter un son » est le bouton principal');
+  assert.doesNotMatch(await antor.getByRole('button', { name: rxExact('Ajouter un son manquant') }).getAttribute('class'), /principal/);
   await antor.getByRole('button', { name: rxExact('Ajouter un son') }).click();
   const form = antor.getByRole('form', { name: rxExact('Ajouter un son') });
+  const largeurs = async (p: Any, sel: string) => p.evaluate((s: string) => Math.round(document.querySelector(s)!.getBoundingClientRect().width), sel);
+  const bloc = await antor.evaluate(() => Math.round(document.querySelector('ul[aria-label="Sons de la section"], .sons-form')!.parentElement!.getBoundingClientRect().width));
+  assert.ok((await largeurs(antor, '.sons-form')) >= bloc - 2, 'le formulaire prend la largeur du bloc');
   await form.getByRole('button', { name: rx('Choisir Pluie') }).click();
   await form.getByRole('textbox', { name: rx('Libellé') }).fill('Averse');
   await form.getByRole('textbox', { name: rx('Gain') }).fill('-3');
@@ -222,6 +227,8 @@ test('E-36 joueur : ne voit que les entrées qu’il lit, avec le bouton, sans c
     const l = page.getByRole('list', { name: rxExact('Sons de la section') }).getByRole('listitem');
     await l.first().waitFor();
     assert.equal(await l.count(), 1, `une seule entrée lisible (${suffixe || 'joueur'})`);
+    const ul = await page.evaluate(() => { const u = document.querySelector('ul[aria-label="Sons de la section"]')!; return [Math.round(u.getBoundingClientRect().width), Math.round(u.parentElement!.getBoundingClientRect().width)]; });
+    assert.ok(ul[0] >= ul[1] - 2, `la liste prend la largeur du bloc (${ul[0]} sur ${ul[1]})`);
     assert.equal(await l.getByRole('button', { name: rxExact('Écouter Marée') }).count(), 1);
     assert.equal(await page.getByText(rx('Sirène de quai')).count(), 0);
     assert.equal(await page.getByText(rx('Cri lointain|manquant')).count(), 0);
@@ -234,6 +241,8 @@ test('E-36 joueur : ne voit que les entrées qu’il lit, avec le bouton, sans c
   await antor.getByRole('list', { name: rxExact('Sons de la section') }).waitFor();
   const debord = await antor.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(debord <= 0, `débordement horizontal de ${debord} px à 390 px`);
+  const rangees = await antor.evaluate(() => [...document.querySelectorAll('.ligne-son-commandes')].map((c) => new Set([...c.children].map((b) => Math.round(b.getBoundingClientRect().top))).size));
+  assert.ok(rangees.length > 0 && rangees.every((n: number) => n === 1), `commandes sur une seule rangée à 390 px : ${rangees}`);
   await antor.screenshot({ path: '/tmp/rev-e36-390.png' });
   await antor.setViewportSize({ width: 1280, height: 800 });
 });
