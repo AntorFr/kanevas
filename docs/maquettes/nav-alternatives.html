@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Navigation par domaines — alternatives écartées : proposition de l'epic kanevas-navigation (E-42 à E-44), maquette non construite. Aucun nouveau jeton : couleurs de charte.md. -->
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kanevas — Navigation par domaines — alternatives écartées</title><style>
+:root{--bg:#101012;--weave:#131316;--s1:#1a1a1f;--s2:#212127;--s3:#2a2a31;--b:rgba(255,255,255,.07);--bs:rgba(255,255,255,.15);
+--i1:#f5f4f2;--i2:#a3a2a8;--i3:#6b6a72;--vi:#8b7cf6;--vis:#aca2f9;--vid:rgba(139,124,246,.16);--vib:rgba(139,124,246,.4);
+--am:#f2a33c;--amb:rgba(242,163,60,.14);--amd:rgba(242,163,60,.4);--te:#3fc79a;--teb:rgba(63,199,154,.14);--ted:rgba(63,199,154,.38);
+--serif:ui-serif,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--i1);font-family:var(--sans);font-size:14px}a{color:inherit;text-decoration:none}
+.wrap{padding:16px;display:flex;flex-direction:column;gap:26px}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--am);margin:0 0 6px;font-weight:600}.note{color:var(--i3);font-size:12.5px;margin:0 0 8px;max-width:90ch}
+.frame{display:flex;position:relative;height:520px;border:1px solid var(--bs);border-radius:12px;overflow:hidden;background:var(--bg)}
+.frame.phone{width:360px;height:640px;flex-direction:column}.row{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+.rail{width:64px;flex:none;background:var(--weave);border-right:1px solid var(--b);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:4px}
+.seal{width:36px;height:36px;border-radius:10px;background:conic-gradient(from 210deg,var(--am),var(--vi),var(--am));margin-bottom:10px}
+.dom{width:52px;padding:7px 0 5px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--i2);font-size:10.5px}
+.dom svg,.bar .dom svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.dom.on{background:var(--vid);color:var(--vis)}.dom.focus{outline:2px solid var(--vis);outline-offset:1px}
+.sp{flex:1}.av{width:28px;height:28px;border-radius:50%;background:var(--s3);display:flex;align-items:center;justify-content:center;font-size:11px;margin-top:8px}
+.side{width:240px;flex:none;background:var(--weave);border-right:1px solid var(--b);padding:14px 12px;display:flex;flex-direction:column;gap:1px;position:relative}
+.side h3{font-family:var(--serif);font-weight:500;font-size:16px;margin:2px 8px 10px;display:flex;justify-content:space-between;align-items:center}
+.fold{width:22px;height:22px;border-radius:6px;border:1px solid var(--b);background:var(--s1);color:var(--i3);font-size:12px;display:flex;align-items:center;justify-content:center}
+.ns{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--i3);padding:12px 10px 5px}
+.it{display:block;padding:7px 10px;border-radius:8px;color:var(--i2);font-size:13px}.it.on{background:var(--vid);color:var(--vis)}
+.col{flex:1;min-width:0;display:flex;flex-direction:column}
+header{height:54px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--b);background:rgba(16,16,18,.6)}
+.crumb{font-size:12.5px;color:var(--i3);flex:1}.crumb b{color:var(--i1);font-weight:500}
+.chip{font-size:11.5px;padding:4px 10px;border-radius:99px;border:1px solid var(--b);color:var(--i2);display:flex;gap:6px;align-items:center}.chip i{width:7px;height:7px;border-radius:50%;background:var(--i3)}
+.chip.live{border-color:var(--ted);background:var(--teb);color:var(--te)}.chip.live i{background:var(--te)}
+.mode{font-size:11.5px;padding:4px 10px;border-radius:8px;background:var(--s2);color:var(--i2)}.mode.j{background:var(--amb);border:1px solid var(--amd);color:var(--am)}
+main{padding:22px 26px;overflow:hidden}h1{font-family:var(--serif);font-size:21px;font-weight:500;margin:0 0 4px}.sub{color:var(--i3);font-size:12.5px;margin:0 0 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.card{background:var(--s1);border:1px solid var(--b);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.card b{font-weight:600}.card small{color:var(--i3);font-size:12px}.card.mj{border-color:var(--amd)}.card.wide{grid-column:1/-1}
+.btn{margin-top:6px;align-self:flex-start;padding:6px 12px;border-radius:8px;background:var(--s3);color:var(--i1);font-size:12.5px}.btn.p{background:var(--vi);color:#fff}
+.empty{border:1px dashed var(--bs);border-radius:12px;padding:22px;color:var(--i2);text-align:center}
+.banner{background:var(--amb);border-bottom:1px solid var(--amd);color:var(--am);font-size:12.5px;padding:7px 20px}
+.notice{margin:0 0 14px;background:var(--vid);border:1px solid var(--vib);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--i1);display:flex;gap:10px;align-items:flex-start}
+.notice span{flex:1}.notice a{color:var(--vis)}.x{color:var(--i3)}
+.bar{height:62px;flex:none;border-top:1px solid var(--b);background:var(--weave);display:flex;justify-content:space-around;align-items:center}
+.bar .dom{width:auto;min-width:70px;min-height:44px;justify-content:center}
+.drawer{position:absolute;inset:0 22% 0 0;background:var(--weave);border-right:1px solid var(--bs);padding:14px 12px;z-index:3;box-shadow:8px 0 30px rgba(0,0,0,.5)}
+.veil{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:2}
+.tabs{display:flex;gap:2px;padding:0 20px;border-bottom:1px solid var(--b)}.tabs .t{padding:12px 14px;color:var(--i2);font-size:13px}.tabs .t.on{color:var(--vis);border-bottom:2px solid var(--vi)}
+.tile{background:var(--s1);border:1px solid var(--b);border-radius:14px;padding:22px;font-family:var(--serif);font-size:16px}
+details-like{display:block}.grp{padding:8px 10px;color:var(--i1);font-size:13px;display:flex;justify-content:space-between}.grp.c{color:var(--i3)}
+</style></head><body><div class="wrap"><p class="note">Un cadre chacune, pour comparer avec la direction A à contenu égal.</p><section><p class="label">B · Onglets de domaine dans la barre du haut (écartée)</p><p class="note">Garde le bord gauche d'aujourd'hui mais met le plus gros choix à côté du fil d'Ariane et du Mode Joueur ; ne se replie pas en rail pendant le jeu ; défile sur téléphone.</p><div class="frame "><div class="col"><header><div class="crumb">Essai Kanka › Vue d'ensemble</div><span class="mode j">Mode MJ</span></header><div class="tabs"><a class="t on">Savoir</a><a class="t">Atelier</a><a class="t">Séance</a><a class="t">Univers</a></div><div style="display:flex;flex:1"><div class="side"><h3>Essai Kanka</h3><a class="it">Rechercher</a><a class="it on">Vue d'ensemble</a><div class="ns">Lore</div><a class="it">Personnages</a><a class="it">Lieux</a><div class="ns">Documents</div><a class="it">Cartes</a><a class="it">Médiathèque</a></div><main><h1>Vue d'ensemble</h1><p class="sub">Essai Kanka · 42 fiches lisibles</p><div class="cards"><div class="card"><b>Personnages</b><small>12</small></div><div class="card"><b>Lieux</b><small>18</small></div><div class="card"><b>Factions</b><small>6</small></div></div></main></div></div></div></section><section><p class="label">C · Même barre, quatre rubriques repliables (repli si le rail est refusé)</p><p class="note">La moins chère à construire et à défaire ; mais reste une seule liste, « Séance » n'a pas de place propre pour la pastille, et la croissance revient avec le prochain outil.</p><div class="frame "><div class="side"><h3>Essai Kanka</h3><div class="grp">Savoir <span>▾</span></div><a class="it on" style="margin-left:10px">Vue d'ensemble</a><a class="it" style="margin-left:10px">Lore</a><a class="it" style="margin-left:10px">Cartes</a><div class="grp c">Atelier <span>▸</span></div><div class="grp c">Séance <span>▸</span></div><div class="grp c">Univers <span>▸</span></div></div><div class="col"><header><div class="crumb">Essai Kanka › <b>Vue d'ensemble</b></div><span class="mode j">Mode MJ</span></header><main><h1>Vue d'ensemble</h1><p class="sub">Essai Kanka · 42 fiches lisibles</p><div class="cards"><div class="card"><b>Personnages</b><small>12</small></div><div class="card"><b>Lieux</b><small>18</small></div><div class="card"><b>Factions</b><small>6</small></div></div></main></div></div></section><section><p class="label">D · Page d'accueil de tuiles seule (écartée)</p><p class="note">Un clic de plus pour les gestes du quotidien (chercher, ouvrir une fiche) et aucun repère permanent.</p><div class="frame "><div class="col"><header><div class="crumb">Essai Kanka</div><span class="mode j">Mode MJ</span></header><main><h1>Essai Kanka</h1><p class="sub">Que voulez-vous faire ?</p><div class="cards"><div class="tile">Savoir</div><div class="tile">Atelier</div><div class="tile">Séance</div><div class="tile">Univers</div></div></main></div></div></section></div></body></html>
