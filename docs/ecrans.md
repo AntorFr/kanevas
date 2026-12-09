@@ -5729,3 +5729,70 @@ Criteria: see the slice's exit; screen tests prove only what the user sees (the 
 - **Contents at their extreme**: many activated types: the sidebar scrolls as the universe's; a long type or system name wraps in the bar and truncates with an ellipsis in the breadcrumb; a system attached to no universe: « utilisé par 0 univers »; the list of a type paginates as the former tab did.
 - **B-149 in this slice** is fully rendered: the bar of the first slice had neither « Accès par API » (B-154, built by `kanevas-espace-systeme-acces-api`) nor « Vos univers » (B-151, built by `kanevas-espace-systeme-univers`); both are built now.
 - **Old addresses** (B-155): `?type=elements` → the landing rule; `?type=outils` → « Paramètres » when the account carries it (the admin without a role, a player: the landing rule); `?type=mj` → « Membres » for the admin, « Page introuvable. » for anyone else; no `?type` and `/univers/:id/systeme` → the landing rule.
+
+## Framing of `kanevas-navigation` (2026-12-09)
+
+Needs B-157…B-167, journeys P-43…P-48. This section is **the proposal of the epic** (mockups, not built): it amends « Navigation » (top of this file) only when a
+later decision of the owner launches the construction. Direction: `docs/charte.md` (dark and light themes, the existing tokens; no new colour, no new component is
+decided here — the design-system guardian rules on the new ones, see « Components »).
+
+### The shell
+
+Inside a universe, from left to right:
+
+1. **The rail of domains** (64 px, always visible on desktop): the universe seal at the top (opens the universe selector menu, unchanged), then the four domains
+   as icon + short label — « Savoir », « Atelier », « Séance », « Univers » (the last for the GM) —, the current one marked as the current item is today
+   (`--accent-fond`); at the foot, the assistant's place stays the floating button, the account (avatar, menu: theme, « Mes jetons d'API », « Revoir les domaines », « Se déconnecter ») and, for an instance admin,
+   « Administration ».
+2. **The domain's sidebar** (240 px): the title of the domain, then its entries, grouped as today (icon, sentence-case group titles). It folds (a handle at its edge, shortcut `[`), leaving the rail alone;
+   the fold is remembered in the browser, per domain « Séance » only by default open elsewhere (B-163).
+3. **The top bar** is unchanged (breadcrumb, Mode MJ / Mode Joueur) and gains, in « Séance » only, the **players' display chip** (« Écran joueurs : affiché depuis 20:42 » / « non affiché »).
+4. **Phone** (≤ 760 px): the rail becomes a **bottom bar** with the domains (labels kept, 44 px targets); the domain's sidebar is the drawer of the « Menu » button as today; the players' display chip moves under the title.
+
+### Navigation by domains — every current entry, once
+
+| Domain | Entries (screen) | Roles |
+|---|---|---|
+| **Savoir** | « Rechercher » (E-17), « Vue d'ensemble » (E-3, landing), « Lore »: the enabled types (E-8, E-9), « Cartes » (E-10, E-11, galaxy and system maps included), « Médiathèque » (E-19) | GM, player |
+| **Atelier** | hub (E-42), then every tool that builds: « Personnages » (future tool `swn/personnages`), « Vaisseaux » (E-22), « Bibliothèque » (E-25–E-27), the map editor (E-28, reached from a composed map as today) | GM, player (tools visible to the role) |
+| **Séance** | hub (E-43), « Comptes-rendus » (E-13), « Sons » (E-31, `kanevas-sons`), « Écran joueurs » and the table (E-30, E-35), the battle map in play (E-29, from a map as today), the dice (future tool) | GM; player: what is shared |
+| **Univers** | « Paramètres » (E-14, landing, with « Outils » E-20), « Membres » (E-4), « Accès par API » (E-18), « Historique » (E-24) | GM (not in Player mode) |
+| *Outside the domains* | the assistant (E-12, floating), « Mes jetons d'API » (E-23, account menu), « Administration » (E-5, rail foot), « Mes univers », « Systèmes de jeu », « Sonothèque » (universe selector menu) | as today |
+
+An entry with no role-visible screen is absent (the existing rule: an item shows only when a registered screen answers its address); a domain whose entries are all absent is absent.
+Screens that are reached from another (E-11, E-21, E-23 « Système », E-24) keep their current parent: the domain is computed from the address (B-158), by the entry that matches it, the ancestor
+sheet's type counting as today (`itemCourant`).
+
+### New screens
+
+| Screen | Reached from | Purpose | Journeys |
+|---|---|---|---|
+| **E-42 Atelier hub** | the rail (« Atelier ») | cards of every build tool visible to the role, each with its state (« 1 en cours », « 3 assets en attente ») and a primary action (« Nouveau personnage », « Nouveau vaisseau »); GM with no tool: « Aucun outil activé » + « Activer des outils » (E-20) | P-44 |
+| **E-43 Table hub** | the rail (« Séance ») | GM: the adventure of the day, **players' display** (state, « Ouvrir l'écran joueurs », link of E-30), the scene's sounds, maps ready to play (E-29), « Écrire le compte-rendu »; player: what is shared (her character, the shared map, the reports), « Rien n'est partagé pour l'instant. » when nothing is | P-45, P-46 |
+| **E-44 Domain shell** | every screen of a universe | rail, domain sidebar, fold, bottom bar on phone, the players' display chip, the first-visit notice (B-165) — no address of its own | P-43, P-47, P-48 |
+
+The hubs only **compose what the services already say** (counts of what the role may read, the state of the display): no number about a sheet the reader cannot read, none about a hidden one (rule 11 of `docs/donnees.md`).
+
+### States of E-44 (to draw)
+
+Desktop expanded · desktop folded (rail alone) · « Séance » with the display on · player (three domains) · GM in Player mode · instance admin (rail foot) ·
+phone with the bottom bar · phone with the drawer open · the first-visit notice (GM and player) · a domain absent (no tool, no « Atelier » for the player).
+
+### Components
+
+New or amended components, **to be judged by the design-system guardian before the construction** (not decided here): the rail (icon + label, current/hover/focus states), the bottom bar,
+the domain-sidebar header with its fold handle, the hub card (state + action), the players' display chip, the dismissible notice. Reused as they are: the sidebar items, the avatar menu, the account menu, the
+cards of E-8, the banner of Player mode.
+
+### Mockups
+
+`docs/maquettes/nav-*.html`: the shell in the recommended direction (the rail + the domain sidebar), its states, the two hubs, the phone; plus the two alternatives that were considered (below), drawn as a
+single frame each so the owner compares like with like.
+
+### Alternatives considered
+
+- **B — Domain tabs in the top bar**, one sidebar below. Keeps the left edge as today, but puts the biggest choice where the breadcrumb and Player mode already are; on a phone the tabs scroll. Rejected as the
+  recommendation: it fights the top bar and cannot fold to a rail during play.
+- **C — Same flat sidebar, grouped under four collapsible headings.** The cheapest to build and to undo, but it keeps one list: « Séance » and its display chip have no place of their own and the growth problem
+  returns with the next tool. Kept as the fall-back if the rail is refused.
+- **D — A start page of tiles only** (World Anvil's dashboard). Rejected: one more click for the daily gestures (search, a sheet) and no persistent orientation.
