@@ -5,6 +5,7 @@ import { cacheAstresDir, dbPath, env } from './config/env.js';
 import { brancherExecuteur } from './services/battlemap-generation.js';
 import { interrompreLotsEnCours } from './services/battlemap-lots.js';
 import { comptesDuPivot, migrate, openDb, type Db } from './db/db.js';
+import { reprendreMesures } from './services/sons-mesures.js';
 import { viderTemporaires, viderTmp } from './services/stockage.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerBouchonRoutes } from './routes/bouchon.js';
@@ -59,6 +60,8 @@ export async function buildApp() {
     app.log.warn('No /data volume: the database lives in memory and is lost at shutdown.');
   }
   app.decorate('db', db);
+  // Sounds whose measure never ended (a restart, a failed probe) are queued once more (AD-sons-mesures-1).
+  void reprendreMesures(db);
   app.decorate('assistantDeps', {});
   app.decorate('configAssistant', () => app.assistantDeps.config ?? env);
   app.decorate('connexionClaude', new ConnexionClaude({ config: () => app.configAssistant() }));

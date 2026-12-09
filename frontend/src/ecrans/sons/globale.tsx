@@ -132,7 +132,7 @@ export function SonsGlobale() {
       onChoisir: () => changer({ ...filtres, etiquettes: bascule(filtres.etiquettes, `${c.nom}:${v}`) }),
     })),
   ]);
-  const aucun = { q: '', types: [], etiquettes: [], sans: [], propres: [], source: '', boucle: false, nonEcoute: false, depuis: '' } satisfies Filtres;
+  const aucun = { q: '', types: [], etiquettes: [], sans: [], propres: [], source: '', boucle: false, nonEcoute: false, depuis: '', dureeMin: '', dureeMax: '' } satisfies Filtres;
 
   return (
     <div className="sons-page">
