@@ -18,7 +18,8 @@
 .ligne-son.absent + .ligne-son::before, .ligne-son + .ligne-son.absent::before { display: none; }
 .ligne-son-absent { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; color: var(--texte-3); }
 @media (max-width: 760px) {
-  .ligne-son-commandes { flex: 1 1 100%; padding-left: 40px; }
+  .ligne-son-commandes { flex: 1 1 100%; flex-wrap: nowrap; padding-left: 0; gap: 2px; }
+  .ligne-son-commandes .bouton { padding-left: 8px; padding-right: 8px; white-space: nowrap; }
   .ligne-son { flex-wrap: wrap; }
   .ligne-son .bouton-icone { min-width: 36px; min-height: 36px; }
   .ligne-son-pastilles { flex: 1 1 100%; box-sizing: border-box; max-width: 100%; padding-left: 48px; }

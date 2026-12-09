@@ -134,7 +134,7 @@ function BlocSons({ universId, fiche, section, role, rafraichir, suffixeMode }: 
 
       {mj && !form && (
         <div className="sons-ajouts">
-          <Bouton petit ecrit icone={Plus} disabled={enCours || entrees.length >= MAX_SONS} onClick={() => setForm({ genre: 'ajout' })}>
+          <Bouton petit ecrit variante="principal" icone={Plus} disabled={enCours || entrees.length >= MAX_SONS} onClick={() => setForm({ genre: 'ajout' })}>
             Ajouter un son
           </Bouton>
           <Bouton petit ecrit disabled={enCours || entrees.length >= MAX_SONS} onClick={() => setForm({ genre: 'manquant' })}>
@@ -216,7 +216,8 @@ function EntreeLigne(p: {
     });
   }
 
-  const pastilles = (
+  const aPastilles = (absent) || (mj && e.son?.visibilite === 'mj');
+  const pastilles = !aPastilles ? undefined : (
     <>
       {absent && !retire && (
         <Pastille sens="neutre" icone={VolumeX}>
