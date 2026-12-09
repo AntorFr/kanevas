@@ -3,7 +3,7 @@
 Inventory of the screen files of `src/e2e/` whose name starts with `mediatheque-`, `images-`, `illustration-`, `illustrations-`, `taille-` or `fichiers-` (31 files). Form and classes: [README](README.md).
 The doors written by this lot are in `src/routes/*-lot-mediatheque.test.ts` (the shared world they build is `src/routes/monde-lot-mediatheque.ts`, not a test file); the others were already there (`src/routes/fichiers.test.ts`, `src/routes/fichiers-lecture.test.ts`).
 
-**State of the lot.** 254 tests listed: 180 `affichage`, 16 `effet`, 58 `les deux`.
+**State of the lot.** 260 tests listed: 186 `affichage`, 16 `effet`, 58 `les deux`.
 - Decision `retiré` (16): the test is no more in `src/e2e/`; it only read the API of a real server (rights, statuses, visibility, filters, names, limits) and its door is green (replayed). The seed it built is rebuilt by the door (`monde-lot-mediatheque.ts`), same literals.
 - Decision `allégé`: the effect expectations (a status, a list, a visibility or a count read back through the API, the bytes served or refused) went to the door; the screen keeps what is displayed and the visible result of the gesture. A test renamed by the lightening is listed under its new title. An upload or a patch that only seeds the next step of a story test stays on screen (it asserts nothing).
 - Decision `gardé` on a `les deux` line: the API only seeds the world (100 uploads, 40 sheets) and what is checked is displayed; the door named proves the same effect without a browser.
@@ -455,9 +455,9 @@ The doors written by this lot are in `src/routes/*-lot-mediatheque.test.ts` (the
 | `src/e2e/sons-globale-ecran.test.ts` | `E-33 : un MJ d’un autre univers ne voit pas le son privé ; E-32 de /sons : « Privé » en texte, « Son introuvable » identique` | affichage | — | gardé |
 | `src/e2e/sons-globale-ecran.test.ts` | `joueur (MJ nulle part) : pas d’entrée « Sonothèque », /sons et /sons/:cle répondent « Page introuvable. »` | affichage | — | gardé |
 | `src/e2e/sons-globale-ecran.test.ts` | `E-33 à 390 px : la liste tient sur une colonne et « Importer dans… » reste sur la ligne` | affichage | — | gardé |
-| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : un son placé dans deux sections montre « Utilisé dans » avec les deux ; le dialogue de retrait les liste, Annuler garde le son, « Retirer « Pluie » » le retire` | affichage | — | gardé |
-| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : un son sans entrée n’a pas « Utilisé dans » et se retire sans liste de sections` | affichage | — | gardé |
-| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : le joueur ne voit dans « Utilisé dans » que la section qu’il lit` | affichage | — | gardé |
-| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : au-delà de 50 sections « Voir la suite » charge la page suivante, et le dialogue de retrait les liste toutes` | affichage | — | gardé |
-| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : une section posée pendant que le dialogue est ouvert l’ajoute à la liste, le son reste, et la confirmation suivante le retire` | affichage | — | gardé |
-| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 à 390 px : le dialogue de retrait tient dans l’écran, ses boutons sont atteignables` | affichage | — | gardé |
+| `src/e2e/sons-mesures-ecran.test.ts` | `E-32 : un son mesuré montre « Mesures » : format, sonie −23,0 LUFS, crête, plage, gain de lecture ; E-31 en montre la durée` | affichage | — | gardé |
+| `src/e2e/sons-mesures-ecran.test.ts` | `E-32 : le gain de lecture d’un fond à −23 LUFS se lit « −1,0 dB » (cible −24) et celui d’une musique « +5,0 dB » (cible −18)` | affichage | — | gardé |
+| `src/e2e/sons-mesures-ecran.test.ts` | `E-32 et E-31 : tant que la mesure est vide, « Mesure en cours » tient la place des lignes et le bouton Écouter reste là` | affichage | — | gardé |
+| `src/e2e/sons-mesures-ecran.test.ts` | `E-32 : sur un hôte sans ffmpeg, « Mesure indisponible sur ce serveur » remplace les lignes` | affichage | — | gardé |
+| `src/e2e/sons-mesures-ecran.test.ts` | `E-32 : sonie non mesurée (fichier sans niveau) : la première ligne seule et « Sonie non mesurée », pas de gain` | affichage | — | gardé |
+| `src/e2e/sons-mesures-ecran.test.ts` | `E-31 : le filtre « Durée » (Min, Max en minutes) retient les sons dans la plage` | affichage | — | gardé |

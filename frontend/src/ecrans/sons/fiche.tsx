@@ -9,7 +9,7 @@ import type { TypeSon } from '../../sons/regles';
 import type { UniversListe } from '../../types';
 import { Alerte, Bouton, BoiteDialogue, Champ, PageIntrouvable, ChampPastilles, ChargementListe, ErreurChargement, Interrupteur, Markdown, Panneau, Pastille, PuceFiltre, Chargement, LigneFicheLiee, useToasts } from '../../ui';
 import '../ecrans.css';
-import { adresseSon, adresseSons, apiSons, ECHEC_LECTURE, fichierSon, idLecture, LIBELLE_TYPE, suffixeMode, TYPES, useCategories, ficheDeUtilisation, type Son, type UtilisationSon } from './commun';
+import { adresseSon, adresseSons, apiSons, ECHEC_LECTURE, fichierSon, idLecture, LIBELLE_TYPE, suffixeMode, TYPES, useCategories, ficheDeUtilisation, lignesMesures, type Son, type UtilisationSon } from './commun';
 import { adresseGlobale, apiGlobale, fichierGlobal, ID_GLOBAL } from './globale-commun';
 import { ImporterDans } from './importer';
 
@@ -272,8 +272,8 @@ export function FicheSon() {
     try {
       await lecteur().jouer(
         globale
-          ? { id: `${ID_GLOBAL}:${cle}`, nom: son.nom, type: son.type, url: fichierGlobal(cle) }
-          : { id: idLecture(id, cle), nom: son.nom, type: son.type, url: fichierSon(id, cle, mode === 'joueur') },
+          ? { id: `${ID_GLOBAL}:${cle}`, nom: son.nom, type: son.type, url: fichierGlobal(cle), gain: son.gain }
+          : { id: idLecture(id, cle), nom: son.nom, type: son.type, url: fichierSon(id, cle, mode === 'joueur'), gain: son.gain },
       );
     } catch {
       toast(ECHEC_LECTURE);
@@ -503,6 +503,22 @@ export function FicheSon() {
             )}
           </dl>
         )}
+      </Panneau>
+
+      <Panneau titre="Mesures">
+        <div className="son-mesures">
+          {(() => {
+            const l = lignesMesures(son);
+            return (
+              <>
+                {l.fichier.length > 0 && <p>{l.fichier.map((x, i) => <span key={x}>{i > 0 && ' · '}<span className="mesure">{x}</span></span>)}</p>}
+                {l.sonie.length > 0 && <p>{l.sonie.map((x, i) => <span key={x}>{i > 0 && ' · '}<span className="mesure">{x}</span></span>)}</p>}
+                {l.gain && <p className="son-note">{l.gain}</p>}
+                {l.etat && <p className="son-note" role="status">{l.etat}</p>}
+              </>
+            );
+          })()}
+        </div>
       </Panneau>
 
       {globale ? (

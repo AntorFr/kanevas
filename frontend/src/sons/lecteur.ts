@@ -6,6 +6,11 @@ import { decider, type Action, type TypeSon } from './regles';
 
 /** A file of this size or less is fetched and decoded whole; a larger one is streamed by ranges (AD-sons-4). */
 export const LIMITE_DECODAGE_OCTETS = 8 * 1024 * 1024;
+/** The linear factor of a gain in dB; null or not finite is 0 dB. */
+export function facteurDeGain(db: number | null | undefined): number {
+  return db === null || db === undefined || !Number.isFinite(db) ? 1 : 10 ** (db / 20);
+}
+
 /** The cut of « Tout couper », in seconds: short, but without a click. */
 const FONDU_COUPURE_S = 0.2;
 
@@ -19,6 +24,8 @@ export interface Entree {
   statut: Statut;
   /** Kept for « Réessayer ». */
   url: string;
+  /** Playback gain of the sound in dB (null: 0 dB). */
+  gain: number | null;
 }
 
 export type Volumes = Record<'general' | TypeSon, number>;
@@ -46,6 +53,8 @@ export interface DemandeSon {
   /** The file, served by ranges (`…/sons/:cle/fichier`). */
   url: string;
   boucle?: boolean;
+  /** `gain` of the sound's view, in dB: applied by the sound's own gain node, never shown. */
+  gain?: number | null;
 }
 
 // The slice of the Web Audio API the player uses: a fake context implements it in tests.
@@ -188,7 +197,7 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
   async function demarrer(son: DemandeSon, boucle: boolean, fondu: number): Promise<void> {
     const id = son.id;
     const c = contexte();
-    const entree: Entree = { id, nom: son.nom, type: son.type, boucle, statut: 'chargement', url: son.url };
+    const entree: Entree = { id, nom: son.nom, type: son.type, boucle, statut: 'chargement', url: son.url, gain: son.gain ?? null };
     maj({ entrees: [...retirerEntree(id), entree] });
     const controle = new AbortController();
     charges.set(id, controle);
@@ -213,7 +222,8 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
     }
     const taille = Number(rep.headers.get('content-length'));
     const gain = c.createGain();
-    gain.gain.value = fondu > 0 ? 0 : 1;
+    const cible = facteurDeGain(son.gain);
+    gain.gain.value = fondu > 0 ? 0 : cible;
     gain.connect(parType.get(son.type)!);
     let liberer: () => void;
     try {
@@ -287,7 +297,7 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
     if (fondu > 0) {
       const t = c.currentTime;
       gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(1, t + fondu);
+      gain.gain.linearRampToValueAtTime(cible, t + fondu);
     }
     changerEntree(id, { statut: 'joue' });
     maj({ annonce: `${son.nom} joue` });
@@ -332,7 +342,7 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
       const e = etat.entrees.find((x) => x.id === id && x.statut === 'interrompue');
       if (!e) return undefined;
       arreter(id, 0);
-      await jouer({ id: e.id, nom: e.nom, type: e.type, url: e.url, boucle: e.boucle });
+      await jouer({ id: e.id, nom: e.nom, type: e.type, url: e.url, boucle: e.boucle, gain: e.gain });
     },
     /** The one click that lifts the browser's block. */
     async activer() {

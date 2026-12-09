@@ -23,6 +23,12 @@ export interface Son {
   ecoute: boolean;
   prive: boolean;
   deposeLe: string;
+  format: string;
+  /** Duration in seconds, null until measured. */
+  duree: number | null;
+  mesure: MesureSon;
+  /** Playback gain in dB, null when the loudness is unknown (the player then plays at 0 dB). */
+  gain: number | null;
   /** Generic tags: category → values. */
   etiquettes: Record<string, string[]>;
   /** Own tags of the library that decides for the reader. */
@@ -56,6 +62,62 @@ export interface BibliothequeEcrite {
   id: number;
   nom: string;
   systeme: boolean;
+}
+
+/** `mesure` of the view: the state and the values the probe and the loudness pass found. */
+export interface MesureSon {
+  etat: 'en_cours' | 'faite' | 'indisponible';
+  debit: number | null;
+  frequence: number | null;
+  canaux: number | null;
+  lufs: number | null;
+  creteDbtp: number | null;
+  lra: number | null;
+}
+
+export const MESURE_EN_COURS = 'Mesure en cours';
+export const MESURE_INDISPONIBLE = 'Mesure indisponible sur ce serveur';
+export const SONIE_NON_MESUREE = 'Sonie non mesurée';
+
+/** A duration as `30:00` (minutes can pass 59: no hours), or `1:02:03` from an hour. */
+export function dureeLisible(s: number): string {
+  const t = Math.round(s);
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const sec = String(t % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+}
+
+/** What the row of E-31 shows after the name: the duration, or « Mesure en cours » while it is not known and still to come. */
+export function dureeDeLigne(s: Pick<Son, 'duree' | 'mesure'>): string | null {
+  if (s.duree !== null) return dureeLisible(s.duree);
+  return s.mesure.etat === 'en_cours' ? MESURE_EN_COURS : null;
+}
+
+const nombre = (n: number, dec = 1) => n.toFixed(dec).replace('.', ',').replace('-', '−');
+const signe = (n: number) => (n > 0 ? '+' : '') + nombre(n);
+
+/** The lines of the « Mesures » block (E-32): the label/value pairs of the file, the loudness ones, the gain, and a state text. */
+export function lignesMesures(s: Son): { fichier: string[]; sonie: string[]; gain: string | null; etat: string | null } {
+  const m = s.mesure;
+  if (!m) return { fichier: [], sonie: [], gain: null, etat: null };
+  if (m.etat === 'en_cours') return { fichier: [], sonie: [], gain: null, etat: MESURE_EN_COURS };
+  if (m.etat === 'indisponible') return { fichier: [], sonie: [], gain: null, etat: MESURE_INDISPONIBLE };
+  const fichier = [
+    s.format.toUpperCase(),
+    ...(s.duree !== null ? [dureeLisible(s.duree)] : []),
+    ...(m.debit !== null ? [`${Math.round(m.debit / 1000)} kb/s`] : []),
+    ...(m.frequence !== null ? [`${nombre(m.frequence / 1000, m.frequence % 1000 === 0 ? 0 : 1)} kHz`] : []),
+    ...(m.canaux !== null ? [m.canaux === 1 ? 'Mono' : m.canaux === 2 ? 'Stéréo' : `${m.canaux} canaux`] : []),
+    tailleLisible(s.taille),
+  ];
+  if (m.lufs === null) return { fichier, sonie: [], gain: null, etat: SONIE_NON_MESUREE };
+  const sonie = [
+    `Sonie ${nombre(m.lufs)} LUFS`,
+    ...(m.creteDbtp !== null ? [`Crête ${nombre(m.creteDbtp)} dBTP`] : []),
+    ...(m.lra !== null ? [`Plage ${nombre(m.lra)} LU`] : []),
+  ];
+  return { fichier, sonie, gain: s.gain !== null ? `Gain de lecture ${signe(s.gain)} dB` : null, etat: null };
 }
 
 export interface CategorieSon {
@@ -111,6 +173,9 @@ export interface Filtres {
   boucle: boolean;
   nonEcoute: boolean;
   depuis: string;
+  /** Minutes, as typed. */
+  dureeMin: string;
+  dureeMax: string;
 }
 
 export function filtresDeAdresse(p: URLSearchParams, mj: boolean): Filtres {
@@ -125,6 +190,8 @@ export function filtresDeAdresse(p: URLSearchParams, mj: boolean): Filtres {
     boucle: p.get('boucle') === '1',
     nonEcoute: mj && p.get('nonecoute') === '1',
     depuis: p.get('depuis') ?? '',
+    dureeMin: p.get('dureemin') ?? '',
+    dureeMax: p.get('dureemax') ?? '',
   };
 }
 
@@ -139,6 +206,8 @@ export function adresseDeFiltres(f: Filtres): URLSearchParams {
   if (f.boucle) p.set('boucle', '1');
   if (f.nonEcoute) p.set('nonecoute', '1');
   if (f.depuis !== '') p.set('depuis', f.depuis);
+  if (f.dureeMin !== '') p.set('dureemin', f.dureeMin);
+  if (f.dureeMax !== '') p.set('dureemax', f.dureeMax);
   return p;
 }
 
@@ -154,6 +223,10 @@ export function requeteDeFiltres(f: Filtres, modeJoueur: boolean): string {
   if (f.boucle) p.set('boucleSansCouture', 'true');
   if (f.nonEcoute) p.set('ecoute', 'false');
   if (dateValide(f.depuis)) p.set('depuis', f.depuis);
+  const dMin = minutesEnSecondes(f.dureeMin);
+  const dMax = minutesEnSecondes(f.dureeMax);
+  if (dMin !== null) p.set('dureeMin', String(dMin));
+  if (dMax !== null) p.set('dureeMax', String(dMax));
   if (modeJoueur) p.set('mode', 'joueur');
   const s = p.toString();
   return s === '' ? '' : `?${s}`;
@@ -161,7 +234,15 @@ export function requeteDeFiltres(f: Filtres, modeJoueur: boolean): string {
 
 export const nbFiltres = (f: Filtres) =>
   (f.q.trim() !== '' ? 1 : 0) + f.types.length + f.etiquettes.length + f.sans.length + f.propres.length +
-  (f.source.trim() !== '' ? 1 : 0) + (f.boucle ? 1 : 0) + (f.nonEcoute ? 1 : 0) + (f.depuis !== '' ? 1 : 0);
+  (f.source.trim() !== '' ? 1 : 0) + (f.boucle ? 1 : 0) + (f.nonEcoute ? 1 : 0) + (f.depuis !== '' ? 1 : 0) +
+  (f.dureeMin !== '' ? 1 : 0) + (f.dureeMax !== '' ? 1 : 0);
+
+/** Minutes typed (« 2 », « 0,5 ») as seconds; null when empty or not a number of at least 0. */
+export function minutesEnSecondes(v: string): number | null {
+  const t = v.trim().replace(',', '.');
+  if (t === '' || !/^\d+(\.\d+)?$/.test(t)) return null;
+  return Math.round(Number(t) * 60);
+}
 
 /** A calendar date (YYYY-MM-DD) that is not in the future. */
 export function dateValide(d: string, maintenant: Date = new Date()): boolean {
