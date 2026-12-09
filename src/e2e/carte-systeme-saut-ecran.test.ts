@@ -201,7 +201,8 @@ describe('E-23 la carte d’un point de saut et « Autre système… »', { skip
         await page.screenshot({ path: `${SHOTS}/${l}-${theme}-recherche.png`, fullPage: true });
         await page.getByRole('button', { name: /Lointain cherché/ }).click();
         await page.waitForURL(new RegExp(`/interieur/${O.q + 10}/${O.r}$`));
-        await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor({ timeout: 90000 }); // the interior and the core load after the navigation: under a loaded pod 30 s was not enough
+        // « Lointain cherché » has no body: only its page says it is empty (the heading « Corps (n) » of the system left would pass too early, or never)
+        await page.getByText('Rien à voir dans ce système pour l’instant.').waitFor();
         assert.equal(await page.getByRole('searchbox', { name: 'Rechercher un système' }).count(), 0, 'la recherche se ferme sur le choix');
         await ctx.close();
       }
