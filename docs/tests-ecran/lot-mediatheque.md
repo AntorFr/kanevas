@@ -461,3 +461,6 @@ The doors written by this lot are in `src/routes/*-lot-mediatheque.test.ts` (the
 | `src/e2e/sons-mesures-ecran.test.ts` | `E-32 : sur un hôte sans ffmpeg, « Mesure indisponible sur ce serveur » remplace les lignes` | affichage | — | gardé |
 | `src/e2e/sons-mesures-ecran.test.ts` | `E-32 : sonie non mesurée (fichier sans niveau) : la première ligne seule et « Sonie non mesurée », pas de gain` | affichage | — | gardé |
 | `src/e2e/sons-mesures-ecran.test.ts` | `E-31 : le filtre « Durée » (Min, Max en minutes) retient les sons dans la plage` | affichage | — | gardé |
+| `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 MJ : ajoute un son de l’univers et un son manquant par le bloc, règle libellé, gain, boucle, consigne, joue, réordonne, retire` | affichage | — | gardé |
+| `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 : un son retiré de la bibliothèque se montre au MJ seul ; le bouton son:cle:K du texte joue` | affichage | — | gardé |
+| `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 joueur : ne voit que les entrées qu’il lit, avec le bouton, sans contrôle ; le mode joueur du MJ de même ; 390 px sans débordement` | affichage | — | gardé |
