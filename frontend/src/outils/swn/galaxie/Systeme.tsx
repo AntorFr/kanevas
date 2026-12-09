@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { useCharge, useTitreAriane } from '../../../cadre-contexte';
 import type { UniversListe } from '../../../types';
@@ -13,6 +13,7 @@ import { FormulaireDeplacerElement, FormulaireModifierElement, FormulairePoserSu
 import PanneauElement, { ActionsElement } from './PanneauElement';
 import { ActionsLien } from './Liens';
 import MenuSysteme from './MenuSysteme';
+import { Recherche } from './Panneaux';
 import PanneauCorps from './PanneauCorps';
 import PanneauFormation from './PanneauFormation';
 import { DialogueAjouterAstre, DialogueAjouterZone, FormulaireDeplacer, FormulaireModifierAstre, FormulaireModifierZone } from './FormulairesEdition';
@@ -91,6 +92,11 @@ function Page({ universId, cible, base, suffixeMode }: { universId: number; cibl
     fermerPanneau();
     return true;
   };
+  const navigate = useNavigate();
+  // « Autre système… » (E-23): the tool's search over the map; a chosen result opens that system's map, Escape closes.
+  const [recherche, setRecherche] = useState(false);
+  const boutonRecherche = useRef<HTMLButtonElement>(null);
+  const fermerRecherche = () => { setRecherche(false); queueMicrotask(() => boutonRecherche.current?.focus()); };
   const adresseVoisin = `/univers/${universId}/outils/swn/galaxie/${cible ?? ''}/interieur/`;
 
   return (
@@ -157,8 +163,17 @@ function Page({ universId, cible, base, suffixeMode }: { universId: number; cibl
         {mj && ajout === 'element' && <DialogueAjouterElement onFermer={() => setAjout(null)} onAjoute={apresAjoutElement} />}
         {mj && ajout === 'zone' && <DialogueAjouterZone onFermer={() => setAjout(null)} onAjoute={apresAjout('zone')} />}
       </CarteSysteme>
-      <div className="gx-barre-bas" role="toolbar" aria-label="Barre de la carte">
-        <Link className="bouton" to={`/univers/${universId}/outils/swn/galaxie/${cible ?? ''}`} state={{ quitte: { q: s.q, r: s.r } }}>Galaxie</Link>
+      <div className="gx-barre-zone">
+        {recherche && (
+          <div className="gx-autre-systeme" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermerRecherche(); } }}>
+            <Recherche base={base} suffixe={suffixeMode ?? ''} autoFocus
+              onChoisir={(r) => { setRecherche(false); navigate(`${adresseVoisin}${r.q}/${r.r}${suffixeMode ?? ''}`); }} />
+          </div>
+        )}
+        <div className="gx-barre-bas" role="toolbar" aria-label="Barre de la carte">
+          <Link className="bouton" to={`/univers/${universId}/outils/swn/galaxie/${cible ?? ''}`} state={{ quitte: { q: s.q, r: s.r } }}>Galaxie</Link>
+          <button ref={boutonRecherche} type="button" className="bouton" aria-expanded={recherche} onClick={() => (recherche ? fermerRecherche() : setRecherche(true))}>Autre système…</button>
+        </div>
       </div>
       {vide && (
         <EtatVide titre={mj ? 'Ce système est vide.' : 'Rien à voir dans ce système pour l’instant.'}>

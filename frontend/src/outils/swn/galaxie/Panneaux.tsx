@@ -83,13 +83,13 @@ function ResultatsRecherche({ liste, echec, onChoisir, onReessayer }: {
 }
 
 /** The search block of the column (top). */
-export function Recherche({ base, suffixe, onChoisir }: { base: string; suffixe: string; onChoisir: (r: Resultat) => void }) {
+export function Recherche({ base, suffixe, onChoisir, autoFocus = false }: { base: string; suffixe: string; onChoisir: (r: Resultat) => void; autoFocus?: boolean }) {
   const perdue = useConnexionPerdue();
   const rech = useRecherche(base, suffixe);
   return (
     <div className="gx-bloc gx-recherche">
       <label htmlFor="gx-recherche"><Search size={14} aria-hidden="true" /> Rechercher un système</label>
-      <input id="gx-recherche" type="search" placeholder="Rechercher un système" value={rech.texte} disabled={perdue} autoComplete="off" onChange={(e) => rech.setTexte(e.target.value)} />
+      <input id="gx-recherche" type="search" placeholder="Rechercher un système" value={rech.texte} disabled={perdue} autoFocus={autoFocus} autoComplete="off" onChange={(e) => rech.setTexte(e.target.value)} />
       <ResultatsRecherche liste={rech.liste} echec={rech.echec} onChoisir={(r) => { rech.vider(); onChoisir(r); }} onReessayer={rech.reessayer} />
     </div>
   );

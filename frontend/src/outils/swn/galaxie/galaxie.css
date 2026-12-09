@@ -298,3 +298,20 @@
 .gx-routes li[data-famille="private"] .gx-pastille-route { background: var(--route-private); }
 .gx-routes li[data-famille="pirate"] .gx-pastille-route { background: var(--route-pirate); }
 .gx-route-duree { color: var(--texte-2); }
+
+/* E-23, the card of a jump point (B-119): floating over the sky, above the controls' row; a sheet on a phone. */
+.cs-saut { position: absolute; right: 8px; bottom: 56px; z-index: 6; width: min(260px, calc(100% - 16px)); max-height: calc(100% - 72px); overflow-y: auto; box-sizing: border-box;
+  display: grid; gap: var(--e-2); padding: var(--e-3); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-panneau); color: var(--texte); }
+.cs-saut h2 { margin: 0; font-size: var(--t-16); overflow-wrap: anywhere; }
+.cs-saut-vide { margin: 0; }
+.cs-saut-route { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-3); margin: 0; color: var(--texte-2); font-size: var(--t-13); }
+.cs-saut-route[data-famille="public"] .gx-pastille-route { background: var(--route-public); }
+.cs-saut-route[data-famille="private"] .gx-pastille-route { background: var(--route-private); }
+.cs-saut-route[data-famille="pirate"] .gx-pastille-route { background: var(--route-pirate); }
+.cs-saut .gx-actions { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+@media (max-width: 760px) { .cs-saut { left: 8px; right: 8px; width: auto; } }
+
+/* « Autre système… »: the existing search over the map, above the bottom bar. */
+.gx-barre-zone { position: relative; }
+.gx-autre-systeme { position: absolute; left: 0; bottom: 100%; z-index: 7; width: min(320px, 100%); padding: var(--e-3); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-panneau); }
+.gx-autre-systeme .gx-bloc { margin: 0; padding: 0; border: 0; background: transparent; }

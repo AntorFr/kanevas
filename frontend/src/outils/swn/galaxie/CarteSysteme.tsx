@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as PointerReact, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
 
 import { lire, useConnexionPerdue } from '../../../api';
 import { chargerModule } from '../../../wasm/charger';
@@ -21,6 +20,7 @@ import { modifierAstreSysteme } from './ecriture';
 import { estDisparue, libelleGenreElement, nomAstre, nomElement, nomFormation, placeAstre, placeElement, typeAstre } from './systeme-libelles';
 import type { AstreSysteme, InterieurSysteme, SortieSysteme } from './types';
 import CartePortrait, { type PropsPortrait } from './CartePortrait';
+import CarteSaut, { type SautOuvert } from './CarteSaut';
 
 /** The fit of the whole system is the lowest zoom; the highest one is `zoomMaxSysteme` (AD-pleinecran-1). */
 export const ZOOM_MIN = 1;
@@ -96,7 +96,6 @@ export default function CarteSysteme(props: Props | PropsPortrait) {
 }
 
 function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, children, surEchap, reserveBas = 0 }: Props) {
-  const navigate = useNavigate();
   const racine = useRef<HTMLDivElement>(null);
   const cadre = useRef<HTMLDivElement>(null);
   const plein = usePleinEcran();
@@ -115,6 +114,16 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   const [heures, setHeures] = useState(true);
   const [sorties, setSorties] = useState<SortieSysteme[]>([]);
   const [, retracer] = useState(0);
+  // The card of a jump point (E-23): opened by its arrow, which gets the focus back when it closes.
+  const [saut, setSaut] = useState<SautOuvert | null>(null);
+  const fleche = useRef<HTMLElement | null>(null);
+  const fermerSaut = useCallback((rendreFocus = false) => {
+    setSaut(null);
+    const f = fleche.current;
+    fleche.current = null;
+    if (rendreFocus) queueMicrotask(() => f?.isConnected && f.focus());
+  }, []);
+  useEffect(() => { setSaut(null); }, [interieur.q, interieur.r]);
   // The GM's gestures on the bodies (E-23, Déplacer 1 and 2): none of this exists for who may not write.
   const edition = useEdition();
   const editionRef = useRef(edition);
@@ -671,6 +680,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       className="cs-carte conteneur-carte"
       style={!enPlein && hauteur !== undefined ? { height: hauteur } : undefined}
       onKeyDown={(e) => {
+        if (e.key === 'Escape' && saut && !document.querySelector('[role="dialog"], [role="alertdialog"]')) { fermerSaut(true); e.preventDefault(); e.stopPropagation(); return; }
         if (e.key === 'Escape' && surEchap && !document.querySelector('[role="dialog"], [role="alertdialog"]') && surEchap()) e.preventDefault();
       }}
     >
@@ -769,7 +779,12 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
                 style={{ left: s.x, top: s.y }}
                 aria-label={`Aller au système ${s.nom}, ${libelleDistance(s.distance)}${s.type ? `, route ${s.type}` : ''}`}
                 title={s.type || undefined}
-                onClick={() => navigate(`${adresseVoisin}${s.q}/${s.r}${suffixe}`)}
+                aria-expanded={saut?.q === s.q && saut.r === s.r}
+                onClick={(e) => {
+                  if (saut?.q === s.q && saut.r === s.r) { fermerSaut(true); return; }
+                  fleche.current = e.currentTarget;
+                  setSaut({ q: s.q, r: s.r, nom: s.nom, distance: s.distance, type: s.type === '' ? null : s.type });
+                }}
               >
                 <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true" style={{ transform: `rotate(${s.cap}rad)` }}>
                   <polygon points="7,0 14,12 7,9 0,12" />
@@ -811,6 +826,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
           </div>
         ) : undefined}
       />
+      {saut && <CarteSaut saut={saut} base={base} suffixe={suffixe} adresseVoisin={adresseVoisin} onFermer={fermerSaut} />}
       {children}
     </>,
   );
