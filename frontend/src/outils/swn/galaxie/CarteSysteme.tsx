@@ -70,6 +70,8 @@ interface Props {
   children?: ReactNode;
   /** Escape reached the container with no dialog open: true when the screen closed something (a panel, a form), so the page stays in full screen. */
   surEchap?: () => boolean;
+  /** Height (px) the page keeps under the map for its bottom bar: the map takes the window less this. */
+  reserveBas?: number;
 }
 
 /** Under this width (px) of the sky, the labels of the elements show on selection only when the map holds more than `ELEMENTS_ETIQUETES`. */
@@ -93,7 +95,7 @@ export default function CarteSysteme(props: Props | PropsPortrait) {
   return 'portrait' in props ? <CartePortrait {...props} /> : <CarteSystemeComplete {...props} />;
 }
 
-function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, children, surEchap }: Props) {
+function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, children, surEchap, reserveBas = 0 }: Props) {
   const navigate = useNavigate();
   const racine = useRef<HTMLDivElement>(null);
   const cadre = useRef<HTMLDivElement>(null);
@@ -193,7 +195,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     const mesurer = () => {
       const el = cadre.current;
       if (!el) return;
-      const h = Math.round(hauteurPage(window.innerHeight, el.getBoundingClientRect().top + window.scrollY));
+      const h = Math.round(hauteurPage(window.innerHeight - reserveBas, el.getBoundingClientRect().top + window.scrollY));
       setHauteur((p) => (p === h ? p : h));
     };
     mesurer();

@@ -140,7 +140,7 @@
 /* E-23, text version (docs/maquettes/e23-liste-corps.html). */
 .gx-systeme-page { display: flex; flex-direction: column; gap: var(--e-3); }
 .gx-systeme-page section h2 { margin: 0 0 var(--e-2); font-size: var(--t-16); }
-.gx-barre-bas { display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; margin-top: var(--e-2); }
+.gx-barre-bas { display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; box-sizing: border-box; height: 64px; }
 .gx-barre-bas .bouton { min-height: 44px; display: inline-flex; align-items: center; }
 .gx-systeme-page .etat { border: 1px dashed var(--bord-fort); border-radius: 10px; padding: 18px; text-align: center; color: var(--texte-2); }
 .gx-systeme-page .etat h2 { margin: 0; font-size: inherit; font-weight: 400; color: var(--texte-2); }

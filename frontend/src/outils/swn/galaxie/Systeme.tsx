@@ -21,6 +21,9 @@ import { libelleGenreElement, nomAstre, nomElement, nomFormation, placeAstre, pl
 import type { InterieurSysteme } from './types';
 import './galaxie.css';
 
+/** Height (px) the bottom bar of the map takes under it: a 44 px button and its margins (see `.gx-barre-bas`). */
+const HAUTEUR_BARRE_BAS = 64;
+
 /**
  * E-23, text version (AD-systeme-5): the bodies and zones of a system as rows. Read by the tool's `verifier` before
  * this code is requested, so loading, error with « Réessayer » and « Page introuvable. » are the tool screen's own.
@@ -109,6 +112,7 @@ function Page({ universId, cible, base, suffixeMode }: { universId: number; cibl
         selectionElement={selectionElement}
         onSelectionElement={choisirElement}
         surEchap={surEchap}
+        reserveBas={HAUTEUR_BARRE_BAS}
       >
         {contenuPanneau && (
           <PanneauLateral ancre garderFocus nom={contenuPanneau.nom} libelle={contenuPanneau.libelle} icone={contenuPanneau.icone} onFermer={fermerPanneau} echap={ajout === null}>
