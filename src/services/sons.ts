@@ -4,7 +4,7 @@ import type { Db } from '../db/db.js';
 import { attachmentsDir } from '../config/env.js';
 import { changerCleSon, tirerCleSon } from './cles.js';
 import { cleFicheValide } from './cles-forme.js';
-import { exigerRole, peutLireSection } from './droits.js';
+import { exigerRole, peutLireSection, poserResolveurSons } from './droits.js';
 import { ErreurService, introuvable, refuse } from './erreurs.js';
 import { contenuPublic, extraireSons, rendreMarkdown, type ResolveurSons } from './markdown.js';
 import { MAX_CONTENU_SECTION } from './sections.js';
@@ -1387,6 +1387,8 @@ export function resolveurSons(db: Db, acteur: Acteur, universId: number, role: R
     return l ? { genre: 'son', cle: l.cle, nom: l.nom } : { genre: 'cache' };
   };
 }
+
+poserResolveurSons((db, universId, role, acteur, source) => resolveurSons(db, acteur, universId, role, source));
 
 /** Called by `retirerSection` in its transaction: the entries of this section go. */
 export function supprimerSonsDeSection(db: Db, sectionId: number): void {
