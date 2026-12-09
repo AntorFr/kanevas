@@ -108,12 +108,14 @@ export interface GestesSysteme {
   masque: { universId: number; galaxieId: number; versionGalaxie: number; onFait: () => void; onRecharger: () => void; onIntrouvable: () => void };
 }
 
-export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, onVers, onReessayer, adresseInterieur, gestes, base, suffixe, universId, zones, onChoisir, systemes }: {
+export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, onVers, onReessayer, adresseInterieur, surEntrer, gestes, base, suffixe, universId, zones, onChoisir, systemes }: {
   selection: { k: 'systeme'; cle: string } | { k: 'genere'; q: number; r: number };
   etat: EtatPanneau; secret?: boolean; mesure: Reference | null;
   onDepuis: (r: Resultat) => void; onVers: (r: Resultat) => void; onReessayer: () => void;
   /** The address of E-23 for a hexagon: « Ouvrir le système » (a link, for everyone who reads the panel). */
   adresseInterieur: (q: number, r: number) => string;
+  /** Called as the reader enters a system: the galaxy notes its view to come back to (AD-apercus-1). */
+  surEntrer?: (q: number, r: number) => void;
   /** The GM's gestures (absent in Player mode and for a player: the buttons are not rendered). */
   gestes?: GestesSysteme;
   /** `…/galaxies/:gid`, and `?mode=joueur` or empty: where the portrait and the notable places are read. */
@@ -140,7 +142,7 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
       <section className="gx-bloc gx-panneau" aria-label="Système sélectionné">
         <Portrait lecture={lecture} />
         <h2>Système non défini</h2>
-        <div className="gx-actions"><Link className="bouton principal" to={adresseInterieur(selection.q, selection.r)}>Entrer dans le système</Link></div>
+        <div className="gx-actions"><Link className="bouton principal" to={adresseInterieur(selection.q, selection.r)} onClick={() => surEntrer?.(selection.q, selection.r)}>Entrer dans le système</Link></div>
         <dl className="gx-kv"><dt>Hexagone</dt><dd>{selection.q}, {selection.r}</dd>
           <LigneZones zones={zonesDeHexagone(selection.q, selection.r, zones)} />
           {d !== null && <><dt>Distance</dt><dd>{cases(d)}{mesure ? ` depuis ${mesure.nom}` : ''}</dd></>}</dl>
@@ -182,7 +184,7 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
       <Portrait lecture={lecture} />
       <div className="gx-tete"><h2>{s.nom}</h2>{estSecret && <span className="pastille mj">MJ seul</span>}</div>
       <div className="gx-actions">
-        <Link className="bouton principal" to={adresseInterieur(s.q, s.r)}>Entrer dans le système</Link>
+        <Link className="bouton principal" to={adresseInterieur(s.q, s.r)} onClick={() => surEntrer?.(s.q, s.r)}>Entrer dans le système</Link>
       </div>
       <div className="gx-actions">
         <Bouton icone={IconeRoute} onClick={() => onDepuis(ici)}>Trajet depuis ici</Bouton>

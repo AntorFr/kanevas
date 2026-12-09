@@ -98,7 +98,6 @@ function Page({ universId, cible, base, suffixeMode }: { universId: number; cibl
         {mj && secret && <Pastille sens="mj">MJ seul</Pastille>}
         <Pastille sens="neutre">Hexagone {s.q}, {s.r}</Pastille>
         <MenuSysteme onAjouterAstre={() => setAjout('astre')} onAjouterZone={() => setAjout('zone')} onAjouterElement={() => setAjout('element')} />
-        <Link className="gx-retour" to={`/univers/${universId}/outils/swn/galaxie/${cible ?? ''}`}>← Galaxie</Link>
       </header>
       <CarteSysteme
         interieur={s}
@@ -154,6 +153,9 @@ function Page({ universId, cible, base, suffixeMode }: { universId: number; cibl
         {mj && ajout === 'element' && <DialogueAjouterElement onFermer={() => setAjout(null)} onAjoute={apresAjoutElement} />}
         {mj && ajout === 'zone' && <DialogueAjouterZone onFermer={() => setAjout(null)} onAjoute={apresAjout('zone')} />}
       </CarteSysteme>
+      <div className="gx-barre-bas" role="toolbar" aria-label="Barre de la carte">
+        <Link className="bouton" to={`/univers/${universId}/outils/swn/galaxie/${cible ?? ''}`} state={{ quitte: { q: s.q, r: s.r } }}>Galaxie</Link>
+      </div>
       {vide && (
         <EtatVide titre={mj ? 'Ce système est vide.' : 'Rien à voir dans ce système pour l’instant.'}>
           {mj && <Bouton variante="mj" ecrit onClick={() => setAjout('astre')}>Ajouter un astre…</Bouton>}

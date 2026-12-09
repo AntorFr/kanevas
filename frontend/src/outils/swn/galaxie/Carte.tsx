@@ -72,12 +72,16 @@ export interface PropsCarte {
   children?: ReactNode;
   /** Escape reached the container with no dialog open: true when the screen closed something (a panel, a form, a gesture), so the page stays in full screen. */
   surEchap?: () => boolean;
+  /** The view left when a system was entered (AD-apercus-1): the map opens there, framed as the reader left it. */
+  vueInitiale?: { q: number; r: number; zoom: number } | null;
+  /** Receives the centre (hexagon) and zoom of the view at each render, for the screen to note when it leaves. */
+  vueCourante?: { current: { q: number; r: number; zoom: number } | null };
 }
 
 export interface ObjetsCarte { systemes: Map<string, SystemeCarte>; routes: Map<number, RouteCarte>; zones: Map<number, ZoneCarte> }
 
 /** The hexagonal SVG: pan, zoom, pinch, and only the blocks it shows (AD-132, AD-133). */
-export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap }: PropsCarte) {
+export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap, vueInitiale = null, vueCourante }: PropsCarte) {
   const perdue = useConnexionPerdue();
   const plein = usePleinEcran();
   const [hauteur, setHauteur] = useState<number | undefined>(undefined);
@@ -86,16 +90,17 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const [taille, setTaille] = useState({ w: 600, h: 400 });
   const depart = galaxie.reference ?? { q: 0, r: 0 };
   const [vue, setVue] = useState<Vue>(() => {
+    if (vueInitiale) { const o = versPlan(vueInitiale.q, vueInitiale.r); return { vx: o.x, vy: o.y, s: vueInitiale.zoom }; }
     const p = versPlan(depart.q, depart.r);
     // Starts wide (raised to the discovery zoom once measured): the first blocks tell where the systems are, then the view is framed on them.
     return { vx: p.x, vy: p.y, s: TAILLE_FOND };
   });
-  const cadree = useRef(false);
+  const cadree = useRef(vueInitiale !== null);
   // The opening frame follows the known zone while blocks still arrive (a far system only shows once its block is in), until the reader moves the view.
   const cadrageAuto = useRef(false);
   const gesteLecteur = useRef(false);
   // The map shows once its opening view is set: no star under the reader's finger moves while the first blocks come in.
-  const [pret, setPret] = useState(false);
+  const [pret, setPret] = useState(vueInitiale !== null);
   const [donnees, setDonnees] = useState<Donnees>(vide);
   const [premier, setPremier] = useState(true);
   const [echec, setEchec] = useState(false);
@@ -110,6 +115,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const setVueUtilisateur: typeof setVue = useCallback((v) => { cadrageAuto.current = false; gesteLecteur.current = true; setVue(v); }, []);
   const vueRef = useRef(vue);
   vueRef.current = vue;
+  if (vueCourante) vueCourante.current = { q: (RACINE_3 / 3) * vue.vx - vue.vy / 3, r: (2 / 3) * vue.vy, zoom: vue.s };
 
   // The star classes of the core (letter → colour) and the class drawn from the key of each defined system that sets none.
   const [classes, setClasses] = useState<ReadonlyMap<string, string>>(() => new Map());
