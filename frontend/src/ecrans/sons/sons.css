@@ -27,3 +27,6 @@
 .globale-deja-etroit { display: none; }
 @media (max-width: 760px) { .globale-deja { display: none; } .globale-deja-etroit { display: inline-flex; } .sons-ligne-importer { margin-left: auto; } }
 .importer-liste { max-height: 40vh; overflow-y: auto; }
+
+.son-mesures p { margin: 0 0 var(--e-2); }
+.son-mesures .mesure { white-space: nowrap; }

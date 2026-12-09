@@ -92,7 +92,7 @@ const liste = (v: unknown): string[] => (v === undefined ? [] : Array.isArray(v)
 /**
  * The filters of the list, from the query: `etiquette=Catégorie:Valeur` (repeated; values of one category add up, categories
  * accumulate), `propre=<tag>` (repeated), `sansEtiquetteDans=<catégorie>` (repeated), `texte`, `type`, `source`,
- * `boucleSansCouture`, `ecoute`, `depuis`. The service judges each value.
+ * `boucleSansCouture`, `ecoute`, `depuis`, `dureeMin` / `dureeMax` (seconds). The service judges each value.
  */
 function filtresDeRequete(q: Record<string, unknown>): FiltresSons {
   const f: FiltresSons = {};
@@ -108,6 +108,13 @@ function filtresDeRequete(q: Record<string, unknown>): FiltresSons {
   if (boucle !== undefined) f.boucleSansCouture = boucle;
   const ecoute = booleen(q.ecoute, 'ecoute');
   if (ecoute !== undefined) f.ecoute = ecoute;
+  const dMin = duree(q.dureeMin, 'dureeMin');
+  if (dMin !== undefined) f.dureeMin = dMin;
+  const dMax = duree(q.dureeMax, 'dureeMax');
+  if (dMax !== undefined) f.dureeMax = dMax;
+  if (dMin !== undefined && dMax !== undefined && dMin > dMax) {
+    throw new ErreurService('invalide', 'Durée minimale supérieure à la durée maximale.', undefined, 'dureeMin');
+  }
   const gen: Record<string, string[]> = {};
   for (const e of liste(q.etiquette)) {
     const i = e.indexOf(':');
@@ -120,6 +127,17 @@ function filtresDeRequete(q: Record<string, unknown>): FiltresSons {
   const sans = liste(q.sansEtiquetteDans);
   if (sans.length > 0) f.sansEtiquetteDans = sans;
   return f;
+}
+
+/** A duration bound of the query, in seconds: a number from 0 to 86 400, else 400 `invalide` naming the field. */
+function duree(v: unknown, nom: 'dureeMin' | 'dureeMax'): number | undefined {
+  const t = texte(Array.isArray(v) ? v[0] : v, nom);
+  if (t === undefined || t.trim() === '') return undefined;
+  const n = /^\s*\d+(\.\d+)?\s*$/.test(t) ? Number(t) : NaN;
+  if (!Number.isFinite(n) || n < 0 || n > 86_400) {
+    throw new ErreurService('invalide', 'Durée : un nombre de secondes de 0 à 86 400.', undefined, nom);
+  }
+  return n;
 }
 
 /** The optional `visibilite` of an import, from the JSON body when there is one. */
