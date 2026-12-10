@@ -1,6 +1,6 @@
 # Exploration — global navigation by domains of use (`kanevas-navigation-domaines`)
 
-Status: in progress (draft 1: starting data only). The epic stops at mockups submitted to the
+Status: in progress (draft 2: starting data, sibling epics, first competitors). The epic stops at mockups submitted to the
 owner; building waits for an explicit decision written in the epic's discussion.
 
 ## What the epic is asked to rethink
@@ -32,9 +32,41 @@ Sibling epics: `kanevas-navigation-univers` (the universe menu, built on existin
 
 Each datum must be tied to a journey in the framing before an approach may differ on it.
 
+## Sibling epics (read on their branches, 2026-12-10)
+
+- `epic/kanevas-navigation-univers` (state `arbitrate`, framing only, no code): ends the sidebar. The
+  universe name opens a two-column menu (tools of the universe and of the system / rare functions,
+  instance admin, account). Four frames by the *nature* of a screen, declared at registration
+  (`Ecran.nature`): documents (top bar + knowledge tree), object (top bar), surface (full screen,
+  floating pill), broadcast (no navigation). Its owner's model explicitly has **no domains**.
+- `epic/kanevas-navigation` (abandoned, study and mockups only): a 64 px rail of four domains
+  (Knowledge, Workshop, Session, Universe) with a collapsible 240 px bar per domain, bottom bar on
+  phones; the domain is a property of the entry, computed from the address. Its comparison of
+  tools served as a source for the previous one.
+- Collision to settle before any approach is fixed: all three branches reuse the same identifiers
+  (B-157…, P-43…, E-42…). This epic must take the next free ones at framing time, and must say how
+  domains relate to `navigation-univers` (laid over its menu, replacing it, or competing with it).
+  **Open product question** for the owner, to be prepared as an analysis, not decided here.
+
+## Competitors, by their screens
+
+Only images actually looked at. Captures kept outside the repository in this turn (`/tmp`); to be
+re-saved under `docs/maquettes/esquisses/refs/` when the approaches are sketched.
+
+| Product | Image seen | What it does (no conclusion) |
+|---|---|---|
+| Kanka | Dashboard of a public campaign (`kanka.io/features`); the sidebar editor (`docs.kanka.io … sidebar-setup.png`) | Permanent left sidebar: campaign banner, Dashboard, Bookmarks, then **sections grouped by theme** (World: characters, locations, maps…; Time: calendars, timelines, events; Game: quests…). Top bar: search with `K` shortcut, a 9-dot app grid, avatar. The landing page is a **dashboard of widgets** (player questions, active quests, session notes, map, calendar). The sidebar is **customisable per role** (campaign default, Admin, Guest, Player, custom roles): sections, order, icons, labels, bookmarks; premium feature. |
+| Foundry VTT | Annotated player UI (`foundryvtt.com/article/player-orientation`) | **No site navigation: the table is the screen.** Scene canvas full-screen; left: layer controls and tool strip changing with the layer; top-left: scene navigation; right: a **sidebar of nine icon tabs** (chat, combat, actors, items, journals, tables, playlists, compendium, settings), collapsed by default since v13; bottom: macro hotbar and player list. Dice are the chat input with a roll-mode selector. |
+| LegendKeeper | Landing images only (artwork, no interface) | Not usable: no interface image accessible this turn; not described from memory. |
+| World Anvil, Roll20, Owlbear Rodeo, Obsidian Portal, Notion-like, Linear, Discord | none accessible this turn | To be redone next turn, or said missing. |
+
+Reading so far: Kanka groups a flat list into themed sections and lets each role have its own bar
+(D2, D3, D4); Foundry drops site navigation while playing and keeps a small tabbed side panel
+(D1, D6). Neither has a "domain" switcher at the top level.
+
 ## Next steps (not done yet)
 
-1. Competitors, by their screens: Kanka, World Anvil, Foundry VTT, Roll20, Owlbear Rodeo,
+1. Remaining competitors, by their screens (Kanka and Foundry done above): Kanka, World Anvil, Foundry VTT, Roll20, Owlbear Rodeo,
    Obsidian Portal, LegendKeeper, Notion-like tools, and an app shell reference (Linear,
    Discord). Only what an image or a live page shows; a competitor with no accessible image is
    said so.
