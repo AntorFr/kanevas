@@ -1,6 +1,8 @@
 import type { Db } from '../db/db.js';
+import { attachmentsDir } from '../config/env.js';
 import { ErreurService, introuvable } from './erreurs.js';
 import { ecrire } from './historique.js';
+import { supprimerFichier } from './stockage.js';
 
 /**
  * The administrator's part of the sound library, tags (AD-sons-admin-1, AD-sons-6): categories and values of the
@@ -152,4 +154,167 @@ export function retirerCategorie(db: Db, compteId: number, id: number, compteAtt
     db.prepare('DELETE FROM sons_valeurs WHERE categorie_id = ?').run(id);
     db.prepare('DELETE FROM sons_categories WHERE id = ?').run(id);
   });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The purge (AD-sons-admin-1, AD-sons-6): orphan sounds and unused files, listed by pages and erased by named ids.
+// ---------------------------------------------------------------------------------------------------------------
+
+export const PAGE_PURGE = 100;
+export const MAX_IDS_PURGE = 100;
+
+export interface LignePurgeSon {
+  id: string; // `son:<id>`
+  genre: 'son';
+  nom: string;
+  type: string;
+  prive: boolean;
+  /** Bytes freed by erasing it: 0 when a sound that stays refers to the same file. */
+  libere: number;
+  partage: boolean;
+  /** How many `sections_sons` entries carry it. */
+  sections: number;
+}
+export interface LignePurgeOctets {
+  id: string; // `octets:<id>`
+  genre: 'octets';
+  libere: number;
+}
+export type LignePurge = LignePurgeSon | LignePurgeOctets;
+
+export interface PagePurge {
+  lignes: LignePurge[];
+  /** The cursor of the next page, null on the last one: the rest is never counted. */
+  suivant: string | null;
+}
+
+export interface ResultatPurge {
+  effaces: string[];
+  absents: string[];
+  echecs: string[];
+}
+
+const FORME_ID = /^(son|octets):([1-9][0-9]{0,14})$/;
+
+function idPurge(brut: unknown): { genre: 'son' | 'octets'; n: number } | null {
+  const m = typeof brut === 'string' ? FORME_ID.exec(brut) : null;
+  return m ? { genre: m[1] as 'son' | 'octets', n: Number(m[2]) } : null;
+}
+
+function curseurInvalide(): ErreurService {
+  return new ErreurService('invalide', 'Curseur inconnu.', 'curseur_invalide', 'apres');
+}
+
+/** One page of the purge list: orphan sounds by id, then unused files by id. `apres` is the last id of the page before. */
+export function listerPurge(db: Db, apres?: string | null): PagePurge {
+  let genreDepart: 'son' | 'octets' = 'son';
+  let depart = 0;
+  if (apres !== undefined && apres !== null && apres !== '') {
+    const c = idPurge(apres);
+    if (!c) throw curseurInvalide();
+    genreDepart = c.genre;
+    depart = c.n;
+  }
+  const lignes: LignePurge[] = [];
+  if (genreDepart === 'son') {
+    const sons = db
+      .prepare(
+        `SELECT s.id, s.nom, s.type, s.prive, o.taille,
+                EXISTS (SELECT 1 FROM sons a WHERE a.octets_id = s.octets_id AND a.id <> s.id
+                          AND EXISTS (SELECT 1 FROM sons_bibliotheques b WHERE b.son_id = a.id)) AS partage,
+                (SELECT COUNT(*) FROM sections_sons x WHERE x.son_id = s.id) AS sections
+           FROM sons s JOIN sons_octets o ON o.id = s.octets_id
+          WHERE s.id > ? AND NOT EXISTS (SELECT 1 FROM sons_bibliotheques b WHERE b.son_id = s.id)
+          ORDER BY s.id LIMIT ?`,
+      )
+      .all(depart, PAGE_PURGE + 1) as {
+      id: number;
+      nom: string;
+      type: string;
+      prive: number;
+      taille: number;
+      partage: number;
+      sections: number;
+    }[];
+    for (const s of sons) {
+      lignes.push({
+        id: `son:${s.id}`,
+        genre: 'son',
+        nom: s.nom,
+        type: s.type,
+        prive: s.prive === 1,
+        libere: s.partage ? 0 : s.taille,
+        partage: s.partage === 1,
+        sections: s.sections,
+      });
+    }
+  }
+  if (lignes.length <= PAGE_PURGE) {
+    const apresOctets = genreDepart === 'octets' ? depart : 0;
+    const octets = db
+      .prepare(
+        `SELECT o.id, o.taille FROM sons_octets o
+          WHERE o.id > ? AND NOT EXISTS (SELECT 1 FROM sons s WHERE s.octets_id = o.id)
+          ORDER BY o.id LIMIT ?`,
+      )
+      .all(apresOctets, PAGE_PURGE + 1 - lignes.length) as { id: number; taille: number }[];
+    for (const o of octets) lignes.push({ id: `octets:${o.id}`, genre: 'octets', libere: o.taille });
+  }
+  if (lignes.length > PAGE_PURGE) {
+    lignes.length = PAGE_PURGE;
+    return { lignes, suivant: lignes[PAGE_PURGE - 1]!.id };
+  }
+  return { lignes, suivant: null };
+}
+
+/** The whole request is checked before the first erasure: `{ ids }` and nothing else, 1 to 100 ids of the two forms. */
+function idsValides(entree: unknown): string[] {
+  const refus = (detail: string, message: string) => new ErreurService('invalide', message, detail, 'ids');
+  if (typeof entree !== 'object' || entree === null || Array.isArray(entree)) throw refus('purge_invalide', 'Requête de purge inconnue.');
+  const cles = Object.keys(entree);
+  if (cles.length !== 1 || cles[0] !== 'ids') throw refus('purge_invalide', 'Seule la liste des identifiants est admise.');
+  const ids = (entree as { ids: unknown }).ids;
+  if (!Array.isArray(ids) || ids.length < 1) throw refus('ids_vide', 'Aucun identifiant à effacer.');
+  if (ids.length > MAX_IDS_PURGE) throw refus('ids_trop_nombreux', `Au plus ${MAX_IDS_PURGE} identifiants à la fois.`);
+  for (const id of ids) if (!idPurge(id)) throw refus('id_inconnu', 'Identifiant de purge inconnu.');
+  return [...new Set(ids as string[])];
+}
+
+/** Erases one id in its own transaction; the file leaves after the commit. `null`: no longer an orphan. */
+function effacerUn(db: Db, compteId: number, id: string, racine: string): { disque: string | null } | null {
+  const { genre, n } = idPurge(id)!;
+  const sortie = ecrire(db, compteId, () => {
+    if (genre === 'octets') {
+      const o = db.prepare('SELECT disque FROM sons_octets WHERE id = ?').get(n) as { disque: string } | undefined;
+      if (!o || db.prepare('SELECT 1 FROM sons WHERE octets_id = ?').get(n)) return null;
+      db.prepare('DELETE FROM sons_octets WHERE id = ?').run(n);
+      return { disque: o.disque };
+    }
+    const s = db.prepare('SELECT nom, octets_id FROM sons WHERE id = ?').get(n) as { nom: string; octets_id: number } | undefined;
+    if (!s || db.prepare('SELECT 1 FROM sons_bibliotheques WHERE son_id = ?').get(n)) return null;
+    db.prepare('UPDATE sections_sons SET son_id = NULL, manquant_nom = ? WHERE son_id = ?').run(s.nom.slice(0, 120), n);
+    db.prepare('DELETE FROM sons_tags WHERE son_id = ?').run(n);
+    db.prepare('DELETE FROM sons_cles_anciennes WHERE son_id = ?').run(n);
+    db.prepare('DELETE FROM sons WHERE id = ?').run(n);
+    if (db.prepare('SELECT 1 FROM sons WHERE octets_id = ?').get(s.octets_id)) return { disque: null };
+    const o = db.prepare('SELECT disque FROM sons_octets WHERE id = ?').get(s.octets_id) as { disque: string };
+    db.prepare('DELETE FROM sons_octets WHERE id = ?').run(s.octets_id);
+    return { disque: o.disque };
+  });
+  if (sortie?.disque) supprimerFichier(sortie.disque, racine);
+  return sortie;
+}
+
+/** Erases the named orphans, one transaction each, and reports per id: a failure on one never stops the others. */
+export function purger(db: Db, compteId: number, entree: unknown, racine: string = attachmentsDir): ResultatPurge {
+  const ids = idsValides(entree);
+  const r: ResultatPurge = { effaces: [], absents: [], echecs: [] };
+  for (const id of ids) {
+    try {
+      (effacerUn(db, compteId, id, racine) ? r.effaces : r.absents).push(id);
+    } catch {
+      r.echecs.push(id);
+    }
+  }
+  return r;
 }
