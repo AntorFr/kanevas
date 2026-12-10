@@ -5735,7 +5735,8 @@ Criteria: see the slice's exit; screen tests prove only what the user sees (the 
 ## Framing of `kanevas-navigation-univers` (2026-12-10)
 
 Needs B-157…B-174, journeys P-43…P-49. Direction: `docs/charte.md` (existing tokens, dark and light; the tokens and components that are new are judged by the design-system guardian, « Components » below — **[À TRANCHER: the guardian's verdict, reported here before construction]**).
-**Exploration**: the structure (universe menu, four natures, two floors) is decided by Monsieur's session (mandate letter), so no alternative approaches are explored here; the rail of four domains of the abandoned `epic/kanevas-navigation` is the one alternative rejected (ARCHITECTURE, AD-navigation-univers-1). The mockups fix the **structure**, not the look; they are in `docs/maquettes/nav-*.html`.
+**Exploration**: the structure (universe menu, four natures, two floors) is decided by Monsieur's session (mandate letter), so no alternative approaches are explored here; the rail of four domains of the abandoned `epic/kanevas-navigation` is the one alternative rejected (ARCHITECTURE, AD-navigation-univers-1). **Exploration**: the structure (universe menu, four natures of screen, two floors) is decided in Monsieur's session (the epic's mandate letter), so no alternative approaches are explored here; the one alternative set aside is the rail of four domains of the abandoned `epic/kanevas-navigation` (ARCHITECTURE, AD-navigation-univers-1).
+The mockups fix the **structure**, not the look; they are in `docs/maquettes/nav-*.html`.
 
 ### The frames
 
