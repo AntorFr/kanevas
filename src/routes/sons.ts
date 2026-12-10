@@ -343,9 +343,13 @@ export function registerSonsRoutes(app: FastifyInstance) {
       const commun = enveloppe ? b.commun : b;
       const biblio = enveloppe ? b.bibliotheque : undefined;
       if (commun === undefined && biblio === undefined) throw invalide('Rien à modifier.');
-      let courante = cle;
-      if (commun !== undefined) courante = modifierSon(app.db, a, u, cle, modificationCommune(objet(commun))).cle;
-      if (biblio !== undefined) modifierBibliotheque(app.db, a, u, courante, modificationBibliotheque(objet(biblio)));
+      // One transaction: a refusal of the library part (a system's sound seen from a universe) leaves the common part unwritten.
+      const courante = app.db.transaction(() => {
+        let c = cle;
+        if (commun !== undefined) c = modifierSon(app.db, a, u, cle, modificationCommune(objet(commun))).cle;
+        if (biblio !== undefined) modifierBibliotheque(app.db, a, u, c, modificationBibliotheque(objet(biblio)));
+        return c;
+      })();
       return lireSon(app.db, a, u, courante);
     });
 
