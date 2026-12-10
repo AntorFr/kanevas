@@ -19,19 +19,22 @@ const VOLUMES: { cible: 'general' | TypeSon; etiquette: string }[] = [
 ];
 
 /** One playing sound on the bar (charte, « Entrée de barre »): pill, name, state, stop. */
-export function EntreeLecteur({ entree, onArreter, onReessayer }: { entree: Entree; onArreter: () => void; onReessayer: () => void }) {
+export function EntreeLecteur({ entree, onArreter, onReessayer, onVolume }: { entree: Entree; onArreter: () => void; onReessayer: () => void; onVolume?: (valeur: number) => void }) {
   return (
     <li className="entree-lecteur">
       <Pastille sens="neutre" icone={Music}>
         <span title={entree.nom}>{nomCourt(entree.nom)}</span>
       </Pastille>
-      {entree.boucle || entree.type === 'fond' ? <Repeat size={12} strokeWidth={1.75} aria-label="En boucle" role="img" /> : null}
+      {entree.boucle || (entree.mode ?? entree.type) === 'fond' ? <Repeat size={12} strokeWidth={1.75} aria-label="En boucle" role="img" /> : null}
       {entree.statut === 'chargement' && <span className="entree-lecteur-etat" role="status">Chargement…</span>}
       {entree.statut === 'interrompue' && (
         <>
           <span className="entree-lecteur-etat" role="status">Lecture interrompue</span>
           <Bouton petit onClick={onReessayer}>Réessayer</Bouton>
         </>
+      )}
+      {onVolume && (
+        <Curseur enLigne etiquette={`Volume de ${entree.nom}`} valeur={entree.volume ?? 1} min={0} max={1} onChange={onVolume} />
       )}
       <BoutonIcone etiquette={`Arrêter ${entree.nom}`} infobulle="Arrêter" icone={Square} onClick={onArreter} />
     </li>
@@ -74,7 +77,7 @@ export function BarreLecteur({ moteur = lecteur() }: { moteur?: Lecteur }) {
       ) : (
         <ul className="barre-lecteur-entrees">
           {etat.entrees.map((e) => (
-            <EntreeLecteur key={e.id} entree={e} onArreter={() => moteur.arreter(e.id)} onReessayer={() => void moteur.reessayer(e.id)} />
+            <EntreeLecteur key={e.id} entree={e} onArreter={() => moteur.arreter(e.id)} onReessayer={() => void moteur.reessayer(e.id)} onVolume={(x) => moteur.reglerSon(e.id, x)} />
           ))}
         </ul>
       )}
