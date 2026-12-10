@@ -237,3 +237,19 @@ test('POST …/importer vers un système : MJ du système → importé, idempote
   assert.equal(n.statusCode, 404);
   assert.equal(n.body, inconnu.body);
 });
+
+test('PATCH enveloppe sur un son du système depuis un univers : la partie commune seule passe, rien n’est écrit si la bibliothèque est jointe', async () => {
+  const w = await monde();
+  const u = `/api/univers/${w.umira.id}/sons/${w.ouvert.cle}`;
+  const v = (await w.ap(w.mira, 'GET', u)).json().version;
+  const ok = await w.ap(w.mira, 'PATCH', u, { commun: { version: v, description: 'Enveloppe seule' } });
+  assert.equal(ok.statusCode, 200, ok.body);
+  assert.equal((await w.ap(w.antor, 'GET', `${w.sys}/sons/${w.ouvert.cle}`)).json().description, 'Enveloppe seule');
+  const v2 = (await w.ap(w.mira, 'GET', u)).json().version;
+  const ko = await w.ap(w.mira, 'PATCH', u, { commun: { version: v2, description: 'Refusée' }, bibliotheque: { visibilite: 'mj' } });
+  assert.equal(ko.statusCode, 403, ko.body);
+  assert.equal(ko.json().code, 'bibliotheque_systeme');
+  const apres = (await w.ap(w.mira, 'GET', u)).json();
+  assert.equal(apres.version, v2);
+  assert.equal(apres.description, 'Enveloppe seule');
+});
