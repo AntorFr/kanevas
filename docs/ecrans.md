@@ -17,6 +17,8 @@ Web. Desktop first for writing (mouse, keyboard, dragging tokens); phone for rea
 
 ## Navigation
 
+> **Being replaced** (`kanevas-navigation-univers`): the universe menu and the frames by nature of screen of « Framing of `kanevas-navigation-univers` » (end of this file) replace this sidebar inside a universe. This section describes what is built until the epic's slices land.
+
 A single sidebar on every screen within a universe:
 
 - at the top, the **universe selector** (the account's universes, with its role as a badge);
@@ -5729,3 +5731,99 @@ Criteria: see the slice's exit; screen tests prove only what the user sees (the 
 - **Contents at their extreme**: many activated types: the sidebar scrolls as the universe's; a long type or system name wraps in the bar and truncates with an ellipsis in the breadcrumb; a system attached to no universe: « utilisé par 0 univers »; the list of a type paginates as the former tab did.
 - **B-149 in this slice** is fully rendered: the bar of the first slice had neither « Accès par API » (B-154, built by `kanevas-espace-systeme-acces-api`) nor « Vos univers » (B-151, built by `kanevas-espace-systeme-univers`); both are built now.
 - **Old addresses** (B-155): `?type=elements` → the landing rule; `?type=outils` → « Paramètres » when the account carries it (the admin without a role, a player: the landing rule); `?type=mj` → « Membres » for the admin, « Page introuvable. » for anyone else; no `?type` and `/univers/:id/systeme` → the landing rule.
+
+## Framing of `kanevas-navigation-univers` (2026-12-10)
+
+Needs B-157…B-174, journeys P-43…P-48. Direction: `docs/charte.md` (existing tokens, dark and light; the tokens and components that are new are judged by the design-system guardian, « Components » below).
+The mockups fix the **structure**, not the look; they are in `docs/maquettes/nav-*.html`.
+
+### The frames
+
+| Nature | Frame | Used by |
+|---|---|---|
+| **documents** | top bar (universe ▾ · tool · breadcrumb · search · [Mode MJ/Joueur] · assistant) over the screen; **the knowledge base's tree on the left** for the knowledge base only; the reading column (`main`, 1000 px as today) | the knowledge base and every list or settings screen of the other tools |
+| **surface** | the whole viewport; **pill** top left (universe ▾ · tool · search); **commands** top right (Mode toggle, the tool's controls, assistant); the tool's panels float over | the maps and the ship designer |
+| **object** | the documents' top bar, no tree, one thing and its actions | none yet (B-164) |
+| **broadcast** | nothing | E-30 |
+
+The player bar of `kanevas-sons` (E-33) stays at the foot of every frame but broadcast; the banners (lost connection, Player mode) stay under the top bar, and over a surface they sit under the pill.
+
+### Every current screen: its nature and the menu line that leads to it
+
+| Screen | Nature | Reached by (menu line, then…) |
+|---|---|---|
+| E-1 Home, E-2 Create a universe, E-16 Game systems, E-15/E-40/E-41 system spaces, E-5 Administration, E-23 My API tokens (`/compte/jetons`) | **outside a universe**: unchanged frame, the account at the top right | « Mes univers », « Systèmes de jeu » (universe menu, universe block: « Changer d'univers »; instance block), the account block |
+| E-3 Overview, E-8 Sheet list, E-9 Sheet, E-13 Session reports, E-17 Search | documents **with the tree** | tool « Base de connaissance »; the tree; the quick opening; the search of the bar |
+| E-10 Maps (gallery) | documents, no tree | tool « Cartes » |
+| E-11 Map (illustrated, graph), E-21 Galaxy map, E-23 System map, E-28 Map editor, E-29 Play | **surface** | « Cartes » → the gallery → the map (the gallery lists tool maps and battle maps as today) |
+| E-22 Ship designer | **surface** | tool « Concepteur de vaisseaux » |
+| E-24 Generator settings (`…/reglages`) | documents, no tree | the galaxy's commands, as today |
+| E-19 Media library | documents, no tree | right: « Médiathèque » |
+| E-25, E-26, E-27 Asset library, art direction, generation | documents, no tree | right: « Bibliothèque d'images » |
+| E-4 Members, E-14 Settings (with « Outils », E-20), E-18 API access, E-24 History | documents, no tree | right: « Membres », « Paramètres », « Accès par API », « Historique » (GM) |
+| E-12 Assistant | panel, any frame | the button (B-171) |
+| E-30 Table display | broadcast | E-29 « Écran joueurs » as today |
+| `kanevas-sons`: E-31 Sounds (universe), the sonothèque (instance), E-33 bar | documents, no tree; the bar is global | left: « Sons »; right, instance block: « Banque de sons » |
+
+Old sidebar entries: « Rechercher » → the bar's search, `/` and E-17 (« Chercher … dans tout l'univers ») · « Vue d'ensemble », « Comptes-rendus », « Lore » types → the knowledge base's tree · « Cartes » → left tool ·
+« Médiathèque » → right · « Outils » section → the left tools (a tool the server lists with `horsBarre` stays out, as today, and is reached from « Cartes ») · « Univers » section → right · « Administration » → right,
+instance block · the account → right, account block · the selector → « Changer d'univers » · « Mes univers » and « Systèmes de jeu » → right.
+
+### New screens
+
+| Screen | Reached from | Purpose | Journeys |
+|---|---|---|---|
+| **E-42 Universe menu** | the universe's name, on every screen of a universe (bar or pill) | the tools (left), the rare functions and the account (right); closes on Escape, on a click outside, on a choice | P-43, P-47, P-48 |
+| **E-43 Annex panel** | a click on an element of a surface that has a readable sheet; a sheet chosen in E-44 on a surface or an object | the sheet in read form (E-9's, same guards, GM blocks only for the GM), links navigating inside, a back arrow, « Ouvrir la fiche », close | P-44 |
+| **E-44 Quick opening** | `/` outside a field; the bar's or pill's search button (the bar's search field is that button) | one field; tools by name, sheets by title / alias / section; keyboard (arrows, Enter, Escape) and touch; a last line to E-17 | P-45 |
+
+The frames themselves are not screens (no address, no state of their own): they are drawn once (`nav-*.html`), and each existing screen keeps its own states.
+
+### States
+
+**E-42** — *empty*: never (the knowledge base is always there); a block with no line is absent. *loading*: tools of the registry at once, the list of universes « … » · *error*: « Impossible de charger vos univers. » + « Réessayer », the rest works ·
+*lost connection*: the banner, the menu works from what is loaded · *denied*: on « Page introuvable. » (no universe, no role) there is no universe name, hence no menu: the outside frame · *long content*: an 80-character name is
+truncated with « … » and a tooltip, 100 universes scroll in their own list.
+**E-43** — *empty*: n/a (opens on a sheet) · *loading*: skeleton of the title · *error*: « Impossible de charger la fiche. » + « Réessayer » · *lost connection*: the sheet already shown stays, the banner · *denied / unknown*: « Introuvable. » ·
+*long content*: scrolls in the panel.
+**E-44** — *empty*: the tools only · *loading*: tools instantly, a thin indicator for sheets · *no result*: « Aucun résultat. » + the full-search line · *error*: the tools still listed, « La recherche a échoué. » · *denied*: a sheet the reader cannot read is never listed ·
+*long content*: titles truncated with « … ».
+
+### Matrix
+
+| Role | E-42 | E-43 | E-44 | Pill / bar |
+|---|---|---|---|---|
+| GM | tools and functions of its role | sheet with its GM blocks (outside Player mode) | tools and sheets | Mode toggle shown |
+| GM in Player mode | exactly a player's | as a player | as a player | toggle shown |
+| Player | the tools she may use; « Changer d'univers », account | readable sheets, no GM block | readable | no toggle |
+| Instance admin with no role in the universe | no universe frame (E-5 outside) | — | — | — |
+| Instance admin and member | the instance block in addition | as its role | as its role | as its role |
+
+### Phone and tablet
+
+Below 760 px: the bar is the seal, the tool's name and the search button; E-42 over the whole screen in one column (tools, then functions, then the account), 44 px lines; the tree is a drawer from a button of the bar; a surface's
+pill is the seal and the tool's name, its commands one « Commandes » menu, its panels and E-43 **bottom sheets**; E-44 full width at the top. From 760 px to ≈ 1100 px (iPad): the desktop frame; E-42 on two columns; the tree
+folds to a drawer under 900 px; safe areas (`env(safe-area-inset-*)`) apply to the pill, the commands and the floating panels because `kanevas-ios` draws the page edge to edge, with no swipe-back gesture and no assumed keyboard: « Retour à … » and the search button are
+buttons. Browser full screen is unavailable in that web view: `kanevas-carte-rendu`'s « Plein écran » already falls back to the container taking the window.
+
+### The assistant
+
+Its button leaves the floating bottom-right corner (B-171). On documents and object it is the **last control of the top bar**; on a surface the **last of the commands**; on a phone it is in the bar / the commands menu. Its panel
+(380 px, full screen below 760 px, `docs/charte.md`) is unchanged and opens over the right edge of any frame, above a surface's panels. Broadcast has none.
+
+### Neighbouring epics
+
+`kanevas-sons`: « Sons » (left, GM), « Banque de sons » (right, instance block) and the bar E-33 are lines and a global element by registration; `kanevas-agentique`: the agentic library is a line of the instance block, its assistant tools are
+unaffected; `kanevas-carte-rendu`: the galaxy's commands column keeps « Plein écran » last-but-assistant; the epic's own screens register their nature. `kanevas-ios` pins the web version (`KANEVAS_WEB_VERSION`) and adds no
+chrome: the frame is the web's only; nothing in it needs the app to change, only the page to honour safe areas. Branches carry colliding identifiers (E-41, B-156, P-42 on `main`): the epic's branch catches up with `main` as they enter.
+
+### Components
+
+New or amended, **to be judged by the design-system guardian before construction** (not decided here): the universe button (seal, name, arrow), the menu (two columns, blocks, line with its sentence), the top bar variant with search button, the
+pill, the tool-commands cluster, the floating panel (annex, tool panels) and the bottom sheet, the quick-opening list, the tree of the knowledge base (the existing sidebar items reused), the mode control (« Préparer | Jouer »),
+the « Retour à … » control. Reused as they are: the account menu's items, the theme toggle, the cards, the banners, the assistant panel.
+
+### Mockups
+
+`docs/maquettes/nav-menu.html` (the universe menu, desktop, dark and light, GM and player), `nav-documents.html` (the documents frame with the tree and the object frame), `nav-surface.html` (a surface with its pill, its commands, a floating panel and the annex panel, then the
+return), `nav-telephone.html` (phone and iPad: menu, drawer, bottom sheet).
