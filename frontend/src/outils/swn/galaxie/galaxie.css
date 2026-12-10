@@ -301,11 +301,12 @@
 .gx-route-duree { color: var(--texte-2); }
 
 /* E-23, the card of a jump point (B-119): floating over the sky, above the controls' row; a sheet on a phone. */
-.cs-saut { position: absolute; right: 8px; bottom: 112px; z-index: 6; width: min(260px, calc(100% - 16px)); max-height: calc(100% - 128px); overflow-y: auto; box-sizing: border-box;
+.cs-saut { position: absolute; right: 8px; bottom: 112px; z-index: 6; width: min(240px, calc(100% - 16px)); max-height: calc(100% - 128px); overflow-y: auto; box-sizing: border-box;
   display: grid; gap: var(--e-2); padding: var(--e-3); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-panneau); color: var(--texte); }
 .cs-saut-bg { right: auto; left: 8px; }
 .cs-saut-hd { bottom: auto; top: 8px; max-height: calc(100% - 16px); }
 .cs-saut-hg { right: auto; left: 8px; bottom: auto; top: 8px; max-height: calc(100% - 16px); }
+.cs-saut .rg-portrait-cadre { aspect-ratio: 2 / 1; }
 .cs-saut h2 { margin: 0; font-size: var(--t-16); overflow-wrap: anywhere; }
 .cs-saut-vide { margin: 0; }
 .cs-saut-route { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-3); margin: 0; color: var(--texte-2); font-size: var(--t-13); }

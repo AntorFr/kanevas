@@ -95,15 +95,23 @@ const deplacable = (a: AstreSysteme | undefined): a is AstreSysteme => a !== und
 /** The corner the jump card takes: the one that covers the least of the arrows and their labels (E-23, nothing hides another element). */
 function coinDuSaut(taille: { w: number; h: number }, sorties: { x: number; y: number }[]): 'bd' | 'bg' | 'hd' | 'hg' {
   const etroit = taille.w <= 760;
-  const l = etroit ? taille.w - 16 : Math.min(260, taille.w - 16);
-  const h = Math.min(300, taille.h - 128);
+  const l = etroit ? taille.w - 16 : Math.min(240, taille.w - 16);
+  const h = Math.min(310, taille.h - 128);
   const coins = { bd: [taille.w - 8 - l, taille.h - 112 - h], bg: [8, taille.h - 112 - h], hd: [taille.w - 8 - l, 8], hg: [8, 8] } as const;
   let meilleur: 'bd' | 'bg' | 'hd' | 'hg' = 'bd';
   let mini = Infinity;
   for (const c of ['bd', 'bg', 'hd', 'hg'] as const) {
     const [x, y] = coins[c];
     let gene = 0;
+    // The zoom controls' column, top right, is never covered either.
+    const cx = Math.min(x + l, taille.w) - Math.max(x, taille.w - 60);
+    const cy = Math.min(y + h, 205) - Math.max(y, 0);
+    if (cx > 0 && cy > 0) gene += 100 * cx * cy;
     for (const s of sorties) {
+      // The arrow itself (its hit area) weighs far more than its label, whose side is not known here.
+      const fx = Math.min(x + l, s.x + 14) - Math.max(x, s.x - 14);
+      const fy = Math.min(y + h, s.y + 14) - Math.max(y, s.y - 14);
+      if (fx > 0 && fy > 0) gene += 100 * fx * fy;
       const dx = Math.min(x + l, s.x + 170) - Math.max(x, s.x - 170);
       const dy = Math.min(y + h, s.y + 14) - Math.max(y, s.y - 14);
       if (dx > 0 && dy > 0) gene += dx * dy;
