@@ -1,6 +1,6 @@
 # Exploration — global navigation by domains of use (`kanevas-navigation-domaines`)
 
-Status: in progress (draft 5: Notion and Linear from text, Owlbear and Discord refused; draft 4: World Anvil, Roll20, LegendKeeper from text sources; draft 3: starting data, sibling epics, first competitors, eneria). The epic stops at mockups submitted to the
+Status: in progress (draft 6: analysis of the open question for the owner; draft 5: Notion and Linear from text, Owlbear and Discord refused; draft 4: World Anvil, Roll20, LegendKeeper from text sources; draft 3: starting data, sibling epics, first competitors, eneria). The epic stops at mockups submitted to the
 owner; building waits for an explicit decision written in the epic's discussion.
 
 ## What the epic is asked to rethink
@@ -93,10 +93,42 @@ Reading: the PoC's tools are *reached from a session* (GM table → map, dice �
 object* (sheet → dice, ship → game sheet) more than from a menu; a session is a mode of two
 windows, not a place in a menu (D5, D6).
 
+## Analysis for the owner: how do domains relate to `kanevas-navigation-univers`?
+
+**What is missing.** `kanevas-navigation-univers` (framing done, waiting for the owner's look-and-feel
+verdict) ends the sidebar and states that its model has *no domains*. This epic is asked for domains.
+The two cannot both define the global shell: they must be ordered. This is a product orientation
+(what the navigation is), so it is the owner's, not the mandatary's.
+
+**Options.**
+
+- **A. Domains laid over the universe menu.** Keep its frames (documents / object / surface /
+  broadcast) and its menu; add domains as the *grouping and entry layer* of that menu (the menu's
+  tools grouped under Knowledge, Create, Session) and of the quick-open. No new permanent chrome.
+  Cheapest to undo; reuses a framing already reviewed three times; domain stays a property of the
+  entry. Risk: domains stay hidden in a menu, so the D2/D6 questions are only half answered.
+- **B. Domains replace the menu.** A domain rail or switcher becomes the first level; the frames
+  survive only inside a domain. Answers D2/D6 fully, but throws away the sibling's menu and mockups,
+  and the abandoned `kanevas-navigation` already explored a four-domain rail without being kept.
+- **C. Compete: mock both, owner picks.** Mockups of the sibling's menu and of a domain shell on the
+  same screens, compared with the competitor reading. Costs one more set of mockups; leaves the
+  sibling's arbitration open until the choice.
+
+**Recommendation: C, built from A.** The competitor study shows no product with a top-level domain
+switcher (grouped sections and scope switchers only; table-is-the-screen for sessions), so domains
+are a bet, and the owner should compare it with the already-framed menu on the same screens
+rather than choose in the abstract. A is the base of the comparison because it costs least to
+undo. What carries this: the starting data D1/D2/D6 and the evidence above. Reversed if the owner
+wants domains to *replace* the menu outright (B) or drops domains (this epic then stops).
+
+**Practical consequences, whatever the answer.** Identifiers (B-157…, P-43…, E-42…) are reused by
+all three branches: this epic takes the next free ones at framing time. Nothing here modifies
+`kanevas-navigation-univers`.
+
 ## Next steps (not done yet)
 
 1. Competitor study done to the limit of accessible sources (see the table); optional: fetch captures for the text-only rows before the approaches lean on them.
-2. Prepare, as an analysis for the owner, the open question on how domains relate to `kanevas-navigation-univers` (see above).
+2. Analysis for the owner written above (how domains relate to `kanevas-navigation-univers`); waits for the owner's answer before the approaches are fixed.
 3. At least three approaches that differ on D1/D2/D6 (always-visible domain rail; on-demand
    domain switcher; context-driven shell), the current form being one of them, sketched in
    `docs/maquettes/esquisses/`; recommendation marked `[À TRANCHER]`.
