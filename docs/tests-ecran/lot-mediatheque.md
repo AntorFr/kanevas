@@ -461,3 +461,15 @@ The doors written by this lot are in `src/routes/*-lot-mediatheque.test.ts` (the
 | `src/e2e/sons-mesures-ecran.test.ts` | `E-32 : sur un hôte sans ffmpeg, « Mesure indisponible sur ce serveur » remplace les lignes` | affichage | — | gardé |
 | `src/e2e/sons-mesures-ecran.test.ts` | `E-32 : sonie non mesurée (fichier sans niveau) : la première ligne seule et « Sonie non mesurée », pas de gain` | affichage | — | gardé |
 | `src/e2e/sons-mesures-ecran.test.ts` | `E-31 : le filtre « Durée » (Min, Max en minutes) retient les sons dans la plage` | affichage | — | gardé |
+| `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 MJ : ajoute un son de l’univers et un son manquant par le bloc, règle libellé, gain, boucle, consigne, joue, réordonne, retire` | affichage | — | gardé |
+| `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 : un son retiré de la bibliothèque se montre au MJ seul ; le bouton son:cle:K du texte joue` | affichage | — | gardé |
+| `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 joueur : ne voit que les entrées qu’il lit, avec le bouton, sans contrôle ; le mode joueur du MJ de même ; 390 px sans débordement` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : un son placé dans deux sections montre « Utilisé dans » avec les deux ; le dialogue de retrait les liste, Annuler garde le son, « Retirer « Pluie » » le retire` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : un son sans entrée n’a pas « Utilisé dans » et se retire sans liste de sections` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : le joueur ne voit dans « Utilisé dans » que la section qu’il lit` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : au-delà de 50 sections « Voir la suite » charge la page suivante, et le dialogue de retrait les liste toutes` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : une section posée pendant que le dialogue est ouvert l’ajoute à la liste, le son reste, et la confirmation suivante le retire` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 à 390 px : le dialogue de retrait tient dans l’écran, ses boutons sont atteignables` | affichage | — | gardé |
+| `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 MJ : « Ajouter un son » est le bouton principal, « Ajouter un son manquant » le secondaire, et le formulaire d’ajout prend la largeur du bloc` | affichage | — | gardé |
+| `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 : la liste des sons prend la largeur du bloc pour le MJ, le joueur et le MJ en mode joueur` | affichage | — | gardé |
+| `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 à 390 px, MJ : le nom d’abord, puis une seule rangée de commandes, « Retirer » jamais seul` | affichage | — | gardé |

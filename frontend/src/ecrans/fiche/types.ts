@@ -35,6 +35,20 @@ export interface Geree {
   composant: boolean;
 }
 
+/** One sound entry of a section as the sheet read carries it (E-36, `EntreeSon` of the service). */
+export interface EntreeSonSection {
+  position: number;
+  /** The sound, when the reader reads it; null for a missing one (GM only). */
+  son: { cle: string; nom: string; type: 'musique' | 'fond' | 'bruitage'; visibilite: 'joueurs' | 'mj'; boucleSansCouture: boolean } | null;
+  /** A missing sound (GM only); `cle` when the sound still exists but the GM no longer reads it (removed). */
+  manquant: { nom: string; description: string; ou: string; cle?: string } | null;
+  libelle: string;
+  lecture: 'musique' | 'fond' | 'bruitage' | null;
+  gainDb: number;
+  boucle: boolean;
+  consigne: string;
+}
+
 export interface SectionVue {
   id: number;
   titre: string;
@@ -51,6 +65,8 @@ export interface SectionVue {
   audience?: Audience;
   /** Present for a section written by a tool (no editor, a banner). */
   geree?: Geree;
+  /** The sound entries the reader reads (E-36); absent or empty when none. */
+  sons?: EntreeSonSection[];
 }
 
 export interface Fiche {

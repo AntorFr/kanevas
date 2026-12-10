@@ -4,16 +4,16 @@ import type { Db } from '../db/db.js';
 import { attachmentsDir } from '../config/env.js';
 import { changerCleSon, tirerCleSon } from './cles.js';
 import { cleFicheValide } from './cles-forme.js';
-import { exigerRole } from './droits.js';
+import { exigerRole, peutLireSection, poserResolveurSons } from './droits.js';
 import { ErreurService, introuvable, refuse } from './erreurs.js';
-import { contenuPublic, rendreMarkdown } from './markdown.js';
+import { contenuPublic, extraireSons, rendreMarkdown, type ResolveurSons } from './markdown.js';
 import { MAX_CONTENU_SECTION } from './sections.js';
 import { ecrire } from './historique.js';
 import { mesurerSon, mesuresDe, type MesuresDeSon } from './sons-mesures.js';
 export { gainDe } from '../core/sons-niveaux.js';
 import { fichiersMaxMo, limiterFlux } from './reglages.js';
 import { abandonner, ecrireFlux, lireFichier, promouvoir, supprimerFichier } from './stockage.js';
-import type { Acteur } from './types.js';
+import type { Acteur, Role, SectionRow } from './types.js';
 
 /**
  * The sound library (AD-sons-1): the only reader and writer of `sons`, `sons_octets`, `sons_bibliotheques`,
@@ -743,10 +743,24 @@ export function remplacerFichier(
   });
 }
 
-/** Rule 5: removes the sound from this library only; the sound, its file and its places stay (B-131). */
-export function retirerDeBibliotheque(db: Db, acteur: Acteur, universId: number, cle: string): void {
+/** The refusal of a removal that leaves entries: carries the sections the caller reads that hold the sound. */
+export class ErreurSonUtilise extends ErreurService {
+  constructor(readonly sections: UtilisationSon[]) {
+    super('conflit', 'Ce son est placé dans des sections.', 'son_utilise');
+    this.name = 'ErreurSonUtilise';
+  }
+}
+
+/**
+ * Rule 5: removes the sound from this library only; the sound, its file and its places stay (B-131). `vu` is the list
+ * of section ids the caller has read: the sections he reads that carry the sound are counted again here, and one
+ * `vu` leaves out is a `conflit` `son_utilise` with their list. A sound with no readable entry goes without `vu`.
+ */
+export function retirerDeBibliotheque(db: Db, acteur: Acteur, universId: number, cle: string, vu: readonly number[] = []): void {
   ecrire(db, acteur.compteId, () => {
     const { s } = ecritureBibliotheque(db, acteur, universId, cle);
+    const lues = utilisationsLues(db, acteur, universId, s.id);
+    if (lues.some((u) => !vu.includes(u.sectionId))) throw new ErreurSonUtilise(lues);
     db.prepare('DELETE FROM sons_bibliotheques WHERE son_id = ? AND univers_id = ?').run(s.id, universId);
   });
 }
@@ -1092,4 +1106,336 @@ export function ouvrirSonGlobal(db: Db, compteId: number, cle: string, racine: s
       return f.flux;
     },
   };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The sounds of a section (AD-sons-7, rules 4 and 9): an ordered list per section, replaced as a block.
+// ---------------------------------------------------------------------------------------------------------------
+
+export const MAX_SONS_PAR_SECTION = 50;
+export const UTILISATIONS_PAGE = 50;
+const LECTURES = ['fond', 'musique', 'bruitage'] as const;
+type Lecture = (typeof LECTURES)[number];
+
+interface LigneEntree {
+  section_id: number;
+  position: number;
+  son_id: number | null;
+  manquant_nom: string | null;
+  manquant_description: string | null;
+  manquant_ou: string | null;
+  libelle: string;
+  lecture: Lecture | null;
+  gain_db: number;
+  boucle: number;
+  consigne: string;
+}
+
+/** An entry as a reader reads it: either a sound he reads, or (GM only) a missing sound under its name. */
+export interface EntreeSon {
+  position: number;
+  /** The sound, when the reader reads it; null for a missing sound. */
+  son: { cle: string; nom: string; type: TypeSon; visibilite: VisibiliteSon; boucleSansCouture: boolean } | null;
+  /** A missing sound (GM only): its name, what it was and where to find it; `cle` when the sound still exists. */
+  manquant: { nom: string; description: string; ou: string; cle?: string } | null;
+  libelle: string;
+  /** Null: the sound's own type. */
+  lecture: Lecture | null;
+  gainDb: number;
+  boucle: boolean;
+  consigne: string;
+}
+
+export interface UtilisationSon {
+  ficheId: number;
+  ficheTitre: string;
+  sectionId: number;
+  sectionTitre: string;
+}
+
+interface Lecteur {
+  acteur: Acteur;
+  universId: number;
+  role: Role;
+}
+
+/**
+ * Rules 1 and 4, the one function that decides whether a reader sees an entry of a section he reads: a sound he reads
+ * shows as it is; a sound he does not read is, for a GM of the universe outside player mode, a missing sound under its
+ * name (computed here, nothing written); for anyone else it is nothing — no name, no trace.
+ */
+function entreeLue(db: Db, lecteur: Lecteur, e: LigneEntree): EntreeSon | null {
+  const commun = {
+    position: e.position,
+    libelle: e.libelle,
+    lecture: e.lecture,
+    gainDb: e.gain_db,
+    boucle: e.boucle === 1,
+    consigne: e.consigne,
+  };
+  const manquant = (nom: string, cle?: string): EntreeSon => ({
+    ...commun,
+    son: null,
+    manquant: {
+      nom,
+      description: e.manquant_description ?? '',
+      ou: e.manquant_ou ?? '',
+      ...(cle !== undefined ? { cle } : {}),
+    },
+  });
+  const mj = lecteur.role === 'mj' && !lecteur.acteur.modeJoueur;
+  if (e.son_id === null) return mj ? manquant(e.manquant_nom ?? '') : null;
+  const s = db.prepare('SELECT * FROM sons WHERE id = ?').get(e.son_id) as LigneSon | undefined;
+  const l = s ? ligneLue(db, lecteur.acteur, lecteur.universId, lecteur.role, s.id) : null;
+  if (!s) return mj ? manquant(e.manquant_nom ?? '') : null;
+  if (!l) return mj ? manquant(s.nom, s.cle) : null;
+  return {
+    ...commun,
+    son: { cle: s.cle, nom: s.nom, type: s.type, visibilite: l.visibilite, boucleSansCouture: s.boucle_sans_couture === 1 },
+    manquant: null,
+  };
+}
+
+function sectionLecteur(db: Db, acteur: Acteur, sectionId: number): { s: SectionRow; universId: number; lecteur: Lecteur } | null {
+  const r = db
+    .prepare('SELECT s.*, f.univers_id AS univers_id FROM sections s JOIN fiches f ON f.id = s.fiche_id WHERE s.id = ?')
+    .get(sectionId) as (SectionRow & { univers_id: number }) | undefined;
+  if (!r) return null;
+  const role = exigerRole(db, r.univers_id, acteur.compteId);
+  return { s: r, universId: r.univers_id, lecteur: { acteur, universId: r.univers_id, role } };
+}
+
+const AvecTable = new WeakSet<Db>();
+/** A base still climbing (the seed of a migration test at an earlier schema) has no entries table yet: no entries. */
+function tableDesEntrees(db: Db): boolean {
+  if (AvecTable.has(db)) return true;
+  const la = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sections_sons'").get() !== undefined;
+  if (la) AvecTable.add(db);
+  return la;
+}
+
+const ENTREES = 'SELECT * FROM sections_sons WHERE section_id = ? ORDER BY position';
+
+/**
+ * The entries of a section the reader reads, in order. A section he does not read (or that does not exist) gives
+ * none; a caller with no role in the universe gets `introuvable`.
+ */
+export function sonsDeSection(db: Db, acteur: Acteur, sectionId: number): EntreeSon[] {
+  if (!tableDesEntrees(db)) return [];
+  const c = sectionLecteur(db, acteur, sectionId);
+  if (!c || !peutLireSection(c.lecteur.role, c.s, acteur)) return [];
+  return (db.prepare(ENTREES).all(sectionId) as LigneEntree[])
+    .map((e) => entreeLue(db, c.lecteur, e))
+    .filter((e): e is EntreeSon => e !== null);
+}
+
+/** Sections of this universe, read by the caller, whose entries he sees as this sound (a missing one included for a GM). */
+function utilisationsLues(db: Db, acteur: Acteur, universId: number, sonId: number): UtilisationSon[] {
+  const role = exigerRole(db, universId, acteur.compteId);
+  const lecteur: Lecteur = { acteur, universId, role };
+  const rows = db
+    .prepare(
+      `SELECT DISTINCT s.*, f.titre AS fiche_titre, f.id AS fiche_id, e.position AS pos
+       FROM sections_sons e JOIN sections s ON s.id = e.section_id JOIN fiches f ON f.id = s.fiche_id
+       WHERE e.son_id = ? AND f.univers_id = ? GROUP BY s.id ORDER BY lower(f.titre), f.id, s.ordre`,
+    )
+    .all(sonId, universId) as (SectionRow & { fiche_titre: string; fiche_id: number })[];
+  const out: UtilisationSon[] = [];
+  for (const r of rows) {
+    if (!peutLireSection(role, r, acteur)) continue;
+    const entrees = db.prepare('SELECT * FROM sections_sons WHERE section_id = ? AND son_id = ?').all(r.id, sonId) as LigneEntree[];
+    if (!entrees.some((e) => entreeLue(db, lecteur, e) !== null)) continue;
+    out.push({ ficheId: r.fiche_id, ficheTitre: r.fiche_titre, sectionId: r.id, sectionTitre: r.titre });
+  }
+  return out;
+}
+
+export interface PageUtilisations {
+  utilisations: UtilisationSon[];
+  page: number;
+  /** Whether a further page exists; never a total (a reader never learns the count of sections he does not read). */
+  suivante: boolean;
+}
+
+/** « Utilisé dans » of a sound the reader reads: his readable sections only, 50 per page (`page` from 1). */
+export function utilisationsDeSon(db: Db, acteur: Acteur, universId: number, cle: string, page = 1): PageUtilisations {
+  const { s } = sonLu(db, acteur, universId, cle);
+  const p = Number.isInteger(page) && page >= 1 ? page : 1;
+  const toutes = utilisationsLues(db, acteur, universId, s.id);
+  const debut = (p - 1) * UTILISATIONS_PAGE;
+  return { utilisations: toutes.slice(debut, debut + UTILISATIONS_PAGE), page: p, suivante: toutes.length > debut + UTILISATIONS_PAGE };
+}
+
+/** What a caller sends for one entry: a sound by key, or a missing sound by name. */
+export interface EntreeSonSaisie {
+  son?: string;
+  manquant?: { nom: string; description?: string; ou?: string };
+  libelle?: string;
+  lecture?: Lecture | null;
+  gainDb?: number;
+  boucle?: boolean;
+  consigne?: string;
+}
+
+interface EntreePreparee {
+  son: string | null;
+  manquant: { nom: string; description: string; ou: string } | null;
+  libelle: string;
+  lecture: Lecture | null;
+  gainDb: number;
+  boucle: boolean;
+  consigne: string;
+}
+
+function texteBorne(v: unknown, max: number, champ: string, defaut = ''): string {
+  if (v === undefined || v === null) return defaut;
+  if (typeof v !== 'string' || v.length > max) throw invalide(`Ce champ fait au plus ${max} caractères.`, 'borne', champ);
+  return v;
+}
+
+function preparerEntree(e: EntreeSonSaisie): EntreePreparee {
+  if (e === null || typeof e !== 'object') throw invalide('Entrée invalide.', undefined, 'sons');
+  const aSon = e.son !== undefined && e.son !== null;
+  const aManquant = e.manquant !== undefined && e.manquant !== null;
+  if (aSon === aManquant) throw invalide('Une entrée porte un son ou un son manquant.', undefined, aSon ? 'son' : 'sons');
+  if (aSon && (typeof e.son !== 'string' || e.son === '')) throw invalide('Clé de son invalide.', undefined, 'son');
+  let manquant: EntreePreparee['manquant'] = null;
+  if (aManquant) {
+    const m = e.manquant!;
+    const nom = typeof m?.nom === 'string' ? m.nom.trim() : '';
+    if (nom === '' || nom.length > 120) throw invalide('Le nom du son manquant fait de 1 à 120 caractères.', undefined, 'manquant');
+    manquant = {
+      nom,
+      description: texteBorne(m.description, 1000, 'manquant'),
+      ou: texteBorne(m.ou, 500, 'manquant'),
+    };
+  }
+  if (e.lecture != null && !LECTURES.includes(e.lecture)) throw invalide('Mode de lecture inconnu.', undefined, 'lecture');
+  const gain = e.gainDb ?? 0;
+  if (!Number.isInteger(gain) || gain < -24 || gain > 12) throw invalide('Le gain est un entier de −24 à 12 dB.', undefined, 'gainDb');
+  if (e.boucle !== undefined && typeof e.boucle !== 'boolean') throw invalide('Boucle invalide.', undefined, 'boucle');
+  return {
+    son: aSon ? (e.son as string) : null,
+    manquant,
+    libelle: texteBorne(e.libelle, 120, 'libelle'),
+    lecture: e.lecture ?? null,
+    gainDb: gain,
+    boucle: e.boucle === true,
+    consigne: texteBorne(e.consigne, 500, 'consigne'),
+  };
+}
+
+/**
+ * Replaces the whole list of a section (one transaction, no history line, no `version` check: last write wins, the
+ * section's `version` and `modifie_le` do not move). GM outside player mode only. A sound the universe holds (own
+ * library or its system's) is placed by reference; one it does not hold but the GM sees globally is imported into the
+ * universe's library « GM only » in the same transaction (rule 9); an unknown key and an invisible sound are the same
+ * `introuvable`. A sound already in the section's list but no longer read keeps its place when its key is sent back.
+ */
+export function poserSonsDeSection(
+  db: Db,
+  acteur: Acteur,
+  universId: number,
+  ficheId: number,
+  sectionId: number,
+  entrees: readonly EntreeSonSaisie[],
+): EntreeSon[] {
+  const role = exigerRole(db, universId, acteur.compteId);
+  const section = db
+    .prepare('SELECT s.* FROM sections s JOIN fiches f ON f.id = s.fiche_id WHERE s.id = ? AND s.fiche_id = ? AND f.univers_id = ?')
+    .get(sectionId, ficheId, universId) as SectionRow | undefined;
+  if (!section) throw introuvable();
+  if (!peutLireSection(role, section, acteur)) throw introuvable();
+  if (role !== 'mj' || acteur.modeJoueur) throw refuse();
+  if (!Array.isArray(entrees)) throw invalide('La liste des sons est attendue.', undefined, 'sons');
+  if (entrees.length > MAX_SONS_PAR_SECTION) {
+    throw invalide(`Une section porte au plus ${MAX_SONS_PAR_SECTION} sons.`, 'limite_sons', 'sons');
+  }
+  const preparees = entrees.map(preparerEntree);
+  return ecrire(db, acteur.compteId, () => {
+    const lecteur: Lecteur = { acteur, universId, role };
+    const gardes = new Map<string, number>(); // sounds already in the list that this GM no longer reads
+    for (const e of db.prepare(ENTREES).all(sectionId) as LigneEntree[]) {
+      if (e.son_id === null) continue;
+      const s = db.prepare('SELECT cle FROM sons WHERE id = ?').get(e.son_id) as { cle: string } | undefined;
+      if (s) gardes.set(s.cle, e.son_id);
+    }
+    const resolus = preparees.map((p) => {
+      if (p.son === null) return { sonId: null as number | null };
+      const s = db
+        .prepare(
+          `SELECT * FROM sons WHERE cle = ?
+           UNION ALL SELECT s.* FROM sons_cles_anciennes a JOIN sons s ON s.id = a.son_id WHERE a.cle = ?`,
+        )
+        .get(p.son, p.son) as LigneSon | undefined;
+      if (!s) throw introuvable();
+      if (ligneLue(db, acteur, universId, role, s.id)) return { sonId: s.id };
+      if (sonVisibleGlobalement(db, acteur.compteId, s.id)) {
+        importerSon(db, acteur, universId, s.cle); // « GM only », no own tag, empty Notes
+        return { sonId: s.id };
+      }
+      if (gardes.get(s.cle) === s.id) return { sonId: s.id };
+      throw introuvable();
+    });
+    db.prepare('DELETE FROM sections_sons WHERE section_id = ?').run(sectionId);
+    const poser = db.prepare(
+      `INSERT INTO sections_sons (section_id, position, son_id, manquant_nom, manquant_description, manquant_ou,
+         libelle, lecture, gain_db, boucle, consigne) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    preparees.forEach((p, i) => {
+      poser.run(
+        sectionId,
+        i + 1,
+        resolus[i]!.sonId,
+        p.manquant?.nom ?? null,
+        p.manquant?.description ?? null,
+        p.manquant?.ou ?? null,
+        p.libelle,
+        p.lecture,
+        p.gainDb,
+        p.boucle ? 1 : 0,
+        p.consigne,
+      );
+    });
+    return (db.prepare(ENTREES).all(sectionId) as LigneEntree[])
+      .map((e) => entreeLue(db, lecteur, e))
+      .filter((e): e is EntreeSon => e !== null);
+  });
+}
+
+/**
+ * The resolver of the `son:cle:K` of a text for one reader (AD-sons-7, AD-100): one query per key, the sound read by the
+ * one rule of the library (`ligneLue`); a sound he does not read and an unknown key read the same, so the text tells
+ * nothing of a sound he cannot see. Undefined when the text holds none.
+ */
+export function resolveurSons(db: Db, acteur: Acteur, universId: number, role: Role, source: string): ResolveurSons | undefined {
+  if (!source.includes('son:cle:')) return undefined;
+  const cles = extraireSons(source);
+  if (cles.length === 0) return undefined;
+  const lus = new Map<string, { cle: string; nom: string }>();
+  for (const cle of cles) {
+    const s = db
+      .prepare(
+        `SELECT * FROM sons WHERE cle = ?
+         UNION ALL SELECT s.* FROM sons_cles_anciennes a JOIN sons s ON s.id = a.son_id WHERE a.cle = ?`,
+      )
+      .get(cle, cle) as LigneSon | undefined;
+    if (s && ligneLue(db, acteur, universId, role, s.id)) lus.set(cle, { cle: s.cle, nom: s.nom });
+  }
+  return (cle) => {
+    const l = lus.get(cle);
+    return l ? { genre: 'son', cle: l.cle, nom: l.nom } : { genre: 'cache' };
+  };
+}
+
+poserResolveurSons((db, universId, role, acteur, source) => resolveurSons(db, acteur, universId, role, source));
+
+/** Called by `retirerSection` in its transaction: the entries of this section go. */
+export function supprimerSonsDeSection(db: Db, sectionId: number): void {
+  db.prepare('DELETE FROM sections_sons WHERE section_id = ?').run(sectionId);
+}
+
+/** Called by `supprimerFiche` in its transaction: the entries of this sheet's sections go. */
+export function supprimerSonsDeFiche(db: Db, ficheId: number): void {
+  db.prepare('DELETE FROM sections_sons WHERE section_id IN (SELECT id FROM sections WHERE fiche_id = ?)').run(ficheId);
 }

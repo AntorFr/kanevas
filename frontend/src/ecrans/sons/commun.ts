@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { lire } from '../../api';
 import type { TypeSon } from '../../sons/regles';
+import type { Fiche } from '../fiche/types';
 
 /** A sound as `GET /api/univers/:id/sons` and `…/sons/:cle` return it (`SonVue` of the service). */
 export interface Son {
@@ -38,6 +39,22 @@ export interface Son {
   notes?: string;
   /** Global library only (`/api/sons/:cle`): the libraries the account writes that hold the sound. */
   dejaDans?: BibliothequeEcrite[];
+  /** A library only (AD-sons-8): the sections the reader reads that carry the sound, the first page. */
+  utilisations?: UtilisationSon[];
+  suivante?: boolean;
+}
+
+/** A section that carries the sound, one the reader reads (never a count of the others). */
+export interface UtilisationSon {
+  ficheId: number;
+  ficheTitre: string;
+  sectionId: number;
+  sectionTitre: string;
+}
+
+/** A sheet row for `LigneFicheLiee` from a usage: only what the row reads. */
+export function ficheDeUtilisation(u: UtilisationSon, universId: number): Fiche {
+  return { id: u.ficheId, universId, type: 'fiche', titre: u.ficheTitre, charge: {} };
 }
 
 /** A library the account writes (a universe or a system) that holds a sound. */

@@ -23,6 +23,9 @@ import {
   retirerDeBibliotheque,
   type DepotSon,
   type FiltresSons,
+  type EntreeSonSaisie,
+  poserSonsDeSection,
+  utilisationsDeSon,
   type ModificationBibliotheque,
   type FormatAudio,
   type ModificationSon,
@@ -236,7 +239,26 @@ export function registerSonsRoutes(app: FastifyInstance) {
     return deposerSon(app.db, a, univers(request), r.flux, r.nom ?? '', r.depot);
   });
 
-  app.get(`${base}/:cle`, async (request) => lireSon(app.db, acteur(request), univers(request), cleDe(request)));
+  // « Used in » (AD-sons-8): the sections the reader reads, 50 per page, never a count of the others.
+  app.get(`${base}/:cle`, async (request) => {
+    const a = acteur(request);
+    const u = univers(request);
+    const cle = cleDe(request);
+    const son = lireSon(app.db, a, u, cle);
+    const p = Number(((request.query ?? {}) as Record<string, unknown>).page ?? 1);
+    const page = utilisationsDeSon(app.db, a, u, cle, Number.isInteger(p) ? p : 1);
+    return { ...son, utilisations: page.utilisations, page: page.page, suivante: page.suivante };
+  });
+
+  // The whole list of a section's sounds, replaced at once: no `version`, last write wins (AD-sons-7).
+  app.put('/api/univers/:id/fiches/:fid/sections/:sid/sons', async (request) => {
+    const a = acteur(request);
+    const p = request.params as { fid: string; sid: string };
+    const b = corps(request);
+    if (!Array.isArray(b.sons)) throw new ErreurService('invalide', 'La liste des sons est attendue.', undefined, 'sons');
+    const sons = poserSonsDeSection(app.db, a, univers(request), idDeChemin(p.fid), idDeChemin(p.sid), b.sons as EntreeSonSaisie[]);
+    return { sons };
+  });
 
   app.put(`${base}/:cle`, async (request) => {
     const a = acteur(request);
@@ -309,7 +331,11 @@ export function registerSonsRoutes(app: FastifyInstance) {
   });
 
   app.delete(`${base}/:cle`, async (request, reply) => {
-    retirerDeBibliotheque(app.db, acteur(request), univers(request), cleDe(request));
+    const vu = corps(request).vu;
+    if (vu !== undefined && (!Array.isArray(vu) || !vu.every((x) => Number.isSafeInteger(x)))) {
+      throw new ErreurService('invalide', 'La liste « vu » est une liste d\'identifiants de sections.', undefined, 'vu');
+    }
+    retirerDeBibliotheque(app.db, acteur(request), univers(request), cleDe(request), (vu ?? []) as number[]);
     return reply.code(204).send();
   });
 
