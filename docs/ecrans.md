@@ -5734,8 +5734,8 @@ Criteria: see the slice's exit; screen tests prove only what the user sees (the 
 
 ## Framing of `kanevas-navigation-univers` (2026-12-10)
 
-Needs B-157…B-174, journeys P-43…P-48. Direction: `docs/charte.md` (existing tokens, dark and light; the tokens and components that are new are judged by the design-system guardian, « Components » below).
-The mockups fix the **structure**, not the look; they are in `docs/maquettes/nav-*.html`.
+Needs B-157…B-174, journeys P-43…P-49. Direction: `docs/charte.md` (existing tokens, dark and light; the tokens and components that are new are judged by the design-system guardian, « Components » below — **[À TRANCHER: the guardian's verdict, reported here before construction]**).
+**Exploration**: the structure (universe menu, four natures, two floors) is decided by Monsieur's session (mandate letter), so no alternative approaches are explored here; the rail of four domains of the abandoned `epic/kanevas-navigation` is the one alternative rejected (ARCHITECTURE, AD-navigation-univers-1). The mockups fix the **structure**, not the look; they are in `docs/maquettes/nav-*.html`.
 
 ### The frames
 
@@ -5776,7 +5776,7 @@ instance block · the account → right, account block · the selector → « Ch
 | Screen | Reached from | Purpose | Journeys |
 |---|---|---|---|
 | **E-42 Universe menu** | the universe's name, on every screen of a universe (bar or pill) | the tools (left), the rare functions and the account (right); closes on Escape, on a click outside, on a choice | P-43, P-47, P-48 |
-| **E-43 Annex panel** | a click on an element of a surface that has a readable sheet; a sheet chosen in E-44 on a surface or an object | the sheet in read form (E-9's, same guards, GM blocks only for the GM), links navigating inside, a back arrow, « Ouvrir la fiche », close | P-44 |
+| **E-43 Annex panel** | a click on an element of a surface that has a readable sheet — in the editing modes (Éditer, Préparer), the « Fiche » button of the selection's panel (B-167); a sheet chosen in E-44 on a surface or an object | the sheet in read form (E-9's, same guards, GM blocks only for the GM), links navigating inside, a back arrow, « Ouvrir la fiche », close | P-44 |
 | **E-44 Quick opening** | `/` outside a field; the bar's or pill's search button (the bar's search field is that button) | one field; tools by name, sheets by title / alias / section; keyboard (arrows, Enter, Escape) and touch; a last line to E-17 | P-45 |
 
 The frames themselves are not screens (no address, no state of their own): they are drawn once (`nav-*.html`), and each existing screen keeps its own states.
@@ -5798,7 +5798,7 @@ truncated with « … » and a tooltip, 100 universes scroll in their own list.
 | GM | tools and functions of its role | sheet with its GM blocks (outside Player mode) | tools and sheets | Mode toggle shown |
 | GM in Player mode | exactly a player's | as a player | as a player | toggle shown |
 | Player | the tools she may use; « Changer d'univers », account | readable sheets, no GM block | readable | no toggle |
-| Instance admin with no role in the universe | the **outside** frame, as today, on every universe address (including the old `?type=mj` / `?type=outils` ones: Administration reaches those screens in its own frame, E-5) | — | — | — |
+| Instance admin with no role in the universe | the **outside** frame, as today, on every universe address (the old `?type=mj` / `?type=outils` ones included): the universe's own screens (tools, « Paramètres », « Membres ») answer « Page introuvable. » to it, as today; the admin manages members from E-5, never through a universe address | — | — | — |
 | Instance admin and member | the instance block in addition | as its role | as its role | as its role |
 
 ### Phone and tablet
@@ -5821,7 +5821,7 @@ chrome: the frame is the web's only; nothing in it needs the app to change, only
 
 ### Components
 
-New or amended, **to be judged by the design-system guardian before construction** (delegated: the guardian's verdict is reported, not decided here): the universe button (seal, name, arrow), the menu (two columns, blocks, line with its sentence), the top bar variant with search button, the
+New or amended, **to be judged by the design-system guardian before construction** (delegated: the guardian's verdict is reported, not decided here — **[À TRANCHER: the guardian's verdict]**): the universe button (seal, name, arrow), the menu (two columns, blocks, line with its sentence), the top bar variant with search button, the
 pill, the tool-commands cluster, the floating panel (annex, tool panels) and the bottom sheet, the quick-opening list, the tree of the knowledge base (the existing sidebar items reused), the mode control (« Préparer | Jouer »),
 the « Retour à … » control. Reused as they are: the account menu's items, the theme toggle, the cards, the banners, the assistant panel.
 

@@ -1850,7 +1850,7 @@ Prior art: `origin/epic/kanevas-navigation` (2026-12-09, mockups only, no card i
   « Éditer » / « Explorer » (E-21, E-23; the GM; a player has the second only), the maps of E-11 « Éditer » / « Voir » (names decided here). The mode is part of the view's state (B-168). The ship designer has one mode today; the second
   (« À bord », the board sheet) comes with the object frame's first user.
 - **B-170** — **Nothing is lost**: every entry the sidebar had (and the account menu, and the universe selector's links) is reachable from the menu, from the knowledge base's tree or from the screen it opened (cross-check in
-  `docs/ecrans.md`, « Navigation by the universe menu »); **no address changes** (shareable links, `[[…]]` links and bookmarks still work) and **every tool and every sheet
+  `docs/ecrans.md`, « Framing of `kanevas-navigation-univers` »); **no address changes** (shareable links, `[[…]]` links and bookmarks still work) and **every tool and every sheet
   keeps its own address**, so a GM may open several in several tabs.
 - **B-171** — **The assistant** (E-12) keeps its panel and its behaviour; its **button moves** from the floating bottom-right corner to **the last control of the top bar (documents, object) or of the tool's commands
   (surface)**, the same place on every screen of a nature, so that it never covers a surface's panels.
