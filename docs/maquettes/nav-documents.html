@@ -1,0 +1,46 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cadre « documents » et cadre « objet » — Kanevas</title><style>
+/* MAQUETTE conceptuelle — Cadre « documents » et cadre « objet ». Illustre docs/ecrans.md « Framing of kanevas-navigation-univers ». Elle fixe la structure, pas l'apparence : le code prend les tokens de la charte (--fond, --surface, --accent, --mj, --table…). Données inventées. Sombre par défaut, clair avec .clair sur <html> ou ?theme=clair. Le document prime. */
+:root{--bg:#101012;--s1:#1a1a1f;--s2:#212127;--b:rgba(255,255,255,.08);--bs:rgba(255,255,255,.18);--i1:#f5f4f2;--i2:#a3a2a8;--i3:#85848c;--ac:#8b7cf6;--acx:#aca2f9;--acf:rgba(139,124,246,.16);--mj:#f2a33c;--mjf:rgba(242,163,60,.14);--tb:#3fbf8f;--sh:0 8px 28px rgba(0,0,0,.5);--serif:ui-serif,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html.clair{--bg:#f6f5f2;--s1:#fff;--s2:#eceae5;--b:rgba(0,0,0,.09);--bs:rgba(0,0,0,.22);--i1:#1c1b20;--i2:#55535c;--i3:#6e6c75;--ac:#5b4bd6;--acx:#4a3bc2;--acf:rgba(91,75,214,.12);--mj:#a8590a;--mjf:rgba(168,89,10,.12);--tb:#08694a;--sh:0 8px 28px rgba(0,0,0,.18)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--i1);font:14px var(--sans);padding-bottom:30px}
+h2{font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--mj);margin:22px 16px 6px}
+p.n{margin:0 16px 8px;color:var(--i2);font-size:12.5px;max-width:900px}
+.fr{position:relative;height:560px;margin:0 16px;border:1px solid var(--bs);border-radius:12px;overflow:hidden;background:var(--bg)}
+.fr.ph{width:390px;height:700px}.fr.tab{width:834px;height:560px}
+.bar{height:48px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--b);background:var(--bg)}
+.u{display:flex;align-items:center;gap:8px;background:var(--s2);border:1px solid var(--bs);border-radius:10px;padding:5px 11px;font-weight:600;white-space:nowrap}
+.seal{width:20px;height:20px;border-radius:6px;background:var(--ac);display:inline-block}
+.tool{color:var(--i2);white-space:nowrap}.tool b{color:var(--i1)}
+.ar{color:var(--i3);font-size:12.5px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srch{display:flex;align-items:center;gap:8px;border:1px solid var(--bs);border-radius:9px;padding:5px 10px;color:var(--i3);min-width:150px;background:var(--s1)}
+.srch kbd{margin-left:auto;border:1px solid var(--bs);border-radius:5px;padding:0 5px;font-size:11px}
+.btn{background:var(--s2);border:1px solid var(--bs);border-radius:9px;padding:5px 11px;min-height:34px;display:inline-flex;align-items:center;gap:6px;color:var(--i1);white-space:nowrap}
+.btn.p{background:var(--ac);border-color:var(--ac);color:#fff}.btn.ia{border-color:var(--acx);color:var(--acx)}
+.seg{display:inline-flex;border:1px solid var(--bs);border-radius:9px;overflow:hidden}.seg span{padding:6px 11px}.seg .on{background:var(--acf);color:var(--acx);font-weight:600}.seg.mj .on{background:var(--mjf);color:var(--mj)}
+.row{display:flex;height:calc(100% - 48px)}.tree{width:220px;border-right:1px solid var(--b);padding:12px;color:var(--i2);flex:none;overflow:hidden}
+.tree div{padding:6px 8px;border-radius:7px}.tree .cur{background:var(--acf);color:var(--i1)}.tree small{display:block;color:var(--i3);margin:10px 8px 2px;text-transform:uppercase;font-size:10.5px;letter-spacing:.08em}
+.col{flex:1;padding:22px 28px;max-width:1000px;overflow:hidden}.col h1{font:26px var(--serif);margin:0 0 10px}.col p{color:var(--i2);line-height:1.55;max-width:60ch}
+.menu{position:absolute;top:54px;left:14px;width:min(820px,calc(100% - 28px));background:var(--s1);border:1px solid var(--bs);border-radius:14px;box-shadow:var(--sh);display:grid;grid-template-columns:1.25fr 1fr;overflow:hidden}
+.menu>div{padding:14px 12px}.menu>div+div{border-left:1px solid var(--b);background:var(--s2)}
+.menu h3{font:600 10.5px var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--i3);margin:10px 8px 6px}.menu h3:first-child{margin-top:0}
+.ln{display:flex;gap:10px;padding:7px 8px;border-radius:9px}.ln.cur{background:var(--acf)}.ln i{width:22px;height:22px;border-radius:6px;background:var(--s2);border:1px solid var(--bs);flex:none}
+.ln b{display:block;font-weight:600}.ln span{color:var(--i2);font-size:12.5px}.menu .r .ln{padding:5px 8px}.menu .r .ln i{width:16px;height:16px}
+.mj{color:var(--mj)}
+.map{position:absolute;inset:0;background:radial-gradient(circle at 30% 40%,#26264a 0,#101018 60%),var(--bg)}html.clair .map{background:radial-gradient(circle at 30% 40%,#d9d6f2 0,#ecebf3 60%)}
+.hex{position:absolute;width:34px;height:34px;border-radius:50%;border:2px solid var(--acx);background:var(--acf)}
+.pill{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:10px;display:flex;align-items:center;gap:8px;background:var(--s1);border:1px solid var(--bs);border-radius:999px;padding:4px 6px;box-shadow:var(--sh)}
+.pill .srch{border-radius:999px;min-width:0;padding:4px 10px}
+.cmd{position:absolute;top:10px;right:10px;display:flex;gap:8px;align-items:flex-start}
+.pan{position:absolute;background:var(--s1);border:1px solid var(--bs);border-radius:12px;box-shadow:var(--sh);padding:12px;color:var(--i2)}
+.pan h4{margin:0 0 6px;color:var(--i1);font:600 14px var(--sans)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-top:1px solid var(--bs);border-radius:16px 16px 0 0;box-shadow:var(--sh);padding:12px 14px;color:var(--i2)}
+.sheet:before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--bs);margin:0 auto 10px}
+.pillm{display:flex;gap:6px;align-items:center;background:var(--mjf);color:var(--mj);border-radius:999px;padding:3px 9px;font-size:11.5px}
+</style></head><body>
+<h2>Documents — la base de connaissance (E-3, E-8, E-9, E-13, E-17)</h2><p class="n">Barre du haut : l’univers ▾ · l’outil · le fil d’Ariane · la recherche ; l’arbre de la base de connaissance à gauche ; la colonne de lecture. Le bouton ✦ (assistant) est le dernier de la barre.</p>
+<div class="fr"><div class="bar"><span class="u"><i class="seal"></i>Les Marches d’Ambre ▾</span><span class="tool">· <b>Base de connaissance</b></span><span class="ar">Personnages › Maëlys de Vaux</span><span class="srch">⌕ Rechercher<kbd>/</kbd></span><span class="seg mj"><span class="on">Mode MJ</span><span>Mode Joueur</span></span><span class="btn ia">✦</span></div><div class="row"><div class="tree"><div>Vue d’ensemble</div><div>Comptes-rendus</div><small>Aventures</small><div>La Chute de Vael</div><small>Fiches</small><div class="cur">Personnages</div><div>Lieux</div><div>Factions</div><div>Objets</div><div>Événements</div></div><div class="col"><h1>Maëlys de Vaux</h1><p>Capitaine de la <i>Lanterne</i>. Elle connaît la route des Marches mieux que quiconque et ne la vend à personne.</p><p>Relations · Mentionnée dans · Pièces jointes</p></div></div></div>
+<h2>Documents sans arbre — un autre outil (« Cartes », E-10)</h2><p class="n">Même barre, pas d’arbre : l’arbre est celui de la base de connaissance.</p>
+<div class="fr" style="height:300px"><div class="bar"><span class="u"><i class="seal"></i>Les Marches d’Ambre ▾</span><span class="tool">· <b>Cartes</b></span><span class="ar"></span><span class="srch">⌕ Rechercher<kbd>/</kbd></span><span class="seg mj"><span class="on">Mode MJ</span><span>Mode Joueur</span></span><span class="btn ia">✦</span></div><div class="col"><h1>Cartes</h1><p>La galaxie · Le donjon de Vael (battle map) · Carte du royaume · Graphe des factions</p></div></div>
+<h2>Objet — la même barre, sans arbre (cadre livré, sans écran qui l’utilise aujourd’hui)</h2><p class="n">Exemple d’illustration : la fiche de bord d’un vaisseau, demain. Le mode « Concevoir | À bord » est celui de l’outil.</p>
+<div class="fr" style="height:300px"><div class="bar"><span class="u"><i class="seal"></i>Les Marches d’Ambre ▾</span><span class="tool">· <b>Concepteur de vaisseaux</b></span><span class="ar">La Lanterne</span><span class="srch">⌕ Rechercher<kbd>/</kbd></span><span class="seg"><span>Concevoir</span><span class="on">À bord</span></span><span class="btn ia">✦</span></div><div class="col"><h1>La Lanterne</h1><p>Coque 38 · Équipage 4 · Alertes : aucune</p></div></div>
+<script>if(/theme=clair/.test(location.search))document.documentElement.classList.add("clair")</script></body></html>
