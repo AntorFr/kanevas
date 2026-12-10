@@ -5821,7 +5821,7 @@ chrome: the frame is the web's only; nothing in it needs the app to change, only
 
 ### Components
 
-New or amended, **to be judged by the design-system guardian before construction** (not decided here): the universe button (seal, name, arrow), the menu (two columns, blocks, line with its sentence), the top bar variant with search button, the
+New or amended, **to be judged by the design-system guardian before construction** (delegated: the guardian's verdict is reported, not decided here): the universe button (seal, name, arrow), the menu (two columns, blocks, line with its sentence), the top bar variant with search button, the
 pill, the tool-commands cluster, the floating panel (annex, tool panels) and the bottom sheet, the quick-opening list, the tree of the knowledge base (the existing sidebar items reused), the mode control (« Préparer | Jouer »),
 the « Retour à … » control. Reused as they are: the account menu's items, the theme toggle, the cards, the banners, the assistant panel.
 

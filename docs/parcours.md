@@ -1834,14 +1834,14 @@ Prior art: `origin/epic/kanevas-navigation` (2026-12-09, mockups only, no card i
   adventures), the reading column. Moving through sheets stays as close to today as possible: same breadcrumb, same lists, same sheet. The tree belongs to the knowledge base: another tool's documents
   (« Cartes » gallery, « Médiathèque », « Membres », « Paramètres »…) show the top bar and no tree.
 - **B-163** — **Surface**: the whole viewport belongs to the surface. Top left, a **floating pill** holding the top bar's content (the universe ▾ · the tool · the search); top right, **the tool's commands**
-  (and, for a GM, the Mode MJ / Mode Joueur toggle, the assistant button); the tool's panels **float above** the surface and never push it. Nothing else is drawn: no breadcrumb, no sidebar, no margin.
+  (and, for a GM, the Mode MJ / Mode Joueur toggle, the assistant button); the tool's panels **float above** the surface and never push it. Nothing else is drawn but the tool's panels, its banners and the sounds' player bar (B-174): no breadcrumb, no sidebar, no margin.
 - **B-164** — **Object**: the same top bar as documents, **no tree**; the page is one thing and its actions. The frame is delivered and registrable (its proof is the registration test of AD-navigation-univers-1, no journey: no account uses it yet); no existing screen is an object today (the ship's board sheet and the
   character's play sheet are not built: out of scope).
 - **B-165** — **Broadcast**: the table display (E-30) has **no navigation, no pill, no assistant**, exactly as today.
-- **B-166** — **Quick opening**: the `/` key (outside a field, as today) and a **button** (always present: a tablet has no keyboard) open a search that leads to **a tool or a sheet**, from every screen of
-  a universe. It lists tools by name and sheets by title, alias and readable section (the existing search, AD-63; the guards unchanged). On documents the choice **navigates**; on a surface or an object a sheet opens
+- **B-166** — **Quick opening**: the `/` key (outside a field, as today) and a **button** (always present: a tablet has no keyboard) open a search that leads to **a tool, a function of the menu's right column (those the account reaches) or a sheet**, from every screen of
+  a universe. It lists the menu's lines by name and sheets by title, alias and readable section (the existing search, AD-63; the guards unchanged). On documents the choice **navigates**; on a surface or an object a sheet opens
   **beside** (B-167) and a tool navigates. A last line, « Chercher "…" dans tout l'univers », leads to the full search E-17, which stays as it is.
-- **B-167** — **Annex consultation**: on a surface, clicking an element that has a readable sheet (a system or a body of the galaxy, a token, a pin on a map) opens that sheet **in a panel**, without leaving the surface;
+- **B-167** — **Annex consultation**: on a surface, clicking an element that has a readable sheet (a system or a body of the galaxy, a token, a pin on a map) opens that sheet **in a panel**, without leaving the surface — in the view modes (Explorer, Jouer, Voir) by the click itself; in the editing modes (Éditer, Préparer), where a click already selects and moves, by a « Fiche » button of the selection's panel (decided here: the click keeps its editing meaning);
   links inside the sheet navigate **within the panel** (with a back arrow of its own); « Ouvrir la fiche » leads to the whole sheet (E-9). An element with no readable sheet does what it does today.
 - **B-168** — **Return**: after « Ouvrir la fiche » from a panel (E-43, opened by a click or by the quick opening on a surface or an object), a visible **« Retour à … »** control in the top bar of the whole sheet — and the browser's back — bring back **the surface the account came from,
   in the state it was left** (view position and zoom, selection, mode, open panels). Content is never kept for that, only the view's state. It works with no keyboard and no swipe gesture (the iPad app wraps the page
@@ -1860,7 +1860,7 @@ Prior art: `origin/epic/kanevas-navigation` (2026-12-09, mockups only, no card i
 - **B-173** — **Room for the trajectory**, built none of it: the GM's session screen, a remote player's seat, a wall or table screen, the play sheet on a phone each take place as **one more tool line**, a screen of
   nature `diffuser`, and the same pill — without editing the shell (B-161).
 - **B-174** — The entries that neighbouring epics add find their place **by registration** (B-161): `kanevas-sons` (« Sons », « Banque de sons », its player bar, which stays at the foot of every frame including the
-  surfaces), `kanevas-agentique` (the agentic library, the assistant tools), `kanevas-carte-rendu` (its « Plein écran » stays the last of the galaxy's commands).
+  surfaces), `kanevas-agentique` (the agentic library, the assistant tools), `kanevas-carte-rendu` (its « Plein écran » stays the last of the galaxy's commands but the assistant's button, B-171).
 
 ### Journeys
 
