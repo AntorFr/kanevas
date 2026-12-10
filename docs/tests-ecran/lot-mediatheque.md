@@ -3,7 +3,7 @@
 Inventory of the screen files of `src/e2e/` whose name starts with `mediatheque-`, `images-`, `illustration-`, `illustrations-`, `taille-` or `fichiers-` (31 files). Form and classes: [README](README.md).
 The doors written by this lot are in `src/routes/*-lot-mediatheque.test.ts` (the shared world they build is `src/routes/monde-lot-mediatheque.ts`, not a test file); the others were already there (`src/routes/fichiers.test.ts`, `src/routes/fichiers-lecture.test.ts`).
 
-**State of the lot.** 254 tests listed: 180 `affichage`, 16 `effet`, 58 `les deux`.
+**State of the lot.** 260 tests listed: 186 `affichage`, 16 `effet`, 58 `les deux`.
 - Decision `retiré` (16): the test is no more in `src/e2e/`; it only read the API of a real server (rights, statuses, visibility, filters, names, limits) and its door is green (replayed). The seed it built is rebuilt by the door (`monde-lot-mediatheque.ts`), same literals.
 - Decision `allégé`: the effect expectations (a status, a list, a visibility or a count read back through the API, the bytes served or refused) went to the door; the screen keeps what is displayed and the visible result of the gesture. A test renamed by the lightening is listed under its new title. An upload or a patch that only seeds the next step of a story test stays on screen (it asserts nothing).
 - Decision `gardé` on a `les deux` line: the API only seeds the world (100 uploads, 40 sheets) and what is checked is displayed; the door named proves the same effect without a browser.
@@ -439,3 +439,37 @@ The doors written by this lot are in `src/routes/*-lot-mediatheque.test.ts` (the
 | `src/e2e/battlemap-distance-ensemble-ecran-besoin.test.ts` | `E-29 : Léa glisse la garde de 2 cases : « Ce pion n’est pas à vous. », la garde revient, la table et l’écran de Teo ne bougent pas` | affichage | — | gardé |
 | `src/e2e/battlemap-distance-ensemble-ecran-besoin.test.ts` | `E-29 : connexion de Léa coupée, « Reconnexion… » et plus de prise ; au retour la pastille part, la prise revient, la garde est où le MJ l’a mise` | affichage | — | gardé |
 | `src/e2e/battlemap-distance-ensemble-ecran-besoin.test.ts` | `E-29 : la carte cachée pendant que Léa tient sa prise : son écran devient « Page introuvable. », Mira n’a pas bougé` | affichage | — | gardé |
+| `src/e2e/sons-bibliotheque-ecran.test.ts` | `MJ : dépose, voit « Orage lointain » (Musique, MJ seul), l’entend, doublon, fichier refusé, fiche` | affichage | — | gardé |
+| `src/e2e/sons-bibliotheque-ecran.test.ts` | `joueur : ne voit pas le son « MJ seul », la fiche est « Son introuvable » ; ouvert, il le voit en lecture seule` | affichage | — | gardé |
+| `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-31 + E-34 : le MJ joue un son d’un clic, ouvre une fiche puis la carte — la barre le liste toujours ; « Tout couper » la vide` | affichage | — | gardé |
+| `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-34 : « Tout couper » se clique, au bureau, malgré le bouton de l’assistant, et la barre se vide` | affichage | — | gardé |
+| `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-34 : le joueur entend un son ouvert depuis E-31, la barre le suit d’une page à l’autre et il l’arrête lui-même` | affichage | — | gardé |
+| `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-5 « Limites » : la note dit « S’applique aux prochains envois de sons, de fichiers et de fonds de carte ; les fichiers déjà posés restent. »` | affichage | — | gardé |
+| `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-5 « Limites » : l’administrateur règle « Taille maximale d’un fichier (Mo) » avec la note de la conception ; le MJ n’y accède pas` | affichage | — | gardé |
+| `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-32 : « Retirer de la bibliothèque » demande confirmation, « Annuler » garde le son, « Retirer » ramène à E-31 avec « Son retiré de la bibliothèque »` | affichage | — | gardé |
+| `src/e2e/sons-classement-ecran.test.ts` | `MJ : règle type, étiquette, description, coche « Écouté », puis remplace le fichier (« Écouté » revient décoché)` | affichage | — | gardé |
+| `src/e2e/sons-classement-ecran.test.ts` | `MJ : change la clé (prise : « Cette clé est déjà prise »), puis une clé libre suit l’adresse` | affichage | — | gardé |
+| `src/e2e/sons-classement-ecran.test.ts` | `MJ : étiquettes propres et Notes (bloc MJ) ; la liste trouve « sans étiquette dans Émotion » et « Non écouté »` | affichage | — | gardé |
+| `src/e2e/sons-classement-ecran.test.ts` | `joueuse : fiche ouverte en lecture, sans Clé, Écouté, Privé, remplacement ni bloc MJ des Notes ; la liste sans « Non écouté »` | affichage | — | gardé |
+| `src/e2e/sons-globale-ecran.test.ts` | `E-33 : le MJ ouvre « Sonothèque » depuis la barre, trouve le son par étiquette, l’écoute, l’importe, ouvre-le et y ajoute ses Notes` | affichage | — | gardé |
+| `src/e2e/sons-globale-ecran.test.ts` | `E-33 : un MJ d’un autre univers ne voit pas le son privé ; E-32 de /sons : « Privé » en texte, « Son introuvable » identique` | affichage | — | gardé |
+| `src/e2e/sons-globale-ecran.test.ts` | `joueur (MJ nulle part) : pas d’entrée « Sonothèque », /sons et /sons/:cle répondent « Page introuvable. »` | affichage | — | gardé |
+| `src/e2e/sons-globale-ecran.test.ts` | `E-33 à 390 px : la liste tient sur une colonne et « Importer dans… » reste sur la ligne` | affichage | — | gardé |
+| `src/e2e/sons-mesures-ecran.test.ts` | `E-32 : un son mesuré montre « Mesures » : format, sonie −23,0 LUFS, crête, plage, gain de lecture ; E-31 en montre la durée` | affichage | — | gardé |
+| `src/e2e/sons-mesures-ecran.test.ts` | `E-32 : le gain de lecture d’un fond à −23 LUFS se lit « −1,0 dB » (cible −24) et celui d’une musique « +5,0 dB » (cible −18)` | affichage | — | gardé |
+| `src/e2e/sons-mesures-ecran.test.ts` | `E-32 et E-31 : tant que la mesure est vide, « Mesure en cours » tient la place des lignes et le bouton Écouter reste là` | affichage | — | gardé |
+| `src/e2e/sons-mesures-ecran.test.ts` | `E-32 : sur un hôte sans ffmpeg, « Mesure indisponible sur ce serveur » remplace les lignes` | affichage | — | gardé |
+| `src/e2e/sons-mesures-ecran.test.ts` | `E-32 : sonie non mesurée (fichier sans niveau) : la première ligne seule et « Sonie non mesurée », pas de gain` | affichage | — | gardé |
+| `src/e2e/sons-mesures-ecran.test.ts` | `E-31 : le filtre « Durée » (Min, Max en minutes) retient les sons dans la plage` | affichage | — | gardé |
+| `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 MJ : ajoute un son de l’univers et un son manquant par le bloc, règle libellé, gain, boucle, consigne, joue, réordonne, retire` | affichage | — | gardé |
+| `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 : un son retiré de la bibliothèque se montre au MJ seul ; le bouton son:cle:K du texte joue` | affichage | — | gardé |
+| `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 joueur : ne voit que les entrées qu’il lit, avec le bouton, sans contrôle ; le mode joueur du MJ de même ; 390 px sans débordement` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : un son placé dans deux sections montre « Utilisé dans » avec les deux ; le dialogue de retrait les liste, Annuler garde le son, « Retirer « Pluie » » le retire` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : un son sans entrée n’a pas « Utilisé dans » et se retire sans liste de sections` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : le joueur ne voit dans « Utilisé dans » que la section qu’il lit` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : au-delà de 50 sections « Voir la suite » charge la page suivante, et le dialogue de retrait les liste toutes` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : une section posée pendant que le dialogue est ouvert l’ajoute à la liste, le son reste, et la confirmation suivante le retire` | affichage | — | gardé |
+| `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 à 390 px : le dialogue de retrait tient dans l’écran, ses boutons sont atteignables` | affichage | — | gardé |
+| `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 MJ : « Ajouter un son » est le bouton principal, « Ajouter un son manquant » le secondaire, et le formulaire d’ajout prend la largeur du bloc` | affichage | — | gardé |
+| `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 : la liste des sons prend la largeur du bloc pour le MJ, le joueur et le MJ en mode joueur` | affichage | — | gardé |
+| `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 à 390 px, MJ : le nom d’abord, puis une seule rangée de commandes, « Retirer » jamais seul` | affichage | — | gardé |

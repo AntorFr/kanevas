@@ -7,6 +7,7 @@ import {
   listerMembres,
   retirerMembre,
 } from '../services/membres.js';
+import { suggererComptes } from '../services/comptes.js';
 import { creerUnivers, lireUnivers, listerUnivers, supprimerUnivers } from '../services/univers.js';
 import { acteur } from './fiches.js';
 import type { Role } from '../services/types.js';
@@ -71,6 +72,17 @@ export function registerUniversRoutes(app: FastifyInstance) {
   app.get('/api/univers/:id/membres', async (request) =>
     listerMembres(app.db, request.session!.id, idDeChemin((request.params as { id: string }).id)),
   );
+
+  app.get('/api/univers/:id/comptes', async (request) => {
+    const q = (request.query as { q?: unknown }).q;
+    const comptes = suggererComptes(
+      app.db,
+      { compteId: request.session!.id },
+      { univers: idDeChemin((request.params as { id: string }).id) },
+      typeof q === 'string' ? q : '',
+    );
+    return { comptes };
+  });
 
   app.post('/api/univers/:id/membres', async (request, reply) => {
     const id = idDeChemin((request.params as { id: string }).id);

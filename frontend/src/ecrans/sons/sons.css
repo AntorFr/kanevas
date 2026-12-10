@@ -1,0 +1,34 @@
+.sons-page, .son-page { display: flex; flex-direction: column; gap: var(--e-4); max-width: 880px; }
+.sons-tete { display: flex; align-items: center; gap: var(--e-3); min-width: 0; }
+.sons-tete h1 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sons-envois { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-2); }
+.sons-envois li { display: flex; align-items: center; gap: var(--e-3); font-size: var(--t-13); color: var(--texte-2); }
+.sons-envois li .tronque { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texte); }
+.sons-avis { display: flex; flex-direction: column; gap: var(--e-2); }
+.sons-avis-actions { display: flex; gap: var(--e-2); margin-top: var(--e-2); }
+.son-lecture { display: grid; grid-template-columns: max-content 1fr; gap: var(--e-2) var(--e-4); margin: 0; }
+.son-lecture dt { color: var(--texte-3); font-size: var(--t-13); }
+.son-lecture dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .sons-tete { flex-wrap: wrap; } }
+.sons-compte { color: var(--texte-3); font-size: var(--t-13); }
+.sons-filtres { display: flex; flex-direction: column; gap: var(--e-3); }
+.sons-filtres-ligne { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e-2); }
+.sons-filtres-ligne .champ { flex: 1; min-width: 160px; }
+.sons-plus { color: var(--texte-3); font-size: var(--t-13); }
+.son-groupe { display: flex; flex-direction: column; gap: var(--e-2); }
+.son-groupe h3 { margin: 0; font-size: var(--t-13); color: var(--texte-3); font-weight: 600; }
+.son-puces { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.son-notes { margin-top: var(--e-2); }
+.son-remplacer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3); }
+.son-remplacer input[type=file] { display: none; }
+.son-note { color: var(--texte-3); font-size: var(--t-13); margin: 0; }
+.son-bibliotheques { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-2); }
+.sons-ligne-importer { margin-left: var(--e-2); }
+.globale-deja-etroit { display: none; }
+@media (max-width: 760px) { .globale-deja { display: none; } .globale-deja-etroit { display: inline-flex; } .sons-ligne-importer { margin-left: auto; } }
+.importer-liste { max-height: 40vh; overflow-y: auto; }
+.son-utilise { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-1); font-size: var(--t-13); overflow-wrap: anywhere; }
+.boite .son-utilise { max-height: 30vh; overflow-y: auto; margin-bottom: var(--e-3); }
+
+.son-mesures p { margin: 0 0 var(--e-2); }
+.son-mesures .mesure { white-space: nowrap; }

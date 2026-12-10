@@ -6,6 +6,7 @@ import { env } from '../config/env.js';
 import { assurerCompte, lireCompte } from '../services/comptes.js';
 import { resoudreFiche, resoudreUnivers } from '../services/cles.js';
 import { introuvable } from '../services/erreurs.js';
+import { estMJQuelquePart } from '../services/sons.js';
 import { invalide } from '../services/erreurs.js';
 import { contenuPublic, rendreApercu } from '../services/markdown.js';
 import { exigerRole, resolveurLiens } from '../services/droits.js';
@@ -21,6 +22,7 @@ import {
 import multipart from '@fastify/multipart';
 import { registerErreurs } from './erreurs.js';
 import { registerCartesRoutes } from './cartes.js';
+import { registerSonsRoutes } from './sons.js';
 import { registerInstanceRoutes } from './instance.js';
 import { registerFichesRoutes } from './fiches.js';
 import { registerFichiersRoutes } from './fichiers.js';
@@ -162,7 +164,7 @@ export async function registerSessionRoutes(app: FastifyInstance) {
     // Uploads are streamed to the service, never buffered: no size cap on the file (AD-65),
     // one file and a couple of small fields per request.
     await garde.register(multipart, {
-      limits: { fileSize: Number.MAX_SAFE_INTEGER, files: 1, fields: 6, parts: 8 },
+      limits: { fileSize: Number.MAX_SAFE_INTEGER, files: 1, fields: 16, parts: 18 },
     });
     // Build assets (Vite's `assets/`) sit behind the session guard; every other address falls
     // through to the not-found handler, which serves `index.html`.
@@ -181,6 +183,7 @@ export async function registerSessionRoutes(app: FastifyInstance) {
     registerSystemesRoutes(garde);
     registerSuiviRoutes(garde);
     registerCartesRoutes(garde);
+    registerSonsRoutes(garde);
     registerAssistantRoutes(garde);
     registerPropositionsRoutes(garde);
     registerAccesApiRoutes(garde);
@@ -197,6 +200,7 @@ function registerGuardedRoutes(app: FastifyInstance) {
       username: compte.username,
       groups: request.session!.groups,
       limites: { contenuSection: MAX_CONTENU_SECTION },
+      mjQuelquePart: estMJQuelquePart(app.db, compte.id),
     };
   });
 
