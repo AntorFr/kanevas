@@ -217,4 +217,29 @@ describe('E-23 la carte d’un point de saut et « Autre système… »', { skip
     assert.equal(await page.getByRole('button', { name: /Voisin privé/ }).count(), 0);
     await ctx.close();
   });
+  it('la carte du saut ne recouvre ni une flèche, ni l’étiquette d’une flèche, ni le zoom, quelle que soit la flèche ouverte', async () => {
+    for (const [l, h] of [[1280, 800], [1440, 900]] as const) {
+      const { page, ctx } = await ouvrir('Antor', l, h);
+      for (const nom of ['Voisin pirate', 'Voisin désert', 'Voisin privé']) {
+        await fleche(page, nom).click();
+        const c = carte(page);
+        await c.locator('h2').waitFor();
+        const r = await page.evaluate(`(function () {
+          var carteEl = document.querySelector('aside.cs-saut');
+          if (!carteEl) return null;
+          var cb = carteEl.getBoundingClientRect();
+          var out = [];
+          document.querySelectorAll('.cs-sortie, .cs-etiquette.sortie, .cc-colonne button').forEach(function (e) {
+            var b = e.getBoundingClientRect();
+            if (b.width > 0 && b.height > 0 && b.left < cb.right && b.right > cb.left && b.top < cb.bottom && b.bottom > cb.top) out.push(e.getAttribute('aria-label') || e.textContent || e.className);
+          });
+          return out;
+        })()`);
+        assert.deepEqual(r, [], `${l}×${h}, carte de « ${nom} » : recouvre ${JSON.stringify(r)}`);
+        await page.keyboard.press('Escape');
+        await carte(page).waitFor({ state: 'detached' });
+      }
+      await ctx.close();
+    }
+  });
 });
