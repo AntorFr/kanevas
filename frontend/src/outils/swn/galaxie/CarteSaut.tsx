@@ -16,8 +16,8 @@ export interface SautOuvert { q: number; r: number; nom: string; distance: numbe
  * a neighbour read with no body says « Aucun astre. » in place of the portrait. Escape is the container's (it closes and gives the focus
  * back to the arrow); a press elsewhere closes it here.
  */
-export default function CarteSaut({ saut, base, suffixe, adresseVoisin, onFermer }: {
-  saut: SautOuvert; base: string; suffixe: string; adresseVoisin: string; onFermer: (rendreFocus?: boolean) => void;
+export default function CarteSaut({ coin = 'bd', saut, base, suffixe, adresseVoisin, onFermer }: {
+  coin?: 'bd' | 'bg' | 'hd' | 'hg'; saut: SautOuvert; base: string; suffixe: string; adresseVoisin: string; onFermer: (rendreFocus?: boolean) => void;
 }) {
   const racine = useRef<HTMLElement>(null);
   const lecture = useInterieur(base, saut.q, saut.r, suffixe);
@@ -34,7 +34,7 @@ export default function CarteSaut({ saut, base, suffixe, adresseVoisin, onFermer
   }, [onFermer]);
   const sansAstre = lecture.etat === 'pret' && lecture.interieur.astres.length === 0;
   return (
-    <aside ref={racine} className="cs-saut" aria-label={`Point de saut vers ${saut.nom}`}>
+    <aside ref={racine} className={`cs-saut cs-saut-${coin}`} aria-label={`Point de saut vers ${saut.nom}`}>
       <h2>{saut.nom}</h2>
       {lecture.etat === 'pret' && (sansAstre ? <p className="gx-note cs-saut-vide">Aucun astre.</p> : <CartePortrait portrait interieur={lecture.interieur} />)}
       {lecture.etat === 'chargement' && <CartePortrait portrait interieur={null} />}

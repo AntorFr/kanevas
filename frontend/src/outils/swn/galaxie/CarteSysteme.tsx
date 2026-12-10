@@ -92,6 +92,27 @@ type Provisoire = Record<string, { orbite: number | null; heure: number }>;
 /** The star of rank 0 has no place of its own: it is the centre. */
 const deplacable = (a: AstreSysteme | undefined): a is AstreSysteme => a !== undefined && !(a.genre === 'etoile' && a.etoile_rang === 0);
 
+/** The corner the jump card takes: the one that covers the least of the arrows and their labels (E-23, nothing hides another element). */
+function coinDuSaut(taille: { w: number; h: number }, sorties: { x: number; y: number }[]): 'bd' | 'bg' | 'hd' | 'hg' {
+  const etroit = taille.w <= 760;
+  const l = etroit ? taille.w - 16 : Math.min(260, taille.w - 16);
+  const h = Math.min(300, taille.h - 128);
+  const coins = { bd: [taille.w - 8 - l, taille.h - 112 - h], bg: [8, taille.h - 112 - h], hd: [taille.w - 8 - l, 8], hg: [8, 8] } as const;
+  let meilleur: 'bd' | 'bg' | 'hd' | 'hg' = 'bd';
+  let mini = Infinity;
+  for (const c of ['bd', 'bg', 'hd', 'hg'] as const) {
+    const [x, y] = coins[c];
+    let gene = 0;
+    for (const s of sorties) {
+      const dx = Math.min(x + l, s.x + 170) - Math.max(x, s.x - 170);
+      const dy = Math.min(y + h, s.y + 14) - Math.max(y, s.y - 14);
+      if (dx > 0 && dy > 0) gene += dx * dy;
+    }
+    if (gene < mini) { mini = gene; meilleur = c; }
+  }
+  return meilleur;
+}
+
 /** The map of a system, or with `portrait` its painted thumbnail (AD-rendu-4): no gesture, no control, no label, from the interior already read. */
 export default function CarteSysteme(props: Props | PropsPortrait) {
   return 'portrait' in props ? <CartePortrait {...props} /> : <CarteSystemeComplete {...props} />;
@@ -831,7 +852,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
           </div>
         ) : undefined}
       />
-      {saut && <CarteSaut saut={saut} base={base} suffixe={suffixe} adresseVoisin={adresseVoisin} onFermer={fermerSaut} />}
+      {saut && <CarteSaut coin={coinDuSaut(taille, cibles.sorties)} saut={saut} base={base} suffixe={suffixe} adresseVoisin={adresseVoisin} onFermer={fermerSaut} />}
       {children}
     </>,
   );
