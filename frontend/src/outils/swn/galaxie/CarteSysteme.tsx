@@ -218,6 +218,19 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     return () => o.disconnect();
   }, [etat]);
 
+  // The floating controls' boxes (zoom column, cases, bottom bar), in the map's pixels: a jump arrow never sits under one (E-23, it must stay clickable).
+  const [reserves, setReserves] = useState<{ x0: number; y0: number; x1: number; y1: number }[]>([]);
+  useEffect(() => {
+    const el = racine.current;
+    if (!el || taille.w === 0) return;
+    const r = el.getBoundingClientRect();
+    const boites = [...(cadre.current?.querySelectorAll<HTMLElement>('.cc-place > *') ?? [])].map((b) => {
+      const c = b.getBoundingClientRect();
+      return { x0: c.left - r.left, y0: c.top - r.top, x1: c.right - r.left, y1: c.bottom - r.top };
+    });
+    setReserves((avant) => (JSON.stringify(avant) === JSON.stringify(boites) ? avant : boites));
+  }, [taille.w, taille.h, etat, barreBas, saut === null]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const ajuste = dispo && taille.w > 0 ? Math.max(8, Math.min(taille.w, taille.h) / 2 - (dispo.transition > 0 && dispo.transition >= etendue ? RESERVE_TRANSITION_PX : 0)) / (etendue * 1.12) : 1;
   const echelle = ajuste * vue.zoom;
   // The high bound grows with the window: the narrowest gap between two orbits, as fitted, fills it at the most (AD-pleinecran-1). One body: no range.
@@ -320,10 +333,24 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         type: (p.type_lien ?? '').trim(), famille: typeDeRoute(p.type_lien),
       }))
       : [];
+    // An arrow under a control moves out of its box along the nearest side (the hit area is 44 px on a touch screen).
+    for (const e of ex) {
+      for (const b of reserves) {
+        const m = 24;
+        if (e.x > b.x0 - m && e.x < b.x1 + m && e.y > b.y0 - m && e.y < b.y1 + m) {
+          const haut = b.y0 - m, bas = b.y1 + m, gauche = b.x0 - m, droite = b.x1 + m;
+          const choix = [
+            { d: e.y - haut, x: e.x, y: haut }, { d: bas - e.y, x: e.x, y: bas },
+            { d: e.x - gauche, x: gauche, y: e.y }, { d: droite - e.x, x: droite, y: e.y },
+          ].filter((c) => c.x > 12 && c.x < taille.w - 12 && c.y > 12 && c.y < taille.h - 12).sort((a, c) => a.d - c.d)[0];
+          if (choix) { e.x = choix.x; e.y = choix.y; }
+        }
+      }
+    }
     if (dispo.transition > 0) liste.push({ cle: 'zone:transition', genre: 'zone', nom: 'Zone de transition', x: hx - dispo.transition * echelle * Math.SQRT1_2, y: hy - dispo.transition * echelle * Math.SQRT1_2, rayon: 0 });
     for (const e of ex) liste.push({ cle: `sortie:${e.q},${e.r}`, genre: 'comete', nom: `${coupeNom(e.nom)} · ${libelleDistance(e.distance)}`, x: e.x, y: e.y, rayon: RAYON_FLECHE, entier: true });
     return { liste, sorties: ex };
-  }, [dispo, ecran, echelle, sorties, marques, taille.w, selectionElement]);
+  }, [dispo, ecran, echelle, sorties, marques, taille.w, taille.h, selectionElement, reserves]);
 
   // A comet's tail as drawn (AD-cometes-1): away from the star it turns round, in screen pixels (its length follows the fit, never the zoom).
   const LONGUEUR_BASE_QUEUE_PX = 12 + 32 + 4;
