@@ -246,3 +246,91 @@ test('E-36 joueur : ne voit que les entrées qu’il lit, avec le bouton, sans c
   await antor.screenshot({ path: '/tmp/rev-e36-390.png' });
   await antor.setViewportSize({ width: 1280, height: 800 });
 });
+
+// E-36 against its mockup (docs/maquettes/e36-sons-de-section.html), revérification: primary button, full widths, 390 px commands.
+/** Fiche with two readable sounds and a missing one, for the mockup tests below. */
+let graineMaquette = 60;
+async function ficheAvecSons(titre: string): Promise<{ id: number; section: number }> {
+  const a = await deposer(`${titre} fond`, ++graineMaquette, 'joueurs');
+  const b = await deposer(`${titre} musique`, ++graineMaquette, 'joueurs');
+  const f = await fiche(titre);
+  await liste(f, [{ son: a, libelle: '' }, { son: b, libelle: '' }, { manquant: { nom: 'Cri lointain', description: 'aigu', ou: 'ailleurs' }, libelle: '' }]);
+  return f;
+}
+/** Width of the sound list and of the block that holds it. */
+const largeurListe = (page: Any): Promise<number[]> =>
+  page.evaluate(() => {
+    const u = document.querySelector('ul[aria-label="Sons de la section"]')!;
+    return [Math.round(u.getBoundingClientRect().width), Math.round(u.parentElement!.getBoundingClientRect().width)];
+  });
+
+test('E-36 MJ : « Ajouter un son » est le bouton principal, « Ajouter un son manquant » le secondaire, et le formulaire d’ajout prend la largeur du bloc', opts, async () => {
+  const f = await ficheAvecSons('Maquette');
+  await ouvrir(antor, f, 'Maquette');
+  const ajouter = antor.getByRole('button', { name: rxExact('Ajouter un son') });
+  const manquant = antor.getByRole('button', { name: rxExact('Ajouter un son manquant') });
+  await ajouter.waitFor();
+  const fond = (b: Any) => b.evaluate((e: Element) => getComputedStyle(e).backgroundColor);
+  const fondAjouter = await fond(ajouter);
+  assert.notEqual(fondAjouter, await fond(manquant), 'les deux boutons ne portent pas le même fond');
+  const [liste, bloc] = await largeurListe(antor);
+  await ajouter.click();
+  const form = antor.getByRole('form', { name: rxExact('Ajouter un son') });
+  await form.waitFor();
+  await form.getByRole('button', { name: rx('Choisir Maquette fond') }).click();
+  // the primary button of the form (« Ajouter ») is drawn in the same accent as the opening button
+  assert.equal(await fond(form.getByRole('button', { name: rxExact('Ajouter') })), fondAjouter, '« Ajouter un son » a le fond du bouton principal');
+  const lf = await form.evaluate((e: Element) => Math.round(e.getBoundingClientRect().width));
+  assert.ok(lf >= bloc - 2 && lf >= liste - 2, `formulaire ${lf} px, bloc ${bloc} px, liste ${liste} px`);
+  assert.ok(lf >= 500, `formulaire pleine largeur à 1280 px : ${lf}`);
+  await antor.screenshot({ path: '/tmp/rev-e36-maquette-form.png' });
+});
+
+test('E-36 : la liste des sons prend la largeur du bloc pour le MJ, le joueur et le MJ en mode joueur', opts, async () => {
+  const f = await ficheAvecSons('Largeur');
+  for (const page of [antor, lea]) {
+    await ouvrir(page, f, 'Largeur');
+    await page.getByRole('list', { name: rxExact('Sons de la section') }).waitFor();
+    const [l, b] = await largeurListe(page);
+    assert.ok(l >= b - 2 && b >= 500, `liste ${l} px sur bloc ${b} px`);
+    const ligne = await page.evaluate(() => Math.round(document.querySelector('ul[aria-label="Sons de la section"] li')!.getBoundingClientRect().width));
+    assert.ok(ligne >= b - 20, `entrée ${ligne} px sur bloc ${b} px`);
+  }
+  await ouvrir(antor, f, 'Largeur');
+  await antor.getByRole('radio', { name: /Joueur/ }).click();
+  await antor.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
+  const [l, b] = await largeurListe(antor);
+  assert.ok(l >= b - 2, `mode joueur : liste ${l} px sur bloc ${b} px`);
+  await antor.screenshot({ path: '/tmp/rev-e36-maquette-largeur.png' });
+});
+
+test('E-36 à 390 px, MJ : le nom d’abord, puis une seule rangée de commandes, « Retirer » jamais seul', opts, async () => {
+  const f = await ficheAvecSons('Mobile');
+  await antor.setViewportSize({ width: 390, height: 800 });
+  try {
+    await ouvrir(antor, f, 'Mobile');
+    await antor.getByRole('list', { name: rxExact('Sons de la section') }).waitFor();
+    const lignes = await antor.evaluate(() =>
+      [...document.querySelectorAll('ul[aria-label="Sons de la section"] > li')].map((li) => {
+        const r = li.getBoundingClientRect();
+        const nom = [...li.querySelectorAll('*')].find((e) => e.children.length === 0 && /Mobile (fond|musique)|Cri lointain/.test(e.textContent || ''))!.getBoundingClientRect();
+        const cmd = [...li.querySelectorAll('button')]
+          .filter((b) => /^(Monter|Descendre|Modifier|Retirer|Placer)/.test(b.getAttribute('aria-label') || b.textContent || ''))
+          .map((b) => { const q = b.getBoundingClientRect(); return { top: Math.round(q.top), right: Math.round(q.right), left: Math.round(q.left) }; });
+        return { nomBas: Math.round(nom.bottom), cmd, droite: Math.round(r.right) };
+      }),
+    );
+    assert.equal(lignes.length, 3);
+    for (const [i, l] of lignes.entries()) {
+      assert.ok(l.cmd.length >= 3, `entrée ${i} : ${l.cmd.length} commandes`);
+      assert.equal(new Set(l.cmd.map((c: Any) => c.top)).size, 1, `entrée ${i} : commandes sur une seule rangée : ${JSON.stringify(l.cmd)}`);
+      assert.ok(l.cmd[0].top >= l.nomBas - 1, `entrée ${i} : les commandes passent sous le nom (${l.cmd[0].top} contre bas du nom ${l.nomBas})`);
+      assert.ok(Math.max(...l.cmd.map((c: Any) => c.right)) <= 390, `entrée ${i} : commandes dans l’écran`);
+    }
+    const debord = await antor.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(debord <= 0, `débordement horizontal ${debord} px`);
+    await antor.screenshot({ path: '/tmp/rev-e36-maquette-390.png' });
+  } finally {
+    await antor.setViewportSize({ width: 1280, height: 800 });
+  }
+});
