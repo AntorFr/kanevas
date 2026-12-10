@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { env } from '../config/env.js';
-import { assurerCompte, lireCompte } from '../services/comptes.js';
+import { assurerCompte, lireCompte, poserEstampilleAdmin } from '../services/comptes.js';
 import { resoudreFiche, resoudreUnivers } from '../services/cles.js';
 import { introuvable } from '../services/erreurs.js';
 import { estMJQuelquePart } from '../services/sons.js';
@@ -23,7 +23,7 @@ import multipart from '@fastify/multipart';
 import { registerErreurs } from './erreurs.js';
 import { registerCartesRoutes } from './cartes.js';
 import { registerSonsRoutes } from './sons.js';
-import { registerInstanceRoutes } from './instance.js';
+import { GROUPE_ADMIN, registerInstanceRoutes } from './instance.js';
 import { registerFichesRoutes } from './fiches.js';
 import { registerFichiersRoutes } from './fichiers.js';
 import { registerUniversRoutes } from './univers.js';
@@ -64,6 +64,8 @@ export function ouvrirSession(
   groups: string[],
 ) {
   const compte = assurerCompte(app.db, username); // B-1 / AD-13: created on first sign-in
+  // The admin stamp of a token of level « Administrateur » (AD-sons-admin-1): written at every sign-in, null without the group.
+  poserEstampilleAdmin(app.db, compte.id, groups.includes(GROUPE_ADMIN), app.horloge());
   reply.setCookie(SESSION_COOKIE, encoderSession({ id: compte.id, groups }), {
     path: '/',
     httpOnly: true,

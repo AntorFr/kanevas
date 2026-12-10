@@ -3,6 +3,8 @@ import { invalide } from './erreurs.js';
 import { exigerMJ } from './droits.js';
 import { exigerAdmin, exigerAdminDeSysteme, exigerUnivers } from './instance.js';
 import type { Acteur, Compte } from './types.js';
+import { SESSION_MAX_AGE_S } from './session.js';
+import { ecrire } from './historique.js';
 
 interface CompteRow {
   id: number;
@@ -76,4 +78,24 @@ export function suggererComptes(
         LIMIT ?`,
     )
     .all(motif, universId, MAX_SUGGESTIONS) as { username: string }[];
+}
+
+/**
+ * Whether the account is still the instance admin, for a token of level `administrateur` (AD-sons-admin-1): the stamp
+ * `comptes.admin_vu_le` of its last sign-in is not null and younger than a session's life. The only reader of that column;
+ * a session route reads the cookie's groups instead, never this.
+ */
+export function estAdministrateurJeton(db: Db, compteId: number, maintenant: Date): boolean {
+  const row = db.prepare('SELECT admin_vu_le FROM comptes WHERE id = ?').get(compteId) as
+    | { admin_vu_le: string | null }
+    | undefined;
+  if (!row?.admin_vu_le) return false;
+  const vu = Date.parse(row.admin_vu_le);
+  return Number.isFinite(vu) && maintenant.getTime() - vu < SESSION_MAX_AGE_S * 1000;
+}
+
+/** Writes the stamp at a sign-in: the time when the groups held the admin group, else null (AD-sons-admin-1). */
+export function poserEstampilleAdmin(db: Db, compteId: number, estAdmin: boolean, maintenant: Date): void {
+  ecrire(db, compteId, () =>
+    db.prepare('UPDATE comptes SET admin_vu_le = ? WHERE id = ?').run(estAdmin ? maintenant.toISOString() : null, compteId));
 }

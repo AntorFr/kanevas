@@ -8,6 +8,7 @@ import { LONGUEUR_ALIAS, LONGUEUR_ETIQUETTE, MAX_ALIAS, MAX_ETIQUETTES } from '.
 import { MAX_CONTENU_SECTION } from '../services/sections.js';
 import { resoudreUnivers } from '../services/cles.js';
 import { ErreurService, introuvable } from '../services/erreurs.js';
+import { estAdministrateurJeton } from '../services/comptes.js';
 import { niveauEffectif, niveauSysteme, verifierJeton, type Jeton, type JetonRequete, type JetonSysteme } from '../services/jetons.js';
 import { enregistrerRoutesSystemes, optionsListe } from './import-systemes.js';
 import { cloreLot, lireLot, MAX_RAPPORT, ouvrirLot } from '../services/lots.js';
@@ -42,6 +43,12 @@ declare module 'fastify' {
   interface FastifyInstance {
     /** The clock of the token guard and the batches; tests move it (token expiry). */
     horloge: () => Date;
+    /**
+     * Registers routes in the guarded scope of `/api/v1/instance/…` (AD-sons-admin-1): the callback gets the import scope and
+     * gives each route `config: { portee: 'instance' }`; the guard then answers 403 `niveau_insuffisant` unless the token is
+     * of level `administrateur` and its account's stamp is fresh. Call it before the app is ready.
+     */
+    routesInstance: (enregistrer: (scope: FastifyInstance) => void) => void;
   }
   interface FastifyRequest {
     /** The verified API token of the import scope; never set elsewhere. */
@@ -54,7 +61,7 @@ declare module 'fastify' {
  * carrying the tool of the address, `ouverture` the opening of a batch (content, or the tool of `?outil=`),
  * `lot` any token (a batch of its universe). A route without one is refused.
  */
-export type PorteeImport = 'contenu' | 'outil' | 'ouverture' | 'lot';
+export type PorteeImport = 'contenu' | 'outil' | 'ouverture' | 'lot' | 'instance';
 
 declare module 'fastify' {
   interface FastifyContextConfig {
@@ -68,6 +75,8 @@ function porteeOuverte(portee: PorteeImport | undefined, jeton: Jeton, request: 
   switch (portee) {
     case 'contenu': return jeton.contenu;
     case 'lot': return true;
+    // Open to any token: the guard of the hook answers 403 `niveau_insuffisant`, not the 401 of an unknown token.
+    case 'instance': return true;
     case 'ouverture': {
       const { outil } = request.query as { outil?: unknown };
       if (outil === undefined) return jeton.contenu;
@@ -131,6 +140,12 @@ export async function registerImportRoutes(app: FastifyInstance) {
       if (!request.is404 && !porteeOuverte(request.routeOptions.config?.portee, jeton, request)) {
         return reply.code(401).send(JETON_INVALIDE);
       }
+      // The instance routes (AD-sons-admin-1): a token of level `administrateur` whose account still is the admin, else 403.
+      if (!request.is404 && request.routeOptions.config?.portee === 'instance') {
+        const admin = jeton.tous && jeton.niveauTous === 'administrateur' && estAdministrateurJeton(app.db, jeton.compteId, app.horloge());
+        if (!admin) return reply.code(403).send({ message: 'Niveau insuffisant.', code: 'niveau_insuffisant' });
+        return;
+      }
       // The universe of the address (AD-jetons-1): a key or an id; unknown, out of the token's reach or without
       // a current role for its account, it is the same 404. The level is that of the request, never stored.
       const { id, sid } = request.params as { id?: string; sid?: string };
@@ -160,6 +175,8 @@ export async function registerImportRoutes(app: FastifyInstance) {
         return reply.code(403).send({ message: 'Ce jeton est en lecture seule.', code: 'lecture_seule' });
       }
     });
+
+    app.decorate('routesInstance', (enregistrer: (porte: FastifyInstance) => void) => enregistrer(scope));
 
     const jetonDe = (request: FastifyRequest) => request.jeton as JetonRequete;
     const entier = (v: string) => (/^\d+$/.test(v) ? Number(v) : -1);
