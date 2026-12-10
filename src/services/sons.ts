@@ -831,7 +831,7 @@ export function estMJQuelquePart(db: Db, compteId: number): boolean {
 }
 
 /** The libraries the account writes (GM of the universe or of the system's space) that hold the sound. */
-function bibliothequesEcritesQuiTiennent(db: Db, compteId: number, sonId: number): { id: number; nom: string; systeme: boolean }[] {
+function bibliothequesEcritesQuiTiennent(db: Db, compteId: number, sonId: number): { id: number; nom: string; systeme: boolean; systemeId?: number }[] {
   const r = db
     .prepare(
       `SELECT u.id AS id, u.nom AS nom, u.espace_systeme_id AS espace
@@ -839,8 +839,8 @@ function bibliothequesEcritesQuiTiennent(db: Db, compteId: number, sonId: number
        WHERE b.son_id = ? AND m.compte_id = ? AND m.role = 'mj' ORDER BY u.nom COLLATE NOCASE, u.id`,
     )
     .all(sonId, compteId) as { id: number; nom: string; espace: number | null }[];
-  // A system's library is addressed by the system's id (`/api/systemes/:sys/sons`), never by its hidden space's.
-  return r.map((x) => ({ id: x.espace ?? x.id, nom: x.nom, systeme: x.espace !== null }));
+  // `id` is the library's own (a system's hidden space); `systemeId` is what its door is addressed by (`/api/systemes/:sys/sons`).
+  return r.map((x) => ({ id: x.id, nom: x.nom, systeme: x.espace !== null, ...(x.espace !== null ? { systemeId: x.espace } : {}) }));
 }
 
 /**
@@ -879,7 +879,7 @@ export interface SonGlobal {
   gain: MesuresDeSon['gain'];
   etiquettes: Record<string, string[]>;
   /** Only the libraries the account writes and that hold the sound, never the others nor their number. */
-  dejaDans: { id: number; nom: string; systeme: boolean }[];
+  dejaDans: { id: number; nom: string; systeme: boolean; systemeId?: number }[];
 }
 
 /** A row of the global list: key, name, type, generic tags, `prive`, `dejaDans`. */
@@ -889,7 +889,7 @@ export interface LigneSonGlobal {
   type: TypeSon;
   etiquettes: Record<string, string[]>;
   prive: boolean;
-  dejaDans: { id: number; nom: string; systeme: boolean }[];
+  dejaDans: { id: number; nom: string; systeme: boolean; systemeId?: number }[];
 }
 
 function vueGlobale(db: Db, compteId: number, s: LigneSon): SonGlobal {

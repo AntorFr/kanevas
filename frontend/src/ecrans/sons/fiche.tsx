@@ -551,7 +551,7 @@ export function FicheSon() {
             <ul className="son-bibliotheques">
               {(son.dejaDans ?? []).map((b) => (
                 <li key={`${b.systeme ? 's' : 'u'}${b.id}`}>
-                  <Link to={b.systeme ? `/systemes/${b.id}/sons` : adresseSon(b.id, son.cle)}>Dans {b.nom}</Link>
+                  <Link to={b.systeme ? `/systemes/${b.systemeId ?? b.id}/sons` : adresseSon(b.id, son.cle)}>Dans {b.nom}</Link>
                 </li>
               ))}
             </ul>

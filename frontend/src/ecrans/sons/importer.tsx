@@ -39,7 +39,7 @@ export function ImporterDans({
     ...(univers.etat === 'ok' ? univers.valeur.filter((u) => u.role === 'mj').map((u) => ({ cle: `u${u.id}`, id: u.id, nom: u.nom, systeme: false, ref: adresseUnivers(u) })) : []),
     ...(mesSystemes.etat === 'ok' ? mesSystemes.valeur.filter((s) => s.peutEcrire).map((s) => ({ cle: `s${s.id}`, id: s.id, nom: s.nom, systeme: true, ref: String(s.id) })) : []),
   ];
-  const deja = (c: Cible) => son.dejaDans.some((b) => b.systeme === c.systeme && b.id === c.id);
+  const deja = (c: Cible) => son.dejaDans.some((b) => (c.systeme ? b.systemeId === c.id : !b.systeme && b.id === c.id));
   const libres = ecrits.filter((c) => !deja(c));
   const [choix, setChoix] = useState<string>();
   const choisi = choix ?? (libres.length === 1 ? libres[0]!.cle : undefined);

@@ -65,6 +65,8 @@ export interface BibliothequeEcrite {
   id: number;
   nom: string;
   systeme: boolean;
+  /** A system's library: the id of the system, by which its door is addressed (`id` is its hidden space's). */
+  systemeId?: number;
 }
 
 /** `mesure` of the view: the state and the values the probe and the loudness pass found. */
