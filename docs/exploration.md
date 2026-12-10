@@ -1,6 +1,6 @@
 # Exploration — global navigation by domains of use (`kanevas-navigation-domaines`)
 
-Status: in progress (draft 3: starting data, sibling epics, first competitors, eneria). The epic stops at mockups submitted to the
+Status: in progress (draft 4: World Anvil, Roll20, LegendKeeper from text sources; draft 3: starting data, sibling epics, first competitors, eneria). The epic stops at mockups submitted to the
 owner; building waits for an explicit decision written in the epic's discussion.
 
 ## What the epic is asked to rethink
@@ -57,12 +57,18 @@ re-saved under `docs/maquettes/esquisses/refs/` when the approaches are sketched
 |---|---|---|
 | Kanka | Dashboard of a public campaign (`kanka.io/features`); the sidebar editor (`docs.kanka.io … sidebar-setup.png`) | Permanent left sidebar: campaign banner, Dashboard, Bookmarks, then **sections grouped by theme** (World: characters, locations, maps…; Time: calendars, timelines, events; Game: quests…). Top bar: search with `K` shortcut, a 9-dot app grid, avatar. The landing page is a **dashboard of widgets** (player questions, active quests, session notes, map, calendar). The sidebar is **customisable per role** (campaign default, Admin, Guest, Player, custom roles): sections, order, icons, labels, bookmarks; premium feature. |
 | Foundry VTT | Annotated player UI (`foundryvtt.com/article/player-orientation`) | **No site navigation: the table is the screen.** Scene canvas full-screen; left: layer controls and tool strip changing with the layer; top-left: scene navigation; right: a **sidebar of nine icon tabs** (chat, combat, actors, items, journals, tables, playlists, compendium, settings), collapsed by default since v13; bottom: macro hotbar and player list. Dice are the chat input with a roll-mode selector. |
-| LegendKeeper | Landing images only (artwork, no interface) | Not usable: no interface image accessible this turn; not described from memory. |
-| World Anvil, Roll20, Owlbear Rodeo, Obsidian Portal, Notion-like, Linear, Discord | none accessible this turn | To be redone next turn, or said missing. |
+| World Anvil | **Documentation text only** (interface guide `worldanvil.com/learn/interface/interface-guide`, community forum); no image looked at | Sidebar + top menu bar + quick-creation buttons; the logo opens a global dashboard; the world name opens a switcher between worlds, characters and campaigns; user folders in the sidebar, drag-and-drop. A late-2025 interface renewal dropped the text descriptions of the old sidebar; users ask for a classic/current toggle (a signal that a terser bar costs discoverability). |
+| Roll20 | **Documentation text only** (`wiki.roll20.net/Interface`, `help.roll20.net` « Roll20 Basics »); no image looked at | Four areas: tabletop, left toolbox (cursor tools, GM layers at the bottom), page toolbar (a drawer from the top for scenes), right sidebar with tabs (chat, audio, characters and handouts, settings); the GM sees all tabs, players fewer. Same shape as Foundry: the table is the screen, role changes the tabs (D1, D3). |
+| LegendKeeper | **Changelog text only** (`legendkeeper.com/changelog`, 0.12 and 0.18); no image looked at | Left sidebar « project browser » always showing the directory of elements; pages, maps and boards are tab types, so one element holds several tabs; right sidebar of reorderable blocks; since 0.18 a map mode of the sidebar (regions, pins grouped). The sidebar changes mode with the object viewed (D6) but stays one bar. |
+| Owlbear Rodeo (docs refused, 403), Obsidian Portal, Notion-like tools, Linear, Discord | none accessible so far | Still to do or to be said missing; not described from memory. |
+
+Evidence grade: Kanka and Foundry rest on images looked at; World Anvil, Roll20 and LegendKeeper on
+documentation text only. The framing must not cite them as seen screens; captures to be fetched
+before the approaches lean on them.
 
 Reading so far: Kanka groups a flat list into themed sections and lets each role have its own bar
 (D2, D3, D4); Foundry drops site navigation while playing and keeps a small tabbed side panel
-(D1, D6). Neither has a "domain" switcher at the top level.
+(D1, D6). Roll20 and World Anvil confirm both patterns (role-dependent tabs; a switcher between worlds, characters and campaigns, which is a *scope* switcher, not a domain one). LegendKeeper adapts its single sidebar to the object viewed. None of the five has a top-level "domain" switcher: domains would be a neutral or a new ground, to be justified by the journeys, not by imitation.
 
 ## `AntorFr/eneria` (read as a source, nothing modified)
 
