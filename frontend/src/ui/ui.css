@@ -461,3 +461,4 @@ html:has(.barre-application) { scroll-padding-bottom: 6rem; }
 .entree-son-echec { font-size: var(--t-12, 12px); color: var(--danger); }
 .entree-son-consigne { margin: 0; font-size: var(--t-12, 12px); color: var(--texte-3); overflow-wrap: anywhere; }
 @media (max-width: 760px) { .entree-son-bouton { min-height: 40px; } }
+.entree-son-bouton svg { flex-shrink: 0; }
