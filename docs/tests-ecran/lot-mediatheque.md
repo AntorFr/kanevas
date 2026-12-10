@@ -473,3 +473,12 @@ The doors written by this lot are in `src/routes/*-lot-mediatheque.test.ts` (the
 | `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 MJ : « Ajouter un son » est le bouton principal, « Ajouter un son manquant » le secondaire, et le formulaire d’ajout prend la largeur du bloc` | affichage | — | gardé |
 | `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 : la liste des sons prend la largeur du bloc pour le MJ, le joueur et le MJ en mode joueur` | affichage | — | gardé |
 | `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 à 390 px, MJ : le nom d’abord, puis une seule rangée de commandes, « Retirer » jamais seul` | affichage | — | gardé |
+| `src/e2e/sons-table-ecran-revue.test.ts` | `E-35 : scénario de deux scènes — fond en boucle, musique, seconde musique en fondu, bruitage, second clic arrête, « Tout couper » ; la barre suit sur une fiche, la carte, une règle` | affichage | — | gardé |
+| `src/e2e/sons-table-ecran-revue.test.ts` | `E-35 : un fichier de 30 minutes démarre par ranges, sans être chargé en entier` | affichage | — | gardé |
+| `src/e2e/sons-table-ecran-revue.test.ts` | `E-35 : un son manquant ne joue rien, une table sans son renvoie vers la fiche` | affichage | — | gardé |
+| `src/e2e/sons-table-ecran-revue.test.ts` | `E-35 : « Fichier introuvable » au clic sans jouer, puis le clic suivant réessaie, le texte part` | affichage | — | gardé |
+| `src/e2e/sons-table-ecran-revue.test.ts` | `E-35 : « Démarrage… » — aria-busy tant que le son n’est pas entendu, un second clic est ignoré` | affichage | — | gardé |
+| `src/e2e/sons-table-ecran-revue.test.ts` | `E-35 : « Fichier introuvable » — le bouton garde son ▶ et n’est pas « on » à l’instant où le texte paraît` | affichage | — | gardé |
+| `src/e2e/sons-table-ecran-revue.test.ts` | `E-35 : le navigateur bloque le son — la barre propose « Cliquer pour activer le son » et « Démarrage… » cède à « Fichier introuvable »` | affichage | — | gardé |
+| `src/e2e/sons-table-ecran-revue.test.ts` | `E-35 : un joueur n’a pas le bouton « Table » et l’adresse répond « Page introuvable. » ; le MJ en mode joueur de même` | affichage | — | gardé |
+| `src/e2e/sons-table-ecran-revue.test.ts` | `E-35 : à 390 px et dans les deux thèmes, pas de débordement` | affichage | — | gardé |
