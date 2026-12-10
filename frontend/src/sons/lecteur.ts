@@ -150,6 +150,8 @@ function dependancesReelles(): Dependances {
 
 interface Vivant {
   gain: NoeudGain;
+  /** End of the entry fade (context time), 0 once settled. */
+  finFondu: number;
   /** Stops and releases the source. */
   liberer(): void;
 }
@@ -283,7 +285,7 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
           noeud.disconnect();
           gain.disconnect();
         };
-        vivants.set(id, { gain, liberer });
+        vivants.set(id, { gain, liberer, finFondu: 0 });
         charges.delete(id);
         await el.play();
       } else {
@@ -309,7 +311,7 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
           source.disconnect();
           gain.disconnect();
         };
-        vivants.set(id, { gain, liberer });
+        vivants.set(id, { gain, liberer, finFondu: 0 });
         charges.delete(id);
         source.start();
       }
@@ -325,11 +327,15 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
       changerEntree(id, { statut: 'interrompue' });
       return;
     }
+    // The volume may have moved while loading: read it now.
+    const cibleFinale = facteurDeGain(gainEffectifDb(son.gainMesure, son.gain)) * (volumesSon.get(id) ?? 1);
     if (fondu > 0) {
       const t = c.currentTime;
       gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(cible, t + fondu);
-    }
+      gain.gain.linearRampToValueAtTime(cibleFinale, t + fondu);
+      const v = vivants.get(id);
+      if (v) v.finFondu = t + fondu;
+    } else gain.gain.value = cibleFinale;
     changerEntree(id, { statut: 'joue' });
     maj({ annonce: `${son.nom} joue` });
   }
@@ -422,7 +428,15 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
       if (!e) return;
       changerEntree(id, { volume: v });
       const vivant = vivants.get(id);
-      if (vivant) vivant.gain.gain.value = facteurDeGain(gainEffectifDb(e.gainMesure, e.gain)) * v;
+      if (!vivant) return;
+      const cible = facteurDeGain(gainEffectifDb(e.gainMesure, e.gain)) * v;
+      const g = vivant.gain.gain;
+      if (ctx && ctx.currentTime < vivant.finFondu) {
+        const t = ctx.currentTime;
+        g.cancelScheduledValues(t);
+        g.linearRampToValueAtTime(cible, vivant.finFondu);
+      }
+      g.value = cible;
     },
     regler(cible: 'general' | TypeSon, valeur: number) {
       const v = Math.min(1, Math.max(0, valeur));
