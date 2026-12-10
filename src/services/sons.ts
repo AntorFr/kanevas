@@ -4,7 +4,7 @@ import type { Db } from '../db/db.js';
 import { attachmentsDir } from '../config/env.js';
 import { changerCleSon, tirerCleSon } from './cles.js';
 import { cleFicheValide } from './cles-forme.js';
-import { exigerRole, peutLireSection, poserResolveurSons } from './droits.js';
+import { espaceDe, exigerRole, peutLireSection, poserResolveurSons } from './droits.js';
 import { ErreurService, introuvable, refuse } from './erreurs.js';
 import { contenuPublic, extraireSons, rendreMarkdown, type ResolveurSons } from './markdown.js';
 import { MAX_CONTENU_SECTION } from './sections.js';
@@ -38,6 +38,36 @@ export function formatAudio(b: Buffer): FormatAudio | null {
   return null;
 }
 
+/**
+ * The space a call addresses (AD-sons-9): a universe (a bare id, as before, or `{univers}`) or a system's library
+ * (`{systeme}`, by id). One service for both: the door decides the right (`porteDe`), the rest is the same code.
+ */
+export type Espace = number | { univers: number } | { systeme: number };
+
+/**
+ * Rule 10, the one function that decides who enters a space. A universe's door keeps the caller's role in that
+ * universe. A system's door admits a GM of the system only — a `membres` row of its hidden space, never
+ * `lectureSysteme` — and everyone else (member or player of an attached universe, admin who is not a GM, stranger) gets
+ * the `introuvable` of an unknown system. The system's door knows no player mode: the right is the account's.
+ * Returns the id of the library (a universe, or the system's space) and the caller as it acts there.
+ */
+function porteDe(db: Db, acteur: Acteur, espace: Espace): { universId: number; acteur: Acteur } {
+  if (typeof espace === 'number') return { universId: espace, acteur };
+  if ('univers' in espace) return { universId: espace.univers, acteur };
+  const espaceId = Number.isInteger(espace.systeme) ? espaceDe(db, espace.systeme) : null;
+  const ligne =
+    espaceId === null
+      ? undefined
+      : (db.prepare('SELECT role FROM membres WHERE univers_id = ? AND compte_id = ?').get(espaceId, acteur.compteId) as
+          | { role: Role }
+          | undefined);
+  if (espaceId === null || ligne?.role !== 'mj') throw introuvable();
+  return { universId: espaceId, acteur: { ...acteur, modeJoueur: false } };
+}
+
+/** The error of a write of a library part reached through a universe's door on a sound of its system (rule 10). */
+const bibliothequeSysteme = () => new ErreurService('refuse', 'Seuls les MJ du système modifient cette partie.', 'bibliotheque_systeme');
+
 export interface SonVue {
   cle: string;
   nom: string;
@@ -64,6 +94,10 @@ export interface SonVue {
   visibilite: VisibiliteSon;
   /** Whether the sound is a row of the universe's own library (else it comes from its system's). */
   propre: boolean;
+  /** Where the library that decides lives: a universe or a system's space. A system's sound read from a universe is `systeme`. */
+  origine: 'univers' | 'systeme';
+  /** « MJ seul » (`visibilite` is `mj`): only a GM reads such a sound, so only a GM ever sees the mark. */
+  mjSeul: boolean;
   /** Generic tags of the common part: category → values, in the order of the categories and values. */
   etiquettes: Record<string, string[]>;
   /** Own tags of the library that decides for the reader, in alphabetical order. */
@@ -180,6 +214,10 @@ function vue(db: Db, s: LigneSon, l: LigneLue): SonVue {
     ...mesuresDe(db, s.type, s.octets_id),
     visibilite: l.visibilite,
     propre: l.propre,
+    origine: (db.prepare('SELECT espace_systeme_id AS e FROM univers WHERE id = ?').get(l.univers) as { e: number | null } | undefined)?.e
+      ? 'systeme'
+      : 'univers',
+    mjSeul: l.visibilite === 'mj',
     etiquettes: etiquettesDe(db, s.id),
     etiquettesPropres: (
       db.prepare('SELECT tag FROM sons_tags_locaux WHERE son_id = ? AND univers_id = ? ORDER BY tag COLLATE NOCASE').all(s.id, l.univers) as {
@@ -232,7 +270,8 @@ function sonLu(db: Db, acteur: Acteur, universId: number, cle: string) {
   return { s, l, role };
 }
 
-export function lireSon(db: Db, acteur: Acteur, universId: number, cle: string): SonVue {
+export function lireSon(db: Db, appelant: Acteur, espace: Espace, cle: string): SonVue {
+  const { universId, acteur } = porteDe(db, appelant, espace);
   const { s, l } = sonLu(db, acteur, universId, cle);
   return vue(db, s, l);
 }
@@ -317,7 +356,8 @@ function etiquettesRetenues(etiquettes: Record<string, string[]>, filtres: Filtr
  * Every sound of the universe's library and of its system's, as the reader reads them, by name, narrowed by the
  * filters. The only search of the sounds (AD-63).
  */
-export function listerSons(db: Db, acteur: Acteur, universId: number, filtres: FiltresSons = {}): SonVue[] {
+export function listerSons(db: Db, appelant: Acteur, espace: Espace, filtres: FiltresSons = {}): SonVue[] {
+  const { universId, acteur } = porteDe(db, appelant, espace);
   const role = exigerRole(db, universId, acteur.compteId);
   const mj = role === 'mj' && !acteur.modeJoueur;
   const { propre, systeme } = bibliotheques(db, universId);
@@ -402,13 +442,14 @@ function typeValide(type: unknown): TypeSon {
  */
 export async function deposerSon(
   db: Db,
-  acteur: Acteur,
-  universId: number,
+  appelant: Acteur,
+  espace: Espace,
   flux: Readable | AsyncIterable<Buffer | Uint8Array>,
   nom: string,
   depot: DepotSon,
   racine: string = attachmentsDir,
 ): Promise<SonVue> {
+  const { universId, acteur } = porteDe(db, appelant, espace);
   exigerMJHorsModeJoueur(db, acteur, universId);
   const nomPropre = nomValide(nom);
   const type = typeValide(depot.type);
@@ -581,7 +622,8 @@ function ecrireCommun(db: Db, s: LigneSon, m: ModificationSon): void {
 }
 
 /** Rule 2, common part: a GM (outside player mode) of the universe that reads the sound. */
-export function modifierSon(db: Db, acteur: Acteur, universId: number, cle: string, m: ModificationSon): SonVue {
+export function modifierSon(db: Db, appelant: Acteur, espace: Espace, cle: string, m: ModificationSon): SonVue {
+  const { universId, acteur } = porteDe(db, appelant, espace);
   return ecrire(db, acteur.compteId, () => {
     const { s, l, role } = sonLu(db, acteur, universId, cle);
     if (role !== 'mj' || acteur.modeJoueur) throw refuse();
@@ -594,7 +636,8 @@ export function modifierSon(db: Db, acteur: Acteur, universId: number, cle: stri
 /** The library row of this very universe, required for a write of the library part: a system's sound is read-only here. */
 function ecritureBibliotheque(db: Db, acteur: Acteur, universId: number, cle: string) {
   const { s, l, role } = sonLu(db, acteur, universId, cle);
-  if (role !== 'mj' || acteur.modeJoueur || !l.propre) throw refuse();
+  if (role !== 'mj' || acteur.modeJoueur) throw refuse();
+  if (!l.propre) throw bibliothequeSysteme(); // a system's sound seen from a universe: its library part is the system's
   const propre = db.prepare('SELECT 1 FROM sons_bibliotheques WHERE son_id = ? AND univers_id = ?').get(s.id, universId);
   if (!propre) throw refuse();
   return { s, l };
@@ -610,7 +653,8 @@ export interface ModificationBibliotheque {
 }
 
 /** Rule 2, library part. No `version`: last write wins. */
-export function modifierBibliotheque(db: Db, acteur: Acteur, universId: number, cle: string, m: ModificationBibliotheque): SonVue {
+export function modifierBibliotheque(db: Db, appelant: Acteur, espace: Espace, cle: string, m: ModificationBibliotheque): SonVue {
+  const { universId, acteur } = porteDe(db, appelant, espace);
   if (m.visibilite !== undefined && m.visibilite !== 'joueurs' && m.visibilite !== 'mj') {
     throw invalide('Visibilité inconnue.', undefined, 'visibilite');
   }
@@ -727,13 +771,14 @@ async function remplacerOctets<V extends SonVue | SonGlobal>(
  */
 export function remplacerFichier(
   db: Db,
-  acteur: Acteur,
-  universId: number,
+  appelant: Acteur,
+  espace: Espace,
   cle: string,
   version: number,
   flux: Readable | AsyncIterable<Buffer | Uint8Array>,
   racine: string = attachmentsDir,
 ): Promise<ResultatRemplacement> {
+  const { universId, acteur } = porteDe(db, appelant, espace);
   return remplacerOctets(db, acteur.compteId, version, flux, racine, {
     lire: () => {
       const { s, l, role } = sonLu(db, acteur, universId, cle);
@@ -756,7 +801,8 @@ export class ErreurSonUtilise extends ErreurService {
  * of section ids the caller has read: the sections he reads that carry the sound are counted again here, and one
  * `vu` leaves out is a `conflit` `son_utilise` with their list. A sound with no readable entry goes without `vu`.
  */
-export function retirerDeBibliotheque(db: Db, acteur: Acteur, universId: number, cle: string, vu: readonly number[] = []): void {
+export function retirerDeBibliotheque(db: Db, appelant: Acteur, espace: Espace, cle: string, vu: readonly number[] = []): void {
+  const { universId, acteur } = porteDe(db, appelant, espace);
   ecrire(db, acteur.compteId, () => {
     const { s } = ecritureBibliotheque(db, acteur, universId, cle);
     const lues = utilisationsLues(db, acteur, universId, s.id);
@@ -1033,16 +1079,21 @@ export interface ResultatImport {
  */
 export function importerSon(
   db: Db,
-  acteur: Acteur,
-  universId: number,
+  appelant: Acteur,
+  espace: Espace,
   cle: string,
   options: { visibilite?: VisibiliteSon } = {},
 ): ResultatImport {
+  const { universId, acteur } = porteDe(db, appelant, espace);
   const visibilite = options.visibilite ?? 'mj';
   if (visibilite !== 'joueurs' && visibilite !== 'mj') throw invalide('Visibilité inconnue.', undefined, 'visibilite');
   return ecrire(db, acteur.compteId, () => {
     exigerMJHorsModeJoueur(db, acteur, universId);
     const s = sonGlobalLu(db, acteur.compteId, cle);
+    const { systeme } = bibliotheques(db, universId);
+    if (systeme !== null && db.prepare('SELECT 1 FROM sons_bibliotheques WHERE son_id = ? AND univers_id = ?').get(s.id, systeme)) {
+      throw bibliothequeSysteme(); // the system already holds it: the universe reads it, it does not import it
+    }
     const ici = db.prepare('SELECT visibilite FROM sons_bibliotheques WHERE son_id = ? AND univers_id = ?').get(s.id, universId) as
       | { visibilite: VisibiliteSon }
       | undefined;
@@ -1067,7 +1118,8 @@ export interface SonOuvert {
 }
 
 /** AD-sons-4: the file of a sound as the reader reads it; unknown, hidden and unread are the same `introuvable`. */
-export function ouvrirSon(db: Db, acteur: Acteur, universId: number, cle: string, racine: string = attachmentsDir): SonOuvert {
+export function ouvrirSon(db: Db, appelant: Acteur, espace: Espace, cle: string, racine: string = attachmentsDir): SonOuvert {
+  const { universId, acteur } = porteDe(db, appelant, espace);
   const { s } = sonLu(db, acteur, universId, cle);
   const o = db.prepare('SELECT empreinte, disque, taille, format FROM sons_octets WHERE id = ?').get(s.octets_id) as {
     empreinte: string;
@@ -1258,7 +1310,8 @@ export interface PageUtilisations {
 }
 
 /** « Utilisé dans » of a sound the reader reads: his readable sections only, 50 per page (`page` from 1). */
-export function utilisationsDeSon(db: Db, acteur: Acteur, universId: number, cle: string, page = 1): PageUtilisations {
+export function utilisationsDeSon(db: Db, appelant: Acteur, espace: Espace, cle: string, page = 1): PageUtilisations {
+  const { universId, acteur } = porteDe(db, appelant, espace);
   const { s } = sonLu(db, acteur, universId, cle);
   const p = Number.isInteger(page) && page >= 1 ? page : 1;
   const toutes = utilisationsLues(db, acteur, universId, s.id);
@@ -1325,6 +1378,15 @@ function preparerEntree(e: EntreeSonSaisie): EntreePreparee {
   };
 }
 
+function estEspaceSysteme(db: Db, universId: number): boolean {
+  return (db.prepare('SELECT espace_systeme_id AS e FROM univers WHERE id = ?').get(universId) as { e: number | null } | undefined)?.e != null;
+}
+
+/** Whether a library other than this one, that the account writes, holds the sound (a universe's, another system's). */
+function tenuAilleurs(db: Db, compteId: number, sonId: number, universId: number): boolean {
+  return bibliothequesEcritesQuiTiennent(db, compteId, sonId).some((b) => b.id !== universId);
+}
+
 /**
  * Replaces the whole list of a section (one transaction, no history line, no `version` check: last write wins, the
  * section's `version` and `modifie_le` do not move). GM outside player mode only. A sound the universe holds (own
@@ -1334,12 +1396,13 @@ function preparerEntree(e: EntreeSonSaisie): EntreePreparee {
  */
 export function poserSonsDeSection(
   db: Db,
-  acteur: Acteur,
-  universId: number,
+  appelant: Acteur,
+  espace: Espace,
   ficheId: number,
   sectionId: number,
   entrees: readonly EntreeSonSaisie[],
 ): EntreeSon[] {
+  const { universId, acteur } = porteDe(db, appelant, espace);
   const role = exigerRole(db, universId, acteur.compteId);
   const section = db
     .prepare('SELECT s.* FROM sections s JOIN fiches f ON f.id = s.fiche_id WHERE s.id = ? AND s.fiche_id = ? AND f.univers_id = ?')
@@ -1354,6 +1417,7 @@ export function poserSonsDeSection(
   const preparees = entrees.map(preparerEntree);
   return ecrire(db, acteur.compteId, () => {
     const lecteur: Lecteur = { acteur, universId, role };
+    const dansEspaceSysteme = estEspaceSysteme(db, universId);
     const gardes = new Map<string, number>(); // sounds already in the list that this GM no longer reads
     for (const e of db.prepare(ENTREES).all(sectionId) as LigneEntree[]) {
       if (e.son_id === null) continue;
@@ -1370,6 +1434,10 @@ export function poserSonsDeSection(
         .get(p.son, p.son) as LigneSon | undefined;
       if (!s) throw introuvable();
       if (ligneLue(db, acteur, universId, role, s.id)) return { sonId: s.id };
+      if (dansEspaceSysteme && gardes.get(s.cle) !== s.id && tenuAilleurs(db, acteur.compteId, s.id, universId)) {
+        // A system's section holds sounds of its library only: one of a universe or of another system is for the GM to import first.
+        throw invalide('Ce son n’est pas de la bibliothèque du système.', 'section_systeme', 'son');
+      }
       if (sonVisibleGlobalement(db, acteur.compteId, s.id)) {
         importerSon(db, acteur, universId, s.cle); // « GM only », no own tag, empty Notes
         return { sonId: s.id };
