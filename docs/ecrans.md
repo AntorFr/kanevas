@@ -5746,9 +5746,11 @@ The mockups fix the **structure**, not the look; they are in `docs/maquettes/nav
 | **object** | the documents' top bar, no tree, one thing and its actions | none yet (B-164) |
 | **broadcast** | nothing | E-30 |
 
-The player bar of `kanevas-sons` (E-33) stays at the foot of every frame but broadcast; the banners (lost connection, Player mode) stay under the top bar, and over a surface they sit under the pill.
+**« Retour à … »** (B-168) is the top bar's control after « Ouvrir la fiche » (before the search); it exists on documents and object frames only, never on a surface. The player bar of `kanevas-sons` (E-33) stays at the foot of every frame but broadcast; the banners (lost connection, Player mode) stay under the top bar, and over a surface they sit under the pill.
 
 ### Every current screen: its nature and the menu line that leads to it
+
+(`main` already gives two screens the same number: **E-23** is both the system map and « My API tokens », **E-24** both the generator settings and the History; the table names them by title.)
 
 | Screen | Nature | Reached by (menu line, then…) |
 |---|---|---|
@@ -5796,7 +5798,7 @@ truncated with « … » and a tooltip, 100 universes scroll in their own list.
 | GM | tools and functions of its role | sheet with its GM blocks (outside Player mode) | tools and sheets | Mode toggle shown |
 | GM in Player mode | exactly a player's | as a player | as a player | toggle shown |
 | Player | the tools she may use; « Changer d'univers », account | readable sheets, no GM block | readable | no toggle |
-| Instance admin with no role in the universe | no universe frame (E-5 outside) | — | — | — |
+| Instance admin with no role in the universe | the **outside** frame, as today, on every universe address (including the old `?type=mj` / `?type=outils` ones: Administration reaches those screens in its own frame, E-5) | — | — | — |
 | Instance admin and member | the instance block in addition | as its role | as its role | as its role |
 
 ### Phone and tablet

@@ -1835,7 +1835,7 @@ Prior art: `origin/epic/kanevas-navigation` (2026-12-09, mockups only, no card i
   (« Cartes » gallery, « Médiathèque », « Membres », « Paramètres »…) show the top bar and no tree.
 - **B-163** — **Surface**: the whole viewport belongs to the surface. Top left, a **floating pill** holding the top bar's content (the universe ▾ · the tool · the search); top right, **the tool's commands**
   (and, for a GM, the Mode MJ / Mode Joueur toggle, the assistant button); the tool's panels **float above** the surface and never push it. Nothing else is drawn: no breadcrumb, no sidebar, no margin.
-- **B-164** — **Object**: the same top bar as documents, **no tree**; the page is one thing and its actions. The frame is delivered and registrable; no existing screen is an object today (the ship's board sheet and the
+- **B-164** — **Object**: the same top bar as documents, **no tree**; the page is one thing and its actions. The frame is delivered and registrable (its proof is the registration test of AD-navigation-univers-1, no journey: no account uses it yet); no existing screen is an object today (the ship's board sheet and the
   character's play sheet are not built: out of scope).
 - **B-165** — **Broadcast**: the table display (E-30) has **no navigation, no pill, no assistant**, exactly as today.
 - **B-166** — **Quick opening**: the `/` key (outside a field, as today) and a **button** (always present: a tablet has no keyboard) open a search that leads to **a tool or a sheet**, from every screen of
@@ -1843,11 +1843,11 @@ Prior art: `origin/epic/kanevas-navigation` (2026-12-09, mockups only, no card i
   **beside** (B-167) and a tool navigates. A last line, « Chercher "…" dans tout l'univers », leads to the full search E-17, which stays as it is.
 - **B-167** — **Annex consultation**: on a surface, clicking an element that has a readable sheet (a system or a body of the galaxy, a token, a pin on a map) opens that sheet **in a panel**, without leaving the surface;
   links inside the sheet navigate **within the panel** (with a back arrow of its own); « Ouvrir la fiche » leads to the whole sheet (E-9). An element with no readable sheet does what it does today.
-- **B-168** — **Return**: after « Ouvrir la fiche » from a panel (or a sheet opened from the quick opening), a visible **« Retour à … »** control — and the browser's back — bring back **the surface the account came from,
+- **B-168** — **Return**: after « Ouvrir la fiche » from a panel (E-43, opened by a click or by the quick opening on a surface or an object), a visible **« Retour à … »** control in the top bar of the whole sheet — and the browser's back — bring back **the surface the account came from,
   in the state it was left** (view position and zoom, selection, mode, open panels). Content is never kept for that, only the view's state. It works with no keyboard and no swipe gesture (the iPad app wraps the page
   with none, `kanevas-ios`).
 - **B-169** — **Prepare / play**: a tool with two uses switches **on the spot**, from one control, and names its two modes: the battle map « Préparer » / « Jouer » (E-28, E-29), the galaxy and system maps
-  « Éditer » / « Explorer » (E-21, E-23; the GM; a player has the second only), the maps of E-11 « Éditer » / « Voir » (the words are the tool's, fixed by its tranche). The mode is part of the view's state (B-168). The ship designer has one mode today; the second
+  « Éditer » / « Explorer » (E-21, E-23; the GM; a player has the second only), the maps of E-11 « Éditer » / « Voir » (names decided here). The mode is part of the view's state (B-168). The ship designer has one mode today; the second
   (« À bord », the board sheet) comes with the object frame's first user.
 - **B-170** — **Nothing is lost**: every entry the sidebar had (and the account menu, and the universe selector's links) is reachable from the menu, from the knowledge base's tree or from the screen it opened (cross-check in
   `docs/ecrans.md`, « Navigation by the universe menu »); **no address changes** (shareable links, `[[…]]` links and bookmarks still work) and **every tool and every sheet
@@ -1870,6 +1870,7 @@ Antor, GM, is reading a faction's sheet in the knowledge base and wants the gala
 
 - **Step 1** — Antor clicks the universe's name in the top bar (E-42): the menu opens, with the tools on the left (« Base de connaissance » current), the rare functions on the right.
 - **Step 2** *(the strong moment)* — He picks « Cartes »; the gallery opens (documents frame, no tree); he opens the galaxy: the screen is now a surface, the pill top left says « Univers ▾ · Cartes ».
+- **Step 2 bis** — The assistant's button is the last control of the bar on the gallery and the last of the commands on the galaxy: the same place on every screen of a nature (B-171).
 - **Step 3** — Léa's menu holds the tools her role has: « Base de connaissance », « Cartes », « Concepteur de vaisseaux »; no « Membres », no « Paramètres », no « Historique ». Same menu, fewer lines.
 - **Failure paths.** A tool disabled meanwhile: its address answers « Page introuvable. » as today, the menu no longer lists it; menu load failing: the tools of the registry still show, the universes list says « Impossible de charger vos univers. » with « Réessayer ».
 
@@ -1892,7 +1893,7 @@ Antor plays on the battle map. A player asks about an NPC.
 ### P-46 — Work in a surface and change mode (the GM, a player)
 
 - **Step 1** — On the battle map editor the whole screen is the map; the pill holds the universe, « Cartes » and the search; the tool's commands sit top right, with the mode control « Préparer | Jouer ».
-- **Step 2** *(the strong moment)* — « Jouer » switches on the spot: the commands change, the panels float over the map, the view does not jump.
+- **Step 2** *(the strong moment)* — « Jouer » switches on the spot: the commands change, the panels float over the map, the view does not jump. The galaxy and the system map do the same with « Éditer | Explorer », the maps of E-11 with « Éditer | Voir » (names decided here, B-169).
 - **Step 3** — The table display, opened on a second screen, shows nothing but the map (E-30).
 - **Failure paths.** A player has no « Préparer »; a map hidden from her answers « Page introuvable. ».
 
@@ -1905,9 +1906,15 @@ Antor plays on the battle map. A player asks about an NPC.
 
 ### P-48 — Reach a rare function and the account (a GM, an administrator)
 
-- **Step 1** — From the menu's right side the GM opens « Membres et paramètres » (« Membres », « Paramètres », « Accès par API ») or « Historique »; the screen opens in the documents frame.
+- **Step 1** — From the menu's right side the GM opens « Membres », « Paramètres », « Accès par API » or « Historique »; the screen opens in the documents frame.
 - **Step 2** — The administrator sees the instance block: « Banque de sons », « Systèmes de jeu », « Administration ».
 - **Step 3** — The account block: theme, « Mes jetons d'API », « Se déconnecter »; outside a universe the account is at the top right as before.
+
+### P-49 — Work in several tabs, and receive a tool that did not exist (a GM; the product)
+
+- **Step 1** — Antor opens the galaxy in one tab and the knowledge base in another: each tool and each sheet has its own address, the menu is the same in both (B-170).
+- **Step 2** *(the strong moment)* — A later epic registers a tool (a line, a nature, its modes): it shows in the menu's left column and in the quick opening, with no edit of the shell (B-161, B-173, B-174); the sounds' player bar stays at the foot of every frame.
+- **Failure paths.** A tool registered with no screen answering its address: absent from the menu (B-158).
 
 ### Out of scope of `kanevas-navigation-univers`
 
