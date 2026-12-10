@@ -23,6 +23,7 @@ import multipart from '@fastify/multipart';
 import { registerErreurs } from './erreurs.js';
 import { registerCartesRoutes } from './cartes.js';
 import { registerSonsRoutes } from './sons.js';
+import { registerInstanceSonsRoutes } from './instance-sons.js';
 import { GROUPE_ADMIN, registerInstanceRoutes } from './instance.js';
 import { registerFichesRoutes } from './fiches.js';
 import { registerFichiersRoutes } from './fichiers.js';
@@ -180,6 +181,7 @@ export async function registerSessionRoutes(app: FastifyInstance) {
     registerGuardedRoutes(garde);
     registerUniversRoutes(garde);
     registerInstanceRoutes(garde);
+    registerInstanceSonsRoutes(garde);
     registerFichesRoutes(garde);
     registerFichiersRoutes(garde);
     registerSystemesRoutes(garde);

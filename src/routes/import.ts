@@ -52,7 +52,7 @@ declare module 'fastify' {
   }
   interface FastifyRequest {
     /** The verified API token of the import scope; never set elsewhere. */
-    jeton: JetonRequete | JetonSysteme | null;
+    jeton: JetonRequete | JetonSysteme | Jeton | null;
   }
 }
 
@@ -144,6 +144,7 @@ export async function registerImportRoutes(app: FastifyInstance) {
       if (!request.is404 && request.routeOptions.config?.portee === 'instance') {
         const admin = jeton.tous && jeton.niveauTous === 'administrateur' && estAdministrateurJeton(app.db, jeton.compteId, app.horloge());
         if (!admin) return reply.code(403).send({ message: 'Niveau insuffisant.', code: 'niveau_insuffisant' });
+        request.jeton = jeton;
         return;
       }
       // The universe of the address (AD-jetons-1): a key or an id; unknown, out of the token's reach or without
