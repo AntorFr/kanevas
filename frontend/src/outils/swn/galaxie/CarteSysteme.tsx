@@ -72,6 +72,8 @@ interface Props {
   surEchap?: () => boolean;
   /** Height (px) the page keeps under the map for its bottom bar: the map takes the window less this. */
   reserveBas?: number;
+  /** Bottom bar of the map (E-23), laid over it above the checkboxes, bottom left. */
+  barreBas?: ReactNode;
 }
 
 /** Under this width (px) of the sky, the labels of the elements show on selection only when the map holds more than `ELEMENTS_ETIQUETES`. */
@@ -95,7 +97,7 @@ export default function CarteSysteme(props: Props | PropsPortrait) {
   return 'portrait' in props ? <CartePortrait {...props} /> : <CarteSystemeComplete {...props} />;
 }
 
-function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, children, surEchap, reserveBas = 0 }: Props) {
+function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, children, surEchap, reserveBas = 0, barreBas }: Props) {
   const racine = useRef<HTMLDivElement>(null);
   const cadre = useRef<HTMLDivElement>(null);
   const plein = usePleinEcran();
@@ -814,9 +816,12 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
           />
         )}
         basGauche={(
-          <div className="cs-cases">
-            <Case etiquette="orbites" checked={orbites} onChange={(e) => setOrbites(e.target.checked)} />
-            <Case etiquette="heures" checked={heures} onChange={(e) => setHeures(e.target.checked)} />
+          <div className="cs-bas-pile">
+            <div className="cs-cases">
+              <Case etiquette="orbites" checked={orbites} onChange={(e) => setOrbites(e.target.checked)} />
+              <Case etiquette="heures" checked={heures} onChange={(e) => setHeures(e.target.checked)} />
+            </div>
+            {barreBas}
           </div>
         )}
         bas={echecGeste ? (

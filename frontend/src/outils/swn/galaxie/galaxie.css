@@ -140,8 +140,9 @@
 /* E-23, text version (docs/maquettes/e23-liste-corps.html). */
 .gx-systeme-page { display: flex; flex-direction: column; gap: var(--e-3); }
 .gx-systeme-page section h2 { margin: 0 0 var(--e-2); font-size: var(--t-16); }
-.gx-barre-bas { display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; box-sizing: border-box; height: 64px; }
+.gx-barre-bas { display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; }
 .gx-barre-bas .bouton { min-height: 44px; display: inline-flex; align-items: center; }
+.cs-bas-pile { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); }
 .gx-systeme-page .etat { border: 1px dashed var(--bord-fort); border-radius: 10px; padding: 18px; text-align: center; color: var(--texte-2); }
 .gx-systeme-page .etat h2 { margin: 0; font-size: inherit; font-weight: 400; color: var(--texte-2); }
 .gx-lignes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--bord); border-radius: var(--rayon-panneau); background: var(--surface); }
@@ -300,7 +301,7 @@
 .gx-route-duree { color: var(--texte-2); }
 
 /* E-23, the card of a jump point (B-119): floating over the sky, above the controls' row; a sheet on a phone. */
-.cs-saut { position: absolute; right: 8px; bottom: 56px; z-index: 6; width: min(260px, calc(100% - 16px)); max-height: calc(100% - 72px); overflow-y: auto; box-sizing: border-box;
+.cs-saut { position: absolute; right: 8px; bottom: 112px; z-index: 6; width: min(260px, calc(100% - 16px)); max-height: calc(100% - 128px); overflow-y: auto; box-sizing: border-box;
   display: grid; gap: var(--e-2); padding: var(--e-3); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-panneau); color: var(--texte); }
 .cs-saut h2 { margin: 0; font-size: var(--t-16); overflow-wrap: anywhere; }
 .cs-saut-vide { margin: 0; }
