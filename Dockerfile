@@ -21,7 +21,7 @@ COPY scripts/rust-wasm.sh ./scripts/rust-wasm.sh
 
 RUN bash scripts/rust-wasm.sh
 
-FROM node:20-bookworm-slim AS deps
+FROM node:20-trixie-slim AS deps
 
 WORKDIR /app
 
@@ -46,7 +46,19 @@ COPY --from=wasm /app/rust/pkg ./rust/pkg
 
 RUN npm run build
 
-FROM node:20-bookworm-slim AS runtime
+# Web archive stage (AD-web-publie-4): the built page and the stub's server, exported by the release job.
+# Not an ancestor of the runtime stage: the image is unchanged.
+FROM build AS web-assemblage
+
+ARG APP_VERSION=0.0.0-dev
+
+RUN node scripts/assembler-web.mjs /web "${APP_VERSION}"
+
+FROM scratch AS web
+
+COPY --from=web-assemblage /web/ /
+
+FROM node:20-trixie-slim AS runtime
 
 WORKDIR /app
 
@@ -62,8 +74,16 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates openssl \
   && rm -rf /var/lib/apt/lists/*
 
+# Sound measures (AD-sons-3): ffmpeg, pinned (trixie package); `ffprobe` comes from the same package.
+ARG FFMPEG_VERSION=7:7.1.6-0+deb13u1
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ffmpeg=${FFMPEG_VERSION} \
+  && rm -rf /var/lib/apt/lists/* \
+  && ffmpeg -version \
+  && ffprobe -version
+
 # The image engine (AD-50, AD-90): the `codex` executable, pinned. Its credentials are not in the image
-# (`auth.json` is put in CODEX_HOME on the volume by the operator).
+# (`auth.json` is written in CODEX_HOME on the volume by the connection from administration, or put there by the operator).
 ARG CODEX_VERSION=0.162.0
 RUN npm install -g @openai/codex@${CODEX_VERSION} \
   && npm cache clean --force \

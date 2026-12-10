@@ -498,10 +498,15 @@ describe('bibliothèque et direction — monde semé', () => {
     await bouton.click();
     const champ = antor.getByRole('complementary', { name: /Kanevas — assistant/ }).getByRole('textbox', { name: 'Demander à Kanevas' });
     await champ.waitFor();
-    assert.equal(
-      await champ.inputValue(),
-      texte.trim() === '' ? 'Propose une direction artistique pour cet univers.' : 'Améliore la direction artistique en gardant son esprit.',
-    );
+    const demande = texte.trim() === '' ? 'Propose une direction artistique pour cet univers.' : 'Améliore la direction artistique en gardant son esprit.';
+    // The panel lives in its own React root: the prefilled request lands after the field is visible.
+    // Wait for the value (DOM polling, no sleep) before reading it.
+    const poignee = await champ.elementHandle();
+    await poignee!.ownerFrame().then((f: Any) => f.waitForFunction(
+      ([el, v]: [HTMLInputElement, string]) => el.value === v,
+      [poignee, demande],
+    ));
+    assert.equal(await champ.inputValue(), demande);
   });
 
   // ---------------------------------------------------------------- droits de l'API

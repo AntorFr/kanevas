@@ -83,7 +83,7 @@ async function monter() {
   const bloc = (h: Record<string, string>, ficheId: number) =>
     app.inject({ method: 'GET', url: `/api/univers/${u.id}/fiches/${ficheId}/cartes`, headers: h });
   const reglage = (h: Record<string, string>, mo: unknown) =>
-    app.inject({ method: 'PUT', url: '/api/instance/reglages', headers: h, payload: { fondCarteMaxMo: mo } as Any });
+    app.inject({ method: 'PUT', url: '/api/instance/reglages', headers: h, payload: { fichiersMaxMo: mo } as Any });
   const nbCartes = () => (app.db.prepare('SELECT COUNT(*) n FROM cartes').get() as { n: number }).n;
   return { app, u, auth, base, antor, lea, admin, lot, clore, putCarte, lire, ficheApi, carte, bloc, reglage, nbCartes };
 }
@@ -397,7 +397,7 @@ test('B-88 : supprimer la fiche détache la carte, qui reste', async () => {
 
 test('B-89 / critère : 76 Mo au-dessus du plafond par défaut (75) → 413 fond_trop_lourd avec la limite, rien d’écrit ; l’admin relève à 80, le même envoi passe', async () => {
   const m = await monter();
-  assert.deepEqual((await m.app.inject({ method: 'GET', url: '/api/instance/reglages', headers: m.admin })).json(), { fondCarteMaxMo: 75 });
+  assert.deepEqual((await m.app.inject({ method: 'GET', url: '/api/instance/reglages', headers: m.admin })).json(), { fichiersMaxMo: 75 });
   const fond = gros(76);
   const r = await m.putCarte('c', { titre: 'Grosse' }, fond);
   assert.equal(r.statusCode, 413, r.body);
@@ -406,7 +406,7 @@ test('B-89 / critère : 76 Mo au-dessus du plafond par défaut (75) → 413 fond
   assert.equal(m.nbCartes(), 0);
   const relev = await m.reglage(m.admin, 80);
   assert.equal(relev.statusCode, 200, relev.body);
-  assert.deepEqual((await m.app.inject({ method: 'GET', url: '/api/instance/reglages', headers: m.admin })).json(), { fondCarteMaxMo: 80 });
+  assert.deepEqual((await m.app.inject({ method: 'GET', url: '/api/instance/reglages', headers: m.admin })).json(), { fichiersMaxMo: 80 });
   const r2 = await m.putCarte('c', { titre: 'Grosse' }, fond);
   assert.equal(r2.statusCode, 200, r2.body);
   assert.equal((await m.lire())[0].sha256Fond, sha(fond));
@@ -439,9 +439,9 @@ test('B-89 le plafond est appliqué à l’écran (route du fond d’E-11) comme
   assert.equal((await m.lire())[0].sha256Fond, sha(deux));
 });
 
-test('B-89 bords : 1 et 500 acceptés, 0, 501, texte et vide refusés 400 champ fondCarteMaxMo, la valeur ne bouge pas', async () => {
+test('B-89 bords : 1 et 500 acceptés, 0, 501, texte et vide refusés 400 champ fichiersMaxMo, la valeur ne bouge pas', async () => {
   const m = await monter();
-  const lireMo = async () => (await m.app.inject({ method: 'GET', url: '/api/instance/reglages', headers: m.admin })).json().fondCarteMaxMo;
+  const lireMo = async () => (await m.app.inject({ method: 'GET', url: '/api/instance/reglages', headers: m.admin })).json().fichiersMaxMo;
   assert.equal((await m.reglage(m.admin, 500)).statusCode, 200);
   assert.equal(await lireMo(), 500);
   assert.equal((await m.reglage(m.admin, 1)).statusCode, 200);
@@ -449,7 +449,7 @@ test('B-89 bords : 1 et 500 acceptés, 0, 501, texte et vide refusés 400 champ 
   for (const mauvais of [0, 501, -5, 'abc', null, 2.5]) {
     const r = await m.reglage(m.admin, mauvais);
     assert.equal(r.statusCode, 400, `${JSON.stringify(mauvais)} : ${r.body}`);
-    assert.equal(r.json().champ, 'fondCarteMaxMo');
+    assert.equal(r.json().champ, 'fichiersMaxMo');
     assert.equal(await lireMo(), 1);
   }
 });
@@ -460,7 +460,7 @@ test('B-89 exclusion : seul l’admin d’instance lit ou change le plafond (le 
     assert.equal((await m.app.inject({ method: 'GET', url: '/api/instance/reglages', headers: h })).statusCode, 404);
     assert.equal((await m.reglage(h, 500)).statusCode, 404);
   }
-  assert.deepEqual((await m.app.inject({ method: 'GET', url: '/api/instance/reglages', headers: m.admin })).json(), { fondCarteMaxMo: 75 });
+  assert.deepEqual((await m.app.inject({ method: 'GET', url: '/api/instance/reglages', headers: m.admin })).json(), { fichiersMaxMo: 75 });
 });
 
 test('B-89 : baisser le plafond ne retire pas un fond déjà posé (« les fonds déjà posés restent »)', async () => {

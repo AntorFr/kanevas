@@ -89,12 +89,14 @@ export function supprimerFichier(fichier: string, racine: string = attachmentsDi
 export async function lireFichier(
   fichier: string,
   racine: string = attachmentsDir,
+  /** Bytes `debut..fin` (both included) only; `taille` stays the whole file's. */
+  plage?: { debut: number; fin: number },
 ): Promise<{ flux: Readable; taille: number } | null> {
   if (!NOM_FICHIER.test(fichier)) return null;
   const chemin = join(racine, fichier);
   try {
     const s = await stat(chemin);
-    return { flux: createReadStream(chemin), taille: s.size };
+    return { flux: createReadStream(chemin, plage ? { start: plage.debut, end: plage.fin } : undefined), taille: s.size };
   } catch {
     return null;
   }
