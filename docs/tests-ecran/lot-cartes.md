@@ -692,6 +692,7 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/carte-systeme-saut-ecran.test.ts` | `Échap ne ferme que la carte : elle ne quitte pas le plein écran` | affichage | — | gardé |
 | `src/e2e/carte-systeme-saut-ecran.test.ts` | `« Autre système… » ouvre la recherche au-dessus de la carte ; un résultat ouvre sa carte ; Échap ferme et rend le focus au bouton` | affichage | — | gardé |
 | `src/e2e/carte-systeme-saut-ecran.test.ts` | `la recherche ne propose que des systèmes lisibles (jamais le voisin privé)` | affichage | — | gardé |
+| `src/e2e/carte-systeme-saut-ecran.test.ts` | `la carte du saut ne recouvre ni une flèche, ni l’étiquette d’une flèche, ni le zoom, quelle que soit la flèche ouverte` | affichage | — | gardé |
 | `src/e2e/galaxie-apercu-resume-ecran.test.ts` | `Léa : le panneau d’un astre lié porte « Résumé » et « Lire la fiche », sans texte du MJ ni description` | affichage | — | gardé |
 | `src/e2e/galaxie-apercu-resume-ecran.test.ts` | `Léa : un astre sans fiche n’a ni « Résumé », ni description, ni lien` | affichage | — | gardé |
 | `src/e2e/galaxie-apercu-resume-ecran.test.ts` | `Antor (MJ) : l’astre lié montre le résumé ; l’astre sans fiche montre sa description` | affichage | — | gardé |
@@ -717,6 +718,7 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/galaxie-retour-vue-ecran.test.ts` | `captures 390 px, thème light : le retour montre la barre et la sélection` | affichage | — | gardé |
 | `src/e2e/galaxie-retour-vue-ecran.test.ts` | `captures 390 px, thème dark : le retour montre la barre et la sélection` | affichage | — | gardé |
 | `src/e2e/galaxie-retour-vue-ecran.test.ts` | `captures 1280 px, thème light : le retour montre la barre et la sélection` | affichage | — | gardé |
+| `src/e2e/galaxie-retour-vue-ecran.test.ts` | `la barre est dans la carte et visible sans défilement (1280×900, 390×844), sans recouvrir la carte de saut ni la recherche` | affichage | — | gardé |
 | `src/e2e/galaxie-voisins-definis-ecran.test.ts` | `une étoile tirée liste ses systèmes définis par distance puis nom, « Nom · N cases » ; un clic sur l’un le sélectionne` | affichage | — | gardé |
 | `src/e2e/galaxie-voisins-definis-ecran.test.ts` | `un système défini sélectionné n’a pas la liste (elle est celle d’une étoile tirée)` | affichage | — | gardé |
 | `src/e2e/galaxie-voisins-definis-ecran.test.ts` | `exclusion : un système caché au joueur n’est pas dans sa liste ; le MJ le lit` | affichage | — | gardé |
