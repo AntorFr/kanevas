@@ -112,6 +112,29 @@ p.n{margin:0 16px 8px;color:var(--texte-2);font-size:12.5px;max-width:900px}
 .sheet:before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--bord-fort);margin:0 auto 10px}
 .pillm{display:flex;gap:6px;align-items:center;background:var(--mj-fond);color:var(--mj);border-radius:999px;padding:3px 9px;font-size:11.5px}
 .ln i::before{content:"▤";display:grid;place-items:center;height:100%;font-size:11px;color:var(--accent-texte);font-style:normal}.menu .r .ln i::before{font-size:9px}.ln span b{white-space:nowrap}
+/* ---------- Largeurs réelles : 834 px (iPad) et 390 px (téléphone), seuils de la charte (760, 480) ---------- */
+.seg,.seg span{white-space:nowrap}.u .nm{overflow:hidden;text-overflow:ellipsis}.arbre,.more{display:none}
+.fr.ph{width:min(390px,calc(100vw - 32px))}.fr.tab{width:min(834px,calc(100vw - 32px))}
+@media (max-width:900px){
+  .bar{gap:8px;padding:0 10px}.srch{min-width:0}.srch kbd{display:none}.seg span{padding:6px 8px}
+  .pill .tool .g{display:none}.cmd .seg.mj{display:none}.cmd .x{display:none}.cmd .more{display:inline-flex}
+  .u .nm{max-width:150px}
+}
+@media (max-width:760px){
+  .tree{display:none}.arbre{display:inline-flex}.ar{display:none}.menu{grid-template-columns:1fr}.menu>div+div{border-left:0;border-top:1px solid var(--bord)}
+  .col{padding:18px 16px}.cmd .seg.mj{display:none}
+}
+@media (max-width:480px){
+  .bar .seg.mj,.cmd .more,.cmd .btn:not(.ia):not(.more),.srch .lbl{display:none}.cmd .seg:not(.mj){display:inline-flex}
+  .u .nm{max-width:104px}.pill .u .nm{display:none}.srch{padding:5px 9px}.pill{gap:6px}
+  .fr .bar .tool{overflow:hidden;text-overflow:ellipsis}
+}
+.bar .tool{min-width:0;overflow:hidden;text-overflow:ellipsis}.bar .seg,.bar .btn,.bar .u{flex:none}
+@media (max-width:480px){
+  .bar .u .nm{display:none}.pan.pal{left:10px!important;margin-left:0!important;width:calc(100% - 20px)!important}
+  .rt{font-size:0}.rt::after{content:"Retour";font-size:14px}
+}
+@media (max-width:760px){.fr:has(>.menu){height:auto!important;min-height:560px}.fr>.menu{position:relative;top:auto;left:auto;margin:8px;width:auto}}
 </style></head><body>
 <h2>Téléphone (390 px) — le menu sur tout l’écran, une colonne ; une surface avec sa feuille du bas</h2><p class="n">Les cibles font 44 px, rien ne demande un survol. À droite : une surface, la pastille réduite au sceau et à l’outil, les commandes dans un menu, la fiche en feuille.</p>
 <div style="display:flex;gap:16px;flex-wrap:wrap;margin:0 16px"><div class="fr ph" style="margin:0"><div class="bar"><span class="u"><i class="seal"></i>Marches ▾</span><span class="tool"><b>Base</b></span><span class="ar"></span><span class="btn">⌕</span></div>
@@ -122,5 +145,5 @@ p.n{margin:0 16px 8px;color:var(--texte-2);font-size:12.5px;max-width:900px}
 <div class="fr ph" style="margin:0"><div class="map"></div><i class="hex" style="left:140px;top:240px"></i><div class="pill" style="top:calc(10px + 44px)"><span class="seal"></span><span class="tool"><b>Cartes</b></span><span class="btn" style="min-height:32px;border-radius:999px">⌕</span></div><div class="cmd" style="top:54px"><span class="btn">Commandes ▾</span><span class="btn ia">✦</span></div>
 <div class="sheet" style="height:300px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="color:var(--texte)">Vael, système</b><span class="btn" style="margin-left:auto;min-height:44px">✕</span></div>Trois planètes habitables, un chantier orbital abandonné.<br><span class="btn p" style="margin-top:12px;min-height:44px">Ouvrir la fiche</span></div></div></div>
 <h2>iPad (834 px, page bord à bord) — le cadre du bureau, marges de zone sûre, cibles de 44 px, le menu sur deux colonnes</h2>
-<div class="fr tab"><div class="map"></div><i class="hex" style="left:300px;top:200px"></i><div class="pill"><span class="u" style="border:0;background:none"><i class="seal"></i>Les Marches d’Ambre ▾</span><span class="tool">· <b>Cartes</b></span><span class="btn" style="min-height:44px">⌕</span></div><div class="cmd"><span class="seg"><span>Éditer</span><span class="on">Explorer</span></span><span class="btn" style="min-height:44px">Commandes ▾</span><span class="btn ia" style="min-height:44px">✦</span></div></div>
+<div class="fr tab"><div class="map"></div><i class="hex" style="left:300px;top:200px"></i><div class="pill"><span class="u" style="border:0;background:none"><i class="seal"></i><span class="nm">Les Marches d’Ambre</span> ▾</span><span class="tool">· <b>Cartes</b></span><span class="btn" style="min-height:44px">⌕</span></div><div class="cmd"><span class="seg"><span>Éditer</span><span class="on">Explorer</span></span><span class="btn" style="min-height:44px">Commandes ▾</span><span class="btn ia" style="min-height:44px">✦</span></div></div>
 <script>if(/theme=clair/.test(location.search))document.documentElement.setAttribute("data-theme","light")</script></body></html>

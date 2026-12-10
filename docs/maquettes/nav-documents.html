@@ -112,11 +112,34 @@ p.n{margin:0 16px 8px;color:var(--texte-2);font-size:12.5px;max-width:900px}
 .sheet:before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--bord-fort);margin:0 auto 10px}
 .pillm{display:flex;gap:6px;align-items:center;background:var(--mj-fond);color:var(--mj);border-radius:999px;padding:3px 9px;font-size:11.5px}
 .ln i::before{content:"▤";display:grid;place-items:center;height:100%;font-size:11px;color:var(--accent-texte);font-style:normal}.menu .r .ln i::before{font-size:9px}.ln span b{white-space:nowrap}
+/* ---------- Largeurs réelles : 834 px (iPad) et 390 px (téléphone), seuils de la charte (760, 480) ---------- */
+.seg,.seg span{white-space:nowrap}.u .nm{overflow:hidden;text-overflow:ellipsis}.arbre,.more{display:none}
+.fr.ph{width:min(390px,calc(100vw - 32px))}.fr.tab{width:min(834px,calc(100vw - 32px))}
+@media (max-width:900px){
+  .bar{gap:8px;padding:0 10px}.srch{min-width:0}.srch kbd{display:none}.seg span{padding:6px 8px}
+  .pill .tool .g{display:none}.cmd .seg.mj{display:none}.cmd .x{display:none}.cmd .more{display:inline-flex}
+  .u .nm{max-width:150px}
+}
+@media (max-width:760px){
+  .tree{display:none}.arbre{display:inline-flex}.ar{display:none}.menu{grid-template-columns:1fr}.menu>div+div{border-left:0;border-top:1px solid var(--bord)}
+  .col{padding:18px 16px}.cmd .seg.mj{display:none}
+}
+@media (max-width:480px){
+  .bar .seg.mj,.cmd .more,.cmd .btn:not(.ia):not(.more),.srch .lbl{display:none}.cmd .seg:not(.mj){display:inline-flex}
+  .u .nm{max-width:104px}.pill .u .nm{display:none}.srch{padding:5px 9px}.pill{gap:6px}
+  .fr .bar .tool{overflow:hidden;text-overflow:ellipsis}
+}
+.bar .tool{min-width:0;overflow:hidden;text-overflow:ellipsis}.bar .seg,.bar .btn,.bar .u{flex:none}
+@media (max-width:480px){
+  .bar .u .nm{display:none}.pan.pal{left:10px!important;margin-left:0!important;width:calc(100% - 20px)!important}
+  .rt{font-size:0}.rt::after{content:"Retour";font-size:14px}
+}
+@media (max-width:760px){.fr:has(>.menu){height:auto!important;min-height:560px}.fr>.menu{position:relative;top:auto;left:auto;margin:8px;width:auto}}
 </style></head><body>
 <h2>Documents — la base de connaissance (E-3, E-8, E-9, E-13, E-17)</h2><p class="n">Barre du haut : l’univers ▾ · l’outil · le fil d’Ariane · la recherche ; l’arbre de la base de connaissance à gauche ; la colonne de lecture. Le bouton ✦ (assistant) est le dernier de la barre.</p>
-<div class="fr"><div class="bar"><span class="u"><i class="seal"></i>Les Marches d’Ambre ▾</span><span class="tool">· <b>Base de connaissance</b></span><span class="ar">Personnages › Maëlys de Vaux</span><span class="srch">⌕ Rechercher<kbd>/</kbd></span><span class="seg mj"><span class="on">Mode MJ</span><span>Mode Joueur</span></span><span class="btn ia">✦</span></div><div class="row"><div class="tree"><div>Vue d’ensemble</div><div>Comptes-rendus</div><small>Aventures</small><div>La Chute de Vael</div><small>Fiches</small><div class="cur">Personnages</div><div>Lieux</div><div>Factions</div><div>Objets</div><div>Événements</div></div><div class="col"><h1>Maëlys de Vaux</h1><p>Capitaine de la <i>Lanterne</i>. Elle connaît la route des Marches mieux que quiconque et ne la vend à personne.</p><p>Relations · Mentionnée dans · Pièces jointes</p></div></div></div>
+<div class="fr"><div class="bar"><span class="btn arbre">☰</span><span class="u"><i class="seal"></i><span class="nm">Les Marches d’Ambre</span> ▾</span><span class="tool">· <b>Base de connaissance</b></span><span class="ar">Personnages › Maëlys de Vaux</span><span class="srch">⌕ <span class="lbl">Rechercher</span><kbd>/</kbd></span><span class="seg mj"><span class="on">Mode MJ</span><span>Mode Joueur</span></span><span class="btn ia">✦</span></div><div class="row"><div class="tree"><div>Vue d’ensemble</div><div>Comptes-rendus</div><small>Aventures</small><div>La Chute de Vael</div><small>Fiches</small><div class="cur">Personnages</div><div>Lieux</div><div>Factions</div><div>Objets</div><div>Événements</div></div><div class="col"><h1>Maëlys de Vaux</h1><p>Capitaine de la <i>Lanterne</i>. Elle connaît la route des Marches mieux que quiconque et ne la vend à personne.</p><p>Relations · Mentionnée dans · Pièces jointes</p></div></div></div>
 <h2>Documents sans arbre — un autre outil (« Cartes », E-10)</h2><p class="n">Même barre, pas d’arbre : l’arbre est celui de la base de connaissance.</p>
-<div class="fr" style="height:300px"><div class="bar"><span class="u"><i class="seal"></i>Les Marches d’Ambre ▾</span><span class="tool">· <b>Cartes</b></span><span class="ar"></span><span class="srch">⌕ Rechercher<kbd>/</kbd></span><span class="seg mj"><span class="on">Mode MJ</span><span>Mode Joueur</span></span><span class="btn ia">✦</span></div><div class="col"><h1>Cartes</h1><p>La galaxie · Le donjon de Vael (battle map) · Carte du royaume · Graphe des factions</p></div></div>
+<div class="fr" style="height:300px"><div class="bar"><span class="u"><i class="seal"></i><span class="nm">Les Marches d’Ambre</span> ▾</span><span class="tool">· <b>Cartes</b></span><span class="ar"></span><span class="srch">⌕ <span class="lbl">Rechercher</span><kbd>/</kbd></span><span class="seg mj"><span class="on">Mode MJ</span><span>Mode Joueur</span></span><span class="btn ia">✦</span></div><div class="col"><h1>Cartes</h1><p>La galaxie · Le donjon de Vael (battle map) · Carte du royaume · Graphe des factions</p></div></div>
 <h2>Objet — la même barre, sans arbre (cadre livré, sans écran qui l’utilise aujourd’hui)</h2><p class="n">Exemple d’illustration : la fiche de bord d’un vaisseau, demain. Le mode « Concevoir | À bord » est celui de l’outil.</p>
-<div class="fr" style="height:300px"><div class="bar"><span class="u"><i class="seal"></i>Les Marches d’Ambre ▾</span><span class="tool">· <b>Concepteur de vaisseaux</b></span><span class="ar">La Lanterne</span><span class="srch">⌕ Rechercher<kbd>/</kbd></span><span class="seg"><span>Concevoir</span><span class="on">À bord</span></span><span class="btn ia">✦</span></div><div class="col"><h1>La Lanterne</h1><p>Coque 38 · Équipage 4 · Alertes : aucune</p></div></div>
+<div class="fr" style="height:300px"><div class="bar"><span class="u"><i class="seal"></i><span class="nm">Les Marches d’Ambre</span> ▾</span><span class="tool">· <b>Concepteur de vaisseaux</b></span><span class="ar">La Lanterne</span><span class="srch">⌕ <span class="lbl">Rechercher</span><kbd>/</kbd></span><span class="seg"><span>Concevoir</span><span class="on">À bord</span></span><span class="btn ia">✦</span></div><div class="col"><h1>La Lanterne</h1><p>Coque 38 · Équipage 4 · Alertes : aucune</p></div></div>
 <script>if(/theme=clair/.test(location.search))document.documentElement.setAttribute("data-theme","light")</script></body></html>

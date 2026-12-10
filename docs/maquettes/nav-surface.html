@@ -112,19 +112,42 @@ p.n{margin:0 16px 8px;color:var(--texte-2);font-size:12.5px;max-width:900px}
 .sheet:before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--bord-fort);margin:0 auto 10px}
 .pillm{display:flex;gap:6px;align-items:center;background:var(--mj-fond);color:var(--mj);border-radius:999px;padding:3px 9px;font-size:11.5px}
 .ln i::before{content:"▤";display:grid;place-items:center;height:100%;font-size:11px;color:var(--accent-texte);font-style:normal}.menu .r .ln i::before{font-size:9px}.ln span b{white-space:nowrap}
+/* ---------- Largeurs réelles : 834 px (iPad) et 390 px (téléphone), seuils de la charte (760, 480) ---------- */
+.seg,.seg span{white-space:nowrap}.u .nm{overflow:hidden;text-overflow:ellipsis}.arbre,.more{display:none}
+.fr.ph{width:min(390px,calc(100vw - 32px))}.fr.tab{width:min(834px,calc(100vw - 32px))}
+@media (max-width:900px){
+  .bar{gap:8px;padding:0 10px}.srch{min-width:0}.srch kbd{display:none}.seg span{padding:6px 8px}
+  .pill .tool .g{display:none}.cmd .seg.mj{display:none}.cmd .x{display:none}.cmd .more{display:inline-flex}
+  .u .nm{max-width:150px}
+}
+@media (max-width:760px){
+  .tree{display:none}.arbre{display:inline-flex}.ar{display:none}.menu{grid-template-columns:1fr}.menu>div+div{border-left:0;border-top:1px solid var(--bord)}
+  .col{padding:18px 16px}.cmd .seg.mj{display:none}
+}
+@media (max-width:480px){
+  .bar .seg.mj,.cmd .more,.cmd .btn:not(.ia):not(.more),.srch .lbl{display:none}.cmd .seg:not(.mj){display:inline-flex}
+  .u .nm{max-width:104px}.pill .u .nm{display:none}.srch{padding:5px 9px}.pill{gap:6px}
+  .fr .bar .tool{overflow:hidden;text-overflow:ellipsis}
+}
+.bar .tool{min-width:0;overflow:hidden;text-overflow:ellipsis}.bar .seg,.bar .btn,.bar .u{flex:none}
+@media (max-width:480px){
+  .bar .u .nm{display:none}.pan.pal{left:10px!important;margin-left:0!important;width:calc(100% - 20px)!important}
+  .rt{font-size:0}.rt::after{content:"Retour";font-size:14px}
+}
+@media (max-width:760px){.fr:has(>.menu){height:auto!important;min-height:560px}.fr>.menu{position:relative;top:auto;left:auto;margin:8px;width:auto}}
 </style></head><body>
 <h2>Surface — la carte de la galaxie (E-21), le MJ en mode « Explorer »</h2><p class="n">Tout l’écran est la carte. Pastille en haut à gauche (univers ▾ · outil · recherche) ; en haut à droite les commandes de l’outil, le mode, l’assistant en dernier ; les panneaux flottent au-dessus. Pas de fil d’Ariane, pas de marge.</p>
 <div class="fr"><div class="map"></div><i class="hex" style="left:300px;top:200px"></i><i class="hex" style="left:480px;top:300px"></i><i class="hex" style="left:620px;top:160px"></i>
-<div class="pill"><span class="u" style="border:0;background:none"><i class="seal"></i>Les Marches d’Ambre ▾</span><span class="tool">· <b>Cartes</b> · Galaxie</span><span class="srch">⌕<kbd>/</kbd></span></div>
-<div class="cmd"><span class="seg mj"><span class="on">Mode MJ</span><span>Mode Joueur</span></span><span class="seg"><span>Éditer</span><span class="on">Explorer</span></span><span class="btn">Mesurer</span><span class="btn">Route</span><span class="btn">⛶</span><span class="btn ia">✦</span></div>
+<div class="pill"><span class="u" style="border:0;background:none"><i class="seal"></i><span class="nm">Les Marches d’Ambre</span> ▾</span><span class="tool">· <b>Cartes</b><span class="g"> · Galaxie</span></span><span class="srch">⌕<kbd>/</kbd></span></div>
+<div class="cmd"><span class="seg mj"><span class="on">Mode MJ</span><span>Mode Joueur</span></span><span class="seg"><span>Éditer</span><span class="on">Explorer</span></span><span class="btn x">Mesurer</span><span class="btn x">Route</span><span class="btn more">Commandes ▾</span><span class="btn">⛶</span><span class="btn ia">✦</span></div>
 <div class="pan" style="left:12px;top:64px;width:200px"><h4>Calques</h4>Routes · Frontières · Secteurs</div></div>
 <h2>Consultation en annexe — un clic sur le système « Vael », la fiche s’ouvre dans un panneau (E-43)</h2><p class="n">La carte reste en place. Les liens de la fiche naviguent dans le panneau (flèche de retour du panneau) ; « Ouvrir la fiche » mène à la fiche entière.</p>
 <div class="fr"><div class="map"></div><i class="hex" style="left:300px;top:200px"></i><i class="hex" style="left:480px;top:300px;border-color:var(--mj);box-shadow:0 0 0 4px var(--mj-fond)"></i>
-<div class="pill"><span class="u" style="border:0;background:none"><i class="seal"></i>Les Marches d’Ambre ▾</span><span class="tool">· <b>Cartes</b> · Galaxie</span><span class="srch">⌕<kbd>/</kbd></span></div>
+<div class="pill"><span class="u" style="border:0;background:none"><i class="seal"></i><span class="nm">Les Marches d’Ambre</span> ▾</span><span class="tool">· <b>Cartes</b><span class="g"> · Galaxie</span></span><span class="srch">⌕<kbd>/</kbd></span></div>
 <div class="cmd"><span class="seg mj"><span class="on">Mode MJ</span><span>Mode Joueur</span></span><span class="btn">⛶</span><span class="btn ia">✦</span></div>
 <div class="pan" style="right:10px;top:60px;bottom:10px;width:330px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="btn" style="min-height:28px">←</span><b style="color:var(--texte)">Vael</b><span style="margin-left:auto" class="btn">✕</span></div><h4>Vael, système</h4><p style="margin:0 0 10px">Trois planètes habitables, un chantier orbital abandonné. Aux mains de la <u style="color:var(--accent-texte)">Guilde des cartographes</u>.</p><p class="pillm" style="width:max-content">réservé au MJ : un bloc masqué aux joueurs</p><span class="btn p" style="margin-top:12px">Ouvrir la fiche</span></div></div>
 <h2>Le retour — la fiche entière, puis « Retour à la carte de la galaxie » rend la carte dans l’état où on l’a laissée</h2><p class="n">Le contrôle est un bouton visible (l’app iPad n’a pas de geste de retour) ; le retour du navigateur fait la même chose. Le cadre est celui des documents.</p>
-<div class="fr" style="height:300px"><div class="bar"><span class="u"><i class="seal"></i>Les Marches d’Ambre ▾</span><span class="tool">· <b>Base de connaissance</b></span><span class="ar">Lieux › Vael</span><span class="btn p">← Retour à la carte de la galaxie</span><span class="srch">⌕<kbd>/</kbd></span><span class="btn ia">✦</span></div><div class="row"><div class="tree"><div>Vue d’ensemble</div><div>Comptes-rendus</div><small>Aventures</small><div>La Chute de Vael</div><small>Fiches</small><div class="cur">Personnages</div><div>Lieux</div><div>Factions</div><div>Objets</div><div>Événements</div></div>''<div class="col"><h1>Vael</h1><p>Trois planètes habitables…</p></div></div></div>
+<div class="fr" style="height:380px"><div class="bar"><span class="u"><i class="seal"></i><span class="nm">Les Marches d’Ambre</span> ▾</span><span class="tool">· <b>Base de connaissance</b></span><span class="ar">Lieux › Vael</span><span class="btn p">← <span class="rt">Retour à la carte de la galaxie</span></span><span class="srch">⌕<kbd>/</kbd></span><span class="btn ia">✦</span></div><div class="row"><div class="tree"><div>Vue d’ensemble</div><div>Comptes-rendus</div><small>Aventures</small><div>La Chute de Vael</div><small>Fiches</small><div class="cur">Personnages</div><div>Lieux</div><div>Factions</div><div>Objets</div><div>Événements</div></div><div class="col"><h1>Vael</h1><p>Trois planètes habitables…</p></div></div></div>
 <h2>Ouverture rapide (E-44) — la touche / ou le bouton, sur une surface : la fiche s’ouvre à côté</h2>
-<div class="fr" style="height:360px"><div class="map"></div><div class="pill"><span class="u" style="border:0;background:none"><i class="seal"></i>Les Marches d’Ambre ▾</span><span class="tool">· <b>Cartes</b></span></div><div class="pan" style="left:50%;margin-left:-250px;top:60px;width:500px;padding:0"><div style="padding:12px;border-bottom:1px solid var(--bord);color:var(--texte)">⌕ vae<span style="opacity:.5">|</span></div><div style="padding:8px"><div class="ln cur"><i></i><div><b>Vael</b><span>Lieu · Système</span></div></div><div class="ln"><i></i><div><b>La Chute de Vael</b><span>Aventure</span></div></div><div class="ln"><i></i><div><b>Cartes</b><span>Outil</span></div></div><div class="ln"><i></i><b>Chercher « vae » dans tout l’univers</b></div></div></div></div>
+<div class="fr" style="height:360px"><div class="map"></div><div class="pill"><span class="u" style="border:0;background:none"><i class="seal"></i><span class="nm">Les Marches d’Ambre</span> ▾</span><span class="tool">· <b>Cartes</b></span></div><div class="pan pal" style="left:50%;margin-left:-250px;top:60px;width:500px;padding:0"><div style="padding:12px;border-bottom:1px solid var(--bord);color:var(--texte)">⌕ vae<span style="opacity:.5">|</span></div><div style="padding:8px"><div class="ln cur"><i></i><div><b>Vael</b><span>Lieu · Système</span></div></div><div class="ln"><i></i><div><b>La Chute de Vael</b><span>Aventure</span></div></div><div class="ln"><i></i><div><b>Cartes</b><span>Outil</span></div></div><div class="ln"><i></i><b>Chercher « vae » dans tout l’univers</b></div></div></div></div>
 <script>if(/theme=clair/.test(location.search))document.documentElement.setAttribute("data-theme","light")</script></body></html>
