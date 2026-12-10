@@ -212,8 +212,8 @@ test('lot : la carte créée puis la carte inchangée sont comptées sous « car
 test('plafond : fond de 2 Mo refusé 413 fond_trop_lourd avec la limite à 1 Mo ; l’admin relève sur E-5, le même envoi passe', async () => {
   const m = await monter();
   const defaut = await m.app.inject({ method: 'GET', url: '/api/instance/reglages', headers: m.admin });
-  assert.equal(defaut.json().fondCarteMaxMo, 75, 'défaut 75 Mo');
-  const poser = (mo: number) => m.app.inject({ method: 'PUT', url: '/api/instance/reglages', headers: m.admin, payload: { fondCarteMaxMo: mo } });
+  assert.equal(defaut.json().fichiersMaxMo, 75, 'défaut 75 Mo');
+  const poser = (mo: number) => m.app.inject({ method: 'PUT', url: '/api/instance/reglages', headers: m.admin, payload: { fichiersMaxMo: mo } });
   assert.equal((await poser(1)).statusCode, 200);
   const disque0 = fichiersSurDisque();
   const gros2 = gros(2);
@@ -231,7 +231,7 @@ test('plafond : fond de 2 Mo refusé 413 fond_trop_lourd avec la limite à 1 Mo 
 
 test('plafond : s’applique aussi au fond posé sur l’écran E-11 (PUT …/fond) → 413', async () => {
   const m = await monter();
-  await m.app.inject({ method: 'PUT', url: '/api/instance/reglages', headers: m.admin, payload: { fondCarteMaxMo: 1 } });
+  await m.app.inject({ method: 'PUT', url: '/api/instance/reglages', headers: m.admin, payload: { fichiersMaxMo: 1 } });
   await m.put('car:f', { titre: 'F' }, PNG);
   const c = (await m.lire())[0]!;
   const mp = multipart({}, gros(2));
@@ -243,18 +243,18 @@ test('plafond : s’applique aussi au fond posé sur l’écran E-11 (PUT …/fo
 
 test('plafond : bornes du réglage 0 et 501 refusés, 1 et 500 acceptés ; un joueur et un MJ non admin n’y accèdent pas', async () => {
   const m = await monter();
-  const poser = (h: object, mo: unknown) => m.app.inject({ method: 'PUT', url: '/api/instance/reglages', headers: h, payload: { fondCarteMaxMo: mo } });
+  const poser = (h: object, mo: unknown) => m.app.inject({ method: 'PUT', url: '/api/instance/reglages', headers: h, payload: { fichiersMaxMo: mo } });
   for (const mauvais of [0, 501, -3, 2.5, 'beaucoup']) {
     const r = await poser(m.admin, mauvais);
     assert.equal(r.statusCode, 400, `${mauvais} : ${r.body}`);
   }
   assert.equal((await poser(m.admin, 1)).statusCode, 200);
   assert.equal((await poser(m.admin, 500)).statusCode, 200);
-  assert.equal((await m.app.inject({ method: 'GET', url: '/api/instance/reglages', headers: m.admin })).json().fondCarteMaxMo, 500);
+  assert.equal((await m.app.inject({ method: 'GET', url: '/api/instance/reglages', headers: m.admin })).json().fichiersMaxMo, 500);
   assert.equal((await poser(m.lea, 10)).statusCode, 404);
   assert.equal((await poser(m.antor, 10)).statusCode, 404);
   assert.equal((await m.app.inject({ method: 'GET', url: '/api/instance/reglages', headers: m.lea })).statusCode, 404);
-  assert.equal((await m.app.inject({ method: 'GET', url: '/api/instance/reglages', headers: m.admin })).json().fondCarteMaxMo, 500);
+  assert.equal((await m.app.inject({ method: 'GET', url: '/api/instance/reglages', headers: m.admin })).json().fichiersMaxMo, 500);
 });
 
 test('B-88 : le MJ rattache, change et détache la carte ; le texte écrit est servi au joueur sans bloc MJ ; le joueur ne peut ni rattacher ni écrire', async () => {

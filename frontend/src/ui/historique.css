@@ -13,6 +13,15 @@
 .ligne-historique-fiche, .ligne-historique-detail { display: inline-flex; align-items: center; min-height: 24px; color: var(--texte); overflow-wrap: anywhere; }
 .ligne-historique-detail[aria-current="true"] { font-weight: 500; }
 .ligne-historique-supprimee { display: inline-flex; align-items: center; gap: var(--e-2); color: var(--texte-2); }
+/* E-40: names cut with an ellipsis (the full text in `title`). */
+.ligne-historique.tronque .ligne-historique-qui b,
+.ligne-historique.tronque .ligne-historique-via,
+.ligne-historique.tronque .ligne-historique-fiche,
+.ligne-historique.tronque .ligne-historique-titre { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ligne-historique.tronque .ligne-historique-qui b { max-width: 14rem; }
+.ligne-historique.tronque .ligne-historique-via { max-width: 16rem; }
+.ligne-historique.tronque .ligne-historique-fiche { max-width: 24rem; display: inline-block; line-height: 24px; overflow-wrap: normal; }
+.ligne-historique.tronque .ligne-historique-titre { max-width: 24rem; }
 @media (max-width: 760px) {
   .ligne-historique { flex-direction: column; gap: 2px; min-height: 48px; }
   .ligne-historique-date { width: auto; padding-top: 0; }

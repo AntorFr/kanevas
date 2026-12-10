@@ -47,6 +47,7 @@ function Membres() {
       </header>
       <ListeMembres
         base={`/api/univers/${id}/membres`}
+        urlSuggestions={`/api/univers/${id}/comptes`}
         nomUnivers={univers.valeur.nom}
         membres={membres.valeur}
         apres={(m, evenement) => {
