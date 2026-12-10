@@ -1,15 +1,16 @@
-import { FileQuestion, Library, Lock, Play, RotateCcw, Square, Upload } from 'lucide-react';
+import { Dices, FileQuestion, Library, Lock, Play, RotateCcw, Square, Upload } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { appeler, envoyerFichier, ErreurApi, lire } from '../../api';
 import { useBasculeMode, useCharge, useMoi, useTitreAriane } from '../../cadre-contexte';
+import { useSysteme } from '../../systeme-contexte';
 import { lecteur, useLecteur } from '../../sons/lecteur';
 import type { TypeSon } from '../../sons/regles';
 import type { UniversListe } from '../../types';
 import { Alerte, Bouton, BoiteDialogue, Champ, PageIntrouvable, ChampPastilles, ChargementListe, ErreurChargement, Interrupteur, Markdown, Panneau, Pastille, PuceFiltre, Chargement, LigneFicheLiee, useToasts } from '../../ui';
 import '../ecrans.css';
-import { adresseSon, adresseSons, apiSons, ECHEC_LECTURE, fichierSon, idLecture, LIBELLE_TYPE, suffixeMode, TYPES, useCategories, ficheDeUtilisation, lignesMesures, type Son, type UtilisationSon } from './commun';
+import { adresseSon, ECHEC_LECTURE, espaceSons, LIBELLE_TYPE, useAccesSysteme, suffixeMode, TYPES, useCategories, ficheDeUtilisation, lignesMesures, type Son, type UtilisationSon } from './commun';
 import { adresseGlobale, apiGlobale, fichierGlobal, ID_GLOBAL } from './globale-commun';
 import { ImporterDans } from './importer';
 
@@ -69,21 +70,28 @@ function SonIntrouvable({ vers, globale }: { vers: string; globale?: boolean }) 
  * the library part replaced by the panel « Bibliothèques » (AD-sons-globale-1).
  */
 export function FicheSon() {
-  const { id: idAdresse, cle = '' } = useParams();
-  const globale = idAdresse === undefined;
+  const { id: idAdresse, sid, cle = '' } = useParams();
+  const sys = sid !== undefined;
+  const globale = idAdresse === undefined && !sys;
   const id = idAdresse ?? '';
+  const esp = espaceSons({ id: idAdresse, sid });
+  const acces = useAccesSysteme(sys);
+  const { recharger: rechargerSysteme } = useSysteme();
+  const [paramsAdresse] = useSearchParams();
+  // A system's door reads no player mode, but the bar reads it in the address: it stays there.
+  const modeAdresse = sys && paramsAdresse.get('mode') === 'joueur';
   const moi = useMoi();
   const hors = globale && moi.etat === 'ok' && moi.valeur.mjQuelquePart !== true;
   const navigate = useNavigate();
   const { toast } = useToasts();
-  const [univers] = useCharge<UniversListe>(globale ? null : `/api/univers/${id}`);
+  const [univers] = useCharge<UniversListe>(globale || sys ? null : `/api/univers/${id}`);
   const role = univers.etat === 'ok' ? univers.valeur.role : undefined;
   const mode = useBasculeMode(role === 'mj');
   // Outside any universe no player mode applies: the role alone decides, and a GM somewhere writes the common part.
-  const q = globale ? '' : suffixeMode(mode === 'joueur');
-  const ecrit = globale ? moi.etat === 'ok' : role === 'mj' && mode === 'mj';
-  const racineApi = globale ? apiGlobale : apiSons(id);
-  const jouant = useLecteur().entrees.some((e) => e.id === (globale ? ID_GLOBAL : id) + ':' + cle);
+  const q = globale || sys ? '' : suffixeMode(mode === 'joueur');
+  const ecrit = globale ? moi.etat === 'ok' : sys ? acces === 'ok' : role === 'mj' && mode === 'mj';
+  const racineApi = globale ? apiGlobale : esp.api;
+  const jouant = useLecteur().entrees.some((e) => e.id === (globale ? ID_GLOBAL + ':' + cle : esp.idLecture(cle)));
   const [importer, setImporter] = useState(false);
   const [echecPrive, setEchecPrive] = useState<string>();
   const dernierRefus = useRef<unknown>(undefined);
@@ -111,7 +119,7 @@ export function FicheSon() {
 
   useEffect(() => {
     if (!globale && univers.etat === 'erreur' && univers.statut === 404) setEtat('introuvable');
-    if (globale ? moi.etat !== 'ok' || hors : univers.etat !== 'ok') return;
+    if (globale ? moi.etat !== 'ok' || hors : sys ? acces !== 'ok' : univers.etat !== 'ok') return;
     let actif = true;
     setEtat((e) => (e === 'ok' ? e : 'chargement'));
     lire<Son>(`${racineApi}/${encodeURIComponent(cle)}${q}`).then(
@@ -128,9 +136,9 @@ export function FicheSon() {
     return () => {
       actif = false;
     };
-  }, [id, cle, q, rev, univers.etat, globale, moi.etat, hors, racineApi]);
+  }, [id, cle, q, rev, univers.etat, globale, moi.etat, hors, racineApi, acces, sys]);
 
-  const retour = globale ? '/sons' : adresseSons(id, mode === 'joueur');
+  const retour = globale ? '/sons' : esp.liste(sys ? modeAdresse : mode === 'joueur');
 
   /** Saves a patch at once; on a failure the typed text stays (it is not lost) and the refusal is told. */
   async function enregistrer(corps: unknown, champ?: NomChamp, sansToast = false): Promise<Son | undefined> {
@@ -146,7 +154,7 @@ export function FicheSon() {
         const neuf = saisieDe(s);
         return Object.fromEntries(CHAMPS.map((c) => [c, c !== champ && x[c] !== avant[c] ? x[c] : neuf[c]])) as Saisie;
       });
-      if (champ === 'cle' && s.cle !== cle) navigate(globale ? adresseGlobale(s.cle) : adresseSon(id, s.cle, mode === 'joueur'), { replace: true });
+      if (champ === 'cle' && s.cle !== cle) navigate(globale ? adresseGlobale(s.cle) : esp.fiche(s.cle, sys ? modeAdresse : mode === 'joueur'), { replace: true });
       return s;
     } catch (e) {
       dernierRefus.current = e;
@@ -273,7 +281,7 @@ export function FicheSon() {
       await lecteur().jouer(
         globale
           ? { id: `${ID_GLOBAL}:${cle}`, nom: son.nom, type: son.type, url: fichierGlobal(cle), gain: son.gain }
-          : { id: idLecture(id, cle), nom: son.nom, type: son.type, url: fichierSon(id, cle, mode === 'joueur'), gain: son.gain },
+          : { id: esp.idLecture(cle), nom: son.nom, type: son.type, url: esp.fichier(cle, !sys && mode === 'joueur'), gain: son.gain },
       );
     } catch {
       toast(ECHEC_LECTURE);
@@ -281,7 +289,7 @@ export function FicheSon() {
   }
 
   const pageUtilisations = (p: number) =>
-    lire<Son>(`${apiSons(id)}/${encodeURIComponent(cle)}${q}${q ? '&' : '?'}page=${p}`);
+    lire<Son>(`${esp.api}/${encodeURIComponent(cle)}${q}${q ? '&' : '?'}page=${p}`);
 
   async function voirLaSuite() {
     if (!suiteUtil || suiteUtil.etat === 'chargement') return;
@@ -326,7 +334,7 @@ export function FicheSon() {
   async function retirer() {
     setRetrait({ enCours: true, echec: false });
     try {
-      await appeler('DELETE', `${apiSons(id)}/${encodeURIComponent(cle)}`, vues ? { vu: vues.map((u) => u.sectionId) } : undefined);
+      await appeler('DELETE', `${esp.api}/${encodeURIComponent(cle)}`, vues ? { vu: vues.map((u) => u.sectionId) } : undefined);
     } catch (e) {
       if (e instanceof ErreurApi && e.code === 'son_utilise' && Array.isArray(e.details?.sections)) {
         // The sections moved since the dialog opened: show the new list and ask again, sending nothing unseen.
@@ -348,8 +356,18 @@ export function FicheSon() {
   }
 
   if (hors) return <PageIntrouvable />;
+  if (sys && acces === 'introuvable') return <PageIntrouvable retour="systemes" />;
+  if (sys && acces === 'erreur') return <ErreurChargement texte="Impossible de charger ce système." onReessayer={rechargerSysteme} />;
+  if (sys && acces === 'chargement') return <Chargement texte="Chargement du son…" />;
+  if (etat === 'introuvable' && sys) {
+    return (
+      <div className="son-page">
+        <Alerte action={<Link className="bouton neutre" to={retour}>Retour à la liste</Link>}>Ce son n’est plus disponible.</Alerte>
+      </div>
+    );
+  }
   if (etat === 'introuvable') return <SonIntrouvable vers={retour} globale={globale} />;
-  if (etat === 'erreur') return <ErreurChargement texte="Impossible de charger ce son" onReessayer={() => setRev((n) => n + 1)} />;
+  if (etat === 'erreur') return <ErreurChargement texte={sys ? 'Impossible de charger le son.' : 'Impossible de charger ce son'} onReessayer={() => setRev((n) => n + 1)} />;
   if (etat === 'chargement' || !son) return <Chargement texte="Chargement du son…" />;
 
   const ecouter = (
@@ -363,6 +381,7 @@ export function FicheSon() {
       <header className="sons-tete">
         <h1 className="tronque" title={son.nom}>{son.nom}</h1>
         <Pastille sens="neutre">{LIBELLE_TYPE[son.type]}</Pastille>
+        {!sys && !globale && son.origine === 'systeme' && <Pastille sens="accent" icone={Dices}>Système</Pastille>}
         {ecouter}
       </header>
 
@@ -543,9 +562,15 @@ export function FicheSon() {
       {!globale && suiteUtil && suiteUtil.lignes.length > 0 && (
         <Panneau titre="Utilisé dans">
           <ul className="son-utilise">
-            {suiteUtil.lignes.map((u) => (
-              <LigneFicheLiee key={u.sectionId} universId={id} fiche={ficheDeUtilisation(u, Number(id))} qualificatif={u.sectionTitre} />
-            ))}
+            {suiteUtil.lignes.map((u) =>
+              sys ? (
+                <li key={u.sectionId}>
+                  <Link to={`/systemes/${sid}/fiches/${u.ficheId}`}>{u.ficheTitre}</Link> — {u.sectionTitre}
+                </li>
+              ) : (
+                <LigneFicheLiee key={u.sectionId} universId={id} fiche={ficheDeUtilisation(u, Number(id))} qualificatif={u.sectionTitre} />
+              ),
+            )}
           </ul>
           {suiteUtil.etat === 'echec' && (
             <Alerte action={<Bouton petit onClick={() => void voirLaSuite()}>Réessayer</Bouton>}>Impossible de charger la suite.</Alerte>
@@ -561,7 +586,7 @@ export function FicheSon() {
       )}
 
       {globale ? null : ecrit && son.propre ? (
-        <Panneau titre="Dans cette bibliothèque">
+        <Panneau titre={sys ? 'Partie de la bibliothèque' : 'Dans cette bibliothèque'}>
           <Interrupteur
             etiquette="Ouvert aux joueurs"
             ecrit
@@ -595,9 +620,30 @@ export function FicheSon() {
           {son.notesHtml.trim() !== '' && <Markdown className="son-notes" html={son.notesHtml} label="Notes rendues" />}
           <div className="actions">
             <Bouton variante="danger" ecrit disabled={ouverture} onClick={() => void demanderRetrait()}>
-              Retirer de la bibliothèque
+              {sys ? 'Retirer du système' : 'Retirer de la bibliothèque'}
             </Bouton>
           </div>
+        </Panneau>
+      ) : !sys && ecrit && !son.propre && son.origine === 'systeme' ? (
+        // The library part of a system's sound is the system's GMs': text, no field, no button, no disabled control.
+        <Panneau titre="Partie du système">
+          <dl className="son-lecture">
+            <dt>Ouvert aux joueurs</dt>
+            <dd>{son.visibilite === 'joueurs' ? 'Oui' : 'Non'}</dd>
+            {son.etiquettesPropres.length > 0 && (
+              <>
+                <dt>Étiquettes du système</dt>
+                <dd className="son-puces">{son.etiquettesPropres.map((t) => <Pastille key={t} sens="neutre">{t}</Pastille>)}</dd>
+              </>
+            )}
+            {son.notesHtml.trim() !== '' && (
+              <>
+                <dt>Notes</dt>
+                <dd><Markdown className="son-notes" html={son.notesHtml} label="Notes" /></dd>
+              </>
+            )}
+          </dl>
+          <p className="son-note">Seuls les MJ du système la modifient.</p>
         </Panneau>
       ) : (
         (son.etiquettesPropres.length > 0 || son.notesHtml.trim() !== '') && (
@@ -622,13 +668,17 @@ export function FicheSon() {
 
       {boite && (
         <BoiteDialogue
-          titre={`Retirer ${son.nom} de la bibliothèque de cet univers ?`}
+          titre={sys ? 'Retirer ce son du système ?' : `Retirer ${son.nom} de la bibliothèque de cet univers ?`}
           texte={
-            vues
-              ? 'Le son n’apparaîtra plus dans les sons de cet univers. Ces sections gardent une entrée « son manquant » :'
-              : 'Le son n’apparaîtra plus dans les sons de cet univers.'
+            sys
+              ? vues
+                ? 'Ces sections le perdront :'
+                : 'Aucune section de l’espace du système ne l’utilise.'
+              : vues
+                ? 'Le son n’apparaîtra plus dans les sons de cet univers. Ces sections gardent une entrée « son manquant » :'
+                : 'Le son n’apparaîtra plus dans les sons de cet univers.'
           }
-          action={vues ? `Retirer « ${son.nom} »` : 'Retirer'}
+          action={sys ? 'Retirer' : vues ? `Retirer « ${son.nom} »` : 'Retirer'}
           enCours={retrait.enCours}
           onConfirmer={() => void retirer()}
           onFermer={() => setBoite(false)}
@@ -637,7 +687,7 @@ export function FicheSon() {
             <ul className="son-utilise">
               {vues.map((u) => (
                 <li key={u.sectionId}>
-                  {u.ficheTitre} — {u.sectionTitre}
+                  {sys ? <Link to={`/systemes/${sid}/fiches/${u.ficheId}`}>{u.ficheTitre}</Link> : u.ficheTitre} — {u.sectionTitre}
                 </li>
               ))}
             </ul>

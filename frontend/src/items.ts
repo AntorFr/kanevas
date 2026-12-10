@@ -92,6 +92,8 @@ export const ITEMS_SYSTEME: Item[] = [
 /** The fixed entries at the head of a system's bar, outside any titled group. */
 export const ITEMS_SYSTEME_FIXES: Item[] = [
   { libelle: 'Vos univers', icone: LayoutGrid, role: 'rattache', garderMode: true, chemin: (sid) => `/systemes/${sid}/univers` },
+  // The system's library of sounds (AD-sons-9): the GM of the system only, whatever the player mode of an attached universe.
+  { libelle: 'Sons', icone: Music, role: 'mj-systeme', garderMode: true, chemin: (sid) => `/systemes/${sid}/sons` },
 ];
 
 /**

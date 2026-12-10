@@ -5,7 +5,7 @@ import { ErreurApi, appeler, lire, useConnexionPerdue } from '../../../api';
 import { lecteur, useLecteur } from '../../../sons/lecteur';
 import type { TypeSon } from '../../../sons/regles';
 import { Alerte, BlocSection as BlocUi, Bouton, BoutonIcone, Champ, ChoixSegmente, LigneSon, ListeSons, Pastille } from '../../../ui';
-import { LIBELLE_TYPE, apiSons, fichierSon, idLecture, suffixeMode as suffixeDe, type Son } from '../../sons/commun';
+import { LIBELLE_TYPE, apiSons, idLecture, suffixeMode as suffixeDe, type Son } from '../../sons/commun';
 import type { BlocSection } from '../registre';
 import {
   GAIN_MAX,
@@ -60,7 +60,11 @@ const BOUCLES = [
 ] as const;
 
 /** E-36 « Sons »: the ordered list of sounds of a section, after its text and files (AD-sons-7). */
-function BlocSons({ universId, fiche, section, role, rafraichir, suffixeMode }: PropsBlocSection) {
+function BlocSons({ universId, fiche, section, role, rafraichir, suffixeMode, systeme }: PropsBlocSection) {
+  // Where the list is written, where the sounds are read and played, and what the player knows an entry by.
+  const racine = systeme ? `/api/systemes/${systeme.id}` : `/api/univers/${universId}`;
+  const lecture = systeme ? systeme.lecture : apiSons(universId);
+  const espace: Espace = { racine, lecture, id: systeme ? `systeme-${systeme.id}` : universId, systeme: systeme !== undefined };
   const perdue = useConnexionPerdue();
   const mj = role === 'mj';
   const entrees = section.sons ?? [];
@@ -78,7 +82,7 @@ function BlocSons({ universId, fiche, section, role, rafraichir, suffixeMode }: 
     setEnCours(true);
     setEchec(undefined);
     try {
-      await appeler('PUT', `/api/univers/${universId}/fiches/${fiche.id}/sections/${section.id}/sons`, { sons: liste });
+      await appeler('PUT', `${racine}/fiches/${fiche.id}/sections/${section.id}/sons`, { sons: liste });
       await rafraichir();
       return true;
     } catch (e) {
@@ -110,7 +114,7 @@ function BlocSons({ universId, fiche, section, role, rafraichir, suffixeMode }: 
             <EntreeLigne
               key={`${e.position}-${e.son?.cle ?? e.manquant?.nom ?? ''}`}
               entree={e}
-              universId={universId}
+              espace={espace}
               suffixeMode={suffixeMode ?? ''}
               mj={mj}
               premiere={i === 0}
@@ -150,7 +154,7 @@ function BlocSons({ universId, fiche, section, role, rafraichir, suffixeMode }: 
           key={`${form.genre}-${'index' in form ? form.index : ''}`}
           form={form}
           entrees={entrees}
-          universId={universId}
+          espace={espace}
           suffixeMode={suffixeMode ?? ''}
           echec={echec}
           enCours={enCours}
@@ -171,9 +175,20 @@ function BlocSons({ universId, fiche, section, role, rafraichir, suffixeMode }: 
   );
 }
 
+/** The space of the block: a universe's, or a system's (E-36 on an element of a system). */
+interface Espace {
+  racine: string;
+  /** The door that serves the sounds: `…/sons` of a universe or of the system. */
+  lecture: string;
+  id: string | number;
+  systeme: boolean;
+}
+
+const fichierDe = (api: string, cle: string, modeJoueur: boolean) => `${api}/${encodeURIComponent(cle)}/fichier${modeJoueur ? '?mode=joueur' : ''}`;
+
 function EntreeLigne(p: {
   entree: EntreeSonSection;
-  universId: number;
+  espace: Espace;
   suffixeMode: string;
   mj: boolean;
   premiere: boolean;
@@ -188,7 +203,7 @@ function EntreeLigne(p: {
   const { entree: e, mj } = p;
   const etat = useLecteur();
   const nom = nomDeEntree(e);
-  const id = e.son ? idLecture(p.universId, e.son.cle) : '';
+  const id = e.son ? idLecture(p.espace.id, e.son.cle) : '';
   const vivante = etat.entrees.find((x) => x.id === id);
   const joue = vivante !== undefined && vivante.statut !== 'interrompue';
   const illisible = vivante?.statut === 'interrompue';
@@ -201,7 +216,7 @@ function EntreeLigne(p: {
     const regle = regleDeLecture(e)!;
     let gain = 0;
     try {
-      const s = await lire<Son>(`${apiSons(p.universId)}/${encodeURIComponent(e.son.cle)}${suffixeDe(p.suffixeMode !== '')}`);
+      const s = await lire<Son>(`${p.espace.lecture}/${encodeURIComponent(e.son.cle)}${p.espace.systeme ? '' : suffixeDe(p.suffixeMode !== '')}`);
       gain = s.gain ?? 0;
     } catch {
       /* the player reports the unreadable file itself */
@@ -210,7 +225,7 @@ function EntreeLigne(p: {
       id,
       nom: e.son.nom,
       type: regle.type,
-      url: fichierSon(p.universId, e.son.cle, p.suffixeMode !== ''),
+      url: fichierDe(p.espace.lecture, e.son.cle, !p.espace.systeme && p.suffixeMode !== ''),
       boucle: regle.boucle,
       gain: gain + e.gainDb,
     });
@@ -283,7 +298,7 @@ function FormulaireSon(p: {
   entrees: EntreeSonSection[];
   brutes: EntreeSaisie[];
   remplacer: (i: number, e: EntreeSaisie) => EntreeSaisie[];
-  universId: number;
+  espace: Espace;
   suffixeMode: string;
   echec?: string;
   enCours: boolean;
@@ -361,7 +376,7 @@ function FormulaireSon(p: {
       <h4 className="sons-form-titre">{titre}</h4>
       {choisit && !choix && (
         <ChoixDeSon
-          universId={p.universId}
+          espace={p.espace}
           suffixeMode={p.suffixeMode}
           rechargement={p.rechargement}
           existantes={p.entrees.flatMap((e) => (e.son ? [e.son.cle] : []))}
@@ -437,7 +452,7 @@ interface LigneGlobale {
 
 /** The choice list: the universe's library, its system's, the global one (E-36), with a search field. */
 function ChoixDeSon(p: {
-  universId: number;
+  espace: Espace;
   suffixeMode: string;
   rechargement: number;
   existantes: string[];
@@ -448,21 +463,24 @@ function ChoixDeSon(p: {
   const [locaux, setLocaux] = useState<Son[]>();
   const [globaux, setGlobaux] = useState<LigneGlobale[]>();
   const [erreur, setErreur] = useState(false);
+  const [essai, setEssai] = useState(0);
   const etat = useLecteur();
 
   useEffect(() => {
     let vivant = true;
     setLocaux(undefined);
-    lire<{ sons: Son[] }>(apiSons(p.universId)).then(
+    lire<{ sons: Son[] }>(p.espace.lecture).then(
       (r) => vivant && setLocaux(r.sons),
       () => vivant && setErreur(true),
     );
     return () => {
       vivant = false;
     };
-  }, [p.universId, p.rechargement]);
+  }, [p.espace.lecture, p.rechargement, essai]);
 
   useEffect(() => {
+    // A system's space offers its own library alone: a global sound is imported there first (E-33).
+    if (p.espace.systeme) return;
     let vivant = true;
     const t = setTimeout(() => {
       const q = requete.trim() === '' ? '' : `?q=${encodeURIComponent(requete.trim())}`;
@@ -475,42 +493,61 @@ function ChoixDeSon(p: {
       vivant = false;
       clearTimeout(t);
     };
-  }, [requete, p.rechargement]);
+  }, [requete, p.rechargement, p.espace.systeme]);
 
-  if (erreur) return <Alerte>Impossible de charger les sons.</Alerte>;
-  const charge = locaux === undefined || globaux === undefined;
+  if (erreur) {
+    return (
+      <Alerte
+        action={
+          <Bouton petit onClick={() => { setErreur(false); setEssai((n) => n + 1); }}>
+            Réessayer
+          </Bouton>
+        }
+      >
+        Impossible de charger les sons.
+      </Alerte>
+    );
+  }
+  const charge = locaux === undefined || (!p.espace.systeme && globaux === undefined);
   const q = requete.trim().toLocaleLowerCase('fr');
   const filtres = (locaux ?? []).filter((s) => q === '' || s.nom.toLocaleLowerCase('fr').includes(q) || s.description.toLocaleLowerCase('fr').includes(q));
   const tenus = new Set((locaux ?? []).map((s) => s.cle));
-  const groupes: { cle: Choix['groupe']; titre: string; lignes: Choix[] }[] = [
+  const groupes: { cle: Choix['groupe']; titre: string; lignes: Choix[] }[] = p.espace.systeme
+    ? [{ cle: 'systeme', titre: 'Bibliothèque du système', lignes: filtres.map((s) => versChoix(s, 'systeme')) }]
+    : [
     { cle: 'univers', titre: 'Bibliothèque de l’univers', lignes: filtres.filter((s) => s.propre).map((s) => versChoix(s, 'univers')) },
     { cle: 'systeme', titre: 'Bibliothèque du système', lignes: filtres.filter((s) => !s.propre).map((s) => versChoix(s, 'systeme')) },
     {
       cle: 'globale',
       titre: 'Bibliothèque globale',
       lignes: (globaux ?? [])
-        .filter((g) => !tenus.has(g.cle) && !g.dejaDans.some((d) => d.id === p.universId))
+        .filter((g) => !tenus.has(g.cle) && !g.dejaDans.some((d) => !d.systeme && d.id === p.espace.id))
         .map((g) => ({ cle: g.cle, nom: g.nom, type: g.type, groupe: 'globale' as const, mj: true, gain: null })),
     },
   ];
   const visibles = groupes.filter((g) => g.lignes.length > 0);
 
   async function ecouter(c: Choix) {
-    const id = idLecture(p.universId, c.cle);
+    const id = idLecture(p.espace.id, c.cle);
     if (etat.entrees.some((e) => e.id === id)) return lecteur().arreter(id);
-    const url = c.groupe === 'globale' ? `/api/sons/${encodeURIComponent(c.cle)}/fichier` : fichierSon(p.universId, c.cle, p.suffixeMode !== '');
+    const url = c.groupe === 'globale' ? `/api/sons/${encodeURIComponent(c.cle)}/fichier` : fichierDe(p.espace.lecture, c.cle, !p.espace.systeme && p.suffixeMode !== '');
     await lecteur().jouer({ id, nom: c.nom, type: c.type, url, gain: c.gain });
   }
 
   return (
     <div className="sons-choix">
       <Champ etiquette="Chercher un son" type="search" value={requete} onChange={(ev: { target: { value: string } }) => setRequete(ev.target.value)} />
-      {charge && <p className="sons-note">Chargement…</p>}
-      {!charge && visibles.length === 0 && <p className="sons-note">Aucun son ne correspond.</p>}
+      {charge && <p className="sons-note" role="status">Chargement…</p>}
+      {!charge && visibles.length === 0 && (
+        <p className="sons-note">{p.espace.systeme && q === '' ? 'Aucun son dans la bibliothèque du système.' : 'Aucun son ne correspond.'}</p>
+      )}
+      {p.espace.systeme && (
+        <p className="sons-note">Un son de la bibliothèque globale s’importe d’abord dans le système (E-33, « Importer dans… »).</p>
+      )}
       {visibles.map((g) => (
         <div className="sons-groupe" key={g.cle}>
           <h5>
-            {g.titre} {g.cle === 'systeme' && <Pastille sens="neutre">Système</Pastille>}
+            {g.titre} {g.cle === 'systeme' && !p.espace.systeme && <Pastille sens="neutre">Système</Pastille>}
           </h5>
           <ListeSons etiquette={g.titre}>
             {g.lignes.map((c) => (
@@ -518,7 +555,7 @@ function ChoixDeSon(p: {
                 key={`${g.cle}-${c.cle}`}
                 nom={c.nom}
                 meta={[LIBELLE_TYPE[c.type].toLocaleLowerCase('fr'), ...(c.groupe === 'globale' ? ['sera importé dans l’univers, MJ seul'] : [])]}
-                joue={etat.entrees.some((e) => e.id === idLecture(p.universId, c.cle))}
+                joue={etat.entrees.some((e) => e.id === idLecture(p.espace.id, c.cle))}
                 onBasculer={() => void ecouter(c)}
                 pastilles={c.groupe !== 'globale' && c.mj ? <Pastille sens="mj">MJ seul</Pastille> : undefined}
                 commandes={

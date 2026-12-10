@@ -839,7 +839,8 @@ function bibliothequesEcritesQuiTiennent(db: Db, compteId: number, sonId: number
        WHERE b.son_id = ? AND m.compte_id = ? AND m.role = 'mj' ORDER BY u.nom COLLATE NOCASE, u.id`,
     )
     .all(sonId, compteId) as { id: number; nom: string; espace: number | null }[];
-  return r.map((x) => ({ id: x.id, nom: x.nom, systeme: x.espace !== null }));
+  // A system's library is addressed by the system's id (`/api/systemes/:sys/sons`), never by its hidden space's.
+  return r.map((x) => ({ id: x.espace ?? x.id, nom: x.nom, systeme: x.espace !== null }));
 }
 
 /**
