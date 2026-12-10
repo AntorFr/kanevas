@@ -1,6 +1,6 @@
 # Exploration — global navigation by domains of use (`kanevas-navigation-domaines`)
 
-Status: in progress (draft 2: starting data, sibling epics, first competitors). The epic stops at mockups submitted to the
+Status: in progress (draft 3: starting data, sibling epics, first competitors, eneria). The epic stops at mockups submitted to the
 owner; building waits for an explicit decision written in the epic's discussion.
 
 ## What the epic is asked to rethink
@@ -64,13 +64,31 @@ Reading so far: Kanka groups a flat list into themed sections and lets each role
 (D2, D3, D4); Foundry drops site navigation while playing and keeps a small tabbed side panel
 (D1, D6). Neither has a "domain" switcher at the top level.
 
+## `AntorFr/eneria` (read as a source, nothing modified)
+
+Stand-alone HTML pages opened by hand, no router, no global navigation, no shared home; a session
+sub-summary and the README are the only entry points. What the tools show of their own entry:
+
+| Tool | Entry in the PoC | Navigation form |
+|---|---|---|
+| Character sheet | `fiches-pj/fiche-ecran.html`, opened as a file | top bar (character picker, New, Open, Print, Save) + tabs (Creation, Sheet, Talents, Psy, Equipment) + edit/print toggle |
+| Dice | not a screen: roll buttons inside the sheet, a roll log at the bottom; also in the factions room (« Turn » tab) | embedded in the object that rolls |
+| Factions room | `factions/salle-des-factions.html` | top bar, four ARIA tabs, a « players' view » checkbox hiding secrets |
+| Galaxy / system map | `carte-interactive/` | floating buttons and a side panel; `?table=mj|joueurs` kept from page to page |
+| Ship designer | `vaisseaux/concepteur-de-vaisseaux.html` | top bar of actions, one column of numbered blocks, no tabs |
+| Session (GM + players' screen) | `seances/<session>/ecran-mj.html` and `ecran-joueurs.html`, from a session summary | two windows synchronised by `postMessage`; the players' window is full screen with no interface; GM buttons: black screen, loops, cut all, map |
+| Battle map | none interactive (printable plans only) | — |
+
+Reading: the PoC's tools are *reached from a session* (GM table → map, dice → sheet) or *from an
+object* (sheet → dice, ship → game sheet) more than from a menu; a session is a mode of two
+windows, not a place in a menu (D5, D6).
+
 ## Next steps (not done yet)
 
 1. Remaining competitors, by their screens (Kanka and Foundry done above): Kanka, World Anvil, Foundry VTT, Roll20, Owlbear Rodeo,
    Obsidian Portal, LegendKeeper, Notion-like tools, and an app shell reference (Linear,
    Discord). Only what an image or a live page shows; a competitor with no accessible image is
    said so.
-2. Reading `AntorFr/eneria` for the tools and their entry points.
 3. At least three approaches that differ on D1/D2/D6 (always-visible domain rail; on-demand
    domain switcher; context-driven shell), the current form being one of them, sketched in
    `docs/maquettes/esquisses/`; recommendation marked `[À TRANCHER]`.
