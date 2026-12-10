@@ -160,6 +160,40 @@ describe('E-21 / E-23 : « Galaxie » ramène à la vue quittée', { skip: skipB
     await ctx.close();
   });
 
+  it('la barre est dans la carte et visible sans défilement (1280×900, 390×844), sans recouvrir la carte de saut ni la recherche', async () => {
+    for (const largeur of [1280, 390]) {
+      const { page, ctx } = await ouvrir('lea', largeur);
+      await page.goto(`${adresse()}/interieur/7/0`);
+      const barre = page.getByRole('toolbar', { name: 'Barre de la carte' });
+      await barre.waitFor();
+      const haut = largeur < 600 ? 844 : 900;
+      const b = await barre.boundingBox();
+      assert.ok(b.y >= 0 && b.y + b.height <= haut, `${largeur} px : la barre tient dans la fenêtre sans défilement (${b.y}+${b.height})`);
+      assert.equal(await page.evaluate(() => window.scrollY), 0);
+      assert.ok(await barre.evaluate((el: Element) => !!el.closest('.cs-carte')), 'la barre est dans la carte du système');
+      const cadre = await page.locator('.cs-carte').first().boundingBox();
+      assert.ok(b.y >= cadre.y && b.y + b.height <= cadre.y + cadre.height + 1, 'la barre est à l’intérieur du cadre de la carte');
+      await barre.getByRole('button', { name: 'Autre système…' }).click();
+      const champ = page.getByRole('combobox').or(page.getByRole('searchbox')).or(page.getByRole('textbox')).first();
+      await champ.waitFor();
+      const r = await champ.boundingBox();
+      assert.ok(r.y + r.height <= b.y + 1, 'la recherche s’ouvre au-dessus de la barre');
+      await page.keyboard.press('Escape');
+      const fleche = page.locator('.cs-sortie').first();
+      if (await fleche.count()) {
+        await fleche.click();
+        const carte = page.locator('aside.cs-saut');
+        if (await carte.count()) {
+          const c = await carte.boundingBox();
+          const inter = !(c.x + c.width <= b.x || b.x + b.width <= c.x || c.y + c.height <= b.y || b.y + b.height <= c.y);
+          assert.ok(!inter, 'la carte de saut ne recouvre pas la barre');
+        }
+      }
+      await page.screenshot({ path: `${SHOTS}/6-barre-dans-carte-${largeur}.png` });
+      await ctx.close();
+    }
+  });
+
   async function capture(largeur: number, theme: string) {
     const { page, ctx } = await ouvrir('lea', largeur, theme);
     await page.goto(`${adresse()}/interieur/7/0`);
