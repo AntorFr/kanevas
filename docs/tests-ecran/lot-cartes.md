@@ -693,6 +693,7 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/carte-systeme-saut-ecran.test.ts` | `« Autre système… » ouvre la recherche au-dessus de la carte ; un résultat ouvre sa carte ; Échap ferme et rend le focus au bouton` | affichage | — | gardé |
 | `src/e2e/carte-systeme-saut-ecran.test.ts` | `la recherche ne propose que des systèmes lisibles (jamais le voisin privé)` | affichage | — | gardé |
 | `src/e2e/carte-systeme-saut-ecran.test.ts` | `la carte du saut ne recouvre ni une flèche, ni l’étiquette d’une flèche, ni le zoom, quelle que soit la flèche ouverte` | affichage | — | gardé |
+| `src/e2e/carte-systeme-saut-ecran.test.ts` | `chaque flèche de saut reçoit le clic (rien ne la recouvre, ni les cases, ni le zoom, ni la barre) à petite fenêtre, à 390 px et en plein écran, et le clic ouvre sa carte` | affichage | — | gardé |
 | `src/e2e/galaxie-apercu-resume-ecran.test.ts` | `Léa : le panneau d’un astre lié porte « Résumé » et « Lire la fiche », sans texte du MJ ni description` | affichage | — | gardé |
 | `src/e2e/galaxie-apercu-resume-ecran.test.ts` | `Léa : un astre sans fiche n’a ni « Résumé », ni description, ni lien` | affichage | — | gardé |
 | `src/e2e/galaxie-apercu-resume-ecran.test.ts` | `Antor (MJ) : l’astre lié montre le résumé ; l’astre sans fiche montre sa description` | affichage | — | gardé |
