@@ -446,3 +446,18 @@ html:has(.barre-application) { scroll-padding-bottom: 6rem; }
 .bandeau-annulable .ba-texte { overflow-wrap: anywhere; }
 .bandeau-annulable .ba-note { flex-basis: 100%; color: var(--texte-2); }
 .bandeau-annulable .ba-erreur { color: var(--danger); }
+
+/* Entrée de son (charte, « Components of kanevas-sons-table »). */
+.entree-son { display: flex; flex-direction: column; gap: var(--e-1); min-width: 0; max-width: 100%; }
+.entree-son-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); min-width: 0; }
+.entree-son-bouton { display: inline-flex; align-items: center; gap: var(--e-2); min-height: 34px; max-width: 100%; padding: 0 var(--e-3); text-align: left;
+  background: var(--surface-3); color: var(--texte); border: 1px solid var(--bord-fort); border-radius: var(--rayon-champ); font: inherit; cursor: pointer; }
+.entree-son-libelle { min-width: 0; overflow-wrap: anywhere; }
+.entree-son-bouton[aria-pressed="true"] { background: var(--accent-fond); color: var(--accent-texte); border-color: color-mix(in srgb, var(--accent-texte) 40%, transparent); }
+.entree-son-bouton[aria-disabled="true"], .entree-son-bouton:disabled { opacity: .45; cursor: default; }
+.entree-son-bouton:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.entree-son-mode { font-size: var(--t-12, 12px); color: var(--texte-2); }
+.entree-son-etat { font-size: var(--t-12, 12px); color: var(--texte-2); }
+.entree-son-echec { font-size: var(--t-12, 12px); color: var(--danger); }
+.entree-son-consigne { margin: 0; font-size: var(--t-12, 12px); color: var(--texte-3); overflow-wrap: anywhere; }
+@media (max-width: 760px) { .entree-son-bouton { min-height: 40px; } }

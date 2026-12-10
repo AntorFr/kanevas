@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Ellipsis, Undo2, FolderInput, History, Info, ImageOff, ImagePlus, ImageUp, Lock, Tags, Trash2, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { AudioLines, ArrowRightLeft, Ellipsis, Undo2, FolderInput, History, Info, ImageOff, ImagePlus, ImageUp, Lock, Tags, Trash2, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -322,6 +322,12 @@ export function EnteteFiche({ universId, fiche, gestion, modeJoueur, badge, Icon
                   { libelle: 'Supprimer la fiche…', icone: Trash2, danger: true, onChoisir: () => setSuppression(true) },
                 ]}
               />
+            )}
+            {gestion && (
+              <Link className="bouton neutre petit" to={`/univers/${universId}/fiches/${fiche.id}/table`}>
+                <AudioLines size={14} strokeWidth={1.75} aria-hidden="true" />
+                Table
+              </Link>
             )}
           </div>
           {gestion && mjSeul.aide}
