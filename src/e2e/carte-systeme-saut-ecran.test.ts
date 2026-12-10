@@ -217,6 +217,30 @@ describe('E-23 la carte d’un point de saut et « Autre système… »', { skip
     assert.equal(await page.getByRole('button', { name: /Voisin privé/ }).count(), 0);
     await ctx.close();
   });
+  it('chaque flèche de saut reçoit le clic (rien ne la recouvre, ni les cases, ni le zoom, ni la barre) à petite fenêtre, à 390 px et en plein écran, et le clic ouvre sa carte', async () => {
+    for (const [l, h, plein] of [[800, 600, false], [390, 780, false], [360, 520, false], [800, 600, true], [390, 780, true]] as const) {
+      const { page, ctx } = await ouvrir('Antor', l, h);
+      if (plein) await page.getByRole('button', { name: 'Plein écran' }).click();
+      for (const nom of ['Voisin pirate', 'Voisin désert', 'Voisin privé']) {
+        const f = fleche(page, nom);
+        await f.waitFor();
+        const hit = await f.evaluate((el: HTMLElement) => {
+          const b = el.getBoundingClientRect();
+          const x = b.left + b.width / 2, y = b.top + b.height / 2;
+          const top = document.elementFromPoint(x, y);
+          return { dedans: x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight, atteint: !!top && (top === el || el.contains(top)), qui: top ? `${top.tagName}.${top.className}` : null };
+        });
+        assert.ok(hit.dedans, `${l}×${h}${plein ? ' plein écran' : ''} « ${nom} » sort de la fenêtre`);
+        assert.ok(hit.atteint, `${l}×${h}${plein ? ' plein écran' : ''} « ${nom} » recouverte par ${hit.qui}`);
+        await f.click({ timeout: 5000 });
+        await carte(page).locator('h2').waitFor();
+        assert.equal(await carte(page).getByRole('heading', { name: nom }).count(), 1, `${l}×${h} carte de « ${nom} »`);
+        await page.keyboard.press('Escape');
+        await carte(page).waitFor({ state: 'detached' });
+      }
+      await ctx.close();
+    }
+  });
   it('la carte du saut ne recouvre ni une flèche, ni l’étiquette d’une flèche, ni le zoom, quelle que soit la flèche ouverte', async () => {
     for (const [l, h] of [[1280, 800], [1440, 900]] as const) {
       const { page, ctx } = await ouvrir('Antor', l, h);
