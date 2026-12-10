@@ -39,7 +39,7 @@ function monte(): { db: Db; sec: number; son: number } {
   migrate(db, dossierJusqua(61));
   const { sec, son } = base(db);
   assert.equal(nb(db, 'sections_sons'), 0);
-  assert.deepEqual(migrate(db), [62]);
+  assert.deepEqual(migrate(db), [62, 63]);
   return { db, sec, son };
 }
 

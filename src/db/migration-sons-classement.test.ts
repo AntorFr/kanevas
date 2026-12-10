@@ -45,7 +45,7 @@ test('0061 : montée depuis 0060 avec un son et sa bibliothèque, retrouvés par
   biblio(db, s, u, 'Secret du MJ : dragon', 'Ambiance de la forêt');
   biblio(db, sansRef, u);
 
-  assert.deepEqual(migrate(db), [61, 62]);
+  assert.deepEqual(migrate(db), [61, 62, 63]);
 
   assert.deepEqual(nom(db, 'orage'), [s]);
   assert.deepEqual(nom(db, 'grondement'), [s]);
