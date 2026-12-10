@@ -1808,6 +1808,7 @@ the map or a rule **without the music stopping**.
 4. The system's GM does the same in the system's library (the entry « Sons » of the system's sidebar: E-31 and E-32 of the system, both parts of a sound). The GMs of the system's universes then hear its sounds in their own E-31 (pill « Système », « MJ seul » ones marked), correct their common part (description, tags, type, replacement of the file) but see its library part read-only. *Failure*: a GM of a universe who tries to write that part by the API is refused (`bibliotheque_systeme`) and nothing is written. *On screen*: a sound that left the system's library while its E-32 is open reads « Ce son n'est plus disponible. » with a link back to the list; a system's GM whose role was removed meanwhile gets « Page introuvable. » at the next request, and no entry « Sons » in his bar.
    The system's GM also places its sounds in the sections of the system's space (E-36 on the system's elements) and imports into the
    system's library (« Importer dans… »); a script that places a sound foreign to the system is refused (`section_systeme`).
+5. Removing a sound from the library first shows the sections that carry it.
 5. Removing a sound from the library first shows the sections that carry it (from `kanevas-sons-sections`; before it, the dialog names the sound only).
 
 ### P-31 — The GM imports from the global library (GM)
