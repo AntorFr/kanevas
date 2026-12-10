@@ -5803,7 +5803,7 @@ truncated with « … » and a tooltip, 100 universes scroll in their own list.
 
 Below 760 px: the bar is the seal, the tool's name and the search button; E-42 over the whole screen in one column (tools, then functions, then the account), 44 px lines; the tree is a drawer from a button of the bar; a surface's
 pill is the seal and the tool's name, its commands one « Commandes » menu, its panels and E-43 **bottom sheets**; E-44 full width at the top. From 760 px to ≈ 1100 px (iPad): the desktop frame; E-42 on two columns; the tree
-folds to a drawer under 900 px; safe areas (`env(safe-area-inset-*)`) apply to the pill, the commands and the floating panels because `kanevas-ios` draws the page edge to edge, with no swipe-back gesture and no assumed keyboard: « Retour à … » and the search button are
+keeps its column (it is a drawer only below 760 px: no new breakpoint); safe areas (`env(safe-area-inset-*)`) apply to the pill, the commands and the floating panels because `kanevas-ios` draws the page edge to edge, with no swipe-back gesture and no assumed keyboard: « Retour à … » and the search button are
 buttons. Browser full screen is unavailable in that web view: `kanevas-carte-rendu`'s « Plein écran » already falls back to the container taking the window.
 
 ### The assistant
