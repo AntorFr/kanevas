@@ -1,6 +1,6 @@
 # Exploration — global navigation by domains of use (`kanevas-navigation-domaines`)
 
-Status: in progress (draft 4: World Anvil, Roll20, LegendKeeper from text sources; draft 3: starting data, sibling epics, first competitors, eneria). The epic stops at mockups submitted to the
+Status: in progress (draft 5: Notion and Linear from text, Owlbear and Discord refused; draft 4: World Anvil, Roll20, LegendKeeper from text sources; draft 3: starting data, sibling epics, first competitors, eneria). The epic stops at mockups submitted to the
 owner; building waits for an explicit decision written in the epic's discussion.
 
 ## What the epic is asked to rethink
@@ -60,11 +60,15 @@ re-saved under `docs/maquettes/esquisses/refs/` when the approaches are sketched
 | World Anvil | **Documentation text only** (interface guide `worldanvil.com/learn/interface/interface-guide`, community forum); no image looked at | Sidebar + top menu bar + quick-creation buttons; the logo opens a global dashboard; the world name opens a switcher between worlds, characters and campaigns; user folders in the sidebar, drag-and-drop. A late-2025 interface renewal dropped the text descriptions of the old sidebar; users ask for a classic/current toggle (a signal that a terser bar costs discoverability). |
 | Roll20 | **Documentation text only** (`wiki.roll20.net/Interface`, `help.roll20.net` « Roll20 Basics »); no image looked at | Four areas: tabletop, left toolbox (cursor tools, GM layers at the bottom), page toolbar (a drawer from the top for scenes), right sidebar with tabs (chat, audio, characters and handouts, settings); the GM sees all tabs, players fewer. Same shape as Foundry: the table is the screen, role changes the tabs (D1, D3). |
 | LegendKeeper | **Changelog text only** (`legendkeeper.com/changelog`, 0.12 and 0.18); no image looked at | Left sidebar « project browser » always showing the directory of elements; pages, maps and boards are tab types, so one element holds several tabs; right sidebar of reorderable blocks; since 0.18 a map mode of the sidebar (regions, pins grouped). The sidebar changes mode with the object viewed (D6) but stays one bar. |
-| Owlbear Rodeo (docs refused, 403), Obsidian Portal, Notion-like tools, Linear, Discord | none accessible so far | Still to do or to be said missing; not described from memory. |
+| Notion | **Help text only** (`notion.com/help/navigate-with-the-sidebar`); no image looked at | One sidebar of top-level tabs (Home, Inbox, …) each with its own icon and content; user sections (Favorites, Private, Shared, Teamspaces) that collapse; workspace name opens a workspace switcher; the sidebar hides with `cmd/ctrl+\` and resizes by dragging. Mobile not described by the page. A tab-per-purpose bar plus collapsible sections: a flat bar grouped by scope, not by activity. |
+| Linear | **Blog text only** (`linear.app/now/how-we-redesigned-the-linear-ui`); no image looked at | The redesign was visual (noise, alignment, density); the team explicitly set navigation *structure* aside as too costly. Nothing usable on grouping or mobile. |
+| Owlbear Rodeo, Discord | docs refused (HTTP 403) | Not described. Obsidian Portal not attempted: its documentation is not reachable without an account as far as this turn saw. Said missing, not described from memory. |
 
 Evidence grade: Kanka and Foundry rest on images looked at; World Anvil, Roll20 and LegendKeeper on
 documentation text only. The framing must not cite them as seen screens; captures to be fetched
 before the approaches lean on them.
+
+Competitor study status: seven products read (two on images, five on text), three said missing. Enough to carry the approaches as *patterns* (grouped sections, role-dependent bars, table-is-the-screen with a collapsed side panel, scope switcher); the mockups must not cite the text-only ones as seen screens.
 
 Reading so far: Kanka groups a flat list into themed sections and lets each role have its own bar
 (D2, D3, D4); Foundry drops site navigation while playing and keeps a small tabbed side panel
@@ -91,10 +95,8 @@ windows, not a place in a menu (D5, D6).
 
 ## Next steps (not done yet)
 
-1. Remaining competitors, by their screens (Kanka and Foundry done above): Kanka, World Anvil, Foundry VTT, Roll20, Owlbear Rodeo,
-   Obsidian Portal, LegendKeeper, Notion-like tools, and an app shell reference (Linear,
-   Discord). Only what an image or a live page shows; a competitor with no accessible image is
-   said so.
+1. Competitor study done to the limit of accessible sources (see the table); optional: fetch captures for the text-only rows before the approaches lean on them.
+2. Prepare, as an analysis for the owner, the open question on how domains relate to `kanevas-navigation-univers` (see above).
 3. At least three approaches that differ on D1/D2/D6 (always-visible domain rail; on-demand
    domain switcher; context-driven shell), the current form being one of them, sketched in
    `docs/maquettes/esquisses/`; recommendation marked `[À TRANCHER]`.
