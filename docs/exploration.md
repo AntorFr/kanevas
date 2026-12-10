@@ -1,6 +1,6 @@
 # Exploration — global navigation by domains of use (`kanevas-navigation-domaines`)
 
-Status: in progress (draft 6: analysis of the open question for the owner; draft 5: Notion and Linear from text, Owlbear and Discord refused; draft 4: World Anvil, Roll20, LegendKeeper from text sources; draft 3: starting data, sibling epics, first competitors, eneria). The epic stops at mockups submitted to the
+Status: in progress (draft 7: four approaches sketched, recommendation; draft 6: analysis of the open question for the owner; draft 5: Notion and Linear from text, Owlbear and Discord refused; draft 4: World Anvil, Roll20, LegendKeeper from text sources; draft 3: starting data, sibling epics, first competitors, eneria). The epic stops at mockups submitted to the
 owner; building waits for an explicit decision written in the epic's discussion.
 
 ## What the epic is asked to rethink
@@ -125,11 +125,60 @@ wants domains to *replace* the menu outright (B) or drops domains (this epic the
 all three branches: this epic takes the next free ones at framing time. Nothing here modifies
 `kanevas-navigation-univers`.
 
+## Approaches (draft 7)
+
+Monsieur's instruction of 2026-12-10 21:45: no articulation with `kanevas-navigation-univers` here
+(that epic follows its own course; the comparison above stays as a note, not a precondition), at
+least three approaches that differ on a starting datum, the current form at par. Four are sketched
+on the same two scenes (a character sheet read by the GM; a session in progress with the players'
+screen synchronised), in `docs/maquettes/esquisses/` (`*.html` + captures: dark 1280 px, light
+1280 px and dark 390 px for the sheet; dark 1280 px for the session). The sketches are rough
+structure drawings built from the charte tokens, not finished mockups; the domain names
+(Savoir, Atelier, Séance, Univers) are working labels to be checked against the journeys.
+
+| Approach | Differs on | Shape | Captures |
+|---|---|---|---|
+| **0. Current form** | — | One bar by kind of object, permanent on desktop, drawer on phones; the session would be one more item | `0-actuelle-savoir*.png`, `0-actuelle-seance.png` |
+| **A. Domain rail** | D2, D4 | A 64 px rail of domains always visible, then a bar of that domain's entries (collapsible); bottom bar on phones | `a-rail-savoir*.png`, `a-rail-seance.png` |
+| **B. Domains on demand** | D1, D7 | No side bar: domain tabs in the top bar, sub-tabs per domain, `Ctrl K` palette; same four domains as bottom bar on phones | `b-barre-haute-*.png` |
+| **C. Activity-driven shell** | D1, D6, D5 | The bar offers « Reprendre » (recent) and « Je veux… » (run the session, create a PC, design a ship) before any list of types; entering a session turns the screen into a table: no bar, a folded menu, a right panel of tabs (chat, dice, PCs, notes) | `c-activite-*.png` |
+
+What each shows on the captures looked at:
+
+- **0** keeps 13 type entries plus 4 fixed ones plus 4 GM entries in one list (D4); the session has
+  no place of its own.
+- **A** makes the domain visible at all times and cuts the list by activity; costs 64 px of width
+  permanently, and the Séance domain still shows a bar around the table unless it collapses it.
+- **B** frees the width and fits the table-is-the-screen of Foundry/Roll20, but hides the other
+  domains behind tabs and a palette (discoverability: the World Anvil signal), and 13 types need a
+  « Plus » menu.
+- **C** answers D5/D6 best (tools reached from an intent, as the eneria PoC reaches them from a
+  session or an object) but is the furthest from any product studied: no competitor organises by
+  intent, so it is the riskiest bet and its « Je veux… » list must be kept short.
+
+Limits: the competitor evidence is mostly text (see the grade above); the sketches have no
+GM / Player difference yet (D3 is left to the mockups); phone views of the session are not
+sketched.
+
+## Recommendation `[À TRANCHER]`
+
+Recommended: **A as the base of the mockups, with C's session behaviour** (when a session starts,
+the rail and bar fold away and the table takes the screen, as in Foundry and Roll20), B kept as the
+lighter fallback.
+
+- Against what the brief delivers: it names *domains* (knowledge, creation, running a session);
+  only A makes them a visible first level, which is what the owner will judge on mockups. B hides
+  them, C replaces them with intents.
+- The session case (D1/D6) is solved by the competitors the same way everywhere (table is the
+  screen, small tabbed panel): taking it from C costs nothing to the rest of A.
+- Cheapest to undo among the ones that deliver domains: the domain is a property of an entry
+  (as the abandoned `kanevas-navigation` already modelled it); the entries and screens do not move.
+- Reversed if: the owner prefers to keep the screen width (B), or an intent-first start (C) after
+  seeing the captures; or if the journeys show that a player has too few entries for a rail to pay.
+
 ## Next steps (not done yet)
 
-1. Competitor study done to the limit of accessible sources (see the table); optional: fetch captures for the text-only rows before the approaches lean on them.
-2. Analysis for the owner written above (how domains relate to `kanevas-navigation-univers`); waits for the owner's answer before the approaches are fixed.
-3. At least three approaches that differ on D1/D2/D6 (always-visible domain rail; on-demand
-   domain switcher; context-driven shell), the current form being one of them, sketched in
-   `docs/maquettes/esquisses/`; recommendation marked `[À TRANCHER]`.
-4. Journeys (`docs/parcours.md`), screens, mockups, then `relire-cadrage`.
+1. Owner reads the sketches and the recommendation, and picks the approach (or a mix).
+2. Then the framing: journeys (`docs/parcours.md`), screens with GM / Player states, finished
+   mockups in the charte's themes and widths, identifiers taken at the next free number; then
+   `relire-cadrage`. The epic stops at the mockups: no breakdown without the owner's written decision.

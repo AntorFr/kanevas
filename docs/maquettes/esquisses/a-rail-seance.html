@@ -1,0 +1,41 @@
+<!doctype html><html lang="fr" data-theme="dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>a-rail seance</title><style>
+:root{color-scheme:dark;--fond:#121317;--lat:#0e0f12;--s:#191a1f;--s2:#202128;--s3:#2a2b33;--bord:rgba(255,255,255,.08);--bf:rgba(255,255,255,.14);--t:#ebecf0;--t2:#a6a7b0;--t3:#8b8c97;--acc:#8b9bf0;--sacc:#11142b;--at:#9aa6f5;--af:rgba(154,166,245,.16);--mj:#f2a33c;--mjf:rgba(242,163,60,.14);--table:#3fc79a;--tf:rgba(63,199,154,.14)}
+html[data-theme=light]{color-scheme:light;--fond:#f6f6f8;--lat:#ececf1;--s:#fff;--s2:#f0f0f4;--s3:#e3e3ea;--bord:rgba(0,0,0,.09);--bf:rgba(0,0,0,.16);--t:#1b1c22;--t2:#4b4c57;--t3:#5f6070;--acc:#3a4cc0;--sacc:#fff;--at:#3a4cc0;--af:rgba(58,76,192,.10);--mj:#9a5a00;--mjf:rgba(154,90,0,.12);--table:#0b7a58;--tf:rgba(11,122,88,.12)}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;background:var(--fond);color:var(--t);height:100vh;overflow:hidden}
+.app{display:flex;height:100vh}.col{display:flex;flex-direction:column}.fill{flex:1;min-width:0}
+.rail{width:64px;background:var(--lat);border-right:1px solid var(--bord);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:6px}
+.rail .d{width:48px;padding:7px 0 5px;border-radius:10px;text-align:center;font-size:10.5px;color:var(--t2);border:1px solid transparent}
+.rail .d i{display:block;font-style:normal;font-size:19px;line-height:22px}
+.rail .d.on{background:var(--af);color:var(--at);border-color:var(--af)}
+.rail .logo{width:34px;height:34px;border-radius:9px;background:var(--acc);color:var(--sacc);display:grid;place-items:center;font-weight:600;margin-bottom:8px}
+.bar{width:232px;background:var(--lat);border-right:1px solid var(--bord);padding:12px 8px;overflow:hidden}
+.bar h6{margin:14px 8px 4px;font:600 11px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--t3)}
+.bar .it,.menu .it{display:flex;gap:9px;align-items:center;padding:6px 8px;border-radius:7px;color:var(--t2)}
+.it.on{background:var(--af);color:var(--at)}.it em{font-style:normal;width:16px;text-align:center}
+.it small{margin-left:auto;color:var(--t3);font-size:11px}
+.univ{display:flex;gap:8px;align-items:center;padding:6px 8px;margin-bottom:6px;font-weight:600}
+.univ .sq{width:24px;height:24px;border-radius:6px;background:var(--s3)}
+.top{height:48px;border-bottom:1px solid var(--bord);display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--fond)}
+.crumb{color:var(--t2)}.crumb b{color:var(--t);font-weight:500}.sp{flex:1}
+.pill{padding:3px 10px;border-radius:999px;background:var(--s2);border:1px solid var(--bord);color:var(--t2);font-size:12px}
+.pill.mj{background:var(--mjf);color:var(--mj);border-color:transparent}.pill.tb{background:var(--tf);color:var(--table);border-color:transparent}
+.search{padding:5px 12px;border-radius:8px;background:var(--s);border:1px solid var(--bord);color:var(--t3);min-width:200px}
+.tabs{display:flex;gap:2px}.tabs .t{padding:6px 12px;border-radius:8px;color:var(--t2)}.tabs .t.on{background:var(--af);color:var(--at);font-weight:500}
+.main{padding:24px 32px;overflow:hidden;flex:1}
+h1{font:500 26px Fraunces,Georgia,serif;margin:0 0 4px}.sub{color:var(--t2);margin-bottom:18px}
+.card{background:var(--s);border:1px solid var(--bord);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font:600 13px Inter}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mj{color:var(--mj)}.menu{position:absolute;background:var(--s2);border:1px solid var(--bf);border-radius:12px;padding:10px;box-shadow:0 12px 32px -6px rgba(0,0,0,.5);z-index:5}
+.canvas{flex:1;background:radial-gradient(circle at 40% 45%,var(--s3),var(--fond) 70%);position:relative;display:grid;place-items:center;color:var(--t3)}
+.dock{width:300px;background:var(--lat);border-left:1px solid var(--bord);display:flex;flex-direction:column}
+.dock .tabs{padding:8px;border-bottom:1px solid var(--bord)}.log{padding:12px;color:var(--t2);flex:1}
+.fab{position:absolute;padding:8px 14px;border-radius:999px;background:var(--s2);border:1px solid var(--bf);color:var(--t2)}
+.bottom{height:56px;border-top:1px solid var(--bord);background:var(--lat);display:flex;justify-content:space-around;align-items:center;color:var(--t2);font-size:11px;text-align:center}
+.bottom .on{color:var(--at)}.bottom i{display:block;font-style:normal;font-size:18px}
+.label{position:fixed;left:12px;bottom:8px;font-size:11px;color:var(--t3);background:var(--fond);padding:2px 8px;border-radius:6px;border:1px solid var(--bord);z-index:9}
+@media(max-width:760px){.label{bottom:64px;left:8px;right:8px}.rail,.bar,.dock,.hide-m{display:none}.main{padding:16px}.grid{grid-template-columns:1fr}.search{display:none}}
+@media(min-width:761px){.show-m{display:none}}
+</style><body><div class="app"><div class="rail"><div class="logo">K</div><div class="d "><i>📖</i>Savoir</div><div class="d "><i>🛠</i>Atelier</div><div class="d on"><i>🎲</i>Séance</div><div class="d "><i>⚙</i>Univers</div></div>
+
+<div class="fill col"><div class="top"><span class="crumb">Séance / <b>La dette</b></span><span class="sp"></span><span class="pill mj">MJ</span></div><div class="app fill" style="height:auto;flex:1"><div class="canvas">Carte du système d'Ys — écran des joueurs partagé<span class="fab" style="left:16px;top:16px">Noir</span><span class="fab" style="left:80px;top:16px">Boucle</span><span class="fab" style="left:156px;top:16px">Carte</span></div><div class="dock"><div class="tabs"><span class="t on">Chat</span><span class="t">Dés</span><span class="t">PJ</span><span class="t">Notes</span></div><div class="log">Maëlle · jet DEX 14 → 17<br>Orsk · jet FOR → 6<br><br>Écran des joueurs : <span class="pill tb">synchronisé</span></div></div></div></div>
+<div class="bottom show-m" style="position:fixed;left:0;right:0;bottom:0"><div class="on"><i>📖</i>Savoir</div><div class=""><i>🛠</i>Atelier</div><div class=""><i>🎲</i>Séance</div><div class=""><i>⚙</i>Univers</div></div></div><div class="label">Approche A — rail de domaines toujours visible, barre contextuelle par domaine (rabattable)</div><script>if(location.hash==='#clair')document.documentElement.dataset.theme='light'</script>
