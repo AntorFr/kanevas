@@ -1,5 +1,6 @@
 import { Play, Square } from 'lucide-react';
 
+import './entree-son.css';
 import type { Mode } from '../sons/regles';
 
 /**

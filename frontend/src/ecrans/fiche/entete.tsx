@@ -280,6 +280,12 @@ export function EnteteFiche({ universId, fiche, gestion, modeJoueur, badge, Icon
               </span>
             )}
             {gestion && mjSeul.badge}
+            {gestion && (
+              <Link className="bouton neutre petit" to={`/univers/${universId}/fiches/${fiche.id}/table`}>
+                <AudioLines size={14} strokeWidth={1.75} aria-hidden="true" />
+                Table
+              </Link>
+            )}
             {/* « ⋯ » (E-9): « Changer le type… » (not for a report) and, for an imported sheet, its origin. */}
             {gestion && (
 
@@ -322,12 +328,6 @@ export function EnteteFiche({ universId, fiche, gestion, modeJoueur, badge, Icon
                   { libelle: 'Supprimer la fiche…', icone: Trash2, danger: true, onChoisir: () => setSuppression(true) },
                 ]}
               />
-            )}
-            {gestion && (
-              <Link className="bouton neutre petit" to={`/univers/${universId}/fiches/${fiche.id}/table`}>
-                <AudioLines size={14} strokeWidth={1.75} aria-hidden="true" />
-                Table
-              </Link>
             )}
           </div>
           {gestion && mjSeul.aide}
