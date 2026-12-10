@@ -1802,3 +1802,115 @@ design: scripts on a system leave **no batch** today (`lotId = null`, `src/route
 
 Changing who has which right on a system; setting tokens from a system; the sounds themselves (`kanevas-sons`, whose entry's place is P-40 step 6); a landing page of a system
 (overview); opening batches for system writes; a list of the universes attached to a system **beyond the ones the account has a role in** (« Vos univers »).
+
+## Framing of `kanevas-navigation-univers` (2026-12-10)
+
+Today a universe has **one flat sidebar** that mixes what a reader browses, what a GM builds and what a table plays, and every new tool adds a line to it. Monsieur designed the replacement in
+session (2026-12-10); the epic builds it **on the existing screens**. Four natures of screen, set by the tool and not by the moment of the game: **documents** (jump from sheet to sheet:
+the knowledge base), **surface** (stay in a space that wants the whole screen: galaxy and system maps, battle map, ship designer), **object** (stay on one thing and act on it: a ship's board
+sheet, tomorrow a character's play sheet), **broadcast** (a screen with no navigation: the table display). The role never changes the frame; it decides which tools one has and what one sees there.
+Two floors: **one global way to go from tool to tool**, the same everywhere (the universe menu, opened by the universe's name), and **gestures shared by tools of the same nature**.
+
+Prior art: `origin/epic/kanevas-navigation` (2026-12-09, mockups only, no card in the store) proposed a rail of four « domains »; it is **not taken up** (Monsieur's model replaces it); only its study of comparable tools
+(`docs/etude-navigation.md` there: the table and the library are two places; a role-blind structure; keep addresses; teach a regrouping once) informs this framing.
+
+### Needs
+
+- **B-157** — Inside a universe there is **no sidebar**. The universe's name (its seal, its name, an arrow) is a button on every screen and opens **the universe menu**, a large menu **identical on every
+  screen** of the universe and for every role; only its lines vary with the role. Outside a universe (« Mes univers », « Systèmes de jeu », the admin screens, the system spaces of `kanevas-espace-systeme`) the
+  frame is unchanged, and the account stays at the top right.
+- **B-158** — **Left of the menu, the tools.** First **the universe's tools**, each a line with a sentence saying what it does: « Base de connaissance » (overview, sheets by type, adventures, reports), « Cartes », « Concepteur de
+  vaisseaux » when enabled, « Sons » when `kanevas-sons` is built and the account is a GM, and any later tool; then **the other tools of the system** (generators, game aids; none today). A tool the role cannot use, a
+  disabled tool and a tool without a screen are **absent**, never greyed (the rule of today's sidebar); a group with no line is absent.
+- **B-159** — **Right of the menu, the rarely used functions**, in three blocks. *For the universe*: « Médiathèque » (E-19), « Bibliothèque d'images » (the asset library, E-25 to E-27, when its tool is enabled and visible),
+  « Membres », « Paramètres » and « Accès par API » (the GM, E-4, E-14, E-18), « Historique » (the GM, outside Player mode, E-24), « Changer d'univers » (the account's universes, then « Mes univers »). *For the
+  instance*: « Banque de sons » (`kanevas-sons`), « Systèmes de jeu » (E-16), « Administration » (E-5) and the agentic library (`kanevas-agentique`): each line keeps **today's condition of display** (an administrator sees
+  the block whole; an account that reaches « Systèmes de jeu » today still reaches it, the block then holds that line alone under the title « Systèmes »). *The account*: the name, the theme (Clair / Sombre / Système),
+  « Mes jetons d'API » (E-23), « Se déconnecter ». The account has **no other place inside a universe**.
+- **B-160** — The menu has **no list of recent sheets**, and neither has the quick opening (B-166) when opened empty.
+- **B-161** — **Each screen declares its nature** when it registers (`documents`, `surface`, `objet`, `diffuser`), in the same place as its address (AD-16): the frame follows, and **no shell file is edited** for a new screen
+  or a new tool (AD-121 still holds). A tool declares its menu line (name, sentence, group, roles) in the same place as its icon and visibility; a tool with no declared line is not in the menu.
+- **B-162** — **Documents**: a **top bar** — the universe ▾ · the tool · the breadcrumb · the search —, on the left **the knowledge base's tree** (the enabled types and their sheets, « Comptes-rendus », the
+  adventures), the reading column. Moving through sheets stays as close to today as possible: same breadcrumb, same lists, same sheet. The tree belongs to the knowledge base: another tool's documents
+  (« Cartes » gallery, « Médiathèque », « Membres », « Paramètres »…) show the top bar and no tree.
+- **B-163** — **Surface**: the whole viewport belongs to the surface. Top left, a **floating pill** holding the top bar's content (the universe ▾ · the tool · the search); top right, **the tool's commands**
+  (and, for a GM, the Mode MJ / Mode Joueur toggle, the assistant button); the tool's panels **float above** the surface and never push it. Nothing else is drawn: no breadcrumb, no sidebar, no margin.
+- **B-164** — **Object**: the same top bar as documents, **no tree**; the page is one thing and its actions. The frame is delivered and registrable; no existing screen is an object today (the ship's board sheet and the
+  character's play sheet are not built: out of scope).
+- **B-165** — **Broadcast**: the table display (E-30) has **no navigation, no pill, no assistant**, exactly as today.
+- **B-166** — **Quick opening**: the `/` key (outside a field, as today) and a **button** (always present: a tablet has no keyboard) open a search that leads to **a tool or a sheet**, from every screen of
+  a universe. It lists tools by name and sheets by title, alias and readable section (the existing search, AD-63; the guards unchanged). On documents the choice **navigates**; on a surface or an object a sheet opens
+  **beside** (B-167) and a tool navigates. A last line, « Chercher "…" dans tout l'univers », leads to the full search E-17, which stays as it is.
+- **B-167** — **Annex consultation**: on a surface, clicking an element that has a readable sheet (a system or a body of the galaxy, a token, a pin on a map) opens that sheet **in a panel**, without leaving the surface;
+  links inside the sheet navigate **within the panel** (with a back arrow of its own); « Ouvrir la fiche » leads to the whole sheet (E-9). An element with no readable sheet does what it does today.
+- **B-168** — **Return**: after « Ouvrir la fiche » from a panel (or a sheet opened from the quick opening), a visible **« Retour à … »** control — and the browser's back — bring back **the surface the account came from,
+  in the state it was left** (view position and zoom, selection, mode, open panels). Content is never kept for that, only the view's state. It works with no keyboard and no swipe gesture (the iPad app wraps the page
+  with none, `kanevas-ios`).
+- **B-169** — **Prepare / play**: a tool with two uses switches **on the spot**, from one control, and names its two modes: the battle map « Préparer » / « Jouer » (E-28, E-29), the galaxy and system maps
+  « Éditer » / « Explorer » (E-21, E-23; the GM; a player has the second only), the maps of E-11 « Éditer » / « Voir » (the words are the tool's, fixed by its tranche). The mode is part of the view's state (B-168). The ship designer has one mode today; the second
+  (« À bord », the board sheet) comes with the object frame's first user.
+- **B-170** — **Nothing is lost**: every entry the sidebar had (and the account menu, and the universe selector's links) is reachable from the menu, from the knowledge base's tree or from the screen it opened (cross-check in
+  `docs/ecrans.md`, « Navigation by the universe menu »); **no address changes** (shareable links, `[[…]]` links and bookmarks still work) and **every tool and every sheet
+  keeps its own address**, so a GM may open several in several tabs.
+- **B-171** — **The assistant** (E-12) keeps its panel and its behaviour; its **button moves** from the floating bottom-right corner to **the last control of the top bar (documents, object) or of the tool's commands
+  (surface)**, the same place on every screen of a nature, so that it never covers a surface's panels.
+- **B-172** — **Phone and tablet.** Below 760 px: the top bar is the universe ▾ and the tool; the universe menu opens as **one column over the whole screen**; the tree opens as a drawer from a button of the bar; on a
+  surface the pill shrinks to the seal and the tool name, the tool's commands fold into one menu, and the panels become **sheets from the bottom**. From 760 px to about 1100 px (iPad, in both orientations) the frame
+  is the desktop's with 44 px targets, no behaviour that needs hovering, and the safe areas respected (`kanevas-ios` draws the page edge to edge). Dark and light themes everywhere.
+- **B-173** — **Room for the trajectory**, built none of it: the GM's session screen, a remote player's seat, a wall or table screen, the play sheet on a phone each take place as **one more tool line**, a screen of
+  nature `diffuser`, and the same pill — without editing the shell (B-161).
+- **B-174** — The entries that neighbouring epics add find their place **by registration** (B-161): `kanevas-sons` (« Sons », « Banque de sons », its player bar, which stays at the foot of every frame including the
+  surfaces), `kanevas-agentique` (the agentic library, the assistant tools), `kanevas-carte-rendu` (its « Plein écran » stays the last of the galaxy's commands).
+
+### Journeys
+
+### P-43 — Go from one tool to another (a GM, a player)
+
+Antor, GM, is reading a faction's sheet in the knowledge base and wants the galaxy map; Léa, a player, wants her ship.
+
+- **Step 1** — Antor clicks the universe's name in the top bar (E-42): the menu opens, with the tools on the left (« Base de connaissance » current), the rare functions on the right.
+- **Step 2** *(the strong moment)* — He picks « Cartes »; the gallery opens (documents frame, no tree); he opens the galaxy: the screen is now a surface, the pill top left says « Univers ▾ · Cartes ».
+- **Step 3** — Léa's menu holds the tools her role has: « Base de connaissance », « Cartes », « Concepteur de vaisseaux »; no « Membres », no « Paramètres », no « Historique ». Same menu, fewer lines.
+- **Failure paths.** A tool disabled meanwhile: its address answers « Page introuvable. » as today, the menu no longer lists it; menu load failing: the tools of the registry still show, the universes list says « Impossible de charger vos univers. » with « Réessayer ».
+
+### P-44 — Read a sheet beside the map, during play (the GM)
+
+Antor plays on the battle map. A player asks about an NPC.
+
+- **Step 1** — He clicks the NPC's token: its sheet opens in a panel (E-43), the map stays where it is.
+- **Step 2** *(the strong moment)* — A link in the sheet to a place navigates inside the panel; the back arrow of the panel returns to the NPC.
+- **Step 3** — « Ouvrir la fiche » takes him to the whole sheet (documents, with the tree); « Retour à la battle map » brings the map back, same zoom, same tokens selected, panel closed.
+- **Failure paths.** The token has no readable sheet: nothing opens. The sheet was deleted: the panel says « Introuvable. ». A player: only readable sheets, GM blocks removed as on E-9.
+
+### P-45 — Open anything with the keyboard or a tap (a GM, a player)
+
+- **Step 1** — On any screen of the universe the account presses `/` (or taps the search button): the quick opening (E-44) appears over the screen, empty: the tools, no recent list.
+- **Step 2** *(the strong moment)* — Typing « kor » lists the matching tools and sheets; Enter on a sheet opens it — beside on a surface, as a page on documents.
+- **Step 3** — « Chercher "kor" dans tout l'univers » leads to E-17.
+- **Failure paths.** No result: « Aucun résultat. » with the full-search line; a hidden sheet is never listed or counted.
+
+### P-46 — Work in a surface and change mode (the GM, a player)
+
+- **Step 1** — On the battle map editor the whole screen is the map; the pill holds the universe, « Cartes » and the search; the tool's commands sit top right, with the mode control « Préparer | Jouer ».
+- **Step 2** *(the strong moment)* — « Jouer » switches on the spot: the commands change, the panels float over the map, the view does not jump.
+- **Step 3** — The table display, opened on a second screen, shows nothing but the map (E-30).
+- **Failure paths.** A player has no « Préparer »; a map hidden from her answers « Page introuvable. ».
+
+### P-47 — Use Kanevas on a phone or an iPad (any account)
+
+- **Step 1** — On a phone, the top bar shows the universe and the tool; a tap opens the menu on the whole screen, one column: tools, then functions, then the account.
+- **Step 2** *(the strong moment)* — On the iPad app (full-bleed page), the pill and the panels stay clear of the notch and the home bar, every target is at least 44 px, nothing needs a hover, and « Retour à … » is a button.
+- **Step 3** — A sheet's tree opens as a drawer; a surface's panel rises from the bottom.
+- **Failure paths.** A landscape/portrait turn keeps the view's state; the keyboard open on a phone does not hide the quick opening's field.
+
+### P-48 — Reach a rare function and the account (a GM, an administrator)
+
+- **Step 1** — From the menu's right side the GM opens « Membres et paramètres » (« Membres », « Paramètres », « Accès par API ») or « Historique »; the screen opens in the documents frame.
+- **Step 2** — The administrator sees the instance block: « Banque de sons », « Systèmes de jeu », « Administration ».
+- **Step 3** — The account block: theme, « Mes jetons d'API », « Se déconnecter »; outside a universe the account is at the top right as before.
+
+### Out of scope of `kanevas-navigation-univers`
+
+The tools to come (the GM's session screen, a remote player's seat, dice and the play sheet, a table screen beyond today's display): the frame leaves room, none is built. **A list of recent sheets** (decided). A
+**board sheet for ships** (the object frame has no first user yet). A **command palette** beyond tool-or-sheet (no actions: « create a sheet » is not in the quick opening). A change to the system spaces' bar.
+Changing a screen's own content: the screens keep what they show, only their frame changes.
