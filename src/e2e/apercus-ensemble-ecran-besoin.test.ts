@@ -249,4 +249,115 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
     await page.screenshot({ path: `${SHOTS}/5-etoile-tiree.png` });
     await ctx.close();
   });
+
+  // Revérification : écarts du besoin corrigés depuis f5cb2e09 (portrait peint à la couleur de l'étoile, barre du bas de la
+  // carte, carte du saut qui ne cache aucune étiquette).
+  it('E-21 : le portrait d’Hesper (sans astre) peint le disque de l’étoile à la couleur libre du système (#f2a33c), pas en crème', async () => {
+    const { page, ctx } = await galaxie('Léa');
+    await selectionner(page, 'Hesper');
+    const toile = panneau(page).locator('canvas').first();
+    await toile.waitFor();
+    await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'));
+    const lu = async () => toile.evaluate((c: HTMLCanvasElement) => {
+      const g = c.getContext('2d');
+      if (!g) return { orange: 0, creme: 0 };
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      let orange = 0;
+      let creme = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 200) continue;
+        if (Math.abs(d[i] - 242) < 40 && Math.abs(d[i + 1] - 163) < 40 && Math.abs(d[i + 2] - 60) < 40) orange++;
+        if (d[i] > 235 && d[i + 1] > 225 && d[i + 2] > 200) creme++;
+      }
+      return { orange, creme };
+    });
+    let n = await lu();
+    for (let i = 0; i < 20 && n.orange === 0; i++) { await page.waitForTimeout(300); n = await lu(); }
+    await page.screenshot({ path: `${SHOTS}/6-portrait-hesper.png` });
+    assert.ok(n.orange > 20, `aucun pixel orange (#f2a33c) dans le portrait d’Hesper : ${JSON.stringify(n)}`);
+    assert.ok(n.orange > n.creme, `le disque est crème plutôt qu’orange : ${JSON.stringify(n)}`);
+    await ctx.close();
+  });
+
+  it('E-23 : « Galaxie » et « Autre système… » sont dans la barre du bas de la carte : dans le cadre du canevas, en bas, sans défilement (1280×900 et 390×844)', async () => {
+    for (const largeur of [1280, 390]) {
+      const { page, ctx } = await ouvrir('Léa', '/interieur/7/0', largeur);
+      await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+      const haut = largeur < 600 ? 844 : 900;
+      const toile = await page.locator('canvas').first().boundingBox();
+      for (const nom of ['Galaxie', 'Autre système…']) {
+        const b = page.getByRole('button', { name: nom, exact: true }).or(page.getByRole('link', { name: nom, exact: true })).first();
+        await b.waitFor();
+        const r = await b.boundingBox();
+        assert.ok(r.y >= 0 && r.y + r.height <= haut, `${largeur} px, « ${nom} » hors de la fenêtre (${r.y}+${r.height})`);
+        assert.ok(r.y + r.height <= toile.y + toile.height + 1 && r.y >= toile.y + toile.height / 2, `${largeur} px, « ${nom} » n’est pas dans le bas du canevas (bouton ${r.y}+${r.height}, canevas ${toile.y}+${toile.height})`);
+        assert.ok(r.x >= toile.x - 1 && r.x + r.width <= toile.x + toile.width + 1, `${largeur} px, « ${nom} » déborde du canevas en largeur`);
+      }
+      assert.equal(await page.evaluate(() => window.scrollY), 0);
+      await page.screenshot({ path: `${SHOTS}/7-barre-bas-${largeur}.png` });
+      await ctx.close();
+    }
+  });
+
+  it('E-23 : la carte du saut ne recouvre ni la flèche, ni l’étiquette « Hesper · 6 cases », ni celle de Port-Sel, quelle que soit la flèche ouverte', async () => {
+    for (const [l, h] of [[1024, 600], [1024, 768], [1280, 720], [1280, 900], [1366, 768], [1440, 900], [1920, 1080]] as const) {
+      const { page, ctx } = await ouvrir('Léa', '/interieur/7/0', l);
+      await page.setViewportSize({ width: l, height: h });
+      await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+      for (const nom of ['Hesper', 'Port-Sel']) {
+        const fleche = page.getByRole('button', { name: new RegExp(nom) }).first();
+        await fleche.waitFor();
+        await page.screenshot({ path: `${SHOTS}/8-avant-saut-${nom}-${l}.png` });
+        await fleche.click();
+        const carte = page.locator('aside').filter({ has: page.getByRole('link', { name: 'Entrer dans le système' }) });
+        await carte.waitFor();
+        await page.waitForTimeout(300);
+        const c = await carte.boundingBox();
+        const tous = await page.getByText(/^(Hesper|Port-Sel) · \d+ cases?$/).all();
+        assert.ok(tous.length >= 1, `aucune étiquette « ${nom} · N cases » sur la carte`);
+        const boites = [...tous.map((t) => ({ t, nom: 'étiquette' })), { t: fleche, nom: 'flèche' }];
+        for (const { t, nom: quoi } of boites) {
+          if (!(await t.isVisible())) continue;
+          const b = await t.boundingBox();
+          const inter = !(c.x + c.width <= b.x || b.x + b.width <= c.x || c.y + c.height <= b.y || b.y + b.height <= c.y);
+          assert.ok(!inter, `${l}×${h}, carte de « ${nom} » : recouvre ${quoi} ${JSON.stringify(b)} (carte ${JSON.stringify(c)})`);
+        }
+        await page.screenshot({ path: `${SHOTS}/8-saut-${nom}-${l}.png` });
+        await page.keyboard.press('Escape');
+        await carte.waitFor({ state: 'detached' });
+      }
+      await ctx.close();
+    }
+  });
+
+  it('E-23 : fenêtre 800×600 : la flèche d’Hesper se clique, et sa carte ne recouvre ni la flèche ni l’étiquette « Hesper · 6 cases »', async () => {
+    for (const [l, h] of [[800, 600]] as const) {
+      const { page, ctx } = await ouvrir('Léa', '/interieur/7/0', l);
+      await page.setViewportSize({ width: l, height: h });
+      await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+      for (const nom of ['Hesper', 'Port-Sel']) {
+        const fleche = page.getByRole('button', { name: new RegExp(nom) }).first();
+        await fleche.waitFor();
+        await page.screenshot({ path: `${SHOTS}/8-avant-saut-${nom}-${l}.png` });
+        await fleche.click({ timeout: 5000 });
+        const carte = page.locator('aside').filter({ has: page.getByRole('link', { name: 'Entrer dans le système' }) });
+        await carte.waitFor();
+        await page.waitForTimeout(300);
+        const c = await carte.boundingBox();
+        const tous = await page.getByText(/^(Hesper|Port-Sel) · \d+ cases?$/).all();
+        assert.ok(tous.length >= 1, `aucune étiquette « ${nom} · N cases » sur la carte`);
+        const boites = [...tous.map((t) => ({ t, nom: 'étiquette' })), { t: fleche, nom: 'flèche' }];
+        for (const { t, nom: quoi } of boites) {
+          if (!(await t.isVisible())) continue;
+          const b = await t.boundingBox();
+          const inter = !(c.x + c.width <= b.x || b.x + b.width <= c.x || c.y + c.height <= b.y || b.y + b.height <= c.y);
+          assert.ok(!inter, `${l}×${h}, carte de « ${nom} » : recouvre ${quoi} ${JSON.stringify(b)} (carte ${JSON.stringify(c)})`);
+        }
+        await page.screenshot({ path: `${SHOTS}/8-saut-${nom}-${l}.png` });
+        await page.keyboard.press('Escape');
+        await carte.waitFor({ state: 'detached' });
+      }
+      await ctx.close();
+    }
+  });
 });
