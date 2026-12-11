@@ -1,0 +1,88 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Création de personnage — Kanevas</title><link rel="stylesheet" href="nav-commun.css"><style>
+/* MAQUETTE — E-46 Création de personnage (cadre objet). Illustre docs/ecrans.md « E-46 » ; docs/parcours.md B-180, P-52. Tokens et cadre : nav-commun.css (docs/charte.md). Personnage inventé (aucune donnée d'Éneria, AD-131). Les droits de création (R-3) sont ouverts : l'écran est dessiné une fois, avec sa garde à remplir. Le document prime sur la maquette. */
+.crea{padding:var(--e-4) var(--e-5);height:100%;overflow:hidden;display:flex;flex-direction:column;gap:var(--e-3)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 var(--e-3);border-radius:var(--rayon-champ);border:1px solid var(--bord-champ);background:var(--surface-2);color:var(--texte);font:500 var(--t-13) var(--police-texte);white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--sur-accent);font-weight:600}.btn.s{height:32px;padding:0 var(--e-2);font-size:var(--t-12)}.btn.off{opacity:.55}
+.titre{display:flex;align-items:center;gap:var(--e-3);flex-wrap:wrap}.titre h1{margin:0;font:500 var(--t-22)/1.2 var(--police-titre)}.titre .vide{flex:1}.titre .brouillon{font-size:var(--t-12);color:var(--texte-3)}
+.etapes{display:flex;gap:2px;border-bottom:1px solid var(--bord)}.etapes span{padding:0 var(--e-4);height:44px;display:flex;align-items:center;gap:var(--e-2);color:var(--texte-2);font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+.etapes .on{color:var(--texte);border-bottom-color:var(--accent)}.etapes .fait::after{content:"✓";color:var(--ok,var(--accent-texte));font-size:var(--t-12)}
+.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--e-3);flex:1;min-height:0;overflow:hidden}
+.choix{display:flex;flex-direction:column;gap:var(--e-3);overflow:hidden;min-width:0}
+.bloc{background:var(--surface);border:1px solid var(--bord);border-radius:var(--rayon-panneau);padding:var(--e-3);min-width:0}
+.bloc h3{margin:0 0 var(--e-2);font:600 var(--t-12) var(--police-texte);text-transform:uppercase;letter-spacing:.07em;color:var(--texte-3)}
+.reste{padding:var(--e-2) var(--e-3);border-radius:var(--rayon-champ);background:var(--accent-fond);border:1px solid var(--accent);font-size:var(--t-13)}.reste b{color:var(--accent-texte)}
+.reste ul{margin:var(--e-1) 0 0;padding-left:var(--e-4)}
+.scores{display:flex;gap:var(--e-2);flex-wrap:wrap}.scores span{min-width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--bord-fort);border-radius:var(--rayon-item);background:var(--surface-2);font-weight:600}
+.scores .pris{opacity:.4;text-decoration:line-through}
+.aff{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--e-2)}.aff div{border:1px solid var(--bord);border-radius:var(--rayon-item);padding:var(--e-2);background:var(--surface-2);font-size:var(--t-13)}
+.aff b{display:block;font-size:var(--t-18)}.aff small{color:var(--texte-3)}.aff .sel{border-color:var(--accent)}
+.cartes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--e-2)}
+.carte{border:1px solid var(--bord);border-radius:var(--rayon-item);padding:var(--e-2) var(--e-3);background:var(--surface-2);min-height:64px;font-size:var(--t-13)}
+.carte b{display:block;font-size:var(--t-14)}.carte .d{color:var(--texte-2);font-size:var(--t-12)}.carte.sel{border-color:var(--accent);background:var(--accent-fond)}
+.carte.gris{color:var(--texte-3);background:var(--surface)}.carte .raison{display:block;font-size:var(--t-12);color:var(--texte-3);margin-top:2px}
+.aide{font-size:var(--t-12);color:var(--texte-2);border-left:2px solid var(--bord-fort);padding-left:var(--e-2);margin-top:var(--e-2)}
+.feuille{background:var(--surface);border:1px solid var(--bord);border-radius:var(--rayon-panneau);padding:var(--e-3);overflow:hidden;min-width:0}
+.feuille h2{margin:0;font:500 var(--t-18) var(--police-titre)}.feuille .sous{color:var(--texte-2);font-size:var(--t-13);margin-bottom:var(--e-2)}
+.feuille .lg{display:flex;justify-content:space-between;min-height:32px;align-items:center;border-bottom:1px solid var(--bord);font-size:var(--t-13)}.feuille .lg:last-child{border:0}.feuille .lg span:last-child{font-weight:600}
+.feuille .vide-v{color:var(--texte-3);font-weight:400!important}
+.pied{display:flex;gap:var(--e-2);align-items:center}.pied .vide{flex:1}
+.etat{padding:var(--e-4);text-align:center;color:var(--texte-2);font-size:var(--t-14)}.etat .btn{margin-top:var(--e-2)}
+@container fr (max-width:1100px){.crea{padding:var(--e-3)}}
+@container fr (max-width:759px){.cols{grid-template-columns:1fr;overflow-y:auto}.cartes{grid-template-columns:1fr}.etapes{overflow-x:auto}.etapes span{padding:0 var(--e-3)}}
+.fr.haut{height:820px}.fr.cr-ph{height:900px}.fr.court{height:360px}
+</style></head><body><script src="nav-icones.js"></script>
+
+<div class="leg"><h2>Créer : étape « Attributs »<span class="id">E-46, P-52, B-180</span></h2><p>Cinq étapes en barre ; les choix en cartes, la feuille qui se remplit à droite. Deux scores sur six sont placés : les modificateurs s’affichent aussitôt, « Pour finir cette étape » nomme ce qui manque. « Créer » reste éteint tant que le module a une erreur. Brouillon du compte repris depuis « Nouveau personnage » (R-3, ouvert).</p></div>
+<div class="fr haut"><header class="bar"><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span><svg class="ic s14 chev"><use href="#i-chevron-down"/></svg></span><span class="sep">/</span><span class="outil"><svg class="ic"><use href="#i-contact-round"/></svg><span>Personnages</span></span><span class="ariane"><svg class="ic s12"><use href="#i-chevron-right"/></svg><span class="loin">Tous les personnages</span><svg class="ic s12 loin"><use href="#i-chevron-right"/></svg><b>Nouveau personnage</b></span><span class="vide"></span><span class="bt ico ia" aria-label="Assistant"><svg class="ic"><use href="#i-sparkles"/></svg></span></header>
+<div class="corps"><div class="crea">
+<div class="titre"><h1>Nouveau personnage</h1><span class="brouillon">Brouillon gardé · modifié à l’instant</span><span class="vide"></span><span class="btn">Abandonner le brouillon</span></div>
+<div class="etapes"><span class="on">1 Attributs</span><span>2 Passé</span><span>3 Classe</span><span>4 Talents</span><span>5 Finitions</span></div>
+<div class="cols"><div class="choix">
+<div class="reste"><b>Pour finir cette étape</b><ul><li>Placer le score 9 (Sagesse ou Charisme).</li><li>Placer le score 7 (Sagesse ou Charisme).</li></ul></div>
+<div class="bloc"><h3>Scores à répartir</h3><div class="scores"><span class="pris">14</span><span class="pris">12</span><span class="pris">11</span><span class="pris">10</span><span>9</span><span>7</span></div>
+<div class="aide">Touchez un score, puis l’attribut qui le reçoit. Un score déjà placé est barré ; il se reprend en touchant l’attribut.</div></div>
+<div class="bloc"><h3>Attributs</h3><div class="aff"><div class="sel"><b>14 <small>(+1)</small></b>Force</div><div class="sel"><b>12 <small>(+0)</small></b>Dextérité</div><div class="sel"><b>11 <small>(+0)</small></b>Constitution</div><div class="sel"><b>10 <small>(+0)</small></b>Intelligence</div><div><b>—</b>Sagesse</div><div><b>—</b>Charisme</div></div></div>
+</div>
+<div class="feuille"><h2>Sans nom</h2><div class="sous">Niveau 1 · aucune classe</div>
+<div class="lg"><span>Force</span><span>14 (+1)</span></div><div class="lg"><span>Dextérité</span><span>12 (+0)</span></div><div class="lg"><span>Constitution</span><span>11 (+0)</span></div><div class="lg"><span>Intelligence</span><span>10 (+0)</span></div><div class="lg"><span>Sagesse</span><span class="vide-v">—</span></div><div class="lg"><span>Charisme</span><span class="vide-v">—</span></div><div class="lg"><span>Points de vie</span><span class="vide-v">à la classe</span></div></div>
+</div>
+<div class="pied"><span class="vide"></span><span class="btn off">Précédent</span><span class="btn pri off">Étape suivante</span></div>
+</div></div></div>
+
+<div class="leg"><h2>Étape « Passé » et étape « Classe »<span class="id">E-46, B-180</span></h2><p>Le passé se tire, se choisit ou se compose (« Comment choisir la table ? » explique les trois). Seules les cartes permises sont actives ; une carte refusée est grisée avec sa raison en mots. Sur l’étape « Classe », le pouvoir psy se prend en même temps que la classe.</p></div>
+<div class="fr haut"><header class="bar"><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span><svg class="ic s14 chev"><use href="#i-chevron-down"/></svg></span><span class="sep">/</span><span class="outil"><svg class="ic"><use href="#i-contact-round"/></svg><span>Personnages</span></span><span class="ariane"><svg class="ic s12"><use href="#i-chevron-right"/></svg><b>Nouveau personnage</b></span><span class="vide"></span><span class="bt ico ia" aria-label="Assistant"><svg class="ic"><use href="#i-sparkles"/></svg></span></header>
+<div class="corps"><div class="crea">
+<div class="titre"><h1>Nouveau personnage</h1><span class="vide"></span></div>
+<div class="etapes"><span class="fait">1 Attributs</span><span class="on">2 Passé</span><span>3 Classe</span><span>4 Talents</span><span>5 Finitions</span></div>
+<div class="cols"><div class="choix">
+<div class="bloc"><h3>Passé</h3><div style="display:flex;gap:var(--e-2);flex-wrap:wrap;margin-bottom:var(--e-2)"><span class="btn s">Tirer au hasard</span><span class="btn s" style="border-color:var(--accent)">Choisir</span><span class="btn s">Composer le mien</span></div>
+<div class="cartes"><div class="carte sel"><b>Contrebandier</b><span class="d">Bonus de passé : Dextérité +1 · compétence offerte : Discrétion</span></div><div class="carte"><b>Mécanicien de bord</b><span class="d">Constitution +1 · Réparation</span></div><div class="carte"><b>Diplomate déchu</b><span class="d">Charisme +1 · Persuasion</span></div><div class="carte gris"><b>Gladiateur</b><span class="d">Force +1 · Combat</span><span class="raison">Force passerait au-dessus de 18 : le surplus est reporté par la règle de la maison.</span></div></div>
+<div class="aide"><b>Comment choisir la table ?</b> Tirer donne un passé au hasard et un point de plus à la fin ; choisir ne coûte rien mais renonce à ce point ; composer demande l’accord du MJ.</div></div></div>
+<div class="feuille"><h2>Sans nom</h2><div class="sous">Niveau 1 · Contrebandier</div><div class="lg"><span>Dextérité</span><span>13 (+1)</span></div><div class="lg"><span>Discrétion</span><span>0</span></div><div class="lg"><span>Force</span><span>14 (+1)</span></div><div class="lg"><span>Points de vie</span><span class="vide-v">à la classe</span></div></div></div>
+<div class="pied"><span class="vide"></span><span class="btn">Précédent</span><span class="btn pri">Étape suivante</span></div>
+</div></div></div>
+
+<div class="leg"><h2>Dernière étape et états<span class="id">E-46 : Finitions, chargement, erreur, hors connexion, catalogue vide</span></h2><p>« Créer » rattache le personnage à une nouvelle fiche « personnage » et ouvre E-45. Les états hors nominal sont montrés en cadres courts.</p></div>
+<div class="fr haut"><header class="bar"><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span><svg class="ic s14 chev"><use href="#i-chevron-down"/></svg></span><span class="sep">/</span><span class="outil"><svg class="ic"><use href="#i-contact-round"/></svg><span>Personnages</span></span><span class="vide"></span><span class="bt ico ia" aria-label="Assistant"><svg class="ic"><use href="#i-sparkles"/></svg></span></header>
+<div class="corps"><div class="crea">
+<div class="titre"><h1>Nouveau personnage</h1><span class="vide"></span></div>
+<div class="etapes"><span class="fait">1 Attributs</span><span class="fait">2 Passé</span><span class="fait">3 Classe</span><span class="fait">4 Talents</span><span class="on">5 Finitions</span></div>
+<div class="cols"><div class="choix"><div class="bloc"><h3>Identité</h3><div class="ln"><div style="border:1px solid var(--bord-champ);border-radius:var(--rayon-champ);background:var(--surface-2);height:44px;display:flex;align-items:center;padding:0 var(--e-3)">Marta Venn</div></div></div>
+<div class="bloc"><h3>Équipement de départ</h3><div class="cartes"><div class="carte sel"><b>Pistolet laser</b><span class="d">gratuit</span></div><div class="carte sel"><b>Combinaison tactique</b><span class="d">gratuit</span></div></div></div></div>
+<div class="feuille"><h2>Marta Venn</h2><div class="sous">Niveau 1 · Contrebandier · Pilote</div><div class="lg"><span>Points de vie</span><span>8</span></div><div class="lg"><span>Classe d’armure</span><span>14</span></div><div class="lg"><span>Compétences</span><span>Discrétion 0 · Pilotage 1</span></div></div></div>
+<div class="pied"><span class="vide"></span><span class="btn">Précédent</span><span class="btn pri">Créer</span></div>
+</div></div></div>
+
+<div class="fr court"><header class="bar"><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span></span><span class="sep">/</span><span class="outil"><span>Personnages</span></span></header><div class="corps"><div class="etat">Chargement des règles…</div></div></div>
+<div class="fr court"><header class="bar"><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span></span><span class="sep">/</span><span class="outil"><span>Personnages</span></span></header><div class="corps"><div class="etat">Impossible de calculer ce personnage.<br><span class="btn">Réessayer</span></div></div></div>
+<div class="fr court"><header class="bar"><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span></span><span class="sep">/</span><span class="outil"><span>Personnages</span></span></header><div class="corps"><div class="etat">Le catalogue du système est vide. Importez-en un (Outils).</div></div></div>
+<div class="fr court"><header class="bar"><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span></span><span class="sep">/</span><span class="outil"><span>Personnages</span></span></header><div class="corps"><div class="crea"><div class="reste"><b>Connexion perdue.</b> Les choix sont verrouillés ; le brouillon reste dans la page.</div></div></div></div>
+
+<div class="leg"><h2>Format tablette en portrait<span class="id">B-189 · 834 px</span></h2><p>La feuille passe sous les choix ; une colonne de cartes, cibles de 44 px.</p></div>
+<div class="fr ph cr-ph"><header class="bar"><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span></span><span class="sep">/</span><span class="outil"><span>Personnages</span></span><span class="vide"></span></header>
+<div class="corps"><div class="crea"><div class="titre"><h1>Nouveau personnage</h1></div>
+<div class="etapes"><span class="fait">1 Attributs</span><span class="on">2 Passé</span><span>3 Classe</span><span>4 Talents</span><span>5 Finitions</span></div>
+<div class="cols"><div class="choix"><div class="bloc"><h3>Passé</h3><div class="cartes"><div class="carte sel"><b>Contrebandier</b><span class="d">Dextérité +1 · Discrétion</span></div><div class="carte"><b>Mécanicien de bord</b><span class="d">Constitution +1 · Réparation</span></div></div></div></div>
+<div class="feuille"><h2>Sans nom</h2><div class="sous">Niveau 1 · Contrebandier</div><div class="lg"><span>Dextérité</span><span>13 (+1)</span></div></div></div>
+<div class="pied"><span class="vide"></span><span class="btn">Précédent</span><span class="btn pri">Étape suivante</span></div></div></div></div>
+</body></html>
