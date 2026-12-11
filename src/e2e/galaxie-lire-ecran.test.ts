@@ -105,7 +105,7 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     // no Routes choice for a player
     assert.equal(await page.getByLabel('Routes', { exact: true }).count(), 0);
     await calculer(page, 'Port-Sel', 'Vael', '2');
-    await page.getByText('7 cases · 4,5 jours').waitFor();
+    await page.getByRole('region', { name: 'Trajet' }).getByText('7 cases · 4,5 jours').waitFor();
     assert.ok(await page.locator('polyline.gx-chemin').count() >= 1, 'chemin surligné');
     await hors(page, '390-trajet');
 
@@ -424,7 +424,7 @@ describe('E-10, droits retirés, trajet sans chemin et nom long', { skip: skipBr
     assert.ok(etiquette.startsWith('NNNN'));
     await systeme(page, LONG).click();
     const panneau = page.getByRole('region', { name: 'Système sélectionné' });
-    assert.equal((await panneau.getByRole('heading').innerText()).trim(), LONG);
+    assert.equal((await panneau.getByRole('heading', { level: 2 }).innerText()).trim(), LONG);
     await page.screenshot({ path: `${SHOTS}/nom-80.png` });
     await ctx.close();
   });
