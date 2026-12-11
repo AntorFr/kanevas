@@ -5,7 +5,7 @@ import { Link, Outlet, matchPath, useLocation, useNavigate } from 'react-router-
 import { useConnexionPerdue } from './api';
 import { Barre, Sceau, adresseUnivers, refUniversDeLAdresse, universDeRef } from './Barre';
 import { useUnivers, useVue, type AncetreAriane, type ModeVue } from './cadre-contexte';
-import { ITEMS_UNIVERS, itemsLore, type Item } from './items';
+import { LIGNES_BARRE, itemsLore, type Item } from './menu';
 import { ecranEnregistre } from './registre';
 import { useSysteme } from './systeme-contexte';
 import { iconeDuType, useTypes } from './types-contexte';
@@ -86,7 +86,7 @@ export function maillons(pathname: string, nomUnivers: string | undefined, titre
   // The overview is the universe's own address: its item is a crumb only on that address itself
   // (« univers › Vue d'ensemble »); on any other page the universe crumb already stands for it.
   const surRacine = pathname === ici || pathname === `${ici}/`;
-  const item = [...ITEMS_UNIVERS, ...lore].filter((i) => (i.chemin(refAdresse) === ici ? surRacine && section === undefined : true))
+  const item = [...LIGNES_BARRE, ...lore].filter((i) => (i.chemin(refAdresse) === ici ? surRacine && section === undefined : true))
     .filter((i) => section === undefined || i.libelle === section)
     .filter((i) => section !== undefined || i.chemin(refAdresse) === ici || pathname === i.chemin(refAdresse) || pathname.startsWith(`${i.chemin(refAdresse)}/`))
     .sort((a, b) => b.chemin(refAdresse).length - a.chemin(refAdresse).length)[0];
@@ -143,7 +143,7 @@ function Ariane() {
   const pageSysteme = pageDeSysteme(pathname, systeme);
   const liste = maillons(pathname, nom, titre, dedans, section, lore, ancetres, telephone, bascule, id ?? undefined, pageSysteme ? { nom: systeme?.nom, page: pageSysteme } : undefined);
   const typeDe = (t: string) => iconeDuType(types, t);
-  const icones = dedans ? new Map([...ITEMS_UNIVERS, ...lore].map((i) => [i.libelle, i.icone])) : new Map();
+  const icones = dedans ? new Map([...LIGNES_BARRE, ...lore].map((i) => [i.libelle, i.icone])) : new Map();
   return (
     <nav className="ariane" aria-label="Fil d’Ariane" style={{ '--avant': liste.filter((m, i) => i < liste.length - 1 && !m.sceau && !m.long && !m.autres && !(i > 0 && m.icone === 'item' && icones.get(m.libelle) !== undefined)).length } as CSSProperties}>
       {liste.map((m, i) => {

@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 
 import { useConnexionPerdue } from '../api';
 import { useCharge, useMoi, useTitreAriane } from '../cadre-contexte';
-import { GROUPE_ADMIN, rolesDeSysteme } from '../items';
+import { GROUPE_ADMIN, rolesDeSysteme } from '../menu';
 import type { Ecran } from '../registre';
 import { useSysteme } from '../systeme-contexte';
 import { ChargementListe, ErreurChargement, EtatVide, LigneHistorique, ListeHistorique, PageIntrouvable, ValeurCopiable } from '../ui';

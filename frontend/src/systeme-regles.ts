@@ -1,4 +1,4 @@
-import { itemsFixesSysteme, itemsSysteme, itemsTypesSysteme } from './items';
+import { itemsFixesSysteme, itemsSysteme, itemsTypesSysteme } from './menu';
 import type { SystemeComplet } from './types';
 
 /**

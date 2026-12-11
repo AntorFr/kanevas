@@ -1,5 +1,5 @@
 
-import { GROUPE_ADMIN } from '../items';
+import { GROUPE_ADMIN } from '../menu';
 import { useMoi, useTitreAriane } from '../cadre-contexte';
 import type { Ecran } from '../registre';
 import { useSysteme } from '../systeme-contexte';

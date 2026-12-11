@@ -4,7 +4,7 @@ import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom';
 
 import { appeler } from './api';
 import { useMoi, useUnivers, useVue } from './cadre-contexte';
-import { GROUPE_ADMIN, ITEMS_UNIVERS, itemsFixesSysteme, itemsLore, itemsSysteme, itemsTypesSysteme, typesActifsSysteme, type Item } from './items';
+import { GROUPE_ADMIN, LIGNES_BARRE, LIGNES_COMPTE, itemsFixesSysteme, itemsLore, itemsSysteme, itemsTypesSysteme, typesActifsSysteme, type Item } from './menu';
 import { useEntreesOutils } from './outils/entrees';
 import { outilClient } from './outils/registre';
 import { ecranEnregistre } from './registre';
@@ -164,7 +164,7 @@ function Compte() {
       options: THEMES.map((t) => ({ libelle: t.libelle, icone: t.icone, actif: theme === t.choix, onChoisir: () => setTheme(t.choix) })),
     },
     { separateur: true },
-    { libelle: 'Mes jetons d’API', icone: KeyRound, onChoisir: () => navigate('/compte/jetons') },
+    { libelle: 'Mes jetons d’API', icone: KeyRound, onChoisir: () => navigate(LIGNES_COMPTE[0]!.chemin(0)) },
     {
       libelle: 'Se déconnecter',
       icone: LogOut,
@@ -289,7 +289,7 @@ function Contenu({ onNavigue }: { onNavigue: () => void }) {
   const role = lu?.role;
   const groupes = moi.etat === 'ok' ? moi.valeur.groups : [];
   const visible = (i: Item, chemin: string) => ecranEnregistre(chemin, undefined) && (!i.groupe || groupes.includes(i.groupe));
-  const items = dedans ? ITEMS_UNIVERS.filter((i) => visible(i, i.chemin(id)) && (!i.role || i.role === role) && !(i.horsModeJoueur && mode === 'joueur')) : [];
+  const items = dedans ? LIGNES_BARRE.filter((i) => visible(i, i.chemin(id)) && (!i.role || i.role === role) && !(i.horsModeJoueur && mode === 'joueur')) : [];
   // « Lore » comes from the types the server sends, between the first group and « Univers ».
   const typesLu = useTypes();
   const lore = dedans ? itemsLore(typesActifs(typesLu.types)) : [];
@@ -306,7 +306,7 @@ function Contenu({ onNavigue }: { onNavigue: () => void }) {
   const sections = [...new Set(items.map((i) => i.section ?? ''))];
   if (dedans) sections.splice(Math.min(1, sections.length), 0, 'Lore');
   if (dedans && outils.length > 0) sections.splice(Math.min(1, sections.length), 0, 'Outils');
-  const horsUnivers = dedans ? [] : ITEMS_UNIVERS.filter((i) => i.horsUnivers && visible(i, i.chemin(0)));
+  const horsUnivers = dedans ? [] : LIGNES_BARRE.filter((i) => i.horsUnivers && visible(i, i.chemin(0)));
 
   // True while the nav has more entries below the visible part (drawer on a short phone): shows a « more below » cue.
   const nav = useRef<HTMLElement>(null);

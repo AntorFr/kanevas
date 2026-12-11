@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 
 import { lire } from '../api';
 import { useCharge, useMoi, useUnivers } from '../cadre-contexte';
-import { GROUPE_ADMIN } from '../items';
+import { GROUPE_ADMIN } from '../menu';
 import { ListeMembres, type Membre } from '../ListeMembres';
 import type { Ecran } from '../registre';
 import { JetonAssistant } from './administration/jeton-assistant';
