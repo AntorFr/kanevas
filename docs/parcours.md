@@ -725,6 +725,36 @@ becomes the source of the map and Éneria keeps none (decision 3). Nothing in th
 - **B-95** — The map of Éneria is **taken over once**: its defined systems, atlas bodies and aspects enter Kanevas by the import API, from a
   script of the private Éneria repository (AD-131); Éneria keeps no map afterwards. *Done when:* the exit criterion of the epic holds on the taken-over galaxy.
 
+### Character sheet (`kanevas-personnages`, tool `swn/personnages`)
+
+*(kanevas-personnages — the request is Éneria's `.agent/kanevas-fiche-pj/cadrage-fiche-personnage.md` at commit 6c6320f1, with its prototype, its 22 choices
+(`decisions.md`, taken over as they stand: B-175 to B-190 name them, none is reopened) and its oracle `_outils/pj_moteur.test.js`. **Who may do what is not decided here**: every
+need below says « the person who plays », « the person who creates », « the GM's menu » and leaves the roles to the rights decision, `[À TRANCHER]` R-1 to R-6 in `docs/donnees.md`, « Rights of a character ».)*
+
+- **B-175** — A character is **attached to its sheet** of type `personnage` (`pj: true`) and is **computed by a pure module** from the system's catalogue, as a ship design is (B-88): the sheet never
+  holds a number the module did not compute. *Done when:* the same choices and the same catalogue give the same sheet on every run, and a sheet whose tool is disabled still shows its last computed text.
+- **B-176** — What is kept is **the history of the choices**, not the computed sheet: identity, class, creation choices or an imported snapshot, one entry per level gained (hit-point dice, purchases, talent, free techniques), equipment, and the state of play
+  (current hit points, system strain, committed Effort, charges). Everything else is recomputed, so every level can be checked and a purchase undone.
+- **B-177** — **The sheet knows the rules**: it offers only what the character may take, greys the rest with the reason in plain words, hides what will never concern the character (nothing psychic for a non-psychic, a talent already at its maximum), and **can never become wrong**.
+  *Done when:* the random-walk test of the exit criterion finds no maximum exceeded, no skill received twice, no points spent different from the points received, no value that falls when levelling, no hit points inconsistent with the dice, and no offered option that leads to an error.
+- **B-178** — **Playing**: rolls (skill with the choice of attribute and the talents' options, weapon attack then damage, saving throws, initiative, the Expert re-roll, the armour penalty), hit points and system strain edited by typing or − / +, Effort as tokens
+  (free, committed for the scene, for the day; « end of scene », « after a night »), charges of objects as tokens (with the catalogue's effect at zero charge). **No ammunition counter** (a table rule). Choices 12 to 15.
+- **B-179** — **Levelling up in the sheet**: a sticky banner (points to spend by kind — free, Expert, psychic, set by a talent —, steps ticked, « C'est fini »), buttons in the frames, hit points in Health (one field per die or « roll for me », the calculation explained), the talent as filtered cards,
+  what changes in yellow with the value before, and the undoing of a purchase at the same place. Choices 3, 4, 7, 16, 17, 22; interpretations 1 to 7 of the request, each with its test.
+- **B-180** — **Creating a character**: steps Attributes, Background, Class, Talents, Finishing; choices as cards, only what is allowed, the sheet filling live; a step is finished when the module has no error left for it and « Pour finir cette étape » says what is missing; the background drawn, chosen or custom, with the « Comment choisir la table ? » box;
+  the psychic power chosen at once. Choices 19 to 21.
+- **B-181** — **Equipment**: quantity, ready / stowed / aboard in one click, name on the sheet, mods, removal; adding from the catalogue by paying (credits debited, greyed if short) or without paying. Choice 11.
+- **B-182** — **Printing**: an A4 landscape sheet, front and back (an even page count), the look of the SWN sheet, only the blocks that have content; the back carries the detail of talents, powers and special objects. The printing is an output, not a permanent preview. Choice 1.
+- **B-183** — **The GM's menu**: give experience, change the identity of an existing character, and lay an **imported base** (a character taken over from a paper sheet, at a given level, of which only the following levels are checked).
+- **B-184** — **The sheet in the character's page** (`personnage` sheet, E-9): a managed section (S-1 to S-4) shows the computed essentials (attributes, saves, armour class, weapons, skills) and a link opens the whole sheet; it is the character's text for reading, search and the assistant, never its source.
+- **B-185** — **The rules live in three places** (as the ship designer's): the book's mechanics in the code; the closed list of effect codes of talents and objects in the code; the book's lists (skills, backgrounds and their tables, classes, talents, psychic disciplines and techniques, equipment) in the **system's catalogue**, sent by the import;
+  the campaign's own objects in the universe's catalogue; the universe's house rules (the surplus of an attribute bonus above 18, request interpretation 7) in the tool's settings. **Kanevas ships no text of the book** and no fixture carries a datum of Éneria (AD-131).
+- **B-186** — **Characters and catalogue come in through the import API** (token of the tool, as the ship designs: I-1 to I-5): the catalogue, then the campaign's objects, then the characters — the two reference characters of Éneria on their sheets. One conversion only, written once: *who* writes it is decided in the epic's plan, before the first task.
+- **B-187** — **Assistant and MCP**: an assistant tool computes a character from its choices (read and compute only, as `swn_vaisseau_calculer`), and reads a character's sheet under the rights of the account. No tool writes a choice (hence none levels up or spends).
+- **B-188** — **Proof on reference values**: the 46 tests of the engine and the 7 of the dice are carried onto invented characters; on the real data, in the pods, the two reference characters fall back on the prototype's figures (armour class, attacks, damage, saves, skills, hit points, Effort), frozen as the ship designs' were.
+- **B-189** — The sheet is **playable on a tablet from the first version** (the iPad app wraps the web page, B-172): no behaviour that needs hovering — the prototype's tooltips (cost detail, die of a roll) have a tap equivalent —, 44 px targets on a coarse pointer, dark and light themes. A phone is outside this epic (B-173 reserves its place). `[À TRANCHER]` R-7.
+- **B-190** — The sheet takes place in the navigation as **an object of the tool's line** (frame nature `objet` of `kanevas-navigation-univers`, B-173 and its hand-over): the epic builds the first screen of that frame if the navigation epic did not, without editing the shell (B-161).
+
 ### Cross-cutting
 - **B-28** — Every page requires sign-in; no content is served without an account, and
   `/healthz` only states the name and version. *(P-1)*
@@ -1923,3 +1953,61 @@ Antor plays on the battle map. A player asks about an NPC.
 The tools to come (the GM's session screen, a remote player's seat, dice and the play sheet, a table screen beyond today's display): the frame leaves room, none is built. **A list of recent sheets** (decided). A
 **board sheet for ships** and **the object frame** itself (described, built with its first screen). **The annex consultation on `kanevas-carte-rendu`'s maps** (the galaxy, the system map: their panels stay as carte-rendu builds them, for now). **Reworking the sounds' player bar** on the surfaces (admitted temporarily). A **command palette** beyond tools, functions and sheets (no actions: « create a sheet » is not in the quick opening). A change to the system spaces' bar.
 Changing a screen's own content: the screens keep what they show, only their frame changes.
+
+## Journeys of `kanevas-personnages`
+
+*(Roles are named « the player » and « the GM » for readability; **which account may do each gesture is the open rights decision** — each step marks a gesture whose guard is `[À TRANCHER]` with its R-n.)*
+
+### P-50 — Play a character at the table (the player; the GM beside)
+
+Léa plays Marta, an invented Expert pilot, on the table's iPad; the GM sits beside her.
+
+- **Step 1** — She opens the character from the universe menu (tool line « Personnages », E-45): the sheet opens on the « Fiche » tab (attributes and saves; health and skills; combat and weapons; psychic powers and Effort; charges).
+- **Step 2** *(the strong moment)* — She taps the name of a skill: the roll panel asks the attribute and the talents' options, rolls, and the result lands in the « derniers jets » panel seen by whoever opens the sheet; she taps a weapon: attack, then damage; « si c'est raté » offers the talents that apply.
+- **Step 3** — She takes 6 hit points (types 18, or − / +), adds 1 system strain, commits one Effort for the scene, uses a charge of an object; at 0 hit points a red line shows the rule.
+- **Step 4** — « Fin de scène » frees the scene's Effort in one tap; the state is saved as she goes (current hit points, strain, Effort, charges).
+- **Failure paths.** A save refused (rights R-1): the value springs back and « Vous ne pouvez pas modifier ce personnage. » says so; a lost connection: the change is kept visible and « Hors connexion — réessayer » stays until it goes; the sheet changed meanwhile (version): « Cette fiche a changé » with « Recharger ». *(B-175, B-176, B-178, B-189)*
+
+### P-51 — Level up in the sheet (the player, with the GM)
+
+- **Step 1** — The GM gives experience (E-45, GM's menu, R-4); the sheet shows the banner « Niveau 3 disponible »; Léa presses it: the sticky banner shows the points by kind and the steps to tick.
+- **Step 2** *(the strong moment)* — She presses « +1 · 4 pts » beside a skill: what changes turns yellow with the value before; the tooltip says « passer au niveau 2 : 3 pts (1 Expert + 2 libres) »; a skill she cannot take shows greyed with its reason.
+- **Step 3** — In Health she presses « Lancer pour moi » for the level's dice (or types them): the calculation is written; in Talents she takes a card from the filtered list, which gives 3 points in its bonus skill.
+- **Step 4** — She undoes a purchase, takes another, then presses « C'est fini »: the level is closed and kept as an entry of the history.
+- **Failure paths.** « C'est fini » with a die not rolled: not a fault, the missing step is named and nothing is hidden; a purchase that the module refuses never shows as available (B-177). *(B-177, B-179)*
+
+### P-52 — Create a character (the player or the GM, R-3)
+
+- **Step 1** — From the characters list (E-8) « Nouveau personnage » opens E-46 with the five steps; **Attributes**: spread 14, 12, 11, 10, 9, 7 or 3d6 in order then one to 14.
+- **Step 2** — **Background**: 20 cards, 1d20 or custom; two Learning skills; three rolls with the table chosen before each one, helped by « Comment choisir la table ? » (« 4 chances sur 6 d'un bonus d'attribut », « CON 12 → 14, modificateur +0 → +1 »).
+- **Step 3** *(the strong moment)* — **Class** (four cards; two partial classes for the Adventurer; the psychic power chosen at once, « Ton pouvoir psychique ») and **Talents**: only the cards the module allows; the sheet fills live on the right.
+- **Step 4** — **Finishing**: hobby, hit points, kit or credits, identity (the name is asked); « Créer » attaches the character to a new `personnage` sheet (`pj: true`) and opens P-50.
+- **Failure paths.** A step with an error: « Pour finir cette étape » lists what is missing; a bonus above 18 is carried over by the universe's house rule; the creation left half-way is kept as a draft of the account (not a sheet) — `[À TRANCHER]` R-3. *(B-180)*
+
+### P-53 — Equip a character (the player)
+
+- **Step 1** — In the « Équipement » tab Léa sets a pistol « prêt », the rations « rangé », renames an object, adds a mod.
+- **Step 2** *(the strong moment)* — She adds a rifle from the catalogue by paying: the credits are debited, the rifle goes « prêt » if there is room, « rangé » otherwise; an object she cannot afford is greyed with the amount missing.
+- **Failure paths.** Over the carrying limit: the object goes to « rangé » and says why. *(B-181)*
+
+### P-54 — Print the sheet (the player or the GM)
+
+- **Step 1** — « Imprimer… » opens the browser's print dialog on an A4 landscape layout; only the blocks with content are drawn; the back lists the detail of talents, powers and special objects.
+- **Failure paths.** A sheet with nothing on the back still prints an even page count (a blank back). *(B-182)*
+
+### P-55 — Run the GM's menu (the GM)
+
+- **Step 1** — The GM gives 3 000 XP to a character; the sheet of its player shows the level available (P-51).
+- **Step 2** — He changes the identity of a character already played (name, portrait, notes), without touching a choice.
+- **Step 3** *(the strong moment)* — He lays an imported base: a character copied from a paper sheet, at level 4, whose attributes, skills and talents are entered as they are; only the levels after 4 are checked by the module.
+- **Failure paths.** A base the module cannot read (a skill unknown to the catalogue): refused with the line named; nobody but the GM sees the menu (R-4). *(B-183)*
+
+### P-56 — Bring Éneria's data in and prove it (the GM, from a script; the product)
+
+- **Step 1** — The Éneria script sends the system's catalogue then the campaign's objects, with the tool's token; the preview counts what would change (K-6).
+- **Step 2** *(the strong moment)* — It sends the two reference characters; in the pods their computed figures equal the prototype's frozen ones.
+- **Failure paths.** A catalogue missing an entry the character uses: the character is refused with the entry named, nothing is written. *(B-185, B-186, B-188)*
+
+### Out of scope of `kanevas-personnages`
+
+« Utiliser » on a psychic power (waits for the Effort cost of each technique); an **ammunition counter** (a table rule); a phone layout (B-173 holds its place); writing a character by the assistant or the MCP (B-187); any text of the book shipped by Kanevas (AD-131); a **shared dice journal** (the next epic of the roadmap — the roll panel of P-50 shows the sheet's own last rolls only); the opening of a `.json` file (the prototype's choice 18: the import API replaces it).
