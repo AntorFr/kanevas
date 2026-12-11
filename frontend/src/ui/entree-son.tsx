@@ -4,7 +4,7 @@ import './entree-son.css';
 import type { Mode } from '../sons/regles';
 
 /**
- * Sound entry of a table (charte, « Entrée de son »): a toggle button, the playing mode and « boucle » beside it, the GM's
+ * Sound entry of a table (charte, « Entrée de son »): a toggle button holding its label, then the playing mode and « boucle » (inside it, so the mode reads as the button's), the GM's
  * note under it as text. `actif` is « on »: it stays so until the end of the fade-out. Identity is the sound, so two entries
  * of the same sound are pressed together (the caller computes `actif` from the player).
  */
@@ -36,17 +36,18 @@ export function EntreeSon({
         <button
           type="button"
           className="entree-son-bouton"
+          aria-label={libelle}
           aria-pressed={actif}
           aria-busy={occupe ? true : undefined}
           onClick={onClick}
         >
           <Icone size={14} strokeWidth={1.75} aria-hidden="true" />
           <span className="entree-son-libelle">{libelle}</span>
+          <small className="entree-son-mode">
+            {mode}
+            {boucle ? ' · boucle' : ''}
+          </small>
         </button>
-        <small className="entree-son-mode">
-          {mode}
-          {boucle ? ' · boucle' : ''}
-        </small>
         {occupe && (
           <small className="entree-son-etat" role="status">
             Démarrage…
