@@ -5862,11 +5862,11 @@ The page **is** the character and its actions (B-164): the top bar of the docume
 | Charges | tokens per object; at zero the catalogue's effect applies | state of play |
 | Talents and class | the filtered cards at level-up; a talent at its maximum is hidden | level entry |
 | Equipment | quantity, « prêt / rangé / à bord », name on the sheet, mods, removal; « Ajouter » from the catalogue, paying (greyed with the amount missing) or free | equipment |
-| GM's menu | « Donner de l'XP », « Modifier l'identité », « Poser une base importée » (a character from a paper sheet, at a level) | R-4 |
+| GM's menu | « Donner de l'XP », « Modifier l'identité » (name, notes, **portrait**: « Choisir un portrait… » opens the media library of the sheet, upload or pick an image; « Retirer le portrait »; the header shows the initials without one or for a reader who cannot open the file), « Poser une base importée » (a character from a paper sheet, at a level) | R-4 |
 
 **Rolls** are shown in the panel of the open page only (nothing stored or sent, AD-personnages-8; no shared journal: out of scope). **Every state of play is saved as the person goes**, with the sheet's version (« Cette fiche a changé » + « Recharger »).
 
-*Roles.* `[À TRANCHER]` — **the matrix by role is not decided**: who reads, who plays (R-1), who levels up (R-2), who creates (R-3), who has the GM's menu (R-4), how an account is linked to its character (R-5), what the other players see (R-6, hidden or read-only, never a count). Every gesture above is drawn **once**, with a guard the options of `docs/donnees.md` « Rights of a character » will fill; a refusal for a role is **hidden** for what the role will never do (the GM's menu, « Nouveau personnage »), **explained** for what the sheet's state forbids (« Vous ne pouvez pas modifier ce personnage. », a greyed purchase with its reason).
+*Roles.* `[À TRANCHER]` — **the matrix by role is not decided**: who reads, who plays (R-1), who levels up (R-2), who manages the equipment (R-8), who creates (R-3), who has the GM's menu (R-4), how an account is linked to its character (R-5), what the other players see (R-6, hidden or read-only, never a count). Every gesture above is drawn **once**, with a guard the options of `docs/donnees.md` « Rights of a character » will fill; a refusal for a role is **hidden** for what the role will never do (the GM's menu, « Nouveau personnage »), **explained** for what the sheet's state forbids (« Vous ne pouvez pas modifier ce personnage. », a greyed purchase with its reason).
 
 | State | Text and behaviour |
 |---|---|

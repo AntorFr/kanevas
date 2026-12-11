@@ -2011,7 +2011,7 @@ Léa plays Marta, an invented Expert pilot, on the table's iPad; the GM sits bes
 
 ### P-57 — Read the character from its page and ask the assistant (whoever reads the sheet)
 
-- **Step 1** — On the character's page (E-9), the managed section « Fiche de personnage » shows the essentials (attributes, saves, armour class, weapons, skills) as text, searchable like any section; « Ouvrir dans l'outil » opens E-45. A reader who cannot read the section sees neither it nor the link. *(B-184)*
+- **Step 1** — On the character's page (E-9), the managed section « Fiche de personnage » shows the essentials (attributes, saves, armour class, weapons, skills) as text, searchable like any section; « Ouvrir dans l'outil » opens E-45 **under the banner's rule of E-9** (offered to the GM outside Player mode and to the section's author, never to another reader, and not at all when the tool is hidden from the reader's role): a player who reads the section without the link reaches E-45 from the tool's entry (the list, E-45), where `peut(lire)` decides. A reader who cannot read the section sees neither it nor the banner. *(B-184)*
 - **Step 2** *(the strong moment)* — In the assistant, Léa asks « Que vaut le jet de Pilotage de Marta ? » and « Calcule un Expert de niveau 2 avec ces choix » : the assistant reads the sheet under her account's rights and computes from given choices; nothing is written. *(B-187)*
 - **Failure paths.** A character she cannot read answers « Introuvable. », the same as an unknown id; a tool asked to write a choice does not exist. *(B-184, B-187)*
 
