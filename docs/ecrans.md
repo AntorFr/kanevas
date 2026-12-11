@@ -5911,8 +5911,8 @@ A click or a tap on a line opens it; hovering only highlights (nothing needs a h
 | Role | Outils | Fonctions | Fiches |
 |---|---|---|---|
 | GM | its tools | the universe block whole, its instance block, « Mes univers », « Mes jetons d'API » | the sheets it reads, GM-only ones included |
-| GM in Player mode | a player's (the menu's lines in Player mode) | a player's, as the menu shows them in Player mode: « Médiathèque », « Bibliothèque d'images » if the server lists it for a player, « Mes univers », « Systèmes de jeu », « Mes jetons d'API », plus the instance block if he administers the instance; no « Historique », « Membres », « Paramètres », « Accès par API » | as a player (`mode=joueur`) |
-| Player (Léa) | the tools her role may use (not a tool hidden from players) | « Médiathèque », « Bibliothèque d'images » when the server lists that tool entry for her role (the menu's rule, `groupe: 'fonction'`), « Mes univers », « Systèmes de jeu » (the menu shows it to everyone), « Mes jetons d'API »; **no « Membres »**, « Paramètres », « Accès par API », « Historique » | the sheets she reads only |
+| GM in Player mode | a player's (the menu's lines in Player mode) | a player's, as the menu shows them in Player mode: « Médiathèque », « Bibliothèque d'images » under the player's rule (next line), « Mes univers », « Systèmes de jeu », « Mes jetons d'API », plus the instance block if he administers the instance; no « Historique », « Membres », « Paramètres », « Accès par API » | as a player (`mode=joueur`) |
+| Player (Léa) | the tools her role may use (not a tool hidden from players) | « Médiathèque », « Bibliothèque d'images » when the asset library's tool (`battlemap/assets`, E-25, which a player reads) is enabled in the universe and not hidden from players — the menu's rule (the server lists it, `groupe: 'fonction'`), absent otherwise, « Mes univers », « Systèmes de jeu » (the menu shows it to everyone), « Mes jetons d'API »; **no « Membres »**, « Paramètres », « Accès par API », « Historique » | the sheets she reads only |
 | Instance administrator and member | as its role | its role's, plus the instance block | as its role |
 | No role in the universe (administrator or not) | no E-44: the outside frame | — | — |
 
@@ -5935,7 +5935,8 @@ E-44 is **full width at the top**: `position: fixed; top: 0; inset-inline: 0`, w
 9. *touch, phone* — Given Léa on a 390 px screen, when she taps the bar's search button, then E-44 opens full width at the top with « Fermer », and a tap on a line opens it; with E-44 open and the visible viewport reduced to 390 × 420 (the keyboard, simulated by the viewport's height), the field stays wholly in view at the top and the list ends inside the visible viewport, scrolling.
 10. *long* — Given a sheet titled with 80 characters, when it is listed, then its title is cut with « … » and its tooltip holds it whole.
 11. *GM in Player mode* — Given Antor on a sheet with `?mode=joueur`, when he presses `/`, then neither « Membres », « Paramètres » nor « Historique » is listed, and typing a word of a GM-only sheet lists no line for it.
-12. *no universe* — Given an account on « Mes univers » (outside any universe), when it presses `/`, then no E-44 opens (no `dialog` named « Ouvrir… »).
+12. *no universe* — Given an account on « Mes univers » (outside any universe), when it presses `/`, then no E-44 opens (no `dialog` named « Ouvrir… »); and given an instance administrator with no role in « Essai Kanka », at the universe's address (which answers as an unknown universe), when he presses `/`, then no E-44 opens either.
+13. *loading, nothing matching at once* — Given the sheets' answer delayed, when Antor types « sel », then neither « Outils » nor « Fonctions » is shown, the « Fiches » title shows its bar (`role="progressbar"`), the full-search line is active, and « Aucun résultat. » is not shown until the answer is in.
 
 ### Components (verdict of the design-system guardian)
 
