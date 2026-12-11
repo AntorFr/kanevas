@@ -5937,7 +5937,17 @@ E-44 is **full width at the top**: `position: fixed; top: 0; inset-inline: 0`, w
 
 ### Components (verdict of the design-system guardian)
 
-*To be filled by the guardian's verdict (`gardien-design-system`), then copied as is.*
+Eleven elements judged (2026-12-11): six existing, three new, two folded into the new palette's spec; no token added. The specs are in `docs/charte.md`, « Components of `kanevas-navigation-univers-ouverture-rapide` ».
+- **New — Quick opening** (`frontend/src/ui/ouverture-rapide.tsx` and its CSS): the modal frame (veil, floating panel, `dialog`), the field, the list and its lines. Neither `BoiteDialogue` (an `alertdialog` confirmation) nor `Menu` (`role="menu"`, no field): it takes `BoiteDialogue`'s frame tokens and focus trap (`FOCALISABLES`), `ChampCompte`'s combobox contract and `Menu`'s lines.
+- **Existing, adapted — the field**: the combobox pattern of `ChampCompte` (`ui/champ-compte.tsx`: `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`, `autocomplete="off"`, a late answer dropped), borderless, 52 px; its 150 ms delay differs from `ChampCompte`'s 200 ms, so the « last request wins » contract is copied or extracted into a shared hook, not `ChampCompte` reused as is.
+- **Existing — tool and function lines**: the `Menu` entry and the *Navigation item* (icon `--texte-3`, hover `--surface-2`, active `--accent-fond` with the name in `--accent-texte`), 40 px (44 px under `pointer: coarse` and below 760 px), the tool's sentence `--texte-2` 13 px on one line; part of the palette's spec. The full-search line is the same line with `Search` and no group title.
+- **Existing — sheet lines**: the type icons and their mapping of `LigneFicheLiee` (`ui/ligne-fiche-liee.tsx`), not its layout.
+- **Existing — group titles**: the `Menu`'s group title (12 px, `--texte-3`), `role="group"` with an accessible name.
+- **Folded into the palette — the match mark**: a `mark` rule scoped to the palette's CSS (`--accent-texte`, no background); never a global `mark` style.
+- **New — Waiting band** (`frontend/src/ui/bande-attente.tsx`, or inside the palette's file while it has no other use): the indeterminate bar of *loading*.
+- **Existing by tokens — « Aucun résultat. » and « La recherche a échoué. »**: a `<p role="status">` in the list, `--texte-2`, or `--danger` for the failure, the text doubling the colour (WCAG 1.4.1); not `EtatVide`, `ErreurChargement` nor `Alerte`.
+- **New — Key** (`<kbd>`): the `Échap` hint and the foot; the `/` of the bar's « Rechercher » button takes the same style; the three local `kbd` styles (`accueil.css`, the battle map editor's, `creer-univers.tsx`) reduce to it later, not migrated by this slice.
+- **Existing — « Fermer » on the phone**: `BoutonIcone` with `X`, at 44 px below 760 px and under `pointer: coarse` (a size added to the button's spec, charter § 5).
 
 ### Mockup
 
