@@ -1883,7 +1883,9 @@ Antor plays on the battle map. A player asks about an NPC.
 - **Step 1** — He clicks the NPC's token: it is selected, as today; he presses « Fiche » in the selection: its sheet opens in a panel (E-43), the map stays where it is.
 - **Step 2** *(the strong moment)* — A link in the sheet to a place navigates inside the panel; the back arrow of the panel returns to the NPC.
 - **Step 3** — « Ouvrir la fiche » takes him to the whole sheet (documents, with the tree); « Retour à la battle map » brings the map back, same zoom, same tokens selected, panel closed.
-- **Failure paths.** The token has no readable sheet: no « Fiche » button. The sheet was deleted: the panel says « Introuvable. ». A player: only readable sheets, GM blocks removed as on E-9.
+- **Step 4** — Mid-fight he presses `/`, types « kor » and picks the sheet « Korvath » (E-44): it opens in the same panel, beside the map, not as a page.
+- **Step 5** *(a player, on a map of E-11)* — Léa touches a pin of the illustrated map: it is selected, it no longer leads to the sheet; she presses « Fiche » and reads it in the panel (a bottom sheet on her phone, the selection bar above it), without GM block; « Ouvrir la fiche », then « Retour à la carte », give her back the map with the same pin selected. Antor does the same with a node of a graph.
+- **Failure paths.** The token has no readable sheet: no « Fiche » button. The sheet was deleted: the panel says « Introuvable. ». A player: only readable sheets, GM blocks removed as on E-9. The map Léa left was hidden by Antor while she read the whole sheet: « Retour à la carte » answers « Page introuvable. », nothing of the saved state shows. The sheet fails to load: « Impossible de charger la fiche. » and « Réessayer ».
 
 ### P-45 — Open anything with the keyboard or a tap (a GM, a player)
 
@@ -1904,6 +1906,7 @@ Antor plays on the battle map. A player asks about an NPC.
 - **Step 1** — On a phone, the top bar shows the universe and the tool; a tap opens the menu on the whole screen, one column: tools, then functions, then the account.
 - **Step 2** *(the strong moment)* — On the iPad app (full-bleed page), the pill and the panels stay clear of the notch and the home bar, every target is at least 44 px, nothing needs a hover, and « Retour à … » is a button.
 - **Step 3** — A sheet's tree opens as a drawer; a surface's panel rises from the bottom.
+- **Step 4** — On the iPad, from the annex panel's « Ouvrir la fiche », the whole sheet shows « Retour à la battle map » in its top bar (« Retour » alone on a phone); a tap brings the map back as it was left.
 - **Failure paths.** A landscape/portrait turn keeps the view's state; the keyboard open on a phone does not hide the quick opening's field.
 
 ### P-48 — Reach a rare function and the account (a GM, an administrator)
