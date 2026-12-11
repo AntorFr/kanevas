@@ -5846,7 +5846,7 @@ Slice 2 of `kanevas-navigation-univers` (2026-12-11): the quick opening **E-44**
 | **Outil** (tool) | a line of the menu's left column (« Outils de l'univers », « Autres outils du système ») the account reaches: name, its one-line sentence, its icon |
 | **Fonction** (function) | a line of the menu's right column the account reaches, **that leads to a page**: the universe block (« Médiathèque », « Bibliothèque d'images », « Membres », « Paramètres », « Accès par API », « Historique ») and « Mes univers », the instance block (« Systèmes de jeu », « Administration », and what later epics register there), the account's « Mes jetons d'API ». Not listed: the theme and « Se déconnecter » (gestures, not places: an action in the list is out of scope), « Changer d'univers » (a disclosure; « Mes univers » stands for it) |
 | **Fiche** (sheet) | a sheet of the universe the account reads, as the full search E-17 finds it (title, alias, readable section; AD-63) |
-| **« Chercher "…" dans tout l'univers »** | the last line once something is typed: E-17 with the same words |
+| **« Chercher « … » dans tout l'univers »** | the last line once something is typed: E-17 with the same words |
 
 Vocabulary: « Outils », « Fonctions », « Fiches » are the group titles; the dialog is « Ouvrir… » (its accessible name), the bar's button stays « Rechercher » (slice 1).
 
@@ -5869,7 +5869,7 @@ A floating panel centred at the top (84 px from the top, width `min(600px, 100% 
 - a **tool**: its 16 px icon, its name (`--texte`, weight 500), its sentence (`--texte-2`, 13 px, one line then « … »);
 - a **function**: its icon and its name;
 - a **sheet**: its type's icon, its title, then in `--texte-2` the type's singular label (« Personnage », « Lieu »…) and, when only an alias answered (`aliasTrouve`), « alias : <alias> »; a sheet the GM alone reads carries nothing more (no badge: E-44 is a way in, E-17 keeps the details);
-- **the full-search line**: `Search` icon, « Chercher "<words>" dans tout l'univers » (words cut at 40 characters with « … »).
+- **the full-search line**: `Search` icon, the text `Chercher « <words> » dans tout l’univers` (French quotation marks with their spaces and the typographic apostrophe, as every quoted word of the product's texts; words cut at 40 characters with « … »).
 
 The typed words are marked (`<mark>`, `--accent-texte`, no background) in tool and function names; a sheet's title is marked where a word of the title starts with a typed word. Long names and titles are cut with « … » and carry their whole text as a tooltip (`title`).
 
@@ -5900,9 +5900,9 @@ A click or a tap on a line opens it; hovering only highlights (nothing needs a h
 | State | What the account sees | What it can do |
 |---|---|---|
 | *empty* (just opened) | the field, Outils and Fonctions | type, choose a line, close |
-| *loading* (sheets asked, no answer yet) | the tools and functions matching at once; under them the « Fiches » title with a thin indeterminate bar (`role="progressbar"`, `aria-label="Recherche des fiches"`) in place of its lines; the full-search line | choose any line already there (Enter on the active line works) |
+| *loading* (sheets asked, no answer yet) | the tools and functions matching at once; under them the « Fiches » title with a thin indeterminate bar (`role="progressbar"`, `aria-label="Recherche des fiches"`) in place of its lines; the full-search line. When no tool and no function match, the same without their groups: the « Fiches » title and its bar, then the full-search line, active; « Aucun résultat. » shows only once the answer is in and empty | choose any line already there (Enter on the active line works) |
 | *no result* (no tool, no function, no sheet) | « Aucun résultat. » (`--texte-2`, in the list, `role="status"`), then the full-search line, active | Enter leads to E-17 |
-| *error* (the route failed, or the connection is lost) | the matching tools and functions still listed; under the « Fiches » title « La recherche a échoué. » (`--danger`, `role="status"`); the full-search line | choose a tool, a function or E-17; typing asks again |
+| *error* (the route failed, or the connection is lost) | the matching tools and functions still listed; under the « Fiches » title « La recherche a échoué. » (`--danger`, `role="status"`); the full-search line | choose a tool, a function or E-17; typing asks again. No « Réessayer » button: the full-search line is the retry with the same words (E-17 asks the same route and shows its own error), and one more keystroke asks again |
 | *denied* | a sheet the account cannot read is never listed nor counted (the route's guards, AD-63); a tool hidden from the role, a disabled tool, a function out of the role (« Membres » for a player, « Historique » in Player mode, « Administration » for a non-administrator) are absent, as in the menu. No universe, no role: there is no frame of a universe, hence no E-44 (`/` and the outside frame do nothing, as today outside a universe) | — |
 | *long content* | an 80-character title or name cut with « … » and its tooltip; 8 sheets at most; a long list (an administrator's functions, many tools) scrolls inside the panel; 100 characters typed at most (`maxlength`) | scroll, or the full-search line |
 
@@ -5911,8 +5911,8 @@ A click or a tap on a line opens it; hovering only highlights (nothing needs a h
 | Role | Outils | Fonctions | Fiches |
 |---|---|---|---|
 | GM | its tools | the universe block whole, its instance block, « Mes univers », « Mes jetons d'API » | the sheets it reads, GM-only ones included |
-| GM in Player mode | a player's (the menu's lines in Player mode) | a player's: no « Historique », no « Membres », « Paramètres », « Accès par API » | as a player (`mode=joueur`) |
-| Player (Léa) | the tools her role may use (not a tool hidden from players) | « Médiathèque », « Bibliothèque d'images » when visible to her, « Mes univers », « Systèmes de jeu » when she reaches it today, « Mes jetons d'API »; **no « Membres »** | the sheets she reads only |
+| GM in Player mode | a player's (the menu's lines in Player mode) | a player's, as the menu shows them in Player mode: « Médiathèque », « Bibliothèque d'images » if the server lists it for a player, « Mes univers », « Systèmes de jeu », « Mes jetons d'API », plus the instance block if he administers the instance; no « Historique », « Membres », « Paramètres », « Accès par API » | as a player (`mode=joueur`) |
+| Player (Léa) | the tools her role may use (not a tool hidden from players) | « Médiathèque », « Bibliothèque d'images » when the server lists that tool entry for her role (the menu's rule, `groupe: 'fonction'`), « Mes univers », « Systèmes de jeu » (the menu shows it to everyone), « Mes jetons d'API »; **no « Membres »**, « Paramètres », « Accès par API », « Historique » | the sheets she reads only |
 | Instance administrator and member | as its role | its role's, plus the instance block | as its role |
 | No role in the universe (administrator or not) | no E-44: the outside frame | — | — |
 
@@ -5925,15 +5925,17 @@ E-44 is **full width at the top**: `position: fixed; top: 0; inset-inline: 0`, w
 ### Criteria (Given / When / Then)
 
 1. *empty* — Given Antor, GM of « Essai Kanka » in the stub, on a sheet, when he presses `/`, then E-44 opens with the field focused, the groups « Outils » (« Base de connaissance », « Cartes »…) and « Fonctions » (« Médiathèque », « Membres », « Paramètres »…), and no sheet and no full-search line.
-2. *typed* — Given E-44 open, when Antor types « a », then « Base de connaissance » and « Cartes » (Outils), « Paramètres » among the Fonctions and « Anse-aux-Sels » among the Fiches are listed, then « Chercher "a" dans tout l'univers ».
+2. *typed* — Given E-44 open, when Antor types « a », then « Base de connaissance » and « Cartes » among the Outils, « Médiathèque », « Paramètres » and « Accès par API » among the Fonctions (every tool and function whose name holds an « a », none other) and « Anse-aux-Sels » among the Fiches are listed, then `Chercher « a » dans tout l’univers`.
 3. *keyboard* — Given that list, when he presses ↓ until « Anse-aux-Sels » is active and Enter, then E-44 closes and the sheet's page opens; Escape on an open E-44 closes it and gives the focus back.
 4. *full search* — Given « a » typed, when he chooses the last line, then E-17 opens with « a » in its field.
 5. *no result* — Given E-44 open, when he types « zzqx », then « Aucun résultat. » and the full-search line are shown.
 6. *loading* — Given the sheets' answer delayed, when he types « a », then « Cartes » and « Paramètres » show at once and the « Fiches » group shows its bar.
 7. *error* — Given the sheets' route failing, when he types « a », then « Cartes » and « Paramètres » are still listed and « La recherche a échoué. » is shown.
 8. *player* — Given Léa, player, with a tool hidden from players, when she opens E-44, then neither that tool nor « Membres » is listed, which Antor's E-44 lists; typing a word of a GM-only sheet lists no line for it.
-9. *touch, phone* — Given Léa on a 390 px screen, when she taps the bar's search button, then E-44 opens full width at the top with « Fermer », and a tap on a line opens it.
+9. *touch, phone* — Given Léa on a 390 px screen, when she taps the bar's search button, then E-44 opens full width at the top with « Fermer », and a tap on a line opens it; with E-44 open and the visible viewport reduced to 390 × 420 (the keyboard, simulated by the viewport's height), the field stays wholly in view at the top and the list ends inside the visible viewport, scrolling.
 10. *long* — Given a sheet titled with 80 characters, when it is listed, then its title is cut with « … » and its tooltip holds it whole.
+11. *GM in Player mode* — Given Antor on a sheet with `?mode=joueur`, when he presses `/`, then neither « Membres », « Paramètres » nor « Historique » is listed, and typing a word of a GM-only sheet lists no line for it.
+12. *no universe* — Given an account on « Mes univers » (outside any universe), when it presses `/`, then no E-44 opens (no `dialog` named « Ouvrir… »).
 
 ### Components (verdict of the design-system guardian)
 
@@ -5955,6 +5957,6 @@ Eleven elements judged (2026-12-11): six existing, three new, two folded into th
 
 ### Completion of `kanevas-navigation-univers-ouverture-rapide`
 
-- B-166 (documents) → E-44, P-45 steps 1 to 3; B-160 → E-44 *empty*; P-45 failure paths → *no result*, *denied*. Holds.
+- B-166 (documents) → E-44, P-45 steps 1 to 3; B-160 → E-44 *empty*; P-45 failure paths → *no result*, *loading*, *error*, *denied*. Holds.
 - E-44 is reached by P-45. Holds.
 - Every role has its column (Roles above), E-44 its line in the epic's matrix. Holds.

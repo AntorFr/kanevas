@@ -1842,7 +1842,7 @@ Prior art: `origin/epic/kanevas-navigation` (2026-12-09, mockups only, no card i
 - **B-165** — **Broadcast**: the table display (E-30) has **no navigation, no pill, no assistant**, exactly as today.
 - **B-166** — **Quick opening**: the `/` key (outside a field, as today) and a **button** (always present: a tablet has no keyboard) open a search that leads to **a tool, a function of the menu's right column (those the account reaches) or a sheet** (decided by Monsieur, 2026-12-11), from every screen of
   a universe. It lists the menu's lines by name and sheets by title, alias and readable section (the existing search, AD-63; the guards unchanged). On documents the choice **navigates**; on a surface a sheet opens
-  **beside**, in the annex panel E-43 (B-167), and a tool or a function navigates. A last line, « Chercher "…" dans tout l'univers », leads to the full search E-17, which stays as it is.
+  **beside**, in the annex panel E-43 (B-167), and a tool or a function navigates. A last line, `Chercher « … » dans tout l’univers`, leads to the full search E-17, which stays as it is.
 - **B-167** — **Annex consultation**: on a surface, **a click selects** an element, in every mode and for every role, as it does today for the GM (on the maps of E-11 a player's touch, which opened the sheet, now selects too; and the GM's selection panel there trades its « Ouvrir la fiche » for « Fiche », the whole sheet being « Ouvrir la fiche » inside the panel: one way to a sheet, not two); when the selected element has a readable sheet (a token or element of the battle map, whose existing sheet panel becomes E-43, a pin or a graph node of a map of E-11), the selection carries a **« Fiche » button** that opens that sheet **in a panel** (E-43), without leaving the surface (Monsieur, 2026-12-11: this replaces « clicking an element opens its sheet » of the mandate's letter). Links inside the sheet navigate **within the panel** (with a back arrow of its own); « Ouvrir la fiche » leads to the whole sheet (E-9). An element with no readable sheet has no « Fiche » button and does what it does today.
   **Not on `kanevas-carte-rendu`'s maps for now** (the galaxy E-21 and the system map E-23): its panel of a system or a body stays as it builds it (portrait, « Entrer dans le système »; the double click enters the system), with no sheet and no « Fiche » button (Monsieur, 2026-12-11, for the galaxy; the system map follows, its panels being carte-rendu's too). On those maps a sheet is still consulted beside through the quick opening (B-166).
 - **B-168** — **Return**: after « Ouvrir la fiche » from a panel (E-43, opened by the « Fiche » button or by the quick opening on a surface), a visible **« Retour à … »** control in the top bar of the whole sheet — and the browser's back — bring back **the surface the account came from,
@@ -1887,10 +1887,12 @@ Antor plays on the battle map. A player asks about an NPC.
 
 ### P-45 — Open anything with the keyboard or a tap (a GM, a player)
 
-- **Step 1** — On any screen of the universe the account presses `/` (or taps the search button): the quick opening (E-44) appears over the screen, empty: the tools and the menu's functions the account reaches, no recent list.
-- **Step 2** *(the strong moment)* — Typing « kor » lists the matching tools, menu functions and sheets; Enter on a sheet opens it — beside on a surface, as a page on documents.
-- **Step 3** — « Chercher "kor" dans tout l'univers » leads to E-17.
-- **Failure paths.** No result: « Aucun résultat. » with the full-search line; a hidden sheet is never listed or counted.
+Antor, GM of « Essai Kanka », reads the sheet « Anse-aux-Sels » while preparing a session and wants the « Cartes » tool, or another sheet, without going through the menu; Léa, a player, does the same on her phone between two turns.
+
+- **Step 1** — On any screen of the universe Antor presses `/` (Léa taps the search button): the quick opening (E-44) appears over the screen, empty: the tools and the menu's functions the account reaches, no recent list.
+- **Step 2** *(the strong moment)* — Typing « a » lists the matching tools, menu functions and sheets; Enter on a sheet opens it — beside on a surface, as a page on documents.
+- **Step 3** — `Chercher « a » dans tout l’univers` leads to E-17.
+- **Failure paths.** No result: « Aucun résultat. » with the full-search line; slow answer: the tools and functions are there at once, the sheets' group shows a waiting bar, Enter already opens the active line; the search fails: « La recherche a échoué. » in place of the sheets, the tools, functions and full-search line still there; a hidden sheet is never listed or counted.
   *(Slice 2, `-ouverture-rapide`: every screen of a universe is in the documents frame until slice 3, so Enter on a sheet opens its page everywhere; « beside » comes with slice 4. Detail: `docs/ecrans.md`, « Screen details for `kanevas-navigation-univers-ouverture-rapide` ».)*
 
 ### P-46 — Work in a surface and change mode (the GM, a player)
