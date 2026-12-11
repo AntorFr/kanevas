@@ -7,7 +7,7 @@ import { ColonneZoom, CommandesCarte } from '../../../ui/commandes-carte';
 import { hauteurPage } from '../../../ui/plein-ecran';
 import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser';
-import { reperesDHeure, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, dimensionsCorps, disposer, ecartsOrbites, orbitesAstres, placeApresPas, placeDepuisPoint, COTE_COURONNE_PX, PORTEE_COURONNE, queueDeComete, queuesComete, RAYON_MIN_PX, RAYON_TETE_MIN_PX, rayonOrbite, trajectoireDeComete, U, zoomMaxSysteme, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
+import { reperesDHeure, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, dimensionsCorps, disposer, ecartsOrbites, formationAuPoint, orbitesAstres, placeApresPas, placeDepuisPoint, COTE_COURONNE_PX, PORTEE_COURONNE, queueDeComete, queuesComete, RAYON_MIN_PX, RAYON_TETE_MIN_PX, rayonOrbite, trajectoireDeComete, U, zoomMaxSysteme, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
 import { dessinerCeinture, dessinerFond, dessinerNuage, lireJetonsCiel } from './ciel-dessin';
 import { typeDeRoute, type FamilleRoute } from './type-route';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
@@ -66,6 +66,9 @@ interface Props {
   /** The selected element (a key of `interieur.elements`) and its setter: the marks are buttons of the sky. */
   selectionElement?: string | null;
   onSelectionElement?: (cle: string | null) => void;
+  /** The selected formation (a key of `interieur.formations`) and its setter: a click on the empty sky over a ring or a cloud chooses it (B-119). */
+  selectionZone?: string | null;
+  onSelectionZone?: (cle: string) => void;
   /** What floats over the map inside its container (panel, forms, dialogs): it follows the container into full screen (AD-pleinecran-2). */
   children?: ReactNode;
   /** Escape reached the container with no dialog open: true when the screen closed something (a panel, a form), so the page stays in full screen. */
@@ -126,7 +129,7 @@ export default function CarteSysteme(props: Props | PropsPortrait) {
   return 'portrait' in props ? <CartePortrait {...props} /> : <CarteSystemeComplete {...props} />;
 }
 
-function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, children, surEchap, reserveBas = 0, barreBas }: Props) {
+function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, selectionZone = null, onSelectionZone, children, surEchap, reserveBas = 0, barreBas }: Props) {
   const racine = useRef<HTMLDivElement>(null);
   const cadre = useRef<HTMLDivElement>(null);
   const plein = usePleinEcran();
@@ -543,6 +546,12 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         }
       }
       t.setAttribute('data-queue-comete', JSON.stringify(queues));
+      const zoneRing = selectionZone === null ? undefined : dispo.zones.find((z) => z.cle === selectionZone);
+      if (zoneRing) {
+        const [x, y] = ecran(zoneRing.ancre[0], zoneRing.ancre[1]);
+        g.strokeStyle = jeton.accent; g.lineWidth = 2;
+        g.beginPath(); g.arc(x, y, Math.max(8, RAYON_MIN_PX + 5), 0, 7); g.stroke();
+      }
       if (sprites.current?.enFondu(performance.now())) image = requestAnimationFrame(tracer);
     };
     tracer();
@@ -712,7 +721,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       }
     }
     if (pointeurs.current.size === 0 && !geste.current.bouge && e.type === 'pointerup' && !(e.target as HTMLElement).closest('button')) {
-      onSelection(null);
+      const zone = plan ? formationAuPoint(dispo?.zones ?? [], versMonde(e), plan) : null;
+      if (zone && onSelectionZone) onSelectionZone(zone.cle); else onSelection(null);
     }
     if (pointeurs.current.size < 2) geste.current.dist = 0;
   };
