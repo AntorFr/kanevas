@@ -315,7 +315,7 @@ test("AD-144 : pour une joueuse, un élément dont la fiche liée lui est illisi
   L.lierElement(...w.AS, ouvert, { ficheId: lisible, version: 1 });
   L.lierElement(...w.AS, ferme, { ficheId: cachee, version: 1 });
   const vue = (a: any, c: string) => w.lire(a).elements.find((x: any) => x.cle === c);
-  assert.deepEqual(vue(w.lea, ouvert).fiche, { id: lisible, titre: 'Fiche ouverte' });
+  assert.deepEqual(vue(w.lea, ouvert).fiche, { id: lisible, titre: 'Fiche ouverte', resume: 'x' });
   assert.equal(vue(w.mj, ferme).fiche.id, cachee);
   assert.ok(vue(w.lea, ferme), "l'élément reste sur la carte");
   assert.equal(vue(w.lea, ferme).fiche, null, 'ni lien');

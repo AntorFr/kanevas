@@ -49,8 +49,8 @@ const estCouleur = (v: unknown): v is string => typeof v === 'string' && /^#[0-9
 
 /** The star's light: its own `couleur` when it carries one, else the colour of its class, else `#fff4e0`. */
 export function lumiereDeEtoile(etoile: Pick<AstreSysteme, 'type' | 'aspect'> | null | undefined, couleurSysteme?: string | null): string {
-  if (!etoile) return LUMIERE_DEFAUT;
   if (estCouleur(couleurSysteme)) return couleurSysteme.toLowerCase();
+  if (!etoile) return LUMIERE_DEFAUT;
   const posee = etoile.aspect?.couleur;
   if (estCouleur(posee)) return posee.toLowerCase();
   return classes[etoile.type] ?? LUMIERE_DEFAUT;

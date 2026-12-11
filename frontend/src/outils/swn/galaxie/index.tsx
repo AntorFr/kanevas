@@ -1,6 +1,6 @@
 import { Eye, EyeOff, FileText, KeyRound, MapPin, Spline, Shapes, SlidersHorizontal, MapPinPlus, Pencil, PenLine, Route as IconeRoute, Settings2, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { ErreurApi, appeler, lire, useConnexionPerdue } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
@@ -16,6 +16,7 @@ import { PanneauSystemeVue, Recherche, Trajet, type EtatPanneau } from './Pannea
 import { CONFLIT, couleurServeur } from './ecriture';
 import type { ChoixZones } from './zones-affichage';
 import type { Geste, PanneauSysteme, Reference, Resultat, Selection, SystemeCarte, Touche, VueGalaxie, VueTrajet } from './types';
+import { ecrireVueRetour, effacerVueRetour, lireVueRetour, stockageSession } from './vue-retour';
 import './galaxie.css';
 
 type Formulaire =
@@ -65,10 +66,22 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
     if (c === 'defaut') p.delete('zones'); else p.set('zones', c);
     setParams(p, { replace: true });
   };
-  const [selection, setSelection] = useState<Selection | null>(lien ? { k: 'systeme', cle: lien } : null);
+  // The view left when a system was entered (read once here, erased by the first effect; AD-apercus-1), else the system left
+  // as the system screen names it, which the galaxy then selects and centres.
+  const { state: etatAdresse } = useLocation();
+  const [retour] = useState(() => lireVueRetour(stockageSession(), galaxie.id, Date.now()));
+  const [quitteHex] = useState(() => {
+    const h = (etatAdresse as { quitte?: { q?: unknown; r?: unknown } } | null)?.quitte;
+    return retour === null && typeof h?.q === 'number' && typeof h.r === 'number' ? { q: h.q, r: h.r } : null;
+  });
+  const [quitte, setQuitte] = useState<Reference | null>(retour?.quitte ?? null);
+  const vueCourante = useRef<{ q: number; r: number; zoom: number } | null>(null);
+  useEffect(() => { effacerVueRetour(stockageSession(), galaxie.id); }, [galaxie.id]);
+  const [selection, setSelection] = useState<Selection | null>(
+    retour ? retour.selection : quitteHex ? { k: 'genere', q: quitteHex.q, r: quitteHex.r } : lien ? { k: 'systeme', cle: lien } : null);
   const [panneau, setPanneau] = useState<EtatPanneau>({ k: 'chargement' });
   const [essai, setEssai] = useState(0);
-  const [centrer, setCentrer] = useState<{ q: number; r: number; n: number } | null>(null);
+  const [centrer, setCentrer] = useState<{ q: number; r: number; n: number } | null>(quitteHex ? { ...quitteHex, n: 1 } : null);
   const [depart, setDepart] = useState<Resultat | null>(null);
   const [arrivee, setArrivee] = useState<Resultat | null>(null);
   const [resultat, setResultat] = useState<VueTrajet | null>(null);
@@ -98,7 +111,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
       (s) => {
         if (!actif) return;
         setPanneau({ k: 'ok', s });
-        if (premiereLecture.current && lien) setCentrer({ q: s.q, r: s.r, n: 1 });
+        if (premiereLecture.current && lien && !retour && !quitteHex) setCentrer({ q: s.q, r: s.r, n: 1 });
         premiereLecture.current = false;
       },
       (e: unknown) => {
@@ -140,6 +153,22 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
       if (s.q === selection.q && s.r === selection.r) { setSelection({ k: 'systeme', cle: s.cle, secret: s.secret }); return; }
     }
   }, [objets, selection]);
+
+  // No record: the system left, once the map knows it, is the reference of the distances.
+  useEffect(() => {
+    if (quitte !== null || quitteHex === null) return;
+    for (const s of objets.systemes.values()) if (s.q === quitteHex.q && s.r === quitteHex.r) { setQuitte({ cle: s.cle, nom: s.nom, q: s.q, r: s.r }); return; }
+  }, [objets, quitte, quitteHex]);
+
+  /** Notes the view before a system is entered, for « Galaxie » to bring back. */
+  const memoriser = useCallback((q: number, r: number) => {
+    const v = vueCourante.current;
+    if (!v) return;
+    let ici: Reference = { cle: '', nom: `Hexagone ${q}, ${r}`, q, r };
+    for (const s of objets.systemes.values()) if (s.q === q && s.r === r) { ici = { cle: s.cle, nom: s.nom, q, r }; break; }
+    const sel = selection?.k === 'systeme' || selection?.k === 'genere' ? selection : null;
+    ecrireVueRetour(stockageSession(), galaxie.id, { q: v.q, r: v.r, zoom: v.zoom, selection: sel, quitte: ici }, Date.now());
+  }, [objets, selection, galaxie.id]);
 
   const surIntrouvable = useCallback(() => setIntrouvable(true), []);
 
@@ -235,7 +264,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
     }
   }
 
-  const mesure: Reference | null = depart ?? galaxie.reference;
+  const mesure: Reference | null = depart ?? quitte ?? galaxie.reference;
   const chemin = useMemo(() => (resultat?.trouve ? resultat.etapes : []), [resultat]);
 
   if (introuvable) return <PageIntrouvable />;
@@ -338,6 +367,8 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
       <div className="gx-corps">
         <CarteHex
           base={base} suffixe={suffixe} galaxie={galaxie} selection={selection} onSelection={choisir} mesure={mesure}
+          onEntrer={(q, r) => { memoriser(q, r); navigate(`/univers/${universId}/outils/swn/galaxie/${galaxie.id}/interieur/${q}/${r}`); }}
+          vueInitiale={retour} vueCourante={vueCourante}
           chemin={chemin} centrer={centrer} onIntrouvable={surIntrouvable} onVide={setVide}
           rev={rev} zones={choixZones} geste={mj ? geste : null} onToucher={toucher} onObjets={setObjets}
           surEchap={surEchap}
@@ -367,6 +398,9 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
                     selection={selection} etat={panneau} secret={selection.k === 'systeme' ? selection.secret : undefined} mesure={mesure}
                     onDepuis={(r) => { setDepart(r); setResultat(null); }} onVers={(r) => { setArrivee(r); setResultat(null); }}
                     onReessayer={() => setEssai((n) => n + 1)}
+                    base={base} suffixe={suffixe} universId={universId} zones={[...objets.zones.values()]} systemes={[...objets.systemes.values()]}
+                    onChoisir={(cle) => choisir({ k: 'systeme', cle })}
+                    surEntrer={memoriser}
                     adresseInterieur={(q, r) => `/univers/${universId}/outils/swn/galaxie/${galaxie.id}/interieur/${q}/${r}`}
                     gestes={mj ? {
                       onModifier: () => systemeSel && selection.k === 'systeme' && modifier(systemeSel, selection.cle),

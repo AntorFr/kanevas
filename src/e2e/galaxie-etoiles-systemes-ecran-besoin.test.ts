@@ -167,7 +167,7 @@ describe('E-21 la galaxie dessine ses étoiles par classe et par taille, le dial
     assert.equal(r.status, 200);
     const { page, ctx } = await ouvre('lea', { largeur: 1280 });
     await systeme(page, 'Vael').click();
-    await page.getByRole('img', { name: 'Étoile de classe G — jaune' }).waitFor();
+    await page.getByText('Classe G — jaune', { exact: true }).waitFor();
     assert.equal(await page.getByText('Classe G — jaune').count(), 1);
     assert.equal(await page.getByRole('button', { name: 'Modifier', exact: true }).count(), 0);
     assert.equal(await page.getByLabel('Couleur').count(), 0);

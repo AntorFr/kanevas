@@ -194,7 +194,7 @@ test('P-18 1-2 / critère : Léa à 390 px ouvre « Galaxie d’essai » depuis 
   await page.getByLabel('Moteur').selectOption('2');
   assert.equal(await page.getByLabel('Routes').count(), 0, 'Léa n’a pas le choix « Routes » (absent, non désactivé)');
   await calculer(page);
-  await page.getByText('7 cases · 4,5 jours').waitFor();
+  await page.locator('.gx-resultat').getByText('7 cases · 4,5 jours').waitFor();
   await page.screenshot({ path: '/tmp/shots/galaxie-trajet-390.png' });
   await s.ctx.close();
 });

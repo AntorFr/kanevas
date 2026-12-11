@@ -114,7 +114,7 @@ describe('E-21 masquer un système : « Secret (MJ seul) » du panneau, case vid
     cle = l[0].cle;
     contient(await genere(page), voisins, 'les voisins tirés n\'ont pas bougé');
 
-    adresseInterieur = (await panneau.getByRole('link', { name: 'Ouvrir le système' }).getAttribute('href')) ?? '';
+    adresseInterieur = (await panneau.getByRole('link', { name: 'Entrer dans le système' }).getAttribute('href')) ?? '';
     await page.goto(adresseInterieur);
     const entete = page.locator('header.gx-entete');
     await entete.getByText('Défini', { exact: true }).waitFor();

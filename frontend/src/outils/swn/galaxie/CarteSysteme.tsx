@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as PointerReact, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
 
 import { lire, useConnexionPerdue } from '../../../api';
 import { chargerModule } from '../../../wasm/charger';
@@ -20,6 +19,8 @@ import { MarqueElement } from './MarqueElement';
 import { modifierAstreSysteme } from './ecriture';
 import { estDisparue, libelleGenreElement, nomAstre, nomElement, nomFormation, placeAstre, placeElement, typeAstre } from './systeme-libelles';
 import type { AstreSysteme, InterieurSysteme, SortieSysteme } from './types';
+import CartePortrait, { type PropsPortrait } from './CartePortrait';
+import CarteSaut, { type SautOuvert } from './CarteSaut';
 
 /** The fit of the whole system is the lowest zoom; the highest one is `zoomMaxSysteme` (AD-pleinecran-1). */
 export const ZOOM_MIN = 1;
@@ -69,6 +70,10 @@ interface Props {
   children?: ReactNode;
   /** Escape reached the container with no dialog open: true when the screen closed something (a panel, a form), so the page stays in full screen. */
   surEchap?: () => boolean;
+  /** Height (px) the page keeps under the map for its bottom bar: the map takes the window less this. */
+  reserveBas?: number;
+  /** Bottom bar of the map (E-23), laid over it above the checkboxes, bottom left. */
+  barreBas?: ReactNode;
 }
 
 /** Under this width (px) of the sky, the labels of the elements show on selection only when the map holds more than `ELEMENTS_ETIQUETES`. */
@@ -87,8 +92,41 @@ type Provisoire = Record<string, { orbite: number | null; heure: number }>;
 /** The star of rank 0 has no place of its own: it is the centre. */
 const deplacable = (a: AstreSysteme | undefined): a is AstreSysteme => a !== undefined && !(a.genre === 'etoile' && a.etoile_rang === 0);
 
-export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, children, surEchap }: Props) {
-  const navigate = useNavigate();
+/** The corner the jump card takes: the one that covers the least of the arrows and their labels (E-23, nothing hides another element). */
+function coinDuSaut(taille: { w: number; h: number }, sorties: { x: number; y: number }[]): 'bd' | 'bg' | 'hd' | 'hg' {
+  const etroit = taille.w <= 760;
+  const l = etroit ? taille.w - 16 : Math.min(240, taille.w - 16);
+  const h = Math.min(310, taille.h - 128);
+  const coins = { bd: [taille.w - 8 - l, taille.h - 112 - h], bg: [8, taille.h - 112 - h], hd: [taille.w - 8 - l, 8], hg: [8, 8] } as const;
+  let meilleur: 'bd' | 'bg' | 'hd' | 'hg' = 'bd';
+  let mini = Infinity;
+  for (const c of ['bd', 'bg', 'hd', 'hg'] as const) {
+    const [x, y] = coins[c];
+    let gene = 0;
+    // The zoom controls' column, top right, is never covered either.
+    const cx = Math.min(x + l, taille.w) - Math.max(x, taille.w - 60);
+    const cy = Math.min(y + h, 205) - Math.max(y, 0);
+    if (cx > 0 && cy > 0) gene += 100 * cx * cy;
+    for (const s of sorties) {
+      // The arrow itself (its hit area) weighs far more than its label, whose side is not known here.
+      const fx = Math.min(x + l, s.x + 14) - Math.max(x, s.x - 14);
+      const fy = Math.min(y + h, s.y + 14) - Math.max(y, s.y - 14);
+      if (fx > 0 && fy > 0) gene += 100 * fx * fy;
+      const dx = Math.min(x + l, s.x + 170) - Math.max(x, s.x - 170);
+      const dy = Math.min(y + h, s.y + 14) - Math.max(y, s.y - 14);
+      if (dx > 0 && dy > 0) gene += dx * dy;
+    }
+    if (gene < mini) { mini = gene; meilleur = c; }
+  }
+  return meilleur;
+}
+
+/** The map of a system, or with `portrait` its painted thumbnail (AD-rendu-4): no gesture, no control, no label, from the interior already read. */
+export default function CarteSysteme(props: Props | PropsPortrait) {
+  return 'portrait' in props ? <CartePortrait {...props} /> : <CarteSystemeComplete {...props} />;
+}
+
+function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, children, surEchap, reserveBas = 0, barreBas }: Props) {
   const racine = useRef<HTMLDivElement>(null);
   const cadre = useRef<HTMLDivElement>(null);
   const plein = usePleinEcran();
@@ -107,6 +145,16 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
   const [heures, setHeures] = useState(true);
   const [sorties, setSorties] = useState<SortieSysteme[]>([]);
   const [, retracer] = useState(0);
+  // The card of a jump point (E-23): opened by its arrow, which gets the focus back when it closes.
+  const [saut, setSaut] = useState<SautOuvert | null>(null);
+  const fleche = useRef<HTMLElement | null>(null);
+  const fermerSaut = useCallback((rendreFocus = false) => {
+    setSaut(null);
+    const f = fleche.current;
+    fleche.current = null;
+    if (rendreFocus) queueMicrotask(() => f?.isConnected && f.focus());
+  }, []);
+  useEffect(() => { setSaut(null); }, [interieur.q, interieur.r]);
   // The GM's gestures on the bodies (E-23, Déplacer 1 and 2): none of this exists for who may not write.
   const edition = useEdition();
   const editionRef = useRef(edition);
@@ -170,6 +218,19 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
     return () => o.disconnect();
   }, [etat]);
 
+  // The floating controls' boxes (zoom column, cases, bottom bar), in the map's pixels: a jump arrow never sits under one (E-23, it must stay clickable).
+  const [reserves, setReserves] = useState<{ x0: number; y0: number; x1: number; y1: number }[]>([]);
+  useEffect(() => {
+    const el = racine.current;
+    if (!el || taille.w === 0) return;
+    const r = el.getBoundingClientRect();
+    const boites = [...(cadre.current?.querySelectorAll<HTMLElement>('.cc-place > *') ?? [])].map((b) => {
+      const c = b.getBoundingClientRect();
+      return { x0: c.left - r.left, y0: c.top - r.top, x1: c.right - r.left, y1: c.bottom - r.top };
+    });
+    setReserves((avant) => (JSON.stringify(avant) === JSON.stringify(boites) ? avant : boites));
+  }, [taille.w, taille.h, etat, barreBas, saut === null]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const ajuste = dispo && taille.w > 0 ? Math.max(8, Math.min(taille.w, taille.h) / 2 - (dispo.transition > 0 && dispo.transition >= etendue ? RESERVE_TRANSITION_PX : 0)) / (etendue * 1.12) : 1;
   const echelle = ajuste * vue.zoom;
   // The high bound grows with the window: the narrowest gap between two orbits, as fitted, fills it at the most (AD-pleinecran-1). One body: no range.
@@ -187,7 +248,7 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
     const mesurer = () => {
       const el = cadre.current;
       if (!el) return;
-      const h = Math.round(hauteurPage(window.innerHeight, el.getBoundingClientRect().top + window.scrollY));
+      const h = Math.round(hauteurPage(window.innerHeight - reserveBas, el.getBoundingClientRect().top + window.scrollY));
       setHauteur((p) => (p === h ? p : h));
     };
     mesurer();
@@ -272,10 +333,24 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
         type: (p.type_lien ?? '').trim(), famille: typeDeRoute(p.type_lien),
       }))
       : [];
+    // An arrow under a control moves out of its box along the nearest side (the hit area is 44 px on a touch screen).
+    for (const e of ex) {
+      for (const b of reserves) {
+        const m = 24;
+        if (e.x > b.x0 - m && e.x < b.x1 + m && e.y > b.y0 - m && e.y < b.y1 + m) {
+          const haut = b.y0 - m, bas = b.y1 + m, gauche = b.x0 - m, droite = b.x1 + m;
+          const choix = [
+            { d: e.y - haut, x: e.x, y: haut }, { d: bas - e.y, x: e.x, y: bas },
+            { d: e.x - gauche, x: gauche, y: e.y }, { d: droite - e.x, x: droite, y: e.y },
+          ].filter((c) => c.x > 12 && c.x < taille.w - 12 && c.y > 12 && c.y < taille.h - 12).sort((a, c) => a.d - c.d)[0];
+          if (choix) { e.x = choix.x; e.y = choix.y; }
+        }
+      }
+    }
     if (dispo.transition > 0) liste.push({ cle: 'zone:transition', genre: 'zone', nom: 'Zone de transition', x: hx - dispo.transition * echelle * Math.SQRT1_2, y: hy - dispo.transition * echelle * Math.SQRT1_2, rayon: 0 });
     for (const e of ex) liste.push({ cle: `sortie:${e.q},${e.r}`, genre: 'comete', nom: `${coupeNom(e.nom)} · ${libelleDistance(e.distance)}`, x: e.x, y: e.y, rayon: RAYON_FLECHE, entier: true });
     return { liste, sorties: ex };
-  }, [dispo, ecran, echelle, sorties, marques, taille.w, selectionElement]);
+  }, [dispo, ecran, echelle, sorties, marques, taille.w, taille.h, selectionElement, reserves]);
 
   // A comet's tail as drawn (AD-cometes-1): away from the star it turns round, in screen pixels (its length follows the fit, never the zoom).
   const LONGUEUR_BASE_QUEUE_PX = 12 + 32 + 4;
@@ -663,6 +738,7 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
       className="cs-carte conteneur-carte"
       style={!enPlein && hauteur !== undefined ? { height: hauteur } : undefined}
       onKeyDown={(e) => {
+        if (e.key === 'Escape' && saut && !document.querySelector('[role="dialog"], [role="alertdialog"]')) { fermerSaut(true); e.preventDefault(); e.stopPropagation(); return; }
         if (e.key === 'Escape' && surEchap && !document.querySelector('[role="dialog"], [role="alertdialog"]') && surEchap()) e.preventDefault();
       }}
     >
@@ -761,7 +837,12 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
                 style={{ left: s.x, top: s.y }}
                 aria-label={`Aller au système ${s.nom}, ${libelleDistance(s.distance)}${s.type ? `, route ${s.type}` : ''}`}
                 title={s.type || undefined}
-                onClick={() => navigate(`${adresseVoisin}${s.q}/${s.r}${suffixe}`)}
+                aria-expanded={saut?.q === s.q && saut.r === s.r}
+                onClick={(e) => {
+                  if (saut?.q === s.q && saut.r === s.r) { fermerSaut(true); return; }
+                  fleche.current = e.currentTarget;
+                  setSaut({ q: s.q, r: s.r, nom: s.nom, distance: s.distance, type: s.type === '' ? null : s.type });
+                }}
               >
                 <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true" style={{ transform: `rotate(${s.cap}rad)` }}>
                   <polygon points="7,0 14,12 7,9 0,12" />
@@ -791,9 +872,12 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
           />
         )}
         basGauche={(
-          <div className="cs-cases">
-            <Case etiquette="orbites" checked={orbites} onChange={(e) => setOrbites(e.target.checked)} />
-            <Case etiquette="heures" checked={heures} onChange={(e) => setHeures(e.target.checked)} />
+          <div className="cs-bas-pile">
+            <div className="cs-cases">
+              <Case etiquette="orbites" checked={orbites} onChange={(e) => setOrbites(e.target.checked)} />
+              <Case etiquette="heures" checked={heures} onChange={(e) => setHeures(e.target.checked)} />
+            </div>
+            {barreBas}
           </div>
         )}
         bas={echecGeste ? (
@@ -803,6 +887,7 @@ export default function CarteSysteme({ interieur, base, adresseVoisin, suffixe, 
           </div>
         ) : undefined}
       />
+      {saut && <CarteSaut coin={coinDuSaut(taille, cibles.sorties)} saut={saut} base={base} suffixe={suffixe} adresseVoisin={adresseVoisin} onFermer={fermerSaut} />}
       {children}
     </>,
   );

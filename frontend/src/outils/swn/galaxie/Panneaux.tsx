@@ -3,11 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { ErreurApi, lire, useConnexionPerdue } from '../../../api';
-import { ApercuEtoile, Bouton } from '../../../ui';
+import { Bouton } from '../../../ui';
+import CartePortrait from './CartePortrait';
+import { adresseFiche } from './Liens';
+import { joursDeRoute, lieuxNotables, typeDeRouteEnMots, voisinsDefinis, zonesDeHexagone } from './panneau-logique';
+import { useInterieur } from './useInterieur';
 import { useEtoile } from './etoile-classes';
 import { CommutateurMasque } from './Masquer';
 import { cases, distanceHex } from './geo';
-import type { PanneauSysteme, Reference, Resultat, VueTrajet } from './types';
+import type { InterieurSysteme, PanneauSysteme, Reference, Resultat, VueTrajet, ZoneCarte } from './types';
+import type { LectureInterieur } from './useInterieur';
 
 
 
@@ -78,13 +83,13 @@ function ResultatsRecherche({ liste, echec, onChoisir, onReessayer }: {
 }
 
 /** The search block of the column (top). */
-export function Recherche({ base, suffixe, onChoisir }: { base: string; suffixe: string; onChoisir: (r: Resultat) => void }) {
+export function Recherche({ base, suffixe, onChoisir, autoFocus = false }: { base: string; suffixe: string; onChoisir: (r: Resultat) => void; autoFocus?: boolean }) {
   const perdue = useConnexionPerdue();
   const rech = useRecherche(base, suffixe);
   return (
     <div className="gx-bloc gx-recherche">
       <label htmlFor="gx-recherche"><Search size={14} aria-hidden="true" /> Rechercher un système</label>
-      <input id="gx-recherche" type="search" placeholder="Rechercher un système" value={rech.texte} disabled={perdue} autoComplete="off" onChange={(e) => rech.setTexte(e.target.value)} />
+      <input id="gx-recherche" type="search" placeholder="Rechercher un système" value={rech.texte} disabled={perdue} autoFocus={autoFocus} autoComplete="off" onChange={(e) => rech.setTexte(e.target.value)} />
       <ResultatsRecherche liste={rech.liste} echec={rech.echec} onChoisir={(r) => { rech.vider(); onChoisir(r); }} onReessayer={rech.reessayer} />
     </div>
   );
@@ -103,14 +108,24 @@ export interface GestesSysteme {
   masque: { universId: number; galaxieId: number; versionGalaxie: number; onFait: () => void; onRecharger: () => void; onIntrouvable: () => void };
 }
 
-export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, onVers, onReessayer, adresseInterieur, gestes }: {
+export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, onVers, onReessayer, adresseInterieur, surEntrer, gestes, base, suffixe, universId, zones, onChoisir, systemes }: {
   selection: { k: 'systeme'; cle: string } | { k: 'genere'; q: number; r: number };
   etat: EtatPanneau; secret?: boolean; mesure: Reference | null;
   onDepuis: (r: Resultat) => void; onVers: (r: Resultat) => void; onReessayer: () => void;
   /** The address of E-23 for a hexagon: « Ouvrir le système » (a link, for everyone who reads the panel). */
   adresseInterieur: (q: number, r: number) => string;
+  /** Called as the reader enters a system: the galaxy notes its view to come back to (AD-apercus-1). */
+  surEntrer?: (q: number, r: number) => void;
   /** The GM's gestures (absent in Player mode and for a player: the buttons are not rendered). */
   gestes?: GestesSysteme;
+  /** `…/galaxies/:gid`, and `?mode=joueur` or empty: where the portrait and the notable places are read. */
+  base: string; suffixe: string; universId: number;
+  /** The zones the map has loaded: the panel names those the hexagon lies in. */
+  zones: readonly ZoneCarte[];
+  /** A neighbour of the routes list: selects it. */
+  onChoisir: (cle: string) => void;
+  /** The systems the map has loaded: the nearest defined ones of a drawn star are read from them. */
+  systemes: Iterable<{ cle: string; nom: string; q: number; r: number }>;
 }) {
   const [copie, setCopie] = useState(false);
   const [champ, setChamp] = useState<string | null>(null);
@@ -123,11 +138,15 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
   if (selection.k === 'genere') {
     const d = mesure ? distanceHex(selection, mesure) : null;
     return (
+      <Interieur base={base} q={selection.q} r={selection.r} suffixe={suffixe}>{(lecture) => (
       <section className="gx-bloc gx-panneau" aria-label="Système sélectionné">
+        <Portrait lecture={lecture} />
         <h2>Système non défini</h2>
-        <dl className="gx-kv"><dt>Coordonnées</dt><dd>{selection.q}, {selection.r}</dd>
+        <div className="gx-actions"><Link className="bouton principal" to={adresseInterieur(selection.q, selection.r)} onClick={() => surEntrer?.(selection.q, selection.r)}>Entrer dans le système</Link></div>
+        <dl className="gx-kv"><dt>Hexagone</dt><dd>{selection.q}, {selection.r}</dd>
+          <LigneZones zones={zonesDeHexagone(selection.q, selection.r, zones)} />
           {d !== null && <><dt>Distance</dt><dd>{cases(d)}{mesure ? ` depuis ${mesure.nom}` : ''}</dd></>}</dl>
-        <div className="gx-actions"><Link className="bouton neutre" to={adresseInterieur(selection.q, selection.r)}>Ouvrir le système</Link></div>
+        <VoisinsDefinis voisins={voisinsDefinis(selection, systemes)} onChoisir={onChoisir} />
         {gestes && <div className="gx-actions"><Bouton icone={Pencil} ecrit onClick={() => gestes.onPromouvoir(selection.q, selection.r)}>Promouvoir ce système</Bouton></div>}
         {gestes && (
           <CommutateurMasque place={{ universId: gestes.masque.universId, galaxieId: gestes.masque.galaxieId, q: selection.q, r: selection.r }}
@@ -135,6 +154,7 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
             onRecharger={gestes.masque.onRecharger} onIntrouvable={gestes.masque.onIntrouvable} />
         )}
       </section>
+      )}</Interieur>
     );
   }
   if (etat.k === 'chargement') return <section className="gx-bloc gx-panneau" aria-busy="true"><p className="gx-note">Chargement…</p></section>;
@@ -155,29 +175,60 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
       setChamp(adresse);
     }
   }
+  const nomsZones = zonesDeHexagone(s.q, s.r, zones);
   return (
+    <Interieur base={base} q={s.q} r={s.r} suffixe={suffixe}>{(lecture) => {
+      const { lieux, reste } = lieuxNotables(lecture.interieur?.astres ?? []);
+      return (
     <section className="gx-bloc gx-panneau" aria-label="Système sélectionné">
+      <Portrait lecture={lecture} couleur={etoile.fond} />
       <div className="gx-tete"><h2>{s.nom}</h2>{estSecret && <span className="pastille mj">MJ seul</span>}</div>
-      <div className="gx-etoile-panneau">
-        <ApercuEtoile taille={s.taille} couleur={etoile.fond} taillePx={56}
-          libelle={etoile.libelle ? `Étoile de classe ${etoile.libelle}` : 'Étoile'} />
-        <span>{etoile.libelle ? `Classe ${etoile.libelle}` : 'Étoile'}</span>
+      <div className="gx-actions">
+        <Link className="bouton principal" to={adresseInterieur(s.q, s.r)} onClick={() => surEntrer?.(s.q, s.r)}>Entrer dans le système</Link>
+      </div>
+      <div className="gx-actions">
+        <Bouton icone={IconeRoute} onClick={() => onDepuis(ici)}>Trajet depuis ici</Bouton>
+        <Bouton icone={MapPin} onClick={() => onVers(ici)}>Trajet vers ici</Bouton>
       </div>
       <dl className="gx-kv">
-        {s.notes !== '' && <><dt>Notes</dt><dd className="gx-notes">{s.notes}</dd></>}
+        <dt>Étoile</dt><dd>{etoile.libelle ? `Classe ${etoile.libelle}` : 'Étoile'}</dd>
+        <dt>Hexagone</dt><dd>{s.q}, {s.r}</dd>
+        <LigneZones zones={nomsZones} />
         {d !== null && mesure && <><dt>Distance</dt><dd>{cases(d)} depuis {mesure.nom}</dd></>}
-        {s.routes.length > 0 && <><dt>Routes</dt><dd><ul className="gx-routes">{s.routes.map((r) => <li key={r.avec.cle}>{r.avec.nom} · {cases(r.longueur)}</li>)}</ul></dd></>}
+        {s.notes !== '' && <><dt>Notes</dt><dd className="gx-notes">{s.notes}</dd></>}
       </dl>
+      {s.routes.length > 0 && (
+        <div className="gx-routes-bloc">
+          <h3>Routes</h3>
+          <ul className="gx-routes">{s.routes.map((r) => {
+            const t = typeDeRouteEnMots(r.type_lien);
+            return (
+              <li key={r.avec.cle} data-famille={t.famille}>
+                <button type="button" className="gx-lien-voisin" onClick={() => onChoisir(r.avec.cle)}>{r.avec.nom}</button>
+                <span className="gx-type-route"><span className="gx-pastille-route" aria-hidden="true" />{t.mot}</span>
+                <span className="gx-route-duree">{cases(r.longueur)} · {joursDeRoute(r.longueur)}</span>
+              </li>
+            );
+          })}</ul>
+          <p className="gx-note">Moteur 2</p>
+        </div>
+      )}
+      {lieux.length > 0 && (
+        <div className="gx-lieux">
+          <h3>Lieux notables</h3>
+          <ul className="gx-routes">
+            {lieux.map((a) => <li key={a.cle}><Link to={adresseFiche(universId, a.fiche!.id)}>{a.fiche!.titre}</Link></li>)}
+          </ul>
+          {reste > 0 && <p className="gx-note">+ {reste}</p>}
+        </div>
+      )}
       {gestes && (
         <CommutateurMasque place={{ universId: gestes.masque.universId, galaxieId: gestes.masque.galaxieId, q: s.q, r: s.r }}
           secret={estSecret} tire={false} jeton={s.version} onFait={gestes.masque.onFait}
           onRecharger={gestes.masque.onRecharger} onIntrouvable={gestes.masque.onIntrouvable} />
       )}
       <div className="gx-actions">
-        <Bouton icone={IconeRoute} onClick={() => onDepuis(ici)}>Trajet depuis ici</Bouton>
-        <Bouton icone={MapPin} onClick={() => onVers(ici)}>Trajet vers ici</Bouton>
         <Bouton icone={Link2} onClick={() => void copier()}>Copier le lien</Bouton>
-        <Link className="bouton neutre" to={adresseInterieur(s.q, s.r)}>Ouvrir le système</Link>
         {copie && <span role="status" className="gx-note">Lien copié</span>}
       </div>
       {gestes && (
@@ -188,7 +239,43 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
       )}
       {champ !== null && <input ref={saisie} className="gx-lien" readOnly value={champ} aria-label="Adresse du système" onFocus={(e) => e.currentTarget.select()} />}
     </section>
+      );
+    }}</Interieur>
   );
+}
+
+/** « Systèmes définis les plus proches » of a drawn star: each one selects it. */
+function VoisinsDefinis({ voisins, onChoisir }: { voisins: { cle: string; nom: string; distance: number }[]; onChoisir: (cle: string) => void }) {
+  return (
+    <div className="gx-routes-bloc gx-voisins">
+      <h3>Systèmes définis les plus proches</h3>
+      {voisins.length === 0 ? <p className="gx-note">Aucun système défini à proximité.</p> : (
+        <ul className="gx-routes">{voisins.map((v) => (
+          <li key={v.cle}>
+            <button type="button" className="gx-lien-voisin" onClick={() => onChoisir(v.cle)}>{v.nom}</button>
+            <span className="gx-route-duree">{cases(v.distance)}</span>
+          </li>
+        ))}</ul>
+      )}
+    </div>
+  );
+}
+
+/** One read of the interior for the portrait and the notable places of a panel (AD-apercus-1). */
+function Interieur({ base, q, r, suffixe, children }: { base: string; q: number; r: number; suffixe: string; children: (l: LectureInterieur) => React.ReactNode }) {
+  return <>{children(useInterieur(base, q, r, suffixe))}</>;
+}
+
+/** The portrait, or nothing at all when the read fails (E-21 states). */
+function Portrait({ lecture, couleur }: { lecture: LectureInterieur; couleur?: string | null }) {
+  const interieur: InterieurSysteme | null = lecture.interieur;
+  return <CartePortrait portrait interieur={interieur} couleur={couleur} echec={lecture.etat === 'introuvable' || lecture.etat === 'erreur'} />;
+}
+
+/** The « Zone » / « Zones » row: absent when the hexagon lies in no readable zone. */
+function LigneZones({ zones }: { zones: string[] }) {
+  if (zones.length === 0) return null;
+  return <><dt>{zones.length === 1 ? 'Zone' : 'Zones'}</dt><dd>{zones.join(', ')}</dd></>;
 }
 
 /** The « Trajet » tool: two ends, engine, routes (GM only), result. */

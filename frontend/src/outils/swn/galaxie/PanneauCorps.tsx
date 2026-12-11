@@ -132,10 +132,11 @@ export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, ac
       <dl className="gx-kv">
         <dt>Type</dt><dd>{type}</dd>
         <dt>Lieu</dt><dd>{placeAstre(astre)}</dd>
-        {description !== '' && <><dt>Description</dt><dd className="gx-notes">{description}</dd></>}
+        {astre.fiche?.resume && <><dt>Résumé</dt><dd className="gx-notes">{astre.fiche.resume}</dd></>}
       </dl>
       <p className="gx-note">Hexagone {q}, {r}</p>
-      <LigneFiche fiche={astre.fiche} />
+      <LigneFiche fiche={astre.fiche} libelle={astre.fiche?.resume !== undefined ? 'Lire la fiche' : undefined} />
+      {description !== '' && <dl className="gx-kv"><dt>{astre.fiche ? 'Texte' : 'Description'}</dt><dd className="gx-notes">{description}</dd></dl>}
       <Lieux astre={astre} interieur={interieur} />
       <div className="gx-actions">
         <Bouton disabled={ouverte && hd.k === 'chargement'} onClick={() => setOuverte(true)}>Voir l’illustration</Bouton>

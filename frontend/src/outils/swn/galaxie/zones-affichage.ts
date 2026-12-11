@@ -62,7 +62,7 @@ function surSegment(p: Point, a: Point, b: Point): boolean {
 }
 
 /** Inside a polygon, its edge included. */
-function dansPolygone(p: Point, poly: readonly Point[]): boolean {
+export function dansPolygone(p: Point, poly: readonly Point[]): boolean {
   let dedans = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const a = en(poly, i), b = en(poly, j);

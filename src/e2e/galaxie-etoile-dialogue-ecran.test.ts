@@ -121,11 +121,8 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
     });
     assert.equal(await systeme(page, 'Hesper').locator('.gx-point').getAttribute('data-classe'), lettre);
     const panneau = page.getByRole('region', { name: 'Système sélectionné' });
-    const image = panneau.getByRole('img', { name: `Étoile de classe ${libelle}` });
-    await image.first().waitFor({ timeout: 15000 }).catch(async () => {
-      assert.fail(`panneau : ${await panneau.getByRole('img').evaluateAll((e: Element[]) => e.map((x) => x.getAttribute('aria-label')).join(' | '))} au lieu de Étoile de classe ${libelle}`);
-    });
-    assert.equal(await image.count(), 1, `panneau : Étoile de classe ${libelle}`);
+    await panneau.getByText(`Classe ${libelle.trim()}`, { exact: true }).waitFor();
+    assert.equal(await panneau.getByText(`Classe ${libelle.trim()}`, { exact: true }).count(), 1, `panneau : Classe ${libelle}`);
     await ctx.close();
   });
 
@@ -168,13 +165,9 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
     const { page, ctx } = await ouvre('Léa');
     await systeme(page, 'Vael').click();
     const panneau = page.getByRole('region', { name: 'Système sélectionné' });
-    const image = panneau.getByRole('img', { name: /^Étoile de classe / });
-    await image.waitFor();
-    const libelle = (await image.getAttribute('aria-label'))!.replace('Étoile de classe ', '');
-    assert.ok(libelle.length > 0);
-    await panneau.getByText(`Classe ${libelle}`).waitFor();
-    const taille = await image.boundingBox();
-    assert.deepEqual([Math.round(taille.width), Math.round(taille.height)], [56, 56]);
+    const ligne = panneau.getByText(/^Classe [MKGFABV] — /);
+    await ligne.waitFor();
+    assert.ok(((await ligne.textContent())!).length > 'Classe X — '.length, 'le libellé de la classe est écrit');
     assert.equal(await panneau.locator('select, input[type=range], textarea').count(), 0, 'aucun champ de l’étoile');
     assert.equal(await panneau.getByLabel('Classe', { exact: true }).count(), 0);
     assert.equal(await panneau.getByLabel('Couleur', { exact: true }).count(), 0);

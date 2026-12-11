@@ -147,7 +147,7 @@ test('E-21 : toucher un système généré ouvre « Système non défini » avec
   await page.touchscreen.tap(gen[0], gen[1]);
   await page.getByText('Système non défini').waitFor();
   const t = ((await page.locator('main').innerText()) as string).replace(/\n+/g, ' ');
-  const mm = /Coordonnées (-?\d+), (-?\d+)/.exec(t);
+  const mm = /Hexagone (-?\d+), (-?\d+)/.exec(t);
   assert.ok(mm, `coordonnées affichées : ${t}`);
   const q = Number(mm![1]);
   const r = Number(mm![2]);

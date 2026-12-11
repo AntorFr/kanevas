@@ -161,6 +161,7 @@ describe('E-23 le halo de transition et les flèches de sortie', { skip: skipBro
     assert.equal(await f.getAttribute('title'), 'Pirate');
     assert.equal(await page.locator('.cs-sortie.autre').getAttribute('aria-label'), 'Aller au système Voisin sans type, 3 cases');
     await f.click();
+    await page.getByRole('link', { name: 'Entrer dans le système' }).click();
     await page.waitForURL(new RegExp(`/interieur/${O.q + 1}/${O.r}$`));
     await ctx.close();
   });

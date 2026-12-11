@@ -140,7 +140,9 @@
 /* E-23, text version (docs/maquettes/e23-liste-corps.html). */
 .gx-systeme-page { display: flex; flex-direction: column; gap: var(--e-3); }
 .gx-systeme-page section h2 { margin: 0 0 var(--e-2); font-size: var(--t-16); }
-.gx-retour { margin-left: auto; color: var(--accent-texte); font-size: var(--t-13); }
+.gx-barre-bas { display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; }
+.gx-barre-bas .bouton { min-height: 44px; display: inline-flex; align-items: center; }
+.cs-bas-pile { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); }
 .gx-systeme-page .etat { border: 1px dashed var(--bord-fort); border-radius: 10px; padding: 18px; text-align: center; color: var(--texte-2); }
 .gx-systeme-page .etat h2 { margin: 0; font-size: inherit; font-weight: 400; color: var(--texte-2); }
 .gx-lignes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--bord); border-radius: var(--rayon-panneau); background: var(--surface); }
@@ -285,3 +287,36 @@
 .cs-lieux h3 { margin: var(--espace-2, 8px) 0 var(--espace-1, 4px); font-size: 1em; }
 .cs-lieux ul { margin: 0; padding-left: 1.2em; max-width: 100%; }
 .cs-lieux li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* E-21 panel of a system: routes with their type, lieux notables (B-119, P-28). */
+.gx-panneau .rg-portrait { margin-bottom: var(--e-2); }
+.gx-panneau h3 { margin: var(--e-2) 0 var(--e-1); font-size: var(--t-13); color: var(--texte-2); }
+.gx-panneau .gx-routes li { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-3); align-items: baseline; padding: var(--e-1) 0; overflow-wrap: anywhere; }
+.gx-lien-voisin { background: transparent; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; text-align: left; min-height: 24px; }
+.gx-type-route { display: inline-flex; align-items: center; gap: var(--e-1); }
+.gx-pastille-route { width: 10px; height: 10px; border-radius: 50%; background: var(--route-autre); flex: none; }
+.gx-routes li[data-famille="public"] .gx-pastille-route { background: var(--route-public); }
+.gx-routes li[data-famille="private"] .gx-pastille-route { background: var(--route-private); }
+.gx-routes li[data-famille="pirate"] .gx-pastille-route { background: var(--route-pirate); }
+.gx-route-duree { color: var(--texte-2); }
+
+/* E-23, the card of a jump point (B-119): floating over the sky, above the controls' row; a sheet on a phone. */
+.cs-saut { position: absolute; right: 8px; bottom: 112px; z-index: 6; width: min(240px, calc(100% - 16px)); max-height: calc(100% - 128px); overflow-y: auto; box-sizing: border-box;
+  display: grid; gap: var(--e-2); padding: var(--e-3); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-panneau); color: var(--texte); }
+.cs-saut-bg { right: auto; left: 8px; }
+.cs-saut-hd { bottom: auto; top: 8px; max-height: calc(100% - 16px); }
+.cs-saut-hg { right: auto; left: 8px; bottom: auto; top: 8px; max-height: calc(100% - 16px); }
+.cs-saut .rg-portrait-cadre { aspect-ratio: 2 / 1; }
+.cs-saut h2 { margin: 0; font-size: var(--t-16); overflow-wrap: anywhere; }
+.cs-saut-vide { margin: 0; }
+.cs-saut-route { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-3); margin: 0; color: var(--texte-2); font-size: var(--t-13); }
+.cs-saut-route[data-famille="public"] .gx-pastille-route { background: var(--route-public); }
+.cs-saut-route[data-famille="private"] .gx-pastille-route { background: var(--route-private); }
+.cs-saut-route[data-famille="pirate"] .gx-pastille-route { background: var(--route-pirate); }
+.cs-saut .gx-actions { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+@media (max-width: 760px) { .cs-saut, .cs-saut-bg, .cs-saut-hd, .cs-saut-hg { left: 8px; right: 8px; width: auto; } }
+
+/* « Autre système… »: the existing search over the map, above the bottom bar. */
+.gx-barre-zone { position: relative; }
+.gx-autre-systeme { position: absolute; left: 0; bottom: 100%; z-index: 7; width: min(320px, 100%); padding: var(--e-3); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-panneau); }
+.gx-autre-systeme .gx-bloc { margin: 0; padding: 0; border: 0; background: transparent; }

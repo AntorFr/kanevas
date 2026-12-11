@@ -7,7 +7,8 @@ import { hauteurPage } from '../../../ui/plein-ecran';
 import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { EtatVide } from '../../../ui/etats';
 import { classeDeCle, classesEtoile } from '../../../wasm/coeur';
-import { abreger, abregerType, placerEtiquetteType, BLOCS_MAX, bloc, cases, COTE_BLOC, distanceHex, tailleMaximaleGalaxie, versHex, versPlan } from './geo';
+import { abreger, abregerType, placerEtiquetteType, BLOCS_MAX, bloc, cases, COTE_BLOC, distanceHex, tailleMaximaleGalaxie, versHex, versPlan, type Hex } from './geo';
+import { estDoubleToucher, type Appui } from './double-toucher';
 import { BLOCS_FENETRE_MAX, TAILLE_FOND, boiteGrille, boiteZoneConnue, cadrerZoneConnue, zoomDecouverte, zoomMinimal } from './carte-cadrage';
 import { couleurEtoile, rayonEtoile } from './carte-geometrie';
 import { nomsVisibles, SEUIL_NOMS, type CandidatNom } from './carte-noms';
@@ -63,18 +64,24 @@ export interface PropsCarte {
   /** The GM's gesture in progress: the next tap goes to `onToucher` instead of selecting. */
   geste?: Geste | null;
   onToucher?: (t: Touche) => void;
+  /** Double click or double tap on a defined system or a drawn star (CG-14): enters it. Never on an empty hexagon, never during a gesture. */
+  onEntrer?: (q: number, r: number) => void;
   /** The systems, routes and zones loaded so far, for the panels that name them. */
   onObjets?: (o: ObjetsCarte) => void;
   /** What floats over the map inside its container (panels, forms, dialogs): it follows the container into full screen (AD-pleinecran-2). */
   children?: ReactNode;
   /** Escape reached the container with no dialog open: true when the screen closed something (a panel, a form, a gesture), so the page stays in full screen. */
   surEchap?: () => boolean;
+  /** The view left when a system was entered (AD-apercus-1): the map opens there, framed as the reader left it. */
+  vueInitiale?: { q: number; r: number; zoom: number } | null;
+  /** Receives the centre (hexagon) and zoom of the view at each render, for the screen to note when it leaves. */
+  vueCourante?: { current: { q: number; r: number; zoom: number } | null };
 }
 
 export interface ObjetsCarte { systemes: Map<string, SystemeCarte>; routes: Map<number, RouteCarte>; zones: Map<number, ZoneCarte> }
 
 /** The hexagonal SVG: pan, zoom, pinch, and only the blocks it shows (AD-132, AD-133). */
-export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', geste: mode = null, onToucher, onObjets, children, surEchap }: PropsCarte) {
+export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap, vueInitiale = null, vueCourante }: PropsCarte) {
   const perdue = useConnexionPerdue();
   const plein = usePleinEcran();
   const [hauteur, setHauteur] = useState<number | undefined>(undefined);
@@ -83,16 +90,17 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const [taille, setTaille] = useState({ w: 600, h: 400 });
   const depart = galaxie.reference ?? { q: 0, r: 0 };
   const [vue, setVue] = useState<Vue>(() => {
+    if (vueInitiale) { const o = versPlan(vueInitiale.q, vueInitiale.r); return { vx: o.x, vy: o.y, s: vueInitiale.zoom }; }
     const p = versPlan(depart.q, depart.r);
     // Starts wide (raised to the discovery zoom once measured): the first blocks tell where the systems are, then the view is framed on them.
     return { vx: p.x, vy: p.y, s: TAILLE_FOND };
   });
-  const cadree = useRef(false);
+  const cadree = useRef(vueInitiale !== null);
   // The opening frame follows the known zone while blocks still arrive (a far system only shows once its block is in), until the reader moves the view.
   const cadrageAuto = useRef(false);
   const gesteLecteur = useRef(false);
   // The map shows once its opening view is set: no star under the reader's finger moves while the first blocks come in.
-  const [pret, setPret] = useState(false);
+  const [pret, setPret] = useState(vueInitiale !== null);
   const [donnees, setDonnees] = useState<Donnees>(vide);
   const [premier, setPremier] = useState(true);
   const [echec, setEchec] = useState(false);
@@ -107,6 +115,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const setVueUtilisateur: typeof setVue = useCallback((v) => { cadrageAuto.current = false; gesteLecteur.current = true; setVue(v); }, []);
   const vueRef = useRef(vue);
   vueRef.current = vue;
+  if (vueCourante) vueCourante.current = { q: (RACINE_3 / 3) * vue.vx - vue.vy / 3, r: (2 / 3) * vue.vy, zoom: vue.s };
 
   // The star classes of the core (letter → colour) and the class drawn from the key of each defined system that sets none.
   const [classes, setClasses] = useState<ReadonlyMap<string, string>>(() => new Map());
@@ -371,6 +380,55 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     if (genere) onSelection({ k: 'genere', q: h.q, r: h.r });
   }
 
+  const dernierAppui = useRef<Appui | null>(null);
+  const dernierTactile = useRef(0);
+  /** The hexagon under the first tap: the map may slide between the two taps (the panel scrolls into view), so the second one enters it, not what is now under the finger. */
+  const hexPremierAppui = useRef<Hex | null>(null);
+
+  /** The hexagon under a point of the map when it holds a defined system or a drawn star, else `null`. */
+  function hexEntrable(e: { clientX: number; clientY: number }): Hex | null {
+    const u = versUnite(position(e), vueRef.current);
+    const h = versHex(u.x, u.y);
+    const defini = [...donnees.systemes.values()].some((s) => s.q === h.q && s.r === h.r);
+    const tire = donnees.blocs.get(cleBloc(bloc(h.q), bloc(h.r)))?.some(([q, r]) => q === h.q && r === h.r) ?? false;
+    return defini || tire ? h : null;
+  }
+  function entrerPar(e: { clientX: number; clientY: number }, deja?: Hex | null) {
+    if (mode || !onEntrer) return;
+    const h = deja !== undefined ? deja : hexEntrable(e);
+    if (h) onEntrer(h.q, h.r);
+  }
+  /** The mouse's double click; the double tap of a finger comes from `pointerup`, whatever click the browser adds. */
+  function doubleClic(e: React.MouseEvent) {
+    if (performance.now() - dernierTactile.current < 600) return;
+    entrerPar(e);
+  }
+  /** The finger's taps, read on the document: the second tap of a double tap may land on the panel the first one brought into view. */
+  function appuiTactile(e: PointerEvent) {
+    if (e.pointerType !== 'touch') return;
+    // Window coordinates: the page may scroll between the two taps, the finger does not move.
+    const courant = { t: performance.now(), x: e.clientX, y: e.clientY };
+    if (estDoubleToucher(dernierAppui.current, courant)) {
+      const h = hexPremierAppui.current;
+      dernierAppui.current = null; hexPremierAppui.current = null;
+      dernierTactile.current = courant.t;
+      entrerPar(e, h);
+      return;
+    }
+    dernierAppui.current = null; hexPremierAppui.current = null;
+    if (geste.current.bouge || pointeurs.current.size !== 1 || !svg.current?.contains(e.target as Node)) return;
+    dernierTactile.current = courant.t;
+    dernierAppui.current = courant;
+    hexPremierAppui.current = hexEntrable(e);
+  }
+  const appuiTactileRef = useRef(appuiTactile);
+  appuiTactileRef.current = appuiTactile;
+  useEffect(() => {
+    const ecoute = (e: PointerEvent) => appuiTactileRef.current(e);
+    document.addEventListener('pointerup', ecoute, true);
+    return () => document.removeEventListener('pointerup', ecoute, true);
+  }, []);
+
   /** A system tapped: selected, or handed to the gesture in progress (a route end). */
   function toucherSysteme(s: SystemeCarte) {
     if (mode?.k === 'route' && onToucher) return onToucher({ k: 'systeme', systeme: s });
@@ -460,6 +518,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         onPointerDown={bas}
         onPointerMove={deplace}
         onPointerUp={haut}
+        onDoubleClick={doubleClic}
         onPointerCancel={haut}
         onClick={toucheVide}
         style={pret || echec ? undefined : { visibility: 'hidden' }}

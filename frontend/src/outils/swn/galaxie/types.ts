@@ -17,7 +17,7 @@ export interface VueBlocs {
 }
 export interface PanneauSysteme {
   nom: string; q: number; r: number; taille: number; couleur: string | null; classe?: string; notes: string;
-  routes: { avec: { cle: string; nom: string }; longueur: number }[]; lien: string;
+  routes: { avec: { cle: string; nom: string }; longueur: number; type_lien?: string }[]; lien: string;
   /** Level `mj` only. */
   id?: number; secret?: boolean; promu?: boolean; version?: number;
 }
@@ -56,7 +56,11 @@ export interface AstreSysteme {
   /** GM only. */
   version?: number;
 }
-export interface FicheLiee { id: number; titre: string }
+export interface FicheLiee {
+  id: number; titre: string;
+  /** Plain text, 280 characters at most, of the sheet's first section the reader reads (AD-apercus-1). */
+  resume?: string;
+}
 export interface FormationSysteme { cle: string; forme: 'anneau' | 'nuage'; nom: string | null; parametres: Record<string, unknown>; etoile_rang: number; version?: number; fiche?: FicheLiee | null;
   /** Plain text, for the writing GM only. */
   description?: string }
