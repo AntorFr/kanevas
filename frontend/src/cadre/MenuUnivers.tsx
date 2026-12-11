@@ -213,7 +213,7 @@ export function MenuUnivers(p: PropsMenuUnivers) {
 
   useEffect(() => {
     if (!ouvert) return;
-    const cible = panneau.current?.querySelector<HTMLElement>('[aria-current="page"]') ?? panneau.current?.querySelector<HTMLElement>('a, button');
+    const cible = panneau.current?.querySelector<HTMLElement>('[aria-current="page"]') ?? panneau.current?.querySelector<HTMLElement>('.colonnes a, .colonnes button');
     cible?.focus();
     // Phone: the page under stays still.
     const petit = window.matchMedia?.('(max-width: 759px)').matches;
@@ -259,7 +259,7 @@ export function MenuUnivers(p: PropsMenuUnivers) {
         {p.role && <PastilleRole role={p.role} />}
         <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
       </button>
-      {ouvert && <PanneauMenuUnivers p={p} deplie={deplie} setDeplie={setDeplie} onChoix={() => fermer(false)} onFermer={() => fermer()} panneau={panneau} />}
+      {ouvert && <PanneauMenuUnivers p={p} deplie={deplie} setDeplie={setDeplie} onChoix={() => fermer()} onFermer={() => fermer()} panneau={panneau} />}
     </div>
   );
 }
