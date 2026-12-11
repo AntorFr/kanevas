@@ -89,13 +89,26 @@ test('entrées par rôle : admin aussi MJ → Membres, Paramètres puis Accès p
 test('entrées par rôle : ni rôle ni admin → aucune entrée (jamais grisée)', () => {
   assert.deepEqual(libelles(adminSeul, false), []);
 });
-test('« Vos univers » : pour tout compte ayant un rôle dans un univers rattaché, aussi sur ?mode=joueur ; sinon absente', () => {
+test('« Vos univers » : pour tout compte ayant un rôle dans un univers rattaché, aussi sur ?mode=joueur ; sinon absente (le MJ du système n’a que « Sons »)', () => {
   assert.deepEqual(fixes(joueur, false), ['Vos univers']);
   assert.deepEqual(fixes(mjUnivers, false, true), ['Vos univers']);
-  assert.deepEqual(fixes(mj, false), []);
+  assert.deepEqual(fixes(mj, false), ['Sons']);
   assert.deepEqual(fixes(adminSeul, true), []);
   const [vu] = items.ITEMS_SYSTEME_FIXES;
   assert.equal(vu.chemin(7), '/systemes/7/univers');
+});
+test('« Sons » (AD-sons-9) : MJ du système seul — ni joueur, ni MJ d’univers, ni admin seul ; il reste sur ?mode=joueur ; adresse /systemes/:sid/sons', () => {
+  assert.deepEqual(fixes(mj, false, true), ['Sons']);
+  assert.deepEqual(fixes(mj, true), ['Sons']);
+  assert.deepEqual(fixes(mjUnivers, false), ['Vos univers']);
+  assert.deepEqual(fixes(joueur, false), ['Vos univers']);
+  assert.deepEqual(fixes(adminSeul, true), []);
+  assert.deepEqual(fixes(sys({ peutEcrire: false, fiches: [] }), false), []);
+  const sons = items.ITEMS_SYSTEME_FIXES.find((i) => i.libelle === 'Sons')!;
+  assert.equal(sons.chemin(7), '/systemes/7/sons');
+  // A GM of the system who also has a role in an attached universe has both, « Vos univers » first.
+  const deux = sys({ peutEcrire: true, fiches: [], mesUnivers: [{ id: 1, nom: 'U', role: 'mj' }] });
+  assert.deepEqual(fixes(deux, false), ['Vos univers', 'Sons']);
 });
 test('rolesDeSysteme : mj-systeme, mj-univers (hors mode joueur), membre, admin', () => {
   assert.deepEqual(items.rolesDeSysteme(mj, false), ['mj-systeme']);

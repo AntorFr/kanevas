@@ -1805,7 +1805,9 @@ the map or a rule **without the music stopping**.
    format. A better recording of the same sound: on E-32 « Remplacer le fichier » keeps everything else and measures again, and « Écouté » goes back to off (the sound comes up again under « Non écouté »). *Failure* of the replacement: interrupted upload (« Envoi interrompu »), stale `version` (`son_modifie`).
 2. On the sound (E-32) he sets type, generic tags, description, source and licence, ticks « Écouté » after hearing it. His own tags and Notes (with GM blocks) are those of this library only: another library holding the sound never sees them. *Failure*: the key he types is taken (`cle_prise`); another GM saved the common part first (`son_modifie`: « Recharger »).
 3. He finds the sounds still to classify: in E-31 the tags menu offers « sans étiquette » per category (« sans étiquette » in Émotion), the chip « Non écouté » keeps the ones he has not heard; he ticks the values, hears the next one and goes on. The filters are in the address, so the list can be bookmarked or shared with a co-GM. A player who reads a sound (E-32) sees the Notes without GM blocks and the tags as text.
-4. The system's GM does the same in the system's library (E-15, tab « Sons »).
+4. The system's GM does the same in the system's library (the entry « Sons » of the system's sidebar: E-31 and E-32 of the system, both parts of a sound). The GMs of the system's universes then hear its sounds in their own E-31 (pill « Système », « MJ seul » ones marked), correct their common part (description, tags, type, replacement of the file) but see its library part read-only. *Failure*: a GM of a universe who tries to write that part by the API is refused (`bibliotheque_systeme`) and nothing is written. *On screen*: a sound that left the system's library while its E-32 is open reads « Ce son n'est plus disponible. » with a link back to the list; a system's GM whose role was removed meanwhile gets « Page introuvable. » at the next request, and no entry « Sons » in his bar.
+   The system's GM also places its sounds in the sections of the system's space (E-36 on the system's elements) and imports into the
+   system's library (« Importer dans… »); a script that places a sound foreign to the system is refused (`section_systeme`).
 5. Removing a sound from the library first shows the sections that carry it (from `kanevas-sons-sections`; before it, the dialog names the sound only).
 
 ### P-31 — The GM imports from the global library (GM)
@@ -1844,7 +1846,7 @@ the map or a rule **without the music stopping**.
 ### P-34 — A player hears what is opened to him (player)
 
 He browses the library of his universe (E-31): only sounds « for the players » and the system's, hears them, hears the
-effect on the sheet of his weapon. He sees neither the global library, nor GM-only sounds, nor the entries of sections he
+effect on the sheet of his weapon. The system's sounds are in the same list, marked « Système ». He sees neither the global library, nor GM-only sounds (the system's included), nor the entries of sections he
 does not read. A section he reads with no sound he may hear shows no « Sons » block at all, and the GM in player mode
 sees the same. *Failure*: a sound turned « GM only » or removed while it plays leaves the bar with « <nom> n'est plus disponible »; a blocked audio asks for one click. The bar (E-34) is his too: he stops each sound and sets his volumes.
 
@@ -1939,9 +1941,7 @@ Cast of the steps: Mira, GM of the system « CoF Mini » and of the universe « 
 - **Step 4** — « Vos univers »: any account with a role in an attached universe opens the page and takes one of its cards to the universe.
 - **Step 5** — The admin sees « Membres » (add and remove GMs as today); an admin with no other right sees that entry alone and lands on it.
 - **Step 5 bis** — Mira activates a type in « Paramètres »: the bar gains its entry without a reload. She sees there « Outils » and « Responsable » with « Transférer la responsabilité » (as a GM of « Éneria »; on `?mode=joueur` she loses those two and keeps the type switches). Léa has no « Paramètres » and, by its address, reads « Page introuvable. ». A bookmark `/systemes/:sid?type=elements` or `/univers/:id/systeme` lands by the rule of step 1, `?type=outils` on « Paramètres » for an account that has it (Mira, Antor) and by the rule of step 1 for the others, `?type=mj` on « Membres » for Antor and « Page introuvable. » for anyone else.
-- **Step 6** — « Sons » (`kanevas-sons`, the system's library) is **an entry of the fixed top group, for the GM of the system only**, not a tab. The epic
-  that enters `main` second makes the move: it takes the library out of the tab `kanevas-sons-systeme` gave the page, adds the entry, and redirects
-  `/systemes/:sid?onglet=sons` to it. The global library is « Sonothèque » (home bar and the universe/system selector menu, `kanevas-sons-globale`); a universe's own library keeps « Sons ».
+- **Step 6** — « Sons » (`kanevas-sons`, the system's library) is **an entry of the fixed top group, for the GM of the system only** (`/systemes/:sid/sons`), not a tab: no `?onglet=sons` address exists and nothing redirects. The global library is « Sonothèque » (home bar and the universe/system selector menu, `kanevas-sons-globale`); a universe's own library keeps « Sons ».
 - **Failure paths.** The sheet of an element whose type has since been deactivated stays readable (the bar then has no current type). A type deactivated or unknown, a system the account cannot read, an entry the role does not carry: « Page introuvable. », as an unregistered address. A player of an attached universe on a system with no activated type has no entry and reads « Page introuvable. » until « Vos univers » lands. A right lost while on the page: the next read answers as today (« Vous ne pouvez plus modifier ce système. »).
 
 ### P-41 — Follow what scripts wrote on a system (GM of the system)

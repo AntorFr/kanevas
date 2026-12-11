@@ -23,6 +23,7 @@ import {
   retirerDeBibliotheque,
   type DepotSon,
   type FiltresSons,
+  type Espace,
   type EntreeSonSaisie,
   poserSonsDeSection,
   utilisationsDeSon,
@@ -32,6 +33,7 @@ import {
   type TypeSon,
   type VisibiliteSon,
 } from '../services/sons.js';
+import type { Acteur } from '../services/types.js';
 import { acteur, corps } from './fiches.js';
 import { idDeChemin } from './univers.js';
 
@@ -194,8 +196,6 @@ function modificationBibliotheque(b: Record<string, unknown>): ModificationBibli
  * which owns every rule. A sound the reader does not read is the `introuvable` of an unknown key, from one path.
  */
 export function registerSonsRoutes(app: FastifyInstance) {
-  const base = '/api/univers/:id/sons';
-  const univers = (request: { params: unknown }) => idDeChemin((request.params as { id: string }).id);
   const cleDe = (request: { params: unknown }) => (request.params as { cle: string }).cle;
 
   // A raw audio body is handed to the service as the request's own stream: nothing is buffered.
@@ -227,75 +227,27 @@ export function registerSonsRoutes(app: FastifyInstance) {
     return { flux, ...champsDepot((request.query ?? {}) as Record<string, unknown>) };
   }
 
-  app.get(base, async (request) => {
-    const a = acteur(request);
-    return { sons: listerSons(app.db, a, univers(request), filtresDeRequete((request.query ?? {}) as Record<string, unknown>)) };
-  });
-
-  // Screen deposit: the key is drawn by the server, never typed.
-  app.post(base, async (request) => {
-    const a = acteur(request);
-    const r = await recevoir(request as never);
-    return deposerSon(app.db, a, univers(request), r.flux, r.nom ?? '', r.depot);
-  });
-
-  // « Used in » (AD-sons-8): the sections the reader reads, 50 per page, never a count of the others.
-  app.get(`${base}/:cle`, async (request) => {
-    const a = acteur(request);
-    const u = univers(request);
-    const cle = cleDe(request);
-    const son = lireSon(app.db, a, u, cle);
-    const p = Number(((request.query ?? {}) as Record<string, unknown>).page ?? 1);
-    const page = utilisationsDeSon(app.db, a, u, cle, Number.isInteger(p) ? p : 1);
-    return { ...son, utilisations: page.utilisations, page: page.page, suivante: page.suivante };
-  });
-
-  // The whole list of a section's sounds, replaced at once: no `version`, last write wins (AD-sons-7).
-  app.put('/api/univers/:id/fiches/:fid/sections/:sid/sons', async (request) => {
-    const a = acteur(request);
-    const p = request.params as { fid: string; sid: string };
-    const b = corps(request);
-    if (!Array.isArray(b.sons)) throw new ErreurService('invalide', 'La liste des sons est attendue.', undefined, 'sons');
-    const sons = poserSonsDeSection(app.db, a, univers(request), idDeChemin(p.fid), idDeChemin(p.sid), b.sons as EntreeSonSaisie[]);
-    return { sons };
-  });
-
-  app.put(`${base}/:cle`, async (request) => {
-    const a = acteur(request);
-    const cle = cleDe(request);
-    const r = await recevoir(request as never);
-    return deposerSon(app.db, a, univers(request), r.flux, r.nom ?? cle, { ...r.depot, cle });
-  });
-
-  // Idempotent (B-122): already held here, 200 `inchange: true` and the row untouched.
-  app.post(`${base}/:cle/importer`, async (request) => {
-    const r = importerSon(app.db, acteur(request), univers(request), cleDe(request), {
-      visibilite: visibiliteImport((request.body ?? {}) as Record<string, unknown>),
-    });
-    return { ...r.son, inchange: r.inchange };
-  });
-
-  // One route: the body is `{commun, bibliotheque}` (both parts at once) or, flat, the common part with its `version`.
-  app.patch(`${base}/:cle`, async (request) => {
-    const a = acteur(request);
-    const b = corps(request);
-    const u = univers(request);
-    const cle = cleDe(request);
-    const enveloppe = b.commun !== undefined || b.bibliotheque !== undefined;
-    const commun = enveloppe ? b.commun : b;
-    const biblio = enveloppe ? b.bibliotheque : undefined;
-    if (commun === undefined && biblio === undefined) throw invalide('Rien à modifier.');
-    let courante = cle;
-    if (commun !== undefined) courante = modifierSon(app.db, a, u, cle, modificationCommune(objet(commun))).cle;
-    if (biblio !== undefined) modifierBibliotheque(app.db, a, u, courante, modificationBibliotheque(objet(biblio)));
-    return lireSon(app.db, a, u, courante);
-  });
-
-  // The library part: last write wins, no `version`.
-  app.patch(`${base}/:cle/bibliotheque`, async (request) => {
-    const a = acteur(request);
-    return modifierBibliotheque(app.db, a, univers(request), cleDe(request), modificationBibliotheque(corps(request)));
-  });
+  // AD-sons-4: ranges, one door; the whole file is never held in memory.
+  async function servirFichier(request: { headers: Record<string, unknown> }, reply: FastifyReply, son: SonOuvert) {
+    const etag = `"${son.empreinte}"`;
+    reply
+      .header('Accept-Ranges', 'bytes')
+      .header('ETag', etag)
+      .header('Cache-Control', 'private, no-cache')
+      .header('X-Content-Type-Options', 'nosniff')
+      .type(TYPE_MIME[son.format]);
+    if (request.headers['if-none-match'] === etag) return reply.code(304).send();
+    const plage = lirePlage(request.headers.range as string | undefined, son.taille);
+    if (plage === 'hors') {
+      return reply.code(416).header('Content-Range', `bytes */${son.taille}`).type('application/json').send({ message: 'Plage hors du fichier.' });
+    }
+    if (!plage) return reply.header('Content-Length', son.taille).send(await son.flux());
+    return reply
+      .code(206)
+      .header('Content-Range', `bytes ${plage.debut}-${plage.fin}/${son.taille}`)
+      .header('Content-Length', plage.fin - plage.debut + 1)
+      .send(await son.flux(plage));
+  }
 
   /** The replacement's bytes and `version`: multipart (field `version` before the `fichier`) or raw body with `?version=`. */
   async function recevoirRemplacement(request: unknown) {
@@ -322,48 +274,116 @@ export function registerSonsRoutes(app: FastifyInstance) {
     return { version, flux };
   }
 
-  // Replaces the file; the `version` read from the common part rides in the query or a form field.
-  app.put(`${base}/:cle/fichier`, async (request, reply) => {
-    const a = acteur(request);
-    const { version, flux } = await recevoirRemplacement(request);
-    const r = await remplacerFichier(app.db, a, univers(request), cleDe(request), version, flux);
-    return reply.send({ ...r.son, inchange: r.resultat === 'inchange' });
-  });
+  /**
+   * The same handlers serve a universe (`/api/univers/:id/sons`, the caller's mode read from the query) and a system's
+   * library (`/api/systemes/:sys/sons`, AD-sons-9): the address names the space, the service decides with the account's
+   * right alone — no player mode there, a non-GM gets the 404 of an unknown identifier.
+   */
+  function monter(base: string, racine: string, systeme: boolean) {
+    const esp = (request: { params: unknown }): Espace =>
+      systeme ? { systeme: idDeChemin((request.params as { sys: string }).sys) } : idDeChemin((request.params as { id: string }).id);
+    const act = (request: Parameters<typeof acteur>[0]): Acteur =>
+      systeme ? { compteId: request.session!.id } : acteur(request);
 
-  app.delete(`${base}/:cle`, async (request, reply) => {
-    const vu = corps(request).vu;
-    if (vu !== undefined && (!Array.isArray(vu) || !vu.every((x) => Number.isSafeInteger(x)))) {
-      throw new ErreurService('invalide', 'La liste « vu » est une liste d\'identifiants de sections.', undefined, 'vu');
-    }
-    retirerDeBibliotheque(app.db, acteur(request), univers(request), cleDe(request), (vu ?? []) as number[]);
-    return reply.code(204).send();
-  });
+    app.get(base, async (request) => {
+      const a = act(request);
+      return { sons: listerSons(app.db, a, esp(request), filtresDeRequete((request.query ?? {}) as Record<string, unknown>)) };
+    });
 
-  // AD-sons-4: ranges, one door; the whole file is never held in memory.
-  async function servirFichier(request: { headers: Record<string, unknown> }, reply: FastifyReply, son: SonOuvert) {
-    const etag = `"${son.empreinte}"`;
-    reply
-      .header('Accept-Ranges', 'bytes')
-      .header('ETag', etag)
-      .header('Cache-Control', 'private, no-cache')
-      .header('X-Content-Type-Options', 'nosniff')
-      .type(TYPE_MIME[son.format]);
-    if (request.headers['if-none-match'] === etag) return reply.code(304).send();
-    const plage = lirePlage(request.headers.range as string | undefined, son.taille);
-    if (plage === 'hors') {
-      return reply.code(416).header('Content-Range', `bytes */${son.taille}`).type('application/json').send({ message: 'Plage hors du fichier.' });
-    }
-    if (!plage) return reply.header('Content-Length', son.taille).send(await son.flux());
-    return reply
-      .code(206)
-      .header('Content-Range', `bytes ${plage.debut}-${plage.fin}/${son.taille}`)
-      .header('Content-Length', plage.fin - plage.debut + 1)
-      .send(await son.flux(plage));
+    // Screen deposit: the key is drawn by the server, never typed.
+    app.post(base, async (request) => {
+      const a = act(request);
+      const r = await recevoir(request as never);
+      return deposerSon(app.db, a, esp(request), r.flux, r.nom ?? '', r.depot);
+    });
+
+    // « Used in » (AD-sons-8): the sections the reader reads, 50 per page, never a count of the others.
+    app.get(`${base}/:cle`, async (request) => {
+      const a = act(request);
+      const u = esp(request);
+      const cle = cleDe(request);
+      const son = lireSon(app.db, a, u, cle);
+      const p = Number(((request.query ?? {}) as Record<string, unknown>).page ?? 1);
+      const page = utilisationsDeSon(app.db, a, u, cle, Number.isInteger(p) ? p : 1);
+      return { ...son, utilisations: page.utilisations, page: page.page, suivante: page.suivante };
+    });
+
+    // The whole list of a section's sounds, replaced at once: no `version`, last write wins (AD-sons-7).
+    app.put(`${racine}/fiches/:fid/sections/:sid/sons`, async (request) => {
+      const a = act(request);
+      const p = request.params as { fid: string; sid: string };
+      const b = corps(request);
+      if (!Array.isArray(b.sons)) throw new ErreurService('invalide', 'La liste des sons est attendue.', undefined, 'sons');
+      const sons = poserSonsDeSection(app.db, a, esp(request), idDeChemin(p.fid), idDeChemin(p.sid), b.sons as EntreeSonSaisie[]);
+      return { sons };
+    });
+
+    app.put(`${base}/:cle`, async (request) => {
+      const a = act(request);
+      const cle = cleDe(request);
+      const r = await recevoir(request as never);
+      return deposerSon(app.db, a, esp(request), r.flux, r.nom ?? cle, { ...r.depot, cle });
+    });
+
+    // Idempotent (B-122): already held here, 200 `inchange: true` and the row untouched.
+    app.post(`${base}/:cle/importer`, async (request) => {
+      const r = importerSon(app.db, act(request), esp(request), cleDe(request), {
+        visibilite: visibiliteImport((request.body ?? {}) as Record<string, unknown>),
+      });
+      return { ...r.son, inchange: r.inchange };
+    });
+
+    // One route: the body is `{commun, bibliotheque}` (both parts at once) or, flat, the common part with its `version`.
+    app.patch(`${base}/:cle`, async (request) => {
+      const a = act(request);
+      const b = corps(request);
+      const u = esp(request);
+      const cle = cleDe(request);
+      const enveloppe = b.commun !== undefined || b.bibliotheque !== undefined;
+      const commun = enveloppe ? b.commun : b;
+      const biblio = enveloppe ? b.bibliotheque : undefined;
+      if (commun === undefined && biblio === undefined) throw invalide('Rien à modifier.');
+      // One transaction: a refusal of the library part (a system's sound seen from a universe) leaves the common part unwritten.
+      const courante = app.db.transaction(() => {
+        let c = cle;
+        if (commun !== undefined) c = modifierSon(app.db, a, u, cle, modificationCommune(objet(commun))).cle;
+        if (biblio !== undefined) modifierBibliotheque(app.db, a, u, c, modificationBibliotheque(objet(biblio)));
+        return c;
+      })();
+      return lireSon(app.db, a, u, courante);
+    });
+
+    // The library part: last write wins, no `version`.
+    app.patch(`${base}/:cle/bibliotheque`, async (request) => {
+      const a = act(request);
+      return modifierBibliotheque(app.db, a, esp(request), cleDe(request), modificationBibliotheque(corps(request)));
+    });
+
+    // Replaces the file; the `version` read from the common part rides in the query or a form field.
+    app.put(`${base}/:cle/fichier`, async (request, reply) => {
+      const a = act(request);
+      const { version, flux } = await recevoirRemplacement(request);
+      const r = await remplacerFichier(app.db, a, esp(request), cleDe(request), version, flux);
+      return reply.send({ ...r.son, inchange: r.resultat === 'inchange' });
+    });
+
+    app.delete(`${base}/:cle`, async (request, reply) => {
+      const vu = corps(request).vu;
+      if (vu !== undefined && (!Array.isArray(vu) || !vu.every((x) => Number.isSafeInteger(x)))) {
+        throw new ErreurService('invalide', 'La liste « vu » est une liste d\'identifiants de sections.', undefined, 'vu');
+      }
+      retirerDeBibliotheque(app.db, act(request), esp(request), cleDe(request), (vu ?? []) as number[]);
+      return reply.code(204).send();
+    });
+
+    app.get(`${base}/:cle/fichier`, async (request, reply: FastifyReply) =>
+      servirFichier(request, reply, ouvrirSon(app.db, act(request), esp(request), cleDe(request))),
+    );
   }
 
-  app.get(`${base}/:cle/fichier`, async (request, reply: FastifyReply) =>
-    servirFichier(request, reply, ouvrirSon(app.db, acteur(request), univers(request), cleDe(request))),
-  );
+  monter('/api/univers/:id/sons', '/api/univers/:id', false);
+  monter('/api/systemes/:sys/sons', '/api/systemes/:sys', true);
+
 
   // The global library (AD-sons-globale-1): no universe, no player mode; the role alone decides. An account that is a GM
   // nowhere gets the 404 of an unregistered path, byte for byte; a sound it does not see, the `introuvable` of an unknown key.
