@@ -5859,7 +5859,7 @@ musique, bruitage — the entry's `lecture` when it has one, else the sound's ty
 either button stops it (AD-table-2).
 
 **Volumes.** A block « Volumes » under the groups: general, fonds, musiques, bruitages (four sliders, labelled, 0–100 %, 100 % at
-opening). A volume per sound lives in the list of what plays (E-34): each playing sound has its own slider, the `Curseur` *compact* variant in its pill; `kanevas-sons-table-regles` adds it to the bar built by `-bibliotheque` (which has the general and per-type volumes only). All of them are memory
+opening). A volume per sound lives in the list of what plays (E-34): each playing sound has its own slider, the `Curseur` *compact* variant in its pill; `kanevas-sons-table-regles` added it to the bar built by `-bibliotheque` (which had the general and per-type volumes only). All of them are memory
 only (reset at reload, AD-sons-5), and the same controls as the bar's: the table shows the block, the bar the list.
 
 **Playing** follows B-137 (rules in AD-table-2): a click starts the sound with a 1.5 s fade-in; a second click stops it with a 1.5 s
