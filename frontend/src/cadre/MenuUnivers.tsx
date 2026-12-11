@@ -95,7 +95,7 @@ function ChangerUnivers({ p, deplie, setDeplie, onChoix }: { p: PropsMenuUnivers
             </div>
           )}
           {p.univers.etat === 'ok' && (
-            <div className="liste-univers">
+            <div className="rangees-univers">
               {p.univers.valeur.map((u) => (
                 <Link key={u.id} to={`/univers/${adresseUnivers(u)}`} className="ligne-menu" title={u.nom} onClick={onChoix}>
                   <Sceau nom={u.nom} petit />

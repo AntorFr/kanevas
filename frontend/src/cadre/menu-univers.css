@@ -37,7 +37,7 @@
 @media (pointer: coarse) { .ligne-menu { min-height: 44px; } }
 
 .changer-univers { padding-left: var(--e-2); }
-.changer-univers .liste-univers { max-height: calc(8 * 40px); overflow-y: auto; }
+.changer-univers .rangees-univers { max-height: calc(8 * 40px); overflow-y: auto; }
 .changer-univers .chargement { margin: 0; padding: var(--e-2); color: var(--texte-3); }
 .erreur-univers { padding: var(--e-2); font-size: var(--t-13); }
 .erreur-univers p { margin: 0 0 var(--e-2); color: var(--danger); }
