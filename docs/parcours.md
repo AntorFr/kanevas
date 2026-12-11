@@ -1871,9 +1871,9 @@ Prior art: `origin/epic/kanevas-navigation` (2026-12-09, mockups only, no card i
 Antor, GM, is reading a faction's sheet in the knowledge base and wants the galaxy map; Léa, a player, wants her ship.
 
 - **Step 1** — Antor clicks the universe's name in the top bar (E-42): the menu opens, with the tools on the left (« Base de connaissance » current), the rare functions on the right.
-- **Step 2** *(the strong moment)* — He picks « Cartes »; the gallery opens (documents frame, no tree); he opens the galaxy: the screen is now a surface, the pill top left says « Univers ▾ · Cartes ».
+- **Step 2** *(the strong moment)* — He picks « Cartes »; the gallery opens (documents frame, no tree); he opens the galaxy: the screen is now a surface, the pill top left says « Univers ▾ · Cartes ». *(Until slice 3, `-surfaces`, the galaxy opens in the documents frame without the tree: the bar says « Cartes ».)*
 - **Step 2 bis** — The assistant's button is the last control of the bar on the gallery and the last of the commands on the galaxy: the same place on every screen of a nature (B-171).
-- **Step 3** — Léa's menu holds the tools her role has: « Base de connaissance », « Cartes », « Concepteur de vaisseaux »; no « Membres », no « Paramètres », no « Historique ». Same menu, fewer lines.
+- **Step 3** — Léa's menu holds the tools her role has: « Base de connaissance », « Cartes », and « Concepteur de vaisseaux » while the GM leaves it visible to players (its default; the server lists it, AD-navigation-univers-2); no « Membres », no « Paramètres », no « Historique ». Same menu, fewer lines.
 - **Failure paths.** A tool disabled meanwhile: its address answers « Page introuvable. » as today, the menu no longer lists it; menu load failing: the tools of the registry still show, the universes list says « Impossible de charger vos univers. » with « Réessayer ».
 
 ### P-44 — Read a sheet beside the map, during play (the GM)
@@ -1911,6 +1911,8 @@ Antor plays on the battle map. A player asks about an NPC.
 - **Step 1** — From the menu's right side the GM opens « Membres », « Paramètres », « Accès par API » or « Historique »; the screen opens in the documents frame.
 - **Step 2** — The administrator sees the instance block: « Banque de sons », « Systèmes de jeu », « Administration ».
 - **Step 3** — The account block: theme, « Mes jetons d'API », « Se déconnecter »; outside a universe the account is at the top right as before.
+- **Step 4** — Antor goes back to « Mes univers » (« Changer d'univers »): the home has no universe menu; he opens his account from the button at the top right, switches to « Clair », and comes back into his universe.
+- **Failure paths.** Léa opens a link to « Membres »: « Page introuvable. » in the documents frame, her menu still there, without « Membres ». The administrator who has no role in a universe opens its address: the outside frame, « Page introuvable. », no menu; he manages its members from « Administration ». The universes fail to load in « Changer d'univers »: « Impossible de charger vos univers. » and « Réessayer », the rest of the menu works.
 
 ### P-49 — Work in several tabs, and receive a tool that did not exist (a GM; the product)
 
