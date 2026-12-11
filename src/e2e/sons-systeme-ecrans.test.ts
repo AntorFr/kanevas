@@ -140,3 +140,24 @@ test('joueur de l’univers rattaché : le son fermé n’est pas dans sa liste 
   assert.equal(await mira.getByRole('heading', { name: 'Sons', level: 1 }).count(), 0);
   await mira.screenshot({ path: '/tmp/sons-systeme-introuvable.png' });
 });
+
+test('son inconnu du système : « Ce son n’est plus disponible. » et retour à la liste', opts, async () => {
+  // An unknown sound of the system: the Alerte and the way back to the list, never a blank page.
+  await antor.goto(`/systemes/${sid}/sons/inconnu-xyz`);
+  await antor.getByText('Ce son n’est plus disponible.').waitFor();
+  await antor.getByRole('link', { name: rx('Retour à la liste') }).click();
+  assert.equal(new URL(antor.url()).pathname, `/systemes/${sid}/sons`);
+});
+
+test('E-31 d’un système à 390 px : l’entrée « Sons » reste atteignable et la page ne déborde pas', opts, async () => {
+  await antor.setViewportSize({ width: 390, height: 800 });
+  try {
+    await antor.goto(`/systemes/${sid}/sons`);
+    await antor.getByRole('heading', { name: 'Sons', level: 1 }).waitFor();
+    const debord = await antor.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert.equal(debord, false);
+    await antor.screenshot({ path: '/tmp/sons-systeme-390.png' });
+  } finally {
+    await antor.setViewportSize({ width: 1280, height: 800 });
+  }
+});
