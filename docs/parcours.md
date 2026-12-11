@@ -1891,6 +1891,7 @@ Antor plays on the battle map. A player asks about an NPC.
 - **Step 2** *(the strong moment)* — Typing « kor » lists the matching tools, menu functions and sheets; Enter on a sheet opens it — beside on a surface, as a page on documents.
 - **Step 3** — « Chercher "kor" dans tout l'univers » leads to E-17.
 - **Failure paths.** No result: « Aucun résultat. » with the full-search line; a hidden sheet is never listed or counted.
+  *(Slice 2, `-ouverture-rapide`: every screen of a universe is in the documents frame until slice 3, so Enter on a sheet opens its page everywhere; « beside » comes with slice 4. Detail: `docs/ecrans.md`, « Screen details for `kanevas-navigation-univers-ouverture-rapide` ».)*
 
 ### P-46 — Work in a surface and change mode (the GM, a player)
 
