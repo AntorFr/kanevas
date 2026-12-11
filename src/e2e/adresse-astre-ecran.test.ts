@@ -54,18 +54,18 @@ describe('B-119 l’adresse d’un astre', { skip: skipBrowser, timeout: 600000 
   }, { timeout: 180000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
-  for (const l of [1280, 390]) {
-    it(`${l} px : l’adresse d’un astre lisible ouvre le système, l’astre entouré et son panneau ouvert`, async () => {
-      const { page, ctx } = await ouvrir('Léa', l, adr(O.q, O.r, '/astre/clyra-ii'));
-      const p = panneau(page);
-      await p.waitFor();
-      assert.equal(await p.getByRole('heading', { name: 'Clyra-II' }).count(), 1);
-      assert.equal(await page.locator('.cs-corps[data-cle="clyra-ii"]').getAttribute('aria-pressed'), 'true');
-      assert.equal(await page.locator('.cs-corps[data-cle="soleil"]').getAttribute('aria-pressed'), 'false');
-      await page.screenshot({ path: `${SHOTS}/${l}-astre.png`, fullPage: true });
-      await ctx.close();
-    });
-  }
+  const astreOuvert = async (l: number) => {
+    const { page, ctx } = await ouvrir('Léa', l, adr(O.q, O.r, '/astre/clyra-ii'));
+    const p = panneau(page);
+    await p.waitFor();
+    assert.equal(await p.getByRole('heading', { name: 'Clyra-II' }).count(), 1);
+    assert.equal(await page.locator('.cs-corps[data-cle="clyra-ii"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('.cs-corps[data-cle="soleil"]').getAttribute('aria-pressed'), 'false');
+    await page.screenshot({ path: `${SHOTS}/${l}-astre.png`, fullPage: true });
+    await ctx.close();
+  };
+  it('1280 px : l’adresse d’un astre lisible ouvre le système, l’astre entouré et son panneau ouvert', () => astreOuvert(1280));
+  it('390 px : l’adresse d’un astre lisible ouvre le système, l’astre entouré et son panneau ouvert', () => astreOuvert(390));
 
   it('une clé à espace ou à / encodée dans l’adresse ouvre son astre', async () => {
     for (const [cle, nom] of [['mon astre', 'Astre-espace'], ['a/b', 'Astre-barre']] as const) {
