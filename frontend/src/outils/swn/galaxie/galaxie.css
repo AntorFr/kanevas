@@ -3,27 +3,33 @@
 .gx-entete h1 { margin: 0; overflow-wrap: anywhere; }
 .gx-sous { margin: 0; color: var(--texte-2); }
 .gx-corps { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-4); }
-.gx-carte { position: relative; height: 60vh; min-height: 280px; overflow: hidden; background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); touch-action: none; user-select: none; }
-.gx-svg { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.gx-outils { display: flex; flex-direction: column; gap: var(--e-3); min-width: 0; }
+.gx-perdue { margin: 0; padding: var(--e-1) var(--e-3); background: var(--surface); border-radius: var(--rayon-item); }
+.panneau-lateral.ancre .gx-bloc { background: none; border: 0; padding: 0; }
+.panneau-lateral.ancre .gx-panneau { max-height: none; overflow: visible; }
+.gx-carte { position: relative; height: 60vh; min-height: 280px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); touch-action: none; user-select: none; }
+.gx-fond { position: absolute; inset: 0; pointer-events: none; }
+.gx-svg { position: relative; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .gx-svg:active { cursor: grabbing; }
 .gx-grille { fill: none; stroke: var(--bord); stroke-width: 1; }
 .gx-hachure { stroke: var(--bord-fort); stroke-width: 2; }
 .gx-manquant { stroke: none; opacity: .7; pointer-events: none; }
-.gx-genere { fill: none; stroke: var(--texte-3); stroke-width: 1; opacity: .6; pointer-events: none; }
-.gx-route line:not(.gx-route-touche) { stroke: var(--texte-2); stroke-width: 2; }
-.gx-route.privee line:not(.gx-route-touche) { stroke: var(--mj); }
+.gx-nom-genere { fill: var(--texte-2); font-size: var(--t-12); pointer-events: none; paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; }
+.gx-disque { pointer-events: none; fill: var(--texte-3); stroke: var(--texte-3); stroke-width: 1; }
+.gx-vide { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.gx-route line:not(.gx-route-touche) { stroke: var(--rc, var(--texte-2)); stroke-width: var(--rw, 2); }
 .gx-route text { fill: var(--mj); font-size: var(--t-12); }
 .gx-route text.gx-route-type { fill: var(--texte); cursor: pointer; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
 .gx-type-lien { overflow-wrap: anywhere; }
 .gx-chemin { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; opacity: .85; pointer-events: none; }
-.gx-zone :is(polygon, path):not(.gx-zone-bord) { fill: var(--accent-fond); stroke: var(--accent); stroke-width: 1; pointer-events: none; }
+.gx-zone :is(polygon, path):not(.gx-zone-bord) { fill: var(--zf, var(--accent-fond)); stroke: var(--zs, var(--accent)); stroke-width: 1; pointer-events: none; }
 .gx-zone.secrete :is(polygon, path):not(.gx-zone-bord) { fill: var(--mj-trame); stroke: var(--mj); stroke-dasharray: 4 4; }
-.gx-zone text { fill: var(--texte-2); font-size: var(--t-12); pointer-events: none; }
-.gx-zone.gx-c-rouge :is(polygon, path):not(.gx-zone-bord) { fill: var(--danger-fond); stroke: var(--danger); }
+.gx-zone text { fill: var(--texte-2); font-size: var(--t-12); pointer-events: none; paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; }
+.gx-zone text.cible { pointer-events: auto; cursor: pointer; }
 .gx-systeme { cursor: pointer; outline: none; }
 .gx-systeme text { fill: var(--texte); font-size: var(--t-12); pointer-events: none; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
 .gx-zone-touche { fill: transparent; }
-.gx-point { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.gx-point { fill: var(--texte-3); stroke: var(--texte-3); stroke-width: 1; }
 .gx-c-bleu .gx-point { fill: var(--accent); }
 .gx-c-vert .gx-point { fill: var(--table); }
 .gx-c-ambre .gx-point { fill: var(--mj); }
@@ -35,9 +41,7 @@
 .gx-chargement { position: absolute; left: var(--e-3); top: var(--e-3); margin: 0; padding: var(--e-1) var(--e-3); background: var(--surface-2); border-radius: var(--rayon-item); color: var(--texte-2); }
 .gx-etiquette { position: absolute; transform: translate(-50%, -100%); margin: 0; padding: var(--e-1) var(--e-2); background: var(--surface-3); color: var(--texte); border: 1px solid var(--bord-fort); border-radius: var(--rayon-item); font-size: var(--t-13); white-space: nowrap; pointer-events: none; }
 .cs-echec { position: absolute; left: var(--e-3); right: 64px; bottom: 56px; margin: 0; }
-.gx-zoom { position: absolute; right: var(--e-2); top: var(--e-2); display: flex; flex-direction: column; gap: var(--e-2); }
-.gx-zoom .bouton { min-width: 44px; min-height: 44px; justify-content: center; }
-.gx-legende-zone { position: absolute; left: var(--e-2); bottom: var(--e-2); display: flex; flex-direction: column-reverse; gap: var(--e-2); align-items: flex-start; }
+.gx-legende-zone { display: flex; flex-direction: column-reverse; gap: var(--e-2); align-items: flex-start; }
 .gx-legende-bouton { min-height: 44px; }
 .gx-legende { display: none; list-style: none; margin: 0; padding: var(--e-2) var(--e-3); background: var(--surface-2); border: 1px solid var(--bord-fort); border-radius: var(--rayon-champ); font-size: var(--t-13); }
 .gx-legende.ouverte { display: block; }
@@ -46,9 +50,12 @@
 .gx-p.systeme { background: var(--accent); border-color: var(--surface); }
 .gx-p.choisi { border-color: var(--focus); }
 .gx-p.depart { border-color: var(--table); }
-.gx-p.route { border-radius: 0; border: 0; border-top: 2px solid var(--texte-2); height: 0; }
+.gx-trait { flex: none; }
+.gx-zones-commande { display: flex; align-items: center; gap: var(--e-2); color: var(--texte-2); font-size: var(--t-13); }
+.gx-zones-commande .segments-groupe { margin: 0; }
+.gx-zones-commande legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.gx-zones-commande .segments [role="radio"] { white-space: nowrap; min-height: 36px; padding: 0 var(--e-3); }
 .gx-p.zone { border-radius: 2px; border-color: var(--accent); background: var(--accent-fond); }
-.gx-colonne { display: flex; flex-direction: column; gap: var(--e-3); min-width: 0; }
 .gx-bloc { background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); padding: var(--e-3) var(--e-4); }
 .gx-bloc h2 { margin: 0 0 var(--e-2); font-size: var(--t-16); overflow-wrap: anywhere; }
 .gx-tete { display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; }
@@ -75,7 +82,6 @@
 .gx-libelle { font-size: var(--t-16); margin: 0 0 var(--e-1); }
 .gx-etapes { margin: 0; padding-left: var(--e-5); max-height: calc(8 * 1.6em); overflow-y: auto; }
 @media (min-width: 760px) {
-  .gx-corps { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
   .gx-carte { height: 70vh; }
   .gx-legende { display: block; }
   .gx-legende-bouton { display: none; }
@@ -88,10 +94,6 @@
 .gx-c-danger .gx-point { fill: var(--danger); }
 .gx-c-neutre .gx-point { fill: var(--texte-3); }
 .gx-c-clair .gx-point { fill: var(--texte); }
-.gx-zone.gx-c-danger :is(polygon, path):not(.gx-zone-bord) { fill: var(--danger-fond); stroke: var(--danger); }
-.gx-zone.gx-c-table :is(polygon, path):not(.gx-zone-bord) { stroke: var(--table); }
-.gx-zone.gx-c-ambre :is(polygon, path):not(.gx-zone-bord) { stroke: var(--mj); }
-.gx-zone.gx-c-neutre :is(polygon, path):not(.gx-zone-bord) { stroke: var(--texte-3); }
 .gx-zone .gx-zone-bord { fill: none; stroke: transparent; stroke-width: 14px; pointer-events: stroke; cursor: pointer; }
 .gx-zone.choisie :is(polygon, path):not(.gx-zone-bord) { stroke: var(--focus); stroke-width: 3; }
 .gx-route .gx-route-touche { stroke: transparent; stroke-width: 18px; cursor: pointer; }
@@ -138,7 +140,9 @@
 /* E-23, text version (docs/maquettes/e23-liste-corps.html). */
 .gx-systeme-page { display: flex; flex-direction: column; gap: var(--e-3); }
 .gx-systeme-page section h2 { margin: 0 0 var(--e-2); font-size: var(--t-16); }
-.gx-retour { margin-left: auto; color: var(--accent-texte); font-size: var(--t-13); }
+.gx-barre-bas { display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; }
+.gx-barre-bas .bouton { min-height: 44px; display: inline-flex; align-items: center; }
+.cs-bas-pile { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); }
 .gx-systeme-page .etat { border: 1px dashed var(--bord-fort); border-radius: 10px; padding: 18px; text-align: center; color: var(--texte-2); }
 .gx-systeme-page .etat h2 { margin: 0; font-size: inherit; font-weight: 400; color: var(--texte-2); }
 .gx-lignes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--bord); border-radius: var(--rayon-panneau); background: var(--surface); }
@@ -163,37 +167,41 @@
 }
 
 /* E-23, the canvas (AD-carte-3). The sky is dark in both themes; everything on it reads `--ciel*`. */
-.cs-carte { display: flex; flex-direction: column; gap: var(--e-2); }
-.cs-controles { display: flex; align-items: center; gap: var(--e-4); flex-wrap: wrap; }
-.cs-boutons { margin-left: auto; display: inline-flex; gap: var(--e-1); }
+/* The container is the map: the window below the header (height set by the screen), the width of the main area; full window: `body.plein-fenetre .conteneur-carte` (ui.css). */
+.cs-carte { position: relative; flex: none; min-height: 320px; min-width: 0; width: 100%; overflow: hidden; border: 1px solid var(--bord); border-radius: var(--rayon-panneau); background: var(--ciel); }
 .cs-ciel {
-  position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
-  width: 100%; height: clamp(320px, 62vw, 560px); border: 1px solid var(--bord); border-radius: var(--rayon-panneau);
+  position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
   background: radial-gradient(circle at 50% 50%, var(--ciel-lueur), var(--ciel) 70%);
   color: var(--texte); font-size: var(--t-12); cursor: grab;
 }
 .cs-ciel:active { cursor: grabbing; }
+.cs-cases { display: flex; align-items: center; gap: var(--e-3); min-height: 44px; padding: 0 var(--e-3); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-champ); }
+.cs-erreur { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--e-4); background: var(--surface-2); }
 .cs-etat { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--texte-2); }
-.cs-traits, .cs-toile { position: absolute; left: 0; top: 0; pointer-events: none; }
+.cs-fond, .cs-traits, .cs-toile { position: absolute; left: 0; top: 0; pointer-events: none; }
 .cs-orbite { fill: none; stroke: var(--ciel-trait); stroke-width: 1; }
-.cs-heure line { stroke: var(--ciel-trait); stroke-width: 1; opacity: .35; }
-.cs-heure text { fill: var(--texte-3); font-size: var(--t-12); }
+.cs-heure line { stroke: var(--ciel-trait); stroke-width: 1; }
+.cs-heure text { fill: var(--texte-3); font-size: var(--t-12); paint-order: stroke; stroke: var(--ciel-halo); stroke-width: 3px; stroke-linejoin: round; }
 .cs-transition { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 2 6; stroke-linecap: round; }
 .cs-corps { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 0; padding: 0; background: transparent; cursor: pointer; }
 .cs-corps:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.cs-sortie { position: absolute; transform: translate(-50%, -50%); width: 18px; height: 18px; border-radius: 50%; padding: 0; cursor: pointer;
-  border: 2px solid var(--accent); background: var(--ciel); }
-.cs-sortie::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--accent); }
+/* E-23 jump points: the halo fills the transition disc (gradient of --accent), the arrows take the route family colour. */
+.cs-halo { stroke: none; }
+.cs-sortie { position: absolute; transform: translate(-50%, -50%); width: 24px; height: 24px; padding: 0; border: 0; background: transparent; cursor: pointer;
+  display: grid; place-items: center; color: var(--route-autre); }
+@media (pointer: coarse) { .cs-sortie { width: 44px; height: 44px; } }
+.cs-sortie.public { color: var(--route-public); }
+.cs-sortie.private { color: var(--route-private); }
+.cs-sortie.pirate { color: var(--route-pirate); }
+.cs-sortie.autre { color: var(--route-autre); }
+.cs-sortie svg { display: block; overflow: visible; }
+.cs-sortie polygon { fill: currentColor; stroke: var(--ciel); stroke-width: 1; stroke-linejoin: round; }
 .cs-sortie:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .cs-etiquette { position: absolute; white-space: nowrap; pointer-events: none; line-height: 15px; color: var(--texte);
   text-shadow: 0 0 4px var(--ciel-halo), 0 0 8px var(--ciel-halo); }
 .cs-etiquette.zone { color: var(--texte-2); font-style: italic; }
-.cs-etiquette.sortie { color: var(--accent); }
 
 /* E-23, the panel of a body and its picture (no new panel class: `gx-bloc gx-panneau`). The panel sits right of the sky, below it on a phone. */
-.cs-zone { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-3); align-items: start; }
-@media (min-width: 900px) { .cs-zone.avec-panneau { grid-template-columns: minmax(0, 1fr) 320px; } }
-.cs-zone .gx-panneau { max-height: none; }
 .cs-illustration, .cs-grande { position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--bord); border-radius: var(--rayon-champ);
   background: radial-gradient(circle at 50% 50%, var(--ciel-lueur), var(--ciel) 70%); overflow: hidden; margin-bottom: var(--e-2); }
 .cs-illustration.reduite { width: 96px; }
@@ -261,3 +269,54 @@
 .sel-pastille[aria-checked="true"] { box-shadow: 0 0 0 3px var(--focus); }
 .sel-pastille:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .sel-couleur { display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--c, var(--element-accent)); }
+
+/* Groupe « Étoile » du dialogue d'un système, et étoile du panneau (E-21) */
+.gx-etoile { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--e-1) var(--e-3); margin: 0 0 var(--e-2); min-width: 0; }
+.gx-etoile-titre { grid-column: 1 / -1; color: var(--texte-2); font-size: var(--t-13); }
+.gx-etoile-champs { min-width: 0; }
+.gx-etoile .champ-couleur { flex-wrap: wrap; }
+.gx-etoile .champ-couleur > .bouton { flex: 0 0 100%; justify-content: flex-start; margin-top: calc(-1 * var(--e-2)); }
+.gx-classe { width: 100%; min-height: 44px; }
+.gx-etoile-panneau { display: flex; align-items: center; gap: var(--e-3); margin: var(--e-2) 0; }
+@media (max-width: 600px) {
+  .gx-etoile { grid-template-columns: minmax(0, 1fr); }
+  .gx-etoile .champ-couleur .bouton, .gx-etoile .curseur { min-height: 44px; }
+}
+
+/* CS-9: the « Lieux » of a body's dialog, one line per element. */
+.cs-lieux h3 { margin: var(--espace-2, 8px) 0 var(--espace-1, 4px); font-size: 1em; }
+.cs-lieux ul { margin: 0; padding-left: 1.2em; max-width: 100%; }
+.cs-lieux li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* E-21 panel of a system: routes with their type, lieux notables (B-119, P-28). */
+.gx-panneau .rg-portrait { margin-bottom: var(--e-2); }
+.gx-panneau h3 { margin: var(--e-2) 0 var(--e-1); font-size: var(--t-13); color: var(--texte-2); }
+.gx-panneau .gx-routes li { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-3); align-items: baseline; padding: var(--e-1) 0; overflow-wrap: anywhere; }
+.gx-lien-voisin { background: transparent; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; text-align: left; min-height: 24px; }
+.gx-type-route { display: inline-flex; align-items: center; gap: var(--e-1); }
+.gx-pastille-route { width: 10px; height: 10px; border-radius: 50%; background: var(--route-autre); flex: none; }
+.gx-routes li[data-famille="public"] .gx-pastille-route { background: var(--route-public); }
+.gx-routes li[data-famille="private"] .gx-pastille-route { background: var(--route-private); }
+.gx-routes li[data-famille="pirate"] .gx-pastille-route { background: var(--route-pirate); }
+.gx-route-duree { color: var(--texte-2); }
+
+/* E-23, the card of a jump point (B-119): floating over the sky, above the controls' row; a sheet on a phone. */
+.cs-saut { position: absolute; right: 8px; bottom: 112px; z-index: 6; width: min(240px, calc(100% - 16px)); max-height: calc(100% - 128px); overflow-y: auto; box-sizing: border-box;
+  display: grid; gap: var(--e-2); padding: var(--e-3); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-panneau); color: var(--texte); }
+.cs-saut-bg { right: auto; left: 8px; }
+.cs-saut-hd { bottom: auto; top: 8px; max-height: calc(100% - 16px); }
+.cs-saut-hg { right: auto; left: 8px; bottom: auto; top: 8px; max-height: calc(100% - 16px); }
+.cs-saut .rg-portrait-cadre { aspect-ratio: 2 / 1; }
+.cs-saut h2 { margin: 0; font-size: var(--t-16); overflow-wrap: anywhere; }
+.cs-saut-vide { margin: 0; }
+.cs-saut-route { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-3); margin: 0; color: var(--texte-2); font-size: var(--t-13); }
+.cs-saut-route[data-famille="public"] .gx-pastille-route { background: var(--route-public); }
+.cs-saut-route[data-famille="private"] .gx-pastille-route { background: var(--route-private); }
+.cs-saut-route[data-famille="pirate"] .gx-pastille-route { background: var(--route-pirate); }
+.cs-saut .gx-actions { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+@media (max-width: 760px) { .cs-saut, .cs-saut-bg, .cs-saut-hd, .cs-saut-hg { left: 8px; right: 8px; width: auto; } }
+
+/* « Autre système… »: the existing search over the map, above the bottom bar. */
+.gx-barre-zone { position: relative; }
+.gx-autre-systeme { position: absolute; left: 0; bottom: 100%; z-index: 7; width: min(320px, 100%); padding: var(--e-3); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-panneau); }
+.gx-autre-systeme .gx-bloc { margin: 0; padding: 0; border: 0; background: transparent; }

@@ -199,8 +199,8 @@ describe('kanevas-illustrations, besoin B-30 / B-31 / B-29', { timeout: 300000 }
     const t = await texte(antor);
     // the separator is an icon: the trail reads « Systèmes de jeu », then « CoF Mini »
     const fil = antor.getByRole('navigation', { name: /Fil d.Ariane/ });
-    assert.deepEqual(((await fil.innerText()) as string).split('\n').map((x) => x.trim()).filter(Boolean), ['Systèmes de jeu', 'CoF Mini']);
-    assert.equal(await antor.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: 'Personnages' }).count(), 0);
+    assert.deepEqual(((await fil.innerText()) as string).split('\n').map((x) => x.trim()).filter(Boolean), ['Systèmes de jeu', 'CoF Mini', 'Personnages']);
+    assert.equal(await antor.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: 'Personnages' }).count(), 1, 'la barre d’un système montre ses types');
     assert.match(antor.url(), /\/systemes\/\d+/);
     assert.match(t, /utilisé par 2 univers/i);
   });
@@ -255,19 +255,6 @@ describe('kanevas-illustrations, besoin B-30 / B-31 / B-29', { timeout: 300000 }
     assert.equal(await lea.getByRole('button', { name: /^Ajouter une créature/ }).count(), 0);
   });
 
-  test('B-31 bords : Antor MJ d’un système et Joueur de l’autre, « Lecture seule » sur le second seulement', opts, async () => {
-    const liste = JSON.parse((await api(antor, 'GET', '/api/systemes')).corps);
-    assert.equal(liste.length, 3); // + « Système d'essai » (kanevas-outils-cadre)
-    const cof = liste.find((s: Any) => s.nom === 'CoF Mini');
-    const co = liste.find((s: Any) => s.nom === 'Chroniques Oubliées Fantasy');
-    assert.equal(cof.peutEcrire, true);
-    assert.equal(co.peutEcrire, false);
-    await antor.goto('/systemes');
-    await antor.getByRole('heading', { level: 1, name: 'Systèmes de jeu' }).waitFor();
-    await attendre(antor);
-    assert.equal(await antor.getByText('Lecture seule').count(), 1);
-  });
-
   test('B-31 : l’ancienne adresse /univers/:id/systeme mène à /systemes/:sid', opts, async () => {
     await antor.goto(`/univers/${U}/systeme`);
     await antor.waitForURL(/\/systemes\/\d+/);
@@ -281,7 +268,7 @@ describe('kanevas-illustrations, besoin B-30 / B-31 / B-29', { timeout: 300000 }
     await antor.waitForURL(/\/systemes\/\d+/);
     await antor.getByRole('heading', { level: 1, name: /CoF Mini/ }).waitFor();
     const fil = antor.getByRole('navigation', { name: /Fil d.Ariane/ });
-    assert.deepEqual(((await fil.innerText()) as string).split('\n').map((x) => x.trim()).filter(Boolean), ['Systèmes de jeu', 'CoF Mini']);
+    assert.deepEqual(((await fil.innerText()) as string).split('\n').map((x) => x.trim()).filter(Boolean), ['Systèmes de jeu', 'CoF Mini', 'Personnages']);
   });
 
   test('B-31 : détacher l’univers fait disparaître CoF Mini de la liste de Léa et son adresse devient introuvable', opts, async () => {

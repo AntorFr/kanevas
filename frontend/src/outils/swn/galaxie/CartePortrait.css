@@ -1,0 +1,5 @@
+/* The portrait of a system (B-119, AD-rendu-4): a 3:2 frame on the dark sky in both themes and in every state; decorative. */
+.rg-portrait { display: flex; flex-direction: column; gap: var(--e-1); }
+.rg-portrait-cadre { aspect-ratio: 3 / 2; width: 100%; overflow: hidden; background: var(--ciel); border: 1px solid var(--bord); border-radius: var(--rayon-champ); }
+.rg-portrait-cadre canvas { display: block; }
+.rg-portrait-omis { margin: 0; font-size: 12px; color: var(--texte-2); }

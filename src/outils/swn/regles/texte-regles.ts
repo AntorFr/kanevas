@@ -94,7 +94,7 @@ const EFFET: Facultative<ElementRegle> = ['Effet', (e) => (e.effet === undefined
 function regleEffet(e: ElementRegle): string | null {
   switch (e.effet) {
     case 'soutes_optimisees_livre': return 'Réduit de 10 % la masse libre et double le fret.'
-    case 'blindage_renforce': return "Ajoute l'armure indiquée et la Réparation de l'ingénieur."
+    case 'blindage_renforce': return "Ajoute l'armure indiquée et la Réparation de l'ingénieur ; retire 1 Puissance et 1 Masse."
     case 'montages_specialises': return "Prend la moitié, au moins 1, de la puissance et de la masse de l'arme visée."
     case 'surcharge_cumulable':
       return e.effet_pct === undefined ? null : `Augmente de ${nombre(e.effet_pct)} % la puissance de l'arme visée, autant de fois que l'installation est prise.`

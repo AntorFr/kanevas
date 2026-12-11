@@ -1,0 +1,187 @@
+// Full screen (AD-pleinecran-1), reviewer's tests: pure states and sizes on literals, the controller with a hand-written `env`.
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { HAUTEUR_PAGE_MIN, apresRefus, apresSortieNative, basculer, hauteurPage } from './plein-ecran.ts';
+import { CLASSE_FENETRE, CLASSE_VERROU, creerPleinEcran, type EnvPleinEcran } from './usePleinEcran.ts';
+import { FRACTION_DETAIL, TAILLE_MAX, tailleMaximaleGalaxie } from '../outils/swn/galaxie/geo.ts';
+import { ZOOM_ABSOLU_MAX, zoomMaxSysteme } from '../outils/swn/galaxie/carte-geometrie.ts';
+
+describe('plein écran pur', () => {
+  it('basculer', () => {
+    assert.equal(basculer('page', true), 'natif');
+    assert.equal(basculer('page', false), 'fenetre');
+    for (const e of ['natif', 'fenetre'] as const) for (const a of [true, false]) assert.equal(basculer(e, a), 'page');
+  });
+  it('apresRefus et apresSortieNative', () => {
+    assert.equal(apresRefus('natif'), 'fenetre');
+    assert.equal(apresRefus('page'), 'page');
+    assert.equal(apresRefus('fenetre'), 'fenetre');
+    assert.equal(apresSortieNative('natif'), 'page');
+    assert.equal(apresSortieNative('fenetre'), 'fenetre');
+    assert.equal(apresSortieNative('page'), 'page');
+  });
+  it('hauteurPage', () => {
+    assert.equal(HAUTEUR_PAGE_MIN, 320);
+    assert.equal(hauteurPage(900, 120), 780);
+    assert.equal(hauteurPage(400, 300), 320);
+    assert.equal(hauteurPage(440, 120), 320);
+    assert.equal(hauteurPage(0, 0), 320);
+  });
+});
+
+describe('bornes de zoom', () => {
+  it('tailleMaximaleGalaxie', () => {
+    assert.equal(FRACTION_DETAIL, 0.45);
+    assert.equal(tailleMaximaleGalaxie(1440, 900), 405);
+    assert.equal(tailleMaximaleGalaxie(390, 700), 175.5);
+    assert.equal(tailleMaximaleGalaxie(700, 390), 175.5);
+    assert.equal(tailleMaximaleGalaxie(10, 10), TAILLE_MAX);
+    assert.equal(tailleMaximaleGalaxie(0, 0), TAILLE_MAX);
+    assert.ok(tailleMaximaleGalaxie(NaN, 500) >= TAILLE_MAX);
+  });
+  it('zoomMaxSysteme', () => {
+    assert.equal(ZOOM_ABSOLU_MAX, 400);
+    assert.equal(zoomMaxSysteme(10, 1000, 800), 0.45 * 800 * 2 / 10); // 72
+    assert.equal(zoomMaxSysteme(1000, 1000, 800), 1); // plancher
+    assert.equal(zoomMaxSysteme(0.001, 1000, 800), 400);
+    assert.ok(zoomMaxSysteme(5, 1000, 800) > zoomMaxSysteme(10, 1000, 800));
+    for (const e of [0.01, 1, 7, 50, 1e6]) {
+      const z = zoomMaxSysteme(e, 1440, 900);
+      assert.ok(z >= 1 && z <= 400, `${e} → ${z}`);
+    }
+    assert.equal(zoomMaxSysteme(0, 1000, 800), 400);
+    assert.equal(zoomMaxSysteme(-3, 1000, 800), 400);
+    assert.ok(zoomMaxSysteme(NaN, 1000, 800) >= 1);
+  });
+});
+
+function faux(opts: { api?: 'ok' | 'refuse' | 'absente'; enabled?: boolean } = {}) {
+  const classes = new Set<string>();
+  const ecouteurs = new Map<string, Set<(e: never) => void>>();
+  const appels = { scrollTo: [] as Array<[number, number]>, exit: 0, request: 0 };
+  const win = { scrollY: 250, scrollTo: (x: number, y: number) => { appels.scrollTo.push([x, y]); } };
+  const doc: any = {
+    fullscreenElement: null,
+    fullscreenEnabled: opts.enabled,
+    body: { classList: { add: (...c: string[]) => c.forEach((k) => classes.add(k)), remove: (...c: string[]) => c.forEach((k) => classes.delete(k)) } },
+    addEventListener: (t: string, f: (e: never) => void) => { (ecouteurs.get(t) ?? ecouteurs.set(t, new Set()).get(t)!).add(f); },
+    removeEventListener: (t: string, f: (e: never) => void) => { ecouteurs.get(t)?.delete(f); },
+    exitFullscreen: () => { appels.exit++; doc.fullscreenElement = null; return Promise.resolve(); },
+  };
+  if (opts.api && opts.api !== 'absente') {
+    doc.requestFullscreen = () => {
+      appels.request++;
+      if (opts.api === 'refuse') return Promise.reject(new Error('non'));
+      doc.fullscreenElement = {};
+      return Promise.resolve();
+    };
+  }
+  const emettre = (t: string, e: object) => ecouteurs.get(t)?.forEach((f) => f(e as never));
+  const nb = () => [...ecouteurs.values()].reduce((s, x) => s + x.size, 0);
+  return { env: { document: doc, window: win } as unknown as EnvPleinEcran, doc, classes, appels, emettre, nb, win };
+}
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+describe('creerPleinEcran', () => {
+  it('API refusée : repli fenêtre avec classe et verrou, sortie les retire et rend le défilement', async () => {
+    const f = faux({ api: 'refuse' });
+    const c = creerPleinEcran(f.env);
+    c.basculer();
+    await tick();
+    assert.equal(c.etat(), 'fenetre');
+    assert.ok(f.classes.has(CLASSE_FENETRE) && f.classes.has(CLASSE_VERROU));
+    c.basculer();
+    assert.equal(c.etat(), 'page');
+    assert.equal(f.classes.size, 0);
+    assert.deepEqual(f.appels.scrollTo.at(-1), [0, 250]);
+    assert.equal(f.nb(), 0);
+  });
+  it('API absente : fenêtre tout de suite', () => {
+    const f = faux();
+    const c = creerPleinEcran(f.env);
+    c.basculer({});
+    assert.equal(c.etat(), 'fenetre');
+    assert.ok(f.classes.has(CLASSE_FENETRE) && f.classes.has(CLASSE_VERROU));
+    c.detruire();
+    assert.equal(f.classes.size, 0);
+    assert.deepEqual(f.appels.scrollTo.at(-1), [0, 250]);
+  });
+  it('Échap sort ; Échap defaultPrevented ne sort pas ; autre touche non', () => {
+    const f = faux();
+    const c = creerPleinEcran(f.env);
+    c.basculer();
+    f.emettre('keydown', { key: 'Escape', defaultPrevented: true });
+    f.emettre('keydown', { key: 'a' });
+    assert.equal(c.etat(), 'fenetre');
+    assert.ok(f.classes.has(CLASSE_VERROU));
+    f.emettre('keydown', { key: 'Escape', defaultPrevented: false });
+    assert.equal(c.etat(), 'page');
+    assert.equal(f.classes.size, 0);
+    assert.equal(f.nb(), 0);
+  });
+  it('natif : sortie native rend la page, sans rappeler exitFullscreen', async () => {
+    const f = faux({ api: 'ok' });
+    const c = creerPleinEcran(f.env);
+    c.basculer(f.doc);
+    await tick();
+    assert.equal(c.etat(), 'natif');
+    f.doc.fullscreenElement = null;
+    f.emettre('fullscreenchange', {});
+    assert.equal(c.etat(), 'page');
+    assert.equal(f.classes.size, 0);
+    assert.equal(f.appels.exit, 0);
+    assert.deepEqual(f.appels.scrollTo.at(-1), [0, 250]);
+  });
+  it('natif : le bouton et le démontage quittent le natif et rendent le défilement', async () => {
+    for (const voie of ['bouton', 'demontage'] as const) {
+      const f = faux({ api: 'ok' });
+      const c = creerPleinEcran(f.env);
+      c.basculer(f.doc);
+      await tick();
+      f.win.scrollY = 999; // a scroll during full screen must not replace the saved one
+      if (voie === 'bouton') c.basculer(); else c.detruire();
+      assert.equal(c.etat(), 'page');
+      assert.equal(f.appels.exit, 1);
+      assert.equal(f.classes.size, 0);
+      assert.deepEqual(f.appels.scrollTo.at(-1), [0, 250]);
+      assert.equal(f.nb(), 0);
+    }
+  });
+  it('sortir en page et sortir deux fois : sans effet', () => {
+    const f = faux();
+    const c = creerPleinEcran(f.env);
+    c.sortir();
+    assert.equal(f.appels.scrollTo.length, 0);
+    c.basculer();
+    c.sortir();
+    c.sortir();
+    assert.equal(f.appels.scrollTo.length, 1);
+  });
+  it('refus tardif après sortie : pas de classe orpheline', async () => {
+    const f = faux();
+    let rejeter!: (e: unknown) => void;
+    f.doc.requestFullscreen = () => new Promise((_, r) => { rejeter = r; });
+    const c = creerPleinEcran(f.env);
+    c.basculer(f.doc);
+    c.sortir();
+    rejeter(new Error('non'));
+    await tick();
+    assert.equal(c.etat(), 'page');
+    assert.equal(f.classes.size, 0);
+  });
+  it('requestFullscreen qui lève de façon synchrone : repli fenêtre', () => {
+    const f = faux();
+    f.doc.requestFullscreen = () => { throw new Error('non'); };
+    const c = creerPleinEcran(f.env);
+    c.basculer(f.doc);
+    assert.equal(c.etat(), 'fenetre');
+    assert.ok(f.classes.has(CLASSE_FENETRE));
+  });
+  it('fullscreenEnabled false : fenêtre sans demander', () => {
+    const f = faux({ api: 'ok', enabled: false });
+    const c = creerPleinEcran(f.env);
+    c.basculer(f.doc);
+    assert.equal(c.etat(), 'fenetre');
+    assert.equal(f.appels.request, 0);
+  });
+});
