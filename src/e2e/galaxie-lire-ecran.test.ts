@@ -93,10 +93,11 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     const t = await panneau.innerText();
     assert.match(t, /7 cases depuis Port-Sel/);
     await panneau.getByRole('button', { name: 'Trajet depuis ici' }).waitFor();
-    // the panel opens below the map
+    // at 390 px the panel is a sheet anchored at the bottom of the map container (CS-27), not a block under the map
     const bc = await page.locator('.gx-carte').boundingBox();
-    const bp = await panneau.boundingBox();
-    assert.ok(bp.y >= bc.y + bc.height - 2, 'panneau sous la carte');
+    const bp = await page.getByRole('complementary', { name: 'Système' }).boundingBox();
+    assert.ok(bp.y >= bc.y && bp.y + bp.height <= bc.y + bc.height + 1, 'le panneau flotte dans le conteneur de la carte');
+    assert.ok(bp.y + bp.height >= bc.y + bc.height - 16, 'la feuille est au bas de la carte');
     await hors(page, '390-panneau');
 
     // Calculer disabled while an end is missing
@@ -118,8 +119,7 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     assert.ok(!/Privée|Secret|MJ seul/.test(corps), 'aucune marque réservée au MJ');
     await hors(page, '390-fant');
 
-    // link
-    await (await montre(page, 'Vael')).click();
+    // link: Vael is still selected, its sheet floats at the bottom of the map and covers it (CS-27), so it is not pressed again
     await panneau.getByRole('button', { name: 'Copier le lien' }).click();
     await page.getByText('Lien copié').waitFor();
     const lien = (await page.evaluate(() => navigator.clipboard.readText())) as string;
@@ -207,8 +207,10 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     assert.ok(await a.page.locator('.gx-route.privee').count() >= 1, 'route privée en tirets');
     assert.equal(await a.page.locator('.gx-route.privee line').first().getAttribute('stroke-dasharray') !== null, true);
     const mj = await texte(a.page);
-    assert.match(mj, /Privée/);
-    assert.match(mj, /Secret/);
+    assert.match(mj, /MJ seul/, 'la route non publique porte « MJ seul » (B-118)');
+    assert.ok(!/Privée/.test(mj), 'plus « Privée »');
+    // the zone's name is kept only when it fits its polygon (AD-zonesroutes-4): the secret zone is asked by its drawing
+    assert.ok(await a.page.locator('g.gx-zone.secrete').count() >= 1, 'zone secrète dessinée');
     await a.page.getByLabel('Rechercher un système', { exact: true }).first().fill('fant');
     await a.page.locator('.gx-recherche').getByRole('button', { name: 'Station fantôme' }).waitFor();
     await calculer(a.page, 'Port-Sel', 'Hesper', '2');
@@ -218,6 +220,8 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     // hover tag with Vael as departure
     await (await montre(a.page, 'Vael')).click();
     await a.page.getByRole('button', { name: 'Trajet depuis ici' }).click();
+    // the anchored panel floats over the map (CS-27) and covers Hesper at 1280 px: close it before hovering
+    await a.page.getByRole('complementary', { name: 'Système' }).getByRole('button', { name: 'Fermer' }).click();
     await (await montre(a.page, 'Hesper')).hover();
     await a.page.getByRole('tooltip').filter({ hasText: 'Hesper · 6 cases' }).waitFor();
     await hors(a.page, 'bureau-survol');
@@ -385,7 +389,7 @@ describe('E-10, droits retirés, trajet sans chemin et nom long', { skip: skipBr
     sql((db) => {
       const g = db.prepare("SELECT galaxie_id, univers_id, id FROM swn_systemes WHERE cle = 'port-sel'").get() as Any;
       db.prepare("UPDATE swn_systemes SET nom = ? WHERE cle = 'hesper'").run(LONG);
-      const r = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, secret) VALUES (?, ?, 'lointain', 'Lointain', 9, -2, 2, 0)").run(g.galaxie_id, g.univers_id);
+      const r = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, secret) VALUES (?, ?, 'lointain', 'Lointain', 9, -2, 0.45, 0)").run(g.galaxie_id, g.univers_id);
       db.prepare('INSERT INTO swn_routes (galaxie_id, univers_id, depuis_id, vers_id, publique, longueur) VALUES (?, ?, ?, ?, 1, 12)')
         .run(g.galaxie_id, g.univers_id, g.id, r.lastInsertRowid);
     });

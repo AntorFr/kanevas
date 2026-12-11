@@ -104,8 +104,8 @@ export async function planVersOrbiteHeure(x: number, y: number): Promise<[number
 }
 
 /** RGBA bytes (`cote * cote * 4`) of a body drawn from its aspect JSON (AD-carte-1). Throws if the core refuses. */
-export async function dessiner(aspect: string, cote: number, versionRendu: number): Promise<Uint8Array> {
-  return (await chargerModule('coeur')).dessiner_astre(aspect, cote, versionRendu);
+export async function dessiner(aspect: string, cote: number, versionRendu: number, angle?: number, lumiere?: string): Promise<Uint8Array> {
+  return (await chargerModule('coeur')).dessiner_astre(aspect, cote, versionRendu, angle, lumiere);
 }
 
 export async function versionRendu(): Promise<number> {
@@ -127,6 +127,16 @@ export async function galactiqueVersOrbiteHeure(dq: number, dr: number, rayon: n
   return [p[0]!, p[1]!];
 }
 
+/** Seed of a body from its system key and its own key (same pair, same value). */
+export async function graineDe(cleSysteme: string, cleCorps: string): Promise<number> {
+  return (await chargerModule('coeur')).graine_de(cleSysteme, cleCorps);
+}
+
+/** The aspect without the keys the core does not know (at any depth) and their paths (`aspect.x`); throws for a known key out of bounds. */
+export async function trierAspect(type: string, json: string): Promise<{ garde: Record<string, unknown>; inconnues: string[] }> {
+  return JSON.parse((await chargerModule('coeur')).trier_aspect(type, json));
+}
+
 /** The aspect JSON re-serialised if it is valid for the type (<= 4 KiB, known keys, bounds). Throws with the core's message otherwise. */
 export async function validerAspect(type: string, json: string): Promise<string> {
   return (await chargerModule('coeur')).valider_aspect(type, json);
@@ -135,4 +145,14 @@ export async function validerAspect(type: string, json: string): Promise<string>
 /** The parameters JSON re-serialised if they are valid for the shape (`anneau` or `nuage`, <= 8 KiB). Throws with the core's message otherwise. */
 export async function validerFormation(forme: string, json: string): Promise<string> {
   return (await chargerModule('coeur')).valider_formation(forme, json);
+}
+
+/** The seven star classes of the core as JSON: `[{ lettre, libelle, couleur }]`. */
+export async function classesEtoile(): Promise<string> {
+  return (await chargerModule('coeur')).classes_etoile();
+}
+
+/** The class letter drawn from a key and a size in [0, 1]; never `V`. Throws on a size out of range. */
+export async function classeDeCle(cle: string, taille: number): Promise<string> {
+  return (await chargerModule('coeur')).classe_de_cle(cle, taille);
 }

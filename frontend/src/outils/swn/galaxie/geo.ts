@@ -48,6 +48,15 @@ export function tailleMinimale(largeur: number, hauteur: number): number {
   return Math.min(TAILLE_MAX, Math.max(TAILLE_MIN, parQ, parR));
 }
 
+/** Part of the smaller side of the window that a detail (a hexagon, a body and the gap to its neighbour orbit) takes at full zoom (AD-pleinecran-1). */
+export const FRACTION_DETAIL = 0.45;
+
+/** Highest zoom (hexagon radius in px) of the galaxy: one hexagon fills the window; never under `TAILLE_MAX`. */
+export function tailleMaximaleGalaxie(largeur: number, hauteur: number): number {
+  const m = Math.min(largeur, hauteur);
+  return Math.max(TAILLE_MAX, FRACTION_DETAIL * (Number.isFinite(m) ? m : 0));
+}
+
 /** A type of link on the map: cut with « … » beyond 14 characters (the panel shows it whole). */
 export function abregerType(t: string): string {
   const c = [...t.replace(/\s+/g, ' ').trim()];

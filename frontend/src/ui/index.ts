@@ -37,3 +37,6 @@ export * from './ligne-jeton';
 export * from './valeur-copiable';
 export * from './ligne-historique';
 export * from './comparaison';
+export * from './apercu-etoile';
+export * from './commandes-carte';
+export * from './champ-compte';

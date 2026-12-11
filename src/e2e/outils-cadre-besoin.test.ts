@@ -1,4 +1,4 @@
-// ecrans: outil, parametres, systeme, vue-ensemble
+// ecrans: outil, parametres, systeme, vue-ensemble, systeme-parametres
 // Black-box tests of kanevas-outils-cadre, written from the need (the feature sheet's « Livre » and
 // exit criterion, docs/parcours.md B-57 to B-60 and P-17, docs/ecrans.md E-20 and « What
 // `kanevas-outils-cadre` builds of E-20 »), never from the code. The stub server runs WITH its starting
@@ -103,8 +103,7 @@ async function api(p: Any, methode: string, url: string, corps?: unknown): Promi
 }
 
 async function ouvrirSysteme(p: Any, id = SYS): Promise<void> {
-  await p.goto(`/systemes/${id}`);
-  await p.getByRole('tab', { name: 'Outils' }).click();
+  await p.goto(`/systemes/${id}/parametres`);
   await p.getByRole('heading', { name: 'Essai A', level: 2 }).waitFor();
 }
 
@@ -145,7 +144,6 @@ test('dependance : Essai B refuse de s’activer tant qu’Essai A est désactiv
   assert.equal(await B.getByRole('switch').getAttribute('aria-checked'), 'false');
   await photo(antor, 'dependance-refus');
   await antor.reload();
-  await antor.getByRole('tab', { name: 'Outils' }).click();
   await carte(antor, 'Essai B').getByRole('switch').waitFor();
   assert.equal(await carte(antor, 'Essai B').getByRole('switch').getAttribute('aria-checked'), 'false');
 });
@@ -165,7 +163,6 @@ test('dependance : A activé au système puis B ; A refuse de s’éteindre sous
   const A = carte(antor, 'Essai A');
   await ecrire(antor, /\/api\/systemes\/3\/outils\/essai\/a\/activation$/, () => A.getByRole('switch').click());
   await antor.reload();
-  await antor.getByRole('tab', { name: 'Outils' }).click();
   await carte(antor, 'Essai A').getByText(rx('Système · Activé')).waitFor();
   assert.equal(await carte(antor, 'Essai A').getByRole('switch').getAttribute('aria-checked'), 'true');
   await photo(antor, 'systeme-a-active');
@@ -190,7 +187,6 @@ test('visibilite : A « MJ seul » → Léa sans entrée, même réponse qu’un
   const A = carte(antor, 'Essai A');
   await ecrire(antor, /\/essai\/a\/visibilite$/, () => A.getByRole('checkbox', { name: 'Joueurs', exact: true }).click());
   await antor.reload();
-  await antor.getByRole('tab', { name: 'Outils' }).click();
   assert.equal(await carte(antor, 'Essai A').getByRole('checkbox', { name: 'Joueurs', exact: true }).isChecked(), false);
   assert.equal(await carte(antor, 'Essai A').getByRole('checkbox', { name: 'MJ', exact: true }).isChecked(), true);
 
@@ -394,7 +390,6 @@ test('bornes : « Portée d’essai » (réglage commun, 1 à 6) accepte 6, refu
   const zero = await saisir(antor, C(), lib, /^Remplacer$/, '0');
   assert.ok(zero === null || (zero >= 400 && zero < 500), `0 refused, got ${zero}`);
   await antor.reload();
-  await antor.getByRole('tab', { name: 'Outils' }).click();
   await C().getByText(rx('Système · 6')).waitFor();
 });
 
@@ -424,7 +419,7 @@ test('mira : MJ rattachée non responsable lit outils et valeurs, sans interrupt
   assert.match(texte, /Seul le responsable du système règle ces valeurs\./);
   assert.match(texte, /Essai A[\s\S]*Système · Activé/);
   assert.match(texte, /Pas de charges de carburant[\s\S]*Système · Oui/);
-  assert.equal(await mira.getByRole('switch').count(), 0);
+  assert.equal(await mira.locator('section').getByRole('switch').count(), 0);
   assert.equal(await mira.getByRole('checkbox').count(), 0);
   assert.equal(await mira.getByRole('button', { name: /Remplacer|Transférer|Activer|Importer|Supprimer/ }).count(), 0);
   await photo(mira, 'mira-lecture-seule');
@@ -457,7 +452,7 @@ test('mira : sur « Système ancien » (sans responsable stocké) elle a l’int
   await attendreCartesSysteme(mira);
   assert.equal(await A.getByRole('switch').count(), 1);
   // 8 interrupteurs : les trois outils d'essai, swn/galaxie et swn/vaisseaux (module swn), battlemap/generation, battlemap/assets et battlemap/cartes (module battlemap), portée « tous »
-  assert.equal(await mira.getByRole('switch').count(), 8);
+  assert.equal(await mira.locator('section').getByRole('switch').count(), 8);
   await ecrire(mira, /\/systemes\/4\/outils\/essai\/a\/activation$/, () => A.getByRole('switch').click());
   await A.getByText(rx('Système · Activé')).waitFor();
   await photo(mira, 'systeme-ancien-mira');
@@ -504,14 +499,12 @@ test('etats : un enregistrement qui échoue rend la valeur d’avant, « Enregis
   await photo(antor, 'enregistrement-impossible');
   await antor.unroute(/\/api\/systemes\/3\/outils\/essai\/a\/visibilite$/);
   await antor.reload();
-  await antor.getByRole('tab', { name: 'Outils' }).click();
   assert.equal(await carte(antor, 'Essai A').getByRole('checkbox', { name: 'MJ', exact: true }).isChecked(), true);
 });
 
 test('etats : le chargement échoué du panneau dit « Impossible de charger les outils. » avec « Réessayer »', opts, async () => {
   await antor.route(/\/api\/systemes\/3\/outils$/, (route: Any) => route.fulfill({ status: 500, body: '{}', contentType: 'application/json' }));
-  await antor.goto(`/systemes/${SYS}`);
-  await antor.getByRole('tab', { name: 'Outils' }).click();
+  await antor.goto(`/systemes/${SYS}/parametres`);
   await antor.getByText(rx('Impossible de charger les outils.')).waitFor();
   await antor.unroute(/\/api\/systemes\/3\/outils$/);
   await antor.getByRole('button', { name: 'Réessayer' }).click();
@@ -615,14 +608,17 @@ test('garde : Léa (Joueuse) n’a pas l’onglet, ni son adresse, ni son API, a
   await lea.goto(`/univers/${ENERIA}/parametres?onglet=outils`);
   await lea.getByText(PAS_TROUVE).first().waitFor();
   assert.equal(await lea.getByRole('tab', { name: 'Outils' }).count(), 0);
-  await lea.goto(`/systemes/${SYS}`);
-  await lea.getByRole('heading', { name: "Système d'essai", level: 1 }).waitFor();
+  await lea.goto(`/systemes/${SYS}/parametres`);
+  await lea.getByText(PAS_TROUVE).first().waitFor();
   assert.equal(await lea.getByRole('tab', { name: 'Outils' }).count(), 0);
-  await lea.goto(`/systemes/${SYS}?onglet=outils`);
-  await lea.getByRole('heading', { name: "Système d'essai", level: 1 }).waitFor();
+  await lea.goto(`/systemes/${SYS}/parametres?onglet=outils`);
+  await lea.getByText(PAS_TROUVE).first().waitFor();
   assert.equal(await lea.getByRole('heading', { name: 'Essai A', level: 2 }).count(), 0);
+  // a player has no « Paramètres » page at all: no switch to read
   assert.equal(await lea.getByRole('switch').count(), 0);
   await photo(lea, 'lea-systeme-sans-onglet');
+  await ouvrirSysteme(antor);
+  const avant = await carte(antor, 'Essai A').getByRole('switch').getAttribute('aria-checked');
   for (const [m, u, c] of [
     ['GET', `/api/univers/${ENERIA}/outils`],
     ['GET', `/api/systemes/${SYS}/outils`],
@@ -635,7 +631,7 @@ test('garde : Léa (Joueuse) n’a pas l’onglet, ni son adresse, ni son API, a
   }
   // Léa did not change anything
   await ouvrirSysteme(antor);
-  assert.equal(await carte(antor, 'Essai A').getByRole('switch').getAttribute('aria-checked'), 'true');
+  assert.equal(await carte(antor, 'Essai A').getByRole('switch').getAttribute('aria-checked'), avant);
 });
 
 // --- transfert (dernier : il retire des droits à Antor) --------------------------------------------------
@@ -664,7 +660,7 @@ test('transfert : Antor transfère à Mira ; elle a l’interrupteur au système
   await antor.getByText(/Responsable : mira/i).waitFor();
   await antor.getByRole('heading', { name: 'Essai A', level: 2 }).waitFor();
   await attendreCartesSysteme(antor);
-  assert.equal(await antor.getByRole('switch').count(), 0);
+  assert.equal(await antor.locator('section').getByRole('switch').count(), 0);
   assert.equal(await antor.getByRole('checkbox').count(), 0);
   assert.equal(await antor.getByRole('button', { name: /Transférer|Remplacer/ }).count(), 0);
   assert.match(await antor.locator('main').innerText(), /Seul le responsable du système règle ces valeurs\./);
@@ -673,14 +669,13 @@ test('transfert : Antor transfère à Mira ; elle a l’interrupteur au système
   await ouvrirSysteme(mira);
   await mira.getByText(/Responsable : vous/).waitFor();
   await attendreCartesSysteme(mira);
-  assert.equal(await mira.getByRole('switch').count(), 8);
+  assert.equal(await mira.locator('section').getByRole('switch').count(), 8);
   await photo(mira, 'apres-transfert-mira');
   // Mira really writes at the system now; Antor's write is refused
   const avantG = await carte(mira, 'Essai G').getByRole('switch').getAttribute('aria-checked');
   const ok = await ecrire(mira, /\/essai\/g\/activation$/, () => carte(mira, 'Essai G').getByRole('switch').click());
   assert.equal(ok.status(), 204);
   await mira.reload();
-  await mira.getByRole('tab', { name: 'Outils' }).click();
   assert.equal(await carte(mira, 'Essai G').getByRole('switch').getAttribute('aria-checked'), avantG === 'true' ? 'false' : 'true');
   const refus = await api(antor, 'PUT', `/api/systemes/${SYS}/outils/essai/g/activation`, { active: avantG !== 'true' });
   assert.ok(refus.status >= 400 && refus.status < 500, `refused, got ${refus.status}`);
