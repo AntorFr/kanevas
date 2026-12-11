@@ -470,6 +470,11 @@ The doors written by this lot are in `src/routes/*-lot-mediatheque.test.ts` (the
 | `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : au-delà de 50 sections « Voir la suite » charge la page suivante, et le dialogue de retrait les liste toutes` | affichage | — | gardé |
 | `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 : une section posée pendant que le dialogue est ouvert l’ajoute à la liste, le son reste, et la confirmation suivante le retire` | affichage | — | gardé |
 | `src/e2e/sons-sections-bibliotheque-ecran.test.ts` | `E-32 à 390 px : le dialogue de retrait tient dans l’écran, ses boutons sont atteignables` | affichage | — | gardé |
+| `src/e2e/sons-systeme-ecrans.test.ts` | `MJ du système : l’entrée « Sons » de la barre ouvre E-31 vide, il ajoute un son, ouvre sa fiche et ferme « Ouvert aux joueurs »` | affichage | — | gardé |
+| `src/e2e/sons-systeme-ecrans.test.ts` | `MJ de l’univers rattaché : voit le son avec « Système » et « MJ seul », corrige sa description, aucun contrôle dans « Partie du système »` | affichage | — | gardé |
+| `src/e2e/sons-systeme-ecrans.test.ts` | `joueur de l’univers rattaché : le son fermé n’est pas dans sa liste ; membre non MJ du système : ni entrée « Sons » ni page` | affichage | — | gardé |
+| `src/e2e/sons-systeme-ecrans.test.ts` | `son inconnu du système : « Ce son n’est plus disponible. » et retour à la liste` | affichage | — | gardé |
+| `src/e2e/sons-systeme-ecrans.test.ts` | `E-31 d’un système à 390 px : l’entrée « Sons » reste atteignable et la page ne déborde pas` | affichage | — | gardé |
 | `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 MJ : « Ajouter un son » est le bouton principal, « Ajouter un son manquant » le secondaire, et le formulaire d’ajout prend la largeur du bloc` | affichage | — | gardé |
 | `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 : la liste des sons prend la largeur du bloc pour le MJ, le joueur et le MJ en mode joueur` | affichage | — | gardé |
 | `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 à 390 px, MJ : le nom d’abord, puis une seule rangée de commandes, « Retirer » jamais seul` | affichage | — | gardé |
