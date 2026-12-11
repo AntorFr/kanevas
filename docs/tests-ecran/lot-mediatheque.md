@@ -473,6 +473,3 @@ The doors written by this lot are in `src/routes/*-lot-mediatheque.test.ts` (the
 | `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 MJ : « Ajouter un son » est le bouton principal, « Ajouter un son manquant » le secondaire, et le formulaire d’ajout prend la largeur du bloc` | affichage | — | gardé |
 | `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 : la liste des sons prend la largeur du bloc pour le MJ, le joueur et le MJ en mode joueur` | affichage | — | gardé |
 | `src/e2e/sons-sections-fiche-ecran.test.ts` | `E-36 à 390 px, MJ : le nom d’abord, puis une seule rangée de commandes, « Retirer » jamais seul` | affichage | — | gardé |
-| `src/e2e/sons-systeme-ecrans.test.ts` | `MJ du système : l’entrée « Sons » de la barre ouvre E-31 vide, il ajoute un son, ouvre sa fiche et ferme « Ouvert aux joueurs »` | affichage | — | gardé |
-| `src/e2e/sons-systeme-ecrans.test.ts` | `MJ de l’univers rattaché : voit le son avec « Système » et « MJ seul », corrige sa description, aucun contrôle dans « Partie du système »` | affichage | — | gardé |
-| `src/e2e/sons-systeme-ecrans.test.ts` | `joueur de l’univers rattaché : le son fermé n’est pas dans sa liste ; membre non MJ du système : ni entrée « Sons » ni page` | affichage | — | gardé |
