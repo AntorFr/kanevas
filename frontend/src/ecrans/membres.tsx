@@ -62,4 +62,4 @@ function Membres() {
   );
 }
 
-export default { chemin: '/univers/:id/membres', composant: Membres } satisfies Ecran;
+export default { chemin: '/univers/:id/membres', composant: Membres, outil: 'membres' } satisfies Ecran;

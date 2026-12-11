@@ -459,4 +459,4 @@ function Corps({
 
 const titreDe = (elements: Element[], ficheId: number) => elements.find((e) => e.ficheId === ficheId)?.titre ?? '';
 
-export default { chemin: '/univers/:id/cartes/:cid', composant: PageCarte } satisfies Ecran;
+export default { chemin: '/univers/:id/cartes/:cid', composant: PageCarte, outil: 'cartes' } satisfies Ecran;

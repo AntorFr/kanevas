@@ -615,4 +615,4 @@ function BibliothequeEcran() {
   );
 }
 
-export default { chemin: '/univers/:id/outils/battlemap/assets', composant: BibliothequeEcran } satisfies Ecran;
+export default { chemin: '/univers/:id/outils/battlemap/assets', composant: BibliothequeEcran, outil: 'battlemap/assets' } satisfies Ecran;
