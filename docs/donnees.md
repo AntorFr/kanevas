@@ -978,3 +978,60 @@ Rules:
 ## `kanevas-navigation-univers` (2026-12-10)
 
 **No new entity, column, migration or route for content.** The universe menu reads the registries (the server's tool entries, each with a one-sentence `phrase` and a `groupe` declared by the module, not stored), the quick opening and the annex panel read the existing search and sheet reads under their existing guards (rule 11: no count, no placeholder for what a reader cannot read). The only things kept are in the browser: the view's state of a surface in `history.state` (position, zoom, selection ids, mode, open panels — no content). A tool's `modes` (`cle`, `libelle`, `chemin`, `role`) are declared in the client's registry (`registre.ts`, B-161) with its nature and its icon, not stored; `phrase` and `groupe` are the only two declared on the server side, by the module, and travel with the tool entry the menu already reads. The `history.state` of a surface may be copied to `sessionStorage` for a reload.
+
+## `kanevas-personnages` (2026-12-11)
+
+The character sheet of the tool `swn/personnages` (B-175 to B-190). **One new entity of its own, one for the draft, the catalogue natures of the tool, one setting;** a slice adds attributes, never an entity. Everything about **who may do what is open** (below, « Rights of a character »): the model fixes where a right is *read from*, not who holds it.
+
+### What Kanevas does today (the facts the options start from)
+
+- Roles are two, per universe, read from `membres` at each request (`mj` | `joueur`, AD-9); an account has **no link to a character**: nothing relates a `comptes` row to a `fiches` row of type `personnage`. The only trace of a person on a sheet is `sections.auteur_id` (the author of a section, B-19, AD-61: a player reads and edits what they wrote).
+- A sheet is created by the GM alone, except the session report (any member, AD-61). A player reads a section when `joueurs_lisent` says so (rule 2, AD-19); a sheet has no visibility of its own (rule 11).
+- A tool's data are read under the sheet's guard and written by the section's author and the GM (the ship designs, `swn_conceptions`: « written by the section's author and the GM », E-9, E-22). A tool with a managed section writes it only through `sections-gerees.ts` (AD-127/128). The token of the import API acts with the GM's rights (rule 9).
+- The assistant and the MCP door have exactly the rights of the account (rule 5).
+
+### Conceptual
+
+| Entity | Holds | Relationships | Who reads | Who writes |
+|---|---|---|---|---|
+| **character** (`swn_personnages`) | the **history of the choices** (B-176): identity, class, creation choices *or* an imported base, one entry per level gained, equipment; the **state of play**: current hit points, system strain, Effort (free / scene / day), charges of objects, experience, credits | a sheet `personnage` (`pj: true`, one row per sheet); its managed section « Fiche de personnage » (B-184); catalogue entries by key (class, talents, equipment…) | who reads the sheet's managed section (rule 2, R-6) | history: R-2 (play), R-3 (create), R-4 (GM's menu); state of play: R-1 |
+| **draft of a creation** (`swn_personnages_brouillons`) | the choices made so far and the step reached (E-46); never a sheet | an account, a universe | its account only | its account |
+| **catalogue of the tool** (natures: `competences`, `origines`, `classes`, `talents`, `disciplines`, `techniques`, `equipement`) | the book's lists (B-185) at the system level, the campaign's own objects at the universe level | `swn_catalogue_*` of the system and of the universe, the two-level resolution of K-1 to K-8 | whoever reads the tool | the import only (B-186); no gesture hides a system element |
+| **house rule** (`reglages` of the tool) | the surplus of an attribute bonus above 18 (request interpretation 7) and what the plan adds | the universe | whoever reads the tool | the GM (E-20) |
+
+### Logical
+
+`swn_personnages` — `univers_id`, `fiche_id` (`UNIQUE`; → `fiches` `ON DELETE CASCADE`), `section_id` (→ `sections`), `compte_id` (**nullable**, → `comptes` `ON DELETE SET NULL`: the account that plays it — **its existence is the option A of R-5**, absent under B or C), `histoire` (JSON `{v:1, identite, classe, creation | base, niveaux: [{pv_des, achats, talent, techniques…}], equipement: [{cle, quantite, etat, mods}]}`, bounded: at most 20 levels, 200 equipment lines), `etat_jeu` (JSON `{pv, tension, effort: {libre, scene, jour}, charges: {…}}`), `xp`, `credits` (integers ≥ 0), `version_reglages`, `version_catalogue` (as `swn_conceptions`: the character is *stale* when one differs), `resultat` (JSON, the last computation, **a cache**: the module recomputes from `histoire` and the catalogue), `version` (the **history's** counter, bumped by every write of `histoire`, `xp`, `credits`) and `version_jeu` (the **state of play's** counter, bumped by every write of `etat_jeu`).
+
+Two counters on purpose: a player ticking a charge during a fight must not make a GM's level-up conflict, and the reverse. A save supplies the counter of what it writes; a stale counter is `conflit` (« Cette fiche a changé »).
+
+`swn_personnages_brouillons` — `compte_id`, `univers_id`, `choix` (JSON), `etape`, `modifie_le`; `UNIQUE (compte_id, univers_id)` (one draft per account per universe; a second creation replaces it after confirmation); → `comptes`, `univers` `ON DELETE CASCADE`. Written and read only by its account, even a GM's draft is not the GM's to read for another.
+
+Rules of the model: the number on a sheet is **never stored as a fact**, only `resultat` as a cache (B-175); an import of a base (`histoire.base`) keeps its snapshot as given and checks the levels after it only (B-183); the managed section is rewritten at each write of `histoire` or of `xp`/`credits` and **never** at a write of `etat_jeu` alone (a tick is not a text change — the section carries no state of play); a sheet whose tool is disabled keeps its row and its last section text (B-175); disabling erases nothing, the deletion of tool data frees the section (D-1 to D-8) and removes the rows.
+
+### Rights of a character — all open, `[À TRANCHER]` R-1 to R-7
+
+The mandate reserves them to Monsieur; the cadrage states the options and a recommendation, and **assumes none**: each screen carries one guard to fill (E-45, E-46). The guards are always the server's, from `membres` and the row, never from the client or from Authelia (AD-9, AD-26).
+
+- **R-5 — How an account is linked to its character** (first, the others depend on it).
+  - **A. A nullable `compte_id` on the character** (above). Set by the GM on the sheet or at creation by the creator. *Costs:* one column, one gesture « Qui joue ce personnage ? ». *Gives:* « mine » is a plain read; a player's list, the draft's hand-over, the MCP's rights.
+  - **B. The author of the sheet's managed section** (`sections.auteur_id`, nothing new). *Costs:* nothing; but the section is written by the tool on behalf of whoever acts, so the author is the last writer, not the player — it breaks as soon as the GM levels the character up.
+  - **C. A membership table `swn_personnages_joueurs`** (`fiche_id`, `compte_id`; several accounts per character, several characters per account). *Costs:* a table and a screen; *gives:* a character shared between two players or a player with two characters at once.
+  - *Recommendation: A* — the smallest model that answers « whose is it »; C only if a shared character is a real case at the table. *Overturned if* a character is regularly played by two accounts.
+- **R-1 — Who plays** (hit points, strain, Effort, charges, rolls, equipment state, ready / stowed).
+  Options: (a) the linked account and the GM; (b) the GM only (the player reads); (c) every member of the universe. *Recommendation: (a)* — it is the sheet's whole purpose at the table, and (c) lets a player tick another's charges. *Overturned if* R-5 is B.
+- **R-2 — Who levels up** (the banner, the purchases, the undoing).
+  Options: (a) the linked account, after the GM gives experience; (b) the GM only; (c) the linked account and the GM. *Recommendation: (c)* — the prototype's choices are the player's, and the GM must be able to repair a purchase. *Overturned if* the table wants the GM to validate every level.
+- **R-3 — Who creates** (E-46, the draft).
+  Options: (a) the GM only (as every sheet today, AD-61 aside); (b) any member for their own character, the GM for anyone; (c) any member, the GM approving afterwards. A creation makes a sheet: (b) and (c) are a **second non-GM creation of a sheet after AD-61's report** and change the rule « creation: GM » of the sheet entity. *Recommendation: (b)* with the new character created **hidden from the other players until the GM opens it**. *Overturned if* the GM wants to keep every sheet's birth.
+- **R-4 — Who has the GM's menu** (experience, identity, imported base). *Recommendation: the GM of the universe, outside Player mode* — the same guard as every GM gesture; the menu is absent, not greyed, for the others (rule 3). *Overturned by nothing foreseen.*
+- **R-6 — What the other players see.** Options: (a) nothing — the sheet does not exist for them (rule 3); (b) the sheet **read-only**, its audience being the managed section's `joueurs_lisent` (rule 2, no new rule); (c) a short card (name, class, level) and the rest hidden. A count of hidden characters is never given. *Recommendation: (b)*, the default `joueurs_lisent` of the section being a setting of the tool. *Overturned if* a GM wants characters secret from the table.
+- **R-7 — Writes at the same time and from the tablet.** The sheet is played on a tablet that may lose its connection (B-189). Options: (a) the two counters above, a stale save refused with « Cette fiche a changé » and « Recharger »; (b) the same, and the **state of play** is last-writer-wins (a tick is idempotent in intent); (c) offline writes replayed. *Recommendation: (a)* — nothing silent, nothing replayed; (c) is a feature of the iOS app, not of this epic. *Overturned if* the table cannot play through a lost connection.
+
+### Permission rules added (to « Permission rules », numbered at the merge)
+
+*(proposed, none depends on a choice above)* — a character's **computed text** is never a fact: the managed section is read like any section (rule 2) and carries no state of play; an **API token** writes a character only with the rights of the GM who created it and only through the import (B-186); the **assistant** reads a character under the account's rights and no tool writes a choice (B-187); a **draft** is its account's alone.
+
+### Physical
+
+Same database. `UNIQUE swn_personnages (fiche_id)`; index `swn_personnages (univers_id, compte_id)` (« my characters »); `swn_personnages_brouillons (compte_id, univers_id)` unique. Migration: **one**, number assigned at merge (AD-51): two tables and the catalogue tables of the seven natures (written like those of the ship designer, V-10), no existing row rewritten. Only `services/swn/personnages.ts` (to name in the plan) reads or writes `swn_personnages*` (a source-scan test, as AD-edition-1).
