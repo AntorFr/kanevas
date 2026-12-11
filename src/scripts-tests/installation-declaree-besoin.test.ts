@@ -83,10 +83,10 @@ describe('fichiers: rend le fichier de chaque test nomme', () => {
   });
   test('un test d\'ecran nomme: rien n\'est installe, construit ni joue', () => {
     const f = faussNpm();
-    const nom = 'le garde reconnaît une attente fixe de page, un sommeil en instruction seule, et laisse le délai d’un gestionnaire route';
+    const nom = 'une requête qui ne se termine jamais fait échouer en nommant le compteur';
     const r = spawnSync(process.execPath, ['scripts/rejouer-tests.mjs', '--fichiers', nom], { cwd: RACINE, encoding: 'utf8', env: f.env });
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stdout, /\tsrc\/e2e\/harnais-sans-delai\.test\.ts$/m);
+    assert.match(r.stdout, /\tsrc\/e2e\/harnais-attendre\.test\.ts$/m);
     assert.equal(f.appels(), '');
     assert.doesNotMatch(r.stdout, /Replaying/);
   });
