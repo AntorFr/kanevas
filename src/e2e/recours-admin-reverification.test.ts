@@ -58,7 +58,7 @@ async function ouvrirAdmin(page: Any, univers: string): Promise<void> {
 async function ajouter(page: Any, identifiant: string, role: 'MJ' | 'Joueur'): Promise<void> {
   await page.getByLabel('Identifiant du compte').fill(identifiant);
   await page.getByLabel('Rôle', { exact: true }).selectOption({ label: role });
-  await page.getByRole('button', { name: rxExact('Ajouter') }).click();
+  await page.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: rxExact('Ajouter') }).click();
   await attendre(page);
 }
 

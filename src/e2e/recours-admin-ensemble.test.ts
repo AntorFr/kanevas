@@ -88,7 +88,7 @@ async function ouvrirAdmin(page: Any, univers?: string): Promise<void> {
 async function ajouter(page: Any, identifiant: string, role: 'MJ' | 'Joueur' = 'Joueur'): Promise<void> {
   await page.getByLabel('Identifiant du compte').fill(identifiant);
   await page.getByLabel('Rôle', { exact: true }).selectOption({ label: role });
-  await page.getByRole('button', { name: rxExact('Ajouter') }).click();
+  await page.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: rxExact('Ajouter') }).click();
   await attendre(page);
 }
 
@@ -339,7 +339,7 @@ describe('kanevas-recours-admin : B-6 / P-2 étape 3 / E-5 (navigateur)', { skip
     // connexion perdue : listes chargées restent, écritures désactivées
     await m.admin.ctx.setOffline(true);
     await p.getByText(/connexion/i).first().waitFor();
-    assert.equal(await p.getByRole('button', { name: rxExact('Ajouter') }).isDisabled(), true);
+    assert.equal(await p.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: rxExact('Ajouter') }).isDisabled(), true);
     assert.equal(await p.getByRole('button', { name: 'Retirer lea' }).isDisabled(), true);
     assert.equal(await ligne(p, 'lea').count(), 1, 'la liste chargée reste');
     await m.admin.ctx.setOffline(false);

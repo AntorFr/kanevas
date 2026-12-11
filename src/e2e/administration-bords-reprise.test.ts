@@ -203,7 +203,7 @@ describe('E-5 Administration : bords, exclusions et contenu long (B-6, B-29)', {
       await ouvrirAdmin(page, `/administration/univers/${m.lame}`);
       await page.getByText('2 membres').waitFor();
       await page.getByLabel('Identifiant du compte').fill('admin');
-      await page.getByRole('button', { name: 'Ajouter' }).click();
+      await page.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: 'Ajouter' }).click();
       await page.getByText('3 membres').first().waitFor();
       await page.getByRole('link', { name: 'Ouvrir' }).click();
       await page.waitForLoadState('networkidle');
