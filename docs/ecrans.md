@@ -5850,7 +5850,7 @@ Web, **tablet first at the table** (iPad app wrapping the page, B-172; 44 px tar
 
 ### E-45 — Character sheet (object frame)
 
-The page **is** the character and its actions (B-164): the top bar of the documents frame without the tree, then a header (portrait, name, class, level, experience, credits, the GM's menu button when R-4 allows it), the **level-up banner** (sticky, only while a level is available, B-179), the **last rolls** panel, and four tabs across the whole width: **« Fiche »** (attributes and saves; health and skills; combat and weapons; psychic powers and Effort; charges of objects), **« Talents et classe »**, **« Pouvoirs psy »** (only for a psychic), **« Équipement »**. Actions in the header: « Imprimer… » (P-54), the roll panel opened by tapping a skill, a weapon, a save or the initiative.
+The page **is** the character and its actions (B-164): the top bar of the documents frame without the tree, then a header (portrait, name, class, level, experience, credits, the GM's menu button when R-4 allows it), the **level-up banner** (sticky, only while a level is available, B-179), the **last rolls** panel (local to the open page, never stored), and four tabs across the whole width: **« Fiche »** (attributes and saves; health and skills; combat and weapons; psychic powers and Effort; charges of objects), **« Talents et classe »**, **« Pouvoirs psy »** (only for a psychic), **« Équipement »**. Actions in the header: « Imprimer… » (P-54), the roll panel opened by tapping a skill, a weapon, a save or the initiative.
 
 | Block | What the person does there | Source |
 |---|---|---|
@@ -5864,7 +5864,7 @@ The page **is** the character and its actions (B-164): the top bar of the docume
 | Equipment | quantity, « prêt / rangé / à bord », name on the sheet, mods, removal; « Ajouter » from the catalogue, paying (greyed with the amount missing) or free | equipment |
 | GM's menu | « Donner de l'XP », « Modifier l'identité », « Poser une base importée » (a character from a paper sheet, at a level) | R-4 |
 
-**Rolls** live in the sheet and are shown to whoever opens it (the sheet's own last rolls, no shared journal: out of scope). **Every state of play is saved as the person goes**, with the sheet's version (« Cette fiche a changé » + « Recharger »).
+**Rolls** are shown in the panel of the open page only (nothing stored or sent, AD-personnages-8; no shared journal: out of scope). **Every state of play is saved as the person goes**, with the sheet's version (« Cette fiche a changé » + « Recharger »).
 
 *Roles.* `[À TRANCHER]` — **the matrix by role is not decided**: who reads, who plays (R-1), who levels up (R-2), who creates (R-3), who has the GM's menu (R-4), how an account is linked to its character (R-5), what the other players see (R-6, hidden or read-only, never a count). Every gesture above is drawn **once**, with a guard the options of `docs/donnees.md` « Rights of a character » will fill; a refusal for a role is **hidden** for what the role will never do (the GM's menu, « Nouveau personnage »), **explained** for what the sheet's state forbids (« Vous ne pouvez pas modifier ce personnage. », a greyed purchase with its reason).
 
@@ -5881,7 +5881,7 @@ The page **is** the character and its actions (B-164): the top bar of the docume
 | long content | 40 equipment lines, a name of 80 characters, 10 talents: one column per tab on a tablet, nothing cut on the print |
 
 *Criteria* (invented characters only, AD-131):
-- Given Léa on the table's iPad, when she taps « Pilotage » on Marta's sheet and confirms, then the roll panel shows the dice and the total, and the roll heads « derniers jets » for anyone who opens the sheet.
+- Given Léa on the table's iPad, when she taps « Pilotage » on Marta's sheet and confirms, then the roll panel shows the dice and the total, and the roll heads « derniers jets » of her page; reloaded, the panel is empty and nobody else saw it.
 - Given a level available, when she presses « +1 · 4 pts » beside a skill whose next level costs 3, then the value turns yellow with the value before, the banner's points fall by the cost shown in the tooltip, and a skill she cannot take is greyed with its reason in words.
 - Given a purchase undone at the same place, then the points return and the banner's count equals the points received minus those spent.
 - Given a character at 0 hit points, then a red line states the rule; a die not rolled at « C'est fini » is named, not shown in red.
@@ -5901,6 +5901,7 @@ Five steps in a bar (Attributes, Background, Class, Talents, Finishing), choices
 | refusal | not allowed to create (R-3): « Nouveau personnage » absent from E-8; a forced address: « Page introuvable. » |
 | catalogue incomplete | « Le catalogue du système est vide. Importez-en un (Outils). » (the existing text of E-22) |
 | conflict | « Un personnage porte déjà ce nom. » is **not** a rule (names are free): none |
+| draft found | E-46 opened with a draft of the account: « Reprendre votre personnage en cours ? » with « Reprendre » (at the step reached) and « Recommencer » (confirm: « Le brouillon sera remplacé. »); nothing is replaced before the confirmation |
 | long content | 20 backgrounds, 40 talents: filtered cards, one column on a tablet |
 
 *Criteria.* Given Léa at « Attributes », when she spreads 14, 12, 11, 10, 9, 7, then the sheet on the right shows the modifiers at once and « Pour finir cette étape » disappears; given a background whose bonus would pass 18 on an attribute, then the surplus is carried over by the universe's house rule (B-185); given the last step done, when she presses « Créer », then E-45 opens on a sheet whose title is the chosen name and E-9's « Fiche de personnage » shows its essentials.

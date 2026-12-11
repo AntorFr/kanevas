@@ -746,11 +746,11 @@ need below says « the person who plays », « the person who creates », « the
 - **B-181** — **Equipment**: quantity, ready / stowed / aboard in one click, name on the sheet, mods, removal; adding from the catalogue by paying (credits debited, greyed if short) or without paying. Choice 11.
 - **B-182** — **Printing**: an A4 landscape sheet, front and back (an even page count), the look of the SWN sheet, only the blocks that have content; the back carries the detail of talents, powers and special objects. The printing is an output, not a permanent preview. Choice 1.
 - **B-183** — **The GM's menu**: give experience, change the identity of an existing character, and lay an **imported base** (a character taken over from a paper sheet, at a given level, of which only the following levels are checked).
-- **B-184** — **The sheet in the character's page** (`personnage` sheet, E-9): a managed section (S-1 to S-4) shows the computed essentials (attributes, saves, armour class, weapons, skills) and a link opens the whole sheet; it is the character's text for reading, search and the assistant, never its source.
+- **B-184** — **The sheet in the character's page** (`personnage` sheet, E-9): a managed section (S-1 to S-4) shows the computed essentials (attributes, saves, armour class, weapons, skills) and a link opens the whole sheet; it is the character's text for reading, search and the assistant, never its source (P-57).
 - **B-185** — **The rules live in three places** (as the ship designer's): the book's mechanics in the code; the closed list of effect codes of talents and objects in the code; the book's lists (skills, backgrounds and their tables, classes, talents, psychic disciplines and techniques, equipment) in the **system's catalogue**, sent by the import;
   the campaign's own objects in the universe's catalogue; the universe's house rules (the surplus of an attribute bonus above 18, request interpretation 7) in the tool's settings. **Kanevas ships no text of the book** and no fixture carries a datum of Éneria (AD-131).
 - **B-186** — **Characters and catalogue come in through the import API** (token of the tool, as the ship designs: I-1 to I-5): the catalogue, then the campaign's objects, then the characters — the two reference characters of Éneria on their sheets. One conversion only, written once: *who* writes it is decided in the epic's plan, before the first task.
-- **B-187** — **Assistant and MCP**: an assistant tool computes a character from its choices (read and compute only, as `swn_vaisseau_calculer`), and reads a character's sheet under the rights of the account. No tool writes a choice (hence none levels up or spends).
+- **B-187** — **Assistant and MCP**: an assistant tool computes a character from its choices (read and compute only, as `swn_vaisseau_calculer`), and reads a character's sheet under the rights of the account. No tool writes a choice (hence none levels up or spends) (P-57).
 - **B-188** — **Proof on reference values**: the 46 tests of the engine and the 7 of the dice are carried onto invented characters; on the real data, in the pods, the two reference characters fall back on the prototype's figures (armour class, attacks, damage, saves, skills, hit points, Effort), frozen as the ship designs' were.
 - **B-189** — The sheet is **playable on a tablet from the first version** (the iPad app wraps the web page, B-172): no behaviour that needs hovering — the prototype's tooltips (cost detail, die of a roll) have a tap equivalent —, 44 px targets on a coarse pointer, dark and light themes. A phone is outside this epic (B-173 reserves its place). `[À TRANCHER]` R-7.
 - **B-190** — The sheet takes place in the navigation as **an object of the tool's line** (frame nature `objet` of `kanevas-navigation-univers`, B-173 and its hand-over): the epic builds the first screen of that frame if the navigation epic did not, without editing the shell (B-161).
@@ -1963,7 +1963,7 @@ Changing a screen's own content: the screens keep what they show, only their fra
 Léa plays Marta, an invented Expert pilot, on the table's iPad; the GM sits beside her.
 
 - **Step 1** — She opens the character from the universe menu (tool line « Personnages », E-45): the sheet opens on the « Fiche » tab (attributes and saves; health and skills; combat and weapons; psychic powers and Effort; charges).
-- **Step 2** *(the strong moment)* — She taps the name of a skill: the roll panel asks the attribute and the talents' options, rolls, and the result lands in the « derniers jets » panel seen by whoever opens the sheet; she taps a weapon: attack, then damage; « si c'est raté » offers the talents that apply.
+- **Step 2** *(the strong moment)* — She taps the name of a skill: the roll panel asks the attribute and the talents' options, rolls, and the result lands in the « derniers jets » panel, **local to her open page** (nothing stored, nothing sent, AD-personnages-8: it empties on reload and nobody else sees it); she taps a weapon: attack, then damage; « si c'est raté » offers the talents that apply.
 - **Step 3** — She takes 6 hit points (types 18, or − / +), adds 1 system strain, commits one Effort for the scene, uses a charge of an object; at 0 hit points a red line shows the rule.
 - **Step 4** — « Fin de scène » frees the scene's Effort in one tap; the state is saved as she goes (current hit points, strain, Effort, charges).
 - **Failure paths.** A save refused (rights R-1): the value springs back and « Vous ne pouvez pas modifier ce personnage. » says so; a lost connection: the change is kept visible and « Hors connexion — réessayer » stays until it goes; the sheet changed meanwhile (version): « Cette fiche a changé » with « Recharger ». *(B-175, B-176, B-178, B-189)*
@@ -1990,16 +1990,17 @@ Léa plays Marta, an invented Expert pilot, on the table's iPad; the GM sits bes
 - **Step 2** *(the strong moment)* — She adds a rifle from the catalogue by paying: the credits are debited, the rifle goes « prêt » if there is room, « rangé » otherwise; an object she cannot afford is greyed with the amount missing.
 - **Failure paths.** Over the carrying limit: the object goes to « rangé » and says why. *(B-181)*
 
-### P-54 — Print the sheet (the player or the GM)
+### P-54 — Print the sheet (whoever reads it)
 
-- **Step 1** — « Imprimer… » opens the browser's print dialog on an A4 landscape layout; only the blocks with content are drawn; the back lists the detail of talents, powers and special objects.
+- **Step 1** — Whoever **reads** the sheet (R-6 decides who that is, no other right) presses « Imprimer… »: it opens the browser's print dialog on an A4 landscape layout; only the blocks with content are drawn; the back lists the detail of talents, powers and special objects.
 - **Failure paths.** A sheet with nothing on the back still prints an even page count (a blank back). *(B-182)*
 
 ### P-55 — Run the GM's menu (the GM)
 
 - **Step 1** — The GM gives 3 000 XP to a character; the sheet of its player shows the level available (P-51).
 - **Step 2** — He changes the identity of a character already played (name, portrait, notes), without touching a choice.
-- **Step 3** *(the strong moment)* — He lays an imported base: a character copied from a paper sheet, at level 4, whose attributes, skills and talents are entered as they are; only the levels after 4 are checked by the module.
+- **Step 3** — He sets the universe's **house rule** on E-20 (the surplus of an attribute bonus above 18): the next creation (P-52) and the sheets recomputed at their next save follow it. *(B-185)*
+- **Step 4** *(the strong moment)* — He lays an imported base: a character copied from a paper sheet, at level 4, whose attributes, skills and talents are entered as they are; only the levels after 4 are checked by the module.
 - **Failure paths.** A base the module cannot read (a skill unknown to the catalogue): refused with the line named; nobody but the GM sees the menu (R-4). *(B-183)*
 
 ### P-56 — Bring Éneria's data in and prove it (the GM, from a script; the product)
@@ -2007,6 +2008,12 @@ Léa plays Marta, an invented Expert pilot, on the table's iPad; the GM sits bes
 - **Step 1** — The Éneria script sends the system's catalogue then the campaign's objects, with the tool's token; the preview counts what would change (K-6).
 - **Step 2** *(the strong moment)* — It sends the two reference characters; in the pods their computed figures equal the prototype's frozen ones.
 - **Failure paths.** A catalogue missing an entry the character uses: the character is refused with the entry named, nothing is written. *(B-185, B-186, B-188)*
+
+### P-57 — Read the character from its page and ask the assistant (whoever reads the sheet)
+
+- **Step 1** — On the character's page (E-9), the managed section « Fiche de personnage » shows the essentials (attributes, saves, armour class, weapons, skills) as text, searchable like any section; « Ouvrir dans l'outil » opens E-45. A reader who cannot read the section sees neither it nor the link. *(B-184)*
+- **Step 2** *(the strong moment)* — In the assistant, Léa asks « Que vaut le jet de Pilotage de Marta ? » and « Calcule un Expert de niveau 2 avec ces choix » : the assistant reads the sheet under her account's rights and computes from given choices; nothing is written. *(B-187)*
+- **Failure paths.** A character she cannot read answers « Introuvable. », the same as an unknown id; a tool asked to write a choice does not exist. *(B-184, B-187)*
 
 ### Out of scope of `kanevas-personnages`
 
