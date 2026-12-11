@@ -1,4 +1,3 @@
-// ecrans: accueil
 // Guard of AD-harnais-3: no fixed delay in the screen tests. A test waits for the visible result of its action
 // (`attendre`, `attendreVisible`, `attendreAbsent`, `attendreTexte`, `attendreTransitions`), never for a duration.
 import assert from 'node:assert/strict';
@@ -7,11 +6,10 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const DOSSIER = dirname(fileURLToPath(import.meta.url));
+const DOSSIER = join(dirname(fileURLToPath(import.meta.url)), '..', 'e2e');
 
 /** Files that may sleep, and why: none of them drives a page. */
 const EXCLUS: Record<string, string> = {
-  'harnais-sans-delai.test.ts': 'this guard: it spells the forbidden patterns in its own strings',
   'harnais-attendre.test.ts': 'tests the harness itself: it delays a response on purpose to prove `attendre` waits for it',
   'healthz.test.ts': 'process, not page: the pause of a loop that polls the startup of the server',
   'oidc-login.test.ts': 'process, not page: the pause of a loop that polls the startup of the server',

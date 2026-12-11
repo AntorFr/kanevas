@@ -9,7 +9,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendre, attendreTransitions, connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+
+/** Waits for the view to settle: no CSS transition running, then a few painted frames (a map eased by script moves frame by frame). */
+async function poser(page: Any): Promise<void> {
+  await attendreTransitions(page);
+  await page.evaluate(() => new Promise<void>((fin) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => fin())))));
+}
 
 const SHOTS = '/tmp/cap-carte-saut';
 const O = { q: 90, r: 91 };
@@ -149,7 +155,8 @@ describe('E-23 la carte d’un point de saut et « Autre système… »', { skip
       await fleche(page, 'Voisin pirate').click();
       const c = carte(page);
       await c.getByRole('heading', { name: 'Voisin pirate' }).waitFor();
-      await page.waitForTimeout(500);
+      await attendre(page);
+      await poser(page);
       assert.equal(await c.locator('canvas').count(), 0, `${statut} : pas de cadre`);
       assert.equal(await c.getByText('Aucun astre.').count(), 0, `${statut} : « Aucun astre. » n’est pas une réponse à une lecture absente`);
       assert.match(await c.innerText(), /3 cases/);
