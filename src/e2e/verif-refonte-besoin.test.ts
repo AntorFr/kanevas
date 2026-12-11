@@ -858,9 +858,27 @@ test('E-2 : créer un univers : aperçu du sceau dès le nom saisi, « … » pe
   await nom.and(page.locator(':enabled')).waitFor();
   await page.getByRole('button', { name: rxExact("Créer l'univers") }).click();
   await page.getByText('Erreur : le nom est obligatoire.').waitFor();
+  // The empty name shows no preview: the mark appears only once a name is typed.
+  assert.equal(await page.locator('.entete-form .sceau').count(), 0, 'pas d’aperçu sans nom');
   await nom.fill('Terres de Cendre');
-  await page.waitForFunction(() => [...document.querySelectorAll('input')].some((i) => i.value === 'Terres de Cendre'));
+  await page.locator('.entete-form .sceau[data-initiale="T"]').waitFor();
+  assert.equal(await nom.inputValue(), 'Terres de Cendre');
+  // The creation answer is held, so the busy label is observed, never raced.
+  let liberer: () => void = () => {};
+  const tenue = new Promise<void>((r) => { liberer = r; });
+  let envoyee: () => void = () => {};
+  const partie = new Promise<void>((r) => { envoyee = r; });
+  await page.route(/\/api\/univers$/, async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    envoyee();
+    await tenue;
+    return route.continue();
+  });
   await page.getByRole('button', { name: rxExact("Créer l'univers") }).click();
+  await partie;
+  await page.locator('.actions-form .bouton-attente', { hasText: '…' }).waitFor();
+  assert.equal(await page.locator('.actions-form button[type="submit"]').getAttribute('aria-disabled'), 'true', 'envoi en cours : le bouton est inactif');
+  liberer();
   await page.getByRole('heading', { name: 'Terres de Cendre', level: 1 }).waitFor();
   assert.equal(await barre(page).getByRole('link', { name: 'Personnages' }).count(), 1, 'E-3 dans le cadre d’un univers');
   await ctx.close();
