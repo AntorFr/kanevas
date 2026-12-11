@@ -42,3 +42,4 @@ export * from './comparaison';
 export * from './ligne-son';
 export * from './ligne-choix';
 export * from './champ-compte';
+export * from './bloc-categorie';
