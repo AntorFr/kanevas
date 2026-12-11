@@ -5832,3 +5832,99 @@ the « Retour à … » control. Reused as they are: the account menu's items, t
 ### Mockups
 
 `docs/maquettes/nav-menu.html` (the universe menu, GM and player; one column over the whole screen at 390 px), `nav-documents.html` (the documents frame with the tree — drawn with sheets under their type, which the build does not do: types only —, a tool's documents without the tree — the « Cartes » gallery —, and the object frame, not built), `nav-surface.html` (the galaxy with its pill, commands and legend; the annex panel — drawn inside carte-rendu's system panel, which the build does not do: E-43 opens from a « Fiche » button on the battle map and the maps of E-11 —; the battle map in « Préparer » with the « Fiche » button of the selection; the return; the quick opening over a surface; panels as bottom sheets at 390 px), `nav-telephone.html` (phone-only states: the tree as a drawer, a surface's commands folded into one menu). The iPad form is every mockup at 834 px.
+
+## Screen details for `kanevas-navigation-univers-menu`
+
+Slice 1 of `kanevas-navigation-univers` (2026-12-11): the universe menu E-42, the **documents** frame (top bar, tree, reading column) and the **broadcast** nature; the sidebar leaves the universe. Needs B-157…B-162, B-165, B-170, B-171 (documents), B-172 (documents and E-42), B-174 (by registration); journeys P-43 (steps 1, 2 up to the gallery, 2 bis on the gallery, 3), P-48, P-49 steps 1-2; architecture AD-navigation-univers-1, 2, 8, 9, 10 and AD-menu-1…7 (`ARCHITECTURE.md`, « Design of `kanevas-navigation-univers-menu` »). The framing above stays the reference; this section fixes what it left to the slice. **Until slice 3** (`-surfaces`), the screens the table « Every current screen » calls surfaces (E-11, E-21, E-23, E-28, E-29, E-22) are drawn in the documents frame **without the tree**; they keep their own content and controls (the assistant's button included: in the bar). **Until slice 2** (`-ouverture-rapide`), the bar's search button and `/` lead to E-17 as `/` does today.
+
+*Correction of the framing's matrix* (mandatary, 2026-12-11): « GM in Player mode — E-42: exactly a player's » is read with B-159 and AD-navigation-univers-2, which keep today's conditions: in Player mode the GM's **tools** are a player's (the entries asked with `?mode=joueur`, as today), « Historique » is absent (`horsModeJoueur`), and « Membres », « Paramètres », « Accès par API » stay, as they do in today's sidebar.
+
+### E-42 Universe menu — lines
+
+The menu is computed by one pure function, `lignesMenu` (AD-menu-3), from the universe read, the account (`/api/moi`), the mode, the tool entries of the server and the registry. **A line shows only when a registered screen answers its address** (`ecranEnregistre`), never greyed; a block with no line is absent with its title. Order is fixed as below; the tools of the server keep the server's order inside their group.
+
+**Left column**
+
+| Block title | Line | Sentence (`phrase`) | Address | Shown to |
+|---|---|---|---|---|
+| « Outils de l'univers » | « Base de connaissance » (icon `BookOpen`) | « Vue d'ensemble, fiches par type, aventures, comptes-rendus » | `/univers/:ref` | everyone with a role |
+| | « Cartes » (`Map`) | « Les cartes de l'univers : galaxie, battle maps, cartes illustrées » | `/univers/:ref/cartes` | everyone with a role |
+| | each tool entry of `groupe: 'univers'` (today « Concepteur de vaisseaux », `Rocket`, « Dessiner un vaisseau et chiffrer son coût ») | the module's `phrase` | `/univers/:ref/outils/<module>/<outil>` | as the server lists it (enabled, visible to the role; a GM in Player mode asks with `?mode=joueur`) |
+| « Autres outils du système » | each tool entry of `groupe: 'systeme'` (none outside the trial module) | the module's `phrase` | idem | idem |
+
+A server entry whose client declares `ligne` (AD-menu-2: « Galaxie », the battle map's « Cartes ») is **not** a line: it belongs to the line it names (« Cartes ») and is reached from the gallery, as today with `horsBarre`. An entry the client does not know is absent (today's rule).
+
+**Right column**
+
+| Block title | Line (icon) | Address | Shown to (today's condition) |
+|---|---|---|---|
+| « Pour l'univers » | « Médiathèque » (`Images`) | `/univers/:ref/mediatheque` | everyone with a role |
+| | each tool entry of `groupe: 'fonction'` (today « Bibliothèque d'images », `Images`: the battle map's asset library, E-25…E-27) | `/univers/:ref/outils/<module>/<outil>` | as the server lists it |
+| | « Membres » (`ContactRound`) | `/univers/:ref/membres` | role `mj` (Player mode included, as today) |
+| | « Paramètres » (`Settings2`) | `/univers/:ref/parametres` | role `mj` (idem) |
+| | « Accès par API » (`KeyRound`) | `/univers/:ref/acces-api` | role `mj` (idem) |
+| | « Historique » (`History`) | `/univers/:ref/historique` | role `mj`, outside Player mode |
+| | « Changer d'univers » (`ChevronsUpDown`) | — (opens the list below) | everyone |
+| « Pour l'instance », or « Systèmes » when it holds « Systèmes de jeu » alone | « Systèmes de jeu » (`Dices`) | `/systemes` | everyone (today: the selector's link) |
+| | « Administration » (`ShieldCheck`) | `/administration` | accounts of the group `parents` (B-6) |
+| « Compte » | the account's head: initial, name, login, « · administrateur » for the group `parents` (today's account menu) | — | everyone |
+| | « Thème » with « Clair », « Sombre », « Système » (today's choice, the current one marked) | — | everyone |
+| | « Mes jetons d'API » (`KeyRound`) | `/compte/jetons` | everyone |
+| | « Se déconnecter » (`LogOut`) | today's sign-out | everyone |
+
+Right-column lines have **no sentence** (rare functions: a name is enough). The links of the tool lines keep `?mode=joueur` while the GM is in Player mode (today's `garderMode`); the other lines do not (as today). Lines of later epics (« Sons », « Banque de sons », the agentic library) enter by registration — a tool entry with its `groupe`, or a line of `menu.ts` with its condition (AD-navigation-univers-2) — and none is built here.
+
+**« Changer d'univers »** is a disclosure (`aria-expanded`): opened, it lists under itself the account's universes as today's selector did (seal, name truncated with « … » and its tooltip, role pill, a check on the current one; the list scrolls inside its own box past 8 lines, so 100 universes never push the account block away), then « Mes univers » (`Library`, `/`). Loading: one line « … »; error: « Impossible de charger vos univers. » and « Réessayer » (`Bouton petit`), the rest of the menu works.
+
+**The current line** carries `aria-current="page"`: the line the screen declares as its tool (`outil`, AD-menu-1), e.g. « Base de connaissance » on a sheet, « Cartes » on a map or the galaxy, « Membres » on E-4.
+
+### E-42 — behaviour
+
+- **Opening**: the universe button of the top bar (seal, universe name truncated, role pill as today, `ChevronDown`), `aria-haspopup="dialog"`, `aria-expanded`. The menu is a non-modal dialog (`role="dialog"`, `aria-label="Menu de l'univers"`), so `/` does nothing while it is open (`saisieEnCours`).
+- **From 760 px**: a panel hung under the button, two columns (left 320 px, right 280 px, gap `--e-6`), `max-height: calc(100dvh - 72px)`, each column scrolling on its own; `--ombre-flottant`, `--rayon-panneau`, background `--surface`. Focus goes to the current line (else the first); Tab walks left column then right; **Escape**, a click outside, or choosing a line close it and give the focus back to the button.
+- **Below 760 px**: over the whole screen (`position: fixed; inset: 0`, safe areas), one column — the left blocks, then the universe and instance blocks, then the account —, a head with the universe's seal and name and a close button « Fermer » (`X`, 44 px); every line 44 px high; the page under does not scroll.
+- **Lines**: icon 16 px, name (`--texte`, weight 500) and, for the left column, the sentence under it (`--texte-2`, `--t-13`); 40 px high from 760 px with a fine pointer, **44 px under `pointer: coarse`** (AD-navigation-univers-7) and below 760 px. Long names truncate with « … » and a tooltip.
+- **Roles**: GM — every line of its role; player — no « Membres », « Paramètres », « Accès par API », « Historique »; GM in Player mode — see the correction above; instance admin and member — the instance block's « Administration » in addition; instance admin with no role — no menu (outside frame, « Page introuvable. » on the universe's screens, as today).
+- **States**: *empty* never (« Base de connaissance » is always there) · *loading* the fixed lines at once, the tool entries when they come (no placeholder: a group appears whole) · *error* of the tool entries: the fixed lines only, no message (today's sidebar shows no tool section either) · *error* of the universes: inside « Changer d'univers » as above · *lost connection*: the banner under the bar; the menu works from what is loaded · *denied*: no menu (outside frame) · *long content*: truncation and own scroll as above.
+
+### The documents frame (top bar, tree, reading column)
+
+**Top bar** (`header.haute`, 56 px, `--surface`, bottom rule `--bord`), left to right:
+1. the **tree button** (`PanelLeft`, « Arbre de la base de connaissance », `aria-expanded`), **below 760 px and on screens with the tree only** (from 760 px the tree is a column);
+2. the **universe button** (opens E-42);
+3. the **tool name**: the libellé of the line the screen declares (`outil`), a link to that line's address (« Base de connaissance » → the overview); absent if the screen declares none;
+4. the **breadcrumb**: today's crumbs **minus the universe's** (the universe is the button), same folding rules; from 760 px on the bar, **below 760 px on a second row under the bar** (today's phone folding kept: nothing of the breadcrumb is lost, B-170);
+5. space;
+6. the **search button**: « Rechercher » with the hint `/` (`Search`; below 760 px the icon only, `aria-label="Rechercher"`); until slice 2 it opens E-17 (keeping `?mode=joueur`), and `/` does the same as today;
+7. the **Mode MJ / Mode Joueur** toggle (GM only, unchanged: `BasculeMode`);
+8. the **assistant slot** `#assistant-bouton` (AD-navigation-univers-8): E-12's button, a 36 px icon button (44 px under `pointer: coarse`), **last** of the bar. The floating bottom-right button is gone.
+
+Under the bar: the **banners** (lost connection, Player mode), unchanged; the stub banner stays above everything. At the foot of the frame: the **foot slot** `#pied-cadre` (empty and zero-high here; the sounds' player bar E-33 of `kanevas-sons` portals into it, B-174).
+
+**The tree** (screens declaring `arbre: true`: E-3 overview, E-8 sheet list, E-9 sheet (both its addresses), E-13 reports, E-17 search): a column of 240 px on the left of the reading column from 760 px (`--fond-lateral`, today's sidebar background, right rule `--bord`, own scroll), holding, as today's sidebar did: « Vue d'ensemble » (`LayoutGrid`), « Comptes-rendus » (`NotebookPen`), then the group « Lore » with the enabled types in the server's order (« Aventures » among them, each with its icon); the open sheet lights its type, the open list its type (today's `itemCourant`). Its states are today's: loading three skeleton lines « Chargement des types », error « Impossible de charger les types. » + « Réessayer », none « Aucun type de fiche activé. » (+ « Régler les types » for the GM). **Below 760 px** it is a drawer from the left (85 % of the width, max 320 px) with a veil, opened by the tree button, closed by Escape, the veil, or a choice (focus in, then back to the button), lines 44 px. No sheet is listed under its type (B-162).
+
+**The reading column** is today's `main.principal` (1000 px). Screens without the tree centre it in the width the tree would have taken.
+
+### Outside a universe (AD-navigation-univers-9)
+
+The home, « Systèmes de jeu », the system spaces, administration and « Mes jetons d'API » keep **today's sidebar and top bar**, with one change: the **account** leaves the sidebar's foot for the **top right of the top bar** — a button (initial and name; the initial only below 760 px) opening today's account menu (theme, « Mes jetons d'API », « Se déconnecter »). The system spaces keep their own groups (AD-espace-systeme-1). An address of a universe the account has no role in (admin included) gets this frame, as today.
+
+### Broadcast (B-165)
+
+E-30 (`…/battlemap/cartes/:cid/affichage`) declares `nature: 'diffuser'`: mounted outside every frame — no bar, no menu, no tree, no assistant slot, no banner — exactly as `sansCadre` did.
+
+### Every registered screen: its declaration in this slice
+
+| Screen file | `nature` | `arbre` | `outil` (current line) |
+|---|---|---|---|
+| `vue-ensemble`, `fiches`, `fiche` (both), `comptes-rendus`, `recherche` | documents | yes | `base` |
+| `cartes`, `carte`, `battlemap-jeu` | documents | no | `cartes` |
+| `outil`, `outil-cible`, `outil-interieur`, `outil-reglages` | documents (from the tool's client, AD-menu-1) | no | the tool's line, or the line its client names (`swn/galaxie`, `battlemap/cartes` → `cartes`) |
+| `battlemap-assets` | documents | no | `battlemap/assets` |
+| `mediatheque`, `membres`, `parametres`, `acces-api`, `historique` | documents | no | the line of the same name |
+| `battlemap-affichage` | **diffuser** | — | — |
+| `assistant`, `systeme-ancien`, and the screens outside a universe | documents | no | none |
+
+### Components (to be judged by the design-system guardian)
+
+The universe button, the menu panel and its full-screen form, the menu line (icon, name, sentence), the block title, the « Changer d'univers » disclosure, the top bar with the tool name and the search button, the tree column and its drawer, the account button of the outside frame. Reused as they are: the account menu's items and the theme choice, `PastilleRole`, `Sceau`, `BasculeMode`, `Bandeau`, `Bouton`, the breadcrumb.
