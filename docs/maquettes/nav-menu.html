@@ -1,151 +1,46 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le menu de l’univers — Kanevas</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400&display=swap" rel="stylesheet"><style>
-/* MAQUETTE — peinte dans la charte actuelle (docs/charte.md), tokens de e09-fiche.html. Illustre docs/ecrans.md « Framing of kanevas-navigation-univers ». Données inventées. Sombre par défaut ; clair avec ?theme=clair. */
-:root {
-  color-scheme: dark;
-  --fond: #121317;
-  --fond-lateral: #0e0f12;
-  --surface: #191a1f;
-  --surface-2: #202128;
-  --surface-3: #2a2b33;
-  --bord: rgba(255,255,255,.08);
-  --bord-fort: rgba(255,255,255,.14);
-  --bord-champ: #74757f;
-  --texte: #ebecf0;
-  --texte-2: #a6a7b0;
-  --texte-3: #8b8c97;
-  --accent: #8b9bf0;
-  --sur-accent: #11142b;
-  --accent-texte: #9aa6f5;
-  --accent-fond: rgba(154,166,245,.16);
-  --mj: #f2a33c;
-  --mj-fond: rgba(242,163,60,.14);
-  --mj-bord: rgba(242,163,60,.42);
-  --mj-trame: rgba(242,163,60,.075);
-  --table: #3fc79a;
-  --table-fond: rgba(63,199,154,.14);
-  --table-bord: rgba(63,199,154,.55);
-  --danger: #ec7b6f;
-  --sur-danger: #1a0c0a;
-  --danger-fond: rgba(236,123,111,.14);
-  --focus: #9aa6f5;
-  --voile: rgba(5,6,9,.62);
-  --ombre-flottant: 0 0 0 1px rgba(255,255,255,.06), 0 12px 32px -6px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.35);
-  --squelette: rgba(255,255,255,.06);
-
-  --police-titre: "Fraunces", "Iowan Old Style", Georgia, serif;
-  --police-lecture: "Newsreader", "Iowan Old Style", Georgia, serif;
-  --police-texte: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --t-12: 12px; --t-13: 13px; --t-14: 14px; --t-16: 16px; --t-18: 18px; --t-22: 22px; --t-32: 32px; --t-40: 40px;
-  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px; --e-7: 48px; --e-8: 64px;
-  --rayon-item: 6px;
-  --rayon-champ: 8px;
-  --rayon-panneau: 12px;
-  --rayon-pastille: 999px;
-  --duree: 160ms;
-  --courbe: cubic-bezier(.2,.7,.2,1);
-}
-/* ---------- Tokens — clair ---------- */
-:root[data-theme="light"] {
-  color-scheme: light;
-  --fond: #fcfcfd;
-  --fond-lateral: #f4f5f7;
-  --surface: #ffffff;
-  --surface-2: #f1f2f5;
-  --surface-3: #e8e9ee;
-  --bord: rgba(22,26,44,.09);
-  --bord-fort: rgba(22,26,44,.16);
-  --bord-champ: #808290;
-  --texte: #1a1b22;
-  --texte-2: #4a4c58;
-  --texte-3: #646674;
-  --accent: #3a4cc0;
-  --sur-accent: #ffffff;
-  --accent-texte: #3a4cc0;
-  --accent-fond: rgba(58,76,192,.10);
-  --mj: #8a5300;
-  --mj-fond: rgba(214,140,30,.14);
-  --mj-bord: rgba(176,108,10,.45);
-  --mj-trame: rgba(176,108,10,.09);
-  --table: #08694a;
-  --table-fond: rgba(8,105,74,.12);
-  --table-bord: rgba(8,105,74,.70);
-  --danger: #b4352b;
-  --sur-danger: #ffffff;
-  --danger-fond: rgba(180,53,43,.10);
-  --focus: #3a4cc0;
-  --voile: rgba(20,22,34,.38);
-  --ombre-flottant: 0 0 0 1px rgba(22,26,44,.08), 0 12px 32px -8px rgba(22,26,44,.22), 0 2px 6px rgba(22,26,44,.08);
-  --squelette: rgba(22,26,44,.07);
-}
-*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--texte);font:var(--t-14) var(--police-texte);padding-bottom:30px}
-h2{font:600 11px var(--police-texte);text-transform:uppercase;letter-spacing:.08em;color:var(--mj);margin:22px 16px 6px}
-p.n{margin:0 16px 8px;color:var(--texte-2);font-size:12.5px;max-width:900px}
-.fr{position:relative;height:560px;margin:0 16px;border:1px solid var(--bord-fort);border-radius:12px;overflow:hidden;background:var(--fond)}
-.fr.ph{width:390px;height:700px}.fr.tab{width:834px;height:560px}
-.bar{height:48px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--bord);background:var(--fond)}
-.u{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--bord-fort);border-radius:10px;padding:5px 11px;font-weight:600;white-space:nowrap}
-.seal{width:20px;height:20px;border-radius:6px;background:var(--accent);display:inline-block}
-.tool{color:var(--texte-2);white-space:nowrap}.tool b{color:var(--texte)}
-.ar{color:var(--texte-3);font-size:12.5px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.srch{display:flex;align-items:center;gap:8px;border:1px solid var(--bord-fort);border-radius:9px;padding:5px 10px;color:var(--texte-3);min-width:150px;background:var(--surface)}
-.srch kbd{margin-left:auto;border:1px solid var(--bord-fort);border-radius:5px;padding:0 5px;font-size:11px}
-.btn{background:var(--surface-2);border:1px solid var(--bord-fort);border-radius:9px;padding:5px 11px;min-height:34px;display:inline-flex;align-items:center;gap:6px;color:var(--texte);white-space:nowrap}
-.btn.p{background:var(--accent);border-color:var(--accent);color:var(--sur-accent)}.btn.ia{border-color:var(--accent-texte);color:var(--accent-texte)}
-.seg{display:inline-flex;border:1px solid var(--bord-fort);border-radius:9px;overflow:hidden}.seg span{padding:6px 11px}.seg .on{background:var(--accent-fond);color:var(--accent-texte);font-weight:600}.seg.mj .on{background:var(--mj-fond);color:var(--mj)}
-.row{display:flex;height:calc(100% - 48px)}.tree{width:220px;border-right:1px solid var(--bord);padding:12px;color:var(--texte-2);flex:none;overflow:hidden}
-.tree div{padding:6px 8px;border-radius:7px}.tree .cur{background:var(--accent-fond);color:var(--texte)}.tree small{display:block;color:var(--texte-3);margin:10px 8px 2px;text-transform:uppercase;font-size:10.5px;letter-spacing:.08em}
-.col{flex:1;padding:22px 28px;max-width:1000px;overflow:hidden}.col h1{font:26px var(--police-titre);margin:0 0 10px}.col p{color:var(--texte-2);line-height:1.55;max-width:60ch}
-.menu{position:absolute;top:54px;left:14px;width:min(820px,calc(100% - 28px));background:var(--surface);border:1px solid var(--bord-fort);border-radius:14px;box-shadow:var(--ombre-flottant);display:grid;grid-template-columns:1.25fr 1fr;overflow:hidden}
-.menu>div{padding:14px 12px}.menu>div+div{border-left:1px solid var(--bord);background:var(--surface-2)}
-.menu h3{font:600 10.5px var(--police-texte);text-transform:uppercase;letter-spacing:.08em;color:var(--texte-3);margin:10px 8px 6px}.menu h3:first-child{margin-top:0}
-.ln{display:flex;gap:10px;padding:7px 8px;border-radius:9px}.ln.cur{background:var(--accent-fond)}.ln i{width:22px;height:22px;border-radius:6px;background:var(--surface-2);border:1px solid var(--bord-fort);flex:none}
-.ln b{display:block;font-weight:600}.ln span{color:var(--texte-2);font-size:12.5px}.menu .r .ln{padding:5px 8px}.menu .r .ln i{width:16px;height:16px}
-.mj{color:var(--mj)}
-.map{position:absolute;inset:0;background:radial-gradient(circle at 30% 40%,color-mix(in srgb,var(--accent) 22%,var(--fond)) 0,var(--fond-lateral) 65%),var(--fond)}
-.hex{position:absolute;width:34px;height:34px;border-radius:50%;border:2px solid var(--accent-texte);background:var(--accent-fond)}
-.pill{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:10px;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--bord-fort);border-radius:999px;padding:4px 6px;box-shadow:var(--ombre-flottant)}
-.pill .srch{border-radius:999px;min-width:0;padding:4px 10px}
-.cmd{position:absolute;top:10px;right:10px;display:flex;gap:8px;align-items:flex-start}
-.pan{position:absolute;background:var(--surface);border:1px solid var(--bord-fort);border-radius:12px;box-shadow:var(--ombre-flottant);padding:12px;color:var(--texte-2)}
-.pan h4{margin:0 0 6px;color:var(--texte);font:600 14px var(--police-texte)}
-.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--bord-fort);border-radius:16px 16px 0 0;box-shadow:var(--ombre-flottant);padding:12px 14px;color:var(--texte-2)}
-.sheet:before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--bord-fort);margin:0 auto 10px}
-.pillm{display:flex;gap:6px;align-items:center;background:var(--mj-fond);color:var(--mj);border-radius:999px;padding:3px 9px;font-size:11.5px}
-.ln i::before{content:"▤";display:grid;place-items:center;height:100%;font-size:11px;color:var(--accent-texte);font-style:normal}.menu .r .ln i::before{font-size:9px}.ln span b{white-space:nowrap}
-/* ---------- Largeurs réelles : 834 px (iPad) et 390 px (téléphone), seuils de la charte (760, 480) ---------- */
-.seg,.seg span{white-space:nowrap}.u .nm{overflow:hidden;text-overflow:ellipsis}.arbre,.more{display:none}
-.fr.ph{width:min(390px,calc(100vw - 32px))}.fr.tab{width:min(834px,calc(100vw - 32px))}
-@media (max-width:900px){
-  .bar{gap:8px;padding:0 10px}.srch{min-width:0}.srch kbd{display:none}.seg span{padding:6px 8px}
-  .pill .tool .g{display:none}.cmd .seg.mj{display:none}.cmd .x{display:none}.cmd .more{display:inline-flex}
-  .u .nm{max-width:150px}
-}
-@media (max-width:760px){
-  .tree{display:none}.arbre{display:inline-flex}.ar{display:none}.menu{grid-template-columns:1fr}.menu>div+div{border-left:0;border-top:1px solid var(--bord)}
-  .col{padding:18px 16px}.cmd .seg.mj{display:none}
-}
-@media (max-width:480px){
-  .bar .seg.mj,.cmd .more,.cmd .btn:not(.ia):not(.more),.srch .lbl{display:none}.cmd .seg:not(.mj){display:inline-flex}
-  .u .nm{max-width:104px}.pill .u .nm{display:none}.srch{padding:5px 9px}.pill{gap:6px}
-  .fr .bar .tool{overflow:hidden;text-overflow:ellipsis}
-}
-.bar .tool{min-width:0;overflow:hidden;text-overflow:ellipsis}.bar .seg,.bar .btn,.bar .u{flex:none}
-@media (max-width:480px){
-  .bar .u .nm{display:none}.pan.pal{left:10px!important;margin-left:0!important;width:calc(100% - 20px)!important}
-  .rt{font-size:0}.rt::after{content:"Retour";font-size:14px}
-}
-@media (max-width:760px){.fr:has(>.menu){height:auto!important;min-height:560px}.fr>.menu{position:relative;top:auto;left:auto;margin:8px;width:auto}}
-</style></head><body>
-<h2>Le menu de l’univers — le MJ (E-42), ouvert depuis la barre du haut</h2><p class="n">Pas de barre latérale. À gauche les outils, avec une phrase chacun ; à droite les fonctions rares, puis le compte. Pas de fiches récentes. Une ligne sans écran ou hors du rôle est absente, jamais grisée.</p>
-<div class="fr"><div class="bar"><span class="u"><i class="seal"></i><span class="nm">Les Marches d’Ambre</span> ▾</span><span class="tool">· <b>Base de connaissance</b></span><span class="ar">Personnages › Maëlys de Vaux</span><span class="srch">⌕ <span class="lbl">Rechercher</span><kbd>/</kbd></span><span class="seg mj"><span class="on">Mode MJ</span><span>Mode Joueur</span></span><span class="btn ia">✦</span></div><div class="row"><div class="tree"><div>Vue d’ensemble</div><div>Comptes-rendus</div><small>Aventures</small><div>La Chute de Vael</div><small>Fiches</small><div class="cur">Personnages</div><div>Lieux</div><div>Factions</div><div>Objets</div><div>Événements</div></div><div class="col"><h1>Maëlys de Vaux</h1><p>Capitaine de la <i>Lanterne</i>, ancienne cartographe de la guilde.</p></div></div><div class="menu"><div class="l"><h3>Les outils de l’univers</h3>
-<div class="ln cur"><i></i><div><b>Base de connaissance</b><span>Lire et écrire les fiches, les aventures, les comptes-rendus</span></div></div>
-<div class="ln"><i></i><div><b>Cartes</b><span>Cartes illustrées, graphes, galaxie, battle maps</span></div></div>
-<div class="ln"><i></i><div><b>Concepteur de vaisseaux</b><span>Dessiner un vaisseau et calculer ses coûts</span></div></div><div class="ln"><i></i><div><b>Sons</b><span>Lancer les ambiances de la scène</span></div></div>
-<h3>Les autres outils du système</h3><div class="ln"><i></i><div><b>Générateur de secteur</b><span>Tirer un secteur au hasard (exemple : un outil du système)</span></div></div></div><div class="r"><h3>Pour l’univers</h3><div class="ln"><i></i><b>Médiathèque</b></div><div class="ln"><i></i><b>Bibliothèque d’images</b></div><div class="ln"><i></i><b>Membres</b></div><div class="ln"><i></i><b>Paramètres</b></div><div class="ln"><i></i><b>Accès par API</b></div><div class="ln"><i></i><b>Historique</b></div><div class="ln"><i></i><b>Changer d’univers</b>&nbsp;<span>▸</span></div><h3>Pour l’instance</h3><div class="ln"><i></i><b>Banque de sons</b></div><div class="ln"><i></i><b>Systèmes de jeu</b></div><div class="ln"><i></i><b>Administration</b></div><h3>Le compte</h3><div class="ln"><i></i><div><b>Antor</b><span>Thème <b>Sombre</b></span></div></div><div class="ln"><i></i><b>Mes jetons d’API</b></div><div class="ln"><i></i><b>Se déconnecter</b></div></div></div></div>
-<h2>Le même menu pour une joueuse (Léa) — moins de lignes, même structure</h2>
-<div class="fr"><div class="bar"><span class="u"><i class="seal"></i><span class="nm">Les Marches d’Ambre</span> ▾</span><span class="tool">· <b>Base de connaissance</b></span><span class="ar">Personnages › Maëlys de Vaux</span><span class="srch">⌕ <span class="lbl">Rechercher</span><kbd>/</kbd></span><span class="btn ia">✦</span></div><div class="row"><div class="tree"><div>Vue d’ensemble</div><div>Comptes-rendus</div><small>Aventures</small><div>La Chute de Vael</div><small>Fiches</small><div class="cur">Personnages</div><div>Lieux</div><div>Factions</div><div>Objets</div><div>Événements</div></div><div class="col"><h1>Maëlys de Vaux</h1></div></div><div class="menu"><div class="l"><h3>Les outils de l’univers</h3>
-<div class="ln cur"><i></i><div><b>Base de connaissance</b><span>Lire et écrire les fiches, les aventures, les comptes-rendus</span></div></div>
-<div class="ln"><i></i><div><b>Cartes</b><span>Cartes illustrées, graphes, galaxie, battle maps</span></div></div>
-<div class="ln"><i></i><div><b>Concepteur de vaisseaux</b><span>Dessiner un vaisseau et calculer ses coûts</span></div></div>
-<h3>Les autres outils du système</h3><div class="ln"><i></i><div><b>Générateur de secteur</b><span>Tirer un secteur au hasard (exemple : un outil du système)</span></div></div></div><div class="r"><h3>Pour l’univers</h3><div class="ln"><i></i><b>Médiathèque</b></div><div class="ln"><i></i><b>Bibliothèque d’images</b></div><div class="ln"><i></i><b>Changer d’univers</b>&nbsp;<span>▸</span></div><h3>Le compte</h3><div class="ln"><i></i><div><b>Antor</b><span>Thème <b>Sombre</b></span></div></div><div class="ln"><i></i><b>Mes jetons d’API</b></div><div class="ln"><i></i><b>Se déconnecter</b></div></div></div></div>
-<script>if(/theme=clair/.test(location.search))document.documentElement.setAttribute("data-theme","light")</script></body></html>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Le menu de l’univers — Kanevas</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet"><link rel="stylesheet" href="nav-commun.css"></head><body><script src="nav-icones.js"></script>
+<!-- MAQUETTE — kanevas-navigation-univers, docs/ecrans.md « Framing of kanevas-navigation-univers ». Peinte dans la charte (docs/charte.md) ; jugée sur son allure autant que sur sa structure. Sombre par défaut, clair avec ?theme=clair. Les cadres répondent à leur largeur : ouvrez-la à 1280, 834 et 390 px. Données inventées. -->
+<div class="leg"><h2>Le menu de l’univers, ouvert par le MJ<span class="id">E-42</span></h2><p>Le nom de l’univers ouvre le même menu sur tous les écrans. À gauche les outils, chacun avec sa phrase ; à droite les fonctions rares, l’instance, puis le compte — sa seule place dans un univers. Pas de fiches récentes. Une ligne hors du rôle est absente, jamais grisée.</p></div>
+<div class="fr haut"><header class="bar"><span class="bt ico seul-tel" aria-label="Arbre"><svg class="ic"><use href="#i-panel-left"/></svg></span><span class="univ ouvert"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span><svg class="ic s14 chev"><use href="#i-chevron-down"/></svg></span><span class="sep">/</span><span class="outil"><svg class="ic"><use href="#i-book-open"/></svg><span>Base de connaissance</span></span><span class="ariane"><svg class="ic s12"><use href="#i-chevron-right"/></svg><span class="loin">Personnages</span><svg class="ic s12 loin"><use href="#i-chevron-right"/></svg><b>Maëlys de Vaux</b></span><span class="vide"></span><span class="cherche"><svg class="ic s14"><use href="#i-search"/></svg><span class="lbl">Ouvrir…</span><kbd>/</kbd></span><span class="mj"><svg class="ic s14"><use href="#i-lock-keyhole"/></svg><span class="lbl">Mode MJ</span></span><span class="bt ico ia" aria-label="Assistant"><svg class="ic"><use href="#i-sparkles"/></svg></span></header><div class="corps"><nav class="arbre">
+<div class="it"><svg class="ic"><use href="#i-layout-grid"/></svg>Vue d’ensemble</div><div class="it"><svg class="ic"><use href="#i-notebook-pen"/></svg>Comptes-rendus<span class="n">14</span></div>
+<div class="g">Aventures</div><div class="it"><svg class="ic"><use href="#i-flag"/></svg>La Chute de Vael</div>
+<div class="g">Fiches</div><div class="it"><svg class="ic"><use href="#i-users-round"/></svg>Personnages<span class="n">24</span></div>
+<div class="sous"><div class="it cur">Maëlys de Vaux</div><div class="it">Aldric le Gris</div><div class="it">Sœur Ilse</div><div class="it">Toutes (24)</div></div>
+<div class="it"><svg class="ic"><use href="#i-map-pin"/></svg>Lieux<span class="n">31</span></div><div class="it"><svg class="ic"><use href="#i-shield"/></svg>Factions<span class="n">8</span></div><div class="it"><svg class="ic"><use href="#i-gem"/></svg>Objets<span class="n">12</span></div><div class="it"><svg class="ic"><use href="#i-hourglass"/></svg>Événements<span class="n">5</span></div>
+</nav><main class="col"><article class="lecture"><div class="type"><svg class="ic s14"><use href="#i-users-round"/></svg>Personnage</div><h1>Maëlys de Vaux</h1>
+<div class="chips"><span class="chip"><svg class="ic s14"><use href="#i-waypoints"/></svg>Guilde des cartographes</span><span class="chip"><svg class="ic s14"><use href="#i-map-pin"/></svg>Port-Lanterne</span></div>
+<section class="sec"><h3>Présentation</h3><p>Capitaine de la <a>Lanterne</a>. Elle connaît la route des Marches mieux que quiconque et ne la vend à personne.</p></section>
+</article></main></div>
+<div class="menu" role="menu"><div class="gauche"><h3>Outils de l’univers</h3>
+<div class="ln cur"><span class="tuile"><svg class="ic s20"><use href="#i-book-open"/></svg></span><div><b>Base de connaissance</b><span>Vue d’ensemble, fiches par type, aventures, comptes-rendus</span></div></div>
+<div class="ln"><span class="tuile"><svg class="ic s20"><use href="#i-map"/></svg></span><div><b>Cartes</b><span>La galaxie, les systèmes, les battle maps et les cartes illustrées</span></div></div>
+<div class="ln"><span class="tuile"><svg class="ic s20"><use href="#i-ship"/></svg></span><div><b>Concepteur de vaisseaux</b><span>Dessiner un vaisseau et chiffrer son coût</span></div></div>
+<div class="ln"><span class="tuile"><svg class="ic s20"><use href="#i-volume-2"/></svg></span><div><b>Sons</b><span>Lancer les ambiances et les bruitages de la scène</span></div></div><h3>Autres outils du système</h3>
+<div class="ln survol"><span class="tuile"><svg class="ic s20"><use href="#i-wand"/></svg></span><div><b>Générateur de secteur</b><span>Exemple : aucun outil du système n’existe encore</span></div></div></div><div class="droite"><h3>Pour l’univers</h3>
+<div class="rr"><svg class="ic"><use href="#i-images"/></svg>Médiathèque</div><div class="rr"><svg class="ic"><use href="#i-image"/></svg>Bibliothèque d’images</div><div class="rr"><svg class="ic"><use href="#i-contact-round"/></svg>Membres</div><div class="rr"><svg class="ic"><use href="#i-settings-2"/></svg>Paramètres</div><div class="rr"><svg class="ic"><use href="#i-key-round"/></svg>Accès par API</div><div class="rr"><svg class="ic"><use href="#i-history"/></svg>Historique</div><div class="rr"><svg class="ic"><use href="#i-chevrons-up-down"/></svg>Changer d’univers<svg class="ic s14 fin"><use href="#i-chevron-right"/></svg></div>
+<h3>Pour l’instance</h3><div class="rr"><svg class="ic"><use href="#i-volume-2"/></svg>Banque de sons</div><div class="rr"><svg class="ic"><use href="#i-dices"/></svg>Systèmes de jeu</div><div class="rr"><svg class="ic"><use href="#i-shield-check"/></svg>Administration</div>
+<div class="compte"><h3>Compte</h3><div class="qui"><span class="av">A</span><div><b>Antor</b><span>antor · administrateur</span></div></div>
+<div class="theme"><span>Thème</span><span class="seg"><span aria-label="Clair"><svg class="ic s14"><use href="#i-sun"/></svg></span><span class="on" aria-label="Sombre"><svg class="ic s14"><use href="#i-moon"/></svg></span><span aria-label="Système"><svg class="ic s14"><use href="#i-monitor"/></svg></span></span></div>
+<div class="rr"><svg class="ic"><use href="#i-key-round"/></svg>Mes jetons d’API</div><div class="rr"><svg class="ic"><use href="#i-log-out"/></svg>Se déconnecter</div></div></div></div></div>
+<div class="leg"><h2>Le même menu pour une joueuse<span class="id">Léa</span></h2><p>Même structure, moins de lignes : ni Sons, ni Membres, Paramètres, Accès par API, Historique, ni le bloc de l’instance. Pas de « Mode MJ » dans la barre.</p></div>
+<div class="fr haut"><header class="bar"><span class="bt ico seul-tel" aria-label="Arbre"><svg class="ic"><use href="#i-panel-left"/></svg></span><span class="univ ouvert"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span><svg class="ic s14 chev"><use href="#i-chevron-down"/></svg></span><span class="sep">/</span><span class="outil"><svg class="ic"><use href="#i-book-open"/></svg><span>Base de connaissance</span></span><span class="ariane"><svg class="ic s12"><use href="#i-chevron-right"/></svg><span class="loin">Personnages</span><svg class="ic s12 loin"><use href="#i-chevron-right"/></svg><b>Maëlys de Vaux</b></span><span class="vide"></span><span class="cherche"><svg class="ic s14"><use href="#i-search"/></svg><span class="lbl">Ouvrir…</span><kbd>/</kbd></span><span class="bt ico ia" aria-label="Assistant"><svg class="ic"><use href="#i-sparkles"/></svg></span></header><div class="corps"><nav class="arbre">
+<div class="it"><svg class="ic"><use href="#i-layout-grid"/></svg>Vue d’ensemble</div><div class="it"><svg class="ic"><use href="#i-notebook-pen"/></svg>Comptes-rendus<span class="n">14</span></div>
+<div class="g">Aventures</div><div class="it"><svg class="ic"><use href="#i-flag"/></svg>La Chute de Vael</div>
+<div class="g">Fiches</div><div class="it"><svg class="ic"><use href="#i-users-round"/></svg>Personnages<span class="n">24</span></div>
+<div class="sous"><div class="it cur">Maëlys de Vaux</div><div class="it">Aldric le Gris</div><div class="it">Sœur Ilse</div><div class="it">Toutes (24)</div></div>
+<div class="it"><svg class="ic"><use href="#i-map-pin"/></svg>Lieux<span class="n">31</span></div><div class="it"><svg class="ic"><use href="#i-shield"/></svg>Factions<span class="n">8</span></div><div class="it"><svg class="ic"><use href="#i-gem"/></svg>Objets<span class="n">12</span></div><div class="it"><svg class="ic"><use href="#i-hourglass"/></svg>Événements<span class="n">5</span></div>
+</nav><main class="col"><article class="lecture"><div class="type"><svg class="ic s14"><use href="#i-users-round"/></svg>Personnage</div><h1>Maëlys de Vaux</h1>
+<div class="chips"><span class="chip"><svg class="ic s14"><use href="#i-waypoints"/></svg>Guilde des cartographes</span><span class="chip"><svg class="ic s14"><use href="#i-map-pin"/></svg>Port-Lanterne</span></div>
+<section class="sec"><h3>Présentation</h3><p>Capitaine de la <a>Lanterne</a>. Elle connaît la route des Marches mieux que quiconque et ne la vend à personne.</p></section>
+</article></main></div>
+<div class="menu" role="menu"><div class="gauche"><h3>Outils de l’univers</h3>
+<div class="ln cur"><span class="tuile"><svg class="ic s20"><use href="#i-book-open"/></svg></span><div><b>Base de connaissance</b><span>Vue d’ensemble, fiches par type, aventures, comptes-rendus</span></div></div>
+<div class="ln"><span class="tuile"><svg class="ic s20"><use href="#i-map"/></svg></span><div><b>Cartes</b><span>La galaxie, les systèmes, les battle maps et les cartes illustrées</span></div></div>
+<div class="ln"><span class="tuile"><svg class="ic s20"><use href="#i-ship"/></svg></span><div><b>Concepteur de vaisseaux</b><span>Dessiner un vaisseau et chiffrer son coût</span></div></div>
+<h3>Autres outils du système</h3>
+<div class="ln survol"><span class="tuile"><svg class="ic s20"><use href="#i-wand"/></svg></span><div><b>Générateur de secteur</b><span>Exemple : aucun outil du système n’existe encore</span></div></div></div><div class="droite"><h3>Pour l’univers</h3>
+<div class="rr"><svg class="ic"><use href="#i-images"/></svg>Médiathèque</div><div class="rr"><svg class="ic"><use href="#i-image"/></svg>Bibliothèque d’images</div><div class="rr"><svg class="ic"><use href="#i-chevrons-up-down"/></svg>Changer d’univers<svg class="ic s14 fin"><use href="#i-chevron-right"/></svg></div>
+<div class="compte"><h3>Compte</h3><div class="qui"><span class="av">L</span><div><b>Léa</b><span>lea</span></div></div>
+<div class="theme"><span>Thème</span><span class="seg"><span aria-label="Clair"><svg class="ic s14"><use href="#i-sun"/></svg></span><span class="on" aria-label="Sombre"><svg class="ic s14"><use href="#i-moon"/></svg></span><span aria-label="Système"><svg class="ic s14"><use href="#i-monitor"/></svg></span></span></div>
+<div class="rr"><svg class="ic"><use href="#i-key-round"/></svg>Mes jetons d’API</div><div class="rr"><svg class="ic"><use href="#i-log-out"/></svg>Se déconnecter</div></div></div></div></div>
+</body></html>

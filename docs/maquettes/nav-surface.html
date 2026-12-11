@@ -1,153 +1,30 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cadre « surface », consultation en annexe et retour — Kanevas</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400&display=swap" rel="stylesheet"><style>
-/* MAQUETTE — peinte dans la charte actuelle (docs/charte.md), tokens de e09-fiche.html. Illustre docs/ecrans.md « Framing of kanevas-navigation-univers ». Données inventées. Sombre par défaut ; clair avec ?theme=clair. */
-:root {
-  color-scheme: dark;
-  --fond: #121317;
-  --fond-lateral: #0e0f12;
-  --surface: #191a1f;
-  --surface-2: #202128;
-  --surface-3: #2a2b33;
-  --bord: rgba(255,255,255,.08);
-  --bord-fort: rgba(255,255,255,.14);
-  --bord-champ: #74757f;
-  --texte: #ebecf0;
-  --texte-2: #a6a7b0;
-  --texte-3: #8b8c97;
-  --accent: #8b9bf0;
-  --sur-accent: #11142b;
-  --accent-texte: #9aa6f5;
-  --accent-fond: rgba(154,166,245,.16);
-  --mj: #f2a33c;
-  --mj-fond: rgba(242,163,60,.14);
-  --mj-bord: rgba(242,163,60,.42);
-  --mj-trame: rgba(242,163,60,.075);
-  --table: #3fc79a;
-  --table-fond: rgba(63,199,154,.14);
-  --table-bord: rgba(63,199,154,.55);
-  --danger: #ec7b6f;
-  --sur-danger: #1a0c0a;
-  --danger-fond: rgba(236,123,111,.14);
-  --focus: #9aa6f5;
-  --voile: rgba(5,6,9,.62);
-  --ombre-flottant: 0 0 0 1px rgba(255,255,255,.06), 0 12px 32px -6px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.35);
-  --squelette: rgba(255,255,255,.06);
-
-  --police-titre: "Fraunces", "Iowan Old Style", Georgia, serif;
-  --police-lecture: "Newsreader", "Iowan Old Style", Georgia, serif;
-  --police-texte: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --t-12: 12px; --t-13: 13px; --t-14: 14px; --t-16: 16px; --t-18: 18px; --t-22: 22px; --t-32: 32px; --t-40: 40px;
-  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px; --e-7: 48px; --e-8: 64px;
-  --rayon-item: 6px;
-  --rayon-champ: 8px;
-  --rayon-panneau: 12px;
-  --rayon-pastille: 999px;
-  --duree: 160ms;
-  --courbe: cubic-bezier(.2,.7,.2,1);
-}
-/* ---------- Tokens — clair ---------- */
-:root[data-theme="light"] {
-  color-scheme: light;
-  --fond: #fcfcfd;
-  --fond-lateral: #f4f5f7;
-  --surface: #ffffff;
-  --surface-2: #f1f2f5;
-  --surface-3: #e8e9ee;
-  --bord: rgba(22,26,44,.09);
-  --bord-fort: rgba(22,26,44,.16);
-  --bord-champ: #808290;
-  --texte: #1a1b22;
-  --texte-2: #4a4c58;
-  --texte-3: #646674;
-  --accent: #3a4cc0;
-  --sur-accent: #ffffff;
-  --accent-texte: #3a4cc0;
-  --accent-fond: rgba(58,76,192,.10);
-  --mj: #8a5300;
-  --mj-fond: rgba(214,140,30,.14);
-  --mj-bord: rgba(176,108,10,.45);
-  --mj-trame: rgba(176,108,10,.09);
-  --table: #08694a;
-  --table-fond: rgba(8,105,74,.12);
-  --table-bord: rgba(8,105,74,.70);
-  --danger: #b4352b;
-  --sur-danger: #ffffff;
-  --danger-fond: rgba(180,53,43,.10);
-  --focus: #3a4cc0;
-  --voile: rgba(20,22,34,.38);
-  --ombre-flottant: 0 0 0 1px rgba(22,26,44,.08), 0 12px 32px -8px rgba(22,26,44,.22), 0 2px 6px rgba(22,26,44,.08);
-  --squelette: rgba(22,26,44,.07);
-}
-*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--texte);font:var(--t-14) var(--police-texte);padding-bottom:30px}
-h2{font:600 11px var(--police-texte);text-transform:uppercase;letter-spacing:.08em;color:var(--mj);margin:22px 16px 6px}
-p.n{margin:0 16px 8px;color:var(--texte-2);font-size:12.5px;max-width:900px}
-.fr{position:relative;height:560px;margin:0 16px;border:1px solid var(--bord-fort);border-radius:12px;overflow:hidden;background:var(--fond)}
-.fr.ph{width:390px;height:700px}.fr.tab{width:834px;height:560px}
-.bar{height:48px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--bord);background:var(--fond)}
-.u{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--bord-fort);border-radius:10px;padding:5px 11px;font-weight:600;white-space:nowrap}
-.seal{width:20px;height:20px;border-radius:6px;background:var(--accent);display:inline-block}
-.tool{color:var(--texte-2);white-space:nowrap}.tool b{color:var(--texte)}
-.ar{color:var(--texte-3);font-size:12.5px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.srch{display:flex;align-items:center;gap:8px;border:1px solid var(--bord-fort);border-radius:9px;padding:5px 10px;color:var(--texte-3);min-width:150px;background:var(--surface)}
-.srch kbd{margin-left:auto;border:1px solid var(--bord-fort);border-radius:5px;padding:0 5px;font-size:11px}
-.btn{background:var(--surface-2);border:1px solid var(--bord-fort);border-radius:9px;padding:5px 11px;min-height:34px;display:inline-flex;align-items:center;gap:6px;color:var(--texte);white-space:nowrap}
-.btn.p{background:var(--accent);border-color:var(--accent);color:var(--sur-accent)}.btn.ia{border-color:var(--accent-texte);color:var(--accent-texte)}
-.seg{display:inline-flex;border:1px solid var(--bord-fort);border-radius:9px;overflow:hidden}.seg span{padding:6px 11px}.seg .on{background:var(--accent-fond);color:var(--accent-texte);font-weight:600}.seg.mj .on{background:var(--mj-fond);color:var(--mj)}
-.row{display:flex;height:calc(100% - 48px)}.tree{width:220px;border-right:1px solid var(--bord);padding:12px;color:var(--texte-2);flex:none;overflow:hidden}
-.tree div{padding:6px 8px;border-radius:7px}.tree .cur{background:var(--accent-fond);color:var(--texte)}.tree small{display:block;color:var(--texte-3);margin:10px 8px 2px;text-transform:uppercase;font-size:10.5px;letter-spacing:.08em}
-.col{flex:1;padding:22px 28px;max-width:1000px;overflow:hidden}.col h1{font:26px var(--police-titre);margin:0 0 10px}.col p{color:var(--texte-2);line-height:1.55;max-width:60ch}
-.menu{position:absolute;top:54px;left:14px;width:min(820px,calc(100% - 28px));background:var(--surface);border:1px solid var(--bord-fort);border-radius:14px;box-shadow:var(--ombre-flottant);display:grid;grid-template-columns:1.25fr 1fr;overflow:hidden}
-.menu>div{padding:14px 12px}.menu>div+div{border-left:1px solid var(--bord);background:var(--surface-2)}
-.menu h3{font:600 10.5px var(--police-texte);text-transform:uppercase;letter-spacing:.08em;color:var(--texte-3);margin:10px 8px 6px}.menu h3:first-child{margin-top:0}
-.ln{display:flex;gap:10px;padding:7px 8px;border-radius:9px}.ln.cur{background:var(--accent-fond)}.ln i{width:22px;height:22px;border-radius:6px;background:var(--surface-2);border:1px solid var(--bord-fort);flex:none}
-.ln b{display:block;font-weight:600}.ln span{color:var(--texte-2);font-size:12.5px}.menu .r .ln{padding:5px 8px}.menu .r .ln i{width:16px;height:16px}
-.mj{color:var(--mj)}
-.map{position:absolute;inset:0;background:radial-gradient(circle at 30% 40%,color-mix(in srgb,var(--accent) 22%,var(--fond)) 0,var(--fond-lateral) 65%),var(--fond)}
-.hex{position:absolute;width:34px;height:34px;border-radius:50%;border:2px solid var(--accent-texte);background:var(--accent-fond)}
-.pill{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:10px;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--bord-fort);border-radius:999px;padding:4px 6px;box-shadow:var(--ombre-flottant)}
-.pill .srch{border-radius:999px;min-width:0;padding:4px 10px}
-.cmd{position:absolute;top:10px;right:10px;display:flex;gap:8px;align-items:flex-start}
-.pan{position:absolute;background:var(--surface);border:1px solid var(--bord-fort);border-radius:12px;box-shadow:var(--ombre-flottant);padding:12px;color:var(--texte-2)}
-.pan h4{margin:0 0 6px;color:var(--texte);font:600 14px var(--police-texte)}
-.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--bord-fort);border-radius:16px 16px 0 0;box-shadow:var(--ombre-flottant);padding:12px 14px;color:var(--texte-2)}
-.sheet:before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--bord-fort);margin:0 auto 10px}
-.pillm{display:flex;gap:6px;align-items:center;background:var(--mj-fond);color:var(--mj);border-radius:999px;padding:3px 9px;font-size:11.5px}
-.ln i::before{content:"▤";display:grid;place-items:center;height:100%;font-size:11px;color:var(--accent-texte);font-style:normal}.menu .r .ln i::before{font-size:9px}.ln span b{white-space:nowrap}
-/* ---------- Largeurs réelles : 834 px (iPad) et 390 px (téléphone), seuils de la charte (760, 480) ---------- */
-.seg,.seg span{white-space:nowrap}.u .nm{overflow:hidden;text-overflow:ellipsis}.arbre,.more{display:none}
-.fr.ph{width:min(390px,calc(100vw - 32px))}.fr.tab{width:min(834px,calc(100vw - 32px))}
-@media (max-width:900px){
-  .bar{gap:8px;padding:0 10px}.srch{min-width:0}.srch kbd{display:none}.seg span{padding:6px 8px}
-  .pill .tool .g{display:none}.cmd .seg.mj{display:none}.cmd .x{display:none}.cmd .more{display:inline-flex}
-  .u .nm{max-width:150px}
-}
-@media (max-width:760px){
-  .tree{display:none}.arbre{display:inline-flex}.ar{display:none}.menu{grid-template-columns:1fr}.menu>div+div{border-left:0;border-top:1px solid var(--bord)}
-  .col{padding:18px 16px}.cmd .seg.mj{display:none}
-}
-@media (max-width:480px){
-  .bar .seg.mj,.cmd .more,.cmd .btn:not(.ia):not(.more),.srch .lbl{display:none}.cmd .seg:not(.mj){display:inline-flex}
-  .u .nm{max-width:104px}.pill .u .nm{display:none}.srch{padding:5px 9px}.pill{gap:6px}
-  .fr .bar .tool{overflow:hidden;text-overflow:ellipsis}
-}
-.bar .tool{min-width:0;overflow:hidden;text-overflow:ellipsis}.bar .seg,.bar .btn,.bar .u{flex:none}
-@media (max-width:480px){
-  .bar .u .nm{display:none}.pan.pal{left:10px!important;margin-left:0!important;width:calc(100% - 20px)!important}
-  .rt{font-size:0}.rt::after{content:"Retour";font-size:14px}
-}
-@media (max-width:760px){.fr:has(>.menu){height:auto!important;min-height:560px}.fr>.menu{position:relative;top:auto;left:auto;margin:8px;width:auto}}
-</style></head><body>
-<h2>Surface — la carte de la galaxie (E-21), le MJ en mode « Explorer »</h2><p class="n">Tout l’écran est la carte. Pastille en haut à gauche (univers ▾ · outil · recherche) ; en haut à droite les commandes de l’outil, le mode, l’assistant en dernier ; les panneaux flottent au-dessus. Pas de fil d’Ariane, pas de marge.</p>
-<div class="fr"><div class="map"></div><i class="hex" style="left:300px;top:200px"></i><i class="hex" style="left:480px;top:300px"></i><i class="hex" style="left:620px;top:160px"></i>
-<div class="pill"><span class="u" style="border:0;background:none"><i class="seal"></i><span class="nm">Les Marches d’Ambre</span> ▾</span><span class="tool">· <b>Cartes</b><span class="g"> · Galaxie</span></span><span class="srch">⌕<kbd>/</kbd></span></div>
-<div class="cmd"><span class="seg mj"><span class="on">Mode MJ</span><span>Mode Joueur</span></span><span class="seg"><span>Éditer</span><span class="on">Explorer</span></span><span class="btn x">Mesurer</span><span class="btn x">Route</span><span class="btn more">Commandes ▾</span><span class="btn">⛶</span><span class="btn ia">✦</span></div>
-<div class="pan" style="left:12px;top:64px;width:200px"><h4>Calques</h4>Routes · Frontières · Secteurs</div></div>
-<h2>Consultation en annexe — un clic sur le système « Vael », la fiche s’ouvre dans un panneau (E-43)</h2><p class="n">La carte reste en place. Les liens de la fiche naviguent dans le panneau (flèche de retour du panneau) ; « Ouvrir la fiche » mène à la fiche entière.</p>
-<div class="fr"><div class="map"></div><i class="hex" style="left:300px;top:200px"></i><i class="hex" style="left:480px;top:300px;border-color:var(--mj);box-shadow:0 0 0 4px var(--mj-fond)"></i>
-<div class="pill"><span class="u" style="border:0;background:none"><i class="seal"></i><span class="nm">Les Marches d’Ambre</span> ▾</span><span class="tool">· <b>Cartes</b><span class="g"> · Galaxie</span></span><span class="srch">⌕<kbd>/</kbd></span></div>
-<div class="cmd"><span class="seg mj"><span class="on">Mode MJ</span><span>Mode Joueur</span></span><span class="btn">⛶</span><span class="btn ia">✦</span></div>
-<div class="pan" style="right:10px;top:60px;bottom:10px;width:330px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="btn" style="min-height:28px">←</span><b style="color:var(--texte)">Vael</b><span style="margin-left:auto" class="btn">✕</span></div><h4>Vael, système</h4><p style="margin:0 0 10px">Trois planètes habitables, un chantier orbital abandonné. Aux mains de la <u style="color:var(--accent-texte)">Guilde des cartographes</u>.</p><p class="pillm" style="width:max-content">réservé au MJ : un bloc masqué aux joueurs</p><span class="btn p" style="margin-top:12px">Ouvrir la fiche</span></div></div>
-<h2>Le retour — la fiche entière, puis « Retour à la carte de la galaxie » rend la carte dans l’état où on l’a laissée</h2><p class="n">Le contrôle est un bouton visible (l’app iPad n’a pas de geste de retour) ; le retour du navigateur fait la même chose. Le cadre est celui des documents.</p>
-<div class="fr" style="height:380px"><div class="bar"><span class="u"><i class="seal"></i><span class="nm">Les Marches d’Ambre</span> ▾</span><span class="tool">· <b>Base de connaissance</b></span><span class="ar">Lieux › Vael</span><span class="btn p">← <span class="rt">Retour à la carte de la galaxie</span></span><span class="srch">⌕<kbd>/</kbd></span><span class="btn ia">✦</span></div><div class="row"><div class="tree"><div>Vue d’ensemble</div><div>Comptes-rendus</div><small>Aventures</small><div>La Chute de Vael</div><small>Fiches</small><div class="cur">Personnages</div><div>Lieux</div><div>Factions</div><div>Objets</div><div>Événements</div></div><div class="col"><h1>Vael</h1><p>Trois planètes habitables…</p></div></div></div>
-<h2>Ouverture rapide (E-44) — la touche / ou le bouton, sur une surface : la fiche s’ouvre à côté</h2>
-<div class="fr" style="height:360px"><div class="map"></div><div class="pill"><span class="u" style="border:0;background:none"><i class="seal"></i><span class="nm">Les Marches d’Ambre</span> ▾</span><span class="tool">· <b>Cartes</b></span></div><div class="pan pal" style="left:50%;margin-left:-250px;top:60px;width:500px;padding:0"><div style="padding:12px;border-bottom:1px solid var(--bord);color:var(--texte)">⌕ vae<span style="opacity:.5">|</span></div><div style="padding:8px"><div class="ln cur"><i></i><div><b>Vael</b><span>Lieu · Système</span></div></div><div class="ln"><i></i><div><b>La Chute de Vael</b><span>Aventure</span></div></div><div class="ln"><i></i><div><b>Cartes</b><span>Outil</span></div></div><div class="ln"><i></i><b>Chercher « vae » dans tout l’univers</b></div></div></div></div>
-<script>if(/theme=clair/.test(location.search))document.documentElement.setAttribute("data-theme","light")</script></body></html>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Cadre « surface », consultation en annexe, retour, ouverture rapide — Kanevas</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet"><link rel="stylesheet" href="nav-commun.css"></head><body><script src="nav-icones.js"></script>
+<!-- MAQUETTE — kanevas-navigation-univers, docs/ecrans.md « Framing of kanevas-navigation-univers ». Peinte dans la charte (docs/charte.md) ; jugée sur son allure autant que sur sa structure. Sombre par défaut, clair avec ?theme=clair. Les cadres répondent à leur largeur : ouvrez-la à 1280, 834 et 390 px. Données inventées. -->
+<div class="leg"><h2>Surface : la carte de la galaxie, le MJ en « Explorer »<span class="id">E-21</span></h2><p>Tout l’écran est la carte. En haut à gauche la pastille (l’univers ▾ / l’outil · la recherche) ; en haut à droite les commandes de l’outil, son mode, l’assistant en dernier ; les panneaux flottent. Ni fil d’Ariane, ni marge. Sur iPad, les commandes secondaires se replient dans « Commandes » ; au téléphone toutes s’y replient. La carte reste nocturne dans les deux thèmes ; la pastille et les panneaux suivent le thème.</p></div>
+<div class="fr"><div class="ciel"></div><svg class="routes" viewBox="0 0 1000 600" preserveAspectRatio="none"><line x1="300" y1="200" x2="480" y2="330"/><line x1="480" y1="330" x2="660" y2="230"/><line x1="660" y1="230" x2="800" y2="420"/><line class="mjr" x1="480" y1="330" x2="380" y2="470"/></svg>
+<span class="etoile" style="left:30%;top:33%"><i>Corve</i></span><span class="etoile" style="left:48%;top:55%"><i>Vael</i></span><span class="etoile b" style="left:66%;top:38%"><i>Port-Lanterne</i></span><span class="etoile r" style="left:80%;top:70%"><i>Héliade</i></span><span class="etoile" style="left:38%;top:78%"><i>Sombre-Rive</i></span><div class="pastille flot"><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span><svg class="ic s14 chev"><use href="#i-chevron-down"/></svg></span><span class="sep">/</span><span class="outil"><svg class="ic"><use href="#i-map"/></svg><span>Cartes</span><span class="loin" style="font-weight:500;color:var(--texte-3)">&nbsp;· Galaxie</span></span><span class="bt ico" aria-label="Ouvrir…"><svg class="ic"><use href="#i-search"/></svg></span></div><div class="cmds"><span class="mj"><svg class="ic s14"><use href="#i-lock-keyhole"/></svg><span class="lbl">Mode MJ</span></span><span class="seg"><span class="on"><svg class="ic s14"><use href="#i-compass"/></svg>Explorer</span><span><svg class="ic s14"><use href="#i-pencil"/></svg>Éditer</span></span><span class="bt x"><svg class="ic s14"><use href="#i-route"/></svg>Voyage</span><span class="bt x"><svg class="ic s14"><use href="#i-layers"/></svg>Zones</span><span class="bt ico x" aria-label="Plein écran"><svg class="ic"><use href="#i-maximize"/></svg></span><span class="bt ico plie" aria-label="Commandes"><svg class="ic"><use href="#i-ellipsis"/></svg></span><span class="bt ico ia" aria-label="Assistant"><svg class="ic"><use href="#i-sparkles"/></svg></span></div><div class="panneau flot legende"><span><i></i>Route publique</span><span><i class="mjr"></i>MJ seul</span></div></div>
+<div class="leg"><h2>Consultation en annexe : un clic sur « Vael »<span class="id">E-43, B-167</span></h2><p>Le clic ouvre le panneau du système de <code>kanevas-carte-rendu</code> (portrait, « Entrer dans le système »), qui porte la fiche en lecture dessous ; le double clic entre toujours dans le système. Les liens de la fiche naviguent dans le panneau (sa flèche de retour apparaît alors) ; « Ouvrir la fiche » mène à la fiche entière. La carte ne bouge pas. Recommandation présentée à Monsieur, pas encore tranchée.</p></div>
+<div class="fr"><div class="ciel"></div><svg class="routes" viewBox="0 0 1000 600" preserveAspectRatio="none"><line x1="300" y1="200" x2="480" y2="330"/><line x1="480" y1="330" x2="660" y2="230"/><line x1="660" y1="230" x2="800" y2="420"/><line class="mjr" x1="480" y1="330" x2="380" y2="470"/></svg>
+<span class="etoile" style="left:30%;top:33%"><i>Corve</i></span><span class="etoile sel" style="left:48%;top:55%"><i>Vael</i></span><span class="etoile b" style="left:66%;top:38%"><i>Port-Lanterne</i></span><span class="etoile r" style="left:80%;top:70%"><i>Héliade</i></span><span class="etoile" style="left:38%;top:78%"><i>Sombre-Rive</i></span><div class="pastille flot"><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span><svg class="ic s14 chev"><use href="#i-chevron-down"/></svg></span><span class="sep">/</span><span class="outil"><svg class="ic"><use href="#i-map"/></svg><span>Cartes</span><span class="loin" style="font-weight:500;color:var(--texte-3)">&nbsp;· Galaxie</span></span><span class="bt ico" aria-label="Ouvrir…"><svg class="ic"><use href="#i-search"/></svg></span></div><div class="cmds"><span class="mj"><svg class="ic s14"><use href="#i-lock-keyhole"/></svg><span class="lbl">Mode MJ</span></span><span class="seg"><span class="on"><svg class="ic s14"><use href="#i-compass"/></svg>Explorer</span><span><svg class="ic s14"><use href="#i-pencil"/></svg>Éditer</span></span><span class="bt x"><svg class="ic s14"><use href="#i-route"/></svg>Voyage</span><span class="bt x"><svg class="ic s14"><use href="#i-layers"/></svg>Zones</span><span class="bt ico x" aria-label="Plein écran"><svg class="ic"><use href="#i-maximize"/></svg></span><span class="bt ico plie" aria-label="Commandes"><svg class="ic"><use href="#i-ellipsis"/></svg></span><span class="bt ico ia" aria-label="Assistant"><svg class="ic"><use href="#i-sparkles"/></svg></span></div>
+<aside class="panneau flot syst"><div class="tete"><svg class="ic s14"><use href="#i-sun"/></svg><b>Vael</b><span class="bt ico" aria-label="Fermer"><svg class="ic"><use href="#i-x"/></svg></span></div>
+<div class="pc" style="padding-bottom:0"><span class="classe">Étoile G — jaune · 3 planètes · 1 station</span></div>
+<div class="portrait"><u style="left:96px;width:10px;height:10px;background:#b9a27a"></u><u style="left:140px;width:18px;height:18px;background:#5d8fc0"></u><u style="left:196px;width:14px;height:14px;background:#c0784a"></u><u style="left:246px;width:26px;height:26px;background:#d8c49a"></u></div>
+<div class="pc"><span class="bt acc" style="width:100%"><svg class="ic s14"><use href="#i-log-in"/></svg>Entrer dans le système</span></div>
+<div class="fichep"><div class="lbl"><svg class="ic s14"><use href="#i-file-text"/></svg>Fiche · Lieu</div><p>Trois planètes habitables et un chantier orbital abandonné, aux mains de la <a class="lien">Guilde des cartographes</a>.</p><div class="secmj"><h3 style="margin:0 0 4px;font:600 12px var(--police-texte);display:flex;gap:6px;align-items:center;color:var(--mj)"><svg class="ic s12"><use href="#i-lock"/></svg>MJ seul</h3><p>Le chantier cache un portail.</p></div></div>
+<div class="pied"><span class="bt"><svg class="ic s14"><use href="#i-arrow-up-right"/></svg>Ouvrir la fiche</span></div></aside></div>
+<div class="leg"><h2>En préparation : la fiche par un bouton<span class="id">battle map « Préparer », E-28, B-167</span></h2><p>Dans un mode d’édition (Éditer, Préparer) le clic sélectionne et déplace déjà : la fiche s’ouvre par « Fiche » dans le panneau de la sélection. Recommandation présentée à Monsieur, pas encore tranchée.</p></div>
+<div class="fr"><div class="damier"></div><span class="jeton sel" style="left:46%;top:44%"></span><span class="jeton" style="left:38%;top:60%"></span><span class="jeton ennemi" style="left:62%;top:30%"></span>
+<div class="pastille flot"><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span><svg class="ic s14 chev"><use href="#i-chevron-down"/></svg></span><span class="sep">/</span><span class="outil"><svg class="ic"><use href="#i-map"/></svg><span>Cartes</span><span class="loin" style="font-weight:500;color:var(--texte-3)">&nbsp;· Le donjon de Vael</span></span><span class="bt ico" aria-label="Ouvrir…"><svg class="ic"><use href="#i-search"/></svg></span></div><div class="cmds"><span class="mj"><svg class="ic s14"><use href="#i-lock-keyhole"/></svg><span class="lbl">Mode MJ</span></span><span class="seg"><span class="on"><svg class="ic s14"><use href="#i-pencil"/></svg>Préparer</span><span><svg class="ic s14"><use href="#i-circle-play"/></svg>Jouer</span></span><span class="bt x"><svg class="ic s14"><use href="#i-image"/></svg>Bibliothèque</span><span class="bt ico x" aria-label="Affichage de table"><svg class="ic"><use href="#i-monitor"/></svg></span><span class="bt ico plie" aria-label="Commandes"><svg class="ic"><use href="#i-ellipsis"/></svg></span><span class="bt ico ia" aria-label="Assistant"><svg class="ic"><use href="#i-sparkles"/></svg></span></div>
+<aside class="panneau flot selpan"><div class="tete"><b>Maëlys de Vaux</b><span class="bt ico" aria-label="Désélectionner"><svg class="ic"><use href="#i-x"/></svg></span></div><div class="pc" style="display:flex;gap:8px;flex-wrap:wrap"><span class="bt"><svg class="ic s14"><use href="#i-file-text"/></svg>Fiche</span><span class="bt"><svg class="ic s14"><use href="#i-eye"/></svg>Visibilité</span><span class="bt"><svg class="ic s14"><use href="#i-ruler"/></svg>Taille</span></div></aside></div>
+<div class="leg"><h2>Le retour : la fiche entière, puis « Retour à la galaxie »<span class="id">B-168</span></h2><p>Un bouton visible (l’app iPad n’a pas de geste de retour) ; le retour du navigateur fait de même. La carte revient dans l’état où on l’a laissée : vue, zoom, sélection, mode, panneau.</p></div>
+<div class="fr"><header class="bar"><span class="bt ico seul-tel" aria-label="Arbre"><svg class="ic"><use href="#i-panel-left"/></svg></span><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span><svg class="ic s14 chev"><use href="#i-chevron-down"/></svg></span><span class="sep">/</span><span class="outil"><svg class="ic"><use href="#i-book-open"/></svg><span>Base de connaissance</span></span><span class="ariane"><svg class="ic s12"><use href="#i-chevron-right"/></svg><span class="loin">Lieux</span><svg class="ic s12 loin"><use href="#i-chevron-right"/></svg><b>Vael</b></span><span class="vide"></span><span class="retour"><svg class="ic s14"><use href="#i-arrow-left"/></svg><span class="lbl">Retour à la galaxie</span></span><span class="cherche"><svg class="ic s14"><use href="#i-search"/></svg><span class="lbl">Ouvrir…</span><kbd>/</kbd></span><span class="mj"><svg class="ic s14"><use href="#i-lock-keyhole"/></svg><span class="lbl">Mode MJ</span></span><span class="bt ico ia" aria-label="Assistant"><svg class="ic"><use href="#i-sparkles"/></svg></span></header>
+<div class="corps"><nav class="arbre"><div class="it"><svg class="ic"><use href="#i-layout-grid"/></svg>Vue d’ensemble</div><div class="it"><svg class="ic"><use href="#i-notebook-pen"/></svg>Comptes-rendus<span class="n">14</span></div><div class="g">Aventures</div><div class="it"><svg class="ic"><use href="#i-flag"/></svg>La Chute de Vael</div><div class="g">Fiches</div><div class="it"><svg class="ic"><use href="#i-users-round"/></svg>Personnages<span class="n">24</span></div><div class="it"><svg class="ic"><use href="#i-map-pin"/></svg>Lieux<span class="n">31</span></div><div class="sous"><div class="it">Corve</div><div class="it">Port-Lanterne</div><div class="it cur">Vael</div><div class="it">Tous les lieux</div></div><div class="it"><svg class="ic"><use href="#i-shield"/></svg>Factions<span class="n">8</span></div><div class="it"><svg class="ic"><use href="#i-gem"/></svg>Objets<span class="n">12</span></div></nav><main class="col"><article class="lecture"><div class="type"><svg class="ic s14"><use href="#i-map-pin"/></svg>Lieu · Système</div><h1>Vael</h1><section class="sec"><h3>Description</h3><p>Trois planètes habitables et un chantier orbital abandonné, aux mains de la <a>Guilde des cartographes</a>.</p></section></article></main></div></div>
+<div class="leg"><h2>Ouverture rapide sur une surface<span class="id">E-44, B-166</span></h2><p>La touche <kbd>/</kbd> ou le bouton de la pastille, depuis tout écran : un outil, une fonction du menu ou une fiche. Sur une surface, une fiche s’ouvre à côté, dans le panneau ; un outil change d’écran. Vide, la palette ne propose pas de fiches récentes.</p></div>
+<div class="fr"><div class="ciel"></div><svg class="routes" viewBox="0 0 1000 600" preserveAspectRatio="none"><line x1="300" y1="200" x2="480" y2="330"/><line x1="480" y1="330" x2="660" y2="230"/><line x1="660" y1="230" x2="800" y2="420"/><line class="mjr" x1="480" y1="330" x2="380" y2="470"/></svg>
+<span class="etoile" style="left:30%;top:33%"><i>Corve</i></span><span class="etoile" style="left:48%;top:55%"><i>Vael</i></span><span class="etoile b" style="left:66%;top:38%"><i>Port-Lanterne</i></span><span class="etoile r" style="left:80%;top:70%"><i>Héliade</i></span><span class="etoile" style="left:38%;top:78%"><i>Sombre-Rive</i></span><div class="pastille flot"><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span><svg class="ic s14 chev"><use href="#i-chevron-down"/></svg></span><span class="sep">/</span><span class="outil"><svg class="ic"><use href="#i-map"/></svg><span>Cartes</span><span class="loin" style="font-weight:500;color:var(--texte-3)">&nbsp;· Galaxie</span></span><span class="bt ico" aria-label="Ouvrir…"><svg class="ic"><use href="#i-search"/></svg></span></div><div class="cmds"><span class="mj"><svg class="ic s14"><use href="#i-lock-keyhole"/></svg><span class="lbl">Mode MJ</span></span><span class="seg"><span class="on"><svg class="ic s14"><use href="#i-compass"/></svg>Explorer</span><span><svg class="ic s14"><use href="#i-pencil"/></svg>Éditer</span></span><span class="bt x"><svg class="ic s14"><use href="#i-route"/></svg>Voyage</span><span class="bt x"><svg class="ic s14"><use href="#i-layers"/></svg>Zones</span><span class="bt ico x" aria-label="Plein écran"><svg class="ic"><use href="#i-maximize"/></svg></span><span class="bt ico plie" aria-label="Commandes"><svg class="ic"><use href="#i-ellipsis"/></svg></span><span class="bt ico ia" aria-label="Assistant"><svg class="ic"><use href="#i-sparkles"/></svg></span></div><div class="voile"></div>
+<div class="palette flot"><div class="champ"><svg class="ic s20"><use href="#i-search"/></svg>vae<kbd>Échap</kbd></div>
+<div class="grp"><h4>Fiches</h4><div class="res cur"><svg class="ic"><use href="#i-map-pin"/></svg><b class="t"><mark>Vae</mark>l</b><span>Lieu · Système</span><span class="fin">s’ouvre à côté</span></div><div class="res"><svg class="ic"><use href="#i-flag"/></svg><b class="t">La Chute de <mark>Vae</mark>l</b><span>Aventure</span></div>
+<h4>Outils</h4><div class="res"><svg class="ic"><use href="#i-map"/></svg><b class="t">Cartes · Le donjon de <mark>Vae</mark>l</b><span>Battle map</span></div>
+<h4>Fonctions</h4><div class="res"><svg class="ic"><use href="#i-search"/></svg>Chercher « vae » dans tout l’univers</div></div>
+<div class="bas"><span>↑↓ choisir</span><span>↵ ouvrir</span><span>Échap fermer</span></div></div></div>
+</body></html>
