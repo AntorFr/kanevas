@@ -6,7 +6,7 @@ import { galactiqueVersOrbiteHeure, heureVersVoisin, orbiteHeureVersPlan, planVe
 
 test('typesAstre gives the list of each genre and throws for another', async () => {
   assert.deepEqual((await typesAstre('planete')).sort(), ['gazeuse', 'glace', 'lave', 'rocheux', 'tellurique', 'verrouillee']);
-  assert.deepEqual((await typesAstre('lune')).sort(), ['glace', 'lave', 'rocheux']);
+  assert.deepEqual((await typesAstre('lune')).sort(), ['gazeuse', 'glace', 'lave', 'rocheux', 'tellurique', 'verrouillee']);
   assert.deepEqual(await typesAstre('comete'), ['comete']);
   assert.equal((await typesAstre('etoile')).length, 10);
   await assert.rejects(typesAstre('ceinture'));

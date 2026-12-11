@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { useCharge, useTitreAriane } from '../../../cadre-contexte';
 import type { UniversListe } from '../../../types';
-import { Pencil, Move } from 'lucide-react';
-import { Bouton, EtatVide, Pastille } from '../../../ui';
+import { MapPin, Pencil, Move, Shapes } from 'lucide-react';
+import { Bouton, EtatVide, PanneauLateral, Pastille } from '../../../ui';
 import type { PropsOutil } from '../../types';
 import CarteSysteme from './CarteSysteme';
 import { FournisseurEdition, useEdition } from './Edition';
@@ -13,6 +13,7 @@ import { FormulaireDeplacerElement, FormulaireModifierElement, FormulairePoserSu
 import PanneauElement, { ActionsElement } from './PanneauElement';
 import { ActionsLien } from './Liens';
 import MenuSysteme from './MenuSysteme';
+import { Recherche } from './Panneaux';
 import PanneauCorps from './PanneauCorps';
 import PanneauFormation from './PanneauFormation';
 import { DialogueAjouterAstre, DialogueAjouterZone, FormulaireDeplacer, FormulaireModifierAstre, FormulaireModifierZone } from './FormulairesEdition';
@@ -71,6 +72,28 @@ function Page({ universId, cible, base, suffixeMode }: { universId: number; cibl
     setFormulaire(null);
   };
   const apresAjoutElement = (cle: string | undefined) => { if (cle !== undefined) choisirElement(cle); };
+  const contenuPanneau = (() => {
+    if (elementChoisi) return { nom: 'Élément', libelle: 'Élément', icone: MapPin };
+    if (choisi) return { nom: 'Astre', libelle: 'Astre', icone: MapPin };
+    if (zoneChoisie) return { nom: 'Zone', libelle: 'Zone', icone: Shapes };
+    return null;
+  })();
+  // A writing form closes first, then the selection (the panel).
+  const fermerPanneau = () => {
+    if (mj && formulaire) { setFormulaire(null); return; }
+    setSelection(null); setSelectionZone(null); setSelectionElement(null);
+  };
+  /** Escape reaching the map (full screen included): the panel goes first, the page stays as it is. */
+  const surEchap = () => {
+    if (contenuPanneau === null) return false;
+    fermerPanneau();
+    return true;
+  };
+  const navigate = useNavigate();
+  // « Autre système… » (E-23): the tool's search over the map; a chosen result opens that system's map, Escape closes.
+  const [recherche, setRecherche] = useState(false);
+  const boutonRecherche = useRef<HTMLButtonElement>(null);
+  const fermerRecherche = () => { setRecherche(false); queueMicrotask(() => boutonRecherche.current?.focus()); };
   const adresseVoisin = `/univers/${universId}/outils/swn/galaxie/${cible ?? ''}/interieur/`;
 
   return (
@@ -81,25 +104,34 @@ function Page({ universId, cible, base, suffixeMode }: { universId: number; cibl
         {mj && secret && <Pastille sens="mj">MJ seul</Pastille>}
         <Pastille sens="neutre">Hexagone {s.q}, {s.r}</Pastille>
         <MenuSysteme onAjouterAstre={() => setAjout('astre')} onAjouterZone={() => setAjout('zone')} onAjouterElement={() => setAjout('element')} />
-        <Link className="gx-retour" to={`/univers/${universId}/outils/swn/galaxie/${cible ?? ''}`}>← Galaxie</Link>
       </header>
-      {vide ? (
-        <EtatVide titre={mj ? 'Ce système est vide.' : 'Rien à voir dans ce système pour l’instant.'}>
-          {mj && <Bouton variante="mj" ecrit onClick={() => setAjout('astre')}>Ajouter un astre…</Bouton>}
-        </EtatVide>
-      ) : (
-        <>
-          <div className={`cs-zone${choisi || zoneChoisie || elementChoisi ? ' avec-panneau' : ''}`}>
-            <CarteSysteme
-              interieur={s}
-              base={base}
-              adresseVoisin={adresseVoisin}
-              suffixe={suffixeMode ?? ''}
-              selection={selection}
-              onSelection={choisirCorps}
-              selectionElement={selectionElement}
-              onSelectionElement={choisirElement}
-            />
+      <CarteSysteme
+        interieur={s}
+        base={base}
+        adresseVoisin={adresseVoisin}
+        suffixe={suffixeMode ?? ''}
+        selection={selection}
+        onSelection={choisirCorps}
+        selectionElement={selectionElement}
+        onSelectionElement={choisirElement}
+        surEchap={surEchap}
+        barreBas={(
+      <div className="gx-barre-zone">
+        {recherche && (
+          <div className="gx-autre-systeme" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermerRecherche(); } }}>
+            <Recherche base={base} suffixe={suffixeMode ?? ''} autoFocus
+              onChoisir={(r) => { setRecherche(false); navigate(`${adresseVoisin}${r.q}/${r.r}${suffixeMode ?? ''}`); }} />
+          </div>
+        )}
+        <div className="gx-barre-bas" role="toolbar" aria-label="Barre de la carte">
+          <Link className="bouton" to={`/univers/${universId}/outils/swn/galaxie/${cible ?? ''}`} state={{ quitte: { q: s.q, r: s.r } }}>Galaxie</Link>
+          <button ref={boutonRecherche} type="button" className="bouton" aria-expanded={recherche} onClick={() => (recherche ? fermerRecherche() : setRecherche(true))}>Autre système…</button>
+        </div>
+      </div>
+        )}
+      >
+        {contenuPanneau && (
+          <PanneauLateral ancre garderFocus nom={contenuPanneau.nom} libelle={contenuPanneau.libelle} icone={contenuPanneau.icone} onFermer={fermerPanneau} echap={ajout === null}>
             {elementChoisi && mj && formulaire === 'deplacer' && <FormulaireDeplacerElement key={`ed-${elementChoisi.cle}`} element={elementChoisi} onFermer={fermerFormulaire} />}
             {elementChoisi && mj && formulaire === 'poser' && <FormulairePoserSurAstre key={`ep-${elementChoisi.cle}`} element={elementChoisi} onFermer={fermerFormulaire} />}
             {elementChoisi && mj && formulaire === 'modifier' && <FormulaireModifierElement key={`em-${elementChoisi.cle}`} element={elementChoisi} onFermer={fermerFormulaire} />}
@@ -114,7 +146,7 @@ function Page({ universId, cible, base, suffixeMode }: { universId: number; cibl
             {choisi && mj && formulaire === 'deplacer' && <FormulaireDeplacer key={`d-${choisi.cle}`} astre={choisi} onFermer={fermerFormulaire} />}
             {choisi && mj && formulaire === 'modifier' && <FormulaireModifierAstre key={`m-${choisi.cle}`} astre={choisi} onFermer={fermerFormulaire} />}
             {choisi && !(mj && formulaire) && (
-              <PanneauCorps key={choisi.cle} astre={choisi} q={s.q} r={s.r} base={base} suffixe={suffixeMode ?? ''}
+              <PanneauCorps key={choisi.cle} astre={choisi} interieur={s} q={s.q} r={s.r} base={base} suffixe={suffixeMode ?? ''}
                 actions={mj && (
                   <>
                     <Bouton variante="mj" ecrit icone={Move} data-ouvreur="deplacer" onClick={() => setFormulaire('deplacer')}>Déplacer</Bouton>
@@ -135,7 +167,17 @@ function Page({ universId, cible, base, suffixeMode }: { universId: number; cibl
                   </>
                 )} />
             )}
-          </div>
+          </PanneauLateral>
+        )}
+        {mj && ajout === 'astre' && <DialogueAjouterAstre onFermer={() => setAjout(null)} onAjoute={apresAjout('astre')} />}
+        {mj && ajout === 'element' && <DialogueAjouterElement onFermer={() => setAjout(null)} onAjoute={apresAjoutElement} />}
+        {mj && ajout === 'zone' && <DialogueAjouterZone onFermer={() => setAjout(null)} onAjoute={apresAjout('zone')} />}
+      </CarteSysteme>
+      {vide && (
+        <EtatVide titre={mj ? 'Ce système est vide.' : 'Rien à voir dans ce système pour l’instant.'}>
+          {mj && <Bouton variante="mj" ecrit onClick={() => setAjout('astre')}>Ajouter un astre…</Bouton>}
+        </EtatVide>
+      )}
           {s.astres.length > 0 && (
             <section>
               <h2>Corps ({s.astres.length})</h2>
@@ -188,11 +230,6 @@ function Page({ universId, cible, base, suffixeMode }: { universId: number; cibl
               </ul>
             </section>
           )}
-        </>
-      )}
-      {mj && ajout === 'astre' && <DialogueAjouterAstre onFermer={() => setAjout(null)} onAjoute={apresAjout('astre')} />}
-      {mj && ajout === 'element' && <DialogueAjouterElement onFermer={() => setAjout(null)} onAjoute={apresAjoutElement} />}
-      {mj && ajout === 'zone' && <DialogueAjouterZone onFermer={() => setAjout(null)} onAjoute={apresAjout('zone')} />}
     </div>
   );
 }

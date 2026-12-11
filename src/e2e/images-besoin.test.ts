@@ -20,7 +20,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 
-import { type Any, attendre, connecte, launch, rx, skipBrowser, startServer, texte, type Server } from './harnais.test.js';
+import { type Any, attendre, attendreVisible, connecte, launch, rx, skipBrowser, startServer, texte, type Server } from './harnais.test.js';
 
 let srv: Server;
 let browser: Any;
@@ -152,6 +152,7 @@ describe('kanevas-images : générer un portrait (B-25, B-27, P-3 étape 5)', { 
     await demander(m.antor, DEMANDE);
     await bloc(m.antor).getByRole('link', { name: 'Ouvrir la section' }).click();
     await attendre(m.antor);
+    await attendreVisible(m.antor.locator('main img[src*="/fichiers/"]'));
     assert.equal(await m.antor.locator('main img[src*="/fichiers/"]').count(), 1);
   });
 

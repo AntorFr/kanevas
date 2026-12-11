@@ -7,7 +7,8 @@ export interface UniversListe {
   nom: string;
   description: string;
   role: Role;
-  systeme?: { id: number; nom: string } | null;
+  /** `personnalisees`: the GM's count of customised sheets (AD-surcharge-4), absent for a player. */
+  systeme?: { id: number; nom: string; personnalisees?: number } | null;
   nbMembres?: number;
 }
 
@@ -22,7 +23,17 @@ export interface SystemeCompte {
   id: number;
   nom: string;
   nbUnivers: number;
-  entrees: { regle: number; creature: number; objet: number };
   mesUnivers: { id: number; nom: string; role: Role }[];
   peutEcrire: boolean;
+}
+
+/**
+ * `GET /api/systemes/:sid` (`lireSystemeComplet`): the system as the account reads it. `fiches` is present
+ * only for who reads the elements — the instance admin with no role on the system gets the types and none (AD-espace-systeme-4).
+ */
+export interface SystemeComplet extends SystemeCompte {
+  types: { type: string; active: boolean }[];
+  mots: { type: string; singulier: string; pluriel: string; nouveau: string; icone: string }[];
+  fiches?: unknown[];
+  suivant?: string | null;
 }

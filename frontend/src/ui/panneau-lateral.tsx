@@ -13,6 +13,8 @@ export function PanneauLateral({
   onFermer,
   echap = true,
   classe,
+  ancre = false,
+  garderFocus = false,
   children,
 }: {
   /** Accessible name of the `aside`. */
@@ -23,6 +25,10 @@ export function PanneauLateral({
   echap?: boolean;
   /** An extra class of the `aside` (the screen's own hook, `med-panneau` for E-19). */
   classe?: string;
+  /** « Anchored to a container »: absolute over the map (the container is `position: relative`), `min(360px, 40vw)`, a bottom sheet on a phone. */
+  ancre?: boolean;
+  /** The focus stays where it was when the panel opens (the map's keys keep working: Escape reaches the panel through the map). */
+  garderFocus?: boolean;
   children: ReactNode;
 }) {
   const ouvrant = useRef<HTMLElement | null>(null);
@@ -30,14 +36,18 @@ export function PanneauLateral({
   if (ouvrant.current === null && typeof document !== 'undefined') ouvrant.current = document.activeElement as HTMLElement | null;
   useEffect(() => {
     // Focus enters the panel so that Escape reaches it; a field already focused inside keeps it.
-    if (racine.current && !racine.current.contains(document.activeElement)) racine.current.focus({ preventScroll: true });
+    if (!garderFocus && racine.current && !racine.current.contains(document.activeElement)) racine.current.focus({ preventScroll: true });
     const o = ouvrant.current;
     return () => {
       queueMicrotask(() => o?.isConnected && o.focus());
     };
   }, []);
   return (
-    <aside ref={racine} tabIndex={-1} className={`panneau-lateral${classe ? ` ${classe}` : ''}`} aria-label={nom} onKeyDown={(e) => e.key === 'Escape' && echap && onFermer()}>
+    <aside ref={racine} tabIndex={-1} className={`panneau-lateral${ancre ? ' ancre' : ''}${classe ? ` ${classe}` : ''}`} aria-label={nom} onKeyDown={(e) => {
+        // A dialog opened from the panel (even mounted elsewhere) takes the Escape: it closes alone, the panel stays.
+        const dansBoite = e.target instanceof Element && e.target.closest('[role="dialog"], [role="alertdialog"]') !== null;
+        if (e.key === 'Escape' && echap && !dansBoite) onFermer();
+      }}>
       <div className="panneau-lateral-tete">
         <span className="panneau-lateral-libelle"><Icone size={14} strokeWidth={1.75} aria-hidden="true" />{libelle}</span>
         <button type="button" className="bouton-icone" aria-label="Fermer" title="Fermer" onClick={onFermer}>

@@ -388,6 +388,37 @@ export function contenuPublic(source: string): string {
   return lignes.filter((_, i) => !retirees.has(i)).join('\n');
 }
 
+/**
+ * The plain text of a source, at most `max` characters (AD-apercus-1): the text of the inline blocks in order, one space
+ * between them, with no mark, no link target and no HTML — read from the engine's tokens, never by pattern. It removes
+ * nothing of its own: the caller gives `contenu_public`, already without its `:::mj` blocks. Code blocks and images
+ * give nothing; a `[[…]]` link gives its text, or nothing when it has none. A text longer than `max` is cut on a word
+ * boundary and ends with « … », counted in `max`.
+ */
+export function texteBrut(source: string, max: number): string {
+  const morceaux: string[] = [];
+  const lire = (enfants: NonNullable<ReturnType<typeof mdSection.parse>[number]["children"]>): string => {
+    let texte = '';
+    for (const t of enfants) {
+      if (t.type === 'text' || t.type === 'code_inline') texte += t.content;
+      else if (t.type === 'softbreak' || t.type === 'hardbreak') texte += ' ';
+      else if (t.type === 'lien_fiche') texte += (t.meta as { texte: string | null }).texte ?? '';
+    }
+    return texte;
+  };
+  for (const t of mdSection.parse(source, { lectureSeule: true } satisfies EnvRendu)) {
+    if (t.type !== 'inline' || !t.children) continue;
+    const texte = lire(t.children).replace(/\s+/g, ' ').trim();
+    if (texte !== '') morceaux.push(texte);
+  }
+  const tout = morceaux.join(' ');
+  if (tout.length <= max) return tout;
+  const coupe = tout.slice(0, Math.max(0, max - 1));
+  // On a word boundary: the next character must be a space, else drop the cut word.
+  const fin = tout[coupe.length] === ' ' ? coupe.length : coupe.lastIndexOf(' ');
+  return `${(fin > 0 ? coupe.slice(0, fin) : coupe).trimEnd()}…`;
+}
+
 /** The (0-based) lines covered by the outermost GM blocks of a parsed source, see `contenuPublic`. */
 function lignesBlocMJ(lignes: string[], tokens: ReturnType<typeof mdSection.parse>): Set<number> {
   const retirees = new Set<number>();

@@ -1,0 +1,199 @@
+// ecrans: outil
+// Browser test of kanevas-carte-rendu-zones-routes-ecran, written from the exit criterion (B-118, P-28, E-21), not from the code.
+// Stub world with the seed (« Éneria d'essai »): Port-Sel (0,0), Vael (7,0), Hesper (1,5); the values (tint, stroke, rule of the
+// choice) are proved by the pure tests, the effect of the switch by the zone routes; the screen keeps what is seen.
+// Screenshots go to /tmp/cap-galaxie-zones-routes (never into the workspace).
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+
+const SHOTS = '/tmp/cap-galaxie-zones-routes';
+mkdirSync(SHOTS, { recursive: true });
+
+describe('E-21 les zones choisies, colorées, les routes tracées par type, le vide d\'une zone non sélectionnable', { skip: skipBrowser, timeout: 600000 }, () => {
+  let srv: Server;
+  let browser: Any;
+  let adresse = '';
+  let base = '';
+  let cleCachee = '';
+  let clePirate = '';
+  const api = async (method: string, path: string, data?: Any) => {
+    const c = await connecte(browser, srv.base, 'Antor');
+    const r = await c.page.request.fetch(path, { method, data });
+    const corps = await r.json().catch(() => null);
+    await c.ctx.close();
+    return { status: r.status(), corps };
+  };
+  const ouvre = async (compte: string, schema: 'light' | 'dark', largeur: number, suite = '') => {
+    const a = await connecte(browser, srv.base, compte);
+    const ctx = await browser.newContext({ storageState: await a.ctx.storageState(), colorScheme: schema, baseURL: srv.base, viewport: { width: largeur, height: 900 } });
+    await a.ctx.close();
+    const page = await ctx.newPage();
+    await page.goto(adresse + suite);
+    await page.locator('g.gx-systeme[aria-label="Vael"]').waitFor();
+    return { page, ctx };
+  };
+  const zone = (page: Any, cle: string) => page.locator(`g[data-zone="${cle}"]`);
+  const vue = async (page: Any) => page.evaluate(() => [...document.querySelectorAll('g[data-zone]')].map((g) => g.getAttribute('data-zone')));
+  const bouton = (page: Any, nom: string) => page.getByRole('radio', { name: nom });
+  // The screen point in the middle of the first edge of a zone's outline (the clickable band lies on it).
+  const surContour = async (page: Any, cle: string) => page.evaluate((k: string) => {
+    const el = document.querySelector(`g[data-zone="${k}"] polygon.gx-zone-bord`) as SVGPolygonElement;
+    const [a, b] = [el.points.getItem(0), el.points.getItem(1)];
+    const m = el.getScreenCTM()!;
+    const p = new DOMPoint((a.x + b.x) / 2, (a.y + b.y) / 2).matrixTransform(m);
+    return { x: p.x, y: p.y };
+  }, cle);
+  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
+
+  before(async () => {
+    const dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-gzr-')), 'k.db');
+    srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: dbPath });
+    browser = await launch();
+    const a = await connecte(browser, srv.base, 'Antor');
+    const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
+    const E = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
+    const cartes = (await (await a.page.request.get(`/api/univers/${E}/cartes`)).json()) as Any;
+    adresse = cartes.cartes.find((c: Any) => c.titre === "Galaxie d'essai").adresse;
+    base = `/api/univers/${E}/outils/swn/galaxie/galaxies/${adresse.split('/').pop()}`;
+    await a.ctx.close();
+    const cachee = await api('POST', `${base}/zones`, { nom: 'Friche calme', couleur: 'table', secret: false, affichage_defaut: false, contour: [[3, -4], [6, -4], [6, -2], [3, -2]] });
+    assert.equal(cachee.status, 201, JSON.stringify(cachee.corps));
+    cleCachee = cachee.corps.cle;
+    const pirate = await api('POST', `${base}/zones`, { nom: 'Secteur des corsaires', couleur: 'danger', secret: false, affichage_defaut: true, contour: [[-3, 6], [1, 8], [-3, 10], [-6, 8]] });
+    assert.equal(pirate.status, 201, JSON.stringify(pirate.corps));
+    clePirate = pirate.corps.cle;
+    // the public route Port-Sel — Vael is a pirate route; the seed's Port-Sel — Hesper stays non public
+    const lues = await api('GET', `${base}/blocs?de=-2,-2&a=9,9`);
+    const r = (lues.corps.routes as Any[]).find((x) => x.depuis.cle === 'port-sel' && x.vers.cle === 'vael');
+    assert.ok(r, 'route de départ');
+    const p = await api('PATCH', `${base}/routes/${r.id}`, { type_lien: 'Pirate', version: r.version });
+    assert.equal(p.status, 200, JSON.stringify(p.corps));
+  }, { timeout: 180000 });
+  after(async () => { await browser?.close(); srv?.stop(); });
+
+  for (const schema of ['dark', 'light'] as const) {
+    it(`${schema} : ouverture sans la zone « Par défaut » faux, « Toutes » la montre, « Aucune » cache les deux, la zone choisie reste`, async () => {
+      const { page, ctx } = await ouvre('Antor', schema, 1280);
+      await zone(page, clePirate).waitFor();
+      assert.ok((await vue(page)).includes(clePirate), 'la zone affichée par défaut est dessinée');
+      assert.ok(!(await vue(page)).includes(cleCachee), 'la zone à affichage_defaut faux ne l\'est pas');
+      assert.equal(await bouton(page, 'Par défaut').getAttribute('aria-checked'), 'true');
+      // the pirate zone is tinted red, the zone's own colour, not the one of the others
+      const teinte = await zone(page, clePirate).locator('polygon').first().evaluate((e: Element) => { const s = getComputedStyle(e); return { fill: s.fill, stroke: s.stroke }; });
+      assert.match(teinte.stroke, /^rgb\(2[0-9]{2}, 1[0-9]{2}, 1[0-9]{2}\)$|^rgb\(1[89][0-9], 5[0-9], 4[0-9]\)$/, `contour rouge : ${teinte.stroke}`);
+      assert.notEqual(teinte.fill, 'none');
+      await hors(page, `${schema}-1280-defaut`);
+
+      await bouton(page, 'Toutes').click();
+      await zone(page, cleCachee).waitFor();
+      assert.ok((await vue(page)).includes(cleCachee) && (await vue(page)).includes(clePirate));
+      assert.match(page.url(), /zones=toutes/);
+      const autre = await zone(page, cleCachee).locator('polygon').first().evaluate((e: Element) => getComputedStyle(e).stroke);
+      assert.notEqual(autre, teinte.stroke, 'deux couleurs, deux contours');
+      await hors(page, `${schema}-1280-toutes`);
+
+      await bouton(page, 'Aucune').click();
+      await page.waitForFunction(() => document.querySelectorAll('g[data-zone]').length === 0);
+      assert.ok(await page.locator('g.gx-route').count() >= 3, 'les routes restent');
+      await hors(page, `${schema}-1280-aucune`);
+
+      await ctx.close();
+    });
+  }
+
+  it('la zone choisie reste dessinée sous « Aucune » ; le vide ne sélectionne rien, le contour oui', async () => {
+    const { page, ctx } = await ouvre('Antor', 'dark', 1280, '?zones=toutes');
+    await zone(page, cleCachee).waitFor();
+    const boite = await zone(page, cleCachee).locator('polygon').first().boundingBox();
+    assert.ok(boite);
+    const panneau = page.getByRole('region', { name: 'Zone sélectionnée' });
+    // the empty inside: nothing selected, no form
+    await page.mouse.click(boite.x + boite.width / 2, boite.y + boite.height / 2);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    assert.equal(await panneau.count(), 0, 'aucune sélection au clic dans le vide');
+    assert.equal(await page.getByRole('button', { name: 'Enregistrer' }).count(), 0, 'aucun formulaire');
+    // the outline selects
+    const pc = await surContour(page, cleCachee);
+    await page.mouse.click(pc.x, pc.y);
+    await panneau.waitFor();
+    await panneau.getByText('Friche calme').first().waitFor();
+    await hors(page, 'contour-selectionne');
+    await bouton(page, 'Aucune').click();
+    await page.waitForFunction(() => document.querySelectorAll('g[data-zone]').length === 1);
+    assert.deepEqual(await vue(page), [cleCachee], 'seule la zone choisie reste sous « Aucune »');
+    await ctx.close();
+  });
+
+  it('la route non publique porte « MJ seul » et jamais « Privée » ; la légende nomme les quatre types ; trait de la route pirate', async () => {
+    const { page, ctx } = await ouvre('Antor', 'dark', 1280);
+    const privee = page.locator('g.gx-route.privee');
+    await privee.waitFor();
+    assert.equal(await privee.locator('text').filter({ hasText: 'MJ seul' }).count(), 1);
+    assert.equal(await page.getByText('Privée', { exact: true }).count(), 0);
+    assert.equal(await page.locator('g.gx-route text', { hasText: 'Privée' }).count(), 0);
+    const pirate = page.locator('g.gx-route[data-famille="pirate"] line').first();
+    const trait = await pirate.evaluate((e: Element) => { const s = getComputedStyle(e); return { dash: e.getAttribute('stroke-dasharray'), stroke: s.stroke }; });
+    assert.ok(trait.dash, 'la route pirate est tracée en tirets');
+    const publique = await page.locator('g.gx-route:not(.privee):not([data-famille="pirate"]) line').first().evaluate((e: Element) => getComputedStyle(e).stroke);
+    assert.notEqual(trait.stroke, publique, 'la route pirate est d\'une autre couleur que la publique');
+    const sombre = await privee.locator('line').first().getAttribute('stroke-dasharray');
+    assert.notEqual(sombre, trait.dash, 'la marque non publique n\'est pas le trait pirate');
+    const legende = page.locator('.gx-legende');
+    for (const t of ['Route · type public', 'Route · type privé', 'Route · type pirate', 'Route · autre type', 'MJ seul']) {
+      assert.equal(await legende.getByText(t, { exact: true }).count(), 1, t);
+    }
+    await ctx.close();
+    // a player: no « MJ seul » mark in the legend, no private route
+    const l = await ouvre('Léa', 'dark', 1280);
+    assert.equal(await l.page.locator('.gx-legende').getByText('MJ seul').count(), 0);
+    assert.equal(await l.page.getByText('MJ seul').count(), 0);
+    assert.equal(await l.page.getByText('Privée').count(), 0);
+    assert.equal(await l.page.locator('.gx-legende').getByText('Route · type pirate', { exact: true }).count(), 1);
+    await l.ctx.close();
+  });
+
+  it('le MJ décoche « Affichée à l\'ouverture de la carte » : la zone est cachée par défaut à la réouverture ; le joueur ne voit pas l\'interrupteur', async () => {
+    const { page, ctx } = await ouvre('Antor', 'dark', 1280);
+    await zone(page, clePirate).waitFor();
+    const pt = await surContour(page, clePirate);
+    await page.mouse.click(pt.x, pt.y);
+    const panneau = page.getByRole('region', { name: 'Zone sélectionnée' });
+    await panneau.waitFor();
+    await panneau.getByRole('button', { name: 'Modifier' }).click();
+    const sw = page.getByRole('switch', { name: 'Affichée à l’ouverture de la carte' });
+    await sw.waitFor();
+    assert.equal(await sw.getAttribute('aria-checked'), 'true', 'vrai par défaut');
+    await hors(page, 'formulaire-interrupteur');
+    await sw.click();
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await page.waitForFunction((k: string) => !document.querySelector(`g[data-zone="${k}"]`) || document.querySelector('[role=region][aria-label="Zone sélectionnée"]') !== null, clePirate);
+    await ctx.close();
+    const r = await ouvre('Antor', 'dark', 1280);
+    await r.page.locator('g[data-zone]').first().waitFor();
+    assert.ok(!(await vue(r.page)).includes(clePirate), 'cachée à la réouverture');
+    await bouton(r.page, 'Toutes').click();
+    await zone(r.page, clePirate).waitFor();
+    await r.ctx.close();
+    const l = await ouvre('Léa', 'dark', 1280, '?zones=toutes');
+    await l.page.locator('g.gx-zone').first().waitFor();
+    assert.equal(await l.page.getByRole('switch', { name: /Affichée à l/ }).count(), 0);
+    assert.equal(await l.page.getByRole('button', { name: 'Modifier' }).count(), 0);
+    await l.ctx.close();
+  });
+
+  for (const schema of ['dark', 'light'] as const) {
+    for (const largeur of [1280, 390]) {
+      it(`capture ${schema} ${largeur} px : la carte avec ses zones et ses routes`, async () => {
+        const { page, ctx } = await ouvre('Antor', schema, largeur, '?zones=toutes');
+        await page.locator('g.gx-zone').first().waitFor();
+        await hors(page, `carte-${schema}-${largeur}`);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'pas de défilement horizontal');
+        await ctx.close();
+      });
+    }
+  }
+});
