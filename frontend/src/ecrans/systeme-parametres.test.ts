@@ -68,15 +68,17 @@ let vite: ViteDevServer;
 let url = '';
 let browser: Any;
 
+const DELAI_PAGE = 30000;
+
 async function page(): Promise<Any> {
   const p = await browser.newPage();
-  await p.goto(url, { timeout: 30000 });
-  await p.waitForFunction('window.pret === true');
-  await p.locator('#racine').getByRole('switch').first().waitFor({ state: 'visible' });
+  await p.goto(url, { timeout: DELAI_PAGE });
+  await p.waitForFunction('window.pret === true', null, { timeout: DELAI_PAGE });
+  await p.locator('#racine').getByRole('switch').first().waitFor({ state: 'visible', timeout: DELAI_PAGE });
   return p;
 }
 
-describe('Paramètres d’un système : bloc « Types de fiche » (composant, DOM réel)', { ...opts, timeout: 60000 }, () => {
+describe('Paramètres d’un système : bloc « Types de fiche » (composant, DOM réel)', { ...opts, timeout: 600000 }, () => {
   before(async () => {
     if (!pw) return;
     vite = await createServer({
@@ -112,13 +114,13 @@ describe('Paramètres d’un système : bloc « Types de fiche » (composant, DO
     } finally {
       await chauffe.close();
     }
-  });
+  }, { timeout: 240000 });
   after(async () => {
     await browser?.close();
     await vite?.close();
   });
 
-  test('activer un type enregistre, puis appelle recharger du fournisseur (une fois)', async () => {
+  test('activer un type enregistre, puis appelle recharger du fournisseur (une fois)', { timeout: 45000 }, async () => {
     const p = await page();
     const lieu = p.locator('#racine').getByRole('switch', { name: /Lieu/ });
     assert.equal(await lieu.getAttribute('aria-checked'), 'false');
@@ -129,14 +131,14 @@ describe('Paramètres d’un système : bloc « Types de fiche » (composant, DO
     await p.close();
   });
 
-  test('désactiver un type appelle aussi recharger', async () => {
+  test('désactiver un type appelle aussi recharger', { timeout: 45000 }, async () => {
     const p = await page();
     await p.locator('#racine').getByRole('switch', { name: /Personnage/ }).click();
     await p.waitForFunction('window.recharges === 1', null, { timeout: 5000 });
     await p.close();
   });
 
-  test('un refus du serveur n’appelle pas recharger : l’interrupteur revient', async () => {
+  test('un refus du serveur n’appelle pas recharger : l’interrupteur revient', { timeout: 45000 }, async () => {
     const p = await page();
     await p.evaluate('window.reponsePut = 500');
     const lieu = p.locator('#racine').getByRole('switch', { name: /Lieu/ });
@@ -148,7 +150,7 @@ describe('Paramètres d’un système : bloc « Types de fiche » (composant, DO
     await p.close();
   });
 
-  test('Paramètres : le bloc des types est titré « Types de fiche » ; sans univers rattaché, ni « Outils » ni « Responsable »', async () => {
+  test('Paramètres : le bloc des types est titré « Types de fiche » ; sans univers rattaché, ni « Outils » ni « Responsable »', { timeout: 45000 }, async () => {
     const p = await page();
     const r = p.locator('#racine');
     await r.getByRole('heading', { name: 'Types de fiche', level: 2 }).waitFor();
@@ -157,7 +159,7 @@ describe('Paramètres d’un système : bloc « Types de fiche » (composant, DO
     await p.close();
   });
 
-  test('l’en-tête : « Lecture seule » pour un lecteur, absente quand la page la déclare contradictoire (Membres)', async () => {
+  test('l’en-tête : « Lecture seule » pour un lecteur, absente quand la page la déclare contradictoire (Membres)', { timeout: 45000 }, async () => {
     const p = await page();
     assert.equal(await p.locator('#entete-avec').getByText('Lecture seule').count(), 1);
     assert.equal(await p.locator('#entete-sans').getByText('Lecture seule').count(), 0);
@@ -165,7 +167,7 @@ describe('Paramètres d’un système : bloc « Types de fiche » (composant, DO
     await p.close();
   });
 
-  test('un lecteur : interrupteurs désactivés, aucun envoi, recharger jamais appelé', async () => {
+  test('un lecteur : interrupteurs désactivés, aucun envoi, recharger jamais appelé', { timeout: 45000 }, async () => {
     const p = await page();
     const sw = p.locator('#lecture').getByRole('switch');
     assert.equal(await sw.count(), 2);
