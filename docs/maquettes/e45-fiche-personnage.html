@@ -31,35 +31,83 @@
 @container fr (max-width:1100px){.grille{grid-template-columns:repeat(2,minmax(0,1fr))}.jets{width:260px}}
 @container fr (max-width:759px){.fiche{padding:var(--e-3)}.grille{grid-template-columns:1fr;overflow-y:auto}.onglets span{padding:0 var(--e-3)}.ent .stats{flex-basis:100%}.jets{left:var(--e-3);right:var(--e-3);width:auto}}
 .fr.haut{height:860px}.fr.fiche-ph{height:800px}
+/* Corrections 2026-12-11 (demande d'Éneria relue) : pas de bouton de dé (choix 12), colonnes de l'onglet Fiche (choix 9), santé en deux cases (14), Effort et charges en jetons (13, 15), bandeau par sorte de points (16). */
+.g3{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr) minmax(0,1.25fr);gap:var(--e-3);flex:1;min-height:0;overflow:hidden}
+.cl{display:flex;flex-direction:column;gap:var(--e-3);min-width:0}
+.at{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--e-2)}
+.at div{display:flex;flex-direction:column;align-items:center;gap:2px}
+.at .sc{width:48px;height:44px;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--bord-fort);border-radius:var(--rayon-item);font:600 var(--t-18) var(--police-titre);background:var(--surface-2)}
+.at .n{font-size:var(--t-12);color:var(--texte-2)}.at .md{font-size:var(--t-12);font-weight:600;padding:0 8px;border-radius:999px;background:var(--surface-3);border:1px solid var(--bord-fort)}
+.at .av{color:var(--mj);font-size:var(--t-12)}
+.cases{display:flex;gap:var(--e-2);flex-wrap:wrap}
+.case{min-width:64px;min-height:44px;padding:4px var(--e-2);border:1.5px solid var(--bord-fort);border-radius:var(--rayon-item);background:var(--surface-2);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.case b{font:600 var(--t-18) var(--police-titre)}.case small{font-size:var(--t-12);color:var(--texte-3)}
+.sante{display:flex;gap:var(--e-4)}.sante>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.sante .val{width:64px;height:48px;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--bord-fort);border-radius:var(--rayon-item);font:600 var(--t-22) var(--police-titre);background:var(--surface-2)}
+.sante .pm{display:flex;gap:4px}.sante .pm span{width:44px;height:32px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bord-champ);border-radius:var(--rayon-champ);background:var(--surface-2)}
+.sante .lib{font-size:var(--t-12);color:var(--texte-2)}
+.tap{text-decoration:underline dotted var(--texte-3);text-underline-offset:3px}
+.q{display:inline-flex;width:18px;height:18px;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--bord-fort);font-size:11px;color:var(--texte-3);margin-left:4px;vertical-align:1px}
+.niv{margin-top:var(--e-2);padding:var(--e-2);border-radius:var(--rayon-item);background:var(--surface-2);font-size:var(--t-12);color:var(--texte-2)}
+.niv .des{display:flex;gap:4px;align-items:center;margin:4px 0}.niv .des span.d{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--bord-champ);border-radius:6px;background:var(--surface);color:var(--texte);font-weight:600}
+.bandeau .bx{padding:2px 8px;border-radius:var(--rayon-item);background:var(--surface);border:1px solid var(--bord-fort)}.bandeau .bx b{color:var(--texte)}
+.bandeau .et{color:var(--texte-2)}.bandeau .et.ok{color:var(--texte)}
+.jt{display:inline-block;width:20px;height:20px;border-radius:50%;border:2px solid var(--table-bord);margin-right:4px;vertical-align:middle}.jt.jour{background:var(--table);border-color:var(--table)}.jt.scene{background:var(--table-bord);opacity:.6}.jt.plein{background:var(--table)}
+.acts{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.lnp{font-size:var(--t-12);color:var(--texte-2);padding:4px 0;border-bottom:1px solid var(--bord)}.lnp b{color:var(--texte);font-size:var(--t-13)}
+.rouge0{font-size:var(--t-12);color:var(--texte-3)}
+.jets .pied{display:flex;gap:var(--e-2);align-items:center;margin-top:var(--e-2)}
+@container fr (max-width:1100px){.g3{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);overflow-y:auto}.g3 .cl:last-child{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}.g3 .cl:last-child .bloc{flex:1 1 220px}}
+@container fr (max-width:759px){.g3{grid-template-columns:1fr}.g3 .cl:last-child{flex-direction:column}}
+.fr.f1{height:1000px}
 </style></head><body><script src="nav-icones.js"></script>
 
-<div class="leg"><h2>Jouer et monter de niveau : onglet « Fiche »<span class="id">E-45, P-50, P-51, P-53</span></h2><p>Le cadre objet : la barre du haut sans arbre, la page est le personnage et ses gestes. Niveau 3 disponible : bandeau collant avec les points par sorte ; compétences à « +1 · 4 pts » (valeur d’avant en jaune), « Psychisme » grisée avec sa raison. Le panneau des jets s’ouvre en touchant une compétence ; le dé est lisible sans survol (B-189). Le bouton « Menu du MJ » n’apparaît que si R-4 l’autorise.</p></div>
-<div class="fr haut"><header class="bar"><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span><svg class="ic s14 chev"><use href="#i-chevron-down"/></svg></span><span class="sep">/</span><span class="outil"><svg class="ic"><use href="#i-contact-round"/></svg><span>Personnages</span></span><span class="ariane"><svg class="ic s12"><use href="#i-chevron-right"/></svg><span class="loin">Tous les personnages</span><svg class="ic s12 loin"><use href="#i-chevron-right"/></svg><b>Marta Venn</b></span><span class="vide"></span><span class="cherche"><svg class="ic s14"><use href="#i-search"/></svg><span class="lbl">Ouvrir…</span><kbd>/</kbd></span><span class="mj"><svg class="ic s14"><use href="#i-lock-keyhole"/></svg><span class="lbl">Mode MJ</span></span><span class="bt ico ia" aria-label="Assistant"><svg class="ic"><use href="#i-sparkles"/></svg></span></header>
+<div class="leg"><h2>Jouer et monter de niveau : onglet « Fiche »<span class="id">E-45, P-50, P-51 · choix 9, 10, 12 à 16</span></h2><p>Le cadre objet : la barre du haut sans arbre, la page est le personnage et ses gestes. Onglet « Fiche » en trois colonnes (attributs et sauvegardes à gauche, colonne fine ; santé puis compétences au milieu ; combat, armes, pouvoirs psy et charges à droite). <b>Pas de bouton de dé</b> : on touche le nom d’une compétence ou d’une arme (souligné en pointillé), la case d’une sauvegarde ou de l’initiative. Le niveau 3 est en cours : le bandeau montre chaque sorte de points dans sa case et les étapes ; ce qui change est en jaune avec la valeur d’avant. Le bouton « Menu du MJ » n’apparaît que si R-4 l’autorise ; le format tablette suit la recommandation PJ-2 (à trancher).</p></div>
+<div class="fr haut f1"><header class="bar"><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span><svg class="ic s14 chev"><use href="#i-chevron-down"/></svg></span><span class="sep">/</span><span class="outil"><svg class="ic"><use href="#i-contact-round"/></svg><span>Personnages</span></span><span class="ariane"><svg class="ic s12"><use href="#i-chevron-right"/></svg><span class="loin">Tous les personnages</span><svg class="ic s12 loin"><use href="#i-chevron-right"/></svg><b>Marta Venn</b></span><span class="vide"></span><span class="cherche"><svg class="ic s14"><use href="#i-search"/></svg><span class="lbl">Ouvrir…</span><kbd>/</kbd></span><span class="mj"><svg class="ic s14"><use href="#i-lock-keyhole"/></svg><span class="lbl">Mode MJ</span></span><span class="bt ico ia" aria-label="Assistant"><svg class="ic"><use href="#i-sparkles"/></svg></span></header>
 <div class="corps"><div class="fiche">
-<div class="ent"><span class="portrait"></span><div><h1>Marta Venn</h1><div class="sous">Pilote · Expert psychique · niveau 2</div></div><span class="vide"></span><div class="stats"><span>XP <b>6 / 6</b></span><span>Crédits <b>1 240</b></span></div><span class="btn"><svg class="ic s14"><use href="#i-scroll-text"/></svg>Imprimer…</span><span class="btn mjb"><svg class="ic s14"><use href="#i-lock-keyhole"/></svg>Menu du MJ</span></div>
-<div class="bandeau"><b>Niveau 3 disponible</b><span class="pt">Compétences 4 pts</span><span class="pt">Talent 1</span><span class="pt">PV : lancer le dé</span><span class="vide"></span><span class="btn pri s">Monter de niveau</span></div>
+<div class="ent"><span class="portrait"></span><div><h1>Marta Venn</h1><div class="sous">Aventurière (Experte / Psychique partielle) · Pilote de ligne · niveau 3</div></div><span class="vide"></span><div class="stats"><span>XP <b>6</b> · encore 6 pour le niveau 4</span><span>Crédits <b style="border-bottom:1px solid var(--bord-champ);padding:0 4px">1 240</b></span></div><span class="btn"><svg class="ic s14"><use href="#i-scroll-text"/></svg>Imprimer…</span><span class="btn">Ouvrir un fichier…</span><span class="btn mjb"><svg class="ic s14"><use href="#i-lock-keyhole"/></svg>Menu du MJ</span></div>
+<div class="bandeau"><b>Niveau 3</b><span class="bx">Libres <b>2</b></span><span class="bx">Expert <b>1</b></span><span class="bx">Posés · Pilotage <b>0</b></span><span class="et ok">✓ PV</span><span class="et ok">✓ Talent</span><span class="et">Points</span><span class="vide"></span><span class="et">étapes sans ✓ à faire</span><span class="btn s">Annuler le passage au niveau 3</span></div>
 <div class="onglets"><span class="on">Fiche</span><span>Talents et classe</span><span>Pouvoirs psy</span><span>Équipement</span></div>
-<div class="grille">
-<div class="bloc"><h3>Attributs et jets de sauvegarde</h3><div class="attr"><div><b>14 <small>(+1)</small></b><span>Force</span></div><div><b>12 <small>(+0)</small></b><span>Dextérité</span></div><div><b>11 <small>(+0)</small></b><span>Constitution</span></div><div><b>10 <small>(+0)</small></b><span>Intelligence</span></div><div><b>9 <small>(+0)</small></b><span>Sagesse</span></div><div><b>7 <small>(−1)</small></b><span>Charisme</span></div></div>
-<div class="ln2" style="margin-top:var(--e-2)"><span class="nom">Physique</span><span class="val">13</span><span class="btn s">Jet</span></div><div class="ln2"><span class="nom">Évasion</span><span class="val">12</span><span class="btn s">Jet</span></div><div class="ln2"><span class="nom">Mental</span><span class="val">14</span><span class="btn s">Jet</span></div></div>
-<div class="bloc"><h3>Santé</h3><div class="pv"><span class="b">−</span><span>9 / 11</span><span class="b">+</span><span style="font-size:var(--t-13);color:var(--texte-3);font-weight:400">PV</span></div><div class="ln2" style="margin-top:var(--e-2)"><span class="nom">Tension système</span><span class="pv"><span class="b">−</span>1 / 11<span class="b">+</span></span></div><div class="rouge">À 0 PV : le personnage est mis hors de combat ; pas de jet de sauvegarde avant d’être soigné.</div></div>
-<div class="bloc"><h3>Compétences — 4 pts à placer</h3>
-<div class="ln2"><span class="nom">Discrétion</span><span class="val">0</span><span class="btn s">+1 · 1 pt</span></div>
-<div class="ln2"><span class="nom">Piratage</span><span class="val"><span class="av2">0 →</span> 1</span><span class="btn s">Annuler</span></div>
-<div class="ln2"><span class="nom">Pilotage</span><span class="val">1</span><span class="btn s">+1 · 3 pts</span></div>
-<div class="ln2 gris"><span class="nom">Psychisme <span class="raison">— niveau 3 réservé aux niveaux de classe 4</span></span><span class="val">1</span></div>
-<div class="ln2"><span class="nom">Tir</span><span class="val">1</span><span class="btn s">+1 · 3 pts</span></div></div>
-<div class="bloc"><h3>Combat et armes</h3><div class="ln2"><span class="nom">Initiative</span><span class="val">+1</span><span class="btn s">Jet</span></div><div class="ln2"><span class="nom">Pistolet laser</span><span class="val">+3</span><span class="btn s">Attaque</span></div><div class="ln2"><span class="nom">Couteau</span><span class="val">+2</span><span class="btn s">Attaque</span></div></div>
-<div class="bloc"><h3>Pouvoirs psy et Effort</h3><div class="ln2"><span class="nom">Effort</span><span><i class="jet p"></i><i class="jet p"></i><i class="jet eng"></i><i class="jet"></i></span></div><div class="ln2"><span class="btn s">Fin de scène</span><span class="btn s">Après une nuit</span></div></div>
-<div class="bloc"><h3>Charges</h3><div class="ln2"><span class="nom">Pack médical</span><span><i class="jet p"></i><i class="jet p"></i><i class="jet"></i></span></div><div class="ln2"><span class="nom">Cellule d’énergie</span><span><i class="jet p"></i><i class="jet"></i><i class="jet"></i></span></div></div>
-</div></div>
-<aside class="jets" aria-label="Derniers jets"><h3>Pilotage — jet</h3><div><span class="de">14</span><span class="de">6</span></div><div class="tot">20 <small style="font-size:var(--t-13);color:var(--texte-3);font-family:var(--police-texte)">vs 8 · réussi</small></div><div style="font-size:var(--t-13);color:var(--texte-2)">2d6 + Dextérité +0 + compétence 1 + Expert</div><div class="hist"><b>Derniers jets</b><br>Initiative 9 · Tir 11 · Physique 17</div></aside>
+<div class="g3">
+<div class="cl">
+<div class="bloc"><h3>Attributs</h3><div class="at">
+<div><span class="sc">10</span><span class="n">Force</span><span class="md">+0</span></div>
+<div><span class="sc">13</span><span class="n">Dextérité</span><span class="md">+0</span><span class="btn s" title="passer à 14 : 1 pt (libre) — le modificateur passe de +0 à +1">+1 · 1 pt</span></div>
+<div><span class="sc">12</span><span class="n">Constitution</span><span class="md">+0</span></div>
+<div><span class="sc">14</span><span class="n">Intelligence</span><span class="md">+1</span></div>
+<div><span class="sc">9</span><span class="n">Sagesse</span><span class="md">+0</span></div>
+<div><span class="sc">7</span><span class="n">Charisme</span><span class="md">−1</span></div>
+</div><div class="rouge0" style="margin-top:6px">Dextérité 13 → 14 : modificateur +0 → +1</div></div>
+<div class="bloc"><h3>Sauvegardes</h3><div class="cases"><span class="case"><b>13</b><small>Physique</small></span><span class="case"><b>12</b><small>Évasion</small></span><span class="case"><b>13</b><small>Mental</small></span></div></div>
 </div>
+<div class="cl">
+<div class="bloc"><h3>Santé</h3><div class="sante"><div><span class="lib">Points de vie</span><span class="val">15</span><span class="pm"><span>−</span><span>+</span></span><span class="lib">sur 18</span></div><div><span class="lib">Tension système</span><span class="val">1</span><span class="pm"><span>−</span><span>+</span></span><span class="lib">sur 12</span></div></div>
+<div class="niv"><b style="color:var(--texte)">PV du niveau 3 ✓</b><div class="des"><span class="d">5</span><span class="d">6</span><span class="d">6</span><span class="btn s">Lancer pour moi</span><span class="tap">saisir le maximum directement</span></div>5 + 6 + 6, CON +0 = 17 : pas plus que 17, le maximum gagne 1 → <b style="color:var(--texte)">18</b>.</div></div>
+<div class="bloc" style="flex:1"><h3>Compétences</h3>
+<div class="ln2"><span class="nom"><span class="tap">Connaissance</span><span class="q">?</span></span><span class="val">0</span><span class="btn s" title="passer au niveau 1 : 2 pts (1 Expert + 1 libre)">+1 · 2 pts</span></div>
+<div class="ln2"><span class="nom"><span class="tap">Discrétion</span><span class="q">?</span> <span class="raison">pas apprise</span></span><span class="val">—</span><span class="btn s" title="apprendre (niveau 0) : 1 pt (1 Expert)">+1 · 1 pt</span></div>
+<div class="ln2"><span class="nom"><span class="tap">Pilotage</span><span class="q">?</span></span><span class="val"><span class="av2">1 →</span> 2</span><span class="btn s">annuler</span></div>
+<div class="ln2"><span class="nom"><span class="tap">Télépathie</span><span class="q">?</span></span><span class="val">0</span><span class="btn s" title="passer au niveau 1 : 2 pts (2 libres)">+1 · 2 pts</span></div>
+<div class="ln2 gris"><span class="nom"><span class="tap">Tir</span><span class="q">?</span> <span class="raison">— le niveau 2 demande 3 pts, il en reste 2</span></span><span class="val">1</span></div>
+</div>
+</div>
+<div class="cl">
+<div class="bloc"><h3>Combat</h3><div class="cases"><span class="case" title="1d8 + 1"><b>+1</b><small>Initiative</small></span><span class="case"><b>14</b><small>Classe d’armure</small></span></div>
+<div class="ln2"><span class="nom"><span class="tap">Pistolet laser</span><span class="q">?</span></span><span class="raison">+2 · 1d6</span></div><div class="ln2"><span class="nom"><span class="tap">Couteau</span><span class="q">?</span></span><span class="raison">+1 · 1d4</span></div></div>
+<div class="bloc"><h3>Pouvoirs psy</h3><div class="lnp"><b>Télépathie 0</b> — percevoir les émotions de surface · <span class="tap">détail</span></div>
+<div style="margin-top:6px;font-size:var(--t-12);color:var(--texte-2)">Effort <span class="jt jour" title="engagé pour la journée"></span><span class="jt scene" title="engagé pour la scène"></span><span class="jt"></span> 1 libre</div>
+<div class="acts"><span class="btn s">+ scène</span><span class="btn s">+ jour</span><span class="btn s">Fin de scène</span><span class="btn s">Après une nuit</span></div></div>
+<div class="bloc"><h3>Charges</h3><div class="ln2"><span class="nom">Pack médical <span class="jt plein" title="disponible"></span><span class="jt plein" title="disponible"></span><span class="jt" title="utilisée"></span> <span class="raison">2 / 3</span></span></div>
+<div class="acts"><span class="btn s">utiliser</span><span class="btn s">recharger</span></div></div>
+</div>
+</div></div>
+<aside class="jets" aria-label="Derniers jets"><h3>Discrétion — jet</h3><div><span class="de">5</span><span class="de">4</span></div><div class="tot">9 <small style="font-size:var(--t-13);color:var(--texte-3);font-family:var(--police-texte)">contre 8 · réussi</small></div><div style="font-size:var(--t-13);color:var(--texte-2)">2d6 + Dextérité +0 + Discrétion 0</div><div class="pied"><span class="btn s">Relancer (Expert)</span><span class="vide" style="flex:1"></span><span class="btn s">réduire</span></div><div class="hist"><b>Derniers jets</b><br>Initiative 7 · Pistolet laser 14 / 4 · Physique ratée</div></aside>
+</div></div>
 
 <div class="leg"><h2>Équipement, refus et état « grisé avec sa raison »<span class="id">E-45, P-55</span></h2><p>Ajouter depuis le catalogue : payer (grisé avec le montant manquant) ou gratuit. Un joueur qui n’a pas le droit d’écrire (R-1) lit la même page : « Vous ne pouvez pas modifier ce personnage. » remplace les contrôles ; le menu du MJ est absent.</p></div>
 <div class="fr haut"><header class="bar"><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span><svg class="ic s14 chev"><use href="#i-chevron-down"/></svg></span><span class="sep">/</span><span class="outil"><svg class="ic"><use href="#i-contact-round"/></svg><span>Personnages</span></span><span class="ariane"><svg class="ic s12"><use href="#i-chevron-right"/></svg><b>Marta Venn</b></span><span class="vide"></span><span class="cherche"><svg class="ic s14"><use href="#i-search"/></svg><span class="lbl">Ouvrir…</span><kbd>/</kbd></span><span class="bt ico ia" aria-label="Assistant"><svg class="ic"><use href="#i-sparkles"/></svg></span></header>
 <div class="corps"><div class="fiche">
-<div class="ent"><span class="portrait"></span><div><h1>Marta Venn</h1><div class="sous">Pilote · Expert psychique · niveau 2</div></div><span class="vide"></span><div class="stats"><span>Crédits <b>1 240</b></span></div><span class="btn"><svg class="ic s14"><use href="#i-scroll-text"/></svg>Imprimer…</span></div>
+<div class="ent"><span class="portrait"></span><div><h1>Marta Venn</h1><div class="sous">Aventurière (Experte / Psychique partielle) · Pilote de ligne · niveau 2</div></div><span class="vide"></span><div class="stats"><span>Crédits <b>1 240</b></span></div><span class="btn"><svg class="ic s14"><use href="#i-scroll-text"/></svg>Imprimer…</span></div>
 <div class="bandeau" style="background:var(--surface);border-color:var(--bord-fort)"><span>Vous ne pouvez pas modifier ce personnage.</span></div>
 <div class="onglets"><span>Fiche</span><span>Talents et classe</span><span>Pouvoirs psy</span><span class="on">Équipement</span></div>
 <div class="grille" style="grid-template-columns:2fr 1fr">
@@ -75,12 +123,12 @@
 <div class="coule"><div class="tt"><b>Lampe de poche</b><span class="btn s">Ajouter · gratuit</span></div></div></div>
 </div></div></div></div>
 
-<div class="leg"><h2>Format tablette en portrait et téléphone<span class="id">B-189 · 834 px est la largeur de preuve, 390 px la réserve de B-173</span></h2><p>Une colonne par onglet, cibles de 44 px, le panneau des jets en feuille basse. Le téléphone n’est pas livré par cette epic : ce cadre ne fait que réserver sa place.</p></div>
+<div class="leg"><h2>Format tablette en portrait et téléphone<span class="id">B-189 (recommandation PJ-2, à trancher) · 834 px est la largeur de preuve, 390 px la réserve de B-173</span></h2><p>Une colonne par onglet, cibles de 44 px, le panneau des jets en feuille basse. Le téléphone n’est pas livré par cette epic : ce cadre ne fait que réserver sa place.</p></div>
 <div class="fr ph fiche-ph"><header class="bar"><span class="univ"><span class="sceau">M</span><span class="nom">Les Marches d’Ambre</span><svg class="ic s14 chev"><use href="#i-chevron-down"/></svg></span><span class="sep">/</span><span class="outil"><svg class="ic"><use href="#i-contact-round"/></svg><span>Personnages</span></span><span class="vide"></span><span class="bt ico ia" aria-label="Assistant"><svg class="ic"><use href="#i-sparkles"/></svg></span></header>
 <div class="corps"><div class="fiche">
 <div class="ent"><span class="portrait" style="width:44px;height:44px"></span><div><h1>Marta Venn</h1><div class="sous">Pilote · niveau 2</div></div></div>
-<div class="bandeau"><b>Niveau 3 disponible</b><span class="vide"></span><span class="btn pri s">Monter</span></div>
-<div class="onglets"><span class="on">Fiche</span><span>Talents</span><span>Psy</span><span>Matériel</span></div>
-<div class="grille"><div class="bloc"><h3>Santé</h3><div class="pv"><span class="b">−</span><span>9 / 11</span><span class="b">+</span></div></div><div class="bloc"><h3>Compétences</h3><div class="ln2"><span class="nom">Pilotage</span><span class="val">1</span><span class="btn s">+1 · 3 pts</span></div><div class="ln2"><span class="nom">Tir</span><span class="val">1</span><span class="btn s">+1 · 3 pts</span></div></div></div>
+<div class="bandeau"><b>Niveau 3 disponible</b><span class="vide"></span><span class="btn pri s">Passer au niveau 3</span></div>
+<div class="onglets"><span class="on">Fiche</span><span>Talents</span><span>Psy</span><span>Équipement</span></div>
+<div class="grille"><div class="bloc"><h3>Santé</h3><div class="sante"><div><span class="lib">Points de vie</span><span class="val">9</span><span class="pm"><span>−</span><span>+</span></span><span class="lib">sur 11</span></div><div><span class="lib">Tension système</span><span class="val">1</span><span class="pm"><span>−</span><span>+</span></span><span class="lib">sur 12</span></div></div></div><div class="bloc"><h3>Compétences</h3><div class="ln2"><span class="nom"><span class="tap">Pilotage</span></span><span class="val">1</span></div><div class="ln2"><span class="nom"><span class="tap">Tir</span></span><span class="val">1</span></div></div></div>
 </div></div></div>
 </body></html>
