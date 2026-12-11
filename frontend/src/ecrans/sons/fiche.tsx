@@ -627,9 +627,10 @@ export function FicheSon() {
       ) : !sys && ecrit && !son.propre && son.origine === 'systeme' ? (
         // The library part of a system's sound is the system's GMs': text, no field, no button, no disabled control.
         <Panneau titre="Partie du système">
+          <p className="son-note">Seuls les MJ du système la modifient.</p>
           <dl className="son-lecture">
             <dt>Ouvert aux joueurs</dt>
-            <dd>{son.visibilite === 'joueurs' ? 'Oui' : 'Non'}</dd>
+            <dd>{son.visibilite === 'joueurs' ? 'Oui' : 'Non (MJ seul)'}</dd>
             {son.etiquettesPropres.length > 0 && (
               <>
                 <dt>Étiquettes du système</dt>
@@ -643,7 +644,6 @@ export function FicheSon() {
               </>
             )}
           </dl>
-          <p className="son-note">Seuls les MJ du système la modifient.</p>
         </Panneau>
       ) : (
         (son.etiquettesPropres.length > 0 || son.notesHtml.trim() !== '') && (
