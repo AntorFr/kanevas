@@ -44,7 +44,10 @@ export function useAllumes(etat: EtatLecteur): ReadonlySet<string> {
   const [partants, setPartants] = useState<ReadonlySet<string>>(new Set());
   const precedents = useRef<Set<string>>(new Set());
   const minuteurs = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  // Ids that sounded at least once since they appeared: an entry only ever « interrompue » (failed start) fades out of nothing.
+  const aJoue = useRef(new Set<string>());
   useEffect(() => {
+    for (const e of etat.entrees) if (e.statut !== 'interrompue') aJoue.current.add(e.id);
     const maintenant = new Set(etat.entrees.map((e) => e.id));
     for (const id of maintenant) {
       const m = minuteurs.current.get(id);
@@ -60,6 +63,7 @@ export function useAllumes(etat: EtatLecteur): ReadonlySet<string> {
     }
     for (const id of precedents.current) {
       if (maintenant.has(id)) continue;
+      if (!aJoue.current.delete(id)) continue;
       setPartants((p) => new Set(p).add(id));
       minuteurs.current.set(
         id,
