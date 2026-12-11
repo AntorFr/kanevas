@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useCharge, useTitreAriane } from '../../../cadre-contexte';
 import type { UniversListe } from '../../../types';
 import { MapPin, Pencil, Move, Shapes } from 'lucide-react';
-import { Bouton, EtatVide, PanneauLateral, Pastille } from '../../../ui';
+import { Bouton, EtatVide, PageIntrouvable, PanneauLateral, Pastille } from '../../../ui';
 import type { PropsOutil } from '../../types';
 import CarteSysteme from './CarteSysteme';
 import { FournisseurEdition, useEdition } from './Edition';
@@ -27,16 +27,18 @@ import './galaxie.css';
  * this code is requested, so loading, error with « Réessayer » and « Page introuvable. » are the tool screen's own.
  * « Connexion perdue. » is the shared frame's banner alone. The counts are those of the answer, never of what is hidden.
  */
-export default function Systeme({ universId, cible, prealable, suffixeMode }: PropsOutil) {
+export default function Systeme({ universId, cible, astre, prealable, suffixeMode }: PropsOutil) {
+  // An address naming a body the system does not carry is the answer of an unknown system (B-119).
+  if (astre !== undefined && !(prealable as InterieurSysteme).astres.some((a) => a.cle === astre)) return <PageIntrouvable />;
   const base = `/api/univers/${universId}/outils/swn/galaxie/galaxies/${cible ?? ''}`;
   return (
     <FournisseurEdition initial={prealable as InterieurSysteme} base={base} suffixe={suffixeMode ?? ''}>
-      <Page universId={universId} cible={cible} base={base} suffixeMode={suffixeMode} />
+      <Page universId={universId} cible={cible} astre={astre} base={base} suffixeMode={suffixeMode} />
     </FournisseurEdition>
   );
 }
 
-function Page({ universId, cible, base, suffixeMode }: { universId: number; cible?: string; base: string; suffixeMode?: string }) {
+function Page({ universId, cible, astre, base, suffixeMode }: { universId: number; cible?: string; astre?: string; base: string; suffixeMode?: string }) {
   // The GM outside Player mode reads as a GM (the answer carries `peutEcrire` for him only); in Player mode he reads what a player reads.
   const { interieur: s, peutEcrire: mj, place } = useEdition();
   // The flag is the GM's own read (B-97): a player's answer never carries it, and a player never reaches a hidden system.
@@ -52,7 +54,7 @@ function Page({ universId, cible, base, suffixeMode }: { universId: number; cibl
   const elements = s.elements ?? [];
   const vide = s.astres.length === 0 && s.formations.length === 0 && elements.length === 0;
   // The selected body (a key of the answer): set by the canvas, a list row or the keyboard; the panel (next task) reads it.
-  const [selection, setSelection] = useState<string | null>(null);
+  const [selection, setSelection] = useState<string | null>(astre ?? null);
   const choisi = selection === null ? null : s.astres.find((a) => a.cle === selection) ?? null;
   const [selectionZone, setSelectionZone] = useState<string | null>(null);
   const zoneChoisie = selectionZone === null ? null : s.formations.find((f) => f.cle === selectionZone) ?? null;
