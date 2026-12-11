@@ -151,12 +151,15 @@ export function AjoutNom({ etiquette, bouton, desactive, onAjouter }: { etiquett
     <form
       className="bloc-ajout"
       noValidate
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setErreur(undefined);
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         void valider();
       }}
     >
-      <Champ etiquette={etiquette} value={saisie} maxLength={80} erreur={erreur} onChange={(e: { target: { value: string } }) => { setSaisie(e.target.value); setErreur(undefined); }} onBlur={() => setErreur(undefined)} />
+      <Champ etiquette={etiquette} value={saisie} maxLength={80} erreur={erreur} onChange={(e: { target: { value: string } }) => { setSaisie(e.target.value); setErreur(undefined); }} />
       <Bouton variante="principal" petit ecrit enCours={envoi} disabled={desactive} onClick={() => void valider()}>
         {bouton}
       </Bouton>
