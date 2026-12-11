@@ -15,6 +15,7 @@ import { ActionsLien } from './Liens';
 import MenuSysteme from './MenuSysteme';
 import { Recherche } from './Panneaux';
 import PanneauCorps from './PanneauCorps';
+import { adresseAstre } from './adresse-astre';
 import PanneauFormation from './PanneauFormation';
 import { DialogueAjouterAstre, DialogueAjouterZone, FormulaireDeplacer, FormulaireModifierAstre, FormulaireModifierZone } from './FormulairesEdition';
 import BoutonRetirer from './Retrait';
@@ -148,7 +149,7 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
             {choisi && mj && formulaire === 'deplacer' && <FormulaireDeplacer key={`d-${choisi.cle}`} astre={choisi} onFermer={fermerFormulaire} />}
             {choisi && mj && formulaire === 'modifier' && <FormulaireModifierAstre key={`m-${choisi.cle}`} astre={choisi} onFermer={fermerFormulaire} />}
             {choisi && !(mj && formulaire) && (
-              <PanneauCorps key={choisi.cle} astre={choisi} interieur={s} q={s.q} r={s.r} base={base} suffixe={suffixeMode ?? ''}
+              <PanneauCorps key={choisi.cle} astre={choisi} lien={adresseAstre(universId, cible ?? '', s.q, s.r, choisi.cle, window.location.origin)} interieur={s} q={s.q} r={s.r} base={base} suffixe={suffixeMode ?? ''}
                 actions={mj && (
                   <>
                     <Bouton variante="mj" ecrit icone={Move} data-ouvreur="deplacer" onClick={() => setFormulaire('deplacer')}>Déplacer</Bouton>
