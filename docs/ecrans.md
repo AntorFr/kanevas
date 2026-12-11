@@ -5832,3 +5832,83 @@ the « Retour à … » control. Reused as they are: the account menu's items, t
 ### Mockups
 
 `docs/maquettes/nav-menu.html` (the universe menu, GM and player; one column over the whole screen at 390 px), `nav-documents.html` (the documents frame with the tree — drawn with sheets under their type, which the build does not do: types only —, a tool's documents without the tree — the « Cartes » gallery —, and the object frame, not built), `nav-surface.html` (the galaxy with its pill, commands and legend; the annex panel — drawn inside carte-rendu's system panel, which the build does not do: E-43 opens from a « Fiche » button on the battle map and the maps of E-11 —; the battle map in « Préparer » with the « Fiche » button of the selection; the return; the quick opening over a surface; panels as bottom sheets at 390 px), `nav-telephone.html` (phone-only states: the tree as a drawer, a surface's commands folded into one menu). The iPad form is every mockup at 834 px.
+
+## Screen details for `kanevas-navigation-univers-annexe`
+
+Slice 4 of `kanevas-navigation-univers` (2026-12-11): the **annex panel** E-43 and the **return** to a surface, on the surfaces slice 3 put in the surface frame — the battle map (E-28, E-29) and the maps of E-11 (illustrated and graph). Needs B-166 (« beside » on a surface), B-167, B-168; journeys P-44 (whole) and P-47 (the return by a button, the view kept on rotation). Decisions: AD-navigation-univers-4, 5 and AD-annexe-1…6 (`ARCHITECTURE.md`, « Design of `kanevas-navigation-univers-annexe` »). Mockup: `docs/maquettes/annexe.html`, captures `docs/maquettes/captures-nav/annexe-<1280|834|390>-<sombre|clair>.png`.
+
+Out of this slice: the galaxy and the system map (slice 5: the quick opening beside and the return on them; no « Fiche » on their panels); any write from the panel. **No route, no migration**: the panel reads what E-9 reads.
+
+### The click selects, « Fiche » opens (B-167)
+
+On every surface of this slice and for every role, **a click (a touch) on an element selects it**; nothing opens. The selection of an element that has a readable sheet carries a **« Fiche »** button (`BookOpen`); an element without one has no « Fiche » and does what it does today. « Readable » is decided by the surface's own read, already under the guards (AD-navigation-univers-4): a token's `fiche_id`, an element's linked sheet (both `null` for a reader who cannot read the sheet), a pin's or a node's sheet (`lireCarte` returns only readable ones). The browser decides nothing more.
+
+| Surface | Where « Fiche » is | Replaces | Role |
+|---|---|---|---|
+| E-29 Play | the selection bar (floating, bottom centre: the token's or element's name, then « Fiche ») | its « Ouvrir la fiche » | every role that reaches E-29 (GM, GM in Player mode, player, table account) |
+| E-29 Play | the « Pions » list's menu of a token | its « Ouvrir la fiche » | GM (the list is his alone) |
+| E-28 Editor | « Propriétés » → « Fiche liée », beside « Lier une fiche… » and « Délier » | its « Ouvrir la fiche » link | GM |
+| E-11 Map (illustrated: a pin; graph: a node) | the selection bar (floating, bottom centre: title · type, « Fiche », then for the GM outside Player mode « Retirer de la carte ») | the GM's « Ouvrir la fiche » of today's selection panel; the player's touch, which navigated to E-9 | every role |
+
+On E-11, a player's pin and node become **selectable** (a `button` with `aria-pressed`, the GM's selection outline; no drag: dragging stays the GM's); a click on the empty map or `Escape` clears the selection, as for the GM today. Below 760 px the selection bar spans the width (12 px margins, safe area), the title truncated with « … ».
+
+The other ways from a surface to a whole sheet stay **links to E-9** that leave through `ouvrirFiche` (AD-annexe-4), so the return works from them too: E-11's « Sur la carte » and « Liens » tabs, its attached sheet (« Propriétés »); E-9's own links are not touched.
+
+### E-43 Annex panel
+
+**Opened by** « Fiche » (above) or by a sheet chosen in the quick opening E-44 **on a surface** (the surface frame's `ouvrir`, AD-ouverture-3: a sheet beside, a tool or a function navigates). One panel per surface frame: opening another sheet replaces the one shown (its stack starts again).
+
+**Where.** Floating at the right, **360 px**, from under the pill row to 12 px above the bottom (or above the sounds' bar), over the tool's own right panel (« Pions · Calques », « Bibliothèque · Calques · Propriétés », E-11's tabs), which it covers while open and finds as it left it on close. Below 760 px: a **bottom sheet** (the surface frame's, 46 % of the height, its own scroll, `env(safe-area-inset-bottom)`), over the tool's sheet; the selection bar sits above it. The surface does not move, is not refitted and keeps its selection.
+
+**Head** (one row): the **back arrow** (`ArrowLeft`, `aria-label` « Retour à la fiche précédente »; present only when the panel's stack holds more than one sheet), `BookOpen`, the sheet's **title** (truncated with « … », its tooltip), **close** (`X`, `aria-label` « Fermer »).
+**Body** (scrolls): the type (icon and label, E-9's badge), the title as E-9's heading, then **the sections the reader may read, rendered as E-9 renders them** (the server's `html`: links resolved, `:::mj` blocks present only for the GM outside Player mode, marked as on E-9; a section the players do not read carries E-9's « MJ seul » mark for the GM). Not in the panel: E-9's header actions, its illustration, « Contient », « Mentionnée dans », the tools' blocks, files — everything stays one press away, on the whole sheet.
+**Foot**: **« Ouvrir la fiche »** (`ArrowUpRight`, primary), which leaves for E-9 through `ouvrirFiche` (the return, below).
+
+**Links inside the body.** A link to a sheet of the same universe (`[[…]]` rendered by the server, its readable or numeric address) opens that sheet **in the panel**, pushed on the panel's stack (in memory, never the address, cleared on close); the back arrow pops it. A link to another address of Kanevas (a tool, a map) leaves the surface through `ouvrirFiche`'s sibling `quitterSurface` (the return works). An external link (`http`, `https`, `mailto`) opens in a new tab (`target="_blank"`, `rel="noopener"`).
+
+**Keyboard and focus.** Opening moves the focus to the panel's title (`tabindex="-1"`); `Escape` closes the panel (before it clears the selection) and gives the focus back to « Fiche » (or to the surface when E-44 opened it); the panel is a `complementary` region named « Fiche : <title> », not a modal: the surface stays reachable. Under `pointer: coarse` the head's buttons are 44 px.
+
+**States** (the cadrage's line for E-43, detailed):
+- *loading*: the head shows a skeleton title, the body three skeleton lines (`--squelette`); the back arrow and close stay usable.
+- *error* (5xx, timeout): « Impossible de charger la fiche. » and « Réessayer » (reloads the same sheet); the head's title is « Fiche ».
+- *lost connection*: the sheet already shown stays; the frame's banner under the pill says it; a link pressed meanwhile shows the error state with « Réessayer ».
+- *denied / unknown* (deleted, now hidden, never readable, another universe: one answer): « Introuvable. » alone, title « Fiche »; no count, no hint. The back arrow still pops to the previous sheet.
+- *long content*: the body scrolls; the head and the foot stay.
+- *Player mode toggled while open*: the sheet is read again in the new mode (GM blocks appear or vanish).
+
+**Roles**: GM outside Player mode: the sheet with its GM blocks; GM in Player mode, player, table account: exactly what E-9 shows them (no GM block). A reader with no role never reaches a surface (« Page introuvable. »).
+
+### The return (B-168, AD-navigation-univers-5)
+
+« Ouvrir la fiche » (and every other way out listed above) records **the view's state** of the surface in the current history entry, then opens E-9 in a new entry that carries `retour: {adresse, libelle}`. On that entry the documents frame's top bar shows **« Retour à <libellé> »** (`ArrowLeft`, accent, before the search button), with the labels « la battle map » (E-28, E-29) and « la carte » (E-11). It brings back the surface **in the state it was left**:
+
+| Surface | Kept (never content) | Not kept |
+|---|---|---|
+| E-28 | camera (centre, zoom), selected elements' ids, the side panel's open state and tab, the tools column's tool | E-43 (closed), undo stack (the editor's own, as today after leaving) |
+| E-29 | camera (centre, zoom; « Suivre le MJ » keeps its own rule), selected token or element id, the side panel's open state and tab | E-43 (closed) |
+| E-11 | selected pin or node id, the panel's open state and tab | E-43 (closed) |
+
+The mode is the address (E-28 / E-29, `?mode=joueur`). The browser's back does the same as the control; **a reload** of the sheet or of the surface keeps it (a `sessionStorage` copy keyed by the history entry). On return the surface **reads again under the guards**: a selected id that is gone or no longer readable is dropped silently; a map hidden meanwhile answers « Page introuvable. » (or E-11's hidden-map page for the GM in Player mode), and the saved state is not used.
+
+The control exists **only on the entry opened from the surface**: a link followed on E-9 opens an entry without it (the browser's back still walks back). Opened in a new tab (middle click on « Ouvrir la fiche »): no control. Below 760 px the control takes the tool name's place in the bar and reads « Retour » (`aria-label` « Retour à la battle map »), so the search stays; from 760 px it keeps its label and the breadcrumb gives way first. The iPad app has no swipe-back: the control is the way (P-47).
+
+**Rotation** (P-47): turning the device does not remount the surface (slice 3), the view's state is kept as it is; nothing is saved for it.
+
+### Matrix
+
+| Screen | Role | Click on an element | « Fiche » | E-43 shows | Return |
+|---|---|---|---|---|---|
+| E-28 | GM | selects (today) | in « Propriétés » when the element has a linked sheet | sheet with GM blocks | « Retour à la battle map », the editor's view |
+| E-29 | GM | selects | in the selection bar and the « Pions » menu, when readable | sheet with GM blocks | « Retour à la battle map » |
+| E-29 | GM in Player mode, player, table account | selects | in the selection bar, when readable | no GM block | « Retour à la battle map » |
+| E-11 | GM outside Player mode | selects (today) | in the selection bar | sheet with GM blocks | « Retour à la carte » |
+| E-11 | GM in Player mode, player, table account | **selects** (was: opens the sheet) | in the selection bar | no GM block | « Retour à la carte » |
+| any surface | any role | — | — | E-44's sheet, as above for the role | as above |
+
+### Components
+
+Judged by the design-system guardian (below, once reported): the panel E-43, its head with the back arrow, the skeleton, the selection bar with « Fiche » on E-11 for every role, the « Retour à … » control of the documents bar.
+
+### Mockup and this text
+
+`docs/maquettes/annexe.html`: (1) E-29, a token selected, « Fiche » in the bar; (2) E-43 open over « Pions · Calques »; (3) a link followed inside the panel, the back arrow; (4) the loading, error and « Introuvable. » states side by side (one at a time in the build); (5) Léa on an E-11 map, a pin selected; (6) the whole sheet with « Retour à la battle map »; (7) 390 px, E-43 as a bottom sheet. Where they differ, **this text holds**: the mockup draws E-29's selection bar with the token's name only (the build keeps today's bar content plus « Fiche ») and does not draw E-28.
