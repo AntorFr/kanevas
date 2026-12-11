@@ -3,7 +3,7 @@
 Inventory of the screen files of `src/e2e/` that no other lot names (lots 1 to 6 take the prefixes `vaisseaux-`, `format-`, `fondations-`, `mediatheque-`, `images-`, `illustration-`, `illustrations-`, `taille-`, `fichiers-`, `galaxie-`, `cartes-`, `carte-`, `graphe-`, `relier-`, `relation-`, `relations-`, `bloc-`, `liees-`, `liens-`, `outils-`, `systemes-`, `reglages-`, `pieces-`, `tenir-`, `types-`, `natures-`, `sous-`, `sections-`, `markdown-`, `alias-`, `recherche-`, `import-`, `jeton-`, `secrets-`, `acces-`, `oidc-`, `connexion-`, `route-`, `membres-`, `demarrage-`, `harnais*`, `wasm-`, `diagnostic-`, `preuve-`, `creer-`, `healthz*`, `aventure-`, `aventures-`, `suivi-`, `besoins-`, `comptes-`, `revue-`, `recours-`, `plafond-`, `proposition-`, `rattrapage-`, `reprise-`, `verif-`, `premiere-`). Form and classes: [README](README.md).
 The doors written by this lot are in `src/routes/*-lot-ecrans.test.ts` (the shared world they build is `src/routes/monde-lot-ecrans.ts`, not a test file); the others were already there. `src/e2e/monde-aide.test.ts` holds no test (a shared world for `monde-besoin-ecran`); it is listed here for the record and left as it is.
 
-**State of the lot.** 518 tests listed: 407 `affichage`, 64 `effet`, 47 `les deux`..
+**State of the lot.** 514 tests listed: 405 `affichage`, 64 `effet`, 45 `les deux`..
 - Decision `retiré`: the test is no more in `src/e2e/`; its door is green (replayed). These tests opened no browser (they read the API of a real server) and run now on the app in-process, same literals; the whole files `monde-besoin-api` and `monde-mode-joueur` went that way.
 - Decision `allégé`: the effect expectations (a state read back through the API after a gesture, a status, a count, a reload only there to read a datum) went to the door; the screen keeps what is displayed and the visible result of the gesture. A test renamed by the lightening is listed under its new title.
 - Decision `gardé` on a `les deux` line: its body was scanned, the effect it checks is read on the page (a message, a list, a state shown) and the API only seeds the world; the door named is the one that proves the same effect without a browser.
@@ -14,10 +14,6 @@ The doors written by this lot are in `src/routes/*-lot-ecrans.test.ts` (the shar
 
 | File | Test (`describe > test`) | Class | Door | Decision |
 | --- | --- | --- | --- | --- |
-| `src/e2e/administration-tags-sons.test.ts` | `E-5 panneau « Tags de sons » (E-37) > une session non administrateur lit « Page introuvable. » et ne voit pas le panneau` | affichage | — | gardé |
-| `src/e2e/administration-tags-sons.test.ts` | `E-5 panneau « Tags de sons » (E-37) > ajoute et renomme une valeur et une catégorie ; un nom pris est dit sous le champ` | les deux | `src/services/sons-admin.test.ts` : `noms : doublon à la casse près refusé, même nom dans une autre catégorie accepté, longueurs 1 à 40` | gardé — the rows read back through the API only prove the visible result of each gesture |
-| `src/e2e/administration-tags-sons.test.ts` | `E-5 panneau « Tags de sons » (E-37) > retrait : le compte est montré, un compte qui a bougé est redemandé sans retirer` | les deux | `src/services/sons-admin.test.ts` : `compte changé : refus compte_change avec le nouveau compte, rien retiré (valeur et catégorie)` | gardé — the window and the absence of a DELETE are display |
-| `src/e2e/administration-tags-sons.test.ts` | `E-5 panneau « Tags de sons » (E-37) > retrait d’une valeur que personne ne porte : « Aucun son ne la porte. »` | affichage | — | gardé |
 | `src/e2e/accueil-cartes-largeur.test.ts` | `E-1 à 1440 px : cartes de ~325 px et nom du système entier` | affichage | — | gardé |
 | `src/e2e/accueil-cartes-largeur.test.ts` | `E-1 à 390 px : le nom du système retourne à la ligne sans déborder` | affichage | — | gardé |
 | `src/e2e/accueil-refonte.test.ts` | `E-2 une création réussie donne un seul toast « « <nom> » créé » et mène à E-3` | affichage | — | gardé |
