@@ -68,7 +68,7 @@ interface Props {
   onSelectionElement?: (cle: string | null) => void;
   /** The selected formation (a key of `interieur.formations`) and its setter: a click on the empty sky over a ring or a cloud chooses it (B-119). */
   selectionZone?: string | null;
-  onSelectionZone?: (cle: string) => void;
+  onSelectionZone?: (cle: string | null) => void;
   /** What floats over the map inside its container (panel, forms, dialogs): it follows the container into full screen (AD-pleinecran-2). */
   children?: ReactNode;
   /** Escape reached the container with no dialog open: true when the screen closed something (a panel, a form), so the page stays in full screen. */
@@ -722,7 +722,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     }
     if (pointeurs.current.size === 0 && !geste.current.bouge && e.type === 'pointerup' && !(e.target as HTMLElement).closest('button')) {
       const zone = plan ? formationAuPoint(dispo?.zones ?? [], versMonde(e), plan) : null;
-      if (zone && onSelectionZone) onSelectionZone(zone.cle); else onSelection(null);
+      if (zone && onSelectionZone) onSelectionZone(zone.cle); else { onSelection(null); onSelectionZone?.(null); }
     }
     if (pointeurs.current.size < 2) geste.current.dist = 0;
   };

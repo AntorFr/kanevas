@@ -60,7 +60,7 @@ function Page({ universId, cible, base, suffixeMode }: { universId: number; cibl
   const [selectionElement, setSelectionElement] = useState<string | null>(null);
   const elementChoisi = selectionElement === null ? null : elements.find((e) => e.cle === selectionElement) ?? null;
   const choisirCorps = (cle: string | null) => { setSelection(cle); setSelectionElement(null); setFormulaire(null); if (cle !== null) setSelectionZone(null); };
-  const choisirZone = (cle: string) => { setSelectionZone(cle); setSelection(null); setSelectionElement(null); setFormulaire(null); };
+  const choisirZone = (cle: string | null) => { setSelectionZone(cle); if (cle !== null) { setSelection(null); setSelectionElement(null); } setFormulaire(null); };
   const choisirElement = (cle: string | null) => { setSelectionElement(cle); setSelection(null); setFormulaire(null); if (cle !== null) setSelectionZone(null); };
   // The form that replaces the panel (« Déplacer », « Modifier… ») and the dialog of « Ajouter » on show; a change of selection closes the form.
   const [formulaire, setFormulaire] = useState<'deplacer' | 'modifier' | 'poser' | null>(null);
