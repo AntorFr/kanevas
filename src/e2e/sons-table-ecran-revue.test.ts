@@ -241,7 +241,7 @@ test('E-35 : « Démarrage… » — aria-busy tant que le son n’est pas enten
   await antor.getByText('Démarrage…').waitFor();
   assert.equal(await bouton(antor, 'Brisette').getAttribute('aria-busy'), 'true');
   await bouton(antor, 'Brisette').click();
-  await new Promise((r) => setTimeout(r, 500));
+  await antor.evaluate(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`); // the click is handled, a frame has been drawn
   assert.equal(demandes, avant + 1, 'le second clic n’a lancé aucune lecture');
   await antor.screenshot({ path: '/tmp/rev-table-demarrage.png' });
   relacher();
