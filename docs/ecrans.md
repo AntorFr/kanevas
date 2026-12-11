@@ -1908,7 +1908,7 @@ At the top: title (GM: « Renommer » — an inline field, 1 to 80 characters, �
 *Illustrated map.* The frame shows the background image at its aspect ratio (neutral 16/10 without a background, AD-70);
 each **token** is a circle with the first letter of its sheet's title, with the title underneath
 (24 characters, then « … »). Its clickable area is at least 44 px. A token is present only if its
-sheet is readable by the reader (AD-38). **Player**: touching a token opens the sheet (E-9); nothing else.
+sheet is readable by the reader (AD-38). **Player**: touching a token opens the sheet (E-9); nothing else. *(`kanevas-navigation-univers`, B-167: touching a token **selects** it — the same highlight, the title and a « Fiche » button below the frame —, and « Fiche » opens the sheet in the annex panel E-43; for the GM, the selection panel's « Ouvrir la fiche » becomes « Fiche », « Retirer de la carte » unchanged; the same for a node of the graph.)*
 **GM (GM mode)**: a click **selects** the token, highlights it (amber ring, the GM colour) and opens, below the frame, an amber-bordered GM panel « Maître
 Aldric · Personnage » with « Ouvrir la fiche » and « Retirer de la carte » (this button requires the same confirmation as the « Sur la carte » list: nothing is removed on first click); a token is **moved** by
 dragging, or with the keyboard (selected token: arrows, 1%, with Shift 5%; the « Flèches : déplacer de 1 % (Maj : 5 %) » help is displayed below the frame); position is saved on
@@ -5781,7 +5781,7 @@ instance block · the account → right, account block · the selector → « Ch
 |---|---|---|---|
 | **E-42 Universe menu** | the universe's name, on every screen of a universe (bar or pill) | the tools (left), the rare functions and the account (right); closes on Escape, on a click outside, on a choice | P-43, P-47, P-48 |
 | **E-43 Annex panel** | the « Fiche » button of a selected element of a surface that has a readable sheet (a battle map's token, a pin of a map of E-11), in every mode — a click only selects (B-167); a sheet chosen in E-44 on a surface (the galaxy and the system map included) | the sheet in read form (E-9's, same guards, GM blocks only for the GM), links navigating inside, a back arrow, « Ouvrir la fiche », close | P-44 |
-| **E-44 Quick opening** | `/` outside a field; the bar's or pill's search button (the bar's search field is that button) | one field; tools by name, sheets by title / alias / section; keyboard (arrows, Enter, Escape) and touch; a last line to E-17 | P-45 |
+| **E-44 Quick opening** | `/` outside a field; the bar's or pill's search button (the bar's search field is that button) | one field; tools by name, the functions of the menu's right column the account reaches (B-166), sheets by title / alias / section; keyboard (arrows, Enter, Escape) and touch; a last line to E-17 | P-45 |
 
 The frames themselves are not screens (no address, no state of their own): they are drawn once (`nav-*.html`), and each existing screen keeps its own states.
 
@@ -5792,16 +5792,16 @@ The frames themselves are not screens (no address, no state of their own): they 
 truncated with « … » and a tooltip, 100 universes scroll in their own list.
 **E-43** — *empty*: n/a (opens on a sheet) · *loading*: skeleton of the title · *error*: « Impossible de charger la fiche. » + « Réessayer » · *lost connection*: the sheet already shown stays, the banner · *denied / unknown*: « Introuvable. » ·
 *long content*: scrolls in the panel.
-**E-44** — *empty*: the tools only · *loading*: tools instantly, a thin indicator for sheets · *no result*: « Aucun résultat. » + the full-search line · *error*: the tools still listed, « La recherche a échoué. » · *denied*: a sheet the reader cannot read is never listed ·
+**E-44** — *empty*: the tools and functions only · *loading*: tools and functions instantly, a thin indicator for sheets · *no result*: « Aucun résultat. » + the full-search line · *error*: the tools and functions still listed, « La recherche a échoué. » · *denied*: a sheet the reader cannot read is never listed ·
 *long content*: titles truncated with « … ».
 
 ### Matrix
 
 | Role | E-42 | E-43 | E-44 | Pill / bar |
 |---|---|---|---|---|
-| GM | tools and functions of its role | sheet with its GM blocks (outside Player mode) | tools and sheets | Mode toggle shown |
+| GM | tools and functions of its role | sheet with its GM blocks (outside Player mode) | tools, functions of its role and sheets | Mode toggle shown |
 | GM in Player mode | exactly a player's | as a player | as a player | toggle shown |
-| Player | the tools she may use; « Changer d'univers », account | readable sheets, no GM block | readable | no toggle |
+| Player | the tools she may use; « Changer d'univers », account | readable sheets, no GM block | her tools, her functions, readable sheets | no toggle |
 | Instance admin with no role in the universe | the **outside** frame, as today, on every universe address (the old `?type=mj` / `?type=outils` ones included): the universe's own screens (tools, « Paramètres », « Membres ») answer « Page introuvable. » to it, as today; the admin manages members from E-5, never through a universe address | — | — | — |
 | Instance admin and member | the instance block in addition | as its role | as its role | as its role |
 
