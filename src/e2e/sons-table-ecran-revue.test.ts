@@ -69,11 +69,13 @@ const bouton = (page: Any, nom: string) => page.getByRole('button', { name: rxEx
 const appuye = (page: Any, nom: string) => bouton(page, nom).getAttribute('aria-pressed');
 const nbAllumes = (page: Any) => page.evaluate(`document.querySelectorAll('.entree-son-bouton[aria-pressed="true"]').length`);
 const allume = (page: Any, t: string) => page.evaluate(`[...document.querySelectorAll('.entree-son-bouton')].find((b) => b.textContent.includes(${JSON.stringify(t)}))?.getAttribute('aria-pressed') === 'true'`);
+// The step between two reads of a condition (a poll that ends on the visible result, never a wait for a duration).
+const intervalle = () => new Promise<void>((r) => setTimeout(r, 100));
 const jusqua = async (cond: () => Promise<boolean>, ms = 8000) => {
   const fin = Date.now() + ms;
   while (Date.now() < fin) {
     if (await cond()) return;
-    await new Promise((r) => setTimeout(r, 100));
+    await intervalle();
   }
   assert.fail(`condition non atteinte en ${ms} ms : ${cond}`);
 };
