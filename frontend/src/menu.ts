@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 
 import type { EntreeOutil } from './outils/types';
-import { outilClient } from './outils/registre';
 import type { Role, SystemeComplet } from './types';
 import { iconeDeNom, type TypeVue } from './types-contexte';
 
@@ -147,11 +146,15 @@ export interface EntreesMenu {
   entrees: EntreeOutil[];
   /** True when a registered screen answers the address. */
   enregistre: (url: string) => boolean;
+  /**
+   * What the client knows of a tool (`outilClient`): its icon, and `ligne` when a menu line absorbs it; `undefined` for a tool it does not know.
+   * Given, never imported: the sheet, settings and system pages read this file and must not reach the tools' registry (AD-touches-9).
+   */
+  client: (cle: string) => { icone: LucideIcon; ligne?: string } | undefined;
 }
 
 /** A tool entry as a line: only when the client knows the tool and no menu line absorbs it (`ligne`). */
-function ligneDOutil(e: EntreeOutil, bloc: BlocLigne): Ligne | null {
-  const client = outilClient(e.cle);
+function ligneDOutil(e: EntreeOutil, bloc: BlocLigne, client: ReturnType<EntreesMenu['client']>): Ligne | null {
   if (!client || client.ligne) return null;
   return {
     cle: e.cle,
@@ -168,13 +171,13 @@ function ligneDOutil(e: EntreeOutil, bloc: BlocLigne): Ligne | null {
  * The blocks of the universe menu, left column then right (E-42, AD-menu-3): pure, every line filtered by today's conditions
  * (role, Player mode, group, registered screen). A block with no line is absent. Right-column lines carry no sentence.
  */
-export function lignesMenu({ ref, role, mode, groupes, entrees, enregistre }: EntreesMenu): { gauche: BlocMenu[]; droite: BlocMenu[] } {
+export function lignesMenu({ ref, role, mode, groupes, entrees, enregistre, client }: EntreesMenu): { gauche: BlocMenu[]; droite: BlocMenu[] } {
   if (role === undefined) return { gauche: [], droite: [] };
   const visible = (l: Ligne) =>
     enregistre(l.chemin(ref)) && (!l.groupe || groupes.includes(l.groupe)) && (!l.role || l.role === role) && !(l.horsModeJoueur && mode === 'joueur');
   const fixes = (bloc: BlocLigne) => LIGNES_UNIVERS.filter((l) => l.bloc === bloc && visible(l));
   const outils = (groupe: EntreeOutil['groupe'], bloc: BlocLigne) =>
-    entrees.filter((e) => e.groupe === groupe).flatMap((e) => ligneDOutil(e, bloc) ?? []).filter(visible);
+    entrees.filter((e) => e.groupe === groupe).flatMap((e) => ligneDOutil(e, bloc, client(e.cle)) ?? []).filter(visible);
   const sansPhrase = (ls: Ligne[]) => ls.map((l) => ({ ...l, phrase: undefined }));
 
   const gaucheUnivers = [...fixes('outils-univers'), ...outils('univers', 'outils-univers')];
