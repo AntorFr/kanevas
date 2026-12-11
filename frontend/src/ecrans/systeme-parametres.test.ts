@@ -70,8 +70,9 @@ let browser: Any;
 
 async function page(): Promise<Any> {
   const p = await browser.newPage();
-  await p.goto(url, { timeout: 15000 });
+  await p.goto(url, { timeout: 30000 });
   await p.waitForFunction('window.pret === true');
+  await p.locator('#racine').getByRole('switch').first().waitFor({ state: 'visible' });
   return p;
 }
 
@@ -102,6 +103,15 @@ describe('Paramètres d’un système : bloc « Types de fiche » (composant, DO
     await vite.listen();
     url = `http://127.0.0.1:${(vite.httpServer!.address() as { port: number }).port}/essai.html`;
     browser = await pw.chromium.launch({ args: ['--no-sandbox'] });
+    // Warm-up: let Vite optimise its dependencies and transform the modules before the first test.
+    const chauffe = await browser.newPage();
+    try {
+      await chauffe.goto(url, { timeout: 60000 });
+      await chauffe.waitForFunction('window.pret === true', null, { timeout: 60000 });
+      await chauffe.locator('#racine').getByRole('switch').first().waitFor({ state: 'visible', timeout: 60000 });
+    } finally {
+      await chauffe.close();
+    }
   });
   after(async () => {
     await browser?.close();
@@ -114,7 +124,7 @@ describe('Paramètres d’un système : bloc « Types de fiche » (composant, DO
     assert.equal(await lieu.getAttribute('aria-checked'), 'false');
     await lieu.click();
     await p.waitForFunction('window.puts.length === 1');
-    await p.waitForFunction('window.recharges === 1', null, { timeout: 5000 });
+    await p.waitForFunction('window.recharges === 1', null, { timeout: 30000 });
     assert.deepEqual(await p.evaluate('window.puts'), ['/api/systemes/7/types/lieu']);
     await p.close();
   });
