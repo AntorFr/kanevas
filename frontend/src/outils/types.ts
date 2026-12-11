@@ -16,6 +16,8 @@ export interface EntreeOutil {
   cle: string;
   libelle: string;
   icone: string;
+  phrase: string;
+  groupe: 'univers' | 'systeme' | 'fonction';
   chemin: string;
 }
 

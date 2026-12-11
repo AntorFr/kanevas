@@ -19,7 +19,7 @@ export const essaiG: DeclarationGenerateur = {
   visibiliteParDefaut: { mj: true, joueur: true }, usages: [{ nom: 'concevoir', mjSeul: true }],
   reglages: { marge: { libelle: "Marge d'essai", niveau: 'univers',
     forme: { type: 'nombre', min: 0, max: 100 }, defaut: 10 } },
-  ecran: { libelle: 'Essai G', icone: 'WandSparkles' },
+  ecran: { libelle: 'Essai G', icone: 'WandSparkles', phrase: 'Le module d\'essai G', groupe: 'systeme' },
   sections: [
     { type: 'caracteristiques', libelle: 'Caractéristiques', usage: 'concevoir', recalcul: 'geste', composant: true,
       versionSource,

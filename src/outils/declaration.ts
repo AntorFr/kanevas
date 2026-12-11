@@ -111,8 +111,12 @@ interface BaseOutil {
   outilsAssistant?(ctx: ContexteOutil): Outil[];
   /** The block this tool adds to a sheet, read only, or null when the reader sees nothing (AD-liens-3). */
   blocsFiche?(db: Db, acteur: Acteur, universId: number, ficheId: number): BlocFiche | null;
-  ecran: { libelle: string; icone: string };
+  /** `phrase`: what the tool does, 1 to 80 characters; `groupe`: the menu group (AD-menu-2). */
+  ecran: { libelle: string; icone: string; phrase: string; groupe: GroupeMenuOutil };
 }
+/** The menu groups of a tool's line (AD-menu-2). */
+export const GROUPES_MENU_OUTIL = ['univers', 'systeme', 'fonction'] as const;
+export type GroupeMenuOutil = (typeof GROUPES_MENU_OUTIL)[number];
 /** `version` is the optimistic-concurrency token of the map's own row, when its tool can change its visibility (E-10). */
 export interface CarteOutil {
   id: number; titre: string; visible: boolean; version?: number;
@@ -238,7 +242,7 @@ const declaration = z.strictObject({
       type: z.string().regex(/^[a-z][a-z0-9_-]*$/), libelle: z.string().min(1), usage: z.string().min(1),
       recalcul: z.enum(['geste', 'proposition']), composant: z.boolean().optional(), versionSource: fonction, produire: fonction, apresEcriture: fonction.optional(),
     })).optional(),
-    ecran: z.strictObject({ libelle: z.string().min(1), icone: z.string().min(1) }),
+    ecran: z.strictObject({ libelle: z.string().min(1), icone: z.string().min(1), phrase: z.string().min(1).max(80), groupe: z.enum(GROUPES_MENU_OUTIL) }),
   })), routes: fonction.optional(),
 });
 

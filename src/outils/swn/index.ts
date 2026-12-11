@@ -14,7 +14,7 @@ export const swnGalaxie: DeclarationCarte = {
   cle: 'swn/galaxie', libelle: 'Galaxie', description: 'La carte hexagonale de la galaxie, systèmes, routes et territoires.',
   type: 'carte', portee: 'tous', dependances: [],
   visibiliteParDefaut: { mj: true, joueur: true }, usages: [{ nom: 'maintenir', mjSeul: true }], reglages: {},
-  ecran: { libelle: 'Galaxie', icone: 'Map' },
+  ecran: { libelle: 'Galaxie', icone: 'Map', phrase: 'La carte de la galaxie et de ses systèmes', groupe: 'univers' },
   cartes: (db, acteur, universId) => cartesGalaxies(db, acteur, universId),
   outilsAssistant,
   blocsFiche: (db, acteur, universId, ficheId) => presenceDeFiche(db, acteur, universId, ficheId),
@@ -67,7 +67,7 @@ export const swnVaisseaux: DeclarationGenerateur = {
     appliquer: async (db, acteur, universId, _cible, corps) =>
       (await import('../../services/swn/import-conceptions.js')).importerConceptions(db, acteur, universId, corps),
   },
-  ecran: { libelle: 'Concepteur de vaisseaux', icone: 'Rocket' },
+  ecran: { libelle: 'Concepteur de vaisseaux', icone: 'Rocket', phrase: 'Dessiner un vaisseau et chiffrer son coût', groupe: 'univers' },
   outilsAssistant: outilVaisseau,
   sections: [{
     type: 'caracteristiques', libelle: 'Caractéristiques', usage: 'concevoir', recalcul: 'geste', composant: true,
