@@ -5782,6 +5782,8 @@ instance block · the account → right, account block · the selector → « Ch
 | **E-42 Universe menu** | the universe's name, on every screen of a universe (bar or pill) | the tools (left), the rare functions and the account (right); closes on Escape, on a click outside, on a choice | P-43, P-47, P-48 |
 | **E-43 Annex panel** | the « Fiche » button of a selected element of a surface that has a readable sheet (a battle map's token or element, a pin or a graph node of a map of E-11), in every mode — a click only selects (B-167); a sheet chosen in E-44 on a surface (the galaxy and the system map included) | the sheet in read form (E-9's, same guards, GM blocks only for the GM), links navigating inside, a back arrow, « Ouvrir la fiche », close | P-44 |
 | **E-44 Quick opening** | `/` outside a field; the bar's or pill's search button (the bar's search field is that button) | one field; tools by name, the functions of the menu's right column the account reaches (B-166), sheets by title / alias / section; keyboard (arrows, Enter, Escape) and touch; a last line to E-17 | P-45 |
+| **E-45 Character sheet** *(kanevas-personnages)* | the tool line « Personnages » of E-42 (the list of the universe's characters, then a character); E-9's managed section « Fiche de personnage » (« Ouvrir dans l'outil »); E-44 | play (rolls, hit points, strain, Effort, charges), level up, equip, print, and the GM's menu, on one page of the **object frame** (B-164, B-190) | P-50, P-51, P-53, P-54, P-55 |
+| **E-46 Character creation** *(kanevas-personnages)* | E-8 of type « Personnages » (« Nouveau personnage », for who R-3 allows); the characters list of E-45 | the five steps (Attributes, Background, Class, Talents, Finishing), the sheet filling live; « Créer » opens E-45 | P-52 |
 
 The frames themselves are not screens (no address, no state of their own): they are drawn once (`nav-*.html`), and each existing screen keeps its own states.
 
@@ -5832,3 +5834,89 @@ the « Retour à … » control. Reused as they are: the account menu's items, t
 ### Mockups
 
 `docs/maquettes/nav-menu.html` (the universe menu, GM and player; one column over the whole screen at 390 px), `nav-documents.html` (the documents frame with the tree — drawn with sheets under their type, which the build does not do: types only —, a tool's documents without the tree — the « Cartes » gallery —, and the object frame, not built), `nav-surface.html` (the galaxy with its pill, commands and legend; the annex panel — drawn inside carte-rendu's system panel, which the build does not do: E-43 opens from a « Fiche » button on the battle map and the maps of E-11 —; the battle map in « Préparer » with the « Fiche » button of the selection; the return; the quick opening over a surface; panels as bottom sheets at 390 px), `nav-telephone.html` (phone-only states: the tree as a drawer, a surface's commands folded into one menu). The iPad form is every mockup at 834 px.
+
+
+## Screen details for `kanevas-personnages` (cadrage: grained at epic scale; each slice details its blocks)
+
+### Format
+
+Web, **tablet first at the table** (iPad app wrapping the page, B-172; 44 px targets under `pointer: coarse`, no hover-only behaviour, B-189), desktop for creation and printing; dark and light themes. A phone is outside this epic (B-173 holds its place). Print: A4 landscape, front and back.
+
+### Information architecture
+
+- **Objects**: a *character* (a `personnage` sheet with `pj: true`, E-9, and, attached to it, its **history of choices** and **state of play**, B-175/B-176); the *catalogue* (the system's book lists, the universe's own objects: read-only here, written by the import and E-20); the *tool's settings* (the universe's house rules, E-20); the *draft of a creation* (kept per account, never a sheet — R-3).
+- **Relations**: a character belongs to one universe through its sheet; its computed essentials are shown on E-9 by the managed section « Fiche de personnage » (B-184); its equipment points to catalogue entries by key; a level belongs to the history.
+- **Words** (the player's, not the code's): *Personnage*, *Niveau*, *Compétence*, *Talent*, *Pouvoir psy*, *Effort*, *Tension système*, *PV*, *Équipement* (« prêt / rangé / à bord »), *Fin de scène*, *Après une nuit*, *Montée de niveau*.
+
+### E-45 — Character sheet (object frame)
+
+The page **is** the character and its actions (B-164): the top bar of the documents frame without the tree, then a header (portrait, name, class, level, experience, credits, the GM's menu button when R-4 allows it), the **level-up banner** (sticky, only while a level is available, B-179), the **last rolls** panel, and four tabs across the whole width: **« Fiche »** (attributes and saves; health and skills; combat and weapons; psychic powers and Effort; charges of objects), **« Talents et classe »**, **« Pouvoirs psy »** (only for a psychic), **« Équipement »**. Actions in the header: « Imprimer… » (P-54), the roll panel opened by tapping a skill, a weapon, a save or the initiative.
+
+| Block | What the person does there | Source |
+|---|---|---|
+| Attributes and saves | read; tap a save to roll | computed (B-175) |
+| Health | type or − / + the current hit points and the system strain; at 0 a red line shows the rule; at level-up: one field per die or « Lancer pour moi », the calculation written | state of play; level entry |
+| Skills | one alphabetical list; tap the name to roll (attribute choice, talents' options, Expert re-roll, armour penalty); « +1 · 4 pts » at level-up with the value before in yellow; a skill not takeable is greyed with its reason; « ? » unfolds the description | computed; level entry |
+| Combat and weapons | tap a weapon: attack then damage; « si c'est raté » offers the talents that apply | computed |
+| Psychic powers and Effort | Effort as tokens (free, committed for the scene, for the day), « Fin de scène », « Après une nuit »; no « Utiliser » (out of scope) | state of play |
+| Charges | tokens per object; at zero the catalogue's effect applies | state of play |
+| Talents and class | the filtered cards at level-up; a talent at its maximum is hidden | level entry |
+| Equipment | quantity, « prêt / rangé / à bord », name on the sheet, mods, removal; « Ajouter » from the catalogue, paying (greyed with the amount missing) or free | equipment |
+| GM's menu | « Donner de l'XP », « Modifier l'identité », « Poser une base importée » (a character from a paper sheet, at a level) | R-4 |
+
+**Rolls** live in the sheet and are shown to whoever opens it (the sheet's own last rolls, no shared journal: out of scope). **Every state of play is saved as the person goes**, with the sheet's version (« Cette fiche a changé » + « Recharger »).
+
+*Roles.* `[À TRANCHER]` — **the matrix by role is not decided**: who reads, who plays (R-1), who levels up (R-2), who creates (R-3), who has the GM's menu (R-4), how an account is linked to its character (R-5), what the other players see (R-6, hidden or read-only, never a count). Every gesture above is drawn **once**, with a guard the options of `docs/donnees.md` « Rights of a character » will fill; a refusal for a role is **hidden** for what the role will never do (the GM's menu, « Nouveau personnage »), **explained** for what the sheet's state forbids (« Vous ne pouvez pas modifier ce personnage. », a greyed purchase with its reason).
+
+| State | Text and behaviour |
+|---|---|
+| loading | « Chargement du personnage… » (the header and tab names stay) |
+| empty (list) | « Aucun personnage pour l'instant. » + « Nouveau personnage » for who R-3 allows; a reader with none: « Aucun personnage à voir pour l'instant. » |
+| error | « Impossible de calculer ce personnage. » + « Réessayer » (never a partial sheet) |
+| offline | the change stays visible, « Hors connexion — réessayer » until it goes; level-up and creation purchases are **locked** (« Connexion perdue. ») |
+| refusal | a character the account cannot read: « Page introuvable. » (the same for an unknown id); a write refused (R-1/R-2): the value springs back, « Vous ne pouvez pas modifier ce personnage. » |
+| conflict | « Cette fiche a changé » + « Recharger » |
+| stale | tool disabled: the sheet E-9 shows the last computed text with « Outil désactivé »; E-45 answers « Page introuvable. » (C-5) |
+| unreadable base | an imported base the module cannot read: refused with the line named, nothing written |
+| long content | 40 equipment lines, a name of 80 characters, 10 talents: one column per tab on a tablet, nothing cut on the print |
+
+*Criteria* (invented characters only, AD-131):
+- Given Léa on the table's iPad, when she taps « Pilotage » on Marta's sheet and confirms, then the roll panel shows the dice and the total, and the roll heads « derniers jets » for anyone who opens the sheet.
+- Given a level available, when she presses « +1 · 4 pts » beside a skill whose next level costs 3, then the value turns yellow with the value before, the banner's points fall by the cost shown in the tooltip, and a skill she cannot take is greyed with its reason in words.
+- Given a purchase undone at the same place, then the points return and the banner's count equals the points received minus those spent.
+- Given a character at 0 hit points, then a red line states the rule; a die not rolled at « C'est fini » is named, not shown in red.
+- Given the connection lost while she types 6 hit points, then the value stays and « Hors connexion — réessayer » shows until it goes.
+- Given a player who is not allowed (R-1), then the controls explain « Vous ne pouvez pas modifier ce personnage. » and the GM's menu is absent.
+
+### E-46 — Character creation
+
+Five steps in a bar (Attributes, Background, Class, Talents, Finishing), choices as cards showing **only what is allowed**, the sheet filling live on the right (below the choices on a tablet in portrait). A step is finished when the module has no error left for it; « Pour finir cette étape » lists what is missing; the background is drawn, chosen or custom, with the box « Comment choisir la table ? »; the psychic power chosen at once with the class; « Créer » attaches the character to a **new `personnage` sheet** (`pj: true`) and opens E-45. A creation left half-way is kept as the account's **draft** (R-3), resumed from « Nouveau personnage ».
+
+| State | Text |
+|---|---|
+| empty | the first step, nothing chosen: « Pour finir cette étape » lists what is missing |
+| loading | « Chargement des règles… » |
+| error | « Impossible de calculer ce personnage. » + « Réessayer » |
+| offline | choices locked, « Connexion perdue. »; the draft stays in the page |
+| refusal | not allowed to create (R-3): « Nouveau personnage » absent from E-8; a forced address: « Page introuvable. » |
+| catalogue incomplete | « Le catalogue du système est vide. Importez-en un (Outils). » (the existing text of E-22) |
+| conflict | « Un personnage porte déjà ce nom. » is **not** a rule (names are free): none |
+| long content | 20 backgrounds, 40 talents: filtered cards, one column on a tablet |
+
+*Criteria.* Given Léa at « Attributes », when she spreads 14, 12, 11, 10, 9, 7, then the sheet on the right shows the modifiers at once and « Pour finir cette étape » disappears; given a background whose bonus would pass 18 on an attribute, then the surplus is carried over by the universe's house rule (B-185); given the last step done, when she presses « Créer », then E-45 opens on a sheet whose title is the chosen name and E-9's « Fiche de personnage » shows its essentials.
+
+### Amended screens
+
+| Screen | Change |
+|---|---|
+| **E-9** (sheet of type « Personnages ») | a `pj: true` sheet gets the managed section « Fiche de personnage » (attributes, saves, armour class, weapons, skills; banner and « Ouvrir dans l'outil », never an editor, S-1 to S-4, B-184); a non-`pj` sheet is unchanged |
+| **E-8** (list of « Personnages ») | « Nouveau personnage » leads to E-46 for who R-3 allows, to the usual E-9 creation otherwise (an NPC); a `pj` card shows level and class |
+| **E-20** (tools) | the tool « Personnages » card with its settings (the house rule of the surplus above 18) and its catalogue (K-1 to K-8), as the ship designer's |
+| **E-42** | a tool line « Personnages » registered with the nature `objet` (B-161, B-190) |
+
+### Closure
+
+- Each need has its screen: B-175/B-176 (E-45 data), B-177 to B-179, B-181, B-182 (E-45), B-180 (E-46), B-183 (E-45 menu), B-184 (E-9), B-185/B-186 (E-20, import: no screen, a script), B-187 (assistant: E-12), B-188 (tests: no screen), B-189, B-190 (frame): **holds**.
+- Each screen is reached by a journey: **holds** (E-45: P-50, P-51, P-53, P-54, P-55; E-46: P-52).
+- Roles: **the matrix is open** (R-1 to R-7), by the lettre of the mandate: the screens carry one guard each, to be filled.
+- A mockup: `docs/maquettes/e45-fiche-personnage.html` and `e46-creation-personnage.html` — **to draw** (next step), from the prototype's choices, in the charter's direction.
