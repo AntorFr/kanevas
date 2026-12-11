@@ -166,6 +166,10 @@ describe('E-23 la carte montre la flèche, la distance et la couleur de chaque s
     assert.ok(b.width >= 24 && b.height >= 24, `${b.width} × ${b.height}`);
     await f.focus();
     await page.keyboard.press('Enter');
+    // B-119: the arrow opens the jump point's card; « Entrer dans le système » leaves for the neighbour.
+    const carte = page.locator("aside.cs-saut[aria-label='Point de saut vers Hesper']");
+    await carte.waitFor();
+    await carte.getByRole('link', { name: 'Entrer dans le système' }).click();
     await page.waitForURL(new RegExp(`/interieur/${A.q + 1}/${A.r}$`));
     await page.getByRole('heading', { name: /Hesper/ }).first().waitFor();
     await ctx.close();
