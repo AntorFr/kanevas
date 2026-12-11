@@ -5907,7 +5907,7 @@ The control exists **only on the entry opened from the surface**: a link followe
 
 ### Components
 
-Judged by the design-system guardian (below, once reported): the panel E-43, its head with the back arrow, the skeleton, the selection bar with « Fiche » on E-11 for every role, the « Retour à … » control of the documents bar.
+Judged by the design-system guardian (2026-12-11; specs in `docs/charte.md`, « Components of `kanevas-navigation-univers-annexe` »); no token is added. E-43 is built from existing components: `PanneauLateral` `flottant` with two additions to its spec (a 360 px width; a head `retour` slot, the back arrow, and a truncated title), `Markdown`, `Bouton` « Ouvrir la fiche », the `.squelette` blocks, `Alerte` « Réessayer », `EtatVide` « Introuvable. ». **New**: `BarreElement`, the one floating bar of a selected element with « Fiche », which replaces E-29's `.jeu-barre-fiche` and E-11's `carte-panneau` (not `BarreSelection`, a multiple selection never shown to a player); `RetourSurface`, the « Retour à … » control of the documents bar. The token menu's entry becomes « Fiche » (`Menu`, `BookOpen`); E-28 « Propriétés » keeps its `Bouton`.
 
 ### Mockup and this text
 
