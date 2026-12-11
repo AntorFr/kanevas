@@ -12,14 +12,17 @@ export function Segments<T extends string>({
   onChange,
   disabled,
   variante = 'neutre',
+  flottante = false,
 }: {
   legende: string;
-  options: readonly { valeur: T; libelle: string; /** Variant « compte »: a number after the label. */ compte?: number }[];
+  options: readonly { valeur: T; libelle: string; /** Variant « compte »: a number after the label. */ compte?: number; /** `mj`: this segment is the GM's writing gesture (amber when checked), whatever the group's variant. */ ton?: 'mj' }[];
   valeur: T;
   onChange: (valeur: T) => void;
   disabled?: boolean;
   /** `mj`: the checked segment is amber (GM writing gesture), else the accent. */
   variante?: 'neutre' | 'mj';
+  /** Floating variant (over a map, AD-modes-2): a surface of its own, the shadow of the floating controls. */
+  flottante?: boolean;
 }) {
   const racine = useRef<HTMLDivElement>(null);
   const courant = Math.max(0, options.findIndex((o) => o.valeur === valeur));
@@ -36,13 +39,14 @@ export function Segments<T extends string>({
   return (
     <fieldset className="segments-groupe">
       <legend>{legende}</legend>
-      <div ref={racine} className={`segments${variante === 'mj' ? ' mj' : ''}`} role="radiogroup" aria-label={legende} onKeyDown={touche}>
+      <div ref={racine} className={`segments${variante === 'mj' ? ' mj' : ''}${flottante ? ' flottante' : ''}`} role="radiogroup" aria-label={legende} onKeyDown={touche}>
         {options.map((o, i) => (
           <button
             key={o.valeur}
             type="button"
             role="radio"
             aria-checked={o.valeur === valeur}
+            data-ton={o.ton}
             tabIndex={i === courant ? 0 : -1}
             disabled={disabled}
             onClick={() => onChange(o.valeur)}

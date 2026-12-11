@@ -13,6 +13,8 @@ import { FormulaireDeplacerElement, FormulaireModifierElement, FormulairePoserSu
 import PanneauElement, { ActionsElement } from './PanneauElement';
 import { ActionsLien } from './Liens';
 import MenuSysteme from './MenuSysteme';
+import { OutilsConsulter, PileCommandes } from './CommandesModes';
+import { useMode } from './useMode';
 import { Recherche } from './Panneaux';
 import PanneauCorps from './PanneauCorps';
 import PanneauFormation from './PanneauFormation';
@@ -47,6 +49,9 @@ function Page({ universId, cible, base, suffixeMode }: { universId: number; cibl
     lireEtatMasque(place).then((e) => actif && setSecret(e.secret), () => undefined);
     return () => { actif = false; };
   }, [mj, place, s.etat, s.versionSysteme]);
+  // The mode of the map and the display choices (AD-modes-1, AD-modes-2); « Routes » is a view state of the page, never remembered.
+  const modeCarte = useMode(mj ? 'mj' : 'joueur', (suffixeMode ?? '') !== '');
+  const [routes, setRoutes] = useState(true);
   const titre = s.nom !== null && s.nom !== '' ? s.nom : `Système sans nom (${s.q}, ${s.r})`;
   useTitreAriane(titre, 'Cartes');
   const elements = s.elements ?? [];
@@ -115,6 +120,17 @@ function Page({ universId, cible, base, suffixeMode }: { universId: number; cibl
         selectionElement={selectionElement}
         onSelectionElement={choisirElement}
         surEchap={surEchap}
+        affichage={{ noms: modeCarte.noms, orbites: modeCarte.orbites, heures: modeCarte.heures, routes }}
+        commandes={(
+          <PileCommandes modes={modeCarte.modes} mode={modeCarte.mode} onMode={modeCarte.choisirMode}
+            outils={(
+              <OutilsConsulter
+                noms={{ valeur: modeCarte.noms, onChange: (v) => modeCarte.choisir({ noms: v }) }}
+                orbites={{ valeur: modeCarte.orbites, onChange: (v) => modeCarte.choisir({ orbites: v }) }}
+                heures={{ valeur: modeCarte.heures, onChange: (v) => modeCarte.choisir({ heures: v }) }}
+                routes={{ valeur: routes, onChange: setRoutes }} />
+            )} />
+        )}
         barreBas={(
       <div className="gx-barre-zone">
         {recherche && (

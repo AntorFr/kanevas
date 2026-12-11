@@ -1,7 +1,6 @@
 /* E-21 (docs/ecrans.md, e21-carte-galaxie.html): colours only through the tokens of ui/tokens.css. */
 .gx-entete { display: flex; align-items: center; gap: var(--e-3); flex-wrap: wrap; margin-bottom: var(--e-3); }
 .gx-entete h1 { margin: 0; overflow-wrap: anywhere; }
-.gx-sous { margin: 0; color: var(--texte-2); }
 .gx-corps { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-4); }
 .gx-outils { display: flex; flex-direction: column; gap: var(--e-3); min-width: 0; }
 .gx-perdue { margin: 0; padding: var(--e-1) var(--e-3); background: var(--surface); border-radius: var(--rayon-item); }
@@ -51,10 +50,6 @@
 .gx-p.choisi { border-color: var(--focus); }
 .gx-p.depart { border-color: var(--table); }
 .gx-trait { flex: none; }
-.gx-zones-commande { display: flex; align-items: center; gap: var(--e-2); color: var(--texte-2); font-size: var(--t-13); }
-.gx-zones-commande .segments-groupe { margin: 0; }
-.gx-zones-commande legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.gx-zones-commande .segments [role="radio"] { white-space: nowrap; min-height: 36px; padding: 0 var(--e-3); }
 .gx-p.zone { border-radius: 2px; border-color: var(--accent); background: var(--accent-fond); }
 .gx-bloc { background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); padding: var(--e-3) var(--e-4); }
 .gx-bloc h2 { margin: 0 0 var(--e-2); font-size: var(--t-16); overflow-wrap: anywhere; }

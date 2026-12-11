@@ -1,5 +1,5 @@
 import { CircleDashed } from 'lucide-react';
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { ErreurApi, lire } from '../../../api';
 import { BoiteDialogue, Bouton, Champ, useToasts } from '../../../ui';
@@ -87,6 +87,14 @@ interface Demande { geste: Geste | null; fini: (i: Interieur | null) => void }
 export function FournisseurEdition({ initial, base, suffixe, children }: { initial: Interieur; base: string; suffixe: string; children: ReactNode }) {
   const [interieur, setInterieur] = useState(initial);
   const courant = useRef(initial);
+  // The read of another mode (Player mode toggled) replaces the interior without remounting the screen.
+  const premier = useRef(initial);
+  useEffect(() => {
+    if (premier.current === initial) return;
+    premier.current = initial;
+    courant.current = initial;
+    setInterieur(initial);
+  }, [initial]);
   const adopter = useCallback((i: Interieur) => { courant.current = i; setInterieur(i); }, []);
   const [demande, setDemande] = useState<Demande | null>(null);
 

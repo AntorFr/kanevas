@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { ErreurApi, appeler, lire, useConnexionPerdue } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
-import { Bouton, Menu, PageIntrouvable, PanneauLateral, Pastille, Segments, type EntreeMenu } from '../../../ui';
+import { Bouton, Menu, PageIntrouvable, PanneauLateral, Pastille, type EntreeMenu } from '../../../ui';
 import type { PropsOutil } from '../../types';
 import { CarteHex, type ObjetsCarte } from './Carte';
 import { DialogueDocument, DialogueGraine, DialogueRenommer, DialogueSuppression } from './Dialogues';
@@ -14,7 +14,8 @@ import Reglages from './Reglages';
 import Systeme from './Systeme';
 import { PanneauSystemeVue, Recherche, Trajet, type EtatPanneau } from './Panneaux';
 import { CONFLIT, couleurServeur } from './ecriture';
-import type { ChoixZones } from './zones-affichage';
+import { OutilsConsulter, PileCommandes } from './CommandesModes';
+import { useMode } from './useMode';
 import type { Geste, PanneauSysteme, Reference, Resultat, Selection, SystemeCarte, Touche, VueGalaxie, VueTrajet } from './types';
 import { ecrireVueRetour, effacerVueRetour, lireVueRetour, stockageSession } from './vue-retour';
 import './galaxie.css';
@@ -52,6 +53,15 @@ export default function Galaxie(props: PropsOutil) {
 
 function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) {
   const [galaxie, setGalaxie] = useState(prealable as VueGalaxie);
+  // Player mode toggled: the tool screen reads again and hands the new read in without remounting, so the zoom and the place stay (CG-29).
+  const premierePrealable = useRef(prealable);
+  useEffect(() => {
+    if (premierePrealable.current === prealable) return;
+    premierePrealable.current = prealable;
+    setGalaxie(prealable as VueGalaxie);
+    setRev((n) => n + 1);
+    setEssai((n) => n + 1);
+  }, [prealable]);
   const suffixe = suffixeMode ?? '';
   const baseNue = `/api/univers/${universId}/outils/swn/galaxie/galaxies/${galaxie.id}`;
   const base = baseNue;
@@ -60,12 +70,9 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
   const etroit = useEtroit();
   const [params, setParams] = useSearchParams();
   const lien = params.get('systeme');
-  const choixZones: ChoixZones = params.get('zones') === 'toutes' ? 'toutes' : params.get('zones') === 'aucune' ? 'aucune' : 'defaut';
-  const choisirZones = (c: ChoixZones) => {
-    const p = new URLSearchParams(params);
-    if (c === 'defaut') p.delete('zones'); else p.set('zones', c);
-    setParams(p, { replace: true });
-  };
+  // The mode and the display choices (AD-modes-1): the address `?mode=`, remembered by the browser. « Routes » is view state, never remembered.
+  const modeCarte = useMode(galaxie.niveau === 'mj' ? 'mj' : 'joueur', suffixe !== '');
+  const [routes, setRoutes] = useState(true);
   // The view left when a system was entered (read once here, erased by the first effect; AD-apercus-1), else the system left
   // as the system screen names it, which the galaxy then selects and centres.
   const { state: etatAdresse } = useLocation();
@@ -316,12 +323,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
     <div className="gx">
       <div className="gx-entete">
         <h1>{galaxie.titre}</h1>
-        <p className="gx-sous">Carte de la galaxie</p>
         {mj && galaxie.visible === false && <Pastille sens="mj">MJ seul</Pastille>}
-      <div className="gx-zones-commande"><span aria-hidden="true">Zones</span>
-        <Segments<ChoixZones> legende="Zones" disabled={objets.zones.size === 0} valeur={choixZones} onChange={choisirZones}
-          options={[{ valeur: 'defaut', libelle: 'Par défaut' }, { valeur: 'toutes', libelle: 'Toutes' }, { valeur: 'aucune', libelle: 'Aucune' }]} />
-      </div>
       </div>
       {mj && (
         <div className="gx-commandes" role="group" aria-label="Modifier la carte">
@@ -370,7 +372,17 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
           onEntrer={(q, r) => { memoriser(q, r); navigate(`/univers/${universId}/outils/swn/galaxie/${galaxie.id}/interieur/${q}/${r}`); }}
           vueInitiale={retour} vueCourante={vueCourante}
           chemin={chemin} centrer={centrer} onIntrouvable={surIntrouvable} onVide={setVide}
-          rev={rev} zones={choixZones} geste={mj ? geste : null} onToucher={toucher} onObjets={setObjets}
+          rev={rev} zones={modeCarte.zones} noms={modeCarte.noms} routes={routes}
+          commandes={(
+            <PileCommandes modes={modeCarte.modes} mode={modeCarte.mode} onMode={modeCarte.choisirMode}
+              outils={(
+                <OutilsConsulter
+                  recherche={<Recherche base={base} suffixe={suffixe} onChoisir={(r) => { setCentrer({ q: r.q, r: r.r, n: Date.now() }); choisir({ k: 'systeme', cle: r.cle }); }} />}
+                  noms={{ valeur: modeCarte.noms, onChange: (v) => modeCarte.choisir({ noms: v }) }}
+                  routes={{ valeur: routes, onChange: setRoutes }}
+                  zones={{ valeur: modeCarte.zones, onChange: (z) => modeCarte.choisir({ zones: z }), desactive: objets.zones.size === 0 }} />
+              )} />
+          )} geste={mj ? geste : null} onToucher={toucher} onObjets={setObjets}
           surEchap={surEchap}
         >
           {contenuPanneau && (
@@ -440,7 +452,6 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
           )}
         </CarteHex>
         <div className="gx-outils">
-          <Recherche base={base} suffixe={suffixe} onChoisir={(r) => { setCentrer({ q: r.q, r: r.r, n: Date.now() }); choisir({ k: 'systeme', cle: r.cle }); }} />
           <Trajet
             base={base} suffixe={suffixe} mj={mj} depart={depart} arrivee={arrivee}
             onDepart={(r) => { setDepart(r); setResultat(null); }} onArrivee={(r) => { setArrivee(r); setResultat(null); }}

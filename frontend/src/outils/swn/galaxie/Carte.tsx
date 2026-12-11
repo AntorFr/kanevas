@@ -61,6 +61,12 @@ export interface PropsCarte {
   rev?: number;
   /** Which zones are drawn (`?zones=`): the default ones, all, none; the chosen zone stays in every case. */
   zones?: ChoixZones;
+  /** « Noms » (AD-modes-2): the names of the systems and of the drawn stars; the names of the zones stay. */
+  noms?: boolean;
+  /** « Routes » (AD-modes-2): off, no route is drawn (the path of a journey stays). */
+  routes?: boolean;
+  /** The controls of the mode, top left (AD-modes-2); the lost-connection line of full screen goes above them. */
+  commandes?: ReactNode;
   /** The GM's gesture in progress: the next tap goes to `onToucher` instead of selecting. */
   geste?: Geste | null;
   onToucher?: (t: Touche) => void;
@@ -81,7 +87,7 @@ export interface PropsCarte {
 export interface ObjetsCarte { systemes: Map<string, SystemeCarte>; routes: Map<number, RouteCarte>; zones: Map<number, ZoneCarte> }
 
 /** The hexagonal SVG: pan, zoom, pinch, and only the blocks it shows (AD-132, AD-133). */
-export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap, vueInitiale = null, vueCourante }: PropsCarte) {
+export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', noms: avecNoms = true, routes: avecRoutes = true, commandes, geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap, vueInitiale = null, vueCourante }: PropsCarte) {
   const perdue = useConnexionPerdue();
   const plein = usePleinEcran();
   const [hauteur, setHauteur] = useState<number | undefined>(undefined);
@@ -557,7 +563,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
             </g>
           );
         })}
-        {[...donnees.routes.values()].map((r) => {
+        {avecRoutes && [...donnees.routes.values()].map((r) => {
           const a = px(r.depuis.q, r.depuis.r);
           const b = px(r.vers.q, r.vers.r);
           const prive = r.publique === false;
@@ -604,7 +610,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
           return (
             <g key={`${q},${r}`}>
               <circle className="gx-genere gx-disque" cx={p.x} cy={p.y} r={rayonEtoile(t)} style={fond ? { fill: fond } : undefined} data-genere={`${q},${r}`} data-classe={lettre} />
-              {noms.has(`g:${q},${r}`) && <text className="gx-nom-genere" x={p.x} y={p.y + rayonEtoile(t) + 3 + 10} textAnchor="middle">{`Étoile ${q}, ${r}`}</text>}
+              {avecNoms && noms.has(`g:${q},${r}`) && <text className="gx-nom-genere" x={p.x} y={p.y + rayonEtoile(t) + 3 + 10} textAnchor="middle">{`Étoile ${q}, ${r}`}</text>}
             </g>
           );
         })}
@@ -634,8 +640,8 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
               {mode?.k === 'route' && mode.depart?.cle === s.cle && <circle className="gx-halo" cx={p.x} cy={p.y} r={rr + 5} />}
               {mesure?.cle === s.cle && <circle className="gx-depart" cx={p.x} cy={p.y} r={rr + 3} />}
               <circle className="gx-point" cx={p.x} cy={p.y} r={rr} style={fond ? { fill: fond } : undefined} data-classe={lettre} />
-              {(noms.has(`s:${s.cle}`) || choisi) && <text x={p.x} y={p.y + rr + 3 + 10} textAnchor="middle">{abreger(s.nom)}</text>}
-              {s.secret && (noms.has(`s:${s.cle}`) || choisi) && (
+              {avecNoms && (noms.has(`s:${s.cle}`) || choisi) && <text x={p.x} y={p.y + rr + 3 + 10} textAnchor="middle">{abreger(s.nom)}</text>}
+              {avecNoms && s.secret && (noms.has(`s:${s.cle}`) || choisi) && (
                 <g className="gx-marque-mj" aria-hidden="true">
                   <rect x={p.x - 26} y={p.y + rr + 18} width={52} height={16} rx={8} />
                   <text x={p.x} y={p.y + rr + 30} textAnchor="middle">MJ seul</text>
@@ -659,7 +665,9 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         </div>
       )}
       <CommandesCarte
-        hautGauche={perdue && plein.etat !== 'page' ? <p className="gx-perdue echec" role="status">Connexion perdue.</p> : undefined}
+        hautGauche={perdue && plein.etat !== 'page' ? (
+          <div className="cc-pile"><p className="gx-perdue echec" role="status">Connexion perdue.</p>{commandes}</div>
+        ) : commandes}
         hautDroite={(
           <ColonneZoom
             zoom={vue.s}

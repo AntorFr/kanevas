@@ -322,6 +322,8 @@ a.jeton:hover { box-shadow: inset 0 0 0 1px var(--bord-champ); }
 .segments [role="radio"][aria-checked="true"] { background: var(--accent); color: var(--sur-accent); }
 .segments [role="radio"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .segments [role="radio"]:disabled { opacity: .45; cursor: not-allowed; }
+.segments.flottante { background: var(--surface); border: 1px solid var(--bord-fort); box-shadow: var(--ombre-flottant); }
+.segments [role="radio"][data-ton="mj"][aria-checked="true"] { background: var(--mj-fond); color: var(--mj); box-shadow: inset 0 0 0 1px var(--mj-bord); }
 
 /* Components of kanevas-battlemap-assets (docs/charte.md): variants, then the new components. Tokens only. */
 .segment-compte { margin-left: var(--e-2); color: var(--texte-3); font-size: var(--t-12); font-variant-numeric: tabular-nums; }
@@ -453,6 +455,26 @@ html:has(.barre-application) { scroll-padding-bottom: 6rem; }
 .cc-haut-droite { top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); flex-direction: column; }
 .cc-bas-gauche { bottom: max(8px, env(safe-area-inset-bottom)); left: max(8px, env(safe-area-inset-left)); }
 .cc-bas { bottom: max(8px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); }
+.cc-pile { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); max-width: calc(100vw - 80px); }
+.cc-groupe { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+.cc-groupe .segments-groupe { margin: 0; }
+.cc-groupe .segments-groupe legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.cc-groupe .segments [role="radio"] { flex: 0 0 auto; white-space: nowrap; padding: 0 var(--e-3); }
+.cc-outils > * { background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-champ); box-shadow: var(--ombre-flottant); }
+.cc-outils .puce-filtre.actif { background: linear-gradient(var(--accent-fond), var(--accent-fond)), var(--surface); }
+.cc-outils .case { display: inline-flex; align-items: center; gap: var(--e-2); min-height: 44px; padding: 0 var(--e-3); color: var(--texte); }
+.cc-outils .puce-filtre { min-height: 44px; height: 44px; padding: 0 var(--e-3); font-size: var(--t-13); border-radius: var(--rayon-champ); }
+.cc-outils .gx-recherche { position: relative; width: min(240px, 100%); padding: 0; }
+.cc-outils .gx-recherche label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.cc-outils .gx-recherche .gx-resultats, .cc-outils .gx-recherche .gx-note, .cc-outils .gx-recherche .echec { position: absolute; top: 100%; left: 0; right: 0; z-index: 1; margin: var(--e-1) 0 0; padding: var(--e-1); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-champ); box-shadow: var(--ombre-flottant); list-style: none; }
+.cc-outils .gx-recherche input { border: 0; background: transparent; }
+.cc-outils .gx-zones { display: inline-flex; align-items: center; gap: var(--e-2); padding-left: var(--e-3); color: var(--texte-2); font-size: var(--t-13); }
+.cc-outils .gx-zones .segments.flottante { border: 0; box-shadow: none; }
+@media (max-width: 760px) {
+  .cc-outils .gx-recherche { width: 150px; }
+  .cc-outils .gx-zones > span { display: none; }
+  .cc-outils .gx-zones { padding-left: 0; }
+}
 .cc-colonne { display: flex; flex-direction: column; gap: var(--e-1); pointer-events: none; }
 .commandes-carte .bouton-icone, .commandes-carte .bouton { min-width: 44px; min-height: 44px; width: 44px; height: 44px; background: var(--surface); border: 1px solid var(--bord-fort); box-shadow: var(--ombre-flottant); }
 .commandes-carte .bouton { width: auto; }

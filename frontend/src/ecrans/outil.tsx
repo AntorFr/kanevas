@@ -1,4 +1,4 @@
-import { type ComponentType, useEffect, useState } from 'react';
+import { type ComponentType, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 
 import { ErreurApi, lire } from '../api';
@@ -32,6 +32,8 @@ export function OutilEcran() {
   const [etat, setEtat] = useState<Etat>({ k: 'chargement' });
   const [essai, setEssai] = useState(0);
   const client = outilClient(cle);
+  // The screen read last: a new read of the same screen (Player mode toggled) keeps what is shown until its answer comes, so the map keeps its zoom and its place.
+  const derniere = useRef('');
   // The address may name the universe by its key (B-101): the tool gets the id the answer carries.
   const universNum = univers.etat === 'ok' ? univers.valeur.id : Number(id);
 
@@ -40,7 +42,10 @@ export function OutilEcran() {
     // Wait for the role: the mode of a GM must be known before the first request.
     if (univers.etat === 'chargement') return;
     let actif = true;
-    setEtat({ k: 'chargement' });
+    const ici = `${id}|${cle}|${cible ?? ''}|${pathname}`;
+    const memeEcran = derniere.current === ici;
+    derniere.current = ici;
+    setEtat((e) => (memeEcran && e.k === 'ok' ? e : { k: 'chargement' }));
     Promise.all([
       lire<DescriptionOutil>(`/api/univers/${id}/outils/${cle}/description${suffixe}`),
       client.verifier ? client.verifier(universNum, cible, suffixe) : Promise.resolve(undefined),

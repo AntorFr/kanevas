@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 
 import { lire, useConnexionPerdue } from '../../../api';
 import { chargerModule } from '../../../wasm/charger';
-import { Alerte, Bouton, Case, useToasts } from '../../../ui';
+import { Alerte, Bouton, useToasts } from '../../../ui';
 import { ColonneZoom, CommandesCarte } from '../../../ui/commandes-carte';
 import { hauteurPage } from '../../../ui/plein-ecran';
 import { usePleinEcran } from '../../../ui/usePleinEcran';
@@ -74,6 +74,10 @@ interface Props {
   reserveBas?: number;
   /** Bottom bar of the map (E-23), laid over it above the checkboxes, bottom left. */
   barreBas?: ReactNode;
+  /** The display choices (AD-modes-2), held by the screen with the mode: names, orbits, hours, jump routes. */
+  affichage?: { noms: boolean; orbites: boolean; heures: boolean; routes: boolean };
+  /** The controls of the mode, top left (AD-modes-2). */
+  commandes?: ReactNode;
 }
 
 /** Under this width (px) of the sky, the labels of the elements show on selection only when the map holds more than `ELEMENTS_ETIQUETES`. */
@@ -126,7 +130,7 @@ export default function CarteSysteme(props: Props | PropsPortrait) {
   return 'portrait' in props ? <CartePortrait {...props} /> : <CarteSystemeComplete {...props} />;
 }
 
-function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, children, surEchap, reserveBas = 0, barreBas }: Props) {
+function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, children, surEchap, reserveBas = 0, barreBas, affichage = { noms: true, orbites: true, heures: true, routes: true }, commandes }: Props) {
   const racine = useRef<HTMLDivElement>(null);
   const cadre = useRef<HTMLDivElement>(null);
   const plein = usePleinEcran();
@@ -141,8 +145,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   const [vue, setVue] = useState({ zoom: 1, dx: 0, dy: 0 });
   const vueRef = useRef(vue);
   vueRef.current = vue;
-  const [orbites, setOrbites] = useState(true);
-  const [heures, setHeures] = useState(true);
+  const { orbites, heures } = affichage;
   const [sorties, setSorties] = useState<SortieSysteme[]>([]);
   const [, retracer] = useState(0);
   // The card of a jump point (E-23): opened by its arrow, which gets the focus back when it closes.
@@ -828,7 +831,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
                 libelle={`${nomElement(m.element)}, ${libelleGenreElement(m.element.genre)}, ${placeElement(m.element, interieur.astres)}${m.element.reserve ? ', réservé au MJ' : ''}`}
                 onChoisir={() => onSelectionElement?.(m.cle)} />
             ))}
-            {cibles.sorties.map((s) => (
+            {affichage.routes && cibles.sorties.map((s) => (
               <button
                 key={`${s.q},${s.r}`}
                 type="button"
@@ -849,7 +852,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
                 </svg>
               </button>
             ))}
-            {etiquettes.filter((e) => e.visible).map((e) => (
+            {affichage.noms && etiquettes.filter((e) => e.visible && (affichage.routes || !e.cle.startsWith('sortie:'))).map((e) => (
               <span key={e.cle} className={`cs-etiquette${e.cle.startsWith('zone:') ? ' zone' : e.cle.startsWith('sortie:') ? ' sortie' : e.cle.startsWith('element:') ? ' element' : ''}`}
                 data-cle={e.cle} style={{ left: Math.round(e.x), top: Math.round(e.y) }}>{e.texte}</span>
             ))}
@@ -857,7 +860,9 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         )}
       </div>
       <CommandesCarte
-        hautGauche={perdue && enPlein ? <p className="gx-perdue echec" role="status">Connexion perdue.</p> : undefined}
+        hautGauche={perdue && enPlein ? (
+          <div className="cc-pile"><p className="gx-perdue echec" role="status">Connexion perdue.</p>{commandes}</div>
+        ) : commandes}
         hautDroite={(
           <ColonneZoom
             zoom={vue.zoom}
@@ -873,10 +878,6 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         )}
         basGauche={(
           <div className="cs-bas-pile">
-            <div className="cs-cases">
-              <Case etiquette="orbites" checked={orbites} onChange={(e) => setOrbites(e.target.checked)} />
-              <Case etiquette="heures" checked={heures} onChange={(e) => setHeures(e.target.checked)} />
-            </div>
             {barreBas}
           </div>
         )}
