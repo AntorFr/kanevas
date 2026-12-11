@@ -198,7 +198,7 @@ describe('kanevas-recours-admin : B-6 / P-2 étape 3 / E-5 (navigateur)', { skip
     await voir(m.admin.page, "Impossible : l'univers doit garder au moins un MJ.");
     await ouvrirAdmin(m.admin.page, 'Les Landes grises');
     assert.equal(await ligne(m.admin.page, 'mira').getByLabel('Rôle de mira').inputValue(), 'mj');
-    assert.equal(await m.admin.page.getByRole('button', { name: /^Retirer / }).count(), 2);
+    assert.equal(await m.admin.page.locator('section.panneau', { has: m.admin.page.getByRole('heading', { name: /^Membres/ }) }).getByRole('button', { name: /^Retirer / }).count(), 2);
     assert.equal(await ligne(m.admin.page, 'nadia').count(), 0);
   });
 
