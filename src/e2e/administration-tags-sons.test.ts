@@ -25,6 +25,9 @@ describe('E-5 panneau « Tags de sons » (E-37)', { skip: skipBrowser, timeout: 
     await attendre(s.page);
     return s;
   };
+  const vide = async (page: Any, champ: Any) => {
+    await page.waitForFunction((el: HTMLInputElement) => el.value === '', await champ.elementHandle());
+  };
   const tags = async (page: Any): Promise<Any[]> => ((await (await page.request.get('/api/instance/sons/tags')).json()) as Any).categories;
 
   // Fails if a session that is not the instance admin sees the panel or anything but « Page introuvable. ».
@@ -48,6 +51,8 @@ describe('E-5 panneau « Tags de sons » (E-37)', { skip: skipBrowser, timeout: 
     await p.getByText('Epique', { exact: true }).waitFor();
     assert.deepEqual((await tags(page))[0].valeurs.map((v: Any) => v.nom), ['Epique']);
 
+    // The field empties once the add is done: filling before would be wiped.
+    await vide(page, bloc.getByRole('textbox', { name: 'Nouvelle valeur' }));
     // Taken (without case) : said under the field, the entry kept.
     await bloc.getByRole('textbox', { name: 'Nouvelle valeur' }).fill('epique');
     await bloc.getByRole('button', { name: 'Ajouter', exact: true }).click();
@@ -68,6 +73,7 @@ describe('E-5 panneau « Tags de sons » (E-37)', { skip: skipBrowser, timeout: 
     await p.getByRole('textbox', { name: 'Nouvelle catégorie' }).fill('Ambiance');
     await p.getByRole('button', { name: 'Ajouter une catégorie' }).click();
     await p.getByText('Ambiance', { exact: true }).waitFor();
+    await vide(page, p.getByRole('textbox', { name: 'Nouvelle catégorie' }));
     await p.getByRole('textbox', { name: 'Nouvelle catégorie' }).fill('GENRE');
     await p.getByRole('button', { name: 'Ajouter une catégorie' }).click();
     await p.getByText('Ce nom existe déjà.').waitFor();
