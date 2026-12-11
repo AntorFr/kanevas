@@ -5883,7 +5883,7 @@ Right-column lines have **no sentence** (rare functions: a name is enough). The 
 - **Opening**: the universe button of the top bar (seal, universe name truncated, role pill as today, `ChevronDown`), `aria-haspopup="dialog"`, `aria-expanded`. The menu is a non-modal dialog (`role="dialog"`, `aria-label="Menu de l'univers"`), so `/` does nothing while it is open (`saisieEnCours`).
 - **From 760 px**: a panel hung under the button, two columns (left 320 px, right 280 px, gap `--e-6`), `max-height: calc(100dvh - 72px)`, each column scrolling on its own; `--ombre-flottant`, `--rayon-panneau`, background `--surface`. Focus goes to the current line (else the first); Tab walks left column then right; **Escape**, a click outside, or choosing a line close it and give the focus back to the button.
 - **Below 760 px**: over the whole screen (`position: fixed; inset: 0`, safe areas), one column — the left blocks, then the universe and instance blocks, then the account —, a head with the universe's seal and name and a close button « Fermer » (`X`, 44 px); every line 44 px high; the page under does not scroll.
-- **Lines**: icon 16 px, name (`--texte`, weight 500) and, for the left column, the sentence under it (`--texte-2`, `--t-13`); 40 px high from 760 px with a fine pointer, **44 px under `pointer: coarse`** (AD-navigation-univers-7) and below 760 px. Long names truncate with « … » and a tooltip.
+- **Lines**: icon 16 px, name (`--texte`, weight 500) and, for the left column, the sentence under it (`--texte-2`, `--t-13`, on two lines at most, then « … »); 40 px high from 760 px with a fine pointer, **44 px under `pointer: coarse`** (AD-navigation-univers-7) and below 760 px. Long names truncate with « … » and a tooltip.
 - **Roles**: GM — every line of its role; player — no « Membres », « Paramètres », « Accès par API », « Historique »; GM in Player mode — see the correction above; instance admin and member — the instance block's « Administration » in addition; instance admin with no role — no menu (outside frame, « Page introuvable. » on the universe's screens, as today).
 - **States**: *empty* never (« Base de connaissance » is always there) · *loading* the fixed lines at once, the tool entries when they come (no placeholder: a group appears whole) · *error* of the tool entries: the fixed lines only, no message (today's sidebar shows no tool section either) · *error* of the universes: inside « Changer d'univers » as above · *lost connection*: the banner under the bar; the menu works from what is loaded · *denied*: no menu (outside frame) · *long content*: truncation and own scroll as above.
 
@@ -5891,11 +5891,11 @@ Right-column lines have **no sentence** (rare functions: a name is enough). The 
 
 **Top bar** (`header.haute`, 56 px, `--surface`, bottom rule `--bord`), left to right:
 1. the **tree button** (`PanelLeft`, « Arbre de la base de connaissance », `aria-expanded`), **below 760 px and on screens with the tree only** (from 760 px the tree is a column);
-2. the **universe button** (opens E-42);
+2. the **universe button** (opens E-42); below 1100 px without its role pill, below 480 px the seal and the chevron only (the name heads the full-screen menu), so the tool name keeps its room;
 3. the **tool name**: the libellé of the line the screen declares (`outil`), a link to that line's address (« Base de connaissance » → the overview); absent if the screen declares none;
 4. the **breadcrumb**: today's crumbs **minus the universe's** (the universe is the button), same folding rules; from 760 px on the bar, **below 760 px on a second row under the bar** (today's phone folding kept: nothing of the breadcrumb is lost, B-170);
 5. space;
-6. the **search button**: « Rechercher » with the hint `/` (`Search`; below 760 px the icon only, `aria-label="Rechercher"`); until slice 2 it opens E-17 (keeping `?mode=joueur`), and `/` does the same as today;
+6. the **search button**: « Rechercher » with the hint `/` (`Search`; below 1100 px the icon only, 44 px, `aria-label="Rechercher"`); until slice 2 it opens E-17 (keeping `?mode=joueur`), and `/` does the same as today;
 7. the **Mode MJ / Mode Joueur** toggle (GM only, unchanged: `BasculeMode`);
 8. the **assistant slot** `#assistant-bouton` (AD-navigation-univers-8): E-12's button, a 36 px icon button (44 px under `pointer: coarse`), **last** of the bar. The floating bottom-right button is gone.
 
@@ -5924,6 +5924,10 @@ E-30 (`…/battlemap/cartes/:cid/affichage`) declares `nature: 'diffuser'`: moun
 | `mediatheque`, `membres`, `parametres`, `acces-api`, `historique` | documents | no | the line of the same name |
 | `battlemap-affichage` | **diffuser** | — | — |
 | `assistant`, `systeme-ancien`, and the screens outside a universe | documents | no | none |
+
+### Mockup of the slice
+
+`docs/maquettes/menu-univers.html` (self-contained; dark by default, light with `?theme=clair`; look at it at 1280, 834 and 390 px): E-42 opened by the GM on a sheet, by Léa (player) with « Changer d'univers » unfolded, by the GM in Player mode; « Cartes » chosen (the gallery without the tree); the states (universes loading and in error, tree loading, in error and with no type, lost connection); the phone (the menu over the whole screen, the tree drawer, the breadcrumb on its second row); the outside frame with the account top right; E-30 with no frame. It supersedes, for this slice, `nav-menu.html`, `nav-documents.html` and `nav-telephone.html`; where it and this text differ, the text wins.
 
 ### Components (to be judged by the design-system guardian)
 
