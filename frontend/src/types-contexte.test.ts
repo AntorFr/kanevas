@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 
 const vite = await createServer({ configFile: false, root: import.meta.dirname, server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 const ctx = (await vite.ssrLoadModule('./types-contexte.tsx')) as typeof import('./types-contexte');
-const items = (await vite.ssrLoadModule('./items.ts')) as typeof import('./items');
+const items = (await vite.ssrLoadModule('./menu.ts')) as typeof import('./menu');
 test.after(() => vite.close());
 
 const vue = (type: string, slug: string, pluriel: string, active: boolean) => ({

@@ -564,7 +564,7 @@ describe('outil du registre, suppression des données et limite — bibliothèqu
   let lea: Any;
   let uid: number;
   const regionOutil = (page: Any) => page.getByRole('region', { name: 'Bibliothèque' });
-  const lien = (page: Any) => page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Bibliothèque', exact: true });
+  const lien = (page: Any) => page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: "Bibliothèque d'images", exact: true });
   async function ouvrirReglages(page: Any): Promise<void> {
     await page.goto(`/univers/${uid}/parametres`);
     await page.getByRole('tab', { name: 'Outils' }).click();
