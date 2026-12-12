@@ -44,7 +44,19 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
   // The labels fold away with the system names while the map is zoomed out (E-21): zoom, with the wheel on the route itself, until they are drawn
   // (the buttons zoom on the middle of the map, which on the full-height map is no longer where the route is).
   const zoomer = async (page: Any, etiquette: Any, route: Any) => {
-    const b = await route.locator('line.gx-route-touche').boundingBox();
+    let b = await route.locator('line.gx-route-touche').boundingBox();
+    // the floating controls (modes, tools) cover the top left of the map and take the wheel: a route under them is brought down by a drag of the bare map first
+    const couvert = () => page.evaluate((c: number[]) => !document.elementFromPoint(c[0]!, c[1]!)?.closest('svg.gx-svg'), [b.x + b.width / 2, b.y + b.height / 2]);
+    for (let i = 0; i < 3 && (await couvert()); i++) {
+      const carte = await page.locator('svg.gx-svg').boundingBox();
+      const de = { x: carte.x + carte.width * 0.5, y: carte.y + carte.height * 0.55 };
+      await page.mouse.move(de.x, de.y);
+      await page.mouse.down();
+      await page.mouse.move(de.x, de.y + 60, { steps: 4 });
+      await page.mouse.move(de.x, de.y + 120, { steps: 4 });
+      await page.mouse.up();
+      b = await route.locator('line.gx-route-touche').boundingBox();
+    }
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     for (let i = 0; i < 8 && (await etiquette.count()) === 0; i++) await page.mouse.wheel(0, -300);
   };

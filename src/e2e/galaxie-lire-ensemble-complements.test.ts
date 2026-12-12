@@ -132,7 +132,9 @@ async function cercles(page: Any): Promise<Point[]> {
         const b = c.getBoundingClientRect();
         return [b.x + b.width / 2, b.y + b.height / 2, b.width, !!c.closest('[role=button]')];
       })
-      .filter((a: Any) => a[0] > r.x + 60 && a[0] < r.x + r.width - 60 && a[1] > r.y + 20 && a[1] < r.y + r.height - 90);
+      .filter((a: Any) => a[0] > r.x + 60 && a[0] < r.x + r.width - 60 && a[1] > r.y + 20 && a[1] < r.y + r.height - 90)
+      // not under the floating controls of the map (modes, tools), which take the touch
+      .filter((a: Any) => el.contains(document.elementFromPoint(a[0], a[1])));
   });
 }
 const hexDistance = (q: number, r: number) => (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2;
@@ -212,14 +214,15 @@ test('E-21 : à 390 px la légende se replie dans un bouton « Légende » qui l
   await bouton.waitFor();
   await bouton.tap();
   // legend entries named by the docs: system, selected, departure/arrival, route, zone
+  // (inside the legend: « Zones » and « Routes » are also the names of the map's tools)
   for (const mot of ['Système', 'Sélectionné', 'Route', 'Zone']) {
-    await page.getByText(new RegExp(mot, 'i')).first().waitFor();
+    await page.locator('ul.gx-legende').getByText(new RegExp(mot, 'i')).first().waitFor();
   }
   await page.screenshot({ path: '/tmp/shots/galaxie-legende-390.png' });
   await s.ctx.close();
 });
 
-test('E-21 : à 1280 px la carte prend toute la largeur, le panneau du système flotte à droite (360 px) sans la rétrécir, recherche et « Trajet » se suivent sous la carte', opts, async () => {
+test('E-21 : à 1280 px la carte prend toute la largeur, le panneau du système flotte à droite (360 px) sans la rétrécir, la recherche est dans la carte et « Trajet » dessous', opts, async () => {
   const m = await monde();
   const s = await session(m, 'lea', 1280, 800);
   const { page } = s;
@@ -236,7 +239,9 @@ test('E-21 : à 1280 px la carte prend toute la largeur, le panneau du système 
   assert.ok(feuille.x >= carte.x + carte.width / 2 && feuille.x + feuille.width <= carte.x + carte.width, 'le panneau est dans la moitié droite de la carte');
   assert.ok(feuille.y >= carte.y && feuille.y + feuille.height <= carte.y + carte.height + 1, 'le panneau flotte dans le conteneur');
   assert.ok(feuille.width >= 300 && feuille.width <= 361, `panneau d’environ 360 px, obtenu ${feuille.width}`);
-  assert.ok(recherche.y >= carte.y + carte.height - 1 && bloc.y > recherche.y, 'ordre : la carte, la recherche, puis le trajet');
+  // the search moved into the floating tools of the map (modes task): inside the map, top left; « Trajet » stays under it
+  assert.ok(recherche.y >= carte.y && recherche.y + recherche.height <= carte.y + carte.height && recherche.x < feuille.x, 'la recherche est dans la carte, à gauche du panneau');
+  assert.ok(bloc.y >= carte.y + carte.height - 1, 'le trajet est sous la carte');
   await page.screenshot({ path: '/tmp/shots/galaxie-bureau-1280.png' });
   await s.ctx.close();
 });
