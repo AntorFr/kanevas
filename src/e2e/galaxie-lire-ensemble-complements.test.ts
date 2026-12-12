@@ -222,7 +222,7 @@ test('E-21 : à 390 px la légende se replie dans un bouton « Légende » qui l
   await s.ctx.close();
 });
 
-test('E-21 : à 1280 px la carte prend toute la largeur, le panneau du système flotte à droite (360 px) sans la rétrécir, la recherche est dans la carte et « Trajet » dessous', opts, async () => {
+test('E-21 : à 1280 px la carte prend toute la largeur, le panneau du système flotte à droite (360 px) sans la rétrécir, recherche et « Trajet » se suivent sous la carte', opts, async () => {
   const m = await monde();
   const s = await session(m, 'lea', 1280, 800);
   const { page } = s;
@@ -239,7 +239,8 @@ test('E-21 : à 1280 px la carte prend toute la largeur, le panneau du système 
   assert.ok(feuille.x >= carte.x + carte.width / 2 && feuille.x + feuille.width <= carte.x + carte.width, 'le panneau est dans la moitié droite de la carte');
   assert.ok(feuille.y >= carte.y && feuille.y + feuille.height <= carte.y + carte.height + 1, 'le panneau flotte dans le conteneur');
   assert.ok(feuille.width >= 300 && feuille.width <= 361, `panneau d’environ 360 px, obtenu ${feuille.width}`);
-  // the search moved into the floating tools of the map (modes task): inside the map, top left; « Trajet » stays under it
+  // The title keeps its old words (the inventory and the replay name the test by them); since the modes task the search is no longer under the map:
+  // it sits inside the map, top left, and « Trajet » stays under it.
   assert.ok(recherche.y >= carte.y && recherche.y + recherche.height <= carte.y + carte.height && recherche.x < feuille.x, 'la recherche est dans la carte, à gauche du panneau');
   assert.ok(bloc.y >= carte.y + carte.height - 1, 'le trajet est sous la carte');
   await page.screenshot({ path: '/tmp/shots/galaxie-bureau-1280.png' });
