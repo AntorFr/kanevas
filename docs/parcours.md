@@ -2016,7 +2016,7 @@ Léa, a child, plays Marta, an invented Adventurer (Expert / partial Psychic) pi
 - **Step 1** — Whoever reads the character — its player or a GM (R-6), no other right — presses « Imprimer… »: it opens the browser's print dialog on an A4 landscape layout; only the blocks with content are drawn, with no homeworld, employer nor player; the back lists the detail of talents, powers and special objects.
 - **Failure paths.** A sheet with nothing on the back still prints an even page count (a blank back). *(B-182)*
 
-*P-54 print — what `kanevas-personnages-imprimer` builds*: step 1 as written; « Imprimer… » prepares the sheet (« Préparation de l'impression… ») then opens the browser's dialog. **Failure paths added**: a portrait that does not load prints the initials; the dialog cancelled leaves the page as before; a sheet that cannot be laid out says « Impossible de préparer l'impression. » with « Réessayer ». The states and roles: « E-45 printed ».
+*P-54 print — what `kanevas-personnages-imprimer` builds*: step 1 as written, in two moves — **step 1a**: Léa presses « Imprimer… » in E-45's header, « Préparation de l'impression… » shows while the sheet is laid out; **step 1b** *(the strong moment)*: the browser's dialog opens on an A4 landscape sheet, front and back, already set to landscape with no margins; she prints it for the next session. **Failure paths added**: a portrait that does not load prints the initials; the dialog cancelled leaves the page as before; a sheet that cannot be laid out says « Impossible de préparer l'impression. » with « Réessayer ». The states and roles: « E-45 printed ».
 
 ### P-55 — Run the GM's menu (the GM)
 

@@ -6210,22 +6210,33 @@ The slice adds **« Imprimer… »** to E-45's header and the **printed sheet** 
 | Front (page 1) | a band « <name> · fiche de personnage »; the frames with cut corners: identity (name, portrait or its initials, class with partial classes, background, level — no player, homeworld, employer nor notes), attributes in hexagons with their modifier, saves, skills, talents in one line each (« détail au verso »), combat (armour class, hit points « 12 / 15 », strain, initiative), weapons (the module's attack and damage), psychic powers with the Effort boxes, charges, equipment with its state and quantity — a block without content is absent |
 | Back (page 2, more if needed) | a band « <name> — détail des capacités »; four columns: each talent with its level and description, each technique, each object with a description or an effect; a blank page when the total is odd |
 
-*Roles*: « Imprimer… » for whoever reads the character — the linked player, a GM outside Player mode, a GM in Player mode on a character linked to him; anyone else never reaches E-45 (« Page introuvable. »); E-46 has none.
+*Roles* (the printed content is the same for every reader: a character holds no GM-only block):
+
+| Account | « Imprimer… » |
+|---|---|
+| Linked player | yes |
+| GM outside Player mode | yes, on every character of the universe, « sans joueur » included |
+| GM in Player mode, on a character linked to him | yes |
+| GM in Player mode, on a character not linked to him or « sans joueur »; another member; a non-member | — (E-45 not reached: « Page introuvable. ») |
+| Anyone in E-46 (creation) | — (a draft is not a character) |
+
 
 | State | Text |
 |---|---|
+| before the page is loaded | no « Imprimer… » while E-45 shows « Chargement du personnage… » (the button comes with the view) |
+| empty back | nothing for the back: the front and a blank second page are printed (an even count) |
 | preparing | « Préparation de l'impression… » on the button (busy), other controls usable |
 | portrait not loaded | after 5 s without the image, the initials are printed in its place; nothing blocks the print |
 | failure | the sheet cannot be laid out (the view failed meanwhile): `Alerte` « Impossible de préparer l'impression. » + « Réessayer » |
 | offline | the sheet uses the view already loaded: printing works without the network (nothing is sent) |
 | print cancelled | the browser's « Annuler »: the sheet is removed, the page as before |
-| long content | a back of several pages: blocks moved to the next page whole, a long block continuing in the next column; 40 equipment lines on the front in two columns |
+| long content | the front is always one page: equipment lines beyond its room continue at the top of the back as « Équipement (suite) »; a back of several pages: blocks moved to the next page whole, a long block continuing in the next column |
 
-*Criteria* (seed « Éneria d'essai »): given Léa on Marta, when she presses « Imprimer… », then the print dialog opens on an A4 landscape sheet of an even number of pages, with no « Pouvoirs psy » block, without « Léa »; given Mira on Orlan Pike, then « Imprimer… » shows and prints an even count; given Roxane, then Marta's page is « Page introuvable. »; given the dialog cancelled, then E-45 is as before.
+*Criteria* (seed « Éneria d'essai »): given Léa on Marta, when she presses « Imprimer… », then the print dialog opens on an A4 landscape sheet of an even number of pages, with no « Pouvoirs psy » block, without « Léa »; given Mira on Orlan Pike, then « Imprimer… » shows and prints an even count; given Roxane, then Marta's page is « Page introuvable. »; given the dialog cancelled, then E-45 is as before; given a character with nothing for the back, then two pages, the second blank; given a portrait that does not load in 5 s, then its initials are printed; given the network cut after the page loaded, then « Imprimer… » still prints; given the view failing during the preparation, then « Impossible de préparer l'impression. » + « Réessayer »; given 40 equipment lines, then the front stays one page and the back starts with « Équipement (suite) ».
 
 *Design system* (verdict of the guardian, 2026-12-12): **existing** — `Bouton` neutral with a 14 px icon (its spec says `enCours` may carry its own label; the charter's icon table gains `printer` « Imprimer »), `Alerte` danger with « Réessayer », `PageIntrouvable`, `Avatar` (portrait or initials, a print size added to its spec), `JetonsPoints` (Effort and charges, a read-only variant without 44 px targets added to its spec). **New, my spec** — **`FeuilleImprimee`** (`frontend/src/ecrans/personnage/impression.tsx` and its `impression/` folder), one print-only component whose parts are its own: the page band, the cut-corner frame (`clip-path`), the attribute hexagon, the printed line (name, value or « détail au verso ») and the A4 page with its four back columns (`paginer`); the hexagon and the line are **not** variants of `CaseValeur` / `LigneValeur`, which are interactive (`role="group"`, 44 px targets, help, the value before, greyed reasons) while the sheet is static and never shown on screen — a variant would carry all of that into print for nothing. It enters the charter's inventory as a print component. **Tokens**: none created; under `@media print` the sheet redeclares in its scope the light theme's values (as `.cs-ciel`).
 
-*Mockup* (`e45-fiche-personnage.html`): « Imprimer… » in the header as drawn; the printed sheet itself is not drawn there — its reference is the oracle's printed sheet (`fiche-impression.css`, read for its look), rewritten with the product's tokens.
+*Mockup* (`e45-fiche-personnage.html`): « Imprimer… » in the header as drawn, with the icon `printer` instead of the drawn `scroll-text`; the states « preparing » and « failure » are not drawn (an `enCours` button and an `Alerte`); the printed sheet itself is not drawn there — its reference is the oracle's printed sheet (`fiche-impression.css`, read for its look), rewritten with the product's tokens.
 
 ### E-46 — Character creation
 
