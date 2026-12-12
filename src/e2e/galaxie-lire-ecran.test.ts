@@ -47,9 +47,20 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     await systeme(page, nom).waitFor();
     return systeme(page, nom);
   };
+  // AD-modes-3: the « Trajet » component is the travel bar, mounted in « Voyage » only; a gesture of the journey opens that mode first.
+  const barre = (page: Any) => page.getByRole('toolbar', { name: 'Trajet', exact: true });
+  const enVoyage = async (page: Any) => {
+    if ((await barre(page).count()) === 0) await page.getByRole('radio', { name: 'Voyage', exact: true }).click();
+    await barre(page).waitFor();
+  };
+  const enConsulter = async (page: Any) => {
+    await page.getByRole('radio', { name: 'Consulter', exact: true }).click();
+    await barre(page).waitFor({ state: 'detached' });
+  };
   const choisirDans = async (page: Any, champ: string, saisie: string, nom: string) => {
+    await enVoyage(page);
     await page.getByLabel(champ, { exact: true }).fill(saisie);
-    await page.locator('.gx-trajet .gx-resultats').getByRole('button', { name: nom, exact: true }).click();
+    await barre(page).locator('.gx-resultats').getByRole('button', { name: nom, exact: true }).click();
   };
   const calculer = async (page: Any, de: string, vers: string, moteur = '2') => {
     await choisirDans(page, 'Départ', de.slice(0, 3), de);
@@ -100,6 +111,9 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     assert.ok(bp.y + bp.height >= bc.y + bc.height - 16, 'la feuille est au bas de la carte');
     await hors(page, '390-panneau');
 
+    // the block is the travel bar of « Voyage » (AD-modes-3), absent from Consult
+    assert.equal(await barre(page).count(), 0, 'pas de bloc Trajet en Consulter');
+    await enVoyage(page);
     // Calculer disabled while an end is missing
     assert.equal(await page.getByRole('button', { name: 'Calculer', exact: true }).isDisabled(), true);
     // no Routes choice for a player
@@ -108,6 +122,9 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     await page.getByText('7 cases · 4,5 jours').waitFor();
     assert.ok(await page.locator('polyline.gx-chemin').count() >= 1, 'chemin surligné');
     await hors(page, '390-trajet');
+    // leaving « Voyage » clears the path and the block
+    await enConsulter(page);
+    assert.equal(await page.locator('polyline.gx-chemin').count(), 0, 'le chemin est effacé en quittant Voyage');
 
     // search « fant »
     await page.getByLabel('Rechercher un système', { exact: true }).first().fill('fant');
@@ -119,7 +136,8 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     assert.ok(!/Privée|Secret|MJ seul/.test(corps), 'aucune marque réservée au MJ');
     await hors(page, '390-fant');
 
-    // link: Vael is still selected, its sheet floats at the bottom of the map and covers it (CS-27), so it is not pressed again
+    // link: Vael is selected again (Voyage dropped the panel); its sheet floats at the bottom of the map and covers it (CS-27)
+    await (await montre(page, 'Vael')).click();
     await panneau.getByRole('button', { name: 'Copier le lien' }).click();
     await page.getByText('Lien copié').waitFor();
     const lien = (await page.evaluate(() => navigator.clipboard.readText())) as string;
@@ -173,6 +191,7 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     const br = await rech.boundingBox();
     assert.ok(br!.x >= 0 && br!.x + br!.width <= 390, `recherche dans la fenêtre (${br!.x} + ${br!.width})`);
     assert.equal(await rech.evaluate((e: Any) => e.closest('[role="toolbar"]')?.getAttribute('aria-label')), 'Outils de la carte');
+    await enVoyage(page);
     for (const nom of ['Recentrer', 'Calculer']) {
       assert.equal(await page.getByRole('button', { name: nom, exact: true }).locator('svg').count(), 1, `icône sur ${nom}`);
     }
@@ -181,6 +200,7 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
       assert.equal(await s.evaluate((e: Any) => getComputedStyle(e).appearance), 'none', `${lbl} sans flèche native`);
       assert.equal(await s.locator('xpath=..').locator('svg').count(), 1, `chevron sur ${lbl}`);
     }
+    await enConsulter(page);
     await (await page.locator('g.gx-systeme[aria-label="Vael"]')).click();
     await page.getByRole('button', { name: 'Trajet vers ici' }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Trajet vers ici' }).locator('svg').count(), 1, 'icône sur Trajet vers ici');
@@ -203,8 +223,6 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     await ouvrirGalaxie(a.page);
     await montre(a.page, 'Station fantôme');
     await hors(a.page, 'bureau-antor');
-    const options = await a.page.getByLabel('Routes', { exact: true }).locator('option').allInnerTexts();
-    assert.ok(options.includes('Toutes'), 'Toutes proposé');
     assert.ok(await a.page.locator('.gx-route.privee').count() >= 1, 'route privée en tirets');
     assert.equal(await a.page.locator('.gx-route.privee line').first().getAttribute('stroke-dasharray') !== null, true);
     const mj = await texte(a.page);
@@ -214,15 +232,20 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     assert.ok(await a.page.locator('g.gx-zone.secrete').count() >= 1, 'zone secrète dessinée');
     await a.page.getByLabel('Rechercher un système', { exact: true }).first().fill('fant');
     await a.page.locator('.gx-recherche').getByRole('button', { name: 'Station fantôme' }).waitFor();
+    await enVoyage(a.page);
+    const options = await barre(a.page).getByLabel('Routes', { exact: true }).locator('option').allInnerTexts();
+    assert.deepEqual(options, ['Toutes', 'Publiques'], 'Toutes et Publiques proposés au MJ, dans la barre de Voyage');
     await calculer(a.page, 'Port-Sel', 'Hesper', '2');
     await a.page.getByText('6 cases · 4 jours').waitFor();
     await hors(a.page, 'bureau-antor-trajet');
 
     // hover tag with Vael as departure
+    await enConsulter(a.page);
     await (await montre(a.page, 'Vael')).click();
+    // « Trajet depuis ici » sets the start and switches to « Voyage », which replaces the anchored panel by the travel bar
     await a.page.getByRole('button', { name: 'Trajet depuis ici' }).click();
-    // the anchored panel floats over the map (CS-27) and covers Hesper at 1280 px: close it before hovering
-    await a.page.getByRole('complementary', { name: 'Système' }).getByRole('button', { name: 'Fermer' }).click();
+    await barre(a.page).waitFor();
+    await a.page.getByRole('complementary', { name: 'Système' }).waitFor({ state: 'hidden' });
     await (await montre(a.page, 'Hesper')).hover();
     await a.page.getByRole('tooltip').filter({ hasText: 'Hesper · 6 cases' }).waitFor();
     await hors(a.page, 'bureau-survol');
@@ -245,10 +268,10 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     await m.page.waitForFunction(() => document.querySelector('g.gx-systeme[aria-label="Station fantôme"]') === null);
     assert.equal(await systeme(m.page, 'Station fantôme').count(), 0);
     assert.equal(await m.page.locator('.gx-route.privee, .gx-zone, .secret, .secrete').count(), 0);
-    assert.equal(await m.page.getByLabel('Routes', { exact: true }).count(), 0);
     await m.page.getByLabel('Rechercher un système', { exact: true }).first().fill('fant');
     await m.page.getByText('Aucun système ne correspond.').first().waitFor();
     await calculer(m.page, 'Port-Sel', 'Hesper', '2');
+    assert.equal(await barre(m.page).getByLabel('Routes', { exact: true }).count(), 0, 'plus de choix « Routes » en mode Joueur');
     await m.page.getByText('13 cases · 8,5 jours').waitFor();
     await hors(m.page, 'bureau-mode-joueur');
     await m.ctx.close();
@@ -278,6 +301,20 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     await page.getByRole('button', { name: 'Réessayer' }).first().click();
     await page.getByText(/\d+ cases · /).waitFor();
 
+    // connection lost, in Voyage where the bar is (« Calculer » stays inactive)
+    await ctx.setOffline(true);
+    await page.getByText('Connexion perdue.').first().waitFor({ timeout: 40000 }).catch(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+      await page.getByText('Connexion perdue.').first().waitFor();
+    });
+    assert.equal(await page.getByRole('button', { name: 'Calculer', exact: true }).isDisabled(), true);
+    await hors(page, 'etat-hors-ligne');
+    await ctx.setOffline(false);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.getByText('Connexion perdue.').first().waitFor({ state: 'hidden' });
+    // the rest is the Consult mode: the generated hexagons are not under the travel bar
+    await enConsulter(page);
+
     // zoom out to the limit
     const moins = page.getByRole('button', { name: 'Zoom arrière' });
     for (let i = 0; i < 40 && !(await moins.isDisabled()); i++) await moins.click();
@@ -299,15 +336,6 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     assert.equal(await page.getByRole('button', { name: 'Trajet depuis ici' }).count(), 0);
     await hors(page, 'etat-non-defini');
 
-    // connection lost
-    await ctx.setOffline(true);
-    await page.getByText('Connexion perdue.').first().waitFor({ timeout: 40000 }).catch(async () => {
-      await page.evaluate(() => window.dispatchEvent(new Event('offline')));
-      await page.getByText('Connexion perdue.').first().waitFor();
-    });
-    assert.equal(await page.getByRole('button', { name: 'Calculer', exact: true }).isDisabled(), true);
-    await hors(page, 'etat-hors-ligne');
-    await ctx.setOffline(false);
     await ctx.close();
   });
 
@@ -400,11 +428,11 @@ describe('E-10, droits retirés, trajet sans chemin et nom long', { skip: skipBr
 
   it('« Aucun trajet avec ce moteur. » (route de 12 cases, moteur 1) puis un trajet au moteur 2', async () => {
     const { page, ctx } = await ouvre('Léa', 1280, 900);
-    await page.goto(adresse);
+    await page.goto(`${adresse}?mode=voyage`); // the travel bar is mounted in « Voyage » only (AD-modes-3)
     await page.locator('g.gx-systeme').first().waitFor();
     for (const [champ, nom] of [['Départ', 'Port-Sel'], ['Arrivée', 'Lointain']] as const) {
       await page.getByLabel(champ, { exact: true }).fill(nom.slice(0, 3));
-      await page.locator('.gx-trajet .gx-resultats').getByRole('button', { name: nom, exact: true }).click();
+      await page.getByRole('toolbar', { name: 'Trajet', exact: true }).locator('.gx-resultats').getByRole('button', { name: nom, exact: true }).click();
     }
     await page.getByLabel('Moteur', { exact: true }).selectOption('1');
     await page.getByRole('button', { name: 'Calculer', exact: true }).click();
