@@ -1,0 +1,22 @@
+/* Tick list of the sound purge (E-38, charte « Sound administration »). Tokens only. */
+.liste-cochable { border: 1px solid var(--bord); border-radius: var(--rayon-champ); overflow: hidden; }
+.lc-titre { margin: 0; padding: var(--e-2) var(--e-3); font-size: var(--t-12); font-weight: 600; color: var(--texte-3); background: var(--surface-2); }
+.lc-groupe + .lc-groupe .lc-titre { border-top: 1px solid var(--bord); }
+.lc-lignes { list-style: none; margin: 0; padding: 0; }
+.lc-ligne { display: flex; align-items: center; gap: var(--e-3); min-height: 44px; padding: 0 var(--e-3); border-top: 1px solid var(--bord); }
+.lc-ligne.coche { background: var(--surface-2); }
+.lc-nom { flex: 1; min-width: 0; font-size: var(--t-14); color: var(--texte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-marques { display: inline-flex; align-items: center; gap: var(--e-2); font-size: var(--t-13); color: var(--texte-2); }
+.lc-taille { font-size: var(--t-13); color: var(--texte-2); white-space: nowrap; }
+.lc-taille.attenue, .lc-taille .lc-note { color: var(--texte-3); }
+.lc-detail { font-size: var(--t-13); color: var(--texte-3); white-space: nowrap; min-width: 9ch; text-align: right; }
+.lc-vide { margin: 0; padding: var(--e-3); border-top: 1px solid var(--bord); font-size: var(--t-13); color: var(--texte-3); }
+.lc-pied { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; padding: var(--e-2) var(--e-3); border-top: 1px solid var(--bord); }
+.lc-resume { margin: 0; font-size: var(--t-13); color: var(--texte-2); }
+@media (max-width: 760px) {
+  .lc-ligne { flex-wrap: wrap; align-items: flex-start; padding: var(--e-2) var(--e-3); row-gap: var(--e-1); }
+  .lc-nom { flex-basis: calc(100% - 40px); }
+  .lc-marques, .lc-taille, .lc-detail { margin-left: 32px; text-align: left; }
+  .lc-taille { white-space: normal; }
+}
+.lc-suite { padding: var(--e-2) var(--e-3); border-top: 1px solid var(--bord); }
