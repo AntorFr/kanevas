@@ -109,7 +109,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
 
   // Leaving « Voyage » clears the journey, its path and its marks (AD-modes-3).
   useEffect(() => {
-    if (voyage) return;
+    if (voyage) { setSelection((x) => (x?.k === 'systeme' || x?.k === 'genere' ? null : x)); return; }
     setDepart(null); setArrivee(null); setResultat(null);
   }, [voyage]);
 
@@ -162,8 +162,8 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
 
   /** In « Voyage », a click on a system of the map sets the departure, then the arrival (then replaces the arrival). */
   const choisirCarte = useCallback((s: Selection | null) => {
-    choisir(s);
-    if (!voyage || s?.k !== 'systeme') return;
+    // In « Voyage » a system is an end, not a selection: its panel would cover the travel bar.
+    if (!voyage || s?.k !== 'systeme') { choisir(s); return; }
     const sys = objets.systemes.get(s.cle);
     if (!sys) return;
     const r: Resultat = { cle: sys.cle, nom: sys.nom, q: sys.q, r: sys.r };

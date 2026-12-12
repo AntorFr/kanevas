@@ -328,3 +328,12 @@
 .cc-trajet .gx-etapes { max-height: 6em; }
 .gx-marque-depart { fill: none; stroke: var(--accent); stroke-width: 3; pointer-events: none; }
 .gx-marque-arrivee { fill: var(--accent); fill-opacity: .25; stroke: var(--accent); stroke-width: 3; pointer-events: none; }
+.gx-bas-gauche.en-voyage .gx-legende { display: none; }
+.gx-bas-gauche.en-voyage .gx-legende.ouverte { display: block; }
+.gx-bas-gauche.en-voyage .gx-legende-bouton { display: inline-flex; }
+.commandes-carte .cc-trajet .bouton.principal { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
+.cc-trajet .gx-etapes { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-2); list-style: none; padding: 0; max-height: none; overflow: visible; }
+.cc-trajet .gx-etapes li + li::before { content: "→ "; color: var(--texte-2); }
+.cc-trajet .gx-resultat { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--e-1) var(--e-3); }
+.cc-trajet .gx-resultat .gx-libelle { margin: 0; }
+.cc-trajet .gx-choisi { gap: var(--e-3); }

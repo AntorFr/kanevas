@@ -704,7 +704,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
           />
         )}
         basGauche={(
-          <div className="gx-bas-gauche">
+          <div className={`gx-bas-gauche${barreVoyage ? ' en-voyage' : ''}`}>
           <div className="gx-legende-zone">
             <Bouton className="gx-legende-bouton" aria-expanded={legende} onClick={() => setLegende((o) => !o)}>Légende</Bouton>
             <ul className={`gx-legende${legende ? ' ouverte' : ''}`} aria-label="Légende">
