@@ -214,6 +214,28 @@ test('P-18 / critère : Port-Sel vers Hesper, Antor (« Toutes ») lit 6 cases �
   await calculer(antor.page);
   await antor.page.getByText('6 cases · 4 jours').waitFor();
   await antor.page.screenshot({ path: '/tmp/shots/galaxie-antor-hesper.png' });
+  // the path and the two marks are drawn while in « Voyage », and leaving the mode erases them (AD-modes-3)
+  assert.ok((await antor.page.locator('polyline.gx-chemin').count()) >= 1, 'chemin tracé');
+  assert.equal(await antor.page.locator('[data-marque="depart"]').count(), 1);
+  assert.equal(await antor.page.locator('[data-marque="arrivee"]').count(), 1);
+  await antor.page.getByRole('radio', { name: 'Consulter', exact: true }).click();
+  assert.equal(await antor.page.locator('polyline.gx-chemin').count(), 0, 'chemin effacé en quittant Voyage');
+  assert.equal(await antor.page.locator('[data-marque]').count(), 0, 'marques effacées en quittant Voyage');
+  // back in « Voyage » nothing is kept; a click on a system of the map is the start, then the arrival, with no panel opened
+  await antor.page.getByRole('radio', { name: 'Voyage', exact: true }).click();
+  assert.equal(await antor.page.getByRole('button', { name: 'Changer départ' }).count(), 0, 'le départ est oublié');
+  assert.equal(await antor.page.locator('.gx-resultat').count(), 0, 'le résultat est oublié');
+  await antor.page.getByRole('button', { name: 'Port-Sel' }).click();
+  await antor.page.getByRole('button', { name: 'Changer départ' }).waitFor();
+  await antor.page.getByRole('button', { name: 'Vael' }).click();
+  await antor.page.getByRole('button', { name: 'Changer arrivée' }).waitFor();
+  assert.equal(await antor.page.getByRole('complementary', { name: 'Système' }).count(), 0, 'aucun panneau en Voyage');
+  await calculer(antor.page);
+  await antor.page.getByText('7 cases · 4,5 jours').waitFor();
+  // « Effacer » gives both ends and the result back
+  await antor.page.getByRole('button', { name: 'Effacer' }).click();
+  assert.equal(await antor.page.locator('[data-marque]').count(), 0);
+  assert.equal(await antor.page.locator('polyline.gx-chemin').count(), 0);
 
   const lea = await session(m, 'lea');
   await ouvrirGalaxie(lea, m, '', true);

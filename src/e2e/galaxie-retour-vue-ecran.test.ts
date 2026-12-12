@@ -154,9 +154,11 @@ describe('E-21 / E-23 : « Galaxie » ramène à la vue quittée', { skip: skipB
     await panneau(page).getByRole('heading', { name: 'Vael' }).waitFor();
     await etoile(page, 'Hesper').click();
     await panneau(page).getByRole('button', { name: 'Trajet depuis ici' }).click();
-    await etoile(page, 'Port-Sel').click();
-    await panneau(page).getByRole('heading', { name: 'Port-Sel' }).waitFor();
-    assert.match((await panneau(page).innerText()).replace(/\s+/g, ' '), /depuis Hesper/);
+    // AD-modes-3: the button sets the start and opens « Voyage », where a system is an end of the journey and has no panel;
+    // the reference of the distances is that start: the hover label of Port-Sel measures from Hesper (6 cases).
+    await page.getByRole('toolbar', { name: 'Trajet', exact: true }).waitFor();
+    await etoile(page, 'Port-Sel').hover();
+    await page.getByRole('tooltip', { name: 'Port-Sel · 6 cases' }).waitFor();
     await ctx.close();
   });
 
