@@ -5,7 +5,7 @@
 // Panne visée : « Retirer » plein et permanent, rôle en champ encadré, hauteurs inégales sur la ligne.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { type Any, allerMembres, ajouterMembre, attendre, attendreTransitions, connecte, creerUnivers, launch, skipBrowser, startServer } from './harnais.test.js';
+import { type Any, allerMembres, ajouterMembre, attendre, attendreTransitions, connecte, creerUnivers, launch, ouvrirMenuUnivers, skipBrowser, startServer } from './harnais.test.js';
 
 const opts = { skip: skipBrowser, timeout: 120000 };
 let srv: Awaited<ReturnType<typeof startServer>>;
@@ -93,11 +93,13 @@ const iconeLucide = (svg: Any) => svg.evaluate((e: Element) => (e.getAttribute('
 
 test('E-4 / E-14 : l\'icône du titre est celle de l\'entrée de navigation', opts, async () => {
   for (const [nom, attendue] of [['Membres', 'lucide-contact-round'], ['Paramètres', 'lucide-settings2']] as const) {
-    await p.getByRole('link', { name: nom, exact: true }).click();
+    // The navigation entry is the line of the universe menu (E-42).
+    const ligne = (await ouvrirMenuUnivers(p)).getByRole('link', { name: new RegExp('^' + nom) });
+    const nav = await iconeLucide(ligne.locator('svg').first());
+    await ligne.click();
     await p.getByRole('heading', { name: nom, level: 1 }).waitFor();
     await attendre(p);
     const titre = await iconeLucide(p.locator('.tete-liste .glyphe-type svg'));
-    const nav = await iconeLucide(p.getByRole('link', { name: nom, exact: true }).locator('svg').first());
     assert.equal(nav, titre, `${nom} : titre ≠ navigation`);
     assert.match(titre, new RegExp(attendue.replace('settings2', 'settings-2')));
   }
