@@ -163,3 +163,45 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
 .item-squelette .squelette { height: 12px; display: block; }
 .lore-etat { padding: 0 10px; font-size: var(--t-13); color: var(--texte-3); }
 .lore-etat p { margin: 0 0 var(--e-2); }
+
+/* The documents frame (docs/ecrans.md « The documents frame »): top bar of 56 px, tree column of 240 px, reading column, foot slot. */
+.cadre-documents { --h-entete: 56px; display: flex; flex-direction: column; min-height: calc(100vh - var(--h-bouchon)); }
+.entete-documents { position: sticky; top: var(--h-bouchon); z-index: 35; background: var(--fond); }
+.entete-documents .bandeaux { position: static; }
+.haute.haute-doc { position: static; height: 56px; gap: var(--e-2); padding: 0 var(--e-4); }
+.haute-doc .nom-outil { flex: 0 1 auto; max-width: 200px; padding: 0 var(--e-2); color: var(--texte-2); font-size: var(--t-14); font-weight: 500; text-decoration: none;
+  line-height: 28px; border-radius: var(--rayon-item); }
+.haute-doc .nom-outil:hover { background: var(--surface-2); color: var(--texte); }
+.haute-doc .ariane { flex: 1 1 0; }
+.recherche-haute { display: inline-flex; align-items: center; gap: var(--e-2); flex: none; text-decoration: none; color: var(--texte-2); }
+.recherche-haute kbd { padding: 0 5px; border: 1px solid var(--bord-fort); border-radius: 4px; font: 500 11px/16px var(--police-texte, inherit); color: var(--texte-3); }
+@media (max-width: 1099px) {
+  .recherche-haute { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+  .recherche-haute .lib-recherche, .recherche-haute kbd { display: none; }
+}
+.haute-doc .emplacement-assistant:empty { display: none; }
+.haute-doc .bouton-arbre { display: none; }
+
+.corps-documents { flex: 1; display: block; min-width: 0; }
+.corps-documents.avec-arbre { display: grid; grid-template-columns: 240px minmax(0, 1fr); }
+.colonne-arbre { background: var(--fond-lateral); border-right: 1px solid var(--bord); }
+.arbre { position: sticky; top: calc(var(--h-bouchon) + var(--h-entete)); max-height: calc(100vh - var(--h-bouchon) - var(--h-entete)); overflow-y: auto; padding: var(--e-3); outline: none; }
+.arbre .lore-etat { padding: 0 10px; font-size: var(--t-13); }
+.arbre .lore-etat p { margin: 0 0 var(--e-2); }
+.arbre .lore-etat p[role="alert"] { color: var(--danger); }
+#pied-cadre { position: sticky; bottom: 0; z-index: 25; }
+#pied-cadre:empty { display: none; }
+
+@media (max-width: 759px) {
+  .haute.haute-doc { height: auto; min-height: 56px; flex-wrap: wrap; row-gap: 0; padding: 0 var(--e-3); gap: var(--e-1); }
+  .haute-doc > .bouton-icone, .haute-doc .recherche-haute { width: 44px; height: 44px; min-height: 44px; }
+  .haute-doc .bouton-arbre { display: inline-flex; }
+  .haute-doc .nom-outil { flex: 1 1 0; min-width: 0; max-width: none; }
+  .haute-doc .ariane { order: 10; flex: 0 0 100%; min-height: 36px; }
+  .corps-documents.avec-arbre { display: block; }
+  .colonne-arbre { position: fixed; z-index: 70; top: 0; bottom: 0; left: 0; width: min(320px, 85vw); border-right: 1px solid var(--bord-fort);
+    transform: translateX(-100%); transition: transform var(--duree) var(--courbe); box-shadow: var(--ombre-flottant); visibility: hidden; }
+  .colonne-arbre.ouverte { transform: none; visibility: visible; }
+  .arbre { position: static; max-height: none; height: 100%; }
+  .arbre .item { min-height: 44px; }
+}

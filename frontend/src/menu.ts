@@ -106,26 +106,14 @@ export const lignesArbre = (types: TypeVue[]): Ligne[] => [
   })),
 ];
 
-/** The « Lore » lines of the tree (the compte-rendu is not a settable type: its fixed line « Comptes-rendus » exists). Kept by name for the sidebar until the documents frame replaces it. */
-export const itemsLore = (types: TypeVue[]): Item[] => lignesArbre(types).filter((l) => l.section === 'Lore');
+/** The brand's mark, served without a session (AD-135). */
+export const LOGO = '/favicon.svg';
 
 /** The lines outside a universe. */
 export const LIGNES_HORS_UNIVERS: Ligne[] = [
   { cle: 'mes-univers', bloc: 'hors-univers', libelle: 'Mes univers', icone: Library, chemin: () => '/' },
   { cle: 'systemes', bloc: 'hors-univers', libelle: 'Systèmes de jeu', icone: Dices, chemin: () => '/systemes' },
   { cle: 'administration', bloc: 'hors-univers', libelle: 'Administration', icone: ShieldCheck, section: 'Instance', groupe: GROUPE_ADMIN, chemin: () => '/administration' },
-];
-
-/**
- * The fixed items of today's sidebar, in its order, until the documents frame replaces it (it also feeds the breadcrumb's section).
- * Deleted with the sidebar's universe branch.
- */
-export const LIGNES_BARRE: Ligne[] = [
-  ...LIGNES_UNIVERS.filter((l) => l.cle === 'recherche'),
-  ...lignesArbre([]),
-  ...LIGNES_UNIVERS.filter((l) => ['cartes', 'mediatheque'].includes(l.cle)).map((l) => ({ ...l, phrase: undefined })),
-  ...LIGNES_UNIVERS.filter((l) => l.role === 'mj').map((l) => ({ ...l, section: 'Univers' })),
-  ...LIGNES_HORS_UNIVERS.filter((l) => l.cle === 'administration').map((l) => ({ ...l, horsUnivers: true })),
 ];
 
 /** A block of the menu as `lignesMenu` returns it. */

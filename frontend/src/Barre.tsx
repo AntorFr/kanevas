@@ -1,36 +1,25 @@
-import { Check, ChevronDown, ChevronsUpDown, Dices, KeyRound, Library, LogOut, Monitor, Moon, Sun } from 'lucide-react';
+import { ChevronDown, ChevronsUpDown, KeyRound, LogOut, Monitor, Moon, Sun } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom';
 
-import { appeler } from './api';
-import { useMoi, useUnivers, useVue } from './cadre-contexte';
-import { GROUPE_ADMIN, LIGNES_BARRE, LIGNES_COMPTE, itemsFixesSysteme, itemsLore, itemsSysteme, itemsTypesSysteme, typesActifsSysteme, type Item } from './menu';
-import { useEntreesOutils } from './outils/entrees';
-import { outilClient } from './outils/registre';
+import { deconnecter } from './api';
+import { useMoi } from './cadre-contexte';
+import { GROUPE_ADMIN, LIGNES_COMPTE, LOGO, LIGNES_HORS_UNIVERS, itemsFixesSysteme, itemsSysteme, itemsTypesSysteme, typesActifsSysteme, type Item } from './menu';
 import { ecranEnregistre } from './registre';
 import { sidDeLAdresse, useSysteme } from './systeme-contexte';
 import { type ChoixTheme, useTheme } from './theme';
-import { typesActifs, useTypes } from './types-contexte';
-import { adresseUnivers, refUniversDeLAdresse, universDeLAdresse, universDeRef } from './adresse-univers';
-import { Avatar, Bouton, initialeUnivers, Menu, PastilleRole, type EntreeMenu } from './ui';
+import { adresseUnivers, estFicheDeSysteme, itemCourant, refUniversDeLAdresse, universDeLAdresse, universDeRef } from './adresse-univers';
+import { Avatar, Bouton, initialeUnivers, Menu, type EntreeMenu } from './ui';
 
-export { adresseUnivers, refUniversDeLAdresse, universDeLAdresse, universDeRef };
+export { adresseUnivers, itemCourant, refUniversDeLAdresse, universDeLAdresse, universDeRef };
+export { estAdresseFiche } from './adresse-univers';
 
-/**
- * An item is current on its own address and below it; a sheet's address is under no item, so the
- * sheet names its type (`section`, the label of the item it hangs under) and that item is current.
- */
-export function itemCourant(item: Item, id: number | string, pathname: string, section?: string, slugs: string[] = []): boolean {
-  if (section !== undefined && estAdresseFiche(pathname, id, slugs)) return item.libelle === section;
-  const chemin = item.chemin(id);
-  return pathname === chemin || (chemin !== `/univers/${id}` && pathname.startsWith(`${chemin}/`));
-}
 
-/** A sheet's address: `/fiche/<id or key>`, or `/<type>/<name>` (the type word, not the plural slug) for a key `type:name` whose type is registered (B-101). */
-export function estAdresseFiche(pathname: string, id: number | string, slugs: string[] = []): boolean {
-  if (pathname.startsWith(`/univers/${id}/fiche/`)) return true;
-  const m = matchPath({ path: '/univers/:u/:a/:b' }, pathname);
-  return m !== null && m.params.u === String(id) && slugs.includes(m.params.a!);
+/** An outside line is current on its address; « Systèmes de jeu » also on a system's page (one level below), the others below it. */
+function ligneCourante(i: Item, pathname: string, unNiveau = false): boolean {
+  const chemin = i.chemin(0);
+  if (matchPath({ path: chemin, end: true }, pathname)) return true;
+  return unNiveau ? matchPath({ path: `${chemin}/:sid` }, pathname) !== null : chemin.length > 1 && pathname.startsWith(`${chemin}/`);
 }
 
 /** The seal of a universe: its initial on a quiet tile. */
@@ -39,92 +28,6 @@ export function Sceau({ nom, petit }: { nom: string; petit?: boolean }) {
     <span className={`sceau${petit ? ' petit' : ''}`} aria-hidden="true">
       {initialeUnivers(nom) || '·'}
     </span>
-  );
-}
-
-function Selecteur({ courant, onChoix }: { courant: string; onChoix: () => void }) {
-  const { univers, recharger } = useUnivers();
-  const [ouvert, setOuvert] = useState(false);
-  const racine = useRef<HTMLDivElement>(null);
-  const bouton = useRef<HTMLButtonElement>(null);
-  const actuel = univers.etat === 'ok' ? universDeRef(univers.valeur, courant) : undefined;
-  const etiquette = univers.etat === 'chargement' ? '…' : actuel ? actuel.nom : 'Univers';
-
-  useEffect(() => {
-    if (!ouvert) return;
-    racine.current?.querySelector<HTMLElement>('.menu a, .menu button')?.focus();
-    const dehors = (e: PointerEvent) => {
-      if (!racine.current?.contains(e.target as Node)) setOuvert(false);
-    };
-    const touche = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopPropagation();
-      setOuvert(false);
-      bouton.current?.focus();
-    };
-    document.addEventListener('pointerdown', dehors);
-    document.addEventListener('keydown', touche, true);
-    return () => {
-      document.removeEventListener('pointerdown', dehors);
-      document.removeEventListener('keydown', touche, true);
-    };
-  }, [ouvert]);
-
-  const choisi = () => {
-    setOuvert(false);
-    onChoix();
-  };
-  return (
-    <div className="selecteur" ref={racine}>
-      <button
-        ref={bouton}
-        type="button"
-        className="univers"
-        aria-expanded={ouvert}
-        aria-haspopup="true"
-        title={actuel ? `${actuel.nom} — changer d’univers` : undefined}
-        onClick={() => setOuvert(!ouvert)}
-      >
-        <Sceau nom={actuel ? actuel.nom : ''} />
-        <span className="nom tronque">{etiquette}</span>
-        {actuel && <PastilleRole role={actuel.role} />}
-        <ChevronsUpDown size={14} strokeWidth={1.75} aria-hidden="true" />
-      </button>
-      {ouvert && (
-        <div className="menu menu-univers">
-          {univers.etat === 'erreur' && (
-            <div className="menu-contenu">
-              <p role="alert">Impossible de charger vos univers.</p>
-              <Bouton petit onClick={recharger}>
-                Réessayer
-              </Bouton>
-            </div>
-          )}
-          {univers.etat === 'ok' && (
-            <>
-              <div className="menu-titre">Vos univers</div>
-              {univers.valeur.map((u) => (
-                <Link key={u.id} to={`/univers/${adresseUnivers(u)}`} className="menu-entree" title={u.nom} onClick={choisi}>
-                  <Sceau nom={u.nom} petit />
-                  <span className="tronque">{u.nom}</span>
-                  <PastilleRole role={u.role} />
-                  {u.id === actuel?.id && <Check size={14} strokeWidth={1.75} aria-hidden="true" />}
-                </Link>
-              ))}
-              <div className="menu-separateur" role="separator" />
-            </>
-          )}
-          <Link to="/" className="menu-entree" onClick={choisi}>
-            <Library size={16} strokeWidth={1.75} aria-hidden="true" />
-            Mes univers
-          </Link>
-          <Link to="/systemes" className="menu-entree" onClick={choisi}>
-            <Dices size={16} strokeWidth={1.75} aria-hidden="true" />
-            Systèmes de jeu
-          </Link>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -168,10 +71,7 @@ function Compte() {
     {
       libelle: 'Se déconnecter',
       icone: LogOut,
-      onChoisir: async () => {
-        const r = await appeler<{ loginUrl: string }>('POST', '/api/auth/logout');
-        window.location.assign(r.loginUrl);
-      },
+      onChoisir: deconnecter,
     },
   ];
   return (
@@ -208,7 +108,7 @@ function GroupesSysteme({ sid, pathname, search }: { sid: string; pathname: stri
   const modeJoueur = new URLSearchParams(search).get('mode') === 'joueur';
   const suffixe = modeJoueur ? '?mode=joueur' : '';
   const lien = (i: Item) => (
-    <Link key={i.libelle} to={i.chemin(sid) + suffixe} className="item" aria-current={itemCourant(i, sid, pathname) || (i.typeCle !== undefined && i.typeCle === typeCourant && pathname.startsWith(`/systemes/${sid}/fiches/`)) ? 'page' : undefined}>
+    <Link key={i.libelle} to={i.chemin(sid) + suffixe} className="item" aria-current={itemCourant(i, sid, pathname) || (i.typeCle !== undefined && i.typeCle === typeCourant && estFicheDeSysteme(pathname, sid)) ? 'page' : undefined}>
       <i.icone size={16} strokeWidth={1.75} aria-hidden="true" />
       {i.libelle}
     </Link>
@@ -269,44 +169,16 @@ function GroupesSysteme({ sid, pathname, search }: { sid: string; pathname: stri
   );
 }
 
-/** The bar's content: universe selector and items inside a universe, « Mes univers » outside. */
-function Contenu({ onNavigue }: { onNavigue: () => void }) {
+/** The bar outside a universe: « Mes univers », « Systèmes de jeu », the instance's lines, a system's groups, the account (a universe has the top bar and its menu instead). */
+function Contenu() {
   const { pathname, search } = useLocation();
-  const { univers } = useUnivers();
-  const { section, mode } = useVue();
   const moi = useMoi();
-  const ref = refUniversDeLAdresse(pathname);
-  const lu = univers.etat === 'ok' ? universDeRef(univers.valeur, ref) : undefined;
-  // Inside a universe only if the account has it: an unknown universe, or one without a role,
-  // gets the bar of a screen outside (no selector, no name) — the refusal state of docs/ecrans.md.
-  const connu = univers.etat !== 'ok' || lu !== undefined;
-  const dedans = ref !== null && connu;
-  const sid = dedans ? null : sidDeLAdresse(pathname);
+  const sid = sidDeLAdresse(pathname);
   const systemeLu = useSysteme();
-  // The links carry the key when the list gave it, else the reference as typed.
-  const id: string = lu ? adresseUnivers(lu) : (ref ?? '');
-  const idNum = lu?.id ?? (ref !== null && /^\d+$/.test(ref) ? Number(ref) : null);
-  const role = lu?.role;
   const groupes = moi.etat === 'ok' ? moi.valeur.groups : [];
   const visible = (i: Item, chemin: string) => ecranEnregistre(chemin, undefined) && (!i.groupe || groupes.includes(i.groupe));
-  const items = dedans ? LIGNES_BARRE.filter((i) => visible(i, i.chemin(id)) && (!i.role || i.role === role) && !(i.horsModeJoueur && mode === 'joueur')) : [];
-  // « Lore » comes from the types the server sends, between the first group and « Univers ».
-  const typesLu = useTypes();
-  const lore = dedans ? itemsLore(typesActifs(typesLu.types)) : [];
-  // « Outils » comes from the entries the server sends (AD-133), between the first group and « Lore »;
-  // a GM in player mode asks as a player, so the bar shows what a player sees.
-  const entreesOutils = useEntreesOutils(dedans ? idNum : null, role === 'mj' && mode === 'joueur' ? 'joueur' : 'mj');
-  const outils: Item[] = entreesOutils.map((e) => ({
-    libelle: e.libelle,
-    icone: outilClient(e.cle)!.icone,
-    section: 'Outils',
-    garderMode: true,
-    chemin: (u: number | string) => `/univers/${u}/outils/${e.cle}`,
-  }));
-  const sections = [...new Set(items.map((i) => i.section ?? ''))];
-  if (dedans) sections.splice(Math.min(1, sections.length), 0, 'Lore');
-  if (dedans && outils.length > 0) sections.splice(Math.min(1, sections.length), 0, 'Outils');
-  const horsUnivers = dedans ? [] : LIGNES_BARRE.filter((i) => i.horsUnivers && visible(i, i.chemin(0)));
+  const [accueil, systemes, ...autres] = LIGNES_HORS_UNIVERS;
+  const horsUnivers = autres.filter((i) => visible(i, i.chemin(0)));
 
   // True while the nav has more entries below the visible part (drawer on a short phone): shows a « more below » cue.
   const nav = useRef<HTMLElement>(null);
@@ -325,77 +197,30 @@ function Contenu({ onNavigue }: { onNavigue: () => void }) {
       window.removeEventListener('resize', mesurer);
       obs?.disconnect();
     };
-  }, [items.length, outils.length, dedans, sid, systemeLu.etat]);
+  }, [sid, systemeLu.etat]);
 
   return (
     <>
-      {dedans ? (
-        <Selecteur courant={ref!} onChoix={onNavigue} />
-      ) : (
-        <Link to="/" className="marque" aria-label="Kanevas — Mes univers">
-          <img src="/favicon.svg" className="logo" alt="" width={30} height={30} />
-          <span className="nom-marque">Kanevas</span>
-        </Link>
-      )}
+      <Link to={accueil!.chemin(0)} className="marque" aria-label="Kanevas — Mes univers">
+        <img src={LOGO} className="logo" alt="" width={30} height={30} />
+        <span className="nom-marque">Kanevas</span>
+      </Link>
       <nav aria-label="Navigation principale" ref={nav} data-plus={plus ? 'oui' : undefined}>
-        {!dedans && (
-          <div className="groupe">
-            <Link to="/" className="item" aria-current={pathname === '/' ? 'page' : undefined}>
-              <Library size={16} strokeWidth={1.75} aria-hidden="true" />
-              Mes univers
+        <div className="groupe">
+          {[accueil!, systemes!].map((i) => (
+            <Link key={i.cle} to={i.chemin(0)} className="item" aria-current={ligneCourante(i, pathname, i === systemes) ? 'page' : undefined}>
+              <i.icone size={16} strokeWidth={1.75} aria-hidden="true" />
+              {i.libelle}
             </Link>
-            <Link to="/systemes" className="item" aria-current={pathname === '/systemes' || /^\/systemes\/[^/]+\/?$/.test(pathname) ? 'page' : undefined}>
-              <Dices size={16} strokeWidth={1.75} aria-hidden="true" />
-              Systèmes de jeu
-            </Link>
-          </div>
-        )}
+          ))}
+        </div>
         {horsUnivers.map((i) => (
-          <Link key={i.libelle} to={i.chemin(0)} className="item" aria-current={pathname === i.chemin(0) || pathname.startsWith(`${i.chemin(0)}/`) ? 'page' : undefined}>
+          <Link key={i.cle} to={i.chemin(0)} className="item" aria-current={ligneCourante(i, pathname) ? 'page' : undefined}>
             <i.icone size={16} strokeWidth={1.75} aria-hidden="true" />
             {i.libelle}
           </Link>
         ))}
         {sid !== null && <GroupesSysteme sid={sid} pathname={pathname} search={search} />}
-        {sections.map((s) => (
-          <div key={s} className="groupe">
-            {s && <div className="groupe-titre">{s}</div>}
-            {s === 'Lore' && typesLu.etat === 'chargement' && (
-              <div role="status" aria-label="Chargement des types">
-                {[62, 48, 56].map((l) => (
-                  <span key={l} className="item item-squelette" aria-hidden="true">
-                    <span className="squelette" style={{ width: `${l}%` }} />
-                  </span>
-                ))}
-              </div>
-            )}
-            {s === 'Lore' && typesLu.etat === 'erreur' && (
-              <div className="lore-etat">
-                <p role="alert">Impossible de charger les types.</p>
-                <Bouton petit onClick={typesLu.recharger}>
-                  Réessayer
-                </Bouton>
-              </div>
-            )}
-            {s === 'Lore' && typesLu.etat === 'ok' && lore.length === 0 && (
-              <div className="lore-etat">
-                <p>Aucun type de fiche activé.</p>
-                {role === 'mj' && (
-                  <Link to={`/univers/${id}/parametres`} className="item">
-                    Régler les types
-                  </Link>
-                )}
-              </div>
-            )}
-            {(s === 'Lore' ? lore : s === 'Outils' ? outils : items.filter((i) => (i.section ?? '') === s))
-              .map((i) => (
-                <Link key={i.libelle} to={i.chemin(id) + (i.garderMode && mode === 'joueur' ? '?mode=joueur' : '')} className="item" aria-current={itemCourant(i, id, pathname, section, typesLu.types.map((t) => t.type)) ? 'page' : undefined}>
-                  <i.icone size={16} strokeWidth={1.75} aria-hidden="true" />
-                  {i.libelle}
-                </Link>
-              ))}
-          </div>
-        ))}
         <span className="plus-bas" aria-hidden="true">
           <ChevronDown size={14} strokeWidth={2} />
         </span>
@@ -426,7 +251,7 @@ export function Barre({ tiroir, fermer }: { tiroir: boolean; fermer: (rendreFocu
     <>
       <div id="barre" className={`colonne-barre${tiroir ? ' ouverte' : ''}`}>
         <aside ref={barre} className="barre" aria-label="Barre latérale" tabIndex={-1}>
-          <Contenu onNavigue={() => fermer(false)} />
+          <Contenu />
         </aside>
       </div>
       <div className={`voile-tiroir${tiroir ? ' ouvert' : ''}`} onClick={() => fermer(true)} aria-hidden="true" />

@@ -110,6 +110,12 @@ export async function appeler<T>(methode: string, chemin: string, corps?: unknow
 
 export const lire = <T,>(chemin: string) => appeler<T>('GET', chemin);
 
+/** Closes the session, then goes where the server says (the login page). */
+export async function deconnecter(): Promise<void> {
+  const r = await appeler<{ loginUrl: string }>('POST', '/api/auth/logout');
+  window.location.assign(r.loginUrl);
+}
+
 /**
  * Uploads one file (multipart, field « fichier ») with a progress callback — `fetch` cannot report an
  * upload. `annuler()` aborts it. A network failure lands in the shared « connexion perdue » state.
