@@ -205,6 +205,11 @@ export function MenuUnivers(p: PropsMenuUnivers) {
   const panneau = useRef<HTMLDivElement>(null);
   const pliee = useRef(deplie);
   pliee.current = deplie;
+  // The list may fail after the mount: unfold on « Impossible de charger vos univers. » when it does.
+  const enErreur = p.univers.etat === 'erreur';
+  useEffect(() => {
+    if (enErreur) setDeplie(true);
+  }, [enErreur]);
 
   const fermer = (rendreFocus = true) => {
     setOuvert(false);
