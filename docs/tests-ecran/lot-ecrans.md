@@ -173,14 +173,14 @@ The doors written by this lot are in `src/routes/*-lot-ecrans.test.ts` (the shar
 | `src/e2e/barre-droits.test.ts` | `kanevas-premiere-fiche, barre latérale et droits > barre : le Joueur n’a pas « Membres » ; forcer l’adresse répond « Page introuvable. », sans formulaire d’ajout` | affichage | — | gardé |
 | `src/e2e/barre-droits.test.ts` | `kanevas-premiere-fiche, barre latérale et droits > le rôle se porte par univers : Antor MJ de l’un, Joueur de l’autre, et la navigation suit` | affichage | — | gardé |
 | `src/e2e/barre-droits.test.ts` | `kanevas-premiere-fiche, barre latérale et droits > exclusion : une Joueuse ne gagne aucun droit de MJ par l’API (ajouter un membre, créer une fiche, ajouter une section), rien ne change` | effet | `src/routes/droits-lot-ecrans.test.ts` : `Droits API : Léa ne peut ni ajouter un membre, ni créer une fiche, ni ajouter une section ; sa vue de la fiche ne nomme pas la section fermée` | retiré |
+| `src/e2e/cadre-documents-parcours.test.ts` | `Antor : du menu à la galerie « Cartes », sans arbre, « Cartes » courante` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `Léa : le menu n’a ni Membres, ni Paramètres, ni Historique` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `390 px : le menu est une colonne plein écran, l’arbre un tiroir ouvert depuis la barre, Échap le ferme` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `« Rechercher » mène à la recherche` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `pied du cadre : vide il n’a aucune hauteur ; garni il s’affiche sous la colonne de lecture et hors d’elle` | affichage | — | gardé |
 | `src/e2e/cadre-tiroir-court.test.ts` | `tiroir MJ ${theme}, 390×${hauteur} : « Paramètres » atteignable et non masqué par le pied *(parameterised)*` | affichage | — | gardé |
 | `src/e2e/cadre-tiroir-court.test.ts` | `tiroir MJ sombre 390×526 : le compte du pied reste atteignable` | affichage | — | gardé |
 | `src/e2e/cadre-tiroir-court.test.ts` | `tiroir Joueur 390×526 : pas de « Paramètres », la dernière entrée « Quêtes » est atteignable` | affichage | — | gardé |
-| `src/e2e/cadre-tiroir-court.test.ts` | `tiroir MJ ${theme}, 390×${hauteur} : la nav défile au-dessus du pied, aucune entrée ne le chevauche *(parameterised)*` | affichage | — | gardé |
-| `src/e2e/cadre-tiroir-court.test.ts` | `tiroir MJ 390×1200 : quand tout tient, le pied reste en bas du tiroir et rien ne défile` | affichage | — | gardé |
-| `src/e2e/cadre-tiroir-court.test.ts` | `tiroir MJ ${theme}, 390×480 : la pastille « plus bas » suit le défilement *(parameterised)*` | affichage | — | gardé |
-| `src/e2e/cadre-tiroir-court.test.ts` | `tiroir MJ 390×1200 : tout tient, pas de pastille` | affichage | — | gardé |
-| `src/e2e/cadre-tiroir-court.test.ts` | `bureau 1440×900 : jamais de pastille` | affichage | — | gardé |
 | `src/e2e/cadre-univers.test.ts` | `compte : la barre ne porte ni thème ni déconnexion, le menu de l’avatar porte les deux` | affichage | — | gardé |
 | `src/e2e/cadre-univers.test.ts` | `compte : choisir Clair puis Sombre change le thème de la page` | affichage | — | gardé |
 | `src/e2e/cadre-univers.test.ts` | `compte : « Se déconnecter » ferme la session` | les deux | `src/routes/assistant-lot-ecrans.test.ts` : `« Se déconnecter » ferme la session : /api/moi répond 401 ensuite` | allégé |
