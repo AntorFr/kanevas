@@ -142,14 +142,15 @@ async function session(m: Monde, compte: string, largeur = 390, hauteur = 844): 
   return { ctx, page, assets };
 }
 const adresse = (m: Monde, suite = '') => `/univers/${m.uid}/outils/swn/galaxie/${m.gid}${suite}`;
-async function ouvrirGalaxie(s: Session, m: Monde, suite = ''): Promise<void> {
-  await s.page.goto(adresse(m, suite));
+async function ouvrirGalaxie(s: Session, m: Monde, suite = '', voyage = false): Promise<void> {
+  // AD-modes-3: the travel bar (the one « Trajet » component) is mounted in « Voyage » only; the address opens it.
+  await s.page.goto(adresse(m, suite + (voyage ? (suite === '' ? '?mode=voyage' : '&mode=voyage') : '')));
   await s.page.getByRole('heading', { name: "Galaxie d'essai", level: 1 }).waitFor();
   if (suite === '') await s.page.getByRole('button', { name: 'Port-Sel' }).waitFor();
   else await s.page.locator('svg [role=button]').first().waitFor();
 }
 const texteDe = async (page: Any): Promise<string> => ((await page.locator('main').innerText()) as string).replace(/’/g, "'");
-const trajetBloc = (page: Any) => page.getByRole('region', { name: 'Trajet' });
+const trajetBloc = (page: Any) => page.getByRole('toolbar', { name: 'Trajet' });
 async function choisir(page: Any, champ: string, saisie: string, nom: string): Promise<void> {
   await page.getByLabel(champ, { exact: true }).fill(saisie);
   await trajetBloc(page).getByRole('button', { name: nom, exact: true }).click();
@@ -189,6 +190,10 @@ test('P-18 1-2 / critère : Léa à 390 px ouvre « Galaxie d’essai » depuis 
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390), 'pas de débordement horizontal à 390 px');
   await page.screenshot({ path: '/tmp/shots/galaxie-vael-390.png' });
 
+  // the Trajet block is not in Consult (AD-modes-3): Léa switches to « Voyage »
+  assert.equal(await trajetBloc(page).count(), 0);
+  await page.getByRole('radio', { name: 'Voyage', exact: true }).click();
+  await trajetBloc(page).waitFor();
   await choisir(page, 'Départ', 'Port', 'Port-Sel');
   await choisir(page, 'Arrivée', 'Vae', 'Vael');
   await page.getByLabel('Moteur').selectOption('2');
@@ -202,7 +207,7 @@ test('P-18 1-2 / critère : Léa à 390 px ouvre « Galaxie d’essai » depuis 
 test('P-18 / critère : Port-Sel vers Hesper, Antor (« Toutes ») lit 6 cases · 4 jours, Léa 13 cases · 8,5 jours', opts, async () => {
   const m = await monde();
   const antor = await session(m, 'antor', 1200, 800);
-  await ouvrirGalaxie(antor, m);
+  await ouvrirGalaxie(antor, m, '', true);
   await choisir(antor.page, 'Départ', 'Port', 'Port-Sel');
   await choisir(antor.page, 'Arrivée', 'Hes', 'Hesper');
   await antor.page.getByLabel('Routes').selectOption({ label: 'Toutes' });
@@ -211,7 +216,7 @@ test('P-18 / critère : Port-Sel vers Hesper, Antor (« Toutes ») lit 6 cases �
   await antor.page.screenshot({ path: '/tmp/shots/galaxie-antor-hesper.png' });
 
   const lea = await session(m, 'lea');
-  await ouvrirGalaxie(lea, m);
+  await ouvrirGalaxie(lea, m, '', true);
   await choisir(lea.page, 'Départ', 'Port', 'Port-Sel');
   await choisir(lea.page, 'Arrivée', 'Hes', 'Hesper');
   await calculer(lea.page);
@@ -224,7 +229,7 @@ test('P-18 / critère : Port-Sel vers Hesper, Antor (« Toutes ») lit 6 cases �
 test('E-21 états : même système « Choisissez deux systèmes différents. » ; « Calculer » inactif tant qu’une extrémité manque', opts, async () => {
   const m = await monde();
   const s = await session(m, 'lea');
-  await ouvrirGalaxie(s, m);
+  await ouvrirGalaxie(s, m, '', true);
   const calc = s.page.getByRole('button', { name: 'Calculer' });
   assert.equal(await calc.getAttribute('aria-disabled'), 'true');
   await choisir(s.page, 'Départ', 'Port', 'Port-Sel');
@@ -265,7 +270,9 @@ test('E-21 : Antor (MJ) voit « Station fantôme », « Marches interdites · Se
   assert.ok(await s.page.locator('g.gx-zone.secrete').count() >= 1, 'la zone secrète est dessinée');
   assert.match(t, /MJ seul/, 'la route non publique porte « MJ seul » (B-118)');
   assert.ok(!/Privée/.test(t), 'plus « Privée »');
-  assert.equal(await s.page.getByLabel('Routes').count(), 1);
+  assert.equal(await trajetBloc(s.page).count(), 0, 'pas de barre de trajet en Consulter');
+  await s.page.getByRole('radio', { name: 'Voyage', exact: true }).click();
+  assert.equal(await trajetBloc(s.page).getByLabel('Routes', { exact: true }).count(), 1, 'le MJ a le choix « Routes » dans la barre');
   await s.ctx.close();
 });
 
@@ -286,9 +293,10 @@ test('E-21 mesure : la souris sur « Hesper », « Vael » étant le départ : l
   const m = await monde();
   const s = await session(m, 'lea', 1200, 800);
   await ouvrirGalaxie(s, m, '?systeme=vael');
+  // « Trajet depuis ici » sets the start and switches to « Voyage », where the panel gives way to the travel bar
   await s.page.getByRole('button', { name: 'Trajet depuis ici' }).click();
-  // the panel floats over the map (CS-27): close it so it does not cover Hesper, the start stays set
-  await s.page.getByRole('complementary', { name: 'Système' }).getByRole('button', { name: 'Fermer' }).click();
+  await trajetBloc(s.page).waitFor();
+  await s.page.getByRole('complementary', { name: 'Système' }).waitFor({ state: 'hidden' });
   // the legend covers the lower left of the map: pan the map so that Hesper leaves it
   await s.page.mouse.move(600, 300);
   await s.page.mouse.down();
@@ -432,17 +440,30 @@ test('E-21 hors ligne : la vue reste, « Connexion perdue. », « Calculer » et
   const s = await session(m, 'lea');
   await ouvrirGalaxie(s, m, '?systeme=vael');
   await s.page.getByText('7 cases depuis Port-Sel').waitFor();
-  await choisir(s.page, 'Départ', 'Port', 'Port-Sel');
-  await choisir(s.page, 'Arrivée', 'Vae', 'Vael');
+  // « Copier le lien » is in the system panel (Consult): offline, it still works
   await s.ctx.setOffline(true);
   await s.page.evaluate(() => window.dispatchEvent(new Event('offline')));
   await s.page.getByText('Connexion perdue.', { exact: true }).waitFor();
-  assert.equal(await s.page.getByRole('button', { name: 'Calculer' }).getAttribute('aria-disabled'), 'true');
-  const champ = s.page.getByLabel('Rechercher un système', { exact: true }).first();
-  assert.ok((await champ.isDisabled()) || (await champ.getAttribute('aria-disabled')) === 'true');
   assert.ok(await s.page.getByRole('button', { name: 'Vael' }).first().isVisible(), 'la vue affichée reste');
   await s.page.getByRole('button', { name: /Copier le lien/ }).click();
   await s.page.getByText('Lien copié').waitFor();
   await s.page.screenshot({ path: '/tmp/shots/galaxie-hors-ligne.png' });
+  // back online, in Voyage, both ends chosen; then the connection is lost again: « Calculer » and the fields of the bar are inactive
+  await s.ctx.setOffline(false);
+  await s.page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await s.page.getByRole('radio', { name: 'Voyage', exact: true }).click();
+  await trajetBloc(s.page).waitFor();
+  await choisir(s.page, 'Départ', 'Port', 'Port-Sel');
+  await choisir(s.page, 'Arrivée', 'Vae', 'Vael');
+  await s.page.getByText('Connexion perdue.', { exact: true }).waitFor({ state: 'hidden' });
+  assert.equal(await s.page.getByRole('button', { name: 'Calculer' }).getAttribute('aria-disabled'), null);
+  await s.ctx.setOffline(true);
+  await s.page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await s.page.getByText('Connexion perdue.', { exact: true }).waitFor();
+  assert.equal(await s.page.getByRole('button', { name: 'Calculer' }).getAttribute('aria-disabled'), 'true');
+  // the searches are the fields of the bar: « Changer » gives the arrival field back, and it is inactive offline
+  await s.page.getByRole('button', { name: 'Changer arrivée' }).click();
+  const champ = trajetBloc(s.page).getByLabel('Arrivée', { exact: true });
+  assert.ok((await champ.isDisabled()) || (await champ.getAttribute('aria-disabled')) === 'true');
   await s.ctx.close();
 });
