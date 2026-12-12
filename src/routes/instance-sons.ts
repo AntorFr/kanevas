@@ -76,7 +76,13 @@ function enregistrerRoutes(app: FastifyInstance, enregistrer: Enregistreur) {
     const apres = (r.query as { apres?: unknown }).apres;
     return listerPurge(db, typeof apres === 'string' ? apres : null);
   });
-  enregistrer('post', '/purge', (r, compteId) => purger(db, compteId, r.body));
+  enregistrer('post', '/purge', (r, compteId) => {
+    // No « tout » by the address either: any query parameter refuses the whole request (AD-sons-admin-1).
+    if (Object.keys((r.query as object | undefined) ?? {}).length > 0) {
+      throw new ErreurService('invalide', 'Seule la liste des identifiants est admise.', 'purge_invalide');
+    }
+    return purger(db, compteId, r.body);
+  });
 }
 
 /** The session twin, in the guarded scope: the hook of `registerInstanceRoutes` answers 404 to a non-administrator first. */
