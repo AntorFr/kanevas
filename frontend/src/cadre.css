@@ -169,7 +169,7 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
 .entete-documents { position: sticky; top: var(--h-bouchon); z-index: 35; background: var(--fond); }
 .entete-documents .bandeaux { position: static; }
 .haute.haute-doc { position: static; height: 56px; gap: var(--e-2); padding: 0 var(--e-4); }
-.haute-doc .nom-outil { flex: 0 1 auto; max-width: 200px; padding: 0 var(--e-2); color: var(--texte-2); font-size: var(--t-14); font-weight: 500; text-decoration: none;
+.haute-doc .nom-outil { flex: 0 1 auto; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 var(--e-2); color: var(--texte-2); font-size: var(--t-14); font-weight: 500; text-decoration: none;
   line-height: 28px; border-radius: var(--rayon-item); }
 .haute-doc .nom-outil:hover { background: var(--surface-2); color: var(--texte); }
 .haute-doc .ariane { flex: 1 1 0; }
