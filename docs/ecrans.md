@@ -83,7 +83,7 @@ have it (sheet, map and, since `kanevas-import`, search E-17).
 | **E-26 Art direction** *(kanevas-battlemap)* | tab of E-25 (GM) | the style text and the reference images; edit, ask the assistant, « Annuler » the last assistant change | P-26 |
 | **E-27 Asset generation** *(kanevas-battlemap)* | tab of E-25 (GM), only when an image engine exists | write the list, start a batch, follow it, accept / regenerate with a remark / discard each draft | P-26 |
 | **E-28 Map editor** *(kanevas-battlemap)* | E-10 (a composed map); a link | grid, floors, walls, assets, layers, selection, undo; link a sheet; « Jouer » | P-27 |
-| **E-29 Play** *(kanevas-battlemap)* | E-28 « Jouer »; E-10 | GM: tokens, fog, shared view, display status; player: the revealed map, the tokens she is shown (she drags her own, P-29), « Suivre le MJ » | P-28, P-29 |
+| **E-29 Play** *(kanevas-battlemap)* | E-28 « Jouer »; E-10 | GM: tokens, fog, shared view, display status; player: the revealed map, the tokens she is shown (she drags her own, P-29 « Play remotely »), « Suivre le MJ » | P-28, P-29 « Play remotely » |
 | **E-30 Table display** *(kanevas-battlemap)* | E-29 « Écran joueurs » (a link to open on the second screen) | read-only, chrome-less, follows the GM's view and fog | P-28 |
 
 Screens **modified** by `kanevas-outils`: **E-9** (managed section: « Générée par … » banner, rendering
@@ -4790,10 +4790,43 @@ Objects: a **galaxy** (E-21) holds **systems**; a system holds **bodies** (star,
 | E-23 System map | E-21; the « Sur la carte spatiale » block of a sheet (E-9); a shareable link | read the system, see and open the illustrations, follow links; GM: move, name (« Modifier… »), link, add a body, a zone or an element, remove, set the transition radius, anchor, hide an element |
 | E-24 Generator settings | E-21 (GM) | settings and catalogue of aspects of the galaxy |
 
+#### Deep link (`kanevas-carte-rendu-liens-profonds`, B-119, P-29 « Share a place »)
+
+- Address: `/univers/:id/outils/swn/galaxie/:gid/interieur/<q>/<r>/astre/<cle>`, a second path of the E-23 screen (a file of `ecrans/` of its own, no router edited, AD-16); the screen hands the `cle` to the system page, which selects that body and opens its panel on arrival.
+- The copied address carries the numeric universe id (`/univers/5/…`); the server redirects it to the readable form of the universe (`/univers/<name>/…`, AD-146), so the address bar after opening differs from the copied one: the same page.
+- « Copier l'adresse » sits in the panel of a body (a small `Bouton` with the `Copy` icon, no new component) and copies the address above with the **origin of the page**, never the player mode (`?mode=joueur` is not in it); the confirmation is the toast « Adresse copiée. » (charte, Feedback), and where the browser refuses the clipboard the address is shown in the panel in a `ValeurCopiable` to copy by hand (no toast: a failure is never a toast).
+- Unknown `cle` in a readable system, hidden or unknown system, no role: the same « Page introuvable. » as an unknown id, same bytes (the page of `ui/PageIntrouvable`); no body has a secret of its own, so a body is unreadable only when its system is.
+- A body chosen on the map does not rewrite the address (only the copied link carries it); the back button leaves the system as before.
+- Wording: the gesture is « Copier l'adresse » everywhere (the mockup `e23-rendu.html` shows it so); the English « Copy the address » elsewhere in this file names the same gesture.
+- Roles: « Copier l'adresse » is offered to whoever reads the panel — Player, GM, GM in Player mode (the copied address is the same, never `?mode=joueur`); no role and a hidden system see « Page introuvable. » before any panel. A visitor with no session is sent to the sign-in page; after signing in she lands on the home page, not on the address (the sign-in keeps no return address: a limit of the app, not of this slice).
+- States of the arrival:
+
+| State | What is seen |
+|---|---|
+| loading | « Chargement du système… » (as E-23); the panel of the body opens as soon as the system is read, with no flash of another body |
+| error | the core not loading: the list of bodies replaces the canvas; the body of the address is selected in that list, its panel is open and « Copier l'adresse » stays offered |
+| unknown `cle` | « Page introuvable. » of the whole page, same bytes as an unknown system (a test compares them) |
+| offline | « Connexion perdue. »; « Copier l'adresse » stays active (it copies locally, writes nothing) |
+| clipboard refused | the panel shows the label « Adresse de l’astre » with the address in a `ValeurCopiable`, selected, no toast |
+| empty | not applicable: an address always names a body |
+| long content | a long body name wraps in the panel (the toast is the fixed « Adresse copiée. », it holds no name); a nameless body reads « Astre sans nom »; the address in `ValeurCopiable` wraps at 390 px, no horizontal scroll |
+
+- Criteria:
+  - Given the address of Clyra II copied from its panel, when it is opened in a new page, then Clyra opens with Clyra II chosen and its panel open.
+  - Given Léa and the address of a body of a hidden system, when she opens it, then she reads « Page introuvable. », byte for byte as for an unknown system.
+  - Given a `cle` that is no body of a readable system, when the address is opened, then the page is « Page introuvable. ».
+  - Given a clipboard that refuses, when « Copier l'adresse » is pressed, then the address appears in the panel and no toast shows.
+  - Given the GM in Player mode, when he copies an address, then it holds no `?mode=joueur`.
+  - Given a slow read, when the address is opened, then « Chargement du système… » shows and the body's panel opens at the end with no flash of another body.
+  - Given the core failing to load, when the address is opened, then the list of bodies replaces the canvas, the body of the address is selected and « Copier l'adresse » stays offered.
+  - Given a lost connection, when « Copier l'adresse » is pressed, then it still copies the address and « Connexion perdue. » stays shown.
+  - Given a body with a very long name, when its panel opens at 390 px, then the name wraps and the page has no horizontal scroll.
+  - Given a visitor with no session, when she opens the address, then she is sent to the sign-in page, and after signing in she lands on the home page (no return address is kept).
+
 ### Roles × screens
 
 | Screen | Player | GM | GM in Player mode | No role |
-| E-23 | reads every body and zone, the elements the GM left readable, illustrations included; follows the links of readable sheets (text version, `-systeme`: a hidden system « Page introuvable. », no action) | all, plus: move, name, modify, link, transition radius, add, remove, anchor; for an element: « Déplacer », « Poser sur un astre », « Modifier… », « Réservé au MJ », « Retirer »; « Illustrer la fiche » | as Player | « Page introuvable. » (hidden, not refused) |
+| E-23 | reads every body and zone, the elements the GM left readable, illustrations included; follows the links of readable sheets (text version, `-systeme`: a hidden system « Page introuvable. », no action); « Copier l'adresse » in the panel of a body | all, plus: move, name, modify, link, transition radius, add, remove, anchor; for an element: « Déplacer », « Poser sur un astre », « Modifier… », « Réservé au MJ », « Retirer »; « Illustrer la fiche » | as Player | « Page introuvable. » (hidden, not refused) |
 | E-9 block « Sur la carte spatiale » | lines of readable elements, bodies and systems only; no block when none | as Player, plus the lines of « Réservé au MJ » elements with the badge « MJ seul » | as Player | « Page introuvable. » (the sheet is not readable) |
 | E-24 | « Page introuvable. » (the entry is not shown) | reads and edits | the entry is shown, the screen opens read-only with « Mode joueur actif. » | « Page introuvable. » |
 
@@ -5499,7 +5532,7 @@ Criteria (this slice):
 
 - E-21: the panel of a system shows its **portrait** (the reference's painted thumbnail: the star's edge on the left, the bodies in a row, composed from the guarded read so a hidden body never shows) and « Enter the system »; a double click on a system does the same.
 - E-23: a jump point shows its arrow, the neighbour's name, the distance (« 3 cases ») and the colour of its route; a click opens a card with the neighbour's portrait and « Enter the system ». « Galaxy » returns to the place left; « Another system » opens the search of systems.
-- A body: panel with its illustration, its text and « Copy the address »; the address `…/systeme/<q>/<r>/astre/<cle>` opens the system with the body chosen and the panel open (P-29). A system or a body the reader may not read: « Page introuvable. », byte for byte like an unknown one.
+- A body: panel with its illustration, its text and « Copier l'adresse »; the address `…/interieur/<q>/<r>/astre/<cle>` (the system's address plus the body's `cle`) opens the system with the body chosen and the panel open (P-29 « Share a place »). A system or a body the reader may not read: « Page introuvable. », byte for byte like an unknown one.
 
 #### What `kanevas-carte-rendu-apercus` builds (B-119; AD-rendu-4, AD-apercus-1)
 
@@ -5533,7 +5566,7 @@ Targets are 44 px on a phone. The portrait is not focusable; « Enter the system
 | E-21 | consult and travel modes; zones control and legend (no « MJ seul » line); never the zone switch; previews of the systems she reads | all modes; zone switch; legend with « MJ seul » | as Player (no switch, no « MJ seul » line) | « Page introuvable. » |
 | E-21, group « Étoile » of the system dialogue | — (absent, no field) | all fields | absent, as Player | « Page introuvable. » |
 | E-21, star of a system's panel | the star of the systems she reads | the same | as Player | « Page introuvable. » |
-| E-23 | consult and travel; preview of readable neighbours only (a secret neighbour draws no jump point, as today) | all modes | as Player | « Page introuvable. » |
+| E-23 | consult and travel; preview of readable neighbours only (a secret neighbour draws no jump point, as today); « Copier l'adresse » in the panel of a body | all modes; « Copier l'adresse » | as Player; « Copier l'adresse » without the mode | « Page introuvable. » |
 
 ### States (E-21 and E-23)
 

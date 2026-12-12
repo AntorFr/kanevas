@@ -1,8 +1,9 @@
-import { Minus, Plus } from 'lucide-react';
+import { Copy, Minus, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { Alerte, Bouton, BoutonIcone, Fenetre, Pastille } from '../../../ui';
+import { Alerte, Bouton, BoutonIcone, Fenetre, Pastille, useToasts } from '../../../ui';
+import { ValeurCopiable } from '../../../ui/valeur-copiable';
 import { chargerModule } from '../../../wasm/charger';
 import { COTE_FLOU, dessineurDuCoeur } from './carte-sprites';
 import { aspectDe, disposer, type Plan } from './carte-geometrie';
@@ -103,10 +104,24 @@ interface Props {
   suffixe: string;
   /** The GM's gestures (« Retirer l'astre »…), after « Voir l'illustration »: nothing for a player. */
   actions?: ReactNode;
+  /** The deep link of this body (B-119), without `?mode=`: « Copier l'adresse » copies it. */
+  lien?: string;
 }
 
 /** E-23, the panel of a body: the same for a GM and a player, plus the GM's `actions`. The rows are those of E-21's `gx-panneau`. */
-export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, actions }: Props) {
+export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, actions, lien }: Props) {
+  const { toast } = useToasts();
+  const [refuse, setRefuse] = useState(false);
+  async function copierAdresse() {
+    if (lien === undefined) return;
+    try {
+      await navigator.clipboard.writeText(lien);
+      setRefuse(false);
+      toast('Adresse copiée.');
+    } catch {
+      setRefuse(true);
+    }
+  }
   const aspect = aspectDe(astre);
   const { pret, e } = useEclairage(astre, interieur);
   const flou = useFlou(aspect, pret, e);
@@ -140,8 +155,12 @@ export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, ac
       <Lieux astre={astre} interieur={interieur} />
       <div className="gx-actions">
         <Bouton disabled={ouverte && hd.k === 'chargement'} onClick={() => setOuverte(true)}>Voir l’illustration</Bouton>
+        {lien !== undefined && <Bouton icone={Copy} onClick={() => void copierAdresse()}>Copier l’adresse</Bouton>}
         {actions}
       </div>
+      {refuse && lien !== undefined && (
+        <ValeurCopiable etiquette="Adresse de l’astre" valeur={lien} messageCopie="Adresse copiée." echecCopie="Copie impossible : sélectionnez l’adresse." />
+      )}
       {ouverte && (
         <FenetreImage titre={nom} libelle={`Illustration de ${nom}, ${type}`} flou={flou} hd={hd} onFermer={fermer} onReessayer={() => setEssaiHd((n) => n + 1)} />
       )}
