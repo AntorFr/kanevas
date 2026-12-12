@@ -316,12 +316,14 @@ export function FormulaireJeton({
               {forme.niveauTous === 'administrateur' && (
                 <p className="note-jeton">Écriture sur tout ce que vous lisez, plus les tags et la purge des sons. N’ouvre aucun univers que vous ne lisez pas.</p>
               )}
-              {niveauPerdu && <p className="note-jeton">Le niveau Administrateur ne vaut que pour tous les univers.</p>}
               {niveauRefuse && <p role="alert" className="erreur-boite">Ce niveau est réservé à l’administrateur.</p>}
               <span className="titre-liste-acces">Exceptions</span>
             </>
           ) : (
-            <span className="titre-liste-acces">Univers</span>
+            <>
+              {niveauPerdu && <p className="note-jeton">Le niveau Administrateur ne vaut que pour tous les univers.</p>}
+              <span className="titre-liste-acces">Univers</span>
+            </>
           )}
           {lignes.length === 0 ? (
             <p className="note-jeton">{admin ? 'Ce compte n’appartient à aucun univers.' : 'Vous n’appartenez à aucun univers.'}</p>
