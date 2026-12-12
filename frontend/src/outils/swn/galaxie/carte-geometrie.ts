@@ -172,6 +172,27 @@ export function disposer(s: InterieurSysteme, plan: Plan): Disposition {
   return { corps, zones, etendue, transition };
 }
 
+/** The zone under a point of the world (pixels at the fitted view, the star at the origin), the one drawn last when several answer:
+ *  a ring answers between its two orbits, a cloud within the radius (`taille` orbit units) of one of its centres, else `null` (B-119). */
+export function formationAuPoint(zones: readonly ZonePlacee[], point: readonly [number, number], plan: Plan): ZonePlacee | null {
+  const [px, py] = point;
+  const d = Math.hypot(px, py);
+  for (let i = zones.length - 1; i >= 0; i--) {
+    const z = zones[i]!;
+    if (z.forme === 'anneau') {
+      const de = rayonOrbite(num(z.formation.parametres.de));
+      const a = Math.max(de + 3, rayonOrbite(num(z.formation.parametres.a)));
+      if (d >= de && d <= a) return z;
+    } else {
+      for (const [o, h, t] of centresNuage(z.formation)) {
+        const [cx, cy] = plan(rayonOrbite(o), h);
+        if (Math.hypot(px - cx, py - cy) <= t * U) return z;
+      }
+    }
+  }
+  return null;
+}
+
 /** The `[orbite, heure, taille]` centres of a cloud (its own parameters, else one centre at its orbit and hour). */
 export function centresNuage(f: FormationSysteme): [number, number, number][] {
   const p = f.parametres;
