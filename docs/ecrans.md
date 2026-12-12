@@ -5966,6 +5966,8 @@ The slice adds to E-45 the **GM's menu** (without « Poser une base importée »
 | GM in Player mode, on a character linked to him | as the linked player | absent | yes | yes | — |
 | Any other account (player not linked, other member reading the sheet) | — (the character does not exist for him) | — | — | absent: the sheet reads as before, no trace | — |
 | The former player, after a reassignment or after leaving the universe | — (« Page introuvable. » at his next request) | — | — | absent | — |
+| GM in Player mode, on a character not linked to him | — (absent from his list, « Page introuvable. ») | — | — | absent | — (no E-24 in Player mode) |
+| Instance admin with no role in the universe | — (« Page introuvable. ») | — | — | — (no sheet) | — |
 
 A control is never shown greyed to whom has not the right.
 
@@ -5979,11 +5981,17 @@ A control is never shown greyed to whom has not the right.
 | offline | « Connexion perdue — rien n'a été enregistré. » + « Réessayer » in the dialog; nothing kept to send later |
 | invalid | under the field: « Entre 1 et 80 caractères. » (name), « 10 000 caractères au plus. » (notes), « Saisissez un nombre entier. » / « L'expérience ne peut pas descendre sous 0. » (XP), « Ce fichier n'est pas une image. » (portrait) |
 | sheet already linked | « Cette fiche est déjà reliée à un autre personnage. » in the window |
-| no `personnage` sheet in the universe | the window says « Aucune fiche de type Personnages dans l'univers. » |
+| no `personnage` sheet in the universe | the window says « Aucune fiche de type Personnages dans l'univers. » (before any search) |
+| search with no result | « Aucune fiche ne correspond. » under the search field (sheets exist, none matches) |
+| loading a dialog's list | « Qui joue ce personnage ? » and « Relier à une fiche de la base… » show `ChargementListe` while the members or the sheets load; the primary button waits |
+| a dialog's list failing | « Impossible de charger les membres. » / « Impossible de charger les fiches. » + « Réessayer » (`ErreurChargement`) in the dialog |
+| portrait upload failing | the media library's own texts: « Image trop lourde : <N> Mo au plus. » (N the instance setting), « Connexion perdue — rien n'a été enregistré. » + « Réessayer » for an interrupted upload; nothing kept, the portrait unchanged |
+| E-9 block | present only when a character is linked, the tool is accessible to the reader and he reads the character; otherwise the block is absent (no empty block, no « aucun personnage »); it loads with the sheet's other tool blocks, no state of its own |
+| member removed (E-4) | E-4 is unchanged: no warning about characters (the removal unlinks them, R-5; the GM sees « Sans joueur » in the list) — nothing is added to E-4, which would make the core name the tool |
 | reassigned away (the GM's own view) | after « Personne », the list says « Sans joueur » on the row |
 | deleted | the list without it, `Toast` « Marta Venn supprimé. »; its address « Page introuvable. »; E-24 keeps its lines |
 | E-24 detail over 30 days | « Valeur précédente non conservée (plus de 30 jours). » |
-| long content | a name of 80 characters wraps in the header and the list row; notes of 10 000 characters scroll inside the dialog |
+| long content | a name of 80 characters wraps in the header and the list row; notes of 10 000 characters scroll inside the dialog; 200 members: the list scrolls inside the dialog, its search field (`ListeChoix` filter) on top; the media picker pages as E-19 does |
 
 *Criteria* (seed of « Éneria d'essai » plus an invented `personnage` sheet « Marta Venn »; effects proven at the route first, AD-personnages-gerer-6):
 - Given Mira on Orlan Pike, when she opens « Menu du MJ › Qui joue ce personnage ? » and picks Léa, then Orlan shows « Léa » in her list, enters Léa's list, and « Journal » says « Joueur changé ».
@@ -5995,6 +6003,8 @@ A control is never shown greyed to whom has not the right.
 - Given Léa adds a PNG as portrait, then the header and the list show it, E-19 lists it « Visible des joueurs » with no « Utilisé dans »; given a PDF, « Ce fichier n'est pas une image. » and nothing kept.
 - Given Mira deletes Orlan after the confirmation, then the list no longer has him and E-24 shows « Orlan Pike » with « supprimé » and « Personnage supprimé », whose detail reads his name, level, XP and credits.
 - Given Roxane removed from the universe while linked to a character, then that character reads « Sans joueur » in Mira's list.
+
+*Mockup* (`e45-fiche-personnage.html`): the document wins — « Poser une base importée… » of its GM's menu is `creer`'s and absent here; « Qui joue ce personnage ? » lists **every member**, the GMs included (« MJ de l'univers »), where the maquette shows players only; « Personne »'s line reads « le personnage sera « Sans joueur » : seuls les MJ le verront » (capital S, as everywhere); « Modification libre » shows its state by the switch drawn in the entry (on / off), « actuel » (not « actuelle »).
 
 *Design system (verdict of the guardian, conception of `kanevas-personnages-gerer`: 10 elements, all existing, none new, no token).* `Menu` for both menus — its spec gains a **secondary value** on the right of an entry (« Léa », the linked sheet's title, « nom, portrait, notes ») and a **switch entry** (« Modification libre »: `role="menuitemcheckbox"`, reached by ↑ ↓ like any entry, toggled by Space / Enter without closing the menu, drawn with `Interrupteur`'s visual — not a second switch, not the non-interactive `contenu` entry); `BoiteDialogue` `formulaire` for « Donner de l'XP… », « Qui joue ce personnage ? » and the identity, with the **primary action** of a gesture that is not a GM's colour (the same Dialog spec addition as `kanevas-personnages-jouer`; « Donner » is the GM's gesture but not a GM-only *secret*: the amber stays for what players cannot see), the live result « XP 6 → 9 » an `aria-live="polite"` region; `BoiteDialogue` `danger` (default) for the deletion, then `Toast`; `ListeChoix` for the members — its spec gains a **second line** under the label (« joueuse de l'univers », and « Personne »'s explanation), « actuel » a neutral `Pastille` (the maquette's « actuelle » is not kept); `Fenetre` + `ListeLiens` / `useRechercheLiens` with the type fixed to « Personnages », « Cette fiche est déjà reliée… » an `Alerte`; `Champ` (simple, and `zone` with `compteur` for the notes); `ZoneDepot` for the upload and **`SelecteurFichier`** (`frontend/src/ecrans/fiche/fichiers.tsx`, the E-19 picker the illustration of E-9 uses, filtered on images, one file) imported from `ecrans/fiche` as it is — not `ChoixImage` of the battle map, not a second picker; `Avatar` — its spec gains `image` (round, falls back to the initials when absent or unreadable, stays `aria-hidden`) and the size `grand` (56 px, header; 40 px `moyen` in the list rows as the socle wrote); the E-9 block is `BlocsOutils` / `CadreBlocFiche` (AD-liens-3) — `BlocOutil` gains an **icon per block** (`UserRound` here; `Orbit` stays the map's); E-24 rows are `LigneHistorique` with the deleted-sheet rule (`--texte-2` text and the `Pastille` « supprimé », not the suffix in brackets: the table above reads « Marta Venn » + « supprimé »), the detail `Comparaison` (one zone) and, for a deletion, plain values then E-45's reading components; « Ce personnage ne peut plus être calculé avec le catalogue actuel. » an `Alerte` neutral.
 
