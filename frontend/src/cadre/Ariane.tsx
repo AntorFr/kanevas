@@ -44,18 +44,20 @@ export function Ariane({ outil }: { outil?: string }) {
   const { systeme } = useSysteme();
   const pageSysteme = pageDeSysteme(pathname, systeme);
   const complet = maillons(pathname, nom, titre, dedans, section, lore, ancetres, telephone, bascule, id ?? undefined, pageSysteme ? { nom: systeme?.nom, page: pageSysteme } : undefined);
-  const sansUnivers = dedans && complet[0]?.sceau ? complet.slice(1) : complet;
+  // The folding rules were written on the list that opens with the universe: its place is kept in the count.
+  const decalage = dedans && complet[0]?.sceau ? 1 : 0;
+  const sansUnivers = complet.slice(decalage);
   // A lone crumb that names the tool the bar already shows is not said twice.
   const liste = dedans && outil !== undefined && sansUnivers.length === 1 && sansUnivers[0]!.libelle === outil ? [] : sansUnivers;
   const typeDe = (t: string) => iconeDuType(types, t);
   const icones = dedans ? new Map([...lignesArbre([]), ...LIGNES_UNIVERS, ...lore].map((i) => [i.libelle, i.icone])) : new Map();
   if (liste.length === 0) return null;
   return (
-    <nav className="ariane" aria-label="Fil d’Ariane" style={{ '--avant': liste.filter((m, i) => i < liste.length - 1 && !m.sceau && !m.long && !m.autres && !(i > 0 && m.icone === 'item' && icones.get(m.libelle) !== undefined)).length } as CSSProperties}>
+    <nav className="ariane" aria-label="Fil d’Ariane" style={{ '--avant': liste.filter((m, i) => i < liste.length - 1 && !m.sceau && !m.long && !m.autres && !(i + decalage > 0 && m.icone === 'item' && icones.get(m.libelle) !== undefined)).length } as CSSProperties}>
       {liste.map((m, i) => {
         const dernier = i === liste.length - 1;
         const Icone = m.icone === 'bibliotheque' ? Library : m.icone === 'item' ? icones.get(m.libelle) : m.icone === 'systemes' || m.icone === 'systemes-court' ? Dices : undefined;
-        const milieu = !dernier && i > 0 && m.icone === 'item' && Icone !== undefined;
+        const milieu = !dernier && i + decalage > 0 && m.icone === 'item' && Icone !== undefined;
         if (m.autres) {
           return (
             <span key={i} className="maillon plie">
