@@ -26,7 +26,7 @@ export interface EnvPleinEcran {
     addEventListener(type: string, fn: (e: never) => void): void;
     removeEventListener(type: string, fn: (e: never) => void): void;
   } & CiblePlein;
-  window: { scrollY: number; scrollTo(x: number, y: number): void };
+  window: { scrollY: number; scrollTo(x: number, y: number): void; requestAnimationFrame?: (fn: () => void) => number };
 }
 
 export interface PleinEcran {
@@ -77,6 +77,20 @@ export function creerPleinEcran(env: EnvPleinEcran = { document, window } as unk
     if (fenetre) doc.body.classList.add(CLASSE_FENETRE);
   };
 
+  // The layout may not have its height back in the tick of the exit (the scroll is then clamped): put it back again after
+  // the re-render, over the next frames, until it holds. A later entry or exit cancels it (token).
+  function rendreDefilement(cible: number, moi: number, essais = 6): void {
+    const raf = env.window.requestAnimationFrame;
+    if (!raf || essais <= 0) return;
+    raf.call(env.window, () => {
+      if (moi !== jeton || etat !== 'page') return;
+      if (Math.abs(env.window.scrollY - cible) > 0.5) {
+        env.window.scrollTo(0, cible);
+        rendreDefilement(cible, moi, essais - 1);
+      }
+    });
+  }
+
   function sortir(): void {
     if (etat === 'page') return;
     jeton += 1;
@@ -92,6 +106,7 @@ export function creerPleinEcran(env: EnvPleinEcran = { document, window } as unk
     }
     env.window.scrollTo(0, defilement);
     ecouteurs.forEach((f) => f());
+    rendreDefilement(defilement, jeton);
   }
 
   function entrer(cible: CiblePlein): void {
