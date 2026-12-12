@@ -25,6 +25,8 @@ export interface PropsOutil {
   description: DescriptionOutil;
   /** The path segment after the tool (a galaxy id), when the address has one. */
   cible?: string;
+  /** The `cle` of a body when the address names one (`…/interieur/:q/:r/astre/:astre`, B-119). */
+  astre?: string;
   /** What the tool's `verifier` read before its code was requested. */
   prealable?: unknown;
   /** `?mode=joueur` when a GM views as a player, else empty: the mode the tool was opened under. */
