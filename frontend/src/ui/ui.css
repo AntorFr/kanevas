@@ -484,6 +484,11 @@ html:has(.barre-application) { scroll-padding-bottom: 6rem; }
 /* Full window (usePleinEcran sets `plein-fenetre` on body; the map's container wears `conteneur-carte`): it fills the window, between the panels (40) and the veil (50). */
 body.plein-fenetre .conteneur-carte { position: fixed; inset: 0; z-index: 45; width: auto; height: auto; max-height: none; border-radius: 0; }
 
+/* Status line of a map (ligne-etat-carte.tsx, AD-modes-2): text only, bottom left. */
+.ligne-etat-carte { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); pointer-events: none; }
+.ligne-etat-carte p { margin: 0; padding: var(--e-1) var(--e-3); font-size: var(--t-12); color: var(--texte-2); background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-pastille); }
+.ligne-etat-carte p:empty { display: none; }
+
 /* ---------- BandeauAnnulable (charte § 4, « Reversible notice ») ---------- */
 .bandeau-annulable { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-3); padding: var(--e-2) var(--e-3);
   border: 1px solid var(--accent); border-radius: var(--rayon-champ); background: var(--accent-fond); color: var(--texte); font-size: var(--t-13); }
@@ -494,8 +499,3 @@ body.plein-fenetre .conteneur-carte { position: fixed; inset: 0; z-index: 45; wi
 /* Aperçu d'étoile (apercu-etoile.tsx) */
 .apercu-etoile { flex: none; display: block; border-radius: var(--rayon-champ); background: var(--surface-2); }
 .apercu-etoile circle { fill: var(--surface-3); stroke: var(--texte-3); stroke-width: 1; vector-effect: non-scaling-stroke; }
-
-/* Status line of a map (ligne-etat-carte.tsx, AD-modes-2): text only, bottom left. */
-.ligne-etat-carte { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); pointer-events: none; }
-.ligne-etat-carte p { margin: 0; padding: var(--e-1) var(--e-3); font-size: var(--t-12); color: var(--texte-2); background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--bord); border-radius: var(--rayon-pastille); }
-.ligne-etat-carte p:empty { display: none; }
