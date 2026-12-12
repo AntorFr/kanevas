@@ -456,6 +456,8 @@ html:has(.barre-application) { scroll-padding-bottom: 6rem; }
 .cc-bas-gauche { bottom: max(8px, env(safe-area-inset-bottom)); left: max(8px, env(safe-area-inset-left)); }
 .cc-bas { bottom: max(8px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); }
 .cc-pile { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); max-width: calc(100vw - 80px); }
+.cc-place > .cc-pile, .cc-pile > .cc-groupe, .cc-pile .cc-modes, .cc-pile .segments-groupe { pointer-events: none; }
+.cc-groupe > *, .cc-modes .segments, .cc-pile > p { pointer-events: auto; }
 .cc-groupe { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
 .cc-groupe .segments-groupe { margin: 0; }
 .cc-groupe .segments-groupe legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
