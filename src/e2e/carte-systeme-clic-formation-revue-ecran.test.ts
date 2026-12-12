@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendre, connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-clic-formation';
 const P = { q: 76, r: 70 };
@@ -91,7 +91,7 @@ describe('B-119 / E-23 : un clic sur le ciel d’un système ouvre la formation 
   it('un clic dans le vide n’ouvre rien et ferme le panneau ouvert', async () => {
     const { page, ctx } = await ouvrir(1280, 800);
     await cliquer(page, plan(rayon(1.8), 6));
-    await page.waitForTimeout(300);
+    await attendre(page);
     assert.equal(await page.getByRole('img', { name: /^Illustration de / }).count(), 0, 'rien ouvert dans le vide');
     assert.equal(await page.getByRole('region', { name: 'Zone sélectionnée' }).count(), 0);
     await cliquer(page, plan(rayon(3.0), 6));

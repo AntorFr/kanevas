@@ -10,7 +10,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendre, attendreTransitions, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+
+/** Waits for the view to settle: no CSS transition running, then a few painted frames (a map eased by script moves frame by frame). */
+async function poser(page: Any): Promise<void> {
+  await attendreTransitions(page);
+  await page.evaluate(() => new Promise<void>((fin) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => fin())))));
+}
 
 const SHOTS = '/tmp/cap-apercu-panneau';
 
@@ -161,7 +167,8 @@ describe('E-21 panneau d’un système : portrait, routes typées, zones, lieux 
     const { page, ctx } = await ouvrir('lea');
     const vide = await pointVide(page);
     await page.mouse.dblclick(vide[0], vide[1]);
-    await page.waitForTimeout(600);
+    await attendre(page);
+    await poser(page);
     assert.equal(relatif(page), rel(), 'hexagone vide : on reste sur la galaxie');
     assert.equal(await panneau(page).count(), 0, 'et rien n’est sélectionné');
     await page.getByRole('button', { name: 'Port-Sel' }).dblclick();
@@ -214,12 +221,16 @@ describe('E-21 panneau d’un système : portrait, routes typées, zones, lieux 
     let [x, y] = await disque(page);
     await page.touchscreen.tap(x, y);
     await panneau(page).locator('.rg-portrait').waitFor();
-    await page.waitForTimeout(800);
+    await attendre(page);
+    await poser(page);
     await page.screenshot({ path: `${SHOTS}/4-lea-390.png` });
     [x, y] = await disque(page);
-    await page.waitForTimeout(500);
+    // The gap between the taps is what is under test: wait for the page's own clock to pass it, not for a pause.
+    const depart = await page.evaluate(() => performance.now());
+    await page.waitForFunction((t: number) => performance.now() >= t, depart + 500);
     await page.touchscreen.tap(x, y);
-    await page.waitForTimeout(700);
+    await attendre(page);
+    await poser(page);
     assert.equal(relatif(page), rel(), 'deux appuis à plus de 350 ms ne sont pas un double toucher');
     await ctx.close();
   });
@@ -247,7 +258,8 @@ describe('E-21 panneau d’un système : portrait, routes typées, zones, lieux 
     const v = await pointVide(page);
     await page.touchscreen.tap(v[0], v[1]);
     await page.touchscreen.tap(v[0], v[1]);
-    await page.waitForTimeout(700);
+    await attendre(page);
+    await poser(page);
     assert.equal(relatif(page), rel());
     await ctx.close();
   });
