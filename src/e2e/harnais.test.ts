@@ -550,6 +550,29 @@ export async function connecte(browser: Any, base: string, compte: string): Prom
   return { ctx, page };
 }
 
+/** Remembers « Créer / modifier » in the context's browser storage (the memory of AD-modes-1), unless the page already chose: the writes of E-21 and E-23 exist only in that mode (AD-modes-4). A role that is not offered the mode (a player, a GM in Player mode) falls back on « Consulter ». */
+export async function modeEdition(ctx: Any): Promise<void> {
+  await ctx.addInitScript(() => {
+    try {
+      if (window.localStorage.getItem('kanevas.carte') === null) {
+        window.localStorage.setItem('kanevas.carte', JSON.stringify({ mode: 'edition', noms: true, orbites: true, heures: true, zones: 'defaut' }));
+      }
+    } catch { /* storage refused: the page stays in « Consulter » */ }
+  });
+}
+
+/** `connecte`, with « Créer / modifier » remembered for the pages the context opens. */
+export async function connecteEdition(browser: Any, base: string, compte: string): Promise<{ ctx: Any; page: Any }> {
+  const ctx = await browser.newContext({ baseURL: base });
+  await modeEdition(ctx);
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(30000);
+  await page.goto('/connexion-bouchon');
+  await page.getByRole('button', { name: new RegExp(`^Se connecter en tant que ${compte}$`, 'i') }).click();
+  await attendre(page);
+  return { ctx, page };
+}
+
 /** Regex matching `s` literally, tolerant to the typographic apostrophe (’ for '). */
 export function rx(s: string, flags = ''): RegExp {
   const esc = s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['’]/g, "['’]");

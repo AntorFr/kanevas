@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-route-type-lien';
 mkdirSync(SHOTS, { recursive: true });
@@ -21,7 +21,7 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
   const systeme = (page: Any, nom: string) => page.locator(`g.gx-systeme[aria-label="${nom}"]`);
   const section = (page: Any, nom: string) => page.getByRole('region', { name: nom });
   const ouvre = async (compte: string, w: number, h = 900) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: w, height: h });
     await c.page.goto(adresse);
     await systeme(c.page, 'Vael').waitFor();
@@ -30,7 +30,7 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
 
   // The route is traced between a fresh system (placed through the API, one per scenario) and Vael of the seed.
   const nouveauSysteme = async (nom: string, q: number, r: number) => {
-    const c = await connecte(browser, srv.base, 'Antor');
+    const c = await connecteEdition(browser, srv.base, 'Antor');
     const res = await c.page.request.post(`${base}/systemes`, { data: { nom, q, r } });
     assert.equal(res.status(), 201, await res.text());
     await c.ctx.close();
@@ -64,7 +64,7 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
   before(async () => {
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: join(mkdtempSync(join(tmpdir(), 'kanevas-rtl-')), 'k.db') });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     const univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     const cartes = (await (await a.page.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;

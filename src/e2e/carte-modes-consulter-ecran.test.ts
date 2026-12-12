@@ -280,7 +280,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
   });
 
   it('une boîte de dialogue ouverte, l’interrupteur de mode n’est atteignable ni au clic ni au clavier', async () => {
-    const { page, ctx } = await galaxie('Antor');
+    const { page, ctx } = await galaxie('Antor', '?mode=edition'); // « Renommer » is a write: it exists in « Créer / modifier » only (AD-modes-4)
     await page.getByRole('button', { name: /Galaxie/ }).click();
     await page.getByRole('menuitem', { name: 'Renommer' }).click();
     const dialogue = page.getByRole('dialog');
@@ -288,7 +288,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     const boite = await segment(page, 'Voyage').boundingBox();
     assert.ok(boite);
     await page.mouse.click(boite.x + boite.width / 2, boite.y + boite.height / 2);
-    assert.equal(await segment(page, 'Consulter').getAttribute('aria-checked'), 'true', 'le clic ne change pas le mode');
+    assert.equal(await segment(page, 'Créer / modifier').getAttribute('aria-checked'), 'true', 'le clic ne change pas le mode');
     for (let i = 0; i < 25; i++) {
       await page.keyboard.press('Tab');
       const dans = await page.evaluate(() => document.activeElement?.closest('[role="toolbar"][aria-label="Modes"]') !== null);

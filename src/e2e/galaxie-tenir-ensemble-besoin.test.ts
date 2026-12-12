@@ -11,7 +11,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { type Any, launch, rx, skipBrowser, startServer } from './harnais.test.js';
+import { type Any, launch, modeEdition, rx, skipBrowser, startServer } from './harnais.test.js';
 
 const opts = { skip: skipBrowser, timeout: 180000 };
 const servers: { stop: () => void }[] = [];
@@ -158,6 +158,7 @@ interface Session {
 }
 async function session(m: Monde, compte: string, largeur = 1280, hauteur = 900): Promise<Session> {
   const ctx = await browser.newContext({ baseURL: m.base, viewport: { width: largeur, height: hauteur }, hasTouch: largeur < 760 });
+  await modeEdition(ctx);
   await ctx.request.post('/connexion-bouchon', { form: { compte }, maxRedirects: 0 });
   const page = await ctx.newPage();
   page.setDefaultTimeout(30000);

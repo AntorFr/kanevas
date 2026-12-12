@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-masq-r';
 
@@ -23,7 +23,7 @@ describe('E-21 masquer un système : « Secret (MJ seul) » du panneau, case vid
   const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
   const sql = <T>(fn: (db: Any) => T): T => { const db = new Database(dbPath); try { return fn(db); } finally { db.close(); } };
   const ouvre = async (compte: string, w = 1280, h = 900) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: w, height: h });
     return c;
   };
@@ -34,7 +34,7 @@ describe('E-21 masquer un système : « Secret (MJ seul) » du panneau, case vid
     await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
   };
   const lire = async (compte: string, chemin: string) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     const r = await c.page.request.get(chemin);
     const corps = await r.json().catch(() => null);
     await c.ctx.close();
@@ -45,7 +45,7 @@ describe('E-21 masquer un système : « Secret (MJ seul) » du panneau, case vid
     dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-masq-')), 'k.db');
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: dbPath });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     await a.ctx.close();

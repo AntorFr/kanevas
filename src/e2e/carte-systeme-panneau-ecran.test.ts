@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-carte-panneau';
 const O = { q: 60, r: 61 };
@@ -26,7 +26,7 @@ describe('E-23 le panneau d’un corps', { skip: skipBrowser, timeout: 600000 },
   const adr = (suffixe = '') => `/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${O.q}/${O.r}${suffixe}`;
   const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
   const ouvrir = async (compte: string, largeur: number, hauteur: number, url = adr(), avant?: (p: Any) => Promise<void>) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     if (avant) await avant(c.page);
     await c.page.goto(url);
@@ -41,7 +41,7 @@ describe('E-23 le panneau d’un corps', { skip: skipBrowser, timeout: 600000 },
     dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-panneau-')), 'k.db');
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: dbPath });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     const cartes = (await (await a.page.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;

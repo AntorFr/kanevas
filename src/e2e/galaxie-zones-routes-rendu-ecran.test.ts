@@ -109,6 +109,7 @@ describe('E-21 les zones choisies, colorées, les routes tracées par type, le v
 
   it('la zone choisie reste dessinée sous « Aucune » ; le vide ne sélectionne rien, le contour oui', async () => {
     const { page, ctx } = await ouvre('Antor', 'dark', 1280, '?zones=toutes');
+    await page.getByRole('radio', { name: 'Créer / modifier', exact: true }).click(); // the zone panel and its form are writes: « Créer / modifier » only (AD-modes-4); the choice of zones made in « Consulter » is remembered
     await zone(page, cleCachee).waitFor();
     const boite = await zone(page, cleCachee).locator('polygon').first().boundingBox();
     assert.ok(boite);
@@ -124,9 +125,12 @@ describe('E-21 les zones choisies, colorées, les routes tracées par type, le v
     await panneau.waitFor();
     await panneau.getByText('Friche calme').first().waitFor();
     await hors(page, 'contour-selectionne');
+    // « Aucune » is a tool of « Consulter » and the selection of a zone belongs to « Créer / modifier » (AD-modes-4): the two never meet on screen,
+    // so « la zone choisie reste dessinée sous Aucune » is held by the pure choice (zones-pures.test.ts); here the mode left takes the selection and « Aucune » hides all
+    await page.getByRole('radio', { name: 'Consulter', exact: true }).click();
     await bouton(page, 'Aucune').click();
-    await page.waitForFunction(() => document.querySelectorAll('g[data-zone]').length === 1);
-    assert.deepEqual(await vue(page), [cleCachee], 'seule la zone choisie reste sous « Aucune »');
+    await page.waitForFunction(() => document.querySelectorAll('g[data-zone]').length === 0);
+    assert.deepEqual(await vue(page), []);
     await ctx.close();
   });
 
@@ -160,6 +164,7 @@ describe('E-21 les zones choisies, colorées, les routes tracées par type, le v
 
   it('le MJ décoche « Affichée à l\'ouverture de la carte » : la zone est cachée par défaut à la réouverture ; le joueur ne voit pas l\'interrupteur', async () => {
     const { page, ctx } = await ouvre('Antor', 'dark', 1280);
+    await page.getByRole('radio', { name: 'Créer / modifier', exact: true }).click(); // the zone panel and its form are writes: « Créer / modifier » only (AD-modes-4); the choice of zones made in « Consulter » is remembered
     await zone(page, clePirate).waitFor();
     const pt = await surContour(page, clePirate);
     await page.mouse.click(pt.x, pt.y);

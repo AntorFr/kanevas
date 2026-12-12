@@ -8,7 +8,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { connecte, launch, skipBrowser, startServer, texte, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, texte, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-galaxie-tenir';
 const R3 = Math.sqrt(3);
@@ -23,14 +23,14 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
   const systeme = (page: Any, nom: string) => page.locator(`g.gx-systeme[aria-label="${nom}"]`);
 
   const api = async (compte: string, method: string, path: string, data?: Any) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     const r = await c.page.request.fetch(path, { method, data });
     const corps = await r.json().catch(() => null);
     await c.ctx.close();
     return { status: r.status(), corps };
   };
   const ouvre = async (compte: string, w = 1280, h = 900) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: w, height: h });
     return c;
   };
@@ -102,7 +102,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     const dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-gxt-')), 'k.db');
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: dbPath });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     const cartes = (await (await a.page.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;
@@ -217,6 +217,8 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     await page.getByText('Aucun système ne correspond.').first().waitFor();
     await hors(page, '05-mode-joueur');
     await page.getByRole('radio', { name: /^Mode MJ$|MJ$/ }).first().click();
+    // back from the Player mode the map opens in « Consulter » (AD-modes-2): the writes are one choice of mode away
+    await page.getByRole('radio', { name: 'Créer / modifier', exact: true }).click();
     await page.getByRole('button', { name: 'Placer un système' }).waitFor();
     await attendreSysteme(page, 'Port Noir');
     await ctx.close();

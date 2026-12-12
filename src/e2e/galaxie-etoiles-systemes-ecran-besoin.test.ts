@@ -14,7 +14,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
-import { launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.js';
+import { launch, modeEdition, skipBrowser, startServer, type Any, type Server } from './harnais.test.js';
 
 const SHOTS = '/tmp/cap-galaxie-etoiles-systemes-besoin';
 mkdirSync(SHOTS, { recursive: true });
@@ -49,6 +49,7 @@ describe('E-21 la galaxie dessine ses étoiles par classe et par taille, le dial
 
   const ouvre = async (compte: string, opts: { schema?: 'light' | 'dark'; largeur?: number; url?: string } = {}) => {
     const ctx = await browser.newContext({ baseURL: srv.base, colorScheme: opts.schema ?? 'dark', viewport: { width: opts.largeur ?? 1280, height: 900 } });
+    await modeEdition(ctx);
     await ctx.request.post('/connexion-bouchon', { form: { compte }, maxRedirects: 0 });
     const page = await ctx.newPage();
     page.setDefaultTimeout(30000);

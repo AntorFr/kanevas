@@ -7,7 +7,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-galaxie-tenir-forme';
 const R3 = Math.sqrt(3);
@@ -33,7 +33,7 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
   before(async () => {
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: join(mkdtempSync(join(tmpdir(), 'kanevas-gxf-')), 'k.db') });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     const univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     const cartes = (await (await a.page.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;
@@ -43,7 +43,7 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
   after(async () => { await browser?.close(); srv?.stop(); });
 
   it('Nouveau système : Taille en trois boutons (Moyenne par défaut), pastilles sur une ligne, Déplacer garde le brouillon', async () => {
-    const c = await connecte(browser, srv.base, 'Antor');
+    const c = await connecteEdition(browser, srv.base, 'Antor');
     const page = c.page;
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(adresse);
@@ -81,7 +81,7 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
   });
 
   it('Promouvoir offre « Déplacer » ; les menus ont une bordure ; à 390 px les pastilles tiennent sur une ligne', async () => {
-    const c = await connecte(browser, srv.base, 'Antor');
+    const c = await connecteEdition(browser, srv.base, 'Antor');
     const page = c.page;
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(adresse);
@@ -126,7 +126,7 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
   });
 
   it('Document MJ… : le choix en cours est en accent (variante principale)', async () => {
-    const c = await connecte(browser, srv.base, 'Antor');
+    const c = await connecteEdition(browser, srv.base, 'Antor');
     const page = c.page;
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(adresse);

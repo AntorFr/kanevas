@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, modeEdition, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-carte-glisser';
 const O = { q: 70, r: 71 };
@@ -33,7 +33,7 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
   const lireApi = async (page: Any, q: number, r: number) => (await (await page.request.get(`${base()}/${q}/${r}`)).json()) as Any;
   const astre = async (page: Any, q: number, r: number, cle: string) => (await lireApi(page, q, r)).astres.find((a: Any) => a.cle === cle);
   const ouvrir = async (compte: string, q: number, r: number, largeur = 1280, hauteur = 800) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     const ecritures: Any[] = [];
     c.page.on('request', (rq: Any) => { if (['PATCH', 'POST', 'PUT', 'DELETE'].includes(rq.method()) && rq.url().includes('/interieur/')) ecritures.push({ m: rq.method(), u: rq.url(), t: Date.now(), corps: rq.postData() }); });
@@ -72,7 +72,7 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
     dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-glisser-')), 'k.db');
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: dbPath });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     const cartes = (await (await a.page.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;
@@ -259,7 +259,7 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
   });
 
   it('le MJ en mode joueur n\'a pas de poignée non plus', async () => {
-    const c = await connecte(browser, srv.base, 'Antor');
+    const c = await connecteEdition(browser, srv.base, 'Antor');
     const ecritures: string[] = [];
     c.page.on('request', (rq: Any) => { if (rq.method() !== 'GET' && rq.url().includes('/interieur/')) ecritures.push(rq.url()); });
     await c.page.goto(adr(O.q, O.r));
@@ -280,6 +280,7 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
 
   it('au toucher : un glisser simple déplace la vue sans écrire ; un appui long de 300 ms puis glisser déplace le corps', async () => {
     const ctx = await browser.newContext({ baseURL: srv.base, hasTouch: true, viewport: { width: 390, height: 780 } });
+    await modeEdition(ctx);
     const page = await ctx.newPage();
     page.setDefaultTimeout(30000);
     await page.goto('/connexion-bouchon');

@@ -31,7 +31,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-format-zones';
 mkdirSync(SHOTS, { recursive: true });
@@ -118,7 +118,7 @@ const compteurs = (r: Rep, nature = 'zones') => r.json.natures[nature] as { cree
 describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () => {
   const systeme = (page: Any, nom: string) => page.locator(`g.gx-systeme[aria-label="${nom}"]`);
   const ouvre = async (m: Monde, compte: string) => {
-    const c = await connecte(browser, m.base, compte);
+    const c = await connecteEdition(browser, m.base, compte);
     await c.page.setViewportSize({ width: 1280, height: 900 });
     await c.page.goto(`/univers/${m.E}/outils/swn/galaxie/${m.gid}`);
     await systeme(c.page, 'Vael').waitFor();
@@ -228,7 +228,7 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
   it('mesure : 5 000 hexagones se dessinent en moins de deux secondes une fois la carte chargée', async () => {
     const m = await monde();
     await m.put([{ cle: 'grande', nom: 'Grande', contour: { hexagones: grande() }, couleur: 'accent' }]);
-    const c = await connecte(browser, m.base, 'Antor');
+    const c = await connecteEdition(browser, m.base, 'Antor');
     await c.page.setViewportSize({ width: 1280, height: 900 });
     await c.page.goto(`/univers/${m.E}/outils/swn/galaxie/${m.gid}`);
     await systeme(c.page, 'Vael').waitFor();

@@ -13,7 +13,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
-import { launch, skipBrowser, startServer, type Any, type Server } from '../../e2e/harnais.test.ts';
+import { launch, modeEdition, skipBrowser, startServer, type Any, type Server } from '../../e2e/harnais.test.ts';
 
 const SHOTS = '/tmp/cap-galaxie-etoiles-systemes-verification';
 mkdirSync(SHOTS, { recursive: true });
@@ -40,6 +40,7 @@ describe('E-21 verification : l’étoile d’un système, sa carte, son dialogu
   const systeme = (page: Any, nom: string) => page.locator(`g.gx-systeme[aria-label="${nom}"]`);
   const ouvre = async (compte: string, largeur = 1280) => {
     const ctx = await browser.newContext({ baseURL: srv.base, colorScheme: 'dark', viewport: { width: largeur, height: 900 } });
+    await modeEdition(ctx);
     await ctx.request.post('/connexion-bouchon', { form: { compte }, maxRedirects: 0 });
     const page = await ctx.newPage();
     page.setDefaultTimeout(30000);
