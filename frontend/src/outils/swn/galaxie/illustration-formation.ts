@@ -11,7 +11,7 @@ export type Primitive =
   | { k: 'anneau'; x: number; y: number; r: number; couleur: string; opacite: number; epaisseur: number }
   | { k: 'disque'; x: number; y: number; r: number; couleur: string; opacite: number };
 
-/** The neutral haze of a cloud with no `voile`: the map's own tint. */
+/** The neutral haze of a cloud with no `voile`: a fixed grey-blue, close to but not read from the map's gas token (`--ciel-gaz`), which a pure module cannot resolve. */
 export const COULEUR_VOILE_NEUTRE = '#8899aa';
 /** Defaults of the « Atlas format » table (`docs/donnees.md`): read, never defined nor clamped here. */
 export const VOILE_FORCE_DEFAUT = 0.5;
@@ -80,7 +80,15 @@ export function primitivesDe(f: FormationSysteme, cote: number): Primitive[] {
 
   const rayonNappe = h * 0.3;
   const rayonLentille = h * 0.28;
-  if (fam === 'anomalie' && lentille) {
+  const anomalie = fam === 'anomalie' && lentille;
+  // The veil's haze: a nebula's own picture; under an anomaly it stays inside the lens's dark centre (bare background, stars and edge stay readable).
+  const etalement = anomalie ? rayonLentille * 0.3 : h * 0.25;
+  const tailleNappe = anomalie ? rayonLentille * 0.35 : rayonNappe;
+  for (let i = 0; i < NAPPES_ILLUSTRATION; i++) {
+    const a = g() * 2 * Math.PI, d = Math.sqrt(g()) * etalement;
+    out.push({ k: 'nappe', x: cx + d * Math.cos(a), y: cy + d * Math.sin(a), r: tailleNappe * (0.6 + g() * 0.6), couleur: voile.couleur, opacite: voile.force * (0.15 + g() * 0.2) });
+  }
+  if (anomalie && lentille) {
     for (let i = 0; i < ETOILES_ILLUSTRATION; i++) {
       const a = g() * 2 * Math.PI;
       const d = rayonLentille * 1.1 + g() * (h * 0.5 - rayonLentille * 1.1);
@@ -88,16 +96,12 @@ export function primitivesDe(f: FormationSysteme, cote: number): Primitive[] {
       out.push({ k: 'etoile', x: cx + (d + dep) * Math.cos(a), y: cy + (d + dep) * Math.sin(a), r: 0.7 + g() * 1, couleur: COULEUR_ETOILE_FOND, opacite: 0.6 + g() * 0.4 });
     }
   }
-  for (let i = 0; i < NAPPES_ILLUSTRATION; i++) {
-    const a = g() * 2 * Math.PI, d = Math.sqrt(g()) * h * 0.25;
-    out.push({ k: 'nappe', x: cx + d * Math.cos(a), y: cy + d * Math.sin(a), r: rayonNappe * (0.6 + g() * 0.6), couleur: voile.couleur, opacite: voile.force * (0.15 + g() * 0.2) });
-  }
   if (fam === 'nebuleuse') {
     for (let i = 0; i < 12; i++) {
       out.push({ k: 'etoile', x: g() * cote, y: g() * h, r: 0.6 + g() * 1, couleur: COULEUR_ETOILE_FOND, opacite: 0.5 + g() * 0.5 });
     }
   } else if (lentille) {
-    out.push({ k: 'disque', x: cx, y: cy, r: rayonLentille * 0.65, couleur: COULEUR_CENTRE_ANOMALIE, opacite: 1 });
+    out.push({ k: 'disque', x: cx, y: cy, r: rayonLentille * 0.85, couleur: COULEUR_CENTRE_ANOMALIE, opacite: 1 });
     out.push({ k: 'anneau', x: cx, y: cy, r: rayonLentille, couleur: lentille.couleur, opacite: 0.8, epaisseur: 2 });
   }
   return out;
