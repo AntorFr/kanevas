@@ -6075,21 +6075,32 @@ A control of play is never shown greyed.
 
 ### E-45 equipped — what the slice `kanevas-personnages-equiper` builds
 
-The slice turns E-45's **« Équipement » tab** from reading into managing (P-53, B-181, R-8; AD-personnages-equiper-1 to 5) and makes the header's **credits** editable. Two columns from 1024 px (inventory left, catalogue right), one column below (inventory first, « Ajouter un objet » under it).
+The slice turns E-45's **« Équipement » tab** from reading into managing (P-53, B-181, R-8; AD-personnages-equiper-1 to 5) and makes the header's **credits** editable. Two columns from 1024 px (inventory left, catalogue right), one column below (inventory first, « Ajouter depuis le catalogue » under it). Where this section and E-45's table differ, **this section wins** (the offline row: E-45 levelling's words and lock).
 
 | Part | What the person does |
 |---|---|
-| Header « Crédits » | the amount as a `Champ` number (0 to 10 000 000), saved on Enter or leaving the field (`changer_credits`); read-only text for whom has not `droits.equiper` (nobody else reads the character) |
+| Header « Crédits » | the amount as a `Champ` number (0 to 10 000 000), saved on Enter or leaving the field (`changer_credits`); every reader of the character may change it (R-8) |
 | Inventory (left) | one row per line: name on the sheet (or the catalogue's), the state as a `Segments` « prêt / rangé / à bord » (one tap writes the state of play, AD-personnages-equiper-3), the quantity with − / + (`Compteur`, 1 to 999; « − » greyed at 1, as the existing stepper), the mods count as a `Pastille` « 2 mods », charges (`jouer`'s tokens), « ? »; a line « rangé » by default says why under its name (« rangé : plus de place prête (5 / 5) ») |
-| Line detail (the « ? », an `AideDepliable` under the row) | the catalogue's description; « Nom sur la fiche » (`Champ`, placeholder the catalogue's name, saved on Enter / leaving); « Mods » — the mods the module allows for this object as checkboxes (`Case`), each with its description, a checked one installed (`ajouter_mod` / `retirer_mod`); « Retirer de la fiche » (danger `Bouton`, then `BoiteDialogue` « Retirer <nom> de la fiche ? ») |
+| Line detail (the « ? », an `AideDepliable` under the row) | the catalogue's description; « Nom sur la fiche » (`Champ`, placeholder the catalogue's name, saved on Enter / leaving); « Mods » — the mods the view gives for this line (`options.equipement.lignes`) as checkboxes (`Case`), each with its description, a checked one installed (`ajouter_mod` / `retirer_mod`); « Retirer de la fiche » (danger `Bouton`, then `BoiteDialogue` « Retirer <nom> de la fiche ? ») |
 | Loads | above the inventory, two `LigneValeur`: « Prêt 4 / 5 », « Rangé 6 / 10 » (the module's loads and limits), and the module's encumbrance words when over (« légèrement encombré ») |
-| « Ajouter un objet » (right) | a search `Champ` and `Segments` of the categories (« Toutes », « Armes », « Armures », « Matériel », « Objets de la campagne »: the equipment's natures, at most six; mods are installed from a line, never added alone); each object a row: name, « ? », its price, « Acheter · 300 » (primary small `Bouton`) — greyed when short, with « Il vous manque 360 crédits. » under it — and « Ajouter sans payer » (ghost `Bouton`); an object without a price has only « Ajouter sans payer » |
+| « Ajouter depuis le catalogue » (right) | a search `Champ` and `Segments` of the categories (« Toutes », « Armes », « Armures », « Matériel », « Objets de la campagne »: the equipment's natures, at most six; mods are installed from a line, never added alone); each object a row from the view's `options.equipement.catalogue`: name, « ? », its price, « Acheter · 300 » (primary small `Bouton`) — greyed when short, with « Il vous manque 360 crédits. » under it — and « Ajouter sans payer » (ghost `Bouton`); an object without a price has only « Ajouter sans payer » |
 | Journal | the lines of this slice in the words of AD-personnages-equiper-4 |
 
-*Roles* (one guard, AD-personnages-5): the **linked player** and the **GM outside Player mode** (on every character of the universe) do everything above, free addition and credits typed included; a **GM in Player mode** on a character linked to him, as the linked player; anyone else never reaches the page (« Page introuvable. »). A control is never shown greyed to whom has not the right; what the module refuses (credits short, no price, a mod that does not fit) is greyed with its reason.
+*Roles* (one guard, AD-personnages-5):
+
+| Account | Credits, inventory, quantity, name, mods, removal, « Acheter », « Ajouter sans payer » | State « prêt / rangé / à bord » |
+|---|---|---|
+| Linked player | yes | yes |
+| GM outside Player mode | yes, on every character of the universe | yes |
+| GM in Player mode, on a character linked to him | as the linked player | as the linked player |
+| GM in Player mode, not linked; another member; a non-member | — (« Page introuvable. ») | — |
+ A control is never shown greyed to whom has not the right; what the module refuses (credits short, no price, a mod that does not fit) is greyed with its reason.
 
 | State | Text |
 |---|---|
+| object gone from the catalogue | the line greyed with « Cet objet n'est plus au catalogue. », only « Retirer de la fiche » offered |
+| over every load | an object added past the ready and stowed limits is « rangé » with its reason (« rangé : au-delà de la charge rangée (11 / 10) ») and the encumbrance words in the loads; nothing refused |
+| catalogue: loading and error | the catalogue comes with the view (`options.equipement`): no load of its own — the page's loading and error states hold |
 | empty inventory | « Aucun objet. Ajoutez-en depuis le catalogue. » |
 | empty catalogue | « Le catalogue du système est vide. Importez-en un (Outils). » (E-46's words; the « Outils » link for a GM) |
 | no result | « Aucun objet ne correspond. » under the search |
@@ -6113,7 +6124,7 @@ The slice turns E-45's **« Équipement » tab** from reading into managing (P-5
 
 *Design system* (verdict of the guardian, 2026-12-12): **existing** — `Champ` (credits, « Nom sur la fiche », search; its spec gains an **inline variant**: the label beside the value in a header, saved on Enter or leaving), `Segments` (the line's state, the categories; its spec gains a **visually hidden legend** kept as the accessible name, so a row does not repeat the object's name; 44 px per segment on a coarse pointer), `Compteur` (`jouer`'s, minimum 1, maximum 999; no second stepper), `Pastille` neutral (« 2 mods », encumbrance words; never amber), `AideDepliable` (its spec says the unfolded content may carry controls), `Case` (mods), `Bouton` (primary small « Acheter · N », ghost « Ajouter sans payer », danger « Retirer de la fiche »), `BoiteDialogue` (the removal), `JetonsPoints` (charges, `jouer`'s), `LigneValeur` (loads; its greyed variant gives the reasons in words — « Il vous manque 360 crédits. », « rangé : plus de place prête (5 / 5) » — never a second reason line), `Alerte`, `EtatVide`, the loading components. **New, my spec** — **`LigneObjet`** (`frontend/src/ui/ligne-objet.tsx`, one component for both lists): a row of 44 px minimum with the object's name (wrapping), a « ? » that unfolds an `AideDepliable` under the row, a slot of controls at the right (the inventory: `Segments` state, `Compteur`, `Pastille` mods, `JetonsPoints`; the catalogue: price, « Acheter · N », « Ajouter sans payer »), and its reason under the name in `LigneValeur`'s greyed words; under 1024 px the controls go to a second row; the whole row is no button (each control is its own tab stop); colours by `tokens.css` only. Two components were rejected: the layout (name, « ? », controls, reason below) is one. The categories are `Segments`, not a new filter: the equipment has at most six natures, and `Segments` already wraps on two rows. No token.
 
-*Mockup* (`e45-fiche-personnage.html`, « Équipement et état »): the document wins — « Ajouter sans payer » beside « Acheter · N » (the mockup shows « Acheter » only); the line's detail with « Nom sur la fiche », mods and « Retirer de la fiche » is not drawn: it is an `AideDepliable` of existing fields.
+*Mockup* (`e45-fiche-personnage.html`, « Équipement et état »): the document wins — « Ajouter sans payer » (the mockup's « Ajouter · gratuit »); the three states as `Segments` (the mockup's single state button), the − / + quantity and the « ? » with the line's detail (the mockup's « ⋯ Actions » menu: not built); one inventory list (the mockup's group « Sur soi »: not used); the loads, the search, the categories and « 2 mods » are not drawn; the line's detail with « Nom sur la fiche », mods and « Retirer de la fiche » is an `AideDepliable` of existing fields.
 
 ### E-46 — Character creation
 
