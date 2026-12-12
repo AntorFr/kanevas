@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { nomFormation, placeFormation, typeFormation } from './systeme-libelles';
+import IllustrationFormation from './IllustrationFormation';
 import { LigneFiche } from './Liens';
 import type { FormationSysteme } from './types';
 
@@ -10,6 +11,7 @@ export default function PanneauFormation({ zone, q, r, actions }: { zone: Format
   return (
     <section className="gx-bloc gx-panneau" aria-label="Zone sélectionnée">
       <div className="gx-tete"><h2 title={nom} className="cs-nom">{nom}</h2></div>
+      <IllustrationFormation formation={zone} />
       <dl className="gx-kv">
         <dt>Forme</dt><dd>{typeFormation(zone)}</dd>
         <dt>Lieu</dt><dd>{placeFormation(zone)}</dd>

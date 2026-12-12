@@ -5501,6 +5501,36 @@ Criteria (this slice):
 - E-23: a jump point shows its arrow, the neighbour's name, the distance (« 3 cases ») and the colour of its route; a click opens a card with the neighbour's portrait and « Enter the system ». « Galaxy » returns to the place left; « Another system » opens the search of systems.
 - A body: panel with its illustration, its text and « Copy the address »; the address `…/systeme/<q>/<r>/astre/<cle>` opens the system with the body chosen and the panel open (P-29). A system or a body the reader may not read: « Page introuvable. », byte for byte like an unknown one.
 
+### Illustration of a formation (`kanevas-carte-rendu-zones-illustrations`, B-119, P-27, E-23; AD-zones-illustrations-1)
+
+> Mockup: `maquettes/e23-rendu.html`, section « Click on a formation ». The mockup draws the frame as a bare `svg`; the screen takes the **existing frame** « Body illustration » (`.cs-illustration`: 4/3, border, `role="img"`, label « Illustration de <name>, <type> », the sky colour `--ciel`) and the existing panel of a formation (`PanneauFormation`, which already shows the name, the form, the place, the hexagon and the linked sheet): no new component. The colours of the three drawings are data (the zone's `parametres`), never tokens.
+
+- **Reaching it.** A click (or a tap) on the ring or on the cloud of a formation on the canvas selects it and opens its panel; the row of the « Zones » list does the same (already so). The hit is **geometric** (`formationAuPoint`, pure): a ring answers between its two orbits (at least 3 units of the orbit scale wide, so a thin ring stays reachable), a cloud inside any of its centres (radius = the centre's size); a body, an element or a jump point is a button drawn over the canvas: a click on it is its own and never reaches the formation behind it; a click in the void (no formation under the pointer) clears the selection, so an open panel closes; the panel closes by its own « Fermer » control or by selecting another object. A formation is reached by keyboard through its row of the « Zones » list (Tab, Enter), which opens the same panel; the canvas itself takes no keyboard focus, as for bodies. On opening, focus stays on the row that opened the panel (the panel is not modal); « Fermer » closes it and focus returns to that row, or to the « Zones » list when the panel was opened from the canvas. A formation selected is drawn with the existing selection ring; a body and a formation are never selected together.
+- **The panel** gains, between the title and the facts, the **illustration of its family**, then (unchanged) the facts (name, form, place, hexagon) and the linked sheet. The panel shows no text of the formation. Nothing is added to what a reader may read: the panel is built from the formation of `lireInterieur`, under the guard of the system.
+- **Families.** *Belt*: a `anneau`; a fixed number of grains over an arc of a band round a partial star; the drawing does not read the ring's orbits or spacing, nor a cloud's centres. *Nebula*: a `nuage` with no `lentille`; translucent layers over the cloud's centres, tinted by its `voile` (colour, strength; with no `voile`, the neutral haze `#8899aa`, the constant `COULEUR_VOILE_NEUTRE`). *Anomaly*: a `nuage` whose `parametres` carry a `lentille`; the same layers, a dark centre and a ring at the edge whose colour is the lens colour, the stars behind it displaced away from the centre by an amount that grows with the lens strength.
+- **Settings read, defaults and bounds are those of `-atlas-format`** (`docs/donnees.md`, « Atlas format »): `voile = {couleur, force}` and `lentille = {force, couleur}`; this slice reads them, never defines or clamps them (the core validated them on write); a key missing or not a finite number/colour is read as that table's default.
+- **Click on the illustration**: nothing (the frame is a `role="img"` with no handler, out of the tab order, and opens no window, unlike the body illustration; no enlarged view: the picture is drawn at any size, there is nothing to fetch). No loading, no failure state: the drawing is made by the browser from data already in hand, the same formation gives the same picture (the stream is seeded by `<cle>:illustration`). No animation.
+- **Roles.** The same for a Player, a GM and a GM in Player mode (the panel's GM gestures stay in the GM's actions, unchanged). A formation of a system the reader may not read has no panel: the system answers « Page introuvable. » before anything.
+
+| State | What is seen |
+|---|---|
+| default | the panel with the illustration of the family |
+| long name | wraps in the title, as every panel |
+| `parametres` with no `voile`, no `lentille` | belt / nebula by its form, the neutral tint |
+| a `lentille` on a ring | not a valid format (the core refuses it); read as a belt |
+| formation with no text and no linked sheet | the panel shows the illustration and the facts only; no empty block, no placeholder |
+| offline | not applicable: the panel is built from data already loaded, the drawing needs nothing from the network |
+| very long name (80 characters) | wraps in the title; the frame keeps its 4/3 and the panel scrolls |
+| loading, error | not applicable: no fetch for the drawing (see « Click on the illustration »); the panel's own loading is the system's |
+| 390 px | the frame takes the panel's width, 4/3; the 44 px targets of the panel unchanged |
+
+Criteria:
+
+- Given the formations of a neutral fixture, a click on its belt opens its panel with a frame labelled « Illustration de <name>, ceinture »; on its cloud, « …, nébuleuse »; on a cloud with a `lentille`, « …, anomalie ».
+- Given a nebula, a stronger `voile` tints the haze more, and another colour changes the tint (measured on the drawn values).
+- Given an anomaly, a larger lens `force` displaces the background stars further from the centre, and its colour is the colour of the edge (measured on the drawn values).
+- Given a system a Player may not read, `lireInterieur` returns nothing of its formations.
+
 #### What `kanevas-carte-rendu-apercus` builds (B-119; AD-rendu-4, AD-apercus-1)
 
 Mockup: `maquettes/e21-e23-apercus.html` (the document wins). **Portrait**: a 3:2 painted thumbnail, the star's edge at the left, the planets and comets in a row to its right, a moon small at the lower right of its planet; no label, no control, a decorative image (`alt=""`; the counts are in the words beside it). It is drawn from the already-read interior with the core's sprites: no image route, no stored picture.
@@ -5533,7 +5563,7 @@ Targets are 44 px on a phone. The portrait is not focusable; « Enter the system
 | E-21 | consult and travel modes; zones control and legend (no « MJ seul » line); never the zone switch; previews of the systems she reads | all modes; zone switch; legend with « MJ seul » | as Player (no switch, no « MJ seul » line) | « Page introuvable. » |
 | E-21, group « Étoile » of the system dialogue | — (absent, no field) | all fields | absent, as Player | « Page introuvable. » |
 | E-21, star of a system's panel | the star of the systems she reads | the same | as Player | « Page introuvable. » |
-| E-23 | consult and travel; preview of readable neighbours only (a secret neighbour draws no jump point, as today) | all modes | as Player | « Page introuvable. » |
+| E-23 | consult and travel; preview of readable neighbours only (a secret neighbour draws no jump point, as today); select a formation and read its panel with its illustration | all modes | as Player | « Page introuvable. » |
 
 ### States (E-21 and E-23)
 
