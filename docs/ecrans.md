@@ -6166,6 +6166,69 @@ A control of play is never shown greyed.
 
 *Criteria.* Given Léa at « Attributes », when she spreads 14, 12, 11, 10, 9, 7, then the « Fiche » tab shows the modifiers at once and « Pour finir cette étape » disappears; given the 3d6 method, when she presses « Lancer pour moi », then the button is gone for her, the three dice stay editable fields and each change is a line of the draft's journal; given the three rolls, then « Comment choisir la table ? » gives each table's chances for her background and what each bonus changes to her modifiers; given a background whose bonus would pass 18 on an attribute, then the surplus is carried over by the universe's house rule (B-185); given the last step done, when she presses « Créer », then E-45 opens on a character whose name is the chosen one, linked to Léa, in her list, and the base counts no new sheet.
 
+### E-46 built — what the slice `kanevas-personnages-creer` builds
+
+The slice builds **E-46 whole** (the table and states above hold), the **« Création » tab of E-45** after « Créer », the GM's **« Poser une base importée… »** (E-45's GM's menu and E-46), the tool's **setting on E-20** and the **drafts' lines in E-24**. What each part does (decisions AD-personnages-creer-1 to 9):
+
+| Part | What the person does |
+|---|---|
+| Characters' list (E-45) | « Nouveau personnage » (a primary `Bouton`) for every member, GM included; with a draft of the account it reads « Reprendre la création » and opens E-46 on « draft found » |
+| Header | « Nouveau personnage » until a name is given, then the name; « Brouillon gardé · modifié il y a N min » (from `modifieLe`) and « Abandonner le brouillon » (a `Bouton` neutral, then a danger `BoiteDialogue` « Abandonner ce brouillon ? Les choix faits seront perdus ; le journal les garde 30 jours. ») |
+| Bar of steps (`BarreEtapes`, sticky under the header, in place of the level-up banner) | five steps numbered, each a button to go to it; a step done shows « ✓ » and the word « fait » (never a colour alone, never red: a step left is not a fault, AD-personnages-12 (6)); the current one marked; « Créer » (a primary `Bouton`) at the end, greyed with « Il reste des étapes à finir. » until every step is done |
+| « Création » tab | the current step's title (« 2. Historique »), its choices as `CarteChoix` cards or `Segments`, every option of `offresCreation` — an option refused greyed with its reason under it, never hidden —, then « Pour finir cette étape » (an `Alerte` info listing `manque`, one line each; absent once the step is done), then « ← <previous step> » and « <next step> → » (primary once the step is done) |
+| Attributes | `Segments` « Répartir 14, 12, 11, 10, 9, 7 » / « 3d6 dans l'ordre, puis un score à 14 »; spread: the six values as chips to place on the six attributes (tap a value then an attribute; tap a placed one to take it back); 3d6: « Lancer pour moi » (shown while the eighteen dice are empty) then each attribute's three dice as `Champ` number 1 to 6, always editable; « Mettre à 14 » on one attribute; for a GM outside Player mode « Relancer » (neutral) once they have values |
+| Background | « Espèce » (`Segments` of the catalogue's species: « Humain » alone); then `Segments` « Choisir » / « Tirer 1d20 » / « Personnalisé »: the cards of the backgrounds (name, the free skill), « Lancer pour moi » for the 1d20 (then the die as a `Champ` 1 to 20), or a name (`Champ`) and three skills (`ListeChoix`); then the gains: `Segments` « Deux choix d'apprentissage » / « Trois tirages » / « Compétences rapides », each pick or roll a line with its cross; for a roll: the table (« Croissance (d6) — surtout des bonus d'attributs » / « Apprentissage (d8) — des compétences du métier »), « Lancer pour moi » then the die as a `Champ`; a bonus asks where it goes, and past 18 the carry-over attribute among those the house rule allows; beside the rolls, « Comment choisir la table ? » (`AideDepliable`, open by default on a tablet) with `chancesTables`' lines |
+| Class | four `CarteChoix`; the Adventurer: two partial classes among the cards shown below it; a Psychic or partial Psychic: « Ton pouvoir psychique » (« à choisir » until it is), the explanation, the disciplines as cards each with its base power and « ? » |
+| Talents | one block per slot (« Talent libre », « Talent d'Expert (hors combat) », « Talent de Guerrier (combat) ») with the talent cards (`CarteTalent` of `monter`); the bonus skill asked when the talent offers a choice; « en choisir une autre » when it is already at level 1 |
+| Finishing | « Loisir » (the skills, those already at level 1 greyed « déjà au niveau 1 »); « Points de vie » (the rule in one line, « Lancer pour moi » while empty, the die as a `Champ` 1 to 6, the result « Dé : 5 · CON +0 → 5 », « saisir directement »); « Équipement de départ » (`Segments` « Paquetage de la classe » / « 2d6 × 100 crédits » with « Lancer pour moi » then two dice fields and the sum); « Nom » (`Champ`, 1 to 80); for a GM outside Player mode « Qui joue ce personnage ? » (`ListeChoix`: the universe's members with their role in words, and « Personne »; « Seuls les membres de l'univers sont proposés. ») |
+| « Poser une base importée… » (E-46, GM outside Player mode: a link under the bar; E-45: an item of the GM's menu) | `Fenetre` « Base importée »: « Niveau » (1 to 20), « Classe » (and partial classes), the six attributes (`Champ` 3 to 18), skills (a `ListeChoix` of the catalogue's skills with a level each, « Ajouter une compétence »), talents (with their level), techniques, « PV maximum », attribute improvements, points kept, « Historique » (name) and « Espèce » optional; « Poser la base » (primary). In E-46 the draft becomes that base: the bar shows one step « Base importée » and « Créer »; in E-45 it replaces the creation (« La création sera remplacée par cette base ; les niveaux suivants doivent rester valables. »), refused with the first broken level named |
+| E-45 « Création » tab (after « Créer ») | the creation's steps as in E-46, the bar without « Créer »; each change sent at once as `changer_creation` (the button pressed busy, one at a time); « Équipement de départ » read-only with « Fixé à la création ; il se gère dans l'onglet Équipement. »; on an imported base: the base's values read-only and, for a GM, « Poser une base importée… » |
+| « Journal » tab (E-46) | the draft's lines (`lireJournalBrouillon`), newest first, in the words of AD-personnages-creer-7, 100 then « Plus anciens » |
+| E-20, tool « Personnages » | the generic settings card: « Bonus d'attribut au-delà de 18 » (a list: « Même catégorie d'abord », « N'importe quel attribut ») with its help line, system and universe values as for any setting; the catalogue's eight natures in read (« Espèces » among them) |
+| E-24 (GM) | the drafts' lines « Brouillon de Léa » (plain text, no link), their detail in the same words, the value before 30 days, no « Restaurer »; the character's lines « Choix de création changé », « Base importée posée », « <jet> relancé par le MJ » |
+
+*Roles in creation* (one guard, AD-personnages-5; the draft is its account's alone, AD-personnages-10):
+
+| Account | « Nouveau personnage », draft, steps, « Lancer pour moi », dice fields, « Créer » | « Qui joue ce personnage ? » in E-46 | « Relancer » (creation's rolls) | « Poser une base importée… » | E-45 « Création » tab (after « Créer ») |
+|---|---|---|---|---|---|
+| Member (player) | yes, for himself (linked at « Créer ») | absent | absent | absent | on a character linked to him: yes |
+| GM outside Player mode | yes | yes (a member or « Personne ») | yes (his draft; any character of the universe) | yes | yes, on every character |
+| GM in Player mode | as a player | absent | absent | absent | as the linked player |
+| Non-member, instance admin with no role | — (« Page introuvable. ») | — | — | — | — |
+
+Nobody reads another account's draft: a GM opening « Nouveau personnage » sees his own draft or none. A control is never shown greyed to whom has not the right; what the module refuses is greyed with its reason.
+
+| State | Text |
+|---|---|
+| loading | « Chargement des règles… » (the draft, the catalogue and the settings); the bar appears with them |
+| empty | the first step, nothing chosen: « Pour finir cette étape » lists what is missing |
+| draft found | « Reprendre votre personnage en cours ? » — « Reprendre » (at the stored step) and « Recommencer » (danger `BoiteDialogue` « Le brouillon sera remplacé. »); nothing deleted before the confirmation |
+| saving | « Enregistrement… » beside « Brouillon gardé » while a write is in flight; the next edit waits for it |
+| refused by the module | (a forged or stale option) `Alerte` danger at the top of the tab with the module's words, the draft as last saved shown again |
+| error | a read that fails: « Impossible de calculer ce personnage. » + « Réessayer »; a write that fails with the server reached: `Alerte` « Impossible d'enregistrer : réessayez. » with « Réessayer », the last saved draft shown |
+| offline | triggered by a write with no answer or the browser's `offline` event: `Alerte` « Connexion perdue. Rien n'est enregistré tant qu'elle ne revient pas ; les choix sont verrouillés, le brouillon reste tel qu'il a été enregistré. » and « Vérifier la connexion » (reads the draft again); every choice locked |
+| catalogue incomplete | « Le catalogue du système est vide. Importez-en un (Outils). » — the link « Outils » for a GM, the sentence alone for a player |
+| creation incomplete | « Créer » greyed with « Il reste des étapes à finir. »; a forced call is refused with the first missing item |
+| creation change refused (E-45) | « Le niveau 3 achète Tir-1, qui n'est plus possible. » at the top of the tab, nothing written; « Équipement de départ » never offered |
+| conflict (E-45) | « Cette fiche a changé » + « Recharger » (R-7) |
+| refusal | a non-member: « Page introuvable. »; on E-45 a link undone meanwhile: « Vous ne pouvez pas modifier ce personnage. » |
+| base illegible | in the base's `Fenetre`: the module's line under the field (« Compétence 3 : « tir-lourd » n'est pas au catalogue. »), nothing written |
+| long content | 20 backgrounds, 40 talents: cards that wrap, one column under 700 px; a name of 80 characters wraps in the header; 30 skills in a scrolling `ListeChoix` |
+
+*Criteria* (seed « Éneria d'essai »; effects proven at the route first, AD-personnages-creer-9):
+- Given Léa with no draft, when she presses « Nouveau personnage », then E-46 opens at « 1. Attributs » with « Pour finir cette étape » listing the six attributes to place.
+- Given Léa at « Attributs » choosing the spread, when she places the six values, then the « Fiche » tab shows the modifiers and « Attributs » shows « ✓ fait ».
+- Given the 3d6 method, when Léa presses « Lancer pour moi », then the button is gone for her, eighteen dice fields hold values and are editable, and the « Journal » tab shows « Attributs : dés posés ».
+- Given Mira (GM) on her own draft with dice, then she sees « Relancer »; Léa never does.
+- Given a background with « Trois tirages », then « Comment choisir la table ? » shows each table's chances and what a bonus changes to the modifiers; given a bonus on an attribute at 18, then the carry-over choices are those the house rule allows.
+- Given Léa half-way at « Historique », when she reloads the page and presses « Nouveau personnage » again, then « Reprendre votre personnage en cours ? » shows, and « Reprendre » opens at « 2. Historique » with her choices.
+- Given every step done, when Léa presses « Créer », then E-45 opens on her character with its name, it is in her list, and the draft is gone (« Nouveau personnage » opens an empty creation).
+- Given Mira at « Finitions », then « Qui joue ce personnage ? » lists the members and « Personne », and « Créer » with « Personne » gives a character « Sans joueur » in her list.
+- Given a created character, when Léa changes its background in E-45's « Création » tab and every level holds, then the sheet shows the new background and the journal « Choix de création changé ».
+- Given the network cut, when Léa picks a card, then « Connexion perdue. … » shows and the choices are locked.
+
+*Mockup* (`e46-creation-personnage.html`): the document wins — the header's draft line reads « Brouillon gardé · modifié il y a N min »; « tout relancer (si le MJ le permet) » of the prototype is not drawn and does not exist (the GM's « Relancer » only); « Poser une base importée… » is not drawn (above); a step done says « fait » beside its « ✓ ».
+
 ### Amended screens
 
 | Screen | Change |
