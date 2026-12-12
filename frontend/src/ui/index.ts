@@ -29,6 +29,7 @@ export * from './bandeau-annulable';
 export * from './pion-table';
 export * from './pastille-connexion';
 export * from './curseur';
+export * from './entree-son';
 export * from './champ-couleur';
 export * from './champ-pastilles';
 export * from './liste-choix';
