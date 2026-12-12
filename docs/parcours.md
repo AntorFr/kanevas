@@ -2009,6 +2009,8 @@ Léa, a child, plays Marta, an invented Adventurer (Expert / partial Psychic) pi
 - **Step 2** *(the strong moment)* — She adds a rifle from the catalogue by paying: the credits are debited, the rifle goes « prêt » if there is room, « rangé » otherwise; an object she cannot afford is greyed with the amount missing; each write is a line of the journal.
 - **Failure paths.** Over the carrying limit: the object goes to « rangé » and says why. *(B-181)*
 
+*P-53 equipment — what `kanevas-personnages-equiper` builds*: steps 1 and 2 as written, and the credits typed in the header. **Failure paths added**: an object above the credits shows « Il vous manque N crédits. » and « Ajouter sans payer » stays offered; an object without a price is only added without paying; a mod that does not fit the object is not offered; the sheet changed meanwhile: « Cette fiche a changé » + « Recharger »; a lost connection: « Connexion perdue — rien n'a été enregistré. » and every writing control locked. The states and roles: « E-45 equipped ».
+
 ### P-54 — Print the sheet (the player, or the GM)
 
 - **Step 1** — Whoever reads the character — its player or a GM (R-6), no other right — presses « Imprimer… »: it opens the browser's print dialog on an A4 landscape layout; only the blocks with content are drawn, with no homeworld, employer nor player; the back lists the detail of talents, powers and special objects.
