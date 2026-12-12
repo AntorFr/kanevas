@@ -4807,9 +4807,9 @@ Objects: a **galaxy** (E-21) holds **systems**; a system holds **bodies** (star,
 | error | the core not loading: the list of bodies replaces the canvas; the body of the address is selected in that list, its panel is open and « Copier l'adresse » stays offered |
 | unknown `cle` | « Page introuvable. » of the whole page, same bytes as an unknown system (a test compares them) |
 | offline | « Connexion perdue. »; « Copier l'adresse » stays active (it copies locally, writes nothing) |
-| clipboard refused | the panel shows the label « Adresse » with the address in a `ValeurCopiable`, selected, no toast |
+| clipboard refused | the panel shows the label « Adresse de l’astre » with the address in a `ValeurCopiable`, selected, no toast |
 | empty | not applicable: an address always names a body |
-| long content | a long body name wraps in the panel and is cut with an ellipsis in the toast; a nameless body reads « Astre sans nom »; the address in `ValeurCopiable` wraps at 390 px, no horizontal scroll |
+| long content | a long body name wraps in the panel (the toast is the fixed « Adresse copiée. », it holds no name); a nameless body reads « Astre sans nom »; the address in `ValeurCopiable` wraps at 390 px, no horizontal scroll |
 
 - Criteria:
   - Given the address of Clyra II copied from its panel, when it is opened in a new page, then Clyra opens with Clyra II chosen and its panel open.
@@ -4820,7 +4820,7 @@ Objects: a **galaxy** (E-21) holds **systems**; a system holds **bodies** (star,
   - Given a slow read, when the address is opened, then « Chargement du système… » shows and the body's panel opens at the end with no flash of another body.
   - Given the core failing to load, when the address is opened, then the list of bodies replaces the canvas, the body of the address is selected and « Copier l'adresse » stays offered.
   - Given a lost connection, when « Copier l'adresse » is pressed, then it still copies the address and « Connexion perdue. » stays shown.
-  - Given a body with a very long name, when its panel opens at 390 px, then the name wraps, the toast cuts it with an ellipsis and the page has no horizontal scroll.
+  - Given a body with a very long name, when its panel opens at 390 px, then the name wraps and the page has no horizontal scroll.
   - Given a visitor with no session, when she opens the address, then she is sent to the sign-in page, and after signing in she lands on the home page (no return address is kept).
 
 ### Roles × screens
