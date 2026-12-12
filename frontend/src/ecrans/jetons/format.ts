@@ -20,7 +20,9 @@ export interface JetonVue {
   revoquePar: number | null;
   dernierUsageLe: string | null;
   tous: boolean;
-  niveauTous: 'lecture' | 'ecriture' | null;
+  niveauTous: 'lecture' | 'ecriture' | 'administrateur' | null;
+  /** For the level « Administrateur »: whether its account still is the admin (AD-144). */
+  administrateurActif?: boolean;
   univers: AccesVue[];
   modifieParAdmin: { par: number; le: string } | null;
   /** Keys `module/outil` of a tool token, empty for a content token. */
@@ -78,10 +80,16 @@ export interface UniversChoix {
 
 export const MOT_NIVEAU: Record<Niveau, string> = { lecture: 'lecture', ecriture: 'lecture + écriture', aucun: '—' };
 
+/** The level of « all universes » as a line reads it; an « Administrateur » token whose account is no longer the admin reads « inactif » (AD-144). */
+export function motNiveauTous(j: JetonVue): string {
+  if (j.niveauTous === 'administrateur') return j.administrateurActif ? 'Administrateur' : 'Administrateur — inactif (compte non administrateur)';
+  return MOT_NIVEAU[j.niveauTous ?? 'lecture'];
+}
+
 /** The accesses of the form, as the body of a creation or a change (`AccesEntree` of the service). */
 export interface FormeAcces {
   tous: boolean;
-  niveauTous: 'lecture' | 'ecriture';
+  niveauTous: 'lecture' | 'ecriture' | 'administrateur';
   /** One entry per universe, by id: with `tous` the exceptions (`comme` = none), else the list (`aucun` by default). */
   exceptions: Record<number, ChoixAcces>;
   liste: Record<number, ChoixAcces>;

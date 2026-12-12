@@ -14,7 +14,7 @@
 .choix-segmente [role="radio"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .choix-segmente [role="radio"]:disabled { opacity: .45; cursor: not-allowed; }
 .choix-segmente.petit [role="radio"] { min-height: 26px; padding: 0 6px; font-size: var(--t-12); }
-@media (max-width: 760px) { .choix-segmente:not(.petit) [role="radio"] { min-height: 36px; } .choix-segmente:not(.petit) { display: flex; } .choix-segmente:not(.petit) [role="radio"] { flex: 1 1 0; } }
+@media (max-width: 760px) { .choix-segmente:not(.petit) [role="radio"] { min-height: 36px; } .choix-segmente:not(.petit) { display: flex; } .choix-segmente:not(.petit) [role="radio"] { flex: 1 1 0; min-width: 0; padding: 0 var(--e-2); white-space: normal; line-height: 1.2; } }
 @media (prefers-reduced-motion: reduce) { .choix-segmente [role="radio"] { transition: none; } }
 
 /* Liste d'accès */
