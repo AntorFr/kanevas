@@ -5939,6 +5939,65 @@ Every reader of a character's journal sees all its lines with their author as wr
 
 *Design system (verdict of the guardian, conception of `kanevas-personnages-socle`).* Existing, nothing to create: the object frame's top bar, `Avatar`, `Pastille` (neutral: amber means « GM only » and is never used here), `Panneau`, `Onglets` (active tab in `?onglet=`), `Alerte` (warning) for the stale line, `ChargementListe` / `EtatVide` / `Chargement` / `ErreurChargement` / `PageIntrouvable`, `LigneHistorique` / `ListeHistorique` with `Comparaison` for the journal (variant: no sheet link, the gesture's label as plain text, no « Restaurer »). Variants to write into the existing specs: `Avatar` sizes `moyen` (40 px, list) and `grand` (56 px, header); `Onglets` scrolling sideways on a tablet with the active tab kept visible; `LigneHistorique` for a character. Three **new** components, each with the spec the guardian gave: `CaseValeur` (`ui/case-valeur.tsx`: a framed value, variants `attribut`, `simple`, `sante`; a `role="group"` with its `aria-label` in reading, the hint in `title` and `aria-describedby`), `LigneValeur` (`ui/ligne-valeur.tsx`: a 44 px row in a `<ul>`, name, « why » in `--texte-3` to measure at 4.5:1, value or neutral `Pastille` on the right, a « grisée » variant with its reason in words, name above value under 760 px) and `AideDepliable` (`ui/aide-depliable.tsx`: a 24 px minimum « ? » button with `aria-expanded` / `aria-controls`, accessible name « Aide : <name> », text unfolded in line and rendered by `rendreMarkdown`, no hover, `prefers-reduced-motion` honoured). Block titles take `Panneau`'s title, not the maquette's uppercase spaced titles. No token is created. To note for `monter`: the maquette puts the value before a level-up in `--mj` (amber); a player sees it, so another means is needed (`--accent-texte` on `--accent-fond`). `.sdlc.yaml` has no `design_system` key: to declare (`docs/charte.md`, `frontend/src/ui/`, `frontend/src/ui/tokens.css`).
 
+### E-45 managed — what the slice `kanevas-personnages-gerer` builds
+
+The slice adds to E-45 the **GM's menu** (without « Poser une base importée », `creer`'s), the **« ⋯ » menu** (identity, deletion), the **portrait** in the header and the list, the **title of the linked sheet** in the header, and outside E-45 the block « Personnage » of **E-9** and the characters' lines of **E-24**. On the maquette `e45-fiche-personnage.html` (« Vue du MJ », « Onglet Journal et menu ⋯ »); the document wins. Decisions: AD-personnages-gerer-1 to 6.
+
+| Part | What the person does |
+|---|---|
+| Header | the portrait (`Avatar` `grand` with the image; the initials without one, or for a reader who cannot open the file); « Fiche : Marta Venn » — the linked sheet's title as a link to E-9, only when the reader may read that sheet; the « Menu du MJ » button (GM outside Player mode) and the « ⋯ » button (whoever has `identite` or `supprimer`) |
+| GM's menu (`Menu`) | « Donner de l'XP… », « Qui joue ce personnage ? » (with the current player's name, or « Sans joueur »), « Modification libre » (an `Interrupteur` line, on / off at once), « Relier à une fiche de la base… » (with the linked sheet's title, or nothing) |
+| « Donner de l'XP… » | `BoiteDialogue`: a whole number (« 3 », or « -2 » to correct), the result shown live (« XP 6 → 9 »), « Donner » (primary) / « Annuler »; refused under 0: « L'expérience ne peut pas descendre sous 0. »; on success the header's experience and « encore N XP » / « Passer au niveau N » follow |
+| « Qui joue ce personnage ? » | `BoiteDialogue` with a `ListeChoix`: the universe's members (portrait initials, name, role in words « joueuse de l'univers » / « MJ de l'univers »), the current one marked « actuel », and « Personne » (« le personnage sera « sans joueur » : seuls les MJ le verront »); « Enregistrer » / « Annuler »; nobody else is offered (no account outside the universe) |
+| « Modification libre » | on: the linked player may pass the next level without the experience (`monter`); off: back to the experience; a line « Modification libre posée » / « levée » in « Journal »; nothing else changes on the sheet |
+| « Relier à une fiche de la base… » | `Fenetre` with the search of the universe's `personnage` sheets (`ListeLiens`, as E-11's search, type fixed to « Personnages »), « Relier »; « Retirer le lien » when one exists; a sheet already linked to another character: « Cette fiche est déjà reliée à un autre personnage. » |
+| « ⋯ » › « Modifier l'identité… » | `BoiteDialogue`: « Nom » (`Champ`, 1 to 80 characters), « Notes » (`Champ` multiline, plain text, 10 000 at most), « Portrait »: the current image or the initials, « Choisir un portrait… » (adds an image from the device — `ZoneDepot` / file picker, « Visible des joueurs » said under it — or picks one in the media library the person may read, through the existing picker of E-19), « Retirer le portrait »; « Enregistrer » / « Annuler » |
+| « ⋯ » › « Supprimer le personnage… » | `BoiteDialogue` danger: « Supprimer Marta Venn ? Le MJ pourra relire son contenu pendant 30 jours. La fiche de la base n'est pas touchée. », « Supprimer » / « Annuler »; then the list, with `Toast` « Marta Venn supprimé. » |
+| List | each row shows the portrait when the reader may open it |
+| E-9 (`personnage` sheet linked to a character) | the tool's block « Personnage » with one line « Ouvrir le personnage » (to E-45), for the linked player and the GMs only, absent while the tool is disabled; nothing else on the sheet changes |
+| E-24 (GM) | the characters' lines among the others: the character's name (a link to E-45 while it exists; plain text « Marta Venn (supprimé) » after), the gesture in words (« XP donnée », « Joueur changé », « Lien à la fiche de la base changé », « Modification libre posée », « Identité modifiée », « Personnage supprimé », and the earlier slices' words); the detail: before → after in words for the changed values; for a deletion, the character as it was — name, level, XP, credits and its « Fiche » read-only (E-45's reading components), or « Ce personnage ne peut plus être calculé avec le catalogue actuel. » under the four values; never « Restaurer » |
+
+*Roles* (one guard, AD-personnages-5):
+
+| Account | Header portrait, linked sheet's title | GM's menu | « ⋯ » (identity, deletion) | E-9 block « Personnage » | E-24 lines |
+|---|---|---|---|---|---|
+| GM outside Player mode | yes (the title if he reads the sheet: always) | yes | yes | yes | yes |
+| Linked player | yes (the title only if he reads the sheet) | absent | yes | yes | — (E-24 is the GM's) |
+| GM in Player mode, on a character linked to him | as the linked player | absent | yes | yes | — |
+| Any other account (player not linked, other member reading the sheet) | — (the character does not exist for him) | — | — | absent: the sheet reads as before, no trace | — |
+| The former player, after a reassignment or after leaving the universe | — (« Page introuvable. » at his next request) | — | — | absent | — |
+
+A control is never shown greyed to whom has not the right.
+
+*States*:
+
+| State | Text and behaviour |
+|---|---|
+| saving a dialog | the primary button shows its busy state (`Bouton` `occupe`), the dialog stays until the answer |
+| refusal | « Vous ne pouvez pas modifier ce personnage. » in the dialog (`Alerte` danger); the menus disappear at the next view (the rights moved) |
+| conflict | « Cette fiche a changé » + « Recharger » in the dialog; nothing written |
+| offline | « Connexion perdue — rien n'a été enregistré. » + « Réessayer » in the dialog; nothing kept to send later |
+| invalid | under the field: « Entre 1 et 80 caractères. » (name), « 10 000 caractères au plus. » (notes), « Saisissez un nombre entier. » / « L'expérience ne peut pas descendre sous 0. » (XP), « Ce fichier n'est pas une image. » (portrait) |
+| sheet already linked | « Cette fiche est déjà reliée à un autre personnage. » in the window |
+| no `personnage` sheet in the universe | the window says « Aucune fiche de type Personnages dans l'univers. » |
+| reassigned away (the GM's own view) | after « Personne », the list says « Sans joueur » on the row |
+| deleted | the list without it, `Toast` « Marta Venn supprimé. »; its address « Page introuvable. »; E-24 keeps its lines |
+| E-24 detail over 30 days | « Valeur précédente non conservée (plus de 30 jours). » |
+| long content | a name of 80 characters wraps in the header and the list row; notes of 10 000 characters scroll inside the dialog |
+
+*Criteria* (seed of « Éneria d'essai » plus an invented `personnage` sheet « Marta Venn »; effects proven at the route first, AD-personnages-gerer-6):
+- Given Mira on Orlan Pike, when she opens « Menu du MJ › Qui joue ce personnage ? » and picks Léa, then Orlan shows « Léa » in her list, enters Léa's list, and « Journal » says « Joueur changé ».
+- Given Léa on Marta, then « Menu du MJ » is absent and « ⋯ » offers « Modifier l'identité… » and « Supprimer le personnage… ».
+- Given Mira gives 3 XP to Marta at 6 XP, then the header reads 9 and the line « XP donnée » shows 6 → 9.
+- Given « Modification libre » set, then « Journal » says « Modification libre posée » and no figure of the sheet changes.
+- Given Marta linked to the sheet « Marta Venn », then Léa and Mira see « Ouvrir le personnage » on E-9 and the sheet's title in E-45's header; Roxane, reading the same sheet, sees no block.
+- Given the sheet deleted, then Marta stays, her header shows no sheet, and « Journal » says « Lien à la fiche de la base changé ».
+- Given Léa adds a PNG as portrait, then the header and the list show it, E-19 lists it « Visible des joueurs » with no « Utilisé dans »; given a PDF, « Ce fichier n'est pas une image. » and nothing kept.
+- Given Mira deletes Orlan after the confirmation, then the list no longer has him and E-24 shows « Orlan Pike (supprimé) — Personnage supprimé », whose detail reads his name, level, XP and credits.
+- Given Roxane removed from the universe while linked to a character, then that character reads « Sans joueur » in Mira's list.
+
+*Design system.* Existing, nothing new expected: `Menu` (both menus), `BoiteDialogue` (neutral, and danger for the deletion), `Champ`, `Interrupteur`, `ListeChoix`, `Fenetre` + `ListeLiens`, `ZoneDepot`, `Avatar`, `Toast`, `Alerte`, `Bouton`, the E-24 `LigneHistorique` / `Comparaison` (character variant: no sheet link, no « Restaurer ») and the tool block of E-9 (AD-liens-3). The guardian's verdict is reported below when given.
+
 ### E-46 — Character creation
 
 **E-45's page in creation mode** (choice 19: the creation happens in the sheet): the header (« Nouveau personnage » until a name is given), the **bar of steps** in place of the level-up banner — Attributes, Background (« Historique »), Class, Talents, Finishing, each ticked when the module has no error left for it —, and a **« Création »** tab, first and open, beside the sheet's own tabs (« Fiche », « Talents et classe », « Pouvoirs psy » once there is a power, « Équipement », « Journal »), which **fill live**. The « Création » tab shows the current step's choices as cards or buttons, **only what is allowed**, and « Pour finir cette étape », which says in one line per item what is missing. « Créer » (active once every step is ticked) makes the character — linked to the account that creates it; a GM chooses in « Qui joue ce personnage ? » a member of the universe or « Personne » — and opens E-45; **no sheet of the base is created** (B-175). Every member may create, as many characters as he wants (R-3). A creation left half-way is kept as the account's **draft**, resumed from « Nouveau personnage » or dropped by « Abandonner le brouillon » (confirmed); each of its writes is a line of the journal (its « Journal » tab: the draft's lines, for its account; the GM reads them in E-24, never the draft itself, B-192). The rolls of the creation follow B-196: « Lancer pour moi » once for the player, the dice fields editable, « Relancer » for the GM.
