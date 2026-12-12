@@ -99,14 +99,14 @@ export function FormulaireModifierElement({ element, onFermer }: { element: Elem
 // « Déplacer » (orbit and hour) and « Poser sur un astre »
 
 export function FormulaireDeplacerElement({ element, onFermer }: { element: ElementSysteme; onFermer: () => void }) {
-  const { place, adopter } = useEdition();
+  const { place, adopter, noterDeplacement } = useEdition();
   const coeurPret = useCoeurPret();
   const p = usePlace(element.orbite ?? 0, element.heure, coeurPret);
   const envoi = useEnvoi(onFermer, (e) => lireEchecElement(e));
   const idLigne = useId();
   const enregistrer = () => void envoi.envoyer(
     (jeton) => deplacerElementSysteme(place, element.cle, { ...jeton, version: element.version ?? 1, ...p.corps() }),
-    (i) => { adopter(i); onFermer(); }, `${nomElement(element)} déplacé.`,
+    (i) => { adopter(i); noterDeplacement(element.cle, 'element', { orbite: element.orbite, heure: element.heure, sur: element.sur }, i); onFermer(); }, `${nomElement(element)} déplacé.`,
   );
   return (
     <CadreForm titre={`Déplacer ${nomElement(element)}`} ouvreur="deplacer" envoi={envoi} pret={p.pret} onEnvoyer={enregistrer} onFermer={onFermer}>

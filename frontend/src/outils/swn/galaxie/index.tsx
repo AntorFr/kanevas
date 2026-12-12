@@ -106,6 +106,15 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
   const premiereLecture = useRef(true);
   const mj = galaxie.niveau === 'mj';
   const voyage = modeCarte.mode === 'voyage';
+  // The writes of E-21 exist only in « Créer / modifier » (AD-modes-4), besides the GM's right: two conditions, neither replaces the other.
+  const ecrit = mj && modeCarte.mode === 'edition';
+
+  // Leaving « Créer / modifier » abandons the gesture in progress (place, route, zone, move) and closes the writing form, without writing.
+  useEffect(() => {
+    if (modeCarte.mode === 'edition') return;
+    setGeste(null); setAvis(undefined); setFormulaire(null); setDialogue(null);
+    setSelection((x) => (x?.k === 'route' || x?.k === 'zone' ? null : x));
+  }, [modeCarte.mode]);
 
   // Leaving « Voyage » clears the journey, its path and its marks (AD-modes-3).
   useEffect(() => {
@@ -321,17 +330,17 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
 
   // The one panel over the map: a writing form first, else what is selected (AD-pleinecran-2).
   const contenuPanneau = (() => {
-    if (mj && formulaire) {
+    if (ecrit && formulaire) {
       if (formulaire.k === 'systeme') return { nom: 'Système', libelle: 'Système', icone: MapPin };
       if (formulaire.k === 'route') return { nom: 'Nouvelle route', libelle: 'Route', icone: IconeRoute };
       return { nom: 'Nouvelle zone', libelle: 'Zone', icone: Shapes };
     }
     if (selection && (selection.k === 'systeme' || selection.k === 'genere')) return { nom: 'Système', libelle: 'Système', icone: MapPin };
-    if (mj && routeSel && selection?.k === 'route') return { nom: 'Route', libelle: 'Route', icone: Spline };
-    if (mj && zoneSel && selection?.k === 'zone') return { nom: 'Zone', libelle: 'Zone', icone: Shapes };
+    if (ecrit && routeSel && selection?.k === 'route') return { nom: 'Route', libelle: 'Route', icone: Spline };
+    if (ecrit && zoneSel && selection?.k === 'zone') return { nom: 'Zone', libelle: 'Zone', icone: Shapes };
     return null;
   })();
-  const fermerPanneau = () => { if (mj && formulaire) abandonner(); else setSelection(null); };
+  const fermerPanneau = () => { if (ecrit && formulaire) abandonner(); else setSelection(null); };
   /** Escape reaching the map (full screen included): the panel, a form or a gesture goes first; the page stays as it is. */
   const surEchap = () => {
     if (contenuPanneau) { fermerPanneau(); return true; }
@@ -344,7 +353,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
         <h1>{galaxie.titre}</h1>
         {mj && galaxie.visible === false && <Pastille sens="mj">MJ seul</Pastille>}
       </div>
-      {mj && (
+      {ecrit && (
         <div className="gx-commandes" role="group" aria-label="Modifier la carte">
           {etroit ? (
             <Menu etiquette="Modifier la carte" classe="gx-menu" aligne="debut" desactive={perdue} icone={Settings2}
@@ -364,7 +373,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
           {echecVisible === CONFLIT.galaxie && <Bouton petit onClick={() => { setEchecVisible(null); void relireGalaxie(); }}>Recharger</Bouton>}
         </p>
       )}
-      {mj && geste && (
+      {ecrit && geste && (
         <div className="gx-geste" role="status">
           <p>
             {geste.k === 'placer' && 'Touchez un hexagone.'}
@@ -409,13 +418,13 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
                   routes={{ valeur: routes, onChange: setRoutes }}
                   zones={{ valeur: modeCarte.zones, onChange: (z) => modeCarte.choisir({ zones: z }), desactive: objets.zones.size === 0 }} />
               )} />
-          )} geste={mj ? geste : null} onToucher={toucher} onObjets={setObjets}
+          )} geste={ecrit ? geste : null} onToucher={toucher} onObjets={setObjets}
           surEchap={surEchap}
         >
           {contenuPanneau && (
             <PanneauLateral ancre nom={contenuPanneau.nom} libelle={contenuPanneau.libelle} icone={contenuPanneau.icone} onFermer={fermerPanneau} echap={!dialogue}>
               <div ref={panneauRef}>
-                {mj && formulaire?.k === 'systeme' && (
+                {ecrit && formulaire?.k === 'systeme' && (
                   <FormSysteme
                     key={`${formulaire.mode}-${formulaire.cle ?? ''}-${formulaire.n}`} base={base} mode={formulaire.mode} q={formulaire.q} r={formulaire.r}
                     brouillon={formulaire.brouillon} version={formulaire.version} cle={formulaire.cle} nbRoutes={formulaire.nbRoutes}
@@ -425,10 +434,10 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
                     onRecharger={() => void rechargerSysteme(formulaire.cle!)} onIntrouvable={surIntrouvable}
                   />
                 )}
-                {mj && formulaire?.k === 'route' && (
+                {ecrit && formulaire?.k === 'route' && (
                   <FormRoute base={base} depart={formulaire.depart} arrivee={formulaire.arrivee} onFini={surFini} onAnnuler={abandonner} onIntrouvable={surIntrouvable} />
                 )}
-                {mj && formulaire?.k === 'zone' && (
+                {ecrit && formulaire?.k === 'zone' && (
                   <FormZone base={base} points={formulaire.points} brouillon={brouillonZone} onFini={surFini} onAnnuler={abandonner} onIntrouvable={surIntrouvable}
                     onCorriger={(b) => { setBrouillonZone(b); setGeste({ k: 'zone', points: formulaire.points }); setFormulaire(null); }} />
                 )}
@@ -441,7 +450,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
                     onChoisir={(cle) => choisir({ k: 'systeme', cle })}
                     surEntrer={memoriser}
                     adresseInterieur={(q, r) => `/univers/${universId}/outils/swn/galaxie/${galaxie.id}/interieur/${q}/${r}`}
-                    gestes={mj ? {
+                    gestes={ecrit ? {
                       onModifier: () => systemeSel && selection.k === 'systeme' && modifier(systemeSel, selection.cle),
                       onRetirer: () => setDialogue('retirer'),
                       masque: {
@@ -452,18 +461,18 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
                     } : undefined}
                   />
                 )}
-                {mj && routeSel && selection?.k === 'route' && (
+                {ecrit && routeSel && selection?.k === 'route' && (
                   <PanneauRoute base={base} route={routeSel} systemes={objets.systemes}
                     onFini={() => { setSelection(null); rafraichir(); }} onRecharger={rafraichir} onIntrouvable={surIntrouvable} />
                 )}
-                {mj && zoneSel && selection?.k === 'zone' && (
+                {ecrit && zoneSel && selection?.k === 'zone' && (
                   <PanneauZone base={base} zone={zoneSel}
                     onFini={() => { setSelection(null); rafraichir(); }} onRecharger={rafraichir} onIntrouvable={surIntrouvable} />
                 )}
               </div>
             </PanneauLateral>
           )}
-          {mj && dialogue && dialogue !== 'retirer' && (() => {
+          {ecrit && dialogue && dialogue !== 'retirer' && (() => {
             const commun = {
               base, galaxie, onFermer: () => setDialogue(null), onChange: rafraichir, onIntrouvable: surIntrouvable, onRecharger: () => void relireGalaxie(),
             };
@@ -472,7 +481,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
             if (dialogue === 'document') return <DialogueDocument {...commun} universId={universId} />;
             return <DialogueSuppression {...commun} onSupprimee={() => navigate(`/univers/${universId}/cartes`)} />;
           })()}
-          {mj && dialogue === 'retirer' && systemeSel && selection?.k === 'systeme' && systemeSel.version !== undefined && (
+          {ecrit && dialogue === 'retirer' && systemeSel && selection?.k === 'systeme' && systemeSel.version !== undefined && (
             <RetraitSysteme base={base} systeme={{ cle: selection.cle, nom: systemeSel.nom }} nbRoutes={systemeSel.routes.length} version={systemeSel.version}
               onFini={() => { setDialogue(null); setSelection(null); rafraichir(); }} onFermer={() => setDialogue(null)}
               onRecharger={() => { setEssai((n) => n + 1); }} onIntrouvable={surIntrouvable} />
