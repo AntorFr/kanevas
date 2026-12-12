@@ -204,7 +204,7 @@ export function BlocCategorie({
         <span className="bloc-detail bloc-entete-compte">{compteValeurs(valeurs.length)}</span>
       </header>
       {valeurs.length === 0 ? (
-        <p className="bloc-vide">Aucune valeur.</p>
+        <p className="bloc-categorie-vide">Aucune valeur.</p>
       ) : (
         <ul className="bloc-valeurs">
           {valeurs.map((v) => (

@@ -5878,7 +5878,7 @@ After an add, a rename or a removal the list reloads with the previous rows kept
 
 Under 760 px the row of a value stacks: name and count, then the two buttons at full width.
 
-**E-38 Purge des sons.** Intro line: « Ce qui n'est plus dans aucune bibliothèque. Chaque case part décochée : cochez ce que vous effacez. » A table in two groups and a box per line (no « Tout cocher »: the owner decides sound by sound, AD-sons-6).
+**E-38 « Purge des sons ».** Intro line: « Ce qui n'est plus dans aucune bibliothèque. Chaque case part décochée : cochez ce que vous effacez. » A table in two groups and a box per line (no « Tout cocher »: the owner decides sound by sound, AD-sons-6).
 Column headings: « Sons sans bibliothèque » (the group's name, over the box column's neighbour), « Type », « Libère », « Sections »; the second group has « Fichiers inutilisés » and « Libère ». *Sons sans bibliothèque*: name, type, « Privé » pill when it is, the size its bytes would free, e.g. « 4,2 Mo », or « 0 Mo — fichier
 partagé avec un son conservé » when another sound that stays uses the same bytes (the line is still listed, it frees nothing and says so),
 and, when sections carry it, « Portée par 3 sections » (« Portée par 1 section » for one; « — » when no section carries it) (a number, the admin sees all; the sections are not named). *Fichiers inutilisés*: the
