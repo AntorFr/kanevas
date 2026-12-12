@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { after, before, test } from 'node:test';
-import { type Any, attendreAbsent, connecte, launch, skipBrowser, startServer, texte } from './harnais.test.js';
+import { type Any, attendreAbsent, connecte, launch, ouvrirMenuUnivers, skipBrowser, startServer, texte } from './harnais.test.js';
 
 const opts = { skip: skipBrowser };
 let srv: Awaited<ReturnType<typeof startServer>>;
@@ -49,10 +49,15 @@ const ouvrirFichier = async (p: Any, nom: string) => {
 };
 
 test('barre : « Médiathèque » est sous « Cartes »', opts, async () => {
+  // The universe menu (E-42) has no sidebar order any more: « Cartes » is a tool line, « Médiathèque » a line of « Pour l’univers »,
+  // both a click from the bar's universe button.
   await antor.goto(`/univers/${uid}`);
-  const liens: string[] = await antor.locator('nav a').allInnerTexts();
-  const t = liens.map((s) => s.trim());
-  assert.equal(t.indexOf('Médiathèque'), t.indexOf('Cartes') + 1, JSON.stringify(t));
+  const menu = await ouvrirMenuUnivers(antor);
+  await menu.getByRole('link', { name: /^Cartes/ }).waitFor();
+  const liens: string[] = await menu.getByRole('link').evaluateAll((l: Any[]) => l.map((a) => (a.querySelector('.libelle')?.textContent ?? '').trim()));
+  assert.ok(liens.includes('Cartes') && liens.includes('Médiathèque'), JSON.stringify(liens));
+  assert.equal(await menu.locator('section', { hasText: 'Pour l’univers' }).getByRole('link', { name: /^Médiathèque/ }).count(), 1);
+  await antor.keyboard.press('Escape');
 });
 
 test('Antor filtre Images puis Non utilisés : seul « Plan secret de la Guilde », pastille MJ seul', opts, async () => {
