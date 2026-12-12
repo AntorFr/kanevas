@@ -570,3 +570,8 @@ The doors written by this lot are in `src/routes/*-lot-ecrans.test.ts` (the shar
 | `src/e2e/historique-ensemble-ecran.test.ts` | `kanevas-synchro-historique, E-24 Historique de l’univers > exclusions : la joueuse n’a ni l’entrée « Historique » de la barre ni celle du menu ⋯ ; l’adresse forcée dit « Page introuvable. »` | affichage | — | gardé |
 | `src/e2e/historique-ensemble-ecran.test.ts` | `kanevas-synchro-historique, E-24 Historique de l’univers > exclusion : le MJ en mode joueur n’a plus l’entrée « Historique » de la barre` | affichage | — | gardé |
 | `src/e2e/historique-ensemble-ecran.test.ts` | `kanevas-synchro-historique, E-24 Historique de l’univers > exclusion : le MJ en mode joueur reçoit « Page introuvable. » à l’adresse de E-24` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `Antor : du menu à la galerie « Cartes », sans arbre, « Cartes » courante` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `Léa : le menu n’a ni Membres, ni Paramètres, ni Historique` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `390 px : le menu est une colonne plein écran, l’arbre un tiroir ouvert depuis la barre, Échap le ferme` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `« Rechercher » mène à la recherche` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `pied du cadre : vide il n’a aucune hauteur ; garni il s’affiche sous la colonne de lecture et hors d’elle` | affichage | — | gardé |
