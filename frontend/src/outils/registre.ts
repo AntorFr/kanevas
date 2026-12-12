@@ -1,4 +1,5 @@
 import { BookOpen, Images, Map as Carte, Rocket, WandSparkles, type LucideIcon } from 'lucide-react';
+import { astreDeLAdresse } from './swn/galaxie/adresse-astre';
 import type { ComponentType } from 'react';
 
 import { ErreurApi, lire } from '../api';
@@ -34,7 +35,15 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
       // The settings screen (E-24) is read through its own route: a player, a non-member, an unknown galaxy get « Page introuvable. ».
       if (/\/reglages\/?$/.test(window.location.pathname)) return lire(`${base}/reglages${suffixe}`);
       const m = /\/interieur\/([^/]+)\/([^/]+)(?:\/astre\/[^/]+)?\/?$/.exec(window.location.pathname);
-      return lire(m ? `${base}/interieur/${encodeURIComponent(m[1] ?? '')}/${encodeURIComponent(m[2] ?? '')}${suffixe}` : `${base}${suffixe}`);
+      if (!m) return lire(`${base}${suffixe}`);
+      const lu = lire<{ astres: { cle: string }[] }>(`${base}/interieur/${encodeURIComponent(m[1] ?? '')}/${encodeURIComponent(m[2] ?? '')}${suffixe}`);
+      // A body the system does not carry is the answer of an unknown system (B-119): refused here, before the screen's frame is built.
+      const astre = astreDeLAdresse(window.location.pathname);
+      if (!/\/astre\/[^/]+\/?$/.test(window.location.pathname)) return lu;
+      return lu.then((i) => {
+        if (astre === null || !i.astres.some((a) => a.cle === astre)) throw new ErreurApi(404, 'Introuvable.');
+        return i;
+      });
     },
     charger: () => import('./swn/galaxie'),
   },
