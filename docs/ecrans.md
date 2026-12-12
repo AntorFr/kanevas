@@ -5961,7 +5961,7 @@ No new screen and no new component (AD-personnages-assistant-7; the guardian: fo
 | `changer_creation` (`personnage_modifie`) | « <nom> : création modifiée » | E-45 |
 | `relancer` (`personnage_modifie`) | « <nom> : jet relancé par le MJ » | E-45 |
 | `identite` (`personnage_modifie`) | « <nom> : identité modifiée » | E-45 |
-| `xp` (`personnage_modifie`) | « <nom> : XP donnée (+3) » (the journal's word, the signed amount) | E-45 |
+| `xp` (`personnage_modifie`) | « <nom> : XP donnée (+3) » (the journal's word; the amount always signed: « +3 », « −2 ») | E-45 |
 | `lier_joueur` (`personnage_modifie`) | « <nom> : joueur relié » (« : sans joueur » for `null`) | E-45 |
 | `lier_fiche` (`personnage_modifie`) | « <nom> : fiche reliée » (« : fiche déliée » for `null`) | E-45 |
 | `libre` (`personnage_modifie`) | « <nom> : modification libre posée » / « levée » | E-45 |
@@ -5980,26 +5980,28 @@ The reads (`lister`, `lire`, `journal`, `catalogue`, `calculer`, the draft's two
 | a write that changed nothing | no block (AD-personnages-assistant-5) |
 | target gone since (character deleted, unlinked from the caller) | the block stays as written; « Ouvrir » leads to E-45, which answers its own refusal (« Page introuvable. », socle) |
 | offline, loading, the panel's failures | the assistant panel's own states (E-12), unchanged |
-| deletion | no confirmation dialog: the assistant deletes when asked, as the door's other deletions (`supprimer_section`); the block says it, the journal keeps the whole row (AD-personnages-14) |
+| deletion | no confirmation dialog: the assistant deletes when asked, as the door's other deletions (`supprimer_section`); the block says it, the journal keeps the whole row (AD-personnages-14) and the GMs read the deleted character 30 days in E-24 « Historique » (AD-personnages-gerer-5) |
 
 **Roles.** The tools are offered to every member who reaches the tool; **the guard refuses, nothing is hidden** (AD-personnages-assistant-4: a hidden « xp » would answer « Introuvable. » at a door and « Vous ne pouvez pas modifier ce personnage. » on the route). The assistant has **no Player mode** (the actor is `{compteId}`, the core's rule): a GM there answers as a GM, as for every other tool. An account with no role in the universe has no assistant there (E-12).
 
 | Tool | Linked player (his character) | GM | Another player |
 |---|---|---|---|
-| reads `lister`, `catalogue`, `calculer` (from a history) | yes (his characters) | yes (all) | yes (his own characters only) |
+| reads `lister`, `catalogue`, `calculer` (from given choices) | yes (his characters) | yes (all) | yes (his own characters only) |
 | `lire`, `journal`, `calculer` (from a character) | yes | yes | « Introuvable. » (not his character) |
 | `jouer`, `monter`, `equiper`, `changer_creation`, `identite`, `supprimer` | yes | yes | « Introuvable. » |
 | `xp`, `lier_joueur`, `lier_fiche`, `libre`, `relancer`, `base` | refused « Vous ne pouvez pas modifier ce personnage. » | yes | « Introuvable. » |
 | `creer` for himself; draft tools (his own draft) | yes | yes | yes |
 | `creer` with another member as `joueur` | refused (the route's `refuse`) | yes, or `null` « Personne » | refused |
 
-Every gesture of P-50 to P-55 is asked the same way (P-57 step 3); the screen's parcours stay the reference of what each gesture does.
+On screen a refusal is only **the absence of a block** (the assistant's text is free); the words are proven on the tool's result, at its door (`docs/tests-ecran/`). « Introuvable. » is the tool's word (the assistant and the MCP door), « Page introuvable. » the page's: the same refusal. Every gesture of P-50 to P-55 is asked the same way (P-57 step 3); the screen's parcours stay the reference of what each gesture does.
 
 - Given Léa (linked to Marta), when she asks « Enlève 4 PV à Marta », then the hit points drop by 4, the block « Marta Venn : état de jeu modifié » + « Ouvrir » shows, and Marta's journal reads « assistant » for that line.
 - Given Léa, when she asks « Donne 3 XP à Marta », then no block shows and the tool's result carries « Vous ne pouvez pas modifier ce personnage. »; given Mira (GM), the same request shows « Marta Venn : XP donnée (+3) ».
 - Given Roxane (a player not linked), when she asks « Que vaut le jet de Pilotage de Marta ? », then `swn_personnage_lire` answers « Introuvable. », as for « Zorg ».
 - Given Mira with no draft, when she asks « Crée un personnage à partir de mon brouillon », then no block shows and the tool's result carries the route's `brouillon_absent` words.
 - Given Léa, when she asks « Crée un personnage pour Roxane », then no block shows and the tool's result is the route's `refuse`.
-- Given Léa, when she asks two writes in one message (« Enlève 4 PV et 1 point de stress à Marta », one `jouer` per change), then two blocks show, in that order; a `jouer` equal to the stored state shows none.
+- Given Léa, when she asks two writes in one message (« Enlève 4 PV à Marta, puis appelle-la Marta Ash »), then two blocks show, in that order: « Marta Venn : état de jeu modifié », « Marta Ash : identité modifiée »; a `jouer` equal to the stored state shows none.
+- Given Mira with a finished draft, when she asks « Crée le personnage de mon brouillon pour Roxane », then « Personnage « <nom> » créé » + « Ouvrir » shows and E-45 opens on it, played by Roxane.
+- Given Léa, when she asks the assistant to save her draft, then « Personnage en cours enregistré » + « Ouvrir » shows, and the list's button reads « Reprendre la création »; when she asks to abandon it, « Personnage en cours abandonné » shows without « Ouvrir ».
 - Given Léa, when she asks « Calcule un Expert de niveau 2 », then no block shows and the journal has no new line.
 - Given Léa, when she asks the assistant to delete Marta, then « Personnage « Marta Venn » supprimé » shows without « Ouvrir ».
