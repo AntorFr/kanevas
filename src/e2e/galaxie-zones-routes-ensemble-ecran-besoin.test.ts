@@ -56,8 +56,10 @@ describe('E-21 · « Zones », couleurs, routes par type, vide d\'une zone', () 
     await a.ctx.close();
     const page = await ctx.newPage();
     page.setDefaultTimeout(30000);
-    await page.goto(adresse() + suite);
+    // « Zones » is remembered by the browser, no longer in the address: the old `?zones=toutes` is the segment « Toutes »
+    await page.goto(adresse() + suite.replace('?zones=toutes', ''));
     await page.locator('g.gx-systeme[aria-label="Vael"]').waitFor();
+    if (suite.includes('zones=toutes')) await page.getByRole('radio', { name: 'Toutes', exact: true }).click();
     return { page, ctx };
   };
   const zones = (page: Any) => page.evaluate(() => [...document.querySelectorAll('g[data-zone]')].map((g) => g.getAttribute('data-zone')).sort());

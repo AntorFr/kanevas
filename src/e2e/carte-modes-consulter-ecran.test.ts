@@ -354,6 +354,39 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     await ctx.close();
   });
 
+  it('le cadre des commandes laisse passer le pointeur : un glisser parti à côté de l’interrupteur déplace la vue (E-23 et E-21)', async () => {
+    const e23 = await systeme('Léa');
+    const m = await modes(e23.page).boundingBox();
+    const sortie = await outils(e23.page).boundingBox();
+    assert.ok(m && sortie);
+    // right of the switch, in the row of the stack, over nothing but the frame
+    const [x0, y0] = [m.x + m.width + 60, m.y + m.height / 2];
+    assert.equal(await e23.page.evaluate((c: number[]) => document.elementFromPoint(c[0]!, c[1]!)?.closest('[role="toolbar"], .cc-colonne') === null, [x0, y0]), true, 'le point est hors de tout contrôle');
+    const avant = await e23.page.evaluate(() => (window as Any).__carteSysteme().decalage);
+    await e23.page.mouse.move(x0, y0);
+    await e23.page.mouse.down();
+    await e23.page.mouse.move(x0 + 40, y0 + 40, { steps: 4 });
+    await e23.page.mouse.move(x0 + 80, y0 + 80, { steps: 4 });
+    await e23.page.mouse.up();
+    const apres = await e23.page.evaluate(() => (window as Any).__carteSysteme().decalage);
+    assert.equal(Math.round(apres[0] - avant[0]), 80, 'la vue a suivi le glisser');
+    await e23.ctx.close();
+
+    const e21 = await galaxie('Léa');
+    const gm = await modes(e21.page).boundingBox();
+    assert.ok(gm);
+    const [x1, y1] = [gm.x + gm.width + 60, gm.y + gm.height / 2];
+    assert.equal(await e21.page.evaluate((c: number[]) => document.elementFromPoint(c[0]!, c[1]!)?.closest('[role="toolbar"]') === null, [x1, y1]), true);
+    const avant21 = await e21.page.locator('g.gx-systeme[aria-label="Vael"] circle.gx-point').evaluate((c: Element) => c.getBoundingClientRect().x);
+    await e21.page.mouse.move(x1, y1);
+    await e21.page.mouse.down();
+    await e21.page.mouse.move(x1 + 60, y1 + 10, { steps: 5 });
+    await e21.page.mouse.up();
+    const apres21 = await e21.page.locator('g.gx-systeme[aria-label="Vael"] circle.gx-point').evaluate((c: Element) => c.getBoundingClientRect().x);
+    assert.ok(Math.abs(apres21 - avant21 - 60) <= 2, `la carte a suivi le glisser (${avant21} puis ${apres21})`);
+    await e21.ctx.close();
+  });
+
   it('E-23 à 390 px : cibles de 44 px, et la joueuse n’a que deux modes', async () => {
     const { page, ctx } = await systeme('Léa', '', 390, 780);
     assert.deepEqual(await modes(page).getByRole('radio').allInnerTexts(), ['Consulter', 'Voyage']);

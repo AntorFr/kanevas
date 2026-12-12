@@ -193,8 +193,8 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     assert.equal(await page.getByText('Sommets', { exact: true }).count(), 0);
     await page.screenshot({ path: `${SHOTS}/1280-02-selection.png`, fullPage: true });
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
-    await page.getByLabel('Nom').waitFor();
-    assert.equal(await page.getByLabel('Nom').inputValue(), "Anneau d'essai");
+    await page.getByLabel('Nom', { exact: true }).waitFor();
+    assert.equal(await page.getByLabel('Nom', { exact: true }).inputValue(), "Anneau d'essai");
     await page.screenshot({ path: `${SHOTS}/1280-03-modifier.png`, fullPage: true });
   });
 

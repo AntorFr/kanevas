@@ -111,9 +111,11 @@ describe('E-21 le fond de la galaxie : un calque canvas derrière le SVG', { ski
     await page.getByRole('heading', { name: 'Vael' }).first().waitFor();
     const avant = await empreinte(page);
     const b = await page.locator('.gx-carte').boundingBox();
-    await page.mouse.move(b.x + 100, b.y + 100);
+    // a bare spot of the map: the top left holds the floating controls
+    const [x0, y0] = [b.x + b.width * 0.5, b.y + b.height * 0.8];
+    await page.mouse.move(x0, y0);
     await page.mouse.down();
-    await page.mouse.move(b.x + 260, b.y + 160, { steps: 6 });
+    await page.mouse.move(x0 + 160, y0 + 60, { steps: 6 });
     await page.mouse.up();
     await page.waitForFunction((ref: string) => (document.querySelector('canvas.gx-fond') as HTMLCanvasElement).toDataURL() !== ref, avant);
     assert.notEqual(await empreinte(page), avant, 'le calque suit le glisser');

@@ -132,11 +132,12 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     const ciel = page.locator('.cs-ciel');
     const b = await ciel.boundingBox();
     const avant = await croquis(page);
-    // from an empty corner of the sky: a drag of 80 × 40 px
-    await page.mouse.move(b.x + 12, b.y + 12);
+    // from an empty spot of the sky (not the top left: the floating controls lie there): a drag of 80 × 40 px
+    const [x0, y0] = [b.x + b.width * 0.75, b.y + b.height * 0.8];
+    await page.mouse.move(x0, y0);
     await page.mouse.down();
-    await page.mouse.move(b.x + 52, b.y + 32, { steps: 4 });
-    await page.mouse.move(b.x + 92, b.y + 52, { steps: 4 });
+    await page.mouse.move(x0 + 40, y0 + 20, { steps: 4 });
+    await page.mouse.move(x0 + 80, y0 + 40, { steps: 4 });
     await page.mouse.up();
     const apres = await croquis(page);
     assert.equal(Math.round(apres.decalage[0] - avant.decalage[0]), 80);

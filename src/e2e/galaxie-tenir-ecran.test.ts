@@ -55,7 +55,8 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     const panneau = (await page.locator('aside.panneau-lateral').count()) ? await page.locator('aside.panneau-lateral').boundingBox() : null;
     if (panneau && p.x >= panneau.x - 24 && p.x <= panneau.x + panneau.width + 24) {
       const carte = await page.locator('svg.gx-svg').boundingBox();
-      const de = { x: carte.x + 120, y: carte.y + 40 };
+      // not the top left: the floating controls (modes, tools) lie there
+      const de = { x: carte.x + carte.width * 0.5, y: carte.y + carte.height * 0.45 };
       await page.mouse.move(de.x, de.y);
       await page.mouse.down();
       await page.mouse.move(de.x - (p.x - (carte.x + carte.width * 0.35)) / 2, de.y, { steps: 5 });
@@ -236,7 +237,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
         const r = e.getBoundingClientRect();
         const x = r.x + r.width / 2;
         const y = r.y + r.height / 2;
-        if (x > c.left + 40 && x < c.right - 140 && y > c.top + 40 && y < c.bottom - 150) return e.getAttribute('data-genere');
+        if (x > c.left + 40 && x < c.right - 140 && y > c.top + 40 && y < c.bottom - 150 && document.elementFromPoint(x, y)?.closest('svg.gx-svg')) return e.getAttribute('data-genere');
       }
       return null;
     })) as string;

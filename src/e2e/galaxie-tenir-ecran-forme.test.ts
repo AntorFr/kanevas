@@ -97,7 +97,7 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
         const r = e.getBoundingClientRect();
         const x = r.x + r.width / 2;
         const y = r.y + r.height / 2;
-        if (x > c.left + 40 && x < c.right - 140 && y > c.top + 40 && y < c.bottom - 150) return e.getAttribute('data-genere');
+        if (x > c.left + 40 && x < c.right - 140 && y > c.top + 40 && y < c.bottom - 150 && document.elementFromPoint(x, y)?.closest('svg.gx-svg')) return e.getAttribute('data-genere');
       }
       return null;
     })) as string;

@@ -110,7 +110,7 @@ describe('E-23 le ciel d’un système', { skip: skipBrowser, timeout: 600000 },
       for (const h of heures) {
         for (const e of etiq) assert.equal(e.x < h.x + h.w && h.x < e.x + e.w && e.y < h.y + h.h && h.y < e.y + e.h, false, `${largeur} : « ${e.t} » recouvre ${h.t}`);
       }
-      const case_ = page.getByLabel('heures', { exact: true });
+      const case_ = page.getByLabel('Heures', { exact: true });
       await case_.uncheck();
       assert.equal(await page.locator('.cs-heure').count(), 0);
       await case_.check();

@@ -32,8 +32,10 @@ describe('E-21 les zones choisies, colorées, les routes tracées par type, le v
     const ctx = await browser.newContext({ storageState: await a.ctx.storageState(), colorScheme: schema, baseURL: srv.base, viewport: { width: largeur, height: 900 } });
     await a.ctx.close();
     const page = await ctx.newPage();
-    await page.goto(adresse + suite);
+    // « Zones » is remembered by the browser, no longer in the address: the old `?zones=toutes` is the segment « Toutes »
+    await page.goto(adresse + suite.replace('?zones=toutes', ''));
     await page.locator('g.gx-systeme[aria-label="Vael"]').waitFor();
+    if (suite.includes('zones=toutes')) await page.getByRole('radio', { name: 'Toutes', exact: true }).click();
     return { page, ctx };
   };
   const zone = (page: Any, cle: string) => page.locator(`g[data-zone="${cle}"]`);
@@ -91,7 +93,7 @@ describe('E-21 les zones choisies, colorées, les routes tracées par type, le v
       await bouton(page, 'Toutes').click();
       await zone(page, cleCachee).waitFor();
       assert.ok((await vue(page)).includes(cleCachee) && (await vue(page)).includes(clePirate));
-      assert.match(page.url(), /zones=toutes/);
+      assert.equal(await bouton(page, 'Toutes').getAttribute('aria-checked'), 'true');
       const autre = await zone(page, cleCachee).locator('polygon').first().evaluate((e: Element) => getComputedStyle(e).stroke);
       assert.notEqual(autre, teinte.stroke, 'deux couleurs, deux contours');
       await hors(page, `${schema}-1280-toutes`);

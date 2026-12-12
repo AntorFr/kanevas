@@ -143,7 +143,7 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
     assert.equal((await elementsDe('el-vael'))[0].secret, 0);
 
     await panneau.getByRole('button', { name: 'Modifier…' }).click();
-    const nom = page.getByLabel('Nom');
+    const nom = page.getByLabel('Nom', { exact: true });
     await nom.fill('');
     assert.equal(await page.getByRole('button', { name: /^Enregistrer/ }).isDisabled(), true, 'nom vide : pas d’enregistrement');
     await page.getByText('Donnez un nom à cet élément.').waitFor();

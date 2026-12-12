@@ -169,9 +169,10 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
 
     const rech = page.getByLabel('Rechercher un système', { exact: true }).first();
     assert.equal(await rech.getAttribute('placeholder'), 'Rechercher un système');
-    const depart = await page.getByLabel('Départ', { exact: true }).boundingBox();
+    // the search moved into the floating tools of the map (E-21, modes): inside the window, on one line of its own width
     const br = await rech.boundingBox();
-    assert.ok(Math.abs(br!.width - depart!.width) <= 2, `recherche pleine largeur (${br!.width} / ${depart!.width})`);
+    assert.ok(br!.x >= 0 && br!.x + br!.width <= 390, `recherche dans la fenêtre (${br!.x} + ${br!.width})`);
+    assert.equal(await rech.evaluate((e: Any) => e.closest('[role="toolbar"]')?.getAttribute('aria-label')), 'Outils de la carte');
     for (const nom of ['Recentrer', 'Calculer']) {
       assert.equal(await page.getByRole('button', { name: nom, exact: true }).locator('svg').count(), 1, `icône sur ${nom}`);
     }
@@ -290,7 +291,8 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     const cadre = await page.locator('svg.gx-svg').boundingBox();
     const points = (await page.locator('circle[data-genere]').evaluateAll((g: Any[]) =>
       g.map((x) => { const r = x.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }))) as number[][];
-    const cible = points.find(([x, y]) => x! > cadre.x + 60 && x! < cadre.x + cadre.width - 120 && y! > cadre.y + 60 && y! < cadre.y + cadre.height - 80);
+    const libre = await page.evaluate((ps: number[][]) => ps.map(([x, y]) => !!document.elementFromPoint(x!, y!)?.closest('svg.gx-svg')), points);
+    const cible = points.find(([x, y], i) => libre[i] && x! > cadre.x + 60 && x! < cadre.x + cadre.width - 120 && y! > cadre.y + 60 && y! < cadre.y + cadre.height - 80);
     assert.ok(cible, 'un hexagone généré visible');
     await page.mouse.click(cible![0]!, cible![1]!);
     await page.getByRole('heading', { name: 'Système non défini' }).waitFor();
