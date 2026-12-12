@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 
 import {
+  allerMenu,
   type Any,
   attendre,
   connecte,
@@ -34,13 +35,14 @@ describe('kanevas-import-types : écrans', { skip: skipBrowser }, () => {
     srv?.stop();
   });
 
-  const lien = (page: Any, nom: string) =>
+  const lien = async (page: Any, nom: string) =>
     (await ouvrirArbre(page)).getByRole('link', { name: nom, exact: true });
   async function barre(page: Any): Promise<string[]> {
-    await page.getByRole('link', { name: 'Vue d’ensemble' }).first().waitFor();
-    await (await ouvrirArbre(page)).getByRole('link', { name: 'Personnages', exact: true }).waitFor();
+    const arbre = await ouvrirArbre(page);
+    await arbre.getByRole('link', { name: 'Personnages', exact: true }).waitFor();
     await attendre(page);
-    const t = await page.getByRole('complementary', { name: 'Barre latérale' }).innerText();
+    // The lines of the tree (E-43): « Vue d’ensemble », « Comptes-rendus », then the enabled types.
+    const t = await arbre.innerText();
     return t.split('\n').map((s: string) => s.trim());
   }
   async function ouvrir(page: Any, chemin: string) {
@@ -89,7 +91,7 @@ describe('kanevas-import-types : écrans', { skip: skipBrowser }, () => {
     await ouvrir(antor.page, LAME);
     const avant = await barre(antor.page);
     assert.ok(!avant.includes('Vaisseaux') && !avant.includes('Notes'), `départ : ${avant.join('|')}`);
-    await antor.page.getByRole('link', { name: 'Paramètres', exact: true }).click();
+    await allerMenu(antor.page, 'Paramètres');
     await antor.page.getByRole('heading', { name: 'Types de fiche' }).waitFor();
     const groupe = antor.page.getByRole('radiogroup', { name: 'Vaisseau' });
     assert.match(await groupe.getByRole('radio', { checked: true }).innerText(), /Système\s*·\s*désactivé/);
