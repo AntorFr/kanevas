@@ -5987,7 +5987,7 @@ The reads (`lister`, `lire`, `journal`, `catalogue`, `calculer`, the draft's two
 | Tool | Linked player (his character) | GM | Another player |
 |---|---|---|---|
 | reads `lister`, `catalogue`, `calculer` (from a history) | yes (his characters) | yes (all) | yes (his own characters only) |
-| `lire`, `journal`, `calculer` (from a character), and every write on a character | — | — | « Introuvable. » |
+| `lire`, `journal`, `calculer` (from a character) | yes | yes | « Introuvable. » (not his character) |
 | `jouer`, `monter`, `equiper`, `changer_creation`, `identite`, `supprimer` | yes | yes | « Introuvable. » |
 | `xp`, `lier_joueur`, `lier_fiche`, `libre`, `relancer`, `base` | refused « Vous ne pouvez pas modifier ce personnage. » | yes | « Introuvable. » |
 | `creer` for himself; draft tools (his own draft) | yes | yes | yes |
