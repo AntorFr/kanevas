@@ -159,6 +159,21 @@ describe('E-21 / E-23 : « Galaxie » ramène à la vue quittée', { skip: skipB
     await page.getByRole('toolbar', { name: 'Trajet', exact: true }).waitFor();
     await etoile(page, 'Port-Sel').hover();
     await page.getByRole('tooltip', { name: 'Port-Sel · 6 cases' }).waitFor();
+    // E-23 in « Voyage » (AD-modes-3): the start is the system itself, the arrival is picked on the card of a jump point
+    await page.goto(`${adresse()}/interieur/0/0?mode=voyage`);
+    const bar = page.getByRole('toolbar', { name: 'Trajet', exact: true });
+    await bar.getByRole('button', { name: 'Changer départ' }).waitFor();
+    assert.match(await bar.innerText(), /Départ\s+Port-Sel/);
+    assert.equal(await bar.getByLabel('Routes', { exact: true }).count(), 0, 'Léa n’a pas le choix « Routes »');
+    await page.locator('.cs-sortie[aria-label^="Aller au système Vael,"]').click();
+    await page.getByRole('button', { name: 'Choisir comme arrivée' }).click();
+    await bar.getByRole('button', { name: 'Changer arrivée' }).waitFor();
+    await bar.getByRole('button', { name: 'Calculer' }).click();
+    await bar.getByText('7 cases · 4,5 jours').waitFor();
+    await bar.getByText('Portée d’un saut : 15 cases').waitFor();
+    // leaving « Voyage » takes the bar away
+    await page.getByRole('radio', { name: 'Consulter', exact: true }).click();
+    await bar.waitFor({ state: 'detached' });
     await ctx.close();
   });
 
