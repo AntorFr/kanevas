@@ -25,6 +25,7 @@ import {
   type FiltresSons,
   type EntreeSonSaisie,
   poserSonsDeSection,
+  tableDeFiche,
   utilisationsDeSon,
   type ModificationBibliotheque,
   type FormatAudio,
@@ -248,6 +249,13 @@ export function registerSonsRoutes(app: FastifyInstance) {
     const p = Number(((request.query ?? {}) as Record<string, unknown>).page ?? 1);
     const page = utilisationsDeSon(app.db, a, u, cle, Number.isInteger(p) ? p : 1);
     return { ...son, utilisations: page.utilisations, page: page.page, suivante: page.suivante };
+  });
+
+  // The table of a sheet, read once (AD-table-1): the GM's, the file itself stays on the ranges route (AD-sons-4).
+  app.get('/api/univers/:id/fiches/:fid/table', async (request) => {
+    const a = acteur(request);
+    const p = request.params as { fid: string };
+    return tableDeFiche(app.db, a, univers(request), idDeChemin(p.fid));
   });
 
   // The whole list of a section's sounds, replaced at once: no `version`, last write wins (AD-sons-7).

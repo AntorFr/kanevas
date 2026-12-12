@@ -5933,3 +5933,57 @@ In the admin's E-5 token table an inactive « Administrateur » token reads « A
 Player mode does not exist for these panels (the admin's own state, not the GM's).
 
 *Components* (verdict of the design-system keeper, `docs/charte.md` « Sound administration »): `Panneau`, `Bouton`, `Champ`, `Fenetre` danger, `Case`, `Pastille`, `ChoixSegmente` (third segment), states of `ui/etats.tsx`; two new ones, the category block and the tick list.
+
+E-35 by role: the GM outside player mode plays; a player, the GM in player mode, the instance admin who is not a GM of the universe and a GM of a system alone (no GM role in the universe): no button, 404 address.
+
+**Mockups** (`docs/maquettes/e31-table-lecteur.html`: E-34 + E-35; `e31-bibliotheque-sons.html`: E-31 + E-32) — E-34 + E-35 (the table with the bar, the structuring screen)
+and E-31 + E-32. E-36, E-37 and E-38 follow the sheet and the administration conventions already in the charter.
+
+### What `kanevas-sons-table` builds of E-35 (and the table half of E-34)
+
+**Who and where.** `/univers/:id/fiches/:fid/table`, reached by the « Table » button of E-9 (header actions, after the existing
+ones), for a **GM outside player mode** only: the button is absent for a player and in player mode, and the address answers the
+page « Page introuvable. » to them, like any unknown address (the read it makes answers `introuvable`, AD-table-1). The button is
+shown on every sheet, with or without sounds: an empty table says so (below). Page title: the sheet's title and a pill « Table »;
+a link « Retour à la fiche » to E-9 sits above the groups.
+
+**Groups.** One group per section **that carries at least one entry**, in the order of the sections (the GM reads all of them); the
+group's heading is the section's title. In a scenario each scene is a section, so one group per scene. A section with no sound is not
+a group, and nothing counts the sections left out. Inside a group, the entries in their order, one toggle button each:
+« ▶ <libellé, else the sound's name> » at rest, « ■ » on while it plays (`aria-pressed`), then, inside the button after the label, in small text the **playing mode** (fond,
+musique, bruitage — the entry's `lecture` when it has one, else the sound's type) and « boucle » when it loops; the entry's
+`consigne` (a GM note) is shown under the button, as text. The same sound in two entries is one sound: it plays once, and the click on
+either button stops it (AD-table-2).
+
+**Volumes.** A block « Volumes » under the groups: general, fonds, musiques, bruitages (four sliders, labelled, 0–100 %, 100 % at
+opening). A volume per sound lives in the list of what plays (E-34): each playing sound has its own slider, the `Curseur` *compact* variant in its pill; `kanevas-sons-table-regles` added it to the bar built by `-bibliotheque` (which had the general and per-type volumes only). All of them are memory
+only (reset at reload, AD-sons-5), and the same controls as the bar's: the table shows the block, the bar the list.
+
+**Playing** follows B-137 (rules in AD-table-2): a click starts the sound with a 1.5 s fade-in; a second click stops it with a 1.5 s
+fade-out (the button is « on » until the fade ends); a music replaces the playing music in a crossfade of 1.5 s; a background
+loops and can join other backgrounds; an effect plays once, over the rest; a sound that ends by itself leaves the list. « Tout
+couper » (the bar's) fades every sound out at once.
+
+**Preload.** On opening, the table fetches and decodes the sounds of its entries whose file is at most 8 MB, four at a time, so the
+click starts at once; a bigger file is not fetched: its click opens it as a streamed media element read by ranges (AD-sons-4), which
+starts before the whole file is there. A preload that fails marks nothing: the click tries again. Leaving the table releases what
+was decoded and does not play; what plays keeps playing (AD-sons-5).
+
+**States.** *Loading* « Chargement de la table… » (the groups and the volumes absent). *Error* of the read: the E-9 error alert
+« Impossible de charger la table. » with « Réessayer ». *No sound at all*: « Aucun son sur cette fiche. » and the link « Ajouter des sons
+à une section » to E-9 (E-36). *Missing sound* (a GM's entry whose sound was removed, or never placed): a disabled button « Son
+manquant : <nom> » with the description and where to find it in small text, playing nothing, and « Placer le son » that leads to the section
+on E-9 (E-36). *File not found at the click* (the sound exists but its file does not answer): the button keeps « ▶ », says « Fichier
+introuvable » beside it (the one text, also in « Components ») and plays nothing; the next click tries the file again, and the text leaves at the next click (« Démarrage… » then shows) and does not come back unless the file fails again, so a brief network cut does not kill the button until reload. *The browser blocks sound*: the first click starts the audio
+context itself; if the browser still blocks, the bar shows « Cliquer pour activer le son » (E-34). *Starting a big file* (read by ranges) and *preload in progress*: a click on an entry whose sound is not yet playing sets the button `aria-busy` and shows « Démarrage… » beside it until the sound is heard, a second click meanwhile being ignored; after 10 s without sound, or if the ranged stream fails, or if the browser still blocks the audio (the bar's « Cliquer pour activer le son » then shows), « Démarrage… » gives way to « Fichier introuvable » and the button is usable again (a decoded sound starts at once and shows nothing); the preload itself shows nothing, the click never waits for it. *Offline* (the read, or a file, fails because the server does not answer): the table already shown stays, what plays keeps playing, a click on a sound not yet loaded shows « Fichier introuvable » like above, and a failed read shows the error alert with « Réessayer », and « Réessayer » shows « Chargement de la table… » again; a stream that breaks while it plays makes the sound leave the list like one that ends. The table shown carries no offline mark of its own: the one signal is the text at the click, and the sounds listed are the ones the GM placed, so a stale table misleads nothing. *Refused* (a player, the GM in player mode, a sheet of another universe): no state of the screen, the address answers « Page introuvable. » and the button is absent (AD-table-1). *Extreme content*: a long label wraps in its button (never cut, never wider than the screen), a scenario of 30 scenes or 100 buttons scrolls as one column of groups, and the volumes and the bar stay reachable. *Another table or sheet opened*: the
+sounds keep playing, the buttons of the new table show « on » for the ones that play (identity is the sound).
+
+**Layout.** The mockup `e31-table-lecteur.html` (frames table, table with no sound, bar blocked, light, 390 px) is the reference for the layout only; where it differs from the text above (the group title's « — fond, musique », the mode inside the button's label, the glyphs ▶ ■ ♪, a frame « rien ne joue » that belongs to E-34, the link « Retour à la fiche » absent from the frames, the « (E-36) » label that is not a text of the screen, no GM note, no missing sound), the text wins;
+buttons wrap, the bar goes to the next line on a phone, targets are at least 34 px high, every control has a text label, the order of the
+tab key is the groups' then the volumes' then the bar's. Colours only through the tokens.
+
+**Components** *(verdict of the design-system guardian, `kanevas-sons-table`; the specs of the new ones are in `docs/charte.md`, « Components of `kanevas-sons-table` »)*.
+- Existing, taken as they are: the « Retour à la fiche » link of the sheet screens; `Pastille` neutral for « Table » in the title (the mockup's serif `.pill` is not shipped); the group title (13 px `--texte-2`); the mode and « boucle » as 12 px text inside the button after its label (the button's accessible name stays the label), the GM's note as 12 px text (`--texte-3`) under it; `Curseur` for the four volumes (`min` 0, `max` 1, `pas` 0.05, value in percent; the mockup's bare track is ignored, no `Panneau` frame); a missing sound is a disabled neutral `Bouton` (`aria-disabled`) with its description and a small `Bouton` « Placer le son »; « Fichier introuvable » in `--danger` 12 px beside the button, the button keeping its « ▶ »; `Chargement`, `ErreurChargement` (« Réessayer ») and `EtatVide` (link « Ajouter des sons à une section ») for the states; `Bouton` neutral « Tout couper »; `Pastille` sense `mj` with the `volume-x` icon for « Cliquer pour activer le son ».
+- New: **Entrée de son** (`frontend/src/ui/entree-son.tsx`, built by `kanevas-sons-table`) and **Barre du lecteur** (`frontend/src/ui/barre-lecteur.tsx`, built by `kanevas-sons-bibliotheque`, E-34, which this tranche only reuses and extends with the per-sound volume).
+- Variants to register: `Curseur` *compact* (70 px, label visually hidden but read); `Pastille` sense `mj` as a button *without* chevron nor `aria-haspopup` (today any `onClick` adds both).
+- The mockup's `--vis` and `--vi` are not tokens: the code takes `--accent` and `--accent-texte`; icons are Lucide (`play`, `square`, `music`), never the glyphs ▶ ■ ♪. No token is added.
