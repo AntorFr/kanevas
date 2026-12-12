@@ -105,6 +105,13 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
   const panneauRef = useRef<HTMLDivElement>(null);
   const premiereLecture = useRef(true);
   const mj = galaxie.niveau === 'mj';
+  const voyage = modeCarte.mode === 'voyage';
+
+  // Leaving « Voyage » clears the journey, its path and its marks (AD-modes-3).
+  useEffect(() => {
+    if (voyage) return;
+    setDepart(null); setArrivee(null); setResultat(null);
+  }, [voyage]);
 
   useTitreAriane(galaxie.titre, 'Cartes');
 
@@ -152,6 +159,18 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
       setTimeout(() => panneauRef.current?.scrollIntoView({ block: 'nearest' }), 0);
     }
   }, []);
+
+  /** In « Voyage », a click on a system of the map sets the departure, then the arrival (then replaces the arrival). */
+  const choisirCarte = useCallback((s: Selection | null) => {
+    choisir(s);
+    if (!voyage || s?.k !== 'systeme') return;
+    const sys = objets.systemes.get(s.cle);
+    if (!sys) return;
+    const r: Resultat = { cle: sys.cle, nom: sys.nom, q: sys.q, r: sys.r };
+    setResultat(null);
+    if (depart === null) setDepart(r);
+    else setArrivee(r);
+  }, [choisir, voyage, objets, depart]);
 
   // A drawn hexagon the GM has just anchored (hidden) is now a defined system: the panel follows it.
   useEffect(() => {
@@ -368,10 +387,18 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
       {vide && <p className="gx-note" role="status">{mj ? 'Aucun système défini. Placez-en un ou promouvez un système généré.' : 'Rien à voir sur cette carte pour l’instant.'}</p>}
       <div className="gx-corps">
         <CarteHex
-          base={base} suffixe={suffixe} galaxie={galaxie} selection={selection} onSelection={choisir} mesure={mesure}
+          base={base} suffixe={suffixe} galaxie={galaxie} selection={selection} onSelection={choisirCarte} mesure={mesure}
+          extremites={voyage ? { depart, arrivee } : undefined}
+          barreVoyage={voyage ? (
+            <Trajet
+              base={base} suffixe={suffixe} mj={mj} porteeSaut={galaxie.porteeSaut} depart={depart} arrivee={arrivee}
+              onDepart={(r) => { setDepart(r); setResultat(null); }} onArrivee={(r) => { setArrivee(r); setResultat(null); }}
+              resultat={resultat} onResultat={setResultat}
+            />
+          ) : undefined}
           onEntrer={(q, r) => { memoriser(q, r); navigate(`/univers/${universId}/outils/swn/galaxie/${galaxie.id}/interieur/${q}/${r}`); }}
           vueInitiale={retour} vueCourante={vueCourante}
-          chemin={chemin} centrer={centrer} onIntrouvable={surIntrouvable} onVide={setVide}
+          chemin={voyage ? chemin : []} centrer={centrer} onIntrouvable={surIntrouvable} onVide={setVide}
           rev={rev} zones={modeCarte.zones} noms={modeCarte.noms} routes={routes}
           commandes={(
             <PileCommandes modes={modeCarte.modes} mode={modeCarte.mode} onMode={modeCarte.choisirMode}
@@ -408,7 +435,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
                 {selection && (selection.k === 'systeme' || selection.k === 'genere') && (
                   <PanneauSystemeVue
                     selection={selection} etat={panneau} secret={selection.k === 'systeme' ? selection.secret : undefined} mesure={mesure}
-                    onDepuis={(r) => { setDepart(r); setResultat(null); }} onVers={(r) => { setArrivee(r); setResultat(null); }}
+                    onDepuis={(r) => { setDepart(r); setResultat(null); modeCarte.choisirMode('voyage'); }} onVers={(r) => { setArrivee(r); setResultat(null); modeCarte.choisirMode('voyage'); }}
                     onReessayer={() => setEssai((n) => n + 1)}
                     base={base} suffixe={suffixe} universId={universId} zones={[...objets.zones.values()]} systemes={[...objets.systemes.values()]}
                     onChoisir={(cle) => choisir({ k: 'systeme', cle })}
@@ -451,13 +478,6 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
               onRecharger={() => { setEssai((n) => n + 1); }} onIntrouvable={surIntrouvable} />
           )}
         </CarteHex>
-        <div className="gx-outils">
-          <Trajet
-            base={base} suffixe={suffixe} mj={mj} depart={depart} arrivee={arrivee}
-            onDepart={(r) => { setDepart(r); setResultat(null); }} onArrivee={(r) => { setArrivee(r); setResultat(null); }}
-            resultat={resultat} onResultat={setResultat}
-          />
-        </div>
       </div>
     </div>
   );

@@ -54,6 +54,10 @@ export interface PropsCarte {
   /** The system the distances are measured from: the chosen departure, else the galaxy's reference. */
   mesure: Reference | null;
   chemin: { q: number; r: number }[];
+  /** The ends of the journey drawn (« Voyage »): marked on the map; nothing outside that mode. */
+  extremites?: { depart: { q: number; r: number } | null; arrivee: { q: number; r: number } | null };
+  /** The travel bar (AD-modes-3), at the foot of the map; only in « Voyage ». */
+  barreVoyage?: ReactNode;
   /** A request to centre the view (a link, a search result); `n` makes each request distinct. */
   centrer: { q: number; r: number; n: number } | null;
   onIntrouvable: () => void;
@@ -88,7 +92,7 @@ export interface PropsCarte {
 export interface ObjetsCarte { systemes: Map<string, SystemeCarte>; routes: Map<number, RouteCarte>; zones: Map<number, ZoneCarte> }
 
 /** The hexagonal SVG: pan, zoom, pinch, and only the blocks it shows (AD-132, AD-133). */
-export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', noms: avecNoms = true, routes: avecRoutes = true, commandes, geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap, vueInitiale = null, vueCourante }: PropsCarte) {
+export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, extremites, barreVoyage, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', noms: avecNoms = true, routes: avecRoutes = true, commandes, geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap, vueInitiale = null, vueCourante }: PropsCarte) {
   const perdue = useConnexionPerdue();
   const plein = usePleinEcran();
   const [hauteur, setHauteur] = useState<number | undefined>(undefined);
@@ -618,6 +622,8 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
           );
         })()}
         {chemin.length > 1 && <polyline className="gx-chemin" points={ligne} fill="none" />}
+        {extremites?.depart && (() => { const p = px(extremites.depart.q, extremites.depart.r); return <circle className="gx-marque-depart" data-marque="depart" cx={p.x} cy={p.y} r={14} />; })()}
+        {extremites?.arrivee && (() => { const p = px(extremites.arrivee.q, extremites.arrivee.r); return <rect className="gx-marque-arrivee" data-marque="arrivee" x={p.x - 12} y={p.y - 12} width={24} height={24} transform={`rotate(45 ${p.x} ${p.y})`} />; })()}
         {etoiles.map(([q, r, t, lettre]) => {
           const p = px(q, r);
           if (p.x < -40 || p.y < -40 || p.x > taille.w + 40 || p.y > taille.h + 40) return null;
@@ -712,6 +718,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
             </ul>
           </div>
           <LigneEtatCarte survol={caseSurvol ? texteSurvolCase(caseSurvol.q, caseSurvol.r, nomSurCase) : null} />
+          {barreVoyage}
           </div>
         )}
       />

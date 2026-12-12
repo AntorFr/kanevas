@@ -78,6 +78,9 @@ interface Props {
   reserveBas?: number;
   /** Bottom bar of the map (E-23), laid over it above the checkboxes, bottom left. */
   barreBas?: ReactNode;
+  /** « Voyage » (AD-modes-3): the travel bar at the foot of the map, and the pick of a jump point's neighbour as the arrival. */
+  barreVoyage?: ReactNode;
+  surArrivee?: (saut: SautOuvert) => void;
   /** The display choices (AD-modes-2), held by the screen with the mode: names, orbits, hours, jump routes. */
   affichage?: { noms: boolean; orbites: boolean; heures: boolean; routes: boolean };
   /** The controls of the mode, top left (AD-modes-2). */
@@ -134,7 +137,7 @@ export default function CarteSysteme(props: Props | PropsPortrait) {
   return 'portrait' in props ? <CartePortrait {...props} /> : <CarteSystemeComplete {...props} />;
 }
 
-function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, selectionZone = null, onSelectionZone, children, surEchap, reserveBas = 0, barreBas, affichage = { noms: true, orbites: true, heures: true, routes: true }, commandes }: Props) {
+function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, selectionZone = null, onSelectionZone, children, surEchap, reserveBas = 0, barreBas, barreVoyage, surArrivee, affichage = { noms: true, orbites: true, heures: true, routes: true }, commandes }: Props) {
   const racine = useRef<HTMLDivElement>(null);
   const cadre = useRef<HTMLDivElement>(null);
   const plein = usePleinEcran();
@@ -895,6 +898,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
           <div className="cs-bas-pile">
             {barreBas}
             <LigneEtatCarte survol={astreSurvole ? (astreSurvole.nom ? `${placeAstre(astreSurvole)} · ${astreSurvole.nom}` : placeAstre(astreSurvole)) : null} />
+            {barreVoyage}
           </div>
         )}
         bas={echecGeste ? (
@@ -904,7 +908,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
           </div>
         ) : undefined}
       />
-      {saut && <CarteSaut coin={coinDuSaut(taille, cibles.sorties)} saut={saut} base={base} suffixe={suffixe} adresseVoisin={adresseVoisin} onFermer={fermerSaut} />}
+      {saut && <CarteSaut coin={coinDuSaut(taille, cibles.sorties)} saut={saut} base={base} suffixe={suffixe} adresseVoisin={adresseVoisin} onFermer={fermerSaut} surArrivee={surArrivee} />}
       {children}
     </>,
   );

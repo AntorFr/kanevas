@@ -16,8 +16,10 @@ export interface SautOuvert { q: number; r: number; nom: string; distance: numbe
  * a neighbour read with no body says « Aucun astre. » in place of the portrait. Escape is the container's (it closes and gives the focus
  * back to the arrow); a press elsewhere closes it here.
  */
-export default function CarteSaut({ coin = 'bd', saut, base, suffixe, adresseVoisin, onFermer }: {
+export default function CarteSaut({ coin = 'bd', saut, base, suffixe, adresseVoisin, onFermer, surArrivee }: {
   coin?: 'bd' | 'bg' | 'hd' | 'hg'; saut: SautOuvert; base: string; suffixe: string; adresseVoisin: string; onFermer: (rendreFocus?: boolean) => void;
+  /** « Voyage » (E-23): sets this neighbour as the arrival of the journey; absent in the other modes. */
+  surArrivee?: (saut: SautOuvert) => void;
 }) {
   const racine = useRef<HTMLElement>(null);
   const lecture = useInterieur(base, saut.q, saut.r, suffixe);
@@ -43,6 +45,7 @@ export default function CarteSaut({ coin = 'bd', saut, base, suffixe, adresseVoi
         <span>{cases(saut.distance)}</span>
       </p>
       <div className="gx-actions">
+        {surArrivee && <Bouton onClick={() => surArrivee(saut)}>Choisir comme arrivée</Bouton>}
         <Link className="bouton principal" to={`${adresseVoisin}${saut.q}/${saut.r}${suffixe}`}>Entrer dans le système</Link>
         <Bouton onClick={() => onFermer(true)}>Fermer</Bouton>
       </div>

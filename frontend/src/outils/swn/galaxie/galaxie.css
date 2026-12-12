@@ -2,7 +2,6 @@
 .gx-entete { display: flex; align-items: center; gap: var(--e-3); flex-wrap: wrap; margin-bottom: var(--e-3); }
 .gx-entete h1 { margin: 0; overflow-wrap: anywhere; }
 .gx-corps { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-4); }
-.gx-outils { display: flex; flex-direction: column; gap: var(--e-3); min-width: 0; }
 .gx-perdue { margin: 0; padding: var(--e-1) var(--e-3); background: var(--surface); border-radius: var(--rayon-item); }
 .panneau-lateral.ancre .gx-bloc { background: none; border: 0; padding: 0; }
 .panneau-lateral.ancre .gx-panneau { max-height: none; overflow: visible; }
@@ -319,3 +318,13 @@
 /* Hover of E-21 (AD-modes-2): the lit hexagon and the bottom-left stack (legend above the status line). */
 .gx-case-survol { fill: var(--accent-fond); stroke: var(--accent); stroke-width: 1.5; pointer-events: none; }
 .gx-bas-gauche { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); }
+
+/* « Voyage » (AD-modes-3): the travel bar at the foot of the map; the fields open upward. */
+.cc-trajet { align-items: flex-end; max-width: calc(100vw - 80px); padding: var(--e-2); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-champ); box-shadow: var(--ombre-flottant); }
+.cc-trajet .gx-champ { margin: 0; min-width: 150px; position: relative; }
+.cc-trajet .gx-resultats { position: absolute; bottom: 100%; left: 0; right: 0; z-index: 2; margin: 0 0 var(--e-1); background: var(--surface); }
+.cc-trajet .gx-actions { display: flex; gap: var(--e-2); }
+.cc-trajet .gx-portee, .cc-trajet .gx-resultat, .cc-trajet > p { flex: 1 1 100%; margin: 0; }
+.cc-trajet .gx-etapes { max-height: 6em; }
+.gx-marque-depart { fill: none; stroke: var(--accent); stroke-width: 3; pointer-events: none; }
+.gx-marque-arrivee { fill: var(--accent); fill-opacity: .25; stroke: var(--accent); stroke-width: 3; pointer-events: none; }

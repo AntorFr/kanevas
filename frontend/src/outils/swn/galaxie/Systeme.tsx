@@ -16,6 +16,8 @@ import MenuSysteme from './MenuSysteme';
 import { OutilsConsulter, PileCommandes } from './CommandesModes';
 import { useMode } from './useMode';
 import { Recherche } from './Panneaux';
+import VoyageSysteme from './VoyageSysteme';
+import type { SautOuvert } from './CarteSaut';
 import PanneauCorps from './PanneauCorps';
 import { adresseAstre } from './adresse-astre';
 import PanneauFormation from './PanneauFormation';
@@ -55,6 +57,10 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
   // The mode of the map and the display choices (AD-modes-1, AD-modes-2); « Routes » is a view state of the page, never remembered.
   const modeCarte = useMode(mj ? 'mj' : 'joueur', (suffixeMode ?? '') !== '');
   const [routes, setRoutes] = useState(true);
+  // « Voyage » (AD-modes-3): the neighbour picked on a jump point's card; leaving the mode forgets it with the bar.
+  const [arriveePrise, setArriveePrise] = useState<SautOuvert | null>(null);
+  const voyage = modeCarte.mode === 'voyage';
+  useEffect(() => { if (!voyage) setArriveePrise(null); }, [voyage]);
   const titre = s.nom !== null && s.nom !== '' ? s.nom : `Système sans nom (${s.q}, ${s.r})`;
   useTitreAriane(titre, 'Cartes');
   const elements = s.elements ?? [];
@@ -126,6 +132,8 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
         onSelectionZone={choisirZone}
         onSelectionElement={choisirElement}
         surEchap={surEchap}
+        barreVoyage={voyage ? <VoyageSysteme base={base} suffixe={suffixeMode ?? ''} mj={mj} interieur={s} saut={arriveePrise} /> : undefined}
+        surArrivee={voyage ? (x) => setArriveePrise({ ...x }) : undefined}
         affichage={{ noms: modeCarte.noms, orbites: modeCarte.orbites, heures: modeCarte.heures, routes }}
         commandes={(
           <PileCommandes modes={modeCarte.modes} mode={modeCarte.mode} onMode={modeCarte.choisirMode}
