@@ -162,6 +162,12 @@ export interface PropsBlocSection {
   suffixeMode?: string;
   /** Refetches the sheet after a write. */
   rafraichir: () => Promise<void>;
+  /**
+   * The sheet is an element of a system's space (E-36 on a system, AD-sons-9): the list is written at the system's door and
+   * the choice list offers its library alone. `lecture` is the door that serves the sounds to this reader: the system's for
+   * its GM, the universe's of a GM of an attached universe otherwise.
+   */
+  systeme?: { id: number; lecture: string };
 }
 
 /** A line of a tool's block: its text and the in-app address it opens. */
