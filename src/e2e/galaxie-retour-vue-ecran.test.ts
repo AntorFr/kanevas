@@ -6,7 +6,13 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
-import { launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreTransitions, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+
+/** Waits for the view to settle: no CSS transition running, then a few painted frames (a map eased by script moves frame by frame). */
+async function poser(page: Any): Promise<void> {
+  await attendreTransitions(page);
+  await page.evaluate(() => new Promise<void>((fin) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => fin())))));
+}
 
 const SHOTS = '/tmp/cap-apercu-retour';
 
@@ -33,15 +39,15 @@ describe('E-21 / E-23 : « Galaxie » ramène à la vue quittée', { skip: skipB
   /** Moves the view by a drag on an empty point and zooms in once, so the view is not the opening one. */
   async function bouger(page: Any) {
     await page.getByRole('button', { name: 'Zoom avant' }).click();
-    await page.waitForTimeout(300);
+    await poser(page);
     const [x, y] = [640, 760];
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 60, y - 40, { steps: 8 }); await page.mouse.up();
-    await page.waitForTimeout(300);
+    await poser(page);
   }
   const dezoomer = async (page: Any) => {
     const z = page.getByRole('button', { name: 'Zoom arrière' });
     for (let i = 0; i < 3 && (await z.getAttribute('aria-disabled')) !== 'true'; i++) await z.click();
-    await page.waitForTimeout(400);
+    await poser(page);
   };
   const proche = (a: number[], b: number[]) => Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2;
 
@@ -91,7 +97,7 @@ describe('E-21 / E-23 : « Galaxie » ramène à la vue quittée', { skip: skipB
     assert.ok(proche(await centre(page, 'Port-Sel'), avantPort), 'Port-Sel aussi : même centre, même zoom');
     assert.equal(await page.evaluate((k: string) => sessionStorage.getItem(k), cle()), null, 'la clé est effacée après lecture');
     await dezoomer(page);
-    await page.waitForTimeout(400);
+    await poser(page);
     await etoile(page, 'Hesper').click();
     await panneau(page).getByRole('heading', { name: 'Hesper' }).waitFor();
     assert.match((await panneau(page).innerText()).replace(/\s+/g, ' '), /Distance 6 cases depuis Vael/);
@@ -128,7 +134,7 @@ describe('E-21 / E-23 : « Galaxie » ramène à la vue quittée', { skip: skipB
       await page.waitForURL(`**${adresse()}`);
       await panneau(page).getByRole('heading', { name: 'Vael' }).waitFor();
       await dezoomer(page);
-      await page.waitForTimeout(400);
+      await poser(page);
       await etoile(page, 'Hesper').click();
       await panneau(page).getByRole('heading', { name: 'Hesper' }).waitFor();
       assert.match((await panneau(page).innerText()).replace(/\s+/g, ' '), /Distance 6 cases depuis Vael/, abimer);

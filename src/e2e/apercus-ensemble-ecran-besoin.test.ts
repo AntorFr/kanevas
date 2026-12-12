@@ -10,7 +10,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreTransitions, connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+
+/** Waits for the view to settle: no CSS transition running, then a few painted frames (a map eased by script moves frame by frame). */
+async function poser(page: Any): Promise<void> {
+  await attendreTransitions(page);
+  await page.evaluate(() => new Promise<void>((fin) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => fin())))));
+}
 
 const SHOTS = '/tmp/cap-apercus-ensemble';
 const SECRET_MJ = 'Texte du MJ : la base pirate est ici.';
@@ -50,7 +56,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
       const now = JSON.stringify(await b.evaluate((e: Any) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width]; }));
       if (now === prec) return;
       prec = now;
-      await page.waitForTimeout(400);
+      await poser(page);
     }
     assert.fail(`la carte ne se fixe pas autour de « ${nom} »`);
   }
@@ -272,7 +278,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
       return { orange, creme };
     });
     let n = await lu();
-    for (let i = 0; i < 20 && n.orange === 0; i++) { await page.waitForTimeout(300); n = await lu(); }
+    for (let i = 0; i < 20 && n.orange === 0; i++) { await poser(page); n = await lu(); }
     await page.screenshot({ path: `${SHOTS}/6-portrait-hesper.png` });
     assert.ok(n.orange > 20, `aucun pixel orange (#f2a33c) dans le portrait d’Hesper : ${JSON.stringify(n)}`);
     assert.ok(n.orange > n.creme, `le disque est crème plutôt qu’orange : ${JSON.stringify(n)}`);
@@ -311,7 +317,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
         await fleche.click();
         const carte = page.locator('aside').filter({ has: page.getByRole('link', { name: 'Entrer dans le système' }) });
         await carte.waitFor();
-        await page.waitForTimeout(300);
+        await poser(page);
         const c = await carte.boundingBox();
         const tous = await page.getByText(/^(Hesper|Port-Sel) · \d+ cases?$/).all();
         assert.ok(tous.length >= 1, `aucune étiquette « ${nom} · N cases » sur la carte`);
@@ -342,7 +348,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
         await fleche.click({ timeout: 5000 });
         const carte = page.locator('aside').filter({ has: page.getByRole('link', { name: 'Entrer dans le système' }) });
         await carte.waitFor();
-        await page.waitForTimeout(300);
+        await poser(page);
         const c = await carte.boundingBox();
         const tous = await page.getByText(/^(Hesper|Port-Sel) · \d+ cases?$/).all();
         assert.ok(tous.length >= 1, `aucune étiquette « ${nom} · N cases » sur la carte`);
