@@ -77,7 +77,7 @@ describe('kanevas-import-types : compléments au besoin', { skip: skipBrowser },
     }
     await antor.page.goto(`/univers/${id}`);
     await attendre(antor.page);
-    const barre = antor.page.getByRole('complementary', { name: 'Barre latérale' });
+    const barre = antor.page.getByRole('complementary', { name: 'Arbre', exact: true });
     await barre.getByText('Aucun type de fiche activé.').waitFor();
     await barre.getByRole('link', { name: 'Régler les types' }).waitFor();
     assert.equal(await barre.getByRole('link', { name: 'Personnages', exact: true }).count(), 0);

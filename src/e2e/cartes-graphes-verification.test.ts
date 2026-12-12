@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 
-import { type Any, attendre, connecte, launch, rx, rxExact, skipBrowser, startServer, texte as texteBrut, type Server } from './harnais.test.js';
+import { type Any, attendre, connecte, launch, ouvrirMenuUnivers, rx, rxExact, skipBrowser, startServer, texte as texteBrut, type Server } from './harnais.test.js';
 
 const CAPTURES = process.env.CAPTURES_DIR ?? '/tmp/kanevas-captures';
 mkdirSync(CAPTURES, { recursive: true });
@@ -203,7 +203,7 @@ describe('kanevas-cartes-graphes, vérification indépendante', { skip: skipBrow
       for (const page of [m.lea, m.antor]) {
         await page.goto(`/univers/${m.U}`);
         await attendre(page);
-        await page.getByRole('link', { name: rxExact('Cartes') }).first().click();
+        await (await ouvrirMenuUnivers(page)).getByRole('link', { name: /^Cartes/ }).first().click();
         await page.getByRole('heading', { name: 'Cartes', level: 1 }).waitFor();
         await attendre(page);
         assert.ok((await texte(page)).includes('Les factions'));

@@ -500,7 +500,7 @@ describe('kanevas-scenarios-type : les aventures, du besoin à l’écran', { sk
     await p.goto(`/univers/${u}/fiche/${id}`);
     await types;
     await declencheur(p, 'La Couronne brisée', 'En préparation').waitFor();
-    const barre = p.getByRole('navigation', { name: 'Navigation principale' });
+    const barre = p.getByRole('complementary', { name: 'Arbre', exact: true });
     await barre.waitFor();
     await p.getByRole('navigation', { name: 'Fil d’Ariane' }).getByRole('link', { name: 'Aventures', exact: true }).waitFor();
     assert.equal(await barre.getByRole('link', { name: 'Aventures', exact: true }).count(), 0, 'plus d’entrée dans la barre');

@@ -17,6 +17,7 @@ import {
   startServer,
   texte,
   type Server,
+  ouvrirArbre,
 } from './harnais.test.js';
 
 const JETON = 'kvs_bouchon_essai_Hq7Zr2LmX9cVt4Wd8KpNb3YsJf6Ga0Ue';
@@ -34,10 +35,10 @@ describe('kanevas-import-types : écrans', { skip: skipBrowser }, () => {
   });
 
   const lien = (page: Any, nom: string) =>
-    page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: nom, exact: true });
+    (await ouvrirArbre(page)).getByRole('link', { name: nom, exact: true });
   async function barre(page: Any): Promise<string[]> {
     await page.getByRole('link', { name: 'Vue d’ensemble' }).first().waitFor();
-    await page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: 'Personnages', exact: true }).waitFor();
+    await (await ouvrirArbre(page)).getByRole('link', { name: 'Personnages', exact: true }).waitFor();
     await attendre(page);
     const t = await page.getByRole('complementary', { name: 'Barre latérale' }).innerText();
     return t.split('\n').map((s: string) => s.trim());

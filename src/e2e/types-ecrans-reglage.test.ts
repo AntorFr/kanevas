@@ -15,7 +15,7 @@ async function api(page: Any, method: string, url: string, data?: unknown): Prom
   assert.ok(r.status() < 300, `${method} ${url} -> ${r.status()} ${await r.text()}`);
   return r.status() === 204 ? null : r.json().catch(() => null);
 }
-const barre = (page: Any) => page.getByRole('complementary', { name: 'Barre latérale' });
+const barre = (page: Any) => page.getByRole('complementary', { name: 'Arbre', exact: true });
 const lienBarre = (page: Any, nom: string) => barre(page).getByRole('link', { name: rxExact(nom) });
 const capture = (page: Any, nom: string) => page.screenshot({ path: `${CAPTURES}/types-reglage-${nom}.png`, fullPage: true });
 const ligne = (page: Any, singulier: string) => page.locator(`li[data-type]`).filter({ has: page.locator('.type-nom', { hasText: rx(singulier) }) });
@@ -113,7 +113,7 @@ describe('kanevas-types-ecrans-reglage, au navigateur', { skip: skipBrowser }, (
     await antor.getByText("Lieu : désactivé dans Lame d'Ébène.").waitFor();
     await antor.goto(`/univers/${lame}`);
     await attendre(antor);
-    await lienBarre(antor, 'Cartes').waitFor();
+    await lienBarre(antor, 'Comptes-rendus').waitFor();
     assert.equal(await lienBarre(antor, 'Lieux').count(), 0);
     // A link to a place still opens its sheet (the type is off, the sheets stay).
     const liste = (await api(antor, 'GET', `/api/univers/${lame}/fiches?type=lieu`)) as Any;

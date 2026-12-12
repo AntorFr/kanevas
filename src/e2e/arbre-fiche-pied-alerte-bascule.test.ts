@@ -117,7 +117,7 @@ describe('kanevas-arbre-fiche, pied, bandeau de cycle et fil avec bascule', { sk
       await page.goto(`/univers/${U}/fiche/${ids['Port-Sel']}`);
       await page.getByRole('heading', { level: 1, name: 'Port-Sel', exact: true }).waitFor();
       await attendre(page);
-      assert.ok(await page.getByRole('radiogroup', { name: /Mode d.affichage/ }).isVisible(), 'bascule MJ/Joueur absente');
+      assert.ok(await page.getByRole('button', { name: /^Mode (MJ|Joueur)$/ }).isVisible(), 'bascule MJ/Joueur absente');
       const nav = page.getByRole('navigation', { name: /Fil d.Ariane/i }).first();
       const m = await nav.evaluate((n: Any) => {
         const c = n.querySelector('[aria-current]') as Any;

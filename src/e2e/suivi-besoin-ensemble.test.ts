@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 
-import { type Any, attendre, connecte, launch, playwright, rx, type Server, skipBrowser, startServer, texte } from './harnais.test.js';
+import { type Any, attendre, connecte, launch, playwright, rx, type Server, skipBrowser, startServer, texte, ouvrirArbre } from './harnais.test.js';
 
 const JETON = 'kvs_bouchon_essai_Hq7Zr2LmX9cVt4Wd8KpNb3YsJf6Ga0Ue';
 
@@ -450,7 +450,7 @@ describe('kanevas-scenarios-suivi : type Aventure désactivé (AD-122 (5))', { s
     assert.ok((await reponse).ok());
     await page.goto('/univers/1');
     await page.getByText('La Couronne brisée').first().waitFor();
-    assert.equal(await page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: 'Aventures', exact: true }).count(), 0, 'l\'entrée reste dans la barre');
+    assert.equal(await (await ouvrirArbre(page)).getByRole('link', { name: 'Aventures', exact: true }).count(), 0, 'l\'entrée reste dans la barre');
     await page.goto('/univers/1/fiches/aventures');
     await page.waitForLoadState('domcontentloaded');
     assert.equal(await page.getByRole('button', { name: /Nouvelle aventure/ }).count(), 0, '« Nouvelle aventure » existe');
@@ -477,7 +477,7 @@ describe('kanevas-scenarios-suivi : type Aventure désactivé (AD-122 (5))', { s
     await page.getByRole('radiogroup', { name: 'Aventure' }).getByRole('radio', { name: /^Activé$/ }).click();
     assert.ok((await rep2).ok());
     await page.goto('/univers/1');
-    await page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: 'Aventures', exact: true }).waitFor();
+    await (await ouvrirArbre(page)).getByRole('link', { name: 'Aventures', exact: true }).waitFor();
   });
 });
 void playwright; void rx; void attendre;

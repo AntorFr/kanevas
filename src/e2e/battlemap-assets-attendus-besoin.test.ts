@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { after, before, describe, test } from 'node:test';
-import { type Any, connecte, launch, rx, skipBrowser, startServer } from './harnais.test.js';
+import { type Any, connecte, launch, ouvrirMenuUnivers, rx, skipBrowser, startServer } from './harnais.test.js';
 
 const opts = { skip: skipBrowser, timeout: 240000 };
 const CAPTURES = join(tmpdir(), 'kanevas-captures-battlemap-attendus');
@@ -564,7 +564,7 @@ describe('outil du registre, suppression des données et limite — bibliothèqu
   let lea: Any;
   let uid: number;
   const regionOutil = (page: Any) => page.getByRole('region', { name: 'Bibliothèque' });
-  const lien = (page: Any) => page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: "Bibliothèque d'images", exact: true });
+  const lien = async (page: Any) => (await ouvrirMenuUnivers(page)).getByRole('link', { name: /^Bibliothèque d'images/ });
   async function ouvrirReglages(page: Any): Promise<void> {
     await page.goto(`/univers/${uid}/parametres`);
     await page.getByRole('tab', { name: 'Outils' }).click();
@@ -592,9 +592,8 @@ describe('outil du registre, suppression des données et limite — bibliothèqu
 
   test('B-110 · outil éteint : ni entrée « Bibliothèque » dans la barre, ni écran, ni API', opts, async () => {
     await antor.goto(`/univers/${uid}`);
-    await antor.getByRole('navigation', { name: 'Navigation principale' }).waitFor();
-    await antor.getByRole('link', { name: 'Concepteur de vaisseaux' }).waitFor();
-    assert.equal(await lien(antor).count(), 0);
+    await (await ouvrirMenuUnivers(antor)).getByRole('link', { name: /^Concepteur de vaisseaux/ }).waitFor();
+    assert.equal(await (await lien(antor)).count(), 0);
     await ouvrirBibliotheque(antor, uid);
     await antor.getByText(rx('Page introuvable.')).first().waitFor();
     assert.equal((await antor.request.get(`/api/univers/${uid}/outils/battlemap/assets`)).status(), 404);
@@ -608,14 +607,14 @@ describe('outil du registre, suppression des données et limite — bibliothèqu
     await regionOutil(antor).getByRole('radio', { name: 'Activé', exact: true }).check();
     await regionOutil(antor).getByText(rx('Univers · Activé')).waitFor();
     await antor.goto(`/univers/${uid}`);
-    await lien(antor).waitFor();
-    await lien(antor).click();
+    await (await lien(antor)).waitFor();
+    await (await lien(antor)).click();
     await antor.getByText(rx('Aucun asset. Déposez des images.')).waitFor();
     await segment(antor, 'Tous', 0).waitFor();
     await antor.screenshot({ path: join(CAPTURES, 'antor-bibliotheque-vide.png') });
     await lea.goto(`/univers/${uid}`);
-    await lien(lea).waitFor();
-    await lien(lea).click();
+    await (await lien(lea)).waitFor();
+    await (await lien(lea)).click();
     await lea.getByText(rx('La bibliothèque est vide.')).waitFor();
     await lea.screenshot({ path: join(CAPTURES, 'lea-bibliotheque-vide.png') });
     // E-26 vide : le champ s'offre tel quel.
@@ -638,13 +637,13 @@ describe('outil du registre, suppression des données et limite — bibliothèqu
       return !!j && !j.checked && !j.indeterminate;
     });
     await lea.goto(`/univers/${uid}`);
-    await lea.getByRole('navigation', { name: 'Navigation principale' }).waitFor();
-    assert.equal(await lien(lea).count(), 0, 'plus d’entrée pour la joueuse');
+    await lea.locator('.bouton-univers').waitFor();
+    assert.equal(await (await lien(lea)).count(), 0, 'plus d’entrée pour la joueuse');
     await ouvrirBibliotheque(lea, uid);
     await lea.getByText(rx('Page introuvable.')).first().waitFor();
     assert.equal((await lea.request.get(`/api/univers/${uid}/outils/battlemap/assets`)).status(), 404);
     await antor.goto(`/univers/${uid}`);
-    await lien(antor).waitFor();
+    await (await lien(antor)).waitFor();
     assert.equal((await antor.request.get(`/api/univers/${uid}/outils/battlemap/assets`)).status(), 200, 'le MJ la lit encore');
     await lea.screenshot({ path: join(CAPTURES, 'lea-outil-masque.png') });
     // On remet la visibilité (un clic de plus : retour à « suit le système »).
@@ -656,7 +655,7 @@ describe('outil du registre, suppression des données et limite — bibliothèqu
       return !!j && j.checked && j.indeterminate;
     });
     await lea.goto(`/univers/${uid}`);
-    await lien(lea).waitFor();
+    await (await lien(lea)).waitFor();
   });
 
   test('B-110 · « Supprimer les données de l’outil… » compte 3 assets, 1 image de référence et 1 direction puis les efface sans toucher aux fichiers', opts, async () => {

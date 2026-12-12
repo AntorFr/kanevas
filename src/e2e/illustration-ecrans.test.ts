@@ -238,7 +238,7 @@ describe('kanevas-il-illustration-ecrans, E-8 grille et E-9 en-tête', { skip: s
     await p.waitForLoadState('networkidle');
     await grille(p, 'personnages');
     const b = await p.locator('ul.grille-fiches').boundingBox();
-    assert.ok(b && Math.abs(b.x - 334) <= 1 && Math.abs(b.x + b.width - 1358) <= 1, `grid ${b?.x}..${b && b.x + b.width}`);
+    assert.ok(b && Math.abs(b.x - 328) <= 1 && Math.abs(b.x + b.width - 1352) <= 1, `grid ${b?.x}..${b && b.x + b.width}`);
     const lefts = (await p.locator('a.carte').evaluateAll((els: Element[]) => els.map((e) => Math.round(e.getBoundingClientRect().left)))) as number[];
     assert.equal(new Set(lefts).size, 5);
     await photo(p, 'grille-1440');

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 
 import {
+  allerMenu,
   type Any,
   attendre as attendreHarnais,
   connecte,
@@ -139,8 +140,7 @@ describe('B-13 rattacher un univers à un système', opts, () => {
   test('Paramètres : item de barre du MJ, catalogue vide et univers sans système disent leur texte', opts, async () => {
     await antor.goto(`/univers/${idLame}`);
     await attendre(antor);
-    await antor.getByRole('link', { name: rxExact('Paramètres') }).click();
-    await attendre(antor);
+    await allerMenu(antor, 'Paramètres');
     assert.match(antor.url(), /\/univers\/[^/]+\/parametres$/);
     await voit(antor, "Le catalogue est vide. Créez le premier système ci-dessous.");
     await voit(antor, "Cet univers n'est rattaché à aucun système de jeu.");

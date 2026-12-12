@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 
-import { type Any, attendre, connecte, launch, skipBrowser, startServer, type Server } from './harnais.test.js';
+import { type Any, attendre, connecte, launch, skipBrowser, startServer, type Server, ouvrirArbre } from './harnais.test.js';
 
 const JETON = 'kvs_bouchon_essai_Hq7Zr2LmX9cVt4Wd8KpNb3YsJf6Ga0Ue';
 const SHOTS = '/tmp/kanevas-arbre-complements-shots';
@@ -50,7 +50,7 @@ async function titres(page: Any): Promise<string[]> {
 async function ouvrirListe(page: Any, univers: number, nav: string): Promise<void> {
   await page.goto(`/univers/${univers}`);
   await attendre(page);
-  await page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: nav, exact: true }).click();
+  await (await ouvrirArbre(page)).getByRole('link', { name: nav, exact: true }).click();
   await attendre(page);
 }
 async function enArbre(page: Any): Promise<void> {
@@ -95,11 +95,11 @@ describe('kanevas-import-arbre, compléments d’ensemble', { skip: skipBrowser 
     const vide = await lieu(U, 'Le Grand Vide', true);
     await ranger(ids['Les Sphères']!, vide);
     await ouvrir(lea, U, ids['Port-Sel']!, 'Port-Sel');
-    assert.equal(await filTexte(lea), "Lame d'Ébène › Lieux › Le Grand Vide › Port-Sel");
+    assert.equal(await filTexte(lea), "Lieux › Le Grand Vide › Port-Sel");
     assert.ok(!(await lea.locator('body').innerText()).includes('Sphères'), 'Les Sphères fuit chez Léa');
     await lea.screenshot({ path: `${SHOTS}/lea-grand-vide.png` });
     await ouvrir(antor, U, ids['Port-Sel']!, 'Port-Sel');
-    assert.equal(await filTexte(antor), "Lame d'Ébène › Lieux › Le Grand Vide › Les Sphères › Port-Sel");
+    assert.equal(await filTexte(antor), "Lieux › Le Grand Vide › Les Sphères › Port-Sel");
   });
 
   // B-35 « un enfant illisible absent, sans compteur » + E-9 « 50 puis Afficher les N suivants (N = ce que la page

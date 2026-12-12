@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 
-import { type Any, connecte, launch, rxExact, section, skipBrowser, startServer, type Server } from './harnais.test.js';
+import { type Any, connecte, launch, rxExact, section, skipBrowser, startServer, type Server, ouvrirArbre } from './harnais.test.js';
 
 const SHOTS = '/tmp/kanevas-natures-ensemble-shots';
 const opts = { skip: skipBrowser, timeout: 120000 };
@@ -201,7 +201,7 @@ describe('kanevas-fiches-liees-natures, besoin assemblé (B-63, B-66, B-69)', { 
   // Panne visée : « Famille » absent de la barre Lore ou proposé comme cible de « se situe à » ; « membre de » proposé à une famille.
   test('Famille : « Familles » est dans la barre Lore ; les natures d’une famille sont se situe à, détient, allié de, ennemi de (pas « membre de »)', opts, async () => {
     await ouvrir(antor, 'Les Corvalis');
-    await antor.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: rxExact('Familles') }).waitFor();
+    await (await ouvrirArbre(antor)).getByRole('link', { name: rxExact('Familles') }).waitFor();
     const b = await ouvrirFormulaire(antor, 'Description');
     assert.deepEqual(await opt(b.getByLabel('Nature')), ['se situe à', 'détient', 'allié de', 'ennemi de', 'Sans nature']);
     await b.getByLabel('Nature').selectOption({ label: 'se situe à' });
@@ -241,7 +241,7 @@ describe('kanevas-fiches-liees-natures, Famille dans un univers vierge (B-66)', 
     const { page } = await connecte(br, srv2.base, 'Antor');
     const { creerUnivers } = await import('./harnais.test.js');
     await creerUnivers(page, 'Brumes de test');
-    await page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: rxExact('Familles') }).click();
+    await (await ouvrirArbre(page)).getByRole('link', { name: rxExact('Familles') }).click();
     await page.getByRole('heading', { level: 1, name: 'Familles' }).waitFor();
     await page.getByText(/^Aucune famille/).waitFor(); // « Aucune famille pour l’instant. » (le motif des listes de E-8)
     await page.getByRole('button', { name: rxExact('Nouvelle famille') }).first().click();
@@ -260,7 +260,7 @@ describe('kanevas-fiches-liees-natures, Famille dans un univers vierge (B-66)', 
       const us = await (await page.request.fetch(`${s.base}/api/univers`)).json();
       const u = (us.univers ?? us).find((x: Any) => x.nom === "Lame d'Ébène").id;
       await page.goto(`/univers/${u}`);
-      await page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: rxExact('Familles') }).click();
+      await (await ouvrirArbre(page)).getByRole('link', { name: rxExact('Familles') }).click();
       await page.getByRole('heading', { level: 1, name: 'Familles' }).waitFor();
       await page.getByText('Les Corvalis').first().waitFor();
       assert.equal(await page.getByRole('button', { name: rxExact('Nouvelle famille') }).count(), 0);

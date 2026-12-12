@@ -117,7 +117,7 @@ describe('kanevas-synchro-cles-adresses, adresses lisibles', { skip: skipBrowser
       const page = await ctx.newPage();
       await page.goto(adresse);
       await page.getByRole('heading', { level: 1, name: 'Port-Sel', exact: true }).waitFor();
-      const barre = page.getByRole('complementary', { name: 'Barre latérale' });
+      const barre = page.getByRole('complementary', { name: 'Arbre', exact: true });
       await barre.locator('[aria-current="page"]').first().waitFor();
       assert.equal(await barre.locator('[aria-current="page"]').count(), 1, `${adresse} : un seul item courant`);
       assert.equal((await barre.locator('[aria-current="page"]').innerText()).trim(), 'Lieux', `${adresse} : l’item courant est le type de la fiche`);

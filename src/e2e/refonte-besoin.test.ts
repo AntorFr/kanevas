@@ -18,6 +18,8 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import {
+  allerMenu,
+  ouvrirMenuUnivers,
   type Any,
   ajouterMembre,
   ajouterSection,
@@ -70,6 +72,12 @@ async function hachure(loc: Any): Promise<boolean> {
   return loc.evaluate(fn);
 }
 async function ouvrirMenuCompte(page: Any) {
+  // Inside a universe the account block lives in the universe menu (E-42); outside, the avatar's menu.
+  if (/\/univers\//.test(page.url())) {
+    const bloc = (await ouvrirMenuUnivers(page)).locator('.bloc-compte');
+    await bloc.waitFor();
+    return bloc;
+  }
   const menu = page.getByRole('menu', { name: 'Compte' });
   if (!(await menu.isVisible())) await page.getByRole('button', { name: /Menu du compte|antor|lea|teo/i }).last().click();
   await menu.waitFor();
@@ -80,7 +88,7 @@ function choixTheme(page: Any, nom: string): Any {
   const n = { name: rx(nom) };
   return page.getByRole('radio', n).or(page.getByRole('menuitemradio', n)).or(page.getByRole('button', n)).or(page.getByRole('menuitem', n));
 }
-const nav = (page: Any) => page.getByRole('complementary', { name: 'Barre latérale' });
+const nav = (page: Any) => page.getByRole('complementary', { name: 'Arbre', exact: true });
 
 before(async () => {
   if (skipBrowser) return;
@@ -254,7 +262,8 @@ describe('le menu de l’avatar et le thème', () => {
     for (const lien of ['Paramètres', 'Vue d’ensemble', 'Membres']) {
       await antor.goto(urlUnivers);
       await attendre(antor);
-      await nav(antor).getByRole('link', { name: rx(lien) }).click();
+      if (lien === 'Vue d’ensemble') await nav(antor).getByRole('link', { name: rx(lien) }).click();
+      else await allerMenu(antor, lien);
       await attendre(antor);
       const main = antor.locator('main');
       assert.equal(await main.getByText(/^(Clair|Sombre|Système)$/).count(), 0, `thème dans ${lien}`);
@@ -279,24 +288,26 @@ describe('le cadre d’un univers', () => {
     await antor.goto(urlUnivers);
     await attendre(antor);
     const barre = nav(antor);
-    for (const l of ['Vue d’ensemble', 'Comptes-rendus', 'Cartes', 'Personnages', 'Lieux', 'Factions', 'Objets', 'Événements', 'Quêtes', 'Membres', 'Paramètres'])
+    for (const l of ['Vue d’ensemble', 'Comptes-rendus', 'Personnages', 'Lieux', 'Factions', 'Objets', 'Événements', 'Quêtes'])
       assert.equal(await barre.getByRole('link', { name: rx(l) }).count(), 1, l);
-    // « Cartes » is in the sidebar since kanevas-cartes-graphes (E-10); « Administration » is still absent for a GM.
-    assert.equal(await barre.getByRole('link', { name: rx('Cartes') }).count(), 1, 'Cartes présent');
-    assert.equal(await barre.getByRole('link', { name: rx('Administration') }).count(), 0, 'Administration absent');
     const sansIcone = await barre.getByRole('link').evaluateAll((els: Element[]) =>
       els.filter((e) => !e.querySelector('svg')).map((e) => e.textContent),
     );
-    // The universe selector "Mes univers" link may live in a menu; every nav link must carry an icon.
-    assert.deepEqual(sansIcone, [], 'chaque item de navigation porte une icône');
+    assert.deepEqual(sansIcone, [], 'chaque ligne de l’arbre porte une icône');
+    const menu = await ouvrirMenuUnivers(antor);
+    for (const l of ['Cartes', 'Membres', 'Paramètres'])
+      assert.equal(await menu.getByRole('link', { name: rx(l) }).count(), 1, l);
+    assert.equal(await menu.getByRole('link', { name: rx('Administration') }).count(), 0, 'Administration absent pour un MJ');
+    await antor.keyboard.press('Escape');
     await shot(antor, 'cadre-bureau');
   });
 
   test('Joueuse : ni Membres ni Paramètres ; adresse forcée = « Page introuvable. »', opts, async () => {
     await lea.goto(urlUnivers);
     await attendre(lea);
-    assert.equal(await nav(lea).getByRole('link', { name: /Membres/ }).count(), 0);
-    assert.equal(await nav(lea).getByRole('link', { name: /Paramètres/ }).count(), 0);
+    const menu = await ouvrirMenuUnivers(lea);
+    assert.equal(await menu.getByRole('link', { name: /Membres/ }).count(), 0);
+    assert.equal(await menu.getByRole('link', { name: /Paramètres/ }).count(), 0);
     await lea.goto(urlUnivers + '/membres');
     await attendre(lea);
     await lea.getByText('Page introuvable.').waitFor();
@@ -307,8 +318,10 @@ describe('le cadre d’un univers', () => {
     await attendre(antor);
     const fil = antor.getByRole('navigation', { name: /Fil d.Ariane/i });
     const t = await fil.innerText();
-    assert.match(t, /Lame d.Ébène/);
+    // The universe is the top bar's button, no longer a crumb (B-172).
+    assert.doesNotMatch(t, /Lame d.Ébène/);
     assert.match(t, /Maître Aldric/);
+    assert.match(await antor.locator('.bouton-univers').innerText(), /Lame d.Ébène/);
   });
 
   test('téléphone : tiroir sous « Menu », voile, Échap ferme, une entrée ferme', opts, async () => {
@@ -320,21 +333,20 @@ describe('le cadre d’un univers', () => {
     await attendre(page);
     await page.goto(urlAldric);
     await attendre(page);
-    const menu = page.getByRole('button', { name: rxExact('Menu') });
-    await menu.waitFor();
-    assert.equal(await nav(page).getByRole('link', { name: /Personnages/ }).isVisible(), false, 'barre fermée par défaut');
+    const bouton = page.getByRole('button', { name: 'Arbre de la base de connaissance' });
+    await bouton.waitFor();
+    assert.equal(await bouton.getAttribute('aria-expanded'), 'false', 'tiroir fermé par défaut');
     await shot(page, 'telephone-ferme');
-    await menu.click();
+    await bouton.click();
+    assert.equal(await bouton.getAttribute('aria-expanded'), 'true');
     await nav(page).getByRole('link', { name: /Personnages/ }).waitFor({ state: 'visible' });
     await shot(page, 'telephone-tiroir');
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => true);
-    assert.equal(await nav(page).getByRole('link', { name: /Personnages/ }).isVisible(), false, 'Échap ferme');
-    await menu.click();
+    await page.waitForFunction(() => document.querySelector('.bouton-arbre')?.getAttribute('aria-expanded') === 'false');
+    await bouton.click();
     await nav(page).getByRole('link', { name: /Lieux/ }).click();
     await attendre(page);
-    await attendreAbsent(nav(page).getByRole('link', { name: /Lieux/ }));
-    assert.equal(await nav(page).getByRole('link', { name: /Lieux/ }).isVisible(), false, 'une entrée ferme');
+    await page.waitForFunction(() => document.querySelector('.bouton-arbre')?.getAttribute('aria-expanded') === 'false');
     await ctx.close();
   });
 
@@ -764,10 +776,11 @@ describe('B-29 : les états des écrans refaits', () => {
     ] as const) {
       await antor.goto(urlUnivers);
       await attendre(antor);
-      await nav(antor).getByRole('link', { name: rx(lien) }).click();
+      if (lien === 'Comptes-rendus') await nav(antor).getByRole('link', { name: rx(lien) }).click();
+      else await allerMenu(antor, lien);
       await attendre(antor);
       await antor.getByRole('heading', { name: titre, level: 1 }).waitFor();
-      assert.equal(await nav(antor).getByRole('link', { name: rx(lien) }).evaluate((e: Element) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)'), true, `${lien} marqué courant`);
+      if (lien === 'Comptes-rendus') assert.equal(await nav(antor).getByRole('link', { name: rx(lien) }).evaluate((e: Element) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)'), true, `${lien} marqué courant`);
       await shot(antor, `ecran-${lien}`);
     }
   });
@@ -775,8 +788,7 @@ describe('B-29 : les états des écrans refaits', () => {
   test('E-14 : enregistrer un réglage donne le toast « Enregistré. »', opts, async () => {
     await antor.goto(urlUnivers);
     await attendre(antor);
-    await nav(antor).getByRole('link', { name: /Paramètres/ }).click();
-    await attendre(antor);
+    await allerMenu(antor, 'Paramètres');
     // E-14: « Enregistrer » is inactive while Nom, Identifiant and Description are unchanged
     await antor.getByLabel('Description').fill('Une description changée.');
     await antor.locator('main').getByRole('button', { name: rxExact('Enregistrer') }).first().click();

@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 
-import { type Any, attendre, connecte, launch, skipBrowser, startServer, type Server } from './harnais.test.js';
+import { type Any, attendre, connecte, launch, skipBrowser, startServer, type Server, ouvrirArbre } from './harnais.test.js';
 
 const JETON = 'kvs_bouchon_essai_Hq7Zr2LmX9cVt4Wd8KpNb3YsJf6Ga0Ue';
 const SHOTS = '/tmp/kanevas-arbre-ensemble-shots';
@@ -77,7 +77,7 @@ async function deplier(page: Any, titre: string): Promise<void> {
 async function ouvrirListe(page: Any, nav: string): Promise<void> {
   await page.goto(`/univers/${U}`);
   await attendre(page);
-  await page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: nav, exact: true }).click();
+  await (await ouvrirArbre(page)).getByRole('link', { name: nav, exact: true }).click();
   await attendre(page);
 }
 async function enArbre(page: Any): Promise<void> {
@@ -129,7 +129,7 @@ describe('kanevas-import-arbre, la hiérarchie de bout en bout', { skip: skipBro
   // B-35 nominal + exclusion (lecteur). Panne : le filtre de droits retiré du fil, de « Contient » ou de l'arbre.
   test('B-35 : Léa ouvre Port-Sel, fil « Lame d’Ébène › Lieux › Port-Sel », Contient sans le Repaire, Antor le voit', async () => {
     await ouvrir(lea, U, ids['Port-Sel'], 'Port-Sel');
-    assert.equal(await filTexte(lea), "Lame d'Ébène › Lieux › Port-Sel");
+    assert.equal(await filTexte(lea), "Lieux › Port-Sel");
     const contient = lea.getByRole('heading', { name: 'Contient' });
     await contient.waitFor();
     const corps = await lea.locator('main').innerText();
@@ -141,7 +141,7 @@ describe('kanevas-import-arbre, la hiérarchie de bout en bout', { skip: skipBro
     await lea.screenshot({ path: `${SHOTS}/lea-port-sel.png` });
     await ouvrir(antor, U, ids['Port-Sel'], 'Port-Sel');
     assert.ok((await antor.locator('main').innerText()).includes('Le Repaire des contrebandiers'));
-    assert.equal(await filTexte(antor), "Lame d'Ébène › Lieux › Les Sphères › Port-Sel");
+    assert.equal(await filTexte(antor), "Lieux › Les Sphères › Port-Sel");
   });
 
   // B-35 bord : Léa, racine sans « dans ». Panne : « dans » rend le titre d'un parent illisible.
@@ -179,7 +179,7 @@ describe('kanevas-import-arbre, la hiérarchie de bout en bout', { skip: skipBro
     await deplier(lea, 'Port-Sel');
     assert.ok(!(await titres(lea)).includes('Le Pillage des Docks'));
     await ouvrir(lea, U, ev, 'Le Pillage des Docks');
-    assert.equal(await filTexte(lea), "Lame d'Ébène › Événements › Port-Sel › Le Pillage des Docks");
+    assert.equal(await filTexte(lea), "Événements › Port-Sel › Le Pillage des Docks");
   });
 
   // P-14 étape 2, échec. Panne : le contrôle de cycle retiré.
@@ -237,8 +237,8 @@ describe('kanevas-import-arbre, la hiérarchie de bout en bout', { skip: skipBro
     for (const n of noms) f.push(await creer('lieu', n));
     for (let i = 1; i < f.length; i++) assert.equal((await patch(antor, f[i]!, f[i - 1]!)).status, 200);
     await ouvrir(antor, U, f[5]!, 'Feuille Z');
-    await filComplet(antor, "Lame d'Ébène › Lieux › Niveau A › … › Niveau D › Niveau E › Feuille Z");
-    assert.equal(await filTexte(antor), "Lame d'Ébène › Lieux › Niveau A › … › Niveau D › Niveau E › Feuille Z");
+    await filComplet(antor, "Lieux › Niveau A › … › Niveau D › Niveau E › Feuille Z");
+    assert.equal(await filTexte(antor), "Lieux › Niveau A › … › Niveau D › Niveau E › Feuille Z");
     await fil(antor).getByText('…', { exact: true }).click();
     await antor.getByRole('menuitem').first().waitFor();
     await antor.getByRole('menuitem').last().waitFor();
@@ -262,8 +262,8 @@ describe('kanevas-import-arbre, la hiérarchie de bout en bout', { skip: skipBro
     assert.equal(r1.status, 200, JSON.stringify(r1.corps));
     const docks = r1.corps.id;
     await ouvrir(antor, E, docks, 'Les Docks');
-    await filComplet(antor, 'Essai Kanka › Lieux › Les Docks');
-    assert.equal(await filTexte(antor), 'Essai Kanka › Lieux › Les Docks');
+    await filComplet(antor, 'Lieux › Les Docks');
+    assert.equal(await filTexte(antor), 'Lieux › Les Docks');
 
     const lot2 = (await importer('POST', '/lots')).corps.lotId;
     const port = await importer('PUT', `/fiches/${encodeURIComponent('lieu:port-sel-absent')}?lot=${lot2}`, {
@@ -275,8 +275,8 @@ describe('kanevas-import-arbre, la hiérarchie de bout en bout', { skip: skipBro
     });
     assert.equal(rejeu.status, 200);
     await ouvrir(antor, E, docks, 'Les Docks');
-    await filComplet(antor, 'Essai Kanka › Lieux › Port-Sel Kanka › Les Docks');
-    assert.equal(await filTexte(antor), 'Essai Kanka › Lieux › Port-Sel Kanka › Les Docks');
+    await filComplet(antor, 'Lieux › Port-Sel Kanka › Les Docks');
+    assert.equal(await filTexte(antor), 'Lieux › Port-Sel Kanka › Les Docks');
     await antor.screenshot({ path: `${SHOTS}/import-rejeu.png` });
 
     // un parent changé à la main est remis par le rejeu : le script le porte (B-48 retiré)
@@ -289,7 +289,7 @@ describe('kanevas-import-arbre, la hiérarchie de bout en bout', { skip: skipBro
     });
     assert.equal(encore.status, 200);
     await ouvrir(antor, E, docks, 'Les Docks');
-    await filComplet(antor, 'Essai Kanka › Lieux › Port-Sel Kanka › Les Docks');
-    assert.equal(await filTexte(antor), 'Essai Kanka › Lieux › Port-Sel Kanka › Les Docks');
+    await filComplet(antor, 'Lieux › Port-Sel Kanka › Les Docks');
+    assert.equal(await filTexte(antor), 'Lieux › Port-Sel Kanka › Les Docks');
   });
 });

@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 
 import {
+  ouvrirArbre,
+  ouvrirMenuUnivers,
   type Any,
   ajouterSection,
   ouvrirMenuSection,
@@ -233,13 +235,13 @@ describe('kanevas-premiere-fiche, du besoin', { skip: skipBrowser }, () => {
     const { antor } = await table(UNIVERS + ' B3r');
     const lea = await compte('lea');
     await ouvrirUnivers(lea.page, UNIVERS + ' B3r');
-    assert.equal(await lea.page.getByRole('link', { name: rxExact('Membres') }).count(), 0);
+    assert.equal(await (await ouvrirMenuUnivers(lea.page)).getByRole('link', { name: /^Membres/ }).count(), 0);
     const ligne = antor.page.getByRole('listitem').filter({ hasText: 'lea' });
     await ligne.getByRole('combobox').selectOption({ label: 'MJ' });
     await attendre(antor.page);
     await lea.page.reload();
     await attendre(lea.page);
-    assert.equal(await lea.page.getByRole('link', { name: rxExact('Membres') }).count(), 1);
+    assert.equal(await (await ouvrirMenuUnivers(lea.page)).getByRole('link', { name: /^Membres/ }).count(), 1);
   });
 
   test('B-4 retirée, Léa perd l’univers : accueil vide, adresse = « Page introuvable. » sans nom', async () => {
@@ -322,7 +324,7 @@ describe('kanevas-premiere-fiche, du besoin', { skip: skipBrowser }, () => {
     const types = ['personnage', 'lieu', 'faction', 'objet', 'evenement', 'quete'] as const;
     const noms = Object.keys(vides);
     for (let i = 0; i < types.length; i++) {
-      await p.getByRole('link', { name: rxExact(noms[i]!) }).click();
+      await (await ouvrirArbre(p)).getByRole('link', { name: rxExact(noms[i]!) }).click();
       await voit(p, vides[noms[i]!]!);
       await creerFiche(p, types[i]!, 'Fiche ' + types[i]);
       await voit(p, 'Cette fiche n\'a pas encore de section.');

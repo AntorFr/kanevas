@@ -18,7 +18,7 @@ async function api(page: Any, method: string, url: string, data?: unknown): Prom
   assert.ok(r.status() < 300, `${method} ${url} -> ${r.status()}`);
   return r.status() === 204 ? null : r.json();
 }
-const barre = (p: Any) => p.getByRole('complementary', { name: 'Barre latérale' });
+const barre = (p: Any) => p.getByRole('complementary', { name: 'Arbre', exact: true });
 async function ouvrirAventures(p: Any): Promise<void> {
   await barre(p).getByRole('link', { name: 'Aventures', exact: true }).click();
   await p.waitForURL(/fiches\/aventures/);

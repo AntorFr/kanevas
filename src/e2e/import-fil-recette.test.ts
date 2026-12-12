@@ -34,7 +34,7 @@ delete process.env.DB_PATH;
 
 const { buildApp } = await import('../app.js');
 const { semerBouchon, JETON_BOUCHON } = await import('../bouchon/depart.js');
-const { attendre, launch, rx, skipBrowser, texte } = await import('./harnais.test.js');
+const { attendre, launch, ouvrirMenuUnivers, rx, skipBrowser, texte } = await import('./harnais.test.js');
 type App = Awaited<ReturnType<typeof buildApp>>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -400,7 +400,7 @@ describe('E-18 Accès par API au navigateur', { skip: skipBrowser }, () => {
     const { ctx, page } = await ouvrirSession(browser, m, 'antor');
     await page.goto(`/univers/${m.essai}`);
     await attendre(page);
-    await page.getByRole('link', { name: 'Accès par API' }).click();
+    await (await ouvrirMenuUnivers(page)).getByRole('link', { name: /^Accès par API/ }).click();
     await page.getByRole('heading', { name: 'Accès par API', level: 1 }).waitFor();
     await ctx.close();
   });

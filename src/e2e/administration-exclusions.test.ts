@@ -7,7 +7,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { attendreServeurPret, withStartupLock } from './harnais.test.js';
+import { ouvrirMenuUnivers, attendreServeurPret, withStartupLock } from './harnais.test.js';
 
 // Complements administration.test.ts (B-6, P-2 step 3, E-5, B-29): the exclusions of the design
 // (the admin never reads content, the entry exists only for the admin) and the states that file
@@ -167,8 +167,9 @@ describe('E-5 Administration : exclusions et états (B-6, B-29)', { skip: raison
       await page.goto(`/univers/${w.lame}`);
       await page.waitForLoadState('networkidle');
       await page.getByRole('heading', { name: "Lame d'Ébène" }).waitFor();
-      await page.getByText('Instance', { exact: true }).waitFor();
-      await page.getByRole('link', { name: 'Administration' }).waitFor();
+      const menu = await ouvrirMenuUnivers(page);
+      await menu.getByText('Pour l’instance', { exact: true }).waitFor();
+      await menu.getByRole('link', { name: 'Administration' }).waitFor();
       await capture(page, 'admin-membre-section-instance');
       await page.getByRole('link', { name: 'Administration' }).click();
       await page.getByText('Choisissez un univers pour voir ses membres.').waitFor();

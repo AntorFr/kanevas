@@ -14,6 +14,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import {
+  ouvrirMenuUnivers,
   type Any,
   ajouterMembre,
   ajouterSection,
@@ -118,16 +119,16 @@ describe('critère de sortie au téléphone', { skip: skipBrowser }, () => {
   test('le thème se règle depuis l’avatar du tiroir : trois choix et « Se déconnecter » tiennent dans l’écran', opts, async () => {
     await tel.goto(urlAldric);
     await attendre(tel);
-    await tel.getByRole('button', { name: rxExact('Menu') }).click();
-    const barre = tel.getByRole('complementary', { name: 'Barre latérale' });
-    await barre.getByRole('button', { name: /antor/i }).click();
-    const choix = tel.getByRole('menuitemradio');
+    const bloc = (await ouvrirMenuUnivers(tel)).locator('.bloc-compte');
+    const choix = bloc.getByRole('group', { name: 'Thème' }).getByRole('button');
     assert.equal(await choix.count(), 3);
     for (const nom of ['Clair', 'Sombre', 'Système']) {
-      const b = await tel.getByRole('menuitemradio', { name: rx(nom) }).boundingBox();
+      await bloc.getByRole('button', { name: rx(nom) }).scrollIntoViewIfNeeded();
+      const b = await bloc.getByRole('button', { name: rx(nom) }).boundingBox();
       assert.ok(b && b.x >= 0 && b.x + b.width <= 390 && b.y >= 0 && b.y + b.height <= 844, `${nom} dans l'écran`);
     }
-    const sortie = await tel.getByRole('menuitem', { name: rx('Se déconnecter') }).boundingBox();
+    await bloc.getByRole('button', { name: rx('Se déconnecter') }).scrollIntoViewIfNeeded();
+    const sortie = await bloc.getByRole('button', { name: rx('Se déconnecter') }).boundingBox();
     assert.ok(sortie && sortie.x >= 0 && sortie.x + sortie.width <= 390 && sortie.y + sortie.height <= 844, '« Se déconnecter » dans l’écran');
   });
 });

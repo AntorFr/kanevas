@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import {
+  ouvrirMenuUnivers,
   type Any,
   ajouterMembre,
   ajouterSection,
@@ -42,7 +43,7 @@ let urlUnivers = '';
 let urlAldric = '';
 
 const attendre = (page: Any) => page.waitForLoadState('networkidle');
-const barre = (page: Any) => page.getByRole('complementary', { name: 'Barre latérale' });
+const barre = (page: Any) => page.getByRole('complementary', { name: 'Arbre', exact: true });
 async function shot(page: Any, nom: string) {
   mkdirSync(SHOTS, { recursive: true });
   await page.screenshot({ path: `${SHOTS}/${nom}.png` });
@@ -85,7 +86,7 @@ describe('le cadre : thème et déconnexion derrière l’avatar seulement', () 
     for (const u of urls) {
       await antor.goto(u);
       await attendre(antor);
-      const t = await barre(antor).innerText();
+      const t = await antor.locator('.entete-documents, #arbre').allInnerTexts().then((x: string[]) => x.join(' '));
       assert.doesNotMatch(t, /Se déconnecter/, u);
       for (const mot of ['Clair', 'Sombre', 'Système']) assert.doesNotMatch(t, new RegExp(`\\b${mot}\\b`), `${u} : ${mot}`);
     }
@@ -95,8 +96,7 @@ describe('le cadre : thème et déconnexion derrière l’avatar seulement', () 
     await antor.emulateMedia({ colorScheme: 'dark' });
     await antor.goto(urlAldric);
     await attendre(antor);
-    await antor.getByRole('button', { name: /Menu du compte|antor/i }).last().click();
-    const menu = antor.getByRole('menu', { name: 'Compte' });
+    const menu = (await ouvrirMenuUnivers(antor)).locator('.bloc-compte');
     await menu.waitFor();
     const n = { name: rx('Clair') };
     await menu.getByRole('radio', n).or(menu.getByRole('menuitemradio', n)).or(menu.getByRole('button', n)).or(menu.getByRole('menuitem', n)).first().click();
