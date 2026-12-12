@@ -26,6 +26,7 @@ import {
   type Espace,
   type EntreeSonSaisie,
   poserSonsDeSection,
+  tableDeFiche,
   utilisationsDeSon,
   type ModificationBibliotheque,
   type FormatAudio,
@@ -380,6 +381,13 @@ export function registerSonsRoutes(app: FastifyInstance) {
       servirFichier(request, reply, ouvrirSon(app.db, act(request), esp(request), cleDe(request))),
     );
   }
+
+  // The table of a sheet, read once (AD-table-1): the GM's, the file itself stays on the ranges route (AD-sons-4).
+  app.get('/api/univers/:id/fiches/:fid/table', async (request) => {
+    const a = acteur(request);
+    const p = request.params as { fid: string; id: string };
+    return tableDeFiche(app.db, a, idDeChemin(p.id), idDeChemin(p.fid));
+  });
 
   monter('/api/univers/:id/sons', '/api/univers/:id', false);
   monter('/api/systemes/:sys/sons', '/api/systemes/:sys', true);

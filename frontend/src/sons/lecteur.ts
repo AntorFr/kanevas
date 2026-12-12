@@ -2,7 +2,7 @@
 // one gain per playing sound, one per type, one general. Memory only: nothing is written in the browser's storage.
 import { useSyncExternalStore } from 'react';
 
-import { decider, type Action, type TypeSon } from './regles';
+import { decider, gainEffectifDb, type Action, type EnCours, type Mode, type TypeSon } from './regles';
 
 /** A file of this size or less is fetched and decoded whole; a larger one is streamed by ranges (AD-sons-4). */
 export const LIMITE_DECODAGE_OCTETS = 8 * 1024 * 1024;
@@ -20,12 +20,18 @@ export interface Entree {
   id: string;
   nom: string;
   type: TypeSon;
+  /** How it plays: the entry's `lecture` when it has one, else the type (B-139). */
+  mode: Mode;
   boucle: boolean;
   statut: Statut;
   /** Kept for « Réessayer ». */
   url: string;
-  /** Playback gain of the sound in dB (null: 0 dB). */
+  /** Playback gain of the entry in dB (null: 0 dB). */
   gain: number | null;
+  /** Gain of the measure in dB (null: unmeasured, 0 dB). */
+  gainMesure: number | null;
+  /** This sound's own volume, 0..1 (E-34), memory only. */
+  volume: number;
 }
 
 export type Volumes = Record<'general' | TypeSon, number>;
@@ -50,12 +56,25 @@ export interface DemandeSon {
   id: string;
   nom: string;
   type: TypeSon;
+  /** `entree.lecture ?? son.type`; the type when absent. */
+  mode?: Mode;
   /** The file, served by ranges (`…/sons/:cle/fichier`). */
   url: string;
   boucle?: boolean;
   /** `gain` of the sound's view, in dB: applied by the sound's own gain node, never shown. */
   gain?: number | null;
+  /** Gain of the measure in dB, added to `gain` (0 while unmeasured). */
+  gainMesure?: number | null;
 }
+
+/** A sound to preload: its key and its file. */
+export interface SonAPrecharger {
+  id: string;
+  url: string;
+}
+
+/** Fetches in flight at once during a preload. */
+export const PRECHARGES_SIMULTANEES = 4;
 
 // The slice of the Web Audio API the player uses: a fake context implements it in tests.
 export interface ParamAudio {
@@ -115,6 +134,9 @@ export interface Dependances {
   apres(fn: () => void, ms: number): void;
 }
 
+/** Stands for the response of a preloaded sound in `demarrer`. */
+const PRECHARGE = { ok: true, status: 200, headers: { get: () => '0' }, arrayBuffer: async () => new ArrayBuffer(0) } as ReponseFichier;
+
 const VOLUMES_DEPART: Volumes = { general: 1, musique: 1, fond: 1, bruitage: 1 };
 
 function dependancesReelles(): Dependances {
@@ -128,6 +150,8 @@ function dependancesReelles(): Dependances {
 
 interface Vivant {
   gain: NoeudGain;
+  /** End of the entry fade (context time), 0 once settled. */
+  finFondu: number;
   /** Stops and releases the source. */
   liberer(): void;
 }
@@ -140,6 +164,10 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
   const parType = new Map<TypeSon, NoeudGain>();
   const vivants = new Map<string, Vivant>();
   const charges = new Map<string, AbortController>();
+  /** What the preload decoded, by sound key (released by `libererPrecharge`; what plays keeps its own buffer). */
+  const precharges = new Map<string, { url: string; buffer: unknown }>();
+  let controlePrecharge = new AbortController();
+  const volumesSon = new Map<string, number>();
   let numeroAvis = 0;
 
   function maj(partiel: Partial<EtatLecteur>) {
@@ -194,17 +222,22 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
     maj({ avis: [...etat.avis.slice(-9), { n: ++numeroAvis, texte }] });
   }
 
-  async function demarrer(son: DemandeSon, boucle: boolean, fondu: number): Promise<void> {
+  async function demarrer(son: DemandeSon, mode: Mode, boucle: boolean, fondu: number): Promise<void> {
     const id = son.id;
     const c = contexte();
-    const entree: Entree = { id, nom: son.nom, type: son.type, boucle, statut: 'chargement', url: son.url, gain: son.gain ?? null };
+    const volume = volumesSon.get(id) ?? 1;
+    const entree: Entree = {
+      id, nom: son.nom, type: son.type, mode, boucle, statut: 'chargement', url: son.url,
+      gain: son.gain ?? null, gainMesure: son.gainMesure ?? null, volume,
+    };
     maj({ entrees: [...retirerEntree(id), entree] });
     const controle = new AbortController();
     charges.set(id, controle);
     const actif = () => charges.get(id) === controle;
+    const deja = precharges.get(id);
     let rep: ReponseFichier;
     try {
-      rep = await deps.chercher(son.url, { signal: controle.signal });
+      rep = deja?.url === son.url ? PRECHARGE : await deps.chercher(son.url, { signal: controle.signal });
     } catch {
       if (actif()) changerEntree(id, { statut: 'interrompue' });
       return;
@@ -222,9 +255,9 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
     }
     const taille = Number(rep.headers.get('content-length'));
     const gain = c.createGain();
-    const cible = facteurDeGain(son.gain);
+    const cible = facteurDeGain(gainEffectifDb(son.gainMesure, son.gain)) * volume;
     gain.gain.value = fondu > 0 ? 0 : cible;
-    gain.connect(parType.get(son.type)!);
+    gain.connect(parType.get(mode)!);
     let liberer: () => void;
     try {
       if (taille > LIMITE_DECODAGE_OCTETS) {
@@ -252,11 +285,11 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
           noeud.disconnect();
           gain.disconnect();
         };
-        vivants.set(id, { gain, liberer });
+        vivants.set(id, { gain, liberer, finFondu: 0 });
         charges.delete(id);
         await el.play();
       } else {
-        const buffer = await c.decodeAudioData(await rep.arrayBuffer());
+        const buffer = rep === PRECHARGE ? deja!.buffer : await c.decodeAudioData(await rep.arrayBuffer());
         if (!actif()) {
           gain.disconnect();
           return;
@@ -278,7 +311,7 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
           source.disconnect();
           gain.disconnect();
         };
-        vivants.set(id, { gain, liberer });
+        vivants.set(id, { gain, liberer, finFondu: 0 });
         charges.delete(id);
         source.start();
       }
@@ -294,11 +327,15 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
       changerEntree(id, { statut: 'interrompue' });
       return;
     }
+    // The volume may have moved while loading: read it now.
+    const cibleFinale = facteurDeGain(gainEffectifDb(son.gainMesure, son.gain)) * (volumesSon.get(id) ?? 1);
     if (fondu > 0) {
       const t = c.currentTime;
       gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(cible, t + fondu);
-    }
+      gain.gain.linearRampToValueAtTime(cibleFinale, t + fondu);
+      const v = vivants.get(id);
+      if (v) v.finFondu = t + fondu;
+    } else gain.gain.value = cibleFinale;
     changerEntree(id, { statut: 'joue' });
     maj({ annonce: `${son.nom} joue` });
   }
@@ -307,13 +344,12 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
     const c = contexte();
     // A stopped-by-error entry is replaced by a fresh start.
     if (etat.entrees.some((e) => e.id === son.id && e.statut === 'interrompue')) arreter(son.id, 0);
-    const types: Record<string, TypeSon> = { [son.id]: son.type };
-    for (const e of etat.entrees) types[e.id] = e.type;
-    const actions: Action[] = decider(types, etat.entrees.map((e) => e.id), { id: son.id, boucle: son.boucle });
+    const enCours: EnCours[] = etat.entrees.map((e) => ({ cle: e.id, mode: e.mode }));
+    const actions: Action[] = decider(enCours, { cle: son.id, mode: son.mode ?? son.type, boucle: son.boucle === true, gainDb: son.gain ?? 0 });
     const departs: Promise<void>[] = [];
     for (const a of actions) {
-      if (a.action === 'arreter') arreter(a.id, a.fondu);
-      else departs.push(demarrer(son, a.boucle, a.fondu));
+      if (a.action === 'arreter') arreter(a.cle, a.fondu);
+      else departs.push(demarrer(son, a.mode, a.boucle, a.fondu));
     }
     if (c.state === 'suspended') {
       try {
@@ -342,7 +378,7 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
       const e = etat.entrees.find((x) => x.id === id && x.statut === 'interrompue');
       if (!e) return undefined;
       arreter(id, 0);
-      await jouer({ id: e.id, nom: e.nom, type: e.type, url: e.url, boucle: e.boucle, gain: e.gain });
+      await jouer({ id: e.id, nom: e.nom, type: e.type, mode: e.mode, url: e.url, boucle: e.boucle, gain: e.gain, gainMesure: e.gainMesure });
     },
     /** The one click that lifts the browser's block. */
     async activer() {
@@ -353,6 +389,54 @@ export function creerLecteur(deps: Dependances = dependancesReelles()) {
         /* stays blocked */
       }
       maj({ bloque: ctx.state === 'suspended' });
+    },
+    /** Preloads the sounds: a file up to the limit is fetched and decoded whole, four at a time; a bigger one is not loaded. */
+    async precharger(sons: readonly SonAPrecharger[]): Promise<void> {
+      const c = contexte();
+      const signal = controlePrecharge.signal;
+      const file = sons.filter((s) => !precharges.has(s.id));
+      const un = async (s: SonAPrecharger) => {
+        try {
+          const rep = await deps.chercher(s.url, { signal });
+          if (!rep.ok || signal.aborted) return;
+          if (Number(rep.headers.get('content-length')) > LIMITE_DECODAGE_OCTETS) {
+            await rep.body?.cancel();
+            return;
+          }
+          const buffer = await c.decodeAudioData(await rep.arrayBuffer());
+          if (!signal.aborted) precharges.set(s.id, { url: s.url, buffer });
+        } catch {
+          /* a failure marks nothing: the click loads it */
+        }
+      };
+      const travailleur = async () => {
+        for (let s = file.shift(); s; s = file.shift()) await un(s);
+      };
+      await Promise.all(Array.from({ length: Math.min(PRECHARGES_SIMULTANEES, file.length) }, travailleur));
+    },
+    /** Drops what the preload decoded; what plays goes on. */
+    libererPrecharge() {
+      controlePrecharge.abort();
+      controlePrecharge = new AbortController();
+      precharges.clear();
+    },
+    /** The volume of one sound (0..1, E-34): its own node only, never the type's nor the general one. */
+    reglerSon(id: string, valeur: number) {
+      const v = Math.min(1, Math.max(0, valeur));
+      volumesSon.set(id, v);
+      const e = etat.entrees.find((x) => x.id === id);
+      if (!e) return;
+      changerEntree(id, { volume: v });
+      const vivant = vivants.get(id);
+      if (!vivant) return;
+      const cible = facteurDeGain(gainEffectifDb(e.gainMesure, e.gain)) * v;
+      const g = vivant.gain.gain;
+      if (ctx && ctx.currentTime < vivant.finFondu) {
+        const t = ctx.currentTime;
+        g.cancelScheduledValues(t);
+        g.linearRampToValueAtTime(cible, vivant.finFondu);
+      }
+      g.value = cible;
     },
     regler(cible: 'general' | TypeSon, valeur: number) {
       const v = Math.min(1, Math.max(0, valeur));
