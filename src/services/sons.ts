@@ -1229,6 +1229,54 @@ export function sonsDeSection(db: Db, acteur: Acteur, sectionId: number): Entree
     .filter((e): e is EntreeSon => e !== null);
 }
 
+export interface EntreeTable {
+  position: number;
+  libelle: string;
+  lecture: Lecture | null;
+  boucle: boolean;
+  gainDb: number;
+  consigne: string;
+  son?: { cle: string; nom: string; type: TypeSon; duree: number | null; octets: number; gainMesure: number };
+  manquant?: { nom: string; description: string; ou: string };
+}
+
+export interface SectionDeTable {
+  id: number;
+  titre: string;
+  entrees: EntreeTable[];
+}
+
+/**
+ * The table of a sheet (AD-table-1): the sections that carry at least one entry, in the order of the sheet, each with
+ * the entries `sonsDeSection` gives (no second reader of `sections_sons`). For a GM outside player mode only; anyone
+ * else, an unknown sheet or a sheet of another universe gets the same `introuvable`. Neither a count of the sections
+ * left out nor a section's source text leaves here.
+ */
+export function tableDeFiche(db: Db, acteur: Acteur, universId: number, ficheId: number): { sections: SectionDeTable[] } {
+  if (exigerRole(db, universId, acteur.compteId) !== 'mj' || acteur.modeJoueur) throw introuvable();
+  if (!db.prepare('SELECT 1 FROM fiches WHERE id = ? AND univers_id = ?').get(ficheId, universId)) throw introuvable();
+  const sections = db.prepare('SELECT id, titre FROM sections WHERE fiche_id = ? ORDER BY ordre, id').all(ficheId) as {
+    id: number;
+    titre: string;
+  }[];
+  const out: SectionDeTable[] = [];
+  for (const sec of sections) {
+    const entrees: EntreeTable[] = sonsDeSection(db, acteur, sec.id).map((e) => {
+      const commun = { position: e.position, libelle: e.libelle, lecture: e.lecture, boucle: e.boucle, gainDb: e.gainDb, consigne: e.consigne };
+      if (e.son) {
+        const v = lireSon(db, acteur, universId, e.son.cle);
+        return {
+          ...commun,
+          son: { cle: v.cle, nom: v.nom, type: v.type, duree: v.duree, octets: v.taille, gainMesure: v.gain ?? 0 },
+        };
+      }
+      return { ...commun, manquant: { nom: e.manquant!.nom, description: e.manquant!.description, ou: e.manquant!.ou } };
+    });
+    if (entrees.length > 0) out.push({ id: sec.id, titre: sec.titre, entrees });
+  }
+  return { sections: out };
+}
+
 /** Sections of this universe, read by the caller, whose entries he sees as this sound (a missing one included for a GM). */
 function utilisationsLues(db: Db, acteur: Acteur, universId: number, sonId: number): UtilisationSon[] {
   const role = exigerRole(db, universId, acteur.compteId);
