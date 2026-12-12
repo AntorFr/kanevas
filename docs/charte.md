@@ -537,6 +537,7 @@ instead of an image.
 - V: a 4/3 frame in the panel (`--bord`, radius `--rayon-champ`), the image `role="img"` with `aria-label` « Illustration de <nom>, <type> »; blurred low-resolution version first (never a flat disc), the sharp one in a 160 ms (`--duree`) fade; unavailable: the blurred version stays with « Illustration indisponible. » and « Réessayer » below (`Alerte` with action).
 - *Reduced size* (`.cs-illustration.reduite`, 96 px wide, same 4/3 frame, blur then sharp): the live thumbnail of the « Modifier » form; its `role="img"` label is unchanged.
 - C: loading blocks nothing; click or Enter on it opens `Fenetre` in its **image** variant (`image`) (the window sized to the image, zoom buttons, Esc closes, focus returns to « Voir l'illustration »).
+- *Formation variant* (`IllustrationFormation`, `kanevas-carte-rendu-zones-illustrations`, B-119, P-27; no new token): the same `.cs-illustration` frame (4/3, `--ciel` ground), `role="img"`, label « Illustration de <nom>, ceinture | nébuleuse | anomalie »; an `svg` painted by the browser from a pure list of primitives seeded by the formation's `cle` (grains, translucent layers, stars, ring, disc). The veil and lens colours are the zone's data, not tokens. No loading, no failure, no animation, not a target (click: nothing).
 
 **Loading state.** V: `--squelette` skeletons shaped like the sheet (type, title,
 rule, two sections). C: `role="status"`, « Chargement de la fiche… » read and written below.

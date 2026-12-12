@@ -21,7 +21,7 @@ type Etat =
  * answer and no code of the tool is requested — then the lazy `import()` of its component.
  */
 export function OutilEcran() {
-  const { id, module, outil, cible } = useParams();
+  const { id, module, outil, cible, astre } = useParams();
   // The address itself restarts the read: a system's inside shares `cible` with its galaxy (E-23).
   const { pathname } = useLocation();
   const cle = `${module}/${outil}`;
@@ -65,7 +65,7 @@ export function OutilEcran() {
   if (etat.k === 'mode-joueur') return <CarteCachee />;
   if (etat.k === 'erreur') return <ErreurChargement page texte="Impossible de charger l’outil." onReessayer={() => setEssai((n) => n + 1)} />;
   if (etat.k === 'chargement') return <Chargement texte="Chargement de l'outil…" />;
-  return <etat.Composant universId={universNum} description={etat.description} cible={cible} prealable={etat.prealable} suffixeMode={etat.suffixe} />;
+  return <etat.Composant universId={universNum} description={etat.description} cible={cible} astre={astre} prealable={etat.prealable} suffixeMode={etat.suffixe} />;
 }
 
 /** Player mode on a map the players cannot see (E-11's notice, shared). */
