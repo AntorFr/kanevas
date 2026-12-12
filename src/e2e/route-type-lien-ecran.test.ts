@@ -74,8 +74,8 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
   }, { timeout: 120000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
-  for (const largeur of [1280, 390]) {
-    it(`${largeur} px : Antor trace Havre — Vael en « Pirate » ; étiquette sur la carte, « Type : Pirate » dans le panneau ; Léa la voit publique, plus rien privée`, async () => {
+  // the titles are literal (the replay names a test by them): one scenario, played at the two widths
+  const scenario1 = async (largeur: number) => {
       // each width on its own route: the pair is unique, so the first one is removed before the second pass
       const nom = `Havre ${largeur}`;
       await nouveauSysteme(nom, largeur === 1280 ? 3 : 4, largeur === 1280 ? 2 : 1);
@@ -138,8 +138,9 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
       const r = await page.request.fetch(`${base}/routes/${rid}?version=${(await (await page.request.get(`${base}/blocs?de=-2,-2&a=9,9`)).json()).routes.find((x: Any) => x.id === rid).version}`, { method: 'DELETE' });
       assert.equal(r.status(), 204);
       await ctx.close();
-    });
-  }
+  };
+  it('1280 px : Antor trace Havre — Vael en « Pirate » ; étiquette sur la carte, « Type : Pirate » dans le panneau ; Léa la voit publique, plus rien privée', () => scenario1(1280));
+  it('390 px : Antor trace Havre — Vael en « Pirate » ; étiquette sur la carte, « Type : Pirate » dans le panneau ; Léa la voit publique, plus rien privée', () => scenario1(390));
 
   it('formulaire : 41 caractères arrêtés dans le champ, rien envoyé ; champ blanc = aucun type', async () => {
     await nouveauSysteme('Havre bis', 2, 3);
@@ -166,8 +167,8 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
     await ctx.close();
   });
 
-  for (const largeur of [1280, 390]) {
-    it(`${largeur} px : étiquette d’un type long sur une route oblique : infobulle du type complet, jamais traversée, un clic la sélectionne`, async () => {
+  // the titles are literal (the replay names a test by them): one scenario, played at the two widths
+  const scenario2 = async (largeur: number) => {
       const nom = `Oblique ${largeur}`;
       const long = 'Convoi de contrebandiers armés du Rift'.slice(0, 40);
       await nouveauSysteme(nom, largeur === 1280 ? -1 : 0, largeur === 1280 ? 4 : 5);
@@ -220,6 +221,7 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
       const v = (await (await page.request.get(`${base}/blocs?de=-2,-2&a=9,9`)).json()).routes.find((x: Any) => x.id === rid).version;
       assert.equal((await page.request.fetch(`${base}/routes/${rid}?version=${v}`, { method: 'DELETE' })).status(), 204);
       await ctx.close();
-    });
-  }
+  };
+  it('1280 px : étiquette d’un type long sur une route oblique : infobulle du type complet, jamais traversée, un clic la sélectionne', () => scenario2(1280));
+  it('390 px : étiquette d’un type long sur une route oblique : infobulle du type complet, jamais traversée, un clic la sélectionne', () => scenario2(390));
 });
