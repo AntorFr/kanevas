@@ -4,6 +4,7 @@ import { lire, useConnexionPerdue } from '../../../api';
 import { chargerModule } from '../../../wasm/charger';
 import { Alerte, Bouton, useToasts } from '../../../ui';
 import { ColonneZoom, CommandesCarte } from '../../../ui/commandes-carte';
+import { LigneEtatCarte } from '../../../ui/ligne-etat-carte';
 import { hauteurPage } from '../../../ui/plein-ecran';
 import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser';
@@ -136,6 +137,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   const plein = usePleinEcran();
   const [hauteur, setHauteur] = useState<number | undefined>(undefined);
   const [relance, setRelance] = useState(0);
+  /** The body under the mouse (AD-modes-2): view state, read from the places already held. */
+  const [survolCorps, setSurvolCorps] = useState<string | null>(null);
   const toile = useRef<HTMLCanvasElement>(null);
   // The starfield has a canvas of its own under the overlay: the map's pixels (a comet's tail read by a test) stay those of the bodies.
   const fondRef = useRef<HTMLCanvasElement>(null);
@@ -267,6 +270,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     etatPrecedent.current = plein.etat;
   }, [plein.etat]);
   // Radius and sprite side in screen pixels: from the fit only, so a body keeps its size at every zoom (AD-echelle-1).
+  const astreSurvole = survolCorps ? dispo?.corps.find((c) => c.cle === survolCorps)?.astre : undefined;
   const dims = useMemo(() => (dispo ? dimensionsCorps(dispo.corps, ajuste) : new Map<string, { rayon: number; cote: number }>()), [dispo, ajuste]);
   const dimDe = (cle: string) => dims.get(cle) ?? { rayon: RAYON_MIN_PX, cote: 2 * RAYON_MIN_PX };
   const cx = taille.w / 2 + vue.dx;
@@ -819,7 +823,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
             </svg>
             {dispo.corps.map((c) => (
               <BoutonCorps key={c.cle} c={c} rayon={dimDe(c.cle).rayon} ecran={ecran} choisi={c.cle === selection} onChoisir={() => onSelection(c.cle)}
-                glissable={mj && !perdue && deplacable(c.astre)} />
+                glissable={mj && !perdue && deplacable(c.astre)}
+                onSurvol={(sur) => setSurvolCorps((v) => (sur ? c.cle : v === c.cle ? null : v))} />
             ))}
             {dispo.corps.filter((c) => enEnvoi.has(c.cle)).map((c) => {
               const [x, y] = ecran(c.x, c.y);
@@ -879,6 +884,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         basGauche={(
           <div className="cs-bas-pile">
             {barreBas}
+            <LigneEtatCarte survol={astreSurvole ? (astreSurvole.nom ? `${placeAstre(astreSurvole)} · ${astreSurvole.nom}` : placeAstre(astreSurvole)) : null} />
           </div>
         )}
         bas={echecGeste ? (
@@ -894,8 +900,10 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   );
 }
 
-function BoutonCorps({ c, rayon, ecran, choisi, onChoisir, glissable }: {
+function BoutonCorps({ c, rayon, ecran, choisi, onChoisir, glissable, onSurvol }: {
   c: CorpsPlace; rayon: number; ecran: (x: number, y: number) => [number, number]; choisi: boolean; onChoisir: () => void; glissable: boolean;
+  /** The mouse (never a finger) is over the body or left it. */
+  onSurvol: (sur: boolean) => void;
 }) {
   const [x, y] = ecran(c.x, c.y);
   const d = Math.max(22, rayon * 2);
@@ -908,6 +916,8 @@ function BoutonCorps({ c, rayon, ecran, choisi, onChoisir, glissable }: {
       aria-label={`${nomAstre(c.astre)}, ${typeAstre(c.astre)}, ${placeAstre(c.astre)}`}
       style={{ left: x, top: y, width: d, height: d }}
       onClick={onChoisir}
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') onSurvol(true); }}
+      onPointerLeave={() => onSurvol(false)}
     />
   );
 }

@@ -494,3 +494,8 @@ body.plein-fenetre .conteneur-carte { position: fixed; inset: 0; z-index: 45; wi
 /* Aperçu d'étoile (apercu-etoile.tsx) */
 .apercu-etoile { flex: none; display: block; border-radius: var(--rayon-champ); background: var(--surface-2); }
 .apercu-etoile circle { fill: var(--surface-3); stroke: var(--texte-3); stroke-width: 1; vector-effect: non-scaling-stroke; }
+
+/* Status line of a map (ligne-etat-carte.tsx, AD-modes-2): text only, bottom left. */
+.ligne-etat-carte { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); pointer-events: none; }
+.ligne-etat-carte p { margin: 0; padding: var(--e-1) var(--e-3); font-size: var(--t-12); color: var(--texte-2); background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--bord); border-radius: var(--rayon-pastille); }
+.ligne-etat-carte p:empty { display: none; }

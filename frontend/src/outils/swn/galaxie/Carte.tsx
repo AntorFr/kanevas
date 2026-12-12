@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { Bouton } from '../../../ui';
 import { ColonneZoom, CommandesCarte } from '../../../ui/commandes-carte';
+import { LigneEtatCarte, texteSurvolCase } from '../../../ui/ligne-etat-carte';
 import { hauteurPage } from '../../../ui/plein-ecran';
 import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { EtatVide } from '../../../ui/etats';
@@ -113,6 +114,8 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const [relance, setRelance] = useState(0);
   const [survol, setSurvol] = useState<{ cle: string; x: number; y: number } | null>(null);
   const [legende, setLegende] = useState(false);
+  /** The hexagon under the mouse (never a finger, AD-modes-2): view state only, read from what the map already holds. */
+  const [caseSurvol, setCaseSurvol] = useState<Hex | null>(null);
   const enVol = useRef(new Set<string>());
   const revVue = useRef(rev);
   // A write happened: everything loaded is stale. Requests still in flight are marked so their answer is dropped.
@@ -366,6 +369,12 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     }
     if (g.bouge) setVueUtilisateur((v) => ({ ...v, vx: v.vx - (p.x - avant.x) / v.s, vy: v.vy - (p.y - avant.y) / v.s }));
   }
+  function survolCase(e: React.PointerEvent) {
+    if (e.pointerType !== 'mouse') return;
+    const u = versUnite(position(e), vueRef.current);
+    const h = versHex(u.x, u.y);
+    setCaseSurvol((c) => (c && c.q === h.q && c.r === h.r ? c : h));
+  }
   function haut(e: React.PointerEvent) {
     pointeurs.current.delete(e.pointerId);
     if (pointeurs.current.size === 1) {
@@ -452,6 +461,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const rayon = (t: number) => rayonEtoile(t);
   const dist = (q: number, r: number) => (mesure ? distanceHex({ q, r }, mesure) : null);
   const survole = survol ? donnees.systemes.get(survol.cle) : undefined;
+  const nomSurCase = caseSurvol ? [...donnees.systemes.values()].find((x) => x.q === caseSurvol.q && x.r === caseSurvol.r)?.nom : undefined;
   const manquants: { bx: number; by: number }[] = [];
   for (let by = visibles.by0; by <= visibles.by1; by++) for (let bx = visibles.bx0; bx <= visibles.bx1; bx++) {
     if (!donnees.blocs.has(cleBloc(bx, by))) manquants.push({ bx, by });
@@ -522,7 +532,8 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         role="img"
         aria-label="Carte de la galaxie"
         onPointerDown={bas}
-        onPointerMove={deplace}
+        onPointerMove={(e) => { survolCase(e); deplace(e); }}
+        onPointerLeave={() => setCaseSurvol(null)}
         onPointerUp={haut}
         onDoubleClick={doubleClic}
         onPointerCancel={haut}
@@ -563,7 +574,11 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
             </g>
           );
         })}
-        {avecRoutes && [...donnees.routes.values()].map((r) => {
+        {caseSurvol && (() => {
+          const c = px(caseSurvol.q, caseSurvol.r);
+          return <path className="gx-case-survol" d={hexPath(c.x, c.y)} aria-hidden="true" data-case={`${caseSurvol.q},${caseSurvol.r}`} />;
+        })()}
+        {avecRoutes && [...donnees.routes.values()].filter((r) => selection?.k !== 'systeme' || r.depuis.cle === selection.cle || r.vers.cle === selection.cle).map((r) => {
           const a = px(r.depuis.q, r.depuis.r);
           const b = px(r.vers.q, r.vers.r);
           const prive = r.publique === false;
@@ -683,6 +698,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
           />
         )}
         basGauche={(
+          <div className="gx-bas-gauche">
           <div className="gx-legende-zone">
             <Bouton className="gx-legende-bouton" aria-expanded={legende} onClick={() => setLegende((o) => !o)}>Légende</Bouton>
             <ul className={`gx-legende${legende ? ' ouverte' : ''}`} aria-label="Légende">
@@ -694,6 +710,8 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
               <li><span className="gx-p zone" />Zone</li>
               {[...classes].map(([lettre, c]) => <li key={lettre}><span className="gx-p" style={{ background: c }} />Étoile {lettre}</li>)}
             </ul>
+          </div>
+          <LigneEtatCarte survol={caseSurvol ? texteSurvolCase(caseSurvol.q, caseSurvol.r, nomSurCase) : null} />
           </div>
         )}
       />

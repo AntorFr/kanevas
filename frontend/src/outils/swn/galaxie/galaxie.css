@@ -315,3 +315,7 @@
 .gx-barre-zone { position: relative; }
 .gx-autre-systeme { position: absolute; left: 0; bottom: 100%; z-index: 7; width: min(320px, 100%); padding: var(--e-3); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-panneau); }
 .gx-autre-systeme .gx-bloc { margin: 0; padding: 0; border: 0; background: transparent; }
+
+/* Hover of E-21 (AD-modes-2): the lit hexagon and the bottom-left stack (legend above the status line). */
+.gx-case-survol { fill: var(--accent-fond); stroke: var(--accent); stroke-width: 1.5; pointer-events: none; }
+.gx-bas-gauche { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); }
