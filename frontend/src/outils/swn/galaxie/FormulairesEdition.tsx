@@ -82,7 +82,7 @@ export function useEnvoi(onFermer: () => void, lecteur: (e: unknown) => EchecEdi
     setEchec(undefined);
     try {
       const r = await avecAncrage(geste);
-      if (r) { toast(typeof ok === 'string' ? ok : ok(r)); apres(r); }
+      if (r) { const texte = typeof ok === 'string' ? ok : ok(r); if (texte !== '') toast(texte); apres(r); }
     } catch (e) {
       const f = lecteur(e);
       if (f.sorte === 'refus') { toast(f.message); onFermer(); return; }
@@ -243,7 +243,8 @@ export function FormulaireDeplacer({ astre, onFermer }: { astre: AstreSysteme; o
   const nom = nomAstre(astre);
   const enregistrer = () => void envoi.envoyer(
     (jeton) => modifierAstreSysteme(adresse, astre.cle, { ...jeton, version: astre.version ?? 1, ...p.corps() }),
-    (i) => { adopter(i); noterDeplacement(astre.cle, 'astre', { orbite: astre.orbite, heure: astre.heure }, i); onFermer(); }, `${nom} déplacé.`,
+    (i) => { adopter(i); noterDeplacement(astre.cle, 'astre', { orbite: astre.orbite, heure: astre.heure }, i); onFermer(); }, '', // the status line of the map says « <nom> déplacé. » with its undo (AD-modes-4)
+
   );
   return (
     <CadreForm titre={`Déplacer ${nom}`} ouvreur="deplacer" envoi={envoi} pret={p.pret} onEnvoyer={enregistrer} onFermer={onFermer}>

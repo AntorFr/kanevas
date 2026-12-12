@@ -631,7 +631,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       const r = await ed.avecAncrage((jeton) => modifierAstreSysteme(ed.place, cle, {
         ...jeton, version: astre.version ?? 1, ...(lune ? { heure: place.heure } : { orbite: place.orbite ?? 0, heure: place.heure }),
       }));
-      if (r) { ed.noterDeplacement(cle, 'astre', { orbite: astre.orbite, heure: astre.heure }, r); toast(`${nomAstre(astre)} déplacé.`); }
+      if (r) { ed.noterDeplacement(cle, 'astre', { orbite: astre.orbite, heure: astre.heure }, r); }
     } catch (e) {
       const f = lireEchecEdition(e);
       if (f.sorte === 'refus') toast(f.message); else setEchecGeste(f);

@@ -488,6 +488,8 @@ body.plein-fenetre .conteneur-carte { position: fixed; inset: 0; z-index: 45; wi
 .ligne-etat-carte { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); pointer-events: none; }
 .ligne-etat-carte p { margin: 0; padding: var(--e-1) var(--e-3); font-size: var(--t-12); color: var(--texte-2); background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-pastille); }
 .ligne-etat-carte p:empty { display: none; }
+/* The undo notice of a move (AD-modes-4) lives in the line: it takes the pointer back and reads on the map's own surface. */
+.ligne-etat-carte .bandeau-annulable { pointer-events: auto; background: var(--surface); border-color: var(--bord); max-width: min(100%, 420px); }
 
 /* ---------- BandeauAnnulable (charte § 4, « Reversible notice ») ---------- */
 .bandeau-annulable { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-3); padding: var(--e-2) var(--e-3);
