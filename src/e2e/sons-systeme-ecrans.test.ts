@@ -119,10 +119,32 @@ test('MJ de l’univers rattaché : voit le son avec « Système » et « MJ seu
   const panneau = mira.locator('section, div').filter({ has: mira.getByRole('heading', { name: rxExact('Partie du système') }) }).last();
   await panneau.getByRole('heading', { name: rxExact('Partie du système') }).waitFor();
   await mira.getByText('Seuls les MJ du système la modifient.').waitFor();
+  // Maquette e15: the help line comes before the values, and a closed sound reads « Non (MJ seul) ».
+  const ordre = await panneau.evaluate((el: Element) => {
+    const note = [...el.querySelectorAll('p')].find((p) => p.textContent?.includes('Seuls les MJ du système'));
+    const dl = el.querySelector('dl');
+    return !!note && !!dl && !!(note.compareDocumentPosition(dl) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  assert.ok(ordre, 'la ligne d’aide précède les valeurs');
+  assert.ok((await panneau.innerText()).includes('Non (MJ seul)'));
   assert.equal(await panneau.locator('input, textarea, select, button, [role=switch]').count(), 0, 'aucun contrôle, même désactivé');
   assert.equal(await mira.getByRole('button', { name: rx('Retirer') }).count(), 0);
   assert.equal(await mira.getByRole('switch', { name: rx('Ouvert aux joueurs') }).count(), 0);
   await mira.screenshot({ path: '/tmp/sons-systeme-e32-univers.png' });
+  // 390 px: the title folds instead of being cut.
+  await mira.setViewportSize({ width: 390, height: 800 });
+  try {
+    await mira.goto(`/univers/${umira}/sons`);
+    await mira.getByRole('link', { name: rxExact('Orage lointain') }).click();
+    const h1 = mira.getByRole('heading', { name: 'Orage lointain', level: 1 });
+    await h1.waitFor();
+    const tronque = await h1.evaluate((el: HTMLElement) => el.scrollWidth > el.clientWidth + 1);
+    assert.equal(tronque, false, 'titre non coupé');
+    assert.equal(await mira.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+    await mira.screenshot({ path: '/tmp/sons-systeme-e32-390.png' });
+  } finally {
+    await mira.setViewportSize({ width: 1280, height: 800 });
+  }
 });
 
 test('joueur de l’univers rattaché : le son fermé n’est pas dans sa liste ; membre non MJ du système : ni entrée « Sons » ni page', opts, async () => {
