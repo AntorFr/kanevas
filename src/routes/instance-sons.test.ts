@@ -142,15 +142,24 @@ for (const prefixe of PREFIXES) {
     }
     assert.equal(nb(), avant, 'rien effacé');
     assert.equal((await req('GET', '/purge?apres=nimportequoi')).statusCode, 400);
-    const r = await req('POST', '/purge', { ids: [ids[0], ids[1], 'son:999999'] });
+    // A well-formed id with no sound nor file of that number is invalid, even beside valid orphans: nothing is erased.
+    const inconnu = await req('POST', '/purge', { ids: [ids[0], ids[1], 'son:999999'] });
+    assert.equal(inconnu.statusCode, 400, inconnu.body);
+    assert.equal(inconnu.json().code, 'id_inconnu');
+    assert.equal(nb(), avant, 'rien effacé');
+    // A sound put back in a library between the list and the send is « absent » and stays.
+    m.app.db.prepare("INSERT INTO sons_bibliotheques (son_id, univers_id, visibilite, ajoute_le) VALUES (?, ?, 'joueurs', '2026-01-01')").run(m.idDe(s[2].cle), m.univ.id);
+    const r = await req('POST', '/purge', { ids: [ids[0], ids[1], ids[2]] });
     assert.equal(r.statusCode, 200, r.body);
-    assert.deepEqual(r.json(), { effaces: [ids[0], ids[1]], absents: ['son:999999'], echecs: [] });
+    assert.deepEqual(r.json(), { effaces: [ids[0], ids[1]], absents: [ids[2]], echecs: [] });
     const reste = (await req('GET', '/purge')).json().lignes as Any[];
-    assert.ok(reste.some((l) => l.id === ids[2]));
+    assert.ok(!reste.some((l) => l.id === ids[2]), 'back in a library: no longer listed, still in the table');
     assert.ok(!reste.some((l) => l.id === ids[0]));
     assert.equal(nb(), avant - 2);
-    // A second replay: both are now absent.
-    assert.deepEqual((await req('POST', '/purge', { ids: [ids[0]] })).json(), { effaces: [], absents: [ids[0]], echecs: [] });
+    // A replay of an erased id: no row any more, so unknown, so invalid (no tombstone).
+    const rejeu = await req('POST', '/purge', { ids: [ids[0]] });
+    assert.equal(rejeu.statusCode, 400);
+    assert.equal(rejeu.json().code, 'id_inconnu');
   });
 }
 
