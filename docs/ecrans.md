@@ -5939,6 +5939,52 @@ Every reader of a character's journal sees all its lines with their author as wr
 
 *Design system (verdict of the guardian, conception of `kanevas-personnages-socle`).* Existing, nothing to create: the object frame's top bar, `Avatar`, `Pastille` (neutral: amber means « GM only » and is never used here), `Panneau`, `Onglets` (active tab in `?onglet=`), `Alerte` (warning) for the stale line, `ChargementListe` / `EtatVide` / `Chargement` / `ErreurChargement` / `PageIntrouvable`, `LigneHistorique` / `ListeHistorique` with `Comparaison` for the journal (variant: no sheet link, the gesture's label as plain text, no « Restaurer »). Variants to write into the existing specs: `Avatar` sizes `moyen` (40 px, list) and `grand` (56 px, header); `Onglets` scrolling sideways on a tablet with the active tab kept visible; `LigneHistorique` for a character. Three **new** components, each with the spec the guardian gave: `CaseValeur` (`ui/case-valeur.tsx`: a framed value, variants `attribut`, `simple`, `sante`; a `role="group"` with its `aria-label` in reading, the hint in `title` and `aria-describedby`), `LigneValeur` (`ui/ligne-valeur.tsx`: a 44 px row in a `<ul>`, name, « why » in `--texte-3` to measure at 4.5:1, value or neutral `Pastille` on the right, a « grisée » variant with its reason in words, name above value under 760 px) and `AideDepliable` (`ui/aide-depliable.tsx`: a 24 px minimum « ? » button with `aria-expanded` / `aria-controls`, accessible name « Aide : <name> », text unfolded in line and rendered by `rendreMarkdown`, no hover, `prefers-reduced-motion` honoured). Block titles take `Panneau`'s title, not the maquette's uppercase spaced titles. No token is created. To note for `monter`: the maquette puts the value before a level-up in `--mj` (amber); a player sees it, so another means is needed (`--accent-texte` on `--accent-fond`). `.sdlc.yaml` has no `design_system` key: to declare (`docs/charte.md`, `frontend/src/ui/`, `frontend/src/ui/tokens.css`).
 
+### E-45 in play — what the slice `kanevas-personnages-jouer` builds
+
+The slice adds to the reading page of `kanevas-personnages-socle` the **controls of play** and the **« Derniers jets »** panel, on the same maquette `docs/maquettes/e45-fiche-personnage.html` (the document wins on every difference). Everything else of E-45 stays as the reading slice left it (no level-up banner, no « Acheter », no « ⋯ », no GM's menu: their slices). Decisions: AD-personnages-jouer-1 to 7.
+
+| Part | In play |
+|---|---|
+| Skills (« Fiche ») | the skill's **name** is a button (no dice icon, choice 12): it opens the **roll dialog** — the six attributes as `Segments` (the skill's `attribut` preselected when the catalogue gives one, else none, and « Lancer » waits for a choice), the talents' options that depend on the situation as `Interrupteur`s (« Hacker : pour pirater un système »), the ones always applied written under them (« Spécialiste 1 : 3d6, les 2 meilleurs »), « Lancer » and « Annuler »; the result goes to « Derniers jets » and the dialog closes |
+| Saves, initiative | the box of a save, the initiative's box: tapping rolls at once (no dialog) |
+| Weapons | the weapon's name: attack then damage at once, and the « si c'est raté » reminders that apply, in the same entry |
+| « Derniers jets » | a folding panel at the bottom right, common to every tab (`PanneauJets`), closed by default with the count of rolls of the page; each entry: what was rolled, every die (kept ones marked), the bonuses by name, the total; « Réussi si le total atteint la difficulté annoncée par le MJ. » under a skill test; « Réussi » / « Raté » and « naturel » for a save; « Raté ? Relancer (Expert, une fois par scène) » under a skill test of a character whose class carries the code, never under an entry already « relancé »; 20 entries at most, newest first; empty after a reload: « Aucun jet pour l'instant. » |
+| Health | hit points and system strain: the box takes a typed value (sent on Enter or on leaving it), − / + under it (44 px), « sur 24 » recalls the maximum; at 0 hit points the red line « 0 PV : hors de combat » with its « ? » (`AideDepliable`) |
+| Effort | one token per point (full dark = for the day, light = for the scene, empty = free), each token a 44 px button with its name (« Point d'Effort 2 : engagé pour la scène »); « + scène », « + jour » (absent when no point is free), « Fin de scène » (shown when a point is committed for the scene), « Après une nuit » (shown when a point is committed) |
+| Charges (« Fiche » frame and « Équipement ») | per object with charges: its tokens (full = available, empty = used; tap a full one = use, an empty one = give back), « 6 / 8 », « utiliser » (absent at 0), « recharger » (absent when full) |
+| Journal | the lines `jeu` worded (AD-personnages-jouer-6), with before → after for what changed |
+
+*Roles in play.* The **linked player** and **the GM outside Player mode** (`droits.jouer`) have every control above; a **GM in Player mode** has them on the characters linked to his account only (the others are absent, as in reading). **Rolls** need no right beyond reading (they write nothing): every reader of the page rolls. Nobody else reaches the page (« Page introuvable. »). A control of play is never shown greyed to whom has not the right: without `droits.jouer` the values stay text, as in reading.
+
+*States of play* (E-45's table holds; these are the slice's own):
+
+| State | Text and behaviour |
+|---|---|
+| saving | the new value shows at once; nothing else (no spinner per tap); the gestures go one at a time |
+| conflict | the values go back to the last saved state; `Alerte` (warning) at the top of the page « Cette fiche a changé » + « Recharger » (reloads the view, the panel of rolls kept); the controls of play stay |
+| refusal | the values go back; `Alerte` « Vous ne pouvez pas modifier ce personnage. »; the controls of play disappear; the page stays as read |
+| offline | the values go back to the last saved state; `Alerte` « Connexion perdue — rien n'a été enregistré. » + « Réessayer » (sends the last gesture again, at the tap only); nothing is sent later on its own |
+| invalid | a typed value that is not a whole number, or out of `0..max`: the box goes back to the saved value and says « Entre 0 et 24. » under it; nothing sent |
+| roll dialog without attribute | « Lancer » disabled, « Choisissez une caractéristique. » under the attributes |
+| no rolls yet | « Aucun jet pour l'instant. » in the opened panel |
+| no Effort | a character without Effort (not psychic): no Effort block, as in reading |
+| long content | 20 rolls in the panel: it scrolls inside itself, the sheet does not move; 40 objects with charges: one row each, nothing cut at 834 px |
+
+*Tablet first* (B-189): every control of play is a 44 px target on a coarse pointer; the roll dialog is a `BoiteDialogue` that fits 834 × 1112 without scrolling the page; nothing depends on hover (the rules behind a tooltip in the prototype are a « ? »); dark and light themes.
+
+*Criteria* (seed of « Éneria d'essai »; the effects are proven at the route first):
+- Given Léa on Marta's « Fiche », when she taps « Pilotage », picks an attribute and « Lancer », then the entry heads « Derniers jets » with the dice, the kept ones, the bonuses and the total, and **no request** leaves the page during the roll; reloaded, the panel reads « Aucun jet pour l'instant. ».
+- Given a save's box, the initiative's box or a weapon's name, when she taps it, then it rolls at once, the weapon with its damage in the same entry.
+- Given a skill test of a character whose class carries `relance_competence`, then « Raté ? Relancer (Expert, une fois par scène) » shows under it, and not under the « relancé » entry it adds.
+- Given Léa types 18 in the hit points' box and leaves it, then 18 stays after a reload and « Journal » shows « Points de vie changés » with 24 → 18 (figures of the seed written by hand in the test).
+- Given « + scène » then « Fin de scène », then the token goes light then empty, each a journal line « Effort changé ».
+- Given a full charge token tapped, then « 7 / 8 » shows, kept after a reload; « recharger » brings back « 8 / 8 ».
+- Given 0 hit points, then the red line shows and its « ? » unfolds the rule in line.
+- Given the sheet changed meanwhile (the test writes the state of play by the route with the same `version_jeu`), when Léa taps « + », then the value goes back and « Cette fiche a changé » + « Recharger » shows.
+- Given Léa unlinked from Marta meanwhile (by the service in the test), when she taps « + », then the value goes back, « Vous ne pouvez pas modifier ce personnage. » shows and the − / + disappear.
+- Given the connection lost while she types 6 hit points, then the box goes back to the last saved value, « Connexion perdue — rien n'a été enregistré. » shows with « Réessayer », and nothing is sent later on its own.
+- Given Mira (GM) on Orlan Pike (« sans joueur »), then she has every control of play; given Mira in Player mode, Orlan is absent from her list.
+
 ### E-46 — Character creation
 
 **E-45's page in creation mode** (choice 19: the creation happens in the sheet): the header (« Nouveau personnage » until a name is given), the **bar of steps** in place of the level-up banner — Attributes, Background (« Historique »), Class, Talents, Finishing, each ticked when the module has no error left for it —, and a **« Création »** tab, first and open, beside the sheet's own tabs (« Fiche », « Talents et classe », « Pouvoirs psy » once there is a power, « Équipement », « Journal »), which **fill live**. The « Création » tab shows the current step's choices as cards or buttons, **only what is allowed**, and « Pour finir cette étape », which says in one line per item what is missing. « Créer » (active once every step is ticked) makes the character — linked to the account that creates it; a GM chooses in « Qui joue ce personnage ? » a member of the universe or « Personne » — and opens E-45; **no sheet of the base is created** (B-175). Every member may create, as many characters as he wants (R-3). A creation left half-way is kept as the account's **draft**, resumed from « Nouveau personnage » or dropped by « Abandonner le brouillon » (confirmed); each of its writes is a line of the journal (its « Journal » tab: the draft's lines, for its account; the GM reads them in E-24, never the draft itself, B-192). The rolls of the creation follow B-196: « Lancer pour moi » once for the player, the dice fields editable, « Relancer » for the GM.
