@@ -4793,11 +4793,12 @@ Objects: a **galaxy** (E-21) holds **systems**; a system holds **bodies** (star,
 #### Deep link (`kanevas-carte-rendu-liens-profonds`, B-119, P-29 « Share a place »)
 
 - Address: `/univers/:id/outils/swn/galaxie/:gid/interieur/<q>/<r>/astre/<cle>`, a second path of the E-23 screen (a file of `ecrans/` of its own, no router edited, AD-16); the screen hands the `cle` to the system page, which selects that body and opens its panel on arrival.
+- The copied address carries the numeric universe id (`/univers/5/…`); the server redirects it to the readable form of the universe (`/univers/<name>/…`, AD-146), so the address bar after opening differs from the copied one: the same page.
 - « Copier l'adresse » sits in the panel of a body (a small `Bouton` with the `Copy` icon, no new component) and copies the address above with the **origin of the page**, never the player mode (`?mode=joueur` is not in it); the confirmation is the toast « Adresse copiée. » (charte, Feedback), and where the browser refuses the clipboard the address is shown in the panel in a `ValeurCopiable` to copy by hand (no toast: a failure is never a toast).
 - Unknown `cle` in a readable system, hidden or unknown system, no role: the same « Page introuvable. » as an unknown id, same bytes (the page of `ui/PageIntrouvable`); no body has a secret of its own, so a body is unreadable only when its system is.
 - A body chosen on the map does not rewrite the address (only the copied link carries it); the back button leaves the system as before.
 - Wording: the gesture is « Copier l'adresse » everywhere (the mockup `e23-rendu.html` shows it so); the English « Copy the address » elsewhere in this file names the same gesture.
-- Roles: « Copier l'adresse » is offered to whoever reads the panel — Player, GM, GM in Player mode (the copied address is the same, never `?mode=joueur`); no role and a hidden system see « Page introuvable. » before any panel. A visitor with no session signs in first and returns to the address.
+- Roles: « Copier l'adresse » is offered to whoever reads the panel — Player, GM, GM in Player mode (the copied address is the same, never `?mode=joueur`); no role and a hidden system see « Page introuvable. » before any panel. A visitor with no session is sent to the sign-in page; after signing in she lands on the home page, not on the address (the sign-in keeps no return address: a limit of the app, not of this slice).
 - States of the arrival:
 
 | State | What is seen |
@@ -4820,7 +4821,7 @@ Objects: a **galaxy** (E-21) holds **systems**; a system holds **bodies** (star,
   - Given the core failing to load, when the address is opened, then the list of bodies replaces the canvas, the body of the address is selected and « Copier l'adresse » stays offered.
   - Given a lost connection, when « Copier l'adresse » is pressed, then it still copies the address and « Connexion perdue. » stays shown.
   - Given a body with a very long name, when its panel opens at 390 px, then the name wraps, the toast cuts it with an ellipsis and the page has no horizontal scroll.
-  - Given a visitor with no session, when she opens the address, then she signs in and lands on the same address.
+  - Given a visitor with no session, when she opens the address, then she is sent to the sign-in page, and after signing in she lands on the home page (no return address is kept).
 
 ### Roles × screens
 

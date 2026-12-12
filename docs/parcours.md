@@ -1461,7 +1461,7 @@ picks two systems and reads the duration by engine. Léa sees only what the GM l
 2. In the panel he presses « Copier l'adresse » (E-23): the toast « Adresse copiée. » confirms; the address carries the body's `cle` and never the player mode.
 3. He sends it to Léa, who opens it (signed in, with a role in the universe): the system of Clyra opens with Clyra II chosen and its panel open, floating over the map (a bottom sheet on her phone); Escape closes it, the map stays where it is, and she can go to full screen and zoom on the body from there. *Moment fort:* the link lands on the body, not on the galaxy.
 
-*Failure paths:* the browser refuses the clipboard → the address is shown in the panel to copy by hand, no toast; the system is hidden from Léa, unknown, or she has no role in the universe → « Page introuvable. », byte for byte like an unknown one (no body has a secret of its own: a body is unreadable only when its system is); a `cle` that is no body of a readable system → the same « Page introuvable. »; Léa not signed in → she signs in, then lands on the same address.
+*Failure paths:* the browser refuses the clipboard → the address is shown in the panel to copy by hand, no toast; the system is hidden from Léa, unknown, or she has no role in the universe → « Page introuvable. », byte for byte like an unknown one (no body has a secret of its own: a body is unreadable only when its system is); a `cle` that is no body of a readable system → the same « Page introuvable. »; Léa not signed in → she is sent to the sign-in page and, once signed in, lands on the home page: no return address is kept, she opens the link again.
 
 ### P-30 — Prepare and correct the map (Antor, GM; his script)
 
