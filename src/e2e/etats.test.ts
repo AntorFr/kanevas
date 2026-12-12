@@ -400,6 +400,9 @@ test('B-29 contenu long E-8 : 101 fiches -> cent d\'abord, « Charger la suite �
 // ---------------------------------------------------------------- sidebar
 
 test('B-29 barre latérale : le sélecteur d\'univers montre le nom et le rôle, liste les univers du compte, « Mes univers » en pied', opts, async () => {
+  const autre = 'Second univers du sélecteur';
+  const cree = await antor.request.post('/api/univers', { data: { nom: autre, description: '' } });
+  assert.equal(cree.status(), 201);
   await antor.goto(urlUnivers);
   await antor.getByRole('heading', { name: 'États', level: 1 }).waitFor();
   // The selector is the menu's « Changer d’univers » (E-42), under the bar's universe button (name and role).
@@ -410,7 +413,7 @@ test('B-29 barre latérale : le sélecteur d\'univers montre le nom et le rôle,
   await menu.getByRole('button', { name: /Changer d’univers/ }).click();
   await voit(antor, 'Mes univers');
   const t = await menu.innerText();
-  assert.ok(t.includes('Double clic'), 'the other universes of the account are listed');
+  assert.ok(t.includes(autre), 'the other universes of the account are listed');
   assert.equal(await menu.getByRole('link', { name: rxExact('Mes univers') }).count() > 0, true);
 });
 
