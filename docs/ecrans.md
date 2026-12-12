@@ -5939,6 +5939,60 @@ Every reader of a character's journal sees all its lines with their author as wr
 
 *Design system (verdict of the guardian, conception of `kanevas-personnages-socle`).* Existing, nothing to create: the object frame's top bar, `Avatar`, `Pastille` (neutral: amber means « GM only » and is never used here), `Panneau`, `Onglets` (active tab in `?onglet=`), `Alerte` (warning) for the stale line, `ChargementListe` / `EtatVide` / `Chargement` / `ErreurChargement` / `PageIntrouvable`, `LigneHistorique` / `ListeHistorique` with `Comparaison` for the journal (variant: no sheet link, the gesture's label as plain text, no « Restaurer »). Variants to write into the existing specs: `Avatar` sizes `moyen` (40 px, list) and `grand` (56 px, header); `Onglets` scrolling sideways on a tablet with the active tab kept visible; `LigneHistorique` for a character. Three **new** components, each with the spec the guardian gave: `CaseValeur` (`ui/case-valeur.tsx`: a framed value, variants `attribut`, `simple`, `sante`; a `role="group"` with its `aria-label` in reading, the hint in `title` and `aria-describedby`), `LigneValeur` (`ui/ligne-valeur.tsx`: a 44 px row in a `<ul>`, name, « why » in `--texte-3` to measure at 4.5:1, value or neutral `Pastille` on the right, a « grisée » variant with its reason in words, name above value under 760 px) and `AideDepliable` (`ui/aide-depliable.tsx`: a 24 px minimum « ? » button with `aria-expanded` / `aria-controls`, accessible name « Aide : <name> », text unfolded in line and rendered by `rendreMarkdown`, no hover, `prefers-reduced-motion` honoured). Block titles take `Panneau`'s title, not the maquette's uppercase spaced titles. No token is created. To note for `monter`: the maquette puts the value before a level-up in `--mj` (amber); a player sees it, so another means is needed (`--accent-texte` on `--accent-fond`). `.sdlc.yaml` has no `design_system` key: to declare (`docs/charte.md`, `frontend/src/ui/`, `frontend/src/ui/tokens.css`).
 
+### E-45 levelling — what the slice `kanevas-personnages-monter` builds
+
+The slice adds to E-45 the **level-up**: « Passer au niveau N » in the header, the sticky **level-up banner**, the buttons of a level in the frames (skills, attributes, psychic techniques), the **talent cards** in « Talents et classe », the **level's hit points** in Health, and the GM's **« Relancer »** on those dice. On the maquette `e45-fiche-personnage.html` (« Jouer et monter de niveau », « Vue du MJ »); the document wins. Decisions: AD-personnages-monter-1 to 6. Every option and every reason comes from the module (`possibilites` through `appliquerAction`): the screen computes none.
+
+| Part | What the person does |
+|---|---|
+| Header | « encore N XP pour le niveau N+1 » as text, or « Passer au niveau N+1 » (a primary `Bouton`) once the experience reaches it **or** while « Modification libre » is set; after the banner is closed with « C'est fini », « Changer les choix du niveau N » (a ghost `Bouton`) reopens it until the next level |
+| Level-up banner (sticky under the header, every tab) | « Niveau N » and one box per kind of points with its count (« Libres 2 », « Expert 1 », « Psychique 1 », « Posés par un talent 3 → Tir »; a box shown only when its kind exists for the character); the steps as a checklist (« Points », « Talent » when the level gives one, « Points de vie », « Techniques gratuites » when due), each ticked when the module has nothing left for it — **never red**, an unticked step hides nothing; « C'est fini » (closes the banner; it writes nothing; shown once every step is ticked); « Annuler le passage au niveau N » (`BoiteDialogue` danger: « Annuler le niveau N ? Ses points de vie et ses achats seront effacés. », then the banner of level N−1 if it had steps left, else none) |
+| Skills | beside each skill: « +1 · 3 pts » (a `Bouton` small) when the module offers it, its detail behind a « ? » (« passer au niveau 2 : 3 pts (1 Expert + 2 libres) »); a bought level shows the new value with the **value before** beside it (« 1 ← 0 », `--accent-texte` on `--accent-fond`, never the amber `--mj`: a player sees it) and « annuler » at the same place — greyed with « d'abord annuler … » when another purchase depends on it; a skill not takeable is greyed with its reason in words (`LigneValeur` « grisée ») |
+| Attributes | « +1 · N pts » beside an attribute when offered, its « ? » saying whether the modifier changes (« 13 → 14 : modificateur +0 → +1 »); bought: value before and « annuler » as for a skill |
+| « Pouvoirs psy » (psychic only) | « +1 · N pts » on a discipline, « Acheter » on a technique, « Prendre gratuitement » / « Retirer » for a free technique due; « en prendre une gratuite au lieu de l'acheter » as the reason of a refused purchase |
+| « Talents et classe » | at a level giving a talent: the talents as **cards** (name, one-line summary, « ? » for the whole text, « Prendre »), filters « Tous / Monter un talent / Combat / Hors combat » (`Segments`); a « Spécialiste » card asks its skill on the card before « Prendre »; a talent at its maximum is not shown; once taken, the talent shows alone with the effect of its bonus skill (« +3 points vers Tir ») and « Choisir un autre talent » |
+| Health (at a level) | one field per die (`Champ` number 1 to 6), « Lancer pour moi » (while the dice have no value; rolls in the page and sends them), « Saisir le maximum directement » (a field, only bounded), the calculation written (« 5 + 6 + 6, CON +0 = 17 : pas plus que 17, le maximum gagne 1 → 18 »); the fields stay editable; « Relancer » for the GM outside Player mode only |
+| Journal | the lines of this slice in words: « Niveau N passé », « Niveau N annulé », « Achat : Tir-1 », « Achat annulé : Tir-1 », « Talent pris : Sniper », « Dés de PV du niveau N posés », « PV du niveau N saisis », « Dés de PV du niveau N relancés par le MJ », « Technique gratuite prise : … » / « retirée » |
+
+*Roles in levelling* (one guard, AD-personnages-5):
+
+| Account | « Passer au niveau », banner, purchases, talents, dice, « Lancer pour moi », « Annuler le passage » | « Relancer » |
+|---|---|---|
+| Linked player | yes (with the experience, or while « Modification libre ») | absent |
+| GM outside Player mode | yes, on every character of the universe | yes |
+| GM in Player mode, on a character linked to him | as the linked player | absent |
+| Anyone else | — (« Page introuvable. ») | — |
+
+A control is never shown greyed to whom has not the right; what the sheet's state forbids is greyed with its reason.
+
+*States*:
+
+| State | Text and behaviour |
+|---|---|
+| saving an action | the button pressed shows its busy state; the other buttons of a level wait; one action at a time |
+| refused by the module | the reason in words under the button (`Alerte` danger in the banner: « Il manque 2 XP pour le niveau 3. », « d'abord annuler Tir-1 »…); nothing written — never met through an offered button (B-177) |
+| conflict | « Cette fiche a changé » + « Recharger » (R-7), nothing written |
+| refusal | « Vous ne pouvez pas modifier ce personnage. »; the controls of a level disappear |
+| offline | « Connexion perdue — rien n'a été enregistré. » + « Réessayer »; **purchases, talents, dice and « Passer au niveau » are locked** (disabled with « Hors connexion ») until the connection returns (E-45); nothing kept to send later |
+| step left | unticked in the banner, never red; « C'est fini » waits; every option still shown |
+| invalid die | a die outside 1 to 6: « Un dé va de 1 à 6. » under the field, nothing sent; a maximum not a whole number ≥ 1: « Saisissez un nombre entier. » |
+| no talent this level | no « Talent » step, no cards |
+| nothing left to buy | the skills show no « +1 », the points' boxes say 0; points not spent are kept (they show in the next level's « Libres ») |
+| long content | 40 talent cards: a grid that wraps, filters on top; 30 skills: one list; the banner never covers more than its own height (it scrolls with nothing under it) |
+
+*Criteria* (seed; effects proven at the route first, AD-personnages-monter-6):
+- Given Marta at level 2 with enough XP, when Léa presses « Passer au niveau 3 », then the banner shows the points by kind and the steps, none red.
+- Given « +1 · 3 pts » beside a skill whose next level costs 3, when she presses it, then the value shows with « ← » the value before, the boxes fall by the cost its « ? » shows, and a skill she cannot take is greyed with its reason.
+- Given a purchase undone at the same place, then the points return; given a purchase another depends on, then « annuler » is greyed with « d'abord annuler … ».
+- Given the dice with no value, when she presses « Lancer pour moi », then the dice and the calculation show, the button is gone for her, the fields stay editable, and « Journal » says « Dés de PV du niveau 3 posés »; Mira on the same sheet sees « Relancer », Léa does not.
+- Given a talent card taken, then the talent shows alone with « +3 points vers <compétence> » and « Choisir un autre talent ».
+- Given every step ticked, when she presses « C'est fini », then the banner closes and the header says « niveau 3 » and « Changer les choix du niveau 3 ».
+- Given « Annuler le passage au niveau 3 » confirmed, then the level's dice and purchases are gone and the header says « niveau 2 ».
+- Given the experience short and « Modification libre » off, then « Passer au niveau » is absent and « encore N XP » shows; set by Mira, the button shows.
+- Given the connection lost, then the level's buttons are disabled with « Hors connexion ».
+
+*Mockup*: the document wins — the value before is `--accent-texte` on `--accent-fond`, not the maquette's amber (`--mj` is « GM only », the player sees it; the socle guardian's note); its tooltips (cost detail, die of a roll) are « ? » that unfold in line (B-189, no hover). *Design system*: the guardian's verdict is reported below when given.
+
 ### E-46 — Character creation
 
 **E-45's page in creation mode** (choice 19: the creation happens in the sheet): the header (« Nouveau personnage » until a name is given), the **bar of steps** in place of the level-up banner — Attributes, Background (« Historique »), Class, Talents, Finishing, each ticked when the module has no error left for it —, and a **« Création »** tab, first and open, beside the sheet's own tabs (« Fiche », « Talents et classe », « Pouvoirs psy » once there is a power, « Équipement », « Journal »), which **fill live**. The « Création » tab shows the current step's choices as cards or buttons, **only what is allowed**, and « Pour finir cette étape », which says in one line per item what is missing. « Créer » (active once every step is ticked) makes the character — linked to the account that creates it; a GM chooses in « Qui joue ce personnage ? » a member of the universe or « Personne » — and opens E-45; **no sheet of the base is created** (B-175). Every member may create, as many characters as he wants (R-3). A creation left half-way is kept as the account's **draft**, resumed from « Nouveau personnage » or dropped by « Abandonner le brouillon » (confirmed); each of its writes is a line of the journal (its « Journal » tab: the draft's lines, for its account; the GM reads them in E-24, never the draft itself, B-192). The rolls of the creation follow B-196: « Lancer pour moi » once for the player, the dice fields editable, « Relancer » for the GM.
