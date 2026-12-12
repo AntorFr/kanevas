@@ -5951,4 +5951,39 @@ The page **is** the character and its actions (B-164): the top bar of the docume
 
 ### E-12 — detail of `kanevas-personnages-assistant`
 
-No new screen and no new component (AD-personnages-assistant-7). **E-12 blocks** (under the answer, one line per event, the existing « Écrit par l'assistant » block of `blocs/battlemap.tsx`, moved to a shared file of `blocs/` unchanged): `personnage_modifie` « Marta Venn : état de jeu modifié » (the tool's fixed words, AD-personnages-assistant-5) + « Ouvrir » (E-45 of that character); `personnage_cree` « Personnage « Marta Venn » créé » + « Ouvrir » (E-45); `personnage_supprime` « Personnage « Marta Venn » supprimé », no link; `brouillon_modifie` « Brouillon de personnage enregistré » (or « abandonné ») + « Ouvrir » (the characters' list, whose « Nouveau personnage » opens E-46 on « draft found »: E-46 has no address of its own) for a save, no link for an abandon. Link followed → the panel closes on a phone (as every block). A refusal shows no block: the answer's text carries the screen's words (« Vous ne pouvez pas modifier ce personnage. », « Introuvable. »). Themes: the block's existing tokens, light and dark.
+No new screen and no new component (AD-personnages-assistant-7; the guardian: four blocks, all `existant`). Under the answer, one block per event, the existing « Écrit par l'assistant » block of `blocs/battlemap.tsx` (moved to a shared file of `blocs/` unchanged; `Ecriture` for a block without link). The words are **the tool's fixed words** (a table of `assistant-personnages.ts`, AD-personnages-assistant-5), `<nom>` the character's name as the caller reads it:
+
+| Tool (event) | Block's words | « Ouvrir » |
+|---|---|---|
+| `jouer` (`personnage_modifie`) | « <nom> : état de jeu modifié » | E-45 of the character |
+| `monter` (`personnage_modifie`) | « <nom> : niveau modifié » | E-45 |
+| `equiper` (`personnage_modifie`) | « <nom> : équipement modifié » | E-45 |
+| `changer_creation` (`personnage_modifie`) | « <nom> : création modifiée » | E-45 |
+| `relancer` (`personnage_modifie`) | « <nom> : jet relancé par le MJ » | E-45 |
+| `identite` (`personnage_modifie`) | « <nom> : identité modifiée » | E-45 |
+| `xp` (`personnage_modifie`) | « <nom> : XP modifiée (+3) » (the signed amount) | E-45 |
+| `lier_joueur` (`personnage_modifie`) | « <nom> : joueur relié » (« : sans joueur » for `null`) | E-45 |
+| `lier_fiche` (`personnage_modifie`) | « <nom> : fiche reliée » (« : fiche déliée » for `null`) | E-45 |
+| `libre` (`personnage_modifie`) | « <nom> : modification libre posée » / « levée » | E-45 |
+| `base` (`personnage_modifie`) | « <nom> : base posée » | E-45 |
+| `creer` (`personnage_cree`) | « Personnage « <nom> » créé » | E-45 |
+| `supprimer` (`personnage_supprime`) | « Personnage « <nom> » supprimé » | none |
+| `brouillon_enregistrer` (`brouillon_modifie`) | « Personnage en cours enregistré » (E-46's words) | the characters' list, whose button then reads « Reprendre la création » (E-46 has no address of its own) |
+| `brouillon_abandonner` (`brouillon_modifie`) | « Personnage en cours abandonné » | none |
+
+The reads (`lister`, `lire`, `journal`, `catalogue`, `calculer`, the draft's two reads) have **no block**: their answer is the assistant's text (« Calcule un Expert de niveau 2 » answers in words, AD-personnages-assistant-3). A long name wraps in the block as any label does (no truncation, the existing block's rule).
+
+| State | What shows |
+|---|---|
+| write accepted | the block above, one per write of the answer, in the order of the calls |
+| write refused (`refuse`, `personnage_modifie`, a module refusal, « Introuvable. ») | **no block**; the answer's text carries the route's words (« Vous ne pouvez pas modifier ce personnage. », « Cette fiche a changé », the module's reason, « Introuvable. ») |
+| a write that changed nothing | no block (AD-personnages-assistant-5) |
+| target gone since (character deleted, unlinked from the caller) | the block stays as written; « Ouvrir » leads to E-45, which answers its own refusal (« Page introuvable. », socle) |
+| offline, loading, the panel's failures | the assistant panel's own states (E-12), unchanged |
+
+**Roles.** The tools are offered to every member who reaches the tool; **the guard refuses, nothing is hidden** (AD-personnages-assistant-4: a hidden « xp » would answer « Introuvable. » at a door and « Vous ne pouvez pas modifier ce personnage. » on the route). The linked player: every gesture of his character but `xp`, `lier_*`, `libre`, `relancer`, `base` (refused with the route's words); the GM: all; another player: « Introuvable. » for a character he does not read (the same as an unknown id or name); a non-member: no catalogue (the assistant answers as for any universe he has no role in). The assistant has **no Player mode** (the actor is `{compteId}`, the core's rule): a GM there answers as a GM, as for every other tool.
+
+- Given Léa (linked to Marta), when she asks « Enlève 4 PV à Marta », then the hit points drop by 4, the block « Marta Venn : état de jeu modifié » + « Ouvrir » shows, and Marta's journal reads « assistant » for that line.
+- Given Léa, when she asks « Donne 3 XP à Marta », then no block shows and the answer says « Vous ne pouvez pas modifier ce personnage. »; given Mira (GM), the same request shows « Marta Venn : XP modifiée (+3) ».
+- Given Roxane (a player not linked), when she asks « Que vaut le jet de Pilotage de Marta ? », then the answer says « Introuvable. », as for « Zorg ».
+- Given Léa, when she asks the assistant to delete Marta, then « Personnage « Marta Venn » supprimé » shows without « Ouvrir ».

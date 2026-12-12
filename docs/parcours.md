@@ -2030,6 +2030,7 @@ Léa, a child, plays Marta, an invented Adventurer (Expert / partial Psychic) pi
 
 - **Step 1** — On the sheet « Marta Venn » of the base (E-9, type `personnage`), linked to her character, Léa sees « Ouvrir le personnage », which opens E-45; another player reading the same sheet sees it as before, with no link (B-184).
 - **Step 2** *(the strong moment)* — In the assistant, Léa asks « Que vaut le jet de Pilotage de Marta ? », « Calcule un Expert de niveau 2 avec ces choix » and « Enlève 4 PV à Marta »: the assistant reads, computes and writes the hit points under her account's rights, and the journal says « assistant » (B-187, B-192).
+- **Step 3** *(the GM, `kanevas-personnages-assistant`)* — Mira asks the assistant « Donne 3 XP à Marta » and « Crée un personnage pour Roxane à partir de mon brouillon »: both are done, each with its block under the answer (E-12), and Marta's journal reads « assistant »; a script of hers does the same through the MCP door with her `ecriture` token, and the journal names the token. The tools are the same for every member: Léa's « Donne 3 XP » reaches the tool, which refuses it with the screen's words (AD-personnages-assistant-4).
 - **Failure paths.** A character she cannot read answers « Introuvable. », the same as an unknown id; a gesture she has no right to (« Donne 3 XP à Marta ») is refused by the tool with the screen's words. *(B-184, B-187)*
 
 ### Out of scope of `kanevas-personnages`
