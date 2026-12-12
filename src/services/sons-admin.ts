@@ -268,7 +268,7 @@ export function listerPurge(db: Db, apres?: string | null): PagePurge {
 }
 
 /** The whole request is checked before the first erasure: `{ ids }` and nothing else, 1 to 100 ids of the two forms. */
-function idsValides(entree: unknown): string[] {
+function idsValides(db: Db, entree: unknown): string[] {
   const refus = (detail: string, message: string) => new ErreurService('invalide', message, detail, 'ids');
   if (typeof entree !== 'object' || entree === null || Array.isArray(entree)) throw refus('purge_invalide', 'Requête de purge inconnue.');
   const cles = Object.keys(entree);
@@ -276,7 +276,12 @@ function idsValides(entree: unknown): string[] {
   const ids = (entree as { ids: unknown }).ids;
   if (!Array.isArray(ids) || ids.length < 1) throw refus('ids_vide', 'Aucun identifiant à effacer.');
   if (ids.length > MAX_IDS_PURGE) throw refus('ids_trop_nombreux', `Au plus ${MAX_IDS_PURGE} identifiants à la fois.`);
-  for (const id of ids) if (!idPurge(id)) throw refus('id_inconnu', 'Identifiant de purge inconnu.');
+  for (const id of ids) {
+    const c = idPurge(id);
+    // An id naming no son and no file is unknown: the whole request is refused, nothing is erased.
+    const table = c?.genre === 'son' ? 'sons' : 'sons_octets';
+    if (!c || !db.prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(c.n)) throw refus('id_inconnu', 'Identifiant de purge inconnu.');
+  }
   return [...new Set(ids as string[])];
 }
 
@@ -307,7 +312,7 @@ function effacerUn(db: Db, compteId: number, id: string, racine: string): { disq
 
 /** Erases the named orphans, one transaction each, and reports per id: a failure on one never stops the others. */
 export function purger(db: Db, compteId: number, entree: unknown, racine: string = attachmentsDir): ResultatPurge {
-  const ids = idsValides(entree);
+  const ids = idsValides(db, entree);
   const r: ResultatPurge = { effaces: [], absents: [], echecs: [] };
   for (const id of ids) {
     try {
