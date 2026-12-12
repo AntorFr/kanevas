@@ -2,6 +2,8 @@ import { KeyRound, SlidersHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
 import { ErreurApi, appeler } from '../../api';
+import { useMoi } from '../../cadre-contexte';
+import { GROUPE_ADMIN } from '../../items';
 import './jetons.css';
 import { BlocSystemes, lignesSystemes, type ListeSystemes } from './systemes';
 import { Alerte, Bouton, Case, ChoixSegmente, Champ, Fenetre, ListeAcces, ValeurCopiable, type ChoixAcces } from '../../ui';
@@ -32,6 +34,7 @@ const NIVEAUX = [
   { valeur: 'lecture', libelle: 'Lecture' },
   { valeur: 'ecriture', libelle: 'Lecture + écriture' },
 ] as const;
+const NIVEAU_ADMIN = { valeur: 'administrateur', libelle: 'Administrateur' } as const;
 const modes = (admin: boolean) =>
   [
     { valeur: 'tous', libelle: admin ? 'Tous les univers du compte' : 'Tous mes univers' },
@@ -89,6 +92,12 @@ export function FormulaireJeton({
   const [sansPermission, setSansPermission] = useState(false);
 
   const creation = !jeton;
+  // The level « Administrateur » (B-134): on E-23 for the instance admin alone; kept visible where the token already has it.
+  const moi = useMoi();
+  const estAdmin = moi.etat === 'ok' && moi.valeur.groups.includes(GROUPE_ADMIN);
+  const [niveauRefuse, setNiveauRefuse] = useState(false);
+  const [niveauPerdu, setNiveauPerdu] = useState(false);
+  const offreAdmin = !niveauRefuse && ((estAdmin && !admin) || forme.niveauTous === 'administrateur');
   const lignes = lignesDe(univers, forme, courant);
   const [sys, setSys] = useState<Record<number, NiveauSysteme>>(() => systemesDe(jeton));
   const [refus, setRefus] = useState<ReadonlySet<number>>(new Set());
@@ -183,6 +192,9 @@ export function FormulaireJeton({
       if (err instanceof ErreurApi && err.code === 'jeton_revoque') {
         setRevoque(true);
         onChange();
+      } else if (err instanceof ErreurApi && err.statut === 403 && err.code === 'niveau_insuffisant') {
+        setNiveauRefuse(true);
+        setForme((f) => ({ ...f, niveauTous: f.niveauTous === 'administrateur' ? 'ecriture' : f.niveauTous }));
       } else if (err instanceof ErreurApi && err.statut === 400 && err.details?.champ === 'nom') setNomVide(true);
       else if (err instanceof ErreurApi && err.statut === 400 && err.details?.champ === 'systemes' && !systemesFournis) {
         // The rights moved while the box was open: read the real choices again, keep everything typed.
@@ -283,7 +295,8 @@ export function FormulaireJeton({
             valeur={forme.tous ? 'tous' : 'liste'}
             onChange={(v) => {
               setSansListe(false);
-              setForme((f) => ({ ...f, tous: v === 'tous' }));
+              setNiveauPerdu(v === 'liste' && forme.niveauTous === 'administrateur');
+              setForme((f) => ({ ...f, tous: v === 'tous', niveauTous: v === 'liste' && f.niveauTous === 'administrateur' ? 'ecriture' : f.niveauTous }));
             }}
           />
           {forme.tous ? (
@@ -291,7 +304,20 @@ export function FormulaireJeton({
               <p className="note-jeton">
                 {admin ? 'Tous les univers du compte couvre aussi ceux qu’il rejoindra plus tard.' : 'Tous mes univers couvre aussi ceux que vous rejoindrez plus tard.'}
               </p>
-              <ChoixSegmente legende="Niveau" options={NIVEAUX} valeur={forme.niveauTous} onChange={(v) => setForme((f) => ({ ...f, niveauTous: v }))} />
+              <ChoixSegmente
+                legende="Niveau"
+                options={offreAdmin ? [...NIVEAUX, NIVEAU_ADMIN] : NIVEAUX}
+                valeur={forme.niveauTous}
+                onChange={(v) => {
+                  setNiveauPerdu(false);
+                  setForme((f) => ({ ...f, niveauTous: v }));
+                }}
+              />
+              {forme.niveauTous === 'administrateur' && (
+                <p className="note-jeton">Écriture sur tout ce que vous lisez, plus les tags et la purge des sons. N’ouvre aucun univers que vous ne lisez pas.</p>
+              )}
+              {niveauPerdu && <p className="note-jeton">Le niveau Administrateur ne vaut que pour tous les univers.</p>}
+              {niveauRefuse && <p role="alert" className="erreur-boite">Ce niveau est réservé à l’administrateur.</p>}
               <span className="titre-liste-acces">Exceptions</span>
             </>
           ) : (
