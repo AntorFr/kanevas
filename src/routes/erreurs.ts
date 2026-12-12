@@ -4,6 +4,7 @@ import { ErreurCatalogue } from '../services/catalogues.js';
 import { ErreurFondTropLourd } from '../services/cartes.js';
 import { ErreurFichierTropLourd } from '../services/reglages.js';
 import { ErreurSonExistant, ErreurSonModifie, ErreurSonUtilise } from '../services/sons.js';
+import { ErreurCompteChange } from '../services/sons-admin.js';
 import { ErreurService, type CodeErreur } from '../services/erreurs.js';
 
 const STATUT: Record<CodeErreur, number> = {
@@ -21,7 +22,7 @@ const STATUT: Record<CodeErreur, number> = {
 export function registerErreurs(app: FastifyInstance) {
   app.setErrorHandler((erreur, request, reply) => {
     if (erreur instanceof ErreurService) {
-      const corps: { message: string; code?: string; champ?: string; cause?: string; attendu?: string; recu?: unknown; limiteMo?: number; cle?: string; courant?: unknown; sections?: unknown } =
+      const corps: { message: string; code?: string; champ?: string; cause?: string; attendu?: string; recu?: unknown; limiteMo?: number; compte?: number; cle?: string; courant?: unknown; sections?: unknown } =
         { message: erreur.message };
       if (erreur instanceof ErreurCatalogue) {
         corps.cause = erreur.cause;
@@ -36,6 +37,8 @@ export function registerErreurs(app: FastifyInstance) {
       if (erreur instanceof ErreurSonExistant) corps.cle = erreur.cle;
       // A stale `version`: the current common part rides with the refusal.
       if (erreur instanceof ErreurSonModifie) corps.courant = erreur.courant;
+      // A removal whose count moved: the new count rides with the refusal (AD-sons-admin-1).
+      if (erreur instanceof ErreurCompteChange) corps.compte = erreur.compte;
       // A sound removed while placed: the sections the caller reads that hold it ride with the refusal.
       if (erreur instanceof ErreurSonUtilise) corps.sections = erreur.sections;
       let statut = STATUT[erreur.code];
@@ -53,6 +56,8 @@ export function registerErreurs(app: FastifyInstance) {
         statut = 413;
         if (erreur instanceof ErreurFichierTropLourd) corps.limiteMo = erreur.limiteMo;
       }
+      // A tag name already taken (B-125): the service refuses it as invalid, the door answers 409.
+      if (erreur.detail === 'nom_existant') statut = 409;
       // A stale fingerprint on an import write (AD-140): 412, where `section_modifiee` stays 409.
       if (erreur.detail === 'empreinte_perimee') statut = 412;
       return reply.code(statut).send(corps);
