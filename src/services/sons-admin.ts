@@ -5,9 +5,11 @@ import { ecrire } from './historique.js';
 import { supprimerFichier } from './stockage.js';
 
 /**
- * The administrator's part of the sound library, tags (AD-sons-admin-1, AD-sons-6): categories and values of the
- * generic tags. No role guard here: the instance door checks the administrator (AD-86) and alone calls it.
- * The sounds are never touched, only their `sons_tags` rows when a value or a category goes.
+ * The administrator's part of the sound library (AD-sons-admin-1, AD-sons-6): the generic tags (categories and
+ * values) and the purge of orphan sounds and unused files. No role guard here: the instance door checks the
+ * administrator (AD-86) and alone calls it.
+ * Tag edits never touch the sounds, only their `sons_tags` rows when a value or a category goes; only the purge
+ * deletes sounds, files and their rows, by named identifiers.
  */
 
 export interface ValeurAdmin {
