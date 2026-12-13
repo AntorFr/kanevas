@@ -342,7 +342,7 @@ test('filtres : Visibilité, Usage et tri sur une rangée à 449 et 1440 px (pan
       const o = await p.locator('.med-ordre select').boundingBox();
       ys.push(Math.round(o.y));
       if (Math.max(...ys) - Math.min(...ys) <= 2) break;
-      await p.waitForTimeout(100);
+      await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     }
     assert.ok(Math.max(...ys) - Math.min(...ys) <= 2, `${largeur}px : ${JSON.stringify(ys)}`);
     const sw = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
