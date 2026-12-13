@@ -106,11 +106,12 @@ test('liste vide, identifiant de forme inconnue, clé « tout », autre clé, 10
   assert.equal(refus({ ids: [id, 'son:999999'] })?.detail, 'id_inconnu');
   assert.equal(refus({ ids: [id, 'octets:999999'] })?.detail, 'id_inconnu');
   assert.equal(nb(m.db, 'sons'), 1);
-  // 100 identifiants valides passent la validation
-  assert.equal(refus({ ids: Array.from({ length: 100 }, () => id) }), null);
   // une liste valide suivie d'un mauvais identifiant n'efface pas le premier
   assert.equal(refus({ ids: [id, 'x'] })?.code, 'invalide');
   assert.equal(nb(m.db, 'sons'), 1);
+  // 100 identifiants valides passent la validation (le son est alors effacé)
+  assert.equal(refus({ ids: Array.from({ length: 100 }, () => id) }), null);
+  assert.equal(nb(m.db, 'sons'), 0);
 });
 
 test('un son rentré en bibliothèque entre la liste et l’envoi va dans absents et reste ; un id déjà effacé est invalide', async () => {
