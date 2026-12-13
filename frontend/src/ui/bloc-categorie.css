@@ -11,17 +11,20 @@
 .bloc-valeur { display: flex; align-items: center; gap: var(--e-2); min-height: 40px; padding: 0 var(--e-3); border-top: 1px solid var(--bord); }
 .bloc-valeur .bloc-nom { flex: 1; min-width: 0; font-size: var(--t-14); color: var(--texte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bloc-valeur .bloc-nom-edition { flex: 1; min-width: 0; }
-.bloc-valeur .bloc-actions .bouton { opacity: 0; transition: opacity var(--duree); }
-.bloc-valeur:hover .bloc-actions .bouton, .bloc-valeur:focus-within .bloc-actions .bouton { opacity: 1; }
-@media (hover: none) { .bloc-valeur .bloc-actions .bouton { opacity: 1; } }
 .bloc-categorie-vide { margin: 0; padding: var(--e-3); border-top: 1px solid var(--bord); font-size: var(--t-13); color: var(--texte-3); }
 .bloc-pied { padding: var(--e-2) var(--e-3); border-top: 1px solid var(--bord); }
-.bloc-ajout { display: flex; align-items: flex-end; gap: var(--e-2); }
+.bloc-ajout { display: flex; align-items: flex-start; gap: var(--e-2); }
 .bloc-ajout .champ { flex: 1; min-width: 0; }
+.bloc-ajout .bouton { min-height: 34px; }
+/* The label stays for assistive tech; the visible hint is the placeholder, so the field is one 34 px line. */
+.bloc-ajout .champ, .bloc-nom-edition .champ { margin: 0; }
+.bloc-ajout .champ > .lib-champ, .bloc-nom-edition .champ > .lib-champ { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+.bloc-nom-edition .champ input { max-width: 100%; }
 @media (max-width: 760px) {
   .bloc-valeur { flex-wrap: wrap; padding: var(--e-2) var(--e-3); }
   .bloc-valeur .bloc-nom, .bloc-valeur .bloc-nom-edition { flex-basis: 60%; }
   .bloc-valeur .bloc-actions { flex-basis: 100%; }
   .bloc-valeur .bloc-actions .bouton { flex: 1; opacity: 1; }
-  .bloc-ajout { flex-wrap: wrap; }
+  .bloc-ajout { flex-wrap: nowrap; }
+  .bloc-valeur .bloc-detail { align-self: center; }
 }

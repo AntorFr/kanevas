@@ -159,7 +159,7 @@ export function AjoutNom({ etiquette, bouton, desactive, onAjouter }: { etiquett
         void valider();
       }}
     >
-      <Champ etiquette={etiquette} value={saisie} maxLength={80} erreur={erreur} onChange={(e: { target: { value: string } }) => { setSaisie(e.target.value); setErreur(undefined); }} />
+      <Champ etiquette={etiquette} placeholder={etiquette} value={saisie} maxLength={80} erreur={erreur} onChange={(e: { target: { value: string } }) => { setSaisie(e.target.value); setErreur(undefined); }} />
       <Bouton variante="principal" petit ecrit enCours={envoi} disabled={desactive} onClick={() => void valider()}>
         {bouton}
       </Bouton>
