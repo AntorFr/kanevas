@@ -5234,6 +5234,31 @@ d'agir avec vos droits, par l'API ou par le serveur MCP, dans les univers que vo
 **Choix segmenté** and **Liste d'accès**; the value shown and the base address of E-18 are the new **Valeur copiable**; the pills are `Pastille` (new *sens* `accent`);
 the boxes are `Fenêtre` (new *large* and *locked* properties) and `BoiteDialogue`; everything else is existing (`Bouton`, `Champ`, `Menu`, `Toast`, `Bandeau`, `Panneau`, états d'écran).
 
+#### E-23 and E-5 — the level « Administrateur » (`kanevas-jeton-administrateur-main`, AD-jeton-admin-1)
+
+The screen part of the level, as `kanevas-sons-administration` designed and built it on `epic/kanevas-sons` (its E-23 « level » paragraph,
+same components: `ChoixSegmente` with a third segment, no new component), with one sentence reworded because `main` has no sound route.
+The form's segmented control « Niveau », shown for a « Tous mes univers » token, offers « Lecture » and « Lecture + écriture »; for the
+instance admin only (session groups hold `parents`) it offers a third segment « Administrateur », with the note « Écriture sur tout ce
+que vous lisez, plus l'administration de l'instance par l'API. N'ouvre aucun univers que vous ne lisez pas. » The segment is not drawn
+for any other account, nor for a token tied to chosen universes; a token that already has the level keeps it drawn on its own box. The
+list shows the level as « Tous mes univers — Administrateur ». If the account stops being the admin the token reads « Administrateur —
+inactif (compte non administrateur) » and acts as « Lecture + écriture » (AD-144); the admin's E-5 token table shows the level the same
+way (« Tous les univers du compte — Administrateur »). Editing the accesses of an « Administrateur » token to a chosen-universes form drops
+the level.
+
+| State (E-23, level) | What is read | Gestures |
+|---|---|---|
+| « Tous mes univers » unticked after « Administrateur » was chosen | the segment disappears and the level falls back to « Lecture + écriture », with the line « Le niveau Administrateur ne vaut que pour tous les univers. » | choose again |
+| the account stops being admin while the form is open | creation refused (403 `niveau_insuffisant`): « Ce niveau est réservé à l'administrateur. », the segment is removed, the form keeps its other entries | pick another level |
+| creation failed | the form's usual « Le jeton n'a pas pu être créé. », the entries kept | repeat |
+| 390 px | the three segments hold on one line, no overflow, light and dark | — |
+
+| Role | E-23 third segment | E-5 level of an admin token |
+|---|---|---|
+| instance admin | offered | « Administrateur », or « … — inactif … » |
+| a GM, a system's GM, a player | never drawn (a token of that level they could not own) | — (no E-5) |
+
 ### E-18 Accès par API — batches only (`kanevas-synchro`)
 The token list and its creation leave E-18 (to E-23); E-18 keeps the batches of the universe, unchanged. The
 introduction becomes « Un script écrit dans cet univers avec vos droits, par l'API d'import. Ses jetons se
