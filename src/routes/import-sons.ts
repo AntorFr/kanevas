@@ -56,13 +56,13 @@ const COMMUN = [
 ] as const;
 const BIBLIOTHEQUE = ['visibilite', 'etiquettesPropres', 'notes'] as const;
 
-const objet = (v: unknown, champ: string): Record<string, unknown> => {
+export const objet = (v: unknown, champ: string): Record<string, unknown> => {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new ErreurService('invalide', `« ${champ} » : un objet est attendu.`, undefined, champ);
   return v as Record<string, unknown>;
 };
 
 /** A part sent as a JSON string (form field or query) or already an object (JSON body). */
-function partie(v: unknown, champ: string): Record<string, unknown> | undefined {
+export function partie(v: unknown, champ: string): Record<string, unknown> | undefined {
   if (v === undefined || v === null || v === '') return undefined;
   if (typeof v === 'string') {
     try { return objet(JSON.parse(v), champ); } catch (e) {
@@ -91,7 +91,7 @@ const booleen = (v: unknown, nom: string): boolean | undefined => {
 };
 
 /** The common part as the script sends it; `version` and `cle` only where the route reads them. */
-function lireCommun(c: Record<string, unknown> | undefined, extras: readonly string[] = []): Omit<ModificationSon, 'version'> & { version?: unknown } {
+export function lireCommun(c: Record<string, unknown> | undefined, extras: readonly string[] = []): Omit<ModificationSon, 'version'> & { version?: unknown } {
   if (!c) return {};
   sansInconnus(c, [...COMMUN, ...extras], 'commun');
   const ref = c.referenceOrigine;
@@ -116,7 +116,7 @@ function lireCommun(c: Record<string, unknown> | undefined, extras: readonly str
   return out;
 }
 
-function lireBibliotheque(b: Record<string, unknown> | undefined): ModificationBibliotheque | undefined {
+export function lireBibliotheque(b: Record<string, unknown> | undefined): ModificationBibliotheque | undefined {
   if (!b) return undefined;
   sansInconnus(b, BIBLIOTHEQUE, 'bibliotheque');
   const out: ModificationBibliotheque = {};
@@ -185,7 +185,7 @@ export async function lireEntreeSon(request: FastifyRequest): Promise<EntreeSon>
 export const empreinteCommune = (s: Pick<SonVue, 'cle' | 'version'>): string => empreinte({ son: s.cle, version: s.version });
 
 /** `If-Match: "<empreinte>"` of a sound request: `undefined` when absent, 400 `if_match` when it is not a quoted fingerprint. */
-function siEmpreinte(entetes: Entetes): string | undefined {
+export function siEmpreinte(entetes: Entetes): string | undefined {
   const v = entetes['if-match'];
   if (v === undefined) return undefined;
   const m = typeof v === 'string' ? /^"([0-9a-f]{32})"$/.exec(v.trim()) : null;
@@ -198,7 +198,7 @@ const mesure = (db: Parameters<typeof fichiersMaxMo>[0]) => fichiersMaxMo(db) * 
 export type EtatSon = 'creee' | 'mise_a_jour' | 'inchangee';
 
 /** The sound as the scripts read it: the view, its fingerprint and the state of the write. */
-const reponse = (son: SonVue, etat: EtatSon) => ({ cle: son.cle, etat, empreinte: empreinteCommune(son), son });
+export const reponse = (son: SonVue, etat: EtatSon) => ({ cle: son.cle, etat, empreinte: empreinteCommune(son), son });
 
 const ISSUES: Record<string, Issue | 'supprimees'> = {
   creee: 'creees', mise_a_jour: 'mises_a_jour', inchangee: 'inchangees', supprimee: 'supprimees',
@@ -509,8 +509,7 @@ export async function enregistrerRoutesSons(scope: FastifyInstance, app: Fastify
             return o as EntreeSonSaisie;
           });
           const espace = porte.espace(request);
-          const universId = typeof espace === 'number' ? espace : 'univers' in espace ? espace.univers : jetonDe(request).universId;
-          const r = placerSonsParReference(db, acteurDe(request), universId, fid, scid, entrees);
+          const r = placerSonsParReference(db, acteurDe(request), espace, fid, scid, entrees);
           const etat: EtatSon = r.change ? 'mise_a_jour' : 'inchangee';
           return { sons: r.sons, etat };
         });

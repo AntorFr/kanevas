@@ -214,6 +214,25 @@ function modificationBibliotheque(b: Record<string, unknown>): ModificationBibli
   };
 }
 
+/** The filters of the global list (`q`, `type`, `tags` as `Catégorie:Valeur`, `sans`), shared by the session door and the token's. */
+export function filtresGlobauxDeRequete(q: Record<string, unknown>): FiltresSonsGlobaux {
+  const f: FiltresSonsGlobaux = {};
+  const texteQ = texte(Array.isArray(q.q) ? q.q[0] : q.q, 'q');
+  if (texteQ !== undefined) f.texte = texteQ;
+  const type = texte(q.type, 'type');
+  if (type !== undefined && type !== '') f.type = type as TypeSon;
+  const gen: Record<string, string[]> = {};
+  for (const e of liste(q.tags)) {
+    const i = e.indexOf(':');
+    if (i <= 0) throw new ErreurService('invalide', 'Étiquette : « Catégorie:Valeur ».', undefined, 'tags');
+    (gen[e.slice(0, i)] ??= []).push(e.slice(i + 1));
+  }
+  if (Object.keys(gen).length > 0) f.etiquettes = gen;
+  const sans = liste(q.sans).flatMap((x) => x.split(',')).filter((x) => x !== '');
+  if (sans.length > 0) f.sansEtiquetteDans = sans;
+  return f;
+}
+
 /**
  * The sound library of a universe (AD-sons-2, AD-sons-4; B-121 to B-135): thin routes over `services/sons.ts`,
  * which owns every rule. A sound the reader does not read is the `introuvable` of an unknown key, from one path.
@@ -405,20 +424,7 @@ export function registerSonsRoutes(app: FastifyInstance) {
   app.get('/api/sons', async (request, reply) => {
     if (await globale(request, reply)) return reply;
     const q = (request.query ?? {}) as Record<string, unknown>;
-    const f: FiltresSonsGlobaux = {};
-    const texteQ = texte(Array.isArray(q.q) ? q.q[0] : q.q, 'q');
-    if (texteQ !== undefined) f.texte = texteQ;
-    const type = texte(q.type, 'type');
-    if (type !== undefined && type !== '') f.type = type as TypeSon;
-    const gen: Record<string, string[]> = {};
-    for (const e of liste(q.tags)) {
-      const i = e.indexOf(':');
-      if (i <= 0) throw new ErreurService('invalide', 'Étiquette : « Catégorie:Valeur ».', undefined, 'tags');
-      (gen[e.slice(0, i)] ??= []).push(e.slice(i + 1));
-    }
-    if (Object.keys(gen).length > 0) f.etiquettes = gen;
-    const sans = liste(q.sans).flatMap((x) => x.split(',')).filter((x) => x !== '');
-    if (sans.length > 0) f.sansEtiquetteDans = sans;
+    const f = filtresGlobauxDeRequete(q);
     const lim = q.limite === undefined ? undefined : Number(q.limite);
     const apres = texte(q.apres, 'apres');
     return sonsGlobaux(app.db, compte(request), f, { apres, limite: lim });
