@@ -263,13 +263,39 @@ test('hors univers : barre réduite, sans sélecteur ni items de l’univers', o
   await sur(antor, '/');
   const b = barre(antor);
   await b.getByRole('link', { name: /Mes univers/ }).first().waitFor();
-  await b.getByRole('button', { name: /antor|lea|léa/i }).waitFor();
+  await antor.locator('header.haute').getByRole('button', { name: /antor|lea|léa/i }).waitFor();
+  assert.equal(await b.getByRole('button', { name: /antor|lea|léa/i }).count(), 0, 'le compte n’est plus dans la barre latérale');
   for (const mot of ['Personnages', 'Membres', 'Vue d’ensemble']) {
     assert.equal(await b.getByRole('link', { name: rxExact(mot) }).count(), 0, mot);
   }
   assert.equal(await b.getByRole('button', { name: /changer d’univers|Univers/ }).count(), 0);
   assert.equal(await antor.getByRole('radiogroup').count(), 0);
   assert.match(await texte(antor), /Mes univers/);
+  // The account is at the right of the top bar: its menu carries « Mes jetons d’API » and « Se déconnecter »; the bar has no foot.
+  assert.equal(await b.locator('.pied').count(), 0, 'le pied de la barre ne porte plus le compte');
+  const compte = antor.locator('header.haute .compte-haut .menu-declencheur');
+  assert.match(await compte.innerText(), /antor/);
+  await compte.click();
+  const menu = antor.getByRole('menu', { name: 'Compte' });
+  await menu.getByRole('menuitem', { name: /Mes jetons d’API/ }).waitFor();
+  await menu.getByRole('menuitem', { name: 'Se déconnecter' }).waitFor();
+  const [mb, cb] = [await menu.boundingBox(), await compte.boundingBox()];
+  assert.ok(mb.y >= cb.y + cb.height - 1, 'le menu s’ouvre sous le bouton');
+  assert.ok(mb.x + mb.width <= 1440 && cb.x + cb.width > 1440 - 120, 'le bouton est en haut à droite');
+  await antor.keyboard.press('Escape');
+  // At 390 px only the initial is shown, the accessible name still says whose account it is.
+  await antor.setViewportSize({ width: 390, height: 844 });
+  await sur(antor, '/systemes');
+  const tel = antor.locator('header.haute .compte-haut .menu-declencheur');
+  assert.equal(await tel.getAttribute('aria-label'), 'Compte antor');
+  assert.doesNotMatch(await tel.innerText(), /antor/i, 'le nom n’est pas affiché sous 760 px');
+  assert.match(await tel.innerText(), /^\s*A/i, 'l’initiale reste');
+  const tb = await tel.boundingBox();
+  assert.ok(tb.width >= 44 && tb.height >= 44, `cible ${tb.width}×${tb.height}`);
+  await tel.click();
+  await antor.getByRole('menuitem', { name: /Mes jetons d’API/ }).waitFor();
+  await antor.keyboard.press('Escape');
+  await antor.setViewportSize({ width: 1440, height: 900 });
 });
 
 test('hors univers : la marque est l’image /favicon.svg de 30 px, sans sceau « K », le lien garde son nom', opts, async () => {

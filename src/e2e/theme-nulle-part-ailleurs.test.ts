@@ -91,7 +91,7 @@ for (const [nom, vue] of [['bureau', { width: 1280, height: 900 }], ['téléphon
         await attendre(antor);
         assert.equal(await controlesDeTheme(antor), 0, `${url} : un réglage de thème hors du menu de l’avatar`);
         const menu = antor.getByRole('button', { name: /^Menu$/ });
-        if (await menu.count()) await menu.click();
+        if ((await menu.count()) && new URL(antor.url()).pathname.startsWith('/univers/')) await menu.click();
         await (await ouvrirLeMenuDuCompte(antor, /antor/i)).theme('Sombre').waitFor();
         await antor.keyboard.press('Escape');
       } else {

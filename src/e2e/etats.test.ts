@@ -327,10 +327,12 @@ test('B-29 refus : « Page introuvable. » et « Mes univers » ; la barre n\'a 
     const t = await texte(mira);
     assert.ok(!t.includes('États') && !t.includes('Fiche des états'), `${url}: nothing is named`);
     const aside = await mira.locator('aside').innerText();
-    for (const mot of ['Mes univers', 'mira']) assert.ok(aside.includes(mot), `${url}: sidebar has ${mot}`);
+    assert.ok(aside.includes('Mes univers'), `${url}: sidebar has Mes univers`);
+    assert.ok(!aside.includes('mira'), `${url}: the account is not in the sidebar`);
+    assert.ok((await mira.locator('header.haute .compte-haut').innerText()).includes('mira'), `${url}: the account is in the top bar`);
     // The theme and « Se déconnecter » are behind the avatar, not in the bar.
     for (const mot of ['Thème', 'Se déconnecter']) assert.ok(!aside.includes(mot), `${url}: the bar does not carry ${mot}`);
-    await mira.locator('aside .pied .menu-declencheur').click();
+    await mira.locator('header.haute .compte-haut .menu-declencheur').click();
     const menu = mira.getByRole('menu', { name: 'Compte' });
     await menu.getByRole('menuitem', { name: rxExact('Se déconnecter') }).waitFor();
     await menu.getByRole('group', { name: 'Thème' }).waitFor();
