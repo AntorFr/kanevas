@@ -110,7 +110,8 @@ export interface SonVue {
 
 /** The refusal of a stale `version`: `son_modifie`, carrying the current common part. */
 export class ErreurSonModifie extends ErreurService {
-  constructor(readonly courant: SonVue | SonGlobal) {
+  /** `precondition`: the stale fingerprint came from an `If-Match` header, which the door answers 412 (AD-sons-api-1). */
+  constructor(readonly courant: SonVue | SonGlobal, readonly precondition = false) {
     super('conflit', 'Ce son a été modifié entre-temps.', 'son_modifie');
     this.name = 'ErreurSonModifie';
   }

@@ -60,6 +60,28 @@ export function lirePlage(entete: string | undefined, taille: number): { debut: 
   return { debut, fin };
 }
 
+/** AD-sons-4: ranges, one door (session and token); the whole file is never held in memory. */
+export async function servirFichier(request: { headers: Record<string, unknown> }, reply: FastifyReply, son: SonOuvert) {
+  const etag = `"${son.empreinte}"`;
+  reply
+    .header('Accept-Ranges', 'bytes')
+    .header('ETag', etag)
+    .header('Cache-Control', 'private, no-cache')
+    .header('X-Content-Type-Options', 'nosniff')
+    .type(TYPE_MIME[son.format]);
+  if (request.headers['if-none-match'] === etag) return reply.code(304).send();
+  const plage = lirePlage(request.headers.range as string | undefined, son.taille);
+  if (plage === 'hors') {
+    return reply.code(416).header('Content-Range', `bytes */${son.taille}`).type('application/json').send({ message: 'Plage hors du fichier.' });
+  }
+  if (!plage) return reply.header('Content-Length', son.taille).send(await son.flux());
+  return reply
+    .code(206)
+    .header('Content-Range', `bytes ${plage.debut}-${plage.fin}/${son.taille}`)
+    .header('Content-Length', plage.fin - plage.debut + 1)
+    .send(await son.flux(plage));
+}
+
 const texte = (v: unknown, nom: string): string | undefined => {
   if (v === undefined || v === null) return undefined;
   if (typeof v !== 'string') throw invalide(`Le champ « ${nom} » doit être un texte.`);
@@ -100,7 +122,7 @@ const liste = (v: unknown): string[] => (v === undefined ? [] : Array.isArray(v)
  * accumulate), `propre=<tag>` (repeated), `sansEtiquetteDans=<catégorie>` (repeated), `texte`, `type`, `source`,
  * `boucleSansCouture`, `ecoute`, `depuis`, `dureeMin` / `dureeMax` (seconds). The service judges each value.
  */
-function filtresDeRequete(q: Record<string, unknown>): FiltresSons {
+export function filtresDeRequete(q: Record<string, unknown>): FiltresSons {
   const f: FiltresSons = {};
   const texteQ = texte(Array.isArray(q.texte) ? q.texte[0] : q.texte, 'texte');
   if (texteQ !== undefined) f.texte = texteQ;
@@ -226,28 +248,6 @@ export function registerSonsRoutes(app: FastifyInstance) {
     if (!b || typeof (b as { on?: unknown }).on !== 'function') throw invalide('Fichier audio attendu (corps brut ou multipart).');
     const flux = b as AsyncIterable<Buffer>;
     return { flux, ...champsDepot((request.query ?? {}) as Record<string, unknown>) };
-  }
-
-  // AD-sons-4: ranges, one door; the whole file is never held in memory.
-  async function servirFichier(request: { headers: Record<string, unknown> }, reply: FastifyReply, son: SonOuvert) {
-    const etag = `"${son.empreinte}"`;
-    reply
-      .header('Accept-Ranges', 'bytes')
-      .header('ETag', etag)
-      .header('Cache-Control', 'private, no-cache')
-      .header('X-Content-Type-Options', 'nosniff')
-      .type(TYPE_MIME[son.format]);
-    if (request.headers['if-none-match'] === etag) return reply.code(304).send();
-    const plage = lirePlage(request.headers.range as string | undefined, son.taille);
-    if (plage === 'hors') {
-      return reply.code(416).header('Content-Range', `bytes */${son.taille}`).type('application/json').send({ message: 'Plage hors du fichier.' });
-    }
-    if (!plage) return reply.header('Content-Length', son.taille).send(await son.flux());
-    return reply
-      .code(206)
-      .header('Content-Range', `bytes ${plage.debut}-${plage.fin}/${son.taille}`)
-      .header('Content-Length', plage.fin - plage.debut + 1)
-      .send(await son.flux(plage));
   }
 
   /** The replacement's bytes and `version`: multipart (field `version` before the `fichier`) or raw body with `?version=`. */

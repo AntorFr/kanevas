@@ -35,6 +35,8 @@ import { assurerCarte } from '../services/import-cartes.js';
 import { dispositionAttachement } from './fichiers.js';
 import { STATUT_AVENTURE, TYPES_FICHE, typeActif } from '../services/types-fiche.js';
 import { registerErreurs } from './erreurs.js';
+import { enregistrerRoutesSons } from './import-sons.js';
+import { lireCategoriesSons } from '../services/sons.js';
 
 /** Body cap of the import API (AD-103/104). */
 export const MAX_CORPS_IMPORT = 8 * 1024 * 1024;
@@ -207,6 +209,17 @@ export async function registerImportRoutes(app: FastifyInstance) {
         jeton: true,
       });
     });
+
+    // The sound routes of a universe (AD-sons-api-1): one shared registration, the system door reuses it.
+    await enregistrerRoutesSons(scope, app, {
+      racines: PREFIXES.map((p) => `${p}/univers/:id`),
+      espace: (request) => ({ univers: (request.jeton as JetonRequete).universId }),
+      lots: true,
+    });
+    // The generic tags of the sounds, to any token of the content (no universe in the address).
+    for (const prefixe of PREFIXES) {
+      scope.get(`${prefixe}/sons/tags`, { config: { portee: 'contenu' } }, async () => ({ categories: lireCategoriesSons(app.db) }));
+    }
 
     // One registration, two prefixes: the alias keeps the existing import script running.
     for (const prefixe of PREFIXES) {
