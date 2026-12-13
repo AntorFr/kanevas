@@ -66,7 +66,7 @@ test('segment_administrateur_offert_a_ladmin_seul_et_pour_tous_les_univers_seul'
   await ouvrirFormulaire(page);
   assert.deepEqual(await segments(page), ['Lecture', 'Lecture + écriture', 'Administrateur']);
   await niveau(page).getByRole('radio', { name: 'Administrateur' }).click();
-  await page.getByText('Écriture sur tout ce que vous lisez, plus les tags et la purge des sons.').waitFor();
+  await page.getByText('Écriture sur tout ce que vous lisez, plus l’administration de l’instance par l’API.').waitFor();
   await page.screenshot({ path: `${CAP}/formulaire-admin.png` });
   await ctx.close();
 });
