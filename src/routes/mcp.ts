@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { catalogueDe } from '../services/assistant/catalogue.js';
 import { OUTILS_ECRITURE_MCP } from '../services/assistant/outils-ecriture-mcp.js';
+import { OUTILS_SONS_ECRITURE } from '../services/assistant/outils-sons.js';
 import type { Outil, Resultat } from '../services/assistant/types.js';
 import { resoudreUnivers } from '../services/cles.js';
 import { sousOrigine } from '../services/historique.js';
@@ -96,7 +97,7 @@ function serveurDe(app: FastifyInstance, acces: AccesMcp): Server {
     if (!outil) {
       // A write tool called by name with a `lecture` token is not listed, and refused as such (AD-mcp-2).
       const nom = requete.params.name;
-      const ecriture = (OUTILS_ECRITURE_MCP as readonly string[]).includes(nom);
+      const ecriture = (OUTILS_ECRITURE_MCP as readonly string[]).includes(nom) || (OUTILS_SONS_ECRITURE as readonly string[]).includes(nom);
       // A system writer (AD-mcp-sj-2): `lecture_seule` for a token with a row on the system, `introuvable` for one without.
       if (ecriture && nom.startsWith('systeme_')) {
         if (acces.systeme) return versResultatMcp({ ok: false, erreur: 'Ce jeton est en lecture seule.', code: 'lecture_seule' });

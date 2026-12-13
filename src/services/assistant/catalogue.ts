@@ -17,6 +17,7 @@ import { ecrireContenu, lireSection } from '../sections.js';
 import { TYPES_FICHE } from '../types-fiche.js';
 import type { Acteur } from '../types.js';
 import { outilsEcritureMcp } from './outils-ecriture-mcp.js';
+import { outilsSons } from './outils-sons.js';
 import { outilsEcritureSysteme, outilsLectureSysteme, outilsPersonnalisation } from './outils-systeme.js';
 import { lectureSysteme } from '../droits.js';
 import { systemeRattache } from '../systemes.js';
@@ -354,6 +355,9 @@ export function catalogueDe(
 
   // The write tools of the MCP door, only where the token writes (AD-mcp-2, AD-mcp-5): a `lecture` token lists none.
   if (porte === 'mcp' && niveau === 'ecriture') outils.push(...outilsEcritureMcp(db, compteId, universId));
+
+  // The sounds (AD-sons-mcp-1): reads for every role, writes for a GM at the `ecriture` level, on both doors.
+  outils.push(...outilsSons(db, compteId, universId, { porte, niveau, role }));
 
   // The system's elements (AD-159): the system attached to the universe, the account's right on it and, for the MCP door,
   // the token's level on it — three facts read at each request. Closed over; never a parameter of a tool.

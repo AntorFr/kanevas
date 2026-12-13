@@ -49,6 +49,20 @@ key; the file is an `adresse` (http/https, fetched by the server, public address
 level `administrateur` (the instance admin's account) also gets `modifier_tags_sons` (`compter` first), `lister_sons_a_purger` and
 `purger_sons` (identifiers named, never « all »); the assistant has none of the three.
 
+Parameters of the sound tools (every object is strict: an extra field such as `chemin` or `path` is `Paramètres invalides.`, nothing is read).
+The system is never one, nor a library id. A sound is cited by `son`, its key.
+- `chercher_sons` `mots?`, `type?` (`musique`, `fond`, `bruitage`), `tags?` (`{catégorie: [valeurs]}`), `ecoute?` (GM), `portee?` (`univers` by default, `globale`: the global library, GM), `curseur?`; 20 per page, `curseur: null` at the last.
+- `lire_son` `son`, `portee?`, `curseur?` (page of « Used in »): both parts, measures and `empreinte`, the fingerprint of the common part.
+- `lister_tags_sons`: the categories and their values with the count of sounds the caller reads.
+- `deposer_son` `nom`, `type`, one of `adresse` (http/https, fetched by the server: public addresses only, 3 redirects at most, 30 s, cut at the instance's file limit) or `base64` (refused before decoding when too long: `fichier_trop_lourd`), `cle?`, `commun?`, `bibliotheque?`.
+- `remplacer_fichier_son` `son`, `adresse` or `base64`, `empreinte`, `globale?` (a sound of the global library that no library the GM sees holds).
+- `importer_son` `son`, `visibilite?` (a sound seen in the global library; held already: `inchangee: true`).
+- `modifier_son` `son`, `empreinte`, `commun?`, `bibliotheque?`, `cle?`. A stale `empreinte` answers `son_modifie` and writes nothing; a `bibliotheque` part for a sound of the system is refused `bibliotheque_systeme`, whole.
+- `retirer_son` `son`, `sections_montrees?` (ids of the sections `son_utilise` named).
+- `placer_son` `fiche`, `sectionId`, `sons` (the section's whole ordered list; replaying it answers `inchangee: true`), `empreinte?` (the section's).
+
+A success returns an event `son_ecrit` naming the sound by its title; a refusal returns `{ok:false, erreur, code, champ?}` and no event. A `lecture` token lists none of the six writers and gets `lecture_seule` by name.
+
 Parameters of the system tools (the system is never one, AD-mcp-sj-2): `systeme_chercher` `mots`, `type?`, `curseur?`; `systeme_lire_fiche` `fiche`;
 `systeme_lire_section` `fiche`, `sectionId`; `systeme_creer_fiche` `type`, `titre`, `sousType?`; `systeme_modifier_entete` `fiche`, `empreinte` and any of `titre`, `sousType`, `alias`, `etiquettes`;
 `systeme_ecrire_section` `fiche`, `sectionId`, `contenu`, `empreinte`; `systeme_supprimer_section` `fiche`, `sectionId`, `empreinte`; `systeme_supprimer_fiche` `fiche`, `empreinte`;
