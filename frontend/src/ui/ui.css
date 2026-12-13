@@ -480,6 +480,8 @@ html:has(.barre-application) { scroll-padding-bottom: 6rem; }
 .cc-colonne { display: flex; flex-direction: column; gap: var(--e-1); pointer-events: none; }
 .commandes-carte .bouton-icone, .commandes-carte .bouton { min-width: 44px; min-height: 44px; width: 44px; height: 44px; background: var(--surface); border: 1px solid var(--bord-fort); box-shadow: var(--ombre-flottant); }
 .commandes-carte .bouton { width: auto; }
+/* 390 px: the three-segment switch must stay left of the zoom column (44 px + margins), targets stay 44 px high */
+@media (max-width: 760px) { .cc-groupe .segments [role="radio"] { padding: 0 var(--e-2); font-size: var(--t-13); } .cc-pile { max-width: calc(100% - 64px); } }
 @media (max-width: 760px) { .cc-bas-gauche { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 4px); } }
 /* Full window (usePleinEcran sets `plein-fenetre` on body; the map's container wears `conteneur-carte`): it fills the window, between the panels (40) and the veil (50). */
 body.plein-fenetre .conteneur-carte { position: fixed; inset: 0; z-index: 45; width: auto; height: auto; max-height: none; border-radius: 0; }
