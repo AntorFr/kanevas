@@ -322,6 +322,21 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     }
   });
 
+  it('à 390 px le MJ a trois segments de 44 px et l’interrupteur ne recouvre pas la colonne de zoom (E-21 et E-23)', async () => {
+    for (const lieu of ['galaxie', 'systeme']) {
+      const { page, ctx } = lieu === 'galaxie' ? await galaxie('Antor', '', 390, 780) : await systeme('Antor', '', 390, 780);
+      assert.deepEqual(await modes(page).getByRole('radio').allInnerTexts(), ['Consulter', 'Voyage', 'Créer / modifier']);
+      const m = await page.evaluate(() => {
+        const radios = [...document.querySelectorAll('.commandes-carte [role="toolbar"][aria-label="Modes"] [role="radio"]')].map((e) => e.getBoundingClientRect());
+        const z = document.querySelector('.commandes-carte [aria-label="Zoom de la carte"]')!.getBoundingClientRect();
+        return { droite: Math.max(...radios.map((r) => r.right)), hauteurs: radios.map((r) => r.height), zoomGauche: z.left };
+      });
+      assert.ok(m.droite <= m.zoomGauche, `${lieu} : l’interrupteur (bord droit ${m.droite}) recouvre le zoom (bord gauche ${m.zoomGauche})`);
+      for (const h of m.hauteurs) assert.ok(h >= 43.5, `${lieu} : segment de ${h} px`);
+      await ctx.close();
+    }
+  });
+
   it('E-23 : décocher « Orbites » retire les orbites, puis « Heures » les repères d’heure ; « Noms » les étiquettes ; « Routes » les flèches de sortie', async () => {
     const { page, ctx } = await systeme('Antor');
     const tool = outils(page);
