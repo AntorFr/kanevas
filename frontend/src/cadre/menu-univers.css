@@ -61,3 +61,7 @@
   .ligne-menu { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .panneau-menu-univers { animation: none; } }
+.bloc-compte .theme { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); padding: 0 var(--e-2); }
+.bloc-compte .theme-titre { padding: 0; }
+.bloc-compte .theme .choix-segmente [role="radio"] { padding: 0 var(--e-3); }
+@media (pointer: coarse), (max-width: 760px) { .bloc-compte .theme { min-height: 44px; } .bloc-compte .theme .choix-segmente { display: inline-flex; } .bloc-compte .theme .choix-segmente [role="radio"] { flex: none; min-width: 44px; min-height: 36px; } }
