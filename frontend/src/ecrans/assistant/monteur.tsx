@@ -4,7 +4,6 @@ import { createPortal } from 'react-dom';
 
 import { useChemin, useUniversId } from './adresse';
 import { choisirUnivers, surDemandeOuverture } from './fil';
-import { BoutonIcone } from '../../ui';
 import { Panneau, useDisponibilite } from './panneau';
 import './assistant.css';
 
@@ -70,12 +69,16 @@ export function Assistant() {
     <>
       {emplacement &&
         createPortal(
-          <BoutonIcone
-            icone={Sparkles}
-            etiquette="Demander à Kanevas"
+          <button
+            type="button"
+            className="bouton-icone"
+            title="Demander à Kanevas"
             aria-expanded={ouvert}
             onClick={() => (ouvert ? fermer() : setOuvert(true))}
-          />,
+          >
+            <Sparkles size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span className="asst-bouton-texte">Demander à Kanevas</span>
+          </button>,
           emplacement,
         )}
       {ouvert && (
