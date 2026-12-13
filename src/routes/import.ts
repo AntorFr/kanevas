@@ -35,6 +35,9 @@ import { assurerCarte } from '../services/import-cartes.js';
 import { dispositionAttachement } from './fichiers.js';
 import { STATUT_AVENTURE, TYPES_FICHE, typeActif } from '../services/types-fiche.js';
 import { registerErreurs } from './erreurs.js';
+import { enregistrerRoutesSons } from './import-sons.js';
+import { enregistrerRoutesSonsGlobale } from './import-sons-globale.js';
+import { lireCategoriesSons } from '../services/sons.js';
 
 /** Body cap of the import API (AD-103/104). */
 export const MAX_CORPS_IMPORT = 8 * 1024 * 1024;
@@ -166,7 +169,8 @@ export async function registerImportRoutes(app: FastifyInstance) {
         }
         return;
       }
-      if (id === undefined) return;
+      // No space in the address (the global sound library): the verified token, with no level of its own.
+      if (id === undefined) { request.jeton = jeton; return; }
       const univers = resoudreUnivers(app.db, id);
       if (!univers) throw introuvable();
       const { niveau } = niveauEffectif(app.db, jeton, univers.id);
@@ -207,6 +211,25 @@ export async function registerImportRoutes(app: FastifyInstance) {
         jeton: true,
       });
     });
+
+    // The sound routes of a universe (AD-sons-api-1): one shared registration, the system door reuses it.
+    await enregistrerRoutesSons(scope, app, {
+      racines: PREFIXES.map((p) => `${p}/univers/:id`),
+      espace: (request) => ({ univers: (request.jeton as JetonRequete).universId }),
+      lots: true,
+    });
+    // The system's library (AD-sons-8, AD-155): by id only, `/api/v1` only; the level is the token's row for the system, read by the hook above.
+    await enregistrerRoutesSons(scope, app, {
+      racines: ['/api/v1/systemes/:sid'],
+      espace: (request) => ({ systeme: (request.jeton as unknown as JetonSysteme).systemeId }),
+      lots: false,
+    });
+    // The global library (no space in the address).
+    await enregistrerRoutesSonsGlobale(scope, app);
+    // The generic tags of the sounds, to any token of the content (no universe in the address).
+    for (const prefixe of PREFIXES) {
+      scope.get(`${prefixe}/sons/tags`, { config: { portee: 'contenu' } }, async () => ({ categories: lireCategoriesSons(app.db) }));
+    }
 
     // One registration, two prefixes: the alias keeps the existing import script running.
     for (const prefixe of PREFIXES) {

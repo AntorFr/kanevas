@@ -42,6 +42,8 @@ export function registerErreurs(app: FastifyInstance) {
       // A sound removed while placed: the sections the caller reads that hold it ride with the refusal.
       if (erreur instanceof ErreurSonUtilise) corps.sections = erreur.sections;
       let statut = STATUT[erreur.code];
+      // A stale `If-Match` on a sound (AD-sons-api-1): 412, where a stale `commun.version` stays 409.
+      if (erreur instanceof ErreurSonModifie && erreur.precondition) statut = 412;
       // Attachments: an empty file is a 400, a full section a 409 or 403 (B-24, AD-117); both carry their code.
       if (erreur.detail === 'fichier_vide') corps.code = erreur.detail;
       // The 101st joined file keeps its code; the status is the error's own (409 for the GM, 403 for a player).

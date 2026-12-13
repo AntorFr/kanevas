@@ -110,7 +110,8 @@ export interface SonVue {
 
 /** The refusal of a stale `version`: `son_modifie`, carrying the current common part. */
 export class ErreurSonModifie extends ErreurService {
-  constructor(readonly courant: SonVue | SonGlobal) {
+  /** `precondition`: the stale fingerprint came from an `If-Match` header, which the door answers 412 (AD-sons-api-1). */
+  constructor(readonly courant: SonVue | SonGlobal, readonly precondition = false) {
     super('conflit', 'Ce son a été modifié entre-temps.', 'son_modifie');
     this.name = 'ErreurSonModifie';
   }
@@ -1555,4 +1556,12 @@ export function supprimerSonsDeSection(db: Db, sectionId: number): void {
 /** Called by `supprimerFiche` in its transaction: the entries of this sheet's sections go. */
 export function supprimerSonsDeFiche(db: Db, ficheId: number): void {
   db.prepare('DELETE FROM sections_sons WHERE section_id IN (SELECT id FROM sections WHERE fiche_id = ?)').run(ficheId);
+}
+
+/** The reached libraries that hold a sound. */
+export function bibliothequesAtteintesDuSon(db: Db, atteintes: readonly { id: number; ecriture: boolean }[], cle: string): { id: number; ecriture: boolean }[] {
+  const tenues = new Set(
+    (db.prepare('SELECT b.univers_id AS id FROM sons_bibliotheques b JOIN sons s ON s.id = b.son_id WHERE s.cle = ?').all(cle) as { id: number }[]).map((r) => r.id),
+  );
+  return atteintes.filter((a) => tenues.has(a.id));
 }
