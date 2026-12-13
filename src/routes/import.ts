@@ -218,7 +218,7 @@ export async function registerImportRoutes(app: FastifyInstance) {
       espace: (request) => ({ univers: (request.jeton as JetonRequete).universId }),
       lots: true,
     });
-    // The system's library (AD-sons-8, AD-155): by id only, `/api/v1` only; the level is the token's `jetons_systemes` row, read by the hook above.
+    // The system's library (AD-sons-8, AD-155): by id only, `/api/v1` only; the level is the token's row for the system, read by the hook above.
     await enregistrerRoutesSons(scope, app, {
       racines: ['/api/v1/systemes/:sid'],
       espace: (request) => ({ systeme: (request.jeton as unknown as JetonSysteme).systemeId }),

@@ -1557,3 +1557,11 @@ export function supprimerSonsDeSection(db: Db, sectionId: number): void {
 export function supprimerSonsDeFiche(db: Db, ficheId: number): void {
   db.prepare('DELETE FROM sections_sons WHERE section_id IN (SELECT id FROM sections WHERE fiche_id = ?)').run(ficheId);
 }
+
+/** The reached libraries that hold a sound. */
+export function bibliothequesAtteintesDuSon(db: Db, atteintes: readonly { id: number; ecriture: boolean }[], cle: string): { id: number; ecriture: boolean }[] {
+  const tenues = new Set(
+    (db.prepare('SELECT b.univers_id AS id FROM sons_bibliotheques b JOIN sons s ON s.id = b.son_id WHERE s.cle = ?').all(cle) as { id: number }[]).map((r) => r.id),
+  );
+  return atteintes.filter((a) => tenues.has(a.id));
+}

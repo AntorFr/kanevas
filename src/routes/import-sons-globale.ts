@@ -4,6 +4,7 @@ import { ErreurService } from '../services/erreurs.js';
 import type { JetonRequete } from '../services/jetons.js';
 import { ErreurFichierTropLourd, fichiersMaxMo } from '../services/reglages.js';
 import {
+  bibliothequesAtteintesDuSon,
   ErreurSonModifie,
   lireSonGlobal,
   modifierSonGlobal,
@@ -14,7 +15,7 @@ import {
   type SonGlobal,
   type SonVue,
 } from '../services/sons.js';
-import { bibliothequesAtteintesDuSon, bibliothequesDuJeton, type BibliothequeAtteinte } from '../services/sons-api.js';
+import { bibliothequesDuJeton, type BibliothequeAtteinte } from '../services/sons-api.js';
 import { empreinteCommune, lireCommun, lireEntreeSon, objet, partie, reponse, siEmpreinte, SONS_PAR_PAGE } from './import-sons.js';
 import { filtresGlobauxDeRequete, servirFichier } from './sons.js';
 

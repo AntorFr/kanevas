@@ -46,7 +46,7 @@ export interface BibliothequeAtteinte {
 
 /**
  * The libraries a token reaches for the global door (AD-sons-8): those the account is a GM of **now**, and where the token has
- * a level — a universe by `niveauEffectif` (its row or `tous`), a system by its `jetons_systemes` row (never `tous`, AD-155).
+ * a level — a universe by `niveauEffectif` (its row or `tous`), a system by the token's row for that system (never `tous`, AD-155).
  * The right is the lesser of the token's level and the account's role, as everywhere (AD-144).
  */
 export function bibliothequesDuJeton(db: Db, jeton: { id: number; compteId: number }): BibliothequeAtteinte[] {
@@ -62,12 +62,4 @@ export function bibliothequesDuJeton(db: Db, jeton: { id: number; compteId: numb
     if (niveau !== 'aucun') atteintes.push({ id: l.id, ecriture: niveau === 'ecriture' });
   }
   return atteintes;
-}
-
-/** The reached libraries that hold a sound. */
-export function bibliothequesAtteintesDuSon(db: Db, atteintes: readonly BibliothequeAtteinte[], cle: string): BibliothequeAtteinte[] {
-  const tenues = new Set(
-    (db.prepare('SELECT b.univers_id AS id FROM sons_bibliotheques b JOIN sons s ON s.id = b.son_id WHERE s.cle = ?').all(cle) as { id: number }[]).map((r) => r.id),
-  );
-  return atteintes.filter((a) => tenues.has(a.id));
 }
