@@ -55,7 +55,7 @@
   .panneau-menu-univers .tete-menu { display: flex; align-items: center; gap: var(--e-2); padding: var(--e-2) var(--e-3); border-bottom: 1px solid var(--bord); }
   .panneau-menu-univers .tete-menu .nom { flex: 1; font-weight: 600; }
   .panneau-menu-univers .tete-menu .bouton-icone { width: 44px; height: 44px; }
-  .panneau-menu-univers .colonnes { flex-direction: column; gap: 0; overflow-y: auto; padding: var(--e-3); }
+  .panneau-menu-univers .colonnes { flex-direction: column; gap: 0; overflow-y: auto; padding: var(--e-3); scroll-padding-block: var(--e-3); }
   .panneau-menu-univers .colonne { overflow: visible; max-height: none; flex: none; }
   .panneau-menu-univers .droite { margin-top: var(--e-3); }
   .ligne-menu { min-height: 44px; }
