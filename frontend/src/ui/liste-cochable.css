@@ -4,10 +4,10 @@
 .lc-groupe + .lc-groupe .lc-titre { border-top: 1px solid var(--bord); }
 .lc-lignes { list-style: none; margin: 0; padding: 0; }
 .lc-entete, .lc-ligne { display: grid; align-items: center; column-gap: var(--e-3); padding: 0 var(--e-3); }
-.lc-sons { grid-template-columns: 24px minmax(0, 1fr) 10ch 16ch 18ch; }
-.lc-simple { grid-template-columns: 24px minmax(0, 1fr) 16ch; }
+.lc-sons { grid-template-columns: 24px minmax(0, 1fr) 88px 128px 160px; }
+.lc-simple { grid-template-columns: 24px minmax(0, 1fr) 128px; }
 .lc-entete { min-height: 32px; font-size: var(--t-12); font-weight: 600; color: var(--texte-3); border-top: 1px solid var(--bord); }
-.lc-entete span:nth-child(2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.lc-entete span:nth-child(2) { visibility: hidden; overflow: hidden; white-space: nowrap; }
 .lc-ligne { min-height: 44px; border-top: 1px solid var(--bord); }
 .lc-ligne.coche { background: var(--surface-2); }
 .lc-nom { display: flex; align-items: center; gap: var(--e-2); min-width: 0; font-size: var(--t-14); color: var(--texte); }
