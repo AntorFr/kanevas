@@ -106,12 +106,13 @@ test('E-35 : scénario de deux scènes — fond en boucle, musique, seconde musi
   const m2 = await deposer('Marche', 'musique', wav(20, 3));
   const bru = await deposer('Porte', 'bruitage', wav(20, 4));
   const f = await fiche('Le bal', 'lieu', ['Scène 1', 'Scène 2', 'Notes sans son']);
+  // The files last 20 s: a music without a loop would leave the bar by itself before the end of a run under load.
   await poser(f, f.sections[0]!, [
     { son: fond, libelle: 'Averse', boucle: true, consigne: 'Dès l’arrivée' },
-    { son: m1, libelle: 'Valse lente' },
+    { son: m1, libelle: 'Valse lente', boucle: true },
   ]);
   await poser(f, f.sections[1]!, [
-    { son: m2, libelle: 'Marche funèbre' },
+    { son: m2, libelle: 'Marche funèbre', boucle: true },
     { son: bru, libelle: 'Porte qui claque' },
   ]);
 
