@@ -149,4 +149,34 @@ describe('E-5 panneau « Purge des sons » (E-38)', { skip: skipBrowser, timeout
     assert.ok((await r.body()).length >= 4096);
     await ctx.close();
   });
+  // Fails if the table has no heading row (Type, Libère, Sections for sounds; Libère for files) or if a column drifts from one line to the next.
+  it('le tableau a ses en-têtes de colonnes et des colonnes alignées d’une ligne à l’autre', async () => {
+    const { page, ctx } = await ouvrir('Admin');
+    const p = page.getByRole('region', { name: 'Purge des sons' });
+    await creerUnivers(page, 'Purge en-têtes');
+    await page.getByRole('heading', { name: 'Purge en-têtes', level: 1 }).waitFor();
+    const u = Number(new URL(page.url()).pathname.split('/').pop());
+    const x = await deposer(page, u, 'Court', 21);
+    const y = await deposer(page, u, 'Un nom de son beaucoup plus long que le premier pour décaler la ligne', 22);
+    const z = await deposer(page, u, 'Fichier orphelin', 23);
+    assert.equal(await remplacer(page, u, z, 24), 200);
+    for (const s of [x, y, z]) assert.equal(await retirer(page, u, s.cle), 204);
+    await page.goto('/administration');
+    await attendre(page);
+    const sons = p.getByRole('region', { name: 'Sons sans bibliothèque' });
+    const fichiers = p.getByRole('region', { name: 'Fichiers inutilisés' });
+    await sons.getByRole('checkbox', { name: 'Court' }).waitFor();
+    await fichiers.getByRole('checkbox').first().waitFor();
+    for (const t of ['Type', 'Libère', 'Sections']) await sons.getByText(t, { exact: true }).first().waitFor({ state: 'visible' });
+    await fichiers.getByText('Libère', { exact: true }).first().waitFor({ state: 'visible' });
+    const colonnes = async (groupe: Any, classe: string) =>
+      (await groupe.locator(classe).evaluateAll((es: Element[]) => es.map((e) => Math.round(e.getBoundingClientRect().left)))) as number[];
+    const taillesSons = await colonnes(sons, '.lc-taille');
+    assert.ok(taillesSons.length >= 2);
+    assert.equal(new Set(taillesSons).size, 1, 'size column aligned across sound lines');
+    assert.equal(new Set(await colonnes(sons, '.lc-detail')).size, 1, 'sections column aligned');
+    const tete = await sons.locator('.lc-entete span').evaluateAll((es: Element[]) => es.map((e) => ({ t: e.textContent, l: Math.round(e.getBoundingClientRect().left) })));
+    assert.equal(tete.find((h: Any) => h.t === 'Libère')?.l, taillesSons[0], 'heading above its column');
+    await ctx.close();
+  });
 });
