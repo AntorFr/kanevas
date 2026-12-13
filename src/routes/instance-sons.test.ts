@@ -142,15 +142,26 @@ for (const prefixe of PREFIXES) {
     }
     assert.equal(nb(), avant, 'rien effacé');
     assert.equal((await req('GET', '/purge?apres=nimportequoi')).statusCode, 400);
-    const r = await req('POST', '/purge', { ids: [ids[0], ids[1], 'son:999999'] });
+    // An id with no sound and no file of that number refuses the whole request, the valid ones included.
+    const inconnu = await req('POST', '/purge', { ids: [ids[0], ids[1], 'son:999999'] });
+    assert.equal(inconnu.statusCode, 400, inconnu.body);
+    assert.equal(inconnu.json().code, 'id_inconnu');
+    assert.equal(nb(), avant, 'rien effacé');
+    // Any address parameter refuses it too.
+    for (const q of ['?tout=true', '?all=1']) {
+      const r = await req('POST', `/purge${q}`, { ids: [ids[0]] });
+      assert.equal(r.statusCode, 400, q + r.body);
+      assert.equal(nb(), avant, 'rien effacé');
+    }
+    const r = await req('POST', '/purge', { ids: [ids[0], ids[1]] });
     assert.equal(r.statusCode, 200, r.body);
-    assert.deepEqual(r.json(), { effaces: [ids[0], ids[1]], absents: ['son:999999'], echecs: [] });
+    assert.deepEqual(r.json(), { effaces: [ids[0], ids[1]], absents: [], echecs: [] });
     const reste = (await req('GET', '/purge')).json().lignes as Any[];
     assert.ok(reste.some((l) => l.id === ids[2]));
     assert.ok(!reste.some((l) => l.id === ids[0]));
     assert.equal(nb(), avant - 2);
-    // A second replay: both are now absent.
-    assert.deepEqual((await req('POST', '/purge', { ids: [ids[0]] })).json(), { effaces: [], absents: [ids[0]], echecs: [] });
+    // A second replay: the sound is gone, its id is now unknown.
+    assert.equal((await req('POST', '/purge', { ids: [ids[0]] })).statusCode, 400);
   });
 }
 

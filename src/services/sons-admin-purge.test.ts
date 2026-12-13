@@ -102,14 +102,18 @@ test('liste vide, identifiant de forme inconnue, clé « tout », autre clé, 10
   }
   assert.equal(nb(m.db, 'sons'), 1, 'rien d’effacé');
   assert.ok(existsSync(m.disqueDe(m.idDe(s.cle))));
+  // un identifiant de forme valide sans son ni fichier de ce numéro refuse toute la requête, même avec un orphelin valide
+  assert.equal(refus({ ids: [id, 'son:999999'] })?.detail, 'id_inconnu');
+  assert.equal(refus({ ids: [id, 'octets:999999'] })?.detail, 'id_inconnu');
+  assert.equal(nb(m.db, 'sons'), 1);
   // 100 identifiants valides passent la validation
-  assert.equal(refus({ ids: Array.from({ length: 100 }, (_, i) => `son:${i + 5000}`) }), null);
+  assert.equal(refus({ ids: Array.from({ length: 100 }, () => id) }), null);
   // une liste valide suivie d'un mauvais identifiant n'efface pas le premier
   assert.equal(refus({ ids: [id, 'x'] })?.code, 'invalide');
   assert.equal(nb(m.db, 'sons'), 1);
 });
 
-test('un son rentré en bibliothèque entre la liste et l’envoi va dans absents et reste ; un id déjà effacé aussi', async () => {
+test('un son rentré en bibliothèque entre la liste et l’envoi va dans absents et reste ; un id déjà effacé est invalide', async () => {
   const m = monde();
   const s = await m.depose(1, 'Un');
   const t = await m.depose(2, 'Deux');
@@ -120,12 +124,12 @@ test('un son rentré en bibliothèque entre la liste et l’envoi va dans absent
   const disque = m.disqueDe(i);
   // réimporté entre-temps
   m.db.prepare("INSERT INTO sons_bibliotheques (son_id, univers_id, visibilite, ajoute_le) VALUES (?, ?, 'joueurs', '2026-01-01')").run(i, m.u.id);
-  const r = purger(m.db, m.antor.id, { ids: [`son:${i}`, `son:${j}`, 'son:9999', 'octets:9999'] }, m.racine);
-  assert.deepEqual(r, { effaces: [`son:${j}`], absents: [`son:${i}`, 'son:9999', 'octets:9999'], echecs: [] });
+  const r = purger(m.db, m.antor.id, { ids: [`son:${i}`, `son:${j}`] }, m.racine);
+  assert.deepEqual(r, { effaces: [`son:${j}`], absents: [`son:${i}`], echecs: [] });
   assert.equal(nb(m.db, 'sons'), 1);
   assert.ok(existsSync(disque));
-  // déjà effacé
-  assert.deepEqual(purger(m.db, m.antor.id, { ids: [`son:${j}`] }, m.racine), { effaces: [], absents: [`son:${j}`], echecs: [] });
+  // déjà effacé : il n'a plus de ligne, il est inconnu
+  assert.equal(err(() => purger(m.db, m.antor.id, { ids: [`son:${j}`] }, m.racine))?.code, 'invalide');
   // un octets: réclamé par un son en bibliothèque n'est jamais effacé
   const o = m.db.prepare('SELECT octets_id FROM sons WHERE id = ?').pluck().get(i);
   assert.deepEqual(purger(m.db, m.antor.id, { ids: [`octets:${o}`] }, m.racine).absents, [`octets:${o}`]);
