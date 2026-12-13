@@ -14,7 +14,7 @@
 .bloc-categorie-vide { margin: 0; padding: var(--e-3); border-top: 1px solid var(--bord); font-size: var(--t-13); color: var(--texte-3); }
 .bloc-pied { padding: var(--e-2) var(--e-3); border-top: 1px solid var(--bord); }
 .bloc-ajout { display: flex; align-items: flex-start; gap: var(--e-2); }
-.bloc-ajout .champ { flex: 1; min-width: 0; }
+.bloc-ajout .champ { flex: 0 1 260px; min-width: 0; }
 .bloc-ajout .bouton { min-height: 34px; }
 /* The label stays for assistive tech; the visible hint is the placeholder, so the field is one 34 px line. */
 .bloc-ajout .champ, .bloc-nom-edition .champ { margin: 0; }
@@ -26,5 +26,6 @@
   .bloc-valeur .bloc-actions { flex-basis: 100%; }
   .bloc-valeur .bloc-actions .bouton { flex: 1; opacity: 1; }
   .bloc-ajout { flex-wrap: nowrap; }
+  .bloc-ajout .champ { flex: 1 1 auto; }
   .bloc-valeur .bloc-detail { align-self: center; }
 }
