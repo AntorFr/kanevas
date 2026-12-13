@@ -5908,7 +5908,7 @@ Every box starts **unticked** (the admin ticks what he erases; the request names
 Under the table the summary « 2 sons et 1 fichier cochés — 9,8 Mo libérés » and « Effacer les sons cochés » (danger, inactive while nothing
 is ticked). The confirmation names what leaves: « Effacer 2 sons et 1 fichier, 9,8 Mo ? Les sons restent sous leur nom comme « son
 manquant » dans les 3 sections qui les portent. Un fichier effacé ne se rattrape pas. » with « Annuler » focused and « Effacer » (danger) beside it. After success: the list reloads,
-« 2 sons et 1 fichier effacés. » in a status line; a line that vanished in the meantime is not an error (« 1 déjà effacé », in the same status line); the failure texts of the table below (« partial failure », « total failure ») read in that line too.
+« 2 sons et 1 fichier effacés. » in a status line; a line that is no longer an orphan by then (erased by another session, or taken back into a library) is not an error (« 1 déjà effacé », in the same status line); an identifier that never named a sound or a file is `invalide` and nothing is erased; the failure texts of the table below (« partial failure », « total failure ») read in that line too.
 The list shows no description nor Notes of a sound (rule 8 of `docs/donnees.md`).
 
 | State (E-38) | What is read | Gestures |
