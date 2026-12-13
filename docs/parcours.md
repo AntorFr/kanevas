@@ -1864,7 +1864,7 @@ sees the same. *Failure*: a sound turned « GM only » or removed while it plays
 ### P-35 — The admin keeps tags and purges (instance admin)
 
 1. In « Administration » (E-5), « Tags de sons » (E-37): adds, renames, removes categories and values, seeing the count.
-2. « Purge des sons » (E-38): the orphan sounds with size, unticks what he keeps, erases the rest.
+2. « Purge des sons » (E-38): the orphan sounds with size, ticks what he erases (every box starts unticked), erases the ticked ones.
 3. In « Limites » he sets the one file limit.
 
 ### P-36 — An agent or a script deposits and places sounds (token, MCP)
@@ -1881,6 +1881,26 @@ tags and purges the orphans it names, after reading the list; any other token on
 - Copying the key `son:cle:K` from the section's entry (the key is read on the sound's sheet); a count of sounds on a scene's title.
 - Playing from a phone or tablet is not a target for the GM: the table aims at the GM's computer, in Chrome. A player listening from a phone is supported (E-31 and E-34 at 390 px, no deposit there).
 - The media library (AD-117) is untouched except for the shared size limit (B-135).
+
+#### P-35 in detail (`kanevas-sons-administration`)
+
+*Protagonist*: Élodie, who runs the instance and has just seen three universes deleted; the strong moment is step 3, the confirmation that names what leaves.
+
+1. The admin opens « Administration » (E-5), reaches « Tags de sons » (E-37). She adds « Ambiance » as a category and « Taverne » as a
+   value; she renames « Épique » to « Héroïque » (the sounds keep it, the filters show the new name).
+2. She removes « Taverne »: the dialog says « 14 sons la portent »; she confirms; those sounds lose that tag and nothing else.
+   *Failure*: the count moved between the dialog and the click (the dialog asks again); the name is taken; the value was removed by another session.
+3. In « Purge des sons » (E-38) she reads the sounds in no library and the unused files with their size; she ticks two sounds and one file (every box starts unticked),
+   reads the confirmation (the sections that will show a missing sound), erases. *Failure*: bytes shared with a sound that stays free
+   nothing and the line says so; one erasure fails (« 2 effacés, 1 n'a pas pu l'être. », the line stays ticked); a line was erased meanwhile
+   (« 1 déjà effacé »); nothing is orphan (« Aucun son à purger »).
+4. In « Limites » (E-5) she may also set the one size limit shared by every file of the instance (B-135, `-bibliotheque`).
+   *Failure*: an empty or out-of-range value is refused (« Entre 1 et 500 Mo. »); the save fails (« L'action n'a pas abouti. Réessayez. », the entry kept).
+5. For a script, in E-23 she chooses « Tous mes univers », then the level « Administrateur » (third segment, hers alone), creates the token
+   and copies it (B-140). *Failure*: she unticks « Tous mes univers » (the level falls back to « Écriture » and says so); her account stops being the admin's while the form is open (« Ce niveau est réservé à l'administrateur. », the segment removed); the creation fails (the entries are kept).
+6. *API/script* (P-36): with a token of level « Administrateur » (E-23, offered to her alone, for « Tous mes univers » only) the same steps through
+   `/api/v1/instance/sons/…`: the script reads the list, then names the ids it erases; a token of another level gets 403 `niveau_insuffisant`;
+   if the account stops being admin the token falls back to « Écriture » and the instance routes answer 403.
 
 ### `kanevas-systemes-jeu-surcharge` — the steps of P-27 it builds (2026-11-22)
 

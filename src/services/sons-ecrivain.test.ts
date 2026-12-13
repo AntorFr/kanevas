@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 // AD-sons-1: only `sons.ts` (and `cles.ts` for keys) names the tables of the sound library.
 const TABLES = /\b(sons|sons_octets|sons_bibliotheques|sons_cles_anciennes|sections_sons|sons_categories|sons_valeurs)\b/;
-const AUTORISES = new Set(['sons.ts', 'cles.ts', 'sons-mesures.ts']);
+const AUTORISES = new Set(['sons.ts', 'cles.ts', 'sons-mesures.ts', 'sons-admin.ts']);
 
 function sources(dossier: string): string[] {
   return readdirSync(dossier, { withFileTypes: true }).flatMap((e) =>
