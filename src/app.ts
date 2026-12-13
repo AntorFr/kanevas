@@ -5,14 +5,17 @@ import { cacheAstresDir, dbPath, env } from './config/env.js';
 import { brancherExecuteur } from './services/battlemap-generation.js';
 import { interrompreLotsEnCours } from './services/battlemap-lots.js';
 import { comptesDuPivot, migrate, openDb, type Db } from './db/db.js';
+import { reprendreMesures } from './services/sons-mesures.js';
 import { viderTemporaires, viderTmp } from './services/stockage.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerBouchonRoutes } from './routes/bouchon.js';
 import { registerImportRoutes } from './routes/import.js';
+import { registerInstanceSonsJeton } from './routes/instance-sons.js';
 import { registerMcpRoutes } from './routes/mcp.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerSessionRoutes } from './routes/session.js';
 import { ConnexionClaude } from './services/assistant/connexion-claude.js';
+import { ConnexionCodex } from './services/images/connexion-codex.js';
 import type { ConfigAssistant } from './services/assistant/disponibilite.js';
 import type { DepsRepondre } from './services/assistant/repondre.js';
 import { purgerHistorique } from './services/historique.js';
@@ -26,6 +29,8 @@ declare module 'fastify' {
     assistantDeps: DepsRepondre;
     /** The single token connection session (AD-112); tests set its `options`. */
     connexionClaude: ConnexionClaude;
+    /** The single Codex connection session (AD-codex-1); tests set its `options`. */
+    connexionCodex: ConnexionCodex;
     /** The one configuration the assistant reads: the test override if any, else the environment. */
     configAssistant: () => ConfigAssistant;
   }
@@ -56,11 +61,15 @@ export async function buildApp() {
     app.log.warn('No /data volume: the database lives in memory and is lost at shutdown.');
   }
   app.decorate('db', db);
+  // Sounds whose measure never ended (a restart, a failed probe) are queued once more (AD-sons-mesures-1).
+  void reprendreMesures(db);
   app.decorate('assistantDeps', {});
   app.decorate('configAssistant', () => app.assistantDeps.config ?? env);
   app.decorate('connexionClaude', new ConnexionClaude({ config: () => app.configAssistant() }));
+  app.decorate('connexionCodex', new ConnexionCodex({ config: () => app.configAssistant() }));
   app.addHook('onClose', async () => {
     await app.connexionClaude.fermer();
+    await app.connexionCodex.fermer();
     db.close();
   });
 
@@ -74,6 +83,7 @@ export async function buildApp() {
   await registerAuthRoutes(app);
   await registerBouchonRoutes(app);
   await registerImportRoutes(app);
+  registerInstanceSonsJeton(app);
   await registerMcpRoutes(app);
 
   // The history keeps 30 days of values and 90 of lines (B-93): purged at mount, then every 24 hours.

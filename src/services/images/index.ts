@@ -13,6 +13,8 @@ export type { GenerateurImage, NomAdaptateur } from './types.js';
 /** What the choice depends on, passed in so tests need no `process.env`. */
 export interface ConfigImages {
   KANEVAS_STUB?: string | undefined;
+  /** `connexion`: under the stub, the engine follows `auth.json` (AD-codex-5). */
+  KANEVAS_STUB_CODEX?: string | undefined;
   codexHome: string;
   racineTmp: string;
   /** Directories searched for the `codex` executable; default: the process `PATH`. */
@@ -48,11 +50,17 @@ function executableDans(path: string | undefined): string | undefined {
 export function choisirAdaptateur(
   config: ConfigImages = {
     KANEVAS_STUB: env.KANEVAS_STUB,
+    KANEVAS_STUB_CODEX: env.KANEVAS_STUB_CODEX,
     codexHome: codexHomeEnv,
     racineTmp: imagesTmpDir,
   },
 ): AdaptateurChoisi {
-  if (config.KANEVAS_STUB === '1') return { nom: 'bouchon', generateur: generateurBouchon };
+  if (config.KANEVAS_STUB === '1') {
+    if (config.KANEVAS_STUB_CODEX === 'connexion' && !existsSync(join(config.codexHome, 'auth.json'))) {
+      return { nom: 'aucun', generateur: generateurAucun };
+    }
+    return { nom: 'bouchon', generateur: generateurBouchon };
+  }
   const executable = executableDans(config.path ?? process.env.PATH);
   if (executable && existsSync(join(config.codexHome, 'auth.json'))) {
     return {

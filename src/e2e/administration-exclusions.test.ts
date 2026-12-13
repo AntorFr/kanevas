@@ -218,7 +218,7 @@ describe('E-5 Administration : exclusions et états (B-6, B-29)', { skip: raison
       await page.waitForLoadState('networkidle');
       await page.getByText('2 membres').waitFor();
       await page.getByLabel('Identifiant du compte').fill('mira');
-      await page.getByRole('button', { name: 'Ajouter' }).dblclick();
+      await page.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: 'Ajouter' }).dblclick();
       const enCours = page.getByRole('button', { name: '…' });
       await enCours.waitFor();
       assert.equal(await enCours.isDisabled(), true);

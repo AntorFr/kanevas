@@ -1,11 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto';
 
 import type { Db } from '../db/db.js';
-import { exigerMJ, roleDe } from './droits.js';
+import { estMJDuSysteme, exigerMJ, lectureSysteme, roleDe } from './droits.js';
+import { listerSystemes } from './systemes.js';
 import type { Role } from './types.js';
 import { ErreurService, introuvable, invalide } from './erreurs.js';
 import { applicable, type DeclarationOutil } from '../outils/declaration.js';
 import { modulesActifs } from '../outils/registre.js';
+import { estAdministrateurJeton } from './comptes.js';
 
 /** Allowed lifetimes in days (AD-103); 30 is the default of the screen. */
 export const DUREES_JETON = [7, 30, 90, 365] as const;
@@ -16,12 +18,22 @@ const USAGE_MIN_MS = 60 * 1000;
 /** What a token reaches in a universe (AD-144). `aucun` is also « not reached ». */
 export type NiveauAcces = 'lecture' | 'ecriture' | 'aucun';
 export type NiveauPose = Exclude<NiveauAcces, 'aucun'>;
+/** The level of « all my universes »: `administrateur` also opens the instance routes, and is `ecriture` everywhere else (AD-sons-admin-1). */
+export type NiveauTous = NiveauPose | 'administrateur';
 
 /** One reached universe: with `tous` an exception to the level of `tous`, else a line of the list. */
 export interface AccesUnivers {
   universId: number;
   nom: string;
   niveau: NiveauAcces;
+}
+
+/** A game system a token reaches (AD-155): its level, and whether the owner still reads the system. */
+export interface AccesSysteme {
+  id: number;
+  nom: string;
+  niveau: NiveauPose;
+  plusLecteur: boolean;
 }
 
 /** The accesses as written by the owner or the admin (a creation or a change). */
@@ -49,13 +61,15 @@ export interface Jeton {
   revoquePar: number | null;
   dernierUsageLe: string | null;
   tous: boolean;
-  niveauTous: NiveauPose | null;
+  niveauTous: NiveauTous | null;
   univers: AccesUnivers[];
   modifieParAdmin: { par: number; le: string } | null;
   /** The tools it writes (K-6). */
   outils: string[];
   /** Whether it reaches the content routes (column `contenu`). */
   contenu: boolean;
+  /** The systems it reaches (`jetons_systemes`, AD-155), by name. */
+  systemes: AccesSysteme[];
 }
 
 /** The token of a request: the guard gives it the universe of the address. */
@@ -65,12 +79,20 @@ export interface JetonRequete extends Jeton {
   niveau: NiveauAcces;
 }
 
+/** The token of a request on a system (AD-systemes-api-1): no universe; `niveau` is the effective access (the lesser of the row and the right). */
+export interface JetonSysteme extends Jeton {
+  systemeId: number;
+  niveau: NiveauAcces;
+}
+
 export type EtatJeton = 'actif' | 'revoque' | 'expire';
 
 /** A listed token: its state and its owner's name. */
 export interface JetonListe extends Jeton {
   etat: EtatJeton;
   proprietaire: string;
+  /** For a token of level `administrateur`: whether its account is still the admin (`estAdministrateurJeton`); false otherwise. */
+  administrateurActif: boolean;
 }
 
 /** A token listed on E-18 (transitional): also says whether its creator is still a GM (B-46, the "Inactif" pill). */
@@ -100,7 +122,7 @@ interface JetonRow {
   revoque_par: number | null;
   dernier_usage_le: string | null;
   tous: number;
-  niveau_tous: NiveauPose | null;
+  niveau_tous: NiveauTous | null;
   modifie_par_admin_par: number | null;
   modifie_par_admin_le: string | null;
   contenu: number;
@@ -118,7 +140,16 @@ const outilsDe = (db: Db, jetonId: number): string[] =>
   (db.prepare('SELECT outil FROM jetons_outils WHERE jeton_id = ? ORDER BY outil').all(jetonId) as { outil: string }[])
     .map((r) => r.outil);
 
-const versJeton = (db: Db, r: JetonRow): Jeton => ({
+const systemesDe = (db: Db, r: { id: number; compte_id: number }): AccesSysteme[] =>
+  (db
+    .prepare(
+      `SELECT js.systeme_id AS id, s.nom, js.niveau FROM jetons_systemes js
+         JOIN systemes_jeu s ON s.id = js.systeme_id WHERE js.jeton_id = ? ORDER BY s.nom COLLATE NOCASE, s.id`,
+    )
+    .all(r.id) as { id: number; nom: string; niveau: NiveauPose }[])
+    .map((x) => ({ ...x, plusLecteur: lectureSysteme(db, r.compte_id, x.id) === null }));
+
+const versJeton = (db: Db, r: JetonRow, systemes?: AccesSysteme[]): Jeton => ({
   id: r.id,
   compteId: r.compte_id,
   nom: r.nom,
@@ -136,6 +167,7 @@ const versJeton = (db: Db, r: JetonRow): Jeton => ({
       : null,
   outils: outilsDe(db, r.id),
   contenu: r.contenu === 1,
+  systemes: systemes ?? systemesDe(db, r),
 });
 
 const ligne = (db: Db, id: number): JetonRow | undefined =>
@@ -145,7 +177,7 @@ const etatDe = (r: { revoque_le: string | null; expire_le: string }, maintenant:
   r.revoque_le !== null ? 'revoque' : r.expire_le <= maintenant.toISOString() ? 'expire' : 'actif';
 
 /**
- * Tools with a catalogue or an importation (T-9) that apply to the universe's game system, in registry order; none without
+ * Tools with a catalogue, an importation or a script door (`parJeton`) (T-9) that apply to the universe's game system, in registry order; none without
  * a system. The caller guards the role.
  */
 function proposables(db: Db, universId: number): OutilProposable[] {
@@ -154,7 +186,7 @@ function proposables(db: Db, universId: number): OutilProposable[] {
     .get(universId) as { nom: string } | undefined;
   if (!s) return [];
   return modulesActifs().flatMap((m) =>
-    m.outils.filter((o) => (o.catalogue || o.importation) && applicable(o, s.nom)).map((o) => ({
+    m.outils.filter((o) => (o.catalogue || o.importation || o.parJeton) && applicable(o, s.nom)).map((o) => ({
       cle: o.cle, libelle: o.libelle, module: m.nom, libelleModule: m.libelle, type: o.type,
     })));
 }
@@ -184,7 +216,8 @@ function normaliser(
   proprietaire: number,
   acces: unknown,
   dejaPortes: Set<number>,
-): { tous: boolean; niveauTous: NiveauPose | null; lignes: { universId: number; niveau: NiveauAcces }[] } {
+  administrateurPermis = false,
+): { tous: boolean; niveauTous: NiveauTous | null; lignes: { universId: number; niveau: NiveauAcces }[] } {
   const faux = () => champ('Erreur : les accès sont invalides.', 'acces');
   if (typeof acces !== 'object' || acces === null || Array.isArray(acces)) throw faux();
   const a = acces as { tous?: unknown; niveauTous?: unknown; univers?: unknown };
@@ -204,6 +237,9 @@ function normaliser(
     lignes.push({ universId, niveau: b.niveau as NiveauAcces });
   }
   if (a.tous) {
+    if (a.niveauTous === 'administrateur' && administrateurPermis) {
+      return { tous: true, niveauTous: 'administrateur', lignes: lignes.filter((l) => l.niveau !== 'ecriture') };
+    }
     if (a.niveauTous !== 'lecture' && a.niveauTous !== 'ecriture') throw faux();
     return { tous: true, niveauTous: a.niveauTous, lignes: lignes.filter((l) => l.niveau !== a.niveauTous) };
   }
@@ -226,9 +262,11 @@ export function accesDe(db: Db, jetonId: number, universId: number): NiveauAcces
     .get(jetonId, universId) as { niveau: NiveauAcces } | undefined;
   if (row) return row.niveau;
   const j = db.prepare('SELECT tous, niveau_tous FROM jetons_api WHERE id = ?').get(jetonId) as
-    | { tous: number; niveau_tous: NiveauPose | null }
+    | { tous: number; niveau_tous: NiveauTous | null }
     | undefined;
-  return j && j.tous === 1 && j.niveau_tous ? j.niveau_tous : 'aucun';
+  if (!j || j.tous !== 1 || !j.niveau_tous) return 'aucun';
+  // `administrateur` is `ecriture` on what the account reads, always (AD-sons-admin-1).
+  return j.niveau_tous === 'administrateur' ? 'ecriture' : j.niveau_tous;
 }
 
 /**
@@ -242,8 +280,85 @@ export function niveauEffectif(
   universId: number,
 ): { niveau: NiveauAcces; role: Role | null } {
   const role = roleDe(db, universId, jeton.compteId);
+  // A token of level `administrateur` is `ecriture` here, always: the level only opens the instance routes.
   const acces = accesDe(db, jeton.id, universId);
   return { niveau: role === null ? 'aucun' : acces, role };
+}
+
+/**
+ * What a token reaches on a game system, and the account's right on it **now** (AD-systemes-api-2). The level is the
+ * token's row (`aucun` with no row — no « tous » for a system, AD-155); the right is read from `membres` at each call and
+ * never stored: `mj` for a GM of the system, `lecteur` for a member of an attached universe, else `null`.
+ */
+export function niveauSysteme(
+  db: Db,
+  jeton: { id: number; compteId: number },
+  systemeId: number,
+): { niveau: NiveauAcces; droit: 'mj' | 'lecteur' | null } {
+  const row = db
+    .prepare('SELECT niveau FROM jetons_systemes WHERE jeton_id = ? AND systeme_id = ?')
+    .get(jeton.id, systemeId) as { niveau: NiveauPose } | undefined;
+  const droit = lectureSysteme(db, jeton.compteId, systemeId);
+  return { niveau: row?.niveau ?? 'aucun', droit: droit === null ? null : droit.role === 'mj' ? 'mj' : 'lecteur' };
+}
+
+/**
+ * The rows to store for `systemes` (AD-systemes-api-3), or `invalide` (`champ: systemes`) before any write. A system must
+ * be one the owner reads and `ecriture` one it is a GM of — except a row the token already carries, which may be kept or
+ * lowered, never raised. A non-empty list needs the content permission.
+ */
+function normaliserSystemes(
+  db: Db,
+  proprietaire: number,
+  jetonId: number | null,
+  brut: unknown,
+  contenu: boolean,
+): { id: number; niveau: NiveauPose }[] {
+  const faux = () => champ('Erreur : les systèmes sont invalides.', 'systemes');
+  if (!Array.isArray(brut)) throw faux();
+  const portes = new Map<number, NiveauPose>();
+  if (jetonId !== null) {
+    for (const r of db.prepare('SELECT systeme_id AS id, niveau FROM jetons_systemes WHERE jeton_id = ?').all(jetonId) as { id: number; niveau: NiveauPose }[]) {
+      portes.set(r.id, r.niveau);
+    }
+  }
+  const vus = new Set<number>();
+  const lignes: { id: number; niveau: NiveauPose }[] = [];
+  for (const b of brut as { id?: unknown; niveau?: unknown }[]) {
+    if (typeof b !== 'object' || b === null || Array.isArray(b)) throw faux();
+    if (!Number.isInteger(b.id) || (b.niveau !== 'lecture' && b.niveau !== 'ecriture')) throw faux();
+    const id = b.id as number;
+    if (vus.has(id)) throw faux();
+    vus.add(id);
+    const porte = portes.get(id);
+    const lit = lectureSysteme(db, proprietaire, id) !== null;
+    if (!lit && porte === undefined) throw faux();
+    if (b.niveau === 'ecriture' && !estMJDuSysteme(db, proprietaire, id) && porte !== 'ecriture') throw faux();
+    if (!lit && porte === 'lecture' && b.niveau !== 'lecture') throw faux();
+    lignes.push({ id, niveau: b.niveau });
+  }
+  if (lignes.length > 0 && !contenu) throw faux();
+  return lignes;
+}
+
+function poserSystemes(db: Db, jetonId: number, lignes: { id: number; niveau: NiveauPose }[]): void {
+  db.prepare('DELETE FROM jetons_systemes WHERE jeton_id = ?').run(jetonId);
+  for (const l of lignes) {
+    db.prepare('INSERT INTO jetons_systemes (jeton_id, systeme_id, niveau) VALUES (?, ?, ?)').run(jetonId, l.id, l.niveau);
+  }
+}
+
+/** The systems an account may put in a token (E-5): the ones it reads, with its right on each. */
+export function systemesChoisissables(
+  db: Db,
+  compteId: number,
+): { id: number; nom: string; peutEcrire: boolean; droit: 'mj' | 'lecteur' }[] {
+  return listerSystemes(db, compteId).map((s) => ({
+    id: s.id,
+    nom: s.nom,
+    peutEcrire: s.peutEcrire,
+    droit: s.peutEcrire ? 'mj' : 'lecteur',
+  }));
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -258,7 +373,30 @@ function verifierSaisie(entree: { nom: unknown; dureeJours: unknown }): { nom: s
   return { nom, duree: entree.dureeJours as number };
 }
 
-type EntreeJeton = { nom: unknown; dureeJours: unknown; acces: unknown; outils?: unknown; contenu?: unknown };
+type EntreeJeton = {
+  nom: unknown; dureeJours: unknown; acces: unknown; outils?: unknown; contenu?: unknown; systemes?: unknown;
+};
+/**
+ * The door a token is created through. Only a **session** whose groups hold the admin group may create a token of level
+ * `administrateur` (AD-sons-admin-1): the route builds this from the cookie, never from a body; absent, it is no session.
+ */
+export interface PorteCreation {
+  session: boolean;
+  admin: boolean;
+}
+
+const niveauInsuffisant = () =>
+  new ErreurService('refuse', 'Ce niveau est réservé à l\'administrateur.', 'niveau_insuffisant');
+
+/** Refuses the level `administrateur` unless the door is the admin's session, with « all my universes » and no system. */
+function exigerAdministrateurPermis(acces: unknown, systemes: unknown, porte: PorteCreation | undefined): boolean {
+  const a = typeof acces === 'object' && acces !== null ? (acces as { tous?: unknown; niveauTous?: unknown }) : {};
+  if (a.niveauTous !== 'administrateur') return false;
+  const aucunSysteme = systemes === undefined || (Array.isArray(systemes) && systemes.length === 0);
+  if (!porte || !porte.session || !porte.admin || a.tous !== true || !aucunSysteme) throw niveauInsuffisant();
+  return true;
+}
+
 type EntreeJetonUnivers = { nom: unknown; dureeJours: unknown; outils?: unknown };
 
 /**
@@ -268,7 +406,9 @@ type EntreeJetonUnivers = { nom: unknown; dureeJours: unknown; outils?: unknown 
  * Transitional second form `(db, compteId, universId, entree)`: the E-18 route's, which the session task removes —
  * a GM's token on one universe at `ecriture`, optionally with tools.
  */
-export function creerJeton(db: Db, compteId: number, entree: EntreeJeton, maintenant?: Date): { jeton: Jeton; valeur: string };
+export function creerJeton(
+  db: Db, compteId: number, entree: EntreeJeton, maintenant?: Date, porte?: PorteCreation,
+): { jeton: Jeton; valeur: string };
 export function creerJeton(
   db: Db, compteId: number, universId: number, entree: EntreeJetonUnivers, maintenant?: Date,
 ): { jeton: JetonRequete; valeur: string };
@@ -277,18 +417,23 @@ export function creerJeton(
   compteId: number,
   a: number | EntreeJeton,
   b?: EntreeJetonUnivers | Date,
-  c?: Date,
+  c?: Date | PorteCreation,
 ): { jeton: Jeton | JetonRequete; valeur: string } {
   const valeur = `kvs_${randomBytes(32).toString('base64url')}`;
   if (typeof a !== 'number') {
     const { nom, duree } = verifierSaisie(a);
-    const acces = normaliser(db, compteId, a.acces, new Set());
+    const administrateur = exigerAdministrateurPermis(a.acces, a.systemes, c as PorteCreation | undefined);
+    const acces = normaliser(db, compteId, a.acces, new Set(), administrateur);
     // Compatibility: an absent `contenu` is « content unless tools are asked » (B-jeton-1).
     if (a.contenu !== undefined && typeof a.contenu !== 'boolean') throw champ('Erreur : les permissions sont invalides.', 'permissions');
-    const contenu = a.contenu ?? a.outils === undefined;
-    const outils = a.outils === undefined ? [] : outilsChoisis(db, compteId, acces, a.outils);
-    if (!contenu && outils.length === 0) throw champ('Cochez au moins une permission.', 'permissions');
-    return { jeton: inserer(db, compteId, nom, duree, valeur, b instanceof Date ? b : new Date(), acces, outils, contenu), valeur };
+    const { contenu, outils } = permissionsVoulues(
+      db, compteId, acces, a.contenu ?? a.outils === undefined, a.outils === undefined ? [] : a.outils, new Set(),
+    );
+    const systemes = a.systemes === undefined ? [] : normaliserSystemes(db, compteId, null, a.systemes, contenu);
+    return {
+      jeton: inserer(db, compteId, nom, duree, valeur, b instanceof Date ? b : new Date(), acces, outils, contenu, systemes),
+      valeur,
+    };
   }
   const universId = a;
   const entree = b as EntreeJetonUnivers;
@@ -303,19 +448,35 @@ export function creerJeton(
     }
     outils = [...new Set(liste as string[])];
   }
-  const jeton = inserer(db, compteId, nom, duree, valeur, c ?? new Date(), listeSur(universId), outils);
+  const jeton = inserer(db, compteId, nom, duree, valeur, (c as Date | undefined) ?? new Date(), listeSur(universId), outils);
   return { jeton: { ...jeton, universId }, valeur };
 }
 
 /**
- * The tools of a new tool token (K-6): at least one, each one offered in a universe the token reaches and where the owner
- * is a GM (`outilsOffrables`). Otherwise `invalide`, `champ: outils`.
+ * The one rule of a token's permissions, shared by the creation and the edit (AD-jeton-permissions-1): at least one of
+ * `contenu` / one tool, else `invalide`, `champ: permissions`; each tool offered to the **owner** in a universe the token
+ * reaches (`outilsOffrables`), else `invalide`, `champ: outils` — except a tool already carried (`portes`), kept even if
+ * no longer offerable.
  */
+function permissionsVoulues(
+  db: Db,
+  proprietaire: number,
+  acces: { tous: boolean; niveauTous: NiveauTous | null; lignes: { universId: number; niveau: NiveauAcces }[] },
+  contenu: boolean,
+  brut: unknown,
+  portes: Set<string>,
+): { contenu: boolean; outils: string[] } {
+  const outils = outilsChoisis(db, proprietaire, acces, brut, portes);
+  if (!contenu && outils.length === 0) throw champ('Cochez au moins une permission.', 'permissions');
+  return { contenu, outils };
+}
+
 function outilsChoisis(
   db: Db,
   compteId: number,
-  acces: { tous: boolean; niveauTous: NiveauPose | null; lignes: { universId: number; niveau: NiveauAcces }[] },
+  acces: { tous: boolean; niveauTous: NiveauTous | null; lignes: { universId: number; niveau: NiveauAcces }[] },
   brut: unknown,
+  portes: Set<string>,
 ): string[] {
   const faux = () => champ('Erreur : un outil ne reçoit pas de catalogue dans cet univers.', 'outils');
   if (!Array.isArray(brut) || brut.some((o) => typeof o !== 'string')) throw faux();
@@ -327,7 +488,7 @@ function outilsChoisis(
       }))
       .map((o) => o.cle),
   );
-  if (brut.some((o) => !offerts.has(o as string))) throw faux();
+  if (brut.some((o) => !offerts.has(o as string) && !portes.has(o as string))) throw faux();
   return [...new Set(brut as string[])];
 }
 
@@ -378,9 +539,10 @@ function inserer(
   duree: number,
   valeur: string,
   maintenant: Date,
-  acces: { tous: boolean; niveauTous: NiveauPose | null; lignes: { universId: number; niveau: NiveauAcces }[] },
+  acces: { tous: boolean; niveauTous: NiveauTous | null; lignes: { universId: number; niveau: NiveauAcces }[] },
   outils: string[],
   contenu: boolean = outils.length === 0,
+  systemes: { id: number; niveau: NiveauPose }[] = [],
 ): Jeton {
   const creeLe = maintenant.toISOString();
   const expireLe = new Date(maintenant.getTime() + duree * JOUR_MS).toISOString();
@@ -392,12 +554,14 @@ function inserer(
       )
       .run(compteId, nom, empreinteDe(valeur), creeLe, expireLe, acces.tous ? 1 : 0, acces.niveauTous);
     poserLignes(db, Number(lastInsertRowid), acces.lignes);
+    if (systemes.length > 0) poserSystemes(db, Number(lastInsertRowid), systemes);
     for (const outil of outils) {
       db.prepare('INSERT INTO jetons_outils (jeton_id, outil) VALUES (?, ?)').run(lastInsertRowid, outil);
     }
     // The column defaults to 1: only a token without content says so.
     if (!contenu) db.prepare('UPDATE jetons_api SET contenu = 0 WHERE id = ?').run(lastInsertRowid);
-    return versJeton(db, ligne(db, Number(lastInsertRowid))!);
+    // A token with no system reads no table of systems (the seed also runs on bases older than 0057).
+    return versJeton(db, ligne(db, Number(lastInsertRowid))!, systemes.length === 0 ? [] : undefined);
   })();
 }
 
@@ -412,7 +576,9 @@ function jetonDe(db: Db, acteur: ActeurJeton, jetonId: number): JetonRow {
 }
 
 /**
- * Changes the accesses of a token (B-94, B-95): its owner or the instance admin. The admin marks it
+ * Changes the accesses and/or the permissions of a token (B-94, B-95, B-jeton-2): its owner or the instance admin. The
+ * accesses are `acces` (absent keeps them); the permissions are `contenu` and `outils` together (the full set wanted),
+ * absent keep them; neither is `invalide`. One transaction. The value, name and expiry are no parameter. The admin marks it
  * « modified by the admin »; the owner saving clears the mark. A revoked or expired token cannot be changed
  * (`conflit`, `jeton_revoque`).
  */
@@ -422,16 +588,41 @@ export function modifierAcces(
   jetonId: number,
   acces: unknown,
   maintenant: Date = new Date(),
+  permissions: { contenu?: unknown; outils?: unknown } = {},
+  systemes?: unknown,
 ): Jeton {
   return db.transaction(() => {
     const row = jetonDe(db, acteur, jetonId);
     if (etatDe(row, maintenant) !== 'actif') {
       throw new ErreurService('conflit', 'Ce jeton est révoqué.', 'jeton_revoque');
     }
-    const portes = new Set(universDe(db, row.id).map((u) => u.universId));
-    const n = normaliser(db, row.compte_id, acces, portes);
-    db.prepare('UPDATE jetons_api SET tous = ?, niveau_tous = ? WHERE id = ?').run(n.tous ? 1 : 0, n.niveauTous, row.id);
-    poserLignes(db, row.id, n.lignes);
+    const veutPermissions = permissions.contenu !== undefined || permissions.outils !== undefined;
+    if (acces === undefined && !veutPermissions && systemes === undefined) throw champ('Erreur : les accès sont invalides.', 'acces');
+    if (veutPermissions && (typeof permissions.contenu !== 'boolean' || permissions.outils === undefined)) {
+      throw champ('Erreur : les permissions sont invalides.', 'permissions');
+    }
+    const lignesActuelles = universDe(db, row.id);
+    const portes = new Set(lignesActuelles.map((u) => u.universId));
+    const n = acces === undefined
+      ? { tous: row.tous === 1, niveauTous: row.niveau_tous, lignes: lignesActuelles.map(({ universId, niveau }) => ({ universId, niveau })) }
+      : normaliser(db, row.compte_id, acces, portes, row.niveau_tous === 'administrateur');
+    const perms = veutPermissions
+      ? permissionsVoulues(db, row.compte_id, n, permissions.contenu as boolean, permissions.outils, new Set(outilsDe(db, row.id)))
+      : null;
+    // Validated before any write; a missing key leaves the rows, `[]` removes them all.
+    const lignesSystemes = systemes === undefined
+      ? null
+      : normaliserSystemes(db, row.compte_id, row.id, systemes, perms ? perms.contenu : row.contenu === 1);
+    if (acces !== undefined) {
+      db.prepare('UPDATE jetons_api SET tous = ?, niveau_tous = ? WHERE id = ?').run(n.tous ? 1 : 0, n.niveauTous, row.id);
+      poserLignes(db, row.id, n.lignes);
+    }
+    if (perms) {
+      db.prepare('UPDATE jetons_api SET contenu = ? WHERE id = ?').run(perms.contenu ? 1 : 0, row.id);
+      db.prepare('DELETE FROM jetons_outils WHERE jeton_id = ?').run(row.id);
+      for (const outil of perms.outils) db.prepare('INSERT INTO jetons_outils (jeton_id, outil) VALUES (?, ?)').run(row.id, outil);
+    }
+    if (lignesSystemes !== null) poserSystemes(db, row.id, lignesSystemes);
     const parAdmin = acteur.compteId !== row.compte_id;
     db.prepare('UPDATE jetons_api SET modifie_par_admin_par = ?, modifie_par_admin_le = ? WHERE id = ?').run(
       parAdmin ? acteur.compteId : null,
@@ -488,7 +679,12 @@ type LigneListe = JetonRow & { proprietaire: string };
 const SELECT_LISTE = `SELECT j.*, c.username AS proprietaire FROM jetons_api j JOIN comptes c ON c.id = j.compte_id`;
 
 function enListe(db: Db, rows: LigneListe[], maintenant: Date, inactifsMax: 'tous20' | 'total20'): JetonListe[] {
-  const liste = rows.map((r) => ({ ...versJeton(db, r), etat: etatDe(r, maintenant), proprietaire: r.proprietaire }));
+  const liste = rows.map((r) => ({
+    ...versJeton(db, r),
+    etat: etatDe(r, maintenant),
+    proprietaire: r.proprietaire,
+    administrateurActif: r.niveau_tous === 'administrateur' && estAdministrateurJeton(db, r.compte_id, maintenant),
+  }));
   const actifs = liste.filter((j) => j.etat === 'actif');
   const autres = liste.filter((j) => j.etat !== 'actif');
   const place = inactifsMax === 'tous20' ? MAX_JETONS_LISTES : Math.max(0, MAX_JETONS_LISTES - actifs.length);

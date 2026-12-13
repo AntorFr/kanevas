@@ -35,6 +35,20 @@ export interface Geree {
   composant: boolean;
 }
 
+/** One sound entry of a section as the sheet read carries it (E-36, `EntreeSon` of the service). */
+export interface EntreeSonSection {
+  position: number;
+  /** The sound, when the reader reads it; null for a missing one (GM only). */
+  son: { cle: string; nom: string; type: 'musique' | 'fond' | 'bruitage'; visibilite: 'joueurs' | 'mj'; boucleSansCouture: boolean } | null;
+  /** A missing sound (GM only); `cle` when the sound still exists but the GM no longer reads it (removed). */
+  manquant: { nom: string; description: string; ou: string; cle?: string } | null;
+  libelle: string;
+  lecture: 'musique' | 'fond' | 'bruitage' | null;
+  gainDb: number;
+  boucle: boolean;
+  consigne: string;
+}
+
 export interface SectionVue {
   id: number;
   titre: string;
@@ -51,14 +65,18 @@ export interface SectionVue {
   audience?: Audience;
   /** Present for a section written by a tool (no editor, a banner). */
   geree?: Geree;
+  /** The sound entries the reader reads (E-36); absent or empty when none. */
+  sons?: EntreeSonSection[];
 }
 
 export interface Fiche {
   id: number;
   /** `systeme`: an element of the attached game system, read-only here (AD-157); `univers` otherwise. */
-  origine?: 'univers' | 'systeme';
+  origine?: 'univers' | 'systeme' | 'surcharge';
   /** The system of an element. */
   systeme?: { id: number; nom: string };
+  /** The element a customisation copies (AD-surcharge-2): only for a copy, and only to a reader of the system. */
+  surchargeDe?: number;
   /** Readable key `type:name` (B-99): only in the body of a GM outside player mode (AD-146). */
   cle?: string;
   universId: number;
@@ -144,6 +162,12 @@ export interface PropsBlocSection {
   suffixeMode?: string;
   /** Refetches the sheet after a write. */
   rafraichir: () => Promise<void>;
+  /**
+   * The sheet is an element of a system's space (E-36 on a system, AD-sons-9): the list is written at the system's door and
+   * the choice list offers its library alone. `lecture` is the door that serves the sounds to this reader: the system's for
+   * its GM, the universe's of a GM of an attached universe otherwise.
+   */
+  systeme?: { id: number; lecture: string };
 }
 
 /** A line of a tool's block: its text and the in-app address it opens. */
