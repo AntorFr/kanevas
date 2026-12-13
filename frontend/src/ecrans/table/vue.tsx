@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 
 import { lecteur, LIMITE_DECODAGE_OCTETS, type EtatLecteur, type Lecteur } from '../../sons/lecteur';
@@ -39,6 +39,22 @@ export function useEtatLecteur(moteur: Lecteur): EtatLecteur {
   return useSyncExternalStore(moteur.abonner, moteur.etat, moteur.etat);
 }
 
+/**
+ * What changes between two states of the player: `partent` are the ids that were there, are gone and had sounded (they fade out),
+ * `reviennent` the ids present now (the caller cancels the fade of those it still holds a timer for). Pure: it changes nothing.
+ */
+export function transitionFondu(
+  precedents: ReadonlySet<string>,
+  entrees: readonly { id: string; statut: string }[],
+  ayantJoue: ReadonlySet<string>,
+): { partent: string[]; reviennent: string[] } {
+  const maintenant = new Set(entrees.map((e) => e.id));
+  const joue = new Set(ayantJoue);
+  for (const e of entrees) if (e.statut === 'joue') joue.add(e.id);
+  const partent = [...precedents].filter((id) => !maintenant.has(id) && joue.has(id));
+  return { partent, reviennent: [...maintenant] };
+}
+
 /** The ids that are « on »: playing, or just stopped and still fading out. */
 export function useAllumes(etat: EtatLecteur): ReadonlySet<string> {
   const [partants, setPartants] = useState<ReadonlySet<string>>(new Set());
@@ -46,10 +62,11 @@ export function useAllumes(etat: EtatLecteur): ReadonlySet<string> {
   const minuteurs = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   // Ids that sounded at least once since they appeared: an entry that never reached « joue » (failed start) fades out of nothing.
   const aJoue = useRef(new Set<string>());
-  useEffect(() => {
+  // Layout effect: the `setPartants` below is rendered synchronously, so no committed render shows a stopped sound in neither set.
+  useLayoutEffect(() => {
+    const { partent, reviennent } = transitionFondu(precedents.current, etat.entrees, aJoue.current);
     for (const e of etat.entrees) if (e.statut === 'joue') aJoue.current.add(e.id);
-    const maintenant = new Set(etat.entrees.map((e) => e.id));
-    for (const id of maintenant) {
+    for (const id of reviennent) {
       const m = minuteurs.current.get(id);
       if (m) {
         clearTimeout(m);
@@ -61,9 +78,8 @@ export function useAllumes(etat: EtatLecteur): ReadonlySet<string> {
         });
       }
     }
-    for (const id of precedents.current) {
-      if (maintenant.has(id)) continue;
-      if (!aJoue.current.delete(id)) continue;
+    for (const id of partent) {
+      aJoue.current.delete(id);
       setPartants((p) => new Set(p).add(id));
       minuteurs.current.set(
         id,
@@ -77,7 +93,7 @@ export function useAllumes(etat: EtatLecteur): ReadonlySet<string> {
         }, FONDU_MS),
       );
     }
-    precedents.current = maintenant;
+    precedents.current = new Set(etat.entrees.map((e) => e.id));
   }, [etat.entrees]);
   useEffect(() => () => minuteurs.current.forEach((m) => clearTimeout(m)), []);
   const tous = new Set(partants);
