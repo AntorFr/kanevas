@@ -1056,7 +1056,7 @@ Reglage           { libelle, aide?, niveau: 'systeme+univers' | 'univers',
 
 | Route | Who | Gives |
 |---|---|---|
-| `GET /api/univers/:id/outils/entrees` | any member | the sidebar's entries: `[{ cle, libelle, icone, chemin }]`, only tools enabled **and** visible to the actor (the client hides an entry whose screen it does not know, as `items.ts` does); never a count of hidden ones |
+| `GET /api/univers/:id/outils/entrees` | any member | the universe menu's tool lines: `[{ cle, libelle, icone, chemin, phrase, groupe }]` (`phrase` and `groupe` declared by the module, AD-menu-2), only tools enabled **and** visible to the actor (the client hides an entry whose screen it does not know, as `menu.ts` does); never a count of hidden ones |
 | `GET /api/univers/:id/outils/:module/:outil/description` | an actor who can use the tool | label, type, description, settings and their shape, dependencies, usages, effective values; `introuvable` otherwise |
 | `GET /api/univers/:id/outils` | GM | E-20, universe tab: every applicable tool, even disabled, with the system level and the universe level side by side, the common settings, dependencies, `version_reglages`; players: `introuvable` |
 | `PUT /api/univers/:id/outils/:module/:outil/activation` · `/visibilite` · `/reglages` | GM | the three writes of C-3 at universe level |
