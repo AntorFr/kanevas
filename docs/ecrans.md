@@ -5492,7 +5492,7 @@ The mode switch is a segmented control, top left of the map, rubric « Modes »:
 
 **Bottom of the map.** From the bottom up: the travel bar (Voyage only), then the status line above it; the body's panel never covers them (it is the column beside the map, or under it at 390 px). « Recentrer » frames every system (E-21) or every body (E-23) as the map did when it opened, and has no state of its own. Back from Player mode to GM, the switch shows « Consulter » (the remembered write mode is not restored by itself).
 
-**The status line, by priority.** One text at a time, the first that applies: « Connexion perdue. », « <nom> déplacé. » (with its button), the selection on touch, the hover; a refusal `Alerte` sits above the line and does not replace it. A drop made offline is not sent: the body returns and the line says « Connexion perdue. ». A GM in Voyage who toggles Player mode stays in « Voyage » (still offered); only « Créer / modifier » falls back. « Routes » is two controls: the toggle of « Consulter » (draws the routes) and the GM's choice of the travel bar (which routes the path may use). « Recentrer » after « Galaxie » frames the galaxy again; on an empty map it does nothing. A search with no result reads « Aucun système trouvé. »; Voyage on a system with no readable jump point offers no arrival on the map and the bar keeps the search.
+**The status line, by priority.** One text at a time, the first that applies: « Connexion perdue. », « <nom> déplacé. » (with its button), the selection on touch, the hover; a refusal `Alerte` sits above the line and does not replace it. A drop made offline is not sent: the body returns and the line says « Connexion perdue. ». A GM in Voyage who toggles Player mode stays in « Voyage » (still offered); only « Créer / modifier » falls back. « Routes » is two controls: the toggle of « Consulter » (draws the routes) and the GM's choice of the travel bar (which routes the path may use). « Recentrer » after « Galaxie » frames the galaxy again; on an empty map it does nothing. A search with no result reads « Aucun système ne correspond. »; Voyage on a system with no readable jump point offers no arrival on the map and the bar keeps the search.
 
 **Touch and keyboard.** There is no hover on touch: the bottom line then shows the selection (« q · r · nom » / « Orbite n · h h · nom »); it is empty when nothing is selected. A drag is abandoned by Escape (keyboard) or, on touch, by letting go outside the map; the arrow keys write once per press, and « Annuler le déplacement » undoes the last of them. At 390 px the three groups wrap, the targets keep 44 px, and a long system name is cut on one line (the whole in `title`).
 
@@ -5501,15 +5501,14 @@ The mode switch is a segmented control, top left of the map, rubric « Modes »:
 | State | What the reader sees |
 |---|---|
 | storage refused | the choices work for the page and are forgotten at the next load; no message |
-| travel: empty | « Départ » and « Arrivée » empty, « Moteur » is 1, « Calculer » is disabled with no text until both are set; the line reads « Portée d'un saut : 10 cases » (5 + 5 × moteur) |
+| travel: empty | « Départ » and « Arrivée » empty, « Moteur » is 2 (a list from 1 to 6), « Calculer » is disabled with no text until both are set; the line reads « Portée d'un saut : 15 cases » (5 + 5 × moteur; 10 at engine 1) |
 | travel: calculating | « Calcul… » on the button, the previous result stays |
 | travel: result | the duration by engine as the existing « Trajet » block gives it (the calculation's own words), the path drawn |
-| travel: jump beyond reach | « Saut de n cases : au-delà de la portée (m cases) à ce moteur. », path cleared |
-| travel: engine | whole number from 1 to 10; an empty or lower value keeps « Calculer » disabled with « Moteur : de 1 à 10. » |
+| travel: engine | a list from 1 to 6: a lower engine cannot be picked (the route refuses it) and the line « Portée d'un saut » follows the choice |
 | travel: server failure | « Le calcul a échoué. » with « Réessayer », the choices kept |
-| travel: no path | « Aucun trajet avec ce moteur. » (the server's words), the path cleared |
+| travel: no path, or a jump beyond the reach | « Aucun trajet avec ce moteur. » (the server's words; the reach is the server's rule, the screen greys nothing out), the path cleared |
 | travel: same system | « Choisissez deux systèmes différents. » |
-| travel: lost connection | « Calculer » disabled, « Connexion perdue. » on the bottom line |
+| travel: lost connection | « Calculer » disabled, « Connexion perdue. » at the top of the controls' column |
 | edit: write refused | the dialogue's own refusal, or for a drop an `Alerte` over the bottom line carrying the server's refusal wording; the body is back |
 | edit: undo offline or failed | the button is `aria-disabled` offline with « Connexion perdue. »; a server failure keeps it and shows an `Alerte` with the server's refusal wording, one more press retries |
 | edit: undo conflict | « Annuler le déplacement » gone; the conflict wording of the body |
