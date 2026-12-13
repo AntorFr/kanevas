@@ -353,21 +353,6 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
         <h1>{galaxie.titre}</h1>
         {mj && galaxie.visible === false && <Pastille sens="mj">MJ seul</Pastille>}
       </div>
-      {ecrit && (
-        <div className="gx-commandes" role="group" aria-label="Modifier la carte">
-          {etroit ? (
-            <Menu etiquette="Modifier la carte" classe="gx-menu" aligne="debut" desactive={perdue} icone={Settings2}
-              declencheur={<>Modifier la carte ▾</>} entrees={entrees} />
-          ) : (
-            <>
-              <Bouton variante="principal" icone={MapPinPlus} ecrit onClick={() => commencer({ k: 'placer' })}>Placer un système</Bouton>
-              <Bouton icone={IconeRoute} ecrit onClick={() => commencer({ k: 'route', depart: null })}>Tracer une route</Bouton>
-              <Bouton icone={PenLine} ecrit onClick={() => commencer({ k: 'zone', points: [] })}>Dessiner une zone</Bouton>
-              <Menu etiquette="Galaxie" classe="gx-menu" aligne="debut" desactive={perdue} declencheur={<>Galaxie ▾</>} entrees={galaxieEntrees()} />
-            </>
-          )}
-        </div>
-      )}
       {echecVisible && (
         <p className="echec" role="alert">{echecVisible}{' '}
           {echecVisible === CONFLIT.galaxie && <Bouton petit onClick={() => { setEchecVisible(null); void relireGalaxie(); }}>Recharger</Bouton>}
@@ -411,6 +396,17 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
           rev={rev} zones={modeCarte.zones} noms={modeCarte.noms} routes={routes}
           commandes={(
             <PileCommandes modes={modeCarte.modes} mode={modeCarte.mode} onMode={modeCarte.choisirMode}
+              edition={ecrit ? (etroit ? (
+                <Menu etiquette="Modifier la carte" classe="gx-menu" aligne="debut" desactive={perdue} icone={Settings2}
+                  declencheur={<>Modifier la carte ▾</>} entrees={entrees} />
+              ) : (
+                <>
+                  <Bouton variante="principal" icone={MapPinPlus} ecrit onClick={() => commencer({ k: 'placer' })}>Placer un système</Bouton>
+                  <Bouton icone={IconeRoute} ecrit onClick={() => commencer({ k: 'route', depart: null })}>Tracer une route</Bouton>
+                  <Bouton icone={PenLine} ecrit onClick={() => commencer({ k: 'zone', points: [] })}>Dessiner une zone</Bouton>
+                  <Menu etiquette="Galaxie" classe="gx-menu" aligne="debut" desactive={perdue} declencheur={<>Galaxie ▾</>} entrees={galaxieEntrees()} />
+                </>
+              )) : undefined}
               outils={(
                 <OutilsConsulter
                   recherche={<Recherche base={base} suffixe={suffixe} onChoisir={(r) => { setCentrer({ q: r.q, r: r.r, n: Date.now() }); choisir({ k: 'systeme', cle: r.cle }); }} />}

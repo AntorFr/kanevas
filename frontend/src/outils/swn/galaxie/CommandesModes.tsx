@@ -61,14 +61,15 @@ export function OutilsConsulter({ recherche, noms, orbites, heures, routes, zone
 }
 
 /** The top-left stack: the switch, then the tools of the mode (nothing in the modes whose tools come with their own task). */
-export function PileCommandes({ modes, mode, onMode, outils, avant }: {
-  modes: readonly Mode[]; mode: Mode; onMode: (m: Mode) => void; outils: ReactNode; avant?: ReactNode;
+export function PileCommandes({ modes, mode, onMode, outils, edition, avant }: {
+  modes: readonly Mode[]; mode: Mode; onMode: (m: Mode) => void; outils: ReactNode; edition?: ReactNode; avant?: ReactNode;
 }) {
   return (
     <div className="cc-pile">
       {avant}
       <InterrupteurModes modes={modes} mode={mode} onChoisir={onMode} />
       {mode === 'consulter' && outils}
+      {mode === 'edition' && edition && <GroupeCommandes nom="Outils de la carte" className="cc-outils">{edition}</GroupeCommandes>}
     </div>
   );
 }

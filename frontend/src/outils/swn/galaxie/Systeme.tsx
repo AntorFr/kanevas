@@ -126,7 +126,6 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
         <Pastille sens="neutre">{s.etat === 'tire' ? 'Tiré' : 'Défini'}</Pastille>
         {mj && secret && <Pastille sens="mj">MJ seul</Pastille>}
         <Pastille sens="neutre">Hexagone {s.q}, {s.r}</Pastille>
-        {ecrit && <MenuSysteme onAjouterAstre={() => setAjout('astre')} onAjouterZone={() => setAjout('zone')} onAjouterElement={() => setAjout('element')} />}
       </header>
       <CarteSysteme
         interieur={s}
@@ -146,6 +145,7 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
         modeEdition={modeCarte.mode === 'edition'}
         commandes={(
           <PileCommandes modes={modeCarte.modes} mode={modeCarte.mode} onMode={modeCarte.choisirMode}
+            edition={ecrit ? <MenuSysteme onAjouterAstre={() => setAjout('astre')} onAjouterZone={() => setAjout('zone')} onAjouterElement={() => setAjout('element')} /> : undefined}
             outils={(
               <OutilsConsulter
                 noms={{ valeur: modeCarte.noms, onChange: (v) => modeCarte.choisir({ noms: v }) }}

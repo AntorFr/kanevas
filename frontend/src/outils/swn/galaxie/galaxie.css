@@ -96,7 +96,7 @@
 .gx-trace circle { fill: var(--mj); stroke: var(--surface); stroke-width: 2; }
 .gx-carte.en-geste .gx-svg { cursor: crosshair; }
 .gx-commandes { display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: center; margin-bottom: var(--e-3); }
-.gx-commandes .bouton, .gx-menu .menu-declencheur { min-height: 44px; }
+.gx-menu .menu-declencheur { min-height: 44px; }
 .gx-menu .menu-entree { min-height: 44px; }
 .gx-geste { display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: center; margin-bottom: var(--e-3); padding: var(--e-2) var(--e-3); background: var(--mj-trame); border: 1px solid var(--mj); border-radius: var(--rayon-champ); }
 .gx-geste p { margin: 0; flex: 1 1 14rem; }
