@@ -462,6 +462,7 @@ html:has(.barre-application) { scroll-padding-bottom: 6rem; }
 .cc-groupe .segments-groupe { margin: 0; }
 .cc-groupe .segments-groupe legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .cc-groupe .segments [role="radio"] { flex: 0 0 auto; white-space: nowrap; padding: 0 var(--e-3); }
+@media (min-width: 761px) { .commandes-carte:has(~ .panneau-lateral.ancre) .cc-pile:has(.cc-edition), .panneau-lateral.ancre ~ .commandes-carte .cc-pile:has(.cc-edition) { max-width: calc(100% - 64px - min(360px, 40vw) - 16px); } }
 .cc-outils > * { background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-champ); box-shadow: var(--ombre-flottant); }
 .cc-outils .puce-filtre.actif { background: linear-gradient(var(--accent-fond), var(--accent-fond)), var(--surface); }
 .cc-outils .case { display: inline-flex; align-items: center; gap: var(--e-2); min-height: 44px; padding: 0 var(--e-3); color: var(--texte); }

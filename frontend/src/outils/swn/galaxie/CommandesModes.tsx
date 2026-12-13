@@ -69,7 +69,7 @@ export function PileCommandes({ modes, mode, onMode, outils, edition, avant }: {
       {avant}
       <InterrupteurModes modes={modes} mode={mode} onChoisir={onMode} />
       {mode === 'consulter' && outils}
-      {mode === 'edition' && edition && <GroupeCommandes nom="Outils de la carte" className="cc-outils">{edition}</GroupeCommandes>}
+      {mode === 'edition' && edition && <GroupeCommandes nom="Outils de la carte" className="cc-outils cc-edition">{edition}</GroupeCommandes>}
     </div>
   );
 }
