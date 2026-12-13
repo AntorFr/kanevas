@@ -9,6 +9,7 @@ import { ecranEnregistre } from './registre';
 import { sidDeLAdresse, useSysteme } from './systeme-contexte';
 import { type ChoixTheme, useTheme } from './theme';
 import { adresseUnivers, estFicheDeSysteme, itemCourant, refUniversDeLAdresse, universDeLAdresse, universDeRef } from './adresse-univers';
+import { TELEPHONE, useMedia } from './cadre/media';
 import { Avatar, Bouton, initialeUnivers, Menu, type EntreeMenu } from './ui';
 
 export { adresseUnivers, itemCourant, refUniversDeLAdresse, universDeLAdresse, universDeRef };
@@ -37,8 +38,9 @@ const THEMES: { choix: ChoixTheme; libelle: string; icone: typeof Sun }[] = [
   { choix: 'systeme', libelle: 'Système', icone: Monitor },
 ];
 
-/** The account: an avatar and the identifier, opening the menu with the theme and « Se déconnecter ». */
-function Compte() {
+/** The account, at the right of the top bar outside a universe: an avatar and the identifier (the initial alone below 760 px), opening the menu with the theme and « Se déconnecter ». */
+export function Compte() {
+  const telephone = useMedia(TELEPHONE);
   const moi = useMoi();
   const [theme, setTheme] = useTheme();
   const navigate = useNavigate();
@@ -75,12 +77,12 @@ function Compte() {
     },
   ];
   return (
-    <div className="pied">
+    <div className="compte-haut">
       <Menu
         etiquette="Compte"
-        large
-        ouvre="haut"
-        aligne="debut"
+        ouvre="bas"
+        aligne="fin"
+        nomDeclencheur={telephone ? `Compte ${nom ?? ''}`.trim() : undefined}
         entrees={entrees}
         declencheur={
           <>
@@ -169,7 +171,7 @@ function GroupesSysteme({ sid, pathname, search }: { sid: string; pathname: stri
   );
 }
 
-/** The bar outside a universe: « Mes univers », « Systèmes de jeu », the instance's lines, a system's groups, the account (a universe has the top bar and its menu instead). */
+/** The bar outside a universe: « Mes univers », « Systèmes de jeu », the instance's lines, a system's groups (the account is in the top bar; a universe has the top bar and its menu instead). */
 function Contenu() {
   const { pathname, search } = useLocation();
   const moi = useMoi();
@@ -225,7 +227,6 @@ function Contenu() {
           <ChevronDown size={14} strokeWidth={2} />
         </span>
       </nav>
-      <Compte />
     </>
   );
 }

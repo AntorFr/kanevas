@@ -317,7 +317,7 @@ For each: **V** visual, **C** behavioural. All have the focus ring (2 px `--focu
   account on `--accent-fond` / `--accent-texte`; player author on `--table-fond` /
   `--table`.
 - C: decorative (`aria-hidden`): the name is always written beside it. The account button
-  (avatar, identifier, chevron) opens the account menu, `aria-haspopup="menu"`.
+  (avatar, identifier, chevron) opens the account menu, `aria-haspopup="menu"`; outside a universe it sits at the top right of the top bar.
 
 **GM / Player mode toggle.**
 - V: two segments on a `--surface-2` background; « Mode MJ » (`lock-keyhole`) active in `--mj`

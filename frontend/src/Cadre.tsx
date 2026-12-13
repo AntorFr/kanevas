@@ -4,7 +4,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 
 import { refUniversDeLAdresse, universDeRef } from './adresse-univers';
 import { useConnexionPerdue } from './api';
-import { Barre } from './Barre';
+import { Barre, Compte } from './Barre';
 import { useUnivers, useVue } from './cadre-contexte';
 import { Arbre } from './cadre/Arbre';
 import { Ariane } from './cadre/Ariane';
@@ -129,6 +129,7 @@ function CadreHorsUnivers() {
           </button>
           <Ariane />
           {bascule && <BasculeMode />}
+          <Compte />
         </header>
         <Bandeaux />
         <main className="principal">

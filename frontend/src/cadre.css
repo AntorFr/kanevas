@@ -47,15 +47,16 @@
 .item[aria-current="page"] { background: var(--accent-fond); color: var(--texte); }
 .item[aria-current="page"] svg { color: var(--accent-texte); }
 
-/* Foot: the account */
-.pied { padding-top: var(--e-2); border-top: 1px solid var(--bord); }
-.pied .menu-declencheur { width: 100%; padding: 6px; border-radius: var(--rayon-champ); }
-.pied .menu-declencheur[aria-expanded="true"] { background: var(--surface-2); }
-.pied .ident { flex: 1; text-align: left; font-weight: 500; }
-.pied .menu-declencheur > svg { color: var(--texte-3); }
+/* The account, at the right of the top bar outside a universe */
+.compte-haut { flex: none; margin-left: auto; }
+.compte-haut .menu-declencheur { padding: 4px 6px; border-radius: var(--rayon-champ); min-height: 36px; }
+.compte-haut .menu-declencheur[aria-expanded="true"] { background: var(--surface-2); }
+.compte-haut .ident { max-width: 16ch; font-weight: 500; }
+.compte-haut .menu-declencheur > svg { color: var(--texte-3); }
 .menu-racine.large { display: block; }
 .menu-racine.large .menu { left: 0; right: 0; }
 .menu-racine.haut .menu { top: auto; bottom: calc(100% + 6px); }
+@media (max-width: 759px) { .compte-haut .ident { display: none; } .compte-haut .menu-declencheur { min-width: 44px; min-height: 44px; justify-content: center; } }
 .qui { display: flex; align-items: center; gap: 10px; padding: 8px 10px 10px; min-width: 0; }
 .qui > span:last-child { min-width: 0; display: flex; flex-direction: column; }
 .qui b { font-weight: 600; font-size: var(--t-13); }
@@ -139,9 +140,6 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
     background:
       linear-gradient(var(--fond-lateral), var(--fond-lateral)) left bottom / 100% 20px no-repeat local,
       linear-gradient(to top, var(--bord-fort), transparent) left bottom / 100% 14px no-repeat scroll; }
-  .pied { flex: none; position: relative; background: var(--fond-lateral); padding-bottom: var(--e-2); }
-  .pied::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 20px; pointer-events: none;
-    background: linear-gradient(to bottom, transparent, var(--fond-lateral)); }
 }
 /* « More below » cue: a chevron chip stuck to the visible bottom of the scrolling nav, only while entries are hidden. */
 .plus-bas { display: none; }
