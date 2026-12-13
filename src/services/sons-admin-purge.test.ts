@@ -102,19 +102,21 @@ test('liste vide, identifiant de forme inconnue, clé « tout », autre clé, 10
   }
   assert.equal(nb(m.db, 'sons'), 1, 'rien d’effacé');
   assert.ok(existsSync(m.disqueDe(m.idDe(s.cle))));
-  // un identifiant de forme valide sans son ni fichier de ce numéro refuse toute la requête, même avec un orphelin valide
-  assert.equal(refus({ ids: [id, 'son:999999'] })?.detail, 'id_inconnu');
-  assert.equal(refus({ ids: [id, 'octets:999999'] })?.detail, 'id_inconnu');
-  assert.equal(nb(m.db, 'sons'), 1);
+  // 100 identifiants existants passent la validation (et sont effacés)
+  const cent: string[] = [];
+  for (let i = 0; i < 100; i++) {
+    const x = await m.depose(100 + i, `Cent ${i}`, 41 + i);
+    m.retirer(x.cle);
+    cent.push(`son:${m.idDe(x.cle)}`);
+  }
+  assert.equal(refus({ ids: cent }), null);
+  assert.equal(nb(m.db, 'sons'), 1, 'les cent sont effacés, le premier reste');
   // une liste valide suivie d'un mauvais identifiant n'efface pas le premier
   assert.equal(refus({ ids: [id, 'x'] })?.code, 'invalide');
   assert.equal(nb(m.db, 'sons'), 1);
-  // 100 identifiants valides passent la validation (le son est alors effacé)
-  assert.equal(refus({ ids: Array.from({ length: 100 }, () => id) }), null);
-  assert.equal(nb(m.db, 'sons'), 0);
 });
 
-test('un son rentré en bibliothèque entre la liste et l’envoi va dans absents et reste ; un id déjà effacé est invalide', async () => {
+test('un son rentré en bibliothèque entre la liste et l’envoi va dans absents et reste ; un id déjà effacé aussi', async () => {
   const m = monde();
   const s = await m.depose(1, 'Un');
   const t = await m.depose(2, 'Deux');
@@ -129,12 +131,43 @@ test('un son rentré en bibliothèque entre la liste et l’envoi va dans absent
   assert.deepEqual(r, { effaces: [`son:${j}`], absents: [`son:${i}`], echecs: [] });
   assert.equal(nb(m.db, 'sons'), 1);
   assert.ok(existsSync(disque));
-  // déjà effacé : il n'a plus de ligne, il est inconnu
-  assert.equal(err(() => purger(m.db, m.antor.id, { ids: [`son:${j}`] }, m.racine))?.code, 'invalide');
+  // déjà effacé : plus de ligne, donc inconnu (invalide), pas absents
+  assert.equal(err(() => purger(m.db, m.antor.id, { ids: [`son:${j}`] }, m.racine))?.detail, 'id_inconnu');
   // un octets: réclamé par un son en bibliothèque n'est jamais effacé
   const o = m.db.prepare('SELECT octets_id FROM sons WHERE id = ?').pluck().get(i);
   assert.deepEqual(purger(m.db, m.antor.id, { ids: [`octets:${o}`] }, m.racine).absents, [`octets:${o}`]);
   assert.ok(existsSync(disque));
+});
+
+test('un identifiant sans son ni fichier de ce numéro : invalide id_inconnu, même avec un orphelin valide dans le lot, rien n’est effacé', async () => {
+  const m = monde();
+  const s = await m.depose(1, 'Un');
+  m.retirer(s.cle);
+  const i = m.idDe(s.cle);
+  const disque = m.disqueDe(i);
+  for (const inconnu of ['son:99999', 'octets:99999']) {
+    for (const ids of [[inconnu], [`son:${i}`, inconnu], [inconnu, `son:${i}`]]) {
+      const x = err(() => purger(m.db, m.antor.id, { ids }, m.racine));
+      assert.equal(x?.code, 'invalide', ids.join());
+      assert.equal(x?.detail, 'id_inconnu');
+      assert.equal(x?.champ, 'ids');
+    }
+  }
+  assert.equal(nb(m.db, 'sons'), 1);
+  assert.ok(existsSync(disque));
+  assert.deepEqual(listerPurge(m.db).lignes.map((l) => l.id), [`son:${i}`]);
+});
+
+test('un paramètre « tout » (au niveau du service, toute clé autre que ids) : invalide, même avec un orphelin nommé, rien n’est effacé', async () => {
+  const m = monde();
+  const s = await m.depose(1, 'Un');
+  m.retirer(s.cle);
+  const i = m.idDe(s.cle);
+  for (const e of [{ ids: [`son:${i}`], tout: true }, { tout: true }, { ids: [`son:${i}`], tout: 'true' }]) {
+    assert.equal(err(() => purger(m.db, m.antor.id, e, m.racine))?.code, 'invalide');
+  }
+  assert.equal(nb(m.db, 'sons'), 1);
+  assert.ok(existsSync(m.disqueDe(i)));
 });
 
 test('deux orphelins qui partagent des octets avec un son qui reste : 0 et partagé, le fichier reste ; sans son qui reste, le fichier part avec le dernier', async () => {

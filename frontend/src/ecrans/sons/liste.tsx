@@ -1,16 +1,16 @@
-import { Check, EyeOff, Lock, Music, RotateCcw, Tag, Tags, WifiOff } from 'lucide-react';
+import { Check, Dices, EyeOff, Lock, Music, RotateCcw, Tag, Tags, WifiOff } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { appeler, envoyerFichier, ErreurApi, lire, useConnexionPerdue } from '../../api';
 import { useBasculeMode, useCharge } from '../../cadre-contexte';
+import { useSysteme } from '../../systeme-contexte';
 import { lecteur, useLecteur } from '../../sons/lecteur';
 import type { UniversListe } from '../../types';
-import { Alerte, Bouton, Champ, ChargementListe, ErreurChargement, LigneSon, ListeSons, Menu, Pastille, PuceFiltre, useSurvolPage, useToasts, VideIcone, VoileDepot, ZoneDepot } from '../../ui';
+import { Alerte, Bouton, Champ, ChargementListe, ErreurChargement, LigneSon, ListeSons, Menu, PageIntrouvable, Pastille, PuceFiltre, useSurvolPage, useToasts, VideIcone, VoileDepot, ZoneDepot } from '../../ui';
 import '../ecrans.css';
 import {
   adresseDeFiltres,
-  adresseSon,
   auPlus,
   dateValide,
   filtresDeAdresse,
@@ -19,9 +19,8 @@ import {
   TYPES,
   useCategories,
   type Filtres,
-  apiSons,
-  fichierSon,
-  idLecture,
+  espaceSons,
+  useAccesSysteme,
   LIBELLE_TYPE,
   nomDuFichier,
   suffixeMode,
@@ -97,20 +96,28 @@ export function avisDeRefus(e: unknown, numero: number, fichier: File, existants
 
 /** E-31 Sound library: the sounds of the universe the account reads; the GM deposits, anyone plays in one click. */
 export function ListeDesSons() {
-  const { id = '' } = useParams();
+  const { id = '', sid } = useParams();
+  const esp = espaceSons({ id, sid });
+  const sys = esp.systeme;
   const navigate = useNavigate();
   const perdue = useConnexionPerdue();
   const { toast } = useToasts();
-  const [univers] = useCharge<UniversListe>(`/api/univers/${id}`);
+  const [univers] = useCharge<UniversListe>(sys ? null : `/api/univers/${id}`);
+  const acces = useAccesSysteme(sys);
+  const { recharger: rechargerSysteme } = useSysteme();
   const role = univers.etat === 'ok' ? univers.valeur.role : undefined;
-  const mode = useBasculeMode(role === 'mj');
-  const mj = role === 'mj' && mode === 'mj';
-  const q = suffixeMode(mode === 'joueur');
+  // A system's door knows no player mode: the account's own right decides.
+  const mode = useBasculeMode(!sys && role === 'mj');
+  const pret = sys ? acces === 'ok' : univers.etat === 'ok';
+  const mj = sys ? acces === 'ok' : role === 'mj' && mode === 'mj';
+  const q = sys ? '' : suffixeMode(mode === 'joueur');
   const jouant = useLecteur().entrees;
 
   const [params, setParams] = useSearchParams();
+  // The bar reads the player mode of a system's page in the address: it stays there.
+  const modeAdresse = sys && params.get('mode') === 'joueur';
   const filtres = filtresDeAdresse(params, mj);
-  const requete = requeteDeFiltres(filtres, mode === 'joueur');
+  const requete = requeteDeFiltres(filtres, !sys && mode === 'joueur');
   const cats = useCategories();
   const [texte, setTexte] = useState(filtres.q);
   const [etat, setEtat] = useState<'chargement' | 'ok' | 'erreur'>('chargement');
@@ -124,11 +131,11 @@ export function ListeDesSons() {
   const prochain = useRef(1);
 
   useEffect(() => {
-    if (univers.etat !== 'ok') return;
+    if (!pret) return;
     let actif = true;
     // A refresh keeps the list already shown.
     if (sonsRef.current.length === 0) setEtat('chargement');
-    lire<{ sons: Son[] }>(`${apiSons(id)}${requete}`).then(
+    lire<{ sons: Son[] }>(`${esp.api}${requete}`).then(
       (r) => {
         if (!actif) return;
         setSons(r.sons);
@@ -139,19 +146,23 @@ export function ListeDesSons() {
     return () => {
       actif = false;
     };
-  }, [id, requete, rev, univers.etat]);
+  }, [id, sid, requete, rev, pret]);
 
   // The library's own tags and the sources offered by the menus come from the unfiltered list.
   useEffect(() => {
-    if (univers.etat !== 'ok') return;
+    if (!pret) return;
     let actif = true;
-    lire<{ sons: Son[] }>(`${apiSons(id)}${q}`).then((r) => actif && setTous(r.sons), () => undefined);
+    lire<{ sons: Son[] }>(`${esp.api}${q}`).then((r) => actif && setTous(r.sons), () => undefined);
     return () => {
       actif = false;
     };
-  }, [id, q, rev, univers.etat]);
+  }, [id, sid, q, rev, pret]);
 
-  const changer = (f: Filtres) => setParams(adresseDeFiltres(f), { replace: true });
+  const changer = (f: Filtres) => {
+    const p = adresseDeFiltres(f);
+    if (modeAdresse) p.set('mode', 'joueur');
+    setParams(p, { replace: true });
+  };
   // The text is typed freely; the address (and the search) follows a moment after.
   useEffect(() => {
     if (texte === filtres.q) return;
@@ -166,7 +177,7 @@ export function ListeDesSons() {
       setAvis((a) => a.filter((x) => x.numero !== numero));
       setEnvois((e) => [...e.filter((x) => x.numero !== numero), { numero, fichier, pct: 0 }]);
       const { promesse } = envoyerFichier<Son>(
-        apiSons(id),
+        esp.api,
         fichier,
         (pct) => setEnvois((e) => e.map((x) => (x.numero === numero ? { ...x, pct } : x))),
         'POST',
@@ -183,7 +194,7 @@ export function ListeDesSons() {
         },
       );
     },
-    [id],
+    [id, sid],
   );
 
   const deposer = useCallback(
@@ -199,7 +210,7 @@ export function ListeDesSons() {
   async function importer(a: Avis) {
     if (!a.existant) return;
     try {
-      await appeler('POST', `${apiSons(id)}/${encodeURIComponent(a.existant)}/importer`);
+      await appeler('POST', `${esp.api}/${encodeURIComponent(a.existant)}/importer`);
     } catch (e) {
       // Already in this library: the sound is there, open it all the same.
       if (!(e instanceof ErreurApi && e.code === 'son_existant')) {
@@ -207,13 +218,13 @@ export function ListeDesSons() {
         return;
       }
     }
-    navigate(adresseSon(id, a.existant));
+    navigate(esp.fiche(a.existant, modeAdresse));
   }
 
   async function basculer(s: Son) {
-    const lid = idLecture(id, s.cle);
+    const lid = esp.idLecture(s.cle);
     try {
-      await lecteur().jouer({ id: lid, nom: s.nom, type: s.type, url: fichierSon(id, s.cle, mode === 'joueur'), gain: s.gain });
+      await lecteur().jouer({ id: lid, nom: s.nom, type: s.type, url: esp.fichier(s.cle, !sys && mode === 'joueur'), gain: s.gain });
     } catch {
       toast(ECHEC_LECTURE);
     }
@@ -247,7 +258,9 @@ export function ListeDesSons() {
     })),
   ]);
 
-  if (univers.etat === 'chargement') return <ChargementListe texte="Chargement des sons…" />;
+  if (sys && acces === 'introuvable') return <PageIntrouvable retour="systemes" />;
+  if (sys && acces === 'erreur') return <ErreurChargement texte="Impossible de charger ce système." onReessayer={rechargerSysteme} />;
+  if (sys ? acces === 'chargement' : univers.etat === 'chargement') return <ChargementListe texte="Chargement des sons…" />;
 
   return (
     <div className="sons-page" {...props}>
@@ -382,7 +395,7 @@ export function ListeDesSons() {
       {etat === 'erreur' && <ErreurChargement texte="Impossible de charger les sons" onReessayer={() => setRev((n) => n + 1)} />}
       {etat === 'ok' && visibles.length === 0 && nbFiltres(filtres) === 0 && (
         <VideIcone icone={Music}>
-          <p>{mj ? 'Aucun son — Ajouter un son' : 'Aucun son pour l’instant'}</p>
+          <p>{sys ? 'Aucun son dans ce système — Ajouter un son' : mj ? 'Aucun son — Ajouter un son' : 'Aucun son pour l’instant'}</p>
         </VideIcone>
       )}
       {etat === 'ok' && visibles.length === 0 && nbFiltres(filtres) > 0 && (
@@ -391,19 +404,20 @@ export function ListeDesSons() {
         </VideIcone>
       )}
       {visibles.length > 0 && etat !== 'erreur' && (
-        <ListeSons etiquette="Sons de l’univers">
+        <ListeSons etiquette={sys ? 'Sons du système' : 'Sons de l’univers'}>
           {visibles.map((s) => (
             <LigneSon
               key={s.cle}
               nom={s.nom}
-              vers={adresseSon(id, s.cle, mode === 'joueur')}
+              vers={esp.fiche(s.cle, sys ? modeAdresse : mode === 'joueur')}
               meta={[dureeDeLigne(s) ?? '', s.source, tailleLisible(s.taille)].filter((m) => m !== '')}
-              joue={jouant.some((e) => e.id === idLecture(id, s.cle))}
+              joue={jouant.some((e) => e.id === esp.idLecture(s.cle))}
               onBasculer={() => void basculer(s)}
               pastilles={
                 <>
                   <Pastille sens="neutre">{LIBELLE_TYPE[s.type]}</Pastille>
-                  {mj && s.visibilite === 'mj' && <Pastille sens="mj" icone={Lock}>MJ seul</Pastille>}
+                  {!sys && s.origine === 'systeme' && <Pastille sens="accent" icone={Dices}>Système</Pastille>}
+                  {!sys && mj && s.visibilite === 'mj' && <Pastille sens="mj" icone={Lock}>MJ seul</Pastille>}
                   {mj && !s.ecoute && <Pastille sens="accent" icone={EyeOff}>non écouté</Pastille>}
                   {auPlus(Object.values(s.etiquettes).flat(), 2).vus.map((t) => <Pastille key={`g${t}`} sens="neutre">{t}</Pastille>)}
                   {auPlus(Object.values(s.etiquettes).flat(), 2).reste > 0 && <Pastille sens="neutre">+{auPlus(Object.values(s.etiquettes).flat(), 2).reste}</Pastille>}

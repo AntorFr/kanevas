@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { lire } from '../../api';
+import { useSysteme } from '../../systeme-contexte';
 import type { TypeSon } from '../../sons/regles';
 import type { Fiche } from '../fiche/types';
 
@@ -31,6 +32,8 @@ export interface Son {
   gain: number | null;
   /** Generic tags: category → values. */
   etiquettes: Record<string, string[]>;
+  /** Where the library that decides lives: `systeme` for a sound of the attached system's library (AD-sons-9). */
+  origine?: 'univers' | 'systeme';
   /** Own tags of the library that decides for the reader. */
   etiquettesPropres: string[];
   /** The Notes rendered server-side (a player's without GM blocks). */
@@ -62,6 +65,8 @@ export interface BibliothequeEcrite {
   id: number;
   nom: string;
   systeme: boolean;
+  /** A system's library: the id of the system, by which its door is addressed (`id` is its hidden space's). */
+  systemeId?: number;
 }
 
 /** `mesure` of the view: the state and the values the probe and the loudness pass found. */
@@ -265,6 +270,48 @@ export const apiSons = (univers: string | number) => `/api/univers/${univers}/so
 export const fichierSon = (univers: string | number, cle: string, modeJoueur = false) =>
   `${apiSons(univers)}/${encodeURIComponent(cle)}/fichier${suffixeMode(modeJoueur)}`;
 
+/** Where E-31 and E-32 are mounted: a universe (`/univers/:id/sons`) or a system's library (`/systemes/:sid/sons`). */
+export interface EspaceSons {
+  systeme: boolean;
+  /** The id of the address: the universe's, or the system's. */
+  ref: string;
+  api: string;
+  /** What the player of `lecteur` knows the sound by. */
+  idLecture: (cle: string) => string;
+  liste: (modeJoueur?: boolean) => string;
+  fiche: (cle: string, modeJoueur?: boolean) => string;
+  fichier: (cle: string, modeJoueur?: boolean) => string;
+}
+
+export const apiSonsSysteme = (systeme: string | number) => `/api/systemes/${systeme}/sons`;
+
+/** The system's door never reads a player mode (the right is the account's); the address only carries it for the bar. */
+export function espaceSons(p: { id?: string; sid?: string }): EspaceSons {
+  if (p.sid !== undefined) {
+    const sid = p.sid;
+    const api = apiSonsSysteme(sid);
+    return {
+      systeme: true,
+      ref: sid,
+      api,
+      idLecture: (cle) => idLecture(`systeme-${sid}`, cle),
+      liste: (m) => `/systemes/${sid}/sons${suffixeMode(m === true)}`,
+      fiche: (cle, m) => `/systemes/${sid}/sons/${encodeURIComponent(cle)}${suffixeMode(m === true)}`,
+      fichier: (cle) => `${api}/${encodeURIComponent(cle)}/fichier`,
+    };
+  }
+  const id = p.id ?? '';
+  return {
+    systeme: false,
+    ref: id,
+    api: apiSons(id),
+    idLecture: (cle) => idLecture(id, cle),
+    liste: (m) => adresseSons(id, m === true),
+    fiche: (cle, m) => adresseSon(id, cle, m === true),
+    fichier: (cle, m) => fichierSon(id, cle, m === true),
+  };
+}
+
 /** The name a deposit takes from its file: the file's name, its last extension off. */
 export function nomDuFichier(nom: string): string {
   const sans = nom.replace(/\.[^./\\]+$/, '').trim();
@@ -280,3 +327,16 @@ export function tailleLisible(octets: number): string {
 export const idLecture = (univers: string | number, cle: string) => `${univers}:${cle}`;
 
 export const ECHEC_LECTURE = 'Lecture impossible';
+
+/**
+ * The right to enter a system's library (rule 10): a GM of the system alone. Anyone else — a player, a GM of an
+ * attached universe, the admin who is not a GM — gets the answer of an unknown address.
+ */
+export function useAccesSysteme(actif: boolean): 'ok' | 'chargement' | 'erreur' | 'introuvable' {
+  const { etat, systeme } = useSysteme();
+  if (!actif) return 'ok';
+  if (etat === 'introuvable') return 'introuvable';
+  if (etat === 'erreur') return 'erreur';
+  if (etat !== 'ok' || !systeme) return 'chargement';
+  return systeme.peutEcrire ? 'ok' : 'introuvable';
+}

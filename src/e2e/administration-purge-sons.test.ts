@@ -117,10 +117,11 @@ describe('E-5 panneau « Purge des sons » (E-38)', { skip: skipBrowser, timeout
     await fenetre.waitFor({ state: 'detached' });
     assert.equal((await purge(page)).length, avant.length);
 
-    // Between the confirmation window and the click, the box's sound goes by another path: « déjà effacé », no error.
+    // Between the confirmation window and the click, the box's sound comes back into a library: « déjà effacé » (not orphan any more), no error.
     await p.getByRole('button', { name: 'Effacer les sons cochés' }).click();
     const idA = avant.find((l: Any) => l.genre === 'son' && l.nom === 'Orage cible').id;
-    assert.equal((await (await page.request.post('/api/instance/sons/purge', { data: { ids: [idA] } })).json()).effaces[0], idA);
+    assert.ok(idA);
+    assert.equal((await page.request.post(`/api/univers/${u}/sons/${a.cle}/importer`, { data: {} })).status(), 200);
     await fenetre.getByRole('button', { name: 'Effacer', exact: true }).click();
     await p.getByText('1 fichier effacé. 1 déjà effacé.').waitFor();
     assert.equal(await p.getByText(/pas abouti|pas pu/).count(), 0);

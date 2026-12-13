@@ -278,9 +278,9 @@ function idsValides(db: Db, entree: unknown): string[] {
   if (ids.length > MAX_IDS_PURGE) throw refus('ids_trop_nombreux', `Au plus ${MAX_IDS_PURGE} identifiants à la fois.`);
   for (const id of ids) {
     const c = idPurge(id);
-    // Unknown = no sound and no file of that number: the whole request is refused, nothing is erased.
-    const existe = c && db.prepare(c.genre === 'son' ? 'SELECT 1 FROM sons WHERE id = ?' : 'SELECT 1 FROM sons_octets WHERE id = ?').get(c.n);
-    if (!existe) throw refus('id_inconnu', 'Identifiant de purge inconnu.');
+    // An id naming no son and no file is unknown: the whole request is refused, nothing is erased.
+    const table = c?.genre === 'son' ? 'sons' : 'sons_octets';
+    if (!c || !db.prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(c.n)) throw refus('id_inconnu', 'Identifiant de purge inconnu.');
   }
   return [...new Set(ids as string[])];
 }

@@ -77,9 +77,9 @@ function enregistrerRoutes(app: FastifyInstance, enregistrer: Enregistreur) {
     return listerPurge(db, typeof apres === 'string' ? apres : null);
   });
   enregistrer('post', '/purge', (r, compteId) => {
-    // Only the body names what goes: any address parameter (« tout » included) refuses the whole request.
-    if (Object.keys((r.query as Record<string, unknown>) ?? {}).length > 0) {
-      throw new ErreurService('invalide', 'Seule la liste des identifiants est admise.', 'purge_invalide', 'ids');
+    // No « tout » by the address either: any query parameter refuses the whole request (AD-sons-admin-1).
+    if (Object.keys((r.query as object | undefined) ?? {}).length > 0) {
+      throw new ErreurService('invalide', 'Seule la liste des identifiants est admise.', 'purge_invalide');
     }
     return purger(db, compteId, r.body);
   });
