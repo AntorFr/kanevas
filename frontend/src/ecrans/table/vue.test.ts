@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'vite';
 
@@ -13,7 +14,7 @@ const { createElement } = React as typeof import('react');
 const { renderToStaticMarkup } = require('react-dom/server') as typeof import('react-dom/server');
 
 const vite = await createServer({ configFile: false, ssr: { external: ['react-router-dom', 'react-router'] }, root: import.meta.dirname, server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
-const { VueTable } = (await vite.ssrLoadModule('./vue.tsx')) as typeof import('./vue');
+const { VueTable, transitionFondu } = (await vite.ssrLoadModule('./vue.tsx')) as typeof import('./vue');
 const { EntreeSon } = (await vite.ssrLoadModule('../../ui/entree-son.tsx')) as typeof import('../../ui/entree-son');
 const { MemoryRouter } = await import('react-router-dom');
 test.after(() => vite.close());
@@ -78,4 +79,48 @@ test('EntreeSon : « Démarrage… » avec aria-busy, « Fichier introuvable » 
   assert.match(e, /Fichier introuvable/);
   assert.match(e, /aria-pressed="false"/);
   assert.doesNotMatch(r({ occupe: true, echec: true }), /Fichier introuvable/);
+});
+
+// Fade-out of a stopped sound (B-137): the pure calculation of what leaves, and where it is applied.
+const e = (id: string, statut: string) => ({ id, statut });
+
+test('transitionFondu : un son qui jouait et disparaît part en fondu', () => {
+  const t = transitionFondu(new Set(['a', 'b']), [e('b', 'joue')], new Set(['a']));
+  assert.deepEqual(t.partent, ['a']);
+});
+
+test('transitionFondu : jamais joué (démarrage échoué) puis retiré : rien en fondu', () => {
+  const t = transitionFondu(new Set(['a']), [], new Set());
+  assert.deepEqual(t, { partent: [], reviennent: [] });
+  const u = transitionFondu(new Set(['a']), [e('b', 'demarrage')], new Set());
+  assert.deepEqual(u.partent, []);
+});
+
+test('transitionFondu : retiré puis rejoué : l’id revient et ne part pas', () => {
+  const t = transitionFondu(new Set(), [e('a', 'joue')], new Set(['a']));
+  assert.deepEqual(t, { partent: [], reviennent: ['a'] });
+  const u = transitionFondu(new Set(['a']), [e('a', 'joue')], new Set(['a']));
+  assert.deepEqual(u.partent, []);
+});
+
+test('transitionFondu : un id qui ne change pas ne part pas ; deux sons partent ensemble ; n’altère pas ses entrées', () => {
+  const prec = new Set(['a', 'b', 'c']);
+  const joue = new Set(['a', 'b']);
+  const t = transitionFondu(prec, [e('c', 'joue')], joue);
+  assert.deepEqual([...t.partent].sort(), ['a', 'b']);
+  assert.deepEqual(t.reviennent, ['c']);
+  assert.deepEqual([...prec], ['a', 'b', 'c']);
+  assert.deepEqual([...joue], ['a', 'b']);
+});
+
+test('useAllumes : le calcul des partants est appliqué dans un useLayoutEffect, pas un useEffect', () => {
+  const src = readFileSync(new URL('./vue.tsx', import.meta.url), 'utf8');
+  const corps = src.slice(src.indexOf('export function useAllumes'));
+  const i = corps.indexOf('transitionFondu(');
+  assert.ok(i > 0, 'useAllumes appelle transitionFondu');
+  const avant = corps.slice(0, i);
+  const dernierLayout = avant.lastIndexOf('useLayoutEffect(');
+  const dernierEffet = avant.search(/useEffect\((?![\s\S]*useEffect\()/);
+  assert.ok(dernierLayout >= 0, 'un useLayoutEffect précède l’appel');
+  assert.ok(dernierEffet < dernierLayout, 'aucun useEffect entre le useLayoutEffect et l’appel');
 });
