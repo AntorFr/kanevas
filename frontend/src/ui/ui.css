@@ -456,6 +456,7 @@ html:has(.barre-application) { scroll-padding-bottom: 6rem; }
 .cc-bas-gauche { bottom: max(8px, env(safe-area-inset-bottom)); left: max(8px, env(safe-area-inset-left)); }
 .cc-bas { bottom: max(8px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); }
 .cc-pile { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); max-width: calc(100vw - 80px); }
+@media (min-width: 761px) { .commandes-carte:has(~ .panneau-lateral.ancre) .cc-pile, .panneau-lateral.ancre ~ .commandes-carte .cc-pile { max-width: calc(100% - 64px - min(360px, 40vw) - 16px); } }
 .cc-place > .cc-pile, .cc-pile > .cc-groupe, .cc-pile .cc-modes, .cc-pile .segments-groupe { pointer-events: none; }
 .cc-groupe > *, .cc-modes .segments, .cc-pile > p { pointer-events: auto; }
 .cc-groupe { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
