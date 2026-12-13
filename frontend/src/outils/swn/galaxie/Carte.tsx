@@ -9,7 +9,7 @@ import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { EtatVide } from '../../../ui/etats';
 import { classeDeCle, classesEtoile } from '../../../wasm/coeur';
 import { abreger, abregerType, placerEtiquetteType, BLOCS_MAX, bloc, cases, COTE_BLOC, distanceHex, tailleMaximaleGalaxie, versHex, versPlan, type Hex } from './geo';
-import { estDoubleToucher, type Appui } from './double-toucher';
+import { estDoubleToucher, hexDuDoubleClic, retenueApresClic, type Appui, type PremierClic } from './double-toucher';
 import { BLOCS_FENETRE_MAX, TAILLE_FOND, boiteGrille, boiteZoneConnue, cadrerZoneConnue, zoomDecouverte, zoomMinimal } from './carte-cadrage';
 import { couleurEtoile, rayonEtoile } from './carte-geometrie';
 import { nomsVisibles, SEUIL_NOMS, type CandidatNom } from './carte-noms';
@@ -417,10 +417,20 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     const h = deja !== undefined ? deja : hexEntrable(e);
     if (h) onEntrer(h.q, h.r);
   }
-  /** The mouse's double click; the double tap of a finger comes from `pointerup`, whatever click the browser adds. */
-  function doubleClic(e: React.MouseEvent) {
+  /** The first click of the mouse, retained with the view of that moment: the panel it brings up may cover the second click. */
+  const premierClic = useRef<PremierClic<Hex> | null>(null);
+  function clicSouris(e: MouseEvent) {
+    if (e.detail !== 1) return;
     if (performance.now() - dernierTactile.current < 600) return;
-    entrerPar(e);
+    const surCarte = !!svg.current?.contains(e.target as Node) && !geste.current.bouge && !mode;
+    premierClic.current = retenueApresClic({ x: e.clientX, y: e.clientY, surCarte, hex: surCarte ? hexEntrable(e) : null });
+  }
+  /** The mouse's double click, read on the document; the double tap of a finger comes from `pointerup`, whatever click the browser adds. */
+  function doubleClic(e: MouseEvent) {
+    const h = hexDuDoubleClic(premierClic.current, { x: e.clientX, y: e.clientY });
+    premierClic.current = null;
+    if (performance.now() - dernierTactile.current < 600) return;
+    if (h) entrerPar(e, h);
   }
   /** The finger's taps, read on the document: the second tap of a double tap may land on the panel the first one brought into view. */
   function appuiTactile(e: PointerEvent) {
@@ -442,10 +452,22 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   }
   const appuiTactileRef = useRef(appuiTactile);
   appuiTactileRef.current = appuiTactile;
+  const clicRef = useRef(clicSouris);
+  clicRef.current = clicSouris;
+  const dblRef = useRef(doubleClic);
+  dblRef.current = doubleClic;
   useEffect(() => {
     const ecoute = (e: PointerEvent) => appuiTactileRef.current(e);
+    const clic = (e: MouseEvent) => clicRef.current(e);
+    const dbl = (e: MouseEvent) => dblRef.current(e);
     document.addEventListener('pointerup', ecoute, true);
-    return () => document.removeEventListener('pointerup', ecoute, true);
+    document.addEventListener('click', clic, true);
+    document.addEventListener('dblclick', dbl, true);
+    return () => {
+      document.removeEventListener('pointerup', ecoute, true);
+      document.removeEventListener('click', clic, true);
+      document.removeEventListener('dblclick', dbl, true);
+    };
   }, []);
 
   /** A system tapped: selected, or handed to the gesture in progress (a route end). */
@@ -539,7 +561,6 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         onPointerMove={(e) => { survolCase(e); deplace(e); }}
         onPointerLeave={() => setCaseSurvol(null)}
         onPointerUp={haut}
-        onDoubleClick={doubleClic}
         onPointerCancel={haut}
         onClick={toucheVide}
         style={pret || echec ? undefined : { visibility: 'hidden' }}
