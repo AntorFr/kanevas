@@ -183,6 +183,7 @@ export function JetonsApi() {
           jeton={modif}
           univers={donnees?.univers[modif.compteId] ?? []}
           systemesFournis={donnees?.systemesChoisissables?.[modif.compteId] ?? []}
+          outilsOffrables={donnees?.outilsOffrables?.[modif.compteId] ?? []}
           url={`/api/instance/jetons/${modif.id}`}
           lireJeton={async () => (await appeler<Reponse>('GET', '/api/instance/jetons')).jetons.find((x) => x.id === modif.id)}
           onFermer={() => setModif(null)}

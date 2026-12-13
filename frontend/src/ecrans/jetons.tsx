@@ -186,6 +186,7 @@ function MesJetons() {
         <FormulaireJeton
           jeton={modif}
           univers={univers}
+          outilsOffrables={outilsOffrables}
           url={`/api/compte/jetons/${modif.id}`}
           lireJeton={async () => (await appeler<Reponse>('GET', '/api/compte/jetons')).jetons.find((x) => x.id === modif.id)}
           onFermer={() => setModif(null)}

@@ -45,6 +45,11 @@
 .item:hover svg { color: var(--texte-2); }
 .item[aria-current="page"] { background: var(--accent-fond); color: var(--texte); }
 .item[aria-current="page"] svg { color: var(--accent-texte); }
+/* The parent of the page on screen (« Administration » on its sub-item): marked, lighter than the page itself. */
+.item[aria-current="true"] { color: var(--texte); }
+.item[aria-current="true"] svg { color: var(--accent-texte); }
+/* A sub-item sits under its parent, indented. */
+.item.sous { margin-left: 18px; }
 
 /* Foot: the account */
 .pied { padding-top: var(--e-2); border-top: 1px solid var(--bord); }

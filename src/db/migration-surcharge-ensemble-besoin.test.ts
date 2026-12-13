@@ -1,7 +1,7 @@
 // Montée de kanevas-systemes-jeu-surcharge, écrite depuis le critère de la fiche : sur une base d'exemple au schéma précédent
 // (fiches, sections et lignes d'historique présentes), la migration ne déplace rien, puis une copie peut être créée, une
 // seconde copie du même élément dans le même univers est refusée, et le détachement laisse la ligne « detachee ».
-// La base d'avant est construite par le test lui-même (migrations ≤ 0052, puis des lignes SQL dans l'ancien schéma).
+// La base d'avant est construite par le test lui-même (migrations ≤ 0056, puis des lignes SQL dans l'ancien schéma).
 import assert from 'node:assert/strict';
 import { copyFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,14 +15,14 @@ const D = '2022-02-02T10:00:00.000Z';
 function baseAvant(dir: string) {
   const source = new URL('./migrations/', import.meta.url);
   for (const file of readdirSync(source)) {
-    if (/^\d{4}-.+\.sql$/.test(file) && Number(file.slice(0, 4)) <= 52) copyFileSync(new URL(file, source), join(dir, file));
+    if (/^\d{4}-.+\.sql$/.test(file) && Number(file.slice(0, 4)) <= 56) copyFileSync(new URL(file, source), join(dir, file));
   }
   const db = openDb(':memory:');
-  assert.equal(migrate(db, dir + '/').at(-1), 52);
+  assert.equal(migrate(db, dir + '/').at(-1), 56);
   return db;
 }
 
-test('montée : la base du schéma précédent monte à 53 sans qu’une fiche, une section ni une ligne d’historique bouge, puis une copie se crée, une seconde est refusée, le détachement s’écrit', () => {
+test('montée : la base du schéma précédent monte à 57 sans qu’une fiche, une section ni une ligne d’historique bouge, puis une copie se crée, une seconde est refusée, le détachement s’écrit', () => {
   const dir = mkdtempSync(join(tmpdir(), 'montee-surcharge-'));
   try {
     const db = baseAvant(dir);
@@ -43,7 +43,7 @@ test('montée : la base du schéma précédent monte à 53 sans qu’une fiche, 
     };
     assert.ok(avant.historique.length >= 1, 'la base d’exemple porte des lignes d’historique');
 
-    assert.equal(migrate(db)[0], 53);
+    assert.equal(migrate(db)[0], 57);
 
     assert.deepEqual(db.prepare('SELECT id, univers_id, type, titre, cree_le, modifie_le, cle FROM fiches ORDER BY id').all(), avant.fiches);
     assert.deepEqual(db.prepare('SELECT id, fiche_id, titre, contenu, version FROM sections ORDER BY id').all(), avant.sections);

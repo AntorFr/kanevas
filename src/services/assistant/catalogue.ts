@@ -20,6 +20,7 @@ import { outilsEcritureMcp } from './outils-ecriture-mcp.js';
 import { outilsEcritureSysteme, outilsLectureSysteme, outilsPersonnalisation } from './outils-systeme.js';
 import { lectureSysteme } from '../droits.js';
 import { systemeRattache } from '../systemes.js';
+import { agentsActifs, skillsActives } from './elements.js';
 import type { Catalogue, ContexteDemande, Evenement, Outil, Porte, Resultat } from './types.js';
 
 /** Most sheets a search returns (AD-74). */
@@ -56,6 +57,11 @@ export interface OptionsCatalogue {
    * on the MCP door. The assistant door passes nothing: the account's right alone decides.
    */
   systeme?: { niveau: 'lecture' | 'ecriture' } | null;
+  /**
+   * The nested-turn runner `repondre` builds (AD-agents-2): without it, or on the MCP door, no `demander_a_agent`.
+   * `signal` is the outer request's.
+   */
+  agent?: (nom: string, demande: string, signal?: AbortSignal) => Promise<Resultat>;
 }
 
 /** The words of a service refusal, as the interface says them (docs/ecrans.md). */
@@ -387,6 +393,40 @@ export function catalogueDe(
       if (!declare.outilsAssistant || !accessible(db, acteur, universId, declare.cle)) continue;
       outils.push(...declare.outilsAssistant({ db, acteur, universId, role, porte, niveau }));
     }
+  }
+
+  // `lire_skill` (AD-agentique-4): the assistant's door only, and only where the audience sees a skill.
+  if (porte === 'assistant') {
+    const audience = { mj: role === 'mj' };
+    if (skillsActives(db, universId, audience).length > 0) {
+      outils.push(outil(
+        'lire_skill',
+        "Lit le corps d'une skill listée dans « Skills disponibles », par son nom exact.",
+        z.strictObject({ nom: z.string().min(1) }),
+        ({ nom }) => {
+          const s = skillsActives(db, universId, audience).find((e) => e.nom === nom);
+          if (!s) throw new ErreurService('introuvable', INTROUVABLE);
+          return { donnees: { nom: s.nom, contenu: s.contenu } };
+        },
+      ));
+    }
+  }
+
+  // `demander_a_agent` (AD-agents-2): the assistant's door, with a runner, where the audience sees an agent.
+  const lanceur = opts.agent;
+  if (porte === 'assistant' && lanceur && agentsActifs(db, universId, { mj: role === 'mj' }).length > 0) {
+    const schema = z.strictObject({ nom: z.string().min(1), demande: z.string().min(1).max(2000) }); // 2 000 = MAX_MESSAGE
+    outils.push({
+      nom: 'demander_a_agent',
+      description: "Confie une demande à un agent listé dans « Agents disponibles », par son nom exact ; il répond avec les seuls outils qu'il a et que vous avez.",
+      schema,
+      horsDelai: true,
+      executer(args, contexte) {
+        const p = schema.safeParse(args ?? {});
+        if (!p.success) return { ok: false, erreur: 'Paramètres invalides.' };
+        return lanceur(p.data.nom, p.data.demande, contexte?.signal);
+      },
+    });
   }
 
   // Each tool says the doors that offer it; the catalogue keeps those of its door (AD-mcp-2).

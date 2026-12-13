@@ -6,12 +6,16 @@ Spike page of AD-battlemap-generation-5. The trial is manual, outside CI:
 CODEX_HOME=<directory holding auth.json> npx tsx scripts/essai-moteur-alpha.ts
 ```
 
+`<directory>` is the one the administration connection writes (`<database directory>/codex`, `/data/codex` in production, unless `CODEX_HOME` is set), or one the operator fills.
+
 `scripts/essai-moteur-alpha.ts` generates two assets per category through the production prompt (`construirePrompt`) and prints
 one line per asset: the category, the name, the answer of `alphaPng` and the size. With `KANEVAS_STUB=1` it runs against the
 stub (it checks the script, not the engine). Without an engine it prints « non joué : pas de moteur dans ce pod ». It never
 reads `auth.json` and prints nothing the engine wrote.
 
 ## Result
+
+*Since `kanevas-connexion-codex`, the instance admin connects the engine from administration (E-5, P-15 bis): the real trial starts from that gesture.*
 
 **Not played** (« non joué : pas de moteur dans ce pod »). The pod running the task has the `codex` executable (codex-cli 0.162.1) but no
 `auth.json` under `CODEX_HOME`, so `choisirAdaptateur()` is `aucun`. Run on 2026-11-17 (the stub run only).
