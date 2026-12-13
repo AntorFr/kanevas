@@ -44,7 +44,7 @@ sheet; since `kanevas-import`, universe › type › readable ancestors › shee
 GM mode / Player mode toggle.
 
 Outside a universe (E-1, E-2, E-5, E-15, E-16), a reduced sidebar: **« Mes univers »**, **« Systèmes de
-jeu »**, **« Administration »** for an instance admin; the account is at the top right of the top bar. From a universe, the
+jeu »**, **« Administration »** for an instance admin, and the account at the bottom. From a universe, the
 universe selector menu leads to **« Mes univers »** and **« Systèmes de jeu »**; the system link on E-3 and
 E-14 leads to its page (E-15), outside the universe (decision of 2026-10-06, AD-94). An admin who is also a member of a universe keeps the
 **« Administration »** link in the universe sidebar, under an « Instance » section.
@@ -252,7 +252,7 @@ of the account's universes, then « Mes univers » and « Systèmes de jeu » at
 the universe's enabled types (« Aventures » — a type that can be deactivated like any other —, « Personnages », « Lieux », « Factions », « Objets », « Événements », « Quêtes » by default; full list at the top of this document); for a GM, **« Univers ▸ Membres »** and **« Paramètres »**; at the
 bottom, the account (avatar and username), opening the account menu: username, theme
 (« Clair », « Sombre », « Système », as three icons) and « Se déconnecter ». Outside a universe (E-1,
-E-2, E-5, E-15, E-16): the **brand** at the top (the 30 px Marge icon, then « Kanevas »; a link to « Mes univers », charter § 3); « Mes univers », « Systèmes de jeu », « Administration » for an account in the `parents` group (E-5, below); the account is at the top right of the top bar (the *Avatar* button: initial and identifier, the initial alone below 760 px with an `aria-label` naming the account), opening the account menu. **An item whose screen is not
+E-2, E-5, E-15, E-16): the **brand** at the top (the 30 px Marge icon, then « Kanevas »; a link to « Mes univers », charter § 3); « Mes univers », « Systèmes de jeu », « Administration » for an account in the `parents` group (E-5, below) and the account at the bottom. **An item whose screen is not
 built is not displayed** (« Comptes-rendus » and « Cartes » are shown). « Paramètres » (E-14) is displayed only for the GM. On phones (below 760 px), the sidebar is a drawer under a
 « Menu » button.
 
