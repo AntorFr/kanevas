@@ -1,0 +1,12 @@
+.table-page { display: flex; flex-direction: column; gap: var(--e-4); max-width: 880px; min-width: 0; }
+.table-tete { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e-3); min-width: 0; }
+.table-tete h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.table-groupes { display: flex; flex-direction: column; gap: var(--e-5); }
+.table-groupe { display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; }
+.table-groupe h2, .table-volumes h2 { margin: 0; font-size: var(--t-13); font-weight: 600; color: var(--texte-2); }
+.table-entrees { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--e-2); }
+.table-entrees > li { min-width: 0; max-width: 100%; }
+.table-manquant { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); }
+.table-manquant small { font-size: var(--t-12); color: var(--texte-3); overflow-wrap: anywhere; }
+.table-volumes { display: flex; flex-direction: column; gap: var(--e-3); }
+.table-curseurs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--e-3); }

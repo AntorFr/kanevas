@@ -16,7 +16,7 @@
 //   « Modifier » : au survol/focus ; toujours là sans survol (hover: none)
 //   boîte d'audience : titre « Qui voit « … » », note, Échap ferme et rend le focus à la pastille
 import assert from 'node:assert/strict';
-import { after, before, describe, test } from 'node:test';
+import { after, before, beforeEach, describe, test } from 'node:test';
 import {
   type Any,
   ajouterMembre,
@@ -42,6 +42,8 @@ import {
 } from './harnais.test.js';
 
 const opts = { skip: skipBrowser };
+// Default bound of the pages: it holds the load of the whole game (two files at a time), not just a quiet run.
+const DELAI_PAGE = 20000;
 const PERDU = /Connexion perdue\. Ce que vous voyez peut être dépassé/;
 const BANDEAU_JOUEUR = 'Mode Joueur : vous voyez ce que voit un joueur.';
 const PASTILLE = /régler l['’]audience de/;
@@ -86,8 +88,8 @@ before(async () => {
   await choisirAuteur(antor, 'Notes de la table', 'lea');
   await regler(antor, 'Notes de la table', 'L’auteur la lit', true);
   lea = (await connecte(browser, srv.base, 'Léa')).page;
-  lea.setDefaultTimeout(8000);
-  antor.setDefaultTimeout(8000);
+  lea.setDefaultTimeout(DELAI_PAGE);
+  antor.setDefaultTimeout(DELAI_PAGE);
 }, { timeout: 180000 });
 
 after(async () => {
@@ -95,6 +97,100 @@ after(async () => {
   await browser?.close();
   srv?.stop();
 });
+
+/** The four sections the `before` lays down, in their order, with the audience each one carries (`data-aud`). */
+const DEPART: ReadonlyArray<{ titre: string; aud: string }> = [
+  { titre: 'Apparence', aud: 'table' },
+  { titre: 'Vérité', aud: 'mj' },
+  { titre: 'Rumeurs', aud: 'table-ecrit' },
+  { titre: 'Notes de la table', aud: 'confiee' },
+];
+
+/** Removes a section a test created, if it is still there (a `finally` cleanup: it must not depend on the test having got that far). */
+async function retirerSiPresente(page: Any, titre: string): Promise<void> {
+  if (page.isClosed() || (await section(page, titre).count()) === 0) return;
+  await choisirDansMenuSection(page, titre, 'Retirer la section');
+  await confirmerRetraitSection(page);
+  await section(page, titre).waitFor({ state: 'detached' });
+}
+
+/** Sets the audience of a base section back to what the `before` gave it. */
+async function remettreAudience(page: Any, titre: string): Promise<void> {
+  const lues = titre === 'Apparence' || titre === 'Rumeurs';
+  await regler(page, titre, 'Les joueurs la lisent', lues);
+  await regler(page, titre, 'Les joueurs l’écrivent', titre === 'Rumeurs');
+  if (titre === 'Notes de la table') {
+    await choisirAuteur(page, titre, 'lea');
+    await regler(page, titre, 'L’auteur la lit', true);
+    await regler(page, titre, 'L’auteur l’écrit', false);
+  }
+}
+
+/**
+ * Every test starts from the same known fiche: both pages open on « Maître Aldric », nothing open, no leftover
+ * route, listener, offline state, viewport, theme or mode, and the four starting sections alone, in their order,
+ * with the audiences of the `before`. A test that fails halfway therefore leaves nothing to the next ones.
+ */
+async function etatConnu(): Promise<void> {
+  for (const page of [antor, lea]) {
+    for (const autre of page.context().pages()) if (autre !== page && !autre.isClosed()) await autre.close();
+    await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => undefined);
+    page.removeAllListeners('request');
+    await page.context().setOffline(false);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => localStorage.removeItem('kanevas-theme')).catch(() => undefined);
+    await ouvrir(page);
+  }
+  if ((await antor.getByText(BANDEAU_JOUEUR).count()) > 0) {
+    await antor.getByLabel('Mode MJ').check();
+    await antor.getByText(BANDEAU_JOUEUR).waitFor({ state: 'detached' });
+  }
+  await section(antor, 'Apparence').waitFor();
+  let repare = false;
+  // the sections a test created and did not remove
+  for (const titre of await titresSections(antor)) {
+    if (!DEPART.some((d) => d.titre === titre)) {
+      repare = true;
+      await retirerSiPresente(antor, titre);
+    }
+  }
+  // a starting section that is gone comes back, then the order
+  for (const d of DEPART) {
+    if ((await section(antor, d.titre).count()) === 0) {
+      repare = true;
+      await ajouterSection(antor, d.titre);
+    }
+  }
+  const attendu = DEPART.map((d) => d.titre);
+  for (let i = 0; i < attendu.length; i++) {
+    for (let garde = 0; (await titresSections(antor))[i] !== attendu[i] && garde < attendu.length; garde++) {
+      const titre = attendu[i]!;
+      repare = true;
+      const avant = (await titresSections(antor)).indexOf(titre);
+      await choisirDansMenuSection(antor, titre, 'Monter');
+      await antor.waitForFunction(({ titre, avant }: Any) => {
+        const t = [...document.querySelectorAll('main section.sec h2')].map((e) => (e.firstChild?.textContent ?? '').trim());
+        return t.indexOf(titre) < avant;
+      }, { titre, avant });
+    }
+  }
+  for (const d of DEPART) {
+    if ((await section(antor, d.titre).getAttribute('data-aud')) !== d.aud) {
+      repare = true;
+      await remettreAudience(antor, d.titre);
+    }
+    assert.equal(await section(antor, d.titre).getAttribute('data-aud'), d.aud, `${d.titre}: the starting audience`);
+  }
+  assert.deepEqual(await titresSections(antor), attendu, 'the four starting sections, in their order');
+  assert.equal(await antor.getByRole('dialog').count() + (await antor.getByRole('alertdialog').count()) + (await antor.getByRole('menu').count()), 0, 'nothing open');
+  // the toasts of a repair are not the next test's: a fresh load drops them
+  if (repare) await ouvrir(antor);
+}
+
+beforeEach(async () => {
+  if (skipBrowser) return;
+  await etatConnu();
+}, { timeout: 120000 });
 
 describe('E-9 refaite : audience, filet, hachure', { skip: skipBrowser }, () => {
   test('critère 1 : Antor coupe « Les joueurs la lisent » d’« Apparence » → « MJ seul », hachure, toast « Audience de « Apparence » enregistrée »', async () => {
@@ -111,6 +207,7 @@ describe('E-9 refaite : audience, filet, hachure', { skip: skipBrowser }, () => 
     await toastDe(antor, 'Audience de « Apparence » enregistrée').waitFor();
     await antor.screenshot({ path: '/tmp/rv-fiche-critere1.png' });
     await antor.keyboard.press('Escape');
+    await boite.waitFor({ state: 'detached' });
     // back to the shared state
     await regler(antor, 'Apparence', 'Les joueurs la lisent', true);
     await s.getByRole('button', { name: /^Lue des joueurs — régler/ }).waitFor();
@@ -173,14 +270,17 @@ describe('E-9 refaite : audience, filet, hachure', { skip: skipBrowser }, () => 
   });
 
   test('l’audience s’écrit à chaque changement : retirer la lecture d’une section écrite la rend « MJ seul »', async () => {
-    await ouvrir(antor);
-    await ajouterSection(antor, 'Temporaire');
-    await regler(antor, 'Temporaire', 'Les joueurs la lisent', true);
-    await regler(antor, 'Temporaire', 'Les joueurs l’écrivent', true);
-    await section(antor, 'Temporaire').getByRole('button', { name: /^Écrite par les joueurs/ }).waitFor();
-    await choisirDansMenuSection(antor, 'Temporaire', 'Retirer la section');
-    await confirmerRetraitSection(antor);
-    await section(antor, 'Temporaire').waitFor({ state: 'detached' });
+    try {
+      await ajouterSection(antor, 'Temporaire');
+      await regler(antor, 'Temporaire', 'Les joueurs la lisent', true);
+      await regler(antor, 'Temporaire', 'Les joueurs l’écrivent', true);
+      await section(antor, 'Temporaire').getByRole('button', { name: /^Écrite par les joueurs/ }).waitFor();
+      await choisirDansMenuSection(antor, 'Temporaire', 'Retirer la section');
+      await confirmerRetraitSection(antor);
+      await section(antor, 'Temporaire').waitFor({ state: 'detached' });
+    } finally {
+      await retirerSiPresente(antor, 'Temporaire');
+    }
   });
 });
 
@@ -232,25 +332,29 @@ describe('E-9 refaite : matrice des rôles', { skip: skipBrowser }, () => {
 describe('E-9 refaite : toasts', { skip: skipBrowser }, () => {
   test('un toast par action réussie, au texte exact : enregistrée, section ajoutée, montée, descendue, retirée', async () => {
     await ouvrir(antor);
-    // « Section « <titre> » ajoutée — fermée aux joueurs »
-    await ajouterSection(antor, 'Ajoutée');
-    await toastDe(antor, 'Section « Ajoutée » ajoutée — fermée aux joueurs').waitFor();
-    // « « <section> » montée d'un cran » / « descendue d'un cran »
-    await choisirDansMenuSection(antor, 'Ajoutée', 'Monter');
-    await toastDe(antor, /« Ajoutée » montée d['’]un cran/).waitFor();
-    await choisirDansMenuSection(antor, 'Ajoutée', 'Descendre');
-    await toastDe(antor, /« Ajoutée » descendue d['’]un cran/).waitFor();
-    // « « <section> » enregistrée »
-    const s = section(antor, 'Ajoutée');
-    await s.getByRole('button', { name: rxExact('Modifier') }).click();
-    await s.getByRole('textbox').fill('Du texte.');
-    await s.getByRole('button', { name: rxExact('Enregistrer') }).click();
-    await toastDe(antor, '« Ajoutée » enregistrée').waitFor();
-    // « Section « <titre> » retirée »
-    await choisirDansMenuSection(antor, 'Ajoutée', 'Retirer la section');
-    await confirmerRetraitSection(antor);
-    await toastDe(antor, 'Section « Ajoutée » retirée').waitFor();
-    await antor.screenshot({ path: '/tmp/rv-fiche-toast.png' });
+    try {
+      // « Section « <titre> » ajoutée — fermée aux joueurs »
+      await ajouterSection(antor, 'Ajoutée');
+      await toastDe(antor, 'Section « Ajoutée » ajoutée — fermée aux joueurs').waitFor();
+      // « « <section> » montée d'un cran » / « descendue d'un cran »
+      await choisirDansMenuSection(antor, 'Ajoutée', 'Monter');
+      await toastDe(antor, /« Ajoutée » montée d['’]un cran/).waitFor();
+      await choisirDansMenuSection(antor, 'Ajoutée', 'Descendre');
+      await toastDe(antor, /« Ajoutée » descendue d['’]un cran/).waitFor();
+      // « « <section> » enregistrée »
+      const s = section(antor, 'Ajoutée');
+      await s.getByRole('button', { name: rxExact('Modifier') }).click();
+      await s.getByRole('textbox').fill('Du texte.');
+      await s.getByRole('button', { name: rxExact('Enregistrer') }).click();
+      await toastDe(antor, '« Ajoutée » enregistrée').waitFor();
+      // « Section « <titre> » retirée »
+      await choisirDansMenuSection(antor, 'Ajoutée', 'Retirer la section');
+      await confirmerRetraitSection(antor);
+      await toastDe(antor, 'Section « Ajoutée » retirée').waitFor();
+      await antor.screenshot({ path: '/tmp/rv-fiche-toast.png' });
+    } finally {
+      await retirerSiPresente(antor, 'Ajoutée');
+    }
   });
 
   test('le toast ne prend jamais le focus, part seul après 4 s, et « Fermer » le retire', async () => {
@@ -272,16 +376,15 @@ describe('E-9 refaite : toasts', { skip: skipBrowser }, () => {
 
   test('plusieurs actions de suite : les toasts s’empilent, le plus récent en bas, trois au plus', async () => {
     await ouvrir(antor);
+    try {
     for (const t of ['A1', 'A2', 'A3', 'A4']) await ajouterSection(antor, t);
     const textes: string[] = await toasts(antor).evaluateAll((els: Element[]) => els.map((e) => (e.textContent ?? '').trim()));
     assert.equal(textes.length, 3, textes.join(' | '));
     assert.ok(textes[2]!.includes('« A4 »') && textes[1]!.includes('« A3 »') && textes[0]!.includes('« A2 »'), textes.join(' | '));
     const ys: number[] = await toasts(antor).evaluateAll((els: Element[]) => els.map((e) => e.getBoundingClientRect().top));
     assert.ok(ys[0]! < ys[1]! && ys[1]! < ys[2]!, 'the newest is at the bottom');
-    for (const t of ['A1', 'A2', 'A3', 'A4']) {
-      await choisirDansMenuSection(antor, t, 'Retirer la section');
-      await confirmerRetraitSection(antor);
-      await section(antor, t).waitFor({ state: 'detached' });
+    } finally {
+      for (const t of ['A1', 'A2', 'A3', 'A4']) await retirerSiPresente(antor, t);
     }
   });
 
@@ -328,6 +431,7 @@ describe('E-9 refaite : toasts', { skip: skipBrowser }, () => {
     assert.equal(await toasts(antor).count(), 0);
     await antor.unroute(/\/sections\/\d+$/);
     await antor.keyboard.press('Escape');
+    await boite.waitFor({ state: 'detached' });
   });
 });
 
@@ -419,18 +523,21 @@ describe('E-9 refaite : édition', { skip: skipBrowser }, () => {
   test('écriture périmée : Ctrl+Entrée reçoit « La section a changé depuis que vous l’avez ouverte… » et garde le texte', async () => {
     await ouvrir(antor);
     const second = await antor.context().newPage();
-    second.setDefaultTimeout(8000);
-    await ouvrir(second);
-    const a = await editer(antor);
-    const b = await editer(second);
-    await a.getByRole('textbox').fill('Premier onglet');
-    await antor.keyboard.press('Control+Enter');
-    await a.getByRole('textbox').waitFor({ state: 'detached' });
-    await b.getByRole('textbox').fill('Second onglet');
-    await second.keyboard.press('Control+Enter');
-    await b.getByText(/La section a changé depuis que vous l['’]avez ouverte/).waitFor();
-    assert.equal(await b.getByRole('textbox').inputValue(), 'Second onglet');
-    await second.close();
+    try {
+      second.setDefaultTimeout(DELAI_PAGE);
+      await ouvrir(second);
+      const a = await editer(antor);
+      const b = await editer(second);
+      await a.getByRole('textbox').fill('Premier onglet');
+      await antor.keyboard.press('Control+Enter');
+      await a.getByRole('textbox').waitFor({ state: 'detached' });
+      await b.getByRole('textbox').fill('Second onglet');
+      await second.keyboard.press('Control+Enter');
+      await b.getByText(/La section a changé depuis que vous l['’]avez ouverte/).waitFor();
+      assert.equal(await b.getByRole('textbox').inputValue(), 'Second onglet');
+    } finally {
+      await second.close();
+    }
     const s = await editer(antor);
     await s.getByRole('textbox').fill('On dit qu’Aldric boite.');
     await antor.keyboard.press('Control+Enter');
@@ -470,16 +577,19 @@ describe('E-9 refaite : « Modifier », menu ⋯, retrait', { skip: skipBrowser 
 
   test('sans survol (hover: none, téléphone ou tablette) « Modifier » est toujours là', async () => {
     const ctx = await browser.newContext({ baseURL: srv.base, hasTouch: true, isMobile: true, viewport: { width: 390, height: 800 } });
-    const page = await ctx.newPage();
-    page.setDefaultTimeout(8000);
-    await page.goto('/connexion-bouchon');
-    await page.getByRole('button', { name: /^Se connecter en tant que Antor$/i }).click();
-    await ouvrir(page);
-    assert.equal(await page.evaluate(() => matchMedia('(hover: none)').matches), true, 'the context really has no hover');
-    const modifier = section(page, 'Apparence').getByRole('button', { name: rxExact('Modifier') });
-    assert.equal(await modifier.evaluate((e: Element) => getComputedStyle(e.closest('.sec-actions')!).opacity), '1');
-    await page.screenshot({ path: '/tmp/rv-fiche-telephone.png', fullPage: true });
-    await ctx.close();
+    try {
+      const page = await ctx.newPage();
+      page.setDefaultTimeout(DELAI_PAGE);
+      await page.goto('/connexion-bouchon');
+      await page.getByRole('button', { name: /^Se connecter en tant que Antor$/i }).click();
+      await ouvrir(page);
+      assert.equal(await page.evaluate(() => matchMedia('(hover: none)').matches), true, 'the context really has no hover');
+      const modifier = section(page, 'Apparence').getByRole('button', { name: rxExact('Modifier') });
+      assert.equal(await modifier.evaluate((e: Element) => getComputedStyle(e.closest('.sec-actions')!).opacity), '1');
+      await page.screenshot({ path: '/tmp/rv-fiche-telephone.png', fullPage: true });
+    } finally {
+      await ctx.close();
+    }
   });
 
   test('menu ⋯ : Monter, Descendre, Retirer la section ; Monter inerte sur la première, Descendre sur la dernière', async () => {
@@ -497,6 +607,7 @@ describe('E-9 refaite : « Modifier », menu ⋯, retrait', { skip: skipBrowser 
 
   test('retrait : la boîte « Retirer la section « X » ? » prend le focus sur « Annuler », Échap la ferme sans rien retirer', async () => {
     await ouvrir(antor);
+    try {
     await ajouterSection(antor, 'À jeter');
     await choisirDansMenuSection(antor, 'À jeter', 'Retirer la section');
     const d = antor.getByRole('alertdialog', { name: 'Retirer la section « À jeter » ?' });
@@ -510,6 +621,9 @@ describe('E-9 refaite : « Modifier », menu ⋯, retrait', { skip: skipBrowser 
     await section(antor, 'À jeter').waitFor({ state: 'detached' });
     // The focus does not fall to the page: it goes to the title of the fiche.
     assert.equal(await antor.evaluate(() => document.activeElement?.tagName), 'H1');
+    } finally {
+      await retirerSiPresente(antor, 'À jeter');
+    }
   });
 
   test('ajout de section replié : le formulaire s’ouvre, Échap le ferme, un titre vide ou de 81 caractères est refusé', async () => {

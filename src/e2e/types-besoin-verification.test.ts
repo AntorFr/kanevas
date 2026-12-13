@@ -1,4 +1,4 @@
-// ecrans: fiches, systeme, systemes, vue-ensemble
+// ecrans: fiches, systeme, systemes, vue-ensemble, systeme-parametres
 // Black-box tests of kanevas-import-types written from the need only (docs/parcours.md P-13, P-10 step 2,
 // P-14 step 2; docs/ecrans.md E-8, E-9, E-14, E-15 and « Les types »; the feature's « Critère de sortie »).
 // Expected values are literals taken from those documents. Real server in stub mode (AD-55, seeded world) +
@@ -61,7 +61,8 @@ describe('kanevas-import-types : écrans', { skip: skipBrowser }, () => {
     await ouvrir(antor.page, '/systemes');
     await antor.page.getByRole('link', { name: /CoF Mini/ }).first().click();
     await attendre(antor.page);
-    await antor.page.getByRole('tab', { name: 'Types de fiche' }).click();
+    await antor.page.goto(`/systemes/${antor.page.url().match(/\/systemes\/(\d+)/)![1]}/parametres`);
+    await attendre(antor.page);
     const vaisseau = antor.page.getByRole('switch', { name: /Vaisseau/ });
     await vaisseau.click();
     await antor.page.getByText(rx('Vaisseau désactivé pour CoF Mini.')).waitFor();
@@ -102,7 +103,7 @@ describe('kanevas-import-types : écrans', { skip: skipBrowser }, () => {
     await antor.ctx.close();
   });
 
-  test('rôles : Léa voit « Vaisseaux » dans la barre, E-14 lui est « Page introuvable. » et E-15 est en « Lecture seule »', async () => {
+  test('rôles : Léa voit « Vaisseaux » dans la barre, E-14 lui est « Page introuvable. » et E-15 lit aussi « Page introuvable. »', async () => {
     const lea = await connecte(browser, srv.base, 'Léa');
     await ouvrir(lea.page, LAME);
     const b = await barre(lea.page);
@@ -110,12 +111,9 @@ describe('kanevas-import-types : écrans', { skip: skipBrowser }, () => {
     assert.ok(!b.includes('Régler les types'));
     await ouvrir(lea.page, `${LAME}/parametres`);
     assert.match(await texte(lea.page), /Page introuvable\./);
-    await ouvrir(lea.page, '/systemes/1');
-    await lea.page.getByRole('tab', { name: 'Types de fiche' }).click();
-    assert.match(await texte(lea.page), /Lecture seule/);
-    for (const s of await lea.page.getByRole('switch').all()) {
-      assert.ok(await s.isDisabled() || (await s.getAttribute('aria-disabled')) === 'true', 'interrupteur actif pour une joueuse');
-    }
+    await ouvrir(lea.page, '/systemes/1/parametres');
+    assert.match(await texte(lea.page), /Page introuvable\./);
+    assert.equal(await lea.page.getByRole('switch').count(), 0, 'un joueur n’a pas « Paramètres »');
     await lea.ctx.close();
   });
 
@@ -308,8 +306,7 @@ describe('kanevas-import-types : écrans', { skip: skipBrowser }, () => {
 
   test('P-13 étape 4 : le système réactive « Note », Lame d’Ébène (qui le suit) la montre au chargement suivant, « Vaisseau » forcé ne bouge pas', async () => {
     const antor = await connecte(browser, srv.base, 'antor');
-    await ouvrir(antor.page, '/systemes/1');
-    await antor.page.getByRole('tab', { name: 'Types de fiche' }).click();
+    await ouvrir(antor.page, '/systemes/1/parametres');
     await antor.page.getByRole('switch', { name: /Note/ }).click();
     await antor.page.getByText(/Note activée? pour CoF Mini\./).waitFor();
     await ouvrir(antor.page, LAME);

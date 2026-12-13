@@ -1,3 +1,4 @@
+import type { EntreeSon } from './sons.js';
 import type { BlocFiche } from '../outils/declaration.js';
 export type Role = 'mj' | 'joueur';
 
@@ -83,6 +84,8 @@ export interface SectionVue {
   audience?: Audience;
   /** Attachments the caller sees; filled by a sheet read (AD-67). */
   piecesJointes?: PieceJointeVue[];
+  /** The sound entries the caller reads, in order (AD-sons-7); filled by a sheet read. */
+  sons?: EntreeSon[];
   /** Only on a section managed by a tool (AD-128): the banner's state, never the source. */
   geree?: Geree;
 }
@@ -119,7 +122,9 @@ export interface Fiche {
   /** Derived from player-readable sections (B-57); GM outside player mode only. */
   visibleJoueurs?: boolean;
   /** Where the sheet comes from (AD-154, AD-157): the universe's own, or an element of its attached system. */
-  origine?: 'univers' | 'systeme';
+  origine?: 'univers' | 'systeme' | 'surcharge';
+  /** The element this sheet customises (AD-surcharge-2): only for a copy, and only to a reader of the system. */
+  surchargeDe?: number;
   /** The system of an element (AD-157); absent for a universe's own sheet. */
   systeme?: { id: number; nom: string };
   charge: Record<string, unknown>;

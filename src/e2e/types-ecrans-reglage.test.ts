@@ -1,4 +1,4 @@
-// ecrans: fiche, parametres, systeme, vue-ensemble
+// ecrans: fiche, parametres, systeme, vue-ensemble, systeme-parametres
 // Browser tests of kanevas-types-ecrans-reglage, from its exit criterion: the E-15 « Types de fiche » tab
 // and the E-14 « Types de fiche » panel (AD-120). Real server in stub mode WITH the starting world, real Chromium.
 import assert from 'node:assert/strict';
@@ -47,9 +47,8 @@ describe('kanevas-types-ecrans-reglage, au navigateur', { skip: skipBrowser }, (
   });
 
   test('E-15 : Antor désactive Vaisseau et Note, toast « Vaisseau désactivé pour CoF Mini. », Mira ne les a plus dans sa barre', async () => {
-    await antor.goto(`/systemes/${cof}`);
+    await antor.goto(`/systemes/${cof}/parametres`);
     await attendre(antor);
-    await antor.getByRole('tab', { name: rxExact('Types de fiche') }).click();
     await attendre(antor);
     const vaisseau = antor.getByRole('switch', { name: rx('Vaisseau') });
     await vaisseau.waitFor();
@@ -69,9 +68,8 @@ describe('kanevas-types-ecrans-reglage, au navigateur', { skip: skipBrowser }, (
   });
 
   test('E-15 : le réglage persiste au rechargement', async () => {
-    await antor.goto(`/systemes/${cof}`);
+    await antor.goto(`/systemes/${cof}/parametres`);
     await attendre(antor);
-    await antor.getByRole('tab', { name: rxExact('Types de fiche') }).click();
     const v = antor.getByRole('switch', { name: rx('Vaisseau') });
     await v.waitFor();
     assert.equal(await v.getAttribute('aria-checked'), 'false');
@@ -156,19 +154,15 @@ describe('kanevas-types-ecrans-reglage, au navigateur', { skip: skipBrowser }, (
     await capture(antor, 'e14-sans-systeme');
   });
 
-  test('Léa : E-14 « Page introuvable. » ; E-15 « Lecture seule », interrupteurs désactivés', async () => {
+  test('Léa : E-14 et E-15 « Page introuvable. » (un joueur n’a pas « Paramètres »)', async () => {
     await lea.goto(`/univers/${lame}/parametres`);
     await attendre(lea);
     assert.match(await lea.locator('body').innerText(), /Page introuvable\./);
     await capture(lea, 'e14-joueur');
-    await lea.goto(`/systemes/${cof}`);
+    await lea.goto(`/systemes/${cof}/parametres`);
     await attendre(lea);
-    await lea.getByRole('tab', { name: rxExact('Types de fiche') }).click();
-    await lea.getByRole('switch').first().waitFor();
-    assert.match(await lea.locator('body').innerText(), /Lecture seule/);
-    for (const s of (await lea.getByRole('switch').all()) as Any[]) {
-      assert.ok((await s.isDisabled()) || (await s.getAttribute('aria-disabled')) === 'true');
-    }
+    await lea.getByText('Page introuvable.').waitFor();
+    assert.equal(await lea.getByRole('switch').count(), 0);
     await capture(lea, 'e15-joueur');
   });
 
@@ -176,9 +170,8 @@ describe('kanevas-types-ecrans-reglage, au navigateur', { skip: skipBrowser }, (
     const { page } = await connecte(browser, srv.base, 'Antor');
     await page.route('**/api/systemes/*/types/*', (r: Any) => (r.request().method() === 'PUT' ? r.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : r.continue()));
     await page.route('**/api/univers/*/types/*', (r: Any) => (r.request().method() === 'PUT' ? r.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : r.continue()));
-    await page.goto(`/systemes/${cof}`);
+    await page.goto(`/systemes/${cof}/parametres`);
     await attendre(page);
-    await page.getByRole('tab', { name: rxExact('Types de fiche') }).click();
     const s = page.getByRole('switch', { name: rx('Vaisseau') });
     await s.waitFor();
     const avant = await s.getAttribute('aria-checked');

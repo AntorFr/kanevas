@@ -1,12 +1,17 @@
 #!/usr/bin/env node
 // Replays only the named tests (`tests.rejouer` of .sdlc.yaml). Names are `describe > test` as in
-// resultats.tap; a name found in no file is an error (an unknown name is not a green).
+// resultats.tap; a name found in no file is an error (an unknown name is not a green). With
+// `--rapport <file>` (what `rejouer:` of .sdlc.yaml passes: `resultats.tap`, the `rapport:` the chain
+// reads after it), it writes one TAP line per test it plays to that file, replacing what was there,
+// and node's usual report on stdout. Without it, it writes no file: a test of the suite that runs this
+// script from the repository's root never touches the suite's own report there.
 //
 //   node scripts/rejouer-tests.mjs "<name>" ["<name>" ...]    # or names separated by | or line ends
 //   node scripts/rejouer-tests.mjs "<name>" --installe        # the Wasm build was done by `tests.installation`: skip it
+//   node scripts/rejouer-tests.mjs "<name>" --rapport <file>  # the TAP of the replayed tests in <file>
 //   node scripts/rejouer-tests.mjs --fichiers "<name>" ...    # prints `name<TAB>file`, plays and builds nothing (`tests.fichiers`)
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
@@ -16,7 +21,15 @@ import { cheminDeclare, choisirFichiers, motif, resoudre } from './niveaux-tests
 const args = process.argv.slice(2);
 const installe = args.includes('--installe');
 const listeFichiers = args.includes('--fichiers');
-const demandes = args.filter((a) => a !== '--installe' && a !== '--fichiers');
+const iRapport = args.indexOf('--rapport');
+const rapport = iRapport >= 0 ? args[iRapport + 1] : null;
+if (iRapport >= 0 && (!rapport || rapport.startsWith('--'))) {
+  console.error('Usage: node scripts/rejouer-tests.mjs "<test name>" ... --rapport <file>');
+  process.exit(2);
+}
+const demandes = args.filter((a, i) => a !== '--installe' && a !== '--fichiers' && (iRapport < 0 || (i !== iRapport && i !== iRapport + 1)));
+// A report left by an earlier run must never be read as this replay's: it goes before anything can fail.
+if (rapport && !listeFichiers) rmSync(rapport, { force: true });
 if (demandes.join('').trim() === '') {
   console.error('Usage: node scripts/rejouer-tests.mjs "<test name>" ...');
   process.exit(2);
@@ -69,7 +82,16 @@ for (const [cmd, args] of etapes) {
 console.log(`Replaying ${noms.length} test name(s) in ${fichiers.length} file(s).`);
 const r = spawnSync(
   process.execPath,
-  ['--import', 'tsx', '--test', '--test-concurrency=1', ...noms.map((n) => `--test-name-pattern=${motif(n)}`), ...fichiers],
+  [
+    '--import', 'tsx', '--test', '--test-concurrency=1',
+    // With --rapport, stdout keeps node's default report (spec on a terminal, TAP otherwise) and the
+    // TAP goes to the file too; without it, node's default alone, as it always was.
+    ...(rapport
+      ? [`--test-reporter=${process.stdout.isTTY ? 'spec' : 'tap'}`, '--test-reporter-destination=stdout',
+        '--test-reporter=tap', `--test-reporter-destination=${rapport}`]
+      : []),
+    ...noms.map((n) => `--test-name-pattern=${motif(n)}`), ...fichiers,
+  ],
   {
     stdio: 'inherit',
     // A fresh startup lock: an interrupted run cannot block this one.

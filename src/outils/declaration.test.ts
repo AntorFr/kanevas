@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 
 process.env.NODE_ENV = 'test';
@@ -93,10 +94,51 @@ test('registre : le module d\'essai n\'existe qu\'en test ou sous KANEVAS_STUB',
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop()!);
   };
-  assert.deepEqual(lancer({ NODE_ENV: 'production' }), ['swn']);
-  assert.deepEqual(lancer({ NODE_ENV: 'development' }), ['swn']);
+  assert.deepEqual(lancer({ NODE_ENV: 'production' }), ['swn', 'battlemap']);
+  assert.deepEqual(lancer({ NODE_ENV: 'development' }), ['swn', 'battlemap']);
   assert.deepEqual(lancer({ NODE_ENV: 'development', KANEVAS_STUB: '1' }), ['essai', 'swn', 'battlemap']);
   assert.deepEqual(lancer({ NODE_ENV: 'test' }), ['essai', 'swn', 'battlemap']);
+});
+
+test('registre : en production, l\'onglet « Outils » offre swn et battlemap et rien d\'essai', () => {
+  const code = `
+    const { buildApp } = await import('./src/app.js');
+    const { assurerCompte } = await import('./src/services/comptes.js');
+    const { creerUnivers } = await import('./src/services/univers.js');
+    const { creerEtRattacherSysteme } = await import('./src/services/systemes.js');
+    const app = await buildApp();
+    const compte = assurerCompte(app.db, 'antor');
+    const u = creerUnivers(app.db, compte.id, { nom: 'U' });
+    const s = creerEtRattacherSysteme(app.db, compte.id, u.id, { nom: 'Stars Without Number' });
+    const cookie = 'kanevas_session=' + app.signCookie(Buffer.from(JSON.stringify({ id: compte.id, groups: [] })).toString('base64url'));
+    const r = await app.inject({ method: 'GET', url: '/api/systemes/' + (s.id ?? s.systeme?.id) + '/outils', headers: { cookie } });
+    console.log(JSON.stringify({ status: r.statusCode, corps: r.json() }));
+    await app.close();`;
+  const base: Record<string, string> = {};
+  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !/^(NODE_ENV|KANEVAS_STUB|OIDC_|DB_PATH)/.test(k)) base[k] = v;
+  const r = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', code],
+    { env: { ...base, NODE_ENV: 'production', DB_PATH: ':memory:', SESSION_SECRET: 'x'.repeat(32) }, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const ligne = r.stdout.split('\n').find((l) => l.startsWith('{"status"'));
+  assert.ok(ligne, r.stdout + r.stderr);
+  const { status, corps } = JSON.parse(ligne);
+  assert.equal(status, 200);
+  const cles: string[] = corps.outils.map((o: { cle: string }) => o.cle);
+  assert.ok(cles.some((c) => c.startsWith('swn/')), JSON.stringify(cles));
+  assert.ok(cles.some((c) => c.startsWith('battlemap/')), JSON.stringify(cles));
+  assert.deepEqual(cles.filter((c) => c.startsWith('essai/')), []);
+});
+
+test('registre : chaque dossier de src/outils/ portant un index.ts est dans la liste', () => {
+  const dossiers = readdirSync(new URL('./', import.meta.url), { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(new URL(`./${d.name}/index.ts`, import.meta.url)))
+    .map((d) => d.name).sort();
+  assert.ok(dossiers.length >= 3, dossiers.join());
+  assert.deepEqual(modulesActifs().map((m) => m.nom).sort(), dossiers);
+});
+
+test('registre : les modules reserveBouchon sont exactement essai', () => {
+  assert.deepEqual(modulesActifs().filter((m) => m.reserveBouchon).map((m) => m.nom), ['essai']);
 });
 
 // --- un test par type de contrat : la déclaration seule, sans toucher routeur ni barre ---

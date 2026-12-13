@@ -33,7 +33,7 @@ describe('declaration de l\'installation dans .sdlc.yaml', () => {
   test('outillage: ne nomme que les quatre scripts qui jugent (ni package.json, ni dossier, ni installation)', () => {
     assert.equal(
       ligne('outillage').trim(),
-      'outillage: [scripts/tests-attestes.mjs, scripts/niveaux-tests.mjs, scripts/rejouer-tests.mjs, scripts/playwright.mjs]',
+      'outillage: [scripts/tests-attestes.mjs, scripts/niveaux-tests.mjs, scripts/avancement-tests.mjs, scripts/rejouer-tests.mjs, scripts/playwright.mjs]',
     );
     assert.doesNotMatch(ligne('outillage'), /package|\/[,\]]|rust-wasm|copier-wasm/);
   });
@@ -51,7 +51,7 @@ describe('declaration de l\'installation dans .sdlc.yaml', () => {
   });
   test('ecrans: et rejouer: passent --installe, apres leur argument', () => {
     assert.equal(ligne('ecrans').trim(), 'ecrans: node scripts/tests-attestes.mjs --ecrans {base} --installe');
-    assert.equal(ligne('rejouer').trim(), 'rejouer: node scripts/rejouer-tests.mjs {tests} --installe');
+    assert.equal(ligne('rejouer').trim(), 'rejouer: node scripts/rejouer-tests.mjs --rapport resultats.tap {tests} --installe');
   });
   test('les niveaux commande:, local: et fiche: gardent leur npm ci', () => {
     for (const cle of ['commande', 'local', 'fiche']) assert.match(ligne(cle), /npm ci/, `${cle} sans npm ci`);
