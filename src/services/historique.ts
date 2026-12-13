@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Db } from '../db/db.js';
 import { empreinteEntete, empreinteSection, type CleDe } from './empreintes.js';
 import { cleDeFiche, resoudreFiche } from './cles.js';
-import { roleDe } from './droits.js';
+import { espaceDe, estMJDuSysteme, roleDe } from './droits.js';
 import { ErreurService, introuvable, invalide, refuse } from './erreurs.js';
 import { changerSousType, changerTypeFiche, deplacerFiche, renommerFiche } from './fiches.js';
 import { etiquetageDe, poserEtiquetage } from './etiquettes.js';
@@ -437,6 +437,67 @@ export function listerHistorique(
     lignes: page.map((r) => versLigne(db, r, maintenant)),
     curseur: rows.length > LIGNES_PAR_PAGE ? String(page[page.length - 1]!.id) : null,
   };
+}
+
+export interface LigneActiviteApi {
+  id: number;
+  creeLe: string;
+  action: LigneRow['action'];
+  objet: 'fiche' | 'section' | 'entete';
+  ficheId: number | null;
+  ficheCle: string;
+  ficheTitre: string;
+  /** A section line: its title, « une section » once it no longer exists. */
+  sectionTitre: string | null;
+  champ: string | null;
+  compte: { id: number; username: string } | null;
+  /** The token that wrote, `null` when none is known; the name stays for a revoked one. */
+  jeton: { id: number; nom: string; revoque: boolean } | null;
+  origine: 'import' | 'mcp';
+}
+
+const ACTIVITE_API_JOURS = 90;
+const ACTIVITE_API_LIGNES = 50;
+
+/**
+ * What the scripts wrote in the hidden space of a system (B-154): import and MCP lines on sheets, sections and headers,
+ * 90 days at most, 50 lines, newest first. Reserved to the GM of the system; anyone else gets `introuvable`.
+ */
+export function activiteApiSysteme(
+  db: Db,
+  acteur: Acteur,
+  systemeId: number,
+  maintenant: Date = new Date(),
+): LigneActiviteApi[] {
+  const espaceId = espaceDe(db, systemeId);
+  if (espaceId === null || !estMJDuSysteme(db, acteur.compteId, systemeId)) throw introuvable();
+  const depuis = new Date(maintenant.getTime() - ACTIVITE_API_JOURS * JOUR_MS).toISOString();
+  const rows = db
+    .prepare(
+      `SELECT h.*, c.username AS compte_nom, j.nom AS jeton_nom, j.revoque_le AS jeton_revoque_le
+         FROM historique h LEFT JOIN comptes c ON c.id = h.compte_id LEFT JOIN jetons_api j ON j.id = h.jeton_id
+        WHERE h.univers_id = ? AND h.origine IN ('import', 'mcp') AND h.objet IN ('fiche', 'section', 'entete')
+          AND h.action <> 'detachee' AND h.cree_le >= ?
+        ORDER BY h.id DESC LIMIT ?`,
+    )
+    .all(espaceId, depuis, ACTIVITE_API_LIGNES) as (LigneRow & { jeton_revoque_le: string | null })[];
+  return rows.map((l) => ({
+    id: l.id,
+    creeLe: l.cree_le,
+    action: l.action,
+    objet: l.objet as LigneActiviteApi['objet'],
+    ficheId: l.fiche_id,
+    ficheCle: l.fiche_cle,
+    ficheTitre: l.fiche_titre,
+    sectionTitre: l.objet === 'section' ? (titreDeSection(db, l) ?? 'une section') : null,
+    champ: champDeEntete(db, l),
+    compte: l.compte_id === null ? null : { id: l.compte_id, username: l.compte_nom ?? '' },
+    jeton:
+      l.jeton_id === null
+        ? null
+        : { id: l.jeton_id, nom: l.jeton_nom ?? '', revoque: l.jeton_revoque_le !== null },
+    origine: l.origine as 'import' | 'mcp',
+  }));
 }
 
 /** The accounts and token names present in the lines of the universe (the filter of E-24). */

@@ -39,3 +39,4 @@ export * from './valeur-copiable';
 export * from './ligne-historique';
 export * from './comparaison';
 export * from './tableau-donnees';
+export * from './champ-compte';

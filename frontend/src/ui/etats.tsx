@@ -37,10 +37,13 @@ export function ErreurChargement({
   texte = 'Impossible de charger cette page.',
   onReessayer,
   page,
+  desactive,
 }: {
   texte?: string;
   onReessayer: () => void;
   page?: boolean;
+  /** « Réessayer » stays shown but does nothing (connection lost). */
+  desactive?: boolean;
 }) {
   if (page) {
     return (
@@ -60,7 +63,7 @@ export function ErreurChargement({
   return (
     <Alerte
       action={
-        <Bouton petit icone={RotateCcw} onClick={onReessayer}>
+        <Bouton petit icone={RotateCcw} disabled={desactive} onClick={onReessayer}>
           Réessayer
         </Bouton>
       }

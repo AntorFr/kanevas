@@ -19,6 +19,7 @@ export function OngletTypesSysteme({
   nbUnivers,
   peutEcrire,
   onChange,
+  onEnregistre,
   onDroitPerdu,
 }: {
   systemeId: string;
@@ -27,6 +28,8 @@ export function OngletTypesSysteme({
   nbUnivers: number;
   peutEcrire: boolean;
   onChange: (type: string, active: boolean) => void;
+  /** Called once a switch is saved, so the shared system is read again and the bar follows. */
+  onEnregistre?: () => void;
   onDroitPerdu: () => void;
 }) {
   const { toast } = useToasts();
@@ -41,6 +44,7 @@ export function OngletTypesSysteme({
     try {
       await appeler('PUT', `/api/systemes/${systemeId}/types/${t.type}`, { active });
       toast(`${t.singulier} ${active ? 'activé' : 'désactivé'} pour ${systemeNom}.`);
+      onEnregistre?.();
     } catch (e) {
       onChange(t.type, !active);
       if (e instanceof ErreurApi && (e.statut === 403 || e.statut === 404)) {

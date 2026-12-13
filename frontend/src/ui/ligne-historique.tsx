@@ -27,6 +27,7 @@ export function LigneHistorique({
   libelle,
   vers,
   courante,
+  tronque,
 }: {
   /** ISO instant, for `<time dateTime>`. */
   date: string;
@@ -38,37 +39,50 @@ export function LigneHistorique({
   /** Without `vers`: the sheet is deleted, its title shown as plain text with its pastille. */
   fiche: { vers?: string; titre: string };
   libelle: string;
-  /** Address of the detail. */
-  vers: string;
+  /** Address of the detail; without it the label is plain text (a line with no detail screen, E-40). */
+  vers?: string;
   courante?: boolean;
+  /** Long names are cut with an ellipsis, the full text in `title` (E-40). */
+  tronque?: boolean;
 }) {
   return (
-    <li className="ligne-historique">
+    <li className={`ligne-historique${tronque ? ' tronque' : ''}`}>
       <time dateTime={date} className="ligne-historique-date">
         {dateLisible}
       </time>
       <div className="ligne-historique-corps">
         <div className="ligne-historique-qui">
-          <b>{contributeur}</b>
-          {via && <span className="ligne-historique-via">{via}</span>}
+          <b title={tronque ? contributeur : undefined}>{contributeur}</b>
+          {via && (
+            <span className="ligne-historique-via" title={tronque ? via : undefined}>
+              {via}
+            </span>
+          )}
           <Pastille sens="neutre" icone={origine.icone}>
             {origine.mot}
           </Pastille>
         </div>
         <div className="ligne-historique-quoi">
           {fiche.vers ? (
-            <Link className="ligne-historique-fiche" to={fiche.vers}>
+            <Link className="ligne-historique-fiche" to={fiche.vers} title={tronque ? fiche.titre : undefined}>
               {fiche.titre}
             </Link>
           ) : (
             <span className="ligne-historique-supprimee">
-              {fiche.titre} <Pastille sens="neutre">supprimée</Pastille>
+              <span className="ligne-historique-titre" title={tronque ? fiche.titre : undefined}>
+                {fiche.titre}
+              </span>{' '}
+              <Pastille sens="neutre">supprimée</Pastille>
             </span>
           )}
           <span aria-hidden="true">—</span>
-          <Link className="ligne-historique-detail" to={vers} aria-current={courante ? 'true' : undefined}>
-            {libelle}
-          </Link>
+          {vers === undefined ? (
+            <span className="ligne-historique-detail">{libelle}</span>
+          ) : (
+            <Link className="ligne-historique-detail" to={vers} aria-current={courante ? 'true' : undefined}>
+              {libelle}
+            </Link>
+          )}
         </div>
       </div>
     </li>
