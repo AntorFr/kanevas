@@ -5254,10 +5254,18 @@ the level.
 | creation failed | the form's usual « Le jeton n'a pas pu être créé. », the entries kept | repeat |
 | 390 px | the three segments hold on one line, no overflow, light and dark | — |
 
+Every other state of E-23 and E-5 (empty list, loading, load error, connection lost — the banner disables the form's gestures, the segment
+included —, long names) is that of their own matrices above, unchanged: the level adds only the rows of this table. **« Modifier les
+accès »** of an « Administrateur » token (owner on E-23, admin on E-5) draws the third segment, selected, as long as the form stays
+« Tous mes univers »; saving it checks no session group (the level stays; if the owner is no longer the admin it already acts as « Lecture +
+écriture » and reads « inactif »); switching to chosen universes drops it as above. The mockup `maquettes/e23-jetons.html` does not draw the
+third segment, its note nor the « inactif » reading: this text wins.
+
 | Role | E-23 third segment | E-5 level of an admin token |
 |---|---|---|
-| instance admin | offered | « Administrateur », or « … — inactif … » |
-| a GM, a system's GM, a player | never drawn (a token of that level they could not own) | — (no E-5) |
+| instance admin (session groups hold `parents`) | offered at creation; drawn, selected, on his own « Administrateur » token | « Administrateur », or « … — inactif (compte non administrateur) »; « Modifier les accès » and « Révoquer » as for any token |
+| former admin (no longer in `parents`) owning such a token | not offered at creation; drawn, selected, on that token's box; the list reads « … — inactif (compte non administrateur) » | — (E-5 is « Page introuvable. » for him, AD-86) |
+| a GM, a system's GM, a player | never drawn (hidden, not disabled) | — (E-5 is « Page introuvable. », AD-86) |
 
 ### E-18 Accès par API — batches only (`kanevas-synchro`)
 The token list and its creation leave E-18 (to E-23); E-18 keeps the batches of the universe, unchanged. The
