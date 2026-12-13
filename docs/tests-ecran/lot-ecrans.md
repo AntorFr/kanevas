@@ -3,7 +3,7 @@
 Inventory of the screen files of `src/e2e/` that no other lot names (lots 1 to 6 take the prefixes `vaisseaux-`, `format-`, `fondations-`, `mediatheque-`, `images-`, `illustration-`, `illustrations-`, `taille-`, `fichiers-`, `galaxie-`, `cartes-`, `carte-`, `graphe-`, `relier-`, `relation-`, `relations-`, `bloc-`, `liees-`, `liens-`, `outils-`, `systemes-`, `reglages-`, `pieces-`, `tenir-`, `types-`, `natures-`, `sous-`, `sections-`, `markdown-`, `alias-`, `recherche-`, `import-`, `jeton-`, `secrets-`, `acces-`, `oidc-`, `connexion-`, `route-`, `membres-`, `demarrage-`, `harnais*`, `wasm-`, `diagnostic-`, `preuve-`, `creer-`, `healthz*`, `aventure-`, `aventures-`, `suivi-`, `besoins-`, `comptes-`, `revue-`, `recours-`, `plafond-`, `proposition-`, `rattrapage-`, `reprise-`, `verif-`, `premiere-`). Form and classes: [README](README.md).
 The doors written by this lot are in `src/routes/*-lot-ecrans.test.ts` (the shared world they build is `src/routes/monde-lot-ecrans.ts`, not a test file); the others were already there. `src/e2e/monde-aide.test.ts` holds no test (a shared world for `monde-besoin-ecran`); it is listed here for the record and left as it is.
 
-**State of the lot.** 514 tests listed: 405 `affichage`, 64 `effet`, 45 `les deux`..
+**State of the lot.** 517 tests listed: 408 `affichage`, 64 `effet`, 45 `les deux`..
 - Decision `retiré`: the test is no more in `src/e2e/`; its door is green (replayed). These tests opened no browser (they read the API of a real server) and run now on the app in-process, same literals; the whole files `monde-besoin-api` and `monde-mode-joueur` went that way.
 - Decision `allégé`: the effect expectations (a state read back through the API after a gesture, a status, a count, a reload only there to read a datum) went to the door; the screen keeps what is displayed and the visible result of the gesture. A test renamed by the lightening is listed under its new title.
 - Decision `gardé` on a `les deux` line: its body was scanned, the effect it checks is read on the page (a message, a list, a state shown) and the API only seeds the world; the door named is the one that proves the same effect without a browser.
@@ -176,11 +176,6 @@ The doors written by this lot are in `src/routes/*-lot-ecrans.test.ts` (the shar
 | `src/e2e/cadre-tiroir-court.test.ts` | `tiroir MJ ${theme}, 390×${hauteur} : « Paramètres » atteignable et non masqué par le pied *(parameterised)*` | affichage | — | gardé |
 | `src/e2e/cadre-tiroir-court.test.ts` | `tiroir MJ sombre 390×526 : le compte du pied reste atteignable` | affichage | — | gardé |
 | `src/e2e/cadre-tiroir-court.test.ts` | `tiroir Joueur 390×526 : pas de « Paramètres », la dernière entrée « Quêtes » est atteignable` | affichage | — | gardé |
-| `src/e2e/cadre-tiroir-court.test.ts` | `tiroir MJ ${theme}, 390×${hauteur} : la nav défile au-dessus du pied, aucune entrée ne le chevauche *(parameterised)*` | affichage | — | gardé |
-| `src/e2e/cadre-tiroir-court.test.ts` | `tiroir MJ 390×1200 : quand tout tient, le pied reste en bas du tiroir et rien ne défile` | affichage | — | gardé |
-| `src/e2e/cadre-tiroir-court.test.ts` | `tiroir MJ ${theme}, 390×480 : la pastille « plus bas » suit le défilement *(parameterised)*` | affichage | — | gardé |
-| `src/e2e/cadre-tiroir-court.test.ts` | `tiroir MJ 390×1200 : tout tient, pas de pastille` | affichage | — | gardé |
-| `src/e2e/cadre-tiroir-court.test.ts` | `bureau 1440×900 : jamais de pastille` | affichage | — | gardé |
 | `src/e2e/cadre-univers.test.ts` | `compte : la barre ne porte ni thème ni déconnexion, le menu de l’avatar porte les deux` | affichage | — | gardé |
 | `src/e2e/cadre-univers.test.ts` | `compte : choisir Clair puis Sombre change le thème de la page` | affichage | — | gardé |
 | `src/e2e/cadre-univers.test.ts` | `compte : « Se déconnecter » ferme la session` | les deux | `src/routes/assistant-lot-ecrans.test.ts` : `« Se déconnecter » ferme la session : /api/moi répond 401 ensuite` | allégé |
@@ -570,3 +565,11 @@ The doors written by this lot are in `src/routes/*-lot-ecrans.test.ts` (the shar
 | `src/e2e/historique-ensemble-ecran.test.ts` | `kanevas-synchro-historique, E-24 Historique de l’univers > exclusions : la joueuse n’a ni l’entrée « Historique » de la barre ni celle du menu ⋯ ; l’adresse forcée dit « Page introuvable. »` | affichage | — | gardé |
 | `src/e2e/historique-ensemble-ecran.test.ts` | `kanevas-synchro-historique, E-24 Historique de l’univers > exclusion : le MJ en mode joueur n’a plus l’entrée « Historique » de la barre` | affichage | — | gardé |
 | `src/e2e/historique-ensemble-ecran.test.ts` | `kanevas-synchro-historique, E-24 Historique de l’univers > exclusion : le MJ en mode joueur reçoit « Page introuvable. » à l’adresse de E-24` | affichage | — | gardé |
+| `src/e2e/assistant-bouton-barre.test.ts` | `E-12 Le bouton de l’assistant dans la barre du haut > sur ${nom} : le bouton est le dernier contrôle de la barre, ouvre le panneau, et rien ne flotte *(parameterised)*` | affichage | — | gardé |
+| `src/e2e/assistant-bouton-barre.test.ts` | `E-12 Le bouton de l’assistant dans la barre du haut > au toucher (390 px) : le bouton fait 44 px et reste le dernier de la barre` | affichage | — | gardé |
+| `src/e2e/assistant-bouton-barre.test.ts` | `E-12 Le bouton de l’assistant dans la barre du haut > affichage de table E-30 : pas de bouton de l’assistant` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `Antor : du menu à la galerie « Cartes », sans arbre, « Cartes » courante` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `Léa : le menu n’a ni Membres, ni Paramètres, ni Historique` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `390 px : le menu est une colonne plein écran, l’arbre un tiroir ouvert depuis la barre, Échap le ferme` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `« Rechercher » mène à la recherche` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `pied du cadre : vide il n’a aucune hauteur ; garni il s’affiche sous la colonne de lecture et hors d’elle` | affichage | — | gardé |

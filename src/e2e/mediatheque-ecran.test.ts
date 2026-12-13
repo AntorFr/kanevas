@@ -331,13 +331,19 @@ test('filtres : Visibilité, Usage et tri sur une rangée à 449 et 1440 px (pan
   const p = antor;
   const rangee = async (largeur: number) => {
     await p.setViewportSize({ width: largeur, height: 900 });
-    const ys: number[] = [];
-    for (const nom of ['Visibilité', 'Usage']) {
-      const b = await p.locator('.med-filtres select').and(p.getByLabel(nom)).boundingBox();
-      ys.push(Math.round(b.y));
+    // la mise en page suit le redimensionnement : on remesure jusqu'à ce qu'elle se soit posée
+    let ys: number[] = [];
+    for (let essai = 0; essai < 20; essai++) {
+      ys = [];
+      for (const nom of ['Visibilité', 'Usage']) {
+        const b = await p.locator('.med-filtres select').and(p.getByLabel(nom)).boundingBox();
+        ys.push(Math.round(b.y));
+      }
+      const o = await p.locator('.med-ordre select').boundingBox();
+      ys.push(Math.round(o.y));
+      if (Math.max(...ys) - Math.min(...ys) <= 2) break;
+      await p.waitForTimeout(100);
     }
-    const o = await p.locator('.med-ordre select').boundingBox();
-    ys.push(Math.round(o.y));
     assert.ok(Math.max(...ys) - Math.min(...ys) <= 2, `${largeur}px : ${JSON.stringify(ys)}`);
     const sw = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert.ok(sw <= 0, `${largeur}px : débordement ${sw}`);
