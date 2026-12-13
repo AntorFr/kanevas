@@ -338,4 +338,4 @@
 .cc-trajet .gx-resultat .gx-libelle { margin: 0; }
 .cc-trajet .gx-choisi { gap: var(--e-3); }
 /* The assistant's fixed button (bottom right of the window) must not cover « Calculer » / « Effacer »: the travel bar rises above it. */
-body.asst-present .cc-bas:has(.cc-trajet) { bottom: calc(var(--e-5) + 48px + var(--e-3)); }
+body.asst-present .cc-trajet { margin-bottom: calc(var(--e-5) + 48px + var(--e-3)); }
