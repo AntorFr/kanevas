@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecte, connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-systeme-plein-ecran';
 mkdirSync(SHOTS, { recursive: true });
@@ -43,7 +43,7 @@ describe('E-23 la carte d’un système remplit la fenêtre, passe en plein écr
   const inactif = async (page: Any, nom: string) => (await bouton(page, nom).getAttribute('aria-disabled')) === 'true';
   const boite = (page: Any, sel: string) => page.locator(sel).first().boundingBox();
   const ouvre = async (compte: string, l: number, h: number, avant = '', p = O) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: l, height: h });
     if (avant) await c.page.addInitScript(avant);
     await c.page.goto(adr(p));

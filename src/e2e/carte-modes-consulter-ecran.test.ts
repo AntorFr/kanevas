@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreTransitions, connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-modes-consulter';
 const O = { q: 80, r: 81 };
@@ -251,7 +251,9 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
       const f = document.querySelector('.conteneur-carte')!.getBoundingClientRect();
       return r !== undefined && Math.abs(Math.round(r.x - f.x) - z[0]) + Math.abs(Math.round(r.y - f.y) - z[1]) > 40;
     }, zero);
-    await page.waitForTimeout(400);
+    // the zoom is eased by script: wait for the view to stop moving, not for a pause
+    await attendreTransitions(page);
+    await page.evaluate(() => new Promise<void>((fin) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => fin())))));
     const placeAvant = await place();
     await page.getByRole('radio', { name: /Joueur/ }).click();
     await page.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();

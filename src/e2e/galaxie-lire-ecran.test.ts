@@ -119,7 +119,7 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     // no Routes choice for a player
     assert.equal(await page.getByLabel('Routes', { exact: true }).count(), 0);
     await calculer(page, 'Port-Sel', 'Vael', '2');
-    await page.getByRole('region', { name: 'Trajet' }).getByText('7 cases · 4,5 jours').waitFor();
+    await barre(page).getByText('7 cases · 4,5 jours').waitFor();
     assert.ok(await page.locator('polyline.gx-chemin').count() >= 1, 'chemin surligné');
     await hors(page, '390-trajet');
     // leaving « Voyage » clears the path and the block
