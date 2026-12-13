@@ -137,16 +137,13 @@ export function PurgeSons() {
     {
       id: 'sons',
       titre: 'Sons sans bibliothèque',
+      entetes: { marques: 'Type', taille: 'Libère', detail: 'Sections' },
       vide: 'Aucun son sans bibliothèque.',
       lignes: lignesSons.map((l) => ({
         id: l.id,
         nom: l.nom,
-        marques: (
-          <>
-            <span>{l.type}</span>
-            {l.prive && <Pastille sens="neutre">Privé</Pastille>}
-          </>
-        ),
+        etiquette: l.prive ? <Pastille sens="neutre">Privé</Pastille> : undefined,
+        marques: l.type,
         taille: taille(l.libere),
         tailleNote: l.partage ? 'fichier partagé avec un son conservé' : undefined,
         attenue: l.partage,
@@ -156,6 +153,7 @@ export function PurgeSons() {
     {
       id: 'fichiers',
       titre: 'Fichiers inutilisés',
+      entetes: { taille: 'Libère' },
       vide: 'Aucun fichier inutilisé.',
       lignes: lignesFichiers.map((l, i) => ({
         id: l.id,

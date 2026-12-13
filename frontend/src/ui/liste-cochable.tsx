@@ -7,7 +7,9 @@ export interface LigneCochable {
   id: string;
   /** The name of the line, also the accessible name of its box (« Fichier inutilisé 1 » for a file). */
   nom: string;
-  /** Slot of the small marks after the name (type, « Privé »). */
+  /** Small mark right after the name (« Privé »). */
+  etiquette?: ReactNode;
+  /** The « Type » column cell; absent for a group with no such column. */
   marques?: ReactNode;
   /** The size column, e.g. « 4,2 Mo »; `attenue` puts it (and its words) in the quiet text colour. */
   taille: string;
@@ -22,10 +24,14 @@ export interface LigneCochable {
 export interface GroupeCochable {
   id: string;
   titre: string;
+  /** Column headings; a column without heading is not drawn (the group's lines carry no such cell). */
+  entetes: { marques?: string; taille: string; detail?: string };
   /** Read under the title when the group has no line. */
   vide: string;
   lignes: LigneCochable[];
 }
+
+const classeColonnes = (g: GroupeCochable) => (g.entetes.marques ? 'lc-sons' : 'lc-simple');
 
 /**
  * Tick list of the sound purge (E-38, charte « Sound administration »): one `ul` per group, a box per line, none ticked by
@@ -60,12 +66,21 @@ export function ListeCochable({
       {groupes.map((g) => (
         <section key={g.id} className="lc-groupe" aria-label={g.titre}>
           <h3 className="lc-titre">{g.titre}</h3>
+          {g.lignes.length > 0 && (
+            <div className={`lc-entete ${classeColonnes(g)}`} aria-hidden="true">
+              <span />
+              <span>{g.titre}</span>
+              {g.entetes.marques && <span>{g.entetes.marques}</span>}
+              <span>{g.entetes.taille}</span>
+              {g.entetes.detail && <span>{g.entetes.detail}</span>}
+            </div>
+          )}
           {g.lignes.length === 0 ? (
             <p className="lc-vide">{g.vide}</p>
           ) : (
             <ul className="lc-lignes">
               {g.lignes.map((l) => (
-                <li key={l.id} className={`lc-ligne${coches.has(l.id) ? ' coche' : ''}`} data-id={l.id}>
+                <li key={l.id} className={`lc-ligne ${classeColonnes(g)}${coches.has(l.id) ? ' coche' : ''}`} data-id={l.id}>
                   <Case
                     etiquette=""
                     aria-label={l.nom}
@@ -75,15 +90,26 @@ export function ListeCochable({
                       if (!verrouille) onBascule(l.id);
                     }}
                   />
-                  <span className="lc-nom" title={l.sansNom ? undefined : l.nom}>
-                    {l.nom}
+                  <span className="lc-nom">
+                    <span className="lc-texte" title={l.sansNom ? undefined : l.nom}>
+                      {l.nom}
+                    </span>
+                    {l.etiquette}
                   </span>
-                  {l.marques && <span className="lc-marques">{l.marques}</span>}
-                  <span className={`lc-taille${l.attenue ? ' attenue' : ''}`}>
+                  {g.entetes.marques && (
+                    <span className="lc-marques" data-l={g.entetes.marques}>
+                      {l.marques}
+                    </span>
+                  )}
+                  <span className={`lc-taille${l.attenue ? ' attenue' : ''}`} data-l={g.entetes.taille}>
                     {l.taille}
                     {l.tailleNote && <span className="lc-note"> — {l.tailleNote}</span>}
                   </span>
-                  {l.detail !== undefined && <span className="lc-detail">{l.detail}</span>}
+                  {g.entetes.detail && (
+                    <span className="lc-detail" data-l={g.entetes.detail}>
+                      {l.detail}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
