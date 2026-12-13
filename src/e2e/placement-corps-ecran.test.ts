@@ -105,9 +105,11 @@ describe('E-23 placement à la main : lune, ceinture, nuage et transition', { sk
   it('Léa (joueuse) et Antor en mode joueur : ni menu « Système », ni « Ajouter une zone… », ni « Rayon de transition… »', async () => {
     for (const [compte, modeJoueur] of [['Léa', false], ['Antor', true]] as const) {
       const { page, ctx } = await ouvrir(compte);
+      const systeme = page.getByRole('button', { name: 'Système', exact: true });
       if (modeJoueur) {
+        await systeme.waitFor();
         await page.getByText('Mode Joueur', { exact: true }).click();
-        await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+        await systeme.waitFor({ state: 'hidden' });
       }
       for (const nom of ['Système', 'Ajouter un astre…', 'Ajouter une zone…', 'Rayon de transition…']) {
         assert.equal(await page.getByRole('button', { name: nom, exact: true }).count() + await page.getByRole('menuitem', { name: nom, exact: true }).count(), 0, `${compte} ${modeJoueur} ${nom}`);
