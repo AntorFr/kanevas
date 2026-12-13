@@ -6,7 +6,7 @@ import { Sceau, adresseUnivers } from '../Barre';
 import type { BlocMenu, Ligne } from '../menu';
 import type { ChoixTheme } from '../theme';
 import type { Moi, Role, UniversListe } from '../types';
-import { Avatar, Bouton, BoutonIcone, ChoixSegmente, PastilleRole } from '../ui';
+import { Avatar, Bouton, BoutonIcone, PastilleRole } from '../ui';
 import './menu-univers.css';
 
 /** What a load is (the shape of `useCharge`), given by the caller so the panel stays pure of the frame's contexts. */
@@ -134,13 +134,17 @@ function BlocCompte({ p, onChoix }: { p: PropsMenuUnivers; onChoix: () => void }
         </div>
       )}
       <div className="theme">
-        <span className="theme-titre">Thème</span>
-        <ChoixSegmente
-          etiquette="Thème"
-          valeur={p.theme}
-          onChange={p.setTheme}
-          options={THEMES.map((t) => ({ valeur: t.choix, libelle: t.libelle, icone: t.icone }))}
-        />
+        <span className="theme-titre" aria-hidden="true">
+          Thème
+        </span>
+        <div className="theme-bascule" role="group" aria-label="Thème">
+          {THEMES.map((t) => (
+            <button key={t.choix} type="button" title={t.libelle} aria-pressed={p.theme === t.choix} onClick={() => p.setTheme(t.choix)}>
+              <t.icone size={16} strokeWidth={1.75} aria-hidden="true" />
+              <span className="texte-cache">{t.libelle}</span>
+            </button>
+          ))}
+        </div>
       </div>
       <Link to="/compte/jetons" className="ligne-menu" onClick={onChoix}>
         <KeyRound size={16} strokeWidth={1.75} aria-hidden="true" />

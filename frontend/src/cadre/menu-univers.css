@@ -61,7 +61,14 @@
   .ligne-menu { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .panneau-menu-univers { animation: none; } }
-.bloc-compte .theme { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); padding: 0 var(--e-2); }
+/* Theme: a row « Thème » with a three-icon toggle (charte « Choix segmenté » look, on buttons that carry aria-pressed). */
+.bloc-compte .theme { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); padding: var(--e-1) var(--e-2); }
 .bloc-compte .theme-titre { padding: 0; }
-.bloc-compte .theme .choix-segmente [role="radio"] { padding: 0 var(--e-3); }
-@media (pointer: coarse), (max-width: 760px) { .bloc-compte .theme { min-height: 44px; } .bloc-compte .theme .choix-segmente { display: inline-flex; } .bloc-compte .theme .choix-segmente [role="radio"] { flex: none; min-width: 44px; min-height: 36px; } }
+.theme-bascule { display: inline-flex; padding: 2px; gap: 2px; background: var(--surface-2); border-radius: var(--rayon-champ); }
+.theme-bascule button { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 28px; padding: 0 var(--e-2); border: 0; border-radius: var(--rayon-item); background: transparent; color: var(--texte-2); cursor: pointer; }
+.theme-bascule button:hover { color: var(--texte); }
+.theme-bascule button[aria-pressed="true"] { background: var(--surface); color: var(--texte); box-shadow: 0 0 0 1px var(--bord-fort); }
+.theme-bascule button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+@media (pointer: coarse), (max-width: 760px) { .bloc-compte .theme { min-height: 44px; } .theme-bascule button { min-width: 44px; min-height: 40px; } }
+.theme-bascule .texte-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.theme-bascule button { position: relative; }
