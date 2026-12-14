@@ -35,6 +35,9 @@ import { assurerCarte } from '../services/import-cartes.js';
 import { dispositionAttachement } from './fichiers.js';
 import { STATUT_AVENTURE, TYPES_FICHE, typeActif } from '../services/types-fiche.js';
 import { registerErreurs } from './erreurs.js';
+import { enregistrerRoutesSons } from './import-sons.js';
+import { enregistrerRoutesSonsGlobale } from './import-sons-globale.js';
+import { lireCategoriesSons } from '../services/sons.js';
 
 /** Body cap of the import API (AD-103/104). */
 export const MAX_CORPS_IMPORT = 8 * 1024 * 1024;
@@ -44,7 +47,7 @@ declare module 'fastify' {
     /** The clock of the token guard and the batches; tests move it (token expiry). */
     horloge: () => Date;
     /**
-     * Registers routes in the guarded scope of `/api/v1/instance/…` (AD-jeton-admin-1): the callback gets the import scope and
+     * Registers routes in the guarded scope of `/api/v1/instance/…` (AD-sons-admin-1): the callback gets the import scope and
      * gives each route `config: { portee: 'instance' }`; the guard then answers 403 `niveau_insuffisant` unless the token is
      * of level `administrateur` and its account's stamp is fresh. Call it before the app is ready.
      */
@@ -140,7 +143,7 @@ export async function registerImportRoutes(app: FastifyInstance) {
       if (!request.is404 && !porteeOuverte(request.routeOptions.config?.portee, jeton, request)) {
         return reply.code(401).send(JETON_INVALIDE);
       }
-      // The instance routes (AD-jeton-admin-1): a token of level `administrateur` whose account still is the admin, else 403.
+      // The instance routes (AD-sons-admin-1): a token of level `administrateur` whose account still is the admin, else 403.
       if (!request.is404 && request.routeOptions.config?.portee === 'instance') {
         const admin = jeton.tous && jeton.niveauTous === 'administrateur' && estAdministrateurJeton(app.db, jeton.compteId, app.horloge());
         if (!admin) return reply.code(403).send({ message: 'Niveau insuffisant.', code: 'niveau_insuffisant' });
@@ -166,7 +169,8 @@ export async function registerImportRoutes(app: FastifyInstance) {
         }
         return;
       }
-      if (id === undefined) return;
+      // No space in the address (the global sound library): the verified token, with no level of its own.
+      if (id === undefined) { request.jeton = jeton; return; }
       const univers = resoudreUnivers(app.db, id);
       if (!univers) throw introuvable();
       const { niveau } = niveauEffectif(app.db, jeton, univers.id);
@@ -207,6 +211,25 @@ export async function registerImportRoutes(app: FastifyInstance) {
         jeton: true,
       });
     });
+
+    // The sound routes of a universe (AD-sons-api-1): one shared registration, the system door reuses it.
+    await enregistrerRoutesSons(scope, app, {
+      racines: PREFIXES.map((p) => `${p}/univers/:id`),
+      espace: (request) => ({ univers: (request.jeton as JetonRequete).universId }),
+      lots: true,
+    });
+    // The system's library (AD-sons-8, AD-155): by id only, `/api/v1` only; the level is the token's row for the system, read by the hook above.
+    await enregistrerRoutesSons(scope, app, {
+      racines: ['/api/v1/systemes/:sid'],
+      espace: (request) => ({ systeme: (request.jeton as unknown as JetonSysteme).systemeId }),
+      lots: false,
+    });
+    // The global library (no space in the address).
+    await enregistrerRoutesSonsGlobale(scope, app);
+    // The generic tags of the sounds, to any token of the content (no universe in the address).
+    for (const prefixe of PREFIXES) {
+      scope.get(`${prefixe}/sons/tags`, { config: { portee: 'contenu' } }, async () => ({ categories: lireCategoriesSons(app.db) }));
+    }
 
     // One registration, two prefixes: the alias keeps the existing import script running.
     for (const prefixe of PREFIXES) {

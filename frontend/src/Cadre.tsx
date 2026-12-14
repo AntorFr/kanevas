@@ -10,6 +10,7 @@ import { ecranEnregistre } from './registre';
 import { useSysteme } from './systeme-contexte';
 import { iconeDuType, useTypes } from './types-contexte';
 import { Bandeau, Menu } from './ui';
+import { BarreLecteur } from './ui/barre-lecteur';
 import './cadre.css';
 
 const bouchon = typeof document !== 'undefined' && document.querySelector('meta[name="kanevas-bouchon"]') !== null;
@@ -52,6 +53,9 @@ export function maillons(pathname: string, nomUnivers: string | undefined, titre
     if (pathname === '/administration' || pathname.startsWith('/administration/')) {
       return [{ libelle: 'Instance' }, { libelle: 'Administration' }];
     }
+    // E-33: the global sound library and, below it, one sound.
+    if (pathname === '/sons') return [{ libelle: 'Sonothèque' }];
+    if (matchPath('/sons/:cle', pathname)) return titre ? [{ libelle: 'Sonothèque', vers: '/sons' }, { libelle: titre }] : [{ libelle: 'Sonothèque', vers: '/sons' }];
     if (pathname === '/systemes') return [{ libelle: 'Systèmes de jeu', icone: 'systemes' }];
     // E-9 of a system's space: « <system> › <element> », the system's crumb leading back to its page.
     const espace = matchPath('/systemes/:sid/fiches/:fid', pathname);
@@ -62,7 +66,7 @@ export function maillons(pathname: string, nomUnivers: string | undefined, titre
     }
     // A page of a system's bar: « Systèmes de jeu › <system> › <page> », the system's crumb leading back to the landing.
     const page = matchPath('/systemes/:sid/:page/*', pathname);
-    if (page && systeme && ['parametres', 'membres', 'types', 'acces-api'].includes(page.params.page!)) {
+    if (page && systeme && ['parametres', 'membres', 'types', 'acces-api', 'sons'].includes(page.params.page!)) {
       return [
         { libelle: 'Systèmes de jeu', vers: '/systemes', icone: 'systemes', long: true },
         { libelle: systeme.nom ?? titre ?? '…', vers: `/systemes/${page.params.sid}`, icone: 'systemes-court' },
@@ -122,6 +126,7 @@ function pageDeSysteme(pathname: string, systeme?: { mots: { type: string; pluri
   if (m.params.page === 'parametres') return 'Paramètres';
   if (m.params.page === 'membres') return 'Membres';
   if (m.params.page === 'acces-api') return 'Accès par API';
+  if (m.params.page === 'sons') return 'Sons';
   if (m.params.page !== 'types') return undefined;
   const type = matchPath('/systemes/:sid/types/:type', pathname)?.params.type;
   return type === undefined ? undefined : (systeme?.mots.find((x) => x.type === type)?.pluriel ?? '…');
@@ -319,6 +324,7 @@ export function Cadre() {
           <main className="principal">
             <Outlet />
           </main>
+          <BarreLecteur />
         </div>
       </div>
     </div>

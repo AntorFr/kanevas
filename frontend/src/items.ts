@@ -5,6 +5,7 @@ import {
   Library,
   LayoutGrid,
   Map as Carte,
+  Music,
   Search,
   NotebookPen,
   Settings2,
@@ -59,6 +60,7 @@ export const ITEMS_UNIVERS: Item[] = [
   { libelle: 'Comptes-rendus', icone: NotebookPen, chemin: (id) => `/univers/${id}/comptes-rendus` },
   { libelle: 'Cartes', icone: Carte, chemin: (id) => `/univers/${id}/cartes` },
   { libelle: 'Médiathèque', icone: Images, chemin: (id) => `/univers/${id}/mediatheque` },
+  { libelle: 'Sons', icone: Music, garderMode: true, chemin: (id) => `/univers/${id}/sons` },
   { libelle: 'Membres', icone: ContactRound, section: 'Univers', role: 'mj', chemin: (id) => `/univers/${id}/membres` },
   { libelle: 'Paramètres', icone: Settings2, section: 'Univers', role: 'mj', chemin: (id) => `/univers/${id}/parametres` },
   { libelle: 'Accès par API', icone: KeyRound, section: 'Univers', role: 'mj', chemin: (id) => `/univers/${id}/acces-api` },
@@ -95,6 +97,8 @@ export const ITEMS_SYSTEME: Item[] = [
 /** The fixed entries at the head of a system's bar, outside any titled group. */
 export const ITEMS_SYSTEME_FIXES: Item[] = [
   { libelle: 'Vos univers', icone: LayoutGrid, role: 'rattache', garderMode: true, chemin: (sid) => `/systemes/${sid}/univers` },
+  // The system's library of sounds (AD-sons-9): the GM of the system only, whatever the player mode of an attached universe.
+  { libelle: 'Sons', icone: Music, role: 'mj-systeme', garderMode: true, chemin: (sid) => `/systemes/${sid}/sons` },
 ];
 
 /**

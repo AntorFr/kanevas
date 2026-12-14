@@ -316,7 +316,7 @@ export function FormulaireJeton({
                 />
               </div>
               {forme.niveauTous === 'administrateur' && (
-                <p className="note-jeton">Écriture sur tout ce que vous lisez, plus l’administration de l’instance par l’API. N’ouvre aucun univers que vous ne lisez pas.</p>
+                <p className="note-jeton">Écriture sur tout ce que vous lisez, plus les tags et la purge des sons. N’ouvre aucun univers que vous ne lisez pas.</p>
               )}
               {niveauRefuse && <p role="alert" className="erreur-boite">Ce niveau est réservé à l’administrateur.</p>}
               <span className="titre-liste-acces">Exceptions</span>

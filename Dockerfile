@@ -21,7 +21,7 @@ COPY scripts/rust-wasm.sh ./scripts/rust-wasm.sh
 
 RUN bash scripts/rust-wasm.sh
 
-FROM node:20-bookworm-slim AS deps
+FROM node:20-trixie-slim AS deps
 
 WORKDIR /app
 
@@ -58,7 +58,7 @@ FROM scratch AS web
 
 COPY --from=web-assemblage /web/ /
 
-FROM node:20-bookworm-slim AS runtime
+FROM node:20-trixie-slim AS runtime
 
 WORKDIR /app
 
@@ -73,6 +73,14 @@ ENV APP_VERSION=${APP_VERSION}
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates openssl \
   && rm -rf /var/lib/apt/lists/*
+
+# Sound measures (AD-sons-3): ffmpeg, pinned (trixie package); `ffprobe` comes from the same package.
+ARG FFMPEG_VERSION=7:7.1.6-0+deb13u1
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ffmpeg=${FFMPEG_VERSION} \
+  && rm -rf /var/lib/apt/lists/* \
+  && ffmpeg -version \
+  && ffprobe -version
 
 # The image engine (AD-50, AD-90): the `codex` executable, pinned. Its credentials are not in the image
 # (`auth.json` is written in CODEX_HOME on the volume by the connection from administration, or put there by the operator).

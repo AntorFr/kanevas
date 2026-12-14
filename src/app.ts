@@ -5,11 +5,13 @@ import { cacheAstresDir, dbPath, env } from './config/env.js';
 import { brancherExecuteur } from './services/battlemap-generation.js';
 import { interrompreLotsEnCours } from './services/battlemap-lots.js';
 import { comptesDuPivot, migrate, openDb, type Db } from './db/db.js';
+import { reprendreMesures } from './services/sons-mesures.js';
 import { viderTemporaires, viderTmp } from './services/stockage.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerBouchonRoutes } from './routes/bouchon.js';
 import { registerImportRoutes } from './routes/import.js';
 import { enregistrerElementsAgentiques } from './routes/instance-agentique.js';
+import { registerInstanceSonsJeton } from './routes/instance-sons.js';
 import { registerMcpRoutes } from './routes/mcp.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerSessionRoutes } from './routes/session.js';
@@ -60,6 +62,8 @@ export async function buildApp() {
     app.log.warn('No /data volume: the database lives in memory and is lost at shutdown.');
   }
   app.decorate('db', db);
+  // Sounds whose measure never ended (a restart, a failed probe) are queued once more (AD-sons-mesures-1).
+  void reprendreMesures(db);
   app.decorate('assistantDeps', {});
   app.decorate('configAssistant', () => app.assistantDeps.config ?? env);
   app.decorate('connexionClaude', new ConnexionClaude({ config: () => app.configAssistant() }));
@@ -82,6 +86,7 @@ export async function buildApp() {
   await registerImportRoutes(app);
   // AD-portes-2: the agentic library under `/api/v1/instance`, in the scope the administrator-token guard already covers.
   app.routesInstance((scope) => enregistrerElementsAgentiques(scope, '/api/v1/instance', { config: { portee: 'instance' } }));
+  registerInstanceSonsJeton(app);
   await registerMcpRoutes(app);
 
   // The history keeps 30 days of values and 90 of lines (B-93): purged at mount, then every 24 hours.
