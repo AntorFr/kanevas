@@ -24,6 +24,7 @@ an optional `curseur` and return `curseur` (`null` on the last page); the list s
 |---|---|
 | `lecture` and `ecriture` | `chercher`, `chercher_texte`, `lire_fiche`, `lire_section`, `mentions`; `lire_historique` for a GM account |
 | `ecriture` only | `creer_fiche`, `modifier_entete`, `ecrire_section`, `supprimer_section`, `relier`, `modifier_relation`, `retirer_relation` |
+| sounds (see the paragraph below) | `chercher_sons`, `lire_son`, `lister_tags_sons` at `lecture`; the six writers at `ecriture` (a GM); the six `systeme_*_son` with a system row; `modifier_tags_sons`, `lister_sons_a_purger`, `purger_sons` at `administrateur` |
 
 Read parameters (`tools/list` gives them all): `chercher` and `chercher_texte` take `mots` and optionally `type`, `curseur`; `lire_fiche` and `mentions` take `fiche` (`mentions` also `curseur`); `lire_section` takes `fiche`, `sectionId`; `lire_historique` takes `fiche` (optional) and `curseur`.
 
@@ -65,6 +66,8 @@ The system is never one, nor a library id. A sound is cited by `son`, its key.
 - `modifier_son` `son`, `empreinte`, `commun?`, `bibliotheque?`, `cle?`. A stale `empreinte` answers `son_modifie` and writes nothing; a `bibliotheque` part for a sound of the system is refused `bibliotheque_systeme`, whole.
 - `retirer_son` `son`, `sections_montrees?` (ids of the sections `son_utilise` named).
 - `placer_son` `fiche`, `sectionId`, `sons` (the section's whole ordered list; replaying it answers `inchangee: true`), `empreinte?` (the section's).
+
+An `administrateur` token is created from the instance admin's own session, for « all my universes » and with no system row (`tous` and `niveauTous: "administrateur"`); in the stub the account is `admin`, and the token reaches `/mcp/les-cendres-de-vaelis`, not « Essai Kanka ». On the wire a refusal is a tool error (`isError`) with the code in brackets and in `structuredContent` (see Refusals): `{ok:false, erreur, code, champ?}` is the tool's own form before that.
 
 A success returns an event `son_ecrit` naming the sound by its title; a refusal returns `{ok:false, erreur, code, champ?}` and no event. A `lecture` token lists none of the six writers and gets `lecture_seule` by name.
 
