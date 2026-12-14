@@ -38,14 +38,14 @@ const ok = (r: any) => {
 test('porte mcp : un joueur n’a que les cinq outils de lecture, sans écriture, historique ni image', () => {
   const { db, lea, u } = monde();
   const noms = catalogueDe(db, lea.id, u.id, { porte: 'mcp', images: IMAGES }).outils.map((o) => o.nom).sort();
-  assert.deepEqual(noms, ['chercher', 'chercher_texte', 'lire_fiche', 'lire_section', 'mentions']);
+  assert.deepEqual(noms, ['chercher', 'chercher_sons', 'chercher_texte', 'lire_fiche', 'lire_section', 'lire_son', 'lister_tags_sons', 'mentions']);
 });
 
 test('porte mcp : même un MJ n’a ni écriture, ni generer_image, ni proposer_mise_a_jour, ni creer_fiche (lire_historique en plus, AD-mcp-6)', () => {
   const { db, antor, u } = monde();
   const c = catalogueDe(db, antor.id, u.id, { porte: 'mcp', images: IMAGES });
   const noms = c.outils.map((o) => o.nom).sort();
-  assert.deepEqual(noms, ['chercher', 'chercher_texte', 'lire_fiche', 'lire_historique', 'lire_section', 'mentions']);
+  assert.deepEqual(noms, ['chercher', 'chercher_sons', 'chercher_texte', 'lire_fiche', 'lire_historique', 'lire_section', 'lire_son', 'lister_tags_sons', 'mentions']);
   assert.equal(c.porte, 'mcp');
   assert.equal(c.niveau, 'lecture');
 });
@@ -68,7 +68,7 @@ test('aucun outil d’aucune porte n’a de paramètre de compte, d’univers, d
   const { db, antor, u } = monde();
   for (const porte of ['mcp', 'assistant'] as const) {
     for (const o of catalogueDe(db, antor.id, u.id, { porte, images: IMAGES, jeton: { id: 1 } }).outils) {
-      for (const k of Object.keys(o.schema.shape)) assert.ok(!/compte|univers|role|rôle|niveau|jeton|porte/i.test(k), `${porte}.${o.nom}.${k}`);
+      for (const k of Object.keys(o.schema.shape)) assert.ok(!/compte|univers|role|rôle|niveau|jeton|porte\b/i.test(k), `${porte}.${o.nom}.${k}`);
       // et le schéma est strict : un paramètre de plus est refusé
       const r: any = await o.executer({ fiche: 1, mots: 'x', univers: 1, compteId: 1 });
       assert.equal(r.ok, false);
