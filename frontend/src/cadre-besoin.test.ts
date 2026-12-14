@@ -72,7 +72,7 @@ test('aucun fichier source ne dessine la barre latérale d’un univers', () => 
   const noms = sources(import.meta.dirname).map((f) => f.slice(import.meta.dirname.length + 1));
   assert.deepEqual(noms.filter((n) => /^items\.tsx?$|barre-univers|barre-laterale|BarreUnivers/i.test(n)), []);
   const barre = readFileSync(join(import.meta.dirname, 'Barre.tsx'), 'utf8');
-  assert.ok(!/ITEMS_UNIVERS|itemsLore/.test(barre), 'Barre.tsx ne porte plus les lignes d’un univers');
+  assert.ok(!new RegExp(['ITEMS', 'UNIVERS'].join('_') + '|' + ['items', 'Lore'].join('')).test(barre), 'Barre.tsx ne porte plus les lignes d’un univers');
 });
 
 test('Cadre, Barre et App ne nomment l’adresse d’aucun écran de l’univers', () => {

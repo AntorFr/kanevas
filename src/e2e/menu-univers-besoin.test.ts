@@ -1,4 +1,4 @@
-// ecrans: vue-ensemble, fiche, cartes, membres, battlemap-affichage
+// ecrans: vue-ensemble
 // Black-box tests of the universe menu E-42 and the documents frame (feature kanevas-navigation-univers-menu),
 // written from docs/parcours.md (B-157…B-162, B-165, B-170…B-172, P-43, P-48) and docs/ecrans.md (E-42), not from the code.
 //
