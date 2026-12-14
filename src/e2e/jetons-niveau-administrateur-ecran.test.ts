@@ -1,15 +1,15 @@
 // ecrans: jetons, administration
-// E-23 / E-5 : le niveau « Administrateur » d'un jeton (B-134, AD-144), écrit depuis le critère de sortie de la tâche et docs/ecrans.md.
-// L'app réelle tourne en mode bouchon sur SQLite en mémoire, pilotée par un vrai Chromium.
-// Captures dans $JETONS_ADMIN_NIVEAU_CAPTURES (défaut /tmp/jetons-niveau-admin-captures), hors de l'arbre.
+// E-23 / E-5: the « Administrateur » level of a token (B-134, AD-144), written from the task's exit criterion and docs/ecrans.md.
+// The real app runs in stub mode on in-memory SQLite, driven by a real Chromium.
+// Screenshots go to $JETONS_ADMIN_NIVEAU_CAPTURES (default /tmp/jetons-niveau-admin-captures), outside the tree.
 //
-// TEST PLAN (besoin → cas ; attendus littéraux)
-//   offert    : Admin ouvre « Créer un jeton » : segments Lecture, Lecture + écriture, Administrateur ; Léa et Antor : deux segments
-//   exclusion : « Une liste d'univers » : plus de segment Administrateur ; après un Administrateur choisi : retombe sur Écriture + note
-//   création  : Admin crée en Administrateur : ligne « Tous mes univers — Administrateur » ; compte plus admin : « … — inactif (compte non administrateur) »
-//   refus 403 : le serveur refuse niveau_insuffisant en cours de formulaire : segment retiré, message, autres saisies gardées
-//   E-5       : le tableau de jetons de l'administration lit « inactif » de même
-//   largeurs  : 390 px, trois segments sans débordement horizontal
+// TEST PLAN (need → case; literal expectations)
+//   offered   : Admin opens « Créer un jeton »: segments Lecture, Lecture + écriture, Administrateur; Léa and Antor: two segments
+//   exclusion : « Une liste d'univers »: no Administrateur segment any more; after Administrateur was chosen: falls back to Écriture + note
+//   creation  : Admin creates as Administrateur: line « Tous mes univers — Administrateur »; account no longer admin: « … — inactif (compte non administrateur) »
+//   403 refusal: the server refuses niveau_insuffisant mid-form: segment removed, message, other inputs kept
+//   E-5       : the administration's token table reads « inactif » the same way
+//   widths    : 390 px, three segments without horizontal overflow
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { after, before, test } from 'node:test';
