@@ -38,3 +38,6 @@ export * from './valeur-copiable';
 export * from './ligne-historique';
 export * from './comparaison';
 export * from './champ-compte';
+export * from './bande-attente';
+export * from './touche';
+export * from './ouverture-rapide';
