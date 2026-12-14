@@ -44,7 +44,7 @@ The sounds (`kanevas-sons`, AD-sons-mcp-1; the same actions as the screens, B-14
 for any token; with an `ecriture` token of a GM `deposer_son`, `remplacer_fichier_son`, `importer_son`, `modifier_son`, `retirer_son`
 and `placer_son` (the section's whole ordered list, so a replay changes nothing), and, for a GM of the attached system whose token has a
 row in `jetons_systemes`, `systeme_deposer_son`, `systeme_remplacer_fichier_son`, `systeme_importer_son`, `systeme_modifier_son`,
-`systeme_retirer_son`, `systeme_placer_son`. `portee` (`univers` or `globale`) belongs to the two read tools only; a sound is cited by its
+`systeme_retirer_son`, `systeme_placer_son` (the system is the universe's own, never a parameter, the library part included; the lesser of the token's row and the account's right, read at each call; not listed otherwise, and called by name they answer `introuvable`, or `lecture_seule` for a `lecture` token on the universe). `portee` (`univers` or `globale`) belongs to the two read tools only; a sound is cited by its
 key; the file is an `adresse` (http/https, fetched by the server, public addresses only) or `base64`, never a path of the host. A token of
 level `administrateur` (the instance admin's account) also gets `modifier_tags_sons` (`compter` first), `lister_sons_a_purger` and
 `purger_sons` (identifiers named, never « all »); the assistant has none of the three.

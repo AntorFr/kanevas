@@ -17,7 +17,7 @@ import { ecrireContenu, lireSection } from '../sections.js';
 import { TYPES_FICHE } from '../types-fiche.js';
 import type { Acteur } from '../types.js';
 import { outilsEcritureMcp } from './outils-ecriture-mcp.js';
-import { outilsSons } from './outils-sons.js';
+import { outilsSons, outilsSonsSysteme } from './outils-sons.js';
 import { outilsEcritureSysteme, outilsLectureSysteme, outilsPersonnalisation } from './outils-systeme.js';
 import { lectureSysteme } from '../droits.js';
 import { systemeRattache } from '../systemes.js';
@@ -371,6 +371,7 @@ export function catalogueDe(
       outils.push(...outilsLectureSysteme(db, compteId, universId, rattache.id, rattache.nom));
       if (droit.role === 'mj' && (porte === 'assistant' || opts.systeme?.niveau === 'ecriture')) {
         outils.push(...outilsEcritureSysteme(db, compteId, universId, rattache.id, rattache.nom, porte));
+        outils.push(...outilsSonsSysteme(db, compteId, universId, rattache.id, rattache.nom));
       }
     }
     // Customising needs the GM of the universe and the door's ordinary level — no right, no row on the system (AD-mcp-sj-1).

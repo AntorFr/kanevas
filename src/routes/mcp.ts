@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { catalogueDe } from '../services/assistant/catalogue.js';
 import { OUTILS_ECRITURE_MCP } from '../services/assistant/outils-ecriture-mcp.js';
-import { OUTILS_SONS_ECRITURE } from '../services/assistant/outils-sons.js';
+import { OUTILS_SONS_ECRITURE, OUTILS_SONS_SYSTEME } from '../services/assistant/outils-sons.js';
 import type { Outil, Resultat } from '../services/assistant/types.js';
 import { resoudreUnivers } from '../services/cles.js';
 import { sousOrigine } from '../services/historique.js';
@@ -98,11 +98,16 @@ function serveurDe(app: FastifyInstance, acces: AccesMcp): Server {
       // A write tool called by name with a `lecture` token is not listed, and refused as such (AD-mcp-2).
       const nom = requete.params.name;
       const ecriture = (OUTILS_ECRITURE_MCP as readonly string[]).includes(nom) || (OUTILS_SONS_ECRITURE as readonly string[]).includes(nom);
-      // A system writer (AD-mcp-sj-2): `lecture_seule` for a token with a row on the system, `introuvable` for one without.
-      if (ecriture && nom.startsWith('systeme_')) {
-        if (acces.systeme) return versResultatMcp({ ok: false, erreur: 'Ce jeton est en lecture seule.', code: 'lecture_seule' });
+      const lectureSeule = () => versResultatMcp({ ok: false, erreur: 'Ce jeton est en lecture seule.', code: 'lecture_seule' });
+      if (OUTILS_SONS_SYSTEME.includes(nom)) {
+        // A sound writer of the system: `lecture_seule` for a `lecture` token on the universe, `introuvable` for any other
+        // token that does not list it (no row, a `lecture` row, not a GM of the system) — as AD-159 does not name the system.
+        if (acces.niveau === 'lecture') return lectureSeule();
+      } else if (ecriture && nom.startsWith('systeme_')) {
+        // A system writer (AD-mcp-sj-2): `lecture_seule` for a token with a row on the system, `introuvable` for one without.
+        if (acces.systeme) return lectureSeule();
       } else if (acces.niveau === 'lecture' && ecriture) {
-        return versResultatMcp({ ok: false, erreur: 'Ce jeton est en lecture seule.', code: 'lecture_seule' });
+        return lectureSeule();
       }
       return versResultatMcp({ ok: false, erreur: INTROUVABLE });
     }
