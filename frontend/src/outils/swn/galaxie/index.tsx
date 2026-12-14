@@ -401,9 +401,9 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
                   declencheur={<>Modifier la carte ▾</>} entrees={entrees} />
               ) : (
                 <>
-                  <Bouton variante="principal" icone={MapPinPlus} ecrit onClick={() => commencer({ k: 'placer' })}>Placer un système</Bouton>
-                  <Bouton icone={IconeRoute} ecrit onClick={() => commencer({ k: 'route', depart: null })}>Tracer une route</Bouton>
-                  <Bouton icone={PenLine} ecrit onClick={() => commencer({ k: 'zone', points: [] })}>Dessiner une zone</Bouton>
+                  <Bouton variante="mj" icone={MapPinPlus} ecrit onClick={() => commencer({ k: 'placer' })}>Placer un système</Bouton>
+                  <Bouton variante="mj" icone={IconeRoute} ecrit onClick={() => commencer({ k: 'route', depart: null })}>Tracer une route</Bouton>
+                  <Bouton variante="mj" icone={PenLine} ecrit onClick={() => commencer({ k: 'zone', points: [] })}>Dessiner une zone</Bouton>
                   <Menu etiquette="Galaxie" classe="gx-menu" aligne="debut" desactive={perdue} declencheur={<>Galaxie ▾</>} entrees={galaxieEntrees()} />
                 </>
               )) : undefined}
