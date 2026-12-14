@@ -1918,7 +1918,7 @@ Identifiers: `B-197`+, `P-58`+, `E-47`+ follow the highest of every branch on 20
 ### P-59 — Publish the turn and let the players read it (Antor, GM; Léa, player, before session 13)
 
 1. Antor, on E-49 of validated turn 5, clicks « Publier pour les joueurs ». The server re-checks every public text for leaks against the public's knowledge; one flags (« Unité Sigma »): publication is refused with the flagged words; he rewrites the text — a validated turn's public text is the one thing that stays editable until publication, its steps and dice do not. He publishes. — E-49.
-2. Léa opens the sheet « Corporation Vortex » (a faction sheet she can read): its section « Chronique des factions » now ends with « Tour 5 — 5 janvier 2148 : … », managed by the aid (read-only for everyone). — the sheet screen (E-7).
+2. Léa opens the sheet « Corporation Vortex » (a faction sheet she can read): its section « Chronique des factions » now ends with « Tour 5 — 5 janvier 2148 : … », managed by the aid (read-only for everyone). — the sheet screen (E-9).
 3. She opens the galaxy map (E-21), layer « Factions »: bases and assets of each faction as known to the public at the end of turn 5; no hidden asset, no masked faction. — E-21.
 - **Failure paths.** A player typing the address of E-47: « Page introuvable. ». An unpublished turn: nothing of it on any sheet or map a player reads. A faction without a linked sheet: its public texts are in the turn's journal for the GM; the players have nowhere to read them, and E-49 says so before publishing (« 2 factions sans fiche : leur chronique ne sera pas publiée »).
 

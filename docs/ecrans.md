@@ -5799,3 +5799,42 @@ Criteria: see the slice's exit; screen tests prove only what the user sees (the 
 - **Contents at their extreme**: many activated types: the sidebar scrolls as the universe's; a long type or system name wraps in the bar and truncates with an ellipsis in the breadcrumb; a system attached to no universe: « utilisé par 0 univers »; the list of a type paginates as the former tab did.
 - **B-149 in this slice** is fully rendered: the bar of the first slice had neither « Accès par API » (B-154, built by `kanevas-espace-systeme-acces-api`) nor « Vos univers » (B-151, built by `kanevas-espace-systeme-univers`); both are built now.
 - **Old addresses** (B-155): `?type=elements` → the landing rule; `?type=outils` → « Paramètres » when the account carries it (the admin without a role, a player: the landing rule); `?type=mj` → « Membres » for the admin, « Page introuvable. » for anyone else; no `?type` and `/univers/:id/systeme` → the landing rule.
+
+## `kanevas-factions` — screens (framing, 2026-12-15)
+
+Built in the existing tool frame: the aid `swn/factions` declares its screen (`ecran: {libelle: 'Salle des factions', icone}`), reached from the universe sidebar where the tool is enabled and visible to the role (GM by default, `visibiliteParDefaut: 'mj'`). No shell component is edited. Everything is in French on screen; the direction is the product's (`docs/charte.md`): dark ground, serif titles, violet for the GM's actions, amber for what waits for him, teal for what the players will see, red for a refusal or a leak. Mockup: `docs/maquettes/e47-salle-factions.html` (E-47 « Tour » tab, the structuring screen; E-48 and E-49 follow its frame).
+
+| Screen | Reached from | Purpose | Journeys |
+|---|---|---|---|
+| **E-47 Faction room** *(kanevas-factions)* | universe sidebar « Salle des factions » (GM; the tool enabled); `/univers/:u/outils/swn/factions` | « Factions » tab: the state at the end of a chosen turn (turn picker; the current draft by default); « Tour » tab: open a turn, then play it faction by faction — proposal, checks, decide, resolve with the server's dice, public text; « Chronologie » tab: the turns with date, status, session followed, published | P-58, P-61 |
+| **E-48 Intelligence register** *(kanevas-factions)* | E-47 « Renseignement » tab | the doubts first, one at a time, to settle; the facts with source, who knows, who may, betraying words; private routes and ignored secrets apart | P-58, P-60 |
+| **E-49 Turn journal** *(kanevas-factions)* | E-47 « Tour » (a played or validated turn) and « Chronologie » (a row) | the annotated journal of one turn; validate; corrections; public texts and « Publier pour les joueurs »; « Rejouer » (compare a replay) | P-58, P-59, P-61 |
+| E-21 Galaxy map — *addition* | — | layer « Factions »: bases and assets per hex, coloured by faction (GM: all, current draft; player: public only, last published turn) | P-59 |
+| E-9 Sheet — *addition* | — | on a faction's sheet, the managed section « Chronique des factions » (read-only, written by the aid at publication) | P-59 |
+
+### E-47 — Faction room
+
+**Matrix.** GM outside player mode: everything below. GM in player mode, player, unknown address: « Page introuvable. » (the tool's routes answer `callNotFound`, like an unregistered path).
+
+**Header.** Breadcrumb « Éneria › Salle des factions »; the game's name and its map (« Galaxie d'Éneria »); the turn chip: « Tour 5 · 5 janvier 2148 · brouillon » (amber for `brouillon`/`joue`, neutral for `valide`). A universe with no game: empty state « Aucune partie de factions » with « Créer une partie » (name, galaxy map of the universe among those of `swn/galaxie`); a universe with no galaxy map: « Il faut d'abord une carte de galaxie. » with a link to E-10.
+
+**« Factions » tab.** Turn picker (« fin du tour 4 », …, « en cours »). One card per faction: name (link to its sheet when linked), Force/Ruse/Richesse, HP bar, FacCreds, tags, goal; its bases and assets grouped by location, hidden ones marked « dissimulé ». « Ajouter une faction », « Lier une fiche », « Modifier » exist only on the draft turn's starting state before its first step, or for a game's first state — any other change is a correction (E-49). Errors of the engine's `verifier` (an asset at an unknown location) show on the card in red.
+
+**« Tour » tab — states.**
+- *No open turn*: « Ouvrir le tour N » — dialog: in-game date (required), « après la séance » (optional: a session report sheet of the universe the GM reads), then « Tirer l'ordre et verser les revenus ». Pending corrections of the last turn are listed in the dialog (« seront appliquées au départ »).
+- *Opening done*: the order with each faction's roll, the incomes/upkeep table (as in Éneria's journal).
+- *Faction queue* (the left column of the mockup): each faction in order with its state — « à venir », « à proposer » (waiting for its leader), « proposée » (checked), « à revoir » (flagged: engine refusal or leak), « jouée ». The current faction is the first not played.
+- *Current faction* (the main column): its proposal — type, steps, odds of each, justification (the leader's voice), defence choices, goal, intention; the check results: engine « accepté » (teal) or its message (red), leaks with the flagged words highlighted (red, with « renvoyé au chef » and the count of returns, 2 at most). Actions: « Jouer » (as proposed), « Modifier » (the menu: actions the engine accepts with their odds; editing a step re-runs the check), « Jouer une autre action » (the menu), « Ne rien faire ». Without a proposal: « Le chef n'a pas proposé » and the menu — the GM plays himself; under AD-factions-8 option A also « Demander au chef ».
+- *Resolving*: each step with its dice as the server rolled them (« 1d10+3 → 7 »), the state's delta (« Trelis : base 4 PV → 1 PV »), « Annuler l'étape » (draft only: the step stays struck through with its dice). Then the public text, pre-filled from the step's story, its leak check live (flagged words in red), « Confirmer » closes the faction.
+- *All played*: « Tous ont joué » — travellers' moves (each with its die), « Relire le journal » (E-49).
+- Errors: write refused « Le tour a changé, rechargez. » (version), « Ce tour est validé. »; network lost: actions disabled, « Connexion perdue ».
+
+**« Chronologie » tab.** One row per turn: number, in-game date, session followed (link), status, « publié » (teal) or not, imported or played; row → E-49.
+
+### E-48 — Intelligence register
+
+Doubts first, in a band: one fact at a time — the fact, its source (link when it is a sheet or a turn), the factions proposed as knowing, the doubtful ones; answers « Oui, ils savent », « Non », « Seulement… » (pick factions). Then the facts table: text, source, « savent » (chips), « peut-être » (chips, amber), betraying words (editable), since turn; filters by faction and by kind (fait, route privée, secret ignoré). Deleting a validated fact asks for confirmation and is noted. Empty: « Aucun fait au registre. ». The update after a turn is started by « Mettre à jour d'après le tour N » (under AD-factions-8 options A/C) or arrives from outside (option B); either way its result lands here as facts and doubts.
+
+### E-49 — Turn journal
+
+The journal as Éneria's: opening (order, incomes table), then per faction: its action, the proposal (collapsed) and « modifié par le MJ » when changed, the steps with their rolls, struck-through cancelled steps, the GM's annotations (« Annoter », draft and played turns; on a validated turn annotations are corrections); travellers. Footer by status: `joue` → « Valider le tour » (confirmation dialog: « Le tour N sera figé : plus aucun dé ni étape ne changera. »); `valide` → « Corriger » (reason required, the retouch: HP, remove, move, hide, reveal, treasury, as Éneria's « retouches ») and the journal of corrections; public texts per faction with their leak state and « Publier pour les joueurs » (refused with the flagged words while one flags; after publication: « Publié le … », the texts read-only). « Rejouer »: the server replays the turn (from its seed, or its recorded dice when imported) and shows « Identique » (teal) or the first difference (red).
