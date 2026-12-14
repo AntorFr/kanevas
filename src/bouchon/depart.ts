@@ -21,9 +21,9 @@ import { ajouterElement as ajouterSkill, importerElement as importerSkill } from
 import { changerStatutFiche, creerFiche, deplacerFiche, lireFiche, marquerDisparu } from '../services/fiches.js';
 import { creerCompteRendu } from '../services/comptes_rendus.js';
 import { ajouterTache } from '../services/preparation.js';
-import { assurerCompte } from '../services/comptes.js';
+import { assurerCompte, poserEstampilleAdmin } from '../services/comptes.js';
 import { creerEspacesManquants, creerEtRattacherSysteme, creerSysteme, differerEspaces, rattacherSysteme } from '../services/systemes.js';
-import { creerJetonDeValeur } from '../services/jetons.js';
+import { creerJetonAdministrateurDeValeur, creerJetonDeValeur, empreinteDe } from '../services/jetons.js';
 import { creerUnivers } from '../services/univers.js';
 import { modulesActifs } from '../outils/registre.js';
 import { semerBattlemap } from './semis-battlemap.js';
@@ -374,6 +374,7 @@ export function semerBouchon(db: Db): boolean {
     creerEspacesManquants(db);
     for (const ecrire of elements) ecrire();
   })());
+  semerJetonAdministrateur(db);
   return true;
 }
 
@@ -414,6 +415,25 @@ function semerVaisseauxEssai(db: Db, id: { antor: number; lea: number }, systeme
   changerAudience(db, id.antor, universId, etoile, section.id, { joueursLisent: true });
 
   fiche('Aube de Sel');
+}
+
+/** The stub token of level « administrateur » (AD-portes-3): the account `admin`, every universe, content permission. */
+export const JETON_BOUCHON_ADMIN = 'kvs_bouchon_admin_Tn5Wq8RcZ2mLx7Vb4HsJd9KpYf3Ga6Ue';
+
+/**
+ * Seeds the administrator stub token and the admin stamp of its account, on a fresh base and on a base seeded before it
+ * existed (called at every stub start). Written once: the token then ages like a real one, and only a sign-in of `admin`
+ * at `/connexion-bouchon` renews the stamp.
+ */
+export function semerJetonAdministrateur(db: Db): void {
+  const compte = db.prepare("SELECT id FROM comptes WHERE username = 'admin'").get() as { id: number } | undefined;
+  if (!compte) return;
+  const id = compte.id;
+  const present = db.prepare('SELECT 1 FROM jetons_api WHERE empreinte = ?').get(empreinteDe(JETON_BOUCHON_ADMIN));
+  if (present) return;
+  const maintenant = new Date();
+  creerJetonAdministrateurDeValeur(db, id, { nom: 'Jeton administrateur du bouchon', dureeJours: 365, valeur: JETON_BOUCHON_ADMIN }, maintenant);
+  poserEstampilleAdmin(db, id, true, maintenant);
 }
 
 /** The stub token of « Essai Kanka » (docs/ecrans.md): fixed, known to the tests, stub mode only. */
