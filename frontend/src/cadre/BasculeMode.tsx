@@ -1,0 +1,64 @@
+import { Crown, Eye, LockKeyhole, User } from 'lucide-react';
+import { useRef } from 'react';
+
+import { useVue, type ModeVue } from '../cadre-contexte';
+import { BoutonIcone } from '../ui';
+import { TELEPHONE, useMedia } from './media';
+
+const MODES: { mode: ModeVue; mot: string; icone: typeof Eye }[] = [
+  { mode: 'mj', mot: 'MJ', icone: LockKeyhole },
+  { mode: 'joueur', mot: 'Joueur', icone: Eye },
+];
+
+/** « Mode MJ » / « Mode Joueur » (« MJ » / « Joueur » on a phone), a radio group the arrows move. */
+export function BasculeMode() {
+  const { mode, setMode } = useVue();
+  const telephone = useMedia(TELEPHONE);
+  const boutons = useRef<(HTMLButtonElement | null)[]>([]);
+  const touche = (e: React.KeyboardEvent, i: number) => {
+    const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!delta) return;
+    e.preventDefault();
+    const n = (i + delta + MODES.length) % MODES.length;
+    setMode(MODES[n]!.mode);
+    boutons.current[n]?.focus();
+  };
+  if (telephone) {
+    // A phone: one 44 px icon button, the GM's mode as a pressed state.
+    const joueur = mode === 'joueur';
+    return (
+      <BoutonIcone
+        etiquette={joueur ? 'Mode Joueur' : 'Mode MJ'}
+        icone={joueur ? User : Crown}
+        aria-pressed={joueur}
+        onClick={() => setMode(joueur ? 'mj' : 'joueur')}
+      />
+    );
+  }
+  return (
+    <div className="mode" role="radiogroup" aria-label="Mode d’affichage">
+      {MODES.map((m, i) => (
+        <button
+          key={m.mode}
+          ref={(el) => {
+            boutons.current[i] = el;
+          }}
+          type="button"
+          role="radio"
+          className={m.mode}
+          aria-checked={mode === m.mode}
+          aria-label={`Mode ${m.mot}`}
+          tabIndex={mode === m.mode ? 0 : -1}
+          onClick={() => setMode(m.mode)}
+          onKeyDown={(e) => touche(e, i)}
+        >
+          <m.icone size={14} strokeWidth={1.75} aria-hidden="true" />
+          <span aria-hidden="true">
+            <span className="lib-long">Mode </span>
+            {m.mot}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}

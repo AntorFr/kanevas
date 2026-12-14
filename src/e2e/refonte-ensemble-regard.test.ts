@@ -76,7 +76,7 @@ async function pointille(loc: Any): Promise<number> {
   );
   return loc.evaluate(fn);
 }
-const nav = (page: Any) => page.getByRole('complementary', { name: 'Barre latérale' });
+const nav = (page: Any) => page.getByRole('complementary', { name: 'Arbre', exact: true });
 
 async function telephone(compte: string): Promise<{ ctx: Any; page: Any }> {
   const ctx = await browser.newContext({ baseURL: srv.base, viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
@@ -283,7 +283,8 @@ describe('fil d’Ariane', () => {
         for (let n = e; n && n.tagName !== 'NAV'; n = n.parentElement) if (n.getAttribute('title')) return n.getAttribute('title');
         return '';
       });
-    assert.equal(await infobulle(NOM_80), NOM_80);
+    // The universe's name is the top bar's button, no longer a crumb (B-172): its tooltip carries the whole name.
+    assert.match((await page.locator('.bouton-univers').getAttribute('title')) ?? '', new RegExp(NOM_80.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     assert.equal(await infobulle(TITRE_120), TITRE_120);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'aucun débordement horizontal');
     await shot(page, 'fil-long-bureau');
@@ -314,18 +315,18 @@ describe('cadre : sémantique de la navigation', () => {
   test('le bouton du compte annonce un menu ; au téléphone « Menu » annonce son état et récupère le focus à Échap', opts, async () => {
     await antor.goto(urlAldric);
     await attendre(antor);
-    await antor.getByRole('button', { name: /Menu du compte|antor/i }).last().waitFor();
-    assert.equal(await antor.getByRole('button', { name: /Menu du compte|antor/i }).last().getAttribute('aria-haspopup'), 'menu');
+    await antor.locator('.bouton-univers').waitFor();
+    assert.equal(await antor.locator('.bouton-univers').getAttribute('aria-haspopup'), 'dialog');
     const { ctx, page } = await telephone('Antor');
     await page.goto(urlAldric);
     await attendre(page);
-    const menu = page.getByRole('button', { name: /^Menu$/ });
+    const menu = page.getByRole('button', { name: 'Arbre de la base de connaissance' });
     assert.equal(await menu.getAttribute('aria-expanded'), 'false');
     await menu.click();
     assert.equal(await menu.getAttribute('aria-expanded'), 'true');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.querySelector('button[aria-expanded]')?.getAttribute('aria-expanded') === 'false');
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent?.trim()), 'Menu');
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent?.trim()), 'Arbre de la base de connaissance');
     await ctx.close();
   });
 });

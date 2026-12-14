@@ -23,6 +23,7 @@ import {
   ajouterSection,
   ouvrirFormulaireUnivers,
   ouvrirMenuSection,
+  ouvrirMenuUnivers,
   rx,
   rxExact,
   section,
@@ -139,11 +140,14 @@ test('B-29 erreur de la barre : le sélecteur affiche « Univers » sans liste, 
   await casser(page, /\/api\/univers$/);
   await page.goto(urlUnivers);
   await page.getByRole('heading', { name: 'États', level: 1 }).waitFor();
-  const aside = page.locator('aside');
-  assert.ok(!(await aside.innerText()).includes('États'), 'the universe name is only known from the list that did not load');
-  await aside.getByRole('button', { name: rx('Univers') }).first().click();
-  await aside.getByText(rx('Impossible de charger vos univers.')).waitFor();
-  await aside.getByRole('button', { name: rxExact('Réessayer') }).waitFor();
+  // The universe's name is only known from the list that did not load: the bar's button says « … » and stays usable (E-42).
+  const bouton = page.locator('.bouton-univers');
+  assert.ok(!(await bouton.innerText()).includes('États'), 'the universe name is only known from the list that did not load');
+  await bouton.click();
+  const menu = page.getByRole('dialog', { name: /^Menu de l.univers$/ });
+  await menu.getByText(rx('Impossible de charger vos univers.')).waitFor();
+  await menu.getByRole('button', { name: rxExact('Réessayer') }).waitFor();
+  await menu.getByRole('link', { name: rxExact('Mes univers') }).waitFor();
   await page.close();
 });
 
@@ -323,10 +327,12 @@ test('B-29 refus : « Page introuvable. » et « Mes univers » ; la barre n\'a 
     const t = await texte(mira);
     assert.ok(!t.includes('États') && !t.includes('Fiche des états'), `${url}: nothing is named`);
     const aside = await mira.locator('aside').innerText();
-    for (const mot of ['Mes univers', 'mira']) assert.ok(aside.includes(mot), `${url}: sidebar has ${mot}`);
+    assert.ok(aside.includes('Mes univers'), `${url}: sidebar has Mes univers`);
+    assert.ok(!aside.includes('mira'), `${url}: the account is not in the sidebar`);
+    assert.ok((await mira.locator('header.haute .compte-haut').innerText()).includes('mira'), `${url}: the account is in the top bar`);
     // The theme and « Se déconnecter » are behind the avatar, not in the bar.
     for (const mot of ['Thème', 'Se déconnecter']) assert.ok(!aside.includes(mot), `${url}: the bar does not carry ${mot}`);
-    await mira.locator('aside .pied .menu-declencheur').click();
+    await mira.locator('header.haute .compte-haut .menu-declencheur').click();
     const menu = mira.getByRole('menu', { name: 'Compte' });
     await menu.getByRole('menuitem', { name: rxExact('Se déconnecter') }).waitFor();
     await menu.getByRole('group', { name: 'Thème' }).waitFor();
@@ -401,13 +407,16 @@ test('B-29 barre latérale : le sélecteur d\'univers montre le nom et le rôle,
   assert.equal(cree.status(), 201);
   await antor.goto(urlUnivers);
   await antor.getByRole('heading', { name: 'États', level: 1 }).waitFor();
-  const aside = antor.locator('aside');
-  await aside.getByRole('button', { name: rx('États') }).click();
+  // The selector is the menu's « Changer d’univers » (E-42), under the bar's universe button (name and role).
+  const bouton = antor.locator('.bouton-univers');
+  assert.ok(/États/.test(await bouton.innerText()));
+  assert.ok(/MJ/.test(await bouton.innerText()));
+  const menu = await ouvrirMenuUnivers(antor);
+  await menu.getByRole('button', { name: /Changer d’univers/ }).click();
   await voit(antor, 'Mes univers');
-  const t = await aside.innerText();
-  assert.ok(/MJ/.test(t));
+  const t = await menu.innerText();
   assert.ok(t.includes(autre), 'the other universes of the account are listed');
-  assert.equal(await aside.getByRole('link', { name: rxExact('Mes univers') }).count() > 0, true);
+  assert.equal(await menu.getByRole('link', { name: rxExact('Mes univers') }).count() > 0, true);
 });
 
 test('B-29 sur téléphone (moins de 760 px) la barre est un tiroir sous un bouton « Menu »', opts, async () => {
@@ -416,7 +425,8 @@ test('B-29 sur téléphone (moins de 760 px) la barre est un tiroir sous un bout
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto(urlUnivers);
   await page.getByRole('heading', { name: 'États', level: 1 }).waitFor();
-  const menu = page.getByRole('button', { name: rxExact('Menu') });
+  // Inside a universe the drawer is the tree's, under the bar's tree button (E-43).
+  const menu = page.getByRole('button', { name: 'Arbre de la base de connaissance' });
   await menu.waitFor();
   assert.equal(await page.getByRole('link', { name: rxExact('Personnages') }).isVisible(), false, 'the drawer starts closed');
   await menu.click();

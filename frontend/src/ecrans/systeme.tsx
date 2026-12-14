@@ -3,7 +3,7 @@ import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { ErreurApi, lire } from '../api';
 import { useMoi, useTitreAriane } from '../cadre-contexte';
-import { GROUPE_ADMIN, itemsSysteme } from '../items';
+import { GROUPE_ADMIN, itemsSysteme } from '../menu';
 import type { Ecran } from '../registre';
 import { atterrissage } from '../systeme-regles';
 import { useSysteme } from '../systeme-contexte';

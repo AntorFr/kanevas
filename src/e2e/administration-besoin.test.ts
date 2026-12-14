@@ -7,7 +7,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { attendreServeurPret, withStartupLock } from './harnais.test.js';
+import { ouvrirMenuUnivers, attendreServeurPret, withStartupLock } from './harnais.test.js';
 
 // Third layer of E-5 tests (B-6, P-2 step 3, B-29), written from docs/parcours.md and
 // docs/ecrans.md only: what the two other files leave out (the P-2 repair story end to end,
@@ -161,7 +161,7 @@ describe('E-5 Administration : recours, états et exclusions complémentaires (B
       await mira.page.waitForLoadState('networkidle');
       await mira.page.getByRole('heading', { name: "Lame d'Ébène" }).waitFor();
       await capture(mira.page, 'recours-nouvelle-mj');
-      await mira.page.getByRole('link', { name: 'Membres' }).waitFor();
+      await (await ouvrirMenuUnivers(mira.page)).getByRole('link', { name: /^Membres/ }).waitFor();
       await w.antor.page.goto(`/univers/${w.lame}`);
       await w.antor.page.getByText('Page introuvable.').waitFor();
     } finally {

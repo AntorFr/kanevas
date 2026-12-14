@@ -195,8 +195,10 @@ describe('kanevas-import-recherche, E-17 en bouchon (B-37, B-52, P-12 étape 4)'
     const { ctx, page } = await connecte(browser, srv.base, 'Léa');
     await page.goto(`/univers/${LAME}`);
     await attendre(page);
-    const liens = await page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link').allInnerTexts();
-    assert.equal(liens[0].trim(), 'Rechercher');
+    // The search is the top bar's button (B-170), with the hint « / ».
+    const bouton = page.getByRole('link', { name: 'Rechercher' }).first();
+    assert.match(await bouton.innerText(), /Rechercher/);
+    assert.match(await bouton.innerText(), /\//);
     // « / » outside a field opens the search...
     await page.locator('body').press('/');
     await page.waitForURL(/\/univers\/[^/]+\/recherche/);

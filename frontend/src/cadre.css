@@ -47,15 +47,16 @@
 .item[aria-current="page"] { background: var(--accent-fond); color: var(--texte); }
 .item[aria-current="page"] svg { color: var(--accent-texte); }
 
-/* Foot: the account */
-.pied { padding-top: var(--e-2); border-top: 1px solid var(--bord); }
-.pied .menu-declencheur { width: 100%; padding: 6px; border-radius: var(--rayon-champ); }
-.pied .menu-declencheur[aria-expanded="true"] { background: var(--surface-2); }
-.pied .ident { flex: 1; text-align: left; font-weight: 500; }
-.pied .menu-declencheur > svg { color: var(--texte-3); }
+/* The account, at the right of the top bar outside a universe */
+.compte-haut { flex: none; margin-left: auto; }
+.compte-haut .menu-declencheur { padding: 4px 6px; border-radius: var(--rayon-champ); min-height: 36px; }
+.compte-haut .menu-declencheur[aria-expanded="true"] { background: var(--surface-2); }
+.compte-haut .ident { max-width: 16ch; font-weight: 500; }
+.compte-haut .menu-declencheur > svg { color: var(--texte-3); }
 .menu-racine.large { display: block; }
 .menu-racine.large .menu { left: 0; right: 0; }
 .menu-racine.haut .menu { top: auto; bottom: calc(100% + 6px); }
+@media (max-width: 759px) { .compte-haut .ident { display: none; } .compte-haut .menu-declencheur { min-width: 44px; min-height: 44px; justify-content: center; } }
 .qui { display: flex; align-items: center; gap: 10px; padding: 8px 10px 10px; min-width: 0; }
 .qui > span:last-child { min-width: 0; display: flex; flex-direction: column; }
 .qui b { font-weight: 600; font-size: var(--t-13); }
@@ -79,6 +80,8 @@
 .ariane .maillon:not(.dernier) { flex-shrink: 1000; }
 .ariane .maillon:not(.dernier):not(.long):not(.milieu):not(.plie) { min-width: calc(8ch + 12px + 16px); }
 /* The last crumb stays whole while the ones before can still give way; it is cut only where they would drop under their 8 characters (--avant: how many of the crumbs before it hold that minimum). */
+/* The folded crumb (…) keeps its click width whatever the room the bar's controls leave. */
+.ariane .maillon.plie { flex-shrink: 0; }
 .ariane .maillon.dernier { flex: 0 0 auto; max-width: max(8ch, calc(100% - var(--avant, 0) * (8ch + 12px + 16px))); }
 .ariane a { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px; border-radius: var(--rayon-item); color: inherit; text-decoration: none; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   transition: background-color var(--duree), color var(--duree); }
@@ -137,9 +140,6 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
     background:
       linear-gradient(var(--fond-lateral), var(--fond-lateral)) left bottom / 100% 20px no-repeat local,
       linear-gradient(to top, var(--bord-fort), transparent) left bottom / 100% 14px no-repeat scroll; }
-  .pied { flex: none; position: relative; background: var(--fond-lateral); padding-bottom: var(--e-2); }
-  .pied::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 20px; pointer-events: none;
-    background: linear-gradient(to bottom, transparent, var(--fond-lateral)); }
 }
 /* « More below » cue: a chevron chip stuck to the visible bottom of the scrolling nav, only while entries are hidden. */
 .plus-bas { display: none; }
@@ -163,3 +163,51 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
 .item-squelette .squelette { height: 12px; display: block; }
 .lore-etat { padding: 0 10px; font-size: var(--t-13); color: var(--texte-3); }
 .lore-etat p { margin: 0 0 var(--e-2); }
+
+/* The documents frame (docs/ecrans.md « The documents frame »): top bar of 56 px, tree column of 240 px, reading column, foot slot. */
+.cadre-documents { --h-entete: 56px; display: flex; flex-direction: column; min-height: calc(100vh - var(--h-bouchon)); }
+.entete-documents { position: sticky; top: var(--h-bouchon); z-index: 35; background: var(--fond); }
+.entete-documents .bandeaux { position: static; }
+.haute.haute-doc { position: static; height: 56px; gap: var(--e-2); padding: 0 var(--e-4); }
+.haute-doc .sep-outil { flex: none; color: var(--texte-3); font-size: var(--t-14); }
+.haute-doc .espaceur-haute { flex: 1 1 0; min-width: 0; }
+.haute-doc .nom-outil { display: inline-flex; align-items: center; gap: var(--e-2); flex: 0 1000 auto; min-width: 64px; max-width: 200px; overflow: hidden; white-space: nowrap; padding: 0 var(--e-2); color: var(--texte-2); font-size: var(--t-14); font-weight: 500; text-decoration: none;
+  line-height: 28px; border-radius: var(--rayon-item); }
+.haute-doc .nom-outil:hover { background: var(--surface-2); color: var(--texte); }
+/* The tool's name gives way first so that the crumb trail keeps its title whole while the bar carries the assistant's button. */
+.haute-doc .ariane { flex: 0 1 auto; min-width: 0; }
+.haute-doc .nom-outil .tronque { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.recherche-haute { display: inline-flex; align-items: center; gap: var(--e-2); flex: none; text-decoration: none; color: var(--texte-2); }
+.recherche-haute kbd { padding: 0 5px; border: 1px solid var(--bord-fort); border-radius: 4px; font: 500 11px/16px var(--police-texte, inherit); color: var(--texte-3); }
+@media (max-width: 1099px) {
+  .recherche-haute { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+  .recherche-haute .lib-recherche, .recherche-haute kbd { display: none; }
+}
+.haute-doc .emplacement-assistant:empty { display: none; }
+.haute-doc .bouton-arbre { display: none; }
+
+.corps-documents { flex: 1; display: block; min-width: 0; }
+.corps-documents.avec-arbre { display: grid; grid-template-columns: 240px minmax(0, 1fr); }
+.colonne-arbre { background: var(--fond-lateral); border-right: 1px solid var(--bord); }
+.arbre { position: sticky; top: calc(var(--h-bouchon) + var(--h-entete)); max-height: calc(100vh - var(--h-bouchon) - var(--h-entete)); overflow-y: auto; padding: var(--e-3); outline: none; }
+.arbre .lore-etat { padding: 0 10px; font-size: var(--t-13); }
+.arbre .lore-etat p { margin: 0 0 var(--e-2); }
+.arbre .lore-etat p[role="alert"] { color: var(--danger); }
+#pied-cadre { position: sticky; bottom: 0; z-index: 25; }
+#pied-cadre:empty { display: none; }
+
+@media (max-width: 759px) {
+  .haute.haute-doc { height: auto; min-height: 56px; flex-wrap: wrap; row-gap: 0; padding: 0 var(--e-3); gap: var(--e-1); }
+  .haute-doc > .bouton-icone, .haute-doc .recherche-haute { width: 44px; height: 44px; min-height: 44px; }
+  .haute-doc .bouton-arbre { display: inline-flex; }
+  .haute-doc .nom-outil { flex: 1 1 0; min-width: 0; max-width: none; }
+  .haute-doc .espaceur-haute { display: none; }
+  .haute-doc .sep-outil { display: none; }
+  .haute-doc .ariane { order: 10; flex: 0 0 100%; min-height: 36px; }
+  .corps-documents.avec-arbre { display: block; }
+  .colonne-arbre { position: fixed; z-index: 70; top: 0; bottom: 0; left: 0; width: min(320px, 85vw); border-right: 1px solid var(--bord-fort);
+    transform: translateX(-100%); transition: transform var(--duree) var(--courbe); box-shadow: var(--ombre-flottant); visibility: hidden; }
+  .colonne-arbre.ouverte { transform: none; visibility: visible; }
+  .arbre { position: static; max-height: none; height: 100%; }
+  .arbre .item { min-height: 44px; }
+}

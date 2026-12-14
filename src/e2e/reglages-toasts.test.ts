@@ -8,6 +8,7 @@ import { after, before, test } from 'node:test';
 import {
   type Any,
   allerMembres,
+  allerMenu,
   ajouterMembre,
   attendre,
   connecte,
@@ -27,7 +28,6 @@ let p: Any;
 const NOM = 'Reglages toasts';
 
 const toastDe = (page: Any, texteToast: string) => page.locator('.toasts .toast').filter({ hasText: texteToast });
-const barre = (page: Any) => page.getByRole('complementary', { name: 'Barre latérale' });
 
 before(async () => {
   if (skipBrowser) return;
@@ -45,7 +45,6 @@ after(async () => {
 });
 
 test('E-4 : ajouter, changer le rôle, retirer donnent leur toast ; le refus du seul MJ n’en donne pas', opts, async () => {
-  await barre(p).getByRole('link', { name: rxExact('Membres') }).click();
   await allerMembres(p);
   await ajouterMembre(p, 'lea', 'Joueur');
   await toastDe(p, '« lea » ajouté').waitFor();
@@ -86,7 +85,7 @@ test('E-4 : à 390 px la page ne déborde pas et la liste reste lisible', opts, 
 });
 
 test('E-14 : enregistrer, créer et rattacher, rattacher, détacher donnent leur toast ; nom vide et nom pris n’en donnent pas', opts, async () => {
-  await barre(p).getByRole('link', { name: rxExact('Paramètres') }).click();
+  await allerMenu(p, 'Paramètres');
   await p.getByLabel('Nom du système').waitFor();
   await attendre(p);
 
