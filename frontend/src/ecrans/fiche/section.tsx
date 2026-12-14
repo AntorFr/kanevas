@@ -352,7 +352,7 @@ export function PanneauSection(p: Props) {
         section.html.trim() === '' ? (
           <p className="texte vide">Rien d’écrit pour l’instant.</p>
         ) : (
-          <Markdown className="texte" html={section.html} />
+          <Markdown className="texte" html={section.html} sons={{ universId: p.universId, modeJoueur: p.suffixeMode !== '' }} />
         )
       )}
 

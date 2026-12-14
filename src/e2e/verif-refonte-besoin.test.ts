@@ -874,11 +874,14 @@ test('E-2 : créer un univers : aperçu du sceau dès le nom saisi, « … » pe
     await tenue;
     return route.continue();
   });
+  // Proof that the send went through: the answer of the creation, read before waiting for the landing title.
+  const envoi = page.waitForResponse((r) => r.url().endsWith('/api/univers') && r.request().method() === 'POST');
   await page.getByRole('button', { name: rxExact("Créer l'univers") }).click();
   await partie;
   await page.locator('.actions-form .bouton-attente', { hasText: '…' }).waitFor();
   assert.equal(await page.locator('.actions-form button[type="submit"]').getAttribute('aria-disabled'), 'true', 'envoi en cours : le bouton est inactif');
   liberer();
+  assert.equal((await envoi).status(), 201, 'l’univers est créé');
   await page.getByRole('heading', { name: 'Terres de Cendre', level: 1 }).waitFor();
   assert.equal(await barre(page).getByRole('link', { name: 'Personnages' }).count(), 1, 'E-3 dans le cadre d’un univers');
   await ctx.close();

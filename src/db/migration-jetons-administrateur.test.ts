@@ -31,7 +31,7 @@ test('0063 : les jetons ecriture et lecture sont rejoués inchangés, un jeton a
   assert.throws(() => ins.run('adm', empreinteDe('kvs_adm'), D, FUTUR, 1, 'administrateur'), /CHECK/);
   const avant = db.prepare('SELECT * FROM jetons_api ORDER BY id').all();
 
-  assert.deepEqual(migrate(db), [63]);
+  assert.deepEqual(migrate(db), [63, 64]);
   assert.deepEqual(db.prepare('SELECT * FROM jetons_api ORDER BY id').all(), avant);
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
   assert.equal((db.prepare('SELECT count(*) n FROM jetons_univers').get() as { n: number }).n, 1);

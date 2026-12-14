@@ -1,6 +1,7 @@
 import './tokens.css';
 import './ui.css';
 import './jetons.css';
+import './champ-pastilles.css';
 import './historique.css';
 
 export * from './composants';
@@ -28,7 +29,9 @@ export * from './bandeau-annulable';
 export * from './pion-table';
 export * from './pastille-connexion';
 export * from './curseur';
+export * from './entree-son';
 export * from './champ-couleur';
+export * from './champ-pastilles';
 export * from './liste-choix';
 export * from './barre-application';
 export * from './choix-segmente';
@@ -39,4 +42,8 @@ export * from './ligne-historique';
 export * from './comparaison';
 export * from './apercu-etoile';
 export * from './commandes-carte';
+export * from './ligne-son';
+export * from './ligne-choix';
 export * from './champ-compte';
+export * from './bloc-categorie';
+export * from './liste-cochable';

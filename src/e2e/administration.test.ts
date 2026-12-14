@@ -202,7 +202,7 @@ describe('E-5 Administration (B-6, P-2 étape 3)', { skip: raisonSaut }, () => {
       await page.getByText('2 membres').waitFor();
       await page.getByLabel('Identifiant du compte').fill('mira');
       await page.getByRole('combobox').last().selectOption({ label: 'MJ' });
-      await page.getByRole('button', { name: 'Ajouter' }).click();
+      await page.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: 'Ajouter' }).click();
       await page.getByText('mira', { exact: true }).waitFor();
       await page.goto(`/univers/${w.lame}`);
       await page.getByText('Page introuvable.').waitFor();
@@ -210,7 +210,7 @@ describe('E-5 Administration (B-6, P-2 étape 3)', { skip: raisonSaut }, () => {
       await page.goto(`/administration/univers/${w.lame}`);
       await page.getByLabel('Identifiant du compte').fill('admin');
       await page.getByRole('combobox').last().selectOption({ label: 'MJ' });
-      await page.getByRole('button', { name: 'Ajouter' }).click();
+      await page.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: 'Ajouter' }).click();
       await page.getByRole('button', { name: 'Retirer admin' }).waitFor();
       await page.goto(`/univers/${w.lame}`);
       await page.waitForLoadState('networkidle');
@@ -279,7 +279,7 @@ describe('E-5 Administration (B-6, P-2 étape 3)', { skip: raisonSaut }, () => {
       await page.getByText("Lame d'Ébène").first().click();
       await page.getByText('2 membres').waitFor();
       await page.getByLabel('Identifiant du compte').fill('mira');
-      await page.getByRole('button', { name: 'Ajouter' }).click();
+      await page.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: 'Ajouter' }).click();
       await page.getByText('mira', { exact: true }).waitFor();
       await page.getByText('3 membres').waitFor({ timeout: 3000 });
       await page.getByRole('button', { name: 'Retirer mira' }).click();
@@ -301,7 +301,7 @@ describe('E-5 Administration (B-6, P-2 étape 3)', { skip: raisonSaut }, () => {
       await page.getByText("Lame d'Ébène").first().click();
       await page.getByText('2 membres').waitFor();
       await page.getByLabel('Identifiant du compte').fill('nadia');
-      await page.getByRole('button', { name: 'Ajouter' }).click();
+      await page.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: 'Ajouter' }).click();
       await page.getByText(t('Ce compte ne s\'est jamais connecté.')).waitFor();
       await page.getByText('2 membres').waitFor();
       assert.equal(await page.getByText('nadia', { exact: true }).count(), 0);
@@ -320,7 +320,7 @@ describe('E-5 Administration (B-6, P-2 étape 3)', { skip: raisonSaut }, () => {
       await page.getByText("Lame d'Ébène").first().click();
       await page.getByText('2 membres').waitFor();
       await page.getByLabel('Identifiant du compte').fill('lea');
-      await page.getByRole('button', { name: 'Ajouter' }).click();
+      await page.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: 'Ajouter' }).click();
       await page.getByText(t('Ce compte est déjà membre.')).waitFor();
       await page.getByText('2 membres').waitFor();
     } finally {
@@ -519,7 +519,7 @@ describe('E-5 Administration (B-6, P-2 étape 3)', { skip: raisonSaut }, () => {
       await page.getByText('lea', { exact: true }).waitFor();
       casse = true;
       await page.getByLabel('Identifiant du compte').fill('mira');
-      await page.getByRole('button', { name: 'Ajouter' }).click();
+      await page.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: 'Ajouter' }).click();
       await page.getByText(t("L'action n'a pas abouti. Réessayez.")).waitFor();
       await capture(page, 'admin-echec-ecriture');
       assert.equal(await page.getByText('mira', { exact: true }).count(), 0);
@@ -542,7 +542,7 @@ describe('E-5 Administration (B-6, P-2 étape 3)', { skip: raisonSaut }, () => {
       await page
         .getByText(t("Connexion perdue. Ce que vous voyez peut être dépassé ; rien n'est enregistré tant qu'elle ne revient pas.", false))
         .waitFor();
-      assert.equal(await page.getByRole('button', { name: 'Ajouter' }).isDisabled(), true);
+      assert.equal(await page.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: 'Ajouter' }).isDisabled(), true);
       assert.equal(await page.getByRole('button', { name: 'Retirer lea' }).isDisabled(), true);
       await page.getByText('lea', { exact: true }).waitFor();
       await capture(page, 'admin-connexion-perdue');

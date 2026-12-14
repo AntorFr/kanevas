@@ -74,11 +74,11 @@ const patch = async (m: Monde, cle: string, champs: Any): Promise<Rep> =>
 
 // ---------------------------------------------------------------- migration (the base of the previous schema)
 
-/** A database at the schema BEFORE the slice's migration (every numbered file but 0060), filled with old-format rows, then migrated. */
+/** A database at the schema BEFORE the slice's migration (every numbered file but 0065), filled with old-format rows, then migrated. */
 function baseAvant(): { db: Database.Database; dernier: string; rejouer: () => number[] } {
   const racine = join(process.cwd(), 'src/db/migrations');
   const fichiers = readdirSync(racine).filter((f) => /^\d{4}-.+\.sql$/.test(f)).sort();
-  const dernier = '0060-swn-systemes-rendu.sql'; // the slice's migration, no longer the last file (0063 of main)
+  const dernier = '0065-swn-systemes-rendu.sql'; // the slice's migration, no longer the last file (0064 of main)
   const dir = mkdtempSync(join(tmpdir(), 'kanevas-montee-'));
   tmp.push(dir);
   const avant = join(dir, 'avant/');
