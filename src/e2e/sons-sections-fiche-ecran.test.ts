@@ -299,6 +299,7 @@ test('E-36 : la liste des sons prend la largeur du bloc pour le MJ, le joueur et
   await ouvrir(antor, f, 'Largeur');
   await antor.getByRole('radio', { name: /Joueur/ }).click();
   await antor.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
+  await antor.getByRole('list', { name: rxExact('Sons de la section') }).waitFor();
   const [l, b] = await largeurListe(antor);
   assert.ok(l >= b - 2, `mode joueur : liste ${l} px sur bloc ${b} px`);
   await antor.screenshot({ path: '/tmp/rev-e36-maquette-largeur.png' });
