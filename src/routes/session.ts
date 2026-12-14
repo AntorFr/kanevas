@@ -112,10 +112,14 @@ export async function registerSessionRoutes(app: FastifyInstance) {
       return reply.redirect(urlConnexion());
     }
     // The components demo page exists only in stub mode (docs/ecrans.md, « Maquettes »): otherwise it is unknown.
-    // A numeric screen address leads to its readable one (B-101, AD-146); an unreadable sheet answers like an unknown one.
+    // A numeric screen address leads to its readable one (B-101, AD-146); an unreadable sheet answers like an unknown one:
+    // 404 carrying the application (not the bare server page), which draws « Page introuvable. » in the frame of the reader's
+    // role (P-48) — same status and same body for a non-member, an unreadable sheet and an unknown id (AD-146).
     if (frontend && request.session && request.method === 'GET') {
       const lisible = adresseLisible(app.db, request.session.id, chemin, request.url.slice(chemin.length));
-      if (lisible === 'introuvable') return reply.code(404).type('text/html; charset=utf-8').send(pageIntrouvable());
+      if (lisible === 'introuvable') {
+        return reply.code(404).type('text/html; charset=utf-8').header('cache-control', 'no-cache').send(frontend.index);
+      }
       if (lisible !== null) return reply.redirect(lisible, 302);
     }
     const demoAbsente = chemin.replace(/\/+$/, '') === '/demo-composants' && !env.KANEVAS_STUB;
