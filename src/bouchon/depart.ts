@@ -21,7 +21,7 @@ import { ajouterElement as ajouterSkill, importerElement as importerSkill } from
 import { changerStatutFiche, creerFiche, deplacerFiche, lireFiche, marquerDisparu } from '../services/fiches.js';
 import { creerCompteRendu } from '../services/comptes_rendus.js';
 import { ajouterTache } from '../services/preparation.js';
-import { assurerCompte, poserEstampilleAdmin } from '../services/comptes.js';
+import { assurerCompte, estampilleAdminPosable, poserEstampilleAdmin } from '../services/comptes.js';
 import { creerEspacesManquants, creerEtRattacherSysteme, creerSysteme, differerEspaces, rattacherSysteme } from '../services/systemes.js';
 import { creerJetonAdministrateurDeValeur, creerJetonDeValeur, empreinteDe } from '../services/jetons.js';
 import { creerUnivers } from '../services/univers.js';
@@ -427,7 +427,7 @@ export const JETON_BOUCHON_ADMIN = 'kvs_bouchon_admin_Tn5Wq8RcZ2mLx7Vb4HsJd9KpYf
  */
 export function semerJetonAdministrateur(db: Db): void {
   // A base migrated short of 0063 (the migration tests) has no admin stamp, nor the level: nothing to seed.
-  if (!(db.prepare('PRAGMA table_info(comptes)').all() as { name: string }[]).some((c) => c.name === 'admin_vu_le')) return;
+  if (!estampilleAdminPosable(db)) return;
   const compte = db.prepare("SELECT id FROM comptes WHERE username = 'admin'").get() as { id: number } | undefined;
   if (!compte) return;
   const id = compte.id;
