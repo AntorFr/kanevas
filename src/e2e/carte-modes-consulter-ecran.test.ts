@@ -317,6 +317,13 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
       // folded: the tools no longer fit one row, they sit on at least two
       const rangs = await outils(page).evaluate((el: Element) => new Set([...el.children].map((c) => Math.round(c.getBoundingClientRect().top))).size);
       assert.ok(rangs >= 2, `${compte} : les outils se replient (${rangs} ligne)`);
+      const pastille = await page.evaluate(() => {
+        const radios = [...document.querySelectorAll('.commandes-carte [role="toolbar"][aria-label="Modes"] [role="radio"]')].map((e) => e.getBoundingClientRect());
+        const z = document.querySelector('.commandes-carte [aria-label="Zoom de la carte"]')!.getBoundingClientRect();
+        return { rangs: new Set(radios.map((r) => Math.round(r.top))).size, droite: Math.max(...radios.map((r) => r.right)), zoomGauche: z.left };
+      });
+      assert.equal(pastille.rangs, 1, `${compte} : les segments de l’interrupteur sont sur une seule ligne`);
+      assert.ok(pastille.droite <= pastille.zoomGauche, `${compte} : l’interrupteur recouvre le zoom`);
       await cap(page, `390-${compte}`);
       await ctx.close();
     }
@@ -329,8 +336,9 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
       const m = await page.evaluate(() => {
         const radios = [...document.querySelectorAll('.commandes-carte [role="toolbar"][aria-label="Modes"] [role="radio"]')].map((e) => e.getBoundingClientRect());
         const z = document.querySelector('.commandes-carte [aria-label="Zoom de la carte"]')!.getBoundingClientRect();
-        return { droite: Math.max(...radios.map((r) => r.right)), hauteurs: radios.map((r) => r.height), zoomGauche: z.left };
+        return { droite: Math.max(...radios.map((r) => r.right)), hauteurs: radios.map((r) => r.height), zoomGauche: z.left, rangs: new Set(radios.map((r) => Math.round(r.top))).size };
       });
+      assert.equal(m.rangs, 1, `${lieu} : les trois segments tiennent sur une seule ligne`);
       assert.ok(m.droite <= m.zoomGauche, `${lieu} : l’interrupteur (bord droit ${m.droite}) recouvre le zoom (bord gauche ${m.zoomGauche})`);
       for (const h of m.hauteurs) assert.ok(h >= 43.5, `${lieu} : segment de ${h} px`);
       await ctx.close();
