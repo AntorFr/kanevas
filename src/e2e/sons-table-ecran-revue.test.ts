@@ -177,7 +177,12 @@ test('E-35 : un fichier de 30 minutes démarre par ranges, sans être chargé en
   assert.ok(Date.now() - t0 < 15000);
   await barre(antor).getByRole('button', { name: rxExact('Arrêter Veillée') }).waitFor();
   // the engine's one plain request only reads the size and is cancelled; the sound itself is read by ranges
-  assert.ok(ranges.some((r) => /^bytes=0-/.test(r)), `demandé par ranges : ${JSON.stringify(ranges)}`);
+  // the bar lights up before the engine's ranged request: wait for it, and show what was seen if it never comes
+  try {
+    await jusqua(async () => ranges.some((r) => /^bytes=0-/.test(r)), 15000);
+  } catch {
+    assert.fail(`demandé par ranges : ${JSON.stringify(ranges)}`);
+  }
   assert.ok(ranges.filter((r) => r === '').length <= 1, `une seule requête sans range : ${JSON.stringify(ranges)}`);
   await antor.screenshot({ path: '/tmp/rev-table-longue.png' });
   await barre(antor).getByRole('button', { name: rxExact('Tout couper') }).click();
