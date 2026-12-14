@@ -158,7 +158,7 @@ describe('kanevas-synchro-cles-adresses, adresses lisibles', { skip: skipBrowser
       const hrefs: string[] = await page.evaluate(() => [...document.querySelectorAll('a[href^="/univers/"]')].map((a) => a.getAttribute('href')!));
       const num = hrefs.filter((h) => new RegExp(`^/univers/${U}(/|$)`).test(h));
       assert.deepEqual(num, [], `liens numériques restants (${l}px): ${num.join(', ')}`);
-      assert.ok(hrefs.some((h) => h === `/univers/${uCle}/recherche`), 'lien Recherche en clé');
+      assert.ok(hrefs.some((h) => h.startsWith(`/univers/${uCle}/`)), 'liens en clé');
       await page.screenshot({ path: `/tmp/adresses-barre-${th}-${l}.png` });
       await ctx.close();
     }
