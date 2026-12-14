@@ -5838,3 +5838,39 @@ Doubts first, in a band: one fact at a time — the fact, its source (link when 
 ### E-49 — Turn journal
 
 The journal as Éneria's: opening (order, incomes table), then per faction: its action, the proposal (collapsed) and « modifié par le MJ » when changed, the steps with their rolls, struck-through cancelled steps, the GM's annotations (« Annoter », draft and played turns; on a validated turn annotations are corrections); travellers. Footer by status: `joue` → « Valider le tour » (confirmation dialog: « Le tour N sera figé : plus aucun dé ni étape ne changera. »); `valide` → « Corriger » (reason required, the retouch: HP, remove, move, hide, reveal, treasury, as Éneria's « retouches ») and the journal of corrections; public texts per faction with their leak state and « Publier pour les joueurs » (refused with the flagged words while one flags; after publication: « Publié le … », the texts read-only). « Rejouer »: the server replays the turn (from its seed, or its recorded dice when imported) and shows « Identique » (teal) or the first difference (red).
+
+### `kanevas-factions` — format, roles, states, criteria, closure
+
+**Format.** Web, desktop first (the GM at his desk, 1280–1440 px, mouse and keyboard); E-47 to E-49 stay usable down to 1024 px (the faction queue collapses above the current faction); the player's additions (E-9 section, E-21 layer) follow their screens' existing widths, phone included.
+
+**Objects and words (on screen).** « partie de factions », « tour » (« brouillon », « joué », « validé »), « étape », « jet », « chef », « proposition », « dossier », « registre », « fait », « doute », « fuite », « texte public », « correction », « voyageur », « chronique ». One word each, never « round », « manche », « rapport ».
+
+**Matrix role × screen × action** (refusals: *hidden* = no trace, the address answers « Page introuvable. »).
+
+| Screen | GM (outside player mode) | GM in player mode | Player | No role |
+|---|---|---|---|---|
+| E-47 Faction room | create a game; read states per turn; open, play, decide, cancel a step (draft); read the chronology | hidden | hidden | hidden |
+| E-48 Register | settle doubts; edit betraying words; propose and confirm a deletion; start the update (A/C) | hidden | hidden | hidden |
+| E-49 Turn journal | read; annotate (draft/played); validate; correct (validated); edit public texts until publication; publish; replay | hidden | hidden | hidden |
+| E-9 « Chronique des factions » | read (no edit: managed) | read as player | read, if the sheet's section is readable | — |
+| E-21 layer « Factions » | toggle; GM view (current state, hidden marked) | public view | public view (last published turn) | — |
+
+**States of E-47 / E-49 (structuring).**
+- *Empty*: no game — « Aucune partie de factions » + « Créer une partie »; no galaxy map — « Il faut d'abord une carte de galaxie. »; a game with no turn yet beyond the starting state — « Tour » tab shows only « Ouvrir le tour 1 ».
+- *Loading*: skeleton cards (Factions), skeleton queue (Tour); a step being resolved disables « Jouer » and shows « Lancer des dés… » until the server answers.
+- *Error*: « Impossible de charger la salle. » + « Réessayer »; a refused write shows its message in place (« Le tour a changé, rechargez. », « Ce tour est validé. », the engine's message).
+- *Offline*: every write disabled, banner « Connexion perdue — rien n'est enregistré tant qu'elle ne revient pas. »; nothing is kept in the browser (the server holds the turn).
+- *Permission refused*: hidden (matrix).
+- *Extreme content*: 20 factions × 30 assets — the queue scrolls, cards collapse their assets per location (« 12 atouts à Lybrata »); a proposal with 8 steps; a justification of 2 000 characters folds after 6 lines; a 40-step journal paginates by faction.
+
+**Criteria (Given / When / Then).**
+- Given Antor, GM of Éneria, with turn 4 validated and no open turn, when he opens « Ouvrir le tour 5 », sets the date and confirms, then E-47 shows the order with one roll per faction and the incomes table, and the chip reads « Tour 5 · … · brouillon ».
+- Given turn 5 in draft and Stellarion's proposal accepted by the engine with no leak, when Antor clicks « Jouer », then each step shows its roll as « 1d10+n → v » and the state delta, and Stellarion is « jouée » in the queue.
+- Given Obscura's proposal naming « Sevrak », when E-47 shows it, then « Sevrak » is highlighted as a leak, the line « renvoyé au chef (1/2) » is visible, and « Jouer » stays available to the GM.
+- Given a step cancelled in a draft turn, when Antor reads E-49, then the step is struck through with its rolls still visible.
+- Given turn 5 validated, when Antor looks at E-49, then no « Annuler l'étape » nor « Jouer » is offered, and « Corriger » asks for a reason.
+- Given a public text flagged for « Unité Sigma », when Antor clicks « Publier pour les joueurs », then publication is refused and the flagged words are shown on that text.
+- Given Léa, player, when she types E-47's address, then she sees « Page introuvable. »; when turn 5 is published, then the sheet « Corporation Vortex » shows « Chronique des factions » ending with turn 5, and before publication nothing of turn 5.
+- Given the network lost on E-47, then every action is disabled and the banner reads « Connexion perdue — rien n'est enregistré tant qu'elle ne revient pas. ».
+
+**Closure.** Every B-197–B-213 has a screen: B-197 E-47 Factions; B-198, B-199, B-202, B-203 E-47 Tour; B-200, B-201 E-47 queue (+ the AI door, AD-factions-8); B-204, B-205 E-49; B-206 E-48; B-207, B-208 E-49 + E-9; B-209 E-47 « Tous ont joué » / E-49; B-210 E-21; B-211 E-47 Chronologie; B-212 E-49 « Rejouer » (+ import, out of screen) — holds. Every screen is reached by a journey (E-47 P-58/P-61, E-48 P-58/P-60, E-49 P-58/P-59/P-61) — holds. Every role has its column, every screen its row — holds. Out of screen by choice (to show at the review): the leaders' work and the import (scripts or AI, AD-factions-8, -13).
