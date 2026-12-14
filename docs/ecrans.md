@@ -19,7 +19,7 @@ Web. Desktop first for writing (mouse, keyboard, dragging tokens); phone for rea
 
 > **Being replaced** (`kanevas-navigation-univers`): the universe menu and the frames by nature of screen of « Framing of `kanevas-navigation-univers` » (end of this file) replace this sidebar inside a universe. This section describes what is built until the epic's slices land.
 
-A single sidebar on every screen within a universe:
+Until the epic's slices land, a single sidebar on every screen within a universe (this is the sidebar the menu replaces; outside a universe, `Barre.tsx` stays):
 
 - at the top, the **universe selector** (the account's universes, with its role as a badge);
 - **« Vue d'ensemble »** · **« Comptes-rendus »** · **« Cartes »** · since `kanevas-import`, **« Médiathèque »** (E-19);
