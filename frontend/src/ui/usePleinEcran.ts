@@ -22,7 +22,8 @@ export interface EnvPleinEcran {
     fullscreenEnabled?: boolean;
     exitFullscreen?: () => Promise<void> | void;
     webkitExitFullscreen?: () => Promise<void> | void;
-    body: { classList: { add(...c: string[]): void; remove(...c: string[]): void } };
+    body: { classList: { add(...c: string[]): void; remove(...c: string[]): void }; style?: { minHeight: string } };
+    documentElement?: { scrollHeight: number };
     addEventListener(type: string, fn: (e: never) => void): void;
     removeEventListener(type: string, fn: (e: never) => void): void;
   } & CiblePlein;
@@ -72,7 +73,22 @@ export function creerPleinEcran(env: EnvPleinEcran = { document, window } as unk
     doc.removeEventListener('fullscreenchange', surChangement);
     doc.removeEventListener('webkitfullscreenchange', surChangement);
   };
+  // The container leaves the page flow while full screen (fixed, or the top layer): the page would shrink and the scroll
+  // be clamped on the way back. The body keeps the height the page had on entry until the scroll is given back.
+  let hauteurGardee = false;
+  const garderHauteur = () => {
+    const h = doc.documentElement?.scrollHeight;
+    if (hauteurGardee || !doc.body.style || !h) return;
+    doc.body.style.minHeight = `${h}px`;
+    hauteurGardee = true;
+  };
+  const libererHauteur = () => {
+    if (!hauteurGardee || !doc.body.style) return;
+    doc.body.style.minHeight = '';
+    hauteurGardee = false;
+  };
   const verrouiller = (fenetre: boolean) => {
+    garderHauteur();
     doc.body.classList.add(CLASSE_VERROU);
     if (fenetre) doc.body.classList.add(CLASSE_FENETRE);
   };
@@ -81,13 +97,13 @@ export function creerPleinEcran(env: EnvPleinEcran = { document, window } as unk
   // the re-render, over the next frames, until it holds. A later entry or exit cancels it (token).
   function rendreDefilement(cible: number, moi: number, essais = 6): void {
     const raf = env.window.requestAnimationFrame;
-    if (!raf || essais <= 0) return;
+    if (!raf || essais <= 0) { if (moi === jeton) libererHauteur(); return; }
     raf.call(env.window, () => {
       if (moi !== jeton || etat !== 'page') return;
       if (Math.abs(env.window.scrollY - cible) > 0.5) {
         env.window.scrollTo(0, cible);
         rendreDefilement(cible, moi, essais - 1);
-      }
+      } else libererHauteur();
     });
   }
 
@@ -106,11 +122,13 @@ export function creerPleinEcran(env: EnvPleinEcran = { document, window } as unk
     }
     env.window.scrollTo(0, defilement);
     ecouteurs.forEach((f) => f());
-    rendreDefilement(defilement, jeton);
+    if (env.window.requestAnimationFrame) rendreDefilement(defilement, jeton);
+    else libererHauteur();
   }
 
   function entrer(cible: CiblePlein): void {
     defilement = env.window.scrollY;
+    garderHauteur();
     ecouter();
     const natif = fonction(cible.requestFullscreen) || fonction(cible.webkitRequestFullscreen);
     const voulu = basculer('page', natif && doc.fullscreenEnabled !== false);
