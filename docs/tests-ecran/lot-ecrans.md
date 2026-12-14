@@ -3,7 +3,7 @@
 Inventory of the screen files of `src/e2e/` that no other lot names (lots 1 to 6 take the prefixes `vaisseaux-`, `format-`, `fondations-`, `mediatheque-`, `images-`, `illustration-`, `illustrations-`, `taille-`, `fichiers-`, `galaxie-`, `cartes-`, `carte-`, `graphe-`, `relier-`, `relation-`, `relations-`, `bloc-`, `liees-`, `liens-`, `outils-`, `systemes-`, `reglages-`, `pieces-`, `tenir-`, `types-`, `natures-`, `sous-`, `sections-`, `markdown-`, `alias-`, `recherche-`, `import-`, `jeton-`, `secrets-`, `acces-`, `oidc-`, `connexion-`, `route-`, `membres-`, `demarrage-`, `harnais*`, `wasm-`, `diagnostic-`, `preuve-`, `creer-`, `healthz*`, `aventure-`, `aventures-`, `suivi-`, `besoins-`, `comptes-`, `revue-`, `recours-`, `plafond-`, `proposition-`, `rattrapage-`, `reprise-`, `verif-`, `premiere-`). Form and classes: [README](README.md).
 The doors written by this lot are in `src/routes/*-lot-ecrans.test.ts` (the shared world they build is `src/routes/monde-lot-ecrans.ts`, not a test file); the others were already there. `src/e2e/monde-aide.test.ts` holds no test (a shared world for `monde-besoin-ecran`); it is listed here for the record and left as it is.
 
-**State of the lot.** 517 tests listed: 408 `affichage`, 64 `effet`, 45 `les deux`..
+**State of the lot.** 535 tests listed: 426 `affichage`, 64 `effet`, 45 `les deux`..
 - Decision `retiré`: the test is no more in `src/e2e/`; its door is green (replayed). These tests opened no browser (they read the API of a real server) and run now on the app in-process, same literals; the whole files `monde-besoin-api` and `monde-mode-joueur` went that way.
 - Decision `allégé`: the effect expectations (a state read back through the API after a gesture, a status, a count, a reload only there to read a datum) went to the door; the screen keeps what is displayed and the visible result of the gesture. A test renamed by the lightening is listed under its new title.
 - Decision `gardé` on a `les deux` line: its body was scanned, the effect it checks is read on the page (a message, a list, a state shown) and the API only seeds the world; the door named is the one that proves the same effect without a browser.
@@ -576,3 +576,21 @@ The doors written by this lot are in `src/routes/*-lot-ecrans.test.ts` (the shar
 | `src/e2e/cadre-documents-parcours.test.ts` | `barre haute à 1440 px sur Cartes : « / », icône et nom de l’outil, Rechercher à droite, nom entier` | affichage | — | gardé |
 | `src/e2e/cadre-documents-parcours.test.ts` | `barre haute à 1440 px sur une fiche : « Base de connaissance » entier (200 px max), Rechercher à droite` | affichage | — | gardé |
 | `src/e2e/cadre-documents-parcours.test.ts` | `barre haute à 390 px : ni « / » ni espaceur, le nom de l’outil garde sa place` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `P-43 : Antor ouvre le menu depuis une fiche, choisit « Cartes » et arrive sur la galerie sans arbre ni barre latérale` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-158/B-159 : le MJ a toutes les lignes de son rôle, rien de grisé, pas d’« Administration »` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-159 : Léa (joueuse) n’a ni « Membres », ni « Paramètres », ni « Accès par API », ni « Historique », ni la bascule de mode` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 : le MJ en Mode Joueur perd « Historique », garde « Membres », « Paramètres », « Accès par API »; les lignes de fonctions n’ont pas le mode` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-159 : l’administrateur membre de l’univers voit « Administration » sous « Pour l’instance »; l’administrateur sans rôle n’a aucun menu` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `P-48 : un compte sans rôle ni administration (Teo) : cadre du dehors, « Page introuvable. », aucun menu, le compte en haut à droite, sur chaque adresse de l’univers` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `P-48 : Léa ouvre l’adresse de « Membres » : « Page introuvable. » dans le cadre, son menu reste, sans « Membres »` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `P-48 step 4 : « Mes univers » n’a pas de menu d’univers, le compte est en haut à droite` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-160 : le menu ne liste aucune fiche, même celle qu’on vient de lire` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-170 : le menu est le même sur deux écrans de l’univers (fiche, Membres)` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 : Échap ferme le menu et rend le focus au bouton de l’univers` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 : les univers qui ne se chargent pas : « Impossible de charger vos univers. », « Réessayer » les recharge, « Mes univers » reste` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 : les univers du compte ne se chargent pas, le reste du menu marche : outils et lignes du rôle viennent de l’univers courant` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `E-42 : les outils qui ne se chargent pas : les lignes fixes seules, aucun message` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-171 : le bouton de l’assistant est le dernier contrôle de la barre, sur une fiche et sur la galerie` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-172 : à 390 px le menu est une colonne plein écran, et l’arbre s’ouvre en tiroir` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-165/B-161 : l’affichage de table (E-30) est monté sans barre, sans menu, sans assistant` | affichage | — | gardé |
+| `src/e2e/menu-univers-besoin.test.ts` | `B-174 : l’emplacement du pied n’a aucune hauteur vide, un contenu monté dedans s’affiche en pied du cadre` | affichage | — | gardé |
