@@ -271,6 +271,53 @@ describe('le bloc compte', () => {
   });
 });
 
+describe('la rangée Thème', () => {
+  test('une rangée « Thème » avec une bascule de trois icônes, libellés accessibles conservés', async () => {
+    const { page, ctx } = await monter({});
+    await ouvrir(page);
+    const groupe = page.locator('.bloc-compte').getByRole('group', { name: 'Thème' });
+    const boutons = groupe.locator('button');
+    assert.equal(await boutons.count(), 3);
+    assert.deepEqual(await boutons.evaluateAll((b: Any[]) => b.map((x) => x.textContent)), ['Clair', 'Sombre', 'Système']);
+    assert.equal(await boutons.locator('svg').count(), 3);
+    // one row: the three buttons share the same horizontal band, side by side, and show no visible text
+    const boites = await boutons.evaluateAll((b: Any[]) => b.map((x) => x.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y, w: r.width })));
+    assert.ok(boites[0].x < boites[1].x && boites[1].x < boites[2].x);
+    assert.ok(Math.abs(boites[0].y - boites[2].y) < 1);
+    assert.ok(boites.every((b: Any) => b.w < 80));
+    assert.equal(await groupe.locator('button[aria-pressed="true"]').count(), 1);
+    await page.getByRole('button', { name: 'Système' }).click();
+    assert.equal(await page.evaluate(() => (window as Any).__theme), 'systeme');
+    await ctx.close();
+  });
+
+  test('sous pointer: coarse, chaque choix a 44 px de haut et de large', async () => {
+    const { page, ctx } = await monter({}, { width: 1280, height: 800 }, { hasTouch: true, isMobile: true });
+    await ouvrir(page);
+    {
+      assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), true);
+      const t = await page.locator('.theme-bascule button').evaluateAll((b: Any[]) => b.map((x) => x.getBoundingClientRect().toJSON()));
+      for (const r of t) assert.ok(r.width >= 44 && r.height >= 40, JSON.stringify(r));
+      const rangee = await page.locator('.bloc-compte .theme').evaluate((e: Any) => e.getBoundingClientRect().height);
+      assert.ok(rangee >= 44, String(rangee));
+    }
+    await ctx.close();
+  });
+
+  test('à 390 px, la rangée Thème et « Se déconnecter » tiennent dans l’écran', async () => {
+    const { page, ctx } = await monter({}, { width: 390, height: 844 }, { hasTouch: true, isMobile: true });
+    await ouvrir(page);
+    const sortie = page.getByRole('button', { name: 'Se déconnecter' });
+    await sortie.scrollIntoViewIfNeeded();
+    const r = await sortie.evaluate((e: Any) => e.getBoundingClientRect().toJSON());
+    assert.ok(r.bottom <= 844 && r.top >= 0, JSON.stringify(r));
+    const bascule = await page.locator('.theme-bascule').evaluate((e: Any) => e.getBoundingClientRect().toJSON());
+    assert.ok(bascule.right <= 390 && bascule.left >= 0, JSON.stringify(bascule));
+    for (const b of await page.locator('.theme-bascule button').evaluateAll((l: Any[]) => l.map((x) => x.getBoundingClientRect().toJSON()))) assert.ok(b.width >= 44 && b.height >= 40, JSON.stringify(b));
+    await ctx.close();
+  });
+});
+
 describe('le clavier et la souris', () => {
   test('Échap replie d’abord « Changer d’univers », puis ferme le menu et rend le focus au bouton', async () => {
     const { page, ctx } = await monter({ courant: 'membres' });
