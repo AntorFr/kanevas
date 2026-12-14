@@ -10,7 +10,7 @@ server, with an API token (E-23). Decisions: AD-145 and `AD-mcp-1` to `AD-mcp-6`
 - `Authorization: Bearer kvs_…`. Unknown, revoked or expired token (or a tool-only token, one without the `contenu` permission, AD-jeton-unique-1): 401 `jeton_invalide`.
   A universe the token does not reach, or where the account has no role: 404, like an unknown one. The session cookie
   is ignored.
-- Bare `/mcp` offers `lister_univers` only: the universes the token reaches, with the address to configure
+- Bare `/mcp` offers `lister_univers` only (plus the seven library tools below, for an administrator token): the universes the token reaches, with the address to configure
   (`/mcp/<key>`), 20 per page and a `curseur`. `/mcp/:univers` offers that universe's tools.
 - The effective right is the lesser of the token's level and the account's current role: a player's `ecriture` token
   writes only what a player writes. The account, universe, role, level and token are never tool parameters.
