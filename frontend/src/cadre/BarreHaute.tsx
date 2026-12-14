@@ -16,13 +16,13 @@ import { MenuUnivers } from './MenuUnivers';
 import { adresseRecherche } from './raccourci';
 
 /** The universe the address names, read on its own (`GET /api/univers/:ref`); asked only when `ref` is given, none on an error or while loading. */
-function useUniversCourant(ref: string | null): { role: 'mj' | 'joueur'; nom: string } | undefined {
-  const [lu, setLu] = useState<{ ref: string; role: 'mj' | 'joueur'; nom: string } | null>(null);
+function useUniversCourant(ref: string | null): { role: 'mj' | 'joueur' } | undefined {
+  const [lu, setLu] = useState<{ ref: string; role: 'mj' | 'joueur' } | null>(null);
   useEffect(() => {
     if (ref === null) return;
     let actif = true;
-    lire<{ role: 'mj' | 'joueur'; nom: string }>(`/api/univers/${encodeURIComponent(ref)}`).then(
-      (u) => actif && setLu({ ref, role: u.role, nom: u.nom }),
+    lire<{ role: 'mj' | 'joueur' }>(`/api/univers/${encodeURIComponent(ref)}`).then(
+      (u) => actif && setLu({ ref, role: u.role }),
       () => actif && setLu(null),
     );
     return () => {
@@ -64,7 +64,7 @@ export function BarreHaute({ outil, arbre, arbreOuvert, onArbre, boutonArbre }: 
   const suffixe = modeMenu === 'joueur' ? '?mode=joueur' : '';
   const ligneOutil = outil === undefined ? undefined : [...blocs.gauche, ...blocs.droite].flatMap((b) => b.lignes).find((l) => l.cle === outil);
   const recherche = adresseRecherche(refUnivers, mode);
-  const nom = lu?.nom ?? courant?.nom;
+  const nom = lu?.nom; // the name stays unknown when the list failed (E-42)
 
   return (
     <header className="haute haute-doc">
