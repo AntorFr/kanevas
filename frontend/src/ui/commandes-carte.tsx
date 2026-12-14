@@ -47,6 +47,11 @@ const CLASSE: Record<keyof PlacesCommandes, string> = {
   bas: 'cc-bas',
 };
 
+/** A named group of controls inside a place (`role="toolbar"`): « Modes », « Outils de la carte », « Trajet » (AD-modes-2). */
+export function GroupeCommandes({ nom, children, className }: { nom: string; children: ReactNode; className?: string }) {
+  return <div role="toolbar" aria-label={nom} className={`cc-groupe${className ? ` ${className}` : ''}`}>{children}</div>;
+}
+
 export function CommandesCarte(places: PlacesCommandes) {
   return (
     <div className="commandes-carte">

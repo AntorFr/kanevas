@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom';
 
 import { ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { Bouton } from '../../../ui';
+import { GroupeCommandes } from '../../../ui/commandes-carte';
+import { porteeDuSaut } from './portee-saut';
 import CartePortrait from './CartePortrait';
 import { adresseFiche } from './Liens';
 import { joursDeRoute, lieuxNotables, typeDeRouteEnMots, voisinsDefinis, zonesDeHexagone } from './panneau-logique';
@@ -278,9 +280,12 @@ function LigneZones({ zones }: { zones: string[] }) {
   return <><dt>{zones.length === 1 ? 'Zone' : 'Zones'}</dt><dd>{zones.join(', ')}</dd></>;
 }
 
-/** The « Trajet » tool: two ends, engine, routes (GM only), result. */
-export function Trajet({ base, suffixe, mj, depart, arrivee, onDepart, onArrivee, resultat, onResultat }: {
-  base: string; suffixe: string; mj: boolean;
+/**
+ * The « Trajet » tool (AD-modes-3), the one component of the travel bar: two ends, engine, routes (GM only), the reach line, result.
+ * Mounted in the bottom bar of the map in « Voyage » and nowhere else. The answer is the server's, word for word.
+ */
+export function Trajet({ base, suffixe, mj, porteeSaut, depart, arrivee, onDepart, onArrivee, resultat, onResultat }: {
+  base: string; suffixe: string; mj: boolean; porteeSaut?: number;
   depart: Resultat | null; arrivee: Resultat | null; onDepart: (r: Resultat | null) => void; onArrivee: (r: Resultat | null) => void;
   resultat: VueTrajet | null; onResultat: (v: VueTrajet | null) => void;
 }) {
@@ -316,10 +321,9 @@ export function Trajet({ base, suffixe, mj, depart, arrivee, onDepart, onArrivee
   }
 
   return (
-    <section className="gx-bloc gx-trajet" aria-label="Trajet">
-      <h2>Trajet</h2>
-      <ChampSysteme base={base} suffixe={suffixe} etiquette="Départ" valeur={depart} onChoisir={onDepart} />
-      <ChampSysteme base={base} suffixe={suffixe} etiquette="Arrivée" valeur={arrivee} onChoisir={onArrivee} />
+    <GroupeCommandes nom="Trajet" className="cc-trajet">
+      <ChampSysteme base={base} suffixe={suffixe} etiquette="Départ" valeur={depart} onChoisir={(r) => { setMessage(undefined); onDepart(r); }} />
+      <ChampSysteme base={base} suffixe={suffixe} etiquette="Arrivée" valeur={arrivee} onChoisir={(r) => { setMessage(undefined); onArrivee(r); }} />
       <div className="gx-champ">
         <label htmlFor="gx-moteur">Moteur</label>
         <span className="champ-liste"><select id="gx-moteur" value={moteur} onChange={(e) => setMoteur(Number(e.target.value))}>
@@ -337,16 +341,17 @@ export function Trajet({ base, suffixe, mj, depart, arrivee, onDepart, onArrivee
       )}
       <div className="gx-actions">
         <Bouton variante="principal" icone={Calculator} disabled={!prets || perdue} enCours={false} onClick={() => void calculer()}>{calcul ? 'Calcul…' : 'Calculer'}</Bouton>
-        {resultat && <Bouton onClick={() => { onResultat(null); setMessage(undefined); }}>Effacer</Bouton>}
+        {(resultat || depart || arrivee) && <Bouton onClick={() => { onResultat(null); onDepart(null); onArrivee(null); setMessage(undefined); setEchec(false); }}>Effacer</Bouton>}
       </div>
+      <p className="gx-portee gx-note">Portée d’un saut : {porteeDuSaut(moteur, porteeSaut)} cases</p>
       {message && <p className="gx-note" role="status">{message}</p>}
       {echec && <p className="echec" role="alert">Le calcul a échoué. <Bouton petit onClick={() => void calculer()}>Réessayer</Bouton></p>}
       {resultat && (resultat.trouve ? (
         <div className="gx-resultat">
-          <p className="gx-libelle"><b>{resultat.libelle}</b></p>
+          <p className="gx-libelle" role="status"><b>{resultat.libelle}</b></p>
           <ol className="gx-etapes" aria-label="Étapes">{resultat.etapes.map((e) => <li key={e.cle}>{e.nom}</li>)}</ol>
         </div>
       ) : <p className="gx-resultat" role="status">{resultat.libelle}</p>)}
-    </section>
+    </GroupeCommandes>
   );
 }

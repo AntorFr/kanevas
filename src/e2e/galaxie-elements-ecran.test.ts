@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-elements-r';
 const A = { q: 70, r: 71 }; // Vael: the star, Vael II, a moon; the GM's gestures
@@ -27,7 +27,7 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
   const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
   const sql = <T>(fn: (db: Any) => T): T => { const db = new Database(dbPath); try { return fn(db); } finally { db.close(); } };
   const ouvrir = async (compte: string, p: { q: number; r: number }, l = 1280, h = 900) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: l, height: h });
     await c.page.goto(adr(p));
     await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
@@ -42,7 +42,7 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
     dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-elements-')), 'k.db');
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: dbPath });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     const cartes = (await (await a.page.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;
@@ -143,7 +143,7 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
     assert.equal((await elementsDe('el-vael'))[0].secret, 0);
 
     await panneau.getByRole('button', { name: 'Modifier…' }).click();
-    const nom = page.getByLabel('Nom');
+    const nom = page.getByLabel('Nom', { exact: true });
     await nom.fill('');
     assert.equal(await page.getByRole('button', { name: /^Enregistrer/ }).isDisabled(), true, 'nom vide : pas d’enregistrement');
     await page.getByText('Donnez un nom à cet élément.').waitFor();

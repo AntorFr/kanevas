@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-galaxie-etoile-dialogue';
 mkdirSync(SHOTS, { recursive: true });
@@ -29,7 +29,7 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
   const fondApercu = (form: Any) => form.locator('.apercu-etoile circle').evaluate((c: Element) => getComputedStyle(c).fill);
 
   const ouvre = async (compte: string, largeur = 1280) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: largeur, height: 900 });
     await c.page.goto(adresse);
     await systeme(c.page, 'Vael').waitFor();
@@ -50,7 +50,7 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
   before(async () => {
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: join(mkdtempSync(join(tmpdir(), 'kanevas-gxe-')), 'k.db') });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     const E = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     const cartes = (await (await a.page.request.get(`/api/univers/${E}/cartes`)).json()) as Any;

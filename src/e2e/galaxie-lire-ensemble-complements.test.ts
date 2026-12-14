@@ -109,12 +109,13 @@ async function session(m: Monde, compte: string, largeur = 390, hauteur = 844): 
   return { ctx, page };
 }
 const adresse = (m: Monde, suite = '') => `/univers/${m.uid}/outils/swn/galaxie/${m.gid}${suite}`;
-async function ouvrir(page: Any, m: Monde): Promise<void> {
-  await page.goto(adresse(m));
+async function ouvrir(page: Any, m: Monde, voyage = false): Promise<void> {
+  // AD-modes-3: the travel bar (the one « Trajet » component) is mounted in « Voyage » only.
+  await page.goto(adresse(m) + (voyage ? '?mode=voyage' : ''));
   await page.getByRole('heading', { name: "Galaxie d'essai", level: 1 }).waitFor();
   await page.getByRole('button', { name: 'Port-Sel' }).waitFor();
 }
-const trajetBloc = (page: Any) => page.getByRole('region', { name: 'Trajet' });
+const trajetBloc = (page: Any) => page.getByRole('toolbar', { name: 'Trajet' });
 async function choisir(page: Any, champ: string, saisie: string, nom: string): Promise<void> {
   await page.getByLabel(champ, { exact: true }).fill(saisie);
   await trajetBloc(page).getByRole('button', { name: nom, exact: true }).click();
@@ -132,7 +133,9 @@ async function cercles(page: Any): Promise<Point[]> {
         const b = c.getBoundingClientRect();
         return [b.x + b.width / 2, b.y + b.height / 2, b.width, !!c.closest('[role=button]')];
       })
-      .filter((a: Any) => a[0] > r.x + 60 && a[0] < r.x + r.width - 60 && a[1] > r.y + 20 && a[1] < r.y + r.height - 90);
+      .filter((a: Any) => a[0] > r.x + 60 && a[0] < r.x + r.width - 60 && a[1] > r.y + 20 && a[1] < r.y + r.height - 90)
+      // not under the floating controls of the map (modes, tools), which take the touch
+      .filter((a: Any) => el.contains(document.elementFromPoint(a[0], a[1])));
   });
 }
 const hexDistance = (q: number, r: number) => (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2;
@@ -212,8 +215,9 @@ test('E-21 : à 390 px la légende se replie dans un bouton « Légende » qui l
   await bouton.waitFor();
   await bouton.tap();
   // legend entries named by the docs: system, selected, departure/arrival, route, zone
+  // (inside the legend: « Zones » and « Routes » are also the names of the map's tools)
   for (const mot of ['Système', 'Sélectionné', 'Route', 'Zone']) {
-    await page.getByText(new RegExp(mot, 'i')).first().waitFor();
+    await page.locator('ul.gx-legende').getByText(new RegExp(mot, 'i')).first().waitFor();
   }
   await page.screenshot({ path: '/tmp/shots/galaxie-legende-390.png' });
   await s.ctx.close();
@@ -230,13 +234,19 @@ test('E-21 : à 1280 px la carte prend toute la largeur, le panneau du système 
   const carte = await page.locator('.gx-carte').boundingBox();
   const feuille = await page.getByRole('complementary', { name: 'Système' }).boundingBox();
   const recherche = await page.getByLabel('Rechercher un système').boundingBox();
-  const bloc = await trajetBloc(page).boundingBox();
+  // « Trajet » is not under the map any more: it lives in Voyage only (AD-modes-3), which « Trajet depuis ici » switches to
+  assert.equal(await trajetBloc(page).count(), 0, 'pas de bloc Trajet en Consulter');
   assert.equal(carte.width, avant.width, 'ouvrir le panneau ne change pas la largeur de la carte');
   assert.ok(carte.width > 800, `la carte prend toute la largeur, obtenu ${carte.width}`);
   assert.ok(feuille.x >= carte.x + carte.width / 2 && feuille.x + feuille.width <= carte.x + carte.width, 'le panneau est dans la moitié droite de la carte');
   assert.ok(feuille.y >= carte.y && feuille.y + feuille.height <= carte.y + carte.height + 1, 'le panneau flotte dans le conteneur');
   assert.ok(feuille.width >= 300 && feuille.width <= 361, `panneau d’environ 360 px, obtenu ${feuille.width}`);
-  assert.ok(recherche.y >= carte.y + carte.height - 1 && bloc.y > recherche.y, 'ordre : la carte, la recherche, puis le trajet');
+  // The title keeps its old words (the inventory and the replay name the test by them); since the modes task the search is no longer under the map:
+  // it sits inside the map, top left, and « Trajet » stays under it.
+  assert.ok(recherche.y >= carte.y && recherche.y + recherche.height <= carte.y + carte.height && recherche.x < feuille.x, 'la recherche est dans la carte, à gauche du panneau');
+  await page.getByRole('button', { name: 'Trajet depuis ici' }).click();
+  const barre = await trajetBloc(page).boundingBox();
+  assert.ok(barre.y >= carte.y && barre.y + barre.height <= carte.y + carte.height + 1, 'en Voyage la barre est dans la carte, au pied');
   await page.screenshot({ path: '/tmp/shots/galaxie-bureau-1280.png' });
   await s.ctx.close();
 });
@@ -294,7 +304,7 @@ test('E-21 trajet, portée : portée 1, moteur 2, Port-Sel vers Vael : « Aucun 
   await poserPortee(m, 1);
   const s = await session(m, 'lea');
   const { page } = s;
-  await ouvrir(page, m);
+  await ouvrir(page, m, true);
   await choisir(page, 'Départ', 'Port', 'Port-Sel');
   await choisir(page, 'Arrivée', 'Vae', 'Vael');
   const rep = page.waitForResponse((r: Any) => r.url().includes('/trajet?'));
@@ -318,10 +328,14 @@ test('E-21 trajet : le moteur propose 1 à 6, 2 par défaut', opts, async () => 
   const m = await monde();
   const s = await session(m, 'lea');
   const { page } = s;
-  await ouvrir(page, m);
+  await ouvrir(page, m, true);
   const options = await page.getByLabel('Moteur').locator('option').allInnerTexts();
   assert.deepEqual(options, ['1', '2', '3', '4', '5', '6']);
   assert.equal(await page.getByLabel('Moteur').inputValue(), '2');
+  // the reach line follows the engine: 5 × (moteur + 1)
+  await page.getByText('Portée d’un saut : 15 cases').waitFor();
+  await page.getByLabel('Moteur').selectOption('1');
+  await page.getByText('Portée d’un saut : 10 cases').waitFor();
   await s.ctx.close();
 });
 
@@ -359,7 +373,7 @@ test('E-21 état « erreur serveur » du trajet : « Le calcul a échoué. » av
   const m = await monde();
   const s = await session(m, 'lea');
   const { page } = s;
-  await ouvrir(page, m);
+  await ouvrir(page, m, true);
   await choisir(page, 'Départ', 'Port', 'Port-Sel');
   await choisir(page, 'Arrivée', 'Vae', 'Vael');
   await page.route(/\/trajet\?/, (route: Any) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));

@@ -32,8 +32,10 @@ describe('E-21 les zones choisies, colorées, les routes tracées par type, le v
     const ctx = await browser.newContext({ storageState: await a.ctx.storageState(), colorScheme: schema, baseURL: srv.base, viewport: { width: largeur, height: 900 } });
     await a.ctx.close();
     const page = await ctx.newPage();
-    await page.goto(adresse + suite);
+    // « Zones » is remembered by the browser, no longer in the address: the old `?zones=toutes` is the segment « Toutes »
+    await page.goto(adresse + suite.replace('?zones=toutes', ''));
     await page.locator('g.gx-systeme[aria-label="Vael"]').waitFor();
+    if (suite.includes('zones=toutes')) await page.getByRole('radio', { name: 'Toutes', exact: true }).click();
     return { page, ctx };
   };
   const zone = (page: Any, cle: string) => page.locator(`g[data-zone="${cle}"]`);
@@ -91,7 +93,7 @@ describe('E-21 les zones choisies, colorées, les routes tracées par type, le v
       await bouton(page, 'Toutes').click();
       await zone(page, cleCachee).waitFor();
       assert.ok((await vue(page)).includes(cleCachee) && (await vue(page)).includes(clePirate));
-      assert.match(page.url(), /zones=toutes/);
+      assert.equal(await bouton(page, 'Toutes').getAttribute('aria-checked'), 'true');
       const autre = await zone(page, cleCachee).locator('polygon').first().evaluate((e: Element) => getComputedStyle(e).stroke);
       assert.notEqual(autre, teinte.stroke, 'deux couleurs, deux contours');
       await hors(page, `${schema}-1280-toutes`);
@@ -107,6 +109,7 @@ describe('E-21 les zones choisies, colorées, les routes tracées par type, le v
 
   it('la zone choisie reste dessinée sous « Aucune » ; le vide ne sélectionne rien, le contour oui', async () => {
     const { page, ctx } = await ouvre('Antor', 'dark', 1280, '?zones=toutes');
+    await page.getByRole('radio', { name: 'Créer / modifier', exact: true }).click(); // the zone panel and its form are writes: « Créer / modifier » only (AD-modes-4); the choice of zones made in « Consulter » is remembered
     await zone(page, cleCachee).waitFor();
     const boite = await zone(page, cleCachee).locator('polygon').first().boundingBox();
     assert.ok(boite);
@@ -122,9 +125,12 @@ describe('E-21 les zones choisies, colorées, les routes tracées par type, le v
     await panneau.waitFor();
     await panneau.getByText('Friche calme').first().waitFor();
     await hors(page, 'contour-selectionne');
+    // « Aucune » is a tool of « Consulter » and the selection of a zone belongs to « Créer / modifier » (AD-modes-4): the two never meet on screen,
+    // so « la zone choisie reste dessinée sous Aucune » is held by the pure choice (zones-pures.test.ts); here the mode left takes the selection and « Aucune » hides all
+    await page.getByRole('radio', { name: 'Consulter', exact: true }).click();
     await bouton(page, 'Aucune').click();
-    await page.waitForFunction(() => document.querySelectorAll('g[data-zone]').length === 1);
-    assert.deepEqual(await vue(page), [cleCachee], 'seule la zone choisie reste sous « Aucune »');
+    await page.waitForFunction(() => document.querySelectorAll('g[data-zone]').length === 0);
+    assert.deepEqual(await vue(page), []);
     await ctx.close();
   });
 
@@ -158,6 +164,7 @@ describe('E-21 les zones choisies, colorées, les routes tracées par type, le v
 
   it('le MJ décoche « Affichée à l\'ouverture de la carte » : la zone est cachée par défaut à la réouverture ; le joueur ne voit pas l\'interrupteur', async () => {
     const { page, ctx } = await ouvre('Antor', 'dark', 1280);
+    await page.getByRole('radio', { name: 'Créer / modifier', exact: true }).click(); // the zone panel and its form are writes: « Créer / modifier » only (AD-modes-4); the choice of zones made in « Consulter » is remembered
     await zone(page, clePirate).waitFor();
     const pt = await surContour(page, clePirate);
     await page.mouse.click(pt.x, pt.y);

@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-route-type-lien';
 mkdirSync(SHOTS, { recursive: true });
@@ -21,7 +21,7 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
   const systeme = (page: Any, nom: string) => page.locator(`g.gx-systeme[aria-label="${nom}"]`);
   const section = (page: Any, nom: string) => page.getByRole('region', { name: nom });
   const ouvre = async (compte: string, w: number, h = 900) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: w, height: h });
     await c.page.goto(adresse);
     await systeme(c.page, 'Vael').waitFor();
@@ -30,7 +30,7 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
 
   // The route is traced between a fresh system (placed through the API, one per scenario) and Vael of the seed.
   const nouveauSysteme = async (nom: string, q: number, r: number) => {
-    const c = await connecte(browser, srv.base, 'Antor');
+    const c = await connecteEdition(browser, srv.base, 'Antor');
     const res = await c.page.request.post(`${base}/systemes`, { data: { nom, q, r } });
     assert.equal(res.status(), 201, await res.text());
     await c.ctx.close();
@@ -44,7 +44,19 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
   // The labels fold away with the system names while the map is zoomed out (E-21): zoom, with the wheel on the route itself, until they are drawn
   // (the buttons zoom on the middle of the map, which on the full-height map is no longer where the route is).
   const zoomer = async (page: Any, etiquette: Any, route: Any) => {
-    const b = await route.locator('line.gx-route-touche').boundingBox();
+    let b = await route.locator('line.gx-route-touche').boundingBox();
+    // the floating controls (modes, tools) cover the top left of the map and take the wheel: a route under them is brought down by a drag of the bare map first
+    const couvert = () => page.evaluate((c: number[]) => !document.elementFromPoint(c[0]!, c[1]!)?.closest('svg.gx-svg'), [b.x + b.width / 2, b.y + b.height / 2]);
+    for (let i = 0; i < 3 && (await couvert()); i++) {
+      const carte = await page.locator('svg.gx-svg').boundingBox();
+      const de = { x: carte.x + carte.width * 0.5, y: carte.y + carte.height * 0.55 };
+      await page.mouse.move(de.x, de.y);
+      await page.mouse.down();
+      await page.mouse.move(de.x, de.y + 60, { steps: 4 });
+      await page.mouse.move(de.x, de.y + 120, { steps: 4 });
+      await page.mouse.up();
+      b = await route.locator('line.gx-route-touche').boundingBox();
+    }
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     for (let i = 0; i < 8 && (await etiquette.count()) === 0; i++) await page.mouse.wheel(0, -300);
   };
@@ -52,7 +64,7 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
   before(async () => {
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: join(mkdtempSync(join(tmpdir(), 'kanevas-rtl-')), 'k.db') });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     const univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     const cartes = (await (await a.page.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;
@@ -62,8 +74,8 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
   }, { timeout: 120000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
-  for (const largeur of [1280, 390]) {
-    it(`${largeur} px : Antor trace Havre — Vael en « Pirate » ; étiquette sur la carte, « Type : Pirate » dans le panneau ; Léa la voit publique, plus rien privée`, async () => {
+  // the titles are literal (the replay names a test by them): one scenario, played at the two widths
+  const scenario1 = async (largeur: number) => {
       // each width on its own route: the pair is unique, so the first one is removed before the second pass
       const nom = `Havre ${largeur}`;
       await nouveauSysteme(nom, largeur === 1280 ? 3 : 4, largeur === 1280 ? 2 : 1);
@@ -126,8 +138,9 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
       const r = await page.request.fetch(`${base}/routes/${rid}?version=${(await (await page.request.get(`${base}/blocs?de=-2,-2&a=9,9`)).json()).routes.find((x: Any) => x.id === rid).version}`, { method: 'DELETE' });
       assert.equal(r.status(), 204);
       await ctx.close();
-    });
-  }
+  };
+  it('1280 px : Antor trace Havre — Vael en « Pirate » ; étiquette sur la carte, « Type : Pirate » dans le panneau ; Léa la voit publique, plus rien privée', () => scenario1(1280));
+  it('390 px : Antor trace Havre — Vael en « Pirate » ; étiquette sur la carte, « Type : Pirate » dans le panneau ; Léa la voit publique, plus rien privée', () => scenario1(390));
 
   it('formulaire : 41 caractères arrêtés dans le champ, rien envoyé ; champ blanc = aucun type', async () => {
     await nouveauSysteme('Havre bis', 2, 3);
@@ -154,8 +167,8 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
     await ctx.close();
   });
 
-  for (const largeur of [1280, 390]) {
-    it(`${largeur} px : étiquette d’un type long sur une route oblique : infobulle du type complet, jamais traversée, un clic la sélectionne`, async () => {
+  // the titles are literal (the replay names a test by them): one scenario, played at the two widths
+  const scenario2 = async (largeur: number) => {
       const nom = `Oblique ${largeur}`;
       const long = 'Convoi de contrebandiers armés du Rift'.slice(0, 40);
       await nouveauSysteme(nom, largeur === 1280 ? -1 : 0, largeur === 1280 ? 4 : 5);
@@ -208,6 +221,7 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
       const v = (await (await page.request.get(`${base}/blocs?de=-2,-2&a=9,9`)).json()).routes.find((x: Any) => x.id === rid).version;
       assert.equal((await page.request.fetch(`${base}/routes/${rid}?version=${v}`, { method: 'DELETE' })).status(), 204);
       await ctx.close();
-    });
-  }
+  };
+  it('1280 px : étiquette d’un type long sur une route oblique : infobulle du type complet, jamais traversée, un clic la sélectionne', () => scenario2(1280));
+  it('390 px : étiquette d’un type long sur une route oblique : infobulle du type complet, jamais traversée, un clic la sélectionne', () => scenario2(390));
 });

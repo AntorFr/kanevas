@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from '../../e2e/harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from '../../e2e/harnais.test.ts';
 
 const SHOTS = '/tmp/cap-carte-edition';
 const O = { q: 70, r: 71 };
@@ -23,7 +23,7 @@ describe('E-23 édition : menu « Système », bouton « Ajouter », pastille de
   const adr = () => `/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${O.q}/${O.r}`;
   const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
   const ouvrir = async (largeur: number, hauteur: number) => {
-    const c = await connecte(browser, srv.base, 'Antor');
+    const c = await connecteEdition(browser, srv.base, 'Antor');
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     await c.page.goto(adr());
     await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
@@ -37,7 +37,7 @@ describe('E-23 édition : menu « Système », bouton « Ajouter », pastille de
     dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-edition-')), 'k.db');
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: dbPath });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     const cartes = (await (await a.page.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;

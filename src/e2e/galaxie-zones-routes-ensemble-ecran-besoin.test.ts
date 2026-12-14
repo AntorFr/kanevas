@@ -56,8 +56,10 @@ describe('E-21 · « Zones », couleurs, routes par type, vide d\'une zone', () 
     await a.ctx.close();
     const page = await ctx.newPage();
     page.setDefaultTimeout(30000);
-    await page.goto(adresse() + suite);
+    // « Zones » is remembered by the browser, no longer in the address: the old `?zones=toutes` is the segment « Toutes »
+    await page.goto(adresse() + suite.replace('?zones=toutes', ''));
     await page.locator('g.gx-systeme[aria-label="Vael"]').waitFor();
+    if (suite.includes('zones=toutes')) await page.getByRole('radio', { name: 'Toutes', exact: true }).click();
     return { page, ctx };
   };
   const zones = (page: Any) => page.evaluate(() => [...document.querySelectorAll('g[data-zone]')].map((g) => g.getAttribute('data-zone')).sort());
@@ -180,6 +182,7 @@ describe('E-21 · « Zones », couleurs, routes par type, vide d\'une zone', () 
 
   it('le MJ décoche « Affichée à l\'ouverture de la carte » dans le formulaire : la valeur est écrite et la zone est cachée à la réouverture', async () => {
     const { page, ctx } = await ouvre('Antor', '?zones=toutes');
+    await page.getByRole('radio', { name: 'Créer / modifier', exact: true }).click(); // the zone panel and its form are writes: « Créer / modifier » only (AD-modes-4); the choice of zones made in « Consulter » is remembered
     const z = page.locator(`g[data-zone="${clePirate}"]`);
     await z.waitFor();
     const pt = await page.evaluate((k: string) => {

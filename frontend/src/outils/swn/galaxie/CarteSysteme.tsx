@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 
 import { lire, useConnexionPerdue } from '../../../api';
 import { chargerModule } from '../../../wasm/charger';
-import { Alerte, Bouton, Case, useToasts } from '../../../ui';
+import { Alerte, BandeauAnnulable, Bouton, useToasts } from '../../../ui';
 import { ColonneZoom, CommandesCarte } from '../../../ui/commandes-carte';
+import { LigneEtatCarte } from '../../../ui/ligne-etat-carte';
 import { hauteurPage } from '../../../ui/plein-ecran';
 import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser';
@@ -16,7 +17,7 @@ import { placerEtiquettes, type CorpsEtiquette, type EtiquettePlacee, type Obsta
 import { lireEchecEdition, useEdition, type EchecEdition } from './Edition';
 import { COTE_MARQUE, placerMarques } from './elements-geometrie';
 import { MarqueElement } from './MarqueElement';
-import { modifierAstreSysteme } from './ecriture';
+import { deplacerElementSysteme, modifierAstreSysteme } from './ecriture';
 import { estDisparue, libelleGenreElement, nomAstre, nomElement, nomFormation, placeAstre, placeElement, typeAstre } from './systeme-libelles';
 import type { AstreSysteme, InterieurSysteme, SortieSysteme } from './types';
 import CartePortrait, { type PropsPortrait } from './CartePortrait';
@@ -77,6 +78,15 @@ interface Props {
   reserveBas?: number;
   /** Bottom bar of the map (E-23), laid over it above the checkboxes, bottom left. */
   barreBas?: ReactNode;
+  /** « Voyage » (AD-modes-3): the travel bar at the foot of the map, and the pick of a jump point's neighbour as the arrival. */
+  barreVoyage?: ReactNode;
+  surArrivee?: (saut: SautOuvert) => void;
+  /** The display choices (AD-modes-2), held by the screen with the mode: names, orbits, hours, jump routes. */
+  affichage?: { noms: boolean; orbites: boolean; heures: boolean; routes: boolean };
+  /** The controls of the mode, top left (AD-modes-2). */
+  commandes?: ReactNode;
+  /** The mode is « Créer / modifier » (AD-modes-4): the drag, the arrow keys and the undo of a move exist only then, besides the GM's right. */
+  modeEdition?: boolean;
 }
 
 /** Under this width (px) of the sky, the labels of the elements show on selection only when the map holds more than `ELEMENTS_ETIQUETES`. */
@@ -129,12 +139,14 @@ export default function CarteSysteme(props: Props | PropsPortrait) {
   return 'portrait' in props ? <CartePortrait {...props} /> : <CarteSystemeComplete {...props} />;
 }
 
-function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, selectionZone = null, onSelectionZone, children, surEchap, reserveBas = 0, barreBas }: Props) {
+function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, selectionZone = null, onSelectionZone, children, surEchap, reserveBas = 0, barreBas, barreVoyage, surArrivee, affichage = { noms: true, orbites: true, heures: true, routes: true }, commandes, modeEdition = true }: Props) {
   const racine = useRef<HTMLDivElement>(null);
   const cadre = useRef<HTMLDivElement>(null);
   const plein = usePleinEcran();
   const [hauteur, setHauteur] = useState<number | undefined>(undefined);
   const [relance, setRelance] = useState(0);
+  /** The body under the mouse (AD-modes-2): view state, read from the places already held. */
+  const [survolCorps, setSurvolCorps] = useState<string | null>(null);
   const toile = useRef<HTMLCanvasElement>(null);
   // The starfield has a canvas of its own under the overlay: the map's pixels (a comet's tail read by a test) stay those of the bodies.
   const fondRef = useRef<HTMLCanvasElement>(null);
@@ -144,8 +156,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   const [vue, setVue] = useState({ zoom: 1, dx: 0, dy: 0 });
   const vueRef = useRef(vue);
   vueRef.current = vue;
-  const [orbites, setOrbites] = useState(true);
-  const [heures, setHeures] = useState(true);
+  const { orbites, heures } = affichage;
   const [sorties, setSorties] = useState<SortieSysteme[]>([]);
   const [, retracer] = useState(0);
   // The card of a jump point (E-23): opened by its arrow, which gets the focus back when it closes.
@@ -162,7 +173,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   const edition = useEdition();
   const editionRef = useRef(edition);
   editionRef.current = edition;
-  const mj = edition.peutEcrire;
+  const mj = edition.peutEcrire && modeEdition;
   const perdue = useConnexionPerdue();
   const { toast } = useToasts();
   const [provisoire, setProvisoire] = useState<Provisoire>({});
@@ -267,6 +278,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     etatPrecedent.current = plein.etat;
   }, [plein.etat]);
   // Radius and sprite side in screen pixels: from the fit only, so a body keeps its size at every zoom (AD-echelle-1).
+  const astreSurvole = survolCorps ? dispo?.corps.find((c) => c.cle === survolCorps)?.astre : undefined;
   const dims = useMemo(() => (dispo ? dimensionsCorps(dispo.corps, ajuste) : new Map<string, { rayon: number; cote: number }>()), [dispo, ajuste]);
   const dimDe = (cle: string) => dims.get(cle) ?? { rayon: RAYON_MIN_PX, cote: 2 * RAYON_MIN_PX };
   const cx = taille.w / 2 + vue.dx;
@@ -619,7 +631,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       const r = await ed.avecAncrage((jeton) => modifierAstreSysteme(ed.place, cle, {
         ...jeton, version: astre.version ?? 1, ...(lune ? { heure: place.heure } : { orbite: place.orbite ?? 0, heure: place.heure }),
       }));
-      if (r) toast(`${nomAstre(astre)} déplacé.`);
+      if (r) { ed.noterDeplacement(cle, 'astre', { orbite: astre.orbite, heure: astre.heure }, r); }
     } catch (e) {
       const f = lireEchecEdition(e);
       if (f.sorte === 'refus') toast(f.message); else setEchecGeste(f);
@@ -627,6 +639,34 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       const { [cle]: _, ...reste } = provRef.current;
       poser(reste);
       changerEnvoi((s) => { const n = new Set(s); n.delete(cle); return n; });
+    }
+  };
+
+  /** « Annuler le déplacement »: the position before goes back through the same function as the move, with the version the write returned. */
+  const [annulation, setAnnulation] = useState<{ enCours: boolean; erreur?: string }>({ enCours: false });
+  useEffect(() => { setAnnulation({ enCours: false }); }, [edition.deplacement]);
+  const annulerDeplacement = async () => {
+    const ed = editionRef.current;
+    const d = ed.deplacement;
+    if (!d || annulation.enCours) return;
+    setAnnulation({ enCours: true });
+    setEchecGeste(undefined);
+    try {
+      const r = await ed.avecAncrage((jeton) => {
+        if (d.genre === 'element') {
+          return deplacerElementSysteme(ed.place, d.cle, { ...jeton, version: d.version, ...(d.avant.sur ? { sur: d.avant.sur } : { orbite: d.avant.orbite ?? 0, heure: d.avant.heure }) });
+        }
+        return modifierAstreSysteme(ed.place, d.cle, { ...jeton, version: d.version, ...(d.avant.orbite === null ? { heure: d.avant.heure } : { orbite: d.avant.orbite, heure: d.avant.heure }) });
+      });
+      if (r) { ed.oublierDeplacement(); toast(`${d.nom} remis en place.`); }
+      setAnnulation({ enCours: false });
+    } catch (e) {
+      const f = lireEchecEdition(e);
+      if (f.sorte === 'perdu' || f.sorte === 'autre') { setAnnulation({ enCours: false, erreur: f.message }); return; }
+      // A conflict (or a body gone): the button goes, the position is not forced.
+      ed.oublierDeplacement();
+      setAnnulation({ enCours: false });
+      if (f.sorte === 'refus') toast(f.message); else setEchecGeste(f);
     }
   };
 
@@ -690,6 +730,38 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     if (astre) poser({ ...provRef.current, [c.cle]: placeSous(astre, e) });
     return true;
   };
+  const retirerProvisoire = (cle: string) => { const { [cle]: _, ...reste } = provRef.current; poser(reste); };
+  /** A drag taken back (Escape, the mode left): the body returns to its place and nothing is sent — what a cancelled pointer does. */
+  const abandonnerGlisse = () => {
+    const c = corpsGeste.current;
+    if (!c) return;
+    finCorps();
+    pointeurs.current.delete(c.id);
+    try { racine.current?.releasePointerCapture(c.id); } catch { /* not captured */ }
+    if (pointeurs.current.size < 2) geste.current.dist = 0;
+    if (c.etat === 'glisse') retirerProvisoire(c.cle);
+  };
+  const abandonnerRef = useRef(abandonnerGlisse);
+  abandonnerRef.current = abandonnerGlisse;
+  // Escape during the drag of a body abandons it; an open dialog takes Escape first.
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || corpsGeste.current?.etat !== 'glisse' || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      abandonnerRef.current();
+    };
+    document.addEventListener('keydown', touche, true);
+    return () => document.removeEventListener('keydown', touche, true);
+  }, []);
+  // The mode left: a drag in progress and the arrows still waiting are abandoned, nothing is sent.
+  useEffect(() => {
+    if (modeEdition) return;
+    abandonnerRef.current();
+    clearTimeout(fleches.current);
+    const garde = Object.fromEntries(Object.entries(provRef.current).filter(([cle]) => enEnvoiRef.current.has(cle)));
+    if (Object.keys(garde).length !== Object.keys(provRef.current).length) poser(garde);
+  }, [modeEdition]); // eslint-disable-line react-hooks/exhaustive-deps
   const deplace = (e: PointerReact<HTMLDivElement>) => {
     const avant = pointeurs.current.get(e.pointerId);
     if (!avant) return;
@@ -715,7 +787,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       finCorps();
       const p = provRef.current[c.cle];
       if (c.etat === 'glisse' && p) {
-        if (e.type === 'pointerup') void enregistrer(c.cle, p); else { const { [c.cle]: _, ...reste } = provRef.current; poser(reste); }
+        if (e.type === 'pointerup') void enregistrer(c.cle, p); else retirerProvisoire(c.cle);
         if (pointeurs.current.size < 2) geste.current.dist = 0;
         return;
       }
@@ -826,7 +898,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
             </svg>
             {dispo.corps.map((c) => (
               <BoutonCorps key={c.cle} c={c} rayon={dimDe(c.cle).rayon} ecran={ecran} choisi={c.cle === selection} onChoisir={() => onSelection(c.cle)}
-                glissable={mj && !perdue && deplacable(c.astre)} />
+                glissable={mj && !perdue && deplacable(c.astre)}
+                onSurvol={(sur) => setSurvolCorps((v) => (sur ? c.cle : v === c.cle ? null : v))} />
             ))}
             {dispo.corps.filter((c) => enEnvoi.has(c.cle)).map((c) => {
               const [x, y] = ecran(c.x, c.y);
@@ -838,7 +911,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
                 libelle={`${nomElement(m.element)}, ${libelleGenreElement(m.element.genre)}, ${placeElement(m.element, interieur.astres)}${m.element.reserve ? ', réservé au MJ' : ''}`}
                 onChoisir={() => onSelectionElement?.(m.cle)} />
             ))}
-            {cibles.sorties.map((s) => (
+            {affichage.routes && cibles.sorties.map((s) => (
               <button
                 key={`${s.q},${s.r}`}
                 type="button"
@@ -859,7 +932,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
                 </svg>
               </button>
             ))}
-            {etiquettes.filter((e) => e.visible).map((e) => (
+            {affichage.noms && etiquettes.filter((e) => e.visible && (affichage.routes || !e.cle.startsWith('sortie:'))).map((e) => (
               <span key={e.cle} className={`cs-etiquette${e.cle.startsWith('zone:') ? ' zone' : e.cle.startsWith('sortie:') ? ' sortie' : e.cle.startsWith('element:') ? ' element' : ''}`}
                 data-cle={e.cle} style={{ left: Math.round(e.x), top: Math.round(e.y) }}>{e.texte}</span>
             ))}
@@ -867,7 +940,9 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         )}
       </div>
       <CommandesCarte
-        hautGauche={perdue && enPlein ? <p className="gx-perdue echec" role="status">Connexion perdue.</p> : undefined}
+        hautGauche={perdue && enPlein ? (
+          <div className="cc-pile"><p className="gx-perdue echec" role="status">Connexion perdue.</p>{commandes}</div>
+        ) : commandes}
         hautDroite={(
           <ColonneZoom
             zoom={vue.zoom}
@@ -883,11 +958,16 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         )}
         basGauche={(
           <div className="cs-bas-pile">
-            <div className="cs-cases">
-              <Case etiquette="orbites" checked={orbites} onChange={(e) => setOrbites(e.target.checked)} />
-              <Case etiquette="heures" checked={heures} onChange={(e) => setHeures(e.target.checked)} />
-            </div>
             {barreBas}
+            <LigneEtatCarte survol={astreSurvole ? (astreSurvole.nom ? `${placeAstre(astreSurvole)} · ${astreSurvole.nom}` : placeAstre(astreSurvole)) : null}>
+              {mj && edition.deplacement && (
+                <BandeauAnnulable onAnnuler={() => void annulerDeplacement()} enCours={annulation.enCours} horsConnexion={perdue} erreur={annulation.erreur}
+                  libelle="Annuler le déplacement" nomAccessible="Annuler le déplacement">
+                  {edition.deplacement.nom} déplacé.
+                </BandeauAnnulable>
+              )}
+            </LigneEtatCarte>
+            {barreVoyage}
           </div>
         )}
         bas={echecGeste ? (
@@ -897,14 +977,16 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
           </div>
         ) : undefined}
       />
-      {saut && <CarteSaut coin={coinDuSaut(taille, cibles.sorties)} saut={saut} base={base} suffixe={suffixe} adresseVoisin={adresseVoisin} onFermer={fermerSaut} />}
+      {saut && <CarteSaut coin={coinDuSaut(taille, cibles.sorties)} saut={saut} base={base} suffixe={suffixe} adresseVoisin={adresseVoisin} onFermer={fermerSaut} surArrivee={surArrivee} />}
       {children}
     </>,
   );
 }
 
-function BoutonCorps({ c, rayon, ecran, choisi, onChoisir, glissable }: {
+function BoutonCorps({ c, rayon, ecran, choisi, onChoisir, glissable, onSurvol }: {
   c: CorpsPlace; rayon: number; ecran: (x: number, y: number) => [number, number]; choisi: boolean; onChoisir: () => void; glissable: boolean;
+  /** The mouse (never a finger) is over the body or left it. */
+  onSurvol: (sur: boolean) => void;
 }) {
   const [x, y] = ecran(c.x, c.y);
   const d = Math.max(22, rayon * 2);
@@ -917,6 +999,8 @@ function BoutonCorps({ c, rayon, ecran, choisi, onChoisir, glissable }: {
       aria-label={`${nomAstre(c.astre)}, ${typeAstre(c.astre)}, ${placeAstre(c.astre)}`}
       style={{ left: x, top: y, width: d, height: d }}
       onClick={onChoisir}
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') onSurvol(true); }}
+      onPointerLeave={() => onSurvol(false)}
     />
   );
 }

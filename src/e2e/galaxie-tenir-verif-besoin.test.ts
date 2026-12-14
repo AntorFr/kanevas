@@ -9,7 +9,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-galaxie-verif';
 const R3 = Math.sqrt(3);
@@ -23,14 +23,14 @@ describe('E-21 en écriture : états, confirmations et conflits (vérification)'
   const section = (page: Any, nom: string) => page.getByRole('region', { name: nom });
 
   const api = async (compte: string, method: string, path: string, data?: Any) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     const r = await c.page.request.fetch(path, { method, data });
     const corps = await r.json().catch(() => null);
     await c.ctx.close();
     return { status: r.status(), corps };
   };
   const ouvre = async (compte: string, w = 1280, h = 900) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: w, height: h });
     return c;
   };
@@ -116,7 +116,7 @@ describe('E-21 en écriture : états, confirmations et conflits (vérification)'
   before(async () => {
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: join(mkdtempSync(join(tmpdir(), 'kanevas-gxv-')), 'k.db') });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     await a.ctx.close();

@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecte, connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-galaxie-plein-ecran';
 mkdirSync(SHOTS, { recursive: true });
@@ -48,7 +48,7 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
     return ad;
   };
   const ouvre = async (compte: string, largeur: number, hauteur: number, avant = '', serveur: Server = srv, ad = adresse) => {
-    const c = await connecte(browser, serveur.base, compte);
+    const c = await connecteEdition(browser, serveur.base, compte);
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     if (avant) await c.page.addInitScript(avant);
     await c.page.goto(ad);

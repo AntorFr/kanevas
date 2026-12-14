@@ -13,7 +13,11 @@ import { FormulaireDeplacerElement, FormulaireModifierElement, FormulairePoserSu
 import PanneauElement, { ActionsElement } from './PanneauElement';
 import { ActionsLien } from './Liens';
 import MenuSysteme from './MenuSysteme';
+import { OutilsConsulter, PileCommandes } from './CommandesModes';
+import { useMode } from './useMode';
 import { Recherche } from './Panneaux';
+import VoyageSysteme from './VoyageSysteme';
+import type { SautOuvert } from './CarteSaut';
 import PanneauCorps from './PanneauCorps';
 import { adresseAstre } from './adresse-astre';
 import PanneauFormation from './PanneauFormation';
@@ -41,7 +45,8 @@ export default function Systeme({ universId, cible, astre, prealable, suffixeMod
 
 function Page({ universId, cible, astre, base, suffixeMode }: { universId: number; cible?: string; astre?: string; base: string; suffixeMode?: string }) {
   // The GM outside Player mode reads as a GM (the answer carries `peutEcrire` for him only); in Player mode he reads what a player reads.
-  const { interieur: s, peutEcrire: mj, place } = useEdition();
+  const { interieur: s, peutEcrire: peutMJ, place, oublierDeplacement } = useEdition();
+  const mj = peutMJ;
   // The flag is the GM's own read (B-97): a player's answer never carries it, and a player never reaches a hidden system.
   const [secret, setSecret] = useState(false);
   useEffect(() => {
@@ -50,6 +55,15 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
     lireEtatMasque(place).then((e) => actif && setSecret(e.secret), () => undefined);
     return () => { actif = false; };
   }, [mj, place, s.etat, s.versionSysteme]);
+  // The mode of the map and the display choices (AD-modes-1, AD-modes-2); « Routes » is a view state of the page, never remembered.
+  const modeCarte = useMode(mj ? 'mj' : 'joueur', (suffixeMode ?? '') !== '');
+  const [routes, setRoutes] = useState(true);
+  // The writes of E-23 exist only in « Créer / modifier » (AD-modes-4), besides the GM's right: two conditions, neither replaces the other.
+  const ecrit = mj && modeCarte.mode === 'edition';
+  // « Voyage » (AD-modes-3): the neighbour picked on a jump point's card; leaving the mode forgets it with the bar.
+  const [arriveePrise, setArriveePrise] = useState<SautOuvert | null>(null);
+  const voyage = modeCarte.mode === 'voyage';
+  useEffect(() => { if (!voyage) setArriveePrise(null); }, [voyage]);
   const titre = s.nom !== null && s.nom !== '' ? s.nom : `Système sans nom (${s.q}, ${s.r})`;
   useTitreAriane(titre, 'Cartes');
   const elements = s.elements ?? [];
@@ -69,6 +83,11 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
   const [formulaire, setFormulaire] = useState<'deplacer' | 'modifier' | 'poser' | null>(null);
   const [ajout, setAjout] = useState<'astre' | 'zone' | 'element' | null>(null);
   const fermerFormulaire = () => setFormulaire(null);
+  // The mode left « Créer / modifier »: the form, the « Ajouter » dialog and the undo of the last move go with it (AD-modes-4).
+  useEffect(() => {
+    if (modeCarte.mode === 'edition') return;
+    setFormulaire(null); setAjout(null); oublierDeplacement();
+  }, [modeCarte.mode, oublierDeplacement]);
   const apresAjout = (genre: 'astre' | 'zone') => (cle: string | undefined) => {
     if (cle === undefined) return;
     if (genre === 'astre') { setSelection(cle); setSelectionZone(null); } else { setSelectionZone(cle); setSelection(null); }
@@ -84,7 +103,7 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
   })();
   // A writing form closes first, then the selection (the panel).
   const fermerPanneau = () => {
-    if (mj && formulaire) { setFormulaire(null); return; }
+    if (ecrit && formulaire) { setFormulaire(null); return; }
     setSelection(null); setSelectionZone(null); setSelectionElement(null);
   };
   /** Escape reaching the map (full screen included): the panel goes first, the page stays as it is. */
@@ -107,7 +126,6 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
         <Pastille sens="neutre">{s.etat === 'tire' ? 'Tiré' : 'Défini'}</Pastille>
         {mj && secret && <Pastille sens="mj">MJ seul</Pastille>}
         <Pastille sens="neutre">Hexagone {s.q}, {s.r}</Pastille>
-        <MenuSysteme onAjouterAstre={() => setAjout('astre')} onAjouterZone={() => setAjout('zone')} onAjouterElement={() => setAjout('element')} />
       </header>
       <CarteSysteme
         interieur={s}
@@ -121,6 +139,21 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
         onSelectionZone={choisirZone}
         onSelectionElement={choisirElement}
         surEchap={surEchap}
+        barreVoyage={voyage ? <VoyageSysteme base={base} suffixe={suffixeMode ?? ''} mj={mj} interieur={s} saut={arriveePrise} /> : undefined}
+        surArrivee={voyage ? (x) => setArriveePrise({ ...x }) : undefined}
+        affichage={{ noms: modeCarte.noms, orbites: modeCarte.orbites, heures: modeCarte.heures, routes }}
+        modeEdition={modeCarte.mode === 'edition'}
+        commandes={(
+          <PileCommandes modes={modeCarte.modes} mode={modeCarte.mode} onMode={modeCarte.choisirMode}
+            edition={ecrit ? <MenuSysteme onAjouterAstre={() => setAjout('astre')} onAjouterZone={() => setAjout('zone')} onAjouterElement={() => setAjout('element')} /> : undefined}
+            outils={(
+              <OutilsConsulter
+                noms={{ valeur: modeCarte.noms, onChange: (v) => modeCarte.choisir({ noms: v }) }}
+                orbites={{ valeur: modeCarte.orbites, onChange: (v) => modeCarte.choisir({ orbites: v }) }}
+                heures={{ valeur: modeCarte.heures, onChange: (v) => modeCarte.choisir({ heures: v }) }}
+                routes={{ valeur: routes, onChange: setRoutes }} />
+            )} />
+        )}
         barreBas={(
       <div className="gx-barre-zone">
         {recherche && (
@@ -138,22 +171,22 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
       >
         {contenuPanneau && (
           <PanneauLateral ancre garderFocus nom={contenuPanneau.nom} libelle={contenuPanneau.libelle} icone={contenuPanneau.icone} onFermer={fermerPanneau} echap={ajout === null}>
-            {elementChoisi && mj && formulaire === 'deplacer' && <FormulaireDeplacerElement key={`ed-${elementChoisi.cle}`} element={elementChoisi} onFermer={fermerFormulaire} />}
-            {elementChoisi && mj && formulaire === 'poser' && <FormulairePoserSurAstre key={`ep-${elementChoisi.cle}`} element={elementChoisi} onFermer={fermerFormulaire} />}
-            {elementChoisi && mj && formulaire === 'modifier' && <FormulaireModifierElement key={`em-${elementChoisi.cle}`} element={elementChoisi} onFermer={fermerFormulaire} />}
-            {elementChoisi && !(mj && formulaire) && (
+            {elementChoisi && ecrit && formulaire === 'deplacer' && <FormulaireDeplacerElement key={`ed-${elementChoisi.cle}`} element={elementChoisi} onFermer={fermerFormulaire} />}
+            {elementChoisi && ecrit && formulaire === 'poser' && <FormulairePoserSurAstre key={`ep-${elementChoisi.cle}`} element={elementChoisi} onFermer={fermerFormulaire} />}
+            {elementChoisi && ecrit && formulaire === 'modifier' && <FormulaireModifierElement key={`em-${elementChoisi.cle}`} element={elementChoisi} onFermer={fermerFormulaire} />}
+            {elementChoisi && !(ecrit && formulaire) && (
               <PanneauElement key={elementChoisi.cle} element={elementChoisi} interieur={s}
-                actions={mj && (
+                actions={ecrit && (
                   <ActionsElement element={elementChoisi} onOuvrir={setFormulaire} onRetire={() => setSelectionElement(null)}>
                     <ActionsLien cible={{ k: 'element', element: elementChoisi }} />
                   </ActionsElement>
                 )} />
             )}
-            {choisi && mj && formulaire === 'deplacer' && <FormulaireDeplacer key={`d-${choisi.cle}`} astre={choisi} onFermer={fermerFormulaire} />}
-            {choisi && mj && formulaire === 'modifier' && <FormulaireModifierAstre key={`m-${choisi.cle}`} astre={choisi} onFermer={fermerFormulaire} />}
-            {choisi && !(mj && formulaire) && (
+            {choisi && ecrit && formulaire === 'deplacer' && <FormulaireDeplacer key={`d-${choisi.cle}`} astre={choisi} onFermer={fermerFormulaire} />}
+            {choisi && ecrit && formulaire === 'modifier' && <FormulaireModifierAstre key={`m-${choisi.cle}`} astre={choisi} onFermer={fermerFormulaire} />}
+            {choisi && !(ecrit && formulaire) && (
               <PanneauCorps key={choisi.cle} astre={choisi} lien={adresseAstre(universId, cible ?? '', s.q, s.r, choisi.cle, window.location.origin)} interieur={s} q={s.q} r={s.r} base={base} suffixe={suffixeMode ?? ''}
-                actions={mj && (
+                actions={ecrit && (
                   <>
                     <Bouton variante="mj" ecrit icone={Move} data-ouvreur="deplacer" onClick={() => setFormulaire('deplacer')}>Déplacer</Bouton>
                     <Bouton variante="mj" ecrit icone={Pencil} data-ouvreur="modifier" onClick={() => setFormulaire('modifier')}>Modifier…</Bouton>
@@ -162,10 +195,10 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
                   </>
                 )} />
             )}
-            {!choisi && zoneChoisie && mj && formulaire === 'modifier' && <FormulaireModifierZone key={`z-${zoneChoisie.cle}`} zone={zoneChoisie} onFermer={fermerFormulaire} />}
-            {!choisi && zoneChoisie && !(mj && formulaire) && (
+            {!choisi && zoneChoisie && ecrit && formulaire === 'modifier' && <FormulaireModifierZone key={`z-${zoneChoisie.cle}`} zone={zoneChoisie} onFermer={fermerFormulaire} />}
+            {!choisi && zoneChoisie && !(ecrit && formulaire) && (
               <PanneauFormation key={zoneChoisie.cle} zone={zoneChoisie} q={s.q} r={s.r}
-                actions={mj && (
+                actions={ecrit && (
                   <>
                     <Bouton variante="mj" ecrit icone={Pencil} data-ouvreur="modifier" onClick={() => setFormulaire('modifier')}>Modifier…</Bouton>
                     <ActionsLien cible={{ k: 'zone', zone: zoneChoisie }} />
@@ -175,13 +208,13 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
             )}
           </PanneauLateral>
         )}
-        {mj && ajout === 'astre' && <DialogueAjouterAstre onFermer={() => setAjout(null)} onAjoute={apresAjout('astre')} />}
-        {mj && ajout === 'element' && <DialogueAjouterElement onFermer={() => setAjout(null)} onAjoute={apresAjoutElement} />}
-        {mj && ajout === 'zone' && <DialogueAjouterZone onFermer={() => setAjout(null)} onAjoute={apresAjout('zone')} />}
+        {ecrit && ajout === 'astre' && <DialogueAjouterAstre onFermer={() => setAjout(null)} onAjoute={apresAjout('astre')} />}
+        {ecrit && ajout === 'element' && <DialogueAjouterElement onFermer={() => setAjout(null)} onAjoute={apresAjoutElement} />}
+        {ecrit && ajout === 'zone' && <DialogueAjouterZone onFermer={() => setAjout(null)} onAjoute={apresAjout('zone')} />}
       </CarteSysteme>
       {vide && (
         <EtatVide titre={mj ? 'Ce système est vide.' : 'Rien à voir dans ce système pour l’instant.'}>
-          {mj && <Bouton variante="mj" ecrit onClick={() => setAjout('astre')}>Ajouter un astre…</Bouton>}
+          {ecrit && <Bouton variante="mj" ecrit onClick={() => setAjout('astre')}>Ajouter un astre…</Bouton>}
         </EtatVide>
       )}
           {s.astres.length > 0 && (
