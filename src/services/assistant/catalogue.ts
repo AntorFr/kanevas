@@ -17,6 +17,7 @@ import { ecrireContenu, lireSection } from '../sections.js';
 import { TYPES_FICHE } from '../types-fiche.js';
 import type { Acteur } from '../types.js';
 import { outilsEcritureMcp } from './outils-ecriture-mcp.js';
+import { outilsSonsAdmin } from './outils-sons-admin.js';
 import { outilsSons, outilsSonsSysteme } from './outils-sons.js';
 import { outilsEcritureSysteme, outilsLectureSysteme, outilsPersonnalisation } from './outils-systeme.js';
 import { lectureSysteme } from '../droits.js';
@@ -50,7 +51,7 @@ const ASSISTANT: readonly Porte[] = ['assistant'];
 /** What the caller of `catalogueDe` may say beyond account and universe (AD-mcp-2). */
 export interface OptionsCatalogue {
   porte?: Porte;
-  niveau?: 'lecture' | 'ecriture';
+  niveau?: 'lecture' | 'ecriture' | 'administrateur';
   images?: AdaptateurChoisi;
   /**
    * The token's level on the universe's attached system (AD-mcp-sj-1): `null` or absent = no row, so no `systeme_*` tool
@@ -112,7 +113,9 @@ export function catalogueDe(
   // An image engine alone as 4th argument is the assistant's former form.
   const opts: OptionsCatalogue = 'generateur' in options ? { images: options } : options;
   const porte: Porte = opts.porte ?? 'assistant';
-  const niveau = opts.niveau ?? (porte === 'mcp' ? 'lecture' : 'ecriture');
+  const niveauDemande = opts.niveau ?? (porte === 'mcp' ? 'lecture' : 'ecriture');
+  // `administrateur` keeps every tool of `ecriture` and adds the three of the instance's sounds (AD-sons-mcp-1).
+  const niveau: 'lecture' | 'ecriture' = niveauDemande === 'lecture' ? 'lecture' : 'ecriture';
   const role = exigerRole(db, universId, compteId);
   const acteur: Acteur = { compteId };
   const resoudre = (ref: string | number): number => {
@@ -358,6 +361,7 @@ export function catalogueDe(
 
   // The sounds (AD-sons-mcp-1): reads for every role, writes for a GM at the `ecriture` level, on both doors.
   outils.push(...outilsSons(db, compteId, universId, { porte, niveau, role }));
+  if (porte === 'mcp' && niveauDemande === 'administrateur') outils.push(...outilsSonsAdmin(db, compteId));
 
   // The system's elements (AD-159): the system attached to the universe, the account's right on it and, for the MCP door,
   // the token's level on it — three facts read at each request. Closed over; never a parameter of a tool.
@@ -404,7 +408,7 @@ export function catalogueDe(
   return {
     role,
     porte,
-    niveau,
+    niveau: niveauDemande,
     outils: porte === 'mcp'
       ? offerts
       : offerts.map((o) => ({

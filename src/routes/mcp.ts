@@ -6,10 +6,12 @@ import { z } from 'zod';
 
 import { catalogueDe } from '../services/assistant/catalogue.js';
 import { OUTILS_ECRITURE_MCP } from '../services/assistant/outils-ecriture-mcp.js';
+import { OUTILS_SONS_ADMIN } from '../services/assistant/outils-sons-admin.js';
 import { OUTILS_SONS_ECRITURE, OUTILS_SONS_SYSTEME } from '../services/assistant/outils-sons.js';
 import type { Outil, Resultat } from '../services/assistant/types.js';
 import { resoudreUnivers } from '../services/cles.js';
 import { sousOrigine } from '../services/historique.js';
+import { estAdministrateurJeton } from '../services/comptes.js';
 import { niveauEffectif, niveauSysteme, universDuJeton, verifierJeton } from '../services/jetons.js';
 import { systemeRattache } from '../services/systemes.js';
 import { registerErreurs } from './erreurs.js';
@@ -25,7 +27,7 @@ interface AccesMcp {
   compteId: number;
   /** Absent on bare `/mcp`. */
   universId?: number;
-  niveau?: 'lecture' | 'ecriture';
+  niveau?: 'lecture' | 'ecriture' | 'administrateur';
   /** The token's level on the universe's attached system; `null` with no row (AD-mcp-sj-1). Re-read at each request. */
   systeme?: { niveau: 'lecture' | 'ecriture' } | null;
 }
@@ -99,6 +101,11 @@ function serveurDe(app: FastifyInstance, acces: AccesMcp): Server {
       const nom = requete.params.name;
       const ecriture = (OUTILS_ECRITURE_MCP as readonly string[]).includes(nom) || (OUTILS_SONS_ECRITURE as readonly string[]).includes(nom);
       const lectureSeule = () => versResultatMcp({ ok: false, erreur: 'Ce jeton est en lecture seule.', code: 'lecture_seule' });
+      if ((OUTILS_SONS_ADMIN as readonly string[]).includes(nom)) {
+        // The administrator's tools: the write guard first (`lecture_seule`), then the level, before any service.
+        if (acces.niveau === 'lecture') return lectureSeule();
+        return versResultatMcp({ ok: false, erreur: 'Ce niveau est réservé à l\'administrateur.', code: 'niveau_insuffisant' });
+      }
       if (OUTILS_SONS_SYSTEME.includes(nom)) {
         // A sound writer of the system: `lecture_seule` for a `lecture` token on the universe, `introuvable` for any other
         // token that does not list it (no row, a `lecture` row, not a GM of the system) — as AD-159 does not name the system.
@@ -152,8 +159,14 @@ export async function registerMcpRoutes(app: FastifyInstance) {
       }
       // Unknown, out of the token's reach, or no current role: the same 404 (AD-144).
       const univers = resoudreUnivers(app.db, cle);
-      const { niveau } = univers ? niveauEffectif(app.db, jeton, univers.id) : { niveau: 'aucun' as const };
-      if (!univers || niveau === 'aucun') return reply.code(404).send({ message: INTROUVABLE });
+      const effectif = univers ? niveauEffectif(app.db, jeton, univers.id) : { niveau: 'aucun' as const };
+      if (!univers || effectif.niveau === 'aucun') return reply.code(404).send({ message: INTROUVABLE });
+      // `administrateur` is `ecriture` everywhere else; here it keeps its name only while the account still is the admin,
+      // read at each request — otherwise it falls back to `ecriture` (AD-sons-admin-1).
+      const niveau = effectif.niveau === 'ecriture' && jeton.tous && jeton.niveauTous === 'administrateur'
+        && estAdministrateurJeton(app.db, jeton.compteId, app.horloge())
+        ? 'administrateur' as const
+        : effectif.niveau;
       // The system attached to this universe, read from the universe and never from the request; no row = `null`.
       const rattache = systemeRattache(app.db, univers.id);
       const sys = rattache ? niveauSysteme(app.db, jeton, rattache.id).niveau : 'aucun';

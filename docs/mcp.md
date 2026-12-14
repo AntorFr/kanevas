@@ -47,13 +47,18 @@ row in `jetons_systemes`, `systeme_deposer_son`, `systeme_remplacer_fichier_son`
 `systeme_retirer_son`, `systeme_placer_son`. `portee` (`univers` or `globale`) belongs to the two read tools only; a sound is cited by its
 key; the file is an `adresse` (http/https, fetched by the server, public addresses only) or `base64`, never a path of the host. A token of
 level `administrateur` (the instance admin's account) also gets `modifier_tags_sons` (`compter` first), `lister_sons_a_purger` and
-`purger_sons` (identifiers named, never « all »); the assistant has none of the three.
+`purger_sons` (identifiers named, never « all »); the assistant has none of the three. The door reads the level at each request: an
+`administrateur` token whose account is no longer the admin falls back to `ecriture` and loses the three at the next call. Called by name,
+they answer `lecture_seule` to a `lecture` token and `niveau_insuffisant` to an `ecriture` one, before any service.
 
 Parameters of the sound tools (every object is strict: an extra field such as `chemin` or `path` is `Paramètres invalides.`, nothing is read).
 The system is never one, nor a library id. A sound is cited by `son`, its key.
 - `chercher_sons` `mots?`, `type?` (`musique`, `fond`, `bruitage`), `tags?` (`{catégorie: [valeurs]}`), `ecoute?` (GM), `portee?` (`univers` by default, `globale`: the global library, GM), `curseur?`; 20 per page, `curseur: null` at the last.
 - `lire_son` `son`, `portee?`, `curseur?` (page of « Used in »): both parts, measures and `empreinte`, the fingerprint of the common part.
 - `lister_tags_sons`: the categories and their values with the count of sounds the caller reads.
+- `modifier_tags_sons` (`administrateur`) `action`: `compter` (`categorieId` or `valeurId`; answers `sons`, and `valeurs` for a category), `ajouter` (`nom`; with `categorieId` a value, without a category), `renommer` (`categorieId` or `valeurId`, `nom`), `retirer` (`categorieId` or `valeurId`, `compte`: the count `compter` gave, else `compte_change`). A removal erases the tag, never a sound.
+- `lister_sons_a_purger` (`administrateur`) `curseur?`: orphan sounds then unused files, 100 per page; each line has an `id` (`son:N`, `octets:N`).
+- `purger_sons` (`administrateur`) `ids`: 1 to 100 identifiers from the list; an empty list, `tout`, `*` or any other key is `invalide` and erases nothing. Answers `effaces`, `absents`, `echecs`.
 - `deposer_son` `nom`, `type`, one of `adresse` (http/https, fetched by the server: public addresses only, 3 redirects at most, 30 s, cut at the instance's file limit) or `base64` (refused before decoding when too long: `fichier_trop_lourd`), `cle?`, `commun?`, `bibliotheque?`.
 - `remplacer_fichier_son` `son`, `adresse` or `base64`, `empreinte`, `globale?` (a sound of the global library that no library the GM sees holds).
 - `importer_son` `son`, `visibilite?` (a sound seen in the global library; held already: `inchangee: true`).
@@ -104,6 +109,7 @@ A refusal is a tool error (`isError`) whose text carries the interface's words a
 | `invalide`, `champ: empreinte` | the fingerprint is missing or not a fingerprint (all five tools that require one) |
 | `section_geree` | the section is managed by a tool; only that tool writes it |
 | `lecture_seule` | a write tool called with a `lecture` token |
+| `niveau_insuffisant` | an administrator's sound tool called by name with an `ecriture` token |
 | `introuvable` | unknown or unreadable object, same words for both |
 | refusal of a service | « Vous ne pouvez pas modifier cette section. », GM-only tools for a player, `relation_existante`, `nature_incompatible`, `limite_relations`… |
 

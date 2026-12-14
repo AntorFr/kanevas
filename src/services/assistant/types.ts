@@ -78,6 +78,6 @@ export interface Catalogue {
   role: 'mj' | 'joueur';
   porte: Porte;
   /** What the door's token writes; the assistant's door is `ecriture` (its own tools check the role). */
-  niveau: 'lecture' | 'ecriture';
+  niveau: 'lecture' | 'ecriture' | 'administrateur';
   outils: Outil[];
 }
