@@ -304,15 +304,17 @@ export function FormulaireJeton({
               <p className="note-jeton">
                 {admin ? 'Tous les univers du compte couvre aussi ceux qu’il rejoindra plus tard.' : 'Tous mes univers couvre aussi ceux que vous rejoindrez plus tard.'}
               </p>
-              <ChoixSegmente
-                legende="Niveau"
-                options={offreAdmin ? [...NIVEAUX, NIVEAU_ADMIN] : NIVEAUX}
-                valeur={forme.niveauTous}
-                onChange={(v) => {
-                  setNiveauPerdu(false);
-                  setForme((f) => ({ ...f, niveauTous: v }));
-                }}
-              />
+              <div className="niveau-tous">
+                <ChoixSegmente
+                  legende="Niveau"
+                  options={offreAdmin ? [...NIVEAUX, NIVEAU_ADMIN] : NIVEAUX}
+                  valeur={forme.niveauTous}
+                  onChange={(v) => {
+                    setNiveauPerdu(false);
+                    setForme((f) => ({ ...f, niveauTous: v }));
+                  }}
+                />
+              </div>
               {forme.niveauTous === 'administrateur' && (
                 <p className="note-jeton">Écriture sur tout ce que vous lisez, plus les tags et la purge des sons. N’ouvre aucun univers que vous ne lisez pas.</p>
               )}
