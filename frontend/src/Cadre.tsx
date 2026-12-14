@@ -14,6 +14,7 @@ import { TELEPHONE, useMedia } from './cadre/media';
 import { saisieEnCours, useRaccourciRecherche } from './cadre/raccourci';
 import { declarationDe } from './registre';
 import { Bandeau } from './ui';
+import { BarreLecteur } from './ui/barre-lecteur';
 import './cadre.css';
 
 // The crumbs and the keyboard rules moved to `cadre/`; these names stay importable from the frame.
@@ -96,6 +97,7 @@ function CadreDocuments({ refUnivers, role }: { refUnivers: number | string; rol
         <main className="principal">
           <Outlet />
         </main>
+        <BarreLecteur />
       </div>
       <div id="pied-cadre" />
     </div>

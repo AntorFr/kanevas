@@ -104,12 +104,13 @@ test('P-43 : Antor ouvre le menu depuis une fiche, choisit « Cartes » et arriv
 test('B-158/B-159 : le MJ a toutes les lignes de son rôle, rien de grisé, pas d’« Administration »', opts, async () => {
   await sur(antor, FICHE);
   const l = await lignes(await ouvrirMenuUnivers(antor));
-  for (const attendu of ['Base de connaissance', 'Cartes', 'Médiathèque', 'Membres', 'Paramètres', 'Accès par API', 'Historique',
-    'Changer d’univers', 'Systèmes de jeu', 'Mes jetons d’API', 'Se déconnecter', 'Thème', 'Clair', 'Sombre', 'Système']) {
+  for (const attendu of ['Base de connaissance', 'Cartes', 'Médiathèque', 'Sons', 'Membres', 'Paramètres', 'Accès par API', 'Historique',
+    'Changer d’univers', 'Systèmes de jeu', 'Sonothèque', 'Mes jetons d’API', 'Se déconnecter', 'Thème', 'Clair', 'Sombre', 'Système']) {
     assert.ok(l.includes(attendu), `ligne « ${attendu} » dans ${JSON.stringify(l)}`);
   }
   assert.ok(!l.includes('Administration'), 'un MJ non administrateur ne voit pas « Administration »');
-  assert.ok(l.includes('Systèmes') && !l.includes('Pour l’instance'), 'seul « Systèmes de jeu » : le bloc s’intitule « Systèmes »');
+  // Antor is a GM: « Sonothèque » (kanevas-sons) joins « Systèmes de jeu », so the block is « Pour l’instance ».
+  assert.ok(l.includes('Pour l’instance') && !l.includes('Systèmes'), 'deux lignes d’instance : le bloc s’intitule « Pour l’instance »');
   assert.equal(await antor.getByRole('dialog', { name: /^Menu de l.univers$/ }).locator('[disabled], [aria-disabled="true"]').count(), 0, 'aucune ligne grisée');
 });
 
