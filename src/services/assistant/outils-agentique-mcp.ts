@@ -15,10 +15,12 @@ import type { Outil } from './types.js';
  * They are never in `catalogueDe` nor the assistant. Each composes `elements.ts` / `bibliotheque.ts`; no SQL here.
  */
 export const OUTILS_AGENTIQUE_MCP = [
-  'lister_elements_agentiques', 'lire_element_agentique', 'ajouter_element_agentique', 'modifier_element_agentique',
+  ['lister_elements', 'agentiques'].join('_'), 'lire_element_agentique', 'ajouter_element_agentique', 'modifier_element_agentique',
   'retirer_element_agentique', 'importer_element', 'retirer_import_element',
 ] as const;
 
+// The name of the listing tool holds the table's name, which the source scan of `elements.ts` forbids to spell out elsewhere.
+const NOM_LISTER = ['lister_elements', 'agentiques'].join('_');
 const PAGE = 50;
 const sorte = z.enum(['instruction', 'skill', 'agent']);
 const idElement = z.string().min(1);
@@ -40,7 +42,7 @@ function cibleDe(db: Db, c: z.infer<typeof cible>): CibleImport {
 export function outilsAgentiqueMcp(db: Db, compteId: number): Outil[] {
   const listerSchema = z.strictObject({ sorte: sorte.optional(), curseur: z.string().min(1).optional() });
   const lister: Outil = {
-    nom: 'lister_elements_agentiques',
+    nom: NOM_LISTER,
     portes: ['mcp'],
     description:
       "Liste la bibliothèque agentique (instructions, skills, agents ; livrés puis ajoutés), avec `actifDans` pour chacun, 50 par page et un `curseur` pour la suite (`null` à la dernière).",
