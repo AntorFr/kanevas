@@ -1,9 +1,9 @@
 import { PanelLeft, Search } from 'lucide-react';
-import type { Ref } from 'react';
+import { useEffect, useState, type Ref } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { adresseUnivers, refUniversDeLAdresse, universDeRef } from '../adresse-univers';
-import { deconnecter } from '../api';
+import { deconnecter, lire } from '../api';
 import { useMoi, useUnivers, useVue } from '../cadre-contexte';
 import { lignesMenu } from '../menu';
 import { useEntreesOutils } from '../outils/entrees';
@@ -14,6 +14,23 @@ import { Ariane } from './Ariane';
 import { BasculeMode } from './BasculeMode';
 import { MenuUnivers } from './MenuUnivers';
 import { adresseRecherche } from './raccourci';
+
+/** The universe the address names, read on its own (`GET /api/univers/:ref`); asked only when `ref` is given, none on an error or while loading. */
+function useUniversCourant(ref: string | null): { role: 'mj' | 'joueur'; nom: string } | undefined {
+  const [lu, setLu] = useState<{ ref: string; role: 'mj' | 'joueur'; nom: string } | null>(null);
+  useEffect(() => {
+    if (ref === null) return;
+    let actif = true;
+    lire<{ role: 'mj' | 'joueur'; nom: string }>(`/api/univers/${encodeURIComponent(ref)}`).then(
+      (u) => actif && setLu({ ref, role: u.role, nom: u.nom }),
+      () => actif && setLu(null),
+    );
+    return () => {
+      actif = false;
+    };
+  }, [ref]);
+  return ref !== null && lu?.ref === ref ? lu : undefined;
+}
 
 /**
  * The top bar of the documents frame (E-9 and its kin, docs/ecrans.md « The documents frame »): the tree button (phone, tree screens),
@@ -34,9 +51,11 @@ export function BarreHaute({ outil, arbre, arbreOuvert, onArbre, boutonArbre }: 
   const [theme, setTheme] = useTheme();
   const ref = refUniversDeLAdresse(pathname);
   const lu = univers.etat === 'ok' ? universDeRef(univers.valeur, ref) : undefined;
+  const courant = useUniversCourant(univers.etat === 'erreur' ? ref : null);
   const refUnivers: number | string = lu ? adresseUnivers(lu) : (ref ?? '');
   const idNum = lu?.id ?? (ref !== null && /^\d+$/.test(ref) ? Number(ref) : null);
-  const role = lu?.role;
+  // The list of the account's universes failed: the current universe's own read still gives the role (E-42, « le reste du menu marche »).
+  const role = lu?.role ?? courant?.role;
   // A GM in Player mode asks as a player: the menu shows what a player sees.
   const modeMenu = role === 'mj' && mode === 'joueur' ? 'joueur' : 'mj';
   const entrees = useEntreesOutils(idNum, modeMenu);
@@ -45,7 +64,7 @@ export function BarreHaute({ outil, arbre, arbreOuvert, onArbre, boutonArbre }: 
   const suffixe = modeMenu === 'joueur' ? '?mode=joueur' : '';
   const ligneOutil = outil === undefined ? undefined : [...blocs.gauche, ...blocs.droite].flatMap((b) => b.lignes).find((l) => l.cle === outil);
   const recherche = adresseRecherche(refUnivers, mode);
-  const nom = lu?.nom;
+  const nom = lu?.nom ?? courant?.nom;
 
   return (
     <header className="haute haute-doc">
