@@ -137,3 +137,61 @@ test('pied du cadre : vide il n’a aucune hauteur ; garni il s’affiche sous l
   await pied.evaluate((el: Any) => el.replaceChildren());
   assert.equal((await pied.evaluate((el: Any) => el.getBoundingClientRect().height)), 0, 'revidé : hauteur nulle');
 });
+
+// Barre haute des documents (réouverture verify) : « / » + icône + nom de l'outil, droite tenue sans fil d'Ariane, nom jusqu'à 200 px.
+const mesurerBarre = (p: Any) =>
+  p.evaluate(() => {
+    const barre = document.querySelector('.haute-doc')!;
+    const r = (s: string) => barre.querySelector(s)?.getBoundingClientRect().toJSON() ?? null;
+    const nom = barre.querySelector('.nom-outil') as HTMLElement | null;
+    return {
+      sep: barre.querySelector('.sep-outil')?.textContent ?? null,
+      icone: !!nom?.querySelector('svg'),
+      nom: r('.nom-outil'),
+      libelle: nom?.querySelector('.tronque') as HTMLElement | null ? { sw: (nom!.querySelector('.tronque') as HTMLElement).scrollWidth, cw: (nom!.querySelector('.tronque') as HTMLElement).clientWidth, texte: nom!.innerText } : null,
+      recherche: r('.recherche-haute'),
+      barre: barre.getBoundingClientRect().toJSON(),
+    };
+  });
+
+test('barre haute à 1440 px sur Cartes : « / », icône et nom de l’outil, Rechercher à droite, nom entier', opts, async () => {
+  await antor.setViewportSize({ width: 1440, height: 900 });
+  await antor.goto(`${racine(antor)}/cartes`);
+  await attendre(antor);
+  const m = await mesurerBarre(antor);
+  assert.equal(m.sep, '/');
+  assert.ok(m.icone, 'icône de l’outil');
+  assert.match(m.libelle.texte, /Cartes/);
+  assert.ok(m.libelle.sw <= m.libelle.cw, 'le nom n’est pas coupé');
+  assert.ok(m.recherche.left > m.nom.right + 100, `Rechercher repoussé à droite : nom ${m.nom.right}, recherche ${m.recherche.left}`);
+  assert.ok(m.barre.right - (m.recherche.right) < 400, 'Rechercher dans la moitié droite de la barre');
+});
+
+test('barre haute à 1440 px sur une fiche : « Base de connaissance » entier (200 px max), Rechercher à droite', opts, async () => {
+  await antor.setViewportSize({ width: 1440, height: 900 });
+  await antor.goto(fiche);
+  await attendre(antor);
+  const m = await mesurerBarre(antor);
+  assert.equal(m.sep, '/');
+  assert.ok(m.icone);
+  assert.match(m.libelle.texte, /Base de connaissance/);
+  assert.ok(m.libelle.sw <= m.libelle.cw, `nom coupé : ${JSON.stringify(m.libelle)}`);
+  assert.ok(m.nom.width <= 200.5, `nom ≤ 200 px : ${m.nom.width}`);
+  assert.ok(m.recherche.left > m.nom.right, 'Rechercher après le nom');
+});
+
+test('barre haute à 390 px : ni « / » ni espaceur, le nom de l’outil garde sa place', opts, async () => {
+  await antor.setViewportSize({ width: 390, height: 800 });
+  await antor.goto(`${racine(antor)}/cartes`);
+  await attendre(antor);
+  const vu = await antor.evaluate(() => ({
+    sep: getComputedStyle(document.querySelector('.haute-doc .sep-outil')!).display,
+    esp: getComputedStyle(document.querySelector('.haute-doc .espaceur-haute')!).display,
+    nom: document.querySelector('.haute-doc .nom-outil')!.getBoundingClientRect().width,
+    deborde: document.documentElement.scrollWidth > window.innerWidth,
+  }));
+  assert.equal(vu.sep, 'none');
+  assert.equal(vu.esp, 'none');
+  assert.ok(vu.nom > 0);
+  assert.equal(vu.deborde, false);
+});
