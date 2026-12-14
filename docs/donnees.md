@@ -1008,3 +1008,40 @@ One migration, the next number at the merge of its slice (AD-51), and **only** t
 **No table, no column, no migration.** The activity of E-40 reads `historique` (AD-147) on the system's hidden space (`univers_id` of the space, AD-151) for `origine IN ('import', 'mcp')` (a write by token; `objet` `fiche`, `section` or `entete`, never `relation`), 90 days at most (the purge of AD-147), the title of a section read from `sections` by `objet_cle` while it exists, the author being the account of the line (`historique.compte_id`, named as E-24 names it) and the token's name `jetons_api.nom` through `historique.jeton_id` (the line already carries it; `jetons_systemes` only scopes a token to systems and is not read; a revoked token's row stays, so its name stays). The existing `jeton` read of `historique.ts` (`SELECT_LIGNE`) does that join. No batch: `lots_import` belongs to a universe (`univers_id NOT NULL`), and an import into a system keeps leaving `lotId` null; the rule is stated, not changed. Rights: the read of the activity is for the GM of the system (`estMJDuSysteme`); everyone else gets `introuvable`.
 
 « Vos univers » (E-41) reads nothing new: `mesUnivers` of `GET /api/systemes/:sid` already lists the account's own roles in the attached universes (AD-84: a universe without a role of the account is never in it). « Paramètres » shows by `peutEcrire` (GM of the system) or a GM role in `mesUnivers` outside `?mode=joueur`; the responsible (`systemes_jeu.responsable_id`) is read and transferred where E-20 says, from this page.
+
+## `kanevas-factions` scope: the model (framing, 2026-12-15)
+
+### Conceptual
+- **Faction game** (« partie »): the factions of one galaxy map (`cartes`, tool `swn/galaxie`) of a universe. A universe has 0..n games; a map carries at most one.
+- **Turn**: a numbered round of a game (0 = the game's starting state), with an in-game date, optionally the session report sheet it follows, a status (`brouillon` / `joue` / `valide`), a **seed**, its **starting state** and, once played, its **end state**. A game has 1..n turns; at most one is not `valide`.
+- **Step**: one engine event of a turn (order, incomes, an action's step, a traveller's move), in sequence, with its dice (the recorded draws), struck through or not, and an optional GM annotation. A turn has 0..n steps.
+- **Proposal**: a leader's (or the GM's) proposed action for one faction in one turn, with its check results and its fate. A faction has 0..n proposals per turn (returns), at most one retained.
+- **Public text**: what the public saw of one faction in one turn; published with the turn.
+- **Correction**: a dated, reasoned retouch of a validated turn's consequences, applied to the next turn's starting state.
+- **Fact** (register): something some factions of the game know, with its source, who knows, who may, the betraying words, since which turn, its kind (`fait`, `route_privee`, `secret_ignore`), settled or doubtful.
+- **Faction** and **traveller** are **not tables**: they live in the state document (below), as Éneria's `etat.yaml` — the engine's own input. A faction links to a `faction` sheet by its id in that document.
+- Notebooks (« carnets ») are not an entity: a faction's notebook is the `intention` of its retained proposals, read back.
+
+### Logical
+- `swn_factions_parties(id, univers_id, carte_id, nom, cle, cree_le, cree_par)`: `univers_id` → `univers(id)` ON DELETE CASCADE; `carte_id` → `cartes(id)` ON DELETE RESTRICT (a map carrying a game is not deleted while the game exists — the tool's data deletion goes first), unique; `cle` unique per universe (import key, AD-146 shape).
+- `swn_factions_tours(id, partie_id, numero, date_jeu, apres_fiche_id, statut, graine, etat_depart, etat_fin, version, origine, publie_le, valide_le, valide_par, cree_le)`:
+  - `statut` ∈ `brouillon | joue | valide` (CHECK); unique `(partie_id, numero)`; a partial unique index allows one non-`valide` turn per game;
+  - `graine` 32 hex characters (128 bits) drawn at opening, NULL only for an imported turn (`origine = 'import'`, its dice are recorded per step); `origine` ∈ `jeu | import`;
+  - `etat_depart`, `etat_fin` JSON documents of the state schema (zod `EtatFactions`, version-tagged `v`), `etat_fin` NULL until `joue`; `apres_fiche_id` → `fiches(id)` ON DELETE SET NULL (a session report sheet);
+  - `version` moves at every write on the turn (optimistic check, `tour_modifie`).
+- `swn_factions_etapes(id, tour_id, rang, faction, nature, demande, lignes, jets, annulee, annotation, cree_le, cree_par)`: `rang` unique per turn; `faction` the faction's key in the state (NULL for order/incomes); `nature` the engine's event type; `demande` JSON (the action as decided), `lignes` JSON (the engine's journal lines), `jets` JSON array `[[faces, valeur], …]` in draw order; `annulee` 0/1; `annotation` text ≤ 2 000.
+- `swn_factions_propositions(id, tour_id, faction, contenu, verification, retours, sort, auteur, cree_le)`: `contenu` JSON of the leader's format (`action{type, etapes, recit}`, `pourquoi`, `justification`, `defense[]`, `objectif`, `intention`, `envisage`); `verification` JSON (`moteur: ok | message`, `fuites: [mots]`); `retours` 0..2; `sort` ∈ `proposee | renvoyee | retenue | modifiee | ecartee` (CHECK); `auteur` ∈ `chef | mj`.
+- `swn_factions_publics(id, tour_id, faction, texte, fuites, modifie_le)`: unique `(tour_id, faction)`; `texte` ≤ 5 000; `fuites` JSON (last check). Editable until the turn's `publie_le` is set.
+- `swn_factions_corrections(id, tour_id, motif, retouche, cree_le, cree_par, appliquee_tour_id)`: `tour_id` a `valide` turn; `motif` 1..500, required; `retouche` JSON (Éneria's retouch vocabulary: `pv`, `retirer`, `deplacer`, `dissimuler`, `reveler`, `tresor`, `pv_faction`, `base_pv`, `base_retirer`, `ajouter`); `appliquee_tour_id` the turn whose starting state took it.
+- `swn_factions_faits(id, partie_id, nature, texte, source, qui, doute, indices, valide, depuis_tour, supprime_le, cree_le, modifie_le)`: `nature` ∈ `fait | route_privee | secret_ignore`; `qui`, `doute` JSON arrays of faction keys (`public` is a key: the public's knowledge); `indices` JSON array of strings, `a+b` meaning both words; `valide` 0/1 (0 = a doubt for the GM); `supprime_le` set instead of deleting (a validated fact is never removed silently).
+- **Managed section.** Each linked faction sheet receives, at the first publication, the section « Chronique des factions » `gere_par = 'swn/factions/chronique'`, readable by players (`joueurs_lisent`), written only through `poserSectionGeree` (AD-127/128).
+
+### Rules
+1. Only `src/services/swn/factions/ecriture.ts` writes `swn_factions_*` (source-scan test, as `ecriture-systeme.ts`); only `services/outils-donnees.ts` deletes them (D-1).
+2. A `valide` turn and its steps, proposals and public texts **after publication** are never written; the service refuses `tour_valide` (`refuse`), and a trigger `BEFORE UPDATE/DELETE` on `swn_factions_etapes` of a validated turn aborts (belt and braces: the freeze is a promise).
+3. Dice exist only in `swn_factions_etapes.jets`; they are written once, at the step's insertion, by the server's draw (AD-factions-3).
+4. Every read is GM-only (outside player mode), except: the published public texts through the managed section (its own visibility), and the map layer's public view (AD-factions-11).
+5. A dossier is computed, never stored (AD-factions-6).
+
+### Physical
+One migration per slice that needs one, the next number at its merge (AD-51); the first creates `swn_factions_parties`, `_tours`, `_etapes` (with the freeze trigger); later ones add `_propositions`, `_publics`, `_corrections`, `_faits`. No column is added to an existing table.
