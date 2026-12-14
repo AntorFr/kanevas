@@ -6,7 +6,7 @@ import { useCharge } from '../cadre-contexte';
 import type { Ecran } from '../registre';
 import { BoiteDialogue, Bouton, ChargementListe, ErreurChargement, LigneJeton, ListeJetons, Pastille, useToasts } from '../ui';
 import { FormulaireJeton } from './jetons/formulaire';
-import { MOT_NIVEAU, libelleOutils, metaJeton, type JetonVue, type OutilOffrable, type SystemeChoix, type UniversChoix } from './jetons/format';
+import { MOT_NIVEAU, libelleOutils, motNiveauTous, metaJeton, type JetonVue, type OutilOffrable, type SystemeChoix, type UniversChoix } from './jetons/format';
 import { AccesSystemes } from './jetons/systemes';
 import './ecrans.css';
 import './liste.css';
@@ -33,7 +33,7 @@ function AccesLigne({ j, univers, outils }: { j: JetonVue; univers: UniversChoix
   if (j.tous) {
     return (
       <>
-        <strong>Tous mes univers</strong> — {MOT_NIVEAU[j.niveauTous ?? 'lecture']}
+        <strong>Tous mes univers</strong> — {motNiveauTous(j)}
         {morceaux.length > 0 && <> · {avec(morceaux)}</>}
         {fin}
       </>
