@@ -1,4 +1,4 @@
-// ecrans: acces-api, systeme
+// ecrans: acces-api, systeme, systeme-parametres
 // Revérification of kanevas-outils-catalogue, written from docs/ecrans.md (E-20 « Voir les éléments », E-18 « Portée »),
 // not from the code. Expected strings are literals. Screenshots: /tmp/cap-catalogue-libelles (not committed).
 import assert from 'node:assert/strict';
@@ -25,7 +25,7 @@ describe('E-20 résumé des éléments et E-18 choix d’outil: libellés', { sk
       data: { catalogue: 'essai/g', version: 'v-libelles', coques: [{ cle: 'cargo', nom: 'Cargo', masse: 20, cout: 80 }, { cle: 'corvette', nom: 'Corvette', masse: 12, cout: 100 }], armes: [] },
     });
     assert.equal(r.status(), 200);
-    await page.goto(`/systemes/${S}?type=outils`);
+    await page.goto(`/systemes/${S}/parametres`);
     const carte = page.getByRole('region', { name: 'Essai G' });
     await carte.getByRole('button', { name: 'Voir les éléments' }).click();
     const panneau = page.getByRole('region', { name: /^Éléments/ });

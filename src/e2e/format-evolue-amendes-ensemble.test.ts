@@ -71,15 +71,17 @@ describe('B-80 (critère amendé) : masse libre exacte d’une coque de masse 7,
       const m = await monde();
       const cree = await m.api('antor', 'POST', `${m.V}/conceptions`, { ficheId: m.aube, coque: 'coque-sept' });
       assert.equal(cree.status, 201, cree.texte);
-      const lire = async () => {
+      const lire = async (valeur: string) => {
         const { ctx, page } = await connecte(browser, m.base, 'Antor');
         await page.setViewportSize({ width: largeur, height: 900 });
         await page.goto(`/univers/${m.E}/outils/swn/vaisseaux`);
         await page.getByRole('link', { name: 'Aube de Sel' }).click();
         await page.getByText('Résultats', { exact: false }).first().waitFor();
+        // The results block shows the previous value until the calculation answers: wait for the expected one.
+        await page.waitForFunction((v: string) => new RegExp(`Masse libre\\s*${v}(?![\\d,.])`).test(document.body.innerText.replace(/[  ]/g, ' ')), valeur);
         return { ctx, page };
       };
-      let { ctx, page } = await lire();
+      let { ctx, page } = await lire('7');
       let t = await txt(page);
       assert.match(t, /Masse libre\s*7(?![\d,.])/, 'masse entière : « 7 » sans virgule');
       assert.ok(!/7[,.]0/.test(t), 'jamais « 7,0 »');
@@ -87,7 +89,7 @@ describe('B-80 (critère amendé) : masse libre exacte d’une coque de masse 7,
       await ctx.close();
       const ok = await m.api('antor', 'PUT', `${m.V}/conceptions/${m.aube}`, { coque: 'coque-sept', choix: [{ nature: 'amenagements', cle: CLE, quantite: 3 }], version: cree.json.version });
       assert.equal(ok.status, 200, ok.texte);
-      ({ ctx, page } = await lire());
+      ({ ctx, page } = await lire('5,5'));
       t = await txt(page);
       assert.match(t, /Masse libre\s*5,5(?![\d])/, 'masse libre exacte « 5,5 »');
       assert.ok(!/5\.5/.test(t), 'aucun point décimal');

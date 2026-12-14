@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 import { ErreurApi, appeler, useConnexionPerdue } from './api';
 import type { Role } from './types';
-import { Avatar, Bouton, BoiteDialogue, Champ, useToasts } from './ui';
+import { Avatar, Bouton, BoiteDialogue, Champ, ChampCompte, useToasts } from './ui';
 import './ecrans/ecrans.css';
 
 export interface Membre {
@@ -35,6 +35,8 @@ export function ListeMembres({
   note,
   entetes,
   formulaireApres,
+  urlSuggestions,
+  saisie,
 }: {
   base: string;
   nomUnivers: string;
@@ -45,11 +47,16 @@ export function ListeMembres({
   entetes?: boolean;
   /** E-5 order: the list first, then the add form (with its note and failure message). E-4 keeps the form on top. */
   formulaireApres?: boolean;
+  /** The route that proposes accounts (E-4 and E-5); without it the identifier field is the plain one. */
+  urlSuggestions?: string;
+  /** The typed identifier held by the caller, so it survives the list being remounted (E-5 changing universe). */
+  saisie?: [string, (v: string) => void];
 }) {
   const perdue = useConnexionPerdue();
   const { toast } = useToasts();
   const [liste, setListe] = useState<Membre[]>(membres);
-  const [identifiant, setIdentifiant] = useState('');
+  const [saisieLocale, setSaisieLocale] = useState('');
+  const [identifiant, setIdentifiant] = saisie ?? [saisieLocale, setSaisieLocale];
   const [roleAjout, setRoleAjout] = useState<Role>('joueur');
   const [echec, setEchec] = useState<string>();
   const [enCours, setEnCours] = useState<string>();
@@ -116,11 +123,12 @@ export function ListeMembres({
   const ajout = (
     <>
       <form className="formulaire-ligne" onSubmit={ajouter} noValidate aria-label="Ajouter un membre">
-        <Champ
+        <ChampCompte
           etiquette="Identifiant du compte"
           placeholder="Identifiant du compte"
           value={identifiant}
-          onChange={(e: { target: { value: string } }) => setIdentifiant(e.target.value)}
+          onChange={setIdentifiant}
+          urlSuggestions={urlSuggestions}
         />
         <Champ
           etiquette="Rôle"

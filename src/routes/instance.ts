@@ -28,6 +28,7 @@ import {
   retirerElement,
   retirerImport,
 } from '../services/assistant/elements.js';
+import { suggererComptes } from '../services/comptes.js';
 import { corpsAjout, corpsRole, idDeChemin } from './univers.js';
 
 const SORTE = z.enum(['instruction', 'skill', 'agent']);
@@ -179,6 +180,17 @@ export function registerInstanceRoutes(app: FastifyInstance) {
     ),
   );
 
+  app.get('/api/instance/univers/:id/comptes', async (request) => {
+    const q = (request.query as { q?: unknown }).q;
+    const comptes = suggererComptes(
+      app.db,
+      acteur(request),
+      { instance: idDeChemin((request.params as { id: string }).id) },
+      typeof q === 'string' ? q : '',
+    );
+    return { comptes };
+  });
+
   app.post('/api/instance/univers/:id/membres', async (request, reply) => {
     const id = idDeChemin((request.params as { id: string }).id);
     const { username, role } = corpsAjout(request);
@@ -209,6 +221,17 @@ export function registerInstanceRoutes(app: FastifyInstance) {
   app.get('/api/instance/systemes/:sid/membres', async (request) =>
     listerMJSysteme(app.db, acteur(request), idDeChemin((request.params as { sid: string }).sid)),
   );
+
+  app.get('/api/instance/systemes/:sid/comptes', async (request) => {
+    const q = (request.query as { q?: unknown }).q;
+    const comptes = suggererComptes(
+      app.db,
+      acteur(request),
+      { systeme: idDeChemin((request.params as { sid: string }).sid) },
+      typeof q === 'string' ? q : '',
+    );
+    return { comptes };
+  });
 
   app.post('/api/instance/systemes/:sid/membres', async (request, reply) => {
     const sid = idDeChemin((request.params as { sid: string }).sid);
