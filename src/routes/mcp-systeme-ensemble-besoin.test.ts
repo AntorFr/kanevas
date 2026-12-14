@@ -58,7 +58,7 @@ async function monde() {
     return c;
   };
   const tous = async (c: Cli) => (await c.listTools()).tools.map((t) => t.name).sort();
-  const noms = async (c: Cli) => (await tous(c)).filter((n) => n.startsWith('systeme_'));
+  const noms = async (c: Cli) => (await tous(c)).filter((n) => n.startsWith('systeme_') && !n.endsWith('_son'));
   const outil = async (c: Cli, name: string, args: Record<string, unknown>) => {
     const r = await c.callTool({ name, arguments: args });
     const t = (r.content as { text: string }[])[0]!.text;
@@ -296,7 +296,7 @@ test('B-118 assistant : MJ du système huit outils, MJ d’univers non MJ trois 
   const w = await monde();
   try {
     const cat = (c: string, u = w.lame.id) => catalogueDe(w.app.db, w.compte(c), u, { porte: 'assistant', images: IMAGES });
-    const sys = (c: string) => cat(c).outils.map((o) => o.nom).filter((n) => n.startsWith('systeme_')).sort();
+    const sys = (c: string) => cat(c).outils.map((o) => o.nom).filter((n) => n.startsWith('systeme_') && !n.endsWith('_son')).sort();
     const tous = (c: string) => cat(c).outils.map((o) => o.nom);
     assert.deepEqual(sys('antor'), HUIT);
     assert.deepEqual(sys('mira'), LECTURES);

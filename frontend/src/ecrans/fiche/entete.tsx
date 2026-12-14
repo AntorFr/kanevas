@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Ellipsis, Undo2, FolderInput, History, Info, ImageOff, ImagePlus, ImageUp, Lock, Tags, Trash2, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { AudioLines, ArrowRightLeft, Ellipsis, Undo2, FolderInput, History, Info, ImageOff, ImagePlus, ImageUp, Lock, Tags, Trash2, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -280,6 +280,12 @@ export function EnteteFiche({ universId, fiche, gestion, modeJoueur, badge, Icon
               </span>
             )}
             {gestion && mjSeul.badge}
+            {gestion && (
+              <Link className="bouton neutre petit" to={`/univers/${universId}/fiches/${fiche.id}/table`}>
+                <AudioLines size={14} strokeWidth={1.75} aria-hidden="true" />
+                Table
+              </Link>
+            )}
             {/* « ⋯ » (E-9): « Changer le type… » (not for a report) and, for an imported sheet, its origin. */}
             {gestion && (
 

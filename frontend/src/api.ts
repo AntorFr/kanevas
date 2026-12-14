@@ -153,6 +153,7 @@ export function envoyerFichier<T>(
           xhr.status,
           typeof json.message === 'string' ? json.message : 'Erreur.',
           typeof json.code === 'string' ? json.code : undefined,
+          json,
         ),
       );
     };

@@ -17,6 +17,18 @@ import './reglages.css';
 
 const PLUS_DROIT = 'Vous ne pouvez plus modifier ce système.';
 
+/** The three callbacks `BlocsParametres` gives the types block, without React: a saved switch reads the system again. */
+export function rappelsTypes(recharger: () => void, setPlusDroit: (v: boolean) => void, setSurcharge: (f: (s: Record<string, boolean>) => Record<string, boolean>) => void) {
+  return {
+    onChange: (t: string, active: boolean) => setSurcharge((s) => ({ ...s, [t]: active })),
+    onEnregistre: recharger,
+    onDroitPerdu: () => {
+      setPlusDroit(true);
+      recharger();
+    },
+  };
+}
+
 /** The blocks « Types de fiche » and « Outils » of a system; a change of types read again so the bar follows. */
 export function BlocsParametres({ systeme, mode, recharger }: { systeme: SystemeComplet; mode: string | null; recharger: () => void }) {
   const [surcharge, setSurcharge] = useState<Record<string, boolean>>({});
@@ -43,12 +55,7 @@ export function BlocsParametres({ systeme, mode, recharger }: { systeme: Systeme
         actifs={types}
         nbUnivers={systeme.nbUnivers}
         peutEcrire={systeme.peutEcrire}
-        onChange={(t, active) => setSurcharge((s) => ({ ...s, [t]: active }))}
-        onEnregistre={recharger}
-        onDroitPerdu={() => {
-          setPlusDroit(true);
-          recharger();
-        }}
+        {...rappelsTypes(recharger, setPlusDroit, setSurcharge)}
       />
       </div>
       {peutLireOutils(systeme, mode) && (
