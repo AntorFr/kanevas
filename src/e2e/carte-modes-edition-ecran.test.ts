@@ -112,6 +112,7 @@ describe('AD-modes-4 : les écritures de la carte n’existent qu’en « Créer
     }
     await segment(mj.page, 'Créer / modifier').click();
     for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone']) await mj.page.getByRole('button', { name: n }).waitFor();
+    for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone']) assert.match(await mj.page.getByRole('button', { name: n }).getAttribute('class') ?? '', /\bmj\b/, `${n} : variante mj (charte, écritures du mode)`);
     await mj.page.screenshot({ path: `${SHOTS}/galaxie-edition.png` });
     assert.equal(mj.ecritures.length, 0, 'changer de mode n’écrit rien');
     await mj.ctx.close();
