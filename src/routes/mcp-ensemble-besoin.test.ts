@@ -21,8 +21,8 @@ const { creerUnivers } = await import('../services/univers.js');
 
 const LECTURE = { tous: true, niveauTous: 'lecture' };
 const ECRITURE = { tous: true, niveauTous: 'ecriture' };
-const LECTURE_SEULE = ['chercher', 'chercher_texte', 'lire_fiche', 'lire_section', 'mentions'];
-const ECRITURE_OUTILS = ['creer_fiche', 'modifier_entete', 'ecrire_section', 'supprimer_section', 'relier', 'modifier_relation', 'retirer_relation'];
+const LECTURE_SEULE = ['chercher', 'chercher_sons', 'chercher_texte', 'lire_fiche', 'lire_section', 'lire_son', 'lister_tags_sons', 'mentions'];
+const ECRITURE_OUTILS = ['creer_fiche', 'modifier_entete', 'ecrire_section', 'supprimer_section', 'relier', 'modifier_relation', 'retirer_relation', 'deposer_son', 'remplacer_fichier_son', 'importer_son', 'modifier_son', 'retirer_son', 'placer_son'];
 
 async function monter() {
   const app = await buildApp();
@@ -64,7 +64,7 @@ test('B-97 jeton lecture de la joueuse : cinq outils de lecture, ni écriture, n
   const m = await monter();
   try {
     const c = await m.client(`/mcp/${m.cle}`, m.jeton('lea').valeur);
-    assert.deepEqual(await noms(c), ['chercher', 'chercher_texte', 'lire_fiche', 'lire_section', 'mentions']);
+    assert.deepEqual(await noms(c), ['chercher', 'chercher_sons', 'chercher_texte', 'lire_fiche', 'lire_section', 'lire_son', 'lister_tags_sons', 'mentions']);
     await c.close();
   } finally { await m.app.close(); }
 });
@@ -343,6 +343,20 @@ test('B-97 un jeton lecture ne peut pas écrire en appelant l’outil par son no
     const cr = await m.appel(c, 'creer_fiche', { type: 'lieu', titre: 'Pirate' });
     assert.equal(cr.erreur, true);
     assert.equal((m.app.db.prepare("SELECT COUNT(*) n FROM fiches WHERE titre = 'Pirate'").get() as { n: number }).n, 0);
+    await c.close();
+  } finally { await m.app.close(); }
+});
+
+test('sons : un jeton lecture appelle chaque outil d’écriture de sons par son nom : lecture_seule, aucun son écrit', async () => {
+  const m = await monter();
+  try {
+    const c = await m.client(`/mcp/${m.cle}`, m.jeton('antor', LECTURE).valeur);
+    for (const nom of ['deposer_son', 'remplacer_fichier_son', 'importer_son', 'modifier_son', 'retirer_son', 'placer_son']) {
+      const r = await m.appel(c, nom, { son: 'x', nom: 'X', type: 'fond', base64: 'SUQz' });
+      assert.equal(r.erreur, true, nom);
+      assert.match(r.texte, /lecture_seule/, nom);
+    }
+    assert.equal((m.app.db.prepare('SELECT COUNT(*) n FROM sons').get() as { n: number }).n, 0);
     await c.close();
   } finally { await m.app.close(); }
 });

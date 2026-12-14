@@ -62,7 +62,7 @@ export function BarreHaute({ outil, arbre, arbreOuvert, onArbre, boutonArbre }: 
   const modeMenu = role === 'mj' && mode === 'joueur' ? 'joueur' : 'mj';
   const entrees = useEntreesOutils(idNum, modeMenu);
   const groupes = moi.etat === 'ok' ? moi.valeur.groups : [];
-  const blocs = lignesMenu({ ref: refUnivers, role, mode: modeMenu, groupes, entrees, enregistre: (u) => ecranEnregistre(u), client: outilClient });
+  const blocs = lignesMenu({ ref: refUnivers, role, mode: modeMenu, groupes, mjQuelquePart: moi.etat === 'ok' && moi.valeur.mjQuelquePart === true, entrees, enregistre: (u) => ecranEnregistre(u), client: outilClient });
   const suffixe = modeMenu === 'joueur' ? '?mode=joueur' : '';
   const ligneOutil = outil === undefined ? undefined : [...blocs.gauche, ...blocs.droite].flatMap((b) => b.lignes).find((l) => l.cle === outil);
   const recherche = adresseRecherche(refUnivers, mode);

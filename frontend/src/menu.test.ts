@@ -36,7 +36,7 @@ test('MJ : blocs et ordre, gauche puis droite, outils du serveur dans l’ordre 
   assert.deepEqual(libelles({}), {
     gauche: [['Outils de l’univers', ['Base de connaissance', 'Cartes', 'Concepteur de vaisseaux']], ['Autres outils du système', ['Autre du système']]],
     droite: [
-      ['Pour l’univers', ['Médiathèque', "Bibliothèque d'images", 'Membres', 'Paramètres', 'Accès par API', 'Historique']],
+      ['Pour l’univers', ['Médiathèque', "Bibliothèque d'images", 'Sons', 'Membres', 'Paramètres', 'Accès par API', 'Historique']],
       ['Systèmes', ['Systèmes de jeu']],
     ],
   });
@@ -44,7 +44,7 @@ test('MJ : blocs et ordre, gauche puis droite, outils du serveur dans l’ordre 
 
 test('joueur : ni Membres, ni Paramètres, ni Accès par API, ni Historique', () => {
   const l = libelles({ role: 'joueur' });
-  assert.deepEqual(l.droite[0], ['Pour l’univers', ['Médiathèque', "Bibliothèque d'images"]]);
+  assert.deepEqual(l.droite[0], ['Pour l’univers', ['Médiathèque', "Bibliothèque d'images", 'Sons']]);
   const tout = plat({ role: 'joueur' }).map((x) => x.libelle);
   for (const k of ['Membres', 'Paramètres', 'Accès par API', 'Historique']) assert.ok(!tout.includes(k), k);
 });

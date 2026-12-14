@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Library,
   Map as Carte,
+  Music,
   Search,
   NotebookPen,
   Settings2,
@@ -40,6 +41,8 @@ export interface Item {
   garderMode?: boolean;
   /** Hidden while the GM is in player mode (E-24: the history is the GM's, not the player's view). */
   horsModeJoueur?: boolean;
+  /** Only an account that is a GM somewhere sees it (`GET /api/moi` `mjQuelquePart`): the global sound library. */
+  mjQuelquePart?: boolean;
   /** A type entry of a system's bar: the key of the type, so a sheet of that type keeps it current. */
   typeCle?: string;
 }
@@ -76,11 +79,13 @@ export const LIGNES_UNIVERS: Ligne[] = [
     phrase: 'Les cartes de l’univers : galaxie, battle maps, cartes illustrées', chemin: (id) => `/univers/${id}/cartes`,
   },
   { cle: 'mediatheque', bloc: 'univers', libelle: 'Médiathèque', icone: Images, chemin: (id) => `/univers/${id}/mediatheque` },
+  { cle: 'sons', bloc: 'univers', libelle: 'Sons', icone: Music, garderMode: true, chemin: (id) => `/univers/${id}/sons` },
   { cle: 'membres', bloc: 'univers', libelle: 'Membres', icone: ContactRound, role: 'mj', chemin: (id) => `/univers/${id}/membres` },
   { cle: 'parametres', bloc: 'univers', libelle: 'Paramètres', icone: Settings2, role: 'mj', chemin: (id) => `/univers/${id}/parametres` },
   { cle: 'acces-api', bloc: 'univers', libelle: 'Accès par API', icone: KeyRound, role: 'mj', chemin: (id) => `/univers/${id}/acces-api` },
   { cle: 'historique', bloc: 'univers', libelle: 'Historique', icone: History, role: 'mj', horsModeJoueur: true, chemin: (id) => `/univers/${id}/historique` },
   { cle: 'systemes', bloc: 'instance', libelle: 'Systèmes de jeu', icone: Dices, chemin: () => '/systemes' },
+  { cle: 'sonotheque', bloc: 'instance', libelle: 'Sonothèque', icone: Music, mjQuelquePart: true, chemin: () => '/sons' },
   { cle: 'administration', bloc: 'instance', libelle: 'Administration', icone: ShieldCheck, groupe: GROUPE_ADMIN, chemin: () => '/administration' },
 ];
 
@@ -113,6 +118,7 @@ export const LOGO = '/favicon.svg';
 export const LIGNES_HORS_UNIVERS: Ligne[] = [
   { cle: 'mes-univers', bloc: 'hors-univers', libelle: 'Mes univers', icone: Library, chemin: () => '/' },
   { cle: 'systemes', bloc: 'hors-univers', libelle: 'Systèmes de jeu', icone: Dices, chemin: () => '/systemes' },
+  { cle: 'sonotheque', bloc: 'hors-univers', libelle: 'Sonothèque', icone: Music, mjQuelquePart: true, chemin: () => '/sons' },
   { cle: 'administration', bloc: 'hors-univers', libelle: 'Administration', icone: ShieldCheck, section: 'Instance', groupe: GROUPE_ADMIN, chemin: () => '/administration' },
 ];
 
@@ -130,6 +136,8 @@ export interface EntreesMenu {
   mode: 'mj' | 'joueur';
   /** `GET /api/moi` groups. */
   groupes: string[];
+  /** `GET /api/moi` `mjQuelquePart`: the account is a GM of some universe. */
+  mjQuelquePart?: boolean;
   /** The server's tool entries, as asked for the mode (a GM in Player mode asks with `?mode=joueur`). */
   entrees: EntreeOutil[];
   /** True when a registered screen answers the address. */
@@ -159,10 +167,10 @@ function ligneDOutil(e: EntreeOutil, bloc: BlocLigne, client: ReturnType<Entrees
  * The blocks of the universe menu, left column then right (E-42, AD-menu-3): pure, every line filtered by today's conditions
  * (role, Player mode, group, registered screen). A block with no line is absent. Right-column lines carry no sentence.
  */
-export function lignesMenu({ ref, role, mode, groupes, entrees, enregistre, client }: EntreesMenu): { gauche: BlocMenu[]; droite: BlocMenu[] } {
+export function lignesMenu({ ref, role, mode, groupes, mjQuelquePart, entrees, enregistre, client }: EntreesMenu): { gauche: BlocMenu[]; droite: BlocMenu[] } {
   if (role === undefined) return { gauche: [], droite: [] };
   const visible = (l: Ligne) =>
-    enregistre(l.chemin(ref)) && (!l.groupe || groupes.includes(l.groupe)) && (!l.role || l.role === role) && !(l.horsModeJoueur && mode === 'joueur');
+    enregistre(l.chemin(ref)) && (!l.groupe || groupes.includes(l.groupe)) && (!l.mjQuelquePart || mjQuelquePart === true) && (!l.role || l.role === role) && !(l.horsModeJoueur && mode === 'joueur');
   const fixes = (bloc: BlocLigne) => LIGNES_UNIVERS.filter((l) => l.bloc === bloc && visible(l));
   const outils = (groupe: EntreeOutil['groupe'], bloc: BlocLigne) =>
     entrees.filter((e) => e.groupe === groupe).flatMap((e) => ligneDOutil(e, bloc, client(e.cle)) ?? []).filter(visible);
@@ -202,6 +210,8 @@ export const ITEMS_SYSTEME: Item[] = [
 /** The fixed entries at the head of a system's bar, outside any titled group. */
 export const ITEMS_SYSTEME_FIXES: Item[] = [
   { libelle: 'Vos univers', icone: LayoutGrid, role: 'rattache', garderMode: true, chemin: (sid) => `/systemes/${sid}/univers` },
+  // The system's library of sounds (AD-sons-9): the GM of the system only, whatever the player mode of an attached universe.
+  { libelle: 'Sons', icone: Music, role: 'mj-systeme', garderMode: true, chemin: (sid) => `/systemes/${sid}/sons` },
 ];
 
 /**

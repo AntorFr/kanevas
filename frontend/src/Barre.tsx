@@ -180,7 +180,7 @@ function Contenu() {
   const groupes = moi.etat === 'ok' ? moi.valeur.groups : [];
   const visible = (i: Item, chemin: string) => ecranEnregistre(chemin, undefined) && (!i.groupe || groupes.includes(i.groupe));
   const [accueil, systemes, ...autres] = LIGNES_HORS_UNIVERS;
-  const horsUnivers = autres.filter((i) => visible(i, i.chemin(0)));
+  const horsUnivers = autres.filter((i) => visible(i, i.chemin(0)) && (!i.mjQuelquePart || (moi.etat === 'ok' && moi.valeur.mjQuelquePart === true)));
 
   // True while the nav has more entries below the visible part (drawer on a short phone): shows a « more below » cue.
   const nav = useRef<HTMLElement>(null);
