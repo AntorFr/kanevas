@@ -66,7 +66,7 @@ describe('B-117 migration : les lignes rattachées à un système survivent à l
     const dir = mkdtempSync(join(tmpdir(), 'kanevas-montee-verif-'));
     tmp.push(dir);
     for (const f of fichiers) {
-      if (f !== fichiers[fichiers.length - 1]) cpSync(join(racine, f), join(dir, 'avant', f));
+      if (f !== '0060-swn-systemes-rendu.sql') cpSync(join(racine, f), join(dir, 'avant', f));
       cpSync(join(racine, f), join(dir, 'tout', f));
     }
     const db: Database.Database = openDb(join(dir, 'k.db'));
