@@ -64,7 +64,7 @@ export interface PropsCarte {
   onVide: (vide: boolean) => void;
   /** Bumped after each write: the blocks kept so far are dropped and asked again. */
   rev?: number;
-  /** Which zones are drawn (`?zones=`): the default ones, all, none; the chosen zone stays in every case. */
+  /** Which zones are drawn (the browser's memory): the default ones, all, none; the chosen zone stays in every case. */
   zones?: ChoixZones;
   /** « Noms » (AD-modes-2): the names of the systems and of the drawn stars; the names of the zones stay. */
   noms?: boolean;
