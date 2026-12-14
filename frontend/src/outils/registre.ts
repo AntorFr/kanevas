@@ -12,8 +12,10 @@ import type { PropsOutil, PropsSection } from './types';
  */
 export interface OutilClient {
   icone: LucideIcon;
-  /** The tool is reached from its own list (E-10 « Cartes »), never from the « Outils » section of the bar. */
-  horsBarre?: boolean;
+  /** The frame of the tool's screens (AD-menu-2; default `documents`). */
+  nature?: 'documents';
+  /** The tool is reached from the menu line of that name (`cartes`), never from a line of its own. */
+  ligne?: string;
   /**
    * Asked together with the description, before `charger`: a refusal (404, 403) stops the page and the
    * tool's code is never requested. Only for tools whose address carries a target.
@@ -27,7 +29,7 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
   'essai/b': { icone: BookOpen, charger: () => import('./essai/b') },
   'swn/galaxie': {
     icone: Carte,
-    horsBarre: true,
+    ligne: 'cartes',
     // The address of a system's inside (`…/:cible/interieur/:q/:r`, E-23) is read through its own route: the read is the check.
     verifier: (universId, cible, suffixe) => {
       const base = `/api/univers/${universId}/outils/swn/galaxie/galaxies/${encodeURIComponent(cible ?? '')}`;
@@ -54,7 +56,7 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
   // hidden map all end on « Page introuvable. » (the 403 of Player mode included).
   'battlemap/cartes': {
     icone: Carte,
-    horsBarre: true,
+    ligne: 'cartes',
     verifier: async (universId, cible, suffixe) => {
       try {
         const carte = await lire<{ peutEcrire: boolean }>(`/api/univers/${universId}/outils/battlemap/cartes/${encodeURIComponent(cible ?? '')}${suffixe}`);

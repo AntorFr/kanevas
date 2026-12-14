@@ -4,7 +4,7 @@
 // Panne visée : « Retirer » invisible garde sa largeur après la pastille (≈89 px de vide) ; blocs MJ à cadre ouvert (dégradé, filet 2 px).
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { type Any, allerMembres, ajouterMembre, attendre, attendreTransitions, connecte, creerUnivers, launch, skipBrowser, startServer } from './harnais.test.js';
+import { type Any, allerMembres, allerMenu, ajouterMembre, attendre, attendreTransitions, connecte, creerUnivers, launch, skipBrowser, startServer } from './harnais.test.js';
 
 const opts = { skip: skipBrowser, timeout: 120000 };
 let srv: Awaited<ReturnType<typeof startServer>>;
@@ -53,7 +53,7 @@ test('E-4 : les pastilles de rôle finissent au bout du filet, au repos comme au
 
 test('E-14 : les cinq blocs MJ reprennent le bloc fermé de E-6/E-9 (trame, filet complet, barre de 3 px)', opts, async () => {
   await p.setViewportSize({ width: 1440, height: 900 });
-  await p.getByRole('link', { name: 'Paramètres', exact: true }).click();
+  await allerMenu(p, 'Paramètres');
   await p.getByRole('heading', { name: 'Paramètres', level: 1 }).waitFor();
   await attendre(p);
   const blocs = await p.locator('.panneaux-suivi .panneau.reserve-mj').evaluateAll((els: Element[]) => els.map((e) => {

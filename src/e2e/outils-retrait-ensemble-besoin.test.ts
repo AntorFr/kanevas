@@ -31,7 +31,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { type Any, connecte, launch, rx, skipBrowser, startServer } from './harnais.test.js';
+import { type Any, connecte, launch, ouvrirMenuUnivers, rx, skipBrowser, startServer } from './harnais.test.js';
 
 const opts = { skip: skipBrowser, timeout: 180000 };
 const servers: { stop: () => void }[] = [];
@@ -169,10 +169,11 @@ test('E-20 · le niveau système désactivé par le responsable : Éneria perd l
   await carte(page, 'Concepteur de vaisseaux').getByRole('switch', { name: 'Activé' }).click();
   await carte(page, 'Concepteur de vaisseaux').getByText('Système · Désactivé').waitFor();
   await page.goto(`/univers/${ENEIRIA}`);
-  await page.getByRole('link', { name: 'Vue d’ensemble' }).waitFor();
-  assert.equal(await page.getByRole('link', { name: 'Concepteur de vaisseaux' }).count(), 0);
+  const menuEneria = await ouvrirMenuUnivers(page);
+  await menuEneria.getByRole('link', { name: /^Base de connaissance/ }).waitFor();
+  assert.equal(await menuEneria.getByRole('link', { name: /^Concepteur de vaisseaux/ }).count(), 0);
   await page.goto(`/univers/${VOISIN}`);
-  await page.getByRole('link', { name: 'Concepteur de vaisseaux' }).waitFor();
+  await (await ouvrirMenuUnivers(page)).getByRole('link', { name: /^Concepteur de vaisseaux/ }).waitFor();
 });
 
 test('E-20 · univers : la fenêtre compte 2 conceptions, 2 éléments locaux ; Annuler n\'efface rien ; confirmer efface et laisse Univers voisin intact', opts, async () => {

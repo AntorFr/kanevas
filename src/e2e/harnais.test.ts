@@ -633,10 +633,41 @@ export async function ouvrirUniversDepuisAccueil(page: Any, nom: string): Promis
   await attendre(page);
 }
 
+/** Opens the universe menu (E-42) from the button of the top bar, unless it is already open; returns the dialog. */
+export async function ouvrirMenuUnivers(page: Any): Promise<Any> {
+  const menu = page.getByRole('dialog', { name: /^Menu de l.univers$/ });
+  if (!(await menu.isVisible())) {
+    await page.locator('.bouton-univers').click();
+    await menu.waitFor({ state: 'visible' });
+  }
+  return menu;
+}
+
+/** Goes to a line of the universe menu (« Membres », « Paramètres », « Cartes »…): menu, then the line, the way a user does. */
+export async function allerMenu(page: Any, ligne: string | RegExp): Promise<void> {
+  const menu = await ouvrirMenuUnivers(page);
+  await menu.getByRole('link', { name: typeof ligne === 'string' ? new RegExp('^' + ligne.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}])', 'u') : ligne }).first().click();
+  await attendre(page);
+}
+
 export async function allerMembres(page: Any): Promise<void> {
-  await page.getByRole('link', { name: rxExact('Membres') }).click();
+  await allerMenu(page, 'Membres');
   await page.getByRole('heading', { name: 'Membres', level: 1 }).waitFor();
   await attendre(page);
+}
+
+/** The tree of the documents frame (E-43): a column from 760 px, a drawer below; opens the drawer when it is closed. */
+export async function ouvrirArbre(page: Any): Promise<Any> {
+  const arbre = page.getByRole('complementary', { name: 'Arbre', exact: true });
+  const bouton = page.getByRole('button', { name: 'Arbre de la base de connaissance' });
+  if (!(await arbre.count())) {
+    // A screen without a tree (a gallery, a settings page): the knowledge base is one menu line away.
+    await allerMenu(page, 'Base de connaissance');
+    await arbre.waitFor({ state: 'attached' });
+  }
+  if ((await bouton.count()) && (await bouton.isVisible()) && (await bouton.getAttribute('aria-expanded')) === 'false') await bouton.click();
+  await arbre.waitFor({ state: 'visible' });
+  return arbre;
 }
 
 export async function ajouterMembre(page: Any, identifiant: string, role: 'MJ' | 'Joueur' = 'Joueur'): Promise<void> {
@@ -656,7 +687,7 @@ export const TYPES: Record<string, { nav: string; nouveau: string }> = {
 };
 
 export async function allerListe(page: Any, type: keyof typeof TYPES): Promise<void> {
-  await page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: rxExact(TYPES[type]!.nav) }).click();
+  await (await ouvrirArbre(page)).getByRole('link', { name: rxExact(TYPES[type]!.nav) }).click();
   await attendre(page);
 }
 

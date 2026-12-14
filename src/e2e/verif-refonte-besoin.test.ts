@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { after, before, test } from 'node:test';
-import { type Any, attendre, attendreAbsent, attendreTransitions, launch, rx, rxExact, skipBrowser, startServer, texte } from './harnais.test.js';
+import { type Any, attendre, attendreAbsent, attendreTransitions, launch, ouvrirMenuUnivers, rx, rxExact, skipBrowser, startServer, texte } from './harnais.test.js';
 
 const opts = { skip: skipBrowser };
 let srv: Awaited<ReturnType<typeof startServer>>;
@@ -61,6 +61,10 @@ async function ouvrirAldric(page: Any): Promise<void> {
   await attendre(page);
 }
 const barre = (page: Any) => page.getByRole('complementary', { name: 'Barre latérale' });
+const arbre = (page: Any) => page.getByRole('complementary', { name: 'Arbre', exact: true });
+const boutonArbre = (page: Any) => page.getByRole('button', { name: 'Arbre de la base de connaissance' });
+/** The account's controls of a universe screen: the « Compte » block of the universe menu (E-42). */
+const themeDuMenu = (menu: Any, mot: string) => menu.getByRole('group', { name: 'Thème' }).getByRole('button', { name: mot, exact: true });
 const pastilleApparence = (page: Any) => page.getByRole('button', { name: /régler l['’]audience de « Apparence »/ });
 const sectionApparence = (page: Any) => page.getByRole('region', { name: /Apparence/ });
 const fond = (loc: Any) => loc.evaluate((e: Element) => getComputedStyle(e).backgroundImage);
@@ -123,7 +127,7 @@ for (const [nom, adresse] of [['E-1', '/'], ...ECRANS_UNIVERS] as Array<[string,
     const { ctx, page } = await session('antor');
     await page.goto(adresse);
     await attendre(page);
-    await page.getByRole('navigation').first().waitFor();
+    await (nom === 'E-1' ? page.getByRole('navigation').first() : page.locator('header .bouton-univers')).waitFor();
     const avant = await texte(page);
     assert.doesNotMatch(avant, /Se déconnecter/, 'déconnexion étalée hors du menu');
     for (const mot of ['Clair', 'Sombre', 'Système']) {
@@ -132,17 +136,28 @@ for (const [nom, adresse] of [['E-1', '/'], ...ECRANS_UNIVERS] as Array<[string,
       const dansMain = (await page.locator('main').getByRole('radio', { name: mot }).count()) + (await page.locator('main').getByRole('button', { name: rxExact(mot) }).count());
       assert.equal(total - dansMain, 0, `${mot} étalé hors du menu`);
     }
-    const compte = page.locator('[aria-haspopup="menu"]').filter({ hasText: 'antor' });
-    await compte.click();
-    const menu = page.getByRole('menu').filter({ hasText: 'Se déconnecter' });
-    await menu.waitFor();
-    assert.match(await menu.innerText(), /antor/, 'l’identifiant est dans le menu');
-    for (const mot of ['Clair', 'Sombre', 'Système']) {
-      assert.equal(await menu.getByRole('radio', { name: mot }).or(menu.getByRole('menuitemradio', { name: mot })).or(menu.getByRole('button', { name: mot })).count() > 0, true, `${mot} manque au menu`);
+    if (nom === 'E-1') {
+      const compte = page.locator('[aria-haspopup="menu"]').filter({ hasText: 'antor' });
+      await compte.click();
+      const menu = page.getByRole('menu').filter({ hasText: 'Se déconnecter' });
+      await menu.waitFor();
+      assert.match(await menu.innerText(), /antor/, 'l’identifiant est dans le menu');
+      for (const mot of ['Clair', 'Sombre', 'Système']) {
+        assert.equal(await menu.getByRole('radio', { name: mot }).or(menu.getByRole('menuitemradio', { name: mot })).or(menu.getByRole('button', { name: mot })).count() > 0, true, `${mot} manque au menu`);
+      }
+      assert.equal(await menu.locator('svg').count() >= 4, true, 'le thème est en icônes (3) plus la déconnexion');
+      await page.keyboard.press('Escape');
+      await page.getByRole('menu').filter({ hasText: 'Se déconnecter' }).waitFor({ state: 'hidden' });
+    } else {
+      // Inside a universe the account is the « Compte » block of the universe menu (E-42), opened from the bar's universe button.
+      const menu = await ouvrirMenuUnivers(page);
+      assert.match(await menu.locator('.bloc-compte').innerText(), /antor/, 'l’identifiant est dans le menu');
+      for (const mot of ['Clair', 'Sombre', 'Système']) await themeDuMenu(menu, mot).waitFor();
+      await menu.getByRole('button', { name: 'Se déconnecter' }).waitFor();
+      assert.equal(await menu.locator('.bloc-compte svg').count() >= 4, true, 'le thème est en icônes (3) plus la déconnexion');
+      await page.keyboard.press('Escape');
+      await menu.waitFor({ state: 'hidden' });
     }
-    assert.equal(await menu.locator('svg').count() >= 4, true, 'le thème est en icônes (3) plus la déconnexion');
-    await page.keyboard.press('Escape');
-    await page.getByRole('menu').filter({ hasText: 'Se déconnecter' }).waitFor({ state: 'hidden' });
     await ctx.close();
   });
 }
@@ -153,10 +168,10 @@ test('le thème se règle depuis le menu de l’avatar : Clair, Sombre, Système
   await page.emulateMedia({ colorScheme: 'dark' });
   await ouvrirAldric(page);
   const choisir = async (mot: string) => {
-    await page.locator('[aria-haspopup="menu"]').filter({ hasText: 'antor' }).click();
-    const menu = page.getByRole('menu').filter({ hasText: 'Se déconnecter' });
-    await menu.getByRole('radio', { name: mot }).or(menu.getByRole('menuitemradio', { name: mot })).or(menu.getByRole('button', { name: mot })).first().click();
+    const menu = await ouvrirMenuUnivers(page);
+    await themeDuMenu(menu, mot).click();
     await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
   };
   const etat = () => page.evaluate(() => ({
     theme: document.documentElement.dataset['theme'],
@@ -200,15 +215,15 @@ test('le menu de l’avatar : Échap le ferme et rend le focus au bouton ; « Se
   const { ctx, page } = await session('antor');
   await page.goto('/univers/1');
   await attendre(page);
-  const bouton = page.locator('[aria-haspopup="menu"]').filter({ hasText: 'antor' });
+  const bouton = page.locator('.bouton-univers');
   assert.equal(await bouton.getAttribute('aria-expanded'), 'false');
   await bouton.click();
   assert.equal(await bouton.getAttribute('aria-expanded'), 'true');
   await page.keyboard.press('Escape');
   assert.equal(await bouton.getAttribute('aria-expanded'), 'false');
-  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-haspopup')), 'menu');
-  await bouton.click();
-  await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
+  assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('bouton-univers')), true, 'le focus revient au bouton de l’univers');
+  const menu = await ouvrirMenuUnivers(page);
+  await menu.getByRole('button', { name: 'Se déconnecter' }).click();
   await page.waitForURL(/connexion-bouchon/);
   await page.goto('/univers/1');
   await attendre(page);
@@ -220,30 +235,47 @@ test('le menu de l’avatar : Échap le ferme et rend le focus au bouton ; « Se
 // Le cadre : barre à icônes, barre haute, tiroir au téléphone
 // ---------------------------------------------------------------------------------------------
 
+const AVEC_ARBRE = ['E-3', 'E-13', 'E-8'];
+const NOMS_LIGNES = ['Vue d’ensemble', 'Comptes-rendus', 'Cartes', 'Personnages', 'Lieux', 'Factions', 'Objets', 'Événements', 'Quêtes', 'Membres', 'Paramètres'];
+
 for (const [nom, adresse] of ECRANS_UNIVERS) {
   test(`${nom} : le cadre d’univers (barre à icônes, item courant, barre haute, assistant)`, opts, async () => {
-    // Fails if an item lacks its icon, the current item is not marked, or the frame differs on this screen.
+    // Fails if a line lacks its icon, the current line is not marked, or the frame differs on this screen.
+    // The frame is the top bar and its menu E-42 (every screen), plus the tree E-43 on the screens that ask for it.
     const { ctx, page } = await session('antor');
     await page.goto(adresse);
     await attendre(page);
-    const nav = barre(page).getByRole('navigation');
-    await nav.first().waitFor();
-    const items = barre(page).getByRole('link');
-    const n = await items.count();
-    assert.ok(n >= 12, `${n} liens dans la barre`);
-    for (let i = 0; i < n; i++) {
-      const it = items.nth(i);
-      const nomItem = (await it.innerText()).trim();
-      if (['Vue d’ensemble', 'Comptes-rendus', 'Cartes', 'Personnages', 'Lieux', 'Factions', 'Objets', 'Événements', 'Quêtes', 'Membres', 'Paramètres'].includes(nomItem)) {
-        assert.equal(await it.locator('svg').count(), 1, `${nomItem} sans icône`);
+    assert.equal(await barre(page).count(), 0, 'plus de barre latérale dans un univers');
+    await page.locator('header .bouton-univers').waitFor();
+    if (AVEC_ARBRE.includes(nom)) {
+      await arbre(page).waitFor();
+      const items = arbre(page).getByRole('link');
+      const n = await items.count();
+      assert.ok(n >= 8, `${n} liens dans l’arbre`);
+      for (let i = 0; i < n; i++) {
+        const it = items.nth(i);
+        const nomItem = (await it.innerText()).trim();
+        if (NOMS_LIGNES.includes(nomItem)) assert.equal(await it.locator('svg').count(), 1, `${nomItem} sans icône`);
       }
+      assert.equal(await arbre(page).locator('[aria-current="page"]').count(), 1, 'une seule ligne courante');
+      assert.match(await texte(page), /Lore/);
+    } else {
+      assert.equal(await arbre(page).count(), 0, 'pas d’arbre sur cet écran');
     }
-    assert.equal(await barre(page).locator('[aria-current="page"]').count(), 1, 'un seul item courant');
-    const t = await texte(page);
-    assert.match(t, /Lore/);
-    assert.match(t, /Univers\n/);
+    const menu = await ouvrirMenuUnivers(page);
+    const lignes = menu.getByRole('link');
+    const m = await lignes.count();
+    assert.ok(m >= 6, `${m} lignes dans le menu`);
+    for (let i = 0; i < m; i++) {
+      const it = lignes.nth(i);
+      const nomItem = (await it.locator('.libelle').innerText()).trim();
+      if (NOMS_LIGNES.includes(nomItem)) assert.equal(await it.locator('svg').count(), 1, `${nomItem} sans icône`);
+    }
+    assert.equal(await menu.locator('[aria-current="page"]').count(), 1, 'une seule ligne courante du menu');
+    assert.match(await menu.innerText(), /Pour l’univers/);
+    await page.keyboard.press('Escape');
     assert.equal(await page.getByRole('button', { name: /Demander à Kanevas/ }).count(), 1);
-    assert.equal(await page.getByRole('navigation', { name: /Fil d.Ariane/ }).count() + await page.locator('nav[aria-label*="Ariane"]').count() > 0, true, 'fil d’Ariane');
+    assert.equal((await page.getByRole('navigation', { name: /Fil d.Ariane/ }).count()) + (await page.locator('header .nom-outil').count()) > 0, true, 'fil d’Ariane ou nom de l’outil');
     assert.doesNotMatch(await page.locator('body').innerText(), /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u, 'aucun émoji');
     await capture(page, `cadre-${nom}-bureau`);
     await ctx.close();
@@ -252,24 +284,37 @@ for (const [nom, adresse] of ECRANS_UNIVERS) {
 
 for (const [nom, adresse] of [['E-1', '/'], ...ECRANS_UNIVERS] as Array<[string, string]>) {
   test(`${nom} au téléphone : la barre est un tiroir sous « Menu » ; Échap le ferme et rend le focus`, opts, async () => {
-    // Fails if the sidebar stays on screen at 390 px, if "Menu" does not open it, or if Escape does not close it.
+    // Fails if the sidebar stays on screen at 390 px, if its opener does not open it, or if Escape does not close it.
+    // Outside a universe: the sidebar's drawer under « Menu ». Inside: the tree's drawer under the tree button on the tree screens,
+    // else the universe menu, full screen, under the universe button.
     const { ctx, page } = await session('antor', TEL);
     await page.goto(adresse);
     await attendre(page);
-    const menu = page.getByRole('button', { name: /^Menu$/ });
-    await menu.waitFor();
-    assert.equal(await menu.getAttribute('aria-expanded'), 'false');
-    const lien = nom === 'E-1' ? page.getByRole('link', { name: 'Systèmes de jeu' }) : page.getByRole('link', { name: 'Personnages' });
-    assert.equal(await lien.first().isVisible(), false, 'la barre est repliée');
-    await menu.click();
-    assert.equal(await menu.getAttribute('aria-expanded'), 'true');
+    let ouvreur: Any;
+    let lien: Any;
+    if (nom === 'E-1') {
+      ouvreur = page.getByRole('button', { name: /^Menu$/ });
+      lien = page.getByRole('link', { name: 'Systèmes de jeu' });
+    } else if (AVEC_ARBRE.includes(nom)) {
+      ouvreur = boutonArbre(page);
+      lien = arbre(page).getByRole('link', { name: 'Personnages' });
+    } else {
+      ouvreur = page.locator('.bouton-univers');
+      lien = page.getByRole('dialog', { name: /^Menu de l.univers$/ }).getByRole('link', { name: /^Membres/ });
+    }
+    await ouvreur.waitFor();
+    assert.equal(await ouvreur.getAttribute('aria-expanded'), 'false');
+    assert.equal(await lien.first().isVisible(), false, 'replié');
+    await ouvreur.click();
+    assert.equal(await ouvreur.getAttribute('aria-expanded'), 'true');
     await lien.first().waitFor({ state: 'visible' });
     await capture(page, `tiroir-${nom}`);
     await page.keyboard.press('Escape');
     await attendreAbsent(lien);
-    assert.equal(await lien.first().isVisible(), false, 'Échap ferme le tiroir');
-    assert.equal(await menu.getAttribute('aria-expanded'), 'false');
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Menu', 'le focus revient à « Menu »');
+    assert.equal(await lien.first().isVisible(), false, 'Échap ferme');
+    assert.equal(await ouvreur.getAttribute('aria-expanded'), 'false');
+    if (nom === 'E-1') assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Menu', 'le focus revient à « Menu »');
+    else assert.equal(await ouvreur.evaluate((e: Element) => e === document.activeElement), true, 'le focus revient au bouton');
     const defile = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(defile <= 0, `pas de défilement horizontal (${defile})`);
     await ctx.close();
@@ -277,17 +322,17 @@ for (const [nom, adresse] of [['E-1', '/'], ...ECRANS_UNIVERS] as Array<[string,
 }
 
 test('au téléphone, le tiroir se ferme au toucher du voile et à l’ouverture d’une entrée', opts, async () => {
-  // Fails if the scrim or choosing an entry leaves the drawer open.
+  // Fails if the scrim or choosing a line leaves the tree's drawer open.
   const { ctx, page } = await session('antor', TEL);
   await page.goto('/univers/1');
   await attendre(page);
-  const menu = page.getByRole('button', { name: /^Menu$/ });
+  const menu = boutonArbre(page);
   await menu.click();
   await page.mouse.click(385, 400);
   await page.waitForFunction((e: Element) => e.getAttribute('aria-expanded') === 'false', await menu.elementHandle());
   assert.equal(await menu.getAttribute('aria-expanded'), 'false', 'le voile ferme');
   await menu.click();
-  await page.getByRole('link', { name: 'Lieux' }).click();
+  await arbre(page).getByRole('link', { name: 'Lieux' }).click();
   await attendre(page);
   assert.match(page.url(), /fiches\/lieux/);
   await page.waitForFunction((e: Element) => e.getAttribute('aria-expanded') === 'false', await menu.elementHandle());
@@ -614,11 +659,10 @@ test('B-29 E-9 · connexion perdue : audience, ordre, retrait et ajout sont dés
   await page.getByRole('button', { name: /Autres actions sur « Apparence »/ }).click();
   assert.equal(await page.getByRole('menuitem', { name: 'Retirer la section' }).getAttribute('aria-disabled'), 'true');
   await page.keyboard.press('Escape');
-  await page.locator('[aria-haspopup="menu"]').filter({ hasText: 'antor' }).click();
-  const menu = page.getByRole('menu').filter({ hasText: 'Se déconnecter' });
-  await menu.getByRole('radio', { name: 'Clair' }).or(menu.getByRole('menuitemradio', { name: 'Clair' })).or(menu.getByRole('button', { name: 'Clair' })).first().click();
+  const menu = await ouvrirMenuUnivers(page);
+  await themeDuMenu(menu, 'Clair').click();
   assert.equal(await page.evaluate(() => document.documentElement.dataset['theme']), 'light');
-  assert.notEqual(await menu.getByRole('menuitem', { name: 'Se déconnecter' }).getAttribute('aria-disabled'), 'true');
+  assert.notEqual(await menu.getByRole('button', { name: 'Se déconnecter' }).getAttribute('aria-disabled'), 'true');
   await ctx.close();
 });
 
@@ -643,7 +687,7 @@ test('B-29 · refus : une fiche ou un univers illisible répond « Page introuva
     await attendre(lea.page);
     assert.match(await texte(lea.page), /Page introuvable\./, adresse);
   }
-  assert.equal(await barre(lea.page).getByRole('link', { name: 'Membres' }).count(), 0);
+  assert.equal(await (await ouvrirMenuUnivers(lea.page)).getByRole('link', { name: /^Membres/ }).count(), 0);
   await lea.ctx.close();
 });
 
@@ -819,13 +863,14 @@ test('charte : les cibles font au moins 24 × 24 px au bureau et 36 px au télé
   const bureau = await session('antor');
   await bureau.page.goto('/univers/1');
   await attendre(bureau.page);
-  const hauteur = async (page: Any) => page.evaluate(() => [...document.querySelectorAll('nav a')].filter((a) => a.getBoundingClientRect().height > 0 && ['Vue d’ensemble', 'Comptes-rendus', 'Cartes', 'Personnages', 'Lieux', 'Factions', 'Objets', 'Événements', 'Quêtes', 'Membres', 'Paramètres'].includes((a.textContent || '').trim())).map((a) => Math.round(a.getBoundingClientRect().height)));
+  const hauteur = async (page: Any) => page.evaluate(() => [...document.querySelectorAll('.arbre nav a')].filter((a) => a.getBoundingClientRect().height > 0 && ['Vue d’ensemble', 'Comptes-rendus', 'Cartes', 'Personnages', 'Lieux', 'Factions', 'Objets', 'Événements', 'Quêtes', 'Membres', 'Paramètres'].includes((a.textContent || '').trim())).map((a) => Math.round(a.getBoundingClientRect().height)));
   assert.ok((await hauteur(bureau.page)).every((h: number) => h >= 30), 'items de 30 px');
   await bureau.ctx.close();
   const tel = await session('antor', TEL);
   await tel.page.goto('/univers/1');
   await attendre(tel.page);
-  await tel.page.getByRole('button', { name: /^Menu$/ }).click();
+  await boutonArbre(tel.page).click();
+  await arbre(tel.page).waitFor({ state: 'visible' });
   assert.ok((await hauteur(tel.page)).every((h: number) => h >= 36), 'items d’au moins 36 px au téléphone');
   await tel.ctx.close();
 });
@@ -862,7 +907,8 @@ test('E-2 : créer un univers : aperçu du sceau dès le nom saisi, « … » pe
   await page.waitForFunction(() => [...document.querySelectorAll('input')].some((i) => i.value === 'Terres de Cendre'));
   await page.getByRole('button', { name: rxExact("Créer l'univers") }).click();
   await page.getByRole('heading', { name: 'Terres de Cendre', level: 1 }).waitFor();
-  assert.equal(await barre(page).getByRole('link', { name: 'Personnages' }).count(), 1, 'E-3 dans le cadre d’un univers');
+  await page.locator('header .bouton-univers').waitFor();
+  assert.equal(await arbre(page).getByRole('link', { name: 'Personnages' }).count(), 1, 'E-3 dans le cadre d’un univers');
   await ctx.close();
 });
 
