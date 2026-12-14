@@ -532,6 +532,22 @@ export function creerJetonDeValeur(
   return inserer(db, compteId, entree.nom, entree.dureeJours, entree.valeur, maintenant, listeSur(universId), []);
 }
 
+/**
+ * Stub starting world only (AD-portes-3): a token of a fixed value of level `administrateur`, « all my universes », with
+ * the content permission. The normal creation refuses this level outside the admin's session, so the seed writes the row
+ * itself, as `creerJetonDeValeur` does. Idempotent: a token of that value already there is left as it is.
+ */
+export function creerJetonAdministrateurDeValeur(
+  db: Db,
+  compteId: number,
+  entree: { nom: string; dureeJours: (typeof DUREES_JETON)[number]; valeur: string },
+  maintenant: Date = new Date(),
+): void {
+  if (db.prepare('SELECT 1 FROM jetons_api WHERE empreinte = ?').get(empreinteDe(entree.valeur))) return;
+  inserer(db, compteId, entree.nom, entree.dureeJours, entree.valeur, maintenant,
+    { tous: true, niveauTous: 'administrateur', lignes: [] }, [], true);
+}
+
 function inserer(
   db: Db,
   compteId: number,
