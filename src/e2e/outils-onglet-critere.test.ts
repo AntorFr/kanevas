@@ -1,4 +1,4 @@
-// ecrans: parametres, systeme
+// ecrans: parametres, systeme, systeme-parametres
 // Browser test of kanevas-outils-cadre-onglet, written from the exit criterion and docs/ecrans.md
 // « What kanevas-outils-cadre builds of E-20 » — not from the code. Stub world with the seed.
 // Screenshots go to /tmp/cap-onglet (never into the workspace).
@@ -20,7 +20,7 @@ describe('onglet « Outils » de E-14 et E-15 et transfert de responsabilité', 
         await c.page.setViewportSize({ width: vue.width, height: vue.height });
         return c;
       };
-      const e15 = (nom: string) => `/systemes/${ids[nom]}?type=outils`;
+      const e15 = (nom: string) => `/systemes/${ids[nom]}/parametres`;
       const e14 = (nom: string) => `/univers/${ids[nom]}/parametres?onglet=outils`;
       const carte = (page: Any, titre: string) => page.getByRole('region', { name: titre });
       const photo = (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${vue.nom}-${nom}.png`, fullPage: true });
@@ -172,8 +172,11 @@ describe('onglet « Outils » de E-14 et E-15 et transfert de responsabilité', 
         const { page, ctx } = await ouvre('Léa');
         await page.goto(e14("Éneria d'essai"));
         await page.getByText('Page introuvable.').waitFor();
+        // E-15: « Paramètres » is for a GM of the system or of an attached universe; a player reads « Page introuvable. »
         await page.goto(e15("Système d'essai"));
         await page.getByText('Page introuvable.').waitFor();
+        assert.equal(await page.getByRole('switch').count(), 0);
+        assert.equal(await page.getByRole('heading', { name: 'Essai A', level: 2 }).count(), 0);
         assert.equal(await page.getByRole('tab', { name: 'Outils' }).count(), 0);
         await ctx.close();
       });

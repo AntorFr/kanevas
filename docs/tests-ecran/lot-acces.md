@@ -205,6 +205,18 @@ Tests of the harness itself (`harnais-*`, `demarrage-suite-besoin`, `diagnostic-
 | `src/e2e/acces-api-relation-nature.test.ts` | `l’exemple de relation lit nature et qualificatif, et la page dit que type est déprécié` | affichage | — | gardé |
 | `src/e2e/creer-univers-apercu.test.ts` | `E-2 : aucun sceau tant que le nom est vide, puis l’initiale dès la saisie` | affichage | — | gardé |
 | `src/e2e/membres-pastille-largeur.test.ts` | `E-4 ${schema} bureau : pastille « MJ » ~58 px et « Joueur » ~80 px, chevron visible` | affichage | — | gardé |
+| `src/e2e/membres-suggestion-comptes.test.ts` | `E-4 : « te » propose teo, ↓ puis Entrée le met dans le champ, Ajouter ajoute Téo` | affichage | — | gardé |
+| `src/e2e/membres-suggestion-comptes.test.ts` | `E-4 : « le » ne propose rien (lea est déjà membre)` | affichage | — | gardé |
+| `src/e2e/membres-suggestion-comptes.test.ts` | `E-4 : « zz » ne propose rien et Ajouter répond que le compte ne s’est jamais connecté` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes.test.ts` | `E-5 : « le » ne propose rien (lea est déjà membre de Lame d’Ébène)` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes.test.ts` | `E-5 : un identifiant jamais connecté est refusé sans rien créer` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes.test.ts` | `E-5 : changer d’univers ferme le panneau et garde le texte tapé` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes.test.ts` | `E-5 : « te » propose teo, ↓ puis Entrée le met dans le champ, Ajouter ajoute Téo` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes.test.ts` | `E-5 à 390 px : le panneau ouvert ne recouvre pas « Ajouter »` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes-besoin.test.ts` | `E-5 : « te » propose teo seul, aucune ligne active à l’ouverture, Échap ferme le panneau et garde le texte` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes-besoin.test.ts` | `E-5 : une saisie sans compte correspondant ne propose rien et « Ajouter » la refuse` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes-besoin.test.ts` | `E-5 : « te », ↓ puis Entrée remplit le champ avec teo, « Ajouter » ajoute Téo et « te » ne le propose plus` | affichage | — | gardé |
+| `src/e2e/administration-suggestion-comptes-besoin.test.ts` | `E-5 : une joueuse qui ouvre l’administration lit « Page introuvable. » et n’a pas le champ` | affichage | — | gardé |
 | `src/e2e/wasm-navigateur.test.ts` | `AD-rust-6 the proof page shows the pinned value of fnv1a("kanevas") computed by the Wasm module` | affichage | — | gardé |
 | `src/e2e/harnais-attendre.test.ts` | `harnais : attendre > rend la main après la réponse retardée et le rendu retardé qui la suit` | effet | — | gardé — règle du harnais, rien n’est affiché à l’utilisateur |
 | `src/e2e/harnais-attendre.test.ts` | `harnais : attendre > 'networkidle' d'un appel direct exécute attendre` | effet | — | gardé — règle du harnais, rien n’est affiché à l’utilisateur |
@@ -317,3 +329,9 @@ Tests of the harness itself (`harnais-*`, `demarrage-suite-besoin`, `diagnostic-
 | `src/e2e/moteur-images-ecran.test.ts` | `E-5 états du panneau « Moteur d’images » (P-15 bis) > reseau_coupe_desactive_les_boutons_puis_les_reactive` | affichage | — | gardé — bandeau « Connexion perdue. » et boutons désactivés ; les effets sont à `src/routes/connexion-codex-besoin.test.ts` |
 | `src/e2e/moteur-images-ecran.test.ts` | `E-5 états du panneau « Moteur d’images » (P-15 bis) > adresse_et_code_de_plus_de_200_caracteres_ne_elargissent_pas_la_page` | affichage | — | gardé — contenu extrême : mise en page ; les effets sont à `src/routes/connexion-codex-besoin.test.ts` |
 | `src/e2e/moteur-images-ecran.test.ts` | `E-5 états du panneau « Moteur d’images » (P-15 bis) > un_joueur_lit_page_introuvable_sur_administration` | affichage | — | gardé — « Page introuvable. » pour un joueur ; le 404 des routes est à `src/routes/connexion-codex-besoin.test.ts` ; les effets sont à `src/routes/connexion-codex-besoin.test.ts` |
+| `src/e2e/jetons-niveau-administrateur-ecran.test.ts` | `segment_administrateur_offert_a_ladmin_seul_et_pour_tous_les_univers_seul` | affichage | — | gardé — segment dessiné ou non ; les effets (403 `niveau_insuffisant`, niveau stocké) sont à `src/routes/jeton-administrateur.test.ts` |
+| `src/e2e/jetons-niveau-administrateur-ecran.test.ts` | `decocher_tous_les_univers_apres_administrateur_retire_le_segment_retombe_sur_ecriture_et_le_dit` | affichage | — | gardé — état de formulaire lu à l’écran |
+| `src/e2e/jetons-niveau-administrateur-ecran.test.ts` | `jeton_administrateur_se_lit_puis_inactif_dans_e23_et_e5` | affichage | — | gardé — lecture de `administrateurActif` ; l’effet est à `src/routes/jeton-administrateur.test.ts` |
+| `src/e2e/jetons-niveau-administrateur-ecran.test.ts` | `refus_403_en_cours_de_formulaire_retire_le_segment_et_garde_la_saisie` | affichage | — | gardé — message, segment retiré, saisie gardée ; le refus 403 est à `src/routes/jeton-administrateur.test.ts` |
+| `src/e2e/jetons-niveau-administrateur-ecran.test.ts` | `390_px_trois_segments_sans_debordement_clair_et_sombre` | affichage | — | gardé — mise en page |
+| `src/e2e/jetons-niveau-administrateur-390-libelles.test.ts` | `390_px_chaque_libelle_de_segment_tient_sur_une_ligne_clair_et_sombre` | affichage | — | gardé — mise en page : aucun libellé de segment ne passe à la ligne |

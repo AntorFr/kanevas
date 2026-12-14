@@ -298,6 +298,11 @@ thing at a time, and keeps the trace of who changed what (decisions of Monsieur,
   content, whatever its level. *(P-25)*
 - **B-jeton-1** *(kanevas-jeton-unique)* — A token's permissions **add up**: when creating it, its owner chooses « Contenu » and/or any offerable tools (at least one), so that **one key** can import the galaxy and write sheets, or several keys split the work — his choice. The accesses (universes, level) are shared by all its permissions and the account's role decides at each use, as before; permissions can be changed afterwards in « Modifier les accès » (B-jeton-2) without changing the value; tokens created before keep their value, scope and behaviour. *(P-jeton-unique-1, E-23, E-5)*
 - **B-jeton-2** *(kanevas-jeton-permissions)* — The owner of an active token (or the instance admin, as for the accesses) can change its permissions — « Contenu » and the offerable tools — after its creation, in « Modifier les accès », with the same rule as at creation (at least one permission; a tool only if offerable). The value, name and expiry never change: a script keeps its key when its need grows (the galaxy tool added to a content token) or shrinks (« Contenu » removed: 401 `jeton_invalide` on the content routes and `/mcp` from the next request). *(P-25, E-23, E-5)*
+- **B-jeton-admin-1** *(kanevas-jeton-administrateur-main, decision of Monsieur, 2026-12-13)* — The **instance admin** can create, on E-23,
+  a « Tous mes univers » token of level **« Administrateur »**: it writes as « Lecture + écriture » wherever his account reads, and it
+  alone opens the instance administration routes of the API (`/api/v1/instance/…`, AD-jeton-admin-1), so that a script or an agent can
+  administer the instance without a browser. No other account is offered the level; once the account stops being the admin, the token
+  says « inactif » and falls back to « Lecture + écriture ». *(P-25, E-23, E-5)*
 - **B-95** — The **instance admin** sees every token of the instance on E-5 (name, owner, accesses,
   last use), **revokes** any of them and **changes its accesses**; the owner sees on E-23 « Modifié par
   l'admin » or « Révoqué par l'admin ». « Tous mes univers » takes **exceptions** — a universe at another
@@ -1367,6 +1372,13 @@ the lore and finds Éneria's bodies at their places with their illustrations. *F
    the token and its owner); its owner then reads « Révoqué par l'admin » on E-23, and the script gets 401
    `jeton_invalide`. Antor, a GM, sees none of these tokens and has no gesture on them.
 
+5. *(`kanevas-jeton-administrateur-main`, B-jeton-admin-1)* Monsieur, the instance admin, opens **E-23**, creates « Agent d'instance »,
+   « Tous mes univers », and picks the third level « Administrateur » (the note says what it opens); the token reads « Tous mes univers —
+   Administrateur ». His script reaches `/api/v1/instance/…` with it (a « Lecture + écriture » token gets 403 `niveau_insuffisant` there).
+   *Failure paths*: Léa, not the admin, never sees the segment; if Monsieur leaves the admin group and does not sign in as admin within a
+   session's life, the token reads « Administrateur — inactif (compte non administrateur) » on E-23 and E-5 and its script gets 403
+   `niveau_insuffisant` on the instance routes, while its universe routes keep working.
+
 ### P-26 — See who changed what, and undo a mistake (Antor, GM, the day after)
 1. On « Historique » of Éneria (**E-24**), Antor filters on the token « Agent Éneria » (B-102): twelve
    lines yesterday evening, one of them « Section Histoire de Sevrak réécrite ».
@@ -1659,6 +1671,15 @@ is never deduced from a role in a universe, the admin grants it explicitly.
   becomes an ordinary sheet of its universe (no longer marked « Personnalisé », no pictogram, listed on its own); nothing is deleted
   in a universe by a gesture on a system. *(P-27)*
 
+### `kanevas-suggestion-comptes` — suggesting accounts where one is added by identifier
+
+- **B-156** — In each of the three forms that add an account by its identifier (E-4 Members, E-5 Administration's member list,
+  E-15's « MJ du système » tab), the field offers the **existing accounts whose identifier starts with what is typed**, in a list
+  under the field, chosen with the keyboard or the mouse; choosing one fills the field, and « Ajouter » adds that account as it does
+  for a typed identifier. The entry stays free: an identifier no suggestion matches is typed and submitted as before, with the same
+  refusals. Nothing is suggested for an empty field, a reader who may not add gets no suggestion (E-4: the GM of the universe;
+  E-5 and the E-15 tab: the instance admin), and the list names nobody who is already a member of the target. *(P-42)*
+
 ### P-27 — One pistol, four universes (Antor, GM of four universes on Stars Without Number; the admin once)
 1. The admin opens « Administration » (E-5), then the system in its list, then the tab « MJ du système » of E-15, and adds Antor (B-114). — E-5, E-15.
 2. Antor opens « Systèmes de jeu » (E-16: the system is listed since he is its GM, even with no universe), opens the system and presses « Nouvel élément » (E-15 form: name, type), then opens « Laser pistol » (type object) and writes its sections. — E-15, then E-9.
@@ -1763,3 +1784,84 @@ Steps 4, 6, 7 and 8 of P-27 (the rest belongs to `elements`, `recherche`). What 
 - Porting what eneria's skills depend on: Python scripts, ElevenLabs, Codex. A skill is one Markdown text; auxiliary files of a skill directory are not imported.
 - Offering skills and agents through the MCP door to an external client (it has its own): they feed Kanevas's assistant only.
 - Any audience other than « pour tous » and « MJ uniquement » (a skill for one member), history or versions of an element, export.
+
+### P-42 — Add someone without remembering their identifier (Antor, GM; the admin; the system's GM)
+
+*Built so far: steps 1, 2, 4 and 5 on E-4 and E-5; step 3 (E-15) is the next slice of the epic.*
+
+1. Antor opens E-4, types « te » in « Identifiant du compte »: under the field, `teo` appears (« le » would offer nothing: `lea` is already a member of Lame d'Ébène).
+   He moves down with the arrow keys, presses Enter: the field reads `teo`. « Ajouter » adds Téo with the role chosen. — E-4.
+2. On E-5, once a universe is selected, the admin does the same in the member list (Antor's Lame d'Ébène selected: `teo` is offered, Enter picks it, « Ajouter » adds Téo); without a selected universe there is no field. — E-5.
+3. On E-15's « MJ du système » tab, the admin types the first letters of the future GM (« le »): `lea` is offered, never `mira`, already a GM; the admin clicks the suggestion, the field reads `lea`, « Ajouter » makes Léa a GM of the system. — E-15. The suggestion is the admin's alone: a GM of the system who is not admin has no « MJ du système » tab, hence no field (they do not designate GMs).
+4. Someone who has never signed in is typed in full and refused as today (« Ce compte ne s'est jamais connecté. » / « Aucun compte ne porte cet identifiant. »): no account is created, nobody is invited. — E-4, E-5, E-15.
+5. If the suggestion call alone fails (a server error, not a lost connection — which disables « Ajouter » as on every write), nothing shows under the field: the identifier is typed in full and « Ajouter » works as in step 4. — E-4, E-5, E-15.
+
+Strong moment: the pick — the field takes the identifier at once, the admin or GM sees exactly what « Ajouter » will send.
+
+**Out of scope of `kanevas-suggestion-comptes`:** creating accounts; inviting someone who has no account; the suggestion anywhere else
+than these three forms (sheet links, relations, search); listing all accounts on a screen.
+
+## Framing of `kanevas-espace-systeme` (2026-11-29, reopened 2026-12-02)
+
+The page of a game system (`/systemes/:sid`, E-15) is a row of tabs (« Types de fiche », « Éléments », « Outils », « MJ du système ») inside the
+sidebar « outside a universe », under a header with chips « Dans vos univers ». It becomes a **space walked like a universe**: the sidebar shows the
+system's own entries, the sheet of an element keeps it, and what the tabs and the header carried moves to its entries. Nothing is added to what a role
+may do on the elements (who writes, who manages the GMs stay as `kanevas-systemes-jeu` fixed them, B-114/B-119); the epic changes where things are, and
+who sees « Paramètres ».
+
+The bar, top to bottom: the two outside links (« Mes univers », « Systèmes de jeu »), the **fixed top group** (« Vos univers », then « Sons » when the
+account may use it), the **types activated for the system**, then the section **« Système de jeu »** in the order of a universe's section: « Membres »,
+« Paramètres », « Accès par API ». An entry the role does not carry is **absent**, never greyed, and a hidden thing is never counted.
+
+- **B-149** — On a system, the sidebar lists the **sheet types activated for the system** (one entry per type, like the Lore of a universe), then a
+  section **« Système de jeu »** holding, in this order, « Membres », « Paramètres » and « Accès par API »; the tabs disappear. A reader sees every entry
+  it may use and **none it may not**. *(P-40)*
+- **B-150** — The sheet of an element of the system (`/systemes/:sid/fiches/:fid`) keeps the same sidebar, its type entry marked current. It carries
+  **no chip** of universes (the header of today disappears). *(P-40)*
+- **B-151** — « **Vos univers** » (fixed top group) opens a page with **one card per universe attached to the system in which the account has a role**
+  (GM or player), each leading to the universe. A universe in which the account has no role is never named, on this page or in any response (AD-84, AD-94). The entry is
+  absent for an account with no role in an attached universe (the admin alone, a GM of the system with no universe of their own). *(P-40)*
+- **B-152** — « **Membres** » is the former tab « MJ du système », unchanged, for the instance admin only; the form that adds a GM is the one
+  `kanevas-suggestion-comptes` changes (the suggestion of accounts), which lands under this entry whichever epic enters `main` first. *(P-40)*
+- **B-153** — « **Paramètres** » carries what the tabs « Types de fiche » and « Outils » carried, **and « Transférer la responsabilité »** (beside the
+  Outils, with the « Responsable » line it belongs to). It shows **only to a GM of the system and to a GM of an attached universe who is not on `?mode=joueur`**; a
+  player has no such entry. Rights inside, unchanged: the type switches are written by the GM of the system and read-only for a GM of an attached universe
+  (« Lecture seule »); the « Outils » block shows to a GM of an attached universe not on `?mode=joueur` (and the responsible acts there, as today); a GM of the system with no such role has the type switches only. *(P-40)*
+- **B-154** — « **Accès par API** » shows the system's **script activity**: the address of the system's import API and the writes scripts made on its
+  elements (when, which account, which token, which element, what), newest first. It does not set tokens (they stay in « Mes jetons d'API », E-23) and opens no
+  batch. For the GM of the system only. *(P-41)*
+- **B-155** — The address of a system stays readable from the old ones: `/systemes/:sid?type=…` and `/univers/:id/systeme` land on the matching entry. *(P-40)*
+
+### P-40 — Walk a game system (GM of the system, reader, admin)
+
+Cast of the steps: Mira, GM of the system « CoF Mini » and of the universe « Éneria » that uses it; Léa, a player of « Éneria »; Antor, instance admin with no role on the system. « Accès par API » (step 2) is built by `kanevas-espace-systeme-acces-api` (E-40) and « Vos univers » (step 4) by `kanevas-espace-systeme-univers`; the first slice's bar had neither, both are built now.
+
+- **Step 1** — From « Systèmes de jeu » (outside link of the sidebar, unchanged), the account opens a system. It lands on the first activated type of the bar; with
+  none, on the first entry it carries among « Paramètres », « Vos univers », « Membres » (E-15). The old addresses land by the same rule.
+- **Step 2** — The GM of the system goes from a type to another, to « Paramètres », to « Accès par API », by the sidebar, with no tab. The list of a type is
+  today's « Éléments » list restricted to that type, with « Nouvel élément » for the GM; the sheet of an element opens with the bar kept and no chip.
+- **Step 3** — A reader walks the types read-only. A player of an attached universe has **no « Paramètres »**; a GM of an attached universe (not the
+  system's) sees « Paramètres » with the types read-only and the « Outils » block; neither has « Accès par API » or « Membres ».
+- **Step 4** — « Vos univers »: any account with a role in an attached universe opens the page and takes one of its cards to the universe.
+- **Step 5** — The admin sees « Membres » (add and remove GMs as today); an admin with no other right sees that entry alone and lands on it.
+- **Step 5 bis** — Mira activates a type in « Paramètres »: the bar gains its entry without a reload. She sees there « Outils » and « Responsable » with « Transférer la responsabilité » (as a GM of « Éneria »; on `?mode=joueur` she loses those two and keeps the type switches). Léa has no « Paramètres » and, by its address, reads « Page introuvable. ». A bookmark `/systemes/:sid?type=elements` or `/univers/:id/systeme` lands by the rule of step 1, `?type=outils` on « Paramètres » for an account that has it (Mira, Antor) and by the rule of step 1 for the others, `?type=mj` on « Membres » for Antor and « Page introuvable. » for anyone else.
+- **Step 6** — « Sons » (`kanevas-sons`, the system's library) is **an entry of the fixed top group, for the GM of the system only**, not a tab. The epic
+  that enters `main` second makes the move: it takes the library out of the tab `kanevas-sons-systeme` gave the page, adds the entry, and redirects
+  `/systemes/:sid?onglet=sons` to it. The global library is « Sonothèque » (home bar and the universe/system selector menu, `kanevas-sons-globale`); a universe's own library keeps « Sons ».
+- **Failure paths.** The sheet of an element whose type has since been deactivated stays readable (the bar then has no current type). A type deactivated or unknown, a system the account cannot read, an entry the role does not carry: « Page introuvable. », as an unregistered address. A player of an attached universe on a system with no activated type has no entry and reads « Page introuvable. » until « Vos univers » lands. A right lost while on the page: the next read answers as today (« Vous ne pouvez plus modifier ce système. »).
+
+### P-41 — Follow what scripts wrote on a system (GM of the system)
+
+The GM opens « Accès par API » and reads, newest first, the last writes scripts made on the system's elements, as the lines of a universe's history read (date, account, element, what
+changed) with the token's name. A system with no script write says « Aucune écriture de script ces 90 derniers jours. » and still shows the address. Closing the question left to the
+design: scripts on a system leave **no batch** today (`lotId = null`, `src/routes/import-systemes.ts`), so the page reads the history lines of origin `import` and `mcp` (every write by a token)
+(AD-147); opening a batch for them is **out of scope** (it widens the import contract: batches belong to a universe).
+
+- **Step 1** — Claire opens « Système de jeu ▸ Accès par API ». The address `…/api/v1/systemes/<id>` shows at once, ready to copy for her next script.
+- **Step 2** *(the strong moment)* — Under « Écritures de scripts » she reads, newest first, the last writes scripts made on the system's elements (date, the account, « via » the token, the element, what changed, as the history of a universe reads), and sees the lines of her script. A system with no script write says « Aucune écriture de script ces 90 derniers jours. » and still shows the address.
+- **Failure paths.** A load error says « Impossible de charger les écritures de scripts. » with « Réessayer », the address staying copyable; offline, the banner « Connexion perdue. » (with no line read yet, the error text); a GM who lost the role meanwhile gets « Page introuvable. » in place of the page at the next read; a reader, a foreign account or the admin with no role who opens the address gets « Page introuvable. » and has no entry.
+
+### Out of scope of `kanevas-espace-systeme`
+
+Changing who has which right on a system; setting tokens from a system; the sounds themselves (`kanevas-sons`, whose entry's place is P-40 step 6); a landing page of a system
+(overview); opening batches for system writes; a list of the universes attached to a system **beyond the ones the account has a role in** (« Vos univers »).
