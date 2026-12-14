@@ -573,3 +573,6 @@ The doors written by this lot are in `src/routes/*-lot-ecrans.test.ts` (the shar
 | `src/e2e/cadre-documents-parcours.test.ts` | `390 px : le menu est une colonne plein écran, l’arbre un tiroir ouvert depuis la barre, Échap le ferme` | affichage | — | gardé |
 | `src/e2e/cadre-documents-parcours.test.ts` | `« Rechercher » mène à la recherche` | affichage | — | gardé |
 | `src/e2e/cadre-documents-parcours.test.ts` | `pied du cadre : vide il n’a aucune hauteur ; garni il s’affiche sous la colonne de lecture et hors d’elle` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `barre haute à 1440 px sur Cartes : « / », icône et nom de l’outil, Rechercher à droite, nom entier` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `barre haute à 1440 px sur une fiche : « Base de connaissance » entier (200 px max), Rechercher à droite` | affichage | — | gardé |
+| `src/e2e/cadre-documents-parcours.test.ts` | `barre haute à 390 px : ni « / » ni espaceur, le nom de l’outil garde sa place` | affichage | — | gardé |
