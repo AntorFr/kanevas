@@ -841,7 +841,7 @@ player; see below.)*
 and `jetons_outils.jeton_id` still point at the same rows — the migration starts with
 `-- migrate: sans-cles-etrangeres`, then `foreign_key_check`): `id`, `compte_id` → `comptes` (the owner), `nom` 1 to 80,
 `empreinte` unique, `cree_le`, `expire_le` (> `cree_le`), `revoque_le` (null: active), `revoque_par` → `comptes` (null
-until revoked; the owner or an admin), `dernier_usage_le`, `tous` (0 or 1), `niveau_tous` (`lecture` | `ecriture`; **not null
+until revoked; the owner or an admin), `dernier_usage_le`, `tous` (0 or 1), `niveau_tous` (`lecture` | `ecriture` | `administrateur` — the last added by `kanevas-jeton-administrateur-main`, AD-jeton-admin-1, the `CHECK` widened by migration 0063; **not null
 exactly when `tous` = 1**, a `CHECK`), `modifie_par_admin_par` → `comptes` and `modifie_par_admin_le` (both null or both set; set when an admin
 changes the accesses, cleared when the owner saves them). The column `univers_id` and the index `jetons_api_par_univers` are gone; an index
 `jetons_api_par_compte (compte_id, cree_le)`. `jetons_univers (jeton_id → jetons_api ON DELETE CASCADE, univers_id →
@@ -854,6 +854,19 @@ only universes the owner belongs to are accepted (`invalide`, `champ: acces`); t
 not recorded: the owner is the nearest honest answer, so « Révoqué » rather than « par l'admin »), the other columns unchanged. Deleting a
 universe deletes its `jetons_univers` rows (tokens stay). Reading the effective right at a request is `niveau d'accès ∧ rôle courant`
 (AD-144, AD-jetons-1); nothing is stored.
+
+**The level « Administrateur » of a token** (`kanevas-jeton-administrateur-main`, migration 0063, AD-jeton-admin-1; taken from
+`epic/kanevas-sons`, where `kanevas-sons-administration` built it, byte for byte, so that the epic's catch-up of `main` receives it once):
+- `jetons_api` is rebuilt (`-- migrate: sans-cles-etrangeres`) with `niveau_tous` CHECK `IN ('lecture', 'ecriture', 'administrateur')`;
+  every other constraint of 0038 and the `contenu` column of 0051 kept, ids and rows copied unchanged, `sqlite_sequence` carried over, so
+  `jetons_univers`, `jetons_outils`, `jetons_systemes`, `lots_import` and `historique` still point at the same rows; the index
+  `jetons_api_par_compte` recreated. A token of that level is always a `tous` token with no system row (checked by the service).
+- `comptes.admin_vu_le` (TEXT, nullable): the time of the account's last sign-in at which the session groups contained the admin group
+  (`parents`), else null. Written at every sign-in, read only by `estAdministrateurJeton`; the session never reads it. It is not a role
+  (AD-9 holds: the right of a session is its cookie's groups).
+- The number 0063 is kept although `main` stops at 0059 (an exception to AD-51, AD-jeton-admin-1): `migrate` applies every file whose
+  number is not recorded, in order, so the 0060 to 0062 of `epic/kanevas-sons` (which touch neither `jetons_api` nor `comptes`) still
+  apply after it on a base that already has 0063.
 
 **Physical and migration.** The migration is cut by slice, each numbered at merge (AD-51) in the slice that needs it (`ecriture`: the column removal; `cartes`: the map model and settings): on `cartes`, five columns (`cle_origine`, `fiche_id`, `texte`, `texte_public`, `version`) and a partial
 unique index `(univers_id, cle_origine) WHERE cle_origine IS NOT NULL` on `cartes`, a foreign key
@@ -869,7 +882,7 @@ the backup of the file is a manual gesture before the deploy.
 records one write, with a **previous value** for 30 days.
 
 - `jetons_api`: `univers_id` and the « GM who created it » give way to `compte_id` (the owner) and
-  `tous` (boolean) with `niveau_tous` (`lecture` | `ecriture`, when `tous`); child
+  `tous` (boolean) with `niveau_tous` (`lecture` | `ecriture` | `administrateur`, when `tous`); child
   `jetons_univers (jeton_id, univers_id, niveau)` — the list when not `tous`; with `tous`, the exceptions —
   a row at the other level, or at `aucun` to leave a universe out — set by the owner or the admin alike;
   `modifie_par_admin` (account, date) on the token, cleared when the owner saves the accesses again;

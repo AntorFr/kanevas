@@ -203,19 +203,19 @@ describe('E-23 le panneau d’un corps', { skip: skipBrowser, timeout: 600000 },
   });
 
   it('captures de recette : chaque famille de corps, chaque thème, 1280 et 390 px', async () => {
-    for (const theme of ['dark', 'light'] as const) {
-      for (const [l, h] of [[1280, 800], [390, 780]] as const) {
-        const { page, ctx } = await ouvrir('Léa', l, h);
-        await page.evaluate((t: string) => { document.documentElement.setAttribute('data-theme', t); }, theme);
-        for (const [cle] of TYPES) {
-          const fermer = page.locator('.panneau-lateral').getByRole('button', { name: 'Fermer' });
-          if (await fermer.count()) await fermer.click(); // the floating panel of the previous body may cover this one
-          await page.locator(`.cs-corps[data-cle="${cle}"]`).click();
-          await page.waitForFunction(() => document.querySelector('.cs-panneau .cs-net.pret') !== null, undefined, { timeout: 30000 });
+    for (const [l, h] of [[1280, 800], [390, 780]] as const) {
+      const { page, ctx } = await ouvrir('Léa', l, h);
+      for (const [cle] of TYPES) {
+        const fermer = page.locator('.panneau-lateral').getByRole('button', { name: 'Fermer' });
+        if (await fermer.count()) await fermer.click(); // the floating panel of the previous body may cover this one
+        await page.locator(`.cs-corps[data-cle="${cle}"]`).click();
+        await page.waitForFunction(() => document.querySelector('.cs-panneau .cs-net.pret') !== null, undefined, { timeout: 30000 });
+        for (const theme of ['dark', 'light'] as const) {
+          await page.evaluate((t: string) => { document.documentElement.setAttribute('data-theme', t); }, theme);
           await hors(page, `${l}-${theme}-${cle}`);
         }
-        await ctx.close();
       }
+      await ctx.close();
     }
   });
 });
