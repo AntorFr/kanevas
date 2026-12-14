@@ -65,8 +65,9 @@ test('migration : neuf tables créées, lignes existantes intactes, foreign_key_
   const avant = snap();
   const swn = () => db.prepare("SELECT name FROM sqlite_master WHERE name LIKE 'swn_%' AND type='table' ORDER BY name").all().map((r: any) => r.name as string);
   const tablesAvant = swn();
-  const derniere = Math.max(...readdirSync(source).filter((f) => /^\d{4}-.+\.sql$/.test(f)).map((f) => Number(f.slice(0, 4))));
-  assert.deepEqual(migrate(db), Array.from({ length: derniere - 23 }, (_, i) => 24 + i));
+  // The numbers present on disk after 23 (main has no 60 to 62: a gap is not a missing migration).
+  const attendues = readdirSync(source).filter((f) => /^\d{4}-.+\.sql$/.test(f)).map((f) => Number(f.slice(0, 4))).filter((n) => n > 23).sort((a, b) => a - b);
+  assert.deepEqual(migrate(db), attendues);
   // 0037 (AD-etoiles-7) moves a galaxy left at the former default 0.2 to the core's 0.68, nothing else.
   avant[3] = (avant[3] as any[]).map((g) => ({ ...g, densite_defaut: 0.68 }));
   assert.deepEqual(snap(), avant);
