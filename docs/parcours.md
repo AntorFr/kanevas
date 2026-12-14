@@ -298,6 +298,11 @@ thing at a time, and keeps the trace of who changed what (decisions of Monsieur,
   content, whatever its level. *(P-25)*
 - **B-jeton-1** *(kanevas-jeton-unique)* — A token's permissions **add up**: when creating it, its owner chooses « Contenu » and/or any offerable tools (at least one), so that **one key** can import the galaxy and write sheets, or several keys split the work — his choice. The accesses (universes, level) are shared by all its permissions and the account's role decides at each use, as before; permissions can be changed afterwards in « Modifier les accès » (B-jeton-2) without changing the value; tokens created before keep their value, scope and behaviour. *(P-jeton-unique-1, E-23, E-5)*
 - **B-jeton-2** *(kanevas-jeton-permissions)* — The owner of an active token (or the instance admin, as for the accesses) can change its permissions — « Contenu » and the offerable tools — after its creation, in « Modifier les accès », with the same rule as at creation (at least one permission; a tool only if offerable). The value, name and expiry never change: a script keeps its key when its need grows (the galaxy tool added to a content token) or shrinks (« Contenu » removed: 401 `jeton_invalide` on the content routes and `/mcp` from the next request). *(P-25, E-23, E-5)*
+- **B-jeton-admin-1** *(kanevas-jeton-administrateur-main, decision of Monsieur, 2026-12-13)* — The **instance admin** can create, on E-23,
+  a « Tous mes univers » token of level **« Administrateur »**: it writes as « Lecture + écriture » wherever his account reads, and it
+  alone opens the instance administration routes of the API (`/api/v1/instance/…`, AD-jeton-admin-1), so that a script or an agent can
+  administer the instance without a browser. No other account is offered the level; once the account stops being the admin, the token
+  says « inactif » and falls back to « Lecture + écriture ». *(P-25, E-23, E-5)*
 - **B-95** — The **instance admin** sees every token of the instance on E-5 (name, owner, accesses,
   last use), **revokes** any of them and **changes its accesses**; the owner sees on E-23 « Modifié par
   l'admin » or « Révoqué par l'admin ». « Tous mes univers » takes **exceptions** — a universe at another
@@ -1366,6 +1371,13 @@ the lore and finds Éneria's bodies at their places with their illustrations. *F
 4. Another token, forgotten by its owner, still works: the admin revokes it on **E-5** (confirmation naming
    the token and its owner); its owner then reads « Révoqué par l'admin » on E-23, and the script gets 401
    `jeton_invalide`. Antor, a GM, sees none of these tokens and has no gesture on them.
+
+5. *(`kanevas-jeton-administrateur-main`, B-jeton-admin-1)* Monsieur, the instance admin, opens **E-23**, creates « Agent d'instance »,
+   « Tous mes univers », and picks the third level « Administrateur » (the note says what it opens); the token reads « Tous mes univers —
+   Administrateur ». His script reaches `/api/v1/instance/…` with it (a « Lecture + écriture » token gets 403 `niveau_insuffisant` there).
+   *Failure paths*: Léa, not the admin, never sees the segment; if Monsieur leaves the admin group and does not sign in as admin within a
+   session's life, the token reads « Administrateur — inactif (compte non administrateur) » on E-23 and E-5 and its script gets 403
+   `niveau_insuffisant` on the instance routes, while its universe routes keep working.
 
 ### P-26 — See who changed what, and undo a mistake (Antor, GM, the day after)
 1. On « Historique » of Éneria (**E-24**), Antor filters on the token « Agent Éneria » (B-102): twelve
