@@ -5323,7 +5323,8 @@ Bandeau, toast — none new; render `Champ`, whose « Erreur : » prefix is the 
 reference used is numeric (or a former key), the screen replaces the address (`history.replace`, no extra entry) by
 `/univers/<u.cle>/<a>/<b>` (key `a:b`, `a` a registered type) or `/univers/<u.cle>/fiche/<key>`; a server-side
 request for a numeric address answers 302 to the readable address (the front's `index.html` fallback keeps serving
-the app). A key whose first part is a type slug is *not* read as a page name: the address list of a universe's pages
+the app). A numeric address the reader cannot follow (non-member, unreadable sheet, unknown id) answers 404 with the
+application, which draws « Page introuvable. » in its frame (P-48). A key whose first part is a type slug is *not* read as a page name: the address list of a universe's pages
 (`fiches`, `fiche`, `membres`, `parametres`, `cartes`, `mediatheque`, `recherche`, `comptes-rendus`, `acces-api`, …)
 is closed and the type registry is checked against it at startup (a type slug equal to a page name is refused).
 
