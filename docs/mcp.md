@@ -56,7 +56,7 @@ stopped being an administrator) lists none, and called by name they answer « In
 |---|---|
 | `lister_elements_agentiques` | `sorte?` (`instruction`, `skill`, `agent`), `curseur?` |
 | `lire_element_agentique` | `id` |
-| `ajouter_element_agentique` | `sorte`, `nom`, `description?`, `contenu`, `outils?` (agent), `global?` |
+| `ajouter_element_agentique` | `sorte`, `nom?`, `description?`, `contenu`, `outils?` (agent only), `global?` |
 | `modifier_element_agentique` | `id`, `version`, any of `nom`, `description`, `contenu`, `outils`, `global` |
 | `retirer_element_agentique` | `id` |
 | `importer_element` | `id`, `cible` (`{univers}` or `{systeme}`), `visibilite` (`tous` or `mj`) |
@@ -65,7 +65,13 @@ stopped being an administrator) lists none, and called by name they answer « In
 A delivered element answers `element_livre` to a change or a withdrawal; the other refusals are `nom_pris`, `element_global`,
 `imports_existants`, `element_modifie` (read the element again), `contenu_invalide` and `introuvable`. The same actions are
 on `/api/v1/instance/agentique/elements…` for the same token (403 `niveau_insuffisant` for any other level).
-In stub mode, `JETON_BOUCHON_ADMIN` opens both.
+`nom` is required for an instruction or an agent; a skill whose `contenu` starts with a `SKILL.md` front matter (`---`, `name:`,
+`description:`, `---`) takes its name and description from it.
+
+In stub mode (`KANEVAS_STUB=1`), `JETON_BOUCHON_ADMIN` (`kvs_bouchon_admin_Tn5Wq8RcZ2mLx7Vb4HsJd9KpYf3Ga6Ue`, account `admin`)
+opens both: `curl -H "Authorization: Bearer <token>" http://localhost:3055/api/v1/instance/agentique/elements`, and the tools on
+bare `/mcp` (not `/mcp/:univers`). Its account's administrator stamp ages out like a session (`SESSION_MAX_AGE_S`): on a stub
+left running for long, sign in as `admin` at `/connexion-bouchon` to renew it, or the token lists no tool.
 
 Not offered on this door: `generer_image`, `proposer_mise_a_jour`, `modifier_section`, `ajouter_a_section`.
 
