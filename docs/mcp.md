@@ -67,7 +67,7 @@ The system is never one, nor a library id. A sound is cited by `son`, its key.
 - `retirer_son` `son`, `sections_montrees?` (ids of the sections `son_utilise` named).
 - `placer_son` `fiche`, `sectionId`, `sons` (the section's whole ordered list; replaying it answers `inchangee: true`), `empreinte?` (the section's).
 
-An `administrateur` token is created from the instance admin's own session, for « all my universes » and with no system row (`tous` and `niveauTous: "administrateur"`); in the stub the account is `admin`, and the token reaches `/mcp/les-cendres-de-vaelis`, not « Essai Kanka ». On the wire a refusal is a tool error (`isError`) with the code in brackets and in `structuredContent` (see Refusals): `{ok:false, erreur, code, champ?}` is the tool's own form before that.
+An `administrateur` token also lists every `ecriture` tool. It is created from the instance admin's own session (`POST /connexion-bouchon` with `compte=admin` in the stub, then `POST /api/compte/jetons`), for « all my universes » and with no system row (`tous` and `niveauTous: "administrateur"`); in the stub the account is `admin`, and the token reaches `/mcp/les-cendres-de-vaelis`, not « Essai Kanka ». The admin status is a stamp set at each sign-in: once a session length has passed without one, the token falls back to `ecriture`. On the wire a refusal is a tool error (`isError`) with the code in brackets and in `structuredContent` (see Refusals): `{ok:false, erreur, code, champ?}` is the tool's own form before that.
 
 A success returns an event `son_ecrit` naming the sound by its title; a refusal returns `{ok:false, erreur, code, champ?}` and no event. A `lecture` token lists none of the six writers and gets `lecture_seule` by name.
 
