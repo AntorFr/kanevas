@@ -484,7 +484,7 @@ html:has(.barre-application) { scroll-padding-bottom: 6rem; }
 .commandes-carte .cc-outils .bouton.mj { background: var(--mj-fond); border-color: var(--mj-bord); color: var(--mj); }
 .commandes-carte .cc-outils .bouton.principal { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
 /* 390 px: the three-segment switch must stay left of the zoom column (44 px + margins), targets stay 44 px high */
-@media (max-width: 760px) { .cc-groupe .segments [role="radio"] { padding: 0 var(--e-2); font-size: var(--t-13); } .cc-pile { max-width: calc(100% - 64px); } }
+@media (max-width: 760px) { .cc-groupe .segments [role="radio"] { padding: 0 var(--e-2); font-size: var(--t-13); } .cc-pile { max-width: 100%; } .cc-haut-gauche { right: calc(max(8px, env(safe-area-inset-right)) + 56px); } }
 @media (max-width: 760px) { .cc-bas-gauche { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 4px); } }
 /* Full window (usePleinEcran sets `plein-fenetre` on body; the map's container wears `conteneur-carte`): it fills the window, between the panels (40) and the veil (50). */
 body.plein-fenetre .conteneur-carte { position: fixed; inset: 0; z-index: 45; width: auto; height: auto; max-height: none; border-radius: 0; }
