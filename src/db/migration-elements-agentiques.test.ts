@@ -52,7 +52,7 @@ test('0065 : montée — les deux tables apparaissent vides, toutes les autres g
     const avant = TABLES_AVANT(db);
     assert.ok(!('elements_agentiques' in avant) && !('elements_agentiques_imports' in avant));
     const fiches = tout(db, 'SELECT * FROM fiches');
-    assert.deepEqual(migrate(db), [60, 63]);
+    assert.deepEqual(migrate(db), [65]);
     const apres = TABLES_AVANT(db);
     assert.deepEqual(Object.keys(apres).filter((k) => !(k in avant)).sort(), ['elements_agentiques', 'elements_agentiques_imports']);
     for (const [t, n] of Object.entries(avant)) assert.equal(apres[t], n, `${t} garde ses lignes`);
