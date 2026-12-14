@@ -78,11 +78,16 @@ export function BarreHaute({ outil, arbre, arbreOuvert, onArbre, boutonArbre }: 
         deconnecter={deconnecter}
       />
       {ligneOutil && (
-        <Link to={ligneOutil.chemin(refUnivers) + (ligneOutil.garderMode ? suffixe : '')} className="nom-outil tronque" title={ligneOutil.libelle}>
-          {ligneOutil.libelle}
-        </Link>
+        <>
+          <span className="sep-outil" aria-hidden="true">/</span>
+          <Link to={ligneOutil.chemin(refUnivers) + (ligneOutil.garderMode ? suffixe : '')} className="nom-outil" title={ligneOutil.libelle}>
+            <ligneOutil.icone size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span className="tronque">{ligneOutil.libelle}</span>
+          </Link>
+        </>
       )}
       <Ariane outil={ligneOutil?.libelle} />
+      <span className="espaceur-haute" aria-hidden="true" />
       {recherche && (
         <Link to={recherche} className="bouton neutre recherche-haute" aria-label="Rechercher" title="Rechercher">
           <Search size={14} strokeWidth={1.75} aria-hidden="true" />
