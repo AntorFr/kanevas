@@ -108,6 +108,12 @@ test('E-34 : la barre du lecteur tient le pied de la fenêtre, avec et sans arbr
   const arreter = page.getByRole('button', { name: rx('Arrêter Pied de fenêtre') }).first();
   await arreter.waitFor();
 
+  // In-app move (no reload: a reload would stop the sound).
+  const aller = (chemin: string) =>
+    page.evaluate((c: string) => {
+      history.pushState({}, '', c);
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, chemin);
   const auPied = async (etiquette: string) => {
     const f = page.viewportSize();
     const b = await page.getByRole('region', { name: 'Lecteur de sons' }).boundingBox();
@@ -121,7 +127,7 @@ test('E-34 : la barre du lecteur tient le pied de la fenêtre, avec et sans arbr
     await arreter.waitFor();
     await auPied(`${largeur} px, avec arbre`);
     await page.screenshot({ path: `/tmp/e34-pied-arbre-${largeur}.png` });
-    await page.goto(`/univers/${uid}/sons`);
+    await aller(`/univers/${uid}/sons`);
     await page.getByRole('heading', { name: 'Sons', level: 1 }).waitFor();
     await arreter.waitFor();
     await auPied(`${largeur} px, sans arbre`);
@@ -136,10 +142,7 @@ test('E-34 : la barre du lecteur tient le pied de la fenêtre, avec et sans arbr
   await page.goto(`/univers/${uid}/sons`);
   await ligne.getByRole('button', { name: rx('Écouter Pied de fenêtre') }).click();
   await arreter.waitFor();
-  await page.evaluate(() => {
-    history.pushState({}, '', '/sons');
-    dispatchEvent(new PopStateEvent('popstate'));
-  });
+  await aller('/sons');
   await page.getByRole('heading', { name: 'Sonothèque', level: 1 }).waitFor();
   await page.getByRole('region', { name: 'Lecteur de sons' }).waitFor();
   await arreter.waitFor();
