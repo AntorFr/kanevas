@@ -1,0 +1,28 @@
+/* Tick list of the sound purge (E-38, charte « Sound administration »). Tokens only. */
+.liste-cochable { border: 1px solid var(--bord); border-radius: var(--rayon-champ); overflow: hidden; }
+.lc-titre { margin: 0; padding: var(--e-2) var(--e-3); font-size: var(--t-12); font-weight: 600; color: var(--texte-3); background: var(--surface-2); }
+.lc-groupe + .lc-groupe .lc-titre { border-top: 1px solid var(--bord); }
+.lc-lignes { list-style: none; margin: 0; padding: 0; }
+.lc-entete, .lc-ligne { display: grid; align-items: center; column-gap: var(--e-3); padding: 0 var(--e-3); }
+.lc-sons { grid-template-columns: 24px minmax(0, 1fr) 88px 128px 160px; }
+.lc-simple { grid-template-columns: 24px minmax(0, 1fr) 128px; }
+.lc-entete { min-height: 32px; font-size: var(--t-12); font-weight: 600; color: var(--texte-3); border-top: 1px solid var(--bord); }
+.lc-entete span:nth-child(2) { visibility: hidden; overflow: hidden; white-space: nowrap; }
+.lc-ligne { min-height: 44px; border-top: 1px solid var(--bord); }
+.lc-ligne.coche { background: var(--surface-2); }
+.lc-nom { display: flex; align-items: center; gap: var(--e-2); min-width: 0; font-size: var(--t-14); color: var(--texte); }
+.lc-texte { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-marques { font-size: var(--t-13); color: var(--texte-2); }
+.lc-taille { font-size: var(--t-13); color: var(--texte-2); }
+.lc-taille.attenue, .lc-taille .lc-note { color: var(--texte-3); }
+.lc-detail { font-size: var(--t-13); color: var(--texte-3); }
+.lc-vide { margin: 0; padding: var(--e-3); border-top: 1px solid var(--bord); font-size: var(--t-13); color: var(--texte-3); }
+.lc-pied { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; padding: var(--e-2) var(--e-3); border-top: 1px solid var(--bord); }
+.lc-resume { margin: 0; font-size: var(--t-13); color: var(--texte-2); }
+@media (max-width: 760px) {
+  .lc-entete { display: none; }
+  .lc-ligne { grid-template-columns: 24px minmax(0, 1fr); padding: var(--e-2) var(--e-3); row-gap: var(--e-1); align-items: start; }
+  .lc-marques, .lc-taille, .lc-detail { grid-column: 2; }
+  .lc-marques::before, .lc-taille::before, .lc-detail::before { content: attr(data-l) " : "; color: var(--texte-3); }
+}
+.lc-suite { padding: var(--e-2) var(--e-3); border-top: 1px solid var(--bord); }

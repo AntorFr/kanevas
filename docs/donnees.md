@@ -292,7 +292,7 @@ sheet and role): an element's sheet is **in the same universe** as the map; an
 **illustrated** map carries elements with positions, a **graph** elements without positions; at most **100
 elements** per map (AD-72); only a GM outside Player mode creates a map, configures it (title,
 visibility), changes its background, places, moves or removes an element; a background is only an image of
-at most 25 MB (AD-69; *`kanevas-synchro`: the instance setting `fond_carte_max_mo`, AD-143*). Removing an element deletes its row, never the sheet.
+at most 25 MB (AD-69; *`kanevas-synchro`: the instance setting, now `fichiers_max_mo`, AD-143*). Removing an element deletes its row, never the sheet.
 
 Reading, evaluated for **the caller's account and mode** (AD-68): a map is readable if the
 account is a GM outside Player mode, or if it is visible. An element is returned if its sheet is readable
@@ -822,7 +822,7 @@ stored (AD-139).
   `sections.contenu_public`, AD-114), `version` (integer, +1 at each text write, AD-59's rule). No
   `[[…]]` link is active in a map's text: no row in `liens`. A map attaches to one sheet at most; a sheet has any number of maps.
 - `reglages_instance` (`cle` primary key, `valeur`, `modifie_le`, `modifie_par`): one row
-  `fond_carte_max_mo` (integer 1–500; absent = 75).
+  `fichiers_max_mo` (formerly `fond_carte_max_mo`; one limit for every file, `kanevas-sons-bibliotheque`) (integer 1–500; absent = 75).
 - `lots_import`: the counters gain the nature `cartes`.
 - Removed: `fiches.dernier_import`, `sections.dernier_import`, `sections.version_importee`,
   `fichiers.dernier_import` (the `campagnes` and `scenarios` tables that also had them are gone
@@ -839,7 +839,7 @@ player; see below.)*
 and `jetons_outils.jeton_id` still point at the same rows — the migration starts with
 `-- migrate: sans-cles-etrangeres`, then `foreign_key_check`): `id`, `compte_id` → `comptes` (the owner), `nom` 1 to 80,
 `empreinte` unique, `cree_le`, `expire_le` (> `cree_le`), `revoque_le` (null: active), `revoque_par` → `comptes` (null
-until revoked; the owner or an admin), `dernier_usage_le`, `tous` (0 or 1), `niveau_tous` (`lecture` | `ecriture`; **not null
+until revoked; the owner or an admin), `dernier_usage_le`, `tous` (0 or 1), `niveau_tous` (`lecture` | `ecriture` | `administrateur` — the last added by `kanevas-jeton-administrateur-main`, AD-jeton-admin-1, the same code as `kanevas-sons`, AD-sons-8; the `CHECK` widened by migration 0063; **not null
 exactly when `tous` = 1**, a `CHECK`), `modifie_par_admin_par` → `comptes` and `modifie_par_admin_le` (both null or both set; set when an admin
 changes the accesses, cleared when the owner saves them). The column `univers_id` and the index `jetons_api_par_univers` are gone; an index
 `jetons_api_par_compte (compte_id, cree_le)`. `jetons_univers (jeton_id → jetons_api ON DELETE CASCADE, univers_id →
@@ -852,6 +852,19 @@ only universes the owner belongs to are accepted (`invalide`, `champ: acces`); t
 not recorded: the owner is the nearest honest answer, so « Révoqué » rather than « par l'admin »), the other columns unchanged. Deleting a
 universe deletes its `jetons_univers` rows (tokens stay). Reading the effective right at a request is `niveau d'accès ∧ rôle courant`
 (AD-144, AD-jetons-1); nothing is stored.
+
+**The level « Administrateur » of a token** (`kanevas-jeton-administrateur-main`, migration 0063, AD-jeton-admin-1; taken from
+`epic/kanevas-sons`, where `kanevas-sons-administration` built it, byte for byte, so that the epic's catch-up of `main` receives it once):
+- `jetons_api` is rebuilt (`-- migrate: sans-cles-etrangeres`) with `niveau_tous` CHECK `IN ('lecture', 'ecriture', 'administrateur')`;
+  every other constraint of 0038 and the `contenu` column of 0051 kept, ids and rows copied unchanged, `sqlite_sequence` carried over, so
+  `jetons_univers`, `jetons_outils`, `jetons_systemes`, `lots_import` and `historique` still point at the same rows; the index
+  `jetons_api_par_compte` recreated. A token of that level is always a `tous` token with no system row (checked by the service).
+- `comptes.admin_vu_le` (TEXT, nullable): the time of the account's last sign-in at which the session groups contained the admin group
+  (`parents`), else null. Written at every sign-in, read only by `estAdministrateurJeton`; the session never reads it. It is not a role
+  (AD-9 holds: the right of a session is its cookie's groups).
+- The number 0063 is kept although `main` stops at 0059 (an exception to AD-51, AD-jeton-admin-1): `migrate` applies every file whose
+  number is not recorded, in order, so the 0060 to 0062 of `epic/kanevas-sons` (which touch neither `jetons_api` nor `comptes`) still
+  apply after it on a base that already has 0063.
 
 **Physical and migration.** The migration is cut by slice, each numbered at merge (AD-51) in the slice that needs it (`ecriture`: the column removal; `cartes`: the map model and settings): on `cartes`, five columns (`cle_origine`, `fiche_id`, `texte`, `texte_public`, `version`) and a partial
 unique index `(univers_id, cle_origine) WHERE cle_origine IS NOT NULL` on `cartes`, a foreign key
@@ -867,7 +880,7 @@ the backup of the file is a manual gesture before the deploy.
 records one write, with a **previous value** for 30 days.
 
 - `jetons_api`: `univers_id` and the « GM who created it » give way to `compte_id` (the owner) and
-  `tous` (boolean) with `niveau_tous` (`lecture` | `ecriture`, when `tous`); child
+  `tous` (boolean) with `niveau_tous` (`lecture` | `ecriture` | `administrateur`, when `tous`); child
   `jetons_univers (jeton_id, univers_id, niveau)` — the list when not `tous`; with `tous`, the exceptions —
   a row at the other level, or at `aucun` to leave a universe out — set by the owner or the admin alike;
   `modifie_par_admin` (account, date) on the token, cleared when the owner saves the accesses again;
@@ -961,6 +974,77 @@ Rules:
 3. The list `listerComptesRendus({campagneId})` returns the reports whose adventure is that one **or any descendant of it of type `aventure` that the caller reads** (reached through a chain of `aventure` sheets by `parent_id`, at any depth — the 50 levels of AD-115 cannot be exceeded; the walk tests the caller's read at each node, so a scenario the caller does not read brings nothing, nor does what is under it; an adventure under a sheet of another type is not a scenario); each line carries its own adventure (`campagneId`, `campagneNom`), from which the screen shows the scenario's name when it differs from the page's adventure. The deletion count of an adventure (AD-119) stays on direct reports. The filter is one for every reader of `listerComptesRendus({campagneId})` (the route `?campagne=`, E-9's block, E-13's list (through the route's filter, there is no screen filter); no assistant list calls it): all give the widened result with each line's own adventure; nothing else widens (the deletion count, the « Campagne » line of a report, the bilan).
 4. The import fingerprint of the header (AD-139) already holds `campagne_id` for a report: a change of adventure is a change of header.
 
+## `kanevas-sons` scope: the sound library (2026-11-27; migration 0060 for the first slice, the following ones numbered when each slice merges, AD-51)
+
+A library is **a universe or a system's space** (AD-151: a system's space is a hidden `univers` row), so one table of
+library parts serves the three levels; the global library is not stored, it is a query.
+
+| Entity | Content |
+|---|---|
+| `sons` | the **common part**: `id`, `cle` (unique in the instance, `cles_anciennes`-style history like AD-146), `nom`, `type` (`musique`\|`fond`\|`bruitage`), `description` (Markdown), `source`, `auteur`, `licence`, `adresse`, `reference_origine`, `boucle_sans_couture`, `ecoute`, `prive`, `octets_id`, `version` (optimistic check of the common part: a stale edit is refused `son_modifie`, conflit), `depose_le`, `modifie_le` |
+| `sons_cles_anciennes` | `cle` (unique), `son_id`, `change_le`: the former keys of a sound, which keep resolving (AD-146); written by `cles.ts` only |
+| `sons_octets` | **one row per file on disk**: `id`, `empreinte` (SHA-256, unique), `disque` (name under `<db dir>/attachments/`), `taille`, measures: `format`, `duree_ms`, `debit`, `frequence`, `canaux`, `lufs`, `crete_dbtp`, `lra`, `mesure_le` (null while measuring). Written only by the sound services; erased only by the purge |
+| `sons_bibliotheques` | the **part per library**: `son_id`, `univers_id` (a universe or a space), `visibilite` (`joueurs`\|`mj`), `notes` (Markdown), `notes_public` (the Notes without their `:::mj` blocks, computed by `contenuPublic`, AD-114, written with `notes` only), `ajoute_le`; unique (`son_id`, `univers_id`). A sound with no row is an **orphan** |
+| `sons_tags_locaux` | `son_id`, `univers_id`, `tag` (free text, 1 to 40 characters, unique per library and sound) |
+| `sons_categories`, `sons_valeurs` | the generic tags: a category (`nom`, `position`) and its values (`nom`, `position`); seeded by the migration with *Genre* and *Émotion* (the starting list is data, kept by the admin, never in code) |
+| `sons_tags` | `son_id`, `valeur_id`: generic tags of the common part |
+| `sections_sons` | the sounds of a section, ordered: `section_id`, `position`, `son_id` (nullable), `manquant_nom`, `manquant_description`, `manquant_ou` (when `son_id` is null; `manquant_nom` is written by the purge, which keeps the sound's name), `libelle`, `lecture` (`fond`\|`musique`\|`bruitage`\|null = the sound's type), `gain_db`, `boucle`, `consigne`  **Bounds** (`kanevas-sons-sections`): `gain_db` an integer from −24 to 12 (default 0), `consigne` and `manquant_ou` up to 500 characters, `manquant_nom` and `libelle` up to 120, `manquant_description` up to 1,000; at most 50 entries per section; `CHECK` on `lecture` and on the bounds, an entry has a `son_id` or a `manquant_nom` (never both empty); unique (`section_id`, `position`). |
+| `recherche_sons`, `recherche_sons_notes` | FTS5, candidates only (AD-21): the common part (name, description, author, reference); the Notes per library, indexing `notes_public` for a player's search and `notes` for a GM's (never the GM's text for a player). Kept by triggers |
+| `reglages_instance` | `fichiers_max_mo` replaces `fond_carte_max_mo` (same value kept by the migration; one limit for every file, B-135) |
+
+**Rules** (rule 15, new; the rules numbered 14 by `kanevas-systemes-jeu` and 15 here are listed with the others at the
+first slice's merge):
+1. **Reading a sound in a universe**: a row of `sons_bibliotheques` for the universe or for its system's space, and for a
+   player `visibilite = 'joueurs'`; the system's row decides in every universe of the system. **A GM of the universe reads every
+   row of its system's space, « GM only » ones included** (exception to AD-152, for sounds only, 2026-11-28: E-31 shows them to him, he
+   places them in his scenes); a player never. No role: `introuvable`.
+2. **Writing the common part**: GM (outside player mode) of any library holding the sound, **a GM of a universe for a sound he reads in
+   its system's space (rule 1, « GM only » ones included)**, or any GM for a sound he sees in the global library; players never. **Exception: « private » (`prive`) is written only by a GM of a library that holds the sound** (B-129, AD-sons-globale-1). This covers **replacing the file** and its measures (the sound keeps name, key, tags and places;
+   « listened » goes back to false; the former `sons_octets` row waits for the purge, AD-sons-2). **Writing the library part**: GM of that
+   universe, GM of that system — never a universe's GM for his system's sounds.
+3. **Global library**: the account is GM of at least one universe or system; a sound with `prive` shows only to the GMs
+   of the libraries that hold it; an orphan is public or private as it was; no deposit there.
+4. **A section's entry** is read when the reader reads the section **and** the sound (rule 1); for a GM of the section's
+   universe, a sound he does not read (removed from the library, or of a library the universe does not read) is a **missing
+   sound under its name** (computed at read; `manquant_nom` after a purge); a player never sees a missing sound nor the
+   name of a sound he cannot read, whatever the reason. A section of a system's space may carry only sounds of that system's library.
+5. **Deleting**: removing a sound from a library deletes its `sons_bibliotheques` and `sons_tags_locaux` rows, nothing
+   else; `supprimerUnivers` does the same for the universe; an orphan is erased only by the purge, which deletes the
+   `sons`, sets `son_id` to null and `manquant_nom` to the name in their `sections_sons` entries (the only write of an entry
+   apart from `poserSonsDeSection` and the deletion below), `sons_octets` goes when nothing refers to it, then the file.
+   Deleting a section, a sheet or a universe deletes its `sections_sons` rows in the same transaction, by a function of
+   `services/sons.ts` that `supprimerFiche`, `supprimerUnivers` **and the deletion of a single section of a living sheet** (E-9) call; their bilan does not count them.
+   A key is drawn by `cles.ts` (`tirerCleSon`) at a screen's deposit, never typed; the import carries its own: on a key held by
+   a sound outside the target library it answers `cle_prise` (the key is the only thing it tells); changed only by
+   `changerCleSon` (the old key keeps resolving, AD-146): the former keys are rows of `sons_cles_anciennes` (`cle`, `son_id`, `change_le`; a key in use cannot be a former key of another sound, `cle_prise`), read and written by `cles.ts` only; the key is changed from E-32 (field « Clé », common part, any GM who sees the sound) and by `PATCH` of the common part (`cle`).
+   **Concurrent edit**: the common part carries `version`; `PATCH /sons/:cle` and the screen's save send the `version` they read, a stale one is refused `son_modifie` (conflit, the current common part in the body).
+6. **Deduplication**: the digest is computed while the file is written (`ecrireFlux`); an existing `sons_octets` row is
+   reused; the reply says `son_existant` (409, with the key) **only** when the identical sound is visible to the account;
+   otherwise a new sound shares the bytes without any word about the other (no leak of a private sound).
+7. **Measures** are written by the measuring service only, never by a caller; `gain` of reading is computed from them and
+   the type (never stored apart from the measures).
+8. **Admin**: the purge's list shows each orphan's name, type, privacy and the size it frees, never its description nor Notes, and
+   changes nothing of what other screens show of a private sound; no history line is kept for sounds (the sound has no
+   history screen; to be taken up if use shows the common part too open, decision of the owner, 2026-11-28). The purge lists orphan sounds **and unused files**
+   (a `sons_octets` row no sound refers to) and erases only the ids it is given, never « all ». Generic tags and purge are the instance admin's, by
+   session (AD-86) **or by a token of level `administrateur`** (a level added to `lecture` and `ecriture` in `jetons_api.niveau_tous`, created only by an
+   admin account, effective right = the lesser of token and account, AD-sons-8); every other token gets 403 `niveau_insuffisant`. Reading the categories
+   and values is open to any account and any `contenu` token.
+9. **Placing a sound**: a sound the universe **holds** — in its own library or in its system's (the exception of rule 1) — is placed as it is, by reference,
+   with its visibility (never copied into the universe). A sound neither holds but the GM sees in the global library is imported into that
+   library in the same transaction, « GM only » (AD-sons-7); a sound he does not see and an unknown key are the same `introuvable`.
+10. **A system's library, its door and its two refusals** (`kanevas-sons-systeme`): a system's library is read and written, by its own door (`/api/systemes/:sid/sons…`, by id), by **a GM of the system** only (a `membres` row of the system's space, AD-152; for a token, `jetons_systemes`, AD-155); a member or a player of an attached universe, the admin who is not a GM, and anyone else get `introuvable`, byte for byte as for an unknown id (their way to the system's sounds is their universe's door, rule 1). One function of `services/sons.ts` takes a space (`{univers: id}` or `{systeme: id}`) and decides the read and the write of both parts for both doors; `lectureSysteme` is not used. A GM of a universe who sends the **library part** of a sound of his system (`ouvert_aux_joueurs`, own tags, Notes, import, removal) through the universe's door is refused whole: `refuse`, `detail: 'bibliotheque_systeme'`, nothing written. A section of a system's space refuses a sound that is not of that system's library: `invalide`, `champ: 'son'`, `detail: 'section_systeme'`; a global sound is not imported there on the way by a GM who is not a GM of the system (same `section_systeme`), by a GM of the system it is imported into the system's library (rule 9).
+
+## Migration `kanevas-sons-administration`
+
+> `src/db/migrations/`, number assigned when the slice merges (AD-51). Played with foreign keys off, `foreign_key_check` before the commit (`-- migrate: sans-cles-etrangeres`).
+
+- `jetons_api` is rebuilt with `niveau_tous` CHECK `IN ('lecture', 'ecriture', 'administrateur')` (the other checks of migration 0038 kept, every row copied unchanged: the test starts from a base of the previous schema and replays an `ecriture` token as it was).
+- `comptes.admin_vu_le` (TEXT, nullable): the time of the account's last sign-in at which the session groups contained the admin group, else null (AD-sons-admin-1). Read only by `estAdministrateurJeton`; the session never reads it. It is not a role (AD-9 holds: the right of a session is its cookie's groups).
+- Unique indexes `sons_categories(nom COLLATE NOCASE)` and `sons_valeurs(categorie_id, nom COLLATE NOCASE)`; names 1 to 40 characters (`CHECK`).
+- No other table. Removing a value deletes its `sons_tags` rows; removing a category deletes its values and their `sons_tags` rows; `sections_sons` is written by the purge only as rule 5 says.
+- The purge identifies a line by `son:<id>` (a `sons` row without `sons_bibliotheques` row) or `octets:<id>` (a `sons_octets` row no `sons` row refers to); nothing is stored for it.
+
 ## `kanevas-systemes-jeu-surcharge`: the customisation (2026-11-22)
 
 - `fiches.surcharge_de INTEGER NULL REFERENCES fiches(id)` and a **unique partial index** on `(univers_id, surcharge_de) WHERE surcharge_de IS NOT NULL`: at most one copy per (universe, element). The foreign key has no `ON DELETE` action: a service that deletes an original detaches its copies first, in the same transaction (AD-surcharge-3), so a forgotten path fails loudly instead of silently orphaning a copy. What SQL cannot check is checked in the service (`services/surcharge.ts`): the original lives in the space of the system **attached to the copy's universe**, the copy's `type` is the original's, a copy is never an original (no chain), and the copy's universe is a real one.
@@ -968,6 +1052,27 @@ Rules:
 - **The history line** (AD-147): the single migration of the slice (owned by the `socle` task) rebuilds `historique` to widen the `action` CHECK with `'detachee'` and gives the trigger of `fiches` a branch for `UPDATE OF surcharge_de` from a value to `NULL`: a line `objet = 'fiche'`, `action = 'detachee'`, shown as « devenue fiche ordinaire » (E-24), in the universe of the copy, with the account that deleted the element or detached the universe as author (`contexte_ecriture` of that write). The same update does not move `modifie_le` (the sheet's content did not change). The creation of the copy is an ordinary `creation` line; its deletion by `revenir` an ordinary deletion.
 - **Migration**: `0058-surcharge.sql` (renumbered 0053 → 0054 → 0058 when the slice caught up with its target; `jetons_systemes` took 0057, AD-51); one `ALTER TABLE … ADD COLUMN` (nullable, no default), the index, the rebuild of `historique` (the widened `action` CHECK) and the trigger branch. No sheet row changes: every existing sheet has `surcharge_de = NULL`. The climb test plays it on a base of the previous schema (sheets, sections, history lines present) and checks that nothing moved and that a copy can then be created.
 
+## `kanevas-agentique` scope: the model (framing, 2026-11-28)
+
+### Conceptual
+- **Agentic element** (added): a named text of one of three kinds, global or not, put in the library by the administrator. **Import**: the link between a non-global element and a universe or a game system. Delivered elements are **not data**: they live in the code (AD-agentique-2) and have no row.
+- Relations: an element has 0..n imports; an import targets exactly one universe **or** one game system; a universe or a system has 0..n imports.
+
+### Logical
+- `elements_agentiques(id, sorte, nom, description, contenu, outils, global, version, cree_le, modifie_le, modifie_par)`:
+  - `sorte` ∈ `instruction | skill | agent` (CHECK); `nom` unique per `sorte`, case-insensitive (`COLLATE NOCASE`), 1 to 80 characters; `description` 1 to 500 characters, mandatory for a skill and an agent, optional for an instruction (empty string); `contenu` Markdown source, 1 to 100 000 characters for a skill and an agent, **1 to 10 000** for an instruction (`MAX_CONTENU_SECTION` is the ceiling, AD-95; the instruction's lower one keeps the system prompt bounded);
+  - `outils` JSON array of tool names, **agent only** (NULL otherwise, CHECK), at most 60 names, each 1 to 80 characters of `[a-z0-9_]`; a name that is no tool of the caller's catalogue is inert, not an error (AD-agentique-5);
+  - `global` 0 or 1; `version` starts at 1 and moves at every modification (optimistic check, `element_modifie`); `modifie_par` references `comptes(id)`.
+- `elements_agentiques_imports(id, element_id, univers_id, systeme_id, visibilite, importe_le, importe_par)`:
+  - `visibilite` `tous` | `mj` (CHECK, not null): who of the target's members the element is active for (AD-agentique-1); a second import on the same target replaces it; an element reached by two imports (universe and its system) takes the wider one, `tous`;
+  - `element_id` references `elements_agentiques(id)` `ON DELETE CASCADE`; `univers_id` references `univers(id)` `ON DELETE CASCADE`; `systeme_id` references `systemes_jeu(id)` `ON DELETE CASCADE`; CHECK exactly one of `univers_id` / `systeme_id` is set; unique partial indexes on `(element_id, univers_id)` and `(element_id, systeme_id)`.
+- **Rules.** (1) An element with `global = 1` is for everyone and has no import — to reserve an element for the GMs it is not made global, it is imported `mj`: importing it is refused `element_global`, and making an element global while it has imports is refused `imports_existants` (nothing is deleted behind the administrator's back). (2) An element's identity in the API is its row id as a string; a delivered element is `livre:<cle>`. (3) A name equal to a delivered one of the same kind is refused `nom_pris`. (4) Nothing here is a sheet: no history line (AD-147), no `fiche`, no section, no search index, and the library's text is never copied into another table.
+- **Names of universes.** The instance administrator already lists every universe of the instance by name (E-5); E-39 and `GET /elements` give an import's universe name and a system's name with its count of attached universes under that same right, and nothing else of a universe (no sheet, no member).
+- **`jetons_api`.** Nothing is added by this epic: the level `administrateur` (a `niveau_tous` value, AD-sons-6, AD-sons-8) is built by `kanevas-sons-administration`; the library only reads it.
+- **Who reads and writes.** Only `src/services/assistant/elements.ts` reads or writes `elements_agentiques*` (AD-2; a source-scan test, as for `etiquettes.ts`). Reads go to the administrator (screen and API), and, for the **active** set of one universe, to the assistant's composition (AD-agentique-3) — never to anyone else.
+
+### Physical
+One migration, the next number at the merge of its slice (AD-51), and **only** this: the two tables `elements_agentiques` and `elements_agentiques_imports` (with `visibilite`), their indexes and checks. It does not touch `jetons_api` (the token level belongs to `kanevas-sons-administration`'s migration) nor any other table; the cascades on `univers` and `systemes_jeu` are foreign keys of the new table, no change to those. `ON DELETE CASCADE` carries B-148 (the services that delete a universe or a system need no new line); `foreign_key_check` applies as for any migration. No data migration: the library starts empty, the delivered elements come with the code.
 
 ## `kanevas-espace-systeme` (2026-11-29, reopened 2026-12-02)
 

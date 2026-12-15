@@ -16,6 +16,7 @@ export function Curseur({
   erreur,
   disabled,
   affichage,
+  enLigne,
 }: {
   etiquette: string;
   valeur: number;
@@ -27,21 +28,26 @@ export function Curseur({
   disabled?: boolean;
   /** How the value is written beside the label (default: the number as is). */
   affichage?: (valeur: number) => string;
+  /** Inline variant (player bar): no visible label nor value, `etiquette` is the accessible name. */
+  enLigne?: boolean;
 }) {
   const id = useId();
   const idErreur = `${id}-e`;
   const part = max > min ? Math.min(100, Math.max(0, ((valeur - min) / (max - min)) * 100)) : 0;
   return (
-    <div className="champ champ-curseur">
-      <label className="lib-champ" htmlFor={id}>
-        {etiquette}
-        <output className="valeur-curseur" htmlFor={id}>
-          {affichage ? affichage(valeur) : String(valeur)}
-        </output>
-      </label>
+    <div className={`champ champ-curseur${enLigne ? ' en-ligne' : ''}`}>
+      {!enLigne && (
+        <label className="lib-champ" htmlFor={id}>
+          {etiquette}
+          <output className="valeur-curseur" htmlFor={id}>
+            {affichage ? affichage(valeur) : String(valeur)}
+          </output>
+        </label>
+      )}
       <input
         id={id}
         className="curseur"
+        aria-label={enLigne ? etiquette : undefined}
         type="range"
         min={min}
         max={max}

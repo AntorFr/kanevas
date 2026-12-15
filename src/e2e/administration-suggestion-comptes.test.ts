@@ -51,7 +51,7 @@ test('E-5 : un identifiant jamais connecté est refusé sans rien créer', opts,
   await champ().fill('nadia');
   await attendre(p);
   assert.equal(await p.getByRole('listbox').count(), 0);
-  await p.getByRole('button', { name: rxExact('Ajouter') }).click();
+  await p.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: rxExact('Ajouter') }).click();
   await p.getByRole('alert').filter({ hasText: "Ce compte ne s'est jamais connecté." }).waitFor();
   await p.getByText('2 membres').waitFor();
   assert.equal(await p.getByText('nadia', { exact: true }).count(), 0);
@@ -77,7 +77,7 @@ test('E-5 : « te » propose teo, ↓ puis Entrée le met dans le champ, Ajouter
   await champ().press('ArrowDown');
   await champ().press('Enter');
   assert.equal(await champ().inputValue(), 'teo');
-  await p.getByRole('button', { name: rxExact('Ajouter') }).click();
+  await p.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: rxExact('Ajouter') }).click();
   await p.getByLabel('Rôle de teo').waitFor();
   await p.getByText('3 membres').waitFor();
 });
@@ -88,7 +88,7 @@ test('E-5 à 390 px : le panneau ouvert ne recouvre pas « Ajouter »', opts, as
   await champ().waitFor();
   await champ().fill('te');
   await p.getByRole('option', { name: 'teo' }).waitFor();
-  const bouton = p.getByRole('button', { name: rxExact('Ajouter') });
+  const bouton = p.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: rxExact('Ajouter') });
   await bouton.waitFor();
   const b = await bouton.boundingBox();
   const l = await p.getByRole('listbox').boundingBox();

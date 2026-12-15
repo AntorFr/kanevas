@@ -37,12 +37,17 @@ function maillonsAncetres(racine: string, ancetres: AncetreAriane[], telephone: 
  * answers, then the last crumb it gave (a sheet's title). Outside a universe: « Mes univers »,
  * then « Créer un univers ».
  */
-export function maillons(pathname: string, nomUnivers: string | undefined, titre: string | undefined, dedans: boolean, section?: string, lore: Item[] = [], ancetres: AncetreAriane[] = [], telephone = false, bascule = false, adresse?: string | number, systeme?: { nom?: string; page: string }): Maillon[] {
+export function maillons(pathname: string, nomUnivers: string | undefined, titre: string | undefined, dedans: boolean, section?: string, lore: Item[] = [], ancetres: AncetreAriane[] = [], telephone = false, bascule = false, adresse?: string | number, systeme?: { nom?: string; page: string }, admin = false): Maillon[] {
   if (!dedans) {
     // E-5: the instance screen, not a universe's; its crumb says where it sits in the bar.
+    // Only the instance admin's crumb names the library: anyone else reads the trail of an unknown address.
+    if (admin && pathname === '/administration/bibliotheque') return [{ libelle: 'Instance', long: true }, { libelle: 'Administration', vers: '/administration' }, { libelle: 'Bibliothèque agentique' }];
     if (pathname === '/administration' || pathname.startsWith('/administration/')) {
       return [{ libelle: 'Instance' }, { libelle: 'Administration' }];
     }
+    // E-33: the global sound library and, below it, one sound.
+    if (pathname === '/sons') return [{ libelle: 'Sonothèque' }];
+    if (matchPath('/sons/:cle', pathname)) return titre ? [{ libelle: 'Sonothèque', vers: '/sons' }, { libelle: titre }] : [{ libelle: 'Sonothèque', vers: '/sons' }];
     if (pathname === '/systemes') return [{ libelle: 'Systèmes de jeu', icone: 'systemes' }];
     // E-9 of a system's space: « <system> › <element> », the system's crumb leading back to its page.
     const espace = matchPath('/systemes/:sid/fiches/:fid', pathname);
@@ -53,7 +58,7 @@ export function maillons(pathname: string, nomUnivers: string | undefined, titre
     }
     // A page of a system's bar: « Systèmes de jeu › <system> › <page> », the system's crumb leading back to the landing.
     const page = matchPath('/systemes/:sid/:page/*', pathname);
-    if (page && systeme && ['parametres', 'membres', 'types', 'acces-api'].includes(page.params.page!)) {
+    if (page && systeme && ['parametres', 'membres', 'types', 'acces-api', 'sons'].includes(page.params.page!)) {
       return [
         { libelle: 'Systèmes de jeu', vers: '/systemes', icone: 'systemes', long: true },
         { libelle: systeme.nom ?? titre ?? '…', vers: `/systemes/${page.params.sid}`, icone: 'systemes-court' },
@@ -98,6 +103,7 @@ export function pageDeSysteme(pathname: string, systeme?: { mots: { type: string
   if (m.params.page === 'parametres') return 'Paramètres';
   if (m.params.page === 'membres') return 'Membres';
   if (m.params.page === 'acces-api') return 'Accès par API';
+  if (m.params.page === 'sons') return 'Sons';
   if (m.params.page !== 'types') return undefined;
   const type = matchPath('/systemes/:sid/types/:type', pathname)?.params.type;
   return type === undefined ? undefined : (systeme?.mots.find((x) => x.type === type)?.pluriel ?? '…');

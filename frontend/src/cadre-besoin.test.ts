@@ -20,7 +20,7 @@ test.after(() => vite.close());
 
 // The addresses `main` registers, written out by hand from `main`.
 const CHEMINS_DE_MAIN = [
-  '/', '/administration/*', '/compte/jetons', '/demo-composants', '/systemes', '/systemes/:sid', '/systemes/:sid/acces-api',
+  '/', '/administration/*', '/administration/bibliotheque', '/compte/jetons', '/demo-composants', '/systemes', '/systemes/:sid', '/systemes/:sid/acces-api',
   '/systemes/:sid/fiches/:fid', '/systemes/:sid/membres', '/systemes/:sid/parametres', '/systemes/:sid/types/:type', '/systemes/:sid/univers',
   '/univers/:id', '/univers/:id/:a/:b', '/univers/:id/acces-api', '/univers/:id/assistant', '/univers/:id/cartes', '/univers/:id/cartes/:cid',
   '/univers/:id/comptes-rendus', '/univers/:id/fiche/:fid', '/univers/:id/fiches/:type', '/univers/:id/historique', '/univers/:id/mediatheque',
@@ -28,6 +28,8 @@ const CHEMINS_DE_MAIN = [
   '/univers/:id/outils/:module/:outil/:cible/interieur/:q/:r', '/univers/:id/outils/:module/:outil/:cible/reglages', '/univers/:id/outils/battlemap/assets',
   '/univers/:id/outils/battlemap/cartes/:cid/affichage', '/univers/:id/outils/battlemap/cartes/:cid/jeu', '/univers/:id/parametres',
   '/univers/:id/recherche', '/univers/:id/systeme', '/univers/nouveau',
+  // Added by `main` after the epic's start (kanevas-sons): the sound libraries and the table of a sheet.
+  '/sons', '/sons/:cle', '/systemes/:sid/sons', '/systemes/:sid/sons/:cle', '/univers/:id/fiches/:fid/table', '/univers/:id/sons', '/univers/:id/sons/:cle',
 ];
 
 const sources = (dossier: string): string[] => readdirSync(dossier, { withFileTypes: true }).flatMap((e) =>
