@@ -156,3 +156,15 @@ test('rendu fiche : type au singulier, « alias : x » seulement quand l’alias
   assert.equal(h.match(/alias :/g)?.length, 1);
   assert.match(h, />Fiches</);
 });
+
+test('rendu fiche : icône nue de 16 px comme les outils, titre sans flex:1, type juste après le titre (pas de vignette)', () => {
+  const h = rendre({ saisie: 'a', etatFiches: 'pret', fiches: [{ id: 7, titre: 'Un titre très long '.repeat(8), type: 'personnage' }] });
+  const ligneFiche = h.slice(h.indexOf('>Fiches<'), h.indexOf('aria-label="Recherche"'));
+  assert.doesNotMatch(h, /vignette-fiche/);
+  assert.match(ligneFiche, /<svg[^>]*width="16"[^>]*height="16"/);
+  assert.match(ligneFiche, /class="ouverture-nom ouverture-titre-fiche"/);
+  assert.doesNotMatch(ligneFiche, /ouverture-coupe/);
+  assert.ok(ligneFiche.indexOf('ouverture-titre-fiche') < ligneFiche.indexOf('ouverture-type'));
+  const css = readFileSync(new URL('./ouverture-rapide.css', import.meta.url), 'utf8');
+  assert.match(css, /\.ouverture-titre-fiche\s*\{[^}]*flex:\s*0 1 auto[^}]*text-overflow:\s*ellipsis/);
+});
