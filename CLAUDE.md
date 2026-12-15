@@ -22,8 +22,8 @@
   same convention as `k8s-home-lab`.
 - Build and test in containers (reference). In a pod without Docker, Node >= 20 on the host runs the same commands
   (`npm ci && npm run build:wasm && npm run typecheck && npm test`), see the README. The Node-only image
-  (`docker run --rm -v "$PWD":/src -w /src node:20-bookworm-slim sh -c "npm ci && npm run typecheck && npm test"`)
-  has no Rust: it only works once `rust/pkg/` exists (see the Rust → Wasm item below), and neither Playwright nor Chromium: the e2e tests **fail** without them (AD-harnais-4), so that route covers typecheck and the non-e2e tests only; `npm ci && npm run tests:attestes` (which installs Playwright locally) plays everything.
+  (`docker run --rm -v "$PWD":/src -w /src node:20-trixie-slim sh -c "npm ci && npm run typecheck && npm test"`)
+  has no Rust: it only works once `rust/pkg/` exists (see the Rust → Wasm item below), and neither Playwright nor Chromium: the e2e tests **fail** without them (AD-harnais-4), so that route covers typecheck and the non-e2e tests only; the real loudness tests (`sons-mesures`) need `ffmpeg`/`ffprobe` on the host (the trixie image of the Dockerfile has them, `node:20-trixie-slim` alone does not) and step aside without them — green there does not mean they played; `npm ci && npm run tests:attestes` (which installs Playwright locally) plays everything.
 - Rust → Wasm (`rust/`, AD-rust-1 to 10): the Node-only Docker command above is not enough any more, it has no Rust; `npm run build:wasm` (needs `cargo`, the wasm target and `wasm-bindgen`, see README « Rust / WebAssembly ») must have run before `typecheck`, `build` and `npm test`; `tests:attestes` runs it itself.
 - `npm run typecheck` : `tsc --noEmit` on the API and on `frontend/`. `npm test` : `node --import tsx --test`
   on the files found by `find` in `src` and `frontend/src` — Node 20 (CI, image) does not expand globs
@@ -45,7 +45,8 @@
   those of `docs/donnees.md`; only `src/services/` reads or writes them
   (AD-2) — routes and agent tools never carry SQL. A migration takes the next
   number when its slice merges (AD-51).
-- Attachments (AD-7, AD-65): bytes under `<db dir>/attachments/` (`ATTACHMENTS_DIR`), written only through
+- Sounds search (AD-sons-classement-1): `listerSons` in `services/sons.ts` is the one search of the sounds, never a second; FTS5 (`recherche_sons`, `recherche_sons_notes`) only yields candidate ids and is written by triggers only, never by hand; a player's query uses `notes_public`, chosen by role in the service.
+- Attachments (AD-7, AD-65; sounds too, `services/sons.ts`, AD-sons-2; the size limit is the one setting `fichiers_max_mo` for sounds, the media library (413 `fichier_trop_lourd`) and map backgrounds (413 `fond_trop_lourd`)): bytes under `<db dir>/attachments/` (`ATTACHMENTS_DIR`), written only through
   `services/stockage.ts` (tmp/ then rename; `tmp/` emptied at startup). `ajouterFichier` in
   `services/fichiers.ts` is the one upload function of the media library for the screens (AD-117: every file is a row of `fichiers`, its
   visibility deduced from where it is added, never sent by the client); the import API's `assurerFichier` (same service, `PUT /fichiers/:cle`, AD-104) is the only other writer: its visibility comes from the script (`joueurs` or `mj`; B-48 is retired, a replay without it leaves the file's), and it resolves `fichiers_attente`; `fichierLisible` is the one read rule; only

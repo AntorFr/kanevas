@@ -40,6 +40,7 @@ import {
 } from './stockage.js';
 import { empreinteFichier } from './empreintes.js';
 import { lirePrecondition, RAISON_EMPREINTE_PERIMEE, verifierPrecondition } from './precondition.js';
+import { fichiersMaxMo, limiterFlux } from './reglages.js';
 import type { Acteur, PieceJointeVue, Role, SectionRow } from './types.js';
 
 /**
@@ -158,7 +159,7 @@ export async function assurerFichier(
     if (precondition.siEmpreinte !== undefined || precondition.siAbsent) {
       verifierPrecondition(precondition, await empreinteCourante());
     }
-    const ecrit = await ecrireFlux(entree.flux!, racine);
+    const ecrit = await ecrireFlux(limiterFlux(entree.flux!, fichiersMaxMo(db)), racine);
     temporaire = ecrit.temporaire;
     if (ecrit.taille === 0) invalider('fichier', 'fichier vide : 0 octet, refusé');
     const type = typeParSignature(ecrit.debut);
@@ -234,7 +235,7 @@ export async function assurerFichier(
       throw e;
     }
     if (e instanceof ErreurService && e.code === 'invalide') {
-      const erreur = e.champ ? e : new ErreurService('invalide', e.message, undefined, 'nom');
+      const erreur = e.champ || e.detail === 'fichier_trop_lourd' ? e : new ErreurService('invalide', e.message, undefined, 'nom');
       if (lotId !== null) {
         noterDansLot(db, lotId, 'fichiers', 'refusees', [
           { cle, objet: 'fichier', raison: erreur.message, gravite: 'refus' },
@@ -439,7 +440,7 @@ export async function ajouterFichier(
 ): Promise<FichierVue> {
   const propre = nomPropre(nom);
   autoriser(db, acteur, universId, cible);
-  const ecrit = await ecrireFlux(flux, racine);
+  const ecrit = await ecrireFlux(limiterFlux(flux, fichiersMaxMo(db)), racine);
   let disque: string | null = null;
   try {
     if (ecrit.taille === 0) {

@@ -53,7 +53,7 @@ test('lecture : les outils sans écriture ; chercher_texte rend le passage et so
     const { valeur } = m.jeton('lea', { tous: false, univers: [{ universId: m.u.id, niveau: 'lecture' }] });
     const c = await m.client(`/mcp/${m.cle}`, valeur);
     const noms = (await c.listTools()).tools.map((t) => t.name).sort();
-    assert.deepEqual(noms, ['chercher', 'chercher_texte', 'lire_fiche', 'lire_section', 'mentions']);
+    assert.deepEqual(noms, ['chercher', 'chercher_sons', 'chercher_texte', 'lire_fiche', 'lire_section', 'lire_son', 'lister_tags_sons', 'mentions']);
     const r = await c.callTool({ name: 'chercher_texte', arguments: { mots: 'cendre' } });
     assert.match(m.texte(r), /Ormevane/);
     assert.match(m.texte(r), /cendre/);

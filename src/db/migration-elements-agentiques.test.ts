@@ -1,5 +1,5 @@
-// Migration 0060 (kanevas-agentique-ajout-migration, AD-agentique-1, AD-51, B-141, B-148): the two tables of the agentic
-// library, their CHECKs, cascades and partial unique indexes. Base: migrations 0001–0059 filled by hand.
+// Migration 0065 (kanevas-agentique-ajout-migration, AD-agentique-1, AD-51, B-141, B-148): the two tables of the agentic
+// library, their CHECKs, cascades and partial unique indexes. Base: migrations 0001–0064 filled by hand.
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,7 +18,7 @@ function baseAvant() {
   const dir = mkdtempSync(join(tmpdir(), 'kanevas-agentique-'));
   const precedent = join(dir, 'precedent');
   cpSync(COMPLET, precedent, { recursive: true });
-  for (const f of readdirSync(precedent)) if (Number(/^(\d+)/.exec(f)?.[1] ?? 0) >= 60) rmSync(join(precedent, f));
+  for (const f of readdirSync(precedent)) if (Number(/^(\d+)/.exec(f)?.[1] ?? 0) >= 65) rmSync(join(precedent, f));
   const db: Any = openDb(join(dir, 'k.db'));
   migrate(db, precedent + '/');
   db.exec(`
@@ -46,13 +46,13 @@ const imp = (db: Any, o: Record<string, unknown>) => {
   return db.prepare(`INSERT INTO elements_agentiques_imports (${Object.keys(c).join(', ')}) VALUES (${Object.keys(c).map(() => '?').join(', ')})`).run(...Object.values(c)).lastInsertRowid;
 };
 
-test('0060 : montée — les deux tables apparaissent vides, toutes les autres gardent leurs lignes, foreign_key_check propre, rejeu vide', () => {
+test('0065 : montée — les deux tables apparaissent vides, toutes les autres gardent leurs lignes, foreign_key_check propre, rejeu vide', () => {
   const { db, dir } = baseAvant();
   try {
     const avant = TABLES_AVANT(db);
     assert.ok(!('elements_agentiques' in avant) && !('elements_agentiques_imports' in avant));
     const fiches = tout(db, 'SELECT * FROM fiches');
-    assert.deepEqual(migrate(db), [60, 63]);
+    assert.deepEqual(migrate(db), [65]);
     const apres = TABLES_AVANT(db);
     assert.deepEqual(Object.keys(apres).filter((k) => !(k in avant)).sort(), ['elements_agentiques', 'elements_agentiques_imports']);
     for (const [t, n] of Object.entries(avant)) assert.equal(apres[t], n, `${t} garde ses lignes`);
@@ -64,7 +64,7 @@ test('0060 : montée — les deux tables apparaissent vides, toutes les autres g
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('0060 : la base refuse sorte inconnue, outils hors agent, visibilité hors tous/mj, import sans cible ou à deux cibles, doublons', () => {
+test('0065 : la base refuse sorte inconnue, outils hors agent, visibilité hors tous/mj, import sans cible ou à deux cibles, doublons', () => {
   const { db, dir } = baseAvant();
   try {
     migrate(db);
@@ -122,7 +122,7 @@ test('0060 : la base refuse sorte inconnue, outils hors agent, visibilité hors 
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('0060 : supprimer un univers ou un système retire ses imports, supprimer un élément retire les siens, rien d’autre ne part', () => {
+test('0065 : supprimer un univers ou un système retire ses imports, supprimer un élément retire les siens, rien d’autre ne part', () => {
   const { db, dir } = baseAvant();
   try {
     migrate(db);

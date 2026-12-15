@@ -1724,6 +1724,196 @@ system element (plain `[[…]]` links are resolved); propagating a later change 
 customisations (the copy is independent, and it outlives its original, B-120; a notice « the system's element changed since » is a later idea); deleting a system;
 several systems per universe; MCP tools or assistant tools beyond the sheet gestures of B-118 (types and tools of a system, catalogue, members).
 
+## Framing of `kanevas-sons` (2026-11-27)
+
+A **sound library**: music, long backgrounds and one-shot effects, kept once in the instance and seen through three
+libraries (a universe's, a game system's, the global one), played at the table by the GM, linked to sheet sections
+(one section per scene of a scenario) and to texts. Owner's brief of 22/11 (kept in the epic's discussion) is the source;
+this framing turns it into journeys, screens, data and decisions. Nothing of Éneria enters this repository: examples are
+neutral (AD-131).
+
+**Audience.** The GM writes and plays; the system's GMs (B-114) write the system's library; a player browses and hears
+what is opened to him; the instance admin keeps the generic tags and purges; an agent or a script (API, MCP) searches,
+deposits and places sounds. Circumstances: the GM at his computer, in Chrome, mid-session, who opens an NPC sheet,
+the map or a rule **without the music stopping**.
+
+### Needs
+
+*Libraries and the sound itself*
+
+- **B-121** — Each universe has a **sound library** written by its GMs; each game system has one, written by the GMs of the
+  system (B-114); a universe reads the sounds of its own library and of its system's. *(P-30)*
+- **B-122** — A sound is **one** sound in the instance: a **common part** (name, key, description, type, generic tags,
+  source, author, licence, address and origin reference, « seamless loop », « listened », « private » (hidden from the GMs of libraries that do not hold it, B-128), and the **file with its measures**, which he can replace: the sound keeps its name, key, tags and places in sections, the former file goes to the purge when nothing uses it any more) that **any GM who sees the sound**
+  edits, and a **part per library** (visibility to players, the library's own tags, Notes in Markdown with GM blocks) that only that
+  library's GMs write. Importing never copies. *(P-31)*
+- **B-123** — A sound's file exists **once on the disk**, however many libraries hold it; two deposits of identical bytes
+  take one place; when the first is visible to the depositor, Kanevas says so and offers to import it instead of creating a
+  duplicate. The file is erased only by the purge (B-134). *(P-30, P-35)*
+- **B-124** — A sound has a **type**, fixed (`musique`, `fond`, `bruitage`), that says how it plays by default (B-137);
+  the type is edited with the common part. *(P-30)*
+- **B-125** — **Generic tags** are a list of categories and values kept by the admin (starting with *Genre* and
+  *Émotion*); a sound takes several values of one category; they are the only tags visible in the global library. A
+  library's **own tags** are free, written by its GMs, read only there. Neither is the sheets' labels (AD-118). *(P-30, P-35)*
+- **B-126** — On deposit Kanevas **measures** the file (duration, format, bit rate, sample rate, channels, size, integrated
+  loudness, true peak, loudness range) and derives a **playback gain** per type; none of it is typed. *(P-30)*
+- **B-127** — **Search**: free text (name, description, Notes, author), type, generic tags (values of a category add up,
+  categories cumulate), own tags, « no tag in category X » (to classify), duration range, source, seamless loop,
+  listened or not, since a date; every sound is **heard in one click** before being imported, classified or placed. *(P-30, P-31, P-34)*
+- **B-128** — The **global library** gathers every sound of every universe and system; any GM (of a universe or of a
+  system) searches, hears and **imports** into a library he writes; players never see it. A sound is **never deposited
+  into it**: it enters through a universe or a system. *(P-31)*
+- **B-129** — A sound deposited **private** appears in the global library only to the GMs of libraries that already hold
+  it; any of them may make it public or private again; there is no owner. *(P-31)*
+- **B-130** — In a universe each sound is « for the players » or « GM only »; players browse and hear what it opens to them,
+  in their universe and its system; a system sound carries its visibility in every universe of the system. **A GM of a universe hears, in the library of his universe (E-31), every sound of the system, « GM only » ones included**, and may place them in his scenes; a player never. *(P-34)*
+- **B-131** — A sound held by **no** universe and no system stays in the instance, in the global library, and can be
+  imported again, until the purge. Removing a sound from a library first shows the sections that carry it. *(P-30, P-35)*
+
+*Links*
+
+- **B-132** — A section of any sheet carries an **ordered list of sounds** (a sound or a **missing sound** with its
+  description and where to find it; a label; the playing mode; a gain; a loop; an instruction). A scenario has **one
+  section per scene**. A player sees an entry only if he reads the section **and** the sound (two guards). A sound removed
+  from the universe leaves a missing sound under its name, never a hole. *(P-32, P-34)*
+- **B-133** — A text can hold a sound (`son:cle:K`), shown as a play button; a reader without the right sees what a hidden
+  file link shows. A sound lists « Used in » for the sections the reader reads, never a count of the others. *(P-32)*
+
+*Administration*
+
+- **B-134** — The admin **adds, renames and removes** generic categories and values (the screen says how many sounds a
+  removal touches); and **purges**: the sounds in no library and the files no sound uses any more, listed with their size, **each with a box**,
+  only the ticked ones erased, file included — never « all at once ». The same through the API (the list is read, then the route erases the ids it
+  names) and the MCP door, for an administrator. *(P-35, P-36)*
+- **B-135** — **One size limit for every file** of the instance (sounds, media library, map backgrounds), set by the
+  admin in « Limites ». *(P-35)*
+
+*Playing*
+
+- **B-136** — A sheet opens as a **table**: each section carrying sounds is a group of buttons, in the order of the
+  sections; a general volume, one per type, one per sound, the list of what plays, « Tout couper ». *(P-33)*
+- **B-137** — Playing rules by type: **fond** loops, several at once; **musique** one at a time, the next replaces the
+  previous in a crossfade, loops if « boucle » is on; **bruitage** once, over the rest. A click starts, a second stops,
+  with a 1.5 s fade; the entry's playing mode can override the sound's type. *(P-33)*
+- **B-138** — **The sound does not stop when the GM navigates**: the player lives above the pages, with an always-visible
+  bar of what plays. Outside the table any sound found in a library plays with its type's rule, and every entry of E-36 on a sheet carries its own play button, for a player as for the GM, with the same rules. *(P-33)*
+- **B-139** — A sound **starts at once**: the section's sounds are preloaded, a 30-minute file plays by ranges without
+  waiting for the whole file, at its real type; a background and a track from another source come out at a similar level
+  without touching a volume. *(P-33)*
+
+*Doors*
+
+- **B-140** — **Whatever the screen does on sounds, the API and the MCP door do too**, within the right of the token (its level on a universe
+  or a system, AD-155; the lesser of it and the account's right, AD-144): search (the global library included), read, hear, deposit, **replace the
+  file**, import, edit the common part (from a library or from the global one) and the library part, remove from a library, place in sections —
+  a sound the universe does not hold is imported on the way (rule 9). The categories and values are readable by any token; adding, renaming and
+  removing them, and the purge (a list, then the ids named), need a **token of level « administrateur »**, a level above `lecture` and `ecriture`
+  that gives `ecriture` on everything the account reads plus the instance routes (tags, purge), never an access to a universe the account does not read, and that only an administrator account creates, for an « all universes » token. *(P-36)*
+
+### P-30 — The GM builds and classifies a library (GM, system's GM)
+
+1. In the sound library of the universe (E-31) he deposits a file (« Ajouter un son »): the file is measured, a
+   duplicate he can see is announced with « Importer celui-là ». *Failure*: file over the limit (B-135), unreadable
+   format. A better recording of the same sound: on E-32 « Remplacer le fichier » keeps everything else and measures again, and « Écouté » goes back to off (the sound comes up again under « Non écouté »). *Failure* of the replacement: interrupted upload (« Envoi interrompu »), stale `version` (`son_modifie`).
+2. On the sound (E-32) he sets type, generic tags, description, source and licence, ticks « Écouté » after hearing it. His own tags and Notes (with GM blocks) are those of this library only: another library holding the sound never sees them. *Failure*: the key he types is taken (`cle_prise`); another GM saved the common part first (`son_modifie`: « Recharger »).
+3. He finds the sounds still to classify: in E-31 the tags menu offers « sans étiquette » per category (« sans étiquette » in Émotion), the chip « Non écouté » keeps the ones he has not heard; he ticks the values, hears the next one and goes on. The filters are in the address, so the list can be bookmarked or shared with a co-GM. A player who reads a sound (E-32) sees the Notes without GM blocks and the tags as text.
+4. The system's GM does the same in the system's library (the entry « Sons » of the system's sidebar: E-31 and E-32 of the system, both parts of a sound). The GMs of the system's universes then hear its sounds in their own E-31 (pill « Système », « MJ seul » ones marked), correct their common part (description, tags, type, replacement of the file) but see its library part read-only. *Failure*: a GM of a universe who tries to write that part by the API is refused (`bibliotheque_systeme`) and nothing is written. *On screen*: a sound that left the system's library while its E-32 is open reads « Ce son n'est plus disponible. » with a link back to the list; a system's GM whose role was removed meanwhile gets « Page introuvable. » at the next request, and no entry « Sons » in his bar.
+   The system's GM also places its sounds in the sections of the system's space (E-36 on the system's elements) and imports into the
+   system's library (« Importer dans… »); a script that places a sound foreign to the system is refused (`section_systeme`).
+5. Removing a sound from the library first shows the sections that carry it (from `kanevas-sons-sections`; before it, the dialog names the sound only).
+
+### P-31 — The GM imports from the global library (GM)
+
+1. In E-33 he searches (generic tags and text), hears a sound; a private sound of another library is not there.
+2. « Importer dans… » picks a library he writes: the sound is in it, same file; he adds his own tags and Notes (E-32).
+3. He corrects the description: every library holding the sound sees it. He makes it private or public again.
+
+   Details (`kanevas-sons-globale`): the global library is read, under the name « Sonothèque » (home bar and universe/system selector menu), by any GM of a universe or system (a player has no entry); the list shows generic tags and the libraries he writes that already hold the sound (« Déjà dans… »), never the others; « Importer dans… » takes a universe he writes (a system's library comes with `-systeme`), « MJ seul » by default, and answers « Déjà dans cette bibliothèque » for a library that holds it. A sound held by no library stays there, public ones importable; a private one nobody holds is seen by nobody until the purge. Only a GM of a library holding the sound switches « Privé »; the other common-part fields are open to any GM who sees it.
+
+   *Steps in screens*: 1 — Inès, GM of « Éclats d'Hermès » and of another universe, opens « Sonothèque » (E-33) and searches by a generic tag; 2 — she plays the sound before anything (the bar of E-34), then « Importer dans… » (the dialog), picks « Éclats d'Hermès », and « Ouvrir » in the toast leads to E-32 of her universe, where she writes her Notes; 3 — from E-33 she opens the sound (`/sons/:cle`, E-32 from the global library), corrects the description, replaces the file if it is wrong (B-122: the same sound everywhere) and switches « Privé » if one of her libraries holds it.
+   *Failure*: the import fails (« Importation impossible », the choice kept, « Réessayer »); the sound turned private or was removed meanwhile (« Ce son n'est plus disponible. » in the dialog, « Son introuvable » on its page); a player has no entry and « Page introuvable. ».
+
+### P-32 — The GM prepares a scene (GM, agent)
+
+*Example: Claire, GM, prepares Saturday's scene in the evening.*
+
+1. In the sheet (E-9) a section's « Sons » list (E-36): he adds a library sound or a missing sound, sets label, mode,
+   gain, loop, instruction, order; for a scenario each scene is a section.
+   A sound she does not have yet is added as a **missing sound** (name, description, where to find it) and placed later
+   with « Placer le son »; a global sound « GM only » is imported into the universe on the way. *Failure*: the sound left
+   the library between the choice and the save → « Le son n'est plus disponible. », the choice list reloaded; a save that
+   fails keeps the form as typed.
+2. In the text of a section he writes `son:cle:K` where a button is wanted (the key K is read on the sound's sheet).
+3. The agent does the same through the MCP door (P-36).
+
+### P-33 — The GM plays the session (GM)
+
+1. He opens the scenario as a **table** (E-35): one group per scene; he starts a background, a music, an effect with the
+   rules of B-137.
+2. He opens an NPC sheet, the map, a rule: the bar of the player (E-34) keeps playing and stays reachable; he stops one
+   sound, changes a volume, « Tout couper ».
+3. Outside a table he plays a sound found in E-31 or on a sheet. *Failure*: a missing sound is shown as such, plays
+   nothing; the browser blocks sound before a first gesture: the table asks for one click.
+
+**Marc's path** (GM of a scenario of two scenes, before the evening, on his laptop):
+
+1. He opens the scenario sheet (E-9), presses « Table » in its header and reads one group per scene (E-35).
+2. He clicks a background, then a music: a click on a 40-minute file shows « Démarrage… » beside the button until he hears it, and a
+   second click meanwhile changes nothing.
+3. He opens an NPC sheet, then the map: the bar keeps his sounds; he lowers one sound's volume, then « Tout couper » (E-34).
+4. *Failures*: a scenario with no sound says « Aucun son sur cette fiche. » and links to E-36 to add some; a sound removed from the
+   library shows « Son manquant : <nom> » and « Placer le son »; if the browser blocks sound, the bar asks for one click; a sound whose file does not
+   answer, or a ranged stream that fails, says « Fichier introuvable », plays nothing and tries again at the next click; a table that
+   cannot be read, offline included, says « Impossible de charger la table. » with « Réessayer ».
+
+### P-34 — A player hears what is opened to him (player)
+
+He browses the library of his universe (E-31): only sounds « for the players » and the system's, hears them, hears the
+effect on the sheet of his weapon. The system's sounds are in the same list, marked « Système ». He sees neither the global library, nor GM-only sounds (the system's included), nor the entries of sections he
+does not read. A section he reads with no sound he may hear shows no « Sons » block at all, and the GM in player mode
+sees the same. *Failure*: a sound turned « GM only » or removed while it plays leaves the bar with « <nom> n'est plus disponible »; a blocked audio asks for one click. The bar (E-34) is his too: he stops each sound and sets his volumes.
+
+### P-35 — The admin keeps tags and purges (instance admin)
+
+1. In « Administration » (E-5), « Tags de sons » (E-37): adds, renames, removes categories and values, seeing the count.
+2. « Purge des sons » (E-38): the orphan sounds with size, ticks what he erases (every box starts unticked), erases the ticked ones.
+3. In « Limites » he sets the one file limit.
+
+### P-36 — An agent or a script deposits and places sounds (token, MCP)
+
+The script deposits a library through `PUT /sons/:son`, files and parts, and replaces a file; the agent searches (`chercher_sons`, the
+global library too), imports, edits the common part and the library's, and writes the sounds of each scene's section (a sound seen in the
+global library is imported by placing it). With a token of level « administrateur » the same script adds, renames and removes the generic
+tags and purges the orphans it names, after reading the list; any other token only reads the tags.
+
+### Out of scope of `kanevas-sons`
+
+- The players' screen (scene images on a second screen); producing a sound inside Kanevas; random variants of an effect
+  (later: an entry carrying several sounds); sound on the players' devices (a player listening to the library from his own device is not that: see the last line); online services (Spotify, YouTube).
+- Copying the key `son:cle:K` from the section's entry (the key is read on the sound's sheet); a count of sounds on a scene's title.
+- Playing from a phone or tablet is not a target for the GM: the table aims at the GM's computer, in Chrome. A player listening from a phone is supported (E-31 and E-34 at 390 px, no deposit there).
+- The media library (AD-117) is untouched except for the shared size limit (B-135).
+
+#### P-35 in detail (`kanevas-sons-administration`)
+
+*Protagonist*: Élodie, who runs the instance and has just seen three universes deleted; the strong moment is step 3, the confirmation that names what leaves.
+
+1. The admin opens « Administration » (E-5), reaches « Tags de sons » (E-37). She adds « Ambiance » as a category and « Taverne » as a
+   value; she renames « Épique » to « Héroïque » (the sounds keep it, the filters show the new name).
+2. She removes « Taverne »: the dialog says « 14 sons la portent »; she confirms; those sounds lose that tag and nothing else.
+   *Failure*: the count moved between the dialog and the click (the dialog asks again); the name is taken; the value was removed by another session.
+3. In « Purge des sons » (E-38) she reads the sounds in no library and the unused files with their size; she ticks two sounds and one file (every box starts unticked),
+   reads the confirmation (the sections that will show a missing sound), erases. *Failure*: bytes shared with a sound that stays free
+   nothing and the line says so; one erasure fails (« 2 effacés, 1 n'a pas pu l'être. », the line stays ticked); a line was erased meanwhile
+   (« 1 déjà effacé »); nothing is orphan (« Aucun son à purger »).
+4. In « Limites » (E-5) she may also set the one size limit shared by every file of the instance (B-135, `-bibliotheque`).
+   *Failure*: an empty or out-of-range value is refused (« Entre 1 et 500 Mo. »); the save fails (« L'action n'a pas abouti. Réessayez. », the entry kept).
+5. For a script, in E-23 she chooses « Tous mes univers », then the level « Administrateur » (third segment, hers alone), creates the token
+   and copies it (B-140). *Failure*: she unticks « Tous mes univers » (the level falls back to « Écriture » and says so); her account stops being the admin's while the form is open (« Ce niveau est réservé à l'administrateur. », the segment removed); the creation fails (the entries are kept).
+6. *API/script* (P-36): with a token of level « Administrateur » (E-23, offered to her alone, for « Tous mes univers » only) the same steps through
+   `/api/v1/instance/sons/…`: the script reads the list, then names the ids it erases; a token of another level gets 403 `niveau_insuffisant`;
+   if the account stops being admin the token falls back to « Écriture » and the instance routes answer 403.
+
 ### `kanevas-systemes-jeu-surcharge` — the steps of P-27 it builds (2026-11-22)
 
 Steps 4, 6, 7 and 8 of P-27 (the rest belongs to `elements`, `recherche`). What the journey adds to them:
@@ -1845,9 +2035,7 @@ Cast of the steps: Mira, GM of the system « CoF Mini » and of the universe « 
 - **Step 4** — « Vos univers »: any account with a role in an attached universe opens the page and takes one of its cards to the universe.
 - **Step 5** — The admin sees « Membres » (add and remove GMs as today); an admin with no other right sees that entry alone and lands on it.
 - **Step 5 bis** — Mira activates a type in « Paramètres »: the bar gains its entry without a reload. She sees there « Outils » and « Responsable » with « Transférer la responsabilité » (as a GM of « Éneria »; on `?mode=joueur` she loses those two and keeps the type switches). Léa has no « Paramètres » and, by its address, reads « Page introuvable. ». A bookmark `/systemes/:sid?type=elements` or `/univers/:id/systeme` lands by the rule of step 1, `?type=outils` on « Paramètres » for an account that has it (Mira, Antor) and by the rule of step 1 for the others, `?type=mj` on « Membres » for Antor and « Page introuvable. » for anyone else.
-- **Step 6** — « Sons » (`kanevas-sons`, the system's library) is **an entry of the fixed top group, for the GM of the system only**, not a tab. The epic
-  that enters `main` second makes the move: it takes the library out of the tab `kanevas-sons-systeme` gave the page, adds the entry, and redirects
-  `/systemes/:sid?onglet=sons` to it. The global library is « Sonothèque » (home bar and the universe/system selector menu, `kanevas-sons-globale`); a universe's own library keeps « Sons ».
+- **Step 6** — « Sons » (`kanevas-sons`, the system's library) is **an entry of the fixed top group, for the GM of the system only** (`/systemes/:sid/sons`), not a tab: no `?onglet=sons` address exists and nothing redirects. The global library is « Sonothèque » (home bar and the universe/system selector menu, `kanevas-sons-globale`); a universe's own library keeps « Sons ».
 - **Failure paths.** The sheet of an element whose type has since been deactivated stays readable (the bar then has no current type). A type deactivated or unknown, a system the account cannot read, an entry the role does not carry: « Page introuvable. », as an unregistered address. A player of an attached universe on a system with no activated type has no entry and reads « Page introuvable. » until « Vos univers » lands. A right lost while on the page: the next read answers as today (« Vous ne pouvez plus modifier ce système. »).
 
 ### P-41 — Follow what scripts wrote on a system (GM of the system)

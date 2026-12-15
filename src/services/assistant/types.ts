@@ -18,6 +18,7 @@ export type TypeEvenement =
   | 'relation_modifiee'
   | 'relation_retiree'
   | 'systeme_modifie'
+  | 'son_ecrit'
   // Battle map (AD-battlemap-assistant-6)
   | 'direction_ecrite'
   | 'lot_prepare'
@@ -26,7 +27,7 @@ export type TypeEvenement =
 export interface Evenement {
   type: TypeEvenement;
   libelle: string;
-  cible: { type: 'fiche' | 'proposition' | 'systeme' | 'direction' | 'lot' | 'carte'; [id: string]: string | number };
+  cible: { type: 'fiche' | 'proposition' | 'systeme' | 'direction' | 'lot' | 'carte' | 'son'; [id: string]: string | number };
 }
 
 /**
@@ -83,6 +84,6 @@ export interface Catalogue {
   role: 'mj' | 'joueur';
   porte: Porte;
   /** What the door's token writes; the assistant's door is `ecriture` (its own tools check the role). */
-  niveau: 'lecture' | 'ecriture';
+  niveau: 'lecture' | 'ecriture' | 'administrateur';
   outils: Outil[];
 }
