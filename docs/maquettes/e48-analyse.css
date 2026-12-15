@@ -1,0 +1,3 @@
+/* kanevas-factions-analyse — classes propres à la maquette (docs/ecrans.md, « E-48 — the analysis fills the register ») ; le bloc est TravailEnCours (charte, kanevas-factions-chefs) */
+.analyse{display:flex;align-items:center;gap:var(--e-3);flex-wrap:wrap;margin:var(--e-3) 0}
+.reflexion{margin:var(--e-3) 0}
