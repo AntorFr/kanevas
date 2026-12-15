@@ -1,0 +1,190 @@
+/* Maquettes e47-* de kanevas-factions (approches A et B de la salle des factions), sur nav-commun.css de
+   kanevas-navigation-univers. Aucun token neuf : les couleurs des factions (--f) sont des données de la
+   maquette ; leur palette est au gardien (AD-factions-12). La carte reste nocturne dans les deux thèmes. */
+.fr.table{background:#0a0b10}
+.galaxie{position:absolute;inset:0;width:100%;height:100%;background:radial-gradient(ellipse 60% 45% at 40% 45%,rgba(120,110,220,.2),transparent 70%),radial-gradient(ellipse 45% 35% at 75% 70%,rgba(70,140,200,.14),transparent 70%),#0a0b10}
+.galaxie .route{stroke:rgba(180,190,255,.28);stroke-width:1.5}
+.galaxie .nom-sys{font:500 12px var(--police-texte);fill:rgba(235,236,240,.9);paint-order:stroke;stroke:#0a0b10;stroke-width:3px}
+.galaxie .base{fill:none;stroke:var(--f)}
+.galaxie .base.dim,.galaxie .atout.dim{opacity:.28}
+.galaxie .base.visee{stroke:#ec7b6f;stroke-width:3.5;filter:drop-shadow(0 0 6px rgba(236,123,111,.8))}
+.galaxie .atout rect{fill:#14151c;stroke:var(--f);stroke-width:1.6}
+.galaxie .atout text,.galaxie .fantome text{font:600 10px var(--police-texte);fill:var(--f)}
+.galaxie .atout.sel rect{stroke-width:2.4;filter:drop-shadow(0 0 5px var(--f))}
+.galaxie .atout.vendu{opacity:.35}.galaxie .atout.vendu rect{stroke-dasharray:3 2}
+.galaxie .fantome rect{fill:rgba(20,21,28,.6);stroke:var(--f);stroke-width:1.6;stroke-dasharray:3 2}
+.galaxie .fantome-base{fill:none;stroke:var(--f);stroke-width:3;stroke-dasharray:6 4}
+.galaxie .fleche{fill:none;stroke-width:2.5}
+.galaxie .fleche.att{stroke:#ec7b6f;stroke-dasharray:7 5}
+.galaxie .fleche.mvt{stroke:#b48cf0}
+.galaxie .fleche.cap{stroke:#b48cf0;stroke-dasharray:2 4;stroke-linecap:round}
+.galaxie .portee{fill:rgba(180,140,240,.06);stroke:rgba(180,140,240,.5);stroke-width:1.2;stroke-dasharray:4 4}
+.galaxie .etq rect{fill:rgba(18,19,26,.92);stroke:rgba(255,255,255,.16)}
+.galaxie .etq text{font:600 12px var(--police-texte);fill:#ebecf0}
+.galaxie .etq.att rect{stroke:rgba(236,123,111,.7)}
+.galaxie .pv-fond{fill:rgba(255,255,255,.12)}.galaxie .pv-plein{fill:var(--f)}.galaxie .pv-gain{fill:#3fc79a}
+.galaxie .drapeau line{stroke:var(--f);stroke-width:2}.galaxie .drapeau path{fill:var(--f)}
+
+/* Portraits */
+.portrait-chef{border-radius:50%;flex:none;display:block;box-shadow:0 0 0 1px var(--bord-fort)}
+.fpast{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--f);color:var(--f);font:600 10px var(--police-texte);background:#14151c}
+
+/* Ordre du tour */
+.ordre{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;height:46px;padding:0 10px 0 9px;border-radius:999px;z-index:3}
+.ordre .o{position:relative;display:inline-flex;align-items:center;gap:8px}
+.ordre .o.suite .portrait-chef{opacity:.45}
+.ordre .o.cur .portrait-chef{box-shadow:0 0 0 2px var(--accent)}
+.ordre .o.cur b{font-weight:600;color:var(--texte);padding-right:4px}
+.ordre .coche{position:absolute;right:-3px;bottom:-3px;width:15px;height:15px;border-radius:50%;background:var(--table);color:var(--fond);display:grid;place-items:center}
+.ordre.en-ligne{position:static;transform:none;box-shadow:none;border:1px solid var(--bord);background:var(--surface);height:44px}
+
+/* Panneau du chef */
+.chef{top:70px;right:12px;bottom:12px;width:400px;display:flex;flex-direction:column;overflow:auto;color:var(--texte-2)}
+.chef .poignee,.feuille .poignee{display:none}
+.chef-tete{display:flex;align-items:center;gap:var(--e-3);padding:var(--e-4) var(--e-4) 0}
+.chef-qui{flex:1;min-width:0;display:flex;flex-direction:column}
+.chef-qui b{font:600 var(--t-18)/1.25 var(--police-titre);color:var(--texte)}
+.chef-qui span{font-size:var(--t-13);color:var(--texte-3)}
+.chef-tete .bt.ico{border-color:transparent;background:transparent}
+.voix{font:italic var(--t-18)/1.5 var(--police-lecture);color:var(--texte);margin:var(--e-3) var(--e-4) 0}
+.ce-que{font:600 var(--t-12) var(--police-texte);color:var(--texte-3);margin:var(--e-4) var(--e-4) var(--e-2)}
+.liste-choix{list-style:none;margin:0 var(--e-4);padding:0;display:flex;flex-direction:column;gap:var(--e-2)}
+.choix{display:grid;grid-template-columns:auto 1fr auto;gap:var(--e-3);align-items:start;padding:var(--e-3);border:1px solid var(--bord);border-radius:var(--rayon-champ);background:var(--surface-2)}
+.choix .ic-choix{margin-top:2px;color:var(--accent-texte)}
+.choix b{display:block;font-weight:600;color:var(--texte)}
+.choix span{font-size:var(--t-13);color:var(--texte-2)}
+.cote{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:52px}
+.cote b{font:600 var(--t-16) var(--police-texte);font-variant-numeric:tabular-nums;color:var(--texte)}
+.cote i{display:block;width:52px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) var(--p),var(--surface-3) var(--p))}
+.verifs{display:flex;flex-wrap:wrap;gap:var(--e-2) var(--e-4);margin:var(--e-3) var(--e-4) 0;font-size:var(--t-13)}
+.verifs .ok{display:inline-flex;align-items:center;gap:6px;color:var(--table)}
+.verifs .ref{color:var(--texte-3)}
+.gestes{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e-2);padding:var(--e-4);margin-top:auto}
+.bt.dgr{color:var(--danger)}
+.chef .gestes{border-top:1px solid var(--bord);margin-top:var(--e-4)}
+.chef .gestes .bt.acc{flex:1}
+.chef.compact{top:auto;bottom:12px;right:12px;width:330px;max-height:calc(100% - 24px)}
+.chef.compact .chef-tete{padding:var(--e-3) var(--e-3) 0}
+.chef.compact .chef-qui b{font-size:var(--t-16)}
+.chef.compact .voix{font-size:var(--t-14);margin:var(--e-2) var(--e-3) 0}
+.chef.compact .ce-que{margin:var(--e-3) var(--e-3) 6px}
+.chef.compact .liste-choix{margin:0 var(--e-3)}
+.chef.compact .choix{padding:var(--e-2) 10px}
+.chef.compact .verifs{margin:var(--e-2) var(--e-3) 0}
+.chef.compact .gestes{padding:var(--e-3);margin-top:var(--e-3)}
+.chef.compact .gestes .bt{height:30px;font-size:var(--t-13)}
+
+/* Légende des factions */
+.legende-f{left:12px;bottom:12px;display:flex;flex-wrap:wrap;align-items:center;gap:var(--e-2) var(--e-4);padding:10px 14px;font-size:var(--t-12);color:var(--texte-2);max-width:calc(100% - 440px)}
+.legende-f span{display:inline-flex;align-items:center;gap:6px}
+.legende-f .sep-l{width:1px;height:16px;background:var(--bord-fort)}
+
+/* Galerie des sortes */
+.tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:var(--e-5) var(--e-4);margin:0 16px}
+.tuiles .fr{margin:0}
+.t-titre{display:flex;align-items:center;gap:6px;font:600 var(--t-14) var(--police-texte);color:var(--texte);margin:0 0 var(--e-2)}
+.t-titre .ic{color:var(--accent-texte)}
+.fr.tuile{height:430px}
+.rien-carte{position:absolute;top:16px;left:16px;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;font-size:var(--t-13);color:var(--texte-2);z-index:3}
+
+/* Téléphone */
+.duo-tel{display:flex;gap:var(--e-5);margin:0 16px;flex-wrap:wrap}
+.duo-tel .fr{margin:0;flex:1 1 360px}
+.feuille{left:0;right:0;bottom:0;border-radius:16px 16px 0 0;display:flex;flex-direction:column}
+.feuille .poignee,.chef .poignee{width:36px;height:4px;border-radius:2px;background:var(--bord-fort);margin:8px auto 0}
+.feuille .poignee{display:block}
+.feuille .chef-tete{padding:var(--e-2) var(--e-4) 0}
+.une-ligne{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:italic;font-family:var(--police-lecture);font-size:var(--t-14)!important;color:var(--texte-2)!important}
+.feuille .resume{display:flex;align-items:center;gap:var(--e-2);margin:var(--e-3) var(--e-4) 0;padding:10px 12px;border-radius:var(--rayon-champ);background:var(--surface-2);border:1px solid var(--bord);color:var(--texte)}
+.feuille .resume .ic{color:var(--accent-texte)}.feuille .resume b{flex:1}
+.feuille .gestes .bt{flex:1}
+.plie-tel .ordre{top:70px}
+@container fr (max-width:1100px){.chef{width:360px;top:76px}.legende-f{max-width:calc(100% - 400px)}}
+@container fr (max-width:759px){
+  .ordre{top:70px;left:12px;transform:none}
+  .ordre .o.cur b{display:none}
+  .chef,.chef.compact{top:auto;left:0;right:0;bottom:0;width:auto;max-height:72%;border-radius:16px 16px 0 0}
+  .chef .poignee{display:block}
+  .chef .gestes{position:sticky;bottom:0;background:var(--surface)}
+  .legende-f{display:none}
+  .gestes .bt{height:44px}
+  .chef.compact .gestes .bt{height:40px}
+  .fr.tuile{height:560px}
+}
+@container fr (max-width:759px){.ouvert-tel .chef{max-height:78%}.ouvert-tel .ordre{display:none}}
+
+/* A — le conseil */
+.conseil-fr .col{overflow:auto;padding:var(--e-5) var(--e-7)}
+.pages-salle{display:flex;gap:2px;border-bottom:1px solid var(--bord);margin:0 0 var(--e-5);overflow-x:auto}
+.pages-salle span{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;color:var(--texte-2);font-weight:500;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+.pages-salle .cur{color:var(--texte);border-bottom-color:var(--accent)}
+.pages-salle .cur .ic{color:var(--accent-texte)}
+.conseil{max-width:820px}
+.conseil-haut{display:flex;align-items:center;gap:var(--e-2);flex-wrap:wrap}
+.parole{display:flex;gap:var(--e-5);align-items:flex-start;margin:var(--e-6) 0 var(--e-5)}
+.parole-portrait .portrait-chef{box-shadow:0 0 0 1px var(--bord-fort),0 18px 40px -12px rgba(0,0,0,.5)}
+.parole h1{font:600 var(--t-32)/1.15 var(--police-titre);margin:0;color:var(--texte);letter-spacing:-.01em}
+.qui-parle{margin:4px 0 0;color:var(--texte-3)}
+.voix.grande{font-size:var(--t-22);line-height:1.5;margin:var(--e-3) 0 0;max-width:62ch}
+.propose .ce-que,.propose .liste-choix,.propose .verifs{margin-left:0;margin-right:0}
+.propose .gestes{padding:var(--e-4) 0 0}
+.lien-menu{color:var(--accent-texte);font-size:var(--t-13);text-decoration:underline;text-underline-offset:3px}
+.avant{margin-top:var(--e-6);border-top:1px solid var(--bord);padding-top:var(--e-4)}
+.avant h3{font:600 var(--t-12) var(--police-texte);color:var(--texte-3);margin:0 0 var(--e-2)}
+.avant ul{list-style:none;margin:0;padding:0}
+.avant li{display:flex;align-items:center;gap:var(--e-3);padding:var(--e-2) 0;border-bottom:1px solid var(--bord)}
+.avant li>div{flex:1}.avant b{display:block;color:var(--texte);font-weight:500}.avant span{font-size:var(--t-13);color:var(--texte-2)}
+.avant .ord>.ic{margin:0 6px;color:var(--texte-3)}
+.avant .des{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;color:var(--texte-2)}
+.avec-annexe .col{padding:var(--e-5) var(--e-6)}
+.annexe{width:420px;flex:none;border-left:1px solid var(--bord);background:var(--surface);display:flex;flex-direction:column}
+.annexe .tete{display:flex;align-items:center;gap:var(--e-2);padding:10px 10px 10px 14px;border-bottom:1px solid var(--bord)}
+.annexe .tete b{flex:1;color:var(--texte)}
+.annexe .tete .bt.ico{border-color:transparent;background:transparent;height:30px;width:30px}
+.annexe-carte{position:relative;flex:1}
+.fr.court{height:auto;min-height:0}.fr.court .corps{height:auto}
+.tuile-a .parole{margin-top:0}.tuile-a .parole-portrait .portrait-chef{width:88px;height:88px}.tuile-a .parole h1{font-size:var(--t-22)}.tuile-a .voix.grande{font-size:var(--t-18)}
+.tuile-a .conseil-haut{display:none}
+@container fr (max-width:1100px){.conseil-fr .col{padding:var(--e-5) var(--e-6)}.annexe{width:340px}}
+@container fr (max-width:759px){
+  .conseil-fr .col{padding:var(--e-4)}
+  .parole{flex-direction:column;gap:var(--e-3);margin:var(--e-5) 0 var(--e-4)}
+  .parole-portrait .portrait-chef{width:88px;height:88px}
+  .parole h1{font-size:var(--t-22)}
+  .voix.grande{font-size:var(--t-18)}
+  .conseil-haut .bt{flex:1}.conseil-haut .vide{display:none}.conseil-haut .ordre{width:100%}
+  .propose .gestes .bt{flex:1 1 30%;height:44px}.propose .gestes .vide{display:none}
+  .annexe{position:absolute;inset:auto 0 0 0;width:auto;height:70%;border-left:0;border-top:1px solid var(--bord-fort);border-radius:16px 16px 0 0;box-shadow:var(--ombre-flottant);z-index:4}
+  .choix{grid-template-columns:auto 1fr}.choix .cote{grid-column:2;align-items:flex-start;flex-direction:row;gap:var(--e-2)}
+}
+@media (max-width:759px){.tuiles{grid-template-columns:1fr}}
+/* Retouches après capture : la carte se range à gauche du panneau au bureau, au-dessus de la feuille au téléphone */
+.galaxie.tel{display:none}
+.tuiles.une-col{grid-template-columns:1fr}
+.une-col .fr.tuile{height:400px}
+.une-col .chef.compact{top:12px;bottom:12px;width:360px}
+.ordre{top:70px;left:12px;transform:none}
+.conseil-fr.haut{height:880px}
+@container fr (max-width:759px){
+  .galaxie.bureau{display:none}.galaxie.tel{display:block}
+  .une-col .fr.tuile{height:640px}
+  .une-col .chef.compact{top:auto;width:auto;max-height:64%}
+  .gestes .long{display:none}
+  .chef .gestes{display:grid;grid-template-columns:repeat(3,1fr)}
+  .chef .gestes .bt{padding:0 6px}
+  .fr.ph.table{height:760px}
+}
+.chef .gestes{display:grid;grid-template-columns:1fr auto auto}
+@media (max-width:759px){.une-col .fr.tuile{height:640px}}
+@media (max-width:759px){.conseil-fr.haut{height:1240px}}
+/* La carte occupe la zone libre à gauche du panneau du chef (bureau et iPad) : la cible n'est jamais dessous */
+.fr.table .galaxie.bureau{width:auto;right:396px}
+.une-col .galaxie.bureau{width:auto;right:356px}
+@container fr (max-width:1100px){.fr.table .galaxie.bureau{right:356px}.chef .gestes{grid-template-columns:1fr 1fr}.chef .gestes .bt.acc{grid-column:1/-1}}
+.fr.table .galaxie.bureau{width:calc(100% - 396px)}
+.une-col .galaxie.bureau{width:calc(100% - 356px)}
+.une-col .fr.tuile{height:470px}
+@container fr (max-width:1100px){.fr.table .galaxie.bureau{width:calc(100% - 356px)}}
+.galaxie.ipad{display:none;width:calc(100% - 356px)}
+@container fr (min-width:760px) and (max-width:1100px){.fr.table .galaxie.ipad{display:block}.fr.table .galaxie.bureau:has(~ .galaxie.ipad){display:none}}
+.chef.compact .gestes{grid-template-columns:1fr 1fr}.chef.compact .gestes .bt.acc{grid-column:1/-1}

@@ -15,6 +15,47 @@ Sketches (structure only, invented data; dark by default, `?theme=clair` for lig
 browser (no Playwright, no Chromium); the finished mockup of the retained approach is captured in
 dark, light and at 390 px by the slice that draws it, before its review.
 
+**Finished mockups of B and A (2026-12-15, after Monsieur's 2nd review).** Monsieur, tempted by B,
+asked to see it finished before choosing — every kind of a leader's proposal drawn on the map, its
+leader panel (portrait, sentence, choices already made, Valider / Modifier / Refuser) and the phone —
+with A beside it to compare. Painted in the charter and in the frames of `kanevas-navigation-univers`
+(`nav-commun.css` and `nav-icones.js`, copied unchanged from its branch; `e47-factions.css` and
+`e47-icones.js` add the room's pieces, no new token; faction colours and portraits are invented data,
+their palette is the guardian's, AD-factions-12). Captured at 1280, 834 and 390 px in dark and light
+in `docs/maquettes/captures-factions/` (the map stays nocturnal in both themes, as in
+`kanevas-carte-rendu`):
+
+- `docs/maquettes/e47-factions-b-table.html` — B: the room is the galaxy (« surface » frame), the
+  « Factions » layer on the turn's draft (rings = bases, solid for a homeworld; squares = assets), the
+  turn's order under the pill, « État », « Journal », « Registre », « Calques » at the top right. The
+  leader whose turn it is speaks in a panel at the right; the map is laid out in the free space at
+  its left, so the target is never under it. Then the **ten kinds** of proposal, each on the map
+  framed on what it touches: attack (dashed arrow from the attacking asset to the target base, the
+  target ringed, label « Attaque · 62 % »), purchase (dashed ghost asset and its price), expansion
+  (dashed ghost base, odds), move (arrow between systems, ghost asset at the destination), repair
+  (the base's hit points with the gain), sale (the asset faded, the money gained), refit (the asset
+  and its ghost successor), described ability (its reach as a dotted circle, the effect as an
+  arrow), other action (a flag on the world, « Saisir la planète · tour 1 sur 3 »), nothing (no
+  drawing: the other factions dim, « Aucune action sur la carte », the panel alone carries it). On
+  the phone the map is framed on the proposal and the leader speaks in a bottom sheet: folded
+  (portrait, first line, the action and its odds, the three gestures) and drawn up (the whole panel).
+  On an iPad (834 px) the panel stays at the right and the map is framed on the action.
+- `docs/maquettes/e47-factions-a-conseil.html` — A: « documents » frame without tree, the room's
+  pages under the bar (Tour, Factions, Renseignement, Chronologie, Chefs et conseillers); the leader
+  speaks large (132 px portrait, its sentence), its choices with their odds, the checks (« Permis par
+  le moteur », « Aucune fuite », refusals left), the three gestures and « Jouer autre chose (menu) »;
+  « Avant Obscura, ce tour » with the order die. Then A with « Carte » open in the annex panel (the
+  same drawing as B, smaller), then three other kinds (purchase, expansion, nothing).
+
+What the mockups show, for the choice: **B carries both of Monsieur's wishes as well as A** (portrait,
+voice, choices made, three gestures) and adds where things happen, at every width; its « Against »
+above shrinks — a placeless proposal (« Rien », an asset bought at home) still reads, the phone sheet
+folds to leave the map visible, and waiting for `kanevas-carte-rendu` costs little (Monsieur, 2nd
+review). What B still costs: the leader's justification gets a 400 px panel (A gives it the page);
+the room's other pages (state, journal, register, chronology, leaders) become panels or pages
+opened from the map's commands, which the screens of `docs/ecrans.md` — written in A — would have to
+be rewritten for; and the whole room, not only the layer, waits for `kanevas-carte-rendu`.
+
 ### Starting assumptions (what Éneria's room takes for granted)
 
 | Assumption of Éneria's room | Confronted with the journeys |
@@ -68,6 +109,15 @@ leader's voice is a block among others; three panels at 390 px stack into a long
 
 ### Recommendation — *[À TRANCHER — the form is Monsieur's]*
 
+*Updated after the finished mockups (2026-12-15)*: **B, « La table de commandement »**, now that its
+mockup shows the leader's panel holds Monsieur's two wishes at every width and Monsieur accepts waiting
+for `kanevas-carte-rendu`; A becomes the fallback. *Renversed if* Monsieur wants the leader's
+justification to have the whole page (A), or the room playable before `kanevas-carte-rendu` ends (A).
+If B is retained, `docs/ecrans.md` (section `kanevas-factions`) is rewritten in B before the split
+into slices: E-47 becomes a surface, its other pages open from the map's commands. The text below is
+the recommendation of the sketches, kept for the record.
+
+*Before the mockups:* 
 **A, « Le conseil »**, with the state and the map one gesture away (annex panel), and C's tabs kept
 for what is not the turn: « Factions » (the state, the set-up of P-62, the publication switches),
 « Renseignement » (E-48), « Chronologie », « Chefs et conseillers » (E-50) — as entries of the room's
