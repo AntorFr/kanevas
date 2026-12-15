@@ -295,7 +295,7 @@ describe('kanevas-navigation-univers-ouverture-rapide : E-44 en bouchon (B-160, 
     await lea.ctx.close();
   });
 
-  test('droits : Antor en mode Joueur n’a ni Membres, ni Paramètres, ni Historique, ni la fiche MJ seul ; le mode se garde sur Cartes', async () => {
+  test('droits : Antor en mode Joueur garde Membres et Paramètres comme le menu, n’a pas Historique ni la fiche MJ seul ; le mode se garde sur Cartes', async () => {
     // Fails if Player mode leaks the GM's lines or sheets, or if the choice drops `mode=joueur`.
     const { ctx, page } = await connecte(browser, srv.base, 'Antor');
     await page.goto(`/univers/${LAME}/fiche/12`);
@@ -304,7 +304,8 @@ describe('kanevas-navigation-univers-ouverture-rapide : E-44 en bouchon (B-160, 
     await page.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
     await ouvrir(page);
     const tout = await toutes(page);
-    for (const nom of ['Membres', 'Paramètres', 'Historique']) assert.ok(!tout.includes(nom), `${nom} dans ${tout.join(' | ')}`);
+    for (const nom of ['Membres', 'Paramètres', 'Accès par API']) assert.ok(tout.includes(nom), `${nom} absent de ${tout.join(' | ')}`);
+    assert.ok(!tout.includes('Historique'), `Historique dans ${tout.join(' | ')}`);
     await taper(page, 'amirauté');
     assert.equal(await dialogue(page).getByRole('option', { name: /Rapport secret/ }).count(), 0);
     await dialogue(page).getByRole('combobox').fill('cartes');
