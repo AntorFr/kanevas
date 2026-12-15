@@ -6629,3 +6629,17 @@ Failures, the dialog kept and the typed values kept: empty reason « Indiquez le
 - Given the network lost, then every action is disabled and the banner reads « Connexion perdue — rien n'est enregistré tant qu'elle ne revient pas. ».
 
 **Closure.** Every B-197–B-216 has a screen: B-197 E-47 « État »; B-198, B-199, B-202, B-203 E-47 the table; B-200, B-201 E-47 the table (runs, council); B-204, B-205 E-49; B-206 E-48; B-207 E-47 the table public text + E-49; B-208 E-49 + E-47 « État » switches + E-9; B-209 E-47 « Tous ont joué »; B-210 E-21; B-211 E-47 « Chronologie » panel; B-212 E-49 « Rejouer » (the loading itself is an API gesture: P-61, by choice, Monsieur's « par API »); B-213 none (engine property); B-214 E-47 runs + E-48 + E-50; B-215 none by nature (the API; every screen gesture has its route, AD-factions-9); B-216 none (a property of the runs, proven by tests). Every screen is reached by a journey (E-47 P-58/P-59/P-61/P-62, E-48 P-58/P-60, E-49 P-58/P-59/P-61, E-50 P-63) — holds. Every role has its column, every screen its row — holds.
+
+**E-49 — an imported turn (`kanevas-factions-historique`, AD-factions-historique-7; mock-up `docs/maquettes/e49-historique.html`, views 1, 4 and 8 — the others are `e49-publication.html`'s, unchanged).** A turn with `origine = 'import'` reads as any validated turn of E-49 (the sections, the proposals folded, the public texts, « Corrections », « Publication » or « Publié le <date> »), with two additions: after the status chip, the chip « importé » (`Pastille` *neutre*, the word of the chronology's row); under the date line, « Chargé par l'API · dés enregistrés, sans graine. » (13 px `--texte-3`). Turn 0 imported: title « Journal du tour 0 · mise en place » with « validé » and « importé », the starting state's factions listed as on any turn 0, no step. **Foot**: the `valide` foot — « Rejouer » (replays with the recorded dice: « Rejeu en cours… », then « Identique » or the first difference, the same three sentences as a seeded turn), « Corriger » on the last validated turn, the publication's buttons. No gesture is added or removed; nothing of the import is done on screen (P-61 is an API journey).
+
+| Surface (imported turn, `valide`) | GM outside player mode | GM in player mode, player, non-member |
+|---|---|---|
+| E-49 with « importé » and the line | yes | hidden (the route's unknown page) |
+| « Rejouer » | yes | — |
+
+**Criteria of the slice (Given / When / Then).**
+- Given a history of two invented turns loaded through the API, when Antor opens « Chronologie » then turn 1, then E-49 reads « Journal du tour 1 », the chips « validé » and « importé », and « Chargé par l'API · dés enregistrés, sans graine. ».
+- Given that turn, when he clicks « Rejouer », then « Identique » shows.
+- Given an imported turn whose recorded die was altered in the base (a test fixture), when he clicks « Rejouer », then « Étape <rang> : les dés diffèrent. » shows in red.
+- Given turn 0 imported, when he opens its journal, then « Journal du tour 0 · mise en place » shows with « importé » and no step.
+- Given a turn played in Kanevas, then E-49 shows neither « importé » nor the line.
