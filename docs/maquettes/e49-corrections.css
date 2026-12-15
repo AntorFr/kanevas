@@ -1,0 +1,23 @@
+/* kanevas-factions-corrections — classes propres à la maquette ; le code prend les composants de la charte */
+.corrections ol.corr{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--e-3)}
+.corrections ol.corr li{border-left:3px solid var(--bord-fort);padding-left:10px}
+.corr .quand{margin:0;font-size:var(--t-12);color:var(--texte-3);display:flex;gap:var(--e-2);align-items:center;flex-wrap:wrap}
+.corr .ligne{margin:4px 0 0;font-size:var(--t-13);color:var(--texte)}
+.motif{font-family:var(--police-lecture,Newsreader,serif);font-style:italic;color:var(--texte-2);margin:4px 0 0}
+.chip.acc{color:var(--accent-texte);border-color:var(--accent)}
+.ch.zone .champ{display:block;width:100%;box-sizing:border-box;min-height:64px}
+.ch.ko .champ{border-color:var(--danger)}
+.ch small.ko{color:var(--danger)}
+.alerte.danger{display:flex;gap:var(--e-2);align-items:flex-start;padding:var(--e-2) var(--e-3);border:1px solid var(--danger);border-radius:var(--rayon-champ);color:var(--texte);font-size:var(--t-13)}
+.en-attente,.au-depart{border:1px solid var(--bord);border-radius:var(--rayon-champ);padding:var(--e-2) var(--e-3);font-size:var(--t-13)}
+.en-attente .t,.au-depart .t{margin:0 0 4px;color:var(--texte-2);font-weight:600}
+.en-attente ul{margin:0;padding-left:18px}
+.au-depart p{margin:4px 0}
+.au-depart .motif{display:inline}
+.bt[aria-disabled="true"]{color:var(--texte-3);cursor:not-allowed}
+ol.chrono{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+ol.chrono li{display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--e-2);padding:var(--e-2) 0;border-bottom:1px solid var(--bord);font-size:var(--t-13);min-height:44px}
+ol.chrono .titre{font-weight:600;color:var(--texte)}
+ol.chrono .sess{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ol.chrono .etats{display:flex;gap:6px;margin-left:auto}
+.suite{margin:var(--e-2) 0}
