@@ -1,0 +1,15 @@
+/* kanevas-factions-chefs — classes propres à la maquette (docs/ecrans.md, « E-47 — the leaders run in Kanevas ») ; le code prend les composants de la charte (« Components of `kanevas-factions-chefs` ») */
+.demande-chef{display:flex;flex-direction:column;gap:4px;margin:0 0 var(--e-3)}
+.demande-chef .bt{align-self:flex-start}
+.reflexion{display:grid;grid-template-columns:auto 1fr auto;gap:var(--e-3);align-items:center;padding:10px 12px;margin:0 0 var(--e-3);border-radius:var(--rayon-item);background:var(--surface-2)}
+.reflexion b{display:block;font:italic var(--t-15,15px) var(--police-lecture);color:var(--texte)}
+.reflexion small{font-size:var(--t-13);color:var(--texte-3)}
+.pouls{width:10px;height:10px;border-radius:50%;background:var(--accent);animation:pouls 1.6s ease-in-out infinite}
+.pouls.arret{animation:none;background:var(--texte-3)}
+@keyframes pouls{0%,100%{opacity:.35}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.pouls{animation:none}}
+.ou-menu-d{margin-top:var(--e-3)}
+.ou-menu-d summary{cursor:pointer;color:var(--texte-2);font-size:var(--t-14)}
+.o.reflechit .pf{box-shadow:0 0 0 2px var(--fond),0 0 0 4px var(--accent)}
+.o.attend .pf{box-shadow:0 0 0 2px var(--fond),0 0 0 4px var(--texte-3)}
+.alerte.danger{border-left:3px solid var(--danger);margin-bottom:var(--e-3)}
