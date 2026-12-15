@@ -1,0 +1,17 @@
+/* kanevas-factions-textes — classes propres à la maquette (docs/ecrans.md, « E-50 — leaders and advisers ») ; le code prend les composants de la charte */
+.col.large{width:min(1100px,100%)}
+.textes{list-style:none;margin:var(--e-3) 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.texte-l .tl{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 12px;border:1px solid var(--bord);border-radius:var(--rayon-item);cursor:pointer}
+.texte-l .tl small{grid-column:1/-1}
+.texte-l.ouvert .tl{border-color:var(--accent)}
+.texte-d{display:flex;flex-direction:column;gap:var(--e-3);margin:0 0 var(--e-3)}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:var(--e-3)}
+.deux h3,.versions h3{font-size:var(--t-14);margin:0 0 6px;color:var(--texte)}
+.editeur{margin:0;min-height:220px;padding:10px 12px;border:1px solid var(--bord);border-radius:var(--rayon-champ);background:var(--surface);font:var(--t-13)/1.5 ui-monospace,Menlo,monospace;color:var(--texte);white-space:pre-wrap}
+.editeur.lecture{background:var(--surface-2);color:var(--texte-2)}
+.texte-d .gestes,.versions .gestes{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gestes.pile{flex-direction:column;align-items:stretch}
+.versions ol{list-style:none;padding:0;margin:0 0 var(--e-3);display:flex;flex-direction:column;gap:4px;font-size:var(--t-13)}
+.versions li{padding:6px 10px;border-radius:var(--rayon-item)}.versions li.sel{background:var(--surface-2)}
+.bascule{display:inline-flex;border:1px solid var(--bord);border-radius:var(--rayon-champ);overflow:hidden;font-size:var(--t-13)}.bascule span{padding:6px 10px}.bascule .on{background:var(--surface-2);color:var(--texte)}
+.alerte.danger{border-left:3px solid var(--danger)}
