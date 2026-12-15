@@ -6439,7 +6439,7 @@ The field is a `combobox` (`aria-expanded="true"`, `aria-controls` the listbox, 
 | Tab / Shift+Tab | stay in the dialog: the field and, on the phone, « Fermer » |
 | Home / End, ← / → | move in the field, as in any text field |
 
-A click or a tap on a line opens it; hovering only highlights (nothing needs a hover). **Opening**: a tool or a function **navigates** to its address (the menu's link, `?mode=joueur` kept for a tool line while the GM is in Player mode, as the menu does); a sheet **navigates** to its page E-9 (`/univers/<u>/fiche/<id>`, `?mode=joueur` kept); the full-search line to E-17 (`/univers/<u>/recherche?q=<words>`, `mode=joueur` kept). In every case E-44 closes first. (Slice 4 makes a sheet open beside on a surface: the frame decides, AD-navigation-univers-3.)
+A click or a tap on a line opens it; hovering only highlights (nothing needs a hover). **Opening**: a tool or a function **navigates** to its address (the menu's link, `?mode=joueur` kept for every line of the universe tools block while the GM is in Player mode, Cartes and Base included, which the menu opens without it); a sheet **navigates** to its page E-9 (`/univers/<u>/fiche/<id>`, `?mode=joueur` kept); the full-search line to E-17 (`/univers/<u>/recherche?q=<words>`, `mode=joueur` kept). In every case E-44 closes first. (Slice 4 makes a sheet open beside on a surface: the frame decides, AD-navigation-univers-3.)
 
 ### States
 
