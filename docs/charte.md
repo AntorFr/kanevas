@@ -656,6 +656,13 @@ Thirteen elements judged: nine existing, one duplicate avoided, one new, two var
 - **Variant — `OrdreFaction` *chef*** (`ordre-faction.tsx`, beside the propositions slice's state dot): a **dashed** 2 px ring 3 px outside the portrait — `--accent` while the leader thinks, `--texte-3` while it waits; the current faction's solid outline stays and the dashed ring sits outside it (shape, not colour, tells them apart); the accessible name gains « · le chef réfléchit » / « · en attente ». When a proposal arrives the ring goes and the state dot comes.
 - **Formatter** — `dureeEcoulee(ms)` (`frontend/src/outils/swn/factions/duree.ts`, pure): « 12 s » under a minute, « 1 min 20 s » under ten minutes, « 14 min » beyond; « a répondu en … » rounds to the minute from one minute (« en 40 s », « en 3 min »). Not `dureeLisible` of the sounds (« 1:02 »).
 
+### Components of `kanevas-factions-analyse` (verdict of the design-system guardian, 2026-12-15; mock-up `e48-analyse.html`)
+
+Nine elements judged: seven existing, one duplicate corrected, one existing under reserve, none new; no token added (`e48-analyse.css` holds a flex line and a margin).
+- **Existing**: « Mettre à jour le registre » — `Bouton` neutral with `sparkles` (as « Demander au chef »), disabled with its description when no turn is played; « Dernière analyse : … » — `--t-13` `--texte-3` text; the dialog — `Fenetre` centred, `Bouton` « Annuler » / « Lancer l'analyse » (*principal*, `enCours` « Lancement… »), its error an `Alerte` *danger*; « Compte rendu de séance » — `ChoixFiche` with a removable `Pastille`, « Facultatif » the `Champ`'s status; « Analyse du tour n terminée : … » — `Alerte` *info* (the variant the propositions and chefs slices decided; this slice is a third caller and does not add it), no close button; « L'analyse n'a pas répondu. », « L'assistant n'est pas disponible sur cette instance. » — `Alerte` *danger*; the doubts and the facts — the registre slice's `BandeDecision` and `LigneFait`, unchanged.
+- **Duplicate corrected**: « Tour analysé » is `Champ` with `liste` (as « Depuis le tour »), not `Menu` (the « … » actions menu).
+- **Existing under reserve**: the run's block is `TravailEnCours` of the chefs slice (*attente*, *actif*, `detail` for « Suivi en pause (hors ligne) »), and `dureeEcoulee` its formatter: this slice never re-creates them; built before chefs is integrated, it waits for it (the feature depends on chefs).
+
 ## 5. Thresholds
 
 Floor: WCAG 2.2 AA. Measured with the `charte-graphique` skill's contrast script (outside this repository), replayed by `frontend/src/ui/contraste.test.ts`; a
