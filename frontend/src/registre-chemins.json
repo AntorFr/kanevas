@@ -1,6 +1,7 @@
 [
   "/",
   "/administration/*",
+  "/administration/bibliotheque",
   "/compte/jetons",
   "/demo-composants",
   "/sons",

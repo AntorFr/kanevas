@@ -13,6 +13,8 @@ export function PanneauLateral({
   onFermer,
   echap = true,
   classe,
+  enLigne,
+  retour,
   children,
 }: {
   /** Accessible name of the `aside`. */
@@ -23,6 +25,10 @@ export function PanneauLateral({
   echap?: boolean;
   /** An extra class of the `aside` (the screen's own hook, `med-panneau` for E-19). */
   classe?: string;
+  /** In the flow (right column of a grid, under the table on a phone) instead of fixed over the page. */
+  enLigne?: boolean;
+  /** Where the focus goes back on closing, when it is not what had it at the opening (a row that changed meanwhile). */
+  retour?: () => HTMLElement | null;
   children: ReactNode;
 }) {
   const ouvrant = useRef<HTMLElement | null>(null);
@@ -33,11 +39,14 @@ export function PanneauLateral({
     if (racine.current && !racine.current.contains(document.activeElement)) racine.current.focus({ preventScroll: true });
     const o = ouvrant.current;
     return () => {
-      queueMicrotask(() => o?.isConnected && o.focus());
+      queueMicrotask(() => {
+        const cible = retour?.() ?? o;
+        if (cible?.isConnected) cible.focus();
+      });
     };
   }, []);
   return (
-    <aside ref={racine} tabIndex={-1} className={`panneau-lateral${classe ? ` ${classe}` : ''}`} aria-label={nom} onKeyDown={(e) => e.key === 'Escape' && echap && onFermer()}>
+    <aside ref={racine} tabIndex={-1} className={`panneau-lateral${enLigne ? ' en-ligne' : ''}${classe ? ` ${classe}` : ''}`} aria-label={nom} onKeyDown={(e) => e.key === 'Escape' && echap && onFermer()}>
       <div className="panneau-lateral-tete">
         <span className="panneau-lateral-libelle"><Icone size={14} strokeWidth={1.75} aria-hidden="true" />{libelle}</span>
         <button type="button" className="bouton-icone" aria-label="Fermer" title="Fermer" onClick={onFermer}>
