@@ -5,7 +5,7 @@
 //   nominal   : Antor (MJ) ouvre le menu depuis une fiche, choisit « Cartes » → galerie, sans arbre, « Cartes » courante au menu
 //   droits    : Léa (joueuse) ouvre le menu : ni « Membres », ni « Paramètres », ni « Historique »
 //   téléphone : 390 px, le menu prend tout l'écran en une colonne ; l'arbre s'ouvre en tiroir depuis la barre, Échap le ferme
-//   recherche : « Rechercher » mène à la recherche (E-17)
+//   recherche : « Rechercher » ouvre l’ouverture rapide (E-44) ; le titre garde l’ancien libellé (inventaire des écrans)
 //   pied      : un contenu posé dans #pied-cadre s'affiche sous la colonne de lecture et hors d'elle ; vide, hauteur nulle
 //   panne visée : une barre latérale qui reste dans l'univers ; un pied qui garde une hauteur vide ou qui s'insère dans la colonne
 import assert from 'node:assert/strict';
@@ -105,9 +105,10 @@ test('« Rechercher » mène à la recherche', opts, async () => {
   await antor.setViewportSize({ width: 1280, height: 800 });
   await antor.goto(fiche);
   await attendre(antor);
-  await antor.getByRole('link', { name: 'Rechercher' }).first().click();
-  await attendre(antor);
-  assert.match(new URL(antor.url()).pathname, /\/recherche$/);
+  const avant = new URL(antor.url()).pathname;
+  await antor.getByRole('button', { name: 'Rechercher', exact: true }).click();
+  await antor.getByRole('dialog', { name: 'Ouvrir…' }).waitFor();
+  assert.equal(new URL(antor.url()).pathname, avant);
 });
 
 test('pied du cadre : vide il n’a aucune hauteur ; garni il s’affiche sous la colonne de lecture et hors d’elle', opts, async () => {

@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 
-import { adresseUnivers, refUniversDeLAdresse, universDeRef } from '../adresse-univers';
-import { useUnivers, useVue } from '../cadre-contexte';
+import { refUniversDeLAdresse, universDeRef } from '../adresse-univers';
+import { useUnivers } from '../cadre-contexte';
 import { LIGNES_UNIVERS } from '../menu';
 import { ecranEnregistre } from '../registre';
+import { useOuverture } from './OuvertureRapide';
 
 /** The search line of the menu (E-17): the one address `/` and the bar's « Rechercher » go to. */
 const LIGNE_RECHERCHE = LIGNES_UNIVERS.find((l) => l.cle === 'recherche')!;
@@ -24,30 +25,26 @@ export function saisieEnCours(actif: Element | null, doc: Document = document): 
 }
 
 /**
- * The `/` key opens the search of the universe in the address (E-17), set once by the frame. It does
- * nothing in a field, an editor or an open dialog (the universe menu is one), outside a universe, or with a modifier.
- * In player mode the GM keeps the mode (`mode=joueur`).
+ * The `/` key opens the quick opening (E-44) of the universe in the address; this file is the only listener of the key.
+ * It does nothing in a field, an editor or an open dialog (the universe menu is one), outside a universe, with a modifier,
+ * or in an address the account has no role in (the frame mounts E-44 only inside a universe).
  */
 export function useRaccourciRecherche() {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { mode } = useVue();
   const { univers } = useUnivers();
+  const { ouvrirPalette } = useOuverture();
   const ref = refUniversDeLAdresse(pathname);
   const lu = univers.etat === 'ok' ? universDeRef(univers.valeur, ref) : undefined;
-  const id = ref === null ? null : lu ? adresseUnivers(lu) : ref;
+  const dedans = ref !== null && (univers.etat !== 'ok' || lu !== undefined);
   useEffect(() => {
-    if (id === null || adresseRecherche(id, 'mj') === undefined) return;
+    if (!dedans) return;
     const touche = (e: KeyboardEvent) => {
       if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
       if (saisieEnCours(document.activeElement)) return;
       e.preventDefault();
-      const adresse = adresseRecherche(id, 'mj')!;
-      if (pathname !== adresse) navigate(adresseRecherche(id, mode)!);
-      // Already there, or arriving: the field takes the focus.
-      setTimeout(() => document.querySelector<HTMLElement>('[data-champ-recherche]')?.focus(), 0);
+      ouvrirPalette();
     };
     document.addEventListener('keydown', touche);
     return () => document.removeEventListener('keydown', touche);
-  }, [id, pathname, mode, navigate]);
+  }, [dedans, ouvrirPalette]);
 }

@@ -11,6 +11,7 @@ import { Ariane } from './cadre/Ariane';
 import { BarreHaute } from './cadre/BarreHaute';
 import { BasculeMode } from './cadre/BasculeMode';
 import { TELEPHONE, useMedia } from './cadre/media';
+import { FournisseurOuverture } from './cadre/OuvertureRapide';
 import { saisieEnCours, useRaccourciRecherche } from './cadre/raccourci';
 import { declarationDe } from './registre';
 import { Bandeau } from './ui';
@@ -38,6 +39,12 @@ function Bandeaux() {
       {bascule && mode === 'joueur' && <Bandeau sorte="joueur">Mode Joueur : vous voyez ce que voit un joueur.</Bandeau>}
     </div>
   );
+}
+
+/** Registers the `/` key inside the documents frame, under the provider of E-44. */
+function Raccourci() {
+  useRaccourciRecherche();
+  return null;
 }
 
 /** The frame of a universe's documents (E-9 and its kin): top bar and its menu, the tree when the screen asks, the reading column, the foot slot. */
@@ -78,6 +85,8 @@ function CadreDocuments({ refUnivers, role }: { refUnivers: number | string; rol
   }, []);
 
   return (
+    <FournisseurOuverture>
+    <Raccourci />
     <div className="cadre-documents" ref={racine}>
       <div className="entete-documents" ref={entete}>
         <BarreHaute outil={declaration?.outil} arbre={avecArbre} arbreOuvert={ouvert} onArbre={() => setTiroir(!tiroir)} boutonArbre={bouton} />
@@ -100,6 +109,7 @@ function CadreDocuments({ refUnivers, role }: { refUnivers: number | string; rol
       </div>
       <div id="pied-cadre" />
     </div>
+    </FournisseurOuverture>
   );
 }
 
@@ -145,7 +155,6 @@ function CadreHorsUnivers() {
 export function Cadre() {
   const { pathname } = useLocation();
   const { univers } = useUnivers();
-  useRaccourciRecherche();
   const ref = refUniversDeLAdresse(pathname);
   const lu = univers.etat === 'ok' ? universDeRef(univers.valeur, ref) : undefined;
   // Inside a universe only if the account has it: an unknown universe, or one without a role, gets the outside frame (the refusal state).
