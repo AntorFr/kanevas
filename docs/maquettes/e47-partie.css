@@ -1,0 +1,106 @@
+/* kanevas-factions-partie — compléments de la maquette e47-partie.html (mise en place d'une partie).
+   Uniquement les tokens de nav-commun.css ; la couleur d'une faction arrive par --f (provisoire, au gardien). */
+.fr.court{height:560px}
+.fr.ipad834{max-width:834px;flex:1 1 834px}
+.fr.tel390{max-width:390px;height:760px;flex:0 1 390px}
+.duo{display:flex;gap:var(--e-5);margin:0 16px;flex-wrap:wrap}
+.duo .fr{margin:0;flex:1 1 100%}
+.bt.on{background:var(--accent-fond);border-color:var(--accent);color:var(--accent-texte)}
+.ic.s24{width:24px;height:24px}
+.nuit{position:absolute;inset:0;background:radial-gradient(ellipse 60% 45% at 40% 45%,rgba(120,110,220,.12),transparent 70%),#0a0b10}
+
+/* Puce du tour, sous la pastille */
+.puce-tour{position:absolute;top:62px;left:12px;z-index:3;display:flex;flex-direction:column;gap:2px;padding:8px 12px;border-radius:var(--rayon-pastille)}
+.puce-tour .etat-tour{font:600 var(--t-13) var(--police-texte);color:var(--mj)}
+.puce-tour .sous{font-size:var(--t-12);color:var(--texte-3)}
+
+/* Salle vide */
+.vide-salle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;width:min(380px,calc(100% - 32px));padding:var(--e-6);border-radius:var(--rayon-panneau);text-align:center;display:flex;flex-direction:column;align-items:center;gap:var(--e-3);color:var(--texte-2)}
+.vide-salle h2{margin:0;font:600 var(--t-18) var(--police-titre);color:var(--texte)}
+.vide-salle p{margin:0;font-size:var(--t-14)}
+
+/* Panneau « État » */
+.chef.etat{padding:0}
+.chef.etat .pc{overflow:auto;flex:1;padding:var(--e-3) var(--e-4) var(--e-5);display:flex;flex-direction:column;gap:var(--e-3)}
+.sel-tour{display:flex;align-items:center;gap:var(--e-2);font-size:var(--t-13)}
+.sel-tour label{color:var(--texte-3)}
+.champ{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 10px;border-radius:var(--rayon-champ);border:1px solid var(--bord-champ);background:var(--surface-2);color:var(--texte);font-size:var(--t-14)}
+.ajouts{display:flex;flex-wrap:wrap;gap:var(--e-2)}
+
+/* Carte de faction */
+.cf{border:1px solid var(--bord);border-left:3px solid var(--f);border-radius:var(--rayon-champ);background:var(--surface);padding:var(--e-3);display:flex;flex-direction:column;gap:var(--e-2)}
+.cf.en-erreur{border-color:var(--danger);border-left-color:var(--f)}
+.cf header{display:flex;align-items:center;gap:var(--e-3)}
+.cf .qui{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.cf .qui b,.cf .qui a{color:var(--texte);font-weight:600}
+.cf .qui span{font-size:var(--t-12);color:var(--texte-3)}
+.cf .qui .chip{align-self:flex-start;height:20px;font-size:var(--t-12)}
+.chip.ambre{color:var(--mj);border-color:var(--mj-bord);background:var(--mj-fond)}
+.pf{display:inline-grid;place-items:center;flex:none;border-radius:50%;border:2px solid var(--f);color:var(--f);font-family:var(--police-titre);font-weight:600;background:var(--surface-2)}
+.pf.grand{width:72px;height:72px;font-size:30px}
+.scores{display:flex;flex-wrap:wrap;gap:var(--e-3);font-size:var(--t-13)}
+.scores b{color:var(--texte)}
+.pv{display:flex;align-items:center;gap:var(--e-2);font-size:var(--t-12)}
+.pv i{flex:1;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--f) var(--p),var(--surface-3) var(--p))}
+.cf .chips{margin:0}
+.obj{display:flex;gap:6px;align-items:center;margin:0;font-size:var(--t-13)}
+.lieu h4{display:flex;align-items:center;gap:6px;margin:var(--e-1) 0;font:600 var(--t-12) var(--police-texte);color:var(--texte-3)}
+.lieu ul{margin:0;padding-left:22px;font-size:var(--t-13)}
+.gestes-cf{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--e-1)}
+.gestes-cf .bt{height:30px;padding:0 9px;font-size:var(--t-13)}
+.err{display:flex;gap:6px;align-items:flex-start;margin:0;padding:8px 10px;border-radius:var(--rayon-champ);background:var(--danger-fond);color:var(--danger);font-size:var(--t-13)}
+.alerte{margin:0;font-size:var(--t-13);color:var(--mj)}
+
+/* Formulaires */
+.retour-f{display:flex;align-items:center;gap:6px;margin:0;color:var(--accent-texte);font-size:var(--t-13)}
+.ch{display:flex;flex-direction:column;gap:4px;font-size:var(--t-13);color:var(--texte-2)}
+.ch small{color:var(--texte-3);font-size:var(--t-12)}
+.ch.lecture .champ{background:transparent;border-style:dashed}
+.trois{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--e-2)}
+.deux{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--e-2)}
+.bascule{display:flex;align-items:center;gap:var(--e-2);font-size:var(--t-14);color:var(--texte)}
+.bascule small{color:var(--texte-3);font-size:var(--t-12)}
+.interrupteur{width:34px;height:20px;border-radius:10px;background:var(--surface-3);border:1px solid var(--bord-fort);position:relative;flex:none}
+.interrupteur:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--texte-3)}
+.interrupteur.on{background:var(--accent)}
+.interrupteur.on:after{left:16px;background:var(--sur-accent)}
+.gestes-f{display:flex;justify-content:flex-end;gap:var(--e-2);margin-top:var(--e-2)}
+.catalogue{display:flex;flex-direction:column;gap:var(--e-2)}
+.catalogue h4{margin:var(--e-1) 0 0;font:600 var(--t-12) var(--police-texte);color:var(--texte-3)}
+.catalogue ul,.res-f{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.catalogue li,.res-f li{display:flex;justify-content:space-between;gap:var(--e-2);padding:8px 10px;border-radius:var(--rayon-item);font-size:var(--t-13)}
+.catalogue li.cur,.res-f li.cur{background:var(--accent-fond);color:var(--accent-texte)}
+.catalogue li span,.res-f li span{color:var(--texte-3)}
+.catalogue li.grise,.res-f li.grise{opacity:.55}
+
+/* Placement d'un clic */
+.galaxie .cible-clic{fill:none;stroke:var(--focus);stroke-width:2;stroke-dasharray:4 3}
+.consigne{position:absolute;top:62px;left:50%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:var(--e-2);padding:8px 14px;border-radius:var(--rayon-pastille);font-size:var(--t-13);color:var(--texte)}
+.consigne kbd{font:500 var(--t-12) var(--police-texte);padding:1px 6px;border:1px solid var(--bord-fort);border-radius:4px}
+.pose{position:absolute;left:560px;top:380px;z-index:3;width:240px;padding:var(--e-3);border-radius:var(--rayon-panneau);display:flex;flex-direction:column;gap:var(--e-2)}
+
+/* Dialogues */
+.dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;width:min(460px,calc(100% - 24px));border-radius:var(--rayon-panneau);display:flex;flex-direction:column;color:var(--texte-2)}
+.dlg .tete{display:flex;align-items:center;gap:var(--e-2);padding:10px 10px 10px var(--e-4);border-bottom:1px solid var(--bord)}
+.dlg .tete b{flex:1;color:var(--texte);font-weight:600}
+.dlg.petit{width:min(420px,calc(100% - 24px))}
+.dlg .dc{padding:var(--e-4);display:flex;flex-direction:column;gap:var(--e-3)}
+.dlg .dc p{margin:0;font-size:var(--t-14)}
+.dlg footer{display:flex;justify-content:flex-end;gap:var(--e-2);padding:var(--e-3) var(--e-4);border-top:1px solid var(--bord)}
+.bt.acc-dgr{background:var(--danger);border-color:var(--danger);color:var(--sur-danger)}
+.choix-portrait{display:flex;gap:var(--e-4);align-items:center}
+.choix-portrait div{display:flex;flex-direction:column;gap:var(--e-2)}
+
+/* E-21 : menu des calques */
+.menu-calques{top:62px;right:12px;width:260px;padding:var(--e-3) var(--e-4);display:flex;flex-direction:column;gap:var(--e-3)}
+.menu-calques b{color:var(--texte)}
+
+/* Téléphone : feuille pleine hauteur */
+.feuille.etat-tel{top:56px;bottom:0;overflow:hidden}
+.feuille.etat-tel .pc{overflow:auto;padding:var(--e-3);display:flex;flex-direction:column;gap:var(--e-3)}
+@container fr (max-width:759px){
+  .puce-tour{top:58px}
+  .gestes-cf .bt,.bt{min-height:44px}
+  .dlg{top:auto;bottom:0;transform:translateX(-50%);width:100%;border-radius:16px 16px 0 0}
+  .pose{left:12px;right:12px;top:auto;bottom:12px;width:auto}
+}
