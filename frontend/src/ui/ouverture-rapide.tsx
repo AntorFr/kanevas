@@ -5,8 +5,7 @@ import type { Choix, GroupeOuverture } from '../cadre/ouverture';
 import type { Fiche } from '../ecrans/fiche/types';
 import { BandeAttente } from './bande-attente';
 import { BoutonIcone } from './composants';
-import { VignetteFiche } from './ligne-fiche-liee';
-import { libelleDuType, useTypes } from '../types-contexte';
+import { iconeDuType, libelleDuType, useTypes } from '../types-contexte';
 import { Touche } from './touche';
 import './ouverture-rapide.css';
 
@@ -242,11 +241,12 @@ export function OuvertureRapide({ universId, saisie, groupes, fiches, etatFiches
               {etatFiches === 'echec' && <p role="status" className="ouverture-statut danger">La recherche a échoué.</p>}
               {fichesRendues.map(({ fiche, id }) => {
                 const k = n++;
+                const IconeFiche = iconeDuType(types, fiche.type);
                 return ligneOption(
                   id, k, { nature: 'fiche', id: fiche.id },
                   <>
-                    <VignetteFiche universId={universId} fiche={fiche} />
-                    <span className="ouverture-nom ouverture-coupe"><Surligne texte={fiche.titre} saisie={saisie} /></span>
+                    <IconeFiche size={16} strokeWidth={1.75} aria-hidden="true" />
+                    <span className="ouverture-nom ouverture-titre-fiche"><Surligne texte={fiche.titre} saisie={saisie} /></span>
                     <span className="ouverture-type">
                       {libelleDuType(types, fiche.type)}
                       {fiche.aliasTrouve !== undefined && <> · alias : {fiche.aliasTrouve}</>}

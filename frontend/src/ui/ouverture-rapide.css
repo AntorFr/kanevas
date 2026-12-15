@@ -27,6 +27,7 @@
 .ouverture-ligne.active .ouverture-nom { color: var(--accent-texte); }
 .ouverture-nom { flex: none; }
 .ouverture-coupe { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ouverture-titre-fiche { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ouverture-phrase { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texte-2); font-size: 13px; }
 .ouverture-mark { background: transparent; color: var(--accent-texte); font-weight: 600; }
 .ouverture-type { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texte-2); font-size: 13px; }
