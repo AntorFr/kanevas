@@ -20,7 +20,7 @@ test.after(() => vite.close());
 
 // The addresses `main` registers, written out by hand from `main`.
 const CHEMINS_DE_MAIN = [
-  '/', '/administration/*', '/compte/jetons', '/demo-composants', '/systemes', '/systemes/:sid', '/systemes/:sid/acces-api',
+  '/', '/administration/*', '/administration/bibliotheque', '/compte/jetons', '/demo-composants', '/systemes', '/systemes/:sid', '/systemes/:sid/acces-api',
   '/systemes/:sid/fiches/:fid', '/systemes/:sid/membres', '/systemes/:sid/parametres', '/systemes/:sid/types/:type', '/systemes/:sid/univers',
   '/univers/:id', '/univers/:id/:a/:b', '/univers/:id/acces-api', '/univers/:id/assistant', '/univers/:id/cartes', '/univers/:id/cartes/:cid',
   '/univers/:id/comptes-rendus', '/univers/:id/fiche/:fid', '/univers/:id/fiches/:type', '/univers/:id/historique', '/univers/:id/mediatheque',
