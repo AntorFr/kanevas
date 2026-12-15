@@ -1,0 +1,29 @@
+/* kanevas-factions-registre — E-48 et le texte public contrôlé ; tokens existants seulement */
+.doutes{border:1px solid var(--mj-bord);background:var(--mj-fond);border-radius:var(--rayon-panneau);padding:var(--e-3);margin:var(--e-3) 0;display:flex;flex-direction:column;gap:8px}
+.doutes header{display:flex;gap:8px;align-items:baseline}
+.doutes .txt{font-family:var(--police-lecture,serif);font-size:var(--t-16,16px);margin:0}
+.doutes blockquote{margin:0;font-style:italic;color:var(--texte-2)}
+.gestes{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+.lab{font-size:var(--t-12);color:var(--texte-3);margin-right:4px}
+.filtres{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:var(--e-3) 0}
+.filtres .bt{margin-left:auto}
+.seg{display:inline-flex;border:1px solid var(--bord-fort);border-radius:var(--rayon-champ);overflow:hidden}
+.seg span{padding:4px 10px;font-size:var(--t-13)}
+.seg span.on{background:var(--surface-3);font-weight:600}
+h2.sec{font-size:var(--t-14);margin:var(--e-4) 0 var(--e-2)}
+ol.faits{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--e-2)}
+li.fait{border:1px solid var(--bord);border-radius:var(--rayon-champ);padding:var(--e-3);display:flex;flex-direction:column;gap:4px}
+li.fait p{margin:0}
+li.fait .txt{font-size:var(--t-14);color:var(--texte)}
+li.fait.retire .txt{color:var(--texte-3)}
+.chip.barre{text-decoration:line-through;color:var(--texte-3)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.vide{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:var(--e-4) 0}
+.dlg.large{width:min(560px,92vw)}
+.ch{display:flex;flex-direction:column;gap:4px;margin-bottom:var(--e-2)}
+.case{display:flex;gap:8px;align-items:center;min-height:32px}
+.panneau-extrait{width:400px;background:var(--surface);border:1px solid var(--bord-fort);border-radius:var(--rayon-panneau);padding:var(--e-3);display:flex;flex-direction:column;gap:6px}
+mark.fuite{background:none;color:inherit;text-decoration:underline wavy var(--danger);text-decoration-thickness:2px;text-underline-offset:3px}
+.fuites{display:flex;gap:6px;color:var(--danger);font-size:var(--t-13);margin:0}
+.ok{display:flex;gap:6px;color:var(--table);font-size:var(--t-13);margin:0}
+@media (max-width:759px){.doutes .gestes .bt{min-height:44px;flex:1 1 100%}.panneau-extrait{width:100%}}
