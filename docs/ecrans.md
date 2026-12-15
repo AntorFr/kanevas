@@ -6293,3 +6293,93 @@ tab key is the groups' then the volumes' then the bar's. Colours only through th
 - New: **Entrée de son** (`frontend/src/ui/entree-son.tsx`, built by `kanevas-sons-table`) and **Barre du lecteur** (`frontend/src/ui/barre-lecteur.tsx`, built by `kanevas-sons-bibliotheque`, E-34, which this tranche only reuses and extends with the per-sound volume).
 - Variants to register: `Curseur` *compact* (70 px, label visually hidden but read); `Pastille` sense `mj` as a button *without* chevron nor `aria-haspopup` (today any `onClick` adds both).
 - The mockup's `--vis` and `--vi` are not tokens: the code takes `--accent` and `--accent-texte`; icons are Lucide (`play`, `square`, `music`), never the glyphs ▶ ■ ♪. No token is added.
+
+## Screen details for `kanevas-navigation-univers-cartes-rendu`
+
+Slice 5 of `kanevas-navigation-univers` (2026-12-15): the galaxy map **E-21** and the system map **E-23** of `kanevas-carte-rendu` take the **surface** frame of slice 3, the pair of modes « Explorer | Éditer » (B-169), the quick opening **beside** and the **return** of slice 4. Needs B-163, B-166, B-168, B-169 and B-174 for E-21 and E-23; journeys P-43 step 2 (the galaxy as a surface) and P-46 step 2 for these maps. Decisions: AD-navigation-univers-5, 6 and AD-cartes-rendu-1…6 (`ARCHITECTURE.md`, « Design of `kanevas-navigation-univers-cartes-rendu` »). Mockup: `docs/maquettes/cartes-rendu.html`, captures `docs/maquettes/captures-nav/cartes-rendu-<1280|834|390>-<sombre|clair>.png`.
+It builds on what `kanevas-carte-rendu` delivered in `main` (v0.64.0: « Screen details for `kanevas-carte-rendu` », its modes AD-modes-1…4, its floating places AD-pleinecran-2) and on slices 3 and 4 (« Screen details for `kanevas-navigation-univers-surfaces` » and « … `-annexe` », AD-surfaces-1…7, AD-annexe-1…6). **What the two maps show does not change** (hors tranche): every control, panel, message, state and right of `kanevas-carte-rendu`'s sections is kept, word for word; only **where** they sit changes, and the three-segment switch becomes two modes plus a toggle. The panels of a system or a body stay `kanevas-carte-rendu`'s, **without a sheet and without « Fiche »** (B-167, Monsieur 2026-12-11); a click on a system still selects it and opens that panel, a double click still enters it. E-24 (the generator's settings, `…/reglages`) stays **documents, without the tree**.
+
+### The two modes and « Voyage » (B-169, AD-cartes-rendu-2)
+
+`kanevas-carte-rendu-modes` has three modes in the address and the browser's memory (`consulter`, `voyage`, `edition`; AD-modes-1). The frame shows **two**:
+
+| Frame mode (segment) | Icon | Map modes it covers | Who has it |
+|---|---|---|---|
+| « Explorer » | `Compass` | `consulter`, and `voyage` (« Voyage » pressed) | every reader |
+| « Éditer » | `Pencil` | `edition` | the GM outside Player mode |
+
+- The **mode control** (slice 3's `ControleModes`, segments « Explorer » and « Éditer ») is drawn first in the commands row, **only for the GM outside Player mode** (two modes open); the player, the table account and the GM in Player mode have one mode: no control (no lone segment).
+- **« Voyage »** is a toggle command (`Route` icon, label « Voyage », `aria-pressed`) among Explorer's commands, for **every reader** (players travel today). Pressed: the map's mode is `voyage` (its travel bar at the bottom, as today); released: `consulter` (the journey is cleared, as leaving Voyage clears it today). In « Éditer » it is **absent**.
+- Choosing « Éditer » sets `edition`; choosing « Explorer » from « Éditer » sets `consulter` (never `voyage`). The switch happens **on the spot**: same mounted map, same view, no new history entry (`history.replaceState`, AD-modes-1, as today); a gesture in progress is abandoned as today. While a dialogue is open the control is not reachable (as today).
+- **The address keeps `?mode=`** with `kanevas-carte-rendu`'s values: none for `consulter`, `voyage`, `edition`; the browser's memory (`kanevas.carte`) keeps the last mode as today; the address wins over the memory, the role over both. A player (or a GM in Player mode) opening `?mode=edition` gets « Explorer » (`consulter`).
+- The rubric « Modes » and the labels « Consulter », « Créer / modifier » leave the screen; the segment « Voyage » becomes the toggle. Nothing else of the modes changes (the tools of each mode, their roles, their states).
+
+**The GM's Player mode and `?mode=` (AD-cartes-rendu-3).** On E-21 and E-23 the page's `?mode=` is the map's alone. The GM's Player mode is the frame's « Mode MJ / Mode Joueur » toggle, as today on these maps (the tool screen's state, sent to the server as `?mode=joueur` on the **API** reads only), never written into the page's address; an address carrying `?mode=joueur` reads as an unknown map mode, hence « Explorer », and the GM arrives in GM mode — exactly `main`'s behaviour. The return keeps the Player mode in the view's state (below).
+
+### The frame, piece by piece
+
+**E-21 Galaxy map** (`…/outils/swn/galaxie/:gid`).
+- **Pill** (slice 3's `PastilleCadre`): universe · « Cartes » (a link to the gallery E-10) · `·` and the galaxy's title · search (E-44). The page header of `kanevas-carte-rendu` (`gx-entete`: the title, the GM's « MJ seul » chip) leaves the page: the title is the pill's; « MJ seul » (a hidden galaxy, GM only) is a `BandeauSurface` under the pill, the same `Pastille sens="mj"`, no new words.
+- **Commands** (`.commandes`, top right, one row), in this order:
+
+| Role, mode | Mode control | Mode toggle | Tool commands (row) | « Commandes » (secondary) | then |
+|---|---|---|---|---|---|
+| GM, « Explorer » | « Explorer \| Éditer » | yes | « Voyage » | — | « Plein écran », assistant |
+| GM, « Éditer » | « Explorer \| Éditer » | yes | — | today's « Galaxie ▾ » entries: « Renommer », « Cacher aux joueurs » / « Rendre visible », « Document MJ… », « Graine… », « Réglages du générateur… », « Supprimer la galaxie… » (danger, after a separator) | « Plein écran », assistant |
+| GM in Player mode | — | yes | « Voyage » | — | « Plein écran », assistant |
+| Player, table account | — | — | « Voyage » | — | « Plein écran », assistant |
+
+  **« Plein écran »** (`Maximize` / `Minimize`, `aria-pressed`, label « Plein écran » / « Quitter le plein écran ») is always the **last command before the assistant**, after « Commandes » when it is there (B-174, AD-cartes-rendu-5); it leaves `ColonneZoom` (whose « + », « − », « Recentrer » stay). Below 760 px everything but the assistant folds into « Commandes » (slice 3's rule): the mode control first (full width), « Voyage » as a toggle line, the Mode line, the secondary entries, « Plein écran » last.
+- **The map's own floating places** (`CommandesCarte`, AD-pleinecran-2) stay inside the map and keep their content; their top places move down to clear the frame's top row: **top left, under the pill (and under the banners when there are some)**, the tools of the mode — in « Explorer »: the system search, « Noms », « Routes », « Zones »; in « Éditer »: « Placer un système », « Tracer une route », « Dessiner une zone » (below 760 px today's « Modifier la carte ▾ » menu, unchanged) — no longer under a switch; **top right, under the commands row**, the zoom column « + », « − », « Recentrer »; bottom left the legend and the status line; bottom centre the travel bar (Voyage). The bottom places sit above `#pied-cadre` (the sounds' bar, B-174).
+- **Panels**: `kanevas-carte-rendu`'s one panel (`PanneauLateral ancre`: a system, a generated hexagon, a route, a zone, a writing form) floats at the right, left of the zoom column, from under the commands row; a bottom sheet below 760 px, as today. E-43 (slice 4), opened from the quick opening, floats **over** it in the frame's panels layer and finds it as it left it on close.
+- **Banners** (`BandeauSurface`, under the pill, its width or less): « MJ seul » (above), the refusal / conflict line (`echec`, with its « Recharger »), the gesture instruction (« Touchez un hexagone. »… with « Annuler le dernier point », « Terminer », « Annuler »), « Aucun système défini… » / « Rien à voir sur cette carte pour l'instant. ». The map's own « Connexion perdue. » line of full screen (AD-pleinecran) is dropped: the frame's lost-connection banner is now always visible, full screen included (the frame is what goes full screen, AD-cartes-rendu-5).
+
+**E-23 System map** (`…/outils/swn/galaxie/:gid/interieur/:q/:r`).
+- **Pill**: universe · « Cartes » · `·` and the system's title (today's breadcrumb crumb) · search.
+- **Commands**: the same table as E-21 for the mode control, the Mode toggle and « Voyage »; then **« Contenu »** (`ListTree`, label « Contenu », `aria-pressed`, every role) which opens the system's contents panel (below); in « Éditer » the GM's « Commandes » holds today's « Ajouter… » menu entries (« Ajouter un astre… », « Ajouter une zone… », « Ajouter un élément… », `MenuSysteme`); then « Plein écran », the assistant.
+- **The map's own places**: top left under the pill, the tools of « Explorer » (« Noms », « Orbites », « Heures », « Routes »); top right under the commands row, the zoom column; at the bottom, today's bar « Galaxie » · « Autre système… » (and its search), the status line, the travel bar — all unchanged, above `#pied-cadre`.
+- **The blocks under the map become the contents panel** (AD-cartes-rendu-4; nothing is dropped): today's page header chips (« Tiré » / « Défini », « MJ seul » for the GM on a hidden system, « Hexagone q, r ») head the panel; then « Corps (n) », « Éléments (n) », « Zones (n) » with today's lines, buttons and order; the empty state (« Ce système est vide. » with the GM's « Ajouter un astre… » in « Éditer », « Rien à voir dans ce système pour l'instant. ») is the panel's body. It is **the same panel** as the selection's (`PanneauLateral ancre`): with nothing selected and « Contenu » pressed it shows the contents; a click on a line (or on the map) selects as today and the panel shows the selection; closing the selection goes back to the contents if « Contenu » is still pressed, else closes. From 760 px « Contenu » is **pressed when the map opens** (the page showed these blocks); below 760 px the sheet is closed until « Contenu ».
+- **Banners**: the refusal and conflict alerts of the map, as on E-21.
+
+### The quick opening beside and the return (B-166, B-168)
+
+- **Quick opening** (E-44, `/` or the pill's search): on E-21 and E-23 a **sheet** opens **in E-43**, beside, over `kanevas-carte-rendu`'s panel (slice 4's frame behaviour, nothing specific); a tool or a function navigates. The map does not move, keeps its selection and its mode.
+- **« Ouvrir la fiche »** in E-43 (and its links to another address of Kanevas) leaves through `ouvrirFiche` / `quitterSurface` (AD-annexe-4); the whole sheet's bar shows **« Retour à la galaxie »** (from E-21) or **« Retour au système »** (from E-23; below 760 px « Retour », the whole label in `aria-label`). It — and the browser's back — bring back the map **in the state it was left**:
+
+| Map | Kept (never content) | Not kept |
+|---|---|---|
+| E-21 | the view (centre and zoom, as the `vue` rectangle), the map mode (`?mode=`, in the address), the selected system / generated hexagon / route / zone (its key or id; its panel opens again from it), the GM's Player mode | E-43 (closed), the journey of « Voyage » (départ, arrivée, result: « Voyage » stays pressed, the ends are chosen again), a gesture in progress, a writing form, a dialogue |
+| E-23 | the view, the map mode, the selected body / element / zone (key), « Contenu » pressed or not, the GM's Player mode | as E-21, and the arrival picked on a jump point |
+
+  On return the map **reads again under the guards** (slice 4's rule): a selected key now absent or hidden is dropped silently; a galaxy hidden meanwhile answers « Page introuvable. » for a player, `kanevas-carte-rendu`'s hidden-map page for the GM in Player mode; a read that fails shows the map's own error state with « Réessayer ». A reload keeps the state (slice 4's `sessionStorage` copy). The galaxy's own memory of the view left when entering a system (`vue-retour.ts`, AD-apercus-1, « Galaxie » from E-23) is unchanged and separate: it serves « Galaxie », the frame's state serves « Retour à … ».
+- **Rotation and resize** keep the page (no remount); the view keeps its rectangle.
+
+### States
+
+The frame adds none: each map keeps every state of `kanevas-carte-rendu` (loading, empty, error « La carte ne peut pas s'afficher ici. » with « Réessayer », lost connection, refusals, extreme content) in the surface layer, and the modes' table of states. « Page introuvable. » (no role, a hidden galaxy for a player, a disabled tool) is a **documents page** (slice 3's refusal rule); the GM in Player mode on a hidden galaxy gets today's page in the documents frame (« Cette carte n'est pas visible des joueurs. », « Quitter le mode Joueur »). While the universe loads, the pill shows the skeleton seal and « … ». **Full screen**: in an error state « Plein écran » is absent (as today in the page); where the browser has no full-screen API (the iPad's web view of `kanevas-ios`) it is absent too, the frame already taking the window (AD-cartes-rendu-5).
+
+### Matrix
+
+| Screen | Role | Mode control | Mode toggle | « Voyage » | Other row commands | « Commandes » | E-43 from E-44 | Return label |
+|---|---|---|---|---|---|---|---|---|
+| E-21 | GM | « Explorer \| Éditer » | yes | Explorer only | — | Éditer: the six « Galaxie » entries | sheet with GM blocks | « Retour à la galaxie » |
+| E-21 | GM in Player mode | — | yes | yes | — | — | no GM block | « Retour à la galaxie » (Player mode kept) |
+| E-21 | Player, table account | — | — | yes | — | — | readable sheets, no GM block | « Retour à la galaxie » |
+| E-23 | GM | « Explorer \| Éditer » | yes | Explorer only | « Contenu » | Éditer: « Ajouter un astre… », « Ajouter une zone… », « Ajouter un élément… » | sheet with GM blocks | « Retour au système » |
+| E-23 | GM in Player mode | — | yes | yes | « Contenu » | — | no GM block | « Retour au système » |
+| E-23 | Player, table account | — | — | yes | « Contenu » | — | no GM block | « Retour au système » |
+| E-21, E-23 | no role, admin with no role | — | — | — | — | — | — | « Page introuvable. » (documents page, no pill) |
+
+Every row ends with « Plein écran » then the assistant. « — » means **absent** (not disabled).
+
+### Phone and tablet
+
+Below 760 px: pill = seal, « Cartes », search; the commands are one « Commandes » menu and the assistant; the map's top-left tools sit under the pill (E-21 in « Éditer »: « Modifier la carte ▾ »), the zoom column under the commands; the panel (selection, contents) is a bottom sheet over the bottom bars, as `kanevas-carte-rendu` draws it; E-43 a bottom sheet over it. From 760 px (iPad, both orientations): the desktop form with 44 px targets under `pointer: coarse`, safe areas on the pill, the commands, the map's places and the panels. **The map stays night-coloured in both themes**; the pill, the commands, the banners and the panels follow the theme.
+
+### Mockup and this text
+
+`docs/maquettes/cartes-rendu.html`: (1) E-21, the GM in « Explorer » with a system selected (`kanevas-carte-rendu`'s panel); (2) E-21 in « Éditer », « Commandes » open; (3) E-21, Léa (player) with « Voyage » pressed and the travel bar; (4) E-23, the GM in « Explorer », « Contenu » open; (5) E-43 opened from the quick opening over E-21; (6) the whole sheet with « Retour à la galaxie ». Where they differ, **this text holds**; the mockup draws the map's content schematically (it is `kanevas-carte-rendu`'s, unchanged), and draws one state per frame.
+
+### Components (verdict of the design-system guardian)
+
+To be reported here after the guardian's pass (`docs/charte.md`, « Components of `kanevas-navigation-univers-cartes-rendu` »).
