@@ -6273,6 +6273,41 @@ Mock-up: `docs/maquettes/e48-registre.html` (finished; same page frame and inven
 - Given a player or a GM in player mode typing E-48's address, then « Page introuvable. ».
 - Given 390 px, then the band's buttons stack at 44 px and the filters sit behind « Filtrer ».
 
+### E-49 publication, the switches, E-9 and E-21 for players (`kanevas-factions-publication`, slice detail, 2026-12-15)
+
+Mock-up: `docs/maquettes/e49-publication.html` (finished; same page frame and invented factions as `e47-tour.html` and `e48-registre.html`; 1280, 834 and 390 px, dark, light with `?theme=clair`). Components: the charte's « Components of `kanevas-factions-publication` ». The screen computes nothing: the texts, their leaks, the factions left out and the warnings come from `POST /tours/:t/verification-publique` (AD-factions-publication-4).
+
+**E-49 — « Publication » (a validated turn).** A section after « Voyageurs », above the foot, loaded on opening a `valide` turn (a draft or played turn has none: its texts are written on E-47).
+- *Not published.* Heading « Publication ». One block per public faction in the order: its portrait 20 px and name, its public text in the reading serif with « Modifier » (an inline editor: `ChampSurligne`, ≤ 5 000, « Enregistrer » / « Annuler », saved by `PUT /tours/:t/publics/:f` which answers its leaks; the underline and the line « Fuite : « <mots> ». Le public ne le sait pas. » as on E-47), and its state — « Aucune fuite. » (teal) or the flag lines (red); a public faction without text: « Pas de texte public. » with « Écrire ». Then, when they exist: « Non publiées : <noms> » (`--texte-3`; a faction off « publication désactivée », a masked one « masquée », all of them when the game is off: « Publication désactivée pour la partie. »); « <n> factions sans fiche : leur chronique ne sera pas publiée. » (one: « 1 faction sans fiche : sa chronique ne sera pas publiée. ») with, per faction, « Lier une fiche » (E-47's dialog, opened over E-49); « Ces fiches deviendront visibles des joueurs : <titres en liens> » (an `Alerte` *info*). The foot (`BarreApplication`, E-49's) gains « Publier pour les joueurs » (primary), after « Rejouer ».
+- *Publishing.* « Publier pour les joueurs » opens `BoiteDialogue` (neutral) « Publier le tour N ? » — « Les joueurs liront les textes publics de <n> factions sur leurs fiches, et le calque montrera la fin du tour N. Ce geste ne se défait pas. » plus the warnings above repeated (sheets to become visible, factions without sheet) — « Annuler » / « Publier le tour N ». During the call: « Publication… ». Refused for leaks: the dialog closes, an `Alerte` *danger* « Publication refusée : <n> textes laissent voir ce que le public ne sait pas. » (one: « 1 texte laisse voir… ») above the section, each flagged text with its flags in red (the server's list, the register as it is now). Refused because the previous turn is not published: « Publiez d'abord le tour <N−1>. » with a link to its journal. A stale version: « Le tour a changé, rechargez. » with « Recharger ». Any other failure: « La publication a échoué. Réessayez. » in the dialog.
+- *Published.* The heading reads « Publication » with « Publié le <date du geste> » (a `Pastille` *table*); texts read-only, no « Modifier », no foot button; the lists of factions left out stay (« Non publiées : … »). The chip of E-49's title stays « validé ».
+- *States.* Loading the section: two skeleton blocks; its load failed: « Impossible de charger la publication. » + « Réessayer » (the journal above stays). Offline: E-49's banner, « Modifier », « Écrire », « Lier une fiche » and « Publier pour les joueurs » disabled. No public faction at all: « Aucune faction publiée : rien à publier. » and « Publier pour les joueurs » still marks the turn published (the next turn needs it), its dialog saying « Aucun texte ne sera montré aux joueurs. ».
+
+**E-47 — the switches.** On each faction card of « État » (a `Interrupteur` « Publiée pour les joueurs », at any status of the turn): on by default; turned off, the line under it « Sa chronique et ses positions disparaissent pour les joueurs. » and the card's « masquée »-style chip « non publiée »; the effect is immediate (no confirmation: turning it back on undoes it). In « Réglages de la partie » (`Fenetre`), « Publication pour les joueurs » (`Interrupteur`, on by default), under it « Éteinte : les joueurs ne voient rien de cette partie, ni chroniques ni calque. ». A failed switch: it goes back, `Alerte` *danger* « Le réglage n'a pas été enregistré. Réessayez. » near it. Offline: disabled. A masked faction's card shows the switch with « Masquée : sans chronique tant qu'elle l'est. ».
+
+**E-9 — the chronicle on a faction's sheet.** The managed section « Chronique des factions » as the core shows any managed section (the tool's label, read-only for everyone, no « Modifier », AD-127/128): each published turn a paragraph « **Tour 5 — 5 janvier 2148.** … », newest first. A player reads it only while the faction is public; the GM always (outside player mode), with the core's « MJ seul » badge when players do not read it. After « Délier », the section stays on the sheet as a plain section the GM can edit or delete.
+
+**E-21 — the layer for players.** The « Calques » menu shows « Factions » when the layer route answers (a published turn, the game on); the layer draws the bases and the non-hidden assets of public factions at the end of the latest published turn, as the GM's layer draws them (the same `CalqueFactions`); no « masquée », no hidden asset, no count of what is left out. A game switched off, or nothing published: no « Factions » line.
+
+| Surface | GM (outside player mode) | GM in player mode, player | no role |
+|---|---|---|---|
+| E-49 « Publication », « Publier pour les joueurs » | valide, not published | « Page introuvable. » | « Page introuvable. » |
+| E-47 switches | yes | — (E-47 is GM-only) | — |
+| E-9 « Chronique des factions » | always, « MJ seul » badge while hidden | while the faction is public | — |
+| E-21 « Factions » (public level) | GM level instead | after a publication, game on | — |
+
+**Criteria of the slice (Given / When / Then).**
+- Given turn 2 validated with three public factions linked to sheets, when Antor opens its journal, then « Publication » lists their three texts with « Aucune fuite. », and the foot shows « Publier pour les joueurs ».
+- Given a text flagging « sigma » (a fact the public does not know), when he publishes, then « Publication refusée : 1 texte laisse voir ce que le public ne sait pas. » and that text shows its flag; when he edits it and publishes again, then « Publié le … » and the texts are read-only.
+- Given a linked sheet no player reads, then « Ces fiches deviendront visibles des joueurs : <titre> » shows before publishing and in the dialog.
+- Given a public faction without a sheet, then « 1 faction sans fiche : sa chronique ne sera pas publiée. » with « Lier une fiche ».
+- Given turn 1 not published, when he publishes turn 2, then « Publiez d'abord le tour 1. ».
+- Given turn 2 published, when Léa opens the sheet « Les Veilleurs », then « Chronique des factions » ends its list with turn 1 and starts with « **Tour 2 — …** »; when Antor turns « Publiée pour les joueurs » off on the Veilleurs' card, then Léa's reload no longer shows the section, nor their bases on E-21's layer; turned back on, both return.
+- Given « Publication pour les joueurs » off for the game, then Léa's E-21 has no « Factions » line and no chronicle of the game.
+- Given a hidden asset and a masked faction at the end of turn 2, then Léa's layer shows neither.
+- Given Antor in player mode, then he sees what Léa sees on E-9 and E-21.
+- Given E-49 offline, then « Publier pour les joueurs » is disabled under the banner; given the publication call failing, then « La publication a échoué. Réessayez. » in the dialog.
+
 ### `kanevas-factions` — format, roles, states, criteria, closure
 
 **Format.** Web, desktop first (the GM at his desk, 1280–1440 px), usable on an iPad (834 px) and on a phone (390 px) in the navigation's frames; the player's additions (E-9 section, E-21 layer) follow their screens.
