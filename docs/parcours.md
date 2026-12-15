@@ -2129,6 +2129,7 @@ Identifiers: `B-197`–`B-216`, `P-58`–`P-63`, `E-47`–`E-50` follow the high
 
 1. With his API token (GM, permission of the tool `swn/factions`), Antor has Éneria's agent run its adapted script: it creates the game (`POST …/parties` with a key), then pushes each turn 1 to 4 in Kanevas's format (`docs/factions/api.md`: the state at its start and end, travellers included, its steps with their recorded dice, its retained proposals — their `intention` is the faction's notebook —, its public texts), the register's facts and the sheet links — idempotent by key (a replay changes nothing). Turn 1's dice are those Éneria wrote in its journal (no seed: none is needed, Monsieur 2026-12-15).
 2. E-49 of each imported turn shows « importé » and a « Rejouer » button: the server replays the turn with its recorded dice and compares; turn 1 replayed gives the same journal and the same end state. — E-49.
+3. From then on the same API plays a turn without a screen (B-215): the script opens turn 5, requests the leaders' runs (or writes proposals), retains, plays, closes each faction, moves the travellers, validates and publishes — each gesture the route of the room's gesture (AD-factions-9).
 - **Failure paths.** A state the engine rejects (`verifier`): the import refuses that turn with the engine's message; nothing of it is written.
 
 ### P-62 — Start a faction game (Antor, GM, the first time, or for a new galaxy)
