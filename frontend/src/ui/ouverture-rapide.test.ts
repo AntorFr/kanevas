@@ -133,3 +133,26 @@ test('source : aucune couleur hexadécimale dans les CSS de la palette, de la ba
     assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?)\(/, f);
   }
 });
+
+test('rendu échec : le message est dans le groupe « Fiches », sous son titre, avant la ligne de recherche', () => {
+  const h = rendre({ saisie: 'ga', etatFiches: 'echec' });
+  const titre = h.indexOf('>Fiches<');
+  const echec = h.indexOf('La recherche a échoué.');
+  const recherche = h.indexOf('Chercher «');
+  assert.ok(titre > 0 && echec > titre && recherche > echec, `${titre} ${echec} ${recherche}`);
+  assert.ok(h.indexOf('>Fonctions<') < titre);
+});
+
+test('rendu vide : « Aucun résultat. » en tête de la liste, sans en-tête « Fiches », avant la ligne de recherche', () => {
+  const h = rendre({ saisie: 'zz', groupes: [], etatFiches: 'pret' });
+  assert.doesNotMatch(h, />Fiches</);
+  assert.ok(h.indexOf('Aucun résultat.') > 0 && h.indexOf('Aucun résultat.') < h.indexOf('Chercher «'));
+});
+
+test('rendu fiche : type au singulier, « alias : x » seulement quand l’alias a répondu', () => {
+  const fiche = (id: number, extra: Record<string, unknown> = {}) => ({ id, titre: `Fiche ${id}`, type: 'personnage', ...extra });
+  const h = rendre({ saisie: 'x', etatFiches: 'pret', fiches: [fiche(1, { aliasTrouve: 'Le Borgne' }), fiche(2)] });
+  assert.match(h, /alias : Le Borgne/);
+  assert.equal(h.match(/alias :/g)?.length, 1);
+  assert.match(h, />Fiches</);
+});

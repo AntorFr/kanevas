@@ -29,6 +29,7 @@
 .ouverture-coupe { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ouverture-phrase { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texte-2); font-size: 13px; }
 .ouverture-mark { background: transparent; color: var(--accent-texte); font-weight: 600; }
+.ouverture-type { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texte-2); font-size: 13px; }
 .ouverture-statut { margin: 0; padding: 10px 16px; color: var(--texte-2); font-size: 14px; }
 .ouverture-statut.danger { color: var(--danger); }
 .ouverture-pied { padding: 8px 16px; border-top: 1px solid var(--bord); color: var(--texte-3); font-size: 12px; }

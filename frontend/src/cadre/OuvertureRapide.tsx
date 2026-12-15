@@ -73,8 +73,10 @@ function Palette({ universId, refUnivers, blocs, joueur, onFermer }: {
   );
   useEffect(() => () => differee.fermer(), [differee]);
 
+  // E-44 in Player mode lists a player's lines: the GM's own screens stay in the menu but not here (docs/ecrans.md, E-44 matrix).
+  const reserveesMJ = ['membres', 'parametres', 'acces-api', 'historique'];
   const groupes = lignesOuverture(blocs)
-    .map((g) => ({ ...g, lignes: filtrer(g.lignes, saisie) }))
+    .map((g) => ({ ...g, lignes: filtrer(joueur ? g.lignes.filter((l) => !reserveesMJ.includes(l.cle)) : g.lignes, saisie) }))
     .filter((g) => g.lignes.length > 0);
 
   const surSaisie = (s: string) => {
@@ -91,7 +93,9 @@ function Palette({ universId, refUnivers, blocs, joueur, onFermer }: {
   const surChoix = (choix: Choix) => {
     differee.fermer();
     onFermer();
-    navigate(ouvrirDocuments(choix, { universId: refUnivers, joueur }));
+    // A tool line keeps the Player mode of the GM (docs/ecrans.md, E-44: « ?mode=joueur kept for a tool line »), Cartes and Base included.
+    const garde: Choix = choix.nature === 'ligne' && choix.ligne.bloc === 'outils-univers' ? { nature: 'ligne', ligne: { ...choix.ligne, garderMode: true } } : choix;
+    navigate(ouvrirDocuments(garde, { universId: refUnivers, joueur }));
   };
   return (
     <PaletteOuverture
