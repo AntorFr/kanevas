@@ -3,7 +3,7 @@
 // The effects (rights, 413, 409, ranges) are proved by src/routes/sons-bibliotheque-ensemble.test.ts; here only what the user sees.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { type Any, ajouterMembre, allerListe, allerMembres, connecte, creerFiche, creerUnivers, launch, rx, rxExact, skipBrowser, startServer } from './harnais.test.js';
+import { type Any, ajouterMembre, allerListe, allerMenu, allerMembres, connecte, creerFiche, creerUnivers, launch, rx, rxExact, skipBrowser, startServer } from './harnais.test.js';
 
 const opts = { skip: skipBrowser, timeout: 180000 };
 let srv: Awaited<ReturnType<typeof startServer>>;
@@ -58,7 +58,7 @@ test('E-31 + E-34 : le MJ joue un son d’un clic, ouvre une fiche puis la carte
   await antor.getByRole('button', { name: rx('Arrêter Taverne animée') }).first().waitFor();
   await antor.screenshot({ path: '/tmp/e34-barre-fiche.png' });
 
-  await antor.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: rxExact('Cartes') }).click();
+  await allerMenu(antor, 'Cartes');
   await antor.getByRole('heading', { name: 'Cartes', level: 1 }).waitFor();
   await antor.getByRole('button', { name: rx('Arrêter Taverne animée') }).first().waitFor();
   await antor.screenshot({ path: '/tmp/e34-barre-carte.png' });
