@@ -1,5 +1,5 @@
 /* Maquette kanevas-factions-tour : ordre, résolution, journal. Couleurs : tokens de la charte seulement. */
-.ordre{position:absolute;top:96px;left:16px;display:flex;gap:6px;align-items:center;padding:6px 10px;background:var(--surface);border:1px solid var(--bord-fort);border-radius:999px;box-shadow:var(--ombre-flottant)}
+.ordre{position:absolute;top:112px;left:16px;display:flex;gap:6px;align-items:center;padding:6px 10px;background:var(--surface);border:1px solid var(--bord-fort);box-shadow:var(--ombre-flottant)}
 .ordre .o{position:relative;display:inline-flex;align-items:center;gap:6px}
 .ordre .o.loin{opacity:.55}
 .ordre .o.cour .pf{outline:2px solid var(--accent);outline-offset:2px}
@@ -46,3 +46,6 @@ ul.faits-t li{display:flex;gap:6px;align-items:center}
 .pied-doc{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;padding:var(--e-3) 0;border-top:1px solid var(--bord);background:var(--fond);margin-top:var(--e-5)}
 .pied-doc .bt.acc{margin-left:auto}
 @media (max-width:760px){.ordre{top:auto;bottom:auto;top:84px}.ordre .o.cour b{display:none}.panneau.tour{left:0;right:0;bottom:0;top:auto;width:auto;max-height:60%;border-radius:var(--rayon-panneau) var(--rayon-panneau) 0 0}.page-doc main.col{padding:var(--e-3)}}
+.puce-tour.flot{display:flex;flex-direction:row;align-items:center;gap:8px;flex-wrap:nowrap}
+.puce-tour .bt.x{margin-left:0;white-space:nowrap}
+.ordre{border-radius:var(--rayon-pastille)}
