@@ -6344,7 +6344,7 @@ It builds on what `kanevas-carte-rendu` delivered in `main` (v0.64.0: « Screen 
 ### The quick opening beside and the return (B-166, B-168)
 
 - **Quick opening** (E-44, `/` or the pill's search): on E-21 and E-23 a **sheet** opens **in E-43**, beside, over `kanevas-carte-rendu`'s panel (slice 4's frame behaviour, nothing specific); a tool or a function navigates. The map does not move, keeps its selection and its mode.
-- **« Ouvrir la fiche »** in E-43 (and its links to another address of Kanevas) leaves through `ouvrirFiche` / `quitterSurface` (AD-annexe-4); the whole sheet's bar shows **« Retour à la galaxie »** (from E-21) or **« Retour au système »** (from E-23; below 760 px « Retour », the whole label in `aria-label`). It — and the browser's back — bring back the map **in the state it was left**:
+- **« Ouvrir la fiche »** in E-43 (and its links to another address of Kanevas) leaves through `ouvrirFiche` / `quitterSurface` (AD-annexe-4); the whole sheet's bar shows **« Retour à la galaxie »** (from E-21) or **« Retour à la carte du système »** (from E-23; below 760 px « Retour », the whole label in `aria-label`). It — and the browser's back — bring back the map **in the state it was left**:
 
 | Map | Kept (never content) | Not kept |
 |---|---|---|
@@ -6365,9 +6365,9 @@ The frame adds none: each map keeps every state of `kanevas-carte-rendu` (loadin
 | E-21 | GM | « Explorer \| Éditer » | yes | Explorer only | — | Éditer: the six « Galaxie » entries | sheet with GM blocks | « Retour à la galaxie » |
 | E-21 | GM in Player mode | — | yes | yes | — | — | no GM block | « Retour à la galaxie » (Player mode kept) |
 | E-21 | Player, table account | — | — | yes | — | — | readable sheets, no GM block | « Retour à la galaxie » |
-| E-23 | GM | « Explorer \| Éditer » | yes | Explorer only | « Contenu » | Éditer: « Ajouter un astre… », « Ajouter une zone… », « Ajouter un élément… » | sheet with GM blocks | « Retour au système » |
-| E-23 | GM in Player mode | — | yes | yes | « Contenu » | — | no GM block | « Retour au système » |
-| E-23 | Player, table account | — | — | yes | « Contenu » | — | no GM block | « Retour au système » |
+| E-23 | GM | « Explorer \| Éditer » | yes | Explorer only | « Contenu » | Éditer: « Ajouter un astre… », « Ajouter une zone… », « Ajouter un élément… » | sheet with GM blocks | « Retour à la carte du système » |
+| E-23 | GM in Player mode | — | yes | yes | « Contenu » | — | no GM block | « Retour à la carte du système » |
+| E-23 | Player, table account | — | — | yes | « Contenu » | — | no GM block | « Retour à la carte du système » |
 | E-21, E-23 | no role, admin with no role | — | — | — | — | — | — | « Page introuvable. » (documents page, no pill) |
 
 Every row ends with « Plein écran » then the assistant. « — » means **absent** (not disabled).
@@ -6382,4 +6382,4 @@ Below 760 px: pill = seal, « Cartes », search; the commands are one « Command
 
 ### Components (verdict of the design-system guardian)
 
-To be reported here after the guardian's pass (`docs/charte.md`, « Components of `kanevas-navigation-univers-cartes-rendu` »).
+Judged by the design-system guardian (2026-12-15; specs in `docs/charte.md`, « Components of `kanevas-navigation-univers-cartes-rendu` »): no new component, no token. « Voyage », « Contenu » and the row's « Plein écran » are `Bouton` with a new « appuyé » variant (`aria-pressed`, `--accent-fond` / `--accent-texte`); « Plein écran » is `ColonneZoom`'s command moved into `BarreCommandes`; the mode control is slice 3's `ControleModes` through `ModesSurface`; the contents panel is `PanneauLateral ancre`; « MJ seul » is a `Pastille sens="mj"` in a `Bandeau` `flottant`; the return is `RetourSurface` with two more labels; `CommandesCarte` loses its « Modes » group.
