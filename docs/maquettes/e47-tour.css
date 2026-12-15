@@ -1,0 +1,48 @@
+/* Maquette kanevas-factions-tour : ordre, résolution, journal. Couleurs : tokens de la charte seulement. */
+.ordre{position:absolute;top:96px;left:16px;display:flex;gap:6px;align-items:center;padding:6px 10px;background:var(--surface);border:1px solid var(--bord-fort);border-radius:999px;box-shadow:var(--ombre-flottant)}
+.ordre .o{position:relative;display:inline-flex;align-items:center;gap:6px}
+.ordre .o.loin{opacity:.55}
+.ordre .o.cour .pf{outline:2px solid var(--accent);outline-offset:2px}
+.ordre .o.cour b{font-size:var(--t-13);color:var(--texte)}
+.ordre .o.joue i{position:absolute;right:-3px;bottom:-3px;background:var(--surface);border-radius:50%;color:var(--accent-texte);display:flex}
+.puce-tour .bt.x{margin-left:8px}
+.panneau.tour .pc{display:flex;flex-direction:column;gap:var(--e-3)}
+.statut-f{display:flex;gap:8px;align-items:center;font-size:var(--t-13);color:var(--texte-2);margin:0}
+.lbl3{font-size:var(--t-12);color:var(--texte-3);text-transform:uppercase;letter-spacing:.04em}
+.jet,.de{display:flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums;margin:2px 0;font-size:var(--t-13)}
+.de{color:var(--texte)}
+.t3{color:var(--texte-3)} .petit{font-size:var(--t-12)}
+table.ouv{width:100%;border-collapse:collapse;font-size:var(--t-13)}
+table.ouv th{text-align:left;color:var(--texte-3);font-weight:500;border-bottom:1px solid var(--bord);padding:4px}
+table.ouv td{padding:4px;border-bottom:1px solid var(--bord);font-variant-numeric:tabular-nums}
+.pied{display:flex;gap:8px;flex-wrap:wrap}
+.menu-f h4{display:flex;gap:6px;align-items:center;margin:var(--e-3) 0 var(--e-1);font-size:var(--t-13);color:var(--texte-2)}
+.opt-m{display:block;padding:6px 8px;border:1px solid var(--bord);border-radius:var(--rayon-champ);margin-bottom:4px;font-size:var(--t-13)}
+.opt-m.on{border-color:var(--accent);background:var(--surface-2)}
+.opt-m .ch3{display:block;color:var(--texte-3);font-size:var(--t-12);margin-left:22px}
+ol.etapes{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:var(--e-2)}
+ol.etapes li{border-left:3px solid var(--bord-fort);padding:4px 0 4px 10px}
+ol.etapes li p{margin:2px 0}
+ol.etapes li.barree p{text-decoration:line-through;color:var(--texte-3)}
+ol.etapes li.barree .chip{text-decoration:none}
+.champ.zone{min-height:64px;align-items:flex-start;white-space:normal;font-family:var(--police-texte)}
+details.avant summary{cursor:pointer;color:var(--texte-2);font-size:var(--t-13)}
+ul.faits-t{list-style:none;padding:0;margin:var(--e-2) 0;display:flex;flex-direction:column;gap:6px;font-size:var(--t-13)}
+ul.faits-t li{display:flex;gap:6px;align-items:center}
+.bt.petit{font-size:var(--t-12);padding:2px 8px}
+.bandeau{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:var(--rayon-champ);font-size:var(--t-13)}
+.bandeau.err{border:1px solid var(--danger);color:var(--danger)}
+.bandeau.neutre{border:1px solid var(--bord-fort);color:var(--texte-2)}
+.bt[aria-disabled=true]{opacity:.5;pointer-events:none}
+.chip.sarcelle{color:var(--table);border-color:var(--table)}
+.fr.doc{background:var(--fond);min-height:640px;position:relative;overflow:hidden}
+.page-doc .barre-doc{position:relative;height:60px}
+.page-doc main.col{max-width:720px;margin:0 auto;padding:var(--e-4)}
+.page-doc h1{font-family:var(--police-titre);font-size:var(--t-22);display:flex;gap:10px;align-items:center}
+.page-doc h2{font-size:var(--t-16);display:flex;gap:8px;align-items:center;margin-top:var(--e-5)}
+.page-doc .retour{display:inline-flex;gap:6px;align-items:center;color:var(--accent-texte);font-size:var(--t-13)}
+.page-doc .annot{display:flex;gap:6px;align-items:center;font-family:var(--police-texte);font-style:italic;color:var(--texte-2)}
+.page-doc .public{font-family:var(--police-texte);color:var(--texte-2)}
+.pied-doc{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;padding:var(--e-3) 0;border-top:1px solid var(--bord);background:var(--fond);margin-top:var(--e-5)}
+.pied-doc .bt.acc{margin-left:auto}
+@media (max-width:760px){.ordre{top:auto;bottom:auto;top:84px}.ordre .o.cour b{display:none}.panneau.tour{left:0;right:0;bottom:0;top:auto;width:auto;max-height:60%;border-radius:var(--rayon-panneau) var(--rayon-panneau) 0 0}.page-doc main.col{padding:var(--e-3)}}
