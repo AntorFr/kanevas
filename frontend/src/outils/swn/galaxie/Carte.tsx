@@ -9,7 +9,7 @@ import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { EtatVide } from '../../../ui/etats';
 import { classeDeCle, classesEtoile } from '../../../wasm/coeur';
 import { abreger, abregerType, placerEtiquetteType, BLOCS_MAX, bloc, cases, COTE_BLOC, distanceHex, tailleMaximaleGalaxie, versHex, versPlan, type Hex } from './geo';
-import { estDoubleToucher, hexDuDoubleClic, retenueApresClic, type Appui, type PremierClic } from './double-toucher';
+import { estDoubleToucher, hexDuDoubleClic, retenueApresClic, suitUnToucher, type Appui, type PremierClic } from './double-toucher';
 import { BLOCS_FENETRE_MAX, TAILLE_FOND, boiteGrille, boiteZoneConnue, cadrerZoneConnue, zoomDecouverte, zoomMinimal } from './carte-cadrage';
 import { couleurEtoile, rayonEtoile } from './carte-geometrie';
 import { nomsVisibles, SEUIL_NOMS, type CandidatNom } from './carte-noms';
@@ -400,7 +400,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   }
 
   const dernierAppui = useRef<Appui | null>(null);
-  const dernierTactile = useRef(0);
+  const dernierTactile = useRef<number | null>(null);
   /** The hexagon under the first tap: the map may slide between the two taps (the panel scrolls into view), so the second one enters it, not what is now under the finger. */
   const hexPremierAppui = useRef<Hex | null>(null);
 
@@ -421,7 +421,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const premierClic = useRef<PremierClic<Hex> | null>(null);
   function clicSouris(e: MouseEvent) {
     if (e.detail !== 1) return;
-    if (performance.now() - dernierTactile.current < 600) return;
+    if (suitUnToucher(dernierTactile.current, performance.now())) return;
     const surCarte = !!svg.current?.contains(e.target as Node) && !geste.current.bouge && !mode;
     premierClic.current = retenueApresClic({ x: e.clientX, y: e.clientY, surCarte, hex: surCarte ? hexEntrable(e) : null });
   }
@@ -429,7 +429,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   function doubleClic(e: MouseEvent) {
     const h = hexDuDoubleClic(premierClic.current, { x: e.clientX, y: e.clientY });
     premierClic.current = null;
-    if (performance.now() - dernierTactile.current < 600) return;
+    if (suitUnToucher(dernierTactile.current, performance.now())) return;
     if (h) entrerPar(e, h);
   }
   /** The finger's taps, read on the document: the second tap of a double tap may land on the panel the first one brought into view. */
