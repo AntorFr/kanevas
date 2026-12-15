@@ -21,3 +21,6 @@ ol.chrono .titre{font-weight:600;color:var(--texte)}
 ol.chrono .sess{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 ol.chrono .etats{display:flex;gap:6px;margin-left:auto}
 .suite{margin:var(--e-2) 0}
+.squelette{height:14px;border-radius:4px;background:var(--surface-3);margin:8px 0;width:80%}.squelette.court{width:50%}
+.bandeau-perdu{border:1px solid var(--bord-fort);border-radius:var(--rayon-champ);padding:var(--e-2) var(--e-3);font-size:var(--t-13);margin:var(--e-3) 0}
+.toast{position:absolute;right:24px;bottom:24px;display:flex;gap:var(--e-2);align-items:center;padding:var(--e-2) var(--e-3);background:var(--surface);border:1px solid var(--bord-fort);border-radius:var(--rayon-champ);box-shadow:var(--ombre-flottant);font-size:var(--t-13);color:var(--texte)}
