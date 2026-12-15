@@ -6,6 +6,7 @@ import type { Fiche } from '../ecrans/fiche/types';
 import { BandeAttente } from './bande-attente';
 import { BoutonIcone } from './composants';
 import { VignetteFiche } from './ligne-fiche-liee';
+import { libelleDuType, useTypes } from '../types-contexte';
 import { Touche } from './touche';
 import './ouverture-rapide.css';
 
@@ -86,10 +87,10 @@ export function OuvertureRapide({ universId, saisie, groupes, fiches, etatFiches
 }) {
   const racine = useRef<HTMLDivElement>(null);
   const champ = useRef<HTMLInputElement>(null);
-  const liste = useRef<HTMLDivElement>(null);
   const idBase = useId();
   const [actif, setActif] = useState<number | null>(null);
   const mots = saisie.trim();
+  const { types } = useTypes();
 
   const options: Option[] = [];
   const idDe = (n: number) => `${idBase}-o${n}`;
@@ -215,7 +216,7 @@ export function OuvertureRapide({ universId, saisie, groupes, fiches, etatFiches
             <BoutonIcone etiquette="Fermer" icone={X} onClick={onFermer} />
           </span>
         </div>
-        <div ref={liste} id={`${idBase}-liste`} className="ouverture-liste" role="listbox" aria-label="Résultats">
+        <div id={`${idBase}-liste`} className="ouverture-liste" role="listbox" aria-label="Résultats">
           {groupesRendus.map((g) => (
             <div key={g.titre} role="group" aria-labelledby={`${idBase}-${g.titre}`}>
               <div id={`${idBase}-${g.titre}`} className="ouverture-titre" role="presentation">{g.titre}</div>
@@ -233,10 +234,12 @@ export function OuvertureRapide({ universId, saisie, groupes, fiches, etatFiches
               })}
             </div>
           ))}
-          {montreFiches && (
+          {vide && <p role="status" className="ouverture-statut">Aucun résultat.</p>}
+          {montreFiches && !vide && (
             <div role="group" aria-labelledby={`${idBase}-Fiches`}>
               <div id={`${idBase}-Fiches`} className="ouverture-titre" role="presentation">Fiches</div>
               {etatFiches === 'chargement' && <BandeAttente etiquette="Recherche des fiches" />}
+              {etatFiches === 'echec' && <p role="status" className="ouverture-statut danger">La recherche a échoué.</p>}
               {fichesRendues.map(({ fiche, id }) => {
                 const k = n++;
                 return ligneOption(
@@ -244,6 +247,10 @@ export function OuvertureRapide({ universId, saisie, groupes, fiches, etatFiches
                   <>
                     <VignetteFiche universId={universId} fiche={fiche} />
                     <span className="ouverture-nom ouverture-coupe"><Surligne texte={fiche.titre} saisie={saisie} /></span>
+                    <span className="ouverture-type">
+                      {libelleDuType(types, fiche.type)}
+                      {fiche.aliasTrouve !== undefined && <> · alias : {fiche.aliasTrouve}</>}
+                    </span>
                   </>,
                   fiche.titre,
                 );
@@ -262,8 +269,6 @@ export function OuvertureRapide({ universId, saisie, groupes, fiches, etatFiches
             </div>
           )}
         </div>
-        {etatFiches === 'echec' && <p role="status" className="ouverture-statut danger">La recherche a échoué.</p>}
-        {vide && <p role="status" className="ouverture-statut">Aucun résultat.</p>}
         <div className="ouverture-pied" aria-hidden="true">
           <Touche>↑↓</Touche> choisir · <Touche>↵</Touche> ouvrir · <Touche>Échap</Touche> fermer
         </div>
