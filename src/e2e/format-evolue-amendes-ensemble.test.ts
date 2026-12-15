@@ -14,7 +14,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-format-evolue-amendes';
 mkdirSync(SHOTS, { recursive: true });
@@ -72,7 +72,7 @@ describe('B-80 (critère amendé) : masse libre exacte d’une coque de masse 7,
       const cree = await m.api('antor', 'POST', `${m.V}/conceptions`, { ficheId: m.aube, coque: 'coque-sept' });
       assert.equal(cree.status, 201, cree.texte);
       const lire = async (valeur: string) => {
-        const { ctx, page } = await connecte(browser, m.base, 'Antor');
+        const { ctx, page } = await connecteEdition(browser, m.base, 'Antor');
         await page.setViewportSize({ width: largeur, height: 900 });
         await page.goto(`/univers/${m.E}/outils/swn/vaisseaux`);
         await page.getByRole('link', { name: 'Aube de Sel' }).click();
@@ -120,7 +120,7 @@ describe('B-81 (critère amendé) : étiquette de route lisible, jamais travers�
   }
   const sys = (page: Any, nom: string) => page.locator(`g.gx-systeme[aria-label="${nom}"]`);
   const ouvre = async (m: Any, largeur: number, attendre: string) => {
-    const c = await connecte(browser, m.base, 'Antor');
+    const c = await connecteEdition(browser, m.base, 'Antor');
     await c.page.setViewportSize({ width: largeur, height: 900 });
     await c.page.goto(`/univers/${m.E}/outils/swn/galaxie/${m.gid}`);
     await sys(c.page, attendre).waitFor();
