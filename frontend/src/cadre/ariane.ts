@@ -37,9 +37,11 @@ function maillonsAncetres(racine: string, ancetres: AncetreAriane[], telephone: 
  * answers, then the last crumb it gave (a sheet's title). Outside a universe: « Mes univers »,
  * then « Créer un univers ».
  */
-export function maillons(pathname: string, nomUnivers: string | undefined, titre: string | undefined, dedans: boolean, section?: string, lore: Item[] = [], ancetres: AncetreAriane[] = [], telephone = false, bascule = false, adresse?: string | number, systeme?: { nom?: string; page: string }): Maillon[] {
+export function maillons(pathname: string, nomUnivers: string | undefined, titre: string | undefined, dedans: boolean, section?: string, lore: Item[] = [], ancetres: AncetreAriane[] = [], telephone = false, bascule = false, adresse?: string | number, systeme?: { nom?: string; page: string }, admin = false): Maillon[] {
   if (!dedans) {
     // E-5: the instance screen, not a universe's; its crumb says where it sits in the bar.
+    // Only the instance admin's crumb names the library: anyone else reads the trail of an unknown address.
+    if (admin && pathname === '/administration/bibliotheque') return [{ libelle: 'Instance', long: true }, { libelle: 'Administration', vers: '/administration' }, { libelle: 'Bibliothèque agentique' }];
     if (pathname === '/administration' || pathname.startsWith('/administration/')) {
       return [{ libelle: 'Instance' }, { libelle: 'Administration' }];
     }

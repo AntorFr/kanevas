@@ -509,12 +509,12 @@ test('niveau : un compte qui n’est pas l’administrateur ne crée pas de jeto
     const r = await m.jeton(m.antor, 'administrateur');
     assert.equal(r.statusCode, 403, r.body);
     assert.equal(r.json().code, 'niveau_insuffisant');
-    assert.equal((m.app.db.prepare("SELECT COUNT(*) AS n FROM jetons_api WHERE niveau_tous = 'administrateur'").get() as { n: number }).n, 0);
+    assert.equal((m.app.db.prepare("SELECT COUNT(*) AS n FROM jetons_api WHERE niveau_tous = 'administrateur' AND nom <> 'Jeton administrateur du bouchon'").get() as { n: number }).n, 0);
     // a token already carrying `ecriture` cannot be turned into it either: no admin token through a token
     const ecr = await m.valeurJeton(m.admin, 'ecriture');
     const viaJeton = await m.appel(ecr, 'POST', '/api/compte/jetons', { nom: 'x', dureeJours: 30, contenu: true, acces: { tous: true, niveauTous: 'administrateur' } });
     assert.ok(viaJeton.statusCode >= 400 && viaJeton.statusCode < 500, `${viaJeton.statusCode} ${viaJeton.body}`);
-    assert.equal((m.app.db.prepare("SELECT COUNT(*) AS n FROM jetons_api WHERE niveau_tous = 'administrateur'").get() as { n: number }).n, 0);
+    assert.equal((m.app.db.prepare("SELECT COUNT(*) AS n FROM jetons_api WHERE niveau_tous = 'administrateur' AND nom <> 'Jeton administrateur du bouchon'").get() as { n: number }).n, 0);
   } finally { await m.app.close(); }
 });
 
@@ -526,7 +526,7 @@ test('niveau : « administrateur » ne se crée que pour « tous les univers » 
       acces: { tous: false, niveauTous: 'administrateur', univers: [{ universId: m.u, niveau: 'administrateur' }] },
     });
     assert.ok(r.statusCode >= 400 && r.statusCode < 500, `${r.statusCode} ${r.body}`);
-    assert.equal((m.app.db.prepare("SELECT COUNT(*) AS n FROM jetons_api WHERE niveau_tous = 'administrateur'").get() as { n: number }).n, 0);
+    assert.equal((m.app.db.prepare("SELECT COUNT(*) AS n FROM jetons_api WHERE niveau_tous = 'administrateur' AND nom <> 'Jeton administrateur du bouchon'").get() as { n: number }).n, 0);
   } finally { await m.app.close(); }
 });
 

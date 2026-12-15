@@ -3,8 +3,8 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { adresseUnivers, racineUnivers, refUniversDeLAdresse, universDeRef } from '../adresse-univers';
-import { useUnivers, useVue } from '../cadre-contexte';
-import { LIGNES_UNIVERS, lignesArbre } from '../menu';
+import { useMoi, useUnivers, useVue } from '../cadre-contexte';
+import { GROUPE_ADMIN, LIGNES_UNIVERS, lignesArbre } from '../menu';
 import { Sceau } from '../Barre';
 import { useSysteme } from '../systeme-contexte';
 import { iconeDuType, useTypes } from '../types-contexte';
@@ -31,6 +31,7 @@ export function Ariane({ outil }: { outil?: string }) {
   const telephone = useTelephoneAriane();
   const { pathname } = useLocation();
   const { univers } = useUnivers();
+  const moi = useMoi();
   const { titre, section, ancetres, bascule } = useVue();
   const navigate = useNavigate();
   const ref = refUniversDeLAdresse(pathname);
@@ -43,7 +44,7 @@ export function Ariane({ outil }: { outil?: string }) {
   const lore = lignesArbre(types).filter((l) => l.section === 'Lore');
   const { systeme } = useSysteme();
   const pageSysteme = pageDeSysteme(pathname, systeme);
-  const complet = maillons(pathname, nom, titre, dedans, section, lore, ancetres, telephone, bascule, id ?? undefined, pageSysteme ? { nom: systeme?.nom, page: pageSysteme } : undefined);
+  const complet = maillons(pathname, nom, titre, dedans, section, lore, ancetres, telephone, bascule, id ?? undefined, pageSysteme ? { nom: systeme?.nom, page: pageSysteme } : undefined, moi.etat === 'ok' && moi.valeur.groups.includes(GROUPE_ADMIN));
   // The folding rules were written on the list that opens with the universe: its place is kept in the count.
   const decalage = dedans && complet[0]?.sceau ? 1 : 0;
   const sansUnivers = complet.slice(decalage);

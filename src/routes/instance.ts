@@ -19,6 +19,7 @@ import {
 } from '../services/instance.js';
 import { fichiersMaxMo, FOND_CARTE_MAX_MO_MAX, FOND_CARTE_MAX_MO_MIN, poserReglage } from '../services/reglages.js';
 import { ErreurService } from '../services/erreurs.js';
+import { enregistrerElementsAgentiques } from './instance-agentique.js';
 import { suggererComptes } from '../services/comptes.js';
 import { corpsAjout, corpsRole, idDeChemin } from './univers.js';
 
@@ -204,4 +205,6 @@ export function registerInstanceRoutes(app: FastifyInstance) {
     retirerMJSysteme(app.db, acteur(request), idDeChemin(p.sid), idDeChemin(p.compteId));
     return reply.code(204).send();
   });
+
+  enregistrerElementsAgentiques(app, '/api/instance');
 }

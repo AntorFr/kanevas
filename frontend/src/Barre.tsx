@@ -216,12 +216,19 @@ function Contenu() {
             </Link>
           ))}
         </div>
-        {horsUnivers.map((i) => (
-          <Link key={i.cle} to={i.chemin(0)} className="item" aria-current={ligneCourante(i, pathname) ? 'page' : undefined}>
-            <i.icone size={16} strokeWidth={1.75} aria-hidden="true" />
-            {i.libelle}
-          </Link>
-        ))}
+        {horsUnivers.map((i) => {
+          const exact = pathname === i.chemin(0);
+          const dessous = pathname.startsWith(`${i.chemin(0)}/`);
+          // The parent stays marked on the page of its sub-item (« true »: on the path, « page »: the page itself).
+          const surSousItem = horsUnivers.some((a) => a !== i && a.sous && a.chemin(0) === pathname);
+          const courant = exact || (dessous && !surSousItem) ? 'page' : dessous ? 'true' : undefined;
+          return (
+            <Link key={i.cle} to={i.chemin(0)} className={`item${i.sous ? ' sous' : ''}`} aria-current={courant}>
+              <i.icone size={16} strokeWidth={1.75} aria-hidden="true" />
+              {i.libelle}
+            </Link>
+          );
+        })}
         {sid !== null && <GroupesSysteme sid={sid} pathname={pathname} search={search} />}
         <span className="plus-bas" aria-hidden="true">
           <ChevronDown size={14} strokeWidth={2} />
