@@ -6637,7 +6637,7 @@ Failures, the dialog kept and the typed values kept: empty reason « Indiquez le
 | E-49 with « importé » and the line | yes | hidden: the page answers « Page introuvable. » (the route's `callNotFound`) | hidden, same | hidden, same |
 | « Rejouer » | yes | hidden (the page is) | hidden | hidden |
 
-(Columns are roles; the matrix of `kanevas-factions-tour` above has turn statuses as columns — « Rejouer » yes at every status, for the GM.) **Inherited states**: loading, load error with « Réessayer », offline banner, stale version, the failed call of « Rejouer » (« L'action n'a pas abouti. Réessayez. ») are E-49's, unchanged; the slice adds no state but « importé » and its line. **Arrival**: from E-47 « ⋯ » › « Chronologie », a row marked « importé » (P-61 step 2).
+(Columns are roles; the matrix of `kanevas-factions-tour` above has turn statuses as columns — « Rejouer » yes at every status, for the GM.) **Inherited states**: loading, load error with « Réessayer », offline banner, stale version, the failed call of « Rejouer » (« Le rejeu a échoué. Réessayez. ») and the difference's expected and obtained values folded under « Détail » are E-49's, unchanged; **extreme content**: a long session title, forty steps, five thousand characters of public text read as on any turn (E-49's own rules); the two chips wrap under the title when the line lacks room, the line under the date wraps; the slice adds no state but « importé » and its line. **Arrival**: from E-47 « ⋯ » › « Chronologie », a row marked « importé » (P-61 step 2).
 
 **Criteria of the slice (Given / When / Then).**
 - Given a history of two invented turns loaded through the API, when Antor opens « Chronologie » then turn 1, then E-49 reads « Journal du tour 1 », the chips « validé » and « importé », and « Chargé par l'API · dés enregistrés, sans graine. ».
@@ -6645,3 +6645,9 @@ Failures, the dialog kept and the typed values kept: empty reason « Indiquez le
 - Given an imported turn whose recorded die was altered in the base (a test fixture), when he clicks « Rejouer », then « Étape <rang> : les dés diffèrent. » shows in red.
 - Given turn 0 imported, when he opens its journal, then « Journal du tour 0 · mise en place » shows with « importé » and no step.
 - Given a turn played in Kanevas, then E-49 shows neither « importé » nor the line.
+- Given an imported turn, when Antor clicks « Rejouer », then the button reads « Rejeu en cours… » until the answer; the server failing, « Le rejeu a échoué. Réessayez. » shows.
+- Given turn 0 imported, when he clicks « Rejouer », then « Identique » shows.
+- Given an imported turn whose closing step carries no die, then that step reads « sans dé ».
+- Given an imported turn whose starting state has no faction (turn 0 of an empty history), then « Aucune faction au départ. » shows.
+- Given an imported turn carrying `publieLe`, then E-49 reads « Publié le <date> » and its public texts are read-only.
+- Given a player, a GM in player mode or a non-member, when he opens the journal's address of an imported turn, then « Page introuvable. » shows.
