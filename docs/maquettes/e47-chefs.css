@@ -10,6 +10,7 @@
 @media (prefers-reduced-motion:reduce){.pouls{animation:none}}
 .ou-menu-d{margin-top:var(--e-3)}
 .ou-menu-d summary{cursor:pointer;color:var(--texte-2);font-size:var(--t-14)}
-.o.reflechit .pf{outline:2px dashed var(--accent);outline-offset:5px}
-.o.attend .pf{outline:2px dashed var(--texte-3);outline-offset:3px}
+.o.reflechit .pf,.o.attend .pf{position:relative}
+.o.reflechit .pf::after,.o.attend .pf::after{content:"";position:absolute;inset:-7px;border:2px dashed var(--accent);border-radius:50%}
+.o.attend .pf::after{inset:-5px;border-color:var(--texte-3)}
 .alerte.danger{border-left:3px solid var(--danger);margin-bottom:var(--e-3)}
