@@ -5,6 +5,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
 import { catalogueDe } from '../services/assistant/catalogue.js';
+import { OUTILS_AGENTIQUE_MCP, outilsAgentiqueMcp } from '../services/assistant/outils-agentique-mcp.js';
 import { OUTILS_ECRITURE_MCP } from '../services/assistant/outils-ecriture-mcp.js';
 import { OUTILS_SONS_ADMIN } from '../services/assistant/outils-sons-admin.js';
 import { OUTILS_SONS_ECRITURE, OUTILS_SONS_SYSTEME } from '../services/assistant/outils-sons.js';
@@ -30,6 +31,8 @@ interface AccesMcp {
   niveau?: 'lecture' | 'ecriture' | 'administrateur';
   /** The token's level on the universe's attached system; `null` with no row (AD-mcp-sj-1). Re-read at each request. */
   systeme?: { niveau: 'lecture' | 'ecriture' } | null;
+  /** Bare `/mcp` only: the token is of level `administrateur` (AD-portes-1); the account is re-read at each request. */
+  niveauAdministrateur?: boolean;
 }
 
 declare module 'fastify' {
@@ -81,7 +84,7 @@ function outilListerUnivers(app: FastifyInstance, acces: AccesMcp): Outil {
 /** One server per request (stateless, AD-mcp-1): the tools of the door, closed over the caller. */
 function serveurDe(app: FastifyInstance, acces: AccesMcp): Server {
   const outils: Outil[] = acces.universId === undefined
-    ? [outilListerUnivers(app, acces)]
+    ? [outilListerUnivers(app, acces), ...(acces.niveauAdministrateur ? outilsAgentiqueMcp(app.db, acces.compteId) : [])]
     : catalogueDe(app.db, acces.compteId, acces.universId, {
       porte: 'mcp', niveau: acces.niveau, systeme: acces.systeme,
     }).outils;
@@ -97,6 +100,8 @@ function serveurDe(app: FastifyInstance, acces: AccesMcp): Server {
     const outil = outils.find((o) => o.nom === requete.params.name);
     // A name the door does not offer (a player's `lire_historique` included) is the same « Introuvable. ».
     if (!outil) {
+      // The library's tools are offered to the administrator alone: for anyone else, a name is « Introuvable. » (AD-portes-1).
+      if ((OUTILS_AGENTIQUE_MCP as readonly string[]).includes(requete.params.name)) return versResultatMcp({ ok: false, erreur: INTROUVABLE });
       // A write tool called by name with a `lecture` token is not listed, and refused as such (AD-mcp-2).
       const nom = requete.params.name;
       const ecriture = (OUTILS_ECRITURE_MCP as readonly string[]).includes(nom) || (OUTILS_SONS_ECRITURE as readonly string[]).includes(nom);
@@ -154,7 +159,9 @@ export async function registerMcpRoutes(app: FastifyInstance) {
       if (!jeton || !jeton.contenu) return reply.code(401).send(JETON_INVALIDE);
       const { univers: cle } = request.params as { univers?: string };
       if (cle === undefined) {
-        request.accesMcp = { jetonId: jeton.id, compteId: jeton.compteId };
+        const admin = jeton.tous && jeton.niveauTous === 'administrateur'
+          && estAdministrateurJeton(app.db, jeton.compteId, app.horloge());
+        request.accesMcp = { jetonId: jeton.id, compteId: jeton.compteId, ...(admin ? { niveauAdministrateur: true } : {}) };
         return;
       }
       // Unknown, out of the token's reach, or no current role: the same 404 (AD-144).

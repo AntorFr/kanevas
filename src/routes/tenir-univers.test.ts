@@ -261,7 +261,8 @@ test('le_nom_exact_supprime_tout_ce_qui_pend_de_l_univers_et_rien_d_autre', asyn
   // The token belongs to an account (AD-144) and stays valid; its line for the deleted universe is gone, so the address is unknown.
   assert.equal(jeton.statusCode, 404);
   assert.equal((w.db.prepare('SELECT count(*) n FROM jetons_univers WHERE univers_id = ?').get(w.essai) as Any).n, 0);
-  assert.equal((w.db.prepare('SELECT count(*) n FROM jetons_api').get() as Any).n, 1, 'the token stays');
+  // the stub seeds two tokens (JETON_BOUCHON and JETON_BOUCHON_ADMIN, AD-portes-3); both stay, the account owns them
+  assert.equal((w.db.prepare('SELECT count(*) n FROM jetons_api').get() as Any).n, 2, 'both tokens stay');
   // deleting again: unknown
   assert.equal((await w.req('antor', 'DELETE', D(w.essai), { nom: 'Essai Kanka' })).status, 404);
 });
