@@ -663,6 +663,21 @@ Nine elements judged: seven existing, one duplicate corrected, one existing unde
 - **Duplicate corrected**: « Tour analysé » is `Champ` with `liste` (as « Depuis le tour »), not `Menu` (the « … » actions menu).
 - **Existing under reserve**: the run's block is `TravailEnCours` of the chefs slice (*attente*, *actif*, `detail` for « Suivi en pause (hors ligne) »), and `dureeEcoulee` its formatter: this slice never re-creates them; built before chefs is integrated, it waits for it (the feature depends on chefs).
 
+### Components of `kanevas-factions-textes` (verdict of the design-system guardian, 2026-12-15; mock-up `e50-textes.html`)
+
+Fourteen elements judged: twelve existing, two duplicates replaced, variants inscribed, none new; no token added. The mock-up's classes (`.texte-l`, `.editeur`, `.bascule`, `.alerte.danger`, `.col.large`) are the mock-up's only.
+- **Page frame**: E-49's `documents` frame without tree, in a **wide** variant (1 100 px column instead of 720 px) for the two columns — a variant of the frame, written with the code.
+- **The three rows**: `Depliable`, variant inscribed: a two-line summary (name, version at the right, usage sentence under), **exclusive** opening (one open at a time) and **controlled** opening (the caller may hold it to ask « Vos modifications non enregistrées seront perdues. »). The version is `--t-13` `--texte-3` text, not a `Pastille`.
+- **Editor**: `Champ` with `zone`, variant *code* (`--police-code`, the charter's monospace token), `compteur` (red with `trop` over 50 000), `erreur` « Le texte ne peut pas être vide. ».
+- **Delivered text, and a version opened**: the zone of `Comparaison` / `ComparaisonSeule` (`ui/comparaison.tsx`: plain text, read-only, scrolling, `role="region"`, `tabindex="0"`), inscribed « same height as the editor » beside it.
+- **Gestures**: `Bouton` (*principal* « Enregistrer »; neutral « Revenir à la version livrée », « Versions », « Fermer », « Versions suivantes »); a disabled one with its reason by `aria-disabled` + `aria-describedby`; stacked on the phone.
+- **Messages**: « Version n enregistrée : … » — `Alerte` *info* (the variant the propositions, chefs and analyse slices decided; written once by the first integrated); « Ce texte a été modifié entre-temps. » with « Voir la version m », « L'action n'a pas abouti. Réessayez. » — `Alerte` *danger* with its `action` (duplicate of the mock-up's class, replaced).
+- **Dialogs**: « Revenir à la version livrée ? » — `BoiteDialogue` *restauration* (nothing is lost: the version stays in « Versions »; focus on « Annuler »); « Vos modifications non enregistrées seront perdues. » — `BoiteDialogue` *danger*, « Rester » as its cancel, « Ouvrir quand même ».
+- **Versions**: `ListeChoix` *sélection de liste* (button rows, `aria-pressed`, the chosen one on `--surface-2` with the 3 px `--accent` rule), a return marked by `Pastille` *neutre* « version livrée »; « Aucune version : le texte livré est en usage. » a plain empty-state paragraph.
+- **Phone toggle**: `Segments` (`ui/segments.tsx`, `role="radiogroup"`; duplicate of the mock-up's `.bascule`, replaced).
+- **States**: `Chargement` / `ChargementListe`, `ErreurChargement`, `Bandeau` *perdue*, `PageIntrouvable`.
+- **Inventory to write with the code**: `Depliable`'s three additions, `Champ` *code*, `Comparaison`'s height rule, the wide `documents` frame.
+
 ## 5. Thresholds
 
 Floor: WCAG 2.2 AA. Measured with the `charte-graphique` skill's contrast script (outside this repository), replayed by `frontend/src/ui/contraste.test.ts`; a
