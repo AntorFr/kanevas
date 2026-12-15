@@ -1,10 +1,10 @@
 /* kanevas-factions-propositions — classes propres à la maquette (docs/ecrans.md, « E-47 — the leader speaks, the GM decides ») ; le code prend PanneauChef et les composants de la charte */
 .chef .chef-qui{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-.chef .chef-qui b{font:600 var(--t-18)/1.25 Fraunces,Georgia,serif;color:var(--texte)}
+.chef .chef-qui b{font:600 var(--t-18)/1.25 var(--police-titre);color:var(--texte)}
 .chef .chef-qui span{font-size:var(--t-13);color:var(--texte-2)}
 .pr-ligne{font-size:var(--t-13);color:var(--texte-3)}
-.rouge-t{color:var(--danger,#e5484d)}
-.chip.rouge{background:color-mix(in srgb,var(--danger,#e5484d) 18%,transparent);color:var(--danger,#e5484d)}
+.rouge-t{color:var(--danger)}
+.chip.rouge{background:color-mix(in srgb,var(--danger) 18%,transparent);color:var(--danger)}
 .chef .pc{overflow:auto}
 .liste-choix li{list-style:none}
 .liste-choix button.choix{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:var(--e-3);padding:8px 10px;border-radius:var(--rayon-item);cursor:pointer}
@@ -14,8 +14,8 @@
 .choix .valeur{font-size:var(--t-13);color:var(--texte-3)}
 .pourquoi{margin:var(--e-3) var(--e-4);font-size:var(--t-14);color:var(--texte-2)}
 .pourquoi summary{cursor:pointer;color:var(--texte)}
-.verifs .ko{display:inline-flex;align-items:center;gap:6px;color:var(--danger,#e5484d)}
-mark.fuite{background:color-mix(in srgb,var(--danger,#e5484d) 25%,transparent);color:inherit;text-decoration:underline wavy var(--danger,#e5484d);border-radius:2px}
+.verifs .ko{display:inline-flex;align-items:center;gap:6px;color:var(--danger)}
+mark.fuite{background:none;color:inherit;text-decoration:underline wavy var(--danger);border-radius:2px}
 .chef .gestes .bt.dis{opacity:.45;cursor:not-allowed}
 .desc-geste{flex-basis:100%;margin:0;font-size:var(--t-13);color:var(--texte-3)}
 .liens-sec{flex-basis:100%;margin:4px 0 0;font-size:var(--t-13);color:var(--texte-3)}
@@ -27,7 +27,7 @@ mark.fuite{background:color-mix(in srgb,var(--danger,#e5484d) 25%,transparent);c
 .feuille .gestes .bt{flex:1;justify-content:center}
 .fr.e49{display:flex;justify-content:center;padding:var(--e-5,24px);background:var(--fond)}
 .col-journal{width:min(720px,100%);display:flex;flex-direction:column;gap:var(--e-3);color:var(--texte-2)}
-.col-journal .fac{display:flex;align-items:center;gap:8px;font:600 var(--t-18) Fraunces,Georgia,serif;color:var(--texte);margin:0}
+.col-journal .fac{display:flex;align-items:center;gap:8px;font:600 var(--t-18) var(--police-titre);color:var(--texte);margin:0}
 .prop-j{border:1px solid var(--bord);border-radius:var(--rayon-item);padding:8px 12px}
 .prop-j summary{cursor:pointer;color:var(--texte);display:flex;gap:8px;align-items:center}
 .voix.petite{font-size:var(--t-14);margin:8px 0}
