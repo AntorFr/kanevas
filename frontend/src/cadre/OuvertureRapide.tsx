@@ -93,7 +93,9 @@ function Palette({ universId, refUnivers, blocs, joueur, onFermer }: {
   const surChoix = (choix: Choix) => {
     differee.fermer();
     onFermer();
-    navigate(ouvrirDocuments(choix, { universId: refUnivers, joueur }));
+    // A tool line keeps the Player mode of the GM (docs/ecrans.md, E-44: « ?mode=joueur kept for a tool line »), Cartes and Base included.
+    const garde: Choix = choix.nature === 'ligne' && choix.ligne.bloc === 'outils-univers' ? { nature: 'ligne', ligne: { ...choix.ligne, garderMode: true } } : choix;
+    navigate(ouvrirDocuments(garde, { universId: refUnivers, joueur }));
   };
   return (
     <PaletteOuverture
