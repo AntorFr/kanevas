@@ -7,7 +7,7 @@ import { LIGNES_UNIVERS } from '../menu';
 import { ecranEnregistre } from '../registre';
 import { useOuverture } from './OuvertureRapide';
 
-/** The search line of the menu (E-17): the one address `/` and the bar's « Rechercher » go to. */
+/** The search line of the menu (E-17): `/` and the bar's « Rechercher » open E-44 instead of going there; its address stays the target of E-44's « full search » line. */
 const LIGNE_RECHERCHE = LIGNES_UNIVERS.find((l) => l.cle === 'recherche')!;
 
 /** The address of the search of a universe, keeping the GM's Player mode; `undefined` when no screen answers it. */
