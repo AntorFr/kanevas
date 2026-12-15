@@ -1,0 +1,24 @@
+/* Esquisses de la salle des factions (kanevas-factions, docs/exploration.md). Tokens de la charte
+   (docs/charte.md, repris de nav-commun.css de kanevas-navigation-univers) ; structure seulement :
+   la maquette finie de l'approche retenue viendra après le choix de Monsieur. Sombre ; ?theme=clair. */
+:root{color-scheme:dark;--fond:#121317;--surface:#191a1f;--surface-2:#202128;--surface-3:#2a2b33;--bord:rgba(255,255,255,.08);--bord-fort:rgba(255,255,255,.14);--texte:#ebecf0;--texte-2:#a6a7b0;--texte-3:#8b8c97;--accent:#8b9bf0;--sur-accent:#11142b;--accent-fond:rgba(154,166,245,.16);--mj:#f2a33c;--mj-fond:rgba(242,163,60,.14);--table:#3fc79a;--table-fond:rgba(63,199,154,.14);--danger:#ec7b6f;--danger-fond:rgba(236,123,111,.14);--police-titre:"Fraunces",Georgia,serif;--police-lecture:"Newsreader",Georgia,serif;--police-texte:"Inter",system-ui,sans-serif;--rayon:12px}
+:root[data-theme=light]{color-scheme:light;--fond:#fcfcfd;--surface:#fff;--surface-2:#f1f2f5;--surface-3:#e8e9ee;--bord:rgba(22,26,44,.09);--bord-fort:rgba(22,26,44,.16);--texte:#1a1b22;--texte-2:#4a4c58;--texte-3:#646674;--accent:#3a4cc0;--sur-accent:#fff;--accent-fond:rgba(58,76,192,.1);--mj:#9a5a00;--mj-fond:rgba(154,90,0,.1);--table:#11785a;--table-fond:rgba(17,120,90,.1);--danger:#b3261e;--danger-fond:rgba(179,38,30,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--texte);font:14px/1.5 var(--police-texte)}
+.leg{max-width:1100px;margin:32px auto 8px;padding:0 16px}.leg h2{font:600 22px var(--police-titre);margin:0 0 4px}.leg p{color:var(--texte-2);margin:0}
+.fr{container-type:inline-size;max-width:1280px;margin:0 auto 24px;border:1px solid var(--bord-fort);border-radius:var(--rayon);overflow:hidden;background:var(--fond);min-height:620px;position:relative}
+.bar{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border-bottom:1px solid var(--bord);background:var(--surface)}
+.sceau{width:24px;height:24px;border-radius:6px;background:var(--accent-fond);color:var(--accent);display:grid;place-items:center;font:600 12px var(--police-titre)}
+.sep{color:var(--texte-3)}.vide{flex:1}.mjb{color:var(--mj);font-size:12px;border:1px solid var(--mj);border-radius:999px;padding:2px 8px}
+.bt{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--bord-fort);background:var(--surface-2);color:var(--texte);font:500 13px var(--police-texte)}
+.bt.acc{background:var(--accent);color:var(--sur-accent);border-color:transparent}.bt.dgr{color:var(--danger)}.bt.pt{height:28px;font-size:12px}
+.chip{font-size:12px;border-radius:999px;padding:1px 8px;background:var(--surface-3);color:var(--texte-2)}.chip.ok{background:var(--table-fond);color:var(--table)}.chip.mj{background:var(--mj-fond);color:var(--mj)}.chip.dgr{background:var(--danger-fond);color:var(--danger)}
+.portrait{border-radius:50%;flex:none;display:grid;place-items:center;font:600 20px var(--police-titre);color:#fff}
+.p72{width:72px;height:72px}.p40{width:40px;height:40px;font-size:15px}.p28{width:28px;height:28px;font-size:12px}
+.voix{font:italic 17px/1.55 var(--police-lecture);color:var(--texte)}
+.choix{border:1px solid var(--bord);border-radius:10px;padding:10px 12px;background:var(--surface);display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center}
+.choix b{font-weight:600}.choix .q{color:var(--texte-3);font-size:12px}.cote{font-variant-numeric:tabular-nums;color:var(--texte-2);font-size:13px}
+.panneau{background:var(--surface);border:1px solid var(--bord-fort);border-radius:var(--rayon)}
+.lst{list-style:none;margin:0;padding:0}.lst li{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--bord);font-size:13px}.lst li.cur{background:var(--accent-fond)}
+.jets{font-variant-numeric:tabular-nums;font-size:13px;color:var(--texte-2)}
+h3{font:600 13px var(--police-texte);color:var(--texte-2);margin:0 0 8px;text-transform:none}
+@container (max-width:760px){.cache-tel{display:none!important}.empile{flex-direction:column!important}.empile>*{width:100%!important}}
