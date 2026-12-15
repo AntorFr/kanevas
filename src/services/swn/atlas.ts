@@ -10,7 +10,7 @@ import type { Acteur } from '../types.js';
 import { apresEcriture, sansSignal } from './ecriture-carte.js';
 import {
   ajouterAstre, ajouterEtoile, ajouterZone, DESCRIPTION_MAX, leCoeur, lierAstre, lierZone, modifierAstre, modifierZone, NOM_MAX,
-  ORBITE_MAX, poserTransition, TAILLE_MAX,
+  ORBITE_MAX, poserTransition, poserVoile, TAILLE_MAX,
 } from './ecriture-systeme.js';
 import { exigerEcritureGalaxie } from './galaxies.js';
 import { COULEURS_ELEMENT, GENRES_ELEMENT, ICONES_ELEMENT } from './elements-aspect.js';
@@ -29,6 +29,8 @@ export interface RefusAtlas { chemin: string; champ: string; raison: string }
 export interface EtoileAtlas {
   cle: string; type: string; nom: string | null; rang: number; orbite: number; heure: number; taille: number;
   aspect: Record<string, unknown> | null; fiche: string | null;
+  /** The file said `etat` without an `aspect`: the key is merged into the row's aspect, never replaces it. */
+  fusion?: boolean;
 }
 export interface LuneAtlas {
   cle: string; type: string; nom: string | null; orbite: number; heure: number; taille: number;
@@ -39,9 +41,12 @@ export interface CorpsAtlas extends LuneAtlas {
   etoile: string | null;
   lunes: LuneAtlas[];
 }
-export type PointAtlas = LuneAtlas;
+/** `etoile`: the `cle` of the star the point turns round (the main one when the file does not say). */
+export interface PointAtlas extends LuneAtlas { etoile: string | null }
 export interface ZoneAtlas {
   cle: string; forme: 'anneau' | 'nuage'; nom: string | null; parametres: Record<string, unknown>;
+  /** `cle` of the star the formation turns round; `null` when the file does not say (a row keeps its star). */
+  etoile: string | null;
   fiche: string | null; description: string | null;
 }
 /** An element of the atlas (AD-145): a body by its `cle` (`sur`) or an orbit and an hour, a sheet by its `cle`. */
@@ -49,14 +54,18 @@ export interface ElementAtlas extends ElementImporte { fiche: string | null }
 export interface Atlas {
   /** `undefined`: the file says nothing (unchanged); `null`: the core's default radius. */
   transition?: number | null;
+  /** `undefined`: the file says nothing (unchanged); `null`: no veil; else `#rrggbb`. */
+  voile?: string | null;
   etoiles: EtoileAtlas[];
   corps: CorpsAtlas[];
   zones: ZoneAtlas[];
   points: PointAtlas[];
   elements: ElementAtlas[];
 }
+/** A key of an aspect the core does not know (B-114): the body is imported without it and the report names it. */
+export interface NonRendu { chemin: string; cle: string }
 export type LectureAtlas =
-  | { ok: true; atlas: Atlas }
+  | { ok: true; atlas: Atlas; nonRendu?: NonRendu[]; nonRenduTotal?: number }
   | { ok: false; refus: RefusAtlas[]; refusTotal: number };
 
 type Obj = Record<string, unknown>;
@@ -66,6 +75,8 @@ const present = (o: Obj, k: string): boolean => Object.hasOwn(o, k) && o[k] !== 
 class Lecteur {
   readonly refus: RefusAtlas[] = [];
   total = 0;
+  readonly nonRendu: NonRendu[] = [];
+  nonRenduTotal = 0;
   readonly cles = new Set<string>();
 
   refuser(chemin: string, champ: string, raison: string): void {
@@ -160,13 +171,21 @@ class Lecteur {
     return v;
   }
 
-  /** Through the core's validator; it returns the aspect re-serialised, which is the normalised value. */
+  /**
+   * Through the core's sorter (AD-aspects-socle-2): the keys it does not know, at any depth, leave the aspect and are listed
+   * under `non_rendu`; a known key out of bounds is still a refusal. It returns the aspect re-serialised, the normalised value.
+   */
   aspect(o: Obj, base: string, type: string | null): Obj | null {
     if (!present(o, 'aspect') || o.aspect === null) return null;
     if (!objet(o.aspect)) { this.refuser(`${base}aspect`, 'aspect', "L'aspect : un objet."); return null; }
     if (type === null) return null;
     try {
-      return JSON.parse(leCoeur().valider_aspect(type, JSON.stringify(o.aspect))) as Obj;
+      const tri = JSON.parse(leCoeur().trier_aspect(type, JSON.stringify(o.aspect))) as { garde: Obj; inconnues: string[] };
+      for (const inconnue of tri.inconnues) {
+        this.nonRenduTotal++;
+        if (this.nonRendu.length < MAX_REFUS_ATLAS) this.nonRendu.push({ chemin: base + inconnue, cle: inconnue.slice(inconnue.lastIndexOf('.') + 1) });
+      }
+      return tri.garde;
     } catch (e) {
       this.refuser(`${base}aspect`, 'aspect', e instanceof Error && e.message ? `Valeur refusée : ${e.message}` : 'Valeur refusée.');
       return null;
@@ -225,7 +244,7 @@ const COMMUNS = ['cle', 'type', 'nom', 'orbite', 'heure', 'taille', 'aspect', 'f
 function lireEtoile(l: Lecteur, o: unknown, i: number, rangs: Map<number, number>): EtoileAtlas | null {
   const base = `etoiles[${i}].`;
   if (!objet(o)) { l.refuser(`etoiles[${i}]`, 'etoiles', 'Une étoile est un objet.'); return null; }
-  l.inconnues(o, [...COMMUNS, 'rang'], base);
+  l.inconnues(o, [...COMMUNS, 'rang', 'etat'], base);
   const cle = l.cle(o, base);
   const type = l.type(o, base, 'etoile');
   let rang = i;
@@ -240,13 +259,27 @@ function lireEtoile(l: Lecteur, o: unknown, i: number, rangs: Map<number, number
   const orbite = l.orbite(o, base, !principale);
   const heure = l.heure(o, base, !principale);
   const taille = l.taille(o, base);
-  return { cle, type: type ?? '', nom: l.nom(o, base), rang, orbite, heure, taille, aspect: l.aspect(o, base, type), fiche: l.fiche(o, base) };
+  // `etat: "disparue"` is the core's boolean key `disparue` of the aspect, put there before the core judges the aspect.
+  let source = o;
+  let fusion = false;
+  if (present(o, 'etat')) {
+    if (o.etat !== 'disparue') l.refuser(`${base}etat`, 'etat', 'L\'état : « disparue » est la seule valeur.');
+    else if (objet(o.aspect) && o.aspect.disparue === false) l.refuser(`${base}etat`, 'etat', 'L\'état « disparue » contredit aspect.disparue.');
+    else {
+      source = { ...o, aspect: { ...(objet(o.aspect) ? o.aspect : {}), disparue: true } };
+      fusion = !objet(o.aspect);
+    }
+  }
+  return {
+    cle, type: type ?? '', nom: l.nom(o, base), rang, orbite, heure, taille, aspect: l.aspect(source, base, type), fiche: l.fiche(o, base),
+    ...(fusion ? { fusion } : {}),
+  };
 }
 
-function lireLune(l: Lecteur, o: unknown, chemin: string, genre: 'lune' | 'comete'): LuneAtlas | null {
+function lireLune(l: Lecteur, o: unknown, chemin: string, genre: 'lune' | 'comete', permis: readonly string[] = []): LuneAtlas | null {
   if (!objet(o)) { l.refuser(chemin, chemin, 'Un objet est attendu.'); return null; }
   const base = `${chemin}.`;
-  l.inconnues(o, [...COMMUNS, 'description'], base);
+  l.inconnues(o, [...COMMUNS, 'description', ...permis], base);
   const cle = l.cle(o, base);
   const type = l.type(o, base, genre);
   const orbite = l.orbite(o, base, true);
@@ -276,10 +309,10 @@ function lunesDe(l: Lecteur, o: Obj, chemin: string): LuneAtlas[] {
   return sortie;
 }
 
-function lireZone(l: Lecteur, o: unknown, i: number): ZoneAtlas | null {
+function lireZone(l: Lecteur, o: unknown, i: number, etoiles: Set<string>): ZoneAtlas | null {
   const base = `zones[${i}].`;
   if (!objet(o)) { l.refuser(`zones[${i}]`, 'zones', 'Une zone est un objet.'); return null; }
-  l.inconnues(o, ['cle', 'forme', 'nom', 'parametres', 'fiche', 'description'], base);
+  l.inconnues(o, ['cle', 'forme', 'nom', 'parametres', 'fiche', 'description', 'etoile', 'voile', 'lentille'], base);
   const cle = l.cle(o, base);
   let forme: 'anneau' | 'nuage' | null = null;
   if (o.forme === 'anneau' || o.forme === 'nuage') forme = o.forme;
@@ -287,13 +320,38 @@ function lireZone(l: Lecteur, o: unknown, i: number): ZoneAtlas | null {
   let parametres: Obj = {};
   if (!objet(o.parametres)) l.refuser(`${base}parametres`, 'parametres', 'Les paramètres : un objet.');
   else if (forme) {
-    try {
-      parametres = JSON.parse(leCoeur().valider_formation(forme, JSON.stringify(o.parametres))) as Obj;
-    } catch (e) {
-      l.refuser(`${base}parametres`, 'parametres', e instanceof Error && e.message ? `Valeur refusée : ${e.message}` : 'Valeur refusée.');
+    // `voile` and `lentille` may sit on the zone or in `parametres` (same result); the core validates both.
+    const fusion: Obj = { ...o.parametres };
+    let ok = true;
+    for (const cleZone of ['voile', 'lentille'] as const) {
+      if (!present(o, cleZone)) continue;
+      try {
+        const seule = JSON.parse(leCoeur().valider_formation(forme, JSON.stringify({ [cleZone]: o[cleZone] }))) as Obj;
+        if (present(o.parametres, cleZone)) {
+          const autre = JSON.parse(leCoeur().valider_formation(forme, JSON.stringify({ [cleZone]: o.parametres[cleZone] }))) as Obj;
+          if (!memeJson(JSON.stringify(seule[cleZone]), autre[cleZone])) {
+            l.refuser(`${base}${cleZone}`, cleZone, `La clé ${cleZone} est dite deux fois, avec deux valeurs.`);
+            ok = false;
+            continue;
+          }
+        }
+        fusion[cleZone] = o[cleZone];
+      } catch (e) {
+        l.refuser(`${base}${cleZone}`, cleZone, e instanceof Error && e.message ? `Valeur refusée : ${e.message}` : 'Valeur refusée.');
+        ok = false;
+      }
+    }
+    if (ok) {
+      try {
+        parametres = JSON.parse(leCoeur().valider_formation(forme, JSON.stringify(fusion))) as Obj;
+      } catch (e) {
+        l.refuser(`${base}parametres`, 'parametres', e instanceof Error && e.message ? `Valeur refusée : ${e.message}` : 'Valeur refusée.');
+      }
     }
   }
-  return { cle, forme: forme ?? 'anneau', nom: l.nom(o, base), parametres, fiche: l.fiche(o, base), description: l.description(o, base) };
+  // No default here: a zone that does not say its star keeps the one its row holds (the main one at creation).
+  const etoile = present(o, 'etoile') && o.etoile !== null ? etoileDe(l, o, base, etoiles, null) : null;
+  return { cle, forme: forme ?? 'anneau', nom: l.nom(o, base), parametres, etoile, fiche: l.fiche(o, base), description: l.description(o, base) };
 }
 
 /**
@@ -306,12 +364,19 @@ export function lireAtlas(corps: unknown): LectureAtlas {
     l.refuser('corps', 'corps', 'Le corps doit être un objet.');
     return { ok: false, refus: l.refus, refusTotal: l.total };
   }
-  l.inconnues(corps, ['transition', 'etoiles', 'corps', 'zones', 'points', 'elements'], '');
+  l.inconnues(corps, ['transition', 'voile', 'etoiles', 'corps', 'zones', 'points', 'elements'], '');
 
   let transition: number | null | undefined;
   if (present(corps, 'transition')) {
     if (corps.transition === null) transition = null;
     else transition = l.nombre(corps, 'transition', '', (n) => n >= 0, 'La transition : un réel positif ou nul, ou null.', false);
+  }
+
+  let voile: string | null | undefined;
+  if (present(corps, 'voile')) {
+    if (corps.voile === null) voile = null;
+    else if (typeof corps.voile === 'string' && /^#[0-9a-fA-F]{6}$/.test(corps.voile)) voile = corps.voile.toLowerCase();
+    else l.refuser('voile', 'voile', 'Le voile : #rrggbb ou null.');
   }
 
   const rangs = new Map<number, number>();
@@ -344,10 +409,12 @@ export function lireAtlas(corps: unknown): LectureAtlas {
     });
   });
 
-  const points = listePoints
-    .map((p, i) => lireLune(l, p, `points[${i}]`, 'comete')).filter((p): p is PointAtlas => p !== null);
+  const points = listePoints.flatMap((p, i): PointAtlas[] => {
+    const lu = lireLune(l, p, `points[${i}]`, 'comete', ['etoile']);
+    return lu ? [{ ...lu, etoile: etoileDe(l, p as Obj, `points[${i}].`, cles, principale) }] : [];
+  });
   const zones = l.liste(corps, 'zones', MAX_ZONES_ATLAS, '')
-    .map((z, i) => lireZone(l, z, i)).filter((z): z is ZoneAtlas => z !== null);
+    .map((z, i) => lireZone(l, z, i, cles)).filter((z): z is ZoneAtlas => z !== null);
 
   const elements = l.liste(corps, 'elements', MAX_ELEMENTS_ATLAS, '')
     .map((e, i) => lireElement(l, e, i)).filter((e): e is ElementAtlas => e !== null);
@@ -355,7 +422,8 @@ export function lireAtlas(corps: unknown): LectureAtlas {
   if (l.total > 0) return { ok: false, refus: l.refus, refusTotal: l.total };
   const atlas: Atlas = { etoiles, corps: lesCorps, zones, points, elements };
   if (transition !== undefined) atlas.transition = transition;
-  return { ok: true, atlas };
+  if (voile !== undefined) atlas.voile = voile;
+  return { ok: true, atlas, ...(l.nonRenduTotal > 0 ? { nonRendu: l.nonRendu, nonRenduTotal: l.nonRenduTotal } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -370,6 +438,9 @@ export interface RapportAtlas {
   natures: Record<NatureAtlas, CompteursAtlas>;
   refus: RefusApplique[];
   refusTotal: number;
+  /** Only when the core did not know a key of an aspect (B-114); an atlas of the former format has neither field. */
+  non_rendu?: NonRendu[];
+  non_rendu_total?: number;
 }
 
 const vide = (): Record<NatureAtlas, CompteursAtlas> => Object.fromEntries(
@@ -400,20 +471,23 @@ interface LigneAstreAtlas {
   version: number; version_importee: number | null;
 }
 interface LigneFormationAtlas {
-  id: number; cle: string; forme: string; nom: string | null; description: string | null; parametres: string;
+  id: number; cle: string; forme: string; etoile_rang: number; nom: string | null; description: string | null; parametres: string;
   fiche_id: number | null; version: number; version_importee: number | null;
 }
 /** The import's marks (AD-atlas-3), given beside the entry, never inside it: a screen's body cannot carry them. */
 const IMPORTEE = { importee: true };
 const IMPORT_CLE = (cle: string) => ({ cle, importee: true });
 
-interface LigneSystemeAtlas { id: number; q: number; r: number; transition: number | null; version: number; version_importee: number | null }
+interface LigneSystemeAtlas { id: number; q: number; r: number; transition: number | null; voile: string | null; version: number; version_importee: number | null }
 
 /** Thrown inside the transaction to undo the whole request once the refusals are collected. */
 class Annulation extends Error {}
 
 const json = (v: unknown): string => JSON.stringify(v);
 const memeJson = (stocke: string, v: unknown): boolean => json(JSON.parse(stocke)) === json(v);
+/** JSON with the keys sorted at every depth: two aspects are the same when this is. */
+const canon = (v: unknown): string => JSON.stringify(v, (_k, x: unknown) => (x !== null && typeof x === 'object' && !Array.isArray(x)
+  ? Object.fromEntries(Object.entries(x as Obj).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : x));
 
 /**
  * Applies the atlas of the system `cleSysteme` of a galaxy, as the token's account, in one transaction: either every
@@ -430,6 +504,13 @@ export function appliquerAtlas(db: Db, acteur: Acteur, universId: number, galaxi
   const lecture = lireAtlas(corps);
   if (!lecture.ok) return rapportRefuse(lecture.refus, lecture.refusTotal);
   const atlas = lecture.atlas;
+  const nonRendu = lecture.nonRendu ? { non_rendu: lecture.nonRendu, non_rendu_total: lecture.nonRenduTotal } : {};
+  /** The seed the import writes into a new row that has none, and the one a row without seed is read with. */
+  const graineDe = (cle: string): number => leCoeur().graine_de(cleSysteme, cle);
+  const aspectDefaut = (type: string): Obj =>
+    ((JSON.parse(leCoeur().catalogue_aspects()) as { types: Record<string, Obj> }).types[type] ?? {});
+  /** An aspect with its seed, the posed one or `graine_de` (absent = `graine_de`: what replays compare). */
+  const avecGraine = (aspect: Obj, cle: string): Obj => ({ ...aspect, graine: aspect.graine ?? graineDe(cle) });
 
   // The sheets: the key (`cle`, or a former key) of a sheet, readable by the token's account.
   const role = roleDe(db, universId, acteur.compteId);
@@ -466,7 +547,7 @@ export function appliquerAtlas(db: Db, acteur: Acteur, universId: number, galaxi
     refusTotal++;
     if (refus.length < MAX_REFUS_ATLAS) refus.push({ nature, chemin, champ, raison, ...(code ? { code } : {}) });
   };
-  const sys = (): LigneSystemeAtlas => db.prepare('SELECT id, q, r, transition, version, version_importee FROM swn_systemes WHERE id = ?').get(depart.id) as LigneSystemeAtlas;
+  const sys = (): LigneSystemeAtlas => db.prepare('SELECT id, q, r, transition, voile, version, version_importee FROM swn_systemes WHERE id = ?').get(depart.id) as LigneSystemeAtlas;
   const { q, r } = sys();
   const astre = (cle: string) => db.prepare('SELECT * FROM swn_astres WHERE systeme_id = ? AND cle = ?').get(depart.id, cle) as LigneAstreAtlas | undefined;
   const formation = (cle: string) => db.prepare('SELECT * FROM swn_formations WHERE systeme_id = ? AND cle = ?').get(depart.id, cle) as LigneFormationAtlas | undefined;
@@ -489,12 +570,13 @@ export function appliquerAtlas(db: Db, acteur: Acteur, universId: number, galaxi
 
   /** A body (star, planet, moon, comet): creates, leaves alone, updates, or reports. */
   const poserAstre = (nature: NatureAtlas, chemin: string, genre: string, cle: string, rang: number, parentCle: string | null,
-    voulu: { type: string; nom: string | null; orbite: number; heure: number; taille: number; aspect: Record<string, unknown> | null; description?: string | null },
+    voulu: { type: string; nom: string | null; orbite: number; heure: number; taille: number; aspect: Record<string, unknown> | null; description?: string | null; fusion?: boolean },
     ficheId: number | null): boolean => item(nature, chemin, () => {
     const ligne = astre(cle);
     if (!ligne) {
+      // The seed is written here and only here, at the creation of the row, when the body has none (AD-aspects-socle-2).
       const commun = { type: voulu.type, nom: voulu.nom, taille: voulu.taille, orbite: voulu.orbite, heure: voulu.heure,
-        ...(voulu.aspect ? { aspect: voulu.aspect } : {}) };
+        aspect: avecGraine(voulu.fusion ? { ...aspectDefaut(voulu.type), ...voulu.aspect } : voulu.aspect ?? aspectDefaut(voulu.type), cle) };
       if (genre === 'etoile') ajouterEtoile(db, acteur, universId, g.id, q, r, { ...commun, etoile_rang: rang }, IMPORT_CLE(cle));
       else {
         ajouterAstre(db, acteur, universId, g.id, q, r, {
@@ -517,7 +599,16 @@ export function appliquerAtlas(db: Db, acteur: Acteur, universId: number, galaxi
     if (ligne.orbite !== voulu.orbite && !(genre === 'etoile' && ligne.orbite === null && voulu.orbite === 0)) champs.orbite = voulu.orbite;
     if (ligne.heure !== voulu.heure) champs.heure = voulu.heure;
     if (ligne.taille !== voulu.taille) champs.taille = voulu.taille;
-    if (voulu.aspect !== null && !memeJson(ligne.aspect, voulu.aspect)) champs.aspect = voulu.aspect;
+    if (voulu.aspect !== null) {
+      // Compared with the seed normalised on both sides: a row older than the slice (no seed) is « inchangée », not rewritten.
+      const stocke = JSON.parse(ligne.aspect) as Obj;
+      // `etat` without an aspect only adds its key to what the row holds.
+      const fichier = voulu.fusion ? { ...stocke, ...voulu.aspect } : voulu.aspect;
+      if (canon(avecGraine(stocke, cle)) !== canon(avecGraine(fichier, cle))) {
+        // A seed the file does not carry stays what the row holds: the import never moves a drawn body.
+        champs.aspect = fichier.graine === undefined && stocke.graine !== undefined ? { ...fichier, graine: stocke.graine } : fichier;
+      }
+    }
     if (genre !== 'etoile' && voulu.description != null && ligne.description !== voulu.description) champs.description = voulu.description;
     const lier = ficheId !== null && ligne.fiche_id !== ficheId;
     if (Object.keys(champs).length === 0 && !lier) return 'inchangees';
@@ -531,17 +622,18 @@ export function appliquerAtlas(db: Db, acteur: Acteur, universId: number, galaxi
     return 'mises_a_jour';
   });
 
-  const poserZone = (chemin: string, z: ZoneAtlas, ficheId: number | null): void => {
+  const poserZone = (chemin: string, z: ZoneAtlas, ficheId: number | null, rang: number | null): void => {
     item('formations', chemin, () => {
       const ligne = formation(z.cle);
       if (!ligne) {
         ajouterZone(db, acteur, universId, g.id, q, r, {
-          forme: z.forme, nom: z.nom, description: z.description, parametres: z.parametres,
+          forme: z.forme, nom: z.nom, description: z.description, parametres: z.parametres, ...(rang !== null ? { etoile_rang: rang } : {}),
         }, IMPORT_CLE(z.cle));
         if (ficheId !== null) lierZone(db, acteur, universId, g.id, q, r, z.cle, { ficheId, version: 1 }, IMPORTEE);
         return 'creees';
       }
       if (ligne.forme !== z.forme) return { refus: 'La forme ne change pas.', champ: 'forme' };
+      if (rang !== null && ligne.etoile_rang !== rang) return { refus: "L'étoile ne change pas.", champ: 'etoile' };
       const champs: Record<string, unknown> = {};
       if (z.nom !== null && ligne.nom !== z.nom) champs.nom = z.nom;
       if (z.description !== null && ligne.description !== z.description) champs.description = z.description;
@@ -572,6 +664,15 @@ export function appliquerAtlas(db: Db, acteur: Acteur, universId: number, galaxi
           return 'mises_a_jour';
         });
       }
+      if (atlas.voile !== undefined) {
+        item('systemes', 'voile', () => {
+          const s = sys();
+          if (s.voile === atlas.voile) return 'inchangees';
+          if (horsSynchro(s)) return refusSynchro('voile');
+          poserVoile(db, acteur, universId, g.id, q, r, { voile: atlas.voile, versionSysteme: s.version }, IMPORTEE);
+          return 'mises_a_jour';
+        });
+      }
       for (const { e, chemin, ficheId } of etoiles) {
         poserAstre('etoiles', chemin, 'etoile', e.cle, e.rang, null, e, ficheId);
       }
@@ -584,8 +685,8 @@ export function appliquerAtlas(db: Db, acteur: Acteur, universId: number, galaxi
         if (!astre(c.cle)) continue;
         for (const { l, chemin, ficheId } of lunes) poserAstre('corps', chemin, 'lune', l.cle, rangDe(c.etoile), c.cle, l, ficheId);
       }
-      for (const { p, chemin, ficheId } of points) poserAstre('points', chemin, 'comete', p.cle, 0, null, p, ficheId);
-      for (const { z, chemin, ficheId } of zones) poserZone(chemin, z, ficheId);
+      for (const { p, chemin, ficheId } of points) poserAstre('points', chemin, 'comete', p.cle, rangDe(p.etoile), null, p, ficheId);
+      for (const { z, chemin, ficheId } of zones) poserZone(chemin, z, ficheId, z.etoile === null ? null : rangDe(z.etoile));
       // Elements come last: a body they sit on may be created by this very request.
       for (const { e, chemin, ficheId } of elements) item('elements', chemin, () => importerElement(db, acteur, universId, g.id, q, r, e, ficheId));
       if (refusTotal > 0) throw new Annulation();
@@ -597,9 +698,9 @@ export function appliquerAtlas(db: Db, acteur: Acteur, universId: number, galaxi
     const refusees = Object.fromEntries(NATURES_ATLAS.map((n) => [n, natures[n].refusees]));
     const rien = vide();
     for (const n of NATURES_ATLAS) rien[n].refusees = refusees[n]!;
-    return { appliquee: false, natures: rien, refus, refusTotal };
+    return { appliquee: false, natures: rien, refus, refusTotal, ...nonRendu };
   }
   // The document's recalculation proposal, once for the request (T-7, AD-atlas-3).
   if (modifie) apresEcriture(db, acteur.compteId, universId);
-  return { appliquee: true, natures, refus, refusTotal };
+  return { appliquee: true, natures, refus, refusTotal, ...nonRendu };
 }

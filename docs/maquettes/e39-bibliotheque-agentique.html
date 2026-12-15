@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- E-39 Bibliothèque agentique : docs/ecrans.md « Screen details for kanevas-agentique » ; B-141 à B-148, P-37, P-39. Lecture seule : aucun bouton d'écriture (B-144). Couleurs = tokens de docs/charte.md, clair et sombre (?theme=light|dark, sinon le système). Le document prime. -->
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kanevas — Bibliothèque agentique</title>
+<script>var t=new URLSearchParams(location.search).get('theme');if(t)document.documentElement.setAttribute('data-theme',t)</script>
+<style>
+:root{color-scheme:light dark;--fond:#121317;--fond-lateral:#0e0f12;--surface:#191a1f;--surface-2:#202128;--surface-3:#2a2b33;--bord:rgba(255,255,255,.08);--bord-fort:rgba(255,255,255,.14);--texte:#ebecf0;--texte-2:#a6a7b0;--texte-3:#8b8c97;--accent:#8b9bf0;--accent-texte:#9aa6f5;--accent-fond:rgba(154,166,245,.16);--mj:#f2a33c;--mj-fond:rgba(242,163,60,.14);--mj-bord:rgba(242,163,60,.42);--table:#3fc79a;--table-fond:rgba(63,199,154,.14);--danger:#ec7b6f;--danger-fond:rgba(236,123,111,.14);--serif:ui-serif,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--fond:#fcfcfd;--fond-lateral:#f4f5f7;--surface:#fff;--surface-2:#f1f2f5;--surface-3:#e8e9ee;--bord:rgba(22,26,44,.09);--bord-fort:rgba(22,26,44,.16);--texte:#1a1b22;--texte-2:#4a4c58;--texte-3:#646674;--accent:#3a4cc0;--accent-texte:#3a4cc0;--accent-fond:rgba(58,76,192,.10);--mj:#8a5300;--mj-fond:rgba(214,140,30,.14);--mj-bord:rgba(176,108,10,.45);--table:#08694a;--table-fond:rgba(8,105,74,.12);--danger:#b4352b;--danger-fond:rgba(180,53,43,.10)}}
+:root[data-theme=light]{color-scheme:light;--fond:#fcfcfd;--fond-lateral:#f4f5f7;--surface:#fff;--surface-2:#f1f2f5;--surface-3:#e8e9ee;--bord:rgba(22,26,44,.09);--bord-fort:rgba(22,26,44,.16);--texte:#1a1b22;--texte-2:#4a4c58;--texte-3:#646674;--accent:#3a4cc0;--accent-texte:#3a4cc0;--accent-fond:rgba(58,76,192,.10);--mj:#8a5300;--mj-fond:rgba(214,140,30,.14);--mj-bord:rgba(176,108,10,.45);--table:#08694a;--table-fond:rgba(8,105,74,.12);--danger:#b4352b;--danger-fond:rgba(180,53,43,.10)}
+*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--texte);font-family:var(--sans);font-size:14px}a{color:inherit;text-decoration:none}
+.frame{display:flex;min-height:100vh}
+aside{width:236px;flex:none;background:var(--fond-lateral);border-right:1px solid var(--bord);display:flex;flex-direction:column;padding:16px 12px}
+.brand{padding:6px 8px 14px;font-family:var(--serif);font-size:17px}
+nav{display:flex;flex-direction:column;gap:1px}.it{display:block;padding:7px 10px;border-radius:8px;color:var(--texte-2);font-size:13px}.it.sub{padding-left:22px}.it.on{background:var(--accent-fond);color:var(--accent-texte)}
+.sp{flex:1}.me{padding:10px 8px 0;border-top:1px solid var(--bord);font-size:12.5px;color:var(--texte-2)}
+.col{flex:1;min-width:0}header{height:54px;display:flex;align-items:center;padding:0 24px;border-bottom:1px solid var(--bord);font-size:12.5px;color:var(--texte-3)}header b{color:var(--texte);font-weight:500;margin-left:4px}
+main{padding:24px 28px;max-width:1180px}h1{font-family:var(--serif);font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--texte-3);margin:0 0 10px;font-weight:600}
+.sub{color:var(--texte-3);font-size:12.5px;margin:0 0 18px;max-width:70ch}
+.panel{background:var(--surface);border:1px solid var(--bord);border-radius:12px;padding:14px 16px;margin-bottom:14px;overflow-x:auto}
+.g2{display:grid;gap:14px;align-items:start}.g2.main{grid-template-columns:1.7fr 1fr}.g2.eq{grid-template-columns:1fr 1fr}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.mode{display:inline-flex;border:1px solid var(--bord-fort);border-radius:999px;overflow:hidden;font-size:11.5px}.mode span{padding:5px 13px;color:var(--texte-3)}.mode .on{background:var(--accent-fond);color:var(--accent-texte)}
+.badge{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--bord-fort);color:var(--texte-2);display:inline-block;white-space:nowrap}.badge.v{background:var(--accent-fond);color:var(--accent-texte);border-color:transparent}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--texte-3);padding:6px 8px;font-weight:600;white-space:nowrap}td{padding:9px 8px;border-top:1px solid var(--bord);vertical-align:top}
+tr.sel td{background:var(--accent-fond)}.dim{color:var(--texte-3)}
+.chip{display:inline-flex;flex-wrap:wrap;gap:6px;max-width:100%;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--bord-fort);background:var(--surface-2);margin:0 6px 4px 0}.chip b{color:var(--accent-texte);font-weight:600}
+.chip em{font-style:normal;font-size:11px;color:var(--table)}.chip em.mj{color:var(--mj)}
+.chip.mjc{border-color:var(--mj-bord);background:var(--mj-fond)}
+.fl{font-size:11.5px;color:var(--texte-2);margin:12px 0 4px;display:block}
+.txt{padding:10px;border-radius:8px;border:1px solid var(--bord-fort);background:var(--surface-2);line-height:1.5;font-size:13px}
+.note{font-size:12px;color:var(--texte-3);margin-top:8px}
+.empty{padding:22px;text-align:center;color:var(--texte-3);border:1px dashed var(--bord-fort);border-radius:12px}
+.alert{font-size:12px;padding:8px 12px;border-radius:8px;border:1px solid var(--danger);background:var(--danger-fond);color:var(--danger);margin:8px 0}
+.btn{display:inline-block;font-size:12px;padding:6px 12px;border-radius:8px;border:1px solid var(--bord-fort);background:var(--surface-3);color:var(--texte)}
+@media(max-width:760px){table:has(th) tr:first-child{display:none}.main table,.main tbody,.main tr,.main td{display:block}.main tr{padding:10px 0;border-top:1px solid var(--bord)}.main td{border:0;padding:2px 8px;display:flex;gap:8px}.main td::before{content:attr(data-l);flex:0 0 76px;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--texte-3);padding-top:2px}.main tr.sel{background:var(--accent-fond)}.main tr.sel td{background:none}.main td>.chip{margin-bottom:4px}.frame{flex-direction:column}aside{width:auto;border-right:0;border-bottom:1px solid var(--bord)}main{padding:18px 14px}.g2.main,.g2.eq{grid-template-columns:1fr}}
+</style></head><body><div class="frame"><aside><div class="brand">Kanevas</div><nav><a class="it" href="e01-accueil.html">Mes univers</a><a class="it on" href="e05-administration.html">Administration</a><a class="it sub on" href="#">Bibliothèque agentique</a></nav><div class="sp"></div><div class="me">antor<br>Thème : Système ▾ · Se déconnecter</div></aside><div class="col"><header>Instance / Administration / <b>Bibliothèque agentique</b></header><main><h1>Bibliothèque agentique</h1><p class="sub">Les instructions, skills et agents dont l'assistant se sert, et où ils sont actifs. L'ajout, la modification et l'import se font par l'API ou le MCP.</p>
+<div class="row"><span class="mode"><span class="on">Toutes sortes</span><span>Instruction</span><span>Skill</span><span>Agent</span></span><span class="mode"><span class="on">Toute origine</span><span>Livré</span><span>Ajouté</span></span></div>
+<div class="g2 main"><div class="panel"><table><tr><th>Nom</th><th>Sorte</th><th>Origine</th><th>Portée</th><th>Actif dans</th></tr>
+<tr><td data-l="Nom">Instruction de base</td><td data-l="Sorte">Instruction</td><td data-l="Origine"><span class="badge v">Livré</span></td><td data-l="Portée">Globale</td><td data-l="Actif dans">Partout</td></tr>
+<tr><td data-l="Nom">Trajet dans la galaxie</td><td data-l="Sorte">Skill</td><td data-l="Origine"><span class="badge v">Livré</span></td><td data-l="Portée">Non globale</td><td data-l="Actif dans">Là où l'outil « Galaxie » est activé</td></tr>
+<tr class="sel"><td data-l="Nom">Préparation de séance</td><td data-l="Sorte">Skill</td><td data-l="Origine"><span class="badge">Ajouté</span></td><td data-l="Portée">Non globale</td><td data-l="Actif dans"><span class="chip">Lame d'Ébène <em>pour tous</em></span><span class="chip mjc">Les Landes grises <em class="mj">MJ uniquement</em></span></td></tr>
+<tr><td data-l="Nom">Chef de faction</td><td data-l="Sorte">Agent</td><td data-l="Origine"><span class="badge">Ajouté</span></td><td data-l="Portée">Non globale</td><td data-l="Actif dans"><span class="chip">Stars Without Number · 3 univers <em>pour tous</em></span></td></tr>
+<tr><td data-l="Nom">Vérification du lore</td><td data-l="Sorte">Skill</td><td data-l="Origine"><span class="badge">Ajouté</span></td><td data-l="Portée">Non globale</td><td data-l="Actif dans" class="dim">Nulle part</td></tr>
+<tr><td data-l="Nom">Style des comptes-rendus</td><td data-l="Sorte">Instruction</td><td data-l="Origine"><span class="badge">Ajouté</span></td><td data-l="Portée">Globale</td><td data-l="Actif dans">Partout</td></tr></table>
+<p class="note">6 éléments · 2 livrés · 4 ajoutés.</p></div>
+<div class="panel"><h2>Préparation de séance</h2><p><span class="badge">Skill</span> <span class="badge">Ajouté</span> <span class="badge">Non globale</span></p>
+<span class="fl">Ce qu'il fait</span><p style="margin:0">Prépare la séance du samedi : relit le dernier compte-rendu, liste les fils ouverts et propose un déroulé.</p>
+<span class="fl">Texte</span><div class="txt">1. Relire le dernier compte-rendu de l'aventure.<br>2. Lister les fils ouverts et les PNJ à l'écran.<br>3. Proposer un déroulé en trois scènes, sans rien écrire sans accord.</div>
+<span class="fl">Actif dans</span><div><span class="chip">Lame d'Ébène <em>pour tous</em></span><span class="chip mjc">Les Landes grises <em class="mj">MJ uniquement</em></span></div>
+<p class="note">Créé le 28 novembre 2026 · modifié le 28 novembre 2026.</p></div></div>
+<div class="g2 eq"><div class="panel"><h2>État — aucun élément ajouté</h2><div class="empty">Aucun élément ajouté.</div></div>
+<div class="panel"><h2>État — erreur</h2><div class="alert">Impossible de charger la bibliothèque.</div><span class="btn">Réessayer</span></div>
+<div class="panel"><h2>État — filtre sans résultat</h2><div class="empty">Aucun élément ne correspond.</div></div>
+<div class="panel"><h2>État alternatif — Léa (joueuse) : adresse forcée</h2><p>Page introuvable.</p><a class="btn" href="e01-accueil.html">Mes univers</a></div></div>
+</main></div></div></body></html>

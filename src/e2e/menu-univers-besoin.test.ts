@@ -243,6 +243,7 @@ test('E-42 : les univers qui ne se chargent pas : « Impossible de charger vos u
   etat.casse = false;
   await menu.getByRole('button', { name: 'Réessayer' }).click();
   await menu.getByText('Impossible de charger vos univers.').waitFor({ state: 'detached' });
+  await menu.locator('.rangees-univers').getByText('Lame d’Ébène', { exact: true }).waitFor({ state: 'attached' });
   assert.ok((await lignes(menu)).includes('Lame d’Ébène'), 'après « Réessayer », l’univers est listé');
   await p.screenshot({ path: join(CAPTURES, 'menu-univers-ok-apres-reessai.png') });
   await ctx.close();

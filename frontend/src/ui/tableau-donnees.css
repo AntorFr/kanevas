@@ -1,0 +1,19 @@
+.tableau-donnees { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); }
+.tableau-donnees th { text-align: left; font-size: var(--t-12); font-weight: 600; color: var(--texte-3); padding: var(--e-2) var(--e-3); border-bottom: 1px solid var(--bord); }
+.tableau-donnees td { font-size: var(--t-13); color: var(--texte); padding: var(--e-2) var(--e-3); border-bottom: 1px solid var(--bord); min-height: 40px; vertical-align: middle; max-width: 22rem; }
+.tableau-donnees tbody tr:last-child td { border-bottom: 0; }
+.tableau-donnees tbody tr { height: 40px; }
+.tableau-donnees tbody tr:hover { background: var(--surface-2); }
+.tableau-donnees tbody tr.choisie { background: var(--accent-fond); }
+.tableau-donnees tbody tr.choisie td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+.tableau-nom { display: block; max-width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.tableau-nom-texte { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tableau-choisie { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 760px) {
+  .tableau-donnees, .tableau-donnees tbody, .tableau-donnees tr, .tableau-donnees td { display: block; max-width: none; }
+  .tableau-donnees thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tableau-donnees tbody tr { height: auto; border-bottom: 1px solid var(--bord); padding: var(--e-2) 0; }
+  .tableau-donnees tbody tr:last-child { border-bottom: 0; }
+  .tableau-donnees td { border: 0; padding: var(--e-1) var(--e-3); }
+  .tableau-donnees td::before { content: attr(data-l); display: block; font-size: var(--t-12); font-weight: 600; color: var(--texte-3); }
+}

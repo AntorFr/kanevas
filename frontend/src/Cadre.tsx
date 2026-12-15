@@ -106,7 +106,6 @@ function CadreDocuments({ refUnivers, role }: { refUnivers: number | string; rol
         <main className="principal">
           <Outlet />
         </main>
-        <BarreLecteur />
       </div>
       <div id="pied-cadre" />
     </div>
@@ -164,6 +163,8 @@ export function Cadre() {
     <div className={`cadre${bouchon ? ' avec-bouchon' : ''}`}>
       {bouchon && <Bandeau sorte="bouchon">Mode bouchon — les comptes sont fictifs. Ne jamais l’ouvrir en production.</Bandeau>}
       {dedans ? <CadreDocuments refUnivers={lu ? (lu.cle ?? lu.id) : ref!} role={lu?.role} /> : <CadreHorsUnivers />}
+      {/* Mounted once, whatever the frame: the bar spans the window's foot and survives a move between frames (AD-sons-5). */}
+      <BarreLecteur />
     </div>
   );
 }

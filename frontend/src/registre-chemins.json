@@ -1,6 +1,7 @@
 [
   "/",
   "/administration/*",
+  "/administration/bibliotheque",
   "/compte/jetons",
   "/demo-composants",
   "/sons",
@@ -31,6 +32,7 @@
   "/univers/:id/outils/:module/:outil",
   "/univers/:id/outils/:module/:outil/:cible",
   "/univers/:id/outils/:module/:outil/:cible/interieur/:q/:r",
+  "/univers/:id/outils/:module/:outil/:cible/interieur/:q/:r/astre/:astre",
   "/univers/:id/outils/:module/:outil/:cible/reglages",
   "/univers/:id/outils/battlemap/assets",
   "/univers/:id/outils/battlemap/cartes/:cid/affichage",

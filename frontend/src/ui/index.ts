@@ -3,6 +3,7 @@ import './ui.css';
 import './jetons.css';
 import './champ-pastilles.css';
 import './historique.css';
+import './tableau-donnees.css';
 
 export * from './composants';
 export * from './etats';
@@ -40,6 +41,9 @@ export * from './ligne-jeton';
 export * from './valeur-copiable';
 export * from './ligne-historique';
 export * from './comparaison';
+export * from './apercu-etoile';
+export * from './commandes-carte';
+export * from './tableau-donnees';
 export * from './ligne-son';
 export * from './ligne-choix';
 export * from './champ-compte';
