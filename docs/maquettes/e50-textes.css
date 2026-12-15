@@ -15,3 +15,4 @@
 .versions li{padding:6px 10px;border-radius:var(--rayon-item)}.versions li.sel{background:var(--surface-2)}
 .bascule{display:inline-flex;border:1px solid var(--bord);border-radius:var(--rayon-champ);overflow:hidden;font-size:var(--t-13)}.bascule span{padding:6px 10px}.bascule .on{background:var(--surface-2);color:var(--texte)}
 .alerte.danger{border-left:3px solid var(--danger)}
+.bt.dis{opacity:.45;cursor:not-allowed}

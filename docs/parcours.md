@@ -2149,6 +2149,7 @@ Identifiers: `B-197`–`B-216`, `P-58`–`P-63`, `E-47`–`E-50` follow the high
 1. After turn 5, Antor finds the leaders too cautious. In the room's menu « Chefs et conseillers » (E-50) he opens « Chef de faction »: the effective text (« version livrée » today) beside the delivered one. He edits it (« Un chef qui a l'avantage attaque. »), saves: version 1 of the universe. — E-50.
 2. At turn 6, the leaders' runs use version 1 (each proposal says « chef v1 »). — E-47.
 3. Unhappy, he opens E-50 again, « Revenir à la version livrée »: version 2 = the delivered text; the versions stay listed, each with its date and author, readable. — E-50.
+3b. *(Moment fort: the leaders now attack when they have the upper hand — Antor's own words, version 1, in their runs.)* The same holds for « Renseignement » (the analysis's next run reads its version) and « Tour de faction » (added to every leader's text): each row of E-50 opens the same way.
 4. The same through the API (`GET|PUT /elements/:cle`, `POST /elements/:cle/retour`), for a script kept in Éneria's repository. Another universe's GM sees the delivered texts: versions are per universe.
 - **Failure paths.** Two GMs editing at once: the second save is refused « Ce texte a été modifié entre-temps. » with the newer one shown. An empty text: refused (« Le texte ne peut pas être vide. ») — the way back is « Revenir à la version livrée ». The assistant and the agentic library (E-5 « Bibliothèque ») never list these texts.
 
