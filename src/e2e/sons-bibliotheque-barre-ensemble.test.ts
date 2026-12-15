@@ -121,9 +121,12 @@ test('E-34 : la barre du lecteur tient le pied de la fenêtre, avec et sans arbr
     assert.ok(Math.abs(b.x) <= 1 && Math.abs(b.width - f.width) <= 1, `${etiquette} : largeur de la fenêtre (${b.width} pour ${f.width})`);
     assert.ok(Math.abs(b.y + b.height - f.height) <= 1, `${etiquette} : bas de la fenêtre (${b.y + b.height} pour ${f.height})`);
   };
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await allerListe(page, 'lieu');
+  const liste = new URL(page.url()).pathname + new URL(page.url()).search; // a page with a tree, reached in-app at any width
   for (const [largeur, hauteur] of [[1280, 800], [390, 800]]) {
     await page.setViewportSize({ width: largeur, height: hauteur });
-    await allerListe(page, 'lieu');
+    await aller(liste);
     await arreter.waitFor();
     await auPied(`${largeur} px, avec arbre`);
     await page.screenshot({ path: `/tmp/e34-pied-arbre-${largeur}.png` });
@@ -134,7 +137,7 @@ test('E-34 : la barre du lecteur tient le pied de la fenêtre, avec et sans arbr
     await page.screenshot({ path: `/tmp/e34-pied-sans-arbre-${largeur}.png` });
   }
   await page.setViewportSize({ width: 1280, height: 800 });
-  await allerListe(page, 'lieu');
+  await aller(liste);
   await arreter.click({ timeout: 5000 });
   await arreter.waitFor({ state: 'detached' });
 
