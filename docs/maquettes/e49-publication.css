@@ -1,0 +1,14 @@
+/* kanevas-factions-publication — tokens existants seulement */
+.publication{display:flex;flex-direction:column;gap:var(--e-3)}
+.pub{border-left:3px solid var(--bord-fort);padding-left:10px}
+.pub h3{font-size:var(--t-14);margin:0 0 4px;display:flex;gap:6px;align-items:center}
+.alerte{display:flex;gap:6px;align-items:flex-start;padding:8px 10px;border-radius:var(--rayon-champ);font-size:var(--t-13)}
+.alerte.info{background:var(--surface-2);border:1px solid var(--bord)}
+.alerte.dgr{background:var(--danger-fond);color:var(--danger)}
+.panneau-extrait.large{width:min(640px,92vw)}
+.cf-ex{display:flex;flex-direction:column;gap:6px}
+.inter{display:flex;gap:8px;align-items:center;min-height:32px}
+.sw{width:32px;height:18px;border-radius:var(--rayon-pastille);border:1px solid var(--bord-fort);background:var(--surface-3);position:relative}
+.sw.on{background:var(--accent)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--surface)}
+.sw.on::after{left:16px}

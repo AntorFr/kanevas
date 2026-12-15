@@ -1166,3 +1166,10 @@ One migration per slice that needs one, the next number at its merge (AD-51); th
 - **Migration** (next number at the slice's merge, AD-51; AD-factions-textes-1): `swn_factions_elements` as modelled above — `univers_id` ON DELETE CASCADE, `cle` CHECK, `numero` ≥ 1 and unique per `(univers_id, cle)`, `contenu` NULL or 1..50 000, `cree_par` → `comptes(id)` ON DELETE SET NULL; an index `(univers_id, cle, numero DESC)` is the unique one.
 - **Rows**: a GM's version (`contenu` the text as typed), a return to the delivered text (`contenu` NULL); `numero` = the latest + 1, in the transaction that checks the version (`element_modifie`). Only `elements.ts` writes them; never updated.
 - **Reads**: the effective text = the latest row's `contenu`, else the delivered file (`src/outils/swn/factions/elements/<cle>.md`); a run's `versions` keep the number it used (0 = delivered, no row).
+
+
+### `kanevas-factions-publication` — what publishing writes (slice detail, 2026-12-15)
+
+- **No migration.** The columns exist: `swn_factions_tours.publie_le` (set once, by `POST /tours/:t/publication`, with `version` + 1), `swn_factions_parties.publication_active`, `swn_factions_factions.publication_active` (written by the two switch routes through `ecriture.ts`).
+- **The chronicle section** (`sections`, written only through `chronique.ts` → `poserSectionGeree` / `changerAudience`, AD-factions-publication-2): one per linked faction with at least one published public text; `gere_par = 'swn/factions/chronique'`, title « Chronique des factions », `joueurs_lisent` = the faction is public (game on, faction on, not `cachee` in the latest published end state), never `joueurs_ecrivent`; `source_version` as AD-factions-publication-1. « Délier » sets `gere_par = NULL` on it through `libererSections(…, [id])` (AD-factions-publication-3); the text stays.
+- **Reads for players**: the chronicle through the sheet's own reading (B-57: a section players read makes its sheet visible to them); the layer's public level from the latest published turn's `etat_fin` (AD-factions-publication-5). Nothing else of the aid.
