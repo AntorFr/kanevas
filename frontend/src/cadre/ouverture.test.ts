@@ -28,7 +28,7 @@ const tout = (o: Partial<Entrees> = {}) => ouv.lignesOuverture(menuDe(o)).flatMa
 test('MJ : Outils puis Fonctions, avec Mes jetons d’API et Mes univers, sans recherche ni thème ni déconnexion', () => {
   assert.deepEqual(groupes(), [
     ['Outils', ['Base de connaissance', 'Cartes', 'Galaxie', 'Autre du système']],
-    ['Fonctions', ['Médiathèque', "Bibliothèque d'images", 'Membres', 'Paramètres', 'Accès par API', 'Historique', 'Systèmes de jeu', 'Mes jetons d’API', 'Mes univers']],
+    ['Fonctions', ['Médiathèque', "Bibliothèque d'images", 'Sons', 'Membres', 'Paramètres', 'Accès par API', 'Historique', 'Systèmes de jeu', 'Mes jetons d’API', 'Mes univers']],
   ]);
   const noms = tout().map((l) => l.libelle.toLowerCase());
   for (const interdit of ['rechercher', 'thème', 'se déconnecter', 'changer d’univers']) assert.ok(!noms.some((n) => n.includes(interdit)), interdit);
