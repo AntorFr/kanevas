@@ -1,0 +1,17 @@
+/* kanevas-factions-dessin — classes propres à la maquette ; le code prend DessinAction et les composants de la charte */
+.dessin .dfl{stroke:var(--f);stroke-width:2.5;fill:none}
+.dessin .prop{stroke-dasharray:6 4}
+.dessin .dring{fill:none;stroke:var(--f);stroke-width:2.5}
+.dessin .dat{fill:#0b0b10;stroke:var(--f);stroke-width:1.5}
+.dessin .dgh{fill:none;stroke:var(--f);stroke-width:1.5;stroke-dasharray:4 3}
+.dessin .dini{fill:var(--f);font:600 10px Inter,sans-serif;text-anchor:middle}
+.dessin .fane{opacity:.35}
+.dessin .dcand{fill:none;stroke:#8a8fa8;stroke-width:1.5;stroke-dasharray:3 3}
+.dessin .dportee{fill:none;stroke:var(--f);stroke-width:1.5;stroke-dasharray:2 5}
+.dessin .ddrap{fill:var(--f);stroke:var(--f);stroke-width:2;fill-opacity:.4}
+.dessin .dlab rect,.dessin .dconsigne rect{fill:#191a1f;stroke:#3a3d4a;stroke-width:1}
+.dessin .dlab text,.dessin .dconsigne text{fill:#e8ecff;font:500 12px Inter,sans-serif}
+svg.attenue .base,svg.attenue rect,svg.attenue text:not(.nom-sys){opacity:.35}
+svg.attenue .dessin rect,svg.attenue .dessin text{opacity:1}
+svg.attenue [style*="#7ea6f2"]{opacity:1}
+.galaxie.tel{position:absolute;inset:0 0 200px 0;width:100%;height:calc(100% - 200px)}
