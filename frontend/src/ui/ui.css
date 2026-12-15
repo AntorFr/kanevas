@@ -378,6 +378,9 @@ a.jeton:hover { box-shadow: inset 0 0 0 1px var(--bord-champ); }
 .panneau-lateral-tete { display: flex; align-items: center; gap: var(--e-2); margin-bottom: var(--e-3); }
 .panneau-lateral-libelle { flex: 1; display: flex; align-items: center; gap: var(--e-2); color: var(--texte-3); font-size: var(--t-13); }
 @media (max-width: 760px) { .panneau-lateral { width: 100%; z-index: 35; } }
+/* In-flow variant: part of the page, not over it. */
+.panneau-lateral.en-ligne { position: static; z-index: auto; width: auto; max-height: 70vh; border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: none; padding: var(--e-4); }
+@media (max-width: 760px) { .panneau-lateral.en-ligne { width: auto; z-index: auto; max-height: none; } }
 
 /* Attachment thumbnail with an editable caption (E-26 reference images): GM-only file, 2 px --mj-bord frame. */
 .vignette-ref { display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; }

@@ -99,3 +99,8 @@ export function poserEstampilleAdmin(db: Db, compteId: number, estAdmin: boolean
   ecrire(db, compteId, () =>
     db.prepare('UPDATE comptes SET admin_vu_le = ? WHERE id = ?').run(estAdmin ? maintenant.toISOString() : null, compteId));
 }
+
+/** Whether the base carries the admin stamp (migration 0063): the stub seed of the administrator token waits for it. */
+export function estampilleAdminPosable(db: Db): boolean {
+  return (db.prepare('PRAGMA table_info(comptes)').all() as { name: string }[]).some((c) => c.name === 'admin_vu_le');
+}
