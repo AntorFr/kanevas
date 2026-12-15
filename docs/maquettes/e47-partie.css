@@ -20,7 +20,8 @@
 .vide-salle p{margin:0;font-size:var(--t-14)}
 
 /* Panneau « État » */
-.chef.etat{padding:0}
+.chef.etat{padding:0;width:320px}
+.rien-fige{margin:0;font-size:var(--t-13);color:var(--texte-3)}
 .chef.etat .pc{overflow:auto;flex:1;padding:var(--e-3) var(--e-4) var(--e-5);display:flex;flex-direction:column;gap:var(--e-3)}
 .sel-tour{display:flex;align-items:center;gap:var(--e-2);font-size:var(--t-13)}
 .sel-tour label{color:var(--texte-3)}
@@ -49,7 +50,7 @@
 .gestes-cf{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--e-1)}
 .gestes-cf .bt{height:30px;padding:0 9px;font-size:var(--t-13)}
 .err{display:flex;gap:6px;align-items:flex-start;margin:0;padding:8px 10px;border-radius:var(--rayon-champ);background:var(--danger-fond);color:var(--danger);font-size:var(--t-13)}
-.alerte{margin:0;font-size:var(--t-13);color:var(--mj)}
+.alerte{margin:0;padding:6px 10px;border-radius:var(--rayon-champ);background:var(--surface-2);font-size:var(--t-13);color:var(--texte-2)}
 
 /* Formulaires */
 .retour-f{display:flex;align-items:center;gap:6px;margin:0;color:var(--accent-texte);font-size:var(--t-13)}
@@ -96,11 +97,10 @@
 .menu-calques b{color:var(--texte)}
 
 /* Téléphone : feuille pleine hauteur */
-.feuille.etat-tel{top:56px;bottom:0;overflow:hidden}
+.feuille.etat-tel{top:auto;height:46%;bottom:0;overflow:hidden}
 .feuille.etat-tel .pc{overflow:auto;padding:var(--e-3);display:flex;flex-direction:column;gap:var(--e-3)}
 @container fr (max-width:759px){
   .puce-tour{top:58px}
   .gestes-cf .bt,.bt{min-height:44px}
-  .dlg{top:auto;bottom:0;transform:translateX(-50%);width:100%;border-radius:16px 16px 0 0}
   .pose{left:12px;right:12px;top:auto;bottom:12px;width:auto}
 }
