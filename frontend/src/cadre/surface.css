@@ -78,3 +78,24 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
 
 /* Universe loading: the skeleton seal (the name reads « … ») */
 .pastille-cadre .sceau.charge { background: var(--squelette); box-shadow: none; }
+
+/* Battle map (E-28, E-29): the tools column, a floating card; the segments at the top centre; the save state in the row */
+.panneau-surface:has(> .colonne-outils.flottante), .panneau-surface:has(> .choix-segmente-groupe) { bottom: auto; width: auto; padding: 0; background: transparent; border: 0; box-shadow: none; overflow: visible; }
+.colonne-outils.flottante { border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); }
+.panneau-surface.haut { left: 50%; transform: translateX(-50%); top: calc(var(--haut) + var(--h-pastille) + var(--bord-ecran)); max-width: calc(100% - 2 * var(--bord-ecran)); padding: 0; display: flex; flex-direction: row; flex-wrap: wrap; gap: var(--e-2); justify-content: center; overflow: visible; background: transparent; border: 0; box-shadow: none; }
+.commandes-outil .etat-sauvegarde { order: -1; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 36px; color: var(--texte-2); }
+.commandes-outil .etat-sauvegarde.alarme { color: var(--danger); }
+.commandes-outil .ecran-joueurs { position: relative; display: inline-flex; }
+.commandes-outil .statut-table { position: absolute; top: 3px; right: 3px; display: inline-flex; pointer-events: none; }
+.commandes-outil .statut-table .jeu-point { width: 9px; height: 9px; box-shadow: 0 0 0 2px var(--surface); }
+.commandes-outil .statut-table.perdue .jeu-point { background: var(--danger); }
+@media (max-width: 759px) {
+  .panneau-surface.haut { order: -1; align-self: center; position: static; transform: none; margin-bottom: var(--e-2); }
+  .panneau-surface.gauche:has(> .colonne-outils.flottante) { order: 2; align-self: center; width: auto; max-height: none; border-radius: var(--rayon-panneau); margin-bottom: var(--e-2); }
+  .colonne-outils.flottante { flex-direction: row; width: auto; border-right: 1px solid var(--bord); }
+}
+.panneau-surface > .onglets-liste { flex: none; }
+@media (max-width: 759px) {
+  .cadre-surface:has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(var(--e-3) + 76px); }
+  .cadre-surface:has(.colonne-outils.flottante):has(.panneau-surface.droite) .canevas-zoom { bottom: calc(46dvh + var(--e-3) + 76px); }
+}

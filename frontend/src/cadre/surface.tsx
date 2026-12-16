@@ -2,7 +2,7 @@ import { Ellipsis as EllipsisIcone, type LucideIcon } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-import { Bouton, Menu, type EntreeMenu } from '../ui';
+import { Bouton, BoutonIcone, Menu, type EntreeMenu } from '../ui';
 import type { RectVue } from './etat-de-vue';
 
 /**
@@ -28,6 +28,8 @@ export interface CommandeSurface {
   impossible?: boolean;
   /** The row's one primary action. */
   primaire?: boolean;
+  /** Icon only in the row (its label is the accessible name and the tooltip): for a tool whose row must stay narrow. */
+  compacte?: boolean;
 }
 
 /** What a screen declares to the frame's « Commandes » menu and row (AD-surfaces-4). */
@@ -98,7 +100,9 @@ const sontCommandes = (x: unknown): x is CommandeSurface[] => Array.isArray(x) &
 export function BoutonsCommandes({ commandes }: { commandes: CommandeSurface[] }) {
   return (
     <>
-      {commandes.map((c) => (
+      {commandes.map((c) => c.compacte && c.icone ? (
+        <BoutonIcone key={c.libelle} etiquette={c.libelle} icone={c.icone} disabled={c.impossible} onClick={c.onChoisir} />
+      ) : (
         <Bouton key={c.libelle} variante={c.primaire ? 'principal' : undefined} icone={c.icone} aria-disabled={c.impossible || undefined} onClick={c.impossible ? undefined : c.onChoisir}>
           {c.libelle}
         </Bouton>
@@ -148,8 +152,8 @@ export function CommandesSurface({ principales, secondaires, children }: { princ
   return surface.noeuds.outil ? createPortal(contenu, surface.noeuds.outil) : null;
 }
 
-/** A panel of the tool, on the left, the right or the bottom of the surface; a floating column, a bottom sheet below 760 px (CSS). */
-export function PanneauSurface({ cote, etiquette, children }: { cote: 'gauche' | 'droite' | 'bas'; etiquette: string; children: ReactNode }) {
+/** A panel of the tool, on the left, the right, the top centre or the bottom centre of the surface; a floating column, a bottom sheet below 760 px (CSS). */
+export function PanneauSurface({ cote, etiquette, children }: { cote: 'gauche' | 'droite' | 'bas' | 'haut'; etiquette: string; children: ReactNode }) {
   const surface = useSurface();
   const contenu = (
     <div className={`panneau-surface ${cote}`} role="group" aria-label={etiquette}>

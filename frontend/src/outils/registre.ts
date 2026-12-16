@@ -4,6 +4,7 @@ import type { ComponentType } from 'react';
 
 import { ErreurApi, lire } from '../api';
 import type { ModeOutil } from '../cadre/modes';
+import { MODES_BATTLEMAP } from './battlemap/modes';
 import type { PropsOutil, PropsSection } from './types';
 
 /**
@@ -69,6 +70,8 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
   'battlemap/cartes': {
     icone: Carte,
     ligne: 'cartes',
+    nature: 'surface',
+    modes: MODES_BATTLEMAP,
     verifier: async (universId, cible, suffixe) => {
       try {
         const carte = await lire<{ peutEcrire: boolean }>(`/api/univers/${universId}/outils/battlemap/cartes/${encodeURIComponent(cible ?? '')}${suffixe}`);
