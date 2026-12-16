@@ -15,6 +15,20 @@ export const rayonOrbite = (orbite: number): number => (orbite < 1 ? 1.5 * U * o
 /** Inverse of `rayonOrbite`: the orbit whose circle has this radius in world pixels. */
 export const orbiteDepuisRayon = (rayon: number): number => (rayon < 1.5 * U ? rayon / (1.5 * U) : rayon / U - 0.5);
 
+/** Radius of an orbit round a companion star: linear, `U` per orbit unit, as the reference map draws it (amended by carte-allure:
+ *  the stretched first orbits of `rayonOrbite` are the main star's only). */
+export const rayonAutourCompagne = (orbite: number): number => U * orbite;
+
+/** Whether a body turns round a companion: a planet or a comet whose `etoile_rang` names a star of the system other than the main one. */
+export const autourDUneCompagne = (a: AstreSysteme, rangs: { has(rang: number): boolean }): boolean =>
+  a.genre !== 'etoile' && a.genre !== 'lune' && a.etoile_rang > 0 && rangs.has(a.etoile_rang);
+
+/** Radius of a body's orbit round its own star (a companion, or the centre). */
+export const rayonAutourEtoile = (a: AstreSysteme, rangs: { has(rang: number): boolean }): number => {
+  const o = Math.max(0, num(a.orbite));
+  return autourDUneCompagne(a, rangs) ? rayonAutourCompagne(o) : rayonOrbite(o);
+};
+
 const arrondi2 = (n: number) => Math.round(n * 100) / 100;
 const ORBITE_MAX = 1000;
 
@@ -22,6 +36,11 @@ const ORBITE_MAX = 1000;
 export function placeDepuisPoint(x: number, y: number): { orbite: number; heure: number } {
   const heure = arrondi2((((Math.atan2(x, -y) * 180) / Math.PI / 30) % 12 + 12) % 12);
   return { orbite: Math.min(ORBITE_MAX, Math.max(0, arrondi2(orbiteDepuisRayon(Math.hypot(x, y))))), heure: heure >= 12 ? 0 : heure };
+}
+
+/** `placeDepuisPoint` round a companion: the same hour, the orbit linear (`rayonAutourCompagne`). */
+export function placeDepuisPointCompagne(x: number, y: number): { orbite: number; heure: number } {
+  return { ...placeDepuisPoint(x, y), orbite: Math.min(ORBITE_MAX, Math.max(0, arrondi2(Math.hypot(x, y) / U))) };
 }
 
 /** One arrow press on a place: the orbit stays within 0 to 1 000, the hour wraps around 12; a moon has no orbit to move. */
@@ -134,6 +153,7 @@ export function disposer(s: InterieurSysteme, plan: Plan): Disposition {
   for (const c of corps) {
     if (c.astre.genre === 'etoile' || c.astre.genre === 'lune') continue;
     const e = centreDe(c.astre.etoile_rang, etoiles);
+    if (autourDUneCompagne(c.astre, etoiles)) [c.x, c.y] = plan(rayonAutourEtoile(c.astre, etoiles), num(c.astre.heure));
     c.x += e.x; c.y += e.y;
   }
   const rang = new Map<string, number>();
@@ -353,11 +373,13 @@ export function queueDeComete(comete: CometeGeo, etoile: Place, longueurAspect: 
 
 /** The whole trajectory of a comet, a conic of eccentricity `EXCENTRICITE_COMETE` with the star at a focus, through the comet's own place.
  *  `rMaxU` is the outermost distance to draw, in orbit units. Distances are `U` per orbit unit, bearings are 12 at the top, clockwise. */
-export function trajectoireDeComete(comete: CometeGeo, etoile: Place, rMaxU: number): { points: [number, number][] } {
+export function trajectoireDeComete(comete: CometeGeo, etoile: Place, rMaxU: number, autourCompagne = false): { points: [number, number][] } {
   const nombre = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
   const e = EXCENTRICITE_COMETE;
-  // the comet's own distance, in orbit units: where the map puts it (`rayonOrbite`, 0.5 U further than `orbite` from orbit 1 on)
-  const orbite = rayonOrbite(Math.max(nombre(comete.orbite) ?? 0, 0)) / U;
+  // the comet's own distance, in orbit units: where the map puts it (`rayonOrbite`, 0.5 U further than `orbite` from orbit 1 on;
+  // round a companion, `orbite` itself)
+  const o = Math.max(nombre(comete.orbite) ?? 0, 0);
+  const orbite = autourCompagne ? rayonAutourCompagne(o) / U : rayonOrbite(o) / U;
   // the aphelion `q (1 + e) / (1 - e)` must reach the comet's own distance, so a too small perihelion is raised to `orbite (1 - e) / (1 + e)`
   const plancher = Math.max(Math.min(PERIHELIE_MIN_U, orbite), (orbite * (1 - e)) / (1 + e));
   const q = Math.min(orbite, Math.max(plancher, nombre(comete.aspect?.perihelie) ?? Math.min(1, orbite)));
@@ -415,7 +437,8 @@ export function queuesComete(x: number, y: number, cote: number, aspect: Record<
  *  companion is on the main star's orbits like a planet); alone, its own orbit radius; a moon's is `PAS_LUNE`; a planet with moons is
  *  capped at `U` so its radius stays under the first moon. */
 export function ecartsOrbites(corps: readonly CorpsPlace[]): Map<string, number> {
-  const rayonDe = (c: CorpsPlace) => (c.genre === 'etoile' ? 0 : rayonOrbite(Math.max(0, num(c.astre.orbite))));
+  const rangs = new Set(corps.filter((c) => c.astre.genre === 'etoile').map((c) => c.astre.etoile_rang));
+  const rayonDe = (c: CorpsPlace) => (c.genre === 'etoile' ? 0 : rayonAutourEtoile(c.astre, rangs));
   const centre = corps.filter((c) => c.astre.genre !== 'lune');
   // the star a body turns round: a companion turns round the main one; a star's own radius is 0 for the bodies of its rank
   const groupeDe = (c: CorpsPlace) => (c.astre.genre === 'etoile' ? 0 : c.astre.etoile_rang);
@@ -451,27 +474,28 @@ export function dimensionsCorps(corps: readonly CorpsPlace[], ajuste: number): M
   return out;
 }
 
-/** An orbit ring, in world units: its centre (a moon's is its planet) and its radius. */
-export interface AnneauOrbite { cle: string; cx: number; cy: number; rayon: number }
+/** An orbit ring, in world units: its centre (a moon's is its planet) and its radius. `sorte`: a planet's or a comet's (`corps`), a
+ *  moon's, a far companion's (round the centre, drawn dashed) or a close companion's (`serree`: it turns with the main star). */
+export interface AnneauOrbite { cle: string; cx: number; cy: number; rayon: number; sorte: 'corps' | 'lune' | 'compagne' | 'serree' }
 
-/** One ring per body that has an orbit: at its own radius around the centre, a moon at `distanceLune(rang)` around its planet. */
+/** One ring per body that has an orbit: at its own radius around the centre; a moon round its planet, through the moon's place
+ *  (`disposer`'s, or the reference's at this view, `placerLunesReference`). */
 export function orbitesAstres(d: Disposition): AnneauOrbite[] {
   const parCle = new Map(d.corps.map((c) => [c.cle, c]));
-  const rang = new Map<string, number>();
   const out: AnneauOrbite[] = [];
   const etoiles = new Map<number, CorpsPlace>();
   for (const c of d.corps) if (c.astre.genre === 'etoile') etoiles.set(c.astre.etoile_rang, c);
   for (const c of d.corps) {
     if (c.astre.genre === 'lune') {
-      const cleMere = c.astre.parent_cle ?? '';
-      const k = rang.get(cleMere) ?? 0;
-      rang.set(cleMere, k + 1);
-      const mere = parCle.get(cleMere);
-      out.push({ cle: c.cle, cx: mere?.x ?? 0, cy: mere?.y ?? 0, rayon: distanceLune(k) });
+      const mere = parCle.get(c.astre.parent_cle ?? '');
+      const [mx, my] = [mere?.x ?? 0, mere?.y ?? 0];
+      out.push({ cle: c.cle, cx: mx, cy: my, rayon: Math.hypot(c.x - mx, c.y - my), sorte: 'lune' });
     } else if (c.genre !== 'etoile') {
       // A companion star is itself an `etoile` astre: its ring stays around the main star, never around itself.
-      const e = c.astre.genre === 'etoile' ? { x: 0, y: 0 } : centreDe(c.astre.etoile_rang, etoiles);
-      out.push({ cle: c.cle, cx: e.x, cy: e.y, rayon: rayonOrbite(Math.max(0, num(c.astre.orbite))) });
+      const compagne = c.astre.genre === 'etoile';
+      const e = compagne ? { x: 0, y: 0 } : centreDe(c.astre.etoile_rang, etoiles);
+      out.push({ cle: c.cle, cx: e.x, cy: e.y, rayon: rayonAutourEtoile(c.astre, etoiles),
+        sorte: !compagne ? 'corps' : c.astre.aspect?.serree === true ? 'serree' : 'compagne' });
     }
   }
   return out;

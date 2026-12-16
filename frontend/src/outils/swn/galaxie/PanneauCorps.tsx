@@ -252,7 +252,7 @@ function FenetreImage({ titre, libelle, flou, hd, onFermer, onReessayer }: {
 }
 
 /** CS-9: the elements put on this body, by name, each a link to its sheet when the reader reads it; no section without any, never a count. */
-/** « Verrouillée · orbite 0,56 · 1,18 h », « Lune · Rocheux · autour de Syrtis I · orbite 1 · 7,35 h », « Étoile jaune · au centre du système ». */
+/** « Verrouillée · orbite 0,7 · 2,5 h », « Lune · Rocheux · autour de Varn I · orbite 1 · 4 h », « Étoile jaune · au centre du système ». */
 function situation(a: AstreSysteme, interieur?: InterieurSysteme): string {
   const parent = a.parent_cle ? interieur?.astres.find((x) => x.cle === a.parent_cle) : undefined;
   const ou = a.genre === 'etoile' && a.etoile_rang === 0 ? 'au centre du système' : placeAstre(a).replace(/^Orbite/, 'orbite').replace(/^Autour de sa planète/, 'autour de sa planète');

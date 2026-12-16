@@ -52,7 +52,7 @@
   --nuit-fond: #04050c; --nuit-boite: rgba(12,15,28,.8); --nuit-bulle: rgba(12,15,28,.95);
   --nuit-nom: #f2efe2; --nuit-fantome: #cdbff0; --nuit-prive: #c9a8ff; --nuit-pirate: #ff5a4f; --nuit-pied: rgba(4,5,12,.87); --nuit-zone: #e7c9f0; --nuit-zone-systeme: #f0e6ff; --nuit-blanc: #fff; --nuit-ombre: #000;
   --nuit-heure: rgba(200,195,230,.75); --nuit-heure-trait: rgba(180,170,220,.5);
-  --nuit-transition: rgba(170,140,255,.45); --nuit-transition-texte: rgba(200,180,255,.85); --nuit-survol: rgba(255,255,255,.10); --nuit-orbite: rgba(150,170,210,.22);
+  --nuit-transition: rgba(170,140,255,.45); --nuit-transition-texte: rgba(200,180,255,.85); --nuit-survol: rgba(255,255,255,.10); --nuit-orbite: rgba(150,170,210,.22); --nuit-orbite-lune: rgba(150,170,210,.16); --nuit-orbite-compagne: rgba(255,200,130,.28); --nuit-orbite-serree: rgba(255,220,150,.25); --nuit-orbite-choisie: rgba(231,195,90,.6); --nuit-trajet-comete: rgba(190,210,240,.22); --nuit-nom-lune: #c8cbe0;
 
   --police-titre: "Fraunces Variable", "Fraunces", "Iowan Old Style", Georgia, serif;
   --police-lecture: "Newsreader Variable", "Newsreader", "Iowan Old Style", Georgia, serif;

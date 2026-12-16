@@ -18,8 +18,9 @@ export type Obstacle =
   /** A comet's tail: from (x, y) along the unit vector (dx, dy) over `longueur`, its half-width going from `r0` to `r1`. */
   | { type: 'queue'; x: number; y: number; dx: number; dy: number; longueur: number; r0: number; r1: number };
 
-/** The view: its size in px and its zoom (1 = the fitted view); moons and zones collapse first when zooming out. */
-export interface VueEtiquettes { largeur: number; hauteur: number; zoom?: number }
+/** The view: its size in px and its zoom (1 = the fitted view); moons and zones collapse first when zooming out. `lunes`, when
+ *  given, decides the moons' names instead of the zoom (the system map: the reference's threshold, amended by carte-allure). */
+export interface VueEtiquettes { largeur: number; hauteur: number; zoom?: number; lunes?: boolean }
 
 export interface Mesure { largeur: number; hauteur: number }
 export type Mesureur = (texte: string) => Mesure;
@@ -101,7 +102,7 @@ export function placerEtiquettes(corps: CorpsEtiquette[], vue: VueEtiquettes, me
     !corps.some((c) => coupeLeDisque(r, c)) && !obstacles.some((o) => toucheObstacle(r, o)) && !placees.some((p) => sechevauchent(r, p));
 
   for (const { c } of ordre) {
-    const replie = (c.genre === 'lune' && zoom < ZOOM_LUNES) || ((c.genre === 'zone' || c.genre === 'element') && zoom < ZOOM_ZONES);
+    const replie = (c.genre === 'lune' && (vue.lunes !== undefined ? !vue.lunes : zoom < ZOOM_LUNES)) || ((c.genre === 'zone' || c.genre === 'element') && zoom < ZOOM_ZONES);
     const plein = coupe(c.nom);
     let trouve: EtiquettePlacee | null = null;
     if (!replie && plein) {

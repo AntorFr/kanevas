@@ -148,6 +148,12 @@
 .cs-etat { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--texte-2); }
 .cs-fond, .cs-traits, .cs-toile { position: absolute; left: 0; top: 0; pointer-events: none; }
 .cs-orbite { fill: none; stroke: var(--nuit-orbite); stroke-width: 1; }
+/* The reference's orbits (carte-allure): a moon's fainter and thinner, a far companion's dashed and warm round the centre, a
+   close companion's dotted, the chosen body's in gold. */
+.cs-orbite.lune { stroke: var(--nuit-orbite-lune); stroke-width: .8; }
+.cs-orbite.compagne { stroke: var(--nuit-orbite-compagne); stroke-dasharray: 8 6; }
+.cs-orbite.serree { stroke: var(--nuit-orbite-serree); stroke-dasharray: 2 4; }
+.cs-orbite.choisie { stroke: var(--nuit-orbite-choisie); }
 .cs-heure line { stroke: var(--nuit-heure-trait); stroke-width: 1.5; }
 .cs-heure text { fill: var(--nuit-heure); font: 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 .cs-transition { fill: none; stroke: var(--nuit-transition); stroke-width: 1.2; stroke-dasharray: 6 6; }
@@ -163,6 +169,7 @@
 .cs-etiquette { position: absolute; white-space: nowrap; pointer-events: none; line-height: 15px; color: var(--nuit-blanc);
   font: 600 13px/15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-shadow: 0 0 5px var(--nuit-ombre); }
 .cs-etiquette.zone { color: var(--nuit-zone-systeme); font-style: italic; }
+.cs-etiquette.petit, .cs-etiquette.element { color: var(--nuit-nom-lune); font-weight: 400; font-size: 11px; }
 .cs-etiquette[data-cle="zone:transition"] { color: var(--nuit-transition-texte); font-weight: 400; font-size: 12px; }
 
 /* E-23, the panel of a body and its picture (no new panel class: `gx-bloc gx-panneau`). The panel sits right of the sky, below it on a phone. */
@@ -223,7 +230,6 @@
 .cs-element.choisi { box-shadow: 0 0 0 3px var(--accent); }
 .cs-element:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .cs-cadenas { position: absolute; right: -5px; bottom: -5px; box-sizing: content-box; padding: 1px; border-radius: 50%; background: var(--ciel); color: var(--texte); }
-.cs-etiquette.element { color: var(--texte); }
 .cs-pastille-element { --c: var(--element-accent); flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%;
   border: 2px solid var(--c); color: var(--c); background: var(--surface-2); }
 .gx-lignes .nom .pastille { margin-left: var(--e-1); }

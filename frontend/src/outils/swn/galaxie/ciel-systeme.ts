@@ -2,7 +2,7 @@
 // dust of a belt and of a cloud, the gas of a cloud. The reference counts in its own pixels (`U_REF` per orbit at its
 // zoom 1); Kanevas's world has `U` per orbit, so the reference zoom of a view is `U · echelle / U_REF`. Pure but for the
 // canvases it fills (`dessiner…`), which take a 2D context.
-import { dimensionsCorps, fraction, rayonOrbite, U, type CorpsPlace, type Plan } from './carte-geometrie';
+import { dimensionsCorps, fraction, rayonOrbite, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
 import { centresNuage, materiauxDe } from './carte-geometrie';
 import { FOND, hash32, rng } from './ciel-galaxie';
 import type { FormationSysteme } from './types';
@@ -31,15 +31,57 @@ export function rayonEcran(taille: number, min: number, echelle: number): number
  * Screen radius and sprite side of each body: stars, planets and moons as the reference sizes them (they grow with the
  * zoom, slower than it); comets, anomalies and the rest keep Kanevas's sizes (`dimensionsCorps`).
  */
-export function dimensionsReference(corps: readonly CorpsPlace[], ajuste: number, echelle: number): Map<string, { rayon: number; cote: number }> {
+export function dimensionsReference(corps: readonly CorpsPlace[], ajuste: number, echelle: number, transition = 0): Map<string, { rayon: number; cote: number }> {
   const out = dimensionsCorps(corps, ajuste);
   for (const c of corps) {
+    if (c.genre === 'comete') {
+      const cote = coteComete(num(c.astre.orbite), transition, echelle);
+      out.set(c.cle, { rayon: (cote * fraction(c.astre)) / 2, cote });
+      continue;
+    }
     const min = c.genre === 'etoile' || c.genre === 'compagne' ? RAYON_MIN_ETOILE : c.genre === 'planete' ? RAYON_MIN_CORPS : c.genre === 'lune' ? RAYON_MIN_LUNE : 0;
     if (min === 0) continue;
     const rayon = rayonEcran(num(c.astre.taille), min, echelle);
     out.set(c.cle, { rayon, cote: (rayon * 2) / fraction(c.astre) });
   }
   return out;
+}
+
+/** A comet's picture as the reference sizes it: `UT · loupe` and never under 64 px, larger near its star (× 1.35 at the centre down to
+ *  × 0.55 from about the transition circle on). `transition` in orbits; without one the factor is 1. */
+export function coteComete(orbite: number, transition: number, echelle: number): number {
+  const f = transition > 0 ? Math.min(1.35, Math.max(0.55, 1.35 - (0.75 * orbite) / transition)) : 1;
+  return Math.max(UT * loupe(zoomReference(echelle)), 64) * f;
+}
+
+// ---- moons ------------------------------------------------------------------------------------------------------
+/** The reference's step between two ranks of moons (`0.12 × UT × 0.8` of its world), in Kanevas's world. */
+export const PAS_LUNE_REF = (0.12 * UT * 0.8 * U) / U_REF;
+/** Moon names show from this reference zoom on, moon orbits from `ZOOM_ORBITES_LUNES` on. */
+export const ZOOM_NOMS_LUNES = 0.7;
+export const ZOOM_ORBITES_LUNES = 0.55;
+
+/**
+ * The moons as the reference places them at this view: from its planet, the planet's drawn radius × 1.45, one step per rank
+ * (its `orbite` when positive, else its rank among the planet's moons, 1 for the first), then its own drawn radius. The drawn
+ * radii are screen ones, so a moon keeps clear of its planet at every zoom; the step is in the world, so the ranks open up as
+ * the zoom goes in. Nothing else moves.
+ */
+export function placerLunesReference(d: Disposition, dims: ReadonlyMap<string, { rayon: number }>, echelle: number, plan: Plan): Disposition {
+  const parCle = new Map(d.corps.map((c) => [c.cle, c]));
+  const rangs = new Map<string, number>();
+  const corps = d.corps.map((c) => {
+    if (c.astre.genre !== 'lune' || !c.astre.parent_cle) return c;
+    const mere = parCle.get(c.astre.parent_cle);
+    if (!mere || !(echelle > 0)) return c;
+    const j = (rangs.get(mere.cle) ?? 0) + 1;
+    rangs.set(mere.cle, j);
+    const rang = num(c.astre.orbite) > 0 ? num(c.astre.orbite) : j;
+    const distance = ((dims.get(mere.cle)?.rayon ?? 0) * 1.45 + (dims.get(c.cle)?.rayon ?? 0)) / echelle + PAS_LUNE_REF * rang;
+    const [dx, dy] = plan(distance, num(c.astre.heure));
+    return { ...c, x: mere.x + dx, y: mere.y + dy };
+  });
+  return { ...d, corps };
 }
 
 // ---- starfield: one 1024 px tile, the classes and shares of the galaxy (M 30 %, K 25 %, G 20 %, F 13 %, A 8 %, B 4 %)

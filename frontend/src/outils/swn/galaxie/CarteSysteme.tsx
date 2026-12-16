@@ -8,9 +8,9 @@ import { LigneEtatCarte } from '../../../ui/ligne-etat-carte';
 import { hauteurPage } from '../../../ui/plein-ecran';
 import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser';
-import { reperesDHeure, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, disposer, ecartsOrbites, formationAuPoint, orbitesAstres, placeApresPas, placeDepuisPoint, COTE_COURONNE_PX, PORTEE_COURONNE, queueDeComete, queuesComete, RAYON_MIN_PX, RAYON_TETE_MIN_PX, rayonOrbite, trajectoireDeComete, U, zoomMaxSysteme, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
+import { reperesDHeure, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, disposer, ecartsOrbites, formationAuPoint, orbitesAstres, placeApresPas, placeDepuisPoint, placeDepuisPointCompagne, autourDUneCompagne, COTE_COURONNE_PX, PORTEE_COURONNE, queueDeComete, queuesComete, RAYON_MIN_PX, RAYON_TETE_MIN_PX, rayonOrbite, trajectoireDeComete, U, zoomMaxSysteme, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
 import { lireJetonsCiel } from './ciel-dessin';
-import { dessinerFondSysteme, dessinerNuageReference, dessinerRocs, dimensionsReference, nuageDe, rochersDeCeinture, type Roc } from './ciel-systeme';
+import { dessinerFondSysteme, dessinerNuageReference, dessinerRocs, dimensionsReference, nuageDe, placerLunesReference, rochersDeCeinture, zoomReference, ZOOM_NOMS_LUNES, ZOOM_ORBITES_LUNES, type Roc } from './ciel-systeme';
 import { typeDeRoute, type FamilleRoute } from './type-route';
 import { COULEUR_ROUTE, hash32, rng } from './ciel-galaxie';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
@@ -99,7 +99,8 @@ const ELEMENTS_ETIQUETES = 8;
 /** The sky's colours for the canvas, read from the tokens (a canvas cannot take a CSS variable). */
 const lireTokens = (el: Element) => {
   const s = getComputedStyle(el);
-  return { accent: s.getPropertyValue('--accent').trim(), trait: s.getPropertyValue('--ciel-trait').trim(), or: s.getPropertyValue('--ciel-or').trim(), ciel: lireJetonsCiel(el) };
+  return { accent: s.getPropertyValue('--accent').trim(), trait: s.getPropertyValue('--ciel-trait').trim(), or: s.getPropertyValue('--ciel-or').trim(), ciel: lireJetonsCiel(el),
+    trajetComete: s.getPropertyValue('--nuit-trajet-comete').trim(), orbiteChoisie: s.getPropertyValue('--nuit-orbite-choisie').trim() };
 };
 
 /** E-23, the canvas (AD-carte-3): the interior as `lireInterieur` answered it, drawn by the core; nothing is filtered here. */
@@ -221,7 +222,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     Object.keys(provisoire).length === 0 ? interieur
       : { ...interieur, astres: interieur.astres.map((a) => (provisoire[a.cle] ? { ...a, ...provisoire[a.cle] } : a)) }
   ), [interieur, provisoire]);
-  const dispo: Disposition | null = useMemo(() => (plan ? disposer(affiche, plan) : null), [plan, affiche]);
+  // The layout of the answer; the moons are placed again for each view below (`placerLunesReference`).
+  const dispoBrut: Disposition | null = useMemo(() => (plan ? disposer(affiche, plan) : null), [plan, affiche]);
   // The scale is that of the answer, so the view does not move under the pointer while a body is dragged.
   const etendue = useMemo(() => (plan ? disposer(interieur, plan).etendue : 1), [plan, interieur]);
 
@@ -248,15 +250,15 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     setReserves((avant) => (JSON.stringify(avant) === JSON.stringify(boites) ? avant : boites));
   }, [taille.w, taille.h, etat, barreBas, saut === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const ajuste = dispo && taille.w > 0 ? Math.max(8, Math.min(taille.w, taille.h) / 2 - (dispo.transition > 0 && dispo.transition >= etendue ? RESERVE_TRANSITION_PX : 0)) / (etendue * 1.12) : 1;
+  const ajuste = dispoBrut && taille.w > 0 ? Math.max(8, Math.min(taille.w, taille.h) / 2 - (dispoBrut.transition > 0 && dispoBrut.transition >= etendue ? RESERVE_TRANSITION_PX : 0)) / (etendue * 1.12) : 1;
   const echelle = ajuste * vue.zoom;
   // The high bound grows with the window: the narrowest gap between two orbits, as fitted, fills it at the most (AD-pleinecran-1). One body: no range.
   const zoomMax = useMemo(() => {
-    if (!dispo || taille.w === 0 || dispo.corps.length < 2) return ZOOM_MIN;
-    const ecarts = [...ecartsOrbites(dispo.corps).values()].filter((e) => e > 0);
+    if (!dispoBrut || taille.w === 0 || dispoBrut.corps.length < 2) return ZOOM_MIN;
+    const ecarts = [...ecartsOrbites(dispoBrut.corps).values()].filter((e) => e > 0);
     if (ecarts.length === 0) return ZOOM_MIN;
     return zoomMaxSysteme(Math.min(...ecarts) * ajuste, taille.w, taille.h);
-  }, [dispo, taille.w, taille.h, ajuste]);
+  }, [dispoBrut, taille.w, taille.h, ajuste]);
   const aVoir = interieur.astres.length > 0 || interieur.formations.length > 0 || (interieur.elements ?? []).length > 0;
 
   // In the page the container takes the window below what precedes it (the header); in full screen the CSS takes over.
@@ -281,9 +283,11 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     etatPrecedent.current = plein.etat;
   }, [plein.etat]);
   // Radius and sprite side in screen pixels: from the fit only, so a body keeps its size at every zoom (AD-echelle-1).
-  const astreSurvole = survolCorps ? dispo?.corps.find((c) => c.cle === survolCorps)?.astre : undefined;
   // Stars, planets and moons sized as the reference map sizes them: they grow with the zoom, slower than it.
-  const dims = useMemo(() => (dispo ? dimensionsReference(dispo.corps, ajuste, echelle) : new Map<string, { rayon: number; cote: number }>()), [dispo, ajuste, echelle]);
+  const dims = useMemo(() => (dispoBrut ? dimensionsReference(dispoBrut.corps, ajuste, echelle, typeof affiche.transition === 'number' ? affiche.transition : 0) : new Map<string, { rayon: number; cote: number }>()), [dispoBrut, ajuste, echelle, affiche.transition]);
+  // The moons where the reference puts them at this view: clear of their planet's drawn edge, their ranks opening as the zoom goes in.
+  const dispo: Disposition | null = useMemo(() => (dispoBrut && plan ? placerLunesReference(dispoBrut, dims, echelle, plan) : dispoBrut), [dispoBrut, dims, echelle, plan]);
+  const astreSurvole = survolCorps ? dispo?.corps.find((c) => c.cle === survolCorps)?.astre : undefined;
   // The rocks of each belt, drawn once per formation (world places).
   const rocsCeintures = useMemo(() => {
     const m = new Map<string, Roc[]>();
@@ -298,7 +302,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   // The light of each body (E-23): the angle toward its star and that star's colour, once the core's class colours are read.
   const [classesLues, setClassesLues] = useState(false);
   useEffect(() => { void chargerClasses().then(() => setClassesLues(true)); }, []);
-  const lumieres = useMemo(() => (dispo && classesLues ? eclairages(dispo.corps) : new Map<string, Eclairage>()), [dispo, classesLues]);
+  // From the answer's layout: a moon moved for the view keeps the light (and the sprite) it had.
+  const lumieres = useMemo(() => (dispoBrut && classesLues ? eclairages(dispoBrut.corps) : new Map<string, Eclairage>()), [dispoBrut, classesLues]);
 
   // Sprites: the blurred version of every body at once, the sharp one once the zoom has settled.
   const sprites = useRef<Sprites | null>(null);
@@ -432,8 +437,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   }, [dispo, ecran, echelle, heures, mesureur, plan, dims, cibles.sorties, reperes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const etiquettes = useMemo(
-    () => (taille.w > 0 ? placerEtiquettes(cibles.liste, { largeur: taille.w, hauteur: taille.h, zoom: vue.zoom }, mesureur, obstacles) : []),
-    [cibles, taille, vue.zoom, mesureur, obstacles],
+    () => (taille.w > 0 ? placerEtiquettes(cibles.liste, { largeur: taille.w, hauteur: taille.h, zoom: vue.zoom, lunes: zoomReference(echelle) > ZOOM_NOMS_LUNES }, mesureur, obstacles) : []),
+    [cibles, taille, vue.zoom, echelle, mesureur, obstacles],
   );
 
   // The canvas: zones, then sprites, then the selection ring.
@@ -476,14 +481,15 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       t.setAttribute('data-nuage', JSON.stringify({ bouffees: nuage.bouffees, asteroides: nuage.asteroides, materiaux: [...nuage.materiaux].sort() }));
       // The trajectories (AD-cometes-2) under the sprites: dashes in the sky's trait colour, the chosen comet's whole and gold, on top.
       const cometes = dispo.corps.filter((c) => c.genre === 'comete');
+      const rangsEtoiles = new Set(dispo.corps.filter((c) => c.astre.genre === 'etoile').map((c) => c.astre.etoile_rang));
       const rMaxExt = Math.max(0, ...dispo.corps.filter((c) => c.astre.genre !== 'lune').map((c) => c.astre.orbite ?? 0)) * 1.25;
       const trajets: { cle: string; couleur: string; epaisseur: number; tirets: boolean }[] = [];
       for (const c of [...cometes.filter((k) => k.cle !== selection), ...cometes.filter((k) => k.cle === selection)]) {
         const choisie = c.cle === selection;
         const { points } = trajectoireDeComete({ x: c.x, y: c.y, orbite: c.astre.orbite ?? undefined, heure: c.astre.heure ?? undefined, aspect: c.astre.aspect },
-          queueDe(c).etoile, Math.max(rMaxExt, c.astre.orbite ?? 0));
-        g.strokeStyle = choisie ? jeton.or : jeton.trait; g.lineWidth = choisie ? 2 : 1;
-        g.setLineDash(choisie ? [] : [4, 4]);
+          queueDe(c).etoile, Math.max(rMaxExt, c.astre.orbite ?? 0), autourDUneCompagne(c.astre, rangsEtoiles));
+        g.strokeStyle = choisie ? jeton.orbiteChoisie : jeton.trajetComete; g.lineWidth = 1;
+        g.setLineDash(choisie ? [] : [3, 5]);
         g.beginPath();
         points.forEach(([wx, wy], i) => { const [px, py] = ecran(wx, wy); if (i === 0) g.moveTo(px, py); else g.lineTo(px, py); });
         g.stroke();
@@ -522,14 +528,18 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
             // The picture ends at its own square: the fade must reach nothing before it, whatever the tail's length.
             const ux = -sens * 0.8, uy = 0.6, hx = -c.decalage[0] * cote, hy = -c.decalage[1] * cote;
             const versBord = Math.min((Math.sign(ux) * cote / 2 - hx) / ux, (Math.sign(uy) * cote / 2 - hy) / uy);
-            const Lm = Math.max(1, Math.min(queue.longueur, versBord * 0.95));
+            // The reference draws a comet's whole picture: its own tail shows to its end, fading there (carte-allure).
+            const Lm = Math.max(1, versBord * 0.95);
             const fondu = o.createLinearGradient(0, 0, queue.dx * Lm, queue.dy * Lm);
             // Eased over the whole length, so the picture's own tail dies out smoothly and never ends in a cut.
             for (const [pos, a] of [[0, 1], [0.15, 0.9], [0.4, 0.55], [0.7, 0.2], [0.9, 0.05], [1, 0]] as const) fondu.addColorStop(pos, `rgba(0,0,0,${a})`);
             o.fillStyle = fondu;
             o.fillRect(-demi, -demi, 2 * demi, 2 * demi);
             g.globalAlpha = enEnvoiRef.current.has(c.cle) ? OPACITE_ENVOI : 1;
+            // Added as light, as the reference draws it: the tail brightens what it crosses, never darkens it.
+            g.globalCompositeOperation = 'lighter';
             g.drawImage(oc, x - demi, y - demi, 2 * demi, 2 * demi);
+            g.globalCompositeOperation = 'source-over';
           }
           g.globalAlpha = enEnvoiRef.current.has(c.cle) ? OPACITE_ENVOI : 1;
           // The tail itself: a filament along the drawn direction, as long as the geometry says, tapering and fading to nothing.
@@ -634,6 +644,9 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       const mere = dispo?.corps.find((c) => c.cle === astre.parent_cle);
       return { orbite: null, heure: placeDepuisPoint(wx - (mere?.x ?? 0), wy - (mere?.y ?? 0)).heure };
     }
+    // A body of a companion turns round its companion, on the linear scale (amended by carte-allure).
+    const etoile = dispo?.corps.find((c) => c.astre.genre === 'etoile' && c.astre.etoile_rang === astre.etoile_rang && c.astre.etoile_rang > 0);
+    if (etoile && astre.genre !== 'etoile') return placeDepuisPointCompagne(wx - etoile.x, wy - etoile.y);
     return placeDepuisPoint(wx, wy);
   };
 
@@ -831,6 +844,9 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   });
 
   const anneaux = dispo ? orbitesAstres(dispo) : [];
+  const kRef = zoomReference(echelle);
+  // Moons and comets are named small and grey, as the reference map names its secondary points.
+  const petits = new Set(dispo?.corps.filter((c) => c.genre === 'lune' || c.genre === 'comete').map((c) => c.cle) ?? []);
   const [ccx, ccy] = ecran(0, 0);
   const enPlein = plein.etat !== 'page';
 
@@ -888,9 +904,10 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
             <canvas ref={fondRef} className="cs-fond" aria-hidden="true"
               width={Math.round(taille.w * dpr)} height={Math.round(taille.h * dpr)} style={{ width: taille.w, height: taille.h }} />
             <svg className="cs-traits" width={taille.w} height={taille.h} aria-hidden="true">
-              {orbites && anneaux.map((o) => {
+              {orbites && anneaux.filter((o) => o.sorte !== 'lune' || kRef > ZOOM_ORBITES_LUNES).map((o) => {
                 const [ox, oy] = ecran(o.cx, o.cy);
-                return <circle key={o.cle} className="cs-orbite" data-cle={o.cle} cx={Math.round(ox)} cy={Math.round(oy)} r={o.rayon * echelle} />;
+                // As the reference: a far companion's orbit dashed and warm, a close one's dotted, a moon's fainter; the chosen body's in gold.
+                return <circle key={o.cle} className={`cs-orbite ${o.sorte}${o.cle === selection ? ' choisie' : ''}`} data-cle={o.cle} cx={Math.round(ox)} cy={Math.round(oy)} r={o.rayon * echelle} />;
               })}
               {dispo.transition > 0 && (() => {
                 // A violet glow just outside the transition circle, fading over half an orbit, and the circle dashed.
@@ -958,7 +975,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
               </button>
             ))}
             {affichage.noms && etiquettes.filter((e) => e.visible && (affichage.routes || !e.cle.startsWith('sortie:'))).map((e) => (
-              <span key={e.cle} className={`cs-etiquette${e.cle.startsWith('zone:') ? ' zone' : e.cle.startsWith('sortie:') ? ' sortie' : e.cle.startsWith('element:') ? ' element' : ''}`}
+              <span key={e.cle} className={`cs-etiquette${e.cle.startsWith('zone:') ? ' zone' : e.cle.startsWith('sortie:') ? ' sortie' : e.cle.startsWith('element:') ? ' element' : petits.has(e.cle) ? ' petit' : ''}`}
                 data-cle={e.cle} style={{ left: Math.round(e.x), top: Math.round(e.y) }}>{e.texte}</span>
             ))}
           </>
