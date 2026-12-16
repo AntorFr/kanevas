@@ -6,7 +6,7 @@ import { Sceau, adresseUnivers } from '../Barre';
 import type { BlocMenu, Ligne } from '../menu';
 import type { ChoixTheme } from '../theme';
 import type { Moi, Role, UniversListe } from '../types';
-import { Avatar, Bouton, BoutonIcone, PastilleRole, Sceau as SceauUi } from '../ui';
+import { Avatar, Bouton, BoutonIcone, PastilleRole } from '../ui';
 import './menu-univers.css';
 
 /** What a load is (the shape of `useCharge`), given by the caller so the panel stays pure of the frame's contexts. */
@@ -262,7 +262,7 @@ export function MenuUnivers(p: PropsMenuUnivers) {
         title={p.nom ? `${p.nom} — menu de l’univers` : undefined}
         onClick={() => setOuvert(!ouvert)}
       >
-        <SceauUi nom={p.nom ?? ''} chargement={chargement} />
+        <Sceau nom={p.nom ?? ''} chargement={chargement} />
         <span className="nom tronque">{p.nom ?? '…'}</span>
         {p.role && <PastilleRole role={p.role} />}
         <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />

@@ -87,8 +87,6 @@ function CadreDocuments({ refUnivers, role }: { refUnivers: number | string; rol
   }, []);
 
   return (
-    <FournisseurOuverture>
-    <Raccourci />
     <div className="cadre-documents" ref={racine}>
       <div className="entete-documents" ref={entete}>
         <BarreHaute outil={declaration?.outil} arbre={avecArbre} arbreOuvert={ouvert} onArbre={() => setTiroir(!tiroir)} boutonArbre={bouton} />
@@ -111,19 +109,15 @@ function CadreDocuments({ refUnivers, role }: { refUnivers: number | string; rol
       </div>
       <div id="pied-cadre" />
     </div>
-    </FournisseurOuverture>
   );
 }
 
 /** The surface frame of a universe (AD-surfaces-2): the whole window, E-44 and the `/` key like the documents frame. */
 function CadreSurfaceUnivers({ outil }: { outil: string | undefined }) {
   return (
-    <FournisseurOuverture>
-      <Raccourci />
-      <CadreSurface outil={outil}>
-        <Outlet />
-      </CadreSurface>
-    </FournisseurOuverture>
+    <CadreSurface outil={outil}>
+      <Outlet />
+    </CadreSurface>
   );
 }
 
@@ -184,7 +178,15 @@ export function Cadre() {
     <div className={`cadre${bouchon ? ' avec-bouchon' : ''}`}>
       {bouchon && <Bandeau sorte="bouchon">Mode bouchon — les comptes sont fictifs. Ne jamais l’ouvrir en production.</Bandeau>}
       <FournisseurRefus signaler={signaler}>
-        {surface ? <CadreSurfaceUnivers outil={declaration?.outil} /> : dedans ? <CadreDocuments refUnivers={lu ? (lu.cle ?? lu.id) : ref!} role={lu?.role} /> : <CadreHorsUnivers />}
+        {dedans ? (
+          // One provider for both frames of a universe: E-44 and the `/` key survive the move of a refusal from the surface to the documents.
+          <FournisseurOuverture>
+            <Raccourci />
+            {surface ? <CadreSurfaceUnivers outil={declaration?.outil} /> : <CadreDocuments refUnivers={lu ? (lu.cle ?? lu.id) : ref!} role={lu?.role} />}
+          </FournisseurOuverture>
+        ) : (
+          <CadreHorsUnivers />
+        )}
       </FournisseurRefus>
       {/* Mounted once, whatever the frame: the bar spans the window's foot and survives a move between frames (AD-sons-5). */}
       <BarreLecteur />
