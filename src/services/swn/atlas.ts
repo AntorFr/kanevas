@@ -13,7 +13,7 @@ import {
   ORBITE_MAX, poserTransition, poserVoile, TAILLE_MAX,
 } from './ecriture-systeme.js';
 import { exigerEcritureGalaxie } from './galaxies.js';
-import { COULEURS_ELEMENT, GENRES_ELEMENT, ICONES_ELEMENT } from './elements-aspect.js';
+import { COULEURS_ELEMENT, GENRES_ELEMENT, ICONES_ELEMENT, materiauxValides } from './elements-aspect.js';
 import { importerElement, type ElementImporte } from './ecriture-elements.js';
 import { HORS_SYNCHRO } from './import-galaxie.js';
 
@@ -200,7 +200,7 @@ function lireElement(l: Lecteur, o: unknown, i: number): ElementAtlas | null {
   const cle = l.cle(o, base);
   let genre = '';
   if (typeof o.genre === 'string' && (GENRES_ELEMENT as readonly string[]).includes(o.genre)) genre = o.genre;
-  else l.refuser(`${base}genre`, 'genre', 'Le genre : vaisseau, ville, station, base ou autre.');
+  else l.refuser(`${base}genre`, 'genre', "Le genre : vaisseau, ville, station, base, autre ou amas (champ d'astéroïdes).");
   let nom = '';
   if (typeof o.nom === 'string' && o.nom.trim() !== '' && o.nom.trim().length <= NOM_MAX) nom = o.nom.trim();
   else l.refuser(`${base}nom`, 'nom', `Le nom : de 1 à ${NOM_MAX} caractères.`);
@@ -211,16 +211,26 @@ function lireElement(l: Lecteur, o: unknown, i: number): ElementAtlas | null {
   }
   const aOrbite = present(o, 'orbite') && o.orbite !== null, aHeure = present(o, 'heure') && o.heure !== null;
   let orbite: number | null = null, heure: number | null = null;
-  if (sur !== null && (aOrbite || aHeure)) l.refuser(`${base}sur`, 'sur', 'Un corps ou une orbite, pas les deux.');
-  else if (aOrbite !== aHeure) l.refuser(`${base}${aOrbite ? 'heure' : 'orbite'}`, aOrbite ? 'heure' : 'orbite', "L'orbite et l'heure vont ensemble.");
-  else if (aOrbite) { orbite = l.orbite(o, base, true); heure = l.heure(o, base, true); }
+  // On a body (carte-allure), `orbite` and `heure` are its rank (above 0, as a moon's) and its bearing round the body.
+  if (aOrbite !== aHeure) l.refuser(`${base}${aOrbite ? 'heure' : 'orbite'}`, aOrbite ? 'heure' : 'orbite', "L'orbite et l'heure vont ensemble.");
+  else if (aOrbite) {
+    orbite = l.orbite(o, base, true); heure = l.heure(o, base, true);
+    if (sur !== null && orbite === 0) l.refuser(`${base}orbite`, 'orbite', "Le rang autour d'un corps : au-dessus de 0.");
+  }
   let aspect: ElementAtlas['aspect'] = null;
   if (present(o, 'aspect') && o.aspect !== null) {
     if (!objet(o.aspect)) l.refuser(`${base}aspect`, 'aspect', "L'aspect : un objet.");
     else {
       aspect = {};
-      l.inconnues(o.aspect, ['icone', 'couleur'], `${base}aspect.`);
-      const { icone, couleur } = o.aspect;
+      l.inconnues(o.aspect, ['icone', 'couleur', 'materiaux'], `${base}aspect.`);
+      const { icone, couleur, materiaux } = o.aspect;
+      if (materiaux !== undefined) {
+        const m = genre === 'amas' ? materiauxValides(materiaux) : null;
+        if (m) aspect.materiaux = m;
+        else l.refuser(`${base}aspect.materiaux`, 'aspect', genre === 'amas'
+          ? 'Les matières : 1 à 16 paires [nom, poids], nom de 1 à 32 caractères, poids de 0 à 100.'
+          : "Des matières : pour un champ d'astéroïdes seulement.");
+      }
       if (icone !== undefined) {
         if (typeof icone === 'string' && (ICONES_ELEMENT as readonly string[]).includes(icone)) aspect.icone = icone;
         else l.refuser(`${base}aspect.icone`, 'aspect', 'Icône inconnue.');

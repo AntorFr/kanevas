@@ -229,6 +229,8 @@
   display: grid; place-items: center; cursor: pointer; background: var(--ciel); color: var(--c); border: 2px solid var(--c);
 }
 .cs-element.reserve { border-style: dashed; }
+.cs-element.amas { background: transparent; border-color: transparent; }
+.cs-element.amas.reserve { border-color: var(--c); }
 .cs-element.choisi { box-shadow: 0 0 0 3px var(--accent); }
 .cs-element:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .cs-cadenas { position: absolute; right: -5px; bottom: -5px; box-sizing: content-box; padding: 1px; border-radius: 50%; background: var(--ciel); color: var(--texte); }

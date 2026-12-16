@@ -97,14 +97,14 @@ test('élément sur un corps inconnu : appliquee false, chemin du champ, compté
   assert.equal(w.dump(), base);
 });
 
-test('refus de lecture : genre, doublon de clé avec un corps, orbite sans heure, corps et orbite ensemble', async () => {
+test('refus de lecture : genre, doublon de clé avec un corps, orbite sans heure, rang nul autour d’un corps', async () => {
   const w = await monde();
   const base = w.dump();
   const r = await w.put(atlas([
     { cle: 'a', genre: 'dragon', nom: 'A' },
     { cle: 'planete-un', genre: 'ville', nom: 'Même clé qu un corps', orbite: 2, heure: 1 },
     { cle: 'c', genre: 'ville', nom: 'C', orbite: 2 },
-    { cle: 'd', genre: 'ville', nom: 'D', sur: 'planete-un', orbite: 2, heure: 1 },
+    { cle: 'd', genre: 'ville', nom: 'D', sur: 'planete-un', orbite: 0, heure: 1 },
   ]));
   assert.equal(r.json().appliquee, false);
   const chemins = r.json().refus.map((x: any) => x.chemin);
@@ -159,4 +159,61 @@ test('déplacement par import : de corps à orbite, puis rejeu inchangé', async
   const e = w.els()[0];
   assert.deepEqual([e.astre_id, e.orbite, e.heure], [null, 5, 2]);
   assert.equal((await w.put(a)).json().natures.elements.inchangees, 1);
+});
+
+// carte-allure: an asteroid field round a body (genre amas, its materials), and a rank and bearing round a body.
+const champ = (o: Record<string, unknown> = {}) => ({
+  cle: 'champ', genre: 'amas', nom: 'Champ', sur: 'planete-un', orbite: 2, heure: 4.5,
+  aspect: { materiaux: [['glace', 3], ['roche', 1]] }, ...o,
+});
+
+test('champ d’astéroïdes autour d’un corps : genre, matériaux, rang et heure gardés, vus autour du corps, rejoué inchangé', async () => {
+  const w = await monde();
+  const r = await w.put(atlas([champ()]));
+  assert.equal(r.json().appliquee, true, r.body);
+  const e = w.els()[0];
+  assert.equal(e.genre, 'amas');
+  assert.deepEqual([e.orbite, e.heure], [2, 4.5]);
+  assert.ok(e.astre_id !== null);
+  assert.deepEqual(JSON.parse(e.aspect).materiaux, [['glace', 3], ['roche', 1]]);
+  const vue = lireInterieur(w.app.db, { compteId: w.id('antor') }, w.E, w.gal, 0, 0);
+  const lu = vue.elements.find((x: any) => x.cle === 'champ')!;
+  const corps = vue.astres.find((a: any) => a.cle === 'planete-un')!;
+  assert.deepEqual([lu.sur, lu.autour, lu.orbite, lu.heure], ['planete-un', { rang: 2, heure: 4.5 }, corps.orbite, corps.heure], 'orbite et heure du corps : l’élément le suit');
+  assert.deepEqual(lu.aspect.materiaux, [['glace', 3], ['roche', 1]]);
+  const base = w.dump();
+  assert.equal((await w.put(atlas([champ()]))).json().natures.elements.inchangees, 1);
+  assert.equal(w.dump(), base);
+});
+
+test('rang changé par import : l’élément tourne autour du même corps ; sans rang, il reste posé sur lui', async () => {
+  const w = await monde();
+  await w.put(atlas([champ()]));
+  const r = await w.put(atlas([champ({ orbite: 3, heure: 9 })]));
+  assert.equal(r.json().natures.elements.mises_a_jour, 1, r.body);
+  assert.deepEqual([w.els()[0].orbite, w.els()[0].heure], [3, 9]);
+  await w.put(atlas([champ({ orbite: undefined, heure: undefined })]));
+  const e = w.els()[0];
+  assert.ok(e.astre_id !== null);
+  assert.deepEqual([e.orbite, e.heure], [null, null]);
+  const lu = lireInterieur(w.app.db, { compteId: w.id('antor') }, w.E, w.gal, 0, 0).elements[0]!;
+  assert.equal(lu.autour, null);
+});
+
+test('matériaux refusés : sur un autre genre, poids nul ou au-delà de 100, nom vide ou trop long, plus de 16 paires', async () => {
+  const w = await monde();
+  const base = w.dump();
+  const dix7 = Array.from({ length: 17 }, (_, i) => [`m${i}`, 1]);
+  const r = await w.put(atlas([
+    champ({ cle: 'a', genre: 'station' }),
+    champ({ cle: 'b', aspect: { materiaux: [['roche', 0]] } }),
+    champ({ cle: 'c', aspect: { materiaux: [['roche', 101]] } }),
+    champ({ cle: 'd', aspect: { materiaux: [['', 1]] } }),
+    champ({ cle: 'e', aspect: { materiaux: [['x'.repeat(33), 1]] } }),
+    champ({ cle: 'f', aspect: { materiaux: dix7 } }),
+  ]));
+  assert.equal(r.json().appliquee, false);
+  const chemins: string[] = r.json().refus.map((x: any) => x.chemin);
+  for (let i = 0; i < 6; i++) assert.ok(chemins.some((c) => c.startsWith(`elements[${i}]`)), `elements[${i}] : ${chemins.join()}`);
+  assert.equal(w.dump(), base);
 });

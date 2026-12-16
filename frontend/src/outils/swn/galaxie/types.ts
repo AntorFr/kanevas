@@ -68,8 +68,11 @@ export interface FormationSysteme { cle: string; forme: 'anneau' | 'nuage'; nom:
   description?: string }
 /** A non-celestial element (B-96). On a body its place is the body's (`sur` is that body's `cle`); `reserve` and `version`: the writing GM only. */
 export interface ElementSysteme {
-  cle: string; genre: 'vaisseau' | 'ville' | 'station' | 'base' | 'autre'; nom: string; sur: string | null; orbite: number | null; heure: number;
-  aspect: { icone: string; couleur: string }; fiche?: FicheLiee | null; description?: string;
+  cle: string; genre: 'vaisseau' | 'ville' | 'station' | 'base' | 'autre' | 'amas'; nom: string; sur: string | null; orbite: number | null; heure: number;
+  /** On a body: its own rank and bearing round it, when it has them (carte-allure); `orbite` / `heure` are then the body's. */
+  autour?: { rang: number; heure: number } | null;
+  /** `materiaux`: the rocks of a field of asteroids (`amas`), `[name, weight]` as a formation's. */
+  aspect: { icone: string; couleur: string; materiaux?: [string, number][] }; fiche?: FicheLiee | null; description?: string;
   reserve?: boolean; version?: number;
 }
 export interface InterieurSysteme {

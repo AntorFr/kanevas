@@ -191,6 +191,16 @@ function matiere(r: () => number, liste: readonly (readonly [string, number])[])
 const rocherTire = (r: () => number, x: number, y: number, s: number, liste: readonly (readonly [string, number])[]): Roc =>
   ({ x, y, s, mat: matiere(r, liste), i: (r() * 16) | 0, flip: r() < 0.5 });
 
+/** The rocks of a field of asteroids (an `amas` element), as the reference draws one round its place (`x`, `y`, screen): 30
+ *  rocks of size `0.8 + u⁴ × 4`, each moved by a gaussian of 12 px divided by `max(k, 0.5)` then scaled by `k` (the
+ *  reference's zoom: the field opens a little as one zooms in), seeded by the element's key. Screen places. */
+export function rochersDAmas(cle: string, x: number, y: number, k: number, materiaux: readonly (readonly [string, number])[]): Roc[] {
+  const r = rng(hash32(cle)), gs = gauss(r), f = k / Math.max(k, 0.5);
+  const liste = materiaux.length > 0 ? materiaux : [['roche', 1] as const];
+  return Array.from({ length: 30 }, () => rocherTire(r, 0, 0, 0.8 + r() ** 4 * 4, liste))
+    .map((o) => ({ ...o, x: x + gs() * 12 * f, y: y + gs() * 12 * f }));
+}
+
 const A12 = Math.PI / 6;
 /**
  * The rocks of a belt, between its two orbits: not a uniform ring — along it the density (clumps, gaps) and the width vary,

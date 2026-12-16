@@ -1,8 +1,9 @@
 // The one writer of the elements of a system (AD-elements-1): the only file allowed to `INSERT INTO`, `UPDATE` or
 // `DELETE FROM` `swn_elements`. It takes the frame of `ecriture-systeme.ts` (`ecrire`: one `BEGIN IMMEDIATE`
 // transaction, the guard, the anchoring of a drawn system, the gesture, `apresEcriture`) and writes nothing of the
-// bodies. An element placed on a body stores no place (`orbite` and `heure` null): it is derived from the body at each
-// read, so the element follows the body and goes with it (the foreign key's CASCADE).
+// bodies. An element placed on a body follows it: its place is derived from the body at each read, and it goes with it
+// (the foreign key's CASCADE). Since carte-allure it may keep `orbite` and `heure` there, both or neither: its rank round
+// the body (as a moon's, above 0) and its bearing round it, which the system map draws.
 import type { Db } from '../../db/db.js';
 import { ErreurService } from '../erreurs.js';
 import type { Acteur } from '../types.js';
@@ -11,7 +12,7 @@ import {
   present, repereDe, systemeInconnu, versionValide, cleNeuve,
   type Contexte, type JetonSysteme, type ResultatEcriture,
 } from './ecriture-systeme.js';
-import { aspectParDefaut, COULEURS_ELEMENT, GENRES_ELEMENT, ICONES_ELEMENT, type AspectElement, type GenreElement } from './elements-aspect.js';
+import { aspectParDefaut, COULEURS_ELEMENT, GENRES_ELEMENT, ICONES_ELEMENT, materiauxValides, type AspectElement, type GenreElement } from './elements-aspect.js';
 import { lireInterieur } from './interieur.js';
 import { HORS_SYNCHRO } from './import-galaxie.js';
 import { aspectLu } from './elements-aspect.js';
@@ -32,7 +33,7 @@ const elementDe = (c: Contexte, cle: unknown): LigneElement => {
 
 function genreValide(v: unknown): GenreElement {
   if (typeof v !== 'string' || !(GENRES_ELEMENT as readonly string[]).includes(v)) {
-    throw invalide('genre', 'Le genre : vaisseau, ville, station, base ou autre.');
+    throw invalide('genre', "Le genre : vaisseau, ville, station, base, autre ou amas (champ d'astéroïdes).");
   }
   return v as GenreElement;
 }
@@ -41,16 +42,21 @@ function nomRequis(v: unknown): string {
   if (n === null) throw invalide('nom', 'Le nom : de 1 à 80 caractères.');
   return n;
 }
-/** `{icone, couleur}` among the server's lists; a missing key takes the default (`base`), the object has no other key. */
-function aspectValide(v: unknown, base: AspectElement): string {
+/** `{icone, couleur}` among the server's lists, and for a field (`amas`) its rocks' `materiaux`; a missing key takes the
+ *  default (`base`), the object has no other key. */
+function aspectValide(v: unknown, base: AspectElement, genre: GenreElement): string {
   if (v === null || typeof v !== 'object' || Array.isArray(v)) throw invalide('aspect', "L'aspect : un objet.");
   const o = v as Record<string, unknown>;
-  for (const k of Object.keys(o)) if (k !== 'icone' && k !== 'couleur') throw invalide('aspect', "L'aspect : une icône et une couleur.");
+  for (const k of Object.keys(o)) if (k !== 'icone' && k !== 'couleur' && k !== 'materiaux') throw invalide('aspect', "L'aspect : une icône et une couleur.");
   const icone = present(o, 'icone') ? o.icone : base.icone;
   const couleur = present(o, 'couleur') ? o.couleur : base.couleur;
   if (typeof icone !== 'string' || !(ICONES_ELEMENT as readonly string[]).includes(icone)) throw invalide('aspect', 'Icône inconnue.');
   if (typeof couleur !== 'string' || !(COULEURS_ELEMENT as readonly string[]).includes(couleur)) throw invalide('aspect', 'Couleur inconnue.');
-  return JSON.stringify({ icone, couleur });
+  if (!present(o, 'materiaux')) return JSON.stringify({ icone, couleur });
+  if (genre !== 'amas') throw invalide('aspect', "Des matières : pour un champ d'astéroïdes seulement.");
+  const materiaux = materiauxValides(o.materiaux);
+  if (!materiaux) throw invalide('aspect', 'Les matières : 1 à 16 paires [nom, poids], nom de 1 à 32 caractères, poids de 0 à 100.');
+  return JSON.stringify({ icone, couleur, materiaux });
 }
 function reserveValide(v: unknown): 0 | 1 {
   if (typeof v !== 'boolean') throw invalide('secret', 'Valeur invalide.');
@@ -67,12 +73,23 @@ function corpsDe(c: Contexte, cle: unknown): number {
 }
 
 const FORMES_PLACE = ['orbite', 'heure', 'plan', 'galactique'];
-/** The place a call asks for: a body (`sur`) or an orbit and an hour; both at once is a refusal. */
+const RANG_MAX = 1000;
+/** The place a call asks for: a body (`sur`), with or without its rank and bearing round it (`orbite` above 0 and `heure`,
+ *  both or neither), or an orbit and an hour round the centre; a body and a point of the plane at once is a refusal. */
 function placeDemandee(c: Contexte, e: Record<string, unknown>):
-  { astreId: number } | { orbite?: number; heure?: number } | null {
+  { astreId: number; rang?: number; heure?: number } | { orbite?: number; heure?: number } | null {
   const surDonne = present(e, 'sur');
-  if (surDonne && FORMES_PLACE.some((k) => present(e, k))) throw invalide('sur', 'Un astre ou une orbite, pas les deux.');
-  if (surDonne) return { astreId: corpsDe(c, e.sur) };
+  if (surDonne && (present(e, 'plan') || present(e, 'galactique'))) throw invalide('sur', 'Un astre ou une orbite, pas les deux.');
+  if (surDonne) {
+    const aRang = present(e, 'orbite') && e.orbite !== null, aHeure = present(e, 'heure') && e.heure !== null;
+    if (aRang !== aHeure) throw invalide(aRang ? 'heure' : 'orbite', "Le rang et l'heure autour de l'astre vont ensemble.", 'orbite_invalide');
+    const astreId = corpsDe(c, e.sur);
+    if (!aRang) return { astreId };
+    const rang = e.orbite, heure = e.heure;
+    if (typeof rang !== 'number' || !Number.isFinite(rang) || rang <= 0 || rang > RANG_MAX) throw invalide('orbite', `Le rang autour de l'astre : au-dessus de 0, jusqu'à ${RANG_MAX}.`, 'orbite_invalide');
+    if (typeof heure !== 'number' || !Number.isFinite(heure) || heure < 0 || heure >= 12) throw invalide('heure', "L'heure : de 0 à moins de 12.", 'orbite_invalide');
+    return { astreId, rang, heure };
+  }
   if (!FORMES_PLACE.some((k) => present(e, k))) return null;
   return lirePlace(e, false, () => repereDe(c));
 }
@@ -107,11 +124,11 @@ export function ajouterElement(db: Db, acteur: Acteur | number, universId: numbe
     const genre = genreValide(e.genre);
     const nom = nomRequis(e.nom);
     const description = present(e, 'description') ? descriptionValide(e.description) : null;
-    const aspect = present(e, 'aspect') ? aspectValide(e.aspect, aspectParDefaut(genre)) : JSON.stringify(aspectParDefaut(genre));
+    const aspect = present(e, 'aspect') ? aspectValide(e.aspect, aspectParDefaut(genre), genre) : JSON.stringify(aspectParDefaut(genre));
     const reserve = present(e, 'secret') ? reserveValide(e.secret) : 0;
     const place = placeDemandee(c, e);
     let astreId: number | null = null, orbite: number | null = null, heure: number | null = null;
-    if (place && 'astreId' in place) astreId = place.astreId;
+    if (place && 'astreId' in place) { astreId = place.astreId; orbite = place.rang ?? null; heure = place.heure ?? null; }
     else { orbite = place?.orbite ?? 1; heure = place?.heure ?? 0; }
     const cle = cleLibre(c, nom, marque.cle);
     c.db.prepare(`INSERT INTO swn_elements (systeme_id, cle, genre, nom, description, astre_id, orbite, heure, aspect, secret)
@@ -136,14 +153,14 @@ export function modifierElement(db: Db, acteur: Acteur | number, universId: numb
     if (genre !== el.genre) poser('genre', genre);
     if (present(e, 'nom')) poser('nom', nomRequis(e.nom));
     if (present(e, 'description')) poser('description', descriptionValide(e.description));
-    if (present(e, 'aspect')) poser('aspect', aspectValide(e.aspect, aspectParDefaut(genre)));
+    if (present(e, 'aspect')) poser('aspect', aspectValide(e.aspect, aspectParDefaut(genre), genre));
     if (sets.length === 0) throw invalide('nom', 'Rien à modifier.');
     c.db.prepare(`UPDATE swn_elements SET ${[...sets, 'version = version + 1'].join(', ')} WHERE id = ?`).run(...vals, el.id);
     return { cle: el.cle };
   }, systemeInconnu);
 }
 
-/** « Déplacer » / « Poser sur un astre »: `sur` (a body) or an orbit and an hour; an element on a body keeps no place of its own. */
+/** « Déplacer » / « Poser sur un astre »: `sur` (a body, with or without its rank and bearing round it) or an orbit and an hour. */
 export function deplacerElement(db: Db, acteur: Acteur | number, universId: number, galaxieId: number, q: number, r: number,
   cle: string, entree: ElementModification & Pick<ElementEntree, 'sur' | 'orbite' | 'heure' | 'plan' | 'galactique'>): ResultatEcriture {
   const e = objet(entree);
@@ -153,7 +170,8 @@ export function deplacerElement(db: Db, acteur: Acteur | number, universId: numb
     const place = placeDemandee(c, e);
     if (!place) throw invalide('orbite', "Un astre ou une orbite et une heure.", 'orbite_invalide');
     if ('astreId' in place) {
-      c.db.prepare('UPDATE swn_elements SET astre_id = ?, orbite = NULL, heure = NULL, version = version + 1 WHERE id = ?').run(place.astreId, el.id);
+      c.db.prepare('UPDATE swn_elements SET astre_id = ?, orbite = ?, heure = ?, version = version + 1 WHERE id = ?')
+        .run(place.astreId, place.rang ?? null, place.heure ?? null, el.id);
     } else {
       const orbite = place.orbite ?? el.orbite, heure = place.heure ?? el.heure;
       // An element on a body gives no half place to complete: both values are required.
@@ -235,9 +253,10 @@ export function elementsDuCorps(db: Db, acteur: Acteur, universId: number, galax
 
 export interface ElementImporte {
   cle: string; genre: string; nom: string; description: string | null;
-  /** `cle` of the body, or `null` (then `orbite` and `heure` are both set, or both null for the writer's default place). */
+  /** `cle` of the body, or `null` (then `orbite` and `heure` are both set, or both null for the writer's default place).
+   *  On a body, `orbite` and `heure` are its rank and bearing round it, both or neither. */
   sur: string | null; orbite: number | null; heure: number | null;
-  aspect: { icone?: string; couleur?: string } | null;
+  aspect: { icone?: string; couleur?: string; materiaux?: [string, number][] } | null;
   /** `undefined`: the file says nothing, the state stays. */
   secret: boolean | undefined;
 }
@@ -252,7 +271,8 @@ export function importerElement(db: Db, acteur: Acteur, universId: number, galax
   if (e.sur !== null && !db.prepare('SELECT 1 FROM swn_astres WHERE systeme_id = ? AND cle = ?').get(systeme.id, e.sur)) {
     return { refus: 'Astre inconnu.', champ: 'sur', code: 'astre_inconnu', chemin: 'sur' };
   }
-  const place = e.sur !== null ? { sur: e.sur } : e.orbite !== null ? { orbite: e.orbite, heure: e.heure } : {};
+  const place = e.sur !== null ? { sur: e.sur, ...(e.orbite !== null ? { orbite: e.orbite, heure: e.heure } : {}) }
+    : e.orbite !== null ? { orbite: e.orbite, heure: e.heure } : {};
   const marquer = () => db.prepare('UPDATE swn_elements SET version_importee = version WHERE systeme_id = ? AND cle = ?').run(systeme.id, e.cle);
   const ligne = db.prepare('SELECT * FROM swn_elements WHERE systeme_id = ? AND cle = ?').get(systeme.id, e.cle) as
     (LigneElement & { secret: number; fiche_id: number | null; version_importee: number | null }) | undefined;
@@ -274,14 +294,18 @@ export function importerElement(db: Db, acteur: Acteur, universId: number, galax
   if (e.description !== null && ligne.description !== e.description) champs.description = e.description;
   if (e.aspect) {
     const actuel = aspectLu(ligne.genre, ligne.aspect);
-    const voulu = { icone: e.aspect.icone ?? actuel.icone, couleur: e.aspect.couleur ?? actuel.couleur };
-    if (voulu.icone !== actuel.icone || voulu.couleur !== actuel.couleur) champs.aspect = voulu;
+    const genreVoulu = (champs.genre as GenreElement | undefined) ?? ligne.genre;
+    const materiaux = genreVoulu === 'amas' ? e.aspect.materiaux ?? actuel.materiaux : undefined;
+    const voulu = { icone: e.aspect.icone ?? actuel.icone, couleur: e.aspect.couleur ?? actuel.couleur, ...(materiaux ? { materiaux } : {}) };
+    if (voulu.icone !== actuel.icone || voulu.couleur !== actuel.couleur
+      || JSON.stringify(voulu.materiaux ?? null) !== JSON.stringify(actuel.materiaux ?? null)) champs.aspect = voulu;
   }
   let deplacer: Record<string, unknown> | null = null;
   if (e.sur !== null) {
     const courant = ligne.astre_id === null ? null
       : (db.prepare('SELECT cle FROM swn_astres WHERE id = ?').get(ligne.astre_id) as { cle: string } | undefined)?.cle ?? null;
-    if (courant !== e.sur) deplacer = place;
+    // The atlas's place is whole: on a body, a rank and a bearing given, changed or dropped move the element.
+    if (courant !== e.sur || ligne.orbite !== e.orbite || ligne.heure !== e.heure) deplacer = place;
   } else if (e.orbite !== null && (ligne.astre_id !== null || ligne.orbite !== e.orbite || ligne.heure !== e.heure)) deplacer = place;
   const etat = ligne as { secret: number };
   const reserver = e.secret !== undefined && (etat.secret === 1) !== e.secret;

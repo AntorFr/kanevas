@@ -59,7 +59,7 @@ export function placeFormation(f: FormationSysteme): string {
 
 export const GENRES_ELEMENT = [
   { valeur: 'vaisseau', libelle: 'Vaisseau' }, { valeur: 'ville', libelle: 'Ville' }, { valeur: 'station', libelle: 'Station' },
-  { valeur: 'base', libelle: 'Base' }, { valeur: 'autre', libelle: 'Autre' },
+  { valeur: 'base', libelle: 'Base' }, { valeur: 'autre', libelle: 'Autre' }, { valeur: 'amas', libelle: "Champ d'astéroïdes" },
 ] as const;
 export const libelleGenreElement = (g: string): string => GENRES_ELEMENT.find((x) => x.valeur === g)?.libelle ?? brut(g);
 export const nomElement = (e: ElementSysteme): string => (e.nom !== '' ? e.nom : 'Élément sans nom');
@@ -68,7 +68,7 @@ export const nomElement = (e: ElementSysteme): string => (e.nom !== '' ? e.nom :
 export function placeElement(e: ElementSysteme, astres: InterieurSysteme['astres']): string {
   if (e.sur !== null) {
     const a = astres.find((x) => x.cle === e.sur);
-    return `Sur ${a ? nomAstre(a) : 'un astre'}`;
+    return `${e.autour ? 'Autour de' : 'Sur'} ${a ? nomAstre(a) : 'un astre'}`;
   }
   return `Orbite ${nombre(e.orbite ?? 0)} · ${nombre(e.heure)} h`;
 }

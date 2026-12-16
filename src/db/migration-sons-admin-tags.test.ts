@@ -35,7 +35,7 @@ test('0064 : base 0063 semée, catégories, valeurs, ids, positions et rattachem
   const s = son(db, 'orage');
   db.prepare('INSERT INTO sons_tags (son_id, valeur_id) VALUES (?, ?)').run(s, (val[0] as { id: number }).id);
 
-  assert.deepEqual(migrate(db), [64, 65, 66]);
+  assert.deepEqual(migrate(db), [64, 65, 66, 67]);
 
   assert.deepEqual(db.prepare('SELECT id, nom, position FROM sons_categories ORDER BY id').all(), cat);
   assert.deepEqual(db.prepare('SELECT id, categorie_id, nom, position FROM sons_valeurs ORDER BY id').all(), val);

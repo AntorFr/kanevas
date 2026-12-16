@@ -10,7 +10,7 @@ import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser';
 import { reperesDHeure, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, disposer, ecartsOrbites, formationAuPoint, orbitesAstres, placeApresPas, placeDepuisPoint, placeDepuisPointCompagne, autourDUneCompagne, COTE_COURONNE_PX, PORTEE_COURONNE, queueDeComete, queuesComete, RAYON_MIN_PX, RAYON_TETE_MIN_PX, rayonOrbite, trajectoireDeComete, U, zoomMaxSysteme, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
 import { lireJetonsCiel } from './ciel-dessin';
-import { dessinerFondSysteme, dessinerNuageReference, dessinerRocs, dimensionsReference, haloEtoile, nuageDe, placerLunesReference, rochersDeCeinture, zoomReference, ZOOM_NOMS_LUNES, ZOOM_ORBITES_LUNES, type Roc } from './ciel-systeme';
+import { dessinerFondSysteme, dessinerNuageReference, dessinerRocs, dimensionsReference, haloEtoile, nuageDe, rochersDAmas, placerLunesReference, rochersDeCeinture, zoomReference, ZOOM_NOMS_LUNES, ZOOM_ORBITES_LUNES, type Roc } from './ciel-systeme';
 import { typeDeRoute, type FamilleRoute } from './type-route';
 import { COULEUR_ROUTE, hash32, rng } from './ciel-galaxie';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
@@ -333,9 +333,10 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     return (t: string) => ({ largeur: Math.ceil(c ? c.measureText(t).width : t.length * 7) + 2, hauteur: HAUTEUR_ETIQUETTE });
   }, [etat]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The marks of the elements the reader reads (the answer holds no other) placed on an orbit: one put on a body is not drawn (CS-9), its dialog lists it.
+  // The marks of the elements the reader reads (the answer holds no other): on an orbit, or round their body when in orbit
+  // round it (carte-allure, as the reference); one on a body's surface is not drawn (CS-9), its dialog lists it.
   const marques = useMemo(
-    () => (dispo && plan ? placerMarques((affiche.elements ?? []).filter((e) => e.sur === null), dispo.corps, plan, ecran, echelle, new Map([...dims].map(([k, v]) => [k, v.rayon]))) : []),
+    () => (dispo && plan ? placerMarques(affiche.elements ?? [], dispo.corps, plan, ecran, echelle, new Map([...dims].map(([k, v]) => [k, v.rayon]))) : []),
     [dispo, plan, affiche, ecran, echelle, dims],
   );
 
@@ -353,7 +354,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     const sobre = taille.w < LARGEUR_COMPACTE && marques.length > ELEMENTS_ETIQUETES;
     for (const m of marques) {
       const visible = !sobre || m.cle === selectionElement;
-      liste.push({ cle: `element:${m.cle}`, genre: 'element', nom: visible ? nomElement(m.element) : '', x: m.x, y: m.y, rayon: COTE_MARQUE / 2 });
+      // One round a body is named as a moon is, from the reference's zoom 0.7.
+      liste.push({ cle: `element:${m.cle}`, genre: m.autour ? 'lune' : 'element', nom: visible ? nomElement(m.element) : '', x: m.x, y: m.y, rayon: COTE_MARQUE / 2 });
     }
     const [hx, hy] = ecran(0, 0);
     // The whirls sit a quarter of an orbit past the transition circle, on the bearing of each neighbour.
@@ -473,6 +475,17 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
           nuage.bouffees += n.bouffees; nuage.asteroides += n.rocs.length; n.rocs.forEach((o) => nuage.materiaux.add(o.mat));
         }
       }
+      // A field of asteroids (an `amas` element) is the reference's: 30 rocks round its place, lit from its body's star.
+      const amas: { cle: string; rocs: number }[] = [];
+      for (const m of marques) {
+        if (m.element.genre !== 'amas') continue;
+        const mere = m.element.sur === null ? undefined : dispo.corps.find((c) => c.cle === m.element.sur);
+        const etoile = dispo.corps.find((c) => c.astre.genre === 'etoile' && c.astre.etoile_rang === (mere?.astre.etoile_rang ?? 0));
+        const rocs = rochersDAmas(m.cle, m.x, m.y, zoomReference(echelle), m.element.aspect.materiaux ?? []);
+        dessinerRocs(g, rocs, (x, y) => [x, y], echelle, etoile ? ecran(etoile.x, etoile.y) : soleil, taille.w, taille.h);
+        amas.push({ cle: m.cle, rocs: rocs.length });
+      }
+      t.setAttribute('data-amas', JSON.stringify(amas));
       g.globalAlpha = 1;
       const dense = ceintures.reduce((m, c) => (c.grains > m.grains ? c : m), { grains: 0, rayon: 0 });
       t.setAttribute('data-ceinture', JSON.stringify({ grains: dense.grains, rayon: dense.rayon, ceintures }));
@@ -920,6 +933,10 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
                 // As the reference: a far companion's orbit dashed and warm, a close one's dotted, a moon's fainter; the chosen body's in gold.
                 return <circle key={o.cle} className={`cs-orbite ${o.sorte}${o.cle === selection ? ' choisie' : ''}`} data-cle={o.cle} cx={Math.round(ox)} cy={Math.round(oy)} r={o.rayon * echelle} />;
               })}
+              {orbites && kRef > ZOOM_ORBITES_LUNES && marques.filter((m) => m.autour).map((m) => (
+                // An element round a body has its orbit, as a moon's, from the same zoom.
+                <circle key={`autour:${m.cle}`} className="cs-orbite lune" data-cle={`autour:${m.cle}`} cx={Math.round(m.autour!.cx)} cy={Math.round(m.autour!.cy)} r={m.autour!.rayon} />
+              ))}
               {orbites && (affiche.elements ?? []).filter((e) => e.sur === null && e.orbite !== null).map((e) => {
                 // As the reference: an element on an orbit has its orbit, faint and dashed.
                 const [ox, oy] = ecran(0, 0);
@@ -968,7 +985,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
             })}
             {marques.map((m) => (
               <MarqueElement key={m.cle} cle={m.cle} x={m.x} y={m.y} icone={m.element.aspect.icone} couleur={m.element.aspect.couleur}
-                reserve={m.element.reserve === true} choisi={m.cle === selectionElement}
+                reserve={m.element.reserve === true} choisi={m.cle === selectionElement} amas={m.element.genre === 'amas'}
                 libelle={`${nomElement(m.element)}, ${libelleGenreElement(m.element.genre)}, ${placeElement(m.element, interieur.astres)}${m.element.reserve ? ', réservé au MJ' : ''}`}
                 onChoisir={() => onSelectionElement?.(m.cle)} />
             ))}
