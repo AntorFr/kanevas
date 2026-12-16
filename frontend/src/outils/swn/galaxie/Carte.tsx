@@ -7,27 +7,24 @@ import { LigneEtatCarte, texteSurvolCase } from '../../../ui/ligne-etat-carte';
 import { hauteurPage } from '../../../ui/plein-ecran';
 import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { EtatVide } from '../../../ui/etats';
-import { classeDeCle, classesEtoile } from '../../../wasm/coeur';
-import { abreger, abregerType, placerEtiquetteType, BLOCS_MAX, bloc, cases, COTE_BLOC, distanceHex, tailleMaximaleGalaxie, versHex, versPlan, type Hex } from './geo';
+import { classeDeCle } from '../../../wasm/coeur';
+import { abreger, BLOCS_MAX, bloc, cases, COTE_BLOC, distanceHex, tailleMaximaleGalaxie, versHex, versPlan, type Hex } from './geo';
 import { estDoubleToucher, hexDuDoubleClic, retenueApresClic, type Appui, type PremierClic } from './double-toucher';
-import { BLOCS_FENETRE_MAX, TAILLE_FOND, boiteGrille, boiteZoneConnue, cadrerZoneConnue, zoomDecouverte, zoomMinimal } from './carte-cadrage';
-import { couleurEtoile, rayonEtoile } from './carte-geometrie';
-import { nomsVisibles, SEUIL_NOMS, type CandidatNom } from './carte-noms';
-import { FondGalaxie } from './FondGalaxie';
+import { BLOCS_FENETRE_MAX, TAILLE_FOND, boiteZoneConnue, hexagonesDeZone, zoomDecouverte, zoomMinimal } from './carte-cadrage';
+import { Ciel, HALO, S, cellules, couleursEtoile, hash32, rayonSysteme, tailleDessin, teinteZone, zoomDe, type SceneGalaxie } from './ciel-galaxie';
+import { CielGalaxie } from './CielGalaxie';
 import { ZoneHexagones } from './ZoneHexagones';
 import { placerEtiquettes, type CorpsEtiquette } from './etiquettes';
-import { typeDeRoute, type FamilleRoute } from './type-route';
-import { MARQUE_NON_PUBLIQUE, STYLE_ROUTE, styleDeZone, traitDeRoute } from './zones-style';
+import { typeDeRoute } from './type-route';
 import { ANCIENNES } from './ecriture';
 import { cleDeZone, ancreDeZone, rectDansZone, zonesAffichees, type ChoixZones, type FormeZone } from './zones-affichage';
 import type { Geste, Reference, RouteCarte, Selection, SystemeCarte, Touche, VueBlocs, VueGalaxie, ZoneCarte } from './types';
 
 const RACINE_3 = Math.sqrt(3);
 const TAILLE_DEPART = 28;
-/** Below this radius (px) the name labels collapse. */
-const SEUIL_ETIQUETTES = SEUIL_NOMS;
-/** Share of the window the opening fit uses: the zoom column and the legend sit over the corners and must not hide a system. */
-const ENCART_COMMANDES = 0.7;
+/** World px of margin around the known zone in the opening view, and the highest opening zoom. */
+const MARGE_OUVERTURE = 400;
+const ZOOM_OUVERTURE_MAX = 1.2;
 const EN_VOL_MAX = 4;
 /** Blocks kept in memory: the whole window at the lowest zoom (`BLOCS_FENETRE_MAX` per side, one block more on each edge), so the first view never evicts what it shows. */
 const BLOCS_GARDES = (BLOCS_FENETRE_MAX + 2) ** 2;
@@ -117,7 +114,6 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const [echec, setEchec] = useState(false);
   const [relance, setRelance] = useState(0);
   const [survol, setSurvol] = useState<{ cle: string; x: number; y: number } | null>(null);
-  const [legende, setLegende] = useState(false);
   /** The hexagon under the mouse (never a finger, AD-modes-2): view state only, read from what the map already holds. */
   const [caseSurvol, setCaseSurvol] = useState<Hex | null>(null);
   const enVol = useRef(new Set<string>());
@@ -130,16 +126,8 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   vueRef.current = vue;
   if (vueCourante) vueCourante.current = { q: (RACINE_3 / 3) * vue.vx - vue.vy / 3, r: (2 / 3) * vue.vy, zoom: vue.s };
 
-  // The star classes of the core (letter → colour) and the class drawn from the key of each defined system that sets none.
-  const [classes, setClasses] = useState<ReadonlyMap<string, string>>(() => new Map());
+  // The class drawn from the key of each defined system that sets none.
   const [tirees, setTirees] = useState<ReadonlyMap<string, string>>(() => new Map());
-  useEffect(() => {
-    let vivant = true;
-    classesEtoile().then((j) => {
-      if (vivant) setClasses(new Map((JSON.parse(j) as { lettre: string; couleur: string }[]).map((c) => [c.lettre, c.couleur])));
-    }, () => { /* the discs keep the neutral fill */ });
-    return () => { vivant = false; };
-  }, []);
   useEffect(() => {
     const manquantes = [...donnees.systemes.values()].filter((x) => !x.couleur && !x.classe && !tirees.has(`${x.cle}|${x.taille}`));
     if (manquantes.length === 0) return;
@@ -151,8 +139,20 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   }, [donnees.systemes, tirees]);
 
   const boiteConnue = useMemo(() => boiteZoneConnue([...donnees.systemes.values()], [...donnees.zones.values()]), [donnees.systemes, donnees.zones]);
+  /**
+   * The opening view, as the reference map's: the hexagons of the known space centred — the public zones shown at the
+   * opening, never a secret one nor what the reader toggled — else the known systems, with a margin of `MARGE_OUVERTURE` world px.
+   */
+  function ouverture(): Vue | null {
+    const zones = [...donnees.zones.values()].filter((z) => !z.secret && z.affichage_defaut !== false);
+    const b = zones.length > 0 ? boiteZoneConnue([], zones) : boiteConnue;
+    if (!b) return null;
+    // The box runs to the hexagons' edges; the margin counts from their centres.
+    const k = Math.min(taille.w / ((b.x1 - b.x0 - RACINE_3) * S + MARGE_OUVERTURE), taille.h / ((b.y1 - b.y0 - 2) * S + MARGE_OUVERTURE), ZOOM_OUVERTURE_MAX);
+    return { vx: (b.x0 + b.x1) / 2, vy: (b.y0 + b.y1) / 2, s: k * S };
+  }
   // Before the first framing nothing is known: the view opens as wide as the cap allows, to read the blocks where far systems may be.
-  const sMin = cadree.current ? zoomMinimal(taille, boiteConnue, ENCART_COMMANDES) : zoomDecouverte(taille);
+  const sMin = cadree.current ? Math.min(zoomMinimal(taille, boiteConnue), ouverture()?.s ?? Infinity) : zoomDecouverte(taille);
   // The high bound grows with the window: one hexagon fills it at the most (AD-pleinecran-1).
   const sMax = tailleMaximaleGalaxie(taille.w, taille.h);
   const borne = useCallback((s: number) => Math.min(sMax, Math.max(sMin, s)), [sMin, sMax]);
@@ -206,7 +206,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
 
   /** The view that holds the whole known zone (systems and hexagons of the zones read), or the reference at the starting zoom. */
   const cadrage = (): Vue => {
-    const v = cadrerZoneConnue([...donnees.systemes.values()], [...donnees.zones.values()], { w: taille.w * ENCART_COMMANDES, h: taille.h * ENCART_COMMANDES });
+    const v = ouverture();
     if (v) return { ...v, s: borne(v.s) };
     const p = versPlan(depart.q, depart.r);
     return { vx: p.x, vy: p.y, s: borne(TAILLE_DEPART) };
@@ -484,7 +484,9 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   };
   // In creation order whatever tile answered first: the first view asks for up to four tiles at once.
   const systemes = [...donnees.systemes.values()].sort((a, b) => a.id - b.id);
-  const rayon = (t: number) => rayonEtoile(t);
+  const k = zoomDe(vue.s);
+  /** Screen radius of a system's star: the heart of its glow (the glow reaches 3.2 times further). */
+  const rayon = (t: number) => rayonSysteme(tailleDessin(t), k) * k;
   const dist = (q: number, r: number) => (mesure ? distanceHex({ q, r }, mesure) : null);
   const survole = survol ? donnees.systemes.get(survol.cle) : undefined;
   const nomSurCase = caseSurvol ? [...donnees.systemes.values()].find((x) => x.q === caseSurvol.q && x.r === caseSurvol.r)?.nom : undefined;
@@ -494,7 +496,6 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   }
   const blocPoly = ({ bx, by }: { bx: number; by: number }) => [[0, 0], [1, 0], [1, 1], [0, 1]]
     .map(([a, b]) => px(COTE_BLOC * (bx + a! ) - 0.5, COTE_BLOC * (by + b!) - 0.5)).map((p) => `${p.x},${p.y}`).join(' ');
-  const l = RACINE_3 * vue.s;
   const decal = { x: taille.w / 2 - vue.vx * vue.s, y: taille.h / 2 - vue.vy * vue.s };
   const hexPath = (cx: number, cy: number) => {
     const pts = [30, 90, 150, 210, 270, 330].map((deg) => {
@@ -505,26 +506,41 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   };
   const etoiles = [...donnees.blocs.values()].flat().filter(([q, r]) => !donnees.occupes.has(`${q},${r}`));
   const zonesLues = useMemo(() => [...donnees.zones.values()], [donnees.zones]);
+  const signatureZones = zonesLues.map((z) => `${z.id}:${z.version ?? 0}`).join('|');
+  const casesZones = useMemo(
+    () => new Map(zonesLues.map((z) => [z.id, new Set(hexagonesDeZone(z).map((h) => `${h.q},${h.r}`))])),
+    [signatureZones], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  // The sky of the galaxy: its veils take the hues of the zone they lie in.
+  const ciel = useMemo(() => {
+    const teintes = new Map<string, string>();
+    for (const z of zonesLues) for (const c of casesZones.get(z.id) ?? []) if (!teintes.has(c)) teintes.set(c, ANCIENNES[z.couleur] ?? z.couleur);
+    return new Ciel(hash32(`galaxie-${galaxie.id}`), (q, r) => { const c = teintes.get(`${q},${r}`); return c ? teinteZone(c).voiles : null; });
+  }, [galaxie.id, casesZones]); // eslint-disable-line react-hooks/exhaustive-deps
   const cielVide = !premier && !echec && systemes.length === 0 && etoiles.length === 0;
-  const grille = cielVide ? null : boiteGrille(boiteZoneConnue(systemes, [...donnees.zones.values()], etoiles.map(([q, r]) => ({ q, r }))));
-  const coinG = grille && { a: { x: (grille.x0 - vue.vx) * vue.s + taille.w / 2, y: (grille.y0 - vue.vy) * vue.s + taille.h / 2 }, b: { x: (grille.x1 - vue.vx) * vue.s + taille.w / 2, y: (grille.y1 - vue.vy) * vue.s + taille.h / 2 } };
-  // Names: the defined systems first, a drawn star as « Étoile q, r », a name giving way when its box meets a kept one.
-  const candidats: CandidatNom[] = [];
-  for (const s of systemes) {
-    const p = px(s.q, s.r);
-    if (p.x < -60 || p.y < -60 || p.x > taille.w + 60 || p.y > taille.h + 60) continue;
-    candidats.push({ cle: `s:${s.cle}`, x: p.x, y: p.y + rayonEtoile(s.taille) + 3, texte: abreger(s.nom), priorite: 0, taille: s.taille });
-  }
-  for (const [q, r, t] of etoiles) {
-    const p = px(q, r);
-    if (p.x < -60 || p.y < -60 || p.x > taille.w + 60 || p.y > taille.h + 60) continue;
-    candidats.push({ cle: `g:${q},${r}`, x: p.x, y: p.y + rayonEtoile(t) + 3, texte: `Étoile ${q}, ${r}`, priorite: 1, taille: t });
-  }
-  const noms = nomsVisibles(candidats, { s: vue.s });
   // Zones drawn (the chosen one stays), and the name of each at its anchor: kept only when its rectangle lies inside the zone.
   const cleChoisie = selection?.k === 'zone' ? selection.cle : null;
   const cleesAffichees = new Set(zonesAffichees(zonesLues, choixZones, cleChoisie));
   const affichees = zonesLues.filter((z) => cleesAffichees.has(cleDeZone(z)));
+  // The hexagons drawn: those of the zones shown and of the systems, and `HALO` rings around them.
+  const signatureConnues = `${affichees.map((z) => z.id).join(',')}/${systemes.map((x) => `${x.q},${x.r}`).join('|')}`;
+  const hexagones = useMemo(
+    () => cellules([...affichees.flatMap((z) => [...(casesZones.get(z.id) ?? [])]), ...systemes.map((x) => `${x.q},${x.r}`)], HALO),
+    [signatureConnues, casesZones], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const systemeChoisi = selection?.k === 'systeme' ? selection.cle : null;
+  const scene: SceneGalaxie = {
+    cellules: hexagones,
+    zones: affichees.map((z) => ({ couleur: ANCIENNES[z.couleur] ?? z.couleur, cases: casesZones.get(z.id) ?? new Set<string>() })),
+    grille: true,
+    routes: avecRoutes ? [...donnees.routes.values()].map((r) => ({
+      a: [r.depuis.q, r.depuis.r] as const, b: [r.vers.q, r.vers.r] as const, famille: typeDeRoute(r.type_lien),
+      on: (systemeChoisi !== null && (r.depuis.cle === systemeChoisi || r.vers.cle === systemeChoisi)) || (selection?.k === 'route' && selection.id === r.id),
+    })) : [],
+    selection: selection !== null && selection.k !== 'zone',
+    generes: etoiles.map(([q, r, t, lettre]) => ({ q, r, t: tailleDessin(t), c: couleursEtoile(lettre) })),
+    systemes: systemes.map((x) => ({ q: x.q, r: x.r, t: tailleDessin(x.taille), c: couleursEtoile(x.classe ?? tirees.get(`${x.cle}|${x.taille}`), x.couleur) })),
+  };
   const formeDe = (z: ZoneCarte): FormeZone => z.plages
     ? { plages: z.plages, plan: { x0: decal.x, y0: decal.y, rayon: vue.s } }
     : { contour: z.contour.map(([q, r]) => { const p = px(q, r); return [p.x, p.y] as const; }) };
@@ -533,13 +549,15 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   {
     const ancres = affichees.flatMap((z) => { const a = ancreDeZone(formeDe(z)); return a ? [{ z, a }] : []; });
     for (const { z, a } of ancres) corpsNoms.push({ cle: `z:${z.id}`, genre: 'zone', nom: `${z.nom}${z.secret ? ' · Secret' : ''}`, x: a.x, y: a.y, rayon: 0 });
-    for (const x of systemes) { const p = px(x.q, x.r); corpsNoms.push({ cle: `s:${x.cle}`, genre: 'etoile', nom: '', x: p.x, y: p.y, rayon: rayonEtoile(x.taille) + 3 }); }
+    for (const x of systemes) { const p = px(x.q, x.r); corpsNoms.push({ cle: `s:${x.cle}`, genre: 'etoile', nom: '', x: p.x, y: p.y, rayon: rayon(x.taille) + 3 }); }
     const placees = placerEtiquettes(corpsNoms, { largeur: taille.w, hauteur: taille.h }, (t) => ({ largeur: [...t].length * 7, hauteur: 14 }));
     for (const { z } of ancres) {
       const e = placees.find((x) => x.cle === `z:${z.id}`);
       if (e?.visible && rectDansZone(e, formeDe(z))) nomsZones.set(cleDeZone(z), { x: e.x + e.largeur / 2, y: e.y + e.hauteur / 2, texte: e.texte });
     }
   }
+  /** Names of the systems: right of the star, at the reference size (12 px at zoom 1, never under about 10 px). */
+  const policeNom = Math.max(12 * k, 7.8 + 4 * k);
   const ligne = chemin.map((c) => px(c.q, c.r)).map((p) => `${p.x},${p.y}`).join(' ');
 
   return (
@@ -551,7 +569,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         if (e.key === 'Escape' && surEchap && !document.querySelector('[role="dialog"], [role="alertdialog"]') && surEchap()) e.preventDefault();
       }}
       onPointerDownCapture={() => { cadrageAuto.current = false; gesteLecteur.current = true; }} onKeyDownCapture={() => { cadrageAuto.current = false; gesteLecteur.current = true; }}>
-      {pret && <FondGalaxie cle={`galaxie-${galaxie.id}`} vx={vue.vx} vy={vue.vy} s={vue.s} w={taille.w} h={taille.h} zones={zonesLues} />}
+      {pret && <CielGalaxie cle={`galaxie-${galaxie.id}`} ciel={ciel} scene={scene} vx={vue.vx} vy={vue.vy} s={vue.s} w={taille.w} h={taille.h} />}
       <svg
         ref={svg}
         className="gx-svg"
@@ -566,17 +584,13 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         style={pret || echec ? undefined : { visibility: 'hidden' }}
       >
         <defs>
-          <pattern id="gx-grille" patternUnits="userSpaceOnUse" width={l} height={3 * vue.s} patternTransform={`translate(${decal.x} ${decal.y})`}>
-            {[[0, 0], [l, 0], [0, 3 * vue.s], [l, 3 * vue.s], [l / 2, 1.5 * vue.s]].map(([cx, cy]) => <path key={`${cx}-${cy}`} d={hexPath(cx!, cy!)} className="gx-grille" />)}
-          </pattern>
           <pattern id="gx-hachure" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="8" className="gx-hachure" />
           </pattern>
         </defs>
-        {coinG && <rect x={coinG.a.x} y={coinG.a.y} width={coinG.b.x - coinG.a.x} height={coinG.b.y - coinG.a.y} fill="url(#gx-grille)" className="gx-zone-connue" />}
         {manquants.map((m) => <polygon key={cleBloc(m.bx, m.by)} points={blocPoly(m)} fill="url(#gx-hachure)" className="gx-manquant" />)}
         {affichees.map((z) => {
-          const st = styleDeZone(ANCIENNES[z.couleur] ?? z.couleur);
+          const st = teinteZone(ANCIENNES[z.couleur] ?? z.couleur);
           const cle = cleDeZone(z);
           const choisie = z.cle !== undefined && selection?.k === 'zone' && selection.cle === z.cle;
           const nom = nomsZones.get(cle);
@@ -586,7 +600,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
             <text className={cible ? 'gx-zone-nom cible' : 'gx-zone-nom'} x={nom.x} y={nom.y} textAnchor="middle" dominantBaseline="central"
               onClick={cible ? choisir : undefined}>{nom.texte}</text>
           );
-          const style = { '--zf': st.fond, '--zs': st.contour } as React.CSSProperties;
+          const style = { '--zs': st.col } as React.CSSProperties;
           if (z.plages) {
             return <ZoneHexagones key={z.id} zone={z} decal={decal} echelle={vue.s} style={style} choisie={choisie} cliquable={cible} onClic={choisir}>{etiquette}</ZoneHexagones>;
           }
@@ -603,32 +617,18 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
           const c = px(caseSurvol.q, caseSurvol.r);
           return <path className="gx-case-survol" d={hexPath(c.x, c.y)} aria-hidden="true" data-case={`${caseSurvol.q},${caseSurvol.r}`} />;
         })()}
-        {avecRoutes && [...donnees.routes.values()].filter((r) => selection?.k !== 'systeme' || r.depuis.cle === selection.cle || r.vers.cle === selection.cle).map((r) => {
+        {avecRoutes && [...donnees.routes.values()].map((r) => {
           const a = px(r.depuis.q, r.depuis.r);
           const b = px(r.vers.q, r.vers.r);
-          const prive = r.publique === false;
           const famille = typeDeRoute(r.type_lien);
-          const trait = traitDeRoute(famille, r.publique);
           return (
-            <g key={r.id} data-famille={famille} style={{ '--rc': trait.couleur, '--rw': trait.epaisseur === 'fine' ? 1 : 2 } as React.CSSProperties} className={`gx-route${prive ? ' privee' : ''}${selection?.k === 'route' && selection.id === r.id ? ' choisie' : ''}`}
+            <g key={r.id} data-famille={famille} className={`gx-route${r.publique === false ? ' privee' : ''}${selection?.k === 'route' && selection.id === r.id ? ' choisie' : ''}`}
               data-route={r.id}>
-              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeDasharray={trait.trait || undefined} />
+              {r.type_lien && <title>{r.type_lien.replace(/\s+/g, ' ').trim()}</title>}
               {r.publique !== undefined && !mode && (
                 <line className="gx-route-touche" x1={a.x} y1={a.y} x2={b.x} y2={b.y}
                   onClick={(e) => { e.stopPropagation(); if (!geste.current.bouge) onSelection({ k: 'route', id: r.id }); }} />
               )}
-              {prive && <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 6} textAnchor="middle">{MARQUE_NON_PUBLIQUE.mot}</text>}
-              {r.type_lien && vue.s >= SEUIL_ETIQUETTES && (() => {
-                const court = abregerType(r.type_lien);
-                const c = placerEtiquetteType(a, b, [...court].length * 7, 14);
-                return (
-                  <text className="gx-route-type" x={c.x} y={c.y} textAnchor="middle" dominantBaseline="central" style={mode ? { pointerEvents: 'none' } : undefined}
-                    onClick={mode ? undefined : (e) => { e.stopPropagation(); if (!geste.current.bouge && r.publique !== undefined) onSelection({ k: 'route', id: r.id }); }}>
-                    <title>{r.type_lien.replace(/\s+/g, ' ').trim()}</title>
-                    {court}
-                  </text>
-                );
-              })()}
             </g>
           );
         })}
@@ -645,24 +645,13 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         {chemin.length > 1 && <polyline className="gx-chemin" points={ligne} fill="none" />}
         {extremites?.depart && (() => { const p = px(extremites.depart.q, extremites.depart.r); return <circle className="gx-marque-depart" data-marque="depart" cx={p.x} cy={p.y} r={14} />; })()}
         {extremites?.arrivee && (() => { const p = px(extremites.arrivee.q, extremites.arrivee.r); return <rect className="gx-marque-arrivee" data-marque="arrivee" x={p.x - 12} y={p.y - 12} width={24} height={24} transform={`rotate(45 ${p.x} ${p.y})`} />; })()}
-        {etoiles.map(([q, r, t, lettre]) => {
-          const p = px(q, r);
-          if (p.x < -40 || p.y < -40 || p.x > taille.w + 40 || p.y > taille.h + 40) return null;
-          const fond = couleurEtoile(null, lettre, classes);
-          return (
-            <g key={`${q},${r}`}>
-              <circle className="gx-genere gx-disque" cx={p.x} cy={p.y} r={rayonEtoile(t)} style={fond ? { fill: fond } : undefined} data-genere={`${q},${r}`} data-classe={lettre} />
-              {avecNoms && noms.has(`g:${q},${r}`) && <text className="gx-nom-genere" x={p.x} y={p.y + rayonEtoile(t) + 3 + 10} textAnchor="middle">{`Étoile ${q}, ${r}`}</text>}
-            </g>
-          );
-        })}
+        {selection?.k === 'genere' && (() => { const p = px(selection.q, selection.r); return <path className="gx-halo" d={hexPath(p.x, p.y)} aria-hidden="true" />; })()}
         {systemes.map((s) => {
           const p = px(s.q, s.r);
           if (p.x < -60 || p.y < -60 || p.x > taille.w + 60 || p.y > taille.h + 60) return null;
           const choisi = selection?.k === 'systeme' && selection.cle === s.cle;
           const rr = rayon(s.taille);
           const lettre = s.classe ?? tirees.get(`${s.cle}|${s.taille}`);
-          const fond = couleurEtoile(s.couleur, lettre, classes);
           return (
             <g
               key={s.cle}
@@ -678,17 +667,10 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
               onPointerLeave={() => setSurvol(null)}
             >
               <circle className="gx-zone-touche" cx={p.x} cy={p.y} r={Math.max(rr, 22)} />
-              {choisi && <circle className="gx-halo" cx={p.x} cy={p.y} r={rr + 5} />}
-              {mode?.k === 'route' && mode.depart?.cle === s.cle && <circle className="gx-halo" cx={p.x} cy={p.y} r={rr + 5} />}
+              {(choisi || (mode?.k === 'route' && mode.depart?.cle === s.cle)) && <path className="gx-halo" d={hexPath(p.x, p.y)} />}
               {mesure?.cle === s.cle && <circle className="gx-depart" cx={p.x} cy={p.y} r={rr + 3} />}
-              <circle className="gx-point" cx={p.x} cy={p.y} r={rr} style={fond ? { fill: fond } : undefined} data-classe={lettre} />
-              {avecNoms && (noms.has(`s:${s.cle}`) || choisi) && <text x={p.x} y={p.y + rr + 3 + 10} textAnchor="middle">{abreger(s.nom)}</text>}
-              {avecNoms && s.secret && (noms.has(`s:${s.cle}`) || choisi) && (
-                <g className="gx-marque-mj" aria-hidden="true">
-                  <rect x={p.x - 26} y={p.y + rr + 18} width={52} height={16} rx={8} />
-                  <text x={p.x} y={p.y + rr + 30} textAnchor="middle">MJ seul</text>
-                </g>
-              )}
+              <circle className="gx-point" cx={p.x} cy={p.y} r={rr} data-classe={lettre} />
+              {avecNoms && <text x={p.x + 0.55 * vue.s} y={p.y + 0.3 * vue.s} style={{ fontSize: policeNom }}>{abreger(s.nom)}</text>}
             </g>
           );
         })}
@@ -726,18 +708,6 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         )}
         basGauche={(
           <div className={`gx-bas-gauche${barreVoyage ? ' en-voyage' : ''}`}>
-          <div className="gx-legende-zone">
-            <Bouton className="gx-legende-bouton" aria-expanded={legende} onClick={() => setLegende((o) => !o)}>Légende</Bouton>
-            <ul className={`gx-legende${legende ? ' ouverte' : ''}`} aria-label="Légende">
-              <li><span className="gx-p systeme" />Système</li>
-              <li><span className="gx-p choisi" />Sélectionné</li>
-              <li><span className="gx-p depart" />Départ / arrivée</li>
-              {LEGENDE_ROUTES.map(([f, texte]) => <li key={f}><Trait famille={f} />{texte}</li>)}
-              {galaxie.niveau === 'mj' && <li><Trait famille="public" marque />MJ seul</li>}
-              <li><span className="gx-p zone" />Zone</li>
-              {[...classes].map(([lettre, c]) => <li key={lettre}><span className="gx-p" style={{ background: c }} />Étoile {lettre}</li>)}
-            </ul>
-          </div>
           <LigneEtatCarte survol={caseSurvol ? texteSurvolCase(caseSurvol.q, caseSurvol.r, nomSurCase) : null} />
           {barreVoyage}
           </div>
@@ -773,16 +743,3 @@ const ecart = (k: string, q0: number, r0: number) => {
   const [bx, by] = k.split(',').map(Number) as [number, number];
   return Math.hypot(bx * COTE_BLOC + 2 - q0, by * COTE_BLOC + 2 - r0);
 };
-
-const LEGENDE_ROUTES: readonly [FamilleRoute, string][] = [['public', 'Route · type public'], ['private', 'Route · type privé'], ['pirate', 'Route · type pirate'], ['autre', 'Route · autre type']];
-
-/** A 24 px legend segment that reproduces the stroke of a family (or the mark of a GM-only route) exactly. */
-function Trait({ famille, marque }: { famille: FamilleRoute; marque?: boolean }) {
-  const t = STYLE_ROUTE[famille];
-  const dash = marque ? MARQUE_NON_PUBLIQUE.trait : t.trait;
-  return (
-    <svg className="gx-trait" width="24" height="8" aria-hidden="true">
-      <line x1="0" y1="4" x2="24" y2="4" style={{ stroke: marque ? 'var(--mj)' : t.couleur, strokeWidth: t.epaisseur === 'fine' && !marque ? 1 : 2 }} strokeDasharray={dash || undefined} />
-    </svg>
-  );
-}

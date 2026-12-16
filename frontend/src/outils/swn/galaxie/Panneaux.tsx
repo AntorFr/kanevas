@@ -144,7 +144,7 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
       <section className="gx-bloc gx-panneau" aria-label="Système sélectionné">
         <Portrait lecture={lecture} />
         <h2>Système non défini</h2>
-        <div className="gx-actions"><Link className="bouton principal" to={adresseInterieur(selection.q, selection.r)} onClick={() => surEntrer?.(selection.q, selection.r)}>Entrer dans le système</Link></div>
+        <div className="gx-actions"><Link className="bouton principal gx-entrer" to={adresseInterieur(selection.q, selection.r)} onClick={() => surEntrer?.(selection.q, selection.r)}>Entrer dans le système <span aria-hidden="true">→</span></Link></div>
         <dl className="gx-kv"><dt>Hexagone</dt><dd>{selection.q}, {selection.r}</dd>
           <LigneZones zones={zonesDeHexagone(selection.q, selection.r, zones)} />
           {d !== null && <><dt>Distance</dt><dd>{cases(d)}{mesure ? ` depuis ${mesure.nom}` : ''}</dd></>}</dl>
@@ -186,7 +186,7 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
       <Portrait lecture={lecture} couleur={etoile.fond} />
       <div className="gx-tete"><h2>{s.nom}</h2>{estSecret && <span className="pastille mj">MJ seul</span>}</div>
       <div className="gx-actions">
-        <Link className="bouton principal" to={adresseInterieur(s.q, s.r)} onClick={() => surEntrer?.(s.q, s.r)}>Entrer dans le système</Link>
+        <Link className="bouton principal gx-entrer" to={adresseInterieur(s.q, s.r)} onClick={() => surEntrer?.(s.q, s.r)}>Entrer dans le système <span aria-hidden="true">→</span></Link>
       </div>
       <div className="gx-actions">
         <Bouton icone={IconeRoute} onClick={() => onDepuis(ici)}>Trajet depuis ici</Bouton>

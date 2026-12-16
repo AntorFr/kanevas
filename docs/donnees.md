@@ -1028,26 +1028,21 @@ reference vocabulary into core keys follows the table below and is **the contrac
 
 `classe`, `taille` (continuous) and `couleur` (free) of a defined system are accepted since `-galaxie-systemes` (the former names and sizes as aliases) and are **not** taken up again here. `etat` and `etoile` are spelled in the format only; the core's key for the state is `disparue`, and an `aspect` may carry `disparue` directly (same validation, same column). The `voile` and `lentille` keys live in the core's formation validator (`valider_formation`: known keys and their bounds, no bound copied in TypeScript; the former validation of a ring or cloud is unchanged, so every former `parametres` stays valid). The report of the import gains no counter: `etoile`, `etat`, `voile` and `lentille` are carried by the existing natures (`etoiles`, `points`, `formations`, `systemes`); an unchanged row stays « inchangée ».
 
-**Background of the galaxy (`kanevas-carte-rendu-galaxie-fond`, AD-fond-1; no column, nothing stored).** Constants of `fond-etoile.ts`, `k` being the zoom of the map (1 = a hexagon at its drawn size), world pixels for the lengths:
+**The drawn galaxy (`ciel-galaxie.ts`; no column, nothing stored).** The galaxy map is drawn on one canvas under its SVG, in world pixels: a hexagon is `HEX` = 64 px across at zoom 1 (`S` = 64 / √3 its radius; the view's zoom `k` is the map's scale ÷ `S`). Draw order and values:
 
-| Constant | Value |
+| Pass | Values |
 |---|---|
-| `TUILE_POUSSIERE_PX` | 700 (the detail veils use the same grid) |
-| `GRAINS_PAR_TUILE` | 80 (drawn while `k ≥ SEUIL_POUSSIERE_K` = 0,15) |
-| `VOILES_DETAIL_PAR_TUILE` | 3; 2 under `k < 0,3`; 1 under `k < 0,15` |
-| `RAYON_VOILE_DETAIL_PX` | 160 to 490 |
-| `OPACITE_VOILE_DETAIL(k)` | `0,35 + 0,65 × borner((k − 0,1) / 0,4, 0, 1)` times the veil's own opacity |
-| `TUILE_REGION_PX` | 3 200 |
-| `VOILES_REGION_PAR_TUILE` | 3, of radius 900 to 2 000 px, opacity 0,10 to 0,18 |
-| `FONDU_REGION(k)` | `borner((0,4 − k) / 0,25, 0, 1)`: 0 at k ≥ 0,4, 0,6 at 0,25, 1 at k ≤ 0,15 |
-| `SEUIL_VOILES_DEUX_K`, `SEUIL_VOILES_UN_K` | 0,3 and 0,15, the thresholds of the 3 → 2 → 1 detail veils above |
-| `OPACITE_PROPRE_VOILE_DETAIL` | 0,08 to 0,16 |
-| `RAYON_GRAIN_PX`, `OPACITE_GRAIN` | 0,6 to 1,8 px; 0,25 to 0,85; the drawn radius is `max(0,5, radius × min(1, k))` |
-| `RAYON_HEX_PX` | 28, the drawn hexagon radius at k = 1 (`k` = the view's scale ÷ 28) |
-| `RAYON_VOILE_REGION_PX`, `OPACITE_VOILE_REGION` | 900 to 2 000 px; 0,10 to 0,18 |
-| `TEINTES_REGION` | eight `#rrggbb`, neutral names (`indigo`, `cyan`, `vert`, `or`, `rouge`, `violet`, `orange`, `rose`) |
+| Ground | `#04050c` |
+| Large regions | tiles of 3 200 px, 3 elliptic veils each (radius 900 to 2 000, aspect 0,5 to 1, opacity 0,10 to 0,18, ×1,3 for the warm hues), faded by `clamp((0,4 − k) / 0,25)` |
+| Detail veils | tiles of 700 px, 3 veils each (radius 160 to 490, aspect 0,45 to 1); 2 under `k < 0,3`, 1 under `k < 0,15`; hue and strength taken from the large regions around them; opacity `(0,04 to 0,12) × (0,25 + 0,9 × strength) × 1,2 × (0,35 + 0,65 × clamp((k − 0,1) / 0,4))` |
+| Dust | 80 square grains per 700 px tile, `max(1,6, 1,1 / k)` world px, 30 % orange `rgba(255,170,110,.38)`, the rest `rgba(235,235,255,.30)` |
+| Hexagons | the hexagons of the zones shown and of the systems, and `HALO` = 3 rings around them; each filled with the tint of every zone holding it, outlined `rgba(120,130,180,.22)` (ring d: alpha `0,16 − 0,03 d`) |
+| Zone outline | the edges whose neighbour is outside the zone, `2,4 / max(k, 0,45)` px, in the zone's colour |
+| Routes | listed or public `#d9b04a`, private `#b08cf0` dashed, pirate `#ff5a4f` thicker, any other `#999`; alpha 0,8, or 1 / 0,25 for the routes touching / not touching the selection |
+| Drawn stars | a glow of radius `3 × max(3,6 t, 1,1 t / k) × min(1, 0,5 + 2 k)` |
+| Systems | a glow of radius `3,2 × max(7 t, 2,4 t / k) × min(1, 0,6 + 1,6 k)`; the name right of the star, `max(12 k, 7,8 + 4 k)` px on screen |
 
-Draw order: large regions, detail veils, then grains. Zone ambience. A veil is always drawn; only its **tint** is conditioned by the zones. A tile whose centre is in a **readable** zone takes the hue of that zone: the six palette names of `couleur` map to hues of `TEINTES_REGION` by the table `TEINTE_DE_ZONE` of the file: `accent` → `indigo`, `table` → `vert`, `ambre` → `or`, `danger` → `rouge`, `neutre` → `violet`, `clair` → `cyan` (`orange`, `rose` are left to the hash). A tile in no readable zone (or in a zone the reader cannot read, which colours nothing) takes `TEINTES_REGION[hash % 8]`. `zonesLues` is the list of the zones the view holds, each `{ contour, plages, couleur }` as the view's `ZoneCarte`. The centre of a tile in world pixels becomes a hexagon by `versHex(x / RAYON_HEX_PX, y / RAYON_HEX_PX)` (`RAYON_HEX_PX` = 28, the drawn hexagon radius at k = 1, declared in the file) and is tested against the zone: inside `contour` (point in polygon, axial vertices taken to the plane by `versPlan`) or, for a zone carrying `plages`, whose `[r, q0, q1]` range holds the hexagon; if several zones hold it, the first of the list wins. Same key, same tile, same grains and veils for every reader holding the same readable zones.
+`t` = 0,65 + 1,45 × the stored size. A star's glow goes from its heart to its glow colour (`CLASSES`, two `r,g,b` per class letter; a free colour is the glow, its heart paled toward white). A zone's colour, fill opacity and veil hues come from its palette name (`TEINTES_ZONE`: `accent` `#4f6bff`, `danger` `#ff5a4f`, `ambre` `#e7c35a`, `table` `#3fc79a`, `neutre` `#a46ad8`, `clair` `#cdd3f0`). A veil under a zone the view holds takes that zone's hues; elsewhere any of the eight. The seeds are `hash32('galaxie-<id>')` mixed with the tile, through the file's own `hash32` and `mulberry32`: the same galaxy, the same sky for every reader holding the same zones.
 
 **The night side (`kanevas-carte-rendu-nuit`, B-124, AD-nuit-1).** Three keys of `aspect`, drawn by the core on the side turned away from the star, accepted on `tellurique` and `verrouillee` (a living world; any other kind refuses them with the path and the kinds, AD-aspects-reliefs-1):
 

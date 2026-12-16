@@ -5,51 +5,31 @@
 .gx-perdue { margin: 0; padding: var(--e-1) var(--e-3); background: var(--surface); border-radius: var(--rayon-item); }
 .panneau-lateral.ancre .gx-bloc { background: none; border: 0; padding: 0; }
 .panneau-lateral.ancre .gx-panneau { max-height: none; overflow: visible; }
-.gx-carte { position: relative; height: 60vh; min-height: 280px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); touch-action: none; user-select: none; }
+.gx-carte { position: relative; height: 60vh; min-height: 280px; overflow: hidden; background: var(--nuit-fond); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); touch-action: none; user-select: none; }
 .gx-fond { position: absolute; inset: 0; pointer-events: none; }
 .gx-svg { position: relative; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .gx-svg:active { cursor: grabbing; }
-.gx-grille { fill: none; stroke: var(--bord); stroke-width: 1; }
 .gx-hachure { stroke: var(--bord-fort); stroke-width: 2; }
 .gx-manquant { stroke: none; opacity: .7; pointer-events: none; }
-.gx-nom-genere { fill: var(--texte-2); font-size: var(--t-12); pointer-events: none; paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; }
-.gx-disque { pointer-events: none; fill: var(--texte-3); stroke: var(--texte-3); stroke-width: 1; }
 .gx-vide { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.gx-route line:not(.gx-route-touche) { stroke: var(--rc, var(--texte-2)); stroke-width: var(--rw, 2); }
-.gx-route text { fill: var(--mj); font-size: var(--t-12); }
-.gx-route text.gx-route-type { fill: var(--texte); cursor: pointer; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
 .gx-type-lien { overflow-wrap: anywhere; }
 .gx-chemin { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; opacity: .85; pointer-events: none; }
-.gx-zone :is(polygon, path):not(.gx-zone-bord) { fill: var(--zf, var(--accent-fond)); stroke: var(--zs, var(--accent)); stroke-width: 1; pointer-events: none; }
-.gx-zone.secrete :is(polygon, path):not(.gx-zone-bord) { fill: var(--mj-trame); stroke: var(--mj); stroke-dasharray: 4 4; }
-.gx-zone text { fill: var(--texte-2); font-size: var(--t-12); pointer-events: none; paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; }
+/* The canvas under the SVG draws the zones; the SVG keeps their targets, their names and the mark of the chosen one. */
+.gx-zone :is(polygon, path):not(.gx-zone-bord) { fill: none; stroke: none; pointer-events: none; }
+.gx-zone text { fill: var(--nuit-zone); font-size: 14px; font-weight: 600; pointer-events: none; filter: drop-shadow(0 0 3px var(--nuit-ombre)); }
 .gx-zone text.cible { pointer-events: auto; cursor: pointer; }
 .gx-systeme { cursor: pointer; outline: none; }
-.gx-systeme text { fill: var(--texte); font-size: var(--t-12); pointer-events: none; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+/* Names right of the star, light on a soft dark shadow; their size is set by the zoom. */
+.gx-systeme text { fill: var(--nuit-nom); pointer-events: none; filter: drop-shadow(0 0 2px var(--nuit-ombre)); }
 .gx-zone-touche { fill: transparent; }
-.gx-point { fill: var(--texte-3); stroke: var(--texte-3); stroke-width: 1; }
-.gx-c-bleu .gx-point { fill: var(--accent); }
-.gx-c-vert .gx-point { fill: var(--table); }
-.gx-c-ambre .gx-point { fill: var(--mj); }
-.gx-c-rouge .gx-point { fill: var(--danger); }
-.gx-systeme.secret .gx-point { stroke: var(--mj); stroke-dasharray: 3 2; }
-.gx-halo { fill: none; stroke: var(--focus); stroke-width: 2; }
+/* The star is drawn on the canvas: its SVG disc is the target and the keyboard's focus ring. */
+.gx-point { fill: transparent; stroke: none; }
+.gx-halo { fill: none; stroke: var(--nuit-blanc); stroke-width: 2; pointer-events: none; }
 .gx-depart { fill: none; stroke: var(--table); stroke-width: 2; }
 .gx-systeme:focus-visible .gx-halo, .gx-systeme:focus-visible .gx-point { stroke: var(--focus); stroke-width: 3; }
 .gx-chargement { position: absolute; left: var(--e-3); top: var(--e-3); margin: 0; padding: var(--e-1) var(--e-3); background: var(--surface-2); border-radius: var(--rayon-item); color: var(--texte-2); }
 .gx-etiquette { position: absolute; transform: translate(-50%, -100%); margin: 0; padding: var(--e-1) var(--e-2); background: var(--surface-3); color: var(--texte); border: 1px solid var(--bord-fort); border-radius: var(--rayon-item); font-size: var(--t-13); white-space: nowrap; pointer-events: none; }
 .cs-echec { position: absolute; left: var(--e-3); right: 64px; bottom: 56px; margin: 0; }
-.gx-legende-zone { display: flex; flex-direction: column-reverse; gap: var(--e-2); align-items: flex-start; }
-.gx-legende-bouton { min-height: 44px; }
-.gx-legende { display: none; list-style: none; margin: 0; padding: var(--e-2) var(--e-3); background: var(--surface-2); border: 1px solid var(--bord-fort); border-radius: var(--rayon-champ); font-size: var(--t-13); }
-.gx-legende.ouverte { display: block; }
-.gx-legende li { display: flex; align-items: center; gap: var(--e-2); }
-.gx-p { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--texte-3); }
-.gx-p.systeme { background: var(--accent); border-color: var(--surface); }
-.gx-p.choisi { border-color: var(--focus); }
-.gx-p.depart { border-color: var(--table); }
-.gx-trait { flex: none; }
-.gx-p.zone { border-radius: 2px; border-color: var(--accent); background: var(--accent-fond); }
 .gx-bloc { background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); padding: var(--e-3) var(--e-4); }
 .gx-bloc h2 { margin: 0 0 var(--e-2); font-size: var(--t-16); overflow-wrap: anywhere; }
 .gx-tete { display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; }
@@ -77,21 +57,13 @@
 .gx-etapes { margin: 0; padding-left: var(--e-5); max-height: calc(8 * 1.6em); overflow-y: auto; }
 @media (min-width: 760px) {
   .gx-carte { height: 70vh; }
-  .gx-legende { display: block; }
-  .gx-legende-bouton { display: none; }
 }
 .gx-champ .champ-liste select { padding-right: var(--e-6); }
 
 /* ---- E-21 in writing (kanevas-outils-galaxie-tenir) ---- */
-.gx-c-accent .gx-point { fill: var(--accent); }
-.gx-c-table .gx-point { fill: var(--table); }
-.gx-c-danger .gx-point { fill: var(--danger); }
-.gx-c-neutre .gx-point { fill: var(--texte-3); }
-.gx-c-clair .gx-point { fill: var(--texte); }
 .gx-zone .gx-zone-bord { fill: none; stroke: transparent; stroke-width: 14px; pointer-events: stroke; cursor: pointer; }
 .gx-zone.choisie :is(polygon, path):not(.gx-zone-bord) { stroke: var(--focus); stroke-width: 3; }
 .gx-route .gx-route-touche { stroke: transparent; stroke-width: 18px; cursor: pointer; }
-.gx-route.choisie line:not(.gx-route-touche) { stroke: var(--focus); stroke-width: 4; }
 .gx-trace polyline { stroke: var(--mj); stroke-width: 3; }
 .gx-trace circle { fill: var(--mj); stroke: var(--surface); stroke-width: 2; }
 .gx-carte.en-geste .gx-svg { cursor: crosshair; }
@@ -174,26 +146,22 @@
 .cs-etat { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--texte-2); }
 .cs-fond, .cs-traits, .cs-toile { position: absolute; left: 0; top: 0; pointer-events: none; }
 .cs-orbite { fill: none; stroke: var(--ciel-trait); stroke-width: 1; }
-.cs-heure line { stroke: var(--ciel-trait); stroke-width: 1; }
-.cs-heure text { fill: var(--texte-3); font-size: var(--t-12); paint-order: stroke; stroke: var(--ciel-halo); stroke-width: 3px; stroke-linejoin: round; }
-.cs-transition { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 2 6; stroke-linecap: round; }
+.cs-heure line { stroke: var(--nuit-heure-trait); stroke-width: 1.5; }
+.cs-heure text { fill: var(--nuit-heure); font: 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.cs-transition { fill: none; stroke: var(--nuit-transition); stroke-width: 1.2; stroke-dasharray: 6 6; }
 .cs-corps { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 0; padding: 0; background: transparent; cursor: pointer; }
 .cs-corps:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-/* E-23 jump points: the halo fills the transition disc (gradient of --accent), the arrows take the route family colour. */
+/* Jump points: a violet glow outside the transition circle; each whirl is drawn in the marks' SVG, its button is the target over it. */
 .cs-halo { stroke: none; }
-.cs-sortie { position: absolute; transform: translate(-50%, -50%); width: 24px; height: 24px; padding: 0; border: 0; background: transparent; cursor: pointer;
-  display: grid; place-items: center; color: var(--route-autre); }
-@media (pointer: coarse) { .cs-sortie { width: 44px; height: 44px; } }
-.cs-sortie.public { color: var(--route-public); }
-.cs-sortie.private { color: var(--route-private); }
-.cs-sortie.pirate { color: var(--route-pirate); }
-.cs-sortie.autre { color: var(--route-autre); }
-.cs-sortie svg { display: block; overflow: visible; }
-.cs-sortie polygon { fill: currentColor; stroke: var(--ciel); stroke-width: 1; stroke-linejoin: round; }
+.cs-sortie { position: absolute; transform: translate(-50%, -50%); width: 24px; height: 24px; min-width: 24px; min-height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+@media (pointer: coarse) { .cs-sortie { min-width: 44px; min-height: 44px; } }
 .cs-sortie:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.cs-etiquette { position: absolute; white-space: nowrap; pointer-events: none; line-height: 15px; color: var(--texte);
-  text-shadow: 0 0 4px var(--ciel-halo), 0 0 8px var(--ciel-halo); }
-.cs-etiquette.zone { color: var(--texte-2); font-style: italic; }
+.cs-saut-nom { font: 600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: var(--nuit-blanc); filter: drop-shadow(0 0 2.5px var(--nuit-ombre)); }
+.cs-saut-sous { font-size: 11px; font-weight: 400; }
+.cs-etiquette { position: absolute; white-space: nowrap; pointer-events: none; line-height: 15px; color: var(--nuit-blanc);
+  font: 600 13px/15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-shadow: 0 0 5px var(--nuit-ombre); }
+.cs-etiquette.zone { color: var(--nuit-zone-systeme); font-style: italic; }
+.cs-etiquette[data-cle="zone:transition"] { color: var(--nuit-transition-texte); font-weight: 400; font-size: 12px; }
 
 /* E-23, the panel of a body and its picture (no new panel class: `gx-bloc gx-panneau`). The panel sits right of the sky, below it on a phone. */
 .cs-illustration, .cs-grande { position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--bord); border-radius: var(--rayon-champ);
@@ -232,8 +200,6 @@
 
 /* « Secret (MJ seul) » of the system panel (E-21, B-97). */
 .gx-masque { display: flex; flex-direction: column; gap: var(--e-2); margin-top: var(--e-2); }
-.gx-marque-mj rect { fill: var(--mj-trame); stroke: var(--mj); stroke-width: 1; }
-.gx-systeme .gx-marque-mj text { fill: var(--mj); stroke: none; font-size: var(--t-12); font-weight: 600; }
 
 /* E-23, the elements (B-96): the mark (icon on a 2 px ring, a token colour of its own), the panel's pastille and the picker's swatches. */
 .cs-element[data-couleur="accent"], .cs-pastille-element[data-couleur="accent"], .sel-couleur[data-couleur="accent"] { --c: var(--element-accent); }
@@ -316,7 +282,7 @@
 .gx-autre-systeme .gx-bloc { margin: 0; padding: 0; border: 0; background: transparent; }
 
 /* Hover of E-21 (AD-modes-2): the lit hexagon and the bottom-left stack (legend above the status line). */
-.gx-case-survol { fill: var(--accent-fond); stroke: var(--accent); stroke-width: 1.5; pointer-events: none; }
+.gx-case-survol { fill: var(--nuit-survol); stroke: none; pointer-events: none; }
 .gx-bas-gauche { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); }
 
 /* « Voyage » (AD-modes-3): the travel bar at the foot of the map; the fields open upward. */
@@ -328,9 +294,6 @@
 .cc-trajet .gx-etapes { max-height: 6em; }
 .gx-marque-depart { fill: none; stroke: var(--accent); stroke-width: 3; pointer-events: none; }
 .gx-marque-arrivee { fill: var(--accent); fill-opacity: .25; stroke: var(--accent); stroke-width: 3; pointer-events: none; }
-.gx-bas-gauche.en-voyage .gx-legende { display: none; }
-.gx-bas-gauche.en-voyage .gx-legende.ouverte { display: block; }
-.gx-bas-gauche.en-voyage .gx-legende-bouton { display: inline-flex; }
 .commandes-carte .cc-trajet .bouton.principal { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
 .cc-trajet .gx-etapes { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-2); list-style: none; padding: 0; max-height: none; overflow: visible; }
 .cc-trajet .gx-etapes li + li::before { content: "→ "; color: var(--texte-2); }
@@ -339,3 +302,37 @@
 .cc-trajet .gx-choisi { gap: var(--e-3); }
 /* The assistant's fixed button (bottom right of the window) must not cover « Calculer » / « Effacer »: the travel bar rises above it. */
 body.asst-present .cc-trajet { margin-bottom: calc(var(--e-5) + 48px + var(--e-3)); }
+
+/* The galaxy map keeps the night palette of the reference map in both themes: its sky, its floating panels and controls
+   (boxes over the sky, darker buttons, thin lines, gold for what is chosen). The palette's tokens are overridden inside the
+   map only (tokens.css, `--nuit-*` and the block on `.gx-carte, .cs-carte`), so the panels and forms that float over it follow.
+   The system map takes the same palette. */
+:is(.gx-carte, .cs-carte) {
+  color-scheme: dark;
+  color: var(--texte); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px;
+}
+:is(.gx-carte, .cs-carte) .commandes-carte { font-size: 14px; }
+:is(.gx-carte, .cs-carte) .cc-pile { flex-direction: row; flex-wrap: wrap; align-items: center; }
+:is(.gx-carte, .cs-carte) .cc-groupe { gap: 8px; }
+:is(.gx-carte, .cs-carte) :is(.cc-modes, .cc-outils > :not(.puce-filtre)) { background: var(--nuit-boite); border: 1px solid var(--bord); border-radius: 10px; padding: 6px 10px; backdrop-filter: blur(6px); box-shadow: none; min-height: 0; }
+:is(.gx-carte, .cs-carte) .cc-outils .gx-zones { display: inline-flex; gap: 6px; }
+:is(.gx-carte, .cs-carte) .cc-groupe .segments, :is(.gx-carte, .cs-carte) .cc-groupe .segments.flottante { background: none; border: 0; box-shadow: none; padding: 0; gap: 6px; }
+:is(.gx-carte, .cs-carte) .commandes-carte :is(.segments [role="radio"], .bouton:not(.mj), .bouton-icone, .puce-filtre) {
+  min-height: 0; height: auto; padding: 3px 10px; background: var(--surface-2); color: var(--texte); border: 1px solid var(--bord); border-radius: 6px; font: inherit; box-shadow: none;
+}
+:is(.gx-carte, .cs-carte) .commandes-carte .bouton-icone { width: 30px; height: 30px; padding: 0; }
+:is(.gx-carte, .cs-carte) .commandes-carte :is(.segments [role="radio"], .bouton:not(.mj), .bouton-icone, .puce-filtre):hover { border-color: var(--accent); }
+/* The GM's gestures keep Kanevas's amber mark over the night palette (the reference map has no writing mode). */
+:is(.gx-carte, .cs-carte) .commandes-carte .bouton.mj { min-height: 0; height: auto; padding: 3px 10px; border-radius: 6px; font: inherit; box-shadow: none; }
+:is(.gx-carte, .cs-carte) .commandes-carte .segments [role="radio"][data-ton="mj"][aria-checked="true"] { background: var(--mj-fond); color: var(--mj); border-color: var(--mj-bord); }
+:is(.gx-carte, .cs-carte) .commandes-carte .segments:not(.mj) [role="radio"][aria-checked="true"]:not([data-ton="mj"]), :is(.gx-carte, .cs-carte) .commandes-carte .puce-filtre.actif { color: var(--accent); border-color: var(--accent); background: var(--surface-2); }
+:is(.gx-carte, .cs-carte) .commandes-carte .case, :is(.gx-carte, .cs-carte) .gx-zones > span { color: var(--texte-2); font-size: inherit; gap: 5px; min-height: 0; }
+:is(.gx-carte, .cs-carte) .commandes-carte .cc-outils .gx-recherche { width: auto; }
+:is(.gx-carte, .cs-carte) .commandes-carte .gx-recherche input { min-height: 0; width: 170px; padding: 3px 8px; background: var(--surface-2); color: var(--texte); border: 1px solid var(--bord); border-radius: 6px; font: inherit; }
+:is(.gx-carte, .cs-carte) .ligne-etat-carte p { background: none; border: 0; padding: 0; color: var(--texte-2); font-size: 14px; }
+:is(.gx-carte, .cs-carte) .gx-etiquette { background: var(--nuit-bulle); border-color: var(--bord); color: var(--texte); }
+
+/* A system's panel over the map: the name in gold, the way in as a gold-edged band. */
+:is(.gx-carte, .cs-carte) .gx-tete h2 { color: var(--accent); font-size: 18px; }
+:is(.gx-carte, .cs-carte) .bouton.principal.gx-entrer { background: var(--surface-2); color: var(--accent); border: 1px solid var(--accent); border-radius: 10px; font-weight: 600; }
+:is(.gx-carte, .cs-carte) .bouton.principal.gx-entrer:hover { color: var(--nuit-blanc); }

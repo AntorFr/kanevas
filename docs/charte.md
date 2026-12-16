@@ -686,6 +686,17 @@ colour (1.4.1). `--texte-3` is never placed on `--surface-3`.
 
 No ratio below a threshold.
 
+**The night map** (`carte-allure`, decided by Monsieur on 2026-12-16: the galaxy (E-21) and a system map (E-23) take the
+reference map's look). Inside `.gx-carte` and `.cs-carte`, in both themes, `frontend/src/ui/tokens.css` overrides the semantic
+tokens with the night palette: `--surface` `#0c0f1c`, `--surface-2` `#171c33`, `--surface-3` `#1f2542`, `--bord` / `--bord-fort` /
+`--bord-champ` `#2a3050`, `--texte` `#e8e6dc`, `--texte-2` and `--texte-3` `#8b90a8`, and **gold for what is chosen**:
+`--accent`, `--accent-texte`, `--focus` `#e7c35a` (`--accent-fond` at 14 %). The panels, forms and controls floating over a map
+follow; outside a map nothing changes. The palette's own tokens, the same in both themes, are `--nuit-*` (ground `#04050c`, boxes
+and tooltip, system and zone names, hour marks, the transition circle, the hovered cell). Measured: `--texte` 15,25:1 on
+`#0c0f1c`, 13,42:1 on `#171c33`; `--texte-2` 6,04:1 and 5,32:1; gold 11,22:1 and 9,88:1. The galaxy's sky, grid, zone tints,
+routes and star glows are drawn on a canvas by `ciel-galaxie.ts` with the reference map's colours (route gold `#d9b04a`, violet
+`#b08cf0`, red `#ff5a4f`): drawing data, like the sprites, not tokens.
+
 **Existing token values changed by these guidelines — Monsieur's decision.** The mockup
 and these guidelines carry them; `frontend/src/ui/tokens.css` has carried them since `kanevas-refonte-visuelle` (names do not
 change: the code reads them as they are).

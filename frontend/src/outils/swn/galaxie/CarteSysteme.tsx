@@ -11,6 +11,7 @@ import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser'
 import { reperesDHeure, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, dimensionsCorps, disposer, ecartsOrbites, formationAuPoint, orbitesAstres, placeApresPas, placeDepuisPoint, COTE_COURONNE_PX, PORTEE_COURONNE, queueDeComete, queuesComete, RAYON_MIN_PX, RAYON_TETE_MIN_PX, rayonOrbite, trajectoireDeComete, U, zoomMaxSysteme, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
 import { dessinerCeinture, dessinerFond, dessinerNuage, lireJetonsCiel } from './ciel-dessin';
 import { typeDeRoute, type FamilleRoute } from './type-route';
+import { COULEUR_ROUTE, hash32, rng } from './ciel-galaxie';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
 import { chargerClasses, cleSprite, eclairages, type Eclairage } from './lumiere-corps';
 import { placerEtiquettes, type CorpsEtiquette, type EtiquettePlacee, type Obstacle } from './etiquettes';
@@ -50,7 +51,8 @@ export interface CroquisCarte {
 }
 declare global { interface Window { __carteSysteme?: () => CroquisCarte } }
 
-interface SortieDessinee { q: number; r: number; x: number; y: number; cap: number; distance: number; nom: string; type: string; famille: FamilleRoute }
+/** A jump point as drawn: its whirl at (x, y) just past the transition, `n` the outward direction of its arrow. */
+interface SortieDessinee { q: number; r: number; x: number; y: number; cap: number; nx: number; ny: number; distance: number; nom: string; type: string; famille: FamilleRoute }
 
 type Etat = 'chargement' | 'pret' | 'indisponible';
 
@@ -341,9 +343,11 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       liste.push({ cle: `element:${m.cle}`, genre: 'element', nom: visible ? nomElement(m.element) : '', x: m.x, y: m.y, rayon: COTE_MARQUE / 2 });
     }
     const [hx, hy] = ecran(0, 0);
+    // The whirls sit a quarter of an orbit past the transition circle, on the bearing of each neighbour.
+    const rT = dispo.transition * echelle, f = rT > 0 ? (rT + 0.27 * U * echelle) / rT : 1;
     const ex: SortieDessinee[] = dispo.transition > 0
-      ? pointsDeSaut(sorties, dispo.transition * echelle, ECART_FLECHE_PX).map((p) => ({
-        q: p.q, r: p.r, x: hx + p.x, y: hy + p.y, cap: p.cap, distance: p.distance,
+      ? pointsDeSaut(sorties, rT, ECART_FLECHE_PX).map((p) => ({
+        q: p.q, r: p.r, x: hx + p.x * f, y: hy + p.y * f, cap: p.cap, nx: p.x / (Math.hypot(p.x, p.y) || 1), ny: p.y / (Math.hypot(p.x, p.y) || 1), distance: p.distance,
         nom: p.nom && p.nom !== '' ? p.nom : `Système sans nom (${p.q}, ${p.r})`,
         type: (p.type_lien ?? '').trim(), famille: typeDeRoute(p.type_lien),
       }))
@@ -362,8 +366,12 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         }
       }
     }
-    if (dispo.transition > 0) liste.push({ cle: 'zone:transition', genre: 'zone', nom: 'Zone de transition', x: hx - dispo.transition * echelle * Math.SQRT1_2, y: hy - dispo.transition * echelle * Math.SQRT1_2, rayon: 0 });
-    for (const e of ex) liste.push({ cle: `sortie:${e.q},${e.r}`, genre: 'comete', nom: `${coupeNom(e.nom)} · ${libelleDistance(e.distance)}`, x: e.x, y: e.y, rayon: RAYON_FLECHE, entier: true });
+    if (dispo.transition > 0) {
+      // Its name at the first half hour clear of the jump points, from the bottom round.
+      const hl = [6.5, 7.5, 5.5, 8.5, 4.5, 9.5, 3.5].find((h) => sorties.every((x) => ecartHeures(x.heure, h) > 1)) ?? 6.5;
+      const a = (hl / 12) * 2 * Math.PI, rl = (dispo.transition + 0.3 * U) * echelle;
+      liste.push({ cle: 'zone:transition', genre: 'zone', nom: 'zone de transition (sauts)', x: hx + Math.sin(a) * rl, y: hy - Math.cos(a) * rl, rayon: 0 });
+    }
     return { liste, sorties: ex };
   }, [dispo, ecran, echelle, sorties, marques, taille.w, taille.h, selectionElement, reserves]);
 
@@ -382,13 +390,13 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   // The twelve hour marks on the rim of the system (AD-ciel-3), in pixels from the centre: a tick pointing outward and its number's place.
   const reperes = useMemo(() => {
     if (!dispo) return [];
-    return reperesDHeure(Math.max(dispo.transition, 3 * U) * echelle).map((r) => {
+    return reperesDHeure(Math.max(dispo.transition, 3 * U) * echelle).filter((r) => !sorties.some((x) => ecartHeures(x.heure, r.h) < 0.45)).map((r) => {
       const long = Math.hypot(r.x2 - r.x1, r.y2 - r.y1);
       const d = Math.hypot(r.x1, r.y1) + Math.max(long + 8, DISTANCE_LIBELLE_PX);
       const k = d / Math.max(1e-6, Math.hypot(r.x1, r.y1));
       return { ...r, lx: r.x1 * k, ly: r.y1 * k };
     });
-  }, [dispo, echelle]);
+  }, [dispo, echelle, sorties]);
 
   // What a label must clear besides the bodies: the hour marks (when drawn) and the transition circle.
   const obstacles = useMemo(() => {
@@ -872,18 +880,24 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
                 const [ox, oy] = ecran(o.cx, o.cy);
                 return <circle key={o.cle} className="cs-orbite" data-cle={o.cle} cx={Math.round(ox)} cy={Math.round(oy)} r={o.rayon * echelle} />;
               })}
-              {dispo.transition > 0 && (
-                <>
-                  <defs>
-                    <radialGradient id="cs-halo-degrade" cx="50%" cy="50%" r="50%">
-                      <stop offset="66.7%" style={{ stopColor: 'var(--accent)', stopOpacity: 0 }} />
-                      <stop offset="100%" style={{ stopColor: 'var(--accent)', stopOpacity: 0.22 }} />
-                    </radialGradient>
-                  </defs>
-                  <circle className="cs-halo" cx={ccx} cy={ccy} r={dispo.transition * echelle} fill="url(#cs-halo-degrade)" />
-                  <circle className="cs-transition" cx={ccx} cy={ccy} r={dispo.transition * echelle} />
-                </>
-              )}
+              {dispo.transition > 0 && (() => {
+                // A violet glow just outside the transition circle, fading over half an orbit, and the circle dashed.
+                const rT = dispo.transition * echelle, rT2 = (dispo.transition + 0.55 * U) * echelle, o = rT / rT2;
+                return (
+                  <>
+                    <defs>
+                      <radialGradient id="cs-halo-degrade" gradientUnits="userSpaceOnUse" cx={ccx} cy={ccy} r={rT2}>
+                        <stop offset={0} stopColor="rgb(140,100,255)" stopOpacity={0} />
+                        <stop offset={o} stopColor="rgb(140,100,255)" stopOpacity={0} />
+                        <stop offset={o} stopColor="rgb(140,100,255)" stopOpacity={0.16} />
+                        <stop offset={1} stopColor="rgb(140,100,255)" stopOpacity={0} />
+                      </radialGradient>
+                    </defs>
+                    <circle className="cs-halo" cx={ccx} cy={ccy} r={rT2} fill="url(#cs-halo-degrade)" />
+                    <circle className="cs-transition" cx={ccx} cy={ccy} r={rT} />
+                  </>
+                );
+              })()}
             </svg>
             <canvas ref={toile} className="cs-toile" aria-hidden="true"
               width={Math.round(taille.w * dpr)} height={Math.round(taille.h * dpr)} style={{ width: taille.w, height: taille.h }} />
@@ -895,6 +909,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
                     <text x={Math.round(ccx + r.lx)} y={Math.round(ccy + r.ly)} textAnchor="middle" dominantBaseline="middle">{r.h} h</text>
                   </g>
                 ))}
+              {affichage.routes && cibles.sorties.length > 0 && <Sauts sorties={cibles.sorties} echelle={echelle} graine={`${interieur.q},${interieur.r}`}
+                ouverte={saut} noms={affichage.noms} />}
             </svg>
             {dispo.corps.map((c) => (
               <BoutonCorps key={c.cle} c={c} rayon={dimDe(c.cle).rayon} ecran={ecran} choisi={c.cle === selection} onChoisir={() => onSelection(c.cle)}
@@ -917,7 +933,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
                 type="button"
                 className={`cs-sortie ${s.famille}`}
                 data-famille={s.famille}
-                style={{ left: s.x, top: s.y }}
+                style={{ left: s.x, top: s.y, width: 2 * rayonTourbillon(echelle), height: 2 * rayonTourbillon(echelle) }}
                 aria-label={`Aller au système ${s.nom}, ${libelleDistance(s.distance)}${s.type ? `, route ${s.type}` : ''}`}
                 title={s.type || undefined}
                 aria-expanded={saut?.q === s.q && saut.r === s.r}
@@ -927,9 +943,6 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
                   setSaut({ q: s.q, r: s.r, nom: s.nom, distance: s.distance, type: s.type === '' ? null : s.type });
                 }}
               >
-                <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true" style={{ transform: `rotate(${s.cap}rad)` }}>
-                  <polygon points="7,0 14,12 7,9 0,12" />
-                </svg>
               </button>
             ))}
             {affichage.noms && etiquettes.filter((e) => e.visible && (affichage.routes || !e.cle.startsWith('sortie:'))).map((e) => (
@@ -1004,3 +1017,62 @@ function BoutonCorps({ c, rayon, ecran, choisi, onChoisir, glissable, onSurvol }
     />
   );
 }
+
+/** Hours apart on the dial (0 to 6). */
+const ecartHeures = (a: number, b: number) => { const d = Math.abs(a - b) % 12; return Math.min(d, 12 - d); };
+/** A whirl's radius in px: a quarter of a body's size at the reference's zoom, never under 9 px. */
+const rayonTourbillon = (echelle: number) => Math.max(31.2 * Math.pow((U * echelle) / 260, 0.8), 9);
+
+/**
+ * The jump points: a violet whirl past the transition circle on the neighbour's bearing, an arrow in the route's colour
+ * (dashed when private) and, at its tip, the neighbour's name over its distance and kind.
+ */
+function Sauts({ sorties, echelle, graine, ouverte, noms }: { sorties: readonly SortieDessinee[]; echelle: number; graine: string; ouverte: SautOuvert | null; noms: boolean }) {
+  const R = rayonTourbillon(echelle);
+  const longueur = 0.88 * U * echelle;
+  return (
+    <g className="cs-sauts">
+      <defs>
+        <radialGradient id="cs-tourbillon">
+          <stop offset="0" stopColor="rgb(210,170,255)" stopOpacity={0.55} />
+          <stop offset=".35" stopColor="rgb(140,80,255)" stopOpacity={0.28} />
+          <stop offset="1" stopColor="rgb(110,60,255)" stopOpacity={0} />
+        </radialGradient>
+      </defs>
+      {sorties.map((s) => {
+        const on = ouverte?.q === s.q && ouverte.r === s.r;
+        const col = COULEUR_ROUTE[s.famille];
+        const r = rng(hash32(`${graine}>${s.q},${s.r}`));
+        const bras = [0, 1, 2, 3].map((b) => {
+          const a0 = (b * Math.PI) / 2 + r() * 0.6, largeur = 1 + r() * 1.2, alpha = 0.35 + r() * 0.3;
+          const pts: string[] = [];
+          for (let t = 0.08; t <= 1; t += 0.03) { const a = a0 + t * 4.2; pts.push(`${s.x + Math.cos(a) * R * t},${s.y + Math.sin(a) * R * t * 0.85}`); }
+          return { pts: pts.join(' '), largeur, alpha };
+        });
+        const x0 = s.x + s.nx * R * 1.3, y0 = s.y + s.ny * R * 1.3, x1 = s.x + s.nx * longueur, y1 = s.y + s.ny * longueur;
+        const ancre = s.nx > 0.3 ? 'start' : s.nx < -0.3 ? 'end' : 'middle';
+        const tx = x1 + s.nx * 18, ty = y1 + s.ny * 18 + (Math.abs(s.nx) < 0.3 ? s.ny * 6 : 0);
+        const sous = `${libelleDistance(s.distance)}${s.famille === 'public' ? '' : ` · ${(s.type || 'autre').toLowerCase()}`}`;
+        return (
+          <g key={`${s.q},${s.r}`} className={`cs-saut ${s.famille}`} data-saut={`${s.q},${s.r}`}>
+            <circle cx={s.x} cy={s.y} r={R * 1.7} fill="url(#cs-tourbillon)" />
+            <g style={{ mixBlendMode: 'plus-lighter' }}>
+              {bras.map((b, i) => <polyline key={i} points={b.pts} fill="none" stroke={`rgba(190,150,255,${b.alpha})`} strokeWidth={b.largeur} />)}
+            </g>
+            <circle cx={s.x} cy={s.y} r={Math.max(R * 0.12, 1.5)} fill="#f4ecff" />
+            {on && <circle cx={s.x} cy={s.y} r={R * 1.25} fill="none" stroke="#e7c35a" strokeWidth={2} />}
+            <line x1={x0} y1={y0} x2={x1} y2={y1} stroke={col} strokeWidth={on ? 3.5 : 2.2} strokeDasharray={s.famille === 'private' ? '7 5' : undefined} />
+            <polygon points={`${x1 + s.nx * 10},${y1 + s.ny * 10} ${x1 - s.ny * 6},${y1 + s.nx * 6} ${x1 + s.ny * 6},${y1 - s.nx * 6}`} fill={col} />
+            {noms && (
+              <text className="cs-saut-nom" x={tx} y={ty} textAnchor={ancre} dominantBaseline="middle">
+                <tspan>{coupeNom(s.nom)}</tspan>
+                <tspan className="cs-saut-sous" x={tx} dy={15} fill={col}>{sous}</tspan>
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
