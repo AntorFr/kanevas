@@ -328,7 +328,7 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
   const estompe = etatCalcul === 'erreur';
   const naviguer = useNavigate();
   const etroit = useEtroit();
-  const [resultatsOuverts, setResultatsOuverts] = useState(false);
+  const [resultatsOuverts, setResultatsOuverts] = useState(true);
 
   return (
     <div className="vx-surface"><div className="vx">
