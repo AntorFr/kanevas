@@ -8,9 +8,10 @@ import { hauteurPage } from '../../../ui/plein-ecran';
 import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { EtatVide } from '../../../ui/etats';
 import { classeDeCle } from '../../../wasm/coeur';
-import { abreger, BLOCS_MAX, bloc, cases, COTE_BLOC, distanceHex, tailleMaximaleGalaxie, versHex, versPlan, type Hex } from './geo';
+import { abreger, bloc, cases, COTE_BLOC, distanceHex, tailleMaximaleGalaxie, versHex, versPlan, type Hex } from './geo';
 import { estDoubleToucher, hexDuDoubleClic, retenueApresClic, type Appui, type PremierClic } from './double-toucher';
-import { BLOCS_FENETRE_MAX, TAILLE_FOND, boiteZoneConnue, hexagonesDeZone, zoomDecouverte, zoomMinimal } from './carte-cadrage';
+import { TAILLE_FOND, boiteZoneConnue, hexagonesDeZone, zoomDecouverte } from './carte-cadrage';
+import { BLOCS_GARDES, EN_VOL_MAX, PAS_CHARGEMENT, rectDeTuile, tuilesAManquer, zoneVoulue } from './chargement-blocs';
 import { Ciel, HALO, S, cellules, couleursEtoile, hash32, rayonSysteme, tailleDessin, teinteZone, zoomDe, type SceneGalaxie } from './ciel-galaxie';
 import { CielGalaxie } from './CielGalaxie';
 import { ZoneHexagones } from './ZoneHexagones';
@@ -25,9 +26,8 @@ const TAILLE_DEPART = 28;
 /** World px of margin around the known zone in the opening view, and the highest opening zoom. */
 const MARGE_OUVERTURE = 400;
 const ZOOM_OUVERTURE_MAX = 1.2;
-const EN_VOL_MAX = 4;
-/** Blocks kept in memory: the whole window at the lowest zoom (`BLOCS_FENETRE_MAX` per side, one block more on each edge), so the first view never evicts what it shows. */
-const BLOCS_GARDES = (BLOCS_FENETRE_MAX + 2) ** 2;
+/** The reference map's lowest zoom (`cam.k`), the floor of the galaxy's zoom once the view is framed. */
+const ZOOM_REFERENCE_MIN = 0.08;
 
 interface Donnees {
   blocs: Map<string, [number, number, number, string][]>;
@@ -151,8 +151,9 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     const k = Math.min(taille.w / ((b.x1 - b.x0 - RACINE_3) * S + MARGE_OUVERTURE), taille.h / ((b.y1 - b.y0 - 2) * S + MARGE_OUVERTURE), ZOOM_OUVERTURE_MAX);
     return { vx: (b.x0 + b.x1) / 2, vy: (b.y0 + b.y1) / 2, s: k * S };
   }
-  // Before the first framing nothing is known: the view opens as wide as the cap allows, to read the blocks where far systems may be.
-  const sMin = cadree.current ? Math.min(zoomMinimal(taille, boiteConnue), ouverture()?.s ?? Infinity) : zoomDecouverte(taille);
+  // Before the first framing nothing is known: the view opens wide, to read the blocks where far systems may be; then the
+  // reference map's floor (the galaxy loads around the view as it moves, so the zoom needs no cap of its own).
+  const sMin = cadree.current ? Math.min(ZOOM_REFERENCE_MIN * S, ouverture()?.s ?? Infinity) : zoomDecouverte(taille);
   // The high bound grows with the window: one hexagon fills it at the most (AD-pleinecran-1).
   const sMax = tailleMaximaleGalaxie(taille.w, taille.h);
   const borne = useCallback((s: number) => Math.min(sMax, Math.max(sMin, s)), [sMin, sMax]);
@@ -250,52 +251,42 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     };
   }, [vue, taille]);
 
-  // Missing blocks are asked 150 ms after the view settles, in rectangles of at most 12 × 12 blocks.
+  // The view and a margin around it are asked while the view moves, at most every `PAS_CHARGEMENT` ms, the view's tiles
+  // first: a missing block (hatched) only shows when the connection cannot keep up.
+  const dernierTirage = useRef(0);
   useEffect(() => {
     if (echec) return;
-    const t = setTimeout(() => {
-      const manquants: [number, number][] = [];
-      for (let by = visibles.by0; by <= visibles.by1; by++) {
-        for (let bx = visibles.bx0; bx <= visibles.bx1; bx++) {
-          const k = cleBloc(bx, by);
-          if (!donnees.blocs.has(k) && !enVol.current.has(k)) manquants.push([bx, by]);
-        }
+    const tirer = () => {
+      dernierTirage.current = Date.now();
+      const manque = (bx: number, by: number) => { const k = cleBloc(bx, by); return !donnees.blocs.has(k) && !enVol.current.has(k); };
+      for (const t of tuilesAManquer(visibles, zoneVoulue(visibles), manque)) {
+        if (encours.current >= EN_VOL_MAX) return;
+        const { bx0: tx, bx1: ax, by0: ty, by1: ay } = rectDeTuile(t);
+        const cles: string[] = [];
+        for (let by = ty; by <= ay; by++) for (let bx = tx; bx <= ax; bx++) cles.push(cleBloc(bx, by));
+        cles.forEach((k) => enVol.current.add(k));
+        encours.current++;
+        const mienne = generation.current;
+        lire<VueBlocs>(`${base}/blocs?de=${tx},${ty}&a=${ax},${ay}${suffixe ? `&${suffixe.slice(1)}` : ''}`).then(
+          (v) => {
+            if (mienne !== generation.current) return;
+            setDonnees((d) => fusion(d, v, cles, vueRef.current));
+            setPremier(false);
+          },
+          (e: unknown) => {
+            if (mienne !== generation.current) return;
+            if (e instanceof ErreurApi && e.statut === 404) return onIntrouvable();
+            setEchec(true);
+            setPremier(false);
+          },
+        ).finally(() => {
+          if (mienne === generation.current) cles.forEach((k) => enVol.current.delete(k));
+          encours.current--;
+          setRelance((n) => n + 1);
+        });
       }
-      if (manquants.length === 0) return;
-      const bxs = manquants.map((m) => m[0]);
-      const bys = manquants.map((m) => m[1]);
-      const x0 = Math.min(...bxs), x1 = Math.max(...bxs), y0 = Math.min(...bys), y1 = Math.max(...bys);
-      for (let ty = y0; ty <= y1; ty += BLOCS_MAX) {
-        for (let tx = x0; tx <= x1; tx += BLOCS_MAX) {
-          const ax = Math.min(tx + BLOCS_MAX - 1, x1);
-          const ay = Math.min(ty + BLOCS_MAX - 1, y1);
-          if (!manquants.some(([bx, by]) => bx >= tx && bx <= ax && by >= ty && by <= ay)) continue;
-          if (encours.current >= EN_VOL_MAX) return;
-          const cles: string[] = [];
-          for (let by = ty; by <= ay; by++) for (let bx = tx; bx <= ax; bx++) cles.push(cleBloc(bx, by));
-          cles.forEach((k) => enVol.current.add(k));
-          encours.current++;
-          const mienne = generation.current;
-          lire<VueBlocs>(`${base}/blocs?de=${tx},${ty}&a=${ax},${ay}${suffixe ? `&${suffixe.slice(1)}` : ''}`).then(
-            (v) => {
-              if (mienne !== generation.current) return;
-              setDonnees((d) => fusion(d, v, cles, vueRef.current));
-              setPremier(false);
-            },
-            (e: unknown) => {
-              if (mienne !== generation.current) return;
-              if (e instanceof ErreurApi && e.statut === 404) return onIntrouvable();
-              setEchec(true);
-              setPremier(false);
-            },
-          ).finally(() => {
-            if (mienne === generation.current) cles.forEach((k) => enVol.current.delete(k));
-            encours.current--;
-            setRelance((n) => n + 1);
-          });
-        }
-      }
-    }, 150);
+    };
+    const t = setTimeout(tirer, Math.max(0, PAS_CHARGEMENT - (Date.now() - dernierTirage.current)));
     return () => clearTimeout(t);
   }, [visibles, donnees.blocs, echec, relance, base, suffixe, onIntrouvable]);
 

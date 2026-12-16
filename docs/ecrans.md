@@ -3623,7 +3623,7 @@ States (the shared ones are those of the E-21 table above; this slice adds):
 | search, too short | nothing | — (from 2 characters) |
 | system link, unreadable | whole page | « Page introuvable. » |
 | link, readable | map centred on the system, panel open | — |
-| blocks loading | the grid and what is already loaded stay; missing blocks hatched | « Chargement de la carte… » once, at first load only |
+| blocks loading | the grid and what is already loaded stay; missing blocks hatched — asked while the view moves, with a margin of half the view around it, so the hatching only shows when the connection cannot keep up (`carte-allure`) | « Chargement de la carte… » once, at first load only |
 | zoomed out to the limit | « − » disabled | — |
 | 80-character name | truncated to 24 on the map, in full (wrapped) in the panel | — |
 
