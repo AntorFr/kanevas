@@ -21,3 +21,10 @@ export function Refus(): null {
   useSignalerRefus();
   return null;
 }
+
+/**
+ * True while the frame swaps from the surface to the documents one because of a refusal: the screen is remounted under the other frame
+ * and must keep the GM's Mode (a battle map refused in Player mode is read with the toggle still on « Mode Joueur », docs/ecrans.md).
+ * Set by the frame when it moves, cleared by it once the new frame is committed.
+ */
+export const changementDeCadre = { en: false };

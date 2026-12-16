@@ -99,3 +99,7 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
   .cadre-surface:has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(var(--e-3) + 76px); }
   .cadre-surface:has(.colonne-outils.flottante):has(.panneau-surface.droite) .canevas-zoom { bottom: calc(46dvh + var(--e-3) + 76px); }
 }
+@media (max-width: 759px) {
+  .cadre-surface:has(.panneau-surface.bas) .canevas-zoom { bottom: calc(var(--e-3) + 64px); }
+  .cadre-surface:has(.panneau-surface.bas):has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(var(--e-3) + 76px + 64px); }
+}

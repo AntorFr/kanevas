@@ -12,7 +12,7 @@ import { BarreHaute } from './cadre/BarreHaute';
 import { BasculeMode } from './cadre/BasculeMode';
 import { CadreSurface } from './cadre/CadreSurface';
 import type { ModeOutil } from './cadre/modes';
-import { FournisseurRefus } from './cadre/refus';
+import { changementDeCadre, FournisseurRefus } from './cadre/refus';
 import { TELEPHONE, useMedia } from './cadre/media';
 import { FournisseurOuverture } from './cadre/OuvertureRapide';
 import { saisieEnCours, useRaccourciRecherche } from './cadre/raccourci';
@@ -172,7 +172,25 @@ export function Cadre() {
   // for this address, and the frame stays that one until the address changes.
   const adresse = pathname + search;
   const [refuse, setRefuse] = useState<string | null>(null);
-  const signaler = useCallback(() => setRefuse(adresse), [adresse]);
+  const refuseRef = useRef<string | null>(null);
+  refuseRef.current = refuse;
+  const signaler = useCallback(() => {
+    if (refuseRef.current !== adresse) changementDeCadre.en = true;
+    setRefuse(adresse);
+  }, [adresse]);
+  useEffect(() => {
+    changementDeCadre.en = false;
+  }, [refuse]);
+  // The GM turns the Mode toggle: the screen is read again, and its refusal with it (« Mode MJ » reopens the battle map's editor on the same address).
+  const { mode: modeGM } = useVue();
+  const modePrecedent = useRef(modeGM);
+  useEffect(() => {
+    if (modePrecedent.current === modeGM) return;
+    modePrecedent.current = modeGM;
+    if (refuseRef.current === null) return;
+    changementDeCadre.en = true;
+    setRefuse(null);
+  }, [modeGM]);
   const declaration = dedans ? declarationDe({ pathname, search }) : undefined;
   const surface = declaration?.nature === 'surface' && refuse !== adresse;
   return (
