@@ -217,3 +217,17 @@ test('matériaux refusés : sur un autre genre, poids nul ou au-delà de 100, no
   for (let i = 0; i < 6; i++) assert.ok(chemins.some((c) => c.startsWith(`elements[${i}]`)), `elements[${i}] : ${chemins.join()}`);
   assert.equal(w.dump(), base);
 });
+
+test('un élément importé comme station sans rang (atlas d’avant 0067), réimporté en champ avec rang et matériaux : mis à jour, puis inchangé', async () => {
+  const w = await monde();
+  await w.put(atlas([{ cle: 'champ', genre: 'station', nom: 'Champ', sur: 'planete-un' }]));
+  const v1 = w.els()[0].version;
+  const r = await w.put(atlas([champ()]));
+  assert.equal(r.json().appliquee, true, r.body);
+  assert.equal(r.json().natures.elements.mises_a_jour, 1, r.body);
+  const e = w.els()[0];
+  assert.deepEqual([e.genre, e.orbite, e.heure], ['amas', 2, 4.5]);
+  assert.deepEqual(JSON.parse(e.aspect).materiaux, [['glace', 3], ['roche', 1]]);
+  assert.ok(e.version > v1 && e.version_importee === e.version, 'importée à sa nouvelle version');
+  assert.equal((await w.put(atlas([champ()]))).json().natures.elements.inchangees, 1);
+});
