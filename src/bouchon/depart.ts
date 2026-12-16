@@ -17,12 +17,13 @@ import { ajouterSection, changerAudience, ecrireContenu, lireSection } from '../
 import { poserEtiquetage } from '../services/etiquettes.js';
 import { relierSection } from '../services/relations.js';
 import { creerCarte, ajouterElement } from '../services/cartes.js';
+import { ajouterElement as ajouterSkill, importerElement as importerSkill } from '../services/assistant/elements.js';
 import { changerStatutFiche, creerFiche, deplacerFiche, lireFiche, marquerDisparu } from '../services/fiches.js';
 import { creerCompteRendu } from '../services/comptes_rendus.js';
 import { ajouterTache } from '../services/preparation.js';
-import { assurerCompte } from '../services/comptes.js';
+import { assurerCompte, estampilleAdminPosable, poserEstampilleAdmin } from '../services/comptes.js';
 import { creerEspacesManquants, creerEtRattacherSysteme, creerSysteme, differerEspaces, rattacherSysteme } from '../services/systemes.js';
-import { creerJetonDeValeur } from '../services/jetons.js';
+import { creerJetonAdministrateurDeValeur, creerJetonDeValeur, empreinteDe } from '../services/jetons.js';
 import { creerUnivers } from '../services/univers.js';
 import { modulesActifs } from '../outils/registre.js';
 import { semerBattlemap } from './semis-battlemap.js';
@@ -312,6 +313,16 @@ export function semerBouchon(db: Db): boolean {
       const systeme = creerEtRattacherSysteme(db, id.antor, eneria.id, { nom: "Système d'essai" });
       const voisin = creerUnivers(db, id.antor, { nom: 'Univers voisin' });
       rattacherSysteme(db, id.antor, voisin.id, systeme.id);
+      // AD-sourcesys-4: the only system import of the seed; « Système d'essai » exists only with the `essai` module.
+      try {
+        const rappel = ajouterSkill(db, id.admin, {
+          sorte: 'skill', nom: 'Rappel du système', description: 'Rappelle aux tables les règles du système.',
+          contenu: 'Rappelle les règles du système de jeu quand la table les oublie.', global: false,
+        });
+        importerSkill(db, id.admin, rappel.id, { systeme: systeme.id }, 'tous');
+      } catch (e) {
+        if (!/no such table/.test(String((e as Error).message))) throw e;
+      }
       const ancien = creerUnivers(db, id.mira, { nom: 'Univers ancien' });
       const systemeAncien = creerSystemeAncienPourBouchon(db, 'Système ancien');
       rattacherSysteme(db, id.mira, ancien.id, systemeAncien.id);
@@ -340,9 +351,30 @@ export function semerBouchon(db: Db): boolean {
         titre: 'Séance 12', texte: 'La compagnie poursuit la piste du sceau brisé.',
       });
     }
+    // Three added skills (AD-ajout-6), through the service writes: imported for all, for the GM only, never imported.
+    // A base migrated short of the library (the migration test) has no table yet: nothing to seed there.
+    try {
+      const skill = (nom: string, description: string, contenu: string) =>
+        ajouterSkill(db, id.admin, { sorte: 'skill', nom, description, contenu, global: false });
+      const seance = skill('Préparer une séance', 'Aide le MJ à préparer la prochaine séance.', 'Propose un plan de séance à partir des fiches lues.');
+      importerSkill(db, id.admin, seance.id, essai.id, 'tous');
+      const notes = skill('Notes du MJ', 'Range les notes secrètes du MJ.', 'Classe les notes du MJ sans les révéler aux joueurs.');
+      importerSkill(db, id.admin, notes.id, essai.id, 'mj');
+      // Two added agents (AD-agents-5): the GM-only one holds `creer_fiche`, the one for all only `chercher`.
+      const agent = (nom: string, description: string, contenu: string, outils: string[]) =>
+        ajouterSkill(db, id.admin, { sorte: 'agent', nom, description, contenu, outils, global: false });
+      const chef = agent('Chef de faction', 'Mène les factions et crée leurs fiches.', 'Tu mènes les factions du monde ; tu cherches et tu crées des fiches.', ['chercher', 'creer_fiche']);
+      importerSkill(db, id.admin, chef.id, essai.id, 'mj');
+      const veilleur = agent('Veilleur', 'Surveille le monde et retrouve les fiches.', 'Tu veilles sur le monde ; tu cherches des fiches, sans rien écrire.', ['chercher']);
+      importerSkill(db, id.admin, veilleur.id, essai.id, 'tous');
+      skill('Brouillon', 'Un skill en cours d’écriture.', 'Brouillon de skill, pas encore ouvert à un univers.');
+    } catch (e) {
+      if (!/no such table/.test(String((e as Error).message))) throw e;
+    }
     creerEspacesManquants(db);
     for (const ecrire of elements) ecrire();
   })());
+  semerJetonAdministrateur(db);
   return true;
 }
 
@@ -383,6 +415,27 @@ function semerVaisseauxEssai(db: Db, id: { antor: number; lea: number }, systeme
   changerAudience(db, id.antor, universId, etoile, section.id, { joueursLisent: true });
 
   fiche('Aube de Sel');
+}
+
+/** The stub token of level « administrateur » (AD-portes-3): the account `admin`, every universe, content permission. */
+export const JETON_BOUCHON_ADMIN = 'kvs_bouchon_admin_Tn5Wq8RcZ2mLx7Vb4HsJd9KpYf3Ga6Ue';
+
+/**
+ * Seeds the administrator stub token and the admin stamp of its account, on a fresh base and on a base seeded before it
+ * existed (called at every stub start). Written once: the token then ages like a real one, and only a sign-in of `admin`
+ * at `/connexion-bouchon` renews the stamp.
+ */
+export function semerJetonAdministrateur(db: Db): void {
+  // A base migrated short of 0063 (the migration tests) has no admin stamp, nor the level: nothing to seed.
+  if (!estampilleAdminPosable(db)) return;
+  const compte = db.prepare("SELECT id FROM comptes WHERE username = 'admin'").get() as { id: number } | undefined;
+  if (!compte) return;
+  const id = compte.id;
+  const present = db.prepare('SELECT 1 FROM jetons_api WHERE empreinte = ?').get(empreinteDe(JETON_BOUCHON_ADMIN));
+  if (present) return;
+  const maintenant = new Date();
+  creerJetonAdministrateurDeValeur(db, id, { nom: 'Jeton administrateur du bouchon', dureeJours: 365, valeur: JETON_BOUCHON_ADMIN }, maintenant);
+  poserEstampilleAdmin(db, id, true, maintenant);
 }
 
 /** The stub token of « Essai Kanka » (docs/ecrans.md): fixed, known to the tests, stub mode only. */

@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 
-import { type Any, attendre, connecte, launch, skipBrowser, startServer, texte, type Server } from './harnais.test.js';
+import { type Any, attendre, connecte, launch, skipBrowser, startServer, texte, type Server, ouvrirMenuUnivers } from './harnais.test.js';
 
 const JETON = 'kvs_bouchon_essai_Hq7Zr2LmX9cVt4Wd8KpNb3YsJf6Ga0Ue';
 const SHOTS = '/tmp/kanevas-tenir-ensemble-shots';
@@ -421,7 +421,7 @@ describe('kanevas-import-tenir · B-40, supprimer une fiche (E-9)', { skip: skip
     assert.ok(noms.includes('Carte des Sphères'), noms.join('|'));
     await antor.goto(`/univers/${U}`);
     await attendre(antor);
-    await antor.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: 'Médiathèque', exact: true }).click();
+    await (await ouvrirMenuUnivers(antor)).getByRole('link', { name: 'Médiathèque', exact: true }).click();
     await attendre(antor);
     await antor.getByText('port-sel-quais.webp').first().waitFor();
     await antor.screenshot({ path: `${SHOTS}/mediatheque.png` });

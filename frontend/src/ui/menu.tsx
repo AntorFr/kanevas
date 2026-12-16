@@ -46,6 +46,7 @@ export function Menu({
   onOuvrir,
   focusFermeture,
   titreDeclencheur,
+  nomDeclencheur,
 }: {
   /** Accessible name of the trigger. */
   etiquette: string;
@@ -59,6 +60,8 @@ export function Menu({
   focusFermeture?: () => void;
   /** Tooltip of a trigger that has content (the `outil` variant). */
   titreDeclencheur?: string;
+  /** Accessible name of a trigger that has content, when its text is not enough (the account button without its identifier). */
+  nomDeclencheur?: string;
   icone?: LucideIcon;
   entrees: EntreeMenu[];
   aligne?: 'debut' | 'fin';
@@ -123,7 +126,7 @@ export function Menu({
         disabled={desactive}
         aria-disabled={desactive || undefined}
         aria-controls={ouvert ? idMenu : undefined}
-        aria-label={declencheur && varianteDeclencheur !== 'outil' ? undefined : etiquette}
+        aria-label={nomDeclencheur ?? (declencheur && varianteDeclencheur !== 'outil' ? undefined : etiquette)}
         title={titreDeclencheur ?? (declencheur ? undefined : etiquette)}
         onClick={() => {
           if (!ouvert) onOuvrir?.();

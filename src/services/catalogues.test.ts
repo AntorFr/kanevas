@@ -355,7 +355,7 @@ test('verifierDeclaration : natures de même nom, noms réservés', () => {
   const outil = (natures: any[]) => ({
     cle: 'm/g', libelle: 'G', description: 'd', type: 'generateur', portee: 'tous', dependances: [],
     visibiliteParDefaut: { mj: true, joueur: true }, usages: [{ nom: 'concevoir', mjSeul: true }], reglages: {},
-    ecran: { libelle: 'G', icone: 'Wand' }, catalogue: { ...catalogueEssai, natures },
+    ecran: { libelle: 'G', icone: 'Wand', phrase: 'Un générateur', groupe: 'systeme' }, catalogue: { ...catalogueEssai, natures },
   });
   const module = (natures: any[]) => ({ nom: 'm', libelle: 'M', reglagesCommuns: {}, outils: [outil(natures)] }) as any;
   const n0 = catalogueEssai.natures[0]!;

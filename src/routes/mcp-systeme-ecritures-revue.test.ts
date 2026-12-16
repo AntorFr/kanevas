@@ -56,7 +56,7 @@ async function monde() {
     await c.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp/${cle}`), { requestInit: { headers: { authorization: `Bearer ${valeur}` } } }));
     return c;
   };
-  const noms = async (c: InstanceType<typeof Client>) => (await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('systeme_')).sort();
+  const noms = async (c: InstanceType<typeof Client>) => (await c.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('systeme_') && !n.endsWith('_son')).sort();
   const appelOutil = async (c: InstanceType<typeof Client>, name: string, args: Record<string, unknown>) => {
     const r = await c.callTool({ name, arguments: args });
     const t = (r.content as { text: string }[])[0]!.text;
@@ -263,7 +263,7 @@ test('assistant : MJ du système crée un élément (origine assistant, événem
   const w = await monde();
   try {
     const cat = (c: string) => catalogueDe(w.app.db, w.compte(c), w.lame.id, { porte: 'assistant', images: IMAGES });
-    const nomsSys = (c: string) => cat(c).outils.map((o) => o.nom).filter((n) => n.startsWith('systeme_')).sort();
+    const nomsSys = (c: string) => cat(c).outils.map((o) => o.nom).filter((n) => n.startsWith('systeme_') && !n.endsWith('_son')).sort();
     assert.deepEqual(nomsSys('antor'), TOUS);
     assert.deepEqual(nomsSys('mira'), [...LECTURES].sort());
     assert.deepEqual(nomsSys('lea'), [...LECTURES].sort());

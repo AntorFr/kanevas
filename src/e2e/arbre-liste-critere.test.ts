@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 
-import { type Any, attendre, connecte, launch, skipBrowser, startServer, type Server } from './harnais.test.js';
+import { type Any, attendre, connecte, launch, skipBrowser, startServer, type Server, ouvrirArbre } from './harnais.test.js';
 
 const SHOTS = '/tmp/kanevas-arbre-liste-shots';
 let srv: Server;
@@ -22,7 +22,7 @@ async function api(page: Any, method: string, url: string, data?: unknown): Prom
   return r.status() === 204 ? null : r.json();
 }
 async function liste(page: Any, nav: string): Promise<void> {
-  await page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: nav, exact: true }).click();
+  await (await ouvrirArbre(page)).getByRole('link', { name: nav, exact: true }).click();
   await attendre(page);
 }
 const arbre = (page: Any) => page.getByRole('tree');

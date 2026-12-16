@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-liens-ecran';
 const D = { q: 70, r: 71 }; // defined system
@@ -26,7 +26,7 @@ describe('E-23 lier un corps à une fiche : dialogue, panneau, bloc de la fiche'
   const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
   const sql = <T>(fn: (db: Any) => T): T => { const db = new Database(dbPath); try { return fn(db); } finally { db.close(); } };
   const ouvrir = async (compte: string, l = 1280, h = 900, p: { q: number; r: number } = D) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: l, height: h });
     await c.page.goto(adr(p));
     await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
@@ -47,7 +47,7 @@ describe('E-23 lier un corps à une fiche : dialogue, panneau, bloc de la fiche'
     dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-liens-')), 'k.db');
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: dbPath });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     const cartes = (await (await a.page.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;
@@ -56,7 +56,7 @@ describe('E-23 lier un corps à une fiche : dialogue, panneau, bloc de la fiche'
     fichePrivee = await fiche(a.page, 'Vael III (privée)', false);
     await a.ctx.close();
     sql((db) => {
-      const sys = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,3,'accent','',0,?)");
+      const sys = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',0,?)");
       const ast = db.prepare('INSERT INTO swn_astres (systeme_id, cle, genre, parent_id, etoile_rang, type, nom, orbite, heure, taille) VALUES (?,?,?,?,?,?,?,?,?,?)');
       for (const [p, nom, promu, pre] of [[D, 'Vael', 1, 'd']] as const) {
         const id = Number(sys.run(gid, univers, `lk-${pre}`, nom, p.q, p.r, promu).lastInsertRowid);
@@ -265,7 +265,7 @@ describe('E-23 lier un corps à une fiche : dialogue, panneau, bloc de la fiche'
 
   it('système tiré : « Lier » ouvre d’abord l’ancrage ; « Annuler » n’envoie rien, puis « Ancrer » lie et ancre', async () => {
     remise();
-    const { page, ctx } = await connecte(browser, srv.base, 'Antor');
+    const { page, ctx } = await connecteEdition(browser, srv.base, 'Antor');
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`/univers/${univers}/outils/swn/galaxie/${gid}`);
     await page.locator('circle[data-genere]').first().waitFor({ state: 'attached' });

@@ -23,4 +23,4 @@ function AffichageEcran() {
   );
 }
 
-export default { chemin: '/univers/:id/outils/battlemap/cartes/:cid/affichage', composant: AffichageEcran, sansCadre: true } satisfies Ecran;
+export default { chemin: '/univers/:id/outils/battlemap/cartes/:cid/affichage', composant: AffichageEcran, nature: 'diffuser' } satisfies Ecran;

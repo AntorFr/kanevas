@@ -7,8 +7,9 @@ import { lirePlages } from '../../outils/swn/regles/forme.js';
 import type { Point } from '../../outils/swn/regles/hex.js';
 import { chargerModule } from '../../wasm/charger.js';
 import { introuvable } from '../erreurs.js';
+import { texteBrut } from '../markdown.js';
 import type { Acteur } from '../types.js';
-import { roleDe, sqlFicheLisible } from '../droits.js';
+import { roleDe, sqlFicheLisible, sqlSectionLisible } from '../droits.js';
 import { colonneReserve, estReserve, sqlElementLisible, systemeLisible } from './lisibilite.js';
 import { aspectLu, type AspectElement, type GenreElement } from './elements-aspect.js';
 import { galaxieLisible, zonesLisibles, type LigneGalaxie, type NiveauLecture } from './galaxies.js';
@@ -19,6 +20,7 @@ import { fusionSurcharges, surchargesDe } from './catalogue-aspects.js';
 interface Coeur {
   tirer_systeme(q: number, r: number, taille: number, lettre: string, version: number, valeurs: string): string;
   transition_defaut(astres: string, formations: string): number;
+  graine_de(cle_systeme: string, cle_corps: string): number;
 }
 
 // Loaded once at import so that the service stays synchronous; a failed load makes every read throw the generic error.
@@ -33,7 +35,12 @@ function leCoeur(): Coeur {
   return coeur;
 }
 
-export interface FicheLiee { id: number; titre: string }
+export interface FicheLiee {
+  id: number; titre: string;
+  /** At most 280 characters of plain text of the first section the reader reads (AD-apercus-1); absent when it has none. */
+  resume?: string;
+}
+export const RESUME_MAX = 280;
 export interface AstreVue {
   cle: string; genre: 'etoile' | 'planete' | 'lune' | 'comete'; parent_cle: string | null; etoile_rang: number; type: string;
   nom: string | null; orbite: number | null; heure: number; taille: number; aspect: Record<string, unknown>;
@@ -63,6 +70,8 @@ export interface ElementVue {
 }
 export interface InterieurVue {
   q: number; r: number; nom: string | null; etat: 'tire' | 'defini'; transition: number;
+  /** The system's veil colour `#rrggbb` (AD-ciel-4); `null` for a drawn system or a stored value of another shape. */
+  voile: string | null;
   astres: AstreVue[]; formations: FormationVue[]; elements: ElementVue[]; version_generateur: number;
   /** GM outside Player mode only (AD-edition-2): the writes are open, and the token of the system (defined: its row's
    * `version`; drawn: the galaxy's `version`, which a seed or settings change moves). */
@@ -109,12 +118,12 @@ function ordonnerFormations(formations: FormationVue[]): FormationVue[] {
 
 function composer(
   q: number, r: number, nom: string | null, etat: InterieurVue['etat'], transition: number | null,
-  astres: AstreVue[], formations: FormationVue[], versionGenerateur: number, elements: ElementVue[] = [],
+  astres: AstreVue[], formations: FormationVue[], versionGenerateur: number, elements: ElementVue[] = [], voile: string | null = null,
 ): InterieurVue {
   const triees = ordonner(astres.map((a) => ({ ...a, fiche: a.fiche ?? null })));
   const fs = ordonnerFormations(formations.map((f) => ({ ...f, fiche: f.fiche ?? null })));
   return {
-    q, r, nom, etat,
+    q, r, nom, etat, voile,
     transition: transition ?? leCoeur().transition_defaut(JSON.stringify(triees), JSON.stringify(fs)),
     astres: triees, formations: fs, elements, version_generateur: versionGenerateur,
   };
@@ -130,8 +139,8 @@ export function lireInterieur(
 ): InterieurVue {
   const { galaxie, niveau } = galaxieLisible(db, acteur, universId, galaxieId);
   if (!Number.isSafeInteger(q) || !Number.isSafeInteger(r)) throw introuvable();
-  const ligne = db.prepare('SELECT id, nom, transition FROM swn_systemes WHERE galaxie_id = ? AND q = ? AND r = ?')
-    .get(galaxie.id, q, r) as { id: number; nom: string; transition: number | null } | undefined;
+  const ligne = db.prepare('SELECT id, cle, nom, transition, voile FROM swn_systemes WHERE galaxie_id = ? AND q = ? AND r = ?')
+    .get(galaxie.id, q, r) as { id: number; cle: string; nom: string; transition: number | null; voile: string | null } | undefined;
   if (ligne) {
     if (!systemeLisible(db, acteur, ligne.id)) throw introuvable();
     const lignesAstres = db.prepare(`SELECT a.cle, a.genre, p.cle AS parent_cle, a.etoile_rang, a.type, a.nom, a.orbite, a.heure,
@@ -155,7 +164,8 @@ export function lireInterieur(
       ...el, aspect: aspectLu(el.genre, aspect), fiche: fiches.get(fiche_id ?? -1) ?? null,
       ...(description ? { description } : {}), reserve: estReserve({ reserve }),
     }));
-    const vue = composer(q, r, ligne.nom, 'defini', ligne.transition, avecAspectEffectif(db, galaxie.id, astres), formations, reglagesDe(db, galaxie.id).versionGenerateur, elements);
+    const vue = composer(q, r, ligne.nom, 'defini', ligne.transition, avecAspectEffectif(db, galaxie.id, astres, ligne.cle), formations, reglagesDe(db, galaxie.id).versionGenerateur, elements,
+      typeof ligne.voile === 'string' && /^#[0-9a-f]{6}$/.test(ligne.voile) ? ligne.voile : null);
     return niveau === 'mj' ? ouvrirEcriture(vue, ligneVersion(db, ligne.id)) : sansJetons(vue);
   }
   // No row: the star must be the one the block's draw holds at (q, r), with the exclusions of every reader.
@@ -166,9 +176,15 @@ export function lireInterieur(
 }
 
 /** Each body with its effective aspect (AD-reglages-6): the galaxy's override of its type under its own aspect. */
-function avecAspectEffectif(db: Db, galaxieId: number, astres: AstreVue[]): AstreVue[] {
+function avecAspectEffectif(db: Db, galaxieId: number, astres: AstreVue[], cleSysteme?: string): AstreVue[] {
   const surcharges = surchargesDe(db, galaxieId);
-  return astres.map((a) => ({ ...a, aspect: fusionSurcharges(surcharges, a.type, a.aspect) }));
+  return astres.map((a) => {
+    const aspect = fusionSurcharges(surcharges, a.type, a.aspect);
+    // A defined body without a seed (a row older than the slice, a body made on a screen) is drawn with the seed the import
+    // would have written, filled in here at the read and never stored (AD-aspects-socle-2): one body, one picture for every reader.
+    if (cleSysteme !== undefined && aspect.graine === undefined) return { ...a, aspect: { ...aspect, graine: leCoeur().graine_de(cleSysteme, a.cle) } };
+    return { ...a, aspect };
+  });
 }
 
 /**
@@ -182,8 +198,16 @@ function fichesLisibles(db: Db, acteur: Acteur, universId: number, ids: (number 
   if (!role) return new Map();
   const lisible = sqlFicheLisible(role, acteur, 'f');
   const lignes = db.prepare(`SELECT f.id, f.titre FROM fiches f WHERE f.univers_id = ? AND f.id IN (${uniques.map(() => '?').join(',')})
-      ${lisible ? `AND ${lisible.sql}` : ''}`).all(universId, ...uniques, ...(lisible?.params ?? [])) as FicheLiee[];
-  return new Map(lignes.map((l) => [l.id, { id: l.id, titre: l.titre }]));
+      ${lisible ? `AND ${lisible.sql}` : ''}`).all(universId, ...uniques, ...(lisible?.params ?? [])) as { id: number; titre: string }[];
+  // The summary: `contenu_public` of the first section this reader reads (the same predicate as the sheet's), never `contenu`.
+  const sections = sqlSectionLisible(role, acteur, 's');
+  const lireSection = db.prepare(`SELECT s.contenu_public FROM sections s WHERE s.fiche_id = ? AND trim(s.contenu_public) <> ''
+      ${sections ? `AND ${sections.sql}` : ''} ORDER BY s.ordre LIMIT 1`);
+  return new Map(lignes.map((l) => {
+    const section = lireSection.get(l.id, ...(sections?.params ?? [])) as { contenu_public: string } | undefined;
+    const resume = section ? texteBrut(section.contenu_public, RESUME_MAX) : '';
+    return [l.id, { id: l.id, titre: l.titre, ...(resume !== '' ? { resume } : {}) }];
+  }));
 }
 
 const ligneVersion = (db: Db, systemeId: number): number =>

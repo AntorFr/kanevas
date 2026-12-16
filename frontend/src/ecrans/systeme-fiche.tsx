@@ -188,7 +188,7 @@ function FicheEspace() {
       ) : (
         <div className="sections">
           {fiche.sections.map((s) => (
-            <SectionEspace key={s.id} base={base} section={s} ecrit={ecrit} rafraichir={rafraichir} />
+            <SectionEspace key={s.id} base={base} sid={Number(sid)} fiche={fiche} section={s} ecrit={ecrit} rafraichir={rafraichir} />
           ))}
         </div>
       )}

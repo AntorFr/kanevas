@@ -226,7 +226,7 @@ describe('kanevas-illustrations (A) : illustrations, états et écrans en lectur
     const avant = await lea.getByRole('link', { name: /Maître Aldric/ }).count();
     await lea.context().setOffline(true);
     await lea.getByText(/Connexion perdue\./).first().waitFor();
-    assert.equal(await lea.getByRole('button', { name: 'Chercher' }).isDisabled(), true);
+    assert.equal(await lea.getByRole('button', { name: 'Chercher', exact: true }).isDisabled(), true);
     assert.equal(await lea.getByRole('link', { name: /Maître Aldric/ }).count(), avant);
     await lea.context().setOffline(false);
   });

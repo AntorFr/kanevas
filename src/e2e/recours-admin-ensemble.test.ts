@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 
 import {
+  ouvrirArbre,
+  ouvrirMenuUnivers,
   type Any,
   type Server,
   allerMembres,
@@ -88,7 +90,7 @@ async function ouvrirAdmin(page: Any, univers?: string): Promise<void> {
 async function ajouter(page: Any, identifiant: string, role: 'MJ' | 'Joueur' = 'Joueur'): Promise<void> {
   await page.getByLabel('Identifiant du compte').fill(identifiant);
   await page.getByLabel('Rôle', { exact: true }).selectOption({ label: role });
-  await page.getByRole('button', { name: rxExact('Ajouter') }).click();
+  await page.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: rxExact('Ajouter') }).click();
   await attendre(page);
 }
 
@@ -198,7 +200,7 @@ describe('kanevas-recours-admin : B-6 / P-2 étape 3 / E-5 (navigateur)', { skip
     await voir(m.admin.page, "Impossible : l'univers doit garder au moins un MJ.");
     await ouvrirAdmin(m.admin.page, 'Les Landes grises');
     assert.equal(await ligne(m.admin.page, 'mira').getByLabel('Rôle de mira').inputValue(), 'mj');
-    assert.equal(await m.admin.page.getByRole('button', { name: /^Retirer / }).count(), 2);
+    assert.equal(await m.admin.page.locator('section.panneau', { has: m.admin.page.getByRole('heading', { name: /^Membres/ }) }).getByRole('button', { name: /^Retirer / }).count(), 2);
     assert.equal(await ligne(m.admin.page, 'nadia').count(), 0);
   });
 
@@ -264,10 +266,10 @@ describe('kanevas-recours-admin : B-6 / P-2 étape 3 / E-5 (navigateur)', { skip
     await attendre(m.admin.page);
     assert.match(m.admin.page.url(), /\/univers\/[^/]+/);
     assert.ok(!/Page introuvable/.test(await texte(m.admin.page)));
-    const barre = m.admin.page.getByRole('complementary', { name: 'Barre latérale' });
-    await barre.getByRole('link', { name: 'Personnages' }).waitFor();
-    assert.equal(await barre.getByRole('link', { name: 'Administration' }).count(), 1);
-    assert.match(await barre.innerText(), /Instance/);
+    await (await ouvrirArbre(m.admin.page)).getByRole('link', { name: 'Personnages' }).waitFor();
+    const menu = await ouvrirMenuUnivers(m.admin.page);
+    assert.equal(await menu.getByRole('link', { name: 'Administration' }).count(), 1);
+    assert.match(await menu.innerText(), /Pour l.instance/);
   });
 
   // Panne visée : un autre compte accède à E-5 ou voit l'entrée.
@@ -339,7 +341,7 @@ describe('kanevas-recours-admin : B-6 / P-2 étape 3 / E-5 (navigateur)', { skip
     // connexion perdue : listes chargées restent, écritures désactivées
     await m.admin.ctx.setOffline(true);
     await p.getByText(/connexion/i).first().waitFor();
-    assert.equal(await p.getByRole('button', { name: rxExact('Ajouter') }).isDisabled(), true);
+    assert.equal(await p.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: rxExact('Ajouter') }).isDisabled(), true);
     assert.equal(await p.getByRole('button', { name: 'Retirer lea' }).isDisabled(), true);
     assert.equal(await ligne(p, 'lea').count(), 1, 'la liste chargée reste');
     await m.admin.ctx.setOffline(false);
