@@ -27,4 +27,4 @@ function JeuEcran() {
   );
 }
 
-export default { chemin: '/univers/:id/outils/battlemap/cartes/:cid/jeu', composant: JeuEcran } satisfies Ecran;
+export default { chemin: '/univers/:id/outils/battlemap/cartes/:cid/jeu', composant: JeuEcran, outil: 'cartes' } satisfies Ecran;

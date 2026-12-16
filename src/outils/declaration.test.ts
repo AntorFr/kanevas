@@ -19,7 +19,7 @@ const { exigerUsage, listerCartesOutil, peutUsage, poserActivation, declarationO
   await import('../services/outils.js');
 
 const base = { portee: 'tous' as const, dependances: [], visibiliteParDefaut: { mj: true, joueur: true },
-  usages: [], reglages: {}, ecran: { libelle: 'X', icone: 'Map' }, description: 'd' };
+  usages: [], reglages: {}, ecran: { libelle: 'X', icone: 'Map', phrase: 'Une phrase', groupe: 'univers' as const }, description: 'd' };
 const aide = (cle: string, plus: Partial<DeclarationAide> = {}): DeclarationAide =>
   ({ ...base, cle, libelle: cle, type: 'aide', ...plus });
 const module = (outils: DeclarationAide[], plus: Partial<DeclarationModule> = {}): DeclarationModule =>
@@ -185,6 +185,38 @@ test('contrat générateur : l\'usage « concevoir » est offert au MJ seul', ()
 test('contrat aide : a son point d\'entrée (écran) et se retrouve par sa seule déclaration', () => {
   const b = cle('essai/b') as DeclarationAide;
   assert.equal(b.type, 'aide');
-  assert.deepEqual(b.ecran, { libelle: 'Essai B', icone: 'BookOpen' });
+  assert.deepEqual(b.ecran, { libelle: 'Essai B', icone: 'BookOpen', phrase: "Le module d'essai B", groupe: 'systeme' });
   assert.throws(() => cle('essai/inconnu'), { code: 'introuvable' });
+});
+
+const avecEcran = (plus: object) => module([aide('m/a', { ecran: { ...base.ecran, ...plus } as any })]);
+test('ecran : phrase de 1 à 80 caractères, groupe parmi univers, systeme, fonction (AD-menu-2)', () => {
+  verifierDeclaration(avecEcran({ phrase: 'x' }));
+  verifierDeclaration(avecEcran({ phrase: 'x'.repeat(80) }));
+  for (const groupe of ['univers', 'systeme', 'fonction']) verifierDeclaration(avecEcran({ groupe }));
+  refus(avecEcran({ phrase: 'x'.repeat(81) }));
+  refus(avecEcran({ phrase: '' }));
+  refus(avecEcran({ phrase: 42 }));
+  refus(avecEcran({ groupe: 'autre' }));
+  refus(avecEcran({ groupe: 'Univers' }));
+  refus(avecEcran({ groupe: undefined }));
+  refus(avecEcran({ phrase: undefined }));
+});
+test('les outils existants portent les phrase et groupe d\'AD-menu-2', async () => {
+  const attendu: Record<string, [string, string]> = {
+    'swn/galaxie': ['univers', 'Galaxie'], 'swn/vaisseaux': ['univers', 'Concepteur de vaisseaux'],
+    'battlemap/cartes': ['univers', 'Cartes'], 'battlemap/assets': ['fonction', "Bibliothèque d'images"],
+    'battlemap/generation': ['fonction', 'Génération'], 'essai/a': ['univers', 'Essai A'],
+    'essai/b': ['systeme', 'Essai B'], 'essai/g': ['systeme', 'Essai G'],
+  };
+  const { battlemap } = await import('./battlemap/index.js');
+  const { swn } = await import('./swn/index.js');
+  const tous = [essai, swn, battlemap].flatMap((m) => m.outils);
+  for (const [k, [groupe, libelle]] of Object.entries(attendu)) {
+    const o = tous.find((x) => x.cle === k);
+    assert.ok(o, k);
+    assert.equal(o.ecran.groupe, groupe, k);
+    assert.equal(o.ecran.libelle, libelle, k);
+    assert.ok(o.ecran.phrase.length >= 1 && o.ecran.phrase.length <= 80, k);
+  }
 });

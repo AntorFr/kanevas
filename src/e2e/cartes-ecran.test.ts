@@ -8,6 +8,7 @@ import {
   type Any,
   ajouterMembre,
   allerMembres,
+  allerMenu,
   attendre,
   connecte,
   creerUnivers,
@@ -68,7 +69,7 @@ after(async () => {
 
 test('vide : MJ (avec Nouvelle carte, via la barre), Joueuse, et E-3 sans bloc pour elle', opts, async () => {
   await antor.goto(`/univers/${uid}`);
-  await antor.getByRole('link', { name: rxExact('Cartes') }).click();
+  await allerMenu(antor, 'Cartes');
   await antor.getByRole('heading', { name: 'Cartes', level: 1 }).waitFor();
   await attendre(antor);
   let t = await texte(antor);
@@ -81,7 +82,7 @@ test('vide : MJ (avec Nouvelle carte, via la barre), Joueuse, et E-3 sans bloc p
   await lea.getByRole('heading', { name: 'Campagnes en cours' }).waitFor();
   await attendre(lea);
   assert.ok(!(await texte(lea)).includes('Cartes visibles'), 'pas de bloc pour Léa sans carte visible');
-  await lea.getByRole('link', { name: rxExact('Cartes') }).click();
+  await allerMenu(lea, 'Cartes');
   await lea.getByText(rx("Aucune carte n'est visible pour l'instant.")).waitFor();
   t = await texte(lea);
   assert.ok(!t.includes('Nouvelle carte') && !t.includes('Les joueurs ne voient que'));

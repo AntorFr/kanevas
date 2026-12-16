@@ -55,11 +55,11 @@ test('sans session, chaque route des outils répond 401', async () => {
 test('entrées : activé et visible seulement, rien pour un non-membre (404)', async () => {
   const w = await monde();
   // Only the seeded tools are enabled (B-71, V-11: the galaxy and the ship designer); the trial tools are not.
-  const galaxie = { cle: 'swn/galaxie', libelle: 'Galaxie', icone: 'Map', chemin: `/univers/${w.E}/outils/swn/galaxie` };
-  const vaisseaux = { cle: 'swn/vaisseaux', libelle: 'Concepteur de vaisseaux', icone: 'Rocket', chemin: `/univers/${w.E}/outils/swn/vaisseaux` };
+  const galaxie = { cle: 'swn/galaxie', libelle: 'Galaxie', icone: 'Map', phrase: 'La carte de la galaxie et de ses systèmes', groupe: 'univers', chemin: `/univers/${w.E}/outils/swn/galaxie` };
+  const vaisseaux = { cle: 'swn/vaisseaux', libelle: 'Concepteur de vaisseaux', icone: 'Rocket', phrase: 'Dessiner un vaisseau et chiffrer son coût', groupe: 'univers', chemin: `/univers/${w.E}/outils/swn/vaisseaux` };
   assert.deepEqual((await appel(w.app, w.antor, 'GET', base(w.E) + '/entrees')).json(), [galaxie, vaisseaux]);
   assert.equal((await appel(w.app, w.antor, 'PUT', `/api/systemes/${w.S}/outils/essai/a/activation`, { active: true })).statusCode, 204);
-  const attendu = [{ cle: 'essai/a', libelle: 'Essai A', icone: 'Map', chemin: `/univers/${w.E}/outils/essai/a` }, galaxie, vaisseaux];
+  const attendu = [{ cle: 'essai/a', libelle: 'Essai A', icone: 'Map', phrase: "Le module d'essai A", groupe: 'univers', chemin: `/univers/${w.E}/outils/essai/a` }, galaxie, vaisseaux];
   assert.deepEqual((await appel(w.app, w.antor, 'GET', base(w.E) + '/entrees')).json(), attendu);
   assert.deepEqual((await appel(w.app, w.lea, 'GET', base(w.E) + '/entrees')).json(), attendu);
   // MJ only: Léa has nothing, Antor keeps it; Antor in Player mode loses it too.
@@ -69,6 +69,16 @@ test('entrées : activé et visible seulement, rien pour un non-membre (404)', a
   assert.deepEqual((await appel(w.app, w.antor, 'GET', base(w.E) + '/entrees?mode=joueur')).json(), [galaxie, vaisseaux]);
   // Not a member of that universe: 404, not an empty list.
   assert.equal((await appel(w.app, w.teo, 'GET', base(w.E) + '/entrees')).statusCode, 404);
+});
+
+test('entrées : « Bibliothèque d\'images » en groupe fonction, avec sa phrase, pour MJ et joueur', async () => {
+  const w = await monde();
+  assert.equal((await appel(w.app, w.antor, 'PUT', `/api/systemes/${w.S}/outils/battlemap/assets/activation`, { active: true })).statusCode, 204);
+  for (const [h, q] of [[w.antor, ''], [w.lea, ''], [w.antor, '?mode=joueur']] as const) {
+    const e = (await appel(w.app, h, 'GET', base(w.E) + '/entrees' + q)).json().find((x: { cle: string }) => x.cle === 'battlemap/assets');
+    assert.deepEqual(e, { cle: 'battlemap/assets', libelle: "Bibliothèque d'images", icone: 'Images',
+      phrase: 'Les assets de la battle map et sa direction artistique', groupe: 'fonction', chemin: `/univers/${w.E}/outils/battlemap/assets` });
+  }
 });
 
 test('description : 404 octet pour octet identique à une adresse inconnue (désactivé, caché, inconnu, non-membre)', async () => {

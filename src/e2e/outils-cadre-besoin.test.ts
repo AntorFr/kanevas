@@ -32,6 +32,7 @@ import { after, before, test } from 'node:test';
 import {
   type Any,
   attendre,
+  ouvrirMenuUnivers,
   connecte,
   launch,
   rx,
@@ -74,7 +75,8 @@ const ENERIA = 5;
 const VOISIN = 6;
 const ANCIEN = 4;
 const carte = (p: Any, titre: string) => p.getByRole('region', { name: titre, exact: true });
-const barre = (p: Any) => p.getByRole('complementary', { name: 'Barre latérale' });
+/** The tools' entries live in the universe menu (E-42), opened from the bar's universe button. */
+const menu = (p: Any) => ouvrirMenuUnivers(p);
 const PAS_TROUVE = 'Page introuvable.';
 
 async function photo(p: Any, nom: string): Promise<void> {
@@ -117,16 +119,19 @@ async function ouvrirUnivers(p: Any, id = ENERIA): Promise<void> {
   await p.getByRole('heading', { name: 'Essai A', level: 2 }).waitFor();
 }
 
-/** What the bar of a universe offers under « Outils », once the entries answered. */
+/** What the universe menu offers as tool lines, once the entries answered. */
 async function entreesBarre(p: Any, id = ENERIA): Promise<string[]> {
   const reponse = p.waitForResponse((r: Any) => new URL(r.url()).pathname === `/api/univers/${id}/outils/entrees` || /^\/api\/univers\/[^/]+\/outils\/entrees$/.test(new URL(r.url()).pathname));
   await p.goto(`/univers/${id}`);
   await reponse;
   await attendre(p);
-  await barre(p).getByRole('link', { name: 'Vue d’ensemble' }).waitFor();
-  return barre(p).getByRole('link').evaluateAll((l: Any[]) =>
-    l.filter((a) => /\/outils\//.test(a.getAttribute('href') ?? '')).map((a) => (a.textContent ?? '').trim()),
+  const m = await menu(p);
+  await m.getByRole('link', { name: /^Base de connaissance/ }).waitFor();
+  const lignes = await m.getByRole('link').evaluateAll((l: Any[]) =>
+    l.filter((a) => /\/outils\//.test(a.getAttribute('href') ?? '')).map((a) => (a.querySelector('.libelle')?.textContent ?? '').trim()),
   );
+  await p.keyboard.press('Escape');
+  return lignes;
 }
 
 const sysActivation = (p: Any, outil: 'a' | 'b' | 'g', active: boolean, id = SYS) =>
@@ -191,7 +196,8 @@ test('visibilite : A « MJ seul » → Léa sans entrée, même réponse qu’un
   assert.equal(await carte(antor, 'Essai A').getByRole('checkbox', { name: 'MJ', exact: true }).isChecked(), true);
 
   assert.deepEqual(await entreesBarre(lea), []);
-  assert.equal(await barre(lea).getByText('Outils', { exact: true }).count(), 0);
+  assert.equal(await (await menu(lea)).getByRole('link', { name: /Essai A/ }).count(), 0);
+  await lea.keyboard.press('Escape');
   await photo(lea, 'lea-barre-mj-seul');
 
   const cachee = await api(lea, 'GET', `/api/univers/${ENERIA}/outils/essai/a/description`);
@@ -217,8 +223,7 @@ test('visibilite : « MJ et joueurs » → Léa a l’entrée et l’écran de l
     carte(antor, 'Essai A').getByRole('checkbox', { name: 'Joueurs', exact: true }).click(),
   );
   assert.deepEqual(await entreesBarre(lea), ['Essai A']);
-  await barre(lea).getByText('Outils', { exact: true }).waitFor();
-  await barre(lea).getByRole('link', { name: 'Essai A' }).click();
+  await (await menu(lea)).getByRole('link', { name: /^Essai A/ }).click();
   await lea.getByRole('heading', { name: 'Essai A' }).waitFor();
   await lea.getByText('Une carte pour éprouver le cadre des outils.').waitFor();
   assert.match(await lea.locator('main').innerText(), /Pas de charges de carburant[\s:]*Non/);
@@ -228,13 +233,15 @@ test('visibilite : « MJ et joueurs » → Léa a l’entrée et l’écran de l
 
 test('visibilite : la barre d’Antor se rafraîchit sans recharger quand il désactive l’outil dans l’univers, Léa perd l’entrée', opts, async () => {
   await ouvrirUnivers(antor);
-  const barreAvant = await barre(antor).getByRole('link', { name: 'Essai A' }).count();
+  const barreAvant = await (await menu(antor)).getByRole('link', { name: /^Essai A/ }).count();
   assert.equal(barreAvant, 1);
+  await antor.keyboard.press('Escape');
   const A = carte(antor, 'Essai A');
   await ecrire(antor, /\/univers\/[^/]+\/outils\/essai\/a\/activation$/, () => A.getByRole('radio', { name: 'Désactivé', exact: true }).click());
   try {
-    await barre(antor).getByRole('link', { name: 'Essai A' }).waitFor({ state: 'detached' });
+    await (await menu(antor)).getByRole('link', { name: /^Essai A/ }).waitFor({ state: 'detached' });
     await photo(antor, 'univers-desactive');
+    await antor.keyboard.press('Escape');
     assert.deepEqual(await entreesBarre(lea), [], 'Léa loses the entry when the universe turns it off');
   } finally {
     await api(antor, 'PUT', `/api/univers/${ENERIA}/outils/essai/a/activation`, { active: null });
@@ -574,7 +581,7 @@ test('chargement : le code d’Essai A n’est demandé par personne avant l’�
     assert.equal(s.vus.filter((u) => CODE_A.test(u)).length, 0, 'not requested by E-20 either');
     await p.goto(`/univers/${ENERIA}`);
     await attendre(p);
-    await barre(p).getByRole('link', { name: 'Essai A' }).click();
+    await (await menu(p)).getByRole('link', { name: /^Essai A/ }).click();
     await p.getByRole('heading', { name: 'Essai A' }).waitFor();
     await p.getByText(rx('Pas de charges de carburant')).waitFor();
     assert.equal(s.vus.filter((u) => CODE_A.test(u)).length, 1, 'the chunk arrives when the screen opens');

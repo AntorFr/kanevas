@@ -1,7 +1,7 @@
 import type { Db } from '../db/db.js';
 import { env } from '../config/env.js';
 import { applicable, schemaValeur, type CarteOutil, type DeclarationCarte, type DeclarationModule, type DeclarationOutil,
-  type Reglages, type ValeurReglage } from '../outils/declaration.js';
+  type GroupeMenuOutil, type Reglages, type ValeurReglage } from '../outils/declaration.js';
 import { modulesActifs } from '../outils/registre.js';
 import { resumeCatalogue, type ResumeCatalogue } from './catalogues.js';
 import { exigerMJ, roleDe, vueMJ } from './droits.js';
@@ -319,14 +319,14 @@ export function poserReglages(db: Db, compte: number | Acteur, cible: CibleOutil
 
 // ---- Reads for the common API (C-5) -------------------------------------------------------
 
-export interface EntreeOutil { cle: string; libelle: string; icone: string; chemin: string }
+export interface EntreeOutil { cle: string; libelle: string; icone: string; phrase: string; groupe: GroupeMenuOutil; chemin: string }
 /** The sidebar's entries: tools enabled and visible to the actor, nothing about the hidden ones. */
 export function entreesOutils(db: Db, acteur: Acteur, universId: number): EntreeOutil[] {
   const role = roleDe(db, universId, acteur.compteId);
   if (!role) throw introuvable();
   return modulesActifs().flatMap((m) => m.outils)
     .filter((o) => accessible(db, acteur, universId, o.cle))
-    .map((o) => ({ cle: o.cle, libelle: o.ecran.libelle, icone: o.ecran.icone, chemin: `/univers/${universId}/outils/${o.cle}` }));
+    .map((o) => ({ cle: o.cle, libelle: o.ecran.libelle, icone: o.ecran.icone, phrase: o.ecran.phrase, groupe: o.ecran.groupe, chemin: `/univers/${universId}/outils/${o.cle}` }));
 }
 
 const vueReglages = (reglages: Reglages) => Object.entries(reglages).map(([nom, r]) => ({ nom, ...r }));

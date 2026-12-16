@@ -128,16 +128,24 @@ test('B : nom d’univers très long, titre court : le titre est lu en entier, l
   assert.equal((await dernier.innerText()).trim(), 'Aldric');
   const entier = await dernier.locator('.tronque').evaluate((e: HTMLElement) => e.scrollWidth <= e.clientWidth);
   assert.ok(entier, 'the last crumb is not cut');
-  const univers = fil(antor).getByRole('link', { name: new RegExp(NOM_LONG.slice(0, 20)) });
-  assert.equal(await univers.getAttribute('title'), NOM_LONG);
+  // The universe is no crumb any more: its name is the bar's button, which gives way (« … », full name in the tooltip) before the title.
+  const univers = antor.locator('.bouton-univers');
+  assert.equal(await univers.getAttribute('title'), `${NOM_LONG} — menu de l’univers`);
+  assert.ok(await univers.locator('.nom').evaluate((e: HTMLElement) => e.scrollWidth > e.clientWidth), 'the universe name is cut');
   assert.deepEqual(await chevauchements(fil(antor)), []);
 });
 
 test('B : nom et titre longs : le dernier maillon reste lisible, les précédents ne le recouvrent pas', opts, async () => {
   await versFiche('Aldric le Grand Pourfendeur des Ombres de la Marche Grise');
-  await antor.setViewportSize({ width: 1100, height: 900 });
+  // 1440 px: the whole title is read. 1100 px: the bar also carries the universe button, the tool's name, « Rechercher » and
+  // the toggle, so the title may be cut by « … » — then its full text is in the tooltip — but never covered or pushed out of the window.
+  await antor.setViewportSize({ width: 1440, height: 900 });
   const dernier = fil(antor).locator('[aria-current="page"] .tronque');
   assert.ok(await dernier.evaluate((e: HTMLElement) => e.scrollWidth <= e.clientWidth), 'the last crumb is not cut');
+  assert.deepEqual(await chevauchements(fil(antor)), []);
+  await antor.setViewportSize({ width: 1100, height: 900 });
+  assert.equal(await fil(antor).locator('[aria-current="page"]').getAttribute('title'), 'Aldric le Grand Pourfendeur des Ombres de la Marche Grise');
+  assert.ok((await dernier.evaluate((e: HTMLElement) => e.clientWidth)) >= 100, 'the last crumb keeps room');
   assert.deepEqual(await chevauchements(fil(antor)), []);
   assert.equal(await antor.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
 });
