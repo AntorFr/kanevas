@@ -273,6 +273,7 @@
 .gx-vers-systeme:hover .rg-portrait-cadre { transform: scale(1.04); }
 .gx-vers-libelle { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 12px 8px; font-weight: 600; color: var(--accent); background: linear-gradient(transparent, var(--nuit-pied) 55%); }
 .gx-vers-systeme:hover .gx-vers-libelle { color: var(--nuit-blanc); }
+.gx-vers-etoile { display: block; min-height: 70px; }
 .gx-vers-systeme:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .gx-sous { color: var(--texte-2); margin: 0 0 8px; }
 .gx-note-systeme { margin: 6px 0; font-style: italic; color: var(--nuit-fantome); }
@@ -314,7 +315,8 @@
 .gx-autre-systeme .gx-bloc { margin: 0; padding: 0; border: 0; background: transparent; }
 
 /* Hover of E-21 (AD-modes-2): the lit hexagon and the bottom-left stack (legend above the status line). */
-.gx-case-survol { fill: var(--nuit-survol); stroke: none; pointer-events: none; }
+/* The hovered hexagon is painted by the canvas, under the routes and stars (carte-allure); this path only names it (`data-case`). */
+.gx-case-survol { fill: none; stroke: none; pointer-events: none; }
 .gx-bas-gauche { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); }
 
 /* « Voyage » (AD-modes-3): the travel bar at the foot of the map; the fields open upward. */
@@ -348,6 +350,14 @@ body.asst-present .cc-trajet { margin-bottom: calc(var(--e-5) + 48px + var(--e-3
 :is(.gx-carte, .cs-carte) .cc-groupe { gap: 8px; }
 :is(.gx-carte, .cs-carte) :is(.cc-modes, .cc-outils > :not(.puce-filtre)) { background: var(--nuit-boite); border: 1px solid var(--bord); border-radius: 10px; padding: 6px 10px; backdrop-filter: blur(6px); box-shadow: none; min-height: 0; }
 :is(.gx-carte, .cs-carte) .cc-outils .gx-zones { display: inline-flex; gap: 6px; }
+/* The reference's zones' menu: a night box under its button, one box per zone with its swatch, « Tout · Rien · Par défaut ». */
+.gx-carte .cc-outils .gx-zones:has(.gx-zones-menu) { position: relative; }
+.gx-carte .gx-zones-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 8; min-width: 230px; display: grid; gap: 2px; padding: 8px 10px;
+  background: var(--nuit-bulle); border: 1px solid var(--bord); border-radius: 10px; }
+.gx-carte .gx-zones-menu .gx-zones-ligne { display: flex; align-items: center; gap: 8px; padding: 3px 0; color: var(--texte); cursor: pointer; }
+.gx-carte .gx-zones-menu .gx-zones-ligne small { margin-left: auto; font-size: 11px; color: var(--texte-2); }
+.gx-carte .gx-zones-pastille { width: 10px; height: 10px; border-radius: 50%; background: var(--zs); flex: none; }
+.gx-carte .gx-zones-tout { display: flex; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--bord); }
 /* « Halo : − 3 + », as the reference's bar: two small night buttons around the count. */
 .gx-carte .cc-outils .gx-halo-reglage { display: inline-flex; align-items: center; gap: 6px; color: var(--texte-2); }
 .gx-carte .gx-halo-reglage button { min-width: 22px; height: 22px; padding: 0; border: 1px solid var(--bord); border-radius: 6px; background: var(--surface-2); color: var(--texte); font: inherit; line-height: 1; cursor: pointer; }

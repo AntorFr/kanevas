@@ -44,15 +44,17 @@ describe('E-21 et E-23 : au survol la case s’éclaire et la ligne d’état do
   const ligne = (page: Any) => page.locator('.ligne-etat-carte');
   const survolTexte = async (page: Any) => (await ligne(page).locator('[data-survol]').allInnerTexts()).join('|');
   const cap = (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png` });
-  /** Moves the mouse onto hexagon (q, r), found by scanning around Vael's disc for the lit case's `data-case`. */
-  const survoleCase = async (page: Any, q: number, r: number) => {
+  /** Moves the mouse onto hexagon (q, r), found by scanning around Vael's disc for the lit case's `data-case`; only a drawn hexagon
+   *  lights up (carte-allure), so `facultatif` returns false when it is not drawn instead of failing. */
+  const survoleCase = async (page: Any, q: number, r: number, facultatif = false) => {
     const b = await page.locator('g.gx-systeme[aria-label="Vael"] .gx-point').boundingBox();
     const cx = b.x + b.width / 2;
     const cy = b.y + b.height / 2;
     for (let dy = -400; dy <= 400; dy += 12) for (let dx = -600; dx <= 600; dx += 12) {
       await page.mouse.move(cx + dx, cy + dy);
-      if ((await page.evaluate(() => document.querySelector('.gx-case-survol')?.getAttribute('data-case') ?? null)) === `${q},${r}`) return;
+      if ((await page.evaluate(() => document.querySelector('.gx-case-survol')?.getAttribute('data-case') ?? null)) === `${q},${r}`) return true;
     }
+    if (facultatif) return false;
     assert.fail(`hexagone ${q},${r} introuvable à l'écran`);
   };
   const routes = (page: Any) => page.locator('g.gx-route').count();
@@ -101,14 +103,14 @@ describe('E-21 et E-23 : au survol la case s’éclaire et la ligne d’état do
 
   it('E-21 : jamais le nom d’un système caché pour Léa ; le MJ le lit', async () => {
     const lea = await galaxie('Léa');
-    await survoleCase(lea.page, CACHE.q, CACHE.r);
+    await survoleCase(lea.page, CACHE.q, CACHE.r, true);
     const texte = await ligne(lea.page).innerText();
     assert.ok(!texte.includes('Redoute'), `fuite : ${texte}`);
     assert.ok(!(await lea.page.content()).includes('Redoute interdite'), 'le nom n’est nulle part dans la page de Léa');
     await lea.ctx.close();
     const antor = await galaxie('Antor');
     await survoleCase(antor.page, CACHE.q, CACHE.r);
-    assert.equal(await survolTexte(antor.page), '9 · 3 · Redoute interdite');
+    assert.equal(await survolTexte(antor.page), 'hexagone 9, 3 · Redoute interdite');
     await antor.ctx.close();
   });
 

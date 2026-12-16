@@ -13,6 +13,7 @@ import { useInterieur } from './useInterieur';
 import { useEtoile } from './etoile-classes';
 import { CommutateurMasque } from './Masquer';
 import { cases, distanceHex } from './geo';
+import { couleursEtoile } from './ciel-galaxie';
 import type { InterieurSysteme, PanneauSysteme, Reference, Resultat, VueTrajet, ZoneCarte } from './types';
 import type { LectureInterieur } from './useInterieur';
 
@@ -111,7 +112,7 @@ export interface GestesSysteme {
 }
 
 export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, onVers, onReessayer, adresseInterieur, surEntrer, gestes, base, suffixe, universId, zones, onChoisir, systemes }: {
-  selection: { k: 'systeme'; cle: string } | { k: 'genere'; q: number; r: number };
+  selection: { k: 'systeme'; cle: string } | { k: 'genere'; q: number; r: number; lettre?: string | null };
   etat: EtatPanneau; secret?: boolean; mesure: Reference | null;
   onDepuis: (r: Resultat) => void; onVers: (r: Resultat) => void; onReessayer: () => void;
   /** The address of E-23 for a hexagon: « Ouvrir le système » (a link, for everyone who reads the panel). */
@@ -139,11 +140,15 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
 
   if (selection.k === 'genere') {
     const d = mesure ? distanceHex(selection, mesure) : null;
+    // As the reference: a drawn star's entry is the star itself, a glow in its class's colours, as the map draws it.
+    const [c0, c1] = couleursEtoile(selection.lettre);
     return (
-      <Interieur base={base} q={selection.q} r={selection.r} suffixe={suffixe}>{(lecture) => (
       <section className="gx-bloc gx-panneau" aria-label="Système sélectionné">
         <div className="gx-tete"><h2>Système non défini</h2></div>
-        <VersSysteme to={adresseInterieur(selection.q, selection.r)} onClick={() => surEntrer?.(selection.q, selection.r)}><Portrait lecture={lecture} /></VersSysteme>
+        <VersSysteme to={adresseInterieur(selection.q, selection.r)} onClick={() => surEntrer?.(selection.q, selection.r)}>
+          <span className="gx-vers-etoile" aria-hidden="true"
+            style={{ backgroundImage: `radial-gradient(circle at 34px 32px, rgba(${c0},1) 0, rgba(${c1},.6) 8px, rgba(${c1},0) 28px)` }} />
+        </VersSysteme>
         <p className="gx-sous">{sousTitre(selection.q, selection.r, d, mesure, zonesDeHexagone(selection.q, selection.r, zones))}</p>
         <p className="gx-note">Pas encore défini : son intérieur est tiré par le générateur, le même à chaque visite.</p>
         <VoisinsDefinis voisins={voisinsDefinis(selection, systemes)} onChoisir={onChoisir} />
@@ -154,7 +159,6 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
             onRecharger={gestes.masque.onRecharger} onIntrouvable={gestes.masque.onIntrouvable} />
         )}
       </section>
-      )}</Interieur>
     );
   }
   if (etat.k === 'chargement') return <section className="gx-bloc gx-panneau" aria-busy="true"><p className="gx-note">Chargement…</p></section>;

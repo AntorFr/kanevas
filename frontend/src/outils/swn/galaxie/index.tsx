@@ -13,10 +13,11 @@ import { PanneauRoute, PanneauZone, RetraitSysteme } from './PanneauxEcriture';
 import Reglages from './Reglages';
 import Systeme from './Systeme';
 import { PanneauSystemeVue, Recherche, Trajet, type EtatPanneau } from './Panneaux';
-import { CONFLIT, couleurServeur } from './ecriture';
+import { ANCIENNES, CONFLIT, couleurServeur } from './ecriture';
 import { OutilsConsulter, PileCommandes } from './CommandesModes';
 import { useMode } from './useMode';
-import { HALO } from './ciel-galaxie';
+import { HALO, teinteZone } from './ciel-galaxie';
+import { cleDeZone, lireExceptionsZones, type ChoixZones } from './zones-affichage';
 import type { Geste, PanneauSysteme, Reference, Resultat, Selection, SystemeCarte, Touche, VueGalaxie, VueTrajet } from './types';
 import { ecrireVueRetour, effacerVueRetour, lireVueRetour, stockageSession } from './vue-retour';
 import './galaxie.css';
@@ -77,6 +78,15 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
   // The mode and the display choices (AD-modes-1): the address `?mode=`, remembered by the browser. « Routes » is view state, never remembered.
   const modeCarte = useMode(galaxie.niveau === 'mj' ? 'mj' : 'joueur', suffixe !== '');
   const [routes, setRoutes] = useState(true);
+  // The reference's « grille » and « non définis » (view state, as « Routes »), and its « Vue large » (a request to the map).
+  const [grille, setGrille] = useState(true);
+  const [generes, setGeneres] = useState(true);
+  const [large, setLarge] = useState(0);
+  // The boxes of the zones' menu ticked or unticked by hand, remembered by the browser for this galaxy (as the reference's
+  // `store.set('zones')`); « Tout », « Rien », « Par défaut » set the three choices back and clear them.
+  const cleExceptions = `kanevas.carte.zones.${galaxie.id}`;
+  const [exceptionsZones, setExceptionsEtat] = useState<Record<string, boolean>>(() => { try { return lireExceptionsZones(localStorage.getItem(cleExceptions)); } catch { return {}; } });
+  const setExceptions = (e: Record<string, boolean>) => { setExceptionsEtat(e); try { localStorage.setItem(cleExceptions, JSON.stringify(e)); } catch { /* private mode: the choice stays for the page */ } };
   // The grid's halo, remembered by the browser apart from the other choices (as the reference's `store.set('halo')`).
   const [halo, setHaloEtat] = useState(() => { try { const v = Number(localStorage.getItem(CLE_HALO)); return Number.isInteger(v) && v >= 0 && v <= 20 && localStorage.getItem(CLE_HALO) !== null ? v : HALO; } catch { return HALO; } });
   const setHalo = (v: number) => { setHaloEtat(v); try { localStorage.setItem(CLE_HALO, String(v)); } catch { /* private mode: the choice stays for the page */ } };
@@ -400,7 +410,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
           onEntrer={(q, r) => { memoriser(q, r); navigate(`/univers/${universId}/outils/swn/galaxie/${galaxie.id}/interieur/${q}/${r}`); }}
           vueInitiale={retour} vueCourante={vueCourante}
           chemin={voyage ? chemin : []} centrer={centrer} onIntrouvable={surIntrouvable} onVide={setVide}
-          rev={rev} zones={modeCarte.zones} noms={modeCarte.noms} routes={routes} halo={halo}
+          rev={rev} zones={modeCarte.zones} noms={modeCarte.noms} routes={routes} halo={halo} grille={grille} generes={generes} large={large} exceptionsZones={exceptionsZones}
           commandes={(
             <PileCommandes modes={modeCarte.modes} mode={modeCarte.mode} onMode={modeCarte.choisirMode}
               edition={ecrit ? (etroit ? (
@@ -420,7 +430,15 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
                   noms={{ valeur: modeCarte.noms, onChange: (v) => modeCarte.choisir({ noms: v }) }}
                   routes={{ valeur: routes, onChange: setRoutes }}
                   halo={{ valeur: halo, onChange: setHalo }}
-                  zones={{ valeur: modeCarte.zones, onChange: (z) => modeCarte.choisir({ zones: z }), desactive: objets.zones.size === 0 }} />
+                  grille={{ valeur: grille, onChange: setGrille }}
+                  generes={{ valeur: generes, onChange: setGeneres }}
+                  vueLarge={() => setLarge((n) => n + 1)}
+                  zones={{
+                    valeur: modeCarte.zones, desactive: objets.zones.size === 0, exceptions: exceptionsZones,
+                    onChange: (z: ChoixZones) => { setExceptions({}); modeCarte.choisir({ zones: z }); },
+                    onZone: (cle, affichee) => setExceptions({ ...exceptionsZones, [cle]: affichee }),
+                    liste: [...objets.zones.values()].map((z) => ({ cle: cleDeZone(z), nom: z.nom, couleur: teinteZone(ANCIENNES[z.couleur] ?? z.couleur).col, defaut: z.affichage_defaut !== false, secret: z.secret === true })),
+                  }} />
               )} />
           )} geste={ecrit ? geste : null} onToucher={toucher} onObjets={setObjets}
           surEchap={surEchap}

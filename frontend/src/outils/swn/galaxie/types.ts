@@ -31,7 +31,7 @@ export type VueTrajet =
 /** What is selected on the map: a defined system by its key, or a generated hexagon. */
 export type Selection =
   | { k: 'systeme'; cle: string; secret?: boolean }
-  | { k: 'genere'; q: number; r: number }
+  | { k: 'genere'; q: number; r: number; lettre?: string | null }
   | { k: 'route'; id: number }
   | { k: 'zone'; cle: string };
 

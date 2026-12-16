@@ -13,6 +13,11 @@ export const S = HEX / SQ3;
 export const versMonde = (q: number, r: number): [number, number] => [S * SQ3 * (q + r / 2), S * 1.5 * r];
 /** The view's zoom `k` (screen px per world px) from the map's scale (screen px per hexagon radius). */
 export const zoomDe = (s: number) => s / S;
+/** The reference map's highest zoom (`cam.k`) and its wheel: each wheel step multiplies the zoom by `exp(−deltaY × ROUE)`. */
+export const ZOOM_GALAXIE_MAX = 3;
+export const ROUE_GALAXIE = 0.0015;
+/** The zoom at least at which the reference centres a system it was asked for (a search, a link). */
+export const ZOOM_CENTRAGE = 0.8;
 export const FOND = '#04050c';
 
 /** Seeded hash of a text (same draws on every visit). */
@@ -213,6 +218,8 @@ export interface SceneGalaxie {
   selection: boolean;
   generes: readonly EtoileDessin[];
   systemes: readonly EtoileDessin[];
+  /** The drawn hexagon under the pointer (`q,r`), lightened under the routes and stars, as the reference. */
+  survol?: string | null;
 }
 
 /** The routes' colours by family; a private one is dashed, a pirate one thicker. */
@@ -247,6 +254,7 @@ export function dessinerGalaxie(cx: CanvasRenderingContext2D, ciel: Ciel, sc: Sc
     if (hors(x, y)) continue;
     hexagone(cx, x, y, S * 0.97);
     for (const z of sc.zones) if (z.cases.has(c.k)) { const t = teinteZone(z.couleur); cx.fillStyle = t.col + alphaHex(t.a); cx.fill(); }
+    if (sc.survol === c.k) { cx.fillStyle = 'rgba(255,255,255,.10)'; cx.fill(); }
     if (sc.grille) { cx.strokeStyle = c.d ? `rgba(120,130,180,${Math.max(0, 0.16 - c.d * 0.03)})` : 'rgba(120,130,180,.22)'; cx.lineWidth = lw; cx.stroke(); }
   }
   for (const z of sc.zones) contour(cx, z, hors, k);

@@ -15,8 +15,15 @@ export function LigneEtatCarte({ annonce, survol, children }: { annonce?: ReactN
   );
 }
 
-/** « 3 · -2 » (E-21): the hexagon under the pointer, then the name of the system when there is one. */
-export function texteSurvolCase(q: number, r: number, nom?: string | null): string {
-  return nom ? `${q} · ${r} · ${nom}` : `${q} · ${r}`;
+/**
+ * The line under the pointer of the galaxy (E-21), as the reference map writes it (carte-allure): « hexagone 3, -2 » then what is
+ * there — the system's name, « système non défini » for a drawn star, « vide » —, then « 4 cases depuis Vael » when a system is
+ * chosen, then the territories the hexagon lies in, joined by « + ».
+ */
+export function lectureCase(q: number, r: number, quoi: { nom?: string | null; genere?: boolean; depuis?: { nom: string; cases: number } | null; territoires?: readonly string[] } = {}): string {
+  const parts = [`hexagone ${q}, ${r}`, quoi.nom ? quoi.nom : quoi.genere ? 'système non défini' : 'vide'];
+  if (quoi.depuis) parts.push(`${quoi.depuis.cases} cases depuis ${quoi.depuis.nom}`);
+  if (quoi.territoires && quoi.territoires.length > 0) parts.push(quoi.territoires.join(' + '));
+  return parts.join(' · ');
 }
 
