@@ -3,7 +3,7 @@
 // zoom 1); Kanevas's world has `U` per orbit, so the reference zoom of a view is `U · echelle / U_REF`. Pure but for the
 // canvases it fills (`dessiner…`), which take a 2D context.
 import { dimensionsCorps, fraction, rayonOrbite, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
-import { centresNuage, materiauxDe } from './carte-geometrie';
+import { arcDeCeinture, centresNuage, materiauxDe, rayonDeZone } from './carte-geometrie';
 import { FOND, hash32, rng } from './ciel-galaxie';
 import type { Obstacle } from './etiquettes';
 import type { AstreSysteme, FormationSysteme } from './types';
@@ -268,28 +268,32 @@ export function rochersDAmas(cle: string, x: number, y: number, k: number, mater
 }
 
 const A12 = Math.PI / 6;
+/** Where a zone turns: its star's place (the origin by default) and whether that star is a companion (linear scale). */
+export interface RepereZone { centre?: readonly [number, number]; compagne?: boolean }
+
 /**
  * The rocks of a belt, between its two orbits: not a uniform ring — along it the density (clumps, gaps) and the width vary,
- * its middle waves; one belt in three has two strands. World places of `plan`, around the main star.
+ * its middle waves; one belt in three has two strands. Only over its `arc` when it has one (carte-allure). World places of
+ * `plan`, around its star (`ou`).
  */
-export function rochersDeCeinture(f: FormationSysteme, plan: Plan): Roc[] {
+export function rochersDeCeinture(f: FormationSysteme, plan: Plan, ou: RepereZone = {}): Roc[] {
   const p = f.parametres;
   const de = num(p.de), a = Math.max(de, num(p.a, de)), mid = (de + a) / 2, W = a - de;
   const liste = materiauxDe(f);
   const r = rng(hash32(f.cle || 'anneau')), gs = gauss(r);
-  const h0 = 0, span = 12;
+  const [h0, span] = arcDeCeinture(f), [ox, oy] = ou.centre ?? [0, 0], rayon = (o: number) => rayonDeZone(ou, o);
   const ph = Array.from({ length: 6 }, () => r() * 2 * Math.PI), brins = r() < 0.35 ? 0.28 + r() * 0.12 : 0;
   const densite = (t: number) => Math.max(0.04, 1 + 0.6 * Math.sin(t + ph[0]!) + 0.4 * Math.sin(2 * t + ph[1]!) + 0.3 * Math.sin(5 * t + ph[2]!));
   const largeur = (t: number) => 1 + 0.4 * Math.sin(t + ph[3]!) + 0.2 * Math.sin(3 * t + ph[4]!);
-  const n = W > 0 ? Math.round(600 * (rayonOrbite(mid) / U) * W / 0.3 * (span / 12) * num(p.rochers, 1)) : 0;
+  const n = W > 0 ? Math.round(600 * (rayon(mid) / U) * W / 0.3 * (span / 12) * num(p.rochers, 1)) : 0;
   const out: Roc[] = [];
   for (let i = 0, essais = 0; i < n && essais < n * 6; essais++) {
     const h = h0 + r() * span, t = h * A12;
     if (r() * 2.3 > densite(t)) continue;
     const brin = brins ? (r() < 0.5 ? -1 : 1) * brins * W : 0, sd = (W / 4) * largeur(t) * (brins ? 0.45 : 1);
     const o = mid + W * 0.15 * Math.sin(2 * t + ph[5]!) + brin + gs() * sd;
-    const [x, y] = plan(rayonOrbite(Math.max(0, o)), h);
-    out.push(rocherTire(r, x, y, 0.6 + Math.pow(r(), 6) * 6, liste));
+    const [x, y] = plan(rayon(Math.max(0, o)), h);
+    out.push(rocherTire(r, x + ox, y + oy, 0.6 + Math.pow(r(), 6) * 6, liste));
     i++;
   }
   return out;
@@ -300,11 +304,12 @@ export interface NuageDessin { gaz: HTMLCanvasElement | null; x0: number; y0: nu
 const nuages = new Map<string, NuageDessin>();
 /** World units → reference pixels: the gas is computed at the reference's resolution. */
 const M = U_REF / U;
-export function nuageDe(f: FormationSysteme, plan: Plan): NuageDessin {
-  const cle = `${f.cle}:${JSON.stringify(f.parametres)}`;
+export function nuageDe(f: FormationSysteme, plan: Plan, ou: RepereZone = {}): NuageDessin {
+  const [ox, oy] = ou.centre ?? [0, 0];
+  const cle = `${f.cle}:${JSON.stringify(f.parametres)}:${ox},${oy},${ou.compagne === true}`;
   const deja = nuages.get(cle);
   if (deja) return deja;
-  const cs = centresNuage(f).map(([o, h, t]) => { const [x, y] = plan(rayonOrbite(o), h); return [x, y, t * U] as const; });
+  const cs = centresNuage(f).map(([o, h, t]) => { const [x, y] = plan(rayonDeZone(ou, o), h); return [x + ox, y + oy, t * U] as const; });
   const x0 = Math.min(...cs.map((c) => c[0] - c[2] * 1.6)), y0 = Math.min(...cs.map((c) => c[1] - c[2] * 1.6));
   const x1 = Math.max(...cs.map((c) => c[0] + c[2] * 1.6)), y1 = Math.max(...cs.map((c) => c[1] + c[2] * 1.6));
   const r = rng(hash32(f.cle || 'nuage')), gs = gauss(r);

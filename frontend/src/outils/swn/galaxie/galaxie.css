@@ -169,6 +169,8 @@
 .cs-sortie:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .cs-saut-nom { font: 600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: var(--nuit-blanc); filter: drop-shadow(0 0 2.5px var(--nuit-ombre)); }
 .cs-saut-sous { font-size: 11px; font-weight: 400; }
+.cs-saut-dessin.survol .cs-saut-titre { fill: var(--accent); text-decoration: underline; }
+.cs-saut-cible { position: absolute; cursor: pointer; }
 .cs-etiquette { position: absolute; white-space: nowrap; pointer-events: none; line-height: 15px; color: var(--nuit-blanc);
   font: 600 13px/15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-shadow: 0 0 5px var(--nuit-ombre); }
 .cs-etiquette.zone { color: var(--nuit-zone-systeme); font-style: italic; }

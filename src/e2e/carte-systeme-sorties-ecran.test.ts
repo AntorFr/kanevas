@@ -59,40 +59,32 @@ describe('E-23 le halo de transition et les flèches de sortie', { skip: skipBro
   }, { timeout: 180000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
-  // The sky is dark in both themes and redefines the route tokens (`.cs-ciel`): the reference is read inside it.
-  // No named inner function in `evaluate`: the test loader would inject a helper the page does not have.
-  const couleurs = async (page: Any) => ({
-    pirate: await page.locator('.cs-sortie.pirate').evaluate((e: HTMLElement) => getComputedStyle(e).color),
-    autre: await page.locator('.cs-sortie.autre').evaluate((e: HTMLElement) => getComputedStyle(e).color),
-    tPirate: await page.evaluate((v: string) => { const i = (document.querySelector('.cs-ciel') as HTMLElement).appendChild(document.createElement('i')); i.style.color = `var(${v})`; const c = getComputedStyle(i).color; i.remove(); return c; }, '--route-pirate'),
-    tAutre: await page.evaluate((v: string) => { const i = (document.querySelector('.cs-ciel') as HTMLElement).appendChild(document.createElement('i')); i.style.color = `var(${v})`; const c = getComputedStyle(i).color; i.remove(); return c; }, '--route-autre'),
-  });
+  // carte-allure: a jump point is the reference's — a whirl, an arrow in its route's colour (the reference's values, the sky being its
+  // night in both themes), the neighbour's name whole over « 3 cases · <type> ».
+  const dessin = (page: Any, famille: string) => page.locator(`g.cs-saut-dessin.${famille}`);
+  const trait = (page: Any, famille: string) => dessin(page, famille).locator('line').evaluate((e: Element) => getComputedStyle(e).stroke);
 
-  it('la flèche pirate et la flèche sans type ont la couleur de leur token, la légende du halo est là, dans les deux thèmes', async () => {
+  it('la flèche pirate et la flèche sans type ont la couleur de leur route, le nom est entier, la légende est là, dans les deux thèmes', async () => {
     for (const theme of ['dark', 'light'] as const) {
       for (const [l, h] of [[1280, 800], [390, 780]] as const) {
         const { page, ctx } = await ouvrir('Antor', l, h, theme);
         await page.locator('.cs-sortie.pirate').waitFor();
-        const c = await couleurs(page);
-        assert.equal(c.pirate, c.tPirate, `${theme} ${l} px : flèche pirate`);
-        assert.equal(c.autre, c.tAutre, `${theme} ${l} px : flèche sans type`);
-        assert.notEqual(c.pirate, c.autre);
+        assert.equal(await trait(page, 'pirate'), 'rgb(255, 90, 79)', `${theme} ${l} px : flèche pirate`);
+        assert.equal(await trait(page, 'autre'), 'rgb(153, 153, 153)', `${theme} ${l} px : flèche sans type`);
         assert.equal(await page.locator('.cs-halo').count(), 1);
-        const cr = await croquis(page);
-        const vue = (cr.etiquettes as Any[]).find((e) => e.cle === `sortie:${O.q + 1},${O.r}`);
-        // the arrow is always there; its label is the whole « <nom> · 3 cases » or absent, never shortened (docs/ecrans.md)
-        if (vue?.visible) assert.equal(vue.texte, 'Voisin pirate · 3 cases', `${theme} ${l} px : étiquette entière`);
-        if (l >= 1000) assert.ok(vue?.visible, `${theme} ${l} px : l’étiquette de la sortie est posée`);
+        assert.equal(await dessin(page, 'pirate').locator('.cs-saut-titre').textContent(), 'Voisin pirate', `${theme} ${l} px : nom entier`);
+        assert.equal(await dessin(page, 'pirate').locator('.cs-saut-sous').textContent(), '3 cases · pirate');
+        assert.equal(await dessin(page, 'autre').locator('.cs-saut-sous').textContent(), '3 cases · autre');
         await page.screenshot({ path: `${SHOTS}/${l}-${theme}.png`, fullPage: true });
         await ctx.close();
       }
     }
   });
 
-  it('à 1280 px la légende « Zone de transition » est affichée', async () => {
+  it('à 1280 px la légende « zone de transition (sauts) » est affichée entière', async () => {
     const { page, ctx } = await ouvrir('Antor', 1280, 800);
     await page.locator('.cs-etiquette[data-cle="zone:transition"]').waitFor();
-    assert.equal(await page.locator('.cs-etiquette[data-cle="zone:transition"]').innerText(), 'Zone de transition');
+    assert.equal(await page.locator('.cs-etiquette[data-cle="zone:transition"]').innerText(), 'zone de transition (sauts)');
     await ctx.close();
   });
 

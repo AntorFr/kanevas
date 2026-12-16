@@ -98,6 +98,21 @@ export interface CorpsPlace {
 
 export interface ZonePlacee {
   cle: string; forme: 'anneau' | 'nuage'; nom: string | null; formation: FormationSysteme; ancre: [number, number];
+  /** The place of the zone's star (the origin when absent: the main one), and whether that star is a companion, whose orbits are
+   * on the linear scale (carte-allure, as the reference's `centreDe` and `rOrb(o, k)`). */
+  centre?: [number, number]; compagne?: boolean;
+}
+
+/** Radius of an orbit of a zone round its star: the main star's stretched scale, a companion's linear one (carte-allure). */
+export const rayonDeZone = (z: { compagne?: boolean }, o: number): number => (z.compagne ? rayonAutourCompagne(o) : rayonOrbite(o));
+
+/** The hours a belt covers, `[start, span]`: its `arc` (the reference's `heure_de`, `heure_a`), else the whole ring `[0, 12]`. */
+export function arcDeCeinture(f: FormationSysteme): [number, number] {
+  const arc = f.parametres.arc;
+  if (!Array.isArray(arc) || arc.length !== 2) return [0, 12];
+  const [h0, h1] = arc as unknown[];
+  if (typeof h0 !== 'number' || typeof h1 !== 'number' || !Number.isFinite(h0) || !Number.isFinite(h1)) return [0, 12];
+  return [h0, ((((h1 - h0) % 12) + 12) % 12) || 12];
 }
 
 export interface Disposition { corps: CorpsPlace[]; zones: ZonePlacee[]; etendue: number; transition: number }
@@ -156,15 +171,19 @@ export function disposer(s: InterieurSysteme, plan: Plan): Disposition {
   const ordre = new Map(s.astres.map((a, i) => [a.cle, i]));
   corps.sort((p, q) => (ordre.get(p.cle) ?? 0) - (ordre.get(q.cle) ?? 0));
 
+  // A zone turns round its own star: a companion's place and linear scale when its `etoile_rang` names one (carte-allure).
   const zones: ZonePlacee[] = s.formations.map((f) => {
     const p = f.parametres;
+    const e = f.etoile_rang > 0 ? etoiles.get(f.etoile_rang) : undefined;
+    const ou = { centre: (e ? [e.x, e.y] : [0, 0]) as [number, number], compagne: e !== undefined };
+    const autour = (o: number, h: number): [number, number] => { const [x, y] = plan(rayonDeZone(ou, o), h); return [x + ou.centre[0], y + ou.centre[1]]; };
     if (f.forme === 'anneau') {
-      const mid = rayonOrbite((num(p.de) + num(p.a)) / 2);
-      return { cle: f.cle, forme: f.forme, nom: f.nom, formation: f, ancre: plan(mid, 6) };
+      const [h0, span] = arcDeCeinture(f);
+      return { cle: f.cle, forme: f.forme, nom: f.nom, formation: f, ancre: autour((num(p.de) + num(p.a)) / 2, span < 12 ? h0 + span / 2 : 6), ...ou };
     }
     const centres = centresNuage(f);
     const c = centres[0];
-    return { cle: f.cle, forme: f.forme, nom: f.nom, formation: f, ancre: c ? plan(rayonOrbite(c[0]), c[1]) : plan(rayonOrbite(num(p.orbite)), num(p.heure)) };
+    return { cle: f.cle, forme: f.forme, nom: f.nom, formation: f, ancre: c ? autour(c[0], c[1]) : autour(num(p.orbite), num(p.heure)), ...ou };
   });
 
   const transition = rayonOrbite(Math.max(0, num(s.transition, 0)));
@@ -173,8 +192,9 @@ export function disposer(s: InterieurSysteme, plan: Plan): Disposition {
   // An element by orbit and hour extends the system as a body does; one on a body is already inside it.
   for (const e of s.elements ?? []) if (e.sur === null) etendue = Math.max(etendue, rayonOrbite(Math.max(0, num(e.orbite))) + 14);
   for (const z of zones) {
-    if (z.forme === 'anneau') etendue = Math.max(etendue, rayonOrbite(num(z.formation.parametres.a)) + 8);
-    else for (const c of centresNuage(z.formation)) etendue = Math.max(etendue, rayonOrbite(c[0]) + c[2] * U);
+    const [ox, oy] = z.centre ?? [0, 0], loin = Math.hypot(ox, oy);
+    if (z.forme === 'anneau') etendue = Math.max(etendue, loin + rayonDeZone(z, num(z.formation.parametres.a)) + 8);
+    else for (const [o, h, t] of centresNuage(z.formation)) { const [x, y] = plan(rayonDeZone(z, o), h); etendue = Math.max(etendue, Math.hypot(x + ox, y + oy) + t * U); }
   }
   return { corps, zones, etendue, transition };
 }
@@ -182,18 +202,19 @@ export function disposer(s: InterieurSysteme, plan: Plan): Disposition {
 /** The zone under a point of the world (pixels at the fitted view, the star at the origin), the one drawn last when several answer:
  *  a ring answers between its two orbits, a cloud within the radius (`taille` orbit units) of one of its centres, else `null` (B-119). */
 export function formationAuPoint(zones: readonly ZonePlacee[], point: readonly [number, number], plan: Plan): ZonePlacee | null {
-  const [px, py] = point;
-  const d = Math.hypot(px, py);
   for (let i = zones.length - 1; i >= 0; i--) {
     const z = zones[i]!;
+    // Round the zone's own star, on its scale (a companion's is linear); the reference ignores a belt's arc here.
+    const [ox, oy] = z.centre ?? [0, 0], px = point[0] - ox, py = point[1] - oy, d = Math.hypot(px, py);
+    // As the reference (systeme.html, its zones' targets): a belt within 0.08 orbit of its two edges, a cloud within 0.8 of a
+    // centre's size (carte-allure).
     if (z.forme === 'anneau') {
-      const de = rayonOrbite(num(z.formation.parametres.de));
-      const a = Math.max(de + 3, rayonOrbite(num(z.formation.parametres.a)));
-      if (d >= de && d <= a) return z;
+      const o = z.compagne ? d / U : orbiteDepuisRayon(d);
+      if (o > num(z.formation.parametres.de) - 0.08 && o < num(z.formation.parametres.a) + 0.08) return z;
     } else {
       for (const [o, h, t] of centresNuage(z.formation)) {
-        const [cx, cy] = plan(rayonOrbite(o), h);
-        if (Math.hypot(px - cx, py - cy) <= t * U) return z;
+        const [cx, cy] = plan(rayonDeZone(z, o), h);
+        if (Math.hypot(px - cx, py - cy) < 0.8 * t * U) return z;
       }
     }
   }
