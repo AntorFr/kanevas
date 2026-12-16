@@ -1,5 +1,5 @@
 import { PanelLeft } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 
 import { refUniversDeLAdresse, universDeRef } from './adresse-univers';
@@ -10,6 +10,8 @@ import { Arbre } from './cadre/Arbre';
 import { Ariane } from './cadre/Ariane';
 import { BarreHaute } from './cadre/BarreHaute';
 import { BasculeMode } from './cadre/BasculeMode';
+import { CadreSurface } from './cadre/CadreSurface';
+import { FournisseurRefus } from './cadre/refus';
 import { TELEPHONE, useMedia } from './cadre/media';
 import { FournisseurOuverture } from './cadre/OuvertureRapide';
 import { saisieEnCours, useRaccourciRecherche } from './cadre/raccourci';
@@ -49,8 +51,8 @@ function Raccourci() {
 
 /** The frame of a universe's documents (E-9 and its kin): top bar and its menu, the tree when the screen asks, the reading column, the foot slot. */
 function CadreDocuments({ refUnivers, role }: { refUnivers: number | string; role: 'mj' | 'joueur' | undefined }) {
-  const { pathname } = useLocation();
-  const declaration = declarationDe(pathname);
+  const { pathname, search } = useLocation();
+  const declaration = declarationDe({ pathname, search });
   const avecArbre = declaration?.arbre === true;
   const telephone = useMedia(TELEPHONE);
   const [tiroir, setTiroir] = useState(false);
@@ -113,6 +115,18 @@ function CadreDocuments({ refUnivers, role }: { refUnivers: number | string; rol
   );
 }
 
+/** The surface frame of a universe (AD-surfaces-2): the whole window, E-44 and the `/` key like the documents frame. */
+function CadreSurfaceUnivers({ outil }: { outil: string | undefined }) {
+  return (
+    <FournisseurOuverture>
+      <Raccourci />
+      <CadreSurface outil={outil}>
+        <Outlet />
+      </CadreSurface>
+    </FournisseurOuverture>
+  );
+}
+
 /** The frame outside a universe: the sidebar and the top bar of the home, the systems' spaces, the administration. */
 function CadreHorsUnivers() {
   const [tiroir, setTiroir] = useState(false);
@@ -153,16 +167,25 @@ function CadreHorsUnivers() {
 
 /** The frame around every screen but the broadcast: inside a universe the documents frame, else the outside one (docs/ecrans.md). */
 export function Cadre() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { univers } = useUnivers();
   const ref = refUniversDeLAdresse(pathname);
   const lu = univers.etat === 'ok' ? universDeRef(univers.valeur, ref) : undefined;
   // Inside a universe only if the account has it: an unknown universe, or one without a role, gets the outside frame (the refusal state).
   const dedans = ref !== null && (univers.etat !== 'ok' || lu !== undefined);
+  // A refusal page (« Page introuvable. », the tool's generic error) is the documents frame's, whatever the screen declares: it says so
+  // for this address, and the frame stays that one until the address changes.
+  const adresse = pathname + search;
+  const [refuse, setRefuse] = useState<string | null>(null);
+  const signaler = useCallback(() => setRefuse(adresse), [adresse]);
+  const declaration = dedans ? declarationDe({ pathname, search }) : undefined;
+  const surface = declaration?.nature === 'surface' && refuse !== adresse;
   return (
     <div className={`cadre${bouchon ? ' avec-bouchon' : ''}`}>
       {bouchon && <Bandeau sorte="bouchon">Mode bouchon — les comptes sont fictifs. Ne jamais l’ouvrir en production.</Bandeau>}
-      {dedans ? <CadreDocuments refUnivers={lu ? (lu.cle ?? lu.id) : ref!} role={lu?.role} /> : <CadreHorsUnivers />}
+      <FournisseurRefus signaler={signaler}>
+        {surface ? <CadreSurfaceUnivers outil={declaration?.outil} /> : dedans ? <CadreDocuments refUnivers={lu ? (lu.cle ?? lu.id) : ref!} role={lu?.role} /> : <CadreHorsUnivers />}
+      </FournisseurRefus>
       {/* Mounted once, whatever the frame: the bar spans the window's foot and survives a move between frames (AD-sons-5). */}
       <BarreLecteur />
     </div>

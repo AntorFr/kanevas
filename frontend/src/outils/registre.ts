@@ -13,8 +13,8 @@ import type { PropsOutil, PropsSection } from './types';
  */
 export interface OutilClient {
   icone: LucideIcon;
-  /** The frame of the tool's screens (AD-menu-2; default `documents`). */
-  nature?: 'documents';
+  /** The frame of the tool's screens (AD-menu-2, AD-surfaces-1; default `documents`): a value, or read from the route's params and the query. */
+  nature?: 'documents' | 'surface' | ((p: Readonly<Record<string, string | undefined>>, q: URLSearchParams) => 'documents' | 'surface');
   /** The tool is reached from the menu line of that name (`cartes`), never from a line of its own. */
   ligne?: string;
   /**

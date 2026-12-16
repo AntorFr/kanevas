@@ -1,0 +1,65 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+
+import { useConnexionPerdue } from '../api';
+import { useVue } from '../cadre-contexte';
+import { Bandeau } from '../ui';
+import { BarreCommandes } from './BarreCommandes';
+import { PastilleCadre } from './PastilleCadre';
+import { ContexteSurface, useNoeuds, type CommandesDeclarees } from './surface';
+import './surface.css';
+
+/**
+ * The surface frame (AD-surfaces-2): the whole window, in this DOM and keyboard order — the pill, the commands, the panels, the banners,
+ * the surface (the screen's component) and the foot slot. No `main.principal`, margin, breadcrumb or tree. It is its own stacking context
+ * (CSS), under the menus, the veils and the toasts; the screen reaches the layers through `surface.tsx`.
+ */
+export function CadreSurface({ outil, children }: { outil: string | undefined; children: ReactNode }) {
+  const [noeuds, refs] = useNoeuds();
+  const [commandes, setCommandes] = useState<CommandesDeclarees | null>(null);
+  const pied = useRef<HTMLDivElement>(null);
+  const racine = useRef<HTMLDivElement>(null);
+  const perdue = useConnexionPerdue();
+  const { mode, bascule } = useVue();
+  const declarer = useCallback((c: CommandesDeclarees | null) => setCommandes(c), []);
+  const valeur = useMemo(() => ({ noeuds, declarer }), [noeuds, declarer]);
+
+  // The page does not scroll behind a surface.
+  useEffect(() => {
+    document.documentElement.classList.add('avec-surface');
+    return () => document.documentElement.classList.remove('avec-surface');
+  }, []);
+  // The panels stop above the foot slot (the sounds' bar), whatever its height.
+  useEffect(() => {
+    const el = pied.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const mesurer = () => racine.current?.style.setProperty('--h-pied', `${el.offsetHeight}px`);
+    mesurer();
+    const obs = new ResizeObserver(mesurer);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <ContexteSurface.Provider value={valeur}>
+      <div className="cadre-surface" ref={racine}>
+        <PastilleCadre outil={outil} />
+        <BarreCommandes commandes={commandes} refModes={refs.modes} refOutil={refs.outil} />
+        <div className="panneaux-surface" ref={refs.panneaux} />
+        <div className="bandeaux-surface" ref={refs.bandeaux}>
+          {perdue && (
+            <Bandeau sorte="perdue" flottant>
+              Connexion perdue. Ce que vous voyez peut être dépassé ; rien n’est enregistré tant qu’elle ne revient pas.
+            </Bandeau>
+          )}
+          {bascule && mode === 'joueur' && (
+            <Bandeau sorte="joueur" flottant>
+              Mode Joueur : vous voyez ce que voit un joueur.
+            </Bandeau>
+          )}
+        </div>
+        <div className="surface">{children}</div>
+        <div id="pied-cadre" ref={pied} />
+      </div>
+    </ContexteSurface.Provider>
+  );
+}

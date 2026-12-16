@@ -2,6 +2,7 @@ import { CircleAlert, Dices, Info, FileQuestion, Library, RotateCcw, type Lucide
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { useSignalerRefus } from '../cadre/refus';
 import { Bouton } from './composants';
 
 /** Screen states of B-29 (texts of docs/ecrans.md, « Textes communs »). */
@@ -87,6 +88,7 @@ export function EtatVide({ titre, children }: { titre: string; children?: ReactN
  * The bar needs no hint: it shows a selector only for a universe the account has.
  */
 export function PageIntrouvable({ retour = 'univers' }: { retour?: 'univers' | 'systemes' } = {}) {
+  useSignalerRefus();
   return (
     <div className="page-message" role="alert">
       <div className="ic-message">

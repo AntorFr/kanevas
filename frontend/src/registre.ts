@@ -10,22 +10,26 @@ export interface Ecran {
   chemin: string;
   composant: ComponentType;
   /**
-   * The frame the screen is drawn in (AD-menu-1; default `documents`). `'diffuser'` is outside the frame (the table display, E-30);
-   * the function form (from the route's params) is only for screens inside the frame, the generic screens of a tool.
+   * The frame the screen is drawn in (AD-menu-1, AD-surfaces-1; default `documents`). `'diffuser'` is outside the frame (the table display, E-30);
+   * `'surface'` is the whole-screen frame. The function form (from the route's params and the query) is only for screens inside a frame,
+   * the generic screens of a tool and the screens that are a surface with a target only (`?fiche=`).
    */
-  nature?: 'documents' | 'diffuser' | ((p: ParamsRoute) => 'documents');
+  nature?: NatureCadre | ((p: ParamsRoute, q: URLSearchParams) => 'documents' | 'surface');
   /** The knowledge base's tree is shown beside the screen. */
   arbre?: boolean;
   /** The key of the menu line the screen belongs to (the line marked current), as a value or from the route's params. */
   outil?: string | ((p: ParamsRoute) => string | undefined);
 }
 
+/** The three frames a screen can be drawn in. */
+export type NatureCadre = 'documents' | 'diffuser' | 'surface';
+
 export type ParamsRoute = Readonly<Record<string, string | undefined>>;
 
 /** The declaration of the screen that answers an address, its fields resolved with the route's params. */
 export interface Declaration {
   ecran: Ecran;
-  nature: 'documents' | 'diffuser';
+  nature: NatureCadre;
   arbre: boolean;
   outil: string | undefined;
 }
@@ -40,8 +44,10 @@ export function ecranEnregistre(url: string, registre: Ecran[] = ecrans): boolea
   return registre.some((e) => matchPath({ path: e.chemin, end: true }, url) !== null);
 }
 
-/** The screen answering this address (the best-ranked route, as the router does) and its resolved declaration; the only reader of the declared fields. */
-export function declarationDe(pathname: string, registre: Ecran[] = ecrans): Declaration | undefined {
+/** The screen answering this location (path and query; the best-ranked route, as the router does) and its resolved declaration; the only reader of the declared fields. */
+export function declarationDe(emplacement: string | { pathname: string; search?: string }, registre: Ecran[] = ecrans, search = ''): Declaration | undefined {
+  const pathname = typeof emplacement === 'string' ? emplacement : emplacement.pathname;
+  const requete = new URLSearchParams(typeof emplacement === 'string' ? search : (emplacement.search ?? search));
   const trouve = matchRoutes(
     registre.map((ecran) => ({ path: ecran.chemin, ecran })),
     pathname,
@@ -52,7 +58,7 @@ export function declarationDe(pathname: string, registre: Ecran[] = ecrans): Dec
   const { nature, outil } = ecran;
   return {
     ecran,
-    nature: (typeof nature === 'function' ? nature(params) : nature) ?? 'documents',
+    nature: (typeof nature === 'function' ? nature(params, requete) : nature) ?? 'documents',
     arbre: ecran.arbre === true,
     outil: typeof outil === 'function' ? outil(params) : outil,
   };
