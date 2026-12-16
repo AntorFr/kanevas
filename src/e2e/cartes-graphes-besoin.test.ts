@@ -469,7 +469,7 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
     // Si la limite d'instance (B-89) est mal appliquée ou sans message.
     test('bord : une image au-dessus du réglage (20 Mo) est refusée « Erreur : Image trop lourde : 20 Mo au plus. »', async () => {
       const admin = (await connecte(browser, srv.base, 'Admin')).page;
-      const mis = await admin.request.fetch(`${srv.base}/api/instance/reglages`, { method: 'PUT', data: { fondCarteMaxMo: 20 } });
+      const mis = await admin.request.fetch(`${srv.base}/api/instance/reglages`, { method: 'PUT', data: { fichiersMaxMo: 20 } });
       assert.equal(mis.status(), 200);
       await admin.close();
       await ouvrirListe(m.antor, m);

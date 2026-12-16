@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, modeEdition, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-carte-glisser';
 const O = { q: 70, r: 71 };
@@ -33,7 +33,7 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
   const lireApi = async (page: Any, q: number, r: number) => (await (await page.request.get(`${base()}/${q}/${r}`)).json()) as Any;
   const astre = async (page: Any, q: number, r: number, cle: string) => (await lireApi(page, q, r)).astres.find((a: Any) => a.cle === cle);
   const ouvrir = async (compte: string, q: number, r: number, largeur = 1280, hauteur = 800) => {
-    const c = await connecte(browser, srv.base, compte);
+    const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     const ecritures: Any[] = [];
     c.page.on('request', (rq: Any) => { if (['PATCH', 'POST', 'PUT', 'DELETE'].includes(rq.method()) && rq.url().includes('/interieur/')) ecritures.push({ m: rq.method(), u: rq.url(), t: Date.now(), corps: rq.postData() }); });
@@ -47,10 +47,9 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
     const b = await page.locator(`.cs-corps[data-cle="${cle}"]`).boundingBox();
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   };
-  /** Selecting a body opens the side panel and narrows the sky: done before measuring, so the drag does not move the layout. */
-  const choisir = async (page: Any, cle: string) => {
-    await page.locator(`.cs-corps[data-cle="${cle}"]`).click();
-    await dormir(600);
+  /** The panel floats over the right of the map: a selection would cover the bodies of that side, so the drag starts on the bare map. */
+  const choisir = async (page: Any, _cle: string) => {
+    await page.getByRole('application').waitFor();
   };
   /** The hour a body is drawn at, read on the map's hook from the star (12 at the top, 3 at the right). */
   const heureSurEcran = async (page: Any, cle: string) => {
@@ -73,13 +72,13 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
     dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-glisser-')), 'k.db');
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: dbPath });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     const cartes = (await (await a.page.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;
     gid = Number(String(cartes.cartes.find((c: Any) => c.titre === "Galaxie d'essai").adresse).split('/').pop());
     sql((db) => {
-      const sys = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,3,'accent','',0,0)");
+      const sys = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',0,0)");
       for (const [cle, nom, p] of [['gl-centre', 'Centre-glisser', O], ['gl-voisin', 'Voisin-glisser', VOISIN]] as const) {
         const id = sys.run(gid, univers, cle, nom, p.q, p.r).lastInsertRowid as number;
         const ast = db.prepare('INSERT INTO swn_astres (systeme_id, cle, genre, parent_id, etoile_rang, type, nom, orbite, heure, taille) VALUES (?,?,?,?,?,?,?,?,?,?)');
@@ -228,6 +227,8 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
     assert.equal(ecritures.length, 0);
     assert.equal((await lireApi(page, tire.q, tire.r)).etat, 'tire');
     // again, and anchor
+    const fermer = page.getByRole('complementary', { name: 'Astre' }).getByRole('button', { name: 'Fermer' });
+    if (await fermer.count()) await fermer.click(); // the floating panel may cover the planet
     const de2 = await centre(page, planete.cle);
     await glisser(page, de2, cible);
     await dialogue.waitFor();
@@ -258,7 +259,7 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
   });
 
   it('le MJ en mode joueur n\'a pas de poignée non plus', async () => {
-    const c = await connecte(browser, srv.base, 'Antor');
+    const c = await connecteEdition(browser, srv.base, 'Antor');
     const ecritures: string[] = [];
     c.page.on('request', (rq: Any) => { if (rq.method() !== 'GET' && rq.url().includes('/interieur/')) ecritures.push(rq.url()); });
     await c.page.goto(adr(O.q, O.r));
@@ -279,6 +280,7 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
 
   it('au toucher : un glisser simple déplace la vue sans écrire ; un appui long de 300 ms puis glisser déplace le corps', async () => {
     const ctx = await browser.newContext({ baseURL: srv.base, hasTouch: true, viewport: { width: 390, height: 780 } });
+    await modeEdition(ctx);
     const page = await ctx.newPage();
     page.setDefaultTimeout(30000);
     await page.goto('/connexion-bouchon');

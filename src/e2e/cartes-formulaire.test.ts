@@ -3,7 +3,7 @@
 // background-image label (docs/ecrans.md E-10). Real server in stub mode + real Chromium.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { type Any, connecte, creerUnivers, launch, rxExact, skipBrowser, startServer } from './harnais.test.js';
+import { type Any, allerMenu, connecte, creerUnivers, launch, rxExact, skipBrowser, startServer } from './harnais.test.js';
 
 const opts = { skip: skipBrowser, timeout: 180000 };
 let srv: Awaited<ReturnType<typeof startServer>>;
@@ -24,7 +24,7 @@ after(async () => {
 });
 
 test('Forme est un champ étiqueté (Carte illustrée / Graphe) ; le fond n’existe que pour l’illustrée', opts, async () => {
-  await antor.getByRole('link', { name: rxExact('Cartes') }).first().click();
+  await allerMenu(antor, 'Cartes');
   await antor.getByRole('button', { name: rxExact('Nouvelle carte') }).click();
   const forme = antor.getByLabel('Forme');
   assert.equal(await forme.count(), 1, 'Forme a une étiquette reliée');

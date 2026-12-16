@@ -27,7 +27,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { after, before, test } from 'node:test';
-import { type Any, attendre, launch, rx, skipBrowser } from './harnais.test.js';
+import { type Any, allerMenu, attendre, launch, ouvrirMenuUnivers, rx, skipBrowser } from './harnais.test.js';
 
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
@@ -207,15 +207,15 @@ test('B-45 / P-11 refus · Léa (Joueuse) lit « Page introuvable. » sur E-18 e
   try {
     await lea.page.goto(`/univers/${m.essai}`);
     await attendre(lea.page);
-    const barre = lea.page.getByRole('complementary', { name: 'Barre latérale' });
-    assert.equal(await barre.getByRole('link', { name: 'Accès par API' }).count(), 0, 'no item for a player');
+    const menuLea = await ouvrirMenuUnivers(lea.page);
+    assert.equal(await menuLea.getByRole('link', { name: /^Accès par API/ }).count(), 0, 'no line for a player');
+    await lea.page.keyboard.press('Escape');
     await allerE18(lea.page, m);
     assert.match(await lire(lea.page), /Page introuvable\./);
     await capture(lea.page, 'p11-lea-introuvable');
     await antor.page.goto(`/univers/${m.essai}`);
     await attendre(antor.page);
-    await antor.page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: 'Accès par API' }).click();
-    await attendre(antor.page);
+    await allerMenu(antor.page, 'Accès par API');
     await antor.page.getByRole('heading', { name: 'Accès par API', level: 1 }).waitFor();
     const t = await lire(antor.page);
     assert.match(t, /Un script écrit dans cet univers avec vos droits, par l'API d'import\. Ses jetons se gèrent dans Mes jetons d'API\./);

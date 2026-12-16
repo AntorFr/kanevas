@@ -379,7 +379,7 @@ test('panneau du token : « Retirer de la carte » en contour, rien ne le recouv
     assert.equal(style.bord, style.texte, 'contour de la couleur danger');
     const recouvert = await page.evaluate(() => {
       const panneau = document.querySelector('.carte-panneau') as HTMLElement;
-      const pastille = document.querySelector('.asst-bouton') as HTMLElement | null;
+      const pastille = document.querySelector('#assistant-bouton button') as HTMLElement | null;
       const rp = pastille?.getBoundingClientRect();
       return Array.from(panneau.querySelectorAll('button, a')).map((b) => {
         const r = b.getBoundingClientRect();
@@ -390,7 +390,7 @@ test('panneau du token : « Retirer de la carte » en contour, rien ne le recouv
       });
     });
     assert.ok(recouvert.length >= 2);
-    assert.ok(recouvert[0].pastille, 'la pastille de l\'assistant est affichée');
+    assert.ok(recouvert[0].pastille, 'le bouton de l\'assistant est affiché (barre du haut)');
     for (const b of recouvert) {
       assert.ok(b.sous, `« ${b.nom} » recouvert (${viewport.width}px)`);
       assert.ok(!b.chevauche, `« ${b.nom} » sous la pastille (${viewport.width}px)`);

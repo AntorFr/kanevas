@@ -5,10 +5,12 @@ import type { Moi, UniversListe } from './types';
 
 type Charge<T> = { etat: 'chargement' } | { etat: 'erreur'; statut?: number } | { etat: 'ok'; valeur: T };
 
-export function useCharge<T>(chemin: string): [Charge<T>, () => void] {
+export function useCharge<T>(chemin: string | null): [Charge<T>, () => void] {
   const [etat, setEtat] = useState<Charge<T>>({ etat: 'chargement' });
   const [essai, setEssai] = useState(0);
   useEffect(() => {
+    // `null`: nothing to read (a screen that serves two addresses, one of which has no universe).
+    if (chemin === null) return;
     let actif = true;
     setEtat({ etat: 'chargement' });
     lire<T>(chemin).then(

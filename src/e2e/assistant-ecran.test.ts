@@ -153,6 +153,7 @@ test('pastille : le MJ en mode Joueur garde « MJ » et un catalogue de MJ', opt
   await attendre(antor);
   if ((await panneau(antor).count()) === 0) await bouton(antor).click();
   await panneau(antor).getByText('MJ', { exact: true }).waitFor();
+  await panneau(antor).getByRole('button', { name: 'Fermer' }).click();
   await antor.getByRole('radio', { name: 'Mode MJ' }).click();
 });
 
@@ -217,8 +218,8 @@ test('fil : survit au changement d’écran et à la fermeture, vidé par « Nou
   assert.equal(await panneau(lea).count(), 0);
   await bouton(lea).click();
   await panneau(lea).getByText(/cape grise/).waitFor();
-  // change of screen without reload (sidebar link)
-  await lea.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: 'Comptes-rendus' }).click();
+  // change of screen without reload (tree link)
+  await lea.getByRole('complementary', { name: 'Arbre', exact: true }).getByRole('link', { name: 'Comptes-rendus' }).click();
   await lea.waitForURL(/comptes-rendus/);
   if ((await panneau(lea).count()) === 0) await bouton(lea).click();
   await panneau(lea).getByText(/cape grise/).waitFor();
