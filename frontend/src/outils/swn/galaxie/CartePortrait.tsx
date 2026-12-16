@@ -1,17 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { chargerModule } from '../../../wasm/charger';
 import './CartePortrait.css';
 import { aspectDe, coteDemande } from './carte-geometrie';
-import { composerPortrait, PORTRAIT_RATIO } from './carte-portrait';
+import { cielPortrait, composerPortrait, grainsArc, partDisque, PORTRAIT_HAUT, PORTRAIT_RATIO, type EtoilePortrait } from './carte-portrait';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
-import { chargerClasses, cleSprite, eclairages, lumiereDeEtoile } from './lumiere-corps';
+import { angleVersEtoile, chargerClasses, cleSprite, etoileDe, lumiereDeEtoile, type Eclairage } from './lumiere-corps';
 import type { AstreSysteme, InterieurSysteme } from './types';
 
-/** No body of the row is drawn larger than this, in CSS pixels (AD-apercus-1). */
-const COTE_MAX = 64;
 /** Width (px) assumed before the frame is measured. */
-const LARGEUR_DEFAUT = 240;
+const LARGEUR_DEFAUT = 300;
+/** The ground of the sky, the reference's. */
+const FOND = '#03040a';
 
 export interface PropsPortrait {
   portrait: true;
@@ -23,13 +23,11 @@ export interface PropsPortrait {
   couleur?: string | null;
 }
 
-/** `n` planets and comets that did not fit the row, said under the frame. */
-export const libelleOmis = (n: number): string => `+ ${n} ${n === 1 ? 'astre' : 'astres'}`;
-
 /**
- * The portrait of a system (B-119, AD-rendu-4, AD-apercus-1): the star's edge at the left, the planets and comets in a row, a moon
- * at a third of its planet. It takes the interior already read, draws it with the core's sprites and carries no gesture, no
- * control and no label; the counts are said in words by whoever mounts it.
+ * The portrait of a system (B-119, AD-rendu-4, AD-apercus-1, amended by carte-allure): the reference map's system picture — the
+ * main star's limb at the left, the companions, the orbit arcs, the planets in a row and the belts as arcs of grains — laid out by
+ * `composerPortrait` and painted with the core's sprites. It takes the interior already read and carries no gesture, no control
+ * and no label; whoever mounts it says the counts in words.
  */
 export default function CartePortrait({ interieur, echec = false, couleur = null }: PropsPortrait) {
   const cadre = useRef<HTMLDivElement>(null);
@@ -60,65 +58,109 @@ export default function CartePortrait({ interieur, echec = false, couleur = null
     return () => o.disconnect();
   }, [echec]);
 
-  const mise = interieur ? composerPortrait(interieur, { largeur, hauteur }) : null;
-  const astres = interieur?.astres ?? [];
-  const etoile: AstreSysteme | undefined = astres.find((a) => a.genre === 'etoile' && a.etoile_rang === 0);
-  const parCle = new Map(astres.map((a) => [a.cle, a]));
-  const lumiere = lumiereDeEtoile(etoile, couleur);
-  const lumieres = (() => {
-    if (!mise || !etoile || !classesLues) return new Map<string, { angle?: number; lumiere?: string }>();
-    const lignes = mise.corps.map((c) => ({ cle: c.cle, astre: parCle.get(c.cle)!, x: c.x, y: c.y }));
-    lignes.push({ cle: etoile.cle, astre: etoile, x: mise.etoile.cx, y: mise.etoile.cy });
-    return eclairages(lignes);
-  })();
+  const scene = useMemo(() => (interieur ? composerPortrait(interieur) : null), [interieur]);
+  const astres = useMemo(() => interieur?.astres ?? [], [interieur]);
+  const parCle = useMemo(() => new Map(astres.map((a) => [a.cle, a])), [astres]);
+  const principale: AstreSysteme | undefined = astres.find((a) => a.genre === 'etoile' && a.etoile_rang === 0);
+  const ciel = useMemo(() => cielPortrait(interieur ? `${interieur.q},${interieur.r}` : '', Math.round(largeur * dpr)), [interieur, largeur, dpr]);
+  // Every body is lit from the left, toward the main star as in the reference, in the light of the star it circles.
+  const lumieres = useMemo(() => {
+    const m = new Map<string, Eclairage>();
+    if (!scene || !classesLues) return m;
+    for (const c of scene.corps) {
+      const a = parCle.get(c.cle);
+      if (!a) continue;
+      const angle = angleVersEtoile({ x: c.x, y: c.y }, scene.etoile ? scene.centre : null);
+      if (angle !== null) m.set(c.cle, { angle, lumiere: lumiereDeEtoile(etoileDe(a, astres) ?? principale, couleur) });
+    }
+    return m;
+  }, [scene, classesLues, parCle, astres, principale, couleur]);
+
+  // Sides in CSS pixels: a sprite is its disc's diameter over the part of the picture the disc takes.
+  const cote = (a: AstreSysteme, rayon: number) => (2 * rayon * largeur) / partDisque(a);
+  const etoiles: EtoilePortrait[] = scene ? [...(scene.etoile ? [scene.etoile] : []), ...scene.compagnes] : [];
 
   // One set of sprites per read: the keys of two systems do not mean the same body.
   useEffect(() => {
-    if (!mise || !coeur) return;
+    if (!scene || !coeur) return;
     const s = new Sprites(dessineurDuCoeur, () => retracer((n) => n + 1), true, () => undefined);
     sprites.current = s;
-    for (const c of mise.corps) {
+    for (const e of etoiles) {
+      const a = parCle.get(e.cle);
+      if (a) s.demander(e.cle, aspectDe(a), coteDemande(cote(a, e.rayon), dpr), undefined, undefined);
+    }
+    for (const c of scene.corps) {
       const a = parCle.get(c.cle);
       if (!a) continue;
-      const e = lumieres.get(c.cle);
-      s.demander(cleSprite(c.cle, e), aspectDe(a), coteDemande(Math.min(COTE_MAX, c.cote), dpr, 128), e?.angle, e?.lumiere);
+      const l = lumieres.get(c.cle);
+      s.demander(cleSprite(c.cle, l), aspectDe(a), coteDemande(cote(a, c.rayon), dpr), l?.angle, l?.lumiere);
     }
     return () => { s.arreter(); sprites.current = null; };
-  }, [interieur, coeur, classesLues, largeur]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [scene, coeur, lumieres, largeur]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const t = toile.current;
     const g = t?.getContext('2d');
     if (!t || !g) return;
+    const px = (x: number) => x * largeur;
+    const py = (y: number) => (y - PORTRAIT_HAUT) * largeur;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, largeur, hauteur);
-    const m = mise ?? composerPortrait(null, { largeur, hauteur });
-    // The star's edge is always there: a flat disc of its light, under its sprite when the core answers.
-    g.globalAlpha = 1;
-    g.fillStyle = lumiere;
-    g.beginPath(); g.arc(m.etoile.cx, m.etoile.cy, m.etoile.rayon, 0, Math.PI * 2); g.fill();
-    if (!mise || !coeur) return;
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.fillStyle = FOND; g.fillRect(0, 0, largeur, hauteur);
+    // The sky: one-pixel dust, then soft dots, added as light.
+    g.globalCompositeOperation = 'lighter';
+    for (const e of ciel) {
+      const x = px(e.x), y = py(e.y);
+      if (y < -4 || y > hauteur + 4) continue;
+      if (e.s === 0) { g.globalAlpha = Math.min(1, e.l); g.fillStyle = e.c; g.fillRect(x, y, 1 / dpr, 1 / dpr); continue; }
+      const r = (e.s * 2.5) / dpr;
+      const d = g.createRadialGradient(x, y, 0, x, y, r);
+      d.addColorStop(0, e.c); d.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalAlpha = Math.min(1, e.l); g.fillStyle = d;
+      g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    if (!scene) return;
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    for (const c of mise.corps) {
-      const a = parCle.get(c.cle);
-      if (!a) continue;
-      const cc = Math.min(COTE_MAX, Math.max(4, c.cote));
-      for (const { image, alpha } of sprites.current?.couches(cleSprite(c.cle, lumieres.get(c.cle)), coteDemande(cc, dpr, 128), performance.now()) ?? []) {
-        g.globalAlpha = alpha;
-        g.drawImage(image, c.x - cc / 2, c.y - cc / 2, cc, cc);
+    const peindre = (cle: string, a: AstreSysteme, x: number, y: number, rayon: number) => {
+      const c = cote(a, rayon);
+      const couches = coeur ? sprites.current?.couches(cle, coteDemande(c, dpr), performance.now()) ?? [] : [];
+      if (couches.length === 0 && a.genre === 'etoile') {
+        // Until the core answers, the star is a disc of its light with a glow, never an empty frame.
+        const lum = lumiereDeEtoile(a, a === principale ? couleur : null);
+        const halo = g.createRadialGradient(px(x), py(y), rayon * largeur * 0.9, px(x), py(y), rayon * largeur * 1.6);
+        halo.addColorStop(0, lum); halo.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = halo; g.beginPath(); g.arc(px(x), py(y), rayon * largeur * 1.6, 0, 7); g.fill();
+        g.fillStyle = lum; g.beginPath(); g.arc(px(x), py(y), rayon * largeur, 0, 7); g.fill();
+      }
+      for (const { image, alpha } of couches) { g.globalAlpha = alpha; g.drawImage(image, px(x) - c / 2, py(y) - c / 2, c, c); }
+      g.globalAlpha = 1;
+    };
+    for (const e of etoiles) { const a = parCle.get(e.cle); if (a) peindre(e.cle, a, e.x, e.y, e.rayon); }
+    // The orbit arcs, faint light around the main star.
+    g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = 'rgba(159,180,208,0.24)'; g.lineWidth = 1.1 / dpr;
+    for (const rho of scene.orbites) { g.beginPath(); g.arc(px(scene.centre.x), py(scene.centre.y), rho * largeur, 0, Math.PI * 2); g.stroke(); }
+    // The belts: grains spread along their arc.
+    for (const b of scene.ceintures) {
+      for (const p of grainsArc(b.cle, b.rho, scene.centre, Math.round(largeur * dpr))) {
+        const x = px(p.x), y = py(p.y);
+        if (x < 0 || x > largeur || y < 0 || y > hauteur) continue;
+        g.fillStyle = `rgba(184,171,152,${Math.min(1, p.l * 0.8).toFixed(3)})`;
+        g.fillRect(x, y, 1.4 / dpr, 1.4 / dpr);
       }
     }
-    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+    for (const c of scene.corps) { const a = parCle.get(c.cle); if (a) peindre(cleSprite(c.cle, lumieres.get(c.cle)), a, c.x, c.y, c.rayon); }
   });
 
   if (echec) return null;
   const attente = interieur === null;
   return (
     <div className="rg-portrait">
-      <div ref={cadre} className="rg-portrait-cadre" aria-hidden="true" aria-busy={attente ? 'true' : undefined} data-corps={mise ? mise.corps.filter((c) => parCle.get(c.cle)?.genre !== 'lune').length : 0}>
+      <div ref={cadre} className="rg-portrait-cadre" aria-hidden="true" aria-busy={attente ? 'true' : undefined} data-corps={scene ? scene.corps.length : 0}>
         <canvas ref={toile} width={Math.round(largeur * dpr)} height={Math.round(hauteur * dpr)} style={{ width: largeur, height: hauteur }} />
       </div>
-      {mise && mise.omis > 0 ? <p className="rg-portrait-omis">{libelleOmis(mise.omis)}</p> : null}
     </div>
   );
 }

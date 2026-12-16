@@ -1,5 +1,7 @@
-// Pure rules of the system panel (E-21, B-119): zones of a hexagon, duration of a route, lieux notables.
-import type { AstreSysteme, ZoneCarte } from './types';
+// Pure rules of the system panel (E-21, B-119, amended by carte-allure): zones of a hexagon, durations of a route at drives 1 to 3,
+// lieux notables.
+import type { FicheLiee, InterieurSysteme, ZoneCarte } from './types';
+import { libelleGenreElement } from './systeme-libelles';
 import { dansPolygone } from './zones-affichage';
 import { typeDeRoute, type FamilleRoute } from './type-route';
 import { distanceHex } from './geo';
@@ -11,14 +13,6 @@ export function zonesDeHexagone(q: number, r: number, zones: readonly Pick<ZoneC
     : dansPolygone([q, r], z.contour)).map((z) => z.nom);
 }
 
-/** « 4,5 jours »: the one-leg trip at engine 2, `longueur ÷ moteur + 1` (the rule of `Trajet`), tenths rounded half up. */
-export function joursDeRoute(longueur: number, moteur = 2): string {
-  const j = longueur / moteur + 1;
-  const d = Math.floor(j * 10 + 0.5 + 1e-9);
-  const ent = Math.trunc(d / 10), frac = d % 10;
-  return `${frac === 0 ? ent : `${ent},${frac}`} ${j < 2 ? 'jour' : 'jours'}`;
-}
-
 /** The word of a route's type is always written (« Sans type » without one); the family only decides the token of the swatch. */
 export function typeDeRouteEnMots(typeLien: string | null | undefined): { famille: FamilleRoute; mot: string } {
   const famille = typeDeRoute(typeLien);
@@ -26,12 +20,23 @@ export function typeDeRouteEnMots(typeLien: string | null | undefined): { famill
   return { famille, mot: ecrit !== '' ? ecrit : 'Sans type' };
 }
 
-export const LIEUX_MAX = 5;
+/** « 2,5 j » at drive `n`: a route of `cases` takes `cases ÷ n + 1` days, tenths shown; « × » past the drive's reach (`5 + 5n`). */
+export function joursSpike(cases: number, n: number): string {
+  if (cases > 5 + 5 * n) return '×';
+  return `${(cases / n + 1).toFixed(1).replace('.0', '').replace('.', ',')} j`;
+}
 
-/** The bodies carrying a sheet the reader reads (the server sends no other), 5 at most and how many are left. */
-export function lieuxNotables(astres: readonly AstreSysteme[]): { lieux: AstreSysteme[]; reste: number } {
-  const avecFiche = astres.filter((a) => a.fiche);
-  return { lieux: avecFiche.slice(0, LIEUX_MAX), reste: Math.max(0, avecFiche.length - LIEUX_MAX) };
+const GENRE_LIEU: Readonly<Record<string, string>> = { planete: 'Planète', lune: 'Lune', etoile: 'Étoile', comete: 'Comète' };
+
+/** A place of the system that carries a sheet the reader reads (the server sends no other): its sheet and the word of its kind. */
+export interface LieuNotable { cle: string; fiche: FicheLiee; type: string }
+
+/** Every body, then every element, carrying a sheet, in the read's order: « Jupiter · Planète », « Ganymède-7 · Station ». */
+export function lieuxDuSysteme(interieur: Pick<InterieurSysteme, 'astres' | 'elements'> | null | undefined): LieuNotable[] {
+  const out: LieuNotable[] = [];
+  for (const a of interieur?.astres ?? []) if (a.fiche) out.push({ cle: a.cle, fiche: a.fiche, type: GENRE_LIEU[a.genre] ?? 'Astre' });
+  for (const e of interieur?.elements ?? []) if (e.fiche) out.push({ cle: e.cle, fiche: e.fiche, type: libelleGenreElement(e.genre) });
+  return out;
 }
 
 export const VOISINS_MAX = 5;

@@ -541,7 +541,7 @@ instead of an image.
 - C: the trajectory is decorative (not a target, not in the tab order); the text alternative of the map says « Trajectoire de <nom> affichée » when a comet is chosen. No animation.
 
 **Body illustration** (panel, dialog, map sprite).
-- V: a 4/3 frame in the panel (`--bord`, radius `--rayon-champ`), the image `role="img"` with `aria-label` « Illustration de <nom>, <type> »; blurred low-resolution version first (never a flat disc), the sharp one in a 160 ms (`--duree`) fade; unavailable: the blurred version stays with « Illustration indisponible. » and « Réessayer » below (`Alerte` with action).
+- V: a 4/3 frame in the panel (`--bord`, radius `--rayon-champ`), the image `role="img"` with `aria-label` « Illustration de <nom>, <type> »; blurred low-resolution version first (never a flat disc), the sharp one in a 160 ms (`--duree`) fade; unavailable: the blurred version stays with « Illustration indisponible. » and « Réessayer » below (`Alerte` with action). *Amended by `carte-allure`:* no border, radius 8 px, under the sub line; the first state is a 256-px preview drawn by the core in the browser, not the blur.
 - *Reduced size* (`.cs-illustration.reduite`, 96 px wide, same 4/3 frame, blur then sharp): the live thumbnail of the « Modifier » form; its `role="img"` label is unchanged.
 - C: loading blocks nothing; click or Enter on it opens `Fenetre` in its **image** variant (`image`) (the window sized to the image, zoom buttons, Esc closes, focus returns to « Voir l'illustration »).
 - *Formation variant* (`IllustrationFormation`, `kanevas-carte-rendu-zones-illustrations`, B-119, P-27; no new token): the same `.cs-illustration` frame (4/3, `--ciel` ground), `role="img"`, label « Illustration de <nom>, ceinture | nébuleuse | anomalie »; an `svg` painted by the browser from a pure list of primitives seeded by the formation's `cle` (grains, translucent layers, stars, ring, disc). The veil and lens colours are the zone's data, not tokens. No loading, no failure, no animation, not a target (click: nothing).
@@ -697,7 +697,9 @@ and tooltip, system and zone names, hour marks, the transition circle, the hover
 routes and star glows are drawn on a canvas by `ciel-galaxie.ts` with the reference map's colours (route gold `#d9b04a`, violet
 `#b08cf0`, red `#ff5a4f`), and a system's starfield, rocks, dust and gas by `ciel-systeme.ts` (a rock's colour by material):
 drawing data, like the sprites, not tokens. Orbits are `--nuit-orbite`; the chosen body's ring is gold (the sky's block takes the
-night accent too).
+night accent too). The panels' route words use `--nuit-prive` `#c9a8ff` and `--nuit-pirate` `#ff5a4f`, a note
+`--nuit-fantome` `#cdbff0` in italics, the portrait link's foot fades to `--nuit-pied` (`#04050c` at 87 %); the portrait's own sky,
+orbit arcs and belt grains are drawing data of `CartePortrait.tsx`.
 
 **Existing token values changed by these guidelines — Monsieur's decision.** The mockup
 and these guidelines carry them; `frontend/src/ui/tokens.css` has carried them since `kanevas-refonte-visuelle` (names do not

@@ -72,17 +72,20 @@ export class Sprites {
     }
   }
 
-  /** What to draw for a body wanting `cote`, back to front, with each image's alpha at `maintenant`. */
+  /** What to draw for a body wanting `cote`, back to front, with each image's alpha at `maintenant`. Once the sharp picture has
+   *  faded in it is drawn alone: the 16-px version upscaled under it would leave a blurred, blocky fringe past its edge. */
   couches(cle: string, cote: number, maintenant: number): { image: HTMLCanvasElement; alpha: number }[] {
-    const sortie: { image: HTMLCanvasElement; alpha: number }[] = [];
-    const flou = this.flous.get(cle);
-    if (flou) sortie.push({ image: flou, alpha: 1 });
     const nets = [...this.nets.entries()].filter(([k]) => k.startsWith(`${cle}|`))
       .map(([k, v]) => ({ cote: Number(k.slice(cle.length + 1)), ...v })).sort((a, b) => a.cote - b.cote);
     const voulu = nets.find((n) => n.cote >= cote) ?? nets[nets.length - 1];
+    const alpha = voulu ? (this.reduit ? 1 : Math.min(1, (maintenant - voulu.depuis) / FONDU_MS)) : 0;
+    if (voulu && alpha >= 1) return [{ image: voulu.image, alpha: 1 }];
+    const sortie: { image: HTMLCanvasElement; alpha: number }[] = [];
     const dessous = nets.filter((n) => voulu && n.cote < voulu.cote).pop();
+    const flou = this.flous.get(cle);
+    if (flou && !dessous) sortie.push({ image: flou, alpha: 1 });
     if (dessous) sortie.push({ image: dessous.image, alpha: 1 });
-    if (voulu) sortie.push({ image: voulu.image, alpha: this.reduit ? 1 : Math.min(1, (maintenant - voulu.depuis) / FONDU_MS) });
+    if (voulu) sortie.push({ image: voulu.image, alpha });
     return sortie;
   }
 

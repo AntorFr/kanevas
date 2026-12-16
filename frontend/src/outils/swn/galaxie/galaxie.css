@@ -166,8 +166,12 @@
 .cs-etiquette[data-cle="zone:transition"] { color: var(--nuit-transition-texte); font-weight: 400; font-size: 12px; }
 
 /* E-23, the panel of a body and its picture (no new panel class: `gx-bloc gx-panneau`). The panel sits right of the sky, below it on a phone. */
-.cs-illustration, .cs-grande { position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--bord); border-radius: var(--rayon-champ);
-  background: radial-gradient(circle at 50% 50%, var(--ciel-lueur), var(--ciel) 70%); overflow: hidden; margin-bottom: var(--e-2); }
+.cs-illustration, .cs-grande { position: relative; aspect-ratio: 4 / 3; border-radius: 8px;
+  background: radial-gradient(circle at 50% 50%, var(--ciel-lueur), var(--ciel) 70%); overflow: hidden; margin: 4px 0 6px; }
+/* The reference's order (amended by carte-allure): the sub line above the picture, the summary and text under it, then the bodies
+   around and the places, each a list as on the galaxy's panel. */
+.cs-panneau .gx-notes { margin: 6px 0; }
+.cs-autour ul { margin: 0; padding-left: 18px; }
 .cs-illustration.reduite { width: 96px; }
 .cs-illustration img, .cs-grande img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .cs-net { opacity: 0; transition: opacity var(--duree) linear; }
@@ -246,21 +250,34 @@
 }
 
 /* CS-9: the « Lieux » of a body's dialog, one line per element. */
-.cs-lieux h3 { margin: var(--espace-2, 8px) 0 var(--espace-1, 4px); font-size: 1em; }
-.cs-lieux ul { margin: 0; padding-left: 1.2em; max-width: 100%; }
+.cs-lieux ul { margin: 0; padding-left: 18px; max-width: 100%; }
 .cs-lieux li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* E-21 panel of a system: routes with their type, lieux notables (B-119, P-28). */
-.gx-panneau .rg-portrait { margin-bottom: var(--e-2); }
-.gx-panneau h3 { margin: var(--e-2) 0 var(--e-1); font-size: var(--t-13); color: var(--texte-2); }
-.gx-panneau .gx-routes li { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-3); align-items: baseline; padding: var(--e-1) 0; overflow-wrap: anywhere; }
-.gx-lien-voisin { background: transparent; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; text-align: left; min-height: 24px; }
-.gx-type-route { display: inline-flex; align-items: center; gap: var(--e-1); }
+/* E-21 panel of a system (B-119, P-28), in the reference map's order (amended by carte-allure): the gold name, the portrait as the
+   way in, a sub line, the note, the star, the routes at drives 1 to 3, the notable places, then Kanevas's gestures. */
+.gx-vers-systeme { display: block; position: relative; margin: 6px 0 10px; border: 1px solid var(--accent); border-radius: 10px; overflow: hidden; text-decoration: none; background: var(--surface-2); min-height: 38px; }
+.gx-vers-systeme .rg-portrait-cadre { border: 0; border-radius: 0; transition: transform .25s; }
+.gx-vers-systeme:hover .rg-portrait-cadre { transform: scale(1.04); }
+.gx-vers-libelle { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 12px 8px; font-weight: 600; color: var(--accent); background: linear-gradient(transparent, var(--nuit-pied) 55%); }
+.gx-vers-systeme:hover .gx-vers-libelle { color: var(--nuit-blanc); }
+.gx-vers-systeme:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.gx-sous { color: var(--texte-2); margin: 0 0 8px; }
+.gx-note-systeme { margin: 6px 0; font-style: italic; color: var(--nuit-fantome); }
+.gx-panneau h3 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--texte-2); }
+.gx-h3-detail { text-transform: none; letter-spacing: 0; }
+.gx-table-routes { width: 100%; border-collapse: collapse; }
+.gx-table-routes td { padding: 2px 4px 2px 0; vertical-align: top; }
+.gx-table-routes td.n { text-align: right; white-space: nowrap; color: var(--texte-2); }
+.gx-lien-voisin { background: transparent; border: 0; padding: 0; font: inherit; color: var(--texte); text-decoration: underline dotted; cursor: pointer; text-align: left; }
+.gx-lien-voisin:hover { color: var(--accent); }
+.gx-table-routes [data-famille="private"] .gx-type-route { color: var(--nuit-prive); }
+.gx-table-routes [data-famille="pirate"] .gx-type-route { color: var(--nuit-pirate); }
+.gx-lieux { margin: 0; padding-left: 18px; }
+.gx-lieux a { color: var(--texte); text-decoration: underline dotted; }
+.gx-lieu-type { color: var(--texte-2); }
+.gx-lieux .gx-lieu-aucun { list-style: none; color: var(--texte-2); }
 .gx-pastille-route { width: 10px; height: 10px; border-radius: 50%; background: var(--route-autre); flex: none; }
-.gx-routes li[data-famille="public"] .gx-pastille-route { background: var(--route-public); }
-.gx-routes li[data-famille="private"] .gx-pastille-route { background: var(--route-private); }
-.gx-routes li[data-famille="pirate"] .gx-pastille-route { background: var(--route-pirate); }
-.gx-route-duree { color: var(--texte-2); }
+.cs-saut-route .gx-type-route { display: inline-flex; align-items: center; gap: var(--e-1); }
 
 /* E-23, the card of a jump point (B-119): floating over the sky, above the controls' row; a sheet on a phone. */
 .cs-saut { position: absolute; right: 8px; bottom: 112px; z-index: 6; width: min(240px, calc(100% - 16px)); max-height: calc(100% - 128px); overflow-y: auto; box-sizing: border-box;
