@@ -161,6 +161,7 @@
 .cs-transition { fill: none; stroke: var(--nuit-transition); stroke-width: 1.2; stroke-dasharray: 6 6; }
 .cs-corps { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 0; padding: 0; background: transparent; cursor: pointer; }
 .cs-corps:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cs-queue-cible { position: absolute; cursor: pointer; }
 /* Jump points: a violet glow outside the transition circle; each whirl is drawn in the marks' SVG, its button is the target over it. */
 .cs-halo { stroke: none; }
 .cs-sortie { position: absolute; transform: translate(-50%, -50%); width: 24px; height: 24px; min-width: 24px; min-height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }

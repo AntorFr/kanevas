@@ -106,9 +106,24 @@ describe('l’échelle autour d’une compagne (carte-allure)', () => {
     proche(place.orbite, 2); proche(place.heure, 6);
   });
   it('le trajet d’une comète de compagne passe par la comète', () => {
-    const d = disposer(sys([...base(), astre({ cle: 'K1', genre: 'comete', etoile_rang: 1, orbite: 1.2, heure: 4 })]), plan);
+    const d = disposer(sys([...base(), astre({ cle: 'K1', genre: 'comete', etoile_rang: 1, orbite: 1.2, heure: 4, aspect: { perihelie: 0.5 } })]), plan);
     const s1 = de(d, 'S1'), k = de(d, 'K1');
-    const { points } = trajectoireDeComete({ x: k.x, y: k.y, orbite: 1.2, heure: 4 }, s1, 3, true);
-    assert.ok(points.some(([x, y]) => Math.hypot(x - k.x, y - k.y) < 1e-6), 'la comète est sur son trajet');
+    const { points } = trajectoireDeComete({ x: k.x, y: k.y, orbite: 1.2, heure: 4, aspect: { perihelie: 0.5 } }, s1, 3, true);
+    const aLaLigne = Math.min(...points.slice(1).map((b, i) => {
+      const a = points[i]!, vx = b[0] - a[0], vy = b[1] - a[1], t = Math.min(1, Math.max(0, ((k.x - a[0]) * vx + (k.y - a[1]) * vy) / (vx * vx + vy * vy)));
+      return Math.hypot(k.x - a[0] - t * vx, k.y - a[1] - t * vy);
+    }));
+    assert.ok(aLaLigne < 1, `la comète est à ${aLaLigne} px de son trajet`);
+  });
+  it('une comète a pour orbite son ellipse quand elle a un périhélie ; sans, un cercle pâle de point, autour de son étoile', () => {
+    const d = disposer(sys([...base(),
+      astre({ cle: 'K1', genre: 'comete', orbite: 3, heure: 2, aspect: { perihelie: 1 } }),
+      astre({ cle: 'K2', genre: 'comete', orbite: 3, heure: 8 }),
+      astre({ cle: 'K3', genre: 'comete', etoile_rang: 1, orbite: 1.5, heure: 8, aspect: {} })]), plan);
+    const anneaux = orbitesAstres(d);
+    assert.equal(anneaux.find((o) => o.cle === 'K1'), undefined);
+    const k2 = anneaux.find((o) => o.cle === 'K2')!, k3 = anneaux.find((o) => o.cle === 'K3')!, s1 = de(d, 'S1');
+    assert.equal(k2.sorte, 'point'); proche(k2.cx, 0); proche(k2.cy, 0); proche(k2.rayon, rayonOrbite(3));
+    assert.equal(k3.sorte, 'point'); proche(k3.cx, s1.x); proche(k3.cy, s1.y); proche(k3.rayon, rayonAutourCompagne(1.5));
   });
 });

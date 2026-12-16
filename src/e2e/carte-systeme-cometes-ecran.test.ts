@@ -1,6 +1,7 @@
 // ecrans: cartes
 // Browser test of kanevas-carte-rendu-cometes-carte (E-23, P-27, B-116, AD-cometes-3): the chosen comet's trajectory is gold, the other is dashed,
 // the tail follows the geometry (read on the canvas hooks, no recompute), head and coma stay drawn at 390 px. Neutral fixture (AD-131).
+// Amended by carte-allure: the comet is traced as the reference map traces it, its chosen line 1 px of `--nuit-orbite-choisie`.
 // Screenshots go to /tmp/cap-carte-cometes (never into the workspace).
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync } from 'node:fs';
@@ -46,7 +47,7 @@ describe('E-23 la queue et la trajectoire d’une comète', { skip: skipBrowser,
     await a.ctx.close();
     const db = new Database(dbPath);
     try {
-      const centre = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.45,NULL,'',0,0)")
+      const centre = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu, transition) VALUES (?,?,?,?,?,?,0.45,NULL,'',0,0,12)")
         .run(gid, univers, 'co-centre', 'Système des comètes', O.q, O.r).lastInsertRowid as number;
       const ast = db.prepare('INSERT INTO swn_astres (systeme_id, cle, genre, parent_id, etoile_rang, type, nom, orbite, heure, taille, aspect) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
       ast.run(centre, 'etoile', 'etoile', null, 0, 'jaune', 'Étoile', 0, 0, 1, '{}');
@@ -61,30 +62,29 @@ describe('E-23 la queue et la trajectoire d’une comète', { skip: skipBrowser,
       const { page, ctx } = await ouvrir(1280, 800, theme);
       await attendre(page, 'data-trajet-comete', 'comete');
       // the colour the gold token resolves to, read in the sky
-      const or = await page.evaluate(() => { const i = (document.querySelector('.cs-ciel') as HTMLElement).appendChild(document.createElement('i')); i.style.color = 'var(--ciel-or)'; const c = getComputedStyle(i).color; i.remove(); return c; });
+      const or = await page.evaluate(() => { const i = (document.querySelector('.cs-ciel') as HTMLElement).appendChild(document.createElement('i')); i.style.color = 'var(--nuit-orbite-choisie)'; const c = getComputedStyle(i).color; i.remove(); return c; });
       const rgb = (s: string) => (s.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => Math.round(Number(v)));
-      const hex = (s: string) => { const m = s.replace('#', ''); const f = m.length === 3 ? [...m].map((x) => x + x).join('') : m; return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16)); };
 
       assert.equal((await crochet(page, 'data-trajet-comete')).find((t: Any) => t.cle === 'comete').tirets, true, `${theme} : au repos, en tirets`);
       await page.locator('.cs-corps[data-cle="comete"]').click();
-      await page.waitForFunction(() => JSON.parse(document.querySelector('canvas.cs-toile')?.getAttribute('data-trajet-comete') ?? '[]').some((t: Any) => t.epaisseur === 2));
+      await page.waitForFunction(() => JSON.parse(document.querySelector('canvas.cs-toile')?.getAttribute('data-trajet-comete') ?? '[]').some((t: Any) => t.cle === 'comete' && t.tirets === false));
       const choisie = (await crochet(page, 'data-trajet-comete')).find((t: Any) => t.cle === 'comete');
       assert.equal(choisie.tirets, false, `${theme} : trait continu`);
-      assert.equal(choisie.epaisseur, 2);
-      assert.deepEqual(hex(choisie.couleur), rgb(or), `${theme} : couleur de --ciel-or`);
+      assert.equal(choisie.epaisseur, 1);
+      assert.deepEqual(rgb(choisie.couleur), rgb(or), `${theme} : couleur de --nuit-orbite-choisie`);
       assert.equal(await page.locator('.cs-ciel').getAttribute('aria-label'), 'Carte du système. Trajectoire de Comète affichée');
       // tail: away from the star (the star is the world's origin of this one-star system; comet drawn right of/above is read on the hook)
       const { corps } = await page.evaluate(() => (window as Any).__carteSysteme());
       const et = corps.find((c: Any) => c.cle === 'etoile'), co = corps.find((c: Any) => c.cle === 'comete');
       const q = (await crochet(page, 'data-queue-comete')).find((e: Any) => e.cle === 'comete');
       const vers = Math.atan2(co.y - et.y, co.x - et.x);
-      // the drawn angle is the picture's tail direction, turned: it must point away from the star within a quadrant (the tail of the core's picture is not exactly its axis)
+      // the tails' axis points away from the star
       assert.ok(Math.cos(q.angle - vers) > 0.3, `${theme} : la queue s’éloigne de l’étoile (${q.angle} vs ${vers})`);
       assert.ok(q.longueur > 0);
       await page.screenshot({ path: `${SHOTS}/1280-${theme}.png` });
 
       await page.locator('.cs-corps[data-cle="p1"]').click();
-      await page.waitForFunction(() => JSON.parse(document.querySelector('canvas.cs-toile')?.getAttribute('data-trajet-comete') ?? '[]').every((t: Any) => t.epaisseur === 1));
+      await page.waitForFunction(() => JSON.parse(document.querySelector('canvas.cs-toile')?.getAttribute('data-trajet-comete') ?? '[]').every((t: Any) => t.tirets === true));
       const repos = (await crochet(page, 'data-trajet-comete')).find((t: Any) => t.cle === 'comete');
       assert.equal(repos.tirets, true);
       assert.notEqual(repos.couleur, choisie.couleur, `${theme} : plus d’or`);
@@ -117,6 +117,8 @@ describe('E-23 la queue et la trajectoire d’une comète', { skip: skipBrowser,
       const { page, ctx } = await ouvrir(1280, 800);
       await attendre(page, 'data-queue-comete', 'comete');
       await page.locator('.cs-corps[data-cle="p1"]').click(); // the gold line is not the thing read here
+      // nor the dashed trajectory, which runs beside the tail
+      await page.getByRole('toolbar', { name: 'Outils de la carte' }).getByLabel('Orbites', { exact: true }).uncheck();
       const { corps } = await page.evaluate(() => (window as Any).__carteSysteme());
       const co = corps.find((c: Any) => c.cle === 'comete');
       const q = (await crochet(page, 'data-queue-comete')).find((e: Any) => e.cle === 'comete');

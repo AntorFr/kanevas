@@ -5,6 +5,7 @@
 import { dimensionsCorps, fraction, rayonOrbite, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
 import { centresNuage, materiauxDe } from './carte-geometrie';
 import { FOND, hash32, rng } from './ciel-galaxie';
+import type { Obstacle } from './etiquettes';
 import type { AstreSysteme, FormationSysteme } from './types';
 
 /** Reference pixels per unit of `taille` (a body's radius), and per orbit, at the reference zoom 1. */
@@ -29,14 +30,14 @@ export function rayonEcran(taille: number, min: number, echelle: number): number
 
 /**
  * Screen radius and sprite side of each body: stars, planets and moons as the reference sizes them (they grow with the
- * zoom, slower than it); comets, anomalies and the rest keep Kanevas's sizes (`dimensionsCorps`).
+ * zoom, slower than it); a comet the reference's hit radius round its head; anomalies and the rest keep Kanevas's sizes (`dimensionsCorps`).
  */
 export function dimensionsReference(corps: readonly CorpsPlace[], ajuste: number, echelle: number, transition = 0): Map<string, { rayon: number; cote: number }> {
   const out = dimensionsCorps(corps, ajuste);
   for (const c of corps) {
     if (c.genre === 'comete') {
-      const cote = coteComete(num(c.astre.orbite), transition, echelle);
-      out.set(c.cle, { rayon: (cote * fraction(c.astre)) / 2, cote });
+      // Traced, not a picture (`traceComete`): its size is the reference's hit radius round the head.
+      out.set(c.cle, { rayon: CIBLE_COMETE, cote: 2 * CIBLE_COMETE });
       continue;
     }
     const min = c.genre === 'etoile' || c.genre === 'compagne' ? RAYON_MIN_ETOILE : c.genre === 'planete' ? RAYON_MIN_CORPS : c.genre === 'lune' ? RAYON_MIN_LUNE : 0;
@@ -47,8 +48,6 @@ export function dimensionsReference(corps: readonly CorpsPlace[], ajuste: number
   return out;
 }
 
-/** A comet's picture as the reference sizes it: `UT · loupe` and never under 64 px, larger near its star (× 1.35 at the centre down to
- *  × 0.55 from about the transition circle on). `transition` in orbits; without one the factor is 1. */
 /** The reference map's colour of a star by class (its star catalogue): the colour of the halo it draws round a star. */
 export const COULEUR_CLASSE: Readonly<Record<string, string>> = {
   naine_rouge: '#ff5a2a', orange: '#ffa04a', jaune_orange: '#ffb347', jaune: '#ffc35a', jaune_vert: '#e6ff6a',
@@ -65,10 +64,63 @@ export function haloEtoile(etoile: Pick<AstreSysteme, 'type' | 'aspect'>, rayon:
   return { couleur, de: rayon * 0.6, a: rayon * 3.2, alpha: 0.38 };
 }
 
-export function coteComete(orbite: number, transition: number, echelle: number): number {
-  const f = transition > 0 ? Math.min(1.35, Math.max(0.55, 1.35 - (0.75 * orbite) / transition)) : 1;
-  return Math.max(UT * loupe(zoomReference(echelle)), 64) * f;
+/** One tail of a traced comet: its outline (screen pixels), its colour (`r,g,b`), its opacity at the head (it fades to nothing
+ *  at `bout`). */
+export interface QueueTracee { contour: [number, number][]; rgb: string; alpha: number; bout: [number, number]; axe: [number, number][] }
+/** A comet as the reference map traces it when it has no picture (systeme.html `comete`, its last branch): a dust tail, curved
+ *  toward the side of the orbit already run, a straight thin gas tail, and a head of its own colour. */
+export interface CometeTracee { poussiere: QueueTracee; gaz: QueueTracee; tete: { rayon: number; rgb: string }; longueur: number }
+
+const rgbDe = (v: unknown, repli: string): string => {
+  const h = typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : repli;
+  return [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(',');
+};
+
+/** The traced comet at screen place (`x`, `y`), its tails away from its star along (`ux`, `uy`) (unit), its dust bending to side
+ *  `traine` of n = (−uy, ux); `k` is its scale (`echelleComete`): 1 draws it at the reference's own world size. Its shape and colours are the comet's own (`aspect`: longueur, ouverture, courbure, tete, poussiere, gaz, couleur,
+ *  force_poussiere, force_gaz), the reference's defaults otherwise. */
+export function traceComete(x: number, y: number, ux: number, uy: number, traine: 1 | -1, aspect: Record<string, unknown> | undefined,
+  k: number): CometeTracee {
+  const nb = (c: string, d: number) => { const v = aspect?.[c]; return typeof v === 'number' && Number.isFinite(v) ? v : d; };
+  const L = nb('longueur', 0.55) * 1.4 * UT * k, ouv = nb('ouverture', 0.2), cb = Math.abs(nb('courbure', 0.2)) * 0.35 * L * traine;
+  const queue = (rgb: string, alpha: number, long: (s: number, l: number) => [number, number], large: (s: number) => number): QueueTracee => {
+    const contour: [number, number][] = [], axe: [number, number][] = [];
+    for (let i = 0; i <= 16; i++) { contour.push(long(i / 16, large(i / 16))); axe.push(long(i / 16, 0)); }
+    for (let i = 16; i >= 0; i--) contour.push(long(i / 16, -large(i / 16)));
+    return { contour, rgb, alpha, bout: long(1, 0), axe };
+  };
+  const pt = (s: number, l: number): [number, number] => [x + ux * L * s - uy * (cb * s * s + l), y + uy * L * s + ux * (cb * s * s + l)];
+  const ion = (s: number, l: number): [number, number] => [x + ux * L * 1.25 * s - uy * l, y + uy * L * 1.25 * s + ux * l];
+  return {
+    poussiere: queue(rgbDe(aspect?.poussiere, '#f2e3c0'), 0.55 * nb('force_poussiere', 0.7), pt, (s) => 1.5 * k + ouv * 0.5 * L * s),
+    gaz: queue(rgbDe(aspect?.gaz, '#7fb8ff'), 0.5 * nb('force_gaz', 0.7), ion, (s) => k + 0.035 * L * s),
+    tete: { rayon: (3 + 3 * nb('tete', 1)) * k, rgb: rgbDe(aspect?.couleur, '#bfe8ff') },
+    longueur: L,
+  };
 }
+/** What a traced comet's tails cover, as label obstacles: each tail's straight chord from the head (`x`, `y`) to its end, 2 px
+ *  wide at the head and as wide as the tail at its end. A tail under a pixel long covers nothing. */
+export function obstaclesDeTrace(x: number, y: number, trace: CometeTracee): Extract<Obstacle, { type: 'queue' }>[] {
+  const out: Extract<Obstacle, { type: 'queue' }>[] = [];
+  for (const q of [trace.poussiere, trace.gaz]) {
+    const [bx, by] = q.bout, longueur = Math.hypot(bx - x, by - y);
+    if (longueur < 1) continue;
+    const bord = q.contour[16]!;
+    out.push({ type: 'queue', x, y, dx: (bx - x) / longueur, dy: (by - y) / longueur, longueur, r0: 2, r1: Math.max(2, Math.hypot(bord[0] - bx, bord[1] - by)) });
+  }
+  return out;
+}
+/** The scale a comet is traced at: the size the reference gives its comet's picture (systeme.html `comete`, its picture branch),
+ *  `UT · loupe` and never under 64 px, larger near its star (× 1.35 at the centre down to × 0.55 from about the transition circle
+ *  on), over `UT`. The traced branch alone would follow the bare zoom, and shrink to a few pixels on a phone. `orbite` and
+ *  `transition` in orbit units; without a transition the factor is 1. */
+export function echelleComete(orbite: number, transition: number, echelle: number): number {
+  const f = transition > 0 && Number.isFinite(orbite) ? Math.min(1.35, Math.max(0.55, 1.35 - (0.75 * orbite) / transition)) : 1;
+  return (Math.max(UT * loupe(zoomReference(echelle)), 64) * f) / UT;
+}
+/** The reference's selection ring and hit radius round a comet's head, in screen pixels. */
+export const ANNEAU_COMETE = 11;
+export const CIBLE_COMETE = 12;
 
 // ---- moons ------------------------------------------------------------------------------------------------------
 /** The reference's step between two ranks of moons (`0.12 × UT × 0.8` of its world), in Kanevas's world. */

@@ -2,7 +2,8 @@
 // Whole-feature screen test of kanevas-carte-rendu-cometes (E-23, B-116, P-27), written from the sheet, docs/parcours.md B-116 and
 // docs/ecrans.md « Comets »: what the user sees on the map of a system. Nothing here is a server effect (the comets are drawn from rows
 // the system already serves); the pure geometry has its own test in frontend/src/outils/swn/galaxie/cometes-ensemble-besoin.test.ts.
-// Neutral fixture. Expected values are literals: the gold of the gardien's verdict is #f2c36b = rgb(242, 195, 107) (docs/charte.md).
+// Neutral fixture. Amended by carte-allure: the comet and its line are the reference map's (systeme.html `comete`, `orbiteComete`):
+// the chosen line is 1 px of rgba(231, 195, 90, .6), a comet without a perihelion has a faint ring instead of a line.
 // Screenshots go to /tmp/cap-carte-cometes-ensemble (never into the workspace).
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync } from 'node:fs';
@@ -48,16 +49,16 @@ describe('E-23 une comète montre sa queue détournée de l’étoile et sa traj
     const fermer = page.locator('.panneau-lateral').getByRole('button', { name: 'Fermer' });
     if (await fermer.count()) await fermer.click(); // the floating panel of the previous comet may cover this one
     await page.locator(`.cs-corps[data-cle="${cle}"]`).click();
-    await page.waitForFunction((k: string) => JSON.parse(document.querySelector('canvas.cs-toile')?.getAttribute('data-trajet-comete') ?? '[]').every((t: Any) => (t.cle === k) === (t.epaisseur === 2)), cle, { timeout: 30000 });
+    await page.waitForFunction((k: string) => JSON.parse(document.querySelector('canvas.cs-toile')?.getAttribute('data-trajet-comete') ?? '[]').every((t: Any) => (t.cle === k) === (t.tirets === false)), cle, { timeout: 30000 });
   };
-  /** The full-alpha pixels of the gold line (242, 195, 107, ±12), read on the canvas, away from the star's and the comet's own picture. */
+  /** The pixels of the gold line (231, 195, 90, ±14, alpha 60 at least), read on the canvas, away from the star's and the comet's own picture. */
   const orSurToile = (page: Any, etoile: Any, comete: Any) => page.locator('canvas.cs-toile').evaluate((cv: HTMLCanvasElement, [e, c]: Any) => {
     const r = cv.getBoundingClientRect(); const k = cv.width / r.width;
     const d = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
     const pts: number[][] = [];
     for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
       const i = (y * cv.width + x) * 4;
-      if (d[i + 3] < 250 || Math.abs(d[i]! - 242) > 12 || Math.abs(d[i + 1]! - 195) > 12 || Math.abs(d[i + 2]! - 107) > 12) continue;
+      if (d[i + 3] < 60 || Math.abs(d[i]! - 231) > 14 || Math.abs(d[i + 1]! - 195) > 14 || Math.abs(d[i + 2]! - 90) > 14) continue;
       const px = x / k, py = y / k;
       if (Math.hypot(px - e.x, py - e.y) < 45 || Math.hypot(px - c.x, py - c.y) < 30) continue;
       pts.push([px, py]);
@@ -78,7 +79,8 @@ describe('E-23 une comète montre sa queue détournée de l’étoile et sa traj
     await a.ctx.close();
     const db = new Database(dbPath);
     try {
-      const sys = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.45,NULL,'',0,0)");
+      // A transition past the comets, as a system of the reference has (its default, just past the last planet, would leave them all outside).
+      const sys = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu, transition) VALUES (?,?,?,?,?,?,0.45,NULL,'',0,0,12)");
       const ast = db.prepare('INSERT INTO swn_astres (systeme_id, cle, genre, parent_id, etoile_rang, type, nom, orbite, heure, taille, aspect) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
       const nouveau = (cle: string, nom: string, p: { q: number; r: number }) => {
         const id = sys.run(gid, univers, cle, nom, p.q, p.r).lastInsertRowid as number;
@@ -110,7 +112,7 @@ describe('E-23 une comète montre sa queue détournée de l’étoile et sa traj
   }, { timeout: 180000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
-  it('E-23 nominal : au repos chaque comète a sa trajectoire en tirets ; choisir Aurore la trace en or continu #f2c36b, les autres restent en tirets (dark et light)', async () => {
+  it('E-23 nominal : au repos chaque comète a sa trajectoire en tirets ; choisir Aurore la trace en or continu, les autres restent en tirets (dark et light)', async () => {
     for (const theme of ['dark', 'light'] as const) {
       const { page, ctx } = await ouvrir('Léa', S1, 1280, 800, theme);
       await attendre(page, 'data-trajet-comete', 'aurore');
@@ -123,8 +125,8 @@ describe('E-23 une comète montre sa queue détournée de l’étoile et sa traj
       await choisir(page, 'aurore');
       const a = await trajet(page, 'aurore');
       assert.equal(a.tirets, false, `${theme} : trait continu`);
-      assert.equal(a.epaisseur, 2);
-      assert.deepEqual((a.couleur as string).toLowerCase(), '#f2c36b', `${theme} : couleur d’or`);
+      assert.equal(a.epaisseur, 1);
+      assert.equal((a.couleur as string).replace(/\s/g, ''), 'rgba(231,195,90,0.6)', `${theme} : couleur d’or`);
       for (const cle of ['brume', 'lointaine']) assert.equal((await trajet(page, cle)).tirets, true, `${theme} : ${cle} reste en tirets`);
       assert.equal(await page.locator('.cs-ciel').getAttribute('aria-label'), 'Carte du système. Trajectoire de Aurore affichée');
       await page.screenshot({ path: `${SHOTS}/nominal-${theme}.png` });
@@ -141,7 +143,7 @@ describe('E-23 une comète montre sa queue détournée de l’étoile et sa traj
     await page.waitForFunction(([e, c]: Any) => {
       const cv = document.querySelector('canvas.cs-toile') as HTMLCanvasElement; const r = cv.getBoundingClientRect(); const k = cv.width / r.width;
       const d = cv.getContext('2d')!.getImageData(Math.round((c.x - 60) * k), Math.round((c.y - 60) * k), Math.round(120 * k), Math.round(120 * k)).data;
-      for (let i = 0; i < d.length; i += 4) if (d[i + 3]! >= 250 && Math.abs(d[i]! - 242) <= 12 && Math.abs(d[i + 1]! - 195) <= 12 && Math.abs(d[i + 2]! - 107) <= 12) return true;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3]! >= 60 && Math.abs(d[i]! - 231) <= 14 && Math.abs(d[i + 1]! - 195) <= 14 && Math.abs(d[i + 2]! - 90) <= 14) return true;
       return false;
     }, [et, co], { timeout: 30000 });
     const pts = await orSurToile(page, et, co);
@@ -172,7 +174,7 @@ describe('E-23 une comète montre sa queue détournée de l’étoile et sa traj
     await attendre(page, 'data-queue-comete', 'lointaine');
     const pres = (await queue(page, 'brume')).longueur; const loin = (await queue(page, 'lointaine')).longueur;
     assert.ok(loin > 0, 'la queue lointaine existe (jamais coupée net)');
-    // the drawn length is the readable 48 px base plus the geometry's, so the gap is the geometry's: strictly longer near, by at least a few px
+    // the comet takes the size of the reference's picture, larger near its star: strictly longer near, by at least a few px
     assert.ok(pres > loin + 5, `proche ${pres} px > lointaine ${loin} px`);
     await ctx.close();
   });
@@ -186,13 +188,13 @@ describe('E-23 une comète montre sa queue détournée de l’étoile et sa traj
     assert.equal((await trajet(page, 'aurore')).tirets, true, 'plus d’or après avoir choisi la planète');
     assert.equal(await page.locator('.cs-ciel').getAttribute('aria-label'), 'Carte du système');
     await choisir(page, 'brume');
-    assert.equal((await trajet(page, 'brume')).epaisseur, 2, 'Brume est la choisie');
-    assert.equal((await trajet(page, 'aurore')).epaisseur, 1, 'Aurore n’est plus la choisie');
+    assert.equal((await trajet(page, 'brume')).tirets, false, 'Brume est la choisie');
+    assert.equal((await trajet(page, 'aurore')).tirets, true, 'Aurore n’est plus la choisie');
     assert.equal(await page.locator('.cs-ciel').getAttribute('aria-label'), 'Carte du système. Trajectoire de Brume affichée');
     // empty sky: the top-left corner of the canvas holds no body
     const cv = await page.locator('canvas.cs-toile').boundingBox();
     await page.mouse.click(cv.x + 4, cv.y + 4);
-    await page.waitForFunction(() => JSON.parse(document.querySelector('canvas.cs-toile')?.getAttribute('data-trajet-comete') ?? '[]').every((t: Any) => t.epaisseur === 1), undefined, { timeout: 30000 });
+    await page.waitForFunction(() => JSON.parse(document.querySelector('canvas.cs-toile')?.getAttribute('data-trajet-comete') ?? '[]').every((t: Any) => t.tirets === true), undefined, { timeout: 30000 });
     assert.equal((await trajet(page, 'brume')).tirets, true);
     assert.equal(await page.locator('.cs-ciel').getAttribute('aria-label'), 'Carte du système');
     await ctx.close();
@@ -205,7 +207,7 @@ describe('E-23 une comète montre sa queue détournée de l’étoile et sa traj
     assert.notEqual(await b.getAttribute('tabindex'), '-1', 'le bouton de la comète est atteint par Tab');
     await b.focus();
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => JSON.parse(document.querySelector('canvas.cs-toile')?.getAttribute('data-trajet-comete') ?? '[]').some((t: Any) => t.cle === 'aurore' && t.epaisseur === 2), undefined, { timeout: 30000 });
+    await page.waitForFunction(() => JSON.parse(document.querySelector('canvas.cs-toile')?.getAttribute('data-trajet-comete') ?? '[]').some((t: Any) => t.cle === 'aurore' && t.tirets === false), undefined, { timeout: 30000 });
     assert.equal((await trajet(page, 'aurore')).tirets, false);
     // the line is never a target: the only focusable elements of the sky are the bodies' buttons
     const sansLigne = await page.locator('.cs-ciel').evaluate((ciel: HTMLElement) => [...ciel.querySelectorAll('[tabindex]')].every((e) => (e as HTMLElement).classList.contains('cs-corps') || e.getAttribute('tabindex') === '-1' || e.tagName === 'BUTTON' || e.tagName === 'A'));
@@ -222,7 +224,7 @@ describe('E-23 une comète montre sa queue détournée de l’étoile et sa traj
       await page.waitForFunction(([e, c]: Any) => {
         const cv = document.querySelector('canvas.cs-toile') as HTMLCanvasElement; const r = cv.getBoundingClientRect(); const k = cv.width / r.width;
         const d = cv.getContext('2d')!.getImageData(Math.round((c.x - 60) * k), Math.round((c.y - 60) * k), Math.round(120 * k), Math.round(120 * k)).data;
-        for (let i = 0; i < d.length; i += 4) if (d[i + 3]! >= 250 && Math.abs(d[i]! - 242) <= 12 && Math.abs(d[i + 1]! - 195) <= 12 && Math.abs(d[i + 2]! - 107) <= 12) return true;
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3]! >= 60 && Math.abs(d[i]! - 231) <= 14 && Math.abs(d[i + 1]! - 195) <= 14 && Math.abs(d[i + 2]! - 90) <= 14) return true;
         return false;
       }, [et, co], { timeout: 30000 });
       const pts = await orSurToile(page, et, co);
@@ -241,14 +243,21 @@ describe('E-23 une comète montre sa queue détournée de l’étoile et sa traj
     assert.ok(Math.abs(Math.abs(plus.croise) - Math.abs(moins.croise)) < 0.05, 'et symétrique');
   });
 
-  it('E-23 bords : périhélie absente, nulle, plus grande que l’orbite, comète sur son étoile : chacune a sa ligne et sa queue, sans erreur, et se choisit en or', async () => {
+  it('E-23 bords : périhélie absente, nulle, plus grande que l’orbite, comète sur son étoile : chacune a sa queue, sans erreur, et se choisit en or ; sans périhélie, un cercle pâle au lieu d’une ligne', async () => {
     const { page, ctx, erreurs } = await ouvrir('Léa', BORDS);
     for (const cle of ['sansperi', 'perizero', 'perigrand', 'surplace']) {
-      await attendre(page, 'data-trajet-comete', cle);
       await attendre(page, 'data-queue-comete', cle);
       assert.ok((await queue(page, cle)).longueur > 0, `${cle} : une queue`);
+      if (cle === 'sansperi') {
+        // as the reference: no perihelion, no ellipse, but the faint dashed ring of a point
+        assert.equal(await trajet(page, cle), undefined, 'sans périhélie : pas de ligne');
+        await choisir(page, cle);
+        assert.match(await page.locator('circle.cs-orbite.point[data-cle="sansperi"]').getAttribute('class'), /choisie/, `${cle} : son cercle en or`);
+        continue;
+      }
+      await attendre(page, 'data-trajet-comete', cle);
       await choisir(page, cle);
-      assert.deepEqual([(await trajet(page, cle)).tirets, (await trajet(page, cle)).epaisseur], [false, 2], `${cle} : en or`);
+      assert.deepEqual([(await trajet(page, cle)).tirets, (await trajet(page, cle)).epaisseur], [false, 1], `${cle} : en or`);
     }
     const s = await queue(page, 'surplace');
     assert.ok(Math.sin(s.angle) < -0.3, `la comète sur son étoile : queue vers le haut, angle ${s.angle}`);
