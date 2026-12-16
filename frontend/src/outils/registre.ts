@@ -55,6 +55,8 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
   },
   'swn/vaisseaux': {
     icone: Rocket,
+    // A design is a surface (E-22, B-162); the list stays a document.
+    nature: (_p, q) => (q.has('fiche') ? 'surface' : 'documents'),
     // A design opened by its address (`?fiche=`) is read before the tool's code is requested: unreadable = « Page introuvable. ».
     verifier: (universId, _cible, suffixe) => {
       const fiche = new URLSearchParams(window.location.search).get('fiche');
