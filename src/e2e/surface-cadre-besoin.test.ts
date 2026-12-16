@@ -140,7 +140,7 @@ describe('E-demo-surface : le cadre surface (AD-surfaces-2, AD-surfaces-4)', { s
       // Feuille du bas, 46 dvh au plus, au-dessus de #pied-cadre.
       await page.evaluate(() => { document.getElementById('pied-cadre')!.innerHTML = '<div style="height:60px">pied</div>'; });
       await page.waitForFunction(() => document.getElementById('pied-cadre')!.offsetHeight >= 60);
-      await page.waitForTimeout(100);
+      await page.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
       const f = await boite(page, '.panneau-surface.droite');
       const pied = await boite(page, '#pied-cadre');
       assert.ok(f.b <= pied.y + 1, `la feuille (bas ${f.b}) ne couvre pas le pied (haut ${pied.y})`);
@@ -167,7 +167,7 @@ describe('E-demo-surface : le cadre surface (AD-surfaces-2, AD-surfaces-4)', { s
       const titre80 = 'Un titre de quatre-vingts caractères pour éprouver la coupe de la pastille ok ok';
       assert.equal(titre80.length, 80);
       await page.locator('.pastille-cadre .titre-cadre').evaluate((e: HTMLElement, t: string) => { e.textContent = t; }, titre80);
-      await page.waitForTimeout(400);
+      await page.waitForFunction(() => { const t = document.querySelector('.pastille-cadre .titre-cadre') as HTMLElement | null; return !!t && (getComputedStyle(t).visibility === 'hidden' || t.clientWidth < 48); });
       if (process.env['CAPTURES_DIR']) await page.screenshot({ path: `${process.env['CAPTURES_DIR']}/surface-760.png` });
       const a = await boite(page, '.pastille-cadre');
       const b = await boite(page, '.commandes');
