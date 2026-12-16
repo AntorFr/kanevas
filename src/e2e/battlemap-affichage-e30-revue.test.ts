@@ -64,7 +64,7 @@ describe('E-30 Écran joueurs : plein cadre, vue partagée, en attente du MJ', (
     await affichage(table, cid);
     await table.getByText('La partie n’a pas commencé.').waitFor();
     await antor.goto(`/univers/${uid}/outils/battlemap/cartes/${cid}`);
-    await antor.getByRole('button', { name: 'Jouer' }).click();
+    await antor.getByRole('radio', { name: 'Jouer' }).click();
     await antor.waitForURL(new RegExp(`/cartes/${cid}/jeu$`));
     await antor.getByRole('button', { name: rxExact('Ajouter un pion') }).waitFor();
     await table.getByText('En attente du MJ').waitFor({ timeout: 6000 });

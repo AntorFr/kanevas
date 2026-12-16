@@ -63,7 +63,7 @@ test('registre réel : table de déclarations de docs/ecrans.md', () => {
   assert.deepEqual(t('/univers/1/recherche'), ['documents', true, 'base']);
   assert.deepEqual(t('/univers/1/cartes'), ['documents', false, 'cartes']);
   assert.deepEqual(t('/univers/1/cartes/2'), ['documents', false, 'cartes']);
-  assert.deepEqual(t('/univers/1/outils/battlemap/cartes/2/jeu'), ['documents', false, 'cartes']);
+  assert.deepEqual(t('/univers/1/outils/battlemap/cartes/2/jeu'), ['surface', false, 'cartes']);
   assert.deepEqual(t('/univers/1/outils/battlemap/assets'), ['documents', false, 'battlemap/assets']);
   for (const l of ['mediatheque', 'membres', 'parametres', 'acces-api', 'historique']) assert.deepEqual(t(`/univers/1/${l}`), ['documents', false, l]);
 });

@@ -88,7 +88,7 @@ describe('E-29 / E-30 La table à deux fenêtres : Antor joue, l’écran joueur
   it('jouer : « Jouer » ouvre E-29 ; le compte de table ouvre E-30 qui dit « En attente du MJ »', async () => {
     await antor.goto(`/univers/${uid}/outils/battlemap/cartes/${cid}`);
     await antor.getByLabel('Carte', { exact: true }).waitFor();
-    await antor.getByRole('button', { name: 'Jouer' }).click();
+    await antor.getByRole('radio', { name: 'Jouer' }).click();
     await antor.waitForURL(new RegExp(`/cartes/${cid}/jeu$`));
     await antor.getByRole('button', { name: rxExact('Ajouter un pion') }).waitFor();
     await affichage(table);
@@ -201,7 +201,8 @@ describe('E-29 / E-30 La table à deux fenêtres : Antor joue, l’écran joueur
   });
 
   it('réinitialiser : la boîte dit ce qui part, puis « Aucun pion. » et l’écran joueurs redevient noir', async () => {
-    await antor.getByRole('button', { name: /Réinitialiser la table/ }).click();
+    await antor.getByRole('button', { name: 'Commandes' }).click();
+    await antor.getByRole('menuitem', { name: /Réinitialiser la table/ }).click();
     await antor.getByText('Les pions, le brouillard et la vue partagée seront effacés.').waitFor();
     assert.equal((await lire(antor)).etat.pions.length, 3, 'rien n’est effacé avant la confirmation');
     await antor.getByRole('button', { name: rxExact('Réinitialiser') }).click();
