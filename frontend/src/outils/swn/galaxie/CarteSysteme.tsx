@@ -10,11 +10,11 @@ import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser';
 import { reperesDHeure, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, disposer, ecartsOrbites, formationAuPoint, orbitesAstres, placeApresPas, placeDepuisPoint, placeDepuisPointCompagne, autourDUneCompagne, COTE_COURONNE_PX, PORTEE_COURONNE, queueDeComete, queuesComete, RAYON_MIN_PX, RAYON_TETE_MIN_PX, rayonOrbite, trajectoireDeComete, U, zoomMaxSysteme, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
 import { lireJetonsCiel } from './ciel-dessin';
-import { dessinerFondSysteme, dessinerNuageReference, dessinerRocs, dimensionsReference, nuageDe, placerLunesReference, rochersDeCeinture, zoomReference, ZOOM_NOMS_LUNES, ZOOM_ORBITES_LUNES, type Roc } from './ciel-systeme';
+import { dessinerFondSysteme, dessinerNuageReference, dessinerRocs, dimensionsReference, haloEtoile, nuageDe, placerLunesReference, rochersDeCeinture, zoomReference, ZOOM_NOMS_LUNES, ZOOM_ORBITES_LUNES, type Roc } from './ciel-systeme';
 import { typeDeRoute, type FamilleRoute } from './type-route';
 import { COULEUR_ROUTE, hash32, rng } from './ciel-galaxie';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
-import { chargerClasses, cleSprite, eclairages, type Eclairage } from './lumiere-corps';
+import { chargerClasses, cleSprite, eclairages, lumiereDeEtoile, type Eclairage } from './lumiere-corps';
 import { placerEtiquettes, type CorpsEtiquette, type EtiquettePlacee, type Obstacle } from './etiquettes';
 import { lireEchecEdition, useEdition, type EchecEdition } from './Edition';
 import { COTE_MARQUE, placerMarques } from './elements-geometrie';
@@ -499,6 +499,17 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       t.setAttribute('data-trajet-comete', JSON.stringify(trajets));
       const queues: { cle: string; angle: number; longueur: number }[] = [];
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      // Every star's halo first, under the sprites, as the reference draws it (a vanished star has none).
+      for (const c of dispo.corps) {
+        if (c.astre.genre !== 'etoile' || estDisparue(c.astre)) continue;
+        const [x, y] = ecran(c.x, c.y);
+        const h = haloEtoile(c.astre, dimDe(c.cle).rayon, lumiereDeEtoile(c.astre));
+        if (x + h.a < 0 || y + h.a < 0 || x - h.a > taille.w || y - h.a > taille.h) continue;
+        const [r, v, b] = [1, 3, 5].map((i) => parseInt(h.couleur.slice(i, i + 2), 16));
+        const fondu = g.createRadialGradient(x, y, h.de, x, y, h.a);
+        fondu.addColorStop(0, `rgba(${r},${v},${b},${h.alpha})`); fondu.addColorStop(1, `rgba(${r},${v},${b},0)`);
+        g.fillStyle = fondu; g.beginPath(); g.arc(x, y, h.a, 0, 7); g.fill();
+      }
       const maintenant = performance.now();
       for (const c of dispo.corps) {
         const [x, y] = ecran(c.x, c.y);
@@ -908,6 +919,11 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
                 const [ox, oy] = ecran(o.cx, o.cy);
                 // As the reference: a far companion's orbit dashed and warm, a close one's dotted, a moon's fainter; the chosen body's in gold.
                 return <circle key={o.cle} className={`cs-orbite ${o.sorte}${o.cle === selection ? ' choisie' : ''}`} data-cle={o.cle} cx={Math.round(ox)} cy={Math.round(oy)} r={o.rayon * echelle} />;
+              })}
+              {orbites && (affiche.elements ?? []).filter((e) => e.sur === null && e.orbite !== null).map((e) => {
+                // As the reference: an element on an orbit has its orbit, faint and dashed.
+                const [ox, oy] = ecran(0, 0);
+                return <circle key={`element:${e.cle}`} className="cs-orbite point" data-cle={`element:${e.cle}`} cx={Math.round(ox)} cy={Math.round(oy)} r={rayonOrbite(Math.max(0, e.orbite ?? 0)) * echelle} />;
               })}
               {dispo.transition > 0 && (() => {
                 // A violet glow just outside the transition circle, fading over half an orbit, and the circle dashed.

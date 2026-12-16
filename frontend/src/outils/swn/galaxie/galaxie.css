@@ -154,6 +154,7 @@
 .cs-orbite.lune { stroke: var(--nuit-orbite-lune); stroke-width: .8; }
 .cs-orbite.compagne { stroke: var(--nuit-orbite-compagne); stroke-dasharray: 8 6; }
 .cs-orbite.serree { stroke: var(--nuit-orbite-serree); stroke-dasharray: 2 4; }
+.cs-orbite.point { stroke: var(--nuit-orbite-point); stroke-dasharray: 3 5; }
 .cs-orbite.choisie { stroke: var(--nuit-orbite-choisie); }
 .cs-heure line { stroke: var(--nuit-heure-trait); stroke-width: 1.5; }
 .cs-heure text { fill: var(--nuit-heure); font: 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }

@@ -5,7 +5,7 @@
 import { dimensionsCorps, fraction, rayonOrbite, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
 import { centresNuage, materiauxDe } from './carte-geometrie';
 import { FOND, hash32, rng } from './ciel-galaxie';
-import type { FormationSysteme } from './types';
+import type { AstreSysteme, FormationSysteme } from './types';
 
 /** Reference pixels per unit of `taille` (a body's radius), and per orbit, at the reference zoom 1. */
 export const UT = 130;
@@ -49,6 +49,22 @@ export function dimensionsReference(corps: readonly CorpsPlace[], ajuste: number
 
 /** A comet's picture as the reference sizes it: `UT · loupe` and never under 64 px, larger near its star (× 1.35 at the centre down to
  *  × 0.55 from about the transition circle on). `transition` in orbits; without one the factor is 1. */
+/** The reference map's colour of a star by class (its star catalogue): the colour of the halo it draws round a star. */
+export const COULEUR_CLASSE: Readonly<Record<string, string>> = {
+  naine_rouge: '#ff5a2a', orange: '#ffa04a', jaune_orange: '#ffb347', jaune: '#ffc35a', jaune_vert: '#e6ff6a',
+  blanche: '#fff2dc', naine_blanche: '#dfe8ff', geante_rouge: '#ff6a2a', geante_bleue: '#9cc0ff',
+};
+
+/** The halo the reference draws under a star on the system map, in screen pixels: a radial fade of the star's colour from
+ *  `alpha` at `de = 0.6 R` to nothing at `a = 3.2 R`, `R` the disc's radius on screen. The colour is the one the star was
+ *  given (`aspect.couleur`), else its class's, else `repli` (the star's light). */
+export function haloEtoile(etoile: Pick<AstreSysteme, 'type' | 'aspect'>, rayon: number, repli: string): { couleur: string; de: number; a: number; alpha: number } {
+  const hexa = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
+  const posee = etoile.aspect?.couleur;
+  const couleur = hexa(posee) ? posee.toLowerCase() : COULEUR_CLASSE[String(etoile.type)] ?? repli;
+  return { couleur, de: rayon * 0.6, a: rayon * 3.2, alpha: 0.38 };
+}
+
 export function coteComete(orbite: number, transition: number, echelle: number): number {
   const f = transition > 0 ? Math.min(1.35, Math.max(0.55, 1.35 - (0.75 * orbite) / transition)) : 1;
   return Math.max(UT * loupe(zoomReference(echelle)), 64) * f;

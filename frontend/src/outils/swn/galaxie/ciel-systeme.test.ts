@@ -5,7 +5,7 @@ import { describe, it } from 'node:test';
 import type { CorpsPlace, Plan } from './carte-geometrie.ts';
 import { rayonOrbite, U } from './carte-geometrie.ts';
 import {
-  decalageFond, dimensionsReference, ETOILES_FOND, etoilesDuFond, gauss, loupe, RAYON_MIN_CORPS, RAYON_MIN_ETOILE, RAYON_MIN_LUNE,
+  COULEUR_CLASSE, decalageFond, dimensionsReference, ETOILES_FOND, haloEtoile, etoilesDuFond, gauss, loupe, RAYON_MIN_CORPS, RAYON_MIN_ETOILE, RAYON_MIN_LUNE,
   rayonEcran, rochersDeCeinture, tailleRoc, TUILE_FOND, UT, U_REF, zoomReference,
 } from './ciel-systeme.ts';
 import { rng } from './ciel-galaxie.ts';
@@ -111,5 +111,20 @@ describe('gauss', () => {
     const m = v.reduce((a, b) => a + b, 0) / v.length, sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length);
     assert.ok(Math.abs(m) < 0.06);
     assert.ok(Math.abs(sd - 1) < 0.06);
+  });
+});
+
+describe('halo d’une étoile, comme la carte de référence (carte-allure)', () => {
+  it('une naine rouge a un halo rouge-orangé, de 0,6 à 3,2 fois son rayon, à 38 % au départ', () => {
+    const h = haloEtoile({ type: 'naine_rouge', aspect: {} }, 10, '#ffffff');
+    assert.deepEqual(h, { couleur: '#ff5a2a', de: 6, a: 32, alpha: 0.38 });
+  });
+  it('la couleur posée sur l’étoile passe devant celle de sa classe ; un type inconnu prend la lumière de l’étoile', () => {
+    assert.equal(haloEtoile({ type: 'naine_rouge', aspect: { couleur: '#12AB34' } }, 10, '#ffffff').couleur, '#12ab34');
+    assert.equal(haloEtoile({ type: 'inconnue', aspect: {} }, 10, '#abcdef').couleur, '#abcdef');
+  });
+  it('chaque classe d’étoile a sa couleur', () => {
+    for (const t of ['naine_rouge', 'orange', 'jaune_orange', 'jaune', 'jaune_vert', 'blanche', 'naine_blanche', 'geante_rouge', 'geante_bleue'])
+      assert.match(COULEUR_CLASSE[t] ?? '', /^#[0-9a-f]{6}$/, t);
   });
 });
