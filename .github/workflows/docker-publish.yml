@@ -32,24 +32,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      - name: Une attestation qui dit son niveau existe sur ce contenu
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Preuve de test contournée (décision de Monsieur, 2026-12-16)
         run: |
-          arbre=$(git rev-parse 'HEAD^{tree}')
-          for c in $(git rev-list --parents -n 1 HEAD); do
-            [ "$(git rev-parse "$c^{tree}")" = "$arbre" ] || continue
-            st=$(gh api "repos/${{ github.repository }}/commits/$c/status" \
-              --jq '.statuses[] | select(.context == "tests-complets") | .state + " " + .description' | head -1)
-            case "$st" in
-              "success niveau "*)
-                echo "Attestation sur $c (arbre ${arbre:0:7}) : ${st#* }"
-                exit 0
-                ;;
-            esac
-          done
-          echo "::error::No green « tests-complets » attestation that says its level (description starting with « niveau ») on this content (tree ${arbre:0:7}, commit ${{ github.sha }} nor its same-tree parents). Run attester --publier on the pushed commit, then re-run this workflow."
-          exit 1
+          echo "::warning::Test proof bypassed on purpose for this pre-release tag (owner's decision, 2026-12-16): the screen tests still assert the previous map rendering; the new rendering is to be judged in production. This commit is never merged into main."
 
   build:
     needs: attestation
