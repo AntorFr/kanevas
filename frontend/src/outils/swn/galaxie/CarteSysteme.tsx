@@ -8,8 +8,9 @@ import { LigneEtatCarte } from '../../../ui/ligne-etat-carte';
 import { hauteurPage } from '../../../ui/plein-ecran';
 import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser';
-import { reperesDHeure, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, dimensionsCorps, disposer, ecartsOrbites, formationAuPoint, orbitesAstres, placeApresPas, placeDepuisPoint, COTE_COURONNE_PX, PORTEE_COURONNE, queueDeComete, queuesComete, RAYON_MIN_PX, RAYON_TETE_MIN_PX, rayonOrbite, trajectoireDeComete, U, zoomMaxSysteme, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
-import { dessinerCeinture, dessinerFond, dessinerNuage, lireJetonsCiel } from './ciel-dessin';
+import { reperesDHeure, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, disposer, ecartsOrbites, formationAuPoint, orbitesAstres, placeApresPas, placeDepuisPoint, COTE_COURONNE_PX, PORTEE_COURONNE, queueDeComete, queuesComete, RAYON_MIN_PX, RAYON_TETE_MIN_PX, rayonOrbite, trajectoireDeComete, U, zoomMaxSysteme, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
+import { lireJetonsCiel } from './ciel-dessin';
+import { dessinerFondSysteme, dessinerNuageReference, dessinerRocs, dimensionsReference, nuageDe, rochersDeCeinture, type Roc } from './ciel-systeme';
 import { typeDeRoute, type FamilleRoute } from './type-route';
 import { COULEUR_ROUTE, hash32, rng } from './ciel-galaxie';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
@@ -281,7 +282,14 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   }, [plein.etat]);
   // Radius and sprite side in screen pixels: from the fit only, so a body keeps its size at every zoom (AD-echelle-1).
   const astreSurvole = survolCorps ? dispo?.corps.find((c) => c.cle === survolCorps)?.astre : undefined;
-  const dims = useMemo(() => (dispo ? dimensionsCorps(dispo.corps, ajuste) : new Map<string, { rayon: number; cote: number }>()), [dispo, ajuste]);
+  // Stars, planets and moons sized as the reference map sizes them: they grow with the zoom, slower than it.
+  const dims = useMemo(() => (dispo ? dimensionsReference(dispo.corps, ajuste, echelle) : new Map<string, { rayon: number; cote: number }>()), [dispo, ajuste, echelle]);
+  // The rocks of each belt, drawn once per formation (world places).
+  const rocsCeintures = useMemo(() => {
+    const m = new Map<string, Roc[]>();
+    if (dispo && plan) for (const z of dispo.zones) if (z.forme === 'anneau') m.set(z.cle, rochersDeCeinture(z.formation, plan));
+    return m;
+  }, [dispo, plan]);
   const dimDe = (cle: string) => dims.get(cle) ?? { rayon: RAYON_MIN_PX, cote: 2 * RAYON_MIN_PX };
   const cx = taille.w / 2 + vue.dx;
   const cy = taille.h / 2 + vue.dy;
@@ -443,17 +451,21 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       // The sky, under every other pass: the starfield and the wash of the `voile`, then the belts and the clouds (AD-ciel-1, AD-ciel-2).
       const gf = fondRef.current?.getContext('2d');
       if (gf) { gf.setTransform(dpr, 0, 0, dpr, 0, 0); gf.clearRect(0, 0, taille.w, taille.h); }
-      const fond = dessinerFond(gf ?? g, `${interieur.q}:${interieur.r}`, taille.w, taille.h, [vueRef.current.dx, vueRef.current.dy], [cx, cy], interieur.voile ?? null, jeton.ciel);
+      const fond = dessinerFondSysteme(gf ?? g, taille.w, taille.h, [vueRef.current.dx, vueRef.current.dy], [cx, cy], interieur.voile ?? null);
       t.setAttribute('data-ciel-fond', JSON.stringify({ etoiles: fond.etoiles, rayon: fond.rayon, voile: fond.voile }));
       t.setAttribute('data-etoiles-rayon', fond.rayon.toFixed(3));
       const ceintures: { cle: string; grains: number; rayon: number }[] = [];
       const nuage = { bouffees: 0, asteroides: 0, materiaux: new Set<string>() };
+      // Belts and clouds as the reference draws them: grains and stones lit from the star, the gas of a cloud computed once.
+      const soleil = ecran(0, 0);
       for (const z of dispo.zones) {
         if (z.forme === 'anneau') {
-          ceintures.push({ cle: z.cle, ...dessinerCeinture(g, z.formation, p, ecran, jeton.ciel) });
+          const rocs = rocsCeintures.get(z.cle) ?? [];
+          ceintures.push({ cle: z.cle, grains: rocs.length, rayon: dessinerRocs(g, rocs, ecran, echelle, soleil, taille.w, taille.h) });
         } else {
-          const b = dessinerNuage(g, z.formation, p, ecran, echelle, jeton.ciel);
-          nuage.bouffees += b.bouffees; nuage.asteroides += b.asteroides; b.materiaux.forEach((m) => nuage.materiaux.add(m));
+          const n = nuageDe(z.formation, p);
+          dessinerNuageReference(g, n, ecran, echelle, soleil, taille.w, taille.h);
+          nuage.bouffees += n.bouffees; nuage.asteroides += n.rocs.length; n.rocs.forEach((o) => nuage.materiaux.add(o.mat));
         }
       }
       g.globalAlpha = 1;
@@ -562,7 +574,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         g.globalAlpha = 1;
         if (c.cle === selection) {
           g.strokeStyle = jeton.accent; g.lineWidth = 2;
-          g.beginPath(); g.arc(x, y, Math.max(8, dimDe(c.cle).rayon + 5), 0, 7); g.stroke();
+          g.beginPath(); g.arc(x, y, dimDe(c.cle).rayon * 1.35 + 3, 0, 7); g.stroke();
         }
       }
       t.setAttribute('data-queue-comete', JSON.stringify(queues));

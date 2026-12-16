@@ -1,0 +1,262 @@
+// The system map drawn as the reference map draws it (`carte-allure`): the starfield, the size of a body, the rocks and
+// dust of a belt and of a cloud, the gas of a cloud. The reference counts in its own pixels (`U_REF` per orbit at its
+// zoom 1); Kanevas's world has `U` per orbit, so the reference zoom of a view is `U · echelle / U_REF`. Pure but for the
+// canvases it fills (`dessiner…`), which take a 2D context.
+import { dimensionsCorps, fraction, rayonOrbite, U, type CorpsPlace, type Plan } from './carte-geometrie';
+import { centresNuage, materiauxDe } from './carte-geometrie';
+import { FOND, hash32, rng } from './ciel-galaxie';
+import type { FormationSysteme } from './types';
+
+/** Reference pixels per unit of `taille` (a body's radius), and per orbit, at the reference zoom 1. */
+export const UT = 130;
+export const U_REF = 2 * UT;
+/** The reference zoom of a Kanevas view (`echelle`: screen pixels per world unit). */
+export const zoomReference = (echelle: number): number => (U * echelle) / U_REF;
+/** A body's drawn size grows slower than the zoom. */
+export const loupe = (k: number): number => Math.pow(Math.max(k, 1e-6), 0.7);
+/** Smallest screen radius: a star, a planet, a moon. */
+export const RAYON_MIN_ETOILE = 9;
+export const RAYON_MIN_CORPS = 6;
+export const RAYON_MIN_LUNE = 3;
+
+const num = (v: unknown, d = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+
+/** Screen radius of a body of this `taille` at this view: `taille · UT · loupe`, never under `min`. */
+export function rayonEcran(taille: number, min: number, echelle: number): number {
+  const t = Number.isFinite(taille) && taille > 0 ? taille : 0;
+  return Math.max(t * UT * loupe(zoomReference(echelle)), min);
+}
+
+/**
+ * Screen radius and sprite side of each body: stars, planets and moons as the reference sizes them (they grow with the
+ * zoom, slower than it); comets, anomalies and the rest keep Kanevas's sizes (`dimensionsCorps`).
+ */
+export function dimensionsReference(corps: readonly CorpsPlace[], ajuste: number, echelle: number): Map<string, { rayon: number; cote: number }> {
+  const out = dimensionsCorps(corps, ajuste);
+  for (const c of corps) {
+    const min = c.genre === 'etoile' || c.genre === 'compagne' ? RAYON_MIN_ETOILE : c.genre === 'planete' ? RAYON_MIN_CORPS : c.genre === 'lune' ? RAYON_MIN_LUNE : 0;
+    if (min === 0) continue;
+    const rayon = rayonEcran(num(c.astre.taille), min, echelle);
+    out.set(c.cle, { rayon, cote: (rayon * 2) / fraction(c.astre) });
+  }
+  return out;
+}
+
+// ---- starfield: one 1024 px tile, the classes and shares of the galaxy (M 30 %, K 25 %, G 20 %, F 13 %, A 8 %, B 4 %)
+export const TUILE_FOND = 1024;
+export const ETOILES_FOND = 900;
+/** The tile follows the pan at this part. */
+export const PARALLAXE_FOND = 0.15;
+const COULEURS_FOND = ['255,110,60', '255,170,80', '255,215,110', '255,238,175', '185,210,255', '120,160,255'];
+const SEUILS_FOND = [0.3, 0.55, 0.75, 0.88, 0.96];
+
+export interface EtoileFond { x: number; y: number; r: number; couleur: string; a: number }
+/** The stars of the tile, in tile pixels: 12 % large and coloured by class, the rest small and pale. */
+export function etoilesDuFond(): EtoileFond[] {
+  const r = rng(7);
+  const out: EtoileFond[] = [];
+  for (let i = 0; i < ETOILES_FOND; i++) {
+    const x = r() * TUILE_FOND, y = r() * TUILE_FOND, gros = r() < 0.12, a = gros ? 0.55 + r() * 0.45 : 0.15 + r() * 0.45;
+    const v = r(), j = SEUILS_FOND.findIndex((s) => v < s), col = COULEURS_FOND[j === -1 ? 5 : j]!;
+    out.push({ x, y, r: gros ? 1.1 + r() * 0.7 : 0.6, couleur: gros ? col : '230,230,240', a });
+  }
+  return out;
+}
+
+let tuileFond: HTMLCanvasElement | null = null;
+function tuile(): HTMLCanvasElement {
+  if (tuileFond) return tuileFond;
+  const c = document.createElement('canvas');
+  c.width = c.height = TUILE_FOND;
+  const g = c.getContext('2d');
+  if (g) {
+    g.fillStyle = FOND; g.fillRect(0, 0, TUILE_FOND, TUILE_FOND);
+    for (const e of etoilesDuFond()) {
+      g.fillStyle = `rgba(${e.couleur},${e.a})`;
+      g.beginPath(); g.arc(e.x, e.y, e.r, 0, 7); g.fill();
+    }
+  }
+  return (tuileFond = c);
+}
+
+/** The offset of the tile for a pan of `pan` screen pixels (the view's offset of the centre). */
+export const decalageFond = (pan: readonly [number, number]): [number, number] =>
+  [(pan[0] * PARALLAXE_FOND) % TUILE_FOND, (pan[1] * PARALLAXE_FOND) % TUILE_FOND];
+
+export interface BilanFondSysteme { etoiles: number; rayon: number; voile: string | null }
+/**
+ * The ground and the starfield, repeated and following the pan at `PARALLAXE_FOND`; a `voile` (the GM's tint of the system,
+ * absent from the reference) is a faint wash over it.
+ */
+export function dessinerFondSysteme(g: CanvasRenderingContext2D, largeur: number, hauteur: number, pan: readonly [number, number],
+  centre: readonly [number, number], voile: string | null): BilanFondSysteme {
+  g.fillStyle = FOND; g.fillRect(0, 0, largeur, hauteur);
+  const motif = g.createPattern(tuile(), 'repeat');
+  const [dx, dy] = decalageFond(pan);
+  if (motif) {
+    g.save(); g.translate(dx, dy); g.fillStyle = motif; g.fillRect(-TUILE_FOND - dx, -TUILE_FOND - dy, largeur + 2 * TUILE_FOND, hauteur + 2 * TUILE_FOND); g.restore();
+  }
+  const teinte = typeof voile === 'string' && /^#[0-9a-f]{6}$/i.test(voile.trim()) ? voile.trim() : null;
+  if (teinte) {
+    const n = parseInt(teinte.slice(1), 16), rgb = `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
+    const d = g.createRadialGradient(centre[0], centre[1], 0, centre[0], centre[1], Math.max(largeur, hauteur) * 0.8);
+    d.addColorStop(0, `rgba(${rgb},.14)`); d.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = d; g.fillRect(0, 0, largeur, hauteur);
+  }
+  const etoiles = Math.round(ETOILES_FOND * Math.ceil(largeur / TUILE_FOND + 1) * Math.ceil(hauteur / TUILE_FOND + 1));
+  return { etoiles, rayon: 0.6 * 0.88 + 1.45 * 0.12, voile: teinte };
+}
+
+// ---- rocks and dust ---------------------------------------------------------------------------------------------
+/** The mean colour of a rock of each material (the grains too small for a drawn rock). */
+export const GRAIN: Readonly<Record<string, readonly [number, number, number]>> = {
+  roche: [120, 108, 94], roche_sombre: [80, 77, 72], metal: [125, 125, 128], fer: [118, 92, 74], glace: [190, 202, 212], silicate: [140, 124, 98],
+};
+const grainDe = (m: string) => GRAIN[m] ?? GRAIN.roche!;
+
+/** A Gaussian stream over a uniform one (the reference's `gauss`). */
+export const gauss = (r: () => number) => (): number => {
+  let u = 0;
+  while (!u) u = r();
+  const v = r();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+};
+
+/** A rock: its world place, its size `s` (reference units), its material, its variant and whether it is mirrored. */
+export interface Roc { x: number; y: number; s: number; mat: string; i: number; flip: boolean }
+function matiere(r: () => number, liste: readonly (readonly [string, number])[]): string {
+  const tot = liste.reduce((a, [, p]) => a + p, 0);
+  let v = r() * tot;
+  for (const [m, p] of liste) { if ((v -= p) <= 0) return m; }
+  return liste[0]?.[0] ?? 'roche';
+}
+const rocherTire = (r: () => number, x: number, y: number, s: number, liste: readonly (readonly [string, number])[]): Roc =>
+  ({ x, y, s, mat: matiere(r, liste), i: (r() * 16) | 0, flip: r() < 0.5 });
+
+const A12 = Math.PI / 6;
+/**
+ * The rocks of a belt, between its two orbits: not a uniform ring — along it the density (clumps, gaps) and the width vary,
+ * its middle waves; one belt in three has two strands. World places of `plan`, around the main star.
+ */
+export function rochersDeCeinture(f: FormationSysteme, plan: Plan): Roc[] {
+  const p = f.parametres;
+  const de = num(p.de), a = Math.max(de, num(p.a, de)), mid = (de + a) / 2, W = a - de;
+  const liste = materiauxDe(f);
+  const r = rng(hash32(f.cle || 'anneau')), gs = gauss(r);
+  const h0 = 0, span = 12;
+  const ph = Array.from({ length: 6 }, () => r() * 2 * Math.PI), brins = r() < 0.35 ? 0.28 + r() * 0.12 : 0;
+  const densite = (t: number) => Math.max(0.04, 1 + 0.6 * Math.sin(t + ph[0]!) + 0.4 * Math.sin(2 * t + ph[1]!) + 0.3 * Math.sin(5 * t + ph[2]!));
+  const largeur = (t: number) => 1 + 0.4 * Math.sin(t + ph[3]!) + 0.2 * Math.sin(3 * t + ph[4]!);
+  const n = W > 0 ? Math.round(600 * (rayonOrbite(mid) / U) * W / 0.3 * (span / 12) * num(p.rochers, 1)) : 0;
+  const out: Roc[] = [];
+  for (let i = 0, essais = 0; i < n && essais < n * 6; essais++) {
+    const h = h0 + r() * span, t = h * A12;
+    if (r() * 2.3 > densite(t)) continue;
+    const brin = brins ? (r() < 0.5 ? -1 : 1) * brins * W : 0, sd = (W / 4) * largeur(t) * (brins ? 0.45 : 1);
+    const o = mid + W * 0.15 * Math.sin(2 * t + ph[5]!) + brin + gs() * sd;
+    const [x, y] = plan(rayonOrbite(Math.max(0, o)), h);
+    out.push(rocherTire(r, x, y, 0.6 + Math.pow(r(), 6) * 6, liste));
+    i++;
+  }
+  return out;
+}
+
+/** A cloud's gas, computed once (float sums written in one pass), its dust and its rocks. Places in world units. */
+export interface NuageDessin { gaz: HTMLCanvasElement | null; x0: number; y0: number; w: number; h: number; bouffees: number; poussiere: [number, number, string, number][]; rocs: Roc[] }
+const nuages = new Map<string, NuageDessin>();
+/** World units → reference pixels: the gas is computed at the reference's resolution. */
+const M = U_REF / U;
+export function nuageDe(f: FormationSysteme, plan: Plan): NuageDessin {
+  const cle = `${f.cle}:${JSON.stringify(f.parametres)}`;
+  const deja = nuages.get(cle);
+  if (deja) return deja;
+  const cs = centresNuage(f).map(([o, h, t]) => { const [x, y] = plan(rayonOrbite(o), h); return [x, y, t * U] as const; });
+  const x0 = Math.min(...cs.map((c) => c[0] - c[2] * 1.6)), y0 = Math.min(...cs.map((c) => c[1] - c[2] * 1.6));
+  const x1 = Math.max(...cs.map((c) => c[0] + c[2] * 1.6)), y1 = Math.max(...cs.map((c) => c[1] + c[2] * 1.6));
+  const r = rng(hash32(f.cle || 'nuage')), gs = gauss(r);
+  const poids = cs.map((c) => c[2] * c[2]), tot = poids.reduce((a, b) => a + b, 0);
+  const tirer = () => { let v = r() * tot, i = 0; while (v > poids[i]! && i < poids.length - 1) v -= poids[i++]!; return cs[i]!; };
+  const brume = typeof f.parametres.brume === 'string' && /^#[0-9a-f]{6}$/i.test(f.parametres.brume) ? f.parametres.brume : null;
+  let gaz: HTMLCanvasElement | null = null, bouffees = 0;
+  if (brume && typeof document !== 'undefined') {
+    const w = Math.max(1, Math.ceil((x1 - x0) * M)), hh = Math.max(1, Math.ceil((y1 - y0) * M));
+    const [R, G, B] = [1, 3, 5].map((i) => parseInt(brume.slice(i, i + 2), 16)) as [number, number, number];
+    const acc = new Float32Array(w * hh);
+    for (let i = 0; i < 70 * cs.length; i++) {
+      const [cx, cy, t] = tirer();
+      const px = (cx + gs() * t * 0.45 - x0) * M, py = (cy + gs() * t * 0.45 - y0) * M, rr = t * (0.3 + r() * 0.5) * M, a = 0.055 * (0.5 + r());
+      for (let y = Math.max(0, (py - rr) | 0); y < Math.min(hh, py + rr + 1); y++) for (let x = Math.max(0, (px - rr) | 0); x < Math.min(w, px + rr + 1); x++) {
+        const d = Math.hypot(x + 0.5 - px, y + 0.5 - py);
+        if (d < rr) acc[y * w + x]! += a * (1 - d / rr);
+      }
+      bouffees++;
+    }
+    gaz = document.createElement('canvas'); gaz.width = w; gaz.height = hh;
+    const g = gaz.getContext('2d');
+    if (g) {
+      const im = g.createImageData(w, hh);
+      for (let i = 0; i < acc.length; i++) { im.data[4 * i] = R; im.data[4 * i + 1] = G; im.data[4 * i + 2] = B; im.data[4 * i + 3] = Math.min(acc[i]!, 1) * 255; }
+      g.putImageData(im, 0, 0);
+    }
+  }
+  const liste = materiauxDe(f);
+  const n = Math.round(num(f.parametres.rochers, 0) * (tot / (U * U)) * 260);
+  const poussiere: [number, number, string, number][] = [];
+  for (let i = 0; i < n * 5; i++) { const [cx, cy, t] = tirer(); poussiere.push([cx + gs() * t * 0.45, cy + gs() * t * 0.45, grainDe(matiere(r, liste)).join(','), 0.2 + r() * 0.35]); }
+  const rocs: Roc[] = [];
+  for (let i = 0; i < n; i++) { const [cx, cy, t] = tirer(); rocs.push(rocherTire(r, cx + gs() * t * 0.42, cy + gs() * t * 0.42, 1.2 + Math.pow(r(), 4) * 9, liste)); }
+  rocs.sort((a, b) => a.s - b.s);
+  const d: NuageDessin = { gaz, x0, y0, w: x1 - x0, h: y1 - y0, bouffees, poussiere, rocs };
+  nuages.set(cle, d);
+  return d;
+}
+
+export type Ecran = (x: number, y: number) => [number, number];
+/** Drawn size of a rock on screen, in pixels: under 1.6 it is a grain. */
+export const tailleRoc = (s: number, echelle: number): number => s * loupe(zoomReference(echelle)) * 0.8;
+
+/**
+ * Rocks on screen: a grain (a square of at least 0.8 px) when small, else an irregular stone lit on the side of its star
+ * (`etoile`, screen). Returns the mean drawn size.
+ */
+export function dessinerRocs(g: CanvasRenderingContext2D, rocs: readonly Roc[], ecran: Ecran, echelle: number, etoile: readonly [number, number],
+  largeur: number, hauteur: number): number {
+  let somme = 0;
+  for (const o of rocs) {
+    const e = tailleRoc(o.s, echelle), [x, y] = ecran(o.x, o.y);
+    somme += e;
+    if (x < -10 || y < -10 || x > largeur + 10 || y > hauteur + 10) continue;
+    const [R, G, B] = grainDe(o.mat);
+    if (e < 1.6) {
+      const t = Math.max(e, 0.8);
+      g.fillStyle = `rgb(${R},${G},${B})`; g.fillRect(x - t / 2, y - t / 2, t, t);
+      continue;
+    }
+    const v = rng(o.i * 7919 + (o.flip ? 1 : 0)), nb = 6 + (o.i % 3);
+    const a = Math.atan2(etoile[1] - y, etoile[0] - x);
+    g.beginPath();
+    for (let k = 0; k < nb; k++) {
+      const t = (2 * Math.PI * k) / nb, rr = e * (0.7 + v() * 0.4);
+      const px = x + Math.cos(t) * rr, py = y + Math.sin(t) * rr * (o.flip ? 0.8 : 0.9);
+      if (k === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath();
+    const l = g.createLinearGradient(x + Math.cos(a) * e, y + Math.sin(a) * e, x - Math.cos(a) * e, y - Math.sin(a) * e);
+    l.addColorStop(0, `rgb(${Math.min(255, R + 70)},${Math.min(255, G + 66)},${Math.min(255, B + 60)})`);
+    l.addColorStop(1, `rgb(${R >> 1},${G >> 1},${B >> 1})`);
+    g.fillStyle = l; g.fill();
+  }
+  return rocs.length > 0 ? somme / rocs.length : 0;
+}
+
+/** A cloud on screen: its gas, its dust (one screen pixel a grain), its rocks. */
+export function dessinerNuageReference(g: CanvasRenderingContext2D, n: NuageDessin, ecran: Ecran, echelle: number, etoile: readonly [number, number],
+  largeur: number, hauteur: number): void {
+  if (n.gaz) { const [x, y] = ecran(n.x0, n.y0); g.drawImage(n.gaz, x, y, n.w * echelle, n.h * echelle); }
+  for (const [px, py, c, a] of n.poussiere) {
+    const [x, y] = ecran(px, py);
+    if (x < 0 || y < 0 || x > largeur || y > hauteur) continue;
+    g.fillStyle = `rgba(${c},${a})`; g.fillRect(x, y, 1, 1);
+  }
+  dessinerRocs(g, n.rocs, ecran, echelle, etoile, largeur, hauteur);
+}

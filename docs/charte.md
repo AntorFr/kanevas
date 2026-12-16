@@ -695,7 +695,9 @@ follow; outside a map nothing changes. The palette's own tokens, the same in bot
 and tooltip, system and zone names, hour marks, the transition circle, the hovered cell). Measured: `--texte` 15,25:1 on
 `#0c0f1c`, 13,42:1 on `#171c33`; `--texte-2` 6,04:1 and 5,32:1; gold 11,22:1 and 9,88:1. The galaxy's sky, grid, zone tints,
 routes and star glows are drawn on a canvas by `ciel-galaxie.ts` with the reference map's colours (route gold `#d9b04a`, violet
-`#b08cf0`, red `#ff5a4f`): drawing data, like the sprites, not tokens.
+`#b08cf0`, red `#ff5a4f`), and a system's starfield, rocks, dust and gas by `ciel-systeme.ts` (a rock's colour by material):
+drawing data, like the sprites, not tokens. Orbits are `--nuit-orbite`; the chosen body's ring is gold (the sky's block takes the
+night accent too).
 
 **Existing token values changed by these guidelines — Monsieur's decision.** The mockup
 and these guidelines carry them; `frontend/src/ui/tokens.css` has carried them since `kanevas-refonte-visuelle` (names do not

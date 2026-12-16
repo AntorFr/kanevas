@@ -134,7 +134,7 @@
 
 /* E-23, the canvas (AD-carte-3). The sky is dark in both themes; everything on it reads `--ciel*`. */
 /* The container is the map: the window below the header (height set by the screen), the width of the main area; full window: `body.plein-fenetre .conteneur-carte` (ui.css). */
-.cs-carte { position: relative; flex: none; min-height: 320px; min-width: 0; width: 100%; overflow: hidden; border: 1px solid var(--bord); border-radius: var(--rayon-panneau); background: var(--ciel); }
+.cs-carte { position: relative; flex: none; min-height: 320px; min-width: 0; width: 100%; overflow: hidden; border: 1px solid var(--bord); border-radius: var(--rayon-panneau); background: var(--nuit-fond); }
 .cs-ciel {
   position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
   background: radial-gradient(circle at 50% 50%, var(--ciel-lueur), var(--ciel) 70%);
@@ -145,7 +145,7 @@
 .cs-erreur { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--e-4); background: var(--surface-2); }
 .cs-etat { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--texte-2); }
 .cs-fond, .cs-traits, .cs-toile { position: absolute; left: 0; top: 0; pointer-events: none; }
-.cs-orbite { fill: none; stroke: var(--ciel-trait); stroke-width: 1; }
+.cs-orbite { fill: none; stroke: var(--nuit-orbite); stroke-width: 1; }
 .cs-heure line { stroke: var(--nuit-heure-trait); stroke-width: 1.5; }
 .cs-heure text { fill: var(--nuit-heure); font: 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 .cs-transition { fill: none; stroke: var(--nuit-transition); stroke-width: 1.2; stroke-dasharray: 6 6; }
