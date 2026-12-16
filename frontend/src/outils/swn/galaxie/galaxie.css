@@ -1,4 +1,5 @@
-/* E-21 (docs/ecrans.md, e21-carte-galaxie.html): colours only through the tokens of ui/tokens.css. */
+@import './carte-palette.css';
+/* E-21 (docs/ecrans.md, e21-carte-galaxie.html): colours only through the tokens of ui/tokens.css and of the map's palette, carte-palette.css. */
 .gx-entete { display: flex; align-items: center; gap: var(--e-3); flex-wrap: wrap; margin-bottom: var(--e-3); }
 .gx-entete h1 { margin: 0; overflow-wrap: anywhere; }
 .gx-corps { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-4); }

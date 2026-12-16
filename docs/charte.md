@@ -1,6 +1,7 @@
 # Kanevas — visual design guidelines
 
-> Product documentation. Tokens read by the code live in `frontend/src/ui/tokens.css`; this
+> Product documentation. Tokens read by the code live in `frontend/src/ui/tokens.css` (the night map's own palette in
+> `frontend/src/outils/swn/galaxie/carte-palette.css`, § 6); this
 > document explains their meaning, each component's behaviour and the measured thresholds. The
 > reference mockup is `docs/maquettes/e09-fiche.html`: it includes the shell of all
 > universe screens and the shared components below (the assistant panel, update proposal and system card have only their description here and their own mockups, listed in the mockups section of `docs/ecrans.md`), in both themes, on desktop and
@@ -687,7 +688,9 @@ colour (1.4.1). `--texte-3` is never placed on `--surface-3`.
 No ratio below a threshold.
 
 **The night map** (`carte-allure`, decided by Monsieur on 2026-12-16: the galaxy (E-21) and a system map (E-23) take the
-reference map's look). Inside `.gx-carte` and `.cs-carte`, in both themes, `frontend/src/ui/tokens.css` overrides the semantic
+reference map's look). Its palette belongs to the map, not to these global tokens (Monsieur, 2026-12-16): it lives in
+`frontend/src/outils/swn/galaxie/carte-palette.css`, imported by `galaxie.css`, the one file besides `tokens.css` allowed to write a
+colour, and it declares custom properties only (`ui/fondations.test.ts` holds both). Inside `.gx-carte` and `.cs-carte`, in both themes, it overrides the semantic
 tokens with the night palette: `--surface` `#0c0f1c`, `--surface-2` `#171c33`, `--surface-3` `#1f2542`, `--bord` / `--bord-fort` /
 `--bord-champ` `#2a3050`, `--texte` `#e8e6dc`, `--texte-2` and `--texte-3` `#8b90a8`, and **gold for what is chosen**:
 `--accent`, `--accent-texte`, `--focus` `#e7c35a` (`--accent-fond` at 14 %). The panels, forms and controls floating over a map

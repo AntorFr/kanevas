@@ -1,0 +1,19 @@
+/* The night map's palette (the galaxy E-21 and a system map E-23, `carte-allure`): the reference map's colours, the same in
+   both themes. It belongs to the map, not to the global guidelines (Monsieur, 2026-12-16): only custom properties live
+   here — a rule of ui/fondations.test.ts allows hard-written colours in this file and in ui/tokens.css alone, and checks
+   that this file declares nothing else. galaxie.css imports it. */
+:root {
+  --nuit-fond: #04050c; --nuit-boite: rgba(12,15,28,.8); --nuit-bulle: rgba(12,15,28,.95);
+  --nuit-nom: #f2efe2; --nuit-fantome: #cdbff0; --nuit-prive: #c9a8ff; --nuit-pirate: #ff5a4f; --nuit-pied: rgba(4,5,12,.87); --nuit-zone: #e7c9f0; --nuit-zone-systeme: #f0e6ff; --nuit-blanc: #fff; --nuit-ombre: #000;
+  --nuit-heure: rgba(200,195,230,.75); --nuit-heure-trait: rgba(180,170,220,.5);
+  --nuit-transition: rgba(170,140,255,.45); --nuit-transition-texte: rgba(200,180,255,.85); --nuit-survol: rgba(255,255,255,.10); --nuit-orbite: rgba(150,170,210,.22); --nuit-orbite-lune: rgba(150,170,210,.16); --nuit-orbite-compagne: rgba(255,200,130,.28); --nuit-orbite-serree: rgba(255,220,150,.25); --nuit-orbite-choisie: rgba(231,195,90,.6); --nuit-trajet-comete: rgba(190,210,240,.22); --nuit-nom-lune: #c8cbe0;
+}
+/* The galaxy and a system map take the night palette in either theme: boxes over the sky, darker buttons, thin lines,
+   gold for what is chosen. Panels and forms floating over the map follow (galaxie.css holds the layout, not the colours). */
+:is(.gx-carte, .cs-carte, .cs-carte .cs-ciel) {
+  --surface: #0c0f1c; --surface-2: #171c33; --surface-3: #1f2542;
+  --bord: #2a3050; --bord-fort: #2a3050; --bord-champ: #2a3050;
+  --texte: #e8e6dc; --texte-2: #8b90a8; --texte-3: #8b90a8;
+  --accent: #e7c35a; --sur-accent: #04050c; --accent-texte: #e7c35a; --accent-fond: rgba(231,195,90,.14); --focus: #e7c35a;
+  --ombre-flottant: none;
+}

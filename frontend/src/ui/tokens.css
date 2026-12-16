@@ -47,12 +47,6 @@
   /* The colours of an element's ring (E-23, B-96): the six names of the server, one token each, for the dark and the light theme. */
   --element-accent: #8b9bf0; --element-table: #3fc79a; --element-ambre: #f2a33c; --element-danger: #ec7b6f; --element-neutre: #a6a7b0; --element-clair: #ebecf0;
   --route-public: #5ad1c4; --route-private: #efe27a; --route-pirate: #ff6b6b; --route-autre: #a6a7b0;
-  /* The night map (the galaxy and a system map, `carte-allure`): the reference map's palette, the same in both themes
-     (declared here only, the light block keeps it). The map's own block below overrides the semantic tokens with it. */
-  --nuit-fond: #04050c; --nuit-boite: rgba(12,15,28,.8); --nuit-bulle: rgba(12,15,28,.95);
-  --nuit-nom: #f2efe2; --nuit-fantome: #cdbff0; --nuit-prive: #c9a8ff; --nuit-pirate: #ff5a4f; --nuit-pied: rgba(4,5,12,.87); --nuit-zone: #e7c9f0; --nuit-zone-systeme: #f0e6ff; --nuit-blanc: #fff; --nuit-ombre: #000;
-  --nuit-heure: rgba(200,195,230,.75); --nuit-heure-trait: rgba(180,170,220,.5);
-  --nuit-transition: rgba(170,140,255,.45); --nuit-transition-texte: rgba(200,180,255,.85); --nuit-survol: rgba(255,255,255,.10); --nuit-orbite: rgba(150,170,210,.22); --nuit-orbite-lune: rgba(150,170,210,.16); --nuit-orbite-compagne: rgba(255,200,130,.28); --nuit-orbite-serree: rgba(255,220,150,.25); --nuit-orbite-choisie: rgba(231,195,90,.6); --nuit-trajet-comete: rgba(190,210,240,.22); --nuit-nom-lune: #c8cbe0;
 
   --police-titre: "Fraunces Variable", "Fraunces", "Iowan Old Style", Georgia, serif;
   --police-lecture: "Newsreader Variable", "Newsreader", "Iowan Old Style", Georgia, serif;
@@ -115,12 +109,3 @@
 .cs-ciel { --texte: #ebecf0; --texte-2: #a6a7b0; --texte-3: #8b8c97; --accent: #8b9bf0; --focus: #9aa6f5;
   --element-accent: #8b9bf0; --element-table: #3fc79a; --element-ambre: #f2a33c; --element-danger: #ec7b6f; --element-neutre: #a6a7b0; --element-clair: #ebecf0;
   --route-public: #5ad1c4; --route-private: #efe27a; --route-pirate: #ff6b6b; --route-autre: #a6a7b0; }
-/* The galaxy and a system map take the night palette in either theme: boxes over the sky, darker buttons, thin lines,
-   gold for what is chosen. Panels and forms floating over the map follow (galaxie.css holds the layout, not the colours). */
-:is(.gx-carte, .cs-carte, .cs-carte .cs-ciel) {
-  --surface: #0c0f1c; --surface-2: #171c33; --surface-3: #1f2542;
-  --bord: #2a3050; --bord-fort: #2a3050; --bord-champ: #2a3050;
-  --texte: #e8e6dc; --texte-2: #8b90a8; --texte-3: #8b90a8;
-  --accent: #e7c35a; --sur-accent: #04050c; --accent-texte: #e7c35a; --accent-fond: rgba(231,195,90,.14); --focus: #e7c35a;
-  --ombre-flottant: none;
-}
