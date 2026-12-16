@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { ExternalLink, ImagePlus, Images, Pencil, Plus, Trash2, Eye, EyeOff } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ExternalLink, ImagePlus, Images, PanelRight, Pencil, Plus, Trash2, Eye, EyeOff } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 
 import { ErreurApi, appeler, envoyerFichier, lire, useConnexionPerdue } from '../api';
 import { useBasculeMode, useCharge, useTitreAriane, useVue } from '../cadre-contexte';
 import type { Ecran } from '../registre';
 import type { UniversListe } from '../types';
-import { Bouton, Champ, Chargement, ErreurChargement, PageIntrouvable, Pastille } from '../ui';
+import { Alerte, BarreSelection, BoiteDialogue, Bouton, Champ, Chargement, ErreurChargement, Onglets, PageIntrouvable, Pastille } from '../ui';
+import { idOnglet, idPanneau } from '../ui/onglets';
+import { useMedia, TELEPHONE } from '../cadre/media';
+import { BandeauSurface, CommandesSurface, PanneauSurface } from '../cadre/surface';
+import { Refus } from '../cadre/refus';
 import './ecrans.css';
 import './cartes/cartes.css';
 import './carte/carte.css';
@@ -23,6 +27,8 @@ const NON_IMAGE = 'Erreur : ce fichier n’est pas une image (PNG, JPEG, GIF ou 
 /** The refusal carries the ceiling of the moment (B-89): the message says it. */
 const tropLourd = (limiteMo: unknown) =>
   typeof limiteMo === 'number' ? `Image trop lourde : ${limiteMo} Mo au plus.` : 'Image trop lourde.';
+
+type Onglet = 'sur' | 'texte' | 'proprietes';
 
 type Etat =
   | { k: 'chargement' }
@@ -77,6 +83,7 @@ function CarteCachee() {
   const { setMode } = useVue();
   return (
     <div className="page-message" role="alert">
+      <Refus />
       <h1>Les joueurs ne voient pas cette carte : elle n’est pas visible.</h1>
       <div className="actions">
         <Bouton onClick={() => setMode('mj')}>Quitter le mode Joueur</Bouton>
@@ -112,6 +119,10 @@ function Corps({
   const [confirme, setConfirme] = useState<{ id: number; lieu: 'liste' | 'panneau' }>();
   const [retraitEnCours, setRetraitEnCours] = useState(false);
   const [renommer, setRenommer] = useState(false);
+  const etroit = useMedia(TELEPHONE);
+  // From 760 px the panel is open with the map (its tabs hold what the page showed); below, the sheet waits for « Panneau ».
+  const [panneau, setPanneau] = useState(() => !etroit);
+  const [onglet, setOnglet] = useState<Onglet>('sur');
   const [titre, setTitre] = useState(carte.titre);
   const [erreurTitre, setErreurTitre] = useState<string>();
   const [renommageEnCours, setRenommageEnCours] = useState(false);
@@ -200,8 +211,7 @@ function Corps({
     }
   }
 
-  async function enregistrerTitre(e: FormEvent) {
-    e.preventDefault();
+  async function enregistrerTitre() {
     if (renommageEnCours) return;
     const t = titre.trim();
     if (t === '') return setErreurTitre('le titre est obligatoire.');
@@ -272,98 +282,94 @@ function Corps({
       ? 'Rien à voir sur cette carte pour l’instant.'
       : 'Rien à voir sur ce graphe pour l’instant.';
 
+  const panneauFiches = (
+    <section className="carte-sur" aria-labelledby="sur-la-carte">
+      <h2 id="sur-la-carte">Sur la carte</h2>
+      {elements.length === 0 ? (
+        <p>{videTexte}</p>
+      ) : (
+        <ul>
+          {elements.map((e) => (
+            <li key={e.id}>
+              <Link to={adresseFiche(universId, e.ficheId)}>{e.titre}</Link>
+              <small>{libelleDuType(types, e.type)}</small>
+              {gerer && (
+                <Bouton petit ecrit variante="danger" icone={Trash2} onClick={() => setConfirme({ id: e.id, lieu: 'liste' })}>
+                  Retirer de la carte
+                </Bouton>
+              )}
+              {gerer && retirerConfirme('liste', e)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+  const panneauLiens = !illustree && lue.liens && elements.length > 0 && (
+    <section className="carte-sur" aria-labelledby="liens-carte">
+      <h2 id="liens-carte">Liens</h2>
+      {lue.liens.length === 0 ? (
+        <p>Aucun lien entre ces fiches.</p>
+      ) : (
+        <ul>
+          {lue.liens.map((l, i) => (
+            <li key={i}>
+              {titreDe(elements, l.de)} — {l.libelle} → {titreDe(elements, l.vers)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+  const aTexte = gerer || (carte.html ?? '').trim() !== '';
+  const onglets: { id: Onglet; libelle: string }[] = [
+    { id: 'sur', libelle: illustree ? 'Sur la carte' : 'Liens' },
+    ...(aTexte ? [{ id: 'texte' as const, libelle: 'Texte' }] : []),
+    ...(gerer ? [{ id: 'proprietes' as const, libelle: 'Propriétés' }] : []),
+  ];
+  const actif = onglets.some((o) => o.id === onglet) ? onglet : 'sur';
+
   return (
     <div className="page-carte">
-      <div className="carte-entete">
-        {renommer && gerer ? (
-          <form className="carte-renommer" onSubmit={enregistrerTitre} noValidate aria-label="Renommer la carte">
-            <Champ
-              etiquette="Titre"
-              value={titre}
-              erreur={erreurTitre}
-              onChange={(e: { target: { value: string } }) => setTitre(e.target.value)}
-            />
-            <Bouton type="submit" variante="principal" ecrit enCours={renommageEnCours}>
-              Enregistrer
-            </Bouton>
-            <Bouton
-              onClick={() => {
-                setRenommer(false);
-                setTitre(carte.titre);
-                setErreurTitre(undefined);
-              }}
-            >
-              Annuler
-            </Bouton>
-          </form>
-        ) : (
-          <h1>{carte.titre}</h1>
-        )}
-        {gerer && !renommer && (
-          <Bouton
-            ecrit
-            icone={Pencil}
-            onClick={() => {
-              setTitre(carte.titre);
-              setRenommer(true);
-            }}
-          >
-            Renommer
-          </Bouton>
-        )}
-      </div>
-      {gerer && carte.cleOrigine && <p className="carte-cle">{carte.cleOrigine}</p>}
-      <div className="carte-sous">
-        <span>{FORMES[carte.forme]}</span>
-        {gerer && carte.visible !== undefined && (
-          <>
-            {carte.visible ? <Pastille sens="table">Visible des joueurs</Pastille> : <Pastille sens="mj">MJ seul</Pastille>}
-            <Bouton petit ecrit icone={carte.visible ? EyeOff : Eye} enCours={visibleEnCours} onClick={() => void basculerVisible()}>
-              {carte.visible ? 'Cacher aux joueurs' : 'Rendre visible'}
-            </Bouton>
-          </>
-        )}
-      </div>
-      <LigneRattachee universId={universId} base={base} carte={carte} gerer={gerer} onCarte={majCarte} />
-      {echec && (
-        <div className="echec" role="alert">
-          {ECHEC}
-        </div>
-      )}
-      {gerer && (
-        <div className="carte-actions">
-          <Bouton variante="principal" ecrit icone={Plus} onClick={() => setAjout(true)}>
-            Ajouter une fiche
-          </Bouton>
-          {illustree && (
-            <>
-              <input
-                ref={saisieFichier}
-                type="file"
-                className="sr-seul"
-                style={{ position: 'absolute', left: -9999 }}
-                accept="image/png,image/jpeg,image/gif,image/webp"
-                aria-label="Image de fond"
-                tabIndex={-1}
-                onChange={(e) => void choisirFond(e.target.files?.[0])}
-              />
-              <Bouton ecrit icone={carte.fond ? Images : ImagePlus} enCours={fondEnCours} onClick={() => saisieFichier.current?.click()}>
-                {carte.fond ? 'Changer le fond' : 'Ajouter un fond'}
-              </Bouton>
-            </>
-          )}
-        </div>
-      )}
-      {messageFond && (
-        <div className="champ">
-          <div className="erreur" role="alert">
-            {messageFond}
-          </div>
-        </div>
+      <CommandesSurface
+        principales={[
+          ...(gerer
+            ? [
+                { libelle: 'Ajouter une fiche', icone: Plus, primaire: true, onChoisir: () => setAjout(true) },
+                ...(illustree ? [{ libelle: 'Fond', icone: carte.fond ? Images : ImagePlus, impossible: fondEnCours, onChoisir: () => saisieFichier.current?.click() }] : []),
+              ]
+            : []),
+          { libelle: 'Panneau', icone: PanelRight, onChoisir: () => setPanneau((v) => !v) },
+        ]}
+        secondaires={
+          gerer
+            ? [
+                { libelle: 'Renommer', icone: Pencil, onChoisir: () => { setTitre(carte.titre); setErreurTitre(undefined); setRenommer(true); } },
+                { libelle: carte.visible ? 'Masquer aux joueurs' : 'Montrer aux joueurs', icone: carte.visible ? EyeOff : Eye, impossible: visibleEnCours || carte.visible === undefined, onChoisir: () => void basculerVisible() },
+              ]
+            : []
+        }
+      />
+      {gerer && illustree && (
+        <input
+          ref={saisieFichier}
+          type="file"
+          className="sr-seul"
+          style={{ position: 'absolute', left: -9999 }}
+          accept="image/png,image/jpeg,image/gif,image/webp"
+          aria-label="Image de fond"
+          tabIndex={-1}
+          onChange={(e) => void choisirFond(e.target.files?.[0])}
+        />
       )}
 
-      {illustree ? (
-        <>
+      <BandeauSurface>
+        {echec && <Alerte>{ECHEC}</Alerte>}
+        {messageFond && <Alerte>{messageFond}</Alerte>}
+      </BandeauSurface>
+
+      <div className="carte-surface">
+        {illustree ? (
           <CadreIllustre
             key={`${carte.fond}/${jetonFond}`}
             universId={universId}
@@ -375,72 +381,92 @@ function Corps({
             onDeplacer={deplacer}
             vide={videTexte}
           />
-          {gerer && <p className="carte-aide">Flèches : déplacer de 1 % (Maj : 5 %)</p>}
-        </>
-      ) : (
-        <CadreGraphe
-          universId={universId}
-          elements={elements}
-          liens={lue.liens ?? []}
-          gerer={gerer}
-          selection={selection}
-          onSelection={setSelection}
-          vide={videTexte}
-        />
-      )}
+        ) : (
+          <CadreGraphe
+            universId={universId}
+            elements={elements}
+            liens={lue.liens ?? []}
+            gerer={gerer}
+            selection={selection}
+            onSelection={setSelection}
+            vide={videTexte}
+          />
+        )}
+      </div>
 
-      <TexteCarte universId={universId} base={base} carte={carte} gerer={gerer} onCarte={majCarte} relire={relireCarte} />
+      {panneau && (
+        <PanneauSurface cote="droite" etiquette="Panneau de la carte">
+          <div className="carte-sous">
+            <span>{FORMES[carte.forme]}</span>
+          </div>
+          {!gerer && <LigneRattachee universId={universId} base={base} carte={carte} gerer={false} onCarte={majCarte} />}
+          <Onglets etiquette="Panneau de la carte" onglets={onglets} actif={actif} onChange={setOnglet} prefixe="carte" />
+          <div role="tabpanel" id={idPanneau('carte', actif)} aria-labelledby={idOnglet('carte', actif)}>
+            {actif === 'sur' && (
+              <>
+                {illustree ? panneauFiches : (
+                  <>
+                    {panneauLiens}
+                    {panneauFiches}
+                  </>
+                )}
+                {illustree && gerer && <p className="carte-aide">Flèches : déplacer de 1 % (Maj : 5 %)</p>}
+              </>
+            )}
+            {actif === 'texte' && <TexteCarte universId={universId} base={base} carte={carte} gerer={gerer} onCarte={majCarte} relire={relireCarte} />}
+            {actif === 'proprietes' && gerer && (
+              <div className="carte-proprietes">
+                {carte.cleOrigine && <p className="carte-cle">{carte.cleOrigine}</p>}
+                {carte.visible !== undefined && (carte.visible ? <Pastille sens="table">Visible des joueurs</Pastille> : <Pastille sens="mj">MJ seul</Pastille>)}
+                <LigneRattachee universId={universId} base={base} carte={carte} gerer onCarte={majCarte} />
+              </div>
+            )}
+          </div>
+        </PanneauSurface>
+      )}
 
       {gerer && choisi && (
-        <div className="carte-panneau mj">
-          <strong>
-            {choisi.titre} · {libelleDuType(types, choisi.type)}
-          </strong>
-          <Link className="bouton neutre" to={adresseFiche(universId, choisi.ficheId)}>
-            <ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" />
-            Ouvrir la fiche
-          </Link>
-          <Bouton ecrit variante="danger" icone={Trash2} onClick={() => setConfirme({ id: choisi.id, lieu: 'panneau' })}>
-            Retirer de la carte
-          </Bouton>
-          {retirerConfirme('panneau', choisi)}
-        </div>
+        <PanneauSurface cote="bas" etiquette="Sélection">
+          <BarreSelection nombre={1} onVider={() => setSelection(undefined)} flottante>
+            <strong className="carte-selection-titre">
+              {choisi.titre} · {libelleDuType(types, choisi.type)}
+            </strong>
+            <Link className="bouton neutre" to={adresseFiche(universId, choisi.ficheId)}>
+              <ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" />
+              Ouvrir la fiche
+            </Link>
+            <Bouton ecrit variante="danger" icone={Trash2} onClick={() => setConfirme({ id: choisi.id, lieu: 'panneau' })}>
+              Retirer de la carte
+            </Bouton>
+            {retirerConfirme('panneau', choisi)}
+          </BarreSelection>
+        </PanneauSurface>
       )}
 
-      {elements.length > 0 && (
-        <section className="carte-sur" aria-labelledby="sur-la-carte">
-          <h2 id="sur-la-carte">Sur la carte</h2>
-          <ul>
-            {elements.map((e) => (
-              <li key={e.id}>
-                <Link to={adresseFiche(universId, e.ficheId)}>{e.titre}</Link>
-                <small>{libelleDuType(types, e.type)}</small>
-                {gerer && (
-                  <Bouton petit ecrit variante="danger" icone={Trash2} onClick={() => setConfirme({ id: e.id, lieu: 'liste' })}>
-                    Retirer de la carte
-                  </Bouton>
-                )}
-                {gerer && retirerConfirme('liste', e)}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {!illustree && lue.liens && elements.length > 0 && (
-        <section className="carte-sur" aria-labelledby="liens-carte">
-          <h2 id="liens-carte">Liens</h2>
-          {lue.liens.length === 0 ? (
-            <p>Aucun lien entre ces fiches.</p>
-          ) : (
-            <ul>
-              {lue.liens.map((l, i) => (
-                <li key={i}>
-                  {titreDe(elements, l.de)} — {l.libelle} → {titreDe(elements, l.vers)}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+      {renommer && gerer && (
+        <BoiteDialogue
+          titre="Renommer la carte"
+          texte=""
+          action="Enregistrer"
+          variante="neutre"
+          icone={Pencil}
+          formulaire
+          focusChamp
+          enCours={renommageEnCours}
+          onConfirmer={() => void enregistrerTitre()}
+          onFermer={() => {
+            setRenommer(false);
+            setTitre(carte.titre);
+            setErreurTitre(undefined);
+          }}
+        >
+          <Champ
+            etiquette="Titre"
+            value={titre}
+            erreur={erreurTitre}
+            onChange={(e: { target: { value: string } }) => setTitre(e.target.value)}
+          />
+        </BoiteDialogue>
       )}
 
       {ajout && gerer && (
@@ -459,4 +485,4 @@ function Corps({
 
 const titreDe = (elements: Element[], ficheId: number) => elements.find((e) => e.ficheId === ficheId)?.titre ?? '';
 
-export default { chemin: '/univers/:id/cartes/:cid', composant: PageCarte, outil: 'cartes' } satisfies Ecran;
+export default { chemin: '/univers/:id/cartes/:cid', composant: PageCarte, nature: 'surface', outil: 'cartes' } satisfies Ecran;

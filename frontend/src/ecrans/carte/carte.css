@@ -57,3 +57,21 @@
 .carte-rattachee { margin-bottom: var(--e-3); }
 .carte-rattachee-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
 .carte-rattachee-texte { color: var(--texte-2); min-width: 0; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+
+/* E-11 in the surface frame (AD-surfaces-6): the map fills the surface, fitted (contain) and centred; its text and lists live in the panel. */
+.carte-surface { position: absolute; inset: 0; }
+.carte-surface > .carte-zone { position: absolute; inset: 0; container-type: size; display: grid; place-items: center; }
+.carte-surface > .carte-zone .carte-cadre { border: 0; border-radius: 0; max-width: 100%; max-height: 100%; }
+.carte-surface > .carte-zone .carte-fond { height: 100%; object-fit: fill; }
+.carte-surface > .graphe-zone { display: block; overflow: auto; border: 0; border-radius: 0; container-type: normal; }
+.carte-surface > .graphe-zone .carte-cadre { max-width: none; max-height: none; }
+.carte-surface > .carte-zone:not(.graphe-zone) .carte-cadre.graphe-vide { width: min(100%, 480px); aspect-ratio: auto; min-height: 150px; }
+.carte-surface .carte-vide-graphe { display: grid; place-items: center; }
+.carte-proprietes { display: flex; flex-direction: column; gap: var(--e-3); }
+.carte-proprietes .carte-cle { margin: 0; }
+.panneau-surface .carte-sur h2 { margin-top: var(--e-3); }
+.panneau-surface .carte-sur ul { max-height: none; }
+.panneau-surface .carte-aide { margin: var(--e-2) 0 0; }
+.panneau-surface .carte-confirme { flex-basis: 100%; }
+.barre-selection.flottante .barre-selection-controles { flex-wrap: wrap; }
+.carte-selection-titre { overflow-wrap: anywhere; font-weight: 600; }
