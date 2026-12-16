@@ -127,9 +127,27 @@ const genreDe = (a: AstreSysteme): GenreCorps =>
   a.genre === 'etoile' ? (a.etoile_rang > 0 ? 'compagne' : 'etoile') : a.genre === 'lune' ? 'lune'
     : a.genre === 'comete' ? 'comete' : a.type === 'anomalie' ? 'anomalie' : 'planete';
 
-/** The centre of the bodies of a star rank: the star's place, the origin when the rank has no star. */
+/** The centre of the bodies of a star rank, from `centresDesRangs` (or a map of the stars' places): the origin when the rank has none. */
 export function centreDe(rang: number, etoiles: ReadonlyMap<number, { x: number; y: number }>): { x: number; y: number } {
   return etoiles.get(rang) ?? { x: 0, y: 0 };
+}
+
+/** Whether a star is a tight companion: it turns with the main star round their common centre of gravity (`aspect.serree`). */
+const serree = (a: AstreSysteme): boolean => a.genre === 'etoile' && a.etoile_rang > 0 && a.aspect?.serree === true;
+
+/**
+ * The centre of the bodies of each star rank, as the reference's `centreDe` (carte-allure): a companion's place; for the main rank
+ * the origin — the centre of gravity of a tight couple — unless a tight companion has bodies of its own, when each star of the
+ * couple carries its own (the main star's place).
+ */
+export function centresDesRangs(corps: readonly CorpsPlace[]): Map<number, { x: number; y: number }> {
+  const m = new Map<number, { x: number; y: number }>();
+  let principale: CorpsPlace | undefined;
+  for (const c of corps) if (c.astre.genre === 'etoile') { if (c.astre.etoile_rang === 0) principale = c; else m.set(c.astre.etoile_rang, { x: c.x, y: c.y }); }
+  const serrees = new Set(corps.filter((c) => serree(c.astre)).map((c) => c.astre.etoile_rang));
+  const chacune = corps.some((c) => c.astre.genre !== 'etoile' && c.astre.genre !== 'lune' && serrees.has(c.astre.etoile_rang));
+  m.set(0, chacune && principale ? { x: principale.x, y: principale.y } : { x: 0, y: 0 });
+  return m;
 }
 
 /** Where every body and zone sits, and how far the system extends (a very high orbit extends it). */
@@ -148,13 +166,23 @@ export function disposer(s: InterieurSysteme, plan: Plan): Disposition {
     const [x, y] = plan(rayonOrbite(Math.max(0, num(a.orbite))), num(a.heure));
     place(a, x, y);
   }
-  // The centre of a planet (or a comet) is its own star: the companion of its `etoile_rang` (the main star when none answers).
-  // A companion keeps the place it took above; the bodies hung on it are moved by its place, in a second pass.
+  // A tight couple (the main star and its `serree` companions) turns round its centre of gravity, weighted by the stars' sizes:
+  // the couple is moved so that centre is the origin (carte-allure, the reference's `preparer`).
+  const couple = corps.filter((c) => c.astre.genre === 'etoile' && (c.astre.etoile_rang === 0 || serree(c.astre)));
+  if (couple.length > 1) {
+    const poids = (c: CorpsPlace) => Math.max(1e-3, num(c.astre.taille, 0.5));
+    const M = couple.reduce((t, c) => t + poids(c), 0);
+    const bx = couple.reduce((t, c) => t + poids(c) * c.x, 0) / M, by = couple.reduce((t, c) => t + poids(c) * c.y, 0) / M;
+    for (const c of couple) { c.x -= bx; c.y -= by; }
+  }
+  // The centre of a planet (or a comet) is its own star: the companion of its `etoile_rang`, else the main rank's centre
+  // (`centresDesRangs`). A companion keeps the place it took above; the bodies hung on it are moved by it, in a second pass.
   const etoiles = new Map<number, CorpsPlace>();
   for (const c of corps) if (c.astre.genre === 'etoile') etoiles.set(c.astre.etoile_rang, c);
+  const centresRangs = centresDesRangs(corps);
   for (const c of corps) {
     if (c.astre.genre === 'etoile' || c.astre.genre === 'lune') continue;
-    const e = centreDe(c.astre.etoile_rang, etoiles);
+    const e = centreDe(etoiles.has(c.astre.etoile_rang) ? c.astre.etoile_rang : 0, centresRangs);
     if (autourDUneCompagne(c.astre, etoiles)) [c.x, c.y] = plan(rayonAutourEtoile(c.astre, etoiles), num(c.astre.heure));
     c.x += e.x; c.y += e.y;
   }
@@ -174,8 +202,8 @@ export function disposer(s: InterieurSysteme, plan: Plan): Disposition {
   // A zone turns round its own star: a companion's place and linear scale when its `etoile_rang` names one (carte-allure).
   const zones: ZonePlacee[] = s.formations.map((f) => {
     const p = f.parametres;
-    const e = f.etoile_rang > 0 ? etoiles.get(f.etoile_rang) : undefined;
-    const ou = { centre: (e ? [e.x, e.y] : [0, 0]) as [number, number], compagne: e !== undefined };
+    const e = f.etoile_rang > 0 ? etoiles.get(f.etoile_rang) : undefined, c0 = centreDe(0, centresRangs);
+    const ou = { centre: (e ? [e.x, e.y] : [c0.x, c0.y]) as [number, number], compagne: e !== undefined };
     const autour = (o: number, h: number): [number, number] => { const [x, y] = plan(rayonDeZone(ou, o), h); return [x + ou.centre[0], y + ou.centre[1]]; };
     if (f.forme === 'anneau') {
       const [h0, span] = arcDeCeinture(f);
@@ -448,6 +476,7 @@ export function orbitesAstres(d: Disposition): AnneauOrbite[] {
   const out: AnneauOrbite[] = [];
   const etoiles = new Map<number, CorpsPlace>();
   for (const c of d.corps) if (c.astre.genre === 'etoile') etoiles.set(c.astre.etoile_rang, c);
+  const centres = centresDesRangs(d.corps), rang = (c: CorpsPlace) => (etoiles.has(c.astre.etoile_rang) ? c.astre.etoile_rang : 0);
   for (const c of d.corps) {
     if (c.astre.genre === 'lune') {
       const mere = parCle.get(c.astre.parent_cle ?? '');
@@ -455,16 +484,20 @@ export function orbitesAstres(d: Disposition): AnneauOrbite[] {
       out.push({ cle: c.cle, cx: mx, cy: my, rayon: Math.hypot(c.x - mx, c.y - my), sorte: 'lune' });
     } else if (c.genre === 'comete') {
       if (typeof c.astre.aspect?.perihelie === 'number') continue;
-      const e = centreDe(c.astre.etoile_rang, etoiles);
+      const e = centreDe(rang(c), centres);
       out.push({ cle: c.cle, cx: e.x, cy: e.y, rayon: rayonAutourEtoile(c.astre, etoiles), sorte: 'point' });
     } else if (c.genre !== 'etoile') {
       // A companion star is itself an `etoile` astre: its ring stays around the main star, never around itself.
+      // A tight companion's ring passes through it round the couple's centre of gravity (carte-allure).
       const compagne = c.astre.genre === 'etoile';
-      const e = compagne ? { x: 0, y: 0 } : centreDe(c.astre.etoile_rang, etoiles);
-      out.push({ cle: c.cle, cx: e.x, cy: e.y, rayon: rayonAutourEtoile(c.astre, etoiles),
-        sorte: !compagne ? 'corps' : c.astre.aspect?.serree === true ? 'serree' : 'compagne' });
+      const e = compagne ? { x: 0, y: 0 } : centreDe(rang(c), centres);
+      out.push({ cle: c.cle, cx: e.x, cy: e.y, rayon: serree(c.astre) ? Math.hypot(c.x, c.y) : rayonAutourEtoile(c.astre, etoiles),
+        sorte: !compagne ? 'corps' : serree(c.astre) ? 'serree' : 'compagne' });
     }
   }
+  // As the reference, the main star of a tight couple has its dotted ring too.
+  const principale = etoiles.get(0);
+  if (principale && d.corps.some((c) => serree(c.astre))) out.push({ cle: principale.cle, cx: 0, cy: 0, rayon: Math.hypot(principale.x, principale.y), sorte: 'serree' });
   return out;
 }
 

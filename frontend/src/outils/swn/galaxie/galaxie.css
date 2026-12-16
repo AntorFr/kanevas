@@ -147,7 +147,7 @@
 .cs-cases { display: flex; align-items: center; gap: var(--e-3); min-height: 44px; padding: 0 var(--e-3); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-champ); }
 .cs-erreur { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--e-4); background: var(--surface-2); }
 .cs-etat { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--texte-2); }
-.cs-fond, .cs-traits, .cs-toile { position: absolute; left: 0; top: 0; pointer-events: none; }
+.cs-fond, .cs-traits, .cs-zones, .cs-toile { position: absolute; left: 0; top: 0; pointer-events: none; }
 .cs-orbite { fill: none; stroke: var(--nuit-orbite); stroke-width: 1; }
 /* The reference's orbits (carte-allure): a moon's fainter and thinner, a far companion's dashed and warm round the centre, a
    close companion's dotted, the chosen body's in gold. */

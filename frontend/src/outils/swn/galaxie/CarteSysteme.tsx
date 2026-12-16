@@ -8,7 +8,7 @@ import { LigneEtatCarte } from '../../../ui/ligne-etat-carte';
 import { hauteurPage } from '../../../ui/plein-ecran';
 import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser';
-import { reperesReference, coteDemande, libelleDistance, pointsDeSaut, disposer, formationAuPoint, orbitesAstres, placeApresPas, placeDepuisPoint, placeDepuisPointCompagne, autourDUneCompagne, orbiteDepuisRayon, PORTEE_COURONNE, RAYON_MIN_PX, rayonOrbite, sensDeTraine, trajectoireDeComete, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
+import { centreDe, centresDesRangs, reperesReference, coteDemande, libelleDistance, pointsDeSaut, disposer, formationAuPoint, orbitesAstres, placeApresPas, placeDepuisPoint, placeDepuisPointCompagne, autourDUneCompagne, orbiteDepuisRayon, PORTEE_COURONNE, RAYON_MIN_PX, rayonOrbite, sensDeTraine, trajectoireDeComete, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
 import { lireJetonsCiel } from './ciel-dessin';
 import { ajusteReference, ANNEAU_COMETE, DECALAGE_CENTRE_PX, ZOOM_CIBLE_REF, dessinerFondSysteme, dessinerNuageReference, dessinerRocs, dimensionsReference, echelleComete, haloEtoile, obstaclesDeTrace, traceComete, nuageDe, rochersDAmas, placerLunesReference, rochersDeCeinture, U_REF, zoomReference, ZOOM_NOMS_LUNES, ZOOM_ORBITES_LUNES, ZOOM_REF_MAX, ZOOM_REF_MIN, type Roc } from './ciel-systeme';
 import { typeDeRoute, type FamilleRoute } from './type-route';
@@ -144,6 +144,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   const toile = useRef<HTMLCanvasElement>(null);
   // The starfield has a canvas of its own under the overlay: the map's pixels (a comet's tail read by a test) stay those of the bodies.
   const fondRef = useRef<HTMLCanvasElement>(null);
+  // Belts and clouds have their own layer, under the orbits (as the reference draws its orbits over its zones), over the starfield.
+  const zonesRef = useRef<HTMLCanvasElement>(null);
   const [etat, setEtat] = useState<Etat>('chargement');
   const planRef = useRef<Plan | null>(null);
   const [taille, setTaille] = useState({ w: 0, h: 0 });
@@ -395,9 +397,9 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   // A comet as the reference map traces it (carte-allure, systeme.html `comete`): its tails away from the star it turns round, its dust
   // lagging on the side of the orbit already run, at the size the reference gives its comet's picture.
   const traceDe = (c: CorpsPlace) => {
-    const etoile = dispo?.corps.find((e) => e.astre.genre === 'etoile' && e.astre.etoile_rang === c.astre.etoile_rang)
-      ?? dispo?.corps.find((e) => e.astre.genre === 'etoile' && e.astre.etoile_rang === 0) ?? { x: 0, y: 0 };
+    // The centre of its star's rank (`centresDesRangs`: the centre of gravity of a tight couple), as the reference's `centreDe`.
     const rangs = new Set(dispo?.corps.filter((e) => e.astre.genre === 'etoile').map((e) => e.astre.etoile_rang) ?? []);
+    const etoile = centreDe(rangs.has(c.astre.etoile_rang) ? c.astre.etoile_rang : 0, centresDesRangs(dispo?.corps ?? []));
     const compagne = autourDUneCompagne(c.astre, rangs);
     // A comet on its star has its tails straight up (the reference would draw them nowhere).
     const vx = c.x - etoile.x, vy = c.y - etoile.y, d = Math.hypot(vx, vy), [ux, uy] = d > 1e-9 ? [vx / d, vy / d] : [0, -1];
@@ -468,14 +470,16 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       const nuage = { bouffees: 0, asteroides: 0, materiaux: new Set<string>() };
       // Belts and clouds as the reference draws them: grains and stones lit from the star, the gas of a cloud computed once.
       const soleil = ecran(0, 0);
+      const gz = zonesRef.current?.getContext('2d') ?? g;
+      if (gz !== g) { gz.setTransform(dpr, 0, 0, dpr, 0, 0); gz.clearRect(0, 0, taille.w, taille.h); }
       for (const z of dispo.zones) {
         const astre = z.centre ? ecran(z.centre[0], z.centre[1]) : soleil; // lit from its own star (a companion's zone too)
         if (z.forme === 'anneau') {
           const rocs = rocsCeintures.get(z.cle) ?? [];
-          ceintures.push({ cle: z.cle, grains: rocs.length, rayon: dessinerRocs(g, rocs, ecran, echelle, astre, taille.w, taille.h) });
+          ceintures.push({ cle: z.cle, grains: rocs.length, rayon: dessinerRocs(gz, rocs, ecran, echelle, astre, taille.w, taille.h) });
         } else {
           const n = nuageDe(z.formation, p, z);
-          dessinerNuageReference(g, n, ecran, echelle, astre, taille.w, taille.h);
+          dessinerNuageReference(gz, n, ecran, echelle, astre, taille.w, taille.h);
           nuage.bouffees += n.bouffees; nuage.asteroides += n.rocs.length; n.rocs.forEach((o) => nuage.materiaux.add(o.mat));
         }
       }
@@ -490,7 +494,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         amas.push({ cle: m.cle, rocs: rocs.length });
       }
       t.setAttribute('data-amas', JSON.stringify(amas));
-      g.globalAlpha = 1;
+      g.globalAlpha = 1; gz.globalAlpha = 1;
       const dense = ceintures.reduce((m, c) => (c.grains > m.grains ? c : m), { grains: 0, rayon: 0 });
       t.setAttribute('data-ceinture', JSON.stringify({ grains: dense.grains, rayon: dense.rayon, ceintures }));
       t.setAttribute('data-ceinture-grains', String(dense.grains));
@@ -662,7 +666,11 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     // A body of a companion turns round its companion, on the linear scale (amended by carte-allure).
     const etoile = dispo?.corps.find((c) => c.astre.genre === 'etoile' && c.astre.etoile_rang === astre.etoile_rang && c.astre.etoile_rang > 0);
     if (etoile && astre.genre !== 'etoile') return placeDepuisPointCompagne(wx - etoile.x, wy - etoile.y);
-    return placeDepuisPoint(wx, wy);
+    // A tight companion is placed from the main star, as the reference; a body of the main rank from its centre (`centresDesRangs`).
+    const principale = dispo?.corps.find((c) => c.astre.genre === 'etoile' && c.astre.etoile_rang === 0);
+    if (astre.genre === 'etoile' && astre.aspect?.serree === true && principale) return placeDepuisPoint(wx - principale.x, wy - principale.y);
+    const c0 = centreDe(0, centresDesRangs(dispo?.corps ?? []));
+    return placeDepuisPoint(wx - (astre.genre === 'etoile' ? 0 : c0.x), wy - (astre.genre === 'etoile' ? 0 : c0.y));
   };
 
   /** Writes a body's place through the anchoring door; the body stays where it was put (dimmed) on a defined system, and goes back otherwise or on a failure. */
@@ -919,23 +927,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
           <>
             <canvas ref={fondRef} className="cs-fond" aria-hidden="true"
               width={Math.round(taille.w * dpr)} height={Math.round(taille.h * dpr)} style={{ width: taille.w, height: taille.h }} />
-            <svg className="cs-traits" width={taille.w} height={taille.h} aria-hidden="true">
-              {orbites && anneaux.filter((o) => o.sorte !== 'lune' || kRef > ZOOM_ORBITES_LUNES).map((o) => {
-                const [ox, oy] = ecran(o.cx, o.cy);
-                // As the reference: a far companion's orbit dashed and warm, a close one's dotted, a moon's fainter; the chosen planet's or
-                // far companion's in gold (a moon's, a close companion's and a point's never).
-                const or = o.cle === selection && (o.sorte === 'corps' || o.sorte === 'compagne');
-                return <circle key={o.cle} className={`cs-orbite ${o.sorte}${or ? ' choisie' : ''}`} data-cle={o.cle} cx={Math.round(ox)} cy={Math.round(oy)} r={o.rayon * echelle} />;
-              })}
-              {orbites && kRef > ZOOM_ORBITES_LUNES && marques.filter((m) => m.autour).map((m) => (
-                // An element round a body has its orbit, as a moon's, from the same zoom.
-                <circle key={`autour:${m.cle}`} className="cs-orbite lune" data-cle={`autour:${m.cle}`} cx={Math.round(m.autour!.cx)} cy={Math.round(m.autour!.cy)} r={m.autour!.rayon} />
-              ))}
-              {orbites && (affiche.elements ?? []).filter((e) => e.sur === null && e.orbite !== null).map((e) => {
-                // As the reference: an element on an orbit has its orbit, faint and dashed.
-                const [ox, oy] = ecran(0, 0);
-                return <circle key={`element:${e.cle}`} className="cs-orbite point" data-cle={`element:${e.cle}`} cx={Math.round(ox)} cy={Math.round(oy)} r={rayonOrbite(Math.max(0, e.orbite ?? 0)) * echelle} />;
-              })}
+            {/* The transition under the belts and clouds, the orbits over them, as the reference draws them. */}
+            <svg className="cs-traits cs-traits-transition" width={taille.w} height={taille.h} aria-hidden="true">
               {dispo.transition > 0 && (() => {
                 // A violet glow just outside the transition circle, fading over half an orbit, and the circle dashed.
                 const rT = dispo.transition * echelle, rT2 = (dispo.transition + 0.55 * U) * echelle, o = rT / rT2;
@@ -954,6 +947,26 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
                   </>
                 );
               })()}
+            </svg>
+            <canvas ref={zonesRef} className="cs-zones" aria-hidden="true"
+              width={Math.round(taille.w * dpr)} height={Math.round(taille.h * dpr)} style={{ width: taille.w, height: taille.h }} />
+            <svg className="cs-traits" width={taille.w} height={taille.h} aria-hidden="true">
+              {orbites && anneaux.filter((o) => o.sorte !== 'lune' || kRef > ZOOM_ORBITES_LUNES).map((o) => {
+                const [ox, oy] = ecran(o.cx, o.cy);
+                // As the reference: a far companion's orbit dashed and warm, a close one's dotted, a moon's fainter; the chosen planet's or
+                // far companion's in gold (a moon's, a close companion's and a point's never).
+                const or = o.cle === selection && (o.sorte === 'corps' || o.sorte === 'compagne');
+                return <circle key={o.cle} className={`cs-orbite ${o.sorte}${or ? ' choisie' : ''}`} data-cle={o.cle} cx={Math.round(ox)} cy={Math.round(oy)} r={o.rayon * echelle} />;
+              })}
+              {orbites && kRef > ZOOM_ORBITES_LUNES && marques.filter((m) => m.autour).map((m) => (
+                // An element round a body has its orbit, as a moon's, from the same zoom.
+                <circle key={`autour:${m.cle}`} className="cs-orbite lune" data-cle={`autour:${m.cle}`} cx={Math.round(m.autour!.cx)} cy={Math.round(m.autour!.cy)} r={m.autour!.rayon} />
+              ))}
+              {orbites && (affiche.elements ?? []).filter((e) => e.sur === null && e.orbite !== null).map((e) => {
+                // As the reference: an element on an orbit has its orbit, faint and dashed.
+                const [ox, oy] = ecran(0, 0);
+                return <circle key={`element:${e.cle}`} className="cs-orbite point" data-cle={`element:${e.cle}`} cx={Math.round(ox)} cy={Math.round(oy)} r={rayonOrbite(Math.max(0, e.orbite ?? 0)) * echelle} />;
+              })}
             </svg>
             <canvas ref={toile} className="cs-toile" aria-hidden="true"
               width={Math.round(taille.w * dpr)} height={Math.round(taille.h * dpr)} style={{ width: taille.w, height: taille.h }} />
