@@ -6684,7 +6684,8 @@ E-30 (`…/battlemap/cartes/:cid/affichage`) declares `nature: 'diffuser'`: moun
 | Screen file | `nature` | `arbre` | `outil` (current line) |
 |---|---|---|---|
 | `vue-ensemble`, `fiches`, `fiche` (both), `comptes-rendus`, `recherche` | documents | yes | `base` |
-| `cartes`, `carte`, `battlemap-jeu` | documents | no | `cartes` |
+| `cartes` | documents | no | `cartes` |
+| `carte` (E-11), `battlemap-jeu` (E-29) | surface (by value; E-11's refusals and its hidden map in Player mode fall back to documents) | no | `cartes` |
 | `outil`, `outil-cible`, `outil-interieur`, `outil-reglages` | documents (from the tool's client, AD-menu-1) | no | the tool's line, or the line its client names (`swn/galaxie`, `battlemap/cartes` → `cartes`) |
 | `battlemap-assets` | documents | no | `battlemap/assets` |
 | `mediatheque`, `membres`, `parametres`, `acces-api`, `historique` | documents | no | the line of the same name |
