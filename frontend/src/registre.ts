@@ -22,7 +22,7 @@ export interface Ecran {
   /** The key of the menu line the screen belongs to (the line marked current), as a value or from the route's params. */
   outil?: string | ((p: ParamsRoute) => string | undefined);
   /** The modes of the tool the screen is one of (AD-surfaces-3); the frame draws the control from the ones open to the reader. */
-  modes?: ModeOutil[];
+  modes?: ModeOutil[] | ((p: ParamsRoute) => ModeOutil[] | undefined);
 }
 
 /** The three frames a screen can be drawn in. */
@@ -66,6 +66,6 @@ export function declarationDe(emplacement: string | { pathname: string; search?:
     nature: (typeof nature === 'function' ? nature(params, requete) : nature) ?? 'documents',
     arbre: ecran.arbre === true,
     outil: typeof outil === 'function' ? outil(params) : outil,
-    modes: ecran.modes,
+    modes: typeof ecran.modes === 'function' ? ecran.modes(params) : ecran.modes,
   };
 }

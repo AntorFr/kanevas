@@ -5,7 +5,7 @@ import { ErreurApi, lire } from '../api';
 import { useBasculeMode, useCharge, useTitreAriane, useVue } from '../cadre-contexte';
 import { outilClient } from '../outils/registre';
 import type { DescriptionOutil, PropsOutil } from '../outils/types';
-import { ligneDeOutil, natureDeOutil } from '../outils/declaration';
+import { ligneDeOutil, modesDeOutil, natureDeOutil } from '../outils/declaration';
 import type { Ecran } from '../registre';
 import type { UniversListe } from '../types';
 import { Refus } from '../cadre/refus';
@@ -91,4 +91,4 @@ function CarteCachee() {
   );
 }
 
-export default { chemin: '/univers/:id/outils/:module/:outil', composant: OutilEcran, nature: natureDeOutil, outil: ligneDeOutil } satisfies Ecran;
+export default { chemin: '/univers/:id/outils/:module/:outil', composant: OutilEcran, nature: natureDeOutil, outil: ligneDeOutil, modes: modesDeOutil } satisfies Ecran;

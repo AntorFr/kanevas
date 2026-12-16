@@ -1,3 +1,4 @@
+import type { ModeOutil } from '../cadre/modes';
 import type { ParamsRoute } from '../registre';
 import { outilClient } from './registre';
 
@@ -13,3 +14,6 @@ export const ligneDeOutil = (p: ParamsRoute): string | undefined => {
   const client = outilClient(cle);
   return client ? (client.ligne ?? cle) : undefined;
 };
+
+/** The modes the tool's client declares (AD-surfaces-3), for the generic screens of a tool. */
+export const modesDeOutil = (p: ParamsRoute): ModeOutil[] | undefined => outilClient(`${p.module}/${p.outil}`)?.modes;
