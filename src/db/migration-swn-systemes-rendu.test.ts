@@ -82,7 +82,7 @@ test('0066 : routes, astres, formations et éléments suivent leur système, for
   const compte = (t: string) => (db.prepare(`SELECT count(*) AS n FROM ${t}`).get() as { n: number }).n;
   const avant = ['swn_routes', 'swn_astres', 'swn_formations', 'swn_elements'].map(compte);
 
-  assert.deepEqual(migrate(db), [51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66]);
+  assert.deepEqual(migrate(db), [51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67]);
   assert.deepEqual(['swn_routes', 'swn_astres', 'swn_formations', 'swn_elements'].map(compte), avant);
   assert.deepEqual(db.pragma('foreign_key_check'), []);
   assert.deepEqual(db.prepare('SELECT systeme_id FROM swn_astres ORDER BY id').all(), [{ systeme_id: 1 }, { systeme_id: 1 }]);
