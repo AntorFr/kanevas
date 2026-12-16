@@ -22,6 +22,20 @@ export const RAYON_MIN_LUNE = 3;
 
 const num = (v: unknown, d = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 
+/** The fit of a system as the reference frames it (systeme.html `recentrer`): the transition and a little past it (its hour
+ *  numbers), `R = rayonOrbite(T + 1.05)`, in the width less 160 px of the reference and the height less 150 px (its toolbar and
+ *  the jump points' names); `T` the transition in orbit units. The scale in Kanevas's world (`echelle` at zoom 1). */
+export function ajusteReference(transitionU: number, largeur: number, hauteur: number): number {
+  const R = rayonOrbite((Number.isFinite(transitionU) ? Math.max(0, transitionU) : 0) + 1.05);
+  return Math.max(1e-3, Math.min(largeur / (2 * R + (160 * U) / U_REF), Math.max(hauteur - 150, hauteur / 2) / (2 * R)));
+}
+/** The reference's zoom bounds (its camera between 0.12 and 6), and how far below the middle it puts the system's centre. */
+export const ZOOM_REF_MIN = 0.12;
+export const ZOOM_REF_MAX = 6;
+export const DECALAGE_CENTRE_PX = 35;
+/** The reference's zoom when an address names what to show. */
+export const ZOOM_CIBLE_REF = 2.6;
+
 /** Screen radius of a body of this `taille` at this view: `taille · UT · loupe`, never under `min`. */
 export function rayonEcran(taille: number, min: number, echelle: number): number {
   const t = Number.isFinite(taille) && taille > 0 ? taille : 0;

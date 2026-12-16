@@ -243,7 +243,7 @@ describe('E-23 une comète montre sa queue détournée de l’étoile et sa traj
     assert.ok(Math.abs(Math.abs(plus.croise) - Math.abs(moins.croise)) < 0.05, 'et symétrique');
   });
 
-  it('E-23 bords : périhélie absente, nulle, plus grande que l’orbite, comète sur son étoile : chacune a sa queue, sans erreur, et se choisit en or ; sans périhélie, un cercle pâle au lieu d’une ligne', async () => {
+  it('E-23 bords : périhélie absente, nulle, plus grande que l’orbite, comète sur son étoile : chacune a sa queue, sans erreur, et se choisit ; sans périhélie, un cercle pâle au lieu d’une ligne, qui ne passe pas en or', async () => {
     const { page, ctx, erreurs } = await ouvrir('Léa', BORDS);
     for (const cle of ['sansperi', 'perizero', 'perigrand', 'surplace']) {
       await attendre(page, 'data-queue-comete', cle);
@@ -252,7 +252,7 @@ describe('E-23 une comète montre sa queue détournée de l’étoile et sa traj
         // as the reference: no perihelion, no ellipse, but the faint dashed ring of a point
         assert.equal(await trajet(page, cle), undefined, 'sans périhélie : pas de ligne');
         await choisir(page, cle);
-        assert.match(await page.locator('circle.cs-orbite.point[data-cle="sansperi"]').getAttribute('class'), /choisie/, `${cle} : son cercle en or`);
+        assert.doesNotMatch(await page.locator('circle.cs-orbite.point[data-cle="sansperi"]').getAttribute('class'), /choisie/, `${cle} : son cercle reste pâle, comme chez la référence`);
         continue;
       }
       await attendre(page, 'data-trajet-comete', cle);

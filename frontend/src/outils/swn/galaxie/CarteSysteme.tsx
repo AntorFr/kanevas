@@ -8,9 +8,9 @@ import { LigneEtatCarte } from '../../../ui/ligne-etat-carte';
 import { hauteurPage } from '../../../ui/plein-ecran';
 import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser';
-import { reperesDHeure, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, disposer, ecartsOrbites, formationAuPoint, orbitesAstres, placeApresPas, placeDepuisPoint, placeDepuisPointCompagne, autourDUneCompagne, orbiteDepuisRayon, PORTEE_COURONNE, RAYON_MIN_PX, rayonOrbite, sensDeTraine, trajectoireDeComete, U, zoomMaxSysteme, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
+import { reperesReference, coteDemande, ECART_FLECHE_PX, libelleDistance, pointsDeSaut, disposer, formationAuPoint, orbitesAstres, placeApresPas, placeDepuisPoint, placeDepuisPointCompagne, autourDUneCompagne, orbiteDepuisRayon, PORTEE_COURONNE, RAYON_MIN_PX, rayonOrbite, sensDeTraine, trajectoireDeComete, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
 import { lireJetonsCiel } from './ciel-dessin';
-import { ANNEAU_COMETE, dessinerFondSysteme, dessinerNuageReference, dessinerRocs, dimensionsReference, echelleComete, haloEtoile, obstaclesDeTrace, traceComete, nuageDe, rochersDAmas, placerLunesReference, rochersDeCeinture, zoomReference, ZOOM_NOMS_LUNES, ZOOM_ORBITES_LUNES, type Roc } from './ciel-systeme';
+import { ajusteReference, ANNEAU_COMETE, DECALAGE_CENTRE_PX, ZOOM_CIBLE_REF, dessinerFondSysteme, dessinerNuageReference, dessinerRocs, dimensionsReference, echelleComete, haloEtoile, obstaclesDeTrace, traceComete, nuageDe, rochersDAmas, placerLunesReference, rochersDeCeinture, U_REF, zoomReference, ZOOM_NOMS_LUNES, ZOOM_ORBITES_LUNES, ZOOM_REF_MAX, ZOOM_REF_MIN, type Roc } from './ciel-systeme';
 import { typeDeRoute, type FamilleRoute } from './type-route';
 import { COULEUR_ROUTE, hash32, rng } from './ciel-galaxie';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
@@ -25,17 +25,11 @@ import type { AstreSysteme, InterieurSysteme, SortieSysteme } from './types';
 import CartePortrait, { type PropsPortrait } from './CartePortrait';
 import CarteSaut, { type SautOuvert } from './CarteSaut';
 
-/** The fit of the whole system is the lowest zoom; the highest one is `zoomMaxSysteme` (AD-pleinecran-1). */
-export const ZOOM_MIN = 1;
 const PAS = 1.5;
 const POLICE = '12px';
 const HAUTEUR_ETIQUETTE = 15;
 /** A jump arrow's disc for the labels (it is 14 × 12 px) and the longest name a jump label carries. */
 const RAYON_FLECHE = 9;
-// Room kept round the fitted view when the transition dominates, so the hour marks and the exit labels stay inside the sky.
-const RESERVE_TRANSITION_PX = 36;
-// Gap (px) from the rim to the centre of an hour's number: past the 14 px arrow of a jump point and its outline.
-const DISTANCE_LIBELLE_PX = 26;
 const NOM_SORTIE_MAX = 24;
 const coupeNom = (nom: string) => ([...nom].length > NOM_SORTIE_MAX ? `${[...nom].slice(0, NOM_SORTIE_MAX - 1).join('').trimEnd()}…` : nom);
 /** A body waiting for the server's answer is dimmed by opacity alone (charte, drag gesture). */
@@ -250,15 +244,14 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     setReserves((avant) => (JSON.stringify(avant) === JSON.stringify(boites) ? avant : boites));
   }, [taille.w, taille.h, etat, barreBas, saut === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const ajuste = dispoBrut && taille.w > 0 ? Math.max(8, Math.min(taille.w, taille.h) / 2 - (dispoBrut.transition > 0 && dispoBrut.transition >= etendue ? RESERVE_TRANSITION_PX : 0)) / (etendue * 1.12) : 1;
+  // The system's transition in orbit units (the core gives every system one); else the orbit of what the map holds.
+  const transitionU = typeof affiche.transition === 'number' && affiche.transition > 0 ? affiche.transition : orbiteDepuisRayon(etendue);
+  // The fit and the zoom bounds of the reference (carte-allure, AD-pleinecran-1 amended): the transition framed, its camera between
+  // 0.12 and 6 (`zoomReference`), so one zooms out below the fit as there.
+  const ajuste = dispoBrut && taille.w > 0 ? ajusteReference(transitionU, taille.w, taille.h) : 1;
   const echelle = ajuste * vue.zoom;
-  // The high bound grows with the window: the narrowest gap between two orbits, as fitted, fills it at the most (AD-pleinecran-1). One body: no range.
-  const zoomMax = useMemo(() => {
-    if (!dispoBrut || taille.w === 0 || dispoBrut.corps.length < 2) return ZOOM_MIN;
-    const ecarts = [...ecartsOrbites(dispoBrut.corps).values()].filter((e) => e > 0);
-    if (ecarts.length === 0) return ZOOM_MIN;
-    return zoomMaxSysteme(Math.min(...ecarts) * ajuste, taille.w, taille.h);
-  }, [dispoBrut, taille.w, taille.h, ajuste]);
+  const zoomMin = Math.min(1, (ZOOM_REF_MIN * U_REF) / U / ajuste);
+  const zoomMax = Math.max(1, (ZOOM_REF_MAX * U_REF) / U / ajuste);
   const aVoir = interieur.astres.length > 0 || interieur.formations.length > 0 || (interieur.elements ?? []).length > 0;
 
   // In the page the container takes the window below what precedes it (the header); in full screen the CSS takes over.
@@ -296,7 +289,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   }, [dispo, plan]);
   const dimDe = (cle: string) => dims.get(cle) ?? { rayon: RAYON_MIN_PX, cote: 2 * RAYON_MIN_PX };
   const cx = taille.w / 2 + vue.dx;
-  const cy = taille.h / 2 + vue.dy;
+  const cy = taille.h / 2 + DECALAGE_CENTRE_PX + vue.dy;
   const ecran = useCallback((x: number, y: number): [number, number] => [cx + x * echelle, cy + y * echelle], [cx, cy, echelle]);
 
   // The light of each body (E-23): the angle toward its star and that star's colour, once the core's class colours are read.
@@ -392,7 +385,6 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
 
   // A comet as the reference map traces it (carte-allure, systeme.html `comete`): its tails away from the star it turns round, its dust
   // lagging on the side of the orbit already run, at the size the reference gives its comet's picture.
-  const transitionU = typeof affiche.transition === 'number' && affiche.transition > 0 ? affiche.transition : orbiteDepuisRayon(dispo?.etendue ?? 3 * U);
   const traceDe = (c: CorpsPlace) => {
     const etoile = dispo?.corps.find((e) => e.astre.genre === 'etoile' && e.astre.etoile_rang === c.astre.etoile_rang)
       ?? dispo?.corps.find((e) => e.astre.genre === 'etoile' && e.astre.etoile_rang === 0) ?? { x: 0, y: 0 };
@@ -407,16 +399,12 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   };
   const cometeChoisie = dispo?.corps.find((c) => c.genre === 'comete' && c.cle === selection) ?? null;
 
-  // The twelve hour marks on the rim of the system (AD-ciel-3), in pixels from the centre: a tick pointing outward and its number's place.
+  // The twelve hour marks past the transition circle, as the reference draws them (AD-ciel-3, amended by carte-allure), in pixels from
+  // the centre; none within 0.45 h of a jump point.
   const reperes = useMemo(() => {
     if (!dispo) return [];
-    return reperesDHeure(Math.max(dispo.transition, 3 * U) * echelle).filter((r) => !sorties.some((x) => ecartHeures(x.heure, r.h) < 0.45)).map((r) => {
-      const long = Math.hypot(r.x2 - r.x1, r.y2 - r.y1);
-      const d = Math.hypot(r.x1, r.y1) + Math.max(long + 8, DISTANCE_LIBELLE_PX);
-      const k = d / Math.max(1e-6, Math.hypot(r.x1, r.y1));
-      return { ...r, lx: r.x1 * k, ly: r.y1 * k };
-    });
-  }, [dispo, echelle, sorties]);
+    return reperesReference(transitionU, echelle).filter((r) => !sorties.some((x) => ecartHeures(x.heure, r.h) < 0.45));
+  }, [dispo, echelle, sorties, transitionU]);
 
   // What a label must clear besides the bodies: the hour marks (when drawn) and the transition circle.
   const obstacles = useMemo(() => {
@@ -530,7 +518,9 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         g.fillStyle = fondu; g.beginPath(); g.arc(x, y, h.a, 0, 7); g.fill();
       }
       const maintenant = performance.now();
-      for (const c of dispo.corps) {
+      // In the reference's order: the stars, then the moons, then the planets over them.
+      const rang = (c: CorpsPlace) => (c.astre.genre === 'etoile' ? 0 : c.astre.genre === 'lune' ? 1 : 2);
+      for (const c of [...dispo.corps].sort((a, b) => rang(a) - rang(b))) {
         const [x, y] = ecran(c.x, c.y);
         const cote = dimDe(c.cle).cote;
         if (x + cote < 0 || y + cote < 0 || x - cote > taille.w || y - cote > taille.h) continue;
@@ -541,7 +531,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
           g.drawImage(im, x - cote / 2 + c.decalage[0] * cote, y - cote / 2 + c.decalage[1] * cote, cote, cote);
         }
         g.globalAlpha = 1;
-        if (c.cle === selection) {
+        // As the reference: a gold ring round a chosen planet or moon only (a chosen star has none).
+        if (c.cle === selection && (c.astre.genre === 'planete' || c.astre.genre === 'lune')) {
           g.strokeStyle = jeton.accent; g.lineWidth = 2;
           g.beginPath(); g.arc(x, y, dimDe(c.cle).rayon * 1.35 + 3, 0, 7); g.stroke();
         }
@@ -589,17 +580,28 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     return () => cancelAnimationFrame(image);
   });
 
-  // Gestures: drag moves the view, wheel and pinch zoom it between the fit (1) and `zoomMax`.
+  // Gestures: drag moves the view, wheel and pinch zoom it between `zoomMin` and `zoomMax` (the fit is 1).
   const zoomer = useCallback((facteur: number, px?: number, py?: number) => {
     setVue((v) => {
-      const z = Math.min(zoomMax, Math.max(ZOOM_MIN, v.zoom * facteur));
+      const z = Math.min(zoomMax, Math.max(zoomMin, v.zoom * facteur));
       const k = z / v.zoom;
       const ox = (px ?? taille.w / 2) - taille.w / 2;
-      const oy = (py ?? taille.h / 2) - taille.h / 2;
+      const oy = (py ?? taille.h / 2 + DECALAGE_CENTRE_PX) - taille.h / 2 - DECALAGE_CENTRE_PX;
       return { zoom: z, dx: ox - (ox - v.dx) * k, dy: oy - (oy - v.dy) * k };
     });
-  }, [taille.w, taille.h, zoomMax]);
+  }, [taille.w, taille.h, zoomMin, zoomMax]);
   const recentrer = useCallback(() => setVue({ zoom: 1, dx: 0, dy: 0 }), []);
+  // An address that names a body (`?astre=`) opens centred on it at the reference's zoom 2.6, as the reference opens its targets.
+  const cibleAdresse = useRef(selection);
+  useEffect(() => {
+    const cle = cibleAdresse.current;
+    if (!cle || !dispo || taille.w === 0) return;
+    const c = dispo.corps.find((k) => k.cle === cle);
+    cibleAdresse.current = null;
+    if (!c) return;
+    const zoom = Math.min(zoomMax, Math.max(zoomMin, (ZOOM_CIBLE_REF * U_REF) / U / ajuste)), e = ajuste * zoom;
+    setVue({ zoom, dx: -c.x * e, dy: -DECALAGE_CENTRE_PX - c.y * e });
+  }, [dispo, taille.w, ajuste, zoomMin, zoomMax]);
 
   useEffect(() => {
     const el = racine.current;
@@ -861,7 +863,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         </div>
         <CommandesCarte
           hautDroite={enPlein ? (
-            <ColonneZoom zoom={vue.zoom} zoomMin={ZOOM_MIN} zoomMax={zoomMax} pleinEcran sansZoom
+            <ColonneZoom zoom={vue.zoom} zoomMin={zoomMin} zoomMax={zoomMax} pleinEcran sansZoom
               onZoomAvant={() => undefined} onZoomArriere={() => undefined} onRecentrer={() => undefined} onPleinEcran={() => plein.basculer(cadre.current ?? undefined)} />
           ) : undefined}
         />
@@ -895,8 +897,10 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
             <svg className="cs-traits" width={taille.w} height={taille.h} aria-hidden="true">
               {orbites && anneaux.filter((o) => o.sorte !== 'lune' || kRef > ZOOM_ORBITES_LUNES).map((o) => {
                 const [ox, oy] = ecran(o.cx, o.cy);
-                // As the reference: a far companion's orbit dashed and warm, a close one's dotted, a moon's fainter; the chosen body's in gold.
-                return <circle key={o.cle} className={`cs-orbite ${o.sorte}${o.cle === selection ? ' choisie' : ''}`} data-cle={o.cle} cx={Math.round(ox)} cy={Math.round(oy)} r={o.rayon * echelle} />;
+                // As the reference: a far companion's orbit dashed and warm, a close one's dotted, a moon's fainter; the chosen planet's or
+                // far companion's in gold (a moon's, a close companion's and a point's never).
+                const or = o.cle === selection && (o.sorte === 'corps' || o.sorte === 'compagne');
+                return <circle key={o.cle} className={`cs-orbite ${o.sorte}${or ? ' choisie' : ''}`} data-cle={o.cle} cx={Math.round(ox)} cy={Math.round(oy)} r={o.rayon * echelle} />;
               })}
               {orbites && kRef > ZOOM_ORBITES_LUNES && marques.filter((m) => m.autour).map((m) => (
                 // An element round a body has its orbit, as a moon's, from the same zoom.
@@ -995,7 +999,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         hautDroite={(
           <ColonneZoom
             zoom={vue.zoom}
-            zoomMin={ZOOM_MIN}
+            zoomMin={zoomMin}
             zoomMax={zoomMax}
             pleinEcran={enPlein}
             sansZoom={etat !== 'pret' || taille.w === 0 || !aVoir}

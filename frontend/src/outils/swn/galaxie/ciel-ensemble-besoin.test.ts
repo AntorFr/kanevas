@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asteroidesDeNuage, gazDeNuage, grainsDeCeinture, reperesDHeure } from './carte-geometrie.ts';
+import { U, asteroidesDeNuage, gazDeNuage, grainsDeCeinture, reperesReference } from './carte-geometrie.ts';
 import type { Plan } from './carte-geometrie.ts';
 import { etoilesDeTuile, tuilesDuCiel } from './fond-systeme.ts';
 import type { FormationSysteme } from './types.ts';
@@ -73,14 +73,12 @@ test('B-115 les astéroïdes d’un nuage : aucun sans rochers, 5 à 7 sommets, 
   assert.deepEqual(asteroidesDeNuage(f, polaire), a);
 });
 
-test('B-115 douze repères d’heure : 3 h de (100, 0) vers (114, 0), 12 h de (0, −100) vers le haut, quarts plus longs', () => {
-  const r = reperesDHeure(100);
-  assert.equal(r.length, 12);
-  const h3 = r.find((x) => x.h === 3)!;
-  assert.deepEqual([h3.x1, h3.y1, h3.x2, h3.y2], [100, 0, 114, 0]);
-  const h12 = r.find((x) => x.h === 12)!;
-  assert.deepEqual([h12.x1, h12.y1, h12.x2, h12.y2], [0, -100, 0, -114]);
-  const longueur = (x: typeof h3) => Math.hypot(x.x2 - x.x1, x.y2 - x.y1);
-  for (const x of r) assert.ok(Math.abs(longueur(x) - ([12, 3, 6, 9].includes(x.h) ? 14 : 8)) < 1e-6, `heure ${x.h}`);
+test('B-115 douze repères d’heure, juste au-delà du cercle de transition comme la carte de référence (carte-allure) : 3 h à l’est, 12 h en haut, tous de même longueur', () => {
+  const r = reperesReference(6, 1);
   assert.deepEqual(r.map((x) => x.h).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  const h3 = r.find((x) => x.h === 3)!, h12 = r.find((x) => x.h === 12)!;
+  assert.ok(h3.x1 > 6.5 * U && h3.x2 > h3.x1 && Math.abs(h3.y1) < 1e-9, 'à l’est, au-delà du cercle de transition (6,5 U)');
+  assert.ok(h12.y1 < -6.5 * U && h12.y2 < h12.y1 && Math.abs(h12.x1) < 1e-9, 'en haut');
+  const longueur = (x: typeof h3) => Math.hypot(x.x2 - x.x1, x.y2 - x.y1);
+  for (const x of r) assert.ok(Math.abs(longueur(x) - longueur(h3)) < 1e-6, `heure ${x.h}`);
 });

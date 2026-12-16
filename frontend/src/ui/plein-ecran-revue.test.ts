@@ -4,7 +4,8 @@ import { describe, it } from 'node:test';
 import { HAUTEUR_PAGE_MIN, apresRefus, apresSortieNative, basculer, hauteurPage } from './plein-ecran.ts';
 import { CLASSE_FENETRE, CLASSE_VERROU, creerPleinEcran, type EnvPleinEcran } from './usePleinEcran.ts';
 import { FRACTION_DETAIL, TAILLE_MAX, tailleMaximaleGalaxie } from '../outils/swn/galaxie/geo.ts';
-import { ZOOM_ABSOLU_MAX, zoomMaxSysteme } from '../outils/swn/galaxie/carte-geometrie.ts';
+import { U } from '../outils/swn/galaxie/carte-geometrie.ts';
+import { U_REF, ZOOM_REF_MAX, ZOOM_REF_MIN, ajusteReference } from '../outils/swn/galaxie/ciel-systeme.ts';
 
 describe('plein écran pur', () => {
   it('basculer', () => {
@@ -39,20 +40,16 @@ describe('bornes de zoom', () => {
     assert.equal(tailleMaximaleGalaxie(0, 0), TAILLE_MAX);
     assert.ok(tailleMaximaleGalaxie(NaN, 500) >= TAILLE_MAX);
   });
-  it('zoomMaxSysteme', () => {
-    assert.equal(ZOOM_ABSOLU_MAX, 400);
-    assert.equal(zoomMaxSysteme(10, 1000, 800), 0.45 * 800 * 2 / 10); // 72
-    assert.equal(zoomMaxSysteme(1000, 1000, 800), 1); // plancher
-    assert.equal(zoomMaxSysteme(0.001, 1000, 800), 400);
-    assert.ok(zoomMaxSysteme(5, 1000, 800) > zoomMaxSysteme(10, 1000, 800));
-    for (const e of [0.01, 1, 7, 50, 1e6]) {
-      const z = zoomMaxSysteme(e, 1440, 900);
-      assert.ok(z >= 1 && z <= 400, `${e} → ${z}`);
-    }
-    assert.equal(zoomMaxSysteme(0, 1000, 800), 400);
-    assert.equal(zoomMaxSysteme(-3, 1000, 800), 400);
-    assert.ok(zoomMaxSysteme(NaN, 1000, 800) >= 1);
+  it('carte d’un système : le cadrage et les bornes de la référence (carte-allure)', () => {
+    // Transition 4: R = rayonOrbite(5,05) = 5,55 U ; 1440 × 900: min(1440 / (2R + 160 × U / 260), (900 − 150) / 2R).
+    const R = 5.55 * U;
+    assert.equal(ajusteReference(4, 1440, 900), Math.min(1440 / (2 * R + (160 * U) / U_REF), 750 / (2 * R)));
+    assert.ok(ajusteReference(4, 390, 780) < ajusteReference(4, 1440, 900), 'plus petit sur un téléphone');
+    assert.ok(ajusteReference(8, 1440, 900) < ajusteReference(4, 1440, 900), 'une transition plus grande cadre plus loin');
+    assert.ok(ajusteReference(4, 1440, 200) > 0, 'une carte basse reste positive');
+    assert.deepEqual([ZOOM_REF_MIN, ZOOM_REF_MAX], [0.12, 6]);
   });
+
 });
 
 function faux(opts: { api?: 'ok' | 'refuse' | 'absente'; enabled?: boolean } = {}) {

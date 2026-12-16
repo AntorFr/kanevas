@@ -2,7 +2,6 @@
 // position of an orbit and an hour is the core's (`orbite_heure_vers_plan`, AD-143), injected as `plan`.
 import type { AstreSysteme, FormationSysteme, InterieurSysteme } from './types';
 import type { GenreCorps, Obstacle } from './etiquettes';
-import { FRACTION_DETAIL } from './geo';
 
 /** `plan(rayon, heure)` → `[x, y]` (12 at the top, 3 at the right): the core's function. */
 export type Plan = (rayon: number, heure: number) => [number, number];
@@ -50,18 +49,6 @@ export function placeApresPas(orbite: number | null, heure: number, pas: { orbit
     orbite: lune || orbite === null ? orbite : Math.min(ORBITE_MAX, Math.max(0, arrondi2(orbite + pas.orbite))),
     heure: h >= 12 ? 0 : h,
   };
-}
-
-/** The system map never zooms beyond this factor, whatever the window and the gap (AD-pleinecran-1). */
-export const ZOOM_ABSOLU_MAX = 400;
-
-/** Highest zoom of a system: a body and the gap to its nearest orbit (`ecartMinPx`, in fitted-view pixels) fill the window.
- *  At least 1, at most `ZOOM_ABSOLU_MAX`; a gap that is not positive gives the maximum. */
-export function zoomMaxSysteme(ecartMinPx: number, largeur: number, hauteur: number): number {
-  const m = Math.min(largeur, hauteur);
-  if (!(ecartMinPx > 0)) return ZOOM_ABSOLU_MAX;
-  const z = (FRACTION_DETAIL * (Number.isFinite(m) ? m : 0) * 2) / ecartMinPx;
-  return Math.max(1, Math.min(ZOOM_ABSOLU_MAX, z));
 }
 
 /** Smallest radius of a body on screen, in pixels (AD-echelle-1): it wins over the half-spacing. */
@@ -250,9 +237,6 @@ export const GRAINS_CEINTURE_MAX = 4000;
 export const ROCHERS_DEFAUT = 0.8;
 export const PUFFS_PAR_CENTRE = 14;
 export const ASTEROIDES_PAR_CENTRE_MAX = 60;
-export const REPERE_LONGUEUR_PX = 8;
-export const REPERE_LONGUEUR_QUART_PX = 14;
-export const REPERE_ETIQUETTE_PX = 12;
 
 export type Materiaux = readonly [string, number][];
 /** The `[nom, poids]` list of a formation (absent or unusable: one `roche`). */
@@ -328,12 +312,15 @@ export function asteroidesDeNuage(f: FormationSysteme, plan: Plan): Asteroide[] 
 
 export interface RepereHeure { h: number; x1: number; y1: number; x2: number; y2: number; lx: number; ly: number }
 const net = (n: number): number => Math.round(n * 1e6) / 1e6 + 0;
-/** The twelve hour marks on a circle of `rayon` pixels: 12 at the top, clockwise, ticks pointing outward (AD-ciel-3). */
-export function reperesDHeure(rayon: number): RepereHeure[] {
-  return Array.from({ length: 12 }, (_, h) => {
-    const s = Math.sin((h * Math.PI) / 6), c = -Math.cos((h * Math.PI) / 6);
-    const len = h % 3 === 0 ? REPERE_LONGUEUR_QUART_PX : REPERE_LONGUEUR_PX;
-    return { h: h === 0 ? 12 : h, x1: net(rayon * s), y1: net(rayon * c), x2: net((rayon + len) * s), y2: net((rayon + len) * c), lx: net((rayon + len + REPERE_ETIQUETTE_PX) * s), ly: net((rayon + len + REPERE_ETIQUETTE_PX) * c) };
+/** The twelve hour marks as the reference map draws them (systeme.html, its hours round the transition zone; carte-allure): for
+ *  each hour from 1 to 12 (12 at the top, clockwise) a tick from orbit `T + 0.55` out to `T + 0.68` and its number at `T + 0.85`,
+ *  `T` the transition in orbit units, on the main star's scale (`rayonOrbite`); in pixels from the centre at `echelle`. */
+export function reperesReference(transitionU: number, echelle: number): RepereHeure[] {
+  const T = Number.isFinite(transitionU) ? Math.max(0, transitionU) : 0;
+  const [r1, r2, rl] = [0.55, 0.68, 0.85].map((d) => rayonOrbite(T + d) * echelle) as [number, number, number];
+  return Array.from({ length: 12 }, (_, i) => {
+    const h = i + 1, s = Math.sin((h * Math.PI) / 6), c = -Math.cos((h * Math.PI) / 6);
+    return { h, x1: net(r1 * s), y1: net(r1 * c), x2: net(r2 * s), y2: net(r2 * c), lx: net(rl * s), ly: net(rl * c) };
   });
 }
 

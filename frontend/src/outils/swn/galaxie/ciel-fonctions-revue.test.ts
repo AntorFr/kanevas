@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
-  ASTEROIDES_PAR_CENTRE_MAX, PUFFS_PAR_CENTRE, REPERE_ETIQUETTE_PX, REPERE_LONGUEUR_PX, REPERE_LONGUEUR_QUART_PX, U,
-  asteroidesDeNuage, gazDeNuage, grainsDeCeinture, rayonOrbite, reperesDHeure, type Plan,
+  ASTEROIDES_PAR_CENTRE_MAX, PUFFS_PAR_CENTRE, U,
+  asteroidesDeNuage, gazDeNuage, grainsDeCeinture, rayonOrbite, reperesReference, type Plan,
 } from './carte-geometrie.ts';
 import {
   ETOILES_PAR_TUILE, ETOILE_MAX_PX, ETOILE_MIN_PX, OPACITE_VOILE, PARALLAXE, PART_TEINTEE, TUILE_CIEL_PX, etoilesDeTuile,
@@ -143,34 +143,31 @@ describe('gazDeNuage et asteroidesDeNuage (AD-ciel-2)', () => {
   });
 });
 
-describe('reperesDHeure (AD-ciel-3)', () => {
-  const r = reperesDHeure(100);
+describe('reperesReference (AD-ciel-3, amendée par carte-allure)', () => {
+  // Transition 4 orbits, scale 1: tick from rayonOrbite(4,55) = 5,05 U to rayonOrbite(4,68) = 5,18 U, number at rayonOrbite(4,85) = 5,35 U.
+  const r = reperesReference(4, 1);
   it('12 repères, h de 1 à 12 une fois chacun', () => {
-    assert.equal(r.length, 12);
-    assert.deepEqual(r.map((x) => x.h).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    assert.deepEqual(r.map((x) => x.h), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
-  it('3 h : de (100, 0) vers (114, 0)', () => {
+  it('3 h : de (5,05 U ; 0) à (5,18 U ; 0), chiffre à (5,35 U ; 0)', () => {
     const t = r.find((x) => x.h === 3)!;
-    assert.deepEqual([t.x1, t.y1, t.x2, t.y2], [100, 0, 114, 0]);
-    proche(t.lx, 100 + 14 + REPERE_ETIQUETTE_PX); proche(t.ly, 0);
+    proche(t.x1, 5.05 * U); proche(t.y1, 0); proche(t.x2, 5.18 * U); proche(t.y2, 0); proche(t.lx, 5.35 * U); proche(t.ly, 0);
   });
-  it('12 h : de (0, −100) vers le haut', () => {
+  it('12 h vers le haut, sans −0', () => {
     const t = r.find((x) => x.h === 12)!;
-    assert.deepEqual([t.x1, t.y1, t.x2, t.y2], [0, -100, 0, -114]);
+    proche(t.y1, -5.05 * U); proche(t.y2, -5.18 * U);
     assert.ok(!Object.is(t.x1, -0) && !Object.is(t.x2, -0));
   });
-  it('quarts plus longs (14), les autres 8 ; tous vers l’extérieur ; étiquette au-delà', () => {
-    assert.deepEqual([REPERE_LONGUEUR_PX, REPERE_LONGUEUR_QUART_PX], [8, 14]);
+  it('même longueur à toute heure, vers l’extérieur ; l’échelle multiplie tout', () => {
     for (const t of r) {
-      const len = Math.hypot(t.x2 - t.x1, t.y2 - t.y1);
-      proche(len, t.h % 3 === 0 ? 14 : 8);
-      proche(Math.hypot(t.x1, t.y1), 100);
-      proche(Math.hypot(t.x2, t.y2), 100 + len);
-      proche(Math.hypot(t.lx, t.ly), 100 + len + 12);
+      proche(Math.hypot(t.x1, t.y1), 5.05 * U); proche(Math.hypot(t.x2, t.y2), 5.18 * U); proche(Math.hypot(t.lx, t.ly), 5.35 * U);
     }
+    const d = reperesReference(4, 2).find((x) => x.h === 3)!;
+    proche(d.x1, 2 * 5.05 * U);
   });
-  it('rayon 0 : pas de NaN', () => {
-    for (const t of reperesDHeure(0)) assert.ok([t.x1, t.y1, t.x2, t.y2, t.lx, t.ly].every(Number.isFinite));
+  it('transition sous 1 orbite : l’échelle étirée des premières orbites ; 0 ou non-nombre : pas de NaN', () => {
+    proche(reperesReference(0.2, 1).find((x) => x.h === 3)!.x1, 1.5 * U * 0.75);
+    for (const T of [0, Number.NaN, -3]) for (const t of reperesReference(T, 1)) assert.ok([t.x1, t.y1, t.x2, t.y2, t.lx, t.ly].every(Number.isFinite));
   });
 });
 
