@@ -85,6 +85,8 @@
 .panneau-surface.droite:has(> .vx-resultats) { width: 320px; padding: 0; background: transparent; border: 0; box-shadow: none; bottom: auto; max-height: calc(100dvh - var(--haut) - var(--h-pastille) - 2 * var(--bord-ecran) - var(--h-pied)); }
 .panneau-surface > .vx-resultats { background: var(--surface); box-shadow: var(--ombre-flottant); min-height: 0; overflow: hidden; }
 @media (max-width: 759px) {
+  /* the open sheet covers up to 46dvh: the end of the column stays reachable above it */
+  .vx-surface.avec-feuille { padding-bottom: calc(46dvh + var(--h-pied)); }
   .panneau-surface.droite:has(> .vx-resultats) { width: auto; max-height: 46dvh; background: var(--surface); border: 1px solid var(--bord); box-shadow: var(--ombre-flottant); }
   .panneau-surface > .vx-resultats { box-shadow: none; border: 0; }
 }

@@ -331,7 +331,7 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
   const [resultatsOuverts, setResultatsOuverts] = useState(true);
 
   return (
-    <div className="vx-surface"><div className="vx">
+    <div className={`vx-surface${etroit && resultatsOuverts ? ' avec-feuille' : ''}`}><div className="vx">
       <CommandesSurface
         principales={[
           { libelle: 'Conceptions', icone: ArrowLeft, onChoisir: () => naviguer({ search: '' }) },
