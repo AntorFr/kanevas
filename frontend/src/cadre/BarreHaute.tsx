@@ -10,9 +10,11 @@ import { useEntreesOutils } from '../outils/entrees';
 import { outilClient } from '../outils/registre';
 import { ecranEnregistre } from '../registre';
 import { useTheme } from '../theme';
+import { Touche } from '../ui/touche';
 import { Ariane } from './Ariane';
 import { BasculeMode } from './BasculeMode';
 import { MenuUnivers } from './MenuUnivers';
+import { MontageOuverture, useOuverture } from './OuvertureRapide';
 import { adresseRecherche } from './raccourci';
 
 /** The universe the address names, read on its own (`GET /api/univers/:ref`); asked only when `ref` is given, none on an error or while loading. */
@@ -64,6 +66,7 @@ export function BarreHaute({ outil, arbre, arbreOuvert, onArbre, boutonArbre }: 
   const suffixe = modeMenu === 'joueur' ? '?mode=joueur' : '';
   const ligneOutil = outil === undefined ? undefined : [...blocs.gauche, ...blocs.droite].flatMap((b) => b.lignes).find((l) => l.cle === outil);
   const recherche = adresseRecherche(refUnivers, mode);
+  const { ouvrirPalette } = useOuverture();
   const nom = lu?.nom; // the name stays unknown when the list failed (E-42)
 
   return (
@@ -96,6 +99,7 @@ export function BarreHaute({ outil, arbre, arbreOuvert, onArbre, boutonArbre }: 
         setTheme={setTheme}
         deconnecter={deconnecter}
       />
+      <MontageOuverture universId={idNum ?? refUnivers} refUnivers={refUnivers} blocs={blocs} joueur={modeMenu === 'joueur'} />
       {ligneOutil && (
         <>
           <span className="sep-outil" aria-hidden="true">/</span>
@@ -108,11 +112,11 @@ export function BarreHaute({ outil, arbre, arbreOuvert, onArbre, boutonArbre }: 
       <Ariane outil={ligneOutil?.libelle} />
       <span className="espaceur-haute" aria-hidden="true" />
       {recherche && (
-        <Link to={recherche} className="bouton neutre recherche-haute" aria-label="Rechercher" title="Rechercher">
+        <button type="button" className="bouton neutre recherche-haute" aria-label="Rechercher" title="Rechercher" aria-haspopup="dialog" onClick={ouvrirPalette}>
           <Search size={14} strokeWidth={1.75} aria-hidden="true" />
           <span className="lib-recherche">Rechercher</span>
-          <kbd aria-hidden="true">/</kbd>
-        </Link>
+          <span aria-hidden="true"><Touche>/</Touche></span>
+        </button>
       )}
       {bascule && <BasculeMode />}
       <span id="assistant-bouton" className="emplacement-assistant" />

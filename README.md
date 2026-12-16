@@ -63,7 +63,7 @@ Tests without Docker: `npm ci` first (an existing `node_modules/` may be incompl
 
 ## Local startup
 
-To **view the screens**, use the command under “Without Authelia: stub mode” below (`npm ci && npm run build:wasm && npm run build && KANEVAS_STUB=1 npm start`; `npm run build` fails without `rust/pkg`; `build:wasm` needs Rust, see « Rust / WebAssembly » — the Docker block below has none, so it cannot build the screens). The block below only serves the API (`/healthz`). `npm run build` writes to the repository's `dist/`: after renumbering a migration, run `rm -rf dist` first.
+To **view the screens**, use the command under “Without Authelia: stub mode” below (`npm ci && npm run build:wasm && npm run build && KANEVAS_STUB=1 npm start`; `npm run build` and `npm run typecheck` fail without `rust/pkg`, or with a stale one (type errors in `frontend/src/wasm/coeur.ts`): rerun `npm run build:wasm`; `build:wasm` needs Rust, see « Rust / WebAssembly » — the Docker block below has none, so it cannot build the screens). The block below only serves the API (`/healthz`). `npm run build` writes to the repository's `dist/`: after renumbering a migration, run `rm -rf dist` first.
 
 ```bash
 # writes node_modules/ and ./data/ (database and session.key) into the mounted repository, as root; both are ignored by git.
