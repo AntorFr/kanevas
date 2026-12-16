@@ -3,6 +3,7 @@ import { astreDeLAdresse } from './swn/galaxie/adresse-astre';
 import type { ComponentType } from 'react';
 
 import { ErreurApi, lire } from '../api';
+import type { ModeOutil } from '../cadre/modes';
 import type { PropsOutil, PropsSection } from './types';
 
 /**
@@ -17,6 +18,8 @@ export interface OutilClient {
   nature?: 'documents' | 'surface' | ((p: Readonly<Record<string, string | undefined>>, q: URLSearchParams) => 'documents' | 'surface');
   /** The tool is reached from the menu line of that name (`cartes`), never from a line of its own. */
   ligne?: string;
+  /** The tool's modes (AD-surfaces-3): the frame's control switches between their addresses, keeping the view. */
+  modes?: ModeOutil[];
   /**
    * Asked together with the description, before `charger`: a refusal (404, 403) stops the page and the
    * tool's code is never requested. Only for tools whose address carries a target.

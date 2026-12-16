@@ -1,6 +1,6 @@
 import { PanelLeft } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { matchPath, Outlet, useLocation } from 'react-router-dom';
 
 import { refUniversDeLAdresse, universDeRef } from './adresse-univers';
 import { useConnexionPerdue } from './api';
@@ -11,10 +11,12 @@ import { Ariane } from './cadre/Ariane';
 import { BarreHaute } from './cadre/BarreHaute';
 import { BasculeMode } from './cadre/BasculeMode';
 import { CadreSurface } from './cadre/CadreSurface';
+import type { ModeOutil } from './cadre/modes';
 import { FournisseurRefus } from './cadre/refus';
 import { TELEPHONE, useMedia } from './cadre/media';
 import { FournisseurOuverture } from './cadre/OuvertureRapide';
 import { saisieEnCours, useRaccourciRecherche } from './cadre/raccourci';
+import { outilClient } from './outils/registre';
 import { declarationDe } from './registre';
 import { Bandeau } from './ui';
 import { BarreLecteur } from './ui/barre-lecteur';
@@ -112,10 +114,16 @@ function CadreDocuments({ refUnivers, role }: { refUnivers: number | string; rol
   );
 }
 
+/** The modes the client declares for the tool the address names (`/univers/:id/outils/:module/:outil/…`). */
+function modesDeLOutil(pathname: string): ModeOutil[] | undefined {
+  const m = matchPath({ path: '/univers/:id/outils/:module/:outil/*', end: false }, pathname);
+  return m?.params.module && m.params.outil ? outilClient(`${m.params.module}/${m.params.outil}`)?.modes : undefined;
+}
+
 /** The surface frame of a universe (AD-surfaces-2): the whole window, E-44 and the `/` key like the documents frame. */
-function CadreSurfaceUnivers({ outil }: { outil: string | undefined }) {
+function CadreSurfaceUnivers({ outil, modes, role }: { outil: string | undefined; modes: ModeOutil[] | undefined; role: 'mj' | 'joueur' | undefined }) {
   return (
-    <CadreSurface outil={outil}>
+    <CadreSurface outil={outil} modes={modes} role={role}>
       <Outlet />
     </CadreSurface>
   );
@@ -182,7 +190,7 @@ export function Cadre() {
           // One provider for both frames of a universe: E-44 and the `/` key survive the move of a refusal from the surface to the documents.
           <FournisseurOuverture>
             <Raccourci />
-            {surface ? <CadreSurfaceUnivers outil={declaration?.outil} /> : <CadreDocuments refUnivers={lu ? (lu.cle ?? lu.id) : ref!} role={lu?.role} />}
+            {surface ? <CadreSurfaceUnivers outil={declaration?.outil} modes={declaration?.modes ?? modesDeLOutil(pathname)} role={lu?.role} /> : <CadreDocuments refUnivers={lu ? (lu.cle ?? lu.id) : ref!} role={lu?.role} />}
           </FournisseurOuverture>
         ) : (
           <CadreHorsUnivers />

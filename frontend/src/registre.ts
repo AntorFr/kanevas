@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react';
 import { matchPath, matchRoutes } from 'react-router-dom';
 
+import type { ModeOutil } from './cadre/modes';
+
 /**
  * A screen of the application (AD-16). Each task adds one file `ecrans/<nom>.tsx` whose default
  * export is an `Ecran`; nothing else is edited — the router and the sidebar read this registry.
@@ -19,6 +21,8 @@ export interface Ecran {
   arbre?: boolean;
   /** The key of the menu line the screen belongs to (the line marked current), as a value or from the route's params. */
   outil?: string | ((p: ParamsRoute) => string | undefined);
+  /** The modes of the tool the screen is one of (AD-surfaces-3); the frame draws the control from the ones open to the reader. */
+  modes?: ModeOutil[];
 }
 
 /** The three frames a screen can be drawn in. */
@@ -32,6 +36,7 @@ export interface Declaration {
   nature: NatureCadre;
   arbre: boolean;
   outil: string | undefined;
+  modes: ModeOutil[] | undefined;
 }
 
 const modules = import.meta.glob<{ default: Ecran | Ecran[] }>('./ecrans/*.tsx', { eager: true });
@@ -61,5 +66,6 @@ export function declarationDe(emplacement: string | { pathname: string; search?:
     nature: (typeof nature === 'function' ? nature(params, requete) : nature) ?? 'documents',
     arbre: ecran.arbre === true,
     outil: typeof outil === 'function' ? outil(params) : outil,
+    modes: ecran.modes,
   };
 }

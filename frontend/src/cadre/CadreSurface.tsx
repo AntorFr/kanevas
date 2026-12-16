@@ -4,8 +4,9 @@ import { useConnexionPerdue } from '../api';
 import { useVue } from '../cadre-contexte';
 import { Bandeau } from '../ui';
 import { BarreCommandes } from './BarreCommandes';
+import type { ModeOutil } from './modes';
 import { PastilleCadre } from './PastilleCadre';
-import { ContexteSurface, useNoeuds, type CommandesDeclarees } from './surface';
+import { ContexteSurface, useNoeuds, type CommandesDeclarees, type LiaisonsMode } from './surface';
 import './surface.css';
 
 /**
@@ -13,7 +14,7 @@ import './surface.css';
  * the surface (the screen's component) and the foot slot. No `main.principal`, margin, breadcrumb or tree. It is its own stacking context
  * (CSS), under the menus, the veils and the toasts; the screen reaches the layers through `surface.tsx`.
  */
-export function CadreSurface({ outil, children }: { outil: string | undefined; children: ReactNode }) {
+export function CadreSurface({ outil, modes, role, children }: { outil: string | undefined; modes?: ModeOutil[]; role?: 'mj' | 'joueur'; children: ReactNode }) {
   const [noeuds, refs] = useNoeuds();
   const [commandes, setCommandes] = useState<CommandesDeclarees | null>(null);
   const pied = useRef<HTMLDivElement>(null);
@@ -21,7 +22,8 @@ export function CadreSurface({ outil, children }: { outil: string | undefined; c
   const perdue = useConnexionPerdue();
   const { mode, bascule } = useVue();
   const declarer = useCallback((c: CommandesDeclarees | null) => setCommandes(c), []);
-  const valeur = useMemo(() => ({ noeuds, declarer }), [noeuds, declarer]);
+  const liaisons = useRef<LiaisonsMode>({ vue: { current: null }, avant: { current: null } });
+  const valeur = useMemo(() => ({ noeuds, declarer, liaisons: liaisons.current }), [noeuds, declarer]);
 
   // The page does not scroll behind a surface.
   useEffect(() => {
@@ -43,7 +45,7 @@ export function CadreSurface({ outil, children }: { outil: string | undefined; c
     <ContexteSurface.Provider value={valeur}>
       <div className="cadre-surface" ref={racine}>
         <PastilleCadre outil={outil} />
-        <BarreCommandes commandes={commandes} refModes={refs.modes} refOutil={refs.outil} />
+        <BarreCommandes commandes={commandes} modes={modes} role={role} refModes={refs.modes} refOutil={refs.outil} />
         <div className="panneaux-surface" ref={refs.panneaux} />
         <div className="bandeaux-surface" ref={refs.bandeaux}>
           {perdue && (

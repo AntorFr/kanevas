@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { createPortal } from 'react-dom';
 
 import { Bouton, Menu, type EntreeMenu } from '../ui';
+import type { RectVue } from './etat-de-vue';
 
 /**
  * What a screen puts in the surface frame (AD-surfaces-2): the tool's commands, its panels and its banners. The frame's nodes
@@ -38,6 +39,13 @@ export interface CommandesDeclarees {
 export interface ContexteSurface {
   noeuds: NoeudsSurface;
   declarer: (commandes: CommandesDeclarees | null) => void;
+  /** What the screen lent the frame for a change of mode: how to read its view, what to wait for first (`useVueSurface`, `useAvantBascule`). */
+  liaisons?: LiaisonsMode;
+}
+
+export interface LiaisonsMode {
+  vue: { current: (() => RectVue | null) | null };
+  avant: { current: (() => unknown) | null };
 }
 
 export const ContexteSurface = createContext<ContexteSurface | null>(null);
@@ -45,6 +53,42 @@ export const ContexteSurface = createContext<ContexteSurface | null>(null);
 /** The frame's nodes, or null outside a surface frame. */
 export function useSurface(): ContexteSurface | null {
   return useContext(ContexteSurface);
+}
+
+/**
+ * The screen tells the frame how to read its view (a rectangle of cells) at the moment of a change of mode. The latest function is
+ * kept, never a copy of the view: the frame asks when it needs it.
+ */
+export function useVueSurface(lire: () => RectVue | null): void {
+  const liaison = useSurface()?.liaisons?.vue;
+  const dernier = useRef(lire);
+  dernier.current = lire;
+  useEffect(() => {
+    if (!liaison) return;
+    const f = () => dernier.current();
+    liaison.current = f;
+    return () => {
+      if (liaison.current === f) liaison.current = null;
+    };
+  }, [liaison]);
+}
+
+/**
+ * The screen asks to be waited for before a change of mode (a save under way): the frame keeps the control on the requested mode, busy,
+ * and navigates once the promise is kept; a rejection leaves the screen where it is.
+ */
+export function useAvantBascule(avant: () => unknown): void {
+  const liaison = useSurface()?.liaisons?.avant;
+  const dernier = useRef(avant);
+  dernier.current = avant;
+  useEffect(() => {
+    if (!liaison) return;
+    const f = () => dernier.current();
+    liaison.current = f;
+    return () => {
+      if (liaison.current === f) liaison.current = null;
+    };
+  }, [liaison]);
 }
 
 const estCommande = (x: unknown): x is CommandeSurface => typeof x === 'object' && x !== null && 'libelle' in x && 'onChoisir' in x;
