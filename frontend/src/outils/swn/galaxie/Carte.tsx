@@ -39,6 +39,8 @@ interface Donnees {
 }
 const vide = (): Donnees => ({ blocs: new Map(), systemes: new Map(), routes: new Map(), zones: new Map(), occupes: new Set() });
 const cleBloc = (bx: number, by: number) => `${bx},${by}`;
+/** A press on a control of the map (full screen, a toggle, the search): not a move of the view, the opening frame still follows the window. */
+const surCommande = (t: EventTarget | null) => t instanceof Element && t.closest('button, input, select, textarea, label, a, [role="radio"]') !== null;
 
 interface Vue { vx: number; vy: number; s: number }
 
@@ -67,6 +69,8 @@ export interface PropsCarte {
   noms?: boolean;
   /** « Routes » (AD-modes-2): off, no route is drawn (the path of a journey stays). */
   routes?: boolean;
+  /** Rings of grid drawn around the known hexagons (the reference's « Halo : − 3 + »), 0 to 20. */
+  halo?: number;
   /** The controls of the mode, top left (AD-modes-2); the lost-connection line of full screen goes above them. */
   commandes?: ReactNode;
   /** The GM's gesture in progress: the next tap goes to `onToucher` instead of selecting. */
@@ -89,7 +93,7 @@ export interface PropsCarte {
 export interface ObjetsCarte { systemes: Map<string, SystemeCarte>; routes: Map<number, RouteCarte>; zones: Map<number, ZoneCarte> }
 
 /** The hexagonal SVG: pan, zoom, pinch, and only the blocks it shows (AD-132, AD-133). */
-export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, extremites, barreVoyage, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', noms: avecNoms = true, routes: avecRoutes = true, commandes, geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap, vueInitiale = null, vueCourante }: PropsCarte) {
+export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, extremites, barreVoyage, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', noms: avecNoms = true, routes: avecRoutes = true, halo = HALO, commandes, geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap, vueInitiale = null, vueCourante }: PropsCarte) {
   const perdue = useConnexionPerdue();
   const plein = usePleinEcran();
   const [hauteur, setHauteur] = useState<number | undefined>(undefined);
@@ -513,11 +517,11 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const cleChoisie = selection?.k === 'zone' ? selection.cle : null;
   const cleesAffichees = new Set(zonesAffichees(zonesLues, choixZones, cleChoisie));
   const affichees = zonesLues.filter((z) => cleesAffichees.has(cleDeZone(z)));
-  // The hexagons drawn: those of the zones shown and of the systems, and `HALO` rings around them.
+  // The hexagons drawn: those of the zones shown and of the systems, and `halo` rings around them.
   const signatureConnues = `${affichees.map((z) => z.id).join(',')}/${systemes.map((x) => `${x.q},${x.r}`).join('|')}`;
   const hexagones = useMemo(
-    () => cellules([...affichees.flatMap((z) => [...(casesZones.get(z.id) ?? [])]), ...systemes.map((x) => `${x.q},${x.r}`)], HALO),
-    [signatureConnues, casesZones], // eslint-disable-line react-hooks/exhaustive-deps
+    () => cellules([...affichees.flatMap((z) => [...(casesZones.get(z.id) ?? [])]), ...systemes.map((x) => `${x.q},${x.r}`)], Math.max(0, Math.min(20, halo))),
+    [signatureConnues, casesZones, halo], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const systemeChoisi = selection?.k === 'systeme' ? selection.cle : null;
   const scene: SceneGalaxie = {
@@ -530,7 +534,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     })) : [],
     selection: selection !== null && selection.k !== 'zone',
     generes: etoiles.map(([q, r, t, lettre]) => ({ q, r, t: tailleDessin(t), c: couleursEtoile(lettre) })),
-    systemes: systemes.map((x) => ({ q: x.q, r: x.r, t: tailleDessin(x.taille), c: couleursEtoile(x.classe ?? tirees.get(`${x.cle}|${x.taille}`), x.couleur) })),
+    systemes: systemes.map((x) => ({ q: x.q, r: x.r, t: tailleDessin(x.taille), c: couleursEtoile(x.classe ?? tirees.get(`${x.cle}|${x.taille}`), x.couleur), fantome: x.disparue === true })),
   };
   const formeDe = (z: ZoneCarte): FormeZone => z.plages
     ? { plages: z.plages, plan: { x0: decal.x, y0: decal.y, rayon: vue.s } }
@@ -538,8 +542,9 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const corpsNoms: CorpsEtiquette[] = [];
   const nomsZones = new Map<string, { x: number; y: number; texte: string }>();
   {
-    const ancres = affichees.flatMap((z) => { const a = ancreDeZone(formeDe(z)); return a ? [{ z, a }] : []; });
-    for (const { z, a } of ancres) corpsNoms.push({ cle: `z:${z.id}`, genre: 'zone', nom: `${z.nom}${z.secret ? ' · Secret' : ''}`, x: a.x, y: a.y, rayon: 0 });
+    // As the reference: only the territories carry a name, the zones shown at the opening (its AST and pirates) never do.
+    const ancres = affichees.filter((z) => z.affichage_defaut === false).flatMap((z) => { const a = ancreDeZone(formeDe(z)); return a ? [{ z, a }] : []; });
+    for (const { z, a } of ancres) corpsNoms.push({ cle: `z:${z.id}`, genre: 'zone', nom: z.nom, x: a.x, y: a.y, rayon: 0 });
     for (const x of systemes) { const p = px(x.q, x.r); corpsNoms.push({ cle: `s:${x.cle}`, genre: 'etoile', nom: '', x: p.x, y: p.y, rayon: rayon(x.taille) + 3 }); }
     const placees = placerEtiquettes(corpsNoms, { largeur: taille.w, hauteur: taille.h }, (t) => ({ largeur: [...t].length * 7, hauteur: 14 }));
     for (const { z } of ancres) {
@@ -559,7 +564,8 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
       onKeyDown={(e) => {
         if (e.key === 'Escape' && surEchap && !document.querySelector('[role="dialog"], [role="alertdialog"]') && surEchap()) e.preventDefault();
       }}
-      onPointerDownCapture={() => { cadrageAuto.current = false; gesteLecteur.current = true; }} onKeyDownCapture={() => { cadrageAuto.current = false; gesteLecteur.current = true; }}>
+      onPointerDownCapture={(e) => { if (!surCommande(e.target)) { cadrageAuto.current = false; gesteLecteur.current = true; } }}
+      onKeyDownCapture={(e) => { if (!surCommande(e.target)) { cadrageAuto.current = false; gesteLecteur.current = true; } }}>
       {pret && <CielGalaxie cle={`galaxie-${galaxie.id}`} ciel={ciel} scene={scene} vx={vue.vx} vy={vue.vy} s={vue.s} w={taille.w} h={taille.h} />}
       <svg
         ref={svg}
@@ -646,7 +652,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
           return (
             <g
               key={s.cle}
-              className={`gx-systeme${choisi ? ' choisi' : ''}${s.secret ? ' secret' : ''}`}
+              className={`gx-systeme${choisi ? ' choisi' : ''}${s.secret ? ' secret' : ''}${s.disparue ? ' disparue' : ''}`}
               role="button"
               tabIndex={0}
               aria-label={s.nom}

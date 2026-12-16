@@ -50,7 +50,7 @@
   /* The night map (the galaxy and a system map, `carte-allure`): the reference map's palette, the same in both themes
      (declared here only, the light block keeps it). The map's own block below overrides the semantic tokens with it. */
   --nuit-fond: #04050c; --nuit-boite: rgba(12,15,28,.8); --nuit-bulle: rgba(12,15,28,.95);
-  --nuit-nom: #f2efe2; --nuit-zone: #e7c9f0; --nuit-zone-systeme: #f0e6ff; --nuit-blanc: #fff; --nuit-ombre: #000;
+  --nuit-nom: #f2efe2; --nuit-fantome: #cdbff0; --nuit-zone: #e7c9f0; --nuit-zone-systeme: #f0e6ff; --nuit-blanc: #fff; --nuit-ombre: #000;
   --nuit-heure: rgba(200,195,230,.75); --nuit-heure-trait: rgba(180,170,220,.5);
   --nuit-transition: rgba(170,140,255,.45); --nuit-transition-texte: rgba(200,180,255,.85); --nuit-survol: rgba(255,255,255,.10); --nuit-orbite: rgba(150,170,210,.22);
 

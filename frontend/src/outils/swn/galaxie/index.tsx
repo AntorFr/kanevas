@@ -16,9 +16,13 @@ import { PanneauSystemeVue, Recherche, Trajet, type EtatPanneau } from './Pannea
 import { CONFLIT, couleurServeur } from './ecriture';
 import { OutilsConsulter, PileCommandes } from './CommandesModes';
 import { useMode } from './useMode';
+import { HALO } from './ciel-galaxie';
 import type { Geste, PanneauSysteme, Reference, Resultat, Selection, SystemeCarte, Touche, VueGalaxie, VueTrajet } from './types';
 import { ecrireVueRetour, effacerVueRetour, lireVueRetour, stockageSession } from './vue-retour';
 import './galaxie.css';
+
+/** The browser's memory of the grid's halo (0 to 20). */
+const CLE_HALO = 'kanevas.carte.halo';
 
 type Formulaire =
   | { k: 'systeme'; mode: 'nouveau' | 'promouvoir' | 'modifier'; q: number; r: number; brouillon: BrouillonSysteme; cle?: string; version?: number; nbRoutes: number; n: number }
@@ -73,6 +77,9 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
   // The mode and the display choices (AD-modes-1): the address `?mode=`, remembered by the browser. « Routes » is view state, never remembered.
   const modeCarte = useMode(galaxie.niveau === 'mj' ? 'mj' : 'joueur', suffixe !== '');
   const [routes, setRoutes] = useState(true);
+  // The grid's halo, remembered by the browser apart from the other choices (as the reference's `store.set('halo')`).
+  const [halo, setHaloEtat] = useState(() => { try { const v = Number(localStorage.getItem(CLE_HALO)); return Number.isInteger(v) && v >= 0 && v <= 20 && localStorage.getItem(CLE_HALO) !== null ? v : HALO; } catch { return HALO; } });
+  const setHalo = (v: number) => { setHaloEtat(v); try { localStorage.setItem(CLE_HALO, String(v)); } catch { /* private mode: the choice stays for the page */ } };
   // The view left when a system was entered (read once here, erased by the first effect; AD-apercus-1), else the system left
   // as the system screen names it, which the galaxy then selects and centres.
   const { state: etatAdresse } = useLocation();
@@ -393,7 +400,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
           onEntrer={(q, r) => { memoriser(q, r); navigate(`/univers/${universId}/outils/swn/galaxie/${galaxie.id}/interieur/${q}/${r}`); }}
           vueInitiale={retour} vueCourante={vueCourante}
           chemin={voyage ? chemin : []} centrer={centrer} onIntrouvable={surIntrouvable} onVide={setVide}
-          rev={rev} zones={modeCarte.zones} noms={modeCarte.noms} routes={routes}
+          rev={rev} zones={modeCarte.zones} noms={modeCarte.noms} routes={routes} halo={halo}
           commandes={(
             <PileCommandes modes={modeCarte.modes} mode={modeCarte.mode} onMode={modeCarte.choisirMode}
               edition={ecrit ? (etroit ? (
@@ -412,6 +419,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
                   recherche={<Recherche base={base} suffixe={suffixe} onChoisir={(r) => { setCentrer({ q: r.q, r: r.r, n: Date.now() }); choisir({ k: 'systeme', cle: r.cle }); }} />}
                   noms={{ valeur: modeCarte.noms, onChange: (v) => modeCarte.choisir({ noms: v }) }}
                   routes={{ valeur: routes, onChange: setRoutes }}
+                  halo={{ valeur: halo, onChange: setHalo }}
                   zones={{ valeur: modeCarte.zones, onChange: (z) => modeCarte.choisir({ zones: z }), desactive: objets.zones.size === 0 }} />
               )} />
           )} geste={ecrit ? geste : null} onToucher={toucher} onObjets={setObjets}

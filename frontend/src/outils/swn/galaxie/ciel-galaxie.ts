@@ -201,7 +201,9 @@ export function cellules(connues: Iterable<string>, halo: number): Cellule[] {
 
 export interface ZoneDessin { couleur: string; cases: ReadonlySet<string> }
 export interface RouteDessin { a: readonly [number, number]; b: readonly [number, number]; famille: FamilleRoute; on: boolean }
-export interface EtoileDessin { q: number; r: number; t: number; c: readonly [string, string] }
+export interface EtoileDessin { q: number; r: number; t: number; c: readonly [string, string];
+  /** A vanished star: the reference's ghost (dashed ring, dead glow), whatever its size and colour. */
+  fantome?: boolean }
 export interface SceneGalaxie {
   cellules: readonly Cellule[];
   zones: readonly ZoneDessin[];
@@ -268,11 +270,22 @@ export function dessinerGalaxie(cx: CanvasRenderingContext2D, ciel: Ciel, sc: Sc
   for (const s of sc.systemes) {
     const [x, y] = versMonde(s.q, s.r);
     if (hors(x, y)) continue;
+    if (s.fantome) { fantome(cx, x, y, k); continue; }
     const r = rayonSysteme(s.t, k), g = cx.createRadialGradient(x, y, 0, x, y, r * 3.2);
     g.addColorStop(0, `rgba(${s.c[0]},1)`); g.addColorStop(0.3, `rgba(${s.c[1]},.6)`); g.addColorStop(1, `rgba(${s.c[1]},0)`);
     cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r * 3.2, 0, 7); cx.fill();
   }
   cx.restore();
+}
+
+/** The reference's vanished star (Arkhan): a dead violet glow and a dashed ring, at the size of a small star. */
+function fantome(cx: CanvasRenderingContext2D, x: number, y: number, k: number) {
+  const r = Math.max(9, 3.4 / k) * Math.min(1, 0.6 + k * 1.6), lw = 1 / k;
+  const g = cx.createRadialGradient(x, y, 0, x, y, r * 3);
+  g.addColorStop(0, 'rgba(120,100,170,.22)'); g.addColorStop(1, 'rgba(120,100,170,0)');
+  cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r * 3, 0, 7); cx.fill();
+  cx.save(); cx.setLineDash([4 * lw * 1.6, 3 * lw * 1.6]); cx.strokeStyle = 'rgba(190,170,235,.85)'; cx.lineWidth = 1.6 * lw;
+  cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke(); cx.restore();
 }
 
 /** A zone's outline: the edges of its hexagons whose neighbour is outside it (neighbour DIRS[i] touches the edge from vertex (6-i)%6). */

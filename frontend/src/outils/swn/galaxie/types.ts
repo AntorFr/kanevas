@@ -3,7 +3,9 @@ export interface VueGalaxie {
   id: number; titre: string; visible?: boolean; version: number; niveau: 'mj' | 'joueur'; porteeSaut: number;
   reference: Reference | null;
 }
-export interface SystemeCarte { id: number; cle: string; nom: string; q: number; r: number; taille: number; couleur: string | null; classe?: string; secret?: boolean; version?: number }
+export interface SystemeCarte { id: number; cle: string; nom: string; q: number; r: number; taille: number; couleur: string | null; classe?: string; secret?: boolean; version?: number;
+  /** The main star has vanished (B-122): drawn as the reference's ghost, a dashed ring and a dead glow. */
+  disparue?: boolean }
 export interface RouteCarte {
   id: number; depuis: { cle: string; q: number; r: number }; vers: { cle: string; q: number; r: number };
   longueur: number; publique?: boolean; version?: number; type_lien?: string;

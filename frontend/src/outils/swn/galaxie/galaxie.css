@@ -20,7 +20,9 @@
 .gx-zone text.cible { pointer-events: auto; cursor: pointer; }
 .gx-systeme { cursor: pointer; outline: none; }
 /* Names right of the star, light on a soft dark shadow; their size is set by the zoom. */
-.gx-systeme text { fill: var(--nuit-nom); pointer-events: none; filter: drop-shadow(0 0 2px var(--nuit-ombre)); }
+.gx-systeme text { fill: var(--nuit-nom); filter: drop-shadow(0 0 2px var(--nuit-ombre)); }
+/* The reference's vanished star: its name in italics, pale violet. */
+.gx-systeme.disparue text { fill: var(--nuit-fantome); font-style: italic; }
 .gx-zone-touche { fill: transparent; }
 /* The star is drawn on the canvas: its SVG disc is the target and the keyboard's focus ring. */
 .gx-point { fill: transparent; stroke: none; }
@@ -316,6 +318,11 @@ body.asst-present .cc-trajet { margin-bottom: calc(var(--e-5) + 48px + var(--e-3
 :is(.gx-carte, .cs-carte) .cc-groupe { gap: 8px; }
 :is(.gx-carte, .cs-carte) :is(.cc-modes, .cc-outils > :not(.puce-filtre)) { background: var(--nuit-boite); border: 1px solid var(--bord); border-radius: 10px; padding: 6px 10px; backdrop-filter: blur(6px); box-shadow: none; min-height: 0; }
 :is(.gx-carte, .cs-carte) .cc-outils .gx-zones { display: inline-flex; gap: 6px; }
+/* « Halo : − 3 + », as the reference's bar: two small night buttons around the count. */
+.gx-carte .cc-outils .gx-halo-reglage { display: inline-flex; align-items: center; gap: 6px; color: var(--texte-2); }
+.gx-carte .gx-halo-reglage button { min-width: 22px; height: 22px; padding: 0; border: 1px solid var(--bord); border-radius: 6px; background: var(--surface-2); color: var(--texte); font: inherit; line-height: 1; cursor: pointer; }
+.gx-carte .gx-halo-reglage button:disabled { opacity: .4; cursor: default; }
+.gx-carte .gx-halo-reglage b { min-width: 1.2em; text-align: center; color: var(--texte); }
 :is(.gx-carte, .cs-carte) .cc-groupe .segments, :is(.gx-carte, .cs-carte) .cc-groupe .segments.flottante { background: none; border: 0; box-shadow: none; padding: 0; gap: 6px; }
 :is(.gx-carte, .cs-carte) .commandes-carte :is(.segments [role="radio"], .bouton:not(.mj), .bouton-icone, .puce-filtre) {
   min-height: 0; height: auto; padding: 3px 10px; background: var(--surface-2); color: var(--texte); border: 1px solid var(--bord); border-radius: 6px; font: inherit; box-shadow: none;

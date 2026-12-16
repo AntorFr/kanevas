@@ -34,8 +34,10 @@ export function InterrupteurModes({ modes, mode, onChoisir }: { modes: readonly 
 }
 
 /** The tools of the Consult mode, for a map: only the controls passed in are drawn. */
-export function OutilsConsulter({ recherche, noms, orbites, heures, routes, zones }: {
+export function OutilsConsulter({ recherche, noms, orbites, heures, routes, zones, halo }: {
   recherche?: ReactNode;
+  /** The galaxy's rings of grid around the known space, as the reference's « Halo : − 3 + » (0 to 20). */
+  halo?: { valeur: number; onChange: (v: number) => void };
   noms: { valeur: boolean; onChange: (v: boolean) => void };
   orbites?: { valeur: boolean; onChange: (v: boolean) => void };
   heures?: { valeur: boolean; onChange: (v: boolean) => void };
@@ -44,6 +46,14 @@ export function OutilsConsulter({ recherche, noms, orbites, heures, routes, zone
 }) {
   return (
     <GroupeCommandes nom="Outils de la carte" className="cc-outils">
+      {halo && (
+        <div className="gx-halo-reglage" role="group" aria-label="Halo de la grille">
+          <span aria-hidden="true">Halo</span>
+          <button type="button" aria-label="Halo plus petit" disabled={halo.valeur <= 0} onClick={() => halo.onChange(Math.max(0, halo.valeur - 1))}>−</button>
+          <b aria-live="polite">{halo.valeur}</b>
+          <button type="button" aria-label="Halo plus grand" disabled={halo.valeur >= 20} onClick={() => halo.onChange(Math.min(20, halo.valeur + 1))}>+</button>
+        </div>
+      )}
       {recherche}
       <Case etiquette="Noms" checked={noms.valeur} onChange={(e) => noms.onChange(e.target.checked)} />
       {orbites && <Case etiquette="Orbites" checked={orbites.valeur} onChange={(e) => orbites.onChange(e.target.checked)} />}
