@@ -205,7 +205,7 @@ CREATE TABLE swn_catalogue_especes (
 CREATE UNIQUE INDEX swn_catalogue_especes_systeme ON swn_catalogue_especes(systeme_id, cle) WHERE proprietaire = 'systeme';
 CREATE UNIQUE INDEX swn_catalogue_especes_univers ON swn_catalogue_especes(univers_id, cle) WHERE proprietaire = 'univers';
 
-CREATE TABLE swn_catalogue_personnages_retraits (
+CREATE TABLE swn_personnages_retraits (
   univers_id INTEGER NOT NULL REFERENCES univers(id) ON DELETE CASCADE,
   nature TEXT NOT NULL CHECK (nature IN ('competences', 'origines', 'classes', 'talents', 'disciplines', 'techniques', 'equipement', 'especes')),
   cle TEXT NOT NULL,
