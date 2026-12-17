@@ -172,71 +172,25 @@ fn noir() -> Vec<&'static str> {
 }
 
 #[test]
-fn version_du_rendu_vaut_3() {
-    assert_eq!(VERSION_RENDU, 3);
-    assert_eq!(catalogue_defaut()["version"], 3);
+fn version_du_rendu_vaut_4() {
+    assert_eq!(VERSION_RENDU, 4);
+    assert_eq!(catalogue_defaut()["version"], 4);
 }
 
 /// Panne : `crateres_nombre` n'est plus lu (400 et 20 donnent la même densité) ou lu à l'envers.
 #[test]
 fn crateres_nombre_plus_de_crateres_comptes_a_400_qu_a_20() {
-    fn compte(n: u32) -> usize {
-        let c = 256usize;
-        let o = image("rocheux", json!({ "crateres_nombre": n }), c as u32);
-        let l: Vec<f64> = o.chunks(4).map(|p| if p[3] == 255 { lum(p) } else { -1.0 }).collect();
-        let r = 6i32;
-        let mut sombre = vec![false; c * c];
-        for y in 0..c as i32 {
-            for x in 0..c as i32 {
-                let i = y as usize * c + x as usize;
-                if l[i] < 0.0 {
-                    continue;
-                }
-                let (mut s, mut k) = (0.0, 0.0);
-                for dy in -r..=r {
-                    for dx in -r..=r {
-                        let (xx, yy) = (x + dx, y + dy);
-                        if xx < 0 || yy < 0 || xx >= c as i32 || yy >= c as i32 {
-                            continue;
-                        }
-                        let v = l[yy as usize * c + xx as usize];
-                        if v >= 0.0 {
-                            s += v;
-                            k += 1.0;
-                        }
-                    }
-                }
-                sombre[i] = l[i] < s / k * 0.85;
-            }
-        }
-        // connected dark spots = craters seen
-        let mut vu = vec![false; c * c];
-        let mut n_taches = 0;
-        for i in 0..c * c {
-            if sombre[i] && !vu[i] {
-                n_taches += 1;
-                vu[i] = true;
-                let mut pile = vec![i];
-                while let Some(j) = pile.pop() {
-                    let (x, y) = ((j % c) as i32, (j / c) as i32);
-                    for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-                        let (xx, yy) = (x + dx, y + dy);
-                        if xx < 0 || yy < 0 || xx >= c as i32 || yy >= c as i32 {
-                            continue;
-                        }
-                        let k = yy as usize * c + xx as usize;
-                        if sombre[k] && !vu[k] {
-                            vu[k] = true;
-                            pile.push(k);
-                        }
-                    }
-                }
-            }
-        }
-        n_taches
+    // Version 4 (carte-allure): the rock has the reference's fine grain, and 400 craters overlap into one pitted ground,
+    // so craters are not counted as separate spots any more: what they shade is the ground darker than the same body
+    // without craters (the shadowed side of each bowl).
+    fn ombre(n: u32) -> usize {
+        let o = image("rocheux", json!({ "crateres_nombre": n }), 256);
+        let nu = image("rocheux", json!({ "crateres_nombre": 0 }), 256);
+        o.chunks(4).zip(nu.chunks(4)).filter(|(p, q)| p[3] == 255 && lum(p) < lum(q) - 12.0).count()
     }
-    let (peu, beaucoup) = (compte(20), compte(400));
-    assert!(beaucoup > 2 * peu, "20 -> {peu} spots, 400 -> {beaucoup}");
+    let (peu, beaucoup) = (ombre(20), ombre(400));
+    assert!(peu > 0, "20 craters shade nothing");
+    assert!(beaucoup > 2 * peu, "shaded ground: 20 -> {peu}, 400 -> {beaucoup}");
 }
 
 #[test]
@@ -329,10 +283,10 @@ fn part_voile(n: f64) -> (f64, f64) {
 }
 
 /// Panne : la courbe des nuages revient à l'ancienne (57 % à 1) ou `nuages` 0 laisse un voile.
+/// (Version 4, carte-allure : la face de nuit est sombre comme dans la référence ; le voile se mesure où le sol est éclairé.)
 #[test]
-fn nuages_a_1_le_voile_couvre_au_moins_90_pour_cent_du_disque_et_a_0_aucun() {
-    let (disque, clair) = part_voile(1.0);
-    assert!(disque >= 0.90, "veil over the disc {disque}");
+fn nuages_a_1_le_voile_couvre_au_moins_90_pour_cent_du_disque_eclaire_et_a_0_aucun() {
+    let (_, clair) = part_voile(1.0);
     assert!(clair >= 0.90, "veil over the lit disc {clair}");
     let (_, aucun) = part_voile(0.0);
     assert!(aucun < 0.10, "lit cloud-coloured pixels at 0: {aucun}");

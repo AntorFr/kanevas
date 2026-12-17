@@ -1,541 +1,179 @@
-//! Bodies drawn as a lit sphere: tellurique, verrouillée, glace, rocheux, lave, gazeuse (the families of `astres.py`).
-//! Lighting with terminator and rim light, atmosphere glow, relief by the slope toward the light, and the
-//! shadow of a ring are parameters of the aspect (AD-149).
+//! Bodies drawn as a lit sphere — tellurique, verrouillée, glace, rocheux, lave, gazeuse — after the reference's
+//! photographic engine (astres.py: `Disque`, `eclairer`, `halo`, `crateres`, `anneaux_calque`, the six `surf_*` and
+//! `vignette`), on its gradient noise and in its (sRGB) space.
+//!
+//! The surface is a function of the point of the sphere in the body's frame (`Peintre::materiau`): what it is made of
+//! there, before any light. A projector lights it: here the disc seen from the front (`rendre`), with the relief taken
+//! from the slope of the height on the picture as the reference does; the same function can paint the faces of a cube
+//! for a view that turns round the body. Several lights may shine on a body (`Lumiere`); the day and night of a locked
+//! world and its air follow the first.
+//!
+//! Every key of the aspect keeps its meaning (AD-aspects-reliefs-1, AD-nuit-1): its neutral value draws the bytes of
+//! the body without it, and the keys of `NOUVELLES` draw nothing from the seed.
 use super::catalogue::Kind;
 use super::utile::*;
 use super::Ctx;
+use serde_json::Value;
 
-struct Surf {
-    alb: V3,
-    /// Light the surface gives by itself (lava), seen on the night side too.
-    emis: V3,
-    /// Specular strength (ice, sea).
-    spec: f32,
-    /// 0 = lit by the terminator normally, 1 = the surface holds no night (clouds are lit, not dark).
-    nuit: V3,
-    /// Cover of the cloud layer under the pixel, in [0, 1] (the lightning flashes only in it).
-    nuage: f32,
+type M3 = [[f32; 3]; 3];
+
+fn rx(a: f32) -> M3 {
+    let (s, c) = a.sin_cos();
+    [[1.0, 0.0, 0.0], [0.0, c, -s], [0.0, s, c]]
+}
+fn ry(a: f32) -> M3 {
+    let (s, c) = a.sin_cos();
+    [[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]]
+}
+fn rz(a: f32) -> M3 {
+    let (s, c) = a.sin_cos();
+    [[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]]
+}
+fn mm(a: &M3, b: &M3) -> M3 {
+    core::array::from_fn(|i| core::array::from_fn(|j| a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j]))
+}
+/// `v @ R` of the reference: a vector of the view in the body's frame.
+fn vers_corps(r: &M3, v: V3) -> V3 {
+    core::array::from_fn(|j| v[0] * r[0][j] + v[1] * r[1][j] + v[2] * r[2][j])
+}
+fn colonne(r: &M3, j: usize) -> V3 {
+    [r[0][j], r[1][j], r[2][j]]
+}
+fn longueur(v: V3) -> f32 {
+    scal(v, v).sqrt()
 }
 
-/// The arid tone of a dry land (`terre_seche`), a pale ochre.
-const ARIDE: &str = "#c9a272";
-/// The lightning of a storm: a warm white.
-const ECLAIR: V3 = [1.0, 0.95, 0.8];
+/// A light on the body: its direction toward the light in the view's frame (x right, y up, z toward the viewer), and its
+/// colour times its strength, in the reference's space.
+#[derive(Clone, Copy)]
+pub struct Lumiere {
+    pub dir: V3,
+    pub couleur: V3,
+}
 
+/// What the surface is at one point of the sphere, before it is lit.
+#[derive(Clone, Copy, Default)]
+struct Mat {
+    /// Colour of the ground.
+    sol: V3,
+    /// Height of the ground, for the slope of the relief.
+    relief: f32,
+    /// Strength of the light's reflection on the ground (sea, ice).
+    spec: f32,
+    /// Cloud cover over the ground, its opacity included.
+    nuage: f32,
+    /// Light the surface gives by itself, day and night (lava).
+    emission: V3,
+    /// Light of the night side (cities, glow, lightning), weighted by how dark the point is.
+    nuit: V3,
+}
+
+/// A crater of the reference (astres.py `crateres`): its centre on the sphere, its radius (radians), its wear, and the
+/// cosine past which a point is out of its reach.
+#[derive(Clone)]
+struct Cratere {
+    c: V3,
+    r: f32,
+    usure: f32,
+    portee: f32,
+}
+
+fn crateres(graine: u32, nombre: usize, rmin: f32, rmax: f32) -> Vec<Cratere> {
+    let mut f = Flux(hache(graine ^ 0xc7a7_e5e5));
+    let mut v: Vec<Cratere> = (0..nombre.min(2000))
+        .map(|_| {
+            let c = norme([normale(&mut f), normale(&mut f), normale(&mut f)]);
+            let r = rmin * (rmax / rmin).powf(f.suivant().powf(2.2));
+            let usure = f.entre(0.35, 1.0);
+            Cratere { c, r, usure, portee: (r * 1.8).min(core::f32::consts::PI).cos() }
+        })
+        .collect();
+    v.sort_by(|a, b| b.r.total_cmp(&a.r));
+    v
+}
+
+/// The height the craters give a point: a bowl and a rim each, summed (negative in the bowls).
+fn creux(liste: &[Cratere], b: V3) -> f32 {
+    creux_et_fond(liste, b).0
+}
+
+/// The craters' height at a point, and how deep in a bowl it lies (0 outside, up to the bowl's wear at its centre).
+fn creux_et_fond(liste: &[Cratere], b: V3) -> (f32, f32) {
+    let (mut h, mut fond) = (0.0f32, 0.0f32);
+    for k in liste {
+        let d = scal(b, k.c);
+        if d <= k.portee {
+            continue;
+        }
+        let a = borne(d, -1.0, 1.0).acos() / k.r;
+        let creuse = if a < 1.0 { (1.0 - a * a).max(0.0).powf(0.8) } else { 0.0 };
+        let bord = (-((a - 1.0) / 0.3).powi(2)).exp() * 0.22;
+        h += (bord - creuse * 0.7) * k.r * k.usure;
+        fond = fond.max(creuse * k.usure);
+    }
+    (h, fond)
+}
+
+/// A draw of the reference's `Reglages`: one per setting the body does not fix, from its seed and the setting's name.
+fn tirage(graine: u32, cle: &str, a: f32, b: f32) -> f32 {
+    a + (b - a) * alea(hache(graine ^ crate::generation::hash32(cle)))
+}
+
+/// Piecewise linear lookup in `(x, y)` points of increasing `x`, held at both ends.
+fn interp(x: f32, t: &[(f32, f32)]) -> f32 {
+    if x <= t[0].0 {
+        return t[0].1;
+    }
+    for w in t.windows(2) {
+        if x <= w[1].0 {
+            return lerp(w[0].1, w[1].1, (x - w[0].0) / (w[1].0 - w[0].0));
+        }
+    }
+    t[t.len() - 1].1
+}
+
+/// Kanevas's `mer` (the share of the disc under the sea) to the reference's sea level: the table the atlas measured on
+/// both engines (`TABLE_MER`), read backwards; 0 is no sea at all.
+const MER: [(f32, f32); 12] = [
+    (0.0, 0.0),
+    (0.13, 0.3),
+    (0.21, 0.35),
+    (0.34, 0.4),
+    (0.42, 0.45),
+    (0.51, 0.5),
+    (0.63, 0.55),
+    (0.72, 0.6),
+    (0.83, 0.65),
+    (0.91, 0.7),
+    (0.99, 0.75),
+    (1.0, 0.8),
+];
+/// Kanevas's `nuages` to the reference's cover (`TABLE_NUAGES` read backwards); at 1 the veil hides the ground.
+const NUAGES: [(f32, f32); 8] = [(0.0, 0.3), (0.02, 0.4), (0.08, 0.45), (0.28, 0.5), (0.51, 0.55), (0.69, 0.6), (0.89, 0.65), (1.0, 0.85)];
+/// The dry land of the reference (`terre_aride`), from the shore to the summits.
+const ARIDE: [(f32, &str); 4] = [(0.0, "#d8b98a"), (0.3, "#c08a52"), (0.6, "#9b5e36"), (1.0, "#6e4a3a")];
+/// The rings of the reference (`anneaux`), from the inner edge out.
+const ANNEAUX: [(f32, &str); 5] = [(0.0, "#8d7d66"), (0.3, "#cbb999"), (0.55, "#e6d8bd"), (0.75, "#b8a689"), (1.0, "#7e705c")];
+/// The lava of the reference (`lave`).
+const LAVE: [(f32, &str); 5] = [(0.0, "#2a0a04"), (0.3, "#8a1d06"), (0.6, "#e2560f"), (0.85, "#ffb13b"), (1.0, "#fff1b0")];
+/// The lights of the cities (astres.py), warm; the glow of a living night, cold.
+const VILLES: &str = "#ffb45e";
+const LUEUR: V3 = [0.45, 0.92, 0.87];
+/// The lightning of a storm: a warm white.
+const ECLAIR: V3 = [1.0, 0.97, 0.89];
+
+fn stops(l: &[(f32, &str)]) -> Vec<(f32, V3)> {
+    l.iter().map(|(t, c)| (*t, srgb_hex(c))).collect()
+}
+
+/// The ring of a body, when its aspect asks for one.
 struct Anneau {
     ri: f32,
     ro: f32,
-    sin_i: f32,
-    cos_i: f32,
+    inclinaison: f32,
     angle: f32,
     opacite: f32,
-    couleur: [V3; 2],
-}
-
-pub fn rendre(c: &Ctx, kind: Kind) -> Vec<Px> {
-    let n = c.cote;
-    let mut graine = Flux(c.graine);
-    // Orientation of the body: a yaw and a tilt drawn from the seed (same body at every side).
-    let yaw = graine.entre(0.0, 6.2832);
-    let tilt = graine.entre(-0.35, 0.35) * if kind == Kind::Gazeuse { 0.5 } else { 1.0 };
-    // `inclinaison` (degrees) turns the axis further: caps and bands follow it. Zero adds nothing.
-    let tilt = tilt + c.f("inclinaison", 0.0).to_radians();
-    let (sy, cy, st, ct) = (yaw.sin(), yaw.cos(), tilt.sin(), tilt.cos());
-    let tourner = |p: V3| -> V3 {
-        let (x, z) = (p[0] * cy + p[2] * sy, -p[0] * sy + p[2] * cy);
-        [x * ct - p[1] * st, x * st + p[1] * ct, z]
-    };
-
-    // The tilt alone, without the yaw, with the north up: the frame of an explicit `tache`.
-    let incliner = |n: V3| -> V3 {
-        let ys = -n[1];
-        [n[0] * ct - ys * st, n[0] * st + ys * ct, n[2]]
-    };
-
-    // Light: direction on the screen, elevation toward the viewer.
-    let a = c.f("lumiere", 135.0).to_radians();
-    let el = borne(c.f("elevation", 0.5), 0.05, 1.2);
-    let l = norme([a.cos() * el.cos(), -a.sin() * el.cos(), el.sin()]);
-    let lcol = c.col("lumiere_couleur", [1.0, 0.96, 0.9]);
-    let ombre = borne(c.f("ombre", 0.05), 0.0, 0.5);
-    let tw = borne(c.f("terminateur", 0.12), 0.01, 0.6);
-    let bord = borne(c.f("bord", 0.4), 0.0, 2.0);
-    let halo = borne(c.f("halo", 0.0), 0.0, 2.0);
-    let halo_col = c.col("halo_couleur", [0.5, 0.7, 1.0]);
-    let relief = borne(c.f("relief", 0.0), 0.0, 2.0);
-
-    // A gas giant may carry a ring, only when the aspect asks for it.
-    let anneau = anneau_de(c, kind, &mut graine);
-    let echelle = if anneau.is_some() { c.f("echelle", 0.62).min(0.46) } else { borne(c.f("echelle", 0.78), 0.2, 0.95) };
-    let r_corps = c.demi * echelle;
-    // `atmosphere_epaisseur`: 0.5 is today's width, the halo scales with it (never to a zero width).
-    let epaisseur = (c.f("atmosphere_epaisseur", 0.5) / 0.5).max(0.05);
-    let halo_larg = 0.28 * halo.min(1.0).max(0.2) * epaisseur;
-    let oct = if c.cote <= 24 { 3 } else if c.cote <= 64 { 4 } else if c.cote <= 256 { 5 } else { 6 };
-    let mer = c.f("mer", 0.5);
-    let nuages = borne(c.f("nuages", 0.0), 0.0, 1.0);
-    let calottes = c.f("calottes", 0.0);
-    let bandes = c.f("bandes", 0.8);
-    let tempete = c.f("tempete", 0.0);
-    let cratere = c.f("cratere", 0.0);
-    let fissures = c.f("fissures", 0.0);
-    let turbulence = borne(c.f("turbulence", 1.0), 0.0, 2.0);
-    // Keys of the slice: each neutral value draws the picture of a body without the key.
-    let couleur_nuages = c.asp.get("couleur_nuages").and_then(serde_json::Value::as_str).and_then(hex);
-    let opacite_nuages = borne(c.f("opacite_nuages", 1.0), 0.0, 1.0);
-    let terre_seche = borne(c.f("terre_seche", 0.0), 0.0, 1.0);
-    let etirement = borne(c.f("etirement", 1.0), 0.25, 4.0);
-    let etire = 1.0 / etirement;
-    let eclairs = borne(c.f("eclairs", 0.0), 0.0, 1.0);
-    let mers = c.f("mers", 1.0).round().max(1.0);
-    let canyons = borne(c.f("canyons", 0.0), 0.0, 1.0);
-    let lave_k = borne(c.f("lave", 0.0), 0.0, 1.0);
-    let cristaux = borne(c.f("cristaux", 0.0), 0.0, 1.0);
-    let geysers = borne(c.f("geysers", 0.0), 0.0, 1.0);
-    let cratere_glace = borne(c.f("cratere_glace", 0.0), 0.0, 1.0);
-    let couleur_fissures = c.asp.get("couleur_fissures").and_then(serde_json::Value::as_str).and_then(hex);
-    // The lights of the night side (AD-nuit-1): neutral at `villes` 0 and `lueur` 0, whatever `force_lueur`.
-    let villes = borne(c.f("villes", 0.0), 0.0, 1.0);
-    let lueur_k = borne(c.f("lueur", 0.0), 0.0, 1.0);
-    let force_lueur = borne(c.f("force_lueur", 1.0), 0.0, 2.0);
-    let lumieres = matches!(kind, Kind::Tellurique | Kind::Verrouillee) && force_lueur > 0.0 && (villes > 0.0 || lueur_k > 0.0);
-    // Sea level of a telluric world (a locked one has no sea: all of it is land).
-    let niveau_mer = if kind == Kind::Tellurique { (0.3 + 0.4 * mer) * lisse(0.0, 0.05, mer) } else { f32::NEG_INFINITY };
-    let aride = hex(ARIDE).unwrap_or([0.6; 3]);
-    // A locked world draws no clouds unless the aspect asks for a look of them.
-    let nuages_verrouillee = nuages > 0.0 && (couleur_nuages.is_some() || opacite_nuages < 1.0 || etirement != 1.0);
-    let crateres_nombre = c.asp.get("crateres_nombre").and_then(serde_json::Value::as_f64).map(|n| n as f32);
-    let tache = c.asp.get("tache").and_then(serde_json::Value::as_object);
-    let brume = c.asp.get("brume").and_then(serde_json::Value::as_str).and_then(hex);
-    let br = c.bruit;
-    let nuit_def = [0.55, 0.65, 1.0];
-
-    // Several seas: low walls along the borders of large cells split the water into basins.
-    let mur_de = |p: V3| -> f32 {
-        let f = 0.75 + 0.55 * mers.sqrt();
-        let (f1, f2, _) = br.cellules([p[0] * f + 31.0, p[1] * f, p[2] * f]);
-        1.0 - lisse(0.0, 0.16, f2 - f1)
-    };
-    // The land sinks by an offset found on a grid of the visible disc so the walls take no water share
-    // (the same sea level as with one sea, whatever the seed): bisection on the share below the level.
-    let decalage = if kind == Kind::Tellurique && mers > 1.0 {
-        let niveau = (0.3 + 0.4 * mer) * lisse(0.0, 0.05, mer);
-        let mut pts: Vec<(f32, f32)> = Vec::new();
-        let g = 36;
-        for j in 0..g {
-            for i in 0..g {
-                let (nx, ny) = ((i as f32 + 0.5) / g as f32 * 2.0 - 1.0, (j as f32 + 0.5) / g as f32 * 2.0 - 1.0);
-                if nx * nx + ny * ny >= 1.0 {
-                    continue;
-                }
-                let nz = (1.0 - nx * nx - ny * ny).sqrt();
-                let p = tourner([nx, ny, nz]);
-                pts.push((br.fbm([p[0] * 2.2, p[1] * 2.2, p[2] * 2.2], oct), mur_de(p)));
-            }
-        }
-        let cible = pts.iter().filter(|(h, _)| *h < niveau).count();
-        let (mut lo, mut hi) = (-0.6f32, 0.6f32);
-        for _ in 0..16 {
-            let mid = 0.5 * (lo + hi);
-            let n = pts.iter().filter(|(h, m)| *h + 0.3 * m + mid < niveau).count();
-            // more water than the target: raise the land (a larger offset)
-            if n > cible { lo = mid } else { hi = mid }
-        }
-        0.5 * (lo + hi)
-    } else {
-        0.0
-    };
-
-    // Craters of an ice world: one layer whose cell frequency makes about `crateres_nombre` (60 by default) of them.
-    let creux_glace = |p: V3| -> f32 {
-        let n = crateres_nombre.unwrap_or(60.0);
-        let f = (n / 10.0).sqrt().max(0.5);
-        let (f1, _, id) = br.cellules([p[0] * f + 17.0, p[1] * f - 9.0, p[2] * f]);
-        let rayon = 0.2 + 0.25 * alea(id);
-        lisse(rayon, rayon * 0.7, f1)
-    };
-
-    // The height field: continents, craters, crests, ridges. Cheap, called twice per pixel for the relief.
-    let hauteur = |p: V3| -> f32 {
-        match kind {
-            Kind::Tellurique | Kind::Verrouillee => {
-                let h = br.fbm([p[0] * 2.2, p[1] * 2.2, p[2] * 2.2], oct);
-                if kind == Kind::Tellurique && mers > 1.0 {
-                    h + 0.3 * mur_de(p) + decalage
-                } else {
-                    h
-                }
-            }
-            Kind::Glace => {
-                let h = 0.5 * br.fbm([p[0] * 3.0, p[1] * 3.0, p[2] * 3.0], oct) + 0.5 * br.crete([p[0] * 2.0, p[1] * 2.0, p[2] * 2.0], oct.min(4));
-                if cratere_glace > 0.0 { h - 0.35 * cratere_glace * creux_glace(p) } else { h }
-            }
-            Kind::Rocheux => {
-                let base = br.fbm([p[0] * 3.0, p[1] * 3.0, p[2] * 3.0], oct);
-                // Without `crateres_nombre` two layers whose density follows `cratere`; with it, one layer whose
-                // cell frequency makes about that many craters on the sphere (~10 cells per unit of f squared).
-                let (f_gros, plein) = match crateres_nombre {
-                    None => (5.0, 0.8),
-                    Some(n) => ((n / 10.0).sqrt().max(0.5), 1.0),
-                };
-                let (f1, _, id) = br.cellules([p[0] * f_gros, p[1] * f_gros, p[2] * f_gros]);
-                let rayon = 0.2 + 0.25 * alea(id);
-                let bol = if alea(hache(id ^ 77)) < plein { lisse(rayon, rayon * 0.7, f1) * 0.9 - lisse(rayon * 1.0, rayon * 1.25, f1) * 0.35 * lisse(rayon * 1.4, rayon, f1) } else { 0.0 };
-                let petit = if crateres_nombre.is_some() {
-                    0.0
-                } else {
-                    let (g1, _, gid) = br.cellules([p[0] * 11.0, p[1] * 11.0, p[2] * 11.0]);
-                    let r2 = 0.12 + 0.15 * alea(gid);
-                    lisse(r2, r2 * 0.65, g1) * 0.5
-                };
-                if crateres_nombre == Some(0.0) { base * 0.5 } else { base * 0.5 - (bol + petit) * (0.3 + 0.7 * cratere.min(1.0)) }
-            }
-            Kind::Lave => br.fbm([p[0] * 2.5, p[1] * 2.5, p[2] * 2.5], oct),
-            Kind::Gazeuse => 0.5,
-        }
-    };
-
-    // The cloud cover at a point: streaks stretched along the parallels by `etirement` (1 = the base shape).
-    let couverture = |p: V3| -> f32 {
-        let w = br.fbm([p[0] * 5.0 * etire - 3.0, p[1] * 8.0, p[2] * 5.0 * etire + 1.0], 3);
-        // The streaks are bent by the turbulence (1 = the base shape).
-        let tord = (turbulence - 1.0) * (w - 0.5) * 1.2;
-        let q = br.fbm([p[0] * 2.6 * etire + 11.0 + tord, p[1] * 4.2, p[2] * 2.6 * etire - tord], oct);
-        // A wide curve: at 1 the veil covers the disc.
-        lisse(0.62 - 0.5 * nuages, 0.8 - 0.5 * nuages, q * 0.8 + w * 0.2)
-    };
-
-    // Narrow dark lines (canyons): ridged noise thresholded high, so they stay thin and aligned.
-    let ligne_canyon = |p: V3| -> f32 { lisse(0.8, 0.92, br.crete([p[0] * 2.4 - 7.0, p[1] * 2.4, p[2] * 2.4 + 3.0], 4)) };
-    // Clear crystals: isolated points, a fraction of the cells of a fine grid.
-    let cristal = |p: V3| -> f32 {
-        let (f1, _, id) = br.cellules([p[0] * 10.0 + 3.0, p[1] * 10.0, p[2] * 10.0 - 8.0]);
-        if alea(hache(id ^ 0xc415)) < cristaux * 0.5 { lisse(0.2, 0.05, f1) } else { 0.0 }
-    };
-
-    let surface = |p: V3, h: f32, nrm: V3, d: f32| -> Surf {
-        let pal = &c.pal;
-        match kind {
-            Kind::Tellurique => {
-                // No sea at all at 0: the level fades to nothing under 0.05.
-                let niveau = (0.3 + 0.4 * mer) * lisse(0.0, 0.05, mer);
-                let lat = p[1].abs();
-                let mut alb;
-                let mut spec = 0.0;
-                if h < niveau {
-                    let prof = lisse(niveau - 0.25, niveau, h);
-                    alb = melange(c.pal_i(0), c.pal_i(1), prof);
-                    spec = 0.5;
-                } else {
-                    let t = (h - niveau) / (1.0 - niveau).max(0.05);
-                    let sable = lisse(0.0, 0.07, t);
-                    let terre = rampe(&pal[2.min(pal.len() - 1)..5.min(pal.len())], lisse(0.05, 0.75, t) * 0.999);
-                    let humid = br.fbm([p[0] * 1.3 + 5.0, p[1] * 1.3, p[2] * 1.3], 3);
-                    let vert = melange(c.pal_i(3), c.pal_i(4), humid);
-                    let sol = melange(c.pal_i(2), melange(vert, terre, lisse(0.6, 1.0, t)), sable);
-                    alb = melange(sol, c.pal_i(5), lisse(0.78, 1.0, t) * 0.8);
-                    // Dry land: the arid tone takes over where a slow noise passes a threshold that falls with the key.
-                    if terre_seche > 0.0 {
-                        let sec = br.fbm([p[0] * 1.7 - 6.0, p[1] * 1.7 + 2.0, p[2] * 1.7], 3);
-                        let seuil = lerp(0.85, -0.1, terre_seche);
-                        alb = melange(alb, aride, lisse(seuil, seuil + 0.1, sec) * 0.9);
-                    }
-                    if canyons > 0.0 {
-                        alb = melange(alb, mul(alb, 0.3), ligne_canyon(p) * canyons);
-                    }
-                }
-                // Polar caps, with a ragged edge.
-                let lim = 1.0 - 0.28 * calottes - 0.1 * br.fbm([p[0] * 4.0, p[1] * 4.0, p[2] * 4.0], 3);
-                if calottes > 0.0 {
-                    let g = lisse(lim, lim + 0.04, lat);
-                    alb = melange(alb, c.pal_i(6), g);
-                    if h < niveau {
-                        spec *= 1.0 - g;
-                    }
-                }
-                // Clouds: a bright layer lit like the ground, thicker toward the weather fronts.
-                let mut nuage = 0.0;
-                if nuages > 0.0 {
-                    let dens = couverture(p);
-                    alb = melange(alb, couleur_nuages.unwrap_or([0.96, 0.97, 1.0]), dens * 0.92 * opacite_nuages);
-                    spec *= 1.0 - dens * opacite_nuages;
-                    nuage = dens;
-                }
-                // Lights of the night side stay out: a quiet blue-black.
-                Surf { alb, emis: [0.0; 3], spec, nuit: nuit_def, nuage }
-            }
-            Kind::Verrouillee => {
-                // The sub-stellar point is fixed: scorched at the centre of the day side, a living ring near the
-                // terminator, ice on the night side. `d` is the angle to the light, not the lit amount.
-                let t = borne(d * 0.5 + 0.5, 0.0, 1.0);
-                let var = (br.fbm([p[0] * 3.0, p[1] * 3.0, p[2] * 3.0], oct) - 0.5) * 0.5;
-                let k = borne(t + var * 0.5, 0.0, 1.0);
-                let mut alb = rampe(pal, 1.0 - k);
-                let fiss = br.crete([p[0] * 4.0, p[1] * 4.0, p[2] * 4.0], 4);
-                alb = mul(alb, 0.8 + 0.4 * fiss * (0.3 + h));
-                // Dry ground: the arid tone spread over the surface (no sea on a locked world).
-                if terre_seche > 0.0 {
-                    alb = melange(alb, aride, terre_seche * 0.7);
-                }
-                let mut nuage = 0.0;
-                if nuages_verrouillee {
-                    let dens = couverture(p);
-                    alb = melange(alb, couleur_nuages.unwrap_or([0.96, 0.97, 1.0]), dens * 0.92 * opacite_nuages);
-                    nuage = dens;
-                }
-                Surf { alb, emis: mul(c.pal_i(pal.len() - 1), 0.05 * lisse(0.75, 1.0, k)), spec: 0.0, nuit: [0.75, 0.85, 1.0], nuage }
-            }
-            Kind::Glace => {
-                let m = borne(h * 1.2, 0.0, 1.0);
-                let mut alb = rampe(pal, 1.0 - m);
-                let crev = br.crete([p[0] * 3.5 + 2.0, p[1] * 3.5, p[2] * 3.5], 4);
-                let lignes = lisse(0.72, 0.9, crev) * fissures;
-                alb = melange(alb, couleur_fissures.unwrap_or_else(|| mul(c.pal_i(pal.len() - 1), 0.55)), lignes);
-                // Frost: lighter where the surface is high.
-                alb = melange(alb, c.pal_i(0), lisse(0.55, 0.9, h) * 0.5);
-                if cratere_glace > 0.0 {
-                    alb = melange(alb, mul(alb, 0.45), creux_glace(p) * cratere_glace);
-                }
-                if cristaux > 0.0 {
-                    alb = melange(alb, [0.97, 0.99, 1.0], cristal(p));
-                }
-                Surf { alb, emis: [0.0; 3], spec: 0.55, nuit: [0.6, 0.7, 1.0], nuage: 0.0 }
-            }
-            Kind::Rocheux => {
-                let m = borne(h * 1.3 + 0.35, 0.0, 1.0);
-                let mut alb = rampe(pal, m);
-                let tache = br.fbm([p[0] * 1.5 + 8.0, p[1] * 1.5, p[2] * 1.5], 3);
-                alb = mul(alb, 0.75 + 0.5 * tache);
-                let mut emis = [0.0; 3];
-                if canyons > 0.0 {
-                    alb = melange(alb, mul(alb, 0.3), ligne_canyon(p) * canyons);
-                }
-                // Coloured cracks: only when a colour is given, as strong as `fissures` or 0.6.
-                if let Some(col) = couleur_fissures {
-                    let crev = br.crete([p[0] * 3.5 + 2.0, p[1] * 3.5, p[2] * 3.5], 4);
-                    let force = if fissures > 0.0 { fissures } else { 0.6 };
-                    alb = melange(alb, col, lisse(0.72, 0.9, crev) * force);
-                }
-                // Lava: glowing veins in the low relief only.
-                if lave_k > 0.0 {
-                    let crev = br.crete([p[0] * 2.4 + 4.0, p[1] * 2.4, p[2] * 2.4], 4);
-                    let bas = lisse(0.2, 0.1, h);
-                    let veine = lisse(0.45, 0.7, crev) * bas * lave_k;
-                    alb = melange(alb, [1.0, 0.45, 0.1], veine);
-                    emis = mul([1.0, 0.45, 0.1], 1.3 * veine);
-                }
-                if cristaux > 0.0 {
-                    alb = melange(alb, [0.97, 0.99, 1.0], cristal(p));
-                }
-                Surf { alb, emis, spec: 0.0, nuit: [0.7, 0.75, 1.0], nuage: 0.0 }
-            }
-            Kind::Lave => {
-                // A dark crust broken by glowing cracks.
-                let crev = br.crete([p[0] * 2.4 + 4.0, p[1] * 2.4, p[2] * 2.4], oct.min(5));
-                let fond = br.fbm([p[0] * 5.0, p[1] * 5.0, p[2] * 5.0], 3);
-                let braise = lisse(0.5, 0.82, crev);
-                let croute = melange(c.pal_i(0), c.pal_i(1), fond);
-                let chaud = melange(c.pal_i(2), c.pal_i(3), lisse(0.78, 1.0, crev));
-                let chaud = couleur_fissures.unwrap_or(chaud);
-                let alb = melange(croute, chaud, braise);
-                Surf { alb: melange(alb, croute, 0.5 * (1.0 - braise)), emis: mul(chaud, 1.6 * braise * (0.65 + 0.35 * fond)), spec: 0.0, nuit: [1.0, 0.9, 0.9], nuage: 0.0 }
-            }
-            Kind::Gazeuse => {
-                // Bands of latitude warped by turbulence, a storm, limb darkening comes with the lighting.
-                let lat = p[1];
-                let tur = br.fbm([p[0] * 2.0 * etire, p[1] * 6.0, p[2] * 2.0 * etire], oct);
-                let tur2 = br.fbm([p[0] * 5.0 * etire + 7.0, p[1] * 14.0, p[2] * 5.0 * etire], oct.min(4));
-                let w = lat * (5.0 + 3.0 * c.bruit.valeur([3.3, 1.1, 0.5])) + (tur - 0.5) * 1.6 * bandes * turbulence + (tur2 - 0.5) * 0.35 * turbulence;
-                let b = 0.5 + 0.5 * (w * 6.2832 * 0.55).sin();
-                let b2 = 0.5 + 0.5 * (w * 6.2832 * 1.3 + 1.0).sin();
-                let t = borne(b * 0.7 + b2 * 0.3, 0.0, 1.0);
-                let mut alb = rampe(pal, t * 0.999);
-                alb = mul(alb, 0.82 + 0.3 * tur2);
-                if tempete > 0.0 {
-                    if let Some(t) = tache {
-                        // Placed by the aspect: `latitude` (north up), `taille`, `couleur`, in the body's tilt-only frame.
-                        let fl = |k: &str, d: f32| t.get(k).and_then(serde_json::Value::as_f64).map_or(d, |x| x as f32);
-                        let lat_t = borne(fl("latitude", -0.3), -1.0, 1.0);
-                        let taille = borne(fl("taille", 0.12), 0.02, 0.4);
-                        let col_t = t.get("couleur").and_then(serde_json::Value::as_str).and_then(hex).unwrap_or_else(|| c.pal_i(2));
-                        let q = incliner(nrm);
-                        let h = (1.0 - lat_t * lat_t).max(0.0).sqrt();
-                        let cx = h * 0.35f32.sin();
-                        let dd = (((q[0] - cx) / (taille * 2.0)).powi(2) + ((q[1] - lat_t) / taille).powi(2)).sqrt();
-                        let oeil = lisse(1.0, 0.0, dd + (tur2 - 0.5) * 0.25) * if q[2] > 0.0 { 1.0 } else { 0.0 };
-                        alb = melange(alb, col_t, oeil * tempete.min(1.0) * 0.8);
-                    } else {
-                        // A great storm, an oval at a seeded place in the south.
-                        let (cx, cyy, cz) = (0.35, -0.3, 0.88);
-                        let dx = (p[0] - cx) * 2.2;
-                        let dy = (p[1] - cyy) * 3.6;
-                        let dz = p[2] - cz;
-                        let dd = (dx * dx + dy * dy + dz * dz * 0.0).sqrt();
-                        let oeil = lisse(0.6, 0.0, dd + (tur2 - 0.5) * 0.25);
-                        alb = melange(alb, melange(c.pal_i(2), [1.0, 0.92, 0.8], 0.35), oeil * tempete.min(1.0) * 0.8);
-                    }
-                }
-                let _ = (nrm, h);
-                Surf { alb, emis: [0.0; 3], spec: 0.0, nuit: [0.6, 0.55, 0.7], nuage: 1.0 }
-            }
-        }
-    };
-
-    let mut sortie = vec![[0.0f32; 4]; n * n];
-    for y in 0..n {
-        for x in 0..n {
-            let dx = x as f32 + 0.5 - c.demi;
-            let dy = y as f32 + 0.5 - c.demi;
-            let dpx = (dx * dx + dy * dy).sqrt();
-            let u = dpx / r_corps;
-            let (sx, sy_) = (dx / r_corps, dy / r_corps);
-            let mut px: Px = [0.0; 4];
-
-            // Atmosphere glow, behind and around the disc, mostly on the lit side.
-            if halo > 0.0 && u > 0.92 && u < 1.0 + halo_larg * 2.5 {
-                let dir = if dpx > 1e-3 { [dx / dpx, dy / dpx] } else { [0.0, 0.0] };
-                let cote_clair = lisse(-0.6, 0.8, dir[0] * l[0] + dir[1] * l[1]);
-                let t = ((u - 1.0).max(0.0)) / halo_larg;
-                let g = (1.0 / (1.0 + t * t * 9.0)).powi(2) * halo.min(1.0) * (0.3 + 0.7 * cote_clair);
-                let fin = 1.0 - lisse(1.0 + halo_larg * 2.0, 1.0 + halo_larg * 2.5, u);
-                px = dessus(px, lueur(halo_col, g * 0.9 * fin));
-            }
-
-            // The ring behind the body.
-            let mut devant: Option<Px> = None;
-            let mut zs = f32::NEG_INFINITY;
-            if u < 1.0 {
-                zs = (1.0 - u * u).max(0.0).sqrt();
-            }
-            if let Some(an) = &anneau {
-                if let Some((p_an, z_an)) = pixel_anneau(an, sx, sy_, zs, &l, c) {
-                    if z_an > zs {
-                        devant = Some(p_an);
-                    } else {
-                        px = dessus(p_an, px);
-                    }
-                }
-            }
-
-            let cov = borne(r_corps - dpx + 0.5, 0.0, 1.0);
-            if cov > 0.0 {
-                let (nx, ny) = if u > 1.0 { (sx / u, sy_ / u) } else { (sx, sy_) };
-                let nz = (1.0 - nx * nx - ny * ny).max(0.0).sqrt();
-                let nrm = [nx, ny, nz];
-                let p = tourner(nrm);
-                let mut dif = scal(nrm, l);
-                // Relief: the slope toward the light bends the lit amount.
-                let h = hauteur(p);
-                if relief > 0.0 {
-                    let tl = [l[0] - dif * nx, l[1] - dif * ny, l[2] - dif * nz];
-                    let eps = 0.02;
-                    let h2 = hauteur(tourner([nx + tl[0] * eps, ny + tl[1] * eps, nz + tl[2] * eps]));
-                    let pente = (h2 - h) / eps;
-                    dif -= pente * relief * 0.045 * (0.25 + nz);
-                }
-                // The locked world's colour depends on the angle to the light, not on the lit amount.
-                let angle_l = scal(nrm, l);
-                let s = surface(p, h, nrm, angle_l);
-                let mut eclair = lisse(-tw, tw + 0.2, dif);
-                // Shadow of the ring on the body.
-                if let Some(an) = &anneau {
-                    eclair *= 1.0 - ombre_anneau(an, nx, ny, nz, &l, c);
-                }
-                let jour = produit(lcol, [1.0, 1.0, 1.0]);
-                let mut col = produit(s.alb, ajoute(mul(produit(s.nuit, [0.12, 0.14, 0.2]), ombre * 4.0), mul(jour, eclair * (1.0 - ombre))));
-                // Limb darkening for the bands, and a touch of wrap light near the terminator.
-                if kind == Kind::Gazeuse {
-                    col = mul(col, 0.55 + 0.45 * nz.sqrt());
-                }
-                let chaleur = lisse(0.0, 0.25, dif) * (1.0 - lisse(0.25, 0.7, dif));
-                col = ajoute(col, mul(produit(s.alb, [1.0, 0.55, 0.35]), 0.07 * chaleur * ombre.max(0.2)));
-                // Specular (sea, ice).
-                if s.spec > 0.0 {
-                    let hv = norme([l[0], l[1], l[2] + 1.0]);
-                    let sp = scal(nrm, hv).max(0.0).powi(40) * s.spec * eclair;
-                    col = ajoute(col, mul(lcol, sp * 0.8));
-                }
-                col = ajoute(col, s.emis);
-                // Lights of the night side: an emission weighted by the night amount, nothing on a lit pixel.
-                let nuit_lum = 1.0 - eclair;
-                // A locked world has no sea (-inf): everything is land, so the lights use a finite, very low level.
-                let niveau_mer = if niveau_mer.is_finite() { niveau_mer } else { -10.0 };
-                if lumieres && nuit_lum > 0.0 {
-                    let mut lum = [0.0f32; 3];
-                    if villes > 0.0 {
-                        // Hot points on the land, as many and as bright as `villes`; the places come from the seed's noise.
-                        let terre = lisse(niveau_mer, niveau_mer + 0.02, h);
-                        if terre > 0.0 {
-                            let (f1, _, id) = br.cellules([p[0] * 16.0 - 13.0, p[1] * 16.0 + 7.0, p[2] * 16.0 + 4.0]);
-                            if alea(hache(id ^ 0xc171)) < villes * 0.5 {
-                                lum = ajoute(lum, mul([1.0, 0.78, 0.35], 0.9 * villes * lisse(0.18, 0.02, f1) * terre));
-                            }
-                        }
-                    }
-                    if lueur_k > 0.0 {
-                        // A cold veil on land and shallows (never the deep sea), in veins that follow the relief.
-                        let bas = lisse(niveau_mer - 0.25, niveau_mer - 0.15, h);
-                        if bas > 0.0 {
-                            let crete = br.crete([p[0] * 2.8 + 9.0, p[1] * 2.8 - 5.0, p[2] * 2.8 + 2.0], 4);
-                            let seuil = lerp(0.9, 0.5, lueur_k);
-                            let veine = lisse(seuil, seuil + 0.1, crete) * (0.5 + 0.5 * lisse(niveau_mer - 0.1, niveau_mer + 0.4, h));
-                            lum = ajoute(lum, mul([0.2, 0.85, 0.75], 0.55 * lueur_k * veine * bas));
-                        }
-                    }
-                    col = ajoute(col, mul(lum, force_lueur * nuit_lum));
-                }
-                // Lightning: small flashes inside the clouds, on the night side only.
-                if eclairs > 0.0 && s.nuage > 0.3 {
-                    let nuit = 1.0 - lisse(0.0, 0.15, dif);
-                    if nuit > 0.0 {
-                        let (f1, _, id) = br.cellules([p[0] * 14.0 + 5.0, p[1] * 14.0 - 2.0, p[2] * 14.0]);
-                        if alea(hache(id ^ 0x51ed)) < eclairs * 0.4 {
-                            col = ajoute(col, mul(ECLAIR, 1.6 * lisse(0.12, 0.0, f1) * nuit * lisse(0.3, 0.7, s.nuage)));
-                        }
-                    }
-                }
-                // Rim light and in-scattering of the atmosphere at the limb.
-                if bord > 0.0 || halo > 0.0 {
-                    let fres = (1.0 - nz).powi(3);
-                    let cote_jour = lisse(-0.35, 0.55, dif);
-                    let mut rim = mul(halo_col, fres * bord * (0.2 + 0.8 * cote_jour));
-                    rim = ajoute(rim, mul(halo_col, (1.0 - nz).powi(2) * halo.min(1.0) * 0.5 * cote_jour));
-                    col = ajoute(col, rim);
-                }
-                // The haze of a world: a veil of the `brume` colour, thicker toward the limb, on the lit side.
-                if let Some(b) = brume {
-                    let k = (0.25 + 0.75 * (1.0 - nz).powf(1.5)) * 0.4 * lisse(-0.35, 0.55, dif);
-                    col = melange(col, b, k);
-                }
-                let corps: Px = [col[0] * cov, col[1] * cov, col[2] * cov, cov];
-                px = dessus(corps, px);
-            }
-            // Geysers: plumes rising off the limb, at places drawn from the seed (the body's own draws do not move).
-            if geysers > 0.0 && u > 0.97 && (kind == Kind::Glace || kind == Kind::Rocheux) {
-                let nb = 1 + (geysers * 3.0) as u32;
-                for i in 0..nb {
-                    let ang = alea(hache(c.graine ^ 0x6e75 ^ i.wrapping_mul(0x9e37))) * 6.2832;
-                    let (ax, ay) = (ang.cos(), ang.sin());
-                    let long = 0.12 + 0.2 * geysers * (0.6 + 0.4 * alea(hache(c.graine ^ 0x1a7 ^ i)));
-                    let along = (sx * ax + sy_ * ay) - 1.0;
-                    let perp = (sx * ay - sy_ * ax).abs();
-                    if along > -0.02 && along < long {
-                        let t = (along.max(0.0)) / long;
-                        let larg = 0.035 * (1.0 - 0.7 * t);
-                        let a = (1.0 - lisse(larg * 0.5, larg, perp)) * (1.0 - t) * 0.9;
-                        if a > 0.0 {
-                            px = dessus([0.92 * a, 0.96 * a, 1.0 * a, a], px);
-                        }
-                    }
-                }
-            }
-            if let Some(d) = devant {
-                px = dessus(d, px);
-            }
-            sortie[y * n + x] = px;
-        }
-    }
-    sortie
+    couleurs: Vec<(f32, V3)>,
 }
 
 fn anneau_de(c: &Ctx, kind: Kind, g: &mut Flux) -> Option<Anneau> {
@@ -546,8 +184,8 @@ fn anneau_de(c: &Ctx, kind: Kind, g: &mut Flux) -> Option<Anneau> {
         let _ = g.suivant();
     }
     let on = match v {
-        Some(serde_json::Value::Bool(b)) => *b,
-        Some(serde_json::Value::Object(_)) => true,
+        Some(Value::Bool(b)) => *b,
+        Some(Value::Object(_)) => true,
         _ => false,
     };
     // Drawn in every case, so the other draws of the seed do not move with the ring.
@@ -558,72 +196,750 @@ fn anneau_de(c: &Ctx, kind: Kind, g: &mut Flux) -> Option<Anneau> {
         return None;
     }
     let o = v.and_then(|x| x.as_object());
-    let fl = |k: &str, d: f32| o.and_then(|m| m.get(k)).and_then(serde_json::Value::as_f64).map_or(d, |x| x as f32);
-    let inc = borne(fl("inclinaison", 0.38), 0.12, 1.2);
+    let fl = |k: &str, d: f32| o.and_then(|m| m.get(k)).and_then(Value::as_f64).map_or(d, |x| x as f32);
+    let colr = |k: &str| o.and_then(|m| m.get(k)).and_then(Value::as_str).and_then(hex).map(vers_srgb);
     let ri = borne(fl("interieur", ri), 1.1, 2.5);
-    let ro = borne(fl("exterieur", ri + lar), ri + 0.1, 3.5);
-    let colr = |k: &str, d: V3| o.and_then(|m| m.get(k)).and_then(serde_json::Value::as_str).and_then(hex).unwrap_or(d);
+    // Given colours make the reference's five bands from the light one and the dark one.
+    let couleurs = match (colr("couleur"), colr("couleur2")) {
+        (None, None) => stops(&ANNEAUX),
+        (a, b) => {
+            let clair = a.unwrap_or_else(|| srgb_hex("#e6d8bd"));
+            let sombre = b.unwrap_or_else(|| mul(clair, 0.55));
+            vec![(0.0, sombre), (0.3, melange(sombre, clair, 0.75)), (0.55, clair), (0.75, melange(sombre, clair, 0.6)), (1.0, mul(sombre, 0.9))]
+        }
+    };
     Some(Anneau {
         ri,
-        ro,
-        sin_i: inc.sin(),
-        cos_i: inc.cos(),
+        ro: borne(fl("exterieur", ri + lar), ri + 0.1, 3.5),
+        inclinaison: borne(fl("inclinaison", 0.38), 0.12, 1.2),
         angle: fl("angle", ang),
         opacite: borne(fl("opacite", 0.85), 0.0, 1.0),
-        couleur: [colr("couleur", hex("#e2d2b0").unwrap_or([0.7; 3])), colr("couleur2", hex("#9a8466").unwrap_or([0.3; 3]))],
+        couleurs,
     })
 }
 
-fn densite_anneau(an: &Anneau, rho: f32, c: &Ctx) -> f32 {
-    if rho <= an.ri || rho >= an.ro {
+/// How full the ring is at distance `r` from the centre (astres.py `densite_anneaux`): bands, soft edges, a division.
+fn densite_anneau(g: &Gradient, an: &Anneau, r: f32) -> f32 {
+    let u = (r - an.ri) / (an.ro - an.ri);
+    if u <= 0.0 || u >= 1.0 {
         return 0.0;
     }
-    let t = (rho - an.ri) / (an.ro - an.ri);
-    let bandes = 0.35 + 0.65 * c.bruit.valeur([rho * 16.0, 0.5, 0.5]) * (0.6 + 0.4 * c.bruit.valeur([rho * 55.0, 3.5, 1.5]));
-    let faille = 1.0 - 0.9 * (-((t - 0.64) / 0.035).powi(2)).exp();
-    bandes * faille * lisse(0.0, 0.05, t) * (1.0 - lisse(0.92, 1.0, t))
+    let bandes = g.fbm([r * 9.0, 0.3, 0.7], 5, false) * 0.5 + 0.5;
+    let profil = lisse(0.0, 0.06, u) * lisse(1.0, 0.9, u);
+    let division = 1.0 - 0.92 * (-((u - 0.62) / 0.025).powi(2)).exp();
+    borne(profil * division * (0.35 + 0.75 * bandes), 0.0, 1.0)
 }
 
-/// The pixel of the ring seen through the screen point `(sx, sy)` (in body radii), with its depth.
-fn pixel_anneau(an: &Anneau, sx: f32, sy: f32, zs: f32, l: &V3, c: &Ctx) -> Option<(Px, f32)> {
-    let (ca, sa) = (an.angle.cos(), an.angle.sin());
-    let (x, y) = (sx * ca + sy * sa, -sx * sa + sy * ca);
-    let z = y * an.cos_i / an.sin_i;
-    let rho = (x * x + y * y + z * z).sqrt();
-    let d = densite_anneau(an, rho, c);
-    if d <= 0.0 {
-        return None;
-    }
-    // Light in the ring's frame; the planet's shadow falls on the far side.
-    let (lx, ly) = (l[0] * ca + l[1] * sa, -l[0] * sa + l[1] * ca);
-    let lz = l[2];
-    let pl = x * lx + y * ly + z * lz;
-    let perp2 = rho * rho - pl * pl;
-    let ombre = if pl < 0.0 && perp2 < 1.0 { 1.0 - lisse(0.82, 1.0, perp2.max(0.0).sqrt()) } else { 0.0 };
-    let t = borne((rho - an.ri) / (an.ro - an.ri), 0.0, 1.0);
-    let base = melange(an.couleur[0], an.couleur[1], lisse(0.0, 1.0, c.bruit.valeur([rho * 9.0, 2.0, 7.0])) * 0.7 + t * 0.3);
-    let _ = zs;
-    let lum = 0.12 + 0.88 * (1.0 - ombre);
-    let a = borne(d * an.opacite, 0.0, 1.0);
-    let col = mul(base, lum);
-    Some(([col[0] * a, col[1] * a, col[2] * a, a], z))
+/// Everything a body's surface needs, drawn once: settings, palettes, craters.
+#[derive(Clone)]
+struct Peintre {
+    kind: Kind,
+    g: Gradient,
+    cel: Bruit,
+    /// The most octaves the side can show: finer ones would be lost between the pixels.
+    oct: u32,
+    pal: Vec<V3>,
+    // tellurique
+    freq: f32,
+    mer: f32,
+    ocean: Vec<(f32, V3)>,
+    terre: Vec<(f32, V3)>,
+    aride: Vec<(f32, V3)>,
+    calotte: f32,
+    calotte_force: f32,
+    mers: f32,
+    decalage: f32,
+    // clouds (tellurique, and a locked world that asks for them)
+    couverture: f32,
+    opacite_nuages: f32,
+    etire: f32,
+    torsion: f32,
+    // ground keys
+    terre_seche: f32,
+    canyons: f32,
+    villes: f32,
+    lueur: f32,
+    force_lueur: f32,
+    eclairs: f32,
+    cristaux: f32,
+    lave_k: f32,
+    geysers: f32,
+    fissures: f32,
+    couleur_fissures: Option<V3>,
+    cratere_glace: f32,
+    // verrouillée
+    jour: Vec<(f32, V3)>,
+    nuit: Vec<(f32, V3)>,
+    l0: V3,
+    // glace, rocheux, lave
+    roche: Vec<(f32, V3)>,
+    liste: Vec<Cratere>,
+    profondeur: f32,
+    lave: Vec<(f32, V3)>,
+    // gazeuse
+    bandes: Vec<(f32, V3)>,
+    etirement: f32,
+    turbulence: f32,
+    tempete: f32,
+    tache: Option<(f32, f32, f32, f32, V3)>,
 }
 
-/// How much of the light the ring takes from a point of the body (0 = none).
-fn ombre_anneau(an: &Anneau, nx: f32, ny: f32, nz: f32, l: &V3, c: &Ctx) -> f32 {
-    let (ca, sa) = (an.angle.cos(), an.angle.sin());
-    let (x, y) = (nx * ca + ny * sa, -nx * sa + ny * ca);
-    let (lx, ly) = (l[0] * ca + l[1] * sa, -l[0] * sa + l[1] * ca);
-    // Plane: y * cos_i - z * sin_i = 0.
-    let nl = ly * an.cos_i - l[2] * an.sin_i;
-    if nl.abs() < 1e-4 {
-        return 0.0;
+impl Peintre {
+    fn o(&self, n: u32) -> u32 {
+        n.min(self.oct)
     }
-    let t = -(y * an.cos_i - nz * an.sin_i) / nl;
-    if t <= 0.0 {
-        return 0.0;
+
+    /// The height of a telluric world: folded continents, stretched (astres.py `surf_tellurique`), and the walls that
+    /// split its sea into basins when `mers` asks for several.
+    fn hauteur_tellurique(&self, b: V3) -> f32 {
+        let q = self.g.deforme(mul(b, self.freq), 0.55, 1.0, self.o(4));
+        let h = borne((self.g.fbm(q, self.o(7), false) * 0.5) * 1.6 + 0.5, 0.0, 1.0);
+        if self.mers > 1.0 {
+            h + 0.3 * self.mur(b) + self.decalage
+        } else {
+            h
+        }
     }
-    let (qx, qy, qz) = (x + t * lx, y + t * ly, nz + t * l[2]);
-    let rho = (qx * qx + qy * qy + qz * qz).sqrt();
-    densite_anneau(an, rho, c) * an.opacite * 0.85
+
+    /// Low walls along the borders of large cells: they split the water into basins.
+    fn mur(&self, p: V3) -> f32 {
+        let f = 0.9 + 0.3 * self.mers;
+        let (f1, f2, _) = self.cel.cellules([p[0] * f + 31.0, p[1] * f, p[2] * f]);
+        1.0 - lisse(0.0, 0.16, f2 - f1)
+    }
+
+    /// The cloud cover at a point: banks drawn along the parallels, folded (astres.py), stretched by `etirement`.
+    fn nuages(&self, b: V3) -> f32 {
+        if self.couverture <= 0.0 {
+            return 0.0;
+        }
+        let e = self.etire;
+        let p = [b[0] * 1.3 / e + 11.0, b[1] * 3.0 * e.min(1.0).sqrt(), b[2] * 1.3 / e];
+        let q = self.g.deforme(p, 0.9 * self.torsion, 1.1, self.o(4));
+        let c = self.g.fbm(mul(q, 1.8), self.o(6), false) * 0.5 + 0.5;
+        let couv = self.couverture;
+        lisse(1.0 - couv, 1.0 - couv + 0.28, c).powf(1.3) * 0.85 * self.opacite_nuages
+    }
+
+    /// Narrow dark lines (canyons): ridged noise thresholded high (astres.py `surf_rocheux`).
+    fn canyon(&self, b: V3) -> f32 {
+        lisse(0.8, 0.96, self.g.fbm([b[0] * 2.2 + 3.0, b[1] * 2.2, b[2] * 2.2], self.o(5), true)) * self.canyons
+    }
+
+    /// Clear crystals: isolated points, a fraction of the cells of a fine grid.
+    fn cristal(&self, p: V3) -> f32 {
+        if self.cristaux <= 0.0 {
+            return 0.0;
+        }
+        let (f1, _, id) = self.cel.cellules([p[0] * 10.0 + 3.0, p[1] * 10.0, p[2] * 10.0 - 8.0]);
+        if alea(hache(id ^ 0xc415)) < self.cristaux * 0.5 {
+            lisse(0.26, 0.08, f1)
+        } else {
+            0.0
+        }
+    }
+
+    /// Lightning: small flashes inside the clouds, for the night side.
+    fn eclair(&self, b: V3, nuage: f32) -> V3 {
+        if self.eclairs <= 0.0 || nuage <= 0.04 {
+            return [0.0; 3];
+        }
+        let (f1, _, id) = self.cel.cellules([b[0] * 14.0 + 5.0, b[1] * 14.0 - 2.0, b[2] * 14.0]);
+        if alea(hache(id ^ 0x51ed)) < self.eclairs * 0.4 {
+            mul(ECLAIR, 2.5 * lisse(0.22, 0.06, f1) * lisse(0.04, 0.3, nuage))
+        } else {
+            [0.0; 3]
+        }
+    }
+
+    /// The cities and the glow of the night side, on the ground that carries them (`terre`, the share of land).
+    fn lumieres(&self, b: V3, terre: f32, nuage: f32) -> V3 {
+        let mut e = [0.0f32; 3];
+        if terre <= 0.0 || self.force_lueur <= 0.0 {
+            return e;
+        }
+        if self.villes > 0.0 {
+            let v = lisse(0.62, 0.8, self.g.fbm([b[0] * 9.0 + 3.0, b[1] * 9.0, b[2] * 9.0], self.o(5), false) * 0.5 + 0.5);
+            e = ajoute(e, mul(srgb_hex(VILLES), v * terre * (1.0 - 0.7 * nuage) * self.villes * self.force_lueur));
+        }
+        if self.lueur > 0.0 {
+            let v = lisse(0.45, 0.75, self.g.fbm([b[0] * 5.0 + 8.0, b[1] * 5.0, b[2] * 5.0], self.o(5), false) * 0.5 + 0.5);
+            e = ajoute(e, mul(LUEUR, v * terre * (1.0 - 0.6 * nuage) * self.lueur * 0.5 * self.force_lueur));
+        }
+        e
+    }
+
+    /// The surface at the point `b` of the sphere, in the body's frame.
+    fn materiau(&self, b: V3) -> Mat {
+        let g = &self.g;
+        match self.kind {
+            Kind::Tellurique => {
+                let h = self.hauteur_tellurique(b);
+                let mer = self.mer;
+                let ocean = h < mer;
+                let prof = borne((mer - h) / mer.max(1e-3) * 2.2, 0.0, 1.0);
+                let terre_t = borne((h - mer) / (1.0 - mer).max(1e-3), 0.0, 1.0);
+                let mut relief = 0.0;
+                let mut col = if ocean {
+                    degrade(&self.ocean, prof)
+                } else {
+                    let mut t = degrade(&self.terre, terre_t);
+                    if self.terre_seche > 0.0 {
+                        let humid = g.fbm([b[0] * 2.2 + 40.0, b[1] * 2.2, b[2] * 2.2], self.o(4), false) * 0.5 + 0.5;
+                        let seuil = lerp(0.25, 1.05, self.terre_seche);
+                        // The low shore stays green: the dry land starts a little above the sea, which it never touches.
+                        let k = lisse(seuil, seuil - 0.25, humid) * lisse(0.0, 0.05, self.terre_seche) * lisse(0.02, 0.08, terre_t);
+                        t = melange(t, degrade(&self.aride, terre_t), k);
+                    }
+                    t = mul(t, 1.0 + 0.12 * g.fbm(mul(b, 12.0), self.o(4), false));
+                    if self.canyons > 0.0 {
+                        let cn = self.canyon(b);
+                        t = mul(t, 1.0 - 0.45 * cn);
+                    }
+                    relief += terre_t * 0.03;
+                    t
+                };
+                let glace = if self.calotte_force > 0.0 {
+                    let cal = self.calotte;
+                    lisse(cal - 0.03, cal + 0.03, b[1].abs() + 0.12 * g.fbm(mul(b, 3.0), self.o(4), false)) * self.calotte_force
+                } else {
+                    0.0
+                };
+                col = melange(col, self.pal[6.min(self.pal.len() - 1)], glace);
+                relief += glace * 0.004;
+                let nuage = self.nuages(b);
+                let terre = if ocean { 0.0 } else { 1.0 - glace };
+                let nuit = ajoute(self.lumieres(b, terre, nuage), self.eclair(b, nuage));
+                Mat { sol: col, relief, spec: if ocean { 1.0 - nuage } else { 0.0 }, nuage, emission: [0.0; 3], nuit }
+            }
+            Kind::Verrouillee => {
+                // The day side faces the star for ever: scorched, a living ring along the terminator, ice at night.
+                let h = g.fbm(mul(b, 1.8), self.o(6), false) * 0.5 + 0.5;
+                let gl = scal(b, self.l0);
+                let jour = lisse(0.3, 0.5, gl);
+                let nuit = lisse(-0.05, -0.3, gl);
+                let crep = borne(1.0 - jour - nuit, 0.0, 1.0);
+                let c_crep = mul(self.pal[2.min(self.pal.len() - 1)], 0.85 + 0.3 * h);
+                let mut col = ajoute(ajoute(mul(degrade(&self.jour, h), jour), mul(degrade(&self.nuit, h), nuit)), mul(c_crep, crep));
+                if self.terre_seche > 0.0 {
+                    col = melange(col, degrade(&self.aride, h), self.terre_seche * 0.7);
+                }
+                let nuage = self.nuages(b);
+                let lum = ajoute(self.lumieres(b, 1.0, nuage), self.eclair(b, nuage));
+                Mat { sol: col, relief: h * 0.02, spec: 0.0, nuage, emission: [0.0; 3], nuit: lum }
+            }
+            Kind::Glace => {
+                let q = g.deforme(mul(b, 1.5), 0.4, 1.0, self.o(4));
+                let h = g.fbm(q, self.o(6), false) * 0.5 + 0.5;
+                let fis = g.fbm([b[0] * 2.5 + 7.0, b[1] * 2.5, b[2] * 2.5], self.o(5), true);
+                let fissure = lisse(0.78, 0.95, fis) * self.fissures;
+                let mut col = degrade(&self.roche, h * 1.1);
+                col = match self.couleur_fissures {
+                    // A given colour paints the cracks themselves, sharp, not their faint edges.
+                    Some(teinte) => melange(col, teinte, lisse(0.8, 0.88, fis) * self.fissures * 0.95),
+                    None => melange(col, mul(self.roche[0].1, 0.78), fissure * 0.75),
+                };
+                let mut relief = h * 0.02 - fissure * 0.006;
+                if self.cratere_glace > 0.0 {
+                    // The bowls of an ice world hold darker, older ice: the reference's relief, and their floors.
+                    let (cr, fond) = creux_et_fond(&self.liste, b);
+                    relief += cr * 0.5 * self.cratere_glace;
+                    col = mul(col, (1.0 + cr * 0.6).max(0.0) * (1.0 - 0.8 * fond * self.cratere_glace));
+                }
+                if self.geysers > 0.0 {
+                    let v = lisse(0.8, 0.95, g.fbm([b[0] * 6.0 + 4.0, b[1] * 6.0, b[2] * 6.0], self.o(4), false) * 0.5 + 0.5) * self.geysers;
+                    col = melange(col, [1.0; 3], v);
+                }
+                col = melange(col, [0.99, 0.995, 1.0], self.cristal(b));
+                Mat { sol: col, relief, spec: 0.25, nuage: 0.0, emission: [0.0; 3], nuit: [0.0; 3] }
+            }
+            Kind::Rocheux => {
+                let base = g.fbm(mul(b, 1.8), self.o(6), false) * 0.5 + 0.5;
+                let cr = creux(&self.liste, b) * self.profondeur;
+                let t = base * 0.8 + 0.1 + cr * 0.8 + 0.1 * g.fbm(mul(b, 10.0), self.o(4), false);
+                let mut col = degrade(&self.roche, t);
+                let relief = base * 0.015 + cr * 0.6 + 0.004 * g.fbm(mul(b, 16.0), self.o(4), false);
+                if self.canyons > 0.0 {
+                    // Dark cuts only: carved into the relief, one wall would face the star and brighten.
+                    let cn = self.canyon(b);
+                    col = mul(col, 1.0 - 0.4 * cn);
+                }
+                // Coloured cracks: only when a colour is given, as strong as `fissures` or 0.6.
+                if let Some(teinte) = self.couleur_fissures {
+                    let crev = g.fbm([b[0] * 3.5 + 2.0, b[1] * 3.5, b[2] * 3.5], self.o(4), true);
+                    let force = if self.fissures > 0.0 { self.fissures } else { 0.6 };
+                    col = melange(col, teinte, lisse(0.72, 0.9, crev) * force);
+                }
+                let mut emission = [0.0; 3];
+                if self.lave_k > 0.0 {
+                    let fis = g.fbm([b[0] * 3.0 + 2.0, b[1] * 3.0, b[2] * 3.0], self.o(5), true);
+                    // More veins as the value rises, each one glowing (astres.py thresholds 0.82–0.97 at any value).
+                    let seuil = lerp(0.88, 0.74, self.lave_k);
+                    let k = lisse(seuil, seuil + 0.12, fis);
+                    emission = mul(degrade(&self.lave, 0.45 + 0.55 * k), k * 1.6);
+                    col = mul(col, 1.0 - 0.6 * k);
+                }
+                col = melange(col, [0.99, 0.995, 1.0], self.cristal(b));
+                Mat { sol: col, relief, spec: 0.0, nuage: 0.0, emission, nuit: [0.0; 3] }
+            }
+            Kind::Lave => {
+                let q = g.deforme(mul(b, 2.0), 0.5, 1.0, self.o(4));
+                let croute = g.fbm(q, self.o(6), false) * 0.5 + 0.5;
+                let fis = g.fbm(mul(q, 1.6), self.o(5), true);
+                let k = borne(lisse(0.7, 0.95, fis) + lisse(0.42, 0.3, croute), 0.0, 1.0);
+                let col = mul(degrade(&self.roche, croute), 1.0 - k);
+                let chaud = match self.couleur_fissures {
+                    Some(c) => mul(c, 0.4 + 0.6 * k),
+                    None => degrade(&self.lave, 0.3 + 0.7 * k),
+                };
+                Mat { sol: col, relief: croute * 0.02, spec: 0.0, nuage: 0.0, emission: mul(chaud, k * 1.3), nuit: [0.0; 3] }
+            }
+            Kind::Gazeuse => {
+                let q = g.deforme([b[0] * 1.2, b[1] * self.etirement, b[2] * 1.2], 0.35, 1.0, self.o(5));
+                let turb = g.fbm(mul(q, 2.0), self.o(6), false);
+                let t = b[1] * 0.5 + 0.5 + turb * self.turbulence;
+                let mut col = degrade(&self.bandes, t);
+                col = mul(col, 1.0 + 0.06 * g.fbm([b[0] * 6.0, b[1] * 30.0, b[2] * 6.0], self.o(4), false));
+                if let Some((lon0, la0, ta, tb, c1)) = self.tache {
+                    let lon = b[0].atan2(b[2]);
+                    let la = borne(b[1], -1.0, 1.0).asin();
+                    let mut dl = lon - lon0;
+                    if dl > core::f32::consts::PI {
+                        dl -= core::f32::consts::TAU;
+                    } else if dl < -core::f32::consts::PI {
+                        dl += core::f32::consts::TAU;
+                    }
+                    let rr = ((dl * la.cos() / ta).powi(2) + ((la - la0) / tb).powi(2)).sqrt();
+                    let m = lisse(1.0, 0.55, rr);
+                    if m > 0.0 {
+                        let anneau = 0.5 + 0.5 * (rr * 14.0 + turb * 8.0).sin();
+                        let oeil = melange(c1, ajoute(mul(c1, 1.3), [0.1; 3]), anneau);
+                        col = melange(col, oeil, m * 0.92 * self.tempete);
+                    }
+                }
+                Mat { sol: col, relief: 0.0, spec: 0.0, nuage: 0.0, emission: [0.0; 3], nuit: self.eclair(b, 1.0) }
+            }
+        }
+    }
+}
+
+/// The thickness of the air and the light kept on the night side, by type (astres.py `ATMOSPHERES`, `eclairer`).
+fn defauts(kind: Kind) -> (f32, f32) {
+    match kind {
+        Kind::Tellurique => (0.05, 0.015),
+        Kind::Verrouillee => (0.035, 0.1),
+        Kind::Glace => (0.03, 0.015),
+        Kind::Rocheux => (0.03, 0.015),
+        Kind::Lave => (0.04, 0.015),
+        Kind::Gazeuse => (0.03, 0.01),
+    }
+}
+
+/// The light of the aspect: `lumiere` (degrees, x to the right, y up), `elevation` toward the viewer, `lumiere_couleur`
+/// at the reference's strength (astres.py `lumiere_de`: × 1.2).
+pub fn lumiere_de(c: &Ctx) -> Lumiere {
+    let a = c.f("lumiere", 135.0).to_radians();
+    let el = borne(c.f("elevation", 0.5), 0.05, 1.2);
+    Lumiere {
+        dir: norme([a.cos() * el.cos(), a.sin() * el.cos(), el.sin()]),
+        couleur: mul(vers_srgb(c.col("lumiere_couleur", [1.0, 0.96, 0.9])), 1.2),
+    }
+}
+
+/// The picture of a body under its aspect's light: `cote²` RGBA bytes, straight alpha, transparent around the body and
+/// its air.
+pub fn rendre(c: &Ctx, kind: Kind) -> Vec<u8> {
+    rendre_sous(c, kind, &[lumiere_de(c)])
+}
+
+/// The picture of a body under several lights (at least one); the first is the one its air and its locked day follow.
+pub fn rendre_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere]) -> Vec<u8> {
+    let n = c.cote;
+    let mut graine = Flux(c.graine);
+    // The draws of the former orientation, kept so the ring's draws do not move.
+    let _ = (graine.suivant(), graine.suivant());
+    let anneau = anneau_de(c, kind, &mut graine);
+    let echelle = if anneau.is_some() { c.f("echelle", 0.62).min(0.46) } else { borne(c.f("echelle", 0.78), 0.2, 0.95) };
+    let rpx = c.demi * echelle;
+
+    // The body's turn (astres.py `Disque`): a tilt of the axis on the screen, a lean toward the viewer, a turn on itself.
+    // A ring lies in the plane of the equator, so its angle and its opening set the axis.
+    let tour = tirage(c.graine, "rotation", 0.0, core::f32::consts::TAU);
+    let plus = c.f("inclinaison", 0.0).to_radians();
+    let (penche, bascule) = match &anneau {
+        Some(an) => (-an.angle, an.inclinaison),
+        None => (tirage(c.graine, "inclinaison", 0.15, 0.5), tirage(c.graine, "bascule", 0.2, 0.5)),
+    };
+    let r = mm(&mm(&rz(penche + plus), &rx(bascule)), &ry(tour));
+    let axe = colonne(&r, 1);
+
+    let pal: Vec<V3> = c.pal.iter().map(|v| vers_srgb(*v)).collect();
+    let p = |i: usize| pal[i.min(pal.len() - 1)];
+    let l0 = lumieres[0].dir;
+    let (epaisseur_def, nuit_def) = defauts(kind);
+    let oct = (rpx.max(2.0).log2().floor() as u32).clamp(2, 8);
+
+    // The reference's palettes, from the body's: the atlas samples the reference's ones into these places.
+    let mer = interp(borne(c.f("mer", 0.5), 0.0, 1.0), &MER);
+    let ocean = vec![(0.25, p(1)), (1.0, p(0))];
+    let terre = {
+        // The shore, then the land at a quarter and three quarters of this world's heights, then its summits: where
+        // the atlas read them (heights about normal, 0.489 ± 0.142, as the reference stretches them).
+        let au = |q: f32| {
+            let base = phi((mer - 0.489) / 0.142);
+            let h = 0.489 + 0.142 * phi_inv((base + q * (1.0 - base)).min(0.9999));
+            borne((h - mer) / (1.0 - mer).max(1e-3), 0.0, 1.0)
+        };
+        let bas = au(0.25).max(0.05);
+        let haut = au(0.75).max(bas + 0.02);
+        let sommets = au(0.95).max(haut + 0.02);
+        vec![(0.0, p(2)), (0.04, p(3)), (bas, p(3)), (haut, p(4)), (sommets, p(5)), (1.0, p(5))]
+    };
+    let roche = match kind {
+        Kind::Glace => vec![(0.0, p(3)), (0.35, p(2)), (0.65, p(1)), (1.0, p(0))],
+        Kind::Rocheux => vec![(0.0, p(0)), (0.27, p(1)), (0.53, p(2)), (0.8, p(3))],
+        Kind::Lave => vec![(0.2, p(0)), (0.6, p(1))],
+        _ => vec![(0.0, p(0)), (1.0, p(pal.len() - 1))],
+    };
+    let lave = if kind == Kind::Lave {
+        let (a, b) = (p(2), p(3));
+        vec![(0.0, mul(a, 0.19)), (0.3, mul(a, 0.61)), (0.6, a), (0.85, b), (1.0, melange(b, [1.0; 3], 0.6))]
+    } else {
+        stops(&LAVE)
+    };
+    // The bands of a giant: a named palette of the reference keeps its regular stops (six colours and more), a short
+    // list makes eleven irregular bands drawn from the seed (astres.py `palette(…, bandes=True)`).
+    let bandes = if pal.len() >= 6 {
+        pal.iter().enumerate().map(|(i, c)| (i as f32 / (pal.len() - 1) as f32, *c)).collect()
+    } else {
+        let mut f = Flux(hache(c.graine ^ 3));
+        (0..11)
+            .map(|i| {
+                let cc = if f.suivant() > 0.35 { pal[i % pal.len()] } else { pal[((f.suivant() * pal.len() as f32) as usize).min(pal.len() - 1)] };
+                let k = f.entre(0.86, 1.12);
+                (i as f32 / 10.0, [borne(cc[0] * k, 0.0, 1.0), borne(cc[1] * k, 0.0, 1.0), borne(cc[2] * k, 0.0, 1.0)])
+            })
+            .collect()
+    };
+
+    let crateres_nombre = c.asp.get("crateres_nombre").and_then(Value::as_f64).map(|v| v.max(0.0) as usize);
+    let cratere = borne(c.f("cratere", 0.0), 0.0, 1.0);
+    let liste = match kind {
+        Kind::Rocheux => crateres(c.graine, crateres_nombre.unwrap_or((cratere * 220.0).round() as usize), 0.02, 0.22),
+        Kind::Glace if c.f("cratere_glace", 0.0) > 0.0 => crateres(c.graine, crateres_nombre.unwrap_or(60), 0.02, 0.22),
+        _ => Vec::new(),
+    };
+    // With a count given, `cratere` says how deep they are; without, it already said how many.
+    let profondeur = if crateres_nombre.is_some() { 0.4 + 0.75 * cratere } else { 1.0 };
+
+    // The giant's storm: where the aspect puts it (its latitude, north up, toward the viewer), or the reference's.
+    let face = vers_corps(&r, [0.0, 0.0, 1.0]);
+    let lon_face = face[0].atan2(face[2]);
+    let tempete = borne(c.f("tempete", 0.0), 0.0, 1.0);
+    let tache = if kind == Kind::Gazeuse && tempete > 0.0 {
+        Some(match c.asp.get("tache").and_then(Value::as_object) {
+            Some(t) => {
+                let fl = |k: &str, d: f32| t.get(k).and_then(Value::as_f64).map_or(d, |x| x as f32);
+                let taille = borne(fl("taille", 0.12), 0.02, 0.4);
+                let col = t.get("couleur").and_then(Value::as_str).and_then(hex).map_or(p(2), vers_srgb);
+                // Its centre is the point of the face at that height (north up), a little toward the light.
+                let lat = borne(fl("latitude", -0.3), -0.98, 0.98);
+                let x0 = (1.0 - lat * lat).sqrt() * 0.35f32.sin() * if l0[0] < 0.0 { -1.0 } else { 1.0 };
+                let v = vers_corps(&r, [x0, lat, (1.0 - x0 * x0 - lat * lat).max(0.0).sqrt()]);
+                (v[0].atan2(v[2]), borne(v[1], -1.0, 1.0).asin(), 2.5 * taille, 1.08 * taille, col)
+            }
+            None => (
+                lon_face + tirage(c.graine, "tache_longitude", -0.7, 0.1),
+                tirage(c.graine, "tache_latitude", -0.45, -0.2),
+                0.3,
+                0.13,
+                srgb_hex("#a8462a"),
+            ),
+        })
+    } else {
+        None
+    };
+
+    let couleur_nuages = c.asp.get("couleur_nuages").and_then(Value::as_str).and_then(hex).map(vers_srgb);
+    let opacite_nuages = borne(c.f("opacite_nuages", 1.0), 0.0, 1.0);
+    let etirement = borne(c.f("etirement", 1.0), 0.25, 4.0);
+    let nuages_k = borne(c.f("nuages", 0.0), 0.0, 1.0);
+    // A locked world draws no clouds unless the aspect asks for a look of them.
+    let veut_nuages = match kind {
+        Kind::Tellurique => nuages_k > 0.0,
+        Kind::Verrouillee => nuages_k > 0.0 && (couleur_nuages.is_some() || opacite_nuages < 1.0 || etirement != 1.0),
+        _ => false,
+    };
+    let calottes = c.f("calottes", 0.0);
+    let lumieres_ok = matches!(kind, Kind::Tellurique | Kind::Verrouillee);
+    let mut pe = Peintre {
+        kind,
+        g: Gradient::new(c.graine),
+        cel: c.bruit,
+        oct,
+        pal: pal.clone(),
+        freq: tirage(c.graine, "frequence", 1.3, 2.0),
+        mer: if c.f("mer", 0.5) <= 0.0 { 0.0 } else { mer },
+        ocean,
+        terre,
+        aride: stops(&ARIDE),
+        calotte: 0.97 - 0.28 * borne(calottes, 0.0, 1.5),
+        calotte_force: lisse(0.0, 0.04, calottes),
+        mers: c.f("mers", 1.0).round().max(1.0),
+        decalage: 0.0,
+        couverture: if veut_nuages { interp(nuages_k, &NUAGES) } else { 0.0 },
+        opacite_nuages,
+        etire: etirement,
+        torsion: borne(c.f("turbulence", 1.0), 0.0, 2.0),
+        terre_seche: borne(c.f("terre_seche", 0.0), 0.0, 1.0),
+        canyons: borne(c.f("canyons", 0.0), 0.0, 1.0),
+        villes: if lumieres_ok { borne(c.f("villes", 0.0), 0.0, 1.0) } else { 0.0 },
+        lueur: if lumieres_ok { borne(c.f("lueur", 0.0), 0.0, 1.0) } else { 0.0 },
+        force_lueur: borne(c.f("force_lueur", 1.0), 0.0, 2.0),
+        eclairs: borne(c.f("eclairs", 0.0), 0.0, 1.0),
+        cristaux: borne(c.f("cristaux", 0.0), 0.0, 1.0),
+        lave_k: borne(c.f("lave", 0.0), 0.0, 1.0),
+        geysers: borne(c.f("geysers", 0.0), 0.0, 1.0),
+        fissures: borne(c.f("fissures", 0.0), 0.0, 1.0),
+        couleur_fissures: c.asp.get("couleur_fissures").and_then(Value::as_str).and_then(hex).map(vers_srgb),
+        cratere_glace: borne(c.f("cratere_glace", 0.0), 0.0, 1.0),
+        jour: vec![(0.3, p(1)), (0.7, p(0))],
+        nuit: vec![(0.3, p(3)), (0.7, p(4))],
+        l0: vers_corps(&r, l0),
+        roche,
+        liste,
+        profondeur,
+        lave,
+        bandes,
+        etirement: 5.0 * etirement,
+        turbulence: 0.035 * (c.f("bandes", 0.8) / 0.8) * borne(c.f("turbulence", 1.0), 0.0, 2.0),
+        tempete,
+        tache,
+    };
+    // Several seas: the land sinks by an offset found on a grid of the visible disc so the walls take no water share
+    // (the same sea level as with one sea, whatever the seed): bisection on the share below the level.
+    if kind == Kind::Tellurique && pe.mers > 1.0 && pe.mer > 0.0 {
+        let mut seul = pe.clone();
+        seul.mers = 1.0;
+        let gr = 36;
+        let mut pts: Vec<(f32, f32)> = Vec::new();
+        for j in 0..gr {
+            for i in 0..gr {
+                let (x, y) = ((i as f32 + 0.5) / gr as f32 * 2.0 - 1.0, (j as f32 + 0.5) / gr as f32 * 2.0 - 1.0);
+                if x * x + y * y >= 1.0 {
+                    continue;
+                }
+                let b = vers_corps(&r, [x, y, (1.0 - x * x - y * y).sqrt()]);
+                pts.push((seul.hauteur_tellurique(b), pe.mur(b)));
+            }
+        }
+        let cible = pts.iter().filter(|(h, _)| *h < pe.mer).count();
+        let (mut lo, mut hi) = (-0.6f32, 0.6f32);
+        for _ in 0..16 {
+            let mid = 0.5 * (lo + hi);
+            let k = pts.iter().filter(|(h, m)| *h + 0.3 * m + mid < pe.mer).count();
+            if k > cible {
+                lo = mid
+            } else {
+                hi = mid
+            }
+        }
+        pe.decalage = 0.5 * (lo + hi);
+    }
+
+    // Light and air.
+    let force_relief = match kind {
+        Kind::Tellurique => c.f("relief", 0.6) / 0.6,
+        Kind::Rocheux => c.f("relief", 0.8) * 1.5,
+        _ => c.f("relief", 0.5) / 0.5,
+    }
+    .max(0.0);
+    let ambiant = nuit_def * borne(c.f("ombre", 0.05), 0.0, 0.5) / 0.05;
+    let enveloppe = 0.04 * borne(c.f("terminateur", 0.12), 0.01, 0.6) / 0.12;
+    let halo = borne(c.f("halo", 0.0), 0.0, 2.0) / 0.7;
+    let halo_col = vers_srgb(c.col("halo_couleur", [0.5, 0.7, 1.0]));
+    let epaisseur = epaisseur_def * (c.f("atmosphere_epaisseur", 0.5) / 0.5).max(0.05);
+    let bord = borne(c.f("bord", 0.5), 0.0, 2.0) / 0.5;
+    let brume = c.asp.get("brume").and_then(Value::as_str).and_then(hex).map(vers_srgb);
+    let ciel = couleur_nuages.unwrap_or_else(|| srgb_hex("#f4f6f8"));
+    let lxy = (l0[0] * l0[0] + l0[1] * l0[1]).sqrt().max(1e-6);
+
+    // The ring's shadow on the body, for one light (astres.py `surf_gazeuse`).
+    let ombre_anneau = |nv: V3, l: V3| -> f32 {
+        let Some(an) = &anneau else { return 1.0 };
+        let la = scal(l, axe);
+        if la.abs() < 1e-4 {
+            return 1.0;
+        }
+        let t = -scal(nv, axe) / la;
+        if t <= 0.0 {
+            return 1.0;
+        }
+        let h = ajoute(nv, mul(l, t));
+        1.0 - 0.85 * densite_anneau(&pe.g, an, longueur(h)) * (an.opacite / 0.85).min(1.0)
+    };
+
+    // Rows of the surface, three at a time: the slope of the relief needs the row above and the row below.
+    let marge = 1.0 + 1.5 / rpx;
+    let point = |x: usize, y: usize| -> (f32, f32) { ((x as f32 + 0.5 - c.demi) / rpx, -(y as f32 + 0.5 - c.demi) / rpx) };
+    let rangee = |y: usize| -> Vec<Option<Mat>> {
+        (0..n)
+            .map(|x| {
+                let (sx, sy) = point(x, y);
+                let d2 = sx * sx + sy * sy;
+                if d2 >= marge * marge {
+                    return None;
+                }
+                let nv = norme([sx, sy, (1.0 - d2).max(0.0).sqrt()]);
+                Some(pe.materiau(vers_corps(&r, nv)))
+            })
+            .collect()
+    };
+    let haut = |m: &Option<Mat>| m.map_or(0.0, |m| m.relief);
+
+    let mut sortie = vec![0u8; n * n * 4];
+    let mut fenetre: [Vec<Option<Mat>>; 3] = [vec![None; n], rangee(0), if n > 1 { rangee(1) } else { vec![None; n] }];
+    for y in 0..n {
+        if y > 0 {
+            fenetre.rotate_left(1);
+            fenetre[2] = if y + 1 < n { rangee(y + 1) } else { vec![None; n] };
+        }
+        for x in 0..n {
+            let (sx, sy) = point(x, y);
+            let d = (sx * sx + sy * sy).sqrt();
+            let mut prem = [0.0f32; 3];
+            let mut alpha = borne((1.0 - d) * rpx + 0.5, 0.0, 1.0);
+            let zs = (1.0 - d * d).max(0.0).sqrt();
+            if let Some(m) = fenetre[1][x] {
+                let nv = norme([sx, sy, zs]);
+                // Relief: the slope of the height on the picture bends the normal (astres.py `eclairer`).
+                let mut nr = nv;
+                if force_relief > 0.0 {
+                    let droite = if x + 1 < n { haut(&fenetre[1][x + 1]) } else { m.relief };
+                    let gauche = if x > 0 { haut(&fenetre[1][x - 1]) } else { m.relief };
+                    let (gx, gy) = ((droite - gauche) * 0.5, (haut(&fenetre[0][x]) - haut(&fenetre[2][x])) * 0.5);
+                    let k = force_relief * rpx * lisse(0.0, 0.15, nv[2]);
+                    nr = norme([nv[0] - gx * k, nv[1] - gy * k, nv[2]]);
+                }
+                let ombre_nuage = 1.0 - 0.35 * m.nuage;
+                let (mut sol, mut haut_ciel) = (mul(m.sol, ambiant), mul(ciel, ambiant));
+                let mut ndl_max = -1.0f32;
+                for l in lumieres {
+                    let ndl = scal(nr, l.dir);
+                    ndl_max = ndl_max.max(ndl);
+                    let ombre = ombre_anneau(nv, l.dir);
+                    let diff = borne((ndl + enveloppe) / (1.0 + enveloppe), 0.0, 1.0).powf(0.9) * ombre;
+                    sol = ajoute(sol, produit(mul(m.sol, diff * ombre_nuage), l.couleur));
+                    if m.spec > 0.0 {
+                        let hv = norme(ajoute(l.dir, [0.0, 0.0, 1.0]));
+                        let s = borne(scal(nr, hv), 0.0, 1.0).powi(120) * m.spec * diff * ombre_nuage;
+                        sol = ajoute(sol, mul(l.couleur, s * 0.45));
+                    }
+                    if m.nuage > 0.0 {
+                        let dn = borne((scal(nv, l.dir) + enveloppe) / (1.0 + enveloppe), 0.0, 1.0).powf(0.9) * ombre;
+                        haut_ciel = ajoute(haut_ciel, produit(mul(ciel, dn), l.couleur));
+                    }
+                }
+                let mut col = ajoute(melange(sol, haut_ciel, m.nuage), m.emission);
+                let sombre = lisse(0.05, -0.15, ndl_max);
+                if sombre > 0.0 {
+                    col = ajoute(col, mul(m.nuit, sombre));
+                }
+                // The haze of a world: a veil of the `brume` colour, thicker toward the limb, on the lit side.
+                if let Some(bc) = brume {
+                    let k = (0.25 + 0.75 * (1.0 - nv[2]).powf(1.5)) * 0.4 * lisse(-0.35, 0.55, scal(nv, l0));
+                    col = melange(col, bc, k);
+                }
+                prem = mul(col, alpha);
+            } else {
+                alpha = 0.0;
+            }
+            // The ring: in the plane of the equator, in front of the body or beside it (astres.py `anneaux_calque`).
+            if let Some(an) = &anneau {
+                if axe[2].abs() > 1e-3 {
+                    let z = -(axe[0] * sx + axe[1] * sy) / axe[2];
+                    let pt = [sx, sy, z];
+                    let rr = longueur(pt);
+                    if rr > an.ri && rr < an.ro && (d >= 1.0 || z > zs) {
+                        let dens = densite_anneau(&pe.g, an, rr);
+                        let u = borne((rr - an.ri) / (an.ro - an.ri), 0.0, 1.0);
+                        let mut lum = [0.0f32; 3];
+                        for l in lumieres {
+                            let pl = scal(pt, l.dir);
+                            let perp = longueur(ajoute(pt, mul(l.dir, -pl)));
+                            let ombre = if pl < 0.0 { 1.0 - lisse(1.0 - 1.0 / rpx, 1.0 + 1.0 / rpx, perp) } else { 0.0 };
+                            let eclat = (0.25 + 0.85 * scal(axe, l.dir).abs()) * (1.0 - 0.92 * ombre);
+                            lum = ajoute(lum, mul(l.couleur, eclat));
+                        }
+                        let col = produit(degrade(&an.couleurs, u), lum);
+                        let ra = borne(dens * an.opacite / 0.85 * 0.95, 0.0, 1.0);
+                        prem = ajoute(mul(prem, 1.0 - ra), mul(col, ra));
+                        alpha = alpha * (1.0 - ra) + ra;
+                    }
+                }
+            }
+            // The air: a glow of the lit limb, inside the disc and around it (astres.py `halo`), fading before the edge.
+            let mut ajout = [0.0f32; 3];
+            if halo > 0.0 {
+                let eclaire = lisse(-0.45, 0.7, (sx * l0[0] + sy * l0[1]) / d.max(1e-6) / lxy);
+                let dehors = if d >= 1.0 { (-(d - 1.0) / epaisseur).exp() } else { 0.0 };
+                let dedans = if d < 1.0 { (1.0 - zs).powi(4) * 0.9 * bord } else { 0.0 };
+                let bord_image = (x as f32 + 0.5 - c.demi).abs().max((y as f32 + 0.5 - c.demi).abs()) / c.demi;
+                ajout = mul(halo_col, (dehors + dedans) * eclaire * halo * (1.0 - lisse(0.93, 0.99, bord_image)));
+            }
+            // Geysers: plumes rising off the limb, at places drawn from the seed (the body's own draws do not move).
+            if pe.geysers > 0.0 && d > 0.97 && matches!(kind, Kind::Glace | Kind::Rocheux) {
+                let nb = 1 + (pe.geysers * 3.0) as u32;
+                for i in 0..nb {
+                    let ang = alea(hache(c.graine ^ 0x6e75 ^ i.wrapping_mul(0x9e37))) * core::f32::consts::TAU;
+                    let (ax, ay) = (ang.cos(), -ang.sin());
+                    let long = 0.12 + 0.2 * pe.geysers * (0.6 + 0.4 * alea(hache(c.graine ^ 0x1a7 ^ i)));
+                    let along = (sx * ax + sy * ay) - 1.0;
+                    let perp = (sx * ay - sy * ax).abs();
+                    if along > -0.02 && along < long {
+                        let t = along.max(0.0) / long;
+                        let larg = 0.035 * (1.0 - 0.7 * t);
+                        let a = (1.0 - lisse(larg * 0.5, larg, perp)) * (1.0 - t) * 0.9;
+                        if a > 0.0 {
+                            prem = ajoute(mul([0.96, 0.98, 1.0], a), mul(prem, 1.0 - a));
+                            alpha = a + alpha * (1.0 - a);
+                        }
+                    }
+                }
+            }
+            // As the reference's thumbnails: the air's light sets the alpha where it is brighter than the body.
+            let a = borne(alpha.max(ajout[0].max(ajout[1]).max(ajout[2]) * 1.4), 0.0, 1.0);
+            let j = (y * n + x) * 4;
+            if a > 0.0 {
+                let droit = mul(ajoute(prem, ajout), 1.0 / a);
+                sortie[j] = finir(droit[0]);
+                sortie[j + 1] = finir(droit[1]);
+                sortie[j + 2] = finir(droit[2]);
+                sortie[j + 3] = (a * 255.0 + 0.5) as u8;
+            }
+        }
+    }
+    sortie
+}
+
+/// The standard normal distribution function (Abramowitz–Stegun 7.1.26 for the error function).
+fn phi(x: f32) -> f32 {
+    let z = x.abs() / core::f32::consts::SQRT_2;
+    let t = 1.0 / (1.0 + 0.327_591_1 * z);
+    let erf = 1.0 - (((((1.061_405_4 * t - 1.453_152_1) * t) + 1.421_413_8) * t - 0.284_496_74) * t + 0.254_829_6) * t * (-z * z).exp();
+    0.5 * (1.0 + if x < 0.0 { -erf } else { erf })
+}
+
+/// Its inverse, by bisection (a few points per body).
+fn phi_inv(p: f32) -> f32 {
+    let (mut lo, mut hi) = (-6.0f32, 6.0f32);
+    for _ in 0..40 {
+        let mid = 0.5 * (lo + hi);
+        if phi(mid) < p {
+            lo = mid
+        } else {
+            hi = mid
+        }
+    }
+    0.5 * (lo + hi)
 }

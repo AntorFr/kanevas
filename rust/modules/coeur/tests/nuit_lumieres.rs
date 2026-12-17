@@ -172,7 +172,7 @@ fn le_cote_eclaire_garde_les_octets_du_corps_sans_les_cles_pour_chacune_des_troi
 
 #[test]
 fn la_valeur_neutre_redonne_les_octets_et_le_masque_alpha_ne_bouge_pas() {
-    assert_eq!(VERSION_RENDU, 3);
+    assert_eq!(VERSION_RENDU, 4);
     let alpha = |o: &[u8]| o.chunks(4).map(|p| p[3]).collect::<Vec<_>>();
     for t in ["tellurique", "verrouillee"] {
         for extra in [json!({}), json!({ "relief": 1.0, "calottes": 0.4, "halo": 0.5, "nuages": 0.5 })] {

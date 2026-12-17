@@ -48,12 +48,6 @@ fn degrade(pal: &[(f32, u32)], t: f32) -> V3 {
     srgb(pal[pal.len() - 1].1)
 }
 
-/// A standard normal draw (Box–Muller).
-fn normale(f: &mut Flux) -> f32 {
-    let u = f.suivant().max(1e-7);
-    let v = f.suivant();
-    (-2.0 * u.ln()).sqrt() * (core::f32::consts::TAU * v).cos()
-}
 
 /// The shape of one stone: its axes, its turn, the shift of its noise, its bumps and its craters.
 struct Forme {
@@ -237,12 +231,6 @@ fn rocher(g: &Gradient, forme: &Forme, taille: usize, mat: &Materiau, lum: V3, l
         }
     }
     (k, out)
-}
-
-/// The reference's soft shoulder above 0.82, then 8 bits (astres.py `finir`).
-fn finir(v: f32) -> u8 {
-    let v = if v > 0.82 { 0.82 + (1.0 - (-(v - 0.82) * 4.0).exp()) * 0.18 } else { v };
-    (borne(v, 0.0, 1.0) * 255.0) as u8
 }
 
 /// The sheet of sixteen stones of `materiau`, cells of `case` pixels (the stone `case × 60 / 96` across), lit from the left

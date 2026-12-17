@@ -23,7 +23,7 @@ pub use ciel::TETE_COMETE;
 pub use rochers::{planche_rochers, CASE_ROCHER, MATERIAUX, TAILLE_ROCHER};
 
 /// Version of the renderer: part of the cache hash (AD-142), so a better rendering moves no body.
-pub const VERSION_RENDU: u32 = 3;
+pub const VERSION_RENDU: u32 = 4;
 pub const COTE_MIN: u32 = 16;
 pub const COTE_MAX: u32 = 2048;
 
@@ -179,6 +179,12 @@ pub fn dessiner_avec(
         if let Some(c) = o.get("courbure").and_then(Value::as_f64).filter(|c| *c < 0.0) {
             o.insert("courbure".into(), json!(-c));
         }
+        // A planet's ring is part of its picture, not of which planet it is (render version 4, carte-allure): its settings
+        // stay out of the seed, so a ring recoloured, made fainter or turned leaves the same bands, seas and craters behind
+        // it. `true` and an object both draw a ring from the same defaults.
+        if matches!(catalogue::famille(type_corps), Some(catalogue::Famille::Planete(_))) && o.get("anneau").is_some_and(Value::is_object) {
+            o.insert("anneau".into(), json!(true));
+        }
     }
     let canon = json!({ "type": type_corps, "aspect": sans_nouvelles }).to_string();
     let ctx = Ctx {
@@ -223,7 +229,8 @@ pub fn dessiner_avec(
     }
     let pixels: Vec<Px> = match catalogue::famille(type_corps) {
         Some(catalogue::Famille::Etoile) => etoile::rendre(&ctx),
-        Some(catalogue::Famille::Planete(k)) => corps::rendre(&ctx, k),
+        // A body drawn as a sphere: the reference's own space and finish, already in bytes.
+        Some(catalogue::Famille::Planete(k)) => return Ok(corps::rendre(&ctx, k)),
         Some(catalogue::Famille::Comete) => ciel::comete(&ctx),
         Some(catalogue::Famille::Nebuleuse) => ciel::nebuleuse(&ctx),
         Some(catalogue::Famille::Ceinture) => ciel::roches(&ctx, true),

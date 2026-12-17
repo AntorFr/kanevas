@@ -208,6 +208,7 @@ const ECHELLE_GRADIENT: f32 = 1.125;
 /// Gradient (Perlin) noise in 3D, seeded: the soft, isotropic grain of the reference's photographic engine (astres.py
 /// `Bruit`), which value noise does not have. Centred on 0, it reads like the reference's: `perlin` has a standard
 /// deviation of about 0.3, `fbm` sums octaves the way the reference does (gain 0.5, lacunarity 2, each octave shifted).
+#[derive(Clone)]
 pub struct Gradient {
     perm: [u8; 512],
     decalage: V3,
@@ -276,6 +277,52 @@ impl Gradient {
         }
         tot / norme
     }
+
+    /// The point pushed by three fractal sums (astres.py `Bruit.deforme`): domain warping, the folded, natural
+    /// outlines of the reference's continents, crusts and bands.
+    pub fn deforme(&self, p: V3, force: f32, freq: f32, oct: u32) -> V3 {
+        let q = mul(p, freq);
+        let qx = self.fbm([q[0] + 5.2, q[1] + 1.3, q[2]], oct, false);
+        let qy = self.fbm([q[0] + 1.7, q[1] + 9.2, q[2] + 3.1], oct, false);
+        let qz = self.fbm([q[0] + 8.3, q[1] + 2.8, q[2] + 6.6], oct, false);
+        [p[0] + force * qx, p[1] + force * qy, p[2] + force * qz]
+    }
+}
+
+/// A colour of the reference's space (`#rrggbb` read as is, no gamma), black for a malformed one: for the constants of
+/// the painters, all well formed.
+pub fn srgb_hex(s: &str) -> V3 {
+    hex(s).map_or([0.0; 3], |v| [v[0].sqrt(), v[1].sqrt(), v[2].sqrt()])
+}
+
+/// A linear colour back in the reference's space.
+pub fn vers_srgb(v: V3) -> V3 {
+    [v[0].max(0.0).sqrt(), v[1].max(0.0).sqrt(), v[2].max(0.0).sqrt()]
+}
+
+/// The colour at `t` along stops `(position, colour)` in increasing positions, held at both ends (astres.py `degrade`).
+pub fn degrade(stops: &[(f32, V3)], t: f32) -> V3 {
+    let t = borne(t, stops[0].0, stops[stops.len() - 1].0);
+    for w in stops.windows(2) {
+        let ((a, ca), (b, cb)) = (w[0], w[1]);
+        if t <= b {
+            return melange(ca, cb, if b > a { (t - a) / (b - a) } else { 0.0 });
+        }
+    }
+    stops[stops.len() - 1].1
+}
+
+/// The reference's finish (astres.py `finir`): a soft shoulder above 0.82, then eight bits.
+pub fn finir(v: f32) -> u8 {
+    let v = if v > 0.82 { 0.82 + (1.0 - (-(v - 0.82) * 4.0).exp()) * 0.18 } else { v };
+    (borne(v, 0.0, 1.0) * 255.0) as u8
+}
+
+/// A standard normal draw (Box–Muller).
+pub fn normale(f: &mut Flux) -> f32 {
+    let u = f.suivant().max(1e-7);
+    let v = f.suivant();
+    (-2.0 * u.ln()).sqrt() * (core::f32::consts::TAU * v).cos()
 }
 
 /// Gaussian blur of an RGB image of side `n`, standard deviation `sigma` pixels, cut at four deviations; outside the

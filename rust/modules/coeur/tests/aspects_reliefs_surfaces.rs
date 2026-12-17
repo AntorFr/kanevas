@@ -22,15 +22,6 @@ fn gris(extra: Value) -> Value {
     o
 }
 
-fn lus(o: &[u8]) -> Vec<f64> {
-    o.chunks(4).filter(|p| p[3] == 255).map(lum).collect()
-}
-
-fn mediane(mut v: Vec<f64>) -> f64 {
-    v.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    v[v.len() / 2]
-}
-
 // ---- neutral value, determinism, version -----------------------------------------------------------------------
 
 /// (type, key, neutral value)
@@ -46,7 +37,7 @@ const NEUTRES: [(&str, &str, f64); 6] = [
 /// Panne : une valeur neutre déplace un octet, ou une clé entre dans la graine du corps.
 #[test]
 fn la_valeur_neutre_de_chaque_cle_redonne_les_octets_du_corps_sans_la_cle() {
-    assert_eq!(VERSION_RENDU, 3);
+    assert_eq!(VERSION_RENDU, 4);
     for (t, k, v) in NEUTRES {
         for extra in [json!({}), json!({ "fissures": 0.6, "relief": 1.0, "calottes": 0.4, "halo": 0.5 })] {
             let sans = image_c(t, extra.clone(), 64);
@@ -251,10 +242,11 @@ fn cratere_glace_plus_de_creux_sombres_a_1_qu_a_0_et_400_craters_plus_que_20() {
         if let Some(n) = nb {
             a["crateres_nombre"] = json!(n);
         }
+        // Version 4 (carte-allure): the night side is dark as in the reference, so a hollow is ground darker than the
+        // same body without craters, not darker than the body's median.
         let o = image_c("glace", a, 256);
-        let l = lus(&o);
-        let m = mediane(lus(&image_c("glace", gris(json!({ "relief": 0 })), 256)));
-        l.iter().filter(|x| **x < m * 0.6).count()
+        let nu = image_c("glace", gris(json!({ "relief": 0 })), 256);
+        o.chunks(4).zip(nu.chunks(4)).filter(|(p, q)| p[3] == 255 && lum(p) < lum(q) - 12.0).count()
     };
     let (a, b) = (creux(0.0, None), creux(1.0, None));
     assert!(b > a + 200, "more dark hollows at 1 than at 0: {a} -> {b}");
