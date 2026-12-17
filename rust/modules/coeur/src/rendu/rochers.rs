@@ -21,7 +21,7 @@ pub(super) struct Materiau {
     brillance: f32,
 }
 
-fn materiau(nom: &str) -> Option<Materiau> {
+pub(super) fn materiau(nom: &str) -> Option<Materiau> {
     let (pal, brillance): (&[(f32, u32)], f32) = match nom {
         "roche" => (&[(0.0, 0x2f2a25), (0.5, 0x625850), (1.0, 0x988c7e)], 0.08),
         "roche_sombre" => (&[(0.0, 0x1c1b1a), (0.5, 0x3a3836), (1.0, 0x5e5a55)], 0.06),

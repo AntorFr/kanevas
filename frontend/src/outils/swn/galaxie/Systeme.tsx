@@ -198,7 +198,7 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
             )}
             {!choisi && zoneChoisie && ecrit && formulaire === 'modifier' && <FormulaireModifierZone key={`z-${zoneChoisie.cle}`} zone={zoneChoisie} onFermer={fermerFormulaire} />}
             {!choisi && zoneChoisie && !(ecrit && formulaire) && (
-              <PanneauFormation key={zoneChoisie.cle} zone={zoneChoisie} q={s.q} r={s.r}
+              <PanneauFormation key={zoneChoisie.cle} zone={zoneChoisie} q={s.q} r={s.r} interieur={s}
                 actions={ecrit && (
                   <>
                     <Bouton variante="mj" ecrit icone={Pencil} data-ouvreur="modifier" onClick={() => setFormulaire('modifier')}>Modifier…</Bouton>

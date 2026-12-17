@@ -9,6 +9,7 @@ mod catalogue;
 mod ciel;
 mod corps;
 mod etoile;
+mod formation;
 mod rochers;
 mod scene;
 mod utile;
@@ -228,6 +229,67 @@ pub fn dessiner_scene(
     lumiere: Option<String>,
 ) -> Result<Vec<u8>, JsError> {
     dessiner_scene_avec(entree_json, largeur, hauteur, version_rendu, angle, lumiere.as_deref()).map_err(|e| JsError::new(&e.to_string()))
+}
+
+/// The photograph of a formation, `largeur × hauteur` (at least as wide as high): `entree_json` is `{"cle", "genre",
+/// "parametres"?}`, `cle` the formation's key (1 to 200 characters: its seed), `genre` what it is photographed as
+/// (`asteroides`, `nebuleuse`, `anomalie`), `parametres` its own (`swn_formations.parametres`, read leniently: a key of the
+/// wrong type takes its default, a number its bound). `lumiere` is its star's colour `#rrggbb` (a yellow star's when absent),
+/// mixed into white as the reference's `lumiere_de`. Same entry, same size, same version, same bytes.
+pub fn dessiner_formation_avec(
+    entree_json: &str,
+    largeur: u32,
+    hauteur: u32,
+    version_rendu: u32,
+    lumiere: Option<&str>,
+) -> Result<Vec<u8>, ErreurRendu> {
+    let lumiere_octets = match lumiere {
+        None => [0xff, 0xc3, 0x5a],
+        Some(l) => octets_hex(l).ok_or_else(|| ErreurRendu::Aspect("`lumiere` is not a colour `#rrggbb`".into()))?,
+    };
+    if version_rendu != VERSION_RENDU {
+        return Err(ErreurRendu::Version(version_rendu));
+    }
+    for c in [largeur, hauteur] {
+        if !(COTE_MIN..=COTE_MAX).contains(&c) {
+            return Err(ErreurRendu::Cote(c));
+        }
+    }
+    if hauteur > largeur {
+        return Err(ErreurRendu::Aspect("a photograph is at least as wide as high".into()));
+    }
+    let entree: Value = serde_json::from_str(entree_json).map_err(|_| ErreurRendu::Aspect("not JSON".into()))?;
+    let cle = entree
+        .get("cle")
+        .and_then(Value::as_str)
+        .filter(|c| (1..=200).contains(&c.chars().count()))
+        .ok_or_else(|| ErreurRendu::Aspect("`cle` must be a text of 1 to 200 characters".into()))?;
+    let genre = entree
+        .get("genre")
+        .and_then(Value::as_str)
+        .and_then(formation::Genre::lire)
+        .ok_or_else(|| ErreurRendu::Aspect("`genre` must be `asteroides`, `nebuleuse` or `anomalie`".into()))?;
+    let vide = serde_json::Map::new();
+    let parametres = match entree.get("parametres") {
+        None | Some(Value::Null) => &vide,
+        Some(Value::Object(o)) => o,
+        Some(_) => return Err(ErreurRendu::Aspect("`parametres` is not an object".into())),
+    };
+    let lum = lumiere_octets.map(|c| (1.0 + (c as f32 / 255.0 - 1.0) * TEINTE_LUMIERE) * 1.2);
+    let graine = utile_hash(&format!("formation|{cle}"));
+    Ok(formation::photo(genre, parametres, graine, lum, largeur as usize, hauteur as usize))
+}
+
+/// The photograph of a formation (`dessiner_formation_avec`): `largeur * hauteur * 4` opaque RGBA bytes.
+#[wasm_bindgen]
+pub fn dessiner_formation(
+    entree_json: &str,
+    largeur: u32,
+    hauteur: u32,
+    version_rendu: u32,
+    lumiere: Option<String>,
+) -> Result<Vec<u8>, JsError> {
+    dessiner_formation_avec(entree_json, largeur, hauteur, version_rendu, lumiere.as_deref()).map_err(|e| JsError::new(&e.to_string()))
 }
 
 /// The context a body is drawn with, from `{"type", "aspect"?}` at `cote`: the catalogue's default of its type, the variant

@@ -138,7 +138,7 @@ fn composer(img: &mut [V3], l: usize, h: usize, cq: &Calque, cote: usize, cx: f3
 /// Lays a stone (straight RGBA floats of side `m`) centred at `(cx, cy)`, veiled toward `teinte` by `voile` (astres.py
 /// `coller`).
 #[allow(clippy::too_many_arguments)]
-fn coller(img: &mut [V3], l: usize, h: usize, px: &[[f32; 4]], m: usize, cx: f32, cy: f32, voile: f32, teinte: V3) {
+pub(super) fn coller(img: &mut [V3], l: usize, h: usize, px: &[[f32; 4]], m: usize, cx: f32, cy: f32, voile: f32, teinte: V3) {
     let (x0, y0) = ((cx - m as f32 / 2.0).round() as isize, (cy - m as f32 / 2.0).round() as isize);
     for y in 0..m {
         let yy = y as isize + y0;
@@ -222,6 +222,12 @@ fn asteroide_seul(img: &mut [V3], corps: &Sujet, mere: Option<&Sujet>, lumiere: 
 /// warm ones), a little grouped as on a true photograph; on the reference's black (`#03040a`). Its sizes and counts are
 /// those of the reference at 1024 pixels high, scaled.
 pub(super) fn ciel(l: usize, h: usize, graine: u32, densite: f32) -> Vec<V3> {
+    ciel_voile(l, h, graine, densite, None)
+}
+
+/// The starry sky, and over it, when given, a coloured veil of gas `(colour, strength)` in soft patches (astres.py `ciel`
+/// with its `voile`).
+pub(super) fn ciel_voile(l: usize, h: usize, graine: u32, densite: f32, voile: Option<(V3, f32)>) -> Vec<V3> {
     let mut img = vec![srgb_hex("#03040a"); l * h];
     let e = h as f32 / 1024.0;
     let aire = (l * h) as f32 / (1024.0 * 1024.0);
@@ -275,11 +281,22 @@ pub(super) fn ciel(l: usize, h: usize, graine: u32, densite: f32) -> Vec<V3> {
     semer(&mut f, 260.0, &|f| borne(0.22 + pareto(f, 2.5) * 0.18, 0.0, 0.7), 0.9, 0.0);
     semer(&mut f, 50.0, &|f| f.entre(0.45, 0.9), 1.5, 0.05);
     semer(&mut f, 7.0, &|f| f.entre(0.9, 1.2), 2.2, 0.12);
+    if let Some((c, force)) = voile {
+        let bz = Gradient::new(graine.wrapping_add(7));
+        let ox = (l as f32 - h as f32) / 2.0;
+        for y in 0..h {
+            for x in 0..l {
+                let (xx, yy) = ((x as f32 + 0.5 - ox) / h as f32 * 3.0, (y as f32 + 0.5) / h as f32 * 3.0);
+                let v = lisse(-0.1, 0.6, bz.fbm([xx, yy, 0.5], 5, false));
+                img[y * l + x] = ajoute(img[y * l + x], mul(c, v * force));
+            }
+        }
+    }
     img
 }
 
 /// What is brighter than `seuil` spreads round itself (astres.py `bloom`).
-fn bloom(img: &mut [V3], l: usize, h: usize, seuil: f32, rayon: f32, force: f32) {
+pub(super) fn bloom(img: &mut [V3], l: usize, h: usize, seuil: f32, rayon: f32, force: f32) {
     let fort: Vec<V3> = img.iter().map(|p| mul(*p, lisse(seuil, seuil + 0.4, p[0].max(p[1]).max(p[2])))).collect();
     for (p, b) in img.iter_mut().zip(flou_gaussien_rect(&fort, l, h, rayon)) {
         *p = ajoute(*p, mul(b, force));

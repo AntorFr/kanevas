@@ -115,7 +115,7 @@ fn creux_et_fond(liste: &[Cratere], b: V3) -> (f32, f32) {
 }
 
 /// A draw of the reference's `Reglages`: one per setting the body does not fix, from its seed and the setting's name.
-fn tirage(graine: u32, cle: &str, a: f32, b: f32) -> f32 {
+pub(super) fn tirage(graine: u32, cle: &str, a: f32, b: f32) -> f32 {
     a + (b - a) * alea(hache(graine ^ crate::generation::hash32(cle)))
 }
 
