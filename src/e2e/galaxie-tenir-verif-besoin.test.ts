@@ -18,7 +18,9 @@ describe('E-21 en écriture : états, confirmations et conflits (vérification)'
   let srv: Server;
   let browser: Any;
   let univers = 0;
-  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
+  // carte-allure: the window only — the map takes the window's height and the sky is painted on a canvas, so a full-page capture,
+  // which grows the window to the page, never settles (the captures assert nothing)
+  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: false });
   const systeme = (page: Any, nom: string) => page.locator(`g.gx-systeme[aria-label="${nom}"]`);
   const section = (page: Any, nom: string) => page.getByRole('region', { name: nom });
 

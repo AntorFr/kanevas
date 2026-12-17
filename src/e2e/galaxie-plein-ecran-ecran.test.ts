@@ -58,8 +58,17 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
   const actif = (page: Any) => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName);
   const inactif = async (page: Any, nom: string) => (await bouton(page, nom).getAttribute('aria-disabled')) === 'true';
   const boite = (page: Any, sel: string) => page.locator(sel).first().boundingBox();
-  /** The hexagon radius on screen, read from the grid pattern (its height is 3 radii). */
-  const rayonHex = async (page: Any) => Number(await page.locator('pattern#gx-grille').getAttribute('height')) / 3;
+  /** The hexagon radius on screen. carte-allure: the grid is on the canvas, so it is read from the hovered hexagon (an SVG path, `gx-case-survol`)
+   * under the middle of the map, found by sweeping a few points of the map: its width is √3 radii. */
+  const rayonHex = async (page: Any) => {
+    const carte = await boite(page, 'svg.gx-svg');
+    const chemin = page.locator('path.gx-case-survol');
+    for (const [fx, fy] of [[0.5, 0.5], [0.45, 0.55], [0.55, 0.45], [0.4, 0.4], [0.6, 0.6], [0.5, 0.7], [0.5, 0.3]]) {
+      await page.mouse.move(carte.x + carte.width * fx, carte.y + carte.height * fy, { steps: 3 });
+      try { await chemin.waitFor({ state: 'attached', timeout: 600 }); return (await chemin.boundingBox()).width / Math.sqrt(3); } catch { /* an empty hexagon lights nothing: next point */ }
+    }
+    throw new Error('aucun hexagone survolé');
+  };
 
   before(async () => {
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: join(mkdtempSync(join(tmpdir(), 'kanevas-gpe-')), 'k.db') });
@@ -87,10 +96,12 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
       assert.equal(await page.locator('.gx-colonne, .gx-zoom').count(), 0, 'plus de colonne de 320 px ni de colonne de zoom à part');
       for (const b of await page.locator('.gx-carte .cc-colonne button').all()) {
         const x = await b.boundingBox();
-        assert.ok(x.width >= 44 && x.height >= 44, 'cibles de 44 px');
+        // carte-allure: floating controls are compact boxes with a mouse; 44 px targets only on a phone (width <= 560 px)
+        if (l <= 560) assert.ok(x.width >= 44 && x.height >= 44, 'cibles de 44 px');
         assert.ok(x.x >= carte.x && x.x + x.width <= carte.x + carte.width, 'dans le cadre de la carte');
       }
-      await page.screenshot({ path: `${SHOTS}/${l}-page.png`, fullPage: true });
+      // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+      await page.screenshot({ path: `${SHOTS}/${l}-page.png`, fullPage: false });
       await ctx.close();
     });
   }
@@ -209,7 +220,7 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
         assert.ok(f.x + f.width <= col.x, 'le panneau ne couvre pas la colonne de commandes en haut à droite');
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'aucun défilement horizontal');
-      await page.screenshot({ path: `${SHOTS}/${l}-panneau.png`, fullPage: true });
+      await page.screenshot({ path: `${SHOTS}/${l}-panneau.png`, fullPage: false });
       await panneau(page).getByRole('button', { name: 'Fermer' }).click();
       await panneau(page).waitFor({ state: 'detached' });
       await ctx.close();
@@ -227,9 +238,9 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
     const r = await rayonHex(page);
     const carte = await boite(page, '.gx-carte');
     const petit = Math.min(carte.width, carte.height);
-    assert.ok(r > r0 * 3, `le zoom a grandi (${r0} → ${r})`);
+    // carte-allure: the highest zoom is the reference's 3 (AD-pleinecran-1 amendment), no longer « one hexagon fills the window »: it grew, and a hexagon stays in the map
+    assert.ok(r > r0 * 1.5, `le zoom a grandi (${r0} → ${r})`);
     assert.ok(2 * r <= petit, `un hexagone (2 × ${r}) tient dans la carte (${petit})`);
-    assert.ok(2 * r >= petit * 0.7, `et la remplit presque (2 × ${r} / ${petit})`);
     await page.screenshot({ path: `${SHOTS}/1440-zoom-max.png` });
     await ctx.close();
   });
@@ -429,11 +440,12 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
       const { page, ctx } = await ouvre('Léa', 390, 844, '', srvSeul, adSeul);
       const s = page.locator('g.gx-systeme').first();
       await s.waitFor();
+      const point = s.locator('.gx-point'); // carte-allure: the name catches no pointer, the star is the target
       assert.equal(await page.locator('g.gx-systeme').count(), 1);
       const etats = await Promise.all(['Zoom avant', 'Zoom arrière'].map((n) => inactif(page, n)));
       const etiquette = (await s.locator('text').first().textContent()) as string;
       assert.ok([...etiquette].length <= 25 && [...etiquette].length < 80, `nom coupé sur la carte (${[...etiquette].length})`);
-      await s.click();
+      await point.click();
       const aside = panneau(page);
       await aside.getByRole('heading', { name: nomLong }).waitFor();
       const m = await aside.evaluate((e: Element) => ({ h: e.getBoundingClientRect().height, defile: e.scrollHeight > e.clientHeight, ch: document.querySelector('.gx-carte')!.getBoundingClientRect().height }));

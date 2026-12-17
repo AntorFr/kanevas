@@ -17,9 +17,9 @@
 //                   refused with its champ and the rest of the file goes through
 //   B-81 exclusions: a route without type (drawn before, seed routes) carries none; a private typed route is invisible to Léa,
 //                   also through the galaxy search; Léa cannot write a type
-//   B-81 écran    : 1280 px: Antor traces « Pirate » through the form, the label sits on the map and the panel reads « Type : Pirate »;
-//                   Léa sees the label while public and nothing once private; 41 characters stop at the field; 390 px: a 40-character type
-//                   is cut with « … » on the map and wraps in the panel, no horizontal overflow
+//   B-81 écran    : 1280 px: Antor traces « Pirate » through the form, the type is the route's tooltip and the panel reads « Type : Pirate »;
+//                   Léa reads the tooltip while public and nothing once private; 41 characters stop at the field; 390 px: a 40-character type
+//                   is whole in the tooltip and wraps in the panel, no horizontal overflow
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
@@ -94,10 +94,6 @@ describe('B-81 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     await page.getByRole('button', { name: 'Modifier la carte' }).click();
     await page.getByRole('menuitem', { name: nom }).click();
   };
-  const zoomer = async (page: Any, etiquette: Any) => {
-    const plus = page.getByRole('button', { name: 'Zoom avant' });
-    for (let i = 0; i < 6 && (await etiquette.count()) === 0 && (await plus.getAttribute('aria-disabled')) !== 'true'; i++) await plus.click();
-  };
   const tracerParFormulaire = async (page: Any, type: string) => {
     await commande(page, 'Tracer une route');
     await systeme(page, 'Havre').locator('.gx-point').click();
@@ -109,36 +105,33 @@ describe('B-81 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
   };
   const sansDebordement = (page: Any) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 
-  it('1280 px : Antor trace « Pirate » ; l’étiquette est sur la carte, sur le segment, le panneau dit « Type : Pirate » ; Léa lit « Pirate » tant que la route est publique, rien une fois privée', async () => {
+  it('1280 px : Antor trace « Pirate » ; le type est dans l’infobulle de la route, le panneau dit « Type : Pirate » ; Léa lit « Pirate » tant que la route est publique, rien une fois privée', async () => {
     const m = await monde();
     const antor = await ouvre(m, 'Antor', 1280);
     const form = await tracerParFormulaire(antor.page, 'Pirate');
-    await antor.page.screenshot({ path: `${SHOTS}/1280-01-formulaire.png`, fullPage: true });
+    // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+    await antor.page.screenshot({ path: `${SHOTS}/1280-01-formulaire.png`, fullPage: false });
     const [rep] = await Promise.all([
       antor.page.waitForResponse((r: Any) => r.url().endsWith('/routes') && r.request().method() === 'POST'),
       form.getByRole('button', { name: 'Tracer', exact: true }).click(),
     ]);
     await form.waitFor({ state: 'detached' });
     const id = (await rep.json()).id as number;
-    // the route is on the map before the label is looked for: zooming on a map that has not drawn it yet only moves the view away
-    await antor.page.locator(`g[data-route="${id}"]`).waitFor();
-    const etiquette = antor.page.locator('svg text.gx-route-type', { hasText: 'Pirate' });
-    await zoomer(antor.page, etiquette);
-    await etiquette.waitFor();
-    await antor.page.screenshot({ path: `${SHOTS}/1280-02-etiquette.png`, fullPage: true });
-    // zoomed in, Vael may be outside the drawn part of the map: the label is read against Havre, its near end (Vael lies to the right)
-    const [e, h] = await Promise.all([etiquette.boundingBox(), systeme(antor.page, 'Havre').boundingBox()]);
-    assert.ok(e.x > h.x + h.width / 2, `l’étiquette est sur le segment, à droite de Havre : ${e.x} vs ${h.x}`);
+    // carte-allure: no label on the map; the type is the title of the route's group, and « Type : Pirate » in the panel
+    await antor.page.locator(`g[data-route="${id}"] > title`).waitFor({ state: 'attached' });
+    assert.equal(await antor.page.locator(`g[data-route="${id}"] > title`).evaluate((n: Element) => n.textContent), 'Pirate');
+    assert.equal(await antor.page.locator('svg text.gx-route-type').count(), 0, 'plus d’étiquette de type sur la carte');
+    await antor.page.screenshot({ path: `${SHOTS}/1280-02-etiquette.png`, fullPage: false });
 
     await antor.page.locator(`g[data-route="${id}"] line.gx-route-touche`).dispatchEvent('click');
     await antor.page.getByText('Type : Pirate').waitFor();
-    await antor.page.screenshot({ path: `${SHOTS}/1280-03-panneau.png`, fullPage: true });
+    await antor.page.screenshot({ path: `${SHOTS}/1280-03-panneau.png`, fullPage: false });
 
     const lea = await ouvre(m, 'Léa', 1280);
-    const etiquetteLea = lea.page.locator('svg text.gx-route-type', { hasText: 'Pirate' });
-    await zoomer(lea.page, etiquetteLea);
-    await etiquetteLea.waitFor();
-    await lea.page.screenshot({ path: `${SHOTS}/1280-04-lea-publique.png`, fullPage: true });
+    // carte-allure: Léa reads the type in the title of the public route
+    await lea.page.locator(`g[data-route="${id}"] > title`).waitFor({ state: 'attached' });
+    assert.equal(await lea.page.locator(`g[data-route="${id}"] > title`).evaluate((n: Element) => n.textContent), 'Pirate');
+    await lea.page.screenshot({ path: `${SHOTS}/1280-04-lea-publique.png`, fullPage: false });
 
     await antor.page.getByRole('button', { name: 'Modifier', exact: true }).click();
     const fm = antor.page.getByRole('form', { name: 'Modifier la route' });
@@ -148,17 +141,16 @@ describe('B-81 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
       antor.page.waitForResponse((r: Any) => r.url().endsWith(`/routes/${id}`) && r.request().method() === 'PATCH'),
       fm.getByRole('button', { name: 'Enregistrer' }).click(),
     ]);
-    await antor.page.getByText('MJ seul').first().waitFor();
-    const gardee = antor.page.locator('svg text.gx-route-type', { hasText: 'Pirate' });
-    await zoomer(antor.page, gardee);
-    await gardee.first().waitFor();
-    await antor.page.screenshot({ path: `${SHOTS}/1280-04b-antor-privee.png`, fullPage: true });
+    // carte-allure: the « MJ seul » mark is gone from the map; the saved route is now drawn private (class « privee »)
+    // carte-allure: Antor keeps the type in the title of the now private route
+    await antor.page.locator(`g[data-route="${id}"].privee > title`).waitFor({ state: 'attached' });
+    await antor.page.screenshot({ path: `${SHOTS}/1280-04b-antor-privee.png`, fullPage: false });
     await lea.page.reload();
     await systeme(lea.page, 'Vael').waitFor();
-    await zoomer(lea.page, lea.page.locator('svg text.gx-route-type', { hasText: 'Pirate' }));
-    // the legend names the four types of route (« Route · type pirate »): it is not the type of this route
-    assert.equal(await lea.page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => !e.closest('.gx-legende') && e.children.length === 0 && /pirate/i.test(e.textContent ?? '')).length), 0, 'Léa ne lit plus rien de la route');
-    await lea.page.screenshot({ path: `${SHOTS}/1280-05-lea-privee.png`, fullPage: true });
+    await lea.page.waitForLoadState('networkidle');
+    // carte-allure: no legend any more: nothing of the page, titles included, says « pirate »
+    assert.equal(await lea.page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => e.children.length === 0 && /pirate/i.test(e.textContent ?? '')).length), 0, 'Léa ne lit plus rien de la route');
+    await lea.page.screenshot({ path: `${SHOTS}/1280-05-lea-privee.png`, fullPage: false });
     await antor.ctx.close(); await lea.ctx.close();
   });
 
@@ -169,7 +161,7 @@ describe('B-81 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     await touche.dispatchEvent('click');
     await antor.page.getByRole('button', { name: 'Modifier', exact: true }).waitFor();
     assert.equal(await antor.page.getByText(/Type :/).count(), 0);
-    await antor.page.screenshot({ path: `${SHOTS}/anciennes-routes.png`, fullPage: true });
+    await antor.page.screenshot({ path: `${SHOTS}/anciennes-routes.png`, fullPage: false });
     await antor.ctx.close();
   });
 
@@ -182,28 +174,26 @@ describe('B-81 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     antor.page.on('request', (r: Any) => { if (r.url().endsWith('/routes') && r.method() === 'POST') envoye = true; });
     await form.getByRole('button', { name: 'Tracer', exact: true }).click();
     assert.equal(envoye, false);
-    await antor.page.screenshot({ path: `${SHOTS}/form-41.png`, fullPage: true });
+    await antor.page.screenshot({ path: `${SHOTS}/form-41.png`, fullPage: false });
     await antor.ctx.close();
   });
 
-  it('390 px : un type de 40 caractères est coupé par « … » sur la carte et passe à la ligne dans le panneau, sans débordement', async () => {
+  it('390 px : un type de 40 caractères est entier dans l’infobulle de la route et passe à la ligne dans le panneau, sans débordement', async () => {
     const m = await monde();
     const long = 'Convoi marchand armé des Marches du Sel'.padEnd(40, '.');
     assert.equal(long.length, 40);
     const r = await trace(m, { type_lien: long });
     assert.equal(r.status, 201, r.texte);
     const antor = await ouvre(m, 'Antor', 390);
-    const etiquette = antor.page.locator('svg text.gx-route-type', { hasText: '…' });
-    await zoomer(antor.page, etiquette);
-    await etiquette.first().waitFor();
-    const lu = (await etiquette.first().evaluate((n: Element) => [...n.childNodes].filter((c) => c.nodeName !== 'title').map((c) => c.textContent).join(''))) as string;
-    assert.ok(lu.endsWith('…') && lu.length <= 15 && long.startsWith(lu.slice(0, -1)), `étiquette coupée : « ${lu} »`);
+    // carte-allure: no label on the map; the route's title carries the 40 characters, whole
+    await antor.page.locator(`g[data-route="${r.json.id}"] > title`).waitFor({ state: 'attached' });
+    assert.equal(await antor.page.locator(`g[data-route="${r.json.id}"] > title`).evaluate((n: Element) => n.textContent), long);
     assert.equal(await sansDebordement(antor.page), true);
-    await antor.page.screenshot({ path: `${SHOTS}/390-etiquette-longue.png`, fullPage: true });
+    await antor.page.screenshot({ path: `${SHOTS}/390-etiquette-longue.png`, fullPage: false });
     await antor.page.locator(`g[data-route="${r.json.id}"] line.gx-route-touche`).dispatchEvent('click');
     await antor.page.getByText(`Type : ${long}`).waitFor();
     assert.equal(await sansDebordement(antor.page), true);
-    await antor.page.screenshot({ path: `${SHOTS}/390-panneau-long.png`, fullPage: true });
+    await antor.page.screenshot({ path: `${SHOTS}/390-panneau-long.png`, fullPage: false });
     await antor.ctx.close();
   });
 });

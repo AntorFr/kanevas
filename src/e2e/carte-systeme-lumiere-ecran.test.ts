@@ -132,7 +132,8 @@ describe('E-23 la face éclairée de chaque astre regarde son étoile', { skip: 
         await page.waitForFunction((t: string) => document.documentElement.getAttribute('data-theme') === t
           && getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)', theme, { timeout: 30000 });
         await attendreTransitions(page);
-        await page.screenshot({ path: `${SHOTS}/${l}-${theme}.png`, fullPage: true });
+        // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+        await page.screenshot({ path: `${SHOTS}/${l}-${theme}.png`, fullPage: false });
         await ctx.close();
       }
     }

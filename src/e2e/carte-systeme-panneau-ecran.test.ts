@@ -24,7 +24,8 @@ describe('E-23 le panneau d’un corps', { skip: skipBrowser, timeout: 600000 },
   let gid = 0;
   let dbPath = '';
   const adr = (suffixe = '') => `/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${O.q}/${O.r}${suffixe}`;
-  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
+  // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: false });
   const ouvrir = async (compte: string, largeur: number, hauteur: number, url = adr(), avant?: (p: Any) => Promise<void>) => {
     const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: largeur, height: hauteur });

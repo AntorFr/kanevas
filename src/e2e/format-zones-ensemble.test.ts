@@ -161,12 +161,21 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
 
   it('1280 px : Antor voit l’anneau rempli sur un hexagone membre et vide dans le trou, l’étiquette sur un membre ; le clic sur le contour dit « Hexagones 800 », le vide ne sélectionne rien', async () => {
     const m = await monde();
-    await m.put([ANNEAU()]);
+    // carte-allure: among zones only territories (not shown by default) are named on the map: the ring is one, so its label can be placed
+    await m.put([{ ...ANNEAU(), affichage_defaut: false }]);
     const { page } = await ouvre(m, 'Antor');
+    // a territory is not drawn at the opening: tick its box in « Zones ▾ », then close the disclosure
+    // (the GM opens in « Créer / modifier »: the menu is in « Consulter », the choice is kept when going back)
+    await page.getByRole('radio', { name: 'Consulter', exact: true }).click();
+    await page.getByRole('toolbar', { name: 'Outils de la carte' }).getByRole('button', { name: 'Zones ▾' }).click();
+    await page.getByRole('group', { name: 'Zones affichées' }).getByLabel("Anneau d'essai").check();
+    await page.keyboard.press('Escape');
+    await page.getByRole('radio', { name: 'Créer / modifier', exact: true }).click();
     const g = page.locator('g.gx-zone[data-zone="anneau"]');
     await g.waitFor();
     const hex = await reperes(page);
-    await page.screenshot({ path: `${SHOTS}/1280-01-anneau.png`, fullPage: true });
+    // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+    await page.screenshot({ path: `${SHOTS}/1280-01-anneau.png`, fullPage: false });
     for (const [q, r] of [[7, 0], [-4, 0], [8, 2], [-6, 1], [0, 7], [-2, -4]]) assert.equal(await sous(page, hex(q, r), 'anneau'), true, `(${q},${r}) est rempli`);
     for (const [q, r] of [[0, 0], [1, 5], [-3, -3], [6, 6], [3, 3]]) assert.equal(await sous(page, hex(q, r), 'anneau'), false, `(${q},${r}) est dans le trou, vide`);
     // the label (the name) sits on a member hexagon: its centre is not inside the hole, even shrunk by one hexagon
@@ -191,11 +200,11 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     await page.getByText('Hexagones', { exact: true }).waitFor();
     await page.getByText('800', { exact: true }).waitFor();
     assert.equal(await page.getByText('Sommets', { exact: true }).count(), 0);
-    await page.screenshot({ path: `${SHOTS}/1280-02-selection.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/1280-02-selection.png`, fullPage: false });
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
     await page.getByLabel('Nom', { exact: true }).waitFor();
     assert.equal(await page.getByLabel('Nom', { exact: true }).inputValue(), "Anneau d'essai");
-    await page.screenshot({ path: `${SHOTS}/1280-03-modifier.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/1280-03-modifier.png`, fullPage: false });
   });
 
   it('1280 px : Léa voit l’anneau public et aucune trace de la réserve privée (ni forme, ni nom) ; Antor la voit, puis plus en mode Joueur', async () => {
@@ -203,13 +212,13 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     await m.put([ANNEAU(), prive([[-1, -1], [0, -1], [-1, 0], [0, 0], [1, 0], [2, 0]])]);
     const antor = await ouvre(m, 'Antor');
     await antor.page.locator('g.gx-zone[data-zone="reserve"]').waitFor();
-    await antor.page.screenshot({ path: `${SHOTS}/1280-04-antor-prive.png`, fullPage: true });
+    await antor.page.screenshot({ path: `${SHOTS}/1280-04-antor-prive.png`, fullPage: false });
     const hexA = await reperes(antor.page);
     assert.equal(await sous(antor.page, hexA(0, 0), 'reserve'), true);
 
     const lea = await ouvre(m, 'Léa');
     await lea.page.locator('g.gx-zone').first().waitFor();
-    await lea.page.screenshot({ path: `${SHOTS}/1280-05-lea.png`, fullPage: true });
+    await lea.page.screenshot({ path: `${SHOTS}/1280-05-lea.png`, fullPage: false });
     assert.equal(await lea.page.locator('g.gx-zone').count(), 1, 'Léa ne voit que l’anneau public');
     assert.equal(await lea.page.getByText('Réserve privée').count(), 0);
     assert.equal(await lea.page.getByText('Marches interdites').count(), 0);
@@ -221,7 +230,7 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     assert.equal(await antor.page.getByText('Réserve privée').count(), 0);
     await systeme(antor.page, 'Vael').waitFor();
     await antor.page.locator('g.gx-zone').first().waitFor();
-    await antor.page.screenshot({ path: `${SHOTS}/1280-06-antor-joueur.png`, fullPage: true });
+    await antor.page.screenshot({ path: `${SHOTS}/1280-06-antor-joueur.png`, fullPage: false });
     assert.equal(await antor.page.locator('g.gx-zone').count(), 1, 'en mode Joueur, Antor voit comme Léa');
   });
 
@@ -235,7 +244,7 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     const t0 = performance.now();
     await c.page.locator('g.gx-zone[data-zone="grande"] path').first().waitFor({ timeout: 2000 });
     const duree = performance.now() - t0;
-    await c.page.screenshot({ path: `${SHOTS}/1280-07-5000.png`, fullPage: true });
+    await c.page.screenshot({ path: `${SHOTS}/1280-07-5000.png`, fullPage: false });
     assert.ok(duree < 2000, `dessinée en ${Math.round(duree)} ms`);
     const hex = await reperes(c.page);
     assert.equal(await sous(c.page, hex(7, 0), 'grande'), true);
@@ -255,7 +264,7 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     await g.waitFor();
     assert.ok((await g.locator('polygon').count()) >= 1);
     assert.equal(await g.locator('path').count(), 0, 'un polygone, pas un tracé d’hexagones');
-    await page.screenshot({ path: `${SHOTS}/1280-08-ancienne.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/1280-08-ancienne.png`, fullPage: false });
     // a polygon zone is selected by its outline, as before
     await g.locator('polygon.gx-zone-bord').first().dispatchEvent('click');
     await page.getByText('Sommets', { exact: true }).waitFor();

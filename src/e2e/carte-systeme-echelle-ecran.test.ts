@@ -100,7 +100,8 @@ describe('E-23 les astres à l’échelle de leurs orbites', { skip: skipBrowser
         const c = await croquis(page);
         const noms = (c.etiquettes as Any[]).filter((e) => !e.cle.includes(':') && e.cle !== 'p1-lune');
         assert.ok(noms.every((e) => e.visible), `${l} px : noms non posés : ${JSON.stringify(noms.filter((e) => !e.visible))}`);
-        await page.screenshot({ path: `${SHOTS}/${l}-${theme}.png`, fullPage: true });
+        // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+        await page.screenshot({ path: `${SHOTS}/${l}-${theme}.png`, fullPage: false });
         await ctx.close();
       }
     }

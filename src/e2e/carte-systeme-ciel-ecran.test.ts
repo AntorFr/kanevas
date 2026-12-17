@@ -79,7 +79,8 @@ describe('E-23 le ciel d’un système', { skip: skipBrowser, timeout: 600000 },
       assert.ok(nuage.bouffees > 0, 'des bouffées');
       assert.ok(nuage.asteroides > 0, 'des astéroïdes');
       assert.ok(nuage.materiaux.length >= 2, `matériaux : ${nuage.materiaux}`);
-      await page.screenshot({ path: `${SHOTS}/${theme}-${largeur}.png`, fullPage: true });
+      // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+      await page.screenshot({ path: `${SHOTS}/${theme}-${largeur}.png`, fullPage: false });
       await page.reload();
       await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
       await prete(page);

@@ -85,7 +85,8 @@ describe('E-21 verification : l’étoile d’un système, sa carte, son dialogu
     await page.getByText('Étoile : classe B — bleue', { exact: true }).waitFor();
     assert.equal(await page.getByText(/classe B — bleue/i).count(), 1);
     assert.equal((await api('antor', 'GET', `${G()}/systemes/hesper`)).json.classe, 'B');
-    await page.screenshot({ path: `${SHOTS}/classe-bleue.png`, fullPage: true });
+    // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+    await page.screenshot({ path: `${SHOTS}/classe-bleue.png`, fullPage: false });
     await ctx.close();
   });
 
@@ -111,7 +112,7 @@ describe('E-21 verification : l’étoile d’un système, sa carte, son dialogu
     for (const [nom, b] of [['Classe', classe], ['Couleur', couleur]] as const) assert.ok(b.height >= 44, `${nom} : ${b.height} px de haut`);
     const debord = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert.ok(debord <= 0, `défilement horizontal de ${debord} px`);
-    await page.screenshot({ path: `${SHOTS}/dialogue-390.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/dialogue-390.png`, fullPage: false });
     await ctx.close();
   });
 });

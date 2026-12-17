@@ -96,7 +96,8 @@ describe('E-23 la carte d’un système remplit la fenêtre, passe en plein écr
       }
       for (const n of ['orbites', 'heures']) assert.equal(await cadre(page).getByRole('checkbox', { name: n }).isVisible(), true, `la case « ${n} » est conservée`);
       assert.equal(await page.locator('.cs-zone, .cs-controles').count(), 0, 'plus de colonne ni de barre à part');
-      await page.screenshot({ path: `${SHOTS}/${l}-page.png`, fullPage: true });
+      // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+      await page.screenshot({ path: `${SHOTS}/${l}-page.png`, fullPage: false });
       await ctx.close();
     });
   }
@@ -193,7 +194,7 @@ describe('E-23 la carte d’un système remplit la fenêtre, passe en plein écr
       if (l === 390) assert.ok(f.y + f.height >= c.y + c.height - 16 && f.height <= c.height * 0.55 + 1, 'feuille au bas, 55 % au plus');
       else assert.ok(f.width <= 361 && f.x >= c.x + c.width / 2, 'panneau de 360 px à droite');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'aucun défilement horizontal');
-      await page.screenshot({ path: `${SHOTS}/${l}-panneau.png`, fullPage: true });
+      await page.screenshot({ path: `${SHOTS}/${l}-panneau.png`, fullPage: false });
       await ctx.close();
     });
   }

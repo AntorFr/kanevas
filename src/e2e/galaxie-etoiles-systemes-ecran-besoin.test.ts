@@ -39,12 +39,30 @@ describe('E-21 la galaxie dessine ses étoiles par classe et par taille, le dial
   };
   const G = () => `/api/univers/${E}/outils/swn/galaxie/galaxies/${gid}`;
   const systeme = (page: Any, nom: string) => page.locator(`g.gx-systeme[aria-label="${nom}"]`);
-  const disque = (page: Any, nom: string) => systeme(page, nom).locator('.gx-point').evaluate((c: Element) => ({ r: Number(c.getAttribute('r')), fond: getComputedStyle(c).fill }));
-  const fondAtteint = async (page: Any, nom: string, attendu: string) => {
-    await page.waitForFunction(([n, f]: string[]) => {
-      const c = document.querySelector(`g.gx-systeme[aria-label="${n}"] .gx-point`);
-      return c !== null && getComputedStyle(c).fill === f;
-    }, [nom, attendu], { timeout: 15000 });
+  // carte-allure: the star's glow is painted on the canvas (the SVG `.gx-point` is transparent): its colour is the opaque heart of the
+  // glow, the canvas pixel at the star's centre, read as « rgb(r, g, b) ».
+  const coeurCarte = (page: Any, nom: string) => page.evaluate((n: string) => {
+    const e = document.querySelector(`g.gx-systeme[aria-label="${n}"] .gx-zone-touche`);
+    if (!e) return 'rgb(-1, -1, -1)';
+    const t = e.getBoundingClientRect();
+    const c = document.querySelector('canvas.gx-fond') as HTMLCanvasElement;
+    const b = c.getBoundingClientRect();
+    const d = c.getContext('2d')!.getImageData(Math.round(((t.x + t.width / 2 - b.x) * c.width) / b.width), Math.round(((t.y + t.height / 2 - b.y) * c.height) / b.height), 1, 1).data;
+    return `rgb(${d[0]}, ${d[1]}, ${d[2]})`;
+  }, nom);
+  const disque = async (page: Any, nom: string) => ({ r: Number(await systeme(page, nom).locator('.gx-point').getAttribute('r')), fond: await coeurCarte(page, nom) });
+  const ecart = (x: string, y: string) => {
+    const [a, b] = [x, y].map((v) => v.match(/-?\d+/g)!.map(Number));
+    return Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  };
+  /** The map redraws after the save: wait for the heart of the star to come within a tolerance of the free colour's heart (paled 60 % toward white). */
+  const fondAtteint = async (page: Any, nom: string, libre: string) => {
+    const n = parseInt(libre.slice(1), 16);
+    const attendu = `rgb(${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * 0.6)).join(', ')})`;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 15000 && ecart(await coeurCarte(page, nom), attendu) > 30) await page.waitForTimeout(150);
+    const lu = await coeurCarte(page, nom);
+    assert.ok(ecart(lu, attendu) <= 30, `la carte dessine la couleur libre (lu ${lu}, attendu ${attendu})`);
   };
 
   const ouvre = async (compte: string, opts: { schema?: 'light' | 'dark'; largeur?: number; url?: string } = {}) => {
@@ -91,7 +109,9 @@ describe('E-21 la galaxie dessine ses étoiles par classe et par taille, le dial
       return 'rgba(0, 0, 0, 0)';
     });
     if (schema === 'light') assert.notEqual(fondCarte, 'rgb(255, 255, 255)', 'la carte n’est plus blanche en thème clair');
-    await page.screenshot({ path: `${SHOTS}/ouverture-${schema}.png`, fullPage: true });
+    // carte-allure: the window only — the map takes the window's height and the sky is painted on a canvas, so a full-page capture,
+    // which grows the window to the page, never settles (the capture asserts nothing)
+    await page.screenshot({ path: `${SHOTS}/ouverture-${schema}.png`, fullPage: false });
     await ctx.close();
   };
   it('ouverture sombre : Antor voit Port-Sel, Vael et Hesper dans la carte avec leurs noms, deux d’entre eux diffèrent par la taille ou la couleur', () => ouverture('dark'));
@@ -116,9 +136,10 @@ describe('E-21 la galaxie dessine ses étoiles par classe et par taille, le dial
       form.getByRole('button', { name: 'Enregistrer', exact: true }).click(),
     ]);
     assert.equal(rep.status(), 200);
-    await fondAtteint(page, 'Vael', 'rgb(216, 53, 42)');
+    await fondAtteint(page, 'Vael', '#d8352a');
     assert.equal((await api('antor', 'GET', `${G()}/systemes/vael`)).json.couleur, '#d8352a');
-    await page.screenshot({ path: `${SHOTS}/couleur-libre.png`, fullPage: true });
+    // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+    await page.screenshot({ path: `${SHOTS}/couleur-libre.png`, fullPage: false });
     form = await modifier(page, 'Vael');
     assert.equal(await form.getByLabel('Couleur').inputValue(), '#d8352a');
     await form.getByRole('button', { name: 'Effacer la couleur' }).click();
@@ -158,7 +179,7 @@ describe('E-21 la galaxie dessine ses étoiles par classe et par taille, le dial
     await form.getByText(/Couleur invalide/).first().waitFor();
     assert.equal(await form.isVisible(), true);
     assert.equal((await api('antor', 'GET', `${G()}/systemes/port-sel`)).json.couleur, avant);
-    await page.screenshot({ path: `${SHOTS}/couleur-violet.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/couleur-violet.png`, fullPage: false });
     await ctx.close();
   });
 
@@ -168,12 +189,13 @@ describe('E-21 la galaxie dessine ses étoiles par classe et par taille, le dial
     assert.equal(r.status, 200);
     const { page, ctx } = await ouvre('lea', { largeur: 1280 });
     await systeme(page, 'Vael').locator('.gx-point').click();
-    await page.getByText('Classe G — jaune', { exact: true }).waitFor();
-    assert.equal(await page.getByText('Classe G — jaune').count(), 1);
+    // carte-allure: the star line of the panel is « Étoile : classe G — jaune » (lower-case « classe »)
+    await page.getByText('Étoile : classe G — jaune', { exact: true }).waitFor();
+    assert.equal(await page.getByText('Étoile : classe G — jaune').count(), 1);
     assert.equal(await page.getByRole('button', { name: 'Modifier', exact: true }).count(), 0);
     assert.equal(await page.getByLabel('Couleur').count(), 0);
     assert.equal(await page.locator('input[type=range]').count(), 0);
-    await page.screenshot({ path: `${SHOTS}/panneau-lea.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/panneau-lea.png`, fullPage: false });
     await ctx.close();
   });
 
@@ -193,7 +215,9 @@ describe('E-21 la galaxie dessine ses étoiles par classe et par taille, le dial
     await page.getByText('Le ciel est vide ici.').waitFor();
     assert.equal(await page.getByText('Le ciel est vide ici.').count(), 1);
     assert.ok((await page.getByRole('button', { name: 'Placer un système' }).count()) >= 1, 'Placer un système reste à portée du MJ');
-    await page.screenshot({ path: `${SHOTS}/ciel-vide.png`, fullPage: true });
+    // carte-allure: the window only — the map takes the window's height and the sky is painted on a canvas, so a full-page capture,
+    // which grows the window to the page, never settles (the capture asserts nothing)
+    await page.screenshot({ path: `${SHOTS}/ciel-vide.png`, fullPage: false });
     await ctx.close();
   });
 });

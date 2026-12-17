@@ -17,14 +17,39 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
   let browser: Any;
   let adresse = '';
   const systeme = (page: Any, nom: string) => page.locator(`g.gx-systeme[aria-label="${nom}"]`);
-  const fondCarte = (page: Any, nom: string) => systeme(page, nom).locator('.gx-point').evaluate((c: Element) => getComputedStyle(c).fill);
-  /** The map redraws after the save: wait (on the page) for the fill to settle on what is expected. */
-  const fondAtteint = async (page: Any, nom: string, attendu: string, message: string) => {
-    await page.waitForFunction(([n, f]: string[]) => {
-      const c = document.querySelector(`g.gx-systeme[aria-label="${n}"] .gx-point`);
-      return c !== null && getComputedStyle(c).fill === f;
-    }, [nom, attendu], { timeout: 10000 }).catch(() => undefined);
-    assert.equal(await fondCarte(page, nom), attendu, message);
+  // carte-allure: the star's glow is painted on the canvas (the SVG `.gx-point` is transparent): the map's colour of a star is the
+  // pixel of the canvas at its centre (the heart of its glow, opaque), read as « r, g, b ».
+  const fondCarte = (page: Any, nom: string) => page.evaluate((n: string) => {
+    const e = document.querySelector(`g.gx-systeme[aria-label="${n}"] .gx-zone-touche`);
+    if (!e) return 'rgb(-1, -1, -1)';
+    const t = e.getBoundingClientRect();
+    const c = document.querySelector('canvas.gx-fond') as HTMLCanvasElement;
+    const b = c.getBoundingClientRect();
+    const x = Math.round(((t.x + t.width / 2 - b.x) * c.width) / b.width);
+    const y = Math.round(((t.y + t.height / 2 - b.y) * c.height) / b.height);
+    const d = c.getContext('2d')!.getImageData(x, y, 1, 1).data;
+    return `rgb(${d[0]}, ${d[1]}, ${d[2]})`;
+  }, nom);
+  /** Distance between two « rgb(r, g, b) » readings: the canvas heart is read a pixel off the exact centre, so a reading is never exact. */
+  const ecart = (x: string, y: string) => {
+    const [a, b] = [x, y].map((v) => v.match(/-?\d+/g)!.map(Number));
+    return Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  };
+  /** The map redraws after the save: wait for the heart of the star to come within `tolerance` of what is expected. */
+  const fondAtteint = async (page: Any, nom: string, attendu: string, message: string, tolerance = 30) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < 10000 && ecart(await fondCarte(page, nom), attendu) > tolerance) await page.waitForTimeout(150);
+    const lu = await fondCarte(page, nom);
+    assert.ok(ecart(lu, attendu) <= tolerance, `${message} (lu ${lu}, attendu ${attendu})`);
+  };
+  /** The heart of a star by class on the canvas (`CLASSES` of ciel-galaxie.ts). */
+  const COEUR_CLASSE: Record<string, string> = {
+    M: 'rgb(255, 205, 160)', K: 'rgb(255, 228, 180)', G: 'rgb(255, 248, 210)', F: 'rgb(255, 252, 235)', A: 'rgb(238, 243, 255)', B: 'rgb(215, 230, 255)', V: 'rgb(245, 255, 190)',
+  };
+  /** The heart of a free colour on the canvas: the colour paled 60 % toward white (`couleursEtoile`). */
+  const coeur = (hex: string) => {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgb(${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * 0.6)).join(', ')})`;
   };
   const fondApercu = (form: Any) => form.locator('.apercu-etoile circle').evaluate((c: Element) => getComputedStyle(c).fill);
 
@@ -74,18 +99,21 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
     assert.equal(await groupe.getByLabel('Couleur').count(), 1);
     assert.equal(await groupe.locator('.apercu-etoile').count(), 1);
     assert.equal(await form.getByRole('radiogroup', { name: 'Taille' }).count(), 0, 'plus de trois boutons');
-    await page.screenshot({ path: `${SHOTS}/dialogue-1280.png`, fullPage: true });
+    // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+    await page.screenshot({ path: `${SHOTS}/dialogue-1280.png`, fullPage: false });
     await ctx.close();
   });
 
   it('une couleur libre teinte l’aperçu puis l’étoile de la carte ; « Effacer la couleur » rend l’étoile à sa classe', async () => {
     const { page, ctx } = await ouvre('Antor');
+    const coeurLibreDeDepart = await fondCarte(page, 'Vael');
     let form = await modifier(page, 'Vael');
     await form.getByLabel('Couleur').fill('#d8352a');
     assert.equal(await fondApercu(form), 'rgb(216, 53, 42)', 'l’aperçu prend la couleur posée en direct');
-    await page.screenshot({ path: `${SHOTS}/couleur-posee.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/couleur-posee.png`, fullPage: false });
     await enregistrer(page, form);
-    await fondAtteint(page, 'Vael', 'rgb(216, 53, 42)', 'la carte la dessine');
+    assert.ok(ecart(coeurLibreDeDepart, coeur('#d8352a')) > 40, `la couleur posée se distingue de celle du départ (${coeurLibreDeDepart})`);
+    await fondAtteint(page, 'Vael', coeur('#d8352a'), 'la carte la dessine');
     // reread: the dialogue reopens on what was stored
     form = await modifier(page, 'Vael');
     assert.equal(await form.getByLabel('Couleur').inputValue(), '#d8352a');
@@ -94,9 +122,12 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
     assert.equal(await form.getByLabel('Couleur').inputValue(), '');
     assert.equal(await form.getByRole('button', { name: 'Effacer la couleur' }).count(), 0);
     assert.notEqual(await fondApercu(form), 'rgb(216, 53, 42)', 'l’aperçu revient à la couleur de la classe');
-    const deClasse = await fondApercu(form);
     await enregistrer(page, form);
-    await fondAtteint(page, 'Vael', deClasse, 'la carte dessine la couleur de la classe, celle de l’aperçu');
+    // carte-allure: the star drawn from its class is read from the canvas: its class (the SVG mark's data-classe) gives the heart
+    await page.waitForFunction(() => document.querySelector('g.gx-systeme[aria-label="Vael"] .gx-point')?.getAttribute('data-classe'), null, { timeout: 10000 });
+    const lettre = (await systeme(page, 'Vael').locator('.gx-point').getAttribute('data-classe'))!;
+    await fondAtteint(page, 'Vael', COEUR_CLASSE[lettre], 'la carte dessine de nouveau la couleur de la classe, plus la couleur libre');
+    assert.ok(ecart(await fondCarte(page, 'Vael'), coeur('#d8352a')) > 30, 'ce n’est plus la couleur libre');
     form = await modifier(page, 'Vael');
     assert.equal(await form.getByLabel('Couleur').inputValue(), '', 'rien n’est resté enregistré');
     await ctx.close();
@@ -121,8 +152,8 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
     });
     assert.equal(await systeme(page, 'Hesper').locator('.gx-point').getAttribute('data-classe'), lettre);
     const panneau = page.getByRole('region', { name: 'Système sélectionné' });
-    await panneau.getByText(`Classe ${libelle.trim()}`, { exact: true }).waitFor();
-    assert.equal(await panneau.getByText(`Classe ${libelle.trim()}`, { exact: true }).count(), 1, `panneau : Classe ${libelle}`);
+    await panneau.getByText(`Étoile : classe ${libelle.trim()}`, { exact: true }).waitFor();
+    assert.equal(await panneau.getByText(`Étoile : classe ${libelle.trim()}`, { exact: true }).count(), 1, `panneau : Étoile : classe ${libelle}`);
     await ctx.close();
   });
 
@@ -139,23 +170,28 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
     await champ.getByText('Couleur : #rrggbb en minuscules.').waitFor();
     assert.equal(await form.count(), 1, 'le dialogue reste ouvert');
     assert.equal(await form.getByLabel('Couleur').inputValue(), '#123456', 'la saisie est gardée');
-    await page.screenshot({ path: `${SHOTS}/refus-couleur.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/refus-couleur.png`, fullPage: false });
     await page.unroute('**/galaxie/galaxies/*/systemes/*');
     await form.getByRole('button', { name: 'Annuler' }).click();
-    assert.equal(await fondCarte(page, 'Port-Sel'), avant, 'la carte n’a pas bougé');
+    const apres = await fondCarte(page, 'Port-Sel');
+    assert.ok(ecart(apres, avant) <= 12, `la carte n’a pas bougé (avant ${avant}, après ${apres})`);
     await ctx.close();
   });
 
   it('la taille posée au bout du curseur est celle qui est relue (1,00 reste la plus grande étoile)', async () => {
     const { page, ctx } = await ouvre('Antor');
+    const rayons = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('g.gx-systeme')].map((g) => [g.getAttribute('aria-label'), Number(g.querySelector('.gx-point')!.getAttribute('r'))])));
+    const avant = (await rayons())['Port-Sel'];
     let form = await modifier(page, 'Port-Sel');
     await form.locator('input[type=range]').fill('1');
     const rayonApercu = await form.locator('.apercu-etoile circle').getAttribute('r');
     await enregistrer(page, form);
-    // The map redraws after the save: wait for the radius to settle (or time out and let the assertion below say what was drawn).
-    await page.waitForFunction(() => Number(document.querySelector('g.gx-systeme[aria-label="Port-Sel"] .gx-point')?.getAttribute('r')) === 12, null, { timeout: 5000 }).catch(() => undefined);
-    const rayonCarte = await systeme(page, 'Port-Sel').locator('.gx-point').getAttribute('r');
-    assert.equal(Number(rayonCarte), 12, `la carte dessine la plus grande étoile (aperçu : ${rayonApercu}, carte : ${rayonCarte})`);
+    // carte-allure: a star's radius on the map follows the zoom (rayonSysteme × k), so it is no longer the preview's 12 px: the largest star
+    // is the one that is now bigger than before and than every other system, at the zoom of the view.
+    await page.waitForFunction((v: number) => Number(document.querySelector('g.gx-systeme[aria-label="Port-Sel"] .gx-point')?.getAttribute('r')) > v, avant, { timeout: 5000 }).catch(() => undefined);
+    const apres = await rayons();
+    assert.ok(apres['Port-Sel'] > avant, `la carte dessine une étoile plus grande qu'avant (aperçu : ${rayonApercu}, avant : ${avant}, carte : ${apres['Port-Sel']})`);
+    assert.ok(apres['Port-Sel'] >= Math.max(...Object.entries(apres).filter(([n]) => n !== 'Port-Sel').map(([, r]) => r as number)), 'la plus grande étoile de la carte');
     form = await modifier(page, 'Port-Sel');
     assert.ok(Number(await form.locator('input[type=range]').inputValue()) >= 0.99, 'le curseur se rouvre en haut');
     await ctx.close();
@@ -165,14 +201,14 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
     const { page, ctx } = await ouvre('Léa');
     await systeme(page, 'Vael').locator('.gx-point').click();
     const panneau = page.getByRole('region', { name: 'Système sélectionné' });
-    const ligne = panneau.getByText(/^Classe [MKGFABV] — /);
+    const ligne = panneau.getByText(/^Étoile : classe [MKGFABV] — /);
     await ligne.waitFor();
-    assert.ok(((await ligne.textContent())!).length > 'Classe X — '.length, 'le libellé de la classe est écrit');
+    assert.ok(((await ligne.textContent())!).length > 'Étoile : classe X — '.length, 'le libellé de la classe est écrit');
     assert.equal(await panneau.locator('select, input[type=range], textarea').count(), 0, 'aucun champ de l’étoile');
     assert.equal(await panneau.getByLabel('Classe', { exact: true }).count(), 0);
     assert.equal(await panneau.getByLabel('Couleur', { exact: true }).count(), 0);
     assert.equal(await panneau.getByText('Taille', { exact: true }).count(), 0, 'plus de ligne « Taille » en petite/moyenne/grande');
-    await page.screenshot({ path: `${SHOTS}/panneau-lea.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/panneau-lea.png`, fullPage: false });
     await ctx.close();
   });
 
@@ -194,7 +230,7 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
     const effacer = await b(groupe.getByRole('button', { name: 'Effacer la couleur' }));
     assert.ok(effacer.height >= 44 - 1, `Effacer la couleur : ${effacer.height} px`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, 'aucun débordement horizontal');
-    await page.screenshot({ path: `${SHOTS}/dialogue-390.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/dialogue-390.png`, fullPage: false });
     await ctx.close();
   });
 });

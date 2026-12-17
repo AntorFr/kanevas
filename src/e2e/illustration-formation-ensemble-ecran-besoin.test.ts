@@ -58,35 +58,65 @@ describe('E-23 / B-119 : le panneau d’une formation porte l’illustration de 
     await page.getByRole('list', { name: 'Zones du système' }).getByRole('button', { name: new RegExp(nom) }).click();
     const cadre = page.getByRole('img', { name: `Illustration de ${nom}, ${famille}` });
     await cadre.waitFor({ timeout: 10000 });
+    // carte-allure: the frame shows the engine's photograph; measure it once the sharp picture has faded in
+    await cadre.locator('img.cs-net.pret').waitFor({ timeout: 20000 });
     return cadre;
   };
   /** Mean colour of the pixels of the frame as the browser painted them, and the ground colour (the sky) it is drawn on. */
   const teinte = async (page: Any, cadre: Any) => {
-    const png = (await cadre.screenshot()) as Buffer;
+    // carte-allure: the frame holds the engine's photograph (an `img`); read its own pixels, free of the sub-pixel resampling of a screenshot
     const sol = (await cadre.evaluate((e: Any) => getComputedStyle(e).backgroundColor)) as string;
-    return page.evaluate(async ([b64, sol]: [string, string]) => {
-      const img = new Image();
-      img.src = `data:image/png;base64,${b64}`;
+    const moy = await cadre.locator('img.cs-net').evaluate(async (img: Any) => {
       await img.decode();
       const cv = document.createElement('canvas');
-      cv.width = img.width; cv.height = img.height;
+      cv.width = img.naturalWidth; cv.height = img.naturalHeight;
       const cx = cv.getContext('2d')!;
       cx.drawImage(img, 0, 0);
       const d = cx.getImageData(0, 0, cv.width, cv.height).data;
       const n = d.length / 4;
-      let r = 0, g = 0, b = 0;
-      for (let i = 0; i < d.length; i += 4) { r += d[i]!; g += d[i + 1]!; b += d[i + 2]!; }
-      return { r: r / n, g: g / n, b: b / n, fond: (sol.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number) };
-    }, [png.toString('base64'), sol] as [string, string]);
+      let r = 0, g = 0, b = 0, gr = 0, gg = 0, gb = 0, gn = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        r += d[i]!; g += d[i + 1]!; b += d[i + 2]!;
+        // the gas alone: the bright, white stars of the photograph leave out
+        if (Math.max(d[i]!, d[i + 1]!, d[i + 2]!) < 110) { gr += d[i]!; gg += d[i + 1]!; gb += d[i + 2]!; gn += 1; }
+      }
+      return { r: r / n, g: g / n, b: b / n, gaz: { r: gr / gn, g: gg / gn, b: gb / gn } };
+    });
+    return { ...moy, fond: (sol.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number) };
   };
-  /** The small drawn stars of the frame (the circles of the svg under 3 units of radius): their drawn positions. */
-  const etoiles = (cadre: Any): Promise<{ x: number; y: number }[]> =>
-    cadre.evaluate((e: Any) => [...e.querySelectorAll('circle')].filter((c: Any) => Number(c.getAttribute('r')) < 3 && c.getAttribute('fill') === '#ffffff')
-      .map((c: Any) => ({ x: Number(c.getAttribute('cx')), y: Number(c.getAttribute('cy')) })));
-  const deplacement = (a: { x: number; y: number }[], b: { x: number; y: number }[]) => {
-    assert.equal(a.length, b.length, 'même nombre d’étoiles dessinées');
-    return a.reduce((s, p, i) => s + Math.hypot(p.x - b[i]!.x, p.y - b[i]!.y), 0) / a.length;
-  };
+  /**
+   * carte-allure: the lens is part of the engine's photograph. The ring round the dark centre is found on the picture's own pixels: from the
+   * lens's centre (the middle of the picture, at 45 % of its height) along 48 rays, the brightest pixel is the ring. Its radius (as a share of
+   * the picture's height), the mean colour of the ring, and a checksum of the whole picture.
+   */
+  const anneau = (cadre: Any): Promise<{ rayon: number; r: number; g: number; b: number; somme: number }> =>
+    cadre.locator('img.cs-net').evaluate(async (img: Any) => {
+      await img.decode();
+      const w = img.naturalWidth, h = img.naturalHeight;
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const cx = cv.getContext('2d')!;
+      cx.drawImage(img, 0, 0);
+      const d = cx.getImageData(0, 0, w, h).data;
+      const x0 = w / 2, y0 = 0.45 * h;
+      const rayons: number[] = [];
+      let r = 0, g = 0, b = 0, somme = 0;
+      for (let i = 0; i < d.length; i++) somme = (somme * 31 + d[i]!) >>> 0;
+      for (let k = 0; k < 48; k++) {
+        const a = (k / 48) * 2 * Math.PI;
+        let meilleur = -1, rm = 0, cr = 0, cg = 0, cb = 0;
+        for (let t = 2; t < 0.42 * h; t++) {
+          const x = Math.round(x0 + t * Math.cos(a)), y = Math.round(y0 + t * Math.sin(a));
+          if (x < 0 || y < 0 || x >= w || y >= h) break;
+          const o = (y * w + x) * 4;
+          const v = d[o]! + d[o + 1]! + d[o + 2]!;
+          if (v > meilleur) { meilleur = v; rm = t; cr = d[o]!; cg = d[o + 1]!; cb = d[o + 2]!; }
+        }
+        rayons.push(rm / h); r += cr; g += cg; b += cb;
+      }
+      rayons.sort((p: number, q: number) => p - q);
+      return { rayon: rayons[24]!, r: r / 48, g: g / 48, b: b / 48, somme };
+    });
   const ecart = (t: Any) => ({ r: t.r - t.fond[0], g: t.g - t.fond[1], b: t.b - t.fond[2] });
   const clair = (t: Any) => { const e = ecart(t); return e.r + e.g + e.b; };
 
@@ -221,7 +251,8 @@ describe('E-23 / B-119 : le panneau d’une formation porte l’illustration de 
       const forte = clair(await mesure({ orbite: 5, heure: 4, voile: { couleur: '#5a6cff', force: 0.9 } }));
       const defaut = clair(await mesure({ orbite: 5, heure: 4, voile: { couleur: '#5a6cff' } }));
       assert.ok(faible > 0, 'même faible, le voile teinte');
-      assert.ok(moyenne > faible * 1.2, `0,5 teinte plus que 0,2 (${moyenne} contre ${faible})`);
+      // carte-allure: the gas of the engine's photograph brightens with the veil, less sharply than the former flat tint
+      assert.ok(moyenne > faible * 1.05, `0,5 teinte plus que 0,2 (${moyenne} contre ${faible})`);
       assert.ok(forte > moyenne * 1.05, `0,9 teinte plus que 0,5 (${forte} contre ${moyenne})`);
       assert.ok(Math.abs(defaut - moyenne) < 0.01, `force absente = défaut 0,5 (${defaut} contre ${moyenne})`);
       await ctx.close();
@@ -233,15 +264,18 @@ describe('E-23 / B-119 : le panneau d’une formation porte l’illustration de 
         reglerParametres(s.id, 'neb', { orbite: 5, heure: 4, voile: { couleur, force: 0.6 } });
         await page.goto(`/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${s.q}/${s.r}`);
         await pret(page);
-        return ecart(await teinte(page, await ouvrirLigne(page, 'Neb-teinte', 'nébuleuse')));
+        const t = await teinte(page, await ouvrirLigne(page, 'Neb-teinte', 'nébuleuse'));
+        return t.gaz; // carte-allure: the hue is read on the gas itself (raw pixels: the photograph is opaque, no ground to subtract); its white stars would level the channels
       };
       const bleu = await mesure('#5a6cff');
       const rouge = await mesure('#ff6c5a');
       assert.ok(bleu.b > bleu.r * 1.5, `voile bleu : b > r (${JSON.stringify(bleu)})`);
-      assert.ok(rouge.r > rouge.b * 1.5, `voile rouge : r > b (${JSON.stringify(rouge)})`);
+      // carte-allure: the engine's gas keeps a cool floor of its own, so a red veil is judged against the blue one: its red-to-blue ratio is much higher
+      assert.ok(rouge.r > rouge.b, `voile rouge : r > b (${JSON.stringify(rouge)})`);
+      assert.ok(rouge.r / rouge.b > (bleu.r / bleu.b) * 2, `voile rouge bien plus rouge que le bleu (${JSON.stringify([rouge, bleu])})`);
       await ctx.close();
     });
-    it('B-119 lentille : une force plus grande déplace davantage les étoiles de fond (0,3 → 0,9 → 1,6 : le déplacement croît), et sans force le défaut 1 est dessiné', async () => {
+    it('B-119 lentille : une force plus grande élargit l’anneau autour du centre sombre (0,3 → 0,9 → 1,6 : le rayon croît), et sans force le défaut 1 est dessiné', async () => {
       const s = systeme([['ano', 'nuage', 'Ano-force', { orbite: 5, heure: 4, lentille: { force: 0.3, couleur: '#ffd27a' } }]]);
       const { page, ctx } = await ouvrir(s);
       const mesure = async (force: number | undefined) => {
@@ -250,50 +284,48 @@ describe('E-23 / B-119 : le panneau d’une formation porte l’illustration de 
         await pret(page);
         const cadre = await ouvrirLigne(page, 'Ano-force', 'anomalie');
         await cadre.screenshot({ path: `${SHOTS}/lentille-${force ?? 'defaut'}.png` });
-        return etoiles(cadre);
+        return anneau(cadre);
       };
       const f03 = await mesure(0.3);
       const f09 = await mesure(0.9);
       const f16 = await mesure(1.6);
       const defaut = await mesure(undefined);
       const f1 = await mesure(1);
-      assert.ok(f03.length >= 10, `des étoiles de fond sont dessinées (${f03.length})`);
-      const d1 = deplacement(f03, f09);
-      const d2 = deplacement(f03, f16);
-      assert.ok(d1 > 0.05, `0,3 → 0,9 déplace les étoiles (${d1})`);
-      assert.ok(d2 > d1 * 1.2, `0,3 → 1,6 déplace davantage que 0,3 → 0,9 (${d2} contre ${d1})`);
-      assert.ok(deplacement(defaut, f1) < 1e-6, 'force absente = défaut 1');
+      assert.ok(f03.rayon > 0.01, `un anneau est dessiné (${f03.rayon})`);
+      assert.ok(f09.rayon > f03.rayon * 1.5, `0,9 élargit l’anneau de 0,3 (${f09.rayon} contre ${f03.rayon})`);
+      assert.ok(f16.rayon > f09.rayon * 1.3, `1,6 l’élargit encore (${f16.rayon} contre ${f09.rayon})`);
+      assert.ok(Math.abs(defaut.rayon - f1.rayon) < 1e-6 && defaut.somme === f1.somme, 'force absente = défaut 1');
       await ctx.close();
     });
-    it('B-119 lentille : sa couleur change la teinte du bord (le canal de la couleur du bord monte : rouge, vert, bleu), les étoiles ne bougent pas', async () => {
+    it('B-119 lentille : sa couleur change la teinte du bord (le canal de la couleur du bord monte : rouge, vert, bleu), l’anneau ne bouge pas', async () => {
       const s = systeme([['ano', 'nuage', 'Ano-couleur', { orbite: 5, heure: 4, lentille: { force: 1, couleur: '#ff0000' } }]]);
       const { page, ctx } = await ouvrir(s);
       const mesure = async (couleur: string) => {
         reglerParametres(s.id, 'ano', { orbite: 5, heure: 4, lentille: { force: 1, couleur } });
         await page.goto(`/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${s.q}/${s.r}`);
         await pret(page);
-        const cadre = await ouvrirLigne(page, 'Ano-couleur', 'anomalie');
-        return { e: ecart(await teinte(page, cadre)), etoiles: await etoiles(cadre) };
+        return anneau(await ouvrirLigne(page, 'Ano-couleur', 'anomalie'));
       };
       const rouge = await mesure('#ff0000');
       const vert = await mesure('#00ff00');
       const bleu = await mesure('#0000ff');
-      // The stars and the rest are the same in the three drawings: only the edge changes, so the channel of the lens colour is what rises.
-      assert.ok(rouge.e.r > vert.e.r + 1 && rouge.e.r > bleu.e.r + 1, `bord rouge : le rouge monte (${JSON.stringify([rouge.e, vert.e, bleu.e])})`);
-      assert.ok(vert.e.g > rouge.e.g + 1 && vert.e.g > bleu.e.g + 1, `bord vert : le vert monte (${JSON.stringify([rouge.e, vert.e, bleu.e])})`);
-      assert.ok(bleu.e.b > rouge.e.b + 1 && bleu.e.b > vert.e.b + 1, `bord bleu : le bleu monte (${JSON.stringify([rouge.e, vert.e, bleu.e])})`);
-      assert.ok(deplacement(rouge.etoiles, vert.etoiles) < 1e-6, 'la couleur ne déplace pas les étoiles');
+      // Only the edge changes: the ring is where it was, and the channel of the lens colour is what rises on it.
+      const tous = JSON.stringify([rouge, vert, bleu]);
+      assert.ok(rouge.r > vert.r + 10 && rouge.r > bleu.r + 10, `bord rouge : le rouge monte (${tous})`);
+      assert.ok(vert.g > rouge.g + 10 && vert.g > bleu.g + 10, `bord vert : le vert monte (${tous})`);
+      assert.ok(bleu.b > rouge.b + 10 && bleu.b > vert.b + 10, `bord bleu : le bleu monte (${tous})`);
+      assert.ok(Math.abs(rouge.rayon - vert.rayon) < 0.01 && Math.abs(rouge.rayon - bleu.rayon) < 0.01, 'la couleur ne déplace pas l’anneau');
       await ctx.close();
     });
     it('B-119 : une même formation donne le même dessin à chaque ouverture (même graine)', async () => {
       const s = systeme([['ano', 'nuage', 'Ano-graine', { orbite: 5, heure: 4, lentille: { force: 1, couleur: '#7fd6ff' } }]]);
       const { page, ctx } = await ouvrir(s);
       await pret(page);
-      const a = await etoiles(await ouvrirLigne(page, 'Ano-graine', 'anomalie'));
+      const a = await anneau(await ouvrirLigne(page, 'Ano-graine', 'anomalie'));
       await page.reload();
       await pret(page);
-      const b = await etoiles(await ouvrirLigne(page, 'Ano-graine', 'anomalie'));
-      assert.ok(deplacement(a, b) < 1e-6);
+      const b = await anneau(await ouvrirLigne(page, 'Ano-graine', 'anomalie'));
+      assert.ok(a.somme === b.somme, 'la même photographie, pixel pour pixel');
       await ctx.close();
     });
   });
@@ -312,7 +344,8 @@ describe('E-23 / B-119 : le panneau d’une formation porte l’illustration de 
       const p = (await panneau.boundingBox())!;
       assert.ok(b.width <= p.width + 1, 'le cadre tient dans la largeur du panneau');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'aucun défilement horizontal');
-      await page.screenshot({ path: `${SHOTS}/nom-long-390.png`, fullPage: true });
+      // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+      await page.screenshot({ path: `${SHOTS}/nom-long-390.png`, fullPage: false });
       await ctx.close();
     });
     it('E-23 formation sans texte ni fiche liée : le panneau montre l’illustration et les faits, sans bloc vide', async () => {

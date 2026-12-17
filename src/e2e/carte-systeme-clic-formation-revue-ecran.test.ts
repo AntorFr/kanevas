@@ -105,7 +105,8 @@ describe('B-119 / E-23 : un clic sur le ciel d’un système ouvre la formation 
         assert.equal(await panneau.count(), 1);
         assert.equal(await panneau.getByRole('heading', { name: nom }).count(), 1);
         assert.equal(await page.getByRole('img', { name: /^Illustration de / }).count(), 1, 'un seul cadre');
-        await page.screenshot({ path: `${SHOTS}/${cle}-${largeur}.png`, fullPage: true });
+        // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+        await page.screenshot({ path: `${SHOTS}/${cle}-${largeur}.png`, fullPage: false });
         await ctx.close();
       });
     }

@@ -61,7 +61,8 @@ describe('B-119 l’adresse d’un astre', { skip: skipBrowser, timeout: 600000 
     assert.equal(await p.getByRole('heading', { name: 'Clyra-II' }).count(), 1);
     assert.equal(await page.locator('.cs-corps[data-cle="clyra-ii"]').getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('.cs-corps[data-cle="soleil"]').getAttribute('aria-pressed'), 'false');
-    await page.screenshot({ path: `${SHOTS}/${l}-astre.png`, fullPage: true });
+    // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+    await page.screenshot({ path: `${SHOTS}/${l}-astre.png`, fullPage: false });
     await ctx.close();
   };
   it('1280 px : l’adresse d’un astre lisible ouvre le système, l’astre entouré et son panneau ouvert', () => astreOuvert(1280));

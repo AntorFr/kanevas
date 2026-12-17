@@ -23,7 +23,8 @@ describe('E-23 lier un corps à une fiche : dialogue, panneau, bloc de la fiche'
   let ficheLue = 0;
   let fichePrivee = 0;
   const adr = (p: { q: number; r: number } = D) => `/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${p.q}/${p.r}`;
-  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
+  // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: false });
   const sql = <T>(fn: (db: Any) => T): T => { const db = new Database(dbPath); try { return fn(db); } finally { db.close(); } };
   const ouvrir = async (compte: string, l = 1280, h = 900, p: { q: number; r: number } = D) => {
     const c = await connecteEdition(browser, srv.base, compte);
