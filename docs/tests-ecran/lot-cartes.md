@@ -549,6 +549,11 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/carte-systeme-panneau-ecran.test.ts` | `fenêtre : route en erreur → « Illustration indisponible. », « Réessayer », « Fermer »` | affichage | — | gardé |
 | `src/e2e/carte-systeme-panneau-ecran.test.ts` | `fenêtre : une route qui répond introuvable → « Page introuvable. »` | affichage | — | gardé |
 | `src/e2e/carte-systeme-panneau-ecran.test.ts` | `captures de recette : chaque famille de corps, chaque thème, 1280 et 390 px` | affichage | — | gardé |
+| `src/e2e/carte-systeme-3d-ecran.test.ts` | `« Voir en 3D » : une planète et une lune l’offrent ; une étoile, une comète, une anomalie non` | affichage | — | gardé |
+| `src/e2e/carte-systeme-3d-ecran.test.ts` | `1280 px : le corps peint sur son ciel ; glisser tourne autour, « Recentrer » revient, le clavier approche ; la photo et retour` | affichage | — | gardé |
+| `src/e2e/carte-systeme-3d-ecran.test.ts` | `les lunes tournent autour de leur planète : de loin, la même géante sans lunes donne une autre image` | affichage | — | gardé |
+| `src/e2e/carte-systeme-3d-ecran.test.ts` | `390 px : la vue 3D tient dans l’écran du téléphone, ses boutons atteignables` | affichage | — | gardé |
+| `src/e2e/carte-systeme-3d-ecran.test.ts` | `un navigateur sans WebGL2 le dit, sans toile` | affichage | — | gardé |
 | `src/e2e/wasm-navigateur.test.ts` | `the coeur module in Chromium draws the same bytes as the Node binding (AD-carte-1) and refuses an unknown type and a side of 8` | affichage | — | gardé |
 | `src/e2e/carte-systeme-glisser-ecran.test.ts` | `glisser une planète d'un système défini : une seule écriture au relâchement, la place suit après rechargement, la voisine n'a pas bougé` | affichage | — | gardé |
 | `src/e2e/carte-systeme-glisser-ecran.test.ts` | `une lune glissée tourne autour de sa planète : son heure seule change, jamais son orbite` | affichage | — | gardé |

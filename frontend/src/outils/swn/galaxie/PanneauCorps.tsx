@@ -1,6 +1,7 @@
 import { Copy, Minus, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import { Alerte, Bouton, BoutonIcone, Fenetre, Pastille, useToasts } from '../../../ui';
 import { ValeurCopiable } from '../../../ui/valeur-copiable';
@@ -228,10 +229,12 @@ export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, ac
       {refuse && lien !== undefined && (
         <ValeurCopiable etiquette="Adresse de l’astre" valeur={lien} messageCopie="Adresse copiée." echecCopie="Copie impossible : sélectionnez l’adresse." />
       )}
-      {ouverte && (
+      {/* At the page's level, not inside the anchored panel: the panel's layer stays under the header and the menu. */}
+      {ouverte && createPortal(
         <FenetreImage titre={nom} libelle={`Illustration de ${nom}, ${type}`} flou={net.k === 'ok' ? net.url : flou} hd={hd} onFermer={fermer} onReessayer={() => setEssaiHd((n) => n + 1)}
           vue3d={cartes !== null ? { entree: cartes, angle: e?.angle, lumiere: e?.lumiere, libelle: `Vue 3D de ${nom}, ${type}`, lunes, taille: astre.taille } : undefined}
-          mode={ouverte} onMode={setOuverte} />
+          mode={ouverte} onMode={setOuverte} />,
+        document.body,
       )}
     </section>
   );
@@ -259,15 +262,13 @@ function FenetreImage({ titre, libelle, flou, hd, onFermer, onReessayer, vue3d, 
   const [zoom, setZoom] = useState(1);
   const pas = (f: number) => setZoom((z) => Math.min(4, Math.max(1, z * f)));
   if (mode === '3d' && vue3d) {
+    // One row, as the photo's: the view's own buttons, then these.
+    const actions = <><Bouton onClick={() => onMode('photo')}>Voir la photo</Bouton><Bouton onClick={onFermer}>Fermer</Bouton></>;
     return (
       <Fenetre titre={titre} onFermer={onFermer} image>
-        <Suspense fallback={<p role="status" className="gx-note">Préparation de la vue 3D…</p>}>
-          <Vue3D entree={vue3d.entree} angle={vue3d.angle} lumiere={vue3d.lumiere} libelle={vue3d.libelle} lunes={vue3d.lunes} taille={vue3d.taille} />
+        <Suspense fallback={<><p role="status" className="gx-note">Préparation de la vue 3D…</p><div className="boite-actions">{actions}</div></>}>
+          <Vue3D entree={vue3d.entree} angle={vue3d.angle} lumiere={vue3d.lumiere} libelle={vue3d.libelle} lunes={vue3d.lunes} taille={vue3d.taille} actions={actions} />
         </Suspense>
-        <div className="boite-actions">
-          <Bouton onClick={() => onMode('photo')}>Voir la photo</Bouton>
-          <Bouton onClick={onFermer}>Fermer</Bouton>
-        </div>
       </Fenetre>
     );
   }

@@ -2,7 +2,7 @@
 // sharp, and WebGL2 turns it under its star's light (`vue-3d-gl.ts`). A drag turns round it, the wheel or a pinch comes
 // closer, the arrows and + − do the same from the keyboard; it turns slowly by itself until touched, never under reduced motion.
 import { Minus, Plus, RotateCcw } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { Alerte, Bouton, BoutonIcone } from '../../../ui';
 import { versionRendu } from '../../../wasm/coeur';
@@ -29,12 +29,14 @@ interface Props {
   /** A planet's moons, drawn round it (`placerLunes`), and the planet's size on the map that sizes them. */
   lunes?: readonly Lune3D[];
   taille?: number;
+  /** The window's buttons, at the end of the view's row (« Voir la photo », « Fermer »). */
+  actions?: ReactNode;
 }
 
 /** The side of a moon's maps: small on the screen, it needs no more. */
 const COTE_LUNE_3D = 128;
 
-export default function Vue3D({ entree, angle, lumiere, libelle, lunes = [], taille = 1 }: Props) {
+export default function Vue3D({ entree, angle, lumiere, libelle, lunes = [], taille = 1, actions }: Props) {
   const toile = useRef<HTMLCanvasElement | null>(null);
   const rendu = useRef<Rendu3D | null>(null);
   const orbite = useRef<Orbite>({ lacet: 0, tangage: 0, distance: distanceInitiale(false) });
@@ -222,7 +224,7 @@ export default function Vue3D({ entree, angle, lumiere, libelle, lunes = [], tai
     changer(g);
   };
 
-  if (etat.k === 'sans-webgl') return <p role="status" className="gx-note">Ce navigateur n’affiche pas la vue 3D.</p>;
+  if (etat.k === 'sans-webgl') return <><p role="status" className="gx-note">Ce navigateur n’affiche pas la vue 3D.</p><div className="boite-actions">{actions}</div></>;
   return (
     <>
       <div className="cs-grande cs-3d">
@@ -237,6 +239,7 @@ export default function Vue3D({ entree, angle, lumiere, libelle, lunes = [], tai
         <BoutonIcone etiquette="Approcher (+)" infobulle="+" icone={Plus} onClick={() => changer((o) => approcher(o, 1.25))} />
         <BoutonIcone etiquette="Reculer (−)" infobulle="−" icone={Minus} onClick={() => changer((o) => approcher(o, 1 / 1.25))} />
         <BoutonIcone etiquette="Recentrer" infobulle="Recentrer" icone={RotateCcw} onClick={() => changer(() => initiale.current)} />
+        {actions}
       </div>
     </>
   );
