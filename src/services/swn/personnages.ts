@@ -1,11 +1,12 @@
 import type { Db } from '../../db/db.js';
 import { calculer, NATURES, type Catalogue, type Entree, type Histoire, type Jeu, type Reglages, type Resultat } from '../../outils/swn/personnages/index.js';
 import { resoudreElements } from '../catalogues.js';
+import { declarationPersonnages } from './catalogue-personnages.js';
 import { cleFicheValide, CLE_FICHE_MAX, slug, suffixer } from '../cles-forme.js';
 import { roleDe } from '../droits.js';
 import { ErreurService, introuvable, refuse } from '../erreurs.js';
 import { ecrire } from '../historique.js';
-import { lireLigneOutil, resoudreOutil } from '../outils.js';
+import { lireLigneOutil } from '../outils.js';
 import type { Acteur, Role } from '../types.js';
 
 // The characters of the tool `swn/personnages` (kanevas-personnages-socle, AD-personnages-4, 5, socle-2 to 5).
@@ -122,7 +123,7 @@ export function versionsDe(db: Db, universId: number): { catalogue: string; regl
 function catalogueResolu(db: Db, universId: number): Catalogue {
   const natures: Catalogue['natures'] = {};
   for (const nature of NATURES) {
-    natures[nature] = resoudreElements(db, universId, OUTIL_PERSONNAGES, nature).map((r): Entree => {
+    natures[nature] = resoudreElements(db, universId, OUTIL_PERSONNAGES, nature, { declaree: declarationPersonnages }).map((r): Entree => {
       const d = r.donnees as Record<string, unknown>;
       return {
         cle: r.cle, nom: r.nom,
@@ -142,9 +143,8 @@ export function catalogueDe(db: Db, acteur: Acteur, universId: number): Catalogu
 }
 
 function reglagesDe(db: Db, universId: number): Reglages {
-  const r = resoudreOutil(db, universId, OUTIL_PERSONNAGES);
-  const valeurs = Object.fromEntries(Object.entries(r.reglages).map(([nom, x]) => [nom, x.valeur]));
-  return { ...valeurs, version: versionsDe(db, universId).reglages } as Reglages;
+  // No setting yet (the tool declares none): the module's defaults stand, only the version rides.
+  return { version: versionsDe(db, universId).reglages };
 }
 
 const parse = <T>(texte: string | null, defaut: T): T => {

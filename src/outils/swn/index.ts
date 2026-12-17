@@ -1,6 +1,5 @@
 import { cartesGalaxies, creerGalaxie, rendreVisibleGalaxie } from '../../services/swn/galaxies.js';
 import { catalogueVaisseaux, NATURES_VAISSEAU } from '../../services/swn/catalogue-vaisseaux.js';
-import { cataloguePersonnages } from '../../services/swn/catalogue-personnages.js';
 import { apresEcriture, produire, versionSource } from '../../services/swn/section-vaisseaux.js';
 import { apresEcritureRegles, produireRegles, versionSourceRegles } from '../../services/swn/regles-hooks.js';
 import { produireDocument, versionSourceDocument } from '../../services/swn/document-source.js';
@@ -10,7 +9,7 @@ import { presenceDeFiche } from '../../services/swn/presence.js';
 import { outilsAssistant } from './assistant.js';
 import { elementsGalaxie } from './elements-agentiques.js';
 import { outilVaisseau } from './assistant-vaisseaux.js';
-import type { DeclarationAide, DeclarationCarte, DeclarationGenerateur, DeclarationModule, SectionGeree } from '../declaration.js';
+import type { DeclarationCarte, DeclarationGenerateur, DeclarationModule, SectionGeree } from '../declaration.js';
 
 export const swnGalaxie: DeclarationCarte = {
   cle: 'swn/galaxie', libelle: 'Galaxie', description: 'La carte hexagonale de la galaxie, systèmes, routes et territoires.',
@@ -80,18 +79,6 @@ export const swnVaisseaux: DeclarationGenerateur = {
   }, ...sectionsRegles],
 };
 
-/**
- * The character tool (AD-personnages-socle-9): a play aid, its catalogue the eight natures of the module. Its routes and its
- * settings arrive with the next tasks; the service resolves the catalogue through the declaration, so it is declared here.
- */
-export const swnPersonnages: DeclarationAide = {
-  cle: 'swn/personnages', libelle: 'Personnages', description: 'La fiche de personnage, calculée depuis son histoire et le catalogue du système.',
-  type: 'aide', portee: 'tous', dependances: [],
-  visibiliteParDefaut: { mj: true, joueur: true }, usages: [], reglages: {},
-  catalogue: cataloguePersonnages,
-  ecran: { libelle: 'Personnages', icone: 'Users', phrase: 'Les personnages joueurs et leur fiche calculée', groupe: 'univers' },
-};
-
 /** The module `swn` applies to every game system: `systemes_jeu` has no key (G-1). */
 export const swn: DeclarationModule = {
   nom: 'swn', libelle: 'Stars Without Number',
@@ -99,7 +86,7 @@ export const swn: DeclarationModule = {
     portee_saut: { libelle: 'Portée de saut', aide: 'Cases par niveau de moteur : la portée est p × (moteur + 1).',
       niveau: 'systeme+univers', forme: { type: 'nombre', min: 1, max: 20, entier: true }, defaut: 5 },
   },
-  outils: [swnGalaxie, swnVaisseaux, swnPersonnages],
+  outils: [swnGalaxie, swnVaisseaux],
   elementsAgentiques: elementsGalaxie,
   // Loaded at registration of the routes: a static import closes a cycle
   // (registre → swn → routes → routes/fiches → fiches → types-fiche → droits → outils → registre).

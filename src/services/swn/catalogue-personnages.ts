@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Db } from '../../db/db.js';
-import type { CibleCatalogue, DeclarationCatalogue, LigneCatalogue, StockageCatalogue } from '../../outils/declaration.js';
+import type { CibleCatalogue, DeclarationAide, DeclarationCatalogue, LigneCatalogue, StockageCatalogue } from '../../outils/declaration.js';
 import { NATURES, type Nature } from '../../outils/swn/personnages/types.js';
 import { ErreurService, introuvable } from '../erreurs.js';
 
@@ -143,4 +143,16 @@ export const cataloguePersonnages: DeclarationCatalogue = {
     resume: (d: Record<string, unknown>) => (typeof d.resume === 'string' ? d.resume : String(d.nom ?? '')),
   })),
   stockage: stockagePersonnages,
+};
+
+/**
+ * The tool's declaration (AD-personnages-socle-9). It is registered in the module `swn` by the routes' task; until then the
+ * service hands it to `services/catalogues.ts` itself, so the two levels are resolved there and nowhere else.
+ */
+export const declarationPersonnages: DeclarationAide = {
+  cle: 'swn/personnages', libelle: 'Personnages', description: 'La fiche de personnage, calculée depuis son histoire et le catalogue du système.',
+  type: 'aide', portee: 'tous', dependances: [],
+  visibiliteParDefaut: { mj: true, joueur: true }, usages: [], reglages: {},
+  catalogue: cataloguePersonnages,
+  ecran: { libelle: 'Personnages', icone: 'Users', phrase: 'Les personnages joueurs et leur fiche calculée', groupe: 'univers' },
 };
