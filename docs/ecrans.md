@@ -1719,6 +1719,16 @@ the first slice referencing it; epic plan):
 | aliases, labels, one lore sheet | Port-Sel: aliases « Salport », « Port-aux-Sels », label « Côte des Brumes » (also on « Cercle des Cendres », invisible to Léa); « Chronique de l'Âge d'Ombre » (lore, read by players) | `kanevas-import-recherche` |
 | media library files | « Plan secret de la Guilde » (image, GM-only, unused); « Carte des Sphères » (image, visible to players): illustration of Port-Sel, inserted in « Description » of « Val-Fortin », attached to « Apparence » of « Maître Aldric »; « port-sel-quais.webp » attached to « Description » of Port-Sel; « Notes de la table », section of « Léa Brisefer » authored by Léa (read, write), closed to other players | `kanevas-import-mediatheque` |
 
+**`kanevas-personnages-socle` seed** (inside the `swn` block, in « Éneria d'essai » only — « Essai Kanka » has no system and gets nothing; stub mode only, through `poserPersonnage`):
+
+| Object | Content |
+|---|---|
+| tool `swn/personnages` | turned on for « Système d'essai » (`poserActivation`); the invented catalogue `catalogue-essai-personnages.json` is imported at the **universe's** level (the system's catalogue stays empty in the repository); no name or figure of the book |
+| « Marta Venn » | level-1 human of the class « Lame », linked to Léa (XP 1, 10 credits); 7 hit points, armour class 15 |
+| « Orlan Pike » | level-3 « Lame », **no player** (« Sans joueur »), XP 7; readable by the GMs only |
+
+Léa and Marta's linked player read Marta alone; Mira and Antor (GMs) read both; Roxane (a player, not linked) reads neither.
+
 Teo remains a member of no universe in the seed: a criterion needing him first adds him as
 Player in « Lame d'Ébène » (E-4).
 

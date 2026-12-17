@@ -1,5 +1,6 @@
 import { cartesGalaxies, creerGalaxie, rendreVisibleGalaxie } from '../../services/swn/galaxies.js';
 import { catalogueVaisseaux, NATURES_VAISSEAU } from '../../services/swn/catalogue-vaisseaux.js';
+import { declarationPersonnages } from '../../services/swn/catalogue-personnages.js';
 import { apresEcriture, produire, versionSource } from '../../services/swn/section-vaisseaux.js';
 import { apresEcritureRegles, produireRegles, versionSourceRegles } from '../../services/swn/regles-hooks.js';
 import { produireDocument, versionSourceDocument } from '../../services/swn/document-source.js';
@@ -79,6 +80,9 @@ export const swnVaisseaux: DeclarationGenerateur = {
   }, ...sectionsRegles],
 };
 
+/** The character tool (AD-personnages-socle-9): declared once, in the service's file that holds its catalogue. */
+export const swnPersonnages = declarationPersonnages;
+
 /** The module `swn` applies to every game system: `systemes_jeu` has no key (G-1). */
 export const swn: DeclarationModule = {
   nom: 'swn', libelle: 'Stars Without Number',
@@ -86,7 +90,7 @@ export const swn: DeclarationModule = {
     portee_saut: { libelle: 'Portée de saut', aide: 'Cases par niveau de moteur : la portée est p × (moteur + 1).',
       niveau: 'systeme+univers', forme: { type: 'nombre', min: 1, max: 20, entier: true }, defaut: 5 },
   },
-  outils: [swnGalaxie, swnVaisseaux],
+  outils: [swnGalaxie, swnVaisseaux, swnPersonnages],
   elementsAgentiques: elementsGalaxie,
   // Loaded at registration of the routes: a static import closes a cycle
   // (registre → swn → routes → routes/fiches → fiches → types-fiche → droits → outils → registre).
@@ -94,5 +98,6 @@ export const swn: DeclarationModule = {
     const m = await import('./routes.js');
     m.routesGalaxie(app, garde);
     (await import('./routes-vaisseaux.js')).routesVaisseaux(app, garde);
+    (await import('./routes-personnages.js')).routesPersonnages(app, garde);
   },
 };
