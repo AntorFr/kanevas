@@ -547,9 +547,16 @@ function Partie({
       {gm && (
         <CommandesSurface
           principales={etroit ? [{ libelle: 'Panneau', icone: PanelRight, onChoisir: () => setPanneau((v) => !v) }] : undefined}
-          secondaires={[{ libelle: 'Réinitialiser la table…', icone: RotateCcw, impossible: perdue, onChoisir: () => setReinit(true) }]}
+          secondaires={[
+            // Below 760 px the row holds « Commandes » and the assistant only: the players' screen is two lines of that menu.
+            ...(etroit ? [
+              { libelle: 'Ouvrir l’écran joueurs', icone: ScreenShare, onChoisir: () => window.open(adresseAffichage, '_blank', 'noopener') },
+              { libelle: copie ? 'Adresse copiée' : 'Copier l’adresse', icone: Copy, onChoisir: () => void copierAdresse() },
+            ] : []),
+            { libelle: 'Réinitialiser la table…', icone: RotateCcw, impossible: perdue, onChoisir: () => setReinit(true) },
+          ]}
         >
-          <div className="ecran-joueurs">
+          {!etroit && <div className="ecran-joueurs">
             <Menu
               etiquette="Écran joueurs" icone={ScreenShare}
               entrees={[
@@ -560,7 +567,7 @@ function Partie({
             <span className={`jeu-statut statut-table${perdue ? ' perdue' : affichages ? ' connecte' : ''}`} role="status" title={libelleStatut}>
               <span className="jeu-point" aria-hidden="true" /><span className="sr-carte">{libelleStatut}</span>
             </span>
-          </div>
+          </div>}
         </CommandesSurface>
       )}
 
