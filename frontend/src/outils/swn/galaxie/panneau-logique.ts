@@ -39,7 +39,8 @@ export function lieuxDuSysteme(interieur: Pick<InterieurSysteme, 'astres' | 'ele
   return out;
 }
 
-export const VOISINS_MAX = 5;
+/** As the reference's panel of a drawn star (`proches … slice(0, 4)`). */
+export const VOISINS_MAX = 4;
 
 export interface VoisinDefini { cle: string; nom: string; distance: number }
 

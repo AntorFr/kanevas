@@ -86,15 +86,16 @@ describe('E-21 et E-23 : au survol la case s’éclaire et la ligne d’état do
   }, { timeout: 180000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
-  it('E-21 : survoler Vael éclaire sa case et la ligne dit « 7 · 0 · Vael » ; une case vide ne donne que « q · r » ; quitter la carte les éteint', async () => {
+  it('E-21 : survoler Vael éclaire sa case et la ligne dit « hexagone 7, 0 · Vael » ; une case vide dit « vide » ; quitter la carte les éteint', async () => {
     const { page, ctx } = await galaxie('Léa');
     assert.equal(await page.locator('.gx-case-survol').count(), 0, 'rien d’éclairé sans souris');
     await survoleCase(page, 7, 0);
-    assert.equal(await survolTexte(page), '7 · 0 · Vael');
+    assert.equal(await survolTexte(page), 'hexagone 7, 0 · Vael');
     assert.equal(await page.locator('.gx-case-survol').count(), 1);
     await cap(page, 'survol-vael');
-    await survoleCase(page, 9, 3);
-    assert.equal(await survolTexte(page), '9 · 3', 'case vide pour Léa : la place, sans nom');
+    // A hexagon of Vael's halo with no defined system (a drawn star may sit there: the line says so, never a name).
+    await survoleCase(page, 8, 0);
+    assert.match(await survolTexte(page), /^hexagone 8, 0 · (vide|système non défini)$/, 'case sans système pour Léa : la place, sans nom');
     await page.mouse.move(2, 2);
     await page.locator('.gx-case-survol').waitFor({ state: 'detached' });
     assert.equal(await survolTexte(page), '');

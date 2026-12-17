@@ -6,6 +6,14 @@
 .gx-perdue { margin: 0; padding: var(--e-1) var(--e-3); background: var(--surface); border-radius: var(--rayon-item); }
 .panneau-lateral.ancre .gx-bloc { background: none; border: 0; padding: 0; }
 .panneau-lateral.ancre .gx-panneau { max-height: none; overflow: visible; }
+/* As the reference: the floating panel starts under the toolbar, which keeps the whole width (`--cc-haut`, CommandesCarte). */
+@media (min-width: 761px) {
+  :is(.gx-carte, .cs-carte) .panneau-lateral.ancre { top: calc(var(--cc-haut, 52px) + 12px); max-height: calc(100% - var(--cc-haut, 52px) - 20px); }
+  :is(.gx-carte, .cs-carte) .cc-haut-gauche .cc-pile { max-width: none; }
+  :is(.gx-carte, .cs-carte) .cc-haut-gauche { right: 64px; }
+  /* The controls above the panel, which they no longer overlap: a menu that opens (« Zones ▾ ») is not hidden under it. */
+  :is(.gx-carte, .cs-carte) .commandes-carte { z-index: 6; }
+}
 .gx-carte { position: relative; height: 60vh; min-height: 280px; overflow: hidden; background: var(--nuit-fond); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); touch-action: none; user-select: none; }
 .gx-fond { position: absolute; inset: 0; pointer-events: none; }
 .gx-svg { position: relative; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }

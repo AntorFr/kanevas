@@ -94,7 +94,13 @@ test('reference : Port-Sel ; un secret défini avant n\'est jamais la référenc
   ins.run(g2, univers, 'cache', 'Caché', 1, 1, 1);
   ins.run(g2, univers, 'port-sel', 'Port-Sel', 0, 0, 0);
   assert.equal(referenceGalaxie(db, g2, 'joueur')?.nom, 'Port-Sel');
-  assert.equal(referenceGalaxie(db, g2, 'mj')?.nom, 'Caché');
+  // The system at the origin wins over one defined before it, as the reference map measures from 0, 0.
+  assert.equal(referenceGalaxie(db, g2, 'mj')?.nom, 'Port-Sel');
+  const g3 = Number(db.prepare("INSERT INTO swn_galaxies (univers_id, titre, graine) VALUES (?, 'D', 'd')").run(univers).lastInsertRowid);
+  ins.run(g3, univers, 'cache', 'Caché', 1, 1, 1);
+  ins.run(g3, univers, 'vael', 'Vael', 2, 0, 0);
+  assert.equal(referenceGalaxie(db, g3, 'mj')?.nom, 'Caché');
+  assert.equal(referenceGalaxie(db, g3, 'joueur')?.nom, 'Vael');
   const vide = Number(db.prepare("INSERT INTO swn_galaxies (univers_id, titre, graine) VALUES (?, 'C', 'c')").run(univers).lastInsertRowid);
   assert.equal(referenceGalaxie(db, vide, 'mj'), null);
 });
