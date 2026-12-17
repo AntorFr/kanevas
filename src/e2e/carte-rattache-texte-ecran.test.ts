@@ -39,7 +39,13 @@ async function api(page: Any, method: string, path: string, data?: unknown) {
 const base = (id = cid) => `/api/univers/${uid}/cartes/${id}`;
 async function ouvrir(page: Any, id = cid) {
   await page.goto(`/univers/${uid}/cartes/${id}`);
-  await page.locator('h1, [role=alert]').first().waitFor();
+  // The map fills the surface; a refusal is a documents page.
+  await page.locator('.carte-zone, h1, [role=alert]').first().waitFor();
+  await attendre(page);
+}
+/** The panel's tabs hold what the page showed under the map; a change of Mode reloads the map, so the tab is chosen again. */
+async function onglet(page: Any, nom: string) {
+  await page.getByRole('tab', { name: rxExact(nom) }).click();
   await attendre(page);
 }
 async function ouvrirFiche(page: Any, id: number) {
@@ -82,6 +88,7 @@ after(async () => {
 
 test('E-11 : le MJ rattache la carte à un lieu par la fenêtre, la ligne mène au lieu, qui liste la carte', opts, async () => {
   await ouvrir(antor);
+  await onglet(antor, 'Propriétés');
   assert.equal(await antor.getByText(rx('Rattachée à')).count(), 0, 'rien de rattaché au départ');
   await bouton(antor, 'Rattacher à une fiche…').click();
   const dlg = antor.getByRole('dialog');
@@ -111,6 +118,7 @@ test('E-11 : le MJ rattache la carte à un lieu par la fenêtre, la ligne mène 
 
 test('E-11 : le MJ écrit un texte avec un bloc MJ ; la joueuse le lit sans le bloc, avec la ligne « Rattachée à »', opts, async () => {
   await ouvrir(antor);
+  await onglet(antor, 'Texte');
   await bouton(antor, 'Ajouter un texte').click();
   await antor.getByLabel('Texte de la carte').fill('Le port **gris**.\n\n:::mj\nLe passage secret est sous le quai.\n:::\n');
   await bouton(antor, 'Enregistrer').click();
@@ -123,15 +131,18 @@ test('E-11 : le MJ écrit un texte avec un bloc MJ ; la joueuse le lit sans le b
   // Player mode: the GM sees what a player sees, no gesture.
   await antor.getByRole('radio', { name: 'Mode Joueur' }).check();
   await attendre(antor);
+  await onglet(antor, 'Texte');
   t = await texte(antor);
   assert.ok(t.includes('Le port gris.'), t);
   assert.ok(!t.includes('passage secret'), 'mode Joueur : pas de bloc MJ');
   assert.ok(t.includes('Rattachée à Port de Brume'));
   for (const nom of ['Modifier', 'Vider', 'Détacher', 'Changer de fiche…']) assert.equal(await bouton(antor, nom).count(), 0, nom);
+  assert.equal(await antor.getByRole('tab', { name: rxExact('Propriétés') }).count(), 0, 'mode Joueur : pas de « Propriétés »');
   await antor.getByRole('radio', { name: 'Mode MJ' }).check();
   await attendre(antor);
   // The player.
   await ouvrir(lea);
+  await onglet(lea, 'Texte');
   t = await texte(lea);
   assert.ok(t.includes('Le port gris.'), t);
   assert.ok(!t.includes('passage secret'), 'la joueuse ne lit pas le bloc MJ');
@@ -151,13 +162,17 @@ test('E-11 : un texte fait seulement de blocs MJ n’affiche aucun bloc « Texte
   const t = await texte(lea);
   assert.ok(!t.includes('Secret seul'));
   assert.equal(await lea.getByRole('heading', { name: rxExact('Texte') }).count(), 0, 'pas de bloc Texte');
+  assert.equal(await lea.getByRole('tab', { name: rxExact('Texte') }).count(), 0, 'pas d’onglet Texte');
   await ouvrir(antor);
+  await onglet(antor, 'Texte');
   assert.ok((await texte(antor)).includes('Secret seul.'));
 });
 
 test('E-11 : deux onglets du MJ sur la même version — le second voit « Le texte a changé depuis votre lecture. », son brouillon gardé, « Recharger »', opts, async () => {
   await ouvrir(antor);
   await ouvrir(antor2);
+  await onglet(antor, 'Texte');
+  await onglet(antor2, 'Texte');
   await bouton(antor, 'Modifier').click();
   await bouton(antor2, 'Modifier').click();
   await antor.getByLabel('Texte de la carte').fill('Première version du port.');
@@ -179,15 +194,18 @@ test('E-11 : deux onglets du MJ sur la même version — le second voit « Le te
 
 test('E-11 : « Vider » vide sans confirmation ; « Ajouter un texte » revient ; plus de bloc Texte pour la joueuse', opts, async () => {
   await ouvrir(antor);
+  await onglet(antor, 'Texte');
   await bouton(antor, 'Vider').click();
   await bouton(antor, 'Ajouter un texte').waitFor();
   assert.equal((await api(antor, 'GET', base())).body.carte.texte ?? '', '');
   await ouvrir(lea);
   assert.equal(await lea.getByRole('heading', { name: rxExact('Texte') }).count(), 0);
+  assert.equal(await lea.getByRole('tab', { name: rxExact('Texte') }).count(), 0);
 });
 
 test('E-11 : plus de 5 000 caractères — « Enregistrer » inactif, rien d’écrit', opts, async () => {
   await ouvrir(antor);
+  await onglet(antor, 'Texte');
   await bouton(antor, 'Ajouter un texte').click();
   await antor.getByLabel('Texte de la carte').fill('a'.repeat(5001));
   assert.equal(await bouton(antor, 'Enregistrer').isDisabled(), true);
@@ -199,6 +217,7 @@ test('E-11 : plus de 5 000 caractères — « Enregistrer » inactif, rien d’�
 
 test('E-11 : « Changer de fiche… » puis « Détacher » ; la fiche ne liste plus la carte', opts, async () => {
   await ouvrir(antor);
+  await onglet(antor, 'Propriétés');
   await bouton(antor, 'Changer de fiche…').click();
   const dlg = antor.getByRole('dialog');
   await dlg.waitFor();
@@ -213,6 +232,7 @@ test('E-11 : « Changer de fiche… » puis « Détacher » ; la fiche ne liste 
   assert.ok(!t.includes('Rattachée à'), t);
   assert.ok(!t.includes('Les Ombres'));
   await ouvrir(antor);
+  await onglet(antor, 'Propriétés');
   await bouton(antor, 'Détacher').click();
   await bouton(antor, 'Rattacher à une fiche…').waitFor();
   assert.equal(await antor.getByText(rx('Rattachée à')).count(), 0);
@@ -257,6 +277,7 @@ test('E-11 : « Modifier » et « Vider » sont dans l’en-tête du bloc Texte,
   const v = (await api(antor, 'GET', base())).body.carte.version;
   assert.equal((await api(antor, 'PUT', `${base()}/texte`, { texte: 'Un texte à gérer.', version: v })).status, 200);
   await ouvrir(antor);
+  await onglet(antor, 'Texte');
   const titre = await antor.getByRole('heading', { name: rxExact('Texte') }).boundingBox();
   for (const nom of ['Modifier', 'Vider']) {
     const b = antor.getByRole('button', { name: rxExact(nom) });
