@@ -354,7 +354,7 @@ function ongletCreation(){
 }
 function etatPage(){
   if(S.etat==='charge') return `<p class="raison" style="font-style:normal;margin:0 0 8px" role="status">Chargement du personnage…</p><div class="sq" style="height:110px;margin-bottom:12px"></div><div class="sq" style="height:40px;width:60%;margin-bottom:12px"></div><div class="grille"><div class="sq" style="height:380px"></div><div class="sq" style="height:380px"></div><div class="sq" style="height:380px"></div></div>`;
-  if(S.etat==='erreur') return `<div class="etat-page"><div><h3>Impossible de calculer ce personnage.</h3><p>Rien n’est montré à moitié : réessayez.</p><button class="b pri" onclick="document.querySelector('#c-etat span').click()">Réessayer</button></div></div>`;
+  if(S.etat==='erreur') return `<div class="etat-page"><div><h3>Impossible de calculer ce personnage.</h3><button class="b pri" onclick="document.querySelector('#c-etat span').click()">Réessayer</button></div></div>`;
   if(S.etat==='introuvable') return `<div class="etat-page"><div><h3>Page introuvable.</h3><p>Ce personnage n’existe pas pour vous.</p><button class="b" onclick="S.vue='liste';document.querySelector('#c-etat span').click()">Tous les personnages</button></div></div>`;
 }
 function rendre(){
