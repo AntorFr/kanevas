@@ -73,7 +73,7 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
   .panneaux-surface { inset: auto 0 var(--h-pied) 0; display: flex; flex-direction: column; justify-content: flex-end; }
   .panneau-surface { position: static; transform: none; }
   .panneau-surface.droite, .panneau-surface.gauche { order: 1; width: auto; max-height: 46dvh; border-radius: var(--rayon-panneau) var(--rayon-panneau) 0 0; padding-bottom: calc(var(--e-3) + env(safe-area-inset-bottom, 0px)); }
-  .panneau-surface.bas { order: 0; align-self: center; max-width: calc(100% - 2 * var(--bord-ecran)); margin-bottom: var(--e-2); }
+  .panneau-surface.bas { order: 0; left: auto; transform: none; align-self: center; max-width: calc(100% - 2 * var(--bord-ecran)); margin-bottom: var(--e-2); }
 }
 
 /* Universe loading: the skeleton seal (the name reads « … ») */

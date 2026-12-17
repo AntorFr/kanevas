@@ -335,8 +335,8 @@ function Corps({
         principales={[
           ...(gerer
             ? [
-                { libelle: 'Ajouter une fiche', icone: Plus, primaire: true, onChoisir: () => setAjout(true) },
-                ...(illustree ? [{ libelle: 'Fond', icone: carte.fond ? Images : ImagePlus, impossible: fondEnCours, onChoisir: () => saisieFichier.current?.click() }] : []),
+                { libelle: 'Ajouter une fiche', icone: Plus, primaire: true, impossible: perdue, onChoisir: () => setAjout(true) },
+                ...(illustree ? [{ libelle: 'Fond', icone: carte.fond ? Images : ImagePlus, impossible: perdue || fondEnCours, onChoisir: () => saisieFichier.current?.click() }] : []),
               ]
             : []),
           { libelle: 'Panneau', icone: PanelRight, onChoisir: () => setPanneau((v) => !v) },
@@ -344,8 +344,8 @@ function Corps({
         secondaires={
           gerer
             ? [
-                { libelle: 'Renommer', icone: Pencil, onChoisir: () => { setTitre(carte.titre); setErreurTitre(undefined); setRenommer(true); } },
-                { libelle: carte.visible ? 'Masquer aux joueurs' : 'Montrer aux joueurs', icone: carte.visible ? EyeOff : Eye, impossible: visibleEnCours || carte.visible === undefined, onChoisir: () => void basculerVisible() },
+                { libelle: 'Renommer', icone: Pencil, impossible: perdue, onChoisir: () => { setTitre(carte.titre); setErreurTitre(undefined); setRenommer(true); } },
+                { libelle: carte.visible ? 'Masquer aux joueurs' : 'Montrer aux joueurs', icone: carte.visible ? EyeOff : Eye, impossible: perdue || visibleEnCours || carte.visible === undefined, onChoisir: () => void basculerVisible() },
               ]
             : []
         }
@@ -368,7 +368,7 @@ function Corps({
         {messageFond && <Alerte>{messageFond}</Alerte>}
       </BandeauSurface>
 
-      <div className="carte-surface">
+      <div className={`carte-surface${panneau ? ' avec-panneau' : ''}`}>
         {illustree ? (
           <CadreIllustre
             key={`${carte.fond}/${jetonFond}`}
