@@ -8,9 +8,9 @@ import { hauteurPage } from '../../../ui/plein-ecran';
 import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { EtatVide } from '../../../ui/etats';
 import { classeDeCle } from '../../../wasm/coeur';
-import { abreger, bloc, cases, COTE_BLOC, distanceHex, versHex, versPlan, type Hex } from './geo';
+import { abreger, bloc, BLOCS_MAX, cases, COTE_BLOC, distanceHex, versHex, versPlan, type Hex } from './geo';
 import { estDoubleToucher, hexDuDoubleClic, retenueApresClic, type Appui, type PremierClic } from './double-toucher';
-import { TAILLE_FOND, boiteZoneConnue, hexagonesDeZone, zoomDecouverte } from './carte-cadrage';
+import { TAILLE_FOND, boiteZoneConnue, contientHexagone, hexagonesDeZone, zoomDecouverte, type FenetreHex } from './carte-cadrage';
 import { BLOCS_GARDES, EN_VOL_MAX, PAS_CHARGEMENT, rectDeTuile, tuilesAManquer, zoneVoulue } from './chargement-blocs';
 import { Ciel, HALO, S, cellules, couleursEtoile, hash32, rayonGenere, rayonSysteme, tailleDessin, teinteZone, zoomDe, ROUE_GALAXIE, ZOOM_CENTRAGE, ZOOM_GALAXIE_MAX, type SceneGalaxie } from './ciel-galaxie';
 import { CielGalaxie } from './CielGalaxie';
@@ -19,6 +19,9 @@ import { typeDeRoute } from './type-route';
 import { ANCIENNES } from './ecriture';
 import { cleDeZone, ancreDeZone, zonesAffichees, type ChoixZones, type FormeZone } from './zones-affichage';
 import type { Geste, Reference, RouteCarte, Selection, SystemeCarte, Touche, VueBlocs, VueGalaxie, ZoneCarte } from './types';
+
+/** The widest halo the « Halo − n + » control gives, in rings. */
+const HALO_MAX = 20;
 
 const RACINE_3 = Math.sqrt(3);
 const TAILLE_DEPART = 28;
@@ -531,16 +534,26 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const etoiles = [...donnees.blocs.values()].flat().filter(([q, r]) => !donnees.occupes.has(`${q},${r}`));
   const zonesLues = useMemo(() => [...donnees.zones.values()], [donnees.zones]);
   const signatureZones = zonesLues.map((z) => `${z.id}:${z.version ?? 0}`).join('|');
+  // The hexagons of the zones are listed over what the map holds — the view's blocks and their margin (`zoneVoulue`), snapped to
+  // tiles so that a pan lists again only when it crosses one, widened by the largest halo — never a whole zone: a contour of
+  // 800 × 800 hexagons froze the page. The edges of that box lie off the view, so no outline is drawn there.
+  const voulue = zoneVoulue(visibles);
+  const aTuile0 = (b: number) => Math.floor(b / BLOCS_MAX) * BLOCS_MAX, aTuile1 = (b: number) => aTuile0(b) + BLOCS_MAX - 1;
+  const marge = HALO_MAX + 1;
+  const fenetreZones: FenetreHex = {
+    q0: aTuile0(voulue.bx0) * COTE_BLOC - marge, q1: (aTuile1(voulue.bx1) + 1) * COTE_BLOC - 1 + marge,
+    r0: aTuile0(voulue.by0) * COTE_BLOC - marge, r1: (aTuile1(voulue.by1) + 1) * COTE_BLOC - 1 + marge,
+  };
+  const cleFenetre = `${fenetreZones.q0},${fenetreZones.q1},${fenetreZones.r0},${fenetreZones.r1}`;
   const casesZones = useMemo(
-    () => new Map(zonesLues.map((z) => [z.id, new Set(hexagonesDeZone(z).map((h) => `${h.q},${h.r}`))])),
-    [signatureZones], // eslint-disable-line react-hooks/exhaustive-deps
+    () => new Map(zonesLues.map((z) => [z.id, new Set(hexagonesDeZone(z, fenetreZones).map((h) => `${h.q},${h.r}`))])),
+    [signatureZones, cleFenetre], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  // The sky of the galaxy: its veils take the hues of the zone they lie in.
+  // The sky of the galaxy: its veils take the hues of the zone they lie in (asked hexagon by hexagon, the first zone wins).
   const ciel = useMemo(() => {
-    const teintes = new Map<string, string>();
-    for (const z of zonesLues) for (const c of casesZones.get(z.id) ?? []) if (!teintes.has(c)) teintes.set(c, ANCIENNES[z.couleur] ?? z.couleur);
-    return new Ciel(hash32(`galaxie-${galaxie.id}`), (q, r) => { const c = teintes.get(`${q},${r}`); return c ? teinteZone(c).voiles : null; });
-  }, [galaxie.id, casesZones]); // eslint-disable-line react-hooks/exhaustive-deps
+    const tests = zonesLues.map((z) => ({ dans: contientHexagone(z), couleur: ANCIENNES[z.couleur] ?? z.couleur }));
+    return new Ciel(hash32(`galaxie-${galaxie.id}`), (q, r) => { const z = tests.find((t) => t.dans(q, r)); return z ? teinteZone(z.couleur).voiles : null; });
+  }, [galaxie.id, signatureZones]); // eslint-disable-line react-hooks/exhaustive-deps
   const cielVide = !premier && !echec && systemes.length === 0 && etoiles.length === 0;
   // Zones drawn (the chosen one stays), and the name of each at its anchor: kept only when its rectangle lies inside the zone.
   const cleChoisie = selection?.k === 'zone' ? selection.cle : null;
@@ -549,7 +562,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   // The hexagons drawn: those of the zones shown and of the systems, and `halo` rings around them.
   const signatureConnues = `${affichees.map((z) => z.id).join(',')}/${systemes.map((x) => `${x.q},${x.r}`).join('|')}`;
   const hexagones = useMemo(
-    () => cellules([...affichees.flatMap((z) => [...(casesZones.get(z.id) ?? [])]), ...systemes.map((x) => `${x.q},${x.r}`)], Math.max(0, Math.min(20, halo))),
+    () => cellules([...affichees.flatMap((z) => [...(casesZones.get(z.id) ?? [])]), ...systemes.map((x) => `${x.q},${x.r}`)], Math.max(0, Math.min(HALO_MAX, halo))),
     [signatureConnues, casesZones, halo], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const clesHexagones = useMemo(() => new Set(hexagones.map((c) => c.k)), [hexagones]);
