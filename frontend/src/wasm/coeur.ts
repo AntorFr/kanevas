@@ -108,6 +108,12 @@ export async function dessiner(aspect: string, cote: number, versionRendu: numbe
   return (await chargerModule('coeur')).dessiner_astre(aspect, cote, versionRendu, angle, lumiere);
 }
 
+/** Opaque RGBA bytes (`largeur * hauteur * 4`) of the photograph of a planet or a moon (the core's `dessiner_scene`): `entree` is
+ *  `{type, aspect, mere?}`. Throws if the core refuses. */
+export async function dessinerScene(entree: string, largeur: number, hauteur: number, versionRendu: number, angle?: number, lumiere?: string): Promise<Uint8Array> {
+  return (await chargerModule('coeur')).dessiner_scene(entree, largeur, hauteur, versionRendu, angle, lumiere);
+}
+
 /** RGBA bytes (`(4 · cas)²`) of the sheet of sixteen stones of a material (the core's `dessiner_rochers`). Throws if the core refuses. */
 export async function dessinerRochers(materiau: string, cas: number, versionRendu: number): Promise<Uint8Array> {
   return (await chargerModule('coeur')).dessiner_rochers(materiau, cas, versionRendu);

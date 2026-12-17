@@ -10,6 +10,7 @@ mod ciel;
 mod corps;
 mod etoile;
 mod rochers;
+mod scene;
 mod utile;
 
 use serde_json::{json, Value};
@@ -68,6 +69,10 @@ impl Ctx {
     }
     pub fn pal_i(&self, i: usize) -> V3 {
         self.pal[i.min(self.pal.len() - 1)]
+    }
+    /// The same body at another side (a scene paints it at the size it places it).
+    pub fn a_cote(&self, cote: usize) -> Ctx {
+        Ctx { cote, demi: cote as f32 / 2.0, bruit: Bruit { g: self.bruit.g }, flux: self.flux, graine: self.graine, pal: self.pal.clone(), asp: self.asp.clone() }
     }
 }
 
@@ -134,6 +139,100 @@ pub fn dessiner_avec(
         return Err(ErreurRendu::Cote(cote));
     }
     let entree: Value = serde_json::from_str(aspect_json).map_err(|_| ErreurRendu::Aspect("not JSON".into()))?;
+    let (ctx, type_corps) = contexte(&entree, cote, angle, lumiere_octets)?;
+    let type_corps = type_corps.as_str();
+    // The comet's top view, for the system map: its own light, already in bytes (`ciel::comete_dessus`).
+    if matches!(catalogue::famille(type_corps), Some(catalogue::Famille::Comete))
+        && ctx.asp.get("vue").and_then(Value::as_str) == Some("dessus")
+    {
+        return Ok(ciel::comete_dessus(&ctx));
+    }
+    let pixels: Vec<Px> = match catalogue::famille(type_corps) {
+        // A star and a body drawn as a sphere: the reference's own space and finish, already in bytes.
+        Some(catalogue::Famille::Etoile) => return Ok(etoile::rendre(&ctx)),
+        // A rocky body may be one irregular stone, as the reference draws a lone asteroid.
+        Some(catalogue::Famille::Planete(catalogue::Kind::Rocheux)) if ctx.asp.get("forme").and_then(Value::as_str) == Some("rocher") => {
+            return Ok(rochers::rocher_seul(&ctx))
+        }
+        Some(catalogue::Famille::Planete(k)) => return Ok(corps::rendre(&ctx, k)),
+        Some(catalogue::Famille::Comete) => return Ok(ciel::comete(&ctx)),
+        Some(catalogue::Famille::Nebuleuse) => ciel::nebuleuse(&ctx),
+        Some(catalogue::Famille::Ceinture) => ciel::roches(&ctx, true),
+        Some(catalogue::Famille::Champ) => ciel::roches(&ctx, false),
+        Some(catalogue::Famille::Anomalie) => ciel::anomalie(&ctx),
+        None => return Err(ErreurRendu::TypeInconnu(type_corps.to_string())),
+    };
+    Ok(vers_octets(&ctx, &pixels))
+}
+
+/// The photograph of a planet or a moon, as the reference's photographic engine takes it (`scene::photo`): `largeur × hauteur`
+/// opaque RGBA bytes, its starry sky, the body at the reference's size and place, and, for a moon, `mere` (`{"type",
+/// "aspect"?}` of the planet it turns round) large in the corner behind it. `entree` is `{"type", "aspect"?, "mere"?}`;
+/// both are lit by the reference's light of its photographs, from the top left and toward the viewer, which `angle` turns
+/// about the view; `lumiere` colours it as it colours `dessiner_avec`. Refuses another family than a planet, for the body or its
+/// mother, and a side out of [16, 2048]; the height may not exceed the width.
+pub fn dessiner_scene_avec(
+    entree_json: &str,
+    largeur: u32,
+    hauteur: u32,
+    version_rendu: u32,
+    angle: Option<f64>,
+    lumiere: Option<&str>,
+) -> Result<Vec<u8>, ErreurRendu> {
+    if let Some(a) = angle {
+        if !(a.is_finite() && (0.0..360.0).contains(&a)) {
+            return Err(ErreurRendu::Aspect("`angle` is not a number in [0, 360)".into()));
+        }
+    }
+    let lumiere_octets = match lumiere {
+        None => None,
+        Some(l) => Some(octets_hex(l).ok_or_else(|| ErreurRendu::Aspect("`lumiere` is not a colour `#rrggbb`".into()))?),
+    };
+    if version_rendu != VERSION_RENDU {
+        return Err(ErreurRendu::Version(version_rendu));
+    }
+    for c in [largeur, hauteur] {
+        if !(COTE_MIN..=COTE_MAX).contains(&c) {
+            return Err(ErreurRendu::Cote(c));
+        }
+    }
+    if hauteur > largeur {
+        return Err(ErreurRendu::Aspect("a scene is at least as wide as high".into()));
+    }
+    let entree: Value = serde_json::from_str(entree_json).map_err(|_| ErreurRendu::Aspect("not JSON".into()))?;
+    let planete = |v: &Value| -> Result<(Ctx, catalogue::Kind), ErreurRendu> {
+        let (ctx, t) = contexte(v, hauteur, angle, lumiere_octets)?;
+        match catalogue::famille(&t) {
+            Some(catalogue::Famille::Planete(k)) => Ok((ctx, k)),
+            _ => Err(ErreurRendu::Aspect(format!("a scene is taken of a planet or a moon, not of a `{t}`"))),
+        }
+    };
+    let (ctx, kind) = planete(&entree)?;
+    let mere = match entree.get("mere") {
+        None | Some(Value::Null) => None,
+        Some(m) => Some(planete(m)?),
+    };
+    let corps = scene::Sujet { kind, ctx: &ctx };
+    let mere = mere.as_ref().map(|(c, k)| scene::Sujet { kind: *k, ctx: c });
+    Ok(scene::photo(&corps, mere.as_ref(), angle, largeur as usize, hauteur as usize))
+}
+
+/// The photograph of a planet or a moon (`dessiner_scene_avec`): `largeur * hauteur * 4` opaque RGBA bytes.
+#[wasm_bindgen]
+pub fn dessiner_scene(
+    entree_json: &str,
+    largeur: u32,
+    hauteur: u32,
+    version_rendu: u32,
+    angle: Option<f64>,
+    lumiere: Option<String>,
+) -> Result<Vec<u8>, JsError> {
+    dessiner_scene_avec(entree_json, largeur, hauteur, version_rendu, angle, lumiere.as_deref()).map_err(|e| JsError::new(&e.to_string()))
+}
+
+/// The context a body is drawn with, from `{"type", "aspect"?}` at `cote`: the catalogue's default of its type, the variant
+/// of its nature, its own aspect over them, its seeds, its palette, the call's light. Returns it with the type.
+fn contexte(entree: &Value, cote: u32, angle: Option<f64>, lumiere_octets: Option<[u8; 3]>) -> Result<(Ctx, String), ErreurRendu> {
     let objet = entree.as_object().ok_or_else(|| ErreurRendu::Aspect("not an object".into()))?;
     let type_corps = objet
         .get("type")
@@ -223,28 +322,7 @@ pub fn dessiner_avec(
             }
         }
     }
-    // The comet's top view, for the system map: its own light, already in bytes (`ciel::comete_dessus`).
-    if matches!(catalogue::famille(type_corps), Some(catalogue::Famille::Comete))
-        && ctx.asp.get("vue").and_then(Value::as_str) == Some("dessus")
-    {
-        return Ok(ciel::comete_dessus(&ctx));
-    }
-    let pixels: Vec<Px> = match catalogue::famille(type_corps) {
-        // A star and a body drawn as a sphere: the reference's own space and finish, already in bytes.
-        Some(catalogue::Famille::Etoile) => return Ok(etoile::rendre(&ctx)),
-        // A rocky body may be one irregular stone, as the reference draws a lone asteroid.
-        Some(catalogue::Famille::Planete(catalogue::Kind::Rocheux)) if ctx.asp.get("forme").and_then(Value::as_str) == Some("rocher") => {
-            return Ok(rochers::rocher_seul(&ctx))
-        }
-        Some(catalogue::Famille::Planete(k)) => return Ok(corps::rendre(&ctx, k)),
-        Some(catalogue::Famille::Comete) => return Ok(ciel::comete(&ctx)),
-        Some(catalogue::Famille::Nebuleuse) => ciel::nebuleuse(&ctx),
-        Some(catalogue::Famille::Ceinture) => ciel::roches(&ctx, true),
-        Some(catalogue::Famille::Champ) => ciel::roches(&ctx, false),
-        Some(catalogue::Famille::Anomalie) => ciel::anomalie(&ctx),
-        None => return Err(ErreurRendu::TypeInconnu(type_corps.to_string())),
-    };
-    Ok(vers_octets(&ctx, &pixels))
+    Ok((ctx, type_corps.to_string()))
 }
 
 fn utile_hash(s: &str) -> u32 {

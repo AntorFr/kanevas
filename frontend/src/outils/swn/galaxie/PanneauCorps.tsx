@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { Alerte, Bouton, BoutonIcone, Fenetre, Pastille, useToasts } from '../../../ui';
 import { ValeurCopiable } from '../../../ui/valeur-copiable';
 import { chargerModule } from '../../../wasm/charger';
+import { versionRendu } from '../../../wasm/coeur';
+import { enFond } from '../../../wasm/rendu-fond';
 import { dessineurDuCoeur } from './carte-sprites';
 import { aspectDe, disposer, type Plan } from './carte-geometrie';
 import { chargerClasses, eclairages, type Eclairage } from './lumiere-corps';
@@ -47,25 +49,43 @@ function useImage(adresse: string, actif: boolean, essai: number): Image {
  *  pixels while the route's image arrives (a render can take a second on the server). */
 export const COTE_APERCU = 256;
 
-/** The preview: the core's own drawing at `COTE_APERCU`, as a data URL (never a flat disc). Null when the core cannot draw. */
-function useApercu(aspect: string, pret: boolean, e: Eclairage | undefined): string | null {
+/** The kinds a photograph is taken of: the core's planets (a moon takes the same kinds). */
+const PLANETES = new Set(['tellurique', 'verrouillee', 'glace', 'rocheux', 'lave', 'gazeuse']);
+
+/** The input of a body's photograph, as the illustration route builds it (carte-allure): a planet or a moon of a planet's kind,
+ *  with the planet it turns round as `mere`. Null for any other body: its picture stays its own drawing on transparency. */
+export function entreeScene(astre: AstreSysteme, interieur: InterieurSysteme | undefined): string | null {
+  if (astre.genre === 'etoile' || astre.genre === 'comete' || !PLANETES.has(astre.type)) return null;
+  const parent = astre.genre === 'lune' && astre.parent_cle !== null ? interieur?.astres.find((a) => a.cle === astre.parent_cle) : undefined;
+  const mere = parent && PLANETES.has(parent.type) ? { type: parent.type, aspect: parent.aspect ?? {} } : undefined;
+  return JSON.stringify({ type: astre.type, taille: astre.taille, aspect: astre.aspect ?? {}, ...(mere ? { mere } : {}) });
+}
+
+/** The preview: the core's own drawing at `COTE_APERCU` — or, for a planet or a moon, its photograph `COTE_APERCU` wide, 4 for
+ *  3, as the route's —, as a data URL (never a flat disc). Null when the core cannot draw. */
+function useApercu(aspect: string, scene: string | null, pret: boolean, e: Eclairage | undefined): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     if (!pret) return;
     let vivant = true;
     setUrl(null);
-    dessineurDuCoeur(aspect, COTE_APERCU, e?.angle, e?.lumiere).then(
+    const [l, h] = scene ? [COTE_APERCU, (COTE_APERCU * 3) / 4] : [COTE_APERCU, COTE_APERCU];
+    const dessin = scene
+      ? versionRendu().then((version) => enFond({ genre: 'scene', entree: scene, largeur: l, hauteur: h, version, angle: e?.angle, lumiere: e?.lumiere }))
+      : dessineurDuCoeur(aspect, COTE_APERCU, e?.angle, e?.lumiere);
+    dessin.then(
       (octets) => {
         if (!vivant) return;
         const c = document.createElement('canvas');
-        c.width = c.height = COTE_APERCU;
-        c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(octets.buffer, octets.byteOffset, octets.byteLength).slice(), COTE_APERCU, COTE_APERCU), 0, 0);
+        c.width = l;
+        c.height = h;
+        c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(octets.buffer, octets.byteOffset, octets.byteLength).slice(), l, h), 0, 0);
         setUrl(c.toDataURL());
       },
       () => { /* the frame stays empty, the sharp version and the messages still work */ },
     );
     return () => { vivant = false; };
-  }, [aspect, pret, e?.angle, e?.lumiere]);
+  }, [aspect, scene, pret, e?.angle, e?.lumiere]);
   return url;
 }
 
@@ -159,8 +179,9 @@ export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, ac
     }
   }
   const aspect = aspectDe(astre);
+  const scene = useMemo(() => entreeScene(astre, interieur), [astre, interieur]);
   const { pret, e } = useEclairage(astre, interieur);
-  const flou = useApercu(aspect, pret, e);
+  const flou = useApercu(aspect, scene, pret, e);
   const [essai, setEssai] = useState(0);
   const [ouverte, setOuverte] = useState(false);
   const adresse = (cote: number) => adresseIllustration(base, q, r, astre.cle, cote, e, suffixe);

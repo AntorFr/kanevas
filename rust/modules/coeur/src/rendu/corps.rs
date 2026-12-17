@@ -556,13 +556,41 @@ pub fn rendre(c: &Ctx, kind: Kind) -> Vec<u8> {
 
 /// The picture of a body under several lights (at least one); the first is the one its air and its locked day follow.
 pub fn rendre_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere]) -> Vec<u8> {
+    let cq = calque_sous(c, kind, lumieres, None);
+    let mut sortie = vec![0u8; c.cote * c.cote * 4];
+    for (i, ((prem, alpha), ajout)) in cq.prem.iter().zip(&cq.alpha).zip(&cq.ajout).enumerate() {
+        // As the reference's thumbnails: the air's light sets the alpha where it is brighter than the body.
+        let a = borne(alpha.max(ajout[0].max(ajout[1]).max(ajout[2]) * 1.4), 0.0, 1.0);
+        if a > 0.0 {
+            let droit = mul(ajoute(*prem, *ajout), 1.0 / a);
+            sortie[i * 4] = finir(droit[0]);
+            sortie[i * 4 + 1] = finir(droit[1]);
+            sortie[i * 4 + 2] = finir(droit[2]);
+            sortie[i * 4 + 3] = (a * 255.0 + 0.5) as u8;
+        }
+    }
+    sortie
+}
+
+/// A body as the reference's `calque_sphere` gives it, before any finish: per pixel of the `cote²` square, its colour
+/// times its cover (`prem`), its cover (`alpha`) and the light its air adds (`ajout`). A scene lays it over its sky as
+/// `sky × (1 − alpha) + prem + ajout`.
+pub struct Calque {
+    pub prem: Vec<V3>,
+    pub alpha: Vec<f32>,
+    pub ajout: Vec<V3>,
+}
+
+/// `Calque` of a body under its lights, centred in its square; `rayon`, in pixels, sets its disc's radius in place of
+/// `echelle` (a scene places a body at the reference's sizes, ringed or not).
+pub fn calque_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere], rayon: Option<f32>) -> Calque {
     let n = c.cote;
     let mut graine = Flux(c.graine);
     // The draws of the former orientation, kept so the ring's draws do not move.
     let _ = (graine.suivant(), graine.suivant());
     let anneau = anneau_de(c, kind, &mut graine);
     let echelle = if anneau.is_some() { c.f("echelle", 0.62).min(0.46) } else { borne(c.f("echelle", 0.78), 0.2, 0.95) };
-    let rpx = c.demi * echelle;
+    let rpx = rayon.unwrap_or(c.demi * echelle);
 
     // The body's turn (astres.py `Disque`): a tilt of the axis on the screen, a lean toward the viewer, a turn on itself.
     // A ring lies in the plane of the equator, so its angle and its opening set the axis.
@@ -570,7 +598,11 @@ pub fn rendre_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere]) -> Vec<u8> {
     let plus = c.f("inclinaison", 0.0).to_radians();
     let (penche, bascule) = match &anneau {
         Some(an) => (-an.angle, an.inclinaison),
-        None => (tirage(c.graine, "inclinaison", 0.15, 0.5), tirage(c.graine, "bascule", 0.2, 0.5)),
+        // A scene may lean a mother planet away from the viewer (`_bascule`, set by `scene` only, never an aspect's key).
+        None => (
+            tirage(c.graine, "inclinaison", 0.15, 0.5),
+            c.asp.get("_bascule").and_then(Value::as_f64).map_or_else(|| tirage(c.graine, "bascule", 0.2, 0.5), |v| v as f32),
+        ),
     };
     let r = mm(&mm(&rz(penche + plus), &rx(bascule)), &ry(tour));
     let axe = colonne(&r, 1);
@@ -800,7 +832,7 @@ pub fn rendre_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere]) -> Vec<u8> {
     };
     let haut = |m: &Option<Mat>| m.map_or(0.0, |m| m.relief);
 
-    let mut sortie = vec![0u8; n * n * 4];
+    let mut cq = Calque { prem: vec![[0.0; 3]; n * n], alpha: vec![0.0; n * n], ajout: vec![[0.0; 3]; n * n] };
     let mut fenetre: [Vec<Option<Mat>>; 3] = [vec![None; n], rangee(0), if n > 1 { rangee(1) } else { vec![None; n] }];
     for y in 0..n {
         if y > 0 {
@@ -910,19 +942,12 @@ pub fn rendre_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere]) -> Vec<u8> {
                     }
                 }
             }
-            // As the reference's thumbnails: the air's light sets the alpha where it is brighter than the body.
-            let a = borne(alpha.max(ajout[0].max(ajout[1]).max(ajout[2]) * 1.4), 0.0, 1.0);
-            let j = (y * n + x) * 4;
-            if a > 0.0 {
-                let droit = mul(ajoute(prem, ajout), 1.0 / a);
-                sortie[j] = finir(droit[0]);
-                sortie[j + 1] = finir(droit[1]);
-                sortie[j + 2] = finir(droit[2]);
-                sortie[j + 3] = (a * 255.0 + 0.5) as u8;
-            }
+            cq.prem[y * n + x] = prem;
+            cq.alpha[y * n + x] = alpha;
+            cq.ajout[y * n + x] = ajout;
         }
     }
-    sortie
+    cq
 }
 
 /// The standard normal distribution function (Abramowitz–Stegun 7.1.26 for the error function).

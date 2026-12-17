@@ -1,10 +1,12 @@
 // The core's drawings off the main thread (carte-allure): a module worker that loads `coeur` once and answers `{ id, travail }`
 // with the RGBA bytes, transferred, or the core's refusal. No logic here: the core decides everything (AD-139).
-import init, { dessiner_astre, dessiner_rochers } from '../../../rust/pkg/coeur/coeur.js';
+import init, { dessiner_astre, dessiner_rochers, dessiner_scene } from '../../../rust/pkg/coeur/coeur.js';
 
-/** What the worker draws: a body from its aspect (`dessiner_astre`), or the stone sheet of a material (`dessiner_rochers`). */
+/** What the worker draws: a body from its aspect (`dessiner_astre`), the photograph of a planet or a moon (`dessiner_scene`), or
+ *  the stone sheet of a material (`dessiner_rochers`). */
 export type Travail =
   | { genre: 'astre'; aspect: string; cote: number; version: number; angle?: number; lumiere?: string }
+  | { genre: 'scene'; entree: string; largeur: number; hauteur: number; version: number; angle?: number; lumiere?: string }
   | { genre: 'rochers'; materiau: string; cas: number; version: number };
 
 /** The answer: the bytes, the core's refusal, or `demarrage` when the core itself could not load (the page then draws on its own thread). */
@@ -20,7 +22,9 @@ fil.addEventListener('message', (e: MessageEvent<{ id: number; travail: Travail 
     try {
       const octets = travail.genre === 'astre'
         ? dessiner_astre(travail.aspect, travail.cote, travail.version, travail.angle, travail.lumiere)
-        : dessiner_rochers(travail.materiau, travail.cas, travail.version);
+        : travail.genre === 'scene'
+          ? dessiner_scene(travail.entree, travail.largeur, travail.hauteur, travail.version, travail.angle, travail.lumiere)
+          : dessiner_rochers(travail.materiau, travail.cas, travail.version);
       fil.postMessage({ id, ok: true, octets } satisfies Reponse, [octets.buffer]);
     } catch (err) {
       fil.postMessage({ id, ok: false, erreur: String(err) } satisfies Reponse);

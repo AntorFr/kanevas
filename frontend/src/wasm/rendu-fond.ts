@@ -1,6 +1,6 @@
 // The core's drawings off the main thread (carte-allure): one module worker for the page (`rendu-worker.ts`), its answers matched
 // by id. Where no worker can run, or its core cannot load, the same calls run on the main thread: one core, the same bytes.
-import { dessiner, dessinerRochers } from './coeur';
+import { dessiner, dessinerRochers, dessinerScene } from './coeur';
 import type { Reponse, Travail } from './rendu-worker';
 
 export type { Travail } from './rendu-worker';
@@ -13,7 +13,9 @@ const attentes = new Map<number, Attente>();
 
 /** The same drawing on the main thread. */
 function ici(t: Travail): Promise<Uint8Array> {
-  return t.genre === 'astre' ? dessiner(t.aspect, t.cote, t.version, t.angle, t.lumiere) : dessinerRochers(t.materiau, t.cas, t.version);
+  if (t.genre === 'astre') return dessiner(t.aspect, t.cote, t.version, t.angle, t.lumiere);
+  if (t.genre === 'scene') return dessinerScene(t.entree, t.largeur, t.hauteur, t.version, t.angle, t.lumiere);
+  return dessinerRochers(t.materiau, t.cas, t.version);
 }
 
 /** The worker is given up: what it still owed is drawn here, and so is everything after. */

@@ -329,7 +329,12 @@ pub fn normale(f: &mut Flux) -> f32 {
 /// image it mirrors (half-sample symmetric, as scipy's `gaussian_filter`). Only the rectangle where the image is not
 /// black, grown by the kernel, is computed: everything else stays black, which is what the blur gives there.
 pub fn flou_gaussien(img: &[V3], n: usize, sigma: f32) -> Vec<V3> {
-    let mut sortie = vec![[0.0f32; 3]; n * n];
+    flou_gaussien_rect(img, n, n, sigma)
+}
+
+/// `flou_gaussien` of an image `l` pixels wide and `h` high (rows of `l`).
+pub fn flou_gaussien_rect(img: &[V3], l: usize, h: usize, sigma: f32) -> Vec<V3> {
+    let mut sortie = vec![[0.0f32; 3]; l * h];
     if sigma <= 0.0 {
         sortie.copy_from_slice(img);
         return sortie;
@@ -340,10 +345,10 @@ pub fn flou_gaussien(img: &[V3], n: usize, sigma: f32) -> Vec<V3> {
         let s: f32 = k.iter().sum();
         k.into_iter().map(|v| v / s).collect()
     };
-    let (mut x0, mut x1, mut y0, mut y1) = (n, 0usize, n, 0usize);
-    for y in 0..n {
-        for x in 0..n {
-            let p = img[y * n + x];
+    let (mut x0, mut x1, mut y0, mut y1) = (l, 0usize, h, 0usize);
+    for y in 0..h {
+        for x in 0..l {
+            let p = img[y * l + x];
             if p[0] != 0.0 || p[1] != 0.0 || p[2] != 0.0 {
                 x0 = x0.min(x);
                 x1 = x1.max(x);
@@ -355,7 +360,7 @@ pub fn flou_gaussien(img: &[V3], n: usize, sigma: f32) -> Vec<V3> {
     if x0 > x1 {
         return sortie;
     }
-    let miroir = |i: isize| -> usize {
+    let miroir = |i: isize, n: usize| -> usize {
         let n = n as isize;
         let mut i = i;
         loop {
@@ -368,32 +373,32 @@ pub fn flou_gaussien(img: &[V3], n: usize, sigma: f32) -> Vec<V3> {
             }
         }
     };
-    let (gx0, gx1) = (x0.saturating_sub(r), (x1 + r).min(n - 1));
-    let (gy0, gy1) = (y0.saturating_sub(r), (y1 + r).min(n - 1));
+    let (gx0, gx1) = (x0.saturating_sub(r), (x1 + r).min(l - 1));
+    let (gy0, gy1) = (y0.saturating_sub(r), (y1 + r).min(h - 1));
     // Rows that hold light, blurred along x over the grown columns; the mirror may bring back light from past the edge.
-    let mut ligne = vec![[0.0f32; 3]; n * n];
+    let mut ligne = vec![[0.0f32; 3]; l * h];
     for y in y0..=y1 {
         for x in gx0..=gx1 {
             let mut acc = [0.0f32; 3];
             for (k, w) in noyau.iter().enumerate() {
-                let p = img[y * n + miroir(x as isize + k as isize - r as isize)];
+                let p = img[y * l + miroir(x as isize + k as isize - r as isize, l)];
                 acc[0] += p[0] * w;
                 acc[1] += p[1] * w;
                 acc[2] += p[2] * w;
             }
-            ligne[y * n + x] = acc;
+            ligne[y * l + x] = acc;
         }
     }
     for x in gx0..=gx1 {
         for y in gy0..=gy1 {
             let mut acc = [0.0f32; 3];
             for (k, w) in noyau.iter().enumerate() {
-                let p = ligne[miroir(y as isize + k as isize - r as isize) * n + x];
+                let p = ligne[miroir(y as isize + k as isize - r as isize, h) * l + x];
                 acc[0] += p[0] * w;
                 acc[1] += p[1] * w;
                 acc[2] += p[2] * w;
             }
-            sortie[y * n + x] = acc;
+            sortie[y * l + x] = acc;
         }
     }
     sortie

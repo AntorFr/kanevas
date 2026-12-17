@@ -16,7 +16,7 @@ pub const CASE_MIN: u32 = 16;
 pub const CASE_MAX: u32 = 256;
 
 /// The colour ramp of a material (stops in `[0, 1]`, sRGB) and how much it shines.
-struct Materiau {
+pub(super) struct Materiau {
     pal: Vec<(f32, V3)>,
     brillance: f32,
 }
@@ -52,7 +52,7 @@ fn degrade(pal: &[(f32, V3)], t: f32) -> V3 {
 
 
 /// The shape of one stone: its axes, its turn, the shift of its noise, its bumps and its craters.
-struct Forme {
+pub(super) struct Forme {
     axes: V3,
     rot: [V3; 3],
     off: V3,
@@ -61,7 +61,7 @@ struct Forme {
 }
 
 impl Forme {
-    fn tirer(f: &mut Flux, allongement: (f32, f32), bosses: (f32, f32), crat: usize) -> Forme {
+    pub(super) fn tirer(f: &mut Flux, allongement: (f32, f32), bosses: (f32, f32), crat: usize) -> Forme {
         let mut axes = [f.entre(allongement.0, allongement.1), f.entre(allongement.0, allongement.1), f.entre(allongement.0, allongement.1)];
         axes.sort_by(|a, b| b.total_cmp(a));
         let axes = [1.0, axes[1] / axes[0], axes[2] / axes[0]];
@@ -189,7 +189,7 @@ fn teinte(g: &Gradient, forme: &Forme, mat: &Materiau, lum: V3, l: V3, h: V3, x:
 /// One stone of `taille` pixels across (its unstretched sphere), lit by `lum` from `l`: `(side, straight RGBA)`. One ray a
 /// pixel inside, a 2 × 2 grid on the outline (where a pixel and a neighbour disagree): the reference supersamples every
 /// pixel, and only the outline shows the difference.
-fn rocher(g: &Gradient, forme: &Forme, taille: usize, mat: &Materiau, lum: V3, l: V3) -> (usize, Vec<[f32; 4]>) {
+pub(super) fn rocher(g: &Gradient, forme: &Forme, taille: usize, mat: &Materiau, lum: V3, l: V3) -> (usize, Vec<[f32; 4]>) {
     let s = taille as f32;
     let lim = 1.0 + forme.bosses + 0.12;
     let k = (s * lim).ceil() as usize + 1;
@@ -286,16 +286,12 @@ pub fn planche_rochers(nom: &str, case: u32) -> Result<Vec<u8>, ErreurRendu> {
 /// RGBA bytes, transparent around the stone.
 pub fn rocher_seul(c: &Ctx) -> Vec<u8> {
     let n = c.cote;
-    let mut f = Flux(hache(c.graine ^ 0x5e01_0c4e));
-    let forme = Forme::tirer(&mut f, (0.55, 1.0), (0.18, 0.32), 3);
+    let forme = forme_seule(c);
     let lim = 1.0 + forme.bosses + 0.12;
     let echelle = borne(c.f("echelle", 0.78), 0.2, 0.95);
     let taille = (n as f32 * echelle).min((n as f32 - 2.0) / lim).round().max(4.0) as usize;
-    let dernier = (c.pal.len().max(2) - 1) as f32;
-    let mat = Materiau { pal: c.pal.iter().enumerate().map(|(i, v)| (i as f32 / dernier, vers_srgb(*v))).collect(), brillance: 0.08 };
     let lu = corps::lumiere_de(c);
-    let g = Gradient::new(c.graine);
-    let (m, px) = rocher(&g, &forme, taille, &mat, lu.couleur, lu.dir);
+    let (m, px) = rocher(&Gradient::new(c.graine), &forme, taille, &rampe(c), lu.couleur, lu.dir);
     let mut sortie = vec![0u8; n * n * 4];
     let decal = n.saturating_sub(m) / 2;
     for y in 0..m.min(n) {
@@ -312,4 +308,15 @@ pub fn rocher_seul(c: &Ctx) -> Vec<u8> {
         }
     }
     sortie
+}
+
+/// The shape of a body drawn as one stone, from its seed: its picture and its scene show the same stone.
+pub(super) fn forme_seule(c: &Ctx) -> Forme {
+    Forme::tirer(&mut Flux(hache(c.graine ^ 0x5e01_0c4e)), (0.55, 1.0), (0.18, 0.32), 3)
+}
+
+/// The body's palette read as a material's ramp, its colours evenly spaced from dark to light; it shines as rock does.
+pub(super) fn rampe(c: &Ctx) -> Materiau {
+    let dernier = (c.pal.len().max(2) - 1) as f32;
+    Materiau { pal: c.pal.iter().enumerate().map(|(i, v)| (i as f32 / dernier, vers_srgb(*v))).collect(), brillance: 0.08 }
 }
