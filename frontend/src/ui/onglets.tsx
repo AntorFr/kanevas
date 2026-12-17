@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 /** Id of the panel a tab controls; the caller puts it on its `role="tabpanel"` (`aria-labelledby` is `idOnglet`). */
 export const idPanneau = (prefixe: string, id: string) => `${prefixe}-panneau-${id}`;
@@ -27,6 +27,11 @@ export function Onglets<T extends string>({
   const base = prefixe ?? genere;
   const racine = useRef<HTMLDivElement>(null);
   const courant = Math.max(0, onglets.findIndex((o) => o.id === actif));
+
+  // The active tab stays visible when the list scrolls sideways.
+  useEffect(() => {
+    racine.current?.querySelectorAll<HTMLElement>('[role="tab"]')[courant]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [courant]);
 
   function touche(ev: React.KeyboardEvent) {
     let suivant = -1;
