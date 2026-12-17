@@ -232,23 +232,25 @@ impl Gradient {
         let (xi, yi, zi) = ((x0 as i32 & 255) as usize, (y0 as i32 & 255) as usize, (z0 as i32 & 255) as usize);
         let s = |t: f32| t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
         let (u, v, w) = (s(fx), s(fy), s(fz));
+        // Every index is masked to the table: the bounds are then known and no check is left in the loop.
         let pm = &self.perm;
-        let a = pm[xi] as usize + yi;
-        let b = pm[xi + 1] as usize + yi;
-        let (aa, ab) = (pm[a] as usize + zi, pm[a + 1] as usize + zi);
-        let (ba, bb) = (pm[b] as usize + zi, pm[b + 1] as usize + zi);
+        let p = |i: usize| pm[i & 511];
+        let a = p(xi) as usize + yi;
+        let b = p(xi + 1) as usize + yi;
+        let (aa, ab) = (p(a) as usize + zi, p(a + 1) as usize + zi);
+        let (ba, bb) = (p(b) as usize + zi, p(b + 1) as usize + zi);
         let g = |h: u8, dx: f32, dy: f32, dz: f32| {
             let v = GRADIENTS[(h & 15) as usize];
             v[0] * dx + v[1] * dy + v[2] * dz
         };
-        let n000 = g(pm[aa], fx, fy, fz);
-        let n100 = g(pm[ba], fx - 1.0, fy, fz);
-        let n010 = g(pm[ab], fx, fy - 1.0, fz);
-        let n110 = g(pm[bb], fx - 1.0, fy - 1.0, fz);
-        let n001 = g(pm[aa + 1], fx, fy, fz - 1.0);
-        let n101 = g(pm[ba + 1], fx - 1.0, fy, fz - 1.0);
-        let n011 = g(pm[ab + 1], fx, fy - 1.0, fz - 1.0);
-        let n111 = g(pm[bb + 1], fx - 1.0, fy - 1.0, fz - 1.0);
+        let n000 = g(p(aa), fx, fy, fz);
+        let n100 = g(p(ba), fx - 1.0, fy, fz);
+        let n010 = g(p(ab), fx, fy - 1.0, fz);
+        let n110 = g(p(bb), fx - 1.0, fy - 1.0, fz);
+        let n001 = g(p(aa + 1), fx, fy, fz - 1.0);
+        let n101 = g(p(ba + 1), fx - 1.0, fy, fz - 1.0);
+        let n011 = g(p(ab + 1), fx, fy - 1.0, fz - 1.0);
+        let n111 = g(p(bb + 1), fx - 1.0, fy - 1.0, fz - 1.0);
         let x00 = lerp(n000, n100, u);
         let x10 = lerp(n010, n110, u);
         let x01 = lerp(n001, n101, u);

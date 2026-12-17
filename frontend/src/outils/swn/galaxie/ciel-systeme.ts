@@ -372,6 +372,10 @@ export function nuageDe(f: FormationSysteme, plan: Plan, ou: RepereZone = {}): N
 
 export type Ecran = (x: number, y: number) => [number, number];
 /** Drawn size of a rock on screen, in pixels: under 1.6 it is a grain. */
+/** A cell of the core's stone sheets, and the margin round a stone in it (half the cell over the stone's radius: the core's 96 / 60,
+ *  astres.py's `CASE_ROCHER / TAILLE_ROCHER`). */
+export const CASE_ROCHER = 96;
+export const MARGE_ROCHER = CASE_ROCHER / 60;
 export const tailleRoc = (s: number, echelle: number): number => s * loupe(zoomReference(echelle)) * 0.8;
 
 /**
@@ -379,7 +383,7 @@ export const tailleRoc = (s: number, echelle: number): number => s * loupe(zoomR
  * (`etoile`, screen). Returns the mean drawn size.
  */
 export function dessinerRocs(g: CanvasRenderingContext2D, rocs: readonly Roc[], ecran: Ecran, echelle: number, etoile: readonly [number, number],
-  largeur: number, hauteur: number): number {
+  largeur: number, hauteur: number, planche?: (materiau: string) => CanvasImageSource | undefined): number {
   let somme = 0;
   for (const o of rocs) {
     const e = tailleRoc(o.s, echelle), [x, y] = ecran(o.x, o.y);
@@ -391,8 +395,18 @@ export function dessinerRocs(g: CanvasRenderingContext2D, rocs: readonly Roc[], 
       g.fillStyle = `rgb(${R},${G},${B})`; g.fillRect(x - t / 2, y - t / 2, t, t);
       continue;
     }
-    const v = rng(o.i * 7919 + (o.flip ? 1 : 0)), nb = 6 + (o.i % 3);
     const a = Math.atan2(etoile[1] - y, etoile[0] - x);
+    // The core's stone, as the reference draws it: its cell of the sheet, lit side (the left) turned toward the star.
+    const im = planche?.(o.mat);
+    if (im) {
+      const c = e * MARGE_ROCHER;
+      g.save(); g.translate(x, y); g.rotate(a + Math.PI); if (o.flip) g.scale(1, -1);
+      g.drawImage(im, (o.i % 4) * CASE_ROCHER, (o.i >> 2) * CASE_ROCHER, CASE_ROCHER, CASE_ROCHER, -c, -c, 2 * c, 2 * c);
+      g.restore();
+      continue;
+    }
+    // Until its sheet is there: a stand-in stone, an irregular polygon shaded across.
+    const v = rng(o.i * 7919 + (o.flip ? 1 : 0)), nb = 6 + (o.i % 3);
     g.beginPath();
     for (let k = 0; k < nb; k++) {
       const t = (2 * Math.PI * k) / nb, rr = e * (0.7 + v() * 0.4);
@@ -410,12 +424,12 @@ export function dessinerRocs(g: CanvasRenderingContext2D, rocs: readonly Roc[], 
 
 /** A cloud on screen: its gas, its dust (one screen pixel a grain), its rocks. */
 export function dessinerNuageReference(g: CanvasRenderingContext2D, n: NuageDessin, ecran: Ecran, echelle: number, etoile: readonly [number, number],
-  largeur: number, hauteur: number): void {
+  largeur: number, hauteur: number, planche?: (materiau: string) => CanvasImageSource | undefined): void {
   if (n.gaz) { const [x, y] = ecran(n.x0, n.y0); g.drawImage(n.gaz, x, y, n.w * echelle, n.h * echelle); }
   for (const [px, py, c, a] of n.poussiere) {
     const [x, y] = ecran(px, py);
     if (x < 0 || y < 0 || x > largeur || y > hauteur) continue;
     g.fillStyle = `rgba(${c},${a})`; g.fillRect(x, y, 1, 1);
   }
-  dessinerRocs(g, n.rocs, ecran, echelle, etoile, largeur, hauteur);
+  dessinerRocs(g, n.rocs, ecran, echelle, etoile, largeur, hauteur, planche);
 }

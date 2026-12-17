@@ -1,15 +1,17 @@
 // Sprites of the system map (AD-carte-3): `dessiner` of the core called in the browser, one sprite cached per
 // `(cle, cote)`. A blurred version (the same function at 16 px, scaled and smoothed) comes first for every body, then the
 // sharp one at the side the zoom needs, shown after a 160 ms fade (none under reduced motion).
-import { dessiner, versionRendu } from '../../../wasm/coeur';
+import { versionRendu } from '../../../wasm/coeur';
+import { enFond } from '../../../wasm/rendu-fond';
 
 export const COTE_FLOU = 16;
 export const FONDU_MS = 160;
 
 export type Dessineur = (aspect: string, cote: number, angle?: number, lumiere?: string) => Promise<Uint8Array>;
 
-/** The core's drawing at the renderer's current version; rejects if the core cannot load. */
-export const dessineurDuCoeur: Dessineur = async (aspect, cote, angle, lumiere) => dessiner(aspect, cote, await versionRendu(), angle, lumiere);
+/** The core's drawing at the renderer's current version, off the main thread when it can (`enFond`); rejects if the core cannot load. */
+export const dessineurDuCoeur: Dessineur = async (aspect, cote, angle, lumiere) =>
+  enFond({ genre: 'astre', aspect, cote, version: await versionRendu(), angle, lumiere });
 
 interface Net { image: HTMLCanvasElement; depuis: number }
 interface Demande { cle: string; aspect: string; cote: number; angle?: number; lumiere?: string }
@@ -64,7 +66,7 @@ export class Sprites {
           if (this.flous.size === 0 && this.nets.size === 0) { this.erreurCoeur(); return; }
         }
         this.change();
-        // Let the browser breathe between two drawings (a sprite at 512 px takes a few milliseconds).
+        // Let the browser breathe between two drawings (on the main thread, when no worker runs, a sprite at 512 px takes a while).
         await new Promise((r) => setTimeout(r, 0));
       }
     } finally {

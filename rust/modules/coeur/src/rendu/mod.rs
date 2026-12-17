@@ -9,6 +9,7 @@ mod catalogue;
 mod ciel;
 mod corps;
 mod etoile;
+mod rochers;
 mod utile;
 
 use serde_json::{json, Value};
@@ -19,6 +20,7 @@ use wasm_bindgen::prelude::*;
 pub use catalogue::{catalogue_defaut, types};
 pub(crate) use catalogue::{famille, Famille};
 pub use ciel::TETE_COMETE;
+pub use rochers::{planche_rochers, CASE_ROCHER, MATERIAUX, TAILLE_ROCHER};
 
 /// Version of the renderer: part of the cache hash (AD-142), so a better rendering moves no body.
 pub const VERSION_RENDU: u32 = 3;
@@ -274,6 +276,16 @@ pub fn dessiner_astre(
     lumiere: Option<String>,
 ) -> Result<Vec<u8>, JsError> {
     dessiner_avec(aspect_json, cote, version_rendu, angle, lumiere.as_deref()).map_err(|e| JsError::new(&e.to_string()))
+}
+
+/// The sheet of sixteen stones of a material, for the belts, clouds and fields of the system map (`rochers::planche_rochers`):
+/// `(4 · case)²` RGBA bytes. Throws for an unknown material or version, or a cell side out of [16, 256].
+#[wasm_bindgen]
+pub fn dessiner_rochers(materiau: &str, case: u32, version_rendu: u32) -> Result<Vec<u8>, JsError> {
+    if version_rendu != VERSION_RENDU {
+        return Err(JsError::new(&ErreurRendu::Version(version_rendu).to_string()));
+    }
+    planche_rochers(materiau, case).map_err(|e| JsError::new(&e.to_string()))
 }
 
 /// Seed of a body from its system key and its own key (AD-aspects-socle-2): same pair, same seed.

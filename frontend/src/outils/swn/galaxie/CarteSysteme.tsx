@@ -14,6 +14,7 @@ import { ajusteReference, ANNEAU_COMETE, aspectDessus, cleDessus, DECALAGE_CENTR
 import { typeDeRoute, type FamilleRoute } from './type-route';
 import { COULEUR_ROUTE, hash32, rng } from './ciel-galaxie';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
+import { planchesDeLaPage } from './carte-rochers';
 import { chargerClasses, cleSprite, eclairages, lumiereDeEtoile, type Eclairage } from './lumiere-corps';
 import { placerEtiquettes, type CorpsEtiquette, type EtiquettePlacee, type Obstacle } from './etiquettes';
 import { lireEchecEdition, useEdition, type EchecEdition } from './Edition';
@@ -476,16 +477,18 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       const nuage = { bouffees: 0, asteroides: 0, materiaux: new Set<string>() };
       // Belts and clouds as the reference draws them: grains and stones lit from the star, the gas of a cloud computed once.
       const soleil = ecran(0, 0);
+      // The core's stones once their sheet is there (drawn off the main thread, then the map is drawn again).
+      const planche = (m: string) => planchesDeLaPage.planche(m, () => retracer((n) => n + 1));
       const gz = zonesRef.current?.getContext('2d') ?? g;
       if (gz !== g) { gz.setTransform(dpr, 0, 0, dpr, 0, 0); gz.clearRect(0, 0, taille.w, taille.h); }
       for (const z of dispo.zones) {
         const astre = z.centre ? ecran(z.centre[0], z.centre[1]) : soleil; // lit from its own star (a companion's zone too)
         if (z.forme === 'anneau') {
           const rocs = rocsCeintures.get(z.cle) ?? [];
-          ceintures.push({ cle: z.cle, grains: rocs.length, rayon: dessinerRocs(gz, rocs, ecran, echelle, astre, taille.w, taille.h) });
+          ceintures.push({ cle: z.cle, grains: rocs.length, rayon: dessinerRocs(gz, rocs, ecran, echelle, astre, taille.w, taille.h, planche) });
         } else {
           const n = nuageDe(z.formation, p, z);
-          dessinerNuageReference(gz, n, ecran, echelle, astre, taille.w, taille.h);
+          dessinerNuageReference(gz, n, ecran, echelle, astre, taille.w, taille.h, planche);
           nuage.bouffees += n.bouffees; nuage.asteroides += n.rocs.length; n.rocs.forEach((o) => nuage.materiaux.add(o.mat));
         }
       }
@@ -496,7 +499,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         const mere = m.element.sur === null ? undefined : dispo.corps.find((c) => c.cle === m.element.sur);
         const etoile = dispo.corps.find((c) => c.astre.genre === 'etoile' && c.astre.etoile_rang === (mere?.astre.etoile_rang ?? 0));
         const rocs = rochersDAmas(m.cle, m.x, m.y, zoomReference(echelle), m.element.aspect.materiaux ?? []);
-        dessinerRocs(g, rocs, (x, y) => [x, y], echelle, etoile ? ecran(etoile.x, etoile.y) : soleil, taille.w, taille.h);
+        dessinerRocs(g, rocs, (x, y) => [x, y], echelle, etoile ? ecran(etoile.x, etoile.y) : soleil, taille.w, taille.h, planche);
         amas.push({ cle: m.cle, rocs: rocs.length });
       }
       t.setAttribute('data-amas', JSON.stringify(amas));
