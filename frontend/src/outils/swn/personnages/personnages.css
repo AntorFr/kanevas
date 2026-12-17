@@ -25,5 +25,5 @@
 .personnages-suite { display: flex; justify-content: center; margin-top: var(--e-3); }
 .personnages-journal .ligne-historique-date { width: 120px; }
 .personnage-cases.attributs { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
-.personnage-page .panneau > h2 { font-size: var(--t-12); text-transform: uppercase; letter-spacing: .07em; color: var(--texte-3); }
+.personnage-page .panneau > h2 { font-size: var(--t-14); font-variant-caps: all-small-caps; font-weight: 600; letter-spacing: .07em; color: var(--texte-3); }
 .personnage-page .personnage-cases + .ligne-valeur, .personnage-page .personnage-notes + .liste-valeurs, .personnage-page .personnage-cases + .liste-valeurs { margin-top: var(--e-3); }
