@@ -7,6 +7,7 @@ import { ErreurService, introuvable, invalide, refuse } from './erreurs.js';
 import { changerSousType, changerTypeFiche, deplacerFiche, renommerFiche } from './fiches.js';
 import { etiquetageDe, poserEtiquetage } from './etiquettes.js';
 import { ecrireContenu, recreerSection, renommerSection } from './sections.js';
+import { exigerPersonnageLisible } from './swn/personnages.js';
 import type { Acteur } from './types.js';
 
 // The history of the writes on a sheet (AD-147). The lines are written by the SQL triggers of migration
@@ -21,6 +22,8 @@ export interface ContexteEcriture {
   jetonId: number | null;
   origine: OrigineEcriture;
   lotId: number | null;
+  /** The gesture of a character's write (AD-personnages-14); the triggers copy it, absent = recorded « inconnu ». */
+  geste?: string | null;
 }
 
 interface Etat {
@@ -31,6 +34,8 @@ interface Etat {
 const etats = new WeakMap<Db, Etat>();
 
 interface LigneContexte {
+  /** Absent on a base short of migration 0067. */
+  geste?: string | null;
   compte_id: number | null;
   jeton_id: number | null;
   origine: string;
@@ -54,13 +59,14 @@ export function avecContexte<T>(db: Db, contexte: ContexteEcriture, fn: () => T)
     etat.table = true;
   }
   return db.transaction(() => {
-    const precedent = db.prepare('SELECT compte_id, jeton_id, origine, lot_id FROM contexte_ecriture WHERE id = 1').get() as
+    const precedent = db.prepare('SELECT * FROM contexte_ecriture WHERE id = 1').get() as
       | LigneContexte
       | undefined;
     const dernier = etat.profondeur === 0 ? derniereLigne(db) : 0;
     db.prepare(
       `INSERT OR REPLACE INTO contexte_ecriture (id, compte_id, jeton_id, origine, lot_id) VALUES (1, ?, ?, ?, ?)`,
     ).run(contexte.compteId, contexte.jetonId, contexte.origine, contexte.lotId);
+    if (contexte.geste != null) db.prepare('UPDATE contexte_ecriture SET geste = ? WHERE id = 1').run(contexte.geste);
     etat.profondeur += 1;
     try {
       const resultat = fn();
@@ -73,6 +79,7 @@ export function avecContexte<T>(db: Db, contexte: ContexteEcriture, fn: () => T)
         db.prepare(
           'INSERT OR REPLACE INTO contexte_ecriture (id, compte_id, jeton_id, origine, lot_id) VALUES (1, ?, ?, ?, ?)',
         ).run(precedent.compte_id, precedent.jeton_id, precedent.origine, precedent.lot_id);
+      if (precedent?.geste != null) db.prepare('UPDATE contexte_ecriture SET geste = ? WHERE id = 1').run(precedent.geste);
     }
   })();
 }
@@ -92,8 +99,14 @@ export function sousOrigine<T>(partiel: Partial<ContexteEcriture>, fn: () => T):
  * The door of every write service: inside a context it just runs `fn` (the outer origin stands), outside
  * it opens one from the ambient origin (`ecran` by default) and the account given, or the ambient one.
  */
-export function ecrire<T>(db: Db, compteId: number | null, fn: () => T): T {
-  if ((etats.get(db)?.profondeur ?? 0) > 0) return fn();
+export function ecrire<T>(db: Db, compteId: number | null, fn: () => T, geste?: string): T {
+  if ((etats.get(db)?.profondeur ?? 0) > 0) {
+    if (geste === undefined) return fn();
+    // Already inside a context: the gesture is set for this call only, the outer one put back after.
+    const avant = (db.prepare('SELECT geste FROM contexte_ecriture WHERE id = 1').get() as { geste: string | null } | undefined)?.geste ?? null;
+    db.prepare('UPDATE contexte_ecriture SET geste = ? WHERE id = 1').run(geste);
+    try { return fn(); } finally { db.prepare('UPDATE contexte_ecriture SET geste = ? WHERE id = 1').run(avant); }
+  }
   const a = ambiant.getStore();
   return avecContexte(
     db,
@@ -102,6 +115,7 @@ export function ecrire<T>(db: Db, compteId: number | null, fn: () => T): T {
       jetonId: a?.jetonId ?? null,
       origine: a?.origine ?? 'ecran',
       lotId: a?.lotId ?? null,
+      ...(geste === undefined ? {} : { geste }),
     },
     fn,
   );
@@ -745,4 +759,46 @@ export function restaurer(
     });
   }
   return lireLigne(db, acteur, universId, hid, maintenant);
+}
+
+// ---- the journal of a character (AD-personnages-socle-7) ----
+
+export interface LigneJournalPersonnage {
+  id: number;
+  date: string;
+  auteur: { nom: string } | { jeton: string } | 'assistant' | 'import';
+  /** The gesture's name; `null` when the write carried none (the browser reads « inconnu »). */
+  geste: string | null;
+  /** The values before, kept 30 days; absent once purged or past the delay. */
+  valeurAvant?: unknown;
+}
+
+/**
+ * The lines of a character, newest first, 100 per page; `avant` is the id of the last line already read. Allowed only while
+ * `peut(lire)` holds now, with the same `introuvable` as the character: a former player of the link gets nothing, a new one
+ * reads the lines from before him.
+ */
+export function lireJournalPersonnage(
+  db: Db,
+  acteur: Acteur,
+  universId: number,
+  personnageId: number,
+  options: { avant?: number } = {},
+  maintenant: Date = new Date(),
+): LigneJournalPersonnage[] {
+  exigerPersonnageLisible(db, acteur, universId, personnageId);
+  const avant = options.avant;
+  if (avant !== undefined && !(Number.isInteger(avant) && avant >= 1)) throw invalide('Curseur invalide.');
+  const rows = db.prepare(`${SELECT_LIGNE} WHERE h.personnage_id = ? AND h.univers_id = ?${avant === undefined ? '' : ' AND h.id < ?'}
+    ORDER BY h.id DESC LIMIT ${LIGNES_PAR_PAGE}`)
+    .all(...[personnageId, universId, ...(avant === undefined ? [] : [avant])]) as (LigneRow & { geste: string | null })[];
+  return rows.map((l): LigneJournalPersonnage => {
+    const auteur: LigneJournalPersonnage['auteur'] = l.origine === 'assistant' ? 'assistant'
+      : l.origine === 'import' && l.compte_id === null && l.jeton_id === null ? 'import'
+      : l.jeton_id !== null ? { jeton: l.jeton_nom ?? '' }
+      : { nom: l.compte_nom ?? '' };
+    const ligne: LigneJournalPersonnage = { id: l.id, date: l.cree_le, auteur, geste: l.geste };
+    if (!expiree(l, maintenant)) ligne.valeurAvant = JSON.parse(l.valeur_avant!);
+    return ligne;
+  });
 }
