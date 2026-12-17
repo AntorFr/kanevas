@@ -202,6 +202,11 @@
 @media (prefers-reduced-motion: reduce) { .cs-net { transition: none; } }
 .cs-grande { aspect-ratio: auto; height: min(70vh, 80vw); overflow: auto; }
 .cs-grande img { transform-origin: center; }
+/* The 3D view (carte-allure): the canvas fills the big frame; a drag on it turns the body, never the page. */
+.cs-3d { overflow: hidden; }
+.cs-3d canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; border-radius: 8px; }
+.cs-3d canvas:active { cursor: grabbing; }
+.cs-3d canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* E-23 writes (kanevas-carte-spatiale-edition-ancrage): a long name is cut with « … » (whole in `title`); a failure sits in its dialog. */
 .cs-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -1,0 +1,227 @@
+// The 3D view of a planet or a moon (carte-allure): the core paints the body's maps in the page's worker, small first then
+// sharp, and WebGL2 turns it under its star's light (`vue-3d-gl.ts`). A drag turns round it, the wheel or a pinch comes
+// closer, the arrows and + − do the same from the keyboard; it turns slowly by itself until touched, never under reduced motion.
+import { Minus, Plus, RotateCcw } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { Alerte, Bouton, BoutonIcone } from '../../../ui';
+import { versionRendu } from '../../../wasm/coeur';
+import { enFond } from '../../../wasm/rendu-fond';
+import { approcher, camera, distanceInitiale, graineCiel, lireCartes, tourner, type Orbite } from './vue-3d';
+import { Rendu3D } from './vue-3d-gl';
+
+/** The sides of the maps: a small set to show at once, then the sharp one, then, on a large screen, a finer one once the camera
+ *  comes close (`PRES`, in radii of the body). */
+const COTE_APERCU_3D = 128;
+const COTE_NET_3D = 512;
+const COTE_FIN_3D = 1024;
+const PRES = 2.2;
+
+type Etat = { k: 'chargement' } | { k: 'pret'; net: boolean } | { k: 'echec' } | { k: 'sans-webgl' };
+
+interface Props {
+  /** The body, `{type, aspect}` (`entreeCartes`). */
+  entree: string;
+  angle?: number;
+  lumiere?: string;
+  /** « Vue 3D de <nom>, <type> ». */
+  libelle: string;
+}
+
+export default function Vue3D({ entree, angle, lumiere, libelle }: Props) {
+  const toile = useRef<HTMLCanvasElement | null>(null);
+  const rendu = useRef<Rendu3D | null>(null);
+  const orbite = useRef<Orbite>({ lacet: 0, tangage: 0, distance: distanceInitiale(false) });
+  const initiale = useRef<Orbite>(orbite.current);
+  const touche = useRef(false);
+  const derive = useRef(0);
+  const demande = useRef<() => void>(() => {});
+  /** Asks the finest maps, once, when the camera comes close; set once the sharp ones are in. */
+  const affiner = useRef<(() => void) | null>(null);
+  const [etat, setEtat] = useState<Etat>({ k: 'chargement' });
+  const [essai, setEssai] = useState(0);
+
+  // The projector, the loop and the sizes of the canvas.
+  useEffect(() => {
+    const c = toile.current;
+    if (!c) return;
+    let r: Rendu3D;
+    try {
+      r = new Rendu3D(c);
+    } catch {
+      setEtat({ k: 'sans-webgl' });
+      return;
+    }
+    rendu.current = r;
+    const calme = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    let image = 0;
+    let avant = performance.now();
+    let attente = false;
+    const peindre = (t: number) => {
+      image = 0;
+      const dt = Math.min(0.1, (t - avant) / 1000);
+      avant = t;
+      if (!calme) {
+        derive.current += dt * 0.012;
+        if (!touche.current) orbite.current = { ...orbite.current, lacet: orbite.current.lacet + dt * 0.06 };
+      }
+      r.dessiner(camera(orbite.current), derive.current);
+      if (!calme && r.pret) image = requestAnimationFrame(peindre);
+      attente = false;
+    };
+    demande.current = () => {
+      if (image || attente) return;
+      attente = true;
+      image = requestAnimationFrame(peindre);
+    };
+    const taille = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      c.width = Math.max(1, Math.round(c.clientWidth * dpr));
+      c.height = Math.max(1, Math.round(c.clientHeight * dpr));
+      demande.current();
+    };
+    const obs = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(taille) : null;
+    obs?.observe(c);
+    taille();
+    const perdu = (e: Event) => { e.preventDefault(); setEtat({ k: 'echec' }); };
+    c.addEventListener('webglcontextlost', perdu);
+    return () => {
+      obs?.disconnect();
+      c.removeEventListener('webglcontextlost', perdu);
+      if (image) cancelAnimationFrame(image);
+      r.detruire();
+      rendu.current = null;
+    };
+  }, []);
+
+  // The maps: the small set, then the sharp one; and the sky.
+  useEffect(() => {
+    const r = rendu.current;
+    if (!r) return;
+    let vivant = true;
+    setEtat({ k: 'chargement' });
+    const petit = Math.min(window.screen?.width ?? 1024, window.screen?.height ?? 1024) < 700;
+    void (async () => {
+      try {
+        const version = await versionRendu();
+        const ciel = enFond({ genre: 'ciel-cube', graine: graineCiel(entree), cote: petit ? 512 : 1024, version });
+        const apercu = lireCartes(await enFond({ genre: 'cartes', entree, cote: COTE_APERCU_3D, version, angle, lumiere }));
+        if (!vivant) return;
+        const anneau = apercu.parametres.anneau !== null;
+        orbite.current = { lacet: 0, tangage: 0, distance: distanceInitiale(anneau) };
+        initiale.current = orbite.current;
+        r.chargerCartes(apercu);
+        r.chargerCiel(await ciel, petit ? 512 : 1024);
+        if (!vivant) return;
+        setEtat({ k: 'pret', net: false });
+        demande.current();
+        const net = lireCartes(await enFond({ genre: 'cartes', entree, cote: COTE_NET_3D, version, angle, lumiere }));
+        if (!vivant) return;
+        r.chargerCartes(net);
+        setEtat({ k: 'pret', net: true });
+        demande.current();
+        if (!petit) {
+          affiner.current = () => {
+            affiner.current = null;
+            void enFond({ genre: 'cartes', entree, cote: COTE_FIN_3D, version, angle, lumiere }).then((o) => {
+              if (!vivant) return;
+              r.chargerCartes(lireCartes(o));
+              demande.current();
+            }, () => { /* the sharp maps stay */ });
+          };
+          if (orbite.current.distance < PRES) affiner.current();
+        }
+      } catch {
+        if (vivant) setEtat({ k: 'echec' });
+      }
+    })();
+    return () => { vivant = false; affiner.current = null; };
+  }, [entree, angle, lumiere, essai]);
+
+  const changer = useCallback((f: (o: Orbite) => Orbite) => {
+    touche.current = true;
+    orbite.current = f(orbite.current);
+    if (orbite.current.distance < PRES) affiner.current?.();
+    demande.current();
+  }, []);
+
+  // Pointers: one drags round the body, two pinch.
+  useEffect(() => {
+    const c = toile.current;
+    if (!c) return;
+    const points = new Map<number, { x: number; y: number }>();
+    let ecart = 0;
+    const bas = (e: PointerEvent) => {
+      c.setPointerCapture(e.pointerId);
+      points.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (points.size === 2) { const [a, b] = [...points.values()]; ecart = Math.hypot(a!.x - b!.x, a!.y - b!.y); }
+    };
+    const bouge = (e: PointerEvent) => {
+      const p = points.get(e.pointerId);
+      if (!p) return;
+      if (points.size === 1) {
+        const [dx, dy] = [e.clientX - p.x, e.clientY - p.y];
+        changer((o) => tourner(o, dx, dy, c.clientHeight));
+      }
+      points.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (points.size === 2) {
+        const [a, b] = [...points.values()];
+        const n = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+        if (ecart > 0) changer((o) => approcher(o, n / ecart));
+        ecart = n;
+      }
+    };
+    const haut = (e: PointerEvent) => { points.delete(e.pointerId); ecart = 0; };
+    const molette = (e: WheelEvent) => { e.preventDefault(); changer((o) => approcher(o, Math.exp(-e.deltaY * 0.0015))); };
+    c.addEventListener('pointerdown', bas);
+    c.addEventListener('pointermove', bouge);
+    c.addEventListener('pointerup', haut);
+    c.addEventListener('pointercancel', haut);
+    c.addEventListener('wheel', molette, { passive: false });
+    return () => {
+      c.removeEventListener('pointerdown', bas);
+      c.removeEventListener('pointermove', bouge);
+      c.removeEventListener('pointerup', haut);
+      c.removeEventListener('pointercancel', haut);
+      c.removeEventListener('wheel', molette);
+    };
+  }, [changer]);
+
+  const clavier = (e: React.KeyboardEvent) => {
+    const h = toile.current?.clientHeight ?? 400;
+    const pas = h / 24;
+    const geste: Record<string, (o: Orbite) => Orbite> = {
+      ArrowLeft: (o) => tourner(o, -pas, 0, h),
+      ArrowRight: (o) => tourner(o, pas, 0, h),
+      ArrowUp: (o) => tourner(o, 0, -pas, h),
+      ArrowDown: (o) => tourner(o, 0, pas, h),
+      '+': (o) => approcher(o, 1.2),
+      '=': (o) => approcher(o, 1.2),
+      '-': (o) => approcher(o, 1 / 1.2),
+      Home: () => initiale.current,
+    };
+    const g = geste[e.key];
+    if (!g) return;
+    e.preventDefault();
+    changer(g);
+  };
+
+  if (etat.k === 'sans-webgl') return <p role="status" className="gx-note">Ce navigateur n’affiche pas la vue 3D.</p>;
+  return (
+    <>
+      <div className="cs-grande cs-3d">
+        <canvas ref={toile} role="img" aria-label={libelle} tabIndex={0} onKeyDown={clavier} />
+      </div>
+      {etat.k === 'chargement' && <p role="status" className="gx-note">Préparation de la vue 3D…</p>}
+      {etat.k === 'echec' && (
+        <Alerte action={<Bouton petit onClick={() => setEssai((n) => n + 1)}>Réessayer</Bouton>}>Vue 3D indisponible.</Alerte>
+      )}
+      {etat.k === 'pret' && <p className="gx-note">Glisser pour tourner autour, molette ou pincer pour approcher (au clavier : flèches, + et −).</p>}
+      <div className="boite-actions cs-3d-actions">
+        <BoutonIcone etiquette="Approcher (+)" infobulle="+" icone={Plus} onClick={() => changer((o) => approcher(o, 1.25))} />
+        <BoutonIcone etiquette="Reculer (−)" infobulle="−" icone={Minus} onClick={() => changer((o) => approcher(o, 1 / 1.25))} />
+        <BoutonIcone etiquette="Recentrer" infobulle="Recentrer" icone={RotateCcw} onClick={() => changer(() => initiale.current)} />
+      </div>
+    </>
+  );
+}

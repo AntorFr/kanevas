@@ -52,16 +52,7 @@ pub(super) struct Sujet<'a> {
 pub(super) fn photo(corps: &Sujet, mere: Option<&Sujet>, angle: Option<f64>, l: usize, h: usize) -> Vec<u8> {
     let rocher = corps.kind == Kind::Rocheux && corps.ctx.asp.get("forme").and_then(Value::as_str) == Some("rocher");
     let mut img = ciel(l, h, corps.ctx.graine, 1.0);
-    // The reference's light of its photographs (`LUMIERE`: from the top left, well toward the viewer); a given `angle` turns
-    // it about the view, at the same height.
-    let dir = match angle {
-        None => norme([-0.62, 0.38, 0.69]),
-        Some(a) => {
-            let (a, el) = ((a as f32).to_radians(), 0.69f32.asin());
-            norme([a.cos() * el.cos(), a.sin() * el.cos(), el.sin()])
-        }
-    };
-    let lumiere = Lumiere { dir, couleur: corps::lumiere_de(corps.ctx).couleur };
+    let lumiere = lumiere_photo(corps.ctx, angle);
     let ox = (l as f32 - h as f32) / 2.0;
     let hf = h as f32;
     if rocher {
@@ -84,6 +75,19 @@ pub(super) fn photo(corps: &Sujet, mere: Option<&Sujet>, angle: Option<f64>, l: 
         sortie[i * 4 + 2] = finir(p[2]);
     }
     sortie
+}
+
+/// The reference's light of its photographs (`LUMIERE`: from the top left, well toward the viewer), coloured as the body's
+/// light; a given `angle` turns it about the view, at the same height.
+pub(super) fn lumiere_photo(c: &Ctx, angle: Option<f64>) -> Lumiere {
+    let dir = match angle {
+        None => norme([-0.62, 0.38, 0.69]),
+        Some(a) => {
+            let (a, el) = ((a as f32).to_radians(), 0.69f32.asin());
+            norme([a.cos() * el.cos(), a.sin() * el.cos(), el.sin()])
+        }
+    };
+    Lumiere { dir, couleur: corps::lumiere_de(c).couleur }
 }
 
 /// Paints a body as a sphere of `rayon` pixels centred at `(cx, cy)` and lays it over the image (astres.py `composer`).

@@ -581,10 +581,29 @@ pub struct Calque {
     pub ajout: Vec<V3>,
 }
 
-/// `Calque` of a body under its lights, centred in its square; `rayon`, in pixels, sets its disc's radius in place of
-/// `echelle` (a scene places a body at the reference's sizes, ringed or not).
-pub fn calque_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere], rayon: Option<f32>) -> Calque {
-    let n = c.cote;
+/// A body made ready to be painted, whatever the projector (a picture, or the maps of the 3D view): its turn, its ring, its
+/// surface and the settings of its light and air.
+struct Prepare {
+    /// The body's turn: from its frame to the view's (`vers_corps` goes back).
+    r: M3,
+    /// Its axis in the view: the ring lies in the plane it is normal to.
+    axe: V3,
+    anneau: Option<Anneau>,
+    pe: Peintre,
+    force_relief: f32,
+    ambiant: f32,
+    enveloppe: f32,
+    halo: f32,
+    halo_col: V3,
+    epaisseur: f32,
+    bord: f32,
+    brume: Option<V3>,
+    ciel: V3,
+}
+
+/// Prepares a body under `l0`, its first light's direction, for a disc of `rpx` pixels when `rayon` is given, else of
+/// `echelle` of its square (the detail drawn follows the pixels it is painted on).
+fn preparer(c: &Ctx, kind: Kind, l0: V3, rayon: Option<f32>) -> (Prepare, f32) {
     let mut graine = Flux(c.graine);
     // The draws of the former orientation, kept so the ring's draws do not move.
     let _ = (graine.suivant(), graine.suivant());
@@ -609,7 +628,6 @@ pub fn calque_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere], rayon: Option<f32>
 
     let pal: Vec<V3> = c.pal.iter().map(|v| vers_srgb(*v)).collect();
     let p = |i: usize| pal[i.min(pal.len() - 1)];
-    let l0 = lumieres[0].dir;
     let (epaisseur_def, nuit_def) = defauts(kind);
     let oct = (rpx.max(2.0).log2().floor() as u32).clamp(2, 8);
 
@@ -797,6 +815,17 @@ pub fn calque_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere], rayon: Option<f32>
     let bord = borne(c.f("bord", 0.5), 0.0, 2.0) / 0.5;
     let brume = c.asp.get("brume").and_then(Value::as_str).and_then(hex).map(vers_srgb);
     let ciel = couleur_nuages.unwrap_or_else(|| srgb_hex("#f4f6f8"));
+    let pr = Prepare { r, axe, anneau, pe, force_relief, ambiant, enveloppe, halo, halo_col, epaisseur, bord, brume, ciel };
+    (pr, rpx)
+}
+
+/// `Calque` of a body under its lights, centred in its square; `rayon`, in pixels, sets its disc's radius in place of
+/// `echelle` (a scene places a body at the reference's sizes, ringed or not).
+pub fn calque_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere], rayon: Option<f32>) -> Calque {
+    let n = c.cote;
+    let l0 = lumieres[0].dir;
+    let (pr, rpx) = preparer(c, kind, l0, rayon);
+    let Prepare { r, axe, anneau, pe, force_relief, ambiant, enveloppe, halo, halo_col, epaisseur, bord, brume, ciel } = pr;
     let lxy = (l0[0] * l0[0] + l0[1] * l0[1]).sqrt().max(1e-6);
 
     // The ring's shadow on the body, for one light (astres.py `surf_gazeuse`).
@@ -970,4 +999,126 @@ fn phi_inv(p: f32) -> f32 {
         }
     }
     0.5 * (lo + hi)
+}
+
+/// The side of a cube map of the 3D view: from 16 to 1024 texels.
+pub const COTE_CUBE_MIN: usize = 16;
+pub const COTE_CUBE_MAX: usize = 1024;
+/// How many samples of the ring, from its inner edge to its outer one, the 3D view reads.
+pub const ECHANTILLONS_ANNEAU: usize = 1024;
+
+/// The direction of the texel `(sc, tc)` (each in [−1, 1], `tc` down the face) of the face `face` of a cube map, in WebGL's
+/// order (+X, −X, +Y, −Y, +Z, −Z) and orientation.
+pub fn direction_cube(face: usize, sc: f32, tc: f32) -> V3 {
+    match face {
+        0 => [1.0, -tc, -sc],
+        1 => [-1.0, -tc, sc],
+        2 => [sc, 1.0, tc],
+        3 => [sc, -1.0, -tc],
+        4 => [sc, -tc, 1.0],
+        _ => [-sc, -tc, -1.0],
+    }
+}
+
+/// A slope of the relief, a few units at most, in one byte that keeps the gentle slopes: the square root of its share of 4.
+fn octet_pente(t: f32) -> u8 {
+    let e = t.signum() * (t.abs().min(4.0) / 4.0).sqrt();
+    ((0.5 + 0.5 * e) * 255.0).round() as u8
+}
+
+/// A light of up to 4 in one byte that keeps the faint ones: the square root of its share of 4.
+fn octet_lumiere(v: f32) -> u8 {
+    ((v.clamp(0.0, 4.0) / 4.0).sqrt() * 255.0).round() as u8
+}
+
+/// The maps of a body for the 3D view, as one surface of the sphere a projector turns and lights at will: four cube maps
+/// of side `n` in the body's frame, each six faces of `n²` RGBA texels in WebGL's order, then the ring's `ECHANTILLONS_ANNEAU`
+/// RGBA samples (its colour, and how full it is), and what the projector needs to light it as `calque_sous` lights a
+/// picture (`parametres`). The maps: the ground's colour and its shine; the slope of the relief (`octet_pente`, the
+/// gradient of its height along the surface times the relief's strength, in the body's frame) and the clouds' cover; the
+/// light the surface gives (`octet_lumiere`); the light of its night side. The surface is the picture's (`Peintre::materiau`),
+/// prepared for a disc whose pixels are the texels', so its detail is what the side can show.
+pub fn cartes_sous(c: &Ctx, kind: Kind, lumiere: &Lumiere, n: usize) -> (Vec<u8>, Value) {
+    let l0 = lumiere.dir;
+    // A face spans a quarter turn: a texel at its middle is as wide as a pixel at the middle of a disc of 2n/π pixels.
+    let (pr, _) = preparer(c, kind, l0, Some(2.0 * n as f32 / core::f32::consts::PI));
+    let m = n + 2;
+    let pas = 2.0 / n as f32;
+    let coord = |i: usize| (i as f32 - 0.5) * pas - 1.0;
+    let mut octets = vec![0u8; 4 * 6 * n * n * 4 + ECHANTILLONS_ANNEAU * 4];
+    let carte = |k: usize, face: usize, x: usize, y: usize| ((k * 6 + face) * n * n + y * n + x) * 4;
+    for face in 0..6 {
+        // The face and a border of one texel into its neighbours: the slope at the edge needs the texels beyond it.
+        let dirs: Vec<V3> = (0..m * m).map(|i| norme(direction_cube(face, coord(i % m), coord(i / m)))).collect();
+        let mats: Vec<Mat> = dirs.iter().map(|d| pr.pe.materiau(*d)).collect();
+        for y in 0..n {
+            for x in 0..n {
+                let i = (y + 1) * m + x + 1;
+                let (d, mat) = (dirs[i], mats[i]);
+                // The gradient of the height along the surface, from the texels on either side: the vector of the tangent
+                // plane whose products with the two chords are the two differences of height.
+                let (tx, ty) = (ajoute(dirs[i + 1], mul(dirs[i - 1], -1.0)), ajoute(dirs[i + m], mul(dirs[i - m], -1.0)));
+                let (hx, hy) = (mats[i + 1].relief - mats[i - 1].relief, mats[i + m].relief - mats[i - m].relief);
+                let (a, b, cc) = (scal(tx, tx), scal(tx, ty), scal(ty, ty));
+                let det = a * cc - b * b;
+                let pente = if det.abs() > 1e-12 && pr.force_relief > 0.0 {
+                    let (u, v) = ((hx * cc - hy * b) / det, (hy * a - hx * b) / det);
+                    let g = ajoute(mul(tx, u), mul(ty, v));
+                    mul(ajoute(g, mul(d, -scal(g, d))), pr.force_relief)
+                } else {
+                    [0.0; 3]
+                };
+                let j = carte(0, face, x, y);
+                for k in 0..3 {
+                    octets[j + k] = (borne(mat.sol[k], 0.0, 1.0) * 255.0).round() as u8;
+                }
+                octets[j + 3] = (borne(mat.spec, 0.0, 1.0) * 255.0).round() as u8;
+                let j = carte(1, face, x, y);
+                for k in 0..3 {
+                    octets[j + k] = octet_pente(pente[k]);
+                }
+                octets[j + 3] = (borne(mat.nuage, 0.0, 1.0) * 255.0).round() as u8;
+                let j = carte(2, face, x, y);
+                for k in 0..3 {
+                    octets[j + k] = octet_lumiere(mat.emission[k]);
+                }
+                octets[j + 3] = 255;
+                let j = carte(3, face, x, y);
+                for k in 0..3 {
+                    octets[j + k] = octet_lumiere(mat.nuit[k]);
+                }
+                octets[j + 3] = 255;
+            }
+        }
+    }
+    let base = 4 * 6 * n * n * 4;
+    if let Some(an) = &pr.anneau {
+        for i in 0..ECHANTILLONS_ANNEAU {
+            let u = (i as f32 + 0.5) / ECHANTILLONS_ANNEAU as f32;
+            let col = degrade(&an.couleurs, u);
+            let dens = densite_anneau(&pr.pe.g, an, an.ri + u * (an.ro - an.ri));
+            let j = base + i * 4;
+            for k in 0..3 {
+                octets[j + k] = (borne(col[k], 0.0, 1.0) * 255.0).round() as u8;
+            }
+            octets[j + 3] = (dens * 255.0).round() as u8;
+        }
+    }
+    let v3 = |v: V3| serde_json::json!([v[0], v[1], v[2]]);
+    let parametres = serde_json::json!({
+        "cote": n,
+        "r": [v3(pr.r[0]), v3(pr.r[1]), v3(pr.r[2])],
+        "lumiere": { "dir": v3(lumiere.dir), "couleur": v3(lumiere.couleur) },
+        "ambiant": pr.ambiant,
+        "enveloppe": pr.enveloppe,
+        "ciel": v3(pr.ciel),
+        "brume": pr.brume.map(v3),
+        "halo": if pr.halo > 0.0 {
+            serde_json::json!({ "force": pr.halo, "couleur": v3(pr.halo_col), "epaisseur": pr.epaisseur, "bord": pr.bord })
+        } else {
+            Value::Null
+        },
+        "anneau": pr.anneau.as_ref().map(|an| serde_json::json!({ "ri": an.ri, "ro": an.ro, "opacite": an.opacite })),
+    });
+    (octets, parametres)
 }

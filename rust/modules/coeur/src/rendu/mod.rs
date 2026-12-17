@@ -245,6 +245,81 @@ pub fn dessiner_scene(
     dessiner_scene_avec(entree_json, largeur, hauteur, version_rendu, angle, lumiere.as_deref()).map_err(|e| JsError::new(&e.to_string()))
 }
 
+/// The maps of a planet or a moon for the 3D view (`corps::cartes_sous`): the little-endian length of a JSON object on
+/// four bytes, that object (`cote`, the body's turn `r`, its `lumiere`, the settings of its light and air, its `anneau`),
+/// then four cube maps of side `cote` (16 to 1024), six faces of `cote²` RGBA texels each in WebGL's order, then the ring's
+/// samples (`corps::ECHANTILLONS_ANNEAU` RGBA: colour, fullness; zero without a ring). `entree` is `{"type", "aspect"?}`;
+/// the light is that of its photograph (`angle`, `lumiere` as `dessiner_scene`), its direction in the frame of the
+/// photograph's view, where the projector starts. Refuses another family than a planet.
+pub fn dessiner_cartes_avec(
+    entree_json: &str,
+    cote: u32,
+    version_rendu: u32,
+    angle: Option<f64>,
+    lumiere: Option<&str>,
+) -> Result<Vec<u8>, ErreurRendu> {
+    if let Some(a) = angle {
+        if !(a.is_finite() && (0.0..360.0).contains(&a)) {
+            return Err(ErreurRendu::Aspect("`angle` is not a number in [0, 360)".into()));
+        }
+    }
+    let lumiere_octets = match lumiere {
+        None => None,
+        Some(l) => Some(octets_hex(l).ok_or_else(|| ErreurRendu::Aspect("`lumiere` is not a colour `#rrggbb`".into()))?),
+    };
+    if version_rendu != VERSION_RENDU {
+        return Err(ErreurRendu::Version(version_rendu));
+    }
+    if !(corps::COTE_CUBE_MIN..=corps::COTE_CUBE_MAX).contains(&(cote as usize)) {
+        return Err(ErreurRendu::Cote(cote));
+    }
+    let entree: Value = serde_json::from_str(entree_json).map_err(|_| ErreurRendu::Aspect("not JSON".into()))?;
+    let (ctx, t) = contexte(&entree, cote, angle, lumiere_octets)?;
+    let Some(catalogue::Famille::Planete(kind)) = catalogue::famille(&t) else {
+        return Err(ErreurRendu::Aspect(format!("the 3D view shows a planet or a moon, not a `{t}`")));
+    };
+    let lum = scene::lumiere_photo(&ctx, angle);
+    let (cartes, parametres) = corps::cartes_sous(&ctx, kind, &lum, cote as usize);
+    let tete = parametres.to_string().into_bytes();
+    let mut sortie = Vec::with_capacity(4 + tete.len() + cartes.len());
+    sortie.extend_from_slice(&(tete.len() as u32).to_le_bytes());
+    sortie.extend_from_slice(&tete);
+    sortie.extend_from_slice(&cartes);
+    Ok(sortie)
+}
+
+/// The maps of a body for the 3D view (`dessiner_cartes_avec`).
+#[wasm_bindgen]
+pub fn dessiner_cartes(entree_json: &str, cote: u32, version_rendu: u32, angle: Option<f64>, lumiere: Option<String>) -> Result<Vec<u8>, JsError> {
+    dessiner_cartes_avec(entree_json, cote, version_rendu, angle, lumiere.as_deref()).map_err(|e| JsError::new(&e.to_string()))
+}
+
+/// The starry sky round the 3D view: a cube map of side `cote` (16 to 1024), six faces of `cote²` RGBA texels in WebGL's
+/// order, each the reference's sky of a photograph (`scene::ciel`, its density 1) drawn from `graine` and the face.
+/// Same seed, same side, same bytes.
+pub fn dessiner_ciel_cube_avec(graine: u32, cote: u32, version_rendu: u32) -> Result<Vec<u8>, ErreurRendu> {
+    if version_rendu != VERSION_RENDU {
+        return Err(ErreurRendu::Version(version_rendu));
+    }
+    if !(corps::COTE_CUBE_MIN..=corps::COTE_CUBE_MAX).contains(&(cote as usize)) {
+        return Err(ErreurRendu::Cote(cote));
+    }
+    let n = cote as usize;
+    let mut sortie = Vec::with_capacity(6 * n * n * 4);
+    for face in 0..6u32 {
+        for p in scene::ciel(n, n, graine.wrapping_add(face.wrapping_mul(7919)), 1.0) {
+            sortie.extend_from_slice(&[utile::finir(p[0]), utile::finir(p[1]), utile::finir(p[2]), 255]);
+        }
+    }
+    Ok(sortie)
+}
+
+/// The starry sky round the 3D view (`dessiner_ciel_cube_avec`).
+#[wasm_bindgen]
+pub fn dessiner_ciel_cube(graine: u32, cote: u32, version_rendu: u32) -> Result<Vec<u8>, JsError> {
+    dessiner_ciel_cube_avec(graine, cote, version_rendu).map_err(|e| JsError::new(&e.to_string()))
+}
+
 /// The photograph of a formation, `largeur × hauteur` (at least as wide as high): `entree_json` is `{"cle", "genre",
 /// "parametres"?, "mere"?}`, `mere` the planet (`{"type", "aspect"?}`) a field of stones turns round, drawn behind it, `cle` the formation's key (1 to 200 characters: its seed), `genre` what it is photographed as
 /// (`asteroides`, `nebuleuse`, `anomalie`), `parametres` its own (`swn_formations.parametres`, read leniently: a key of the

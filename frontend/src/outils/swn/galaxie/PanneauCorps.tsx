@@ -1,6 +1,6 @@
 import { Copy, Minus, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { Alerte, Bouton, BoutonIcone, Fenetre, Pastille, useToasts } from '../../../ui';
 import { ValeurCopiable } from '../../../ui/valeur-copiable';
@@ -14,6 +14,10 @@ import { nomAstre, nomElement, placeAstre, typeAstre } from './systeme-libelles'
 import { adresseFiche, LigneFiche } from './Liens';
 import { useEdition } from './Edition';
 import type { AstreSysteme, InterieurSysteme } from './types';
+import { entreeCartes } from './vue-3d';
+
+/** The 3D view, loaded when first asked: its WebGL projector stays out of the panel's bundle. */
+const Vue3D = lazy(() => import('./Vue3D'));
 
 type Image =
   | { k: 'chargement' }
@@ -184,12 +188,14 @@ export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, ac
   const { pret, e } = useEclairage(astre, interieur);
   const flou = useApercu(aspect, scene, pret, e);
   const [essai, setEssai] = useState(0);
-  const [ouverte, setOuverte] = useState(false);
+  const [ouverte, setOuverte] = useState<false | 'photo' | '3d'>(false);
   const adresse = (cote: number) => adresseIllustration(base, q, r, astre.cle, cote, e, suffixe);
   const [coteHd] = useState(coteFenetre);
   const net = useImage(adresse(COTE_PANNEAU), pret, essai);
   const [essaiHd, setEssaiHd] = useState(0);
-  const hd = useImage(adresse(coteHd), ouverte && pret, essaiHd);
+  const hd = useImage(adresse(coteHd), ouverte !== false && pret, essaiHd);
+  // A planet or a moon of a planet's kind turns in 3D: a star, a comet and a formation's kind have no maps.
+  const cartes = astre.genre !== 'etoile' && astre.genre !== 'comete' && PLANETES.has(astre.type) ? entreeCartes(astre.type, astre.aspect) : null;
   const nom = nomAstre(astre);
   const type = typeAstre(astre);
   const description = typeof (astre as { description?: unknown }).description === 'string' ? (astre as { description: string }).description : '';
@@ -209,7 +215,8 @@ export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, ac
       <Autour astre={astre} interieur={interieur} onChoisir={onChoisir} />
       <Lieux astre={astre} interieur={interieur} />
       <div className="gx-actions">
-        <Bouton disabled={ouverte && hd.k === 'chargement'} onClick={() => setOuverte(true)}>Voir l’illustration</Bouton>
+        <Bouton disabled={ouverte === 'photo' && hd.k === 'chargement'} onClick={() => setOuverte('photo')}>Voir l’illustration</Bouton>
+        {cartes !== null && <Bouton onClick={() => setOuverte('3d')}>Voir en 3D</Bouton>}
         {lien !== undefined && <Bouton icone={Copy} onClick={() => void copierAdresse()}>Copier l’adresse</Bouton>}
         {actions}
       </div>
@@ -217,7 +224,9 @@ export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, ac
         <ValeurCopiable etiquette="Adresse de l’astre" valeur={lien} messageCopie="Adresse copiée." echecCopie="Copie impossible : sélectionnez l’adresse." />
       )}
       {ouverte && (
-        <FenetreImage titre={nom} libelle={`Illustration de ${nom}, ${type}`} flou={net.k === 'ok' ? net.url : flou} hd={hd} onFermer={fermer} onReessayer={() => setEssaiHd((n) => n + 1)} />
+        <FenetreImage titre={nom} libelle={`Illustration de ${nom}, ${type}`} flou={net.k === 'ok' ? net.url : flou} hd={hd} onFermer={fermer} onReessayer={() => setEssaiHd((n) => n + 1)}
+          vue3d={cartes !== null ? { entree: cartes, angle: e?.angle, lumiere: e?.lumiere, libelle: `Vue 3D de ${nom}, ${type}` } : undefined}
+          mode={ouverte} onMode={setOuverte} />
       )}
     </section>
   );
@@ -235,11 +244,28 @@ function Cadre({ flou, net, libelle }: { flou: string | null; net: Image; libell
   );
 }
 
-function FenetreImage({ titre, libelle, flou, hd, onFermer, onReessayer }: {
+function FenetreImage({ titre, libelle, flou, hd, onFermer, onReessayer, vue3d, mode, onMode }: {
   titre: string; libelle: string; flou: string | null; hd: Image; onFermer: () => void; onReessayer: () => void;
+  /** The body's 3D view, when it has one. */
+  vue3d?: { entree: string; angle?: number; lumiere?: string; libelle: string };
+  mode: 'photo' | '3d';
+  onMode: (m: 'photo' | '3d') => void;
 }) {
   const [zoom, setZoom] = useState(1);
   const pas = (f: number) => setZoom((z) => Math.min(4, Math.max(1, z * f)));
+  if (mode === '3d' && vue3d) {
+    return (
+      <Fenetre titre={titre} onFermer={onFermer} image>
+        <Suspense fallback={<p role="status" className="gx-note">Préparation de la vue 3D…</p>}>
+          <Vue3D entree={vue3d.entree} angle={vue3d.angle} lumiere={vue3d.lumiere} libelle={vue3d.libelle} />
+        </Suspense>
+        <div className="boite-actions">
+          <Bouton onClick={() => onMode('photo')}>Voir la photo</Bouton>
+          <Bouton onClick={onFermer}>Fermer</Bouton>
+        </div>
+      </Fenetre>
+    );
+  }
   return (
     <Fenetre titre={titre} onFermer={onFermer} image>
       {hd.k === 'introuvable' ? (
@@ -265,6 +291,7 @@ function FenetreImage({ titre, libelle, flou, hd, onFermer, onReessayer }: {
                 <BoutonIcone etiquette="Zoom arrière (−)" infobulle="−" icone={Minus} onClick={() => pas(1 / 1.5)} />
               </>
             )}
+            {vue3d && <Bouton onClick={() => onMode('3d')}>Voir en 3D</Bouton>}
             <Bouton onClick={onFermer}>Fermer</Bouton>
           </div>
         </>

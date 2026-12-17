@@ -120,6 +120,17 @@ export async function dessinerFormation(entree: string, largeur: number, hauteur
   return (await chargerModule('coeur')).dessiner_formation(entree, largeur, hauteur, versionRendu, lumiere);
 }
 
+/** The maps of a planet or a moon for the 3D view (the core's `dessiner_cartes`, read by `lireCartes`): `entree` is `{type, aspect}`,
+ *  `cote` the side of its cube maps. Throws if the core refuses. */
+export async function dessinerCartes(entree: string, cote: number, versionRendu: number, angle?: number, lumiere?: string): Promise<Uint8Array> {
+  return (await chargerModule('coeur')).dessiner_cartes(entree, cote, versionRendu, angle, lumiere);
+}
+
+/** The starry sky round the 3D view (the core's `dessiner_ciel_cube`): six faces of `cote²` RGBA texels. Throws if the core refuses. */
+export async function dessinerCielCube(graine: number, cote: number, versionRendu: number): Promise<Uint8Array> {
+  return (await chargerModule('coeur')).dessiner_ciel_cube(graine, cote, versionRendu);
+}
+
 /** RGBA bytes (`(4 · cas)²`) of the sheet of sixteen stones of a material (the core's `dessiner_rochers`). Throws if the core refuses. */
 export async function dessinerRochers(materiau: string, cas: number, versionRendu: number): Promise<Uint8Array> {
   return (await chargerModule('coeur')).dessiner_rochers(materiau, cas, versionRendu);

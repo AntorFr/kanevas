@@ -1,6 +1,6 @@
 // The core's drawings off the main thread (carte-allure): one module worker for the page (`rendu-worker.ts`), its answers matched
 // by id. Where no worker can run, or its core cannot load, the same calls run on the main thread: one core, the same bytes.
-import { dessiner, dessinerFormation, dessinerRochers, dessinerScene } from './coeur';
+import { dessiner, dessinerCartes, dessinerCielCube, dessinerFormation, dessinerRochers, dessinerScene } from './coeur';
 import type { Reponse, Travail } from './rendu-worker';
 
 export type { Travail } from './rendu-worker';
@@ -16,6 +16,8 @@ function ici(t: Travail): Promise<Uint8Array> {
   if (t.genre === 'astre') return dessiner(t.aspect, t.cote, t.version, t.angle, t.lumiere);
   if (t.genre === 'scene') return dessinerScene(t.entree, t.largeur, t.hauteur, t.version, t.angle, t.lumiere);
   if (t.genre === 'formation') return dessinerFormation(t.entree, t.largeur, t.hauteur, t.version, t.lumiere);
+  if (t.genre === 'cartes') return dessinerCartes(t.entree, t.cote, t.version, t.angle, t.lumiere);
+  if (t.genre === 'ciel-cube') return dessinerCielCube(t.graine, t.cote, t.version);
   return dessinerRochers(t.materiau, t.cas, t.version);
 }
 
