@@ -131,7 +131,8 @@ async function entreesBarre(p: Any, id = ENERIA): Promise<string[]> {
     l.filter((a) => /\/outils\//.test(a.getAttribute('href') ?? '')).map((a) => (a.querySelector('.libelle')?.textContent ?? '').trim()),
   );
   await p.keyboard.press('Escape');
-  return lignes;
+  // « Personnages » (swn/personnages, E-45) is a real tool of the module, on by default where the system is on: it is not one of the essai tools this file is about.
+  return lignes.filter((l) => l !== 'Personnages');
 }
 
 const sysActivation = (p: Any, outil: 'a' | 'b' | 'g', active: boolean, id = SYS) =>
