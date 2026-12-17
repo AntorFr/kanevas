@@ -60,86 +60,84 @@ describe('Portrait d’un système monté seul', { skip: skipBrowser, timeout: 3
     if (!echec) await page.waitForSelector('.rg-portrait-cadre canvas');
     return page;
   };
-  /** Pixels of the canvas, in CSS pixels: is anything painted in the box [x0, x1) × the whole height? */
-  const peint = (page: Any, x0: number, x1: number) => page.evaluate(([a, b]: number[]) => {
+  /** Bright pixels of the canvas in the box [x0, x1) × the whole height, in CSS pixels: the portrait paints its night sky
+   *  everywhere (carte-allure, the reference's picture), so « painted » is a light above the sky's, not an opaque pixel. */
+  const CLAIR = 110;
+  const clairs = (page: Any, x0: number, x1: number) => page.evaluate(([a, b, seuil]: number[]) => {
     const c = document.querySelector('canvas') as HTMLCanvasElement;
     const k = c.width / c.getBoundingClientRect().width;
     const d = c.getContext('2d')!.getImageData(Math.floor(a * k), 0, Math.max(1, Math.floor((b - a) * k)), c.height).data;
-    let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+    let n = 0; for (let i = 0; i < d.length; i += 4) if ((d[i] + d[i + 1] + d[i + 2]) / 3 > seuil) n++;
     return n;
-  }, [x0, x1]);
-  const bordPeint = (page: Any) => page.waitForFunction(() => {
-    const c = document.querySelector('canvas') as HTMLCanvasElement;
-    const d = c.getContext('2d')!.getImageData(0, 0, Math.floor(c.width * 0.2), c.height).data;
-    for (let i = 3; i < d.length; i += 4) if (d[i] > 0) return true;
-    return false;
-  }, undefined, { timeout: 30000 });
-  const sprites = async (page: Any, x0: number, x1: number) => { await page.waitForFunction(([a, b]: number[]) => {
+  }, [x0, x1, CLAIR]);
+  /** At least this many bright pixels is a body or a star; the sky's dust alone stays well under it. */
+  const PEINT = 150;
+  const attendreClairs = async (page: Any, x0: number, x1: number) => { await page.waitForFunction(([a, b, seuil, n]: number[]) => {
     const c = document.querySelector('canvas') as HTMLCanvasElement;
     const k = c.width / c.getBoundingClientRect().width;
-    const d = c.getContext('2d')!.getImageData(Math.floor(a * k), 0, Math.floor((b - a) * k), c.height).data;
-    for (let i = 3; i < d.length; i += 4) if (d[i] > 0) return true;
-    return false;
-  }, [x0, x1], { timeout: 30000 }); };
+    const d = c.getContext('2d')!.getImageData(Math.floor(a * k), 0, Math.max(1, Math.floor((b - a) * k)), c.height).data;
+    let m = 0; for (let i = 0; i < d.length; i += 4) if ((d[i] + d[i + 1] + d[i + 2]) / 3 > seuil) m++;
+    return m >= n;
+  }, [x0, x1, CLAIR, PEINT], { timeout: 30000 }); };
 
+  // carte-allure (Monsieur, 16/12: the system's picture is the reference's): a 16:9 frame on the night sky, the main star's limb
+  // at the left, every planet in a row, no « + n astres », no name and no control.
   const onzeCorps = async (largeur: number, theme: string) => {
       const page = await ouvrir(interieur([ETOILE, ...corps(11)]), { largeur, theme });
       try {
-        await sprites(page, largeur * 0.55, largeur);
+        await attendreClairs(page, largeur * 0.55, largeur);
         const cadre = page.locator('.rg-portrait-cadre');
-        assert.equal(await cadre.getAttribute('data-corps'), '8');
+        assert.equal(await cadre.getAttribute('data-corps'), '10', 'les dix planètes, la comète hors du rang');
         assert.equal(await cadre.getAttribute('aria-hidden'), 'true');
         assert.equal(await cadre.getAttribute('aria-busy'), null);
-        assert.equal((await page.locator('.rg-portrait-omis').innerText()).trim(), '+ 3 astres');
-        // the frame is 3:2 on the dark sky, in both themes
+        assert.equal(await page.locator('.rg-portrait-omis').count(), 0);
+        // the frame is 16:9 on the dark sky, in both themes
         const b = await cadre.boundingBox();
-        assert.ok(Math.abs(b.width / b.height - 1.5) < 0.02, `ratio ${b.width / b.height}`);
+        assert.ok(Math.abs(b.width / b.height - 16 / 9) < 0.03, `ratio ${b.width / b.height}`);
         assert.equal(await cadre.evaluate((e: Element) => getComputedStyle(e).backgroundColor), 'rgb(11, 11, 16)');
-        // the star's edge at the left, bodies to its right
-        assert.ok(await peint(page, 0, largeur * 0.3) > 0, 'bord de l’étoile');
-        assert.ok(await peint(page, largeur * 0.55, largeur * 0.98) > 0, 'corps');
-        // no label, no orbit, no control, nothing focusable; the only words are « + 3 astres »
-        assert.equal((await page.locator('.rg-portrait').innerText()).trim(), '+ 3 astres');
+        // the star's limb at the left, bodies to its right
+        assert.ok(await clairs(page, 0, largeur * 0.12) >= PEINT, 'bord de l’étoile');
+        assert.ok(await clairs(page, largeur * 0.55, largeur * 0.98) >= PEINT, 'corps');
+        // no label, no orbit name, no control, nothing focusable, no word at all
+        assert.equal((await page.locator('.rg-portrait').innerText()).trim(), '');
         assert.equal(await page.locator('button, a, input, select, textarea, [tabindex], [role="button"]').count(), 0);
         const html = await page.locator('#racine').innerHTML();
         for (const nom of ['Nom-p0', 'Nom-soleil', 'Système-neutre']) assert.ok(!html.includes(nom), nom);
         await page.screenshot({ path: `${SHOTS}/portrait-${largeur + 32}-${theme}.png` });
       } finally { await page.close(); }
   };
-  it('390 px, thème sombre : 11 corps, le bord de l’étoile et 8 corps en rang, « + 3 astres » sous le cadre, sans nom ni contrôle', () => onzeCorps(358, 'sombre'));
-  it('390 px, thème clair : 11 corps, le bord de l’étoile et 8 corps en rang, « + 3 astres » sous le cadre, sans nom ni contrôle', () => onzeCorps(358, 'clair'));
-  it('1280 px, thème sombre : 11 corps, le bord de l’étoile et 8 corps en rang, « + 3 astres » sous le cadre, sans nom ni contrôle', () => onzeCorps(1248, 'sombre'));
-  it('1280 px, thème clair : 11 corps, le bord de l’étoile et 8 corps en rang, « + 3 astres » sous le cadre, sans nom ni contrôle', () => onzeCorps(1248, 'clair'));
+  it('390 px, thème sombre : 11 corps, le bord de l’étoile et les 10 planètes en rang, sans « + n astres », sans nom ni contrôle', () => onzeCorps(358, 'sombre'));
+  it('390 px, thème clair : 11 corps, le bord de l’étoile et les 10 planètes en rang, sans « + n astres », sans nom ni contrôle', () => onzeCorps(358, 'clair'));
+  it('1280 px, thème sombre : 11 corps, le bord de l’étoile et les 10 planètes en rang, sans « + n astres », sans nom ni contrôle', () => onzeCorps(1248, 'sombre'));
+  it('1280 px, thème clair : 11 corps, le bord de l’étoile et les 10 planètes en rang, sans « + n astres », sans nom ni contrôle', () => onzeCorps(1248, 'clair'));
 
-  it('un système sans corps : le bord de l’étoile seul, rien à droite, pas de « + n astres »', async () => {
+  it('un système sans corps : l’étoile seule, au milieu, rien sur les bords, pas de « + n astres »', async () => {
     const page = await ouvrir(interieur([ETOILE]));
     try {
-      await bordPeint(page);
+      await attendreClairs(page, 358 * 0.4, 358 * 0.6);
       assert.equal(await page.locator('.rg-portrait-cadre').getAttribute('data-corps'), '0');
-      assert.ok(await peint(page, 0, 358 * 0.3) > 0);
-      assert.equal(await peint(page, 358 * 0.5, 358), 0);
+      assert.ok(await clairs(page, 0, 358 * 0.08) < PEINT && await clairs(page, 358 * 0.92, 358) < PEINT, 'rien sur les bords');
       assert.equal(await page.locator('.rg-portrait-omis').count(), 0);
       await page.screenshot({ path: `${SHOTS}/portrait-sans-corps.png` });
     } finally { await page.close(); }
   });
 
-  it('huit corps ou moins : aucun « + n astres »', async () => {
-    const page = await ouvrir(interieur([ETOILE, ...corps(8)]));
+  it('huit corps : les huit en rang, aucun « + n astres »', async () => {
+    const page = await ouvrir(interieur([ETOILE, ...corps(9)]));
     try {
       assert.equal(await page.locator('.rg-portrait-cadre').getAttribute('data-corps'), '8');
       assert.equal(await page.locator('.rg-portrait-omis').count(), 0);
     } finally { await page.close(); }
   });
 
-  it('lecture en cours : cadre sur le ciel, aria-busy, le bord de l’étoile seul, aucun spinner ni texte', async () => {
+  it('lecture en cours : cadre sur le ciel, aria-busy, ni étoile ni corps, aucun spinner ni texte', async () => {
     const page = await ouvrir(null);
     try {
-      await bordPeint(page);
       const cadre = page.locator('.rg-portrait-cadre');
-      assert.equal(await cadre.getAttribute('aria-busy'), 'true');
+      await page.waitForFunction(() => document.querySelector('.rg-portrait-cadre')?.getAttribute('aria-busy') === 'true');
       assert.equal(await cadre.evaluate((e: Element) => getComputedStyle(e).backgroundColor), 'rgb(11, 11, 16)');
-      assert.ok(await peint(page, 0, 358 * 0.3) > 0);
-      assert.equal(await peint(page, 358 * 0.5, 358), 0);
+      await page.waitForTimeout(500);
+      assert.ok(await clairs(page, 0, 358) < PEINT, 'le ciel seul');
       assert.equal((await page.locator('.rg-portrait').innerText()).trim(), '');
       await page.screenshot({ path: `${SHOTS}/portrait-chargement.png` });
     } finally { await page.close(); }
@@ -161,9 +159,9 @@ describe('Portrait d’un système monté seul', { skip: skipBrowser, timeout: 3
       await page.goto(`${base}/index.html?${q}`);
       await page.waitForSelector('.rg-portrait-cadre canvas');
       await page.waitForEvent('requestfailed', (r: Any) => r.url().endsWith('.wasm'), { timeout: 30000 }).catch(() => undefined);
-      await bordPeint(page);
-      assert.ok(await peint(page, 0, 358 * 0.3) > 0);
-      assert.equal(await peint(page, 358 * 0.5, 358), 0);
+      await attendreClairs(page, 0, 358 * 0.12);
+      await page.waitForTimeout(500);
+      assert.ok(await clairs(page, 358 * 0.5, 358) < PEINT, 'aucun corps');
     } finally { await page.close(); }
   });
 

@@ -2,6 +2,7 @@
 // the caller hands over the readable systems and zones only, so a hidden one never moves the view (not even by a margin).
 import { BLOCS_MAX, COTE_BLOC, TAILLE_MAX, tailleMinimale, versPlan } from './geo';
 import type { SystemeCarte, ZoneCarte } from './types';
+import { dansPolygone } from './zones-affichage';
 
 const RACINE_3 = Math.sqrt(3);
 /** Margin around the known zone, as a part of the window. */
@@ -15,14 +16,22 @@ export interface Boite { x0: number; y0: number; x1: number; y1: number }
 export interface VueCadree { vx: number; vy: number; s: number }
 type Hexagone = { q: number; r: number };
 
-/** The hexagons of a zone: a polygon by its contour points, a set by its ranges `[r, q0, q1]`. */
+/** The hexagons of a zone: a set by its ranges `[r, q0, q1]`; a polygon by every hexagon whose centre lies inside its contour
+ *  or on it — the panel's rule (`dansPolygone`, `zonesDeHexagone`), so the drawn cases and the zones a hexagon is said to be in
+ *  agree (carte-allure: the canvas draws a zone as its cases, a contour's corners alone are not the zone). */
 export function hexagonesDeZone(z: Pick<ZoneCarte, 'contour' | 'plages'>): Hexagone[] {
+  const out: Hexagone[] = [];
   if (z.plages) {
-    const out: Hexagone[] = [];
     for (const [r, q0, q1] of z.plages) for (let q = q0; q <= q1; q++) out.push({ q, r });
     return out;
   }
-  return z.contour.map(([q, r]) => ({ q, r }));
+  if (z.contour.length === 0) return out;
+  const qs = z.contour.map((p) => p[0]), rs = z.contour.map((p) => p[1]);
+  // A linear map keeps a polygon inside its vertices' bounds: the axial box holds every hexagon inside.
+  for (let r = Math.min(...rs); r <= Math.max(...rs); r++) {
+    for (let q = Math.min(...qs); q <= Math.max(...qs); q++) if (dansPolygone([q, r], z.contour)) out.push({ q, r });
+  }
+  return out;
 }
 
 /** The box of the plane holding these hexagons (each hexagon takes its whole extent), or null for none. */

@@ -12,7 +12,7 @@ import { abreger, bloc, cases, COTE_BLOC, distanceHex, versHex, versPlan, type H
 import { estDoubleToucher, hexDuDoubleClic, retenueApresClic, type Appui, type PremierClic } from './double-toucher';
 import { TAILLE_FOND, boiteZoneConnue, hexagonesDeZone, zoomDecouverte } from './carte-cadrage';
 import { BLOCS_GARDES, EN_VOL_MAX, PAS_CHARGEMENT, rectDeTuile, tuilesAManquer, zoneVoulue } from './chargement-blocs';
-import { Ciel, HALO, S, cellules, couleursEtoile, hash32, rayonSysteme, tailleDessin, teinteZone, zoomDe, ROUE_GALAXIE, ZOOM_CENTRAGE, ZOOM_GALAXIE_MAX, type SceneGalaxie } from './ciel-galaxie';
+import { Ciel, HALO, S, cellules, couleursEtoile, hash32, rayonGenere, rayonSysteme, tailleDessin, teinteZone, zoomDe, ROUE_GALAXIE, ZOOM_CENTRAGE, ZOOM_GALAXIE_MAX, type SceneGalaxie } from './ciel-galaxie';
 import { CielGalaxie } from './CielGalaxie';
 import { ZoneHexagones } from './ZoneHexagones';
 import { typeDeRoute } from './type-route';
@@ -681,6 +681,18 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         {chemin.length > 1 && <polyline className="gx-chemin" points={ligne} fill="none" />}
         {extremites?.depart && (() => { const p = px(extremites.depart.q, extremites.depart.r); return <circle className="gx-marque-depart" data-marque="depart" cx={p.x} cy={p.y} r={14} />; })()}
         {extremites?.arrivee && (() => { const p = px(extremites.arrivee.q, extremites.arrivee.r); return <rect className="gx-marque-arrivee" data-marque="arrivee" x={p.x - 12} y={p.y - 12} width={24} height={24} transform={`rotate(45 ${p.x} ${p.y})`} />; })()}
+        {/* The drawn stars are painted on the canvas; each one in view keeps here an invisible mark that takes no click, with its
+            hexagon, class, the radius of its painted heart and its colour: what a screen test reads, as the system map's hook. */}
+        {avecGeneres && (
+          <g className="gx-generes" aria-hidden="true">
+            {etoiles.map(([q, r, t, lettre]) => {
+              const p = px(q, r);
+              if (p.x < -40 || p.y < -40 || p.x > taille.w + 40 || p.y > taille.h + 40) return null;
+              return <circle key={`${q},${r}`} className="gx-genere" cx={p.x} cy={p.y} r={rayonGenere(tailleDessin(t), k) * k}
+                style={{ fill: `rgb(${couleursEtoile(lettre)[0]})` }} data-genere={`${q},${r}`} data-classe={lettre ?? undefined} />;
+            })}
+          </g>
+        )}
         {selection?.k === 'genere' && (() => { const p = px(selection.q, selection.r); return <path className="gx-halo" d={hexPath(p.x, p.y)} aria-hidden="true" />; })()}
         {systemes.map((s) => {
           const p = px(s.q, s.r);

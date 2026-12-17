@@ -38,6 +38,8 @@
 .gx-zone-touche { fill: transparent; }
 /* The star is drawn on the canvas: its SVG disc is the target and the keyboard's focus ring. */
 .gx-point { fill: transparent; stroke: none; }
+/* A drawn star's mark (painted on the canvas): read by tests, never seen nor touched. */
+.gx-genere { fill-opacity: 0; stroke: none; pointer-events: none; }
 .gx-halo { fill: none; stroke: var(--nuit-blanc); stroke-width: 2; pointer-events: none; }
 .gx-depart { fill: none; stroke: var(--table); stroke-width: 2; }
 .gx-systeme:focus-visible .gx-halo, .gx-systeme:focus-visible .gx-point { stroke: var(--focus); stroke-width: 3; }
@@ -393,6 +395,18 @@ body.asst-present .cc-trajet { margin-bottom: calc(var(--e-5) + 48px + var(--e-3
 :is(.gx-carte, .cs-carte) .commandes-carte .cc-outils .gx-recherche { width: auto; }
 :is(.gx-carte, .cs-carte) .commandes-carte .gx-recherche input { min-height: 0; width: 170px; padding: 3px 8px; background: var(--surface-2); color: var(--texte); border: 1px solid var(--bord); border-radius: 6px; font: inherit; }
 :is(.gx-carte, .cs-carte) .ligne-etat-carte p { background: none; border: 0; padding: 0; color: var(--texte-2); font-size: 14px; }
+/* On a phone (the reference has no phone layout, Kanevas keeps its own): every target of the map's controls is 44 px high, and
+   the boxes are tighter so that the three modes still hold one row beside the zoom column. */
+@media (max-width: 560px), (pointer: coarse) {
+  :is(.gx-carte, .cs-carte) .commandes-carte :is(.segments [role="radio"], .bouton, .bouton-icone, .puce-filtre, .case, .menu-declencheur, .gx-halo-reglage button) {
+    min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  :is(.gx-carte, .cs-carte) .commandes-carte .bouton-icone { width: 44px; height: 44px; }
+  :is(.gx-carte, .cs-carte) .commandes-carte .gx-halo-reglage button { min-width: 44px; }
+  :is(.gx-carte, .cs-carte) .commandes-carte .gx-recherche input { min-height: 44px; }
+  :is(.gx-carte, .cs-carte) :is(.cc-modes, .cc-outils > :not(.puce-filtre)) { padding: 4px 6px; }
+  :is(.gx-carte, .cs-carte) .commandes-carte .segments [role="radio"] { padding: 0 8px; }
+}
 :is(.gx-carte, .cs-carte) .gx-etiquette { background: var(--nuit-bulle); border-color: var(--bord); color: var(--texte); }
 
 /* A system's panel over the map: the name in gold, the way in as a gold-edged band. */

@@ -107,6 +107,15 @@ describe('grains et ciel', () => {
     for (const p of g) assert.ok(p.x > 0 && Math.abs(Math.atan2(p.y - 0.45, p.x)) <= 0.75 + 1e-9);
     assert.deepEqual(grainsArc('c', 0.5, { x: 0, y: 0.45 }, 1024), g);
   });
+  it('un système lu sans étoile garde son étoile (clé vide, peinte à sa couleur) ; sans lecture, rien', () => {
+    const vide = composerPortrait({ astres: [] });
+    assert.equal(vide.etoile?.cle, '');
+    assert.ok(proche(vide.etoile!.x, 0.5) && vide.etoile!.rayon > 0);
+    const rang = composerPortrait({ astres: [astre('a', 'planete', 'rocheux', 1)] });
+    assert.equal(rang.etoile?.cle, '');
+    assert.ok(rang.etoile!.x < 0.17 && proche(rang.centre.x, rang.etoile!.x));
+    assert.equal(composerPortrait(null).etoile, null);
+  });
   it('le ciel est le même pour la même graine, et dans la scène', () => {
     const c = cielPortrait('3,10', 600);
     assert.ok(c.length > 100);

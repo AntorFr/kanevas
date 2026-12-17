@@ -36,7 +36,8 @@ export interface EtoilePortrait { cle: string; x: number; y: number; rayon: numb
 export interface CorpsPortrait { cle: string; x: number; y: number; rayon: number; anneau: boolean }
 export interface CeinturePortrait { cle: string; rho: number }
 export interface Portrait {
-  /** The main star; `null` when the read carries none, or it vanished (the frame is then only the sky and the row). */
+  /** The main star; `null` when there is no read, or the star vanished (the frame is then only the sky and the row). A read
+   *  with no star at all (a system defined without bodies) gets one all the same, `cle` empty: a disc of the system's colour. */
   etoile: EtoilePortrait | null;
   compagnes: EtoilePortrait[];
   corps: CorpsPortrait[];
@@ -84,13 +85,16 @@ export function composerPortrait(interieur: (Pick<InterieurSysteme, 'astres'> & 
   const r0 = rangee.length > 0 ? borne(0.42 * t0, 0.06, 0.62) : borne(0.24 * t0, 0.1, 0.31);
   const sx = rangee.length > 0 ? 0.17 - r0 : 0.5;
   const sy = etoiles.length > 1 && rangee.length > 0 ? 0.3 : PORTRAIT_CENTRE_Y;
-  const etoile = principale && !estDisparue(principale) ? { cle: principale.cle, x: sx, y: sy, rayon: r0 } : null;
+  // A system read with no star (defined without bodies, B-119) still shows its star: `cle` empty, painted in its colour.
+  const sansEtoile = interieur != null && etoiles.length === 0;
+  const etoile = principale && !estDisparue(principale) ? { cle: principale.cle, x: sx, y: sy, rayon: r0 }
+    : sansEtoile ? { cle: '', x: sx, y: sy, rayon: r0 } : null;
   const compagnes = etoiles.filter((a) => a !== principale).map((a, i) => {
     const ri = borne(0.2 * (TAILLE_CLASSE[String(a.type)] ?? 1), 0.025, 0.3);
     const [x, y] = i === 0 ? [0.16 - ri, 0.78] : [0.12, 0.1];
     return { astre: a, place: { cle: a.cle, x, y, rayon: ri } };
   }).filter((c) => !estDisparue(c.astre)).map((c) => c.place);
-  const centre = principale ? { x: sx, y: sy } : { x: 0, y: PORTRAIT_CENTRE_Y };
+  const centre = principale || sansEtoile ? { x: sx, y: sy } : { x: 0, y: PORTRAIT_CENTRE_Y };
   const k = rangee.length;
   const corps: CorpsPortrait[] = [];
   const ceintures: CeinturePortrait[] = [];

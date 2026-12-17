@@ -122,21 +122,25 @@ export default function CartePortrait({ interieur, echec = false, couleur = null
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     if (!scene) return;
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    // A disc of the star's light with a glow: until the core answers, and for a system with no star read (its colour).
+    const disque = (lum: string, x: number, y: number, rayon: number) => {
+      const halo = g.createRadialGradient(px(x), py(y), rayon * largeur * 0.9, px(x), py(y), rayon * largeur * 1.6);
+      halo.addColorStop(0, lum); halo.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = halo; g.beginPath(); g.arc(px(x), py(y), rayon * largeur * 1.6, 0, 7); g.fill();
+      g.fillStyle = lum; g.beginPath(); g.arc(px(x), py(y), rayon * largeur, 0, 7); g.fill();
+    };
     const peindre = (cle: string, a: AstreSysteme, x: number, y: number, rayon: number) => {
       const c = cote(a, rayon);
       const couches = coeur ? sprites.current?.couches(cle, coteDemande(c, dpr), performance.now()) ?? [] : [];
-      if (couches.length === 0 && a.genre === 'etoile') {
-        // Until the core answers, the star is a disc of its light with a glow, never an empty frame.
-        const lum = lumiereDeEtoile(a, a === principale ? couleur : null);
-        const halo = g.createRadialGradient(px(x), py(y), rayon * largeur * 0.9, px(x), py(y), rayon * largeur * 1.6);
-        halo.addColorStop(0, lum); halo.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = halo; g.beginPath(); g.arc(px(x), py(y), rayon * largeur * 1.6, 0, 7); g.fill();
-        g.fillStyle = lum; g.beginPath(); g.arc(px(x), py(y), rayon * largeur, 0, 7); g.fill();
-      }
+      if (couches.length === 0 && a.genre === 'etoile') disque(lumiereDeEtoile(a, a === principale ? couleur : null), x, y, rayon);
       for (const { image, alpha } of couches) { g.globalAlpha = alpha; g.drawImage(image, px(x) - c / 2, py(y) - c / 2, c, c); }
       g.globalAlpha = 1;
     };
-    for (const e of etoiles) { const a = parCle.get(e.cle); if (a) peindre(e.cle, a, e.x, e.y, e.rayon); }
+    for (const e of etoiles) {
+      const a = parCle.get(e.cle);
+      if (a) peindre(e.cle, a, e.x, e.y, e.rayon);
+      else if (e.cle === '') disque(lumiereDeEtoile(null, couleur), e.x, e.y, e.rayon);
+    }
     // The orbit arcs, faint light around the main star.
     g.globalCompositeOperation = 'lighter';
     g.strokeStyle = 'rgba(159,180,208,0.24)'; g.lineWidth = 1.1 / dpr;
