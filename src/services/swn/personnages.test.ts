@@ -328,6 +328,21 @@ describe('catalogueDe', () => {
     assert.equal(c.natures.classes!.length, 6);
     assert.deepEqual(c.natures.especes![0]!.donnees, {});
   });
+  test('un élément masqué ne sort que pour le MJ hors mode joueur, et reste dans le calcul (V-3)', () => {
+    const m = monde();
+    m.db.prepare(`INSERT INTO swn_catalogue_classes (proprietaire, univers_id, cle, nom, description, donnees, masque, version_catalogue) VALUES ('univers', ?, 'secrete', 'Classe secrète', 'Texte du MJ', '{"code":"guerrier"}', 1, '1')`).run(m.u1);
+    const cles = (acteur: ReturnType<typeof A>) => P.catalogueDe(m.db, acteur, m.u1).natures.classes!.map((x) => x.cle);
+    assert.ok(!cles(A(m.lea)).includes('secrete'));
+    assert.ok(!cles(A(m.bob)).includes('secrete'));
+    assert.ok(!cles(A(m.antor, true)).includes('secrete'));
+    assert.ok(!JSON.stringify(P.catalogueDe(m.db, A(m.lea), m.u1)).includes('Texte du MJ'));
+    assert.ok(cles(A(m.antor)).includes('secrete'));
+    // the calculation keeps it: a character of that class is still computed
+    const p = poser(m, m.lea);
+    m.db.prepare(`UPDATE swn_personnages SET histoire = json_set(histoire, '$.classe', 'secrete') WHERE id = ?`).run(p.id);
+    const v = P.lirePersonnage(m.db, A(m.lea), m.u1, p.id);
+    assert.equal((v.fiche as any).classe.nom, 'Classe secrète');
+  });
   test('le même objet nourrit le calcul : la vue suit le niveau univers', () => {
     const m = monde();
     const p = poser(m, m.lea);
