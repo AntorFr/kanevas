@@ -384,7 +384,10 @@ fn une_cle_sur_un_type_qui_ne_la_dessine_pas_est_refusee_avec_son_chemin_et_les_
     let e = valider_aspect("gazeuse", r#"{"vue":"face"}"#).unwrap_err().to_string();
     assert!(e.contains("comete"), "{e}");
     let e = valider_aspect("tellurique", r#"{"activite":0.5}"#).unwrap_err().to_string();
-    assert!(e.contains("jaune") && e.contains("etoile"), "{e}");
+    assert!(e.contains("jaune") && e.contains("etoile") && e.contains("lave"), "{e}");
+    // carte-allure: a lava world reads it too (the share of its crust that glows), a rocky one does not
+    assert!(valider_aspect("lave", r#"{"activite":0.5}"#).is_ok());
+    assert!(valider_aspect("rocheux", r#"{"activite":0.5}"#).is_err());
 }
 
 #[test]

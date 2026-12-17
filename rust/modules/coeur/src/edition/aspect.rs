@@ -56,6 +56,9 @@ pub(crate) enum Genre {
 const ETOILES: &[&str] =
     &["naine_rouge", "orange", "jaune_orange", "jaune", "jaune_vert", "blanche", "geante_rouge", "naine_blanche", "geante_bleue", "etoile"];
 const PLANETES: &[&str] = &["tellurique", "verrouillee", "glace", "rocheux", "lave", "gazeuse"];
+/// `activite`: a star's flares, and the share of a lava world's crust that glows (the reference's own setting, carte-allure).
+const ETOILES_ET_LAVE: &[&str] =
+    &["naine_rouge", "orange", "jaune_orange", "jaune", "jaune_vert", "blanche", "geante_rouge", "naine_blanche", "geante_bleue", "etoile", "lave"];
 
 /// The keys of `kanevas-carte-rendu-aspects-reliefs` (AD-aspects-reliefs-1): name, kind and bound, and the
 /// types that draw it. The one list: validation, the sorting of `trier_aspect` and the exclusion of these keys from
@@ -75,7 +78,7 @@ pub(crate) const NOUVELLES: &[(&str, Genre, &[&str])] = &[
     ("geysers", Genre::Nombre(0.0, 1.0), &["glace", "rocheux"]),
     ("couleur_fissures", Genre::Couleur, &["glace", "rocheux", "lave"]),
     ("cratere_glace", Genre::Nombre(0.0, 1.0), &["glace"]),
-    ("activite", Genre::Nombre(0.0, 1.0), ETOILES),
+    ("activite", Genre::Nombre(0.0, 1.0), ETOILES_ET_LAVE),
     ("intensite", Genre::Nombre(0.0, 2.0), ETOILES),
     ("villes", Genre::Nombre(0.0, 1.0), &["tellurique", "verrouillee"]),
     ("lueur", Genre::Nombre(0.0, 1.0), &["tellurique", "verrouillee"]),

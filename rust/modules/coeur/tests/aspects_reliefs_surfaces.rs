@@ -346,3 +346,15 @@ fn trier_aspect_range_chacune_des_cles_parmi_les_rendues_et_aucune_sous_non_rend
     assert!(trier_aspect("tellurique", r#"{"geysers":0.5}"#).is_err());
     assert!(trier_aspect("glace", r#"{"cratere_glace":2}"#).is_err());
 }
+
+/// Panne : `activite` n'est pas lue sur un monde de lave, ou à l'envers (carte-allure : la clé de la référence).
+#[test]
+fn activite_d_un_monde_de_lave_moins_de_croute_incandescente_a_0_5_qu_a_1_et_aucune_a_0() {
+    let lave = |a: Value| image_c("lave", a, 128);
+    let incandescents = |o: &[u8]| o.chunks(4).filter(|p| p[3] == 255 && p[0] > 180 && i32::from(p[0]) > i32::from(p[2]) + 60).count();
+    // absent is 1: the picture of today
+    assert_eq!(lave(json!({ "graine": 4 })), lave(json!({ "graine": 4, "activite": 1 })));
+    let (z, m, u) = (incandescents(&lave(json!({ "graine": 4, "activite": 0 }))), incandescents(&lave(json!({ "graine": 4, "activite": 0.5 }))), incandescents(&lave(json!({ "graine": 4 }))));
+    assert_eq!(z, 0, "no glow at 0");
+    assert!(m < u && u > 200, "glowing crust: 0.5 -> {m}, 1 -> {u}");
+}

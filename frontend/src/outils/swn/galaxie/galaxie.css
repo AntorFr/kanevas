@@ -13,6 +13,9 @@
   :is(.gx-carte, .cs-carte) .cc-haut-gauche { right: 64px; }
   /* The controls above the panel, which they no longer overlap: a menu that opens (« Zones ▾ ») is not hidden under it. */
   :is(.gx-carte, .cs-carte) .commandes-carte { z-index: 6; }
+  /* A window opened from the anchored panel (the body's picture) lives inside it: the panel then rises above the toolbar
+     and its menus, or they would cover the window's veil. */
+  :is(.gx-carte, .cs-carte) .panneau-lateral.ancre:has(.voile) { z-index: 9; }
 }
 .gx-carte { position: relative; height: 60vh; min-height: 280px; overflow: hidden; background: var(--nuit-fond); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); touch-action: none; user-select: none; }
 .gx-fond { position: absolute; inset: 0; pointer-events: none; }

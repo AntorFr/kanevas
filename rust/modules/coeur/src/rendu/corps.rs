@@ -263,6 +263,8 @@ struct Peintre {
     eclairs: f32,
     cristaux: f32,
     lave_k: f32,
+    /// A lava world's activity (astres.py `activite`, default 1): how much of the crust glows.
+    activite: f32,
     geysers: f32,
     fissures: f32,
     couleur_fissures: Option<V3>,
@@ -486,7 +488,7 @@ impl Peintre {
                 let q = g.deforme(mul(b, 2.0), 0.5, 1.0, self.o(4));
                 let croute = g.fbm(q, self.o(6), false) * 0.5 + 0.5;
                 let fis = g.fbm(mul(q, 1.6), self.o(5), true);
-                let k = borne(lisse(0.7, 0.95, fis) + lisse(0.42, 0.3, croute), 0.0, 1.0);
+                let k = borne(lisse(0.7, 0.95, fis) + lisse(0.42, 0.3, croute), 0.0, 1.0) * self.activite;
                 let col = mul(degrade(&self.roche, croute), 1.0 - k);
                 let chaud = match self.couleur_fissures {
                     Some(c) => mul(c, 0.4 + 0.6 * k),
@@ -699,6 +701,7 @@ pub fn rendre_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere]) -> Vec<u8> {
         eclairs: borne(c.f("eclairs", 0.0), 0.0, 1.0),
         cristaux: borne(c.f("cristaux", 0.0), 0.0, 1.0),
         lave_k: borne(c.f("lave", 0.0), 0.0, 1.0),
+        activite: borne(c.f("activite", 1.0), 0.0, 1.0),
         geysers: borne(c.f("geysers", 0.0), 0.0, 1.0),
         fissures: borne(c.f("fissures", 0.0), 0.0, 1.0),
         couleur_fissures: c.asp.get("couleur_fissures").and_then(Value::as_str).and_then(hex).map(vers_srgb),
