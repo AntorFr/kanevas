@@ -214,4 +214,24 @@ describe('E-45 en lecture : liste, page, onglets, journal', { skip: skipBrowser,
     assert.equal(await page.getByRole('list', { name: 'Journal du personnage' }).locator('> li').count(), 101);
     await ctx.close();
   });
+  it('maquette e45 : attribut = score, nom, modificateur ; Armes dans Combat ; Création à 390 px sans débordement', async () => {
+    const { page, ctx } = await ouvre('Léa', 1440, 1000);
+    await page.goto(`${base()}/${marta}`);
+    await page.getByRole('heading', { name: 'Marta Venn' }).waitFor();
+    const cases = await page.locator('.case-valeur.attribut').first().evaluate((e: Any) => [...e.children].filter((c: Any) => !c.classList.contains('visuellement-cache')).map((c: Any) => c.className));
+    assert.deepEqual(cases, ['case-valeur-valeur', 'case-valeur-nom', 'case-valeur-sec']);
+    const titres = (await page.locator('.personnage-page .panneau > h2').allTextContents()).map((t: string) => t.trim());
+    assert.ok(titres.includes('Combat'));
+    assert.ok(!titres.includes('Armes'), 'les armes sont dans le bloc Combat');
+    for (const theme of ['clair', 'sombre']) {
+      await page.emulateMedia({ colorScheme: theme === 'clair' ? 'light' : 'dark' });
+      await page.setViewportSize({ width: 390, height: 900 });
+      await page.goto(`${base()}/${marta}?onglet=creation`);
+      await page.getByRole('tab', { name: 'Création', selected: true }).waitFor();
+      assert.ok(await sansDebordement(page), `pas de défilement latéral à 390 px (${theme})`);
+      const ok = await page.evaluate(() => [...document.querySelectorAll('.ligne-valeur-nom')].every((n) => (n as HTMLElement).getBoundingClientRect().width >= 40));
+      assert.ok(ok, `libellés lisibles à 390 px (${theme})`);
+    }
+    await ctx.close();
+  });
 });
