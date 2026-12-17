@@ -332,7 +332,10 @@ export function semerBouchon(db: Db): boolean {
         poserActivation(db, id.antor, { niveau: 'systeme', id: systeme.id }, 'swn/galaxie', true);
         semerGalaxieEssai(db, eneria.id);
         semerVaisseauxEssai(db, { antor: id.antor, lea: id.lea }, systeme.id, eneria.id);
-        semerPersonnagesEssai(db, { antor: id.antor, lea: id.lea }, systeme.id, eneria.id);
+        // A base migrated short of the character tables (the migration tests) has nothing to seed there.
+        if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'swn_personnages'").get()) {
+          semerPersonnagesEssai(db, { antor: id.antor, lea: id.lea }, systeme.id, eneria.id);
+        }
         // Starting activation of the retirement slice: « Univers voisin » forces the designer on, « Éneria d'essai » follows the system.
         poserActivation(db, id.antor, { niveau: 'univers', id: voisin.id }, 'swn/vaisseaux', true);
         const sentinelle = creerFiche(db, id.antor, voisin.id, { type: 'vaisseau', titre: 'Sentinelle du voisin' }).id;
