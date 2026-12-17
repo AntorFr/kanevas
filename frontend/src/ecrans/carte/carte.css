@@ -79,3 +79,11 @@
 .panneau-surface .carte-confirme { flex-basis: 100%; }
 .barre-selection.flottante .barre-selection-controles { flex-wrap: wrap; }
 .carte-selection-titre { overflow-wrap: anywhere; font-weight: 600; }
+/* Between 760 and 1000 px the GM's commands leave the pill little room: it keeps the seal and « Cartes » (the title is the panel's and the tab's). */
+@media (min-width: 760px) and (max-width: 999px) {
+  .cadre-surface:has(.carte-surface) .pastille-cadre .bouton-univers .nom,
+  .cadre-surface:has(.carte-surface) .pastille-cadre .menu-univers-racine + .sep,
+  .cadre-surface:has(.carte-surface) .pastille-cadre .nom-outil ~ .sep,
+  .cadre-surface:has(.carte-surface) .pastille-cadre .titre-cadre,
+  .cadre-surface:has(.carte-surface) .pastille-cadre .nom-outil ~ .bouton-icone { display: none; }
+}
