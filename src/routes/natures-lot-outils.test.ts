@@ -1,4 +1,4 @@
-// Doors of the lot « outils » for the natures screen files (`src/e2e/natures-ensemble-*.test.ts`, docs/tests-ecran/lot-outils.md):
+// Doors of the lot « outils » for the natures screen files (`src/e2e/natures-ensemble-*.test.ts`, docs/guides/tests-ecran/lot-outils.md):
 // the seeded relations, the natures route guards, the import of natures and a migrated database, in-process (`inject`, no browser).
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';

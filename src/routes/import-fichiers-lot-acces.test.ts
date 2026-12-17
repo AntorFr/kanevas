@@ -1,4 +1,4 @@
-// Doors of lot « acces » (docs/tests-ecran/lot-acces.md): what `src/e2e/import-fichiers-*.test.ts` proved through HTTP and
+// Doors of lot « acces » (docs/guides/tests-ecran/lot-acces.md): what `src/e2e/import-fichiers-*.test.ts` proved through HTTP and
 // the browser, proved here through `inject` (kanevas-import-fichiers: B-48, B-49, B-56, AD-111, P-10).
 import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
