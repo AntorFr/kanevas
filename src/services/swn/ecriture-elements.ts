@@ -12,7 +12,7 @@ import {
   present, repereDe, systemeInconnu, versionValide, cleNeuve,
   type Contexte, type JetonSysteme, type ResultatEcriture,
 } from './ecriture-systeme.js';
-import { aspectParDefaut, COULEURS_ELEMENT, GENRES_ELEMENT, ICONES_ELEMENT, materiauxValides, type AspectElement, type GenreElement } from './elements-aspect.js';
+import { aspectParDefaut, COULEURS_ELEMENT, GENRES_ELEMENT, ICONES_ELEMENT, materiauxValides, photoValide, type AspectElement, type GenreElement } from './elements-aspect.js';
 import { lireInterieur } from './interieur.js';
 import { HORS_SYNCHRO } from './import-galaxie.js';
 import { aspectLu } from './elements-aspect.js';
@@ -42,21 +42,30 @@ function nomRequis(v: unknown): string {
   if (n === null) throw invalide('nom', 'Le nom : de 1 à 80 caractères.');
   return n;
 }
-/** `{icone, couleur}` among the server's lists, and for a field (`amas`) its rocks' `materiaux`; a missing key takes the
- *  default (`base`), the object has no other key. */
+/** `{icone, couleur}` among the server's lists, and for a field (`amas`) its rocks' `materiaux` and the settings of its
+ *  photograph (`photo`, bounded by the core); a missing key takes the default (`base`), the object has no other key. */
 function aspectValide(v: unknown, base: AspectElement, genre: GenreElement): string {
   if (v === null || typeof v !== 'object' || Array.isArray(v)) throw invalide('aspect', "L'aspect : un objet.");
   const o = v as Record<string, unknown>;
-  for (const k of Object.keys(o)) if (k !== 'icone' && k !== 'couleur' && k !== 'materiaux') throw invalide('aspect', "L'aspect : une icône et une couleur.");
+  for (const k of Object.keys(o)) if (k !== 'icone' && k !== 'couleur' && k !== 'materiaux' && k !== 'photo') throw invalide('aspect', "L'aspect : une icône et une couleur.");
+  let photo: Record<string, unknown> | undefined;
+  if (present(o, 'photo')) {
+    if (genre !== 'amas') throw invalide('aspect', "Une photo : pour un champ d'astéroïdes seulement.");
+    try {
+      photo = photoValide(o.photo);
+    } catch (e) {
+      throw invalide('aspect', e instanceof Error && e.message ? `Valeur refusée : ${e.message}` : 'Valeur refusée.');
+    }
+  }
   const icone = present(o, 'icone') ? o.icone : base.icone;
   const couleur = present(o, 'couleur') ? o.couleur : base.couleur;
   if (typeof icone !== 'string' || !(ICONES_ELEMENT as readonly string[]).includes(icone)) throw invalide('aspect', 'Icône inconnue.');
   if (typeof couleur !== 'string' || !(COULEURS_ELEMENT as readonly string[]).includes(couleur)) throw invalide('aspect', 'Couleur inconnue.');
-  if (!present(o, 'materiaux')) return JSON.stringify({ icone, couleur });
+  if (!present(o, 'materiaux')) return JSON.stringify({ icone, couleur, ...(photo ? { photo } : {}) });
   if (genre !== 'amas') throw invalide('aspect', "Des matières : pour un champ d'astéroïdes seulement.");
   const materiaux = materiauxValides(o.materiaux);
   if (!materiaux) throw invalide('aspect', 'Les matières : 1 à 16 paires [nom, poids], nom de 1 à 32 caractères, poids de 0 à 100.');
-  return JSON.stringify({ icone, couleur, materiaux });
+  return JSON.stringify({ icone, couleur, materiaux, ...(photo ? { photo } : {}) });
 }
 function reserveValide(v: unknown): 0 | 1 {
   if (typeof v !== 'boolean') throw invalide('secret', 'Valeur invalide.');
@@ -256,7 +265,7 @@ export interface ElementImporte {
   /** `cle` of the body, or `null` (then `orbite` and `heure` are both set, or both null for the writer's default place).
    *  On a body, `orbite` and `heure` are its rank and bearing round it, both or neither. */
   sur: string | null; orbite: number | null; heure: number | null;
-  aspect: { icone?: string; couleur?: string; materiaux?: [string, number][] } | null;
+  aspect: { icone?: string; couleur?: string; materiaux?: [string, number][]; photo?: Record<string, unknown> } | null;
   /** `undefined`: the file says nothing, the state stays. */
   secret: boolean | undefined;
 }
@@ -296,9 +305,11 @@ export function importerElement(db: Db, acteur: Acteur, universId: number, galax
     const actuel = aspectLu(ligne.genre, ligne.aspect);
     const genreVoulu = (champs.genre as GenreElement | undefined) ?? ligne.genre;
     const materiaux = genreVoulu === 'amas' ? e.aspect.materiaux ?? actuel.materiaux : undefined;
-    const voulu = { icone: e.aspect.icone ?? actuel.icone, couleur: e.aspect.couleur ?? actuel.couleur, ...(materiaux ? { materiaux } : {}) };
+    const photo = genreVoulu === 'amas' ? e.aspect.photo ?? actuel.photo : undefined;
+    const voulu = { icone: e.aspect.icone ?? actuel.icone, couleur: e.aspect.couleur ?? actuel.couleur, ...(materiaux ? { materiaux } : {}), ...(photo ? { photo } : {}) };
     if (voulu.icone !== actuel.icone || voulu.couleur !== actuel.couleur
-      || JSON.stringify(voulu.materiaux ?? null) !== JSON.stringify(actuel.materiaux ?? null)) champs.aspect = voulu;
+      || JSON.stringify(voulu.materiaux ?? null) !== JSON.stringify(actuel.materiaux ?? null)
+      || JSON.stringify(voulu.photo ?? null) !== JSON.stringify(actuel.photo ?? null)) champs.aspect = voulu;
   }
   let deplacer: Record<string, unknown> | null = null;
   if (e.sur !== null) {

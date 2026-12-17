@@ -10,7 +10,8 @@
 //! (its colour, and its strength for the gas's brightness) and `lentille`.
 use super::corps::tirage;
 use super::rochers;
-use super::scene::{bloom, ciel_voile, coller};
+use super::corps::Lumiere;
+use super::scene::{bloom, ciel_voile, coller, poser_mere, Sujet};
 use super::utile::*;
 use serde_json::{Map, Value};
 
@@ -93,13 +94,14 @@ fn voile_de(p: &Map<String, Value>) -> Option<(V3, f32)> {
 }
 
 /// The photograph of a formation, `l × h` opaque RGBA bytes. `parametres` are the formation's (`swn_formations.parametres`),
-/// `graine` its seed, `lum` the light of its star (the reference's `lumiere_de`: white mixed with the star's colour, × 1.2).
-pub(super) fn photo(genre: Genre, parametres: &Map<String, Value>, graine: u32, lum: V3, l: usize, h: usize) -> Vec<u8> {
+/// `graine` its seed, `lum` the light of its star (the reference's `lumiere_de`: white mixed with the star's colour, × 1.2),
+/// `mere` the planet a field of stones turns round, drawn large in the bottom right corner (the reference's `mere_visible`).
+pub(super) fn photo(genre: Genre, parametres: &Map<String, Value>, graine: u32, lum: V3, mere: Option<&Sujet>, l: usize, h: usize) -> Vec<u8> {
     let vide = Map::new();
     let photo = parametres.get("photo").and_then(Value::as_object).unwrap_or(&vide);
     let r = Reglages { photo, graine };
     let img = match genre {
-        Genre::Asteroides => asteroides(&r, parametres, lum, l, h),
+        Genre::Asteroides => asteroides(&r, parametres, lum, mere, l, h),
         Genre::Nebuleuse | Genre::Anomalie => nebuleuse(&r, parametres, genre, l, h),
     };
     let mut sortie = vec![255u8; l * h * 4];
@@ -132,11 +134,12 @@ fn materiaux(p: &Map<String, Value>) -> Vec<(rochers::Materiau, f32)> {
     out
 }
 
-/// The reference's belt or field of asteroids (`scene_asteroides`): the glow of a star off the top left corner, a band of
+/// The reference's belt or field of asteroids (`scene_asteroides`): the glow of a star off the top left corner, the planet a
+/// field turns round in the bottom right one, a band of
 /// haze and dust across the picture, then the stones from the farthest (small, veiled) to the nearest, the largest in the
 /// middle. `mode` sets their spread: a `champ` (many, along the band), `clairseme` (few), an `amas` (gathered), `seul` (one
 /// large stone among a few shards).
-fn asteroides(r: &Reglages, p: &Map<String, Value>, lum: V3, l: usize, h: usize) -> Vec<V3> {
+fn asteroides(r: &Reglages, p: &Map<String, Value>, lum: V3, mere: Option<&Sujet>, l: usize, h: usize) -> Vec<V3> {
     let (hf, ox) = (h as f32, (l as f32 - h as f32) / 2.0);
     let mut img = ciel_voile(l, h, r.graine, 1.0, voile_de(p));
     for y in 0..h {
@@ -146,6 +149,9 @@ fn asteroides(r: &Reglages, p: &Map<String, Value>, lum: V3, l: usize, h: usize)
             let k = (0.5 * (-d / 0.18).exp() + 0.12 * (-d / 0.6).exp()) * 0.6;
             img[y * l + x] = ajoute(img[y * l + x], mul(lum, k));
         }
+    }
+    if let Some(m) = mere {
+        poser_mere(&mut img, m, &Lumiere { dir: norme(LUMIERE), couleur: lum }, l, h, ox + 0.88 * hf, 0.95 * hf, 0.42 * hf);
     }
     let mode = r.choix("mode", &["champ", "champ", "clairseme", "amas", "seul"]);
     let (amas, seul) = (mode == "amas", mode == "seul");

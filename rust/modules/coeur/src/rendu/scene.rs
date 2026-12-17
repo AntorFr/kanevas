@@ -96,7 +96,7 @@ fn poser_corps(img: &mut [V3], s: &Sujet, lumiere: &Lumiere, l: usize, h: usize,
 
 /// The mother planet behind a moon: leant away from the viewer, as the reference leans it (`bascule` −0.25).
 #[allow(clippy::too_many_arguments)]
-fn poser_mere(img: &mut [V3], s: &Sujet, lumiere: &Lumiere, l: usize, h: usize, cx: f32, cy: f32, rayon: f32) {
+pub(super) fn poser_mere(img: &mut [V3], s: &Sujet, lumiere: &Lumiere, l: usize, h: usize, cx: f32, cy: f32, rayon: f32) {
     let cote = cote_calque(s.ctx, rayon);
     let mut ctx = s.ctx.a_cote(cote);
     if let Value::Object(o) = &mut ctx.asp {

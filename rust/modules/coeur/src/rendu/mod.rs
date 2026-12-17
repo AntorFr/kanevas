@@ -232,7 +232,7 @@ pub fn dessiner_scene(
 }
 
 /// The photograph of a formation, `largeur × hauteur` (at least as wide as high): `entree_json` is `{"cle", "genre",
-/// "parametres"?}`, `cle` the formation's key (1 to 200 characters: its seed), `genre` what it is photographed as
+/// "parametres"?, "mere"?}`, `mere` the planet (`{"type", "aspect"?}`) a field of stones turns round, drawn behind it, `cle` the formation's key (1 to 200 characters: its seed), `genre` what it is photographed as
 /// (`asteroides`, `nebuleuse`, `anomalie`), `parametres` its own (`swn_formations.parametres`, read leniently: a key of the
 /// wrong type takes its default, a number its bound). `lumiere` is its star's colour `#rrggbb` (a yellow star's when absent),
 /// mixed into white as the reference's `lumiere_de`. Same entry, same size, same version, same bytes.
@@ -277,7 +277,18 @@ pub fn dessiner_formation_avec(
     };
     let lum = lumiere_octets.map(|c| (1.0 + (c as f32 / 255.0 - 1.0) * TEINTE_LUMIERE) * 1.2);
     let graine = utile_hash(&format!("formation|{cle}"));
-    Ok(formation::photo(genre, parametres, graine, lum, largeur as usize, hauteur as usize))
+    let mere = match entree.get("mere") {
+        None | Some(Value::Null) => None,
+        Some(m) => {
+            let (ctx, t) = contexte(m, hauteur, None, None)?;
+            match catalogue::famille(&t) {
+                Some(catalogue::Famille::Planete(k)) => Some((ctx, k)),
+                _ => return Err(ErreurRendu::Aspect(format!("a field turns round a planet, not a `{t}`"))),
+            }
+        }
+    };
+    let mere = mere.as_ref().map(|(c, k)| scene::Sujet { kind: *k, ctx: c });
+    Ok(formation::photo(genre, parametres, graine, lum, mere.as_ref(), largeur as usize, hauteur as usize))
 }
 
 /// The photograph of a formation (`dessiner_formation_avec`): `largeur * hauteur * 4` opaque RGBA bytes.

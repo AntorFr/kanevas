@@ -71,8 +71,8 @@ export interface ElementSysteme {
   cle: string; genre: 'vaisseau' | 'ville' | 'station' | 'base' | 'autre' | 'amas'; nom: string; sur: string | null; orbite: number | null; heure: number;
   /** On a body: its own rank and bearing round it, when it has them (carte-allure); `orbite` / `heure` are then the body's. */
   autour?: { rang: number; heure: number } | null;
-  /** `materiaux`: the rocks of a field of asteroids (`amas`), `[name, weight]` as a formation's. */
-  aspect: { icone: string; couleur: string; materiaux?: [string, number][] }; fiche?: FicheLiee | null; description?: string;
+  /** `materiaux`: the rocks of a field of asteroids (`amas`), `[name, weight]` as a formation's; `photo`: its photograph's settings. */
+  aspect: { icone: string; couleur: string; materiaux?: [string, number][]; photo?: Record<string, unknown> }; fiche?: FicheLiee | null; description?: string;
   reserve?: boolean; version?: number;
 }
 export interface InterieurSysteme {

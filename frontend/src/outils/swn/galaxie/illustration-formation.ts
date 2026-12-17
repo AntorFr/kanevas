@@ -1,5 +1,5 @@
 import { flux } from './carte-geometrie';
-import type { FormationSysteme } from './types';
+import type { AstreSysteme, ElementSysteme, FormationSysteme } from './types';
 
 /** E-23, the drawn picture of a formation (B-119, AD-zones-illustrations-1): pure, the same formation gives the same list. */
 export type Famille = 'ceinture' | 'nebuleuse' | 'anomalie';
@@ -59,6 +59,19 @@ export function genrePhoto(f: FormationSysteme): GenrePhoto {
 /** The core's entry for a formation's photograph (`dessiner_formation`): its key (the seed), its genre, its `parametres`. */
 export function entreePhoto(f: FormationSysteme): string {
   return JSON.stringify({ cle: f.cle, genre: genrePhoto(f), parametres: f.parametres ?? {} });
+}
+
+/** The planet kinds of the core: a field round one of them shows it behind its stones. */
+const PLANETES = new Set(['tellurique', 'verrouillee', 'glace', 'rocheux', 'lave', 'gazeuse']);
+
+/** The core's entry for the photograph of a field of asteroids (an `amas` element): a belt's, from its rocks and its `photo`;
+ *  `sur`, the body it sits on, goes with it as `mere` when it is a planet (the reference's `mere_visible`). */
+export function entreePhotoElement(e: ElementSysteme, sur?: AstreSysteme): string {
+  const { materiaux, photo } = e.aspect;
+  const mere = sur && sur.genre !== 'etoile' && PLANETES.has(sur.type) ? { type: sur.type, aspect: sur.aspect ?? {} } : undefined;
+  return JSON.stringify({
+    cle: e.cle, genre: 'asteroides', parametres: { ...(materiaux ? { materiaux } : {}), ...(photo ? { photo } : {}) }, ...(mere ? { mere } : {}),
+  });
 }
 
 /** `voile` and `lentille` of the `parametres`, a missing or non-finite key taking the table's default; nothing is bounded. */

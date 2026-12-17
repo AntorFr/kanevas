@@ -13,7 +13,7 @@ import {
   ORBITE_MAX, poserTransition, poserVoile, TAILLE_MAX,
 } from './ecriture-systeme.js';
 import { exigerEcritureGalaxie } from './galaxies.js';
-import { COULEURS_ELEMENT, GENRES_ELEMENT, ICONES_ELEMENT, materiauxValides } from './elements-aspect.js';
+import { COULEURS_ELEMENT, GENRES_ELEMENT, ICONES_ELEMENT, materiauxValides, photoValide } from './elements-aspect.js';
 import { importerElement, type ElementImporte } from './ecriture-elements.js';
 import { HORS_SYNCHRO } from './import-galaxie.js';
 
@@ -222,8 +222,18 @@ function lireElement(l: Lecteur, o: unknown, i: number): ElementAtlas | null {
     if (!objet(o.aspect)) l.refuser(`${base}aspect`, 'aspect', "L'aspect : un objet.");
     else {
       aspect = {};
-      l.inconnues(o.aspect, ['icone', 'couleur', 'materiaux'], `${base}aspect.`);
-      const { icone, couleur, materiaux } = o.aspect;
+      l.inconnues(o.aspect, ['icone', 'couleur', 'materiaux', 'photo'], `${base}aspect.`);
+      const { icone, couleur, materiaux, photo } = o.aspect;
+      if (photo !== undefined) {
+        if (genre !== 'amas') l.refuser(`${base}aspect.photo`, 'aspect', "Une photo : pour un champ d'astéroïdes seulement.");
+        else {
+          try {
+            aspect.photo = photoValide(photo);
+          } catch (e) {
+            l.refuser(`${base}aspect.photo`, 'aspect', e instanceof Error && e.message ? `Valeur refusée : ${e.message}` : 'Valeur refusée.');
+          }
+        }
+      }
       if (materiaux !== undefined) {
         const m = genre === 'amas' ? materiauxValides(materiaux) : null;
         if (m) aspect.materiaux = m;

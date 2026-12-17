@@ -80,6 +80,20 @@ fn une_ceinture_pose_ses_pierres_le_long_d_une_bande_au_travers_de_l_image() {
 }
 
 #[test]
+fn un_champ_autour_d_une_planete_la_montre_en_grand_dans_le_coin() {
+    // The reference's `mere_visible`: a field round a planet shows it large in the bottom right corner, behind the stones; a
+    // field without one leaves that corner sky. Measured 84.1 against 5.4.
+    let mut avec = ceinture("clairseme");
+    avec["mere"] = json!({ "type": "tellurique", "aspect": {} });
+    let coin = |o: &[u8]| lum(moyenne(o, 0.78, 0.95, 0.8, 1.0));
+    let (c_avec, c_sans) = (coin(&photo(avec)), coin(&photo(ceinture("clairseme"))));
+    assert!(c_avec > c_sans + 25.0, "avec {c_avec}, sans {c_sans}");
+    let mut etoile = ceinture("clairseme");
+    etoile["mere"] = json!({ "type": "jaune" });
+    assert!(dessiner_formation_avec(&etoile.to_string(), 64, 48, VERSION_RENDU, None).is_err(), "une étoile n'est pas une mère");
+}
+
+#[test]
 fn les_pierres_d_une_ceinture_sont_de_ses_materiaux() {
     // Ice stones are pale, iron ones dark brown: the middle (the largest stone), under the same yellow light, is brighter and
     // less red with ice. Measured: light 105.0 against 42.2, b − r −9.3 against −29.2.
