@@ -6783,7 +6783,7 @@ Web, a screen at the table — **tablet first at the table** (PJ-2, decision of 
 
 - **Objects**: a *character* (an object of its own, **outside the knowledge base**, B-175: its **history of choices** and **state of play**, B-176; linked to one account or none, and to one sheet of the base or none, B-184); the *catalogue* (the system's book lists, the species among them, and the universe's own objects: read-only here, written by the import and E-20); the *tool's settings* (the universe's house rules, E-20); the *draft of a creation* (kept per account, never a character before « Créer »); the *journal* (the universe's history lines about a character or a draft, B-192).
 - **Relations**: a character belongs to one universe; it may be linked to a `personnage` sheet of the base, a link shown to its player and the GMs only, and nothing of the character is written on that sheet (B-184); its equipment points to catalogue entries by key; a level belongs to the history.
-- **Words** (the player's, not the code's): *Personnage*, *Niveau*, *Compétence*, *Talent*, *Pouvoir psy*, *Effort*, *Tension système*, *PV*, *Équipement* (« prêt / rangé / à bord »), *Fin de scène*, *Après une nuit*, *Montée de niveau*, *Espèce*, *Journal*, *Sans joueur*, *Modification libre*.
+- **Words** (the player's, not the code's): « Personnage », « Niveau », « Compétence », « Talent », « Pouvoir psy », « Effort », « Tension système », « PV », « Équipement » (« prêt / rangé / à bord »), « Fin de scène », « Après une nuit », « Montée de niveau », « Espèce », « Journal », « Sans joueur », « Modification libre ».
 
 ### E-45 — Character sheet (object frame)
 
