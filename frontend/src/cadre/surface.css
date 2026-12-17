@@ -17,10 +17,10 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
 /* The pill */
 .pastille-cadre { grid-column: 1; position: relative; z-index: 4; display: flex; align-items: center; gap: var(--e-1); min-width: 0; max-width: 100%; height: var(--h-pastille);
   padding: 0 var(--e-2); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-pastille); box-shadow: var(--ombre-flottant); box-sizing: border-box; }
-.pastille-cadre .menu-univers-racine { min-width: 0; flex: 0 10 auto; }
+.pastille-cadre .menu-univers-racine { min-width: 0; flex: 0 10 auto; display: flex; }
 .pastille-cadre .bouton-univers { max-width: 240px; min-width: 0; }
-.pastille-cadre .bouton-univers .pastille, .pastille-cadre .bouton-univers > svg { display: none; }
-.pastille-cadre .bouton-univers .nom { min-width: 0; }
+.pastille-cadre .bouton-univers .pastille { display: none; }
+.pastille-cadre .bouton-univers .nom { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pastille-cadre .sep { color: var(--texte-3); flex: none; }
 .pastille-cadre .nom-outil { display: inline-flex; align-items: center; gap: var(--e-1); min-width: auto; flex: none; color: var(--texte); text-decoration: none; font-size: var(--t-14); font-weight: 500; }
 .pastille-cadre .nom-outil svg { flex: none; }
@@ -69,7 +69,7 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
 
 /* Below 760 px: the seal, the tool and the search only; side panels are bottom sheets, the selection bar sits on the sheet, all above the foot */
 @media (max-width: 759px) {
-  .pastille-cadre .bouton-univers .nom, .pastille-cadre .sep, .pastille-cadre .titre-cadre { display: none; }
+  .pastille-cadre .bouton-univers .nom, .pastille-cadre .bouton-univers > svg, .pastille-cadre .sep, .pastille-cadre .titre-cadre { display: none; }
   .panneaux-surface { inset: auto 0 var(--h-pied) 0; display: flex; flex-direction: column; justify-content: flex-end; }
   .panneau-surface { position: static; transform: none; }
   .panneau-surface.droite, .panneau-surface.gauche { order: 1; width: auto; max-height: 46dvh; border-radius: var(--rayon-panneau) var(--rayon-panneau) 0 0; padding-bottom: calc(var(--e-3) + env(safe-area-inset-bottom, 0px)); }
