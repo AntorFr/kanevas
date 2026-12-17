@@ -148,8 +148,16 @@ describe('E-23 la queue et la trajectoire d’une comète', { skip: skipBrowser,
         }
         return out;
       }, { x: co.x + 8, y: co.y, n: Math.min(Math.round(q.longueur) + 40, Math.floor(await page.locator('canvas.cs-toile').evaluate((cv: HTMLCanvasElement) => cv.getBoundingClientRect().width - 2 - 0)) - Math.round(co.x + 8)) });
-      let saut = 0; for (let i = 1; i < colonnes.length; i++) saut = Math.max(saut, colonnes[i - 1] - colonnes[i]);
-      assert.ok(saut <= 8, `pas d’arête franche à droite de la tête (chute max ${saut} sur ${colonnes})`);
+      // An edge is light cut short: a fall to nothing in one column, or a step far steeper than the coma's own slope. The core's top
+      // view (carte-allure, 17/12) is textured: its coma falls by up to ~20 a column near the nucleus and a gas filament crossing a
+      // column moves its maximum by ~10, neither of which is an edge.
+      let saut = 0, coupe = -1;
+      for (let i = 1; i < colonnes.length; i++) {
+        saut = Math.max(saut, colonnes[i - 1] - colonnes[i]);
+        if (colonnes[i] <= 4 && colonnes[i - 1] > 12) coupe = i;
+      }
+      assert.ok(saut <= 32, `pas d’arête franche à droite de la tête (chute max ${saut} sur ${colonnes})`);
+      assert.equal(coupe, -1, `la lumière s’éteint par degrés, jamais d’un coup (colonne ${coupe} sur ${colonnes})`);
       await page.screenshot({ path: `${SHOTS}/queue-pixels.png` });
       await ctx.close();
     } finally {

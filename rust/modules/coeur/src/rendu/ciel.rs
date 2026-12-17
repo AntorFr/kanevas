@@ -93,6 +93,100 @@ pub fn comete(c: &Ctx) -> Vec<Px> {
     sortie
 }
 
+/// Where the head sits in the top view, as a share of its width, at mid-height (the map reads it: astres.py `TETE_COMETE`).
+pub const TETE_COMETE: f32 = 0.1;
+
+/// The comet seen from above, for the system map: the reference's top view (astres.py `vignette_comete` and
+/// `calques_comete`). The head at `TETE_COMETE` of the width and mid-height, the tails toward +x: a wide dust tail bending
+/// toward −y (the top) for a positive `courbure`, with soft striae; a thin straight gas tail of ridged filaments; the coma
+/// and a bright nucleus; a bloom round the head. No sky and no frame: its own light only, in the reference's space, as
+/// straight RGBA whose colour times alpha is the light to add (the map draws it with an additive blend). The map asks it
+/// with `vue: "dessus"`, a view of its own the editor does not offer.
+pub fn comete_dessus(c: &Ctx) -> Vec<u8> {
+    let n = c.cote;
+    let longueur = borne(c.f("longueur", 0.55), 0.05, 2.0);
+    let ouverture = borne(c.f("ouverture", 0.25), 0.01, 1.0);
+    let tete = borne(c.f("tete", 1.2), 0.1, 5.0);
+    let courbure = borne(c.f("courbure", 0.45), -1.0, 1.0);
+    let fp = borne(c.f("force_poussiere", 0.7), 0.0, 2.0);
+    let fg = borne(c.f("force_gaz", 0.8), 0.0, 2.0);
+    // The reference draws these two from its seed when the body does not set them; Kanevas has no key for them.
+    let mut tirage = Flux(hache(c.graine ^ 0xc0e7_e7e5));
+    let stries = tirage.entre(0.5, 1.5);
+    let finesse = tirage.entre(0.12, 0.3);
+    // The reference adds light in its own (sRGB) space: the colours are read back from the linear ones.
+    let srgb = |v: V3| [v[0].sqrt(), v[1].sqrt(), v[2].sqrt()];
+    let col_t = srgb(c.col("couleur", c.pal_i(0)));
+    let col_g = mul(srgb(c.col("gaz", c.pal_i(1))), fg);
+    let col_p = mul(srgb(c.col("poussiere", c.pal_i(2))), fp);
+    let g = Gradient::new(c.graine);
+    let mut img = vec![[0.0f32; 3]; n * n];
+    for y in 0..n {
+        let yy = ((y as f32 + 0.5) / n as f32 - 0.5) * 1.5;
+        for x in 0..n {
+            let xx = (x as f32 + 0.5) / n as f32 * 1.5 - 1.5 * TETE_COMETE;
+            let fondu = lisse(1.35, 1.15, xx) * lisse(0.75, 0.6, yy.abs());
+            if fondu <= 0.0 {
+                continue;
+            }
+            let ap = xx.max(0.0);
+            let debut = lisse(-0.02, 0.04, xx);
+            let mut v = [0.0f32; 3];
+            if debut > 0.0 {
+                // Dust: wide, curved, fading with the distance, soft striae across it.
+                let cb = yy + courbure * ap * ap;
+                let w = 0.014 * tete + ap * ouverture;
+                let mut pous = (-(cb / w) * (cb / w)).exp() * (-ap / longueur).exp() * debut;
+                if pous > 1e-5 {
+                    pous *= 0.7 + 0.3 * g.fbm([cb / w * 2.5, ap * 1.5, 0.0], 4, false) * stries;
+                    v = ajoute(v, mul(col_p, pous));
+                }
+                // Gas: thin, straight but for a slow wave, in ridged filaments.
+                let wi = 0.005 * tete + ap * ouverture * finesse;
+                if yy.abs() - 0.03 * ap < 5.0 * wi {
+                    let ci = yy + 0.03 * ap * g.fbm([ap * 2.0, 0.5, 0.0], 3, false);
+                    let mut ion = (-(ci / wi) * (ci / wi)).exp() * (-ap / (longueur * 1.8)).exp() * debut;
+                    if ion > 1e-5 {
+                        ion *= 0.35 + 0.9 * lisse(0.35, 0.95, g.fbm([ci / wi * 1.2, ap * 0.6, 2.0], 4, true));
+                        v = ajoute(v, mul(col_g, ion));
+                    }
+                }
+            }
+            // Coma and nucleus. The coma is pressed toward the star (behind the head here), as a real one is: it dies out before
+            // the left edge of the picture, where the reference cuts the coma of a big head into a straight edge of light.
+            let rr = (xx * xx + yy * yy).sqrt();
+            let xc = if xx < 0.0 { xx * 2.5 } else { xx };
+            let rc = (xc * xc + yy * yy).sqrt();
+            let chev = ((-rc / (0.022 * tete)).exp() * 0.9 + (-rc / (0.07 * tete)).exp() * 0.22) * (1.0 - lisse(-0.11, -0.148, xx));
+            let noyau = (-(rr / 0.0035) * (rr / 0.0035)).exp() * 2.5;
+            v = ajoute(ajoute(v, mul(col_t, chev)), [noyau; 3]);
+            img[y * n + x] = mul(v, fondu);
+        }
+    }
+    // Bloom: what is brighter than 0.75 spreads round itself (astres.py `bloom`).
+    let fort: Vec<V3> = img.iter().map(|p| mul(*p, lisse(0.75, 1.15, p[0].max(p[1]).max(p[2])))).collect();
+    let halo = flou_gaussien(&fort, n, n as f32 / 110.0);
+    let mut sortie = Vec::with_capacity(n * n * 4);
+    for (p, h) in img.iter().zip(&halo) {
+        // Soft shoulder above 0.82, then 8 bits; alpha is the brightest channel, the colour divided by it (astres.py `finir`).
+        let o = [0, 1, 2].map(|i| {
+            let v = p[i] + h[i] * 0.45;
+            let v = if v > 0.82 { 0.82 + (1.0 - (-(v - 0.82) * 4.0).exp()) * 0.18 } else { v };
+            (borne(v, 0.0, 1.0) * 255.0) as u8
+        });
+        let a = o[0].max(o[1]).max(o[2]);
+        if a == 0 {
+            sortie.extend_from_slice(&[0, 0, 0, 0]);
+            continue;
+        }
+        for v in o {
+            sortie.push((v as f32 * 255.0 / a as f32).min(255.0) as u8);
+        }
+        sortie.push(a);
+    }
+    sortie
+}
+
 /// A nebula: warped clouds of the palette, dust lanes, a few embedded stars, a soft round edge.
 pub fn nebuleuse(c: &Ctx) -> Vec<Px> {
     let n = c.cote;

@@ -129,8 +129,28 @@ export function obstaclesDeTrace(x: number, y: number, trace: CometeTracee): Ext
  *  on), over `UT`. The traced branch alone would follow the bare zoom, and shrink to a few pixels on a phone. `orbite` and
  *  `transition` in orbit units; without a transition the factor is 1. */
 export function echelleComete(orbite: number, transition: number, echelle: number): number {
+  return vignetteComete(orbite, transition, echelle).largeur / UT;
+}
+/** Where the head sits in a comet's top view: a share of its width, at mid-height (the core's `TETE_COMETE`, astres.py's). */
+export const TETE_COMETE = 0.1;
+/** The size of a comet's top view on screen, as the reference draws its picture (systeme.html `comete`): `hauteur` is
+ *  `UT · loupe`, never under 64 px; `largeur`, its length, is that × 1.35 near its star down to × 0.55 from about the transition
+ *  circle on (× 1 without a transition). `orbite` and `transition` in orbit units. */
+export function vignetteComete(orbite: number, transition: number, echelle: number): { hauteur: number; largeur: number } {
   const f = transition > 0 && Number.isFinite(orbite) ? Math.min(1.35, Math.max(0.55, 1.35 - (0.75 * orbite) / transition)) : 1;
-  return (Math.max(UT * loupe(zoomReference(echelle)), 64) * f) / UT;
+  const hauteur = Math.max(UT * loupe(zoomReference(echelle)), 64);
+  return { hauteur, largeur: hauteur * f };
+}
+/** The aspect the core draws a comet's top view from: its own, seen from above (`vue: "dessus"`, a view the editor does not offer). */
+export function aspectDessus(a: Pick<AstreSysteme, 'type' | 'taille' | 'aspect'>): string {
+  return JSON.stringify({ type: a.type, taille: a.taille, aspect: { ...(a.aspect ?? {}), vue: 'dessus' } });
+}
+/** The sprite key of a comet's top view: apart from any picture of the body itself. */
+export const cleDessus = (cle: string): string => `dessus|${cle}`;
+/** Whether the top view is drawn mirrored: the core bends its dust toward −y for a positive `courbure` (toward −n once turned
+ *  along the tails), and the map wants it on side `traine` of n, as the reference's `cote === sign(courbure)`. */
+export function retourneVignette(traine: 1 | -1, courbure: unknown): boolean {
+  return traine === Math.sign(typeof courbure === 'number' && Number.isFinite(courbure) ? courbure : 1);
 }
 /** The reference's selection ring and hit radius round a comet's head, in screen pixels. */
 export const ANNEAU_COMETE = 11;

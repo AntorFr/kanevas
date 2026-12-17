@@ -10,7 +10,7 @@ import { usePleinEcran } from '../../../ui/usePleinEcran';
 import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser';
 import { centreDe, centresDesRangs, reperesReference, coteDemande, libelleDistance, pointsDeSaut, disposer, formationAuPoint, orbitesAstres, placeApresPas, placeDepuisPoint, placeDepuisPointCompagne, autourDUneCompagne, orbiteDepuisRayon, PORTEE_COURONNE, RAYON_MIN_PX, rayonOrbite, sensDeTraine, trajectoireDeComete, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
 import { lireJetonsCiel } from './ciel-dessin';
-import { ajusteReference, ANNEAU_COMETE, DECALAGE_CENTRE_PX, ZOOM_CIBLE_REF, dessinerFondSysteme, dessinerNuageReference, dessinerRocs, dimensionsReference, echelleComete, haloEtoile, obstaclesDeTrace, traceComete, nuageDe, rochersDAmas, placerLunesReference, rochersDeCeinture, U_REF, zoomReference, ZOOM_NOMS_LUNES, ZOOM_ORBITES_LUNES, ZOOM_REF_MAX, ZOOM_REF_MIN, type Roc } from './ciel-systeme';
+import { ajusteReference, ANNEAU_COMETE, aspectDessus, cleDessus, DECALAGE_CENTRE_PX, retourneVignette, TETE_COMETE, vignetteComete, ZOOM_CIBLE_REF, dessinerFondSysteme, dessinerNuageReference, dessinerRocs, dimensionsReference, echelleComete, haloEtoile, obstaclesDeTrace, traceComete, nuageDe, rochersDAmas, placerLunesReference, rochersDeCeinture, U_REF, zoomReference, ZOOM_NOMS_LUNES, ZOOM_ORBITES_LUNES, ZOOM_REF_MAX, ZOOM_REF_MIN, type Roc } from './ciel-systeme';
 import { typeDeRoute, type FamilleRoute } from './type-route';
 import { COULEUR_ROUTE, hash32, rng } from './ciel-galaxie';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
@@ -314,6 +314,12 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     if (!dispo || taille.w === 0) return;
     const demander = () => {
       for (const c of dispo.corps) {
+        if (c.genre === 'comete') {
+          // A comet's top view, its own light, at the size the reference gives its picture (no light of a star on it).
+          const v = vignetteComete(c.astre.orbite ?? 0, transitionU, echelle);
+          sprites.current?.demander(cleDessus(c.cle), aspectDessus(c.astre), coteDemande(Math.max(v.hauteur, v.largeur), dpr));
+          continue;
+        }
         const e = lumieres.get(c.cle);
         sprites.current?.demander(cleSprite(c.cle, e), c.aspect, coteDemande(dimDe(c.cle).cote, dpr), e?.angle, e?.lumiere);
       }
@@ -406,7 +412,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     const geo = { x: c.x, y: c.y, orbite: c.astre.orbite ?? undefined, heure: c.astre.heure ?? undefined, aspect: c.astre.aspect };
     const traine = sensDeTraine(geo, etoile, transitionU, compagne, ux, uy);
     const [x, y] = ecran(c.x, c.y);
-    return { etoile, compagne, geo, ux, uy, trace: traceComete(x, y, ux, uy, traine, c.astre.aspect, echelleComete(c.astre.orbite ?? 0, transitionU, echelle)) };
+    return { etoile, compagne, geo, ux, uy, traine, trace: traceComete(x, y, ux, uy, traine, c.astre.aspect, echelleComete(c.astre.orbite ?? 0, transitionU, echelle)) };
   };
   const cometeChoisie = dispo?.corps.find((c) => c.genre === 'comete' && c.cle === selection) ?? null;
 
@@ -518,7 +524,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         trajets.push({ cle: c.cle, couleur: g.strokeStyle as string, epaisseur: g.lineWidth, tirets: !choisie });
       }
       t.setAttribute('data-trajet-comete', JSON.stringify(trajets));
-      const queues: { cle: string; angle: number; longueur: number; poussiere: [number, number]; gaz: [number, number]; tete: number }[] = [];
+      // `image`: drawn from the core's top view (false while it is traced).
+      const queues: { cle: string; angle: number; longueur: number; poussiere: [number, number]; gaz: [number, number]; tete: number; image: boolean }[] = [];
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
       // Every star's halo first, under the sprites, as the reference draws it (a vanished star has none).
       for (const c of dispo.corps) {
@@ -551,15 +558,36 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
           g.beginPath(); g.arc(x, y, dimDe(c.cle).rayon * 1.35 + 3, 0, 7); g.stroke();
         }
       }
-      // The comets after the bodies, as the reference draws them (systeme.html `comete`, its traced branch: the core's comet picture
-      // is a square illustration, not the reference's top view, so the map traces the comet from its own settings).
+      // The comets after the bodies, as the reference draws them (systeme.html `comete`): its top view, the core's picture of its own
+      // light, added to the sky, turned away from its star and mirrored so its dust trails on the side of the orbit already run; traced
+      // from its settings until that picture is there (the reference's last branch).
       for (const c of dispo.corps) {
         if (c.genre !== 'comete') continue;
         const [x, y] = ecran(c.x, c.y);
-        const { trace } = traceDe(c);
-        const L = trace.longueur * 1.3;
+        const { ux, uy, traine, trace } = traceDe(c);
+        const v = vignetteComete(c.astre.orbite ?? 0, transitionU, echelle);
+        const L = Math.max(trace.longueur * 1.3, v.largeur, v.hauteur);
         if (x + L < 0 || y + L < 0 || x - L > taille.w || y - L > taille.h) continue;
-        g.globalAlpha = enEnvoiRef.current.has(c.cle) ? OPACITE_ENVOI : 1;
+        const envoi = enEnvoiRef.current.has(c.cle) ? OPACITE_ENVOI : 1;
+        const couches = sprites.current?.couches(cleDessus(c.cle), coteDemande(Math.max(v.hauteur, v.largeur), dpr), maintenant) ?? [];
+        if (couches.length > 0) {
+          g.save();
+          g.translate(x, y); g.rotate(Math.atan2(uy, ux)); g.globalCompositeOperation = 'lighter';
+          if (retourneVignette(traine, c.astre.aspect?.courbure)) g.scale(1, -1);
+          for (const { image: im, alpha } of couches) {
+            g.globalAlpha = alpha * envoi;
+            g.drawImage(im, -v.largeur * TETE_COMETE, -v.hauteur / 2, v.largeur, v.hauteur);
+          }
+          g.restore();
+          if (c.cle === selection) {
+            g.strokeStyle = jeton.accent; g.lineWidth = 2;
+            g.beginPath(); g.arc(x, y, ANNEAU_COMETE, 0, 7); g.stroke();
+          }
+          const [gx, gy] = trace.gaz.bout;
+          queues.push({ cle: c.cle, angle: Math.atan2(gy - y, gx - x), longueur: Math.hypot(gx - x, gy - y), poussiere: trace.poussiere.bout, gaz: trace.gaz.bout, tete: trace.tete.rayon, image: true });
+          continue;
+        }
+        g.globalAlpha = envoi;
         for (const q of [trace.poussiere, trace.gaz]) {
           const f = g.createLinearGradient(x, y, q.bout[0], q.bout[1]);
           f.addColorStop(0, `rgba(${q.rgb},${q.alpha})`); f.addColorStop(1, `rgba(${q.rgb},0)`);
@@ -579,7 +607,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         }
         // For the browser tests: the tails' axis (the straight gas tail, star → comet), its length, both ends and the head's radius.
         const [gx, gy] = trace.gaz.bout;
-        queues.push({ cle: c.cle, angle: Math.atan2(gy - y, gx - x), longueur: Math.hypot(gx - x, gy - y), poussiere: trace.poussiere.bout, gaz: trace.gaz.bout, tete: R });
+        queues.push({ cle: c.cle, angle: Math.atan2(gy - y, gx - x), longueur: Math.hypot(gx - x, gy - y), poussiere: trace.poussiere.bout, gaz: trace.gaz.bout, tete: R, image: false });
       }
       t.setAttribute('data-queue-comete', JSON.stringify(queues));
       const zoneRing = selectionZone === null ? undefined : dispo.zones.find((z) => z.cle === selectionZone);

@@ -18,6 +18,7 @@ use wasm_bindgen::prelude::*;
 
 pub use catalogue::{catalogue_defaut, types};
 pub(crate) use catalogue::{famille, Famille};
+pub use ciel::TETE_COMETE;
 
 /// Version of the renderer: part of the cache hash (AD-142), so a better rendering moves no body.
 pub const VERSION_RENDU: u32 = 3;
@@ -211,6 +212,12 @@ pub fn dessiner_avec(
                 _ => return Err(ErreurRendu::Aspect("`bandes_couleurs` is not a list of 1 to 16 colours".into())),
             }
         }
+    }
+    // The comet's top view, for the system map: its own light, already in bytes (`ciel::comete_dessus`).
+    if matches!(catalogue::famille(type_corps), Some(catalogue::Famille::Comete))
+        && ctx.asp.get("vue").and_then(Value::as_str) == Some("dessus")
+    {
+        return Ok(ciel::comete_dessus(&ctx));
     }
     let pixels: Vec<Px> = match catalogue::famille(type_corps) {
         Some(catalogue::Famille::Etoile) => etoile::rendre(&ctx),

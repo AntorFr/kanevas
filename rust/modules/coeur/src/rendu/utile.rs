@@ -181,3 +181,201 @@ impl Flux {
         a + (b - a) * self.suivant()
     }
 }
+
+/// The twelve edges of the cube (Perlin's improved noise), four repeated to fill sixteen.
+const GRADIENTS: [V3; 16] = [
+    [1.0, 1.0, 0.0],
+    [-1.0, 1.0, 0.0],
+    [1.0, -1.0, 0.0],
+    [-1.0, -1.0, 0.0],
+    [1.0, 0.0, 1.0],
+    [-1.0, 0.0, 1.0],
+    [1.0, 0.0, -1.0],
+    [-1.0, 0.0, -1.0],
+    [0.0, 1.0, 1.0],
+    [0.0, -1.0, 1.0],
+    [0.0, 1.0, -1.0],
+    [0.0, -1.0, -1.0],
+    [1.0, 1.0, 0.0],
+    [-1.0, 1.0, 0.0],
+    [0.0, -1.0, 1.0],
+    [0.0, -1.0, -1.0],
+];
+
+/// Brings the gradient noise to the spread of the reference engine's (astres.py `Bruit.perlin`: standard deviation 0.30).
+const ECHELLE_GRADIENT: f32 = 1.125;
+
+/// Gradient (Perlin) noise in 3D, seeded: the soft, isotropic grain of the reference's photographic engine (astres.py
+/// `Bruit`), which value noise does not have. Centred on 0, it reads like the reference's: `perlin` has a standard
+/// deviation of about 0.3, `fbm` sums octaves the way the reference does (gain 0.5, lacunarity 2, each octave shifted).
+pub struct Gradient {
+    perm: [u8; 512],
+    decalage: V3,
+}
+
+impl Gradient {
+    pub fn new(graine: u32) -> Self {
+        let mut f = Flux(hache(graine ^ 0x5bd1_e995));
+        let mut p: [u8; 256] = core::array::from_fn(|i| i as u8);
+        for i in (1..256).rev() {
+            let j = ((f.suivant() * (i + 1) as f32) as usize).min(i);
+            p.swap(i, j);
+        }
+        let perm = core::array::from_fn(|i| p[i & 255]);
+        let decalage = [f.entre(-50.0, 50.0), f.entre(-50.0, 50.0), f.entre(-50.0, 50.0)];
+        Gradient { perm, decalage }
+    }
+
+    pub fn perlin(&self, p: V3) -> f32 {
+        let (x0, y0, z0) = (p[0].floor(), p[1].floor(), p[2].floor());
+        let (fx, fy, fz) = (p[0] - x0, p[1] - y0, p[2] - z0);
+        let (xi, yi, zi) = ((x0 as i32 & 255) as usize, (y0 as i32 & 255) as usize, (z0 as i32 & 255) as usize);
+        let s = |t: f32| t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+        let (u, v, w) = (s(fx), s(fy), s(fz));
+        let pm = &self.perm;
+        let a = pm[xi] as usize + yi;
+        let b = pm[xi + 1] as usize + yi;
+        let (aa, ab) = (pm[a] as usize + zi, pm[a + 1] as usize + zi);
+        let (ba, bb) = (pm[b] as usize + zi, pm[b + 1] as usize + zi);
+        let g = |h: u8, dx: f32, dy: f32, dz: f32| {
+            let v = GRADIENTS[(h & 15) as usize];
+            v[0] * dx + v[1] * dy + v[2] * dz
+        };
+        let n000 = g(pm[aa], fx, fy, fz);
+        let n100 = g(pm[ba], fx - 1.0, fy, fz);
+        let n010 = g(pm[ab], fx, fy - 1.0, fz);
+        let n110 = g(pm[bb], fx - 1.0, fy - 1.0, fz);
+        let n001 = g(pm[aa + 1], fx, fy, fz - 1.0);
+        let n101 = g(pm[ba + 1], fx - 1.0, fy, fz - 1.0);
+        let n011 = g(pm[ab + 1], fx, fy - 1.0, fz - 1.0);
+        let n111 = g(pm[bb + 1], fx - 1.0, fy - 1.0, fz - 1.0);
+        let x00 = lerp(n000, n100, u);
+        let x10 = lerp(n010, n110, u);
+        let x01 = lerp(n001, n101, u);
+        let x11 = lerp(n011, n111, u);
+        lerp(lerp(x00, x10, v), lerp(x01, x11, v), w) * ECHELLE_GRADIENT
+    }
+
+    /// Fractal sum of `oct` octaves, normalised by the sum of their weights; `crete` folds each octave into a ridge,
+    /// `(1 − |n|)²`, for thin bright filaments.
+    pub fn fbm(&self, p: V3, oct: u32, crete: bool) -> f32 {
+        let (mut tot, mut amp, mut f, mut norme) = (0.0f32, 1.0f32, 1.0f32, 0.0f32);
+        let d = self.decalage;
+        for o in 0..oct {
+            let k = o as f32;
+            let mut n = self.perlin([p[0] * f + 31.7 * k + d[0], p[1] * f + 17.1 * k + d[1], p[2] * f + 7.3 * k + d[2]]);
+            if crete {
+                n = (1.0 - n.abs()) * (1.0 - n.abs());
+            }
+            tot += amp * n;
+            norme += amp;
+            amp *= 0.5;
+            f *= 2.0;
+        }
+        tot / norme
+    }
+}
+
+/// Gaussian blur of an RGB image of side `n`, standard deviation `sigma` pixels, cut at four deviations; outside the
+/// image it mirrors (half-sample symmetric, as scipy's `gaussian_filter`). Only the rectangle where the image is not
+/// black, grown by the kernel, is computed: everything else stays black, which is what the blur gives there.
+pub fn flou_gaussien(img: &[V3], n: usize, sigma: f32) -> Vec<V3> {
+    let mut sortie = vec![[0.0f32; 3]; n * n];
+    if sigma <= 0.0 {
+        sortie.copy_from_slice(img);
+        return sortie;
+    }
+    let r = (4.0 * sigma + 0.5) as usize;
+    let noyau: Vec<f32> = {
+        let k: Vec<f32> = (0..=2 * r).map(|i| (-((i as f32 - r as f32).powi(2)) / (2.0 * sigma * sigma)).exp()).collect();
+        let s: f32 = k.iter().sum();
+        k.into_iter().map(|v| v / s).collect()
+    };
+    let (mut x0, mut x1, mut y0, mut y1) = (n, 0usize, n, 0usize);
+    for y in 0..n {
+        for x in 0..n {
+            let p = img[y * n + x];
+            if p[0] != 0.0 || p[1] != 0.0 || p[2] != 0.0 {
+                x0 = x0.min(x);
+                x1 = x1.max(x);
+                y0 = y0.min(y);
+                y1 = y1.max(y);
+            }
+        }
+    }
+    if x0 > x1 {
+        return sortie;
+    }
+    let miroir = |i: isize| -> usize {
+        let n = n as isize;
+        let mut i = i;
+        loop {
+            if i < 0 {
+                i = -i - 1;
+            } else if i >= n {
+                i = 2 * n - i - 1;
+            } else {
+                return i as usize;
+            }
+        }
+    };
+    let (gx0, gx1) = (x0.saturating_sub(r), (x1 + r).min(n - 1));
+    let (gy0, gy1) = (y0.saturating_sub(r), (y1 + r).min(n - 1));
+    // Rows that hold light, blurred along x over the grown columns; the mirror may bring back light from past the edge.
+    let mut ligne = vec![[0.0f32; 3]; n * n];
+    for y in y0..=y1 {
+        for x in gx0..=gx1 {
+            let mut acc = [0.0f32; 3];
+            for (k, w) in noyau.iter().enumerate() {
+                let p = img[y * n + miroir(x as isize + k as isize - r as isize)];
+                acc[0] += p[0] * w;
+                acc[1] += p[1] * w;
+                acc[2] += p[2] * w;
+            }
+            ligne[y * n + x] = acc;
+        }
+    }
+    for x in gx0..=gx1 {
+        for y in gy0..=gy1 {
+            let mut acc = [0.0f32; 3];
+            for (k, w) in noyau.iter().enumerate() {
+                let p = ligne[miroir(y as isize + k as isize - r as isize) * n + x];
+                acc[0] += p[0] * w;
+                acc[1] += p[1] * w;
+                acc[2] += p[2] * w;
+            }
+            sortie[y * n + x] = acc;
+        }
+    }
+    sortie
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The spread of the reference engine's noise (astres.py `Bruit`, measured on 400 000 points): perlin σ 0.30, its
+    /// 1st and 99th percentiles ±0.66; four ridged octaves average 0.60 (σ 0.15).
+    #[test]
+    fn le_bruit_a_gradient_a_l_etalement_de_celui_de_la_reference() {
+        let g = Gradient::new(849_287_860);
+        let mut f = Flux(7);
+        let (mut v, mut c) = (Vec::new(), Vec::new());
+        for _ in 0..200_000 {
+            let p = [f.entre(-20.0, 20.0), f.entre(-20.0, 20.0), f.entre(-20.0, 20.0)];
+            v.push(g.perlin(p));
+            c.push(g.fbm(p, 4, true));
+        }
+        let moy = |x: &[f32]| x.iter().sum::<f32>() / x.len() as f32;
+        let ecart = |x: &[f32]| {
+            let m = moy(x);
+            (x.iter().map(|a| (a - m) * (a - m)).sum::<f32>() / x.len() as f32).sqrt()
+        };
+        let (m, s) = (moy(&v), ecart(&v));
+        let (mc, sc) = (moy(&c), ecart(&c));
+        eprintln!("perlin moyenne {m:.3} écart {s:.3} ; crête moyenne {mc:.3} écart {sc:.3}");
+        assert!(m.abs() < 0.02, "moyenne {m}");
+        assert!((0.27..0.34).contains(&s), "écart {s}");
+        assert!((0.54..0.66).contains(&mc), "crête moyenne {mc}");
+    }
+}
