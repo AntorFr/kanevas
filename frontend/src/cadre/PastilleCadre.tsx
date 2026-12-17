@@ -22,14 +22,14 @@ export function PastilleCadre({ outil }: { outil: string | undefined }) {
   const titreRef = useRef<HTMLSpanElement>(null);
   const [coupe, setCoupe] = useState(false);
   const [cache, setCache] = useState(false);
-  // The title gives way first: hidden as soon as the budget squeezes its box under its natural width (220 px at most) (docs/ecrans.md, « The width budget »); its tooltip exists only when it is cut.
+  // The title gives way first: hidden as soon as the budget cuts its box by more than a fifth of its natural width (220 px at most); a slight cut only shortens it with « … » (docs/ecrans.md, « The width budget »); its tooltip exists only when it is cut.
   // It is not focusable: it says nothing its tooltip does not.
   useEffect(() => {
     const el = titreRef.current;
     if (!el) return;
     const mesurer = () => {
       setCoupe(el.scrollWidth > el.clientWidth);
-      setCache(el.clientWidth < Math.min(el.scrollWidth, 220) - 1);
+      setCache(el.clientWidth < Math.min(el.scrollWidth, 220) * 0.82);
     };
     mesurer();
     if (typeof ResizeObserver === 'undefined') return;
