@@ -166,12 +166,13 @@ pub fn dessiner_avec(
     Ok(vers_octets(&ctx, &pixels))
 }
 
-/// The photograph of a planet or a moon, as the reference's photographic engine takes it (`scene::photo`): `largeur × hauteur`
-/// opaque RGBA bytes, its starry sky, the body at the reference's size and place, and, for a moon, `mere` (`{"type",
-/// "aspect"?}` of the planet it turns round) large in the corner behind it. `entree` is `{"type", "aspect"?, "mere"?}`;
-/// both are lit by the reference's light of its photographs, from the top left and toward the viewer, which `angle` turns
-/// about the view; `lumiere` colours it as it colours `dessiner_avec`. Refuses another family than a planet, for the body or its
-/// mother, and a side out of [16, 2048]; the height may not exceed the width.
+/// The photograph of a body, as the reference's photographic engine takes it: `largeur × hauteur` opaque RGBA bytes, its starry
+/// sky and the body at the reference's size and place. A planet or a moon (`scene::photo`) has, for a moon, `mere` (`{"type",
+/// "aspect"?}` of the planet it turns round) large in the corner behind it; both are lit by the reference's light of its
+/// photographs, from the top left and toward the viewer, which `angle` turns about the view. A star (`etoile::photo`) is its
+/// own light; a comet (`ciel::comete_photo`) has its star's glow beyond the top. `entree` is `{"type", "aspect"?, "mere"?}`;
+/// `lumiere` colours the light as it colours `dessiner_avec`. Refuses a formation, a mother to anything but a planet or a moon,
+/// a mother that is not a planet, and a side out of [16, 2048]; the height may not exceed the width.
 pub fn dessiner_scene_avec(
     entree_json: &str,
     largeur: u32,
@@ -201,17 +202,30 @@ pub fn dessiner_scene_avec(
         return Err(ErreurRendu::Aspect("a scene is at least as wide as high".into()));
     }
     let entree: Value = serde_json::from_str(entree_json).map_err(|_| ErreurRendu::Aspect("not JSON".into()))?;
-    let planete = |v: &Value| -> Result<(Ctx, catalogue::Kind), ErreurRendu> {
+    let planete = |v: &Value, quoi: &str| -> Result<(Ctx, catalogue::Kind), ErreurRendu> {
         let (ctx, t) = contexte(v, hauteur, angle, lumiere_octets)?;
         match catalogue::famille(&t) {
             Some(catalogue::Famille::Planete(k)) => Ok((ctx, k)),
-            _ => Err(ErreurRendu::Aspect(format!("a scene is taken of a planet or a moon, not of a `{t}`"))),
+            _ => Err(ErreurRendu::Aspect(format!("{quoi}, not of a `{t}`"))),
         }
     };
-    let (ctx, kind) = planete(&entree)?;
+    let a_mere = !matches!(entree.get("mere"), None | Some(Value::Null));
+    let (ctx, t) = contexte(&entree, hauteur, angle, lumiere_octets)?;
+    match catalogue::famille(&t) {
+        Some(catalogue::Famille::Etoile) if !a_mere => return Ok(etoile::photo(&ctx, &t, largeur as usize, hauteur as usize)),
+        Some(catalogue::Famille::Comete) if !a_mere => {
+            let lumiere = corps::lumiere_de(&ctx).couleur;
+            return Ok(ciel::comete_photo(&ctx, lumiere, largeur as usize, hauteur as usize));
+        }
+        Some(catalogue::Famille::Etoile | catalogue::Famille::Comete) => {
+            return Err(ErreurRendu::Aspect("only a planet or a moon is photographed with a `mere`".into()))
+        }
+        _ => {}
+    }
+    let (ctx, kind) = planete(&entree, "a scene is taken of a star, a planet, a moon or a comet")?;
     let mere = match entree.get("mere") {
         None | Some(Value::Null) => None,
-        Some(m) => Some(planete(m)?),
+        Some(m) => Some(planete(m, "the mother of a moon in a scene is a planet")?),
     };
     let corps = scene::Sujet { kind, ctx: &ctx };
     let mere = mere.as_ref().map(|(c, k)| scene::Sujet { kind: *k, ctx: c });

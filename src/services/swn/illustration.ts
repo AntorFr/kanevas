@@ -127,10 +127,10 @@ export function etagCorrespond(siAucune: string | undefined, etag: string): bool
 }
 
 /**
- * The picture of the body `cle` of the system at `(q, r)`, `cote` pixels wide. A planet or a moon of a planet's kind is its
- * photograph, as the reference takes it (carte-allure): its starry sky, and a moon's planet large in the corner behind it,
- * `tailleScene(cote)` (4 wide for 3 high, `cote` high, its width at most the core's 2048); any other body is its own picture on
- * transparency, `cote` square. The guards are those of `lireInterieur`
+ * The picture of the body `cle` of the system at `(q, r)`, `cote` pixels wide. A star, a comet, a planet or a moon of a planet's
+ * kind is its photograph, as the reference takes it (carte-allure): its starry sky, a comet's star glowing beyond the top, and
+ * a moon's planet large in the corner behind it, `tailleScene(cote)` (4 wide for 3 high, `cote` high, its width at most the
+ * core's 2048); any other body (a formation's kind on a planet) is its own picture on transparency, `cote` square. The guards are those of `lireInterieur`
  * (unknown hexagon, hidden system, unknown `cle`: the same `introuvable`); a `cote` that is not an integer in [64, 2048] is
  * `invalide` (`champ: 'cote'`). A render that fails is `indisponible`, with no cause and no half file.
  */
@@ -156,9 +156,10 @@ export async function illustrationAstre(
   }
   const version = deps.versionRendu ?? coeur?.version_rendu();
   if (version === undefined) throw indisponible();
-  const photo = astre.genre !== 'etoile' && astre.genre !== 'comete' && PLANETES.has(astre.type);
+  // A star's type is one of the core's stars and a comet's its comet (`types_astre`): both are photographed too.
+  const photo = astre.genre === 'etoile' || astre.genre === 'comete' || PLANETES.has(astre.type);
   const parent = astre.genre === 'lune' && astre.parent_cle !== null ? interieur.astres.find((a) => a.cle === astre.parent_cle) : undefined;
-  const mere = photo && parent && PLANETES.has(parent.type) ? { type: parent.type, aspect: parent.aspect } : undefined;
+  const mere = PLANETES.has(astre.type) && parent && PLANETES.has(parent.type) ? { type: parent.type, aspect: parent.aspect } : undefined;
   const aspect = { type: astre.type, taille: astre.taille, aspect: astre.aspect, ...(mere ? { mere } : {}) };
   const scene = photo ? tailleScene(cote) : undefined;
   const hash = createHash('sha256')

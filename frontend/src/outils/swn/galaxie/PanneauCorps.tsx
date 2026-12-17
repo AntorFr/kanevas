@@ -52,11 +52,12 @@ export const COTE_APERCU = 256;
 /** The kinds a photograph is taken of: the core's planets (a moon takes the same kinds). */
 const PLANETES = new Set(['tellurique', 'verrouillee', 'glace', 'rocheux', 'lave', 'gazeuse']);
 
-/** The input of a body's photograph, as the illustration route builds it (carte-allure): a planet or a moon of a planet's kind,
- *  with the planet it turns round as `mere`. Null for any other body: its picture stays its own drawing on transparency. */
+/** The input of a body's photograph, as the illustration route builds it (carte-allure): a star, a comet, a planet or a moon of a
+ *  planet's kind, a moon with the planet it turns round as `mere`. Null for any other body: its picture stays its own drawing on
+ *  transparency. */
 export function entreeScene(astre: AstreSysteme, interieur: InterieurSysteme | undefined): string | null {
-  if (astre.genre === 'etoile' || astre.genre === 'comete' || !PLANETES.has(astre.type)) return null;
-  const parent = astre.genre === 'lune' && astre.parent_cle !== null ? interieur?.astres.find((a) => a.cle === astre.parent_cle) : undefined;
+  if (astre.genre !== 'etoile' && astre.genre !== 'comete' && !PLANETES.has(astre.type)) return null;
+  const parent = PLANETES.has(astre.type) && astre.genre === 'lune' && astre.parent_cle !== null ? interieur?.astres.find((a) => a.cle === astre.parent_cle) : undefined;
   const mere = parent && PLANETES.has(parent.type) ? { type: parent.type, aspect: parent.aspect ?? {} } : undefined;
   return JSON.stringify({ type: astre.type, taille: astre.taille, aspect: astre.aspect ?? {}, ...(mere ? { mere } : {}) });
 }

@@ -110,10 +110,9 @@ fn un_rocher_seul_a_sa_photo_d_asteroide() {
 fn ce_qui_est_refuse() {
     let ok = |e: Value, l: u32, h: u32| dessiner_scene_avec(&e.to_string(), l, h, VERSION_RENDU, None, None);
     assert!(ok(planete(), 512, 512).is_ok());
-    // a star, a comet: they have pictures of their own, not this photograph
-    assert!(ok(json!({ "type": "jaune" }), L, H).is_err());
-    assert!(ok(json!({ "type": "comete" }), L, H).is_err());
+    // a star's or a comet's photograph is its own (`photo_etoile_comete.rs`); neither is a moon's mother
     assert!(ok(json!({ "type": "rocheux", "mere": { "type": "jaune" } }), L, H).is_err());
+    assert!(ok(json!({ "type": "rocheux", "mere": { "type": "comete" } }), L, H).is_err());
     // higher than wide, sides out of [16, 2048], another version
     assert!(ok(planete(), 384, 512).is_err());
     assert!(ok(planete(), 2731, 2048).is_err());
