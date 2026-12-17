@@ -3,14 +3,15 @@ import { calculer, NATURES, type Catalogue, type Entree, type Histoire, type Jeu
 import { resoudreElements } from '../catalogues.js';
 import { declarationPersonnages } from './catalogue-personnages.js';
 import { cleFicheValide, CLE_FICHE_MAX, slug, suffixer } from '../cles-forme.js';
-import { roleDe } from '../droits.js';
+import { roleDe, vueMJ } from '../droits.js';
 import { ErreurService, introuvable, refuse } from '../erreurs.js';
 import { ecrire } from '../historique.js';
 import { lireLigneOutil } from '../outils.js';
 import type { Acteur, Role } from '../types.js';
 
 // The characters of the tool `swn/personnages` (kanevas-personnages-socle, AD-personnages-4, 5, socle-2 to 5).
-// Only this file reads or writes `swn_personnages*` (AD-2, a source-scan test), and it holds the one guard `peut` (AD-personnages-5):
+// Only this file reads or writes `swn_personnages*` (AD-2, a source-scan test) — except `swn_personnages_retraits`, which
+// `catalogue-personnages.ts` reads and writes (withdrawals of the catalogue) — and it holds the one guard `peut` (AD-personnages-5):
 // no other file tests a role against a character. The module (`outils/swn/personnages/`) computes; the catalogue is resolved here,
 // through `services/catalogues.ts`, for the two levels.
 
@@ -120,10 +121,10 @@ export function versionsDe(db: Db, universId: number): { catalogue: string; regl
 }
 
 /** The eight natures at the two levels, one object for the calculation and for `GET …/catalogue` (no guard: the callers hold theirs). */
-function catalogueResolu(db: Db, universId: number): Catalogue {
+function catalogueResolu(db: Db, universId: number, inclureMasques = true): Catalogue {
   const natures: Catalogue['natures'] = {};
   for (const nature of NATURES) {
-    natures[nature] = resoudreElements(db, universId, OUTIL_PERSONNAGES, nature, { declaree: declarationPersonnages }).map((r): Entree => {
+    natures[nature] = resoudreElements(db, universId, OUTIL_PERSONNAGES, nature, { declaree: declarationPersonnages, inclureMasques }).map((r): Entree => {
       const d = r.donnees as Record<string, unknown>;
       return {
         cle: r.cle, nom: r.nom,
@@ -138,8 +139,10 @@ function catalogueResolu(db: Db, universId: number): Catalogue {
 
 /** The resolved catalogue of the universe's system for a member, `{version, natures}` (the `version` is `version_catalogue`). */
 export function catalogueDe(db: Db, acteur: Acteur, universId: number): Catalogue {
-  if (roleDe(db, universId, acteur.compteId) === null) throw introuvable();
-  return catalogueResolu(db, universId);
+  const role = roleDe(db, universId, acteur.compteId);
+  if (role === null) throw introuvable();
+  // Hidden elements stay in a character's calculation (V-3) but never leave in this answer, except for a GM outside player mode.
+  return catalogueResolu(db, universId, vueMJ(role, acteur));
 }
 
 function reglagesDe(db: Db, universId: number): Reglages {
