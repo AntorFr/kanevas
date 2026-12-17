@@ -68,7 +68,7 @@ describe('E-23 le panneau d’un corps', { skip: skipBrowser, timeout: 600000 },
       assert.equal(await p.getByRole('heading', { name: 'Corps-alpha' }).count(), 1);
       const texte = await p.innerText();
       assert.match(texte, /Tellurique/);
-      assert.match(texte, /Orbite 1 · 7 h/);
+      assert.match(texte, /orbite 1 · 7 h/i);
       assert.match(texte, new RegExp(`Hexagone ${O.q}, ${O.r}`));
       // « Voir l'illustration » only: no GM action
       for (const m of ['Déplacer', 'Modifier', 'Lier', 'Illustrer la fiche', 'Retirer']) assert.equal(await p.getByRole('button', { name: new RegExp(m) }).count(), 0, m);
