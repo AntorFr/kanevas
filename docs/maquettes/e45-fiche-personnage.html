@@ -140,7 +140,7 @@ button.pion:hover{box-shadow:0 0 0 3px var(--cf)}
 .bandeau li span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--pj-montee-texte);color:var(--pj-bloc);font-size:11px;font-weight:800}
 .bandeau li.fait span{background:var(--pj-ok)}
 .points{display:flex;gap:8px;flex-wrap:wrap}
-.cpt{display:flex;align-items:center;gap:8px;background:var(--pj-bloc);border:2px solid var(--pj-montee);border-radius:10px;padding:4px 10px 4px 8px}
+.cpt{flex:none;display:flex;align-items:center;gap:8px;background:var(--pj-bloc);border:2px solid var(--pj-montee);border-radius:10px;padding:4px 10px 4px 8px}
 .cpt>b{font-size:24px;font-weight:800;color:var(--pj-montee-texte);line-height:1;min-width:18px;text-align:center}.cpt span{display:flex;flex-direction:column;line-height:1.15;font-size:12.5px}.cpt small{font-size:11px;color:var(--pj-encre-3)}
 .cpt.vide{opacity:.5}
 
@@ -192,7 +192,8 @@ button.pion:hover{box-shadow:0 0 0 3px var(--cf)}
 /* Largeurs : tablette d'abord (B-189) */
 @container fr (max-width:1150px){.grille{grid-template-columns:minmax(250px,300px) minmax(0,1fr)}.grille>.colonne:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:start}}
 @container fr (max-width:900px){.page{padding:var(--e-3) var(--e-3) var(--e-7)}.entete{grid-template-columns:auto minmax(0,1fr)}.e-droite{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;min-width:0;flex-wrap:wrap}.bandeau{grid-template-columns:1fr auto}.bandeau .points{grid-column:1/-1;order:3}.grille-2{grid-template-columns:1fr}}
-@container fr (max-width:640px){.grille,.grille>.colonne:last-child{grid-template-columns:1fr}.portrait{width:56px;height:56px}.e-nom{font-size:24px}.xp{width:100%}.e-droite{flex-direction:column;align-items:stretch}.e-actions{justify-content:flex-start}.jets{left:0;right:0;bottom:0;width:auto;border-radius:12px 12px 0 0;max-height:55%}.bar .cherche .lbl,.bar .ariane .loin,.bar .cherche{display:none}.jl{grid-template-columns:1fr}.ligne .raison{max-width:50%}}
+@container fr (max-width:900px){.onglet{padding:0 11px;font-size:11px}}
+@container fr (max-width:640px){.bandeau{grid-template-columns:1fr}.bandeau>div:last-child{flex-direction:row!important;flex-wrap:wrap;align-items:center!important}.onglets{flex-wrap:wrap;overflow:visible;row-gap:4px}.onglet{border-radius:8px 8px 0 0}.grille,.grille>.colonne:last-child{grid-template-columns:1fr}.portrait{width:56px;height:56px}.e-nom{font-size:24px}.xp{width:100%}.e-droite{flex-direction:column;align-items:stretch}.e-actions{justify-content:flex-start}.jets{left:0;right:0;bottom:0;width:auto;border-radius:12px 12px 0 0;max-height:55%}.bar .cherche .lbl,.bar .ariane .loin,.bar .cherche{display:none}.jl{grid-template-columns:1fr}.ligne .raison{max-width:50%}}
 </style></head><body><script src="nav-icones.js"></script>
 <div class="leg"><h2>E-45 Fiche de personnage — maquette de référence qui tourne<span class="id">E-45 · P-50, P-51, P-53, P-54, P-55, P-57 · choix 2 à 17</span></h2><p>Allure reprise du prototype d’Éneria (décision de Monsieur du 2026-12-17) : fond papier, en-têtes de bloc à la couleur de leur famille, chiffres encadrés, compétences en pastilles, dans le cadre objet de Kanevas. Elle tourne : onglets, jets en touchant un nom ou une case, PV, Effort et charges en jetons, « Passer au niveau 4 » ouvre le bandeau de montée, menu du MJ, liste des personnages par le fil d’Ariane. Les commandes au-dessus du cadre ne sont pas du produit.</p></div>
 <div class="cmd" aria-label="Commandes de la maquette (hors produit)">
@@ -237,7 +238,7 @@ function entete(){
   if(creation) return `<section class="entete"><span class="portrait">?</span><div><h1 class="e-nom">${esc(S.crea.nom||'Nouveau personnage')}</h1><div class="e-sous">${S.crea.classe?'<b>'+S.crea.classe+'</b> · ':''}${S.crea.histo||'Historique à choisir'} · Humain · niveau 1</div></div>
   <div class="e-droite"><div class="e-actions"><button class="b" onclick="if(confirm('Abandonner le brouillon ? Les choix faits sont perdus.')){S.vue='liste';rendre()}">Abandonner le brouillon</button><button class="b pri" ${etapesFaites()<5?'disabled title="Il reste des étapes sans ✓"':''} onclick="S.vue='fiche';S.onglet='fiche';rendre()">Créer</button></div><span class="raison" style="font-style:normal">Brouillon enregistré · chaque choix va au journal</span></div></section>`;
   return `<section class="entete"><span class="portrait">MV</span><div><h1 class="e-nom">Marta Venn</h1><div class="e-sous"><b>Aventurière niveau 3</b> · Experte / Psychique partielle · Pilote de ligne · Humaine</div>
-  <div class="e-liens"><button class="lienbase"><svg class="ic s14"><use href="#i-file-text"/></svg>Fiche : Marta Venn</button>${mj?'<span class="badge">jouée par Léa</span>':''}</div></div>
+  <div class="e-liens"><button class="lienbase"><svg class="ic s14"><use href="#i-file-text"/></svg>Fiche : Marta Venn</button></div></div>
   <div class="e-droite"><div class="xp"><div class="mini">Expérience</div><div class="gros">12 <small>/ 12 XP · niveau 4 atteint</small></div><div class="barre-xp"><i style="width:100%"></i></div></div>
   <div class="credits">Crédits <b>1 240</b></div>
   <div class="e-actions">${S.montee?'':`<button class="b pri" onclick="S.montee=true;rendre()">Passer au niveau 4</button>`}<button class="b"><svg class="ic s14"><use href="#i-scroll-text"/></svg>Imprimer…</button>${mj?`<button class="b mjb" onclick="S.menu=S.menu==='mj'?null:'mj';rendre()"><svg class="ic s14"><use href="#i-shield"/></svg>Menu du MJ</button>`:''}<button class="b ico" aria-label="Plus d’actions" onclick="S.menu=S.menu==='plus'?null:'plus';rendre()"><svg class="ic s14"><use href="#i-ellipsis"/></svg></button></div>
@@ -250,7 +251,7 @@ function bandeau(){
   const pv=true, tal=!!S.achats.talent, pts=S.libres===0&&S.expert===0;
   return `<section class="bandeau" aria-label="Passage au niveau 4"><div><h2>Passage au niveau 4</h2><ol><li class="${pv?'fait':''}"><span>${pv?'✓':'1'}</span>Points de vie</li><li class="${tal?'fait':''}"><span>${tal?'✓':'2'}</span>Un talent <button class="lienbase" style="min-height:24px" onclick="S.onglet='talents';rendre()">choisir</button></li><li class="${pts?'fait':''}"><span>${pts?'✓':'3'}</span>Les points de compétence</li></ol></div>
   <div class="points"><div class="cpt ${S.libres?'':'vide'}"><b>${S.libres}</b><span><b>libres</b><small>toute compétence</small></span></div><div class="cpt ${S.expert?'':'vide'}"><b>${S.expert}</b><span><b>Expert</b><small>compétence non psy</small></span></div></div>
-  <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button class="b pri" ${pv&&tal&&pts?'':'disabled title="Il reste des étapes"'} onclick="S.montee=false;rendre()">C’est fini</button><button class="b s" onclick="if(confirm('Annuler le passage au niveau 4 ? Ses PV et ses achats sont effacés.')){S.montee=false;S.achats={};S.libres=2;S.expert=1;rendre()}">Annuler le passage au niveau 4</button></div></section>`;
+  <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end" class="b-actions"><button class="b pri" ${pv&&tal&&pts?'':'disabled title="Il reste des étapes"'} onclick="S.montee=false;rendre()">C’est fini</button><button class="b s" onclick="if(confirm('Annuler le passage au niveau 4 ? Ses PV et ses achats sont effacés.')){S.montee=false;S.achats={};S.libres=2;S.expert=1;rendre()}">Annuler le passage au niveau 4</button></div></section>`;
 }
 function onglets(){
   const o=S.vue==='creation'?[['creation','Création'],['fiche','Fiche'],['talents','Talents et classe'],['equip','Équipement'],['journal','Journal']]:[['fiche','Fiche'],['talents','Talents et classe'],['psy','Pouvoirs psy'],['equip','Équipement'],['creation','Création'],['journal','Journal']];
@@ -283,7 +284,7 @@ function competences(){
     const pl = Math.max(0,val+1);
     return `<div class="ligne ${abs?'absente':''} ${ach?'achete':''}"><span class="nom"><button class="nomjet" onclick="lancer('${n}','2d6',${val<0?-1:val},null,'2d6 + ${n} ${val<0?'−1 (pas apprise)':sg(val)} + attribut au choix')">${n}</button><button class="q ${S.aide===n?'ouvert':''}" aria-label="Ce que fait ${n}" onclick="S.aide=S.aide==='${n}'?null:'${n}';rendre()">?</button></span>${fin}<span class="ronds" aria-label="niveau ${val<0?'non appris':val}">${[0,1,2,3,4].map(i=>`<i class="${i<pl?(ach&&i===pl-1?'neuf':'plein'):''}"></i>`).join('')}</span><span class="mod">${val<0?'−1':sg(val)}</span></div>${S.aide===n?`<div class="detail">Résumé de la compétence, tiré du catalogue du système (jamais un texte du livre livré par Kanevas).</div>`:''}`;
   }).join('');
-  return `<div class="bloc fam-comp"><h2>Compétences <small>2d6 + compétence + attribut · touchez un nom : jet</small></h2><div class="corps-b">${lignes}</div></div>`;
+  return `<div class="bloc fam-comp"><h2>Compétences <small>touchez un nom : jet</small></h2><div class="corps-b">${lignes}</div></div>`;
 }
 function combat(){
   return `<div class="bloc fam-combat"><h2>Combat</h2><div class="corps-b"><div class="valeurs">${[['+2','Bonus d’attaque',''],['14','CA','combinaison tactique'],['+1','Initiative','1d8 + 1'],['10 m','Déplacement','par round']].map(([v,n,s])=>`<div class="valeur"><span class="case">${v}</span><b>${n}</b><span>${s}</span></div>`).join('')}</div></div></div>
@@ -296,10 +297,9 @@ function combat(){
   <div class="bloc fam-objet"><h2>Charges</h2><div class="corps-b"><div class="charge"><span class="nom">Pack médical</span>${S.charges.map((c,i)=>`<button class="pion ${c?'plein':''}" aria-label="charge ${i+1}" onclick="S.charges[${i}]=1-S.charges[${i}];rendre()"></button>`).join('')}<span class="raison" style="font-style:normal">${S.charges.filter(Boolean).length} / 3</span><button class="b s" onclick="const i=S.charges.lastIndexOf(1);if(i>=0)S.charges[i]=0;rendre()">utiliser</button><button class="b s" onclick="S.charges=[1,1,1];rendre()">recharger</button></div></div></div>`;
 }
 function ongletFiche(){
-  return `<div class="grille"><div class="colonne">${attributs()}</div><div class="colonne">${sante()}${competences()}</div><div class="colonne">${combat()}</div></div>
-  <div class="verif"><span class="ok">✓ Conforme aux règles.</span> Chaque choix a été revérifié depuis la création.</div>`;
+  return `<div class="grille"><div class="colonne">${attributs()}</div><div class="colonne">${sante()}${competences()}</div><div class="colonne">${combat()}</div></div>`;
 }
-const TALENTS=[['Pilote d’exception','Relance un jet de Pilotage raté une fois par scène.',true,''],['Tireur','Un bonus aux attaques à distance et une arme de départ.',false,''],['Spécialiste','Choisir une compétence : ses jets lancent 3d6 et gardent les deux meilleurs.',false,''],['Psychique entraîné','Ouvre une discipline de plus.',false,'demande la classe Psychique ou Aventurier psychique'],['Tueur','Les dégâts d’une arme montent d’un cran.',false,'déjà au plus haut pour ce niveau']];
+const TALENTS=[['Pilote d’exception','Relance un jet de Pilotage raté une fois par scène.',true,''],['Tireur','Un bonus aux attaques à distance et une arme de départ.',false,''],['Spécialiste','Choisir une compétence : ses jets lancent 3d6 et gardent les deux meilleurs.',false,''],['Psychique entraîné','Ouvre une discipline de plus.',false,'demande la classe Psychique ou Aventurier psychique']];
 function ongletTalents(){
   return `<div class="grille-2"><div class="bloc fam-ident"><h2>Talents ${S.montee?'<small>niveau 4 : un talent à prendre</small>':''}</h2><div class="corps-b"><p style="margin:0 0 8px"><span class="seg2 fam-ident"><button class="on">Tous</button><button>Monter un talent</button><button>Combat</button><button>Hors combat</button></span></p><div class="cartes">${TALENTS.map(([n,r,pris,raison])=>{const choisi=pris||S.achats.talent===n;
   return `<div class="carte ${choisi?'choisie':''} ${raison?'grise':''}"><div class="ctete"><b>${n}</b><button class="q">?</button></div><p>${r}</p>${choisi?`<span style="color:var(--pj-ok);font-weight:700;font-size:13px">✓ ${pris?'pris au niveau 1':'pris au niveau 4'}</span>`:raison?`<span class="raison">${raison}</span>`:S.montee&&!S.achats.talent?`<button class="b achat s" style="align-self:flex-start" onclick="S.achats.talent='${n}';rendre()">Prendre</button>`:''}</div>`;}).join('')}</div></div></div>
@@ -375,11 +375,11 @@ function rendre(){
 if(location.hash==='#montee'){S.montee=true;}
 if(location.hash==='#jets'){S.jets=[];}
 const h=new URLSearchParams(location.search);
-if(h.get('theme')) {document.documentElement.dataset.theme=h.get('theme');}
-if(h.get('qui')) S.qui=h.get('qui');
+if(h.get('theme')) {document.documentElement.dataset.theme=h.get('theme');document.querySelectorAll('#c-theme span').forEach(x=>x.classList.toggle('on',x.dataset.v===h.get('theme')));}
+if(h.get('qui')){S.qui=h.get('qui');document.querySelectorAll('#c-qui span').forEach(x=>x.classList.toggle('on',x.dataset.v===S.qui));}
 if(h.get('onglet')) S.onglet=h.get('onglet');
 if(h.get('vue')) S.vue=h.get('vue');
-if(h.get('montee')) S.montee=true;
+if(h.get('montee')){S.montee=true;S.achats.cPilotage=1;S.libres=1;S.expert=0;}
 if(h.get('etat')) S.etat=h.get('etat');
 if(h.get('menu')) S.menu=h.get('menu');
 if(h.get('etape')) {S.crea.etape=+h.get('etape'); S.crea.attrs={FOR:10,DEX:14,CON:12,INT:11,SAG:9,CHA:7}; if(+h.get('etape')>1){S.crea.histo='Pilote de ligne';}}
