@@ -1,6 +1,6 @@
 // ecrans: cartes
-// Browser test of kanevas-carte-rendu-echelle-carte (E-23, P-27, AD-echelle-1): bodies keep their size at every zoom, each body has its own
-// orbit ring, a moon's is around its planet. The effect (geometry) is proved by `carte-echelle.test.ts`; here only what is seen.
+// Browser test of kanevas-carte-rendu-echelle-carte (E-23, P-27, AD-echelle-1; amended by carte-allure: bodies grow slower than the map, a
+// moon's orbit from the reference's zoom): each body has its own orbit ring, a moon's is around its planet. The effect (geometry) is proved by `carte-echelle.test.ts`; here only what is seen.
 // Neutral fixture (AD-131). Screenshots go to /tmp/cap-carte-echelle (never into the workspace).
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync } from 'node:fs';
@@ -56,24 +56,33 @@ describe('E-23 les astres à l’échelle de leurs orbites', { skip: skipBrowser
   }, { timeout: 180000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
-  it('un astre garde sa taille entre deux zooms, la position seule suit', async () => {
+  // carte-allure (AD-rendu-1 amended, the reference's sizes): a body grows with the zoom, slower than the map (`k^0.7`), never under 3 px.
+  it('un astre grossit moins vite que la carte entre deux zooms, jamais sous 3 px', async () => {
     const { page, ctx } = await ouvrir(1280, 800);
     const avant = await croquis(page);
     await page.getByRole('button', { name: /Zoom avant/ }).click();
     await page.waitForFunction(() => (window as Any).__carteSysteme?.()?.zoom > 1, undefined, { timeout: 10000 });
     const apres = await croquis(page);
+    const zoom = apres.zoom / avant.zoom;
     for (const c of (avant.corps as Any[]).filter((k) => !k.cle.includes(':'))) {
-      assert.equal(apres.corps.find((k: Any) => k.cle === c.cle).rayon, c.rayon, `${c.cle} : même rayon à l’écran`);
+      const r = apres.corps.find((k: Any) => k.cle === c.cle).rayon;
+      assert.ok(r >= c.rayon && r <= c.rayon * zoom + 0.5, `${c.cle} : ${c.rayon} → ${r} px pour un zoom ×${zoom.toFixed(2)}`);
       assert.ok(c.rayon >= 3, `${c.cle} : jamais sous 3 px`);
     }
     await ctx.close();
   });
 
-  it('chaque astre a son orbite tracée, la lune sur celle de sa planète', async () => {
+  // carte-allure: as on the reference, a moon's orbit is drawn from its zoom on (`ZOOM_ORBITES_LUNES`), the planets' always.
+  it('chaque astre a son orbite tracée, la lune sur celle de sa planète dès qu’on zoome', async () => {
     const { page, ctx } = await ouvrir(1280, 800);
-    const c = await croquis(page);
-    const cercles = await page.locator('.cs-orbite').evaluateAll((els: Element[]) =>
+    const lire = () => page.locator('.cs-orbite').evaluateAll((els: Element[]) =>
       els.map((e) => ({ cle: e.getAttribute('data-cle'), cx: Number(e.getAttribute('cx')), cy: Number(e.getAttribute('cy')), r: Number(e.getAttribute('r')) })));
+    assert.deepEqual((await lire()).map((o: Any) => o.cle).filter((k: string) => k !== 'p1-lune').sort(), ['p1', 'p2', 'p3', 'p4']);
+    for (let i = 0; i < 20 && (await page.locator('.cs-orbite[data-cle="p1-lune"]').count()) === 0; i++) {
+      await page.getByRole('button', { name: /Zoom avant/ }).click();
+    }
+    const c = await croquis(page);
+    const cercles = await lire();
     assert.deepEqual(cercles.map((o: Any) => o.cle).sort(), ['p1', 'p1-lune', 'p2', 'p3', 'p4']);
     const mere = (c.corps as Any[]).find((k) => k.cle === 'p1');
     const lune = cercles.find((o: Any) => o.cle === 'p1-lune');

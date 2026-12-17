@@ -700,7 +700,7 @@ and tooltip, system and zone names, hour marks, the transition circle, the hover
 routes and star glows are drawn on a canvas by `ciel-galaxie.ts` with the reference map's colours (route gold `#d9b04a`, violet
 `#b08cf0`, red `#ff5a4f`), and a system's starfield, rocks, dust and gas by `ciel-systeme.ts` (a rock's colour by material):
 drawing data, like the sprites, not tokens. Orbits are `--nuit-orbite`; the chosen body's ring is gold (the sky's block takes the
-night accent too). As on the reference map, a moon's orbit is `--nuit-orbite-lune` (0.8 px), a far companion's
+night accent too). As on the reference map, a moon's orbit is `--nuit-orbite-lune` (0.8 px), drawn from the reference's zoom 0.55 on (`ZOOM_ORBITES_LUNES`, `ciel-systeme.ts`), a far companion's
 `--nuit-orbite-compagne` dashed 8–6, a close companion's `--nuit-orbite-serree` dotted 2–4, the chosen orbit
 `--nuit-orbite-choisie`, an element's orbit `--nuit-orbite-point` dashed 3–5, a comet's trajectory `--nuit-trajet-comete` dashed 3–5, and the names of moons, comets and elements
 `--nuit-nom-lune` at 11 px. The panels' route words use `--nuit-prive` `#c9a8ff` and `--nuit-pirate` `#ff5a4f`, a note

@@ -470,8 +470,8 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/carte-systeme-canvas-ecran.test.ts` | `le cœur indisponible : « La carte ne peut pas s’afficher ici. » et les listes restent` | affichage | — | gardé |
 | `src/e2e/carte-systeme-canvas-ecran.test.ts` | `hors ligne : « Connexion perdue. » une seule fois, la carte reste` | affichage | — | gardé |
 | `src/e2e/carte-systeme-canvas-ecran.test.ts` | `les deux thèmes : captures du ciel (1280 et 390 px), le ciel reste sombre` | affichage | — | gardé |
-| `src/e2e/carte-systeme-echelle-ecran.test.ts` | `E-23 les astres à l’échelle de leurs orbites > un astre garde sa taille entre deux zooms, la position seule suit` | affichage | — | gardé |
-| `src/e2e/carte-systeme-echelle-ecran.test.ts` | `E-23 les astres à l’échelle de leurs orbites > chaque astre a son orbite tracée, la lune sur celle de sa planète` | affichage | — | gardé |
+| `src/e2e/carte-systeme-echelle-ecran.test.ts` | `E-23 les astres à l’échelle de leurs orbites > un astre grossit moins vite que la carte entre deux zooms, jamais sous 3 px` | affichage | — | gardé |
+| `src/e2e/carte-systeme-echelle-ecran.test.ts` | `E-23 les astres à l’échelle de leurs orbites > chaque astre a son orbite tracée, la lune sur celle de sa planète dès qu’on zoome` | affichage | — | gardé |
 | `src/e2e/carte-systeme-echelle-ecran.test.ts` | `E-23 les astres à l’échelle de leurs orbites > captures dans les deux thèmes à 1280 et 390 px, tous les noms posés` | affichage | — | gardé |
 | `src/e2e/carte-systeme-sorties-ecran.test.ts` | `E-23 le halo de transition et les flèches de sortie > la flèche pirate et la flèche sans type ont la couleur de leur route, le nom est entier, la légende est là, dans les deux thèmes` | affichage | — | gardé |
 | `src/e2e/carte-systeme-sorties-ecran.test.ts` | `E-23 le halo de transition et les flèches de sortie > à 1280 px la légende « zone de transition (sauts) » est affichée entière` | affichage | — | gardé |
@@ -500,7 +500,7 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/carte-systeme-plein-ecran-ecran.test.ts` | `${nom} : Échap avec un panneau ouvert ferme le panneau d’abord (focus rendu à l’astre), un second Échap sort du plein écran` | affichage | — | gardé |
 | `src/e2e/carte-systeme-plein-ecran-ecran.test.ts` | `dans la page, Échap ferme le panneau sans rien d’autre` | affichage | — | gardé |
 | `src/e2e/carte-systeme-plein-ecran-ecran.test.ts` | `${l} px : ouvrir le panneau d’un astre ne change ni la largeur de la carte ni son zoom ; à 390 px c’est une feuille au bas de la carte` | affichage | — | gardé |
-| `src/e2e/carte-systeme-plein-ecran-ecran.test.ts` | `le zoom va de 1 à une borne haute qui met l’écart le plus étroit à l’échelle de la fenêtre ; « Recentrer » revient au zoom 1 ; le rayon d’un astre ne bouge pas` | affichage | — | gardé |
+| `src/e2e/carte-systeme-plein-ecran-ecran.test.ts` | `le zoom va de 1 à la borne haute de la référence ; « Recentrer » revient au zoom 1 ; un astre grossit moins vite que la carte` | affichage | — | gardé |
 | `src/e2e/carte-systeme-plein-ecran-ecran.test.ts` | `la molette ne dépasse pas les bornes : jamais en dessous de l’ensemble` | affichage | — | gardé |
 | `src/e2e/carte-systeme-plein-ecran-ecran.test.ts` | `sans rôle MJ aucune commande d’écriture dans le panneau, en plein écran comme dans la page` | affichage | — | gardé |
 | `src/e2e/carte-systeme-plein-ecran-ecran.test.ts` | `${nom} : la boîte de dialogue d’écriture ouverte en plein écran est visible au-dessus de la carte, prend le focus, et Échap la ferme avant de sortir du plein écran` | affichage | — | gardé |
@@ -509,7 +509,7 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/carte-systeme-plein-ecran-ecran.test.ts` | `carte vide : le système vide dit « Ce système est vide. » et garde sa carte, « + », « − » et « Recentrer » inactifs, « Plein écran » marche` | affichage | — | gardé |
 | `src/e2e/carte-systeme-plein-ecran-ecran.test.ts` | `erreur : la carte qui ne se lit pas dit « Réessayer » sans « Plein écran » dans la page ; « Réessayer » relit` | affichage | — | gardé |
 | `src/e2e/carte-systeme-plein-ecran-ensemble-ecran.test.ts` | `E-23 plein écran : mêmes commandes pour tous, un seul astre > un Joueur, un MJ et un MJ en Mode Joueur voient la même colonne de commandes, dans la page comme en plein écran` | affichage | — | gardé |
-| `src/e2e/carte-systeme-plein-ecran-ensemble-ecran.test.ts` | `E-23 plein écran : mêmes commandes pour tous, un seul astre > un système à un seul astre : le zoom minimal et le maximal coïncident, « + » et « − » inactifs, « Plein écran » marche` | affichage | — | gardé |
+| `src/e2e/carte-systeme-plein-ecran-ensemble-ecran.test.ts` | `E-23 plein écran : mêmes commandes pour tous, un seul astre > un système à un seul astre : on zoome sur l’étoile comme sur la référence, « + » actif, « Plein écran » marche` | affichage | — | gardé |
 | `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `${l} px : la carte remplit sa zone sous l’en-tête jusqu’au bas de la fenêtre, sans défilement horizontal, avec « Plein écran », le zoom et « Recentrer » dans une seule colonne` | affichage | — | gardé |
 | `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `API refusée (simulée) : « Plein écran » donne la pleine fenêtre par mise en page ; Échap rend la page à son défilement et le focus à « Plein écran »` | affichage | — | gardé |
 | `src/e2e/galaxie-plein-ecran-ecran.test.ts` | `plein écran natif (simulé) : le conteneur est l’élément plein écran ; Échap et le bouton rendent la page à son défilement` | affichage | — | gardé |
@@ -672,8 +672,8 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/carte-systeme-ciel-ecran.test.ts` | `${theme} ${largeur} px : ceinture d’au moins 800 grains, nuage de plusieurs matériaux, fond teinté du voile, mêmes nombres après rechargement` | affichage | — | gardé |
 | `src/e2e/carte-systeme-ciel-ecran.test.ts` | `le même système sans voile n’a pas la teinte` | affichage | — | gardé |
 | `src/e2e/carte-systeme-ciel-ecran.test.ts` | `douze repères d’heure sur le bord ; la case « heures » les cache et les remontre` | affichage | — | gardé |
-| `src/e2e/carte-systeme-ciel-ecran.test.ts` | `le zoom de l’ajustement (1×) à 4× ne change ni le nombre ni le rayon moyen des grains, ni le rayon des étoiles` | affichage | — | gardé |
-| `src/e2e/carte-systeme-ciel-ecran.test.ts` | `une ceinture à rochers 0 donne 800 grains, un nuage sans rochers aucun astéroïde` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ecran.test.ts` | `le zoom de l’ajustement (1×) à 4× ne change ni le nombre des grains ni le rayon des étoiles du fond ; les rochers grossissent avec lui` | affichage | — | gardé |
+| `src/e2e/carte-systeme-ciel-ecran.test.ts` | `une ceinture à rochers 0 n’a aucun rocher, un nuage sans rochers aucun astéroïde` | affichage | — | gardé |
 | `src/e2e/galaxie-lieux-ecran.test.ts` | `E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joueuse un seul, le canvas aucune marque > le MJ : « Lieux » liste les deux éléments de l’hôte par nom (Alpha avant Zeta), marqués « MJ seul » pour le réservé ; le canvas n’a aucune marque pour eux` | affichage | — | gardé |
 | `src/e2e/galaxie-lieux-ecran.test.ts` | `E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joueuse un seul, le canvas aucune marque > la joueuse : un seul lieu, aucune trace du réservé ; un corps dont tous les éléments sont réservés n’a pas de section` | affichage | — | gardé |
 | `src/e2e/galaxie-lieux-ecran.test.ts` | `E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joueuse un seul, le canvas aucune marque > un corps sans élément n’a pas la section, pour le MJ comme pour la joueuse ; un lieu sans fiche reste un nom, sans lien` | affichage | — | gardé |
