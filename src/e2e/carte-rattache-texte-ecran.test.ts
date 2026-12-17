@@ -117,6 +117,7 @@ test('E-11 : le MJ rattache la carte à un lieu par la fenêtre, la ligne mène 
 });
 
 test('E-11 : le MJ écrit un texte avec un bloc MJ ; la joueuse le lit sans le bloc, avec la ligne « Rattachée à »', opts, async () => {
+  assert.equal((await api(antor, 'PUT', `${base()}/fiche`, { ficheId: aldric })).status, 200);
   await ouvrir(antor);
   await onglet(antor, 'Texte');
   await bouton(antor, 'Ajouter un texte').click();
@@ -169,6 +170,8 @@ test('E-11 : un texte fait seulement de blocs MJ n’affiche aucun bloc « Texte
 });
 
 test('E-11 : deux onglets du MJ sur la même version — le second voit « Le texte a changé depuis votre lecture. », son brouillon gardé, « Recharger »', opts, async () => {
+  const v = (await api(antor, 'GET', base())).body.carte.version;
+  assert.equal((await api(antor, 'PUT', `${base()}/texte`, { texte: 'Texte de départ.', version: v })).status, 200);
   await ouvrir(antor);
   await ouvrir(antor2);
   await onglet(antor, 'Texte');
