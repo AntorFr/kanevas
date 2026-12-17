@@ -59,8 +59,17 @@ describe('E-21 la galaxie dessine ses étoiles par classe et par taille, le dial
   const fondAtteint = async (page: Any, nom: string, libre: string) => {
     const n = parseInt(libre.slice(1), 16);
     const attendu = `rgb(${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * 0.6)).join(', ')})`;
-    const t0 = Date.now();
-    while (Date.now() - t0 < 15000 && ecart(await coeurCarte(page, nom), attendu) > 30) await page.waitForTimeout(150);
+    // Wait in the page, frame by frame, for the canvas heart to come within the tolerance; the assertion below reports a miss.
+    await page.waitForFunction(([n, attendu, tol]: [string, string, number]) => {
+      const e = document.querySelector(`g.gx-systeme[aria-label="${n}"] .gx-zone-touche`);
+      if (!e) return false;
+      const t = e.getBoundingClientRect();
+      const c = document.querySelector('canvas.gx-fond') as HTMLCanvasElement;
+      const b = c.getBoundingClientRect();
+      const d = c.getContext('2d')!.getImageData(Math.round(((t.x + t.width / 2 - b.x) * c.width) / b.width), Math.round(((t.y + t.height / 2 - b.y) * c.height) / b.height), 1, 1).data;
+      const a = (attendu as string).match(/-?\d+/g)!.map(Number);
+      return Math.max(d[0] - a[0], a[0] - d[0], d[1] - a[1], a[1] - d[1], d[2] - a[2], a[2] - d[2]) <= tol;
+    }, [nom, attendu, 30], { timeout: 15000, polling: 'raf' }).catch(() => undefined);
     const lu = await coeurCarte(page, nom);
     assert.ok(ecart(lu, attendu) <= 30, `la carte dessine la couleur libre (lu ${lu}, attendu ${attendu})`);
   };

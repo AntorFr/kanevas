@@ -70,6 +70,8 @@ describe('Portrait d’un système monté seul', { skip: skipBrowser, timeout: 3
     let n = 0; for (let i = 0; i < d.length; i += 4) if ((d[i] + d[i + 1] + d[i + 2]) / 3 > seuil) n++;
     return n;
   }, [x0, x1, CLAIR]);
+  /** Waits for two painted frames: what a loading or failed state would have drawn is on the canvas by then. */
+  const deuxImages = (page: Any) => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
   /** At least this many bright pixels is a body or a star; the sky's dust alone stays well under it. */
   const PEINT = 150;
   const attendreClairs = async (page: Any, x0: number, x1: number) => { await page.waitForFunction(([a, b, seuil, n]: number[]) => {
@@ -136,7 +138,7 @@ describe('Portrait d’un système monté seul', { skip: skipBrowser, timeout: 3
       const cadre = page.locator('.rg-portrait-cadre');
       await page.waitForFunction(() => document.querySelector('.rg-portrait-cadre')?.getAttribute('aria-busy') === 'true');
       assert.equal(await cadre.evaluate((e: Element) => getComputedStyle(e).backgroundColor), 'rgb(11, 11, 16)');
-      await page.waitForTimeout(500);
+      await deuxImages(page);
       assert.ok(await clairs(page, 0, 358) < PEINT, 'le ciel seul');
       assert.equal((await page.locator('.rg-portrait').innerText()).trim(), '');
       await page.screenshot({ path: `${SHOTS}/portrait-chargement.png` });
@@ -160,7 +162,7 @@ describe('Portrait d’un système monté seul', { skip: skipBrowser, timeout: 3
       await page.waitForSelector('.rg-portrait-cadre canvas');
       await page.waitForEvent('requestfailed', (r: Any) => r.url().endsWith('.wasm'), { timeout: 30000 }).catch(() => undefined);
       await attendreClairs(page, 0, 358 * 0.12);
-      await page.waitForTimeout(500);
+      await deuxImages(page);
       assert.ok(await clairs(page, 358 * 0.5, 358) < PEINT, 'aucun corps');
     } finally { await page.close(); }
   });

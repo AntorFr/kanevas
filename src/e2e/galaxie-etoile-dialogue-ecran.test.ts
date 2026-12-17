@@ -37,8 +37,17 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
   };
   /** The map redraws after the save: wait for the heart of the star to come within `tolerance` of what is expected. */
   const fondAtteint = async (page: Any, nom: string, attendu: string, message: string, tolerance = 30) => {
-    const t0 = Date.now();
-    while (Date.now() - t0 < 10000 && ecart(await fondCarte(page, nom), attendu) > tolerance) await page.waitForTimeout(150);
+    // Wait in the page, frame by frame, for the canvas heart to come within the tolerance; the assertion below reports a miss.
+    await page.waitForFunction(([n, attendu, tol]: [string, string, number]) => {
+      const e = document.querySelector(`g.gx-systeme[aria-label="${n}"] .gx-zone-touche`);
+      if (!e) return false;
+      const t = e.getBoundingClientRect();
+      const c = document.querySelector('canvas.gx-fond') as HTMLCanvasElement;
+      const b = c.getBoundingClientRect();
+      const d = c.getContext('2d')!.getImageData(Math.round(((t.x + t.width / 2 - b.x) * c.width) / b.width), Math.round(((t.y + t.height / 2 - b.y) * c.height) / b.height), 1, 1).data;
+      const a = (attendu as string).match(/-?\d+/g)!.map(Number);
+      return Math.max(d[0] - a[0], a[0] - d[0], d[1] - a[1], a[1] - d[1], d[2] - a[2], a[2] - d[2]) <= tol;
+    }, [nom, attendu, tolerance], { timeout: 10000, polling: 'raf' }).catch(() => undefined);
     const lu = await fondCarte(page, nom);
     assert.ok(ecart(lu, attendu) <= tolerance, `${message} (lu ${lu}, attendu ${attendu})`);
   };

@@ -378,7 +378,13 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
       for (let i = 1; i <= 10; i++) { ev('pointermove', 1, x - 40 - i * 8); ev('pointermove', 2, x + 40 + i * 8); }
       ev('pointerup', 1, x - 120); ev('pointerup', 2, x + 120);
     })()`);
-    for (let i = 0; i < 40 && Math.abs((await ecart()) - avant) < 1; i++) await page.waitForTimeout(50);
+    // The zoom settles on the next frames: wait in the page for the distance between the two stars to move.
+    await page.waitForFunction(`(() => {
+      const c = (n) => { const e = document.querySelector('g.gx-systeme[aria-label="' + n + '"] .gx-point'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+      const a = c('Port-Sel'), b = c('Vael');
+      const d = !a || !b ? -1 : Math.hypot(a[0] - b[0], a[1] - b[1]);
+      return Math.abs(d - ${avant}) >= 1;
+    })()`, undefined, { timeout: 5000, polling: 'raf' }).catch(() => undefined);
     assert.notEqual(Math.round(await ecart()), Math.round(avant), 'le pincement change le zoom');
     await attendre(page);
     await hors(page, 'pincement');
