@@ -368,7 +368,7 @@ function Corps({
         {messageFond && <Alerte>{messageFond}</Alerte>}
       </BandeauSurface>
 
-      <div className={`carte-surface${panneau ? ' avec-panneau' : ''}`}>
+      <div className={`carte-surface${!illustree ? ' reservee' : ''}${panneau ? ' avec-panneau' : ''}`}>
         {illustree ? (
           <CadreIllustre
             key={`${carte.fond}/${jetonFond}`}

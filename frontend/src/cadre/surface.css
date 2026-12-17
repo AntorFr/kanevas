@@ -50,7 +50,7 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
 .panneau-surface.droite { right: calc(env(safe-area-inset-right, 0px) + var(--bord-ecran)); }
 .panneau-surface.gauche { left: calc(env(safe-area-inset-left, 0px) + var(--bord-ecran)); }
 .panneau-surface.bas { left: 50%; transform: translateX(-50%); max-width: calc(100% - 2 * var(--bord-ecran)); bottom: calc(var(--bord-ecran) + var(--h-pied) + env(safe-area-inset-bottom, 0px)); padding: 0; background: transparent; border: 0; box-shadow: none; overflow: visible; }
-.panneau-surface .panneau-lateral.flottant, .panneau-surface .barre-selection.flottante { position: static; width: auto; max-height: none; border: 0; box-shadow: none; background: transparent; padding: 0; z-index: auto; }
+.panneau-surface .panneau-lateral.flottant, .panneau-surface .barre-selection.flottante { position: static; transform: none; left: auto; width: auto; max-height: none; border: 0; box-shadow: none; background: transparent; padding: 0; z-index: auto; }
 .panneau-surface.bas .barre-selection.flottante { background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); padding: var(--e-1) var(--e-3); position: static; }
 .panneau-lateral.flottant { position: absolute; top: calc(var(--haut) + var(--h-pastille) + var(--bord-ecran)); right: var(--bord-ecran); bottom: calc(var(--bord-ecran) + var(--h-pied)); width: 300px; z-index: 2;
   background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); }

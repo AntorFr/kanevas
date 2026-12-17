@@ -59,9 +59,11 @@
 .carte-rattachee-texte { color: var(--texte-2); min-width: 0; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 
 /* E-11 in the surface frame (AD-surfaces-6): the map fills the surface, fitted (contain) and centred; its text and lists live in the panel. */
-.carte-surface { position: absolute; inset: calc(var(--haut, 12px) + var(--h-pastille, 46px) + var(--e-2)) var(--bord-ecran, 12px) var(--bord-ecran, 12px); }
-@media (min-width: 760px) { .carte-surface.avec-panneau { right: calc(var(--bord-ecran, 12px) * 2 + 300px); } }
-@media (max-width: 759px) { .carte-surface.avec-panneau { bottom: calc(46dvh + var(--e-2)); } }
+.carte-surface { position: absolute; inset: 0; }
+/* A graph keeps its nodes clear of the pill row and of the open panel; an illustrated map fills the whole surface. */
+.carte-surface.reservee { inset: calc(var(--haut, 12px) + var(--h-pastille, 46px) + var(--e-2)) var(--bord-ecran, 12px) var(--bord-ecran, 12px); }
+@media (min-width: 760px) { .carte-surface.reservee.avec-panneau { right: calc(var(--bord-ecran, 12px) * 2 + 300px); } }
+@media (max-width: 759px) { .carte-surface.reservee.avec-panneau { bottom: calc(46dvh + var(--e-2)); } }
 .carte-surface > .carte-zone { position: absolute; inset: 0; container-type: size; display: grid; place-items: center; }
 .carte-surface > .carte-zone .carte-cadre { border: 0; border-radius: 0; max-width: 100%; max-height: 100%; }
 .carte-surface > .carte-zone .carte-fond { height: 100%; object-fit: fill; }

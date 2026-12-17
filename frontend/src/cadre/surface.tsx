@@ -103,7 +103,7 @@ export function BoutonsCommandes({ commandes }: { commandes: CommandeSurface[] }
       {commandes.map((c) => c.compacte && c.icone ? (
         <BoutonIcone key={c.libelle} etiquette={c.libelle} icone={c.icone} disabled={c.impossible} onClick={c.onChoisir} />
       ) : (
-        <Bouton key={c.libelle} variante={c.primaire ? 'principal' : undefined} icone={c.icone} aria-disabled={c.impossible || undefined} onClick={c.impossible ? undefined : c.onChoisir}>
+        <Bouton key={c.libelle} variante={c.primaire ? 'principal' : undefined} icone={c.icone} disabled={c.impossible} onClick={c.onChoisir}>
           {c.libelle}
         </Bouton>
       ))}
