@@ -54,9 +54,9 @@ test('l’écran de démonstration est enregistré en nature surface, outil cart
   assert.equal(d.arbre, false);
 });
 
-test('seuls la démonstration et la battle map en jeu (E-29) déclarent surface par valeur ; E-28 la déclare par son OutilClient', () => {
-  const surfaces = reg.ecrans.filter((e) => e.nature === 'surface').map((e) => e.chemin);
-  assert.deepEqual(surfaces, ['/univers/:id/outils/battlemap/cartes/:cid/jeu', '/univers/:id/demo-surface']);
+test('seuls la démonstration, E-11 (une carte) et la battle map en jeu (E-29) déclarent surface par valeur ; E-28 la déclare par son OutilClient', () => {
+  const surfaces = reg.ecrans.filter((e) => e.nature === 'surface').map((e) => e.chemin).sort();
+  assert.deepEqual(surfaces, ['/univers/:id/cartes/:cid', '/univers/:id/demo-surface', '/univers/:id/outils/battlemap/cartes/:cid/jeu']);
 });
 
 test('hors cadre surface, PanneauSurface et BandeauSurface rendent leurs enfants sur place', () => {
