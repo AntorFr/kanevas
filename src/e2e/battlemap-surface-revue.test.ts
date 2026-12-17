@@ -169,11 +169,11 @@ describe('E-28 / E-29 : la battle map en cadre surface', { skip: skipBrowser }, 
     const calques = ((await (await antor.request.get(`${api}/cartes/${cid}`)).json()) as Any).document.calques.length;
     let liberer: () => void = () => undefined;
     const tenue = new Promise<void>((ok) => { liberer = ok; });
-    let vue = false;
-    await antor.route(`**${api}/cartes/${cid}/commandes`, async (r: Any) => { vue = true; await tenue; await r.continue(); });
+    let signaler: () => void = () => undefined;
+    const partie = new Promise<void>((ok) => { signaler = ok; });
+    await antor.route(`**${api}/cartes/${cid}/commandes`, async (r: Any) => { signaler(); await tenue; await r.continue(); });
     await ajouterCalque(antor);
-    for (let i = 0; i < 100 && !vue; i++) await antor.waitForTimeout(50);
-    assert.equal(vue, true, 'une écriture est partie');
+    await partie;
     await modes(antor).getByRole('radio', { name: 'Jouer' }).click();
     await antor.waitForFunction(() => document.querySelector('[role="radiogroup"][aria-label="Mode de l’outil"]')?.getAttribute('aria-busy') === 'true');
     assert.match(antor.url(), /cartes\/\d+$/);
