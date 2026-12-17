@@ -644,9 +644,9 @@ fn teinte_vers(o_base: &[u8], o: &[u8]) -> f64 {
     ecart_moyen(o_base, o)
 }
 
-/// Panne : `lumiere` remplace la couleur au lieu de s'y mêler pour moitié, ou n'a aucun effet.
+/// Panne : `lumiere` remplace la couleur au lieu de s'y mêler pour 35 %, ou n'a aucun effet.
 #[test]
-fn lumiere_rapproche_la_teinte_du_cote_eclaire_de_la_moitie_de_l_ecart() {
+fn lumiere_rapproche_la_teinte_du_cote_eclaire_d_une_part_de_l_ecart() {
     let base_ref: [f64; 3] = [255.0, 245.0, 230.0]; // default `lumiere_couleur` of the core
     let sans = dessiner_avec(&corps(), 128, VERSION_RENDU, Some(0.0), None).unwrap();
     let t0 = teinte_cote_eclaire(&sans, 128, 1.0, 0.0);
@@ -656,7 +656,7 @@ fn lumiere_rapproche_la_teinte_du_cote_eclaire_de_la_moitie_de_l_ecart() {
         let t1 = teinte_cote_eclaire(&avec, 128, 1.0, 0.0);
         assert_ne!(sans, avec, "{hex}");
         // the lit side moves toward the asked colour, channel by channel, by an amount measured against the
-        // whole gap (the light colour is half the way, the surface is a product of it and the palette)
+        // whole gap (the light colour is 35 % of the way from white, the surface is a product of it and the palette)
         let mut deplacement = 0.0;
         let mut ecart_total = 0.0;
         for j in 0..3 {
@@ -672,11 +672,11 @@ fn lumiere_rapproche_la_teinte_du_cote_eclaire_de_la_moitie_de_l_ecart() {
     }
 }
 
-/// Panne : la lumière demandée est appliquée en entier (ou deux fois) au lieu de la moitié.
+/// Panne : la lumière demandée est appliquée en entier (ou deux fois) au lieu de 35 % du chemin (la référence).
 #[test]
-fn lumiere_la_teinte_demandee_equivaut_a_lumiere_couleur_au_milieu_du_chemin() {
-    let moitie = |base: [u8; 3], demande: [u8; 3]| -> String {
-        let m: Vec<u8> = (0..3).map(|i| ((f64::from(base[i]) + f64::from(demande[i])) / 2.0).round() as u8).collect();
+fn lumiere_la_teinte_demandee_equivaut_a_lumiere_couleur_au_tiers_du_chemin() {
+    let part = |base: [u8; 3], demande: [u8; 3]| -> String {
+        let m: Vec<u8> = (0..3).map(|i| (f64::from(base[i]) + (f64::from(demande[i]) - f64::from(base[i])) * 0.35).round() as u8).collect();
         format!("#{:02x}{:02x}{:02x}", m[0], m[1], m[2])
     };
     // aspect with an explicit lumiere_couleur = C0, asked colour D: same bytes as an aspect carrying the midpoint
@@ -684,7 +684,7 @@ fn lumiere_la_teinte_demandee_equivaut_a_lumiere_couleur_au_milieu_du_chemin() {
     let d = [0xe0u8, 0x00, 0x40];
     let c0h = "#204080";
     let a = json!({ "type": "tellurique", "aspect": { "lumiere_couleur": c0h } }).to_string();
-    let milieu = moitie(c0, d);
+    let milieu = part(c0, d);
     let b = json!({ "type": "tellurique", "aspect": { "lumiere_couleur": milieu } }).to_string();
     let img_a = dessiner_avec(&a, 64, VERSION_RENDU, None, Some("#e00040")).unwrap();
     // `b` has another canon (seed): compare the colour of the lit side, not the bytes

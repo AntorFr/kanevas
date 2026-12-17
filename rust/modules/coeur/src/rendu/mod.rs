@@ -95,8 +95,9 @@ pub fn dessiner(aspect_json: &str, cote: u32, version_rendu: u32) -> Result<Vec<
     dessiner_avec(aspect_json, cote, version_rendu, None, None)
 }
 
-/// Share of the requested light colour mixed into `lumiere_couleur` (AD-aspects-socle-1): half the gap.
-pub const TEINTE_LUMIERE: f32 = 0.5;
+/// Share of the requested light colour mixed into `lumiere_couleur` (AD-aspects-socle-1, amended by AD-carte-1): the
+/// reference's `lumiere_de`, white mixed with 35 % of the star's colour.
+pub const TEINTE_LUMIERE: f32 = 0.35;
 
 fn octets_hex(s: &str) -> Option<[u8; 3]> {
     if s.len() != 7 || !s.starts_with('#') || !s[1..].bytes().all(|b| b.is_ascii_hexdigit()) {
@@ -107,8 +108,9 @@ fn octets_hex(s: &str) -> Option<[u8; 3]> {
 }
 
 /// Same as `dessiner`, with the direction of the star (`angle`, degrees in [0, 360), x to the right, y up;
-/// replaces the `lumiere` key of the aspect) and the colour of its light (`lumiere`, `#rrggbb`, mixed for half
-/// with `lumiere_couleur`). Neither changes the body itself, only how it is lit.
+/// replaces the `lumiere` key of the aspect) and the colour of its star (`lumiere`, `#rrggbb`, mixed by
+/// `TEINTE_LUMIERE` into the aspect's `lumiere_couleur`, white when it has none). Neither changes the body itself,
+/// only how it is lit.
 pub fn dessiner_avec(
     aspect_json: &str,
     cote: u32,
@@ -203,7 +205,7 @@ pub fn dessiner_avec(
         }
     }
     if let Some(demande) = lumiere_octets {
-        let base = ctx.asp.get("lumiere_couleur").and_then(Value::as_str).and_then(octets_hex).unwrap_or([255, 245, 230]);
+        let base = ctx.asp.get("lumiere_couleur").and_then(Value::as_str).and_then(octets_hex).unwrap_or([255, 255, 255]);
         let mix: Vec<u8> = (0..3)
             .map(|i| (base[i] as f32 + (demande[i] as f32 - base[i] as f32) * TEINTE_LUMIERE).round().clamp(0.0, 255.0) as u8)
             .collect();
