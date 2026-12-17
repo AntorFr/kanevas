@@ -395,6 +395,9 @@ body.asst-present .cc-trajet { margin-bottom: calc(var(--e-5) + 48px + var(--e-3
 :is(.gx-carte, .cs-carte) .commandes-carte .segments:not(.mj) [role="radio"][aria-checked="true"]:not([data-ton="mj"]), :is(.gx-carte, .cs-carte) .commandes-carte .puce-filtre.actif { color: var(--accent); border-color: var(--accent); background: var(--surface-2); }
 :is(.gx-carte, .cs-carte) .commandes-carte .case, :is(.gx-carte, .cs-carte) .gx-zones > span { color: var(--texte-2); font-size: inherit; gap: 5px; min-height: 0; }
 :is(.gx-carte, .cs-carte) .commandes-carte .cc-outils .gx-recherche { width: auto; }
+/* Each box of the bar blurs what is behind it, which makes it a layer of its own painted over the boxes before it: a box whose
+   menu is open (search results, « Zones ▾ ») rises above its neighbours, or the next row covers the menu and takes its clicks. */
+:is(.gx-carte, .cs-carte) .cc-outils > :has(.gx-resultats, .gx-note, .echec, .gx-zones-menu) { position: relative; z-index: 3; }
 :is(.gx-carte, .cs-carte) .commandes-carte .gx-recherche input { min-height: 0; width: 170px; padding: 3px 8px; background: var(--surface-2); color: var(--texte); border: 1px solid var(--bord); border-radius: 6px; font: inherit; }
 :is(.gx-carte, .cs-carte) .ligne-etat-carte p { background: none; border: 0; padding: 0; color: var(--texte-2); font-size: 14px; }
 /* On a phone (the reference has no phone layout, Kanevas keeps its own): every target of the map's controls is 44 px high, and
