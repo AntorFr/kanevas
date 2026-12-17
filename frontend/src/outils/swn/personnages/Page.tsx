@@ -35,7 +35,7 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
     };
   }, [universId, id, suffixe, essai]);
 
-  useTitreAriane(etat.k === 'ok' ? etat.vue.nom : undefined, 'Personnages');
+  useTitreAriane(etat.k === 'ok' ? etat.vue.nom : undefined);
 
   if (etat.k === 'introuvable') return <PageIntrouvable />;
   if (etat.k === 'erreur') return <ErreurChargement page texte={etat.texte} onReessayer={() => setEssai((n) => n + 1)} />;

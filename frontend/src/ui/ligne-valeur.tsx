@@ -31,7 +31,8 @@ export function LigneValeur({
   grisee?: boolean;
 }) {
   const a = useAide(aide?.nom ?? '');
-  const texte = aide?.texte ?? null;
+  // A catalogue entry with no text still has its « ? » (the help is a place, not a promise): it says so.
+  const texte = aide ? (aide.texte || 'Aucune description.') : null;
   return (
     <li className={`ligne-valeur${grisee ? ' grisee' : ''}`}>
       <div className="ligne-valeur-tete">

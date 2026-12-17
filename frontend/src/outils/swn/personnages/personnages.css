@@ -17,10 +17,11 @@
 .personnage-entete-texte p { margin: 2px 0 0; color: var(--texte-2); }
 .personnage-entete-texte .personnage-entete-sous { font-size: var(--t-13); color: var(--texte-3); }
 .personnage-colonnes { display: grid; grid-template-columns: 1fr; gap: var(--e-4); align-items: start; }
-@media (min-width: 900px) { .personnage-colonnes { grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr) minmax(0, 2fr); } }
+@media (min-width: 900px) { .personnage-colonnes { grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr) minmax(0, 2fr); } }
 .personnage-colonne { display: flex; flex-direction: column; gap: var(--e-4); min-width: 0; }
 .personnage-cases { display: flex; flex-wrap: wrap; gap: var(--e-2); }
 .personnage-notes { margin: var(--e-2) 0 0; font-size: var(--t-13); color: var(--texte-2); overflow-wrap: anywhere; }
 .personnage-page .ligne-valeur-nom { overflow-wrap: anywhere; }
 .personnages-suite { display: flex; justify-content: center; margin-top: var(--e-3); }
 .personnages-journal .ligne-historique-date { width: 120px; }
+.personnage-cases.attributs { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }

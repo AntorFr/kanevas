@@ -11,7 +11,7 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
     <div className="personnage-colonnes">
       <div className="personnage-colonne">
         <Panneau titre="Attributs">
-          <div className="personnage-cases">
+          <div className="personnage-cases attributs">
             {f.attributs.map((a) => (
               <CaseValeur key={a.id} variante="attribut" nom={ATTRIBUTS[a.id] ?? a.id} valeur={signe(a.mod)} secondaire={a.score} />
             ))}
