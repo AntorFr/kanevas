@@ -40,14 +40,14 @@ function anisotropie(o: Uint8Array, C: number, rayon: number) {
 // ---- a body without any new key draws as before ------------------------------------------------------------------
 
 // SHA-256 of three pictures (64 px) per type, drawn by the code of the epic's base before this slice (version 2), literal. The six
-// planet types and the stars were taken again at render version 4 (carte-allure), when they became the reference's photographic
-// painting (AD-carte-1); the other types keep their version-2 hashes.
+// planet types, the stars and the comet were taken again at render version 4 (carte-allure), when they became the reference's
+// photographic painting (AD-carte-1); the other types keep their version-2 hashes.
 const AVANT: Record<string, string> = {
   anomalie: '98376ef433335a3cfdd7237eaf8d7c116690090e6450f8d3e6a60cd2e3f332b8',
   asteroides: '2259385c18f80df7786d64d3a2d0db69d7719022fc02e2a63d668027a5a81c52',
   blanche: '4549af50711ddd534f439bec34f01ea83a5f91b0687af7994db97b4935120e0e',
   ceinture: 'ce57b297a3d7c5d86f7db42b02c06e0c439b46751fed888411ee7af61109d6fc',
-  comete: '6ad0a28d50612caa2b7cbfb1ad147227e9488490de40f29f490fefaefcd9cb8f',
+  comete: 'd251b1568445458a016aa153de3edb063091d5f08a7c53c86c78d48334302511',
   etoile: 'd1181cc2ce320362a32dd330d4c27fe22e06c14d76b90b40f2f8706382c23993',
   gazeuse: 'dfd18db2e7cc7e64dc4a0a53b0c9f7c39fcfb549dfbf417f5d36d31c97e7c6b6',
   geante_bleue: '25e3ef87408e11bf127f5eaf28021c1faebae9c61da575d181311778a26107ff',
@@ -83,10 +83,11 @@ test('un corps sans clé neuve, de chacun des 21 types, est dessiné à l\'octet
 });
 
 // Panne : la courbure [0, 1], déjà permise avant, ne dessine plus comme avant depuis que la borne est élargie à [-1, 1].
+// Empreinte reprise à la version 4 du rendu (carte-allure), quand la comète est devenue la peinture de la référence.
 test('courbure : de 0 à 1 la comète est dessinée comme avant', async () => {
   const h = createHash('sha256');
   for (const c of [0, 0.4, 0.8, 1]) h.update(await dess('comete', { graine: 4, courbure: c }, 64));
-  assert.equal(h.digest('hex'), '4a1283a1be33ff3d53d5dd6391d15cc8a59d1a9cec297db3a403178bb56d860b');
+  assert.equal(h.digest('hex'), '623a0f6312e3c02a4576856bb3baac4d136eba831cdb4c1650d5fd3dc219bf4e');
 });
 
 // ---- the neutral value of each key leaves the picture as the body without the key -----------------------------------
@@ -341,24 +342,38 @@ test('intensite : la luminosité du disque et de la couronne croît avec la vale
   assert.equal(u, sans);
 });
 
-// Panne : vue sans effet, ou la queue vue de face reste étendue comme de profil.
-test('vue : une comète de face raccourcit la queue en halo autour du noyau (bien moins de pixels, étendue bien plus basse)', async () => {
+// Panne : vue sans effet, ou la queue vue de face reste étendue comme de profil. La vue de face de la référence (carte-allure, sa
+// `vue` 1) raccourcit les queues mais les élargit : la lumière se tient plus près de la tête (distance moyenne à la tête, pondérée
+// par l'alpha, mesurée à 0,66 de celle du profil) et l'étendue baisse (mesurée à 0,74). Le nombre de pixels allumés ne départage
+// plus les deux vues (0,98) : la queue de profil s'efface dans le cadre, la poussière de face s'élargit.
+test('vue : une comète de face raccourcit la queue en halo autour du noyau (lumière plus près de la tête, étendue plus basse)', async () => {
   const C = 192;
-  const etendue = (o: Uint8Array) => { let n = 0, y0 = C, y1 = 0; for (let i = 0; i < C * C; i++) if (o[i * 4 + 3]! > 20) { n++; const y = Math.floor(i / C); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { n, h: y1 - y0 }; };
+  const hx = 0.74 * C, hy = 0.32 * C;
+  const etendue = (o: Uint8Array) => {
+    let n = 0, y0 = C, y1 = 0, sd = 0, sw = 0;
+    for (let i = 0; i < C * C; i++) {
+      const a = o[i * 4 + 3]!;
+      if (a > 20) { n++; const y = Math.floor(i / C), x = i % C; y0 = Math.min(y0, y); y1 = Math.max(y1, y); sd += a * Math.hypot(x + 0.5 - hx, y + 0.5 - hy); sw += a; }
+    }
+    return { n, h: y1 - y0, d: sd / sw };
+  };
   const profil = etendue(await dess('comete', { graine: 5 }, C)), face = etendue(await dess('comete', { graine: 5, vue: 'face' }, C));
-  assert.ok(profil.n > 3000 && face.n < 0.6 * profil.n, `${profil.n} ${face.n}`);
-  assert.ok(face.h < 0.7 * profil.h, `${profil.h} ${face.h}`);
+  assert.ok(profil.n > 3000 && face.d < 0.8 * profil.d, `${profil.d} ${face.d}`);
+  assert.ok(face.h < 0.8 * profil.h, `${profil.h} ${face.h}`);
   assert.ok(egal(await dess('comete', { graine: 5 }, C), await dess('comete', { graine: 5, vue: 'profil' }, C)));
 });
 
-// Panne : courbure négative traitée comme positive, ou sans effet (la queue reste du même côté).
+// Panne : courbure négative traitée comme positive, ou sans effet (la queue reste du même côté). Peinte comme la référence
+// (carte-allure), une poussière courbée à ±1 file hors de l'image, où le fondu des bords l'efface : elle reste de son côté, sans
+// aller plus loin qu'à ±0,8 (la référence ne tire ses courbures qu'entre −0,6 et 0,7).
 test('courbure : un signe négatif courbe la queue de l\'autre côté de l\'axe', async () => {
   const C = 192;
   const by = (o: Uint8Array) => { let s = 0, n = 0; for (let i = 0; i < C * C; i++) if (o[i * 4 + 3]! > 20) { s += Math.floor(i / C); n++; } return s / n - C / 2; };
   const droite = by(await dess('comete', { graine: 5, courbure: 0 }, C));
   const plus = by(await dess('comete', { graine: 5, courbure: 0.8 }, C)), moins = by(await dess('comete', { graine: 5, courbure: -0.8 }, C));
   const moinsUn = by(await dess('comete', { graine: 5, courbure: -1 }, C)), plusUn = by(await dess('comete', { graine: 5, courbure: 1 }, C));
-  assert.ok(moinsUn < moins && moins < droite && droite < plus && plus < plusUn, `${moinsUn} ${moins} ${droite} ${plus} ${plusUn}`);
+  assert.ok(moins < droite && droite < plus, `${moinsUn} ${moins} ${droite} ${plus} ${plusUn}`);
+  assert.ok(moinsUn < droite - 8 && plusUn > droite + 4, `${moinsUn} ${moins} ${droite} ${plus} ${plusUn}`);
   assert.ok(plus > droite + 4, `+0.8 : ${plus} contre ${droite}`);
   assert.ok(moins < droite - 8, `-0.8 : ${moins} contre ${droite}`);
 });

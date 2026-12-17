@@ -13,82 +13,98 @@ fn tourne(x: f32, y: f32, a: f32) -> (f32, f32) {
     (x * c - y * s, x * s + y * c)
 }
 
-/// A comet: a bright nucleus in its coma, a straight streaky gas tail and a wide curved dust tail.
-pub fn comete(c: &Ctx) -> Vec<Px> {
+/// A comet seen from its side, for its illustration: the reference's layers (astres.py `scene_comete` and
+/// `calques_comete`) — a wide dust tail with soft striae, bent by `courbure`, a thin straight gas tail of ridged
+/// filaments, the coma and a bright nucleus, a bloom round the head — in the reference's space and finish. The head sits
+/// high on the side of `sens` (the reference's placing of a side view), the tails run away from the star across the
+/// picture; head-on (`vue: "face"`) they are foreshortened and spread as the reference's `vue` 1 does. The sign of
+/// `courbure` bends the dust to the other side, its noise mirrored with it; the light fades out inside the square.
+/// No sky: its own light only, as straight RGBA whose colour times alpha is that light.
+pub fn comete(c: &Ctx) -> Vec<u8> {
     let n = c.cote;
-    let sens = if c.f("sens", 1.0) < 0.0 { -1.0 } else { 1.0 };
-    let longueur = borne(c.f("longueur", 0.55), 0.1, 1.0);
-    let ouv = borne(c.f("ouverture", 0.25), 0.02, 0.8);
-    let tete = borne(c.f("tete", 1.2), 0.3, 3.0);
-    let courb = borne(c.f("courbure", 0.45), -1.0, 1.0);
-    // The sign bends the tail to the other side: the noise reads the side-corrected coordinate, so −c is +c mirrored.
-    let signe = if courb < 0.0 { -1.0f32 } else { 1.0 };
-    // Head-on: the tails are foreshortened toward the viewer and spread into a halo round the nucleus.
+    let sens = if c.f("sens", 1.0) < 0.0 { -1.0f32 } else { 1.0 };
     let face = c.asp.get("vue").and_then(serde_json::Value::as_str) == Some("face");
-    let (raccourci, elargi) = if face { (0.3, 2.4) } else { (1.0, 1.0) };
-    let fg = borne(c.f("force_gaz", 0.8), 0.0, 2.0);
+    let vue = if face { 1.0 } else { 0.0 };
+    let courbure = borne(c.f("courbure", 0.45), -1.0, 1.0);
+    let signe = if courbure < 0.0 { -1.0f32 } else { 1.0 };
+    let longueur = borne(c.f("longueur", 0.55), 0.05, 2.0) * (1.0 - 0.65 * vue);
+    let ouverture = borne(c.f("ouverture", 0.25), 0.01, 1.0) * (1.0 + 1.6 * vue);
+    let tete = borne(c.f("tete", 1.2), 0.1, 5.0) * (1.0 + 0.5 * vue);
     let fp = borne(c.f("force_poussiere", 0.7), 0.0, 2.0);
-    let col_t = c.col("couleur", c.pal_i(0));
-    let col_g = c.col("gaz", c.pal_i(1));
-    let col_p = c.col("poussiere", c.pal_i(2));
-    let cote = c.cote as f32;
-    let tete_pos = (c.demi + sens * 0.3 * cote, c.demi - 0.22 * cote);
-    let dir = norme([-sens * 0.8, 0.6, 0.0]);
-    let angle_g = dir[1].atan2(dir[0]);
-    let angle_p = angle_g + sens * -courb * 0.3;
-    let long = (0.3 + longueur) * cote * 0.95 * raccourci;
-    let rn = (cote * 0.022 * tete).max(1.2);
-    let br = c.bruit;
-    let mut sortie = vec![[0.0f32; 4]; n * n];
+    let fg = borne(c.f("force_gaz", 0.8), 0.0, 2.0);
+    // The same draws as the top view: the illustration and the map show one comet.
+    let mut tirage = Flux(hache(c.graine ^ 0xc0e7_e7e5));
+    let stries = tirage.entre(0.5, 1.5);
+    let finesse = tirage.entre(0.12, 0.3);
+    let col_t = vers_srgb(c.col("couleur", c.pal_i(0)));
+    let col_g = mul(vers_srgb(c.col("gaz", c.pal_i(1))), fg);
+    let col_p = mul(vers_srgb(c.col("poussiere", c.pal_i(2))), fp);
+    let g = Gradient::new(c.graine);
+    // The head and the way of the tails, in the picture's units (y down): the reference's placing of a comet seen from
+    // its side (`recul` 0.30 from the middle, against the tails).
+    let (ax, ay) = (-sens * 0.8, 0.6);
+    let (hx, hy) = (0.5 - ax * 0.3, 0.5 - ay * 0.3);
+    let nf = n as f32;
+    let mut img = vec![[0.0f32; 3]; n * n];
     for y in 0..n {
+        let yy = (y as f32 + 0.5) / nf - hy;
         for x in 0..n {
-            let (dx, dy) = (x as f32 + 0.5 - c.demi, y as f32 + 0.5 - c.demi);
-            let (rx, ry) = (x as f32 + 0.5 - tete_pos.0, y as f32 + 0.5 - tete_pos.1);
-            let mut px: Px = [0.0; 4];
-            // Tails.
-            for (k, (ang, long_k, col, force, large, courbe)) in [
-                (angle_p, long * 0.85, col_p, fp, ouv * 1.1, courb * 0.9),
-                (angle_g, long * 1.05, col_g, fg, ouv * 0.38, 0.0),
-            ]
-            .into_iter()
-            .enumerate()
-            {
-                let (ax, ay) = (ang.cos(), ang.sin());
-                let s = rx * ax + ry * ay;
-                if s <= 0.0 || s > long_k {
-                    continue;
+            let xx = (x as f32 + 0.5) / nf - hx;
+            let a = xx * ax + yy * ay;
+            // Across the axis, turned so that the other `sens` and the other sign of `courbure` are mirror images.
+            let cc = (-xx * ay + yy * ax) * sens * signe;
+            let ap = a.max(0.0);
+            // The reference lets its tails run off the picture; here they thin out along the axis, from beyond the head to the
+            // edge of the round fade, as a tail fading into the sky does.
+            let debut = lisse(-0.02, 0.04, a) * (1.0 - lisse(0.3, 0.74, a));
+            let mut v = [0.0f32; 3];
+            if debut > 0.0 {
+                let cb = cc + courbure.abs() * ap * ap;
+                let w = 0.014 * tete + ap * ouverture;
+                let mut pous = (-(cb / w) * (cb / w)).exp() * (-ap / longueur).exp() * debut;
+                if pous > 1e-5 {
+                    pous *= 0.7 + 0.3 * g.fbm([cb / w * 2.5, ap * 1.5, 0.0], 4, false) * stries;
+                    v = ajoute(v, mul(col_p, pous));
                 }
-                let u0 = -rx * ay + ry * ax;
-                let u = u0 - courbe * s * s / long_k * sens * -0.5;
-                let w = (rn * 1.1 + large * s) * elargi;
-                let t = s / long_k;
-                let fond = (-(u / w).powi(2) * 1.6).exp() * (1.0 - t).powf(1.7);
-                let stries = if k == 1 {
-                    0.45 + 1.1 * br.fbm([s / (cote * 0.25) + 3.0, signe * u / w * 1.6, 0.5], 3)
-                } else {
-                    0.65 + 0.7 * br.fbm([s / (cote * 0.4), signe * u / w * 0.9, 9.5], 3)
-                };
-                let i = fond * stries * force * 1.15;
-                px = dessus(px, lueur(col, i));
-                px[3] = px[3].min(i.min(1.0).max(px[3]));
+                let wi = 0.005 * tete + ap * ouverture * finesse;
+                if cc.abs() - 0.03 * ap < 5.0 * wi {
+                    let ci = cc + 0.03 * ap * g.fbm([ap * 2.0, 0.5, 0.0], 3, false);
+                    let mut ion = (-(ci / wi) * (ci / wi)).exp() * (-ap / (longueur * 1.8)).exp() * debut;
+                    if ion > 1e-5 {
+                        ion *= 0.35 + 0.9 * lisse(0.35, 0.95, g.fbm([ci / wi * 1.2, ap * 0.6, 2.0], 4, true));
+                        v = ajoute(v, mul(col_g, ion));
+                    }
+                }
             }
-            // Coma and nucleus.
-            let d = (rx * rx + ry * ry).sqrt();
-            let coma = (-(d / (rn * 3.4)).powf(0.9) * 1.5).exp() * 0.75;
-            px = dessus(px, lueur(melange(col_t, col_g, 0.35), coma));
-            let noy = borne(rn - d + 0.5, 0.0, 1.0);
-            if noy > 0.0 {
-                let lum = 0.9 + 0.5 * (1.0 - d / rn);
-                px = dessus([col_t[0] * lum * noy, col_t[1] * lum * noy, col_t[2] * lum * noy, noy], px);
-            }
-            // The faint haze of the tails must die out inside the square, never end on its straight edges:
-            // a round fade (not the square one) and a knee that cuts the barely visible alpha.
-            let rond = 1.0 - lisse(0.6, 0.98, (dx * dx + dy * dy).sqrt() / c.demi);
-            let m = cadre(dx, dy, c.demi) * rond;
-            let a = px[3] * m;
-            let k = if px[3] > 0.0 { (((a - 0.04) / 0.96).max(0.0) / px[3]).min(1.0) } else { 0.0 };
-            sortie[y * n + x] = [px[0] * k, px[1] * k, px[2] * k, px[3] * k];
+            let rr = (xx * xx + yy * yy).sqrt();
+            // The reference lets a big coma run off its picture; here it dies out round the head, before the fade.
+            let chev = ((-rr / (0.022 * tete)).exp() * 0.9 + (-rr / (0.07 * tete)).exp() * 0.22) * (1.0 - lisse(0.0, 0.135, rr));
+            let noyau = (-(rr / 0.0035) * (rr / 0.0035)).exp() * 2.5;
+            img[y * n + x] = ajoute(ajoute(v, mul(col_t, chev)), [noyau; 3]);
         }
+    }
+    let fort: Vec<V3> = img.iter().map(|p| mul(*p, lisse(0.75, 1.15, p[0].max(p[1]).max(p[2])))).collect();
+    let halo = flou_gaussien(&fort, n, nf / 110.0);
+    let mut sortie = vec![0u8; n * n * 4];
+    for (i, (p, h)) in img.iter().zip(&halo).enumerate() {
+        let o = [0, 1, 2].map(|k| finir(p[k] + h[k] * 0.45));
+        let a = o[0].max(o[1]).max(o[2]);
+        if a == 0 {
+            continue;
+        }
+        // The light must die out inside the square: a round fade about the middle of the picture, through which the
+        // tails' axis runs (so the picture stays its own mirror), for what the dust spreads sideways, nothing left at the
+        // outer twentieth; then a soft knee that takes away the barely visible alpha.
+        let (dx, dy) = ((i % n) as f32 + 0.5 - c.demi, (i / n) as f32 + 0.5 - c.demi);
+        let al = f32::from(a) / 255.0 * (1.0 - lisse(0.8, 0.95, (dx * dx + dy * dy).sqrt() / c.demi));
+        let al = al * lisse(0.01, 0.06, al);
+        if al <= 0.0 {
+            continue;
+        }
+        for k in 0..3 {
+            sortie[i * 4 + k] = (f32::from(o[k]) * 255.0 / f32::from(a)).min(255.0) as u8;
+        }
+        sortie[i * 4 + 3] = (al * 255.0 + 0.5) as u8;
     }
     sortie
 }

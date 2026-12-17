@@ -233,7 +233,7 @@ pub fn dessiner_avec(
         // A star and a body drawn as a sphere: the reference's own space and finish, already in bytes.
         Some(catalogue::Famille::Etoile) => return Ok(etoile::rendre(&ctx)),
         Some(catalogue::Famille::Planete(k)) => return Ok(corps::rendre(&ctx, k)),
-        Some(catalogue::Famille::Comete) => ciel::comete(&ctx),
+        Some(catalogue::Famille::Comete) => return Ok(ciel::comete(&ctx)),
         Some(catalogue::Famille::Nebuleuse) => ciel::nebuleuse(&ctx),
         Some(catalogue::Famille::Ceinture) => ciel::roches(&ctx, true),
         Some(catalogue::Famille::Champ) => ciel::roches(&ctx, false),

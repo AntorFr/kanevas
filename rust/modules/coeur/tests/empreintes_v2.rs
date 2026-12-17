@@ -1,6 +1,6 @@
 //! Fingerprints of the drawing (AD-aspects-reliefs-1): one body per type, plus bodies that carry the keys of the
-//! passes the aspects-reliefs slice touched. They move only with `VERSION_RENDU`. The comet, the nebula, the belt,
-//! the field and the anomaly keep the hashes taken from the code of version 2; the six planet types and the stars were
+//! passes the aspects-reliefs slice touched. They move only with `VERSION_RENDU`. The nebula, the belt, the field and
+//! the anomaly keep the hashes taken from the code of version 2; the six planet types, the stars and the comet were
 //! taken again at version 4 (carte-allure), when they became the reference's photographic painting (AD-carte-1). They are the SHA-256 of the RGBA bytes at 64 px.
 use coeur::rendu::*;
 use serde_json::json;
@@ -83,7 +83,7 @@ glace	4a0e9fe6171aacec04e8952c4d0257b142ab7dfd1c8462428c7902d8e340219f\n\
 rocheux	2dcd2a2b8b198105c4b816b4ccbb88cfbbe70ce0077a862a695d36b3f393a300\n\
 lave	0f2f97f1cea77d45bb54f5bf9020e7b492f91b64c54732bac97ac5e29164dd95\n\
 gazeuse	a05a01437f7082f1191fe83cba52363be93d5458df1d043d7279a9febca06d57\n\
-comete	eb45bbf6f61bc0bdd74c2e2119d0e8dd421dc726e0b9fe4b6e78c3137fea1a31\n\
+comete	4bd878dec6c5f6b1ef7634a6e31450adc1613116875b5999896897fcb22e76b4\n\
 nebuleuse	79baa282a1eac233b16e4cf8d899f736f4086eafe8a0c50860347f6ebaa825f7\n\
 ceinture	089144d87aa16acff523ac14fa3168630e1061a1dcafd1ca196fcec788a8d2ab\n\
 asteroides	571b212b53246cd4665dc2431a19cae802c1be67c339157586ad5fb041d9032e\n\
