@@ -138,6 +138,21 @@ async function entreesBarre(p: Any, id = ENERIA): Promise<string[]> {
 const sysActivation = (p: Any, outil: 'a' | 'b' | 'g', active: boolean, id = SYS) =>
   api(p, 'PUT', `/api/systemes/${id}/outils/essai/${outil}/activation`, { active });
 
+/**
+ * The state a test supposes, laid through the API by Antor (responsible of the system), every status checked:
+ * Essai B off then Essai A on at the system, A's visibility to players, both universes following the system.
+ */
+async function etatDepart(joueur: boolean): Promise<void> {
+  const pose = async (methode: string, url: string, corps: unknown) => {
+    const r = await api(antor, methode, url, corps);
+    assert.equal(r.status, 204, `${methode} ${url} → ${r.texte}`);
+  };
+  await pose('PUT', `/api/systemes/${SYS}/outils/essai/b/activation`, { active: false });
+  await pose('PUT', `/api/systemes/${SYS}/outils/essai/a/activation`, { active: true });
+  await pose('PUT', `/api/systemes/${SYS}/outils/essai/a/visibilite`, { joueur });
+  for (const u of [ENERIA, VOISIN]) await pose('PUT', `/api/univers/${u}/outils/essai/a/activation`, { active: null });
+}
+
 // --- dependances ------------------------------------------------------------------------------------
 
 test('dependance : Essai B refuse de s’activer tant qu’Essai A est désactivé, l’interrupteur reste', opts, async () => {
@@ -188,6 +203,7 @@ test('dependance : A activé au système puis B ; A refuse de s’éteindre sous
 // --- visibilite ---------------------------------------------------------------------------------------
 
 test('visibilite : A « MJ seul » → Léa sans entrée, même réponse qu’une adresse inconnue, écran « Page introuvable. »', opts, async () => {
+  await etatDepart(true);
   // Fails if the visibility filter of the bar, the description route or the screen is dropped.
   await ouvrirSysteme(antor);
   const A = carte(antor, 'Essai A');
@@ -219,6 +235,7 @@ test('visibilite : A « MJ seul » → Léa sans entrée, même réponse qu’un
 });
 
 test('visibilite : « MJ et joueurs » → Léa a l’entrée et l’écran de l’outil', opts, async () => {
+  await etatDepart(false);
   await ouvrirSysteme(antor);
   await ecrire(antor, /\/essai\/a\/visibilite$/, () =>
     carte(antor, 'Essai A').getByRole('checkbox', { name: 'Joueurs', exact: true }).click(),
@@ -233,6 +250,7 @@ test('visibilite : « MJ et joueurs » → Léa a l’entrée et l’écran de l
 });
 
 test('visibilite : la barre d’Antor se rafraîchit sans recharger quand il désactive l’outil dans l’univers, Léa perd l’entrée', opts, async () => {
+  await etatDepart(true);
   await ouvrirUnivers(antor);
   const barreAvant = await (await menu(antor)).getByRole('link', { name: /^Essai A/ }).count();
   assert.equal(barreAvant, 1);
@@ -299,6 +317,7 @@ test('reglage : l’écran d’Essai A dit « Pas de charges de carburant : Non 
 // --- forcer ---------------------------------------------------------------------------------------------
 
 test('forcer : « Activé » pour Univers voisin puis éteint au système : Éneria perd entrée et adresse, Univers voisin les garde', opts, async () => {
+  await etatDepart(true);
   await ouvrirUnivers(antor, VOISIN);
   await ecrire(antor, /\/univers\/[^/]+\/outils\/essai\/a\/activation$/, () =>
     carte(antor, 'Essai A').getByRole('radio', { name: 'Activé', exact: true }).click(),
