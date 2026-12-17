@@ -307,7 +307,7 @@ describe('E-23 la carte d’un système remplit la fenêtre, passe en plein écr
     const c = await connecte(browser, srv.base, 'Léa');
     const page = c.page;
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.route(/\/blocs\?|\/interieur\//, async (route: Any) => { if (route.request().resourceType() === 'fetch' || route.request().resourceType() === 'xhr') await new Promise((ok) => setTimeout(ok, 2500)); await route.continue(); });
+    await page.route(/\/blocs\?|\/interieur\/|\.wasm(\?|$)/, async (route: Any) => { if (route.request().resourceType() === 'fetch' || route.request().resourceType() === 'xhr') await new Promise((ok) => setTimeout(ok, 2500)); await route.continue(); });
     await page.goto(adr());
     await cadre(page).waitFor();
     const attente = await page.getByText('Chargement du système…').count();
