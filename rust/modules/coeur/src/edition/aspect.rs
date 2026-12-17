@@ -84,6 +84,7 @@ pub(crate) const NOUVELLES: &[(&str, Genre, &[&str])] = &[
     ("lueur", Genre::Nombre(0.0, 1.0), &["tellurique", "verrouillee"]),
     ("force_lueur", Genre::Nombre(0.0, 2.0), &["tellurique", "verrouillee"]),
     ("vue", Genre::Choix(&["profil", "face"]), &["comete"]),
+    ("forme", Genre::Choix(&["sphere", "rocher"]), &["rocheux"]),
 ];
 
 /// Is `k` a key of the slice?

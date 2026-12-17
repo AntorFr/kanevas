@@ -1,9 +1,10 @@
 //! The stones of belts, clouds and fields (after astres.py `rocher` and `rochers_carte`): irregular asteroids,
 //! ray-marched on a stretched sphere whose surface is pushed by noise and dug by craters, lit from the left, sixteen per
-//! material on a 4 × 4 sheet the map cuts its stones from (each turned toward its star). Like the comet's top view, they
-//! are drawn in the reference's own (sRGB) space, as straight RGBA.
+//! material on a 4 × 4 sheet the map cuts its stones from (each turned toward its star); and a rocky body drawn as one
+//! stone (`forme: "rocher"`). Like the comet's top view, they are drawn in the reference's own (sRGB) space, as straight
+//! RGBA.
 use super::utile::*;
-use super::ErreurRendu;
+use super::{corps, Ctx, ErreurRendu};
 
 /// The materials a formation's stones are made of (the `materiaux` of a belt or a cloud).
 pub const MATERIAUX: [&str; 6] = ["roche", "roche_sombre", "metal", "fer", "glace", "silicate"];
@@ -16,20 +17,21 @@ pub const CASE_MAX: u32 = 256;
 
 /// The colour ramp of a material (stops in `[0, 1]`, sRGB) and how much it shines.
 struct Materiau {
-    pal: &'static [(f32, u32)],
+    pal: Vec<(f32, V3)>,
     brillance: f32,
 }
 
 fn materiau(nom: &str) -> Option<Materiau> {
-    Some(match nom {
-        "roche" => Materiau { pal: &[(0.0, 0x2f2a25), (0.5, 0x625850), (1.0, 0x988c7e)], brillance: 0.08 },
-        "roche_sombre" => Materiau { pal: &[(0.0, 0x1c1b1a), (0.5, 0x3a3836), (1.0, 0x5e5a55)], brillance: 0.06 },
-        "metal" => Materiau { pal: &[(0.0, 0x34363b), (0.45, 0x666b73), (0.75, 0x8a857b), (1.0, 0xb3ab9c)], brillance: 0.55 },
-        "fer" => Materiau { pal: &[(0.0, 0x2e231d), (0.5, 0x5f4636), (1.0, 0x93745c)], brillance: 0.3 },
-        "glace" => Materiau { pal: &[(0.0, 0x6f879d), (0.45, 0xb9cad8), (1.0, 0xf1f6fa)], brillance: 0.4 },
-        "silicate" => Materiau { pal: &[(0.0, 0x3a3428), (0.5, 0x7a6a52), (1.0, 0xb5a080)], brillance: 0.12 },
+    let (pal, brillance): (&[(f32, u32)], f32) = match nom {
+        "roche" => (&[(0.0, 0x2f2a25), (0.5, 0x625850), (1.0, 0x988c7e)], 0.08),
+        "roche_sombre" => (&[(0.0, 0x1c1b1a), (0.5, 0x3a3836), (1.0, 0x5e5a55)], 0.06),
+        "metal" => (&[(0.0, 0x34363b), (0.45, 0x666b73), (0.75, 0x8a857b), (1.0, 0xb3ab9c)], 0.55),
+        "fer" => (&[(0.0, 0x2e231d), (0.5, 0x5f4636), (1.0, 0x93745c)], 0.3),
+        "glace" => (&[(0.0, 0x6f879d), (0.45, 0xb9cad8), (1.0, 0xf1f6fa)], 0.4),
+        "silicate" => (&[(0.0, 0x3a3428), (0.5, 0x7a6a52), (1.0, 0xb5a080)], 0.12),
         _ => return None,
-    })
+    };
+    Some(Materiau { pal: pal.iter().map(|(t, c)| (*t, srgb(*c))).collect(), brillance })
 }
 
 fn srgb(c: u32) -> V3 {
@@ -37,15 +39,15 @@ fn srgb(c: u32) -> V3 {
 }
 
 /// Piecewise linear ramp through stops `(t, colour)`, clamped to the first and last.
-fn degrade(pal: &[(f32, u32)], t: f32) -> V3 {
+fn degrade(pal: &[(f32, V3)], t: f32) -> V3 {
     let t = borne(t, pal[0].0, pal[pal.len() - 1].0);
     for w in pal.windows(2) {
         let ((a, ca), (b, cb)) = (w[0], w[1]);
         if t <= b {
-            return melange(srgb(ca), srgb(cb), if b > a { (t - a) / (b - a) } else { 0.0 });
+            return melange(ca, cb, if b > a { (t - a) / (b - a) } else { 0.0 });
         }
     }
-    srgb(pal[pal.len() - 1].1)
+    pal[pal.len() - 1].1
 }
 
 
@@ -177,7 +179,7 @@ fn teinte(g: &Gradient, forme: &Forme, mat: &Materiau, lum: V3, l: V3, h: V3, x:
     let o = forme.off;
     let t = g.fbm([q[0] * 2.2 + o[2], q[1] * 2.2, q[2] * 2.2], 4, false) * 0.5 + 0.5
         + 0.15 * g.fbm([q[0] * 9.0, q[1] * 9.0 + o[0], q[2] * 9.0], 3, false);
-    let col = degrade(mat.pal, t);
+    let col = degrade(&mat.pal, t);
     let diff = borne(scal(n, l), 0.0, 1.0);
     let spec = borne(scal(n, h), 0.0, 1.0).powi(35) * mat.brillance * diff;
     let bord = (1.0 - borne(n[2], 0.0, 1.0)).powi(3) * 0.05;
@@ -275,3 +277,39 @@ pub fn planche_rochers(nom: &str, case: u32) -> Result<Vec<u8>, ErreurRendu> {
     Ok(sortie)
 }
 
+/// A rocky body drawn as one irregular stone (`forme: "rocher"` of a `rocheux`), as the reference draws a lone asteroid on
+/// its map (astres.py `vignette` of an `asteroides` body: its `rocher` with three craters, stretched 0.55 to 1, bumps of 0.18
+/// to 0.32). The stone's unstretched sphere is `echelle` of the picture across, as a sphere's disc is, smaller only where
+/// its bumps would leave the picture; centred, turned and shaped by the body's seed. Its colours are the body's palette
+/// read as a material's ramp, its colours evenly spaced from dark to light (the atlas samples a material of the reference
+/// so); it shines as rock does and is lit by the aspect's light (`lumiere`, `elevation`, `lumiere_couleur`). Straight
+/// RGBA bytes, transparent around the stone.
+pub fn rocher_seul(c: &Ctx) -> Vec<u8> {
+    let n = c.cote;
+    let mut f = Flux(hache(c.graine ^ 0x5e01_0c4e));
+    let forme = Forme::tirer(&mut f, (0.55, 1.0), (0.18, 0.32), 3);
+    let lim = 1.0 + forme.bosses + 0.12;
+    let echelle = borne(c.f("echelle", 0.78), 0.2, 0.95);
+    let taille = (n as f32 * echelle).min((n as f32 - 2.0) / lim).round().max(4.0) as usize;
+    let dernier = (c.pal.len().max(2) - 1) as f32;
+    let mat = Materiau { pal: c.pal.iter().enumerate().map(|(i, v)| (i as f32 / dernier, vers_srgb(*v))).collect(), brillance: 0.08 };
+    let lu = corps::lumiere_de(c);
+    let g = Gradient::new(c.graine);
+    let (m, px) = rocher(&g, &forme, taille, &mat, lu.couleur, lu.dir);
+    let mut sortie = vec![0u8; n * n * 4];
+    let decal = n.saturating_sub(m) / 2;
+    for y in 0..m.min(n) {
+        for x in 0..m.min(n) {
+            let p = px[y * m + x];
+            if p[3] <= 0.0 {
+                continue;
+            }
+            let j = ((decal + y) * n + decal + x) * 4;
+            sortie[j] = finir(p[0]);
+            sortie[j + 1] = finir(p[1]);
+            sortie[j + 2] = finir(p[2]);
+            sortie[j + 3] = (borne(p[3], 0.0, 1.0) * 255.0) as u8;
+        }
+    }
+    sortie
+}

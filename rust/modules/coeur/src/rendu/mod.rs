@@ -232,6 +232,10 @@ pub fn dessiner_avec(
     let pixels: Vec<Px> = match catalogue::famille(type_corps) {
         // A star and a body drawn as a sphere: the reference's own space and finish, already in bytes.
         Some(catalogue::Famille::Etoile) => return Ok(etoile::rendre(&ctx)),
+        // A rocky body may be one irregular stone, as the reference draws a lone asteroid.
+        Some(catalogue::Famille::Planete(catalogue::Kind::Rocheux)) if ctx.asp.get("forme").and_then(Value::as_str) == Some("rocher") => {
+            return Ok(rochers::rocher_seul(&ctx))
+        }
         Some(catalogue::Famille::Planete(k)) => return Ok(corps::rendre(&ctx, k)),
         Some(catalogue::Famille::Comete) => return Ok(ciel::comete(&ctx)),
         Some(catalogue::Famille::Nebuleuse) => ciel::nebuleuse(&ctx),
