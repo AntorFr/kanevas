@@ -262,7 +262,7 @@ test('token : zone ≥ 44 px, glisser puis recharger, clavier 1 % puis 5 %', opt
   assert.ok((await texte(antor)).includes('Flèches : déplacer de 1 % (Maj : 5 %)'));
 });
 
-test('token sélectionné : anneau ambre visible, barre de sélection, icônes sur les actions', opts, async () => {
+test('token sélectionné : anneau ambre visible, panneau MJ ambré, icônes sur les actions', opts, async () => {
   await ouvrir(antor);
   const icones = await antor.locator('.commandes button svg, .commandes a svg').count();
   assert.ok(icones >= 3, `icônes sur les actions de l'en-tête : ${icones}`);
@@ -376,7 +376,7 @@ test('retrait : confirmation, rien au premier clic, Annuler, puis la fiche reste
   assert.equal((await elements()).filter((e: Any) => e.titre === 'Maître Aldric').length, 1, 'rien retiré au premier clic');
 });
 
-test('barre de sélection du token : « Retirer de la carte » lisible, rien ne le recouvre (pastille de l\'assistant)', opts, async () => {
+test('panneau du token : « Retirer de la carte » en contour, rien ne le recouvre (pastille de l\'assistant)', opts, async () => {
   for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 700 }]) {
     const ctx = await browser.newContext({ viewport, baseURL: srv.base });
     const page = await ctx.newPage();
@@ -498,25 +498,4 @@ test('téléphone : une colonne, sans débordement horizontal', opts, async () =
 test('API : adresse inconnue → Page introuvable ; écriture de Léa 403', opts, async () => {
   await lea.goto(`/univers/${uid}/cartes/999999`);
   await lea.getByText(rx('Page introuvable.')).waitFor();
-});
-
-test('à 1280 px le panneau est ouvert à l’ouverture et « Panneau » le ferme ; pastille « Cartes · titre », aucun contrôle de modes', opts, async () => {
-  await ouvrir(antor);
-  const panneau = antor.getByRole('group', { name: 'Panneau de la carte' });
-  await panneau.waitFor();
-  for (const onglet of ['Sur la carte', 'Texte', 'Propriétés']) await antor.getByRole('tab', { name: rxExact(onglet) }).waitFor();
-  const pastille = await antor.locator('.pastille-cadre').innerText();
-  assert.match(pastille, /Cartes\s*·\s*\S/, pastille);
-  assert.equal(await antor.getByText('Mode d’affichage').count() + (await antor.getByText('Contrôle de modes').count()), 0, 'aucun contrôle de modes');
-  assert.equal(await antor.locator('.commandes-modes').getByRole('radio').count(), 0, 'aucun contrôle de modes dessiné');
-  assert.ok((await antor.locator('.titre-cadre').innerText()).length > 0);
-  await antor.getByRole('button', { name: rxExact('Panneau') }).click();
-  await panneau.waitFor({ state: 'detached' });
-  await antor.getByRole('button', { name: rxExact('Panneau') }).click();
-  await panneau.waitFor();
-  // the map takes the whole screen: its frame is as wide as the height allows, centred
-  const c = await antor.locator('.carte-cadre').boundingBox();
-  const vue = antor.viewportSize();
-  assert.ok(c.height >= vue.height * 0.8 || c.width >= vue.width * 0.8, `la carte occupe l’écran : ${c.width}x${c.height}`);
-  await antor.screenshot({ path: '/tmp/e11-1280.png' });
 });

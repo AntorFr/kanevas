@@ -77,7 +77,8 @@ async function carte(m: Monde, forme: 'illustree' | 'graphe', titre: string, vis
 }
 async function ouvrir(page: Any, m: Monde, id: number): Promise<void> {
   await page.goto(`/univers/${m.U}/cartes/${id}`);
-  await page.getByRole('heading', { level: 1 }).or(page.getByText(rx('Page introuvable.'))).first().waitFor();
+  // The map fills the surface (the pill carries its title); a refusal is a documents page.
+  await page.locator('.carte-zone').or(page.getByText(rx('Page introuvable.'))).first().waitFor();
   await attendre(page);
 }
 
@@ -225,13 +226,14 @@ describe('kanevas-cartes-graphes, vérification indépendante', { skip: skipBrow
     // Si le renommage ne s'enregistre pas ou n'atteint pas les joueurs.
     test('nominal : Antor renomme le graphe ; Léa le lit sous son nouveau titre au rechargement', async () => {
       await ouvrir(m.antor, m, c);
-      await m.antor.getByRole('button', { name: rxExact('Renommer') }).click();
-      const champ = m.antor.getByRole('textbox').first();
+      await m.antor.locator('.commandes').getByRole('button', { name: 'Commandes' }).click();
+      await m.antor.getByRole('menuitem', { name: rxExact('Renommer') }).click();
+      const champ = m.antor.getByRole('dialog').getByRole('textbox').first();
       await champ.fill('Les grandes factions');
-      await m.antor.getByRole('button', { name: rxExact('Enregistrer') }).click();
-      await m.antor.getByRole('heading', { name: 'Les grandes factions', level: 1 }).waitFor();
+      await m.antor.getByRole('dialog').getByRole('button', { name: rxExact('Enregistrer') }).click();
+      await m.antor.locator('.titre-cadre').filter({ hasText: 'Les grandes factions' }).waitFor();
       await ouvrir(m.lea, m, c);
-      await m.lea.getByRole('heading', { name: 'Les grandes factions', level: 1 }).waitFor();
+      await m.lea.locator('.titre-cadre').filter({ hasText: 'Les grandes factions' }).waitFor();
     });
 
   });

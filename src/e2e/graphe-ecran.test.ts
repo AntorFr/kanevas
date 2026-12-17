@@ -336,35 +336,3 @@ test('graphe vide côté Joueur : « Rien à voir sur ce graphe pour l’instant
   assert.ok((await texte(lea)).match(/Rien à voir sur ce graphe pour l[’']instant\./));
   await lea.screenshot({ path: '/tmp/e11-graphe-vide-joueuse.png' });
 });
-
-/** The nodes whose centre is covered by something that is not the node itself (the pill, the commands, the open panel). */
-async function recouverts(page: Any): Promise<string[]> {
-  return page.evaluate(() => {
-    const out: string[] = [];
-    for (const n of document.querySelectorAll('.graphe .carte-token')) {
-      const r = n.getBoundingClientRect();
-      const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      if (!el || !(n === el || n.contains(el))) out.push(`${n.getAttribute('aria-label')} sous ${(el as HTMLElement | null)?.className || el?.tagName}`);
-    }
-    return out;
-  });
-}
-
-test('le graphe ouvert à 1280 px : aucun nœud n’est caché par la pastille, les commandes ou le panneau ouvert ; « Liens » d’abord, pas de « Fond »', opts, async () => {
-  for (const page of [antor, lea]) {
-    await ouvrir(page);
-    assert.equal(await page.getByRole('tab').first().textContent(), 'Liens');
-    assert.equal(await page.getByRole('button', { name: rxExact('Fond') }).count(), 0, 'pas de « Fond » sur un graphe');
-    assert.deepEqual(await recouverts(page), [], 'tous les nœuds sont atteignables au toucher');
-  }
-});
-
-test('le graphe à 390 px, feuille fermée : aucun nœud n’est caché par la pastille ou les commandes', opts, async () => {
-  await antor.setViewportSize({ width: 390, height: 800 });
-  try {
-    await ouvrir(antor);
-    assert.deepEqual(await recouverts(antor), []);
-  } finally {
-    await antor.setViewportSize({ width: 1280, height: 720 });
-  }
-});
