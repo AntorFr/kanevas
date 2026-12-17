@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import './valeurs.css';
 
 /**
- * A framed value (E-45): the figure large, its name small above it. `attribut` shows the score under its modifier,
+ * A framed value (E-45): the figure large, its name small under it (`sante`: the name above). `attribut` shows the score, its name, then the modifier as a pill,
  * `simple` one figure, `sante` « current sur max ». A `role="group"` named by `aria-label`; the hint is in `title`
  * and read through `aria-describedby` (never hover-only: it is also the group's name).
  */
@@ -27,8 +27,9 @@ export function CaseValeur({
     .join(' ');
   return (
     <div className={`case-valeur ${variante}`} role="group" aria-label={texteAria} title={indice} aria-describedby={idIndice}>
-      <span className="case-valeur-nom" aria-hidden="true">{nom}</span>
+      {variante === 'sante' && <span className="case-valeur-nom" aria-hidden="true">{nom}</span>}
       <span className="case-valeur-valeur" aria-hidden="true">{valeur}</span>
+      {variante !== 'sante' && <span className="case-valeur-nom" aria-hidden="true">{nom}</span>}
       {secondaire !== undefined && <span className="case-valeur-sec" aria-hidden="true">{secondaire}</span>}
       {indice && <span id={idIndice} className="visuellement-cache">{indice}</span>}
     </div>

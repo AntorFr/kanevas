@@ -13,7 +13,7 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
         <Panneau titre="Attributs">
           <div className="personnage-cases attributs">
             {f.attributs.map((a) => (
-              <CaseValeur key={a.id} variante="attribut" nom={ATTRIBUTS[a.id] ?? a.id} valeur={signe(a.mod)} secondaire={a.score} />
+              <CaseValeur key={a.id} variante="attribut" nom={ATTRIBUTS[a.id] ?? a.id} valeur={a.score} secondaire={signe(a.mod)} />
             ))}
           </div>
         </Panneau>
@@ -53,8 +53,6 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
           {(f.reduction || f.notes_combat.length > 0) && (
             <p className="personnage-notes">{[f.reduction ? `Réduction des dégâts : ${f.reduction}` : null, ...f.notes_combat].filter(Boolean).join(' · ')}</p>
           )}
-        </Panneau>
-        <Panneau titre="Armes">
           {f.armes.length === 0 ? (
             <EtatVide titre="Aucune arme." />
           ) : (

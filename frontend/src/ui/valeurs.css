@@ -4,6 +4,7 @@
 .case-valeur-nom { font-size: var(--t-12); color: var(--texte-2); }
 .case-valeur-valeur { font-size: var(--t-22, 22px); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .case-valeur-sec { font-size: var(--t-12); color: var(--texte-2); font-variant-numeric: tabular-nums; }
+.case-valeur.attribut .case-valeur-sec { padding: 0 var(--e-2); border-radius: 999px; background: var(--surface); border: 1px solid var(--bord); color: var(--texte); font-weight: 600; }
 .case-valeur.attribut { background: var(--surface-2); }
 .case-valeur.sante { min-width: 112px; border-color: var(--table-bord); }
 
@@ -13,7 +14,7 @@
 .ligne-valeur-tete { display: flex; align-items: center; gap: var(--e-3); min-height: 44px; }
 .ligne-valeur-texte { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--e-2); }
 .ligne-valeur-pourquoi { font-size: var(--t-12); color: var(--texte-3); }
-.ligne-valeur-valeur { font-variant-numeric: tabular-nums; font-weight: 600; flex: none; }
+.ligne-valeur-valeur { font-variant-numeric: tabular-nums; font-weight: 600; flex: 0 1 auto; max-width: 60%; text-align: right; overflow-wrap: anywhere; }
 .ligne-valeur.grisee .ligne-valeur-nom, .ligne-valeur.grisee .ligne-valeur-valeur { color: var(--texte-3); }
 @media (max-width: 760px) { .ligne-valeur-texte { display: block; } .ligne-valeur-nom, .ligne-valeur-pourquoi { display: block; } }
 
