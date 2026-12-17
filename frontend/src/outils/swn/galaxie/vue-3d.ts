@@ -97,6 +97,30 @@ export function graineCiel(entree: string): number {
   return h >>> 0;
 }
 
+/** A moon of the planet shown in 3D: its maps' input, its rank round the planet (its `orbite` when positive, else its rank
+ *  among the planet's moons), its bearing (`heure`) and its size on the map. */
+export interface Lune3D { entree: string; rang: number; heure: number; taille: number }
+
+/** The most moons the 3D view draws round a planet (two maps each, within WebGL2's sixteen texture units). */
+export const LUNES_MAX = 4;
+
+/** Where the moons sit round the planet, in its radii: in the plane of its equator (the ring's), as the map places them — clear
+ *  of the planet (1.45 of its radius, or just beyond its ring), one step of 1.1 per rank, at their bearing; each its size
+ *  against the planet's, between 0.06 and 0.5. The first `LUNES_MAX`, nearest first. */
+export function placerLunes(p: Parametres3D, tailleMere: number, lunes: readonly Lune3D[]): { centre: V3; rayon: number }[] {
+  const axe = norme([p.r[0]![1]!, p.r[1]![1]!, p.r[2]![1]!]);
+  const e1 = norme(Math.abs(axe[2]) < 0.9 ? croix(axe, [0, 0, 1]) : croix(axe, [1, 0, 0]));
+  const e2 = croix(axe, e1);
+  const base = p.anneau ? p.anneau.ro + 0.35 : 1.45;
+  return [...lunes].sort((a, b) => a.rang - b.rang).slice(0, LUNES_MAX).map((l) => {
+    const rayon = borner(tailleMere > 0 ? l.taille / tailleMere : 0.2, 0.06, 0.5);
+    const a = base + rayon + 1.1 * Math.max(1, l.rang);
+    const t = (l.heure / 12) * 2 * Math.PI;
+    const centre: V3 = [0, 1, 2].map((k) => a * (Math.cos(t) * e1[k]! + Math.sin(t) * e2[k]!)) as V3;
+    return { centre, rayon };
+  });
+}
+
 /** The input of a body's maps: a planet or a moon, by its type and aspect (its mother has no place in the 3D view). */
 export function entreeCartes(type: string, aspect: Record<string, unknown> | undefined): string {
   return JSON.stringify({ type, aspect: aspect ?? {} });

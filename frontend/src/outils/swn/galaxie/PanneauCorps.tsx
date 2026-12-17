@@ -14,7 +14,7 @@ import { nomAstre, nomElement, placeAstre, typeAstre } from './systeme-libelles'
 import { adresseFiche, LigneFiche } from './Liens';
 import { useEdition } from './Edition';
 import type { AstreSysteme, InterieurSysteme } from './types';
-import { entreeCartes } from './vue-3d';
+import { entreeCartes, type Lune3D } from './vue-3d';
 
 /** The 3D view, loaded when first asked: its WebGL projector stays out of the panel's bundle. */
 const Vue3D = lazy(() => import('./Vue3D'));
@@ -196,6 +196,11 @@ export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, ac
   const hd = useImage(adresse(coteHd), ouverte !== false && pret, essaiHd);
   // A planet or a moon of a planet's kind turns in 3D: a star, a comet and a formation's kind have no maps.
   const cartes = astre.genre !== 'etoile' && astre.genre !== 'comete' && PLANETES.has(astre.type) ? entreeCartes(astre.type, astre.aspect) : null;
+  // A planet's moons of a planet's kind turn round it in its 3D view, nearest first, at their bearing on the map.
+  const lunes = useMemo<Lune3D[]>(() => (cartes === null || astre.genre === 'lune' ? [] : (interieur?.astres ?? [])
+    .filter((x) => x.genre === 'lune' && x.parent_cle === astre.cle && PLANETES.has(x.type))
+    .sort((a, b) => (a.orbite ?? 0) - (b.orbite ?? 0) || a.cle.localeCompare(b.cle))
+    .map((x, i) => ({ entree: entreeCartes(x.type, x.aspect), rang: i + 1, heure: x.heure, taille: x.taille }))), [cartes, astre, interieur]);
   const nom = nomAstre(astre);
   const type = typeAstre(astre);
   const description = typeof (astre as { description?: unknown }).description === 'string' ? (astre as { description: string }).description : '';
@@ -225,7 +230,7 @@ export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, ac
       )}
       {ouverte && (
         <FenetreImage titre={nom} libelle={`Illustration de ${nom}, ${type}`} flou={net.k === 'ok' ? net.url : flou} hd={hd} onFermer={fermer} onReessayer={() => setEssaiHd((n) => n + 1)}
-          vue3d={cartes !== null ? { entree: cartes, angle: e?.angle, lumiere: e?.lumiere, libelle: `Vue 3D de ${nom}, ${type}` } : undefined}
+          vue3d={cartes !== null ? { entree: cartes, angle: e?.angle, lumiere: e?.lumiere, libelle: `Vue 3D de ${nom}, ${type}`, lunes, taille: astre.taille } : undefined}
           mode={ouverte} onMode={setOuverte} />
       )}
     </section>
@@ -247,7 +252,7 @@ function Cadre({ flou, net, libelle }: { flou: string | null; net: Image; libell
 function FenetreImage({ titre, libelle, flou, hd, onFermer, onReessayer, vue3d, mode, onMode }: {
   titre: string; libelle: string; flou: string | null; hd: Image; onFermer: () => void; onReessayer: () => void;
   /** The body's 3D view, when it has one. */
-  vue3d?: { entree: string; angle?: number; lumiere?: string; libelle: string };
+  vue3d?: { entree: string; angle?: number; lumiere?: string; libelle: string; lunes: Lune3D[]; taille: number };
   mode: 'photo' | '3d';
   onMode: (m: 'photo' | '3d') => void;
 }) {
@@ -257,7 +262,7 @@ function FenetreImage({ titre, libelle, flou, hd, onFermer, onReessayer, vue3d, 
     return (
       <Fenetre titre={titre} onFermer={onFermer} image>
         <Suspense fallback={<p role="status" className="gx-note">Préparation de la vue 3D…</p>}>
-          <Vue3D entree={vue3d.entree} angle={vue3d.angle} lumiere={vue3d.lumiere} libelle={vue3d.libelle} />
+          <Vue3D entree={vue3d.entree} angle={vue3d.angle} lumiere={vue3d.lumiere} libelle={vue3d.libelle} lunes={vue3d.lunes} taille={vue3d.taille} />
         </Suspense>
         <div className="boite-actions">
           <Bouton onClick={() => onMode('photo')}>Voir la photo</Bouton>
