@@ -58,7 +58,7 @@ export function OutilEcran() {
       .catch((e: unknown) => {
         if (!actif) return;
         if (e instanceof ErreurApi && e.statut === 403 && e.code === 'mode_joueur') return setEtat({ k: 'mode-joueur' });
-        setEtat(e instanceof ErreurApi && e.statut === 404 ? { k: 'introuvable' } : { k: 'erreur', perdue: e instanceof ErreurApi && e.statut === 0 });
+        setEtat(e instanceof ErreurApi && e.statut === 404 ? { k: 'introuvable' } : { k: 'erreur', perdue: e instanceof ErreurApi && e.statut === 0 && navigator.onLine === false });
       });
     return () => {
       actif = false;
