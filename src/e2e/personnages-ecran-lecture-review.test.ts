@@ -1,4 +1,4 @@
-// ecrans: outil, outils-barre
+// ecrans: outil
 // Browser test of kanevas-personnages-socle-ecran (E-45 in reading), written from the exit criterion and docs/ecrans.md
 // « E-45 in reading » — not from the code. Stub world with the seed (Marta Venn linked to Léa, Orlan Pike without a player).
 // The effects (who reads what, the 404s) are proved at their door: src/outils/swn/routes-personnages.test.ts.
