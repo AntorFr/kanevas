@@ -1,8 +1,7 @@
 //! Fingerprints of the drawing (AD-aspects-reliefs-1): one body per type, plus bodies that carry the keys of the
-//! passes the aspects-reliefs slice touched. They move only with `VERSION_RENDU`. The stars, the comet, the nebula,
-//! the belt, the field and the anomaly keep the hashes taken from the code of version 2; the six planet types were
-//! taken again at version 4 (carte-allure), when the planets became the reference's photographic painting
-//! (AD-carte-1). They are the SHA-256 of the RGBA bytes at 64 px.
+//! passes the aspects-reliefs slice touched. They move only with `VERSION_RENDU`. The comet, the nebula, the belt,
+//! the field and the anomaly keep the hashes taken from the code of version 2; the six planet types and the stars were
+//! taken again at version 4 (carte-allure), when they became the reference's photographic painting (AD-carte-1). They are the SHA-256 of the RGBA bytes at 64 px.
 use coeur::rendu::*;
 use serde_json::json;
 
@@ -68,16 +67,16 @@ fn corps() -> Vec<(String, String)> {
 
 /// `cle<TAB>sha` per body, in the order of `corps()`.
 const EMPREINTES: &str = "\
-naine_rouge	f5b76581f737a10e9d328c943bd9bc3c5dfc1d20ffb1a77bac33c5c5fb715652\n\
-orange	2f7277240bb4d42ff6c1f62d4afb79c2f3ca571c22260ffc6137f7565fe7de97\n\
-jaune_orange	d6296803268d8878716ab1db307abbbc6f19a69a4d8178dfb449ad2731374572\n\
-jaune	41ec5b5de628d40e8a12cb39d54792aa39e05296f85474ecbce4e9620fbbd57c\n\
-jaune_vert	f5c6b30b990c3964aaccef10d9fb11fdb2384e0a55e854d4173617c45637185a\n\
-blanche	71174ff92a2cadf215ce82a2277398812f5661b20edfa3b6ed859a70b7488795\n\
-geante_rouge	5eb0a1f80c590e746890644ab030c391648fb5d0925a85a19e9ff1b38f0f7799\n\
-naine_blanche	4ea90ec097c560059e2cd38ab2835b111ab041583c46737c4e2b3417e907360f\n\
-geante_bleue	b11a517823a24a948c6d33d8893636ec9149cc9599c980a7fb5a0d6b5aca62ca\n\
-etoile	a8fe1780e8b20748f63d60137310477e525338057dd0163bb8d8adcb11c20a5f\n\
+naine_rouge	85f1f4990f8409b032139a723f59fa661b4d12d6886872c61aa50276e02ceee6\n\
+orange	54c8487a3956b9a9461783ba32e56bdee540b2a09e3426216aa02db13398aae2\n\
+jaune_orange	29c907d800c41d05d6019fbb8ff44ab80ebb2e6211ce23f12cd3a87e6050ae7f\n\
+jaune	e87b42e2610b32f229d9c1255d22edb175ab6cd39199aea535ad2f1028282418\n\
+jaune_vert	bf1e1ef3ffc002398118bdb9dfca4da8918b208ff28c857ca67a317d0d34dc1a\n\
+blanche	50bbec047a0c1b972b2f20493d6e7894efd41a8ab6337581ce8804a9ef7defae\n\
+geante_rouge	7dabe8dea7095a7d4ea1aee49c27f5c0cab29127d7bbdf83eb7345fb233ee86e\n\
+naine_blanche	5035395d2490660ca0c6f619402233d368bde359f74738dca9571c9eceee9801\n\
+geante_bleue	89a6f95ceae2843bac6e5254fc4682f716a36a1e9cf8057fb26403451259ea87\n\
+etoile	51ba65b49b5bf54709ffb6928a34a144b09a226e003f97475aea0d860bbb2d9a\n\
 tellurique	8dd137447821e50846c3b488c532efb84be95d106ae9487d7d6950974cc60c22\n\
 verrouillee	6f3681147590bc4913ca3bf1bc79589ca83c142b2a6568791579ebd9c4fb6988\n\
 glace	4a0e9fe6171aacec04e8952c4d0257b142ab7dfd1c8462428c7902d8e340219f\n\

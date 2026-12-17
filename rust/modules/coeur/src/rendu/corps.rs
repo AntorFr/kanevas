@@ -15,25 +15,25 @@ use super::utile::*;
 use super::Ctx;
 use serde_json::Value;
 
-type M3 = [[f32; 3]; 3];
+pub(super) type M3 = [[f32; 3]; 3];
 
-fn rx(a: f32) -> M3 {
+pub(super) fn rx(a: f32) -> M3 {
     let (s, c) = a.sin_cos();
     [[1.0, 0.0, 0.0], [0.0, c, -s], [0.0, s, c]]
 }
-fn ry(a: f32) -> M3 {
+pub(super) fn ry(a: f32) -> M3 {
     let (s, c) = a.sin_cos();
     [[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]]
 }
-fn rz(a: f32) -> M3 {
+pub(super) fn rz(a: f32) -> M3 {
     let (s, c) = a.sin_cos();
     [[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]]
 }
-fn mm(a: &M3, b: &M3) -> M3 {
+pub(super) fn mm(a: &M3, b: &M3) -> M3 {
     core::array::from_fn(|i| core::array::from_fn(|j| a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j]))
 }
 /// `v @ R` of the reference: a vector of the view in the body's frame.
-fn vers_corps(r: &M3, v: V3) -> V3 {
+pub(super) fn vers_corps(r: &M3, v: V3) -> V3 {
     core::array::from_fn(|j| v[0] * r[0][j] + v[1] * r[1][j] + v[2] * r[2][j])
 }
 fn colonne(r: &M3, j: usize) -> V3 {

@@ -40,27 +40,27 @@ function anisotropie(o: Uint8Array, C: number, rayon: number) {
 // ---- a body without any new key draws as before ------------------------------------------------------------------
 
 // SHA-256 of three pictures (64 px) per type, drawn by the code of the epic's base before this slice (version 2), literal. The six
-// planet types were taken again at render version 4 (carte-allure), when the planets became the reference's photographic painting
-// (AD-carte-1); the other types keep their version-2 hashes.
+// planet types and the stars were taken again at render version 4 (carte-allure), when they became the reference's photographic
+// painting (AD-carte-1); the other types keep their version-2 hashes.
 const AVANT: Record<string, string> = {
   anomalie: '98376ef433335a3cfdd7237eaf8d7c116690090e6450f8d3e6a60cd2e3f332b8',
   asteroides: '2259385c18f80df7786d64d3a2d0db69d7719022fc02e2a63d668027a5a81c52',
-  blanche: '6fc6046c9b11d9f42b96856bc5dec06c56fef0c526e58a7fe500cc327ff42d30',
+  blanche: '4549af50711ddd534f439bec34f01ea83a5f91b0687af7994db97b4935120e0e',
   ceinture: 'ce57b297a3d7c5d86f7db42b02c06e0c439b46751fed888411ee7af61109d6fc',
   comete: '6ad0a28d50612caa2b7cbfb1ad147227e9488490de40f29f490fefaefcd9cb8f',
-  etoile: '6b5932742a951aa8bc0250d6f0c779da3b92477b1b07a3af6e0d21a00a9ee144',
+  etoile: 'd1181cc2ce320362a32dd330d4c27fe22e06c14d76b90b40f2f8706382c23993',
   gazeuse: 'dfd18db2e7cc7e64dc4a0a53b0c9f7c39fcfb549dfbf417f5d36d31c97e7c6b6',
-  geante_bleue: 'c6c2019fe943f989b8776795621381060bb4c9a087e085ba2e795c614185af3b',
-  geante_rouge: 'ea0f683657ae8aab9253de979933ea2d5ff58b9d18313bd92453b82a176770cf',
+  geante_bleue: '25e3ef87408e11bf127f5eaf28021c1faebae9c61da575d181311778a26107ff',
+  geante_rouge: '891a7216d791298e02b3659d17e479331e255a8f71218a856fce8e80b49fad23',
   glace: 'dd345e52288e284b8281a6d8bf98a0184bf3e25fa7b58b3a0c42b4e634c4ffa2',
-  jaune: '2d68f0d6ef7e5cb93acab3450ae9ba4622d4fd61b359dd1b600d62ecf422472e',
-  jaune_orange: 'c16dca02cf2b6c3e3aed08bc50bda9e049fddf476edd510c7d8abe8ca396963a',
-  jaune_vert: 'cd83d258b9503d43f5d029f8444e65d003d6a2b196955fb4b942d35e0677f15c',
+  jaune: 'c1b5f104e6e3f1be1e9f98d08f6373624774721585d4c298c96b371a72afc6dd',
+  jaune_orange: 'c0a3afb230412720f6e505dc671b43102834af029fd8ee721e1a063178be7172',
+  jaune_vert: '553c71492d7d4b27f2bb540a5883d7cee7aaa79d5ed14d84c67c26707c1a7bf2',
   lave: '80286a4af4d7f89cf403053a175ebc67646e97686e45eddd344688c0ef1d74d9',
-  naine_blanche: 'b823ed45296524d6be0d44c0a14e97ef4351930d1e1e518534d2ba3303fb20fc',
-  naine_rouge: '5349d5cf2c95e39abd2d062f9296b0fdbbf4729bb93b2e9efbdc260f2d20ecf5',
+  naine_blanche: 'e935d6ca0698313dc2b99e3efac2eed615a264396e17f28b6dc4c4380c6db2dc',
+  naine_rouge: 'a563de051b6a37ddd961fefb4b98769151c3bca4f5fc31a3870aa86014bf3bc8',
   nebuleuse: 'c81d778ffdac9ab6e927e6c23d7ef241fc384887252587534f9c31d8d2ac89cc',
-  orange: '45a8a43adf788f464b6f12844cd9f8fb26bcf2e753bc3afb959a75b8af5ccf74',
+  orange: '6531cb7c596b7a5fac80beeefdf731ffe4df08c11edc949c97a00863d68d9682',
   rocheux: '312aebac70de9a19e4da58257ef6852d419619d35f678f78ca5e1c94e961cf79',
   tellurique: '0aa27d7c01451f5cfe54f9004a5cfd1329ac47c95578993607d517df72e6a492',
   verrouillee: 'e1282be5a68237ef49af0fc75044e6a15c069b32a7ba9a107a0ce2e5b520ec2d',

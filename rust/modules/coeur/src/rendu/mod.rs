@@ -230,8 +230,8 @@ pub fn dessiner_avec(
         return Ok(ciel::comete_dessus(&ctx));
     }
     let pixels: Vec<Px> = match catalogue::famille(type_corps) {
-        Some(catalogue::Famille::Etoile) => etoile::rendre(&ctx),
-        // A body drawn as a sphere: the reference's own space and finish, already in bytes.
+        // A star and a body drawn as a sphere: the reference's own space and finish, already in bytes.
+        Some(catalogue::Famille::Etoile) => return Ok(etoile::rendre(&ctx)),
         Some(catalogue::Famille::Planete(k)) => return Ok(corps::rendre(&ctx, k)),
         Some(catalogue::Famille::Comete) => ciel::comete(&ctx),
         Some(catalogue::Famille::Nebuleuse) => ciel::nebuleuse(&ctx),

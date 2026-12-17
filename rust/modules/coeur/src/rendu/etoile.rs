@@ -1,100 +1,100 @@
-//! Stars: a limb-darkened, granulated disc with spots, and a corona of glow and streamers (AD-149: the corona is a parameter).
+//! Stars, after the reference's photographic engine (astres.py `calque_etoile` and `vignette`), in its (sRGB) space and
+//! with its finish: a turned sphere whose colour goes from the limb's to the centre's (the palette: centre, middle,
+//! limb), darker toward the limb, with a fine granulation, wide mottles and dark spots on its gradient noise, and a
+//! corona of three glows of the limb's colour, the two outer ones streaked along the angle. Kanevas's own settings
+//! stay on top (AD-149): `rayons` (streamers in the corona), `activite` (prominences at the limb), `halo` (a wide
+//! glow), `intensite` (the brightness of disc and corona, the reference's `eclat`) and a star gone (`disparue`).
+use super::corps::{mm, rx, ry, rz, vers_corps};
 use super::utile::*;
 use super::Ctx;
 
-pub fn rendre(c: &Ctx) -> Vec<Px> {
+pub fn rendre(c: &Ctx) -> Vec<u8> {
     let n = c.cote;
     let echelle = borne(c.f("echelle", 0.4), 0.15, 0.7);
-    let r = c.demi * echelle;
-    // A star gone is a dull remnant: no corona, no rays, no halo, the disc at a fifth of its brightness.
+    let rpx = c.demi * echelle;
+    // A star gone is a dull remnant: no corona, no rays, no halo, the disc at a fifth of its brightness and less.
     let disparue = c.asp.get("disparue").and_then(serde_json::Value::as_bool).unwrap_or(false);
     let couronne = if disparue { 0.0 } else { borne(c.f("couronne", 0.7), 0.0, 2.0) };
     let gran = borne(c.f("granulation", 1.0), 0.0, 3.0);
     let taches = borne(c.f("taches", 0.5), 0.0, 1.0);
-    let rayons = borne(c.f("rayons", 7.0), 0.0, 24.0);
+    let rayons = if disparue { 0.0 } else { borne(c.f("rayons", 7.0), 0.0, 24.0) };
     let halo = if disparue { 0.0 } else { borne(c.f("halo", 0.0), 0.0, 2.0) };
-    let activite = borne(c.f("activite", 0.0), 0.0, 1.0);
+    let activite = if disparue { 0.0 } else { borne(c.f("activite", 0.0), 0.0, 1.0) };
     let intensite = borne(c.f("intensite", 1.0), 0.0, 2.0);
-    let (c0, c1, c2) = (c.pal_i(0), c.pal_i(1), c.pal_i(2));
+    let eclat = intensite * if disparue { 0.15 } else { 1.0 };
+    let (centre, milieu, limbe) = (vers_srgb(c.pal_i(0)), vers_srgb(c.pal_i(1)), vers_srgb(c.pal_i(2)));
+    let g = Gradient::new(c.graine);
     let br = c.bruit;
-    let oct = if c.cote <= 64 { 3 } else { 4 };
-    let mut g = Flux(c.graine);
-    let phase = g.entre(0.0, 40.0);
-    let rot = g.entre(0.0, 6.28);
-    let rayon_rel = c.demi / r;
-    let mut sortie = vec![[0.0f32; 4]; n * n];
+    let mut f = Flux(c.graine);
+    let phase = f.entre(0.0, 40.0);
+    let rot = f.entre(0.0, core::f32::consts::TAU);
+    // The reference's `Disque` of a star: tilted and leaned by 0.35, turned by its seed.
+    let r = mm(&mm(&rz(0.35), &rx(0.35)), &ry((c.graine % 7) as f32));
+    let oct = if rpx < 24.0 { 2 } else if rpx < 64.0 { 3 } else { 4 };
+
+    let mut sortie = vec![0u8; n * n * 4];
     for y in 0..n {
         for x in 0..n {
-            let dx = x as f32 + 0.5 - c.demi;
-            let dy = y as f32 + 0.5 - c.demi;
-            let d = (dx * dx + dy * dy).sqrt();
-            let u = d / r;
-            let mut px: Px = [0.0; 4];
-            // Corona: a tight glow, a wide soft one, and streamers that wander with the angle.
-            if u > 0.85 {
-                let th = dy.atan2(dx) + rot;
-                let k = (u - 1.0).max(0.0);
-                let fl = br.valeur([th.cos() * rayons.max(1.0) * 0.5 + phase, th.sin() * rayons.max(1.0) * 0.5, u * 0.35]);
-                let fl2 = br.valeur([th.cos() * rayons.max(1.0) * 1.3, th.sin() * rayons.max(1.0) * 1.3 + phase, u * 0.2]);
-                let stries = 0.45 + 0.9 * fl * (0.6 + 0.8 * fl2);
-                let coeur = (-k * 3.4).exp() * 0.95;
-                let large = (-k * 0.85).exp() * 0.2 * stries;
-                let rai = if rayons > 0.0 { (-k * 1.5).exp() * 0.35 * lisse(0.45, 0.85, fl) * stries } else { 0.0 };
-                let bord = 1.0 - lisse(0.62, 1.0, d / c.demi);
-                let i = (coeur + large + rai) * couronne * bord * bord * lisse(0.85, 1.0, u);
-                let teinte = melange(c1, c0, (-k * 4.0).exp());
-                px = lueur(teinte, i * intensite);
+            let (dx, dy) = (x as f32 + 0.5 - c.demi, y as f32 + 0.5 - c.demi);
+            let (sx, sy) = (dx / rpx, -dy / rpx);
+            let d = (sx * sx + sy * sy).sqrt();
+            let a_disque = borne((1.0 - d) * rpx + 0.5, 0.0, 1.0);
+            let mut prem = [0.0f32; 3];
+            if d < 1.0 + 1.5 / rpx {
+                let nv = norme([sx, sy, (1.0 - sx * sx - sy * sy).max(0.0).sqrt()]);
+                let mu = nv[2].max(0.0);
+                let b = vers_corps(&r, nv);
+                let grain = g.fbm(mul(b, 14.0), oct, false);
+                let larges = g.fbm(mul(b, 3.0), 4, false);
+                let tache = lisse(0.42, 0.55, g.fbm([b[0] * 4.0 + 9.0, b[1] * 4.0, b[2] * 4.0], 3, false)) * taches;
+                // The colour runs from the limb's to the centre's along mu^0.8, through the middle's halfway.
+                let s = mu.powf(0.8);
+                let col = if s < 0.5 { melange(limbe, milieu, s * 2.0) } else { melange(milieu, centre, (s - 0.5) * 2.0) };
+                let i = (0.72 + 0.28 * mu.sqrt()) * (1.0 + gran * (0.14 * grain + 0.07 * larges)) * (1.0 - 0.6 * tache);
+                prem = mul(col, i * eclat * a_disque);
             }
-            // Prominences: arcs of the hot colour rising from the limb where a noise of the angle is high.
-            if activite > 0.0 && u > 0.97 && !disparue {
-                let th = dy.atan2(dx) + rot;
-                let m = lisse(0.5, 0.8, br.fbm([th.cos() * 2.2 + phase, th.sin() * 2.2, 7.5], 3));
-                let h = activite * 0.5 * m;
-                if h > 0.0 && u < 1.0 + h {
-                    let t = (u - 1.0).max(0.0) / h;
-                    let bord = 1.0 - lisse(0.62, 1.0, d / c.demi);
-                    let i = (1.0 - t * t) * m * (0.5 + 0.5 * activite) * bord;
-                    px = dessus(px, lueur(melange(c0, c1, t), i * intensite));
+            // Outside the disc, the light it gives off, fading before the edge of the picture.
+            let mut ajout = [0.0f32; 3];
+            let bord = 1.0 - lisse(0.7, 0.95, (dx * dx + dy * dy).sqrt() / c.demi);
+            if a_disque < 1.0 && bord > 0.0 {
+                let dehors = (d - 1.0).max(0.0);
+                let th = sy.atan2(sx);
+                if couronne > 0.0 {
+                    let fil = 0.65 + 0.35 * g.fbm([th.cos() * 2.5, th.sin() * 2.5, d.max(1e-6).ln() * 1.2], 4, false);
+                    let mut cour = 0.55 * (-dehors / 0.05).exp() + 0.35 * (-dehors / 0.25).exp() * fil + 0.1 * (-dehors).exp() * fil;
+                    // Streamers: rays that wander with the angle, `rayons` of them about.
+                    if rayons > 0.0 {
+                        let t = th + rot;
+                        let fl = br.valeur([t.cos() * rayons * 0.5 + phase, t.sin() * rayons * 0.5, d * 0.35]);
+                        cour += 0.3 * (-dehors / 0.6).exp() * lisse(0.45, 0.85, fl);
+                    }
+                    ajout = mul(limbe, cour * (1.0 - a_disque) * couronne * intensite * bord);
+                }
+                // Prominences: arcs of the hot colours rising from the limb where a noise of the angle is high.
+                if activite > 0.0 {
+                    let t = th + rot;
+                    let m = lisse(0.5, 0.8, br.fbm([t.cos() * 2.2 + phase, t.sin() * 2.2, 7.5], 3));
+                    let h = activite * 0.5 * m;
+                    if h > 0.0 && d < 1.0 + h {
+                        let k = dehors / h;
+                        let i = (1.0 - k * k) * m * (0.5 + 0.5 * activite) * bord * (1.0 - a_disque);
+                        ajout = ajoute(ajout, mul(melange(centre, milieu, k), i * intensite));
+                    }
+                }
+                if halo > 0.0 {
+                    ajout = ajoute(ajout, mul(milieu, intensite * halo * (-dehors * 1.6).exp() * 0.4 * bord * (1.0 - a_disque)));
                 }
             }
-            if halo > 0.0 && u > 1.0 {
-                let k = u - 1.0;
-                px = dessus(px, lueur(c1, intensite * halo * (-k * 1.6).exp() * 0.4 * (1.0 - lisse(0.6, 1.0, d / c.demi))));
+            // As the reference's thumbnails: the light's brightest channel sets the alpha where it outshines the disc.
+            let a = borne(a_disque.max(ajout[0].max(ajout[1]).max(ajout[2]) * 1.4), 0.0, 1.0);
+            if a > 0.0 {
+                let droit = mul(ajoute(prem, ajout), 1.0 / a);
+                let j = (y * n + x) * 4;
+                sortie[j] = finir(droit[0]);
+                sortie[j + 1] = finir(droit[1]);
+                sortie[j + 2] = finir(droit[2]);
+                sortie[j + 3] = (a * 255.0 + 0.5) as u8;
             }
-            let cov = borne(r - d + 0.5, 0.0, 1.0);
-            if cov > 0.0 {
-                let (sx, sy) = if u > 1.0 { (dx / d, dy / d) } else { (dx / r, dy / r) };
-                let nz = (1.0 - sx * sx - sy * sy).max(0.0).sqrt();
-                // Limb darkening: the centre is the hottest colour, the limb the coolest.
-                let t = 1.0 - nz.powf(0.55);
-                let mut col = if t < 0.5 { melange(c0, c1, t * 2.0) } else { melange(c1, c2, (t - 0.5) * 2.0) };
-                let p = [sx * 3.0 + phase, sy * 3.0, nz * 3.0];
-                if gran > 0.0 {
-                    let (f1, f2, _) = br.cellules([p[0] * 2.5, p[1] * 2.5, p[2] * 2.5]);
-                    let cell = lisse(0.0, 0.55, f2 - f1);
-                    let mott = br.fbm([p[0] * 0.8, p[1] * 0.8, p[2] * 0.8], oct);
-                    let k = 1.0 + gran * (0.16 * (cell - 0.5) + 0.22 * (mott - 0.5));
-                    col = mul(col, k);
-                }
-                if taches > 0.0 {
-                    let s = br.fbm([p[0] * 0.6 + 4.0, p[1] * 0.6, p[2] * 0.6], 3);
-                    let seuil = 0.77 - 0.06 * taches;
-                    let ombre = lisse(seuil, seuil + 0.07, s);
-                    let umbre = lisse(seuil + 0.05, seuil + 0.1, s);
-                    col = mul(col, 1.0 - 0.35 * ombre - 0.3 * umbre);
-                    // Faculae brighten the limb around the spots.
-                    col = mul(col, 1.0 + 0.12 * lisse(0.4, 0.7, s) * (1.0 - nz) * 2.0);
-                }
-                col = mul(col, 1.06 * intensite);
-                if disparue {
-                    // A fifth of the brightness as the eye reads it (the output is encoded: 0.2 squared before the encoding).
-                    col = mul(col, 0.04);
-                }
-                let corps: Px = [col[0] * cov, col[1] * cov, col[2] * cov, cov];
-                px = dessus(corps, px);
-            }
-            let _ = rayon_rel;
-            sortie[y * n + x] = px;
         }
     }
     sortie
