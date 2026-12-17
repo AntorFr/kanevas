@@ -170,7 +170,9 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   }
   // Before the first framing nothing is known: the view opens wide, to read the blocks where far systems may be; then the
   // reference map's floor (the galaxy loads around the view as it moves, so the zoom needs no cap of its own).
-  const sMin = cadree.current ? Math.min(ZOOM_REFERENCE_MIN * S, ouverture()?.s ?? Infinity) : zoomDecouverte(taille);
+  // The floor is never lowered to fit a wider opening: a zone of hundreds of hexagons opens on its centre at that floor, as on the
+  // reference (lowered, the view held tens of thousands of blocks the loader never asks for, each hatched by an SVG polygon).
+  const sMin = cadree.current ? ZOOM_REFERENCE_MIN * S : zoomDecouverte(taille);
   // The reference map's highest zoom (carte-allure; it grew with the window, AD-pleinecran-1).
   const sMax = ZOOM_GALAXIE_MAX * S;
   const borne = useCallback((s: number) => Math.min(sMax, Math.max(sMin, s)), [sMin, sMax]);
