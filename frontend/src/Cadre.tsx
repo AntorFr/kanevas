@@ -1,5 +1,5 @@
 import { PanelLeft } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 
 import { refUniversDeLAdresse, universDeRef } from './adresse-univers';
@@ -193,6 +193,16 @@ export function Cadre() {
   }, [modeGM]);
   const declaration = dedans ? declarationDe({ pathname, search }) : undefined;
   const surface = declaration?.nature === 'surface' && refuse !== adresse;
+  // A move between the two frames of a universe (a design opened from its list) remounts the screen: the GM's Mode survives it, like a refusal's.
+  const cadrePrecedent = useRef<{ dedans: boolean; surface: boolean }>({ dedans, surface });
+  useLayoutEffect(() => {
+    const p = cadrePrecedent.current;
+    cadrePrecedent.current = { dedans, surface };
+    if (p.dedans && dedans && p.surface !== surface) changementDeCadre.en = true;
+  }, [dedans, surface]);
+  useEffect(() => {
+    changementDeCadre.en = false;
+  }, [dedans, surface]);
   return (
     <div className={`cadre${bouchon ? ' avec-bouchon' : ''}`}>
       {bouchon && <Bandeau sorte="bouchon">Mode bouchon — les comptes sont fictifs. Ne jamais l’ouvrir en production.</Bandeau>}
