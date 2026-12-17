@@ -142,7 +142,7 @@ One file per line. Rules, in short: the graph is read by the TypeScript parser (
 | `frontend/src/ui/composants.tsx`: the body of `LigneConversion` (two files use it) changed (AD-ecrans-ui-4) | feature | 36 files | 417 | not played: 36 files |
 | `frontend/src/ui/composants.tsx`: the body of `Bouton` (a component that nearly every screen shows) changed | feature | 274 files: every screen test | 655 | about 39 min |
 | The server alone (a line added to `src/services/swn/catalogue-vaisseaux.ts`) | feature | 0 | 266 (no screen test) | none: nothing to play |
-| `frontend/src/Cadre.tsx` (a line added) | feature | 273 files: every screen test | 522: the whole suite | 39 min, the same run as the line above |
+| `frontend/src/Cadre.tsx` (a line added) | feature | 272 files: every screen test | 522: the whole suite | 39 min, the same run as the line above |
 | The battlemap map editor alone (`33ce5498` of `epic/kanevas-battlemap`: `outils/battlemap/cartes/interaction.ts`) | epic | 40 files, chosen by the screens `outil` and `outil-cible` (none declares only `fiche`, `parametres` or `systeme`) | 323 of 550 | 428 s (349 tests, 121 TAP lines, all green) |
 | A Rust module (`6b549142` of `epic/kanevas-battlemap`: `rust/modules/battlemap-core/tests/revue.rs`) | epic | the same 40 files (the module is loaded by `outils/battlemap/cartes/coeur.ts`) | 323 of 550 | 428 s: the same 40 files, so the same run |
 
