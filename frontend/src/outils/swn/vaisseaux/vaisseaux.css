@@ -76,12 +76,19 @@
 .vx-equipage-bornes { margin: 0; font-size: var(--t-12); color: var(--texte-3); }
 .vx-equipage-erreur { color: var(--danger); font-weight: 500; }
 .vx-equipage-lu { font-variant-numeric: tabular-nums; font-size: var(--t-16); }
+/* A design is a surface (E-22): the atelier's column scrolls under the pill, 720 px at most, centred left of the « Résultats » panel (320 px). */
+.vx-surface { position: absolute; inset: 0; overflow-y: auto; box-sizing: border-box; padding: calc(var(--haut) + var(--h-pastille) + var(--bord-ecran)) var(--bord-ecran) calc(var(--bord-ecran) + var(--h-pied)); }
+.vx-surface > .vx { max-width: 720px; margin: 0 auto; }
 @media (min-width: 760px) {
-  .vx-corps { grid-template-columns: minmax(0, 1fr) 320px; }
-  .vx-choix { grid-column: 1; grid-row: 1; }
-  /* pinned under the frame bars from 760 px only; below, the panel stays whole in the flow above the catalogue */
-  .vx-colonne { grid-column: 2; grid-row: 1; align-self: stretch; }
-  .vx-colonne .vx-resultats { position: sticky; top: calc(var(--h-bouchon) + 52px); z-index: 2; max-height: calc(100vh - 220px); }
+  .vx-surface { padding-right: calc(320px + 2 * var(--bord-ecran)); }
+}
+.panneau-surface.droite:has(> .vx-resultats) { width: 320px; padding: 0; background: transparent; border: 0; box-shadow: none; bottom: auto; max-height: calc(100dvh - var(--haut) - var(--h-pastille) - 2 * var(--bord-ecran) - var(--h-pied)); }
+.panneau-surface > .vx-resultats { background: var(--surface); box-shadow: var(--ombre-flottant); min-height: 0; overflow: hidden; }
+@media (max-width: 759px) {
+  /* the open sheet covers up to 46dvh: the end of the column stays reachable above it */
+  .vx-surface.avec-feuille { padding-bottom: calc(46dvh + var(--h-pied)); }
+  .panneau-surface.droite:has(> .vx-resultats) { width: auto; max-height: 46dvh; background: var(--surface); border: 1px solid var(--bord); box-shadow: var(--ombre-flottant); }
+  .panneau-surface > .vx-resultats { box-shadow: none; border: 0; }
 }
 @media (max-width: 759px) {
   .vx-ligne { flex-wrap: wrap; }

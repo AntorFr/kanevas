@@ -333,9 +333,9 @@ export function Panneau({ titre, reserveMj, danger, actions, children }: { titre
 }
 
 /** Full-width status banner, not dismissible (`role="status"`). */
-export function Bandeau({ sorte, children }: { sorte: 'bouchon' | 'perdue' | 'joueur' | 'lecture'; children: ReactNode }) {
+export function Bandeau({ sorte, flottant, children }: { sorte: 'bouchon' | 'perdue' | 'joueur' | 'lecture'; flottant?: boolean; children: ReactNode }) {
   return (
-    <div className={`bandeau ${sorte}`} role="status">
+    <div className={`bandeau ${sorte}${flottant ? ' flottant' : ''}`} role="status">
       {sorte === 'perdue' && <WifiOff size={14} strokeWidth={1.75} aria-hidden="true" />}
       {sorte === 'joueur' && <Eye size={14} strokeWidth={1.75} aria-hidden="true" />}
       {children}

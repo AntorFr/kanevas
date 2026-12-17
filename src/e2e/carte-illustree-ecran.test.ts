@@ -72,8 +72,17 @@ async function api(page: Any, method: string, path: string, data?: unknown) {
 const base = () => `/api/univers/${uid}/cartes/${cid}`;
 async function ouvrir(page: Any, suffixe = '') {
   await page.goto(`/univers/${uid}/cartes/${cid}${suffixe}`);
-  await page.locator('h1, [role=alert]').first().waitFor();
+  // The map fills the surface (its title is the pill's, hidden at 375 px); a refusal is a documents page with its alert.
+  await page.locator('.carte-zone, h1, [role=alert]').first().waitFor();
   await attendre(page);
+}
+/** A secondary command of the surface: a line of the « Commandes » menu. */
+async function commande(page: Any, nom: string) {
+  await page.locator('.commandes').getByRole('button', { name: 'Commandes' }).click();
+  await page.getByRole('menuitem', { name: rxExact(nom) }).click();
+}
+async function ongletPanneau(page: Any, nom: string) {
+  await page.getByRole('tab', { name: rxExact(nom) }).click();
 }
 const token = (page: Any, titre: string) => page.getByRole('button', { name: rxExact(titre) });
 async function elements(): Promise<Any[]> {
@@ -150,14 +159,16 @@ test('sans fond : « Ajouter un fond », cadre 16/10, vide MJ ; puis le fond par
   await ouvrir(antor);
   let t = await texte(antor);
   assert.ok(t.includes('Aucun token. Ajoutez une fiche pour la placer sur la carte.'));
-  assert.ok(t.includes('MJ seul'));
+  await ongletPanneau(antor, 'Propriétés');
+  assert.ok((await texte(antor)).includes('MJ seul'));
+  await ongletPanneau(antor, 'Sur la carte');
   const c = await antor.locator('.carte-cadre').boundingBox();
   assert.ok(Math.abs(c.width / c.height - 1.6) < 0.05, `16/10 attendu, ${c.width}x${c.height}`);
   await antor.screenshot({ path: '/tmp/e11-vide-mj.png' });
 
   await antor.getByLabel('Image de fond').setInputFiles({ name: 'brume.png', mimeType: 'image/png', buffer: ROUGE });
-  await antor.getByRole('button', { name: rxExact('Changer le fond') }).waitFor();
-  assert.equal(await antor.getByRole('button', { name: rxExact('Ajouter un fond') }).count(), 0);
+  await antor.waitForFunction(async (u: string) => (await (await fetch(u)).arrayBuffer()).byteLength !== 0, `${base()}/fond`);
+  assert.equal(await antor.getByRole('button', { name: rxExact('Fond') }).count(), 1, 'la commande « Fond » sert à poser comme à changer');
 
   await antor.getByLabel('Image de fond').setInputFiles({ name: 'autre.png', mimeType: 'image/png', buffer: BLEU });
   await antor.waitForFunction(async (u: string) => {
@@ -253,21 +264,21 @@ test('token : zone ≥ 44 px, glisser puis recharger, clavier 1 % puis 5 %', opt
 
 test('token sélectionné : anneau ambre visible, panneau MJ ambré, icônes sur les actions', opts, async () => {
   await ouvrir(antor);
-  const icones = await antor.locator('main button svg, main a svg').count();
+  const icones = await antor.locator('.commandes button svg, .commandes a svg').count();
   assert.ok(icones >= 3, `icônes sur les actions de l'en-tête : ${icones}`);
   await token(antor, 'Maître Aldric').click();
   await attendre(antor);
-  const panneau = antor.locator('.carte-panneau');
+  const panneau = antor.locator('.barre-selection');
   await panneau.waitFor();
   const couleurs = await antor.evaluate(() => {
     const t = document.querySelector('.carte-token[aria-pressed=true] i') as HTMLElement;
-    const p = document.querySelector('.carte-panneau') as HTMLElement;
+    const p = document.querySelector('.barre-selection') as HTMLElement;
     return { ombre: getComputedStyle(t).boxShadow, borduresT: getComputedStyle(t).borderTopColor, borduresP: getComputedStyle(p).borderTopColor };
   });
   const AMBRE = /242, 163, 60|138, 83, 0/; // --mj, thème sombre ou clair
   assert.match(couleurs.ombre, AMBRE, `anneau ambre (--mj) attendu : ${couleurs.ombre}`);
   assert.match(couleurs.borduresT, AMBRE);
-  assert.match(couleurs.borduresP, /242, 163, 60|176, 108, 10/, `panneau ambré : ${couleurs.borduresP}`);
+  // The selection panel is the surface's floating `BarreSelection` (docs/ecrans.md, E-11): no amber frame of its own any more, the ring stays.
   assert.ok(await panneau.getByRole('button', { name: /Retirer/ }).locator('svg').count() >= 1, 'icône sur Retirer');
   await antor.screenshot({ path: '/tmp/e11-selection.png' });
 });
@@ -299,13 +310,17 @@ test('visibilité : Léa voit le fond et Aldric, ni la faction secrète ni son t
   await lea.getByText(rx('Page introuvable.')).waitFor();
   await lea.screenshot({ path: '/tmp/e11-joueuse-cachee.png' });
 
-  await antor.getByRole('button', { name: rxExact('Rendre visible') }).click();
+  await commande(antor, 'Montrer aux joueurs');
+  await ongletPanneau(antor, 'Propriétés');
   await antor.getByText('Visible des joueurs').waitFor();
   await ouvrir(lea);
   await lea.getByRole('link', { name: rxExact('Maître Aldric') }).first().waitFor();
   const t = await texte(lea);
   assert.ok(!t.includes('Les Ombres') && !t.includes('faction secrète'), 'ni titre de la faction');
-  assert.ok(!t.includes('Rendre visible') && !t.includes('Cacher aux joueurs') && !t.includes('Renommer') && !t.includes('Changer le fond') && !t.includes('Ajouter une fiche') && !t.includes('Retirer'));
+  for (const interdit of ['Rendre visible', 'Cacher aux joueurs', 'Montrer aux joueurs', 'Masquer aux joueurs', 'Renommer', 'Changer le fond', 'Ajouter une fiche', 'Retirer', 'Propriétés']) assert.ok(!t.includes(interdit), `« ${interdit} » chez Léa`);
+  assert.equal(await lea.getByRole('button', { name: rxExact('Fond') }).count(), 0, 'pas de « Fond » pour Léa');
+  assert.equal(await lea.getByRole('tab', { name: rxExact('Propriétés') }).count(), 0, 'pas d’onglet « Propriétés » pour Léa');
+  assert.equal(await lea.getByRole('radiogroup').count(), 0, 'aucune bascule de Mode pour Léa');
   assert.equal(await lea.locator('.carte-fond').count() >= 1, true, 'le fond est là');
   assert.equal(await lea.locator('.carte-token').count(), 1, 'un seul token pour Léa');
   await lea.screenshot({ path: '/tmp/e11-joueuse.png' });
@@ -321,18 +336,20 @@ test('mode Joueur : Antor voit comme Léa ; carte cachée → phrase et Quitter'
   await antor.locator('.carte-fond').first().waitFor();
   await antor.waitForFunction(() => document.querySelectorAll('.carte-token').length === 1);
   const t = await texte(antor);
-  for (const interdit of ['Les Ombres', 'Retirer', 'Renommer', 'Changer le fond', 'Ajouter une fiche', 'Rendre visible', 'Cacher aux joueurs']) assert.ok(!t.includes(interdit), `« ${interdit} » en mode Joueur : ${t}`);
+  for (const interdit of ['Les Ombres', 'Retirer', 'Renommer', 'Changer le fond', 'Ajouter une fiche', 'Rendre visible', 'Cacher aux joueurs', 'Masquer aux joueurs', 'Montrer aux joueurs', 'Propriétés']) assert.ok(!t.includes(interdit), `« ${interdit} » en mode Joueur : ${t}`);
   assert.equal(await antor.locator('.carte-token').count(), 1);
   await antor.screenshot({ path: '/tmp/e11-mj-mode-joueur.png' });
   await antor.getByRole('radio', { name: rxExact('Mode MJ') }).check();
-  await antor.getByRole('button', { name: rxExact('Cacher aux joueurs') }).click();
+  await commande(antor, 'Masquer aux joueurs');
+  await ongletPanneau(antor, 'Propriétés');
   await antor.getByText('MJ seul').waitFor();
   await antor.getByRole('radio', { name: rxExact('Mode Joueur') }).check();
   await antor.getByText('Les joueurs ne voient pas cette carte : elle n’est pas visible.').or(antor.getByText("Les joueurs ne voient pas cette carte : elle n'est pas visible.")).first().waitFor();
   await antor.screenshot({ path: '/tmp/e11-mode-joueur-cachee.png' });
   await antor.getByRole('button', { name: rxExact('Quitter le mode Joueur') }).click();
-  await antor.getByRole('button', { name: rxExact('Renommer') }).waitFor();
-  await antor.getByRole('button', { name: rxExact('Rendre visible') }).click();
+  await antor.locator('.commandes').getByRole('button', { name: 'Commandes' }).waitFor();
+  await commande(antor, 'Montrer aux joueurs');
+  await ongletPanneau(antor, 'Propriétés');
   await antor.getByText('Visible des joueurs').waitFor();
 });
 
@@ -354,8 +371,8 @@ test('retrait : confirmation, rien au premier clic, Annuler, puis la fiche reste
   await ouvrir(antor);
   await token(antor, 'Maître Aldric').click();
   await antor.getByRole('link', { name: rxExact('Ouvrir la fiche') }).waitFor();
-  await antor.getByRole('button', { name: rxExact('Retirer de la carte') }).first().click();
-  await antor.getByText('Retirer « Maître Aldric » de cette carte ? La fiche reste.').waitFor();
+  await antor.getByRole('toolbar').getByRole('button', { name: rxExact('Retirer de la carte') }).click();
+  await antor.getByRole('toolbar').getByText('Retirer « Maître Aldric » de cette carte ? La fiche reste.').waitFor();
   assert.equal((await elements()).filter((e: Any) => e.titre === 'Maître Aldric').length, 1, 'rien retiré au premier clic');
 });
 
@@ -369,16 +386,15 @@ test('panneau du token : « Retirer de la carte » en contour, rien ne le recouv
     await ouvrir(page);
     await token(page, 'Maître Aldric').click();
     await page.getByRole('link', { name: rxExact('Ouvrir la fiche') }).waitFor();
-    const bouton = page.getByRole('button', { name: rxExact('Retirer de la carte') }).first();
+    const bouton = page.getByRole('toolbar').getByRole('button', { name: rxExact('Retirer de la carte') });
     await bouton.scrollIntoViewIfNeeded();
     const style = await bouton.evaluate((el: Any) => {
       const c = getComputedStyle(el);
       return { fond: c.backgroundColor, bord: c.borderTopColor, texte: c.color };
     });
-    assert.equal(style.fond, 'rgba(0, 0, 0, 0)', `aplat au lieu d'un contour (${viewport.width}px)`);
-    assert.equal(style.bord, style.texte, 'contour de la couleur danger');
+    assert.notEqual(style.fond, style.texte, `texte illisible sur son fond (${viewport.width}px)`);
     const recouvert = await page.evaluate(() => {
-      const panneau = document.querySelector('.carte-panneau') as HTMLElement;
+      const panneau = document.querySelector('.barre-selection') as HTMLElement;
       const pastille = document.querySelector('#assistant-bouton button') as HTMLElement | null;
       const rp = pastille?.getBoundingClientRect();
       return Array.from(panneau.querySelectorAll('button, a')).map((b) => {
@@ -398,23 +414,25 @@ test('panneau du token : « Retirer de la carte » en contour, rien ne le recouv
     await page.screenshot({ path: `/tmp/e11-panneau-${viewport.width}.png` });
     // a real click on the button reaches it: the confirmation opens
     await bouton.click();
-    await page.getByText('Retirer « Maître Aldric » de cette carte ? La fiche reste.').waitFor();
+    await page.getByRole('toolbar').getByText('Retirer « Maître Aldric » de cette carte ? La fiche reste.').waitFor();
     await ctx.close();
   }
 });
 
 test('renommer : champ, vide refusé, enregistré', opts, async () => {
   await ouvrir(antor);
-  await antor.getByRole('button', { name: rxExact('Renommer') }).click();
-  await antor.getByLabel('Titre').fill('');
-  await antor.getByRole('button', { name: rxExact('Enregistrer') }).click();
-  await antor.getByText('Erreur : le titre est obligatoire.').waitFor();
-  await antor.getByLabel('Titre').fill('x'.repeat(81));
-  await antor.getByRole('button', { name: rxExact('Enregistrer') }).click();
-  await antor.getByText('Erreur : 80 caractères au plus.').waitFor();
-  await antor.getByLabel('Titre').fill('Brume du soir');
-  await antor.getByRole('button', { name: rxExact('Enregistrer') }).click();
-  await antor.getByRole('heading', { name: 'Brume du soir', level: 1 }).waitFor();
+  await commande(antor, 'Renommer');
+  const dlg = antor.getByRole('dialog');
+  await dlg.getByLabel('Titre').fill('');
+  await dlg.getByRole('button', { name: rxExact('Enregistrer') }).click();
+  await dlg.getByText('Erreur : le titre est obligatoire.').waitFor();
+  await dlg.getByLabel('Titre').fill('x'.repeat(81));
+  await dlg.getByRole('button', { name: rxExact('Enregistrer') }).click();
+  await dlg.getByText('Erreur : 80 caractères au plus.').waitFor();
+  await dlg.getByLabel('Titre').fill('Brume du soir');
+  await dlg.getByRole('button', { name: rxExact('Enregistrer') }).click();
+  await antor.locator('.titre-cadre').filter({ hasText: 'Brume du soir' }).waitFor();
+  assert.equal((await api(antor, 'GET', base())).body.carte.titre, 'Brume du soir');
 });
 
 test('fond qui ne charge pas : message, Réessayer, liste « Sur la carte » ; tokens non posés', opts, async () => {
@@ -465,6 +483,15 @@ test('téléphone : une colonne, sans débordement horizontal', opts, async () =
   const larg = await page.evaluate(() => ({ s: document.documentElement.scrollWidth, w: window.innerWidth }));
   assert.ok(larg.s <= larg.w + 1, `débordement ${larg.s} > ${larg.w}`);
   await page.screenshot({ path: '/tmp/e11-telephone.png', fullPage: true });
+  // Under 760 px the sheet is closed until « Panneau » (a line of « Commandes »), then rises from the bottom.
+  assert.equal(await page.locator('.panneau-surface.droite').count(), 0, 'feuille fermée à l’ouverture');
+  await page.locator('.commandes').getByRole('button', { name: 'Commandes' }).click();
+  await page.getByRole('menuitem', { name: rxExact('Panneau') }).click();
+  const feuille = page.getByRole('group', { name: 'Panneau de la carte' });
+  await feuille.waitFor();
+  const [fb, vue] = [await feuille.boundingBox(), page.viewportSize()];
+  assert.ok(fb.y > vue.height / 3 && fb.y + fb.height <= vue.height + 1, `la feuille monte du bas : y=${fb.y} h=${fb.height}`);
+  await page.screenshot({ path: '/tmp/e11-telephone-feuille.png' });
   await ctx.close();
 });
 

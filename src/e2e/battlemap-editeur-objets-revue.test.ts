@@ -76,10 +76,11 @@ describe('E-28 objets, calques, propriétés', { skip: skipBrowser }, () => {
   const toutSelectionner = async () => {
     await antor.getByRole('radio', { name: 'Sélection', exact: true }).click();
     const b = await antor.getByLabel('Carte', { exact: true }).boundingBox();
-    await antor.mouse.move(b.x + 3, b.y + 3);
+    // The map fills the window (surface frame): the band starts and ends on free canvas, clear of the pill, the tool column and the side panel.
+    await antor.mouse.move(b.x + 110, b.y + 100);
     await antor.mouse.down();
     await antor.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
-    await antor.mouse.move(b.x + b.width - 3, b.y + b.height - 3, { steps: 4 });
+    await antor.mouse.move(b.x + b.width - 360, b.y + b.height - 90, { steps: 4 });
     await antor.mouse.up();
   };
   const armer = async (nom: string) => {

@@ -5,9 +5,10 @@ import { ErreurApi, lire } from '../api';
 import { useBasculeMode, useCharge, useTitreAriane, useVue } from '../cadre-contexte';
 import { outilClient } from '../outils/registre';
 import type { DescriptionOutil, PropsOutil } from '../outils/types';
-import { ligneDeOutil, natureDeOutil } from '../outils/declaration';
+import { ligneDeOutil, modesDeOutil, natureDeOutil } from '../outils/declaration';
 import type { Ecran } from '../registre';
 import type { UniversListe } from '../types';
+import { Refus } from '../cadre/refus';
 import { Bouton, Chargement, ErreurChargement, PageIntrouvable } from '../ui';
 
 type Etat =
@@ -68,8 +69,8 @@ export function OutilEcran() {
   useTitreAriane(etat.k === 'ok' ? etat.description.libelle : undefined, 'Outils');
 
   if (etat.k === 'introuvable') return <PageIntrouvable />;
-  if (etat.k === 'mode-joueur') return <CarteCachee />;
-  if (etat.k === 'erreur') return <ErreurChargement page texte="Impossible de charger l’outil." onReessayer={() => setEssai((n) => n + 1)} />;
+  if (etat.k === 'mode-joueur') return <><Refus /><CarteCachee /></>;
+  if (etat.k === 'erreur') return <><Refus /><ErreurChargement page texte="Impossible de charger l’outil." onReessayer={() => setEssai((n) => n + 1)} /></>;
   if (etat.k === 'chargement') return <Chargement texte="Chargement de l'outil…" />;
   return <etat.Composant universId={universNum} description={etat.description} cible={cible} astre={astre} prealable={etat.prealable} suffixeMode={etat.suffixe} />;
 }
@@ -90,4 +91,4 @@ function CarteCachee() {
   );
 }
 
-export default { chemin: '/univers/:id/outils/:module/:outil', composant: OutilEcran, nature: natureDeOutil, outil: ligneDeOutil } satisfies Ecran;
+export default { chemin: '/univers/:id/outils/:module/:outil', composant: OutilEcran, nature: natureDeOutil, outil: ligneDeOutil, modes: modesDeOutil } satisfies Ecran;

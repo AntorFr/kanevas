@@ -26,6 +26,8 @@ export function CadreIllustre({ universId, fond, elements, gerer, selection, onS
   const [charge, setCharge] = useState(fond === undefined);
   const [casse, setCasse] = useState(false);
   const [essai, setEssai] = useState(0);
+  // The image's own shape: the frame is fitted (`contain`) in the surface and keeps it; 16/10 until it is known (or with no background).
+  const [forme, setForme] = useState(16 / 10);
   // Positions held while dragging or while a save is in flight; the server's value comes back after.
   const [locales, setLocales] = useState<Record<number, { x: number; y: number }>>({});
   const cadre = useRef<HTMLDivElement>(null);
@@ -99,14 +101,22 @@ export function CadreIllustre({ universId, fond, elements, gerer, selection, onS
 
   return (
     <div className="carte-zone">
-      <div ref={cadre} className={`carte-cadre${place ? '' : ' en-attente'}${fond === undefined ? ' neutre' : ''}`}>
+      <div
+        ref={cadre}
+        className={`carte-cadre${place ? '' : ' en-attente'}${fond === undefined ? ' neutre' : ''}`}
+        style={{ aspectRatio: String(forme), width: `min(100cqw, calc(100cqh * ${forme}))` }}
+      >
         {adresse !== undefined && !casse && (
           <img
             key={adresse}
             className="carte-fond"
             src={adresse}
             alt=""
-            onLoad={() => setCharge(true)}
+            onLoad={(ev) => {
+              const { naturalWidth: l, naturalHeight: h } = ev.currentTarget;
+              if (l > 0 && h > 0) setForme(l / h);
+              setCharge(true);
+            }}
             onError={() => setCasse(true)}
           />
         )}

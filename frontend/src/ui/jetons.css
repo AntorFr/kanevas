@@ -15,6 +15,13 @@
 .choix-segmente [role="radio"]:disabled { opacity: .45; cursor: not-allowed; }
 .choix-segmente.petit [role="radio"] { min-height: 26px; padding: 0 6px; font-size: var(--t-12); }
 @media (max-width: 760px) { .choix-segmente:not(.petit) [role="radio"] { min-height: 36px; } .choix-segmente:not(.petit) { display: flex; } .choix-segmente:not(.petit) [role="radio"] { flex: 1 1 0; min-width: 0; padding: 0 var(--e-2); white-space: normal; line-height: 1.2; } }
+/* Floating variant: the mode control of a surface frame */
+.choix-segmente.flottant { background: var(--surface); box-shadow: var(--ombre-flottant); }
+.choix-segmente.flottant [role="radio"] { display: inline-flex; align-items: center; gap: var(--e-1); }
+.choix-segmente.flottant [role="radio"]:hover { background: var(--surface-2); }
+.choix-segmente.flottant [role="radio"][aria-checked="true"] { background: var(--accent-fond); color: var(--accent-texte); box-shadow: none; }
+.choix-segmente.flottant[aria-busy="true"] [role="radio"] { cursor: progress; }
+@media (max-width: 760px) { .choix-segmente.flottant:not(.petit) { display: flex; box-shadow: none; } .choix-segmente.flottant:not(.petit) [role="radio"] { justify-content: center; } }
 @media (prefers-reduced-motion: reduce) { .choix-segmente [role="radio"] { transition: none; } }
 /* « Niveau » of a token (E-23): up to three segments, each on one line at 390 px. */
 @media (max-width: 760px) { .niveau-tous .choix-segmente:not(.petit) [role="radio"] { flex: 1 1 auto; padding: 0 6px; white-space: nowrap; font-size: var(--t-12); } }

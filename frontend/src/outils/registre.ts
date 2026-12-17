@@ -3,6 +3,8 @@ import { astreDeLAdresse } from './swn/galaxie/adresse-astre';
 import type { ComponentType } from 'react';
 
 import { ErreurApi, lire } from '../api';
+import type { ModeOutil } from '../cadre/modes';
+import { MODES_BATTLEMAP } from './battlemap/modes';
 import type { PropsOutil, PropsSection } from './types';
 
 /**
@@ -13,10 +15,12 @@ import type { PropsOutil, PropsSection } from './types';
  */
 export interface OutilClient {
   icone: LucideIcon;
-  /** The frame of the tool's screens (AD-menu-2; default `documents`). */
-  nature?: 'documents';
+  /** The frame of the tool's screens (AD-menu-2, AD-surfaces-1; default `documents`): a value, or read from the route's params and the query. */
+  nature?: 'documents' | 'surface' | ((p: Readonly<Record<string, string | undefined>>, q: URLSearchParams) => 'documents' | 'surface');
   /** The tool is reached from the menu line of that name (`cartes`), never from a line of its own. */
   ligne?: string;
+  /** The tool's modes (AD-surfaces-3): the frame's control switches between their addresses, keeping the view. */
+  modes?: ModeOutil[];
   /**
    * Asked together with the description, before `charger`: a refusal (404, 403) stops the page and the
    * tool's code is never requested. Only for tools whose address carries a target.
@@ -51,6 +55,8 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
   },
   'swn/vaisseaux': {
     icone: Rocket,
+    // A design is a surface (E-22, B-162); the list stays a document.
+    nature: (_p, q) => (q.has('fiche') ? 'surface' : 'documents'),
     // A design opened by its address (`?fiche=`) is read before the tool's code is requested: unreadable = « Page introuvable. ».
     verifier: (universId, _cible, suffixe) => {
       const fiche = new URLSearchParams(window.location.search).get('fiche');
@@ -66,6 +72,8 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
   'battlemap/cartes': {
     icone: Carte,
     ligne: 'cartes',
+    nature: 'surface',
+    modes: MODES_BATTLEMAP,
     verifier: async (universId, cible, suffixe) => {
       try {
         const carte = await lire<{ peutEcrire: boolean }>(`/api/univers/${universId}/outils/battlemap/cartes/${encodeURIComponent(cible ?? '')}${suffixe}`);

@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react';
 import { useId, useRef } from 'react';
 
 /**
@@ -14,18 +15,24 @@ export function ChoixSegmente<T extends string>({
   petit,
   disabled,
   decritPar,
+  flottant,
+  occupe,
 }: {
   /** Visible label above the choice. */
   legende?: string;
   /** Accessible name when there is no visible label. */
   etiquette?: string;
-  options: readonly { valeur: T; libelle: string; /** This segment cannot be picked (it stays shown, checked if it is the value). */ desactive?: boolean }[];
+  options: readonly { valeur: T; libelle: string; /** This segment cannot be picked (it stays shown, checked if it is the value). */ desactive?: boolean; /** Icon before the label (the mode control). */ icone?: LucideIcon }[];
   valeur: T;
   onChange: (valeur: T) => void;
   petit?: boolean;
   disabled?: boolean;
   /** Id of the text that qualifies the group (a refusal under its line). */
   decritPar?: string;
+  /** Floating variant of a surface frame (the mode control): on `--surface`, the active segment in the accent. */
+  flottant?: boolean;
+  /** A change is under way: `aria-busy` on the group. */
+  occupe?: boolean;
 }) {
   const racine = useRef<HTMLDivElement>(null);
   const idLegende = useId();
@@ -65,7 +72,8 @@ export function ChoixSegmente<T extends string>({
       )}
       <div
         ref={racine}
-        className={`choix-segmente${petit ? ' petit' : ''}`}
+        className={`choix-segmente${petit ? ' petit' : ''}${flottant ? ' flottant' : ''}`}
+        aria-busy={occupe || undefined}
         role="radiogroup"
         aria-labelledby={legende ? idLegende : undefined}
         aria-label={legende ? undefined : etiquette}
@@ -82,6 +90,7 @@ export function ChoixSegmente<T extends string>({
             disabled={disabled || o.desactive}
             onClick={() => onChange(o.valeur)}
           >
+            {o.icone && <o.icone size={14} strokeWidth={1.75} aria-hidden="true" />}
             {o.libelle}
           </button>
         ))}

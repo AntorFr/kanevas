@@ -1,5 +1,5 @@
 import { PanelLeft } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 
 import { refUniversDeLAdresse, universDeRef } from './adresse-univers';
@@ -10,6 +10,9 @@ import { Arbre } from './cadre/Arbre';
 import { Ariane } from './cadre/Ariane';
 import { BarreHaute } from './cadre/BarreHaute';
 import { BasculeMode } from './cadre/BasculeMode';
+import { CadreSurface } from './cadre/CadreSurface';
+import type { ModeOutil } from './cadre/modes';
+import { changementDeCadre, FournisseurRefus } from './cadre/refus';
 import { TELEPHONE, useMedia } from './cadre/media';
 import { FournisseurOuverture } from './cadre/OuvertureRapide';
 import { saisieEnCours, useRaccourciRecherche } from './cadre/raccourci';
@@ -49,8 +52,8 @@ function Raccourci() {
 
 /** The frame of a universe's documents (E-9 and its kin): top bar and its menu, the tree when the screen asks, the reading column, the foot slot. */
 function CadreDocuments({ refUnivers, role }: { refUnivers: number | string; role: 'mj' | 'joueur' | undefined }) {
-  const { pathname } = useLocation();
-  const declaration = declarationDe(pathname);
+  const { pathname, search } = useLocation();
+  const declaration = declarationDe({ pathname, search });
   const avecArbre = declaration?.arbre === true;
   const telephone = useMedia(TELEPHONE);
   const [tiroir, setTiroir] = useState(false);
@@ -85,8 +88,6 @@ function CadreDocuments({ refUnivers, role }: { refUnivers: number | string; rol
   }, []);
 
   return (
-    <FournisseurOuverture>
-    <Raccourci />
     <div className="cadre-documents" ref={racine}>
       <div className="entete-documents" ref={entete}>
         <BarreHaute outil={declaration?.outil} arbre={avecArbre} arbreOuvert={ouvert} onArbre={() => setTiroir(!tiroir)} boutonArbre={bouton} />
@@ -109,7 +110,15 @@ function CadreDocuments({ refUnivers, role }: { refUnivers: number | string; rol
       </div>
       <div id="pied-cadre" />
     </div>
-    </FournisseurOuverture>
+  );
+}
+
+/** The surface frame of a universe (AD-surfaces-2): the whole window, E-44 and the `/` key like the documents frame. */
+function CadreSurfaceUnivers({ outil, modes, role }: { outil: string | undefined; modes: ModeOutil[] | undefined; role: 'mj' | 'joueur' | undefined }) {
+  return (
+    <CadreSurface outil={outil} modes={modes} role={role}>
+      <Outlet />
+    </CadreSurface>
   );
 }
 
@@ -153,16 +162,61 @@ function CadreHorsUnivers() {
 
 /** The frame around every screen but the broadcast: inside a universe the documents frame, else the outside one (docs/ecrans.md). */
 export function Cadre() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { univers } = useUnivers();
   const ref = refUniversDeLAdresse(pathname);
   const lu = univers.etat === 'ok' ? universDeRef(univers.valeur, ref) : undefined;
   // Inside a universe only if the account has it: an unknown universe, or one without a role, gets the outside frame (the refusal state).
   const dedans = ref !== null && (univers.etat !== 'ok' || lu !== undefined);
+  // A refusal page (« Page introuvable. », the tool's generic error) is the documents frame's, whatever the screen declares: it says so
+  // for this address, and the frame stays that one until the address changes.
+  const adresse = pathname + search;
+  const [refuse, setRefuse] = useState<string | null>(null);
+  const refuseRef = useRef<string | null>(null);
+  refuseRef.current = refuse;
+  const signaler = useCallback(() => {
+    if (refuseRef.current !== adresse) changementDeCadre.en = true;
+    setRefuse(adresse);
+  }, [adresse]);
+  useEffect(() => {
+    changementDeCadre.en = false;
+  }, [refuse]);
+  // The GM turns the Mode toggle: the screen is read again, and its refusal with it (« Mode MJ » reopens the battle map's editor on the same address).
+  const { mode: modeGM } = useVue();
+  const modePrecedent = useRef(modeGM);
+  useEffect(() => {
+    if (modePrecedent.current === modeGM) return;
+    modePrecedent.current = modeGM;
+    if (refuseRef.current === null) return;
+    changementDeCadre.en = true;
+    setRefuse(null);
+  }, [modeGM]);
+  const declaration = dedans ? declarationDe({ pathname, search }) : undefined;
+  const surface = declaration?.nature === 'surface' && refuse !== adresse;
+  // A move between the two frames of a universe (a design opened from its list) remounts the screen: the GM's Mode survives it, like a refusal's.
+  const cadrePrecedent = useRef<{ dedans: boolean; surface: boolean }>({ dedans, surface });
+  useLayoutEffect(() => {
+    const p = cadrePrecedent.current;
+    cadrePrecedent.current = { dedans, surface };
+    if (p.dedans && dedans && p.surface !== surface) changementDeCadre.en = true;
+  }, [dedans, surface]);
+  useEffect(() => {
+    changementDeCadre.en = false;
+  }, [dedans, surface]);
   return (
     <div className={`cadre${bouchon ? ' avec-bouchon' : ''}`}>
       {bouchon && <Bandeau sorte="bouchon">Mode bouchon — les comptes sont fictifs. Ne jamais l’ouvrir en production.</Bandeau>}
-      {dedans ? <CadreDocuments refUnivers={lu ? (lu.cle ?? lu.id) : ref!} role={lu?.role} /> : <CadreHorsUnivers />}
+      <FournisseurRefus signaler={signaler}>
+        {dedans ? (
+          // One provider for both frames of a universe: E-44 and the `/` key survive the move of a refusal from the surface to the documents.
+          <FournisseurOuverture>
+            <Raccourci />
+            {surface ? <CadreSurfaceUnivers outil={declaration?.outil} modes={declaration?.modes} role={lu?.role} /> : <CadreDocuments refUnivers={lu ? (lu.cle ?? lu.id) : ref!} role={lu?.role} />}
+          </FournisseurOuverture>
+        ) : (
+          <CadreHorsUnivers />
+        )}
+      </FournisseurRefus>
       {/* Mounted once, whatever the frame: the bar spans the window's foot and survives a move between frames (AD-sons-5). */}
       <BarreLecteur />
     </div>
