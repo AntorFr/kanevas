@@ -57,7 +57,7 @@ describe('E-21 la galaxie dessine ses étoiles par classe et par taille, le dial
     return { page, ctx };
   };
   const modifier = async (page: Any, nom: string) => {
-    await systeme(page, nom).click();
+    await systeme(page, nom).locator('.gx-point').click();
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
     const form = page.getByRole('region', { name: 'Modifier le système' });
     await form.waitFor();
@@ -167,7 +167,7 @@ describe('E-21 la galaxie dessine ses étoiles par classe et par taille, le dial
     const r = await api('antor', 'PATCH', `${G()}/systemes/vael`, { classe: 'G', version: lu.version });
     assert.equal(r.status, 200);
     const { page, ctx } = await ouvre('lea', { largeur: 1280 });
-    await systeme(page, 'Vael').click();
+    await systeme(page, 'Vael').locator('.gx-point').click();
     await page.getByText('Classe G — jaune', { exact: true }).waitFor();
     assert.equal(await page.getByText('Classe G — jaune').count(), 1);
     assert.equal(await page.getByRole('button', { name: 'Modifier', exact: true }).count(), 0);

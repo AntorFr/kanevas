@@ -452,7 +452,7 @@ describe('E-10, droits retirés, trajet sans chemin et nom long', { skip: skipBr
     const etiquette = ((await systeme(page, LONG).locator('text').textContent()) ?? '').trim();
     assert.ok([...etiquette].length <= 24, `étiquette de ${[...etiquette].length} caractères : ${etiquette}`);
     assert.ok(etiquette.startsWith('NNNN'));
-    await systeme(page, LONG).click();
+    await systeme(page, LONG).locator('.gx-point').click();
     const panneau = page.getByRole('region', { name: 'Système sélectionné' });
     assert.equal((await panneau.getByRole('heading', { level: 2 }).innerText()).trim(), LONG);
     await page.screenshot({ path: `${SHOTS}/nom-80.png` });

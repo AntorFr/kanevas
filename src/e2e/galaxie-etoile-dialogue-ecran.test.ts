@@ -36,7 +36,7 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
     return c;
   };
   const modifier = async (page: Any, nom: string) => {
-    await systeme(page, nom).click();
+    await systeme(page, nom).locator('.gx-point').click();
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
     const form = page.getByRole('region', { name: 'Modifier le système' });
     await form.waitFor();
@@ -163,7 +163,7 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
 
   it('le panneau montre l’étoile avec son libellé de classe à une joueuse, sans aucun champ', async () => {
     const { page, ctx } = await ouvre('Léa');
-    await systeme(page, 'Vael').click();
+    await systeme(page, 'Vael').locator('.gx-point').click();
     const panneau = page.getByRole('region', { name: 'Système sélectionné' });
     const ligne = panneau.getByText(/^Classe [MKGFABV] — /);
     await ligne.waitFor();

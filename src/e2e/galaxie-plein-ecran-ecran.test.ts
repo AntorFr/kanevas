@@ -152,7 +152,7 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
       await attendreCarte(page);
       await bouton(page, 'Plein écran').click();
       await bouton(page, 'Quitter le plein écran').waitFor();
-      await systeme(page, 'Vael').click();
+      await systeme(page, 'Vael').locator('.gx-point').click();
       await panneau(page).getByRole('heading', { name: 'Vael' }).waitFor();
       const dans = await page.evaluate(() => document.querySelector('aside.panneau-lateral')!.closest('.gx-carte') !== null);
       assert.equal(dans, true, 'le panneau est dans le conteneur de la carte');
@@ -171,7 +171,7 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
   it('dans la page, Échap ferme le panneau sans rien d’autre', async () => {
     const { page, ctx } = await ouvre('Léa', 1440, 900);
     await attendreCarte(page);
-    await systeme(page, 'Vael').click();
+    await systeme(page, 'Vael').locator('.gx-point').click();
     await panneau(page).waitFor();
     await page.keyboard.press('Escape');
     await panneau(page).waitFor({ state: 'detached' });
@@ -190,7 +190,7 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
       };
       const avant = await lire();
       // Hesper is under neither the panel nor a control at both widths
-      await systeme(page, 'Hesper').click();
+      await systeme(page, 'Hesper').locator('.gx-point').click();
       await panneau(page).getByRole('heading', { name: 'Hesper' }).waitFor();
       const apres = await lire();
       assert.equal(apres.largeur, avant.largeur, 'la carte garde sa largeur');
@@ -283,7 +283,7 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
       await attendreCarte(page);
       await bouton(page, 'Plein écran').click();
       await bouton(page, 'Quitter le plein écran').waitFor();
-      await systeme(page, 'Hesper').click();
+      await systeme(page, 'Hesper').locator('.gx-point').click();
       await panneau(page).getByRole('button', { name: /Retirer/ }).click();
       const dlg = page.getByRole('alertdialog');
       await dlg.waitFor();

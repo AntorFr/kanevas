@@ -100,8 +100,8 @@ describe('B-81 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
   };
   const tracerParFormulaire = async (page: Any, type: string) => {
     await commande(page, 'Tracer une route');
-    await systeme(page, 'Havre').click();
-    await systeme(page, 'Vael').click();
+    await systeme(page, 'Havre').locator('.gx-point').click();
+    await systeme(page, 'Vael').locator('.gx-point').click();
     const form = page.getByRole('region', { name: 'Nouvelle route' });
     await form.getByText('De Havre à Vael').waitFor();
     await form.getByLabel('Type de lien (facultatif)').fill(type);

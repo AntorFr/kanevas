@@ -129,14 +129,14 @@ describe('E-21 en écriture : états, confirmations et conflits (vérification)'
     const { page, ctx } = await ouvre('Antor');
     await page.goto(adresse);
     await systeme(page, 'Alpha').waitFor();
-    await systeme(page, 'Alpha').click();
+    await systeme(page, 'Alpha').locator('.gx-point').click();
     await page.getByRole('button', { name: 'Retirer', exact: true }).click();
     const dlg = page.getByRole('alertdialog');
     await dlg.getByText('Retirer « Alpha » ? Ses 2 routes seront effacées.').waitFor();
     await hors(page, 'retirer-confirmation');
     await dlg.getByRole('button', { name: 'Annuler' }).click();
     await dlg.waitFor({ state: 'detached' });
-    await systeme(page, 'Alpha').click();
+    await systeme(page, 'Alpha').locator('.gx-point').click();
     await page.getByRole('button', { name: 'Retirer', exact: true }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: /^Retirer/ }).click();
     await systeme(page, 'Alpha').waitFor({ state: 'detached' });

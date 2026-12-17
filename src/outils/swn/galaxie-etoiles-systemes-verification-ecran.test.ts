@@ -47,7 +47,7 @@ describe('E-21 verification : l’étoile d’un système, sa carte, son dialogu
     return { page, ctx };
   };
   const modifier = async (page: Any, nom: string) => {
-    await systeme(page, nom).click();
+    await systeme(page, nom).locator('.gx-point').click();
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
     const form = page.getByRole('region', { name: 'Modifier le système' });
     await form.waitFor();
@@ -91,7 +91,7 @@ describe('E-21 verification : l’étoile d’un système, sa carte, son dialogu
 
   it('dialogue : Léa n’a aucun champ Classe, Taille ou Couleur, même après avoir ouvert le panneau du système', async () => {
     const { page, ctx } = await ouvre('lea');
-    await systeme(page, 'Vael').click();
+    await systeme(page, 'Vael').locator('.gx-point').click();
     await page.getByText(/^Étoile : classe [MKGFABV] — /).waitFor();
     assert.equal(await page.getByRole('combobox', { name: 'Classe' }).count(), 0);
     assert.equal(await page.getByRole('slider').count(), 0);

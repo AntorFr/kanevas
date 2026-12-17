@@ -71,7 +71,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     if (await page.getByRole('region', { name: 'Système sélectionné' }).count()) {
       await page.getByRole('complementary', { name: 'Système' }).getByRole('button', { name: 'Fermer' }).click();
     }
-    await systeme(page, nom).click();
+    await systeme(page, nom).locator('.gx-point').click();
   };
   const menu = async (page: Any, ouvrant: string, entree: string) => {
     await page.getByRole('button', { name: ouvrant }).click();

@@ -32,7 +32,9 @@
 .gx-zone text.cible { pointer-events: auto; cursor: pointer; }
 .gx-systeme { cursor: pointer; outline: none; }
 /* Names right of the star, light on a soft dark shadow; their size is set by the zoom. */
-.gx-systeme text { fill: var(--nuit-nom); filter: drop-shadow(0 0 2px var(--nuit-ombre)); }
+/* The name is written a hexagon to the right and catches no pointer: a click on it reaches the hexagon under it, as on the reference
+   (a system's target is its own hexagon, a neighbour stays placeable and choosable). */
+.gx-systeme text { fill: var(--nuit-nom); filter: drop-shadow(0 0 2px var(--nuit-ombre)); pointer-events: none; }
 /* The reference's vanished star: its name in italics, pale violet. */
 .gx-systeme.disparue text { fill: var(--nuit-fantome); font-style: italic; }
 .gx-zone-touche { fill: transparent; }

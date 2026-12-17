@@ -83,8 +83,8 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
       await systeme(page, nom).waitFor();
       await hors(page, `${largeur}-01-carte`);
       await commande(page, 'Tracer une route');
-      await systeme(page, nom).click();
-      await systeme(page, 'Vael').click();
+      await systeme(page, nom).locator('.gx-point').click();
+      await systeme(page, 'Vael').locator('.gx-point').click();
       const form = section(page, 'Nouvelle route');
       await form.getByText(`De ${nom} à Vael`).waitFor();
       const champ = form.getByLabel('Type de lien (facultatif)');
@@ -146,8 +146,8 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
     await nouveauSysteme('Havre bis', 2, 3);
     const { page, ctx } = await ouvre('Antor', 1280);
     await page.getByRole('button', { name: 'Tracer une route' }).click();
-    await systeme(page, 'Havre bis').click();
-    await systeme(page, 'Vael').click();
+    await systeme(page, 'Havre bis').locator('.gx-point').click();
+    await systeme(page, 'Vael').locator('.gx-point').click();
     const form = section(page, 'Nouvelle route');
     const champ = form.getByLabel('Type de lien (facultatif)');
     await champ.fill('x'.repeat(41));
@@ -175,8 +175,8 @@ describe('E-21 : le type de lien d’une route', { skip: skipBrowser, timeout: 6
       const { page, ctx } = await ouvre('Antor', largeur);
       await systeme(page, nom).waitFor();
       await commande(page, 'Tracer une route');
-      await systeme(page, nom).click();
-      await systeme(page, 'Vael').click();
+      await systeme(page, nom).locator('.gx-point').click();
+      await systeme(page, 'Vael').locator('.gx-point').click();
       const form = section(page, 'Nouvelle route');
       await form.getByLabel('Type de lien (facultatif)').fill(long);
       const [rep] = await Promise.all([
