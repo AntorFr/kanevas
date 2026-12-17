@@ -36,6 +36,13 @@ pub(super) fn mm(a: &M3, b: &M3) -> M3 {
 pub(super) fn vers_corps(r: &M3, v: V3) -> V3 {
     core::array::from_fn(|j| v[0] * r[0][j] + v[1] * r[1][j] + v[2] * r[2][j])
 }
+/// `R @ v`: a vector of the body's frame in the view's.
+pub(super) fn vers_vue(r: &M3, v: V3) -> V3 {
+    [scal(r[0], v), scal(r[1], v), scal(r[2], v)]
+}
+fn croix(a: V3, b: V3) -> V3 {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
 fn colonne(r: &M3, j: usize) -> V3 {
     [r[0][j], r[1][j], r[2][j]]
 }
@@ -66,6 +73,41 @@ struct Mat {
     emission: V3,
     /// Light of the night side (cities, glow, lightning), weighted by how dark the point is.
     nuit: V3,
+    /// Crystals: how much of the point is a facet, and that facet's tilt in the body's frame (it flashes when it turns
+    /// the light toward the viewer).
+    cristal: f32,
+    facette: V3,
+}
+
+/// A storm system of `eclairs` (carte-allure): its centre on the sphere (body's frame), its angular size, its strength,
+/// the cosine past which it is not looked for, and its flashes.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Orage {
+    pub centre: V3,
+    pub rayon: f32,
+    pub force: f32,
+    pub cos_bord: f32,
+    /// Its flashes, a range of `Peintre::flashs`.
+    pub flashs: (u32, u32),
+}
+
+/// A flash of a storm: where (on the sphere, body's frame), the angular radius of its core, its strength.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Flash {
+    pub pos: V3,
+    pub coeur: f32,
+    pub force: f32,
+}
+
+/// A geyser's vent and its plume (carte-allure): where it opens (a point of the sphere, in the body's frame) and the way its
+/// jet rises, how high and how wide its plume goes (in radii), and how dense it is.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Bouche {
+    pub base: V3,
+    pub dir: V3,
+    pub haut: f32,
+    pub larg: f32,
+    pub force: f32,
 }
 
 /// A crater of the reference (astres.py `crateres`): its centre on the sphere, its radius (radians), its wear, and the
@@ -159,8 +201,14 @@ const LAVE: [(f32, &str); 5] = [(0.0, "#2a0a04"), (0.3, "#8a1d06"), (0.6, "#e256
 /// The lights of the cities (astres.py), warm; the glow of a living night, cold.
 const VILLES: &str = "#ffb45e";
 const LUEUR: V3 = [0.45, 0.92, 0.87];
-/// The lightning of a storm: a warm white.
-const ECLAIR: V3 = [1.0, 0.97, 0.89];
+/// The lightning of a storm: a pale blue-white.
+const ECLAIR: V3 = [0.81, 0.88, 1.0];
+/// The shine of a crystal's facet.
+const ECLAT_CRISTAL: V3 = [0.92, 0.96, 1.0];
+/// The white of fresh frost round a geyser's vent.
+const GIVRE: V3 = [0.95, 0.97, 1.0];
+/// The white of a plume's vapour (the 3D view's shader has the same).
+const VAPEUR: V3 = [0.93, 0.96, 1.0];
 
 fn stops(l: &[(f32, &str)]) -> Vec<(f32, V3)> {
     l.iter().map(|(t, c)| (*t, srgb_hex(c))).collect()
@@ -260,12 +308,18 @@ struct Peintre {
     villes: f32,
     lueur: f32,
     force_lueur: f32,
-    eclairs: f32,
     cristaux: f32,
     lave_k: f32,
     /// A lava world's activity (astres.py `activite`, default 1): how much of the crust glows.
     activite: f32,
+    /// The storm systems of the lightning and their flashes (none without `eclairs`).
+    orages: Vec<Orage>,
+    flashs: Vec<Flash>,
+    /// The angle a pixel spans at the centre of the disc, in radians.
+    pixel: f32,
     geysers: f32,
+    /// The vents of the geysers, in the body's frame (none without `geysers`).
+    bouches: Vec<Bouche>,
     fissures: f32,
     couleur_fissures: Option<V3>,
     cratere_glace: f32,
@@ -328,30 +382,71 @@ impl Peintre {
         lisse(0.8, 0.96, self.g.fbm([b[0] * 2.2 + 3.0, b[1] * 2.2, b[2] * 2.2], self.o(5), true)) * self.canyons
     }
 
-    /// Clear crystals: isolated points, a fraction of the cells of a fine grid.
-    fn cristal(&self, p: V3) -> f32 {
+    /// Crystals: fields of small facets where a broad noise rises, a share of the cells of a fine grid that grows with the
+    /// value; each facet takes its own tilt from its cell, barely whiter than the ground, and flashes when lit at the
+    /// angle that sends the light to the viewer (`calque_sous`, and the 3D view from the coverage).
+    fn cristal(&self, p: V3) -> (f32, V3) {
         if self.cristaux <= 0.0 {
-            return 0.0;
+            return (0.0, [0.0; 3]);
         }
-        let (f1, _, id) = self.cel.cellules([p[0] * 10.0 + 3.0, p[1] * 10.0, p[2] * 10.0 - 8.0]);
-        if alea(hache(id ^ 0xc415)) < self.cristaux * 0.5 {
-            lisse(0.26, 0.08, f1)
-        } else {
-            0.0
+        let champ = lisse(0.48, 0.6, self.g.fbm([p[0] * 2.2 + 9.0, p[1] * 2.2, p[2] * 2.2], self.o(4), false) * 0.5 + 0.5);
+        if champ <= 0.0 {
+            return (0.0, [0.0; 3]);
         }
+        // A facet is a whole cell of the grid, a flat polygon with its edges: the gap between the two nearest points.
+        let (f1, f2, id) = self.cel.cellules([p[0] * 72.0 + 3.0, p[1] * 72.0, p[2] * 72.0 - 8.0]);
+        if alea(hache(id ^ 0xc415)) >= 0.15 + 0.35 * self.cristaux {
+            return (0.0, [0.0; 3]);
+        }
+        let h = hache(id ^ 0x7a3);
+        let tilt = [alea(h) - 0.5, alea(hache(h)) - 0.5, alea(hache(hache(h))) - 0.5];
+        (lisse(0.05, 0.16, f2 - f1) * champ * (0.4 + 0.6 * self.cristaux), tilt)
     }
 
-    /// Lightning: small flashes inside the clouds, for the night side.
+    /// Lightning: storm systems scattered over the sphere, more as the value rises, each a cluster of flashes of uneven
+    /// strength round its centre — a sharp core and a glow that lights the cloud round it, pale blue-white — over a faint
+    /// sheen of the whole system; it is light of the night side, and only where there is cloud. A core is never drawn
+    /// smaller than a pixel: it spreads its light instead.
     fn eclair(&self, b: V3, nuage: f32) -> V3 {
-        if self.eclairs <= 0.0 || nuage <= 0.04 {
+        if self.orages.is_empty() || nuage <= 0.04 {
             return [0.0; 3];
         }
-        let (f1, _, id) = self.cel.cellules([b[0] * 14.0 + 5.0, b[1] * 14.0 - 2.0, b[2] * 14.0]);
-        if alea(hache(id ^ 0x51ed)) < self.eclairs * 0.4 {
-            mul(ECLAIR, 2.5 * lisse(0.22, 0.06, f1) * lisse(0.04, 0.3, nuage))
-        } else {
-            [0.0; 3]
+        let nuee = || 0.35 + 1.3 * lisse(0.38, 0.72, self.g.fbm([b[0] * 28.0, b[1] * 28.0 + 5.0, b[2] * 28.0], 3, false) * 0.5 + 0.5);
+        let mut v = 0.0f32;
+        let mut texture = None;
+        for o in &self.orages {
+            let c = scal(b, o.centre);
+            if c <= o.cos_bord {
+                continue;
+            }
+            let n = *texture.get_or_insert_with(nuee);
+            let a2 = 2.0 * (1.0 - c);
+            let systeme = o.force * (-a2 / (o.rayon * o.rayon)).exp();
+            v += 0.12 * systeme * systeme * n;
+            for f in &self.flashs[o.flashs.0 as usize..o.flashs.1 as usize] {
+                let a2 = 2.0 * (1.0 - scal(b, f.pos));
+                let halo = 5.0 * f.coeur;
+                if a2 > 9.0 * halo * halo {
+                    continue;
+                }
+                let rc = f.coeur.max(0.9 * self.pixel);
+                v += f.force * (6.0 * (f.coeur / rc).powi(2) * (-a2 / (rc * rc)).exp() + 0.45 * n * (-a2 / (halo * halo)).exp());
+            }
         }
+        mul(ECLAIR, (v - 0.01).max(0.0) * lisse(0.04, 0.3, nuage))
+    }
+
+    /// Fresh frost round the vents of the geysers: a bright patch at each, a faint one round the row.
+    fn givre(&self, b: V3) -> f32 {
+        let mut f = 0.0;
+        for v in &self.bouches {
+            let c = scal(b, v.base);
+            if c > 0.97 {
+                let a2 = 2.0 * (1.0 - c);
+                f += 0.85 * (-a2 / (0.035f32 * 0.035)).exp() + 0.3 * (-a2 / (0.1f32 * 0.1)).exp();
+            }
+        }
+        borne(f, 0.0, 1.0) * self.geysers.sqrt()
     }
 
     /// The cities and the glow of the night side, on the ground that carries them (`terre`, the share of land).
@@ -412,7 +507,7 @@ impl Peintre {
                 let nuage = self.nuages(b);
                 let terre = if ocean { 0.0 } else { 1.0 - glace };
                 let nuit = ajoute(self.lumieres(b, terre, nuage), self.eclair(b, nuage));
-                Mat { sol: col, relief, spec: if ocean { 1.0 - nuage } else { 0.0 }, nuage, emission: [0.0; 3], nuit }
+                Mat { sol: col, relief, spec: if ocean { 1.0 - nuage } else { 0.0 }, nuage, emission: [0.0; 3], nuit, ..Mat::default() }
             }
             Kind::Verrouillee => {
                 // The day side faces the star for ever: scorched, a living ring along the terminator, ice at night.
@@ -428,7 +523,7 @@ impl Peintre {
                 }
                 let nuage = self.nuages(b);
                 let lum = ajoute(self.lumieres(b, 1.0, nuage), self.eclair(b, nuage));
-                Mat { sol: col, relief: h * 0.02, spec: 0.0, nuage, emission: [0.0; 3], nuit: lum }
+                Mat { sol: col, relief: h * 0.02, spec: 0.0, nuage, emission: [0.0; 3], nuit: lum, ..Mat::default() }
             }
             Kind::Glace => {
                 let q = g.deforme(mul(b, 1.5), 0.4, 1.0, self.o(4));
@@ -451,9 +546,11 @@ impl Peintre {
                 if self.geysers > 0.0 {
                     let v = lisse(0.8, 0.95, g.fbm([b[0] * 6.0 + 4.0, b[1] * 6.0, b[2] * 6.0], self.o(4), false) * 0.5 + 0.5) * self.geysers;
                     col = melange(col, [1.0; 3], v);
+                    col = melange(col, GIVRE, self.givre(b) * 0.75);
                 }
-                col = melange(col, [0.99, 0.995, 1.0], self.cristal(b));
-                Mat { sol: col, relief, spec: 0.25, nuage: 0.0, emission: [0.0; 3], nuit: [0.0; 3] }
+                let (cristal, facette) = self.cristal(b);
+                col = melange(col, ECLAT_CRISTAL, cristal * 0.07);
+                Mat { sol: col, relief, spec: 0.25, nuage: 0.0, emission: [0.0; 3], nuit: [0.0; 3], cristal, facette }
             }
             Kind::Rocheux => {
                 let base = g.fbm(mul(b, 1.8), self.o(6), false) * 0.5 + 0.5;
@@ -481,8 +578,12 @@ impl Peintre {
                     emission = mul(degrade(&self.lave, 0.45 + 0.55 * k), k * 1.6);
                     col = mul(col, 1.0 - 0.6 * k);
                 }
-                col = melange(col, [0.99, 0.995, 1.0], self.cristal(b));
-                Mat { sol: col, relief, spec: 0.0, nuage: 0.0, emission, nuit: [0.0; 3] }
+                if self.geysers > 0.0 {
+                    col = melange(col, GIVRE, self.givre(b) * 0.6);
+                }
+                let (cristal, facette) = self.cristal(b);
+                col = melange(col, ECLAT_CRISTAL, cristal * 0.07);
+                Mat { sol: col, relief, spec: 0.0, nuage: 0.0, emission, nuit: [0.0; 3], cristal, facette }
             }
             Kind::Lave => {
                 let q = g.deforme(mul(b, 2.0), 0.5, 1.0, self.o(4));
@@ -494,7 +595,7 @@ impl Peintre {
                     Some(c) => mul(c, 0.4 + 0.6 * k),
                     None => degrade(&self.lave, 0.3 + 0.7 * k),
                 };
-                Mat { sol: col, relief: croute * 0.02, spec: 0.0, nuage: 0.0, emission: mul(chaud, k * 1.3), nuit: [0.0; 3] }
+                Mat { sol: col, relief: croute * 0.02, spec: 0.0, nuage: 0.0, emission: mul(chaud, k * 1.3), nuit: [0.0; 3], ..Mat::default() }
             }
             Kind::Gazeuse => {
                 let q = g.deforme([b[0] * 1.2, b[1] * self.etirement, b[2] * 1.2], 0.35, 1.0, self.o(5));
@@ -519,7 +620,7 @@ impl Peintre {
                         col = melange(col, oeil, m * 0.92 * self.tempete);
                     }
                 }
-                Mat { sol: col, relief: 0.0, spec: 0.0, nuage: 0.0, emission: [0.0; 3], nuit: self.eclair(b, 1.0) }
+                Mat { sol: col, relief: 0.0, spec: 0.0, nuage: 0.0, emission: [0.0; 3], nuit: self.eclair(b, 1.0), ..Mat::default() }
             }
         }
     }
@@ -601,6 +702,80 @@ struct Prepare {
     ciel: V3,
 }
 
+/// The storm systems of a body's lightning: from 4 to 40 over the whole sphere as `eclairs` rises, each placed, sized and
+/// given its strength from the seed, with 5 to 14 flashes round its centre, one of them full; in the body's frame.
+fn orages(c: &Ctx, eclairs: f32) -> (Vec<Orage>, Vec<Flash>) {
+    let (mut orages, mut flashs) = (Vec::new(), Vec::new());
+    if eclairs <= 0.0 {
+        return (orages, flashs);
+    }
+    let nb = 4 + (eclairs * 36.0).round() as u32;
+    for i in 0..nb {
+        let h = hache(c.graine ^ 0x0a6e ^ i.wrapping_mul(0x85eb));
+        let z = alea(h) * 2.0 - 1.0;
+        let phi = alea(hache(h)) * core::f32::consts::TAU;
+        let s = (1.0 - z * z).max(0.0).sqrt();
+        let centre = [s * phi.cos(), z, s * phi.sin()];
+        let rayon = 0.12 + 0.18 * alea(hache(h ^ 0x51));
+        let e1 = norme(croix(centre, if z.abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
+        let e2 = croix(centre, e1);
+        let debut = flashs.len() as u32;
+        let m = 5 + (alea(hache(h ^ 0x77)) * 10.0) as u32;
+        for j in 0..m {
+            let hf = hache(h ^ 0x3b1 ^ j.wrapping_mul(0xc2b3));
+            let (u, w) = ((alea(hf) - 0.5) * 1.4 * rayon, (alea(hache(hf)) - 0.5) * 1.4 * rayon);
+            let k = if j == 0 { 1.0 } else { alea(hache(hf ^ 0x15)) };
+            flashs.push(Flash {
+                pos: norme(ajoute(centre, ajoute(mul(e1, u), mul(e2, w)))),
+                coeur: 0.006 + 0.01 * alea(hache(hf ^ 0x2d)),
+                force: k * k,
+            });
+        }
+        orages.push(Orage {
+            centre,
+            rayon,
+            force: 0.55 + 0.45 * alea(hache(h ^ 0x93)),
+            cos_bord: 1.0 - 0.5 * (1.2 * rayon + 0.1) * (1.2 * rayon + 0.1),
+            flashs: (debut, flashs.len() as u32),
+        });
+    }
+    (orages, flashs)
+}
+
+/// The vents of a body's geysers: a row across an active region, which the picture's view shows near the limb on its lit
+/// side (so its plumes stand lit against the sky there), each plume its height, width and density drawn from the seed; more vents and
+/// taller plumes as `geysers` rises. In the body's frame: the 3D view turns them with it.
+fn bouches(c: &Ctx, r: &M3, l0: V3, geysers: f32) -> Vec<Bouche> {
+    if geysers <= 0.0 {
+        return Vec::new();
+    }
+    let nb = 3 + (geysers * 5.0).round() as u32;
+    let a = l0[1].atan2(l0[0]) + tirage(c.graine, "geysers", -1.1, 1.1);
+    let centre = norme([a.cos(), a.sin(), 0.32]);
+    let le_long = norme(croix(centre, [0.0, 0.0, 1.0]));
+    let travers = croix(centre, le_long);
+    let penche = tirage(c.graine, "geysers_rangee", -0.5, 0.5);
+    let sens = norme(ajoute(mul(le_long, penche.cos()), mul(travers, penche.sin())));
+    (0..nb)
+        .map(|i| {
+            let h = hache(c.graine as u32 ^ 0x6e75 ^ i.wrapping_mul(0x9e37));
+            let s = (i as f32 / (nb - 1).max(1) as f32 - 0.5) * 0.75 + (alea(h) - 0.5) * 0.75 / nb as f32;
+            let ecart = (alea(hache(h)) - 0.5) * 0.12;
+            let v = norme(ajoute(ajoute(centre, mul(sens, s)), mul(croix(centre, sens), ecart)));
+            // A jet leans a little off the vertical, its own way.
+            let penche = (alea(hache(h ^ 0x4d9)) - 0.5) * 0.6;
+            let dir = norme(ajoute(v, mul(sens, penche)));
+            Bouche {
+                base: vers_corps(r, v),
+                dir: vers_corps(r, dir),
+                haut: (0.14 + 0.18 * geysers) * (0.6 + 0.4 * alea(hache(h ^ 0x1a7))),
+                larg: 0.028 + 0.016 * alea(hache(h ^ 0x2b1)),
+                force: geysers.sqrt() * (0.6 + 0.4 * alea(hache(h ^ 0x3c5))),
+            }
+        })
+        .collect()
+}
+
 /// Prepares a body under `l0`, its first light's direction, for a disc of `rpx` pixels when `rayon` is given, else of
 /// `echelle` of its square (the detail drawn follows the pixels it is painted on).
 fn preparer(c: &Ctx, kind: Kind, l0: V3, rayon: Option<f32>) -> (Prepare, f32) {
@@ -630,6 +805,7 @@ fn preparer(c: &Ctx, kind: Kind, l0: V3, rayon: Option<f32>) -> (Prepare, f32) {
     let p = |i: usize| pal[i.min(pal.len() - 1)];
     let (epaisseur_def, nuit_def) = defauts(kind);
     let oct = (rpx.max(2.0).log2().floor() as u32).clamp(2, 8);
+    let (orages, flashs) = if matches!(kind, Kind::Tellurique | Kind::Verrouillee | Kind::Gazeuse) { orages(c, borne(c.f("eclairs", 0.0), 0.0, 1.0)) } else { (Vec::new(), Vec::new()) };
 
     // The reference's palettes, from the body's: the atlas samples the reference's ones into these places.
     let mer = interp(borne(c.f("mer", 0.5), 0.0, 1.0), &MER);
@@ -748,11 +924,14 @@ fn preparer(c: &Ctx, kind: Kind, l0: V3, rayon: Option<f32>) -> (Prepare, f32) {
         villes: if lumieres_ok { borne(c.f("villes", 0.0), 0.0, 1.0) } else { 0.0 },
         lueur: if lumieres_ok { borne(c.f("lueur", 0.0), 0.0, 1.0) } else { 0.0 },
         force_lueur: borne(c.f("force_lueur", 1.0), 0.0, 2.0),
-        eclairs: borne(c.f("eclairs", 0.0), 0.0, 1.0),
         cristaux: borne(c.f("cristaux", 0.0), 0.0, 1.0),
         lave_k: borne(c.f("lave", 0.0), 0.0, 1.0),
         activite: borne(c.f("activite", 1.0), 0.0, 1.0),
+        orages,
+        flashs,
+        pixel: 1.0 / rpx.max(1.0),
         geysers: borne(c.f("geysers", 0.0), 0.0, 1.0),
+        bouches: if matches!(kind, Kind::Glace | Kind::Rocheux) { bouches(c, &r, l0, borne(c.f("geysers", 0.0), 0.0, 1.0)) } else { Vec::new() },
         fissures: borne(c.f("fissures", 0.0), 0.0, 1.0),
         couleur_fissures: c.asp.get("couleur_fissures").and_then(Value::as_str).and_then(hex).map(vers_srgb),
         cratere_glace: borne(c.f("cratere_glace", 0.0), 0.0, 1.0),
@@ -821,6 +1000,38 @@ fn preparer(c: &Ctx, kind: Kind, l0: V3, rayon: Option<f32>) -> (Prepare, f32) {
 
 /// `Calque` of a body under its lights, centred in its square; `rayon`, in pixels, sets its disc's radius in place of
 /// `echelle` (a scene places a body at the reference's sizes, ringed or not).
+/// A plume as a picture sees it: its vent and its axis in the view's frame, the inverse of its axis's projected length
+/// squared, how much thicker it looks for the slant of its axis, and the box of the picture it can touch.
+struct Panache {
+    base: V3,
+    axe: V3,
+    inv_l2: f32,
+    incl: f32,
+    larg: f32,
+    force: f32,
+    boite: [f32; 4],
+}
+
+impl Panache {
+    fn new(r: &M3, b: &Bouche, rpx: f32) -> Self {
+        let base = vers_vue(r, b.base);
+        let axe = mul(vers_vue(r, b.dir), b.haut);
+        let l2 = axe[0] * axe[0] + axe[1] * axe[1];
+        let sin = (l2.sqrt() / b.haut).clamp(0.35, 1.0);
+        let marge = 8.0 * (b.larg * 2.3).max(0.7 / rpx);
+        let haut = ajoute(base, axe);
+        Panache {
+            base,
+            axe,
+            inv_l2: 1.0 / l2.max(1e-6),
+            incl: 1.0 / sin,
+            larg: b.larg,
+            force: b.force,
+            boite: [base[0].min(haut[0]) - marge, base[1].min(haut[1]) - marge, base[0].max(haut[0]) + marge, base[1].max(haut[1]) + marge],
+        }
+    }
+}
+
 pub fn calque_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere], rayon: Option<f32>) -> Calque {
     let n = c.cote;
     let l0 = lumieres[0].dir;
@@ -861,6 +1072,7 @@ pub fn calque_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere], rayon: Option<f32>
     };
     let haut = |m: &Option<Mat>| m.map_or(0.0, |m| m.relief);
 
+    let panaches: Vec<Panache> = pe.bouches.iter().map(|b| Panache::new(&r, b, rpx)).collect();
     let mut cq = Calque { prem: vec![[0.0; 3]; n * n], alpha: vec![0.0; n * n], ajout: vec![[0.0; 3]; n * n] };
     let mut fenetre: [Vec<Option<Mat>>; 3] = [vec![None; n], rangee(0), if n > 1 { rangee(1) } else { vec![None; n] }];
     for y in 0..n {
@@ -888,16 +1100,23 @@ pub fn calque_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere], rayon: Option<f32>
                 let ombre_nuage = 1.0 - 0.35 * m.nuage;
                 let (mut sol, mut haut_ciel) = (mul(m.sol, ambiant), mul(ciel, ambiant));
                 let mut ndl_max = -1.0f32;
+                // A crystal's facet: the surface's normal turned by the facet's own tilt.
+                let facette = if m.cristal > 0.0 { Some(norme(ajoute(nr, mul(vers_vue(&r, m.facette), 0.8)))) } else { None };
                 for l in lumieres {
                     let ndl = scal(nr, l.dir);
                     ndl_max = ndl_max.max(ndl);
                     let ombre = ombre_anneau(nv, l.dir);
                     let diff = borne((ndl + enveloppe) / (1.0 + enveloppe), 0.0, 1.0).powf(0.9) * ombre;
                     sol = ajoute(sol, produit(mul(m.sol, diff * ombre_nuage), l.couleur));
+                    let hv = norme(ajoute(l.dir, [0.0, 0.0, 1.0]));
                     if m.spec > 0.0 {
-                        let hv = norme(ajoute(l.dir, [0.0, 0.0, 1.0]));
                         let s = borne(scal(nr, hv), 0.0, 1.0).powi(120) * m.spec * diff * ombre_nuage;
                         sol = ajoute(sol, mul(l.couleur, s * 0.45));
+                    }
+                    // It flashes only when it sends this light to the viewer.
+                    if let Some(nf) = facette {
+                        let g = borne(scal(nf, hv), 0.0, 1.0).powi(60) * 3.0 + borne(scal(nr, hv), 0.0, 1.0).powi(8) * 0.12;
+                        sol = ajoute(sol, mul(produit(l.couleur, ECLAT_CRISTAL), g * m.cristal * diff * ombre_nuage));
                     }
                     if m.nuage > 0.0 {
                         let dn = borne((scal(nv, l.dir) + enveloppe) / (1.0 + enveloppe), 0.0, 1.0).powf(0.9) * ombre;
@@ -905,7 +1124,8 @@ pub fn calque_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere], rayon: Option<f32>
                     }
                 }
                 let mut col = ajoute(melange(sol, haut_ciel, m.nuage), m.emission);
-                let sombre = lisse(0.05, -0.15, ndl_max);
+                // The night's lights, dimmed at the limb where they are seen through the most air.
+                let sombre = lisse(0.05, -0.15, ndl_max) * lisse(0.1, 0.6, zs);
                 if sombre > 0.0 {
                     col = ajoute(col, mul(m.nuit, sombre));
                 }
@@ -951,25 +1171,48 @@ pub fn calque_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere], rayon: Option<f32>
                 let bord_image = (x as f32 + 0.5 - c.demi).abs().max((y as f32 + 0.5 - c.demi).abs()) / c.demi;
                 ajout = mul(halo_col, (dehors + dedans) * eclaire * halo * (1.0 - lisse(0.93, 0.99, bord_image)));
             }
-            // Geysers: plumes rising off the limb, at places drawn from the seed (the body's own draws do not move).
-            if pe.geysers > 0.0 && d > 0.97 && matches!(kind, Kind::Glace | Kind::Rocheux) {
-                let nb = 1 + (pe.geysers * 3.0) as u32;
-                for i in 0..nb {
-                    let ang = alea(hache(c.graine ^ 0x6e75 ^ i.wrapping_mul(0x9e37))) * core::f32::consts::TAU;
-                    let (ax, ay) = (ang.cos(), -ang.sin());
-                    let long = 0.12 + 0.2 * pe.geysers * (0.6 + 0.4 * alea(hache(c.graine ^ 0x1a7 ^ i)));
-                    let along = (sx * ax + sy * ay) - 1.0;
-                    let perp = (sx * ay - sy * ax).abs();
-                    if along > -0.02 && along < long {
-                        let t = along.max(0.0) / long;
-                        let larg = 0.035 * (1.0 - 0.7 * t);
-                        let a = (1.0 - lisse(larg * 0.5, larg, perp)) * (1.0 - t) * 0.9;
-                        if a > 0.0 {
-                            prem = ajoute(mul([0.96, 0.98, 1.0], a), mul(prem, 1.0 - a));
-                            alpha = a + alpha * (1.0 - a);
-                        }
-                    }
+            // Geysers: each plume a column of vapour rising from its vent, widening and fading as it rises, seen in front
+            // of the body or beside it but never through it, lit by the stars it is not hidden from (brightest against
+            // the light), on a faint ambient.
+            for (ip, pl) in panaches.iter().enumerate() {
+                if sx < pl.boite[0] || sx > pl.boite[2] || sy < pl.boite[1] || sy > pl.boite[3] {
+                    continue;
                 }
+                let t = borne(((sx - pl.base[0]) * pl.axe[0] + (sy - pl.base[1]) * pl.axe[1]) * pl.inv_l2, 0.0, 1.0);
+                let pt = ajoute(pl.base, mul(pl.axe, t));
+                if d < 1.0 && pt[2] < 0.0 {
+                    continue;
+                }
+                let w_base = pl.larg * 0.45;
+                let w = (pl.larg * (0.45 + 2.0 * t)).max(0.7 / rpx);
+                let (dx, dy) = (sx - pt[0], sy - pt[1]);
+                let r2 = (dx * dx + dy * dy) / (w * w);
+                let profil = (-r2).exp() + 0.12 * (-r2 / 9.0).exp();
+                if profil < 1e-3 {
+                    continue;
+                }
+                // Filaments along the jet: a noise stretched along its axis, its own for each plume.
+                let cote = (dx * pl.axe[1] - dy * pl.axe[0]) * pl.inv_l2.sqrt() / w;
+                let fil = pe.g.fbm([t * 2.5 + ip as f32 * 7.3, cote * 0.9, ip as f32 * 3.1 + 11.0], 4, false) * 0.5 + 0.5;
+                let tex = 0.45 + 1.1 * lisse(0.3, 0.72, fil);
+                let monte = (1.0 - t).powf(1.4) * (0.55 + 0.45 * lisse(0.0, 0.15, t));
+                let tau = 2.6 * pl.force * monte * (w_base / w).min(1.0).powf(0.6) * profil * tex * pl.incl;
+                if tau < 1e-4 {
+                    continue;
+                }
+                let mut lum = mul(VAPEUR, ambiant * 0.5);
+                for l in lumieres {
+                    let b = scal(pt, l.dir);
+                    let perp = (scal(pt, pt) - b * b).max(0.0).sqrt();
+                    let cache = if b < 0.0 { 1.0 - lisse(0.97, 1.03, perp) } else { 0.0 };
+                    let cos_t = -l.dir[2];
+                    let hg = 0.64 / (1.36 - 1.2 * cos_t).powf(1.5);
+                    lum = ajoute(lum, produit(mul(VAPEUR, (1.0 - cache) * (0.8 + 0.4 * hg)), l.couleur));
+                }
+                let bord_image = (x as f32 + 0.5 - c.demi).abs().max((y as f32 + 0.5 - c.demi).abs()) / c.demi;
+                let a = (1.0 - (-tau).exp()) * (1.0 - lisse(0.9, 0.99, bord_image));
+                prem = ajoute(mul(lum, a), mul(prem, 1.0 - a));
+                alpha = a + alpha * (1.0 - a);
             }
             cq.prem[y * n + x] = prem;
             cq.alpha[y * n + x] = alpha;
@@ -1034,9 +1277,10 @@ fn octet_lumiere(v: f32) -> u8 {
 /// The maps of a body for the 3D view, as one surface of the sphere a projector turns and lights at will: four cube maps
 /// of side `n` in the body's frame, each six faces of `n²` RGBA texels in WebGL's order, then the ring's `ECHANTILLONS_ANNEAU`
 /// RGBA samples (its colour, and how full it is), and what the projector needs to light it as `calque_sous` lights a
-/// picture (`parametres`). The maps: the ground's colour and its shine; the slope of the relief (`octet_pente`, the
-/// gradient of its height along the surface times the relief's strength, in the body's frame) and the clouds' cover; the
-/// light the surface gives (`octet_lumiere`); the light of its night side. The surface is the picture's (`Peintre::materiau`),
+/// picture (`parametres`, with the plumes of its geysers in the body's frame). The maps: the ground's colour and its shine;
+/// the slope of the relief (`octet_pente`, the gradient of its height along the surface times the relief's strength, in the
+/// body's frame) and the clouds' cover; the light the surface gives (`octet_lumiere`) and how much of it is crystal facets;
+/// the light of its night side. The surface is the picture's (`Peintre::materiau`),
 /// prepared for a disc whose pixels are the texels', so its detail is what the side can show.
 pub fn cartes_sous(c: &Ctx, kind: Kind, lumiere: &Lumiere, n: usize) -> (Vec<u8>, Value) {
     let l0 = lumiere.dir;
@@ -1082,7 +1326,7 @@ pub fn cartes_sous(c: &Ctx, kind: Kind, lumiere: &Lumiere, n: usize) -> (Vec<u8>
                 for k in 0..3 {
                     octets[j + k] = octet_lumiere(mat.emission[k]);
                 }
-                octets[j + 3] = 255;
+                octets[j + 3] = (borne(mat.cristal, 0.0, 1.0) * 255.0).round() as u8;
                 let j = carte(3, face, x, y);
                 for k in 0..3 {
                     octets[j + k] = octet_lumiere(mat.nuit[k]);
@@ -1119,6 +1363,9 @@ pub fn cartes_sous(c: &Ctx, kind: Kind, lumiere: &Lumiere, n: usize) -> (Vec<u8>
             Value::Null
         },
         "anneau": pr.anneau.as_ref().map(|an| serde_json::json!({ "ri": an.ri, "ro": an.ro, "opacite": an.opacite })),
+        "panaches": pr.pe.bouches.iter().map(|b| serde_json::json!({
+            "base": v3(b.base), "dir": v3(b.dir), "haut": b.haut, "larg": b.larg, "force": b.force,
+        })).collect::<Vec<_>>(),
     });
     (octets, parametres)
 }

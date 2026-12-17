@@ -170,17 +170,27 @@ fn geysers_des_pixels_hors_du_disque_a_1_aucun_a_0() {
         let (a, b) = (hors(&image_c(t, gris(json!({ "geysers": 0.4 })), c as u32)), hors(&image_c(t, gris(json!({ "geysers": 1.0 })), c as u32)));
         assert!(a > 5 && b > a, "{t}: plumes off the disc: {a} then {b}");
     }
-    // the body inside the disc stays as it was, but for the grain (one draw per visible pixel, so a plume shifts it by ±1-2 levels)
-    let c = 128usize;
-    let sans = image_c("glace", gris(json!({})), c as u32);
-    let avec = image_c("glace", gris(json!({ "geysers": 1.0 })), c as u32);
-    for (i, (a, b)) in sans.chunks(4).zip(avec.chunks(4)).enumerate() {
-        let (dx, dy) = ((i % c) as f32 + 0.5 - 64.0, (i / c) as f32 + 0.5 - 64.0);
-        if (dx * dx + dy * dy).sqrt() < 0.93 * 0.78 * 64.0 {
-            for k in 0..3 {
-                assert!((i32::from(a[k]) - i32::from(b[k])).abs() <= 3, "pixel {i} channel {k}: {} vs {}", a[k], b[k]);
+    // the face stays as it was away from the vents: the vents open near the limb (their frost, the foot of their plumes),
+    // so the pixels that change by more than the grain (±1-2 levels) lie in the outer band of the disc and cover little of it
+    // (carte-allure: the plumes rise from vents on the body, no longer only beyond the limb)
+    for t in ["glace", "rocheux"] {
+        let c = 128usize;
+        let rayon = 0.78 * 64.0;
+        let sans = image_c(t, gris(json!({})), c as u32);
+        let avec = image_c(t, gris(json!({ "geysers": 1.0 })), c as u32);
+        let (mut disque, mut change) = (0usize, 0usize);
+        for (i, (a, b)) in sans.chunks(4).zip(avec.chunks(4)).enumerate() {
+            let (dx, dy) = ((i % c) as f32 + 0.5 - 64.0, (i / c) as f32 + 0.5 - 64.0);
+            let d = (dx * dx + dy * dy).sqrt();
+            if d < 0.93 * rayon {
+                disque += 1;
+                if (0..3).any(|k| (i32::from(a[k]) - i32::from(b[k])).abs() > 3) {
+                    change += 1;
+                    assert!(d > 0.6 * rayon, "{t}: pixel {i} changed in the middle of the face ({:.2} of the radius)", d / rayon);
+                }
             }
         }
+        assert!(change > 0 && change < disque / 20, "{t}: the vents touch the face near the limb only: {change} of {disque}");
     }
 }
 
@@ -357,4 +367,47 @@ fn activite_d_un_monde_de_lave_moins_de_croute_incandescente_a_0_5_qu_a_1_et_auc
     let (z, m, u) = (incandescents(&lave(json!({ "graine": 4, "activite": 0 }))), incandescents(&lave(json!({ "graine": 4, "activite": 0.5 }))), incandescents(&lave(json!({ "graine": 4 }))));
     assert_eq!(z, 0, "no glow at 0");
     assert!(m < u && u > 200, "glowing crust: 0.5 -> {m}, 1 -> {u}");
+}
+
+/// carte-allure (2026-12-17), the crystals redrawn: facets that flash only where they send the star's light to the eye.
+/// Panne : des points blancs qui ne suivent pas l'étoile.
+#[test]
+fn cristaux_les_reflets_suivent_l_etoile() {
+    let c = 256usize;
+    let clairs = |angle: f64| -> Vec<usize> {
+        let o = dessiner_avec(&json!({ "type": "glace", "aspect": gris(json!({ "cristaux": 1.0 })) }).to_string(), c as u32, VERSION_RENDU, Some(angle), None).unwrap();
+        o.chunks(4).enumerate().filter(|(_, p)| p[3] == 255 && lum(p) > 215.0).map(|(i, _)| i).collect()
+    };
+    let (droite, gauche) = (clairs(0.0), clairs(180.0));
+    let commun = droite.iter().filter(|i| gauche.contains(i)).count();
+    let x = |v: &[usize]| v.iter().map(|i| (i % c) as f64).sum::<f64>() / v.len() as f64 - c as f64 / 2.0;
+    // measured: 336 bright pixels lit from the right, 281 from the left, none in common; their middles 51 and -57 pixels off
+    assert!(droite.len() > 20 && gauche.len() > 20, "{} {}", droite.len(), gauche.len());
+    assert!(commun * 4 < droite.len().min(gauche.len()), "other facets flash under another light: {commun} in common");
+    assert!(x(&droite) > 10.0 && x(&gauche) < -10.0, "the flashes gather toward the star: {} {}", x(&droite), x(&gauche));
+}
+
+/// carte-allure (2026-12-17), the plumes redrawn: they rise from vents on the lit side of the limb, lit by the star.
+/// Panne : des panaches dans l'ombre, invisibles, ou sans lien avec l'étoile.
+#[test]
+fn geysers_les_panaches_se_levent_au_bord_eclaire() {
+    let c = 256usize;
+    let hors = |angle: f64| -> (f64, f64, usize) {
+        let im = |a: Value| dessiner_avec(&json!({ "type": "glace", "aspect": gris(a) }).to_string(), c as u32, VERSION_RENDU, Some(angle), None).unwrap();
+        let (sans, avec) = (im(json!({})), im(json!({ "geysers": 1.0 })));
+        let (mut sx, mut l, mut k) = (0.0, 0.0, 0usize);
+        for (i, (a, b)) in sans.chunks(4).zip(avec.chunks(4)).enumerate() {
+            if a[3] == 0 && b[3] > 0 {
+                sx += (i % c) as f64 - c as f64 / 2.0;
+                l += lum(b) * f64::from(b[3]) / 255.0;
+                k += 1;
+            }
+        }
+        (sx / k as f64, l / k as f64, k)
+    };
+    // measured: 3135 pixels off the disc, their middle 85 pixels off toward the light, of a mean brightness of 39
+    let ((xd, ld, kd), (xg, lg, kg)) = (hors(0.0), hors(180.0));
+    assert!(kd > 20 && kg > 20, "{kd} {kg}");
+    assert!(xd > 20.0 && xg < -20.0, "the plumes rise on the side of the star: {xd} {xg}");
+    assert!(ld > 20.0 && lg > 20.0, "lit: {ld} {lg}");
 }

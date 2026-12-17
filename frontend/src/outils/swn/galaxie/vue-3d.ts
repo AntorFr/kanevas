@@ -15,9 +15,12 @@ export interface Parametres3D {
   brume: number[] | null;
   halo: { force: number; couleur: number[]; epaisseur: number; bord: number } | null;
   anneau: { ri: number; ro: number; opacite: number } | null;
+  /** The plumes of its geysers (at most eight), in the body's frame: vent, direction of the jet, height and width in radii,
+   *  density. */
+  panaches?: { base: number[]; dir: number[]; haut: number; larg: number; force: number }[];
 }
 
-/** The maps of one body: the four cube maps (ground and shine; slope and clouds; light given; night light), six faces each in
+/** The maps of one body: the four cube maps (ground and shine; slope and clouds; light given and crystals; night light), six faces each in
  *  WebGL's order, and the ring's samples. Views into the core's bytes, nothing copied. */
 export interface Cartes3D {
   parametres: Parametres3D;

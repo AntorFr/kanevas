@@ -33,11 +33,31 @@ uniform vec4 u_lune[4];
 uniform mat3 u_lr[4];
 uniform vec2 u_lreg[4];
 uniform samplerCube u_lsol0, u_lsol1, u_lsol2, u_lsol3, u_lrel0, u_lrel1, u_lrel2, u_lrel3;
+// The plumes of the geysers: how many, each its vent and width, its rise (direction times height) and density, in the body's frame.
+uniform int u_np;
+uniform vec4 u_pb[8];
+uniform vec4 u_pd[8];
+const vec3 VAPEUR = vec3(0.93, 0.96, 1.0);
 
 float lisse(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
 vec3 lumiere(vec3 v) { return v * v * 4.0; }
 vec3 pente(vec3 v) { vec3 e = v * 2.0 - 1.0; return sign(e) * e * e * 4.0; }
 float finir(float v) { return v > 0.82 ? 0.82 + (1.0 - exp(-(v - 0.82) * 4.0)) * 0.18 : v; }
+vec3 hache3(vec3 q) {
+  return fract(sin(vec3(dot(q, vec3(127.1, 311.7, 74.7)), dot(q, vec3(269.5, 183.3, 246.1)), dot(q, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
+}
+float bruit(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  vec3 u = f * f * (3.0 - 2.0 * f);
+  float a = mix(mix(hache3(i).x, hache3(i + vec3(1, 0, 0)).x, u.x), mix(hache3(i + vec3(0, 1, 0)).x, hache3(i + vec3(1, 1, 0)).x, u.x), u.y);
+  float b = mix(mix(hache3(i + vec3(0, 0, 1)).x, hache3(i + vec3(1, 0, 1)).x, u.x), mix(hache3(i + vec3(0, 1, 1)).x, hache3(i + vec3(1, 1, 1)).x, u.x), u.y);
+  return mix(a, b, u.z) * 2.0 - 1.0;
+}
+float fbm3(vec3 p) {
+  float s = 0.0, a = 0.5;
+  for (int k = 0; k < 4; k++) { s += a * bruit(p); p *= 2.0; a *= 0.5; }
+  return s;
+}
 vec3 tourne(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(c * v.x + s * v.z, v.y, -s * v.x + c * v.z); }
 float plein(float r) {
   float u = (r - u_ann.x) / (u_ann.y - u_ann.x);
@@ -88,7 +108,8 @@ void main() {
     vec4 s0 = texture(u_sol, nb);
     vec3 nr = u_r * normalize(nb - pente(texture(u_relief, nb).rgb));
     float nuage = texture(u_relief, tourne(nb, u_derive)).a;
-    vec3 emis = lumiere(texture(u_emis, nb).rgb);
+    vec4 e4 = texture(u_emis, nb);
+    vec3 emis = lumiere(e4.rgb);
     vec3 nuit = lumiere(texture(u_nuit, nb).rgb);
     float ombreN = 1.0 - 0.35 * nuage;
     vec3 sol = s0.rgb * u_ambiant;
@@ -105,11 +126,19 @@ void main() {
       vec3 hv = normalize(L + V);
       sol += u_lcol * pow(clamp(dot(nr, hv), 0.0, 1.0), 120.0) * s0.a * diff * ombreN * 0.45;
     }
+    // A crystal's facet (the light map's coverage) flashes when its own tilt, drawn from its cell, sends the light to the eye.
+    if (e4.a > 0.0) {
+      vec3 nf = normalize(nr + 0.8 * (u_r * (hache3(floor(nb * 72.0)) - 0.5)));
+      vec3 hv = normalize(L + V);
+      float g = pow(clamp(dot(nf, hv), 0.0, 1.0), 60.0) * 3.0 + pow(clamp(dot(nr, hv), 0.0, 1.0), 8.0) * 0.12;
+      sol += u_lcol * vec3(0.92, 0.96, 1.0) * g * e4.a * diff * ombreN;
+    }
     if (nuage > 0.0) {
       float dn = pow(clamp((dot(n, L) + u_env) / (1.0 + u_env), 0.0, 1.0), 0.9) * om;
       haut += u_nuages * dn * u_lcol;
     }
-    planete = mix(sol, haut, nuage) + emis + nuit * lisse(0.05, -0.15, ndl);
+    // The night's lights, dimmed at the limb where they are seen through the most air.
+    planete = mix(sol, haut, nuage) + emis + nuit * lisse(0.05, -0.15, ndl) * lisse(0.1, 0.6, dot(n, V));
     if (u_brume_on > 0.5) {
       float k = (0.25 + 0.75 * pow(max(1.0 - dot(n, V), 0.0), 1.5)) * 0.4 * lisse(-0.35, 0.55, dot(n, L));
       planete = mix(planete, u_brume, k);
@@ -180,6 +209,38 @@ void main() {
     couche[loin].a = 0.0;
   }
 
+  // The plumes of the geysers, as the picture's: columns of vapour from their vents, widening and fading as they rise, never
+  // seen through the body, lit by the star they are not hidden from, brightest against the light.
+  for (int i = 0; i < 8; i++) {
+    if (i >= u_np) break;
+    vec3 p0 = u_r * u_pb[i].xyz;
+    vec3 a = u_r * u_pd[i].xyz;
+    float larg = u_pb[i].w;
+    float C = dot(a, a);
+    float B = dot(d, a);
+    vec3 w0 = o - p0;
+    float D = dot(d, w0);
+    float den = C - B * B;
+    float t = den > 1e-6 * C ? clamp((dot(a, w0) - B * D) / den, 0.0, 1.0) : 0.0;
+    float s = t * B - D;
+    if (s <= 0.0 || s > ts) continue;
+    vec3 pt = p0 + a * t;
+    vec3 ecart = o + d * s - pt;
+    float w = max(larg * (0.45 + 2.0 * t), 0.7 * u_pixel * s);
+    float r2 = dot(ecart, ecart) / (w * w);
+    float profil = exp(-r2) + 0.12 * exp(-r2 / 9.0);
+    if (profil < 1e-3) continue;
+    float incl = 1.0 / clamp(sqrt(max(1.0 - B * B / C, 0.0)), 0.35, 1.0);
+    float cote = dot(ecart, normalize(cross(a, d) + vec3(1e-6))) / w;
+    float fil = fbm3(vec3(t * 2.5 + float(i) * 7.3, cote * 0.9, float(i) * 3.1 + 11.0)) * 0.5 + 0.5;
+    float monte = pow(1.0 - t, 1.4) * (0.55 + 0.45 * lisse(0.0, 0.15, t));
+    float tau = 2.6 * u_pd[i].w * monte * pow(min(0.45 * larg / w, 1.0), 0.6) * profil * (0.45 + 1.1 * lisse(0.3, 0.72, fil)) * incl;
+    float b = dot(pt, L);
+    float cache = b < 0.0 ? 1.0 - lisse(0.97, 1.03, sqrt(max(dot(pt, pt) - b * b, 0.0))) : 0.0;
+    float hg = 0.64 / pow(1.36 - 1.2 * dot(L, d), 1.5);
+    col = mix(col, VAPEUR * (u_ambiant * 0.5 + u_lcol * (1.0 - cache) * (0.8 + 0.4 * hg)), 1.0 - exp(-tau));
+  }
+
   // The air: a glow of the lit limb, inside the disc and round it, as the picture's.
   if (u_halo.w > 0.5 && tc > 0.0) {
     vec3 pc = o + d * tc;
@@ -240,9 +301,9 @@ void main() {
   sortie = vec4(finir(c.r), finir(c.g), finir(c.b), 1.0);
 }`;
 
-/** Whether a face of a light map is dark everywhere. */
-function sansLumiere(f: Uint8Array): boolean {
-  for (let i = 0; i < f.length; i += 4) if (f[i] !== 0 || f[i + 1] !== 0 || f[i + 2] !== 0) return false;
+/** Whether a face of a light map is dark everywhere (and, for the light given, without a crystal: its fourth channel). */
+function sansLumiere(f: Uint8Array, cristaux: boolean): boolean {
+  for (let i = 0; i < f.length; i += 4) if (f[i] !== 0 || f[i + 1] !== 0 || f[i + 2] !== 0 || (cristaux && f[i + 3] !== 0)) return false;
   return true;
 }
 
@@ -288,9 +349,9 @@ export class Rendu3D {
   chargerCartes(c: Cartes3D): void {
     const gl = this.gl;
     for (const t of this.cubes) gl.deleteTexture(t);
-    // A map with no light at all (no lava, no city) is one black texel: most bodies use two maps of four.
-    const noir = [0, 1, 2, 3, 4, 5].map(() => new Uint8Array([0, 0, 0, 255]));
-    this.cubes = c.cubes.map((faces, k) => (k >= 2 && faces.every(sansLumiere) ? this.cube(noir, 1) : this.cube(faces, c.cote)));
+    // A map with no light at all (no lava, no crystal, no city) is one black texel: most bodies use two maps of four.
+    const noir = (k: number) => [0, 1, 2, 3, 4, 5].map(() => new Uint8Array([0, 0, 0, k === 2 ? 0 : 255]));
+    this.cubes = c.cubes.map((faces, k) => (k >= 2 && faces.every((f) => sansLumiere(f, k === 2)) ? this.cube(noir(k), 1) : this.cube(faces, c.cote)));
     if (this.anneau) gl.deleteTexture(this.anneau);
     const t = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -400,6 +461,12 @@ export class Rendu3D {
       gl.bindTexture(gl.TEXTURE_CUBE_MAP, l?.relief ?? this.noir);
       gl.uniform1i(s.u(`u_lrel${i}`), 10 + i);
     }
+    const panaches = (p.panaches ?? []).slice(0, 8);
+    gl.uniform1i(s.u('u_np'), panaches.length);
+    panaches.forEach((pl, i) => {
+      gl.uniform4f(s.u(`u_pb[${i}]`), pl.base[0]!, pl.base[1]!, pl.base[2]!, pl.larg);
+      gl.uniform4f(s.u(`u_pd[${i}]`), pl.dir[0]! * pl.haut, pl.dir[1]! * pl.haut, pl.dir[2]! * pl.haut, pl.force);
+    });
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (!this.flottant) return;
 

@@ -133,3 +133,25 @@ fn ce_qui_est_refuse_et_le_ciel() {
     assert_ne!(c, dessiner_ciel_cube_avec(10, 64, VERSION_RENDU).unwrap());
     assert!(dessiner_ciel_cube_avec(9, 2048, VERSION_RENDU).is_err());
 }
+
+#[test]
+fn les_panaches_et_les_cristaux_vont_a_la_vue_3d() {
+    // the plumes of the geysers, in the body's frame: none without geysers nor on a world that has none, three at least,
+    // more as the value rises; each vent on the sphere, its jet rising away from it
+    let panaches = |t: &str, g: f64| cartes(json!({ "type": t, "aspect": { "graine": 5, "geysers": g } })).0["panaches"].as_array().unwrap().clone();
+    assert!(panaches("glace", 0.0).is_empty());
+    assert!(panaches("tellurique", 1.0).is_empty());
+    let (peu, beaucoup) = (panaches("glace", 0.2), panaches("rocheux", 1.0));
+    assert!(peu.len() >= 3 && beaucoup.len() > peu.len() && beaucoup.len() <= 8, "{} {}", peu.len(), beaucoup.len());
+    for p in &beaucoup {
+        let v = |k: &str| -> Vec<f64> { (0..3).map(|i| p[k][i].as_f64().unwrap()).collect() };
+        let (b, d) = (v("base"), v("dir"));
+        assert!((b.iter().map(|x| x * x).sum::<f64>() - 1.0).abs() < 1e-3, "a vent on the sphere: {b:?}");
+        assert!(b.iter().zip(&d).map(|(x, y)| x * y).sum::<f64>() > 0.8, "a jet rising: {b:?} {d:?}");
+        assert!(p["haut"].as_f64().unwrap() > 0.05 && p["larg"].as_f64().unwrap() > 0.0 && p["force"].as_f64().unwrap() > 0.0);
+    }
+    // the crystals' cover, in the fourth channel of the light map: none without, some with
+    let cristaux = |c: f64| moyenne(&cartes(json!({ "type": "rocheux", "aspect": { "graine": 5, "cristaux": c } })).1, 2, 3);
+    assert_eq!(cristaux(0.0), 0.0);
+    assert!(cristaux(1.0) > 1.0, "{}", cristaux(1.0));
+}
