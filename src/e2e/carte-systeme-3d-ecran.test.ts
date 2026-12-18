@@ -18,19 +18,19 @@ const SANS = { q: 66, r: 61 };
 const ANNEAU = JSON.stringify({ graine: 3, anneau: true });
 
 /** The canvas shrunk to 160 × 120 cells of luminance (0–255), read through a 2D canvas (the 3D one keeps its buffer). */
-async function cellules(page: Any): Promise<number[]> {
-  return page.evaluate(() => {
+async function cellules(page: Any, largeur = 160, hauteur = 120): Promise<number[]> {
+  return page.evaluate(([w, h]: number[]) => {
     const c = document.querySelector('.cs-3d canvas') as HTMLCanvasElement;
     const o = document.createElement('canvas');
-    o.width = 160;
-    o.height = 120;
+    o.width = w!;
+    o.height = h!;
     const x = o.getContext('2d')!;
-    x.drawImage(c, 0, 0, 160, 120);
-    const d = x.getImageData(0, 0, 160, 120).data;
+    x.drawImage(c, 0, 0, w!, h!);
+    const d = x.getImageData(0, 0, w!, h!).data;
     const out: number[] = [];
     for (let i = 0; i < d.length; i += 4) out.push(0.2126 * d[i]! + 0.7152 * d[i + 1]! + 0.0722 * d[i + 2]!);
     return out;
-  });
+  }, [largeur, hauteur]);
 }
 const ecart = (a: number[], b: number[]) => a.reduce((t, v, i) => t + Math.abs(v - b[i]!), 0) / a.length;
 const differentes = (a: number[], b: number[], seuil = 25) => a.filter((v, i) => Math.abs(v - b[i]!) > seuil).length;
@@ -169,9 +169,10 @@ describe('carte-allure la vue 3D d’une planète', { skip: skipBrowser, timeout
         await en3d(page);
         await page.locator('.cs-3d canvas').focus();
         for (let i = 0; i < 30; i++) await page.keyboard.press('-');
-        const c = await posee(page);
+        await posee(page);
         await page.screenshot({ path: `${SHOTS}/loin-${o.q}.png` });
-        return c;
+        // The moons are small by design (a disc of a few pixels from afar): read the canvas at half its size, not in 160 × 120 cells.
+        return await cellules(page, 640, 280);
       } finally { await ctx.close(); }
     };
     const avec = await loin(AVEC);
