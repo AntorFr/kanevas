@@ -517,3 +517,13 @@ body.plein-fenetre .conteneur-carte { position: fixed; inset: 0; z-index: 45; wi
 /* Aperçu d'étoile (apercu-etoile.tsx) */
 .apercu-etoile { flex: none; display: block; border-radius: var(--rayon-champ); background: var(--surface-2); }
 .apercu-etoile circle { fill: var(--surface-3); stroke: var(--texte-3); stroke-width: 1; vector-effect: non-scaling-stroke; }
+/* Onglets, variant « chemise »: folders across the width. The caller sets --chemise-fond, -texte, -actif, -sur-actif (never a --pj-* here). */
+.onglets-liste.chemise { gap: 3px; flex-wrap: wrap; overflow-x: visible; border-bottom: 3px solid var(--chemise-actif, var(--accent)); }
+.onglets-liste.chemise [role="tab"] { flex: 1 1 0; min-height: 40px; padding: 0 16px; margin-bottom: 0; border: 0; border-radius: 10px 10px 0 0;
+  background: var(--chemise-fond, var(--surface-2)); color: var(--chemise-texte, var(--texte-2)); font-family: var(--police-pj-titre); font-size: 12px; font-weight: 700;
+  letter-spacing: .07em; text-transform: uppercase; }
+.onglets-liste.chemise [role="tab"]:hover { color: var(--chemise-texte, var(--texte-2)); }
+.onglets-liste.chemise [role="tab"][aria-selected="true"] { background: var(--chemise-actif, var(--accent)); color: var(--chemise-sur-actif, var(--sur-accent)); }
+@media (max-width: 900px) { .onglets-liste.chemise [role="tab"] { padding: 0 11px; font-size: 11px; } }
+@media (min-width: 640px) and (max-width: 900px) { .onglets-liste.chemise { flex-wrap: nowrap; overflow-x: auto; } .onglets-liste.chemise [role="tab"] { flex: none; } }
+@media (max-width: 640px) { .onglets-liste.chemise [role="tab"] { border-radius: 8px 8px 0 0; } }
