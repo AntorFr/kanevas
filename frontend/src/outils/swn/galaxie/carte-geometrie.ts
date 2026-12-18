@@ -2,7 +2,6 @@
 // position of an orbit and an hour is the core's (`orbite_heure_vers_plan`, AD-143), injected as `plan`.
 import type { AstreSysteme, FormationSysteme, InterieurSysteme } from './types';
 import type { GenreCorps, Obstacle } from './etiquettes';
-import { FRACTION_DETAIL } from './geo';
 
 /** `plan(rayon, heure)` → `[x, y]` (12 at the top, 3 at the right): the core's function. */
 export type Plan = (rayon: number, heure: number) => [number, number];
@@ -15,6 +14,20 @@ export const rayonOrbite = (orbite: number): number => (orbite < 1 ? 1.5 * U * o
 /** Inverse of `rayonOrbite`: the orbit whose circle has this radius in world pixels. */
 export const orbiteDepuisRayon = (rayon: number): number => (rayon < 1.5 * U ? rayon / (1.5 * U) : rayon / U - 0.5);
 
+/** Radius of an orbit round a companion star: linear, `U` per orbit unit, as the reference map draws it (amended by carte-allure:
+ *  the stretched first orbits of `rayonOrbite` are the main star's only). */
+export const rayonAutourCompagne = (orbite: number): number => U * orbite;
+
+/** Whether a body turns round a companion: a planet or a comet whose `etoile_rang` names a star of the system other than the main one. */
+export const autourDUneCompagne = (a: AstreSysteme, rangs: { has(rang: number): boolean }): boolean =>
+  a.genre !== 'etoile' && a.genre !== 'lune' && a.etoile_rang > 0 && rangs.has(a.etoile_rang);
+
+/** Radius of a body's orbit round its own star (a companion, or the centre). */
+export const rayonAutourEtoile = (a: AstreSysteme, rangs: { has(rang: number): boolean }): number => {
+  const o = Math.max(0, num(a.orbite));
+  return autourDUneCompagne(a, rangs) ? rayonAutourCompagne(o) : rayonOrbite(o);
+};
+
 const arrondi2 = (n: number) => Math.round(n * 100) / 100;
 const ORBITE_MAX = 1000;
 
@@ -24,6 +37,11 @@ export function placeDepuisPoint(x: number, y: number): { orbite: number; heure:
   return { orbite: Math.min(ORBITE_MAX, Math.max(0, arrondi2(orbiteDepuisRayon(Math.hypot(x, y))))), heure: heure >= 12 ? 0 : heure };
 }
 
+/** `placeDepuisPoint` round a companion: the same hour, the orbit linear (`rayonAutourCompagne`). */
+export function placeDepuisPointCompagne(x: number, y: number): { orbite: number; heure: number } {
+  return { ...placeDepuisPoint(x, y), orbite: Math.min(ORBITE_MAX, Math.max(0, arrondi2(Math.hypot(x, y) / U))) };
+}
+
 /** One arrow press on a place: the orbit stays within 0 to 1 000, the hour wraps around 12; a moon has no orbit to move. */
 export function placeApresPas(orbite: number | null, heure: number, pas: { orbite: number; heure: number }, lune: boolean): { orbite: number | null; heure: number } {
   const h = arrondi2((((heure + pas.heure) % 12) + 12) % 12);
@@ -31,18 +49,6 @@ export function placeApresPas(orbite: number | null, heure: number, pas: { orbit
     orbite: lune || orbite === null ? orbite : Math.min(ORBITE_MAX, Math.max(0, arrondi2(orbite + pas.orbite))),
     heure: h >= 12 ? 0 : h,
   };
-}
-
-/** The system map never zooms beyond this factor, whatever the window and the gap (AD-pleinecran-1). */
-export const ZOOM_ABSOLU_MAX = 400;
-
-/** Highest zoom of a system: a body and the gap to its nearest orbit (`ecartMinPx`, in fitted-view pixels) fill the window.
- *  At least 1, at most `ZOOM_ABSOLU_MAX`; a gap that is not positive gives the maximum. */
-export function zoomMaxSysteme(ecartMinPx: number, largeur: number, hauteur: number): number {
-  const m = Math.min(largeur, hauteur);
-  if (!(ecartMinPx > 0)) return ZOOM_ABSOLU_MAX;
-  const z = (FRACTION_DETAIL * (Number.isFinite(m) ? m : 0) * 2) / ecartMinPx;
-  return Math.max(1, Math.min(ZOOM_ABSOLU_MAX, z));
 }
 
 /** Smallest radius of a body on screen, in pixels (AD-echelle-1): it wins over the half-spacing. */
@@ -92,6 +98,21 @@ export interface CorpsPlace {
 
 export interface ZonePlacee {
   cle: string; forme: 'anneau' | 'nuage'; nom: string | null; formation: FormationSysteme; ancre: [number, number];
+  /** The place of the zone's star (the origin when absent: the main one), and whether that star is a companion, whose orbits are
+   * on the linear scale (carte-allure, as the reference's `centreDe` and `rOrb(o, k)`). */
+  centre?: [number, number]; compagne?: boolean;
+}
+
+/** Radius of an orbit of a zone round its star: the main star's stretched scale, a companion's linear one (carte-allure). */
+export const rayonDeZone = (z: { compagne?: boolean }, o: number): number => (z.compagne ? rayonAutourCompagne(o) : rayonOrbite(o));
+
+/** The hours a belt covers, `[start, span]`: its `arc` (the reference's `heure_de`, `heure_a`), else the whole ring `[0, 12]`. */
+export function arcDeCeinture(f: FormationSysteme): [number, number] {
+  const arc = f.parametres.arc;
+  if (!Array.isArray(arc) || arc.length !== 2) return [0, 12];
+  const [h0, h1] = arc as unknown[];
+  if (typeof h0 !== 'number' || typeof h1 !== 'number' || !Number.isFinite(h0) || !Number.isFinite(h1)) return [0, 12];
+  return [h0, ((((h1 - h0) % 12) + 12) % 12) || 12];
 }
 
 export interface Disposition { corps: CorpsPlace[]; zones: ZonePlacee[]; etendue: number; transition: number }
@@ -106,9 +127,27 @@ const genreDe = (a: AstreSysteme): GenreCorps =>
   a.genre === 'etoile' ? (a.etoile_rang > 0 ? 'compagne' : 'etoile') : a.genre === 'lune' ? 'lune'
     : a.genre === 'comete' ? 'comete' : a.type === 'anomalie' ? 'anomalie' : 'planete';
 
-/** The centre of the bodies of a star rank: the star's place, the origin when the rank has no star. */
+/** The centre of the bodies of a star rank, from `centresDesRangs` (or a map of the stars' places): the origin when the rank has none. */
 export function centreDe(rang: number, etoiles: ReadonlyMap<number, { x: number; y: number }>): { x: number; y: number } {
   return etoiles.get(rang) ?? { x: 0, y: 0 };
+}
+
+/** Whether a star is a tight companion: it turns with the main star round their common centre of gravity (`aspect.serree`). */
+const serree = (a: AstreSysteme): boolean => a.genre === 'etoile' && a.etoile_rang > 0 && a.aspect?.serree === true;
+
+/**
+ * The centre of the bodies of each star rank, as the reference's `centreDe` (carte-allure): a companion's place; for the main rank
+ * the origin — the centre of gravity of a tight couple — unless a tight companion has bodies of its own, when each star of the
+ * couple carries its own (the main star's place).
+ */
+export function centresDesRangs(corps: readonly CorpsPlace[]): Map<number, { x: number; y: number }> {
+  const m = new Map<number, { x: number; y: number }>();
+  let principale: CorpsPlace | undefined;
+  for (const c of corps) if (c.astre.genre === 'etoile') { if (c.astre.etoile_rang === 0) principale = c; else m.set(c.astre.etoile_rang, { x: c.x, y: c.y }); }
+  const serrees = new Set(corps.filter((c) => serree(c.astre)).map((c) => c.astre.etoile_rang));
+  const chacune = corps.some((c) => c.astre.genre !== 'etoile' && c.astre.genre !== 'lune' && serrees.has(c.astre.etoile_rang));
+  m.set(0, chacune && principale ? { x: principale.x, y: principale.y } : { x: 0, y: 0 });
+  return m;
 }
 
 /** Where every body and zone sits, and how far the system extends (a very high orbit extends it). */
@@ -127,13 +166,24 @@ export function disposer(s: InterieurSysteme, plan: Plan): Disposition {
     const [x, y] = plan(rayonOrbite(Math.max(0, num(a.orbite))), num(a.heure));
     place(a, x, y);
   }
-  // The centre of a planet (or a comet) is its own star: the companion of its `etoile_rang` (the main star when none answers).
-  // A companion keeps the place it took above; the bodies hung on it are moved by its place, in a second pass.
+  // A tight couple (the main star and its `serree` companions) turns round its centre of gravity, weighted by the stars' sizes:
+  // the couple is moved so that centre is the origin (carte-allure, the reference's `preparer`).
+  const couple = corps.filter((c) => c.astre.genre === 'etoile' && (c.astre.etoile_rang === 0 || serree(c.astre)));
+  if (couple.length > 1) {
+    const poids = (c: CorpsPlace) => Math.max(1e-3, num(c.astre.taille, 0.5));
+    const M = couple.reduce((t, c) => t + poids(c), 0);
+    const bx = couple.reduce((t, c) => t + poids(c) * c.x, 0) / M, by = couple.reduce((t, c) => t + poids(c) * c.y, 0) / M;
+    for (const c of couple) { c.x -= bx; c.y -= by; }
+  }
+  // The centre of a planet (or a comet) is its own star: the companion of its `etoile_rang`, else the main rank's centre
+  // (`centresDesRangs`). A companion keeps the place it took above; the bodies hung on it are moved by it, in a second pass.
   const etoiles = new Map<number, CorpsPlace>();
   for (const c of corps) if (c.astre.genre === 'etoile') etoiles.set(c.astre.etoile_rang, c);
+  const centresRangs = centresDesRangs(corps);
   for (const c of corps) {
     if (c.astre.genre === 'etoile' || c.astre.genre === 'lune') continue;
-    const e = centreDe(c.astre.etoile_rang, etoiles);
+    const e = centreDe(etoiles.has(c.astre.etoile_rang) ? c.astre.etoile_rang : 0, centresRangs);
+    if (autourDUneCompagne(c.astre, etoiles)) [c.x, c.y] = plan(rayonAutourEtoile(c.astre, etoiles), num(c.astre.heure));
     c.x += e.x; c.y += e.y;
   }
   const rang = new Map<string, number>();
@@ -149,15 +199,19 @@ export function disposer(s: InterieurSysteme, plan: Plan): Disposition {
   const ordre = new Map(s.astres.map((a, i) => [a.cle, i]));
   corps.sort((p, q) => (ordre.get(p.cle) ?? 0) - (ordre.get(q.cle) ?? 0));
 
+  // A zone turns round its own star: a companion's place and linear scale when its `etoile_rang` names one (carte-allure).
   const zones: ZonePlacee[] = s.formations.map((f) => {
     const p = f.parametres;
+    const e = f.etoile_rang > 0 ? etoiles.get(f.etoile_rang) : undefined, c0 = centreDe(0, centresRangs);
+    const ou = { centre: (e ? [e.x, e.y] : [c0.x, c0.y]) as [number, number], compagne: e !== undefined };
+    const autour = (o: number, h: number): [number, number] => { const [x, y] = plan(rayonDeZone(ou, o), h); return [x + ou.centre[0], y + ou.centre[1]]; };
     if (f.forme === 'anneau') {
-      const mid = rayonOrbite((num(p.de) + num(p.a)) / 2);
-      return { cle: f.cle, forme: f.forme, nom: f.nom, formation: f, ancre: plan(mid, 6) };
+      const [h0, span] = arcDeCeinture(f);
+      return { cle: f.cle, forme: f.forme, nom: f.nom, formation: f, ancre: autour((num(p.de) + num(p.a)) / 2, span < 12 ? h0 + span / 2 : 6), ...ou };
     }
     const centres = centresNuage(f);
     const c = centres[0];
-    return { cle: f.cle, forme: f.forme, nom: f.nom, formation: f, ancre: c ? plan(rayonOrbite(c[0]), c[1]) : plan(rayonOrbite(num(p.orbite)), num(p.heure)) };
+    return { cle: f.cle, forme: f.forme, nom: f.nom, formation: f, ancre: c ? autour(c[0], c[1]) : autour(num(p.orbite), num(p.heure)), ...ou };
   });
 
   const transition = rayonOrbite(Math.max(0, num(s.transition, 0)));
@@ -166,8 +220,9 @@ export function disposer(s: InterieurSysteme, plan: Plan): Disposition {
   // An element by orbit and hour extends the system as a body does; one on a body is already inside it.
   for (const e of s.elements ?? []) if (e.sur === null) etendue = Math.max(etendue, rayonOrbite(Math.max(0, num(e.orbite))) + 14);
   for (const z of zones) {
-    if (z.forme === 'anneau') etendue = Math.max(etendue, rayonOrbite(num(z.formation.parametres.a)) + 8);
-    else for (const c of centresNuage(z.formation)) etendue = Math.max(etendue, rayonOrbite(c[0]) + c[2] * U);
+    const [ox, oy] = z.centre ?? [0, 0], loin = Math.hypot(ox, oy);
+    if (z.forme === 'anneau') etendue = Math.max(etendue, loin + rayonDeZone(z, num(z.formation.parametres.a)) + 8);
+    else for (const [o, h, t] of centresNuage(z.formation)) { const [x, y] = plan(rayonDeZone(z, o), h); etendue = Math.max(etendue, Math.hypot(x + ox, y + oy) + t * U); }
   }
   return { corps, zones, etendue, transition };
 }
@@ -175,18 +230,19 @@ export function disposer(s: InterieurSysteme, plan: Plan): Disposition {
 /** The zone under a point of the world (pixels at the fitted view, the star at the origin), the one drawn last when several answer:
  *  a ring answers between its two orbits, a cloud within the radius (`taille` orbit units) of one of its centres, else `null` (B-119). */
 export function formationAuPoint(zones: readonly ZonePlacee[], point: readonly [number, number], plan: Plan): ZonePlacee | null {
-  const [px, py] = point;
-  const d = Math.hypot(px, py);
   for (let i = zones.length - 1; i >= 0; i--) {
     const z = zones[i]!;
+    // Round the zone's own star, on its scale (a companion's is linear); the reference ignores a belt's arc here.
+    const [ox, oy] = z.centre ?? [0, 0], px = point[0] - ox, py = point[1] - oy, d = Math.hypot(px, py);
+    // As the reference (systeme.html, its zones' targets): a belt within 0.08 orbit of its two edges, a cloud within 0.8 of a
+    // centre's size (carte-allure).
     if (z.forme === 'anneau') {
-      const de = rayonOrbite(num(z.formation.parametres.de));
-      const a = Math.max(de + 3, rayonOrbite(num(z.formation.parametres.a)));
-      if (d >= de && d <= a) return z;
+      const o = z.compagne ? d / U : orbiteDepuisRayon(d);
+      if (o > num(z.formation.parametres.de) - 0.08 && o < num(z.formation.parametres.a) + 0.08) return z;
     } else {
       for (const [o, h, t] of centresNuage(z.formation)) {
-        const [cx, cy] = plan(rayonOrbite(o), h);
-        if (Math.hypot(px - cx, py - cy) <= t * U) return z;
+        const [cx, cy] = plan(rayonDeZone(z, o), h);
+        if (Math.hypot(px - cx, py - cy) < 0.8 * t * U) return z;
       }
     }
   }
@@ -224,16 +280,6 @@ export function flux(graine: string): () => number {
   };
 }
 
-export interface Grain { x: number; y: number; r: number; l: number; m: number }
-export const GRAINS_CEINTURE_MIN = 800;
-export const GRAINS_CEINTURE_MAX = 4000;
-export const ROCHERS_DEFAUT = 0.8;
-export const PUFFS_PAR_CENTRE = 14;
-export const ASTEROIDES_PAR_CENTRE_MAX = 60;
-export const REPERE_LONGUEUR_PX = 8;
-export const REPERE_LONGUEUR_QUART_PX = 14;
-export const REPERE_ETIQUETTE_PX = 12;
-
 export type Materiaux = readonly [string, number][];
 /** The `[nom, poids]` list of a formation (absent or unusable: one `roche`). */
 export function materiauxDe(f: FormationSysteme): Materiaux {
@@ -244,170 +290,68 @@ export function materiauxDe(f: FormationSysteme): Materiaux {
   }
   return out.length > 0 && out.some((e) => e[1] > 0) ? out : [['roche', 1]];
 }
-/** Index of a material drawn by weight. */
-function tirerMateriau(mat: Materiaux, u: number): number {
-  const total = mat.reduce((s, e) => s + e[1], 0);
-  let reste = u * total;
-  for (let i = 0; i < mat.length; i++) { reste -= mat[i]?.[1] ?? 0; if (reste < 0) return i; }
-  return mat.length - 1;
-}
-const rochersDe = (f: FormationSysteme, max: number): number => Math.min(max, Math.max(0, num(f.parametres.rochers, ROCHERS_DEFAUT)));
-
-/** The grains of a belt: thousands over its orbit range, denser in the middle, in world pixels (AD-ciel-2). */
-export function grainsDeCeinture(f: FormationSysteme, plan: Plan): Grain[] {
-  const de = rayonOrbite(num(f.parametres.de));
-  const a = Math.max(de + 3, rayonOrbite(num(f.parametres.a)));
-  const n = Math.round(GRAINS_CEINTURE_MIN + (rochersDe(f, 1.5) / 1.5) * (GRAINS_CEINTURE_MAX - GRAINS_CEINTURE_MIN));
-  const mat = materiauxDe(f);
-  const g = flux(f.cle);
-  const out: Grain[] = [];
-  for (let i = 0; i < n; i++) {
-    const d = de + (a - de) * ((g() + g()) / 2);
-    const [x, y] = plan(d, g() * 12);
-    out.push({ x, y, r: 0.4 + g() * 1.2, l: 0.4 + g() * 0.6, m: tirerMateriau(mat, g()) });
-  }
-  return out;
-}
-
-export interface Bouffee { o: number; h: number; rayon: number; alpha: number }
-/** The soft gas of a cloud: overlapping puffs around each centre (`o` orbit, `h` hour, `rayon` in orbit units). */
-export function gazDeNuage(f: FormationSysteme): Bouffee[] {
-  const g = flux(f.cle + ':gaz');
-  const out: Bouffee[] = [];
-  for (const [o, h, tn] of centresNuage(f)) {
-    for (let i = 0; i < PUFFS_PAR_CENTRE; i++) {
-      const dx = (g() - 0.5) * tn * 0.8;
-      const dh = (g() - 0.5) * tn * 0.8 * 6 / Math.PI * U / Math.max(U, rayonOrbite(o));
-      out.push({ o: Math.max(0, o + dx), h: h + dh, rayon: tn * (0.35 + g() * 0.35), alpha: 0.1 + g() * 0.12 });
-    }
-  }
-  return out;
-}
-
-export interface Asteroide { x: number; y: number; r: number; sommets: number[]; m: number }
-/** The rocks of a cloud: irregular polygons inside each centre's disc, in world pixels. */
-export function asteroidesDeNuage(f: FormationSysteme, plan: Plan): Asteroide[] {
-  const rochers = rochersDe(f, 1);
-  const mat = materiauxDe(f);
-  const g = flux(f.cle + ':rochers');
-  const out: Asteroide[] = [];
-  for (const [o, h, tn] of centresNuage(f)) {
-    const [cx, cy] = plan(rayonOrbite(o), h);
-    const n = Math.round(ASTEROIDES_PAR_CENTRE_MAX * rochers * tn);
-    for (let i = 0; i < n; i++) {
-      const d = Math.sqrt(g()) * tn * U;
-      const ang = g() * 2 * Math.PI;
-      const nb = 5 + Math.floor(g() * 3);
-      const sommets: number[] = [];
-      for (let k = 0; k < nb; k++) sommets.push(0.6 + g() * 0.5);
-      out.push({ x: cx + d * Math.cos(ang), y: cy + d * Math.sin(ang), r: 1.5 + g() * 2.5, sommets, m: tirerMateriau(mat, g()) });
-    }
-  }
-  return out;
-}
 
 export interface RepereHeure { h: number; x1: number; y1: number; x2: number; y2: number; lx: number; ly: number }
 const net = (n: number): number => Math.round(n * 1e6) / 1e6 + 0;
-/** The twelve hour marks on a circle of `rayon` pixels: 12 at the top, clockwise, ticks pointing outward (AD-ciel-3). */
-export function reperesDHeure(rayon: number): RepereHeure[] {
-  return Array.from({ length: 12 }, (_, h) => {
-    const s = Math.sin((h * Math.PI) / 6), c = -Math.cos((h * Math.PI) / 6);
-    const len = h % 3 === 0 ? REPERE_LONGUEUR_QUART_PX : REPERE_LONGUEUR_PX;
-    return { h: h === 0 ? 12 : h, x1: net(rayon * s), y1: net(rayon * c), x2: net((rayon + len) * s), y2: net((rayon + len) * c), lx: net((rayon + len + REPERE_ETIQUETTE_PX) * s), ly: net((rayon + len + REPERE_ETIQUETTE_PX) * c) };
+/** The twelve hour marks as the reference map draws them (systeme.html, its hours round the transition zone; carte-allure): for
+ *  each hour from 1 to 12 (12 at the top, clockwise) a tick from orbit `T + 0.55` out to `T + 0.68` and its number at `T + 0.85`,
+ *  `T` the transition in orbit units, on the main star's scale (`rayonOrbite`); in pixels from the centre at `echelle`. */
+export function reperesReference(transitionU: number, echelle: number): RepereHeure[] {
+  const T = Number.isFinite(transitionU) ? Math.max(0, transitionU) : 0;
+  const [r1, r2, rl] = [0.55, 0.68, 0.85].map((d) => rayonOrbite(T + d) * echelle) as [number, number, number];
+  return Array.from({ length: 12 }, (_, i) => {
+    const h = i + 1, s = Math.sin((h * Math.PI) / 6), c = -Math.cos((h * Math.PI) / 6);
+    return { h, x1: net(r1 * s), y1: net(r1 * c), x2: net(r2 * s), y2: net(r2 * c), lx: net(rl * s), ly: net(rl * c) };
   });
 }
 
 /** Part of a star sprite's half-side its glow reaches (the renderer's corona fades out between 0.85 and 1): labels stay outside it. */
 export const PORTEE_COURONNE = 0.9;
 
-// Comet tail and trajectory (AD-cometes-1, AD-cometes-2): pure, in world pixels; `x`, `y` are world places.
-/** Longest and shortest tail, in orbit units. */
-export const QUEUE_MAX_U = 4;
-export const QUEUE_MIN_U = 0.25;
-/** Fixed eccentricity of a comet's trajectory, and the nearest perihelion allowed (orbit units). */
-export const EXCENTRICITE_COMETE = 0.96;
-export const PERIHELIE_MIN_U = 0.1;
-/** Most points of a trajectory line. */
-export const TRAJET_PAS_MAX = 192;
-/** Smallest head radius and side of the corona square on screen, in pixels (read by the canvas). */
-export const RAYON_TETE_MIN_PX = 4;
-export const COTE_COURONNE_PX = 24;
-
+// Comet trajectory (AD-cometes-2, amended by carte-allure): pure, in world pixels; `x`, `y` are world places.
 export interface Place { x: number; y: number }
-export interface QueueComete { dx: number; dy: number; longueur: number; rotation: number }
 /** A comet as the geometry reads it: its world place, its place on the plan (orbit units, hour) and its aspect. */
 export interface CometeGeo extends Place { orbite?: number; heure?: number; aspect?: Record<string, unknown> }
 
 const sensDe = (aspect?: Record<string, unknown>): 1 | -1 => (typeof aspect?.sens === 'number' && aspect.sens < 0 ? -1 : 1);
 
-/** Direction (star → comet, unit; straight up when the places coincide), length in world pixels and the rotation that turns the core's picture
- *  tail (`atan2(0.6, -sens * 0.8)`) onto that direction. `longueurAspect` is the aspect's `longueur`, bounded to [0.1, 1]. */
-export function queueDeComete(comete: CometeGeo, etoile: Place, longueurAspect: number): QueueComete {
-  const vx = comete.x - etoile.x, vy = comete.y - etoile.y;
-  const d = Math.hypot(vx, vy);
-  const [dx, dy] = d > 1e-9 ? [vx / d, vy / d] : [0, -1];
-  const la = Math.min(1, Math.max(0.1, Number.isFinite(longueurAspect) ? longueurAspect : 0.55));
-  const longueur = Math.max(QUEUE_MIN_U, (QUEUE_MAX_U * la) / (1 + d / (2 * U))) * U;
-  return { dx, dy, longueur, rotation: Math.atan2(dy, dx) - Math.atan2(0.6, -sensDe(comete.aspect) * 0.8) };
+
+/** A comet's orbit as the reference map draws it (systeme.html `ellipseComete`), in orbit units: an ellipse with the star at a focus,
+ *  its perihelion at the comet's `perihelie` (at most its own orbit), its aphelion at four times the transition; the comet sits on it
+ *  at its orbit and hour, on the side `sens` says. `om` is the bearing (radians, 12 at the top, clockwise) of the perihelion. */
+function ellipseComete(comete: CometeGeo, transitionU: number): { ex: number; pp: number; nu: number; om: number } {
+  const nombre = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+  const orbite = Math.max(nombre(comete.orbite) ?? 0, 0.01);
+  const q = Math.max(0.01, Math.min(nombre(comete.aspect?.perihelie) ?? Math.min(1, orbite), orbite));
+  const Q = Math.max(4 * transitionU, q * 1.01);
+  const ex = (Q - q) / (Q + q), pp = q * (1 + ex);
+  const nu = Math.acos(Math.max(-1, Math.min(1, (pp / orbite - 1) / ex))) * sensDe(comete.aspect);
+  return { ex, pp, nu, om: ((nombre(comete.heure) ?? 0) * Math.PI) / 6 - nu };
 }
 
-/** The whole trajectory of a comet, a conic of eccentricity `EXCENTRICITE_COMETE` with the star at a focus, through the comet's own place.
- *  `rMaxU` is the outermost distance to draw, in orbit units. Distances are `U` per orbit unit, bearings are 12 at the top, clockwise. */
-export function trajectoireDeComete(comete: CometeGeo, etoile: Place, rMaxU: number): { points: [number, number][] } {
-  const nombre = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
-  const e = EXCENTRICITE_COMETE;
-  // the comet's own distance, in orbit units: where the map puts it (`rayonOrbite`, 0.5 U further than `orbite` from orbit 1 on)
-  const orbite = rayonOrbite(Math.max(nombre(comete.orbite) ?? 0, 0)) / U;
-  // the aphelion `q (1 + e) / (1 - e)` must reach the comet's own distance, so a too small perihelion is raised to `orbite (1 - e) / (1 + e)`
-  const plancher = Math.max(Math.min(PERIHELIE_MIN_U, orbite), (orbite * (1 - e)) / (1 + e));
-  const q = Math.min(orbite, Math.max(plancher, nombre(comete.aspect?.perihelie) ?? Math.min(1, orbite)));
-  const p = q * (1 + e);
-  const acos = (v: number) => Math.acos(Math.min(1, Math.max(-1, v)));
-  const nu0 = orbite > q ? acos((p / orbite - 1) / e) : 0;
-  const rMax = Math.max(nombre(rMaxU) ?? 0, orbite, q);
-  const nuMax = Math.max(nu0, acos((p / rMax - 1) / e));
-  const s = sensDe(comete.aspect);
-  const omega = ((nombre(comete.heure) ?? 0) / 12) * 2 * Math.PI - s * nu0;
-  const nus: number[] = [];
-  const n = TRAJET_PAS_MAX - 2;
-  for (let i = 0; i < n; i++) nus.push(-nuMax + (2 * nuMax * i) / (n - 1));
-  for (const v of [0, nu0]) if (!nus.some((w) => Math.abs(w - v) < 1e-12)) nus.push(v);
-  nus.sort((a, b) => a - b);
-  const points = nus.map((nu): [number, number] => {
-    const r = (p / (1 + e * Math.cos(nu))) * U;
-    const b = omega + s * nu;
-    return [etoile.x + r * Math.sin(b), etoile.y - r * Math.cos(b)];
-  });
+/** The world place of the point of anomaly `v` on that ellipse: its distance mapped as a body's (`rayonOrbite`, linear round a companion). */
+function pointDEllipse(el: ReturnType<typeof ellipseComete>, v: number, etoile: Place, autourCompagne: boolean): [number, number] {
+  const o = el.pp / (1 + el.ex * Math.cos(v)), r = autourCompagne ? rayonAutourCompagne(o) : rayonOrbite(o), b = el.om + v;
+  return [etoile.x + r * Math.sin(b), etoile.y - r * Math.cos(b)];
+}
+
+/** The trajectory of a comet (systeme.html `orbiteComete`): 121 points of its ellipse, from one side of the perihelion to the other,
+ *  out to 1.2 orbit units past the transition. `transitionU` is the system's transition, in orbit units. */
+export function trajectoireDeComete(comete: CometeGeo, etoile: Place, transitionU: number, autourCompagne = false): { points: [number, number][] } {
+  const el = ellipseComete(comete, transitionU);
+  const max = Math.acos(Math.max(-1, Math.min(1, (el.pp / (transitionU + 1.2) - 1) / el.ex)));
+  const points: [number, number][] = [];
+  for (let i = 0; i <= 120; i++) points.push(pointDEllipse(el, -max + (2 * max * i) / 120, etoile, autourCompagne));
   return { points };
 }
 
-/** What a comet's two tails cover on screen, as `queue` obstacles (the renderer's geometry: the head on the body, tails fading out
- *  by ~3/4 of their length). `cote` is the sprite side in screen pixels. */
-export function queuesComete(x: number, y: number, cote: number, aspect: Record<string, unknown> | undefined,
-  queue?: Pick<QueueComete, 'longueur' | 'rotation'>): Extract<Obstacle, { type: 'queue' }>[] {
-  const num = (k: string, d: number, lo: number, hi: number) => {
-    const v = aspect?.[k];
-    return Math.min(hi, Math.max(lo, typeof v === 'number' && Number.isFinite(v) ? v : d));
-  };
-  const sens = typeof aspect?.sens === 'number' && aspect.sens < 0 ? -1 : 1;
-  const longueur = num('longueur', 0.55, 0.1, 1);
-  const ouv = num('ouverture', 0.25, 0.02, 0.8);
-  const tete = num('tete', 1.2, 0.3, 3);
-  const courb = num('courbure', 0.45, 0, 1);
-  const long = (0.3 + longueur) * cote * 0.95;
-  const rn = Math.max(1.2, cote * 0.022 * tete);
-  const angleGaz = Math.atan2(0.6, -sens * 0.8);
-  const tournee = queue?.rotation ?? 0;
-  const mord = (angle: number, longK: number, large: number, courbe: number) => {
-    const l = queue ? Math.min(longK * 0.75, queue.longueur) : longK * 0.75;
-    const a = angle + tournee;
-    return { type: 'queue' as const, x, y, dx: Math.cos(a), dy: Math.sin(a), longueur: l,
-      r0: 1.2 * rn * 1.1, r1: 1.2 * (rn * 1.1 + large * l) + 0.25 * courbe * l * l / longK };
-  };
-  return [
-    mord(angleGaz, long * 1.05, ouv * 0.38, 0),
-    mord(angleGaz - sens * courb * 0.3, long * 0.85, ouv * 1.1, courb * 0.9),
-  ];
+/** The side its dust tail bends to (systeme.html `traine`): the comet runs clockwise, and its heavier dust lags behind, on the side of
+ *  the orbit already run. +1 or -1 along n = (-uy, ux), `ux`, `uy` the unit direction star → comet. Without a perihelion, +1. */
+export function sensDeTraine(comete: CometeGeo, etoile: Place, transitionU: number, autourCompagne: boolean, ux: number, uy: number): 1 | -1 {
+  if (typeof comete.aspect?.perihelie !== 'number') return 1;
+  const el = ellipseComete(comete, transitionU);
+  const [a, b] = pointDEllipse(el, el.nu, etoile, autourCompagne), [a2, b2] = pointDEllipse(el, el.nu + 0.002, etoile, autourCompagne);
+  return (a2 - a) * -uy + (b2 - b) * ux > 0 ? -1 : 1;
 }
 
 /** The spacing, in world units, a body has to its neighbours (AD-echelle-1): for a body hung on a star the smallest gap to another
@@ -415,7 +359,8 @@ export function queuesComete(x: number, y: number, cote: number, aspect: Record<
  *  companion is on the main star's orbits like a planet); alone, its own orbit radius; a moon's is `PAS_LUNE`; a planet with moons is
  *  capped at `U` so its radius stays under the first moon. */
 export function ecartsOrbites(corps: readonly CorpsPlace[]): Map<string, number> {
-  const rayonDe = (c: CorpsPlace) => (c.genre === 'etoile' ? 0 : rayonOrbite(Math.max(0, num(c.astre.orbite))));
+  const rangs = new Set(corps.filter((c) => c.astre.genre === 'etoile').map((c) => c.astre.etoile_rang));
+  const rayonDe = (c: CorpsPlace) => (c.genre === 'etoile' ? 0 : rayonAutourEtoile(c.astre, rangs));
   const centre = corps.filter((c) => c.astre.genre !== 'lune');
   // the star a body turns round: a companion turns round the main one; a star's own radius is 0 for the bodies of its rank
   const groupeDe = (c: CorpsPlace) => (c.astre.genre === 'etoile' ? 0 : c.astre.etoile_rang);
@@ -451,29 +396,40 @@ export function dimensionsCorps(corps: readonly CorpsPlace[], ajuste: number): M
   return out;
 }
 
-/** An orbit ring, in world units: its centre (a moon's is its planet) and its radius. */
-export interface AnneauOrbite { cle: string; cx: number; cy: number; rayon: number }
+/** An orbit ring, in world units: its centre (a moon's is its planet) and its radius. `sorte`: a planet's or a comet's (`corps`), a
+ *  moon's, a far companion's (round the centre, drawn dashed) or a close companion's (`serree`: it turns with the main star). */
+export interface AnneauOrbite { cle: string; cx: number; cy: number; rayon: number; sorte: 'corps' | 'lune' | 'compagne' | 'serree' | 'point' }
 
-/** One ring per body that has an orbit: at its own radius around the centre, a moon at `distanceLune(rang)` around its planet. */
+/** One ring per body that has an orbit: at its own radius around the centre; a moon round its planet, through the moon's place
+ *  (`disposer`'s, or the reference's at this view, `placerLunesReference`). A comet has none when it has a perihelion (its ellipse,
+ *  `trajectoireDeComete`, is its orbit), else a faint `point` ring, as the reference draws a point's orbit. */
 export function orbitesAstres(d: Disposition): AnneauOrbite[] {
   const parCle = new Map(d.corps.map((c) => [c.cle, c]));
-  const rang = new Map<string, number>();
   const out: AnneauOrbite[] = [];
   const etoiles = new Map<number, CorpsPlace>();
   for (const c of d.corps) if (c.astre.genre === 'etoile') etoiles.set(c.astre.etoile_rang, c);
+  const centres = centresDesRangs(d.corps), rang = (c: CorpsPlace) => (etoiles.has(c.astre.etoile_rang) ? c.astre.etoile_rang : 0);
   for (const c of d.corps) {
     if (c.astre.genre === 'lune') {
-      const cleMere = c.astre.parent_cle ?? '';
-      const k = rang.get(cleMere) ?? 0;
-      rang.set(cleMere, k + 1);
-      const mere = parCle.get(cleMere);
-      out.push({ cle: c.cle, cx: mere?.x ?? 0, cy: mere?.y ?? 0, rayon: distanceLune(k) });
+      const mere = parCle.get(c.astre.parent_cle ?? '');
+      const [mx, my] = [mere?.x ?? 0, mere?.y ?? 0];
+      out.push({ cle: c.cle, cx: mx, cy: my, rayon: Math.hypot(c.x - mx, c.y - my), sorte: 'lune' });
+    } else if (c.genre === 'comete') {
+      if (typeof c.astre.aspect?.perihelie === 'number') continue;
+      const e = centreDe(rang(c), centres);
+      out.push({ cle: c.cle, cx: e.x, cy: e.y, rayon: rayonAutourEtoile(c.astre, etoiles), sorte: 'point' });
     } else if (c.genre !== 'etoile') {
       // A companion star is itself an `etoile` astre: its ring stays around the main star, never around itself.
-      const e = c.astre.genre === 'etoile' ? { x: 0, y: 0 } : centreDe(c.astre.etoile_rang, etoiles);
-      out.push({ cle: c.cle, cx: e.x, cy: e.y, rayon: rayonOrbite(Math.max(0, num(c.astre.orbite))) });
+      // A tight companion's ring passes through it round the couple's centre of gravity (carte-allure).
+      const compagne = c.astre.genre === 'etoile';
+      const e = compagne ? { x: 0, y: 0 } : centreDe(rang(c), centres);
+      out.push({ cle: c.cle, cx: e.x, cy: e.y, rayon: serree(c.astre) ? Math.hypot(c.x, c.y) : rayonAutourEtoile(c.astre, etoiles),
+        sorte: !compagne ? 'corps' : serree(c.astre) ? 'serree' : 'compagne' });
     }
   }
+  // As the reference, the main star of a tight couple has its dotted ring too.
+  const principale = etoiles.get(0);
+  if (principale && d.corps.some((c) => serree(c.astre))) out.push({ cle: principale.cle, cx: 0, cy: 0, rayon: Math.hypot(principale.x, principale.y), sorte: 'serree' });
   return out;
 }
 

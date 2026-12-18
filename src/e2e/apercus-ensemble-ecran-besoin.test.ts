@@ -43,8 +43,11 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
     await c.page.getByRole('button', { name: 'Port-Sel' }).waitFor();
     return c;
   }
+  /** The star of a system on the galaxy: where a hand clicks (carte-allure: the name is written a hexagon to the right, so the
+   *  middle of the button « star + name » may fall in the void between them). */
+  const etoile = (page: Any, nom: string) => page.getByRole('button', { name: nom, exact: true }).locator('.gx-point');
   async function selectionner(page: Any, nom: string) {
-    await page.getByRole('button', { name: nom, exact: true }).click();
+    await etoile(page, nom).click();
     await panneau(page).getByRole('heading', { name: nom }).waitFor();
   }
   /** Waits until the map no longer moves (the opening view settles): two readings 400 ms apart give the same place. */
@@ -105,7 +108,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
     const entrer = p.getByRole('link', { name: 'Entrer dans le système' });
     assert.equal(await entrer.getAttribute('href'), `${adresse()}/interieur/7/0`);
     const t = (await p.innerText()).replace(/\s+/g, ' ');
-    assert.match(t, /Hexagone 7, 0/);
+    assert.match(t, /hexagone 7, 0/i);
     assert.match(t, /Port-Sel/);
     assert.match(t, /7 cases/);
     assert.doesNotMatch(t, /Zorglub/, 'le voisin caché n’est ni nommé ni listé dans les routes');
@@ -120,7 +123,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
   it('E-21 : un double clic sur Port-Sel ouvre sa carte', async () => {
     const { page, ctx } = await galaxie('Léa');
     await immobile(page, 'Port-Sel');
-    await page.getByRole('button', { name: 'Port-Sel', exact: true }).dblclick();
+    await etoile(page, 'Port-Sel').dblclick();
     await page.waitForURL(/\/interieur\/0\/0$/);
     await page.getByRole('button', { name: 'Autre système…' }).waitFor();
     await ctx.close();
@@ -130,7 +133,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
     const { page, ctx } = await galaxie('Léa');
     await page.getByRole('button', { name: 'Zoom arrière' }).click();
     await immobile(page, 'Port-Sel');
-    await page.getByRole('button', { name: 'Port-Sel', exact: true }).dblclick();
+    await etoile(page, 'Port-Sel').dblclick();
     await page.waitForURL(/\/interieur\/0\/0$/, { timeout: 10000 });
     await ctx.close();
   });
@@ -138,7 +141,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
   it('E-21 : un double clic sur Vael, que le panneau recouvre dès le premier clic, ouvre sa carte', async () => {
     const { page, ctx } = await galaxie('Léa');
     await immobile(page, 'Vael');
-    await page.getByRole('button', { name: 'Vael', exact: true }).dblclick();
+    await etoile(page, 'Vael').dblclick();
     await page.waitForURL(/\/interieur\/7\/0$/, { timeout: 10000 });
     await ctx.close();
   });
@@ -305,7 +308,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
     }
   });
 
-  it('E-23 : la carte du saut ne recouvre ni la flèche, ni l’étiquette « Hesper · 6 cases », ni celle de Port-Sel, quelle que soit la flèche ouverte', async () => {
+  it('E-23 : la carte du saut ne recouvre ni la flèche, ni le nom « Hesper » et sa distance, ni ceux de Port-Sel, quelle que soit la flèche ouverte', async () => {
     for (const [l, h] of [[1024, 600], [1024, 768], [1280, 720], [1280, 900], [1366, 768], [1440, 900], [1920, 1080]] as const) {
       const { page, ctx } = await ouvrir('Léa', '/interieur/7/0', l);
       await page.setViewportSize({ width: l, height: h });
@@ -319,8 +322,9 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
         await carte.waitFor();
         await poser(page);
         const c = await carte.boundingBox();
-        const tous = await page.getByText(/^(Hesper|Port-Sel) · \d+ cases?$/).all();
-        assert.ok(tous.length >= 1, `aucune étiquette « ${nom} · N cases » sur la carte`);
+        // carte-allure: a jump point's name and its distance under it are written past its arrow, as the reference does.
+        const tous = await page.locator('text.cs-saut-nom').filter({ hasText: /^(Hesper|Port-Sel)\d+ cases?/ }).all();
+        assert.ok(tous.length >= 1, `aucun nom « ${nom} » et sa distance sur la carte`);
         const boites = [...tous.map((t) => ({ t, nom: 'étiquette' })), { t: fleche, nom: 'flèche' }];
         for (const { t, nom: quoi } of boites) {
           if (!(await t.isVisible())) continue;
@@ -336,7 +340,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
     }
   });
 
-  it('E-23 : fenêtre 800×600 : la flèche d’Hesper se clique, et sa carte ne recouvre ni la flèche ni l’étiquette « Hesper · 6 cases »', async () => {
+  it('E-23 : fenêtre 800×600 : la flèche d’Hesper se clique, et sa carte ne recouvre ni la flèche ni le nom « Hesper » et sa distance', async () => {
     for (const [l, h] of [[800, 600]] as const) {
       const { page, ctx } = await ouvrir('Léa', '/interieur/7/0', l);
       await page.setViewportSize({ width: l, height: h });
@@ -350,8 +354,9 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
         await carte.waitFor();
         await poser(page);
         const c = await carte.boundingBox();
-        const tous = await page.getByText(/^(Hesper|Port-Sel) · \d+ cases?$/).all();
-        assert.ok(tous.length >= 1, `aucune étiquette « ${nom} · N cases » sur la carte`);
+        // carte-allure: a jump point's name and its distance under it are written past its arrow, as the reference does.
+        const tous = await page.locator('text.cs-saut-nom').filter({ hasText: /^(Hesper|Port-Sel)\d+ cases?/ }).all();
+        assert.ok(tous.length >= 1, `aucun nom « ${nom} » et sa distance sur la carte`);
         const boites = [...tous.map((t) => ({ t, nom: 'étiquette' })), { t: fleche, nom: 'flèche' }];
         for (const { t, nom: quoi } of boites) {
           if (!(await t.isVisible())) continue;

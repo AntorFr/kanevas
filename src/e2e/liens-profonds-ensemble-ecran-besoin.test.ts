@@ -80,7 +80,8 @@ describe('E-23 liens profonds : l’adresse d’un astre', { skip: skipBrowser, 
       await p.getByRole('heading', { name: 'Clyra II' }).waitFor();
       assert.equal(await lea.page.locator('.cs-corps[data-cle="clyra-ii"]').getAttribute('aria-pressed'), 'true');
       assert.equal(await lea.page.locator('.cs-corps[data-cle="clyra-iii"]').getAttribute('aria-pressed'), 'false');
-      await lea.page.screenshot({ path: `${SHOTS}/lea-${largeur}.png`, fullPage: true });
+      // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+      await lea.page.screenshot({ path: `${SHOTS}/lea-${largeur}.png`, fullPage: false });
       await b.ctx.close(); await lea.ctx.close();
     });
   }
@@ -104,7 +105,7 @@ describe('E-23 liens profonds : l’adresse d’un astre', { skip: skipBrowser, 
     const inconnu = await rendu(chemin(90, 90, '/astre/clyra-ii'));
     const cache = await rendu(chemin(CACHE.q, CACHE.r, '/astre/zorglub-ii'));
     const cleInconnue = await rendu(chemin(OUVERT.q, OUVERT.r, '/astre/nexiste-pas'));
-    await lea.page.screenshot({ path: `${SHOTS}/introuvable.png`, fullPage: true });
+    await lea.page.screenshot({ path: `${SHOTS}/introuvable.png`, fullPage: false });
     assert.equal(cache, inconnu);
     assert.equal(cleInconnue, inconnu);
     assert.ok(!cache.includes('Zorglub'));

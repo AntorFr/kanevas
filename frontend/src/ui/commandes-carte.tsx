@@ -1,5 +1,5 @@
 import { Crosshair, Maximize, Minimize, Minus, Plus, type LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 /**
  * An icon button of the column. Not `BoutonIcone`: that one reads the connection through a store with no server snapshot,
@@ -53,12 +53,25 @@ export function GroupeCommandes({ nom, children, className }: { nom: string; chi
 }
 
 export function CommandesCarte(places: PlacesCommandes) {
+  const hautGauche = useRef<HTMLDivElement>(null);
+  // The bottom of the top-left place, as `--cc-haut` on the map's container: a floating panel starts under the toolbar
+  // however many rows it wraps to, as the reference's panel does (`carte-allure`). Without ResizeObserver, nothing is set.
+  useEffect(() => {
+    const place = hautGauche.current;
+    const conteneur = place?.parentElement?.parentElement;
+    if (!place || !conteneur || typeof ResizeObserver === 'undefined') return;
+    const poser = () => conteneur.style.setProperty('--cc-haut', `${place.offsetTop + place.offsetHeight}px`);
+    const o = new ResizeObserver(poser);
+    o.observe(place);
+    poser();
+    return () => { o.disconnect(); conteneur.style.removeProperty('--cc-haut'); };
+  }, [places.hautGauche === undefined]);
   return (
     <div className="commandes-carte">
       {PLACES.map((p) => {
         const contenu = places[p];
         if (contenu === undefined || contenu === null || contenu === false) return null;
-        return <div key={p} className={`cc-place ${CLASSE[p]}`}>{contenu}</div>;
+        return <div key={p} ref={p === 'hautGauche' ? hautGauche : undefined} className={`cc-place ${CLASSE[p]}`}>{contenu}</div>;
       })}
     </div>
   );

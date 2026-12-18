@@ -202,7 +202,7 @@ test("un élément sur un élément, sur une zone ou sur un corps absent est ref
   assert.deepEqual(lignes(w), avant);
 });
 
-test('bords de la place : orbite 0 et heure 11.99 passent, orbite -1, heure 12 et le double lieu sont refusés', () => {
+test('bords de la place : orbite 0 et heure 11.99 passent, orbite -1, heure 12, un rang nul ou sans heure sur un corps sont refusés', () => {
   const w = monde();
   const { p } = avecPlanete(w);
   const ok = L.ajouterElement(...w.AS, { genre: 'vaisseau', nom: 'Bord', orbite: 0, heure: 11.99 });
@@ -219,9 +219,25 @@ test('bords de la place : orbite 0 et heure 11.99 passent, orbite -1, heure 12 e
     const d = erreur(() => L.deplacerElement(...w.AS, ok.cle!, { version: 1, ...entree }));
     assert.deepEqual([d.code, d.detail], ['invalide', detail], JSON.stringify(entree));
   }
-  const double = erreur(() => L.ajouterElement(...w.AS, { genre: 'vaisseau', nom: 'Deux', sur: p, orbite: 2, heure: 1 }));
-  assert.equal(double.code, 'invalide');
+  for (const entree of [{ sur: p, orbite: 0, heure: 1 }, { sur: p, orbite: 2 }, { sur: p, heure: 1 }, { sur: p, plan: 'galactique' }]) {
+    const e = erreur(() => L.ajouterElement(...w.AS, { genre: 'vaisseau', nom: 'Deux', ...entree }));
+    assert.equal(e.code, 'invalide', JSON.stringify(entree));
+  }
   assert.deepEqual(lignes(w), avant);
+});
+
+test('rang et heure autour d’un corps (carte-allure) : gardés à l’ajout, changés en déplaçant, effacés en reposant sur le corps', () => {
+  const w = monde();
+  const { p } = avecPlanete(w);
+  const c = L.ajouterElement(...w.AS, { genre: 'amas', nom: 'Champ', sur: p, orbite: 2, heure: 4.5, aspect: { materiaux: [['glace', 2]] } }).cle!;
+  assert.deepEqual([lignes(w)[0].astre_id !== null, lignes(w)[0].orbite, lignes(w)[0].heure], [true, 2, 4.5]);
+  assert.deepEqual(JSON.parse(lignes(w)[0].aspect).materiaux, [['glace', 2]]);
+  L.deplacerElement(...w.AS, c, { version: 1, sur: p, orbite: 3, heure: 0 });
+  assert.deepEqual([lignes(w)[0].orbite, lignes(w)[0].heure], [3, 0]);
+  L.deplacerElement(...w.AS, c, { version: 2, sur: p });
+  assert.deepEqual([lignes(w)[0].astre_id !== null, lignes(w)[0].orbite, lignes(w)[0].heure], [true, null, null]);
+  const m = erreur(() => L.ajouterElement(...w.AS, { genre: 'station', nom: 'Pas un champ', sur: p, aspect: { materiaux: [['roche', 1]] } }));
+  assert.equal(m.code, 'invalide', 'des matériaux sur un autre genre qu’un champ');
 });
 
 test('déplacer : sur un astre efface la place propre, vers une orbite efface le corps ; une version périmée est a_change', () => {
@@ -390,7 +406,10 @@ test('0044 : montée depuis 0043 avec le semis, tout reste, swn_elements neuve e
     db.prepare('INSERT INTO swn_elements (systeme_id, cle, genre, nom, astre_id, orbite, heure, secret) VALUES (?,?,?,?,?,?,?,?)').run(sid, cle, genre, 'N', astre, orbite, heure, secret);
   assert.doesNotThrow(ins('vaisseau', ast, null, null, 0, 'e1'));
   assert.doesNotThrow(ins('ville', null, 0, 11.5, 1, 'e2'));
-  assert.throws(ins('vaisseau', ast, 1, 1, 0, 'e3'), 'astre ET orbite');
+  // since 0067 (carte-allure), a body and a rank above 0 with a bearing are a satellite's place round the body
+  assert.doesNotThrow(ins('amas', ast, 1, 1, 0, 'e3'));
+  assert.throws(ins('vaisseau', ast, 0, 1, 0, 'e3b'), 'rang 0 autour d’un astre');
+  assert.throws(ins('vaisseau', ast, 1, null, 0, 'e3c'), 'rang sans heure autour d’un astre');
   assert.throws(ins('vaisseau', null, null, null, 0, 'e4'), 'ni astre ni orbite');
   assert.throws(ins('vaisseau', null, 1, null, 0, 'e5'), 'orbite sans heure');
   assert.throws(ins('vaisseau', null, 1, 12, 0, 'e6'), 'heure 12');

@@ -3,7 +3,9 @@ export interface VueGalaxie {
   id: number; titre: string; visible?: boolean; version: number; niveau: 'mj' | 'joueur'; porteeSaut: number;
   reference: Reference | null;
 }
-export interface SystemeCarte { id: number; cle: string; nom: string; q: number; r: number; taille: number; couleur: string | null; classe?: string; secret?: boolean; version?: number }
+export interface SystemeCarte { id: number; cle: string; nom: string; q: number; r: number; taille: number; couleur: string | null; classe?: string; secret?: boolean; version?: number;
+  /** The main star has vanished (B-122): drawn as the reference's ghost, a dashed ring and a dead glow. */
+  disparue?: boolean }
 export interface RouteCarte {
   id: number; depuis: { cle: string; q: number; r: number }; vers: { cle: string; q: number; r: number };
   longueur: number; publique?: boolean; version?: number; type_lien?: string;
@@ -29,7 +31,7 @@ export type VueTrajet =
 /** What is selected on the map: a defined system by its key, or a generated hexagon. */
 export type Selection =
   | { k: 'systeme'; cle: string; secret?: boolean }
-  | { k: 'genere'; q: number; r: number }
+  | { k: 'genere'; q: number; r: number; lettre?: string | null }
   | { k: 'route'; id: number }
   | { k: 'zone'; cle: string };
 
@@ -66,8 +68,11 @@ export interface FormationSysteme { cle: string; forme: 'anneau' | 'nuage'; nom:
   description?: string }
 /** A non-celestial element (B-96). On a body its place is the body's (`sur` is that body's `cle`); `reserve` and `version`: the writing GM only. */
 export interface ElementSysteme {
-  cle: string; genre: 'vaisseau' | 'ville' | 'station' | 'base' | 'autre'; nom: string; sur: string | null; orbite: number | null; heure: number;
-  aspect: { icone: string; couleur: string }; fiche?: FicheLiee | null; description?: string;
+  cle: string; genre: 'vaisseau' | 'ville' | 'station' | 'base' | 'autre' | 'amas'; nom: string; sur: string | null; orbite: number | null; heure: number;
+  /** On a body: its own rank and bearing round it, when it has them (carte-allure); `orbite` / `heure` are then the body's. */
+  autour?: { rang: number; heure: number } | null;
+  /** `materiaux`: the rocks of a field of asteroids (`amas`), `[name, weight]` as a formation's; `photo`: its photograph's settings. */
+  aspect: { icone: string; couleur: string; materiaux?: [string, number][]; photo?: Record<string, unknown> }; fiche?: FicheLiee | null; description?: string;
   reserve?: boolean; version?: number;
 }
 export interface InterieurSysteme {
