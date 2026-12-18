@@ -77,7 +77,7 @@ export function ActionsLien({ cible }: { cible: Cible }) {
       {fiche && <Bouton variante="mj" ecrit icone={Link2Off} enCours={enCours} onClick={() => void delier()}>Délier</Bouton>}
       {fiche && cible.k === 'astre' && (
         <Bouton variante="mj" ecrit icone={ImagePlus} disabled={illustration === 'cours'} onClick={() => void illustrer()}>
-          Illustrer la fiche
+          {illustration === 'cours' ? 'Illustration en cours…' : 'Illustrer la fiche'}
         </Bouton>
       )}
       {illustration === 'echec' && (
