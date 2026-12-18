@@ -202,6 +202,19 @@ export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, ac
     .filter((x) => x.genre === 'lune' && x.parent_cle === astre.cle && PLANETES.has(x.type))
     .sort((a, b) => (a.orbite ?? 0) - (b.orbite ?? 0) || a.cle.localeCompare(b.cle))
     .map((x, i) => ({ entree: entreeCartes(x.type, x.aspect), rang: i + 1, heure: x.heure, taille: x.taille }))), [cartes, astre, interieur]);
+  // A moon of a planet's kind whose planet is of a planet's kind (`entreeScene`'s rule) is seen in its planet's scene: the planet, its
+  // moons as above, and this moon's rank among them.
+  const mere = useMemo(() => {
+    if (cartes === null || astre.genre !== 'lune' || astre.parent_cle === null) return undefined;
+    const parent = interieur?.astres.find((x) => x.cle === astre.parent_cle);
+    if (!parent || !PLANETES.has(parent.type)) return undefined;
+    const soeurs = interieur!.astres
+      .filter((x) => x.genre === 'lune' && x.parent_cle === parent.cle && PLANETES.has(x.type))
+      .sort((a, b) => (a.orbite ?? 0) - (b.orbite ?? 0) || a.cle.localeCompare(b.cle));
+    const i = soeurs.findIndex((x) => x.cle === astre.cle);
+    if (i < 0) return undefined;
+    return { rang: i + 1, mere: { entree: entreeCartes(parent.type, parent.aspect), taille: parent.taille, lunes: soeurs.map((x, k): Lune3D => ({ entree: entreeCartes(x.type, x.aspect), rang: k + 1, heure: x.heure, taille: x.taille })) } };
+  }, [cartes, astre, interieur]);
   const nom = nomAstre(astre);
   const type = typeAstre(astre);
   const description = typeof (astre as { description?: unknown }).description === 'string' ? (astre as { description: string }).description : '';
@@ -232,7 +245,7 @@ export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, ac
       {/* At the page's level, not inside the anchored panel: the panel's layer stays under the header and the menu. */}
       {ouverte && createPortal(
         <FenetreImage titre={nom} libelle={`Illustration de ${nom}, ${type}`} flou={net.k === 'ok' ? net.url : flou} hd={hd} onFermer={fermer} onReessayer={() => setEssaiHd((n) => n + 1)}
-          vue3d={cartes !== null ? { entree: cartes, angle: e?.angle, lumiere: e?.lumiere, libelle: `Vue 3D de ${nom}, ${type}`, lunes, taille: astre.taille } : undefined}
+          vue3d={cartes !== null ? { entree: cartes, angle: e?.angle, lumiere: e?.lumiere, libelle: `Vue 3D de ${nom}, ${type}`, lunes, taille: astre.taille, mere: mere?.mere, rang: mere?.rang } : undefined}
           mode={ouverte} onMode={setOuverte} />,
         document.body,
       )}
@@ -255,7 +268,7 @@ function Cadre({ flou, net, libelle }: { flou: string | null; net: Image; libell
 function FenetreImage({ titre, libelle, flou, hd, onFermer, onReessayer, vue3d, mode, onMode }: {
   titre: string; libelle: string; flou: string | null; hd: Image; onFermer: () => void; onReessayer: () => void;
   /** The body's 3D view, when it has one. */
-  vue3d?: { entree: string; angle?: number; lumiere?: string; libelle: string; lunes: Lune3D[]; taille: number };
+  vue3d?: { entree: string; angle?: number; lumiere?: string; libelle: string; lunes: Lune3D[]; taille: number; mere?: { entree: string; lunes: readonly Lune3D[]; taille: number }; rang?: number };
   mode: 'photo' | '3d';
   onMode: (m: 'photo' | '3d') => void;
 }) {
@@ -267,7 +280,7 @@ function FenetreImage({ titre, libelle, flou, hd, onFermer, onReessayer, vue3d, 
     return (
       <Fenetre titre={titre} onFermer={onFermer} image>
         <Suspense fallback={<><p role="status" className="gx-note">Préparation de la vue 3D…</p><div className="boite-actions">{actions}</div></>}>
-          <Vue3D entree={vue3d.entree} angle={vue3d.angle} lumiere={vue3d.lumiere} libelle={vue3d.libelle} lunes={vue3d.lunes} taille={vue3d.taille} actions={actions} />
+          <Vue3D entree={vue3d.entree} angle={vue3d.angle} lumiere={vue3d.lumiere} libelle={vue3d.libelle} lunes={vue3d.lunes} taille={vue3d.taille} mere={vue3d.mere} rang={vue3d.rang} actions={actions} />
         </Suspense>
       </Fenetre>
     );

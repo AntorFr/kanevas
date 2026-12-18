@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Alerte, Bouton, BoutonIcone } from '../../../ui';
 import { versionRendu } from '../../../wasm/coeur';
 import { enFond } from '../../../wasm/rendu-fond';
-import { approcher, camera, distanceDepart, distanceInitiale, graineCiel, lireCartes, placerLunes, tourner, type Lune3D, type Orbite } from './vue-3d';
+import { approcher, camera, distanceDepart, distanceInitiale, graineCiel, lireCartes, LUNES_MAX, placerLunes, poseLune, tourner, type Lune3D, type Orbite } from './vue-3d';
 import { Rendu3D } from './vue-3d-gl';
 
 /** The sides of the maps: a small set to show at once, then the sharp one, then, on a large screen, a finer one once the camera
@@ -29,6 +29,11 @@ interface Props {
   /** A planet's moons, drawn round it (`placerLunes`), and the planet's size on the map that sizes them. */
   lunes?: readonly Lune3D[];
   taille?: number;
+  /** A moon seen before its planet, in the planet's scene (AD-vue3d-3): the planet's maps' input (`entreeCartes`), its moons and
+   *  its size on the map (`placerLunes`) — and, in `rang`, which of them `entree` is. Absent, or a moon that `placerLunes` does
+   *  not place: the body is seen alone. */
+  mere?: { entree: string; lunes: readonly Lune3D[]; taille: number };
+  rang?: number;
   /** The window's buttons, at the end of the view's row (« Voir la photo », « Fermer »). */
   actions?: ReactNode;
 }
@@ -36,7 +41,7 @@ interface Props {
 /** The side of a moon's maps: small on the screen, it needs no more. */
 const COTE_LUNE_3D = 128;
 
-export default function Vue3D({ entree, angle, lumiere, libelle, lunes = [], taille = 1, actions }: Props) {
+export default function Vue3D({ entree, angle, lumiere, libelle, lunes = [], taille = 1, mere, rang, actions }: Props) {
   const toile = useRef<HTMLCanvasElement | null>(null);
   const rendu = useRef<Rendu3D | null>(null);
   const orbite = useRef<Orbite>({ lacet: 0, tangage: 0, distance: distanceInitiale(false) });
@@ -113,6 +118,32 @@ export default function Vue3D({ entree, angle, lumiere, libelle, lunes = [], tai
       try {
         const version = await versionRendu();
         const ciel = enFond({ genre: 'ciel-cube', graine: graineCiel(entree), cote: petit ? 512 : 1024, version });
+        // A moon before its planet: the planet's sharp maps first (the scene's frame and light are its), then the moon's.
+        if (mere) {
+          const planete = lireCartes(await enFond({ genre: 'cartes', entree: mere.entree, cote: COTE_NET_3D, version, angle, lumiere }));
+          if (!vivant) return;
+          const i = [...mere.lunes].sort((a, b) => a.rang - b.rang).slice(0, LUNES_MAX).findIndex((l) => l.rang === rang);
+          const place = i >= 0 ? placerLunes(planete.parametres, mere.taille, mere.lunes)[i] : undefined;
+          if (place) {
+            const pose = poseLune(place.centre, place.rayon);
+            orbite.current = pose;
+            initiale.current = pose;
+            r.chargerCartes(planete);
+            r.chargerCiel(await ciel, petit ? 512 : 1024);
+            const apercuLune = lireCartes(await enFond({ genre: 'cartes', entree, cote: COTE_APERCU_3D, version, angle, lumiere }));
+            if (!vivant) return;
+            r.chargerCorps({ cartes: apercuLune, ...place });
+            setEtat({ k: 'pret', net: false });
+            demande.current();
+            const netLune = lireCartes(await enFond({ genre: 'cartes', entree, cote: COTE_NET_3D, version, angle, lumiere }));
+            if (!vivant) return;
+            r.chargerCorps({ cartes: netLune, ...place });
+            setEtat({ k: 'pret', net: true });
+            demande.current();
+            return;
+          }
+        }
+        r.chargerCorps(null);
         const apercu = lireCartes(await enFond({ genre: 'cartes', entree, cote: COTE_APERCU_3D, version, angle, lumiere }));
         if (!vivant) return;
         const anneau = apercu.parametres.anneau !== null;
@@ -154,7 +185,7 @@ export default function Vue3D({ entree, angle, lumiere, libelle, lunes = [], tai
     return () => { vivant = false; affiner.current = null; };
     // The moons are read by value: a new list of the same moons draws nothing again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entree, angle, lumiere, essai, JSON.stringify(lunes), taille]);
+  }, [entree, angle, lumiere, essai, JSON.stringify(lunes), taille, JSON.stringify(mere), rang]);
 
   const changer = useCallback((f: (o: Orbite) => Orbite) => {
     touche.current = true;
