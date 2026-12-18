@@ -137,6 +137,23 @@ function catalogueResolu(db: Db, universId: number, inclureMasques = true): Cata
   return { version: versionsDe(db, universId).catalogue, natures };
 }
 
+/**
+ * The options of a sheet for a reader who is not a GM outside player mode: the offers (skills, techniques, free-technique
+ * choices, talents) that name a hidden element are dropped. The sheet itself keeps the hidden elements the character carries (V-3).
+ */
+function sansMasques(db: Db, universId: number, options: Resultat['options']): Resultat['options'] {
+  if (!options) return options;
+  const visibles = (nature: string) => new Set(resoudreElements(db, universId, OUTIL_PERSONNAGES, nature, { declaree: declarationPersonnages, inclureMasques: false }).map((r) => r.cle));
+  const comp = visibles('competences'), tech = visibles('techniques'), tal = visibles('talents');
+  const garde = (liste: any, ok: Set<string>) => (Array.isArray(liste) ? liste.filter((o) => ok.has(o.id)) : liste);
+  const o = { ...options };
+  o.competences = garde(o.competences, comp);
+  o.techniques = garde(o.techniques, tech);
+  if (o.gratuites) o.gratuites = { ...o.gratuites, choix: garde(o.gratuites.choix, tech) };
+  if (o.talents) o.talents = { ...o.talents, permis: garde(o.talents.permis, tal), exclus: garde(o.talents.exclus, tal) };
+  return o;
+}
+
 /** The resolved catalogue of the universe's system for a member, `{version, natures}` (the `version` is `version_catalogue`). */
 export function catalogueDe(db: Db, acteur: Acteur, universId: number): Catalogue {
   const role = roleDe(db, universId, acteur.compteId);
@@ -275,13 +292,15 @@ export function listerPersonnages(db: Db, acteur: Acteur, universId: number): { 
 export function lirePersonnage(db: Db, acteur: Acteur, universId: number, personnageId: number): VuePersonnage {
   const l = lisible(db, acteur, universId, personnageId);
   const r = calculerLigne(db, l);
+  const role = roleDe(db, universId, acteur.compteId);
+  const options = role !== null && vueMJ(role, acteur) ? r.options : sansMasques(db, universId, r.options);
   const ref = refDe(l);
   const droits = Object.fromEntries(GESTES_DROITS.map((g) => [g, peut(db, acteur, ref, g)])) as Droits;
   const base = l.fiche_id === null ? undefined
     : db.prepare('SELECT id, titre FROM fiches WHERE id = ? AND univers_id = ?').get(l.fiche_id, universId) as { id: number; titre: string } | undefined;
   return {
     id: l.id, cle: l.cle, nom: (r.fiche.identite?.nom as string | undefined) ?? l.cle, joueur: joueurDe(db, l.compte_id),
-    fiche: r.fiche, options: r.options, erreurs: r.erreurs, droits,
+    fiche: r.fiche, options, erreurs: r.erreurs, droits,
     version: l.version, version_jeu: l.version_jeu, etat_jeu: parse<Jeu>(l.etat_jeu, {}), xp: l.xp, credits: l.credits, libre: l.libre === 1,
     perime: estPerime(db, l), ficheDeLaBase: base ? { id: base.id, titre: base.titre } : null, portrait: null,
   };

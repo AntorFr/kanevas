@@ -1,6 +1,6 @@
-// Montée de la migration 0067 (kanevas-personnages-socle-migration ; AD-personnages-4, 14, AD-personnages-socle-6, AD-147,
-// docs/donnees.md « The journal »). Écrit du critère de sortie : une base au schéma précédent (0001 à 0066) qui contient des
-// lignes d'historique est montée par `migrate` avec le dossier complet. Les attendus sont des littéraux.
+// Upgrade through migration 0067 (kanevas-personnages-socle-migration; AD-personnages-4, 14, AD-personnages-socle-6, AD-147,
+// docs/donnees.md « The journal »). Written from the exit criterion: a database at the previous schema (0001 to 0066) holding
+// journal lines is upgraded by `migrate` with the full folder. Expectations are literals.
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

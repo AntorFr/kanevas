@@ -1,5 +1,5 @@
-// Tests du service des personnages (kanevas-personnages-socle-service ; AD-personnages-5, socle-2 à 5 et 7, R-1 à R-14).
-// Valeurs et droits écrits à la main depuis la table de docs/donnees.md « Rights of a character » : aucun attendu n'est calculé par le code testé.
+// Tests of the characters service (kanevas-personnages-socle-service; AD-personnages-5, socle-2 to 5 and 7, R-1 to R-14).
+// Values and rights are written by hand from the table of docs/donnees.md « Rights of a character »: no expectation is computed by the code under test.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
