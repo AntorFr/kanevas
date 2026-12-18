@@ -324,13 +324,16 @@ describe('le clavier et la souris', () => {
     await ouvrir(page);
     const bascule = page.getByRole('button', { name: 'Changer d’univers' });
     await bascule.click();
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('[aria-expanded="true"]')).some((e) => e.textContent?.includes('Changer d’univers')));
     assert.equal(await bascule.getAttribute('aria-expanded'), 'true');
     await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !Array.from(document.querySelectorAll('[aria-expanded="true"]')).some((e) => e.textContent?.includes('Changer d’univers')) && document.querySelectorAll('.changer-univers').length === 0);
     assert.equal(await page.locator('[role="dialog"]').count(), 1, 'le menu reste ouvert au premier Échap');
     assert.equal(await bascule.getAttribute('aria-expanded'), 'false');
     assert.equal(await page.locator('.changer-univers').count(), 0);
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-expanded')), 'false', 'le focus reste sur la bascule');
     await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelectorAll('[role="dialog"]').length === 0 && document.activeElement?.classList.contains('bouton-univers') === true);
     assert.equal(await page.locator('[role="dialog"]').count(), 0);
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('bouton-univers')), true);
     assert.equal(await page.locator('.bouton-univers').getAttribute('aria-expanded'), 'false');
