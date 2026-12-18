@@ -16,6 +16,10 @@ use super::Ctx;
 use serde_json::Value;
 use wasm_bindgen::prelude::*;
 
+#[cfg(test)]
+#[path = "crateres_essais.rs"]
+mod crateres_essais;
+
 pub(super) type M3 = [[f32; 3]; 3];
 
 pub(super) fn rx(a: f32) -> M3 {

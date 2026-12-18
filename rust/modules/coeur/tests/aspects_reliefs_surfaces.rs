@@ -37,7 +37,7 @@ const NEUTRES: [(&str, &str, f64); 6] = [
 /// Panne : une valeur neutre déplace un octet, ou une clé entre dans la graine du corps.
 #[test]
 fn la_valeur_neutre_de_chaque_cle_redonne_les_octets_du_corps_sans_la_cle() {
-    assert_eq!(VERSION_RENDU, 4);
+    assert_eq!(VERSION_RENDU, 5);
     for (t, k, v) in NEUTRES {
         for extra in [json!({}), json!({ "fissures": 0.6, "relief": 1.0, "calottes": 0.4, "halo": 0.5 })] {
             let sans = image_c(t, extra.clone(), 64);
@@ -246,20 +246,20 @@ fn couleur_fissures_sur_lave_remplace_le_chaud_et_sur_rocheux_trace_des_fissures
 
 /// Panne : `cratere_glace` n'est plus lue, ou `crateres_nombre` ne compte plus sur glace.
 #[test]
-fn cratere_glace_plus_de_creux_sombres_a_1_qu_a_0_et_400_craters_plus_que_20() {
+fn cratere_glace_plus_de_creux_ombres_a_1_qu_a_0_et_400_craters_plus_que_20() {
     let creux = |v: f64, nb: Option<f64>| -> usize {
-        let mut a = gris(json!({ "relief": 0, "cratere_glace": v }));
+        let mut a = gris(json!({ "cratere_glace": v }));
         if let Some(n) = nb {
             a["crateres_nombre"] = json!(n);
         }
-        // Version 4 (carte-allure): the night side is dark as in the reference, so a hollow is ground darker than the
-        // same body without craters, not darker than the body's median.
+        // Version 5 (AD-crateres-3): craters are relief only, the ice keeps its colour, so a crater is seen in the light and
+        // shade of its slope: a pixel moved from the same body without craters by more than 12 of luminance.
         let o = image_c("glace", a, 256);
-        let nu = image_c("glace", gris(json!({ "relief": 0 })), 256);
-        o.chunks(4).zip(nu.chunks(4)).filter(|(p, q)| p[3] == 255 && lum(p) < lum(q) - 12.0).count()
+        let nu = image_c("glace", gris(json!({})), 256);
+        o.chunks(4).zip(nu.chunks(4)).filter(|(p, q)| p[3] == 255 && (lum(p) - lum(q)).abs() > 12.0).count()
     };
     let (a, b) = (creux(0.0, None), creux(1.0, None));
-    assert!(b > a + 200, "more dark hollows at 1 than at 0: {a} -> {b}");
+    assert!(b > a + 200, "more shaded craters at 1 than at 0: {a} -> {b}");
     assert!(creux(0.5, None) > a, "monotone");
     let (v20, v400) = (creux(1.0, Some(20.0)), creux(1.0, Some(400.0)));
     assert!(v400 > v20, "400 craters leave more hollows than 20: {v20} -> {v400}");
