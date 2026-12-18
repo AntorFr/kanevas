@@ -94,7 +94,7 @@ For a type of the sidebar (« Personnages », « Lieux »…): the sheets **the 
 
 *Criteria.*
 - Given « Maître Aldric », none of whose sections Léa can read, Léa's list of characters does not show him.
-- Given « Le Prieur masqué », a character whose only section is « Secret — MJ seul », Antor's card for him carries « MJ seul », « Visibilité » ▸ « Réservées au MJ » lists him and not « Maître Aldric » (whose « Apparence » players read); once Antor opens the section to players on E-9, the header badge disappears without reloading and the card no longer carries one at the next read. Léa sees neither badge nor filter, and `/univers/1/fiches/personnages?visibilite=mj` gives her the list her rights give.
+- Given « Le Prieur masqué », a character whose only section is « Secret — MJ seul », Antor's card for him carries « MJ seul », « Visibilité » ▸ « Réservées au MJ » lists him and not « Maître Aldric » (whose « Apparence » players read); once Antor opens the section to players on E-9, the header badge disappears without reloading and the card shows none at the next read. Léa sees neither badge nor filter, and `/univers/1/fiches/personnages?visibilite=mj` gives her the list her rights give.
 
 ### E-9 — Sheet
 

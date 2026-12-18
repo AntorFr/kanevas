@@ -20,7 +20,7 @@ Relations between sheets and the views built on them: the relation (carried by a
 1. **Place** (E-9): he opens « Port-Sel ». « Fiches liées » says « S'y trouvent : Personnages (12) »; he ticks **« sous-lieux compris »**: « Les Docks » and « Le Pendu Joyeux » add theirs, each with its district in grey and its qualifier (« habite », « tient la taverne »). He spots those he has not played in a long time.
 2. **Advanced search** (E-17): « lié à Port-Sel », « s'y trouvent », sub-places included, type character, « Vivants »: the port's living; he narrows with the label « contrebande ».
 3. **Sheet** (E-9) of a smuggler: he links « membre de » → « La Guilde des Brumes », qualifier « passeur »; on the Guilde's sheet « Membres : Personnages (9) » counts him; the Guilde's leader is « membre de » there with the qualifier « dirige » (« dirige » is not a nature). He creates the **family** « Les Corvalis » (E-8, type Famille) and links Bran and Dame Ombeline to it by « membre de » (« aîné », « veuve »); the family sheet says « Membres : Personnages (2) ».
-4. An NPC died at session 12: on its sheet **« Marquer mort »**; its card carries the mark in the grid and in « S'y trouvent », and « Vivants » no longer lists it. In the characters' grid (E-8) the filter « Vivants / Morts / Tous » (kept in the address) lists the dead only; if he picked the wrong NPC, **« Marquer vivant »** undoes it.
+4. An NPC died at session 12: on its sheet **« Marquer mort »**; its card carries the mark in the grid and in « S'y trouvent », and « Vivants » stops listing it. In the characters' grid (E-8) the filter « Vivants / Morts / Tous » (kept in the address) lists the dead only; if he picked the wrong NPC, **« Marquer vivant »** undoes it.
 
 *Highlight*: step 1, the place that shows at a glance who is there, sub-places included.
 
@@ -145,10 +145,10 @@ Every other type carries no mark. The grammatical gender follows the type's labe
 | offline | « ⋯ » is disabled as for every write of E-9 |
 | filter, loading | the grid keeps its skeleton cards under the control, which stays usable |
 | filter, no sheet of the type | the control stays and the list shows the type's usual empty state |
-| filter, load error | the control stays, the grid is replaced by the screen's error line with « Réessayer », the filter chosen is kept |
+| filter, load error | the control stays, the screen's error line takes the grid's place with « Réessayer », the filter chosen is kept |
 | long content | a 120-character title is cut on the card, whole in the tooltip; the chip never covers more than the frame's corner |
 
-*Criteria.* Given Antor on « Bran Corvalis » (alive in the seed), « Marquer mort » gives the header badge « Mort », the portrait mark and the card's mark at the next list read; « Vivants » no longer lists him, « Morts » does; Léa sees the mark but not the entry; Antor in Player mode has no entry. On « Le Phare aux Sels » (place) « Marquer détruit » gives « Détruit » with the flame; on a quest the menu has no entry; on « La Guilde des Brumes » the entry is « Marquer détruite » (badge « Détruite », `shield-off`); on « Les Corvalis » « Marquer éteinte ». « Marquer vivant » undoes it. A failed `PATCH` shows the inline message and leaves the sheet without badge or mark.
+*Criteria.* Given Antor on « Bran Corvalis » (alive in the seed), « Marquer mort » gives the header badge « Mort », the portrait mark and the card's mark at the next list read; « Vivants » stops listing him, « Morts » does; Léa sees the mark but not the entry; Antor in Player mode has no entry. On « Le Phare aux Sels » (place) « Marquer détruit » gives « Détruit » with the flame; on a quest the menu has no entry; on « La Guilde des Brumes » the entry is « Marquer détruite » (badge « Détruite », `shield-off`); on « Les Corvalis » « Marquer éteinte ». « Marquer vivant » undoes it. A failed `PATCH` shows the inline message and leaves the sheet without badge or mark.
 
 ### E-11 — the graph labels
 
