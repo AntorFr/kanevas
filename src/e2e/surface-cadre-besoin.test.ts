@@ -262,6 +262,27 @@ describe('E-demo-surface : le cadre surface (AD-surfaces-2, AD-surfaces-4)', { s
     }
   });
 
+  test('l’écran déclare « surface » mais refuse (« Page introuvable. », hors bouchon) : la page de refus est en cadre documents, jamais en surface', async () => {
+    const { ctx, page } = await connecte(browser, srv.base, 'Antor');
+    try {
+      // The server injects the stub flag into the shell; take it out of the HTML so the demonstration screen refuses itself.
+      await page.route('**/univers/**', async (route: Any) => {
+        if (route.request().resourceType() !== 'document') return route.continue();
+        const reponse = await route.fetch();
+        const corps = (await reponse.text()).replace(/<meta name="kanevas-bouchon"[^>]*>/, '');
+        await route.fulfill({ response: reponse, body: corps });
+      });
+      await page.goto(`/univers/${ESSAI}/demo-surface`);
+      await attendre(page);
+      await page.getByText('Page introuvable.').waitFor();
+      assert.equal(await page.locator('.cadre-surface').count(), 0);
+      assert.equal(await page.locator('.pastille-cadre').count(), 0);
+      assert.equal(await page.locator('main.principal').count(), 1);
+    } finally {
+      await ctx.close();
+    }
+  });
+
   test('une adresse inconnue reste « Page introuvable. » en cadre documents', async () => {
     const { ctx, page } = await connecte(browser, srv.base, 'Antor');
     try {
