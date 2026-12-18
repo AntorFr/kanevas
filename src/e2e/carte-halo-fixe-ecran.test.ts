@@ -81,41 +81,43 @@ describe('E-21 : le halo de la grille est de 2 anneaux, sans réglage', { skip: 
   }, { timeout: 180000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
-  for (const largeur of [1440, 390]) {
-    it(`à ${largeur} px, le MJ ne voit ni le groupe « Halo de la grille » ni ses boutons dans aucun des modes, la clé gardée à 20 n’y change rien`, async () => {
-      const { page, ctx } = await ouvre('Antor', largeur, '20', `?systeme=${ISOLE.cle}`);
-      for (const mode of ['Consulter', 'Voyage', 'Créer / modifier']) {
-        await page.getByRole('radio', { name: mode, exact: true }).click();
-        assert.equal(await page.getByRole('group', { name: 'Halo de la grille' }).count(), 0, `groupe absent en « ${mode} »`);
-        assert.equal(await page.getByRole('button', { name: 'Halo plus petit' }).count(), 0);
-        assert.equal(await page.getByRole('button', { name: 'Halo plus grand' }).count(), 0);
-        assert.equal(await page.getByText('Halo', { exact: true }).count(), 0);
-      }
-      await page.getByRole('radio', { name: 'Consulter', exact: true }).click();
-      await page.getByLabel('Noms', { exact: true }).first().waitFor();
-      await page.screenshot({ path: `${SHOTS}/outils-${largeur}.png` });
-      await ctx.close();
-    });
-
-    it(`à ${largeur} px, avec la clé gardée à 20 : la case à 2 de l’isolé s’éclaire, celle à 3 non`, async () => {
-      const { page, ctx } = await ouvre('Antor', largeur, '20', `?systeme=${ISOLE.cle}`);
-      assert.equal(await survoleA(page, 2), `${ISOLE.q - 2},${ISOLE.r}`, 'à 2 : éclairée');
-      assert.match(await ligne(page), new RegExp(`^hexagone ${ISOLE.q - 2}, ${ISOLE.r} · (vide|système non défini)$`));
-      await page.screenshot({ path: `${SHOTS}/case2-${largeur}.png` });
-      assert.equal(await survoleA(page, 3), null, 'à 3 : rien d’éclairé');
-      assert.equal(await ligne(page), '', 'à 3 : la ligne d’état reste vide');
-      await ctx.close();
-    });
-
-    it(`à ${largeur} px, avec la clé gardée à 0 : les cases à 1 et à 2 s’éclairent encore`, async () => {
-      const { page, ctx } = await ouvre('Antor', largeur, '0', `?systeme=${ISOLE.cle}`);
-      assert.equal(await survoleA(page, 1), `${ISOLE.q - 1},${ISOLE.r}`);
-      assert.match(await ligne(page), /^hexagone \d+, \d+ · (vide|système non défini)$/);
-      assert.equal(await survoleA(page, 2), `${ISOLE.q - 2},${ISOLE.r}`);
-      assert.equal(await survoleA(page, 3), null);
-      await ctx.close();
-    });
-  }
+  const sansGroupe = async (largeur: number) => {
+    const { page, ctx } = await ouvre('Antor', largeur, '20', `?systeme=${ISOLE.cle}`);
+    for (const mode of ['Consulter', 'Voyage', 'Créer / modifier']) {
+      await page.getByRole('radio', { name: mode, exact: true }).click();
+      assert.equal(await page.getByRole('group', { name: 'Halo de la grille' }).count(), 0, `groupe absent en « ${mode} »`);
+      assert.equal(await page.getByRole('button', { name: 'Halo plus petit' }).count(), 0);
+      assert.equal(await page.getByRole('button', { name: 'Halo plus grand' }).count(), 0);
+      assert.equal(await page.getByText('Halo', { exact: true }).count(), 0);
+    }
+    await page.getByRole('radio', { name: 'Consulter', exact: true }).click();
+    await page.getByLabel('Noms', { exact: true }).first().waitFor();
+    await page.screenshot({ path: `${SHOTS}/outils-${largeur}.png` });
+    await ctx.close();
+  };
+  const case2 = async (largeur: number) => {
+    const { page, ctx } = await ouvre('Antor', largeur, '20', `?systeme=${ISOLE.cle}`);
+    assert.equal(await survoleA(page, 2), `${ISOLE.q - 2},${ISOLE.r}`, 'à 2 : éclairée');
+    assert.match(await ligne(page), new RegExp(`^hexagone ${ISOLE.q - 2}, ${ISOLE.r} · (vide|système non défini)$`));
+    await page.screenshot({ path: `${SHOTS}/case2-${largeur}.png` });
+    assert.equal(await survoleA(page, 3), null, 'à 3 : rien d’éclairé');
+    assert.equal(await ligne(page), '', 'à 3 : la ligne d’état reste vide');
+    await ctx.close();
+  };
+  const halo0 = async (largeur: number) => {
+    const { page, ctx } = await ouvre('Antor', largeur, '0', `?systeme=${ISOLE.cle}`);
+    assert.equal(await survoleA(page, 1), `${ISOLE.q - 1},${ISOLE.r}`);
+    assert.match(await ligne(page), /^hexagone \d+, \d+ · (vide|système non défini)$/);
+    assert.equal(await survoleA(page, 2), `${ISOLE.q - 2},${ISOLE.r}`);
+    assert.equal(await survoleA(page, 3), null);
+    await ctx.close();
+  };
+  it('à 1440 px, le MJ ne voit ni le groupe « Halo de la grille » ni ses boutons dans aucun des modes, la clé gardée à 20 n’y change rien', () => sansGroupe(1440));
+  it('à 390 px, le MJ ne voit ni le groupe « Halo de la grille » ni ses boutons dans aucun des modes, la clé gardée à 20 n’y change rien', () => sansGroupe(390));
+  it('à 1440 px, avec la clé gardée à 20 : la case à 2 de l’isolé s’éclaire, celle à 3 non', () => case2(1440));
+  it('à 390 px, avec la clé gardée à 20 : la case à 2 de l’isolé s’éclaire, celle à 3 non', () => case2(390));
+  it('à 1440 px, avec la clé gardée à 0 : les cases à 1 et à 2 s’éclairent encore', () => halo0(1440));
+  it('à 390 px, avec la clé gardée à 0 : les cases à 1 et à 2 s’éclairent encore', () => halo0(390));
 
   it('la même carte pour Léa (joueuse) : 2 anneaux, pas de groupe', async () => {
     const { page, ctx } = await ouvre('Léa', 1440, '20', `?systeme=${ISOLE.cle}`);
