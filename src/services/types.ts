@@ -152,7 +152,11 @@ export type IllustrationVue =
   /** The reader may not read the file: no address, only the state (AD-117). */
   | { fermee: true; message: string }
   /** The file of this origin key is not delivered yet (GM outside player mode only, E-9). */
-  | { attente: true; cle: string };
+  | { attente: true; cle: string }
+  /** The live image of a tool's body, drawn at each display (AD-image-astre-2); the client adds `?cote=`. */
+  | { vivante: true; adresse: string; nom: string }
+  /** The body of a live illustration is gone, unlinked or its tool off (GM outside player mode only, AD-image-astre-3). */
+  | { orpheline: true; message: string };
 
 /** Why a sheet cites another one (AD-100): a link in one of its sections, or a relation. */
 export type Pourquoi = { genre: 'lien'; section: string } | { genre: 'relation'; libelle: string };
