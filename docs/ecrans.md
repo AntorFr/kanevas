@@ -6290,7 +6290,7 @@ The mockups `docs/maquettes/nav-*.html` are painted in the current charter (its 
 | Nature | Frame | Used by |
 |---|---|---|
 | **documents** | top bar (universe ▾ · tool · breadcrumb · search · [Mode MJ/Joueur] · assistant) over the screen; **the knowledge base's tree on the left** for the knowledge base only; the reading column (`main`, 1000 px as today) | the knowledge base and every list or settings screen of the other tools |
-| **surface** | the whole viewport; **pill** top left (universe ▾ · tool · search); **commands** top right (Mode toggle, the tool's controls, assistant); the tool's panels float over | the maps and the ship designer |
+| **surface** | the whole viewport; **pill** top left (universe ▾ · tool · search); **commands** top right (Mode toggle, the tool's controls, assistant); the tool's panels float over | the maps (E-11, E-28, E-29; the galaxy and the system map from slice 5) and the ship designer |
 | **object** | the documents' top bar, no tree, one thing and its actions — **described, not built in this epic** (B-164) | none; built with its first screen |
 | **broadcast** | nothing | E-30 |
 
@@ -6305,7 +6305,8 @@ The mockups `docs/maquettes/nav-*.html` are painted in the current charter (its 
 | E-1 Home, E-2 Create a universe, E-16 Game systems, E-15/E-40/E-41 system spaces, E-5 Administration, E-23 My API tokens (`/compte/jetons`) | **outside a universe**: unchanged frame, the account at the top right | « Mes univers », « Systèmes de jeu » (universe menu, universe block: « Changer d'univers »; instance block), the account block |
 | E-3 Overview, E-8 Sheet list, E-9 Sheet, E-13 Session reports, E-17 Search | documents **with the tree** | tool « Base de connaissance »; the tree; the quick opening; the search of the bar |
 | E-10 Maps (gallery) | documents, no tree | tool « Cartes » |
-| E-11 Map (illustrated, graph), E-21 Galaxy map, E-23 System map, E-28 Map editor, E-29 Play | **surface** | « Cartes » → the gallery → the map (the gallery lists tool maps and battle maps as today) |
+| E-11 Map (illustrated, graph), E-28 Map editor, E-29 Play | **surface** |
+| E-21 Galaxy map, E-23 System map | **surface** from slice 5 (`-surfaces-systemes`); until then **documents, no tree**, as built | « Cartes » → the gallery → the map (the gallery lists tool maps and battle maps as today) |
 | E-22 Ship designer | **surface** | tool « Concepteur de vaisseaux » |
 | E-24 Generator settings (`…/reglages`) | documents, no tree | the galaxy's commands, as today |
 | E-19 Media library | documents, no tree | right: « Médiathèque » |
