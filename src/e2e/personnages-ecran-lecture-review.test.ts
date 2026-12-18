@@ -150,7 +150,10 @@ describe('E-45 en lecture : liste, page, onglets, journal', { skip: skipBrowser,
     await page.goto(`/univers/${univers}`);
     await ctx.setOffline(true);
     await page.evaluate((u: string) => { window.history.pushState({}, '', u); window.dispatchEvent(new PopStateEvent('popstate')); }, base());
-    await page.getByText('Connexion perdue.').waitFor();
+    const titre = page.getByRole('heading', { name: 'Connexion perdue.' });
+    await titre.waitFor();
+    await page.getByText(/Ce que vous voyez peut être dépassé/).waitFor();
+    assert.equal(await titre.count(), 1);
     assert.doesNotMatch(await texte(page), /Impossible de calculer/);
     await ctx.setOffline(false);
 
@@ -158,7 +161,13 @@ describe('E-45 en lecture : liste, page, onglets, journal', { skip: skipBrowser,
     await page.getByRole('heading', { name: 'Marta Venn' }).waitFor();
     await ctx.setOffline(true);
     await page.getByRole('tab', { name: 'Journal' }).click();
-    await page.getByText('Connexion perdue.').first().waitFor();
+    const messageOnglet = page.getByRole('tabpanel').getByText('Connexion perdue.', { exact: true });
+    const alerteTete = page.locator('.personnage-page > .alerte').getByText('Connexion perdue.', { exact: true });
+    await messageOnglet.waitFor();
+    await alerteTete.waitFor();
+    await page.getByText(/Ce que vous voyez peut être dépassé/).waitFor();
+    assert.equal(await messageOnglet.count(), 1);
+    assert.equal(await alerteTete.count(), 1);
     assert.doesNotMatch(await texte(page), /Impossible de charger le journal/);
     await page.getByRole('tab', { name: 'Fiche' }).click();
     await page.getByRole('heading', { name: 'Marta Venn' }).waitFor();
