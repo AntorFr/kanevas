@@ -136,7 +136,7 @@ async function images(opt) {
       const toile = c.page.locator('.cs-3d canvas');
       await posee(c.page);
       await toile.focus();
-      if (p.pose === 'loin') for (let i = 0; i < 30; i++) await c.page.keyboard.press('-');
+      if (p.pose === 'loin') for (let i = 0; i < 5; i++) await c.page.keyboard.press('-');
       if (p.pose === 'pres') for (let i = 0; i < 4; i++) await c.page.keyboard.press('+');
       if (p.pose === 'dessous') {
         const b = await toile.boundingBox();
