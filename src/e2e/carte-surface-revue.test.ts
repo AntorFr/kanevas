@@ -232,6 +232,14 @@ describe('E-11 en cadre surface (revue de kanevas-navigation-univers-surfaces-ca
     assert.equal(await antor.getByRole('button', { name: rxExact('Ajouter une fiche') }).count(), 1);
     assert.equal(await antor.locator('.graphe .carte-token').count(), 3);
     assert.deepEqual(await recouverts(antor), [], 'chaque nœud est atteignable au toucher');
+    // The graph fills the surface: its frame is as tall as its zone (not a 380 px strip stuck at the top).
+    const { zone, cadre } = await antor.evaluate(() => {
+      const z = document.querySelector('.graphe-zone')!.getBoundingClientRect();
+      const c = document.querySelector('.graphe-zone .carte-cadre')!.getBoundingClientRect();
+      return { zone: z.height, cadre: c.height };
+    });
+    assert.ok(zone > 500, `la zone du graphe occupe la surface (${zone})`);
+    assert.ok(cadre >= zone - 2, `le cadre remplit la hauteur de la zone (${cadre} pour ${zone})`);
     await antor.screenshot({ path: '/tmp/e11-surface-graphe-1280.png' });
   });
 
