@@ -68,7 +68,7 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
 
   return (
     <div className="personnage-page">
-      {perdue && <div className="pj-carte pj-carte-ligne"><Alerte>Connexion perdue.</Alerte></div>}
+      {perdue && <Alerte>Connexion perdue.</Alerte>}
       <header className="personnage-entete">
         <Avatar nom={vue.nom} taille="grand" />
         <div className="personnage-entete-texte">
@@ -77,7 +77,7 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
           <p className="personnage-entete-sous">{[xp, f.credits !== null ? `${f.credits} crédits` : null].filter(Boolean).join(' · ')}</p>
         </div>
       </header>
-      {vue.perime && <div className="pj-carte pj-carte-ligne"><Alerte sens="avertissement">Le catalogue a changé depuis le dernier enregistrement.</Alerte></div>}
+      {vue.perime && <Alerte sens="avertissement">Le catalogue a changé depuis le dernier enregistrement.</Alerte>}
       <Onglets
         variante="chemise"
         etiquette="Personnage"

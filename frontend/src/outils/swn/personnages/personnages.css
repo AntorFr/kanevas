@@ -13,7 +13,7 @@ body:has(.personnages-liste), body:has(.personnage-page) { background: var(--pj-
 
 /* The frame's states, set in a block card on the paper (--texte-3 does not hold on the bare paper). */
 .pj-carte { background: var(--pj-bloc); border-radius: var(--rayon-panneau); box-shadow: var(--pj-ombre); padding: var(--e-3) var(--e-4); }
-.pj-carte-ligne { margin-bottom: var(--e-3); padding: var(--e-1) var(--e-3); }
+.personnage-page > .etat.alerte, .personnage-page > .etat.alerte.avertissement { margin-top: 0; margin-bottom: var(--e-3); background: var(--pj-bloc); border: 0; border-radius: var(--rayon-panneau); box-shadow: var(--pj-ombre); }
 .pj-carte .page-message { min-height: 0; padding: var(--e-5) var(--e-3); }
 
 /* The list: cards */
