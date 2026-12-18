@@ -177,10 +177,10 @@ pub fn rayon_max_crateres(taille: Option<f64>) -> f32 {
 }
 
 // The layer of small craters (AD-crateres-2): constants to be set on the sheet of `docs/maquettes/crateres.md`.
-/// Octaves at most: a photograph pays the four, a thumbnail one or none.
-const OCTAVES_MAX: u32 = 4;
-/// A crater whose cell is under this many pixels is lost between them: the octave is not drawn. 1.5 is AD-crateres-2's bound and the one the sheet holds
-/// within the 1.25 of time (1.1 costs 1.3).
+/// Octaves at most (AD-crateres-2 allows four; the sheet holds three within the time): a photograph pays them, a thumbnail one or none.
+const OCTAVES_MAX: u32 = 3;
+/// A crater whose cell is under this many pixels is lost between them: the octave is not drawn. 1.5 is AD-crateres-2's bound, and the one the sheet
+/// holds within the 1.25 of time (1.0 costs 1.3).
 const PIXELS_MIN: f32 = 1.5;
 /// The chance a cell holds a crater, at density 1.
 const CHANCE_CELLULE: f32 = 0.55;
