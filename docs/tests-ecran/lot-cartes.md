@@ -3,7 +3,7 @@
 Inventory of the screen files of `src/e2e/` whose name starts with `galaxie-`, `cartes-`, `carte-`, `graphe-`, `relier-`, `relation-`, `relations-`, `bloc-`, `liees-`, `liens-`. Form and classes: [README](README.md).
 The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shared world they build is `src/routes/monde-lot-cartes.ts`, not a test file); the others were already there.
 
-**State of the lot.** 458 tests listed: 194 `affichage`, 86 `effet`, 178 `les deux`.
+**State of the lot.** 459 tests listed: 195 `affichage`, 86 `effet`, 178 `les deux`.
 - Decision `retiré`: the test is no more in `src/e2e/`; its door is green (replayed). These tests opened no browser: they read the API of a real server, and they run now on the app in-process.
 - Decision `allégé`: the effect expectations went to the door, the screen keeps what is displayed.
 - Decision `allégé` is also given, in the files lightened in pass 2 (`cartes-*`, `carte-illustree-ecran`, `galaxie-tenir-*`, `liens-ensemble-besoin`), to the `les deux` lines: the API reads of an effect (statuses, served background, filtered elements, leaks in a response, counts) are out; what stays is the visible result of the gesture and the client's own computation (keyboard/drag step, centre). The nine pure-API tests of `liens-ensemble-besoin` were removed (doors: `liens-lecture-besoin`, `liens-ecriture-besoin`, `liens-ecran-restantes`).
@@ -552,6 +552,7 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/carte-systeme-3d-ecran.test.ts` | `« Voir en 3D » : une planète et une lune l’offrent ; une étoile, une comète, une anomalie non` | affichage | — | gardé |
 | `src/e2e/carte-systeme-3d-ecran.test.ts` | `1280 px : le corps peint sur son ciel ; glisser tourne autour, « Recentrer » revient, le clavier approche ; la photo et retour` | affichage | — | gardé |
 | `src/e2e/carte-systeme-3d-ecran.test.ts` | `les lunes tournent autour de leur planète : de loin, la même géante sans lunes donne une autre image` | affichage | — | gardé |
+| `src/e2e/carte-systeme-3d-ecran.test.ts` | `une lune se voit devant sa planète : le quart bas droit s’emplit, la lune reste au milieu, reculer et tourner n’y changent rien` | affichage | — | gardé |
 | `src/e2e/carte-systeme-3d-ecran.test.ts` | `390 px : la vue 3D tient dans l’écran du téléphone, ses boutons atteignables` | affichage | — | gardé |
 | `src/e2e/carte-systeme-3d-ecran.test.ts` | `un navigateur sans WebGL2 le dit, sans toile` | affichage | — | gardé |
 | `src/e2e/wasm-navigateur.test.ts` | `the coeur module in Chromium draws the same bytes as the Node binding (AD-carte-1) and refuses an unknown type and a side of 8` | affichage | — | gardé |

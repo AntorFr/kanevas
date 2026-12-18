@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { chargerModule } from '../../../../../src/wasm/charger.ts';
 import {
-  approcher, camera, CHAMP, DISTANCE_MAX, DISTANCE_MIN, distanceDepart, distanceInitiale, entreeCartes, graineCiel, lireCartes, LUEUR_ANNEAU,
+  approcher, camera, CHAMP, distanceMaxLune, poseLune, DISTANCE_MAX, DISTANCE_MIN, distanceDepart, distanceInitiale, entreeCartes, graineCiel, lireCartes, LUEUR_ANNEAU,
   LUNE_CROISSANCE, LUNE_ECART, LUNE_PREMIERE, LUNES_MAX, OMBRE_ANNEAU, PENOMBRE_ANNEAU, placerLunes, RAYON_LUNE_MAX, RAYON_LUNE_MIN,
   TANGAGE_MAX, tourner, type Parametres3D,
 } from './vue-3d.ts';
@@ -207,5 +207,98 @@ describe('l’ombre des anneaux', () => {
     assert.ok(!SCENE.includes('1.0 - 0.92 * ombre'));
     assert.ok(!/\b0\.92\b(?!, 0\.96)/.test(SCENE.replace('vec3(0.92, 0.96, 1.0)', '')));
     assert.ok(SCENE.includes(`1.0 - ${OMBRE_ANNEAU} * ombre`));
+  });
+});
+
+describe('la vue d’une lune devant sa planète', () => {
+  const annelee = { ri: 1.3, ro: 2.2, opacite: 0.8 };
+  const planete = (anneau: Parametres3D['anneau']): Parametres3D => ({
+    cote: 16, r: [[1, 0, 0], [0, 0.8, -0.6], [0, 0.6, 0.8]], lumiere: { dir: [1, 0, 0], couleur: [1, 1, 1] }, ambiant: 0.03, enveloppe: 0,
+    ciel: [1, 1, 1], brume: null, halo: null, anneau,
+  });
+  const lune = (rang: number, heure: number, taille: number) => ({ entree: '{}', rang, heure, taille });
+  const norme = (v: number[]) => Math.hypot(v[0]!, v[1]!, v[2]!);
+  /** The distance from the origin (the planet's centre, radius 1) to the segment `a`–`b`. */
+  const distSegment = (a: number[], b: number[]) => {
+    const d = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!];
+    const t = Math.max(0, Math.min(1, -(a[0]! * d[0]! + a[1]! * d[1]! + a[2]! * d[2]!) / (d[0]! ** 2 + d[1]! ** 2 + d[2]! ** 2)));
+    return norme([a[0]! + t * d[0]!, a[1]! + t * d[1]!, a[2]! + t * d[2]!]);
+  };
+  /** Every moon `placerLunes` can give: ratios 0 to 2, with and without a ring, four ranks, several hours. */
+  const lunes = () => {
+    const out: { centre: [number, number, number]; rayon: number; titre: string }[] = [];
+    for (const anneau of [null, annelee, { ...annelee, ro: 3.5 }]) {
+      for (const taille of [0, 0.05, 0.2, 0.5, 1, 2]) {
+        for (const heure of [0, 3, 7.5]) {
+          placerLunes(planete(anneau), 1, [lune(1, heure, taille), lune(2, heure + 1, taille), lune(3, heure + 2, taille), lune(4, heure + 4, taille)])
+            .forEach((l, i) => out.push({ ...l, titre: `anneau ${anneau?.ro ?? 'aucun'}, taille ${taille}, heure ${heure}, rang ${i + 1}` }));
+        }
+      }
+    }
+    return out;
+  };
+
+  test('camera : avec un centre, l’avant va vers ce centre et la position est à distance × échelle de lui', () => {
+    const centre: [number, number, number] = [3, -2, 5];
+    const cam = camera({ lacet: 0.7, tangage: 0.3, distance: 4, centre, echelle: 0.1 });
+    const v = [centre[0] - cam.position[0], centre[1] - cam.position[1], centre[2] - cam.position[2]];
+    assert.ok(Math.abs(norme(v) - 0.4) < 1e-9, `distance ${norme(v)}`);
+    assert.ok(proche(cam.avant, v.map((x) => x / 0.4)));
+    // without a centre, the origin as before
+    assert.ok(proche(camera({ lacet: 0, tangage: 0, distance: 5 }).position, [0, 0, 5]));
+  });
+
+  test('la borne de recul vaut min(30, (a − 1,5) / r) au plus, et approcher la respecte', () => {
+    for (const l of lunes()) {
+      const a = norme(l.centre);
+      const max = distanceMaxLune(l.centre, l.rayon);
+      assert.ok(max <= Math.min(30, (a - 1.5) / l.rayon) + 1e-9 && max >= DISTANCE_MIN, `${l.titre}: ${max}`);
+      const loin = approcher({ lacet: 0, tangage: 0, distance: DISTANCE_MIN, centre: l.centre, echelle: l.rayon }, 1e-6);
+      assert.ok(Math.abs(loin.distance - max) < 1e-9, `${l.titre}: reculer sans fin s’arrête à ${max}, pas ${loin.distance}`);
+      const pres = approcher({ lacet: 0, tangage: 0, distance: 2, centre: l.centre, echelle: l.rayon }, 1e6);
+      assert.equal(pres.distance, DISTANCE_MIN);
+    }
+  });
+
+  test('jamais la planète entre la caméra et la lune, la caméra plus près de la lune, sur toute la grille de poses', () => {
+    let n = 0;
+    for (const l of lunes()) {
+      const max = distanceMaxLune(l.centre, l.rayon);
+      for (let i = 0; i < 12; i++) {
+        for (const tangage of [-TANGAGE_MAX, -0.6, 0, 0.6, TANGAGE_MAX]) {
+          for (const f of [0, 0.25, 0.5, 1]) {
+            const o = { lacet: (i * Math.PI) / 6, tangage, distance: DISTANCE_MIN + f * (max - DISTANCE_MIN), centre: l.centre, echelle: l.rayon };
+            const cam = camera(o).position;
+            assert.ok(distSegment(cam, l.centre) > 1, `${l.titre}, pose ${JSON.stringify([i, tangage, f])}: la planète coupe la vue`);
+            assert.ok(norme([cam[0] - l.centre[0], cam[1] - l.centre[1], cam[2] - l.centre[2]]) < norme(cam), `${l.titre}: la caméra est plus près de la planète`);
+            n++;
+          }
+        }
+      }
+    }
+    assert.ok(n > 5000);
+  });
+
+  test('la pose de départ : la planète dans le quart bas droit, deux fois plus large que la lune', () => {
+    const tan = Math.tan(CHAMP / 2);
+    const large: string[] = [];
+    for (const l of lunes()) {
+      const o = poseLune(l.centre, l.rayon);
+      assert.deepEqual([o.centre, o.echelle], [l.centre, l.rayon]);
+      assert.ok(o.distance >= DISTANCE_MIN && o.distance <= distanceMaxLune(l.centre, l.rayon) + 1e-9, l.titre);
+      const cam = camera(o);
+      const m = [-cam.position[0], -cam.position[1], -cam.position[2]];
+      const z = m[0]! * cam.avant[0] + m[1]! * cam.avant[1] + m[2]! * cam.avant[2];
+      assert.ok(z > 0, `${l.titre}: la planète derrière la caméra`);
+      const x = (m[0]! * cam.droite[0] + m[1]! * cam.droite[1] + m[2]! * cam.droite[2]) / (z * tan * (4 / 3));
+      const y = (m[0]! * cam.haut[0] + m[1]! * cam.haut[1] + m[2]! * cam.haut[2]) / (z * tan);
+      assert.ok(x > 0 && x < 1 && y < 0 && y > -1, `${l.titre}: la planète en (${x.toFixed(2)}, ${y.toFixed(2)})`);
+      const apparentPlanete = Math.asin(1 / norme(cam.position));
+      const dl = norme([cam.position[0] - l.centre[0], cam.position[1] - l.centre[1], cam.position[2] - l.centre[2]]);
+      const apparentLune = Math.asin(l.rayon / dl);
+      // The fourth moon (a > 14) cannot be twice as small within the 30 radii bound: left to the arbitration of the criterion.
+      if (!l.titre.endsWith('rang 4') && apparentPlanete < 2 * apparentLune) large.push(`${l.titre} (${(apparentPlanete / apparentLune).toFixed(2)})`);
+    }
+    assert.deepEqual(large, [], 'rayon apparent de la planète au moins double de celui de la lune');
   });
 });
