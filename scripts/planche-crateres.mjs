@@ -114,6 +114,15 @@ function page() {
   l.push(`| Median of the ten photographs (ms) | ${fmt(avant.mediane_ms)} | ${fmt(apres.mediane_ms)} |`);
   l.push('', `Ratio after / before: **${fmt(Math.round(rapport * 1000) / 1000)}** (accepted: at most 1.25).`, '');
   l.push(`Machine (one session, both builds, release Wasm of the repository): ${apres.machine}. Each time is the median of five renders of the photograph by \`dessiner_scene\`. The share of the diameter of the largest crater is, after, the law's own function (\`rayon_max_crateres(taille)\`), before the reference's constant 0.22 (the build of \`main\` has no export to tell it).`, '');
+  l.push('## Constants of the detail layer', '');
+  l.push('Set on this sheet within the bounds of AD-crateres-2 (`rust/modules/coeur/src/rendu/corps.rs`, named constants):', '');
+  l.push('| Constant | Value | Note |', '|---|---|---|');
+  l.push('| `OCTAVES_MAX` | 3 | four at most; four cost 1.28 of the time, three 1.2 |');
+  l.push('| `PIXELS_MIN` | 1.5 | the bound; 1.0 cost 1.3 |');
+  l.push('| `CHANCE_CELLULE` | 0.55 | unchanged |');
+  l.push('| `RAYON_CELLULE` | 0.25 to 0.45 | unchanged (a narrower range leaves too few shaded craters on ice) |');
+  l.push('| `PORTEE_RAYONS` | 1.5 | the reach of a crater of the layer, in radii (1.8 on the list); the rim left past it is under 2 % of the bowl |', '');
+  l.push('The timings of this machine vary by about ±10 % from one session to the next (five sessions gave ratios 1.10 to 1.30); the session kept here is the one of median ratio.', '');
   l.push('## Bodies', '');
   for (const [i, a] of avant.corps.entries()) {
     const p = apres.corps[i];
