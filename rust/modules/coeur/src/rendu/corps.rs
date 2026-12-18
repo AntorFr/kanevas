@@ -185,6 +185,8 @@ const PIXELS_MIN: f32 = 1.0;
 const CHANCE_CELLULE: f32 = 0.55;
 /// A cell's crater radius, in cells.
 const RAYON_CELLULE: (f32, f32) = (0.25, 0.45);
+/// How far, in cells, a crater of the layer reaches: past 1.8 radii nothing is left of its rim.
+const PORTEE_CELLULE: f32 = 1.8 * RAYON_CELLULE.1;
 
 /// How many octaves of the layer a drawing shows: from cells of `2 · rmin`, each half as wide, while a cell spans at least
 /// `PIXELS_MIN` pixels of `pixel` (the angle one spans), at most `OCTAVES_MAX`.
@@ -205,19 +207,39 @@ fn detail_crateres(graine: u32, rmin: f32, octaves: u32, densite: f32, b: V3) ->
         let q = [b[0] / cote, b[1] / cote, b[2] / cote];
         let base = [q[0].floor(), q[1].floor(), q[2].floor()];
         let go = hache(graine ^ 0xd3a7_c9b1u32.wrapping_mul(o + 1));
-        for dx in -1..=1 {
-            for dy in -1..=1 {
-                for dz in -1..=1 {
-                    let (ix, iy, iz) = (base[0] as i32 + dx, base[1] as i32 + dy, base[2] as i32 + dz);
-                    let mut c = hache(go ^ (ix as u32).wrapping_mul(0x9e37_79b1));
-                    c = hache(c ^ (iy as u32).wrapping_mul(0x85eb_ca6b));
-                    c = hache(c ^ (iz as u32).wrapping_mul(0xc2b2_ae35));
+        // A neighbour's crater reaches `PORTEE_CELLULE` at most and its centre is 0.15 inside its own cell: from the other
+        // side of this one it is out of reach, and its cell is not read (the sum is the same, only cheaper).
+        let portee = |f: f32| (if f > PORTEE_CELLULE - 0.14 { 0 } else { -1 }, if f < 1.14 - PORTEE_CELLULE { 0 } else { 1 });
+        let (fx, fy, fz) = (q[0] - base[0], q[1] - base[1], q[2] - base[2]);
+        let (x0, x1) = portee(fx);
+        let (y0, y1) = portee(fy);
+        let (z0, z1) = portee(fz);
+        for dx in x0..=x1 {
+            let ix = base[0] as i32 + dx;
+            let cx0 = hache(go ^ (ix as u32).wrapping_mul(0x9e37_79b1));
+            for dy in y0..=y1 {
+                let iy = base[1] as i32 + dy;
+                let cy0 = hache(cx0 ^ (iy as u32).wrapping_mul(0x85eb_ca6b));
+                for dz in z0..=z1 {
+                    let iz = base[2] as i32 + dz;
+                    let c = hache(cy0 ^ (iz as u32).wrapping_mul(0xc2b2_ae35));
                     if alea(c) >= CHANCE_CELLULE * densite {
                         continue;
                     }
-                    let pos = |k: u32, i: i32| i as f32 + 0.15 + 0.7 * alea(hache(c ^ k));
-                    let (cx, cy, cz) = (pos(1, ix), pos(2, iy), pos(3, iz));
-                    let d = ((q[0] - cx).powi(2) + (q[1] - cy).powi(2) + (q[2] - cz).powi(2)).sqrt();
+                    // The centre is drawn from one hash, ten bits an axis, inside the cell's middle 0.7.
+                    let p = hache(c ^ 1);
+                    let pos = |k: u32, i: i32| i as f32 + 0.15 + 0.7 * (((p >> (10 * k)) & 1023) as f32 / 1024.0);
+                    // Farther than the longest reach on an axis, the rest is not computed.
+                    let ex = q[0] - pos(0, ix);
+                    if ex.abs() >= PORTEE_CELLULE {
+                        continue;
+                    }
+                    let ey = q[1] - pos(1, iy);
+                    if ex * ex + ey * ey >= PORTEE_CELLULE * PORTEE_CELLULE {
+                        continue;
+                    }
+                    let ez = q[2] - pos(2, iz);
+                    let d = (ex * ex + ey * ey + ez * ez).sqrt();
                     let r = RAYON_CELLULE.0 + (RAYON_CELLULE.1 - RAYON_CELLULE.0) * alea(hache(c ^ 4));
                     // Past 1.8 radii nothing is left of the rim.
                     if d >= 1.8 * r {
