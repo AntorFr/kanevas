@@ -50,7 +50,6 @@ export function OutilsConsulter({ recherche, noms, orbites, heures, routes, zone
 }) {
   return (
     <GroupeCommandes nom="Outils de la carte" className="cc-outils">
-      )}
       {recherche}
       <Case etiquette="Noms" checked={noms.valeur} onChange={(e) => noms.onChange(e.target.checked)} />
       {orbites && <Case etiquette="Orbites" checked={orbites.valeur} onChange={(e) => orbites.onChange(e.target.checked)} />}
