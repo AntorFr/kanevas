@@ -108,6 +108,11 @@ export async function dessiner(aspect: string, cote: number, versionRendu: numbe
   return (await chargerModule('coeur')).dessiner_astre(aspect, cote, versionRendu, angle, lumiere);
 }
 
+/** The largest crater of a body of this `taille` on the map, its share of the diameter (AD-crateres-1; 0.07 when absent or invalid). */
+export async function rayonMaxCrateres(taille?: number): Promise<number> {
+  return (await chargerModule('coeur')).rayon_max_crateres(taille);
+}
+
 /** Opaque RGBA bytes (`largeur * hauteur * 4`) of the photograph of a planet or a moon (the core's `dessiner_scene`): `entree` is
  *  `{type, aspect, mere?}`. Throws if the core refuses. */
 export async function dessinerScene(entree: string, largeur: number, hauteur: number, versionRendu: number, angle?: number, lumiere?: string): Promise<Uint8Array> {
