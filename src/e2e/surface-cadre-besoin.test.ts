@@ -186,6 +186,48 @@ describe('E-demo-surface : le cadre surface (AD-surfaces-2, AD-surfaces-4)', { s
     }
   });
 
+  for (const largeur of [760, 834, 1280]) {
+    test(`${largeur} px, nom d’univers long : le chevron du bouton d’univers reste visible, le nom s’abrège avec « … », rien ne se chevauche dans la pastille`, async () => {
+      const { ctx, page } = await connecte(browser, srv.base, 'Antor');
+      try {
+        const nom = 'Éneria d’essai et son nom démesurément long pour la pastille du cadre';
+        const avant = await (await page.request.get(`/api/univers/${ESSAI}`)).json();
+        const m = await page.request.patch(`/api/univers/${ESSAI}`, { data: { nom, description: avant.description ?? '' } });
+        assert.ok(m.ok(), `renommage : ${m.status()}`);
+        try {
+          await page.setViewportSize({ width: largeur, height: 800 });
+          await page.goto(`/univers/${ESSAI}/demo-surface`);
+          await attendre(page);
+          await page.locator('.pastille-cadre .bouton-univers .nom').waitFor();
+          await page.waitForFunction(() => document.querySelector('.pastille-cadre .bouton-univers .nom')?.textContent?.includes('Éneria'));
+          const chevron = await page.locator('.pastille-cadre .bouton-univers > svg').first().evaluate((e: Element) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, v: getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' }; });
+          assert.ok(chevron.v && chevron.w > 4 && chevron.h > 4, `chevron visible : ${JSON.stringify(chevron)}`);
+          const nomEl = await page.locator('.pastille-cadre .bouton-univers .nom').evaluate((e: HTMLElement) => ({ coupe: e.scrollWidth > e.clientWidth, ell: getComputedStyle(e).textOverflow, ov: getComputedStyle(e).overflow, w: e.clientWidth }));
+          assert.equal(nomEl.ell, 'ellipsis');
+          assert.equal(nomEl.ov, 'hidden');
+          assert.ok(nomEl.coupe, `le nom est coupé (abrégé) : ${JSON.stringify(nomEl)}`);
+          // Les enfants directs de la pastille ne se chevauchent pas, et le nom ne déborde pas du bouton.
+          const rects = await page.locator('.pastille-cadre').evaluate((e: HTMLElement) => {
+            const vis = (x: Element) => { const r = x.getBoundingClientRect(); return getComputedStyle(x).visibility !== 'hidden' && r.width > 0; };
+            const l = [...e.querySelectorAll('.bouton-univers > svg, .bouton-univers .nom, .sep, .nom-outil, .titre-cadre, .bouton-icone')].filter(vis).map((x) => { const r = x.getBoundingClientRect(); return { c: (x.getAttribute('class') ?? x.tagName) as string, x: r.x, r: r.right }; });
+            const p = e.getBoundingClientRect();
+            return { l, px: p.x, pr: p.right };
+          });
+          for (let i = 1; i < rects.l.length; i++) assert.ok(rects.l[i - 1]!.r <= rects.l[i]!.x + 1, `chevauchement ${rects.l[i - 1]!.c} / ${rects.l[i]!.c} : ${JSON.stringify(rects.l)}`);
+          assert.ok(rects.l.every((x: { r: number }) => x.r <= rects.pr + 1), `rien ne sort de la pastille : ${JSON.stringify(rects)}`);
+          const a = await boite(page, '.pastille-cadre');
+          const b = await boite(page, '.commandes');
+          assert.ok(a.r <= b.x, `pastille (${a.r}) / commandes (${b.x})`);
+          if (process.env['CAPTURES_DIR']) await page.screenshot({ path: `${process.env['CAPTURES_DIR']}/rev-${largeur}.png` });
+        } finally {
+          await page.request.patch(`/api/univers/${ESSAI}`, { data: { nom: avant.nom, description: avant.description ?? '' } });
+        }
+      } finally {
+        await ctx.close();
+      }
+    });
+  }
+
   test('un joueur : pas de bascule de Mode, adresse ouverte en cadre surface', async () => {
     const { ctx, page } = await ouvrir(1280, 800, 'Léa');
     try {
