@@ -1,5 +1,5 @@
 -- migrate: sans-cles-etrangeres
--- Migration 0067 (kanevas-personnages-socle-migration, number taken at merge, AD-51; AD-personnages-4, 14, AD-personnages-socle-6, AD-147):
+-- Migration 0068 (kanevas-personnages-socle-migration, number taken at merge, AD-51; AD-personnages-4, 14, AD-personnages-socle-6, AD-147):
 -- the character as an object of its own (`swn_personnages`), its creation draft (`swn_personnages_brouillons`), the eight catalogue
 -- natures of the tool (written as those of the ship designer, 0024), and the universe's history extended with the objects
 -- `personnage` and `brouillon`, the columns `personnage_id` and `geste`, and the triggers of the two tables.

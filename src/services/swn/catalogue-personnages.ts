@@ -5,7 +5,7 @@ import { NATURES, type Nature } from '../../outils/swn/personnages/types.js';
 import { ErreurService, introuvable } from '../erreurs.js';
 
 // The catalogue of the character tool (AD-personnages-6, AD-personnages-socle-2): eight natures written as those of the ship
-// designer (`catalogue-vaisseaux.ts`), through the same adapter contract, on the tables `swn_catalogue_<nature>` of migration 0067.
+// designer (`catalogue-vaisseaux.ts`), through the same adapter contract, on the tables `swn_catalogue_<nature>` of migration 0068.
 // Every nature has the same columns; the effect codes of an entry live in its `donnees` JSON, read by the pure module.
 // The only SQL on those eight tables and on `swn_personnages_retraits` (AD-2); `services/catalogues.ts` resolves the two levels.
 
