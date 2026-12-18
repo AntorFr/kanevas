@@ -2,6 +2,7 @@ import { Minus, Plus, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Copy, ExternalLink, PanelRight } from 'lucide-react';
+import { useMedia } from '../../../cadre/media';
 import { CommandesSurface, PanneauSurface } from '../../../cadre/surface';
 
 import { appeler, ErreurApi, lire, useConnexionPerdue } from '../../../api';
@@ -328,17 +329,20 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
   const estompe = etatCalcul === 'erreur';
   const naviguer = useNavigate();
   const etroit = useEtroit();
+  const serre = useMedia('(max-width: 839px)');
   const [resultatsOuverts, setResultatsOuverts] = useState(true);
+
+  const commandes = [
+    { libelle: 'Conceptions', icone: ArrowLeft, onChoisir: () => naviguer({ search: '' }) },
+    { libelle: 'Ouvrir la fiche', icone: ExternalLink, onChoisir: () => naviguer(`/univers/${universId}/fiche/${saved.ficheId}`) },
+    { libelle: 'Copier le lien', icone: Copy, onChoisir: () => void copier() },
+  ];
 
   return (
     <div className={`vx-surface${etroit && resultatsOuverts ? ' avec-feuille' : ''}`}><div className="vx">
       <CommandesSurface
-        principales={[
-          { libelle: 'Conceptions', icone: ArrowLeft, onChoisir: () => naviguer({ search: '' }) },
-          { libelle: 'Ouvrir la fiche', icone: ExternalLink, onChoisir: () => naviguer(`/univers/${universId}/fiche/${saved.ficheId}`) },
-          { libelle: 'Copier le lien', icone: Copy, onChoisir: () => void copier() },
-          ...(etroit ? [{ libelle: 'Résultats', icone: PanelRight, onChoisir: () => setResultatsOuverts((v) => !v) }] : []),
-        ]}
+        principales={etroit ? [{ libelle: 'Résultats', icone: PanelRight, onChoisir: () => setResultatsOuverts((v) => !v) }] : serre ? [] : commandes}
+        secondaires={serre ? commandes : undefined}
       />
       <div className="vx-entete">
         <div>
