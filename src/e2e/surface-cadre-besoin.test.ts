@@ -186,6 +186,29 @@ describe('E-demo-surface : le cadre surface (AD-surfaces-2, AD-surfaces-4)', { s
     }
   });
 
+  test('390 px, nom d’outil long : l’outil se coupe avec « … », le sceau et la recherche gardent leur place, la pastille ne coupe pas les commandes', async () => {
+    const { ctx, page } = await ouvrir(390, 844);
+    try {
+      await page.locator('.pastille-cadre .nom-outil').waitFor();
+      await page.locator('.pastille-cadre .nom-outil .tronque').evaluate((e: HTMLElement) => { e.textContent = 'Concepteur de vaisseaux'; });
+      await page.waitForFunction(() => { const t = document.querySelector('.pastille-cadre .nom-outil .tronque') as HTMLElement | null; return !!t && t.scrollWidth > t.clientWidth; });
+      if (process.env['CAPTURES_DIR']) await page.screenshot({ path: `${process.env['CAPTURES_DIR']}/surface-390-outil.png` });
+      const pastille = await boite(page, '.pastille-cadre');
+      const sceau = await boite(page, '.pastille-cadre .bouton-univers');
+      const outil = await boite(page, '.pastille-cadre .nom-outil');
+      const recherche = await boite(page, '.pastille-cadre button[aria-label="Rechercher"]');
+      const commandes = await boite(page, '.commandes');
+      assert.ok(sceau.w >= 30, `le sceau garde sa place : ${sceau.w}`);
+      assert.ok(sceau.r <= outil.x + 1, `le sceau (→${sceau.r}) ne passe pas sous l’outil (${outil.x}→)`);
+      assert.ok(outil.r <= recherche.x + 1, `l’outil (→${outil.r}) ne passe pas sous la recherche (${recherche.x}→)`);
+      assert.ok(recherche.r <= pastille.r + 1 && recherche.w >= 36, 'la recherche reste dans la pastille');
+      assert.ok(pastille.r <= commandes.x, `la pastille (→${pastille.r}) ne coupe pas les commandes (${commandes.x}→)`);
+      assert.equal(await page.locator('.pastille-cadre .nom-outil .tronque').evaluate((e: HTMLElement) => getComputedStyle(e).textOverflow), 'ellipsis');
+    } finally {
+      await ctx.close();
+    }
+  });
+
   for (const largeur of [760, 834, 1280]) {
     test(`${largeur} px, nom d’univers long : le chevron du bouton d’univers reste visible, le nom s’abrège avec « … », rien ne se chevauche dans la pastille`, async () => {
       const { ctx, page } = await connecte(browser, srv.base, 'Antor');
