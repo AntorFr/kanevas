@@ -4,7 +4,10 @@
 // scene is finished in its own pass, without bloom. No rule here that the core does not give: the maps and their settings
 // are the core's (AD-139).
 import type { Camera, Cartes3D, Parametres3D, V3 } from './vue-3d';
-import { CHAMP } from './vue-3d';
+import { CHAMP, LUEUR_ANNEAU, OMBRE_ANNEAU, PENOMBRE_ANNEAU } from './vue-3d';
+
+/** A number as GLSL reads a float. */
+const flottant = (x: number): string => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 
 const SOMMETS = `#version 300 es
 out vec2 v_ndc;
@@ -14,7 +17,8 @@ void main() {
   gl_Position = vec4(p, 0.0, 1.0);
 }`;
 
-const SCENE = `#version 300 es
+/** The scene's fragment shader source: the ring's constants are `vue-3d.ts`'s, written here. */
+export const SCENE = `#version 300 es
 precision highp float;
 in vec2 v_ndc;
 out vec4 sortie;
@@ -160,9 +164,9 @@ void main() {
           vec4 a = texture(u_anneau, vec2(u, 0.5));
           float pl = dot(q, L);
           float perp = length(q - L * pl);
-          float pr = u_pixel * tr;
+          float pr = ${flottant(PENOMBRE_ANNEAU)} * u_pixel * tr;
           float ombre = pl < 0.0 ? 1.0 - lisse(1.0 - pr, 1.0 + pr, perp) : 0.0;
-          anneau = a.rgb * u_lcol * (0.25 + 0.85 * abs(dot(axe, L))) * (1.0 - 0.92 * ombre);
+          anneau = a.rgb * u_lcol * (0.25 + 0.85 * abs(dot(axe, L))) * (1.0 - ${flottant(OMBRE_ANNEAU)} * ombre) + a.rgb * u_lcol * ${flottant(LUEUR_ANNEAU)};
           aR = clamp(a.a * u_ann.z / 0.85 * 0.95, 0.0, 1.0);
         }
       }

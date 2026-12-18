@@ -60,7 +60,36 @@ export interface Camera { position: V3; avant: V3; droite: V3; haut: V3 }
 /** The vertical field of view (radians). */
 export const CHAMP = (35 * Math.PI) / 180;
 export const DISTANCE_MIN = 1.35;
-export const DISTANCE_MAX = 30;
+/** The moons, in the planet's radii (settled on the before / after board, `docs/maquettes/e23-vue3d-planche.html`): the size
+ *  against the planet's is kept between `RAYON_LUNE_MIN` (a small visible disc) and `RAYON_LUNE_MAX`; the first one sits at
+ *  `LUNE_PREMIERE` (beyond the ring's edge by 1.5 at least), each gap to the next `LUNE_CROISSANCE` times the one before,
+ *  the first being `LUNE_ECART`. */
+export const RAYON_LUNE_MIN = 0.04;
+export const RAYON_LUNE_MAX = 0.1;
+export const LUNE_PREMIERE = 4;
+export const LUNE_ECART = 2;
+export const LUNE_CROISSANCE = 1.6;
+/** The most light a planet's shadow takes from its ring, the width of its penumbra (pixels) and the glow the ring's night
+ *  side keeps of its lit side. Written into the shader's source by `vue-3d-gl.ts`. */
+export const OMBRE_ANNEAU = 0.78;
+export const PENOMBRE_ANNEAU = 3;
+export const LUEUR_ANNEAU = 0.05;
+/** The most moons the view draws round a planet (two maps each, within WebGL2's sixteen texture units). */
+export const LUNES_MAX = 4;
+/** A ring's outer edge is at most 3.5 radii (the core's bound). */
+const RO_MAX = 3.5;
+
+/** The distance of the moon of place `i` (0 the nearest) from the planet's centre, past `depart`. */
+function distanceLune(i: number, depart: number): number {
+  return depart + (LUNE_ECART * (Math.pow(LUNE_CROISSANCE, i) - 1)) / (LUNE_CROISSANCE - 1);
+}
+/** Where the first moon sits: `LUNE_PREMIERE`, or 1.5 radii beyond the ring's outer edge. */
+function departLunes(anneau: { ro: number } | null | undefined): number {
+  return Math.max(LUNE_PREMIERE, anneau ? anneau.ro + 1.5 : 0);
+}
+
+/** The farthest distance: the farthest moon of the widest ring still within the frame. */
+export const DISTANCE_MAX = (distanceLune(LUNES_MAX - 1, departLunes({ ro: RO_MAX })) + RAYON_LUNE_MAX) / (0.9 * Math.tan(CHAMP / 2));
 /** The pitch stops short of the poles of the view, where the frame would turn over. */
 export const TANGAGE_MAX = (85 * Math.PI) / 180;
 
@@ -104,24 +133,30 @@ export function graineCiel(entree: string): number {
  *  among the planet's moons), its bearing (`heure`) and its size on the map. */
 export interface Lune3D { entree: string; rang: number; heure: number; taille: number }
 
-/** The most moons the 3D view draws round a planet (two maps each, within WebGL2's sixteen texture units). */
-export const LUNES_MAX = 4;
-
-/** Where the moons sit round the planet, in its radii: in the plane of its equator (the ring's), as the map places them — clear
- *  of the planet (1.45 of its radius, or just beyond its ring), one step of 1.1 per rank, at their bearing; each its size
- *  against the planet's, between 0.06 and 0.5. The first `LUNES_MAX`, nearest first. */
+/** Where the moons sit round the planet, in its radii: in the plane of its equator (the ring's), at their bearing, from
+ *  `LUNE_PREMIERE` out with gaps growing (`LUNE_ECART`, `LUNE_CROISSANCE`); each its size against the planet's, between
+ *  `RAYON_LUNE_MIN` and `RAYON_LUNE_MAX`. The first `LUNES_MAX`, nearest first. */
 export function placerLunes(p: Parametres3D, tailleMere: number, lunes: readonly Lune3D[]): { centre: V3; rayon: number }[] {
   const axe = norme([p.r[0]![1]!, p.r[1]![1]!, p.r[2]![1]!]);
   const e1 = norme(Math.abs(axe[2]) < 0.9 ? croix(axe, [0, 0, 1]) : croix(axe, [1, 0, 0]));
   const e2 = croix(axe, e1);
-  const base = p.anneau ? p.anneau.ro + 0.35 : 1.45;
-  return [...lunes].sort((a, b) => a.rang - b.rang).slice(0, LUNES_MAX).map((l) => {
-    const rayon = borner(tailleMere > 0 ? l.taille / tailleMere : 0.2, 0.06, 0.5);
-    const a = base + rayon + 1.1 * Math.max(1, l.rang);
+  const depart = departLunes(p.anneau);
+  return [...lunes].sort((a, b) => a.rang - b.rang).slice(0, LUNES_MAX).map((l, i) => {
+    const rayon = borner(tailleMere > 0 ? l.taille / tailleMere : RAYON_LUNE_MAX, RAYON_LUNE_MIN, RAYON_LUNE_MAX);
+    const a = distanceLune(i, depart);
     const t = (l.heure / 12) * 2 * Math.PI;
     const centre: V3 = [0, 1, 2].map((k) => a * (Math.cos(t) * e1[k]! + Math.sin(t) * e2[k]!)) as V3;
     return { centre, rayon };
   });
+}
+
+/** The first distance: `distanceInitiale`, backed off so that the nearest moon's edge is at 0.9 of the half height. */
+export function distanceDepart(anneau: boolean, lunes: readonly { centre: V3; rayon: number }[]): number {
+  const base = distanceInitiale(anneau);
+  const l = lunes[0];
+  if (!l) return base;
+  const a = Math.hypot(l.centre[0], l.centre[1], l.centre[2]);
+  return borner(Math.max(base, (a + l.rayon) / (0.9 * Math.tan(CHAMP / 2))), DISTANCE_MIN, DISTANCE_MAX);
 }
 
 /** The input of a body's maps: a planet or a moon, by its type and aspect (its mother has no place in the 3D view). */

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Alerte, Bouton, BoutonIcone } from '../../../ui';
 import { versionRendu } from '../../../wasm/coeur';
 import { enFond } from '../../../wasm/rendu-fond';
-import { approcher, camera, distanceInitiale, graineCiel, lireCartes, placerLunes, tourner, type Lune3D, type Orbite } from './vue-3d';
+import { approcher, camera, distanceDepart, distanceInitiale, graineCiel, lireCartes, placerLunes, tourner, type Lune3D, type Orbite } from './vue-3d';
 import { Rendu3D } from './vue-3d-gl';
 
 /** The sides of the maps: a small set to show at once, then the sharp one, then, on a large screen, a finer one once the camera
@@ -116,7 +116,8 @@ export default function Vue3D({ entree, angle, lumiere, libelle, lunes = [], tai
         const apercu = lireCartes(await enFond({ genre: 'cartes', entree, cote: COTE_APERCU_3D, version, angle, lumiere }));
         if (!vivant) return;
         const anneau = apercu.parametres.anneau !== null;
-        orbite.current = { lacet: 0, tangage: 0, distance: distanceInitiale(anneau) };
+        const places = placerLunes(apercu.parametres, taille, lunes);
+        orbite.current = { lacet: 0, tangage: 0, distance: distanceDepart(anneau, places) };
         initiale.current = orbite.current;
         r.chargerCartes(apercu);
         r.chargerCiel(await ciel, petit ? 512 : 1024);
@@ -124,7 +125,6 @@ export default function Vue3D({ entree, angle, lumiere, libelle, lunes = [], tai
         setEtat({ k: 'pret', net: false });
         demande.current();
         if (lunes.length > 0) {
-          const places = placerLunes(apercu.parametres, taille, lunes);
           const tries = [...lunes].sort((a, b) => a.rang - b.rang).slice(0, places.length);
           const cartes = await Promise.all(tries.map((l) => enFond({ genre: 'cartes', entree: l.entree, cote: COTE_LUNE_3D, version, angle, lumiere }).then(lireCartes)));
           if (!vivant) return;
