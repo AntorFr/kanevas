@@ -179,14 +179,17 @@ pub fn rayon_max_crateres(taille: Option<f64>) -> f32 {
 // The layer of small craters (AD-crateres-2): constants to be set on the sheet of `docs/maquettes/crateres.md`.
 /// Octaves at most: a photograph pays the four, a thumbnail one or none.
 const OCTAVES_MAX: u32 = 4;
-/// A crater whose cell is under this many pixels is lost between them: the octave is not drawn.
-const PIXELS_MIN: f32 = 1.0;
+/// A crater whose cell is under this many pixels is lost between them: the octave is not drawn. 1.5 is AD-crateres-2's bound and the one the sheet holds
+/// within the 1.25 of time (1.1 costs 1.3).
+const PIXELS_MIN: f32 = 1.5;
 /// The chance a cell holds a crater, at density 1.
 const CHANCE_CELLULE: f32 = 0.55;
 /// A cell's crater radius, in cells.
 const RAYON_CELLULE: (f32, f32) = (0.25, 0.45);
-/// How far, in cells, a crater of the layer reaches: past 1.8 radii nothing is left of its rim.
-const PORTEE_CELLULE: f32 = 1.8 * RAYON_CELLULE.1;
+/// How far a crater of the layer reaches, in radii: past it the rim is under 2 % of the bowl's depth (1.8 on the list's craters). Set on the sheet: the layer's cost.
+const PORTEE_RAYONS: f32 = 1.5;
+/// The same, in cells, for the largest crater.
+const PORTEE_CELLULE: f32 = PORTEE_RAYONS * RAYON_CELLULE.1;
 
 /// How many octaves of the layer a drawing shows: from cells of `2 · rmin`, each half as wide, while a cell spans at least
 /// `PIXELS_MIN` pixels of `pixel` (the angle one spans), at most `OCTAVES_MAX`.
@@ -202,6 +205,8 @@ fn detail_crateres(graine: u32, rmin: f32, octaves: u32, densite: f32, b: V3) ->
         return 0.0;
     }
     let mut h = 0.0f32;
+    // `alea(c) < CHANCE_CELLULE * densite`, as a comparison of the 24 bits the hash gives.
+    let seuil = (CHANCE_CELLULE * densite * 16_777_216.0).ceil() as u32;
     for o in 0..octaves {
         let cote = 2.0 * rmin / (1u32 << o) as f32;
         let q = [b[0] / cote, b[1] / cote, b[2] / cote];
@@ -223,7 +228,7 @@ fn detail_crateres(graine: u32, rmin: f32, octaves: u32, densite: f32, b: V3) ->
                 for dz in z0..=z1 {
                     let iz = base[2] as i32 + dz;
                     let c = hache(cy0 ^ (iz as u32).wrapping_mul(0xc2b2_ae35));
-                    if alea(c) >= CHANCE_CELLULE * densite {
+                    if (c >> 8) >= seuil {
                         continue;
                     }
                     // The centre is drawn from one hash, ten bits an axis, inside the cell's middle 0.7.
@@ -241,8 +246,7 @@ fn detail_crateres(graine: u32, rmin: f32, octaves: u32, densite: f32, b: V3) ->
                     let ez = q[2] - pos(2, iz);
                     let d = (ex * ex + ey * ey + ez * ez).sqrt();
                     let r = RAYON_CELLULE.0 + (RAYON_CELLULE.1 - RAYON_CELLULE.0) * alea(hache(c ^ 4));
-                    // Past 1.8 radii nothing is left of the rim.
-                    if d >= 1.8 * r {
+                    if d >= PORTEE_RAYONS * r {
                         continue;
                     }
                     h += profil(d / r, r * cote, 0.35 + 0.65 * alea(hache(c ^ 5)));
