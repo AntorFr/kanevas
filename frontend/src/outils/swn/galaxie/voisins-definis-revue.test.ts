@@ -25,17 +25,17 @@ describe('voisinsDefinis : les systèmes définis les plus proches d’un hexago
     assert.deepEqual(v.map((s) => s.nom), ['Alpha', 'Mu', 'Zeta']);
   });
 
-  it('5 au plus : sur 7 systèmes, les 5 plus proches, le 6e et le 7e écartés', () => {
+  it('4 au plus, comme la référence : sur 7 systèmes, les 4 plus proches, les autres écartés', () => {
     const tous = [1, 2, 3, 4, 5, 6, 7].map((d) => sys(`s${d}`, `S${d}`, d, 0));
     const v = voisinsDefinis({ q: 0, r: 0 }, [...tous].reverse());
-    assert.deepEqual(v.map((s) => s.cle), ['s1', 's2', 's3', 's4', 's5']);
+    assert.deepEqual(v.map((s) => s.cle), ['s1', 's2', 's3', 's4']);
   });
 
-  it('exactement 5 systèmes : tous rendus ; 6 à égalité de distance : coupe par nom', () => {
-    const cinq = [1, 2, 3, 4, 5].map((d) => sys(`s${d}`, `S${d}`, d, 0));
-    assert.equal(voisinsDefinis({ q: 0, r: 0 }, cinq).length, 5);
+  it('exactement 4 systèmes : tous rendus ; 6 à égalité de distance : coupe par nom', () => {
+    const quatre = [1, 2, 3, 4].map((d) => sys(`s${d}`, `S${d}`, d, 0));
+    assert.equal(voisinsDefinis({ q: 0, r: 0 }, quatre).length, 4);
     const six = ['F', 'E', 'D', 'C', 'B', 'A'].map((n, i) => sys(`k${i}`, n, 3, 0));
-    assert.deepEqual(voisinsDefinis({ q: 0, r: 0 }, six).map((s) => s.nom), ['A', 'B', 'C', 'D', 'E']);
+    assert.deepEqual(voisinsDefinis({ q: 0, r: 0 }, six).map((s) => s.nom), ['A', 'B', 'C', 'D']);
   });
 
   it('aucun système chargé : liste vide', () => {

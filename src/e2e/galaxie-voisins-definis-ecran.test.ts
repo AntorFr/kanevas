@@ -43,7 +43,7 @@ describe('E-21 panneau d’une étoile tirée : systèmes définis les plus proc
     await panneau(page).getByRole('heading', { name: 'Système non défini' }).waitFor();
     return [q, r];
   }
-  const noms = (page: Any) => panneau(page).locator('.gx-voisins li button').allInnerTexts();
+  const noms = (page: Any) => panneau(page).locator('.gx-voisins button').allInnerTexts(); // carte-allure: the neighbours are the rows of a table (name, distance) in the reference's panel, no longer list items
 
   before(async () => {
     mkdirSync(SHOTS, { recursive: true });

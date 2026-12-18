@@ -79,7 +79,8 @@ describe('E-23 le ciel d’un système', { skip: skipBrowser, timeout: 600000 },
       assert.ok(nuage.bouffees > 0, 'des bouffées');
       assert.ok(nuage.asteroides > 0, 'des astéroïdes');
       assert.ok(nuage.materiaux.length >= 2, `matériaux : ${nuage.materiaux}`);
-      await page.screenshot({ path: `${SHOTS}/${theme}-${largeur}.png`, fullPage: true });
+      // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+      await page.screenshot({ path: `${SHOTS}/${theme}-${largeur}.png`, fullPage: false });
       await page.reload();
       await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
       await prete(page);
@@ -105,7 +106,8 @@ describe('E-23 le ciel d’un système', { skip: skipBrowser, timeout: 600000 },
       assert.equal(await page.locator('.cs-heure text').count(), 12);
       const lues = await page.locator('.cs-heure').evaluateAll((els: Element[]) => els.map((e) => e.getAttribute('data-heure')).sort());
       assert.deepEqual(lues, ['0', '1', '10', '11', '2', '3', '4', '5', '6', '7', '8', '9']);
-      const etiq = await page.locator('.cs-etiquette').evaluateAll((els: Element[]) => els.map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent, x: r.x, y: r.y, w: r.width, h: r.height }; }));
+      // a cloud's name is centred on its cloud, as the reference's, whatever lies there (E-23, carte-allure): the others keep clear
+      const etiq = await page.locator('.cs-etiquette:not(.zone)').evaluateAll((els: Element[]) => els.map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent, x: r.x, y: r.y, w: r.width, h: r.height }; }));
       const heures = await page.locator('.cs-heure text').evaluateAll((els: Element[]) => els.map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent, x: r.x, y: r.y, w: r.width, h: r.height }; }));
       for (const h of heures) {
         for (const e of etiq) assert.equal(e.x < h.x + h.w && h.x < e.x + e.w && e.y < h.y + h.h && h.y < e.y + e.h, false, `${largeur} : « ${e.t} » recouvre ${h.t}`);
@@ -119,7 +121,7 @@ describe('E-23 le ciel d’un système', { skip: skipBrowser, timeout: 600000 },
     }
   });
 
-  it('le zoom de l’ajustement (1×) à 4× ne change ni le nombre ni le rayon moyen des grains, ni le rayon des étoiles', async () => {
+  it('le zoom de l’ajustement (1×) à 4× ne change ni le nombre des grains ni le rayon des étoiles du fond ; les rochers grossissent avec lui', async () => {
     const { page, ctx } = await ouvrir(A, 1280, 800);
     const lire = async () => ({ g: Number(await page.locator('canvas[data-ceinture]').getAttribute('data-ceinture-grains')), r: await page.locator('canvas[data-ceinture]').getAttribute('data-ceinture-rayon'), e: await page.locator('canvas[data-ceinture]').getAttribute('data-etoiles-rayon') });
     const base = await lire();
@@ -138,13 +140,17 @@ describe('E-23 le ciel d’un système', { skip: skipBrowser, timeout: 600000 },
     await vers(1, /Zoom arrière/);
     assert.ok((await zoom()) <= 1.05, `zoom ${await zoom()}`);
     const bas = await lire();
-    for (const l of [haut, bas]) { assert.equal(l.g, base.g); assert.equal(l.r, base.r); assert.equal(l.e, base.e); }
+    // carte-allure (AD-ciel-2 amended): the reference's rocks are drawn at their size times the zoom's magnifier, so they grow with it
+    for (const l of [haut, bas]) { assert.equal(l.g, base.g); assert.equal(l.e, base.e); }
+    assert.equal(bas.r, base.r);
+    assert.ok(Number(haut.r) > Number(base.r), `rochers ${base.r} → ${haut.r} px au zoom 4`);
     await ctx.close();
   });
 
-  it('une ceinture à rochers 0 donne 800 grains, un nuage sans rochers aucun astéroïde', async () => {
+  // carte-allure (AD-ciel-2 amended): as the reference, a belt's count is multiplied by its `rochers`, so 0 draws none
+  it('une ceinture à rochers 0 n’a aucun rocher, un nuage sans rochers aucun astéroïde', async () => {
     const { page, ctx } = await ouvrir(C, 1280, 800);
-    assert.equal((await crochet(page, 'data-ceinture')).grains, 800);
+    assert.equal((await crochet(page, 'data-ceinture')).grains, 0);
     const nuage = await crochet(page, 'data-nuage');
     assert.equal(nuage.asteroides, 0);
     assert.ok(nuage.bouffees > 0);

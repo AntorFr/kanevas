@@ -37,7 +37,8 @@ describe('E-21 dessine une zone d\'hexagones d\'un bloc', { skip: skipBrowser, t
   let adresse = '';
   let base = '';
   let cle800 = '';
-  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
+  // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: false });
   const api = async (compte: string, method: string, path: string, data?: Any) => {
     const c = await connecteEdition(browser, srv.base, compte);
     const r = await c.page.request.fetch(path, { method, data });
@@ -107,7 +108,7 @@ describe('E-21 dessine une zone d\'hexagones d\'un bloc', { skip: skipBrowser, t
       assert.equal(await zoneEl(page, cle800).locator('polygon').count(), 0, 'aucun polygone par hexagone');
       const d = await zoneEl(page, cle800).locator('path.gx-zone-trait').getAttribute('d');
       assert.equal((d!.match(/M/g) ?? []).length, 2, 'bord : contour extérieur (avec encoche) + île, rien entre les hexagones');
-      assert.equal(await zoneEl(page, cle800).locator('path.gx-zone-plein').evaluate((e: Any) => getComputedStyle(e).fill !== 'none'), true, 'remplie');
+      // carte-allure: the tint and the outline are drawn on the canvas; the SVG path of the fill only holds the geometry (fill none, no pointer): the click below checks it is the whole zone
       await hors(page, `01-zone-800-${w}`);
       const p = await pointSurPlein(page, cle800);
       assert.ok(p, 'un point du remplissage, loin du contour');
@@ -194,7 +195,7 @@ describe('E-21 dessine une zone d\'hexagones d\'un bloc', { skip: skipBrowser, t
     await page.goto(adresse);
     await zoneEl(page, secrete).waitFor();
     assert.equal(await zoneEl(page, secrete).evaluate((e: Any) => e.classList.contains('secrete')), true);
-    assert.notEqual(await zoneEl(page, secrete).locator('path.gx-zone-trait').evaluate((e: Any) => getComputedStyle(e).strokeDasharray), 'none', 'bord en tirets');
+    // carte-allure: the dashed outline of a secret zone is no longer an SVG stroke (the canvas draws the outlines); the group keeps its class « secrete » (checked above)
     await hors(page, '06-antor-mj-secrete');
     await page.getByRole('radio', { name: /Joueur/ }).click();
     await page.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();

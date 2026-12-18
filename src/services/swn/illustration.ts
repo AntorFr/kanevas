@@ -35,8 +35,20 @@ try {
   coeur = undefined;
 }
 
-/** Draws `aspectJson` at `cote` pixels and returns the WebP bytes; rejects on any failure. */
-export type Rendeur = (aspectJson: string, cote: number, versionRendu: number, eclairage?: Eclairage) => Promise<Uint8Array>;
+/** The size of a photograph (`dessiner_scene`): a planet or a moon is taken on its sky, `largeur × hauteur`. */
+export interface Scene { largeur: number; hauteur: number }
+
+/** Draws `aspectJson` at `cote` pixels — or, with `scene`, its photograph at that size — and returns the WebP bytes; rejects on any failure. */
+export type Rendeur = (aspectJson: string, cote: number, versionRendu: number, eclairage?: Eclairage, scene?: Scene) => Promise<Uint8Array>;
+
+/** The kinds a photograph is taken of (the core's planets; a moon takes the same kinds). */
+const PLANETES = new Set(['tellurique', 'verrouillee', 'glace', 'rocheux', 'lave', 'gazeuse']);
+
+/** The photograph of a body of `cote` asked: 4 wide for 3 high, as the panel's frame, its width at most the core's 2048. */
+export function tailleScene(cote: number): Scene {
+  const largeur = Math.min(2048, Math.round((cote * 4) / 3));
+  return { largeur, hauteur: Math.round((largeur * 3) / 4) };
+}
 
 export interface DepsIllustration {
   /** Replaces the worker (tests). It still runs under the queue. */
@@ -56,14 +68,14 @@ export interface IllustrationVue {
 }
 
 /** The worker: a thread of its own per render, so a crash or a hang costs only that render. */
-const rendreParWorker: Rendeur = (aspectJson, cote, versionRendu, eclairage = {}) => new Promise((resolve, reject) => {
+const rendreParWorker: Rendeur = (aspectJson, cote, versionRendu, eclairage = {}, scene) => new Promise((resolve, reject) => {
   const ici = fileURLToPath(import.meta.url);
   const fichier = pathToFileURL(join(dirname(ici), `illustration-worker${ici.endsWith('.ts') ? '.ts' : '.js'}`)).href;
   // `eval` so that one call serves the compiled server and the sources: from `.ts` (tests, `npm run dev`) the thread registers tsx first.
   const charge = ici.endsWith('.ts')
     ? `import('tsx/esm/api').then((m) => { m.register(); return import(${JSON.stringify(fichier)}); })`
     : `import(${JSON.stringify(fichier)})`;
-  const worker = new Worker(charge, { eval: true, workerData: { aspectJson, cote, versionRendu, angle: eclairage.angle, lumiere: eclairage.lumiere } });
+  const worker = new Worker(charge, { eval: true, workerData: { aspectJson, cote, versionRendu, angle: eclairage.angle, lumiere: eclairage.lumiere, scene } });
   let fini = false;
   const finir = (fn: () => void) => {
     if (fini) return;
@@ -115,7 +127,10 @@ export function etagCorrespond(siAucune: string | undefined, etag: string): bool
 }
 
 /**
- * The picture of the body `cle` of the system at `(q, r)`, `cote` pixels wide. The guards are those of `lireInterieur`
+ * The picture of the body `cle` of the system at `(q, r)`, `cote` pixels wide. A star, a comet, a planet or a moon of a planet's
+ * kind is its photograph, as the reference takes it (carte-allure): its starry sky, a comet's star glowing beyond the top, and
+ * a moon's planet large in the corner behind it, `tailleScene(cote)` (4 wide for 3 high, `cote` high, its width at most the
+ * core's 2048); any other body (a formation's kind on a planet) is its own picture on transparency, `cote` square. The guards are those of `lireInterieur`
  * (unknown hexagon, hidden system, unknown `cle`: the same `introuvable`); a `cote` that is not an integer in [64, 2048] is
  * `invalide` (`champ: 'cote'`). A render that fails is `indisponible`, with no cause and no half file.
  */
@@ -141,21 +156,30 @@ export async function illustrationAstre(
   }
   const version = deps.versionRendu ?? coeur?.version_rendu();
   if (version === undefined) throw indisponible();
-  const aspect = { type: astre.type, taille: astre.taille, aspect: astre.aspect };
-  const hash = createHash('sha256').update(`${version}\n${canonique(aspect)}\n${cote}\n${eclairage.angle ?? '-'}\n${eclairage.lumiere ?? '-'}`).digest('hex');
+  // A star's type is one of the core's stars and a comet's its comet (`types_astre`): both are photographed too.
+  const photo = astre.genre === 'etoile' || astre.genre === 'comete' || PLANETES.has(astre.type);
+  const parent = astre.genre === 'lune' && astre.parent_cle !== null ? interieur.astres.find((a) => a.cle === astre.parent_cle) : undefined;
+  const mere = PLANETES.has(astre.type) && parent && PLANETES.has(parent.type) ? { type: parent.type, aspect: parent.aspect } : undefined;
+  const aspect = { type: astre.type, taille: astre.taille, aspect: astre.aspect, ...(mere ? { mere } : {}) };
+  const scene = photo ? tailleScene(cote) : undefined;
+  const hash = createHash('sha256')
+    .update(`${version}\n${canonique(aspect)}\n${cote}\n${eclairage.angle ?? '-'}\n${eclairage.lumiere ?? '-'}${scene ? `\nscene ${scene.largeur}x${scene.hauteur}` : ''}`)
+    .digest('hex');
   const etag = `"${hash}"`;
   if (etagCorrespond(options.siEtag, etag)) return { etag, type: 'image/webp', octets: null };
 
   const racine = deps.racine ?? cacheAstresDir;
   const nom = `${hash}.webp`;
   try {
-    return { etag, type: 'image/webp', octets: await octetsDe(racine, nom, JSON.stringify(aspect), cote, version, eclairage, deps.rendre ?? rendreParWorker) };
+    return { etag, type: 'image/webp', octets: await octetsDe(racine, nom, JSON.stringify(aspect), cote, version, eclairage, deps.rendre ?? rendreParWorker, scene) };
   } catch {
     throw indisponible();
   }
 }
 
-async function octetsDe(racine: string, nom: string, aspectJson: string, cote: number, version: number, eclairage: Eclairage, rendre: Rendeur): Promise<Buffer> {
+async function octetsDe(
+  racine: string, nom: string, aspectJson: string, cote: number, version: number, eclairage: Eclairage, rendre: Rendeur, scene?: Scene,
+): Promise<Buffer> {
   try {
     return await readFile(join(racine, nom));
   } catch {
@@ -165,7 +189,7 @@ async function octetsDe(racine: string, nom: string, aspectJson: string, cote: n
   const deja = enVol.get(cle);
   if (deja) return deja;
   const travail = sousFile(async () => {
-    const octets = Buffer.from(await rendre(aspectJson, cote, version, eclairage));
+    const octets = Buffer.from(await (scene ? rendre(aspectJson, cote, version, eclairage, scene) : rendre(aspectJson, cote, version, eclairage)));
     await ecrireDerive(racine, nom, octets);
     return octets;
   }).finally(() => enVol.delete(cle));

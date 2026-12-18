@@ -188,3 +188,34 @@ describe('placerEtiquettes — obstacles et halo (recette B-89)', () => {
     }
   });
 });
+
+describe('placerEtiquettes — noms de la carte de référence (carte-allure)', () => {
+  const vue = { largeur: 400, hauteur: 300 };
+  it('« toujours » : sans place libre, le nom entier est posé sous l’astre quand même', () => {
+    // A planet boxed in by four neighbours whose labels take every side.
+    const p: CorpsEtiquette = { cle: 'p', genre: 'planete', nom: 'Planète au nom long', x: 200, y: 150, rayon: 6, toujours: true };
+    const bloc: Obstacle = { type: 'rect', x: 0, y: 0, largeur: 400, hauteur: 300 };
+    const [e] = placerEtiquettes([p], vue, mesurer, [bloc]);
+    assert.ok(e!.visible);
+    assert.equal(e!.texte, 'Planète au nom long', 'jamais raccourci');
+    assert.equal(e!.y, 150 + 6 + 4, 'sous l’astre');
+    assert.equal(e!.x, 200 - e!.largeur / 2);
+  });
+  it('sans « toujours », le même nom n’est pas posé', () => {
+    const p: CorpsEtiquette = { cle: 'p', genre: 'comete', nom: 'Comète', x: 200, y: 150, rayon: 6 };
+    const [e] = placerEtiquettes([p], vue, mesurer, [{ type: 'rect', x: 0, y: 0, largeur: 400, hauteur: 300 }]);
+    assert.equal(e!.visible, false);
+  });
+  it('« toujours » n’est jamais raccourci même quand une forme courte tiendrait', () => {
+    const p: CorpsEtiquette = { cle: 'p', genre: 'planete', nom: 'Un nom vraiment très long pour la vue', x: 20, y: 150, rayon: 4, toujours: true };
+    const [e] = placerEtiquettes([p], { largeur: 120, hauteur: 300 }, mesurer);
+    assert.equal(e!.texte, 'Un nom vraiment très long pour la vue');
+  });
+  it('« centre » : centré sur son point, toujours, et les autres noms ne l’évitent pas', () => {
+    const z: CorpsEtiquette = { cle: 'zone:n', genre: 'zone', nom: 'Nuage', x: 100, y: 100, rayon: 0, centre: true };
+    const p: CorpsEtiquette = { cle: 'p', genre: 'planete', nom: 'Astre', x: 100, y: 86, rayon: 4 };
+    const [ez, ep] = placerEtiquettes([z, p], vue, mesurer, [{ type: 'rect', x: 0, y: 0, largeur: 400, hauteur: 80 }]);
+    assert.deepEqual([ez!.x, ez!.y, ez!.texte, ez!.visible], [100 - 15, 100 - 6, 'Nuage', true]);
+    assert.ok(ep!.visible && ep!.y === 86 + 4 + 4, 'le nom de la planète se pose sous elle, sur le nom du nuage');
+  });
+});

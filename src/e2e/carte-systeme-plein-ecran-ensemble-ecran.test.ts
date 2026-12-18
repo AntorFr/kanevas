@@ -74,7 +74,7 @@ describe('E-23 plein écran : mêmes commandes pour tous, un seul astre', { skip
     assert.deepEqual(lues, [page, plein, page, plein, page, plein]);
   });
 
-  it('un système à un seul astre : le zoom minimal et le maximal coïncident, « + » et « − » inactifs, « Plein écran » marche', async () => {
+  it('un système à un seul astre : on zoome sur l’étoile comme sur la référence, « + » actif, « Plein écran » marche', async () => {
     const c = await connecte(browser, srv.base, 'Léa');
     const page = c.page;
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -88,7 +88,8 @@ describe('E-23 plein écran : mêmes commandes pour tous, un seul astre', { skip
     await bouton(page, 'Quitter le plein écran').waitFor();
     await page.keyboard.press('Escape');
     await bouton(page, 'Plein écran').waitFor();
-    assert.deepEqual(etats, [true, true]);
+    // carte-allure (AD-pleinecran-1 amended): the camera of the reference, 0.12 to 6, whatever the system holds
+    assert.equal(etats[0], false, '« + » actif');
     await c.ctx.close();
   });
 });
