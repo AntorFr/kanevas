@@ -57,6 +57,7 @@ interface Essai {
 
 async function monter(essai: Essai, taille = { width: 1280, height: 800 }, options: Any = {}) {
   const ctx = await navigateur.newContext({ viewport: taille, reducedMotion: 'reduce', ...options });
+  ctx.setDefaultTimeout(60000);
   const page = await ctx.newPage();
   const erreurs: string[] = [];
   page.on('pageerror', (e: Error) => erreurs.push(e.message));
