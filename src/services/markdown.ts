@@ -116,11 +116,49 @@ function creerMoteur(avecBlocMJ: boolean, avecLiens: boolean): InstanceType<type
     });
   }
   if (avecLiens) {
+    md.core.ruler.after('inline', 'sons', (state) => {
+      const env = state.env as EnvRendu;
+      if (env.lectureSeule || !env.sons || env.formeLiens === 'markdown') return;
+      for (const bloc of state.tokens) {
+        if (bloc.type !== 'inline' || !bloc.children) continue;
+        const sortie: Token[] = [];
+        let dansLien = 0;
+        for (const t of bloc.children as unknown as Token[]) {
+          if (t.type === 'link_open') dansLien++;
+          else if (t.type === 'link_close') dansLien--;
+          if (t.type !== 'text' || dansLien > 0 || !t.content.includes('son:cle:')) {
+            sortie.push(t);
+            continue;
+          }
+          let depuis = 0;
+          for (const m of t.content.matchAll(SON_CLE)) {
+            if (m.index! > depuis) {
+              const avant = new state.Token('text', '', 0);
+              avant.content = t.content.slice(depuis, m.index);
+              sortie.push(avant as unknown as Token);
+            }
+            const brut = new state.Token('html_inline', '', 0);
+            brut.content = renduSon(env.sons(m[1]!), md);
+            sortie.push(brut as unknown as Token);
+            depuis = m.index! + m[0].length;
+          }
+          if (depuis < t.content.length) {
+            const reste = new state.Token('text', '', 0);
+            reste.content = t.content.slice(depuis);
+            sortie.push(reste as unknown as Token);
+          }
+        }
+        bloc.children = sortie as unknown as typeof bloc.children;
+      }
+    });
     md.inline.ruler.before('link', 'lien_fiche', regleLien);
     md.renderer.rules.lien_fiche = (tokens, idx, _options, env) => rendreLien(tokens[idx]!, (env ?? {}) as EnvRendu);
   }
   return md;
 }
+
+/** A `son:cle:K` in a text run (AD-sons-7): read from the text tokens of the engine, never from the source. */
+const SON_CLE = /(?<![A-Za-z0-9_:-])son:cle:([a-z0-9_-]{1,200}(?::[a-z0-9_-]{1,200})?)/g;
 
 const mdSection = creerMoteur(true, true);
 const mdScenario = creerMoteur(false, true);
@@ -143,6 +181,20 @@ export interface OptionsRendu {
   fichiersEnAttente?: ResolveurFichiersEnAttente;
   /** Image settings (AD-taille-2): default true for `nature: 'section'` only; a section's public text sets it too. */
   reglagesImage?: boolean;
+  /** How a `son:cle:K` of the text reads for the reader (AD-sons-7). Without it the text stays as written. */
+  sons?: ResolveurSons;
+}
+
+/** What a `son:cle:K` reads as for one reader: a play button, or what a hidden file link shows (AD-100). */
+export type RenduSon = { genre: 'son'; cle: string; nom: string } | { genre: 'cache' };
+
+/** Resolves a sound key found in the text; built by the service for the reader, one query for the whole text. */
+export type ResolveurSons = (cle: string) => RenduSon;
+
+function renduSon(r: RenduSon, md: InstanceType<typeof MarkdownIt>): string {
+  if (r.genre === 'cache') return `<span class="fichier-reserve">${FICHIER_RESERVE}</span>`;
+  const nom = md.utils.escapeHtml(r.nom);
+  return `<button type="button" class="son-lecture" data-son="${md.utils.escapeHtml(r.cle)}" data-nom="${nom}" aria-pressed="false">${nom}</button>`;
 }
 
 /** What a link reads as for one reader (AD-116): decided by the target, never by the `liens` table. */
@@ -177,6 +229,7 @@ interface EnvRendu {
   fichiers?: ResolveurFichiers;
   fichiersEnAttente?: ResolveurFichiersEnAttente;
   liens?: ResolveurLiens;
+  sons?: ResolveurSons;
   formeLiens?: 'html' | 'markdown';
   /** Only the text of a section or a report carries image settings (AD-taille-2). */
   reglagesImage?: boolean;
@@ -186,7 +239,7 @@ interface EnvRendu {
 
 export function rendreMarkdown(source: string, options: OptionsRendu = {}): string {
   const md = options.nature === 'section' ? mdSection : options.nature === 'scenario' ? mdScenario : mdTexte;
-  const env: EnvRendu = { liens: options.liens, formeLiens: options.formeLiens, fichiers: options.fichiers, fichiersEnAttente: options.fichiersEnAttente, reglagesImage: options.reglagesImage ?? options.nature === 'section' };
+  const env: EnvRendu = { liens: options.liens, sons: options.sons, formeLiens: options.formeLiens, fichiers: options.fichiers, fichiersEnAttente: options.fichiersEnAttente, reglagesImage: options.reglagesImage ?? options.nature === 'section' };
   return md.render(source, env as Record<string, unknown>);
 }
 
@@ -388,6 +441,37 @@ export function contenuPublic(source: string): string {
   return lignes.filter((_, i) => !retirees.has(i)).join('\n');
 }
 
+/**
+ * The plain text of a source, at most `max` characters (AD-apercus-1): the text of the inline blocks in order, one space
+ * between them, with no mark, no link target and no HTML — read from the engine's tokens, never by pattern. It removes
+ * nothing of its own: the caller gives `contenu_public`, already without its `:::mj` blocks. Code blocks and images
+ * give nothing; a `[[…]]` link gives its text, or nothing when it has none. A text longer than `max` is cut on a word
+ * boundary and ends with « … », counted in `max`.
+ */
+export function texteBrut(source: string, max: number): string {
+  const morceaux: string[] = [];
+  const lire = (enfants: NonNullable<ReturnType<typeof mdSection.parse>[number]["children"]>): string => {
+    let texte = '';
+    for (const t of enfants) {
+      if (t.type === 'text' || t.type === 'code_inline') texte += t.content;
+      else if (t.type === 'softbreak' || t.type === 'hardbreak') texte += ' ';
+      else if (t.type === 'lien_fiche') texte += (t.meta as { texte: string | null }).texte ?? '';
+    }
+    return texte;
+  };
+  for (const t of mdSection.parse(source, { lectureSeule: true } satisfies EnvRendu)) {
+    if (t.type !== 'inline' || !t.children) continue;
+    const texte = lire(t.children).replace(/\s+/g, ' ').trim();
+    if (texte !== '') morceaux.push(texte);
+  }
+  const tout = morceaux.join(' ');
+  if (tout.length <= max) return tout;
+  const coupe = tout.slice(0, Math.max(0, max - 1));
+  // On a word boundary: the next character must be a space, else drop the cut word.
+  const fin = tout[coupe.length] === ' ' ? coupe.length : coupe.lastIndexOf(' ');
+  return `${(fin > 0 ? coupe.slice(0, fin) : coupe).trimEnd()}…`;
+}
+
 /** The (0-based) lines covered by the outermost GM blocks of a parsed source, see `contenuPublic`. */
 function lignesBlocMJ(lignes: string[], tokens: ReturnType<typeof mdSection.parse>): Set<number> {
   const retirees = new Set<number>();
@@ -531,6 +615,21 @@ export function reecrireClesFichier(source: string, resoudre: (cle: string) => n
  * engine, never by pattern over the text: a form inside a code block or a code span is not a link.
  * `dansBlocMJ` follows the lines `contenuPublic` removes. Offsets are those of `source`.
  */
+/** The sound keys written as `son:cle:K` in the text runs of a source (outside links and code), in order, once each. */
+export function extraireSons(source: string): string[] {
+  const trouvees = new Set<string>();
+  for (const bloc of mdSection.parse(source, {})) {
+    if (bloc.type !== 'inline') continue;
+    let dansLien = 0;
+    for (const t of bloc.children ?? []) {
+      if (t.type === 'link_open') dansLien++;
+      else if (t.type === 'link_close') dansLien--;
+      else if (t.type === 'text' && dansLien === 0) for (const m of t.content.matchAll(SON_CLE)) trouvees.add(m[1]!);
+    }
+  }
+  return [...trouvees];
+}
+
 export function extraireLiens(source: string): LienExtrait[] {
   const lignes = source.split(/\r\n|\r|\n/);
   const debuts: number[] = [];

@@ -90,4 +90,4 @@ function ComptesRendus() {
   );
 }
 
-export default { chemin: '/univers/:id/comptes-rendus', composant: ComptesRendus } satisfies Ecran;
+export default { chemin: '/univers/:id/comptes-rendus', composant: ComptesRendus, arbre: true, outil: 'base' } satisfies Ecran;

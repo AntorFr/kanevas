@@ -300,10 +300,10 @@ export function initialesDe(nom: string): string {
 }
 
 /** Round initials, decorative (the name is always written beside it). */
-export function Avatar({ nom, joueur, petit }: { nom: string; joueur?: boolean; petit?: boolean }) {
+export function Avatar({ nom, joueur, petit, taille }: { nom: string; joueur?: boolean; petit?: boolean; /** E-45: `moyen` 40 px (list), `grand` 56 px (header). */ taille?: 'moyen' | 'grand' }) {
   const initiales = initialesDe(nom);
   return (
-    <span className={`avatar${joueur ? ' joueur' : ''}${petit ? ' petit' : ''}`} aria-hidden="true">
+    <span className={`avatar${joueur ? ' joueur' : ''}${petit ? ' petit' : ''}${taille ? ` ${taille}` : ''}`} aria-hidden="true">
       {initiales}
     </span>
   );

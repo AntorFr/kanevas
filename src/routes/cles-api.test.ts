@@ -167,6 +167,28 @@ test('302 : adresse numérique → adresse lisible ; clé hors type → /fiche/<
   await w.app.close();
 });
 
+test('404 : une adresse numérique illisible répond l’application, la même pour fiche réelle, illisible et inconnue (P-48, AD-146)', async () => {
+  const w = await monter();
+  const f = await w.creer('lieu', 'Les Docks');
+  await w.sec(f.id, 'texte', true);
+  const secret = await w.creer('lieu', 'Crypte');
+  await w.sec(secret.id, 'mj', false);
+  const get = (h: { cookie: string }, url: string) => w.app.inject({ url, headers: h });
+  const reponses = [
+    await get(w.etranger, `/univers/${w.u.id}/fiche/${f.id}`),
+    await get(w.etranger, `/univers/${w.u.id}/fiche/999999`),
+    await get(w.lea, `/univers/${w.u.id}/fiche/${secret.id}`),
+    await get(w.lea, `/univers/${w.u.id}/fiche/999999`),
+  ];
+  for (const r of reponses) {
+    assert.equal(r.statusCode, 404);
+    assert.ok(r.body.includes('SHELL'));
+    assert.equal(r.headers.location, undefined);
+    assert.equal(r.body, reponses[0]!.body);
+  }
+  await w.app.close();
+});
+
 test('univers : le MJ change l’identifiant, l’ancien mène encore à l’univers ; 409, 400 ; joueuse refusée', async () => {
   const w = await monter();
   const autre = (await w.req(w.antor, 'POST', '/api/univers', { nom: 'Autre monde' })).json();

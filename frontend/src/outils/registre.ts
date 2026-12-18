@@ -1,4 +1,5 @@
-import { BookOpen, Images, Map as Carte, Rocket, WandSparkles, type LucideIcon } from 'lucide-react';
+import { BookOpen, Images, Map as Carte, Rocket, UsersRound, WandSparkles, type LucideIcon } from 'lucide-react';
+import { astreDeLAdresse } from './swn/galaxie/adresse-astre';
 import type { ComponentType } from 'react';
 
 import { ErreurApi, lire } from '../api';
@@ -12,8 +13,10 @@ import type { PropsOutil, PropsSection } from './types';
  */
 export interface OutilClient {
   icone: LucideIcon;
-  /** The tool is reached from its own list (E-10 « Cartes »), never from the « Outils » section of the bar. */
-  horsBarre?: boolean;
+  /** The frame of the tool's screens (AD-menu-2; default `documents`). */
+  nature?: 'documents';
+  /** The tool is reached from the menu line of that name (`cartes`), never from a line of its own. */
+  ligne?: string;
   /**
    * Asked together with the description, before `charger`: a refusal (404, 403) stops the page and the
    * tool's code is never requested. Only for tools whose address carries a target.
@@ -27,14 +30,22 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
   'essai/b': { icone: BookOpen, charger: () => import('./essai/b') },
   'swn/galaxie': {
     icone: Carte,
-    horsBarre: true,
-    // The address of a system's inside (`…/:cible/interieur/:q/:r`, E-23) is read through its own route: the read is the check.
+    ligne: 'cartes',
+    // The address of a system's inside (`…/:cible/interieur/:q/:r`, with `/astre/:astre` after it for a body, E-23) is read through its own route: the read is the check.
     verifier: (universId, cible, suffixe) => {
       const base = `/api/univers/${universId}/outils/swn/galaxie/galaxies/${encodeURIComponent(cible ?? '')}`;
       // The settings screen (E-24) is read through its own route: a player, a non-member, an unknown galaxy get « Page introuvable. ».
       if (/\/reglages\/?$/.test(window.location.pathname)) return lire(`${base}/reglages${suffixe}`);
-      const m = /\/interieur\/([^/]+)\/([^/]+)\/?$/.exec(window.location.pathname);
-      return lire(m ? `${base}/interieur/${encodeURIComponent(m[1] ?? '')}/${encodeURIComponent(m[2] ?? '')}${suffixe}` : `${base}${suffixe}`);
+      const m = /\/interieur\/([^/]+)\/([^/]+)(?:\/astre\/[^/]+)?\/?$/.exec(window.location.pathname);
+      if (!m) return lire(`${base}${suffixe}`);
+      const lu = lire<{ astres: { cle: string }[] }>(`${base}/interieur/${encodeURIComponent(m[1] ?? '')}/${encodeURIComponent(m[2] ?? '')}${suffixe}`);
+      // A body the system does not carry is the answer of an unknown system (B-119): refused here, before the screen's frame is built.
+      const astre = astreDeLAdresse(window.location.pathname);
+      if (!/\/astre\/[^/]+\/?$/.test(window.location.pathname)) return lu;
+      return lu.then((i) => {
+        if (astre === null || !i.astres.some((a) => a.cle === astre)) throw new ErreurApi(404, 'Introuvable.');
+        return i;
+      });
     },
     charger: () => import('./swn/galaxie'),
   },
@@ -54,7 +65,7 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
   // hidden map all end on « Page introuvable. » (the 403 of Player mode included).
   'battlemap/cartes': {
     icone: Carte,
-    horsBarre: true,
+    ligne: 'cartes',
     verifier: async (universId, cible, suffixe) => {
       try {
         const carte = await lire<{ peutEcrire: boolean }>(`/api/univers/${universId}/outils/battlemap/cartes/${encodeURIComponent(cible ?? '')}${suffixe}`);
@@ -66,6 +77,8 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
     },
     charger: () => import('./battlemap/cartes'),
   },
+  // E-45 in reading: the list and a character (`…/personnages/:id`) read themselves, so « Page introuvable. » and the errors are the screen's own.
+  'swn/personnages': { icone: UsersRound, charger: () => import('./swn/personnages') },
   'essai/g': { icone: WandSparkles, charger: () => import('./essai/g') },
 };
 

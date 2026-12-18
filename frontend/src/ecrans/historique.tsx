@@ -433,4 +433,4 @@ function Historique() {
   );
 }
 
-export default { chemin: '/univers/:id/historique', composant: Historique } satisfies Ecran;
+export default { chemin: '/univers/:id/historique', composant: Historique, outil: 'historique' } satisfies Ecran;

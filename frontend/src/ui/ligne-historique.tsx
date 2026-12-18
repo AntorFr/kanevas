@@ -36,8 +36,8 @@ export function LigneHistorique({
   /** « via Foundry », « assistant », « import · lot 3 ». */
   via?: string;
   origine: { mot: string; icone: LucideIcon };
-  /** Without `vers`: the sheet is deleted, its title shown as plain text with its pastille. */
-  fiche: { vers?: string; titre: string };
+  /** Absent for a character's line (E-45): no sheet link, the label is plain text, no « Restaurer ». Without `vers`: the sheet is deleted, its title shown as plain text with its pastille. */
+  fiche?: { vers?: string; titre: string };
   libelle: string;
   /** Address of the detail; without it the label is plain text (a line with no detail screen, E-40). */
   vers?: string;
@@ -63,7 +63,7 @@ export function LigneHistorique({
           </Pastille>
         </div>
         <div className="ligne-historique-quoi">
-          {fiche.vers ? (
+          {fiche === undefined ? null : fiche.vers ? (
             <Link className="ligne-historique-fiche" to={fiche.vers} title={tronque ? fiche.titre : undefined}>
               {fiche.titre}
             </Link>
@@ -75,7 +75,7 @@ export function LigneHistorique({
               <Pastille sens="neutre">supprimée</Pastille>
             </span>
           )}
-          <span aria-hidden="true">—</span>
+          {fiche !== undefined && <span aria-hidden="true">—</span>}
           {vers === undefined ? (
             <span className="ligne-historique-detail">{libelle}</span>
           ) : (

@@ -298,6 +298,11 @@ thing at a time, and keeps the trace of who changed what (decisions of Monsieur,
   content, whatever its level. *(P-25)*
 - **B-jeton-1** *(kanevas-jeton-unique)* — A token's permissions **add up**: when creating it, its owner chooses « Contenu » and/or any offerable tools (at least one), so that **one key** can import the galaxy and write sheets, or several keys split the work — his choice. The accesses (universes, level) are shared by all its permissions and the account's role decides at each use, as before; permissions can be changed afterwards in « Modifier les accès » (B-jeton-2) without changing the value; tokens created before keep their value, scope and behaviour. *(P-jeton-unique-1, E-23, E-5)*
 - **B-jeton-2** *(kanevas-jeton-permissions)* — The owner of an active token (or the instance admin, as for the accesses) can change its permissions — « Contenu » and the offerable tools — after its creation, in « Modifier les accès », with the same rule as at creation (at least one permission; a tool only if offerable). The value, name and expiry never change: a script keeps its key when its need grows (the galaxy tool added to a content token) or shrinks (« Contenu » removed: 401 `jeton_invalide` on the content routes and `/mcp` from the next request). *(P-25, E-23, E-5)*
+- **B-jeton-admin-1** *(kanevas-jeton-administrateur-main, decision of Monsieur, 2026-12-13)* — The **instance admin** can create, on E-23,
+  a « Tous mes univers » token of level **« Administrateur »**: it writes as « Lecture + écriture » wherever his account reads, and it
+  alone opens the instance administration routes of the API (`/api/v1/instance/…`, AD-jeton-admin-1), so that a script or an agent can
+  administer the instance without a browser. No other account is offered the level; once the account stops being the admin, the token
+  says « inactif » and falls back to « Lecture + écriture ». *(P-25, E-23, E-5)*
 - **B-95** — The **instance admin** sees every token of the instance on E-5 (name, owner, accesses,
   last use), **revokes** any of them and **changes its accesses**; the owner sees on E-23 « Modifié par
   l'admin » or « Révoqué par l'admin ». « Tous mes univers » takes **exceptions** — a universe at another
@@ -725,6 +730,66 @@ becomes the source of the map and Éneria keeps none (decision 3). Nothing in th
 - **B-95** — The map of Éneria is **taken over once**: its defined systems, atlas bodies and aspects enter Kanevas by the import API, from a
   script of the private Éneria repository (AD-131); Éneria keeps no map afterwards. *Done when:* the exit criterion of the epic holds on the taken-over galaxy.
 
+### Spatial map rendering (`kanevas-carte-rendu`, Monsieur's request of 2026-11-22)
+
+After the atlas of Éneria entered Kanevas 0.44, the drawing of the map is « very far » from the reference map of Éneria
+(« Clyra does not look like our Clyra »). The bar is Monsieur's: **the same allure, and more beautiful**, judged side by side
+(the reference document's own bar, kept outside this repository). First **parity** with the reference map, then « more beautiful ». The data are right
+(same bodies, orbits, hours, same drawn stars for the seed): what is wrong is the **drawing**, the **use** and a few **formats**.
+Nothing of Éneria enters this repository (AD-131): captures, atlas and comparison tables stay in its private repository; fixtures stay neutral.
+
+- **B-113** — *Scale.* A body of a system map is drawn at a size proportional to the orbit spacing (the reference scale: a body is about half
+  an orbit at most, a star far less than today), with a minimum that stays readable and **no growth with the zoom**; a star's corona
+  does not swallow its neighbours. *(P-27)*
+- **B-114** — *Each body its own look.* A body is drawn from **its own settings**: the core accepts the vocabulary of the GM's catalogue of
+  settings through a **correspondence table** (same name and another meaning are converted, never copied: sea, clouds, caps, relief),
+  named palettes, a seed per body (no two clones), rings only when set, the lit side turned toward the star and the picture tinted by its light.
+  A setting the core cannot render is reported by the import, never silently dropped. *(P-27, P-30)*
+- **B-115** — *Dressing of a system.* The map shows the name of every body and of every jump point (a name is never hidden by a corona),
+  each jump point with an arrow toward the neighbour, its distance and the colour of its route by type, the transition zone as a legended
+  halo, hour marks, belts as grains of rock along the ring, clouds as soft gas of their own colour with rocks drawn as asteroids,
+  a starfield background. Companions: the planets of a companion star turn around **it**. The orbit of **each** body is traced at its own
+  distance (a ring per body, not regular rings; a moon's distance follows its rank around the planet; amends AD-carte-3's regular rings); a
+  station or any body round a planet sits at its **hour** around it (B-122), as a small mark, never a fixed angle. Sites in orbit are not
+  a drawing of their own (the atlas sends them as bodies). *(P-27)*
+- **B-116** — *Comets.* A comet is drawn with its tail turned away from the star (longer near it) and its **trajectory** (a very long ellipse from its
+  perihelion, the star at a focus, in the sense of its settings), the chosen one highlighted. *(P-27)*
+- **B-124** — *The night side.* A body that sets them shows its **cities** (lights on the night side) and its **glow** (the bioluminescence of
+  a living world: Clyra II, Méridia-7, Ithara-8, Zeltrux III in the reference) with a strength setting (`force_lueur`); both are drawn by the core
+  from the body's settings, on the side turned away from the star, in the illustration and on the map. *(P-27, P-30)*
+- **B-117** — *The galaxy drawn.* A drawn star shows its class and size. A **defined system** carries a **star class** (those of the drawn
+  stars and of the reference) and a **continuous size**, and is drawn like a drawn star of that class; with no class given, it is drawn from
+  its key and its size, never one default for all (the variety of the systems is the point). An optional **free colour**, as data (the GM's
+  sheet or the atlas), takes precedence over the class: « if the lore says a star is violet, it can be drawn ». Vortexis is its class and
+  its colour, not a class of its own. The opening view shows the whole known galaxy, with names; grid limited to the known zone; readable
+  in both themes. **The background aggregates with the zoom**: dust tiles of 700 px; detail veils (three per tile, then two, then one as the
+  zoom goes out); large tinted regions in tiles of 3200 px fading in under the middle zoom (eight tints); the ambience of a zone from its
+  colour, never from a hidden system. *(P-28)*
+- **B-118** — *Zones and routes.* Each zone of the galaxy (the polygonal areas; the rings and clouds of a system are called *formations*) has a colour and a switch **« Affichée à l'ouverture de la carte »** (`affichage_defaut`, the GM's, with the
+  reference's values for the atlas: the asteroid belt and the pirates shown, Vael'Korr and the Ancients hidden); the map offers « Par défaut / Toutes / Aucune » (a screen state). A route is drawn in the colour and stroke of its type (public, private, pirate…); the labels of the types
+  keep « Privée » (a type) and « MJ seul » (a visibility) apart (the reference confuses them). Touching the **void** of a zone selects nothing (it opens no form);
+  on a system map, a click on a formation (ring, cloud) opens its panel, with its illustration (B-119). *(P-28)*
+- **B-119** — *Navigate by previews.* From the galaxy panel, the portrait of a system opens it (« Enter the system »), as does a double click; from
+  a system, a jump point shows the neighbour's portrait and enters it; « Galaxy » and « Another system » leave it; a body shows its illustration
+  and its text. A body or a system has an address that can be shared (deep link, P-29 « Share a place »). The **portrait** of a system is the reference's painted
+  thumbnail (the star's edge on the left, the bodies in a row), composed from the guarded read so that no hidden body leaks. The panel of a
+  **formation** of a system (a ring: belt; a cloud: nebula; a cloud with a lens: anomaly) shows the **illustration** of its family, drawn by the
+  browser from the formation's own settings (its veil, the lens of an anomaly: optional keys of the formation's `parametres`, B-122). The distance shown is from the system that is open (not from a fixed one). A player reads the public text
+  of what she reads (the reference withholds it: a defect, not kept). *(P-28, P-29 « Share a place »)*
+- **B-120** — *Full screen.* Both maps open in the whole window; controls and panel float over the map. The zoom is not capped at 0.5×–4×: it
+  goes from the fit of the known zone to the detail of a body. *(P-27, P-28, P-29 « Share a place »)*
+- **B-121** — *Modes.* The controls sit **inside the map** and the list shown depends on the **mode**: consult (default: search, names, routes, zones,
+  recentre), travel simulation (the reach of a jump is Kanevas's: 5 + 5 × engine), and create / edit (GM outside Player mode: place, route, zone,
+  move bodies). The mode « factions » stays with `kanevas-factions`. The display choices (names, orbits, hours, the mode) are remembered **by
+  browser**, never in a datum of the game. *(P-28, P-30)*
+- **B-122** — *The atlas format says what the atlas knows.* Moon types beyond rocky/ice/lava, the star a formation or a point turns around, an hour around
+  a planet, the veil of a system, the class, size and free colour of a defined system, a star's state « vanished » (a star gone, as Arkhan,
+  drawn as such, not as an ordinary star: a key of its `aspect`), the veil and the lens of a formation (an atlas `zones[]` entry) are fields of the format. *(P-30)*
+- **B-123** — *The atlas looks like the reference side by side.* The recipe plays at the same framing both maps (Lybrata, Clyra, Éneria, Gamma, Sol,
+  Ophyra, plus Alpha Centauri; the illustrations of Clyra II, Clyra IV, Éneria Prime, Jupiter) and Monsieur judges. The recipe adds three
+  sets at the same framing: 50 systems drawn on the trial galaxy (seed `eneria-1`, taken at a regular step, four per sheet), the default galaxy,
+  and the galaxy with its zones, in GM mode and in Player mode (the trial galaxy is made visible to players for the comparison). *(P-27, P-28, P-30)*
+
 ### Character sheet (`kanevas-personnages`, tool `swn/personnages`)
 
 *(kanevas-personnages — the request is Éneria's `.agent/kanevas-fiche-pj/cadrage-fiche-personnage.md` at commit 6c6320f1, with its prototype, its 22 choices
@@ -767,6 +832,7 @@ examples: the screen choices in `docs/ecrans.md` (E-45, E-46, and the table « T
 - **B-195** — **Who may do what** (decision of Monsieur, 2026-12-11; the table is `docs/donnees.md` « Rights of a character »): a character has **one player at most**, a member any number of characters; it is **read by its linked player and the GMs** and does not exist for anyone else (rule 3; a character « sans joueur »: the GMs alone). The linked player and the GM play it, level it up and make the level's choices, equip it (credits included), edit its identity — **name, portrait, notes, nothing else** —, change its creation choices, undo a level and delete it; **the GM alone** gives experience, links or reassigns the player, links the sheet of the base, sets « modification libre » and re-rolls a die of a choice. The portrait is an ordinary image of the media library, visible to the players (any member may see it there, without knowing whose it is).
   *Done when:* the guard table of AD-personnages-5 holds at every door (screen, assistant, MCP, import), one answer per gesture.
 - **B-196** — **The dice of a choice are not locked; cheating shows in the journal** (decision of Monsieur, 2026-12-11). A roll of the creation or of a level — the attributes' 3d6, the background's draws, the hit-point die, the starting credits, a level's hit-point dice — offers the linked player « Lancer pour moi » **once**, then no button to roll it again; its dice fields, and a maximum of hit points typed by hand, **stay editable** by him (the table's real dice), each change entering the journal (B-192). **The GM alone** has « Relancer » on these rolls, at creation and at a level. Nothing is locked on the server and nothing is « unlocked »: a button is never offered to whom has not the right, and getting round the screen is not stopped — the journal shows it.
+- **B-197** — **The sheet says whether it still holds the rules** (decision of Monsieur, 2026-12-17: the prototype's « conforme aux règles » line, kept, but in the header). Near the level, a mark: « ✓ Conforme aux règles », or « ⚠ N problèmes de règles » with the list — each line the module's own words naming the first broken level (« Le niveau 3 achète Tir-1, qui n'est plus possible. »). The module judges the stored history against the catalogue and the universe's rules **of today** (AD-personnages-16): a character made through the screen, the assistant, the MCP door or the import can be wrong only afterwards, when the catalogue or the house rule moved under it. What is left to do (a free technique, a talent, hit points to roll), « modification libre », a typed hit-point maximum and the levels before an imported base are never a problem. Read by whoever reads the character; never printed; absent in creation mode (the bar of steps says it).
   *Done when:* once a roll has a value, the linked player sees no roll button for it and the GM sees « Relancer »; a die typed by the player is saved and journaled.
 
 ### Cross-cutting
@@ -1411,6 +1477,13 @@ the lore and finds Éneria's bodies at their places with their illustrations. *F
    the token and its owner); its owner then reads « Révoqué par l'admin » on E-23, and the script gets 401
    `jeton_invalide`. Antor, a GM, sees none of these tokens and has no gesture on them.
 
+5. *(`kanevas-jeton-administrateur-main`, B-jeton-admin-1)* Monsieur, the instance admin, opens **E-23**, creates « Agent d'instance »,
+   « Tous mes univers », and picks the third level « Administrateur » (the note says what it opens); the token reads « Tous mes univers —
+   Administrateur ». His script reaches `/api/v1/instance/…` with it (a « Lecture + écriture » token gets 403 `niveau_insuffisant` there).
+   *Failure paths*: Léa, not the admin, never sees the segment; if Monsieur leaves the admin group and does not sign in as admin within a
+   session's life, the token reads « Administrateur — inactif (compte non administrateur) » on E-23 and E-5 and its script gets 403
+   `niveau_insuffisant` on the instance routes, while its universe routes keep working.
+
 ### P-26 — See who changed what, and undo a mistake (Antor, GM, the day after)
 1. On « Historique » of Éneria (**E-24**), Antor filters on the token « Agent Éneria » (B-102): twelve
    lines yesterday evening, one of them « Section Histoire de Sevrak réécrite ».
@@ -1419,6 +1492,38 @@ the lore and finds Éneria's bodies at their places with their illustrations. *F
    copies back what he needs.
 3. He changes the key `lieu:ormevane-2` to `lieu:ormevane-la-noire` on E-9 (B-99), and the universe's
    identifier `eneria-v2` back to `eneria` on E-14 (B-100); the former addresses still open the sheet.
+
+### P-27 — Read a system as a map (Antor, GM; Léa, Player — `kanevas-carte-rendu`)
+
+Antor opens Clyra from the galaxy: the map takes the whole window below the header over a starfield (B-120); he presses « Plein écran » to have the header and the sidebar covered too, zooms to a body with « + » or the wheel, and leaves with Escape, back at his scroll position (on a phone that refuses the API, the map takes the window by layout). The star is a modest disc with its halo; the
+bodies are at the scale of the orbits (B-113), each with its allure: a violet world with turquoise glow, a giant with its rings turned toward the
+sun, a belt as grains of rock, a nebula as a soft orange gas with asteroids; the sky behind is tinted by the system's veil and the twelve hours are marks on its rim. The names are there, never hidden by the corona. *Moment fort:* the
+comet of the system crosses the transition zone on a long ellipse, tail away from the star; he chooses it, its trajectory turns gold, its illustration
+and text open in the panel. A jump point shows an arrow, « 3 cases » and the colour of its route; he clicks it: the neighbour's portrait, « Enter the system ». Léa, on her
+phone, sees the same map with what she may read. *Failure path:* a setting the core does not render is named in the import report; a comet whose perihelion is missing or too large is drawn with a bounded perihelion, one on its star has its tail straight up, and none is ever hidden (no body has a secret); a hidden system is
+absent for Léa, and so are its name and its route; an invalid veil or a belt without rocks changes nothing but the tint and the grain count, with no error; a map that does not load shows « La carte ne peut pas s'afficher ici. » and « Réessayer », and a lost connection shows « Connexion perdue. » on the map and disables the writes, as in P-28.
+
+### P-28 — Cross the galaxy (Antor, GM; Léa, Player — `kanevas-carte-rendu`)
+
+The galaxy opens on the whole known zone, centred, with the names of the defined systems, differing in size and colour; the drawn stars show their class.
+In the map, Antor chooses « Zones » (all, none, default) and sees the Pirates zone in red, routes in the colour of their type; he types « Lyb » in the
+search and the map goes there. *Moment fort:* he double-clicks a system: it opens on its map; « Galaxy » brings him back to where he was. In « Voyage » mode he
+picks two systems and reads the duration by engine; Léa has « Consulter » and « Voyage », and a link he copied in `?mode=voyage` opens there. On a system map the same mode offers a jump point's card as arrival. *Failure path of the travel:* a lost connection or a server failure says so and keeps the choices; a jump beyond the reach says so, two identical systems or no path say it too, and the choices stay. Léa sees only what the GM lets her see (B-97). *Failure path:* a hidden zone does not hide the routes that cross it from the list; no system → the empty sky says so. *Plein écran* works as in P-27 of this feature (`kanevas-carte-rendu`, not the battlemap's), and « + » stops when a hexagon fills the window. She opens a system's panel and reads its star, « Étoile de classe G — jaune », with no field to change. She too has « Zones », opens the map on the zones the GM marked to open with it, reads the legend of the four route types (no « MJ seul » line), and a click in the void of a zone selects nothing. *Other failures:* a zone block that does not arrive → « Impossible de charger une partie de la carte. »; a map that does not load shows « La carte ne peut pas s'afficher ici. » and « Réessayer », with no full-screen button; a lost connection shows « Connexion perdue. » on the map and disables the writes.
+
+### P-29 — Share a place (Léa, Player; Antor, GM — `kanevas-carte-rendu`)
+
+*(This id is shared with « Play remotely » of `kanevas-battlemap`, further down: the two are cited by their title where it matters.)*
+
+1. On the system map (E-23), Antor selects Clyra II: its panel opens.
+2. In the panel he presses « Copier l'adresse » (E-23): the toast « Adresse copiée. » confirms; the address carries the body's `cle` and never the player mode.
+3. He sends it to Léa, who opens it (signed in, with a role in the universe): the system of Clyra opens with Clyra II chosen and its panel open, floating over the map (a bottom sheet on her phone); Escape closes it, the map stays where it is, and she can go to full screen and zoom on the body from there. *Moment fort:* the link lands on the body, not on the galaxy.
+
+*Failure paths:* the browser refuses the clipboard → the address is shown in the panel to copy by hand, no toast; the system is hidden from Léa, unknown, or she has no role in the universe → « Page introuvable. », byte for byte like an unknown one (no body has a secret of its own: a body is unreadable only when its system is); a `cle` that is no body of a readable system → the same « Page introuvable. »; Léa not signed in → she is sent to the sign-in page and, once signed in, lands on the home page: no return address is kept, she opens the link again.
+
+### P-30 — Prepare and correct the map (Antor, GM; his script)
+
+In « Créer / modifier » mode Antor places a system, draws a route, moves a body by hand (B-121): Escape during the drag abandons it, a written move can be undone by « Annuler le déplacement », and switching to Player mode takes the writing modes away without a reload. On a defined system he sets its **star** — class, continuous size, optional free colour — in the system's dialogue (B-117), and on each zone of the galaxy the switch « Affichée à l'ouverture de la carte » (B-118). His atlas script pushes the new
+format (B-122) and the bodies' settings; the report names the settings that stay unrendered. On his system map he then sees what the format said: the planets of a companion round it, a moon at its hour round its planet, a star gone as a dim remnant (« Étoile disparue · <class> » in the list), and under « Lieux » in a body's dialog the elements put on it; Léa, a Player, reads the same except the elements reserved to the GM. *Failure path (the dialogue):* a colour typed « violet » is refused under its field (« Couleur invalide : #rrggbb attendu. »), nothing is saved and the other values stay typed. *Moment fort:* the recipe: both maps side by side at the same framing, and Monsieur judges (B-123).
 
 ### The battle map (`kanevas-battlemap`)
 
@@ -1474,9 +1579,9 @@ the lore and finds Éneria's bodies at their places with their illustrations. *F
   player's device. *(P-28)*
 - **B-108** — **Remote play**: each player opens the map on his own device and **moves his own token**;
   every screen — GM, table display, other players — updates within a second or two, with no reload. A player moves
-  only tokens that belong to him. Where the GM has switched remote play off (E-20), the players still follow live but only the GM moves tokens. *(P-29)*
+  only tokens that belong to him. Where the GM has switched remote play off (E-20), the players still follow live but only the GM moves tokens. *(P-29 « Play remotely »)*
 - **B-109** — The state of a table (tokens, fog, view) is **kept between sessions**: the GM resumes the map where
-  he left it, and can reset it. A lost connection never loses the state and the screen says so. *(P-28, P-29)*
+  he left it, and can reset it. A lost connection never loses the state and the screen says so. *(P-28, P-29 « Play remotely »)*
 - **B-110** — The tool follows the registry: the GM enables it per universe (E-20), sets who sees it (hiding the library from a role hides its entry and panel, not the maps, which stay readable by whoever sees them), the assistant tools
   disappear when it is disabled, and « Supprimer les données de l'outil… » counts what it will erase. *(P-26, P-21)*
 
@@ -1602,6 +1707,11 @@ version — silently refetched; the GM hides the map (E-10) — « Page introuva
 - **Calendar or timeline, dice roller, offline use (PWA)**: untriaged.
   Since `kanevas-icones` (AD-135), Kanevas is installable (manifest, icons) but ships **no service worker and no offline cache**: the installed app needs the network, and offline use stays untriaged.
 - **Edit history, export, public sharing.** *(`kanevas-synchro`: a history of writes enters, 90 days of lines and 30 of previous values, B-102, B-103; a whole-universe export by token, B-92; public sharing stays out.)*
+- *(kanevas-battlemap)* **A whole map generated as one image**: the image engine makes assets only (Monsieur, 2026-11-11);
+  **door states (open / closed) and doors that block sight**; **importing Dungeonfog maps** (Monsieur has none; their assets enter the library like any dropped image); **automatic
+  fog** (line of sight, light sources, dynamic lighting): the GM reveals by hand; **initiative, dice, combat rules,
+  measuring and automatic movement ranges**; **maps larger than 200 × 200 cells**; **animated assets and sound**; **exporting
+  or printing** a composed map (the print feature, later); **cross-universe or cross-account libraries**; **voice or video**.
 
 ### P-26 — Hide a system and its elements (Antor, GM; Léa, Player)
 
@@ -1617,11 +1727,21 @@ and not the station. Antor can cancel the hiding dialogue (nothing is written), 
 - Real-time movement of bodies, orbital mechanics, or a scale-true system map: the map is by orbit and hour, as Éneria's.
 - Editing the generator's algorithm from the interface: its settings change, not its code (AD-148).
 
-- *(kanevas-battlemap)* **A whole map generated as one image**: the image engine makes assets only (Monsieur, 2026-11-11);
-  **door states (open / closed) and doors that block sight**; **importing Dungeonfog maps** (Monsieur has none; their assets enter the library like any dropped image); **automatic
-  fog** (line of sight, light sources, dynamic lighting): the GM reveals by hand; **initiative, dice, combat rules,
-  measuring and automatic movement ranges**; **maps larger than 200 × 200 cells**; **animated assets and sound**; **exporting
-  or printing** a composed map (the print feature, later); **cross-universe or cross-account libraries**; **voice or video**.
+### Out of scope of `kanevas-carte-rendu`
+
+- The **Factions** menu and overlay (control, bases, assets, turn by turn): `kanevas-factions`.
+- Editing the generator's algorithm, a 3D surface, real-time movement or a scale-true map: unchanged (see above).
+- A route-finding calculation of Éneria's « off-route » trip: Kanevas keeps its own trip calculation.
+
+### Decided by Monsieur (2026-11-23, review of the framing)
+
+- **Modes** (B-121): consult (default), travel, create / edit (GM); « factions » stays with `kanevas-factions`.
+- **Reach of a jump**: Kanevas's, 5 + 5 × engine; the reference panel (5 × engine) is corrected on its side.
+- **Zones**: a switch per zone, « Affichée à l'ouverture de la carte » (`affichage_defaut`), with the reference's values (belt and pirates shown, Vael'Korr and the Ancients hidden) (B-118).
+- **A defined system**: a star class and a continuous size, a drawn star of that class; with no class, drawn from its key and its size; an optional free colour (data) over the class; Vortexis = its class and colour (B-117). Replaces « one colour of six, three sizes ».
+- **Night side**: Kanevas draws cities and glow with `force_lueur` (B-124); the earlier « lights of the night side stay out » is lifted.
+- **Proposed-out lines**: dropped are CS-8 (sites in orbit, now sent as bodies), CG-18 (Factions), CG-19 (travellers off route), CG-28 (a fixed halo, no setting). **Kept against the proposal**: the portraits of systems (the reference's painted thumbnail, composed on the guarded read) and the illustrations of zones in the zone panel (B-119), with every illustration setting.
+- **Written rules the parity contradicts**: sky colours as tokens only (E-23), regular rings (AD-carte-3), zoom 0.5×–4×, T-4 (no colour per route type), T-10 (controls outside the map; the rule of the `mj` level is kept), AD-etoiles-6: the cadrage amends each by name, in the tranche that needs it (table of `ARCHITECTURE.md`).
 
 ## Cross-check of the `kanevas-import` scoping
 
@@ -1659,7 +1779,7 @@ Done on 2026-10-16 on the proposal (`cadrage` skill, step 6).
 
 ## Cross-check of the `kanevas-battlemap` framing
 
-- Each need has a journey: B-96, B-97, B-98, B-99, B-100 → P-26; B-101…B-104 → P-27; B-105…B-107, B-109 → P-28; B-108, B-109 → P-29; B-110 → P-21 (tool removal), P-26.
+- Each need has a journey: B-96, B-97, B-98, B-99, B-100 → P-26; B-101…B-104 → P-27; B-105…B-107, B-109 → P-28; B-108, B-109 → P-29 « Play remotely »; B-119 → P-29 « Share a place »; B-110 → P-21 (tool removal), P-26.
 - Each human gesture has a screen: library E-25; art direction E-26; batch E-27; editor E-28; GM play E-29 (and player play); table display E-30; the creation entry is E-10; tool enabling is E-20; the assistant (B-98, B-100, B-103) is E-12.
 - Each role has its column: GM everything; player reads the library, plays the tokens that are his (E-29 player mode) and reads E-30; the instance admin and a non-member see nothing.
 ## Cross-check of the `kanevas-carte-spatiale` scoping
@@ -1756,6 +1876,196 @@ system element (plain `[[…]]` links are resolved); propagating a later change 
 customisations (the copy is independent, and it outlives its original, B-120; a notice « the system's element changed since » is a later idea); deleting a system;
 several systems per universe; MCP tools or assistant tools beyond the sheet gestures of B-118 (types and tools of a system, catalogue, members).
 
+## Framing of `kanevas-sons` (2026-11-27)
+
+A **sound library**: music, long backgrounds and one-shot effects, kept once in the instance and seen through three
+libraries (a universe's, a game system's, the global one), played at the table by the GM, linked to sheet sections
+(one section per scene of a scenario) and to texts. Owner's brief of 22/11 (kept in the epic's discussion) is the source;
+this framing turns it into journeys, screens, data and decisions. Nothing of Éneria enters this repository: examples are
+neutral (AD-131).
+
+**Audience.** The GM writes and plays; the system's GMs (B-114) write the system's library; a player browses and hears
+what is opened to him; the instance admin keeps the generic tags and purges; an agent or a script (API, MCP) searches,
+deposits and places sounds. Circumstances: the GM at his computer, in Chrome, mid-session, who opens an NPC sheet,
+the map or a rule **without the music stopping**.
+
+### Needs
+
+*Libraries and the sound itself*
+
+- **B-121** — Each universe has a **sound library** written by its GMs; each game system has one, written by the GMs of the
+  system (B-114); a universe reads the sounds of its own library and of its system's. *(P-30)*
+- **B-122** — A sound is **one** sound in the instance: a **common part** (name, key, description, type, generic tags,
+  source, author, licence, address and origin reference, « seamless loop », « listened », « private » (hidden from the GMs of libraries that do not hold it, B-128), and the **file with its measures**, which he can replace: the sound keeps its name, key, tags and places in sections, the former file goes to the purge when nothing uses it any more) that **any GM who sees the sound**
+  edits, and a **part per library** (visibility to players, the library's own tags, Notes in Markdown with GM blocks) that only that
+  library's GMs write. Importing never copies. *(P-31)*
+- **B-123** — A sound's file exists **once on the disk**, however many libraries hold it; two deposits of identical bytes
+  take one place; when the first is visible to the depositor, Kanevas says so and offers to import it instead of creating a
+  duplicate. The file is erased only by the purge (B-134). *(P-30, P-35)*
+- **B-124** — A sound has a **type**, fixed (`musique`, `fond`, `bruitage`), that says how it plays by default (B-137);
+  the type is edited with the common part. *(P-30)*
+- **B-125** — **Generic tags** are a list of categories and values kept by the admin (starting with *Genre* and
+  *Émotion*); a sound takes several values of one category; they are the only tags visible in the global library. A
+  library's **own tags** are free, written by its GMs, read only there. Neither is the sheets' labels (AD-118). *(P-30, P-35)*
+- **B-126** — On deposit Kanevas **measures** the file (duration, format, bit rate, sample rate, channels, size, integrated
+  loudness, true peak, loudness range) and derives a **playback gain** per type; none of it is typed. *(P-30)*
+- **B-127** — **Search**: free text (name, description, Notes, author), type, generic tags (values of a category add up,
+  categories cumulate), own tags, « no tag in category X » (to classify), duration range, source, seamless loop,
+  listened or not, since a date; every sound is **heard in one click** before being imported, classified or placed. *(P-30, P-31, P-34)*
+- **B-128** — The **global library** gathers every sound of every universe and system; any GM (of a universe or of a
+  system) searches, hears and **imports** into a library he writes; players never see it. A sound is **never deposited
+  into it**: it enters through a universe or a system. *(P-31)*
+- **B-129** — A sound deposited **private** appears in the global library only to the GMs of libraries that already hold
+  it; any of them may make it public or private again; there is no owner. *(P-31)*
+- **B-130** — In a universe each sound is « for the players » or « GM only »; players browse and hear what it opens to them,
+  in their universe and its system; a system sound carries its visibility in every universe of the system. **A GM of a universe hears, in the library of his universe (E-31), every sound of the system, « GM only » ones included**, and may place them in his scenes; a player never. *(P-34)*
+- **B-131** — A sound held by **no** universe and no system stays in the instance, in the global library, and can be
+  imported again, until the purge. Removing a sound from a library first shows the sections that carry it. *(P-30, P-35)*
+
+*Links*
+
+- **B-132** — A section of any sheet carries an **ordered list of sounds** (a sound or a **missing sound** with its
+  description and where to find it; a label; the playing mode; a gain; a loop; an instruction). A scenario has **one
+  section per scene**. A player sees an entry only if he reads the section **and** the sound (two guards). A sound removed
+  from the universe leaves a missing sound under its name, never a hole. *(P-32, P-34)*
+- **B-133** — A text can hold a sound (`son:cle:K`), shown as a play button; a reader without the right sees what a hidden
+  file link shows. A sound lists « Used in » for the sections the reader reads, never a count of the others. *(P-32)*
+
+*Administration*
+
+- **B-134** — The admin **adds, renames and removes** generic categories and values (the screen says how many sounds a
+  removal touches); and **purges**: the sounds in no library and the files no sound uses any more, listed with their size, **each with a box**,
+  only the ticked ones erased, file included — never « all at once ». The same through the API (the list is read, then the route erases the ids it
+  names) and the MCP door, for an administrator. *(P-35, P-36)*
+- **B-135** — **One size limit for every file** of the instance (sounds, media library, map backgrounds), set by the
+  admin in « Limites ». *(P-35)*
+
+*Playing*
+
+- **B-136** — A sheet opens as a **table**: each section carrying sounds is a group of buttons, in the order of the
+  sections; a general volume, one per type, one per sound, the list of what plays, « Tout couper ». *(P-33)*
+- **B-137** — Playing rules by type: **fond** loops, several at once; **musique** one at a time, the next replaces the
+  previous in a crossfade, loops if « boucle » is on; **bruitage** once, over the rest. A click starts, a second stops,
+  with a 1.5 s fade; the entry's playing mode can override the sound's type. *(P-33)*
+- **B-138** — **The sound does not stop when the GM navigates**: the player lives above the pages, with an always-visible
+  bar of what plays. Outside the table any sound found in a library plays with its type's rule, and every entry of E-36 on a sheet carries its own play button, for a player as for the GM, with the same rules. *(P-33)*
+- **B-139** — A sound **starts at once**: the section's sounds are preloaded, a 30-minute file plays by ranges without
+  waiting for the whole file, at its real type; a background and a track from another source come out at a similar level
+  without touching a volume. *(P-33)*
+
+*Doors*
+
+- **B-140** — **Whatever the screen does on sounds, the API and the MCP door do too**, within the right of the token (its level on a universe
+  or a system, AD-155; the lesser of it and the account's right, AD-144): search (the global library included), read, hear, deposit, **replace the
+  file**, import, edit the common part (from a library or from the global one) and the library part, remove from a library, place in sections —
+  a sound the universe does not hold is imported on the way (rule 9). The categories and values are readable by any token; adding, renaming and
+  removing them, and the purge (a list, then the ids named), need a **token of level « administrateur »**, a level above `lecture` and `ecriture`
+  that gives `ecriture` on everything the account reads plus the instance routes (tags, purge), never an access to a universe the account does not read, and that only an administrator account creates, for an « all universes » token. *(P-36)*
+
+### P-30 — The GM builds and classifies a library (GM, system's GM)
+
+1. In the sound library of the universe (E-31) he deposits a file (« Ajouter un son »): the file is measured, a
+   duplicate he can see is announced with « Importer celui-là ». *Failure*: file over the limit (B-135), unreadable
+   format. A better recording of the same sound: on E-32 « Remplacer le fichier » keeps everything else and measures again, and « Écouté » goes back to off (the sound comes up again under « Non écouté »). *Failure* of the replacement: interrupted upload (« Envoi interrompu »), stale `version` (`son_modifie`).
+2. On the sound (E-32) he sets type, generic tags, description, source and licence, ticks « Écouté » after hearing it. His own tags and Notes (with GM blocks) are those of this library only: another library holding the sound never sees them. *Failure*: the key he types is taken (`cle_prise`); another GM saved the common part first (`son_modifie`: « Recharger »).
+3. He finds the sounds still to classify: in E-31 the tags menu offers « sans étiquette » per category (« sans étiquette » in Émotion), the chip « Non écouté » keeps the ones he has not heard; he ticks the values, hears the next one and goes on. The filters are in the address, so the list can be bookmarked or shared with a co-GM. A player who reads a sound (E-32) sees the Notes without GM blocks and the tags as text.
+4. The system's GM does the same in the system's library (the entry « Sons » of the system's sidebar: E-31 and E-32 of the system, both parts of a sound). The GMs of the system's universes then hear its sounds in their own E-31 (pill « Système », « MJ seul » ones marked), correct their common part (description, tags, type, replacement of the file) but see its library part read-only. *Failure*: a GM of a universe who tries to write that part by the API is refused (`bibliotheque_systeme`) and nothing is written. *On screen*: a sound that left the system's library while its E-32 is open reads « Ce son n'est plus disponible. » with a link back to the list; a system's GM whose role was removed meanwhile gets « Page introuvable. » at the next request, and no entry « Sons » in his bar.
+   The system's GM also places its sounds in the sections of the system's space (E-36 on the system's elements) and imports into the
+   system's library (« Importer dans… »); a script that places a sound foreign to the system is refused (`section_systeme`).
+5. Removing a sound from the library first shows the sections that carry it (from `kanevas-sons-sections`; before it, the dialog names the sound only).
+
+### P-31 — The GM imports from the global library (GM)
+
+1. In E-33 he searches (generic tags and text), hears a sound; a private sound of another library is not there.
+2. « Importer dans… » picks a library he writes: the sound is in it, same file; he adds his own tags and Notes (E-32).
+3. He corrects the description: every library holding the sound sees it. He makes it private or public again.
+
+   Details (`kanevas-sons-globale`): the global library is read, under the name « Sonothèque » (home bar and universe/system selector menu), by any GM of a universe or system (a player has no entry); the list shows generic tags and the libraries he writes that already hold the sound (« Déjà dans… »), never the others; « Importer dans… » takes a universe he writes (a system's library comes with `-systeme`), « MJ seul » by default, and answers « Déjà dans cette bibliothèque » for a library that holds it. A sound held by no library stays there, public ones importable; a private one nobody holds is seen by nobody until the purge. Only a GM of a library holding the sound switches « Privé »; the other common-part fields are open to any GM who sees it.
+
+   *Steps in screens*: 1 — Inès, GM of « Éclats d'Hermès » and of another universe, opens « Sonothèque » (E-33) and searches by a generic tag; 2 — she plays the sound before anything (the bar of E-34), then « Importer dans… » (the dialog), picks « Éclats d'Hermès », and « Ouvrir » in the toast leads to E-32 of her universe, where she writes her Notes; 3 — from E-33 she opens the sound (`/sons/:cle`, E-32 from the global library), corrects the description, replaces the file if it is wrong (B-122: the same sound everywhere) and switches « Privé » if one of her libraries holds it.
+   *Failure*: the import fails (« Importation impossible », the choice kept, « Réessayer »); the sound turned private or was removed meanwhile (« Ce son n'est plus disponible. » in the dialog, « Son introuvable » on its page); a player has no entry and « Page introuvable. ».
+
+### P-32 — The GM prepares a scene (GM, agent)
+
+*Example: Claire, GM, prepares Saturday's scene in the evening.*
+
+1. In the sheet (E-9) a section's « Sons » list (E-36): he adds a library sound or a missing sound, sets label, mode,
+   gain, loop, instruction, order; for a scenario each scene is a section.
+   A sound she does not have yet is added as a **missing sound** (name, description, where to find it) and placed later
+   with « Placer le son »; a global sound « GM only » is imported into the universe on the way. *Failure*: the sound left
+   the library between the choice and the save → « Le son n'est plus disponible. », the choice list reloaded; a save that
+   fails keeps the form as typed.
+2. In the text of a section he writes `son:cle:K` where a button is wanted (the key K is read on the sound's sheet).
+3. The agent does the same through the MCP door (P-36).
+
+### P-33 — The GM plays the session (GM)
+
+1. He opens the scenario as a **table** (E-35): one group per scene; he starts a background, a music, an effect with the
+   rules of B-137.
+2. He opens an NPC sheet, the map, a rule: the bar of the player (E-34) keeps playing and stays reachable; he stops one
+   sound, changes a volume, « Tout couper ».
+3. Outside a table he plays a sound found in E-31 or on a sheet. *Failure*: a missing sound is shown as such, plays
+   nothing; the browser blocks sound before a first gesture: the table asks for one click.
+
+**Marc's path** (GM of a scenario of two scenes, before the evening, on his laptop):
+
+1. He opens the scenario sheet (E-9), presses « Table » in its header and reads one group per scene (E-35).
+2. He clicks a background, then a music: a click on a 40-minute file shows « Démarrage… » beside the button until he hears it, and a
+   second click meanwhile changes nothing.
+3. He opens an NPC sheet, then the map: the bar keeps his sounds; he lowers one sound's volume, then « Tout couper » (E-34).
+4. *Failures*: a scenario with no sound says « Aucun son sur cette fiche. » and links to E-36 to add some; a sound removed from the
+   library shows « Son manquant : <nom> » and « Placer le son »; if the browser blocks sound, the bar asks for one click; a sound whose file does not
+   answer, or a ranged stream that fails, says « Fichier introuvable », plays nothing and tries again at the next click; a table that
+   cannot be read, offline included, says « Impossible de charger la table. » with « Réessayer ».
+
+### P-34 — A player hears what is opened to him (player)
+
+He browses the library of his universe (E-31): only sounds « for the players » and the system's, hears them, hears the
+effect on the sheet of his weapon. The system's sounds are in the same list, marked « Système ». He sees neither the global library, nor GM-only sounds (the system's included), nor the entries of sections he
+does not read. A section he reads with no sound he may hear shows no « Sons » block at all, and the GM in player mode
+sees the same. *Failure*: a sound turned « GM only » or removed while it plays leaves the bar with « <nom> n'est plus disponible »; a blocked audio asks for one click. The bar (E-34) is his too: he stops each sound and sets his volumes.
+
+### P-35 — The admin keeps tags and purges (instance admin)
+
+1. In « Administration » (E-5), « Tags de sons » (E-37): adds, renames, removes categories and values, seeing the count.
+2. « Purge des sons » (E-38): the orphan sounds with size, ticks what he erases (every box starts unticked), erases the ticked ones.
+3. In « Limites » he sets the one file limit.
+
+### P-36 — An agent or a script deposits and places sounds (token, MCP)
+
+The script deposits a library through `PUT /sons/:son`, files and parts, and replaces a file; the agent searches (`chercher_sons`, the
+global library too), imports, edits the common part and the library's, and writes the sounds of each scene's section (a sound seen in the
+global library is imported by placing it). With a token of level « administrateur » the same script adds, renames and removes the generic
+tags and purges the orphans it names, after reading the list; any other token only reads the tags.
+
+### Out of scope of `kanevas-sons`
+
+- The players' screen (scene images on a second screen); producing a sound inside Kanevas; random variants of an effect
+  (later: an entry carrying several sounds); sound on the players' devices (a player listening to the library from his own device is not that: see the last line); online services (Spotify, YouTube).
+- Copying the key `son:cle:K` from the section's entry (the key is read on the sound's sheet); a count of sounds on a scene's title.
+- Playing from a phone or tablet is not a target for the GM: the table aims at the GM's computer, in Chrome. A player listening from a phone is supported (E-31 and E-34 at 390 px, no deposit there).
+- The media library (AD-117) is untouched except for the shared size limit (B-135).
+
+#### P-35 in detail (`kanevas-sons-administration`)
+
+*Protagonist*: Élodie, who runs the instance and has just seen three universes deleted; the strong moment is step 3, the confirmation that names what leaves.
+
+1. The admin opens « Administration » (E-5), reaches « Tags de sons » (E-37). She adds « Ambiance » as a category and « Taverne » as a
+   value; she renames « Épique » to « Héroïque » (the sounds keep it, the filters show the new name).
+2. She removes « Taverne »: the dialog says « 14 sons la portent »; she confirms; those sounds lose that tag and nothing else.
+   *Failure*: the count moved between the dialog and the click (the dialog asks again); the name is taken; the value was removed by another session.
+3. In « Purge des sons » (E-38) she reads the sounds in no library and the unused files with their size; she ticks two sounds and one file (every box starts unticked),
+   reads the confirmation (the sections that will show a missing sound), erases. *Failure*: bytes shared with a sound that stays free
+   nothing and the line says so; one erasure fails (« 2 effacés, 1 n'a pas pu l'être. », the line stays ticked); a line was erased meanwhile
+   (« 1 déjà effacé »); nothing is orphan (« Aucun son à purger »).
+4. In « Limites » (E-5) she may also set the one size limit shared by every file of the instance (B-135, `-bibliotheque`).
+   *Failure*: an empty or out-of-range value is refused (« Entre 1 et 500 Mo. »); the save fails (« L'action n'a pas abouti. Réessayez. », the entry kept).
+5. For a script, in E-23 she chooses « Tous mes univers », then the level « Administrateur » (third segment, hers alone), creates the token
+   and copies it (B-140). *Failure*: she unticks « Tous mes univers » (the level falls back to « Écriture » and says so); her account stops being the admin's while the form is open (« Ce niveau est réservé à l'administrateur. », the segment removed); the creation fails (the entries are kept).
+6. *API/script* (P-36): with a token of level « Administrateur » (E-23, offered to her alone, for « Tous mes univers » only) the same steps through
+   `/api/v1/instance/sons/…`: the script reads the list, then names the ids it erases; a token of another level gets 403 `niveau_insuffisant`;
+   if the account stops being admin the token falls back to « Écriture » and the instance routes answer 403.
+
 ### `kanevas-systemes-jeu-surcharge` — the steps of P-27 it builds (2026-11-22)
 
 Steps 4, 6, 7 and 8 of P-27 (the rest belongs to `elements`, `recherche`). What the journey adds to them:
@@ -1765,6 +2075,57 @@ Steps 4, 6, 7 and 8 of P-27 (the rest belongs to `elements`, `recherche`). What 
 - **Step 7** — a GM of the system deletes the element: the window says how many universes hold a copy, names those the account belongs to (never the others), and says the copies stay; afterwards each copy is an ordinary sheet, its history reads « devenue fiche ordinaire », and the universe loses nothing.
 - **Step 8** — detaching the universe from its system, or choosing another system for it, asks for a confirmation **when the universe holds copies** (it states how many); with none, the gesture is the one of today, no window. Attaching an unattached universe to a system never touches a copy (a copy only exists under a system).
 - **Failure paths.** A player: no button, and 403 by the route. A GM in player mode: no button, 403 `mode_joueur` by the route. The original deleted while the GM was reading it: « Page introuvable. » on the next read; pressing « Personnaliser » on an element deleted meanwhile: « Cet élément n'existe plus. » (nothing created). The copy already gone (another GM reverted): « Cette fiche n'est plus personnalisée. » and the screen shows the system's element. The E-14 and E-15 windows fail as their screens say (unreadable counts: nothing is sent; right lost: « Vous ne pouvez plus modifier cet univers. »).
+
+## `kanevas-agentique` — the library of agentic elements (framing, 2026-11-28)
+
+**Who.** The instance administrator (`parents` group, AD-86) curates a library of agentic elements; the assistant of every member of every universe (E-12) uses the ones that are active there. A GM or a player never edits the library and never sees it as a screen: they see its effect in the assistant's answers.
+
+**Vocabulary.** *Element* (« élément agentique »), of one of three *kinds*: **instruction** (a text added to the assistant's system prompt), **skill** (a named procedure the assistant reads when a request matches its description), **agent** (a named specialist the assistant hands a request to, with a list of tools it may use). *Global* = active everywhere. *Imported* = active only where the administrator imported it: a universe, or a game system (then in every universe attached to it). *Delivered* = shipped with the product, never editable; *added* = put in the library by the administrator.
+
+- **B-141** — One library holds every agentic element of the assistant, of three kinds: instruction, skill, agent. Each has a name (unique per kind, case-insensitive), a one-sentence description (optional for an instruction), a Markdown body, and — for an agent — the list of tools it may use. *(P-37, P-38, P-39)*
+- **B-142** — An element is active in a universe when it is global, **or** provided by a tool that is activated in that universe, **or** imported in that universe, **or** imported in the game system the universe is attached to. An import is made **« pour tous »** or **« MJ uniquement »** (into a system: for every universe attached to it): a global element and one a tool brings are for everyone; an element imported « MJ uniquement » is active for the GMs of the universe only; an element reached both ways (imported « MJ uniquement » in a universe and « pour tous » in its system, or the reverse) is active for everyone, the wider import winning. An added element that is not global and has no import is active nowhere. A global element cannot be imported; to keep an element from the players it is imported « MJ uniquement », not made global. *(P-37, P-38)*
+- **B-143** — An element has an origin: **delivered** (the product ships it: the global instructions, and the elements a tool brings, active wherever that tool is activated with no separate import) or **added**. A delivered element is never modified, imported, withdrawn or made non-global: every attempt is refused. *(P-39)*
+- **B-144** — Adding, modifying, importing into a universe or a game system, withdrawing an import, and withdrawing an element are done **by the API or the MCP only, and only by the instance administrator**; nobody else, a GM included, can do any of them, and there is no editing from a screen. Reading the library is the administrator's too. *(P-37, P-39)*
+- **B-145** — The assistant of a member uses the elements active in the universe it serves **for him** (an element « MJ uniquement » is never listed, readable or callable by a player's assistant, as if it did not exist): instructions shape its answers; it reads a skill when the request matches the skill's description; it hands a request to an agent when it fits. A skill or an agent **never widens the rights** of the member: the tools and the rights of the member's own assistant bound them. *(P-38)*
+- **B-146** — A library screen (E-39), for the administrator, lists every element with its kind, its origin, what it does (description and body) and **where it is active** (everywhere, with which tool, or the universes and game systems it is imported in). *(P-37, P-39)*
+- **B-147** — The administrator's access is the one access of the instance level: the administrator's session, or an API token of level `administrateur` **as `kanevas-sons` defines it** (AD-sons-6, AD-sons-8: in a universe the right is the lesser of the token and the account's role, so an administrator who is a player stays a player and a token gives no GM access); this epic builds no level and adds no other access. *(P-37)*
+- **B-148** — Withdrawing an added element removes its imports with it; deleting a universe or a game system removes the imports that target it. Neither touches any sheet, section or other element. *(P-37)*
+
+### P-37 — Add a skill from eneria and open it to two universes (administrator, on a laptop, with Claude Code and the MCP door)
+> *Built so far (`kanevas-agentique-ajout`):* the administrator's **session** routes `/api/instance/agentique/elements…` (add, modify, withdraw, import into a **universe**, withdraw an import; recipe in the README, « Library writes in stub mode »). `kanevas-agentique-systeme` adds the import into a **game system** by the same session (`…/imports/systemes/:sid`, the E-39 chip): steps 6 and 8 are playable by the route. The MCP tools, the `administrateur` token level and the `/api/v1/instance/…` routes come with `kanevas-agentique-portes`: step 1 and the token refusals below are not playable yet.
+
+1. Antor, instance administrator, has created in the token form (E-23, the level `administrateur` of `kanevas-sons`, offered to him alone) an API token of that level and plugged it into his Claude Code, on the MCP door where that level's tools are served. He asks it to add eneria's « Préparation de séance » skill (`SKILL.md` of the `AntorFr/eneria` repository) to the library, not global — by the MCP tool `ajouter_element_agentique`.
+2. He opens the library (E-39): the skill is listed, kind « Skill », origin « Ajouté », « Nulle part ».
+3. A GM of « Lame d'Ébène » asks her assistant (E-12) to prepare Saturday: nothing changes, the skill is inactive.
+4. Antor imports the skill into « Lame d'Ébène » and « Les Landes grises » (`importer_element`, once per target, « pour tous » or « MJ uniquement » at each import — here « pour tous »). E-39 now lists the two universes under « Actif dans ».
+5. **Moment fort** — the GM of « Lame d'Ébène » asks again: her assistant reads the skill and follows its procedure; the GM of « Les Landes grises » likewise; the GM of « Brume », a third universe, does not see it: her assistant never lists it.
+6. Later he imports the skill into a game system instead (« Stars Without Number »): every universe attached to it gets the skill (« Lame d'Ébène » is; « Les Landes grises », which plays another system, is not, so its import stays the only way it has the skill).
+7. He re-imports it into « Les Landes grises » « MJ uniquement » (the same call changes the audience): her players' assistants no longer list it, her GM's still does. (Were the universe attached to a system holding a « pour tous » import, the wider import would win and the players would still see it, B-142.)
+8. He has the skill corrected (`modifier_element_agentique`, with the version he read): the next request of the two GMs uses the new body. He withdraws the import of « Les Landes grises » (`retirer_import_element`): her assistant no longer lists it. He then withdraws the element (`retirer_element_agentique`): E-39 no longer lists it, its remaining imports went with it (B-148), no sheet or section changed. When a game system that held an import is deleted, the import is gone and E-39 shows no stale chip (no gesture deletes a system yet: proved by removing the `systemes_jeu` row, see the README).
+- **Failure paths.** On the routes `/api/v1/instance/agentique/…`, a token of another level (even `ecriture`): 403 `niveau_insuffisant`; on the MCP door, the same token has no library tool, like an unregistered one (AD-agentique-7). An import with no audience, or any other than `tous` / `mj`: `invalide`. A GM calling the route: « Page introuvable. » (hidden, like `/api/instance`). A name already taken in the kind: refused `nom_pris`. A `SKILL.md` with no name or description: refused `contenu_invalide`. Importing into a universe that does not exist: `introuvable`. Importing a global element: `element_global`; making global an element that has imports: `imports_existants`; modifying with an outdated version: `element_modifie`. The skill modified by the administrator while the model reads it: the next request uses the new body.
+
+### P-38 — The assistant uses what is active (GM, Friday evening, at a desk)
+1. Mira, GM of « Lame d'Ébène », opens the assistant (E-12) and writes « prépare la séance de samedi ».
+2. The server builds the assistant's prompt from the elements active in her universe (B-142): the global instructions, the instructions imported there, then one line (name and description) per active skill and agent.
+3. The assistant calls `lire_skill` on « Préparation de séance », then works as it says, with the tools Mira's own assistant has.
+4. **Moment fort** — for the faction round, it calls `demander_a_agent` on « Chef de faction » and shows its answer; the agent used only tools Mira can use.
+5. A player of the same universe asks the same: he sees the skills and agents imported « pour tous » (and the global ones), **never** one imported « MJ uniquement » — not in the list, and `lire_skill` / `demander_a_agent` on its name answer « Introuvable. »; an agent he may use has its tools narrowed to the player's catalogue, so a GM-only tool is simply absent.
+- **Failure paths.** A skill withdrawn between the list and the read: the tool answers « Introuvable. » and the assistant says so. An agent that fails or times out: the fixed message « L'agent n'a pas répondu. », no cause shown and no event returned; the failure itself writes nothing (what the agent had already written before failing stays, as in any assistant turn that fails). No element active: the assistant behaves as before, with its delivered base instruction only.
+
+### P-39 — Read the library and meet a delivered element (administrator)
+1. Antor opens « Administration » (E-5), then « Bibliothèque agentique » (E-39).
+2. He sees « Instruction de base » (delivered, global: « Partout ») and the skill « Trajet dans la galaxie » (delivered by the tool « Galaxie », `swn/galaxie`, which already offers the assistant `swn_galaxie_trajet`: « Là où l'outil Galaxie est activé »), with their text: the tester sees on screen the two rows with « Livré », the base's full text in the panel with « Livré avec le produit », and the skill's body rendered as Markdown (readable in the light and dark themes and at 390 px). The slice that builds the mechanism delivers this one skill, no other.
+3. **Moment fort** (out of screen: Claude Code through the API or MCP; the screen tester only sees, on E-39 afterwards, the base instruction unchanged) — he asks Claude Code to modify the base instruction: refused `element_livre`; the library is unchanged.
+4. He filters on « Ajouté » and opens an element to see where it is active, and for whom (« pour tous » / « MJ uniquement »).
+- **Failure paths.** Library unreadable: « Impossible de charger la bibliothèque. » with « Réessayer ». A GM or a player typing the address: « Page introuvable. ».
+
+### `kanevas-agentique` — out of scope
+- Editing, adding, importing or withdrawing **from a screen** (E-39 is read-only; B-144).
+- Any writer other than the instance administrator: a GM's own elements per universe, a player's.
+- Seeing the library or the active elements from a universe's settings (E-14), as a GM (Monsieur kept it out, 2026-11-29): the effect shows in the assistant, the list is the administrator's.
+- Porting what eneria's skills depend on: Python scripts, ElevenLabs, Codex. A skill is one Markdown text; auxiliary files of a skill directory are not imported.
+- Offering skills and agents through the MCP door to an external client (it has its own): they feed Kanevas's assistant only.
+- Any audience other than « pour tous » and « MJ uniquement » (a skill for one member), history or versions of an element, export.
 
 ### P-42 — Add someone without remembering their identifier (Antor, GM; the admin; the system's GM)
 
@@ -1826,9 +2187,7 @@ Cast of the steps: Mira, GM of the system « CoF Mini » and of the universe « 
 - **Step 4** — « Vos univers »: any account with a role in an attached universe opens the page and takes one of its cards to the universe.
 - **Step 5** — The admin sees « Membres » (add and remove GMs as today); an admin with no other right sees that entry alone and lands on it.
 - **Step 5 bis** — Mira activates a type in « Paramètres »: the bar gains its entry without a reload. She sees there « Outils » and « Responsable » with « Transférer la responsabilité » (as a GM of « Éneria »; on `?mode=joueur` she loses those two and keeps the type switches). Léa has no « Paramètres » and, by its address, reads « Page introuvable. ». A bookmark `/systemes/:sid?type=elements` or `/univers/:id/systeme` lands by the rule of step 1, `?type=outils` on « Paramètres » for an account that has it (Mira, Antor) and by the rule of step 1 for the others, `?type=mj` on « Membres » for Antor and « Page introuvable. » for anyone else.
-- **Step 6** — « Sons » (`kanevas-sons`, the system's library) is **an entry of the fixed top group, for the GM of the system only**, not a tab. The epic
-  that enters `main` second makes the move: it takes the library out of the tab `kanevas-sons-systeme` gave the page, adds the entry, and redirects
-  `/systemes/:sid?onglet=sons` to it. The global library is « Sonothèque » (home bar and the universe/system selector menu, `kanevas-sons-globale`); a universe's own library keeps « Sons ».
+- **Step 6** — « Sons » (`kanevas-sons`, the system's library) is **an entry of the fixed top group, for the GM of the system only** (`/systemes/:sid/sons`), not a tab: no `?onglet=sons` address exists and nothing redirects. The global library is « Sonothèque » (home bar and the universe/system selector menu, `kanevas-sons-globale`); a universe's own library keeps « Sons ».
 - **Failure paths.** The sheet of an element whose type has since been deactivated stays readable (the bar then has no current type). A type deactivated or unknown, a system the account cannot read, an entry the role does not carry: « Page introuvable. », as an unregistered address. A player of an attached universe on a system with no activated type has no entry and reads « Page introuvable. » until « Vos univers » lands. A right lost while on the page: the next read answers as today (« Vous ne pouvez plus modifier ce système. »).
 
 ### P-41 — Follow what scripts wrote on a system (GM of the system)
@@ -1886,7 +2245,7 @@ Prior art: `origin/epic/kanevas-navigation` (2026-12-09, mockups only, no card i
 - **B-165** — **Broadcast**: the table display (E-30) has **no navigation, no pill, no assistant**, exactly as today.
 - **B-166** — **Quick opening**: the `/` key (outside a field, as today) and a **button** (always present: a tablet has no keyboard) open a search that leads to **a tool, a function of the menu's right column (those the account reaches) or a sheet** (decided by Monsieur, 2026-12-11), from every screen of
   a universe. It lists the menu's lines by name and sheets by title, alias and readable section (the existing search, AD-63; the guards unchanged). On documents the choice **navigates**; on a surface a sheet opens
-  **beside**, in the annex panel E-43 (B-167), and a tool or a function navigates. A last line, « Chercher "…" dans tout l'univers », leads to the full search E-17, which stays as it is.
+  **beside**, in the annex panel E-43 (B-167), and a tool or a function navigates. A last line, `Chercher « … » dans tout l’univers`, leads to the full search E-17, which stays as it is.
 - **B-167** — **Annex consultation**: on a surface, **a click selects** an element, in every mode and for every role, as it does today for the GM (on the maps of E-11 a player's touch, which opened the sheet, now selects too; and the GM's selection panel there trades its « Ouvrir la fiche » for « Fiche », the whole sheet being « Ouvrir la fiche » inside the panel: one way to a sheet, not two); when the selected element has a readable sheet (a token or element of the battle map, whose existing sheet panel becomes E-43, a pin or a graph node of a map of E-11), the selection carries a **« Fiche » button** that opens that sheet **in a panel** (E-43), without leaving the surface (Monsieur, 2026-12-11: this replaces « clicking an element opens its sheet » of the mandate's letter). Links inside the sheet navigate **within the panel** (with a back arrow of its own); « Ouvrir la fiche » leads to the whole sheet (E-9). An element with no readable sheet has no « Fiche » button and does what it does today.
   **Not on `kanevas-carte-rendu`'s maps for now** (the galaxy E-21 and the system map E-23): its panel of a system or a body stays as it builds it (portrait, « Entrer dans le système »; the double click enters the system), with no sheet and no « Fiche » button (Monsieur, 2026-12-11, for the galaxy; the system map follows, its panels being carte-rendu's too). On those maps a sheet is still consulted beside through the quick opening (B-166).
 - **B-168** — **Return**: after « Ouvrir la fiche » from a panel (E-43, opened by the « Fiche » button or by the quick opening on a surface), a visible **« Retour à … »** control in the top bar of the whole sheet — and the browser's back — bring back **the surface the account came from,
@@ -1915,10 +2274,10 @@ Prior art: `origin/epic/kanevas-navigation` (2026-12-09, mockups only, no card i
 Antor, GM, is reading a faction's sheet in the knowledge base and wants the galaxy map; Léa, a player, wants her ship.
 
 - **Step 1** — Antor clicks the universe's name in the top bar (E-42): the menu opens, with the tools on the left (« Base de connaissance » current), the rare functions on the right.
-- **Step 2** *(the strong moment)* — He picks « Cartes »; the gallery opens (documents frame, no tree); he opens the galaxy: the screen is now a surface, the pill top left says « Univers ▾ · Cartes ».
+- **Step 2** *(the strong moment)* — He picks « Cartes »; the gallery opens (documents frame, no tree); he opens the galaxy: the screen is now a surface, the pill top left says « Univers ▾ · Cartes ». *(Until slice 3, `-surfaces`, the galaxy opens in the documents frame without the tree: the bar says « Cartes ».)*
 - **Step 2 bis** — The assistant's button is the last control of the bar on the gallery and the last of the commands on the galaxy: the same place on every screen of a nature (B-171).
-- **Step 3** — Léa's menu holds the tools her role has: « Base de connaissance », « Cartes », « Concepteur de vaisseaux »; no « Membres », no « Paramètres », no « Historique ». Same menu, fewer lines.
-- **Failure paths.** A tool disabled meanwhile: its address answers « Page introuvable. » as today, the menu no longer lists it; menu load failing: the tools of the registry still show, the universes list says « Impossible de charger vos univers. » with « Réessayer ».
+- **Step 3** — Léa's menu holds the tools her role has: « Base de connaissance », « Cartes », and « Concepteur de vaisseaux » while the GM leaves it visible to players (its default; the server lists it, AD-navigation-univers-2); no « Membres », no « Paramètres », no « Historique ». Same menu, fewer lines.
+- **Failure paths.** A tool disabled meanwhile: its address answers « Page introuvable. » as today, the menu no longer lists it; tool entries failing to load: the menu shows its fixed lines only (« Base de connaissance », « Cartes », the right column), no tool line and no message — the tools come from the server (slice `-menu`, E-42 states); the universes failing to load: the list in « Changer d'univers » says « Impossible de charger vos univers. » with « Réessayer ».
 
 ### P-44 — Read a sheet beside the map, during play (the GM)
 
@@ -1931,10 +2290,13 @@ Antor plays on the battle map. A player asks about an NPC.
 
 ### P-45 — Open anything with the keyboard or a tap (a GM, a player)
 
-- **Step 1** — On any screen of the universe the account presses `/` (or taps the search button): the quick opening (E-44) appears over the screen, empty: the tools and the menu's functions the account reaches, no recent list.
-- **Step 2** *(the strong moment)* — Typing « kor » lists the matching tools, menu functions and sheets; Enter on a sheet opens it — beside on a surface, as a page on documents.
-- **Step 3** — « Chercher "kor" dans tout l'univers » leads to E-17.
-- **Failure paths.** No result: « Aucun résultat. » with the full-search line; a hidden sheet is never listed or counted.
+Antor, GM of « Essai Kanka », reads the sheet « Anse-aux-Sels » while preparing a session and wants the « Cartes » tool, or another sheet, without going through the menu; Léa, a player, does the same on her phone between two turns.
+
+- **Step 1** — On any screen of the universe Antor presses `/` (Léa taps the search button): the quick opening (E-44) appears over the screen, empty: the tools and the menu's functions the account reaches, no recent list.
+- **Step 2** *(the strong moment)* — Typing « a » lists the matching tools, menu functions and sheets; Enter on a sheet opens it — beside on a surface, as a page on documents.
+- **Step 3** — `Chercher « a » dans tout l’univers` leads to E-17.
+- **Failure paths.** No result: « Aucun résultat. » with the full-search line; slow answer: the tools and functions are there at once, the sheets' group shows a waiting bar, Enter already opens the active line; the search fails: « La recherche a échoué. » in place of the sheets, the tools, functions and full-search line still there; a hidden sheet is never listed or counted.
+  *(Slice 2, `-ouverture-rapide`: every screen of a universe is in the documents frame until slice 3, so Enter on a sheet opens its page everywhere; « beside » comes with slice 4. Detail: `docs/ecrans.md`, « Screen details for `kanevas-navigation-univers-ouverture-rapide` ».)*
 
 ### P-46 — Work in a surface and change mode (the GM, a player)
 
@@ -1953,8 +2315,10 @@ Antor plays on the battle map. A player asks about an NPC.
 ### P-48 — Reach a rare function and the account (a GM, an administrator)
 
 - **Step 1** — From the menu's right side the GM opens « Membres », « Paramètres », « Accès par API » or « Historique »; the screen opens in the documents frame.
-- **Step 2** — The administrator sees the instance block: « Banque de sons », « Systèmes de jeu », « Administration ».
+- **Step 2** — Everyone sees « Systèmes de jeu » in the instance block (headed « Systèmes » when it is alone); the administrator (group `parents`) sees « Administration » under it as well. (« Banque de sons » enters this block by registration when `kanevas-sons` is in `main`, B-174; the tester does not look for it before.)
 - **Step 3** — The account block: theme, « Mes jetons d'API », « Se déconnecter »; outside a universe the account is at the top right as before.
+- **Step 4** — Antor goes back to « Mes univers » (« Changer d'univers »): the home has no universe menu; he opens his account from the button at the top right, switches to « Clair », and comes back into his universe.
+- **Failure paths.** Léa opens a link to « Membres »: « Page introuvable. » in the documents frame, her menu still there, without « Membres ». The administrator who has no role in a universe opens its address: the outside frame, « Page introuvable. », no menu; he manages its members from « Administration ». Teo, who has no role in « Lame d'Ébène » and is not an administrator, opens one of its addresses: the same outside frame, « Page introuvable. », no menu, his account at the top right. The universes fail to load in « Changer d'univers »: « Impossible de charger vos univers. » and « Réessayer », the rest of the menu works.
 
 ### P-49 — Work in several tabs, and receive a tool that did not exist (a GM; the product)
 

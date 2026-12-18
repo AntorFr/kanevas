@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { useLimiteContenu } from '../../cadre-contexte';
 import { ErreurApi, appeler, useConnexionPerdue } from '../../api';
 import { Bouton, BoiteDialogue, EditeurMarkdown, Interrupteur, Markdown, refusServeur, useToasts } from '../../ui';
-import type { SectionVue } from '../fiche/types';
+import { useSysteme } from '../../systeme-contexte';
+import type { FicheVue, SectionVue } from '../fiche/types';
+import BlocSons from '../fiche/blocs/sons';
 
 const ECHEC = 'L’action n’a pas abouti. Réessayez.';
 
@@ -12,8 +14,10 @@ const ECHEC = 'L’action n’a pas abouti. Réessayez.';
  * One section of an element in the system's space (E-9): its text for everyone who reads it; for a GM of the system the
  * Markdown editor, the switch « Lue par les joueurs » and the removal. Never the universe's audience menu: the space has no table.
  */
-export function SectionEspace({ base, section, ecrit, rafraichir }: {
+export function SectionEspace({ base, sid, fiche, section, ecrit, rafraichir }: {
   base: string;
+  sid: number;
+  fiche: FicheVue;
   section: SectionVue;
   ecrit: boolean;
   rafraichir: () => Promise<void>;
@@ -30,6 +34,11 @@ export function SectionEspace({ base, section, ecrit, rafraichir }: {
   const [enCours, setEnCours] = useState<string>();
   const [aRetirer, setARetirer] = useState(false);
   const lue = section.audience?.joueursLisent ?? false;
+  // The block « Sons » (E-36): its list is written at the system's door by a GM of the system; a GM of an attached universe
+  // reads and plays the sounds through his universe's door.
+  const { systeme } = useSysteme();
+  const univers = systeme?.mesUnivers.find((u) => u.role === 'mj');
+  const lecture = ecrit ? `/api/systemes/${sid}/sons` : univers ? `/api/univers/${univers.id}/sons` : undefined;
 
   async function agir(cle: string, action: () => Promise<void>) {
     if (enCours || perdue) return;
@@ -86,6 +95,16 @@ export function SectionEspace({ base, section, ecrit, rafraichir }: {
         <p className="texte vide">Rien d’écrit pour l’instant.</p>
       ) : (
         <Markdown className="texte" html={section.html} />
+      )}
+      {lecture !== undefined && (
+        <BlocSons.composant
+          universId={sid}
+          fiche={fiche}
+          section={section}
+          role={ecrit ? 'mj' : 'joueur'}
+          rafraichir={rafraichir}
+          systeme={{ id: sid, lecture }}
+        />
       )}
       {ecrit && !edition && (
         <Interrupteur

@@ -6,7 +6,7 @@
 // et la correction qui retirerait la hachure de l'autre écran partageant .panneaux-suivi.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { type Any, attendre, connecte, creerUnivers, launch, rxExact, skipBrowser, startServer } from './harnais.test.js';
+import { type Any, allerMenu, attendre, connecte, creerUnivers, launch, skipBrowser, startServer } from './harnais.test.js';
 
 const opts = { skip: skipBrowser, timeout: 120000 };
 let srv: Awaited<ReturnType<typeof startServer>>;
@@ -30,7 +30,7 @@ after(async () => {
 const ouvrirParametres = async (schema: 'light' | 'dark') => {
   await p.emulateMedia({ colorScheme: schema });
   await p.setViewportSize({ width: 1440, height: 900 });
-  await p.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: rxExact('Paramètres') }).click();
+  await allerMenu(p, 'Paramètres');
   await p.getByLabel('Nom du système').waitFor();
   await attendre(p);
 };

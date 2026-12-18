@@ -71,7 +71,7 @@ describe('écrans touchés : le barrel de frontend/src/ui/index.ts (E-ecrans, Li
     }
     // `demo-composants` (the components screen of the map epic) shows a Segments too.
     for (const f of l) assert.ok(ecransDe(f).some((e) => e === 'outil' || e === 'outil-cible' || e === 'outil-interieur' || e === 'demo-composants'), `${f} déclare ${ecransDe(f)}`);
-    assert.ok(l.length < 60, `${l.length} fichiers`);
+    assert.ok(l.length < 61, `${l.length} fichiers`);
   });
 
   test('LigneFicheLiee et VignetteFiche : les écrans fiche et recherche, aucun autre', () => {
@@ -228,9 +228,9 @@ describe('écrans touchés : le README dit le nombre de tests choisis et la dur�
   const readme = () => readFileSync(join(RACINE, 'README.md'), 'utf8');
   const ligne = (motif: RegExp) => readme().split('\n').find((l) => l.startsWith('|') && motif.test(l)) ?? '';
 
-  test('la ligne Cadre.tsx : 272 fichiers et 39 min', () => {
+  test('la ligne Cadre.tsx : 273 fichiers et 39 min', () => {
     const l = ligne(/Cadre\.tsx/);
-    assert.match(l, /272 files/);
+    assert.match(l, /273 files/);
     assert.match(l, /39 min/);
   });
 
