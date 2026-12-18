@@ -64,7 +64,8 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
     assert.equal(await curseur.inputValue(), '0.5', 'taille moyenne par défaut');
     await curseur.fill('0.8');
     assert.equal(await form.locator('.gx-couleurs').count(), 0, 'plus de pastilles');
-    await page.screenshot({ path: `${SHOTS}/forme-nouveau.png`, fullPage: true });
+    // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+    await page.screenshot({ path: `${SHOTS}/forme-nouveau.png`, fullPage: false });
 
     // « Déplacer » : le brouillon est gardé et le nouvel hexagone pris
     await form.getByLabel('Nom', { exact: true }).fill('Brouillon');
@@ -121,7 +122,7 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
     const [classe, curseur, couleur] = await mesure();
     assert.ok(curseur.y >= classe.y + classe.height - 1 && couleur.y >= curseur.y + curseur.height - 1, 'les trois champs sont empilés à 390 px');
     assert.ok(classe.x + classe.width <= 391 && couleur.x + couleur.width <= 391, 'rien ne déborde');
-    await page.screenshot({ path: `${SHOTS}/forme-390.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/forme-390.png`, fullPage: false });
     await c.ctx.close();
   });
 

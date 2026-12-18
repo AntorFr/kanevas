@@ -19,7 +19,8 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
   let univers = 0;
   let adresse = '';
   let dbPath = '';
-  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
+  // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: false });
 
   const ouvre = async (compte: string, w = 390, h = 780) => {
     const c = await connecte(browser, srv.base, compte);
@@ -98,11 +99,12 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     assert.ok(codes.length >= 1, 'le code de la carte est demandé à l\'ouverture');
     await hors(page, '390-carte');
 
-    await (await montre(page, 'Vael')).click();
+    await (await montre(page, 'Vael')).locator('.gx-point').click(); // carte-allure: the name catches no pointer, the star is the target
     const panneau = page.getByRole('region', { name: 'Système sélectionné' });
     await panneau.getByRole('heading', { name: 'Vael' }).waitFor();
     const t = await panneau.innerText();
-    assert.match(t, /7 cases depuis Port-Sel/);
+    // carte-allure: the sub line « hexagone q, r · N cases de <référence> · <zones> » replaces « Distance N cases depuis X »
+    assert.match(t, /7 cases de Port-Sel/);
     await panneau.getByRole('button', { name: 'Trajet depuis ici' }).waitFor();
     // at 390 px the panel is a sheet anchored at the bottom of the map container (CS-27), not a block under the map
     const bc = await page.locator('.gx-carte').boundingBox();
@@ -137,7 +139,7 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     await hors(page, '390-fant');
 
     // link: Vael is selected again (Voyage dropped the panel); its sheet floats at the bottom of the map and covers it (CS-27)
-    await (await montre(page, 'Vael')).click();
+    await (await montre(page, 'Vael')).locator('.gx-point').click(); // carte-allure: the name catches no pointer, the star is the target
     await panneau.getByRole('button', { name: 'Copier le lien' }).click();
     await page.getByText('Lien copié').waitFor();
     const lien = (await page.evaluate(() => navigator.clipboard.readText())) as string;
@@ -145,7 +147,7 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     const l2 = await ouvre('Léa');
     await l2.page.goto(lien);
     await l2.page.getByRole('region', { name: 'Système sélectionné' }).getByRole('heading', { name: 'Vael' }).waitFor();
-    await l2.page.getByRole('region', { name: 'Système sélectionné' }).getByText('7 cases depuis Port-Sel').waitFor();
+    await l2.page.getByRole('region', { name: 'Système sélectionné' }).getByText('7 cases de Port-Sel').waitFor();
     await hors(l2.page, '390-lien-lea');
     await l2.ctx.close();
     // no account with a role
@@ -183,7 +185,7 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     await attendre(page);
     await attendreTransitions(page);
     assert.deepEqual(await dedans(), [true, true, true], 'après Recentrer');
-    await page.screenshot({ path: `${SHOTS}/390-cadrage.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/390-cadrage.png`, fullPage: false });
 
     const rech = page.getByLabel('Rechercher un système', { exact: true }).first();
     assert.equal(await rech.getAttribute('placeholder'), 'Rechercher un système');
@@ -201,7 +203,7 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
       assert.equal(await s.locator('xpath=..').locator('svg').count(), 1, `chevron sur ${lbl}`);
     }
     await enConsulter(page);
-    await (await page.locator('g.gx-systeme[aria-label="Vael"]')).click();
+    await page.locator('g.gx-systeme[aria-label="Vael"] .gx-point').click();
     await page.getByRole('button', { name: 'Trajet vers ici' }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Trajet vers ici' }).locator('svg').count(), 1, 'icône sur Trajet vers ici');
     await ctx.close();
@@ -224,9 +226,10 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     await montre(a.page, 'Station fantôme');
     await hors(a.page, 'bureau-antor');
     assert.ok(await a.page.locator('.gx-route.privee').count() >= 1, 'route privée en tirets');
-    assert.equal(await a.page.locator('.gx-route.privee line').first().getAttribute('stroke-dasharray') !== null, true);
+    // carte-allure: the dashes and the « MJ seul » mark of a non-public route are drawn on the canvas / in the panel, no longer on the SVG map
+    await a.page.locator('g.gx-systeme[aria-label="Station fantôme"] .gx-point').click();
+    assert.match(await a.page.getByRole('region', { name: 'Système sélectionné' }).innerText(), /MJ seul/, 'le système masqué porte « MJ seul » dans son panneau (B-118)');
     const mj = await texte(a.page);
-    assert.match(mj, /MJ seul/, 'la route non publique porte « MJ seul » (B-118)');
     assert.ok(!/Privée/.test(mj), 'plus « Privée »');
     // the zone's name is kept only when it fits its polygon (AD-zonesroutes-4): the secret zone is asked by its drawing
     assert.ok(await a.page.locator('g.gx-zone.secrete').count() >= 1, 'zone secrète dessinée');
@@ -241,12 +244,12 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
 
     // hover tag with Vael as departure
     await enConsulter(a.page);
-    await (await montre(a.page, 'Vael')).click();
+    await (await montre(a.page, 'Vael')).locator('.gx-point').click();
     // « Trajet depuis ici » sets the start and switches to « Voyage », which replaces the anchored panel by the travel bar
     await a.page.getByRole('button', { name: 'Trajet depuis ici' }).click();
     await barre(a.page).waitFor();
     await a.page.getByRole('complementary', { name: 'Système' }).waitFor({ state: 'hidden' });
-    await (await montre(a.page, 'Hesper')).hover();
+    await (await montre(a.page, 'Hesper')).locator('.gx-point').hover(); // carte-allure: hover the star, the name catches no pointer
     await a.page.getByRole('tooltip').filter({ hasText: 'Hesper · 6 cases' }).waitFor();
     await hors(a.page, 'bureau-survol');
     await a.ctx.close();
@@ -357,7 +360,15 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     page.on('request', (r: Any) => { if (/\/blocs\?/.test(r.url())) blocs.push(r.url()); });
     await ouvrirGalaxie(page);
     await montre(page, 'Vael');
-    const avant = await page.locator('svg.gx-svg').evaluate((s: Any) => s.querySelectorAll('pattern#gx-grille')[0].getAttribute('width'));
+    // carte-allure: the grid is drawn on the canvas, no SVG pattern; the zoom is read as the screen distance between two stars
+    await montre(page, 'Port-Sel');
+    const ecart = (): Promise<number> => page.evaluate(`(() => {
+      const c = (n) => { const e = document.querySelector('g.gx-systeme[aria-label="' + n + '"] .gx-point'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+      const a = c('Port-Sel'), b = c('Vael');
+      if (!a || !b) return -1; // a star left the view: the spread zoomed in
+      return Math.hypot(a[0] - b[0], a[1] - b[1]);
+    })()`);
+    const avant = await ecart();
     const box = await page.locator('svg.gx-svg').boundingBox();
     const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
     await page.evaluate(`(() => {
@@ -367,7 +378,14 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
       for (let i = 1; i <= 10; i++) { ev('pointermove', 1, x - 40 - i * 8); ev('pointermove', 2, x + 40 + i * 8); }
       ev('pointerup', 1, x - 120); ev('pointerup', 2, x + 120);
     })()`);
-    await page.waitForFunction((a: string | null) => document.querySelector('pattern#gx-grille')?.getAttribute('width') !== a, avant);
+    // The zoom settles on the next frames: wait in the page for the distance between the two stars to move.
+    await page.waitForFunction(`(() => {
+      const c = (n) => { const e = document.querySelector('g.gx-systeme[aria-label="' + n + '"] .gx-point'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+      const a = c('Port-Sel'), b = c('Vael');
+      const d = !a || !b ? -1 : Math.hypot(a[0] - b[0], a[1] - b[1]);
+      return Math.abs(d - ${avant}) >= 1;
+    })()`, undefined, { timeout: 5000, polling: 'raf' }).catch(() => undefined);
+    assert.notEqual(Math.round(await ecart()), Math.round(avant), 'le pincement change le zoom');
     await attendre(page);
     await hors(page, 'pincement');
     for (const u of blocs) {
@@ -452,7 +470,7 @@ describe('E-10, droits retirés, trajet sans chemin et nom long', { skip: skipBr
     const etiquette = ((await systeme(page, LONG).locator('text').textContent()) ?? '').trim();
     assert.ok([...etiquette].length <= 24, `étiquette de ${[...etiquette].length} caractères : ${etiquette}`);
     assert.ok(etiquette.startsWith('NNNN'));
-    await systeme(page, LONG).click();
+    await systeme(page, LONG).locator('.gx-point').click();
     const panneau = page.getByRole('region', { name: 'Système sélectionné' });
     assert.equal((await panneau.getByRole('heading', { level: 2 }).innerText()).trim(), LONG);
     await page.screenshot({ path: `${SHOTS}/nom-80.png` });

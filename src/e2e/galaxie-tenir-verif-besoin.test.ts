@@ -18,7 +18,9 @@ describe('E-21 en écriture : états, confirmations et conflits (vérification)'
   let srv: Server;
   let browser: Any;
   let univers = 0;
-  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
+  // carte-allure: the window only — the map takes the window's height and the sky is painted on a canvas, so a full-page capture,
+  // which grows the window to the page, never settles (the captures assert nothing)
+  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: false });
   const systeme = (page: Any, nom: string) => page.locator(`g.gx-systeme[aria-label="${nom}"]`);
   const section = (page: Any, nom: string) => page.getByRole('region', { name: nom });
 
@@ -129,14 +131,14 @@ describe('E-21 en écriture : états, confirmations et conflits (vérification)'
     const { page, ctx } = await ouvre('Antor');
     await page.goto(adresse);
     await systeme(page, 'Alpha').waitFor();
-    await systeme(page, 'Alpha').click();
+    await systeme(page, 'Alpha').locator('.gx-point').click();
     await page.getByRole('button', { name: 'Retirer', exact: true }).click();
     const dlg = page.getByRole('alertdialog');
     await dlg.getByText('Retirer « Alpha » ? Ses 2 routes seront effacées.').waitFor();
     await hors(page, 'retirer-confirmation');
     await dlg.getByRole('button', { name: 'Annuler' }).click();
     await dlg.waitFor({ state: 'detached' });
-    await systeme(page, 'Alpha').click();
+    await systeme(page, 'Alpha').locator('.gx-point').click();
     await page.getByRole('button', { name: 'Retirer', exact: true }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: /^Retirer/ }).click();
     await systeme(page, 'Alpha').waitFor({ state: 'detached' });

@@ -62,7 +62,8 @@ describe('E-23 « Copier l’adresse » du panneau d’un astre', { skip: skipBr
       const lien = (await page.evaluate(() => navigator.clipboard.readText())) as string;
       assert.equal(lien, `${srv.base}/univers/${univers}/outils/swn/galaxie/${gid}/interieur/70/71/astre/clyra-ii`);
       assert.ok(!lien.includes('mode='));
-      await page.screenshot({ path: `${SHOTS}/${compte}-copie.png`, fullPage: true });
+      // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+      await page.screenshot({ path: `${SHOTS}/${compte}-copie.png`, fullPage: false });
       const neuve = await ctx.newPage();
       await neuve.goto(lien);
       const p = panneau(neuve);
@@ -91,7 +92,7 @@ describe('E-23 « Copier l’adresse » du panneau d’un astre', { skip: skipBr
     await champ.waitFor();
     assert.equal(await champ.innerText(), `${srv.base}/univers/${univers}/outils/swn/galaxie/${gid}/interieur/70/71/astre/clyra-ii`);
     assert.equal(await page.getByText('Adresse copiée.').count(), 0);
-    await page.screenshot({ path: `${SHOTS}/refuse.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/refuse.png`, fullPage: false });
     await ctx.close();
   });
 });

@@ -73,7 +73,7 @@ test('migration : neuf tables créées, lignes existantes intactes, foreign_key_
   assert.deepEqual(snap(), avant);
   assert.deepEqual(db.pragma('foreign_key_check'), []);
   const tables = swn().filter((t) => !tablesAvant.includes(t));
-  // 0067 (AD-personnages-14) adds the character's tables: eight catalogues, the sheets, the drafts and the withdrawals.
+  // 0068 (AD-personnages-14) adds the character's tables: eight catalogues, the sheets, the drafts and the withdrawals.
   const duPersonnage = ['swn_catalogue_classes', 'swn_catalogue_competences', 'swn_catalogue_disciplines', 'swn_catalogue_equipement', 'swn_catalogue_especes',
     'swn_catalogue_origines', 'swn_catalogue_talents', 'swn_catalogue_techniques', 'swn_personnages', 'swn_personnages_brouillons', 'swn_personnages_retraits'];
   assert.deepEqual(tables.filter((t) => !duPersonnage.includes(t)), ['swn_aspects', 'swn_astres', 'swn_catalogue_amenagements', 'swn_catalogue_armes', 'swn_catalogue_coques', 'swn_catalogue_defenses',

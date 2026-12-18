@@ -14,6 +14,8 @@ import {
 export interface SystemeVue {
   id: number; cle: string; nom: string; q: number; r: number; taille: number; couleur: string | null; classe?: string; secret?: boolean;
   version?: number;
+  /** The main star's aspect carries `disparue: true` (B-122): the map draws the reference's vanished star (`carte-allure`). */
+  disparue?: true;
 }
 export interface BoutRoute { cle: string; q: number; r: number }
 export interface RouteVue { id: number; depuis: BoutRoute; vers: BoutRoute; longueur: number; publique?: boolean; version?: number; type_lien?: string }
@@ -21,9 +23,18 @@ export interface RouteVue { id: number; depuis: BoutRoute; vers: BoutRoute; long
 export interface ZoneVue { id: number; nom: string; contour: Point[]; plages?: Plage[]; hexagones?: number; couleur: string; affichage_defaut: boolean; secret?: boolean; cle?: string; version?: number; densite?: number | null }
 export interface VueBlocs { blocs: BlocGenere[]; systemes: SystemeVue[]; routes: RouteVue[]; zones: ZoneVue[] }
 
-function systemeVue(s: LigneSysteme, niveau: NiveauLecture): SystemeVue {
+/** The systems among `ids` whose main star (rank 0, no parent) carries `disparue: true` in its aspect. */
+function disparues(db: Db, ids: number[]): Set<number> {
+  if (ids.length === 0) return new Set();
+  const lignes = db.prepare(`SELECT DISTINCT systeme_id FROM swn_astres WHERE genre = 'etoile' AND etoile_rang = 0 AND parent_id IS NULL
+    AND json_extract(aspect, '$.disparue') = 1 AND systeme_id IN (${ids.map(() => '?').join(',')})`).all(...ids) as { systeme_id: number }[];
+  return new Set(lignes.map((l) => l.systeme_id));
+}
+
+function systemeVue(s: LigneSysteme, niveau: NiveauLecture, eteintes?: Set<number>): SystemeVue {
   const vue: SystemeVue = { id: s.id, cle: s.cle, nom: s.nom, q: s.q, r: s.r, taille: s.taille, couleur: s.couleur };
   if (s.classe !== null) vue.classe = s.classe;
+  if (eteintes?.has(s.id)) vue.disparue = true;
   if (niveau === 'mj') { vue.secret = estMasque(s); vue.version = s.version; }
   return vue;
 }
@@ -74,7 +85,8 @@ export function lireBlocs(
     if (niveau === 'mj') { zone.secret = z.secret === 1; zone.cle = z.cle; zone.version = z.version; }
     zones.push(zone);
   }
-  return { blocs, systemes: dansVue.map((s) => systemeVue(s, niveau)), routes, zones };
+  const eteintes = disparues(db, dansVue.map((s) => s.id));
+  return { blocs, systemes: dansVue.map((s) => systemeVue(s, niveau, eteintes)), routes, zones };
 }
 
 export interface PanneauSysteme {

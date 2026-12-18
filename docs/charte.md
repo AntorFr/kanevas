@@ -1,6 +1,7 @@
 # Kanevas — visual design guidelines
 
-> Product documentation. Tokens read by the code live in `frontend/src/ui/tokens.css`; this
+> Product documentation. Tokens read by the code live in `frontend/src/ui/tokens.css` (the night map's own palette in
+> `frontend/src/outils/swn/galaxie/carte-palette.css`, § 6); this
 > document explains their meaning, each component's behaviour and the measured thresholds. The
 > reference mockup is `docs/maquettes/e09-fiche.html`: it includes the shell of all
 > universe screens and the shared components below (the assistant panel, update proposal and system card have only their description here and their own mockups, listed in the mockups section of `docs/ecrans.md`), in both themes, on desktop and
@@ -541,10 +542,10 @@ instead of an image.
 - C: the trajectory is decorative (not a target, not in the tab order); the text alternative of the map says « Trajectoire de <nom> affichée » when a comet is chosen. No animation.
 
 **Body illustration** (panel, dialog, map sprite).
-- V: a 4/3 frame in the panel (`--bord`, radius `--rayon-champ`), the image `role="img"` with `aria-label` « Illustration de <nom>, <type> »; blurred low-resolution version first (never a flat disc), the sharp one in a 160 ms (`--duree`) fade; unavailable: the blurred version stays with « Illustration indisponible. » and « Réessayer » below (`Alerte` with action).
+- V: a 4/3 frame in the panel (`--bord`, radius `--rayon-champ`), the image `role="img"` with `aria-label` « Illustration de <nom>, <type> »; blurred low-resolution version first (never a flat disc), the sharp one in a 160 ms (`--duree`) fade; unavailable: the blurred version stays with « Illustration indisponible. » and « Réessayer » below (`Alerte` with action). *Amended by `carte-allure`:* no border, radius 8 px, under the sub line; the first state is a 256-px preview drawn by the core in the browser, not the blur. *Amended by `carte-allure` (2026-12-17, the photographs):* a planet or a moon is its **photograph**, as the reference's: its starry sky, the body at the reference's size and place, a moon before its planet, large in the bottom right corner, 4 wide for 3 high, so it fills the frame; its preview is the same photograph, 256 px wide, drawn in the browser. A star, a comet and an anomaly keep their own picture on the frame's ground. *Amended by `carte-allure` (2026-12-17, stars and comets):* a star and a comet are photographed too, as the reference's: a star at the middle at its class's size, its corona running out into the sky; a comet with its star's glow beyond the top and its tails running off the picture. Only an anomaly keeps its own picture on the frame's ground. *Amended by `carte-allure` (2026-12-17, the 3D view):* the dialog's frame holds the 3D canvas the same size as the large picture (radius 8, no border), the focus ring `--focus` round it, the grab cursor; under it the one line of help in `gx-note`, then the icon buttons « Approcher (+) », « Reculer (−) », « Recentrer » and the text buttons « Voir la photo », « Fermer ».
 - *Reduced size* (`.cs-illustration.reduite`, 96 px wide, same 4/3 frame, blur then sharp): the live thumbnail of the « Modifier » form; its `role="img"` label is unchanged.
 - C: loading blocks nothing; click or Enter on it opens `Fenetre` in its **image** variant (`image`) (the window sized to the image, zoom buttons, Esc closes, focus returns to « Voir l'illustration »).
-- *Formation variant* (`IllustrationFormation`, `kanevas-carte-rendu-zones-illustrations`, B-119, P-27; no new token): the same `.cs-illustration` frame (4/3, `--ciel` ground), `role="img"`, label « Illustration de <nom>, ceinture | nébuleuse | anomalie »; an `svg` painted by the browser from a pure list of primitives seeded by the formation's `cle` (grains, translucent layers, stars, ring, disc). The veil and lens colours are the zone's data, not tokens. No loading, no failure, no animation, not a target (click: nothing).
+- *Formation variant* (`IllustrationFormation`, `kanevas-carte-rendu-zones-illustrations`, B-119, P-27; no new token): the same `.cs-illustration` frame (4/3, `--ciel` ground), `role="img"`, label « Illustration de <nom>, ceinture | nébuleuse | anomalie »; an `svg` painted by the browser from a pure list of primitives seeded by the formation's `cle` (grains, translucent layers, stars, ring, disc). The veil and lens colours are the zone's data, not tokens. No loading, no failure, no animation, not a target (click: nothing). *Amended by `carte-allure` (2026-12-17, the photographs of formations):* the frame shows the formation's **photograph**, as the reference's (a belt's stones along a band, a nebula's gas, an anomaly's lens), 4 wide for 3 high so it fills the frame: the empty frame on its ground, then a 256-px preview, then the sharp one in the 160 ms fade; where the core cannot draw, the former drawing of primitives.
 
 **Loading state.** V: `--squelette` skeletons shaped like the sheet (type, title,
 rule, two sections). C: `role="status"`, « Chargement de la fiche… » read and written below.
@@ -626,7 +627,7 @@ No token is added. **Where they live**: the shell components are files of `front
 
 ### Components of `kanevas-carte-rendu-plein-ecran` (verdict of the guardian, 2026-11-23)
 
-- **Map controls** (`ui/commandes-carte.tsx`, **new**, from `.canevas-zoom` of `ui/canevas-carte.tsx` and `ColonneOutils`; generic, the battlemap canvas may reuse it). V: four absolute places in the map container, `hautGauche`, `hautDroite`, `basGauche`, `bas`; no frame of its own, every control a `bouton-icone` (`ColonneZoom`; not `BoutonIcone`, which reads the connection store, and these controls never write) or a `Bouton` on `--surface` with `--ombre-flottant` and `--rayon-champ`; 44 px targets; on a phone the places stack under `env(safe-area-inset-*)`; an empty place draws nothing; no new token. C: each place is a `ReactNode` prop, nothing wraps; a group has `role="group"` (or `toolbar`) and a name; the frame is `pointer-events: none`, the controls `auto`; « + » disabled at the top of the range, « − » at the bottom; `prefers-reduced-motion` stops every animation. **It replaces the three zoom columns** (`.gx-zoom`, the three buttons of `CarteSysteme.tsx`, and none is written a fourth time).
+- **Map controls** (`ui/commandes-carte.tsx`, **new**, from `.canevas-zoom` of `ui/canevas-carte.tsx` and `ColonneOutils`; generic, the battlemap canvas may reuse it). V: four absolute places in the map container, `hautGauche`, `hautDroite`, `basGauche`, `bas`; no frame of its own, every control a `bouton-icone` (`ColonneZoom`; not `BoutonIcone`, which reads the connection store, and these controls never write) or a `Bouton` on `--surface` with `--ombre-flottant` and `--rayon-champ`; 44 px targets (*amended by `carte-allure`*: on a phone or with a coarse pointer; the night map's compact boxes otherwise, see « The night map »); on a phone the places stack under `env(safe-area-inset-*)`; an empty place draws nothing; no new token. C: each place is a `ReactNode` prop, nothing wraps; a group has `role="group"` (or `toolbar`) and a name; the frame is `pointer-events: none`, the controls `auto`; « + » disabled at the top of the range, « − » at the bottom; `prefers-reduced-motion` stops every animation. **It replaces the three zoom columns** (`.gx-zoom`, the three buttons of `CarteSysteme.tsx`, and none is written a fourth time).
 - **Full screen button**: a `bouton-icone` of `ColonneZoom` with `aria-pressed`, icons `Maximize` / `Minimize` (not `Maximize2`, which means « Ajuster » on the battlemap canvas), named « Plein écran » / « Quitter le plein écran ».
 - **Full screen layer**: `body.plein-fenetre .conteneur-carte` (container taken by layout) sits at layer **45**, above `.panneau-lateral` (30, 35 on a phone) and `.med-depot` (40), under `.voile` (50) and the toasts (60), so an open dialogue stays visible over a map in full screen.
 - **Side panel, variant « anchored to a container »** (`ui/panneau-lateral.tsx`): the same `aside`, header and « Fermer », Esc and focus return, but `position: absolute` in the map container instead of the window, `min(360px, 40vw)` wide, at most the container's height minus 16 px; at 390 px a bottom sheet of at most 55 % of the container, not a full-screen sheet. No `.gx-panneau` of its own.
@@ -695,6 +696,26 @@ colour (1.4.1). `--texte-3` is never placed on `--surface-3`.
 ## 6. Deliberate deviations
 
 No ratio below a threshold.
+
+**The night map** (`carte-allure`, decided by Monsieur on 2026-12-16: the galaxy (E-21) and a system map (E-23) take the
+reference map's look). Its palette belongs to the map, not to these global tokens (Monsieur, 2026-12-16): it lives in
+`frontend/src/outils/swn/galaxie/carte-palette.css`, imported by `galaxie.css`, the one file besides `tokens.css` allowed to write a
+colour, and it declares custom properties only (`ui/fondations.test.ts` holds both). Inside `.gx-carte` and `.cs-carte`, in both themes, it overrides the semantic
+tokens with the night palette: `--surface` `#0c0f1c`, `--surface-2` `#171c33`, `--surface-3` `#1f2542`, `--bord` / `--bord-fort` /
+`--bord-champ` `#2a3050`, `--texte` `#e8e6dc`, `--texte-2` and `--texte-3` `#8b90a8`, and **gold for what is chosen**:
+`--accent`, `--accent-texte`, `--focus` `#e7c35a` (`--accent-fond` at 14 %). The panels, forms and controls floating over a map
+follow; outside a map nothing changes. The palette's own tokens, the same in both themes, are `--nuit-*` (ground `#04050c`, boxes
+and tooltip, system and zone names, hour marks, the transition circle, the hovered cell). Measured: `--texte` 15,25:1 on
+`#0c0f1c`, 13,42:1 on `#171c33`; `--texte-2` 6,04:1 and 5,32:1; gold 11,22:1 and 9,88:1. The galaxy's sky, grid, zone tints,
+routes and star glows are drawn on a canvas by `ciel-galaxie.ts` with the reference map's colours (route gold `#d9b04a`, violet
+`#b08cf0`, red `#ff5a4f`), and a system's starfield, rocks, dust and gas by `ciel-systeme.ts` (a rock's colour by material):
+drawing data, like the sprites, not tokens. Orbits are `--nuit-orbite`; the chosen body's ring is gold (the sky's block takes the
+night accent too). As on the reference map, a moon's orbit is `--nuit-orbite-lune` (0.8 px), drawn from the reference's zoom 0.55 on (`ZOOM_ORBITES_LUNES`, `ciel-systeme.ts`), a far companion's
+`--nuit-orbite-compagne` dashed 8–6, a close companion's `--nuit-orbite-serree` dotted 2–4, the chosen orbit
+`--nuit-orbite-choisie`, an element's orbit `--nuit-orbite-point` dashed 3–5, a comet's trajectory `--nuit-trajet-comete` dashed 3–5, and the names of moons, comets and elements
+`--nuit-nom-lune` at 11 px. The panels' route words use `--nuit-prive` `#c9a8ff` and `--nuit-pirate` `#ff5a4f`, a note
+`--nuit-fantome` `#cdbff0` in italics, the portrait link's foot fades to `--nuit-pied` (`#04050c` at 87 %); the portrait's own sky,
+orbit arcs and belt grains are drawing data of `CartePortrait.tsx`. The controls floating in a map (modes, tools, zoom column, the bottom bar) take the reference's compact boxes with a fine pointer — `--nuit-boite`, radius 6 px, `padding: 3px 10px`, 30 px icon buttons —; on a phone (under 560 px) or with a coarse pointer every one of them keeps its 44 px target (`galaxie.css`).
 
 **Existing token values changed by these guidelines — Monsieur's decision.** The mockup
 and these guidelines carry them; `frontend/src/ui/tokens.css` has carried them since `kanevas-refonte-visuelle` (names do not

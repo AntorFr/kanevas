@@ -42,12 +42,39 @@ describe('E-21 panneau d’un système : portrait, routes typées, zones, lieux 
     return { ctx, page };
   }
   async function dezoomer(page: Any) { const z = page.getByRole('button', { name: 'Zoom arrière' }); if ((await z.getAttribute('aria-disabled')) !== 'true') await z.click(); }
+  /**
+   * carte-allure: the map opens on the zones shown by default, so a system may start out of the frame, and its name catches no pointer:
+   * zoom out until the star is well inside the map, as a user would, and return the star (the target).
+   */
+  async function etoile(page: Any, nom: string) {
+    const point = page.getByRole('button', { name: nom, exact: true }).locator('.gx-point');
+    await point.waitFor({ state: 'attached' });
+    const dedans = async () => {
+      const b = await point.boundingBox(); const c = await page.locator('svg.gx-svg').boundingBox();
+      return !!b && b.x > c.x + 70 && b.x < c.x + c.width - 70 && b.y > c.y + 200 && b.y < c.y + c.height - 70;
+    };
+    for (let i = 0; i < 8 && !(await dedans()); i++) {
+      const z = page.getByRole('button', { name: 'Zoom arrière' });
+      if ((await z.getAttribute('aria-disabled')) === 'true' || (await z.isDisabled())) break;
+      await z.click(); await attendre(page);
+    }
+    return point;
+  }
   const panneau = (page: Any) => page.getByRole('region', { name: 'Système sélectionné' });
   async function selectionner(page: Any, nom: string) {
-    const b = page.getByRole('button', { name: nom, exact: true });
-    await b.waitFor();
-    await b.click();
+    // carte-allure: the name catches no pointer, the star is the target
+    await (await etoile(page, nom)).click();
     await panneau(page).getByRole('heading', { name: nom }).waitFor();
+  }
+  /** The screen centre of a drawn star's invisible mark, when the map itself (not a floating control) is under it. */
+  async function pointGenere(page: Any, sel = '.gx-genere[data-genere]'): Promise<[number, number]> {
+    return page.evaluate((q: string) => {
+      for (const e of Array.from(document.querySelectorAll(q))) {
+        const b = e.getBoundingClientRect(); const x = b.x + b.width / 2, y = b.y + b.height / 2;
+        if (document.elementFromPoint(x, y)?.closest('svg.gx-svg')) return [x, y];
+      }
+      throw new Error('aucune étoile tirée libre');
+    }, sel);
   }
   /** A point of the map at least 40 px from every circle: an empty hexagon. */
   async function pointVide(page: Any): Promise<[number, number]> {
@@ -115,18 +142,18 @@ describe('E-21 panneau d’un système : portrait, routes typées, zones, lieux 
     assert.equal(await p.locator('.rg-portrait').count(), 1);
     const entrer = p.getByRole('link', { name: 'Entrer dans le système' });
     assert.equal(await entrer.getAttribute('href'), `${adresse()}/interieur/7/0`);
-    assert.ok((await entrer.getAttribute('class'))!.includes('principal'));
+    // carte-allure: the portrait is the gold-framed link (« Entrer dans le système → » over its foot), no longer a primary button
+    assert.ok((await entrer.getAttribute('class'))!.includes('gx-entrer'));
     assert.equal(await page.getByRole('link', { name: 'Ouvrir le système' }).count(), 0);
     const t = (await p.innerText()).replace(/\s+/g, ' ');
     assert.match(t, /Étoile/);
-    assert.match(t, /Hexagone 7, 0/);
-    assert.match(t, /Zone Marches libres/);
-    assert.match(t, /Distance 7 cases depuis Port-Sel/);
-    assert.equal((t.match(/Moteur 2/g) ?? []).length, 1, '« Moteur 2 » dit une fois');
-    const routes = p.locator('.gx-routes li[data-famille]');
+    // carte-allure: one line « hexagone q, r · N cases de <référence> · <zones> » replaces the Hexagone, Zone and Distance lines
+    assert.match(t, /hexagone 7, 0 · 7 cases de Port-Sel · Marches libres/);
+    // carte-allure: the routes are a table, the durations are those of Spike 1 · 2 · 3 (no more « Moteur 2 » line)
+    const routes = p.locator('.gx-table-routes tr[data-famille]');
     assert.equal(await routes.count(), 2);
     const lignes = (await routes.allInnerTexts()).map((x: string) => x.replace(/\s+/g, ' ').trim()).sort();
-    assert.deepEqual(lignes, ['Hesper public 6 cases · 4 jours', 'Port-Sel pirate 7 cases · 4,5 jours']);
+    assert.deepEqual(lignes, ['Hesper 6 cases 7 j · 4 j · 3 j', 'Port-Sel pirate 7 cases 8 j · 4,5 j · 3,3 j']);
     assert.equal(await routes.filter({ hasText: 'Port-Sel' }).getAttribute('data-famille'), 'pirate');
     assert.equal(await routes.filter({ hasText: 'Hesper' }).getAttribute('data-famille'), 'public');
     const lieu = p.getByRole('link', { name: 'Comptoir de Vael' });
@@ -157,9 +184,9 @@ describe('E-21 panneau d’un système : portrait, routes typées, zones, lieux 
     await p.getByRole('link', { name: 'Entrer dans le système' }).waitFor();
     await page.screenshot({ path: `${SHOTS}/2-antor-secret.png` });
     await selectionner(page, 'Port-Sel');
-    const lignes = (await panneau(page).locator('.gx-routes li[data-famille]').allInnerTexts()).map((x: string) => x.replace(/\s+/g, ' '));
+    const lignes = (await panneau(page).locator('.gx-table-routes tr[data-famille]').allInnerTexts()).map((x: string) => x.replace(/\s+/g, ' '));
     assert.equal(lignes.length, 2, `Port-Sel a deux routes pour le MJ : ${lignes}`);
-    assert.ok(lignes.some((l: string) => l.startsWith('Hesper') && l.includes('Sans type') && l.includes('6 cases · 4 jours')), `route privée sans type : ${lignes}`);
+    assert.ok(lignes.some((l: string) => l.startsWith('Hesper') && l.includes('sans type') && l.includes('6 cases') && l.includes('4 j')), `route privée sans type : ${lignes}`);
     await ctx.close();
   });
 
@@ -171,7 +198,7 @@ describe('E-21 panneau d’un système : portrait, routes typées, zones, lieux 
     await poser(page);
     assert.equal(relatif(page), rel(), 'hexagone vide : on reste sur la galaxie');
     assert.equal(await panneau(page).count(), 0, 'et rien n’est sélectionné');
-    await page.getByRole('button', { name: 'Port-Sel' }).dblclick();
+    await (await etoile(page, 'Port-Sel')).dblclick(); // carte-allure: the star is the target
     await page.waitForURL(`**${rel()}/interieur/0/0`);
     await ctx.close();
   });
@@ -180,18 +207,24 @@ describe('E-21 panneau d’un système : portrait, routes typées, zones, lieux 
     const { page, ctx } = await ouvrir('lea');
     const tiree = page.locator('.gx-genere[data-genere]').first();
     await tiree.waitFor({ state: 'attached' });
-    const [q, r] = ((await tiree.getAttribute('data-genere')) as string).split(',').map(Number);
-    await tiree.click({ force: true });
+    await attendre(page);
+    // carte-allure: a drawn star is painted on the canvas; its invisible mark takes no click, the pointer reaches the hexagon under it
+    const [x, y] = await pointGenere(page);
+    const [q, r] = ((await page.evaluate(([px, py]: number[]) => {
+      const m = Array.from(document.querySelectorAll('.gx-genere[data-genere]')).find((e) => { const b = e.getBoundingClientRect(); return Math.abs(b.x + b.width / 2 - px!) < 1 && Math.abs(b.y + b.height / 2 - py!) < 1; });
+      return m!.getAttribute('data-genere');
+    }, [x, y])) as string).split(',').map(Number);
+    await page.mouse.click(x, y);
     const p = panneau(page);
     await p.getByRole('heading', { name: 'Système non défini' }).waitFor();
     assert.equal(await p.getByRole('link', { name: 'Entrer dans le système' }).getAttribute('href'), `${adresse()}/interieur/${q}/${r}`);
     const t = (await p.innerText()).replace(/\s+/g, ' ');
-    assert.ok(t.includes(`Hexagone ${q}, ${r}`), t);
+    assert.ok(t.includes(`hexagone ${q}, ${r}`), t);
     assert.equal(await p.getByRole('heading', { name: 'Lieux notables' }).count(), 0);
     assert.equal(await p.getByRole('heading', { name: 'Routes' }).count(), 0);
     assert.equal(await page.getByRole('button', { name: 'Trajet depuis ici' }).count(), 0);
     await page.screenshot({ path: `${SHOTS}/3-tire-1280.png` });
-    await tiree.dblclick({ force: true });
+    await page.mouse.dblclick(x, y);
     await page.waitForURL(`**${rel()}/interieur/${q}/${r}`);
     await ctx.close();
   });
@@ -199,22 +232,29 @@ describe('E-21 panneau d’un système : portrait, routes typées, zones, lieux 
   it('une zone lisible où tombe l’hexagone tiré donne sa ligne Zone ; hors zone, pas de ligne', async () => {
     const { page, ctx } = await ouvrir('lea');
     await dezoomer(page);
-    const tous = await page.locator('.gx-genere[data-genere]').evaluateAll((els: Any[]) => els.map((e) => e.getAttribute('data-genere')));
+    await attendre(page);
+    // carte-allure: only the drawn stars the pointer can reach (in the frame, not under a floating control) can be chosen
+    const tous = await page.locator('.gx-genere[data-genere]').evaluateAll((els: Any[]) => els.filter((e) => {
+      const b = e.getBoundingClientRect();
+      return !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest('svg.gx-svg');
+    }).map((e) => e.getAttribute('data-genere')));
     const dans = (s: string) => { const [q, r] = s.split(',').map(Number); return q >= 5 && q <= 10 && r >= -3 && r <= 3; };
     const a = tous.find(dans), b = tous.find((s: string) => !dans(s));
+    const clic = async (v: string) => { const [x, y] = await pointGenere(page, `.gx-genere[data-genere="${v}"]`); await page.mouse.click(x, y); };
     if (a) {
-      await page.locator(`.gx-genere[data-genere="${a}"]`).click({ force: true });
+      await clic(a);
       await panneau(page).getByRole('heading', { name: 'Système non défini' }).waitFor();
-      assert.match((await panneau(page).innerText()).replace(/\s+/g, ' '), /Zone Marches libres/);
+      // carte-allure: the zones close the sub line « hexagone q, r · N cases de <référence> · <zones> »
+      assert.match((await panneau(page).innerText()).replace(/\s+/g, ' '), /hexagone [^·]*· [^·]*· Marches libres/);
     }
     assert.ok(b, 'une étoile tirée hors de la zone');
-    await page.locator(`.gx-genere[data-genere="${b}"]`).click({ force: true });
-    await page.waitForFunction((v: string) => (document.querySelector('[aria-label="Système sélectionné"]') as HTMLElement | null)?.innerText.replace(/\s+/g, ' ').includes(`Hexagone ${v}`), b!.replace(',', ', '));
-    assert.doesNotMatch((await panneau(page).innerText()).replace(/\s+/g, ' '), /Zones? Marches libres/);
+    await clic(b!);
+    await page.waitForFunction((v: string) => (document.querySelector('[aria-label="Système sélectionné"]') as HTMLElement | null)?.innerText.replace(/\s+/g, ' ').includes(`hexagone ${v}`), b!.replace(',', ', '));
+    assert.doesNotMatch((await panneau(page).innerText()).replace(/\s+/g, ' '), /Marches libres/);
     await ctx.close();
   });
 
-  const disque = async (page: Any) => { const b = await page.getByRole('button', { name: 'Port-Sel' }).locator('.gx-point').boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2] as [number, number]; };
+  const disque = async (page: Any) => { const b = await (await etoile(page, 'Port-Sel')).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2] as [number, number]; };
 
   it('double toucher (tactile, 390 px) : deux appuis espacés de 500 ms n’entrent pas', async () => {
     const { page, ctx } = await ouvrir('lea', 390, true);

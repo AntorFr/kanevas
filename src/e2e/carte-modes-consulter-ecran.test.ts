@@ -77,7 +77,8 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     const cachee = await api('POST', `${base}/zones`, { nom: 'Friche calme', couleur: 'table', secret: false, affichage_defaut: false, contour: [[3, -4], [6, -4], [6, -2], [3, -2]] });
     assert.equal(cachee.status, 201, JSON.stringify(cachee.corps));
     cleCachee = cachee.corps.cle;
-    const pirate = await api('POST', `${base}/zones`, { nom: 'Secteur des corsaires', couleur: 'danger', secret: false, affichage_defaut: true, contour: [[-3, 6], [1, 8], [-3, 10], [-6, 8]] });
+    // carte-allure: the map opens on the zones shown by default, as the reference does, so this one holds the seed's three systems.
+    const pirate = await api('POST', `${base}/zones`, { nom: 'Secteur des corsaires', couleur: 'danger', secret: false, affichage_defaut: true, contour: [[-1, -1], [8, -1], [8, 6], [-1, 6]] });
     assert.equal(pirate.status, 201, JSON.stringify(pirate.corps));
     clePirate = pirate.corps.cle;
     const db = new Database(dbPath);
@@ -113,7 +114,8 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     const dansCarte = await outils(antor.page).evaluate((el: Element) => el.closest('.conteneur-carte, .gx-carte, .commandes-carte') !== null);
     assert.ok(dansCarte, 'le groupe « Outils de la carte » est dans le cadre de la carte');
     for (const nom of ['Noms', 'Routes']) assert.equal(await outils(antor.page).getByText(nom, { exact: true }).count(), 1, nom);
-    assert.equal(await outils(antor.page).getByRole('radio').count(), 3, 'les trois valeurs de « Zones »');
+    // carte-allure: the reference's « Zones ▾ » holds the choice of the zones (a box per zone, « Tout », « Rien », « Par défaut »)
+    assert.equal(await outils(antor.page).getByRole('button', { name: 'Zones ▾' }).count(), 1, 'le menu « Zones ▾ »');
     await cap(antor.page, 'antor-galaxie-1280');
     await antor.ctx.close();
   });
@@ -176,32 +178,40 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     await ctx.close();
   });
 
-  it('« Zones » : « Par défaut » ne dessine que les zones à affichage_defaut, « Aucune » aucune, « Toutes » toutes ; Léa lit la même chose', async () => {
+  // carte-allure: the reference's « Zones ▾ »: a box per zone, then « Tout », « Rien », « Par défaut » (were three radios).
+  it('« Zones ▾ » : « Par défaut » ne dessine que les zones à affichage_defaut, « Rien » aucune, « Tout » toutes ; Léa lit la même chose', async () => {
     for (const compte of ['Antor', 'Léa']) {
       const { page, ctx } = await galaxie(compte);
-      const choix = (nom: string) => outils(page).getByRole('radio', { name: nom, exact: true });
+      const groupe = page.getByRole('group', { name: 'Zones affichées' });
+      const ouvrirMenu = async () => { if ((await groupe.count()) === 0) await outils(page).getByRole('button', { name: 'Zones ▾' }).click(); await groupe.waitFor(); };
+      const choix = async (nom: string) => { await ouvrirMenu(); await groupe.getByRole('button', { name: nom, exact: true }).click(); };
+      const coche = (nom: string) => groupe.getByRole('checkbox', { name: new RegExp(nom) });
       const dessinees = () => page.locator('g.gx-zone').count();
-      assert.deepEqual(await outils(page).getByRole('radio').allInnerTexts(), ['Toutes', 'Aucune', 'Par défaut'], 'l’ordre tranché');
+      await ouvrirMenu();
+      assert.deepEqual(await groupe.getByRole('button').allInnerTexts(), ['Tout', 'Rien', 'Par défaut'], 'l’ordre tranché');
       await page.locator('g.gx-zone').first().waitFor();
-      assert.equal(await choix('Par défaut').getAttribute('aria-checked'), 'true', `${compte} : « Par défaut » à la première ouverture`);
+      // at the first opening, the zone shown by default is ticked and drawn, the other not
+      assert.equal(await coche('Secteur des corsaires').isChecked(), true, `${compte} : la zone affichée par défaut est cochée`);
+      assert.equal(await coche('Friche calme').isChecked(), false, `${compte} : l’autre ne l’est pas`);
       const defaut = await dessinees();
       assert.ok(defaut >= 1, `${compte} : la zone à affichage_defaut est dessinée`);
       if (compte === 'Antor') {
         assert.ok(await page.locator(`g[data-zone="${clePirate}"]`).count() === 1 && await page.locator(`g[data-zone="${cleCachee}"]`).count() === 0, 'Par défaut : la zone affichée, pas l’autre');
       }
-      await choix('Toutes').click();
+      await choix('Tout');
       await page.waitForFunction((n: number) => document.querySelectorAll('g.gx-zone').length > n, defaut);
-      if (compte === 'Antor') assert.equal(await page.locator(`g[data-zone="${cleCachee}"]`).count(), 1, 'Toutes dessine la zone cachée par défaut');
+      if (compte === 'Antor') assert.equal(await page.locator(`g[data-zone="${cleCachee}"]`).count(), 1, 'Tout dessine la zone cachée par défaut');
       await cap(page, `zones-toutes-${compte}`);
-      await choix('Aucune').click();
+      await choix('Rien');
       await page.waitForFunction(() => document.querySelectorAll('g.gx-zone').length === 0);
       await cap(page, `zones-aucune-${compte}`);
-      // remembered by the browser: the reload keeps « Aucune »
+      // remembered by the browser: the reload keeps « Rien »
       await page.reload();
       await page.locator('g.gx-systeme[aria-label="Vael"]').waitFor();
-      assert.equal(await choix('Aucune').getAttribute('aria-checked'), 'true', `${compte} : mémorisé`);
       assert.equal(await dessinees(), 0, `${compte} : toujours aucune`);
-      await choix('Par défaut').click();
+      await ouvrirMenu();
+      assert.equal(await coche('Secteur des corsaires').isChecked(), false, `${compte} : mémorisé`);
+      await choix('Par défaut');
       await page.waitForFunction((n: number) => document.querySelectorAll('g.gx-zone').length === n, defaut);
       await ctx.close();
     }
@@ -350,11 +360,13 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     const tool = outils(page);
     assert.deepEqual(await modes(page).getByRole('radio').allInnerTexts(), ['Consulter', 'Voyage', 'Créer / modifier']);
     assert.ok(await page.locator('.cs-orbite').count() >= 1, 'orbites au départ');
-    assert.equal(await page.locator('.cs-heure').count(), 12);
+    // carte-allure: an exit's arrow takes the mark of its hour (the reference's): twelve marks less the exits' hours
+    const n = await page.locator('.cs-heure').count();
+    assert.ok(n >= 11 && n <= 12, `${n} repères`);
     await cap(page, 'e23-1280');
     await tool.getByLabel('Orbites', { exact: true }).uncheck();
     assert.equal(await page.locator('.cs-orbite').count(), 0, 'orbites retirées');
-    assert.equal(await page.locator('.cs-heure').count(), 12, 'les heures restent');
+    assert.equal(await page.locator('.cs-heure').count(), n, 'les heures restent');
     await tool.getByLabel('Heures', { exact: true }).uncheck();
     assert.equal(await page.locator('.cs-heure').count(), 0, 'heures retirées');
     // remembered
@@ -366,7 +378,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     await tool.getByLabel('Orbites', { exact: true }).check();
     await tool.getByLabel('Heures', { exact: true }).check();
     assert.ok(await page.locator('.cs-orbite').count() >= 1);
-    assert.equal(await page.locator('.cs-heure').count(), 12);
+    assert.equal(await page.locator('.cs-heure').count(), n);
     // names
     assert.ok((await page.evaluate(() => (window as Any).__carteSysteme().etiquettes.filter((e: Any) => e.visible).length)) > 0);
     await tool.getByLabel('Noms', { exact: true }).uncheck();
@@ -379,13 +391,15 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     await ctx.close();
   });
 
-  it('le cadre des commandes laisse passer le pointeur : un glisser parti à côté de l’interrupteur déplace la vue (E-23 et E-21)', async () => {
+  it('le cadre des commandes laisse passer le pointeur : un glisser parti sous les commandes déplace la vue (E-23 et E-21)', async () => {
     const e23 = await systeme('Léa');
     const m = await modes(e23.page).boundingBox();
     const sortie = await outils(e23.page).boundingBox();
     assert.ok(m && sortie);
-    // right of the switch, in the row of the stack, over nothing but the frame
-    const [x0, y0] = [m.x + m.width + 60, m.y + m.height / 2];
+    // carte-allure: the controls are the reference's row of boxes, so the switch's row is full: under the stack, over nothing
+    // but the frame
+    const pile = await e23.page.locator('.cc-haut-gauche').boundingBox();
+    const [x0, y0] = [m.x + 20, pile.y + pile.height + 30];
     assert.equal(await e23.page.evaluate((c: number[]) => document.elementFromPoint(c[0]!, c[1]!)?.closest('[role="toolbar"], .cc-colonne') === null, [x0, y0]), true, 'le point est hors de tout contrôle');
     const avant = await e23.page.evaluate(() => (window as Any).__carteSysteme().decalage);
     await e23.page.mouse.move(x0, y0);
@@ -400,7 +414,8 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     const e21 = await galaxie('Léa');
     const gm = await modes(e21.page).boundingBox();
     assert.ok(gm);
-    const [x1, y1] = [gm.x + gm.width + 60, gm.y + gm.height / 2];
+    const pg = await e21.page.locator('.cc-haut-gauche').boundingBox();
+    const [x1, y1] = [gm.x + 20, pg.y + pg.height + 30];
     assert.equal(await e21.page.evaluate((c: number[]) => document.elementFromPoint(c[0]!, c[1]!)?.closest('[role="toolbar"]') === null, [x1, y1]), true);
     const avant21 = await e21.page.locator('g.gx-systeme[aria-label="Vael"] circle.gx-point').evaluate((c: Element) => c.getBoundingClientRect().x);
     await e21.page.mouse.move(x1, y1);

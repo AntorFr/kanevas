@@ -19,7 +19,8 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
   let univers = 0;
   let adresse = '';
   let base = '';
-  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
+  // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: false });
   const systeme = (page: Any, nom: string) => page.locator(`g.gx-systeme[aria-label="${nom}"]`);
 
   const api = async (compte: string, method: string, path: string, data?: Any) => {
@@ -71,7 +72,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     if (await page.getByRole('region', { name: 'Système sélectionné' }).count()) {
       await page.getByRole('complementary', { name: 'Système' }).getByRole('button', { name: 'Fermer' }).click();
     }
-    await systeme(page, nom).click();
+    await systeme(page, nom).locator('.gx-point').click();
   };
   const menu = async (page: Any, ouvrant: string, entree: string) => {
     await page.getByRole('button', { name: ouvrant }).click();

@@ -30,6 +30,16 @@ before(async () => {
   await vite.listen();
   base = `http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}`;
   navigateur = await chargerPlaywright().chromium.launch({ args: ['--no-sandbox'] });
+  // Warm-up: Vite transforms `montage.tsx` and its imports on the first request, which can exceed 30 s under load.
+  const chaud = await navigateur.newContext();
+  try {
+    const page = await chaud.newPage();
+    await page.addInitScript(() => ((window as Any).__essai = { univers: 'ok', role: 'mj' }));
+    await page.goto(`${base}/src/cadre/essai/index.html`, { timeout: 120000 });
+    await page.waitForSelector('.bouton-univers', { timeout: 120000 });
+  } finally {
+    await chaud.close();
+  }
 });
 after(async () => {
   await navigateur?.close();
@@ -51,8 +61,8 @@ async function monter(essai: Essai, taille = { width: 1280, height: 800 }, optio
   const erreurs: string[] = [];
   page.on('pageerror', (e: Error) => erreurs.push(e.message));
   await page.addInitScript((e: Essai) => ((window as Any).__essai = { univers: 'ok', role: 'mj', ...e }), essai);
-  await page.goto(`${base}/src/cadre/essai/index.html`);
-  await page.waitForSelector('.bouton-univers');
+  await page.goto(`${base}/src/cadre/essai/index.html`, { timeout: 60000 });
+  await page.waitForSelector('.bouton-univers', { timeout: 60000 });
   return { page, ctx, erreurs };
 }
 const ouvrir = async (page: Any) => {
@@ -344,6 +354,7 @@ describe('le clavier et la souris', () => {
     const { page, ctx } = await monter({});
     await ouvrir(page);
     await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelectorAll('[role="dialog"]').length === 0 && document.activeElement?.classList.contains('bouton-univers') === true);
     assert.equal(await page.locator('[role="dialog"]').count(), 0);
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('bouton-univers')), true);
     await ctx.close();

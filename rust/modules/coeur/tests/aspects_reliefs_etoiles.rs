@@ -131,7 +131,7 @@ fn activite_des_pixels_hors_du_disque_a_1_et_pas_a_0() {
 fn centre_et_poids(o: &[u8], c: usize, f: impl Fn(f64, f64, f64) -> bool) -> (f64, f64, f64) {
     // (sum of weight, weighted mean s, weighted mean u) along the gas axis seen from the head
     let cote = c as f64;
-    let tete = (cote / 2.0 + 0.3 * cote, cote / 2.0 - 0.22 * cote);
+    let tete = (cote / 2.0 + 0.24 * cote, cote / 2.0 - 0.18 * cote);
     let n = (0.8f64 * 0.8 + 0.6 * 0.6).sqrt();
     let (ax, ay) = (-0.8 / n, 0.6 / n);
     let (mut w, mut ms, mut mu) = (0.0, 0.0, 0.0);
@@ -156,24 +156,15 @@ fn vue_en_face_la_queue_est_plus_courte_le_long_de_l_axe_et_plus_large_autour_du
     let profil = image_c("comete", json!({ "vue": "profil" }), c as u32);
     let face = image_c("comete", json!({ "vue": "face" }), c as u32);
     assert_ne!(profil, face);
-    // extent along the axis: the farthest `s` where the alpha is over 0.1
-    let etendue = |o: &[u8]| {
-        let mut m: f64 = 0.0;
-        let n = (0.8f64 * 0.8 + 0.6 * 0.6).sqrt();
-        let tete = (cote / 2.0 + 0.3 * cote, cote / 2.0 - 0.22 * cote);
-        for (i, p) in o.chunks(4).enumerate() {
-            if p[3] > 25 {
-                let (x, y) = ((i % c) as f64 + 0.5 - tete.0, (i / c) as f64 + 0.5 - tete.1);
-                m = m.max((x * -0.8 + y * 0.6) / n);
-            }
-        }
-        m
-    };
-    let (ep, ef) = (etendue(&profil), etendue(&face));
-    assert!(ef < ep * 0.7, "shorter along the axis: {ep} then {ef}");
+    // along the axis: where the light of the tails sits, beyond the coma (the farthest reach is the picture's fade's)
+    let loin = |o: &[u8]| centre_et_poids(o, c, |s, _, l| s > 0.12 * cote && l > 0.02).1;
+    let (ep, ef) = (loin(&profil), loin(&face));
+    // the reference's head-on view (its `vue` 1, carte-allure) shortens the dust to 0.35 of its length and the gas
+    // with it, but spreads them: measured 0.81 of the side view's (whose tails thin out before the picture's edge)
+    assert!(ef < ep * 0.85, "shorter along the axis: {ep} then {ef}");
     // around the nucleus: more light within 0.12 of the side of the picture, outside the nucleus itself
     let autour = |o: &[u8]| {
-        let tete = (cote / 2.0 + 0.3 * cote, cote / 2.0 - 0.22 * cote);
+        let tete = (cote / 2.0 + 0.24 * cote, cote / 2.0 - 0.18 * cote);
         o.chunks(4)
             .enumerate()
             .filter(|(i, _)| {
@@ -214,7 +205,7 @@ fn courbure_l_image_a_moins_c_est_celle_de_plus_c_retournee_par_l_axe() {
     let a = image_c("comete", json!({ "courbure": 0.6 }), c as u32);
     let b = image_c("comete", json!({ "courbure": -0.6 }), c as u32);
     assert_ne!(a, b);
-    let tete = (cote / 2.0 + 0.3 * cote, cote / 2.0 - 0.22 * cote);
+    let tete = (cote / 2.0 + 0.24 * cote, cote / 2.0 - 0.18 * cote);
     let n = (0.8f64 * 0.8 + 0.6 * 0.6).sqrt();
     let (ax, ay) = (-0.8 / n, 0.6 / n);
     let (mut ecart, mut masse) = (0.0, 0.0);
@@ -233,8 +224,9 @@ fn courbure_l_image_a_moins_c_est_celle_de_plus_c_retournee_par_l_axe() {
             masse += f64::from(a[4 * j + k]);
         }
     }
-    // measured 1.8 % with the noise mirrored with the tail, 2.7 % when only the tail is mirrored
-    assert!(ecart < 0.022 * masse, "mirror image: gap {ecart} of {masse}");
+    // the reference's painting (carte-allure, its sharper filaments): measured 3.2 % with the noise mirrored with the
+    // tail, 6.6 % when only the tail is mirrored (it was 1.8 % and 2.7 % with the former painting)
+    assert!(ecart < 0.035 * masse, "mirror image: gap {ecart} of {masse}");
 }
 
 /// Panne : le signe de courbure change la graine du corps, donc le bruit.
@@ -384,7 +376,10 @@ fn une_cle_sur_un_type_qui_ne_la_dessine_pas_est_refusee_avec_son_chemin_et_les_
     let e = valider_aspect("gazeuse", r#"{"vue":"face"}"#).unwrap_err().to_string();
     assert!(e.contains("comete"), "{e}");
     let e = valider_aspect("tellurique", r#"{"activite":0.5}"#).unwrap_err().to_string();
-    assert!(e.contains("jaune") && e.contains("etoile"), "{e}");
+    assert!(e.contains("jaune") && e.contains("etoile") && e.contains("lave"), "{e}");
+    // carte-allure: a lava world reads it too (the share of its crust that glows), a rocky one does not
+    assert!(valider_aspect("lave", r#"{"activite":0.5}"#).is_ok());
+    assert!(valider_aspect("rocheux", r#"{"activite":0.5}"#).is_err());
 }
 
 #[test]

@@ -1,15 +1,19 @@
 // Written from the exit criterion of kanevas-carte-rendu-apercus-galaxie-panneau (E-21), on literal values.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { joursDeRoute, lieuxNotables, typeDeRouteEnMots, zonesDeHexagone } from './panneau-logique.ts';
+import { joursSpike, lieuxDuSysteme, typeDeRouteEnMots, zonesDeHexagone } from './panneau-logique.ts';
 
-describe('joursDeRoute : longueur ÷ moteur + 1 au moteur 2', () => {
-  it('3 cases → 2,5 jours ; 7 → 4,5 ; 4 → 3 ; 1 → 1,5 jour ; 2 → 2 jours', () => {
-    assert.equal(joursDeRoute(3), '2,5 jours');
-    assert.equal(joursDeRoute(7), '4,5 jours');
-    assert.equal(joursDeRoute(4), '3 jours');
-    assert.equal(joursDeRoute(1), '1,5 jour');
-    assert.equal(joursDeRoute(2), '2 jours');
+describe('joursSpike : cases ÷ moteur + 1, « × » au-delà de 5 + 5 × moteur (amended by carte-allure)', () => {
+  it('3 cases → 4 j · 2,5 j · 2 j ; 7 → 8 j · 4,5 j · 3,3 j', () => {
+    assert.deepEqual([1, 2, 3].map((n) => joursSpike(3, n)), ['4 j', '2,5 j', '2 j']);
+    assert.deepEqual([1, 2, 3].map((n) => joursSpike(7, n)), ['8 j', '4,5 j', '3,3 j']);
+  });
+  it('hors de portée : 11 cases au moteur 1, 16 au moteur 2, 21 au moteur 3 ; la limite elle-même est encore à portée', () => {
+    assert.equal(joursSpike(10, 1), '11 j');
+    assert.equal(joursSpike(11, 1), '×');
+    assert.equal(joursSpike(15, 2), '8,5 j');
+    assert.equal(joursSpike(16, 2), '×');
+    assert.equal(joursSpike(21, 3), '×');
   });
 });
 
@@ -24,18 +28,18 @@ describe('typeDeRouteEnMots', () => {
   });
 });
 
-describe('lieuxNotables : 5 au plus puis « + n »', () => {
-  const astre = (i: number, fiche: boolean) => ({ cle: `a${i}`, fiche: fiche ? { id: i, titre: `F${i}` } : null }) as never;
-  it('ne garde que les astres à fiche', () => {
-    const r = lieuxNotables([astre(1, true), astre(2, false), astre(3, true)]);
-    assert.deepEqual(r.lieux.map((a: { cle: string }) => a.cle), ['a1', 'a3']);
-    assert.equal(r.reste, 0);
+describe('lieuxDuSysteme : les astres à fiche, puis les éléments à fiche, avec le mot de leur genre', () => {
+  const fiche = (i: number) => ({ id: i, titre: `F${i}` });
+  it('garde l’ordre de la lecture et nomme le genre', () => {
+    const l = lieuxDuSysteme({
+      astres: [{ cle: 'a', genre: 'planete', fiche: fiche(1) }, { cle: 'b', genre: 'lune', fiche: null }, { cle: 'c', genre: 'lune', fiche: fiche(3) }] as never,
+      elements: [{ cle: 'e', genre: 'station', fiche: fiche(4) }, { cle: 'f', genre: 'ville' }] as never,
+    });
+    assert.deepEqual(l.map((x) => [x.cle, x.fiche.titre, x.type]), [['a', 'F1', 'Planète'], ['c', 'F3', 'Lune'], ['e', 'F4', 'Station']]);
   });
-  it('8 fiches : 5 et reste 3 ; exactement 5 : reste 0 ; aucun : vide', () => {
-    const huit = Array.from({ length: 8 }, (_, i) => astre(i, true));
-    assert.deepEqual([lieuxNotables(huit).lieux.length, lieuxNotables(huit).reste], [5, 3]);
-    assert.equal(lieuxNotables(huit.slice(0, 5)).reste, 0);
-    assert.deepEqual(lieuxNotables([]), { lieux: [], reste: 0 });
+  it('aucune lecture, ou rien à fiche : vide', () => {
+    assert.deepEqual(lieuxDuSysteme(null), []);
+    assert.deepEqual(lieuxDuSysteme({ astres: [{ cle: 'a', genre: 'planete', fiche: null }] as never }), []);
   });
 });
 
