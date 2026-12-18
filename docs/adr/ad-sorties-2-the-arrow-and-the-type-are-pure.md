@@ -1,0 +1,23 @@
+# AD-sorties-2 — The arrow and the type are pure functions of the browser
+
+## Status
+
+In force.
+
+## Context
+
+Binds: AD-rendu-1, AD-rendu-6, AD-carte-4.
+
+Prevents: two arrows hiding each other, a colour decided in a component, a route type compared by hand in two screens.
+
+## Decision
+
+`pointsDeSaut(sorties, rayonPx, ecartPx)` (the caller passes `ECART_FLECHE_PX`, 16) in `carte-geometrie.ts` (AD-rendu-1) returns, for each exit sorted by `heure` then `(q, r)`, its **cap** (radians, 0 at 12 h, clockwise: `heure / 12 · 2π`, the true bearing) and its **place** `(x, y)` on the circle of radius `rayonPx` relative to the star (12 h at the top, `y` down); two places closer than `ecartPx` (16 px) along the circle are pushed apart symmetrically by the smallest angle that restores the gap (a chain of three is pushed as one group), the cap untouched. `libelleDistance(n)` gives « 1 case » / « n cases ». `typeDeRoute(type_lien)` in `frontend/src/outils/swn/galaxie/type-route.ts` returns `'public' | 'private' | 'pirate' | 'autre'` from the text trimmed, case-folded and stripped of accents (`public`, `publique` → public; `private`, `privee`, `privé` → private; `pirate` → pirate; empty, `null` or any other text → autre); `-zones-routes` is reused by the galaxy (`Carte.tsx`, AD-zonesroutes-3), as `CarteSysteme.tsx` does. Sizes in pixels (`ECART_FLECHE_PX = 16`, arrow 14 × 12) never depend on the zoom: only ECART_FLECHE_PX lives in carte-geometrie.ts; RAYON_FLECHE (9, the obstacle disc of an arrow, from its 14 × 12 drawing), DECALAGE_REPERE_SORTIE_PX, RESERVE_TRANSITION_PX and NOM_SORTIE_MAX live in CarteSysteme.tsx. The label of an exit is a `CorpsEtiquette` with `entier: true` in `etiquettes.ts`: `placerEtiquettes` places it whole or drops it, never shortens it; the arrows (discs of `RAYON_FLECHE`) are obstacles of the other labels. In `CarteSysteme.tsx`, where the transition is at least the extent, at every canvas width, the fit keeps `RESERVE_TRANSITION_PX` (30), and the hour marks sit `DECALAGE_REPERE_SORTIE_PX` (26) past a transition of 3 U or more (U = 44 px, 132 px unzoomed).
+
+## Rejected options
+
+the arrow's cap taken from the displaced place (the arrow would lie about the direction); matching the type against a list stored in the database (T-4: « no list »).
+
+## Consequences
+
+The rule is written in the page of the spatial map that cites this decision.
