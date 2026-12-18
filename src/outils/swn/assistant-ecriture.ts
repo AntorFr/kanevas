@@ -154,9 +154,9 @@ export function outilsEcriture(ctx: ContexteOutil): Outil[] {
   const aspectElement = z.record(z.string(), z.unknown());
 
   const placerElement = outil(ctx, 'swn_placer_element',
-    "Place un élément (vaisseau, ville, station, base ou autre) dans un système : soit sur un corps (`sur`, la `cle` du corps : il le suit), soit à une `orbite` et une `heure` (0 incluse à 12 exclue). `secret: true` le réserve au MJ. Sur un système tiré, `version_systeme` est obligatoire et le système est ancré.",
+    "Place un élément (vaisseau, ville, station, base, autre, ou amas : un champ d'astéroïdes, ses rochers dans `aspect.materiaux` en paires [nom, poids]) dans un système : soit sur un corps (`sur`, la `cle` du corps : il le suit ; avec `orbite`, son rang autour du corps au-dessus de 0, et `heure`, il est dessiné autour de lui), soit à une `orbite` et une `heure` (0 incluse à 12 exclue). `secret: true` le réserve au MJ. Sur un système tiré, `version_systeme` est obligatoire et le système est ancré.",
     {
-      genre: z.enum(['vaisseau', 'ville', 'station', 'base', 'autre']), nom: z.string(),
+      genre: z.enum(['vaisseau', 'ville', 'station', 'base', 'autre', 'amas']), nom: z.string(),
       description: z.string().nullable().optional(), aspect: aspectElement.optional(), secret: z.boolean().optional(), ...PLACE,
     },
     (id, a) => {
@@ -171,7 +171,7 @@ export function outilsEcriture(ctx: ContexteOutil): Outil[] {
     "Complète un élément (sa `cle`) : nom, genre, description, aspect, place (`sur` un corps, ou `orbite` et `heure`), `lien` (l'id d'une fiche, ou null pour le retirer) et `secret` (réservé au MJ). `version_lue` : la version de l'élément lue. Sur un système tiré, `version_systeme` est obligatoire.",
     {
       cle: z.string(), version_lue: VERSION_LUE,
-      genre: z.enum(['vaisseau', 'ville', 'station', 'base', 'autre']).optional(), nom: z.string().optional(),
+      genre: z.enum(['vaisseau', 'ville', 'station', 'base', 'autre', 'amas']).optional(), nom: z.string().optional(),
       description: z.string().nullable().optional(), aspect: aspectElement.optional(),
       lien: z.number().int().nullable().optional(), secret: z.boolean().optional(), ...PLACE,
     },

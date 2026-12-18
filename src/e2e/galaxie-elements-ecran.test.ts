@@ -24,7 +24,8 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
   let univers = 0;
   let gid = 0;
   const adr = (p: { q: number; r: number }) => `/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${p.q}/${p.r}`;
-  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
+  // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: false });
   const sql = <T>(fn: (db: Any) => T): T => { const db = new Database(dbPath); try { return fn(db); } finally { db.close(); } };
   const ouvrir = async (compte: string, p: { q: number; r: number }, l = 1280, h = 900) => {
     const c = await connecteEdition(browser, srv.base, compte);
@@ -111,11 +112,14 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
 
   it('Vael II déplacée : le vaisseau la suit après rechargement (même lieu « Sur Vael II », marque déplacée)', async () => {
     const { page, ctx } = await ouvrir('Antor', A);
-    assert.equal(await page.locator('button.cs-element').count(), 0, 'un élément posé sur un corps n’est pas dessiné');
+    // carte-allure (amending CS-9): a ship placed on a body turns round it, so it is drawn; a city or a base without a rank would not be
+    await page.locator('button.cs-element').first().waitFor();
+    assert.equal(await page.locator('button.cs-element').count(), 1, 'un vaisseau posé sur un corps tourne autour de lui');
     sql((db) => db.prepare("UPDATE swn_astres SET orbite = 5, heure = 10 WHERE cle = 'v-vael2'").run());
     await page.reload();
     await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
-    assert.equal(await page.locator('button.cs-element').count(), 0);
+    await page.locator('button.cs-element').first().waitFor();
+    assert.equal(await page.locator('button.cs-element').count(), 1, 'le vaisseau suit sa planète déplacée');
     await page.locator('.cs-corps[data-cle="v-vael2"]').click();
     const corps = page.getByRole('region', { name: 'Corps sélectionné' });
     await corps.getByRole('heading', { name: 'Lieux' }).waitFor();
@@ -213,7 +217,8 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
     for (const [l, h] of [[1280, 900], [390, 780]] as const) {
       const { page, ctx } = await ouvrir('Antor', C, l, h);
       await page.locator('button.cs-element').first().waitFor();
-      assert.equal(await page.locator('button.cs-element').count(), 6, 'les 8 éléments, moins les 2 posés sur un corps (CS-9)');
+      // carte-allure (amending CS-9): the 2 ships placed on a body turn round it, so all 8 are drawn
+      assert.equal(await page.locator('button.cs-element').count(), 8, 'les 8 éléments, dont les 2 vaisseaux posés sur un corps');
       await page.locator('.cs-etiquette').first().waitFor();
       await page.waitForFunction(() => document.querySelectorAll('.cs-etiquette').length >= 8);
       const rects = await page.evaluate(`(() => {
@@ -229,6 +234,10 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
           return { id: k.cle, cx: b.x + b.width / 2, cy: b.y + b.height / 2, r: k.rayon };
         });
       })()`);
+      // carte-allure: the name of a star, a companion, a planet or an anomaly is always written whole, as on the reference map, even where it
+      // overlaps: such a label is not checked (as the side being judged); every other label keeps every check, against these names too
+      const genres = await page.evaluate(`(() => Object.fromEntries(window.__carteSysteme().corps.map(function (k) { return [k.cle, k.genre]; })))()`) as Record<string, string>;
+      const entiere = (e: Any) => ['etoile', 'compagne', 'planete', 'anomalie'].includes(genres[e.id]!);
       const surDisque = (e: Any, d: Any) => {
         const px = Math.max(e.x, Math.min(d.cx, e.x + e.w)), py = Math.max(e.y, Math.min(d.cy, e.y + e.h));
         return Math.hypot(px - d.cx, py - d.cy) < d.r - 0.5;
@@ -237,11 +246,13 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
       const cognent = (a: Any, b: Any) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
       assert.ok(rects.etiquettes.length > 0);
       for (const e of rects.etiquettes) {
+        if (entiere(e)) continue;
         // judged against the drawn disc (the hook's screen radius), never the 22 px hit button, which is wider than the body at 390 px
         if (l === 390) for (const d of disques) assert.ok(!surDisque(e, d), `l’étiquette ${e.id} chevauche le corps ${d.id}`);
         for (const m of rects.marques) assert.ok(!cognent(e, m), `l’étiquette ${e.id} chevauche la marque ${m.id}`);
       }
       for (let i = 0; i < rects.etiquettes.length; i++) for (let j = i + 1; j < rects.etiquettes.length; j++) {
+        if (entiere(rects.etiquettes[i]) && entiere(rects.etiquettes[j])) continue;
         assert.ok(!cognent(rects.etiquettes[i], rects.etiquettes[j]), `${rects.etiquettes[i].id} chevauche ${rects.etiquettes[j].id}`);
       }
       await hors(page, `08-foule-${l}`);

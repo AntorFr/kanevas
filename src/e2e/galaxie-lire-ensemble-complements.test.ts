@@ -150,7 +150,8 @@ test('E-21 : toucher un système généré ouvre « Système non défini » avec
   await page.touchscreen.tap(gen[0], gen[1]);
   await page.getByText('Système non défini').waitFor();
   const t = ((await page.locator('main').innerText()) as string).replace(/\n+/g, ' ');
-  const mm = /Hexagone (-?\d+), (-?\d+)/.exec(t);
+  // carte-allure: the sub line reads « hexagone q, r · N cases de <référence> »
+  const mm = /hexagone (-?\d+), (-?\d+)/.exec(t);
   assert.ok(mm, `coordonnées affichées : ${t}`);
   const q = Number(mm![1]);
   const r = Number(mm![2]);
@@ -159,7 +160,7 @@ test('E-21 : toucher un système généré ouvre « Système non défini » avec
   const by = Math.floor(r / 5);
   const bl = await lire(m, 'lea', api(m, `/blocs?de=${bx},${by}&a=${bx},${by}`));
   assert.ok(bl.json.blocs[0].generes.some(([a, b]: number[]) => a === q && b === r), `(${q}, ${r}) est un système généré`);
-  assert.ok(t.includes(`Distance ${hexDistance(q, r)} cases depuis Port-Sel`), `distance ${hexDistance(q, r)} attendue : ${t}`);
+  assert.ok(t.includes(`${hexDistance(q, r)} cases de Port-Sel`), `distance ${hexDistance(q, r)} attendue : ${t}`);
   assert.equal(await page.getByRole('button', { name: 'Trajet depuis ici' }).count(), 0);
   assert.equal(await page.getByRole('button', { name: 'Copier le lien' }).count(), 0, 'pas de lien : un système non défini n’a pas d’identité');
   await page.screenshot({ path: '/tmp/shots/galaxie-non-defini-390.png' });
@@ -206,19 +207,14 @@ test('E-21 : zoomé au plus loin, « Zoom arrière » est inactif et « Zoom ava
   await s.ctx.close();
 });
 
-test('E-21 : à 390 px la légende se replie dans un bouton « Légende » qui l’ouvre', opts, async () => {
+test('E-21 : à 390 px il n’y a plus de légende : ni bouton « Légende », ni liste', opts, async () => {
   const m = await monde();
   const s = await session(m, 'lea');
   const { page } = s;
   await ouvrir(page, m);
-  const bouton = page.getByRole('button', { name: 'Légende' });
-  await bouton.waitFor();
-  await bouton.tap();
-  // legend entries named by the docs: system, selected, departure/arrival, route, zone
-  // (inside the legend: « Zones » and « Routes » are also the names of the map's tools)
-  for (const mot of ['Système', 'Sélectionné', 'Route', 'Zone']) {
-    await page.locator('ul.gx-legende').getByText(new RegExp(mot, 'i')).first().waitFor();
-  }
+  // carte-allure: the legend is removed (the route's type stays in its title and in the panel)
+  assert.equal(await page.getByRole('button', { name: 'Légende' }).count(), 0);
+  assert.equal(await page.locator('ul.gx-legende').count(), 0);
   await page.screenshot({ path: '/tmp/shots/galaxie-legende-390.png' });
   await s.ctx.close();
 });
@@ -268,7 +264,8 @@ test('E-21 : un nom de 80 caractères est tronqué sur la carte et entier dans l
   const long = etiquettes.find((t: string) => t.startsWith('Vael-abc'));
   assert.ok(long, `étiquette de Vael sur la carte : ${JSON.stringify(etiquettes)}`);
   assert.ok(long!.length <= 25 && long!.length < 80, `étiquette tronquée à 24 caractères, obtenu ${long!.length}`);
-  await page.getByRole('button', { name: /^Vael-abc/ }).tap();
+  // carte-allure: the name catches no pointer, the star is the target
+  await page.getByRole('button', { name: /^Vael-abc/ }).locator('.gx-point').tap();
   await page.getByRole('button', { name: 'Trajet depuis ici' }).waitFor();
   const panneau = ((await page.locator('main').innerText()) as string).replace(/\n/g, '');
   assert.ok(panneau.includes(nom), 'le nom entier dans le panneau');
@@ -295,7 +292,7 @@ test('E-21 recherche : « hesp » (casse et fin de nom) trouve « Hesper », le 
   const t = (await page.locator('main').innerText()) as string;
   assert.match(t, /Hesper/);
   // hex distance of Hesper (1, 5) from Port-Sel (0, 0) = (1 + 5 + 6) / 2 = 6
-  assert.match(t, /6 cases depuis Port-Sel/);
+  assert.match(t, /6 cases de Port-Sel/);
   await s.ctx.close();
 });
 

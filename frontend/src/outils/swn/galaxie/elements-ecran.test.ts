@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { ErreurApi } from '../../../api.ts';
 import type { CorpsPlace } from './carte-geometrie.ts';
-import { placerMarques } from './elements-geometrie.ts';
+import { PAS_LUNE_REF, rochersDAmas } from './ciel-systeme.ts';
+import { COTE_MARQUE, elementDessine, placerMarques } from './elements-geometrie.ts';
 import { lireEchecElement } from './echec-element.ts';
 import { placerEtiquettes, type CorpsEtiquette, type Mesureur } from './etiquettes.ts';
 import { consequenceElements, nomElement, placeElement } from './systeme-libelles.ts';
@@ -51,6 +52,33 @@ describe('marques des éléments : où elles se posent', () => {
     assert.equal(cles.size, 4);
   });
 
+  // carte-allure: an element on a body is drawn round it as the reference map draws its satellites.
+  it('sur un corps, au rang et à l’heure donnés : rayon disque × 1,45 + un pas de lune par rang + la demi-marque, heure 3 à droite', () => {
+    const e = el('champ', { genre: 'amas', sur: 'p', orbite: 3.5, autour: { rang: 2, heure: 3 } });
+    const [m] = placerMarques([e], [corpsPlace('p', 100, 100)], plan, ecran, 2, new Map([['p', 10]]));
+    const r = 10 * 1.45 + PAS_LUNE_REF * 2 * 2 + COTE_MARQUE / 2;
+    assert.ok(Math.abs(m!.x - (100 + r)) < 1e-6 && Math.abs(m!.y - 100) < 1e-6, `(${m!.x}, ${m!.y})`);
+    assert.deepEqual(m!.autour, { cx: 100, cy: 100, rayon: r }, 'le cercle de son orbite autour du corps');
+  });
+
+  it('sans rang : le rang suivant les lunes du corps, et chacun le sien ; heure 0 en haut', () => {
+    const lune = (cle: string): CorpsPlace => ({ ...corpsPlace(cle, 0, 0), astre: astre(cle, { genre: 'lune', parent_cle: 'p' }) });
+    const els = [el('a', { sur: 'p', orbite: null }), el('b', { sur: 'p', orbite: null }), el('c', { sur: 'p', orbite: null, autour: { rang: 1, heure: 0 } })];
+    const r = placerMarques(els, [corpsPlace('p', 0, 0), lune('l1'), lune('l2')], plan, ecran, 1, new Map([['p', 10]]));
+    const rang = (m: typeof r[number]) => Math.round((m.autour!.rayon - 10 * 1.45 - COTE_MARQUE / 2) / PAS_LUNE_REF);
+    assert.deepEqual(r.map(rang), [3, 4, 1], 'deux lunes : rangs 3 et 4, le rang donné gardé');
+    assert.ok(Math.abs(r[2]!.x) < 1e-6 && r[2]!.y < 0, 'heure 0 : au-dessus du corps');
+  });
+
+  it('dessinés : un élément sur orbite, et sur un corps une station, un vaisseau, un champ ou un élément au rang donné ; une ville posée sur un corps, non', () => {
+    assert.equal(elementDessine(el('o')), true);
+    for (const genre of ['station', 'vaisseau', 'amas'] as const) assert.equal(elementDessine(el('s', { genre, sur: 'p', orbite: null })), true, genre);
+    assert.equal(elementDessine(el('v', { genre: 'ville', sur: 'p', orbite: null })), false);
+    assert.equal(elementDessine(el('v', { genre: 'base', sur: 'p', orbite: null, autour: { rang: 1, heure: 2 } })), true);
+    const r = placerMarques([el('v', { genre: 'ville', sur: 'p', orbite: null }), el('o')], [corpsPlace('p', 0, 0)], plan, ecran, 1);
+    assert.deepEqual(r.map((m) => m.cle), ['o']);
+  });
+
   it('sur un corps que la lecture ne donne pas : retombe sur son orbite sans planter', () => {
     const r = placerMarques([el('x', { sur: 'disparu', orbite: 3, heure: 0 })], [], plan, ecran, 1);
     assert.equal(r.length, 1);
@@ -68,6 +96,7 @@ describe('mots des éléments', () => {
   it('le lieu : « Sur Vael II » ou « Orbite 4 · 7 h » ; un nom vide se lit « Élément sans nom »', () => {
     const p = astre('vael2', { nom: 'Vael II' });
     assert.equal(placeElement(el('a', { sur: 'vael2', orbite: null }), [p]), 'Sur Vael II');
+    assert.equal(placeElement(el('a', { sur: 'vael2', orbite: null, autour: { rang: 1, heure: 2 } }), [p]), 'Autour de Vael II');
     assert.equal(placeElement(el('a', { orbite: 4, heure: 7 }), [p]), 'Orbite 4 · 7 h');
     assert.equal(nomElement(el('a', { nom: '' })), 'Élément sans nom');
   });
@@ -124,5 +153,22 @@ describe('étiquettes avec éléments : ni sur un corps, ni sur une marque, ni s
   it('un nom vide (carte de téléphone chargée, élément non sélectionné) ne montre aucune étiquette', () => {
     const r = placerEtiquettes([{ cle: 'element:x', genre: 'element', nom: '', x: 50, y: 50, rayon: 14 }], { largeur: 390, hauteur: 300, zoom: 1 }, mesurer);
     assert.equal(r.filter((e) => e.visible).length, 0);
+  });
+});
+
+describe('champ d’astéroïdes : ses rochers', () => {
+  it('30 rochers, les mêmes pour la même clé, autour de sa place, taille de 0,8 à 4,8, matériaux par défaut : roche', () => {
+    const a = rochersDAmas('champ', 50, 60, 1, []);
+    assert.equal(a.length, 30);
+    assert.deepEqual(rochersDAmas('champ', 50, 60, 1, []), a);
+    assert.notDeepEqual(rochersDAmas('autre', 50, 60, 1, []), a);
+    const cx = a.reduce((s, o) => s + o.x, 0) / 30, cy = a.reduce((s, o) => s + o.y, 0) / 30;
+    assert.ok(Math.hypot(cx - 50, cy - 60) < 12, `centré sur sa place (${cx}, ${cy})`);
+  });
+
+  it('dézoomé sous 0,5, l’essaim se resserre avec le zoom (la référence : décalage × k / max(k, 0,5))', () => {
+    const etendue = (k: number) => Math.max(...rochersDAmas('champ', 0, 0, k, []).map((o) => Math.hypot(o.x, o.y)));
+    assert.ok(Math.abs(etendue(0.25) / etendue(0.5) - 0.5) < 1e-9);
+    assert.ok(Math.abs(etendue(2) - etendue(1)) < 1e-9, 'au-delà de 0,5, même étendue à l’écran');
   });
 });

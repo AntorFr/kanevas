@@ -23,6 +23,9 @@ function changes(o: Uint8Array, ref: Uint8Array, signe: 1 | -1, seuil: number) {
   for (let i = 0; i < o.length / 4; i++) if (o[i * 4 + 3] === 255 && ref[i * 4 + 3] === 255 && signe * (lum(o, i) - lum(ref, i)) > seuil) n++;
   return n;
 }
+/** Pixels of the disc lit in `ref` (luminance above `seuil`). Since render version 4 the night side is dark as in the reference
+ *  painting, so a mean over the whole disc mostly measures the share of night: the tests of a colour measure the lit side. */
+const eclaires = (ref: Uint8Array, seuil = 100) => opaques(ref).filter((i) => lum(ref, i) > seuil);
 /** Ratio of the horizontal to the vertical luminance gradient inside the disc (clouds or bands lying along the parallels give < 1). */
 function anisotropie(o: Uint8Array, C: number, rayon: number) {
   let gx = 0, gy = 0, gxy = 0;
@@ -36,29 +39,31 @@ function anisotropie(o: Uint8Array, C: number, rayon: number) {
 
 // ---- a body without any new key draws as before ------------------------------------------------------------------
 
-// SHA-256 of three pictures (64 px) per type, drawn by the code of the epic's base before this slice (version 2), literal.
+// SHA-256 of three pictures (64 px) per type, drawn by the code of the epic's base before this slice (version 2), literal. The six
+// planet types, the stars and the comet were taken again at render version 4 (carte-allure), when they became the reference's
+// photographic painting (AD-carte-1); the other types keep their version-2 hashes.
 const AVANT: Record<string, string> = {
   anomalie: '98376ef433335a3cfdd7237eaf8d7c116690090e6450f8d3e6a60cd2e3f332b8',
   asteroides: '2259385c18f80df7786d64d3a2d0db69d7719022fc02e2a63d668027a5a81c52',
-  blanche: '6fc6046c9b11d9f42b96856bc5dec06c56fef0c526e58a7fe500cc327ff42d30',
+  blanche: '4549af50711ddd534f439bec34f01ea83a5f91b0687af7994db97b4935120e0e',
   ceinture: 'ce57b297a3d7c5d86f7db42b02c06e0c439b46751fed888411ee7af61109d6fc',
-  comete: '6ad0a28d50612caa2b7cbfb1ad147227e9488490de40f29f490fefaefcd9cb8f',
-  etoile: '6b5932742a951aa8bc0250d6f0c779da3b92477b1b07a3af6e0d21a00a9ee144',
-  gazeuse: 'b2cb690f1b4a945ff80d5a4e6387c377b4b5853fc397971f1b53ee732947a5c4',
-  geante_bleue: 'c6c2019fe943f989b8776795621381060bb4c9a087e085ba2e795c614185af3b',
-  geante_rouge: 'ea0f683657ae8aab9253de979933ea2d5ff58b9d18313bd92453b82a176770cf',
-  glace: '0f2f1901d2fd39174531953efcfb6eb38326063a67082b130a0b42e72f7b62fb',
-  jaune: '2d68f0d6ef7e5cb93acab3450ae9ba4622d4fd61b359dd1b600d62ecf422472e',
-  jaune_orange: 'c16dca02cf2b6c3e3aed08bc50bda9e049fddf476edd510c7d8abe8ca396963a',
-  jaune_vert: 'cd83d258b9503d43f5d029f8444e65d003d6a2b196955fb4b942d35e0677f15c',
-  lave: '1bd5ed2f6becf7f2ca49c4d31bec359ccfaaaa1424396c8c24a91e6e52344c0b',
-  naine_blanche: 'b823ed45296524d6be0d44c0a14e97ef4351930d1e1e518534d2ba3303fb20fc',
-  naine_rouge: '5349d5cf2c95e39abd2d062f9296b0fdbbf4729bb93b2e9efbdc260f2d20ecf5',
+  comete: 'd251b1568445458a016aa153de3edb063091d5f08a7c53c86c78d48334302511',
+  etoile: 'd1181cc2ce320362a32dd330d4c27fe22e06c14d76b90b40f2f8706382c23993',
+  gazeuse: 'dfd18db2e7cc7e64dc4a0a53b0c9f7c39fcfb549dfbf417f5d36d31c97e7c6b6',
+  geante_bleue: '25e3ef87408e11bf127f5eaf28021c1faebae9c61da575d181311778a26107ff',
+  geante_rouge: '891a7216d791298e02b3659d17e479331e255a8f71218a856fce8e80b49fad23',
+  glace: 'dd345e52288e284b8281a6d8bf98a0184bf3e25fa7b58b3a0c42b4e634c4ffa2',
+  jaune: 'c1b5f104e6e3f1be1e9f98d08f6373624774721585d4c298c96b371a72afc6dd',
+  jaune_orange: 'c0a3afb230412720f6e505dc671b43102834af029fd8ee721e1a063178be7172',
+  jaune_vert: '553c71492d7d4b27f2bb540a5883d7cee7aaa79d5ed14d84c67c26707c1a7bf2',
+  lave: '80286a4af4d7f89cf403053a175ebc67646e97686e45eddd344688c0ef1d74d9',
+  naine_blanche: 'e935d6ca0698313dc2b99e3efac2eed615a264396e17f28b6dc4c4380c6db2dc',
+  naine_rouge: 'a563de051b6a37ddd961fefb4b98769151c3bca4f5fc31a3870aa86014bf3bc8',
   nebuleuse: 'c81d778ffdac9ab6e927e6c23d7ef241fc384887252587534f9c31d8d2ac89cc',
-  orange: '45a8a43adf788f464b6f12844cd9f8fb26bcf2e753bc3afb959a75b8af5ccf74',
-  rocheux: '66925b9015a7a22d04fd7d4fe0d62bd210839dd6e59fdd184f33f714a7550081',
-  tellurique: 'f2cd7527a0a36c34129354f0c41c7c5a63fe72720131a20e02ab337730d6a34f',
-  verrouillee: 'cc2a9029e02bbcdc60ef2effde612e0b80d2b2e84391361823b68f0ea4f09a1c',
+  orange: '6531cb7c596b7a5fac80beeefdf731ffe4df08c11edc949c97a00863d68d9682',
+  rocheux: '312aebac70de9a19e4da58257ef6852d419619d35f678f78ca5e1c94e961cf79',
+  tellurique: '0aa27d7c01451f5cfe54f9004a5cfd1329ac47c95578993607d517df72e6a492',
+  verrouillee: 'e1282be5a68237ef49af0fc75044e6a15c069b32a7ba9a107a0ce2e5b520ec2d',
 };
 const VARIANTES: Aspect[] = [
   {},
@@ -78,10 +83,11 @@ test('un corps sans clé neuve, de chacun des 21 types, est dessiné à l\'octet
 });
 
 // Panne : la courbure [0, 1], déjà permise avant, ne dessine plus comme avant depuis que la borne est élargie à [-1, 1].
+// Empreinte reprise à la version 4 du rendu (carte-allure), quand la comète est devenue la peinture de la référence.
 test('courbure : de 0 à 1 la comète est dessinée comme avant', async () => {
   const h = createHash('sha256');
   for (const c of [0, 0.4, 0.8, 1]) h.update(await dess('comete', { graine: 4, courbure: c }, 64));
-  assert.equal(h.digest('hex'), '4a1283a1be33ff3d53d5dd6391d15cc8a59d1a9cec297db3a403178bb56d860b');
+  assert.equal(h.digest('hex'), '623a0f6312e3c02a4576856bb3baac4d136eba831cdb4c1650d5fd3dc219bf4e');
 });
 
 // ---- the neutral value of each key leaves the picture as the body without the key -----------------------------------
@@ -118,9 +124,10 @@ test('le tirage est déterministe : un corps portant toutes les clés d\'un type
 
 // Panne : la couleur des nuages est ignorée (le blanc d'aujourd'hui reste), ou la clé n'est pas lue sur le monde verrouillé.
 test('couleur_nuages : des nuages rouges font tomber le bleu moyen du disque ; sur un monde verrouillé à nuages aussi', async () => {
-  const moy = (o: Uint8Array, c: number) => { const px = opaques(o); return px.reduce((s, i) => s + o[i * 4 + c]!, 0) / px.length; };
   const nu = (t: string, e: Aspect = {}) => dess(t, gris({ nuages: 1, ...e }));
   const sans = await nu('tellurique');
+  const jour = eclaires(sans); // the lit side of the white-clouded body (version 4)
+  const moy = (o: Uint8Array, c: number, px = jour) => px.reduce((s, i) => s + o[i * 4 + c]!, 0) / px.length;
   assert.ok(moy(sans, 2) > 150, `bleu moyen sans la clé : ${moy(sans, 2)}`); // white clouds, today's picture
   const rouge = await nu('tellurique', { couleur_nuages: '#ff0000' });
   assert.ok(moy(rouge, 2) < 60, `bleu moyen avec nuages rouges : ${moy(rouge, 2)}`);
@@ -128,19 +135,23 @@ test('couleur_nuages : des nuages rouges font tomber le bleu moyen du disque ; s
   const bleu = await nu('tellurique', { couleur_nuages: '#0000ff' });
   assert.ok(moy(bleu, 0) < 60 && moy(bleu, 2) > 150, 'nuages bleus');
   const verrou = await nu('verrouillee', { couleur_nuages: '#ff0000' });
-  assert.ok(moy(verrou, 2) < 60, `monde verrouillé, bleu moyen : ${moy(verrou, 2)}`);
+  const jourVerrou = eclaires(await nu('verrouillee'));
+  assert.ok(moy(verrou, 2, jourVerrou) < 60, `monde verrouillé, bleu moyen : ${moy(verrou, 2, jourVerrou)}`);
 });
 
 // Panne : opacite_nuages sans effet, ou non monotone (0 = nuages visibles, 1 = voile entier).
 test('opacite_nuages : plus elle baisse, plus la mer sous le voile se voit (luminance moyenne 0 < 0.5 < 1)', async () => {
-  const moyenne = async (op: number) => { const o = await dess('tellurique', { graine: 5, nuages: 1, mer: 0.5, calottes: 0, halo: 0, bord: 0, couleur_nuages: '#ffffff', opacite_nuages: op }); const px = opaques(o); return px.reduce((s, i) => s + lum(o, i), 0) / px.length; };
+  const corps = (op: number) => dess('tellurique', { graine: 5, nuages: 1, mer: 0.5, calottes: 0, halo: 0, bord: 0, couleur_nuages: '#ffffff', opacite_nuages: op });
+  const jour = eclaires(await corps(1)); // the lit side of the fully veiled body (version 4)
+  const moyenne = async (op: number) => { const o = await corps(op); return jour.reduce((s, i) => s + lum(o, i), 0) / jour.length; };
   const [a, b, c] = [await moyenne(0), await moyenne(0.5), await moyenne(1)];
   assert.ok(a < 100 && b > 110 && b < 160 && c > 160, `${a} ${b} ${c}`);
 });
 
 // Panne : terre_seche sans effet, ou qui sèche aussi la mer.
 test('terre_seche : la part de terre changée croît avec la valeur, la mer n\'est pas touchée', async () => {
-  const base = { graine: 5, nuages: 0, calottes: 0, mer: 0.5 };
+  // No halo: since version 4 the inner haze at the limb tints the land blue, which the colour test below would take for sea.
+  const base = { graine: 5, nuages: 0, calottes: 0, mer: 0.5, halo: 0 };
   const b = await dess('tellurique', base);
   const mesure = async (v: number) => {
     const o = await dess('tellurique', { ...base, terre_seche: v });
@@ -199,7 +210,9 @@ test('eclairs : des points lumineux isolés apparaissent sur la face nuit, plus 
 test('inclinaison : les bandes d\'un géant gazeux tournent avec l\'angle, de part et d\'autre pour un signe opposé', async () => {
   const mesure = async (i: number) => anisotropie(await dess('gazeuse', { graine: 5, halo: 0, bord: 0, turbulence: 0, inclinaison: i }, 192), 192, 50);
   const [z, p, m, q] = [await mesure(0), await mesure(45), await mesure(-45), await mesure(90)];
-  assert.ok(z.rapport < 0.25, `0° : bandes horizontales, ${z.rapport}`);
+  // 0° adds nothing to the body's own tilt, which the reference draws between 9° and 29° since version 4 (once a few degrees):
+  // the bands lie well off the vertical, and closer to the horizontal than at +45°.
+  assert.ok(z.rapport < 0.6 && z.rapport < p.rapport, `0° : la seule inclinaison du corps, ${z.rapport} (+45° : ${p.rapport})`);
   assert.ok(p.rapport > 0.35 && m.rapport > 0.35, `±45° : ${p.rapport} ${m.rapport}`);
   assert.ok(q.rapport > 0.9, `90° : ${q.rapport}`);
   assert.ok(p.signe * m.signe < 0, `+45° et −45° inclinent les bandes en sens contraires : ${p.signe} ${m.signe}`);
@@ -298,7 +311,8 @@ test('couleur_fissures : les pixels de fissure prennent la couleur donnée (roch
 
 // Panne : cratere_glace sans effet sur la glace.
 test('cratere_glace : plus de cuvettes sombres sur un corps de glace (part de pixels sombres 0 < 0.5 < 1)', async () => {
-  const part = async (v: number) => { const o = await dess('glace', gris({ cratere_glace: v })); const px = opaques(o); return px.filter((i) => lum(o, i) < 100).length / px.length; };
+  const jour = eclaires(await dess('glace', gris({ cratere_glace: 0 })), 99); // version 4: the night side is dark already
+  const part = async (v: number) => { const o = await dess('glace', gris({ cratere_glace: v })); return jour.filter((i) => lum(o, i) < 100).length / jour.length; };
   const [a, b, c] = [await part(0), await part(0.5), await part(1)];
   assert.ok(b > a + 0.005 && c > b + 0.03, `${a} ${b} ${c}`);
 });
@@ -328,24 +342,38 @@ test('intensite : la luminosité du disque et de la couronne croît avec la vale
   assert.equal(u, sans);
 });
 
-// Panne : vue sans effet, ou la queue vue de face reste étendue comme de profil.
-test('vue : une comète de face raccourcit la queue en halo autour du noyau (bien moins de pixels, étendue bien plus basse)', async () => {
+// Panne : vue sans effet, ou la queue vue de face reste étendue comme de profil. La vue de face de la référence (carte-allure, sa
+// `vue` 1) raccourcit les queues mais les élargit : la lumière se tient plus près de la tête (distance moyenne à la tête, pondérée
+// par l'alpha, mesurée à 0,66 de celle du profil) et l'étendue baisse (mesurée à 0,74). Le nombre de pixels allumés ne départage
+// plus les deux vues (0,98) : la queue de profil s'efface dans le cadre, la poussière de face s'élargit.
+test('vue : une comète de face raccourcit la queue en halo autour du noyau (lumière plus près de la tête, étendue plus basse)', async () => {
   const C = 192;
-  const etendue = (o: Uint8Array) => { let n = 0, y0 = C, y1 = 0; for (let i = 0; i < C * C; i++) if (o[i * 4 + 3]! > 20) { n++; const y = Math.floor(i / C); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { n, h: y1 - y0 }; };
+  const hx = 0.74 * C, hy = 0.32 * C;
+  const etendue = (o: Uint8Array) => {
+    let n = 0, y0 = C, y1 = 0, sd = 0, sw = 0;
+    for (let i = 0; i < C * C; i++) {
+      const a = o[i * 4 + 3]!;
+      if (a > 20) { n++; const y = Math.floor(i / C), x = i % C; y0 = Math.min(y0, y); y1 = Math.max(y1, y); sd += a * Math.hypot(x + 0.5 - hx, y + 0.5 - hy); sw += a; }
+    }
+    return { n, h: y1 - y0, d: sd / sw };
+  };
   const profil = etendue(await dess('comete', { graine: 5 }, C)), face = etendue(await dess('comete', { graine: 5, vue: 'face' }, C));
-  assert.ok(profil.n > 3000 && face.n < 0.6 * profil.n, `${profil.n} ${face.n}`);
-  assert.ok(face.h < 0.7 * profil.h, `${profil.h} ${face.h}`);
+  assert.ok(profil.n > 3000 && face.d < 0.8 * profil.d, `${profil.d} ${face.d}`);
+  assert.ok(face.h < 0.8 * profil.h, `${profil.h} ${face.h}`);
   assert.ok(egal(await dess('comete', { graine: 5 }, C), await dess('comete', { graine: 5, vue: 'profil' }, C)));
 });
 
-// Panne : courbure négative traitée comme positive, ou sans effet (la queue reste du même côté).
+// Panne : courbure négative traitée comme positive, ou sans effet (la queue reste du même côté). Peinte comme la référence
+// (carte-allure), une poussière courbée à ±1 file hors de l'image, où le fondu des bords l'efface : elle reste de son côté, sans
+// aller plus loin qu'à ±0,8 (la référence ne tire ses courbures qu'entre −0,6 et 0,7).
 test('courbure : un signe négatif courbe la queue de l\'autre côté de l\'axe', async () => {
   const C = 192;
   const by = (o: Uint8Array) => { let s = 0, n = 0; for (let i = 0; i < C * C; i++) if (o[i * 4 + 3]! > 20) { s += Math.floor(i / C); n++; } return s / n - C / 2; };
   const droite = by(await dess('comete', { graine: 5, courbure: 0 }, C));
   const plus = by(await dess('comete', { graine: 5, courbure: 0.8 }, C)), moins = by(await dess('comete', { graine: 5, courbure: -0.8 }, C));
   const moinsUn = by(await dess('comete', { graine: 5, courbure: -1 }, C)), plusUn = by(await dess('comete', { graine: 5, courbure: 1 }, C));
-  assert.ok(moinsUn < moins && moins < droite && droite < plus && plus < plusUn, `${moinsUn} ${moins} ${droite} ${plus} ${plusUn}`);
+  assert.ok(moins < droite && droite < plus, `${moinsUn} ${moins} ${droite} ${plus} ${plusUn}`);
+  assert.ok(moinsUn < droite - 8 && plusUn > droite + 4, `${moinsUn} ${moins} ${droite} ${plus} ${plusUn}`);
   assert.ok(plus > droite + 4, `+0.8 : ${plus} contre ${droite}`);
   assert.ok(moins < droite - 8, `-0.8 : ${moins} contre ${droite}`);
 });
@@ -358,10 +386,14 @@ test('anneaux : la couleur donnée teinte les pixels de l\'anneau ; l\'opacité 
   const corps = await dessAnneau({ opacite: 0 });
   const horsCorps = (o: Uint8Array) => { let r = 0, b = 0, n = 0; for (let i = 0; i < C * C; i++) if (o[i * 4 + 3]! > 0 && corps[i * 4 + 3] === 0) { r += o[i * 4]!; b += o[i * 4 + 2]!; n++; } return { r: r / n, b: b / n, n }; };
   const rouge = horsCorps(await dessAnneau({ couleur: '#ff0000', couleur2: '#ff0000' })), bleu = horsCorps(await dessAnneau({ couleur: '#0000ff', couleur2: '#0000ff' }));
-  assert.ok(rouge.n > 2000 && rouge.r > rouge.b + 80, `rouge : ${rouge.r} ${rouge.b}`);
-  assert.ok(bleu.n > 2000 && bleu.b > bleu.r + 80, `bleu : ${bleu.r} ${bleu.b}`);
+  // Version 4: the ring is lit as in the reference, by the height of the star over its plane, so its pixels are darker than the
+  // full colour; the tint is what is measured.
+  assert.ok(rouge.n > 2000 && rouge.r > rouge.b + 40, `rouge : ${rouge.r} ${rouge.b}`);
+  assert.ok(bleu.n > 2000 && bleu.b > bleu.r + 40, `bleu : ${bleu.r} ${bleu.b}`);
   // Where the ring crosses the body: the more opaque, the more of the ring's red and the less of the body.
   const rougeur = async (op: number) => { const o = await dessAnneau({ couleur: '#ff0000', couleur2: '#ff0000', opacite: op }); let s = 0, n = 0; for (const i of opaques(corps)) if (o[i * 4] !== corps[i * 4] || o[i * 4 + 2] !== corps[i * 4 + 2]) { s += o[i * 4]! - o[i * 4 + 2]! - (corps[i * 4]! - corps[i * 4 + 2]!); n++; } return { n, moyenne: s / Math.max(n, 1) }; };
   const [a, b, c] = [await rougeur(0.2), await rougeur(0.6), await rougeur(1)];
-  assert.ok(a.n > 1000 && a.moyenne < b.moyenne && b.moyenne < c.moyenne, `${JSON.stringify(a)} ${JSON.stringify(b)} ${JSON.stringify(c)}`);
+  // Since version 4 a planet's ring settings stay out of its seed: the body behind is the same, and only the pixels the ring
+  // covers or shades change (before, the whole body was redrawn from another seed).
+  assert.ok(a.n > 400 && a.moyenne < b.moyenne && b.moyenne < c.moyenne, `${JSON.stringify(a)} ${JSON.stringify(b)} ${JSON.stringify(c)}`);
 });

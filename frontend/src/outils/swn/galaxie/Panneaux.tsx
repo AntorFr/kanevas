@@ -8,11 +8,12 @@ import { GroupeCommandes } from '../../../ui/commandes-carte';
 import { porteeDuSaut } from './portee-saut';
 import CartePortrait from './CartePortrait';
 import { adresseFiche } from './Liens';
-import { joursDeRoute, lieuxNotables, typeDeRouteEnMots, voisinsDefinis, zonesDeHexagone } from './panneau-logique';
+import { joursSpike, lieuxDuSysteme, typeDeRouteEnMots, voisinsDefinis, zonesDeHexagone } from './panneau-logique';
 import { useInterieur } from './useInterieur';
 import { useEtoile } from './etoile-classes';
 import { CommutateurMasque } from './Masquer';
 import { cases, distanceHex } from './geo';
+import { couleursEtoile } from './ciel-galaxie';
 import type { InterieurSysteme, PanneauSysteme, Reference, Resultat, VueTrajet, ZoneCarte } from './types';
 import type { LectureInterieur } from './useInterieur';
 
@@ -111,7 +112,7 @@ export interface GestesSysteme {
 }
 
 export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, onVers, onReessayer, adresseInterieur, surEntrer, gestes, base, suffixe, universId, zones, onChoisir, systemes }: {
-  selection: { k: 'systeme'; cle: string } | { k: 'genere'; q: number; r: number };
+  selection: { k: 'systeme'; cle: string } | { k: 'genere'; q: number; r: number; lettre?: string | null };
   etat: EtatPanneau; secret?: boolean; mesure: Reference | null;
   onDepuis: (r: Resultat) => void; onVers: (r: Resultat) => void; onReessayer: () => void;
   /** The address of E-23 for a hexagon: « Ouvrir le système » (a link, for everyone who reads the panel). */
@@ -139,15 +140,17 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
 
   if (selection.k === 'genere') {
     const d = mesure ? distanceHex(selection, mesure) : null;
+    // As the reference: a drawn star's entry is the star itself, a glow in its class's colours, as the map draws it.
+    const [c0, c1] = couleursEtoile(selection.lettre);
     return (
-      <Interieur base={base} q={selection.q} r={selection.r} suffixe={suffixe}>{(lecture) => (
       <section className="gx-bloc gx-panneau" aria-label="Système sélectionné">
-        <Portrait lecture={lecture} />
-        <h2>Système non défini</h2>
-        <div className="gx-actions"><Link className="bouton principal" to={adresseInterieur(selection.q, selection.r)} onClick={() => surEntrer?.(selection.q, selection.r)}>Entrer dans le système</Link></div>
-        <dl className="gx-kv"><dt>Hexagone</dt><dd>{selection.q}, {selection.r}</dd>
-          <LigneZones zones={zonesDeHexagone(selection.q, selection.r, zones)} />
-          {d !== null && <><dt>Distance</dt><dd>{cases(d)}{mesure ? ` depuis ${mesure.nom}` : ''}</dd></>}</dl>
+        <div className="gx-tete"><h2>Système non défini</h2></div>
+        <VersSysteme to={adresseInterieur(selection.q, selection.r)} onClick={() => surEntrer?.(selection.q, selection.r)}>
+          <span className="gx-vers-etoile" aria-hidden="true"
+            style={{ backgroundImage: `radial-gradient(circle at 34px 32px, rgba(${c0},1) 0, rgba(${c1},.6) 8px, rgba(${c1},0) 28px)` }} />
+        </VersSysteme>
+        <p className="gx-sous">{sousTitre(selection.q, selection.r, d, mesure, zonesDeHexagone(selection.q, selection.r, zones))}</p>
+        <p className="gx-note">Pas encore défini : son intérieur est tiré par le générateur, le même à chaque visite.</p>
         <VoisinsDefinis voisins={voisinsDefinis(selection, systemes)} onChoisir={onChoisir} />
         {gestes && <div className="gx-actions"><Bouton icone={Pencil} ecrit onClick={() => gestes.onPromouvoir(selection.q, selection.r)}>Promouvoir ce système</Bouton></div>}
         {gestes && (
@@ -156,7 +159,6 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
             onRecharger={gestes.masque.onRecharger} onIntrouvable={gestes.masque.onIntrouvable} />
         )}
       </section>
-      )}</Interieur>
     );
   }
   if (etat.k === 'chargement') return <section className="gx-bloc gx-panneau" aria-busy="true"><p className="gx-note">Chargement…</p></section>;
@@ -180,59 +182,50 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
   const nomsZones = zonesDeHexagone(s.q, s.r, zones);
   return (
     <Interieur base={base} q={s.q} r={s.r} suffixe={suffixe}>{(lecture) => {
-      const { lieux, reste } = lieuxNotables(lecture.interieur?.astres ?? []);
+      const lieux = lieuxDuSysteme(lecture.interieur);
+      const routes = [...s.routes].sort((x, y) => x.longueur - y.longueur);
       return (
     <section className="gx-bloc gx-panneau" aria-label="Système sélectionné">
-      <Portrait lecture={lecture} couleur={etoile.fond} />
       <div className="gx-tete"><h2>{s.nom}</h2>{estSecret && <span className="pastille mj">MJ seul</span>}</div>
-      <div className="gx-actions">
-        <Link className="bouton principal" to={adresseInterieur(s.q, s.r)} onClick={() => surEntrer?.(s.q, s.r)}>Entrer dans le système</Link>
-      </div>
-      <div className="gx-actions">
-        <Bouton icone={IconeRoute} onClick={() => onDepuis(ici)}>Trajet depuis ici</Bouton>
-        <Bouton icone={MapPin} onClick={() => onVers(ici)}>Trajet vers ici</Bouton>
-      </div>
-      <dl className="gx-kv">
-        <dt>Étoile</dt><dd>{etoile.libelle ? `Classe ${etoile.libelle}` : 'Étoile'}</dd>
-        <dt>Hexagone</dt><dd>{s.q}, {s.r}</dd>
-        <LigneZones zones={nomsZones} />
-        {d !== null && mesure && <><dt>Distance</dt><dd>{cases(d)} depuis {mesure.nom}</dd></>}
-        {s.notes !== '' && <><dt>Notes</dt><dd className="gx-notes">{s.notes}</dd></>}
-      </dl>
-      {s.routes.length > 0 && (
-        <div className="gx-routes-bloc">
-          <h3>Routes</h3>
-          <ul className="gx-routes">{s.routes.map((r) => {
+      <VersSysteme to={adresseInterieur(s.q, s.r)} onClick={() => surEntrer?.(s.q, s.r)}><Portrait lecture={lecture} couleur={etoile.fond} /></VersSysteme>
+      <p className="gx-sous">{sousTitre(s.q, s.r, d, mesure, nomsZones)}</p>
+      {s.notes !== '' && <p className="gx-notes gx-note-systeme">{s.notes}</p>}
+      <p className="gx-sous">Étoile : {etoile.libelle ? `classe ${etoile.libelle}` : 'inconnue'}</p>
+      <h3>Routes <span className="gx-h3-detail">(durée Spike 1 · 2 · 3)</span></h3>
+      <table className="gx-table-routes">
+        <tbody>
+          {routes.length === 0 ? <tr><td>aucune route connue</td></tr> : routes.map((r) => {
             const t = typeDeRouteEnMots(r.type_lien);
             return (
-              <li key={r.avec.cle} data-famille={t.famille}>
-                <button type="button" className="gx-lien-voisin" onClick={() => onChoisir(r.avec.cle)}>{r.avec.nom}</button>
-                <span className="gx-type-route"><span className="gx-pastille-route" aria-hidden="true" />{t.mot}</span>
-                <span className="gx-route-duree">{cases(r.longueur)} · {joursDeRoute(r.longueur)}</span>
-              </li>
+              <tr key={r.avec.cle} data-famille={t.famille}>
+                <td>
+                  <button type="button" className="gx-lien-voisin" onClick={() => onChoisir(r.avec.cle)}>{r.avec.nom}</button>
+                  {t.famille !== 'public' && <> <span className="gx-type-route">{t.mot.toLowerCase()}</span></>}
+                </td>
+                <td className="n">{cases(r.longueur)}</td>
+                <td className="n">{[1, 2, 3].map((n) => joursSpike(r.longueur, n)).join(' · ')}</td>
+              </tr>
             );
-          })}</ul>
-          <p className="gx-note">Moteur 2</p>
-        </div>
-      )}
-      {lieux.length > 0 && (
-        <div className="gx-lieux">
-          <h3>Lieux notables</h3>
-          <ul className="gx-routes">
-            {lieux.map((a) => <li key={a.cle}><Link to={adresseFiche(universId, a.fiche!.id)}>{a.fiche!.titre}</Link></li>)}
-          </ul>
-          {reste > 0 && <p className="gx-note">+ {reste}</p>}
-        </div>
-      )}
+          })}
+        </tbody>
+      </table>
+      <h3>Lieux notables</h3>
+      <ul className="gx-lieux">
+        {lieux.length === 0 ? <li className="gx-lieu-aucun">—</li> : lieux.map((l) => (
+          <li key={l.cle}><Link to={adresseFiche(universId, l.fiche.id)}>{l.fiche.titre}</Link> <span className="gx-lieu-type">· {l.type}</span></li>
+        ))}
+      </ul>
+      <div className="gx-actions gx-gestes">
+        <Bouton icone={IconeRoute} onClick={() => onDepuis(ici)}>Trajet depuis ici</Bouton>
+        <Bouton icone={MapPin} onClick={() => onVers(ici)}>Trajet vers ici</Bouton>
+        <Bouton icone={Link2} onClick={() => void copier()}>Copier le lien</Bouton>
+        {copie && <span role="status" className="gx-note">Lien copié</span>}
+      </div>
       {gestes && (
         <CommutateurMasque place={{ universId: gestes.masque.universId, galaxieId: gestes.masque.galaxieId, q: s.q, r: s.r }}
           secret={estSecret} tire={false} jeton={s.version} onFait={gestes.masque.onFait}
           onRecharger={gestes.masque.onRecharger} onIntrouvable={gestes.masque.onIntrouvable} />
       )}
-      <div className="gx-actions">
-        <Bouton icone={Link2} onClick={() => void copier()}>Copier le lien</Bouton>
-        {copie && <span role="status" className="gx-note">Lien copié</span>}
-      </div>
       {gestes && (
         <div className="gx-actions">
           <Bouton icone={Pencil} ecrit onClick={gestes.onModifier}>Modifier</Bouton>
@@ -249,17 +242,33 @@ export function PanneauSystemeVue({ selection, etat, secret, mesure, onDepuis, o
 /** « Systèmes définis les plus proches » of a drawn star: each one selects it. */
 function VoisinsDefinis({ voisins, onChoisir }: { voisins: { cle: string; nom: string; distance: number }[]; onChoisir: (cle: string) => void }) {
   return (
-    <div className="gx-routes-bloc gx-voisins">
+    <>
       <h3>Systèmes définis les plus proches</h3>
       {voisins.length === 0 ? <p className="gx-note">Aucun système défini à proximité.</p> : (
-        <ul className="gx-routes">{voisins.map((v) => (
-          <li key={v.cle}>
-            <button type="button" className="gx-lien-voisin" onClick={() => onChoisir(v.cle)}>{v.nom}</button>
-            <span className="gx-route-duree">{cases(v.distance)}</span>
-          </li>
-        ))}</ul>
+        <table className="gx-table-routes gx-voisins"><tbody>{voisins.map((v) => (
+          <tr key={v.cle}>
+            <td><button type="button" className="gx-lien-voisin" onClick={() => onChoisir(v.cle)}>{v.nom}</button></td>
+            <td className="n">{cases(v.distance)}</td>
+          </tr>
+        ))}</tbody></table>
       )}
-    </div>
+    </>
+  );
+}
+
+/** « hexagone 2, -3 · 3 cases de Sol · Zone AST »: where the hexagon is, how far from the reference, and its zones. */
+function sousTitre(q: number, r: number, d: number | null, mesure: Reference | null, zones: string[]): string {
+  return [`hexagone ${q}, ${r}`, d !== null && mesure ? `${cases(d)} de ${mesure.nom}` : null, zones.length > 0 ? zones.join(' + ') : null]
+    .filter((x) => x !== null).join(' · ');
+}
+
+/** The portrait as the way in: a gold-framed link to the system, « Entrer dans le système → » over its foot. */
+function VersSysteme({ to, onClick, children }: { to: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <Link className="gx-vers-systeme gx-entrer" to={to} onClick={onClick}>
+      {children}
+      <span className="gx-vers-libelle">Entrer dans le système <span aria-hidden="true">→</span></span>
+    </Link>
   );
 }
 
@@ -272,12 +281,6 @@ function Interieur({ base, q, r, suffixe, children }: { base: string; q: number;
 function Portrait({ lecture, couleur }: { lecture: LectureInterieur; couleur?: string | null }) {
   const interieur: InterieurSysteme | null = lecture.interieur;
   return <CartePortrait portrait interieur={interieur} couleur={couleur} echec={lecture.etat === 'introuvable' || lecture.etat === 'erreur'} />;
-}
-
-/** The « Zone » / « Zones » row: absent when the hexagon lies in no readable zone. */
-function LigneZones({ zones }: { zones: string[] }) {
-  if (zones.length === 0) return null;
-  return <><dt>{zones.length === 1 ? 'Zone' : 'Zones'}</dt><dd>{zones.join(', ')}</dd></>;
 }
 
 /**
