@@ -58,7 +58,9 @@ test('0065 : montée — les deux tables apparaissent vides, toutes les autres g
     for (const [t, n] of Object.entries(avant)) assert.equal(apres[t], n, `${t} garde ses lignes`);
     assert.equal(apres.elements_agentiques, 0);
     assert.equal(apres.elements_agentiques_imports, 0);
-    assert.deepEqual(tout(db, 'SELECT * FROM fiches'), fiches);
+    // 0068 adds the two `illustration_*` columns (NULL after the climb): not a datum to find again
+    const sansVivante = (l: Record<string, unknown>[]) => l.map(({ illustration_outil, illustration_ref, ...r }) => r);
+    assert.deepEqual(sansVivante(tout(db, 'SELECT * FROM fiches')), sansVivante(fiches));
     assert.deepEqual(db.pragma('foreign_key_check'), []);
     assert.deepEqual(migrate(db), []);
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }); }
