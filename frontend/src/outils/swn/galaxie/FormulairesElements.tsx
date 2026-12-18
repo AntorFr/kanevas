@@ -152,7 +152,7 @@ export function DialogueAjouterElement({ onFermer, onAjoute }: { onFermer: () =>
   const premiere = catalogue?.couleurs[0];
   const [couleurChoisie, setCouleurChoisie] = useState(false);
   useEffect(() => { if (premiere && !couleurChoisie) setEtat((e) => ({ ...e, couleur: premiere })); }, [premiere, couleurChoisie]);
-  const l = lire({ ...etat, touche: true }, element.aspect);
+  const l = lire({ ...etat, touche: true });
   const avecAstres = interieur.astres.length > 0;
   const pret = l.ok && (lieu === 'astre' ? sur !== '' : p.pret);
   const ajouter = () => void envoi.envoyer(
