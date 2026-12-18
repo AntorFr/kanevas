@@ -28,6 +28,7 @@ import { creerUnivers } from '../services/univers.js';
 import { modulesActifs } from '../outils/registre.js';
 import { semerBattlemap } from './semis-battlemap.js';
 import { creerSystemeAncienPourBouchon, poserActivation } from '../services/outils.js';
+import { poserPersonnage } from '../services/swn/personnages.js';
 import { semerGalaxieEssai } from '../services/swn/galaxies.js';
 import { appliquerCatalogue } from '../services/catalogues.js';
 import { creerConception, enregistrerConception } from '../services/swn/conceptions.js';
@@ -331,6 +332,12 @@ export function semerBouchon(db: Db): boolean {
         poserActivation(db, id.antor, { niveau: 'systeme', id: systeme.id }, 'swn/galaxie', true);
         semerGalaxieEssai(db, eneria.id);
         semerVaisseauxEssai(db, { antor: id.antor, lea: id.lea }, systeme.id, eneria.id);
+        // A base migrated short of the character tables (the migration tests) has nothing to seed there.
+        try {
+          semerPersonnagesEssai(db, { antor: id.antor, lea: id.lea }, systeme.id, eneria.id);
+        } catch (e) {
+          if (!/no such table/.test(String((e as Error).message))) throw e;
+        }
         // Starting activation of the retirement slice: « Univers voisin » forces the designer on, « Éneria d'essai » follows the system.
         poserActivation(db, id.antor, { niveau: 'univers', id: voisin.id }, 'swn/vaisseaux', true);
         const sentinelle = creerFiche(db, id.antor, voisin.id, { type: 'vaisseau', titre: 'Sentinelle du voisin' }).id;
@@ -415,6 +422,42 @@ function semerVaisseauxEssai(db: Db, id: { antor: number; lea: number }, systeme
   changerAudience(db, id.antor, universId, etoile, section.id, { joueursLisent: true });
 
   fiche('Aube de Sel');
+}
+
+/**
+ * The character tool on the trial universe (AD-personnages-socle-8): the tool on for the system, an invented catalogue at the
+ * universe's level, and two characters placed by `poserPersonnage` — « Marta Venn » (level 1, linked to Léa) and
+ * « Orlan Pike » (level 3, no player). No datum nor text of the book: every name is invented.
+ */
+function semerPersonnagesEssai(db: Db, id: { antor: number; lea: number }, systemeId: number, universId: number): void {
+  const antor = { compteId: id.antor };
+  poserActivation(db, id.antor, { niveau: 'systeme', id: systemeId }, 'swn/personnages', true);
+  appliquerCatalogue(db, antor, { niveau: 'univers', id: universId }, 'swn/personnages', exemple('catalogue-essai-personnages.json'));
+  const histoire = {
+    classe: 'lame',
+    creation: {
+      methode: 'repartition', attributs: { FOR: 14, DEX: 12, CON: 11, INT: 10, SAG: 9, CHA: 7 },
+      espece: 'humain', historique: 'vagabond', mode_historique: 'rapide',
+      gains_historique: [{ table: 'rapide', code: 'conduite' }, { table: 'rapide', code: 'bricolage' }],
+      talents: [{ id: 'coriace' }, { id: 'tireur-d-elite', competence_bonus: 'visee', source: 'guerrier' }],
+      loisir: 'visee', de_pv: 4, pv: 7,
+    },
+    equipement: [
+      { ligne: 1, id: 'pistolet-d-essai' }, { ligne: 2, id: 'lame-d-essai' }, { ligne: 3, id: 'cuirasse-d-essai' },
+      { ligne: 4, id: 'targe-d-essai' }, { ligne: 5, id: 'grenade-d-essai', qte: 3 },
+    ],
+  };
+  poserPersonnage(db, antor, universId, { nom: 'Marta Venn', histoire: { ...histoire, identite: { nom: 'Marta Venn' } }, xp: 1, credits: 10, compteId: id.lea });
+  poserPersonnage(db, antor, universId, {
+    nom: 'Orlan Pike', xp: 7, credits: 10, compteId: null,
+    histoire: {
+      ...histoire, identite: { nom: 'Orlan Pike' },
+      niveaux: [
+        { niveau: 2, talent: { id: 'sportif' }, achats: [{ type: 'competence', id: 'corps-a-corps' }, { type: 'competence', id: 'conduite' }], des: [3, 4] },
+        { niveau: 3, achats: [{ type: 'attribut', id: 'CHA' }], des: [2, 5, 6] },
+      ],
+    },
+  });
 }
 
 /** The stub token of level « administrateur » (AD-portes-3): the account `admin`, every universe, content permission. */

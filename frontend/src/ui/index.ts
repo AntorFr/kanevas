@@ -52,3 +52,6 @@ export * from './touche';
 export * from './ouverture-rapide';
 export * from './bloc-categorie';
 export * from './liste-cochable';
+export * from './case-valeur';
+export * from './ligne-valeur';
+export * from './aide-depliable';

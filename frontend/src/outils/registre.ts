@@ -1,4 +1,4 @@
-import { BookOpen, Images, Map as Carte, Rocket, WandSparkles, type LucideIcon } from 'lucide-react';
+import { BookOpen, Images, Map as Carte, Rocket, UsersRound, WandSparkles, type LucideIcon } from 'lucide-react';
 import { astreDeLAdresse } from './swn/galaxie/adresse-astre';
 import type { ComponentType } from 'react';
 
@@ -77,6 +77,8 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
     },
     charger: () => import('./battlemap/cartes'),
   },
+  // E-45 in reading: the list and a character (`…/personnages/:id`) read themselves, so « Page introuvable. » and the errors are the screen's own.
+  'swn/personnages': { icone: UsersRound, charger: () => import('./swn/personnages') },
   'essai/g': { icone: WandSparkles, charger: () => import('./essai/g') },
 };
 
