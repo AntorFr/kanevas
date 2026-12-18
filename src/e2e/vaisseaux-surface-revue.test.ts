@@ -139,6 +139,29 @@ describe('E-22 en cadre surface : une conception est une surface, la liste un do
     await panneau.waitFor();
   });
 
+  it('sous 840 px les commandes de la conception sont des lignes de « Commandes » ; à 840 px elles sont en rangée', async () => {
+    const m = await monde();
+    const noms = ['Conceptions', 'Ouvrir la fiche', 'Copier le lien'];
+    for (const [largeur, repliees] of [[834, true], [840, false]] as const) {
+      const page = await ouvrir(m, 'antor', `?fiche=${m.orak}`, largeur);
+      await page.getByRole('complementary', { name: 'Résultats' }).waitFor();
+      const commandes = page.locator('.commandes');
+      if (repliees) {
+        for (const n of noms) assert.equal(await commandes.getByRole('button', { name: n, exact: true }).count(), 0, `${n} hors rangée à ${largeur}`);
+        await commandes.getByRole('button', { name: 'Commandes' }).click();
+        for (const n of noms) assert.equal(await page.getByRole('menuitem', { name: n }).count(), 1, `${n} ligne du menu à ${largeur}`);
+        await page.screenshot({ path: `${SHOTS}-${largeur}.png` });
+        await page.getByRole('menuitem', { name: 'Conceptions' }).click();
+        await page.getByRole('link', { name: "Vent d'Orak" }).waitFor();
+        assert.equal(await page.locator('main.principal').count(), 1, 'Conceptions du menu : retour au document');
+      } else {
+        for (const n of noms) assert.equal(await commandes.getByRole('button', { name: n, exact: true }).count(), 1, `${n} en rangée à ${largeur}`);
+        assert.equal(await commandes.getByRole('button', { name: 'Commandes' }).count(), 0, 'pas de menu Commandes');
+      }
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `pas de débordement à ${largeur}`);
+    }
+  });
+
   it('Mode Joueur choisi dans la liste : la conception s’ouvre en lecture seule', async () => {
     const m = await monde();
     const page = await ouvrir(m, 'antor', '');
