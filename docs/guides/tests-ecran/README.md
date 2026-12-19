@@ -33,7 +33,7 @@ browser replaced by an `inject` call, it is an effect.
 
 ## An inventory line
 
-Each lot writes one file, `docs/guides/tests-ecran/lot-<name>.md` (the `lot-` prefix is what the guard reads), a Markdown table with one line per test:
+Each lot writes one file, `docs/guides/tests-ecran/lot-<name>.md` (the `lot-` prefix is what the guard reads), a Markdown table with one line per test. A lot too long for one page (60 000 bytes) continues in `lot-<name>-2.md`, `lot-<name>-3.md`… (same form, lines in file order; the first page carries the lot's introduction and counts):
 
 ```
 | File | Test (`describe > test`) | Class | Door | Decision |
