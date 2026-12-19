@@ -182,8 +182,8 @@ export function camera(vx: number, vy: number, s: number, w: number, h: number):
   return { x, y, k, x0: x - w / 2 / k, y0: y - h / 2 / k, x1: x + w / 2 / k, y1: y + h / 2 / k };
 }
 
-/** Rings of hexagons drawn around the known ones. */
-export const HALO = 3;
+/** Rings of hexagons drawn around the known ones: fixed, no setting (AD-halo-fixe-1). */
+export const HALO = 2;
 /** A drawn hexagon: the known ones (zones, systems) and `d` rings of halo around them. */
 export interface Cellule { q: number; r: number; d: number; k: string }
 const DIRS: readonly (readonly [number, number])[] = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
