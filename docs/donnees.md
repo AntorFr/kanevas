@@ -1044,7 +1044,7 @@ reference vocabulary into core keys follows the table below and is **the contrac
 | Large regions | tiles of 3 200 px, 3 elliptic veils each (radius 900 to 2 000, aspect 0,5 to 1, opacity 0,10 to 0,18, ×1,3 for the warm hues), faded by `clamp((0,4 − k) / 0,25)` |
 | Detail veils | tiles of 700 px, 3 veils each (radius 160 to 490, aspect 0,45 to 1); 2 under `k < 0,3`, 1 under `k < 0,15`; hue and strength taken from the large regions around them; opacity `(0,04 to 0,12) × (0,25 + 0,9 × strength) × 1,2 × (0,35 + 0,65 × clamp((k − 0,1) / 0,4))` |
 | Dust | 80 square grains per 700 px tile, `max(1,6, 1,1 / k)` world px, 30 % orange `rgba(255,170,110,.38)`, the rest `rgba(235,235,255,.30)` |
-| Hexagons | the hexagons of the zones shown and of the systems, and `HALO` = 3 rings around them; each filled with the tint of every zone holding it, outlined `rgba(120,130,180,.22)` (ring d: alpha `0,16 − 0,03 d`) |
+| Hexagons | the hexagons of the zones shown and of the systems, and `HALO` = 2 rings around them (a constant: no setting, nothing read from the browser, `kanevas-carte-halo-fixe`); each filled with the tint of every zone holding it, outlined `rgba(120,130,180,.22)` (ring d: alpha `0,16 − 0,03 d`) |
 | Zone outline | the edges whose neighbour is outside the zone, `2,4 / max(k, 0,45)` px, in the zone's colour |
 | Routes | listed or public `#d9b04a`, private `#b08cf0` dashed, pirate `#ff5a4f` thicker, any other `#999`; alpha 0,8, or 1 / 0,25 for the routes touching / not touching the selection |
 | Drawn stars | a glow of radius `3 × max(3,6 t, 1,1 t / k) × min(1, 0,5 + 2 k)` |

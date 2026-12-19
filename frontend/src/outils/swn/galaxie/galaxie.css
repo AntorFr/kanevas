@@ -378,11 +378,6 @@ body.asst-present .cc-trajet { margin-bottom: calc(var(--e-5) + 48px + var(--e-3
 .gx-carte .gx-zones-menu .gx-zones-ligne small { margin-left: auto; font-size: 11px; color: var(--texte-2); }
 .gx-carte .gx-zones-pastille { width: 10px; height: 10px; border-radius: 50%; background: var(--zs); flex: none; }
 .gx-carte .gx-zones-tout { display: flex; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--bord); }
-/* « Halo : − 3 + », as the reference's bar: two small night buttons around the count. */
-.gx-carte .cc-outils .gx-halo-reglage { display: inline-flex; align-items: center; gap: 6px; color: var(--texte-2); }
-.gx-carte .gx-halo-reglage button { min-width: 22px; height: 22px; padding: 0; border: 1px solid var(--bord); border-radius: 6px; background: var(--surface-2); color: var(--texte); font: inherit; line-height: 1; cursor: pointer; }
-.gx-carte .gx-halo-reglage button:disabled { opacity: .4; cursor: default; }
-.gx-carte .gx-halo-reglage b { min-width: 1.2em; text-align: center; color: var(--texte); }
 :is(.gx-carte, .cs-carte) .cc-groupe .segments, :is(.gx-carte, .cs-carte) .cc-groupe .segments.flottante { background: none; border: 0; box-shadow: none; padding: 0; gap: 6px; }
 :is(.gx-carte, .cs-carte) .commandes-carte :is(.segments [role="radio"], .bouton:not(.mj), .bouton-icone, .puce-filtre) {
   min-height: 0; height: auto; padding: 3px 10px; background: var(--surface-2); color: var(--texte); border: 1px solid var(--bord); border-radius: 6px; font: inherit; box-shadow: none;
@@ -403,11 +398,10 @@ body.asst-present .cc-trajet { margin-bottom: calc(var(--e-5) + 48px + var(--e-3
 /* On a phone (the reference has no phone layout, Kanevas keeps its own): every target of the map's controls is 44 px high, and
    the boxes are tighter so that the three modes still hold one row beside the zoom column. */
 @media (max-width: 560px), (pointer: coarse) {
-  :is(.gx-carte, .cs-carte) .commandes-carte :is(.segments [role="radio"], .bouton, .bouton-icone, .puce-filtre, .case, .menu-declencheur, .gx-halo-reglage button) {
+  :is(.gx-carte, .cs-carte) .commandes-carte :is(.segments [role="radio"], .bouton, .bouton-icone, .puce-filtre, .case, .menu-declencheur) {
     min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
   }
   :is(.gx-carte, .cs-carte) .commandes-carte .bouton-icone { width: 44px; height: 44px; }
-  :is(.gx-carte, .cs-carte) .commandes-carte .gx-halo-reglage button { min-width: 44px; }
   :is(.gx-carte, .cs-carte) .commandes-carte .gx-recherche input { min-height: 44px; }
   :is(.gx-carte, .cs-carte) :is(.cc-modes, .cc-outils > :not(.puce-filtre)) { padding: 4px 6px; }
   :is(.gx-carte, .cs-carte) .commandes-carte .segments [role="radio"] { padding: 0 8px; }
