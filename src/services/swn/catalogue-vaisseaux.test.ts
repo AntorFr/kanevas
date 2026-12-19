@@ -61,7 +61,7 @@ test('migration : neuf tables créées, lignes existantes intactes, foreign_key_
   db.prepare("INSERT INTO univers (id, nom, cree_le) VALUES (1, 'U', 'x')").run();
   db.prepare("INSERT INTO fiches (univers_id, type, titre, charge, cree_le, modifie_le) VALUES (1, 'lieu', 'F', '{}', 'x', 'x')").run();
   db.prepare("INSERT INTO swn_galaxies (univers_id, titre, graine) VALUES (1, 'G', 'g')").run();
-  const snap = () => ['comptes', 'univers', 'fiches', 'swn_galaxies'].map((t) => (db.prepare(`SELECT * FROM ${t}`).all() as any[]).map(({ cle, creee_via, cle_origine, dernier_import, version_importee, espace_systeme_id, surcharge_de, admin_vu_le, ...r }) => r)); // 0053 adds surcharge_de (NULL after the climb); 0037 turns cle_origine into cle
+  const snap = () => ['comptes', 'univers', 'fiches', 'swn_galaxies'].map((t) => (db.prepare(`SELECT * FROM ${t}`).all() as any[]).map(({ cle, creee_via, cle_origine, dernier_import, version_importee, espace_systeme_id, surcharge_de, admin_vu_le, illustration_outil, illustration_ref, ...r }) => r)); // 0053 adds surcharge_de (NULL after the climb); 0037 turns cle_origine into cle
   const avant = snap();
   const swn = () => db.prepare("SELECT name FROM sqlite_master WHERE name LIKE 'swn_%' AND type='table' ORDER BY name").all().map((r: any) => r.name as string);
   const tablesAvant = swn();
@@ -73,7 +73,7 @@ test('migration : neuf tables créées, lignes existantes intactes, foreign_key_
   assert.deepEqual(snap(), avant);
   assert.deepEqual(db.pragma('foreign_key_check'), []);
   const tables = swn().filter((t) => !tablesAvant.includes(t));
-  // 0067 (AD-personnages-14) adds the character's tables: eight catalogues, the sheets, the drafts and the withdrawals.
+  // 0069 (AD-personnages-14) adds the character's tables: eight catalogues, the sheets, the drafts and the withdrawals.
   const duPersonnage = ['swn_catalogue_classes', 'swn_catalogue_competences', 'swn_catalogue_disciplines', 'swn_catalogue_equipement', 'swn_catalogue_especes',
     'swn_catalogue_origines', 'swn_catalogue_talents', 'swn_catalogue_techniques', 'swn_personnages', 'swn_personnages_brouillons', 'swn_personnages_retraits'];
   assert.deepEqual(tables.filter((t) => !duPersonnage.includes(t)), ['swn_aspects', 'swn_astres', 'swn_catalogue_amenagements', 'swn_catalogue_armes', 'swn_catalogue_coques', 'swn_catalogue_defenses',

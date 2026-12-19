@@ -91,6 +91,56 @@ test('élément : la joueuse, le MJ sans cookie et un outil inconnu n’écriven
   // the lists the screen reads
   const cat = await w.req('antor', 'GET', 'elements/aspects');
   assert.equal(cat.statusCode, 200);
-  assert.deepEqual(cat.json().genres, ['vaisseau', 'ville', 'station', 'base', 'autre']);
+  assert.deepEqual(cat.json().genres, ['vaisseau', 'ville', 'station', 'base', 'autre', 'amas']);
   assert.ok(cat.json().icones.includes('vaisseau') && cat.json().couleurs.length > 0);
+});
+
+// kanevas-element-modifier-aspect-formulaire (AD-modifier-aspect-1): the body a « Modifier… » sends, built by the screen's own
+// `aspectEnvoye` from the aspect the screen read, keeps a field's materials and photo, and drops them for another kind.
+const { aspectEnvoye } = await import('../../../frontend/src/outils/swn/galaxie/aspect-envoye.js');
+test('« Modifier… » d’un champ d’astéroïdes : le nom change, les matières et la photo restent ; passé à « vaisseau », 200 et ni l’un ni l’autre', async () => {
+  const w = await monde();
+  const materiaux = [['glace', 3], ['roche', 1]];
+  const photo = { genre: 'asteroides', mode: 'amas', nombre: 40, eclat: 1.5, couleurs: ['#aa8866', '#554433'] };
+  const mere = one(w.app, "SELECT id FROM swn_astres WHERE cle = 'mere'").id as number;
+  w.app.db.prepare('INSERT INTO swn_elements (systeme_id, cle, genre, nom, astre_id, orbite, heure, aspect, secret) VALUES (?,?,?,?,?,?,?,?,0)')
+    .run(w.ouvert, 'champ', 'amas', 'Champ', mere, null, null, JSON.stringify({ icone: 'amas', couleur: 'accent', materiaux, photo }));
+  const champ = (v: any) => v.elements.find((e: any) => e.cle === 'champ');
+  const v0 = await w.lire('antor');
+  const premier = champ(v0).aspect;
+  assert.deepEqual([premier.materiaux, premier.photo], [materiaux, photo], 'le semis se relit tel quel');
+
+  const r1 = await w.req('antor', 'PATCH', `interieur/${PUIS}/elements/champ`, {
+    nom: 'Champ neuf', genre: 'amas', aspect: aspectEnvoye(premier, 'amas', premier.icone, premier.couleur), version: champ(v0).version, versionSysteme: v0.versionSysteme });
+  assert.equal(r1.statusCode, 200, r1.body);
+  const v1 = await w.lire('antor');
+  assert.equal(champ(v1).nom, 'Champ neuf');
+  assert.deepEqual(champ(v1).aspect.materiaux, premier.materiaux);
+  assert.deepEqual(champ(v1).aspect.photo, premier.photo);
+
+  // icon and colour changed too: still kept
+  const a1 = champ(v1).aspect;
+  const r2 = await w.req('antor', 'PATCH', `interieur/${PUIS}/elements/champ`, {
+    nom: 'Champ neuf', genre: 'amas', aspect: aspectEnvoye(a1, 'amas', 'balise', 'ambre'), version: champ(v1).version, versionSysteme: v1.versionSysteme });
+  assert.equal(r2.statusCode, 200, r2.body);
+  const v2 = await w.lire('antor');
+  assert.deepEqual([champ(v2).aspect.icone, champ(v2).aspect.couleur], ['balise', 'ambre']);
+  assert.deepEqual([champ(v2).aspect.materiaux, champ(v2).aspect.photo], [premier.materiaux, premier.photo]);
+
+  // another kind: the screen sends neither key, the server accepts, and neither is left
+  const r3 = await w.req('antor', 'PATCH', `interieur/${PUIS}/elements/champ`, {
+    nom: 'Champ neuf', genre: 'vaisseau', aspect: aspectEnvoye(champ(v2).aspect, 'vaisseau', 'vaisseau', 'ambre'), version: champ(v2).version, versionSysteme: v2.versionSysteme });
+  assert.equal(r3.statusCode, 200, r3.body);
+  const v3 = await w.lire('antor');
+  assert.equal(champ(v3).genre, 'vaisseau');
+  assert.equal('materiaux' in champ(v3).aspect, false);
+  assert.equal('photo' in champ(v3).aspect, false);
+  assert.equal(JSON.parse(one(w.app, "SELECT aspect FROM swn_elements WHERE cle = 'champ'").aspect).photo, undefined);
+
+  // the reason of the correction: the old body (icon and colour only) loses both, the server replaces the aspect
+  const v4 = await w.lire('antor');
+  const r4 = await w.req('antor', 'PATCH', `interieur/${PUIS}/elements/champ`, { genre: 'amas', aspect: { icone: 'amas', couleur: 'ambre', materiaux, photo }, version: champ(v4).version, versionSysteme: v4.versionSysteme });
+  assert.equal(r4.statusCode, 200, r4.body);
+  const r5 = await w.req('antor', 'PATCH', `interieur/${PUIS}/elements/champ`, { genre: 'vaisseau', aspect: { icone: 'vaisseau', couleur: 'ambre', materiaux, photo }, version: champ(await w.lire('antor')).version, versionSysteme: (await w.lire('antor')).versionSysteme });
+  assert.equal(r5.statusCode >= 400, true, 'renvoyer matières et photo à un autre genre est refusé : la fonction ne doit pas le faire');
 });

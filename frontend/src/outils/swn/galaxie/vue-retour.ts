@@ -28,7 +28,7 @@ function selectionValide(v: unknown): Selection | null {
   if (v === null || typeof v !== 'object') return null;
   const s = v as Record<string, unknown>;
   if (s.k === 'systeme' && typeof s.cle === 'string' && s.cle !== '') return { k: 'systeme', cle: s.cle, ...(s.secret === true ? { secret: true } : {}) };
-  if (s.k === 'genere' && nombre(s.q) && nombre(s.r)) return { k: 'genere', q: s.q, r: s.r };
+  if (s.k === 'genere' && nombre(s.q) && nombre(s.r)) return { k: 'genere', q: s.q, r: s.r, ...(typeof s.lettre === 'string' ? { lettre: s.lettre } : {}) };
   return null;
 }
 

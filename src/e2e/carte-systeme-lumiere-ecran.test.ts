@@ -76,10 +76,12 @@ describe('E-23 la face éclairée de chaque astre regarde son étoile', { skip: 
     const { page, ctx } = await ouvrir(1280, 800);
     // Sprites are drawn after the map is up: wait until the sharp ones light planet A on the right (the measured effect), then read.
     const c0 = await croquis(page);
+    // Both planets: under load the sprites arrive one by one, and an empty place measures NaN.
     const pa0 = (c0.corps as Any[]).find((k) => k.cle === 'pa');
+    const pb0 = (c0.corps as Any[]).find((k) => k.cle === 'pb');
     await page.waitForFunction(
-      ([mesure, arg]: Any) => (0, eval)(`(${mesure})`)(arg).dx > 0.5,
-      [mesureBarycentre.toString(), { x: pa0.x, y: pa0.y, rayon: pa0.rayon }],
+      ([mesure, a, b]: Any) => { const f = (0, eval)(`(${mesure})`); return f(a).dx > 0.5 && f(b).dx < -0.5; },
+      [mesureBarycentre.toString(), { x: pa0.x, y: pa0.y, rayon: pa0.rayon }, { x: pb0.x, y: pb0.y, rayon: pb0.rayon }],
       { timeout: 30000 },
     );
     const c = await croquis(page);
@@ -130,7 +132,8 @@ describe('E-23 la face éclairée de chaque astre regarde son étoile', { skip: 
         await page.waitForFunction((t: string) => document.documentElement.getAttribute('data-theme') === t
           && getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)', theme, { timeout: 30000 });
         await attendreTransitions(page);
-        await page.screenshot({ path: `${SHOTS}/${l}-${theme}.png`, fullPage: true });
+        // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+        await page.screenshot({ path: `${SHOTS}/${l}-${theme}.png`, fullPage: false });
         await ctx.close();
       }
     }

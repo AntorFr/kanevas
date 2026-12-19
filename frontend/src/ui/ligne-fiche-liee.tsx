@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { MarqueDisparu, classeDisparu } from '../ecrans/fiche/marque';
 import { MarquePersonnalise } from '../ecrans/fiche/marque-personnalise';
 import type { Fiche } from '../ecrans/fiche/types';
-import { adresseIllustration, useMJSeul } from '../ecrans/fiche/vignette';
+import { adresseIllustration, coteImage, illustrationImage, useMJSeul } from '../ecrans/fiche/vignette';
 import { badgeFiche, iconeDuType, marqueDe, useTypes } from '../types-contexte';
 
 /** Thumbnail of a sheet row: its illustration, else the type icon; the « disparu » mark of the shared component. */
@@ -18,14 +18,14 @@ export function VignetteFiche({ universId, fiche, taille = 36, className = '' }:
   const Icone = iconeDuType(types, fiche.type);
   const [ko, setKo] = useState(false);
   const marque = marqueDe(types, fiche);
-  const ill = fiche.illustration && 'jeton' in fiche.illustration ? fiche.illustration : null;
+  const ill = illustrationImage(fiche.illustration);
   return (
     <span
       className={`vignette-fiche t${taille}${classeDisparu(marque)}${className ? ` ${className}` : ''}`}
       aria-hidden={marque ? undefined : 'true'}
     >
       {ill && !ko ? (
-        <img src={adresseIllustration(universId, ill.id, ill.jeton)} alt="" width={taille} height={taille} loading="lazy" onError={() => setKo(true)} />
+        <img src={adresseIllustration(universId, ill, coteImage(taille))} alt="" width={taille} height={taille} loading="lazy" onError={() => setKo(true)} />
       ) : (
         <Icone size={16} strokeWidth={1.75} />
       )}

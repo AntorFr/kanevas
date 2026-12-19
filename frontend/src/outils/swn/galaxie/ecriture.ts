@@ -106,9 +106,9 @@ export const masquerSysteme = (p: Place, corps: JetonSysteme & { secret: boolean
 export const lireEtatMasque = (p: Place, suffixe = '') =>
   appeler<{ secret: boolean; promu: boolean; versionSysteme: number }>('GET', `${url(p, 'secret')}${suffixe}`);
 
-/** « Illustrer la fiche » (AD-liens-4): adds the body's picture, at `cote` px, to the linked sheet's illustration. Writes no `swn_*`. */
-export const illustrerFicheAstre = (p: Place, cle: string, cote: number) =>
-  appeler<{ fichierId: number; ficheId: number; titre: string }>('POST', url(p, `astres/${encodeURIComponent(cle)}/illustrer-fiche`), { cote });
+/** « Illustrer la fiche » (AD-image-astre-4): the linked sheet shows the body's live image. Renders nothing, writes no `swn_*`. */
+export const illustrerFicheAstre = (p: Place, cle: string) =>
+  appeler<{ ficheId: number; titre: string }>('POST', url(p, `astres/${encodeURIComponent(cle)}/illustrer-fiche`), {});
 
 // ---- The elements (B-96, AD-elements-1): the same door, the same answer (the system as the read gives it).
 export type CorpsElement = JetonSysteme & {

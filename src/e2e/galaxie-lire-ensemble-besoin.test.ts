@@ -178,10 +178,10 @@ test('P-18 1-2 / critère : Léa à 390 px ouvre « Galaxie d’essai » depuis 
   const vael = page.getByRole('button', { name: 'Vael' });
   await vael.waitFor();
   await vael.tap();
-  await page.getByText('7 cases depuis Port-Sel').waitFor();
+  await page.getByText('7 cases de Port-Sel').waitFor();
   const t = await texteDe(page);
   assert.match(t, /Vael/);
-  assert.match(t, /7 cases depuis Port-Sel/);
+  assert.match(t, /7 cases de Port-Sel/);
   const conteneur = await page.locator('.gx-carte').boundingBox();
   const feuille = await page.getByRole('complementary', { name: 'Système' }).boundingBox();
   assert.ok(feuille.y >= conteneur.y && feuille.y + feuille.height <= conteneur.y + conteneur.height + 1, 'le panneau s’ouvre ancré dans le conteneur de la carte');
@@ -290,7 +290,10 @@ test('E-21 : Antor (MJ) voit « Station fantôme », « Marches interdites · Se
   assert.match(t, /Station fantôme/);
   // the name of a zone is kept only when it fits inside its polygon (AD-zonesroutes-4): the secret zone is asked by its drawing
   assert.ok(await s.page.locator('g.gx-zone.secrete').count() >= 1, 'la zone secrète est dessinée');
-  assert.match(t, /MJ seul/, 'la route non publique porte « MJ seul » (B-118)');
+  // carte-allure: no « MJ seul » mark on the map (routes on the canvas); the private route is still a `.privee` target and the hidden system says « MJ seul » in its panel
+  assert.ok(await s.page.locator('g.gx-route.privee').count() >= 1, 'la route non publique est dessinée (privee)');
+  await s.page.locator('g.gx-systeme[aria-label="Station fantôme"] .gx-point').click();
+  assert.match(await s.page.getByRole('region', { name: 'Système sélectionné' }).innerText(), /MJ seul/, 'le système masqué porte « MJ seul » (B-118)');
   assert.ok(!/Privée/.test(t), 'plus « Privée »');
   assert.equal(await trajetBloc(s.page).count(), 0, 'pas de barre de trajet en Consulter');
   await s.page.getByRole('radio', { name: 'Voyage', exact: true }).click();
@@ -319,12 +322,14 @@ test('E-21 mesure : la souris sur « Hesper », « Vael » étant le départ : l
   await s.page.getByRole('button', { name: 'Trajet depuis ici' }).click();
   await trajetBloc(s.page).waitFor();
   await s.page.getByRole('complementary', { name: 'Système' }).waitFor({ state: 'hidden' });
-  // the legend covers the lower left of the map: pan the map so that Hesper leaves it
+  // carte-allure: no legend any more, but the travel bar covers the lower part of the map: pan the map so that Hesper leaves it
+  // (the tools row no longer holds the halo group: the map starts higher, so the drag starts above the travel bar)
   await s.page.mouse.move(600, 300);
   await s.page.mouse.down();
-  await s.page.mouse.move(700, 200, { steps: 8 });
+  await s.page.mouse.move(700, 100, { steps: 8 });
   await s.page.mouse.up();
-  await s.page.getByRole('button', { name: 'Hesper' }).hover();
+  // carte-allure: the name catches no pointer, the star is the target
+  await s.page.getByRole('button', { name: 'Hesper' }).locator('.gx-point').hover();
   await s.page.getByRole('tooltip', { name: 'Hesper · 6 cases' }).waitFor();
   await s.ctx.close();
 });
@@ -352,7 +357,7 @@ test('B-68 : le lien ?systeme=vael ouvre la carte, le panneau de « Vael » ouve
   const m = await monde();
   const s = await session(m, 'lea');
   await ouvrirGalaxie(s, m, '?systeme=vael');
-  await s.page.getByText('7 cases depuis Port-Sel').waitFor();
+  await s.page.getByText('7 cases de Port-Sel').waitFor();
   await s.page.getByRole('button', { name: /Copier le lien/ }).click();
   await s.page.getByText('Lien copié').waitFor();
   const presse = await s.page.evaluate(() => navigator.clipboard.readText());
@@ -461,7 +466,7 @@ test('E-21 hors ligne : la vue reste, « Connexion perdue. », « Calculer » et
   const m = await monde();
   const s = await session(m, 'lea');
   await ouvrirGalaxie(s, m, '?systeme=vael');
-  await s.page.getByText('7 cases depuis Port-Sel').waitFor();
+  await s.page.getByText('7 cases de Port-Sel').waitFor();
   // « Copier le lien » is in the system panel (Consult): offline, it still works
   await s.ctx.setOffline(true);
   await s.page.evaluate(() => window.dispatchEvent(new Event('offline')));

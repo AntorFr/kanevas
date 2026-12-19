@@ -9,16 +9,29 @@ export const cleDeZone = (z: Pick<ZoneChoix, 'id' | 'cle'>): string => z.cle ?? 
 
 /**
  * Keys of the zones to draw, in the order of `zones`. `toutes` all, `aucune` none, `defaut` those whose
- * `affichage_defaut` is not false; in every case the zones named by `selection` (the selected one, the one being
+ * `affichage_defaut` is not false; a zone ticked or unticked by itself in the zones' menu (`exceptions`, by key; carte-allure, the
+ * reference's one box per zone) follows its box; in every case the zones named by `selection` (the selected one, the one being
  * drawn or edited: a key or a list of keys) stay.
  */
 export function zonesAffichees(
   zones: readonly ZoneChoix[], choix: ChoixZones, selection?: string | null | readonly (string | null | undefined)[],
+  exceptions: Readonly<Record<string, boolean>> = {},
 ): string[] {
   const gardees = new Set<string>(typeof selection === 'string' ? [selection] : (selection ?? []).filter((s): s is string => typeof s === 'string'));
+  const parDefaut = (z: ZoneChoix) => choix === 'toutes' || (choix === 'defaut' && z.affichage_defaut !== false);
   return zones
-    .filter((z) => choix === 'toutes' || (choix === 'defaut' && z.affichage_defaut !== false) || gardees.has(cleDeZone(z)))
+    .filter((z) => { const k = cleDeZone(z); return gardees.has(k) || (Object.hasOwn(exceptions, k) ? exceptions[k] === true : parDefaut(z)); })
     .map(cleDeZone);
+}
+
+/** Reads the boxes ticked by hand in the zones' menu, as remembered by the browser: a missing or unreadable text gives none. */
+export function lireExceptionsZones(texte: string | null | undefined): Record<string, boolean> {
+  if (typeof texte !== 'string') return {};
+  try {
+    const v: unknown = JSON.parse(texte);
+    if (v === null || typeof v !== 'object' || Array.isArray(v)) return {};
+    return Object.fromEntries(Object.entries(v as Record<string, unknown>).filter((e): e is [string, boolean] => typeof e[1] === 'boolean'));
+  } catch { return {}; }
 }
 
 export type Point = readonly [number, number];

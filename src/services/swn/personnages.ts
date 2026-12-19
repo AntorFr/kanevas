@@ -193,6 +193,8 @@ export interface EntreePersonnage {
   xp?: number;
   credits?: number;
   compteId?: number | null;
+  /** The gesture of the journal line: `creer` (default) or `import` (kanevas-personnages-import, AD-personnages-import-5). */
+  geste?: 'creer' | 'import';
 }
 
 const MAX_NIVEAUX = 20;
@@ -245,7 +247,51 @@ export function poserPersonnage(db: Db, acteur: Acteur, universId: number, entre
       .run(universId, cle, compteId, JSON.stringify(histoire), JSON.stringify(jeu), xp, credits, versions.reglages, versions.catalogue,
         JSON.stringify(resultat)).lastInsertRowid);
     return { id, cle };
-  }, 'creer');
+  }, entree.geste ?? 'creer');
+}
+
+// ---- import (kanevas-personnages-import, AD-personnages-import-4, 5) ----
+
+/** What the import compares: the stored history without its portrait, the columns, the keys of the levels. */
+export interface PersonnageStocke { id: number; histoire: Histoire; xp: number; credits: number }
+
+/** A character of the universe by its own key, for the import: `undefined` when absent. */
+export function personnageParCle(db: Db, universId: number, cle: string): PersonnageStocke | undefined {
+  const l = db.prepare('SELECT * FROM swn_personnages WHERE univers_id = ? AND cle = ?').get(universId, cle) as LignePersonnage | undefined;
+  return l ? { id: l.id, histoire: parse<Histoire>(l.histoire, {} as Histoire), xp: l.xp, credits: l.credits } : undefined;
+}
+
+/**
+ * The first error of the module for a history against the catalogue of now, `null` when it computes (an imported base is taken
+ * as given). The stored state of play is the one used for an existing character.
+ */
+export function erreurDeHistoire(db: Db, universId: number, histoire: Histoire, xp: number, credits: number, jeu: Jeu = {}): string | null {
+  const r = calculer({ ...histoire, xp, credits, libre: false }, catalogueResolu(db, universId), reglagesDe(db, universId), jeu);
+  return r.erreurs[0] ?? null;
+}
+
+/**
+ * The import's replay of a character that differs (the caller checked the advancement is kept): history, `xp` and `credits`
+ * written, the stored portrait kept, `version` bumped, the cache and the versions recomputed; `etat_jeu`, the player, the sheet
+ * and « libre » are never touched. The gesture is `import`.
+ */
+export function remplacerParImport(db: Db, acteur: Acteur, personnageId: number,
+  entree: { histoire: Histoire; xp: number; credits: number }): void {
+  ecrire(db, acteur.compteId, () => {
+    const l = db.prepare('SELECT * FROM swn_personnages WHERE id = ?').get(personnageId) as LignePersonnage | undefined;
+    if (!l) throw introuvable();
+    if (!peut(db, acteur, refDe(l), 'importer')) throw refuse();
+    const { xp: _xp, credits: _credits, libre: _libre, ...fichier } = entree.histoire;
+    const portrait = parse<Histoire>(l.histoire, {} as Histoire).identite?.portrait;
+    const histoire: Histoire = { ...fichier, identite: { ...fichier.identite, ...(portrait === undefined ? {} : { portrait }) } };
+    const resultat = calculer({ ...histoire, xp: entree.xp, credits: entree.credits, libre: l.libre === 1 }, catalogueResolu(db, l.univers_id),
+      reglagesDe(db, l.univers_id), parse<Jeu>(l.etat_jeu, {}));
+    if (resultat.erreurs.length > 0) throw new ErreurService('invalide', resultat.erreurs[0]!, 'histoire_invalide', 'histoire');
+    const versions = versionsDe(db, l.univers_id);
+    db.prepare(`UPDATE swn_personnages SET histoire = ?, xp = ?, credits = ?, version_reglages = ?, version_catalogue = ?, resultat = ?,
+      version = version + 1 WHERE id = ?`)
+      .run(JSON.stringify(histoire), entree.xp, entree.credits, versions.reglages, versions.catalogue, JSON.stringify(resultat), personnageId);
+  }, 'import');
 }
 
 // ---- reading (AD-personnages-socle-3) ----

@@ -17,6 +17,8 @@ import {
 } from '../services/import-catalogue.js';
 import { importerAtlasParJeton, importerGalaxieParJeton } from '../services/swn/import-galaxie-lot.js';
 import { importerConceptionsParJeton } from '../services/swn/import-conceptions-lot.js';
+import { importerPersonnagesParJeton } from '../services/swn/import-personnages-lot.js';
+import { OUTIL_PERSONNAGES } from '../services/swn/personnages.js';
 import { OUTIL_VAISSEAUX } from '../services/swn/calcul-vaisseau.js';
 import { accessible, exigerOutil } from '../services/outils.js';
 import { listerGalaxiesImport } from '../services/swn/import-galaxie.js';
@@ -551,6 +553,20 @@ export async function registerImportRoutes(app: FastifyInstance) {
         }
         const { lot } = request.query as { lot?: unknown };
         return importerConceptionsParJeton(app.db, j, lotDeRequete(lot), request.body, app.horloge());
+      });
+
+      // The characters of the character tool (AD-personnages-import-2): the token carries `swn/personnages`; same form as above.
+      scope.put(`${base}/outils/:module/:outil/personnages`, {
+        config: { portee: 'outil' }, errorHandler: erreurFichier,
+      }, async (request, reply) => {
+        if (cleOutil(request) !== OUTIL_PERSONNAGES) return reply.callNotFound();
+        const j = jetonDe(request);
+        try { exigerOutil(app.db, { compteId: j.compteId }, j.universId, OUTIL_PERSONNAGES); } catch (e) {
+          if (e instanceof ErreurService && e.code === 'introuvable') return reply.callNotFound();
+          throw e;
+        }
+        const { lot } = request.query as { lot?: unknown };
+        return importerPersonnagesParJeton(app.db, j, lotDeRequete(lot), request.body, app.horloge());
       });
 
       scope.post(`${base}/lots/:lid/clore`, { config: { portee: 'lot' } }, async (request) => {

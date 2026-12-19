@@ -95,14 +95,16 @@ test('B-96 nominal : un élément posé par orbite et heure, puis sur un astre, 
   assert.equal((await w.vue('antor')).elements[0].sur, 'mere');
 });
 
-test('B-96 bords : orbite 0 et heure 11,99 passent ; orbite -1, heure 12 et double lieu sont refusés, rien écrit', async () => {
+test('B-96 bords : orbite 0 et heure 11,99 passent ; orbite -1, heure 12, un rang sans heure ou nul sur un corps sont refusés, rien écrit', async () => {
   const w = await monde();
   assert.equal((await w.ajouter({ genre: 'base', nom: 'Limite', orbite: 0, heure: 11.99 })).statusCode, 201);
   assert.equal(one(w.app, 'SELECT count(*) n FROM swn_elements').n, 1);
   for (const corps of [
     { genre: 'base', nom: 'Neg', orbite: -1, heure: 3 },
     { genre: 'base', nom: 'Midi', orbite: 2, heure: 12 },
-    { genre: 'base', nom: 'Double', orbite: 2, heure: 3, sur: 'mere' },
+    { genre: 'base', nom: 'SansHeure', orbite: 2, sur: 'mere' },
+    { genre: 'base', nom: 'RangNul', orbite: 0, heure: 3, sur: 'mere' },
+    { genre: 'base', nom: 'PlanEtCorps', plan: 'galactique', sur: 'mere' },
     { genre: 'moto', nom: 'Genre', orbite: 2, heure: 3 },
   ]) {
     const r = await w.ajouter(corps);

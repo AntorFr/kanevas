@@ -52,6 +52,10 @@ describe('E-23 un monde à lueur montre une face nocturne lumineuse', { skip: sk
     const d = t.getContext('2d')!.getImageData(Math.round(k0.x * k) - r, Math.round(k0.y * k) - r, 2 * r, 2 * r).data;
     let n = 0; const m = [0, 0, 0];
     for (let i = 0; i < d.length; i += 4) if (d[i + 3]! > 200) { n++; m[0]! += d[i]!; m[1]! += d[i + 1]!; m[2]! += d[i + 2]!; }
+    // The tint: each channel's share over the lit pixels (the window's picture is a photograph on its sky, lit on one side, so its mean
+    // brightness is not the map's; its colour is).
+    let nt = 0; const tt = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) { const s = d[i]! + d[i + 1]! + d[i + 2]!; if (d[i + 3]! > 200 && s > 60) { nt++; tt[0]! += d[i]! / s; tt[1]! += d[i + 1]! / s; tt[2]! += d[i + 2]! / s; } }
     // Night half: pixels on the side of the body opposite the star.
     const e = (window as Any).__carteSysteme().corps.find((c: Any) => c.cle === 'etoile') ?? { x: 0, y: 0 };
     let ux = (e.x - k0.x) * k, uy = (e.y - k0.y) * k; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l;
@@ -60,7 +64,7 @@ describe('E-23 un monde à lueur montre une face nocturne lumineuse', { skip: sk
       const i = (y * 2 * r + x) * 4;
       if (d[i + 3]! > 200 && (x - r) * ux + (y - r) * uy < -0.3 * r) { nn++; lum += 0.3 * d[i]! + 0.59 * d[i + 1]! + 0.11 * d[i + 2]!; }
     }
-    return { signature: Array.from(d).join(','), moyenne: m.map((v) => v / Math.max(n, 1)), nuit: lum / Math.max(nn, 1) };
+    return { signature: Array.from(d).join(','), moyenne: m.map((v) => v / Math.max(n, 1)), teinte: tt.map((v) => v / Math.max(nt, 1)), nuit: lum / Math.max(nn, 1) };
   }, cle);
 
   before(async () => {
@@ -102,11 +106,11 @@ describe('E-23 un monde à lueur montre une face nocturne lumineuse', { skip: sk
       c.width = im.naturalWidth; c.height = im.naturalHeight;
       const g = c.getContext('2d')!; g.drawImage(im, 0, 0);
       const d = g.getImageData(0, 0, c.width, c.height).data;
-      let n = 0; const m = [0, 0, 0];
-      for (let i = 0; i < d.length; i += 4) if (d[i + 3]! > 200) { n++; m[0]! += d[i]!; m[1]! += d[i + 1]!; m[2]! += d[i + 2]!; }
-      return m.map((v) => v / Math.max(n, 1));
+      let n = 0; const t = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) { const s = d[i]! + d[i + 1]! + d[i + 2]!; if (d[i + 3]! > 200 && s > 60) { n++; t[0]! += d[i]! / s; t[1]! += d[i + 1]! / s; t[2]! += d[i + 2]! / s; } }
+      return t.map((v) => v / Math.max(n, 1));
     });
-    for (let i = 0; i < 3; i++) assert.ok(Math.abs(fenetre[i]! - apres.moyenne[i]!) < 40, `canal ${i} : fenêtre ${fenetre[i]} contre carte ${apres.moyenne[i]}`);
+    for (let i = 0; i < 3; i++) assert.ok(Math.abs(fenetre[i]! - apres.teinte[i]!) < 0.06, `canal ${i} : part ${fenetre[i]!.toFixed(3)} dans la fenêtre contre ${apres.teinte[i]!.toFixed(3)} sur la carte`);
     await page.screenshot({ path: `${SHOTS}/fenetre-1280.png` });
     await ctx.close();
   });

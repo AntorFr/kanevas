@@ -30,8 +30,20 @@ describe('E-21 la carte de la galaxie : étoiles par classe et taille, ouverture
     await page.goto(adresse);
     return { page, ctx };
   };
-  /** The disc of a system: radius (user units) and fill. */
-  const disque = (page: Any, nom: string) => systeme(page, nom).locator('.gx-point').evaluate((c: Element) => ({ r: Number(c.getAttribute('r')), fond: getComputedStyle(c).fill, classe: c.getAttribute('data-classe') }));
+  // carte-allure: the star's glow is painted on the canvas (the SVG `.gx-point` is transparent): its colour is the opaque heart of the
+  // glow, the canvas pixel at the star's centre, read as « rgb(r, g, b) ».
+  const coeurCarte = (page: Any, nom: string) => page.evaluate((n: string) => {
+    const t = document.querySelector(`g.gx-systeme[aria-label="${n}"] .gx-zone-touche`)!.getBoundingClientRect();
+    const c = document.querySelector('canvas.gx-fond') as HTMLCanvasElement;
+    const b = c.getBoundingClientRect();
+    const d = c.getContext('2d')!.getImageData(Math.round(((t.x + t.width / 2 - b.x) * c.width) / b.width), Math.round(((t.y + t.height / 2 - b.y) * c.height) / b.height), 1, 1).data;
+    return `rgb(${d[0]}, ${d[1]}, ${d[2]})`;
+  }, nom);
+  /** The disc of a system: radius (user units, which follow the zoom of the opening view) and the class; `fond` is the canvas heart of its star. */
+  const disque = async (page: Any, nom: string) => ({
+    ...(await systeme(page, nom).locator('.gx-point').evaluate((c: Element) => ({ r: Number(c.getAttribute('r')), classe: c.getAttribute('data-classe') }))),
+    fond: await coeurCarte(page, nom),
+  });
   const dansLaCarte = async (page: Any, nom: string) => {
     const [c, p] = await Promise.all([page.locator('.gx-carte').boundingBox(), systeme(page, nom).locator('.gx-point').boundingBox()]);
     return p.x >= c.x && p.y >= c.y && p.x + p.width <= c.x + c.width && p.y + p.height <= c.y + c.height;
@@ -64,13 +76,18 @@ describe('E-21 la carte de la galaxie : étoiles par classe et taille, ouverture
       for (const nom of ['Port-Sel', 'Vael', 'Hesper']) assert.equal(await systeme(page, nom).locator('text', { hasText: nom }).count(), 1, `le nom de ${nom} est écrit`);
       const [vael, port] = [await disque(page, 'Vael'), await disque(page, 'Port-Sel')];
       assert.ok(vael.r > port.r, `Vael (taille 1) est plus grand que Port-Sel (taille 0) : ${vael.r} / ${port.r}`);
-      assert.equal(vael.r, 12);
-      assert.equal(port.r, 3);
-      assert.equal(vael.fond, 'rgb(216, 53, 42)', 'la couleur libre gagne');
+      // carte-allure: the radius is `rayonSysteme(tailleDessin(t), k) × k` (the glows grow slower than the map): at the opening view it is
+      // no longer the fixed 12 / 3 px, but the sizes stay in the ratio of their drawing scales (0.65 + 1.45 t: 2.1 for 1, 0.65 for 0).
+      assert.ok(Math.abs(vael.r / port.r - 2.1 / 0.65) < 0.05, `les rayons suivent l'échelle de dessin des tailles : ${vael.r} / ${port.r}`);
+      assert.ok(vael.r <= 12 && port.r >= 2, `rayons bornés : ${vael.r} / ${port.r}`);
+      // the free colour #d8352a, its heart paled 60 % toward white (239, 174, 170), read within a few levels
+      const [rr, gg, bb] = vael.fond.match(/\d+/g)!.map(Number);
+      assert.ok(Math.abs(rr - 239) <= 30 && Math.abs(gg - 174) <= 30 && Math.abs(bb - 170) <= 30, `la couleur libre gagne : ${vael.fond}`);
       assert.notEqual(port.fond, vael.fond);
       assert.match(port.classe ?? '', /^[MKGFAB]$/, 'la classe de Port-Sel est tirée de sa clé');
       // the drawn stars carry their class colour: not all one fill
-      const fonds = await page.locator('circle.gx-genere').evaluateAll((cs: Element[]) => new Set(cs.map((c) => getComputedStyle(c).fill)).size);
+      // carte-allure: the marks `circle.gx-genere` are invisible: the class colour lives in their `data-classe`
+      const fonds = await page.locator('circle.gx-genere').evaluateAll((cs: Element[]) => new Set(cs.map((c) => c.getAttribute('data-classe'))).size);
       assert.ok(fonds >= 2, `les étoiles tirées ne sont pas toutes de la même couleur (${fonds})`);
       const rayons = await page.locator('circle.gx-genere').evaluateAll((cs: Element[]) => new Set(cs.map((c) => c.getAttribute('r'))).size);
       assert.ok(rayons >= 2, 'les étoiles tirées ne sont pas toutes de la même taille');
@@ -80,7 +97,8 @@ describe('E-21 la carte de la galaxie : étoiles par classe et taille, ouverture
       const luminance = (rgb: string) => { const [r, g, b] = rgb.match(/\d+/g)!.map(Number); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
       if (schema === 'dark') assert.ok(luminance(fondCarte) < 100, `fond sombre en thème sombre : ${fondCarte}`);
       assert.equal(await page.getByText('Le ciel est vide ici.').count(), 0);
-      await page.screenshot({ path: `${SHOTS}/1280-${schema}.png`, fullPage: true });
+      // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+      await page.screenshot({ path: `${SHOTS}/1280-${schema}.png`, fullPage: false });
       await ctx.close();
     }
   };
@@ -94,8 +112,10 @@ describe('E-21 la carte de la galaxie : étoiles par classe et taille, ouverture
     assert.equal(await systeme(page, 'Station fantôme').count(), 0);
     assert.equal(await page.getByText('Station fantôme').count(), 0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, 'aucun débordement horizontal');
-    assert.equal((await disque(page, 'Vael')).r, 12);
-    await page.screenshot({ path: `${SHOTS}/390-lea.png`, fullPage: true });
+    // carte-allure: the radius follows the zoom of the fit: smaller on a phone than the 12 px of the largest star, never 0
+    const r390 = (await disque(page, 'Vael')).r;
+    assert.ok(r390 > 3 && r390 <= 12, `rayon de Vael à 390 px : ${r390}`);
+    await page.screenshot({ path: `${SHOTS}/390-lea.png`, fullPage: false });
     await ctx.close();
   });
 
@@ -123,7 +143,7 @@ describe('E-21 la carte de la galaxie : étoiles par classe et taille, ouverture
       assert.equal(await page.locator('g.gx-systeme').count(), 0);
       assert.equal(await page.locator('circle.gx-genere').count(), 0);
       assert.equal(await page.locator('rect.gx-zone-connue').count(), 0, 'pas de grille sur un ciel vide');
-      await page.screenshot({ path: `${SHOTS}/ciel-vide.png`, fullPage: true });
+      await page.screenshot({ path: `${SHOTS}/ciel-vide.png`, fullPage: false });
       await a.ctx.close();
     } finally { srv2.stop(); }
   });

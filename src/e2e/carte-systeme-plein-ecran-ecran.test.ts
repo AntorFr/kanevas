@@ -91,11 +91,13 @@ describe('E-23 la carte d’un système remplit la fenêtre, passe en plein écr
       );
       for (const b of await page.locator('.conteneur-carte .cc-colonne button').all()) {
         const x = await b.boundingBox();
-        assert.ok(x.width >= 44 && x.height >= 44, 'cibles de 44 px');
+        // 44 px on a phone; the night map's compact boxes with a fine pointer (charte, « The night map », carte-allure)
+        if (l <= 560) assert.ok(x.width >= 44 && x.height >= 44, 'cibles de 44 px');
       }
       for (const n of ['orbites', 'heures']) assert.equal(await cadre(page).getByRole('checkbox', { name: n }).isVisible(), true, `la case « ${n} » est conservée`);
       assert.equal(await page.locator('.cs-zone, .cs-controles').count(), 0, 'plus de colonne ni de barre à part');
-      await page.screenshot({ path: `${SHOTS}/${l}-page.png`, fullPage: true });
+      // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+      await page.screenshot({ path: `${SHOTS}/${l}-page.png`, fullPage: false });
       await ctx.close();
     });
   }
@@ -192,12 +194,12 @@ describe('E-23 la carte d’un système remplit la fenêtre, passe en plein écr
       if (l === 390) assert.ok(f.y + f.height >= c.y + c.height - 16 && f.height <= c.height * 0.55 + 1, 'feuille au bas, 55 % au plus');
       else assert.ok(f.width <= 361 && f.x >= c.x + c.width / 2, 'panneau de 360 px à droite');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'aucun défilement horizontal');
-      await page.screenshot({ path: `${SHOTS}/${l}-panneau.png`, fullPage: true });
+      await page.screenshot({ path: `${SHOTS}/${l}-panneau.png`, fullPage: false });
       await ctx.close();
     });
   }
 
-  it('le zoom va de 1 à une borne haute qui met l’écart le plus étroit à l’échelle de la fenêtre ; « Recentrer » revient au zoom 1 ; le rayon d’un astre ne bouge pas', async () => {
+  it('le zoom va de 1 à la borne haute de la référence ; « Recentrer » revient au zoom 1 ; un astre grossit moins vite que la carte', async () => {
     const { page, ctx } = await ouvre('Léa', 1440, 900);
     await attendreCarte(page);
     assert.equal(await inactif(page, 'Zoom arrière'), true, 'au zoom 1, « − » est inactif');
@@ -209,14 +211,14 @@ describe('E-23 la carte d’un système remplit la fenêtre, passe en plein écr
     assert.equal(await inactif(page, 'Zoom avant'), true, '« + » inactif à la borne haute');
     assert.equal(await inactif(page, 'Zoom arrière'), false);
     const rayonsMax = await g();
-    assert.equal(await cote(page, 'p4'), r1, 'le rayon d’un astre est le même au zoom 1 et au zoom maximal');
-    // the narrowest gap between two orbits (rings) fills 90 % of the smaller dimension of the container at the highest zoom
-    const carte = await boite(page, '.conteneur-carte');
-    const ecartMin = (rs: number[]) => Math.min(...rs.slice(1).map((r, i) => r - rs[i]).filter((d) => d > 0.5));
-    const ratio = ecartMin(rayonsMax) / ecartMin(rayons1);
-    assert.ok(ratio > 10, `le zoom a beaucoup grandi (×${ratio.toFixed(1)})`);
-    const plusEtroit = ecartMin(rayonsMax);
-    assert.ok(Math.abs(plusEtroit - 0.9 * Math.min(carte.width, carte.height)) <= 0.05 * Math.min(carte.width, carte.height), `l’écart le plus étroit tient ~90 % (${plusEtroit} / ${Math.min(carte.width, carte.height)})`);
+    // carte-allure (AD-pleinecran-1 amended): the highest zoom is the reference camera's 6, and a body grows with the zoom, slower
+    // than the map (AD-rendu-1 amended, `k^0.7`); the orbits follow the zoom the map announces.
+    const zoomMax = await page.evaluate(() => (window as Any).__carteSysteme().zoom);
+    const ratio = rayonsMax[rayonsMax.length - 1] / rayons1[rayons1.length - 1];
+    assert.ok(ratio > 3, `le zoom a beaucoup grandi (×${ratio.toFixed(1)})`);
+    assert.ok(Math.abs(ratio - zoomMax) <= 0.02 * zoomMax, `les orbites suivent le zoom (×${ratio.toFixed(2)} pour ${zoomMax.toFixed(2)})`);
+    const rMax = await cote(page, 'p4');
+    assert.ok(rMax > r1 && rMax / r1 < ratio, `un astre grossit moins vite que la carte (${r1} → ${rMax}, carte ×${ratio.toFixed(1)})`);
     await page.screenshot({ path: `${SHOTS}/1440-zoom-max.png` });
     await bouton(page, 'Recentrer').click();
     assert.deepEqual(await g(), rayons1, '« Recentrer » revient au zoom 1');
@@ -305,7 +307,7 @@ describe('E-23 la carte d’un système remplit la fenêtre, passe en plein écr
     const c = await connecte(browser, srv.base, 'Léa');
     const page = c.page;
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.route(/\/blocs\?|\/interieur\//, async (route: Any) => { if (route.request().resourceType() === 'fetch' || route.request().resourceType() === 'xhr') await new Promise((ok) => setTimeout(ok, 2500)); await route.continue(); });
+    await page.route(/\/blocs\?|\/interieur\/|\.wasm(\?|$)/, async (route: Any) => { if (route.request().resourceType() === 'fetch' || route.request().resourceType() === 'xhr') await new Promise((ok) => setTimeout(ok, 2500)); await route.continue(); });
     await page.goto(adr());
     await cadre(page).waitFor();
     const attente = await page.getByText('Chargement du système…').count();

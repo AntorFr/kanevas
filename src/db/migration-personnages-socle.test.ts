@@ -1,4 +1,4 @@
-// Upgrade through migration 0067 (kanevas-personnages-socle-migration; AD-personnages-4, 14, AD-personnages-socle-6, AD-147,
+// Upgrade through migration 0069 (kanevas-personnages-socle-migration; AD-personnages-4, 14, AD-personnages-socle-6, AD-147,
 // docs/donnees.md « The journal »). Written from the exit criterion: a database at the previous schema (0001 to 0066) holding
 // journal lines is upgraded by `migrate` with the full folder. Expectations are literals.
 import assert from 'node:assert/strict';
@@ -21,7 +21,7 @@ function baseAvant(): { db: Any; dir: string } {
   const dir = mkdtempSync(join(tmpdir(), 'kanevas-montee-personnages-'));
   const precedent = join(dir, 'precedent');
   cpSync(COMPLET, precedent, { recursive: true });
-  for (const f of readdirSync(precedent)) if (Number(/^(\d+)/.exec(f)?.[1] ?? 0) >= 67) rmSync(join(precedent, f));
+  for (const f of readdirSync(precedent)) if (Number(/^(\d+)/.exec(f)?.[1] ?? 0) >= 69) rmSync(join(precedent, f));
   const db = openDb(join(dir, 'k.db'));
   migrate(db, precedent + '/');
   db.exec(`
@@ -51,14 +51,14 @@ function ajouterPersonnage(db: Any): number {
   return Number(db.prepare(`INSERT INTO swn_personnages (univers_id, cle, compte_id, histoire, etat_jeu, xp, credits) VALUES (1, 'mara', 2, ?, '{"pv":10}', 5, 100)`).run(HISTOIRE).lastInsertRowid);
 }
 
-describe('migration 0067 : montée d’une base au schéma précédent, historique étendu', () => {
+describe('migration 0069 : montée d’une base au schéma précédent, historique étendu', () => {
   it('chaque ancienne ligne d’historique est intacte (mêmes ids, mêmes colonnes) ; personnage_id et geste nuls ; index recréés', () => {
     const { db, dir } = baseAvant();
     try {
       const avant = tout(db, 'SELECT * FROM historique ORDER BY id');
       assert.ok(avant.length >= 2, 'la base d’exemple a des lignes (avec et sans contexte)');
       assert.ok(avant.some((l: Any) => l.origine === 'ecran') && avant.some((l: Any) => l.origine === 'inconnu'), 'avec et sans contexte');
-      assert.deepEqual(migrate(db), [67]);
+      assert.deepEqual(migrate(db), [69]);
       const apres = tout(db, 'SELECT * FROM historique ORDER BY id');
       assert.equal(apres.length, avant.length);
       apres.forEach((l: Any, i: number) => {

@@ -2,7 +2,6 @@
 // a worker thread (never on the request thread), two renders at a time, kept in a derived cache on the volume (AD-142).
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { Readable } from 'node:stream';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
@@ -11,7 +10,7 @@ import { cacheAstresDir } from '../../config/env.js';
 import type { Db } from '../../db/db.js';
 import { chargerModule } from '../../wasm/charger.js';
 import { ErreurService, introuvable } from '../erreurs.js';
-import { ajouterFichier } from '../fichiers.js';
+import { poserIllustrationVivante } from '../fichiers.js';
 import { ecrireDerive } from '../stockage.js';
 import type { Acteur } from '../types.js';
 import { exigerEcritureGalaxie } from './galaxies.js';
@@ -35,8 +34,20 @@ try {
   coeur = undefined;
 }
 
-/** Draws `aspectJson` at `cote` pixels and returns the WebP bytes; rejects on any failure. */
-export type Rendeur = (aspectJson: string, cote: number, versionRendu: number, eclairage?: Eclairage) => Promise<Uint8Array>;
+/** The size of a photograph (`dessiner_scene`): a planet or a moon is taken on its sky, `largeur × hauteur`. */
+export interface Scene { largeur: number; hauteur: number }
+
+/** Draws `aspectJson` at `cote` pixels — or, with `scene`, its photograph at that size — and returns the WebP bytes; rejects on any failure. */
+export type Rendeur = (aspectJson: string, cote: number, versionRendu: number, eclairage?: Eclairage, scene?: Scene) => Promise<Uint8Array>;
+
+/** The kinds a photograph is taken of (the core's planets; a moon takes the same kinds). */
+const PLANETES = new Set(['tellurique', 'verrouillee', 'glace', 'rocheux', 'lave', 'gazeuse']);
+
+/** The photograph of a body of `cote` asked: 4 wide for 3 high, as the panel's frame, its width at most the core's 2048. */
+export function tailleScene(cote: number): Scene {
+  const largeur = Math.min(2048, Math.round((cote * 4) / 3));
+  return { largeur, hauteur: Math.round((largeur * 3) / 4) };
+}
 
 export interface DepsIllustration {
   /** Replaces the worker (tests). It still runs under the queue. */
@@ -56,14 +67,14 @@ export interface IllustrationVue {
 }
 
 /** The worker: a thread of its own per render, so a crash or a hang costs only that render. */
-const rendreParWorker: Rendeur = (aspectJson, cote, versionRendu, eclairage = {}) => new Promise((resolve, reject) => {
+const rendreParWorker: Rendeur = (aspectJson, cote, versionRendu, eclairage = {}, scene) => new Promise((resolve, reject) => {
   const ici = fileURLToPath(import.meta.url);
   const fichier = pathToFileURL(join(dirname(ici), `illustration-worker${ici.endsWith('.ts') ? '.ts' : '.js'}`)).href;
   // `eval` so that one call serves the compiled server and the sources: from `.ts` (tests, `npm run dev`) the thread registers tsx first.
   const charge = ici.endsWith('.ts')
     ? `import('tsx/esm/api').then((m) => { m.register(); return import(${JSON.stringify(fichier)}); })`
     : `import(${JSON.stringify(fichier)})`;
-  const worker = new Worker(charge, { eval: true, workerData: { aspectJson, cote, versionRendu, angle: eclairage.angle, lumiere: eclairage.lumiere } });
+  const worker = new Worker(charge, { eval: true, workerData: { aspectJson, cote, versionRendu, angle: eclairage.angle, lumiere: eclairage.lumiere, scene } });
   let fini = false;
   const finir = (fn: () => void) => {
     if (fini) return;
@@ -115,7 +126,10 @@ export function etagCorrespond(siAucune: string | undefined, etag: string): bool
 }
 
 /**
- * The picture of the body `cle` of the system at `(q, r)`, `cote` pixels wide. The guards are those of `lireInterieur`
+ * The picture of the body `cle` of the system at `(q, r)`, `cote` pixels wide. A star, a comet, a planet or a moon of a planet's
+ * kind is its photograph, as the reference takes it (carte-allure): its starry sky, a comet's star glowing beyond the top, and
+ * a moon's planet large in the corner behind it, `tailleScene(cote)` (4 wide for 3 high, `cote` high, its width at most the
+ * core's 2048); any other body (a formation's kind on a planet) is its own picture on transparency, `cote` square. The guards are those of `lireInterieur`
  * (unknown hexagon, hidden system, unknown `cle`: the same `introuvable`); a `cote` that is not an integer in [64, 2048] is
  * `invalide` (`champ: 'cote'`). A render that fails is `indisponible`, with no cause and no half file.
  */
@@ -141,21 +155,30 @@ export async function illustrationAstre(
   }
   const version = deps.versionRendu ?? coeur?.version_rendu();
   if (version === undefined) throw indisponible();
-  const aspect = { type: astre.type, taille: astre.taille, aspect: astre.aspect };
-  const hash = createHash('sha256').update(`${version}\n${canonique(aspect)}\n${cote}\n${eclairage.angle ?? '-'}\n${eclairage.lumiere ?? '-'}`).digest('hex');
+  // A star's type is one of the core's stars and a comet's its comet (`types_astre`): both are photographed too.
+  const photo = astre.genre === 'etoile' || astre.genre === 'comete' || PLANETES.has(astre.type);
+  const parent = astre.genre === 'lune' && astre.parent_cle !== null ? interieur.astres.find((a) => a.cle === astre.parent_cle) : undefined;
+  const mere = PLANETES.has(astre.type) && parent && PLANETES.has(parent.type) ? { type: parent.type, aspect: parent.aspect } : undefined;
+  const aspect = { type: astre.type, taille: astre.taille, aspect: astre.aspect, ...(mere ? { mere } : {}) };
+  const scene = photo ? tailleScene(cote) : undefined;
+  const hash = createHash('sha256')
+    .update(`${version}\n${canonique(aspect)}\n${cote}\n${eclairage.angle ?? '-'}\n${eclairage.lumiere ?? '-'}${scene ? `\nscene ${scene.largeur}x${scene.hauteur}` : ''}`)
+    .digest('hex');
   const etag = `"${hash}"`;
   if (etagCorrespond(options.siEtag, etag)) return { etag, type: 'image/webp', octets: null };
 
   const racine = deps.racine ?? cacheAstresDir;
   const nom = `${hash}.webp`;
   try {
-    return { etag, type: 'image/webp', octets: await octetsDe(racine, nom, JSON.stringify(aspect), cote, version, eclairage, deps.rendre ?? rendreParWorker) };
+    return { etag, type: 'image/webp', octets: await octetsDe(racine, nom, JSON.stringify(aspect), cote, version, eclairage, deps.rendre ?? rendreParWorker, scene) };
   } catch {
     throw indisponible();
   }
 }
 
-async function octetsDe(racine: string, nom: string, aspectJson: string, cote: number, version: number, eclairage: Eclairage, rendre: Rendeur): Promise<Buffer> {
+async function octetsDe(
+  racine: string, nom: string, aspectJson: string, cote: number, version: number, eclairage: Eclairage, rendre: Rendeur, scene?: Scene,
+): Promise<Buffer> {
   try {
     return await readFile(join(racine, nom));
   } catch {
@@ -165,7 +188,7 @@ async function octetsDe(racine: string, nom: string, aspectJson: string, cote: n
   const deja = enVol.get(cle);
   if (deja) return deja;
   const travail = sousFile(async () => {
-    const octets = Buffer.from(await rendre(aspectJson, cote, version, eclairage));
+    const octets = Buffer.from(await (scene ? rendre(aspectJson, cote, version, eclairage, scene) : rendre(aspectJson, cote, version, eclairage)));
     await ecrireDerive(racine, nom, octets);
     return octets;
   }).finally(() => enVol.delete(cle));
@@ -173,31 +196,23 @@ async function octetsDe(racine: string, nom: string, aspectJson: string, cote: n
   return travail;
 }
 
-export interface FicheIllustree { fichierId: number; ficheId: number; titre: string }
+export interface FicheIllustree { ficheId: number; titre: string }
 
 /**
- * « Illustrer la fiche » (AD-liens-4): the picture of the body `cle`, at the `cote` of the dialog, added to the illustration of
- * its linked sheet through the media library (AD-117). Same guards as the read (hidden system: `introuvable`), then the write
- * guard (a player: `refuse`); a body linked to no sheet is `non_liee`. The bytes are those of the picture route at that `cote`
- * (same render, same cache). A failed render is `rendu_indisponible` and adds no file. Writes no row of `swn_*`.
+ * « Illustrer la fiche » (AD-image-astre-4): makes the body `cle` the live illustration of its linked sheet. Same guards as the
+ * read (hidden system: `introuvable`), then the write guard (a player: `refuse`); a body linked to no sheet is `non_liee`.
+ * It renders nothing and writes nothing in the library nor on the volume: the sheet shows the route's image (AD-142's cache).
  */
-export async function illustrerFiche(
-  db: Db, acteur: Acteur, universId: number, galaxieId: number, q: number, r: number, cle: string, cote: number,
-  deps: DepsIllustration & { racineFichiers?: string } = {},
-): Promise<FicheIllustree> {
+export function illustrerFiche(
+  db: Db, acteur: Acteur, universId: number, galaxieId: number, q: number, r: number, cle: string,
+): FicheIllustree {
   const astre = lireInterieur(db, acteur, universId, galaxieId, q, r).astres.find((a) => a.cle === cle);
   if (!astre) throw introuvable();
   exigerEcritureGalaxie(db, acteur, universId, galaxieId);
   if (!astre.fiche) throw new ErreurService('invalide', "Ce corps n'est lié à aucune fiche.", 'non_liee');
-  let vue: IllustrationVue;
-  try {
-    vue = await illustrationAstre(db, acteur, universId, galaxieId, q, r, cle, cote, {}, deps);
-  } catch (e) {
-    if (e instanceof ErreurService && e.code === 'indisponible') throw new ErreurService('indisponible', e.message, 'rendu_indisponible');
-    throw e;
-  }
-  if (!vue.octets) throw new ErreurService('indisponible', 'Illustration indisponible.', 'rendu_indisponible');
-  const nom = `${(astre.nom ?? '').trim() || astre.cle}.webp`;
-  const fichier = await ajouterFichier(db, acteur, universId, Readable.from([vue.octets]), nom, { ou: 'illustration', ficheId: astre.fiche.id }, ...(deps.racineFichiers ? [deps.racineFichiers] : []));
-  return { fichierId: fichier.id, ficheId: astre.fiche.id, titre: astre.fiche.titre };
+  const ligne = db.prepare('SELECT a.id FROM swn_astres a JOIN swn_systemes s ON s.id = a.systeme_id JOIN swn_galaxies g ON g.id = s.galaxie_id WHERE g.id = ? AND s.q = ? AND s.r = ? AND a.cle = ?')
+    .get(galaxieId, q, r, cle) as { id: number } | undefined;
+  if (!ligne) throw introuvable();
+  poserIllustrationVivante(db, acteur, astre.fiche.id, 'swn/galaxie', String(ligne.id));
+  return { ficheId: astre.fiche.id, titre: astre.fiche.titre };
 }

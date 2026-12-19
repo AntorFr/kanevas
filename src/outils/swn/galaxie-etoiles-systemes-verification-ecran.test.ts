@@ -7,8 +7,7 @@
 //
 // TEST PLAN
 //   E-21 dialogue  : group « Étoile » with « Classe » (« Tirée de la clé » selected first, then the seven labels), « Taille », « Couleur » ;
-//                    choosing « B — bleue » is saved and the panel then reads « Étoile de classe B — bleue » ; a Player has no such field
-//   E-21 légende   : the legend names the seven star classes
+//                    choosing « B — bleue » is saved and the panel then reads « Étoile : classe B — bleue » ; a Player has no such field
 //   E-21 390 px    : no horizontal scroll, the three fields stack, each control is 44 px high at least
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
@@ -48,7 +47,7 @@ describe('E-21 verification : l’étoile d’un système, sa carte, son dialogu
     return { page, ctx };
   };
   const modifier = async (page: Any, nom: string) => {
-    await systeme(page, nom).click();
+    await systeme(page, nom).locator('.gx-point').click();
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
     const form = page.getByRole('region', { name: 'Modifier le système' });
     await form.waitFor();
@@ -82,34 +81,23 @@ describe('E-21 verification : l’étoile d’un système, sa carte, son dialogu
       form.getByRole('button', { name: 'Enregistrer', exact: true }).click(),
     ]);
     assert.equal(rep.status(), 200);
-    await page.getByText('Classe B — bleue', { exact: true }).waitFor();
-    assert.equal(await page.getByText('Classe B — bleue').count(), 1);
+    // the panel's line, as the reference's: « Étoile : classe B — bleue » (carte-allure)
+    await page.getByText('Étoile : classe B — bleue', { exact: true }).waitFor();
+    assert.equal(await page.getByText(/classe B — bleue/i).count(), 1);
     assert.equal((await api('antor', 'GET', `${G()}/systemes/hesper`)).json.classe, 'B');
-    await page.screenshot({ path: `${SHOTS}/classe-bleue.png`, fullPage: true });
+    // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+    await page.screenshot({ path: `${SHOTS}/classe-bleue.png`, fullPage: false });
     await ctx.close();
   });
 
   it('dialogue : Léa n’a aucun champ Classe, Taille ou Couleur, même après avoir ouvert le panneau du système', async () => {
     const { page, ctx } = await ouvre('lea');
-    await systeme(page, 'Vael').click();
-    await page.getByText(/^Classe [MKGFABV] — /).waitFor();
+    await systeme(page, 'Vael').locator('.gx-point').click();
+    await page.getByText(/^Étoile : classe [MKGFABV] — /).waitFor();
     assert.equal(await page.getByRole('combobox', { name: 'Classe' }).count(), 0);
     assert.equal(await page.getByRole('slider').count(), 0);
     assert.equal(await page.getByRole('textbox', { name: 'Couleur' }).count(), 0);
     assert.equal(await page.getByRole('button', { name: 'Modifier', exact: true }).count(), 0);
-    await ctx.close();
-  });
-
-  it('légende : la légende nomme les sept classes d’étoile M, K, G, F, A, B et V', async () => {
-    const { page, ctx } = await ouvre('antor');
-    await systeme(page, 'Vael').waitFor();
-    const bouton = page.getByRole('button', { name: 'Légende' });
-    if (await bouton.count()) await bouton.click();
-    await page.getByText('Départ / arrivée').waitFor();
-    for (const lettre of ['M', 'K', 'G', 'F', 'A', 'B', 'V']) {
-      assert.ok(await page.getByText(new RegExp(`^(Étoile )?${lettre}\\b`)).count() >= 1, `la légende nomme la classe ${lettre}`);
-    }
-    await page.screenshot({ path: `${SHOTS}/legende.png`, fullPage: true });
     await ctx.close();
   });
 
@@ -124,7 +112,7 @@ describe('E-21 verification : l’étoile d’un système, sa carte, son dialogu
     for (const [nom, b] of [['Classe', classe], ['Couleur', couleur]] as const) assert.ok(b.height >= 44, `${nom} : ${b.height} px de haut`);
     const debord = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert.ok(debord <= 0, `défilement horizontal de ${debord} px`);
-    await page.screenshot({ path: `${SHOTS}/dialogue-390.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/dialogue-390.png`, fullPage: false });
     await ctx.close();
   });
 });
