@@ -18,7 +18,7 @@ import { useMode } from './useMode';
 import { Recherche } from './Panneaux';
 import VoyageSysteme from './VoyageSysteme';
 import type { SautOuvert } from './CarteSaut';
-import PanneauCorps from './PanneauCorps';
+import PanneauCorps, { usePrechauffage } from './PanneauCorps';
 import { adresseAstre } from './adresse-astre';
 import PanneauFormation from './PanneauFormation';
 import { DialogueAjouterAstre, DialogueAjouterZone, FormulaireDeplacer, FormulaireModifierAstre, FormulaireModifierZone } from './FormulairesEdition';
@@ -47,6 +47,7 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
   // The GM outside Player mode reads as a GM (the answer carries `peutEcrire` for him only); in Player mode he reads what a player reads.
   const { interieur: s, peutEcrire: peutMJ, place, oublierDeplacement } = useEdition();
   const mj = peutMJ;
+  usePrechauffage(s, base, suffixeMode ?? '');
   // The flag is the GM's own read (B-97): a player's answer never carries it, and a player never reaches a hidden system.
   const [secret, setSecret] = useState(false);
   useEffect(() => {
@@ -185,7 +186,7 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
             {choisi && ecrit && formulaire === 'deplacer' && <FormulaireDeplacer key={`d-${choisi.cle}`} astre={choisi} onFermer={fermerFormulaire} />}
             {choisi && ecrit && formulaire === 'modifier' && <FormulaireModifierAstre key={`m-${choisi.cle}`} astre={choisi} onFermer={fermerFormulaire} />}
             {choisi && !(ecrit && formulaire) && (
-              <PanneauCorps key={choisi.cle} astre={choisi} lien={adresseAstre(universId, cible ?? '', s.q, s.r, choisi.cle, window.location.origin)} interieur={s} q={s.q} r={s.r} base={base} suffixe={suffixeMode ?? ''}
+              <PanneauCorps key={choisi.cle} astre={choisi} lien={adresseAstre(universId, cible ?? '', s.q, s.r, choisi.cle, window.location.origin)} interieur={s} q={s.q} r={s.r} base={base} suffixe={suffixeMode ?? ''} onChoisir={choisirCorps}
                 actions={ecrit && (
                   <>
                     <Bouton variante="mj" ecrit icone={Move} data-ouvreur="deplacer" onClick={() => setFormulaire('deplacer')}>Déplacer</Bouton>
@@ -197,7 +198,7 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
             )}
             {!choisi && zoneChoisie && ecrit && formulaire === 'modifier' && <FormulaireModifierZone key={`z-${zoneChoisie.cle}`} zone={zoneChoisie} onFermer={fermerFormulaire} />}
             {!choisi && zoneChoisie && !(ecrit && formulaire) && (
-              <PanneauFormation key={zoneChoisie.cle} zone={zoneChoisie} q={s.q} r={s.r}
+              <PanneauFormation key={zoneChoisie.cle} zone={zoneChoisie} q={s.q} r={s.r} interieur={s}
                 actions={ecrit && (
                   <>
                     <Bouton variante="mj" ecrit icone={Pencil} data-ouvreur="modifier" onClick={() => setFormulaire('modifier')}>Modifier…</Bouton>

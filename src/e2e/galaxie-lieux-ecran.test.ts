@@ -19,7 +19,8 @@ describe('E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joue
   let univers = 0;
   let gid = 0;
   const url = () => `/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${A.q}/${A.r}`;
-  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
+  // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: false });
   const ouvrir = async (compte: string, l = 1280, h = 900) => {
     const c = await connecte(browser, srv.base, compte);
     await c.page.setViewportSize({ width: l, height: h });
@@ -68,7 +69,7 @@ describe('E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joue
   }, { timeout: 180000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
-  it('le MJ : « Lieux » liste les deux éléments de l’hôte par nom (Alpha avant Zeta), marqués « MJ seul » pour le réservé ; le canvas n’a aucune marque pour eux', async () => {
+  it('le MJ : « Lieux » liste les deux éléments de l’hôte par nom (Alpha avant Zeta), marqués « MJ seul » pour le réservé ; le canvas ne marque que la station (qui tourne autour de l’hôte) et le navire en orbite, pas la ville', async () => {
     const { page, ctx } = await ouvrir('Antor');
     const p = await dialogueDe(page, 'l-hote');
     const section = p.getByRole('heading', { name: 'Lieux' });
@@ -79,8 +80,8 @@ describe('E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joue
     assert.match(noms[1], /^Zeta Port/);
     assert.match(noms[0], /MJ seul/, 'le réservé porte l’écusson pour le MJ');
     assert.doesNotMatch(noms[1], /MJ seul/);
-    // the canvas: only the element by orbit has a mark
-    assert.deepEqual(await page.locator('button.cs-element').evaluateAll((bs: Any[]) => bs.map((b) => b.getAttribute('aria-label'))).then((ls: string[]) => ls.map((l) => l.split(',')[0])), ['Navire Libre']);
+    // carte-allure: a station on a body turns round it (drawn); a city on a body is on its surface (not drawn); the ship is on its own orbit
+    assert.deepEqual(await page.locator('button.cs-element').evaluateAll((bs: Any[]) => bs.map((b) => b.getAttribute('aria-label'))).then((ls: string[]) => ls.map((l) => l.split(',')[0]).sort()), ['Alpha Quai', 'Navire Libre']);
     await hors(page, '01-mj-hote');
     await ctx.close();
   });

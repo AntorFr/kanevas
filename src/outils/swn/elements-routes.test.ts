@@ -91,6 +91,6 @@ test('élément : la joueuse, le MJ sans cookie et un outil inconnu n’écriven
   // the lists the screen reads
   const cat = await w.req('antor', 'GET', 'elements/aspects');
   assert.equal(cat.statusCode, 200);
-  assert.deepEqual(cat.json().genres, ['vaisseau', 'ville', 'station', 'base', 'autre']);
+  assert.deepEqual(cat.json().genres, ['vaisseau', 'ville', 'station', 'base', 'autre', 'amas']);
   assert.ok(cat.json().icones.includes('vaisseau') && cat.json().couleurs.length > 0);
 });

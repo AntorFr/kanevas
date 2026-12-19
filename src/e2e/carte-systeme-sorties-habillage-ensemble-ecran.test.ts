@@ -2,7 +2,8 @@
 // Whole-feature screen test of kanevas-carte-rendu-habillage-sorties (E-23, B-115, P-27), written from the sheet and
 // docs/ecrans.md « Jump points and transition halo »: what the user sees on the map of a system. The effect (distance,
 // type, silence for a hidden neighbour) is proved at the door in src/outils/swn/sorties-habillage-ensemble-besoin.test.ts.
-// Neutral fixture. Expected colours are the values of the gardien's verdict (docs/charte.md), written as literals.
+// Neutral fixture. Amended by carte-allure: a jump point is the reference map's — a whirl, an arrow in its route's colour (the
+// reference's values, written as literals), the neighbour's name whole over « n cases · <type> » (no type when public).
 // Screenshots go to /tmp/cap-carte-sorties-ensemble (never into the workspace).
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync } from 'node:fs';
@@ -35,7 +36,9 @@ describe('E-23 la carte montre la flèche, la distance et la couleur de chaque s
     return c;
   };
   const fleches = (page: Any) => page.locator('button[aria-label^="Aller au système"], [role="button"][aria-label^="Aller au système"], a[aria-label^="Aller au système"]');
-  const couleur = (loc: Any) => loc.evaluate((e: HTMLElement) => getComputedStyle(e).color);
+  const dessin = (page: Any, nom: string) => page.locator('g.cs-saut-dessin', { has: page.locator('.cs-saut-titre', { hasText: nom }) });
+  const trait = (page: Any, nom: string) => dessin(page, nom).locator('line').evaluate((e: Element) => getComputedStyle(e).stroke);
+  const sous = (page: Any, nom: string) => dessin(page, nom).locator('.cs-saut-sous').textContent();
 
   before(async () => {
     mkdirSync(SHOTS, { recursive: true });
@@ -77,15 +80,14 @@ describe('E-23 la carte montre la flèche, la distance et la couleur de chaque s
   }, { timeout: 180000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
-  it('E-23 nominal : le voisin à 3 cases par la route pirate montre sa flèche, « 3 cases » et la couleur pirate, dans les deux thèmes', async () => {
-    const attendu = { dark: 'rgb(255, 107, 107)', light: 'rgb(255, 107, 107)' }; // the sky stays dark in both themes
+  it('E-23 nominal : le voisin à 3 cases par la route pirate montre sa flèche, « 3 cases · pirate » et la couleur pirate, dans les deux thèmes', async () => {
     for (const theme of ['dark', 'light'] as const) {
       const { page, ctx } = await ouvrir('Léa', A, 1280, 800, theme);
       const f = page.locator('[aria-label^="Aller au système Hesper"]');
       await f.waitFor();
       assert.equal(await f.getAttribute('aria-label'), 'Aller au système Hesper, 3 cases, route Pirate', theme);
-      assert.equal(await couleur(f), attendu[theme], `${theme} : couleur de la flèche pirate`);
-      await page.locator('.cs-etiquette', { hasText: 'Hesper · 3 cases' }).waitFor();
+      assert.equal(await trait(page, 'Hesper'), 'rgb(255, 90, 79)', `${theme} : couleur de la flèche pirate`); // the sky stays night in both themes
+      assert.equal(await sous(page, 'Hesper'), '3 cases · pirate');
       await page.screenshot({ path: `${SHOTS}/nominal-${theme}.png`, fullPage: true });
       await ctx.close();
     }
@@ -111,27 +113,27 @@ describe('E-23 la carte montre la flèche, la distance et la couleur de chaque s
     await page.locator('[aria-label^="Aller au système Hesper"]').waitFor();
     const lu = async (nom: string) => {
       const f = page.locator(`[aria-label^="Aller au système ${nom},"]`);
-      return { c: await couleur(f), label: await f.getAttribute('aria-label') };
+      return { c: await trait(page, nom), sous: await sous(page, nom), label: await f.getAttribute('aria-label') };
     };
-    assert.deepEqual(await lu('Vael'), { c: 'rgb(90, 209, 196)', label: 'Aller au système Vael, 1 case, route Publique' });
-    assert.deepEqual(await lu('Marne'), { c: 'rgb(239, 226, 122)', label: 'Aller au système Marne, 4 cases, route Privée' });
-    assert.deepEqual(await lu('Hesper'), { c: 'rgb(255, 107, 107)', label: 'Aller au système Hesper, 3 cases, route Pirate' });
-    assert.deepEqual(await lu('Orne'), { c: 'rgb(166, 167, 176)', label: 'Aller au système Orne, 5 cases, route Contrebande' });
-    assert.deepEqual(await lu('Sylve'), { c: 'rgb(166, 167, 176)', label: 'Aller au système Sylve, 2 cases' });
-    await page.locator('.cs-etiquette', { hasText: 'Vael · 1 case' }).waitFor();
+    assert.deepEqual(await lu('Vael'), { c: 'rgb(217, 176, 74)', sous: '1 case', label: 'Aller au système Vael, 1 case, route Publique' });
+    assert.deepEqual(await lu('Marne'), { c: 'rgb(176, 140, 240)', sous: '4 cases · privée', label: 'Aller au système Marne, 4 cases, route Privée' });
+    assert.deepEqual(await lu('Hesper'), { c: 'rgb(255, 90, 79)', sous: '3 cases · pirate', label: 'Aller au système Hesper, 3 cases, route Pirate' });
+    assert.deepEqual(await lu('Orne'), { c: 'rgb(153, 153, 153)', sous: '5 cases · contrebande', label: 'Aller au système Orne, 5 cases, route Contrebande' });
+    assert.deepEqual(await lu('Sylve'), { c: 'rgb(153, 153, 153)', sous: '2 cases · autre', label: 'Aller au système Sylve, 2 cases' });
+    assert.equal(await dessin(page, 'Marne').locator('line').getAttribute('stroke-dasharray'), '7 5', 'une route privée est en tirets');
     await ctx.close();
   });
 
-  it('E-23 la zone de transition est un halo légendé « Zone de transition »', async () => {
+  it('E-23 la zone de transition est légendée « zone de transition (sauts) »', async () => {
     const { page, ctx } = await ouvrir('Léa', A);
-    await page.getByText('Zone de transition', { exact: true }).waitFor();
-    assert.equal(await page.getByText('Zone de transition', { exact: true }).count(), 1);
+    await page.getByText('zone de transition (sauts)', { exact: true }).waitFor();
+    assert.equal(await page.getByText('zone de transition (sauts)', { exact: true }).count(), 1);
     await ctx.close();
   });
 
   it('E-23 exclusion : tous les voisins cachés à Léa, le halo et sa légende restent, aucune flèche, aucun texte sur eux', async () => {
     const { page, ctx } = await ouvrir('Léa', B);
-    await page.getByText('Zone de transition', { exact: true }).waitFor();
+    await page.getByText('zone de transition (sauts)', { exact: true }).waitFor();
     assert.equal(await fleches(page).count(), 0);
     const corps = await page.locator('body').innerText();
     for (const m of ['Voisin privé', 'Voisin caché', 'cases']) assert.ok(!corps.includes(m), `« ${m} » visible pour Léa`);
@@ -143,18 +145,14 @@ describe('E-23 la carte montre la flèche, la distance et la couleur de chaque s
     await mj.ctx.close();
   });
 
-  it('E-23 bords : « 1 case », « 12 cases », nom de plus de 24 caractères coupé par « … » dans l’étiquette, entier dans l’aria-label', async () => {
+  // carte-allure: as on the reference, a name over 24 characters is written whole.
+  it('E-23 bords : « 1 case », « 12 cases », nom de plus de 24 caractères écrit entier, sur la carte comme dans l’aria-label', async () => {
     const { page, ctx } = await ouvrir('Léa', D);
     await page.locator('[aria-label^="Aller au système Collé"]').waitFor();
-    await page.locator('.cs-etiquette', { hasText: 'Collé · 1 case' }).waitFor();
-    await page.locator('.cs-etiquette', { hasText: 'Lointain · 12 cases' }).waitFor();
+    assert.equal(await sous(page, 'Collé'), '1 case · pirate');
+    assert.equal(await sous(page, 'Lointain'), '12 cases · pirate');
     assert.equal(await page.locator(`[aria-label="Aller au système ${LONG}, 3 cases, route Pirate"]`).count(), 1);
-    const etiquette = page.locator('.cs-etiquette', { hasText: 'Alpha Beta Gamma' });
-    await etiquette.waitFor();
-    const t = (await etiquette.innerText()).trim();
-    assert.ok(t.includes('…'), `nom coupé : « ${t} »`);
-    assert.ok(!t.includes(LONG), `nom entier dans l’étiquette : « ${t} »`);
-    assert.ok(t.endsWith('3 cases'), t);
+    assert.equal(await dessin(page, 'Alpha Beta Gamma').locator('.cs-saut-titre').textContent(), LONG);
     await ctx.close();
   });
 

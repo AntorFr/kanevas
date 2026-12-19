@@ -89,7 +89,8 @@ describe('B-115 l’orbite de chaque astre est tracée à sa propre distance', (
   it('la distance d’une lune suit son rang : croissante, de la première à la troisième lune', () => {
     const [r1, r2, r3] = ['a1', 'a2', 'a3'].map((k) => anneaux.find((x) => x.cle === k)!.rayon);
     assert.ok(r1! > 0 && r1! < r2! && r2! < r3!, `${r1} < ${r2} < ${r3}`);
-    assert.equal(r1, distanceLune(0)); assert.equal(r2, distanceLune(1)); assert.equal(r3, distanceLune(2));
+    // The ring passes through the moon's place (amended by carte-allure): its radius is the distance, to the float.
+    for (const [r, k] of [[r1, 0], [r2, 1], [r3, 2]] as const) assert.ok(Math.abs(r! - distanceLune(k)) < 1e-9, `${r} ≈ ${distanceLune(k)}`);
   });
   it('bord : distanceLune(rang) croît avec le rang et est positive', () => {
     for (let k = 0; k < 8; k++) { assert.ok(distanceLune(k) > 0); assert.ok(distanceLune(k + 1) > distanceLune(k)); }

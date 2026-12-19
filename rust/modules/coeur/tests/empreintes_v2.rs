@@ -1,7 +1,7 @@
-//! Fingerprints of the version-2 drawing (AD-aspects-reliefs-1): one body per type, plus bodies that carry the
-//! keys of the passes this slice touches, none of the slice's new keys. The hashes were taken from the code of
-//! version 2, before any pass was modified; they move only with `VERSION_RENDU`, and the later tasks of the
-//! slice replay them as they are. They are the SHA-256 of the RGBA bytes at 64 px.
+//! Fingerprints of the drawing (AD-aspects-reliefs-1): one body per type, plus bodies that carry the keys of the
+//! passes the aspects-reliefs slice touched. They move only with `VERSION_RENDU`. The nebula, the belt, the field and
+//! the anomaly keep the hashes taken from the code of version 2; the six planet types, the stars and the comet were
+//! taken again at version 4 (carte-allure), when they became the reference's photographic painting (AD-carte-1). They are the SHA-256 of the RGBA bytes at 64 px.
 use coeur::rendu::*;
 use serde_json::json;
 
@@ -67,36 +67,36 @@ fn corps() -> Vec<(String, String)> {
 
 /// `cle<TAB>sha` per body, in the order of `corps()`.
 const EMPREINTES: &str = "\
-naine_rouge	f5b76581f737a10e9d328c943bd9bc3c5dfc1d20ffb1a77bac33c5c5fb715652\n\
-orange	2f7277240bb4d42ff6c1f62d4afb79c2f3ca571c22260ffc6137f7565fe7de97\n\
-jaune_orange	d6296803268d8878716ab1db307abbbc6f19a69a4d8178dfb449ad2731374572\n\
-jaune	41ec5b5de628d40e8a12cb39d54792aa39e05296f85474ecbce4e9620fbbd57c\n\
-jaune_vert	f5c6b30b990c3964aaccef10d9fb11fdb2384e0a55e854d4173617c45637185a\n\
-blanche	71174ff92a2cadf215ce82a2277398812f5661b20edfa3b6ed859a70b7488795\n\
-geante_rouge	5eb0a1f80c590e746890644ab030c391648fb5d0925a85a19e9ff1b38f0f7799\n\
-naine_blanche	4ea90ec097c560059e2cd38ab2835b111ab041583c46737c4e2b3417e907360f\n\
-geante_bleue	b11a517823a24a948c6d33d8893636ec9149cc9599c980a7fb5a0d6b5aca62ca\n\
-etoile	a8fe1780e8b20748f63d60137310477e525338057dd0163bb8d8adcb11c20a5f\n\
-tellurique	6dfd721016f2dd410baf664a6b5dd9d0a9849f780f6b2676731e3bbbd643a03d\n\
-verrouillee	374af39987873effaf999d0d7136829245e302802bf90c636bddbb13837ebc71\n\
-glace	2a1aa67b0a4dc79edd2800d604c5ce35689ae734ae1b6806aea72fa92d4fee3b\n\
-rocheux	99372869703183f86fd89039cf64c719ad282c5bc487854148712f417c4fa3db\n\
-lave	88b89ab6a04cc087fc0af1c341eadc2ac9f285be79c85ebe8860b2bc09f2e3ac\n\
-gazeuse	9b441b7151ed9da4861de3ec1938b435f10bddf07f190bbb120c874b24403716\n\
-comete	eb45bbf6f61bc0bdd74c2e2119d0e8dd421dc726e0b9fe4b6e78c3137fea1a31\n\
+naine_rouge	85f1f4990f8409b032139a723f59fa661b4d12d6886872c61aa50276e02ceee6\n\
+orange	54c8487a3956b9a9461783ba32e56bdee540b2a09e3426216aa02db13398aae2\n\
+jaune_orange	29c907d800c41d05d6019fbb8ff44ab80ebb2e6211ce23f12cd3a87e6050ae7f\n\
+jaune	e87b42e2610b32f229d9c1255d22edb175ab6cd39199aea535ad2f1028282418\n\
+jaune_vert	bf1e1ef3ffc002398118bdb9dfca4da8918b208ff28c857ca67a317d0d34dc1a\n\
+blanche	50bbec047a0c1b972b2f20493d6e7894efd41a8ab6337581ce8804a9ef7defae\n\
+geante_rouge	7dabe8dea7095a7d4ea1aee49c27f5c0cab29127d7bbdf83eb7345fb233ee86e\n\
+naine_blanche	5035395d2490660ca0c6f619402233d368bde359f74738dca9571c9eceee9801\n\
+geante_bleue	89a6f95ceae2843bac6e5254fc4682f716a36a1e9cf8057fb26403451259ea87\n\
+etoile	51ba65b49b5bf54709ffb6928a34a144b09a226e003f97475aea0d860bbb2d9a\n\
+tellurique	8dd137447821e50846c3b488c532efb84be95d106ae9487d7d6950974cc60c22\n\
+verrouillee	6f3681147590bc4913ca3bf1bc79589ca83c142b2a6568791579ebd9c4fb6988\n\
+glace	4a0e9fe6171aacec04e8952c4d0257b142ab7dfd1c8462428c7902d8e340219f\n\
+rocheux	2dcd2a2b8b198105c4b816b4ccbb88cfbbe70ce0077a862a695d36b3f393a300\n\
+lave	0f2f97f1cea77d45bb54f5bf9020e7b492f91b64c54732bac97ac5e29164dd95\n\
+gazeuse	a05a01437f7082f1191fe83cba52363be93d5458df1d043d7279a9febca06d57\n\
+comete	4bd878dec6c5f6b1ef7634a6e31450adc1613116875b5999896897fcb22e76b4\n\
 nebuleuse	79baa282a1eac233b16e4cf8d899f736f4086eafe8a0c50860347f6ebaa825f7\n\
 ceinture	089144d87aa16acff523ac14fa3168630e1061a1dcafd1ca196fcec788a8d2ab\n\
 asteroides	571b212b53246cd4665dc2431a19cae802c1be67c339157586ad5fb041d9032e\n\
 anomalie	ec89751a6429e8280bda4fa25cb55da89fa98ede3a35ee654b04101d87f67cb9\n\
-tellurique nuages 1 halo 1 calottes	bc069e1a7cfe26fe83eb3da64501190895718a33a7202069364696bcd522b989\n\
-tellurique mer 0.8 bord 1	b8d5a4c607258609d21f5482bdd6297208991f6cbdcf0a968a557ba7f6cf5163\n\
-verrouillee nuages 0.5 halo 0.6	97bcf098f6bafd07873ea7412b6d5dd4181eff892478e0950d987ca79c501274\n\
-glace halo 0.5	ae28c9eacce5300aae8531772117de3890c1c94abeaf99d6cde9402dca94ad62\n\
-gazeuse tempete tache anneau	28806f130125e6a3f4a23643f5afa6ad4323782d45bddc9523774d0bd01c281b\n\
-gazeuse bandes_couleurs	140c8937219212434f3daa66db3034aa40535a29147b26ab304a7c33e7624298";
+tellurique nuages 1 halo 1 calottes	140bae8a3637097a5e23b2375fe43d7fb2faeccb63bb6a0ed9cfad2fa3b22d10\n\
+tellurique mer 0.8 bord 1	e4e174871b93763fb0e9ba789217203d3bfb104dd55c4c489dda80ea1709d01e\n\
+verrouillee nuages 0.5 halo 0.6	abd8952cd0579e225ae7481b78fcc3fc6efcdc38dbef76efcd58181213664f99\n\
+glace halo 0.5	31f71ddb9bffa70e407defabc44c6bdfea3adf800186b267689a53ec36d45c07\n\
+gazeuse tempete tache anneau	a4be04de8c5dfffbcb126ef9149ed139d3d85e5c32ab5115ff945d09e04a84cb\n\
+gazeuse bandes_couleurs	c6d64c8be3d0cd3714ed3cd89b401a40385c1c6af271f9e94aacbe43c131b28a";
 
 #[test]
-fn les_empreintes_de_la_version_2_ne_bougent_pas() {
+fn les_empreintes_du_dessin_ne_bougent_pas() {
     let sortie: Vec<String> = corps()
         .iter()
         .map(|(n, a)| format!("{n}\t{}", sha256(&dessiner(a, 64, VERSION_RENDU).unwrap())))

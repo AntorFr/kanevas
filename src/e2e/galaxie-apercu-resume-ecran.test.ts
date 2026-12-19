@@ -63,17 +63,18 @@ describe('E-21 panneau d’un astre : résumé de la fiche liée', { skip: skipB
   }, { timeout: 180000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
-  it('Léa : le panneau d’un astre lié porte « Résumé » et « Lire la fiche », sans texte du MJ ni description', async () => {
+  it('Léa : le panneau d’un astre lié porte le résumé de la fiche et « Lire la fiche », sans texte du MJ ni description', async () => {
     const { page, ctx } = await ouvrir('Léa');
     await choisir(page, 'rs-lie');
     const p = panneau(page);
-    await p.getByText('Résumé', { exact: true }).waitFor();
+    // carte-allure: the summary is shown as the text under the picture, with no « Résumé » label
     await p.getByText('Un port ouvert aux marchands. On y parle trois langues.').waitFor();
     const lien = p.getByRole('link', { name: 'Lire la fiche' });
     assert.equal(await lien.getAttribute('href'), `/univers/${univers}/fiche/${fiche}`);
     const texte = await page.locator('body').innerText();
     for (const interdit of ['gouverneur', ':::', 'Note du MJ', '**']) assert.ok(!texte.includes(interdit), interdit);
-    await page.screenshot({ path: `${SHOTS}/1-lea-resume.png`, fullPage: true });
+    // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+    await page.screenshot({ path: `${SHOTS}/1-lea-resume.png`, fullPage: false });
     await lien.click();
     await page.getByRole('heading', { name: 'Port de Vael' }).first().waitFor();
     await ctx.close();
@@ -97,7 +98,7 @@ describe('E-21 panneau d’un astre : résumé de la fiche liée', { skip: skipB
     await choisir(page, 'rs-libre');
     await panneau(page).getByText('Note du MJ sur Vael III').waitFor();
     assert.equal(await panneau(page).getByText('Résumé', { exact: true }).count(), 0);
-    await page.screenshot({ path: `${SHOTS}/2-mj-description.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/2-mj-description.png`, fullPage: false });
     await ctx.close();
   });
 
@@ -105,7 +106,7 @@ describe('E-21 panneau d’un astre : résumé de la fiche liée', { skip: skipB
     const { page, ctx } = await ouvrir('Léa', 390);
     await choisir(page, 'rs-lie');
     await panneau(page).getByRole('link', { name: 'Lire la fiche' }).waitFor();
-    await page.screenshot({ path: `${SHOTS}/3-etroit.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/3-etroit.png`, fullPage: false });
     await ctx.close();
   });
 });

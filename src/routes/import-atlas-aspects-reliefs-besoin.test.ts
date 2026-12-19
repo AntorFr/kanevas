@@ -64,7 +64,8 @@ const TABLE: Array<{ cle: string; types: string[]; bas: unknown; haut: unknown; 
   { cle: 'couleur_fissures', types: ['glace', 'rocheux', 'lave'], bas: '#000000', haut: '#ffffff', dessous: 'rouge', dessus: '#ff00' },
   { cle: 'cratere_glace', types: ['glace'], bas: 0, haut: 1, dessous: -0.01, dessus: 1.01 },
   { cle: 'atmosphere_epaisseur', types: PLANETES, bas: 0, haut: 1, dessous: -0.01, dessus: 1.01 },
-  { cle: 'activite', types: ETOILES, bas: 0, haut: 1, dessous: -0.01, dessus: 1.01 },
+  // carte-allure: a lava world reads `activite` too (the share of its crust that glows, the reference's own setting).
+  { cle: 'activite', types: [...ETOILES, 'lave'], bas: 0, haut: 1, dessous: -0.01, dessus: 1.01 },
   { cle: 'intensite', types: ETOILES, bas: 0, haut: 2, dessous: -0.01, dessus: 2.01 },
   { cle: 'vue', types: ['comete'], bas: 'profil', haut: 'face', dessous: 'dessus', dessus: 'dessous' },
   { cle: 'courbure', types: ['comete'], bas: -1, haut: 1, dessous: -1.01, dessus: 1.01 },

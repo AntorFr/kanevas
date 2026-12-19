@@ -74,8 +74,10 @@ export function galaxieLisible(db: Db, acteur: Acteur, universId: number, galaxi
 export interface ReferenceGalaxie { cle: string; nom: string; q: number; r: number }
 /** The galaxy's first *readable* defined system by identifier, at the caller's level (G-6). */
 export function referenceGalaxie(db: Db, galaxieId: number, niveau: NiveauLecture): ReferenceGalaxie | null {
+  // As the reference map (« N cases de Sol », measured from the hexagon 0, 0): the system at the origin, when the reader reads
+  // it, else the first one defined.
   const s = db.prepare(`SELECT s.cle, s.nom, s.q, s.r FROM swn_systemes s
-    WHERE s.galaxie_id = ? AND ${FILTRE_SYSTEMES[niveau]} ORDER BY s.id LIMIT 1`).get(galaxieId) as ReferenceGalaxie | undefined;
+    WHERE s.galaxie_id = ? AND ${FILTRE_SYSTEMES[niveau]} ORDER BY (s.q = 0 AND s.r = 0) DESC, s.id LIMIT 1`).get(galaxieId) as ReferenceGalaxie | undefined;
   return s ?? null;
 }
 

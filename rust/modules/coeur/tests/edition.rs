@@ -623,3 +623,44 @@ fn un_nuage_d_avant_sans_voile_ni_lentille_garde_ses_octets() {
     assert!(sortie.get("voile").is_none() && sortie.get("lentille").is_none());
     assert_eq!(valider_formation("nuage", &p).unwrap(), valider_formation("nuage", &valider_formation("nuage", &p).unwrap()).unwrap());
 }
+
+/// carte-allure: the settings of a formation's photograph (`photo`), on a ring as on a cloud, are kept as given; a value out of
+/// its bounds or a key the photograph does not read is refused, with its path.
+#[test]
+fn photo_d_une_formation_bornee_et_gardee_telle_quelle() {
+    let bonnes = [
+        json!({"genre": "asteroides", "mode": "clairseme", "nombre": 90, "poussiere": 0.25, "brume": "#a07050"}),
+        json!({"genre": "anomalie", "irise": true, "rideaux": true, "eclat": 0.6, "jeunes": 0, "lentille": 0.22, "coeur": false, "couleur_lentille": "#000000"}),
+        json!({"genre": "nebuleuse", "couleurs": [[0, "#3a0f3f"], [0.3, "#b0285e"], [1, "#2f8fb8"]], "teinte": 0.4, "echelle": 2.0}),
+        json!({"couleurs": ["#1a120c", "#c8a060"], "lentille": true}),
+        json!({}),
+    ];
+    for ph in bonnes {
+        let anneau = json!({"de": 1.3, "a": 1.7, "photo": ph.clone()}).to_string();
+        let sortie: Value = serde_json::from_str(&valider_formation("anneau", &anneau).unwrap()).unwrap();
+        assert_eq!(sortie["photo"], ph, "anneau {ph}");
+        let sortie: Value = serde_json::from_str(&valider_formation("nuage", &nuage_avec(json!({ "photo": ph.clone() }))).unwrap()).unwrap();
+        assert_eq!(sortie["photo"], ph, "nuage {ph}");
+    }
+    for (ph, chemin) in [
+        (json!({"genre": "planete"}), "photo.genre"),
+        (json!({"mode": "dense"}), "photo.mode"),
+        (json!({"nombre": 201}), "photo.nombre"),
+        (json!({"jeunes": 21}), "photo.jeunes"),
+        (json!({"poussiere": 1.5}), "photo.poussiere"),
+        (json!({"eclat": -0.1}), "photo.eclat"),
+        (json!({"echelle": 0.5}), "photo.echelle"),
+        (json!({"brume": "brun"}), "photo.brume"),
+        (json!({"irise": 1}), "photo.irise"),
+        (json!({"couleurs": "rose"}), "photo.couleurs"),
+        (json!({"couleurs": [[0.5, "#112233"], [0.2, "#445566"]]}), "photo.couleurs"),
+        (json!({"couleurs": [[0, "#112233"], "#445566"]}), "photo.couleurs"),
+        (json!({"couleurs": ["#112233"]}), "photo.couleurs"),
+        (json!({"lentille": 0.5}), "photo.lentille"),
+        (json!({"materiaux": [["roche", 1]]}), "photo.materiaux"),
+    ] {
+        let e = valider_formation("nuage", &nuage_avec(json!({ "photo": ph.clone() }))).unwrap_err();
+        assert!(e.to_string().contains(chemin), "{ph}: {e}");
+    }
+    assert!(valider_formation("nuage", &nuage_avec(json!({ "photo": "champ" }))).is_err());
+}
