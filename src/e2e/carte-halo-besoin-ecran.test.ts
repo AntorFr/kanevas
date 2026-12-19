@@ -27,8 +27,8 @@ describe('E-21 : sans valeur gardée, la carte a 2 anneaux de halo et les outils
     const page = await ctx.newPage();
     await page.goto(adresse + `?systeme=${ISOLE.cle}`);
     await page.locator('g.gx-systeme[aria-label="Isolé"]').waitFor();
-    const b = await page.locator('g.gx-systeme[aria-label="Isolé"] .gx-point').boundingBox();
-    await page.mouse.click(Math.max(5, b.x - 150), Math.max(5, b.y - 120));
+    // The anchored panel covers the map on a phone (the epic's layout): leave the choice by its « Fermer » button, not by a click on the map.
+    await page.getByRole('complementary', { name: 'Système' }).getByRole('button', { name: 'Fermer' }).click();
     await page.getByRole('complementary', { name: 'Système' }).waitFor({ state: 'hidden' });
     return { page, ctx };
   };
