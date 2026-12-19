@@ -8,7 +8,7 @@ In force.
 
 Concerns B-140, P-32 (3), P-36; refines AD-sons-8, AD-26, AD-27, AD-159.
 
-Where it lives: `services/assistant/outils-sons.ts` (`outilsSons(db, compteId, universId, {porte, niveau, role})`, called by `catalogueDe` beside `outilsEcritureMcp`, never by name from a module), `services/assistant/types.ts` (`niveau` gains `'administrateur'`, one new event type `son_ecrit`, target `{type:'son'}`), `routes/mcp.ts` (the token's level read by `niveauEffectif`, `OUTILS_ECRITURE_MCP` and the admin list), `frontend/src/ecrans/assistant/blocs/registre.ts` (one line for `son_ecrit`, no new component: the text of `ecriture.tsx`), `docs/mcp.md`.
+Where it lives: `services/assistant/outils-sons.ts` (`outilsSons(db, compteId, universId, {porte, niveau, role})`, called by `catalogueDe` beside `outilsEcritureMcp`, never by name from a module), `services/assistant/types.ts` (`niveau` gains `'administrateur'`, one new event type `son_ecrit`, target `{type:'son'}`), `routes/mcp.ts` (the token's level read by `niveauEffectif`, `OUTILS_ECRITURE_MCP` and the admin list), `frontend/src/ecrans/assistant/blocs/registre.ts` (one line for `son_ecrit`, no new component: the text of `ecriture.tsx`), `docs/systemes/assistant.md`.
 
 ## Decision
 

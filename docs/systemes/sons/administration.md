@@ -45,7 +45,7 @@ Intro line: « Les tags génériques des sons : ceux des filtres de la biblioth�
 | connection lost | the banner; every button inactive, entries kept | — |
 | long content | a 40-character name is cut with a tooltip; a category with more than 30 values keeps its rows scrolling in the block | — |
 
-## E-38 — Purge des sons
+## E-38 — Sound purge (« Purge des sons »)
 
 Intro line: « Ce qui n'est plus dans aucune bibliothèque. Chaque case part décochée : cochez ce que vous effacez. » A table in two groups and a box (`Case`) per line — no « Tout cocher »: the admin decides sound by sound. Columns: « Sons sans bibliothèque » (the group's name), « Type », « Libère », « Sections »; the second group « Fichiers inutilisés », « Libère ».
 

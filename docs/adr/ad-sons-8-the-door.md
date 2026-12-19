@@ -8,7 +8,7 @@ In force.
 
 Concerns B-140, P-36; refines AD-jetons-1, AD-jeton-unique-1, AD-144, AD-155.
 
-Where it lives: `routes/import.ts` (`config.portee: 'contenu'`), `routes/sons.ts` (session twins), `routes/instance-sons.ts`, `services/jetons.ts` (the level `administrateur`), `services/assistant/outils-sons.ts`, `routes/mcp.ts`, `docs/mcp.md`.
+Where it lives: `routes/import.ts` (`config.portee: 'contenu'`), `routes/sons.ts` (session twins), `routes/instance-sons.ts`, `services/jetons.ts` (the level `administrateur`), `services/assistant/outils-sons.ts`, `routes/mcp.ts`, `docs/systemes/assistant.md`.
 
 ## Decision
 

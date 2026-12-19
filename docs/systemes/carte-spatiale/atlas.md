@@ -17,7 +17,7 @@ format (B-122) and the bodies' settings; the report names the settings that stay
 
 ## The import of the atlas
 
-Detail of the slice's part of AD-145, B-93 and B-95; nothing here adds a screen, a table or a column (`version_importee` of `swn_astres` and `swn_formations` is in `docs/donnees.md` already; `transition` is the map's). Decisions marked **AD-atlas-n**. It builds on `-edition` (the write functions of `services/swn/` for a body, a ring or cloud, a system's transition) and `-liens` (the write of `fiche_id` under the sheet's guard); it composes them and writes no row of its own (AD-2).
+Detail of the slice's part of AD-145, B-93 and B-95; nothing here adds a screen, a table or a column (`version_importee` of `swn_astres` and `swn_formations` is in `docs/systemes/carte-spatiale.md` already; `transition` is the map's). Decisions marked **AD-atlas-n**. It builds on `-edition` (the write functions of `services/swn/` for a body, a ring or cloud, a system's transition) and `-liens` (the write of `fiche_id` under the sheet's guard); it composes them and writes no row of its own (AD-2).
 
 ```
 { "transition": 12.5,                                  // real >= 0, the system's transition radius (null: the core's default)

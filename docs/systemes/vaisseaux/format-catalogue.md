@@ -94,7 +94,7 @@ All name the element and the `champ`; the report applies the other rows. Example
 
 ## Storage
 
-Seven tables `swn_catalogue_<nature>` (`coques`, `moteurs`, `amenagements`, `defenses`, `armes`, `modifications`, `exemples`) and `swn_catalogue_retraits`; columns and rules are in `docs/donnees.md`. The optional fields are nullable columns each with its `CHECK`; the rules **between** columns (a parameter belongs to its effect) are the import's. The `effet` `CHECK` lists the codes and cannot be widened by `ALTER`, so a change of the list **rebuilds** the table (first line `-- migrate: sans-cles-etrangeres`, new table, `INSERT … SELECT`, drop, rename, indexes recreated); a migration test checks that the rows survive and that `foreign_key_check` is empty. The columns are declared once in one column set, from which one statement set per nature is built. Adding a column or rebuilding a table never moves the catalogue version and rewrites no row.
+Seven tables `swn_catalogue_<nature>` (`coques`, `moteurs`, `amenagements`, `defenses`, `armes`, `modifications`, `exemples`) and `swn_catalogue_retraits`; columns and rules are in `docs/systemes/vaisseaux.md`. The optional fields are nullable columns each with its `CHECK`; the rules **between** columns (a parameter belongs to its effect) are the import's. The `effet` `CHECK` lists the codes and cannot be widened by `ALTER`, so a change of the list **rebuilds** the table (first line `-- migrate: sans-cles-etrangeres`, new table, `INSERT … SELECT`, drop, rename, indexes recreated); a migration test checks that the rows survive and that `foreign_key_check` is empty. The columns are declared once in one column set, from which one statement set per nature is built. Adding a column or rebuilding a table never moves the catalogue version and rewrites no row.
 
 ## Rule sheets
 
@@ -106,7 +106,7 @@ The generated sheets (type Règle, one per nature plus the examples sheet, see [
 | engines, fittings, defences | Classe min, Classe max, Condition; defences also Bonus de vitesse (a negative bonus with U+2212, a positive one without « + ») |
 | weapons | Dégâts, Perforation, Qualités, Niveau tech. |
 | modifications | Coût %, Effet, Valeur / points max, Réparation min., Pourcentage, Arrondi de l'échange |
-| fittings (effects) | Effet, Soute, Soute par classe, Réduction du coût, Base de la réduction |
+| fittings (effects) | « Effet », « Soute », « Soute par classe », « Réduction du coût », « Base de la réduction » |
 
 `Effet` prints the French label of the code from the one list. The sheet text states each rule in words as a rule of the game, with no figure of a real game (« Réduit de 10 % la masse libre et double le fret. », « Ajoute l'armure indiquée et la Réparation de l'ingénieur. », « Prend la moitié, au moins 1, de la puissance et de la masse de l'arme visée. »). Texts are plain: `|`, line breaks and backslashes are escaped or flattened, never Markdown. The sheet version `c=` is the catalogue version, which moves when an element is added or modified, so a new or changed field proposes the update of the sheets.
 

@@ -11,8 +11,15 @@ const FRENCH_WORDS = new Set(['le', 'la', 'les', 'des', 'est', 'pour', 'avec', '
 
 const read = (f: string) => readFileSync(resolve(root, f), 'utf8');
 
+/** Every `.md` under a folder, recursively, as paths from the root. */
+function markdownUnder(dir: string): string[] {
+  return readdirSync(resolve(root, dir), { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .flatMap((e) => (e.isDirectory() ? markdownUnder(`${dir}/${e.name}`) : e.name.endsWith('.md') ? [`${dir}/${e.name}`] : []));
+}
+
 const files = ['README.md', 'ARCHITECTURE.md', ...readdirSync(resolve(root, 'docs'))
-  .filter((f) => f.endsWith('.md')).sort().map((f) => `docs/${f}`)];
+  .filter((f) => f.endsWith('.md')).sort().map((f) => `docs/${f}`), ...markdownUnder('docs/systemes'), ...markdownUnder('docs/adr')];
 
 /** Keeps the prose lines of a markdown text, dropping code blocks (fences ``` or ~~~). */
 function proseOf(text: string) {

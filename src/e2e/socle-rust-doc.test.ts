@@ -2,13 +2,13 @@
 // Feature kanevas-socle-rust, revérification : le texte neuf de la doc est en anglais (CLAUDE.md : « new text is
 // English »). Les quatre lignes de la table « Structure » du README ajoutées pour le socle Rust (Dockerfile, rust/,
 // src/wasm/, scripts/rust-wasm.sh) étaient en français. Panne attrapée : ces lignes redeviennent françaises.
-// L'ajout d'un module est dit dans le README (renvoi) et dans ARCHITECTURE.md (« Adding a module »).
+// L'ajout d'un module est dit dans le README (renvoi) et dans docs/systemes/socle/rust.md (« Adding a module »).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const README = readFileSync('README.md', 'utf8');
-const ARCHI = readFileSync('ARCHITECTURE.md', 'utf8');
+const ARCHI = readFileSync('docs/systemes/socle/rust.md', 'utf8');
 
 const DEBUTS = ['Dockerfile ', 'rust/ ', 'src/wasm/, frontend/src/wasm/ ', 'scripts/rust-wasm.sh '];
 // Marqueurs français : accents et mots-outils, absents d'une phrase anglaise de ces lignes.
@@ -26,7 +26,7 @@ test('README : les lignes Structure du socle Rust sont en anglais', () => {
 });
 
 test('la doc dit comment ajouter un module', () => {
-  assert.match(ARCHI, /^### Adding a module$/m);
-  assert.match(README, /To add a module: `ARCHITECTURE\.md`/);
+  assert.match(ARCHI, /^#{2,3} Adding a module$/m);
+  assert.match(README, /To add a module: `docs\/systemes\/socle\/rust\.md`/);
   assert.match(ARCHI, /rust\/modules\//);
 });
