@@ -61,10 +61,8 @@ export function ActionsLien({ cible }: { cible: Cible }) {
   async function illustrer() {
     if (cible.k !== 'astre' || illustration === 'cours') return;
     setIllustration('cours');
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const cote = Math.max(64, Math.min(2048, Math.round(Math.min(window.innerWidth * 0.9, window.innerHeight * 0.65) * dpr)));
     try {
-      const r = await illustrerFicheAstre(place, cle, cote);
+      const r = await illustrerFicheAstre(place, cle);
       setIllustration('repos');
       toast(`Illustration ajoutée à ${r.titre}.`, { libelle: 'Ouvrir la fiche', href: adresseFiche(place.universId, r.ficheId) });
     } catch (e) {
