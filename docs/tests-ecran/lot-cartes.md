@@ -3,7 +3,7 @@
 Inventory of the screen files of `src/e2e/` whose name starts with `galaxie-`, `cartes-`, `carte-`, `graphe-`, `relier-`, `relation-`, `relations-`, `bloc-`, `liees-`, `liens-`. Form and classes: [README](README.md).
 The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shared world they build is `src/routes/monde-lot-cartes.ts`, not a test file); the others were already there.
 
-**State of the lot.** 459 tests listed: 195 `affichage`, 86 `effet`, 178 `les deux`.
+**State of the lot.** 465 tests listed: 201 `affichage`, 86 `effet`, 178 `les deux`.
 - Decision `retiré`: the test is no more in `src/e2e/`; its door is green (replayed). These tests opened no browser: they read the API of a real server, and they run now on the app in-process.
 - Decision `allégé`: the effect expectations went to the door, the screen keeps what is displayed.
 - Decision `allégé` is also given, in the files lightened in pass 2 (`cartes-*`, `carte-illustree-ecran`, `galaxie-tenir-*`, `liens-ensemble-besoin`), to the `les deux` lines: the API reads of an effect (statuses, served background, filtered elements, leaks in a response, counts) are out; what stays is the visible result of the gesture and the client's own computation (keyboard/drag step, centre). The nine pure-API tests of `liens-ensemble-besoin` were removed (doors: `liens-lecture-besoin`, `liens-ecriture-besoin`, `liens-ecran-restantes`).
@@ -438,6 +438,12 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/etoiles-ensemble-besoin.test.ts` | `B-86 joueur : Léa voit le même tirage que le MJ, même autour d’un système non promu secret (le tirage ne trahit pas sa présence)` | effet | — | gardé — no door: epic test not yet carried to a door (src/routes), kept on screen until then |
 | `src/e2e/etoiles-ensemble-besoin.test.ts` | `B-87 : le même cœur chargé par Chromium rend, pour les 400 blocs des fixtures, les mêmes étoiles qu’en Node (à 1e-9), octet pour octet` | affichage | — | gardé |
 | `src/e2e/etoiles-ensemble-besoin.test.ts` | `E-21 : l’écran de la galaxie montre les étoiles des fixtures à leur place et plus celle que le système non promu voisin exclut` | affichage | — | gardé |
+| `src/e2e/carte-systeme-panneau-3d-ecran.test.ts` | `au clic sur une planète : la photo d’abord, puis la vue 3D visible dans le cadre` | affichage | — | gardé |
+| `src/e2e/carte-systeme-panneau-3d-ecran.test.ts` | `cinq corps l’un après l’autre, « Voir en 3D » ouvert puis fermé : un seul contexte webgl2, la toile revenue dans le cadre` | affichage | — | gardé |
+| `src/e2e/carte-systeme-panneau-3d-ecran.test.ts` | `mouvement réduit : l’image reste fixe ; sans, rien n’est dessiné hors de vue, et l’on dessine de nouveau au retour` | affichage | — | gardé |
+| `src/e2e/carte-systeme-panneau-3d-ecran.test.ts` | `sans WebGL2 : la photo seule, aucune toile visible, aucune alerte` | affichage | — | gardé |
+| `src/e2e/carte-systeme-panneau-3d-ecran.test.ts` | `390 px : le cadre tient dans la largeur, un glisser horizontal tourne, un glisser vertical fait défiler le panneau` | affichage | — | gardé |
+| `src/e2e/carte-systeme-panneau-3d-ecran.test.ts` | `une lune rocheuse de la planète à anneau : le quart bas droit plein de sa planète, de la lune seule non` | affichage | — | gardé |
 | `src/e2e/wasm-navigateur.test.ts` | `the coeur module in Chromium draws the fixtures' systems and the exact JSON bytes of generation-sortie-systemes.json` | affichage | — | gardé |
 | `src/e2e/systeme-liste-corps-besoin.test.ts` | `joueuse et MJ lisent les mêmes lignes d’un système tiré, marqué « Tiré » ; le MJ en mode joueur aussi` | affichage | — | gardé |
 | `src/e2e/systeme-liste-corps-besoin.test.ts` | `types, lieux et nombres français de chaque corps et zone d’un système défini (comptes, virgule, pas de zéro final), même lecture pour MJ, joueuse et MJ en mode joueur` | affichage | — | gardé |
