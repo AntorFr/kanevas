@@ -2039,7 +2039,7 @@ The idea and decision of Monsieur (2026-12-17): a sheet linked to a body of the 
 
 **What else reads a sheet's illustration.** The token API's read forms (`lireFicheApi`, the export of AD-export-1) carry no illustration today and carry none after this slice; the assistant's and the MCP tools return no illustration either: unchanged. A notation to show any body's image inside a section's text is not built (out of scope below).
 
-**Migration.** One, number assigned at merge (AD-51): the two columns and their `CHECK`s on `fiches`, and the history trigger `historique_fiches_au` recreated with `illustration_outil` and `illustration_ref` among its watched columns and in `valeur_avant` (`docs/donnees.md`).
+**Migration.** One, `0068-illustration-vivante.sql` (AD-51): the two columns and their `CHECK`s on `fiches`, and the history trigger `historique_fiches_au` recreated with `illustration_outil` and `illustration_ref` among its watched columns and in `valeur_avant` (`docs/donnees.md`).
 
 **The front.** `frontend/src/ecrans/fiche/` (E-9 header, `vignette.tsx`) and the grid, search and linked-sheet lines read the third form (`adresseIllustration` becomes the one function giving an image address for both forms; a live image takes `?cote=coteImage(h)`, twice the displayed height rounded up to a multiple of 64, between 64 and 2048); `frontend/src/outils/swn/galaxie/Liens.tsx` changes the toast and drops the render wait. E-9 and E-23 say what is seen.
 

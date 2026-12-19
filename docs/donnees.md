@@ -1223,7 +1223,7 @@ One migration, the next number at the merge of its slice (AD-51), and **only** t
 
 **Conceptual.** A sheet's illustration is **one of two kinds, or none**: a media library image (as since `kanevas-import`), or the **live image of a body** of the map, which the sheet names and the tool draws at each display (AD-image-astre-1). Invariants: (1) a sheet has at most one illustration, of one kind; (2) a live illustration names a tool and a reference, both or neither; (3) a live illustration is shown only while the body it names is still linked to the sheet (`swn_astres.fiche_id`) and its system readable by the reader — computed at each read, never stored (AD-image-astre-2, 3).
 
-**Physical.** Migration `00NN-illustration-vivante.sql` (number assigned at merge, AD-51), `ALTER TABLE fiches ADD COLUMN` twice (no table rebuild, foreign keys untouched):
+**Physical.** Migration `0068-illustration-vivante.sql` (AD-51), `ALTER TABLE fiches ADD COLUMN` twice (no table rebuild, foreign keys untouched):
 
 | Column | Type, nullable | Constraint |
 |---|---|---|
