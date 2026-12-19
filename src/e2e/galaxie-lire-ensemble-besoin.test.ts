@@ -323,9 +323,10 @@ test('E-21 mesure : la souris sur « Hesper », « Vael » étant le départ : l
   await trajetBloc(s.page).waitFor();
   await s.page.getByRole('complementary', { name: 'Système' }).waitFor({ state: 'hidden' });
   // carte-allure: no legend any more, but the travel bar covers the lower part of the map: pan the map so that Hesper leaves it
-  await s.page.mouse.move(600, 500);
+  // (the tools row no longer holds the halo group: the map starts higher, so the drag starts above the travel bar)
+  await s.page.mouse.move(600, 300);
   await s.page.mouse.down();
-  await s.page.mouse.move(700, 250, { steps: 8 });
+  await s.page.mouse.move(700, 100, { steps: 8 });
   await s.page.mouse.up();
   // carte-allure: the name catches no pointer, the star is the target
   await s.page.getByRole('button', { name: 'Hesper' }).locator('.gx-point').hover();
