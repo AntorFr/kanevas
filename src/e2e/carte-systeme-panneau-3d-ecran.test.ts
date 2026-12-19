@@ -19,10 +19,9 @@ const TOILE = '.cs-panneau .cs-illustration canvas[role="img"]';
 
 /** Waits for `n` frames of the page (its own clock, not a duration): the drawing loop has had `n` chances to run. */
 async function images(page: Any, n: number): Promise<void> {
-  await page.evaluate((k: number) => new Promise<void>((fini) => {
-    const pas = (reste: number) => (reste <= 0 ? fini() : requestAnimationFrame(() => pas(reste - 1)));
-    pas(k);
-  }), n);
+  await page.evaluate(async (k: number) => {
+    for (let i = 0; i < k; i++) await new Promise((r) => requestAnimationFrame(r));
+  }, n);
 }
 
 /** Counts the `webgl2` contexts asked and the draw calls, from the page's start (`window.__gl`). */
