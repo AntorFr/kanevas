@@ -229,7 +229,7 @@ fn pres_du_terminateur_la_moitie_cote_lumiere_des_grands_cratères_est_plus_somb
 fn les_octaves_suivent_les_pixels() {
     let rocheux = |cote| preparer_corps(&json!({ "type": "rocheux" }), cote, None).pr.pe.octaves;
     assert_eq!(rocheux(64), 0, "a thumbnail of 64 px draws no octave");
-    assert_eq!(rocheux(1024), 4, "a photograph of 1024 draws the four");
+    assert_eq!(rocheux(1024), 3, "a photograph of 1024 draws three (PIXELS_MIN 1.5, OCTAVES_MAX 3: the sheet's time ceiling)");
     assert!(rocheux(256) <= rocheux(512) && rocheux(512) <= rocheux(1024));
     assert!(rocheux(512) >= 1);
 }
