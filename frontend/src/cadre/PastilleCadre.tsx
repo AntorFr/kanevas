@@ -68,7 +68,7 @@ export function PastilleCadre({ outil }: { outil: string | undefined }) {
           </Link>
           {titre && (
             <>
-              <span className="sep" aria-hidden="true">·</span>
+              <span className={`sep${cache ? ' cache' : ''}`} aria-hidden="true">·</span>
               <span ref={titreRef} className={`titre-cadre tronque${cache ? ' cache' : ''}`} title={coupe ? titre : undefined} aria-hidden={cache || undefined}>{titre}</span>
             </>
           )}

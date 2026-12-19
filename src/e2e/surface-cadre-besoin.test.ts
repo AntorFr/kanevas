@@ -238,6 +238,15 @@ describe('E-demo-surface : le cadre surface (AD-surfaces-2, AD-surfaces-4)', { s
           });
           for (let i = 1; i < rects.l.length; i++) assert.ok(rects.l[i - 1]!.r <= rects.l[i]!.x + 1, `chevauchement ${rects.l[i - 1]!.c} / ${rects.l[i]!.c} : ${JSON.stringify(rects.l)}`);
           assert.ok(rects.l.every((x: { r: number }) => x.r <= rects.pr + 1), `rien ne sort de la pastille : ${JSON.stringify(rects)}`);
+          // Dès 760 px, le nom de l'outil n'est jamais abrégé avant que l'univers le soit ; pas de « · » sans titre visible.
+          const outilCoupe = await page.locator('.pastille-cadre .nom-outil .tronque').evaluate((e: HTMLElement) => e.scrollWidth > e.clientWidth);
+          assert.equal(outilCoupe, false, 'le nom de l’outil reste entier');
+          const orphelin = await page.locator('.pastille-cadre').evaluate((e: HTMLElement) => {
+            const vis = (x: Element | null) => !!x && getComputedStyle(x).visibility !== 'hidden' && getComputedStyle(x).display !== 'none';
+            const titre = e.querySelector('.titre-cadre');
+            return [...e.querySelectorAll('.sep')].some((x) => x.textContent === '·' && vis(x) && !vis(titre));
+          });
+          assert.equal(orphelin, false, 'aucun « · » sans titre visible');
           const a = await boite(page, '.pastille-cadre');
           const b = await boite(page, '.commandes');
           assert.ok(a.r <= b.x, `pastille (${a.r}) / commandes (${b.x})`);

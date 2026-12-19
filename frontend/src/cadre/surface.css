@@ -6,7 +6,7 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
   --haut: calc(var(--h-bouchon, 0px) + env(safe-area-inset-top, 0px) + 12px);
   --bord-ecran: 12px;
   position: fixed; inset: 0; height: 100dvh; isolation: isolate; z-index: 20; overflow: hidden;
-  display: grid; grid-template-columns: minmax(min(200px, 100%), max-content) 1fr auto; align-items: start; align-content: start; column-gap: var(--e-3);
+  display: grid; grid-template-columns: minmax(0, max-content) 1fr auto; align-items: start; align-content: start; column-gap: var(--e-3);
   padding: var(--haut) calc(env(safe-area-inset-right, 0px) + var(--bord-ecran)) 0 calc(env(safe-area-inset-left, 0px) + var(--bord-ecran));
   background: var(--fond);
 }
@@ -22,10 +22,10 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
 .pastille-cadre .bouton-univers .pastille { display: none; }
 .pastille-cadre .bouton-univers .nom { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pastille-cadre .sep { color: var(--texte-3); flex: none; }
-.pastille-cadre .nom-outil { display: inline-flex; align-items: center; gap: var(--e-1); min-width: 0; flex: 0 1 auto; color: var(--texte); text-decoration: none; font-size: var(--t-14); font-weight: 500; }
+.pastille-cadre .nom-outil { display: inline-flex; align-items: center; gap: var(--e-1); min-width: 0; flex: none; color: var(--texte); text-decoration: none; font-size: var(--t-14); font-weight: 500; }
 .pastille-cadre .nom-outil svg { flex: none; }
 .pastille-cadre .titre-cadre { min-width: 0; max-width: 220px; flex: 0 1000 auto; color: var(--texte-3); font-size: var(--t-14); cursor: default; }
-.pastille-cadre .titre-cadre.cache { visibility: hidden; }
+.pastille-cadre .titre-cadre.cache, .pastille-cadre .sep.cache { visibility: hidden; }
 .pastille-cadre .bouton-icone { width: 36px; height: 36px; flex: none; }
 .pastille-cadre .tronque { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (pointer: coarse) { .pastille-cadre .bouton-icone, .pastille-cadre .bouton-univers { min-height: 44px; } .pastille-cadre .bouton-icone { width: 44px; height: 44px; } }
