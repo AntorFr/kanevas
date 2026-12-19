@@ -9,6 +9,7 @@ import type { Catalogue, Fiche, Histoire, Jeu, Reglages, Resultat } from './type
 
 export * from './types.js'
 export { PROGRESSION_PAR_DEFAUT } from './indexation.js'
+export { lireHistoire, lireEtatJeu, MAX_NIVEAUX, MAX_LIGNES_EQUIPEMENT, type ErreurLecture } from './lecture.js'
 
 /** Level reached by an experience total. */
 export const niveauPourXp = niveauPourXpTable
