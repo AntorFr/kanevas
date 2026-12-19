@@ -124,9 +124,10 @@ export function placerLunes(p: Parametres3D, tailleMere: number, lunes: readonly
   });
 }
 
-/** The input of a body's maps: a planet or a moon, by its type and aspect (its mother has no place in the 3D view). */
-export function entreeCartes(type: string, aspect: Record<string, unknown> | undefined): string {
-  return JSON.stringify({ type, aspect: aspect ?? {} });
+/** The input of a body's maps: a planet or a moon, by its type, its size on the map (which scales its craters, AD-crateres-1) and
+ *  its aspect (its mother has no place in the 3D view). */
+export function entreeCartes(type: string, taille: number | undefined, aspect: Record<string, unknown> | undefined): string {
+  return JSON.stringify({ type, taille, aspect: aspect ?? {} });
 }
 
 function borner(v: number, a: number, b: number): number {

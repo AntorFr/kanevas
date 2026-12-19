@@ -17,3 +17,5 @@ Prevents: a second crate, a renderer that reads the database or a clock, a thumb
 ## Consequences
 
 The rule is written in the page of the spatial map that cites this decision.
+
+*Amended by `kanevas-moteur-crateres` (2026-12-18): the entry of `dessiner_astre`, `dessiner_scene` (and its `mere`) and `dessiner_cartes` carries the body's `taille`, out of the seed, which scales its craters; craters are relief only, with a cellular layer of small ones; `VERSION_RENDU` 4 → 5 (AD-crateres-1 to -5).*
