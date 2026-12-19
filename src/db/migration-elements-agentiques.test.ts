@@ -52,14 +52,16 @@ test('0065 : montée — les deux tables apparaissent vides, toutes les autres g
     const avant = TABLES_AVANT(db);
     assert.ok(!('elements_agentiques' in avant) && !('elements_agentiques_imports' in avant));
     const fiches = tout(db, 'SELECT * FROM fiches');
-    assert.deepEqual(migrate(db), [65, 66, 67, 68]);
+    assert.deepEqual(migrate(db), [65, 66, 67, 68, 69]);
     const apres = TABLES_AVANT(db);
-    // 0068 (personnages) adds its own tables in the same climb: only the two of 0065 are asked about here.
+    // 0069 (personnages) adds its own tables in the same climb: only the two of 0065 are asked about here.
     assert.deepEqual(Object.keys(apres).filter((k) => !(k in avant) && !/^swn_(catalogue_|personnages)/.test(k)).sort(), ['elements_agentiques', 'elements_agentiques_imports']);
     for (const [t, n] of Object.entries(avant)) assert.equal(apres[t], n, `${t} garde ses lignes`);
     assert.equal(apres.elements_agentiques, 0);
     assert.equal(apres.elements_agentiques_imports, 0);
-    assert.deepEqual(tout(db, 'SELECT * FROM fiches'), fiches);
+    // 0068 adds the two `illustration_*` columns (NULL after the climb): not a datum to find again
+    const sansVivante = (l: Record<string, unknown>[]) => l.map(({ illustration_outil, illustration_ref, ...r }) => r);
+    assert.deepEqual(sansVivante(tout(db, 'SELECT * FROM fiches')), sansVivante(fiches));
     assert.deepEqual(db.pragma('foreign_key_check'), []);
     assert.deepEqual(migrate(db), []);
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }); }

@@ -71,7 +71,7 @@ describe('écrans touchés : le barrel de frontend/src/ui/index.ts (E-ecrans, Li
     }
     // `demo-composants` (the components screen of the map epic) shows a Segments too.
     for (const f of l) assert.ok(ecransDe(f).some((e) => e === 'outil' || e === 'outil-cible' || e === 'outil-interieur' || e === 'demo-composants'), `${f} déclare ${ecransDe(f)}`);
-    assert.ok(l.length < 61, `${l.length} fichiers`);
+    assert.ok(l.length < 63, `${l.length} fichiers`); // 61 with carte-halo-besoin-ecran and carte-halo-fixe-ecran (kanevas-carte-halo-fixe), 62 with personnages-ecran-lecture-review (kanevas-personnages-socle-ecran)
   });
 
   test('LigneFicheLiee et VignetteFiche : les écrans fiche et recherche, aucun autre', () => {

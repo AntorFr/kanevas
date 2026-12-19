@@ -7,6 +7,7 @@ import { produireDocument, versionSourceDocument } from '../../services/swn/docu
 import { importerGalaxie, NATURES_GALAXIE } from '../../services/swn/import-galaxie.js';
 import { donneesGalaxie, donneesVaisseaux } from '../../services/swn/donnees-outils.js';
 import { presenceDeFiche } from '../../services/swn/presence.js';
+import { illustrationsVivantes } from '../../services/swn/illustration-vivante.js';
 import { outilsAssistant } from './assistant.js';
 import { elementsGalaxie } from './elements-agentiques.js';
 import { outilVaisseau } from './assistant-vaisseaux.js';
@@ -20,6 +21,7 @@ export const swnGalaxie: DeclarationCarte = {
   cartes: (db, acteur, universId) => cartesGalaxies(db, acteur, universId),
   outilsAssistant,
   blocsFiche: (db, acteur, universId, ficheId) => presenceDeFiche(db, acteur, universId, ficheId),
+  illustrationsFiches: (db, acteur, universId, demandes) => illustrationsVivantes(db, acteur, universId, demandes),
   donnees: donneesGalaxie,
   importation: { natures: NATURES_GALAXIE, appliquer: importerGalaxie },
   sections: [{

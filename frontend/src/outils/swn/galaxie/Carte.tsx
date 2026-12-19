@@ -20,8 +20,6 @@ import { ANCIENNES } from './ecriture';
 import { cleDeZone, ancreDeZone, zonesAffichees, type ChoixZones, type FormeZone } from './zones-affichage';
 import type { Geste, Reference, RouteCarte, Selection, SystemeCarte, Touche, VueBlocs, VueGalaxie, ZoneCarte } from './types';
 
-/** The widest halo the « Halo − n + » control gives, in rings. */
-const HALO_MAX = 20;
 
 const RACINE_3 = Math.sqrt(3);
 const TAILLE_DEPART = 28;
@@ -76,8 +74,6 @@ export interface PropsCarte {
   noms?: boolean;
   /** « Routes » (AD-modes-2): off, no route is drawn (the path of a journey stays). */
   routes?: boolean;
-  /** Rings of grid drawn around the known hexagons (the reference's « Halo : − 3 + »), 0 to 20. */
-  halo?: number;
   /** The reference's « grille »: the hexagons' outlines drawn. */
   grille?: boolean;
   /** The reference's « non définis »: the drawn stars shown, read under the pointer and chosen; off, they are not there. */
@@ -106,7 +102,7 @@ export interface PropsCarte {
 export interface ObjetsCarte { systemes: Map<string, SystemeCarte>; routes: Map<number, RouteCarte>; zones: Map<number, ZoneCarte> }
 
 /** The hexagonal SVG: pan, zoom, pinch, and only the blocks it shows (AD-132, AD-133). */
-export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, extremites, barreVoyage, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', exceptionsZones = AUCUNE_EXCEPTION, noms: avecNoms = true, routes: avecRoutes = true, halo = HALO, grille = true, generes: avecGeneres = true, large = 0, commandes, geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap, vueInitiale = null, vueCourante }: PropsCarte) {
+export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, extremites, barreVoyage, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', exceptionsZones = AUCUNE_EXCEPTION, noms: avecNoms = true, routes: avecRoutes = true, grille = true, generes: avecGeneres = true, large = 0, commandes, geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap, vueInitiale = null, vueCourante }: PropsCarte) {
   const perdue = useConnexionPerdue();
   const plein = usePleinEcran();
   const [hauteur, setHauteur] = useState<number | undefined>(undefined);
@@ -537,11 +533,11 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const zonesLues = useMemo(() => [...donnees.zones.values()], [donnees.zones]);
   const signatureZones = zonesLues.map((z) => `${z.id}:${z.version ?? 0}`).join('|');
   // The hexagons of the zones are listed over what the map holds — the view's blocks and their margin (`zoneVoulue`), snapped to
-  // tiles so that a pan lists again only when it crosses one, widened by the largest halo — never a whole zone: a contour of
+  // tiles so that a pan lists again only when it crosses one, widened by the halo — never a whole zone: a contour of
   // 800 × 800 hexagons froze the page. The edges of that box lie off the view, so no outline is drawn there.
   const voulue = zoneVoulue(visibles);
   const aTuile0 = (b: number) => Math.floor(b / BLOCS_MAX) * BLOCS_MAX, aTuile1 = (b: number) => aTuile0(b) + BLOCS_MAX - 1;
-  const marge = HALO_MAX + 1;
+  const marge = HALO + 1;
   const fenetreZones: FenetreHex = {
     q0: aTuile0(voulue.bx0) * COTE_BLOC - marge, q1: (aTuile1(voulue.bx1) + 1) * COTE_BLOC - 1 + marge,
     r0: aTuile0(voulue.by0) * COTE_BLOC - marge, r1: (aTuile1(voulue.by1) + 1) * COTE_BLOC - 1 + marge,
@@ -561,11 +557,11 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const cleChoisie = selection?.k === 'zone' ? selection.cle : null;
   const cleesAffichees = new Set(zonesAffichees(zonesLues, choixZones, cleChoisie, exceptionsZones));
   const affichees = zonesLues.filter((z) => cleesAffichees.has(cleDeZone(z)));
-  // The hexagons drawn: those of the zones shown and of the systems, and `halo` rings around them.
+  // The hexagons drawn: those of the zones shown and of the systems, and `HALO` rings around them.
   const signatureConnues = `${affichees.map((z) => z.id).join(',')}/${systemes.map((x) => `${x.q},${x.r}`).join('|')}`;
   const hexagones = useMemo(
-    () => cellules([...affichees.flatMap((z) => [...(casesZones.get(z.id) ?? [])]), ...systemes.map((x) => `${x.q},${x.r}`)], Math.max(0, Math.min(HALO_MAX, halo))),
-    [signatureConnues, casesZones, halo], // eslint-disable-line react-hooks/exhaustive-deps
+    () => cellules([...affichees.flatMap((z) => [...(casesZones.get(z.id) ?? [])]), ...systemes.map((x) => `${x.q},${x.r}`)], HALO),
+    [signatureConnues, casesZones], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const clesHexagones = useMemo(() => new Set(hexagones.map((c) => c.k)), [hexagones]);
   const systemeChoisi = selection?.k === 'systeme' ? selection.cle : null;

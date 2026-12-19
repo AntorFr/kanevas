@@ -176,7 +176,7 @@ not stored anywhere (AD-28); only the file is. Image engine credentials live in
 5. The **agent** has exactly the permissions of the person speaking to it (AD-2, AD-26).
 6. A sheet's **illustration** is seen by anyone who sees the sheet and is set by the GM only; it
    is never secret (AD-93). *Since `kanevas-import`: the illustration is a media library
-   image; it is seen if the sheet **and** the image are readable (AD-111, decision by Monsieur on 2026-10-11).*
+   image; it is seen if the sheet **and** the image are readable (AD-111, decision by Monsieur on 2026-10-11).* *Since `kanevas-fiche-image-astre`: or the live image of a linked body, seen if the sheet **and** the body's system are readable, the body still linked; otherwise no illustration at all (AD-image-astre-2, 3).*
 10. *(kanevas-import)* A **media library file** (image or document) carries its own permissions;
    in a sheet, it is shown only if its container **and** the file itself are readable; otherwise, in a
    readable container, « Image réservée au MJ. » or « Fichier réservé au MJ. » (AD-111).
@@ -1032,7 +1032,7 @@ reference vocabulary into core keys follows the table below and is **the contrac
 | `elements[]` (`carte-allure`) | `genre` | adds `amas`, a field of asteroids, drawn as rocks round its place | `swn_elements.genre` | `genre` unknown |
 | `elements[]` with `sur` (`carte-allure`) | `orbite`, `heure` | formerly refused beside `sur`; now both or neither: the rank round the body (above 0, at most 1 000, counted as a moon's) and the bearing round it, [0, 12). Neither: on the body (the map then gives a station, a ship or a field the rank after the body's moons). The atlas's place is whole: a rank dropped from the file is dropped from the row | `swn_elements.orbite`, `heure`; the place stays the body's at each read | `orbite` (0, or one without the other) |
 | `elements[]` of genre `amas` (`carte-allure`) | `aspect.materiaux` | 1 to 16 pairs `[name, weight]`, name 1 to 32 characters, weight in ]0, 100], the core's bounds for a cloud's; on another genre refused | `swn_elements.aspect` | `aspect` |
-| `elements[]` of genre `amas` (`carte-allure`) | `aspect.photo` | the settings of the field's photograph, a zone's `parametres.photo` (same keys and bounds, the core's; its `genre` is always `asteroides`); on another genre refused. A GM's « Modifier… » keeps it only if it sends it back | `swn_elements.aspect` | `aspect.photo` |
+| `elements[]` of genre `amas` (`carte-allure`) | `aspect.photo` | the settings of the field's photograph, a zone's `parametres.photo` (same keys and bounds, the core's; its `genre` is always `asteroides`); on another genre refused. A write of `aspect` replaces it: absent from the sent aspect, it is gone; the GM's « Modifier… » sends it back, with `materiaux`, while the genre stays `amas` (AD-modifier-aspect-1) | `swn_elements.aspect` | `aspect.photo` |
 
 `classe`, `taille` (continuous) and `couleur` (free) of a defined system are accepted since `-galaxie-systemes` (the former names and sizes as aliases) and are **not** taken up again here. `etat` and `etoile` are spelled in the format only; the core's key for the state is `disparue`, and an `aspect` may carry `disparue` directly (same validation, same column). The `voile` and `lentille` keys live in the core's formation validator (`valider_formation`: known keys and their bounds, no bound copied in TypeScript; the former validation of a ring or cloud is unchanged, so every former `parametres` stays valid). The report of the import gains no counter: `etoile`, `etat`, `voile` and `lentille` are carried by the existing natures (`etoiles`, `points`, `formations`, `systemes`); an unchanged row stays « inchangée ».
 
@@ -1044,7 +1044,7 @@ reference vocabulary into core keys follows the table below and is **the contrac
 | Large regions | tiles of 3 200 px, 3 elliptic veils each (radius 900 to 2 000, aspect 0,5 to 1, opacity 0,10 to 0,18, ×1,3 for the warm hues), faded by `clamp((0,4 − k) / 0,25)` |
 | Detail veils | tiles of 700 px, 3 veils each (radius 160 to 490, aspect 0,45 to 1); 2 under `k < 0,3`, 1 under `k < 0,15`; hue and strength taken from the large regions around them; opacity `(0,04 to 0,12) × (0,25 + 0,9 × strength) × 1,2 × (0,35 + 0,65 × clamp((k − 0,1) / 0,4))` |
 | Dust | 80 square grains per 700 px tile, `max(1,6, 1,1 / k)` world px, 30 % orange `rgba(255,170,110,.38)`, the rest `rgba(235,235,255,.30)` |
-| Hexagons | the hexagons of the zones shown and of the systems, and `HALO` = 3 rings around them; each filled with the tint of every zone holding it, outlined `rgba(120,130,180,.22)` (ring d: alpha `0,16 − 0,03 d`) |
+| Hexagons | the hexagons of the zones shown and of the systems, and `HALO` = 2 rings around them (a constant: no setting, nothing read from the browser, `kanevas-carte-halo-fixe`); each filled with the tint of every zone holding it, outlined `rgba(120,130,180,.22)` (ring d: alpha `0,16 − 0,03 d`) |
 | Zone outline | the edges whose neighbour is outside the zone, `2,4 / max(k, 0,45)` px, in the zone's colour |
 | Routes | listed or public `#d9b04a`, private `#b08cf0` dashed, pirate `#ff5a4f` thicker, any other `#999`; alpha 0,8, or 1 / 0,25 for the routes touching / not touching the selection |
 | Drawn stars | a glow of radius `3 × max(3,6 t, 1,1 t / k) × min(1, 0,5 + 2 k)` |
@@ -1302,3 +1302,22 @@ The guards are always the server's, from `membres` and the row, never from the c
 ### Physical
 
 Same database. `UNIQUE swn_personnages (univers_id, cle)`; a partial unique index `swn_personnages (fiche_id) WHERE fiche_id IS NOT NULL`; index `swn_personnages (univers_id, compte_id)` (« my characters »); `swn_personnages_brouillons (compte_id, univers_id)` unique; index `historique (personnage_id, id DESC)`. Migration: **one**, number assigned at merge (AD-51): two tables, the catalogue tables of the eight natures (written like those of the ship designer, V-10), `historique` recreated with its two columns and its indexes, `contexte_ecriture.geste`, the triggers of the two tables; no existing row rewritten. Only `services/swn/personnages.ts` (to name in the plan) reads or writes `swn_personnages*` (a source-scan test, as AD-edition-1); the removal of a member calls it to unlink.
+
+## `kanevas-fiche-image-astre` (2026-12-18): the live illustration of a sheet
+
+**Conceptual.** A sheet's illustration is **one of two kinds, or none**: a media library image (as since `kanevas-import`), or the **live image of a body** of the map, which the sheet names and the tool draws at each display (AD-image-astre-1). Invariants: (1) a sheet has at most one illustration, of one kind; (2) a live illustration names a tool and a reference, both or neither; (3) a live illustration is shown only while the body it names is still linked to the sheet (`swn_astres.fiche_id`) and its system readable by the reader — computed at each read, never stored (AD-image-astre-2, 3).
+
+**Physical.** Migration `0068-illustration-vivante.sql` (AD-51), `ALTER TABLE fiches ADD COLUMN` twice (no table rebuild, foreign keys untouched):
+
+| Column | Type, nullable | Constraint |
+|---|---|---|
+| `illustration_outil` | text: the tool's `cle` (`swn/galaxie`); null: no live illustration | `CHECK (illustration_outil IS NULL OR length(illustration_outil) BETWEEN 1 AND 60)` |
+| `illustration_ref` | text: opaque to `fiches.ts`, read by the tool (for `swn/galaxie`, the decimal `swn_astres.id`); null with the former | `CHECK ((illustration_ref IS NULL) = (illustration_outil IS NULL) AND (illustration_outil IS NULL OR illustration_fichier_id IS NULL) AND (illustration_ref IS NULL OR length(illustration_ref) BETWEEN 1 AND 200))` — invariants (1) and (2); SQLite checks existing rows at `ADD COLUMN` (all null) |
+
+No foreign key on `illustration_ref` (it names a row of a module's table, which `fiches` does not know; a removed body leaves a reference the tool no longer resolves, AD-image-astre-3) and no index (read with the sheet row already read; the tool resolves a page of refs by `swn_astres.id IN (…)`, its primary key). The same migration drops and recreates `historique_fiches_au` (migration 0039) with `illustration_outil` and `illustration_ref` added to its `UPDATE OF` list, its `WHEN` comparison and its `valeur_avant` object — the rest of the trigger copied unchanged. The three unused AD-93 columns stay as they are.
+
+**Rights.** Unchanged from rule 6 as amended: set by the GM outside Player mode only (`poserIllustrationVivante`, `services/fichiers.ts`, the only writer of the illustration columns, with `choisirIllustration` and `retirerIllustration`); a live illustration is seen by whoever reads the sheet **and** the body's system (rule 6), else it does not exist for the account.
+
+**Rule 6, amended.** *Since `kanevas-fiche-image-astre`: a live illustration (the image of a linked body) is seen if the sheet is readable **and** the body's system is readable by the reader, the tool accessible to her role and the body still linked to the sheet; otherwise the sheet shows no illustration, as if it had none (AD-image-astre-2, 3) — never « Image réservée au MJ. ».*
+
+**Migration test.** On a base at the previous schema with one sheet illustrated by a file and one without: after the migration both new columns are null on every row, `illustration_fichier_id` unchanged; an `UPDATE` setting `illustration_outil` without `illustration_ref`, or both with `illustration_fichier_id`, is refused by the `CHECK`; setting a live illustration writes one `historique` line `entete` / `modifiee`.
