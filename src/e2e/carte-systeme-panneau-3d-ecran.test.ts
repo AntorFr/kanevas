@@ -17,6 +17,14 @@ const DEVANT = { q: 68, r: 61 };
 const ANNEAU = JSON.stringify({ graine: 3, anneau: true });
 const TOILE = '.cs-panneau .cs-illustration canvas[role="img"]';
 
+/** Waits for `n` frames of the page (its own clock, not a duration): the drawing loop has had `n` chances to run. */
+async function images(page: Any, n: number): Promise<void> {
+  await page.evaluate((k: number) => new Promise<void>((fini) => {
+    const pas = (reste: number) => (reste <= 0 ? fini() : requestAnimationFrame(() => pas(reste - 1)));
+    pas(k);
+  }), n);
+}
+
 /** Counts the `webgl2` contexts asked and the draw calls, from the page's start (`window.__gl`). */
 function compteur() {
   const w = window as unknown as { __gl: { contextes: number; dessins: number } };
@@ -168,23 +176,23 @@ describe('carte-panneau la vue 3D dans le panneau d’un astre', { skip: skipBro
     const fixe = await ouvrir(adr(TOUT, 'geante'));
     try {
       await vue3d(fixe.page, 'Vue 3D de Géante-3d, Gazeuse');
-      await fixe.page.waitForTimeout(1500);
+      await images(fixe.page, 94);
       const a = await cellules(fixe.page);
-      await fixe.page.waitForTimeout(1000);
+      await images(fixe.page, 62);
       const b = await cellules(fixe.page);
       assert.equal(ecart(a, b), 0, 'deux captures à 1 s d’écart sont identiques');
       assert.ok(claires(a) > 50, 'et ce n’est pas du noir');
       // The arrows turn when the canvas has the focus, and the image is redrawn once (still under reduced motion).
       await fixe.page.locator(TOILE).focus();
       for (let i = 0; i < 6; i++) await fixe.page.keyboard.press('ArrowRight');
-      await fixe.page.waitForTimeout(800);
+      await images(fixe.page, 50);
       assert.ok(ecart(a, await cellules(fixe.page)) > 0.3, 'les flèches tournent');
     } finally { await fixe.ctx.close(); }
     const { page, ctx } = await ouvrir(adr(TOUT, 'geante'), { l: 390, h: 780, calme: false });
     try {
       await vue3d(page, 'Vue 3D de Géante-3d, Gazeuse');
       const n0 = (await gl(page)).dessins;
-      await page.waitForTimeout(1000);
+      await images(page, 62);
       assert.ok((await gl(page)).dessins > n0, 'en vue, la boucle dessine');
       const defiler = (haut: boolean) => page.evaluate(([sel, h]: [string, boolean]) => {
         for (let e: HTMLElement | null = document.querySelector(sel); e; e = e.parentElement) {
@@ -198,9 +206,9 @@ describe('carte-panneau la vue 3D dans le panneau d’un astre', { skip: skipBro
         const r = document.querySelector(sel)!.getBoundingClientRect();
         return r.bottom <= 0 || r.top >= innerHeight;
       }, TOILE, { timeout: 10000 });
-      await page.waitForTimeout(500);
+      await images(page, 31);
       const n1 = (await gl(page)).dessins;
-      await page.waitForTimeout(1000);
+      await images(page, 62);
       assert.equal((await gl(page)).dessins, n1, 'défilé hors de vue, aucun dessin pendant 1 s');
       await defiler(true);
       await page.waitForFunction((n: number) => (window as unknown as { __gl: { dessins: number } }).__gl.dessins > n, n1, { timeout: 10000 });
@@ -220,7 +228,7 @@ describe('carte-panneau la vue 3D dans le panneau d’un astre', { skip: skipBro
     });
     try {
       await page.locator('.cs-panneau .cs-illustration img.cs-net.pret').waitFor({ timeout: 60000 });
-      await page.waitForTimeout(1500);
+      await images(page, 94);
       assert.equal(await page.locator('.cs-panneau canvas:visible').count(), 0, 'aucune toile visible');
       assert.equal(await panneau(page).getByRole('alert').count(), 0, 'aucune alerte');
       assert.equal(await panneau(page).getByRole('status').count(), 0, 'aucun message');
@@ -232,7 +240,7 @@ describe('carte-panneau la vue 3D dans le panneau d’un astre', { skip: skipBro
     const { page, ctx } = await ouvrir(adr(TOUT, 'geante'), { l: 390, h: 780 });
     try {
       await vue3d(page, 'Vue 3D de Géante-3d, Gazeuse');
-      await page.waitForTimeout(1000);
+      await images(page, 62);
       const f = await page.locator('.cs-panneau .cs-illustration').boundingBox();
       assert.ok(f.x >= 0 && f.x + f.width <= 391, `le cadre dans la largeur (${JSON.stringify(f)})`);
       await page.screenshot({ path: `${SHOTS}/390.png` });
@@ -244,17 +252,17 @@ describe('carte-panneau la vue 3D dans le panneau d’un astre', { skip: skipBro
         const y0 = Math.round(b.y + b.height / 2);
         const toucher = (type: string, k: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x0 + (dx * k) / 10, y: y0 + (dy * k) / 10, id: 1 }] });
         await toucher('touchStart', 0);
-        for (let k = 1; k <= 10; k++) { await toucher('touchMove', k); await page.waitForTimeout(16); }
+        for (let k = 1; k <= 10; k++) { await toucher('touchMove', k); await images(page, 1); }
         await toucher('touchEnd', 10);
       };
       const avant = await cellules(page);
       await geste(-120, 0);
-      await page.waitForTimeout(800);
+      await images(page, 50);
       assert.ok(ecart(avant, await cellules(page)) > 0.5, 'un glisser horizontal change l’image');
       const haut = () => page.evaluate((sel: string) => document.querySelector(sel)!.getBoundingClientRect().top, TOILE);
       const y0 = await haut();
       await geste(0, -200);
-      await page.waitForTimeout(800);
+      await images(page, 50);
       assert.ok((await haut()) < y0 - 50, `un glisser vertical fait défiler le panneau (${y0} → ${await haut()})`);
     } finally { await ctx.close(); }
   });
@@ -264,7 +272,7 @@ describe('carte-panneau la vue 3D dans le panneau d’un astre', { skip: skipBro
       const { page, ctx } = await ouvrir(adr(DEVANT, cle));
       try {
         await vue3d(page, nom);
-        await page.waitForTimeout(1500);
+        await images(page, 94);
         await page.screenshot({ path: `${SHOTS}/${cle}.png` });
         return await cellules(page);
       } finally { await ctx.close(); }
