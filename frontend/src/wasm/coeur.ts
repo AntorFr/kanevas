@@ -114,7 +114,7 @@ export async function rayonMaxCrateres(taille?: number): Promise<number> {
 }
 
 /** Opaque RGBA bytes (`largeur * hauteur * 4`) of the photograph of a planet or a moon (the core's `dessiner_scene`): `entree` is
- *  `{type, aspect, mere?}`. Throws if the core refuses. */
+ *  `{type, taille?, aspect, mere?}` (`taille`: the sheet's size, absent = the Moon's scale for craters). Throws if the core refuses. */
 export async function dessinerScene(entree: string, largeur: number, hauteur: number, versionRendu: number, angle?: number, lumiere?: string): Promise<Uint8Array> {
   return (await chargerModule('coeur')).dessiner_scene(entree, largeur, hauteur, versionRendu, angle, lumiere);
 }
@@ -125,7 +125,7 @@ export async function dessinerFormation(entree: string, largeur: number, hauteur
   return (await chargerModule('coeur')).dessiner_formation(entree, largeur, hauteur, versionRendu, lumiere);
 }
 
-/** The maps of a planet or a moon for the 3D view (the core's `dessiner_cartes`, read by `lireCartes`): `entree` is `{type, aspect}`,
+/** The maps of a planet or a moon for the 3D view (the core's `dessiner_cartes`, read by `lireCartes`): `entree` is `{type, taille?, aspect}`,
  *  `cote` the side of its cube maps. Throws if the core refuses. */
 export async function dessinerCartes(entree: string, cote: number, versionRendu: number, angle?: number, lumiere?: string): Promise<Uint8Array> {
   return (await chargerModule('coeur')).dessiner_cartes(entree, cote, versionRendu, angle, lumiere);

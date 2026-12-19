@@ -173,7 +173,7 @@ pub fn dessiner_avec(
 /// sky and the body at the reference's size and place. A planet or a moon (`scene::photo`) has, for a moon, `mere` (`{"type",
 /// "aspect"?}` of the planet it turns round) large in the corner behind it; both are lit by the reference's light of its
 /// photographs, from the top left and toward the viewer, which `angle` turns about the view. A star (`etoile::photo`) is its
-/// own light; a comet (`ciel::comete_photo`) has its star's glow beyond the top. `entree` is `{"type", "aspect"?, "mere"?}`;
+/// own light; a comet (`ciel::comete_photo`) has its star's glow beyond the top. `entree` is `{"type", "taille"?, "aspect"?, "mere"?}` (`taille` the body's size on the map, absent = the Moon's scale for craters);
 /// `lumiere` colours the light as it colours `dessiner_avec`. Refuses a formation, a mother to anything but a planet or a moon,
 /// a mother that is not a planet, and a side out of [16, 2048]; the height may not exceed the width.
 pub fn dessiner_scene_avec(
@@ -251,7 +251,7 @@ pub fn dessiner_scene(
 /// The maps of a planet or a moon for the 3D view (`corps::cartes_sous`): the little-endian length of a JSON object on
 /// four bytes, that object (`cote`, the body's turn `r`, its `lumiere`, the settings of its light and air, its `anneau`),
 /// then four cube maps of side `cote` (16 to 1024), six faces of `cote²` RGBA texels each in WebGL's order, then the ring's
-/// samples (`corps::ECHANTILLONS_ANNEAU` RGBA: colour, fullness; zero without a ring). `entree` is `{"type", "aspect"?}`;
+/// samples (`corps::ECHANTILLONS_ANNEAU` RGBA: colour, fullness; zero without a ring). `entree` is `{"type", "taille"?, "aspect"?}` (`taille` as in `dessiner_scene`);
 /// the light is that of its photograph (`angle`, `lumiere` as `dessiner_scene`), its direction in the frame of the
 /// photograph's view, where the projector starts. Refuses another family than a planet.
 pub fn dessiner_cartes_avec(
