@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecteEdition, playwright, skipBrowser, startServer, withStartupLock, type Any, type Server } from './harnais.test.ts';
+import { attendre, connecteEdition, playwright, skipBrowser, startServer, withStartupLock, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-vue3d-panneau-besoin';
 const SYS = { q: 70, r: 61 };
@@ -77,13 +77,22 @@ describe('E-23 le panneau d’un corps montre la vue 3D (kanevas-vue3d-panneau)'
       const c = [...document.querySelectorAll('canvas')].find((e) => (e.getAttribute('aria-label') ?? '').startsWith(n));
       return !!c && getComputedStyle(c).opacity === '1';
     }, nom, { timeout: 60000 });
-    let avant = (await cellules(page, nom)).join();
-    for (let i = 0; i < 20; i++) {
-      await page.waitForTimeout(500);
-      const maintenant = (await cellules(page, nom)).join();
-      if (maintenant === avant) return toile;
-      avant = maintenant;
-    }
+    // The same picture at three polls running: the sharp maps are in and the gesture is drawn.
+    await page.evaluate(() => { (window as Any).__vp = { s: -1, n: 0 }; });
+    await page.waitForFunction((n: string) => {
+      const c = [...document.querySelectorAll('canvas')].find((e) => (e.getAttribute('aria-label') ?? '').startsWith(n)) as HTMLCanvasElement | undefined;
+      if (!c) return false;
+      const o = document.createElement('canvas');
+      o.width = 160; o.height = 120;
+      const x = o.getContext('2d')!;
+      x.drawImage(c, 0, 0, 160, 120);
+      const d = x.getImageData(0, 0, 160, 120).data;
+      let h = 0;
+      for (let i = 0; i < d.length; i += 4) h = (h * 31 + d[i]! + d[i + 1]! * 7 + d[i + 2]! * 13) >>> 0;
+      const w = window as Any;
+      w.__vp = { s: h, n: w.__vp.s === h ? w.__vp.n + 1 : 0 };
+      return w.__vp.n >= 2;
+    }, nom, { polling: 500, timeout: 60000 });
     return toile;
   };
 
@@ -139,7 +148,7 @@ describe('E-23 le panneau d’un corps montre la vue 3D (kanevas-vue3d-panneau)'
       for (const [cle, nom] of [['soleil', 'Illustration de Soleil-p'], ['comete', 'Illustration de Comète-p'], ['bizarre', 'Illustration de Anomalie-p']] as const) {
         await page.goto(adr(cle));
         await panneau(page).getByRole('img', { name: new RegExp(`^${nom}`) }).waitFor();
-        await page.waitForTimeout(1500);
+        await attendre(page);
         assert.equal(await panneau(page).getByRole('img', { name: /^Vue 3D de/ }).count(), 0, cle);
       }
     } finally { await ctx.close(); }
@@ -149,7 +158,7 @@ describe('E-23 le panneau d’un corps montre la vue 3D (kanevas-vue3d-panneau)'
     const { page, ctx } = await ouvrir('geante', { avant: (p) => p.addInitScript(SANS_WEBGL2) });
     try {
       await panneau(page).getByRole('img', { name: 'Illustration de Géante-p, Gazeuse' }).waitFor();
-      await page.waitForTimeout(3000);
+      await attendre(page);
       assert.equal(await panneau(page).getByRole('img', { name: /^Vue 3D de/ }).count(), 0);
       assert.equal(await panneau(page).getByText('Illustration indisponible.').count(), 0);
       assert.equal(await page.getByRole('alert').count(), 0);
@@ -194,7 +203,7 @@ describe('E-23 le panneau d’un corps montre la vue 3D (kanevas-vue3d-panneau)'
     try {
       const toile = await vue3d(page, 'Vue 3D de Géante-p, Gazeuse');
       await toile.click();
-      await page.waitForTimeout(500);
+      await attendre(page);
       assert.equal(await page.getByRole('dialog').count(), 0, 'le clic sur la toile n’ouvre aucune fenêtre');
       await panneau(page).getByRole('button', { name: 'Voir en 3D' }).click();
       await page.getByRole('dialog').waitFor();
@@ -210,7 +219,7 @@ describe('E-23 le panneau d’un corps montre la vue 3D (kanevas-vue3d-panneau)'
       const nom = 'Vue 3D de Géante-p, Gazeuse';
       const toile = await vue3d(page, nom);
       const a = await cellules(page, nom);
-      await page.waitForTimeout(2500);
+      await page.evaluate('new Promise((fin) => { let n = 0; const f = () => { if (++n >= 120) fin(); else requestAnimationFrame(f); }; f(); })');
       const b = await cellules(page, nom);
       assert.equal(b.join(), a.join(), 'rien ne bouge seul');
       const r = await toile.boundingBox();
