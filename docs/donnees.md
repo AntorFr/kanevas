@@ -176,7 +176,7 @@ not stored anywhere (AD-28); only the file is. Image engine credentials live in
 5. The **agent** has exactly the permissions of the person speaking to it (AD-2, AD-26).
 6. A sheet's **illustration** is seen by anyone who sees the sheet and is set by the GM only; it
    is never secret (AD-93). *Since `kanevas-import`: the illustration is a media library
-   image; it is seen if the sheet **and** the image are readable (AD-111, decision by Monsieur on 2026-10-11).*
+   image; it is seen if the sheet **and** the image are readable (AD-111, decision by Monsieur on 2026-10-11).* *Since `kanevas-fiche-image-astre`: or the live image of a linked body, seen if the sheet **and** the body's system are readable, the body still linked; otherwise no illustration at all (AD-image-astre-2, 3).*
 10. *(kanevas-import)* A **media library file** (image or document) carries its own permissions;
    in a sheet, it is shown only if its container **and** the file itself are readable; otherwise, in a
    readable container, « Image réservée au MJ. » or « Fichier réservé au MJ. » (AD-111).
@@ -1044,7 +1044,7 @@ reference vocabulary into core keys follows the table below and is **the contrac
 | Large regions | tiles of 3 200 px, 3 elliptic veils each (radius 900 to 2 000, aspect 0,5 to 1, opacity 0,10 to 0,18, ×1,3 for the warm hues), faded by `clamp((0,4 − k) / 0,25)` |
 | Detail veils | tiles of 700 px, 3 veils each (radius 160 to 490, aspect 0,45 to 1); 2 under `k < 0,3`, 1 under `k < 0,15`; hue and strength taken from the large regions around them; opacity `(0,04 to 0,12) × (0,25 + 0,9 × strength) × 1,2 × (0,35 + 0,65 × clamp((k − 0,1) / 0,4))` |
 | Dust | 80 square grains per 700 px tile, `max(1,6, 1,1 / k)` world px, 30 % orange `rgba(255,170,110,.38)`, the rest `rgba(235,235,255,.30)` |
-| Hexagons | the hexagons of the zones shown and of the systems, and `HALO` = 3 rings around them; each filled with the tint of every zone holding it, outlined `rgba(120,130,180,.22)` (ring d: alpha `0,16 − 0,03 d`) |
+| Hexagons | the hexagons of the zones shown and of the systems, and `HALO` = 2 rings around them (a constant: no setting, nothing read from the browser, `kanevas-carte-halo-fixe`); each filled with the tint of every zone holding it, outlined `rgba(120,130,180,.22)` (ring d: alpha `0,16 − 0,03 d`) |
 | Zone outline | the edges whose neighbour is outside the zone, `2,4 / max(k, 0,45)` px, in the zone's colour |
 | Routes | listed or public `#d9b04a`, private `#b08cf0` dashed, pirate `#ff5a4f` thicker, any other `#999`; alpha 0,8, or 1 / 0,25 for the routes touching / not touching the selection |
 | Drawn stars | a glow of radius `3 × max(3,6 t, 1,1 t / k) × min(1, 0,5 + 2 k)` |
@@ -1218,3 +1218,22 @@ One migration, the next number at the merge of its slice (AD-51), and **only** t
 **No table, no column, no migration.** The activity of E-40 reads `historique` (AD-147) on the system's hidden space (`univers_id` of the space, AD-151) for `origine IN ('import', 'mcp')` (a write by token; `objet` `fiche`, `section` or `entete`, never `relation`), 90 days at most (the purge of AD-147), the title of a section read from `sections` by `objet_cle` while it exists, the author being the account of the line (`historique.compte_id`, named as E-24 names it) and the token's name `jetons_api.nom` through `historique.jeton_id` (the line already carries it; `jetons_systemes` only scopes a token to systems and is not read; a revoked token's row stays, so its name stays). The existing `jeton` read of `historique.ts` (`SELECT_LIGNE`) does that join. No batch: `lots_import` belongs to a universe (`univers_id NOT NULL`), and an import into a system keeps leaving `lotId` null; the rule is stated, not changed. Rights: the read of the activity is for the GM of the system (`estMJDuSysteme`); everyone else gets `introuvable`.
 
 « Vos univers » (E-41) reads nothing new: `mesUnivers` of `GET /api/systemes/:sid` already lists the account's own roles in the attached universes (AD-84: a universe without a role of the account is never in it). « Paramètres » shows by `peutEcrire` (GM of the system) or a GM role in `mesUnivers` outside `?mode=joueur`; the responsible (`systemes_jeu.responsable_id`) is read and transferred where E-20 says, from this page.
+
+## `kanevas-fiche-image-astre` (2026-12-18): the live illustration of a sheet
+
+**Conceptual.** A sheet's illustration is **one of two kinds, or none**: a media library image (as since `kanevas-import`), or the **live image of a body** of the map, which the sheet names and the tool draws at each display (AD-image-astre-1). Invariants: (1) a sheet has at most one illustration, of one kind; (2) a live illustration names a tool and a reference, both or neither; (3) a live illustration is shown only while the body it names is still linked to the sheet (`swn_astres.fiche_id`) and its system readable by the reader — computed at each read, never stored (AD-image-astre-2, 3).
+
+**Physical.** Migration `0068-illustration-vivante.sql` (AD-51), `ALTER TABLE fiches ADD COLUMN` twice (no table rebuild, foreign keys untouched):
+
+| Column | Type, nullable | Constraint |
+|---|---|---|
+| `illustration_outil` | text: the tool's `cle` (`swn/galaxie`); null: no live illustration | `CHECK (illustration_outil IS NULL OR length(illustration_outil) BETWEEN 1 AND 60)` |
+| `illustration_ref` | text: opaque to `fiches.ts`, read by the tool (for `swn/galaxie`, the decimal `swn_astres.id`); null with the former | `CHECK ((illustration_ref IS NULL) = (illustration_outil IS NULL) AND (illustration_outil IS NULL OR illustration_fichier_id IS NULL) AND (illustration_ref IS NULL OR length(illustration_ref) BETWEEN 1 AND 200))` — invariants (1) and (2); SQLite checks existing rows at `ADD COLUMN` (all null) |
+
+No foreign key on `illustration_ref` (it names a row of a module's table, which `fiches` does not know; a removed body leaves a reference the tool no longer resolves, AD-image-astre-3) and no index (read with the sheet row already read; the tool resolves a page of refs by `swn_astres.id IN (…)`, its primary key). The same migration drops and recreates `historique_fiches_au` (migration 0039) with `illustration_outil` and `illustration_ref` added to its `UPDATE OF` list, its `WHEN` comparison and its `valeur_avant` object — the rest of the trigger copied unchanged. The three unused AD-93 columns stay as they are.
+
+**Rights.** Unchanged from rule 6 as amended: set by the GM outside Player mode only (`poserIllustrationVivante`, `services/fichiers.ts`, the only writer of the illustration columns, with `choisirIllustration` and `retirerIllustration`); a live illustration is seen by whoever reads the sheet **and** the body's system (rule 6), else it does not exist for the account.
+
+**Rule 6, amended.** *Since `kanevas-fiche-image-astre`: a live illustration (the image of a linked body) is seen if the sheet is readable **and** the body's system is readable by the reader, the tool accessible to her role and the body still linked to the sheet; otherwise the sheet shows no illustration, as if it had none (AD-image-astre-2, 3) — never « Image réservée au MJ. ».*
+
+**Migration test.** On a base at the previous schema with one sheet illustrated by a file and one without: after the migration both new columns are null on every row, `illustration_fichier_id` unchanged; an `UPDATE` setting `illustration_outil` without `illustration_ref`, or both with `illustration_fichier_id`, is refused by the `CHECK`; setting a live illustration writes one `historique` line `entete` / `modifiee`.

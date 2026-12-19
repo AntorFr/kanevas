@@ -500,6 +500,13 @@ instead of an image.
 - C: actions appear on hover and focus (always when hover is unavailable), exist neither for a
   Player nor in Player mode; clicking the image opens the original in a new tab;
   removal is confirmed inline (« Annuler » takes focus).
+- Since `kanevas-fiche-image-astre` (verdict of the gardien: existing, no new file): the frame (`.cadre-ill`,
+  `frontend/src/ecrans/fiche/entete.tsx`) may show a body's **live image** — same frame and crop, the side asked
+  twice the displayed height, alternative text « Illustration de « <titre> » — <astre>, sur la carte spatiale ».
+  States without an image share `.ko-ill` (`--surface-2`, `image-off`, neutral text, never the GM amber):
+  « Image indisponible. » (a file or a render that fails) and, GM outside Player mode only, « L'astre de cette
+  illustration n'est plus lié à la fiche. »; the GM chip stays in both. The inline confirmation of a live image
+  reads « … ? L'astre reste sur la carte. » instead of « L'image sera perdue. » (the question alone when the body is gone).
 
 **Reversible notice** (`BandeauAnnulable`, E-26 banner « Texte modifié par l'assistant »). A notice attached to a content, with one reversible gesture; not an application state, so not the `Bandeau`.
 - V: block in normal flow under the page title (neither sticky nor full width); `--accent-fond` background, `--texte` text 13 px (`--t-13`), 1 px `--accent` border, radius `--rayon-champ`, padding `--e-2` `--e-3`; text on the left, small neutral `Bouton` « Annuler » beside it. No new token.
