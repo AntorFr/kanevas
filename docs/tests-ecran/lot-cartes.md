@@ -3,7 +3,7 @@
 Inventory of the screen files of `src/e2e/` whose name starts with `galaxie-`, `cartes-`, `carte-`, `graphe-`, `relier-`, `relation-`, `relations-`, `bloc-`, `liees-`, `liens-`. Form and classes: [README](README.md).
 The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shared world they build is `src/routes/monde-lot-cartes.ts`, not a test file); the others were already there.
 
-**State of the lot.** 465 tests listed: 201 `affichage`, 86 `effet`, 178 `les deux`.
+**State of the lot.** 473 tests listed: 209 `affichage`, 86 `effet`, 178 `les deux`.
 - Decision `retiré`: the test is no more in `src/e2e/`; its door is green (replayed). These tests opened no browser: they read the API of a real server, and they run now on the app in-process.
 - Decision `allégé`: the effect expectations went to the door, the screen keeps what is displayed.
 - Decision `allégé` is also given, in the files lightened in pass 2 (`cartes-*`, `carte-illustree-ecran`, `galaxie-tenir-*`, `liens-ensemble-besoin`), to the `les deux` lines: the API reads of an effect (statuses, served background, filtered elements, leaks in a response, counts) are out; what stays is the visible result of the gesture and the client's own computation (keyboard/drag step, centre). The nine pure-API tests of `liens-ensemble-besoin` were removed (doors: `liens-lecture-besoin`, `liens-ecriture-besoin`, `liens-ecran-restantes`).
@@ -444,6 +444,14 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/carte-systeme-panneau-3d-ecran.test.ts` | `sans WebGL2 : la photo seule, aucune toile visible, aucune alerte` | affichage | — | gardé |
 | `src/e2e/carte-systeme-panneau-3d-ecran.test.ts` | `390 px : le cadre tient dans la largeur, un glisser horizontal tourne, un glisser vertical fait défiler le panneau` | affichage | — | gardé |
 | `src/e2e/carte-systeme-panneau-3d-ecran.test.ts` | `une lune rocheuse de la planète à anneau : le quart bas droit plein de sa planète, de la lune seule non` | affichage | — | gardé |
+| `src/e2e/carte-systeme-vue3d-panneau-besoin.test.ts` | `E-23 clic sur une planète : la photo d’abord, puis la vue 3D dans le cadre du panneau, sans alerte` | affichage | — | gardé |
+| `src/e2e/carte-systeme-vue3d-panneau-besoin.test.ts` | `E-23 une étoile, une comète, une anomalie gardent leur photo : pas de vue 3D dans le panneau` | affichage | — | gardé |
+| `src/e2e/carte-systeme-vue3d-panneau-besoin.test.ts` | `E-23 sans WebGL2 : la photo seule, aucune toile 3D, aucune alerte` | affichage | — | gardé |
+| `src/e2e/carte-systeme-vue3d-panneau-besoin.test.ts` | `E-23 une lune se montre devant sa planète : le quart bas droit s’emplit bien plus que celui d’une lune restée seule` | affichage | — | gardé |
+| `src/e2e/carte-systeme-vue3d-panneau-besoin.test.ts` | `E-23 cinq corps l’un après l’autre par la carte du système : un seul contexte WebGL2 pour la page` | affichage | — | gardé |
+| `src/e2e/carte-systeme-vue3d-panneau-besoin.test.ts` | `E-23 un clic sur la toile n’ouvre rien ; « Voir en 3D » ouvre le dialogue, qui se ferme` | affichage | — | gardé |
+| `src/e2e/carte-systeme-vue3d-panneau-besoin.test.ts` | `E-23 mouvement réduit : une image fixe qui ne tourne pas seule ; un glisser horizontal la fait tourner` | affichage | — | gardé |
+| `src/e2e/carte-systeme-vue3d-panneau-besoin.test.ts` | `E-23 390 px : le cadre tient dans la largeur, la toile laisse défiler verticalement (pan-y)` | affichage | — | gardé |
 | `src/e2e/wasm-navigateur.test.ts` | `the coeur module in Chromium draws the fixtures' systems and the exact JSON bytes of generation-sortie-systemes.json` | affichage | — | gardé |
 | `src/e2e/systeme-liste-corps-besoin.test.ts` | `joueuse et MJ lisent les mêmes lignes d’un système tiré, marqué « Tiré » ; le MJ en mode joueur aussi` | affichage | — | gardé |
 | `src/e2e/systeme-liste-corps-besoin.test.ts` | `types, lieux et nombres français de chaque corps et zone d’un système défini (comptes, virgule, pas de zéro final), même lecture pour MJ, joueuse et MJ en mode joueur` | affichage | — | gardé |
