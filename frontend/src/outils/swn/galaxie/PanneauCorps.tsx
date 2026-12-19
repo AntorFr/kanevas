@@ -63,7 +63,7 @@ const PLANETES = new Set(['tellurique', 'verrouillee', 'glace', 'rocheux', 'lave
 export function entreeScene(astre: AstreSysteme, interieur: InterieurSysteme | undefined): string | null {
   if (astre.genre !== 'etoile' && astre.genre !== 'comete' && !PLANETES.has(astre.type)) return null;
   const parent = PLANETES.has(astre.type) && astre.genre === 'lune' && astre.parent_cle !== null ? interieur?.astres.find((a) => a.cle === astre.parent_cle) : undefined;
-  const mere = parent && PLANETES.has(parent.type) ? { type: parent.type, aspect: parent.aspect ?? {} } : undefined;
+  const mere = parent && PLANETES.has(parent.type) ? { type: parent.type, taille: parent.taille, aspect: parent.aspect ?? {} } : undefined;
   return JSON.stringify({ type: astre.type, taille: astre.taille, aspect: astre.aspect ?? {}, ...(mere ? { mere } : {}) });
 }
 
@@ -196,12 +196,12 @@ export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, ac
   const [essaiHd, setEssaiHd] = useState(0);
   const hd = useImage(adresse(coteHd), ouverte !== false && pret, essaiHd);
   // A planet or a moon of a planet's kind turns in 3D: a star, a comet and a formation's kind have no maps.
-  const cartes = astre.genre !== 'etoile' && astre.genre !== 'comete' && PLANETES.has(astre.type) ? entreeCartes(astre.type, astre.aspect) : null;
+  const cartes = astre.genre !== 'etoile' && astre.genre !== 'comete' && PLANETES.has(astre.type) ? entreeCartes(astre.type, astre.taille, astre.aspect) : null;
   // A planet's moons of a planet's kind turn round it in its 3D view, nearest first, at their bearing on the map.
   const lunes = useMemo<Lune3D[]>(() => (cartes === null || astre.genre === 'lune' ? [] : (interieur?.astres ?? [])
     .filter((x) => x.genre === 'lune' && x.parent_cle === astre.cle && PLANETES.has(x.type))
     .sort((a, b) => (a.orbite ?? 0) - (b.orbite ?? 0) || a.cle.localeCompare(b.cle))
-    .map((x, i) => ({ entree: entreeCartes(x.type, x.aspect), rang: i + 1, heure: x.heure, taille: x.taille }))), [cartes, astre, interieur]);
+    .map((x, i) => ({ entree: entreeCartes(x.type, x.taille, x.aspect), rang: i + 1, heure: x.heure, taille: x.taille }))), [cartes, astre, interieur]);
   const nom = nomAstre(astre);
   const type = typeAstre(astre);
   const description = typeof (astre as { description?: unknown }).description === 'string' ? (astre as { description: string }).description : '';

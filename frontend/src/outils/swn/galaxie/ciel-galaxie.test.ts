@@ -17,7 +17,15 @@ describe('cellules', () => {
   it('sans halo, les seuls connus, sans doublon', () => {
     assert.deepEqual(cellules(['1,2', '1,2', '0,0'], 0).map((x) => x.k), ['1,2', '0,0']);
   });
-  it('le halo par défaut est de trois anneaux', () => assert.equal(HALO, 3));
+  it('le halo est fixé à deux anneaux (AD-halo-fixe-1)', () => assert.equal(HALO, 2));
+  it('un seul hexagone connu avec HALO : 19 cases, de d 0 à 2, jamais 3', () => {
+    const c = cellules(['0,0'], HALO);
+    assert.equal(c.length, 19);
+    assert.deepEqual([...new Set(c.map((x) => x.d))].sort(), [0, 1, 2]);
+    assert.equal(c.filter((x) => x.d === 2).length, 12);
+    assert.ok(!c.some((x) => x.k === '3,0'));
+    assert.deepEqual(c.find((x) => x.k === '2,0'), { q: 2, r: 0, d: 2, k: '2,0' });
+  });
 });
 
 describe('couleursEtoile', () => {

@@ -115,15 +115,13 @@ export function routesGalaxie(app: FastifyInstance, garde: (cle: string) => preH
     }
   });
 
-  // « Illustrer la fiche » (AD-liens-4): the GM only; the dialog's `cote` rides in the body. Anchors nothing, writes no `swn_*`.
+  // « Illustrer la fiche » (AD-image-astre-4): the GM only; records, renders nothing (a `cote` sent is ignored). Writes no `swn_*`.
   app.post(`${BASE}/interieur/:q/:r/astres/:cle/illustrer-fiche`, opts, async (request, reply) => {
     const i = ids(request);
     const p = request.params as { q: string; r: string };
     const ent = (v: string) => (/^-?\d{1,12}$/.test(v) ? Number(v) : NaN);
-    const cote = corps(request as { body?: unknown }).cote;
     try {
-      return reply.code(200).send(await illustrerFiche(app.db, acteur(request as never), i.univers, i.galaxie, ent(p.q), ent(p.r), i.cle!,
-        typeof cote === 'number' ? cote : NaN));
+      return reply.code(200).send(illustrerFiche(app.db, acteur(request as never), i.univers, i.galaxie, ent(p.q), ent(p.r), i.cle!));
     } catch (e) {
       if (e instanceof ErreurService && e.code === 'introuvable') return reply.callNotFound();
       throw e;

@@ -2,7 +2,6 @@
 // a worker thread (never on the request thread), two renders at a time, kept in a derived cache on the volume (AD-142).
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { Readable } from 'node:stream';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
@@ -11,7 +10,7 @@ import { cacheAstresDir } from '../../config/env.js';
 import type { Db } from '../../db/db.js';
 import { chargerModule } from '../../wasm/charger.js';
 import { ErreurService, introuvable } from '../erreurs.js';
-import { ajouterFichier } from '../fichiers.js';
+import { poserIllustrationVivante } from '../fichiers.js';
 import { ecrireDerive } from '../stockage.js';
 import type { Acteur } from '../types.js';
 import { exigerEcritureGalaxie } from './galaxies.js';
@@ -159,7 +158,7 @@ export async function illustrationAstre(
   // A star's type is one of the core's stars and a comet's its comet (`types_astre`): both are photographed too.
   const photo = astre.genre === 'etoile' || astre.genre === 'comete' || PLANETES.has(astre.type);
   const parent = astre.genre === 'lune' && astre.parent_cle !== null ? interieur.astres.find((a) => a.cle === astre.parent_cle) : undefined;
-  const mere = PLANETES.has(astre.type) && parent && PLANETES.has(parent.type) ? { type: parent.type, aspect: parent.aspect } : undefined;
+  const mere = PLANETES.has(astre.type) && parent && PLANETES.has(parent.type) ? { type: parent.type, taille: parent.taille, aspect: parent.aspect } : undefined;
   const aspect = { type: astre.type, taille: astre.taille, aspect: astre.aspect, ...(mere ? { mere } : {}) };
   const scene = photo ? tailleScene(cote) : undefined;
   const hash = createHash('sha256')
@@ -197,31 +196,23 @@ async function octetsDe(
   return travail;
 }
 
-export interface FicheIllustree { fichierId: number; ficheId: number; titre: string }
+export interface FicheIllustree { ficheId: number; titre: string }
 
 /**
- * « Illustrer la fiche » (AD-liens-4): the picture of the body `cle`, at the `cote` of the dialog, added to the illustration of
- * its linked sheet through the media library (AD-117). Same guards as the read (hidden system: `introuvable`), then the write
- * guard (a player: `refuse`); a body linked to no sheet is `non_liee`. The bytes are those of the picture route at that `cote`
- * (same render, same cache). A failed render is `rendu_indisponible` and adds no file. Writes no row of `swn_*`.
+ * « Illustrer la fiche » (AD-image-astre-4): makes the body `cle` the live illustration of its linked sheet. Same guards as the
+ * read (hidden system: `introuvable`), then the write guard (a player: `refuse`); a body linked to no sheet is `non_liee`.
+ * It renders nothing and writes nothing in the library nor on the volume: the sheet shows the route's image (AD-142's cache).
  */
-export async function illustrerFiche(
-  db: Db, acteur: Acteur, universId: number, galaxieId: number, q: number, r: number, cle: string, cote: number,
-  deps: DepsIllustration & { racineFichiers?: string } = {},
-): Promise<FicheIllustree> {
+export function illustrerFiche(
+  db: Db, acteur: Acteur, universId: number, galaxieId: number, q: number, r: number, cle: string,
+): FicheIllustree {
   const astre = lireInterieur(db, acteur, universId, galaxieId, q, r).astres.find((a) => a.cle === cle);
   if (!astre) throw introuvable();
   exigerEcritureGalaxie(db, acteur, universId, galaxieId);
   if (!astre.fiche) throw new ErreurService('invalide', "Ce corps n'est lié à aucune fiche.", 'non_liee');
-  let vue: IllustrationVue;
-  try {
-    vue = await illustrationAstre(db, acteur, universId, galaxieId, q, r, cle, cote, {}, deps);
-  } catch (e) {
-    if (e instanceof ErreurService && e.code === 'indisponible') throw new ErreurService('indisponible', e.message, 'rendu_indisponible');
-    throw e;
-  }
-  if (!vue.octets) throw new ErreurService('indisponible', 'Illustration indisponible.', 'rendu_indisponible');
-  const nom = `${(astre.nom ?? '').trim() || astre.cle}.webp`;
-  const fichier = await ajouterFichier(db, acteur, universId, Readable.from([vue.octets]), nom, { ou: 'illustration', ficheId: astre.fiche.id }, ...(deps.racineFichiers ? [deps.racineFichiers] : []));
-  return { fichierId: fichier.id, ficheId: astre.fiche.id, titre: astre.fiche.titre };
+  const ligne = db.prepare('SELECT a.id FROM swn_astres a JOIN swn_systemes s ON s.id = a.systeme_id JOIN swn_galaxies g ON g.id = s.galaxie_id WHERE g.id = ? AND s.q = ? AND s.r = ? AND a.cle = ?')
+    .get(galaxieId, q, r, cle) as { id: number } | undefined;
+  if (!ligne) throw introuvable();
+  poserIllustrationVivante(db, acteur, astre.fiche.id, 'swn/galaxie', String(ligne.id));
+  return { ficheId: astre.fiche.id, titre: astre.fiche.titre };
 }
