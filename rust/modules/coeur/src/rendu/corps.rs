@@ -14,6 +14,11 @@ use super::catalogue::Kind;
 use super::utile::*;
 use super::Ctx;
 use serde_json::Value;
+use wasm_bindgen::prelude::*;
+
+#[cfg(test)]
+#[path = "crateres_essais.rs"]
+mod crateres_essais;
 
 pub(super) type M3 = [[f32; 3]; 3];
 
@@ -136,24 +141,120 @@ fn crateres(graine: u32, nombre: usize, rmin: f32, rmax: f32) -> Vec<Cratere> {
 
 /// The height the craters give a point: a bowl and a rim each, summed (negative in the bowls).
 fn creux(liste: &[Cratere], b: V3) -> f32 {
-    creux_et_fond(liste, b).0
-}
-
-/// The craters' height at a point, and how deep in a bowl it lies (0 outside, up to the bowl's wear at its centre).
-fn creux_et_fond(liste: &[Cratere], b: V3) -> (f32, f32) {
-    let (mut h, mut fond) = (0.0f32, 0.0f32);
+    let mut h = 0.0f32;
     for k in liste {
         let d = scal(b, k.c);
         if d <= k.portee {
             continue;
         }
-        let a = borne(d, -1.0, 1.0).acos() / k.r;
-        let creuse = if a < 1.0 { (1.0 - a * a).max(0.0).powf(0.8) } else { 0.0 };
-        let bord = (-((a - 1.0) / 0.3).powi(2)).exp() * 0.22;
-        h += (bord - creuse * 0.7) * k.r * k.usure;
-        fond = fond.max(creuse * k.usure);
+        h += profil(borne(d, -1.0, 1.0).acos() / k.r, k.r, k.usure);
     }
-    (h, fond)
+    h
+}
+
+/// A crater's height at `a` radii from its centre: the bowl, and the rim just past 1.
+fn profil(a: f32, r: f32, usure: f32) -> f32 {
+    let creuse = if a < 1.0 { (1.0 - a * a).max(0.0).powf(0.8) } else { 0.0 };
+    let bord = (-((a - 1.0) / 0.3).powi(2)).exp() * 0.22;
+    (bord - creuse * 0.7) * r * usure
+}
+
+/// The size from which the largest crater stops growing: a body like the Moon (`DEFAUT_TAILLE.lune` is 0.05).
+const TAILLE_LUNE: f64 = 0.04;
+/// The largest crater's radius at and above `TAILLE_LUNE` (radians: its share of the diameter).
+const RAYON_LUNE: f32 = 0.07;
+/// The cap of the largest crater on the smallest moons.
+const RAYON_PLAFOND: f32 = 0.30;
+
+/// The largest crater of a body from its `taille` on the map (AD-crateres-1): 0.07 from `TAILLE_LUNE` up, and when the
+/// size is absent or not a positive number; `min(0.30, 0.07 · (0.04 / s)^0.9)` below. The law's only place.
+#[wasm_bindgen]
+pub fn rayon_max_crateres(taille: Option<f64>) -> f32 {
+    match taille {
+        Some(s) if s.is_finite() && s > 0.0 && s < TAILLE_LUNE => ((RAYON_LUNE as f64) * (TAILLE_LUNE / s).powf(0.9)).min(RAYON_PLAFOND as f64) as f32,
+        _ => RAYON_LUNE,
+    }
+}
+
+// The layer of small craters (AD-crateres-2): constants to be set on the sheet of `docs/maquettes/crateres.md`.
+/// Octaves at most (AD-crateres-2 allows four; the sheet holds three within the time): a photograph pays them, a thumbnail one or none.
+const OCTAVES_MAX: u32 = 3;
+/// A crater whose cell is under this many pixels is lost between them: the octave is not drawn. 1.5 is AD-crateres-2's bound, and the one the sheet
+/// holds within the 1.25 of time (1.0 costs 1.3).
+const PIXELS_MIN: f32 = 1.5;
+/// The chance a cell holds a crater, at density 1.
+const CHANCE_CELLULE: f32 = 0.55;
+/// A cell's crater radius, in cells.
+const RAYON_CELLULE: (f32, f32) = (0.25, 0.45);
+/// How far a crater of the layer reaches, in radii: past it the rim is under 2 % of the bowl's depth (1.8 on the list's craters). Set on the sheet: the layer's cost.
+const PORTEE_RAYONS: f32 = 1.5;
+/// The same, in cells, for the largest crater.
+const PORTEE_CELLULE: f32 = PORTEE_RAYONS * RAYON_CELLULE.1;
+
+/// How many octaves of the layer a drawing shows: from cells of `2 · rmin`, each half as wide, while a cell spans at least
+/// `PIXELS_MIN` pixels of `pixel` (the angle one spans), at most `OCTAVES_MAX`.
+fn octaves_detail(rmin: f32, pixel: f32) -> u32 {
+    (0..OCTAVES_MAX).take_while(|o| 2.0 * rmin / (1u32 << o) as f32 >= PIXELS_MIN * pixel).count() as u32
+}
+
+/// The craters of the cellular layer at a point of the sphere (AD-crateres-2): the same bowl and rim as the list's, from a
+/// grid of cells (the first `2 · rmin` across) holding one crater at most, drawn from a hash of the seed, the octave and
+/// the cell. `densite` is the chance's share, 0 for none.
+fn detail_crateres(graine: u32, rmin: f32, octaves: u32, densite: f32, b: V3) -> f32 {
+    if octaves == 0 || densite <= 0.0 {
+        return 0.0;
+    }
+    let mut h = 0.0f32;
+    // `alea(c) < CHANCE_CELLULE * densite`, as a comparison of the 24 bits the hash gives.
+    let seuil = (CHANCE_CELLULE * densite * 16_777_216.0).ceil() as u32;
+    for o in 0..octaves {
+        let cote = 2.0 * rmin / (1u32 << o) as f32;
+        let q = [b[0] / cote, b[1] / cote, b[2] / cote];
+        let base = [q[0].floor(), q[1].floor(), q[2].floor()];
+        let go = hache(graine ^ 0xd3a7_c9b1u32.wrapping_mul(o + 1));
+        // A neighbour's crater reaches `PORTEE_CELLULE` at most and its centre is 0.15 inside its own cell: from the other
+        // side of this one it is out of reach, and its cell is not read (the sum is the same, only cheaper).
+        let portee = |f: f32| (if f > PORTEE_CELLULE - 0.14 { 0 } else { -1 }, if f < 1.14 - PORTEE_CELLULE { 0 } else { 1 });
+        let (fx, fy, fz) = (q[0] - base[0], q[1] - base[1], q[2] - base[2]);
+        let (x0, x1) = portee(fx);
+        let (y0, y1) = portee(fy);
+        let (z0, z1) = portee(fz);
+        for dx in x0..=x1 {
+            let ix = base[0] as i32 + dx;
+            let cx0 = hache(go ^ (ix as u32).wrapping_mul(0x9e37_79b1));
+            for dy in y0..=y1 {
+                let iy = base[1] as i32 + dy;
+                let cy0 = hache(cx0 ^ (iy as u32).wrapping_mul(0x85eb_ca6b));
+                for dz in z0..=z1 {
+                    let iz = base[2] as i32 + dz;
+                    let c = hache(cy0 ^ (iz as u32).wrapping_mul(0xc2b2_ae35));
+                    if (c >> 8) >= seuil {
+                        continue;
+                    }
+                    // The centre is drawn from one hash, ten bits an axis, inside the cell's middle 0.7.
+                    let p = hache(c ^ 1);
+                    let pos = |k: u32, i: i32| i as f32 + 0.15 + 0.7 * (((p >> (10 * k)) & 1023) as f32 / 1024.0);
+                    // Farther than the longest reach on an axis, the rest is not computed.
+                    let ex = q[0] - pos(0, ix);
+                    if ex.abs() >= PORTEE_CELLULE {
+                        continue;
+                    }
+                    let ey = q[1] - pos(1, iy);
+                    if ex * ex + ey * ey >= PORTEE_CELLULE * PORTEE_CELLULE {
+                        continue;
+                    }
+                    let ez = q[2] - pos(2, iz);
+                    let d = (ex * ex + ey * ey + ez * ez).sqrt();
+                    let r = RAYON_CELLULE.0 + (RAYON_CELLULE.1 - RAYON_CELLULE.0) * alea(hache(c ^ 4));
+                    if d >= PORTEE_RAYONS * r {
+                        continue;
+                    }
+                    h += profil(d / r, r * cote, 0.35 + 0.65 * alea(hache(c ^ 5)));
+                }
+            }
+        }
+    }
+    h
 }
 
 /// A draw of the reference's `Reglages`: one per setting the body does not fix, from its seed and the setting's name.
@@ -331,6 +432,11 @@ struct Peintre {
     roche: Vec<(f32, V3)>,
     liste: Vec<Cratere>,
     profondeur: f32,
+    /// The cellular layer of small craters: its seed, the radius under which the list stops, its octaves and its density.
+    graine: u32,
+    rmin: f32,
+    octaves: u32,
+    densite: f32,
     lave: Vec<(f32, V3)>,
     // gazeuse
     bandes: Vec<(f32, V3)>,
@@ -341,6 +447,11 @@ struct Peintre {
 }
 
 impl Peintre {
+    /// The cellular layer's height at a point (0 when it draws nothing here).
+    fn detail(&self, b: V3) -> f32 {
+        detail_crateres(self.graine, self.rmin, self.octaves, self.densite, b)
+    }
+
     fn o(&self, n: u32) -> u32 {
         n.min(self.oct)
     }
@@ -538,10 +649,9 @@ impl Peintre {
                 };
                 let mut relief = h * 0.02 - fissure * 0.006;
                 if self.cratere_glace > 0.0 {
-                    // The bowls of an ice world hold darker, older ice: the reference's relief, and their floors.
-                    let (cr, fond) = creux_et_fond(&self.liste, b);
+                    // Craters are relief only (AD-crateres-3): the light models the bowls, the ice keeps its colour.
+                    let cr = creux(&self.liste, b) + self.detail(b);
                     relief += cr * 0.5 * self.cratere_glace;
-                    col = mul(col, (1.0 + cr * 0.6).max(0.0) * (1.0 - 0.8 * fond * self.cratere_glace));
                 }
                 if self.geysers > 0.0 {
                     let v = lisse(0.8, 0.95, g.fbm([b[0] * 6.0 + 4.0, b[1] * 6.0, b[2] * 6.0], self.o(4), false) * 0.5 + 0.5) * self.geysers;
@@ -554,8 +664,8 @@ impl Peintre {
             }
             Kind::Rocheux => {
                 let base = g.fbm(mul(b, 1.8), self.o(6), false) * 0.5 + 0.5;
-                let cr = creux(&self.liste, b) * self.profondeur;
-                let t = base * 0.8 + 0.1 + cr * 0.8 + 0.1 * g.fbm(mul(b, 10.0), self.o(4), false);
+                let cr = (creux(&self.liste, b) + self.detail(b)) * self.profondeur;
+                let t = base * 0.8 + 0.1 + 0.1 * g.fbm(mul(b, 10.0), self.o(4), false);
                 let mut col = degrade(&self.roche, t);
                 let relief = base * 0.015 + cr * 0.6 + 0.004 * g.fbm(mul(b, 16.0), self.o(4), false);
                 if self.canyons > 0.0 {
@@ -852,11 +962,18 @@ fn preparer(c: &Ctx, kind: Kind, l0: V3, rayon: Option<f32>) -> (Prepare, f32) {
 
     let crateres_nombre = c.asp.get("crateres_nombre").and_then(Value::as_f64).map(|v| v.max(0.0) as usize);
     let cratere = borne(c.f("cratere", 0.0), 0.0, 1.0);
+    // The largest crater follows the body's size on the map, the smallest of the list a sixth of it (AD-crateres-1).
+    let rmax = rayon_max_crateres(c.taille);
+    let rmin = rmax / 6.0;
     let liste = match kind {
-        Kind::Rocheux => crateres(c.graine, crateres_nombre.unwrap_or((cratere * 220.0).round() as usize), 0.02, 0.22),
-        Kind::Glace if c.f("cratere_glace", 0.0) > 0.0 => crateres(c.graine, crateres_nombre.unwrap_or(60), 0.02, 0.22),
+        Kind::Rocheux => crateres(c.graine, crateres_nombre.unwrap_or((cratere * 220.0).round() as usize), rmin, rmax),
+        Kind::Glace if c.f("cratere_glace", 0.0) > 0.0 => crateres(c.graine, crateres_nombre.unwrap_or(60), rmin, rmax),
         _ => Vec::new(),
     };
+    let pixel = 1.0 / rpx.max(1.0);
+    // The layer of small craters: as dense as the list is (a list of 220 or more fills it), none where the list has none.
+    let densite = (liste.len() as f32 / 220.0).min(1.0) * if kind == Kind::Glace { borne(c.f("cratere_glace", 0.0), 0.0, 1.0) } else { 1.0 };
+    let octaves = if densite > 0.0 { octaves_detail(rmin, pixel) } else { 0 };
     // With a count given, `cratere` says how deep they are; without, it already said how many.
     let profondeur = if crateres_nombre.is_some() { 0.4 + 0.75 * cratere } else { 1.0 };
 
@@ -929,7 +1046,7 @@ fn preparer(c: &Ctx, kind: Kind, l0: V3, rayon: Option<f32>) -> (Prepare, f32) {
         activite: borne(c.f("activite", 1.0), 0.0, 1.0),
         orages,
         flashs,
-        pixel: 1.0 / rpx.max(1.0),
+        pixel,
         geysers: borne(c.f("geysers", 0.0), 0.0, 1.0),
         bouches: if matches!(kind, Kind::Glace | Kind::Rocheux) { bouches(c, &r, l0, borne(c.f("geysers", 0.0), 0.0, 1.0)) } else { Vec::new() },
         fissures: borne(c.f("fissures", 0.0), 0.0, 1.0),
@@ -941,6 +1058,10 @@ fn preparer(c: &Ctx, kind: Kind, l0: V3, rayon: Option<f32>) -> (Prepare, f32) {
         roche,
         liste,
         profondeur,
+        graine: c.graine,
+        rmin,
+        octaves,
+        densite,
         lave,
         bandes,
         etirement: 5.0 * etirement,

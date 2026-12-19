@@ -63,7 +63,7 @@ const PLANETES = new Set(['tellurique', 'verrouillee', 'glace', 'rocheux', 'lave
 export function entreeScene(astre: AstreSysteme, interieur: InterieurSysteme | undefined): string | null {
   if (astre.genre !== 'etoile' && astre.genre !== 'comete' && !PLANETES.has(astre.type)) return null;
   const parent = PLANETES.has(astre.type) && astre.genre === 'lune' && astre.parent_cle !== null ? interieur?.astres.find((a) => a.cle === astre.parent_cle) : undefined;
-  const mere = parent && PLANETES.has(parent.type) ? { type: parent.type, aspect: parent.aspect ?? {} } : undefined;
+  const mere = parent && PLANETES.has(parent.type) ? { type: parent.type, taille: parent.taille, aspect: parent.aspect ?? {} } : undefined;
   return JSON.stringify({ type: astre.type, taille: astre.taille, aspect: astre.aspect ?? {}, ...(mere ? { mere } : {}) });
 }
 
@@ -197,12 +197,12 @@ export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, ac
   const [essaiHd, setEssaiHd] = useState(0);
   const hd = useImage(adresse(coteHd), ouverte !== false && pret, essaiHd);
   // A planet or a moon of a planet's kind turns in 3D: a star, a comet and a formation's kind have no maps.
-  const cartes = astre.genre !== 'etoile' && astre.genre !== 'comete' && PLANETES.has(astre.type) ? entreeCartes(astre.type, astre.aspect) : null;
+  const cartes = astre.genre !== 'etoile' && astre.genre !== 'comete' && PLANETES.has(astre.type) ? entreeCartes(astre.type, astre.taille, astre.aspect) : null;
   // A planet's moons of a planet's kind turn round it in its 3D view, nearest first, at their bearing on the map.
   const lunes = useMemo<Lune3D[]>(() => (cartes === null || astre.genre === 'lune' ? [] : (interieur?.astres ?? [])
     .filter((x) => x.genre === 'lune' && x.parent_cle === astre.cle && PLANETES.has(x.type))
     .sort((a, b) => (a.orbite ?? 0) - (b.orbite ?? 0) || a.cle.localeCompare(b.cle))
-    .map((x, i) => ({ entree: entreeCartes(x.type, x.aspect), rang: i + 1, heure: x.heure, taille: x.taille }))), [cartes, astre, interieur]);
+    .map((x, i) => ({ entree: entreeCartes(x.type, x.taille, x.aspect), rang: i + 1, heure: x.heure, taille: x.taille }))), [cartes, astre, interieur]);
   // A moon of a planet's kind whose planet is of a planet's kind (`entreeScene`'s rule) is seen in its planet's scene: the planet, its
   // moons as above, and this moon's rank among them.
   const mere = useMemo(() => {
@@ -214,7 +214,7 @@ export default function PanneauCorps({ astre, interieur, q, r, base, suffixe, ac
       .sort((a, b) => (a.orbite ?? 0) - (b.orbite ?? 0) || a.cle.localeCompare(b.cle));
     const i = soeurs.findIndex((x) => x.cle === astre.cle);
     if (i < 0) return undefined;
-    return { rang: i + 1, mere: { entree: entreeCartes(parent.type, parent.aspect), taille: parent.taille, lunes: soeurs.map((x, k): Lune3D => ({ entree: entreeCartes(x.type, x.aspect), rang: k + 1, heure: x.heure, taille: x.taille })) } };
+    return { rang: i + 1, mere: { entree: entreeCartes(parent.type, parent.taille, parent.aspect), taille: parent.taille, lunes: soeurs.map((x, k): Lune3D => ({ entree: entreeCartes(x.type, x.taille, x.aspect), rang: k + 1, heure: x.heure, taille: x.taille })) } };
   }, [cartes, astre, interieur]);
   const nom = nomAstre(astre);
   const type = typeAstre(astre);
