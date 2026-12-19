@@ -16,8 +16,7 @@ fn tourne(x: f32, y: f32, a: f32) -> (f32, f32) {
 /// A comet seen from its side, for its illustration: the reference's layers (astres.py `scene_comete` and
 /// `calques_comete`) — a wide dust tail with soft striae, bent by `courbure`, a thin straight gas tail of ridged
 /// filaments, the coma and a bright nucleus, a bloom round the head — in the reference's space and finish. The head sits
-/// high on the side of `sens` (the reference's placing of a side view), the tails run away from the star across the
-/// picture; head-on (`vue: "face"`) they are foreshortened and spread as the reference's `vue` 1 does. The sign of
+/// on the side the pose draws from the seed (`pose`), the tails run away from it at the drawn angle; head-on (`vue: "face"`) they are foreshortened and spread as the reference's `vue` 1 does. The sign of
 /// `courbure` bends the dust to the other side, its noise mirrored with it; the light fades out inside the square.
 /// No sky: its own light only, as straight RGBA whose colour times alpha is that light.
 pub fn comete(c: &Ctx) -> Vec<u8> {
@@ -50,13 +49,40 @@ pub fn comete(c: &Ctx) -> Vec<u8> {
     sortie
 }
 
+/// The salt of the comet's pose stream: a flow of its own, so the pose moves neither `stries` and `finesse` nor anything else.
+const SEL_POSE: u32 = 0x9053_e1a7;
+
+/// How a comet is posed in its picture (AD-comete-pose-1): drawn from the seed, as the reference draws its scene's pose.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Pose {
+    /// `+1`: the tails run to the right, the head on the left; `-1`: the other way.
+    pub cote: f32,
+    /// Degrees, in [−5, 65]: how far the tails' axis turns toward the bottom (y down).
+    pub angle: f32,
+    /// In [0, 0.9] drawn, 0 for `vue: "profil"`, 1 for `vue: "face"`: 0 is seen from its side, 1 head-on.
+    pub vue: f32,
+}
+
+/// The pose of a comet: three draws of a stream of its own, always in this order (side, angle, view), the aspect's `vue`
+/// overriding the third without moving the first two.
+pub(super) fn pose(c: &Ctx) -> Pose {
+    let mut t = Flux(hache(c.graine ^ SEL_POSE));
+    let cote = if t.suivant() < 2.0 / 3.0 { 1.0 } else { -1.0 };
+    let angle = -5.0 + 70.0 * t.suivant();
+    let vue = 0.9 * t.suivant();
+    let vue = match c.asp.get("vue").and_then(serde_json::Value::as_str) {
+        Some("profil") => 0.0,
+        Some("face") => 1.0,
+        _ => vue,
+    };
+    Pose { cote, angle, vue }
+}
+
 /// The comet's light, `l × h` linear pixels in the reference's space, before its bloom: the picture's units are its height, its
 /// square of `h` centred in the width. `ouvert` (a photograph, on its sky) lets the tails run off the picture and the coma spread,
 /// as the reference does; otherwise both die out inside the square.
 fn lumiere_comete(c: &Ctx, l: usize, h: usize, ouvert: bool) -> Vec<V3> {
-    let sens = if c.f("sens", 1.0) < 0.0 { -1.0f32 } else { 1.0 };
-    let face = c.asp.get("vue").and_then(serde_json::Value::as_str) == Some("face");
-    let vue = if face { 1.0 } else { 0.0 };
+    let Pose { cote, angle, vue } = pose(c);
     let courbure = borne(c.f("courbure", 0.45), -1.0, 1.0);
     let signe = if courbure < 0.0 { -1.0f32 } else { 1.0 };
     let longueur = borne(c.f("longueur", 0.55), 0.05, 2.0) * (1.0 - 0.65 * vue);
@@ -72,10 +98,11 @@ fn lumiere_comete(c: &Ctx, l: usize, h: usize, ouvert: bool) -> Vec<V3> {
     let col_g = mul(vers_srgb(c.col("gaz", c.pal_i(1))), fg);
     let col_p = mul(vers_srgb(c.col("poussiere", c.pal_i(2))), fp);
     let g = Gradient::new(c.graine);
-    // The head and the way of the tails, in the picture's units (y down): the reference's placing of a comet seen from
-    // its side (`recul` 0.30 from the middle, against the tails).
-    let (ax, ay) = (-sens * 0.8, 0.6);
-    let (hx, hy) = (0.5 - ax * 0.3, 0.5 - ay * 0.3);
+    // The head and the way of the tails, in the picture's units (y down): the drawn pose; the head backs off from the middle
+    // against the tails, the more as the comet is seen from its side.
+    let (ax, ay) = (cote * angle.to_radians().cos(), angle.to_radians().sin());
+    let recul = 0.12 + 0.18 * (1.0 - vue);
+    let (hx, hy) = (0.5 - ax * recul, 0.5);
     let hf = h as f32;
     let ox = (l as f32 - hf) / 2.0;
     let mut img = vec![[0.0f32; 3]; l * h];
@@ -84,8 +111,8 @@ fn lumiere_comete(c: &Ctx, l: usize, h: usize, ouvert: bool) -> Vec<V3> {
         for x in 0..l {
             let xx = (x as f32 + 0.5 - ox) / hf - hx;
             let a = xx * ax + yy * ay;
-            // Across the axis, turned so that the other `sens` and the other sign of `courbure` are mirror images.
-            let cc = (-xx * ay + yy * ax) * sens * signe;
+            // Across the axis, turned so that the other side and the other sign of `courbure` are mirror images.
+            let cc = (-xx * ay + yy * ax) * -cote * signe;
             let ap = a.max(0.0);
             // The reference lets its tails run off the picture; here they thin out along the axis, from beyond the head to the
             // edge of the round fade, as a tail fading into the sky does.
@@ -125,10 +152,10 @@ fn lumiere_comete(c: &Ctx, l: usize, h: usize, ouvert: bool) -> Vec<V3> {
 pub(super) fn comete_photo(c: &Ctx, lumiere: V3, l: usize, h: usize) -> Vec<u8> {
     let hf = h as f32;
     let ox = (l as f32 - hf) / 2.0;
-    let sens = if c.f("sens", 1.0) < 0.0 { -1.0f32 } else { 1.0 };
+    let cote = pose(c).cote;
     let mut img = super::scene::ciel(l, h, c.graine, 1.1);
     let lueur = mul(lumiere, 0.25 * 0.5);
-    let (gx, gy) = (0.5 + 0.65 * sens, -0.12);
+    let (gx, gy) = (0.5 - 0.65 * cote, -0.12);
     for (i, (p, q)) in img.iter_mut().zip(lumiere_comete(c, l, h, true)).enumerate() {
         let (x, y) = (((i % l) as f32 + 0.5 - ox) / hf, ((i / l) as f32 + 0.5) / hf);
         let d = ((x - gx) * (x - gx) + (y - gy) * (y - gy)).sqrt();
