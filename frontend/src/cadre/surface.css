@@ -105,3 +105,10 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
   .cadre-surface:has(.panneau-surface.bas) .canevas-zoom { bottom: calc(var(--e-3) + 64px); }
   .cadre-surface:has(.panneau-surface.bas):has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(var(--e-3) + 76px + 64px); }
 }
+
+/* B-172: on a touch pointer every target of the pill and of the commands is at least 44 x 44, never by a width threshold */
+@media (pointer: coarse) {
+  .pastille-cadre :is(button, a, [role="radio"]), .commandes :is(button, a, [role="radio"]) { min-width: 44px; min-height: 44px; box-sizing: border-box; }
+  .pastille-cadre .nom-outil { justify-content: center; }
+  .commandes .mode button, .commandes .choix-segmente [role="radio"] { min-height: 44px; }
+}
