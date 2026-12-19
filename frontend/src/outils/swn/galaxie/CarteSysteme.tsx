@@ -103,10 +103,11 @@ type Provisoire = Record<string, { orbite: number | null; heure: number }>;
 const deplacable = (a: AstreSysteme | undefined): a is AstreSysteme => a !== undefined && !(a.genre === 'etoile' && a.etoile_rang === 0);
 
 /** The corner the jump card takes: the one that covers the least of the arrows and their labels (E-23, nothing hides another element). */
-function coinDuSaut(taille: { w: number; h: number }, sorties: { x: number; y: number }[]): 'bd' | 'bg' | 'hd' | 'hg' {
+function coinDuSaut(taille: { w: number; h: number }, sorties: { x: number; y: number }[], etiquettes: { x0: number; x1: number; y0: number; y1: number }[] = []): 'bd' | 'bg' | 'hd' | 'hg' {
   const etroit = taille.w <= 760;
   const l = etroit ? taille.w - 16 : Math.min(240, taille.w - 16);
-  const h = Math.min(310, taille.h - 128);
+  // About the card's height: a thumbnail 2:1 in 240 px, the route line and the actions.
+  const h = Math.min(230, taille.h - 128);
   const coins = { bd: [taille.w - 8 - l, taille.h - 112 - h], bg: [8, taille.h - 112 - h], hd: [taille.w - 8 - l, 8], hg: [8, 8] } as const;
   let meilleur: 'bd' | 'bg' | 'hd' | 'hg' = 'bd';
   let mini = Infinity;
@@ -125,6 +126,12 @@ function coinDuSaut(taille: { w: number; h: number }, sorties: { x: number; y: n
       const dx = Math.min(x + l, s.x + 170) - Math.max(x, s.x - 170);
       const dy = Math.min(y + h, s.y + 14) - Math.max(y, s.y - 14);
       if (dx > 0 && dy > 0) gene += dx * dy;
+    }
+    // The written label (name and distance, past the arrow's tip): its real box, as heavy as the arrow.
+    for (const e of etiquettes) {
+      const ex = Math.min(x + l, e.x1) - Math.max(x, e.x0);
+      const ey = Math.min(y + h, e.y1) - Math.max(y, e.y0);
+      if (ex > 0 && ey > 0) gene += 100 * ex * ey;
     }
     if (gene < mini) { mini = gene; meilleur = c; }
   }
@@ -1115,7 +1122,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
           </div>
         ) : undefined}
       />
-      {saut && <CarteSaut coin={coinDuSaut(taille, cibles.sorties)} saut={saut} base={base} suffixe={suffixe} adresseVoisin={adresseVoisin} onFermer={fermerSaut} surArrivee={surArrivee} />}
+      {saut && <CarteSaut coin={coinDuSaut(taille, cibles.sorties, etiquettesDesSauts(cibles.sorties, echelle))} saut={saut} base={base} suffixe={suffixe} adresseVoisin={adresseVoisin} onFermer={fermerSaut} surArrivee={surArrivee} />}
       {children}
     </>,
   );
@@ -1155,6 +1162,15 @@ function geometrieSaut(s: SortieDessinee, echelle: number) {
   const ancre: 'start' | 'end' | 'middle' = s.nx > 0.3 ? 'start' : s.nx < -0.3 ? 'end' : 'middle';
   const tx = x1 + s.nx * 18, ty = y1 + s.ny * 18 + (Math.abs(s.nx) < 0.3 ? s.ny * 6 : 0);
   return { R, x0, y0, x1, y1, ancre, tx, ty };
+}
+/** The box of each jump label as drawn (`Sauts`): the longer of the name and the distance line, 7.5 px a letter, two lines high. */
+function etiquettesDesSauts(sorties: SortieDessinee[], echelle: number) {
+  return sorties.map((s) => {
+    const { ancre, tx, ty } = geometrieSaut(s, echelle);
+    const w = Math.max(s.nom.length, sousSaut(s).length) * 7.5 + 6;
+    const x0 = ancre === 'end' ? tx - w : ancre === 'middle' ? tx - w / 2 : tx;
+    return { x0, x1: x0 + w, y0: ty - 10, y1: ty + 24 };
+  });
 }
 const sousSaut = (s: SortieDessinee) => `${libelleDistance(s.distance)}${s.famille === 'public' ? '' : ` · ${(s.type || 'autre').toLowerCase()}`}`;
 
