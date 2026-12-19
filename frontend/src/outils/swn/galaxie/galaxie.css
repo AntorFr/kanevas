@@ -127,6 +127,8 @@
 .gx-barre-bas { display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; }
 .gx-barre-bas .bouton { min-height: 44px; display: inline-flex; align-items: center; }
 .cs-bas-pile { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); }
+/* The pile is only a frame: its empty space lets a press through to the map (an arrow under it stays clickable); its buttons catch it (.cc-place). */
+.cc-place > .cs-bas-pile { pointer-events: none; }
 .gx-systeme-page .etat { border: 1px dashed var(--bord-fort); border-radius: 10px; padding: 18px; text-align: center; color: var(--texte-2); }
 .gx-systeme-page .etat h2 { margin: 0; font-size: inherit; font-weight: 400; color: var(--texte-2); }
 .gx-lignes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--bord); border-radius: var(--rayon-panneau); background: var(--surface); }
