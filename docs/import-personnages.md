@@ -4,7 +4,7 @@ A GM's script brings a catalogue, then characters, into an universe through the 
 
 ## Token
 
-Create an API token for the universe with the tool `swn/personnages`, as the GM. The token's access is the lesser of its own and the account's **current** role: if the account is no longer a GM when the request arrives, the answer is 403 `refuse` and nothing is written or counted. A content token or a token of another tool (`swn/vaisseaux`) gets 401 `jeton_invalide` and opens no batch. Another universe is 404.
+Create an API token for the universe as the GM, in the « Créer un jeton » box of the tokens screen (E-23): tick the tool `swn/personnages` and leave the content permission off. In stub mode the tool is already on for « Éneria d'essai » (universe 5), but no stub token is seeded for it: create one there as `mira` or `antor`; the `$B` of the example then reads `http://localhost:3001/api/v1/univers/5` (the port of « Without Authelia: stub mode »). The token's access is the lesser of its own and the account's **current** role: if the account is no longer a GM when the request arrives, the answer is 403 `refuse` and nothing is written or counted. A content token or a token of another tool (`swn/vaisseaux`) gets 401 `jeton_invalide` and opens no batch. Another universe is 404.
 
 ## Order
 
