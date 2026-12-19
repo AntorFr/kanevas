@@ -61,7 +61,7 @@ const AVANT: Record<string, string> = {
   naine_rouge: 'a563de051b6a37ddd961fefb4b98769151c3bca4f5fc31a3870aa86014bf3bc8',
   nebuleuse: 'c81d778ffdac9ab6e927e6c23d7ef241fc384887252587534f9c31d8d2ac89cc',
   orange: '6531cb7c596b7a5fac80beeefdf731ffe4df08c11edc949c97a00863d68d9682',
-  rocheux: '312aebac70de9a19e4da58257ef6852d419619d35f678f78ca5e1c94e961cf79',
+  rocheux: '865115f2e91070d0c4747f6e965a18ecb968bf04486b3b29d4557cd629045c48', // version 5 (kanevas-moteur-crateres) : les cratères à l'échelle du corps
   tellurique: '0aa27d7c01451f5cfe54f9004a5cfd1329ac47c95578993607d517df72e6a492',
   verrouillee: 'e1282be5a68237ef49af0fc75044e6a15c069b32a7ba9a107a0ce2e5b520ec2d',
 };
@@ -311,10 +311,12 @@ test('couleur_fissures : les pixels de fissure prennent la couleur donnée (roch
 
 // Panne : cratere_glace sans effet sur la glace.
 test('cratere_glace : plus de cuvettes sombres sur un corps de glace (part de pixels sombres 0 < 0.5 < 1)', async () => {
-  const jour = eclaires(await dess('glace', gris({ cratere_glace: 0 })), 99); // version 4: the night side is dark already
-  const part = async (v: number) => { const o = await dess('glace', gris({ cratere_glace: v })); return jour.filter((i) => lum(o, i) < 100).length / jour.length; };
+  // Since version 5 the craters move the height only: « darker » is the light's shading of the slope, not a dark floor.
+  const zero = await dess('glace', gris({ cratere_glace: 0 }));
+  const jour = eclaires(zero, 99); // version 4: the night side is dark already
+  const part = async (v: number) => { const o = await dess('glace', gris({ cratere_glace: v })); return jour.filter((i) => Math.abs(lum(o, i) - lum(zero, i)) > 1).length / jour.length; };
   const [a, b, c] = [await part(0), await part(0.5), await part(1)];
-  assert.ok(b > a + 0.005 && c > b + 0.03, `${a} ${b} ${c}`);
+  assert.ok(b > a + 0.005 && c > b + 0.003, `${a} ${b} ${c}`);
 });
 
 // Panne : atmosphere_epaisseur sans effet, ou qui change la force du halo plutôt que sa largeur.

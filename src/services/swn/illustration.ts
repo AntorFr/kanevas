@@ -158,7 +158,7 @@ export async function illustrationAstre(
   // A star's type is one of the core's stars and a comet's its comet (`types_astre`): both are photographed too.
   const photo = astre.genre === 'etoile' || astre.genre === 'comete' || PLANETES.has(astre.type);
   const parent = astre.genre === 'lune' && astre.parent_cle !== null ? interieur.astres.find((a) => a.cle === astre.parent_cle) : undefined;
-  const mere = PLANETES.has(astre.type) && parent && PLANETES.has(parent.type) ? { type: parent.type, aspect: parent.aspect } : undefined;
+  const mere = PLANETES.has(astre.type) && parent && PLANETES.has(parent.type) ? { type: parent.type, taille: parent.taille, aspect: parent.aspect } : undefined;
   const aspect = { type: astre.type, taille: astre.taille, aspect: astre.aspect, ...(mere ? { mere } : {}) };
   const scene = photo ? tailleScene(cote) : undefined;
   const hash = createHash('sha256')
