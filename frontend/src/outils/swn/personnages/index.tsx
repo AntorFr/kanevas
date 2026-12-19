@@ -1,3 +1,4 @@
+import '@fontsource/orbitron/700.css';
 import { useCharge } from '../../../cadre-contexte';
 import type { UniversListe } from '../../../types';
 import type { PropsOutil } from '../../types';
