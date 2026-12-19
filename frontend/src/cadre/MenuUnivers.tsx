@@ -200,6 +200,11 @@ export function PanneauMenuUnivers({ p, deplie, setDeplie, onChoix, onFermer, pa
 }
 
 /** The universe's button and its menu (E-42). */
+/** What Escape does: fold the open « Changer d’univers » disclosure (menu stays open, focus on its toggle), else close the menu (focus back to the universe button). */
+export function choixEchap(deplie: boolean): 'replier' | 'fermer' {
+  return deplie ? 'replier' : 'fermer';
+}
+
 export function MenuUnivers(p: PropsMenuUnivers) {
   const [ouvert, setOuvert] = useState(p.ouvertInitial ?? false);
   const [deplie, setDeplie] = useState(p.depliInitial ?? p.univers.etat === 'erreur');
@@ -233,7 +238,7 @@ export function MenuUnivers(p: PropsMenuUnivers) {
     const touche = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
-      if (pliee.current) {
+      if (choixEchap(pliee.current) === 'replier') {
         setDeplie(false);
         panneau.current?.querySelector<HTMLElement>('[aria-expanded]')?.focus();
         return;
