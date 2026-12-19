@@ -159,11 +159,10 @@ test('sans fond : « Ajouter un fond », cadre 16/10, vide MJ ; puis le fond par
   await antor.getByRole('button', { name: rxExact('Changer le fond') }).waitFor();
   assert.equal(await antor.getByRole('button', { name: rxExact('Ajouter un fond') }).count(), 0);
 
+  const envoye = antor.waitForResponse((r: { request(): { method(): string }; url(): string }) => r.request().method() === 'PUT' && r.url().endsWith('/fond'));
   await antor.getByLabel('Image de fond').setInputFiles({ name: 'autre.png', mimeType: 'image/png', buffer: BLEU });
-  await antor.waitForFunction(async (u: string) => {
-    const r = await fetch(u);
-    return (await r.arrayBuffer()).byteLength !== 0;
-  }, `${base()}/fond`);
+  const statut = (await envoye).status();
+  assert.ok(statut >= 200 && statut < 300, `l’envoi du nouveau fond répond ${statut}`);
   const buf = await antor.evaluate(async (u: string) => Array.from(new Uint8Array(await (await fetch(u)).arrayBuffer())), `${base()}/fond`);
   assert.deepEqual(Buffer.from(buf), BLEU, 'le nouveau fond remplace l’ancien');
   await ouvrir(antor);
