@@ -44,15 +44,17 @@ describe('E-21 et E-23 : au survol la case s’éclaire et la ligne d’état do
   const ligne = (page: Any) => page.locator('.ligne-etat-carte');
   const survolTexte = async (page: Any) => (await ligne(page).locator('[data-survol]').allInnerTexts()).join('|');
   const cap = (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png` });
-  /** Moves the mouse onto hexagon (q, r), found by scanning around Vael's disc for the lit case's `data-case`. */
-  const survoleCase = async (page: Any, q: number, r: number) => {
+  /** Moves the mouse onto hexagon (q, r), found by scanning around Vael's disc for the lit case's `data-case`; only a drawn hexagon
+   *  lights up (carte-allure), so `facultatif` returns false when it is not drawn instead of failing. */
+  const survoleCase = async (page: Any, q: number, r: number, facultatif = false) => {
     const b = await page.locator('g.gx-systeme[aria-label="Vael"] .gx-point').boundingBox();
     const cx = b.x + b.width / 2;
     const cy = b.y + b.height / 2;
     for (let dy = -400; dy <= 400; dy += 12) for (let dx = -600; dx <= 600; dx += 12) {
       await page.mouse.move(cx + dx, cy + dy);
-      if ((await page.evaluate(() => document.querySelector('.gx-case-survol')?.getAttribute('data-case') ?? null)) === `${q},${r}`) return;
+      if ((await page.evaluate(() => document.querySelector('.gx-case-survol')?.getAttribute('data-case') ?? null)) === `${q},${r}`) return true;
     }
+    if (facultatif) return false;
     assert.fail(`hexagone ${q},${r} introuvable à l'écran`);
   };
   const routes = (page: Any) => page.locator('g.gx-route').count();
@@ -84,15 +86,16 @@ describe('E-21 et E-23 : au survol la case s’éclaire et la ligne d’état do
   }, { timeout: 180000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
-  it('E-21 : survoler Vael éclaire sa case et la ligne dit « 7 · 0 · Vael » ; une case vide ne donne que « q · r » ; quitter la carte les éteint', async () => {
+  it('E-21 : survoler Vael éclaire sa case et la ligne dit « hexagone 7, 0 · Vael » ; une case vide dit « vide » ; quitter la carte les éteint', async () => {
     const { page, ctx } = await galaxie('Léa');
     assert.equal(await page.locator('.gx-case-survol').count(), 0, 'rien d’éclairé sans souris');
     await survoleCase(page, 7, 0);
-    assert.equal(await survolTexte(page), '7 · 0 · Vael');
+    assert.equal(await survolTexte(page), 'hexagone 7, 0 · Vael');
     assert.equal(await page.locator('.gx-case-survol').count(), 1);
     await cap(page, 'survol-vael');
-    await survoleCase(page, 9, 3);
-    assert.equal(await survolTexte(page), '9 · 3', 'case vide pour Léa : la place, sans nom');
+    // A hexagon of Vael's halo with no defined system (a drawn star may sit there: the line says so, never a name).
+    await survoleCase(page, 8, 0);
+    assert.match(await survolTexte(page), /^hexagone 8, 0 · (vide|système non défini)$/, 'case sans système pour Léa : la place, sans nom');
     await page.mouse.move(2, 2);
     await page.locator('.gx-case-survol').waitFor({ state: 'detached' });
     assert.equal(await survolTexte(page), '');
@@ -101,14 +104,14 @@ describe('E-21 et E-23 : au survol la case s’éclaire et la ligne d’état do
 
   it('E-21 : jamais le nom d’un système caché pour Léa ; le MJ le lit', async () => {
     const lea = await galaxie('Léa');
-    await survoleCase(lea.page, CACHE.q, CACHE.r);
+    await survoleCase(lea.page, CACHE.q, CACHE.r, true);
     const texte = await ligne(lea.page).innerText();
     assert.ok(!texte.includes('Redoute'), `fuite : ${texte}`);
     assert.ok(!(await lea.page.content()).includes('Redoute interdite'), 'le nom n’est nulle part dans la page de Léa');
     await lea.ctx.close();
     const antor = await galaxie('Antor');
     await survoleCase(antor.page, CACHE.q, CACHE.r);
-    assert.equal(await survolTexte(antor.page), '9 · 3 · Redoute interdite');
+    assert.equal(await survolTexte(antor.page), 'hexagone 9, 3 · Redoute interdite');
     await antor.ctx.close();
   });
 
@@ -122,7 +125,8 @@ describe('E-21 et E-23 : au survol la case s’éclaire et la ligne d’état do
     await ctx.close();
   });
 
-  it('E-21 : choisir Vael ne laisse que ses routes, rien choisir les rétablit, « Routes » éteinte masque tout', async () => {
+  // carte-allure: as on the reference, a chosen system keeps every route; those not touching it fade on the canvas.
+  it('E-21 : choisir Vael garde toutes les routes, « Routes » éteinte masque tout, ne rien choisir les garde', async () => {
     const { page, ctx } = await galaxie('Léa');
     const toutes = await routes(page);
     assert.equal(toutes, 3, 'fixture : Port-Sel–Vael, Vael–Hesper, Port-Sel–Hesper');
@@ -131,7 +135,7 @@ describe('E-21 et E-23 : au survol la case s’éclaire et la ligne d’état do
     await page.getByRole('heading', { name: 'Vael' }).first().waitFor();
     const touche = await page.locator('g.gx-route').evaluateAll((gs: Element[]) => gs.map((g) => g.textContent ?? ''));
     const apres = await routes(page);
-    assert.equal(apres, 2, `routes de Vael seules : ${apres} sur ${toutes} (${touche})`);
+    assert.equal(apres, toutes, `toutes les routes restent : ${apres} sur ${toutes} (${touche})`);
     await cap(page, 'choisi-vael');
     // « Routes » éteinte : rien, même avec un système choisi
     const puce = page.getByRole('toolbar', { name: 'Outils de la carte' }).getByRole('button', { name: 'Routes' });
@@ -147,15 +151,16 @@ describe('E-21 et E-23 : au survol la case s’éclaire et la ligne d’état do
     await ctx.close();
   });
 
-  it('E-23 : survoler un astre donne « Orbite 1 · 4 h · Première » ; le quitter efface la ligne', async () => {
+  // carte-allure: the line reads the point under the pointer as the reference does, « orbite 1 · 4 h · Première ».
+  it('E-23 : survoler un astre donne « orbite 1 · 4 h · Première » ; quitter la carte efface la ligne', async () => {
     const { page, ctx } = await systeme('Léa');
     const corps = page.getByRole('button', { name: /^Première,/ });
     await corps.hover();
-    assert.equal(await survolTexte(page), 'Orbite 1 · 4 h · Première');
+    assert.equal(await survolTexte(page), 'orbite 1 · 4 h · Première');
     assert.equal(await ligne(page).locator('[data-survol][aria-live]').count(), 0);
     await cap(page, 'survol-astre');
     await page.mouse.move(3, 3);
-    await page.locator('[data-survol]').waitFor({ state: 'detached' });
+    await page.waitForFunction(() => (document.querySelector('[data-survol]')?.textContent ?? '') === '');
     await ctx.close();
   });
 });

@@ -32,13 +32,36 @@ describe('B-119 / E-23 : un clic sur le ciel d’un système ouvre la formation 
     return c;
   };
   /** Clicks the sky at a world point (pixels of the fitted view at zoom 1, the star at the origin). */
+  // The fit frames the transition, as the reference's (carte-allure): at 390 px a far formation can lie outside it, and the
+  // fit is already the lowest zoom there, so the view is dragged until the point is on the canvas, as a user would.
   const cliquer = async (page: Any, [wx, wy]: [number, number]) => {
     const boite = await page.locator('canvas[data-ceinture]').boundingBox();
-    const croquis = await page.evaluate(() => (window as Any).__carteSysteme());
-    const etoile = croquis.corps.find((c: Any) => c.genre === 'etoile');
-    const alpha = croquis.corps.find((c: Any) => c.cle === 'alpha');
-    const echelle = Math.hypot(alpha.x - etoile.x, alpha.y - etoile.y) / rayon(1);
-    await page.mouse.click(boite.x + etoile.x + wx * echelle, boite.y + etoile.y + wy * echelle);
+    const ecran = async () => {
+      const croquis = await page.evaluate(() => (window as Any).__carteSysteme());
+      const etoile = croquis.corps.find((c: Any) => c.genre === 'etoile');
+      const alpha = croquis.corps.find((c: Any) => c.cle === 'alpha');
+      const echelle = Math.hypot(alpha.x - etoile.x, alpha.y - etoile.y) / rayon(1);
+      return [etoile.x + wx * echelle, etoile.y + wy * echelle];
+    };
+    let [x, y] = await ecran();
+    const marge = 40;
+    const dx = x < marge ? marge - x : x > boite.width - marge ? boite.width - marge - x : 0;
+    const dy = y < marge ? marge - y : y > boite.height - marge ? boite.height - marge - y : 0;
+    if (dx || dy) {
+      // a start on the sky, never on a floating control (the commands cover the map's top at 390 px)
+      const libres = await page.evaluate((pts: number[][]) => pts.filter(([px, py]) => {
+        const e = document.elementFromPoint(px, py);
+        return !!e && !e.closest('button, a, label, input, [role="toolbar"], [role="radiogroup"]');
+      }), [[0.5, 0.62], [0.85, 0.75], [0.15, 0.8], [0.5, 0.45]].map(([fx, fy]) => [boite.x + boite.width * fx, boite.y + boite.height * fy]));
+      assert.ok(libres.length > 0, 'un point de ciel libre pour glisser');
+      const [sx, sy] = libres[0];
+      await page.mouse.move(sx, sy);
+      await page.mouse.down();
+      await page.mouse.move(sx + dx, sy + dy, { steps: 8 });
+      await page.mouse.up();
+      [x, y] = await ecran();
+    }
+    await page.mouse.click(boite.x + x, boite.y + y);
   };
   const cadre = (page: Any, nom: string) => page.getByRole('img', { name: nom });
 
@@ -82,7 +105,8 @@ describe('B-119 / E-23 : un clic sur le ciel d’un système ouvre la formation 
         assert.equal(await panneau.count(), 1);
         assert.equal(await panneau.getByRole('heading', { name: nom }).count(), 1);
         assert.equal(await page.getByRole('img', { name: /^Illustration de / }).count(), 1, 'un seul cadre');
-        await page.screenshot({ path: `${SHOTS}/${cle}-${largeur}.png`, fullPage: true });
+        // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+        await page.screenshot({ path: `${SHOTS}/${cle}-${largeur}.png`, fullPage: false });
         await ctx.close();
       });
     }

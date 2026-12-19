@@ -1,9 +1,8 @@
-// The pure parts of the galaxy map's rendering (AD-galaxie-systemes-3 and 4), written from the exit criterion with literal values.
+// The pure parts of the galaxy map's rendering (AD-galaxie-systemes-3), written from the exit criterion with literal values.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { rayonEtoile, couleurEtoile } from './carte-geometrie.ts';
 import { cadrerZoneConnue, boiteZoneConnue, boiteGrille, zoomMinimal, zoomDecouverte, TAILLE_FOND, BLOCS_FENETRE_MAX, ajustement } from './carte-cadrage.ts';
-import { nomsVisibles, type CandidatNom } from './carte-noms.ts';
 import { versPlan, TAILLE_MAX, COTE_BLOC, BLOCS_MAX, tailleMinimale } from './geo.ts';
 
 describe('rayonEtoile', () => {
@@ -112,46 +111,6 @@ describe('boiteGrille', () => {
     const b = boiteZoneConnue([{ q: 0, r: 0 }], [])!;
     const g = boiteGrille(b)!;
     assert.ok(g.x0 < b.x0 - COTE_BLOC && g.x1 > b.x1 + COTE_BLOC && g.y0 < b.y0 - COTE_BLOC && g.y1 > b.y1 + COTE_BLOC);
-  });
-});
-
-describe('nomsVisibles', () => {
-  const sys = (cle: string, x: number, y: number, texte = 'Havre'): CandidatNom => ({ cle, x, y, texte, priorite: 0, taille: 0.5 });
-  const etoile = (cle: string, x: number, y: number, taille = 0.5): CandidatNom => ({ cle, x, y, texte: 'Étoile 3, 4', priorite: 1, taille });
-
-  it('le nom d’un système défini reste quand celui d’une étoile tirée au même endroit disparaît, quel que soit l’ordre d’entrée', () => {
-    for (const liste of [[sys('s:a', 100, 100), etoile('g:3,4', 100, 100, 1)], [etoile('g:3,4', 100, 100, 1), sys('s:a', 100, 100)]]) {
-      const k = nomsVisibles(liste, { s: 30 });
-      assert.ok(k.has('s:a'));
-      assert.ok(!k.has('g:3,4'));
-    }
-  });
-  it('deux noms loin l’un de l’autre sont gardés tous deux', () => {
-    const k = nomsVisibles([sys('s:a', 100, 100), etoile('g:3,4', 400, 300)], { s: 30 });
-    assert.deepEqual([...k].sort(), ['g:3,4', 's:a']);
-  });
-  it('à priorité égale la plus grande taille passe d’abord', () => {
-    const k = nomsVisibles([etoile('g:p', 50, 50, 0.2), etoile('g:g', 50, 50, 0.9)], { s: 30 });
-    assert.deepEqual([...k], ['g:g']);
-  });
-  it('à tout égal la clé départage : résultat identique dans les deux ordres', () => {
-    const a = nomsVisibles([etoile('g:b', 5, 5), etoile('g:a', 5, 5)], { s: 30 });
-    const b = nomsVisibles([etoile('g:a', 5, 5), etoile('g:b', 5, 5)], { s: 30 });
-    assert.deepEqual([...a], ['g:a']); assert.deepEqual([...b], ['g:a']);
-  });
-  it('au dézoom (positions rapprochées) les étoiles se replient avant les systèmes définis', () => {
-    const cands = [sys('s:a', 100, 100), sys('s:b', 130, 100), etoile('g:1', 100, 105), etoile('g:2', 400, 400)];
-    const k = nomsVisibles(cands, { s: 5 });
-    assert.ok(k.has('s:a'));
-    assert.ok(!k.has('s:b'), 'deux systèmes se chevauchent : l’un cède, par la clé');
-    assert.ok(!k.has('g:1'));
-    assert.ok(k.has('g:2'));
-  });
-  it('rien en entrée, rien en sortie', () => assert.equal(nomsVisibles([], { s: 30 }).size, 0));
-  it('des boîtes qui se touchent sans se recouvrir sont gardées toutes deux', () => {
-    // width of « Havre » at body 12: 0.6 × 12 × 5 = 36 → half 18
-    const k = nomsVisibles([sys('s:a', 100, 100), sys('s:b', 136, 100)], { s: 30 });
-    assert.equal(k.size, 2);
   });
 });
 

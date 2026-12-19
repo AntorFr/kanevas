@@ -20,7 +20,8 @@ describe('E-21 masquer un système : « Secret (MJ seul) » du panneau, case vid
   let univers = 0;
   let adresse = '';
   let base = '';
-  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
+  // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: false });
   const sql = <T>(fn: (db: Any) => T): T => { const db = new Database(dbPath); try { return fn(db); } finally { db.close(); } };
   const ouvre = async (compte: string, w = 1280, h = 900) => {
     const c = await connecteEdition(browser, srv.base, compte);
@@ -137,11 +138,11 @@ describe('E-21 masquer un système : « Secret (MJ seul) » du panneau, case vid
     await systeme(page, 'Aube').waitFor();
     assert.equal(await page.locator('.gx-route').count(), 2);
     assert.ok(await page.locator('g.gx-systeme').count() >= 3, 'trois étoiles pour le MJ');
-    // the badge « MJ seul » under the hidden star (E-21): the GM only, and only on the hidden one
-    const marque = page.locator('g.gx-marque-mj');
-    await marque.first().waitFor();
-    assert.equal(await marque.count(), 1, 'un seul badge : le système masqué');
-    assert.equal((await marque.textContent())?.trim(), 'MJ seul');
+    // carte-allure: the « MJ seul » badge is gone from the map; the panel of the hidden star says it, and no mark remains on the map
+    assert.equal(await page.locator('g.gx-marque-mj').count(), 0, 'plus de badge sur la carte');
+    const nom = sql((db) => db.prepare('SELECT nom FROM swn_systemes WHERE cle = ?').get(cle).nom) as string; // the star is defined now: a system button
+    await systeme(page, nom).locator('.gx-point').click();
+    await page.getByRole('region', { name: 'Système sélectionné' }).getByText('MJ seul', { exact: true }).waitFor();
     await hors(page, '04-galaxie-mj');
     await ctx.close();
   });

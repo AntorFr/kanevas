@@ -31,10 +31,9 @@
 .rg-exemples { position: sticky; top: var(--e-4); display: flex; flex-direction: column; gap: var(--e-3); }
 .rg-exemples h2 { margin: 0; font-size: var(--t-14); color: var(--texte-2); font-weight: 500; }
 .rg-cartes { display: flex; flex-direction: column; gap: var(--e-3); }
-.rg-exemple { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--e-2); padding: var(--e-3); background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); }
+.rg-exemple { margin: 0; display: flex; flex-direction: column; align-items: stretch; gap: var(--e-2); padding: var(--e-3); background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); }
 .rg-exemple figcaption { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--t-13); text-align: center; }
 .rg-exemple figcaption span { color: var(--texte-2); }
-.rg-carte { display: block; background: var(--ciel, var(--surface-2)); border-radius: var(--rayon-item); }
 .rg-reessai { margin-top: var(--e-2); }
 
 @media (max-width: 759px) {

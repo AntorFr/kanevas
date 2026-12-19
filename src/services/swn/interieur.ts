@@ -60,10 +60,12 @@ export interface FormationVue {
 }
 /**
  * A non-celestial element (B-96). Its place is read, never stored, when it sits on a body: `sur` is that body's `cle` and
- * `orbite` / `heure` are the body's, so the element follows it. `reserve` and `version` only for the writing GM.
+ * `orbite` / `heure` are the body's, so the element follows it; `autour` is then its own rank and bearing round the body
+ * when it has them (carte-allure: the system map draws it there), else `null`. `reserve` and `version` only for the writing GM.
  */
 export interface ElementVue {
   cle: string; genre: GenreElement; nom: string; sur: string | null; orbite: number | null; heure: number;
+  autour: { rang: number; heure: number } | null;
   aspect: AspectElement; fiche: FicheLiee | null; description?: string;
   /** The writing GM only: « Réservé au MJ » (the badge « MJ seul ») and the token of the write. */
   reserve?: boolean; version?: number;
@@ -78,7 +80,7 @@ export interface InterieurVue {
   peutEcrire?: true; versionSysteme?: number;
 }
 
-interface LigneElement extends Omit<ElementVue, 'aspect' | 'fiche' | 'reserve'> { aspect: string; fiche_id: number | null; reserve: number }
+interface LigneElement extends Omit<ElementVue, 'aspect' | 'fiche' | 'reserve' | 'autour'> { aspect: string; fiche_id: number | null; reserve: number; autour_rang: number | null; autour_heure: number | null }
 interface LigneAstre extends Omit<AstreVue, 'aspect' | 'fiche'> { aspect: string; fiche_id: number | null }
 interface LigneFormation extends Omit<FormationVue, 'parametres' | 'fiche'> { parametres: string; fiche_id: number | null }
 export interface Tire {
@@ -152,6 +154,8 @@ export function lireInterieur(
     const lignesElements = db.prepare(`SELECT e.cle, e.genre, e.nom, e.description, a.cle AS sur,
         CASE WHEN e.astre_id IS NULL THEN e.orbite ELSE a.orbite END AS orbite,
         CASE WHEN e.astre_id IS NULL THEN e.heure ELSE a.heure END AS heure,
+        CASE WHEN e.astre_id IS NULL THEN NULL ELSE e.orbite END AS autour_rang,
+        CASE WHEN e.astre_id IS NULL THEN NULL ELSE e.heure END AS autour_heure,
         e.aspect, e.version, e.fiche_id, ${colonneReserve('e')}
         FROM swn_elements e JOIN swn_systemes s ON s.id = e.systeme_id LEFT JOIN swn_astres a ON a.id = e.astre_id
         WHERE e.systeme_id = ? AND ${sqlElementLisible('e', 's', niveau)} ORDER BY e.id`).all(ligne.id) as LigneElement[];
@@ -160,8 +164,8 @@ export function lireInterieur(
       .map(({ description, fiche_id, ...a }) => ({ ...a, fiche: fiches.get(fiche_id ?? -1) ?? null, aspect: JSON.parse(a.aspect) as Record<string, unknown>, ...(description ? { description } : {}) }));
     const formations = lignesFormations
       .map(({ description, fiche_id, ...f }) => ({ ...f, fiche: fiches.get(fiche_id ?? -1) ?? null, parametres: JSON.parse(f.parametres) as Record<string, unknown>, ...(description ? { description } : {}) }));
-    const elements = lignesElements.map(({ description, fiche_id, reserve, aspect, ...el }): ElementVue => ({
-      ...el, aspect: aspectLu(el.genre, aspect), fiche: fiches.get(fiche_id ?? -1) ?? null,
+    const elements = lignesElements.map(({ description, fiche_id, reserve, aspect, autour_rang, autour_heure, ...el }): ElementVue => ({
+      ...el, autour: autour_rang !== null && autour_heure !== null ? { rang: autour_rang, heure: autour_heure } : null, aspect: aspectLu(el.genre, aspect), fiche: fiches.get(fiche_id ?? -1) ?? null,
       ...(description ? { description } : {}), reserve: estReserve({ reserve }),
     }));
     const vue = composer(q, r, ligne.nom, 'defini', ligne.transition, avecAspectEffectif(db, galaxie.id, astres, ligne.cle), formations, reglagesDe(db, galaxie.id).versionGenerateur, elements,

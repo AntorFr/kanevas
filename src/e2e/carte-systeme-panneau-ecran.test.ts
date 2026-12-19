@@ -24,7 +24,8 @@ describe('E-23 le panneau d’un corps', { skip: skipBrowser, timeout: 600000 },
   let gid = 0;
   let dbPath = '';
   const adr = (suffixe = '') => `/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${O.q}/${O.r}${suffixe}`;
-  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
+  // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: false });
   const ouvrir = async (compte: string, largeur: number, hauteur: number, url = adr(), avant?: (p: Any) => Promise<void>) => {
     const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: largeur, height: hauteur });
@@ -59,7 +60,7 @@ describe('E-23 le panneau d’un corps', { skip: skipBrowser, timeout: 600000 },
   after(async () => { await browser?.close(); srv?.stop(); });
 
   for (const [l, h] of [[1280, 800], [390, 780]] as const) {
-    it(`${l} px : un corps sélectionné ouvre son panneau (nom, type, lieu, hexagone) ; le ciel vide le ferme`, async () => {
+    it(`${l} px : un corps sélectionné ouvre son panneau (nom, type, lieu sur son orbite) ; le ciel vide le ferme`, async () => {
       const { page, ctx } = await ouvrir('Léa', l, h);
       assert.equal(await panneau(page).count(), 0, 'pas de panneau sans sélection');
       await page.locator('.cs-corps[data-cle="alpha"]').click();
@@ -68,8 +69,9 @@ describe('E-23 le panneau d’un corps', { skip: skipBrowser, timeout: 600000 },
       assert.equal(await p.getByRole('heading', { name: 'Corps-alpha' }).count(), 1);
       const texte = await p.innerText();
       assert.match(texte, /Tellurique/);
-      assert.match(texte, /Orbite 1 · 7 h/);
-      assert.match(texte, new RegExp(`Hexagone ${O.q}, ${O.r}`));
+      assert.match(texte, /orbite 1 · 7 h/i);
+      // carte-allure: the panel of a body follows the reference's order — « Tellurique · orbite 1 · 7 h » situates it; no hexagon line
+      assert.doesNotMatch(texte, /Hexagone/);
       // « Voir l'illustration » only: no GM action
       for (const m of ['Déplacer', 'Modifier', 'Lier', 'Illustrer la fiche', 'Retirer']) assert.equal(await p.getByRole('button', { name: new RegExp(m) }).count(), 0, m);
       // the sharp version arrives

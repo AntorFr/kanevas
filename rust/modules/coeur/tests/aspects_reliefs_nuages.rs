@@ -34,8 +34,8 @@ fn trie(t: &str, j: &str) -> Value {
 // ---- version, determinism, neutral value --------------------------------------------------------------------------
 
 #[test]
-fn la_version_du_rendu_est_3() {
-    assert_eq!(VERSION_RENDU, 3);
+fn la_version_du_rendu_est_4() {
+    assert_eq!(VERSION_RENDU, 4);
 }
 
 /// (type, key, neutral value)
@@ -414,4 +414,51 @@ fn trier_aspect_range_chacune_des_cles_parmi_les_rendues_et_aucune_sous_non_rend
     // a refusal stays a refusal
     assert!(trier_aspect("gazeuse", r#"{"mers":2}"#).is_err());
     assert!(trier_aspect("tellurique", r#"{"mers":99}"#).is_err());
+}
+
+/// carte-allure (2026-12-17), the lightning redrawn: storm systems, each a cluster of flashes whose glow lights the cloud
+/// round them, pale blue-white. Panne : des points isolés sans lueur, ou dispersés sans orage, ou d'un blanc chaud.
+#[test]
+fn eclairs_des_orages_groupes_dont_la_lueur_eclaire_le_nuage_d_un_bleu_pale() {
+    let n = 256usize;
+    let corps = |extra: Value| image_c("tellurique", base(extra), n as u32);
+    let sans = corps(json!({ "nuages": 0.5 }));
+    let avec = corps(json!({ "nuages": 0.5, "eclairs": 1.0 }));
+    let (mut lueur, mut vifs, mut bleu, mut rouge) = (0usize, Vec::new(), 0.0, 0.0);
+    for (i, (a, b)) in sans.chunks(4).zip(avec.chunks(4)).enumerate() {
+        if a != b {
+            lueur += 1;
+            bleu += f64::from(b[2]) - f64::from(a[2]);
+            rouge += f64::from(b[0]) - f64::from(a[0]);
+            if lum(b) > 90.0 {
+                vifs.push((i % n, i / n));
+            }
+        }
+    }
+    // measured: 300 pixels lit for 31 bright ones; blue rises by 9857 levels in all, red by 8435
+    assert!(vifs.len() >= 8, "bright flashes: {}", vifs.len());
+    assert!(lueur >= 3 * vifs.len(), "the glow lights the cloud round the flashes: {lueur} for {}", vifs.len());
+    assert!(bleu > rouge * 1.08, "pale blue-white: blue {bleu} red {rouge}");
+    // groups of bright pixels, two pixels within 12 of each other in one group
+    let mut groupe: Vec<usize> = (0..vifs.len()).collect();
+    fn racine(g: &mut Vec<usize>, i: usize) -> usize {
+        let mut i = i;
+        while g[i] != i {
+            g[i] = g[g[i]];
+            i = g[i];
+        }
+        i
+    }
+    for i in 0..vifs.len() {
+        for j in 0..i {
+            let (dx, dy) = (vifs[i].0 as f64 - vifs[j].0 as f64, vifs[i].1 as f64 - vifs[j].1 as f64);
+            if dx * dx + dy * dy <= 144.0 {
+                let (a, b) = (racine(&mut groupe, i), racine(&mut groupe, j));
+                groupe[a] = b;
+            }
+        }
+    }
+    let groupes = (0..vifs.len()).filter(|&i| racine(&mut groupe, i) == i).count();
+    // measured: 3 groups for 31 bright pixels
+    assert!(groupes * 4 <= vifs.len(), "flashes in storms, not scattered: {groupes} groups for {}", vifs.len());
 }

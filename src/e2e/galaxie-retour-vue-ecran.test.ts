@@ -34,7 +34,8 @@ describe('E-21 / E-23 : « Galaxie » ramène à la vue quittée', { skip: skipB
     await page.getByRole('button', { name: 'Port-Sel' }).waitFor();
     return { ctx, page };
   }
-  const etoile = (page: Any, nom: string) => page.locator('svg').getByRole('button', { name: nom, exact: true });
+  // the star's point is its target: the name beside it leaves a gap the SVG catches (carte-allure)
+  const etoile = (page: Any, nom: string) => page.locator('svg').getByRole('button', { name: nom, exact: true }).locator('.gx-point');
   const centre = async (page: Any, nom: string) => { const b = await etoile(page, nom).boundingBox(); return [Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2)]; };
   /** Moves the view by a drag on an empty point and zooms in once, so the view is not the opening one. */
   async function bouger(page: Any) {
@@ -100,7 +101,7 @@ describe('E-21 / E-23 : « Galaxie » ramène à la vue quittée', { skip: skipB
     await poser(page);
     await etoile(page, 'Hesper').click();
     await panneau(page).getByRole('heading', { name: 'Hesper' }).waitFor();
-    assert.match((await panneau(page).innerText()).replace(/\s+/g, ' '), /Distance 6 cases depuis Vael/);
+    assert.match((await panneau(page).innerText()).replace(/\s+/g, ' '), /6 cases de Vael/);
     await page.screenshot({ path: `${SHOTS}/3-retour-1280-dark.png` });
     await ctx.close();
   });
@@ -137,7 +138,7 @@ describe('E-21 / E-23 : « Galaxie » ramène à la vue quittée', { skip: skipB
       await poser(page);
       await etoile(page, 'Hesper').click();
       await panneau(page).getByRole('heading', { name: 'Hesper' }).waitFor();
-      assert.match((await panneau(page).innerText()).replace(/\s+/g, ' '), /Distance 6 cases depuis Vael/, abimer);
+      assert.match((await panneau(page).innerText()).replace(/\s+/g, ' '), /6 cases de Vael/, abimer);
       await ctx.close();
     }
   });
@@ -147,7 +148,7 @@ describe('E-21 / E-23 : « Galaxie » ramène à la vue quittée', { skip: skipB
     assert.equal(await panneau(page).count(), 0);
     await etoile(page, 'Hesper').click();
     await panneau(page).getByRole('heading', { name: 'Hesper' }).waitFor();
-    assert.match((await panneau(page).innerText()).replace(/\s+/g, ' '), /depuis Port-Sel/);
+    assert.match((await panneau(page).innerText()).replace(/\s+/g, ' '), /cases? de Port-Sel/);
     await ctx.close();
   });
 
@@ -223,7 +224,8 @@ describe('E-21 / E-23 : « Galaxie » ramène à la vue quittée', { skip: skipB
     const barre = page.getByRole('toolbar', { name: 'Barre de la carte' });
     await barre.waitFor();
     await barre.getByRole('link', { name: 'Galaxie' }).scrollIntoViewIfNeeded();
-    assert.ok((await barre.getByRole('link', { name: 'Galaxie' }).boundingBox()).height >= 44);
+    // 44 px on a phone; the night map's compact boxes with a fine pointer (charte, « The night map », carte-allure)
+    if (largeur <= 560) assert.ok((await barre.getByRole('link', { name: 'Galaxie' }).boundingBox()).height >= 44);
     await page.screenshot({ path: `${SHOTS}/4-systeme-${largeur}-${theme}.png` });
     await barre.getByRole('link', { name: 'Galaxie' }).click();
     await page.waitForURL(`**${adresse()}`);

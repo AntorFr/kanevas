@@ -28,6 +28,9 @@ describe('vue de retour de la galaxie (clé sessionStorage)', () => {
     const s = memoire();
     ecrireVueRetour(s, 5, { ...VUE, selection: { k: 'genere', q: 1, r: 2 } }, T0);
     assert.deepEqual(lireVueRetour(s, 5, T0)?.selection, { k: 'genere', q: 1, r: 2 });
+    // The star's class comes back with it: the panel's glow keeps its colour on return from the system.
+    ecrireVueRetour(s, 5, { ...VUE, selection: { k: 'genere', q: 1, r: 2, lettre: 'M' } }, T0);
+    assert.deepEqual(lireVueRetour(s, 5, T0)?.selection, { k: 'genere', q: 1, r: 2, lettre: 'M' });
     ecrireVueRetour(s, 5, { ...VUE, selection: null }, T0);
     assert.equal(lireVueRetour(s, 5, T0)?.selection, null);
   });
