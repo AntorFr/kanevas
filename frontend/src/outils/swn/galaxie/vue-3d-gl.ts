@@ -568,6 +568,7 @@ export class Rendu3D {
     if (this.cibles) for (const c of Object.values(this.cibles)) { gl.deleteFramebuffer(c.fb); gl.deleteTexture(c.tex); }
     for (const pr of [this.scene, this.clair, this.flou, this.fin]) gl.deleteProgram(pr.p);
     gl.deleteVertexArray(this.vao);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 
   private cube(faces: Uint8Array[], cote: number): WebGLTexture {
