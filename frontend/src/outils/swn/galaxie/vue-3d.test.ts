@@ -15,7 +15,7 @@ const proche = (a: number[], b: number[]) => a.every((x, i) => Math.abs(x - b[i]
 describe('les cartes du cœur', () => {
   test('lues : quatre cubes de six faces, l’anneau, les réglages', async () => {
     const c = await chargerModule<Coeur>('coeur');
-    const o = c.dessiner_cartes(entreeCartes('gazeuse', { graine: 3, anneau: true }), 32, c.version_rendu());
+    const o = c.dessiner_cartes(entreeCartes('gazeuse', 0.3, { graine: 3, anneau: true }), 32, c.version_rendu());
     const k = lireCartes(o);
     assert.equal(k.cote, 32);
     assert.equal(k.cubes.length, 4);
@@ -31,7 +31,7 @@ describe('les cartes du cœur', () => {
   });
   test('une réponse tronquée est refusée', async () => {
     const c = await chargerModule<Coeur>('coeur');
-    const o = c.dessiner_cartes(entreeCartes('glace', {}), 16, c.version_rendu());
+    const o = c.dessiner_cartes(entreeCartes('glace', 0.05, {}), 16, c.version_rendu());
     assert.throws(() => lireCartes(o.subarray(0, o.byteLength - 4)));
     assert.throws(() => lireCartes(new Uint8Array(2)));
   });
@@ -76,9 +76,11 @@ describe('le ciel et l’entrée', () => {
     assert.equal(graineCiel('{"type":"glace"}'), graineCiel('{"type":"glace"}'));
     assert.notEqual(graineCiel('{"type":"glace"}'), graineCiel('{"type":"lave"}'));
   });
-  test('l’entrée des cartes : le type et l’aspect, un aspect absent vide', () => {
-    assert.equal(entreeCartes('lave', undefined), '{"type":"lave","aspect":{}}');
-    assert.equal(entreeCartes('glace', { graine: 2 }), '{"type":"glace","aspect":{"graine":2}}');
+  test('l’entrée des cartes : le type, la taille et l’aspect, un aspect absent vide, une taille absente omise', () => {
+    assert.equal(entreeCartes('lave', undefined, undefined), '{"type":"lave","aspect":{}}');
+    assert.equal(entreeCartes('glace', undefined, { graine: 2 }), '{"type":"glace","aspect":{"graine":2}}');
+    assert.equal(entreeCartes('rocheux', 0.05, {}), '{"type":"rocheux","taille":0.05,"aspect":{}}');
+    assert.ok(entreeCartes('rocheux', 0.05, {}).includes('"taille":0.05'));
   });
 });
 
