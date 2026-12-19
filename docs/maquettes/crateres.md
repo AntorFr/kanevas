@@ -2,7 +2,7 @@
 
 Reference mockup of `kanevas-moteur-crateres` (AD-crateres-5). Ten fixed bodies, each as a photograph (1024 × 768, the photographs' light) and as a thumbnail (512 px, lit from the side: `angle` 0, the terminator across the disc, where the light grazes). *Before* is the engine of `main` at the base of the slice, *after* the engine of the slice. The judgement of the look is the product owner's, on this sheet.
 
-Regenerate: build the core of each tree (`npm run build:wasm`), then `WASM_DIR=<base tree>/rust/pkg node --import tsx scripts/planche-crateres.mjs --sortie avant`, `node --import tsx scripts/planche-crateres.mjs --sortie apres`, and `--sortie page` for this page. The pictures and the shares of the diameter come out the same at each run; the times do not.
+Regenerate: make a worktree of the base (`git worktree add <dir> 4ec0deea`), build the core of each tree (`npm ci && npm run build:wasm`; `rust/pkg` does not exist before), then `WASM_DIR=<base tree>/rust/pkg node --import tsx scripts/planche-crateres.mjs --sortie avant`, `node --import tsx scripts/planche-crateres.mjs --sortie apres`, and `--sortie page` for this page (it reads `mesures-avant.json` and `mesures-apres.json` of this folder, next to the forty pictures: keep them). The pictures and the shares of the diameter come out the same at each run; the times do not.
 
 ## Measure
 
