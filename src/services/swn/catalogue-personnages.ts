@@ -146,13 +146,18 @@ export const cataloguePersonnages: DeclarationCatalogue = {
 };
 
 /**
- * The tool's declaration (AD-personnages-socle-9). It is registered in the module `swn` by the routes' task; until then the
- * service hands it to `services/catalogues.ts` itself, so the two levels are resolved there and nowhere else.
+ * The tool's declaration (AD-personnages-socle-9), registered in the module `swn`. Its `importation` names the batch nature (AD-personnages-import-2).
  */
 export const declarationPersonnages: DeclarationAide = {
   cle: 'swn/personnages', libelle: 'Personnages', description: 'La fiche de personnage, calculée depuis son histoire et le catalogue du système.',
   type: 'aide', portee: 'tous', dependances: [],
   visibiliteParDefaut: { mj: true, joueur: true }, usages: [], reglages: {},
   catalogue: cataloguePersonnages,
+  importation: {
+    natures: [{ nom: 'personnages', libelle: 'personnage', libellePluriel: 'personnages' }],
+    // Lazy: the import reaches the sheet services, which import the registry (a cycle).
+    appliquer: async (db, acteur, universId, _cible, corps) =>
+      (await import('./import-personnages.js')).importerPersonnages(db, acteur, universId, corps),
+  },
   ecran: { libelle: 'Personnages', icone: 'Users', phrase: 'Les personnages joueurs et leur fiche calculée', groupe: 'univers' },
 };
