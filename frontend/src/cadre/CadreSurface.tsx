@@ -1,8 +1,11 @@
+import { useLocation } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { refUniversDeLAdresse } from '../adresse-univers';
 import { useConnexionPerdue } from '../api';
 import { useVue } from '../cadre-contexte';
 import { Bandeau } from '../ui';
+import { AnnexeFournisseur } from './annexe';
 import { BarreCommandes } from './BarreCommandes';
 import type { ModeOutil } from './modes';
 import { PastilleCadre } from './PastilleCadre';
@@ -21,6 +24,8 @@ export function CadreSurface({ outil, modes, role, children }: { outil: string |
   const racine = useRef<HTMLDivElement>(null);
   const perdue = useConnexionPerdue();
   const { mode, bascule } = useVue();
+  const { pathname } = useLocation();
+  const universRef = refUniversDeLAdresse(pathname) ?? '';
   const declarer = useCallback((c: CommandesDeclarees | null) => setCommandes(c), []);
   const liaisons = useRef<LiaisonsMode>({ vue: { current: null }, avant: { current: null }, etat: { current: null } });
   const valeur = useMemo(() => ({ noeuds, declarer, liaisons: liaisons.current }), [noeuds, declarer]);
@@ -43,6 +48,7 @@ export function CadreSurface({ outil, modes, role, children }: { outil: string |
 
   return (
     <ContexteSurface.Provider value={valeur}>
+      <AnnexeFournisseur universRef={universRef} universRefs={[universRef]} joueur={role === 'mj' && mode === 'joueur'} racine={racine}>
       <div className="cadre-surface" ref={racine}>
         <PastilleCadre outil={outil} />
         <BarreCommandes commandes={commandes} modes={modes} role={role} refModes={refs.modes} refOutil={refs.outil} />
@@ -62,6 +68,7 @@ export function CadreSurface({ outil, modes, role, children }: { outil: string |
         <div className="surface">{children}</div>
         <div id="pied-cadre" ref={pied} />
       </div>
+      </AnnexeFournisseur>
     </ContexteSurface.Provider>
   );
 }
