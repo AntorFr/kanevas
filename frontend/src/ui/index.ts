@@ -1,5 +1,7 @@
 import './tokens.css';
 import './ui.css';
+import './jeux.css';
+import './compteur.css';
 import './jetons.css';
 import './champ-pastilles.css';
 import './historique.css';
