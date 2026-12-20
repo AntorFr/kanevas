@@ -6540,6 +6540,13 @@ Width: one column, 32 rem at most, fields full width; at 360 px the actions stac
 mail, Enregistrer, Annuler; Enter in a field saves; the warning is announced (`role="status"`), an error is tied to its field
 (`aria-describedby`).
 
+*Components* (verdict of the design-system guardian, 2026-12-20): menu entry → `Menu` (`ui/menu.tsx`, beside « Mes jetons d’API »); fields →
+`Champ` (`facultatif`; `compteur` for the pseudo's 40; `type="email"`; a field refusal through its `erreur` prop, « Erreur : » prefix); help
+texts and the line « Connecté par » → the existing class `.aide-champ` (`ecrans/reglages.css`), no new component; the warning → `Alerte
+sens="avertissement"` (neutral tone of the charter, `role="status"` — not amber, which is « MJ seul »); refusals outside a field and the
+load failure → `Alerte` (danger) / `ErreurChargement`; actions → `Bouton` `primaire` and `neutre`; success → `Toast`; loading → `.squelette`;
+layout → that of `ecrans/jetons.tsx` (screen outside a universe, reduced sidebar). No token added.
+
 *Criterion.* Given Léa (login « lea », no mail), when she writes the pseudo « Léa la Brave » and saves, the sidebar shows « Léa la Brave »;
 when she fills « Adresse email » with « lea@exemple.org », no warning appears and saving keeps it; when she then changes « Identifiant de
 connexion », « Vous risquez de ne plus pouvoir vous connecter. » appears under it before saving. Given Teo, when he types Léa's mail and saves,
