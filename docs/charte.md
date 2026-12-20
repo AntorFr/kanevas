@@ -4,7 +4,7 @@
 > `frontend/src/outils/swn/galaxie/carte-palette.css`, § 6); this
 > document explains their meaning, each component's behaviour and the measured thresholds. The
 > reference mockup is `docs/maquettes/e09-fiche.html`: it includes the shell of all
-> universe screens and the shared components below (the assistant panel, update proposal and system card have only their description here and their own mockups, listed in the mockups section of `docs/ecrans.md`), in both themes, on desktop and
+> universe screens and the shared components below (the assistant panel, update proposal and system card have only their description here and their own mockups, listed in `docs/maquettes/`), in both themes, on desktop and
 > phone. Changing an existing token's value changes every screen: it is a decision
 > for Monsieur, recorded here with its reason (see “Deliberate deviations”).
 
@@ -139,7 +139,7 @@ Those Kanevas follows:
   configured behind a badge menu, like the status); they stay visible where
   hover is unavailable (touchscreen).
 - **Feedback**: a toast per successful action; an inline message above the relevant
-  panel for a failure (text from `docs/ecrans.md`); skeletons when loading
+  panel for a failure (text from the `Screens` section of the subsystem page in `docs/systemes/`); skeletons when loading
   a sheet.
 - **Components** are custom drawn: menus, switches, checkboxes, segmented toggles, dialogs.
   A native select is kept only for a choice from a short list
@@ -147,7 +147,7 @@ Those Kanevas follows:
 
 Deliberate departures from convention:
 
-- **No ⌘K palette** yet: `docs/ecrans.md` describes none; search lives
+- **No ⌘K palette** yet: no `Screens` section of `docs/systemes/` describes one; search lives
   in E-8. It is proposed, not designed.
 - **The assistant button is dark on light (inverted), not accented**: it floats on
   every page and must not be confused with the screen's primary action.
@@ -175,7 +175,7 @@ The sign-in page is not ours (Authelia; in stub mode a plain server page) and de
 *States.* Loading, empty, permission denied and extreme content do not apply to the brand (a fixed image, the same
 for every role, and served without a session). If the image fails to load (network, 404), the link shows
 « Kanevas » alone: the 30 px slot stays empty, nothing else moves, and the link keeps its `aria-label`.
-Offline use is out of scope (no service worker, see `docs/parcours.md`): the installed app needs the network, and the brand image is no exception. A browser "offers installation" when it shows its own install prompt or menu entry for a manifest with name, icons and `display: standalone`; where, depends on the browser and is not specified here.
+Offline use is out of scope (no service worker, see the `Journeys` section of `docs/systemes/socle.md`): the installed app needs the network, and the brand image is no exception. A browser "offers installation" when it shows its own install prompt or menu entry for a manifest with name, icons and `display: standalone`; where, depends on the browser and is not specified here.
 *Criteria.* Given the app served, when a browser asks for `/favicon.ico`, `/favicon.svg`, `/apple-touch-icon.png`,
 `/icon-192.png`, `/icon-512.png`, `/icon-maskable-512.png` or `/site.webmanifest` without a session, then each answers
 200, not a redirect to the sign-in. Given a signed-in user outside a universe, when the page opens, then the tab shows
@@ -281,7 +281,7 @@ For each: **V** visual, **C** behavioural. All have the focus ring (2 px `--focu
 - C: `role="alertdialog"`, `aria-modal`, titled and described; focus enters on « Annuler » and
   stays within (Tab loops); Escape or clicking the overlay closes; focus returns to the button that
   opened it (to the sheet title if the section disappeared). Text comes from
-  `docs/ecrans.md`. File removal confirmation, however, happens **inline**: the
+  the `Screens` sections of `docs/systemes/`. File removal confirmation, however, happens **inline**: the
   row « Retirer « plan-des-egouts.pdf » ? Le fichier sera perdu. » with « Annuler » and
   « Retirer le fichier ».
 - *Variant without action* (kanevas-outils-cadre, « Transférer la responsabilité » when no other GM
@@ -373,7 +373,7 @@ For each: **V** visual, **C** behavioural. All have the focus ring (2 px `--focu
   a 40 px row bordered by `--bord` (secret: `--mj-bord` and `--mj` rule), icon, name,
   size, icon buttons. Upload: the same row with « Envoi… 42 % » and a 2 px
   `--accent` bar. Empty: « Aucune relation pour l'instant. » in `--texte-3` followed by the action.
-- C: each role sees what `docs/ecrans.md` describes (a block with nothing to say does not exist
+- C: each role sees what the `Screens` sections of `docs/systemes/` describe (a block with nothing to say does not exist
   for a player; the GM sees every block, even empty).
 
 **Ligne de fiche liée** (`LigneFicheLiee` and `VignetteFiche`, `frontend/src/ui/ligne-fiche-liee.tsx`; the block « Fiches liées » of E-9; E-17 reuses the thumbnail).
@@ -383,7 +383,7 @@ For each: **V** visual, **C** behavioural. All have the focus ring (2 px `--focu
 **Banner** (lost connection, stub mode, Player mode).
 - V: full width, attached below the top bar, opaque (`--fond` beneath the tint); lost
   connection `--danger` on `--danger-fond` with `wifi-off`; stub mode `--mj` on `--mj-fond`.
-- C: `role="status"`, not dismissible; exact text in `docs/ecrans.md`. Lost connection: every
+- C: `role="status"`, not dismissible; exact text in the `Screens` sections of `docs/systemes/`. Lost connection: every
   write action is disabled (`aria-disabled`, 45 %).
 
 **System element banner** (`BandeauElement`, `frontend/src/ecrans/fiche/bandeau-element.tsx`, E-9, `kanevas-systemes-jeu`; guardian verdict).
@@ -743,7 +743,7 @@ Tokens marked *(new)* are added without changing anything existing.
 - C: decorative (`aria-hidden`, not focusable; the counts are said in words beside it); loading: `aria-busy`, the star's edge alone, no spinner; read failed: no frame, no message (the name and the distance stay); no motion. Files: `frontend/src/outils/swn/galaxie/carte-portrait.ts` (pure layout) and the `portrait` prop of `CarteSysteme` (same sprites as the map, 64 px a body at most).
 - The galaxy's panel of a system and the jump point's card are the floating panel of the full screen, with the contract of `Menu` for the card (Escape and a click elsewhere close it, focus returns to the arrow); the card is not modal. The route swatch in the panel is the token of the route's type (`--route-*`), the type's word always written beside it.
 
-**Star class colours are data, not tokens** (verdict of the gardien): the seven colours of `classes_etoile()` (`docs/donnees.md`) belong to the core, as a system's free `couleur` belongs to its row; a star keeps its colour in both themes and is outlined 1 px `--texte-3`. No hexadecimal of a class in `frontend/`.
+**Star class colours are data, not tokens** (verdict of the gardien): the seven colours of `classes_etoile()` (`docs/systemes/carte-spatiale/rendu.md`) belong to the core, as a system's free `couleur` belongs to its row; a star keeps its colour in both themes and is outlined 1 px `--texte-3`. No hexadecimal of a class in `frontend/`.
 
 **Sound administration** (E-37, E-38; verdict of the gardien; two new components, no token). The mockup `e37-administration-sons.html` is a sketch with its own colours: the code takes the existing components below.
 - Existing: `Panneau` (as `Limites`), `Bouton` (`petit`; « Retirer » `danger`, « Ajouter » primary; the object named in `aria-label`), `Champ` (error under it, `aria-describedby`), `Fenetre` danger (focus on « Annuler »; the changed or unreadable count is its content), `Chargement`/`ChargementListe`/`EtatVide`/`ErreurChargement`, `Bandeau` `perdue`, `Pastille` for « Privé », `Case` with its `detail`, `ChoixSegmente` with a third segment « Administrateur » for the instance admin only (active state `--surface`/`--texte`, never `--mj` nor `--table`).
