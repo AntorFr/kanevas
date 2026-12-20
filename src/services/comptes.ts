@@ -1,5 +1,5 @@
 import type { Db } from '../db/db.js';
-import { invalide } from './erreurs.js';
+import { ErreurService, invalide } from './erreurs.js';
 import { exigerMJ } from './droits.js';
 import { exigerAdmin, exigerAdminDeSysteme, exigerUnivers } from './instance.js';
 import type { Acteur, Compte } from './types.js';
@@ -36,6 +36,73 @@ export function assurerCompte(db: Db, username: string): Compte {
     new Date().toISOString(),
   );
   return trouverCompte(db, nom)!;
+}
+
+/** Which rule refused a sign-in (AD-connexion-4): two accounts claim the identity, or the email differs. */
+export type RegleConflitCompte = 'deux_comptes' | 'email_different';
+
+/**
+ * Conflict of `assurerCompteOidc`: `detail` is `compte_en_conflit`. Carries the rule and the ids of the accounts
+ * involved so the caller can log them; the message and fields never hold an email or a name.
+ */
+export class ErreurCompteEnConflit extends ErreurService {
+  constructor(
+    readonly regle: RegleConflitCompte | 'concurrence',
+    readonly comptes: number[],
+  ) {
+    super('conflit', 'Connexion impossible : le compte est en conflit.', 'compte_en_conflit');
+    this.name = 'ErreurCompteEnConflit';
+  }
+}
+
+const normaliserEmail = (e: string | null | undefined): string | null => {
+  const v = (e ?? '').trim().toLowerCase();
+  return v === '' ? null : v;
+};
+
+/**
+ * Finds or creates the account of an OIDC sign-in, by email then by name, never merging two accounts (AD-connexion-4).
+ * The only write of `comptes.email`. `public`: the name is the email; `principal`: the name given, else the email.
+ */
+export function assurerCompteOidc(
+  db: Db,
+  p: { fournisseur: 'principal' | 'public'; nom: string | null; email: string | null },
+): Compte {
+  const email = normaliserEmail(p.email);
+  let nom: string;
+  if (p.fournisseur === 'public') {
+    if (!email) throw invalide("L'adresse email est absente.");
+    nom = email;
+  } else {
+    nom = (p.nom ?? '').trim() || email || '';
+    if (!nom) throw invalide("L'identifiant est vide.");
+  }
+  try {
+    return ecrire(db, null, () => {
+      const a = email
+        ? (db.prepare('SELECT * FROM comptes WHERE email = ?').get(email) as CompteRow | undefined)
+        : undefined;
+      const b = db.prepare('SELECT * FROM comptes WHERE username = ?').get(nom) as
+        | (CompteRow & { email: string | null })
+        | undefined;
+      if (a && b && a.id !== b.id) throw new ErreurCompteEnConflit('deux_comptes', [a.id, b.id]);
+      if (a) return versCompte(a);
+      if (b) {
+        if (email && b.email !== email) {
+          if (b.email !== null && p.fournisseur === 'public') throw new ErreurCompteEnConflit('email_different', [b.id]);
+          db.prepare('UPDATE comptes SET email = ? WHERE id = ?').run(email, b.id);
+        }
+        return versCompte(b);
+      }
+      const r = db
+        .prepare('INSERT INTO comptes (username, email, cree_le) VALUES (?, ?, ?)')
+        .run(nom, email, new Date().toISOString());
+      return lireCompte(db, Number(r.lastInsertRowid))!;
+    });
+  } catch (e) {
+    if ((e as { code?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE') throw new ErreurCompteEnConflit('concurrence', []);
+    throw e;
+  }
 }
 
 /** Where a suggestion is read: the target names the guard (AD-suggestion-comptes-1). `{univers}`, `{instance}` (the universe id, admin guard of `ajouterMembreInstance`) and `{systeme}` (admin guard of `ajouterMJSysteme`) are wired. */
