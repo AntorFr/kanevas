@@ -1,5 +1,5 @@
 import type { Db } from '../db/db.js';
-import { ErreurService, invalide } from './erreurs.js';
+import { ErreurService, introuvable, invalide } from './erreurs.js';
 import { exigerMJ } from './droits.js';
 import { exigerAdmin, exigerAdminDeSysteme, exigerUnivers } from './instance.js';
 import type { Acteur, Compte } from './types.js';
@@ -8,99 +8,144 @@ import { ecrire } from './historique.js';
 
 interface CompteRow {
   id: number;
-  username: string;
+  username: string | null;
+  email: string | null;
+  pseudo: string | null;
+  nom_affiche: string;
   cree_le: string;
 }
 
-const versCompte = (r: CompteRow): Compte => ({ id: r.id, username: r.username, creeLe: r.cree_le });
+const COLONNES = 'id, username, email, pseudo, nom_affiche, cree_le';
 
-/** The Authelia `preferred_username` is the only identity; never a role or a group (AD-9). */
+const versCompte = (r: CompteRow): Compte => ({
+  id: r.id,
+  username: r.username,
+  email: r.email,
+  pseudo: r.pseudo,
+  nom: r.nom_affiche,
+  creeLe: r.cree_le,
+});
+
+/** The login of an account (the principal provider's key); never a role or a group (AD-9). */
 export function trouverCompte(db: Db, username: string): Compte | null {
-  const row = db.prepare('SELECT * FROM comptes WHERE username = ?').get(username) as
+  const row = db.prepare(`SELECT ${COLONNES} FROM comptes WHERE username = ?`).get(username) as
     | CompteRow
     | undefined;
   return row ? versCompte(row) : null;
 }
 
 export function lireCompte(db: Db, id: number): Compte | null {
-  const row = db.prepare('SELECT * FROM comptes WHERE id = ?').get(id) as CompteRow | undefined;
+  const row = db.prepare(`SELECT ${COLONNES} FROM comptes WHERE id = ?`).get(id) as CompteRow | undefined;
   return row ? versCompte(row) : null;
 }
 
 /** First login creates the account with no access to any universe (B-1); later ones return it. */
 export function assurerCompte(db: Db, username: string): Compte {
-  const nom = username.trim();
-  if (!nom) throw invalide("L'identifiant est vide.");
-  db.prepare('INSERT OR IGNORE INTO comptes (username, cree_le) VALUES (?, ?)').run(
-    nom,
-    new Date().toISOString(),
-  );
-  return trouverCompte(db, nom)!;
+  return assurerCompteOidc(db, { champ: 'login', valeur: username });
 }
 
-/** Which rule refused a sign-in (AD-connexion-4): two accounts claim the identity, or the email differs. */
-export type RegleConflitCompte = 'deux_comptes' | 'email_different';
+const normaliserMail = (v: string): string => v.trim().toLowerCase();
+
+const estUnique = (e: unknown) => (e as { code?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE';
 
 /**
- * Conflict of `assurerCompteOidc`: `detail` is `compte_en_conflit`. Carries the rule and the ids of the accounts
- * involved so the caller can log them; the message and fields never hold an email or a name.
+ * Finds or creates the account of a sign-in by its provider's key only (AD-connexion-3): `login` looks at `username`,
+ * `mail` at `email`; an unknown value creates an account with that field alone. Never writes another field of a found
+ * account. A concurrent insert (unique failure) reads the account again.
  */
-export class ErreurCompteEnConflit extends ErreurService {
-  constructor(
-    readonly regle: RegleConflitCompte | 'concurrence',
-    readonly comptes: number[],
-  ) {
-    super('conflit', 'Connexion impossible : le compte est en conflit.', 'compte_en_conflit');
-    this.name = 'ErreurCompteEnConflit';
-  }
-}
-
-const normaliserEmail = (e: string | null | undefined): string | null => {
-  const v = (e ?? '').trim().toLowerCase();
-  return v === '' ? null : v;
-};
-
-/**
- * Finds or creates the account of an OIDC sign-in, by email then by name, never merging two accounts (AD-connexion-4).
- * The only write of `comptes.email`. `public`: the name is the email; `principal`: the name given, else the email.
- */
-export function assurerCompteOidc(
-  db: Db,
-  p: { fournisseur: 'principal' | 'public'; nom: string | null; email: string | null },
-): Compte {
-  const email = normaliserEmail(p.email);
-  let nom: string;
-  if (p.fournisseur === 'public') {
-    if (!email) throw invalide("L'adresse email est absente.");
-    nom = email;
-  } else {
-    nom = (p.nom ?? '').trim() || email || '';
-    if (!nom) throw invalide("L'identifiant est vide.");
-  }
+export function assurerCompteOidc(db: Db, p: { champ: 'login' | 'mail'; valeur: string }): Compte {
+  const valeur = p.champ === 'mail' ? normaliserMail(p.valeur ?? '') : (p.valeur ?? '').trim();
+  if (!valeur) throw invalide(p.champ === 'mail' ? "L'adresse email est vide." : "L'identifiant est vide.");
+  const colonne = p.champ === 'mail' ? 'email' : 'username';
+  const lire = () =>
+    db.prepare(`SELECT ${COLONNES} FROM comptes WHERE ${colonne} = ?`).get(valeur) as CompteRow | undefined;
   try {
     return ecrire(db, null, () => {
-      const a = email
-        ? (db.prepare('SELECT * FROM comptes WHERE email = ?').get(email) as CompteRow | undefined)
-        : undefined;
-      const b = db.prepare('SELECT * FROM comptes WHERE username = ?').get(nom) as
-        | (CompteRow & { email: string | null })
-        | undefined;
-      if (a && b && a.id !== b.id) throw new ErreurCompteEnConflit('deux_comptes', [a.id, b.id]);
-      if (a) return versCompte(a);
-      if (b) {
-        if (email && b.email !== email) {
-          if (b.email !== null && p.fournisseur === 'public') throw new ErreurCompteEnConflit('email_different', [b.id]);
-          db.prepare('UPDATE comptes SET email = ? WHERE id = ?').run(email, b.id);
-        }
-        return versCompte(b);
-      }
+      const trouve = lire();
+      if (trouve) return versCompte(trouve);
       const r = db
-        .prepare('INSERT INTO comptes (username, email, cree_le) VALUES (?, ?, ?)')
-        .run(nom, email, new Date().toISOString());
+        .prepare(`INSERT INTO comptes (${colonne}, cree_le) VALUES (?, ?)`)
+        .run(valeur, new Date().toISOString());
       return lireCompte(db, Number(r.lastInsertRowid))!;
     });
   } catch (e) {
-    if ((e as { code?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE') throw new ErreurCompteEnConflit('concurrence', []);
+    if (!estUnique(e)) throw e;
+    const trouve = lire();
+    if (trouve) return versCompte(trouve);
+    throw e;
+  }
+}
+
+const REFUS_AUCUN = 'Gardez au moins un identifiant ou une adresse email.';
+
+/** `undefined` = untouched; blank or null = cleared; otherwise the trimmed text. */
+const lireChamp = (v: unknown, nom: string): string | null | undefined => {
+  if (v === undefined) return undefined;
+  if (v === null) return null;
+  if (typeof v !== 'string') throw new ErreurService('invalide', 'Valeur invalide.', undefined, nom);
+  const t = v.trim();
+  return t === '' ? null : t;
+};
+
+/**
+ * Writes the pseudo, login and mail of an account (AD-connexion-4), the only writer besides the sign-in's creation.
+ * A field absent is untouched. Refusals carry `champ`. `admin_vu_le` is never touched.
+ */
+export function modifierCompte(
+  db: Db,
+  compteId: number,
+  p: { pseudo?: string | null; login?: string | null; mail?: string | null },
+): Compte {
+  const pseudo = lireChamp(p.pseudo, 'pseudo');
+  const login = lireChamp(p.login, 'login');
+  let mail = lireChamp(p.mail, 'mail');
+  if (pseudo != null && (pseudo.length < 1 || pseudo.length > 40))
+    throw new ErreurService('invalide', 'Ce pseudo doit faire de 1 à 40 caractères.', undefined, 'pseudo');
+  if (login != null && (login.length > 80 || /\s/.test(login)))
+    throw new ErreurService('invalide', 'Cet identifiant n’est pas valide.', undefined, 'login');
+  if (mail != null) {
+    mail = mail.toLowerCase();
+    const i = mail.indexOf('@');
+    if (mail.length > 254 || /\s/.test(mail) || i < 1 || i !== mail.lastIndexOf('@') || i === mail.length - 1)
+      throw new ErreurService('invalide', 'Cette adresse email n’est pas valide.', undefined, 'mail');
+  }
+  try {
+    return ecrire(db, compteId, () => {
+      const actuel = db.prepare(`SELECT ${COLONNES} FROM comptes WHERE id = ?`).get(compteId) as CompteRow | undefined;
+      if (!actuel) throw introuvable();
+      const apres = {
+        pseudo: pseudo === undefined ? actuel.pseudo : pseudo,
+        username: login === undefined ? actuel.username : login,
+        email: mail === undefined ? actuel.email : mail,
+      };
+      if (apres.username === null && apres.email === null)
+        throw new ErreurService('invalide', REFUS_AUCUN, undefined, login === null ? 'login' : 'mail');
+      if (login != null && login !== actuel.username) {
+        const autre = db.prepare('SELECT id FROM comptes WHERE username = ? AND id <> ?').get(login, compteId);
+        if (autre) throw new ErreurService('conflit', 'Cet identifiant est déjà pris.', 'deja_pris', 'login');
+      }
+      if (mail != null && mail !== actuel.email) {
+        const autre = db.prepare('SELECT id FROM comptes WHERE email = ? AND id <> ?').get(mail, compteId);
+        if (autre) throw new ErreurService('conflit', 'Cette adresse email est déjà prise.', 'deja_pris', 'mail');
+      }
+      db.prepare('UPDATE comptes SET pseudo = ?, username = ?, email = ? WHERE id = ?').run(
+        apres.pseudo,
+        apres.username,
+        apres.email,
+        compteId,
+      );
+      return lireCompte(db, compteId)!;
+    });
+  } catch (e) {
+    if (estUnique(e)) {
+      const champ = String((e as Error).message).includes('email') ? 'mail' : 'login';
+      throw new ErreurService(
+        'conflit',
+        champ === 'mail' ? 'Cette adresse email est déjà prise.' : 'Cet identifiant est déjà pris.',
+        'deja_pris',
+        champ,
+      );
+    }
     throw e;
   }
 }

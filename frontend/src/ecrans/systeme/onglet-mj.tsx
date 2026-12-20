@@ -55,7 +55,7 @@ export function OngletMJSysteme({ id, nom }: { id: string; nom: string }) {
     });
     setARetirer(undefined);
     if (ok) {
-      toast(`« ${m.username} » retiré`);
+      toast(`« ${m.nom} » retiré`);
       recharger();
     }
   }
@@ -69,11 +69,11 @@ export function OngletMJSysteme({ id, nom }: { id: string; nom: string }) {
           {mj.valeur.map((m) => (
             <li key={m.compteId} className="ligne-suivi">
               <span className="grand">
-                <Avatar nom={m.username} />
-                <span className="texte-ligne membre-nom identifiant-membre" title={m.username}>{m.username}</span>
+                <Avatar nom={m.nom} />
+                <span className="texte-ligne membre-nom identifiant-membre" title={m.nom}>{m.nom}</span>
               </span>
               <span className="actions-revelees">
-                <Bouton petit variante="fantome" className="retirer-membre" ecrit icone={Trash2} onClick={() => setARetirer(m)} aria-label={`Retirer ${m.username}`}>
+                <Bouton petit variante="fantome" className="retirer-membre" ecrit icone={Trash2} onClick={() => setARetirer(m)} aria-label={`Retirer ${m.nom}`}>
                   Retirer
                 </Bouton>
               </span>
@@ -96,9 +96,9 @@ export function OngletMJSysteme({ id, nom }: { id: string; nom: string }) {
       {echec && <div className="echec" role="alert">{echec}</div>}
       {aRetirer && (
         <BoiteDialogue
-          titre={`Retirer ${aRetirer.username} des MJ de ${nom} ?`}
+          titre={`Retirer ${aRetirer.nom} des MJ de ${nom} ?`}
           texte="Elle ne pourra plus modifier les éléments de ce système."
-          action={`Retirer ${aRetirer.username}`}
+          action={`Retirer ${aRetirer.nom}`}
           enCours={enCours === `retrait-${aRetirer.compteId}`}
           onConfirmer={() => retirer(aRetirer)}
           onFermer={() => setARetirer(undefined)}

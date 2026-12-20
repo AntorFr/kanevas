@@ -40,7 +40,7 @@ function Accueil() {
   const moi = useMoi();
   const navigate = useNavigate();
   const { toast } = useToasts();
-  const identifiant = moi.etat === 'ok' ? moi.valeur.username : null;
+  const identifiant = moi.etat === 'ok' ? (moi.valeur.identifiant ?? moi.valeur.username) : null;
   const vide = univers.etat === 'ok' && univers.valeur.length === 0;
   const creer = (
     <Bouton variante="principal" ecrit icone={Plus} onClick={() => navigate('/univers/nouveau')}>

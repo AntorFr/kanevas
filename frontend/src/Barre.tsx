@@ -147,7 +147,7 @@ function Compte() {
   const moi = useMoi();
   const [theme, setTheme] = useTheme();
   const navigate = useNavigate();
-  const nom = moi.etat === 'ok' ? moi.valeur.username : undefined;
+  const nom = moi.etat === 'ok' ? moi.valeur.nom : undefined;
   const entrees: EntreeMenu[] = [
     ...(nom
       ? [

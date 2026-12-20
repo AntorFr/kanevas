@@ -68,7 +68,7 @@ function Membres({ id, nom, surChangement, saisie }: { id: number; nom: string; 
   if (membres.etat === 'chargement') return <Chargement texte="Chargement des membres…" />;
   if (membres.etat === 'erreur' && membres.statut === 404) return <PageIntrouvable />;
   if (membres.etat === 'erreur') return <ErreurChargement texte="Impossible de charger les membres." onReessayer={recharger} />;
-  const monIdentifiant = moi.etat === 'ok' ? moi.valeur.username : undefined;
+  const moiValeur = moi.etat === 'ok' ? moi.valeur : undefined;
   return (
     <ListeMembres
       base={`/api/instance/univers/${id}/membres`}
@@ -80,7 +80,7 @@ function Membres({ id, nom, surChangement, saisie }: { id: number; nom: string; 
       membres={membres.valeur}
       // My own membership changed: the sidebar, the home and the « Ouvrir » link follow.
       apres={(m) => {
-        if (m.username === monIdentifiant) rechargerUnivers();
+        if (moiValeur && (moiValeur.username !== null ? m.username === moiValeur.username : m.nom === moiValeur.nom)) rechargerUnivers();
         surChangement();
       }}
       note={

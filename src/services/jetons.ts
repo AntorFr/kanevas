@@ -692,7 +692,7 @@ export const MAX_JETONS_LISTES = 20;
 
 type LigneListe = JetonRow & { proprietaire: string };
 
-const SELECT_LISTE = `SELECT j.*, c.username AS proprietaire FROM jetons_api j JOIN comptes c ON c.id = j.compte_id`;
+const SELECT_LISTE = `SELECT j.*, c.nom_affiche AS proprietaire FROM jetons_api j JOIN comptes c ON c.id = j.compte_id`;
 
 function enListe(db: Db, rows: LigneListe[], maintenant: Date, inactifsMax: 'tous20' | 'total20'): JetonListe[] {
   const liste = rows.map((r) => ({

@@ -203,7 +203,7 @@ export function listerComptesRendus(
     : '(s.joueurs_lisent = 1 OR (s.auteur_lit = 1 AND s.auteur_id = ?))';
   const sql = `SELECT f.id, f.titre, f.cree_le,
        json_extract(f.charge, '$.campagne_id') AS campagne_id,
-       (SELECT a.username FROM sections s JOIN comptes a ON a.id = s.auteur_id
+       (SELECT a.nom_affiche FROM sections s JOIN comptes a ON a.id = s.auteur_id
          WHERE s.fiche_id = f.id AND s.auteur_id IS NOT NULL AND ${auteurLisible}
          ORDER BY s.ordre LIMIT 1) AS auteur
      FROM fiches f

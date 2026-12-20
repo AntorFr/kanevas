@@ -45,12 +45,12 @@ function effacerAuteur(db: Db, universId: number, compteId: number): void {
 export function listerMembresNoyau(db: Db, universId: number): Membre[] {
   const rows = db
     .prepare(
-      `SELECT m.compte_id, c.username, m.role FROM membres m
+      `SELECT m.compte_id, c.username, c.nom_affiche AS nom, m.role FROM membres m
        JOIN comptes c ON c.id = m.compte_id WHERE m.univers_id = ?
-       ORDER BY c.username COLLATE NOCASE`,
+       ORDER BY c.nom_affiche COLLATE NOCASE, m.compte_id`,
     )
-    .all(universId) as { compte_id: number; username: string; role: Role }[];
-  return rows.map((r) => ({ compteId: r.compte_id, username: r.username, role: r.role }));
+    .all(universId) as { compte_id: number; username: string | null; nom: string; role: Role }[];
+  return rows.map((r) => ({ compteId: r.compte_id, username: r.username, nom: r.nom, role: r.role }));
 }
 
 /** The member list is for the GM; a player gets "not found" (E-4). */
@@ -71,9 +71,9 @@ export function ajouterMembreNoyau(
   },
 ): Membre {
   verifierRole(role);
-  const compte = db.prepare('SELECT id, username FROM comptes WHERE username = ?').get(
+  const compte = db.prepare('SELECT id, username, nom_affiche AS nom FROM comptes WHERE username = ?').get(
     username.trim(),
-  ) as { id: number; username: string } | undefined;
+  ) as { id: number; username: string; nom: string } | undefined;
   if (!compte) throw new ErreurService('invalide', raisons.jamaisConnecte);
   try {
     db.prepare('INSERT INTO membres (univers_id, compte_id, role) VALUES (?, ?, ?)').run(
@@ -87,7 +87,7 @@ export function ajouterMembreNoyau(
     }
     throw e;
   }
-  return { compteId: compte.id, username: compte.username, role };
+  return { compteId: compte.id, username: compte.username, nom: compte.nom, role };
 }
 
 export function ajouterMembre(
@@ -112,10 +112,10 @@ export function changerRoleNoyau(
   return db.transaction(() => {
     const actuel = db
       .prepare(
-        `SELECT m.role, c.username FROM membres m JOIN comptes c ON c.id = m.compte_id
+        `SELECT m.role, c.username, c.nom_affiche AS nom FROM membres m JOIN comptes c ON c.id = m.compte_id
          WHERE m.univers_id = ? AND m.compte_id = ?`,
       )
-      .get(universId, compteId) as { role: Role; username: string } | undefined;
+      .get(universId, compteId) as { role: Role; username: string | null; nom: string } | undefined;
     if (!actuel) throw introuvable();
     if (actuel.role === 'mj' && role !== 'mj' && nombreMJ(db, universId) <= 1) {
       throw new ErreurService('invalide', RAISON_DERNIER_MJ);
@@ -126,7 +126,7 @@ export function changerRoleNoyau(
       compteId,
     );
     if (role === 'mj') effacerAuteur(db, universId, compteId);
-    return { compteId, username: actuel.username, role };
+    return { compteId, username: actuel.username, nom: actuel.nom, role };
   })();
 }
 

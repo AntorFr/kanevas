@@ -5,7 +5,7 @@ import { Bouton, Champ, Fenetre } from '../../../ui';
 import { requete } from './format';
 import type { Conception, ElementCatalogue, PageCatalogue } from './types';
 
-interface Membre { compteId: number; username: string; role: string }
+interface Membre { compteId: number; username: string | null; nom: string; role: string }
 
 /** « Nouvelle conception » (GM): the sheet, the hull, the author. Nothing is written before « Créer ». */
 export function Creation({ universId, suffixe, fiches, onFermer, onCree }: {
@@ -103,7 +103,7 @@ export function Creation({ universId, suffixe, fiches, onFermer, onCree }: {
         {membres && (
           <Champ etiquette="Auteur" liste value={auteur} onChange={(e: { target: { value: string } }) => setAuteur(e.target.value)}>
             <option value="">Personne</option>
-            {membres.map((m) => <option key={m.compteId} value={m.compteId}>{m.username}</option>)}
+            {membres.map((m) => <option key={m.compteId} value={m.compteId}>{m.nom}</option>)}
           </Champ>
         )}
         {perdue && <p className="echec" role="status">Connexion perdue.</p>}

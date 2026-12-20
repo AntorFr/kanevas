@@ -283,7 +283,7 @@ function exigerMJHistorique(db: Db, acteur: Acteur, universId: number): void {
   if (role !== 'mj' || acteur.modeJoueur) throw refuse();
 }
 
-const SELECT_LIGNE = `SELECT h.*, c.username AS compte_nom, j.nom AS jeton_nom
+const SELECT_LIGNE = `SELECT h.*, c.nom_affiche AS compte_nom, j.nom AS jeton_nom
   FROM historique h LEFT JOIN comptes c ON c.id = h.compte_id LEFT JOIN jetons_api j ON j.id = h.jeton_id`;
 
 const expiree = (l: LigneRow, maintenant: Date): boolean =>
@@ -474,7 +474,7 @@ export function activiteApiSysteme(
   const depuis = new Date(maintenant.getTime() - ACTIVITE_API_JOURS * JOUR_MS).toISOString();
   const rows = db
     .prepare(
-      `SELECT h.*, c.username AS compte_nom, j.nom AS jeton_nom, j.revoque_le AS jeton_revoque_le
+      `SELECT h.*, c.nom_affiche AS compte_nom, j.nom AS jeton_nom, j.revoque_le AS jeton_revoque_le
          FROM historique h LEFT JOIN comptes c ON c.id = h.compte_id LEFT JOIN jetons_api j ON j.id = h.jeton_id
         WHERE h.univers_id = ? AND h.origine IN ('import', 'mcp') AND h.objet IN ('fiche', 'section', 'entete')
           AND h.action <> 'detachee' AND h.cree_le >= ?
@@ -509,8 +509,8 @@ export function listerContributeurs(
   exigerMJHistorique(db, acteur, universId);
   const comptes = db
     .prepare(
-      `SELECT c.id, c.username FROM comptes c
-        WHERE c.id IN (SELECT compte_id FROM historique WHERE univers_id = ?) ORDER BY c.username COLLATE NOCASE`,
+      `SELECT c.id, c.nom_affiche AS username FROM comptes c
+        WHERE c.id IN (SELECT compte_id FROM historique WHERE univers_id = ?) ORDER BY c.nom_affiche COLLATE NOCASE`,
     )
     .all(universId) as { id: number; username: string }[];
   const jetons = db

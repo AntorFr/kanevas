@@ -885,7 +885,7 @@ export function detailFichier(
   const tous = usagesLisibles(db, acteur, role, universId, f.id);
   const debut = Math.max(0, Math.trunc(apresUsage));
   const usages = debut === 0 ? tous.slice(0, USAGES_PAR_PAGE) : tous.slice(debut);
-  const par = db.prepare('SELECT username FROM comptes WHERE id = ?').get(f.ajoute_par) as { username: string } | undefined;
+  const par = db.prepare('SELECT nom_affiche AS username FROM comptes WHERE id = ?').get(f.ajoute_par) as { username: string } | undefined;
   const fichier: DetailFichier['fichier'] = { ...vue(f), ajouteParNom: par?.username ?? '' };
   if (vueMJ(role, acteur) && f.cle_origine) fichier.cleOrigine = f.cle_origine;
   return { fichier, usages, restantes: Math.max(0, tous.length - debut - usages.length) };

@@ -8,7 +8,8 @@ import './ecrans/ecrans.css';
 
 export interface Membre {
   compteId: number;
-  username: string;
+  username: string | null;
+  nom: string;
   role: Role;
 }
 
@@ -86,12 +87,12 @@ export function ListeMembres({
     const ok = await ecrire('ajout', async () => {
       const m = await appeler<Membre>('POST', base, { username: identifiant.trim(), role: roleAjout });
       ajoute = m;
-      setListe((l) => [...l, m].sort((a, b) => a.username.localeCompare(b.username, 'fr', { sensitivity: 'base' })));
+      setListe((l) => [...l, m].sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' })));
     });
     if (ok) {
       setIdentifiant(''); // on failure the input is kept
       if (ajoute) {
-        toast(`« ${ajoute.username} » ajouté`);
+        toast(`« ${ajoute.nom} » ajouté`);
         apres?.(ajoute, 'ajout');
       }
     }
@@ -103,7 +104,7 @@ export function ListeMembres({
       setListe((l) => l.map((x) => (x.compteId === m.compteId ? { ...x, role } : x)));
     });
     if (ok) {
-      toast(`« ${m.username} » enregistré`);
+      toast(`« ${m.nom} » enregistré`);
       apres?.({ ...m, role }, 'role');
     }
   }
@@ -115,7 +116,7 @@ export function ListeMembres({
     });
     setARetirer(undefined);
     if (ok) {
-      toast(`« ${m.username} » retiré`);
+      toast(`« ${m.nom} » retiré`);
       apres?.(m, 'retrait');
     }
   }
@@ -167,15 +168,15 @@ export function ListeMembres({
         {liste.map((m) => (
           <li key={m.compteId} className="ligne-suivi">
             <span className="grand">
-              <Avatar nom={m.username} joueur={m.role !== 'mj'} />
-              <span className="texte-ligne membre-nom identifiant-membre" title={m.username}>
-                {m.username}
+              <Avatar nom={m.nom} joueur={m.role !== 'mj'} />
+              <span className="texte-ligne membre-nom identifiant-membre" title={m.nom}>
+                {m.nom}
               </span>
             </span>
             <span className={`champ-liste liste-statut-champ role-pastille ${m.role === 'mj' ? 'mj' : 'table'}`}>
               <select
                 className="liste-statut"
-                aria-label={`Rôle de ${m.username}`}
+                aria-label={`Rôle de ${m.nom}`}
                 value={m.role}
                 disabled={enCours === `role-${m.compteId}` || perdue}
                 onChange={(e) => changer(m, e.target.value as Role)}
@@ -187,7 +188,7 @@ export function ListeMembres({
               <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
             </span>
             <span className="actions-revelees">
-              <Bouton petit variante="fantome" className="retirer-membre" ecrit icone={Trash2} enCours={enCours === `retrait-${m.compteId}` && !aRetirer} onClick={() => setARetirer(m)} aria-label={`Retirer ${m.username}`}>
+              <Bouton petit variante="fantome" className="retirer-membre" ecrit icone={Trash2} enCours={enCours === `retrait-${m.compteId}` && !aRetirer} onClick={() => setARetirer(m)} aria-label={`Retirer ${m.nom}`}>
                 Retirer
               </Bouton>
             </span>
@@ -198,9 +199,9 @@ export function ListeMembres({
       {formulaireApres && ajout}
       {aRetirer && (
         <BoiteDialogue
-          titre={`Retirer ${aRetirer.username} de ${nomUnivers} ?`}
+          titre={`Retirer ${aRetirer.nom} de ${nomUnivers} ?`}
           texte="Elle ne verra plus l’univers."
-          action={`Retirer ${aRetirer.username}`}
+          action={`Retirer ${aRetirer.nom}`}
           enCours={enCours === `retrait-${aRetirer.compteId}`}
           onConfirmer={() => retirer(aRetirer)}
           onFermer={() => setARetirer(undefined)}

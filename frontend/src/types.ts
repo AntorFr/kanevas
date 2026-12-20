@@ -13,7 +13,14 @@ export interface UniversListe {
 }
 
 export interface Moi {
-  username: string;
+  /** The login, null for an account known by its mail alone. */
+  username: string | null;
+  mail?: string | null;
+  pseudo?: string | null;
+  /** The displayed name: pseudo, else login, else mail. */
+  nom: string;
+  /** What a player gives their GM: the login, else the mail. */
+  identifiant?: string | null;
   groups: string[];
   limites: { contenuSection: number };
   /** The account is a GM of at least one universe or system: the global sound library is for it alone. */

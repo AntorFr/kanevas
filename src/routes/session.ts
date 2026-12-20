@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { env } from '../config/env.js';
-import { assurerCompte, lireCompte, poserEstampilleAdmin } from '../services/comptes.js';
+import { assurerCompte, lireCompte, modifierCompte, poserEstampilleAdmin } from '../services/comptes.js';
 import { resoudreFiche, resoudreUnivers } from '../services/cles.js';
 import { introuvable } from '../services/erreurs.js';
 import { estMJQuelquePart } from '../services/sons.js';
@@ -198,14 +198,30 @@ export async function registerSessionRoutes(app: FastifyInstance) {
 }
 
 function registerGuardedRoutes(app: FastifyInstance) {
-  app.get('/api/moi', async (request) => {
+  const vueMoi = (request: FastifyRequest) => {
     const compte = lireCompte(app.db, request.session!.id)!;
     return {
       username: compte.username,
+      mail: compte.email,
+      pseudo: compte.pseudo,
+      nom: compte.nom,
+      identifiant: compte.username ?? compte.email,
       groups: request.session!.groups,
       limites: { contenuSection: MAX_CONTENU_SECTION },
       mjQuelquePart: estMJQuelquePart(app.db, compte.id),
     };
+  };
+  app.get('/api/moi', async (request) => vueMoi(request));
+
+  // The account's own three names (AD-connexion-4); a field absent is untouched, null or blank clears it.
+  app.patch('/api/moi', async (request) => {
+    const corps = (request.body ?? {}) as Record<string, unknown>;
+    modifierCompte(app.db, request.session!.id, {
+      pseudo: corps.pseudo as string | null | undefined,
+      login: corps.login as string | null | undefined,
+      mail: corps.mail as string | null | undefined,
+    });
+    return vueMoi(request);
   });
 
   // Preview (AD-113): renders what the reading would, reads and writes nothing.
