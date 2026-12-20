@@ -5,6 +5,7 @@ pub type V3 = [f32; 3];
 /// A premultiplied linear pixel: `[r, g, b, a]`.
 pub type Px = [f32; 4];
 
+#[inline(always)]
 pub fn hache(mut h: u32) -> u32 {
     h ^= h >> 16;
     h = h.wrapping_mul(0x7feb_352d);
@@ -14,6 +15,7 @@ pub fn hache(mut h: u32) -> u32 {
 }
 
 /// A real in `[0, 1)` from a hash.
+#[inline(always)]
 pub fn alea(h: u32) -> f32 {
     (h >> 8) as f32 / 16_777_216.0
 }
