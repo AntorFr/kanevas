@@ -360,7 +360,13 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.addInitScript(REFUSE);
     let panne = true;
-    await page.route(/\/blocs\?/, async (route: Any) => { if (panne) await route.fulfill({ status: 500, body: '{}' }); else await route.continue(); });
+    // Second part: the reads are held on a promise the test owns, then released as 500 once the map is in full screen.
+    let retenue: Promise<void> | undefined;
+    await page.route(/\/blocs\?/, async (route: Any) => {
+      if (retenue) { await retenue; await route.fulfill({ status: 500, body: '{}' }); }
+      else if (panne) await route.fulfill({ status: 500, body: '{}' });
+      else await route.continue();
+    });
     await page.goto(adresse);
     await page.getByRole('button', { name: 'Réessayer' }).waitFor();
     assert.equal(await page.getByRole('alert').count() > 0, true, 'l’erreur est dite');
@@ -370,22 +376,14 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
     await page.getByRole('button', { name: 'Réessayer' }).click();
     await attendreCarte(page);
     assert.equal(await bouton(page, 'Plein écran').count(), 1, 'la carte relue a son « Plein écran »');
-    // the error arrives while the map is already in full screen: the way out stays
+    // the error arrives while the map is in full screen: the reads are held until the full screen is on
+    let liberer: () => void = () => undefined;
+    retenue = new Promise<void>((r) => { liberer = r; });
+    await page.reload();
+    await page.getByText('Chargement de la carte…').waitFor();
     await bouton(page, 'Plein écran').click();
     await bouton(page, 'Quitter le plein écran').waitFor();
-    panne = true;
-    const zone = await boite(page, 'svg.gx-svg');
-    for (let i = 0; i < 10 && (await page.getByRole('button', { name: 'Réessayer' }).count()) === 0; i++) {
-      // Each drag waits for the read it should start, not for a number of frames: a loaded machine starts it late, and
-      // drags that outran it used to end the loop with no read left to fail.
-      const lecture = page.waitForRequest(/\/blocs\?/, { timeout: 10000 }).catch(() => undefined);
-      await page.mouse.move(zone.x + 200, zone.y + 300);
-      await page.mouse.down();
-      await page.mouse.move(zone.x + 900, zone.y + 300, { steps: 10 });
-      await page.mouse.up();
-      await lecture;
-      await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
-    }
+    liberer();
     await page.getByRole('button', { name: 'Réessayer' }).waitFor();
     assert.equal(await bouton(page, 'Quitter le plein écran').count(), 1, 'le bouton reste, la lectrice peut sortir');
     await bouton(page, 'Quitter le plein écran').click();
