@@ -150,6 +150,16 @@ Format from the `exigences` skill; each need cites the journeys that fulfill it.
   in reading, the image shows at that size and placement, on desktop and on a phone where it stays a
   readable centred block; an image with no setting shows as before. The setting is the image's Markdown
   title (`"moyen-droite"`), so the import and the export carry it as text. *(P-12)*
+- **B-pellicule-1** — *(`kanevas-pellicule`)* When a text holds several images, its author (a GM, or a player who may
+  write the section) can put them in a **film strip** (« pellicule ») instead of stacking them: from the editor's
+  « Pellicule » button he picks several images of the media library, in the order he wants, and they enter the text
+  as one block. In reading, the block shows **one image at a time**, with a strip of thumbnails and two arrows to go
+  from one to the next, a swipe of the finger on a tablet or a phone, and a click (or tap) that enlarges the image
+  shown; at 1280, 834 and 390 px. A text without the block shows its images one under the other, as before. Wherever
+  the text of a sheet is formatted: a section, a compte-rendu, a scenario (an adventure's section), an element of a
+  game system (its sections), and the editor's « Aperçu ». The block is text (`+++pellicule` … `+++`), so the import,
+  the export and the assistant carry it as text; existing sheets are not converted (their author or the assistant
+  rewrites them). *(P-12)*
 
 ### Import and API access (`kanevas-import`)
 - **B-45** — *(`kanevas-synchro`: tokens belong to an account, every member creates them on E-23, they reach the universes chosen, B-94)* A GM creates an **API token** for their universe from « Accès par API » (E-18): a name,
@@ -1026,8 +1036,14 @@ has expired — the row says « Expiré », the script receives 401.
 7. *(kanevas-taille-images, B-taille-1)* Antor, back on « Port-Sel », puts the caret in the port's image,
    opens « Image » (E-9, « Écrire ») and chooses « Moyen » then « À droite »; he saves. In reading, the text of
    « Histoire » wraps the image on the right; on Léa's phone the image is a centred, readable block.
+8. *(kanevas-pellicule, B-pellicule-1)* Antor opens « Maître Aldric », a PNJ with four portraits stacked in
+   « Description ». In « Écrire » he removes the four lines, leaves the caret there, opens « Pellicule », ticks the
+   four portraits in the order he wants (the tiles show 1, 2, 3, 4) and confirms « Insérer 4 images »; he saves. In
+   reading, Léa sees the first portrait, « 1 / 4 », and four thumbnails under it; she goes to the third by its
+   thumbnail, to the fourth by « Image suivante », back to the third by swiping right on her phone, and taps it: it
+   opens enlarged, Escape (or « Fermer ») brings her back to the strip on the same image.
 *Highlight*: the same sheet, read by Antor then Léa — the secret is neither shown, findable,
-nor hinted at. (Step 7 is an editing gesture, outside this key moment.)
+nor hinted at. (Steps 7 and 8 are editing gestures, outside this key moment.)
 *Failure*: an inserted image does not load — « Image indisponible. » in its place; a link to a
 removed sheet — plain text for Léa, « lien cassé » for Antor; a sheet with nothing readable by Léa
 since the last import — absent from the tree, search and « Mentionnée dans ». Image setting (step 7): « Image » is greyed out while the caret is not in an image; if saving fails, the written title stays in the field with the section's save message.
