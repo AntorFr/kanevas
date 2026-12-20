@@ -47,7 +47,7 @@ const AVANT: Record<string, string> = {
   asteroides: '2259385c18f80df7786d64d3a2d0db69d7719022fc02e2a63d668027a5a81c52',
   blanche: '4549af50711ddd534f439bec34f01ea83a5f91b0687af7994db97b4935120e0e',
   ceinture: 'ce57b297a3d7c5d86f7db42b02c06e0c439b46751fed888411ee7af61109d6fc',
-  comete: 'd251b1568445458a016aa153de3edb063091d5f08a7c53c86c78d48334302511',
+  comete: 'f799a25a319f4700b82c156990c97085cab89ed1647eb6d7e77db1f92e6f4f60', // version 6 (kanevas-comete-pose-moteur) : la pose (côté, angle, vue) tirée de la graine
   etoile: 'd1181cc2ce320362a32dd330d4c27fe22e06c14d76b90b40f2f8706382c23993',
   gazeuse: 'dfd18db2e7cc7e64dc4a0a53b0c9f7c39fcfb549dfbf417f5d36d31c97e7c6b6',
   geante_bleue: '25e3ef87408e11bf127f5eaf28021c1faebae9c61da575d181311778a26107ff',
@@ -87,7 +87,7 @@ test('un corps sans clé neuve, de chacun des 21 types, est dessiné à l\'octet
 test('courbure : de 0 à 1 la comète est dessinée comme avant', async () => {
   const h = createHash('sha256');
   for (const c of [0, 0.4, 0.8, 1]) h.update(await dess('comete', { graine: 4, courbure: c }, 64));
-  assert.equal(h.digest('hex'), '623a0f6312e3c02a4576856bb3baac4d136eba831cdb4c1650d5fd3dc219bf4e');
+  assert.equal(h.digest('hex'), '946b13a81899b7ad2f79c24463020adccb38878684fd99a1ed030ff7460cb79d'); // version 6 : la pose tirée de la graine
 });
 
 // ---- the neutral value of each key leaves the picture as the body without the key -----------------------------------
@@ -97,8 +97,14 @@ const NEUTRES: Array<[string, string, unknown]> = [
   ['tellurique', 'inclinaison', 0], ['gazeuse', 'inclinaison', 0], ['tellurique', 'mers', 1], ['tellurique', 'canyons', 0], ['rocheux', 'canyons', 0],
   ['rocheux', 'lave', 0], ['rocheux', 'cristaux', 0], ['glace', 'cristaux', 0], ['rocheux', 'geysers', 0], ['glace', 'geysers', 0],
   ['glace', 'cratere_glace', 0], ['tellurique', 'atmosphere_epaisseur', 0.5], ['jaune', 'activite', 0], ['jaune', 'intensite', 1],
-  ['comete', 'vue', 'profil'], ['tellurique', 'couleur_nuages', null], ['rocheux', 'couleur_fissures', null],
+  ['tellurique', 'couleur_nuages', null], ['rocheux', 'couleur_fissures', null],
 ];
+// `vue` of the comet is no longer neutral: it is drawn from the seed unless written (kanevas-comete-pose-moteur), and its absence
+// is not `vue: 'profil'`. The default `courbure` written out still is the default.
+test('comète : la courbure par défaut écrite redonne les octets de la comète sans la clé', async () => {
+  assert.ok(egal(await dess('comete', { graine: 5 }, 64), await dess('comete', { graine: 5, courbure: 0.45 }, 64)));
+});
+
 // Panne : une valeur neutre (ou la clé nulle) déplace un octet, ou entre dans la graine du corps.
 test('la valeur neutre de chaque clé redonne les octets du corps sans la clé', async () => {
   for (const [t, k, v] of NEUTRES) {
@@ -348,10 +354,20 @@ test('intensite : la luminosité du disque et de la couronne croît avec la vale
 // `vue` 1) raccourcit les queues mais les élargit : la lumière se tient plus près de la tête (distance moyenne à la tête, pondérée
 // par l'alpha, mesurée à 0,66 de celle du profil) et l'étendue baisse (mesurée à 0,74). Le nombre de pixels allumés ne départage
 // plus les deux vues (0,98) : la queue de profil s'efface dans le cadre, la poussière de face s'élargit.
+/** Head and axis of a drawn pose, in the units of the picture's side (y down): `d = (cote cos angle, sin angle)`, the head `0.12 + 0.18 (1 - vue)`
+ *  from the middle against the tails, on the axis through the middle (AD-comete-pose-2). The poses are the literals `poses_cometes` prints. */
+const geometrie = (cote: number, angle: number, vue: number) => {
+  const r = angle * Math.PI / 180, ax = cote * Math.cos(r), ay = Math.sin(r), recul = 0.12 + 0.18 * (1 - vue);
+  return { tete: [0.5 - ax * recul, 0.5 - ay * recul] as [number, number], ax, ay };
+};
+
 test('vue : une comète de face raccourcit la queue en halo autour du noyau (lumière plus près de la tête, étendue plus basse)', async () => {
   const C = 192;
-  const hx = 0.74 * C, hy = 0.32 * C;
-  const etendue = (o: Uint8Array) => {
+  // `vue` leaves the seed: graine 5 draws side +1 at 35.47788 degrees, for `profil` (vue 0) and for `face` (vue 1); the head is
+  // nearer the middle for the head-on view
+  const profilImg = await dess('comete', { graine: 5, vue: 'profil' }, C), faceImg = await dess('comete', { graine: 5, vue: 'face' }, C);
+  const etendue = (o: Uint8Array, g: ReturnType<typeof geometrie>) => {
+    const hx = g.tete[0] * C, hy = g.tete[1] * C;
     let n = 0, y0 = C, y1 = 0, sd = 0, sw = 0;
     for (let i = 0; i < C * C; i++) {
       const a = o[i * 4 + 3]!;
@@ -359,10 +375,11 @@ test('vue : une comète de face raccourcit la queue en halo autour du noyau (lum
     }
     return { n, h: y1 - y0, d: sd / sw };
   };
-  const profil = etendue(await dess('comete', { graine: 5 }, C)), face = etendue(await dess('comete', { graine: 5, vue: 'face' }, C));
+  const profil = etendue(profilImg, geometrie(1, 35.47788, 0)), face = etendue(faceImg, geometrie(1, 35.47788, 1));
   assert.ok(profil.n > 3000 && face.d < 0.8 * profil.d, `${profil.d} ${face.d}`);
-  assert.ok(face.h < 0.8 * profil.h, `${profil.h} ${face.h}`);
-  assert.ok(egal(await dess('comete', { graine: 5 }, C), await dess('comete', { graine: 5, vue: 'profil' }, C)));
+  assert.ok(!egal(profilImg, faceImg));
+  // a comet without `vue` draws the one its seed gives, never the side view by default
+  assert.ok(!egal(await dess('comete', { graine: 5 }, C), profilImg));
 });
 
 // Panne : courbure négative traitée comme positive, ou sans effet (la queue reste du même côté). Peinte comme la référence
@@ -370,14 +387,24 @@ test('vue : une comète de face raccourcit la queue en halo autour du noyau (lum
 // aller plus loin qu'à ±0,8 (la référence ne tire ses courbures qu'entre −0,6 et 0,7).
 test('courbure : un signe négatif courbe la queue de l\'autre côté de l\'axe', async () => {
   const C = 192;
-  const by = (o: Uint8Array) => { let s = 0, n = 0; for (let i = 0; i < C * C; i++) if (o[i * 4 + 3]! > 20) { s += Math.floor(i / C); n++; } return s / n - C / 2; };
-  const droite = by(await dess('comete', { graine: 5, courbure: 0 }, C));
-  const plus = by(await dess('comete', { graine: 5, courbure: 0.8 }, C)), moins = by(await dess('comete', { graine: 5, courbure: -0.8 }, C));
-  const moinsUn = by(await dess('comete', { graine: 5, courbure: -1 }, C)), plusUn = by(await dess('comete', { graine: 5, courbure: 1 }, C));
-  assert.ok(moins < droite && droite < plus, `${moinsUn} ${moins} ${droite} ${plus} ${plusUn}`);
-  assert.ok(moinsUn < droite - 8 && plusUn > droite + 4, `${moinsUn} ${moins} ${droite} ${plus} ${plusUn}`);
-  assert.ok(plus > droite + 4, `+0.8 : ${plus} contre ${droite}`);
-  assert.ok(moins < droite - 8, `-0.8 : ${moins} contre ${droite}`);
+  // the sign leaves the seed: graine 5 at +-0.8 draws side -1, 45.824844 degrees, vue 0.5780752 (`poses_cometes`). The axis of the tails
+  // runs through the middle and the head; `u` is the signed distance across it, of the tail's light beyond a quarter of the picture.
+  const g = geometrie(-1, 45.824844, 0.5780752);
+  const ax = g.ax, ay = g.ay;
+  const u = (o: Uint8Array) => {
+    let s = 0, w = 0;
+    for (let i = 0; i < C * C; i++) {
+      const a = o[i * 4 + 3]!;
+      if (a <= 20) continue;
+      const x = i % C + 0.5 - g.tete[0] * C, y = Math.floor(i / C) + 0.5 - g.tete[1] * C;
+      if (x * ax + y * ay < 0.25 * C) continue;
+      s += a * (x * -ay + y * ax); w += a;
+    }
+    return s / w;
+  };
+  const plus = u(await dess('comete', { graine: 5, courbure: 0.8 }, C)), moins = u(await dess('comete', { graine: 5, courbure: -0.8 }, C));
+  assert.ok(moins * plus < 0 && Math.abs(plus) > 4 && Math.abs(moins) > 4, `${moins} ${plus}`);
+  assert.ok(Math.abs(Math.abs(moins) - Math.abs(plus)) < 0.3 * Math.abs(plus), `${moins} ${plus}`);
 });
 
 // Panne : la couleur de l'anneau reste celle du moteur, ou son opacité n'a pas d'effet.

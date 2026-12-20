@@ -32,10 +32,13 @@ fn la_valeur_neutre_de_chaque_cle_redonne_les_octets_du_corps_sans_la_cle() {
             assert_eq!(sans, image_c(t, a, 64), "{t} intensite 1");
         }
     }
+    // courbure: the default 0.45 written out is the default; `vue` leaves the seed (the pose's side and angle stay)
     let sans = image_c("comete", json!({}), 64);
-    assert_eq!(sans, image_c("comete", json!({ "vue": "profil" }), 64), "vue profil");
-    // courbure: [0, 1] draws as before (the default 0.45 written out is the default)
     assert_eq!(sans, image_c("comete", json!({ "courbure": 0.45 }), 64));
+    let profil = image_c("comete", json!({ "vue": "profil" }), 64);
+    assert_eq!(profil, image_c("comete", json!({ "vue": "profil", "courbure": 0.45 }), 64), "vue profil");
+    let (libre, fixe) = (pose_comete(&json!({ "type": "comete" }).to_string()).unwrap(), pose_comete(&json!({ "type": "comete", "aspect": { "vue": "profil" } }).to_string()).unwrap());
+    assert_eq!((libre.cote, libre.angle), (fixe.cote, fixe.angle));
 }
 
 #[test]
@@ -128,12 +131,35 @@ fn activite_des_pixels_hors_du_disque_a_1_et_pas_a_0() {
     }
 }
 
-fn centre_et_poids(o: &[u8], c: usize, f: impl Fn(f64, f64, f64) -> bool) -> (f64, f64, f64) {
+/// An aspect of the comet whose drawn pose is on the given side (+1: tails to the right) and at an angle in the given range,
+/// with the given keys; the comets differ by `perihelie`, which only enters the seed.
+fn avec_pose(cote: f32, angle: (f32, f32), extra: Value) -> Value {
+    for k in 0..100_000 {
+        let mut a = extra.clone();
+        a["perihelie"] = json!(1.0 + f64::from(k) * 0.37);
+        let p = pose_comete(&json!({ "type": "comete", "aspect": a }).to_string()).unwrap();
+        if p.cote == cote && p.angle >= angle.0 && p.angle <= angle.1 {
+            return a;
+        }
+    }
+    panic!("no comet drawn on side {cote} at {angle:?}");
+}
+
+/// The head and the axis of the tails of a drawn pose, in the units of the picture's height (y down): `d = (cote cos angle,
+/// sin angle)`, the head `0.12 + 0.18 (1 − vue)` from the middle, against the tails, on the axis through the middle.
+fn geometrie(a: &Value) -> ((f64, f64), (f64, f64)) {
+    let p = pose_comete(&json!({ "type": "comete", "aspect": a }).to_string()).unwrap();
+    let (cote, ang, vue) = (f64::from(p.cote), f64::from(p.angle).to_radians(), f64::from(p.vue));
+    let (ax, ay) = (cote * ang.cos(), ang.sin());
+    let recul = 0.12 + 0.18 * (1.0 - vue);
+    ((0.5 - ax * recul, 0.5 - ay * recul), (ax, ay))
+}
+
+fn centre_et_poids(o: &[u8], c: usize, a: &Value, f: impl Fn(f64, f64, f64) -> bool) -> (f64, f64, f64) {
     // (sum of weight, weighted mean s, weighted mean u) along the gas axis seen from the head
     let cote = c as f64;
-    let tete = (cote / 2.0 + 0.24 * cote, cote / 2.0 - 0.18 * cote);
-    let n = (0.8f64 * 0.8 + 0.6 * 0.6).sqrt();
-    let (ax, ay) = (-0.8 / n, 0.6 / n);
+    let (h, (ax, ay)) = geometrie(a);
+    let tete = (h.0 * cote, h.1 * cote);
     let (mut w, mut ms, mut mu) = (0.0, 0.0, 0.0);
     for (i, p) in o.chunks(4).enumerate() {
         let (x, y) = ((i % c) as f64 + 0.5 - tete.0, (i / c) as f64 + 0.5 - tete.1);
@@ -153,18 +179,22 @@ fn centre_et_poids(o: &[u8], c: usize, f: impl Fn(f64, f64, f64) -> bool) -> (f6
 fn vue_en_face_la_queue_est_plus_courte_le_long_de_l_axe_et_plus_large_autour_du_noyau() {
     let c = 192usize;
     let cote = c as f64;
-    let profil = image_c("comete", json!({ "vue": "profil" }), c as u32);
-    let face = image_c("comete", json!({ "vue": "face" }), c as u32);
+    // the same side (tails to the left, head to the right) and the same angle, `vue` fixed to 0 then to 1
+    let ap = avec_pose(-1.0, (35.0, 39.0), json!({ "vue": "profil" }));
+    let mut af = ap.clone();
+    af["vue"] = json!("face");
+    let profil = image_c("comete", ap.clone(), c as u32);
+    let face = image_c("comete", af.clone(), c as u32);
     assert_ne!(profil, face);
     // along the axis: where the light of the tails sits, beyond the coma (the farthest reach is the picture's fade's)
-    let loin = |o: &[u8]| centre_et_poids(o, c, |s, _, l| s > 0.12 * cote && l > 0.02).1;
-    let (ep, ef) = (loin(&profil), loin(&face));
-    // the reference's head-on view (its `vue` 1, carte-allure) shortens the dust to 0.35 of its length and the gas
-    // with it, but spreads them: measured 0.81 of the side view's (whose tails thin out before the picture's edge)
+    let loin = |o: &[u8], a: &Value| centre_et_poids(o, c, a, |s, _, l| s > 0.12 * cote && l > 0.02).1;
+    let (ep, ef) = (loin(&profil, &ap), loin(&face, &af));
+    // the reference's head-on view (its `vue` 1) shortens the dust to 0.35 of its length and the gas with it, but spreads them
     assert!(ef < ep * 0.85, "shorter along the axis: {ep} then {ef}");
-    // around the nucleus: more light within 0.12 of the side of the picture, outside the nucleus itself
-    let autour = |o: &[u8]| {
-        let tete = (cote / 2.0 + 0.24 * cote, cote / 2.0 - 0.18 * cote);
+    // around the nucleus: more light within 0.12 of the picture, outside the nucleus itself
+    let autour = |o: &[u8], a: &Value| {
+        let ((hx, hy), _) = geometrie(a);
+        let tete = (hx * cote, hy * cote);
         o.chunks(4)
             .enumerate()
             .filter(|(i, _)| {
@@ -175,10 +205,10 @@ fn vue_en_face_la_queue_est_plus_courte_le_long_de_l_axe_et_plus_large_autour_du
             .map(|(_, p)| f64::from(p[3]) / 255.0)
             .sum::<f64>()
     };
-    assert!(autour(&face) > autour(&profil) * 1.15, "wider round the nucleus: {} then {}", autour(&profil), autour(&face));
+    assert!(autour(&face, &af) > autour(&profil, &ap) * 1.15, "wider round the nucleus: {} then {}", autour(&profil, &ap), autour(&face, &af));
     // across the axis, close to the head
-    let large = |o: &[u8]| centre_et_poids(o, c, |s, u, l| s > 0.02 * cote && s < 0.1 * cote && u.abs() < 0.3 * cote && l > 0.02).0;
-    assert!(large(&face) > large(&profil), "{} {}", large(&profil), large(&face));
+    let large = |o: &[u8], a: &Value| centre_et_poids(o, c, a, |s, u, l| s > 0.02 * cote && s < 0.1 * cote && u.abs() < 0.3 * cote && l > 0.02).0;
+    assert!(large(&face, &af) > large(&profil, &ap), "{} {}", large(&profil, &ap), large(&face, &af));
 }
 
 /// Panne : le signe de `courbure` ne courbe pas la queue de l'autre côté, ou ne la miroite pas.
@@ -186,7 +216,11 @@ fn vue_en_face_la_queue_est_plus_courte_le_long_de_l_axe_et_plus_large_autour_du
 fn courbure_de_moins_0_6_a_plus_0_6_le_barycentre_de_la_queue_change_de_cote_de_l_axe() {
     let c = 192usize;
     let cote = c as f64;
-    let queue = |v: f64| centre_et_poids(&image_c("comete", json!({ "courbure": v }), c as u32), c, |s, _, l| s > 0.25 * cote && l > 0.02);
+    // each value of `courbure` has its own seed, hence its own pose: draw each one on the same side at about the same angle
+    let queue = |v: f64| {
+        let a = avec_pose(-1.0, (35.0, 39.0), json!({ "courbure": v, "vue": "profil" }));
+        centre_et_poids(&image_c("comete", a.clone(), c as u32), c, &a, |s, _, l| s > 0.25 * cote && l > 0.02)
+    };
     let (neg, nul, pos) = (queue(-0.6), queue(0.0), queue(0.6));
     assert!(neg.2 * pos.2 < 0.0, "opposite sides of the axis: {} and {}", neg.2, pos.2);
     assert!((neg.2.abs() - pos.2.abs()).abs() < 0.15 * pos.2.abs(), "same bend: {} {}", neg.2, pos.2);
@@ -202,12 +236,16 @@ fn courbure_de_moins_0_6_a_plus_0_6_le_barycentre_de_la_queue_change_de_cote_de_
 fn courbure_l_image_a_moins_c_est_celle_de_plus_c_retournee_par_l_axe() {
     let c = 192usize;
     let cote = c as f64;
-    let a = image_c("comete", json!({ "courbure": 0.6 }), c as u32);
-    let b = image_c("comete", json!({ "courbure": -0.6 }), c as u32);
+    // the sign leaves the seed: the same pose for both, only the sign of `courbure` differs; the axis runs through the middle of the
+    // picture whatever the angle, so the round fade is symmetric about it
+    let ap = avec_pose(-1.0, (35.0, 39.0), json!({ "courbure": 0.6, "vue": "profil" }));
+    let mut an = ap.clone();
+    an["courbure"] = json!(-0.6);
+    let a = image_c("comete", ap.clone(), c as u32);
+    let b = image_c("comete", an, c as u32);
     assert_ne!(a, b);
-    let tete = (cote / 2.0 + 0.24 * cote, cote / 2.0 - 0.18 * cote);
-    let n = (0.8f64 * 0.8 + 0.6 * 0.6).sqrt();
-    let (ax, ay) = (-0.8 / n, 0.6 / n);
+    let ((hx, hy), (ax, ay)) = geometrie(&ap);
+    let tete = (hx * cote, hy * cote);
     let (mut ecart, mut masse) = (0.0, 0.0);
     for i in 0..c * c {
         let (x, y) = ((i % c) as f64 + 0.5 - tete.0, (i / c) as f64 + 0.5 - tete.1);
@@ -225,19 +263,19 @@ fn courbure_l_image_a_moins_c_est_celle_de_plus_c_retournee_par_l_axe() {
         }
     }
     // the reference's painting (carte-allure, its sharper filaments): measured 3.2 % with the noise mirrored with the
-    // tail, 6.6 % when only the tail is mirrored (it was 1.8 % and 2.7 % with the former painting)
+    // tail, 6.6 % when only the tail is mirrored
     assert!(ecart < 0.035 * masse, "mirror image: gap {ecart} of {masse}");
 }
 
-/// Panne : le signe de courbure change la graine du corps, donc le bruit.
+/// Panne : le signe de courbure change la graine du corps, donc le bruit et la pose.
 #[test]
 fn courbure_de_0_a_1_donne_les_octets_de_la_version_2_et_le_signe_ne_change_pas_la_graine() {
     // the same bytes whether the value is written in the aspect or comes from the default of version 2
     let defaut = image_c("comete", json!({}), 64);
     assert_eq!(defaut, image_c("comete", json!({ "courbure": 0.45 }), 64));
-    for v in [0.0, 0.3, 1.0] {
-        let a = image_c("comete", json!({ "courbure": v, "vue": "profil" }), 64);
-        assert_eq!(a, image_c("comete", json!({ "courbure": v }), 64), "{v}");
+    let pose = |a: Value| pose_comete(&json!({ "type": "comete", "aspect": a }).to_string()).unwrap();
+    for v in [0.3, 0.6, 1.0] {
+        assert_eq!(pose(json!({ "courbure": v })), pose(json!({ "courbure": -v })), "{v}: the sign is not in the seed");
     }
 }
 
