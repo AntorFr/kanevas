@@ -166,7 +166,9 @@ test('sans fond : « Ajouter un fond », cadre 16/10, vide MJ ; puis le fond par
   assert.ok(Math.abs(c.width / c.height - 1.6) < 0.05, `16/10 attendu, ${c.width}x${c.height}`);
   await antor.screenshot({ path: '/tmp/e11-vide-mj.png' });
 
+  const premier = antor.waitForResponse((r: { request(): { method(): string }; url(): string }) => r.request().method() === 'PUT' && r.url().endsWith('/fond'));
   await antor.getByLabel('Image de fond').setInputFiles({ name: 'brume.png', mimeType: 'image/png', buffer: ROUGE });
+  await premier; // under load its answer may land after the next upload starts and be taken for the second one's
   await antor.waitForFunction(async (u: string) => (await (await fetch(u)).arrayBuffer()).byteLength !== 0, `${base()}/fond`);
   assert.equal(await antor.getByRole('button', { name: rxExact('Fond') }).count(), 1, 'la commande « Fond » sert à poser comme à changer');
 
