@@ -809,11 +809,24 @@ asks their assistant (E-12).
 3. If they are a player: the home page shows their identifier and tells them to give it to their GM;
    after being added, the universe appears on the home page.
 *Failure*: Authelia refuses — Kanevas only shows « La connexion a été refusée. » (and a « Réessayer » link), no content; Authelia unreachable — « Authelia ne répond pas pour l'instant. Réessayez dans un moment. »; each page has a « Réessayer » link that restarts sign-in.
-*Public address* (`kanevas-connexion-publique`, AD-connexion-1): a guest opens Kanevas at the public address; the second provider
-authenticates them by their email; they arrive on the same home page, their identifier being their email (the one they give their GM, step 3).
-The same person at the home address reaches the same account once it carries their email (AD-connexion-4). *Failure*: the same pages; the
-public provider unreachable — « Le service de connexion ne répond pas pour l'instant. Réessayez dans un moment. »; an email already linked to
-another account than the one of this name — « La connexion a été refusée. », the cause in the logs.
+*Guest sign-in* (`kanevas-connexion-publique`, B-connexion-1 to 7): with a second provider configured, a person without a session lands on
+the **sign-in page** (E-connexion-1) and picks one of two buttons (labels from the configuration, e.g. « À la maison ou en VPN », « Code par
+email »); with one provider, the redirect is direct, as before. A guest signs in with the second provider, found by their mail (a first
+sign-in creates the account with the mail alone); they arrive on the home page (E-1) with no universe and **no « Créer un univers »** (only
+the admin creates one, AD-connexion-6): the home page shows their identifier — their mail, having no login — to give to their GM (step 3).
+The GM adds them in « Membres » (E-4) by that mail, or by their displayed name through the suggestions (AD-connexion-7).
+*Step 2, amended*: « Créer un univers » is offered to the instance admin only (signed in through Authelia); in stub mode to every account.
+*Failure*: the second provider unreachable — « Le service de connexion ne répond pas pour l'instant. Réessayez dans un moment. »; its claim
+missing or its mail marked unverified — « La connexion a été refusée. ».
+
+### P-connexion-1 — Name my account (any account)
+1. The person opens **« Mon compte »** (E-connexion-2) from the account menu of the sidebar.
+2. They write a **pseudo** (shown everywhere instead of their identifier), or fill their empty **mail** (Monsieur, before his first sign-in by
+   the second provider: his home account then receives it, AD-connexion-3) or their empty **login**; « Enregistrer ».
+3. Changing a login or a mail already set shows « Vous risquez de ne plus pouvoir vous connecter. » under the field before they save; they
+   save anyway or put the value back.
+*Failure*: a value another account holds — « Cet identifiant est déjà pris. » / « Cette adresse email est déjà prise. »; both login and
+mail emptied — « Gardez au moins un identifiant ou une adresse email. »; nothing is saved, the fields keep what was typed.
 
 ### P-2 — Gather the table (GM; admin as last resort)
 1. The GM opens **« Membres »** (E-4) from universe navigation.

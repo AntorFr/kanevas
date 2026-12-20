@@ -1238,25 +1238,47 @@ No foreign key on `illustration_ref` (it names a row of a module's table, which 
 
 **Migration test.** On a base at the previous schema with one sheet illustrated by a file and one without: after the migration both new columns are null on every row, `illustration_fichier_id` unchanged; an `UPDATE` setting `illustration_outil` without `illustration_ref`, or both with `illustration_fichier_id`, is refused by the `CHECK`; setting a live illustration writes one `historique` line `entete` / `modifiee`.
 
-## `kanevas-connexion-publique` (2026-12-20): the account's email
+## `kanevas-connexion-publique` (2026-12-20, revised): login, mail and pseudo of an account
 
-**Conceptual.** An account may carry **one email**, the link between the two sign-in providers (AD-connexion-4): the account found by
-that email is the same whichever provider signs it in. An email belongs to one account at most; an account may have none (every account
-created before this feature, until its next sign-in that provides one; a principal sign-in without an email claim).
+**Conceptual.** An account has up to three names (AD-connexion-4): a **login** (today's `username`, the principal provider's key), a
+**mail** (the second provider's key) and a **pseudo** (chosen by the person, shown first). Each is optional, but an account always has a
+login or a mail: it is found by one of them at sign-in (AD-connexion-3). A login and a mail belong to one account at most; a pseudo may
+be shared. The **displayed name** is the pseudo, else the login, else the mail; it is computed, never stored apart.
 
-**Physical.** Migration `0069-comptes-email.sql` (number given at merge, AD-51): `ALTER TABLE comptes ADD COLUMN email TEXT` (nullable,
-no table rebuild, foreign keys untouched), `CHECK` impossible on an `ALTER` in SQLite, so the shape is the service's; then
-`CREATE UNIQUE INDEX comptes_email ON comptes(email) WHERE email IS NOT NULL`.
+**Physical.** Migration `0069-comptes-identites.sql` (number given at merge, AD-51; it replaces the branch's `0069-comptes-email.sql`,
+never merged), first line `-- migrate: sans-cles-etrangeres` (`db.ts` runs it with foreign keys off, then `foreign_key_check`): `comptes`
+is rebuilt — `CREATE TABLE comptes_neuf`, `INSERT … SELECT id, username, NULL, NULL, cree_le, admin_vu_le FROM comptes` (ids kept, so every
+`REFERENCES comptes (id)` still holds), `DROP TABLE comptes`, `ALTER TABLE comptes_neuf RENAME TO comptes` — no trigger and no index other
+than the unique ones live on `comptes` before (checked on 0068).
+
+```sql
+CREATE TABLE comptes (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  username    TEXT UNIQUE CHECK (username IS NULL OR length(trim(username)) BETWEEN 1 AND 80),
+  email       TEXT UNIQUE CHECK (email IS NULL OR (email = lower(trim(email)) AND length(email) BETWEEN 3 AND 254 AND instr(email, '@') > 1)),
+  pseudo      TEXT CHECK (pseudo IS NULL OR length(trim(pseudo)) BETWEEN 1 AND 40),
+  cree_le     TEXT NOT NULL,
+  admin_vu_le TEXT,
+  nom_affiche TEXT GENERATED ALWAYS AS (COALESCE(pseudo, username, email)) VIRTUAL,
+  CHECK (username IS NOT NULL OR email IS NOT NULL)
+);
+```
 
 | Column | Type, nullable | Constraint |
 |---|---|---|
-| `email` | text, nullable: the email of the last sign-in that provided one, trimmed and lower-cased (AD-connexion-3) | unique when not null (partial unique index `comptes_email`); written only by `assurerCompteOidc` (`services/comptes.ts`), inside `ecrire` |
+| `username` | text, nullable: **the login** (the name keeps its column, AD-connexion-4) | unique; written by `assurerCompteOidc` (creation, principal key), `assurerCompte` (stub) and `modifierCompte` |
+| `email` | text, nullable: **the mail**, trimmed and lower-cased | unique; written by `assurerCompteOidc` (creation, second key) and `modifierCompte` only |
+| `pseudo` | text, nullable | not unique; written by `modifierCompte` only |
+| `nom_affiche` | virtual generated: `COALESCE(pseudo, username, email)`, never null (the table `CHECK`) | read by every display of an account's name, never written |
 
-**Rights.** The email is never returned by a route nor a tool (`GET /api/moi` keeps `username`, `groups`; member lists and suggestions read
-`username` only), never written to a log. `comptes` row of the first model, amended: *`username` is the principal's `preferred_username`,
-or the email (a principal sign-in without a name, or any account created by the public provider); `email` links the providers; never a
-role or group.*
+**Rights.** An account reads and writes its own three names (`GET` / `PATCH /api/moi`); nobody else reads a login or a mail through a
+route or a tool, except the displayed name (which is the mail for an account with neither pseudo nor login) and the login in `Membre.username`
+for a GM or the admin who lists members (as today). The mail is never written to a log. A suggestion never matches on the mail
+(AD-connexion-7). `comptes` row of the first model, amended: *`username` is the login, nullable since `kanevas-connexion-publique`; an
+account has a login or a mail; never a role or group.*
 
-**Migration test.** On a base at the previous schema with two accounts (one with an admin stamp): after the migration both have `email`
-null, `username`, `cree_le` and `admin_vu_le` unchanged; setting the same email on both fails on the unique index; two accounts with a null
-email coexist.
+**Migration test.** On a base at the previous schema (0068) with two accounts, one with `admin_vu_le`, and rows of `membres`, `historique`
+and `jetons_api` pointing to them: after the migration, same ids, `username`, `cree_le`, `admin_vu_le` unchanged, `email` and `pseudo`
+null, `nom_affiche` = `username`; `foreign_key_check` empty and the referencing rows intact; inserting an account with neither login nor
+mail, two accounts with one login or one mail, a mail with an upper-case letter, or a pseudo of 41 characters is refused; two accounts with
+no mail, or the same pseudo, coexist.

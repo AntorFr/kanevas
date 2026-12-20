@@ -56,6 +56,8 @@ have it (sheet, map and, since `kanevas-import`, search E-17).
 | Screen | Reached from | Purpose | Journeys |
 |---|---|---|---|
 | **E-1 Home** | sign-in (Authelia's page, no brand); Kanevas brand (Marge icon) of the bar | see the account's universes and role in each; create one; see its username | P-1, P-6 |
+| **E-connexion-1 Sign-in** *(`kanevas-connexion-publique`)* | any address without a session, when two providers are configured; « Réessayer » of the sign-in pages | choose a provider (one button each) | P-1 |
+| **E-connexion-2 My account** *(`kanevas-connexion-publique`)* | account menu of the sidebar ▸ « Mon compte »; address `/compte` | see and edit pseudo, login, mail | P-connexion-1 |
 | **E-2 Create a universe** | E-1 | name, description; the creator becomes GM | P-1 |
 | **E-3 Universe overview** | E-1; universe selector; E-5 (admin who has become a member) | active campaigns (*`kanevas-scenarios`*: « Campagnes en cours », the adventures), latest reports, preparation (GM), visible maps | P-2, P-3, P-4, P-6 |
 | **E-4 Members** | « Univers » navigation (GM) | list, add by username, change role, remove | P-2 |
@@ -6474,3 +6476,90 @@ tab key is the groups' then the volumes' then the bar's. Colours only through th
 - New: **Entrée de son** (`frontend/src/ui/entree-son.tsx`, built by `kanevas-sons-table`) and **Barre du lecteur** (`frontend/src/ui/barre-lecteur.tsx`, built by `kanevas-sons-bibliotheque`, E-34, which this tranche only reuses and extends with the per-sound volume).
 - Variants to register: `Curseur` *compact* (70 px, label visually hidden but read); `Pastille` sense `mj` as a button *without* chevron nor `aria-haspopup` (today any `onClick` adds both).
 - The mockup's `--vis` and `--vi` are not tokens: the code takes `--accent` and `--accent-texte`; icons are Lucide (`play`, `square`, `music`), never the glyphs ▶ ■ ♪. No token is added.
+
+## Screen details for `kanevas-connexion-publique`
+
+> Feature outside any epic (2026-12-20, revised brief). Two screens built — E-connexion-1 (server page) and E-connexion-2 (« Mon compte »)
+> — and amendments of E-1, E-2, E-4, E-5, E-15 « Membres » and of the account menu. Decisions: `ARCHITECTURE.md`, AD-connexion-1 to 8.
+> Mock-ups: `docs/maquettes/econnexion-1-connexion.html`, `docs/maquettes/econnexion-2-mon-compte.html`. Writing voice: « vous », like the
+> rest of the product (the brief's « tu risques… » becomes « Vous risquez… »).
+
+### E-connexion-1 Sign-in (server page)
+
+Shown at `/connexion` only when both providers are configured (AD-connexion-2); otherwise the address does not exist and sign-in redirects
+as before. A server page built by `page()` (`routes/pages.ts`), like « Connexion refusée »: same frame, same system font, the stub banner
+when relevant (never together: the stub refuses any `OIDC_*`). Content: the title **« Connexion à Kanevas »** (`h1`), the line « Choisissez
+comment vous connecter. », then two links styled as full-width buttons, stacked, in this order: the principal's (`OIDC_LIBELLE`, default
+« Connexion principale ») → `/api/auth/oidc/login`, the second's (`OIDC_SECOND_LIBELLE`, default « Connexion invité ») →
+`/api/auth/oidc/second/login`. Labels are escaped (`echapper`). No other content, no brand image (the server pages carry none).
+
+| State | What is shown | Available actions |
+|---|---|---|
+| vide | not applicable: the two buttons are always there | — |
+| chargement | not applicable: a static page; after a click the browser leaves for the provider | — |
+| erreur | not on this page: a provider refusing shows « Connexion refusée », unreachable « Connexion indisponible » (principal: « Authelia ne répond pas pour l’instant. Réessayez dans un moment. »; second: « Le service de connexion ne répond pas pour l’instant. Réessayez dans un moment. »), each with « Réessayer » → back to this page | « Réessayer » |
+| connexion perdue | the browser's own error page (no script on this page) | reload |
+| refus | not applicable: the page is public | — |
+| contenu long | a 60-character label wraps inside its button on two lines at 360 px; the button keeps a 44 px minimum height | same |
+
+Keyboard: the two links are in tab order, principal first; focus visible (the browser's outline, not removed). Width: 32 rem frame
+(`page()`), buttons 100 % of it; at 360 px they keep 16 px side margins.
+
+*Criterion.* Given both providers configured and no session, when the person opens `/`, they are sent to `/connexion` and see « Connexion à
+Kanevas » and the two labels of the configuration, in that order; following the second leads to the second provider's authorisation. Given
+only the principal configured, `/` redirects to `/api/auth/oidc/login` and `/connexion` is not a sign-in page.
+
+### E-connexion-2 My account
+
+Address `/compte`, a screen of its own (`frontend/src/ecrans/compte.tsx`, outside any universe, reduced sidebar like « Mes jetons d’API »
+`/compte/jetons`). Entry: the account menu of the sidebar gains **« Mon compte »** (icon `UserRound`) just above « Mes jetons d’API ». Title
+**« Mon compte »**, one line of introduction: « Ce qui vous désigne dans Kanevas. Votre pseudo est affiché partout à la place de votre
+identifiant. ». One form, three fields in this order, each with its help text under it:
+- **« Pseudo »** (optional, 40 characters at most) — help: « Affiché à la place de votre identifiant. »
+- **« Identifiant de connexion »** (optional) — help: « Le nom par lequel la connexion principale vous reconnaît. »
+- **« Adresse email »** (optional, type `email`) — help: « L’adresse par laquelle la connexion invité vous reconnaît. »
+
+Then a line « Connecté par : <label of the provider of the session> » in small text (`OIDC_LIBELLE` or `OIDC_SECOND_LIBELLE`; « Mode bouchon »
+in stub mode), and the actions **« Enregistrer »** (primary) and « Annuler » (puts the saved values back; disabled while nothing changed).
+« Enregistrer » is disabled while nothing changed. **Warning**: as soon as the value of « Identifiant de connexion » or « Adresse email » differs
+from a saved value that was **not empty**, an inline warning (`Alerte`, tone warning) appears under that field: « Vous risquez de ne plus pouvoir
+vous connecter. » — it disappears when the value goes back; filling an empty field shows nothing. Saving sends only the changed fields
+(`PATCH /api/moi`); success: toast « Compte enregistré », the fields keep the saved values, the sidebar and the home page show the new
+displayed name at once (the `moi` context reloads).
+
+| State | What is shown | Available actions |
+|---|---|---|
+| vide | an account with only a login (every account before this feature): « Pseudo » and « Adresse email » empty, « Identifiant de connexion » filled | fill in, save |
+| chargement | three field skeletons while `/api/moi` answers; saving: « Enregistrer » shows « … », disabled, fields read-only | — |
+| erreur | load failure: « Impossible de charger votre compte. » with « Réessayer »; refusal of a field: its message under it, field marked invalid, nothing saved (« Ce pseudo doit faire de 1 à 40 caractères. », « Cet identifiant n’est pas valide. », « Cette adresse email n’est pas valide. », « Cet identifiant est déjà pris. », « Cette adresse email est déjà prise. »); both emptied: « Gardez au moins un identifiant ou une adresse email. » above the actions; other failure: « L’action n’a pas abouti. Réessayez. » above the form, input kept | correct, retry |
+| connexion perdue | the banner; « Enregistrer » disabled, input kept | wait |
+| refus | not applicable: an account only ever sees its own | — |
+| contenu long | a 40-character pseudo, an 80-character login and a 254-character mail stay in their fields (scrolling inside); in the sidebar and on E-1 the displayed name is truncated with « … » and its full value in a tooltip | same |
+
+Width: one column, 32 rem at most, fields full width; at 360 px the actions stack, « Enregistrer » first. Keyboard: tab order pseudo, login,
+mail, Enregistrer, Annuler; Enter in a field saves; the warning is announced (`role="status"`), an error is tied to its field
+(`aria-describedby`).
+
+*Criterion.* Given Léa (login « lea », no mail), when she writes the pseudo « Léa la Brave » and saves, the sidebar shows « Léa la Brave »;
+when she fills « Adresse email » with « lea@exemple.org », no warning appears and saving keeps it; when she then changes « Identifiant de
+connexion », « Vous risquez de ne plus pouvoir vous connecter. » appears under it before saving. Given Teo, when he types Léa's mail and saves,
+he sees « Cette adresse email est déjà prise. » and nothing is saved.
+
+### Amendments (`kanevas-connexion-publique`)
+
+- **Account menu (sidebar)**: the name shown is the **displayed name** (`moi.nom`: pseudo, else login, else mail) with the small text « Votre
+  nom affiché » (was « Votre identifiant »); entry « Mon compte » added (above).
+- **E-1 Home**: « Connecté en tant que <displayed name> »; the identifier to give the GM (empty state) is `moi.identifiant` — the login, else the
+  mail. **« Créer un univers »** (header and empty-state path « Vous menez une partie ? ») is shown only when `moi.peutCreerUnivers`; without it,
+  the empty state shows the player path alone. *Criterion*: given a guest signed in by the second provider (mail only, no universe, outside the
+  stub), E-1 shows « Aucun univers pour l’instant. », their mail as identifier, and no « Créer un univers ».
+- **E-2 Create a universe**, state *refus* (was « not applicable »): without `peutCreerUnivers` (address typed), the form is replaced by
+  « Seul l’administrateur peut créer un univers. » and « Retour à mes univers » (→ E-1); a 403 on submit shows the same sentence.
+- **E-4 Members, E-5 Administration (members of a universe), E-15 « Membres »**: the list shows the **displayed name** (`Membre.nom`), « Retirer
+  <displayed name> »; the field « Identifiant du compte » keeps its label, with the help text « Identifiant, adresse email ou nom affiché. »; a
+  picked suggestion sends its account (`compteId`), a typed text is looked up as login, mail, then displayed name (AD-connexion-7). New refusal:
+  « Plusieurs comptes portent ce nom : saisissez son adresse email. ». Suggestions show displayed names and match on login or displayed name
+  (never on the mail). *Criterion*: given a guest « invite@exemple.org » with the pseudo « Zoé », the GM types « Zo », picks « Zoé », « Ajouter »:
+  Zoé is listed as a Player; typing « invite@exemple.org » instead adds the same account.
+- **Everywhere an account is named** (history, media library « ajouté par », API tokens' owner, a tool's responsible, comptes-rendus' author, a
+  ship design's author, a system's GMs): the displayed name — the same text as today for every account without a pseudo.
