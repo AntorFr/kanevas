@@ -2204,7 +2204,7 @@ content reads in the flow (below, « no slide »).
   for the strip, roving `tabindex`); ← and → on the stage, the arrows or the strip change slide, Home and End go to
   the first and the last. A polite live region says « Image 3 sur 4 : <alternative text> » on each change (not on load).
 - **Motion**: a 160 ms (`--duree`) fade between slides; none under `prefers-reduced-motion`.
-- **One slide**: the stage alone — no arrows, no count, no strip; the click still enlarges.
+- **One slide**: the stage and its caption — no arrows, no count, no strip; the click still enlarges.
 - **No slide** (every reference closed, deleted, waiting, or no resolver): no viewer; the block's content reads in the
   flow, as without the block.
 - **What is not a slide** stays visible, under the viewer, in the order of the text: the frames « Image réservée au
@@ -2212,8 +2212,9 @@ content reads in the flow (below, « no slide »).
   paragraph written inside the block. The rules of AD-117 decide them, unchanged; a player's reserved frame is therefore
   under the viewer, not a slide.
 - **GM block inside the film strip**: its images are slides **for the GM outside player mode only**, at their place in the
-  order, their thumbnail marked with `Pastille sens="secrete"` and `lock` « MJ seul » (the media library's GM-only chip) and
-  their stage with the same chip in its top-left corner; the hatched GM frame itself is not drawn inside the viewer. For a player and a GM in player
+  order, their stage marked in its top-left corner with `Pastille sens="secrete"`, `lock` and « MJ seul » (the media
+  library's GM-only chip), their thumbnail with the same chip as its `lock` icon alone (a 64 px square has no room
+  for the word; « MJ seul » is in its `title` and its `aria-label`, « Image 4 sur 4 : <alt>, MJ seul »); the hatched GM frame itself is not drawn inside the viewer. For a player and a GM in player
   mode the server has removed them (AD-114): they are not counted anywhere — « 1 / 3 » not « 1 / 4 », « Pellicule,
   3 images », « Image 3 sur 3 » —, and no chip, gap or sign says one is missing.
 - **Loading**: the viewer is drawn at once from the server's HTML (count, arrows, strip: no wait); until an image has
@@ -2222,7 +2223,8 @@ content reads in the flow (below, « no slide »).
 - **Image failure, offline included**: a slide whose image does not load (an error, or the network gone before it
   arrived) shows « Image indisponible. » centred on the stage (the P-12 failure text) and the neutral thumbnail motif of
   the attachments (`.vignette.indisponible`); it stays a slide, the arrows and the count go past it, and its stage is
-  not a button (nothing to enlarge). An image already shown stays shown when the network goes. Every slide failing is
+  not a button (nothing to enlarge). An image already shown stays shown when the network goes. A right lost while reading (the file reserved meanwhile)
+  changes nothing until the text is read again, except that an image not yet loaded then fails as above. Every slide failing is
   the same, slide by slide: the viewer stays, each stage says « Image indisponible. ».
 - **Without the viewer** (a reader that does not run the screen code): the server's HTML is a `div.pellicule` holding the
   images in order, so they read stacked, as without the block.
@@ -2238,8 +2240,8 @@ It opens « Choisir des images »: E-19's picker (« Choisir un fichier », `Sel
 images only (the nature switch hidden, as for an illustration), filtered to what the account sees, no « Ajouter depuis
 l'appareil » tile (the slice picks from the library, B-pellicule-1). A click (or Space) on a tile ticks it and shows its
 **order number** (1, 2, 3…) in a corner badge; a second click unticks it and renumbers the others. The foot of the box
-says « 3 images choisies » and holds « Annuler » and the primary « Insérer 3 images », disabled until **two** images
-are ticked (a strip of one is an image: insert it with « Fichier »). The search and « Charger la suite » keep the ticks.
+says « Aucune image choisie », « 1 image choisie », « 3 images choisies » and holds « Annuler » and the primary « Insérer 3 images », disabled until **two** images
+are ticked, its label « Insérer des images » until then (a strip of one is an image: insert it with « Fichier »). The search and « Charger la suite » keep the ticks.
 Confirming writes, at the caret and on lines of their own (the newline rules of « Fichier »'s insertion), the block of
 the notation above, one `![<nom>](fichier:<id>)` per line in the ticked order, and puts the caret after the closing
 `+++`. **Caret already inside a film strip** (between its fences): the same picker, the button « Ajouter 3 images »,
@@ -2256,7 +2258,8 @@ them (a player: readable images outside GM blocks; a GM outside player mode: all
 button** goes to a GM outside player mode and a player who may write the section (a compte-rendu's author on his own
 text); a GM in player mode and a plain reader have no editor: hidden, never refused. Picker states (those of
 `SelecteurFichier`, unchanged): *loading* — four skeleton tiles; *empty* — « Aucune image à choisir. »; *error* —
-« Impossible de charger la médiathèque. » with « Réessayer »; *offline* — the connection banner, « Insérer » waits;
+« Impossible de charger la médiathèque. » with « Réessayer »; *offline* — the existing connection banner (`Bandeau` `perdue`) shows and « Insérer » is disabled while the
+connection is lost, enabled again when it returns, the ticks kept;
 *a ticked file gone meanwhile* — on confirm, each ticked id is read again (`…/fichiers/:id/detail`): the gone ones are
 left out, the message « 1 image n'existe plus : elle n'a pas été insérée. » stays in the box, and the rest is inserted
 only if at least two remain (one inside an existing strip), else nothing is inserted and the box stays open with the
@@ -2264,16 +2267,17 @@ ticks still there. A search with no result shows the single mode's « Aucune ima
 first empty from a search's; the ticks are kept and come back when the search is cleared). Saving's error, version
 conflict, offline and a right lost while editing are those of the section (E-9, « Écrire »), unchanged; a reader
 who may not write (a shared link, a player without the right) has no editor, so no button.
-Extreme content: 40 slides — the strip scrolls, the count reads « 12 / 40 »; a very long alternative text is cut on
+Picker's extreme content: a library of hundreds of images — « Charger la suite » as today, ticks kept across pages,
+no cap on the number ticked; a long file name — the tile's name cut as today. Extreme content: 40 slides — the strip scrolls, the count reads « 12 / 40 »; a very long alternative text is cut on
 one line; a portrait 3:4 and a panorama 4:1 in one strip — one stage height, each image whole on `--surface-2`; two
 film strips in one section are two independent viewers.
 
 E-pellicule-1 and E-pellicule-2 have no row of the screens' table, like E-taille-1: they are a block and a button of
 E-9 (and of the texts E-12 and the previews show), whose rows hold.
 
-| | GM outside player mode | GM in player mode | Player who may write the text | Reading player | Assistant, MCP door, import token |
+| | GM outside player mode | GM in player mode | Player who may write the text | Reading player, or any reader without the right to write | Assistant, MCP door, import token (read or write) |
 |---|---|---|---|---|---|
-| Viewer (E-pellicule-1) | every readable image a slide, GM-block slides chipped « MJ seul » | the player's view | the player's view | readable images outside GM blocks; nothing counts the others | no viewer: they read text, the block as its `+++` lines (`markdown` form, AD-pellicule-2), under the rules of their role for `:::mj` (AD-114, unchanged) |
+| Viewer (E-pellicule-1) | every readable image a slide, GM-block slides chipped « MJ seul » | the player's view | the player's view | the images it may read (AD-117: a file it may not read is the « Image réservée au MJ. » frame under the viewer, never a slide) outside GM blocks (AD-114: a GM block does not exist for it); nothing counts the others | no viewer: they read text, the block as its `+++` lines (`markdown` form, AD-pellicule-2), under the rules of their role for `:::mj` (AD-114, unchanged) |
 | « Pellicule » button (E-pellicule-2) | yes | hidden (no editor) | yes | hidden (no editor) | — (they write the notation as text) |
 
 **Criteria.**
@@ -2289,6 +2293,14 @@ E-9 (and of the texts E-12 and the previews show), whose rows hold.
 - Given Antor in « Écrire », when he opens « Pellicule », ticks three images and confirms, then the text holds
   `+++pellicule`, the three references in the ticked order and `+++`, on lines of their own; with one tick « Insérer »
   is disabled; with the caret inside that block, « Ajouter 1 image » adds one line and no fence.
+- Given a film strip of three readable images whose second fails to load (an error or no network), when Léa reaches
+  it, then its stage says « Image indisponible. », « 2 / 3 » shows, the stage opens nothing on click, and « Image
+  suivante » leads to the third.
+- Given a film strip with one readable image, then the stage and caption show, without arrows, count or strip; given
+  one with none readable, then no viewer, and the block's frames read in the flow.
+- Given Antor in player mode on the GM-block film strip, then he sees Léa's view, « 1 / 3 », no chip.
+- Given Antor in « Écrire » while the connection is lost, when the picker is open, then the connection banner shows
+  and « Insérer » is disabled, the ticks kept.
 - Given a ticked image deleted meanwhile, when he confirms with two others ticked, then the two are inserted and « 1
   image n'existe plus : elle n'a pas été insérée. » shows.
 

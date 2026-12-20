@@ -1041,7 +1041,9 @@ has expired — the row says « Expiré », the script receives 401.
    four portraits in the order he wants (the tiles show 1, 2, 3, 4) and confirms « Insérer 4 images »; he saves. In
    reading, Léa sees the first portrait, « 1 / 4 », and four thumbnails under it; she goes to the third by its
    thumbnail, to the fourth by « Image suivante », back to the third by swiping right on her phone, and taps it: it
-   opens enlarged, Escape (or « Fermer ») brings her back to the strip on the same image.
+   opens enlarged, Escape (or « Fermer ») brings her back to the strip on the same image. Before saving, Antor's « Aperçu » shows
+   the same viewer; the same block reads alike in a compte-rendu, an adventure's section, a game system's element and
+   a proposal's « Rendu » (E-12), all rendered by the one Markdown component.
 *Highlight*: the same sheet, read by Antor then Léa — the secret is neither shown, findable,
 nor hinted at. (Steps 7 and 8 are editing gestures, outside this key moment.)
 *Failure*: an inserted image does not load — « Image indisponible. » in its place (in a film strip, on its stage,
