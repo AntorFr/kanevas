@@ -211,6 +211,14 @@
 .cs-3d canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; border-radius: 8px; }
 .cs-3d canvas:active { cursor: grabbing; }
 .cs-3d canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The panel's 3D view (AD-vue3d-2): over the photograph, transparent until the sharp maps are in, then a fade like `.cs-net`'s.
+   A horizontal drag turns the body, a vertical swipe still scrolls the panel. */
+.cs-3d-panneau { position: absolute; inset: 0; }
+.cs-3d-panneau canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity var(--duree) linear; touch-action: pan-y; cursor: grab; border-radius: 8px; }
+.cs-3d-panneau.pret canvas { opacity: 1; }
+.cs-3d-panneau canvas:active { cursor: grabbing; }
+.cs-3d-panneau canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .cs-3d-panneau canvas { transition: none; } }
 
 /* E-23 writes (kanevas-carte-spatiale-edition-ancrage): a long name is cut with « … » (whole in `title`); a failure sits in its dialog. */
 .cs-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
