@@ -16,10 +16,11 @@ export function ficheDeAdresse(href: string, universRef: string | number | Array
   const refs = (Array.isArray(universRef) ? universRef : [universRef]).map(String);
   const chemin = href.split('#')[0]!.split('?')[0]!.replace(/\/+$/, '');
   const [vide, racine, u, a, b, ...reste] = chemin.split('/');
-  if (vide !== '' || racine !== 'univers' || u === undefined || !refs.includes(decodeURIComponent(u)) || a === undefined || b === undefined || reste.length > 0) return null;
+  if (vide !== '' || racine !== 'univers' || u === undefined || a === undefined || b === undefined || reste.length > 0) return null;
   let da: string;
   let db: string;
   try {
+    if (u === undefined || !refs.includes(decodeURIComponent(u))) return null;
     da = decodeURIComponent(a);
     db = decodeURIComponent(b);
   } catch {

@@ -84,7 +84,7 @@ export function PanneauAnnexe({
   const courant = pile[pile.length - 1]!;
   const cle = adresseLecture(universRef, courant, joueur);
   const [lu, setLu] = useState<{ cle: string; etat: Etat }>({ cle: '', etat: { k: 'chargement' } });
-  const dernierOk = useRef<{ fid: Reference; fiche: FicheVue } | null>(null);
+  const dernierOk = useRef<{ cle: string; fiche: FicheVue } | null>(null);
   const titre = useRef<HTMLHeadingElement>(null);
   const corps = useRef<HTMLDivElement>(null);
   const lireRef = useRef(lireFn);
@@ -95,7 +95,7 @@ export function PanneauAnnexe({
     let actif = true;
     const terminer = (etat: Etat) => {
       if (!actif) return;
-      if (etat.k === 'ok') dernierOk.current = { fid: courant, fiche: etat.fiche };
+      if (etat.k === 'ok') dernierOk.current = { cle, fiche: etat.fiche };
       setLu({ cle, etat });
     };
     (async () => {
@@ -115,8 +115,8 @@ export function PanneauAnnexe({
           }
           return terminer({ k: 'introuvable' });
         }
-        // Lost connection while the same sheet is on screen (a re-read): it stays.
-        if (statut === 0 && dernierOk.current?.fid === courant) return terminer({ k: 'ok', fiche: dernierOk.current.fiche });
+        // Lost connection while the same sheet, read in the same mode, is on screen (a re-read): it stays.
+        if (statut === 0 && dernierOk.current?.cle === cle) return terminer({ k: 'ok', fiche: dernierOk.current.fiche });
         terminer({ k: 'erreur' });
       }
     })();
