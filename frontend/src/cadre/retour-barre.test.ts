@@ -189,6 +189,8 @@ describe('« Retour à … » de la barre documents (composant, routeur réel, D
     await p.waitForSelector('button.retour-surface');
     await p.click('#lien');
     await p.waitForFunction("location.pathname === '/univers/u1/doc2'");
+    // the pushState precedes React's render: wait for the bar of the new entry before counting
+    await p.waitForSelector('button.retour-surface', { state: 'detached' });
     assert.equal(await retour(p).count(), 0, 'un lien suivi dans E-9 ne crée pas de retour');
     await p.close();
   });
