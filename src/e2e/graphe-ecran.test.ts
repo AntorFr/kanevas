@@ -51,8 +51,14 @@ async function chevauchements(page: Any): Promise<string[]> {
 const base = () => `/api/univers/${uid}/cartes/${cid}`;
 async function ouvrir(page: Any, suffixe = '') {
   await page.goto(`/univers/${uid}/cartes/${cid}${suffixe}`);
-  await page.locator('h1, [role=alert]').first().waitFor();
+  // The graph fills the surface; its title is the pill's, a refusal is a documents page.
+  await page.locator('.carte-zone, h1, [role=alert]').first().waitFor();
   await attendre(page);
+}
+/** A secondary command of the surface: a line of « Commandes ». */
+async function commande(page: Any, nom: string) {
+  await page.locator('.commandes').getByRole('button', { name: 'Commandes' }).click();
+  await page.getByRole('menuitem', { name: rxExact(nom) }).click();
 }
 const fiche = async (type: string, titre: string) => (await api(antor, 'POST', `/api/univers/${uid}/fiches`, { type, titre })).body.id as number;
 async function section(fid: number, titre: string, lisent: boolean) {
@@ -110,7 +116,7 @@ test('création d’un graphe : naît vide avec son texte, ajout des trois fiche
   await antor.getByLabel('Titre').fill('Les factions');
   await antor.getByLabel('Forme').selectOption({ label: 'Graphe' });
   await antor.getByRole('button', { name: rxExact('Créer') }).click();
-  await antor.getByRole('heading', { name: 'Les factions', level: 1 }).waitFor();
+  await antor.locator('.titre-cadre').filter({ hasText: 'Les factions' }).waitFor();
   await attendre(antor);
   cid = Number(new URL(antor.url()).pathname.split('/').pop());
   assert.ok(cid > 0);
@@ -151,9 +157,9 @@ test('MJ : trois nœuds, deux flèches écrites de leur type, liste « Liens » 
 test('Léa, graphe visible : trois nœuds et le seul « rival de » ; toucher un nœud ouvre la fiche', opts, async () => {
   await ouvrir(lea);
   await lea.getByText(rx('Page introuvable.')).waitFor();
-  await antor.goto(`/univers/${uid}/cartes/${cid}`);
-  await attendre(antor);
-  await antor.getByRole('button', { name: rxExact('Rendre visible') }).click();
+  await ouvrir(antor);
+  await commande(antor, 'Montrer aux joueurs');
+  await antor.getByRole('tab', { name: rxExact('Propriétés') }).click();
   await antor.getByText('Visible des joueurs').waitFor();
 
   await ouvrir(lea);
@@ -162,7 +168,8 @@ test('Léa, graphe visible : trois nœuds et le seul « rival de » ; toucher un
   const t = await texte(lea);
   assert.ok(t.includes('Les Lames Grises — rival de → La Guilde'));
   assert.ok(!t.includes('allié de'), 'le lien porté par une section illisible n’apparaît pas');
-  for (const interdit of ['Retirer', 'Ajouter une fiche', 'Rendre visible', 'Renommer']) assert.ok(!t.includes(interdit));
+  for (const interdit of ['Retirer', 'Ajouter une fiche', 'Rendre visible', 'Montrer aux joueurs', 'Masquer aux joueurs', 'Renommer', 'Propriétés']) assert.ok(!t.includes(interdit), interdit);
+  assert.deepEqual(await lea.getByRole('tab').allTextContents(), ['Liens'], 'Léa : « Liens » seul (ni « Texte » vide, ni « Propriétés »)');
   const l = (await api(lea, 'GET', base())).body;
   assert.deepEqual(l.liens.map((x: Any) => x.libelle), ['rival de']);
   await lea.screenshot({ path: '/tmp/e11-graphe-joueuse.png' });
@@ -225,10 +232,10 @@ test('MJ : sélection d’un nœud, panneau, retrait avec confirmation ; la fich
   await antor.locator('.graphe .carte-token[aria-label="La Guilde"]').click();
   await antor.getByRole('link', { name: rxExact('Ouvrir la fiche') }).waitFor();
   await antor.screenshot({ path: '/tmp/e11-graphe-selection.png' });
-  await antor.getByRole('button', { name: rxExact('Retirer de la carte') }).first().click();
-  await antor.getByText('Retirer « La Guilde » de cette carte ? La fiche reste.').waitFor();
+  await antor.getByRole('toolbar').getByRole('button', { name: rxExact('Retirer de la carte') }).click();
+  await antor.getByRole('toolbar').getByText('Retirer « La Guilde » de cette carte ? La fiche reste.').waitFor();
   assert.equal((await api(antor, 'GET', base())).body.elements.length, 3, 'rien retiré au premier clic');
-  await antor.getByRole('alertdialog').getByRole('button', { name: rxExact('Retirer de la carte') }).click();
+  await antor.getByRole('toolbar').getByRole('alertdialog').getByRole('button', { name: rxExact('Retirer de la carte') }).click();
   await antor.waitForFunction(() => document.querySelectorAll('.graphe .carte-token').length === 2);
   assert.equal(await noeuds(antor).count(), 2);
   assert.equal((await api(antor, 'GET', `/api/univers/${uid}/fiches/${guilde}`)).status, 200);
@@ -260,7 +267,7 @@ test('100 nœuds : sans erreur, zones ≥ 44 px, titres à 24 caractères + …,
   const erreurs: string[] = [];
   antor.on('pageerror', (e: Error) => erreurs.push(String(e)));
   await antor.goto(`/univers/${uid}/cartes/${g}`);
-  await antor.getByRole('heading', { name: 'Gros', level: 1 }).waitFor();
+  await antor.locator('.titre-cadre').filter({ hasText: 'Gros' }).waitFor();
   await attendre(antor);
   assert.equal(await noeuds(antor).count(), 100);
   const tailles = await antor.evaluate(() => [...document.querySelectorAll('.graphe .carte-token')].map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
@@ -286,7 +293,7 @@ test('100 nœuds à 390 px : cadre dans l’écran, aucun recouvrement, tous les
   }
   await antor.setViewportSize({ width: 390, height: 800 });
   await antor.goto(`/univers/${uid}/cartes/${g}`);
-  await antor.getByRole('heading', { name: 'Mobile', level: 1 }).waitFor();
+  await antor.locator('.graphe .carte-token').first().waitFor(); // the pill drops the title under 760 px
   await attendre(antor);
   assert.equal(await noeuds(antor).count(), 30);
   const cadre = await antor.locator('.graphe').boundingBox();
@@ -324,7 +331,7 @@ test('graphe vide côté Joueur : « Rien à voir sur ce graphe pour l’instant
   const g = (await api(antor, 'POST', `/api/univers/${uid}/cartes`, { titre: 'Vide', forme: 'graphe' })).body.id as number;
   await api(antor, 'PATCH', `/api/univers/${uid}/cartes/${g}`, { visible: true });
   await lea.goto(`/univers/${uid}/cartes/${g}`);
-  await lea.getByRole('heading', { name: 'Vide', level: 1 }).waitFor();
+  await lea.locator('.titre-cadre').filter({ hasText: 'Vide' }).waitFor();
   await attendre(lea);
   assert.ok((await texte(lea)).match(/Rien à voir sur ce graphe pour l[’']instant\./));
   await lea.screenshot({ path: '/tmp/e11-graphe-vide-joueuse.png' });

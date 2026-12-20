@@ -152,7 +152,7 @@ describe('kanevas-fiches-liees-natures, besoin assemblé (B-63, B-66, B-69)', { 
     const cs = await (await antor.request.fetch(`${srv.base}/api/univers/${U}/cartes`)).json();
     const carte = cs.cartes.find((c: Any) => c.titre === 'Carte de la côte').id;
     await antor.goto(`/univers/${U}/cartes/${carte}`);
-    await antor.getByRole('heading', { level: 1, name: 'Carte de la côte' }).waitFor();
+    await antor.locator('.titre-cadre').filter({ hasText: 'Carte de la côte' }).waitFor(); // the pill's title (E-11 fills the surface)
     const liens = antor.getByRole('region', { name: 'Liens' }).or(antor.locator('section', { has: antor.getByRole('heading', { name: 'Liens' }) }));
     await liens.getByText('Maître Aldric — se situe à — habite → Port-Sel').waitFor();
     await liens.getByText('Maître Aldric — maître de port → Port-Sel').waitFor();
@@ -169,7 +169,7 @@ describe('kanevas-fiches-liees-natures, besoin assemblé (B-63, B-66, B-69)', { 
     const cs = await (await antor.request.fetch(`${srv.base}/api/univers/${U}/cartes`)).json();
     const carte = cs.cartes.find((c: Any) => c.titre === 'Carte de la côte').id;
     await antor.goto(`/univers/${U}/cartes/${carte}`);
-    await antor.getByRole('heading', { level: 1, name: 'Carte de la côte' }).waitFor();
+    await antor.locator('.titre-cadre').filter({ hasText: 'Carte de la côte' }).waitFor(); // the pill's title (E-11 fills the surface)
     const texte = antor.locator('svg.graphe-liens text').filter({ hasText: /^se situe à — a+…$/ });
     await texte.first().waitFor();
     const affiche = (await texte.first().textContent()) as string;

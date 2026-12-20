@@ -1,6 +1,9 @@
 import { Minus, Plus, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, Copy, ExternalLink, PanelRight } from 'lucide-react';
+import { useMedia } from '../../../cadre/media';
+import { CommandesSurface, PanneauSurface } from '../../../cadre/surface';
 
 import { appeler, ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
@@ -54,6 +57,20 @@ export function Atelier({ universId, ficheId, suffixe, initiale }: {
   if (echec) return <ErreurChargement texte="Impossible de charger la conception." onReessayer={() => setEssai((n) => n + 1)} />;
   if (!saved) return <Chargement texte="Chargement du concepteur…" />;
   return <Corps universId={universId} suffixe={suffixe} saved={saved} onSaved={setSaved} onRecharger={() => { setSaved(null); setEssai((n) => n + 1); }} />;
+}
+
+function useEtroit(): boolean {
+  const lire = () => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 759px)').matches === true;
+  const [v, setV] = useState(lire);
+  useEffect(() => {
+    const m = window.matchMedia?.('(max-width: 759px)');
+    if (!m) return;
+    const f = () => setV(m.matches);
+    f();
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return v;
 }
 
 function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
@@ -116,7 +133,11 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
     return () => { actif = false; };
   }, [universId, suffixe]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useTitreAriane(saved.titre, 'Outils');
+  // The generic screen sets the tool's name as title in the same commit when the design was read beforehand (its effect runs after ours):
+  // the title is given one render later, so the pill says the design's name.
+  const [monte, setMonte] = useState(false);
+  useEffect(() => setMonte(true), []);
+  useTitreAriane(monte ? saved.titre : undefined, 'Outils');
 
   const modifie = !memeBrouillon(brouillon, brouillonDe(saved));
 
@@ -306,18 +327,27 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
   const raison = bloquante ? `Enregistrement refusé : ${motifDe(bloquante)}.` : null;
   const peutEnregistrer = ecriture && !perdue && !bloquante && !invalide && etatCalcul === 'ok' && !enregistrement;
   const estompe = etatCalcul === 'erreur';
+  const naviguer = useNavigate();
+  const etroit = useEtroit();
+  const serre = useMedia('(max-width: 839px)');
+  const [resultatsOuverts, setResultatsOuverts] = useState(true);
+
+  const commandes = [
+    { libelle: 'Conceptions', icone: ArrowLeft, onChoisir: () => naviguer({ search: '' }) },
+    { libelle: 'Ouvrir la fiche', icone: ExternalLink, onChoisir: () => naviguer(`/univers/${universId}/fiche/${saved.ficheId}`) },
+    { libelle: 'Copier le lien', icone: Copy, onChoisir: () => void copier() },
+  ];
 
   return (
-    <div className="vx">
+    <div className={`vx-surface${etroit && resultatsOuverts ? ' avec-feuille' : ''}`}><div className="vx">
+      <CommandesSurface
+        principales={etroit ? [{ libelle: 'Résultats', icone: PanelRight, onChoisir: () => setResultatsOuverts((v) => !v) }] : serre ? [] : commandes}
+        secondaires={serre ? commandes : undefined}
+      />
       <div className="vx-entete">
         <div>
-          <p className="vx-retour"><Link to={{ search: '' }}>Toutes les conceptions</Link></p>
           <h1>{saved.titre}</h1>
           <p className="vx-sous">{brouillon.coque.nom} · classe {resultat.coque.classe}</p>
-        </div>
-        <div className="vx-actions-tete">
-          <Link className="bouton neutre" to={`/univers/${universId}/fiche/${saved.ficheId}`}>Ouvrir la fiche</Link>
-          <Bouton onClick={() => void copier()}>Copier le lien</Bouton>
         </div>
       </div>
       {lienCopie && <p role="status" className="vx-note">{lienCopie === 'oui' ? 'Lien copié.' : 'Copie impossible : copiez l’adresse du navigateur.'}</p>}
@@ -349,30 +379,6 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
               )}
             </div>
           )}
-        <aside className="vx-resultats" aria-label="Résultats">
-          <h2>
-            {modifie || saved.perime ? 'Résultats' : 'Résultats enregistrés'}
-            {etatCalcul === 'calcul' && <small className="vx-calcul" role="status"> Calcul…</small>}
-          </h2>
-          <div className="vx-defile">
-          <div className={estompe ? 'vx-estompe' : undefined} data-estompe={estompe || undefined}>
-            <Chiffres r={resultat} station={donneesCoque ? donneesCoque.moteur_spike === 0 : null} modifications={avecMods} integrees={integrees} />
-          </div>
-          {etatCalcul === 'erreur' && <ErreurCalcul onReessayer={() => setEssaiCalcul((n) => n + 1)} />}
-          <div className="vx-alertes-zone"><Alertes alertes={alertes} /></div>
-          </div>
-          {ecriture && (
-            <div className="vx-enregistrer">
-              <div className="vx-actions">
-                <Bouton variante="principal" disabled={!peutEnregistrer} enCours={enregistrement} onClick={() => void enregistrer()}>Enregistrer</Bouton>
-                <Bouton onClick={annuler}>Annuler</Bouton>
-              </div>
-              {raison && <p className="vx-raison" role="status">{raison}</p>}
-              {refus && !raison && <p className="echec" role="alert">{refus}</p>}
-              {refus && raison && refus !== raison && <p className="echec" role="alert">{refus}</p>}
-            </div>
-          )}
-        </aside>
         </div>
         <section className="vx-choix" aria-label="Choix">
           {perdue && <p className="vx-note">Les choix sont verrouillés.</p>}
@@ -530,6 +536,34 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
           })}
         </section>
       </div>
+      {(!etroit || resultatsOuverts) && (
+        <PanneauSurface cote="droite" etiquette="Résultats">
+          <aside className="vx-resultats" aria-label="Résultats">
+          <h2>
+            {modifie || saved.perime ? 'Résultats' : 'Résultats enregistrés'}
+            {etatCalcul === 'calcul' && <small className="vx-calcul" role="status"> Calcul…</small>}
+          </h2>
+          <div className="vx-defile">
+          <div className={estompe ? 'vx-estompe' : undefined} data-estompe={estompe || undefined}>
+            <Chiffres r={resultat} station={donneesCoque ? donneesCoque.moteur_spike === 0 : null} modifications={avecMods} integrees={integrees} />
+          </div>
+          {etatCalcul === 'erreur' && <ErreurCalcul onReessayer={() => setEssaiCalcul((n) => n + 1)} />}
+          <div className="vx-alertes-zone"><Alertes alertes={alertes} /></div>
+          </div>
+          {ecriture && (
+            <div className="vx-enregistrer">
+              <div className="vx-actions">
+                <Bouton variante="principal" disabled={!peutEnregistrer} enCours={enregistrement} onClick={() => void enregistrer()}>Enregistrer</Bouton>
+                <Bouton onClick={annuler}>Annuler</Bouton>
+              </div>
+              {raison && <p className="vx-raison" role="status">{raison}</p>}
+              {refus && !raison && <p className="echec" role="alert">{refus}</p>}
+              {refus && raison && refus !== raison && <p className="echec" role="alert">{refus}</p>}
+            </div>
+          )}
+        </aside>
+        </PanneauSurface>
+      )}
       {confirmerRecalcul && (
         <BoiteDialogue
           titre="Recalculer cette conception ?"
@@ -550,6 +584,6 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
           onFermer={() => setConfirmerAnnuler(false)}
         />
       )}
-    </div>
+    </div></div>
   );
 }

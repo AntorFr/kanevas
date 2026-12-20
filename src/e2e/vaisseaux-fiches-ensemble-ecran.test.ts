@@ -202,7 +202,8 @@ describe('B-82 · E-22 : l’atelier dit vitesse, armure et équipage', { skip: 
     const res = await pos(p.getByRole('complementary', { name: 'Résultats' }));
     const grp = await pos(groupe(p));
     const choix = await pos(p.getByRole('region', { name: 'Choix' }));
-    assert.ok(res.y < grp.y, 'results above the crew block');
+    const vue = await p.evaluate(() => window.innerHeight);
+    assert.ok(res.y > vue * 0.4 && res.y + res.height <= vue + 1, 'results in a sheet from the bottom');
     assert.ok(grp.y < choix.y + choix.height);
     assert.ok(grp.x >= 0 && grp.x + grp.width <= 390, 'the crew block fits the width');
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'no horizontal scroll');
