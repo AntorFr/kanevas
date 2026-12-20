@@ -32,9 +32,9 @@ describe('E-21 : le halo de la grille est de 2 anneaux, sans réglage', { skip: 
     if (suite === '') { await page.getByLabel('Noms', { exact: true }).first().waitFor(); return { page, ctx }; }
     await page.locator(`g.gx-systeme[aria-label="Isolé"]`).waitFor();
     // `?systeme=` centres the map on the isolated system and chooses it: leave the choice (the panel and the « depuis » of the
-    // status line), the map stays where it is.
-    const b = await page.locator('g.gx-systeme[aria-label="Isolé"] .gx-point').boundingBox();
-    await page.mouse.click(Math.max(5, b.x - 150), Math.max(5, b.y - 120));
+    // status line) by the panel's « Fermer », the map stays where it is. A click at a fixed point of the map is not safe: at 390 px
+    // the map sits lower under the navigation frame and the point lands on « Zones ▾ ».
+    await page.getByRole('complementary', { name: 'Système' }).getByRole('button', { name: 'Fermer', exact: true }).click();
     await page.getByRole('complementary', { name: 'Système' }).waitFor({ state: 'hidden' });
     return { page, ctx };
   };
