@@ -174,7 +174,13 @@ test('sans fond : « Ajouter un fond », cadre 16/10, vide MJ ; puis le fond par
   await antor.getByLabel('Image de fond').setInputFiles({ name: 'autre.png', mimeType: 'image/png', buffer: BLEU });
   const statut = (await envoye).status();
   assert.ok(statut >= 200 && statut < 300, `l’envoi du nouveau fond répond ${statut}`);
-  const buf = await antor.evaluate(async (u: string) => Array.from(new Uint8Array(await (await fetch(u)).arrayBuffer())), `${base()}/fond`);
+  // The server answers the PUT before the next read can be stale-free: poll (no cache) until the bytes are the new ones.
+  let buf: number[] = [];
+  for (let i = 0; i < 40; i++) {
+    buf = await antor.evaluate(async (u: string) => Array.from(new Uint8Array(await (await fetch(u, { cache: 'no-store' })).arrayBuffer())), `${base()}/fond`);
+    if (Buffer.from(buf).equals(BLEU)) break;
+    await pause(100);
+  }
   assert.deepEqual(Buffer.from(buf), BLEU, 'le nouveau fond remplace l’ancien');
   await ouvrir(antor);
   const c2 = await antor.locator('.carte-cadre').boundingBox();
