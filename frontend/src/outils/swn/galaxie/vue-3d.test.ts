@@ -293,9 +293,8 @@ describe('la vue d’une lune devant sa planète', () => {
     assert.ok(n > 5000);
   });
 
-  test('la pose de départ : la planète dans le quart bas droit, deux fois plus large que la lune', () => {
+  test('la pose de départ : la planète dans le quart bas droit du cadre, devant la lune', () => {
     const tan = Math.tan(CHAMP / 2);
-    const large: string[] = [];
     for (const l of lunes()) {
       const o = poseLune(l.centre, l.rayon);
       assert.deepEqual([o.centre, o.echelle], [l.centre, l.rayon]);
@@ -307,13 +306,71 @@ describe('la vue d’une lune devant sa planète', () => {
       const x = (m[0]! * cam.droite[0] + m[1]! * cam.droite[1] + m[2]! * cam.droite[2]) / (z * tan * (4 / 3));
       const y = (m[0]! * cam.haut[0] + m[1]! * cam.haut[1] + m[2]! * cam.haut[2]) / (z * tan);
       assert.ok(x > 0 && x < 1 && y < 0 && y > -1, `${l.titre}: la planète en (${x.toFixed(2)}, ${y.toFixed(2)})`);
-      const apparentPlanete = Math.asin(1 / norme(cam.position));
-      const dl = norme([cam.position[0] - l.centre[0], cam.position[1] - l.centre[1], cam.position[2] - l.centre[2]]);
-      const apparentLune = Math.asin(l.rayon / dl);
-      // The fourth moon (a > 14) cannot be twice as small within the 30 radii bound: left to the arbitration of the criterion.
-      if (!l.titre.endsWith('rang 4') && apparentPlanete < 2 * apparentLune) large.push(`${l.titre} (${(apparentPlanete / apparentLune).toFixed(2)})`);
     }
-    assert.deepEqual(large, [], 'rayon apparent de la planète au moins double de celui de la lune');
+  });
+
+  describe('la pose d’une lune est celle d’un corps seul, sa planète d’autant plus petite que son orbite est lointaine (AD-vue3d-lunes-3)', () => {
+    const tan = Math.tan(CHAMP / 2);
+    /** Per moon rank: the camera's distance in moon radii, the planet's apparent radius over the moon's, the planet's projection, the planet/moon nearness. */
+    const mesures = (anneau: Parametres3D['anneau'], n: number, taille: number) => {
+      const places = placerLunes(planete(anneau), 1, Array.from({ length: n }, (_, i) => lune(i + 1, 1.5 * i, taille)));
+      return places.map((l) => {
+        const o = poseLune(l.centre, l.rayon);
+        const cam = camera(o);
+        const c = cam.position;
+        const dl = norme([c[0] - l.centre[0], c[1] - l.centre[1], c[2] - l.centre[2]]);
+        const m = [-c[0], -c[1], -c[2]];
+        const z = m[0]! * cam.avant[0] + m[1]! * cam.avant[1] + m[2]! * cam.avant[2];
+        const x = (m[0]! * cam.droite[0] + m[1]! * cam.droite[1] + m[2]! * cam.droite[2]) / (z * tan * (4 / 3));
+        const y = (m[0]! * cam.haut[0] + m[1]! * cam.haut[1] + m[2]! * cam.haut[2]) / (z * tan);
+        return { distance: o.distance, rapport: Math.asin(1 / norme(c)) / Math.asin(l.rayon / dl), x, y, dPlanete: norme(c), dLune: dl };
+      });
+    };
+    const decroit = (r: { rapport: number }[]) => r.every((v, i) => i === 0 || v.rapport < r[i - 1]!.rapport);
+
+    for (const taille of [0.1, 0.04]) {
+      test(`gazeuse sans anneau à cinq lunes de taille ${taille} : distanceInitiale(false), rapport 0,7–1,5 / 0,35–0,75 / ≤ 0,3, décroissant, planète vers (0,5 ; −0,5)`, () => {
+        const r = mesures(null, 5, taille);
+        for (const [i, v] of r.entries()) assert.ok(Math.abs(v.distance - distanceInitiale(false)) < 1e-9, `rang ${i + 1}: distance ${v.distance}`);
+        assert.ok(r[0]!.rapport >= 0.7 && r[0]!.rapport <= 1.5, `1re: ${r[0]!.rapport}`);
+        assert.ok(r[2]!.rapport >= 0.35 && r[2]!.rapport <= 0.75, `3e: ${r[2]!.rapport}`);
+        assert.ok(r[4]!.rapport <= 0.3, `5e: ${r[4]!.rapport}`);
+        assert.ok(decroit(r), `décroissance: ${r.map((v) => v.rapport.toFixed(3))}`);
+        for (const [i, v] of r.entries()) assert.ok(Math.hypot(v.x - 0.5, v.y + 0.5) < 0.05, `rang ${i + 1}: planète en (${v.x.toFixed(3)}, ${v.y.toFixed(3)})`);
+      });
+    }
+
+    test('planète annelée (ro 3,5) à six lunes : le rapport décroît strictement du 1er au 6e rang', () => {
+      for (const taille of [0.1, 0.04]) {
+        const r = mesures({ ri: 1.3, ro: 3.5, opacite: 0.8 }, 6, taille);
+        assert.ok(decroit(r), `taille ${taille}: ${r.map((v) => v.rapport.toFixed(3))}`);
+        for (const v of r) assert.ok(Math.abs(v.distance - distanceInitiale(false)) < 1e-9 || v.distance <= distanceInitiale(false), `distance ${v.distance}`);
+      }
+    });
+
+    test('la caméra ne passe jamais la planète : plus proche de la lune que de la planète, du 1er au dernier rang', () => {
+      for (const [anneau, n] of [[null, 5], [{ ri: 1.3, ro: 3.5, opacite: 0.8 }, 6], [null, 24]] as const) {
+        for (const taille of [0.1, 0.04]) {
+          for (const [i, v] of mesures(anneau, n, taille).entries()) assert.ok(v.dLune < v.dPlanete, `${anneau?.ro ?? 'sans anneau'}, taille ${taille}, rang ${i + 1}: ${v.dLune} ≥ ${v.dPlanete}`);
+        }
+      }
+    });
+
+    test('repli : si le centre de la planète ne se met pas à 0,05 de (0,5 ; −0,5), la caméra est du côté extérieur de la lune', () => {
+      // A moon on the pole of the view (centre straight above the planet) cannot show the planet at the lower right at a fixed distance
+      // without the pitch bound; whichever pose results, it is either within 0,05 of the target or on the outer side (planet behind the moon).
+      for (const l of lunes()) {
+        const o = poseLune(l.centre, l.rayon);
+        const cam = camera(o);
+        const m = [-cam.position[0], -cam.position[1], -cam.position[2]];
+        const z = m[0]! * cam.avant[0] + m[1]! * cam.avant[1] + m[2]! * cam.avant[2];
+        const x = (m[0]! * cam.droite[0] + m[1]! * cam.droite[1] + m[2]! * cam.droite[2]) / (z * tan * (4 / 3));
+        const y = (m[0]! * cam.haut[0] + m[1]! * cam.haut[1] + m[2]! * cam.haut[2]) / (z * tan);
+        const a = norme(l.centre);
+        const dehors = Math.abs(o.lacet - Math.atan2(l.centre[0] / a, l.centre[2] / a)) < 1e-9;
+        assert.ok(Math.hypot(x - 0.5, y + 0.5) <= 0.05 + 1e-9 || dehors, `${l.titre}: planète en (${x.toFixed(2)}, ${y.toFixed(2)}), ni cible atteinte ni côté extérieur`);
+      }
+    });
   });
 });
 
