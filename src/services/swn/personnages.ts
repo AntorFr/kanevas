@@ -502,3 +502,33 @@ export function delierFiche(db: Db, universId: number, ficheId: number): void {
 }
 
 brancherCrochetsPersonnages({ delierCompte, delierFiche });
+
+// ---- reading for the history (kanevas-personnages-gerer, AD-personnages-gerer-5) ----
+// The history's detail reads a character's row and recomputes a kept `histoire` here, never in `historique.ts` (this file alone reads `swn_personnages`).
+
+export interface ValeursPersonnage {
+  histoire?: Histoire; etat_jeu?: Jeu; xp?: number; credits?: number; libre?: number; compte_id?: number | null; fiche_id?: number | null;
+}
+
+/** The columns of a character as they stand now, by key; `null` once it is deleted. No guard: the caller (E-24, GM only) holds its own. */
+export function valeursCourantesPersonnage(db: Db, universId: number, cle: string): Required<ValeursPersonnage> | null {
+  const l = db.prepare('SELECT * FROM swn_personnages WHERE univers_id = ? AND cle = ?').get(universId, cle) as LignePersonnage | undefined;
+  if (!l) return null;
+  return { histoire: parse<Histoire>(l.histoire, {} as Histoire), etat_jeu: parse<Jeu>(l.etat_jeu, {}), xp: l.xp, credits: l.credits,
+    libre: l.libre, compte_id: l.compte_id, fiche_id: l.fiche_id };
+}
+
+/**
+ * The sheet the module computes from kept values against the catalogue of now; `null` when it cannot (a catalogue that moved, a
+ * history it refuses): the caller then says so in words.
+ */
+export function ficheDeValeursConservees(db: Db, universId: number, v: ValeursPersonnage): Resultat['fiche'] | null {
+  if (!v.histoire || typeof v.histoire !== 'object') return null;
+  try {
+    const histoire = { ...v.histoire, xp: v.xp ?? 0, credits: v.credits ?? 0, libre: v.libre === 1 };
+    const r = calculer(histoire, catalogueResolu(db, universId), reglagesDe(db, universId), v.etat_jeu ?? {});
+    return r.erreurs.length > 0 ? null : r.fiche;
+  } catch {
+    return null;
+  }
+}

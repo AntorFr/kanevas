@@ -37,7 +37,7 @@ export function LigneHistorique({
   via?: string;
   origine: { mot: string; icone: LucideIcon };
   /** Absent for a character's line (E-45): no sheet link, the label is plain text, no « Restaurer ». Without `vers`: the sheet is deleted, its title shown as plain text with its pastille. */
-  fiche?: { vers?: string; titre: string };
+  fiche?: { vers?: string; titre: string; /** The pastille of a title with no link: « supprimée » by default, « supprimé » for a character. */ mot?: string };
   libelle: string;
   /** Address of the detail; without it the label is plain text (a line with no detail screen, E-40). */
   vers?: string;
@@ -72,7 +72,7 @@ export function LigneHistorique({
               <span className="ligne-historique-titre" title={tronque ? fiche.titre : undefined}>
                 {fiche.titre}
               </span>{' '}
-              <Pastille sens="neutre">supprimée</Pastille>
+              <Pastille sens="neutre">{fiche.mot ?? 'supprimée'}</Pastille>
             </span>
           )}
           {fiche !== undefined && <span aria-hidden="true">—</span>}

@@ -27,6 +27,7 @@ import { ListeLiens, useRechercheLiens, type FicheLien } from '../ui/liste-liens
 import {
   ACTIONS,
   NON_CONSERVEE,
+  PERSONNAGE_ILLISIBLE,
   PERIODES,
   dateLisible,
   libelleDe,
@@ -41,6 +42,8 @@ import {
   type Filtres,
   type LigneVue,
 } from './historique/format';
+import { OngletFiche } from '../outils/swn/personnages/Contenus';
+import { adressePersonnage } from '../outils/swn/personnages/Liste';
 import './historique/historique.css';
 import './ecrans.css';
 import './liste.css';
@@ -130,6 +133,45 @@ function FiltreFiche({ universId, fiche, onChoisir }: { universId: string; fiche
   );
 }
 
+/** A character's line: before → after in words, or for a deletion the character as it was (read-only, no restoration). */
+function corpsPersonnage(d: DetailVue) {
+  const l = d.ligne;
+  if (d.personnage) {
+    const p = d.personnage;
+    return (
+      <>
+        <p className="intro">Le personnage tel qu’il était. Lecture seule.</p>
+        <dl className="personnage-supprime">
+          <dt>Nom</dt>
+          <dd>{p.nom}</dd>
+          <dt>Niveau</dt>
+          <dd>{p.niveau ?? '—'}</dd>
+          <dt>XP</dt>
+          <dd>{p.xp}</dd>
+          <dt>Crédits</dt>
+          <dd>{p.credits}</dd>
+        </dl>
+        {p.fiche ? <OngletFiche f={p.fiche as never} psychique={Array.isArray(p.fiche.disciplines) && p.fiche.disciplines.length > 0} /> : <p className="intro">{PERSONNAGE_ILLISIBLE}</p>}
+      </>
+    );
+  }
+  if (d.changements && d.changements.length > 0) {
+    return (
+      <dl className="personnage-changements">
+        {d.changements.map((c) => (
+          <div key={c.libelle}>
+            <dt>{c.libelle}</dt>
+            <dd>
+              {c.avant} → {c.apres}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+  return <p className="intro">{l.valeurConservee ? 'Cette ligne n’a pas de valeur précédente.' : NON_CONSERVEE}</p>;
+}
+
 /** The detail of a line: previous and current value, and the restoration when it exists. */
 function Detail({ base, hid, retour, onRestauree }: { base: string; hid: string; retour: string; onRestauree: () => void }) {
   const [charge, recharger] = useCharge<DetailVue>(`${base}/${hid}`);
@@ -185,7 +227,9 @@ function Detail({ base, hid, retour, onRestauree }: { base: string; hid: string;
   };
 
   let corps;
-  if (l.objet === 'fiche') {
+  if (l.objet === 'personnage' || l.objet === 'brouillon') {
+    corps = corpsPersonnage(d);
+  } else if (l.objet === 'fiche') {
     corps =
       d.sections && d.sections.length > 0 ? (
         <>
@@ -213,7 +257,7 @@ function Detail({ base, hid, retour, onRestauree }: { base: string; hid: string;
       <Panneau titre={libelleDe(l)}>
         <p className="meta-ligne">
           {dateLisible(l.creeLe)} · {l.compte?.username ?? 'Compte inconnu'}
-          {viaDe(l) ? ` · ${viaDe(l)}` : ''} · {l.ficheTitre}
+          {viaDe(l) ? ` · ${viaDe(l)}` : ''} · {l.objet === 'brouillon' ? 'Brouillon' : l.ficheTitre}
         </p>
         {corps}
         {refus && (
@@ -409,7 +453,7 @@ function Historique() {
                       contributeur={l.compte?.username ?? 'Compte inconnu'}
                       via={viaDe(l)}
                       origine={o}
-                      fiche={l.ficheId === null || (l.objet === 'fiche' && l.action === 'supprimee') ? { titre: l.ficheTitre } : { vers: `/univers/${id}/fiche/${l.ficheCle}`, titre: l.ficheTitre }}
+                      fiche={l.objet === 'personnage' ? (l.personnageId ? { vers: adressePersonnage(Number(id), l.personnageId), titre: l.ficheTitre } : { titre: l.ficheTitre, mot: 'supprimé' }) : l.objet === 'brouillon' ? undefined : l.ficheId === null || (l.objet === 'fiche' && l.action === 'supprimee') ? { titre: l.ficheTitre } : { vers: `/univers/${id}/fiche/${l.ficheCle}`, titre: l.ficheTitre }}
                       libelle={libelleDe(l)}
                       vers={versLigne(l.id)}
                       courante={ligneOuverte === String(l.id)}
