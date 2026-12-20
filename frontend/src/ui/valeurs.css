@@ -1,11 +1,11 @@
 /* E-45 values: CaseValeur, LigneValeur, AideDepliable. Only semantic tokens (docs/charte.md). */
 .case-valeur { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 72px; padding: var(--e-2) var(--e-3);
-  border: 1px solid var(--bord-fort); border-radius: var(--rayon-champ); background: var(--surface); text-align: center; }
+  border: 1px solid var(--bord-fort); border-radius: var(--rayon-champ); background: var(--cv-fond, var(--surface)); text-align: center; }
 .case-valeur-nom { font-size: var(--t-12); color: var(--texte-2); }
-.case-valeur-valeur { font-size: var(--t-22, 22px); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.case-valeur-valeur { color: var(--cv-texte, var(--texte)); font-size: var(--t-22, 22px); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .case-valeur-sec { font-size: var(--t-12); color: var(--texte-2); font-variant-numeric: tabular-nums; }
-.case-valeur.attribut .case-valeur-sec { padding: 0 var(--e-2); border-radius: 999px; background: var(--surface); border: 1px solid var(--bord); color: var(--texte); font-weight: 600; }
-.case-valeur.attribut { background: var(--surface-2); }
+.case-valeur.attribut .case-valeur-sec { padding: 0 var(--e-2); border-radius: 999px; background: var(--cv-rond, var(--surface)); border: 1px solid var(--bord); color: var(--cv-sur-rond, var(--texte)); font-weight: 600; }
+.case-valeur.attribut { background: var(--cv-fond, var(--surface-2)); }
 .case-valeur.sante { min-width: 112px; border-color: var(--table-bord); }
 
 .liste-valeurs { list-style: none; margin: 0; padding: 0; }

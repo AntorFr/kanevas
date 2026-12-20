@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 
 import { lire } from '../../../api';
-import { Avatar, ChargementListe, ErreurChargement, EtatVide, Pastille } from '../../../ui';
+import { ChargementListe, ErreurChargement, EtatVide } from '../../../ui';
+import { CartePersonnage } from './carte-personnage';
 import { texteErreur } from './format';
 import type { LignePersonnage } from './types';
 
@@ -28,21 +28,14 @@ export function Liste({ universId, suffixe, mj }: { universId: number; suffixe: 
   return (
     <div className="personnages-liste">
       <h1>Personnages</h1>
-      {etat.k === 'chargement' && <ChargementListe texte="Chargement des personnages…" />}
-      {etat.k === 'erreur' && <ErreurChargement texte={etat.texte} onReessayer={() => setEssai((n) => n + 1)} />}
-      {etat.k === 'ok' && etat.lignes.length === 0 && <EtatVide titre="Aucun personnage pour l'instant." />}
+      {etat.k === 'chargement' && <div className="pj-carte"><ChargementListe texte="Chargement des personnages…" /></div>}
+      {etat.k === 'erreur' && <div className="pj-carte"><ErreurChargement texte={etat.texte} onReessayer={() => setEssai((n) => n + 1)} /></div>}
+      {etat.k === 'ok' && etat.lignes.length === 0 && <div className="pj-carte"><EtatVide titre="Aucun personnage pour l'instant." /></div>}
       {etat.k === 'ok' && etat.lignes.length > 0 && (
-        <ul className="personnages-lignes" aria-label="Personnages">
+        <ul className="personnages-cartes" aria-label="Personnages">
           {etat.lignes.map((p) => (
             <li key={p.id}>
-              <Link className="personnages-ligne" to={adressePersonnage(universId, p.id)}>
-                <Avatar nom={p.nom} taille="moyen" />
-                <span className="personnages-ligne-texte">
-                  <span className="personnages-ligne-nom">{p.nom}</span>
-                  <span className="personnages-ligne-sous">{[p.classe, p.niveau !== null ? `niveau ${p.niveau}` : null].filter(Boolean).join(' · ')}</span>
-                </span>
-                {mj && <Pastille sens="neutre">{p.joueur ? p.joueur.nom : 'Sans joueur'}</Pastille>}
-              </Link>
+              <CartePersonnage personnage={p} adresse={adressePersonnage(universId, p.id)} joueur={mj} />
             </li>
           ))}
         </ul>

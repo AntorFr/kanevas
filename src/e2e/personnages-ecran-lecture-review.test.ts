@@ -51,8 +51,8 @@ describe('E-45 en lecture : liste, page, onglets, journal', { skip: skipBrowser,
     await page.getByRole('heading', { name: 'Marta Venn' }).waitFor();
     await page.getByRole('group', { name: /Force|Dextérité/ }).first().waitFor();
     const f = await texte(page);
-    assert.match(f, /Compétences/);
-    assert.match(f, /Attributs/);
+    assert.match(f, /compétences/i);
+    assert.match(f, /attributs/i);
     assert.ok(await sansDebordement(page), 'pas de défilement latéral à 834 px');
     await ctx.close();
   });
@@ -229,7 +229,7 @@ describe('E-45 en lecture : liste, page, onglets, journal', { skip: skipBrowser,
     await page.getByRole('heading', { name: 'Marta Venn' }).waitFor();
     const cases = await page.locator('.case-valeur.attribut').first().evaluate((e: Any) => [...e.children].filter((c: Any) => !c.classList.contains('visuellement-cache')).map((c: Any) => c.className));
     assert.deepEqual(cases, ['case-valeur-valeur', 'case-valeur-nom', 'case-valeur-sec']);
-    const titres = (await page.locator('.personnage-page .panneau > h2').allTextContents()).map((t: string) => t.trim());
+    const titres = (await page.locator('.personnage-page .bloc-famille > h2').allTextContents()).map((t: string) => t.trim());
     assert.ok(titres.includes('Combat'));
     assert.ok(!titres.includes('Armes'), 'les armes sont dans le bloc Combat');
     for (const theme of ['clair', 'sombre']) {

@@ -13,6 +13,7 @@ export function CaseValeur({
   valeur,
   secondaire,
   indice,
+  abreviation,
 }: {
   variante?: 'attribut' | 'simple' | 'sante';
   nom: string;
@@ -20,6 +21,8 @@ export function CaseValeur({
   /** The score under an attribute's modifier, or the « sur 24 » of the health. */
   secondaire?: ReactNode;
   indice?: string;
+  /** `attribut` only: the abbreviation written in bold before the name (« FOR »). */
+  abreviation?: string;
 }) {
   const idIndice = indice ? `cv-${nom.replace(/\W+/g, '-')}-indice` : undefined;
   const texteAria = [nom, typeof valeur === 'string' || typeof valeur === 'number' ? String(valeur) : null, typeof secondaire === 'string' || typeof secondaire === 'number' ? String(secondaire) : null]
@@ -29,7 +32,7 @@ export function CaseValeur({
     <div className={`case-valeur ${variante}`} role="group" aria-label={texteAria} title={indice} aria-describedby={idIndice}>
       {variante === 'sante' && <span className="case-valeur-nom" aria-hidden="true">{nom}</span>}
       <span className="case-valeur-valeur" aria-hidden="true">{valeur}</span>
-      {variante !== 'sante' && <span className="case-valeur-nom" aria-hidden="true">{nom}</span>}
+      {variante !== 'sante' && <span className="case-valeur-nom" aria-hidden="true">{abreviation && <b>{abreviation}</b>}{abreviation ? <span>{nom}</span> : nom}</span>}
       {secondaire !== undefined && <span className="case-valeur-sec" aria-hidden="true">{secondaire}</span>}
       {indice && <span id={idIndice} className="visuellement-cache">{indice}</span>}
     </div>

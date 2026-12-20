@@ -1,4 +1,6 @@
-import { CaseValeur, ListeValeurs, LigneValeur, Panneau, EtatVide } from '../../../ui';
+import { CaseValeur, ListeValeurs, LigneValeur, EtatVide } from '../../../ui';
+import { BlocFamille } from './bloc-famille';
+import { PastillesNiveau } from './pastilles-niveau';
 import { ATTRIBUTS, signe } from './format';
 import type { FichePersonnage } from './types';
 
@@ -10,41 +12,41 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
   return (
     <div className="personnage-colonnes">
       <div className="personnage-colonne">
-        <Panneau titre="Attributs">
+        <BlocFamille famille="attr" titre="Attributs">
           <div className="personnage-cases attributs">
             {f.attributs.map((a) => (
-              <CaseValeur key={a.id} variante="attribut" nom={ATTRIBUTS[a.id] ?? a.id} valeur={a.score} secondaire={signe(a.mod)} />
+              <CaseValeur key={a.id} variante="attribut" abreviation={a.id} nom={ATTRIBUTS[a.id] ?? a.id} valeur={a.score} secondaire={signe(a.mod)} />
             ))}
           </div>
-        </Panneau>
-        <Panneau titre="Sauvegardes">
+        </BlocFamille>
+        <BlocFamille famille="attr" titre="Sauvegardes">
           <div className="personnage-cases">
             <CaseValeur nom="Physique" valeur={f.sauvegardes.physique} indice="Jet à égaler ou dépasser" />
             <CaseValeur nom="Évasion" valeur={f.sauvegardes.evasion} indice="Jet à égaler ou dépasser" />
             <CaseValeur nom="Mentale" valeur={f.sauvegardes.mentale} indice="Jet à égaler ou dépasser" />
           </div>
-        </Panneau>
+        </BlocFamille>
       </div>
       <div className="personnage-colonne">
-        <Panneau titre="Santé">
+        <BlocFamille famille="sante" titre="Santé">
           <div className="personnage-cases">
             <CaseValeur variante="sante" nom="Points de vie" valeur={f.pv.actuels} secondaire={`sur ${f.pv.max}`} />
           </div>
-        </Panneau>
-        <Panneau titre="Compétences">
+        </BlocFamille>
+        <BlocFamille famille="comp" titre="Compétences">
           {f.competences.length === 0 ? (
             <EtatVide titre="Aucune compétence." />
           ) : (
             <ListeValeurs etiquette="Compétences">
-              {f.competences.map((c) => (
-                <LigneValeur key={c.cle} nom={c.nom} valeur={c.niveau} aide={aideDe(c.nom, c.resume, c.description)} />
+              {[...f.competences].sort((x, y) => x.nom.localeCompare(y.nom, 'fr')).map((c) => (
+                <LigneValeur key={c.cle} nom={c.nom} grisee={c.niveau < 0} valeur={<><PastillesNiveau niveau={c.niveau} /><span className="niveau-chiffre">{c.niveau < 0 ? `−${-c.niveau}` : c.niveau}</span></>} aide={aideDe(c.nom, c.resume, c.description)} />
               ))}
             </ListeValeurs>
           )}
-        </Panneau>
+        </BlocFamille>
       </div>
       <div className="personnage-colonne">
-        <Panneau titre="Combat">
+        <BlocFamille famille="combat" titre="Combat">
           <div className="personnage-cases">
             <CaseValeur nom="Initiative" valeur={signe(f.initiative)} />
             <CaseValeur nom="Classe d'armure" valeur={f.ca} indice={f.ca_source} />
@@ -68,22 +70,22 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
               ))}
             </ListeValeurs>
           )}
-        </Panneau>
+        </BlocFamille>
         {psychique && (
-          <Panneau titre="Pouvoirs psy">
+          <BlocFamille famille="psy" titre="Pouvoirs psy">
             <p className="personnage-notes">
               Effort : {f.effort.libres} libre{f.effort.libres > 1 ? 's' : ''} sur {f.effort.max}
             </p>
-          </Panneau>
+          </BlocFamille>
         )}
         {avecCharges.length > 0 && (
-          <Panneau titre="Charges">
+          <BlocFamille famille="objet" titre="Charges">
             <ListeValeurs etiquette="Charges">
               {avecCharges.map((o) => (
                 <LigneValeur key={o.ligne} nom={o.nom} valeur={`${o.charges!.restantes} sur ${o.charges!.max}`} />
               ))}
             </ListeValeurs>
-          </Panneau>
+          </BlocFamille>
         )}
       </div>
     </div>
@@ -93,7 +95,7 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
 export function OngletTalents({ f }: { f: FichePersonnage }) {
   return (
     <div className="personnage-colonne">
-      <Panneau titre="Talents">
+      <BlocFamille famille="ident" titre="Talents">
         {f.talents.length === 0 ? (
           <EtatVide titre="Aucun talent pris." />
         ) : (
@@ -103,14 +105,14 @@ export function OngletTalents({ f }: { f: FichePersonnage }) {
             ))}
           </ListeValeurs>
         )}
-      </Panneau>
-      <Panneau titre={f.classe ? `Classe : ${f.classe.nom}` : 'Classe'}>
+      </BlocFamille>
+      <BlocFamille famille="ident" titre={f.classe ? `Classe : ${f.classe.nom}` : 'Classe'}>
         <ListeValeurs etiquette="Capacités de classe">
           {f.traits_classe.map((t, i) => (
             <LigneValeur key={`${t.source}-${i}`} nom={t.nom} pourquoi={t.resume ?? undefined} aide={aideDe(t.nom, null, t.description)} />
           ))}
         </ListeValeurs>
-      </Panneau>
+      </BlocFamille>
     </div>
   );
 }
@@ -118,14 +120,14 @@ export function OngletTalents({ f }: { f: FichePersonnage }) {
 export function OngletPsy({ f }: { f: FichePersonnage }) {
   return (
     <div className="personnage-colonne">
-      <Panneau titre="Disciplines">
+      <BlocFamille famille="psy" titre="Disciplines">
         <ListeValeurs etiquette="Disciplines">
           {f.disciplines.map((d) => (
             <LigneValeur key={d.cle} nom={d.nom} pourquoi={d.resume ?? undefined} valeur={d.niveau} aide={aideDe(d.nom, null, d.description)} />
           ))}
         </ListeValeurs>
-      </Panneau>
-      <Panneau titre="Techniques">
+      </BlocFamille>
+      <BlocFamille famille="psy" titre="Techniques">
         {f.techniques.length === 0 ? (
           <EtatVide titre="Aucune technique." />
         ) : (
@@ -135,7 +137,7 @@ export function OngletPsy({ f }: { f: FichePersonnage }) {
             ))}
           </ListeValeurs>
         )}
-      </Panneau>
+      </BlocFamille>
     </div>
   );
 }
@@ -143,7 +145,7 @@ export function OngletPsy({ f }: { f: FichePersonnage }) {
 export function OngletEquipement({ f }: { f: FichePersonnage }) {
   return (
     <div className="personnage-colonne">
-      <Panneau titre="Équipement">
+      <BlocFamille famille="objet" titre="Équipement">
         {f.equipement.length === 0 ? (
           <EtatVide titre="Aucun objet." />
         ) : (
@@ -164,7 +166,7 @@ export function OngletEquipement({ f }: { f: FichePersonnage }) {
             </p>
           </>
         )}
-      </Panneau>
+      </BlocFamille>
     </div>
   );
 }
@@ -181,7 +183,7 @@ export function OngletCreation({ f }: { f: FichePersonnage }) {
   ];
   return (
     <div className="personnage-colonne">
-      <Panneau titre="Choix de création">
+      <BlocFamille famille="ident" titre="Choix de création">
         {sansChoix ? (
           <EtatVide titre="Aucun choix enregistré." />
         ) : (
@@ -191,7 +193,7 @@ export function OngletCreation({ f }: { f: FichePersonnage }) {
             ))}
           </ListeValeurs>
         )}
-      </Panneau>
+      </BlocFamille>
     </div>
   );
 }
