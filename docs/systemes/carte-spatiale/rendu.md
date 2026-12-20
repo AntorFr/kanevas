@@ -201,6 +201,8 @@ Epic of its own after `kanevas-carte-spatiale` (v0.44): **one migration (three c
 | No colour per route type | T-4 | by type through tokens (AD-rendu-6) | dressing / galaxy |
 | Controls outside the map | T-10, E-21, E-23 | inside the map, by mode (AD-rendu-7); the rule « write controls only with `niveau: 'mj'`, absent in Player mode » is **kept** | modes |
 
+**A comet's pose.** The illustration (`ciel::comete`) and the photograph (`ciel::comete_photo`) of a comet take one pose drawn from its seed, as the reference's `scene_comete` does: the side of the tails (+1 under 2/3 of the draws), their angle (−5° to 65°) and the view (0 to 0.9), read by the one function `ciel::pose` from a stream of its own, `hache(graine ^ SEL_POSE)`, and shown to Rust alone by `rendu::pose_comete` and the example `poses_cometes`. A `vue` of the aspect overrides the view (`"profil"` gives 0, `"face"` 1). The pose no longer follows `sens`, which the system map still draws as the trajectory; `comete_dessus` and the map keep their bytes (AD-comete-pose-1 to 3). `VERSION_RENDU` is 6; the before / after sheet is `scripts/planche-cometes.mjs`, `docs/maquettes/comete-pose.md`.
+
 ## Data of the rendering
 
 The drawing of the spatial map is read from existing rows: **one migration, no table: three columns added (`swn_zones.affichage_defaut`, `swn_systemes.voile`, `swn_systemes.classe`) and two changed (`swn_systemes.taille`, `couleur`, which rebuilds the table)**; everything else is a
@@ -276,7 +278,7 @@ reference vocabulary into core keys follows the table below and is **the contrac
 | atmosphere thickness | `atmosphere_epaisseur` (new, [0, 1], default 0.5 = today's) | width of the limb halo, `halo` stays its strength; the six planet kinds accept it (none is refused; with `halo` 0 it has nothing to widen) |
 | `activite` | `activite` ([0, 1], default 0) | flares and prominences at the limb of a star; `etoile` kinds |
 | `intensite` | `intensite` ([0, 2], default 1) | brightness of the disc and of the corona of a star (1 = today's); `etoile` kinds |
-| `vue` | `vue` (`"profil"` default, or `"face"`) | a comet seen from the side (tail drawn along its curve) or head-on (the tail foreshortened into a halo round the nucleus); `comete` |
+| `vue` | `vue` (absent, `"profil"` or `"face"`) | a comet seen from the side (tail drawn along its curve) or head-on (the tail foreshortened into a halo round the nucleus); absent, the view is drawn from the comet's seed between the side view and nearly head-on (0 to 0.9 of the reference), with its side and its angle (AD-comete-pose-1); `comete` |
 | signed curvature | `courbure` (existing; bound widened from [0, 1] to [−1, 1]) | a negative value bends the tail to the other side; [0, 1] draws exactly as before; `comete` |
 | `couleur_anneaux`, `opacite_anneaux` | `anneau.couleur`, `anneau.couleur2`, `anneau.opacite` (accepted since `-aspects-socle`) | no new key: this slice proves by a measured test that the ring takes its colours and its opacity (the tint of its pixels, the visibility of the body behind it) |
 | `disparue` (a star gone, B-122) | `disparue` (new, boolean, on a star only: refused on any other type) | direct; true draws a dim remnant (the star's disc at a fifth of its brightness, no corona, no rays), never an ordinary star; the atlas writes it from `corps[].etat: "disparue"` |

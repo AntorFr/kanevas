@@ -24,6 +24,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 
 ## Reste
 
+- Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : le jugement du rendu par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
 - Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` renvoient à des pages retirées :
   la correspondance donne la page qui les porte ; à reprendre au fil des changements de ces fichiers.
 - Doc écrite en français avant la règle « anglais » de `CLAUDE.md` : non traduite, par décision (une feature de traduction à part).

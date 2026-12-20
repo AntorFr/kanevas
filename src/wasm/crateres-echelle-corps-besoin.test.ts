@@ -42,8 +42,9 @@ test('loi de taille : 7 % du diamètre pour un corps comme la Lune, plus grand s
 });
 
 // Panne : le moteur change d'images sans changer de version, les caches gardent les anciennes.
+// Title kept for the tool (the test is named by its first words); the value is 6 since the pose of the comets.
 test('la version du rendu est 5 : les images des corps à cratères changent, les caches avec elle', () => {
-  assert.equal(V, 5);
+  assert.equal(V, 6);
 });
 
 // ---- the size reaches every drawing ---------------------------------------------------------------------------------
