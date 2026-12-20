@@ -70,6 +70,7 @@ Continuation of [lot-cartes.md](lot-cartes.md): same form, same lot, the lines f
 | `src/e2e/carte-systeme-3d-ecran.test.ts` | `« Voir en 3D » : une planète et une lune l’offrent ; une étoile, une comète, une anomalie non` | affichage | — | gardé |
 | `src/e2e/carte-systeme-3d-ecran.test.ts` | `1280 px : le corps peint sur son ciel ; glisser tourne autour, « Recentrer » revient, le clavier approche ; la photo et retour` | affichage | — | gardé |
 | `src/e2e/carte-systeme-3d-ecran.test.ts` | `les lunes tournent autour de leur planète : de loin, la même géante sans lunes donne une autre image` | affichage | — | gardé |
+| `src/e2e/carte-systeme-3d-ecran.test.ts` | `une lune se voit devant sa planète : le quart bas droit s’emplit, la lune reste au milieu, reculer et tourner n’y changent rien` | affichage | — | gardé |
 | `src/e2e/carte-systeme-3d-ecran.test.ts` | `390 px : la vue 3D tient dans l’écran du téléphone, ses boutons atteignables` | affichage | — | gardé |
 | `src/e2e/carte-systeme-3d-ecran.test.ts` | `un navigateur sans WebGL2 le dit, sans toile` | affichage | — | gardé |
 | `src/e2e/wasm-navigateur.test.ts` | `the coeur module in Chromium draws the same bytes as the Node binding (AD-carte-1) and refuses an unknown type and a side of 8` | affichage | — | gardé |

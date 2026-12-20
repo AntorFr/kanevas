@@ -46,6 +46,9 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **Assistant** : `repondre` est l'unique entrée ; la disponibilité se vérifie d'abord (jamais de repli silencieux sur le bouchon) ;
   le jeton ne sort jamais (retour, journal, relais). Les outils composent des services, sans SQL.
 - **Propositions** : lues, appliquées et abandonnées par leur seul demandeur, encore MJ ; tout autre compte reçoit 404.
+- **Vue 3D** : un seul contexte WebGL2 par page, prêté à la vue qui s'affiche (`contexte-3d.ts`, AD-vue3d-1) ; aucun chiffre de lune ou
+  d'anneau en double dans le GLSL, tout vient des constantes de `vue-3d.ts` : changer une constante, c'est refaire la planche
+  (`scripts/planche-vue3d.mjs`), dont un test garde les images et les valeurs.
 - **Étoiles du cœur** : les fixtures font foi, jamais régénérées à la main (AD-131) ; `hash32` travaille sur les unités UTF-16.
 - **Migrations** : un numéro se prend à la fusion de sa tranche (AD-51) ; `rm -rf dist` après un renumérotage.
 - **Node** : 20 est la cible (Dockerfile) ; `better-sqlite3` est épinglé en `^12` (la 13 exige Node ≥ 22). Les pods de la chaîne
