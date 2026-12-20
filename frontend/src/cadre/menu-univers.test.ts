@@ -1,11 +1,14 @@
 // kanevas-navigation-univers-menu-panneau: the universe menu E-42 (docs/ecrans.md « E-42 — behaviour »), in a real browser.
-// The component is mounted by `essai/montage.tsx` through Vite's dev server; each test sets the scenario in `window.__essai`.
+// The component is mounted by `essai/montage.tsx`, built once into a temporary directory and served statically; each test sets the scenario in `window.__essai`.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { mkdtemp, rm } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 
-import { createServer, type ViteDevServer } from 'vite';
+import { build, preview, type PreviewServer } from 'vite';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const require = createRequire(import.meta.url);
@@ -21,16 +24,21 @@ function chargerPlaywright(): Any {
 }
 void require;
 
-let vite: ViteDevServer;
+let serveur: PreviewServer | undefined;
+let dossier = '';
 let base = '';
 let navigateur: Any;
 
 before(async () => {
-  vite = await createServer({ configFile: new URL('../../vite.config.ts', import.meta.url).pathname, logLevel: 'silent', server: { port: 0, host: '127.0.0.1', strictPort: false } });
-  await vite.listen();
-  base = `http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}`;
+  const configFile = new URL('../../vite.config.ts', import.meta.url).pathname;
+  const entree = new URL('./essai/index.html', import.meta.url).pathname;
+  // The page is built once, outside the repository (never dist/public, which other tests read).
+  dossier = await mkdtemp(join(tmpdir(), 'menu-univers-'));
+  await build({ configFile, logLevel: 'silent', build: { outDir: dossier, emptyOutDir: true, rollupOptions: { input: entree } } });
+  serveur = await preview({ configFile, logLevel: 'silent', build: { outDir: dossier }, preview: { port: 0, host: '127.0.0.1', strictPort: false } });
+  base = `http://127.0.0.1:${(serveur.httpServer.address() as AddressInfo).port}`;
   navigateur = await chargerPlaywright().chromium.launch({ args: ['--no-sandbox'] });
-  // Warm-up: Vite transforms `montage.tsx` and its imports on the first request, which can exceed 30 s under load.
+  // Warm-up of the browser and of the served page.
   const chaud = await navigateur.newContext();
   try {
     const page = await chaud.newPage();
@@ -43,7 +51,8 @@ before(async () => {
 });
 after(async () => {
   await navigateur?.close();
-  await vite?.close();
+  await new Promise<void>((fin) => (serveur ? serveur.httpServer.close(() => fin()) : fin()));
+  if (dossier) await rm(dossier, { recursive: true, force: true });
 });
 
 interface Essai {
@@ -334,7 +343,8 @@ describe('le clavier et la souris', () => {
     const { page, ctx } = await monter({});
     await ouvrir(page);
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => document.querySelectorAll('[role="dialog"]').length === 0 && document.activeElement?.classList.contains('bouton-univers') === true);
+    await page.waitForFunction(() => document.querySelectorAll('[role="dialog"]').length === 0);
+    await page.waitForFunction(() => document.activeElement?.classList.contains('bouton-univers') === true);
     assert.equal(await page.locator('[role="dialog"]').count(), 0);
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('bouton-univers')), true);
     await ctx.close();
@@ -370,7 +380,8 @@ describe('le clavier et la souris', () => {
     const { page, ctx } = await monter({});
     await ouvrir(page);
     await page.locator('[data-cle="cartes"]').click();
-    await page.waitForFunction(() => document.querySelectorAll('[role="dialog"]').length === 0 && document.activeElement?.classList.contains('bouton-univers') === true);
+    await page.waitForFunction(() => document.querySelectorAll('[role="dialog"]').length === 0);
+    await page.waitForFunction(() => document.activeElement?.classList.contains('bouton-univers') === true);
     assert.equal(await page.locator('[role="dialog"]').count(), 0);
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('bouton-univers')), true);
     await ctx.close();
