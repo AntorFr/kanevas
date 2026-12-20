@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { appeler, ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
-import { Bouton, BoiteDialogue, Chargement, ErreurChargement, PageIntrouvable, Pastille } from '../../../ui';
+import { Bouton, BoiteDialogue, Chargement, Compteur, ErreurChargement, PageIntrouvable, Pastille } from '../../../ui';
 import { Equipage } from './Equipage';
 import { bornesEquipage, brouillonDe, choixDe, credits, estAutomatisation, exigeReparation, legende, ligneAjuste, memeBrouillon, motifDe, nombre, requete, entierSigne } from './format';
 import { Effets } from './Effets';
@@ -489,11 +489,11 @@ function Corps({ universId, suffixe, saved, onSaved, onRecharger }: {
                           <span className="vx-quantite-lue">× {l.quantite}</span>
                         ) : (
                           <>
-                            <span className="vx-stepper" role="group" aria-label={`Quantité : ${l.nom}`}>
-                              <Bouton petit aria-label={`Diminuer la quantité : ${l.nom}`} disabled={verrou || l.quantite <= 1} icone={Minus} onClick={() => quantite(l, -1)} />
-                              <output aria-label={`Quantité de ${l.nom}`}>{l.quantite}</output>
-                              <Bouton petit aria-label={`Augmenter la quantité : ${l.nom}`} disabled={verrou || l.quantite >= 99} icone={Plus} onClick={() => quantite(l, 1)} />
-                            </span>
+                            <Compteur
+                              valeur={l.quantite} minimum={1} maximum={99} desactive={verrou} onChange={(n) => quantite(l, n - l.quantite)}
+                              etiquette={`Quantité : ${l.nom}`} etiquetteValeur={`Quantité de ${l.nom}`}
+                              diminuer={`Diminuer la quantité : ${l.nom}`} augmenter={`Augmenter la quantité : ${l.nom}`}
+                            />
                             <Bouton petit disabled={verrou} aria-label={`Retirer : ${l.nom}`} onClick={() => retirer(l)}>Retirer</Bouton>
                           </>
                         )}

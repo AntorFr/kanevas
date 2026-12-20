@@ -31,6 +31,7 @@ export function BoiteDialogue({
   focusChamp,
   annulation,
   empilee,
+  actionPrimaire,
   children,
 }: {
   titre: string;
@@ -64,6 +65,8 @@ export function BoiteDialogue({
   annulation?: string;
   /** Under 600 px the buttons stack, the action first and « Annuler » last (E-9, E-14, E-15). */
   empilee?: boolean;
+  /** The action is the primary button, not the GM's amber of the `neutre` variant (a gesture anyone makes: a roll). */
+  actionPrimaire?: boolean;
   children?: ReactNode;
 }) {
   const Pastille = icone ?? (variante === 'neutre' ? Anchor : Trash2);
@@ -142,7 +145,7 @@ export function BoiteDialogue({
             </button>
             {action && <Bouton
               icone={iconeAction}
-              variante={variante === 'neutre' ? 'mj' : variante === 'mj' || variante === 'restauration' ? 'principal' : 'danger'}
+              variante={actionPrimaire ? 'principal' : variante === 'neutre' ? 'mj' : variante === 'mj' || variante === 'restauration' ? 'principal' : 'danger'}
               enCours={libelleEnCours ? undefined : enCours}
               disabled={desactive || (libelleEnCours ? enCours : undefined)}
               ecrit

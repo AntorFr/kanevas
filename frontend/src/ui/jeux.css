@@ -1,0 +1,31 @@
+/* Components of E-45 in play (docs/ecrans.md « Design system »): PanneauJets, EntreeJet, JetonsPoints. Tokens only. */
+.panneau-jets { position: fixed; right: var(--e-5); bottom: calc(var(--e-5) + 56px + var(--e-3)); z-index: 30; width: 320px; max-width: calc(100vw - var(--e-4)); display: flex; flex-direction: column; align-items: flex-end; }
+.panneau-jets-bouton { min-height: 44px; padding: 0 var(--e-4); font: inherit; font-size: var(--t-14); font-weight: 500; color: var(--texte); background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); cursor: pointer; }
+.panneau-jets-bouton:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.panneau-jets-corps { width: 100%; background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); display: flex; flex-direction: column; }
+.panneau-jets-tete { display: flex; align-items: center; justify-content: space-between; padding: var(--e-2) var(--e-3); border-bottom: 1px solid var(--bord); }
+.panneau-jets-tete h2 { margin: 0; font-size: var(--t-14); font-weight: 600; }
+.panneau-jets-liste { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+.panneau-jets-vide { margin: 0; padding: var(--e-3); color: var(--texte-2); font-size: var(--t-14); }
+.entree-jet { padding: var(--e-3); border-bottom: 1px solid var(--bord); display: flex; flex-direction: column; gap: var(--e-2); }
+.entree-jet:last-child { border-bottom: 0; }
+.entree-jet p { margin: 0; }
+.entree-jet-titre { font-size: var(--t-14); font-weight: 600; }
+.entree-jet-detail { color: var(--texte-2); font-weight: 400; }
+.entree-jet-des { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--e-1); }
+.entree-jet-de { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--bord-fort); border-radius: var(--rayon-champ); font-variant-numeric: tabular-nums; }
+.entree-jet-de.garde { background: var(--surface-2); font-weight: 700; }
+.entree-jet-de.ecarte { color: var(--texte-3); text-decoration: line-through; }
+.entree-jet-bonus { color: var(--texte-2); font-size: var(--t-13); }
+.entree-jet-total { display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; }
+.entree-jet-chiffre { font-family: var(--police-titre); font-size: var(--t-32); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.entree-jet-naturel { color: var(--texte-2); font-size: var(--t-13); }
+.entree-jet-rappels { margin: 0; padding-left: var(--e-4); color: var(--texte-2); font-size: var(--t-13); }
+.jetons-points { display: flex; flex-wrap: wrap; gap: 0; }
+.jeton-point { width: 44px; height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 0; border-radius: var(--rayon-champ); cursor: pointer; }
+.jeton-point:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.jeton-point:disabled { opacity: .45; cursor: not-allowed; }
+.jeton-point-disque { width: 20px; height: 20px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--bord-fort); background: transparent; }
+.jeton-point[data-etat="plein"] .jeton-point-disque { background: var(--texte); border-color: var(--texte); }
+.jeton-point[data-etat="demi"] .jeton-point-disque { border-color: var(--texte); background: linear-gradient(to right, var(--texte) 50%, transparent 50%); }
+@media (max-width: 600px) { .panneau-jets { width: calc(100vw - var(--e-4)); right: var(--e-2); } }
