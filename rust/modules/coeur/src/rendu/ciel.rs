@@ -99,10 +99,10 @@ fn lumiere_comete(c: &Ctx, l: usize, h: usize, ouvert: bool) -> Vec<V3> {
     let col_p = mul(vers_srgb(c.col("poussiere", c.pal_i(2))), fp);
     let g = Gradient::new(c.graine);
     // The head and the way of the tails, in the picture's units (y down): the drawn pose; the head backs off from the middle
-    // against the tails, the more as the comet is seen from its side.
+    // against the tails along the axis, the more as the comet is seen from its side: the axis keeps running through the middle.
     let (ax, ay) = (cote * angle.to_radians().cos(), angle.to_radians().sin());
     let recul = 0.12 + 0.18 * (1.0 - vue);
-    let (hx, hy) = (0.5 - ax * recul, 0.5);
+    let (hx, hy) = (0.5 - ax * recul, 0.5 - ay * recul);
     let hf = h as f32;
     let ox = (l as f32 - hf) / 2.0;
     let mut img = vec![[0.0f32; 3]; l * h];
