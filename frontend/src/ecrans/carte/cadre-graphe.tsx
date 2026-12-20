@@ -49,19 +49,23 @@ export function CadreGraphe({ universId, elements, liens, gerer, selection, onSe
   const n = elements.length;
   const zone = useRef<HTMLDivElement>(null);
   const [dispo, setDispo] = useState(640);
+  const [dispoHaut, setDispoHaut] = useState(0);
   const [etiquettes, setEtiquettes] = useState<Array<{ x: number; y: number }>>([]);
   // The frame takes the width the page gives it; what does not fit scrolls, never overlaps.
   useLayoutEffect(() => {
     const el = zone.current;
     if (!el) return;
-    const mesure = () => setDispo(el.clientWidth || 640);
+    const mesure = () => { setDispo(el.clientWidth || 640); setDispoHaut(el.clientHeight); };
     mesure();
     if (typeof ResizeObserver === 'undefined') return;
     const obs = new ResizeObserver(mesure);
     obs.observe(el);
     return () => obs.disconnect();
   }, [n === 0]);
-  const { largeur, hauteur } = tailleCadre(n, dispo);
+  // The frame fills the surface the screen gives it (centred nodes, AD-surfaces-6); it grows past it only when the nodes need room.
+  const besoin = tailleCadre(n, dispo);
+  const largeur = besoin.largeur;
+  const hauteur = Math.max(besoin.hauteur, dispoHaut);
 
   // The layout depends on the graph this reader received, and on the frame size, and on nothing else.
   const points = useMemo(

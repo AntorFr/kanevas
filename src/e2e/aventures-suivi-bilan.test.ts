@@ -32,7 +32,7 @@ async function api(page: Any, method: string, path: string, data?: unknown) {
   return { status: r.status() as number, body: await r.json().catch(() => null) };
 }
 const shot = (page: Any, nom: string) => page.screenshot({ path: `${CAPTURES}/bilan-${nom}.png`, fullPage: true });
-const barre = (page: Any) => page.getByRole('complementary', { name: 'Barre latérale' });
+const arbre = (page: Any) => page.getByRole('complementary', { name: 'Arbre', exact: true });
 const ligne = async (page: Any, titre: string): Promise<string> =>
   (await page.locator('main li').filter({ hasText: titre }).first().innerText()).replace(/\s+/g, ' ').trim();
 const typeAventure = (page: Any) => page.locator('li[data-type="aventure"]');
@@ -89,8 +89,8 @@ test('type « Aventure » désactivé : l’entrée et « Nouvelle aventure » p
   const types = antor.waitForResponse((r: Any) => /\/api\/univers\/[^/]+\/types$/.test(new URL(r.url()).pathname) && r.request().method() === 'GET');
   await antor.goto(`/univers/${uid}`);
   await types;
-  await barre(antor).getByRole('link', { name: rxExact('Cartes') }).waitFor();
-  assert.equal(await barre(antor).getByRole('link', { name: rxExact('Aventures') }).count(), 0, 'plus d’entrée « Aventures »');
+  await arbre(antor).getByRole('link', { name: rxExact('Comptes-rendus') }).waitFor();
+  assert.equal(await arbre(antor).getByRole('link', { name: rxExact('Aventures') }).count(), 0, 'plus d’entrée « Aventures »');
   // E-3 lists the campaign anyway.
   await antor.getByRole('heading', { name: 'Campagnes en cours' }).waitFor();
   await antor.getByRole('link', { name: /La Couronne brisée/ }).first().waitFor();
@@ -117,7 +117,7 @@ test('type « Aventure » désactivé : l’entrée et « Nouvelle aventure » p
   const types2 = antor.waitForResponse((r: Any) => /\/api\/univers\/[^/]+\/types$/.test(new URL(r.url()).pathname) && r.request().method() === 'GET');
   await antor.goto(`/univers/${uid}/fiches/aventures`);
   await types2;
-  await barre(antor).getByRole('link', { name: rxExact('Aventures') }).waitFor();
+  await arbre(antor).getByRole('link', { name: rxExact('Aventures') }).waitFor();
   await antor.getByRole('button', { name: /Nouvelle aventure/ }).first().waitFor();
   await shot(antor, 'e14-reactive');
 });

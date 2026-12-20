@@ -21,7 +21,8 @@ describe('E-23 liste des corps d’un système', { skip: skipBrowser, timeout: 4
   let tire = { q: 0, r: 0 };
   const sql = (fn: (db: Any) => void) => { const db = new Database(dbPath); try { fn(db); } finally { db.close(); } };
   const adr = (q: number, r: number, suffixe = '') => `/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${q}/${r}${suffixe}`;
-  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
+  // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: false });
   const lignes = async (page: Any) => (await page.locator('.gx-lignes li').allInnerTexts()) as string[];
 
   before(async () => {
@@ -42,7 +43,7 @@ describe('E-23 liste des corps d’un système', { skip: skipBrowser, timeout: 4
     await a.ctx.close();
     sql((db) => {
       const E = univers;
-      const ins = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,3,'accent','',?,0)");
+      const ins = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',?,0)");
       const g = gid;
       const ouvert = ins.run(g, E, 'sl-ouvert', 'Ouvert-test', 42, 43, 0).lastInsertRowid;
       ins.run(g, E, 'sl-secret', 'Caché-test', 40, 41, 1);

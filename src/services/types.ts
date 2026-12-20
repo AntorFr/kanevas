@@ -1,3 +1,4 @@
+import type { EntreeSon } from './sons.js';
 import type { BlocFiche } from '../outils/declaration.js';
 export type Role = 'mj' | 'joueur';
 
@@ -83,6 +84,8 @@ export interface SectionVue {
   audience?: Audience;
   /** Attachments the caller sees; filled by a sheet read (AD-67). */
   piecesJointes?: PieceJointeVue[];
+  /** The sound entries the caller reads, in order (AD-sons-7); filled by a sheet read. */
+  sons?: EntreeSon[];
   /** Only on a section managed by a tool (AD-128): the banner's state, never the source. */
   geree?: Geree;
 }
@@ -149,7 +152,11 @@ export type IllustrationVue =
   /** The reader may not read the file: no address, only the state (AD-117). */
   | { fermee: true; message: string }
   /** The file of this origin key is not delivered yet (GM outside player mode only, E-9). */
-  | { attente: true; cle: string };
+  | { attente: true; cle: string }
+  /** The live image of a tool's body, drawn at each display (AD-image-astre-2); the client adds `?cote=`. */
+  | { vivante: true; adresse: string; nom: string }
+  /** The body of a live illustration is gone, unlinked or its tool off (GM outside player mode only, AD-image-astre-3). */
+  | { orpheline: true; message: string };
 
 /** Why a sheet cites another one (AD-100): a link in one of its sections, or a relation. */
 export type Pourquoi = { genre: 'lien'; section: string } | { genre: 'relation'; libelle: string };

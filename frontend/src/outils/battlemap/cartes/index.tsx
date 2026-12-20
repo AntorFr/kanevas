@@ -1,12 +1,13 @@
-import { Eraser, Keyboard, MousePointer2, PanelRight, Paintbrush, Redo2, Undo2, DoorOpen, BrickWall, Stamp, Play } from 'lucide-react';
+import { Check, CloudOff, Eraser, Eye, EyeOff, Keyboard, Loader, MousePointer2, PanelRight, Paintbrush, Redo2, Ruler, Undo2, DoorOpen, BrickWall, Stamp } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 
 import { appeler, lire } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
+import { BandeauSurface, CommandesSurface, PanneauSurface, useAvantBascule, useVueSurface } from '../../../cadre/surface';
+import { vueInitiale as lireVueInitiale } from '../../../cadre/etat-de-vue';
 import {
-  Alerte, Bandeau, Bouton, BoutonIcone, CanevasCarte, Champ, Chargement, ColonneOutils, ErreurChargement, Interrupteur, Onglets, PageIntrouvable, Pastille,
-  type EntreeOutil, type ImageAsset,
+  Alerte, Bandeau, BoiteDialogue, Bouton, CanevasCarte, Champ, Chargement, ColonneOutils, ErreurChargement, Interrupteur, Onglets, PageIntrouvable,
+  type EntreeOutil, type ImageAsset, type PoigneeVue,
 } from '../../../ui';
 import type { PropsOutil } from '../../types';
 import { Bibliotheque, TYPE_GLISSE, urlImage } from './bibliotheque';
@@ -143,9 +144,12 @@ function Ecran({ universId, base, initiale, pret, rafraichir }: { universId: num
   const [raccourcis, setRaccourcis] = useState(false);
   const [taille, setTaille] = useState(false);
   const [rechargement, setRechargement] = useState(false);
-  const naviguer = useNavigate();
   const lecture = useMedia('(max-width: 600px)');
-  const etroit = useMedia('(max-width: 768px)');
+  const etroit = useMedia('(max-width: 759px)');
+  // The row's width budget (docs/ecrans.md): undo and redo leave it for « Commandes » where it has no room for them beside the pill.
+  const serre = useMedia('(max-width: 839px)');
+  const poigneeVue = useRef<PoigneeVue>(null);
+  const [vueDepart] = useState(lireVueInitiale);
   const cache = useRef(new Map<string, HTMLImageElement>());
   const minuteurMessage = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -372,6 +376,13 @@ function Ecran({ universId, base, initiale, pret, rafraichir }: { universId: num
     if (!(await enregistrerReglage({ titre: t }))) setMeta((m) => ({ ...m, titre: ancien }));
   }
 
+  // The change of mode (AD-surfaces-3): what is queued leaves first; anything but « everything sent » keeps the editor where it is.
+  useAvantBascule(async () => {
+    await enr.vider();
+    if (enr.etat !== 'enregistre' || enr.refus !== null) throw new Error('non_enregistre');
+  });
+  useVueSurface(() => poigneeVue.current?.rect() ?? null);
+
   const annonce = choix.length === 1
     ? (() => {
       const e = doc.elements.find((x) => x.id === choix[0]);
@@ -384,186 +395,146 @@ function Ecran({ universId, base, initiale, pret, rafraichir }: { universId: num
   const choixCalque = calqueObjet(doc, calqueChoisi);
   const actifObjet = 'calque' in choixCalque ? choixCalque.calque.id : calqueChoisi;
 
+  const phraseEtat = etat === 'reessai' ? 'Enregistrement impossible, nouvelle tentative…' : etat === 'envoi' || etat === 'attente' ? 'Enregistrement…' : etat === 'perime' ? '' : 'Enregistré';
+  const IconeEtat = etat === 'reessai' ? CloudOff : etat === 'envoi' || etat === 'attente' ? Loader : Check;
+  const basculerVisible = async () => {
+    const v = !meta.visible;
+    setMeta((m) => ({ ...m, visible: v }));
+    if (!(await enregistrerReglage({ visible: v }))) setMeta((m) => ({ ...m, visible: !v }));
+  };
+
   return (
     <div className="editeur-carte">
-      <header className="editeur-haut">
-        <Titre titre={meta.titre} onChanger={async (t) => {
-          if (t === meta.titre) return;
-          const ancien = meta.titre;
-          setMeta((m) => ({ ...m, titre: t }));
-          if (!(await enregistrerReglage({ titre: t }))) setMeta((m) => ({ ...m, titre: ancien }));
-        }} />
-        {!lecture && (
-          <Taille
-            coeur={coeur}
-            largeur={doc.largeur}
-            hauteur={doc.hauteur}
-            tailleCase={meta.tailleCase}
-            ouvert={taille}
-            onOuvrir={setTaille}
-            appliquer={appliquerTaille}
-          />
-        )}
-        {lecture && <span className="editeur-etat">{doc.largeur} × {doc.hauteur}</span>}
-        {!meta.visible && <Pastille sens="mj">Masquée aux joueurs</Pastille>}
-        {!lecture && (
-          <div className="editeur-visibilite editeur-ecriture">
-            <Interrupteur
-              etiquette="Visible des joueurs"
-              coche={meta.visible}
-              ecrit
-              onChange={async (v) => {
-                setMeta((m) => ({ ...m, visible: v }));
-                if (!(await enregistrerReglage({ visible: v }))) setMeta((m) => ({ ...m, visible: !v }));
-              }}
-            />
+      <CommandesSurface
+        principales={lecture ? undefined : [
+          ...(serre ? [] : [
+            { libelle: 'Annuler', icone: Undo2, compacte: true, impossible: !moteur.peutAnnuler, onChoisir: annuler },
+            { libelle: 'Rétablir', icone: Redo2, compacte: true, impossible: !moteur.peutRefaire, onChoisir: refaire },
+          ]),
+          ...(etroit ? [{ libelle: 'Panneau', icone: PanelRight, onChoisir: () => setPanneau((v) => !v) }] : []),
+        ]}
+        secondaires={lecture ? [] : [
+          ...(serre ? [
+            { libelle: 'Annuler', icone: Undo2, impossible: !moteur.peutAnnuler, onChoisir: annuler },
+            { libelle: 'Rétablir', icone: Redo2, impossible: !moteur.peutRefaire, onChoisir: refaire },
+          ] : []),
+          { libelle: 'Raccourcis', icone: Keyboard, onChoisir: () => setRaccourcis(true) },
+          { libelle: 'Taille de la carte…', icone: Ruler, onChoisir: () => setTaille(true) },
+          { libelle: `Visible des joueurs : ${meta.visible ? 'oui' : 'non'}`, icone: meta.visible ? Eye : EyeOff, onChoisir: () => void basculerVisible() },
+        ]}
+      >
+        <span className={`etat-sauvegarde${etat === 'reessai' ? ' alarme' : ''}`} title={phraseEtat || undefined}>
+          <IconeEtat size={16} strokeWidth={1.75} aria-hidden="true" />
+          <span className="sr-carte" role="status">{phraseEtat}</span>
+        </span>
+      </CommandesSurface>
+
+      <BandeauSurface>
+        {etat === 'reessai' && <Bandeau sorte="lecture" flottant>Enregistrement impossible, nouvelle tentative…</Bandeau>}
+        {lecture && <Bandeau sorte="lecture" flottant>{MESSAGE_TELEPHONE}</Bandeau>}
+        {(etat === 'perime' || enr.refus !== null) && (
+          <div className="editeur-alertes">
+            {etat === 'perime' && (
+              <Alerte action={<Bouton petit enCours={rechargement} onClick={() => void recharger()}>Recharger</Bouton>}>Cette carte a changé.</Alerte>
+            )}
+            {enr.refus === 'carte_pleine' && <Alerte>Carte pleine. Retirez des éléments ou agrandissez la carte.</Alerte>}
+            {enr.refus === 'refuse' && <Alerte>Ce geste n’a pas pu être enregistré : il a été annulé.</Alerte>}
           </div>
         )}
-        <span className="editeur-etat" role="status">
-          {etat === 'reessai' ? 'Enregistrement impossible, nouvelle tentative…' : etat === 'envoi' || etat === 'attente' ? 'Enregistrement…' : etat === 'perime' ? '' : 'Enregistré'}
-        </span>
-        {!lecture && (
-          <>
-            <BoutonIcone etiquette="Annuler" infobulle="Annuler (Ctrl+Z)" icone={Undo2} disabled={!moteur.peutAnnuler} onClick={annuler} />
-            <BoutonIcone etiquette="Rétablir" infobulle="Rétablir (Ctrl+Maj+Z)" icone={Redo2} disabled={!moteur.peutRefaire} onClick={refaire} />
-            <div className="editeur-popover-zone">
-              <BoutonIcone etiquette="Raccourcis" infobulle="Raccourcis (?)" icone={Keyboard} aria-expanded={raccourcis} aria-haspopup="dialog" onClick={() => setRaccourcis((v) => !v)} />
-              {raccourcis && (
-                <div className="editeur-popover" role="dialog" aria-label="Raccourcis" onKeyDown={(e) => e.key === 'Escape' && setRaccourcis(false)}>
-                  <h2>Raccourcis</h2>
-                  <ul className="editeur-raccourcis">
-                    {RACCOURCIS.map(([t, l]) => <li key={t} style={{ display: 'contents' }}><kbd>{t}</kbd><span>{l}</span></li>)}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </>
-        )}
-        {etroit && !lecture && (
-          <Bouton className="editeur-bouton-panneau" icone={PanelRight} aria-expanded={panneau} onClick={() => setPanneau((v) => !v)}>Panneau</Bouton>
-        )}
-        {/* « Jouer » (E-28 morceau): what is queued leaves first, so the table opens on the saved map; E-29 creates the table at the first visit. */}
-        <Bouton variante="principal" icone={Play} onClick={() => { void enr.vider().finally(() => naviguer(`/univers/${universId}/outils/battlemap/cartes/${base.split('/').pop()}/jeu`)); }}>Jouer</Bouton>
-      </header>
+      </BandeauSurface>
 
-      {lecture && <Bandeau sorte="lecture">{MESSAGE_TELEPHONE}</Bandeau>}
-      {(etat === 'perime' || enr.refus !== null) && (
-        <div className="editeur-alertes">
-          {etat === 'perime' && (
-            <Alerte action={<Bouton petit enCours={rechargement} onClick={() => void recharger()}>Recharger</Bouton>}>Cette carte a changé.</Alerte>
-          )}
-          {enr.refus === 'carte_pleine' && <Alerte>Carte pleine. Retirez des éléments ou agrandissez la carte.</Alerte>}
-          {enr.refus === 'refuse' && <Alerte>Ce geste n’a pas pu être enregistré : il a été annulé.</Alerte>}
-        </div>
-      )}
-
-      <div className="editeur-corps">
-        {!lecture && (
+      {!lecture && (
+        <PanneauSurface cote="gauche" etiquette="Outils de dessin">
           <ColonneOutils
+            flottante
             outils={OUTILS}
             actif={outil}
             onChoisir={choisirOutil}
             pied={<Interrupteur etiquette="Aimanter à la grille" coche={aimanter} onChange={setAimanter} />}
           />
-        )}
-        <CanevasCarte
-          doc={doc}
-          tailleCase={meta.tailleCase}
-          empreinte={empreinte}
-          image={image}
-          selection={choix}
-          commencer={commencer}
-          surIssue={surIssue}
-          lecture={lecture}
-          annonce={annonce}
-          message={message}
-          vide={vide && !lecture}
-          enChargement={images}
-          surTouche={surTouche}
-          surDepot={lecture ? undefined : deposer}
-        />
-        {!lecture && (
-          <aside className="editeur-panneau" hidden={!panneauVisible} aria-label="Panneau latéral">
-            <Onglets etiquette="Panneau de la carte" onglets={ONGLETS} actif={onglet} onChange={setOnglet} />
-            {onglet === 'bibliotheque' && (
-              <Bibliotheque
-                universId={universId}
-                assets={assets}
-                arme={[assetSol, assetMur, assetObjet]}
-                onChoisir={(a) => {
-                  if (a.categorie === 'sol') { setAssetSol(String(a.id)); choisirOutil('sol'); }
-                  else if (a.categorie === 'mur') { setAssetMur(String(a.id)); choisirOutil('mur'); }
-                  else { setAssetObjet(String(a.id)); choisirOutil('poser'); }
-                }}
-              />
-            )}
-            {onglet === 'calques' && (
-              <PanneauCalques
-                doc={doc}
-                calquesMax={bornes?.calquesMax ?? doc.calques.length + 1}
-                actifObjet={actifObjet}
-                onActif={(id) => { setCalqueChoisi(id); const c = doc.calques.find((x) => x.id === id); if (c && (c.verrouille || !c.visible)) dire(c.verrouille ? 'Ce calque est verrouillé.' : 'Ce calque est masqué.'); }}
-                geste={geste}
-                dire={dire}
-              />
-            )}
-            {onglet === 'proprietes' && (
-              <PanneauProprietes
-                universId={universId}
-                doc={doc}
-                titre={meta.titre}
-                tailleCase={meta.tailleCase}
-                visible={meta.visible}
-                selection={choix}
-                assets={parId}
-                bornes={bornes}
-                geste={geste}
-                dupliquer={dupliquer}
-                coeur={coeur}
-                renommer={renommerCarte}
-                appliquerTaille={appliquerTaille}
-              />
-            )}
-          </aside>
-        )}
-      </div>
+        </PanneauSurface>
+      )}
+
+      <CanevasCarte
+        doc={doc}
+        tailleCase={meta.tailleCase}
+        empreinte={empreinte}
+        image={image}
+        selection={choix}
+        commencer={commencer}
+        surIssue={surIssue}
+        lecture={lecture}
+        annonce={annonce}
+        message={message}
+        vide={vide && !lecture}
+        enChargement={images}
+        surTouche={surTouche}
+        surDepot={lecture ? undefined : deposer}
+        vueInitiale={vueDepart}
+        poignee={poigneeVue}
+      />
+
+      {!lecture && panneauVisible && (
+        <PanneauSurface cote="droite" etiquette="Panneau latéral">
+          <Onglets etiquette="Panneau de la carte" onglets={ONGLETS} actif={onglet} onChange={setOnglet} />
+          {onglet === 'bibliotheque' && (
+            <Bibliotheque
+              universId={universId}
+              assets={assets}
+              arme={[assetSol, assetMur, assetObjet]}
+              onChoisir={(a) => {
+                if (a.categorie === 'sol') { setAssetSol(String(a.id)); choisirOutil('sol'); }
+                else if (a.categorie === 'mur') { setAssetMur(String(a.id)); choisirOutil('mur'); }
+                else { setAssetObjet(String(a.id)); choisirOutil('poser'); }
+              }}
+            />
+          )}
+          {onglet === 'calques' && (
+            <PanneauCalques
+              doc={doc}
+              calquesMax={bornes?.calquesMax ?? doc.calques.length + 1}
+              actifObjet={actifObjet}
+              onActif={(id) => { setCalqueChoisi(id); const c = doc.calques.find((x) => x.id === id); if (c && (c.verrouille || !c.visible)) dire(c.verrouille ? 'Ce calque est verrouillé.' : 'Ce calque est masqué.'); }}
+              geste={geste}
+              dire={dire}
+            />
+          )}
+          {onglet === 'proprietes' && (
+            <PanneauProprietes
+              universId={universId}
+              doc={doc}
+              titre={meta.titre}
+              tailleCase={meta.tailleCase}
+              visible={meta.visible}
+              selection={choix}
+              assets={parId}
+              bornes={bornes}
+              geste={geste}
+              dupliquer={dupliquer}
+              coeur={coeur}
+              renommer={renommerCarte}
+              appliquerTaille={appliquerTaille}
+            />
+          )}
+        </PanneauSurface>
+      )}
+
+      {raccourcis && (
+        <BoiteDialogue titre="Raccourcis" texte="" onConfirmer={() => setRaccourcis(false)} onFermer={() => setRaccourcis(false)} icone={Keyboard} variante="neutre" formulaire>
+          <ul className="editeur-raccourcis">
+            {RACCOURCIS.map(([t, l]) => <li key={t} style={{ display: 'contents' }}><kbd>{t}</kbd><span>{l}</span></li>)}
+          </ul>
+        </BoiteDialogue>
+      )}
+      {taille && <DialogueTaille coeur={coeur} largeur={doc.largeur} hauteur={doc.hauteur} tailleCase={meta.tailleCase} onFermer={() => setTaille(false)} appliquer={appliquerTaille} />}
     </div>
   );
 }
 
-function Titre({ titre, onChanger }: { titre: string; onChanger: (t: string) => void }) {
-  const [edition, setEdition] = useState(false);
-  const [valeur, setValeur] = useState(titre);
-  const fin = (valider: boolean) => {
-    setEdition(false);
-    const t = valeur.trim();
-    if (valider && t !== '' && t.length <= 80) onChanger(t);
-    else setValeur(titre);
-  };
-  return (
-    <h1 className="editeur-titre">
-      {edition ? (
-        <input
-          className="editeur-titre-champ"
-          aria-label="Nom de la carte"
-          value={valeur}
-          maxLength={80}
-          autoFocus
-          onChange={(e) => setValeur(e.target.value)}
-          onBlur={() => fin(true)}
-          onKeyDown={(e) => { if (e.key === 'Enter') fin(true); if (e.key === 'Escape') fin(false); }}
-        />
-      ) : (
-        <button type="button" className="editeur-titre-bouton" title="Renommer la carte" onClick={() => { setValeur(titre); setEdition(true); }}>{titre}</button>
-      )}
-    </h1>
-  );
-}
-
-function Taille({
-  coeur, largeur, hauteur, tailleCase, ouvert, onOuvrir, appliquer,
+function DialogueTaille({
+  coeur, largeur, hauteur, tailleCase, onFermer, appliquer,
 }: {
-  coeur: Coeur; largeur: number; hauteur: number; tailleCase: number; ouvert: boolean; onOuvrir: (v: boolean) => void;
+  coeur: Coeur; largeur: number; hauteur: number; tailleCase: number; onFermer: () => void;
   /** Resolves to the sentence to show under the field, or `null` when the server took the change. */
   appliquer: (largeur: number, hauteur: number, tailleCase: number) => Promise<string | null>;
 }) {
@@ -574,12 +545,6 @@ function Taille({
   const [enCours, setEnCours] = useState(false);
   const max = coeur.tailleMax();
 
-  useEffect(() => {
-    if (ouvert) {
-      setL(String(largeur)); setH(String(hauteur)); setC(String(tailleCase)); setErreurs({});
-    }
-  }, [ouvert, largeur, hauteur, tailleCase]);
-
   async function valider() {
     const e = { l: erreurTaille(l, max.largeur) ?? undefined, h: erreurTaille(h, max.hauteur) ?? undefined, c: erreurTaille(c, Number.MAX_SAFE_INTEGER) ?? undefined };
     setErreurs(e);
@@ -587,24 +552,17 @@ function Taille({
     setEnCours(true);
     const refus = await appliquer(Number(l), Number(h), Number(c));
     setEnCours(false);
-    if (refus === null) return onOuvrir(false);
+    if (refus === null) return onFermer();
     // The server's sentence belongs to the field it is about: the size pair, else the cell size.
     if (Number(c) !== tailleCase && Number(l) === largeur && Number(h) === hauteur) setErreurs({ c: refus });
     else setErreurs({ h: refus });
   }
 
   return (
-    <div className="editeur-popover-zone editeur-ecriture">
-      <Bouton aria-expanded={ouvert} aria-haspopup="dialog" onClick={() => onOuvrir(!ouvert)}>{largeur} × {hauteur} · {tailleCase} px</Bouton>
-      {ouvert && (
-        <div className="editeur-popover" role="dialog" aria-label="Taille de la carte" onKeyDown={(e) => e.key === 'Escape' && onOuvrir(false)}>
-          <h2>Taille de la carte</h2>
-          <Champ etiquette="Largeur (cases)" inputMode="numeric" value={l} erreur={erreurs.l} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setL(e.target.value)} />
-          <Champ etiquette="Hauteur (cases)" inputMode="numeric" value={h} erreur={erreurs.h} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setH(e.target.value)} />
-          <Champ etiquette="Taille de case (px)" inputMode="numeric" value={c} erreur={erreurs.c} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setC(e.target.value)} />
-          <Bouton variante="principal" enCours={enCours} ecrit onClick={() => void valider()}>Appliquer</Bouton>
-        </div>
-      )}
-    </div>
+    <BoiteDialogue titre="Taille de la carte" texte="" action="Appliquer" onConfirmer={() => void valider()} onFermer={onFermer} enCours={enCours} icone={Ruler} variante="neutre" formulaire focusChamp>
+      <Champ etiquette="Largeur (cases)" inputMode="numeric" value={l} erreur={erreurs.l} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setL(e.target.value)} />
+      <Champ etiquette="Hauteur (cases)" inputMode="numeric" value={h} erreur={erreurs.h} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setH(e.target.value)} />
+      <Champ etiquette="Taille de case (px)" inputMode="numeric" value={c} erreur={erreurs.c} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setC(e.target.value)} />
+    </BoiteDialogue>
   );
 }

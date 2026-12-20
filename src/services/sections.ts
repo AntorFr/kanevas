@@ -11,6 +11,7 @@ import {
 import { tirerCleSection } from './cles.js';
 import { ecrire, ecrireSysteme } from './historique.js';
 import { ErreurService, introuvable, invalide, refuse } from './erreurs.js';
+import { supprimerSonsDeSection } from './sons.js';
 import { chargerFiche, validerTitre } from './fiches.js';
 import { preparerContenu, remplacerLiens, resoudreLiens, sectionsEnAttenteDe } from './liens.js';
 import { recalculerFichiersSection } from './fichiers.js';
@@ -287,6 +288,7 @@ export function retirerSection(
   chargerSection(db, ficheId, sectionId);
   // The CASCADE drops the references; the files stay in the media library (AD-105, AD-111).
   ecrire(db, compteId, () => {
+    supprimerSonsDeSection(db, sectionId);
     db.prepare('DELETE FROM sections WHERE id = ?').run(sectionId);
     const restants = (
       db.prepare('SELECT id FROM sections WHERE fiche_id = ? ORDER BY ordre').all(ficheId) as {

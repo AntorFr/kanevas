@@ -1,7 +1,10 @@
 import { BookOpen, Images, Map as Carte, Rocket, WandSparkles, type LucideIcon } from 'lucide-react';
+import { astreDeLAdresse } from './swn/galaxie/adresse-astre';
 import type { ComponentType } from 'react';
 
 import { ErreurApi, lire } from '../api';
+import type { ModeOutil } from '../cadre/modes';
+import { MODES_BATTLEMAP } from './battlemap/modes';
 import type { PropsOutil, PropsSection } from './types';
 
 /**
@@ -12,8 +15,12 @@ import type { PropsOutil, PropsSection } from './types';
  */
 export interface OutilClient {
   icone: LucideIcon;
-  /** The tool is reached from its own list (E-10 « Cartes »), never from the « Outils » section of the bar. */
-  horsBarre?: boolean;
+  /** The frame of the tool's screens (AD-menu-2, AD-surfaces-1; default `documents`): a value, or read from the route's params and the query. */
+  nature?: 'documents' | 'surface' | ((p: Readonly<Record<string, string | undefined>>, q: URLSearchParams) => 'documents' | 'surface');
+  /** The tool is reached from the menu line of that name (`cartes`), never from a line of its own. */
+  ligne?: string;
+  /** The tool's modes (AD-surfaces-3): the frame's control switches between their addresses, keeping the view. */
+  modes?: ModeOutil[];
   /**
    * Asked together with the description, before `charger`: a refusal (404, 403) stops the page and the
    * tool's code is never requested. Only for tools whose address carries a target.
@@ -27,19 +34,29 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
   'essai/b': { icone: BookOpen, charger: () => import('./essai/b') },
   'swn/galaxie': {
     icone: Carte,
-    horsBarre: true,
-    // The address of a system's inside (`…/:cible/interieur/:q/:r`, E-23) is read through its own route: the read is the check.
+    ligne: 'cartes',
+    // The address of a system's inside (`…/:cible/interieur/:q/:r`, with `/astre/:astre` after it for a body, E-23) is read through its own route: the read is the check.
     verifier: (universId, cible, suffixe) => {
       const base = `/api/univers/${universId}/outils/swn/galaxie/galaxies/${encodeURIComponent(cible ?? '')}`;
       // The settings screen (E-24) is read through its own route: a player, a non-member, an unknown galaxy get « Page introuvable. ».
       if (/\/reglages\/?$/.test(window.location.pathname)) return lire(`${base}/reglages${suffixe}`);
-      const m = /\/interieur\/([^/]+)\/([^/]+)\/?$/.exec(window.location.pathname);
-      return lire(m ? `${base}/interieur/${encodeURIComponent(m[1] ?? '')}/${encodeURIComponent(m[2] ?? '')}${suffixe}` : `${base}${suffixe}`);
+      const m = /\/interieur\/([^/]+)\/([^/]+)(?:\/astre\/[^/]+)?\/?$/.exec(window.location.pathname);
+      if (!m) return lire(`${base}${suffixe}`);
+      const lu = lire<{ astres: { cle: string }[] }>(`${base}/interieur/${encodeURIComponent(m[1] ?? '')}/${encodeURIComponent(m[2] ?? '')}${suffixe}`);
+      // A body the system does not carry is the answer of an unknown system (B-119): refused here, before the screen's frame is built.
+      const astre = astreDeLAdresse(window.location.pathname);
+      if (!/\/astre\/[^/]+\/?$/.test(window.location.pathname)) return lu;
+      return lu.then((i) => {
+        if (astre === null || !i.astres.some((a) => a.cle === astre)) throw new ErreurApi(404, 'Introuvable.');
+        return i;
+      });
     },
     charger: () => import('./swn/galaxie'),
   },
   'swn/vaisseaux': {
     icone: Rocket,
+    // A design is a surface (E-22, B-162); the list stays a document.
+    nature: (_p, q) => (q.has('fiche') ? 'surface' : 'documents'),
     // A design opened by its address (`?fiche=`) is read before the tool's code is requested: unreadable = « Page introuvable. ».
     verifier: (universId, _cible, suffixe) => {
       const fiche = new URLSearchParams(window.location.search).get('fiche');
@@ -54,7 +71,9 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
   // hidden map all end on « Page introuvable. » (the 403 of Player mode included).
   'battlemap/cartes': {
     icone: Carte,
-    horsBarre: true,
+    ligne: 'cartes',
+    nature: 'surface',
+    modes: MODES_BATTLEMAP,
     verifier: async (universId, cible, suffixe) => {
       try {
         const carte = await lire<{ peutEcrire: boolean }>(`/api/univers/${universId}/outils/battlemap/cartes/${encodeURIComponent(cible ?? '')}${suffixe}`);

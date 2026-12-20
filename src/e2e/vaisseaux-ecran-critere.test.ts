@@ -6,7 +6,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { attendre, attendreTransitions, connecte, launch, skipBrowser, startServer, texte, type Any, type Server } from './harnais.test.ts';
+import { attendre, attendreTransitions, connecte, launch, ouvrirMenuUnivers, skipBrowser, startServer, texte, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-vx';
 const CODE = /\/assets\/vaisseaux-[^/]*\.js/;
@@ -43,9 +43,9 @@ describe('E-22 concepteur de vaisseaux et section « Caractéristiques » de E-9
   it('Léa : code différé, alerte bloquante, enregistrement, fiche E-9', async () => {
     const { page, ctx, codes } = await ouvre('Léa');
     await page.goto(`/univers/${univers}`);
-    await page.getByRole('link', { name: 'Concepteur de vaisseaux' }).first().waitFor();
+    await (await ouvrirMenuUnivers(page)).getByRole('link', { name: /^Concepteur de vaisseaux/ }).first().waitFor();
     assert.equal(codes.length, 0, 'code non demandé avant l\'ouverture');
-    await page.getByRole('link', { name: 'Concepteur de vaisseaux' }).first().click();
+    await (await ouvrirMenuUnivers(page)).getByRole('link', { name: /^Concepteur de vaisseaux/ }).first().click();
     await page.getByRole('link', { name: "Vent d'Orak" }).click();
     await page.getByRole('heading', { name: "Vent d'Orak" }).waitFor();
     assert.ok(codes.length >= 1);
@@ -107,7 +107,7 @@ describe('E-22 concepteur de vaisseaux et section « Caractéristiques » de E-9
     assert.equal(await rox.page.getByRole('button', { name: 'Annuler' }).count(), 0);
     assert.equal(await rox.page.getByRole('button', { name: /Retirer|Ajouter|Changer/ }).count(), 0);
     await hors(rox.page, '5-joueur-lecture');
-    await rox.page.getByRole('link', { name: 'Toutes les conceptions' }).click();
+    await rox.page.getByRole('button', { name: 'Conceptions' }).click();
     await rox.page.getByRole('link', { name: 'Étoile du soir' }).waitFor();
     assert.equal(await rox.page.getByRole('link', { name: "Vent d'Orak" }).count(), 0, 'la liste du joueur ne montre pas Vent d\'Orak');
     await rox.ctx.close();
@@ -140,20 +140,22 @@ describe('E-22 concepteur de vaisseaux et section « Caractéristiques » de E-9
     await hors(page, '7-390-catalogue');
     const bs = await sel.locator('li').evaluateAll((els: Any[]) => els.map((e) => e.getBoundingClientRect().left));
     assert.ok(new Set(bs.map((x: number) => Math.round(x))).size === 1, 'une colonne');
-    // the results stay on screen while the catalogue is browsed: they lie above the open catalogue in the viewport
-    await sel.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `${SHOTS}/7b-390-viewport.png` });
-    const br = await page.getByRole('complementary', { name: 'Résultats' }).boundingBox();
-    const bs2 = await sel.boundingBox();
-    // arbitration 22:44: under 760 px the panel is in the flow (not sticky, no height cap, no inner scroll)
-    const pos = await page.getByRole('complementary', { name: 'Résultats' }).evaluate((e: Element) => {
-      const d = e.querySelector('.vx-defile') as HTMLElement | null;
-      return { position: getComputedStyle(e).position, maxHeight: getComputedStyle(e).maxHeight, interne: d ? d.scrollHeight > d.clientHeight + 1 : false };
+    // a design is a surface: under 760 px « Résultats » is a sheet rising from the bottom, open at once, over the end of the column
+    const panneau = page.getByRole('complementary', { name: 'Résultats' });
+    await panneau.waitFor();
+    const br = await panneau.boundingBox();
+    const pos = await panneau.evaluate((e: Element) => {
+      const p = e.closest('.panneau-surface') as HTMLElement;
+      return { position: getComputedStyle(p.parentElement as HTMLElement).position, bas: p.getBoundingClientRect().bottom, haut: p.getBoundingClientRect().top, vue: window.innerHeight };
     });
-    assert.notEqual(pos.position, 'sticky', 'panneau non collant à 390 px');
-    assert.equal(pos.maxHeight, 'none', 'panneau non plafonné à 390 px');
-    assert.equal(pos.interne, false, 'aucune zone interne qui défile');
-    assert.ok(br.y + br.height <= bs2.y + 2, 'résultats au-dessus du catalogue : ' + JSON.stringify([br, bs2]));
+    assert.notEqual(pos.position, 'static', 'panneau flottant à 390 px');
+    assert.ok(pos.haut > pos.vue * 0.4, 'feuille depuis le bas : ' + JSON.stringify(pos));
+    assert.ok(br!.y + br!.height <= pos.vue + 1, 'feuille dans la fenêtre : ' + JSON.stringify(br));
+    await page.screenshot({ path: `${SHOTS}/7b-390-viewport.png` });
+    // the end of the catalogue stays reachable above the sheet
+    await sel.locator('li').last().scrollIntoViewIfNeeded();
+    const dernier = await sel.locator('li').last().boundingBox();
+    assert.ok(dernier!.y + dernier!.height <= pos.haut + 2, 'fin du catalogue atteignable au-dessus de la feuille : ' + JSON.stringify([dernier, pos]));
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 391), 'pas de débordement horizontal');
     await ctx.close();
   });
@@ -195,7 +197,7 @@ describe('E-22 concepteur de vaisseaux et section « Caractéristiques » de E-9
     const o = await fiche(page, "Vent d'Orak");
     await page.goto(`${outils}?fiche=${o.ficheId}`);
     await page.getByRole('heading', { name: "Vent d'Orak" }).waitFor();
-    await page.getByRole('link', { name: 'Ouvrir la fiche' }).click();
+    await page.getByRole('button', { name: 'Ouvrir la fiche' }).click();
     await page.waitForURL(/\/fiche\//);
     await attendre(page);
     await attendreTransitions(page);

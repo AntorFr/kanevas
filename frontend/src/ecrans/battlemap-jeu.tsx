@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { useBasculeMode, useCharge } from '../cadre-contexte';
+import { MODES_BATTLEMAP } from '../outils/battlemap/modes';
 import type { Ecran } from '../registre';
 import type { UniversListe } from '../types';
 import { Chargement } from '../ui';
@@ -27,4 +28,4 @@ function JeuEcran() {
   );
 }
 
-export default { chemin: '/univers/:id/outils/battlemap/cartes/:cid/jeu', composant: JeuEcran } satisfies Ecran;
+export default { chemin: '/univers/:id/outils/battlemap/cartes/:cid/jeu', composant: JeuEcran, nature: 'surface', outil: 'cartes', modes: MODES_BATTLEMAP } satisfies Ecran;

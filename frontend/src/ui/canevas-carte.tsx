@@ -1,5 +1,7 @@
 import { Maximize2, Minus, Plus } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
+
+import type { RectVue } from '../cadre/etat-de-vue';
 
 import type { Apercu, Interaction, Issue } from '../outils/battlemap/cartes/interaction';
 import type { Document } from '../outils/battlemap/cartes/types';
@@ -9,6 +11,9 @@ import './carte-editeur.css';
 
 export const ZOOM_PETIT = 0.1;
 export const ZOOM_GRAND = 4;
+
+/** What the screen keeps to read the visible rectangle, in cells (the change of mode carries it, AD-surfaces-3). */
+export interface PoigneeVue { rect(): RectVue | null }
 
 /** The image of an asset: loading, a placeholder for a removed one, or the picture. */
 export type ImageAsset = HTMLImageElement | 'retire' | null;
@@ -28,7 +33,7 @@ function jeton(el: Element, nom: string): string {
  * The tools' gestures are `Interaction`s made by `commencer`; this component only turns the pointer into cell units.
  */
 export function CanevasCarte({
-  doc, tailleCase, empreinte, image, selection, commencer, surIssue, lecture, annonce, message, vide, enChargement, surTouche, surDepot,
+  doc, tailleCase, empreinte, image, selection, commencer, surIssue, lecture, annonce, message, vide, enChargement, surTouche, surDepot, vueInitiale, poignee,
 }: {
   doc: Document;
   /** Pixels of a cell at 100 %. */
@@ -51,6 +56,9 @@ export function CanevasCarte({
   surTouche: (ev: React.KeyboardEvent) => void;
   /** Something dragged from a panel dropped on the map, at that point in cell units. */
   surDepot?: (p: Point, ev: React.DragEvent) => void;
+  /** The rectangle (cells) the previous mode handed over: the canvas opens on it instead of fitting the whole map. */
+  vueInitiale?: RectVue | null;
+  poignee?: Ref<PoigneeVue>;
 }) {
   const zone = useRef<HTMLDivElement>(null);
   const toile = useRef<HTMLCanvasElement>(null);
@@ -72,6 +80,10 @@ export function CanevasCarte({
     setVue({ zoom: z, ox: (taille.w - doc.largeur * tailleCase * z) / 2, oy: (taille.h - doc.hauteur * tailleCase * z) / 2 });
   }, [taille, doc.largeur, doc.hauteur, tailleCase]);
 
+  useImperativeHandle(poignee, () => ({
+    rect: () => (taille.w === 0 ? null : { x: -vue.ox / echelle, y: -vue.oy / echelle, largeur: taille.w / echelle, hauteur: taille.h / echelle }),
+  }), [taille, vue, echelle]);
+
   useLayoutEffect(() => {
     const el = zone.current;
     if (!el) return;
@@ -86,9 +98,13 @@ export function CanevasCarte({
   useEffect(() => {
     if (!ajuste.current && taille.w > 0) {
       ajuste.current = true;
-      ajuster();
+      if (vueInitiale) {
+        const z = bornes(Math.min(taille.w / (vueInitiale.largeur * tailleCase), taille.h / (vueInitiale.hauteur * tailleCase)));
+        const e = z * tailleCase;
+        setVue({ zoom: z, ox: taille.w / 2 - (vueInitiale.x + vueInitiale.largeur / 2) * e, oy: taille.h / 2 - (vueInitiale.y + vueInitiale.hauteur / 2) * e });
+      } else ajuster();
     }
-  }, [taille, ajuster]);
+  }, [taille, ajuster]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const zoomerSur = useCallback((facteur: number, cx: number, cy: number) => {
     setVue((v) => {

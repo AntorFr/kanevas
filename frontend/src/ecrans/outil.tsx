@@ -1,12 +1,14 @@
-import { type ComponentType, useEffect, useState } from 'react';
+import { type ComponentType, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 
 import { ErreurApi, lire } from '../api';
 import { useBasculeMode, useCharge, useTitreAriane, useVue } from '../cadre-contexte';
 import { outilClient } from '../outils/registre';
 import type { DescriptionOutil, PropsOutil } from '../outils/types';
+import { ligneDeOutil, modesDeOutil, natureDeOutil } from '../outils/declaration';
 import type { Ecran } from '../registre';
 import type { UniversListe } from '../types';
+import { Refus } from '../cadre/refus';
 import { Bouton, Chargement, ErreurChargement, PageIntrouvable } from '../ui';
 
 type Etat =
@@ -21,7 +23,7 @@ type Etat =
  * answer and no code of the tool is requested — then the lazy `import()` of its component.
  */
 export function OutilEcran() {
-  const { id, module, outil, cible } = useParams();
+  const { id, module, outil, cible, astre } = useParams();
   // The address itself restarts the read: a system's inside shares `cible` with its galaxy (E-23).
   const { pathname } = useLocation();
   const cle = `${module}/${outil}`;
@@ -32,6 +34,8 @@ export function OutilEcran() {
   const [etat, setEtat] = useState<Etat>({ k: 'chargement' });
   const [essai, setEssai] = useState(0);
   const client = outilClient(cle);
+  // The screen read last: a new read of the same screen (Player mode toggled) keeps what is shown until its answer comes, so the map keeps its zoom and its place.
+  const derniere = useRef('');
   // The address may name the universe by its key (B-101): the tool gets the id the answer carries.
   const universNum = univers.etat === 'ok' ? univers.valeur.id : Number(id);
 
@@ -40,7 +44,10 @@ export function OutilEcran() {
     // Wait for the role: the mode of a GM must be known before the first request.
     if (univers.etat === 'chargement') return;
     let actif = true;
-    setEtat({ k: 'chargement' });
+    const ici = `${id}|${cle}|${cible ?? ''}|${pathname}`;
+    const memeEcran = derniere.current === ici;
+    derniere.current = ici;
+    setEtat((e) => (memeEcran && e.k === 'ok' ? e : { k: 'chargement' }));
     Promise.all([
       lire<DescriptionOutil>(`/api/univers/${id}/outils/${cle}/description${suffixe}`),
       client.verifier ? client.verifier(universNum, cible, suffixe) : Promise.resolve(undefined),
@@ -62,10 +69,10 @@ export function OutilEcran() {
   useTitreAriane(etat.k === 'ok' ? etat.description.libelle : undefined, 'Outils');
 
   if (etat.k === 'introuvable') return <PageIntrouvable />;
-  if (etat.k === 'mode-joueur') return <CarteCachee />;
-  if (etat.k === 'erreur') return <ErreurChargement page texte="Impossible de charger l’outil." onReessayer={() => setEssai((n) => n + 1)} />;
+  if (etat.k === 'mode-joueur') return <><Refus /><CarteCachee /></>;
+  if (etat.k === 'erreur') return <><Refus /><ErreurChargement page texte="Impossible de charger l’outil." onReessayer={() => setEssai((n) => n + 1)} /></>;
   if (etat.k === 'chargement') return <Chargement texte="Chargement de l'outil…" />;
-  return <etat.Composant universId={universNum} description={etat.description} cible={cible} prealable={etat.prealable} suffixeMode={etat.suffixe} />;
+  return <etat.Composant universId={universNum} description={etat.description} cible={cible} astre={astre} prealable={etat.prealable} suffixeMode={etat.suffixe} />;
 }
 
 /** Player mode on a map the players cannot see (E-11's notice, shared). */
@@ -84,4 +91,4 @@ function CarteCachee() {
   );
 }
 
-export default { chemin: '/univers/:id/outils/:module/:outil', composant: OutilEcran } satisfies Ecran;
+export default { chemin: '/univers/:id/outils/:module/:outil', composant: OutilEcran, nature: natureDeOutil, outil: ligneDeOutil, modes: modesDeOutil } satisfies Ecran;

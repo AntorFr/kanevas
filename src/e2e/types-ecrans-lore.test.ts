@@ -16,7 +16,7 @@ async function api(page: Any, method: string, url: string, data?: unknown): Prom
   assert.ok(r.status() < 300, `${method} ${url} -> ${r.status()} ${await r.text()}`);
   return r.status() === 204 ? null : r.json().catch(() => null);
 }
-const barre = (page: Any) => page.getByRole('complementary', { name: 'Barre latérale' });
+const barre = (page: Any) => page.getByRole('complementary', { name: 'Arbre', exact: true });
 const lienBarre = (page: Any, nom: string) => barre(page).getByRole('link', { name: rxExact(nom) });
 const capture = (page: Any, nom: string) => page.screenshot({ path: `${CAPTURES}/types-lore-${nom}.png`, fullPage: true });
 
@@ -176,7 +176,7 @@ describe('kanevas-types-ecrans-lore, au navigateur', { skip: skipBrowser }, () =
     await page.goto(`/univers/${lame}`);
     await attendre(page);
     await barre(page).getByText('Impossible de charger les types.').waitFor();
-    await lienBarre(page, 'Cartes').waitFor();
+    await lienBarre(page, 'Comptes-rendus').waitFor();
     await capture(page, 'erreur-types');
   });
 });

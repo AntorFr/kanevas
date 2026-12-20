@@ -39,7 +39,7 @@ function monde() {
       .run(g, univers, z.nom, z.nom, z.densite, JSON.stringify(plagesDe(z.hexagones)));
   }
   const poser = (q_: number, r: number, secret = false) =>
-    db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,3,'accent','',?,0)")
+    db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',?,0)")
       .run(g, univers, `s${q_}_${r}`, `S ${q_} ${r}`, q_, r, secret ? 1 : 0).lastInsertRowid as number;
   const astre = (sid: number, cle: string, type: string, aspect = '{}') =>
     db.prepare("INSERT INTO swn_astres (systeme_id, cle, genre, type, orbite, heure, taille, aspect) VALUES (?,?,'planete',?,1,3,0.1,?)").run(sid, cle, type, aspect).lastInsertRowid as number;
@@ -232,4 +232,62 @@ test('démarrage : viderTemporaires retire les *.tmp et laisse les .webp', async
   await viderTemporaires(racine);
   assert.deepEqual(readdirSync(racine), [`${'a'.repeat(64)}.webp`]);
   assert.equal(existsSync(join(racine, 'autre.tmp')), false);
+});
+
+// carte-allure: a star, a comet, a planet or a moon is its photograph, as the reference takes it (`dessiner_scene`): 4 wide for
+// 3 high, a moon with its planet as `mere`; a formation's kind on a planet stays its own picture, square. The photograph and the
+// picture of one body at one side are two files.
+test('photo : étoile, comète, planète et lune passent au rendeur avec leur taille de scène, la lune avec sa planète ; une anomalie reste carrée', async () => {
+  const w = monde();
+  const racine = dossier();
+  const { q, r } = cible;
+  const sid = w.poser(q, r);
+  const pid = w.astre(sid, 'p1', 'gazeuse', '{"graine":3}');
+  w.db.prepare("INSERT INTO swn_astres (systeme_id, cle, genre, type, orbite, heure, taille, aspect, parent_id) VALUES (?,?,'lune','rocheux',1,3,0.05,'{\"graine\":7}',?)").run(sid, 'l1', pid);
+  w.db.prepare("INSERT INTO swn_astres (systeme_id, cle, genre, type, orbite, heure, taille, aspect) VALUES (?,?,'etoile','jaune',0,0,1,'{}')").run(sid, 'e1');
+  w.db.prepare("INSERT INTO swn_astres (systeme_id, cle, genre, type, orbite, heure, taille, aspect) VALUES (?,?,'comete','comete',4,2,0.1,'{}')").run(sid, 'c1');
+  w.astre(sid, 'a1', 'anomalie', '{}');
+  w.db.prepare("UPDATE swn_astres SET taille = 0.3 WHERE systeme_id = ? AND cle = 'p1'").run(sid);
+  const appels: Array<{ aspect: any; cote: number; scene?: { largeur: number; hauteur: number } }> = [];
+  const rendre = async (a: string, c: number, _v: number, _e?: unknown, scene?: { largeur: number; hauteur: number }) => {
+    appels.push({ aspect: JSON.parse(a), cote: c, scene });
+    return faux()(a, c);
+  };
+  const d = { racine, rendre, versionRendu: 1 };
+  await illustrationAstre(w.db, w.a('lea'), w.univers, w.g, q, r, 'p1', 512, {}, d);
+  await illustrationAstre(w.db, w.a('lea'), w.univers, w.g, q, r, 'l1', 512, {}, d);
+  await illustrationAstre(w.db, w.a('lea'), w.univers, w.g, q, r, 'e1', 512, {}, d);
+  await illustrationAstre(w.db, w.a('lea'), w.univers, w.g, q, r, 'p1', 2048, {}, d);
+  await illustrationAstre(w.db, w.a('lea'), w.univers, w.g, q, r, 'c1', 512, {}, d);
+  await illustrationAstre(w.db, w.a('lea'), w.univers, w.g, q, r, 'a1', 512, {}, d);
+  assert.deepEqual(appels[0].scene, { largeur: 683, hauteur: 512 });
+  assert.equal(appels[0].aspect.mere, undefined);
+  assert.deepEqual(appels[1].scene, { largeur: 683, hauteur: 512 });
+  assert.equal(appels[1].aspect.type, 'rocheux');
+  assert.equal(appels[1].aspect.mere.type, 'gazeuse');
+  assert.equal(appels[1].aspect.mere.aspect.graine, 3);
+  // the mother carries the planet's own size (AD-crateres-1): the one written on the planet, here a literal
+  assert.equal(appels[1].aspect.mere.taille, 0.3);
+  assert.equal(appels[1].aspect.taille, 0.05);
+  assert.deepEqual(appels[2].scene, { largeur: 683, hauteur: 512 });
+  assert.equal(appels[2].aspect.mere, undefined);
+  // the core draws at most 2048 wide: the photograph keeps 4 for 3 under it
+  assert.deepEqual(appels[3].scene, { largeur: 2048, hauteur: 1536 });
+  assert.deepEqual(appels[4].scene, { largeur: 683, hauteur: 512 });
+  assert.equal(appels[5].scene, undefined);
+  assert.equal(appels[5].cote, 512);
+});
+
+test('photo : le vrai worker rend une planète en WebP de 4 sur 3', async () => {
+  const w = monde();
+  const racine = dossier();
+  const { q, r } = cible;
+  const sid = w.poser(q, r);
+  w.astre(sid, 'p1', 'tellurique', '{"graine":3}');
+  const v = await illustrationAstre(w.db, w.a('lea'), w.univers, w.g, q, r, 'p1', 96, {}, { racine });
+  const o = v.octets!;
+  assert.equal(o.subarray(0, 4).toString('latin1'), 'RIFF');
+  // VP8L: 14 bits of width − 1 then 14 of height − 1, after the signature byte at offset 20
+  const bits = o.readUInt32LE(21);
+  assert.deepEqual([(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1], [128, 96]);
 });

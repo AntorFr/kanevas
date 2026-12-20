@@ -7,7 +7,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-galaxie-tenir-forme';
 const R3 = Math.sqrt(3);
@@ -22,6 +22,8 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   };
   const toucher = async (page: Any, q: number, r: number) => {
+    // the taller « Étoile » form can leave the page scrolled past the map once « Déplacer » has closed it
+    await page.locator('svg.gx-svg').scrollIntoViewIfNeeded();
     const p = await centre(page, 'Port-Sel');
     const v = await centre(page, 'Vael');
     const s = (v.x - p.x) / (7 * R3);
@@ -31,7 +33,7 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
   before(async () => {
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: join(mkdtempSync(join(tmpdir(), 'kanevas-gxf-')), 'k.db') });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     const univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     const cartes = (await (await a.page.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;
@@ -41,57 +43,46 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
   after(async () => { await browser?.close(); srv?.stop(); });
 
   it('Nouveau système : Taille en trois boutons (Moyenne par défaut), pastilles sur une ligne, Déplacer garde le brouillon', async () => {
-    const c = await connecte(browser, srv.base, 'Antor');
+    const c = await connecteEdition(browser, srv.base, 'Antor');
     const page = c.page;
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(adresse);
     await systeme(page, 'Vael').waitFor();
+    // the map opens on the whole known zone: the hexagons next to a system sit under its touch area until the view is one step closer (more would push Vael out of the drawn part)
+    await page.getByRole('button', { name: 'Zoom avant' }).click();
     await page.getByRole('button', { name: 'Placer un système' }).click();
     await toucher(page, 1, 0);
     const form = page.getByRole('region', { name: 'Nouveau système' });
     await form.waitFor();
 
-    const taille = form.getByRole('radiogroup', { name: 'Taille' });
-    const noms = await taille.getByRole('radio').allTextContents();
-    assert.deepEqual(noms, ['Petite', 'Moyenne', 'Grande']);
-    assert.equal(await form.locator('select').count(), 0, 'plus de liste déroulante');
-    assert.equal(await taille.getByRole('radio', { name: 'Moyenne' }).getAttribute('aria-checked'), 'true');
-    await taille.getByRole('radio', { name: 'Grande' }).click();
-    assert.equal(await taille.getByRole('radio', { name: 'Grande' }).getAttribute('aria-checked'), 'true');
-    assert.equal(await taille.getByRole('radio', { name: 'Moyenne' }).getAttribute('aria-checked'), 'false');
-    // single tab stop + arrow keys move the choice
-    assert.deepEqual(await taille.getByRole('radio').evaluateAll((els: Element[]) => els.map((e) => (e as HTMLElement).tabIndex)), [-1, -1, 0]);
-    await taille.getByRole('radio', { name: 'Grande' }).focus();
-    await page.keyboard.press('ArrowLeft');
-    assert.equal(await taille.getByRole('radio', { name: 'Moyenne' }).getAttribute('aria-checked'), 'true');
-    await page.keyboard.press('ArrowLeft');
-    assert.equal(await taille.getByRole('radio', { name: 'Petite' }).getAttribute('aria-checked'), 'true');
-    await page.keyboard.press('ArrowLeft');
-    assert.equal(await taille.getByRole('radio', { name: 'Grande' }).getAttribute('aria-checked'), 'true');
-    await page.keyboard.press('ArrowRight');
-    assert.equal(await taille.getByRole('radio', { name: 'Petite' }).getAttribute('aria-checked'), 'true');
-    await taille.getByRole('radio', { name: 'Grande' }).click();
-
-    const tops = await form.locator('.gx-couleurs label').evaluateAll((els: Element[]) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-    assert.equal(tops.length, 6);
-    assert.equal(new Set(tops).size, 1, 'les six pastilles sur une seule ligne');
-    await page.screenshot({ path: `${SHOTS}/forme-nouveau.png`, fullPage: true });
+    // E-21 (kanevas-carte-rendu-galaxie-systemes-ecran): the three buttons and the swatches gave way to the « Étoile » group
+    const groupe = form.getByRole('group', { name: 'Étoile' });
+    assert.equal(await groupe.getByLabel('Classe').evaluate((e: Element) => e.tagName), 'SELECT');
+    assert.equal(await groupe.getByLabel('Classe').locator('option').first().textContent(), 'Tirée de la clé');
+    assert.equal(await form.getByRole('radiogroup', { name: 'Taille' }).count(), 0, 'plus de trois boutons');
+    const curseur = groupe.locator('input[type=range]');
+    assert.equal(await curseur.inputValue(), '0.5', 'taille moyenne par défaut');
+    await curseur.fill('0.8');
+    assert.equal(await form.locator('.gx-couleurs').count(), 0, 'plus de pastilles');
+    // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+    await page.screenshot({ path: `${SHOTS}/forme-nouveau.png`, fullPage: false });
 
     // « Déplacer » : le brouillon est gardé et le nouvel hexagone pris
     await form.getByLabel('Nom', { exact: true }).fill('Brouillon');
     await form.getByRole('button', { name: 'Déplacer' }).click();
     await page.getByText('Touchez le nouvel hexagone.').waitFor();
-    await toucher(page, 2, 0);
-    await form.getByText('Hexagone (2, 0)').waitFor();
+    // the form floats over the right of the map (CS-27) and covers the known zone at 1280 px: the new hexagon is taken on the left, outside the panel
+    await toucher(page, -2, 0);
+    await form.getByText('Hexagone (−2, 0)').waitFor();
     assert.equal(await form.getByLabel('Nom', { exact: true }).inputValue(), 'Brouillon');
-    assert.equal(await taille.getByRole('radio', { name: 'Grande' }).getAttribute('aria-checked'), 'true');
+    assert.equal(await curseur.inputValue(), '0.8', 'le curseur garde sa valeur');
     await form.getByRole('button', { name: 'Placer', exact: true }).click();
     await systeme(page, 'Brouillon').waitFor();
     await c.ctx.close();
   });
 
   it('Promouvoir offre « Déplacer » ; les menus ont une bordure ; à 390 px les pastilles tiennent sur une ligne', async () => {
-    const c = await connecte(browser, srv.base, 'Antor');
+    const c = await connecteEdition(browser, srv.base, 'Antor');
     const page = c.page;
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(adresse);
@@ -107,7 +98,7 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
         const r = e.getBoundingClientRect();
         const x = r.x + r.width / 2;
         const y = r.y + r.height / 2;
-        if (x > c.left + 40 && x < c.right - 140 && y > c.top + 40 && y < c.bottom - 150) return e.getAttribute('data-genere');
+        if (x > c.left + 40 && x < c.right - 140 && y > c.top + 40 && y < c.bottom - 150 && document.elementFromPoint(x, y)?.closest('svg.gx-svg')) return e.getAttribute('data-genere');
       }
       return null;
     })) as string;
@@ -119,17 +110,24 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
     await form.getByText(/Hexagone \(/).waitFor();
 
     await page.setViewportSize({ width: 390, height: 844 });
-    const tops = await form.locator('.gx-couleurs label').evaluateAll((els: Element[]) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-    assert.equal(new Set(tops).size, 1, 'une ligne à 390 px');
-    const boite = await form.locator('.gx-couleurs').boundingBox();
-    const dernier = await form.locator('.gx-couleurs label').last().boundingBox();
-    assert.ok(dernier.x + dernier.width <= boite.x + boite.width + 1, 'rien ne déborde');
-    await page.screenshot({ path: `${SHOTS}/forme-390.png`, fullPage: true });
+    const g = form.getByRole('group', { name: 'Étoile' });
+    const mesure = async () => [await g.getByLabel('Classe').boundingBox(), await g.locator('input[type=range]').boundingBox(), await g.getByLabel('Couleur').boundingBox()];
+    // The layout reflows after the viewport change: wait (on the page) for the stack before measuring.
+    await page.waitForFunction(() => {
+      const gr = document.querySelector('[role=group][aria-label="Étoile"]');
+      const r = (e: Element | null) => e?.getBoundingClientRect();
+      const [cl, cu, co] = [r(gr?.querySelector('select') ?? null), r(gr?.querySelector('input[type=range]') ?? null), r(gr?.querySelector('input[type=text], input:not([type])') ?? null)];
+      return window.innerWidth === 390 && !!cl && !!cu && !!co && cu.y >= cl.y + cl.height - 1 && co.y >= cu.y + cu.height - 1;
+    }, undefined, { timeout: 10000 }).catch(() => undefined);
+    const [classe, curseur, couleur] = await mesure();
+    assert.ok(curseur.y >= classe.y + classe.height - 1 && couleur.y >= curseur.y + curseur.height - 1, 'les trois champs sont empilés à 390 px');
+    assert.ok(classe.x + classe.width <= 391 && couleur.x + couleur.width <= 391, 'rien ne déborde');
+    await page.screenshot({ path: `${SHOTS}/forme-390.png`, fullPage: false });
     await c.ctx.close();
   });
 
   it('Document MJ… : le choix en cours est en accent (variante principale)', async () => {
-    const c = await connecte(browser, srv.base, 'Antor');
+    const c = await connecteEdition(browser, srv.base, 'Antor');
     const page = c.page;
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(adresse);

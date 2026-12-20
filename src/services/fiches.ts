@@ -1,4 +1,6 @@
+import { sonsDeSection, supprimerSonsDeFiche } from './sons.js';
 import { blocsDeFiche } from '../outils/blocs.js';
+import { illustrationsDeFiches } from '../outils/illustrations.js';
 import type { Db } from '../db/db.js';
 import {
   copiesDeUnivers,
@@ -57,6 +59,9 @@ interface FicheRow {
   illustration_disque: string | null;
   illustration_visibilite: 'joueurs' | 'mj' | null;
   illustration_ajoute_par: number | null;
+  /** The live illustration's tool and reference (AD-image-astre-1), both null or both set. */
+  illustration_outil?: string | null;
+  illustration_ref?: string | null;
   cle: string;
   creee_via: string;
   sous_type: string | null;
@@ -84,6 +89,8 @@ export const versFiche = (
   lecteur?: (f: Pick<FichierRow, 'visibilite' | 'ajoute_par'>) => boolean,
   /** The key goes to the GM outside player mode only; the GM's own writes (no `lecteur`) carry it. */
   avecCle: boolean = lecteur === undefined,
+  /** The live images of the page, resolved under the reader's guards (`vivantesDe`); without it a live illustration shows nothing. */
+  vives?: VivesResolues,
 ): Fiche => ({
   id: r.id,
   ...(avecCle ? { cle: r.cle } : {}),
@@ -94,10 +101,29 @@ export const versFiche = (
   charge: JSON.parse(r.charge) as Record<string, unknown>,
   creeLe: r.cree_le,
   modifieLe: r.modifie_le,
-  illustration: illustrationVue(r, lecteur),
+  illustration: illustrationVue(r, lecteur, vives),
 });
 
-function illustrationVue(r: FicheRow, lecteur?: (f: Pick<FichierRow, 'visibilite' | 'ajoute_par'>) => boolean): IllustrationVue | null {
+/** The live images found for a page of sheets, and whether the reader is the GM outside player mode (AD-image-astre-3). */
+export interface VivesResolues { mj: boolean; trouvees: Map<number, { adresse: string; nom: string }> }
+
+const ORPHELINE = "L'astre de cette illustration n'est plus lié à la fiche.";
+
+/** One call per tool for the rows of a page that carry a live illustration (AD-image-astre-2). */
+export function vivantesDe(db: Db, acteur: Acteur, universId: number, rows: FicheRow[], mj: boolean): VivesResolues {
+  const demandes = rows
+    .filter((r) => r.illustration_outil != null && r.illustration_ref != null && r.univers_id === universId)
+    .map((r) => ({ ficheId: r.id, outil: r.illustration_outil!, ref: r.illustration_ref! }));
+  return { mj, trouvees: illustrationsDeFiches(db, acteur, universId, demandes) };
+}
+
+function illustrationVue(r: FicheRow, lecteur?: (f: Pick<FichierRow, 'visibilite' | 'ajoute_par'>) => boolean, vives?: VivesResolues): IllustrationVue | null {
+  if (r.illustration_outil != null) {
+    // Silence for a reader, one sentence for the GM outside player mode: nothing says a live image exists (AD-image-astre-3).
+    const v = vives?.trouvees.get(r.id);
+    if (v) return { vivante: true, adresse: v.adresse, nom: v.nom };
+    return vives?.mj ? { orpheline: true, message: ORPHELINE } : null;
+  }
   if (r.illustration_fichier_id === null || r.illustration_disque === null) return null;
   if (lecteur && !lecteur({ visibilite: r.illustration_visibilite!, ajoute_par: r.illustration_ajoute_par! })) {
     return { fermee: true, message: IMAGE_RESERVEE };
@@ -482,6 +508,7 @@ export function supprimerFiche(db: Db, acteur: Acteur, universId: number, ficheI
     // The sheet goes first so that its history line keeps its sections (AD-147, trigger BEFORE DELETE);
     // the sections then go without a line of their own, their sheet being gone. The check waits for the commit.
     db.pragma('defer_foreign_keys = ON');
+    supprimerSonsDeFiche(db, f.id);
     db.prepare('DELETE FROM fiches WHERE id = ?').run(f.id);
     db.prepare('DELETE FROM sections WHERE fiche_id = ?').run(f.id);
     return bilan;
@@ -799,7 +826,7 @@ function lireFicheDans(
   const lisibles = sectionsDe(db, ficheId).filter((s) => peutLireSection(role, s, acteur));
   if (lisibles.length === 0 && (role !== 'mj' || acteur.modeJoueur)) throw introuvable();
   const mentions = mentionsDe(db, role, acteur, universId, ficheId);
-  const vueFiche = versFiche(fiche, (f) => lisiblePar(role, acteur, f), vueMJ(role, acteur));
+  const vueFiche = versFiche(fiche, (f) => lisiblePar(role, acteur, f), vueMJ(role, acteur), vivantesDe(db, acteur, universId, [fiche], vueMJ(role, acteur)));
   // An illustration the import has not delivered yet: a tile for the GM outside player mode, nothing for anyone else.
   const attendue = vueFiche.illustration === null && vueMJ(role, acteur) ? illustrationEnAttente(db, ficheId) : null;
   // A report names its adventure only to a reader who reads it (AD-124 (4)): the id leaves `charge` for
@@ -824,6 +851,7 @@ function lireFicheDans(
     sections: lisibles.map((s) => ({
       ...vueSection(db, universId, role, s, acteur, formeLiens),
       piecesJointes: lireLignes(db, acteur, universId, role, s.id),
+      sons: sonsDeSection(db, acteur, s.id),
     })),
   };
 }
@@ -1108,6 +1136,7 @@ export function listerFiches(
     )
     .all(...viaParams, ...params, limite + 1) as FicheRow[];
   const page = rows.slice(0, limite);
+  const vives = vivantesDe(db, acteur, universId, page, vueMJ(role, acteur));
   const dernier = page[page.length - 1];
   const suivant =
     rows.length > limite && dernier
@@ -1133,7 +1162,7 @@ export function listerFiches(
     if (element && r.univers_id === element.espaceId) {
       const lecteur = { compteId: acteur.compteId };
       const vue: Fiche = {
-        ...versFiche(r, (f) => lisiblePar(element.role, lecteur, f), vueMJ(element.role, lecteur)),
+        ...versFiche(r, (f) => lisiblePar(element.role, lecteur, f), vueMJ(element.role, lecteur), vives),
         ...(element.role === 'mj' ? visibiliteVue(r) : {}),
         origine: 'systeme',
         systeme: element.systeme,
@@ -1148,7 +1177,7 @@ export function listerFiches(
       return vue;
     }
     const copie = r.surcharge_de != null;
-    const f: Fiche = { ...versFiche(r, (f) => lisiblePar(role, acteur, f), vueMJ(role, acteur)), ...visibiliteVue(r), origine: copie ? 'surcharge' : 'univers', ...(copie && systemeLie() ? { systeme: systemeLie()! } : {}), alias: e.alias, etiquettes: e.etiquettes };
+    const f: Fiche = { ...versFiche(r, (f) => lisiblePar(role, acteur, f), vueMJ(role, acteur), vives), ...visibiliteVue(r), origine: copie ? 'surcharge' : 'univers', ...(copie && systemeLie() ? { systeme: systemeLie()! } : {}), alias: e.alias, etiquettes: e.etiquettes };
     if (r.lien_via) {
       const via = JSON.parse(r.lien_via) as { id: number; titre: string };
       if (via.id !== options.lie) f.via = via;

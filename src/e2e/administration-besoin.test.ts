@@ -7,7 +7,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { attendreServeurPret, withStartupLock } from './harnais.test.js';
+import { ouvrirMenuUnivers, attendreServeurPret, withStartupLock } from './harnais.test.js';
 
 // Third layer of E-5 tests (B-6, P-2 step 3, B-29), written from docs/parcours.md and
 // docs/ecrans.md only: what the two other files leave out (the P-2 repair story end to end,
@@ -150,7 +150,7 @@ describe('E-5 Administration : recours, états et exclusions complémentaires (B
       await page.getByText('2 membres').waitFor();
       await page.getByLabel('Identifiant du compte').fill('mira');
       await page.getByRole('combobox', { name: 'Rôle', exact: true }).selectOption({ label: 'MJ' });
-      await page.getByRole('button', { name: 'Ajouter' }).click();
+      await page.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: 'Ajouter' }).click();
       await page.getByText('3 membres').waitFor();
       assert.equal(await page.getByRole('combobox', { name: 'Rôle de mira' }).inputValue(), 'mj');
       await page.getByRole('button', { name: 'Retirer antor' }).click();
@@ -161,7 +161,7 @@ describe('E-5 Administration : recours, états et exclusions complémentaires (B
       await mira.page.waitForLoadState('networkidle');
       await mira.page.getByRole('heading', { name: "Lame d'Ébène" }).waitFor();
       await capture(mira.page, 'recours-nouvelle-mj');
-      await mira.page.getByRole('link', { name: 'Membres' }).waitFor();
+      await (await ouvrirMenuUnivers(mira.page)).getByRole('link', { name: /^Membres/ }).waitFor();
       await w.antor.page.goto(`/univers/${w.lame}`);
       await w.antor.page.getByText('Page introuvable.').waitFor();
     } finally {
@@ -178,7 +178,7 @@ describe('E-5 Administration : recours, états et exclusions complémentaires (B
       await page.goto(`/administration/univers/${w.lame}`);
       await page.getByText('2 membres').waitFor();
       await page.getByLabel('Identifiant du compte').fill('mira');
-      await page.getByRole('button', { name: 'Ajouter' }).click();
+      await page.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: 'Ajouter' }).click();
       await page.getByText('3 membres').waitFor();
       assert.equal(await page.getByRole('combobox', { name: 'Rôle de mira' }).inputValue(), 'joueur');
     } finally {
@@ -284,7 +284,7 @@ describe('E-5 Administration : recours, états et exclusions complémentaires (B
       await page.getByText('2 membres').waitFor();
       await page.getByRole('combobox', { name: 'Identifiant du compte' }).waitFor();
       assert.equal(await page.getByText(SECRET).count(), 0);
-      assert.equal(await page.getByRole('textbox').count(), 0, 'no name nor description field');
+      assert.equal(await page.locator('section.panneau', { has: page.getByRole('heading', { name: /^Membres/ }) }).getByRole('textbox').count(), 0, 'no name nor description field');
       assert.equal(await page.getByRole('combobox', { name: 'Identifiant du compte' }).count(), 1, 'only the member identifier field');
       await page.getByText('Pour lire le contenu, l’admin s’ajoute lui-même', { exact: false }).or(
         page.getByText("Pour lire le contenu, l'admin s'ajoute lui-même", { exact: false }),

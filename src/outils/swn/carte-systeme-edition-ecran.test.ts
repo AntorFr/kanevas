@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from '../../e2e/harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from '../../e2e/harnais.test.ts';
 
 const SHOTS = '/tmp/cap-carte-edition';
 const O = { q: 70, r: 71 };
@@ -23,7 +23,7 @@ describe('E-23 édition : menu « Système », bouton « Ajouter », pastille de
   const adr = () => `/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${O.q}/${O.r}`;
   const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
   const ouvrir = async (largeur: number, hauteur: number) => {
-    const c = await connecte(browser, srv.base, 'Antor');
+    const c = await connecteEdition(browser, srv.base, 'Antor');
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     await c.page.goto(adr());
     await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
@@ -37,7 +37,7 @@ describe('E-23 édition : menu « Système », bouton « Ajouter », pastille de
     dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-edition-')), 'k.db');
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: dbPath });
     browser = await launch();
-    const a = await connecte(browser, srv.base, 'Antor');
+    const a = await connecteEdition(browser, srv.base, 'Antor');
     const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
     univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
     const cartes = (await (await a.page.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;
@@ -45,7 +45,7 @@ describe('E-23 édition : menu « Système », bouton « Ajouter », pastille de
     await a.ctx.close();
     const db = new Database(dbPath);
     try {
-      const sys = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,3,'accent','',0,0)")
+      const sys = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',0,0)")
         .run(gid, univers, 'ed-centre', 'Centre-édition', O.q, O.r).lastInsertRowid as number;
       const ast = db.prepare('INSERT INTO swn_astres (systeme_id, cle, genre, parent_id, etoile_rang, type, nom, orbite, heure, taille) VALUES (?,?,?,?,?,?,?,?,?,?)');
       ast.run(sys, 'soleil', 'etoile', null, 0, 'jaune', 'Soleil-ed', 0, 0, 0.3);

@@ -17,9 +17,12 @@ import { ecrireContenu, lireSection } from '../sections.js';
 import { TYPES_FICHE } from '../types-fiche.js';
 import type { Acteur } from '../types.js';
 import { outilsEcritureMcp } from './outils-ecriture-mcp.js';
+import { outilsSonsAdmin } from './outils-sons-admin.js';
+import { outilsSons, outilsSonsSysteme } from './outils-sons.js';
 import { outilsEcritureSysteme, outilsLectureSysteme, outilsPersonnalisation } from './outils-systeme.js';
 import { lectureSysteme } from '../droits.js';
 import { systemeRattache } from '../systemes.js';
+import { agentsActifs, skillsActives } from './elements.js';
 import type { Catalogue, ContexteDemande, Evenement, Outil, Porte, Resultat } from './types.js';
 
 /** Most sheets a search returns (AD-74). */
@@ -49,13 +52,18 @@ const ASSISTANT: readonly Porte[] = ['assistant'];
 /** What the caller of `catalogueDe` may say beyond account and universe (AD-mcp-2). */
 export interface OptionsCatalogue {
   porte?: Porte;
-  niveau?: 'lecture' | 'ecriture';
+  niveau?: 'lecture' | 'ecriture' | 'administrateur';
   images?: AdaptateurChoisi;
   /**
    * The token's level on the universe's attached system (AD-mcp-sj-1): `null` or absent = no row, so no `systeme_*` tool
    * on the MCP door. The assistant door passes nothing: the account's right alone decides.
    */
   systeme?: { niveau: 'lecture' | 'ecriture' } | null;
+  /**
+   * The nested-turn runner `repondre` builds (AD-agents-2): without it, or on the MCP door, no `demander_a_agent`.
+   * `signal` is the outer request's.
+   */
+  agent?: (nom: string, demande: string, signal?: AbortSignal) => Promise<Resultat>;
 }
 
 /** The words of a service refusal, as the interface says them (docs/ecrans.md). */
@@ -111,7 +119,9 @@ export function catalogueDe(
   // An image engine alone as 4th argument is the assistant's former form.
   const opts: OptionsCatalogue = 'generateur' in options ? { images: options } : options;
   const porte: Porte = opts.porte ?? 'assistant';
-  const niveau = opts.niveau ?? (porte === 'mcp' ? 'lecture' : 'ecriture');
+  const niveauDemande = opts.niveau ?? (porte === 'mcp' ? 'lecture' : 'ecriture');
+  // `administrateur` keeps every tool of `ecriture` and adds the three of the instance's sounds (AD-sons-mcp-1).
+  const niveau: 'lecture' | 'ecriture' = niveauDemande === 'lecture' ? 'lecture' : 'ecriture';
   const role = exigerRole(db, universId, compteId);
   const acteur: Acteur = { compteId };
   const resoudre = (ref: string | number): number => {
@@ -355,6 +365,10 @@ export function catalogueDe(
   // The write tools of the MCP door, only where the token writes (AD-mcp-2, AD-mcp-5): a `lecture` token lists none.
   if (porte === 'mcp' && niveau === 'ecriture') outils.push(...outilsEcritureMcp(db, compteId, universId));
 
+  // The sounds (AD-sons-mcp-1): reads for every role, writes for a GM at the `ecriture` level, on both doors.
+  outils.push(...outilsSons(db, compteId, universId, { porte, niveau, role }));
+  if (porte === 'mcp' && niveauDemande === 'administrateur') outils.push(...outilsSonsAdmin(db, compteId));
+
   // The system's elements (AD-159): the system attached to the universe, the account's right on it and, for the MCP door,
   // the token's level on it — three facts read at each request. Closed over; never a parameter of a tool.
   const rattache = systemeRattache(db, universId);
@@ -367,6 +381,7 @@ export function catalogueDe(
       outils.push(...outilsLectureSysteme(db, compteId, universId, rattache.id, rattache.nom));
       if (droit.role === 'mj' && (porte === 'assistant' || opts.systeme?.niveau === 'ecriture')) {
         outils.push(...outilsEcritureSysteme(db, compteId, universId, rattache.id, rattache.nom, porte));
+        outils.push(...outilsSonsSysteme(db, compteId, universId, rattache.id, rattache.nom));
       }
     }
     // Customising needs the GM of the universe and the door's ordinary level — no right, no row on the system (AD-mcp-sj-1).
@@ -389,6 +404,40 @@ export function catalogueDe(
     }
   }
 
+  // `lire_skill` (AD-agentique-4): the assistant's door only, and only where the audience sees a skill.
+  if (porte === 'assistant') {
+    const audience = { mj: role === 'mj' };
+    if (skillsActives(db, universId, audience).length > 0) {
+      outils.push(outil(
+        'lire_skill',
+        "Lit le corps d'une skill listée dans « Skills disponibles », par son nom exact.",
+        z.strictObject({ nom: z.string().min(1) }),
+        ({ nom }) => {
+          const s = skillsActives(db, universId, audience).find((e) => e.nom === nom);
+          if (!s) throw new ErreurService('introuvable', INTROUVABLE);
+          return { donnees: { nom: s.nom, contenu: s.contenu } };
+        },
+      ));
+    }
+  }
+
+  // `demander_a_agent` (AD-agents-2): the assistant's door, with a runner, where the audience sees an agent.
+  const lanceur = opts.agent;
+  if (porte === 'assistant' && lanceur && agentsActifs(db, universId, { mj: role === 'mj' }).length > 0) {
+    const schema = z.strictObject({ nom: z.string().min(1), demande: z.string().min(1).max(2000) }); // 2 000 = MAX_MESSAGE
+    outils.push({
+      nom: 'demander_a_agent',
+      description: "Confie une demande à un agent listé dans « Agents disponibles », par son nom exact ; il répond avec les seuls outils qu'il a et que vous avez.",
+      schema,
+      horsDelai: true,
+      executer(args, contexte) {
+        const p = schema.safeParse(args ?? {});
+        if (!p.success) return { ok: false, erreur: 'Paramètres invalides.' };
+        return lanceur(p.data.nom, p.data.demande, contexte?.signal);
+      },
+    });
+  }
+
   // Each tool says the doors that offer it; the catalogue keeps those of its door (AD-mcp-2).
   const offerts = outils
     .map((o) => ({ ...o, portes: o.portes ?? (PARTAGES.has(o.nom) ? LES_DEUX : ASSISTANT) }))
@@ -399,7 +448,7 @@ export function catalogueDe(
   return {
     role,
     porte,
-    niveau,
+    niveau: niveauDemande,
     outils: porte === 'mcp'
       ? offerts
       : offerts.map((o) => ({

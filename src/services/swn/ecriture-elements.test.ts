@@ -10,6 +10,7 @@ process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 const { migrate, openDb } = await import('../../db/db.js');
 const { semerBouchon } = await import('../../bouchon/depart.js');
+const { ancienSchema, ligneApres0066 } = await import('../../db/semis-ancien.js');
 const { viderCacheBlocs } = await import('./cache-blocs.js');
 const { lireInterieur } = await import('./interieur.js');
 const { lireSorties } = await import('./sorties.js');
@@ -201,7 +202,7 @@ test("un élément sur un élément, sur une zone ou sur un corps absent est ref
   assert.deepEqual(lignes(w), avant);
 });
 
-test('bords de la place : orbite 0 et heure 11.99 passent, orbite -1, heure 12 et le double lieu sont refusés', () => {
+test('bords de la place : orbite 0 et heure 11.99 passent, orbite -1, heure 12, un rang nul ou sans heure sur un corps sont refusés', () => {
   const w = monde();
   const { p } = avecPlanete(w);
   const ok = L.ajouterElement(...w.AS, { genre: 'vaisseau', nom: 'Bord', orbite: 0, heure: 11.99 });
@@ -218,9 +219,25 @@ test('bords de la place : orbite 0 et heure 11.99 passent, orbite -1, heure 12 e
     const d = erreur(() => L.deplacerElement(...w.AS, ok.cle!, { version: 1, ...entree }));
     assert.deepEqual([d.code, d.detail], ['invalide', detail], JSON.stringify(entree));
   }
-  const double = erreur(() => L.ajouterElement(...w.AS, { genre: 'vaisseau', nom: 'Deux', sur: p, orbite: 2, heure: 1 }));
-  assert.equal(double.code, 'invalide');
+  for (const entree of [{ sur: p, orbite: 0, heure: 1 }, { sur: p, orbite: 2 }, { sur: p, heure: 1 }, { sur: p, plan: 'galactique' }]) {
+    const e = erreur(() => L.ajouterElement(...w.AS, { genre: 'vaisseau', nom: 'Deux', ...entree }));
+    assert.equal(e.code, 'invalide', JSON.stringify(entree));
+  }
   assert.deepEqual(lignes(w), avant);
+});
+
+test('rang et heure autour d’un corps (carte-allure) : gardés à l’ajout, changés en déplaçant, effacés en reposant sur le corps', () => {
+  const w = monde();
+  const { p } = avecPlanete(w);
+  const c = L.ajouterElement(...w.AS, { genre: 'amas', nom: 'Champ', sur: p, orbite: 2, heure: 4.5, aspect: { materiaux: [['glace', 2]] } }).cle!;
+  assert.deepEqual([lignes(w)[0].astre_id !== null, lignes(w)[0].orbite, lignes(w)[0].heure], [true, 2, 4.5]);
+  assert.deepEqual(JSON.parse(lignes(w)[0].aspect).materiaux, [['glace', 2]]);
+  L.deplacerElement(...w.AS, c, { version: 1, sur: p, orbite: 3, heure: 0 });
+  assert.deepEqual([lignes(w)[0].orbite, lignes(w)[0].heure], [3, 0]);
+  L.deplacerElement(...w.AS, c, { version: 2, sur: p });
+  assert.deepEqual([lignes(w)[0].astre_id !== null, lignes(w)[0].orbite, lignes(w)[0].heure], [true, null, null]);
+  const m = erreur(() => L.ajouterElement(...w.AS, { genre: 'station', nom: 'Pas un champ', sur: p, aspect: { materiaux: [['roche', 1]] } }));
+  assert.equal(m.code, 'invalide', 'des matériaux sur un autre genre qu’un champ');
 });
 
 test('déplacer : sur un astre efface la place propre, vers une orbite efface le corps ; une version périmée est a_change', () => {
@@ -314,7 +331,7 @@ test("AD-144 : pour une joueuse, un élément dont la fiche liée lui est illisi
   L.lierElement(...w.AS, ouvert, { ficheId: lisible, version: 1 });
   L.lierElement(...w.AS, ferme, { ficheId: cachee, version: 1 });
   const vue = (a: any, c: string) => w.lire(a).elements.find((x: any) => x.cle === c);
-  assert.deepEqual(vue(w.lea, ouvert).fiche, { id: lisible, titre: 'Fiche ouverte' });
+  assert.deepEqual(vue(w.lea, ouvert).fiche, { id: lisible, titre: 'Fiche ouverte', resume: 'x' });
   assert.equal(vue(w.mj, ferme).fiche.id, cachee);
   assert.ok(vue(w.lea, ferme), "l'élément reste sur la carte");
   assert.equal(vue(w.lea, ferme).fiche, null, 'ni lien');
@@ -369,27 +386,30 @@ test('0044 : montée depuis 0043 avec le semis, tout reste, swn_elements neuve e
   const source = new URL('../../db/migrations/', import.meta.url);
   for (const f of readdirSync(source).filter((x) => /^\d{4}-.+\.sql$/.test(x))) if (Number(f.slice(0, 4)) <= 43 || Number(f.slice(0, 4)) === 52) copyFileSync(new URL(f, source), join(dir, f));
   migrate(db, dir + '/');
-  assert.equal(semerBouchon(db), true);
+  assert.equal(semerBouchon(ancienSchema(db)), true);
   const tables = () => (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as any[]).map((x) => x.name);
   assert.ok(!tables().includes('swn_elements'));
   // 0058 adds fiches.surcharge_de (NULL after the climb): not a datum to find again
-  const tout = (t: string) => (db.prepare(`SELECT * FROM ${t} ORDER BY 1`).all() as any[]).map(({ surcharge_de, ...r }) => r);
+  const tout = (t: string) => (db.prepare(`SELECT * FROM ${t} ORDER BY 1`).all() as any[]).map(({ surcharge_de, illustration_outil, illustration_ref, ...r }) => r); // 0068 adds the two illustration_* columns (NULL too)
   const avant = { s: tout('swn_systemes'), a: tout('swn_astres'), f: tout('fiches'), g: tout('swn_galaxies') };
-  assert.deepEqual(migrate(db), [44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 59]);
+  assert.deepEqual(migrate(db), [44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68]);
   assert.ok(tables().includes('swn_elements'));
-  assert.deepEqual({ s: tout('swn_systemes'), a: tout('swn_astres'), f: tout('fiches'), g: tout('swn_galaxies') }, avant);
+  assert.deepEqual({ s: tout('swn_systemes'), a: tout('swn_astres'), f: tout('fiches'), g: tout('swn_galaxies') }, { ...avant, s: (avant.s as any[]).map(ligneApres0066) });
   assert.equal((db.prepare('SELECT COUNT(*) n FROM swn_elements').get() as any).n, 0);
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
   assert.deepEqual(migrate(db), []);
   // the constraints of docs/donnees.md
-  const sid = (db.prepare('INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) SELECT id, univers_id, ?, ?, 1, 1, 3, ?, ?, 0, 1 FROM swn_galaxies LIMIT 1')
-    .run('s', 'S', 'accent', '').lastInsertRowid) as number;
+  const sid = (db.prepare('INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) SELECT id, univers_id, ?, ?, 1, 1, 0.75, ?, ?, 0, 1 FROM swn_galaxies LIMIT 1')
+    .run('s', 'S', '#8b9bf0', '').lastInsertRowid) as number;
   const ast = db.prepare("INSERT INTO swn_astres (systeme_id, cle, genre, type, orbite, heure, taille) VALUES (?, 'p', 'planete', 'rocheux', 1, 1, 1)").run(sid).lastInsertRowid as number;
   const ins = (genre: string, astre: number | null, orbite: number | null, heure: number | null, secret = 0, cle = 'e') => () =>
     db.prepare('INSERT INTO swn_elements (systeme_id, cle, genre, nom, astre_id, orbite, heure, secret) VALUES (?,?,?,?,?,?,?,?)').run(sid, cle, genre, 'N', astre, orbite, heure, secret);
   assert.doesNotThrow(ins('vaisseau', ast, null, null, 0, 'e1'));
   assert.doesNotThrow(ins('ville', null, 0, 11.5, 1, 'e2'));
-  assert.throws(ins('vaisseau', ast, 1, 1, 0, 'e3'), 'astre ET orbite');
+  // since 0067 (carte-allure), a body and a rank above 0 with a bearing are a satellite's place round the body
+  assert.doesNotThrow(ins('amas', ast, 1, 1, 0, 'e3'));
+  assert.throws(ins('vaisseau', ast, 0, 1, 0, 'e3b'), 'rang 0 autour d’un astre');
+  assert.throws(ins('vaisseau', ast, 1, null, 0, 'e3c'), 'rang sans heure autour d’un astre');
   assert.throws(ins('vaisseau', null, null, null, 0, 'e4'), 'ni astre ni orbite');
   assert.throws(ins('vaisseau', null, 1, null, 0, 'e5'), 'orbite sans heure');
   assert.throws(ins('vaisseau', null, 1, 12, 0, 'e6'), 'heure 12');

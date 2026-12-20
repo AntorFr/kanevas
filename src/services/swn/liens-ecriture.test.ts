@@ -54,7 +54,7 @@ test('lier une planète d\'un système tiré l\'ancre dans la même transaction 
   const r = E.lierAstre(...w.AS, p.cle, { ficheId: w.lisible, version: 1, versionSysteme: w.ver() });
   assert.equal(nbSystemes(w), 1);
   assert.equal(r.interieur.etat, 'defini');
-  assert.deepEqual(planete(r.interieur).fiche, { id: w.lisible, titre: 'Étoile du soir' });
+  assert.deepEqual(planete(r.interieur).fiche, { id: w.lisible, titre: 'Étoile du soir', resume: 'Éclaireur — classe 1 Mesure Valeur Prix 50 000 cr PV 8 CA 14 Chantier 2 jours Entretien 2 500 cr / an Portée de saut 10 cases Puissance libre 6 Masse libre 6 Emports 1 / 1 Choix 1 × Moteur 1 1 × Laser' });
   assert.equal(planete(r.interieur).version, 2);
   assert.deepEqual(Object.keys(planete(r.interieur)).filter((k) => /fiche/.test(k)), ['fiche']);
 });
@@ -130,7 +130,7 @@ test('remplacer, délier, plusieurs corps sur une fiche, zone liée', () => {
   assert.equal(w.q('SELECT fiche_id FROM swn_astres WHERE cle = ?', p.cle)[0].fiche_id, null);
   const z = E.ajouterZone(...w.AS, { forme: 'anneau' });
   E.lierZone(...w.AS, z.cle!, { ficheId: w.lisible, version: 1 });
-  assert.deepEqual(w.lire(w.mj).formations.find((f: any) => f.cle === z.cle).fiche, { id: w.lisible, titre: 'Étoile du soir' });
+  assert.deepEqual(w.lire(w.mj).formations.find((f: any) => f.cle === z.cle).fiche, { id: w.lisible, titre: 'Étoile du soir', resume: 'Éclaireur — classe 1 Mesure Valeur Prix 50 000 cr PV 8 CA 14 Chantier 2 jours Entretien 2 500 cr / an Portée de saut 10 cases Puissance libre 6 Masse libre 6 Emports 1 / 1 Choix 1 × Moteur 1 1 × Laser' });
   E.delierZone(...w.AS, z.cle!, { version: 2 });
   assert.equal(w.lire(w.mj).formations.find((f: any) => f.cle === z.cle).fiche, null);
   // delier on an unlinked body is not an error
@@ -146,15 +146,17 @@ test('Léa : fiche non lisible = JSON d\'un corps non lié ; lisible = {id, titr
   const znu = JSON.stringify(w.lire(w.lea).formations.find((f: any) => f.cle === z.cle));
   E.lierZone(...w.AS, z.cle!, { ficheId: w.cachee, version: 1 });
   const cache = w.lire(w.lea);
-  assert.equal(JSON.stringify(planete(cache)), nu);
+  // (the seed of a body of a defined system is filled in at the read, AD-aspects-socle-2: the drawn one `nu` has none)
+  const sansGraine = (c: any) => JSON.stringify({ ...c, aspect: Object.fromEntries(Object.entries(c.aspect).filter(([k]) => k !== 'graine')) });
+  assert.equal(sansGraine(planete(cache)), nu);
   assert.equal(planete(cache).fiche, null);
   assert.equal(JSON.stringify(cache.formations.find((f: any) => f.cle === z.cle)), znu);
   assert.ok(!JSON.stringify(cache).includes('Aube'));
   assert.ok(!JSON.stringify(w.lire(w.mjJoueur)).includes('Aube'));
   E.lierAstre(...w.AS, p.cle, { ficheId: w.lisible, version: 2 });
-  assert.deepEqual(planete(w.lire(w.lea)).fiche, { id: w.lisible, titre: 'Étoile du soir' });
-  assert.deepEqual(planete(w.lire(w.mjJoueur)).fiche, { id: w.lisible, titre: 'Étoile du soir' });
-  assert.equal(Object.keys(planete(w.lire(w.lea)).fiche).sort().join(), 'id,titre');
+  assert.deepEqual(planete(w.lire(w.lea)).fiche, { id: w.lisible, titre: 'Étoile du soir', resume: 'Éclaireur — classe 1 Mesure Valeur Prix 50 000 cr PV 8 CA 14 Chantier 2 jours Entretien 2 500 cr / an Portée de saut 10 cases Puissance libre 6 Masse libre 6 Emports 1 / 1 Choix 1 × Moteur 1 1 × Laser' });
+  assert.deepEqual(planete(w.lire(w.mjJoueur)).fiche, { id: w.lisible, titre: 'Étoile du soir', resume: 'Éclaireur — classe 1 Mesure Valeur Prix 50 000 cr PV 8 CA 14 Chantier 2 jours Entretien 2 500 cr / an Portée de saut 10 cases Puissance libre 6 Masse libre 6 Emports 1 / 1 Choix 1 × Moteur 1 1 × Laser' });
+  assert.equal(Object.keys(planete(w.lire(w.lea)).fiche).sort().join(), 'id,resume,titre');
   renommerFiche(w.db, w.mj, w.univers, w.lisible, 'Étoile renommée');
   assert.equal(planete(w.lire(w.lea)).fiche.titre, 'Étoile renommée');
   assert.ok(!/fiche_id/.test(JSON.stringify(w.lire(w.mj))));

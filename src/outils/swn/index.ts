@@ -6,7 +6,9 @@ import { produireDocument, versionSourceDocument } from '../../services/swn/docu
 import { importerGalaxie, NATURES_GALAXIE } from '../../services/swn/import-galaxie.js';
 import { donneesGalaxie, donneesVaisseaux } from '../../services/swn/donnees-outils.js';
 import { presenceDeFiche } from '../../services/swn/presence.js';
+import { illustrationsVivantes } from '../../services/swn/illustration-vivante.js';
 import { outilsAssistant } from './assistant.js';
+import { elementsGalaxie } from './elements-agentiques.js';
 import { outilVaisseau } from './assistant-vaisseaux.js';
 import type { DeclarationCarte, DeclarationGenerateur, DeclarationModule, SectionGeree } from '../declaration.js';
 
@@ -14,10 +16,11 @@ export const swnGalaxie: DeclarationCarte = {
   cle: 'swn/galaxie', libelle: 'Galaxie', description: 'La carte hexagonale de la galaxie, systèmes, routes et territoires.',
   type: 'carte', portee: 'tous', dependances: [],
   visibiliteParDefaut: { mj: true, joueur: true }, usages: [{ nom: 'maintenir', mjSeul: true }], reglages: {},
-  ecran: { libelle: 'Galaxie', icone: 'Map' },
+  ecran: { libelle: 'Galaxie', icone: 'Map', phrase: 'La carte de la galaxie et de ses systèmes', groupe: 'univers' },
   cartes: (db, acteur, universId) => cartesGalaxies(db, acteur, universId),
   outilsAssistant,
   blocsFiche: (db, acteur, universId, ficheId) => presenceDeFiche(db, acteur, universId, ficheId),
+  illustrationsFiches: (db, acteur, universId, demandes) => illustrationsVivantes(db, acteur, universId, demandes),
   donnees: donneesGalaxie,
   importation: { natures: NATURES_GALAXIE, appliquer: importerGalaxie },
   sections: [{
@@ -67,7 +70,7 @@ export const swnVaisseaux: DeclarationGenerateur = {
     appliquer: async (db, acteur, universId, _cible, corps) =>
       (await import('../../services/swn/import-conceptions.js')).importerConceptions(db, acteur, universId, corps),
   },
-  ecran: { libelle: 'Concepteur de vaisseaux', icone: 'Rocket' },
+  ecran: { libelle: 'Concepteur de vaisseaux', icone: 'Rocket', phrase: 'Dessiner un vaisseau et chiffrer son coût', groupe: 'univers' },
   outilsAssistant: outilVaisseau,
   sections: [{
     type: 'caracteristiques', libelle: 'Caractéristiques', usage: 'concevoir', recalcul: 'geste', composant: true,
@@ -86,6 +89,7 @@ export const swn: DeclarationModule = {
       niveau: 'systeme+univers', forme: { type: 'nombre', min: 1, max: 20, entier: true }, defaut: 5 },
   },
   outils: [swnGalaxie, swnVaisseaux],
+  elementsAgentiques: elementsGalaxie,
   // Loaded at registration of the routes: a static import closes a cycle
   // (registre → swn → routes → routes/fiches → fiches → types-fiche → droits → outils → registre).
   routes: async (app, garde) => {

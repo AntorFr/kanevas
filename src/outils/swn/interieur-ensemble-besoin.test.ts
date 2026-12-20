@@ -49,7 +49,7 @@ async function monde() {
   const get = (who: string, q: number | string, r: number | string, suite = '') =>
     app.inject({ method: 'GET', url: `/api/univers/${E}/outils/swn/galaxie/galaxies/${g}/interieur/${q}/${r}${suite}`, headers: h[who] });
   const systeme = (q: number, r: number, nom: string | null, secret: boolean) =>
-    app.db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,3,'accent','',?,0)")
+    app.db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',?,0)")
       .run(g, E, `ens-${q}-${r}`, nom, q, r, secret ? 1 : 0).lastInsertRowid as number;
   return { app, E, g, get, systeme };
 }
@@ -153,7 +153,7 @@ test('exclusion : la lecture d\'un système ne porte ni identifiant de fiche, ni
   w.app.db.prepare("INSERT INTO swn_astres (systeme_id, cle, genre, type, orbite, heure, taille) VALUES (?,?,?,?,?,?,?)").run(sid, 'e', 'etoile', 'jaune', 0, 0, 0.2);
   for (const [q, r] of [[5, 5], [-49, -48]]) {
     const v = (await w.get('lea', q, r)).json();
-    assert.deepEqual(Object.keys(v).sort(), ['astres', 'elements', 'etat', 'formations', 'nom', 'q', 'r', 'transition', 'version_generateur']);
+    assert.deepEqual(Object.keys(v).sort(), ['astres', 'elements', 'etat', 'formations', 'nom', 'q', 'r', 'transition', 'version_generateur', 'voile']);
     for (const a of v.astres) assert.ok(!('fiche_id' in a) && !('secret' in a) && !('id' in a));
   }
 });

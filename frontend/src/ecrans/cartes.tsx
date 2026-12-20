@@ -349,4 +349,4 @@ function Cartes() {
   );
 }
 
-export default { chemin: '/univers/:id/cartes', composant: Cartes } satisfies Ecran;
+export default { chemin: '/univers/:id/cartes', composant: Cartes, outil: 'cartes' } satisfies Ecran;

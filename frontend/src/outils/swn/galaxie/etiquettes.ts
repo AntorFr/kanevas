@@ -6,7 +6,13 @@ export type GenreCorps = 'etoile' | 'planete' | 'comete' | 'anomalie' | 'compagn
 /** A body of the map in screen pixels: `x`, `y` its centre, `rayon` its disc (0 for a zone, which only anchors its label). */
 export interface CorpsEtiquette { cle: string; genre: GenreCorps; nom: string; x: number; y: number; rayon: number;
   /** Disc a label must also clear (a star's corona, wider than its body); the label sits beside it. Defaults to `rayon`. */
-  halo?: number }
+  halo?: number;
+  /** The label is shown whole or not at all (a jump point's « name · n cases »): never shortened. */
+  entier?: boolean;
+  /** The label is always shown (the reference names every star and planet): with no free place, below the body all the same. */
+  toujours?: boolean;
+  /** The label is drawn centred on (`x`, `y`), always, and other labels do not keep clear of it (the reference's cloud name). */
+  centre?: boolean }
 
 /** What is drawn on the map and a label must not touch either: an hour mark (rect), a corona (disc), the transition circle (ring: crossing it is meeting it). */
 export type Obstacle =
@@ -16,8 +22,9 @@ export type Obstacle =
   /** A comet's tail: from (x, y) along the unit vector (dx, dy) over `longueur`, its half-width going from `r0` to `r1`. */
   | { type: 'queue'; x: number; y: number; dx: number; dy: number; longueur: number; r0: number; r1: number };
 
-/** The view: its size in px and its zoom (1 = the fitted view); moons and zones collapse first when zooming out. */
-export interface VueEtiquettes { largeur: number; hauteur: number; zoom?: number }
+/** The view: its size in px and its zoom (1 = the fitted view); moons and zones collapse first when zooming out. `lunes`, when
+ *  given, decides the moons' names instead of the zoom (the system map: the reference's threshold, amended by carte-allure). */
+export interface VueEtiquettes { largeur: number; hauteur: number; zoom?: number; lunes?: boolean }
 
 export interface Mesure { largeur: number; hauteur: number }
 export type Mesureur = (texte: string) => Mesure;
@@ -74,9 +81,11 @@ const sechevauchent = (a: Rect, b: Rect) =>
   a.x < b.x + b.largeur + MARGE && b.x < a.x + a.largeur + MARGE && a.y < b.y + b.hauteur + MARGE && b.y < a.y + a.hauteur + MARGE;
 
 /** Rectangles of the four sides of a body, at one distance: below, above, right, left. */
-const candidats = (corps: CorpsEtiquette, m: Mesure, d: number): Rect[] => {
+const candidats = (corps: CorpsEtiquette, m: Mesure, d: number, obstacles: Obstacle[] = []): Rect[] => {
   const { largeur: l, hauteur: h } = m;
-  const c = { ...corps, rayon: Math.max(corps.rayon, corps.halo ?? 0) };
+  // A disc obstacle centred on the body (a star's corona) is part of what the label sits beside.
+  const couronne = Math.max(0, ...obstacles.map((o) => (o.type === 'disque' && Math.abs(o.x - corps.x) < 0.5 && Math.abs(o.y - corps.y) < 0.5 ? o.rayon : 0)));
+  const c = { ...corps, rayon: Math.max(corps.rayon, corps.halo ?? 0, couronne) };
   return [
     { x: c.x - l / 2, y: c.y + c.rayon + d, largeur: l, hauteur: h },
     { x: c.x - l / 2, y: c.y - c.rayon - d - h, largeur: l, hauteur: h },
@@ -94,29 +103,41 @@ export function placerEtiquettes(corps: CorpsEtiquette[], vue: VueEtiquettes, me
 
   const libre = (r: Rect) =>
     r.x >= 0 && r.y >= 0 && r.x + r.largeur <= vue.largeur && r.y + r.hauteur <= vue.hauteur &&
-    !corps.some((c) => coupeLeDisque(r, c)) && !obstacles.some((o) => toucheObstacle(r, o)) && !placees.some((p) => sechevauchent(r, p));
+    !corps.some((c) => !c.centre && coupeLeDisque(r, c)) && !obstacles.some((o) => toucheObstacle(r, o)) && !placees.some((p) => sechevauchent(r, p));
 
   for (const { c } of ordre) {
-    const replie = (c.genre === 'lune' && zoom < ZOOM_LUNES) || ((c.genre === 'zone' || c.genre === 'element') && zoom < ZOOM_ZONES);
+    if (c.centre) {
+      const texte = coupe(c.nom), m = mesurer(texte);
+      resultat.set(c.cle, texte ? { cle: c.cle, x: c.x - m.largeur / 2, y: c.y - m.hauteur / 2, largeur: m.largeur, hauteur: m.hauteur, texte, visible: true }
+        : { cle: c.cle, x: c.x, y: c.y, largeur: 0, hauteur: 0, texte: '', visible: false });
+      continue;
+    }
+    const replie = (c.genre === 'lune' && (vue.lunes !== undefined ? !vue.lunes : zoom < ZOOM_LUNES)) || ((c.genre === 'zone' || c.genre === 'element') && zoom < ZOOM_ZONES);
     const plein = coupe(c.nom);
     let trouve: EtiquettePlacee | null = null;
     if (!replie && plein) {
-      const longueurs = [...Array(Math.max(0, [...plein].length - 2)).keys()].map((k) => [...plein].length - k);
+      // A name that must stay whole (a jump point's, a star's, a planet's, as on the reference) is never shortened; the others
+      // shorten before they collapse.
+      const longueurs = c.entier || c.toujours ? [[...plein].length] : [...Array(Math.max(0, [...plein].length - 2)).keys()].map((k) => [...plein].length - k);
       for (let k = 0; k < longueurs.length && !trouve; k++) {
         const texte = k === 0 ? plein : raccourci(plein, longueurs[k] ?? 2);
         const m = mesurer(texte);
         for (const d of DISTANCES) {
-          const r = candidats(c, m, d).find(libre);
+          const r = candidats(c, m, d, obstacles).find(libre);
           if (r) { trouve = { cle: c.cle, ...r, texte, visible: true }; placees.push(r); break; }
         }
       }
-      if (!trouve && [...plein].length <= 2) {
+      if (!trouve && !c.entier && [...plein].length <= 2) {
         const m = mesurer(plein);
         for (const d of DISTANCES) {
-          const r = candidats(c, m, d).find(libre);
+          const r = candidats(c, m, d, obstacles).find(libre);
           if (r) { trouve = { cle: c.cle, ...r, texte: plein, visible: true }; placees.push(r); break; }
         }
       }
+    }
+    if (!trouve && !replie && plein && c.toujours) {
+      const r = candidats(c, mesurer(plein), DISTANCES[0]!, obstacles)[0]!;
+      trouve = { cle: c.cle, ...r, texte: plein, visible: true }; placees.push(r);
     }
     resultat.set(c.cle, trouve ?? { cle: c.cle, x: c.x, y: c.y, largeur: 0, hauteur: 0, texte: '', visible: false });
   }
