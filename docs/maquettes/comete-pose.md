@@ -2,7 +2,7 @@
 
 Reference mockup of `kanevas-comete-pose` (AD-comete-pose-3). Twelve fixed comets: the first ten that `tirer_systeme(q, 0, 0.8, "K", version_generateur_courante(), "{}")` draws for q = 0, 1, 2, …, then the first once more with `vue: "face"` and with `vue: "profil"`. Each is an illustration (512 px) and a photograph (1024 × 768, the photographs' light). *Before* is the engine of `main` at the base of the slice (the comet follows its `sens`, no pose: « — »), *after* the engine of the slice (side, angle and view drawn from the seed). The judgement of the look is the product owner's, on this sheet.
 
-Regenerate: build the core of each tree (`npm run build:wasm`), then `WASM_DIR=<base tree>/rust/pkg node --import tsx scripts/planche-cometes.mjs --sortie avant`, `node --import tsx scripts/planche-cometes.mjs --sortie apres`, and `--sortie page` for this page. The pictures and the poses come out the same at each run; the times do not.
+Regenerate: build the core of each tree (`npm run build:wasm`; the base tree is a separate `git worktree` of the « before » commit below), then run, in this order, `WASM_DIR=<base tree>/rust/pkg node --import tsx scripts/planche-cometes.mjs --sortie avant`, `node --import tsx scripts/planche-cometes.mjs --sortie apres`, and `--sortie page` for this page. The pictures and the poses come out the same at each run; the times do not.
 
 ## Measure
 
@@ -12,9 +12,9 @@ Regenerate: build the core of each tree (`npm run build:wasm`), then `WASM_DIR=<
 | Render version | 5 | 6 |
 | Median of the twelve photographs (ms) | 311.7 | 325.1 |
 
-Ratio after / before: **1.043** (accepted: at most 1.15).
+Ratio after / before: **1.043** (accepted: at most 1.15, the limit set by AD-comete-pose-3's plan for the photograph's time).
 
-Machine (one session, both builds, release Wasm of the repository): 13th Gen Intel(R) Core(TM) i5-13500 × 18, 98 GiB, Node v22.24.0. Each time is the median of five renders of the photograph by `dessiner_scene`. The pose after is the output of `cargo run --release --example poses_cometes` on the entries of the twelve comets (side −1 or +1, angle in degrees, view in [0, 0.9]; `vue: "face"` gives 1, `vue: "profil"` gives 0).
+Machine (one session, both builds, release Wasm of the repository): 13th Gen Intel(R) Core(TM) i5-13500 × 18, 98 GiB, Node v22.24.0. Each time is the median of five renders of the photograph by `dessiner_scene`. The pose after is the output of `cargo run --release --example poses_cometes` (run from `rust/`, with `-p coeur`; it reads one `{"type", "aspect"?}` JSON entry per line on the standard input and prints `side angle view` per line) on the entries of the twelve comets (side −1 or +1, angle in degrees, view in [0, 0.9]; `vue: "face"` gives 1, `vue: "profil"` gives 0).
 
 ## Comets
 
