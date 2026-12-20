@@ -102,11 +102,13 @@ fn meme_aspect_memes_octets_autre_graine_autre_comete() {
 }
 
 #[test]
-fn la_vue_de_profil_reste_celle_d_avant() {
-    // `vue` absent or `profil`: the illustration, unchanged by the top view.
-    let sans = dessiner(&json!({ "type": "comete" }).to_string(), 64, VERSION_RENDU).unwrap();
-    let profil = dessiner(&json!({ "type": "comete", "aspect": { "vue": "profil" } }).to_string(), 64, VERSION_RENDU).unwrap();
-    assert_eq!(sans, profil);
+fn la_vue_de_profil_fixe_seulement_la_vue_et_la_vue_de_dessus_est_un_autre_dessin() {
+    // `vue: "profil"` fixes the view at 0 and moves neither the side nor the angle drawn from the seed; the top view is another drawing
+    let entree = |a: Value| json!({ "type": "comete", "aspect": a }).to_string();
+    let libre = pose_comete(&entree(json!({}))).unwrap();
+    let profil = pose_comete(&entree(json!({ "vue": "profil" }))).unwrap();
+    assert_eq!((profil.cote, profil.angle, profil.vue), (libre.cote, libre.angle, 0.0));
+    let sans = dessiner(&entree(json!({ "vue": "profil" })), 64, VERSION_RENDU).unwrap();
     assert_ne!(sans, dessus(json!({}), 64));
 }
 

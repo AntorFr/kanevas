@@ -34,8 +34,8 @@ fn trie(t: &str, j: &str) -> Value {
 // ---- version, determinism, neutral value --------------------------------------------------------------------------
 
 #[test]
-fn la_version_du_rendu_est_5() {
-    assert_eq!(VERSION_RENDU, 5);
+fn la_version_du_rendu_est_6() {
+    assert_eq!(VERSION_RENDU, 6);
 }
 
 /// (type, key, neutral value)
