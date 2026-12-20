@@ -18,6 +18,7 @@ import { useMode } from './useMode';
 import { Recherche } from './Panneaux';
 import VoyageSysteme from './VoyageSysteme';
 import type { SautOuvert } from './CarteSaut';
+import { detruire as detruireVue3D } from './contexte-3d';
 import PanneauCorps, { usePrechauffage } from './PanneauCorps';
 import { adresseAstre } from './adresse-astre';
 import PanneauFormation from './PanneauFormation';
@@ -48,6 +49,8 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
   const { interieur: s, peutEcrire: peutMJ, place, oublierDeplacement } = useEdition();
   const mj = peutMJ;
   usePrechauffage(s, base, suffixeMode ?? '');
+  // The page's one WebGL context (AD-vue3d-1) goes with the page.
+  useEffect(() => detruireVue3D, []);
   // The flag is the GM's own read (B-97): a player's answer never carries it, and a player never reaches a hidden system.
   const [secret, setSecret] = useState(false);
   useEffect(() => {

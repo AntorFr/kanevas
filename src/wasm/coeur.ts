@@ -36,6 +36,7 @@ interface Coeur {
   graine_de(cleSysteme: string, cleCorps: string): number;
   trier_aspect(type: string, json: string): string;
   version_rendu(): number;
+  rayon_max_crateres(taille?: number): number;
   catalogue_aspects(): string;
   types_astre(genre: string): string;
   galactique_vers_orbite_heure(dq: number, dr: number, rayon: number): Float64Array;
@@ -138,6 +139,11 @@ export async function planVersOrbiteHeure(x: number, y: number): Promise<[number
 /** RGBA bytes (`cote * cote * 4`) of a body drawn from its aspect JSON (AD-carte-1). Throws if the core refuses (unknown type or version, side out of [16, 2048]). */
 export async function dessiner(aspect: string, cote: number, versionRendu: number, angle?: number, lumiere?: string): Promise<Uint8Array> {
   return (await coeur()).dessiner_astre(aspect, cote, versionRendu, angle, lumiere);
+}
+
+/** The largest crater of a body of this `taille` on the map, its share of the diameter (AD-crateres-1; 0.07 when absent or invalid). */
+export async function rayonMaxCrateres(taille?: number): Promise<number> {
+  return (await coeur()).rayon_max_crateres(taille);
 }
 
 /** Version of the renderer, part of the cache hash (AD-142). */

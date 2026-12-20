@@ -247,6 +247,7 @@ test('photo : étoile, comète, planète et lune passent au rendeur avec leur ta
   w.db.prepare("INSERT INTO swn_astres (systeme_id, cle, genre, type, orbite, heure, taille, aspect) VALUES (?,?,'etoile','jaune',0,0,1,'{}')").run(sid, 'e1');
   w.db.prepare("INSERT INTO swn_astres (systeme_id, cle, genre, type, orbite, heure, taille, aspect) VALUES (?,?,'comete','comete',4,2,0.1,'{}')").run(sid, 'c1');
   w.astre(sid, 'a1', 'anomalie', '{}');
+  w.db.prepare("UPDATE swn_astres SET taille = 0.3 WHERE systeme_id = ? AND cle = 'p1'").run(sid);
   const appels: Array<{ aspect: any; cote: number; scene?: { largeur: number; hauteur: number } }> = [];
   const rendre = async (a: string, c: number, _v: number, _e?: unknown, scene?: { largeur: number; hauteur: number }) => {
     appels.push({ aspect: JSON.parse(a), cote: c, scene });
@@ -265,6 +266,9 @@ test('photo : étoile, comète, planète et lune passent au rendeur avec leur ta
   assert.equal(appels[1].aspect.type, 'rocheux');
   assert.equal(appels[1].aspect.mere.type, 'gazeuse');
   assert.equal(appels[1].aspect.mere.aspect.graine, 3);
+  // the mother carries the planet's own size (AD-crateres-1): the one written on the planet, here a literal
+  assert.equal(appels[1].aspect.mere.taille, 0.3);
+  assert.equal(appels[1].aspect.taille, 0.05);
   assert.deepEqual(appels[2].scene, { largeur: 683, hauteur: 512 });
   assert.equal(appels[2].aspect.mere, undefined);
   // the core draws at most 2048 wide: the photograph keeps 4 for 3 under it

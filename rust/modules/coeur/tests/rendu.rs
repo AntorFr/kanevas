@@ -172,25 +172,26 @@ fn noir() -> Vec<&'static str> {
 }
 
 #[test]
-fn version_du_rendu_vaut_4() {
-    assert_eq!(VERSION_RENDU, 4);
-    assert_eq!(catalogue_defaut()["version"], 4);
+fn version_du_rendu_vaut_5() {
+    assert_eq!(VERSION_RENDU, 5);
+    assert_eq!(catalogue_defaut()["version"], 5);
 }
 
 /// Panne : `crateres_nombre` n'est plus lu (400 et 20 donnent la même densité) ou lu à l'envers.
 #[test]
 fn crateres_nombre_plus_de_crateres_comptes_a_400_qu_a_20() {
-    // Version 4 (carte-allure): the rock has the reference's fine grain, and 400 craters overlap into one pitted ground,
-    // so craters are not counted as separate spots any more: what they shade is the ground darker than the same body
-    // without craters (the shadowed side of each bowl).
+    // Version 5 (AD-crateres-3): craters are relief only, so they are not darker ground but ground the light models: what
+    // they shade is the pixels whose luminance moves from the same body without craters by more than 12 (the wall turned
+    // from the light darker, the one facing it lighter). 400 craters overlap into one pitted ground, so the count is not
+    // linear: more craters move more pixels.
     fn ombre(n: u32) -> usize {
         let o = image("rocheux", json!({ "crateres_nombre": n }), 256);
         let nu = image("rocheux", json!({ "crateres_nombre": 0 }), 256);
-        o.chunks(4).zip(nu.chunks(4)).filter(|(p, q)| p[3] == 255 && lum(p) < lum(q) - 12.0).count()
+        o.chunks(4).zip(nu.chunks(4)).filter(|(p, q)| p[3] == 255 && (lum(p) - lum(q)).abs() > 12.0).count()
     }
     let (peu, beaucoup) = (ombre(20), ombre(400));
     assert!(peu > 0, "20 craters shade nothing");
-    assert!(beaucoup > 2 * peu, "shaded ground: 20 -> {peu}, 400 -> {beaucoup}");
+    assert!(beaucoup > peu + peu / 5, "shaded ground: 20 -> {peu}, 400 -> {beaucoup}");
 }
 
 #[test]
