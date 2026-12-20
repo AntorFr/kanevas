@@ -21,6 +21,8 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **Epics en cours sur leur branche, doc encore à l'ancienne** : `kanevas-navigation-univers`, `kanevas-personnages`,
   `kanevas-factions` ; leur rattrapage de `main` range leur texte dans les pages de sous-système, d'après la correspondance
   « ancienne section → nouvelle page » publiée dans la discussion de `kanevas-docs-regime`.
+- **Suite lente** : le jeu du socle entier approche la borne de 120 min du pod (`delai:` de `.sdlc.yaml`) ; un jeu coupé par
+  l'échéance n'est pas un rouge, il se relance.
 
 ## Reste
 
