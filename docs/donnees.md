@@ -1237,3 +1237,26 @@ No foreign key on `illustration_ref` (it names a row of a module's table, which 
 **Rule 6, amended.** *Since `kanevas-fiche-image-astre`: a live illustration (the image of a linked body) is seen if the sheet is readable **and** the body's system is readable by the reader, the tool accessible to her role and the body still linked to the sheet; otherwise the sheet shows no illustration, as if it had none (AD-image-astre-2, 3) — never « Image réservée au MJ. ».*
 
 **Migration test.** On a base at the previous schema with one sheet illustrated by a file and one without: after the migration both new columns are null on every row, `illustration_fichier_id` unchanged; an `UPDATE` setting `illustration_outil` without `illustration_ref`, or both with `illustration_fichier_id`, is refused by the `CHECK`; setting a live illustration writes one `historique` line `entete` / `modifiee`.
+
+## `kanevas-connexion-publique` (2026-12-20): the account's email
+
+**Conceptual.** An account may carry **one email**, the link between the two sign-in providers (AD-connexion-4): the account found by
+that email is the same whichever provider signs it in. An email belongs to one account at most; an account may have none (every account
+created before this feature, until its next sign-in that provides one; a principal sign-in without an email claim).
+
+**Physical.** Migration `0069-comptes-email.sql` (number given at merge, AD-51): `ALTER TABLE comptes ADD COLUMN email TEXT` (nullable,
+no table rebuild, foreign keys untouched), `CHECK` impossible on an `ALTER` in SQLite, so the shape is the service's; then
+`CREATE UNIQUE INDEX comptes_email ON comptes(email) WHERE email IS NOT NULL`.
+
+| Column | Type, nullable | Constraint |
+|---|---|---|
+| `email` | text, nullable: the email of the last sign-in that provided one, trimmed and lower-cased (AD-connexion-3) | unique when not null (partial unique index `comptes_email`); written only by `assurerCompteOidc` (`services/comptes.ts`), inside `ecrire` |
+
+**Rights.** The email is never returned by a route nor a tool (`GET /api/moi` keeps `username`, `groups`; member lists and suggestions read
+`username` only), never written to a log. `comptes` row of the first model, amended: *`username` is the principal's `preferred_username`,
+or the email (a principal sign-in without a name, or any account created by the public provider); `email` links the providers; never a
+role or group.*
+
+**Migration test.** On a base at the previous schema with two accounts (one with an admin stamp): after the migration both have `email`
+null, `username`, `cree_le` and `admin_vu_le` unchanged; setting the same email on both fails on the unique index; two accounts with a null
+email coexist.

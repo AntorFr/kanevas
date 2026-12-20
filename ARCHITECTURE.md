@@ -178,7 +178,8 @@ snake_case (`docs/donnees.md`).
   the identifier and groups, and creates the account; **no universe role comes from Authelia**
   (AD-9), it is read from the members table on every request. Without the four
   `OIDC_*` variables (or with only some of them), login and callback return 404; an empty
-  or invalid value causes startup to fail.
+  or invalid value causes startup to fail. A second provider on a second host (`OIDC_PUBLIC_*`, all or nothing) signs in the requests of
+  that host only, with no group and no admin stamp (AD-connexion-1 to AD-connexion-5).
 - **Twenty-four tables and two search indexes, no ORM**: `comptes`, `univers`, `membres`, `fiches`, `sections` (migration
   0001), `systemes_jeu`, `gabarits` (migration 0002), `taches_preparation` (migration 0003, attached to a sheet by 0017; `campagnes` and `scenarios` are dropped there), `pieces_jointes` (migration 0004, emptied by 0015 and no longer read), `relations`, `recherche_fiches` and `recherche_sections` (FTS5, migration 0005); three illustration columns on `fiches` (migration 0006), `cartes` and `elements_carte` (migration 0007), `propositions` (migration 0008, `kanevas-monde`); `jetons_api` and `lots_import`, plus source keys on `fiches` and `sections` (migration 0010, `kanevas-import-fil`); `sections.contenu_public` and the rebuilt `recherche_sections` index (migration 0011, `kanevas-import-secrets`, AD-114); `liens` (migration 0012, `kanevas-import-liens`, AD-116); `types_systeme` and `types_univers`, and `fiches` rebuilt without a type `CHECK` (migration 0013, `kanevas-import-types`, AD-120); `fiche_alias`, `etiquettes` and `fiche_etiquettes`, and `recherche_fiches` rebuilt as `(titre, alias, sous_type)` (migration 0014, `kanevas-import-recherche`, AD-118); `fichiers`, `fichiers_sections` and `fiches.illustration_fichier_id` (migration 0015, `kanevas-import-mediatheque`, AD-117; `fichiers_attente`, created by the same migration, written by `assurerFichier` and sheet imports, `kanevas-import-fichiers`; the AD-93 illustration columns remain, unused); migration 0009 (`kanevas-import-markdown`) rebuilds `gabarits`, `scenarios` and `propositions` to raise their CHECK to 100,000 characters; numbers 0001 to 0007 are final, 0008 to 0018 are provisional until the epic merges into `main` and subsequent numbers are assigned at merge time (AD-51; `docs/donnees.md`). No SQL queries outside `src/services/` and `src/db/` (the stub seed, `src/bouchon/`, reads through `db.prepare` to find the identifiers it has just created).
 - **Every route except `/healthz`, `/api/auth/*`, `/api/import/v1/*` (guarded by a Bearer token that ignores the cookie, AD-103) and, in stub mode, `/connexion-bouchon` is guarded by the session**; under `/api`, a
@@ -226,7 +227,7 @@ browser (React, one SPA)  ──HTTP──▶  Fastify backend (one application)
                                          ├─ agent tools (GM | Player) ─┤─▶ service functions ─▶ SQLite + /data/attachments
                                          ├─ LLM provider (assistant)
                                          └─ codex exec (images), as a subprocess
-Authelia (OIDC): identity only.
+Authelia (OIDC): identity only — on the home address; a second OIDC provider on the public address, identity only and never a group (AD-connexion-1, AD-connexion-5).
 
 import script (outside the product, on Monsieur's Mac)
       ──HTTPS, Bearer──▶  /api/import/v1/univers/:id  (separate scope: token, never a cookie)
@@ -839,7 +840,7 @@ Decisions of this epic, marked **H-n**, taken inside AD-122 to AD-136 and V-1 to
 | *(kanevas-import)* A secret leaks outside the sheet: full-text search, link, incoming link, image, assistant, breadcrumb, tree | A single per-reader view (AD-96); `contenu_public` for the non-GM index (AD-98, AD-101); two guards for links and incoming links (AD-97, AD-100); unreadable ancestors and children skipped (AD-99). Each path has its criterion in `docs/ecrans.md`. |
 | *(kanevas-import)* A player erases a GM block by rewriting the section | A section with a GM block can only be written by a GM; a non-GM cannot write one (AD-98). |
 | *(kanevas-import)* A stray click deletes a universe | GM only, exact name entry; the volume backup remains the only way back (AD-105). **Accepted risk**: any GM of a universe can delete it (GMs are equal). |
-| Identity spoofing | Only Authelia authenticates; no homemade user database. Sole exception: stub mode, outside production (next row). |
+| Identity spoofing | Authelia on the home address; a second OIDC provider on the public address, never the admin through it (AD-connexion-1, AD-connexion-5); accounts linked by a verified email, never merged (AD-connexion-4); no homemade user database. Sole exception: stub mode, outside production (next row). |
 | Stub mode enabled in production (anyone can choose their account) | Kanevas refuses to start in stub mode as soon as an `OIDC_*` variable is set; the variable is never set in `k8s-home-lab`; a visible banner on every page (AD-55). |
 
 ## Deferred
@@ -3017,3 +3018,95 @@ Monsieur, 2026-12-18 (« comme Éneria, pose tirée au hasard »): in a comet's 
 **AD-comete-pose-3 — `VERSION_RENDU` + 1; only the comet's illustration and photograph move; the proof is a sheet of comets before and after.** *Binds*: AD-142, AD-crateres-5 (the same form of proof). *Prevents*: two cached pictures of one comet under one version; a body other than a comet moved; a slowdown nobody measured.
 *Rule*: `VERSION_RENDU` goes up by one from its value on `main` when the slice is built (5 after `kanevas-moteur-crateres`, so 6). `tests/empreintes_v2.rs` takes again the comet's digest and keeps every other one; `tests/comete_dessus.rs` and a digest of `comete_dessus` taken before the change prove the top view unchanged. The tests that placed the head by `sens` (`photo_etoile_comete.rs`) or compared a comet without `vue` to `vue: "profil"` (`aspects_reliefs_etoiles.rs`) are rewritten on the pose: with `"profil"` set (vue 0) the measured tests of `courbure`, `vue` and the fade keep their meaning. The sheet is `scripts/planche-cometes.mjs`, run as `node --import tsx scripts/planche-cometes.mjs --sortie <avant|apres>` with `WASM_DIR` on the build to draw (no test, no new dependency: the core loaded by `src/wasm/charger.ts`, the encoder of `src/services/swn/webp.ts`): twelve comets of different seeds — the first ten comets the core draws (`tirer_systeme(q, 0, 0.8, "K", version_generateur_courante(), "{}")` for q = 0, 1, 2, … in turn, the system's comet when it has one; the generator is the same in both builds, so both draw the same comets), the first of them again with `vue: "face"` and with `vue: "profil"` — each as its illustration 512 px and its photograph 1024 × 768, in WebP under `docs/maquettes/comete-pose/`, with, for each, the pose drawn (side, angle in degrees, vue, read by `cargo run --release --example poses_cometes` from the comets' entries; « — » before) and the median of five photographs in milliseconds; `docs/maquettes/comete-pose.md` shows before beside after with those values, the median of the medians before and after and their ratio, the commit and the machine. The script draws each comet twice and refuses to write if the two drawings differ.
 *Rejected*: a golden image in the tests (any change of the engine breaks it, AD-aspects-reliefs-2); a timing test in the suite (a loaded pod would fail it at random).
+
+## Second sign-in address (`kanevas-connexion-publique`, 2026-12-20)
+
+> A feature outside any epic, from `main`. Monsieur's need: let a few guests sign in through a second, public address, with a
+> second OIDC provider, without changing anything to the Authelia sign-in on the home address. Identifiers `AD-connexion-n`,
+> `B-connexion-n`. Nothing specific to an installation (addresses, provider team, client ids, emails) is in this repository: every
+> value comes from the configuration, set in `k8s-home-lab`.
+
+**Requirements.**
+- **B-connexion-1** — Without the second set of variables (or with only part of it), Kanevas behaves exactly as before: same
+  provider, same scopes, same routes, same answers, same pages.
+- **B-connexion-2** — A request whose host is the public address signs in with the second provider; any other host with the
+  principal one (Authelia, its `OIDC_*` variables unchanged). The redirect to sign-in, « Réessayer » and the login route all lead to
+  the provider of the requested address; a transaction opened on one address is never accepted by the callback of the other.
+- **B-connexion-3** — Scopes are configurable per provider (default `openid profile email groups`); the second may leave out
+  `groups`.
+- **B-connexion-4** — A provider that sends no `preferred_username` but an email signs in (the email is the identifier);
+  « Missing preferred_username claim » no longer refuses it.
+- **B-connexion-5** — Accounts are linked by their email: an account found by email is the same account whichever provider signs
+  it in; an account created by the second provider is named after its email. Two existing accounts are never merged: a conflict
+  refuses the sign-in and is read in the logs.
+- **B-connexion-6** — A session opened by the second provider carries no group, so never the instance admin (`parents`), even if
+  the provider sends groups; it neither writes nor clears the admin stamp of tokens (`comptes.admin_vu_le`).
+
+**AD-connexion-1 — Two providers, chosen by the request's host; the second is all or nothing.** *Binds*: AD-9, AD-10, AD-15, AD-55,
+`config/env.ts`, `services/oidc.ts`, `routes/auth.ts`, `routes/pages.ts`. *Prevents*: a second provider changing the home sign-in;
+a half-configured second provider; provider-specific code. *Rule*: `services/oidc.ts` knows two named providers, `principal`
+(`OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_REDIRECT_URI`, as today; scopes `OIDC_SCOPES`) and `public`
+(`OIDC_PUBLIC_ISSUER`, `OIDC_PUBLIC_CLIENT_ID`, `OIDC_PUBLIC_CLIENT_SECRET`, `OIDC_PUBLIC_REDIRECT_URI`, `OIDC_PUBLIC_HOST`; scopes
+`OIDC_PUBLIC_SCOPES`). The five `OIDC_PUBLIC_*` identity variables go together: with only some of them the public provider is
+absent (like the principal's four today: no failure, a warning at start-up naming the missing variables, never a value); an empty or
+invalid value fails in `env.ts`. `OIDC_PUBLIC_HOST` is a bare host name (no scheme, port or path), compared case-insensitively;
+start-up fails if it is not the host of `OIDC_PUBLIC_REDIRECT_URI` (the callback would never find its transaction cookie). A scope
+variable is a space-separated list that must contain `openid`; absent, `openid profile email groups`. The provider of a request is
+`public` when the public provider is configured and `request.hostname` (Fastify 5, Host header without the port; no `trustProxy`)
+equals `OIDC_PUBLIC_HOST`, else `principal` — so without the second set, every request is `principal`, as today (B-connexion-1). A
+request whose provider is not configured gets today's answers (login and callback 404, `GET /api/auth/config` `{oidcEnabled:
+false}`); `oidcEnabled` is the configuration of the request's provider. Both providers use standard OIDC only: discovery, Authorization
+Code with PKCE S256, `client_secret_basic`, userinfo (`openid-client`, AD-10); nothing names a vendor. Each has its own discovery
+promise in cache (cleared on failure, as today). `KANEVAS_STUB=1` still refuses to start with any `OIDC_*` variable, the public ones
+included (AD-55). The « Connexion indisponible » page keeps « Authelia ne répond pas… » for the principal provider and says « Le
+service de connexion ne répond pas pour l'instant. Réessayez dans un moment. » for the public one. *Rejected*: one provider for both
+addresses (the instance admin would have to be given by a list of emails, which Monsieur set aside); choosing the provider by a
+query parameter or a button (a guest could start the home flow and an outsider the public one; the host is what the address
+already says); `trustProxy` and `X-Forwarded-Host` (the tunnel and the ingress keep the Host header; a forwarded header is one more
+thing to trust); refusing to start on a half set (the principal's precedent is « absent », B-connexion-1 holds either way).
+
+**AD-connexion-2 — The transaction names its provider.** *Binds*: AD-connexion-1, `routes/auth.ts`. *Prevents*: a code obtained from
+one provider redeemed on the other's callback. *Rule*: the signed transaction cookie (`kanevas_oidc_tx`, path `/api/auth/oidc`,
+10 minutes) carries `{fournisseur, state, codeVerifier}`; the callback resolves its provider from the host as the login does, and
+refuses (401, « Connexion refusée », log `OIDC transaction opened for another provider.`) a transaction whose `fournisseur` differs,
+before any call to a provider. The redirect URI and the origin of the callback URL are the provider's own. The cookie being per host
+(no domain set) is a second barrier, not the rule. *Rejected*: trusting the per-host cookie alone (a change of the cookie's domain
+would silently open the crossing).
+
+**AD-connexion-3 — The identity: the principal's name, else the email; the public provider's email.** *Binds*: AD-13, AD-connexion-4,
+`routes/auth.ts`. *Prevents*: « Missing preferred_username claim » refusing a provider that has none; an outside provider claiming a
+home account by its name. *Rule*: the email is userinfo's `email`, else the ID token's, trimmed and lower-cased; it is ignored when
+`email_verified` is explicitly `false` (absent counts as verified: the second provider's sign-in is the proof of the address).
+Principal: the name is `preferred_username` (trimmed), else the email; neither → refused (« Missing identity claim. »). Public: the
+identity is the email only — `preferred_username` is not read — and no email → refused. *Rejected*: reading the public provider's
+`preferred_username` (an outside provider that sends one equal to a home name would reach that account while its email is still
+empty); requiring `email_verified: true` (not every provider sends it; the second provider's sign-in is already by the email).
+
+**AD-connexion-4 — Accounts are found by email, then by name; never merged.** *Binds*: AD-13, AD-147 (`ecrire`), `services/comptes.ts`,
+migration `comptes.email`. *Prevents*: two accounts for Monsieur; a silent merge; a guest reaching another's account. *Rule*: one service
+function, `assurerCompteOidc(db, {fournisseur, nom, email})` in `services/comptes.ts`, replaces `assurerCompte` in the callback (the stub
+keeps `assurerCompte`). With `A` the account whose `email` is the email (if any) and `B` the account whose `username` is the name (for
+the public provider, the name is the email):
+1. `A` and `B` both exist and differ → **conflict**: refused, nothing written.
+2. `A` exists → `A` (its name is never changed).
+3. `B` exists: its `email` null → set to the email (if any); equal → nothing; different (both set) → principal: replaced by the email
+   (Authelia is the authority of a home name), public: **conflict**.
+4. Neither → created: `username` = the name (for the public provider, the email), `email` = the email (null if none).
+A unique-constraint failure on the write (a concurrent sign-in) is a conflict too. A conflict is `ErreurService` `conflit` with `detail:
+'compte_en_conflit'`; the callback logs it at `warn` (`OIDC account conflict.`, with the provider, the rule and the account ids — never an
+email, a name or a claim) and answers « Connexion refusée » (401). Writes run inside `ecrire` (history, AD-147). *Rejected*: merging `A`
+and `B` (data of two accounts joined without anyone deciding); renaming `A` to the principal's name (a rename of a username is a visible
+change no one asked for); finding by name first (the public provider's guest would never reach the account Monsieur already has).
+
+**AD-connexion-5 — Groups and the admin stamp belong to the principal provider only.** *Binds*: AD-9, AD-56, AD-86, AD-sons-admin-1,
+AD-jeton-admin-1, `routes/session.ts` (`ouvrirSession`). *Prevents*: the instance admin from outside the house; a sign-in from outside
+clearing the rights of « Administrateur » tokens until the next home sign-in. *Rule*: the session of the public provider carries `groups:
+[]`, whatever the provider sends; `poserEstampilleAdmin` is called for a principal sign-in (and the stub) only — a public sign-in leaves
+`comptes.admin_vu_le` as it is. The cookie format does not change (AD-56). *Rejected*: carrying the provider in the session (nothing reads
+it: an empty group list already denies the admin).
+
+**AD-connexion-6 — Accepted: the first sign-in decides which account an email belongs to.** If a person signs in first through the public
+address while their home account has no email yet, a new account named after the email is created; their next home sign-in then finds two
+accounts (rule 1) and is refused, read in the logs. *Rule*: the deployment note says to sign in once at the home address after the upgrade,
+before using the public one (this fills the email of the existing accounts, rule 3). *Rejected*: an administration screen to link or merge
+accounts (outside this need).

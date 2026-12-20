@@ -809,6 +809,11 @@ asks their assistant (E-12).
 3. If they are a player: the home page shows their identifier and tells them to give it to their GM;
    after being added, the universe appears on the home page.
 *Failure*: Authelia refuses — Kanevas only shows « La connexion a été refusée. » (and a « Réessayer » link), no content; Authelia unreachable — « Authelia ne répond pas pour l'instant. Réessayez dans un moment. »; each page has a « Réessayer » link that restarts sign-in.
+*Public address* (`kanevas-connexion-publique`, AD-connexion-1): a guest opens Kanevas at the public address; the second provider
+authenticates them by their email; they arrive on the same home page, their identifier being their email (the one they give their GM, step 3).
+The same person at the home address reaches the same account once it carries their email (AD-connexion-4). *Failure*: the same pages; the
+public provider unreachable — « Le service de connexion ne répond pas pour l'instant. Réessayez dans un moment. »; an email already linked to
+another account than the one of this name — « La connexion a été refusée. », the cause in the logs.
 
 ### P-2 — Gather the table (GM; admin as last resort)
 1. The GM opens **« Membres »** (E-4) from universe navigation.
