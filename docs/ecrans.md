@@ -2212,13 +2212,18 @@ content reads in the flow (below, « no slide »).
   paragraph written inside the block. The rules of AD-117 decide them, unchanged; a player's reserved frame is therefore
   under the viewer, not a slide.
 - **GM block inside the film strip**: its images are slides **for the GM outside player mode only**, at their place in the
-  order, their thumbnail marked with the `lock` chip « MJ seul » (the GM block's chip) and their stage with the same chip
-  in its top-left corner; the hatched GM frame itself is not drawn inside the viewer. For a player and a GM in player
+  order, their thumbnail marked with `Pastille sens="secrete"` and `lock` « MJ seul » (the media library's GM-only chip) and
+  their stage with the same chip in its top-left corner; the hatched GM frame itself is not drawn inside the viewer. For a player and a GM in player
   mode the server has removed them (AD-114): they are not counted, « 1 / 3 » not « 1 / 4 ».
 - **Image failure**: a slide whose image does not load shows « Image indisponible. » centred on the stage (the P-12
   failure text) and a neutral thumbnail (`image` icon, `--texte-3`); it stays a slide, the arrows go past it.
 - **Without the viewer** (a reader that does not run the screen code): the server's HTML is a `div.pellicule` holding the
   images in order, so they read stacked, as without the block.
+
+**Components (guardian's verdict, `docs/charte.md` « Components of `kanevas-pellicule` »).** The viewer is the new
+`Pellicule`; its arrows the *flottante* variant of `BoutonIcone`; the enlarged view `Fenetre` `image`; the GM chip
+`Pastille sens="secrete"`; the failed slide reuses the « Image indisponible. » motif of the attachments; the picker is
+`SelecteurFichier` in its *multiple* mode, whose order badge is new; the toolbar button is one more of `.outils-md`.
 
 **Editor (E-pellicule-2).** In « Écrire », after « Fichier », the toolbar button « Pellicule » (icon `gallery-horizontal`),
 for who may write the text and wherever « Fichier » is (it needs the media library: not in a text that holds no file).
