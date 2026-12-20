@@ -147,6 +147,6 @@ The product's screens are illustrated by `docs/maquettes/` (one HTML mockup per 
 
 ## Decisions
 
-Every decision `AD-n` has a record in `docs/adr/` (status, context, decision, rejected options, consequences) and a line in
+Every decision `AD-n` that binds the repository has a record in `docs/adr/` (status, context, decision, rejected options, consequences) and a line in
 the `Decisions` index of the page of its subsystem, which also states the rule it imposes. The identifiers that name a
 decision of one topic (`AD-rendu-n`, `AD-sons-n`, `AD-battlemap-n`, …) are indexed the same way.
