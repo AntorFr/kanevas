@@ -25,7 +25,7 @@ export const signe = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)
 
 /** The words of the journal's gestures, the player's and not the code's; a gesture the table does not know reads « inconnu ». */
 const MOTS_GESTES: Readonly<Record<string, string>> = {
-  creer: 'Création du personnage', jeu: 'Jeu', xp: 'XP donnée', identite: 'Identité modifiée', joueur: 'Joueur changé',
+  creer: 'Création du personnage', jeu: 'Jeu', xp: 'Expérience', identite: 'Identité modifiée', joueur: 'Joueur changé',
   fiche: 'Lien à la fiche de la base changé', libre: 'Modification libre posée ou levée', base: 'Base', supprimer: 'Personnage supprimé',
   brouillon: 'Brouillon', import: 'Importé', acheter: 'Achat', poser_des_pv: 'Points de vie', relancer: 'Relance',
 };
