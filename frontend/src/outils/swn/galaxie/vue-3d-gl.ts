@@ -20,6 +20,7 @@ void main() {
 /** The scene's fragment shader source: the ring's constants are `vue-3d.ts`'s, written here. */
 export const SCENE = `#version 300 es
 precision highp float;
+precision highp sampler2DArray;
 in vec2 v_ndc;
 out vec4 sortie;
 uniform vec3 u_position, u_avant, u_droite, u_haut;
