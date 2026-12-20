@@ -300,7 +300,7 @@ as GM (B-2). As soon as a name is entered, the universe seal (its initial) appea
 | chargement (écriture en cours) | the button displays « … », disabled | — |
 | erreur | « Erreur : le nom est obligatoire. » below the field; or, if creation fails, « L'action n'a pas abouti. Réessayez. » above the form, input kept | correct, retry |
 | connexion perdue | the banner; « Créer l'univers » disabled, input kept | wait |
-| refus | not applicable: every account can create a universe (B-2) | — |
+| refus | not applicable: every account can create a universe (B-2) — *superseded by `kanevas-connexion-publique`: refused unless instance admin, see its amendments* | — |
 | contenu long | « Erreur : 80 caractères au plus. » from the 81st character (same text for the description with 500) | correct |
 
 ### E-3 Universe overview
@@ -6507,6 +6507,7 @@ comment vous connecter. », then two links styled as full-width buttons, stacked
 Keyboard: the two links are in tab order, principal first; focus visible (the browser's outline, not removed). Width: 32 rem frame
 (`page()`), buttons 100 % of it; at 360 px they keep 16 px side margins.
 
+With both providers configured, `/connexion` shows the same page whether or not a session exists (a server page, it reads no session).
 With **one** provider configured, `/connexion` is not a route: without a session it leads to the sign-in like any address (the redirect to
 `/api/auth/oidc/login`); with a session, the frontend answers « Page introuvable. ».
 
@@ -6575,7 +6576,7 @@ he sees « Cette adresse email est déjà prise. » and nothing is saved.
   |---|---|---|
   | vide | as before (admin, or stub) | fill in |
   | chargement | as before; while `/api/moi` is loading, the form is not shown yet (a skeleton of the form) | — |
-  | erreur | as before | correct, retry |
+  | erreur | as before; if `/api/moi` fails, the form is shown and the server decides: a 403 on submit shows the *refus* content | correct, retry |
   | connexion perdue | as before | wait |
   | refus | « Seul l’administrateur peut créer un univers. » (`Alerte`) and « Retour à mes univers » (`Bouton`); no form | « Retour à mes univers » |
   | contenu long | as before | correct |
