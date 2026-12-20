@@ -343,8 +343,7 @@ describe('le clavier et la souris', () => {
     const { page, ctx } = await monter({});
     await ouvrir(page);
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => document.querySelectorAll('[role="dialog"]').length === 0);
-    await page.waitForFunction(() => document.activeElement?.classList.contains('bouton-univers') === true);
+    await page.waitForFunction(() => document.querySelectorAll('[role="dialog"]').length === 0 && document.activeElement?.classList.contains('bouton-univers') === true);
     assert.equal(await page.locator('[role="dialog"]').count(), 0);
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('bouton-univers')), true);
     await ctx.close();
