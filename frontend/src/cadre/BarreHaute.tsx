@@ -8,6 +8,7 @@ import { Ariane } from './Ariane';
 import { BasculeMode } from './BasculeMode';
 import { MenuUnivers } from './MenuUnivers';
 import { MontageOuverture } from './OuvertureRapide';
+import { RetourSurface } from './RetourSurface';
 import { useContexteUnivers } from './contexte-univers';
 
 /**
@@ -67,6 +68,7 @@ export function BarreHaute({ outil, arbre, arbreOuvert, onArbre, boutonArbre }: 
       )}
       <Ariane outil={ligneOutil?.libelle} />
       <span className="espaceur-haute" aria-hidden="true" />
+      <RetourSurface />
       {recherche && (
         <button type="button" className="bouton neutre recherche-haute" aria-label="Rechercher" title="Rechercher" aria-haspopup="dialog" onClick={ouvrirPalette}>
           <Search size={14} strokeWidth={1.75} aria-hidden="true" />

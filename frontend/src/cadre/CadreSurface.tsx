@@ -22,7 +22,7 @@ export function CadreSurface({ outil, modes, role, children }: { outil: string |
   const perdue = useConnexionPerdue();
   const { mode, bascule } = useVue();
   const declarer = useCallback((c: CommandesDeclarees | null) => setCommandes(c), []);
-  const liaisons = useRef<LiaisonsMode>({ vue: { current: null }, avant: { current: null } });
+  const liaisons = useRef<LiaisonsMode>({ vue: { current: null }, avant: { current: null }, etat: { current: null } });
   const valeur = useMemo(() => ({ noeuds, declarer, liaisons: liaisons.current }), [noeuds, declarer]);
 
   // The page does not scroll behind a surface.

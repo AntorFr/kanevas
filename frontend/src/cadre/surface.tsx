@@ -48,6 +48,8 @@ export interface ContexteSurface {
 export interface LiaisonsMode {
   vue: { current: (() => RectVue | null) | null };
   avant: { current: (() => unknown) | null };
+  /** The state a surface published by `useEtatDeVue` (AD-annexe-4). */
+  etat: { current: (() => import('./retour').Enregistrement) | null };
 }
 
 export const ContexteSurface = createContext<ContexteSurface | null>(null);
