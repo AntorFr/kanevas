@@ -3,6 +3,7 @@ import type { Db } from '../../db/db.js';
 import type { CibleCatalogue, DeclarationAide, DeclarationCatalogue, LigneCatalogue, StockageCatalogue } from '../../outils/declaration.js';
 import { NATURES, type Nature } from '../../outils/swn/personnages/types.js';
 import { ErreurService, introuvable } from '../erreurs.js';
+import { delierCompte, delierFiche } from './personnages.js';
 
 // The catalogue of the character tool (AD-personnages-6, AD-personnages-socle-2): eight natures written as those of the ship
 // designer (`catalogue-vaisseaux.ts`), through the same adapter contract, on the tables `swn_catalogue_<nature>` of migration 0069.
@@ -153,6 +154,8 @@ export const declarationPersonnages: DeclarationAide = {
   type: 'aide', portee: 'tous', dependances: [],
   visibiliteParDefaut: { mj: true, joueur: true }, usages: [], reglages: {},
   catalogue: cataloguePersonnages,
+  membreRetire: (db, universId, compteId) => delierCompte(db, universId, compteId),
+  ficheSupprimee: (db, universId, ficheId) => delierFiche(db, universId, ficheId),
   importation: {
     natures: [{ nom: 'personnages', libelle: 'personnage', libellePluriel: 'personnages' }],
     // Lazy: the import reaches the sheet services, which import the registry (a cycle).

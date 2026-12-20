@@ -3,7 +3,8 @@ import { calculer, NATURES, type Catalogue, type Entree, type Histoire, type Jeu
 import { resoudreElements } from '../catalogues.js';
 import { declarationPersonnages } from './catalogue-personnages.js';
 import { cleFicheValide, CLE_FICHE_MAX, slug, suffixer } from '../cles-forme.js';
-import { roleDe, vueMJ } from '../droits.js';
+import { peutVoirFiche, roleDe, vueMJ } from '../droits.js';
+import { fichierLisible, type FichierRow } from '../fichiers.js';
 import { ErreurService, introuvable, refuse } from '../erreurs.js';
 import { ecrire } from '../historique.js';
 import { lireLigneOutil } from '../outils.js';
@@ -298,14 +299,14 @@ export function remplacerParImport(db: Db, acteur: Acteur, personnageId: number,
 
 export interface PersonnageListe {
   id: number; cle: string; nom: string; niveau: number | null; classe: string | null;
-  joueur: { nom: string } | null; perime: boolean; portrait: null;
+  joueur: { nom: string } | null; perime: boolean; portrait: { id: number; url: string } | null;
 }
 export type Droits = Record<(typeof GESTES_DROITS)[number], boolean>;
 export interface VuePersonnage {
   id: number; cle: string; nom: string; joueur: { nom: string } | null;
   fiche: Resultat['fiche']; options: Resultat['options']; erreurs: string[]; droits: Droits;
   version: number; version_jeu: number; etat_jeu: Jeu; xp: number; credits: number; libre: boolean; perime: boolean;
-  ficheDeLaBase: { id: number; titre: string } | null; portrait: null;
+  ficheDeLaBase: { id: number; titre: string } | null; portrait: { id: number; url: string } | null;
 }
 
 const joueurDe = (db: Db, compteId: number | null): { nom: string } | null => {
@@ -342,12 +343,158 @@ export function lirePersonnage(db: Db, acteur: Acteur, universId: number, person
   const options = role !== null && vueMJ(role, acteur) ? r.options : sansMasques(db, universId, r.options);
   const ref = refDe(l);
   const droits = Object.fromEntries(GESTES_DROITS.map((g) => [g, peut(db, acteur, ref, g)])) as Droits;
-  const base = l.fiche_id === null ? undefined
+  const base = l.fiche_id === null || role === null || !peutVoirFiche(db, role, l.fiche_id, acteur) ? undefined
     : db.prepare('SELECT id, titre FROM fiches WHERE id = ? AND univers_id = ?').get(l.fiche_id, universId) as { id: number; titre: string } | undefined;
+  const portraitId = parse<Histoire>(l.histoire, {} as Histoire).identite?.portrait;
+  const fichier = typeof portraitId === 'number'
+    ? db.prepare('SELECT * FROM fichiers WHERE id = ? AND univers_id = ?').get(portraitId, universId) as FichierRow | undefined : undefined;
+  const portrait = fichier && fichierLisible(db, acteur, fichier)
+    ? { id: fichier.id, url: `/api/univers/${universId}/fichiers/${fichier.id}` } : null;
   return {
     id: l.id, cle: l.cle, nom: (r.fiche.identite?.nom as string | undefined) ?? l.cle, joueur: joueurDe(db, l.compte_id),
     fiche: r.fiche, options, erreurs: r.erreurs, droits,
     version: l.version, version_jeu: l.version_jeu, etat_jeu: parse<Jeu>(l.etat_jeu, {}), xp: l.xp, credits: l.credits, libre: l.libre === 1,
-    perime: estPerime(db, l), ficheDeLaBase: base ? { id: base.id, titre: base.titre } : null, portrait: null,
+    perime: estPerime(db, l), ficheDeLaBase: base ? { id: base.id, titre: base.titre } : null, portrait,
   };
+}
+
+// ---- managing a character (kanevas-personnages-gerer, AD-personnages-gerer-1, 4) ----
+
+const MAX_XP = 1_000_000;
+const MAX_NOM = 80;
+const MAX_NOTES = 10_000;
+const IMAGES_SERVIES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+
+/** A readable character on which the gesture is allowed: `introuvable` when unreadable, `refuse` when readable but not allowed. */
+function pourGeste(db: Db, acteur: Acteur, universId: number, personnageId: number, geste: Geste): LignePersonnage {
+  const l = lisible(db, acteur, universId, personnageId);
+  if (!peut(db, acteur, refDe(l), geste)) throw refuse();
+  return l;
+}
+
+const perime = (): ErreurService => new ErreurService('conflit', 'Ce personnage a été modifié entre-temps.', 'personnage_modifie');
+const exigerVersion = (l: LignePersonnage, version: unknown): void => {
+  if (typeof version !== 'number' || !Number.isInteger(version)) throw new ErreurService('invalide', 'Version illisible.', undefined, 'version');
+  if (version !== l.version) throw perime();
+};
+
+/** Rewrites the cache of a row after a write that moves the calculation; `version` moves with it. */
+function recalculer(db: Db, l: LignePersonnage, champs: Partial<Pick<LignePersonnage, 'xp' | 'libre' | 'histoire'>>): void {
+  const n = { ...l, ...champs };
+  const resultat = calculerLigne(db, n);
+  const versions = versionsDe(db, l.univers_id);
+  const r = db.prepare(`UPDATE swn_personnages SET xp = ?, libre = ?, histoire = ?, version_reglages = ?, version_catalogue = ?, resultat = ?,
+    version = version + 1 WHERE id = ? AND version = ?`)
+    .run(n.xp, n.libre, n.histoire, versions.reglages, versions.catalogue, JSON.stringify(resultat), l.id, l.version);
+  if (r.changes !== 1) throw perime();
+}
+
+/** The GM gives (or takes back, when negative) experience: a non-zero integer, the result within 0 to 1 000 000. */
+export function donnerXp(db: Db, acteur: Acteur, universId: number, personnageId: number, entree: { ajout: number; version: number }): void {
+  ecrire(db, acteur.compteId, () => {
+    const l = pourGeste(db, acteur, universId, personnageId, 'xp');
+    const ajout = entree?.ajout;
+    if (typeof ajout !== 'number' || !Number.isInteger(ajout) || ajout === 0) {
+      throw new ErreurService('invalide', "L'ajout est un entier non nul.", undefined, 'ajout');
+    }
+    exigerVersion(l, entree.version);
+    const xp = l.xp + ajout;
+    if (xp < 0 || xp > MAX_XP) throw new ErreurService('invalide', `L'expérience reste entre 0 et ${MAX_XP}.`, undefined, 'ajout');
+    recalculer(db, l, { xp });
+  }, 'xp');
+}
+
+/** The GM links a member of the universe, or nobody. No counter moves (AD-personnages-3). */
+export function lierJoueur(db: Db, acteur: Acteur, universId: number, personnageId: number, compteId: number | null): void {
+  ecrire(db, acteur.compteId, () => {
+    const l = pourGeste(db, acteur, universId, personnageId, 'lier');
+    if (compteId !== null && (typeof compteId !== 'number' || !Number.isInteger(compteId) || roleDe(db, universId, compteId) === null)) {
+      throw new ErreurService('invalide', "Ce compte n'est pas membre de l'univers.", undefined, 'compteId');
+    }
+    db.prepare('UPDATE swn_personnages SET compte_id = ? WHERE id = ?').run(compteId, l.id);
+  }, 'joueur');
+}
+
+/** The GM links a sheet of type `personnage` of the universe that he reads, or none. A sheet serves one character only. */
+export function lierFiche(db: Db, acteur: Acteur, universId: number, personnageId: number, ficheId: number | null): void {
+  ecrire(db, acteur.compteId, () => {
+    const l = pourGeste(db, acteur, universId, personnageId, 'lier');
+    if (ficheId !== null) {
+      const f = typeof ficheId === 'number' && Number.isInteger(ficheId)
+        ? db.prepare('SELECT id, type FROM fiches WHERE id = ? AND univers_id = ?').get(ficheId, universId) as { id: number; type: string } | undefined
+        : undefined;
+      const role = roleDe(db, universId, acteur.compteId);
+      if (!f || f.type !== 'personnage' || role === null || !peutVoirFiche(db, role, f.id, acteur)) {
+        throw new ErreurService('invalide', 'Fiche inconnue.', undefined, 'ficheId');
+      }
+      const autre = db.prepare('SELECT 1 FROM swn_personnages WHERE fiche_id = ? AND id <> ?').get(ficheId, l.id);
+      if (autre !== undefined) throw new ErreurService('conflit', 'Cette fiche est déjà reliée à un autre personnage.', 'fiche_deja_liee');
+    }
+    db.prepare('UPDATE swn_personnages SET fiche_id = ? WHERE id = ?').run(ficheId, l.id);
+  }, 'fiche');
+}
+
+/** The GM lifts or restores « modification libre »: only `libre` and `version` change. */
+export function poserLibre(db: Db, acteur: Acteur, universId: number, personnageId: number, entree: { libre: boolean; version: number }): void {
+  ecrire(db, acteur.compteId, () => {
+    const l = pourGeste(db, acteur, universId, personnageId, 'libre');
+    if (typeof entree?.libre !== 'boolean') throw new ErreurService('invalide', 'Valeur illisible.', undefined, 'libre');
+    exigerVersion(l, entree.version);
+    recalculer(db, l, { libre: entree.libre ? 1 : 0 });
+  }, 'libre');
+}
+
+/** Name, notes and portrait, written into the history's identity; the character's `cle` never follows the name. */
+export function changerIdentite(db: Db, acteur: Acteur, universId: number, personnageId: number,
+  entree: { nom?: string; notes?: string; portrait?: number | null; version: number }): void {
+  ecrire(db, acteur.compteId, () => {
+    const l = pourGeste(db, acteur, universId, personnageId, 'identite');
+    const histoire = parse<Histoire>(l.histoire, {} as Histoire);
+    const identite: Record<string, unknown> = { ...histoire.identite };
+    if (entree.nom !== undefined) {
+      const nom = typeof entree.nom === 'string' ? entree.nom.trim() : '';
+      if (nom.length < 1 || nom.length > MAX_NOM) throw new ErreurService('invalide', `Le nom doit faire de 1 à ${MAX_NOM} caractères.`, undefined, 'nom');
+      identite.nom = nom;
+    }
+    if (entree.notes !== undefined) {
+      if (typeof entree.notes !== 'string' || entree.notes.length > MAX_NOTES) {
+        throw new ErreurService('invalide', `Les notes font au plus ${MAX_NOTES} caractères.`, undefined, 'notes');
+      }
+      identite.notes = entree.notes;
+    }
+    if (entree.portrait !== undefined) {
+      if (entree.portrait === null) delete identite.portrait;
+      else {
+        const f = typeof entree.portrait === 'number' && Number.isInteger(entree.portrait)
+          ? db.prepare('SELECT * FROM fichiers WHERE id = ? AND univers_id = ?').get(entree.portrait, universId) as FichierRow | undefined : undefined;
+        if (!f || !fichierLisible(db, acteur, f)) throw new ErreurService('invalide', 'Fichier inconnu.', undefined, 'portrait');
+        if (!IMAGES_SERVIES.includes(f.type)) throw new ErreurService('invalide', "Ce fichier n'est pas une image.", 'pas_une_image', 'portrait');
+        identite.portrait = f.id;
+      }
+    }
+    exigerVersion(l, entree.version);
+    recalculer(db, l, { histoire: JSON.stringify({ ...histoire, identite }) });
+  }, 'identite');
+}
+
+/** The GM or the linked player deletes the character; the journal's trigger keeps the whole row. The sheet of the base stays. */
+export function supprimerPersonnage(db: Db, acteur: Acteur, universId: number, personnageId: number): void {
+  ecrire(db, acteur.compteId, () => {
+    const l = pourGeste(db, acteur, universId, personnageId, 'supprimer');
+    db.prepare('DELETE FROM swn_personnages WHERE id = ?').run(l.id);
+  }, 'supprimer');
+}
+
+/** Hook of `retirerMembreNoyau`: the member's characters of the universe become « sans joueur », in the same transaction. */
+export function delierCompte(db: Db, universId: number, compteId: number): void {
+  ecrire(db, null, () => {
+    db.prepare('UPDATE swn_personnages SET compte_id = NULL WHERE univers_id = ? AND compte_id = ?').run(universId, compteId);
+  }, 'joueur');
+}
+
+/** Hook of `supprimerFiche`: the character linked to this sheet loses the link, in the same transaction. */
+export function delierFiche(db: Db, universId: number, ficheId: number): void {
+  ecrire(db, null, () => {
+    db.prepare('UPDATE swn_personnages SET fiche_id = NULL WHERE univers_id = ? AND fiche_id = ?').run(universId, ficheId);
+  }, 'fiche');
 }

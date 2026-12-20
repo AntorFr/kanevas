@@ -1,4 +1,5 @@
 import { ecrire } from './historique.js';
+import { modulesActifs } from '../outils/registre.js';
 import type { Db } from '../db/db.js';
 import { exigerMJ, exigerRole } from './droits.js';
 import { ErreurService, introuvable, invalide } from './erreurs.js';
@@ -152,6 +153,8 @@ export function retirerMembreNoyau(db: Db, universId: number, compteId: number):
       throw new ErreurService('invalide', RAISON_DERNIER_MJ);
     }
     effacerAuteur(db, universId, compteId);
+    // Every registered tool hears of the departure, enabled or not (AD-personnages-gerer-4); the core names none.
+    for (const outil of modulesActifs().flatMap((m) => m.outils)) outil.membreRetire?.(db, universId, compteId);
     db.prepare('DELETE FROM membres WHERE univers_id = ? AND compte_id = ?').run(
       universId,
       compteId,
