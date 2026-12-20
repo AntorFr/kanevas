@@ -816,6 +816,8 @@ sign-in creates the account with the mail alone); they arrive on the home page (
 the admin creates one, AD-connexion-6): the home page shows their identifier — their mail, having no login — to give to their GM (step 3).
 The GM adds them in « Membres » (E-4) by that mail, or by their displayed name through the suggestions (AD-connexion-7).
 *Step 2, amended*: « Créer un univers » is offered to the instance admin only (signed in through Authelia); in stub mode to every account.
+A guest who opens « Créer un univers »'s address anyway (`/univers/nouveau`) reads « Seul l’administrateur peut créer un univers. » and goes
+back to their universes (E-2, state *refus*).
 *Failure*: the second provider unreachable — « Le service de connexion ne répond pas pour l'instant. Réessayez dans un moment. »; its claim
 missing or its mail marked unverified — « La connexion a été refusée. ».
 
@@ -825,7 +827,9 @@ missing or its mail marked unverified — « La connexion a été refusée. ».
    the second provider: his home account then receives it, AD-connexion-3) or their empty **login**; « Enregistrer ».
 3. Changing a login or a mail already set shows « Vous risquez de ne plus pouvoir vous connecter. » under the field before they save; they
    save anyway or put the value back.
-*Failure*: a value another account holds — « Cet identifiant est déjà pris. » / « Cette adresse email est déjà prise. »; both login and
+*Moment that matters*: step 2 — the pseudo appears at once in the sidebar, and the GM's member list shows it at the next load.
+*Failure*: « Mon compte » does not load — « Impossible de charger votre compte. » and « Réessayer »; connection lost while editing — the
+banner, « Enregistrer » disabled, the input kept; a value another account holds — « Cet identifiant est déjà pris. » / « Cette adresse email est déjà prise. »; both login and
 mail emptied — « Gardez au moins un identifiant ou une adresse email. »; nothing is saved, the fields keep what was typed.
 
 ### P-2 — Gather the table (GM; admin as last resort)

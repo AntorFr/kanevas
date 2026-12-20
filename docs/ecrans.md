@@ -117,8 +117,10 @@ E-16 live outside universes: their cells describe the role in a universe attache
 
 | Screen | GM | Player | Instance admin (no role in the universe) |
 |---|---|---|---|
-| E-1 | own universes, create | own universes, create | own universes, create |
-| E-2 | create | create | create |
+| E-1 | own universes, create; *(kanevas-connexion-publique)* « Créer un univers » **hidden** unless instance admin (stub: shown to all) | own universes; same rule for « Créer un univers » | own universes, create |
+| E-2 | create — *(kanevas-connexion-publique)* **refused** unless instance admin: « Seul l’administrateur peut créer un univers. » (stub: open to all) | same as GM | create |
+| E-connexion-1 *(kanevas-connexion-publique)* | the same page for everyone without a session (no role yet) | same | same |
+| E-connexion-2 *(kanevas-connexion-publique)* | own account only | own account only | own account only |
 | E-3 | everything | no preparation or scenarios ; *(kanevas-scenarios)* « Campagnes en cours »: those he reads, with their status | — |
 | E-4 | everything | — | — (through E-5) |
 | E-5 | — | — | list universes and their members; add, change a role, remove a member; see assistant token status, connect or reconnect the subscription; *(kanevas-synchro)* set the maximum size of a map background (B-89); see all tokens, change their accesses and permissions, revoke them (B-95, B-jeton-2); *(kanevas-suggestion-comptes, B-156)* suggest existing accounts in the selected universe's member field (the route is Admin's alone: a Player or GM gets « Page introuvable. », and the field is not theirs to see) ; *(kanevas-agentique)* the link « Bibliothèque agentique » to E-39 ; *(kanevas-systemes-jeu)* list the systems (name, universes, number of GMs) and open one (its « Membres » entry, `kanevas-espace-systeme`; formerly the « MJ du système » tab) |
@@ -6505,6 +6507,9 @@ comment vous connecter. », then two links styled as full-width buttons, stacked
 Keyboard: the two links are in tab order, principal first; focus visible (the browser's outline, not removed). Width: 32 rem frame
 (`page()`), buttons 100 % of it; at 360 px they keep 16 px side margins.
 
+With **one** provider configured, `/connexion` is not a route: without a session it leads to the sign-in like any address (the redirect to
+`/api/auth/oidc/login`); with a session, the frontend answers « Page introuvable. ».
+
 *Criterion.* Given both providers configured and no session, when the person opens `/`, they are sent to `/connexion` and see « Connexion à
 Kanevas » and the two labels of the configuration, in that order; following the second leads to the second provider's authorisation. Given
 only the principal configured, `/` redirects to `/api/auth/oidc/login` and `/connexion` is not a sign-in page.
@@ -6532,7 +6537,7 @@ displayed name at once (the `moi` context reloads).
 | vide | an account with only a login (every account before this feature): « Pseudo » and « Adresse email » empty, « Identifiant de connexion » filled | fill in, save |
 | chargement | three field skeletons while `/api/moi` answers; saving: « Enregistrer » shows « … », disabled, fields read-only | — |
 | erreur | load failure: « Impossible de charger votre compte. » with « Réessayer »; refusal of a field: its message under it, field marked invalid, nothing saved (« Ce pseudo doit faire de 1 à 40 caractères. », « Cet identifiant n’est pas valide. », « Cette adresse email n’est pas valide. », « Cet identifiant est déjà pris. », « Cette adresse email est déjà prise. »); both emptied: « Gardez au moins un identifiant ou une adresse email. » above the actions; other failure: « L’action n’a pas abouti. Réessayez. » above the form, input kept | correct, retry |
-| connexion perdue | the banner; « Enregistrer » disabled, input kept | wait |
+| connexion perdue | the « connexion perdue » banner of the application frame (the one every screen shows, `docs/ecrans.md` « States »); « Enregistrer » disabled, input kept; a session expired at save (401) leads to the sign-in like on every screen | wait |
 | refus | not applicable: an account only ever sees its own | — |
 | contenu long | a 40-character pseudo, an 80-character login and a 254-character mail stay in their fields (scrolling inside); in the sidebar and on E-1 the displayed name is truncated with « … » and its full value in a tooltip | same |
 
@@ -6554,6 +6559,8 @@ he sees « Cette adresse email est déjà prise. » and nothing is saved.
 
 ### Amendments (`kanevas-connexion-publique`)
 
+- **Roles**: a guest is not a role of its own — an account signed in by the second provider is a GM, a Player or nothing in each universe
+  like any account, and never the instance admin (AD-connexion-5); the matrix « Roles × screens × actions » needs no column for it.
 - **Account menu (sidebar)**: the name shown is the **displayed name** (`moi.nom`: pseudo, else login, else mail) with the small text « Votre
   nom affiché » (was « Votre identifiant »); entry « Mon compte » added (above).
 - **E-1 Home**: « Connecté en tant que <displayed name> »; the identifier to give the GM (empty state) is `moi.identifiant` — the login, else the
@@ -6561,7 +6568,17 @@ he sees « Cette adresse email est déjà prise. » and nothing is saved.
   the empty state shows the player path alone. *Criterion*: given a guest signed in by the second provider (mail only, no universe, outside the
   stub), E-1 shows « Aucun univers pour l’instant. », their mail as identifier, and no « Créer un univers ».
 - **E-2 Create a universe**, state *refus* (was « not applicable »): without `peutCreerUnivers` (address typed), the form is replaced by
-  « Seul l’administrateur peut créer un univers. » and « Retour à mes univers » (→ E-1); a 403 on submit shows the same sentence.
+  « Seul l’administrateur peut créer un univers. » and « Retour à mes univers » (→ E-1); a 403 on submit shows the same sentence. The state
+  table of E-2 reads, for this feature:
+
+  | State | What is shown | Available actions |
+  |---|---|---|
+  | vide | as before (admin, or stub) | fill in |
+  | chargement | as before; while `/api/moi` is loading, the form is not shown yet (a skeleton of the form) | — |
+  | erreur | as before | correct, retry |
+  | connexion perdue | as before | wait |
+  | refus | « Seul l’administrateur peut créer un univers. » (`Alerte`) and « Retour à mes univers » (`Bouton`); no form | « Retour à mes univers » |
+  | contenu long | as before | correct |
 - **E-4 Members, E-5 Administration (members of a universe), E-15 « Membres »**: the list shows the **displayed name** (`Membre.nom`), « Retirer
   <displayed name> »; the field « Identifiant du compte » keeps its label, with the help text « Identifiant, adresse email ou nom affiché. »; a
   picked suggestion sends its account (`compteId`), a typed text is looked up as login, mail, then displayed name (AD-connexion-7). New refusal:
