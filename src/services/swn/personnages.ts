@@ -1,10 +1,11 @@
 import type { Db } from '../../db/db.js';
 import { calculer, NATURES, type Catalogue, type Entree, type Histoire, type Jeu, type Reglages, type Resultat } from '../../outils/swn/personnages/index.js';
 import { resoudreElements } from '../catalogues.js';
-import { declarationPersonnages } from './catalogue-personnages.js';
+import { brancherCrochetsPersonnages, declarationPersonnages } from './catalogue-personnages.js';
 import { cleFicheValide, CLE_FICHE_MAX, slug, suffixer } from '../cles-forme.js';
 import { peutVoirFiche, roleDe, vueMJ } from '../droits.js';
-import { fichierLisible, type FichierRow } from '../fichiers.js';
+import { estImage, lisiblePar } from '../fichiers-lecture.js';
+import type { FichierRow } from '../fichiers.js';
 import { ErreurService, introuvable, refuse } from '../erreurs.js';
 import { ecrire } from '../historique.js';
 import { lireLigneOutil } from '../outils.js';
@@ -363,7 +364,8 @@ export function lirePersonnage(db: Db, acteur: Acteur, universId: number, person
 const MAX_XP = 1_000_000;
 const MAX_NOM = 80;
 const MAX_NOTES = 10_000;
-const IMAGES_SERVIES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+/** The one read rule of a file (`lisiblePar`, the core of `fichierLisible`, which `fichiers.ts` would pull into a cycle). */
+const fichierLisible = (db: Db, acteur: Acteur, f: FichierRow): boolean => lisiblePar(roleDe(db, f.univers_id, acteur.compteId), acteur, f);
 
 /** A readable character on which the gesture is allowed: `introuvable` when unreadable, `refuse` when readable but not allowed. */
 function pourGeste(db: Db, acteur: Acteur, universId: number, personnageId: number, geste: Geste): LignePersonnage {
@@ -468,7 +470,7 @@ export function changerIdentite(db: Db, acteur: Acteur, universId: number, perso
         const f = typeof entree.portrait === 'number' && Number.isInteger(entree.portrait)
           ? db.prepare('SELECT * FROM fichiers WHERE id = ? AND univers_id = ?').get(entree.portrait, universId) as FichierRow | undefined : undefined;
         if (!f || !fichierLisible(db, acteur, f)) throw new ErreurService('invalide', 'Fichier inconnu.', undefined, 'portrait');
-        if (!IMAGES_SERVIES.includes(f.type)) throw new ErreurService('invalide', "Ce fichier n'est pas une image.", 'pas_une_image', 'portrait');
+        if (!estImage(f.type)) throw new ErreurService('invalide', "Ce fichier n'est pas une image.", 'pas_une_image', 'portrait');
         identite.portrait = f.id;
       }
     }
@@ -498,3 +500,5 @@ export function delierFiche(db: Db, universId: number, ficheId: number): void {
     db.prepare('UPDATE swn_personnages SET fiche_id = NULL WHERE univers_id = ? AND fiche_id = ?').run(universId, ficheId);
   }, 'fiche');
 }
+
+brancherCrochetsPersonnages({ delierCompte, delierFiche });

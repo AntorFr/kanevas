@@ -3,7 +3,6 @@ import type { Db } from '../../db/db.js';
 import type { CibleCatalogue, DeclarationAide, DeclarationCatalogue, LigneCatalogue, StockageCatalogue } from '../../outils/declaration.js';
 import { NATURES, type Nature } from '../../outils/swn/personnages/types.js';
 import { ErreurService, introuvable } from '../erreurs.js';
-import { delierCompte, delierFiche } from './personnages.js';
 
 // The catalogue of the character tool (AD-personnages-6, AD-personnages-socle-2): eight natures written as those of the ship
 // designer (`catalogue-vaisseaux.ts`), through the same adapter contract, on the tables `swn_catalogue_<nature>` of migration 0069.
@@ -149,13 +148,21 @@ export const cataloguePersonnages: DeclarationCatalogue = {
 /**
  * The tool's declaration (AD-personnages-socle-9), registered in the module `swn`. Its `importation` names the batch nature (AD-personnages-import-2).
  */
+/**
+ * The departure hooks (AD-personnages-gerer-4) are the service's functions, bound when `personnages.ts` loads: this file is
+ * imported by the registry and cannot import the service without pulling the sheet services into a cycle.
+ */
+interface CrochetsPersonnages { delierCompte(db: Db, universId: number, compteId: number): void; delierFiche(db: Db, universId: number, ficheId: number): void }
+let crochets: CrochetsPersonnages | undefined;
+export function brancherCrochetsPersonnages(c: CrochetsPersonnages): void { crochets = c; }
+
 export const declarationPersonnages: DeclarationAide = {
   cle: 'swn/personnages', libelle: 'Personnages', description: 'La fiche de personnage, calculée depuis son histoire et le catalogue du système.',
   type: 'aide', portee: 'tous', dependances: [],
   visibiliteParDefaut: { mj: true, joueur: true }, usages: [], reglages: {},
   catalogue: cataloguePersonnages,
-  membreRetire: (db, universId, compteId) => delierCompte(db, universId, compteId),
-  ficheSupprimee: (db, universId, ficheId) => delierFiche(db, universId, ficheId),
+  membreRetire: (db, universId, compteId) => crochets?.delierCompte(db, universId, compteId),
+  ficheSupprimee: (db, universId, ficheId) => crochets?.delierFiche(db, universId, ficheId),
   importation: {
     natures: [{ nom: 'personnages', libelle: 'personnage', libellePluriel: 'personnages' }],
     // Lazy: the import reaches the sheet services, which import the registry (a cycle).

@@ -1,4 +1,4 @@
-import { modulesActifs } from '../outils/registre.js';
+import { avertirFicheSupprimee } from './crochets-depart.js';
 import { sonsDeSection, supprimerSonsDeFiche } from './sons.js';
 import { blocsDeFiche } from '../outils/blocs.js';
 import { illustrationsDeFiches } from '../outils/illustrations.js';
@@ -503,7 +503,7 @@ export function supprimerFiche(db: Db, acteur: Acteur, universId: number, ficheI
     const bilan = recenser(db, f);
     detacheurDeCopies(db, f.id);
     // Every registered tool hears of the deletion, enabled or not (AD-personnages-gerer-4); the core names none.
-    for (const outil of modulesActifs().flatMap((m) => m.outils)) outil.ficheSupprimee?.(db, f.univers_id, f.id);
+    avertirFicheSupprimee(db, f.univers_id, f.id);
     db.prepare('UPDATE fiches SET parent_id = ? WHERE parent_id = ?').run(f.parent_id, f.id);
     db.prepare('DELETE FROM relations WHERE cible_fiche_id = ?').run(f.id);
     db.prepare('DELETE FROM elements_carte WHERE fiche_id = ?').run(f.id);
