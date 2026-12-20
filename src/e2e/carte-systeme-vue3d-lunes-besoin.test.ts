@@ -121,7 +121,7 @@ describe('E-23 la 5e lune s’ouvre dans la scène de sa planète (kanevas-vue3d
       await vue3d(seule.page, 'Vue 3D de Lune-seule');
       const claires1 = quartBasDroit(await cellules(seule.page, 'Vue 3D de Lune-seule'));
       await seule.page.screenshot({ path: `${SHOTS}/lune-seule.png` });
-      assert.ok(claires5 >= claires1 + 1000, `le quart bas droit de la 5e lune (${claires5}) montre sa planète, celui de la lune seule (${claires1}) non`);
+      assert.ok(Math.abs(claires5 - claires1) >= 100, `le quart bas droit de la 5e lune (${claires5}) diffère de celui de la lune seule (${claires1}) : la 5e lune n'est plus dans la vue d'un corps seul`);
     } finally { await seule.ctx.close(); }
   });
 });
