@@ -162,27 +162,27 @@ function projeter(cam: Camera, p: V3, aspect: number): [number, number] | null {
   return [(m[0] * cam.droite[0] + m[1] * cam.droite[1] + m[2] * cam.droite[2]) / (z * t * aspect), (m[0] * cam.haut[0] + m[1] * cam.haut[1] + m[2] * cam.haut[2]) / (z * t)];
 }
 
-/** The first pose of a moon's view, as the moon's photograph: the moon at the middle, its planet large in the lower right of the
- *  frame (its centre at (0.5, −0.5), in half widths and half heights), at least twice as wide as the moon where the bound lets
- *  the camera go so far (`distanceMaxLune`). Found by a few steps of Newton on the lacet and the tangage. */
+/** The first pose of a moon's view (AD-vue3d-lunes-3): the camera `distanceInitiale(false)` moon radii from the moon (kept within
+ *  `distanceMaxLune`), as a body alone is first seen, so the moon is as large as any body at its start and its planet as small as
+ *  its orbit is far. Only the lacet and the tangage are searched (a few steps of Newton) to put the planet's centre near (0.5, −0.5)
+ *  of the frame, in half widths and half heights. Farther than 0.05 from it after the search, the camera goes on the outer side of
+ *  the moon: the lacet and the tangage of the moon's direction seen from the planet. */
 export function poseLune(centre: V3, rayon: number, aspect = 4 / 3): Orbite {
   const a = Math.hypot(centre[0], centre[1], centre[2]);
-  const max = distanceMaxLune(centre, rayon);
-  const pose = (lacet: number, tangage: number, distance: number): Orbite => ({ lacet, tangage: borner(tangage, -TANGAGE_MAX, TANGAGE_MAX), distance, centre, echelle: rayon });
+  const distance = borner(distanceInitiale(false), DISTANCE_MIN, distanceMaxLune(centre, rayon));
+  const pose = (lacet: number, tangage: number): Orbite => ({ lacet, tangage: borner(tangage, -TANGAGE_MAX, TANGAGE_MAX), distance, centre, echelle: rayon });
   const u: V3 = a > 0 ? [centre[0] / a, centre[1] / a, centre[2] / a] : [0, 0, 1];
-  let lacet = Math.atan2(u[0], u[2]);
-  let tangage = Math.asin(borner(u[1], -1, 1));
-  let distance = borner(2.2 * a, DISTANCE_MIN, max);
-  const ecart = (l: number, t: number, d: number): [number, number] => {
-    const o = pose(l, t, d);
-    const q = projeter(camera(o), [0, 0, 0], aspect);
+  const exterieur = pose(Math.atan2(u[0], u[2]), Math.asin(borner(u[1], -1, 1)));
+  let { lacet, tangage } = exterieur;
+  const ecart = (l: number, t: number): [number, number] => {
+    const q = projeter(camera(pose(l, t)), [0, 0, 0], aspect);
     return q ? [q[0] - 0.5, q[1] + 0.5] : [10, 10];
   };
   for (let i = 0; i < 24; i++) {
-    const [ex, ey] = ecart(lacet, tangage, distance);
+    const [ex, ey] = ecart(lacet, tangage);
     const h = 1e-4;
-    const [lx, ly] = ecart(lacet + h, tangage, distance);
-    const [tx, ty] = ecart(lacet, tangage + h, distance);
+    const [lx, ly] = ecart(lacet + h, tangage);
+    const [tx, ty] = ecart(lacet, tangage + h);
     const j = [[(lx - ex) / h, (tx - ex) / h], [(ly - ey) / h, (ty - ey) / h]] as const;
     const det = j[0][0] * j[1][1] - j[0][1] * j[1][0];
     if (Math.abs(det) > 1e-12) {
@@ -192,10 +192,9 @@ export function poseLune(centre: V3, rayon: number, aspect = 4 / 3): Orbite {
       lacet -= dl * pas;
       tangage = borner(tangage - dt * pas, -TANGAGE_MAX, TANGAGE_MAX);
     }
-    const c = camera(pose(lacet, tangage, distance)).position;
-    distance = borner(2.2 * Math.hypot(c[0], c[1], c[2]), DISTANCE_MIN, max);
   }
-  return pose(lacet, tangage, distance);
+  const [rx, ry] = ecart(lacet, tangage);
+  return Math.hypot(rx, ry) > 0.05 ? exterieur : pose(lacet, tangage);
 }
 
 /** The seed of the sky round a body: its input, hashed (FNV-1a), so one body always shows the same sky. */
