@@ -12,7 +12,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   (un par `AD-n`, une ligne dans l'index `Decisions` de la page). Besoins, parcours, écrans et données sont dans les pages de
   leur sous-système (`socle`, `fiches`, `aventures`, `mediatheque`, `cartes`, `assistant`, `api`, `outils`, `systemes-jeu`,
   `carte-spatiale`, `vaisseaux`, `battlemap`, `sons`, `harnais`). Les maquettes sont `docs/maquettes/`, la charte `docs/charte.md`,
-  la règle des tests d'écran et leur inventaire `docs/guides/tests-ecran/`. Plafonds : `.sdlc.yaml` (`docs.plafonds_octets`).
+  la règle des tests d'écran et leur inventaire `docs/guides/tests-ecran/` (lots `lot-*.md` sous 60 000 octets chacun, sept lots nommés exigés par `inventaire-ecrans.test.ts`). Plafonds : `.sdlc.yaml` (`docs.plafonds_octets`).
 - **Tests** : la suite attestée et ses niveaux sont déclarés dans `.sdlc.yaml` (`tests:`) ; `attester --publier` pose
   `tests-complets` sur le commit poussé. Node ≥ 20 sur l'hôte : `npm ci && npm run build:wasm && npm run typecheck && npm test`.
   Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie réelles exigent `ffmpeg`/`ffprobe`.
@@ -24,8 +24,6 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 
 ## Reste
 
-- Les sept fichiers `docs/guides/tests-ecran/lot-*.md` dépassent 60 000 octets : un fichier déplacé compte comme neuf pour la
-  vérification du régime. Les scinder demande de changer `src/scripts-tests/inventaire-ecrans.test.ts` (il attend sept lots).
 - Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` renvoient à des pages retirées :
   la correspondance donne la page qui les porte ; à reprendre au fil des changements de ces fichiers.
 - Doc écrite en français avant la règle « anglais » de `CLAUDE.md` : non traduite, par décision (une feature de traduction à part).
