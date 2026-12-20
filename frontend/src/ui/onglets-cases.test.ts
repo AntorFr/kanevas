@@ -81,6 +81,20 @@ test('Onglets chemise : les quatre --chemise-* avec leur repli, ui/ ne nomme auc
   assert.match(regles, /var\(--police-pj-titre\)/);
 });
 
+test('Onglets chemise : largeur du libellé dès 640 px (flex: none), parts égales seulement sous 640 px', () => {
+  const ui = css('./ui.css');
+  const base = ui.match(/^\.onglets-liste\.chemise \[role="tab"\] \{([^}]*)\}/m);
+  assert.ok(base, 'règle de base de la chemise');
+  assert.match(base[1], /flex:\s*none\b/);
+  assert.doesNotMatch(base[1], /flex:\s*1/);
+  // the only rule giving the tabs equal parts sits under a max-width: 639px query, nothing at or above 640px
+  const parts = ui.split('\n').filter((l) => /\.onglets-liste\.chemise \[role="tab"\][^{]*\{[^}]*flex:\s*1/.test(l));
+  assert.equal(parts.length, 1);
+  assert.match(parts[0], /^@media \(max-width: 639px\)/);
+  for (const l of ui.split('\n').filter((x) => x.startsWith('@media') && x.includes('.onglets-liste.chemise') && /min-width/.test(x)))
+    assert.doesNotMatch(l, /flex:\s*1/);
+});
+
 test('Onglets sans variante : les règles du défaut ne sont pas touchées par la variante', () => {
   const ui = css('./ui.css');
   for (const r of [
