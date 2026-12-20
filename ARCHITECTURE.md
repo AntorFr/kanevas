@@ -3109,7 +3109,8 @@ for no behaviour. Every read that shows an account's name selects `nom_affiche` 
 `ajouteParNom`, `compte.username` of the history, `mj[].username` of a system's GMs, comptes-rendus' author) — the key keeps its
 name, its value becomes the displayed name. Two objects also identify the account and get a new key: `Membre` gains `nom` (displayed
 name) beside `username` (the login, null without one), and `GET /api/moi` returns `username` (login or null), `mail`, `pseudo`, `nom`,
-`identifiant` (the login, else the mail: what a player gives their GM), `fournisseur`, `peutCreerUnivers`, beside today's fields.
+`identifiant` (the login, else the mail: what a player gives their GM), `fournisseur` and `connexion` (the label of the session's
+provider, « Mode bouchon » in stub mode; AD-connexion-5), `peutCreerUnivers` (AD-connexion-6), beside today's fields.
 `modifierCompte(db, compteId, {pseudo?, login?, mail?})` (same file, inside `ecrire`) is the only other writer of these three
 columns, through `PATCH /api/moi`: a field absent is untouched, `null` or blank clears it; pseudo 1 to 40 characters after trim; login
 1 to 80 characters after trim, no whitespace inside; mail trimmed and lower-cased, at most 254 characters, one `@` with text on both
