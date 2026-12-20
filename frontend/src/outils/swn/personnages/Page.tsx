@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
 import { Alerte, Avatar, Chargement, ErreurChargement, Onglets, PageIntrouvable, idPanneau } from '../../../ui';
+import { BlocFamille } from './bloc-famille';
 import { Journal } from './Journal';
 import { OngletCreation, OngletEquipement, OngletFiche, OngletPsy, OngletTalents } from './Contenus';
 import { ONGLETS, ongletDe, texteErreur } from './format';
@@ -37,13 +38,22 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
 
   useTitreAriane(etat.k === 'ok' ? etat.vue.nom : undefined);
 
-  if (etat.k === 'introuvable') return <PageIntrouvable />;
-  if (etat.k === 'erreur') return <ErreurChargement page texte={etat.texte} onReessayer={() => setEssai((n) => n + 1)} />;
+  if (etat.k === 'introuvable')
+    return (
+      <div className="personnage-page">
+        <div className="pj-carte"><PageIntrouvable /></div>
+      </div>
+    );
+  if (etat.k === 'erreur')
+    return (
+      <div className="personnage-page">
+        <div className="pj-carte"><ErreurChargement page texte={etat.texte} onReessayer={() => setEssai((n) => n + 1)} /></div>
+      </div>
+    );
   if (etat.k === 'chargement')
     return (
       <div className="personnage-page">
-        <div className="personnage-entete personnage-entete-attente" aria-hidden="true" />
-        <Chargement texte="Chargement du personnage…" />
+        <div className="pj-carte"><Chargement texte="Chargement du personnage…" /></div>
       </div>
     );
 
@@ -69,6 +79,7 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
       </header>
       {vue.perime && <Alerte sens="avertissement">Le catalogue a changé depuis le dernier enregistrement.</Alerte>}
       <Onglets
+        variante="chemise"
         etiquette="Personnage"
         prefixe="perso"
         onglets={onglets}
@@ -90,7 +101,11 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
         {onglet === 'psy' && <OngletPsy f={f} />}
         {onglet === 'equipement' && <OngletEquipement f={f} />}
         {onglet === 'creation' && <OngletCreation f={f} />}
-        {onglet === 'journal' && <Journal universId={universId} id={vue.id} suffixe={suffixe} />}
+        {onglet === 'journal' && (
+          <BlocFamille famille="ident" titre="Journal">
+            <Journal universId={universId} id={vue.id} suffixe={suffixe} />
+          </BlocFamille>
+        )}
       </div>
     </div>
   );
