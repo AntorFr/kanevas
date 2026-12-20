@@ -16,7 +16,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **Tests** : la suite attestée et ses niveaux sont déclarés dans `.sdlc.yaml` (`tests:`) ; `attester --publier` pose
   `tests-complets` sur le commit poussé. Node ≥ 20 sur l'hôte : `npm ci && npm run build:wasm && npm run typecheck && npm test`.
   Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie réelles exigent `ffmpeg`/`ffprobe`.
-- **Rust → Wasm** : `rust/` (crate `coeur`, module `exemple`), compilé par `npm run build:wasm` seul ; rien de Rust à l'exécution.
+- **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` seul ; rien de Rust à l'exécution.
 - **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; le déploiement est un changement de `k8s-home-lab`.
 - **Epics en cours sur leur branche, doc encore à l'ancienne** : `kanevas-navigation-univers`, `kanevas-personnages`,
   `kanevas-factions` ; leur rattrapage de `main` range leur texte dans les pages de sous-système, d'après la correspondance
