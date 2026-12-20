@@ -535,7 +535,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       }
       t.setAttribute('data-trajet-comete', JSON.stringify(trajets));
       // `image`: drawn from the core's top view (false while it is traced).
-      const queues: { cle: string; angle: number; longueur: number; poussiere: [number, number]; gaz: [number, number]; tete: number; image: boolean }[] = [];
+      const queues: { cle: string; angle: number; longueur: number; poussiere: [number, number]; gaz: [number, number]; tete: number; image: boolean; nette: boolean }[] = [];
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
       // Every star's halo first, under the sprites, as the reference draws it (a vanished star has none).
       for (const c of dispo.corps) {
