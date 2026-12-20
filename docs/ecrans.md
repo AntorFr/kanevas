@@ -2203,6 +2203,8 @@ content reads in the flow (below, « no slide »).
   4 images »); Tab reaches « Image précédente », the stage, « Image suivante », then the current thumbnail (one tab stop
   for the strip, roving `tabindex`); ← and → on the stage, the arrows or the strip change slide, Home and End go to
   the first and the last. A polite live region says « Image 3 sur 4 : <alternative text> » on each change (not on load).
+- **Empty alternative text**: the caption line keeps only the count, the thumbnail and the live sentence say « Image 3
+  sur 4 » with nothing after, the enlarged window is titled « Image ».
 - **Motion**: a 160 ms (`--duree`) fade between slides; none under `prefers-reduced-motion`.
 - **One slide**: the stage and its caption — no arrows, no count, no strip; the click still enlarges.
 - **No slide** (every reference closed, deleted, waiting, or no resolver): no viewer; the block's content reads in the
@@ -2245,7 +2247,7 @@ are ticked, its label « Insérer des images » until then (a strip of one is an
 Confirming writes, at the caret and on lines of their own (the newline rules of « Fichier »'s insertion), the block of
 the notation above, one `![<nom>](fichier:<id>)` per line in the ticked order, and puts the caret after the closing
 `+++`. **Caret already inside a film strip** (between its fences): the same picker, the button « Ajouter 3 images »,
-enabled from **one** image, and only the image lines are inserted at the caret's line — no new fences. Choosing adds
+labelled « Ajouter des images » and disabled until **one** image is ticked, and only the image lines are inserted at the caret's line — no new fences. Choosing adds
 nothing to the media library and changes no file's visibility (same rule as « Choisir dans la médiathèque »); the B-55
 warning reads the references as it does for any (a GM-only image outside a GM block of a section players read). The
 order is the text's: to reorder, move the lines. « Aperçu » shows the viewer as in reading.
@@ -2258,7 +2260,8 @@ them (a player: readable images outside GM blocks; a GM outside player mode: all
 button** goes to a GM outside player mode and a player who may write the section (a compte-rendu's author on his own
 text); a GM in player mode and a plain reader have no editor: hidden, never refused. Picker states (those of
 `SelecteurFichier`, unchanged): *loading* — four skeleton tiles; *empty* — « Aucune image à choisir. »; *error* —
-« Impossible de charger la médiathèque. » with « Réessayer »; *offline* — the existing connection banner (`Bandeau` `perdue`) shows and « Insérer » is disabled while the
+« Impossible de charger la médiathèque. » with « Réessayer »; *offline* — the shell's existing connection banner (`Bandeau` `perdue`, « Connexion perdue. Ce que vous voyez peut
+être dépassé ; rien n’est enregistré tant qu’elle ne revient pas. ») shows and « Insérer » is disabled while the
 connection is lost, enabled again when it returns, the ticks kept;
 *a ticked file gone meanwhile* — on confirm, each ticked id is read again (`…/fichiers/:id/detail`): the gone ones are
 left out, the message « 1 image n'existe plus : elle n'a pas été insérée. » stays in the box, and the rest is inserted
@@ -2301,6 +2304,12 @@ E-9 (and of the texts E-12 and the previews show), whose rows hold.
 - Given Antor in player mode on the GM-block film strip, then he sees Léa's view, « 1 / 3 », no chip.
 - Given Antor in « Écrire » while the connection is lost, when the picker is open, then the connection banner shows
   and « Insérer » is disabled, the ticks kept.
+- Given a film strip whose images have not arrived yet, when Léa opens the sheet, then count, arrows and strip show at
+  once and each stage and thumbnail shimmers on `--surface-2` until its image arrives, without the page moving.
+- Given 40 readable images in one block, then the strip scrolls inside itself and the count reads « 12 / 40 » on the
+  twelfth; a very long alternative text is cut on one line with « … ».
+- Given the picker open on a library without images, then « Aucune image à choisir. »; on a failed load, « Impossible
+  de charger la médiathèque. » and « Réessayer ».
 - Given a ticked image deleted meanwhile, when he confirms with two others ticked, then the two are inserted and « 1
   image n'existe plus : elle n'a pas été insérée. » shows.
 
