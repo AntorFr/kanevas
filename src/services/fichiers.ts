@@ -40,6 +40,7 @@ import {
 } from './stockage.js';
 import { empreinteFichier } from './empreintes.js';
 import { lirePrecondition, RAISON_EMPREINTE_PERIMEE, verifierPrecondition } from './precondition.js';
+import { fichiersMaxMo, limiterFlux } from './reglages.js';
 import type { Acteur, PieceJointeVue, Role, SectionRow } from './types.js';
 
 /**
@@ -158,7 +159,7 @@ export async function assurerFichier(
     if (precondition.siEmpreinte !== undefined || precondition.siAbsent) {
       verifierPrecondition(precondition, await empreinteCourante());
     }
-    const ecrit = await ecrireFlux(entree.flux!, racine);
+    const ecrit = await ecrireFlux(limiterFlux(entree.flux!, fichiersMaxMo(db)), racine);
     temporaire = ecrit.temporaire;
     if (ecrit.taille === 0) invalider('fichier', 'fichier vide : 0 octet, refusé');
     const type = typeParSignature(ecrit.debut);
@@ -234,7 +235,7 @@ export async function assurerFichier(
       throw e;
     }
     if (e instanceof ErreurService && e.code === 'invalide') {
-      const erreur = e.champ ? e : new ErreurService('invalide', e.message, undefined, 'nom');
+      const erreur = e.champ || e.detail === 'fichier_trop_lourd' ? e : new ErreurService('invalide', e.message, undefined, 'nom');
       if (lotId !== null) {
         noterDansLot(db, lotId, 'fichiers', 'refusees', [
           { cle, objet: 'fichier', raison: erreur.message, gravite: 'refus' },
@@ -439,7 +440,7 @@ export async function ajouterFichier(
 ): Promise<FichierVue> {
   const propre = nomPropre(nom);
   autoriser(db, acteur, universId, cible);
-  const ecrit = await ecrireFlux(flux, racine);
+  const ecrit = await ecrireFlux(limiterFlux(flux, fichiersMaxMo(db)), racine);
   let disque: string | null = null;
   try {
     if (ecrit.taille === 0) {
@@ -465,7 +466,7 @@ export async function ajouterFichier(
       const fichierId = Number(info.lastInsertRowid);
       if (cible.ou === 'section' && cible.maniere === 'joint') poserJointure(db, fichierId, cible.sectionId);
       if (cible.ou === 'illustration') {
-        db.prepare('UPDATE fiches SET illustration_fichier_id = ? WHERE id = ?').run(fichierId, cible.ficheId);
+        db.prepare('UPDATE fiches SET illustration_fichier_id = ?, illustration_outil = NULL, illustration_ref = NULL WHERE id = ?').run(fichierId, cible.ficheId);
       }
       return fichierId;
     });
@@ -547,7 +548,7 @@ export function choisirIllustration(
         'pas_une_image',
       );
     }
-    db.prepare('UPDATE fiches SET illustration_fichier_id = ? WHERE id = ?').run(f.id, ficheId);
+    db.prepare('UPDATE fiches SET illustration_fichier_id = ?, illustration_outil = NULL, illustration_ref = NULL WHERE id = ?').run(f.id, ficheId);
     return vue(f);
   });
 }
@@ -556,7 +557,20 @@ export function choisirIllustration(
 export function retirerIllustration(db: Db, acteur: Acteur, universId: number, ficheId: number): void {
   ecrire(db, acteur.compteId, () => {
     exigerMJDeFiche(db, universId, acteur, ficheId);
-    db.prepare('UPDATE fiches SET illustration_fichier_id = NULL WHERE id = ?').run(ficheId);
+    db.prepare('UPDATE fiches SET illustration_fichier_id = NULL, illustration_outil = NULL, illustration_ref = NULL WHERE id = ?').run(ficheId);
+  });
+}
+
+/**
+ * The GM makes a tool's live image the illustration of a sheet (AD-image-astre-1): the pair names the tool and what it reads,
+ * the file illustration goes. Same guard as `choisirIllustration`; nothing is rendered, nothing enters the library.
+ */
+export function poserIllustrationVivante(db: Db, acteur: Acteur, ficheId: number, outil: string, ref: string): void {
+  ecrire(db, acteur.compteId, () => {
+    const f = db.prepare('SELECT univers_id FROM fiches WHERE id = ?').get(ficheId) as { univers_id: number } | undefined;
+    if (!f) throw introuvable();
+    exigerMJDeFiche(db, f.univers_id, acteur, ficheId);
+    db.prepare('UPDATE fiches SET illustration_fichier_id = NULL, illustration_outil = ?, illustration_ref = ? WHERE id = ?').run(outil, ref, ficheId);
   });
 }
 
@@ -1104,7 +1118,7 @@ export function resoudreFichierEnAttente(
       } else if (f.ill !== null) {
         avertissements.push(`illustration modifiée dans Kanevas : « ${cle} » non posée`);
       } else {
-        db.prepare('UPDATE fiches SET illustration_fichier_id = ? WHERE id = ?').run(fichier.id, l.fiche_id);
+        db.prepare('UPDATE fiches SET illustration_fichier_id = ?, illustration_outil = NULL, illustration_ref = NULL WHERE id = ?').run(fichier.id, l.fiche_id);
       }
     }
   }

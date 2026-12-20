@@ -3,6 +3,7 @@ import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
 import type { Db } from '../db/db.js';
 import type { Acteur, Role } from '../services/types.js';
 import type { Outil, Porte } from '../services/assistant/types.js';
+import type { ElementLivre } from '../services/assistant/elements.js';
 
 export type ValeurReglage = boolean | number | string;
 export type Forme =
@@ -111,8 +112,14 @@ interface BaseOutil {
   outilsAssistant?(ctx: ContexteOutil): Outil[];
   /** The block this tool adds to a sheet, read only, or null when the reader sees nothing (AD-liens-3). */
   blocsFiche?(db: Db, acteur: Acteur, universId: number, ficheId: number): BlocFiche | null;
-  ecran: { libelle: string; icone: string };
+  /** The live images of the sheets that name this tool (AD-image-astre-2): read only, one call per page, the reader's guards. */
+  illustrationsFiches?(db: Db, acteur: Acteur, universId: number, demandes: { ficheId: number; ref: string }[]): Map<number, { adresse: string; nom: string }>;
+  /** `phrase`: what the tool does, 1 to 80 characters; `groupe`: the menu group (AD-menu-2). */
+  ecran: { libelle: string; icone: string; phrase: string; groupe: GroupeMenuOutil };
 }
+/** The menu groups of a tool's line (AD-menu-2). */
+export const GROUPES_MENU_OUTIL = ['univers', 'systeme', 'fonction'] as const;
+export type GroupeMenuOutil = (typeof GROUPES_MENU_OUTIL)[number];
 /** `version` is the optimistic-concurrency token of the map's own row, when its tool can change its visibility (E-10). */
 export interface CarteOutil {
   id: number; titre: string; visible: boolean; version?: number;
@@ -179,6 +186,8 @@ export interface DeclarationModule {
   reserveBouchon?: true;
   reglagesCommuns: Reglages;
   outils: DeclarationOutil[];
+  /** The delivered elements (instructions, skills, agents) this module brings to the assistant, no registry naming any (AD-agentique-2). */
+  elementsAgentiques?(): ElementLivre[];
   routes?(app: FastifyInstance, garde: (cle: string) => preHandlerHookHandler): void | Promise<void>;
 }
 
@@ -232,14 +241,14 @@ const declaration = z.strictObject({
         libelle: z.string().min(1), libellePluriel: z.string().min(1) })).min(1),
       appliquer: fonction,
     }).optional(),
-    reglages, disponible: fonction.optional(), parJeton: z.literal(true).optional(), outilsAssistant: fonction.optional(), blocsFiche: fonction.optional(), cartes: fonction.optional(),
+    reglages, disponible: fonction.optional(), parJeton: z.literal(true).optional(), outilsAssistant: fonction.optional(), blocsFiche: fonction.optional(), illustrationsFiches: fonction.optional(), cartes: fonction.optional(),
     creation: z.strictObject({ libelle: z.string().min(1), creer: fonction, rendreVisible: fonction, supprimer: fonction.optional() }).optional(),
     sections: z.array(z.strictObject({
       type: z.string().regex(/^[a-z][a-z0-9_-]*$/), libelle: z.string().min(1), usage: z.string().min(1),
       recalcul: z.enum(['geste', 'proposition']), composant: z.boolean().optional(), versionSource: fonction, produire: fonction, apresEcriture: fonction.optional(),
     })).optional(),
-    ecran: z.strictObject({ libelle: z.string().min(1), icone: z.string().min(1) }),
-  })), routes: fonction.optional(),
+    ecran: z.strictObject({ libelle: z.string().min(1), icone: z.string().min(1), phrase: z.string().min(1).max(80), groupe: z.enum(GROUPES_MENU_OUTIL) }),
+  })), elementsAgentiques: fonction.optional(), routes: fonction.optional(),
 });
 
 /** Developer errors abort registration, before a module can serve anything. */

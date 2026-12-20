@@ -11,7 +11,7 @@ import {
 } from '../../../ui';
 import type { PropsOutil } from '../../types';
 import Aspects from './Aspects';
-import CarteCompacte from './CarteCompacte';
+import CartePortrait from './CartePortrait';
 import { brouillonAspect, canonAspect, type BrouillonAspect } from './aspects-logique';
 import { DialogueGraine } from './Dialogues';
 import {
@@ -291,7 +291,7 @@ export default function Reglages({ universId, cible, prealable, suffixeMode }: P
           <div className="rg-cartes">
             {EXEMPLES.map((e) => (
               <figure key={e.cle} className="rg-exemple" data-exemple={e.cle}>
-                <CarteCompacte systeme={exemples[e.cle] ?? null} cote={160} />
+                <CartePortrait portrait interieur={exemples[e.cle] ?? null} />
                 <figcaption>
                   <strong>{e.libelle}</strong>
                   <span>{exemples[e.cle] ? resume(exemples[e.cle]!) : 'Calcul…'}</span>
@@ -350,7 +350,9 @@ function GraineLue({ base }: { base: string }) {
 function resume(s: InterieurSysteme): string {
   const ceinture = (a: { type: string }) => a.type === 'ceinture' || a.type === 'asteroides';
   const n = (genre: string, f: (a: { type: string }) => boolean = () => true) => s.astres.filter((a) => a.genre === genre && f(a)).length;
-  const p = n('planete', (a) => !ceinture(a)), l = n('lune'), c = s.astres.filter((a) => ceinture(a)).length, k = n('comete');
+  // A belt is a body of a belt type or a ring-shaped zone (the generator draws its belts as zones): the picture shows both.
+  const c = s.astres.filter((a) => ceinture(a)).length + (s.formations ?? []).filter((f) => f.forme === 'anneau').length;
+  const p = n('planete', (a) => !ceinture(a)), l = n('lune'), k = n('comete');
   const mot = (x: number, un: string, pl: string) => `${x} ${x === 1 ? un : pl}`;
   return [mot(p, 'planète', 'planètes'), mot(l, 'lune', 'lunes'), mot(c, 'ceinture', 'ceintures'), mot(k, 'comète', 'comètes')].join(' · ');
 }

@@ -7,7 +7,7 @@ export const essaiA: DeclarationCarte = {
   cle: 'essai/a', libelle: 'Essai A', description: "Une carte pour éprouver le cadre des outils.",
   type: 'carte', portee: 'tous', dependances: [],
   visibiliteParDefaut: { mj: true, joueur: true }, usages: [],
-  ecran: { libelle: 'Essai A', icone: 'Map' },
+  ecran: { libelle: 'Essai A', icone: 'Map', phrase: 'Le module d\'essai A', groupe: 'univers' },
   reglages: {
     sansChargesCarburant: { libelle: 'Pas de charges de carburant', niveau: 'systeme+univers',
       forme: { type: 'booleen' }, defaut: false },

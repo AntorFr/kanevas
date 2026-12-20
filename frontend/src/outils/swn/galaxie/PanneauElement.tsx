@@ -1,10 +1,13 @@
 import { Move, Pencil, Trash2, Orbit } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { BoiteDialogue, Bouton, Interrupteur, Pastille, useToasts } from '../../../ui';
 import { retirerElementSysteme, reserverElementSysteme } from './ecriture';
 import { lireEchecElement } from './echec-element';
 import { MessageEchec, useEdition, type EchecEdition } from './Edition';
+import { CadrePhoto } from './IllustrationFormation';
+import { entreePhotoElement } from './illustration-formation';
+import { etoileDe } from './lumiere-corps';
 import { LigneFiche } from './Liens';
 import { IconeElement } from './MarqueElement';
 import { libelleGenreElement, nomElement, placeElement } from './systeme-libelles';
@@ -20,6 +23,7 @@ export default function PanneauElement({ element, interieur, actions }: { elemen
         <h2 title={nom} className="cs-nom">{nom}</h2>
         {element.reserve && <Pastille sens="mj">MJ seul</Pastille>}
       </div>
+      {element.genre === 'amas' && <PhotoChamp element={element} interieur={interieur} nom={nom} />}
       <dl className="gx-kv">
         <dt>Genre</dt><dd>{libelleGenreElement(element.genre)}</dd>
         <dt>Lieu</dt><dd>{placeElement(element, interieur.astres)}</dd>
@@ -30,6 +34,15 @@ export default function PanneauElement({ element, interieur, actions }: { elemen
       {actions && <div className="gx-actions">{actions}</div>}
     </section>
   );
+}
+
+/** carte-allure: the photograph of a field of asteroids, as a belt's, lit by the star of the body it sits on (else the first). */
+function PhotoChamp({ element, interieur, nom }: { element: ElementSysteme; interieur: InterieurSysteme; nom: string }) {
+  const sur = element.sur === null ? undefined : interieur.astres.find((a) => a.cle === element.sur);
+  const entree = useMemo(() => entreePhotoElement(element, sur), [element, sur]);
+  const etoile = sur ? etoileDe(sur, interieur.astres) ?? (sur.genre === 'etoile' ? sur : null)
+    : interieur.astres.find((a) => a.genre === 'etoile' && a.etoile_rang === 0) ?? null;
+  return <CadrePhoto entree={entree} etoile={etoile} libelle={`Illustration de ${nom}, champ d’astéroïdes`} />;
 }
 
 /** The GM's gestures on an element: the forms are opened by the page (`onOuvrir`), the switch and the removal are here. */

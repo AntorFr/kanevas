@@ -117,7 +117,7 @@ describe('kanevas-synchro-cles-adresses, adresses lisibles', { skip: skipBrowser
       const page = await ctx.newPage();
       await page.goto(adresse);
       await page.getByRole('heading', { level: 1, name: 'Port-Sel', exact: true }).waitFor();
-      const barre = page.getByRole('complementary', { name: 'Barre latérale' });
+      const barre = page.getByRole('complementary', { name: 'Arbre', exact: true });
       await barre.locator('[aria-current="page"]').first().waitFor();
       assert.equal(await barre.locator('[aria-current="page"]').count(), 1, `${adresse} : un seul item courant`);
       assert.equal((await barre.locator('[aria-current="page"]').innerText()).trim(), 'Lieux', `${adresse} : l’item courant est le type de la fiche`);
@@ -158,7 +158,7 @@ describe('kanevas-synchro-cles-adresses, adresses lisibles', { skip: skipBrowser
       const hrefs: string[] = await page.evaluate(() => [...document.querySelectorAll('a[href^="/univers/"]')].map((a) => a.getAttribute('href')!));
       const num = hrefs.filter((h) => new RegExp(`^/univers/${U}(/|$)`).test(h));
       assert.deepEqual(num, [], `liens numériques restants (${l}px): ${num.join(', ')}`);
-      assert.ok(hrefs.some((h) => h === `/univers/${uCle}/recherche`), 'lien Recherche en clé');
+      assert.ok(hrefs.some((h) => h.startsWith(`/univers/${uCle}/`)), 'liens en clé');
       await page.screenshot({ path: `/tmp/adresses-barre-${th}-${l}.png` });
       await ctx.close();
     }

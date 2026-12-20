@@ -1,0 +1,52 @@
+.ouverture-voile {
+  position: fixed; inset: 0; z-index: 60; background: var(--voile);
+  display: flex; justify-content: center; align-items: flex-start; padding-top: 84px;
+  animation: ouverture-entree var(--duree) var(--courbe);
+}
+.ouverture-panneau {
+  width: min(600px, 100% - 24px); display: flex; flex-direction: column;
+  background: var(--surface); color: var(--texte); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant);
+  overflow: hidden;
+}
+.ouverture-entete { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--bord); }
+.ouverture-loupe { color: var(--texte-3); flex: none; }
+.ouverture-champ {
+  flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; font-size: 15px;
+}
+.ouverture-champ::placeholder { color: var(--texte-3); }
+.ouverture-indice { flex: none; }
+.ouverture-fermer { display: none; }
+.ouverture-liste { max-height: min(480px, 100dvh - 200px); overflow-y: auto; padding: 6px; }
+.ouverture-titre { padding: 8px 10px 4px; font-size: 12px; font-weight: 600; color: var(--texte-3); }
+.ouverture-ligne {
+  display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: var(--rayon-item);
+  cursor: pointer; color: var(--texte);
+}
+.ouverture-ligne:hover { background: var(--surface-2); }
+.ouverture-ligne.active { background: var(--accent-fond); }
+.ouverture-ligne.active .ouverture-nom { color: var(--accent-texte); }
+.ouverture-nom { flex: none; }
+.ouverture-coupe { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ouverture-titre-fiche { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ouverture-phrase { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texte-2); font-size: 13px; }
+.ouverture-mark { background: transparent; color: var(--accent-texte); font-weight: 600; }
+.ouverture-type { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texte-2); font-size: 13px; }
+.ouverture-statut { margin: 0; padding: 10px 16px; color: var(--texte-2); font-size: 14px; }
+.ouverture-statut.danger { color: var(--danger); }
+.ouverture-pied { padding: 8px 16px; border-top: 1px solid var(--bord); color: var(--texte-3); font-size: 12px; }
+@keyframes ouverture-entree { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ouverture-voile { animation: none; } }
+@media (pointer: coarse) { .ouverture-ligne { min-height: 44px; } .ouverture-pied { display: none; } }
+@media (max-width: 759.98px) {
+  .ouverture-voile { padding-top: 0; }
+  .ouverture-panneau {
+    position: fixed; top: 0; left: 0; right: 0; width: 100%; border-radius: 0 0 var(--rayon-panneau) var(--rayon-panneau);
+    padding-top: env(safe-area-inset-top);
+  }
+  .ouverture-champ { font-size: 16px; }
+  .ouverture-indice, .ouverture-pied { display: none; }
+  .ouverture-fermer { display: block; flex: none; }
+  .ouverture-ligne { min-height: 44px; }
+  .ouverture-liste { max-height: calc(var(--ouverture-hauteur, 100dvh) - 52px - env(safe-area-inset-top) - 12px); }
+}
+@media (max-width: 759.98px), (pointer: coarse) { .ouverture-fermer .bouton-icone { width: 44px; height: 44px; min-height: 44px; } }

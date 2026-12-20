@@ -1,0 +1,71 @@
+{
+  "personnages": [
+    {
+      "cle": "maelle-d-essai",
+      "xp": 7,
+      "credits": 120,
+      "histoire": {
+        "version": 1,
+        "identite": { "nom": "Maëlle d'essai", "notes": "Personnage inventé pour la preuve de l'import." },
+        "classe": "lame",
+        "creation": {
+          "methode": "repartition",
+          "attributs": { "FOR": 14, "DEX": 12, "CON": 11, "INT": 10, "SAG": 9, "CHA": 7 },
+          "espece": "humain",
+          "historique": "vagabond",
+          "mode_historique": "rapide",
+          "gains_historique": [{ "table": "rapide", "code": "conduite" }, { "table": "rapide", "code": "bricolage" }],
+          "talents": [{ "id": "coriace" }, { "id": "tireur-d-elite", "competence_bonus": "visee", "source": "guerrier" }],
+          "loisir": "visee",
+          "de_pv": 4,
+          "pv": 7
+        },
+        "niveaux": [
+          {
+            "niveau": 2,
+            "talent": { "id": "sportif" },
+            "achats": [{ "type": "competence", "id": "corps-a-corps" }, { "type": "competence", "id": "conduite" }],
+            "des": [3, 4]
+          }
+        ],
+        "equipement": [
+          { "ligne": 1, "id": "pistolet-d-essai" },
+          { "ligne": 2, "id": "lame-d-essai" },
+          { "ligne": 3, "id": "cuirasse-d-essai" },
+          { "ligne": 4, "id": "targe-d-essai" },
+          { "ligne": 5, "id": "grenade-d-essai", "qte": 3 }
+        ],
+        "ligne_suivante": 6
+      },
+      "etat_jeu": { "pv_actuels": 9, "lignes": { "1": { "charges_restantes": 6 } } }
+    },
+    {
+      "cle": "orsolya-d-essai",
+      "xp": 12,
+      "credits": 30,
+      "histoire": {
+        "version": 1,
+        "identite": { "nom": "Orsolya d'essai" },
+        "classe": "ingenieux",
+        "creation": {
+          "methode": "import",
+          "instantane": {
+            "niveau": 2,
+            "attributs": { "FOR": 9, "DEX": 12, "CON": 10, "INT": 14, "SAG": 11, "CHA": 8 },
+            "competences": { "bricolage": 1, "conduite": 0, "furtivite": 0 },
+            "talents": [{ "id": "beau-parleur" }],
+            "techniques": [],
+            "pv_max": 10,
+            "ameliorations_attributs": 0,
+            "points_gardes": 0
+          }
+        },
+        "niveaux": [
+          { "niveau": 3, "achats": [{ "type": "competence", "id": "bricolage" }], "des": [2, 5, 6] }
+        ],
+        "equipement": [{ "ligne": 1, "id": "besace" }],
+        "ligne_suivante": 2
+      }
+    }
+  ]
+}

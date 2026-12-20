@@ -65,10 +65,11 @@ export class ErreurApi extends Error {
 }
 
 /** JSON call to the backend. 401 means the session ended: go back through the sign-in. */
-export async function appeler<T>(methode: string, chemin: string, corps?: unknown, delaiMs?: number): Promise<T> {
+export async function appeler<T>(methode: string, chemin: string, corps?: unknown, delaiMs?: number, annuler?: AbortSignal): Promise<T> {
   let reponse: Response;
   const avant = pertes;
-  const signal = delaiMs === undefined ? undefined : AbortSignal.timeout(delaiMs);
+  const delai = delaiMs === undefined ? undefined : AbortSignal.timeout(delaiMs);
+  const signal = annuler && delai ? AbortSignal.any([annuler, delai]) : (annuler ?? delai);
   try {
     reponse = await fetch(chemin, {
       method: methode,
@@ -79,7 +80,8 @@ export async function appeler<T>(methode: string, chemin: string, corps?: unknow
     });
   } catch {
     // A deadline we set ourselves is not a lost connection.
-    if (signal?.aborted) throw new ErreurApi(0, 'Délai dépassé.');
+    if (annuler?.aborted) throw new DOMException('Aborted', 'AbortError');
+    if (delai?.aborted) throw new ErreurApi(0, 'Délai dépassé.');
     definirPerdue(true);
     throw new ErreurApi(0, 'Connexion perdue.');
   }
@@ -108,7 +110,13 @@ export async function appeler<T>(methode: string, chemin: string, corps?: unknow
   return json as T;
 }
 
-export const lire = <T,>(chemin: string) => appeler<T>('GET', chemin);
+export const lire = <T,>(chemin: string, signal?: AbortSignal) => appeler<T>('GET', chemin, undefined, undefined, signal);
+
+/** Closes the session, then goes where the server says (the login page). */
+export async function deconnecter(): Promise<void> {
+  const r = await appeler<{ loginUrl: string }>('POST', '/api/auth/logout');
+  window.location.assign(r.loginUrl);
+}
 
 /**
  * Uploads one file (multipart, field « fichier ») with a progress callback — `fetch` cannot report an
@@ -153,6 +161,7 @@ export function envoyerFichier<T>(
           xhr.status,
           typeof json.message === 'string' ? json.message : 'Erreur.',
           typeof json.code === 'string' ? json.code : undefined,
+          json,
         ),
       );
     };

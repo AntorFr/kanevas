@@ -83,8 +83,11 @@ function fichiers(dir: string, ext: RegExp, out: string[] = []): string[] {
   return out;
 }
 
-test('aucun fichier CSS hors tokens.css n’écrit une couleur en dur', () => {
-  const css = fichiers(join(racine, 'frontend'), /\.css$/).filter((p) => !p.includes('node_modules') && !p.endsWith('ui/tokens.css'));
+// The night map's palette lives with the map (carte-allure, Monsieur 2026-12-16): the one other file allowed to write a colour.
+const PALETTE_CARTE = 'outils/swn/galaxie/carte-palette.css';
+
+test('aucun fichier CSS hors tokens.css et la palette de la carte n’écrit une couleur en dur', () => {
+  const css = fichiers(join(racine, 'frontend'), /\.css$/).filter((p) => !p.includes('node_modules') && !p.endsWith('ui/tokens.css') && !p.endsWith(PALETTE_CARTE));
   assert.ok(css.length >= 1);
   for (const p of css) {
     const txt = readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -92,6 +95,15 @@ test('aucun fichier CSS hors tokens.css n’écrit une couleur en dur', () => {
     assert.doesNotMatch(txt, /\b(rgba?|hsla?|oklch|oklab|lab|lch|hwb|color-mix)\(/, p);
     assert.doesNotMatch(txt, /:\s*(white|black|red|blue|green|gray|grey|orange|yellow|purple)\b/i, p);
   }
+});
+
+test('la palette de la carte ne déclare que des propriétés personnalisées, et galaxie.css l’importe', () => {
+  const txt = lire('frontend/src/' + PALETTE_CARTE).replace(/\/\*[\s\S]*?\*\//g, '');
+  const declarations = [...txt.matchAll(/\{([^}]*)\}/g)].flatMap((m) => m[1]!.split(';').map((d) => d.trim()).filter(Boolean));
+  assert.ok(declarations.length >= 20);
+  for (const d of declarations) assert.match(d, /^--[a-z0-9-]+\s*:/, d);
+  assert.match(lire('frontend/src/outils/swn/galaxie/galaxie.css'), /^@import '\.\/carte-palette\.css';/);
+  assert.doesNotMatch(tokens, /--nuit-/, 'la palette de nuit a quitté tokens.css');
 });
 
 test('polices : les trois familles et lucide-react sont des dépendances aux versions épinglées', () => {
@@ -136,4 +148,52 @@ test('icônes : lucide-react est installé et exporte ses icônes', async () => 
   const m = (await import('lucide-react')) as Record<string, unknown>;
   for (const n of ['LayoutGrid', 'Flag', 'NotebookPen', 'UsersRound', 'Lock', 'Eye', 'PenLine', 'Sparkles', 'LogOut', 'PanelLeft'])
     assert.ok(n in m, n);
+});
+
+test('polices : @fontsource/orbitron est une dépendance épinglée, importée par l’entrée de l’outil, et la pile --police-pj-titre nomme la famille servie', () => {
+  const dep = JSON.parse(lire('package.json')).dependencies as Record<string, string>;
+  assert.match(dep['@fontsource/orbitron'] ?? '', /^\d+\.\d+\.\d+$/);
+  const entree = lire('frontend/src/outils/swn/personnages/index.tsx');
+  assert.match(entree, /import\s+'@fontsource\/orbitron\/700\.css'/);
+  assert.doesNotMatch(lire('frontend/src/main.tsx'), /orbitron/);
+  const pile = sombre['police-pj-titre'] ?? '';
+  assert.match(pile, /^"Orbitron",\s*"Inter",\s*system-ui,\s*sans-serif$/);
+  assert.equal(norm(clair['police-pj-titre'] ?? pile), norm(pile));
+  const css = lire('node_modules/@fontsource/orbitron/700.css');
+  assert.match(css, /font-family:\s*'Orbitron'/);
+  assert.match(css, /font-weight:\s*700/);
+  assert.doesNotMatch(css, /fonts\.(googleapis|gstatic)/);
+});
+
+test('tokens : les valeurs des jetons --pj-* sont celles de la charte, sombre et clair', () => {
+  const attenduPj: Record<string, [string, string]> = {
+    'pj-papier': ['#1b1915', '#e9e4da'], 'pj-bloc': ['#24221d', '#fffdf9'], 'pj-bloc-2': ['#2c2a24', '#f6f2ea'],
+    'pj-trait': ['rgba(255,240,210,.09)', 'rgba(60,45,20,.10)'], 'pj-ombre': ['0 1px 2px rgba(0,0,0,.18)', '0 1px 2px rgba(0,0,0,.18)'],
+    'pj-encre': ['#ece7dc', '#1d1b17'], 'pj-encre-2': ['#b9b2a4', '#4f4a40'], 'pj-encre-3': ['#958e80', '#6b6559'], 'pj-sur-tete': ['#ffffff', '#ffffff'],
+    'pj-attr': ['#34558a', '#2f4f7f'], 'pj-sante': ['#a8312f', '#a3262a'], 'pj-comp': ['#1c6b67', '#1f6f6b'], 'pj-combat': ['#a84a19', '#a8481a'],
+    'pj-psy': ['#5f3f93', '#5d3a8e'], 'pj-objet': ['#7a5e10', '#7a5d0f'], 'pj-ident': ['#3d4a55', '#3d4a55'],
+    'pj-attr-texte': ['#a9c1ec', '#2f4f7f'], 'pj-sante-texte': ['#f4a09a', '#a3262a'], 'pj-comp-texte': ['#7fd6cb', '#1a625e'], 'pj-combat-texte': ['#f3ab7c', '#9c4317'],
+    'pj-psy-texte': ['#c9b0f2', '#5d3a8e'], 'pj-objet-texte': ['#e6c766', '#6e540d'], 'pj-ident-texte': ['#b7c4cf', '#3d4a55'],
+    'pj-attr-fond': ['rgba(110,150,220,.14)', '#e6edf7'], 'pj-sante-fond': ['rgba(240,110,100,.13)', '#f9e5e4'], 'pj-comp-fond': ['rgba(90,200,185,.13)', '#e1f1ef'],
+    'pj-combat-fond': ['rgba(240,150,90,.13)', '#fbeadf'], 'pj-psy-fond': ['rgba(180,140,240,.14)', '#ece5f6'], 'pj-objet-fond': ['rgba(220,190,90,.13)', '#f6efd9'],
+    'pj-ident-fond': ['rgba(160,180,200,.12)', '#e8ecef'],
+    'pj-nouveau': ['rgba(226,184,102,.20)', '#fff1c9'], 'pj-montee': ['#e2b866', '#c99a3e'], 'pj-montee-texte': ['#f0c97a', '#7a3e00'],
+    'pj-montee-fond': ['rgba(226,184,102,.10)', '#fff7e8'], 'pj-sur-montee': ['#2a1d00', '#2a1d00'],
+  };
+  assert.equal(Object.keys(attenduPj).length, 35);
+  for (const [n, [s, c]] of Object.entries(attenduPj)) {
+    assert.equal(norm(sombre[n] ?? ''), norm(s), `--${n} sombre`);
+    assert.equal(norm(clair[n] ?? ''), norm(c), `--${n} clair`);
+  }
+});
+
+test('source : aucun fichier de frontend/src hors outils/swn/personnages/ et tokens.css ne lit --pj- (commentaires exceptés, tests exceptés)', () => {
+  const src = join(racine, 'frontend/src');
+  const hors = fichiers(src, /\.(tsx?|css)$/).filter((p) => {
+    const rel = p.slice(src.length + 1);
+    return !rel.startsWith('outils/swn/personnages/') && rel !== 'ui/tokens.css' && !/\.test\.tsx?$/.test(rel);
+  });
+  assert.ok(hors.length > 50);
+  const fautifs = hors.filter((p) => /--pj-/.test(readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')));
+  assert.deepEqual(fautifs.map((p) => p.slice(src.length + 1)), []);
 });

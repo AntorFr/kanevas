@@ -32,6 +32,7 @@
   --danger: #ec7b6f;
   --sur-danger: #1a0c0a;
   --danger-fond: rgba(236,123,111,.14);
+  --neutre-fond: rgba(166,167,176,.14); --clair-fond: rgba(235,236,240,.10);
   --focus: #9aa6f5;
   --voile: rgba(5,6,9,.62);
   --ombre-flottant: 0 0 0 1px rgba(255,255,255,.06), 0 12px 32px -6px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.35);
@@ -41,13 +42,30 @@
   --ciel-lueur: #17182a;
   --ciel-trait: rgba(160,170,255,.34);
   --ciel-halo: rgba(0,0,0,.9);
+  --ciel-or: #f2c36b;
+  --ciel-etoile: #e6e8ff; --ciel-gaz: #8a8fb8; --ciel-roche: #8a7f72; --ciel-roche-sombre: #6b6459; --ciel-metal: #aab3c4; --ciel-glace: #bfe3f2;
   /* The colours of an element's ring (E-23, B-96): the six names of the server, one token each, for the dark and the light theme. */
   --element-accent: #8b9bf0; --element-table: #3fc79a; --element-ambre: #f2a33c; --element-danger: #ec7b6f; --element-neutre: #a6a7b0; --element-clair: #ebecf0;
+  --route-public: #5ad1c4; --route-private: #efe27a; --route-pirate: #ff6b6b; --route-autre: #a6a7b0;
+  /* Character sheet (kanevas-personnages-allure): read only under frontend/src/outils/swn/personnages/ (docs/charte.md). */
+  --pj-papier: #1b1915; --pj-bloc: #24221d; --pj-bloc-2: #2c2a24;
+  --pj-trait: rgba(255,240,210,.09); --pj-ombre: 0 1px 2px rgba(0,0,0,.18);
+  --pj-encre: #ece7dc; --pj-encre-2: #b9b2a4; --pj-encre-3: #958e80; --pj-sur-tete: #ffffff;
+  --pj-attr: #34558a; --pj-attr-texte: #a9c1ec; --pj-attr-fond: rgba(110,150,220,.14);
+  --pj-sante: #a8312f; --pj-sante-texte: #f4a09a; --pj-sante-fond: rgba(240,110,100,.13);
+  --pj-comp: #1c6b67; --pj-comp-texte: #7fd6cb; --pj-comp-fond: rgba(90,200,185,.13);
+  --pj-combat: #a84a19; --pj-combat-texte: #f3ab7c; --pj-combat-fond: rgba(240,150,90,.13);
+  --pj-psy: #5f3f93; --pj-psy-texte: #c9b0f2; --pj-psy-fond: rgba(180,140,240,.14);
+  --pj-objet: #7a5e10; --pj-objet-texte: #e6c766; --pj-objet-fond: rgba(220,190,90,.13);
+  --pj-ident: #3d4a55; --pj-ident-texte: #b7c4cf; --pj-ident-fond: rgba(160,180,200,.12);
+  --pj-nouveau: rgba(226,184,102,.20);
+  --pj-montee: #e2b866; --pj-montee-texte: #f0c97a; --pj-montee-fond: rgba(226,184,102,.10); --pj-sur-montee: #2a1d00;
 
   --police-titre: "Fraunces Variable", "Fraunces", "Iowan Old Style", Georgia, serif;
   --police-lecture: "Newsreader Variable", "Newsreader", "Iowan Old Style", Georgia, serif;
   --police-code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --police-texte: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --police-pj-titre: "Orbitron", "Inter", system-ui, sans-serif;
   --t-12: 12px; --t-13: 13px; --t-14: 14px; --t-16: 16px; --t-18: 18px; --t-19: 19px; --t-22: 22px; --t-32: 32px; --t-40: 40px;
   --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px; --e-7: 48px; --e-8: 64px;
   --rayon-item: 6px;
@@ -86,6 +104,7 @@
   --danger: #b4352b;
   --sur-danger: #ffffff;
   --danger-fond: rgba(180,53,43,.10);
+  --neutre-fond: rgba(74,76,88,.10); --clair-fond: rgba(26,27,34,.07);
   --focus: #3a4cc0;
   --voile: rgba(20,22,34,.38);
   --ombre-flottant: 0 0 0 1px rgba(22,26,44,.08), 0 12px 32px -8px rgba(22,26,44,.22), 0 2px 6px rgba(22,26,44,.08);
@@ -94,9 +113,26 @@
   --ciel-lueur: #17182a;
   --ciel-trait: rgba(160,170,255,.34);
   --ciel-halo: rgba(0,0,0,.9);
+  --ciel-or: #f2c36b;
+  --ciel-etoile: #e6e8ff; --ciel-gaz: #8a8fb8; --ciel-roche: #8a7f72; --ciel-roche-sombre: #6b6459; --ciel-metal: #aab3c4; --ciel-glace: #bfe3f2;
   --element-accent: #3a4cc0; --element-table: #08694a; --element-ambre: #8a5300; --element-danger: #b4352b; --element-neutre: #4a4c58; --element-clair: #1a1b22;
+  --route-public: #0b7a70; --route-private: #7d6a00; --route-pirate: #c0332b; --route-autre: #4a4c58;
+  /* Character sheet (kanevas-personnages-allure): read only under frontend/src/outils/swn/personnages/ (docs/charte.md). */
+  --pj-papier: #e9e4da; --pj-bloc: #fffdf9; --pj-bloc-2: #f6f2ea;
+  --pj-trait: rgba(60,45,20,.10); --pj-ombre: 0 1px 2px rgba(0,0,0,.18);
+  --pj-encre: #1d1b17; --pj-encre-2: #4f4a40; --pj-encre-3: #6b6559; --pj-sur-tete: #ffffff;
+  --pj-attr: #2f4f7f; --pj-attr-texte: #2f4f7f; --pj-attr-fond: #e6edf7;
+  --pj-sante: #a3262a; --pj-sante-texte: #a3262a; --pj-sante-fond: #f9e5e4;
+  --pj-comp: #1f6f6b; --pj-comp-texte: #1a625e; --pj-comp-fond: #e1f1ef;
+  --pj-combat: #a8481a; --pj-combat-texte: #9c4317; --pj-combat-fond: #fbeadf;
+  --pj-psy: #5d3a8e; --pj-psy-texte: #5d3a8e; --pj-psy-fond: #ece5f6;
+  --pj-objet: #7a5d0f; --pj-objet-texte: #6e540d; --pj-objet-fond: #f6efd9;
+  --pj-ident: #3d4a55; --pj-ident-texte: #3d4a55; --pj-ident-fond: #e8ecef;
+  --pj-nouveau: #fff1c9;
+  --pj-montee: #c99a3e; --pj-montee-texte: #7a3e00; --pj-montee-fond: #fff7e8; --pj-sur-montee: #2a1d00;
 }
 @media (prefers-reduced-motion: reduce) { :root { --duree: 0ms; } }
 /* Whatever sits on the sky reads the dark theme's text and accent, in either theme (the sky is dark in both). */
 .cs-ciel { --texte: #ebecf0; --texte-2: #a6a7b0; --texte-3: #8b8c97; --accent: #8b9bf0; --focus: #9aa6f5;
-  --element-accent: #8b9bf0; --element-table: #3fc79a; --element-ambre: #f2a33c; --element-danger: #ec7b6f; --element-neutre: #a6a7b0; --element-clair: #ebecf0; }
+  --element-accent: #8b9bf0; --element-table: #3fc79a; --element-ambre: #f2a33c; --element-danger: #ec7b6f; --element-neutre: #a6a7b0; --element-clair: #ebecf0;
+  --route-public: #5ad1c4; --route-private: #efe27a; --route-pirate: #ff6b6b; --route-autre: #a6a7b0; }

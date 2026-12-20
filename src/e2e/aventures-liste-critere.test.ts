@@ -18,7 +18,7 @@ async function api(page: Any, method: string, url: string, data?: unknown): Prom
   assert.ok(r.status() < 300, `${method} ${url} -> ${r.status()}`);
   return r.status() === 204 ? null : r.json();
 }
-const barre = (p: Any) => p.getByRole('complementary', { name: 'Barre latérale' });
+const barre = (p: Any) => p.getByRole('complementary', { name: 'Arbre', exact: true });
 async function ouvrirAventures(p: Any): Promise<void> {
   await barre(p).getByRole('link', { name: 'Aventures', exact: true }).click();
   await p.waitForURL(/fiches\/aventures/);
@@ -82,6 +82,17 @@ describe('kanevas-scenarios-type-liste, E-8 Aventures', { skip: skipBrowser }, (
   });
 
   test('Antor : crée le scénario « Dans » la campagne ; elle est sous la campagne dans l’arbre', async () => {
+    if (idCampagne === 0) {
+      // Le premier test n'a pas joué : la précondition passe par la porte, comme le formulaire.
+      const c = await api(antor, 'POST', `/api/univers/${U}/fiches`, {
+        type: 'aventure',
+        titre: 'La Couronne brisée',
+        sousType: 'Campagne',
+        parent: null,
+        sections: [{ titre: 'Présentation', joueursLisent: false }],
+      });
+      idCampagne = Number(c.id);
+    }
     await ouvrirAventures(antor);
     await antor.getByRole('button', { name: 'Nouvelle aventure' }).first().click();
     const f = antor.getByRole('dialog');

@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 /** Id of the panel a tab controls; the caller puts it on its `role="tabpanel"` (`aria-labelledby` is `idOnglet`). */
 export const idPanneau = (prefixe: string, id: string) => `${prefixe}-panneau-${id}`;
@@ -15,6 +15,7 @@ export function Onglets<T extends string>({
   actif,
   onChange,
   prefixe,
+  variante = 'souligne',
 }: {
   etiquette: string;
   onglets: readonly { id: T; libelle: string }[];
@@ -22,11 +23,18 @@ export function Onglets<T extends string>({
   onChange: (id: T) => void;
   /** Base of the tab and panel ids (see `idOnglet`, `idPanneau`); generated when absent. */
   prefixe?: string;
+  /** `chemise`: tabs as folders, coloured by `--chemise-*` (the caller sets them); default is the underlined row. */
+  variante?: 'souligne' | 'chemise';
 }) {
   const genere = useId();
   const base = prefixe ?? genere;
   const racine = useRef<HTMLDivElement>(null);
   const courant = Math.max(0, onglets.findIndex((o) => o.id === actif));
+
+  // The active tab stays visible when the list scrolls sideways.
+  useEffect(() => {
+    racine.current?.querySelectorAll<HTMLElement>('[role="tab"]')[courant]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [courant]);
 
   function touche(ev: React.KeyboardEvent) {
     let suivant = -1;
@@ -41,7 +49,7 @@ export function Onglets<T extends string>({
   }
 
   return (
-    <div ref={racine} className="onglets-liste" role="tablist" aria-label={etiquette} onKeyDown={touche}>
+    <div ref={racine} className={variante === 'chemise' ? 'onglets-liste chemise' : 'onglets-liste'} role="tablist" aria-label={etiquette} onKeyDown={touche}>
       {onglets.map((o, i) => (
         <button
           key={o.id}

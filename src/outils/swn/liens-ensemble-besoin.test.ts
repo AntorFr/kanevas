@@ -28,7 +28,7 @@ async function monde() {
   const g = one(app, 'SELECT id FROM swn_galaxies WHERE univers_id = ?', E).id as number;
   for (const t of ['swn_routes', 'swn_zones', 'swn_systemes']) app.db.prepare(`DELETE FROM ${t} WHERE galaxie_id=?`).run(g);
   const sys = (cle: string, nom: string, q: number, r: number, secret = 0) => app.db.prepare(
-    "INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,3,'accent','',?,0)")
+    "INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',?,0)")
     .run(g, E, cle, nom, q, r, secret).lastInsertRowid as number;
   const astre = (sid: number, cle: string, nom: string | null, orbite: number, heure: number, genre = 'planete') =>
     app.db.prepare("INSERT INTO swn_astres (systeme_id, cle, genre, type, nom, orbite, heure, taille) VALUES (?,?,?,'rocheux',?,?,?,0.1)").run(sid, cle, genre, nom, orbite, heure);
@@ -78,7 +78,8 @@ test('B-92 · une fiche que Léa ne lit pas : la planète est rendue à Léa com
   const lea = await w.interieur('lea', 62, 63);
   const lie = lea.astres.find((a: any) => a.cle === 'p3'); const libre = lea.astres.find((a: any) => a.cle === 'p4');
   assert.equal(lie.fiche, null);
-  assert.deepEqual({ ...lie, cle: '', version: 0 }, { ...libre, cle: '', version: 0 });
+  // (the seed comes from the key, B-114: the two bodies differ by it alone)
+  assert.deepEqual({ ...lie, cle: '', version: 0, aspect: { ...lie.aspect, graine: 0 } }, { ...libre, cle: '', version: 0, aspect: { ...libre.aspect, graine: 0 } });
   const corps = JSON.stringify(lea);
   assert.ok(!corps.includes('Projet Zéphyr') && !corps.includes(`"id":${secrete},`) && !corps.includes('fiche_id'));
   assert.equal((await w.req('lea', 'GET', `${w.api}/fiches/${secrete}`)).statusCode, 404);
@@ -237,24 +238,29 @@ test('B-92 · lier un système tiré (non défini) l\'ancre dans la même requê
   assert.equal((await w.req('lea', 'GET', `${w.base}/40/41`)).statusCode, 404);
 });
 
-test('B-92 · « Illustrer la fiche » : l\'image arrive dans l\'illustration d\'une fiche que Léa lit (visible pour elle) ; corps non lié → non_liee ; Léa refusée', async () => {
+test('B-92 · « Illustrer la fiche » : la fiche que Léa lit montre l\'image vivante de l\'astre, rien n\'entre dans la médiathèque ; corps non lié → non_liee ; Léa refusée', async () => {
   const w = await monde();
   const f = w.fiche('Vael II (colonie)', true);
   const s = w.sys('vael', 'Vael', 62, 63);
   w.astre(s, 'p2', 'Vael II', 4, 7); w.astre(s, 'p9', 'Libre', 5, 1);
   await w.lier('antor', 62, 63, 'astres', 'p2', f);
   const url = (c: string) => `${w.base}/62/63/astres/${c}/illustrer-fiche`;
+  const fichiers = one(w.app, 'SELECT count(*) n FROM fichiers').n;
   assert.equal((await w.req('lea', 'POST', url('p2'), { cote: 256 })).statusCode, 403);
   const non = await w.req('antor', 'POST', url('p9'), { cote: 256 });
   assert.equal(non.statusCode, 400, non.body);
   assert.equal(non.json().code, 'non_liee');
-  assert.equal(one(w.app, 'SELECT illustration_fichier_id i FROM fiches WHERE id = ?', f).i, null);
+  assert.equal(one(w.app, 'SELECT illustration_outil o FROM fiches WHERE id = ?', f).o, null);
   const ok = await w.req('antor', 'POST', url('p2'), { cote: 256 });
   assert.equal(ok.statusCode, 200, ok.body);
-  assert.deepEqual(ok.json(), { fichierId: ok.json().fichierId, ficheId: f, titre: 'Vael II (colonie)' });
-  const fiche = (await w.req('lea', 'GET', `${w.api}/fiches/${f}`)).json();
-  assert.equal(fiche.illustration.id, ok.json().fichierId);
-  const img = await w.req('lea', 'GET', `${w.api}/fichiers/${ok.json().fichierId}`);
+  assert.deepEqual(ok.json(), { ficheId: f, titre: 'Vael II (colonie)' });
+  assert.equal(one(w.app, 'SELECT count(*) n FROM fichiers').n, fichiers);
+  const adresse = `/api/univers/${w.E}/outils/swn/galaxie/galaxies/${w.g}/interieur/62/63/astres/p2/illustration`;
+  for (const qui of ['lea', 'antor']) {
+    const fiche = (await w.req(qui, 'GET', `${w.api}/fiches/${f}`)).json();
+    assert.deepEqual(fiche.illustration, { vivante: true, adresse, nom: 'Vael II' }, qui);
+  }
+  const img = await w.req('lea', 'GET', `${adresse}?cote=256`);
   assert.equal(img.statusCode, 200);
   assert.ok(img.headers['content-type']!.toString().startsWith('image/'));
   assert.ok(img.rawPayload.length > 200);
@@ -262,16 +268,15 @@ test('B-92 · « Illustrer la fiche » : l\'image arrive dans l\'illustration d\
   assert.equal(one(w.app, 'SELECT fiche_id f FROM swn_astres WHERE cle = ?', 'p2').f, f);
 }, { timeout: 60_000 });
 
-test('B-92 · « Illustrer la fiche » sur une fiche que Léa ne lit pas : le fichier lui reste fermé', async () => {
+test('B-92 · « Illustrer la fiche » sur une fiche que Léa ne lit pas : la fiche lui reste fermée, aucun fichier', async () => {
   const w = await monde();
   const secrete = w.fiche('Projet Zéphyr', false);
   w.astre(w.sys('vael', 'Vael', 62, 63), 'p3', 'Vael III', 5, 2);
   await w.lier('antor', 62, 63, 'astres', 'p3', secrete);
+  const fichiers = one(w.app, 'SELECT count(*) n FROM fichiers').n;
   const ok = await w.req('antor', 'POST', `${w.base}/62/63/astres/p3/illustrer-fiche`, { cote: 256 });
   assert.equal(ok.statusCode, 200, ok.body);
-  const id = ok.json().fichierId;
-  assert.equal(one(w.app, 'SELECT visibilite v FROM fichiers WHERE id = ?', id).v, 'mj');
-  assert.equal((await w.req('antor', 'GET', `${w.api}/fiches/${secrete}`)).json().illustration.id, id);
-  assert.ok([403, 404].includes((await w.req('lea', 'GET', `${w.api}/fichiers/${id}`)).statusCode));
+  assert.equal(one(w.app, 'SELECT count(*) n FROM fichiers').n, fichiers);
+  assert.equal((await w.req('antor', 'GET', `${w.api}/fiches/${secrete}`)).json().illustration.vivante, true);
   assert.equal((await w.req('lea', 'GET', `${w.api}/fiches/${secrete}`)).statusCode, 404);
 }, { timeout: 60_000 });

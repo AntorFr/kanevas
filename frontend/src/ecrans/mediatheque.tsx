@@ -648,4 +648,4 @@ function Mediatheque() {
   );
 }
 
-export default { chemin: '/univers/:id/mediatheque', composant: Mediatheque } satisfies Ecran;
+export default { chemin: '/univers/:id/mediatheque', composant: Mediatheque, outil: 'mediatheque' } satisfies Ecran;
