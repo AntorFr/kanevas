@@ -82,10 +82,11 @@ describe('E-22 : conception périmée et « Recalculer »', { skip: skipBrowser,
     assert.doesNotMatch(t, /Résultats enregistrés/, 'pas de double libellé à l’état périmé');
     assert.match(t, /15\s*(cases|\/)/);
     assert.equal(await page.getByRole('button', { name: 'Recalculer' }).count(), 1);
-    // la bande est au-dessus des résultats
-    const yBande = (await page.getByText(BANDE).boundingBox()).y;
-    const yRes = (await page.locator('aside.vx-resultats').boundingBox()).y;
-    assert.ok(yBande < yRes, 'bande au-dessus des résultats');
+    // une conception est une surface : la bande reste dans la colonne de l'atelier, le panneau « Résultats » flotte à sa droite
+    const bBande = (await page.getByText(BANDE).boundingBox());
+    const bRes = (await page.locator('aside.vx-resultats').boundingBox());
+    assert.equal(await page.locator('.vx-surface .vx').filter({ has: page.getByText(BANDE) }).count(), 1, 'bande dans la colonne de l’atelier');
+    assert.ok(bBande.x + bBande.width <= bRes.x + 1, 'bande à gauche du panneau des résultats');
     // maquette e22 : « Recalculer » est un petit bouton à taille naturelle, pas étiré sur la bande
     const bb = await page.getByText(BANDE).locator('xpath=ancestor::div[contains(@class,"vx-bande")]').boundingBox();
     const bt = await page.getByRole('button', { name: 'Recalculer' }).boundingBox();

@@ -54,8 +54,8 @@ test('le champ sansCadre n’existe plus : ni sur un écran, ni dans un fichier 
   assert.deepEqual(fautifs, []);
 });
 
-test('les adresses enregistrées sont celles de main : aucune perdue, aucune ajoutée', () => {
-  assert.deepEqual(reg.ecrans.map((e) => e.chemin).sort(), [...CHEMINS_DE_MAIN].sort());
+test('les adresses enregistrées sont celles de main : aucune perdue, aucune ajoutée hors l’écran de démonstration de la surface (AD-menu-6)', () => {
+  assert.deepEqual(reg.ecrans.map((e) => e.chemin).sort(), [...CHEMINS_DE_MAIN, '/univers/:id/demo-surface'].sort());
 });
 
 test('chaque adresse de main répond encore à une adresse concrète', () => {

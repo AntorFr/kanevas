@@ -82,25 +82,45 @@ fn sa_couronne_court_dans_le_ciel_sauf_eteinte() {
     assert!(anneau(&eteinte) < coin, "{:.1}", anneau(&eteinte)); // 4.2
 }
 
+/// The aspect of a comet drawn on the given side (+1: tails to the right, head and star's glow on the left) with its view fixed to
+/// the side view, so that the head stays where `hx` says.
+fn comete_du_cote(cote: f32) -> Value {
+    (0..100_000)
+        .map(|k| json!({ "perihelie": 1.0 + f64::from(k) * 0.37, "vue": "profil" }))
+        .find(|a| {
+            let p = pose_comete(&json!({ "type": "comete", "aspect": a }).to_string()).unwrap();
+            p.cote == cote && (20.0..=40.0).contains(&p.angle)
+        })
+        .unwrap()
+}
+
 #[test]
-fn une_comete_tete_en_haut_lueur_de_son_etoile_et_queues_jusqu_au_bord() {
-    // the head where its illustration puts it, high on the side of `sens`, in the square of the height centred in the width
-    let droite = scene(json!({ "type": "comete", "aspect": { "sens": 1 } }));
-    let gauche = scene(json!({ "type": "comete", "aspect": { "sens": -1 } }));
-    let (x, y, _) = tache(&droite, 230);
-    assert!((x - 0.655).abs() < 0.02 && (y - 0.345).abs() < 0.02, "{x:.3} {y:.3}");
-    let (x, y, _) = tache(&gauche, 230);
-    assert!((x - 0.345).abs() < 0.02 && (y - 0.345).abs() < 0.02, "{x:.3} {y:.3}");
-    // its star glows beyond the top, on the head's side, away from the tails: 18.4 against 4.2
-    let (hg, hd) = (moyenne(&droite, 0.0, 0.15, 0.0, 0.1), moyenne(&droite, 0.85, 1.0, 0.0, 0.1));
-    assert!(hd > hg + 10.0, "{hd:.1} {hg:.1}");
-    let (hg, hd) = (moyenne(&gauche, 0.0, 0.15, 0.0, 0.1), moyenne(&gauche, 0.85, 1.0, 0.0, 0.1));
-    assert!(hg > hd + 10.0, "{hg:.1} {hd:.1}");
-    // the tails still shine near the picture's edge, 0.7 of the square along their axis from the head: 40.0 against the sky's
-    // 4.3 (the illustration on transparency lets them die out before)
-    let (sx, sy) = ((64.0 + 0.18 * 384.0) / 512.0, 0.74);
-    let (q, ciel) = (moyenne(&droite, sx - 0.02, sx + 0.02, sy - 0.02, sy + 0.02), moyenne(&droite, 0.85, 1.0, 0.85, 1.0));
-    assert!(q > ciel + 25.0, "{q:.1} {ciel:.1}");
+fn une_comete_a_la_tete_de_sa_pose_lueur_de_son_etoile_du_cote_de_la_tete_et_queues_jusqu_au_bord() {
+    for cote in [1.0f32, -1.0] {
+        let aspect = comete_du_cote(cote);
+        let p = pose_comete(&json!({ "type": "comete", "aspect": aspect }).to_string()).unwrap();
+        let o = scene(json!({ "type": "comete", "aspect": aspect }));
+        // the head where the pose puts it — 0.30 of the square from its middle, against the tails (the side view), on the axis through
+        // the middle — in the square of the height centred in the width
+        let hx = 0.5 - f64::from(cote) * f64::from(p.angle).to_radians().cos() * 0.30;
+        let hy = 0.5 - f64::from(p.angle).to_radians().sin() * 0.30;
+        let attendu_x = (f64::from(L - H) / 2.0 / f64::from(H) + hx) * f64::from(H) / f64::from(L);
+        let (x, y, _) = tache(&o, 230);
+        assert!((x - attendu_x).abs() < 0.03 && (y - hy).abs() < 0.03, "side {cote}: {x:.3} {y:.3}, expected {attendu_x:.3} {hy:.3}");
+        // its star glows beyond the top, on the head's side, away from the tails
+        let (hg, hd) = (moyenne(&o, 0.0, 0.15, 0.0, 0.1), moyenne(&o, 0.85, 1.0, 0.0, 0.1));
+        if cote > 0.0 {
+            assert!(hg > hd + 10.0, "side +1: left {hg:.1}, right {hd:.1}");
+        } else {
+            assert!(hd > hg + 10.0, "side -1: left {hg:.1}, right {hd:.1}");
+        }
+        // the tails still shine near the picture's edge, on the side they run to, at the height their axis reaches
+        let (sx, sy) = (hx + f64::from(cote) * f64::from(p.angle).to_radians().cos() * 0.7, hy + f64::from(p.angle).to_radians().sin() * 0.7);
+        let (px, py) = ((f64::from(L - H) / 2.0 / f64::from(H) + sx) * f64::from(H) / f64::from(L), sy * 1.0);
+        let ciel = if cote > 0.0 { moyenne(&o, 0.0, 0.1, 0.9, 1.0) } else { moyenne(&o, 0.9, 1.0, 0.9, 1.0) };
+        let q = moyenne(&o, (px - 0.02).max(0.0), (px + 0.02).min(1.0), (py - 0.02).max(0.0), (py + 0.02).min(1.0));
+        assert!(q > ciel + 25.0, "side {cote}: tails {q:.1} against the sky's {ciel:.1}"); // 48.8 against 4.3
+    }
 }
 
 #[test]

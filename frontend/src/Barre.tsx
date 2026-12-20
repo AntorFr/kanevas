@@ -24,10 +24,10 @@ function ligneCourante(i: Item, pathname: string, unNiveau = false): boolean {
 }
 
 /** The seal of a universe: its initial on a quiet tile. */
-export function Sceau({ nom, petit }: { nom: string; petit?: boolean }) {
+export function Sceau({ nom, petit, chargement }: { nom: string; petit?: boolean; chargement?: boolean }) {
   return (
-    <span className={`sceau${petit ? ' petit' : ''}`} aria-hidden="true">
-      {initialeUnivers(nom) || '·'}
+    <span className={`sceau${petit ? ' petit' : ''}${chargement ? ' charge' : ''}`} aria-hidden="true">
+      {chargement ? '' : initialeUnivers(nom) || '·'}
     </span>
   );
 }
