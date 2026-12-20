@@ -66,22 +66,32 @@ describe('E-22 en cadre surface : une conception est une surface, la liste un do
     await page.getByRole('link', { name: "Vent d'Orak" }).click();
     await page.locator('.cadre-surface').waitFor();
     await page.getByRole('heading', { name: "Vent d'Orak" }).waitFor();
+    await page.locator('main.principal').waitFor({ state: 'detached' });
     assert.equal(await page.locator('main.principal').count(), 0);
+    await page.locator('.entete-documents, .barre-haute').first().waitFor({ state: 'detached' });
     assert.equal(await page.locator('.entete-documents, .barre-haute').count(), 0, 'pas de barre documents');
+    // The title comes from an effect set after the <h1>: wait for it, never read it once.
+    await page.locator('.pastille-cadre').filter({ hasText: 'Concepteur de vaisseaux' }).filter({ hasText: "Vent d'Orak" }).waitFor();
     const pastille = ((await page.locator('.pastille-cadre').innerText()) as string).replace(/\s+/g, ' ');
     assert.match(pastille, /Concepteur de vaisseaux/);
     assert.match(pastille, /Vent d'Orak/);
+    await page.getByRole('button', { name: 'Ouvrir la fiche' }).waitFor();
+    await page.getByRole('button', { name: 'Copier le lien' }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Ouvrir la fiche' }).count(), 1);
     assert.equal(await page.getByRole('button', { name: 'Copier le lien' }).count(), 1);
     assert.equal(await page.getByRole('button', { name: /Préparer|Jouer|À bord/ }).count(), 0, 'aucun contrôle de modes de l’outil');
     await page.screenshot({ path: `${SHOTS}-1280.png` });
     await page.getByRole('button', { name: 'Conceptions' }).click();
     await page.getByRole('link', { name: "Vent d'Orak" }).waitFor();
+    await page.locator('main.principal').waitFor();
+    await page.locator('.cadre-surface').waitFor({ state: 'detached' });
+    await page.waitForURL((u: URL) => u.search === '');
     assert.equal(await page.locator('main.principal').count(), 1, 'retour en cadre documents');
     assert.equal(await page.locator('.cadre-surface').count(), 0);
     assert.equal(new URL(page.url()).search, '', 'l’adresse de la liste');
     await page.goBack();
     await page.locator('.cadre-surface').waitFor();
+    await page.locator('main.principal').waitFor({ state: 'detached' });
     assert.equal(await page.locator('main.principal').count(), 0, 'Retour du navigateur : la conception rouvre en surface');
   });
 

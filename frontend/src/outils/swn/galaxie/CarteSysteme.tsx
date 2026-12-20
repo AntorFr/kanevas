@@ -535,7 +535,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
       }
       t.setAttribute('data-trajet-comete', JSON.stringify(trajets));
       // `image`: drawn from the core's top view (false while it is traced).
-      const queues: { cle: string; angle: number; longueur: number; poussiere: [number, number]; gaz: [number, number]; tete: number; image: boolean }[] = [];
+      const queues: { cle: string; angle: number; longueur: number; poussiere: [number, number]; gaz: [number, number]; tete: number; image: boolean; nette: boolean }[] = [];
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
       // Every star's halo first, under the sprites, as the reference draws it (a vanished star has none).
       for (const c of dispo.corps) {
@@ -579,7 +579,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         const L = Math.max(trace.longueur * 1.3, v.largeur, v.hauteur);
         if (x + L < 0 || y + L < 0 || x - L > taille.w || y - L > taille.h) continue;
         const envoi = enEnvoiRef.current.has(c.cle) ? OPACITE_ENVOI : 1;
-        const couches = sprites.current?.couches(cleDessus(c.cle), coteDemande(Math.max(v.hauteur, v.largeur), dpr), maintenant) ?? [];
+        const coteDessus = coteDemande(Math.max(v.hauteur, v.largeur), dpr);
+        const couches = sprites.current?.couches(cleDessus(c.cle), coteDessus, maintenant) ?? [];
         if (couches.length > 0) {
           g.save();
           g.translate(x, y); g.rotate(Math.atan2(uy, ux)); g.globalCompositeOperation = 'lighter';
@@ -594,7 +595,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
             g.beginPath(); g.arc(x, y, ANNEAU_COMETE, 0, 7); g.stroke();
           }
           const [gx, gy] = trace.gaz.bout;
-          queues.push({ cle: c.cle, angle: Math.atan2(gy - y, gx - x), longueur: Math.hypot(gx - x, gy - y), poussiere: trace.poussiere.bout, gaz: trace.gaz.bout, tete: trace.tete.rayon, image: true });
+          queues.push({ cle: c.cle, angle: Math.atan2(gy - y, gx - x), longueur: Math.hypot(gx - x, gy - y), poussiere: trace.poussiere.bout, gaz: trace.gaz.bout, tete: trace.tete.rayon, image: true, nette: sprites.current?.nette(cleDessus(c.cle), coteDessus, maintenant) ?? false });
           continue;
         }
         g.globalAlpha = envoi;
@@ -617,7 +618,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         }
         // For the browser tests: the tails' axis (the straight gas tail, star → comet), its length, both ends and the head's radius.
         const [gx, gy] = trace.gaz.bout;
-        queues.push({ cle: c.cle, angle: Math.atan2(gy - y, gx - x), longueur: Math.hypot(gx - x, gy - y), poussiere: trace.poussiere.bout, gaz: trace.gaz.bout, tete: R, image: false });
+        queues.push({ cle: c.cle, angle: Math.atan2(gy - y, gx - x), longueur: Math.hypot(gx - x, gy - y), poussiere: trace.poussiere.bout, gaz: trace.gaz.bout, tete: R, image: false, nette: false });
       }
       t.setAttribute('data-queue-comete', JSON.stringify(queues));
       const zoneRing = selectionZone === null ? undefined : dispo.zones.find((z) => z.cle === selectionZone);

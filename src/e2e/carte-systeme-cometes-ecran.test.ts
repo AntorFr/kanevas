@@ -119,6 +119,11 @@ describe('E-23 la queue et la trajectoire d’une comète', { skip: skipBrowser,
       await page.locator('.cs-corps[data-cle="p1"]').click(); // the gold line is not the thing read here
       // nor the dashed trajectory, which runs beside the tail
       await page.getByRole('toolbar', { name: 'Outils de la carte' }).getByLabel('Orbites', { exact: true }).uncheck();
+      // the pixels are read once the sharp top view is drawn alone at full opacity, not the blurred one nor a fade in progress
+      await page.waitForFunction(() => {
+        const l = JSON.parse(document.querySelector('[data-queue-comete]')?.getAttribute('data-queue-comete') ?? '[]');
+        return l.some((e: Any) => e.cle === 'comete' && e.nette === true);
+      }, undefined, { timeout: 30_000 });
       const { corps } = await page.evaluate(() => (window as Any).__carteSysteme());
       const co = corps.find((c: Any) => c.cle === 'comete');
       const q = (await crochet(page, 'data-queue-comete')).find((e: Any) => e.cle === 'comete');
