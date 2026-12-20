@@ -22,10 +22,11 @@ use wasm_bindgen::prelude::*;
 pub use catalogue::{catalogue_defaut, types};
 pub(crate) use catalogue::{famille, Famille};
 pub use ciel::TETE_COMETE;
+pub use corps::rayon_max_crateres;
 pub use rochers::{planche_rochers, CASE_ROCHER, MATERIAUX, TAILLE_ROCHER};
 
 /// Version of the renderer: part of the cache hash (AD-142), so a better rendering moves no body.
-pub const VERSION_RENDU: u32 = 4;
+pub const VERSION_RENDU: u32 = 5;
 pub const COTE_MIN: u32 = 16;
 pub const COTE_MAX: u32 = 2048;
 
@@ -57,6 +58,8 @@ pub(crate) struct Ctx {
     /// Seed of the fine grain: hash of the canonical aspect and the side.
     pub flux: u32,
     pub graine: u32,
+    /// The body's size on the map (the entry's `taille`), out of the seed: it only scales its craters (AD-crateres-1).
+    pub taille: Option<f64>,
     pub pal: Vec<V3>,
     pub asp: Value,
 }
@@ -73,7 +76,7 @@ impl Ctx {
     }
     /// The same body at another side (a scene paints it at the size it places it).
     pub fn a_cote(&self, cote: usize) -> Ctx {
-        Ctx { cote, demi: cote as f32 / 2.0, bruit: Bruit { g: self.bruit.g }, flux: self.flux, graine: self.graine, pal: self.pal.clone(), asp: self.asp.clone() }
+        Ctx { cote, demi: cote as f32 / 2.0, bruit: Bruit { g: self.bruit.g }, flux: self.flux, graine: self.graine, taille: self.taille, pal: self.pal.clone(), asp: self.asp.clone() }
     }
 }
 
@@ -170,7 +173,7 @@ pub fn dessiner_avec(
 /// sky and the body at the reference's size and place. A planet or a moon (`scene::photo`) has, for a moon, `mere` (`{"type",
 /// "aspect"?}` of the planet it turns round) large in the corner behind it; both are lit by the reference's light of its
 /// photographs, from the top left and toward the viewer, which `angle` turns about the view. A star (`etoile::photo`) is its
-/// own light; a comet (`ciel::comete_photo`) has its star's glow beyond the top. `entree` is `{"type", "aspect"?, "mere"?}`;
+/// own light; a comet (`ciel::comete_photo`) has its star's glow beyond the top. `entree` is `{"type", "taille"?, "aspect"?, "mere"?}` (`taille` the body's size on the map, absent = the Moon's scale for craters);
 /// `lumiere` colours the light as it colours `dessiner_avec`. Refuses a formation, a mother to anything but a planet or a moon,
 /// a mother that is not a planet, and a side out of [16, 2048]; the height may not exceed the width.
 pub fn dessiner_scene_avec(
@@ -248,7 +251,7 @@ pub fn dessiner_scene(
 /// The maps of a planet or a moon for the 3D view (`corps::cartes_sous`): the little-endian length of a JSON object on
 /// four bytes, that object (`cote`, the body's turn `r`, its `lumiere`, the settings of its light and air, its `anneau`),
 /// then four cube maps of side `cote` (16 to 1024), six faces of `cote²` RGBA texels each in WebGL's order, then the ring's
-/// samples (`corps::ECHANTILLONS_ANNEAU` RGBA: colour, fullness; zero without a ring). `entree` is `{"type", "aspect"?}`;
+/// samples (`corps::ECHANTILLONS_ANNEAU` RGBA: colour, fullness; zero without a ring). `entree` is `{"type", "taille"?, "aspect"?}` (`taille` as in `dessiner_scene`);
 /// the light is that of its photograph (`angle`, `lumiere` as `dessiner_scene`), its direction in the frame of the
 /// photograph's view, where the projector starts. Refuses another family than a planet.
 pub fn dessiner_cartes_avec(
@@ -432,7 +435,8 @@ fn contexte(entree: &Value, cote: u32, angle: Option<f64>, lumiere_octets: Optio
         }
     }
 
-    // `taille` is the body's size on the map, not a property of its picture.
+    // `taille` is the body's size on the map: it scales the craters (AD-crateres-1) but stays out of the seed, so the same
+    // body at another size has the same craters in the same places.
     // The keys of `NOUVELLES` change how the body is drawn, never which body it is: they are left out of the seed,
     // so a neutral value draws the bytes of a body without the key (AD-aspects-reliefs-1).
     let mut sans_nouvelles = asp.clone();
@@ -456,6 +460,7 @@ fn contexte(entree: &Value, cote: u32, angle: Option<f64>, lumiere_octets: Optio
         bruit: Bruit { g: hache(utile_hash(&canon)) },
         flux: utile_hash(&format!("{canon}|{cote}")),
         graine: utile_hash(&canon),
+        taille: objet.get("taille").and_then(Value::as_f64),
         pal,
         asp,
     };
