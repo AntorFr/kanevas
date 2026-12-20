@@ -21,12 +21,12 @@ use wasm_bindgen::prelude::*;
 
 pub use catalogue::{catalogue_defaut, types};
 pub(crate) use catalogue::{famille, Famille};
-pub use ciel::TETE_COMETE;
+pub use ciel::{Pose, TETE_COMETE};
 pub use corps::rayon_max_crateres;
 pub use rochers::{planche_rochers, CASE_ROCHER, MATERIAUX, TAILLE_ROCHER};
 
 /// Version of the renderer: part of the cache hash (AD-142), so a better rendering moves no body.
-pub const VERSION_RENDU: u32 = 5;
+pub const VERSION_RENDU: u32 = 6;
 pub const COTE_MIN: u32 = 16;
 pub const COTE_MAX: u32 = 2048;
 
@@ -233,6 +233,17 @@ pub fn dessiner_scene_avec(
     let corps = scene::Sujet { kind, ctx: &ctx };
     let mere = mere.as_ref().map(|(c, k)| scene::Sujet { kind: *k, ctx: c });
     Ok(scene::photo(&corps, mere.as_ref(), angle, largeur as usize, hauteur as usize))
+}
+
+/// The pose of a comet drawn from its seed (`ciel::pose`), for the Rust side only: `entree_json` is the body's `{"type", "aspect"?}`
+/// as the drawings take it, the same `contexte`. Refuses what is not a comet.
+pub fn pose_comete(entree_json: &str) -> Result<Pose, ErreurRendu> {
+    let entree: Value = serde_json::from_str(entree_json).map_err(|_| ErreurRendu::Aspect("not JSON".into()))?;
+    let (ctx, t) = contexte(&entree, COTE_MIN, None, None)?;
+    match catalogue::famille(&t) {
+        Some(catalogue::Famille::Comete) => Ok(ciel::pose(&ctx)),
+        _ => Err(ErreurRendu::Aspect(format!("a pose is drawn for a comet, not a `{t}`"))),
+    }
 }
 
 /// The photograph of a planet or a moon (`dessiner_scene_avec`): `largeur * hauteur * 4` opaque RGBA bytes.

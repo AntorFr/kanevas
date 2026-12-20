@@ -37,7 +37,7 @@ const NEUTRES: [(&str, &str, f64); 6] = [
 /// Panne : une valeur neutre déplace un octet, ou une clé entre dans la graine du corps.
 #[test]
 fn la_valeur_neutre_de_chaque_cle_redonne_les_octets_du_corps_sans_la_cle() {
-    assert_eq!(VERSION_RENDU, 5);
+    assert_eq!(VERSION_RENDU, 6);
     for (t, k, v) in NEUTRES {
         for extra in [json!({}), json!({ "fissures": 0.6, "relief": 1.0, "calottes": 0.4, "halo": 0.5 })] {
             let sans = image_c(t, extra.clone(), 64);
