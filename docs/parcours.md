@@ -1044,7 +1044,9 @@ has expired — the row says « Expiré », the script receives 401.
    opens enlarged, Escape (or « Fermer ») brings her back to the strip on the same image.
 *Highlight*: the same sheet, read by Antor then Léa — the secret is neither shown, findable,
 nor hinted at. (Steps 7 and 8 are editing gestures, outside this key moment.)
-*Failure*: an inserted image does not load — « Image indisponible. » in its place; a link to a
+*Failure*: an inserted image does not load — « Image indisponible. » in its place (in a film strip, on its stage,
+the slide still counted); an image ticked in « Pellicule » and deleted meanwhile — left out, « 1 image n'existe plus :
+elle n'a pas été insérée. »; a link to a
 removed sheet — plain text for Léa, « lien cassé » for Antor; a sheet with nothing readable by Léa
 since the last import — absent from the tree, search and « Mentionnée dans ». Image setting (step 7): « Image » is greyed out while the caret is not in an image; if saving fails, the written title stays in the field with the section's save message.
 

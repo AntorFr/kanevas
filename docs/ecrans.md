@@ -2214,9 +2214,16 @@ content reads in the flow (below, « no slide »).
 - **GM block inside the film strip**: its images are slides **for the GM outside player mode only**, at their place in the
   order, their thumbnail marked with `Pastille sens="secrete"` and `lock` « MJ seul » (the media library's GM-only chip) and
   their stage with the same chip in its top-left corner; the hatched GM frame itself is not drawn inside the viewer. For a player and a GM in player
-  mode the server has removed them (AD-114): they are not counted, « 1 / 3 » not « 1 / 4 ».
-- **Image failure**: a slide whose image does not load shows « Image indisponible. » centred on the stage (the P-12
-  failure text) and a neutral thumbnail (`image` icon, `--texte-3`); it stays a slide, the arrows go past it.
+  mode the server has removed them (AD-114): they are not counted anywhere — « 1 / 3 » not « 1 / 4 », « Pellicule,
+  3 images », « Image 3 sur 3 » —, and no chip, gap or sign says one is missing.
+- **Loading**: the viewer is drawn at once from the server's HTML (count, arrows, strip: no wait); until an image has
+  arrived its stage shows the bare `--surface-2` ground with the `squelette` shimmer, and its thumbnail the same on its
+  square; nothing moves when it arrives (the stage height is fixed).
+- **Image failure, offline included**: a slide whose image does not load (an error, or the network gone before it
+  arrived) shows « Image indisponible. » centred on the stage (the P-12 failure text) and the neutral thumbnail motif of
+  the attachments (`.vignette.indisponible`); it stays a slide, the arrows and the count go past it, and its stage is
+  not a button (nothing to enlarge). An image already shown stays shown when the network goes. Every slide failing is
+  the same, slide by slide: the viewer stays, each stage says « Image indisponible. ».
 - **Without the viewer** (a reader that does not run the screen code): the server's HTML is a `div.pellicule` holding the
   images in order, so they read stacked, as without the block.
 
@@ -2253,10 +2260,37 @@ text); a GM in player mode and a plain reader have no editor: hidden, never refu
 *a ticked file gone meanwhile* — on confirm, each ticked id is read again (`…/fichiers/:id/detail`): the gone ones are
 left out, the message « 1 image n'existe plus : elle n'a pas été insérée. » stays in the box, and the rest is inserted
 only if at least two remain (one inside an existing strip), else nothing is inserted and the box stays open with the
-ticks still there. Saving's error, version conflict and offline are those of the section (E-9, « Écrire »), unchanged.
+ticks still there. A search with no result shows the single mode's « Aucune image à choisir. », as today (the picker does not tell a
+first empty from a search's; the ticks are kept and come back when the search is cleared). Saving's error, version
+conflict, offline and a right lost while editing are those of the section (E-9, « Écrire »), unchanged; a reader
+who may not write (a shared link, a player without the right) has no editor, so no button.
 Extreme content: 40 slides — the strip scrolls, the count reads « 12 / 40 »; a very long alternative text is cut on
 one line; a portrait 3:4 and a panorama 4:1 in one strip — one stage height, each image whole on `--surface-2`; two
 film strips in one section are two independent viewers.
+
+E-pellicule-1 and E-pellicule-2 have no row of the screens' table, like E-taille-1: they are a block and a button of
+E-9 (and of the texts E-12 and the previews show), whose rows hold.
+
+| | GM outside player mode | GM in player mode | Player who may write the text | Reading player | Assistant, MCP door, import token |
+|---|---|---|---|---|---|
+| Viewer (E-pellicule-1) | every readable image a slide, GM-block slides chipped « MJ seul » | the player's view | the player's view | readable images outside GM blocks; nothing counts the others | no viewer: they read text, the block as its `+++` lines (`markdown` form, AD-pellicule-2), under the rules of their role for `:::mj` (AD-114, unchanged) |
+| « Pellicule » button (E-pellicule-2) | yes | hidden (no editor) | yes | hidden (no editor) | — (they write the notation as text) |
+
+**Criteria.**
+- Given a section players read holding a film strip of four images visible to players, when Léa reads it at 1280, 834
+  or 390 px, then one stage image shows, « 1 / 4 », four thumbnails; the third thumbnail gives « 3 / 4 »; « Image
+  suivante » on the fourth is disabled; on a phone a swipe to the right goes back one.
+- Given the same block, when she clicks the stage image, then `Fenetre` (`image`) opens on it, and Escape returns the
+  focus to the stage.
+- Given a film strip whose second image sits in a GM block, when Antor reads it outside player mode, then « 1 / 4 »
+  and the second thumbnail carries « MJ seul »; when Léa reads it, then « 1 / 3 » and nothing says a fourth exists.
+- Given a section without the block holding two images, when anyone reads it, then both show one under the other, as
+  before.
+- Given Antor in « Écrire », when he opens « Pellicule », ticks three images and confirms, then the text holds
+  `+++pellicule`, the three references in the ticked order and `+++`, on lines of their own; with one tick « Insérer »
+  is disabled; with the caret inside that block, « Ajouter 1 image » adds one line and no fence.
+- Given a ticked image deleted meanwhile, when he confirms with two others ticked, then the two are inserted and « 1
+  image n'existe plus : elle n'a pas été insérée. » shows.
 
 ### Markdown — what `kanevas-import-markdown` builds (E-9, E-7, E-15, E-12)
 
