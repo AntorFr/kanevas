@@ -4,11 +4,12 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { chargerModule } from '../../../../../src/wasm/charger.ts';
 import {
-  approcher, camera, CHAMP, distanceMaxLune, poseLune, DISTANCE_MAX, DISTANCE_MIN, distanceDepart, distanceInitiale, entreeCartes, graineCiel, lireCartes, LUEUR_ANNEAU,
+  approcher, camera, CHAMP, distanceMaxPlanete, lunesDeScene, distanceMaxLune, poseLune, DISTANCE_MAX, DISTANCE_MIN, distanceDepart, distanceInitiale, entreeCartes, graineCiel, lireCartes, LUEUR_ANNEAU,
   LUNE_CROISSANCE, LUNE_ECART, LUNE_PREMIERE, LUNES_MAX, OMBRE_ANNEAU, PENOMBRE_ANNEAU, placerLunes, RAYON_LUNE_MAX, RAYON_LUNE_MIN,
   TANGAGE_MAX, tourner, type Parametres3D,
 } from './vue-3d.ts';
 import { SCENE } from './vue-3d-gl.ts';
+import { MAX_LUNES } from '../../../../../src/services/swn/atlas.ts';
 
 interface Coeur { dessiner_cartes(e: string, c: number, v: number, a?: number, l?: string): Uint8Array; version_rendu(): number }
 
@@ -142,13 +143,24 @@ describe('les lunes autour de la planète', () => {
     // a mother of size 0 (or none known) gives the largest, not NaN
     assert.equal(placerLunes(p(), 0, [lune(1)])[0]!.rayon, RAYON_LUNE_MAX);
   });
-  test('les quatre plus proches seulement, la plus proche d’abord', () => {
+  test('toutes les lunes sont placées, la plus proche d’abord (plus de plafond de quatre)', () => {
     const l = placerLunes(p(), 1, [lune(5), lune(3), lune(1), lune(4), lune(2)]);
-    assert.equal(LUNES_MAX, 4);
-    assert.equal(l.length, 4);
+    assert.equal(l.length, 5);
     const d = l.map(dist);
     assert.deepEqual([...d].sort((x, y) => x - y), d);
     assert.ok(Math.abs(d[0]! - LUNE_PREMIERE) < 1e-9);
+    // 5 lunes in disorder: ranked by `rang`, at distanceLune(0…4) = 4 + 2 (1.6^i − 1) / 0.6, by hand
+    const attendu = [4, 6, 9.2, 14.32, 22.512];
+    d.forEach((x, i) => assert.ok(Math.abs(x - attendu[i]!) < 1e-9, `lune ${i} : ${x}`));
+    // the rank, not the order given, decides: the 3rd given (rang 1) is the nearest
+    const [premiere] = placerLunes(p(), 1, [lune(5, 0), lune(1, 6)]);
+    assert.ok(proche(premiere!.centre, placerLunes(p(), 1, [lune(1, 6)])[0]!.centre));
+  });
+  test('trente lunes en donnent trente ; LUNES_MAX vaut 24, comme MAX_LUNES de l’atlas', () => {
+    const trente = Array.from({ length: 30 }, (_, i) => lune(30 - i, i % 12));
+    assert.equal(placerLunes(p(), 1, trente).length, 30);
+    assert.equal(LUNES_MAX, 24);
+    assert.equal(MAX_LUNES, 24);
   });
   test('à la distance de départ, dans un cadre de 600 px, chaque lune a un disque d’au moins 1 px de rayon', () => {
     for (const anneau of [null, annelee, { ...annelee, ro: 3.5 }]) {
@@ -302,5 +314,119 @@ describe('la vue d’une lune devant sa planète', () => {
       if (!l.titre.endsWith('rang 4') && apparentPlanete < 2 * apparentLune) large.push(`${l.titre} (${(apparentPlanete / apparentLune).toFixed(2)})`);
     }
     assert.deepEqual(large, [], 'rayon apparent de la planète au moins double de celui de la lune');
+  });
+});
+
+describe('la scène d’une lune et la distance de la planète (AD-vue3d-lunes-2, 4)', () => {
+  const c30 = Math.cos(Math.PI / 6), s30 = Math.sin(Math.PI / 6);
+  const p = (anneau: Parametres3D['anneau'] = null): Parametres3D => ({
+    cote: 16, r: [[1, 0, 0], [0, c30, -s30], [0, s30, c30]], lumiere: { dir: [1, 0, 0], couleur: [1, 1, 1] }, ambiant: 0.03, enveloppe: 0,
+    ciel: [1, 1, 1], brume: null, halo: null, anneau,
+  });
+  const lune = (rang: number, heure = 0, taille = 0.2) => ({ entree: `{"rang":${rang}}`, rang, heure, taille });
+  const dist = (l: { centre: number[] }) => Math.hypot(l.centre[0]!, l.centre[1]!, l.centre[2]!);
+  const rang5 = (heure: (i: number) => number) => [1, 2, 3, 4, 5].map((r, i) => lune(r, heure(i)));
+
+  test('5 places, indice 4 : la 5e est le corps, les quatre autres aux mêmes centres, la plus proche d’abord', () => {
+    const places = placerLunes(p(), 1, rang5((i) => i * 2));
+    const s = lunesDeScene(places, 4);
+    assert.equal(s.corps, places[4]);
+    assert.equal(s.autres.length, 4);
+    s.autres.forEach((x, i) => assert.deepEqual(x.centre, places[i]!.centre));
+  });
+  test('l’indice du milieu : le corps n’est pas dans les autres, les autres restent triées par distance', () => {
+    const places = placerLunes(p(), 1, rang5((i) => i));
+    const s = lunesDeScene(places, 1);
+    assert.equal(s.corps, places[1]);
+    assert.ok(!s.autres.includes(places[1]!));
+    assert.equal(s.autres.length, 4);
+    const d = s.autres.map(dist);
+    assert.deepEqual([...d].sort((x, y) => x - y), d);
+  });
+  test('une lune seule : pas d’autre', () => {
+    assert.deepEqual(lunesDeScene(placerLunes(p(), 1, [lune(1)]), 0).autres, []);
+  });
+  test('30 places, indice 29 : la 30e est le corps, les autres sont les 23 plus proches', () => {
+    const places = placerLunes(p(), 1, Array.from({ length: 30 }, (_, i) => lune(i + 1, i % 12)));
+    const s = lunesDeScene(places, 29);
+    assert.equal(s.corps, places[29]);
+    assert.equal(s.autres.length, 23);
+    s.autres.forEach((x, i) => assert.equal(x, places[i]));
+    // and for the 1st of 30: still 23, the nearest of the rest
+    const t = lunesDeScene(places, 0);
+    assert.equal(t.autres.length, 23);
+    assert.equal(t.autres[0], places[1]);
+  });
+
+  test('DISTANCE_MAX garde la valeur de main (54,34), et vaut le maximum pour 4 lunes ou moins', () => {
+    assert.ok(Math.abs(DISTANCE_MAX - 54.33999094715639) < 1e-9);
+    for (const anneau of [null, { ri: 1.3, ro: 3.5, opacite: 0.8 }]) {
+      const places = placerLunes(p(anneau), 1, [1, 2, 3, 4].map((r) => lune(r)));
+      assert.equal(distanceMaxPlanete(places), DISTANCE_MAX);
+    }
+    assert.equal(distanceMaxPlanete([]), DISTANCE_MAX);
+  });
+  test('5 lunes, sans anneau ou annelée (ro 3,5) : à distanceMaxPlanete, chaque disque se projette dans le cadre 4/3', () => {
+    const t = Math.tan(CHAMP / 2);
+    for (const anneau of [null, { ri: 1.3, ro: 3.5, opacite: 0.8 }]) {
+      for (const taille of [0.2, 0.0001]) {
+        for (const decalage of [0, 5]) {
+          const places = placerLunes(p(anneau), 1, rang5((i) => i * 5 + decalage).map((l) => ({ ...l, taille })));
+          const d = distanceMaxPlanete(places);
+          assert.ok(d > DISTANCE_MAX, `ro ${anneau?.ro} : ${d}`);
+          for (let lacet = 0; lacet < 2 * Math.PI - 1e-9; lacet += Math.PI / 12) {
+            for (let deg = -85; deg <= 85; deg += 5) {
+              const cam = camera({ lacet, tangage: (deg * Math.PI) / 180, distance: d });
+              for (const x of places) {
+                const v = x.centre.map((c, k) => c - cam.position[k]!);
+                const z = v[0]! * cam.avant[0] + v[1]! * cam.avant[1] + v[2]! * cam.avant[2];
+                const nx = (v[0]! * cam.droite[0] + v[1]! * cam.droite[1] + v[2]! * cam.droite[2]) / (z * t * (4 / 3));
+                const ny = (v[0]! * cam.haut[0] + v[1]! * cam.haut[1] + v[2]! * cam.haut[2]) / (z * t);
+                const r = x.rayon / (z * t);
+                assert.ok(z > 0, 'derrière la caméra');
+                assert.ok(Math.abs(ny) + r <= 1 + 1e-9, `vertical ro ${anneau?.ro} lacet ${lacet} tangage ${deg} : ${ny} ± ${r}`);
+                assert.ok(Math.abs(nx) + r / (4 / 3) <= 1 + 1e-9, `horizontal ro ${anneau?.ro} lacet ${lacet} tangage ${deg} : ${nx}`);
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+  test('approcher d’une orbite portant max s’arrête à max, et sans max à DISTANCE_MAX', () => {
+    const places = placerLunes(p(), 1, rang5((i) => i));
+    const max = distanceMaxPlanete(places);
+    assert.ok(max > DISTANCE_MAX);
+    assert.equal(approcher({ lacet: 0, tangage: 0, distance: 5, max }, 0.0001).distance, max);
+    assert.equal(approcher({ lacet: 0, tangage: 0, distance: 5 }, 0.0001).distance, DISTANCE_MAX);
+    assert.equal(approcher({ lacet: 0, tangage: 0, distance: 5, max }, 2).distance, 2.5);
+  });
+});
+
+describe('la source du shader de la scène (AD-vue3d-lunes-1)', () => {
+  const source = SCENE.replace(/\/\/[^\n]*/g, '');
+  const taille: Record<string, number> = { vec4: 1, vec3: 1, vec2: 1, float: 1, int: 1, mat3: 3 };
+  const declarations = [...source.matchAll(/^\s*uniform\s+(\w+)\s+([^;]+);/gm)].flatMap((m) =>
+    m[2]!.split(',').map((n) => ({ type: m[1]!, nom: n.trim().replace(/\[.*$/, ''), n: Number(/\[(\d+)\]/.exec(n)?.[1] ?? 1) })));
+
+  test('les tableaux de lunes ont la taille LUNES_MAX', () => {
+    for (const nom of ['u_lune', 'u_lr', 'u_lreg']) {
+      const d = declarations.find((x) => x.nom === nom);
+      assert.ok(d, nom);
+      assert.equal(d.n, 24, nom);
+    }
+  });
+  test('au plus 224 vecteurs d’uniformes et 16 échantillonneurs', () => {
+    assert.ok(declarations.length > 20);
+    let vecteurs = 0, echantillonneurs = 0;
+    for (const d of declarations) {
+      if (d.type.startsWith('sampler')) { echantillonneurs += d.n; vecteurs += d.n; } else vecteurs += (taille[d.type] ?? 1000) * d.n;
+    }
+    assert.ok(vecteurs <= 224, `${vecteurs} vecteurs`);
+    assert.ok(echantillonneurs <= 16, `${echantillonneurs} échantillonneurs`);
+  });
+  test('les anciens échantillonneurs de lunes ont disparu', () => {
+    assert.ok(!SCENE.includes('u_lsol0'));
+    assert.ok(!SCENE.includes('u_lrel0'));
   });
 });
