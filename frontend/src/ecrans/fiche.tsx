@@ -37,7 +37,7 @@ function PageFiche() {
   const params = useParams();
   // `/univers/:id/fiche/:fid` or the readable `/univers/:id/:a/:b` (key `a:b`): references, never converted (B-101).
   const navigate = useNavigate();
-  const { pathname, search, hash } = useLocation();
+  const { pathname, search, hash, state: etatNav } = useLocation();
   // After the address was replaced by the readable one the references stay those the sheet was read with:
   // the same sheet is not read again for a new address (its own).
   const remplace = useRef<{ vers: string; id: string; fid: string } | null>(null);
@@ -89,8 +89,8 @@ function PageFiche() {
     const cible = adresseFiche(cleUnivers, cleFiche, types.map((t) => t.type));
     if (pathname === cible) return;
     remplace.current = { vers: cible, id: id!, fid: fid };
-    navigate(`${cible}${search}${hash}`, { replace: true });
-  }, [cleUnivers, cleFiche, types, typesEtat, pathname, search, hash, navigate, etat.k, id, fid]);
+    navigate(`${cible}${search}${hash}`, { replace: true, state: etatNav }); // the entry's state (« Retour à … ») follows the readable address
+  }, [cleUnivers, cleFiche, types, typesEtat, pathname, search, hash, navigate, etat.k, id, fid, etatNav]);
 
   // The mode the payload in `etat` was read in: after a switch the old sections (GM-only ones included)
   // must not be drawn for even one frame, so a stale payload counts as loading.
