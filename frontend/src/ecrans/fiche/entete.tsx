@@ -9,7 +9,7 @@ import { ChangerType } from './changer-type';
 import { BoiteEtiquetage } from './etiquetage';
 import { DeplacerSous } from './deplacer';
 import { SousTypeBadge } from './sous-type';
-import { adresseIllustration, useMJSeul } from './vignette';
+import { adresseIllustration, cleImage, coteImage, illustrationImage, useMJSeul } from './vignette';
 import { MarqueDisparu, classeDisparu } from './marque';
 import type { Detail } from '../mediatheque/commun';
 import { MESSAGE_RESERVE, useAjoutFichier } from './fichiers';
@@ -103,11 +103,16 @@ export function EnteteFiche({ universId, fiche, gestion, modeJoueur, badge, Icon
     }
   }
 
-  const ill = fiche.illustration && 'jeton' in fiche.illustration ? fiche.illustration : null;
+  const ill = illustrationImage(fiche.illustration);
+  const vivante = ill !== null && 'vivante' in ill ? ill : null;
+  const fichierIll = ill !== null && 'jeton' in ill ? ill : null;
+  const orpheline = fiche.illustration && 'orpheline' in fiche.illustration ? fiche.illustration : null;
   const fermee = fiche.illustration && 'fermee' in fiche.illustration ? fiche.illustration : null;
   const enAttente = fiche.illustration && 'attente' in fiche.illustration ? fiche.illustration : null;
   const cleAttente = enAttente ? (enAttente.cle.length > 60 ? `${enAttente.cle.slice(0, 59)}…` : enAttente.cle) : '';
-  const jeton = ill?.jeton;
+  const jeton = ill ? cleImage(ill) : undefined;
+  // Displayed height of the frame: 220 px on a desktop, 120 on a phone (the side asked is twice that).
+  const hauteurCadre = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 600px)').matches ? 120 : 220;
   const base = `/api/univers/${universId}/fiches/${fiche.id}/illustration`;
   const indisponible = jeton !== undefined && ko === jeton;
 
@@ -123,7 +128,7 @@ export function EnteteFiche({ universId, fiche, gestion, modeJoueur, badge, Icon
   }
 
   // The two ways to set the illustration (B-55): an image from the device, or one picked in the library.
-  const remplace = jeton !== undefined;
+  const remplace = jeton !== undefined || orpheline !== null;
   const ajout = useAjoutFichier<unknown>({
     universId,
     images: true,
@@ -157,10 +162,10 @@ export function EnteteFiche({ universId, fiche, gestion, modeJoueur, badge, Icon
     surDroitPerdu: droitPerdu,
   });
   const envoi = ajout.envois[0] ?? null;
-  const illustree = jeton !== undefined || envoi !== null || fermee !== null || enAttente !== null;
+  const illustree = jeton !== undefined || envoi !== null || fermee !== null || enAttente !== null || orpheline !== null;
 
   // B-55: a file reserved to the GM as the illustration of a sheet the players see.
-  const idIll = ill?.id;
+  const idIll = fichierIll?.id;
   useEffect(() => {
     if (!gestion || idIll === undefined) return;
     let actif = true;
@@ -201,10 +206,10 @@ export function EnteteFiche({ universId, fiche, gestion, modeJoueur, badge, Icon
           <figure className={`illustration${envoi ? ' en-envoi' : ''}`}>
             <div className="boite-ill">
               {jeton !== undefined && !indisponible ? (
-                <a className={`cadre-ill${classeDisparu(marque)}`} href={adresseIllustration(universId, ill!.id, jeton)} target="_blank" rel="noopener" title="Ouvrir l’image entière">
+                <a className={`cadre-ill${classeDisparu(marque)}`} href={adresseIllustration(universId, ill!, 2048)} target="_blank" rel="noopener" title="Ouvrir l’image entière">
                   <img
-                    src={adresseIllustration(universId, ill!.id, jeton)}
-                    alt={`Illustration de « ${fiche.titre} »`}
+                    src={adresseIllustration(universId, ill!, coteImage(hauteurCadre))}
+                    alt={vivante ? `Illustration de « ${fiche.titre} » — ${vivante.nom}, sur la carte spatiale` : `Illustration de « ${fiche.titre} »`}
                     width={600}
                     height={750}
                     decoding="async"
@@ -225,6 +230,12 @@ export function EnteteFiche({ universId, fiche, gestion, modeJoueur, badge, Icon
                       <span>Fichier en attente d'import : <span className="fin-cle-attente">« <span className="cle-attente">{cleAttente}</span> ».</span></span>
                     </span>
                   )}
+                  {orpheline && (
+                    <span className="ko-ill ill-orpheline">
+                      <ImageOff size={22} strokeWidth={1.75} aria-hidden="true" />
+                      {orpheline.message}
+                    </span>
+                  )}
                   {indisponible && (
                     <span className="ko-ill">
                       <ImageOff size={22} strokeWidth={1.75} aria-hidden="true" />
@@ -233,7 +244,7 @@ export function EnteteFiche({ universId, fiche, gestion, modeJoueur, badge, Icon
                   )}
                 </div>
               )}
-              {gestion && !envoi && jeton !== undefined && (
+              {gestion && !envoi && (jeton !== undefined || orpheline !== null) && (
                 <div className="gestes-ill">
                   {ajout.menu}
                   <BoutonIcone etiquette="Retirer l’illustration" infobulle="Retirer" icone={Trash2} danger ecrit onClick={() => setConfirmer(true)} />
@@ -387,7 +398,7 @@ export function EnteteFiche({ universId, fiche, gestion, modeJoueur, badge, Icon
       )}
       {gestion && confirmer && (
         <div className="confirmation-ill" role="group" aria-label="Retirer l’illustration">
-          <span>Retirer l’illustration de « {fiche.titre} » ? L’image sera perdue.</span>
+          <span>Retirer l’illustration de « {fiche.titre} » ? {vivante || orpheline ? 'L’astre reste sur la carte.' : 'L’image sera perdue.'}</span>
           <span className="actions-ill">
             <Bouton petit onClick={() => setConfirmer(false)}>
               Annuler
