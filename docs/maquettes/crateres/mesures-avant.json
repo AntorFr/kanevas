@@ -1,0 +1,69 @@
+{
+  "sortie": "avant",
+  "commit": "4ec0deea",
+  "version_rendu": 4,
+  "machine": "13th Gen Intel(R) Core(TM) i5-13500 × 18, 98 GiB, Node v22.24.0",
+  "mediane_ms": 229.8,
+  "corps": [
+    {
+      "n": "01",
+      "nom": "Moon-like moon, taille 0.006",
+      "part": 0.22,
+      "ms": 205.8
+    },
+    {
+      "n": "02",
+      "nom": "Moon-like moon, taille 0.012",
+      "part": 0.22,
+      "ms": 160.1
+    },
+    {
+      "n": "03",
+      "nom": "Moon-like moon, taille 0.025",
+      "part": 0.22,
+      "ms": 185.4
+    },
+    {
+      "n": "04",
+      "nom": "Moon-like moon, taille 0.05",
+      "part": 0.22,
+      "ms": 384.3
+    },
+    {
+      "n": "05",
+      "nom": "Rocky planet, taille 0.105",
+      "part": 0.22,
+      "ms": 151
+    },
+    {
+      "n": "06",
+      "nom": "Rocky planet, taille 0.14",
+      "part": 0.22,
+      "ms": 229.8
+    },
+    {
+      "n": "07",
+      "nom": "Moon in front of its planet (taille 0.05, planet 0.14)",
+      "part": 0.22,
+      "ms": 417.9
+    },
+    {
+      "n": "08",
+      "nom": "Moon-like moon, cratere 0.3",
+      "part": 0.22,
+      "ms": 209
+    },
+    {
+      "n": "09",
+      "nom": "Moon-like moon, crateres_nombre 600",
+      "part": 0.22,
+      "ms": 240.1
+    },
+    {
+      "n": "10",
+      "nom": "Icy body, cratere_glace 1",
+      "part": 0.22,
+      "ms": 233.3
+    }
+  ]
+}

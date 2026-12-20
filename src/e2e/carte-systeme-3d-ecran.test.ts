@@ -15,22 +15,23 @@ import { connecteEdition, playwright, skipBrowser, startServer, withStartupLock,
 const SHOTS = '/tmp/cap-carte-3d';
 const AVEC = { q: 64, r: 61 };
 const SANS = { q: 66, r: 61 };
+const DEVANT = { q: 68, r: 61 };
 const ANNEAU = JSON.stringify({ graine: 3, anneau: true });
 
 /** The canvas shrunk to 160 × 120 cells of luminance (0–255), read through a 2D canvas (the 3D one keeps its buffer). */
-async function cellules(page: Any): Promise<number[]> {
-  return page.evaluate(() => {
+async function cellules(page: Any, largeur = 160, hauteur = 120): Promise<number[]> {
+  return page.evaluate(([w, h]: number[]) => {
     const c = document.querySelector('.cs-3d canvas') as HTMLCanvasElement;
     const o = document.createElement('canvas');
-    o.width = 160;
-    o.height = 120;
+    o.width = w!;
+    o.height = h!;
     const x = o.getContext('2d')!;
-    x.drawImage(c, 0, 0, 160, 120);
-    const d = x.getImageData(0, 0, 160, 120).data;
+    x.drawImage(c, 0, 0, w!, h!);
+    const d = x.getImageData(0, 0, w!, h!).data;
     const out: number[] = [];
     for (let i = 0; i < d.length; i += 4) out.push(0.2126 * d[i]! + 0.7152 * d[i + 1]! + 0.0722 * d[i + 2]!);
     return out;
-  });
+  }, [largeur, hauteur]);
 }
 const ecart = (a: number[], b: number[]) => a.reduce((t, v, i) => t + Math.abs(v - b[i]!), 0) / a.length;
 const differentes = (a: number[], b: number[], seuil = 25) => a.filter((v, i) => Math.abs(v - b[i]!) > seuil).length;
@@ -106,6 +107,14 @@ describe('carte-allure la vue 3D d’une planète', { skip: skipBrowser, timeout
           ast.run(s, 'comete', 'comete', null, 0, 'comete', 'Comète-3d', 6, 1, 0.3, '{}');
         }
       }
+      // The moon before its planet: the ringed giant's rocky moon, and the same moon (same orbit, same hour) of a body that is no
+      // planet's kind, which it therefore keeps to itself. Hour 8: lit from the start (at 2 it is behind the planet, on its night side).
+      const s = sys.run(gid, univers, 'v3-devant', 'Trois-D-ter', DEVANT.q, DEVANT.r).lastInsertRowid as number;
+      ast.run(s, 'soleil', 'etoile', null, 0, 'jaune', 'Soleil-3d', 0, 0, 0.5, '{}');
+      const g = ast.run(s, 'geante', 'planete', null, 0, 'gazeuse', 'Géante-3d', 3, 4, 0.6, ANNEAU).lastInsertRowid as number;
+      const b = ast.run(s, 'bizarre', 'planete', null, 0, 'anomalie', 'Anomalie-3d', 5, 6, 0.3, '{}').lastInsertRowid as number;
+      ast.run(s, 'lune-devant', 'lune', g, 0, 'rocheux', 'Lune-devant', 1, 8, 0.15, '{}');
+      ast.run(s, 'lune-seule', 'lune', b, 0, 'rocheux', 'Lune-seule', 1, 8, 0.15, '{}');
     } finally { db.close(); }
   }, { timeout: 180000 });
   after(async () => { await browser?.close(); srv?.stop(); });
@@ -169,9 +178,10 @@ describe('carte-allure la vue 3D d’une planète', { skip: skipBrowser, timeout
         await en3d(page);
         await page.locator('.cs-3d canvas').focus();
         for (let i = 0; i < 30; i++) await page.keyboard.press('-');
-        const c = await posee(page);
+        await posee(page);
         await page.screenshot({ path: `${SHOTS}/loin-${o.q}.png` });
-        return c;
+        // The moons are small by design (a disc of a few pixels from afar): read the canvas at half its size, not in 160 × 120 cells.
+        return await cellules(page, 640, 280);
       } finally { await ctx.close(); }
     };
     const avec = await loin(AVEC);
@@ -179,6 +189,39 @@ describe('carte-allure la vue 3D d’une planète', { skip: skipBrowser, timeout
     const encore = await loin(SANS);
     assert.equal(differentes(sans, encore), 0, 'la même géante donne la même image');
     assert.ok(differentes(avec, sans) >= 2, `les lunes se voient autour d’elle (${differentes(avec, sans)} cellules)`);
+  });
+
+  it('une lune se voit devant sa planète : le quart bas droit s’emplit, la lune reste au milieu, reculer et tourner n’y changent rien', async () => {
+    const vue = async (cle: string) => {
+      const { page, ctx } = await ouvrir(adr(DEVANT, cle));
+      try {
+        const depart = await en3d(page);
+        await page.screenshot({ path: `${SHOTS}/lune-${cle}-depart.png` });
+        const toile = page.getByRole('img', { name: /^Vue 3D de Lune-/ });
+        await toile.focus();
+        for (let i = 0; i < 10; i++) await page.getByRole('dialog').getByRole('button', { name: 'Reculer (−)' }).click();
+        const b = await toile.boundingBox();
+        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(b.x + b.width / 2 + b.height, b.y + b.height / 2, { steps: 10 });
+        await page.mouse.up();
+        const apres = await posee(page);
+        await page.screenshot({ path: `${SHOTS}/lune-${cle}-apres.png` });
+        return { depart, apres };
+      } finally { await ctx.close(); }
+    };
+    const quart = (c: number[]) => claires(c.filter((_, i) => i % 160 >= 80 && Math.floor(i / 160) >= 60));
+    const devant = await vue('lune-devant');
+    const seule = await vue('lune-seule');
+    const centre = (c: number[]) => c[60 * 160 + 80]!;
+    // At the start the quarter holds the planet: at least three times the lone moon's bright cells, and a third of the quarter.
+    assert.ok(quart(devant.depart) >= 3 * quart(seule.depart), `le quart bas droit : ${quart(devant.depart)} cellules claires contre ${quart(seule.depart)} pour la lune seule`);
+    assert.ok(quart(devant.depart) >= 80 * 60 / 3, `la planète couvre un tiers du quart (${quart(devant.depart)} sur ${80 * 60})`);
+    // The middle is the moon, not the planet: lit at the start, and the same as the lone moon's after ten « Reculer (−) » and half a turn
+    // (the moon is then on its night side, so is the lone one at the middle: the planet's disc is not there).
+    assert.ok(centre(devant.depart) > 40, `la lune au milieu au départ (${centre(devant.depart).toFixed(1)})`);
+    assert.ok(Math.abs(centre(devant.apres) - centre(seule.apres)) < 15, `la lune au milieu après le recul et le demi-tour (${centre(devant.apres).toFixed(1)} contre ${centre(seule.apres).toFixed(1)})`);
+    assert.ok(centre(devant.apres) < 40, 'la planète n’est pas au milieu après le demi-tour');
   });
 
   it('390 px : la vue 3D tient dans l’écran du téléphone, ses boutons atteignables', async () => {
