@@ -12,7 +12,7 @@ Regenerate: build the core of each tree (`npm run build:wasm`; the base tree is 
 | Render version | 5 | 6 |
 | Median of the twelve photographs (ms) | 311.7 | 325.1 |
 
-Ratio after / before: **1.043** (accepted: at most 1.15, the limit set by AD-comete-pose-3's plan for the photograph's time).
+Ratio after / before: **1.043** (accepted: at most 1.15, the limit the feature's plan sets on the photograph's time).
 
 Machine (one session, both builds, release Wasm of the repository): 13th Gen Intel(R) Core(TM) i5-13500 × 18, 98 GiB, Node v22.24.0. Each time is the median of five renders of the photograph by `dessiner_scene`. The pose after is the output of `cargo run --release --example poses_cometes` (run from `rust/`, with `-p coeur`; it reads one `{"type", "aspect"?}` JSON entry per line on the standard input and prints `side angle view` per line) on the entries of the twelve comets (side −1 or +1, angle in degrees, view in [0, 0.9]; `vue: "face"` gives 1, `vue: "profil"` gives 0).
 
