@@ -8,6 +8,7 @@ import { LONGUEUR_ALIAS, LONGUEUR_ETIQUETTE, MAX_ALIAS, MAX_ETIQUETTES } from '.
 import { MAX_CONTENU_SECTION } from '../services/sections.js';
 import { resoudreUnivers } from '../services/cles.js';
 import { ErreurService, introuvable } from '../services/erreurs.js';
+import { estAdministrateurJeton } from '../services/comptes.js';
 import { niveauEffectif, niveauSysteme, verifierJeton, type Jeton, type JetonRequete, type JetonSysteme } from '../services/jetons.js';
 import { enregistrerRoutesSystemes, optionsListe } from './import-systemes.js';
 import { cloreLot, lireLot, MAX_RAPPORT, ouvrirLot } from '../services/lots.js';
@@ -16,6 +17,8 @@ import {
 } from '../services/import-catalogue.js';
 import { importerAtlasParJeton, importerGalaxieParJeton } from '../services/swn/import-galaxie-lot.js';
 import { importerConceptionsParJeton } from '../services/swn/import-conceptions-lot.js';
+import { importerPersonnagesParJeton } from '../services/swn/import-personnages-lot.js';
+import { OUTIL_PERSONNAGES } from '../services/swn/personnages.js';
 import { OUTIL_VAISSEAUX } from '../services/swn/calcul-vaisseau.js';
 import { accessible, exigerOutil } from '../services/outils.js';
 import { listerGalaxiesImport } from '../services/swn/import-galaxie.js';
@@ -34,6 +37,9 @@ import { assurerCarte } from '../services/import-cartes.js';
 import { dispositionAttachement } from './fichiers.js';
 import { STATUT_AVENTURE, TYPES_FICHE, typeActif } from '../services/types-fiche.js';
 import { registerErreurs } from './erreurs.js';
+import { enregistrerRoutesSons } from './import-sons.js';
+import { enregistrerRoutesSonsGlobale } from './import-sons-globale.js';
+import { lireCategoriesSons } from '../services/sons.js';
 
 /** Body cap of the import API (AD-103/104). */
 export const MAX_CORPS_IMPORT = 8 * 1024 * 1024;
@@ -42,10 +48,16 @@ declare module 'fastify' {
   interface FastifyInstance {
     /** The clock of the token guard and the batches; tests move it (token expiry). */
     horloge: () => Date;
+    /**
+     * Registers routes in the guarded scope of `/api/v1/instance/…` (AD-sons-admin-1): the callback gets the import scope and
+     * gives each route `config: { portee: 'instance' }`; the guard then answers 403 `niveau_insuffisant` unless the token is
+     * of level `administrateur` and its account's stamp is fresh. Call it before the app is ready.
+     */
+    routesInstance: (enregistrer: (scope: FastifyInstance) => void) => void;
   }
   interface FastifyRequest {
     /** The verified API token of the import scope; never set elsewhere. */
-    jeton: JetonRequete | JetonSysteme | null;
+    jeton: JetonRequete | JetonSysteme | Jeton | null;
   }
 }
 
@@ -54,7 +66,7 @@ declare module 'fastify' {
  * carrying the tool of the address, `ouverture` the opening of a batch (content, or the tool of `?outil=`),
  * `lot` any token (a batch of its universe). A route without one is refused.
  */
-export type PorteeImport = 'contenu' | 'outil' | 'ouverture' | 'lot';
+export type PorteeImport = 'contenu' | 'outil' | 'ouverture' | 'lot' | 'instance';
 
 declare module 'fastify' {
   interface FastifyContextConfig {
@@ -68,6 +80,8 @@ function porteeOuverte(portee: PorteeImport | undefined, jeton: Jeton, request: 
   switch (portee) {
     case 'contenu': return jeton.contenu;
     case 'lot': return true;
+    // Open to any token: the guard of the hook answers 403 `niveau_insuffisant`, not the 401 of an unknown token.
+    case 'instance': return true;
     case 'ouverture': {
       const { outil } = request.query as { outil?: unknown };
       if (outil === undefined) return jeton.contenu;
@@ -131,6 +145,13 @@ export async function registerImportRoutes(app: FastifyInstance) {
       if (!request.is404 && !porteeOuverte(request.routeOptions.config?.portee, jeton, request)) {
         return reply.code(401).send(JETON_INVALIDE);
       }
+      // The instance routes (AD-sons-admin-1): a token of level `administrateur` whose account still is the admin, else 403.
+      if (!request.is404 && request.routeOptions.config?.portee === 'instance') {
+        const admin = jeton.tous && jeton.niveauTous === 'administrateur' && estAdministrateurJeton(app.db, jeton.compteId, app.horloge());
+        if (!admin) return reply.code(403).send({ message: 'Niveau insuffisant.', code: 'niveau_insuffisant' });
+        request.jeton = jeton;
+        return;
+      }
       // The universe of the address (AD-jetons-1): a key or an id; unknown, out of the token's reach or without
       // a current role for its account, it is the same 404. The level is that of the request, never stored.
       const { id, sid } = request.params as { id?: string; sid?: string };
@@ -150,7 +171,8 @@ export async function registerImportRoutes(app: FastifyInstance) {
         }
         return;
       }
-      if (id === undefined) return;
+      // No space in the address (the global sound library): the verified token, with no level of its own.
+      if (id === undefined) { request.jeton = jeton; return; }
       const univers = resoudreUnivers(app.db, id);
       if (!univers) throw introuvable();
       const { niveau } = niveauEffectif(app.db, jeton, univers.id);
@@ -160,6 +182,8 @@ export async function registerImportRoutes(app: FastifyInstance) {
         return reply.code(403).send({ message: 'Ce jeton est en lecture seule.', code: 'lecture_seule' });
       }
     });
+
+    app.decorate('routesInstance', (enregistrer: (porte: FastifyInstance) => void) => enregistrer(scope));
 
     const jetonDe = (request: FastifyRequest) => request.jeton as JetonRequete;
     const entier = (v: string) => (/^\d+$/.test(v) ? Number(v) : -1);
@@ -189,6 +213,25 @@ export async function registerImportRoutes(app: FastifyInstance) {
         jeton: true,
       });
     });
+
+    // The sound routes of a universe (AD-sons-api-1): one shared registration, the system door reuses it.
+    await enregistrerRoutesSons(scope, app, {
+      racines: PREFIXES.map((p) => `${p}/univers/:id`),
+      espace: (request) => ({ univers: (request.jeton as JetonRequete).universId }),
+      lots: true,
+    });
+    // The system's library (AD-sons-8, AD-155): by id only, `/api/v1` only; the level is the token's row for the system, read by the hook above.
+    await enregistrerRoutesSons(scope, app, {
+      racines: ['/api/v1/systemes/:sid'],
+      espace: (request) => ({ systeme: (request.jeton as unknown as JetonSysteme).systemeId }),
+      lots: false,
+    });
+    // The global library (no space in the address).
+    await enregistrerRoutesSonsGlobale(scope, app);
+    // The generic tags of the sounds, to any token of the content (no universe in the address).
+    for (const prefixe of PREFIXES) {
+      scope.get(`${prefixe}/sons/tags`, { config: { portee: 'contenu' } }, async () => ({ categories: lireCategoriesSons(app.db) }));
+    }
 
     // One registration, two prefixes: the alias keeps the existing import script running.
     for (const prefixe of PREFIXES) {
@@ -510,6 +553,20 @@ export async function registerImportRoutes(app: FastifyInstance) {
         }
         const { lot } = request.query as { lot?: unknown };
         return importerConceptionsParJeton(app.db, j, lotDeRequete(lot), request.body, app.horloge());
+      });
+
+      // The characters of the character tool (AD-personnages-import-2): the token carries `swn/personnages`; same form as above.
+      scope.put(`${base}/outils/:module/:outil/personnages`, {
+        config: { portee: 'outil' }, errorHandler: erreurFichier,
+      }, async (request, reply) => {
+        if (cleOutil(request) !== OUTIL_PERSONNAGES) return reply.callNotFound();
+        const j = jetonDe(request);
+        try { exigerOutil(app.db, { compteId: j.compteId }, j.universId, OUTIL_PERSONNAGES); } catch (e) {
+          if (e instanceof ErreurService && e.code === 'introuvable') return reply.callNotFound();
+          throw e;
+        }
+        const { lot } = request.query as { lot?: unknown };
+        return importerPersonnagesParJeton(app.db, j, lotDeRequete(lot), request.body, app.horloge());
       });
 
       scope.post(`${base}/lots/:lid/clore`, { config: { portee: 'lot' } }, async (request) => {

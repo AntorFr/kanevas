@@ -1,0 +1,98 @@
+// Entry point of the character module (AD-personnages-socle-1): `calculer` and `niveauPourXp`.
+// Plain TypeScript with no import outside this folder (no database, clock, random, fs): the server imports it from `src/`,
+// the browser from `frontend/src/` by a relative path. Nothing here reads storage; the catalogue arrives resolved
+// (AD-personnages-socle-2).
+import { calculerEtat, niveauDe, niveauDeBase } from './calcul.js'
+import { competenceDeDiscipline, indexer, niveauPourXp as niveauPourXpTable, xpPourNiveau, type Index } from './indexation.js'
+import { possibilites } from './options.js'
+import type { Catalogue, Fiche, Histoire, Jeu, Reglages, Resultat } from './types.js'
+
+export * from './types.js'
+export { PROGRESSION_PAR_DEFAUT } from './indexation.js'
+export { lireHistoire, lireEtatJeu, MAX_NIVEAUX, MAX_LIGNES_EQUIPEMENT, type ErreurLecture } from './lecture.js'
+
+/** Level reached by an experience total. */
+export const niveauPourXp = niveauPourXpTable
+export { xpPourNiveau }
+
+const borne = (v: unknown, min: number, max: number, defaut: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.trunc(v))) : defaut)
+
+/** The sheet as the screens read it, from the raw state of the replay. */
+function fiche(E: any, P: Histoire, ix: Index, jeu: Jeu | undefined): Fiche {
+  const nomComp = (id: string) => ix.comp[id]?.nom ?? id
+  const classe = ix.classes[P.classe]
+  const traitsDe = (cle: string) => ((ix.classes[cle]?.donnees?.traits ?? []) as any[]).map(t => ({ source: cle, source_nom: ix.classes[cle]!.nom, nom: t.nom, resume: t.resume ?? null, description: t.description ?? null }))
+  const partielles = (P.partielles ?? []).filter(c => ix.classes[c])
+  const C = P.creation ?? {}
+  // State of play, bounded by the current maxima
+  const pvMax: number = E.pv_max
+  const effortMax: number = E.effort
+  const engSc = borne(jeu?.effort_engage?.scene, 0, effortMax, 0)
+  const engJo = borne(jeu?.effort_engage?.jour, 0, effortMax - engSc, 0)
+  const competences = Object.entries<number>(E.competences).map(([cle, niveau]) => ({
+    cle, nom: nomComp(cle), niveau, psychique: !!ix.comp[cle]?.donnees?.psychique, resume: ix.comp[cle]?.resume ?? null, description: ix.comp[cle]?.description ?? null,
+  })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+  const talents = Object.entries<any>(E.talents).map(([cle, t]) => {
+    const T = ix.tal[t.id], d = T?.donnees ?? {}
+    return {
+      cle, id: t.id, nom: T ? (t.competence ? `${T.nom} (${nomComp(t.competence)})` : T.nom) : t.id, niveau: t.niveau, competence: t.competence ?? null, bonus: t.bonus ?? null,
+      type: d.type ?? null, resume: T?.resume ?? null, description: T?.description ?? null, texte: [d.niveau_1, t.niveau >= 2 ? d.niveau_2 : null].filter(Boolean),
+    }
+  })
+  const techniques = E.techniques.map((id: string) => {
+    const T = ix.tech[id]
+    return { id, nom: T?.nom ?? id, niveau: T?.niveau ?? 0, discipline: T?.discipline ?? null, discipline_nom: T ? nomComp(T.discipline) : null, base: !!T?.base, resume: T?.resume ?? null, description: T?.description ?? null }
+  })
+  const disciplines = Object.keys(ix.disciplines).filter(d => E.competences[d] !== undefined).map(d => ({
+    cle: d, nom: nomComp(d), niveau: E.competences[d], resume: ix.disciplines[d]!.resume ?? null, description: ix.disciplines[d]!.description ?? null,
+  }))
+  const xpRestants = P.xp === undefined ? null : Math.max(0, E.xp_prochain - P.xp)
+  return {
+    identite: P.identite ?? {},
+    classe: classe ? { cle: classe.cle, nom: classe.nom, resume: classe.resume ?? null, description: classe.description ?? null } : null,
+    partielles: partielles.map(c => ({ cle: c, nom: ix.classes[c]!.nom })),
+    traits_classe: [...(classe ? traitsDe(classe.cle) : []), ...partielles.flatMap(traitsDe)],
+    origine: C.historique && ix.hist[C.historique] ? { cle: C.historique, nom: ix.hist[C.historique]!.nom } : null,
+    espece: C.espece && ix.especes[C.espece] ? { cle: C.espece, nom: ix.especes[C.espece]!.nom, description: ix.especes[C.espece]!.description ?? null } : null,
+    niveau: E.niveau, xp: P.xp ?? null, credits: P.credits ?? null, xp_prochain: E.xp_prochain, xp_restants: xpRestants,
+    attributs: Object.entries<number>(E.attributs).map(([id, score]) => ({ id, score, mod: E.mods[id] })),
+    mods: E.mods, competences, sauvegardes: E.sauvegardes, bonus_attaque: E.bonus_attaque, initiative: E.initiative,
+    pv: { max: pvMax, actuels: borne(jeu?.pv_actuels, 0, pvMax, pvMax) },
+    tension: { max: E.tension_max ?? null, actuelle: borne(jeu?.tension, 0, E.tension_max ?? 0, 0) },
+    effort: { max: effortMax, engage: { scene: engSc, jour: engJo }, libres: effortMax - engSc - engJo },
+    ca: E.ca, ca_source: E.ca_source, reduction: E.reduction, notes_combat: E.notes_combat, malus_tests: E.malus_tests,
+    armes: E.armes, enc: E.enc, equipement: E.equipement, entretien: E.entretien,
+    talents, techniques, disciplines, points: E.points, reserves: E.reserves, techniques_dues: E.techniques_dues,
+    journal: E.journal, ameliorations: E.ameliorations,
+    creation: {
+      methode: C.methode ?? null, attributs: C.attributs ?? null, des_attributs: C.des_attributs ?? null, historique: C.historique ?? null,
+      mode_historique: C.mode_historique ?? null, loisir: C.loisir ?? null, de_pv: C.de_pv ?? null, instantane: C.methode === 'import' ? (C.instantane ?? null) : null,
+    },
+    libre: !!P.libre,
+    avertissements: E.avertissements,
+  }
+}
+
+/**
+ * Replays `histoire` against the resolved `catalogue` and the tool's `reglages`; `jeu` is the state of play.
+ * Never throws: a history the module cannot read comes back as named errors. An entry missing from the catalogue for a key
+ * of the history is an error naming the key, never a silent default.
+ */
+export function calculer(histoire: Histoire, catalogue: Catalogue, reglages?: Reglages | null, jeu?: Jeu): Resultat {
+  const ix = indexer(catalogue)
+  let E: any
+  try {
+    E = calculerEtat(histoire, ix, reglages, jeu)
+  } catch (e) {
+    return { fiche: {}, options: null, erreurs: [`Histoire illisible : ${e instanceof Error ? e.message : String(e)}`], avertissements: [] }
+  }
+  let options = null
+  try { options = possibilites(histoire, ix, reglages, E) } catch { options = null }
+  const v = jeu?.versions_enregistrees
+  const perime = v ? (v.catalogue !== undefined && v.catalogue !== catalogue.version) || (v.reglages !== undefined && v.reglages !== reglages?.version) : undefined
+  const res: Resultat = { fiche: fiche(E, histoire, ix, jeu), options, erreurs: E.erreurs, avertissements: E.avertissements }
+  if (perime !== undefined) res.perime = perime
+  return res
+}
+
+export { niveauDe, niveauDeBase, competenceDeDiscipline }

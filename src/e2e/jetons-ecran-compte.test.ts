@@ -148,7 +148,7 @@ test('bords_nom_vide_liste_vide_et_connexion_coupee', opts, async () => {
   await page.getByRole('button', { name: 'Créer le jeton' }).click();
   await page.getByText('Choisissez au moins un univers.').waitFor();
   assert.equal(await page.getByRole('button', { name: 'Créer le jeton' }).isDisabled(), false);
-  assert.equal((m.app.db.prepare('SELECT COUNT(*) n FROM jetons_api').get() as { n: number }).n, 1, 'seul le jeton du bouchon');
+  assert.equal((m.app.db.prepare("SELECT COUNT(*) n FROM jetons_api WHERE nom <> 'Jeton administrateur du bouchon'").get() as { n: number }).n, 1, 'seul le jeton du bouchon');
   await page.getByRole('button', { name: 'Annuler' }).click();
   await ctx.setOffline(true);
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));

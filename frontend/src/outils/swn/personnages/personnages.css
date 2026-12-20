@@ -1,0 +1,101 @@
+/* E-45 in reading, in the look of the prototype (docs/charte.md « kanevas-personnages-allure »). The --pj-* tokens are read here only. Tablet first: one column under 900 px. */
+/* The page is the paper, under the frame's top bar, edge to edge. */
+main.principal:has(> .personnages-liste), main.principal:has(> .personnage-page) { max-width: none; padding: 0; background: var(--pj-papier); }
+body:has(.personnages-liste), body:has(.personnage-page) { background: var(--pj-papier); }
+.personnages-liste, .personnage-page {
+  --chemise-fond: var(--pj-bloc-2); --chemise-texte: var(--pj-encre-2); --chemise-actif: var(--pj-ident); --chemise-sur-actif: var(--pj-sur-tete);
+  background: var(--pj-papier); color: var(--pj-encre); min-height: 100%; box-sizing: border-box; padding: var(--e-4); margin: 0 auto; width: 100%;
+}
+.personnages-liste h1 { margin-bottom: var(--e-4); color: var(--pj-encre); }
+.personnages-liste > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+.personnage-page { max-width: none; }
+.personnage-page > * { max-width: 1240px; margin-left: auto; margin-right: auto; }
+
+/* The frame's states, set in a block card on the paper (--texte-3 does not hold on the bare paper). */
+.pj-carte { background: var(--pj-bloc); border-radius: var(--rayon-panneau); box-shadow: var(--pj-ombre); padding: var(--e-3) var(--e-4); }
+.personnage-page > .etat.alerte, .personnage-page > .etat.alerte.avertissement { margin-top: 0; margin-bottom: var(--e-3); background: var(--pj-bloc); border: 0; border-radius: var(--rayon-panneau); box-shadow: var(--pj-ombre); }
+.pj-carte .page-message { min-height: 0; padding: var(--e-5) var(--e-3); }
+
+/* The list: cards */
+.personnages-cartes { list-style: none; margin: 0 auto; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.carte-personnage { display: flex; align-items: center; gap: var(--e-3); min-height: 64px; padding: var(--e-2) var(--e-4); box-sizing: border-box;
+  background: var(--pj-bloc); border-left: 5px solid var(--pj-ident); border-radius: var(--rayon-panneau); box-shadow: var(--pj-ombre); color: var(--pj-encre); text-decoration: none; }
+.carte-personnage:hover { background: var(--pj-bloc-2); }
+.carte-personnage:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.carte-personnage-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.carte-personnage-nom { font-family: var(--police-titre); font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.carte-personnage-sous { font-size: 12px; color: var(--pj-encre-2); }
+.personnage-page .avatar.moyen, .personnages-cartes .avatar.moyen, .personnage-page .avatar.grand {
+  border: 2px solid var(--pj-ident); border-radius: var(--rayon-panneau); background: linear-gradient(160deg, var(--pj-ident-fond), var(--pj-bloc-2)); color: var(--pj-ident-texte);
+  font-family: var(--police-titre); font-weight: 600; box-sizing: border-box; }
+.personnages-cartes .avatar.moyen { width: 44px; height: 44px; }
+.personnage-page .avatar.grand { width: 84px; height: 84px; border-width: 3px; font-size: 28px; }
+
+/* The header card; its right part stays free for the conformity mark */
+.personnage-entete { display: flex; align-items: center; gap: var(--e-4); margin-bottom: var(--e-3); padding: var(--e-3) var(--e-4); background: var(--pj-bloc);
+  border-radius: var(--rayon-panneau); box-shadow: var(--pj-ombre); }
+.personnage-entete-texte { min-width: 0; flex: 1; }
+.personnage-entete-texte h1 { margin: 0; font-family: var(--police-titre); font-size: 30px; font-weight: 600; line-height: 1.05; color: var(--pj-encre); overflow-wrap: anywhere; }
+.personnage-entete-texte p { margin: 4px 0 0; color: var(--pj-encre-2); font-size: var(--t-14); }
+.personnage-entete-texte .personnage-entete-sous { font-size: var(--t-13); color: var(--pj-encre-2); }
+@media (max-width: 640px) { .personnage-entete { flex-wrap: wrap; } .personnage-entete-texte h1 { font-size: 24px; } }
+
+.personnage-page .onglets-liste { margin: 0 0 var(--e-3); }
+.personnage-page .onglets-liste.chemise [role="tab"]:hover { color: var(--pj-encre); }
+.personnage-page .onglets-liste.chemise [role="tab"][aria-selected="true"]:hover { color: var(--pj-sur-tete); }
+
+/* Columns and family blocks */
+.personnage-colonnes { display: grid; grid-template-columns: 1fr; gap: var(--e-3); align-items: start; }
+@media (min-width: 900px) { .personnage-colonnes { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(0, 1.12fr); } }
+.personnage-colonne { display: flex; flex-direction: column; gap: var(--e-3); min-width: 0; }
+.bloc-famille { background: var(--pj-bloc); border-radius: var(--rayon-panneau); box-shadow: var(--pj-ombre); overflow: hidden; min-width: 0; }
+.bloc-famille > h2 { margin: 0; padding: 7px 12px; background: var(--c); color: var(--pj-sur-tete); font-family: var(--police-pj-titre); font-size: 12px; font-weight: 700;
+  line-height: 1.25; letter-spacing: .08em; text-transform: uppercase; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.bloc-famille > h2 small { font: 500 12px/1.2 var(--police-texte, inherit); letter-spacing: 0; text-transform: none; opacity: .88; text-align: right; }
+.bloc-famille-corps { padding: 10px 12px; color: var(--pj-encre); }
+.personnage-cases { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 10px 8px; }
+.personnage-cases.attributs { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+.personnage-notes { margin: var(--e-2) 0 0; font-size: 12px; color: var(--pj-encre-3); overflow-wrap: anywhere; }
+.personnage-page .ligne-valeur-nom { overflow-wrap: anywhere; font-size: 14px; font-weight: 500; }
+.personnages-suite { display: flex; justify-content: center; margin-top: var(--e-3); }
+.personnages-journal .ligne-historique-date { width: 120px; }
+.personnage-page .personnage-cases + .ligne-valeur, .personnage-page .personnage-notes + .liste-valeurs, .personnage-page .personnage-cases + .liste-valeurs { margin-top: var(--e-3); }
+.bloc-famille .etat { color: var(--pj-encre-2); }
+.bloc-famille .etat h2 { color: var(--pj-encre); }
+
+/* Boxed figures: a 2.5 px outline in the family's ink */
+.bloc-famille .case-valeur { min-width: 52px; min-height: 46px; box-sizing: border-box; border: 2.5px solid var(--cv-texte); border-radius: 8px; background: var(--cv-fond);
+  padding: 0 6px; gap: 3px; }
+.bloc-famille .case-valeur-valeur { font-size: 23px; font-weight: 800; line-height: 1; }
+.bloc-famille .case-valeur-nom { font-size: 12px; color: var(--pj-encre-3); }
+.bloc-famille .case-valeur.simple, .bloc-famille .case-valeur.sante { flex: 1 0 76px; min-height: 0; border: 0; background: none; padding: 0; }
+.bloc-famille .case-valeur.simple .case-valeur-valeur, .bloc-famille .case-valeur.sante .case-valeur-valeur {
+  display: grid; place-items: center; min-width: 52px; height: 46px; padding: 0 6px; box-sizing: border-box; border: 2.5px solid var(--cv-texte); border-radius: 8px; background: var(--cv-fond); }
+.bloc-famille .case-valeur.simple .case-valeur-nom { order: -1; font-size: 13px; font-weight: 700; color: var(--pj-encre); }
+.bloc-famille .case-valeur.sante .case-valeur-nom { font-size: 13px; font-weight: 700; color: var(--pj-encre); }
+.bloc-famille .case-valeur-sec { font-size: 12px; color: var(--pj-encre-3); }
+/* Attribute: a row — the box, the abbreviation and the name, the modifier in a filled round */
+.bloc-famille .case-valeur.attribut { display: grid; grid-template-columns: 56px 1fr 40px; justify-items: stretch; align-items: center; gap: 12px; min-width: 0; min-height: 0;
+  padding: 4px 2px; border: 0; border-radius: 6px; background: none; text-align: left; }
+.bloc-famille .case-valeur.attribut .case-valeur-valeur { display: grid; place-items: center; min-width: 52px; height: 46px; padding: 0 6px; box-sizing: border-box;
+  border: 2.5px solid var(--cv-texte); border-radius: 8px; background: var(--cv-fond); }
+.bloc-famille .case-valeur.attribut .case-valeur-nom { display: flex; flex-direction: column; line-height: 1.15; font-size: 12px; color: var(--pj-encre-3); }
+.bloc-famille .case-valeur.attribut .case-valeur-nom b { font-size: 13px; color: var(--pj-encre); }
+.bloc-famille .case-valeur.attribut .case-valeur-sec { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--cv-rond); color: var(--cv-sur-rond); font-size: 15px; font-weight: 800; }
+
+/* Lists inside a block: rules in the block's trait, the « ? » in the paper's inks */
+.bloc-famille .ligne-valeur { border-top-color: var(--pj-trait); }
+.bloc-famille .ligne-valeur-pourquoi { color: var(--pj-encre-3); }
+.bloc-famille .ligne-valeur.grisee .ligne-valeur-nom, .bloc-famille .ligne-valeur.grisee .ligne-valeur-valeur { color: var(--pj-encre-3); font-weight: 400; }
+.bloc-famille .ligne-valeur-valeur { display: inline-flex; align-items: center; gap: 8px; color: var(--pj-encre); }
+.bloc-famille .aide-bouton { border-color: var(--pj-encre-3); color: var(--pj-encre-2); }
+.bloc-famille .aide-bouton:hover, .bloc-famille .aide-bouton[aria-expanded="true"] { background: var(--pj-encre-2); color: var(--pj-bloc); }
+.bloc-famille .aide-texte { background: var(--cf); color: var(--pj-encre-2); }
+.niveau-chiffre { min-width: 30px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ligne-valeur.grisee .niveau-chiffre { font-weight: 400; }
+
+/* Level dots: level N fills N + 1 */
+.pastilles-niveau { display: inline-flex; gap: 4px; flex: none; }
+.pastilles-niveau i { width: 11px; height: 11px; box-sizing: border-box; border: 1.5px solid var(--pj-comp-texte); border-radius: 50%; }
+.pastilles-niveau i.plein { background: var(--pj-comp-texte); }

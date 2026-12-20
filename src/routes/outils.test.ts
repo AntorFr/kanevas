@@ -55,20 +55,31 @@ test('sans session, chaque route des outils répond 401', async () => {
 test('entrées : activé et visible seulement, rien pour un non-membre (404)', async () => {
   const w = await monde();
   // Only the seeded tools are enabled (B-71, V-11: the galaxy and the ship designer); the trial tools are not.
-  const galaxie = { cle: 'swn/galaxie', libelle: 'Galaxie', icone: 'Map', chemin: `/univers/${w.E}/outils/swn/galaxie` };
-  const vaisseaux = { cle: 'swn/vaisseaux', libelle: 'Concepteur de vaisseaux', icone: 'Rocket', chemin: `/univers/${w.E}/outils/swn/vaisseaux` };
-  assert.deepEqual((await appel(w.app, w.antor, 'GET', base(w.E) + '/entrees')).json(), [galaxie, vaisseaux]);
+  const galaxie = { cle: 'swn/galaxie', libelle: 'Galaxie', icone: 'Map', phrase: 'La carte de la galaxie et de ses systèmes', groupe: 'univers', chemin: `/univers/${w.E}/outils/swn/galaxie` };
+  const personnages = { cle: 'swn/personnages', libelle: 'Personnages', icone: 'Users', phrase: 'Les personnages joueurs et leur fiche calculée', groupe: 'univers', chemin: `/univers/${w.E}/outils/swn/personnages` };
+  const vaisseaux = { cle: 'swn/vaisseaux', libelle: 'Concepteur de vaisseaux', icone: 'Rocket', phrase: 'Dessiner un vaisseau et chiffrer son coût', groupe: 'univers', chemin: `/univers/${w.E}/outils/swn/vaisseaux` };
+  assert.deepEqual((await appel(w.app, w.antor, 'GET', base(w.E) + '/entrees')).json(), [galaxie, vaisseaux, personnages]);
   assert.equal((await appel(w.app, w.antor, 'PUT', `/api/systemes/${w.S}/outils/essai/a/activation`, { active: true })).statusCode, 204);
-  const attendu = [{ cle: 'essai/a', libelle: 'Essai A', icone: 'Map', chemin: `/univers/${w.E}/outils/essai/a` }, galaxie, vaisseaux];
+  const attendu = [{ cle: 'essai/a', libelle: 'Essai A', icone: 'Map', phrase: "Le module d'essai A", groupe: 'univers', chemin: `/univers/${w.E}/outils/essai/a` }, galaxie, vaisseaux, personnages];
   assert.deepEqual((await appel(w.app, w.antor, 'GET', base(w.E) + '/entrees')).json(), attendu);
   assert.deepEqual((await appel(w.app, w.lea, 'GET', base(w.E) + '/entrees')).json(), attendu);
   // MJ only: Léa has nothing, Antor keeps it; Antor in Player mode loses it too.
   await appel(w.app, w.antor, 'PUT', `/api/systemes/${w.S}/outils/essai/a/visibilite`, { mj: true, joueur: false });
-  assert.deepEqual((await appel(w.app, w.lea, 'GET', base(w.E) + '/entrees')).json(), [galaxie, vaisseaux]);
+  assert.deepEqual((await appel(w.app, w.lea, 'GET', base(w.E) + '/entrees')).json(), [galaxie, vaisseaux, personnages]);
   assert.deepEqual((await appel(w.app, w.antor, 'GET', base(w.E) + '/entrees')).json(), attendu);
-  assert.deepEqual((await appel(w.app, w.antor, 'GET', base(w.E) + '/entrees?mode=joueur')).json(), [galaxie, vaisseaux]);
+  assert.deepEqual((await appel(w.app, w.antor, 'GET', base(w.E) + '/entrees?mode=joueur')).json(), [galaxie, vaisseaux, personnages]);
   // Not a member of that universe: 404, not an empty list.
   assert.equal((await appel(w.app, w.teo, 'GET', base(w.E) + '/entrees')).statusCode, 404);
+});
+
+test('entrées : « Bibliothèque d\'images » en groupe fonction, avec sa phrase, pour MJ et joueur', async () => {
+  const w = await monde();
+  assert.equal((await appel(w.app, w.antor, 'PUT', `/api/systemes/${w.S}/outils/battlemap/assets/activation`, { active: true })).statusCode, 204);
+  for (const [h, q] of [[w.antor, ''], [w.lea, ''], [w.antor, '?mode=joueur']] as const) {
+    const e = (await appel(w.app, h, 'GET', base(w.E) + '/entrees' + q)).json().find((x: { cle: string }) => x.cle === 'battlemap/assets');
+    assert.deepEqual(e, { cle: 'battlemap/assets', libelle: "Bibliothèque d'images", icone: 'Images',
+      phrase: 'Les assets de la battle map et sa direction artistique', groupe: 'fonction', chemin: `/univers/${w.E}/outils/battlemap/assets` });
+  }
 });
 
 test('description : 404 octet pour octet identique à une adresse inconnue (désactivé, caché, inconnu, non-membre)', async () => {
@@ -117,7 +128,7 @@ test('GET univers/outils : MJ seulement, tous les outils même désactivés, deu
     assert.equal(r.statusCode, 200);
     const v = r.json();
     assert.equal(v.ecriture, true);
-    assert.deepEqual(v.outils.map((o: any) => o.cle), ['essai/a', 'essai/b', 'essai/g', 'swn/galaxie', 'swn/vaisseaux', 'battlemap/generation', 'battlemap/assets', 'battlemap/cartes']);
+    assert.deepEqual(v.outils.map((o: any) => o.cle), ['essai/a', 'essai/b', 'essai/g', 'swn/galaxie', 'swn/vaisseaux', 'swn/personnages', 'battlemap/generation', 'battlemap/assets', 'battlemap/cartes']);
     const a = v.outils[0];
     assert.equal(a.systeme.active, false);
     assert.equal(a.systeme.versionReglages, 1);
@@ -142,7 +153,7 @@ test('GET systemes/outils : responsable, ecriture false pour un MJ non responsab
   assert.equal(m.statusCode, 200);
   assert.equal(m.json().ecriture, false);
   assert.deepEqual(m.json().responsable, { id: compteId(w.app, 'antor'), nom: 'antor', vousEtes: false });
-  assert.equal(m.json().outils.length, 8);
+  assert.equal(m.json().outils.length, 9);
   for (const h of [w.lea, w.teo]) assert.equal((await appel(w.app, h, 'GET', `/api/systemes/${w.S}/outils`)).statusCode, 404);
   assert.equal((await appel(w.app, w.antor, 'GET', `/api/systemes/${w.S}/outils?mode=joueur`)).statusCode, 404);
   assert.equal((await appel(w.app, w.antor, 'GET', '/api/systemes/999999/outils')).statusCode, 404);
@@ -178,8 +189,8 @@ test('PUT univers : MJ de l’univers, joueur 404, mode Joueur refusé', async (
   assert.equal((await appel(w.app, w.lea, 'PUT', url, { active: true })).statusCode, 404);
   assert.equal((await appel(w.app, w.teo, 'PUT', url, { active: true })).statusCode, 404);
   assert.ok((await appel(w.app, w.antor, 'PUT', url + '?mode=joueur', { active: true })).statusCode >= 403);
-  // The seed holds Éneria's own catalogue row (V-11) and Univers voisin's forced designer: two rows, no activation is added by the refusals.
-  assert.equal(w.app.db.prepare('SELECT count(*) n FROM outils_univers').get()!['n' as never], 2);
+  // The seed holds Éneria's own catalogue row (V-11) and Univers voisin's forced designer: three rows (the character tool's catalogue row among them), no activation is added by the refusals.
+  assert.equal(w.app.db.prepare('SELECT count(*) n FROM outils_univers').get()!['n' as never], 3);
   assert.equal((await appel(w.app, w.mira, 'PUT', url, { active: true })).statusCode, 204); // a GM of the universe, not the system's owner
 });
 

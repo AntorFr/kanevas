@@ -223,7 +223,7 @@ describe('kanevas-il-illustration-ecrans, E-8 grille et E-9 en-tête', { skip: s
     assert.ok(!lb || (lb.width <= 1 && lb.height <= 1), 'search label visually hidden');
     assert.ok((await lib.count()) === 1, 'label stays in the DOM for screen readers');
     const champ = await p.locator('.champ-recherche textarea').boundingBox();
-    const btn = await p.getByRole('button', { name: 'Chercher' }).boundingBox();
+    const btn = await p.getByRole('button', { name: 'Chercher', exact: true }).boundingBox();
     assert.ok(champ && btn && champ.height <= 36 && Math.abs(btn.y + btn.height / 2 - (champ.y + champ.height / 2)) <= 3, 'button on the field line');
     await photo(p, 'grille-bureau-large');
     await ctx.close();
@@ -238,7 +238,7 @@ describe('kanevas-il-illustration-ecrans, E-8 grille et E-9 en-tête', { skip: s
     await p.waitForLoadState('networkidle');
     await grille(p, 'personnages');
     const b = await p.locator('ul.grille-fiches').boundingBox();
-    assert.ok(b && Math.abs(b.x - 334) <= 1 && Math.abs(b.x + b.width - 1358) <= 1, `grid ${b?.x}..${b && b.x + b.width}`);
+    assert.ok(b && Math.abs(b.x - 328) <= 1 && Math.abs(b.x + b.width - 1352) <= 1, `grid ${b?.x}..${b && b.x + b.width}`);
     const lefts = (await p.locator('a.carte').evaluateAll((els: Element[]) => els.map((e) => Math.round(e.getBoundingClientRect().left)))) as number[];
     assert.equal(new Set(lefts).size, 5);
     await photo(p, 'grille-1440');

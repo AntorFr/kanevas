@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 
 const vite = await createServer({ configFile: false, root: import.meta.dirname, server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 const ctx = (await vite.ssrLoadModule('./types-contexte.tsx')) as typeof import('./types-contexte');
-const items = (await vite.ssrLoadModule('./items.ts')) as typeof import('./items');
+const items = (await vite.ssrLoadModule('./menu.ts')) as typeof import('./menu');
 test.after(() => vite.close());
 
 const vue = (type: string, slug: string, pluriel: string, active: boolean) => ({
@@ -13,15 +13,15 @@ const vue = (type: string, slug: string, pluriel: string, active: boolean) => ({
 });
 const LISTE = [vue('lieu', 'lieux', 'Lieux', true), vue('vaisseau', 'vaisseaux', 'Vaisseaux', true), vue('note', 'notes', 'Notes', false)];
 
-test('itemsLore : un item par type donné, libellé = pluriel du serveur, adresse = slug', () => {
-  const lore = items.itemsLore(ctx.typesActifs(LISTE));
+test('lignesArbre : un item « Lore » par type donné, libellé = pluriel du serveur, adresse = slug', () => {
+  const lore = items.lignesArbre(ctx.typesActifs(LISTE)).filter((l) => l.section === 'Lore');
   assert.deepEqual(lore.map((i) => i.libelle), ['Lieux', 'Vaisseaux']);
   assert.deepEqual(lore.map((i) => i.chemin(7)), ['/univers/7/fiches/lieux', '/univers/7/fiches/vaisseaux']);
   assert.ok(lore.every((i) => i.section === 'Lore'));
 });
 
-test('itemsLore : liste vide → aucun item (jamais une copie en dur)', () => {
-  assert.deepEqual(items.itemsLore([]), []);
+test('lignesArbre : liste vide → aucun item (jamais une copie en dur)', () => {
+  assert.deepEqual(items.lignesArbre([]).filter((l) => l.section === 'Lore'), []);
 });
 
 test('typeParSlug retrouve un type désactivé, et rien pour /fiches/monde', () => {

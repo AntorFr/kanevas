@@ -35,6 +35,7 @@ import {
   ouvrirMenuSection,
   allerListe,
   allerMembres,
+  ouvrirMenuUnivers,
   attendre,
   attendreAbsent,
   attendreVisible,
@@ -194,11 +195,11 @@ test('B-3 changer le rôle de lea en MJ lui ouvre « Membres », la remettre Jou
   await allerMembres(antor);
   await antor.getByLabel('Rôle de lea').selectOption({ label: 'MJ' });
   await lea.goto(urlUnivers);
-  await lea.getByRole('link', { name: rxExact('Membres') }).waitFor();
+  await (await ouvrirMenuUnivers(lea)).getByRole('link', { name: /^Membres/ }).waitFor();
   await antor.getByLabel('Rôle de lea').selectOption({ label: 'Joueur' });
   await lea.goto(urlUnivers);
   await lea.getByRole('heading', { name: NOM, level: 1 }).waitFor();
-  assert.equal(await lea.getByRole('link', { name: rxExact('Membres') }).count(), 0);
+  assert.equal(await (await ouvrirMenuUnivers(lea)).getByRole('link', { name: /^Membres/ }).count(), 0);
   // forced address: « Page introuvable. »
   await lea.goto(urlUnivers + '/membres');
   await voit(lea, 'Page introuvable.');
@@ -642,5 +643,5 @@ test('B-5 un second MJ permet à Antor de se retirer : il revient à l\'accueil,
   await voit(mira, NOM);
   await mira.getByRole('link', { name: rx(NOM) }).first().click();
   await mira.getByRole('heading', { name: NOM, level: 1 }).waitFor();
-  await mira.getByRole('link', { name: rxExact('Membres') }).waitFor();
+  await (await ouvrirMenuUnivers(mira)).getByRole('link', { name: /^Membres/ }).waitFor();
 });
