@@ -116,3 +116,6 @@ button.case-jet { display: block; text-align: inherit; }
 .jeu-charges-compte { font-variant-numeric: tabular-nums; color: var(--pj-encre-2); }
 .jet-aide { margin: var(--e-2) 0 0; color: var(--texte-2); font-size: var(--t-14); }
 .personnages-journal-detail { list-style: none; padding: 0 var(--e-3) var(--e-2); }
+/* The roll dialog is narrower than the window: the six attributes wrap on two rows there, whatever the window's width. */
+.boite .segments.deux-rangees { flex-wrap: wrap; }
+.boite .segments.deux-rangees [role="radio"] { flex: 1 1 calc(33.333% - var(--e-1)); }
