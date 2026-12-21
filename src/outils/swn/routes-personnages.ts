@@ -3,7 +3,7 @@ import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest, preHa
 import { acteur } from '../../routes/fiches.js';
 import { ErreurService } from '../../services/erreurs.js';
 import { lireJournalPersonnage } from '../../services/historique.js';
-import { catalogueDe, listerPersonnages, lirePersonnage } from '../../services/swn/personnages.js';
+import { catalogueDe, jouerPersonnage, listerPersonnages, lirePersonnage } from '../../services/swn/personnages.js';
 
 const BASE = '/api/univers/:id/outils/swn/personnages';
 const entier = (v: unknown) => (typeof v === 'string' && /^\d{1,15}$/.test(v) ? Number(v) : NaN);
@@ -25,6 +25,13 @@ export function routesPersonnages(app: FastifyInstance, garde: (cle: string) => 
   app.get(`${BASE}`, opts, async (request) => listerPersonnages(app.db, acteur(request), univers(request)));
   app.get(`${BASE}/catalogue`, opts, async (request) => catalogueDe(app.db, acteur(request), univers(request)));
   app.get(`${BASE}/:pid(\\d+)`, opts, async (request) => lirePersonnage(app.db, acteur(request), univers(request), personnage(request)));
+  app.put(`${BASE}/:pid(\\d+)/jeu`, opts, async (request) => {
+    const corps = request.body;
+    if (corps === null || typeof corps !== 'object' || Array.isArray(corps)) throw new ErreurService('invalide', 'Requête invalide.', undefined, 'corps');
+    const inconnue = Object.keys(corps).find((k) => k !== 'version_jeu' && k !== 'etat_jeu');
+    if (inconnue !== undefined) throw new ErreurService('invalide', 'Champ inconnu.', undefined, inconnue);
+    return jouerPersonnage(app.db, acteur(request), univers(request), personnage(request), corps as { version_jeu: unknown; etat_jeu: unknown });
+  });
   app.get(`${BASE}/:pid(\\d+)/journal`, opts, async (request) => {
     const brut = (request.query as { avant?: unknown }).avant;
     const avant = brut === undefined ? undefined : entier(brut);
