@@ -489,7 +489,3 @@ The doors written by this lot are in `src/routes/*-lot-mediatheque.test.ts` (the
 | `src/e2e/sons-table-ecran-revue.test.ts` | `E-35 : le navigateur bloque le son — la barre propose « Cliquer pour activer le son » et « Démarrage… » cède à « Fichier introuvable »` | affichage | — | gardé |
 | `src/e2e/sons-table-ecran-revue.test.ts` | `E-35 : un joueur n’a pas le bouton « Table » et l’adresse répond « Page introuvable. » ; le MJ en mode joueur de même` | affichage | — | gardé |
 | `src/e2e/sons-table-ecran-revue.test.ts` | `E-35 : à 390 px et dans les deux thèmes, pas de débordement` | affichage | — | gardé |
-| `src/e2e/pellicule-editeur.test.ts` | `trois images cochées 1, 3, 2 : tuiles numérotées 1, 2, 3, « Insérer » inactif à une coche ; insertion enregistrée dans l’ordre coché` | affichage | — | gardé |
-| `src/e2e/pellicule-editeur.test.ts` | `décocher renumérote ; le curseur dans le bloc : « Ajouter 1 image » ajoute une ligne, aucune clôture` | affichage | — | gardé |
-| `src/e2e/pellicule-editeur.test.ts` | `image supprimée avant la confirmation : deux insérées et « 1 image n'existe plus : elle n'a pas été insérée. »` | affichage | — | gardé |
-| `src/e2e/pellicule-editeur.test.ts` | `hors ligne : « Connexion perdue. » et « Insérer » inactif, actif au retour, coches gardées` | affichage | — | gardé |
