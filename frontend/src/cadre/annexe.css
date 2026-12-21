@@ -28,7 +28,10 @@
 /* The selection bar never sits under E-43: beside it from 760 px, above the bottom sheet below (docs/ecrans.md, « None of the three covers another ») */
 @media (min-width: 760px) {
   .panneaux-surface:has(> .panneau-annexe) > .panneau-surface.bas { left: calc((100% - 360px - var(--bord-ecran)) / 2); max-width: calc(100% - 360px - 3 * var(--bord-ecran)); }
+  .cadre-surface.cadre-surface:has(.panneau-annexe) .canevas-zoom, .cadre-surface.cadre-surface:has(.panneau-annexe) .jeu .canevas-zoom { right: calc(360px + 2 * var(--bord-ecran)); }
+  .cadre-surface.cadre-surface:has(.panneau-annexe):has(.panneau-surface.bas) .canevas-zoom, .cadre-surface.cadre-surface:has(.panneau-annexe):has(.panneau-surface.bas) .jeu .canevas-zoom { bottom: calc(var(--e-3) + 64px); }
 }
 @media (max-width: 759px) {
   .panneaux-surface:has(> .panneau-annexe) > .panneau-surface.bas { margin-bottom: calc(46dvh + var(--e-2)); }
+  .cadre-surface.cadre-surface:has(.panneau-annexe) .canevas-zoom, .cadre-surface.cadre-surface:has(.panneau-annexe) .jeu .canevas-zoom { right: var(--e-3); bottom: calc(46dvh + var(--e-3) + 64px); }
 }
