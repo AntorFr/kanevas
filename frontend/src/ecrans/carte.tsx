@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ExternalLink, ImagePlus, Images, PanelRight, Pencil, Plus, Trash2, Eye, EyeOff } from 'lucide-react';
+import { ImagePlus, Images, PanelRight, Pencil, Plus, Trash2, Eye, EyeOff } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 
 import { ErreurApi, appeler, envoyerFichier, lire, useConnexionPerdue } from '../api';
 import { useBasculeMode, useCharge, useTitreAriane, useVue } from '../cadre-contexte';
 import type { Ecran } from '../registre';
 import type { UniversListe } from '../types';
-import { Alerte, BarreSelection, BoiteDialogue, Bouton, Champ, Chargement, ErreurChargement, Onglets, PageIntrouvable, Pastille } from '../ui';
+import { Alerte, BoiteDialogue, Bouton, Champ, Chargement, ErreurChargement, Onglets, PageIntrouvable, Pastille } from '../ui';
 import { idOnglet, idPanneau } from '../ui/onglets';
 import { useMedia, TELEPHONE } from '../cadre/media';
+import { useAnnexe } from '../cadre/annexe';
+import { useEtatDeVue } from '../cadre/retour';
+import { BarreElement } from '../ui/barre-element';
+import { LienFiche } from './carte/lien-fiche';
 import { BandeauSurface, CommandesSurface, PanneauSurface } from '../cadre/surface';
 import { Refus } from '../cadre/refus';
 import './ecrans.css';
@@ -21,7 +25,7 @@ import { TexteCarte } from './carte/texte';
 import { CadreGraphe } from './carte/cadre-graphe';
 import { CadreIllustre } from './carte/cadre-illustre';
 import { libelleDuType, useTypes } from '../types-contexte';
-import { adresseFiche, ECHEC, type CarteLue, type Element } from './carte/types';
+import { ECHEC, type CarteLue, type Element } from './carte/types';
 
 const NON_IMAGE = 'Erreur : ce fichier n’est pas une image (PNG, JPEG, GIF ou WebP).';
 /** The refusal carries the ceiling of the moment (B-89): the message says it. */
@@ -264,6 +268,31 @@ function Corps({
   }
 
   const choisi = elements.find((e) => e.id === selection);
+  const annexe = useAnnexe();
+  // Escape empties the selection (not while a dialog of the page is open: it closes that first).
+  const dialogue = confirme !== undefined || renommer || ajout;
+  useEffect(() => {
+    if (selection === undefined || dialogue) return;
+    const f = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape' && !ev.defaultPrevented && !document.querySelector('[role="dialog"], [role="alertdialog"]')) setSelection(undefined);
+    };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, [selection, dialogue]);
+  // The return (AD-annexe-4): ids and tab key only, applied after the map's own read — an element no longer there is dropped.
+  useEtatDeVue(
+    'la carte',
+    () => ({ selection: selection === undefined ? [] : [String(selection)], panneau: { ouvert: panneau, onglet } }),
+    (e) => {
+      const ids = new Set(elements.map((x) => String(x.id)));
+      const choix = e.selection?.find((id) => ids.has(id));
+      if (choix !== undefined) setSelection(Number(choix));
+      if (e.panneau) {
+        setPanneau(e.panneau.ouvert);
+        if (e.panneau.onglet === 'sur' || e.panneau.onglet === 'texte' || e.panneau.onglet === 'proprietes') setOnglet(e.panneau.onglet);
+      }
+    },
+  );
   const retirerConfirme = (lieu: 'liste' | 'panneau', e: Element) =>
     confirme?.id === e.id && confirme.lieu === lieu ? (
       <div className="carte-confirme" role="alertdialog" aria-label={`Retirer « ${e.titre} »`}>
@@ -291,7 +320,7 @@ function Corps({
         <ul>
           {elements.map((e) => (
             <li key={e.id}>
-              <Link to={adresseFiche(universId, e.ficheId)}>{e.titre}</Link>
+              <LienFiche universId={universId} ficheId={e.ficheId}>{e.titre}</LienFiche>
               <small>{libelleDuType(types, e.type)}</small>
               {gerer && (
                 <Bouton petit ecrit variante="danger" icone={Trash2} onClick={() => setConfirme({ id: e.id, lieu: 'liste' })}>
@@ -372,7 +401,6 @@ function Corps({
         {illustree ? (
           <CadreIllustre
             key={`${carte.fond}/${jetonFond}`}
-            universId={universId}
             fond={carte.fond ? `${adresseFond(universId, carte.id)}?v=${jetonFond}` : undefined}
             elements={elements}
             gerer={gerer && !perdue}
@@ -383,10 +411,8 @@ function Corps({
           />
         ) : (
           <CadreGraphe
-            universId={universId}
             elements={elements}
             liens={lue.liens ?? []}
-            gerer={gerer}
             selection={selection}
             onSelection={setSelection}
             vide={videTexte}
@@ -425,21 +451,21 @@ function Corps({
         </PanneauSurface>
       )}
 
-      {gerer && choisi && (
+      {choisi && (
         <PanneauSurface cote="bas" etiquette="Sélection">
-          <BarreSelection nombre={1} onVider={() => setSelection(undefined)} flottante>
-            <strong className="carte-selection-titre">
-              {choisi.titre} · {libelleDuType(types, choisi.type)}
-            </strong>
-            <Link className="bouton neutre" to={adresseFiche(universId, choisi.ficheId)}>
-              <ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" />
-              Ouvrir la fiche
-            </Link>
-            <Bouton ecrit variante="danger" icone={Trash2} onClick={() => setConfirme({ id: choisi.id, lieu: 'panneau' })}>
-              Retirer de la carte
-            </Bouton>
-            {retirerConfirme('panneau', choisi)}
-          </BarreSelection>
+          <BarreElement
+            nom={choisi.titre}
+            type={libelleDuType(types, choisi.type)}
+            onFiche={() => annexe?.ouvrir(choisi.ficheId)}
+            action={gerer ? (
+              <>
+                <Bouton ecrit variante="danger" icone={Trash2} onClick={() => setConfirme({ id: choisi.id, lieu: 'panneau' })}>
+                  Retirer de la carte
+                </Bouton>
+                {retirerConfirme('panneau', choisi)}
+              </>
+            ) : undefined}
+          />
         </PanneauSurface>
       )}
 

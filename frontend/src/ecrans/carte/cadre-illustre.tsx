@@ -1,18 +1,16 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { Link } from 'react-router-dom';
 
 import { Bouton, Chargement } from '../../ui';
-import { adresseFiche, borner, titreCourt, type Element } from './types';
+import { borner, titreCourt, type Element } from './types';
 
 /** Distance (px) under which a press that moves is still a click, not a drag. */
 const SEUIL = 4;
 
 interface Props {
-  universId: string;
   /** Address of the background, or none (16/10 neutral frame, AD-70). */
   fond?: string;
   elements: Element[];
-  /** GM outside player mode: tokens are selected and moved; otherwise they open the sheet. */
+  /** GM outside player mode: every role selects a token (AD-annexe-6); only this one moves it. */
   gerer: boolean;
   selection?: number;
   onSelection: (id: number | undefined) => void;
@@ -22,7 +20,7 @@ interface Props {
 }
 
 /** The frame of an illustrated map and its tokens (E-11). The positions are in percent of the image. */
-export function CadreIllustre({ universId, fond, elements, gerer, selection, onSelection, onDeplacer, vide }: Props) {
+export function CadreIllustre({ fond, elements, gerer, selection, onSelection, onDeplacer, vide }: Props) {
   const [charge, setCharge] = useState(fond === undefined);
   const [casse, setCasse] = useState(false);
   const [essai, setEssai] = useState(0);
@@ -105,6 +103,10 @@ export function CadreIllustre({ universId, fond, elements, gerer, selection, onS
         ref={cadre}
         className={`carte-cadre${place ? '' : ' en-attente'}${fond === undefined ? ' neutre' : ''}`}
         style={{ aspectRatio: String(forme), width: `min(100cqw, calc(100cqh * ${forme}))` }}
+        onClick={(ev) => {
+          // An empty spot of the map empties the selection.
+          if (!(ev.target as HTMLElement).closest('.carte-token')) onSelection(undefined);
+        }}
       >
         {adresse !== undefined && !casse && (
           <img
@@ -150,13 +152,6 @@ export function CadreIllustre({ universId, fond, elements, gerer, selection, onS
                 <span>{titreCourt(e.titre)}</span>
               </>
             );
-            if (!gerer) {
-              return (
-                <Link key={e.id} className="carte-token" style={style} to={adresseFiche(universId, e.ficheId)} aria-label={e.titre}>
-                  {contenu}
-                </Link>
-              );
-            }
             return (
               <button
                 key={e.id}
@@ -177,8 +172,8 @@ export function CadreIllustre({ universId, fond, elements, gerer, selection, onS
                 }}
                 onKeyDown={(ev) => touche(e, ev)}
                 onClick={(ev) => {
-                  // A keyboard activation (no pointer) selects; a pointer press is handled on release.
-                  if (ev.detail === 0) onSelection(e.id);
+                  // A reader's touch selects here; the GM's pointer press is handled on release (a drag is not a click).
+                  if (!gerer || ev.detail === 0) onSelection(e.id);
                 }}
               >
                 {contenu}

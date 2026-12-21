@@ -18,9 +18,6 @@
 .carte-token.sel i { border-color: var(--mj); box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--mj); }
 .carte-token:focus-visible { outline: 2px solid var(--accent, var(--texte)); outline-offset: 2px; }
 .carte-aide { color: var(--texte-2); font-size: var(--t-12, 12px); margin: var(--e-2) 0; }
-.carte-panneau { background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-champ); padding: var(--e-3) var(--e-4); margin: var(--e-3) 0; display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: center; }
-.carte-panneau.mj { border-color: var(--mj-bord); background: linear-gradient(180deg, var(--mj-fond), var(--surface) 60%); }
-.carte-panneau strong { flex: 1 1 12rem; overflow-wrap: anywhere; }
 .carte-sur h2 { margin: var(--e-4) 0 var(--e-2); }
 .carte-sur ul { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-champ); max-height: 24rem; overflow-y: auto; }
 .carte-sur li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); padding: var(--e-2) var(--e-4); border-bottom: 1px solid var(--bord); }
@@ -50,8 +47,8 @@
 .graphe .carte-token.dessus { flex-direction: column-reverse; transform: translate(-50%, calc(15px - 100%)); }
 
 /* « Retirer de la carte » : contour danger, pas un aplat (maquette e11, btn dg), dans le panneau du token et la liste. */
-.carte-panneau .bouton.danger, .carte-sur .bouton.danger { background: transparent; color: var(--danger); border-color: var(--danger); font-weight: 400; filter: none; }
-.carte-panneau .bouton.danger:hover, .carte-sur .bouton.danger:hover { background: var(--danger-fond); filter: none; }
+.carte-sur .bouton.danger { background: transparent; color: var(--danger); border-color: var(--danger); font-weight: 400; filter: none; }
+.carte-sur .bouton.danger:hover { background: var(--danger-fond); filter: none; }
 
 .carte-cle { margin: 0 0 var(--e-2); color: var(--texte-3); font: 400 var(--t-12)/1.3 var(--police-code); overflow-wrap: anywhere; }
 .carte-rattachee { margin-bottom: var(--e-3); }
