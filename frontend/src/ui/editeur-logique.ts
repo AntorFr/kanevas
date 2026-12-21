@@ -210,3 +210,58 @@ export function ecrireReglageImage(texte: string, debut: number, reglage: Reglag
 export function choisirReglageImage(courant: ReglageImage | null, choix: { taille: TailleImage } | { placement: PlacementImage }): ReglageImage {
   return { taille: 'moyen', placement: 'centre', ...courant, ...choix };
 }
+
+/** The film strip block (AD-pellicule-1, AD-pellicule-5): both fences and one image reference per line, in the order given. */
+export function blocPellicule(fichiers: ReadonlyArray<{ nom: string; id: number }>): string {
+  return ['+++pellicule', ...fichiers.map((f) => referenceFichier(f.nom, f.id, true)), '+++'].join('\n');
+}
+
+const OUVERTURE_PELLICULE = /^ {0,3}\+\+\+pellicule[ \t]*$/;
+const CLOTURE_PELLICULE = /^ {0,3}\+{3,}[ \t]*$/;
+const CLOTURE_CODE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+
+/**
+ * Whether `position` stands between a `+++pellicule` line and its closing line, read line by line as the engine
+ * does (a fence inside a code block is text; a strip left open runs to the end). On the opening line, on the closing
+ * line past its start and after it: false.
+ */
+export function dansPellicule(texte: string, position: number): boolean {
+  let code: string | null = null;
+  let ouvert = false;
+  let debut = 0;
+  for (const ligne of texte.split('\n')) {
+    const fin = debut + ligne.length;
+    const avant = ouvert;
+    if (code !== null) {
+      const m = CLOTURE_CODE.exec(ligne);
+      if (m && m[1]![0] === code[0] && m[1]!.length >= code.length && m[2]!.trim() === '') code = null;
+    } else if (ouvert && CLOTURE_PELLICULE.test(ligne)) {
+      ouvert = false;
+      if (position >= debut && position <= fin) return position === debut;
+    } else if (!ouvert && OUVERTURE_PELLICULE.test(ligne)) {
+      ouvert = true;
+    } else {
+      const m = CLOTURE_CODE.exec(ligne);
+      if (m && !(m[1]![0] === '`' && m[2]!.includes('`'))) code = m[1]!;
+    }
+    if (position >= debut && position <= fin) return avant;
+    debut = fin + 1;
+  }
+  return false;
+}
+
+/**
+ * Puts images in the text at the caret: a whole block on lines of its own (the newline rules of `insererTexte`), the
+ * caret after the closing `+++`; inside a strip only the image lines, after the caret's line, no new fences.
+ */
+export function insererPellicule(texte: string, debut: number, fin: number, fichiers: ReadonlyArray<{ nom: string; id: number }>): Selection {
+  const a = Math.max(0, Math.min(debut, fin, texte.length));
+  if (!dansPellicule(texte, a)) return insererTexte(texte, debut, fin, blocPellicule(fichiers));
+  const lignes = fichiers.map((f) => referenceFichier(f.nom, f.id, true)).join('\n');
+  let finLigne = texte.indexOf('\n', a);
+  if (finLigne < 0) finLigne = texte.length;
+  const debutLigne = texte.lastIndexOf('\n', a - 1) + 1;
+  // An empty line is filled; any other keeps its content and the images follow it.
+  const p = debutLigne === finLigne ? debutLigne : finLigne;
+  return insererTexte(texte, p, p, lignes);
+}
