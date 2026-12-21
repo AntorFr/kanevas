@@ -88,6 +88,13 @@ const token = (page: Any, titre: string) => page.getByRole('button', { name: rxE
 async function elements(): Promise<Any[]> {
   return (await api(antor, 'GET', base())).body.elements;
 }
+/** Replayed alone (by name), the map of the `before` is empty and without background: pose by the API the background and Aldric at the centre, as the tests before leave them; with Aldric already there, nothing is posed. */
+async function preparerCarte() {
+  if ((await elements()).some((e: Any) => e.ficheId === aldric)) return;
+  const fond = await antor.request.fetch(`${base()}/fond`, { method: 'PUT', multipart: { fichier: { name: 'autre.png', mimeType: 'image/png', buffer: BLEU } } });
+  assert.equal(fond.status(), 200);
+  assert.equal((await api(antor, 'POST', `${base()}/elements`, { ficheId: aldric, x: 50, y: 50 })).status, 201);
+}
 /** Bound on an element coordinate, serialisable so it can run in the page. */
 type Borne = { champ: 'x' | 'y'; cible: number; tolerance: number };
 /** Waits in the page (no fixed sleep) until the first element read through the API holds every bound (10 s deadline); the failure message carries the last value read. */
@@ -270,6 +277,7 @@ test('token : zone ≥ 44 px, glisser puis recharger, clavier 1 % puis 5 %', opt
 });
 
 test('token sélectionné : anneau ambre visible, panneau MJ ambré, icônes sur les actions', opts, async () => {
+  await preparerCarte();
   await ouvrir(antor);
   const icones = await antor.locator('.commandes button svg, .commandes a svg').count();
   assert.ok(icones >= 3, `icônes sur les actions de l'en-tête : ${icones}`);
@@ -307,6 +315,7 @@ test('panne pendant le déplacement : retour en place et message', opts, async (
 });
 
 test('visibilité : Léa voit le fond et Aldric, ni la faction secrète ni son titre ; touche le token → fiche sans édition', opts, async () => {
+  await preparerCarte();
   const rs = await api(antor, 'POST', `${base()}/elements`, { ficheId: secrete, x: 10, y: 10 });
   assert.equal(rs.status, 201, JSON.stringify(rs.body));
   await ouvrir(antor);
@@ -375,6 +384,7 @@ test('mode Joueur : Antor voit comme Léa ; carte cachée → phrase et Quitter'
 });
 
 test('retrait : confirmation, rien au premier clic, Annuler, puis la fiche reste', opts, async () => {
+  await preparerCarte();
   await ouvrir(antor);
   const ligne = antor.locator('li').filter({ has: antor.getByRole('link', { name: rxExact('Maître Aldric') }) });
   await ligne.getByRole('button', { name: rxExact('Retirer de la carte') }).click();
@@ -398,6 +408,7 @@ test('retrait : confirmation, rien au premier clic, Annuler, puis la fiche reste
 });
 
 test('panneau du token : « Retirer de la carte » en contour, rien ne le recouvre (pastille de l\'assistant)', opts, async () => {
+  await preparerCarte();
   for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 700 }]) {
     const ctx = await browser.newContext({ viewport, baseURL: srv.base });
     const page = await ctx.newPage();
