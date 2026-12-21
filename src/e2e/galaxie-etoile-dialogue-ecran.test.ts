@@ -51,6 +51,27 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
     const lu = await fondCarte(page, nom);
     assert.ok(ecart(lu, attendu) <= tolerance, `${message} (lu ${lu}, attendu ${attendu})`);
   };
+  /** Wait, in the page, for the heart of `nom` to be painted on the canvas (different from the empty sky) and stable (two successive frames
+   *  within the tolerance), then read it. A timeout is swallowed: the assertion that follows reports what was drawn. */
+  const fondPeint = async (page: Any, nom: string) => {
+    await page.waitForFunction(([n, tol]: [string, number]) => {
+      const e = document.querySelector(`g.gx-systeme[aria-label="${n}"] .gx-zone-touche`);
+      const c = document.querySelector('canvas.gx-fond') as HTMLCanvasElement | null;
+      if (!e || !c || !c.width) return false;
+      const t = e.getBoundingClientRect();
+      const b = c.getBoundingClientRect();
+      const g = c.getContext('2d')!;
+      const lire = (x: number, y: number) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3);
+      const coeur = lire(Math.round(((t.x + t.width / 2 - b.x) * c.width) / b.width), Math.round(((t.y + t.height / 2 - b.y) * c.height) / b.height));
+      const vide = lire(1, 1);
+      const w = window as unknown as { __fondPrecedent?: number[] };
+      const precedent = w.__fondPrecedent;
+      w.__fondPrecedent = coeur;
+      const ecartDe = (p: number[], q: number[]) => Math.max(...p.map((v, i) => Math.abs(v - q[i])));
+      return !!precedent && ecartDe(coeur, precedent) <= tol && ecartDe(coeur, vide) > 60;
+    }, [nom, 12], { timeout: 10000, polling: 'raf' }).catch(() => undefined);
+    return fondCarte(page, nom);
+  };
   /** The heart of a star by class on the canvas (`CLASSES` of ciel-galaxie.ts). */
   const COEUR_CLASSE: Record<string, string> = {
     M: 'rgb(255, 205, 160)', K: 'rgb(255, 228, 180)', G: 'rgb(255, 248, 210)', F: 'rgb(255, 252, 235)', A: 'rgb(238, 243, 255)', B: 'rgb(215, 230, 255)', V: 'rgb(245, 255, 190)',
@@ -168,7 +189,7 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
 
   it('un refus « couleur » du serveur s’affiche sous le champ, le dialogue reste ouvert et rien n’est enregistré', async () => {
     const { page, ctx } = await ouvre('Antor');
-    const avant = await fondCarte(page, 'Port-Sel');
+    const avant = await fondPeint(page, 'Port-Sel');
     const form = await modifier(page, 'Port-Sel');
     await page.route('**/galaxie/galaxies/*/systemes/*', (r: Any) => (r.request().method() === 'PATCH'
       ? r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: 'invalide', champ: 'couleur', message: 'Couleur : #rrggbb en minuscules.' }) })
@@ -182,8 +203,7 @@ describe('E-21 le dialogue d’un système règle son étoile, le panneau la mon
     await page.screenshot({ path: `${SHOTS}/refus-couleur.png`, fullPage: false });
     await page.unroute('**/galaxie/galaxies/*/systemes/*');
     await form.getByRole('button', { name: 'Annuler' }).click();
-    const apres = await fondCarte(page, 'Port-Sel');
-    assert.ok(ecart(apres, avant) <= 12, `la carte n’a pas bougé (avant ${avant}, après ${apres})`);
+    await fondAtteint(page, 'Port-Sel', avant, 'la carte n’a pas bougé', 12);
     await ctx.close();
   });
 
