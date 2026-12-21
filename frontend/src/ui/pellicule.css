@@ -1,5 +1,5 @@
 /* Film strip viewer (E-pellicule-1, charte « Components of kanevas-pellicule »): tokens only. */
-.pellicule-vue { margin: var(--e-4) 0; min-width: 0; }
+.pellicule-vue { margin: var(--e-4) 0; min-width: 0; font-family: var(--police-texte); }
 .pel-scene { position: relative; height: var(--pel-hauteur, 480px); display: grid; place-items: center; overflow: hidden;
   background: var(--surface-2); border-radius: var(--rayon-champ); touch-action: pan-y; }
 .pel-scene.en-chargement { background: linear-gradient(90deg, var(--surface-2), var(--squelette), var(--surface-2)); background-size: 200% 100%; animation: pel-brille 1.4s linear infinite; }

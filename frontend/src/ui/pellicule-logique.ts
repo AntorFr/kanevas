@@ -119,6 +119,8 @@ export function lireDiapositives<N extends NoeudLu>(bloc: { childNodes: ArrayLik
       diapositives.push({ src: n.getAttribute?.('src') ?? '', alt: n.getAttribute?.('alt') ?? '', mj });
       return;
     }
+    // A line break between two images of a paragraph is only the text's own layout.
+    if (n.nodeName.toLowerCase() === 'br') return;
     if (!contientImage(n)) {
       autres.push(n);
       return;
