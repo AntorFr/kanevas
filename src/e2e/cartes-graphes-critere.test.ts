@@ -126,6 +126,22 @@ describe('kanevas-cartes-graphes, critère de sortie au navigateur', { skip: ski
     await antor.screenshot({ path: `${CAPTURES}/critere-antor-carte.png`, fullPage: true });
   });
 
+  /** Replayed alone: pose by the API what the tests before leave (illustrated map with its background, Aldric and the secret faction, visible), then open it as Léa. */
+  async function preparerCarteDeLea() {
+    if (carte === 0) {
+      const r = await antor.request.post(`${srv.base}/api/univers/${U}/cartes`, {
+        multipart: { titre: 'La ville de Brume', forme: 'illustree', fichier: { name: 'brume.png', mimeType: 'image/png', buffer: PAYSAGE } },
+      });
+      assert.equal(r.status(), 201);
+      carte = (await r.json()).id as number;
+      for (const [f, x] of [[aldric, 50], [ids.ombres!, 20]] as const) await api(antor, 'POST', `/api/univers/${U}/cartes/${carte}/elements`, { ficheId: f, x, y: x });
+      await api(antor, 'PATCH', `/api/univers/${U}/cartes/${carte}`, { visible: true });
+    }
+    await lea.goto(`/univers/${U}/cartes/${carte}`);
+    await titreCarte(lea, 'La ville de Brume').waitFor();
+    await attendre(lea);
+  }
+
   // Fails if the secret faction's token, title or presence in any payload reaches Léa.
   test('Léa ouvre la carte : le token d\'Aldric, rien de la faction secrète, ni à l\'écran ni dans la réponse', async () => {
     const corps: Promise<string>[] = [];
@@ -150,6 +166,7 @@ describe('kanevas-cartes-graphes, critère de sortie au navigateur', { skip: ski
 
   // Fails if touching the token does not navigate to the sheet.
   test('Léa touche le token d\'Aldric et arrive sur sa fiche', async () => {
+    await preparerCarteDeLea();
     await lea.locator('.carte-token').filter({ hasText: rx('Maître Aldric') }).first().click();
     await lea.getByRole('heading', { name: 'Maître Aldric', level: 1 }).waitFor();
     assert.ok(!lea.url().includes('/cartes/'));

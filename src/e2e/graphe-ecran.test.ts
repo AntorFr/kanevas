@@ -71,6 +71,13 @@ async function ajouter(fid: number) {
 }
 /** Number of graph nodes on the page (links in the frame for a player, buttons for the GM). */
 const noeuds = (page: Any) => page.locator('.graphe .carte-token');
+/** Replayed alone, a test finds no graph: pose by the API what « création d’un graphe » leaves (hidden, three factions). */
+async function preparerGraphe() {
+  if (cid > 0) return;
+  cid = (await api(antor, 'POST', `/api/univers/${uid}/cartes`, { titre: 'Les factions', forme: 'graphe' })).body.id as number;
+  assert.ok(cid > 0);
+  for (const f of [lames, ombres, guilde]) await ajouter(f);
+}
 async function centres(page: Any) {
   const out: Record<string, string> = {};
   for (const h of await noeuds(page).all()) {
@@ -155,6 +162,7 @@ test('MJ : trois nœuds, deux flèches écrites de leur type, liste « Liens » 
 });
 
 test('Léa, graphe visible : trois nœuds et le seul « rival de » ; toucher un nœud ouvre la fiche', opts, async () => {
+  await preparerGraphe();
   await ouvrir(lea);
   await lea.getByText(rx('Page introuvable.')).waitFor();
   await ouvrir(antor);
@@ -228,6 +236,7 @@ test('fiche illisible : deux nœuds, « Aucun lien entre ces fiches. », aucune 
 });
 
 test('MJ : sélection d’un nœud, panneau, retrait avec confirmation ; la fiche reste', opts, async () => {
+  await preparerGraphe();
   await ouvrir(antor);
   await antor.locator('.graphe .carte-token[aria-label="La Guilde"]').click();
   await antor.getByRole('link', { name: rxExact('Ouvrir la fiche') }).waitFor();

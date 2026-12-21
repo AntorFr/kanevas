@@ -140,6 +140,34 @@ const carteApi = (m: Monde, forme: 'illustree' | 'graphe', titre: string, visibl
 const poser = (m: Monde, carte: number, ficheId: number, x?: number, y?: number) =>
   api(m.antor, 'POST', `${urlCartes(m)}/${carte}/elements`, { ficheId, ...(x === undefined ? {} : { x, y }) });
 
+/**
+ * Replayed alone (by name), a test finds the variable of its map at 0: pose through the API what the tests before leave
+ * and return the id (the caller stores it); an existing map (`carte > 0`) is returned as is, so in file order nothing is posed.
+ */
+async function preparerIllustree(m: Monde, carte: number, o: { aldric?: [number, number]; ombres?: [number, number]; visible?: boolean } = {}): Promise<number> {
+  if (carte > 0) {
+    // B-23: its `before` builds the map, only « Rendre visible » is a test; the same write again changes nothing.
+    if (o.visible) await api(m.antor, 'PATCH', `${urlCartes(m)}/${carte}`, { visible: true });
+    return carte;
+  }
+  const r = await m.antor.request.post(`${srv.base}${urlCartes(m)}`, {
+    multipart: { titre: 'La ville de Brume', forme: 'illustree', fichier: fichierPng() },
+  });
+  assert.equal(r.status(), 201);
+  const id = (await r.json()).id as number;
+  await poser(m, id, m.aldric, ...(o.aldric ?? [50, 50]));
+  await poser(m, id, m.ombres, ...(o.ombres ?? [20, 20]));
+  if (o.visible) await api(m.antor, 'PATCH', `${urlCartes(m)}/${id}`, { visible: true });
+  return id;
+}
+/** Same for the graph « Les factions » of P-9: three factions, visible. */
+async function preparerGraphe(m: Monde, graphe: number): Promise<number> {
+  if (graphe > 0) return graphe;
+  const id = await carteApi(m, 'graphe', 'Les factions', true);
+  for (const f of [m.lames, m.ombres, m.guilde]) await poser(m, id, f);
+  return id;
+}
+
 async function ouvrirCarte(page: Any, m: Monde, id: number): Promise<void> {
   await page.goto(`/univers/${m.U}/cartes/${id}`);
   // The map fills the surface (its title is the pill's); a refusal is a documents page with its heading or alert.
@@ -297,6 +325,7 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
 
     // Si les flèches ne déplacent pas d'un pour cent (cinq avec Maj) ou si la position n'est pas enregistrée.
     test('nominal : Antor déplace le token d\'Aldric au clavier (3 x 1 %, puis Maj 5 %) et la position survit au rechargement', async () => {
+      carte = await preparerIllustree(m, carte);
       await ouvrirCarte(m.antor, m, carte);
       await noeud(m.antor, 'Maître Aldric').click();
       assert.ok((await texte(m.antor)).includes('Maître Aldric · Personnage'));
@@ -347,6 +376,7 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
 
     // Si le panneau du token sélectionné n'ouvre pas la fiche.
     test('nominal : le clic sur un token ouvre « Maître Aldric · Personnage » avec « Ouvrir la fiche », qui mène à la fiche', async () => {
+      carte = await preparerIllustree(m, carte, { aldric: [53, 55] });
       await ouvrirCarte(m.antor, m, carte);
       await noeud(m.antor, 'Maître Aldric').click();
       assert.ok((await texte(m.antor)).includes('Maître Aldric · Personnage'));
@@ -556,6 +586,7 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
 
     // Si le token de la joueuse n'ouvre pas la fiche.
     test('nominal : Léa touche le token d\'Aldric et arrive sur sa fiche', async () => {
+      carte = await preparerIllustree(m, carte, { ombres: [20, 20], visible: true });
       await ouvrirCarte(m.lea, m, carte);
       await noeud(m.lea, 'Maître Aldric').click();
       await m.lea.waitForURL(new RegExp(`/univers/[^/]+/(fiche/[^/]+|(?!fiches/|cartes/|outils/)[^/]+/[^/]+)$`));
@@ -743,6 +774,7 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
 
     // Si le toucher d'un nœud n'ouvre pas la fiche.
     test('nominal : Léa touche le nœud « La Guilde » et arrive sur sa fiche', async () => {
+      graphe = await preparerGraphe(m, graphe);
       await ouvrirCarte(m.lea, m, graphe);
       await noeud(m.lea, 'La Guilde').click();
       await m.lea.waitForURL(new RegExp(`/univers/[^/]+/(fiche/[^/]+|(?!fiches/|cartes/|outils/)[^/]+/[^/]+)$`));
