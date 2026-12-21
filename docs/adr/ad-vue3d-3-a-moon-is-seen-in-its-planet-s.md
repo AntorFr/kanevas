@@ -16,7 +16,7 @@ for a moon of a planet's kind whose planet is of a planet's kind (`entreeScene`'
 
 ## Rejected options
 
-the moon in a moon slot (no clouds, no air: worse than today's view of it); the moon as the main body and the planet in a slot (the planet would lose its ring and clouds).
+the moon in a moon slot (no clouds, no air: worse than today's view of it); the moon as the main body and the planet in a slot (the planet would lose its ring and clouds). *Amended by `kanevas-vue3d-lunes` (2026-12-20): every other moon of the planet is drawn at its place too, a moon of any rank is in its planet's scene (AD-vue3d-lunes-2), and the start pose keeps the camera at `distanceInitiale(false)` moon radii, the planet as large as its distance makes it (AD-vue3d-lunes-3).*
 
 ## Consequences
 

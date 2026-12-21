@@ -16,7 +16,7 @@ Prevents: moons as big as half their planet next to it, a ring that turns into a
 
 ## Rejected options
 
-real proportions (moons of 1 to 5 % at 6 to 60 radii: invisible at any distance that shows the planet); a floor in pixels (the canvas's size changes from the panel to the dialog: a ratio keeps one scene).
+real proportions (moons of 1 to 5 % at 6 to 60 radii: invisible at any distance that shows the planet); a floor in pixels (the canvas's size changes from the panel to the dialog: a ratio keeps one scene). *Amended by `kanevas-vue3d-lunes` (2026-12-20): every moon is placed, the scene draws up to `LUNES_MAX` = 24 (AD-vue3d-lunes-1), and a planet's view goes back to `distanceMaxPlanete`, which frames its farthest moon (AD-vue3d-lunes-4); the constants of size and spacing keep their values.*
 
 ## Consequences
 
