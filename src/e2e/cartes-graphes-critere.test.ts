@@ -134,7 +134,7 @@ describe('kanevas-cartes-graphes, critère de sortie au navigateur', { skip: ski
       });
       assert.equal(r.status(), 201);
       carte = (await r.json()).id as number;
-      for (const f of [aldric, ids.ombres!]) await api(antor, 'POST', `/api/univers/${U}/cartes/${carte}/elements`, { ficheId: f });
+      for (const [f, x] of [[aldric, 50], [ids.ombres!, 20]] as const) await api(antor, 'POST', `/api/univers/${U}/cartes/${carte}/elements`, { ficheId: f, x, y: x });
       await api(antor, 'PATCH', `/api/univers/${U}/cartes/${carte}`, { visible: true });
     }
     await lea.goto(`/univers/${U}/cartes/${carte}`);

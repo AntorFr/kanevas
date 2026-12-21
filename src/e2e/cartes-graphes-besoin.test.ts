@@ -145,7 +145,11 @@ const poser = (m: Monde, carte: number, ficheId: number, x?: number, y?: number)
  * and return the id (the caller stores it); an existing map (`carte > 0`) is returned as is, so in file order nothing is posed.
  */
 async function preparerIllustree(m: Monde, carte: number, o: { aldric?: [number, number]; ombres?: [number, number]; visible?: boolean } = {}): Promise<number> {
-  if (carte > 0) return carte;
+  if (carte > 0) {
+    // B-23: its `before` builds the map, only « Rendre visible » is a test; the same write again changes nothing.
+    if (o.visible) await api(m.antor, 'PATCH', `${urlCartes(m)}/${carte}`, { visible: true });
+    return carte;
+  }
   const r = await m.antor.request.post(`${srv.base}${urlCartes(m)}`, {
     multipart: { titre: 'La ville de Brume', forme: 'illustree', fichier: fichierPng() },
   });
