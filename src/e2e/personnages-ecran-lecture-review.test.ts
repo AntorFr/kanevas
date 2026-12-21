@@ -101,7 +101,7 @@ describe('E-45 en lecture : liste, page, onglets, journal', { skip: skipBrowser,
     await page.getByRole('tabpanel').waitFor();
     await page.getByRole('tab', { name: 'Journal' }).click();
     await page.getByRole('list', { name: 'Journal du personnage' }).waitFor();
-    assert.match(await texte(page), /Création du personnage/);
+    assert.match(await texte(page), /Personnage créé/);
     const boutons = await page.getByRole('button').allInnerTexts();
     for (const b of boutons) assert.doesNotMatch(b, /Lancer|Prendre|Acheter|Passer au niveau|Nouveau personnage/);
     await ctx.close();
@@ -219,7 +219,7 @@ describe('E-45 en lecture : liste, page, onglets, journal', { skip: skipBrowser,
     await page.getByText('Impossible de charger le journal.').waitFor();
     assert.equal(await page.getByRole('list', { name: 'Journal du personnage' }).locator('> li').count(), 100);
     await page.getByRole('button', { name: 'Réessayer' }).click();
-    await page.getByText('Expérience').waitFor();
+    await page.getByText('XP donnée').waitFor();
     assert.equal(await page.getByRole('list', { name: 'Journal du personnage' }).locator('> li').count(), 101);
     await ctx.close();
   });
