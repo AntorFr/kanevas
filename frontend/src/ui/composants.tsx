@@ -1,5 +1,5 @@
 import { ChevronDown, CircleAlert, Eye, Lock, PenLine, WifiOff, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 
 import { useConnexionPerdue } from '../api';
 import type { Role } from '../types';
@@ -299,12 +299,17 @@ export function initialesDe(nom: string): string {
   return lettres.join('').toUpperCase();
 }
 
-/** Round initials, decorative (the name is always written beside it). */
-export function Avatar({ nom, joueur, petit, taille }: { nom: string; joueur?: boolean; petit?: boolean; /** E-45: `moyen` 40 px (list), `grand` 56 px (header). */ taille?: 'moyen' | 'grand' }) {
+/**
+ * Round initials, decorative (the name is always written beside it). With `image` the picture fills the round; absent or
+ * unreadable, the initials stay (E-45 portrait).
+ */
+export function Avatar({ nom, joueur, petit, taille, image }: { nom: string; joueur?: boolean; petit?: boolean; /** E-45: `moyen` 40 px (list), `grand` 56 px (header). */ taille?: 'moyen' | 'grand'; image?: string | null }) {
   const initiales = initialesDe(nom);
+  const [casse, setCasse] = useState<string | null>(null);
+  const montre = image && casse !== image ? image : null;
   return (
     <span className={`avatar${joueur ? ' joueur' : ''}${petit ? ' petit' : ''}${taille ? ` ${taille}` : ''}`} aria-hidden="true">
-      {initiales}
+      {montre ? <img className="avatar-image" src={montre} alt="" onError={() => setCasse(montre)} /> : initiales}
     </span>
   );
 }

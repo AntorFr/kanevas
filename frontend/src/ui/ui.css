@@ -92,6 +92,8 @@ a { color: var(--accent-texte); }
 .avatar.joueur { background: var(--table-fond); color: var(--table); }
 .avatar.petit { width: 16px; height: 16px; font-size: 8px; }
 .avatar.moyen { width: 40px; height: 40px; font-size: var(--t-14); }
+.avatar { overflow: hidden; }
+.avatar-image { width: 100%; height: 100%; object-fit: cover; }
 .avatar.grand { width: 56px; height: 56px; font-size: var(--t-18); }
 
 /* Menu */
@@ -105,6 +107,11 @@ a { color: var(--accent-texte); }
 .menu-racine.debut .menu { left: 0; }
 .menu-entree { display: flex; align-items: center; gap: var(--e-2); width: 100%; min-height: 32px; padding: 0 var(--e-3); font: inherit;
   font-size: var(--t-13); text-align: left; color: var(--texte); background: transparent; border: 0; border-radius: var(--rayon-item); cursor: pointer; }
+.menu-entree-libelle { flex: 1; min-width: 0; }
+.menu-entree-valeur { margin-left: var(--e-3); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-12); color: var(--texte-2); }
+.menu-interrupteur .interrupteur-piste { margin-left: var(--e-3); }
+.menu-interrupteur[aria-checked="true"] .interrupteur-piste { background: var(--accent); box-shadow: none; }
+.menu-interrupteur[aria-checked="true"] .interrupteur-bouton { background: var(--sur-accent); transform: translateX(14px); }
 .menu-entree svg { color: var(--texte-3); flex: none; }
 .menu-entree:hover, .menu-entree:focus-visible { background: var(--surface-2); }
 .menu-entree:focus-visible { outline-offset: -2px; }
@@ -455,6 +462,8 @@ a.jeton:hover { box-shadow: inset 0 0 0 1px var(--bord-champ); }
 .liste-choix .choix[aria-selected="true"] { background: var(--surface-2); border-left-color: var(--accent); }
 .liste-choix .choix:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .liste-choix .vignette-choix { flex: none; width: 48px; height: 48px; display: grid; place-items: center; overflow: hidden; border-radius: var(--rayon-champ); background: var(--surface-2); color: var(--texte-3); }
+.liste-choix .texte-choix { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.liste-choix .secondaire-choix { font-size: var(--t-12); color: var(--texte-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .liste-choix .libelle-choix { flex: 1; min-width: 0; font-size: var(--t-14); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Barre d'application (barre-application.tsx) */

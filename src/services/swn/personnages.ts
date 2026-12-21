@@ -309,6 +309,8 @@ export interface VuePersonnage {
   fiche: Resultat['fiche']; options: Resultat['options']; erreurs: string[]; droits: Droits;
   version: number; version_jeu: number; etat_jeu: Jeu; xp: number; credits: number; libre: boolean; perime: boolean;
   ficheDeLaBase: { id: number; titre: string } | null; portrait: { id: number; url: string } | null;
+  /** The identity's notes, plain text (the dialog of « Modifier l'identité… » starts from them). */
+  notes: string;
 }
 
 const joueurDe = (db: Db, compteId: number | null): { nom: string } | null => {
@@ -330,11 +332,19 @@ export function listerPersonnages(db: Db, acteur: Acteur, universId: number): { 
       niveau: typeof fiche.niveau === 'number' ? fiche.niveau : null,
       classe: (fiche.classe?.nom as string | undefined) ?? null,
       joueur: joueurDe(db, l.compte_id), perime: l.version_catalogue !== versions.catalogue || l.version_reglages !== versions.reglages,
-      portrait: null,
+      portrait: portraitDe(db, acteur, universId, l),
     };
   });
   personnages.sort((a, b) => a.nom.localeCompare(b.nom, 'fr') || a.id - b.id);
   return { personnages };
+}
+
+/** The portrait of a character for a reader who may open the file (`fichierLisible`'s rule), else null. */
+function portraitDe(db: Db, acteur: Acteur, universId: number, l: LignePersonnage): { id: number; url: string } | null {
+  const portraitId = parse<Histoire>(l.histoire, {} as Histoire).identite?.portrait;
+  const fichier = typeof portraitId === 'number'
+    ? db.prepare('SELECT * FROM fichiers WHERE id = ? AND univers_id = ?').get(portraitId, universId) as FichierRow | undefined : undefined;
+  return fichier && fichierLisible(db, acteur, fichier) ? { id: fichier.id, url: `/api/univers/${universId}/fichiers/${fichier.id}` } : null;
 }
 
 /** The sheet of a character, recomputed from its history and the catalogue of now at each read (a stale cache never reaches it). */
@@ -347,16 +357,13 @@ export function lirePersonnage(db: Db, acteur: Acteur, universId: number, person
   const droits = Object.fromEntries(GESTES_DROITS.map((g) => [g, peut(db, acteur, ref, g)])) as Droits;
   const base = l.fiche_id === null || role === null || !peutVoirFiche(db, role, l.fiche_id, acteur) ? undefined
     : db.prepare('SELECT id, titre FROM fiches WHERE id = ? AND univers_id = ?').get(l.fiche_id, universId) as { id: number; titre: string } | undefined;
-  const portraitId = parse<Histoire>(l.histoire, {} as Histoire).identite?.portrait;
-  const fichier = typeof portraitId === 'number'
-    ? db.prepare('SELECT * FROM fichiers WHERE id = ? AND univers_id = ?').get(portraitId, universId) as FichierRow | undefined : undefined;
-  const portrait = fichier && fichierLisible(db, acteur, fichier)
-    ? { id: fichier.id, url: `/api/univers/${universId}/fichiers/${fichier.id}` } : null;
+  const portrait = portraitDe(db, acteur, universId, l);
   return {
     id: l.id, cle: l.cle, nom: (r.fiche.identite?.nom as string | undefined) ?? l.cle, joueur: joueurDe(db, l.compte_id),
     fiche: r.fiche, options, erreurs: r.erreurs, droits,
     version: l.version, version_jeu: l.version_jeu, etat_jeu: parse<Jeu>(l.etat_jeu, {}), xp: l.xp, credits: l.credits, libre: l.libre === 1,
     perime: estPerime(db, l), ficheDeLaBase: base ? { id: base.id, titre: base.titre } : null, portrait,
+    notes: parse<Histoire>(l.histoire, {} as Histoire).identite?.notes ?? '',
   };
 }
 

@@ -3,7 +3,9 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 /** One line of a menu: an action, a group title or a separator. */
 export type EntreeMenu =
-  | { libelle: string; icone?: LucideIcon; onChoisir: () => void; danger?: boolean; impossible?: boolean }
+  | { libelle: string; icone?: LucideIcon; onChoisir: () => void; danger?: boolean; impossible?: boolean; /** Secondary value on the right (« Léa »). */ valeur?: string }
+  /** A switch entry (`role="menuitemcheckbox"`): toggled by click, Space or Enter without closing the menu. */
+  | { libelle: string; interrupteur: { actif: boolean; onBasculer: (actif: boolean) => void }; impossible?: boolean }
   | { separateur: true }
   | { titre: string }
   /** Free, non-interactive content (who is signed in, for instance). */
@@ -80,7 +82,7 @@ export function Menu({
   const idMenu = useId();
   const Icone = icone;
 
-  const items = () => Array.from(racine.current?.querySelectorAll<HTMLElement>('[role="menuitem"],[role="menuitemradio"]') ?? []);
+  const items = () => Array.from(racine.current?.querySelectorAll<HTMLElement>('[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"]') ?? []);
   const fermer = (rendreFocus: boolean) => {
     setOuvert(false);
     if (rendreFocus) (focusFermeture ?? (() => bouton.current?.focus()))();
@@ -178,6 +180,28 @@ export function Menu({
                 </div>
               );
             }
+            if ('interrupteur' in e) {
+              const actif = e.interrupteur.actif;
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={actif}
+                  tabIndex={-1}
+                  className="menu-entree menu-interrupteur"
+                  aria-disabled={e.impossible || undefined}
+                  onClick={() => {
+                    if (!e.impossible) e.interrupteur.onBasculer(!actif);
+                  }}
+                >
+                  <span className="menu-entree-libelle">{e.libelle}</span>
+                  <span className="interrupteur-piste" aria-hidden="true">
+                    <span className="interrupteur-bouton" />
+                  </span>
+                </button>
+              );
+            }
             const I = e.icone;
             return (
               <button
@@ -194,7 +218,8 @@ export function Menu({
                 }}
               >
                 {I && <I size={16} strokeWidth={1.75} aria-hidden="true" />}
-                {e.libelle}
+                <span className="menu-entree-libelle">{e.libelle}</span>
+                {e.valeur !== undefined && <span className="menu-entree-valeur">{e.valeur}</span>}
               </button>
             );
           })}
