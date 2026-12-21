@@ -452,6 +452,12 @@ The doors written by this lot are in `src/routes/*-lot-cartes.test.ts` (the shar
 | `src/e2e/carte-systeme-vue3d-panneau-besoin.test.ts` | `E-23 un clic sur la toile n’ouvre rien ; « Voir en 3D » ouvre le dialogue, qui se ferme` | affichage | — | gardé |
 | `src/e2e/carte-systeme-vue3d-panneau-besoin.test.ts` | `E-23 mouvement réduit : une image fixe qui ne tourne pas seule ; un glisser horizontal la fait tourner` | affichage | — | gardé |
 | `src/e2e/carte-systeme-vue3d-panneau-besoin.test.ts` | `E-23 390 px : le cadre tient dans la largeur, la toile laisse défiler verticalement (pan-y)` | affichage | — | gardé |
+| `src/e2e/carte-systeme-vue3d-lunes-besoin.test.ts` | `E-23 la 5e lune : sa vue 3D couvre le cadre et montre sa scène, plus que la lune restée seule` | affichage | — | gardé |
+| `src/e2e/carte-systeme-vue3d-lunes-besoin.test.ts` | `E-23 la planète décroît avec le rang de la lune : le quart bas droit de la 1re compte 500 cellules claires de plus que celui de la 5e` | affichage | — | gardé |
+| `src/e2e/carte-systeme-vue3d-lunes-ensemble-besoin.test.ts` | `E-23 chaque lune, de la 1re à la 5e, s’ouvre zoomée comme une lune seule : son disque monte au tiers de la hauteur au-dessus du centre` | affichage | — | gardé |
+| `src/e2e/carte-systeme-vue3d-lunes-ensemble-besoin.test.ts` | `E-23 la planète vue de la pose de départ décroît à chaque rang : 1re > 2e > 3e > 4e > 5e, la 1re au moins cinq fois la 5e` | affichage | — | gardé |
+| `src/e2e/carte-systeme-vue3d-lunes-ensemble-besoin.test.ts` | `E-23 les autres lunes de la planète sont dessinées dans la vue d’une lune : changer l’heure des sœurs change l’image des lunes 2 à 5` | affichage | — | gardé |
+| `src/e2e/carte-systeme-vue3d-lunes-ensemble-besoin.test.ts` | `E-23 la vue de la planète dessine ses cinq lunes, et « Reculer (−) » les met toutes dans le cadre` | affichage | — | gardé |
 | `src/e2e/wasm-navigateur.test.ts` | `the coeur module in Chromium draws the fixtures' systems and the exact JSON bytes of generation-sortie-systemes.json` | affichage | — | gardé |
 | `src/e2e/systeme-liste-corps-besoin.test.ts` | `joueuse et MJ lisent les mêmes lignes d’un système tiré, marqué « Tiré » ; le MJ en mode joueur aussi` | affichage | — | gardé |
 | `src/e2e/systeme-liste-corps-besoin.test.ts` | `types, lieux et nombres français de chaque corps et zone d’un système défini (comptes, virgule, pas de zéro final), même lecture pour MJ, joueuse et MJ en mode joueur` | affichage | — | gardé |
