@@ -262,6 +262,10 @@ export function insererPellicule(texte: string, debut: number, fin: number, fich
   if (finLigne < 0) finLigne = texte.length;
   const debutLigne = texte.lastIndexOf('\n', a - 1) + 1;
   // An empty line is filled; any other keeps its content and the images follow it.
-  const p = debutLigne === finLigne ? debutLigne : finLigne;
+  // On the closing fence's line (caret at its start) the images go before it: after the previous line.
+  const sur = texte.slice(debutLigne, finLigne);
+  const p = debutLigne === finLigne ? debutLigne
+    : CLOTURE_PELLICULE.test(sur) && debutLigne > 0 ? debutLigne - 1
+    : finLigne;
   return insererTexte(texte, p, p, lignes);
 }
