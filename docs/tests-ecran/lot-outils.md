@@ -620,3 +620,5 @@ The doors written by this lot are `src/routes/*-lot-outils.test.ts` and `src/ser
 | `src/e2e/personnages-gerer-ecran.test.ts` | `E-45 géré : menu du MJ, identité, suppression > Mira donne 3 XP à Marta : le résultat se lit en direct, puis l'en-tête suit` | affichage | — | gardé |
 | `src/e2e/personnages-gerer-ecran.test.ts` | `E-45 géré : menu du MJ, identité, suppression > Mira réaffecte Orlan à Léa : la liste dit « Léa » ; « Modification libre » est un interrupteur du menu` | affichage | — | gardé |
 | `src/e2e/personnages-gerer-ecran.test.ts` | `E-45 géré : menu du MJ, identité, suppression > Mira supprime Orlan après confirmation : la liste ne l'a plus, E-24 le garde avec « supprimé »` | affichage | — | gardé |
+| `src/e2e/personnages-gerer-ecran.test.ts` | `E-45 géré : menu du MJ, identité, suppression > Léa écrit ses notes dans l'identité : à la réouverture elles y sont, le portrait garde les initiales` | affichage | — | gardé |
+| `src/e2e/personnages-gerer-ecran.test.ts` | `E-45 géré : menu du MJ, identité, suppression > Mira relie Marta à la fiche « Marta Venn » : le titre en lien dans l'en-tête et la valeur dans le menu` | affichage | — | gardé |

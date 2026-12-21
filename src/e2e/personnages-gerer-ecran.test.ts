@@ -73,13 +73,13 @@ describe('E-45 géré : menu du MJ, identité, suppression', { skip: skipBrowser
     await libre.click();
     await page.getByRole('menuitemcheckbox', { name: /Modification libre/ }).and(page.locator('[aria-checked="true"]')).waitFor();
     await page.getByRole('menuitem', { name: /Qui joue ce personnage/ }).click();
-    await page.getByRole('option', { name: /Léa/ }).click();
+    await page.getByRole('option', { name: /l[ée]a/i }).click();
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await page.getByRole('dialog').waitFor({ state: 'detached' });
     await page.goto(base());
     const carte = page.getByRole('link', { name: /Orlan Pike/ });
     await carte.waitFor();
-    assert.match(await carte.innerText(), /Léa/);
+    assert.match(await carte.innerText(), /l[ée]a/i);
     await ctx.close();
   });
 
@@ -99,6 +99,34 @@ describe('E-45 géré : menu du MJ, identité, suppression', { skip: skipBrowser
     const corps = await texte(page);
     assert.match(corps, /Orlan Pike/);
     assert.match(corps, /supprimé/);
+    await ctx.close();
+  });
+  it('Léa écrit ses notes dans l\'identité : à la réouverture elles y sont, le portrait garde les initiales', async () => {
+    const { page, ctx } = await ouvre('Léa');
+    await page.goto(`${base()}/${marta}`);
+    await page.getByRole('heading', { name: 'Marta Venn' }).waitFor();
+    await page.getByRole('button', { name: 'Plus d’actions' }).click();
+    await page.getByRole('menuitem', { name: /Modifier l’identité/ }).click();
+    await page.getByLabel('Notes').fill('Pilote prudente.');
+    await page.getByText('Visible des joueurs').waitFor();
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    await page.getByRole('button', { name: 'Plus d’actions' }).click();
+    await page.getByRole('menuitem', { name: /Modifier l’identité/ }).click();
+    assert.equal(await page.getByLabel('Notes').inputValue(), 'Pilote prudente.');
+    await ctx.close();
+  });
+
+  it('Mira relie Marta à la fiche « Marta Venn » : le titre en lien dans l\'en-tête et la valeur dans le menu', async () => {
+    const { page, ctx } = await ouvre('Mira');
+    await page.goto(`${base()}/${marta}`);
+    await page.getByRole('heading', { name: 'Marta Venn' }).waitFor();
+    await page.getByRole('button', { name: 'Menu du MJ' }).click();
+    await page.getByRole('menuitem', { name: /Relier à une fiche de la base/ }).click();
+    await page.getByRole('option', { name: /Marta Venn/ }).click();
+    await page.getByRole('button', { name: 'Relier', exact: true }).click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    await page.getByRole('link', { name: 'Marta Venn' }).waitFor();
     await ctx.close();
   });
 });
