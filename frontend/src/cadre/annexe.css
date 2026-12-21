@@ -24,3 +24,11 @@
 @media (max-width: 759px) {
   .panneau-annexe { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 46dvh; border-radius: var(--rayon-panneau) var(--rayon-panneau) 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
 }
+
+/* The selection bar never sits under E-43: beside it from 760 px, above the bottom sheet below (docs/ecrans.md, « None of the three covers another ») */
+@media (min-width: 760px) {
+  .panneaux-surface:has(> .panneau-annexe) > .panneau-surface.bas { left: calc((100% - 360px - var(--bord-ecran)) / 2); max-width: calc(100% - 360px - 3 * var(--bord-ecran)); }
+}
+@media (max-width: 759px) {
+  .panneaux-surface:has(> .panneau-annexe) > .panneau-surface.bas { margin-bottom: calc(46dvh + var(--e-2)); }
+}
