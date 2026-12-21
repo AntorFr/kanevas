@@ -27,6 +27,7 @@ import {
 } from './markdown.js';
 import type { RenduFichier, ResolveurFichiers, ResolveurFichiersEnAttente } from './markdown.js';
 import { poserContenu } from './sections.js';
+import { changerIdentite, exigerIdentite } from './swn/personnages.js';
 import { TYPES_IMAGE, compterReferences, estImage, lisiblePar } from './fichiers-lecture.js';
 export { lisiblePar, resolveurFichiers, resolveurFichiersEnAttente } from './fichiers-lecture.js';
 import { ErreurService, introuvable, invalide, refuse } from './erreurs.js';
@@ -92,6 +93,7 @@ export type CibleFichier =
   | { ou: 'mediatheque' }
   | { ou: 'section'; sectionId: number; maniere: 'joint' | 'texte'; dansBlocMj?: boolean }
   | { ou: 'illustration'; ficheId: number }
+  | { ou: 'portrait'; personnageId: number; version: number }
   | { ou: 'bibliotheque' }
   | { ou: 'direction' }
   | { ou: 'brouillon' };
@@ -390,6 +392,10 @@ function autoriser(db: Db, acteur: Acteur, universId: number, cible: CibleFichie
         .get(cible.ficheId);
       return { visibilite: lue ? 'joueurs' : 'mj' };
     }
+    case 'portrait':
+      // The linked player or the GM (outside Player mode); the file is a library file the players read, named by nothing (AD-personnages-gerer-2).
+      exigerIdentite(db, acteur, universId, cible.personnageId);
+      return { visibilite: 'joueurs' };
     case 'section': {
       const { s } = contexteSection(db, acteur, universId, null, cible.sectionId);
       exigerEcritureSection(role, s, acteur);
@@ -447,7 +453,7 @@ export async function ajouterFichier(
       throw new ErreurService('invalide', 'Le fichier est vide.', 'fichier_vide');
     }
     const type = typeParSignature(ecrit.debut);
-    if ((cible.ou === 'illustration' || cible.ou === 'bibliotheque' || cible.ou === 'direction' || cible.ou === 'brouillon') && !estImage(type)) {
+    if ((cible.ou === 'illustration' || cible.ou === 'portrait' || cible.ou === 'bibliotheque' || cible.ou === 'direction' || cible.ou === 'brouillon') && !estImage(type)) {
       throw new ErreurService(
         'invalide',
         'Ce fichier n’est pas une image (PNG, JPEG, GIF ou WebP).',
@@ -467,6 +473,9 @@ export async function ajouterFichier(
       if (cible.ou === 'section' && cible.maniere === 'joint') poserJointure(db, fichierId, cible.sectionId);
       if (cible.ou === 'illustration') {
         db.prepare('UPDATE fiches SET illustration_fichier_id = ?, illustration_outil = NULL, illustration_ref = NULL WHERE id = ?').run(fichierId, cible.ficheId);
+      }
+      if (cible.ou === 'portrait') {
+        changerIdentite(db, acteur, universId, cible.personnageId, { portrait: fichierId, version: cible.version });
       }
       return fichierId;
     });

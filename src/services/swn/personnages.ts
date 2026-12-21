@@ -479,6 +479,11 @@ export function changerIdentite(db: Db, acteur: Acteur, universId: number, perso
   }, 'identite');
 }
 
+/** The guard of a portrait added from the library (AD-personnages-gerer-2): `introuvable` when unreadable, `refuse` when `identite` is not allowed. */
+export function exigerIdentite(db: Db, acteur: Acteur, universId: number, personnageId: number): void {
+  pourGeste(db, acteur, universId, personnageId, 'identite');
+}
+
 /** The GM or the linked player deletes the character; the journal's trigger keeps the whole row. The sheet of the base stays. */
 export function supprimerPersonnage(db: Db, acteur: Acteur, universId: number, personnageId: number): void {
   ecrire(db, acteur.compteId, () => {
