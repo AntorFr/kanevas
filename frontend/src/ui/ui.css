@@ -37,7 +37,7 @@ a { color: var(--accent-texte); }
 .bouton-icone.danger:hover { background: var(--danger-fond); color: var(--danger); }
 /* Floating variant: over an image (the film strip's arrows), 44 px targets at every width. */
 .bouton-icone.flottante, .bouton-icone.flottante:hover { width: 44px; height: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--bord);
-  background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--texte); box-shadow: var(--ombre-flottant); }
+  background: var(--surface); color: var(--texte); box-shadow: var(--ombre-flottant); }
 .bouton-icone.flottante[aria-disabled="true"] { color: var(--texte-3); }
 /* Secondary actions appear on hover and focus; they stay visible where there is no hover. */
 .actions-revelees { display: inline-flex; gap: 2px; opacity: 0; transition: opacity var(--duree); }
