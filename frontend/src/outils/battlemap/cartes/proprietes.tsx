@@ -1,11 +1,11 @@
 // The Propriétés tab of E-28: the map's fields with no selection, one element's, or the few things a multiple selection
 // allows. Every change is one command of the core's list; the scale and its bounds are the core's (`bornes`), never typed here.
 // The title of a linked sheet is read from the sheet at each display (AD-battlemap-editeur-6): the document only holds its id.
-import { Copy, Link2, Trash2, Unlink } from 'lucide-react';
+import { BookOpen, Copy, Link2, Trash2, Unlink } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 
-import { ErreurApi, lire } from '../../../api';
+import { lire } from '../../../api';
+import { useAnnexe } from '../../../cadre/annexe';
 import { Bouton, Champ, Fenetre, Interrupteur } from '../../../ui';
 import type { Bornes, Coeur } from './coeur';
 import { erreurTaille } from './taille';
@@ -192,7 +192,7 @@ function Element1({
         />
         {erreurEchelle !== '' && <p className="editeur-erreur" role="alert">{erreurEchelle}</p>}
       </div>
-      <FicheLiee universId={universId} e={e} onLier={() => setLier(true)} onDelier={() => geste([{ type: 'lier_fiche', id: e.id }])} />
+      <FicheLiee e={e} onLier={() => setLier(true)} onDelier={() => geste([{ type: 'lier_fiche', id: e.id }])} />
       <div className="editeur-actions">
         <Bouton icone={Copy} onClick={() => dupliquer([e.id])}>Dupliquer</Bouton>
         <Bouton icone={Trash2} onClick={() => geste([{ type: 'supprimer_element', id: e.id }])}>Supprimer</Bouton>
@@ -208,20 +208,9 @@ function Element1({
   );
 }
 
-/** The linked sheet: its title is read now, under the reader's rights; a sheet gone (or hidden) is « Fiche introuvable ». */
-function FicheLiee({ universId, e, onLier, onDelier }: { universId: number; e: Element; onLier: () => void; onDelier: () => void }) {
-  const [etat, setEtat] = useState<{ k: 'charge' } | { k: 'ok'; titre: string } | { k: 'perdue' }>({ k: 'charge' });
-  useEffect(() => {
-    if (!e.fiche_id) return;
-    let actif = true;
-    setEtat({ k: 'charge' });
-    lire<Fiche>(`/api/univers/${universId}/fiches/${e.fiche_id}`).then(
-      (f) => actif && setEtat({ k: 'ok', titre: f.titre }),
-      (x) => actif && setEtat(x instanceof ErreurApi && x.statut === 0 ? { k: 'charge' } : { k: 'perdue' }),
-    );
-    return () => { actif = false; };
-  }, [universId, e.fiche_id]);
-
+/** The linked sheet: « Fiche » opens it in E-43 (the server answers what the reader may read; a sheet gone is « Introuvable. » there). */
+function FicheLiee({ e, onLier, onDelier }: { e: Element; onLier: () => void; onDelier: () => void }) {
+  const annexe = useAnnexe();
   if (!e.fiche_id) {
     return (
       <div className="editeur-fiche">
@@ -231,14 +220,12 @@ function FicheLiee({ universId, e, onLier, onDelier }: { universId: number; e: E
       </div>
     );
   }
+  const fid = e.fiche_id;
   return (
     <div className="editeur-fiche">
       <span className="lib-champ">Fiche liée</span>
-      {etat.k === 'charge' && <p className="editeur-note" role="status">Chargement…</p>}
-      {etat.k === 'ok' && <p className="editeur-fiche-titre">{etat.titre}</p>}
-      {etat.k === 'perdue' && <p className="editeur-note" role="status">Fiche introuvable</p>}
       <div className="editeur-actions">
-        {etat.k === 'ok' && <Link className="bouton" to={`/univers/${universId}/fiche/${e.fiche_id}`}>Ouvrir la fiche</Link>}
+        {annexe && <Bouton icone={BookOpen} onClick={(ev) => annexe.ouvrir(fid, ev.currentTarget)}>Fiche</Bouton>}
         <Bouton icone={Link2} onClick={onLier}>Lier une fiche…</Bouton>
         <Bouton icone={Unlink} onClick={onDelier}>Délier</Bouton>
       </div>

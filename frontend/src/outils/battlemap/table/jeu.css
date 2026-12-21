@@ -26,8 +26,6 @@ main.principal:has(> .jeu), body.asst-present main.principal:has(> .jeu) { max-w
 .jeu-pion-corps small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texte-3); font-size: var(--t-12); }
 .jeu-ajout { display: flex; flex-direction: column; gap: var(--e-3); min-width: min(420px, 80vw); }
 .jeu-ajout-choix { display: flex; flex-direction: column; gap: var(--e-2); }
-.jeu-fiche { width: min(360px, 100%); flex: none; overflow-y: auto; border-left: 1px solid var(--bord); background: var(--surface); }
-.jeu-fiche-corps { padding: var(--e-3); display: flex; flex-direction: column; gap: var(--e-3); }
 .jeu-haut .outil-md, .jeu-haut .bouton { white-space: nowrap; }
 /* Calques tab: one row per layer, the switch at the right of the name (its label is read, not shown). */
 .jeu-calques .editeur-calques-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-1); }
@@ -49,8 +47,6 @@ main.principal:has(> .jeu), body.asst-present main.principal:has(> .jeu) { max-w
 
 
 /* In the surface frame: the sheet panel keeps its own width; the zoom leaves the right column free. */
-.panneau-surface:has(> .jeu-fiche) { width: min(360px, calc(100% - 2 * var(--bord-ecran))); padding: 0; overflow: hidden; }
-.panneau-surface > .jeu-fiche { position: static; width: 100%; max-width: none; border: 0; box-shadow: none; flex: 1; min-height: 0; overflow-y: auto; }
 .cadre-surface:has(.panneau-surface.droite) .jeu .canevas-zoom, .cadre-surface:has(.panneau-surface.droite) .canevas-zoom { right: calc(300px + 2 * var(--bord-ecran)); }
 .jeu .canevas-zoom-bouton { width: 44px; height: 44px; }
 .jeu .pastille-connexion { pointer-events: none; }
