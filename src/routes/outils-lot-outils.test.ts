@@ -1,4 +1,4 @@
-// Doors of the lot « outils » for `src/e2e/outils-cadre-besoin.test.ts` (docs/tests-ecran/lot-outils.md): who cannot reach the tools API,
+// Doors of the lot « outils » for `src/e2e/outils-cadre-besoin.test.ts` (docs/guides/tests-ecran/lot-outils.md): who cannot reach the tools API,
 // in-process (`inject`, no browser). The rest of the frame (visibility, hidden tool = unknown address, 401) is `src/routes/outils.test.ts`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

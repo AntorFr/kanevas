@@ -1,4 +1,4 @@
-// Shared world of the doors written by the « médiathèque » lot (docs/tests-ecran/lot-mediatheque.md): the seeded app (Lame d'Ébène,
+// Shared world of the doors written by the « médiathèque » lot (docs/guides/tests-ecran/lot-mediatheque.md): the seeded app (Lame d'Ébène,
 // illustrations) driven by `inject` instead of a real server and a browser. Accounts: antor, lea, teo, admin. Not a test file.
 import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';

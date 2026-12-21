@@ -20,7 +20,7 @@
 <style>
 /* =====================================================================================
    MAQUETTE FINIE — E-19 Médiathèque, kanevas-import.
-   Illustre docs/ecrans.md, « E-19 Médiathèque » (décisions de Monsieur du 2026-10-11 : la médiathèque
+   Illustre docs/systemes/mediatheque.md, « E-19 Médiathèque » (décisions de Monsieur du 2026-10-11 : la médiathèque
    porte TOUS les fichiers de l'univers, images et documents) :
      · la tête (titre, « 1 140 fichiers », « Ajouter des fichiers » pour un MJ) ; la bascule segmentée
        « Tout · Images · Documents » ; la rangée de filtres (recherche par nom, « Visibilité » pour un MJ,
@@ -38,7 +38,7 @@
        l'avertissement de B-55 sous le champ ;
      · et, de « E-9 Fiche — ce que kanevas-import change », le paragraphe « Fichiers » (une image
        s'insère par `![nom](fichier:<id>)`, un document par `[nom](fichier:<id>)`).
-   Parcours P-16 (docs/parcours.md). Cadre, tokens et composants : e09-fiche.html, e18-acces-api.html
+   Parcours P-16 (docs/systemes/mediatheque.md). Cadre, tokens et composants : e09-fiche.html, e18-acces-api.html
    et docs/charte.md (icônes `images`, `lock`, `file-text` PDF, `file-spreadsheet` tableur,
    `file-archive` archive, `file` autre, « Fichier » de l'éditeur `paperclip`). Le document prime.
    Les images sont des peintures de démonstration en SVG (portraits, paysages, blasons : celles de
@@ -1865,7 +1865,7 @@ var CARTO = (function () {
     $('#dlg-sup-titre').textContent = 'Supprimer « ' + im.nom + ' » ?';
     var t = $('#dlg-sup-texte'); t.innerHTML = '';
     if (im.usages.length) {
-      // Texte de docs/ecrans.md : « Elle est utilisée dans 3 fiches : Port-Sel (illustration), … Elle disparaîtra de ces fiches. »
+      // Texte de docs/systemes/mediatheque.md : « Elle est utilisée dans 3 fiches : Port-Sel (illustration), … Elle disparaîtra de ces fiches. »
       // (« Il est utilisé… Il disparaîtra… » pour un document)
       var p1 = document.createElement('p'); p1.textContent = (im.doc ? 'Il est utilisé dans ' : 'Elle est utilisée dans ') + im.usages.length + (im.usages.length > 1 ? ' fiches :' : ' fiche :');
       var ul = document.createElement('ul'); ul.className = 'liste-fiches';
