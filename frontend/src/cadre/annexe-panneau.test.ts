@@ -98,6 +98,14 @@ async function page(role: string, reponses: Record<string, Reponse | Reponse[]>,
   await p.waitForSelector('#ecran');
   return { p, lus };
 }
+// State wait, no fixed delay: frames pass until the condition holds (the test timeout bounds it), then the panel is no longer loading.
+const jusqua = async (p: Any, cond: () => boolean) => {
+  while (!cond()) await p.evaluate('new Promise((r) => requestAnimationFrame(() => r(0)))');
+};
+const stable = async (p: Any) => {
+  await p.waitForFunction(() => !document.querySelector('aside.panneau-annexe[aria-busy]'));
+  await p.evaluate('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))');
+};
 const panneau = (p: Any) => p.locator('aside.panneau-annexe');
 const ouvrir = async (p: Any) => {
   await p.click('#ouvre');
@@ -148,8 +156,7 @@ describe('E-43 PanneauAnnexe dans le cadre surface (composant, DOM réel)', { ..
     assert.deepEqual(mj.lus, [URL_E9]);
     // the GM switches to Player mode: the sheet is read again, with the parameter
     await mj.p.evaluate("window.setMode('joueur')");
-    await mj.p.waitForFunction(() => true);
-    for (let i = 0; i < 50 && mj.lus.length < 2; i++) await mj.p.waitForTimeout(100);
+    await jusqua(mj.p, () => mj.lus.length >= 2);
     assert.deepEqual(mj.lus, [URL_E9, URL_E9 + '?mode=joueur']);
     await mj.p.close();
 
@@ -227,11 +234,12 @@ describe('E-43 PanneauAnnexe dans le cadre surface (composant, DOM réel)', { ..
 
   test('perte de connexion (statut 0) pendant une relecture : la fiche affichée reste', async () => {
     const f = fiche(5, 'Aldric', [section(1, 'S', '<p>reste</p>', AUD_LUE)]);
-    const { p } = await page('mj', { [URL_E9]: { status: 200, corps: f }, [URL_E9 + '?mode=joueur']: { status: 0, abort: true } });
+    const { p, lus } = await page('mj', { [URL_E9]: { status: 200, corps: f }, [URL_E9 + '?mode=joueur']: { status: 0, abort: true } });
     await ouvrir(p);
     await panneau(p).getByText('reste').waitFor();
     await p.evaluate("window.setMode('joueur')");
-    await p.waitForTimeout(800);
+    await jusqua(p, () => lus.length >= 2);
+    await stable(p);
     await panneau(p).getByText('reste').waitFor();
     assert.equal(await panneau(p).getByText('Impossible de charger la fiche.').count(), 0);
     await p.close();
@@ -240,11 +248,12 @@ describe('E-43 PanneauAnnexe dans le cadre surface (composant, DOM réel)', { ..
   test('connexion perdue au Mode Joueur : le contenu MJ ne reste pas affiché sous le Mode Joueur', async () => {
     // Exclusion : en Mode Joueur le panneau ne montre aucune section réservée au MJ, même si la relecture échoue.
     const f = fiche(5, 'Aldric', [section(1, 'Secrète', '<p>SECRET-MJ</p>', AUD_MJ)]);
-    const { p } = await page('mj', { [URL_E9]: { status: 200, corps: f }, [URL_E9 + '?mode=joueur']: { status: 0, abort: true } });
+    const { p, lus } = await page('mj', { [URL_E9]: { status: 200, corps: f }, [URL_E9 + '?mode=joueur']: { status: 0, abort: true } });
     await ouvrir(p);
     await panneau(p).getByText('SECRET-MJ').waitFor();
     await p.evaluate("window.setMode('joueur')");
-    await p.waitForTimeout(800);
+    await jusqua(p, () => lus.length >= 2);
+    await stable(p);
     assert.equal(await panneau(p).getByText('SECRET-MJ').count(), 0);
     await p.close();
   });
@@ -261,7 +270,7 @@ describe('E-43 PanneauAnnexe dans le cadre surface (composant, DOM réel)', { ..
     assert.equal(await externe.getAttribute('rel'), 'noopener');
     // modifier click: not taken by the panel
     await panneau(p).getByText('Vers B').click({ modifiers: ['Shift'], noWaitAfter: true }).catch(() => undefined);
-    await p.waitForTimeout(300);
+    await stable(p);
     assert.deepEqual(lus, [URL_E9], 'un clic avec modificateur n’empile pas');
     await p.goto(`${base}/univers/u1/surface?role=mj`);
     await p.waitForSelector('#ecran');
