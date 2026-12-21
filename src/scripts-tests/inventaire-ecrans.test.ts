@@ -13,12 +13,14 @@ const { controler, lignesInventaire, titresDeTests } = inventaire as {
 
 const lire = (f: string): string | null => (existsSync(f) ? readFileSync(f, 'utf8') : null);
 const ecrans = readdirSync('src/e2e').filter((f) => f.endsWith('.test.ts')).map((f) => `src/e2e/${f}`).sort();
-const lots = readdirSync('docs/tests-ecran').filter((f) => /^lot-.*\.md$/.test(f)).sort();
-const lignes = lots.flatMap((f) => lignesInventaire(readFileSync(`docs/tests-ecran/${f}`, 'utf8')));
+const lots = readdirSync('docs/guides/tests-ecran').filter((f) => /^lot-.*\.md$/.test(f)).sort();
+const lignes = lots.flatMap((f) => lignesInventaire(readFileSync(`docs/guides/tests-ecran/${f}`, 'utf8')));
 
-describe('inventaire des tests d’écran (docs/tests-ecran/lot-*.md)', () => {
+describe('inventaire des tests d’écran (docs/guides/tests-ecran/lot-*.md)', () => {
   test('les sept lots sont là et chaque fichier de src/e2e et chacun de ses tests a une ligne, chaque porte existe', () => {
-    assert.equal(lots.length, 7, `lots: ${lots.join(', ')}`);
+    for (const lot of ['acces', 'aventures', 'cartes', 'ecrans', 'mediatheque', 'outils', 'vaisseaux']) {
+      assert.ok(lots.includes(`lot-${lot}.md`), `lot-${lot}.md missing: ${lots.join(', ')}`);
+    }
     assert.ok(ecrans.length > 0);
     assert.deepEqual(controler(lignes, ecrans, lire), []);
   });
