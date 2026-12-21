@@ -109,9 +109,10 @@ a { color: var(--accent-texte); }
   font-size: var(--t-13); text-align: left; color: var(--texte); background: transparent; border: 0; border-radius: var(--rayon-item); cursor: pointer; }
 .menu-entree-libelle { flex: 1; min-width: 0; }
 .menu-entree-valeur { margin-left: var(--e-3); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-12); color: var(--texte-2); }
-.menu-interrupteur .interrupteur-piste { margin-left: var(--e-3); }
-.menu-interrupteur[aria-checked="true"] .interrupteur-piste { background: var(--accent); box-shadow: none; }
-.menu-interrupteur[aria-checked="true"] .interrupteur-bouton { background: var(--sur-accent); transform: translateX(14px); }
+.menu-piste { position: relative; width: 32px; height: 18px; flex: none; margin-left: var(--e-3); border-radius: var(--rayon-pastille); background: var(--surface-3); }
+.menu-piste-bouton { position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--texte-2); transition: transform var(--duree) var(--courbe); }
+.menu-interrupteur[aria-checked="true"] .menu-piste { background: var(--accent); }
+.menu-interrupteur[aria-checked="true"] .menu-piste-bouton { background: var(--sur-accent); transform: translateX(14px); }
 .menu-entree svg { color: var(--texte-3); flex: none; }
 .menu-entree:hover, .menu-entree:focus-visible { background: var(--surface-2); }
 .menu-entree:focus-visible { outline-offset: -2px; }

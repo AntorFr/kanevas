@@ -196,8 +196,8 @@ export function Menu({
                   }}
                 >
                   <span className="menu-entree-libelle">{e.libelle}</span>
-                  <span className="interrupteur-piste" aria-hidden="true">
-                    <span className="interrupteur-bouton" />
+                  <span className="menu-piste" aria-hidden="true">
+                    <span className="menu-piste-bouton" />
                   </span>
                 </button>
               );
