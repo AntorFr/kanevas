@@ -51,6 +51,15 @@ function Section({ section, joueur }: { section: SectionVue; joueur: boolean }) 
  * E-43, the annex panel (AD-annexe-2, AD-annexe-3): one sheet read the way E-9 reads it, its stack of followed links, no write control.
  * It knows no router: the frame (`annexe.tsx`) gives it the way out of the surface. `lireFn` is the read (stubbed in tests).
  */
+/** May the last good read stay on screen when a re-read lost the connection (same address; across a change of mode only if it holds nothing for the GM). */
+function gardable(dernier: { cle: string; joueur: boolean; fiche: FicheVue } | null, cle: string, joueur: boolean): boolean {
+  if (!dernier) return false;
+  if (dernier.cle === cle) return true;
+  if (!joueur || dernier.joueur) return false;
+  const base = (c: string) => c.split('?')[0];
+  return base(dernier.cle) === base(cle) && dernier.fiche.sections.every((x) => x.audience?.joueursLisent === true && !x.html.includes('bloc-mj'));
+}
+
 export function PanneauAnnexe({
   fid,
   universRef,
@@ -84,7 +93,7 @@ export function PanneauAnnexe({
   const courant = pile[pile.length - 1]!;
   const cle = adresseLecture(universRef, courant, joueur);
   const [lu, setLu] = useState<{ cle: string; etat: Etat }>({ cle: '', etat: { k: 'chargement' } });
-  const dernierOk = useRef<{ cle: string; fiche: FicheVue } | null>(null);
+  const dernierOk = useRef<{ cle: string; joueur: boolean; fiche: FicheVue } | null>(null);
   const titre = useRef<HTMLHeadingElement>(null);
   const corps = useRef<HTMLDivElement>(null);
   const lireRef = useRef(lireFn);
@@ -95,7 +104,7 @@ export function PanneauAnnexe({
     let actif = true;
     const terminer = (etat: Etat) => {
       if (!actif) return;
-      if (etat.k === 'ok') dernierOk.current = { cle, fiche: etat.fiche };
+      if (etat.k === 'ok') dernierOk.current = { cle, joueur, fiche: etat.fiche };
       setLu({ cle, etat });
     };
     (async () => {
@@ -115,8 +124,9 @@ export function PanneauAnnexe({
           }
           return terminer({ k: 'introuvable' });
         }
-        // Lost connection while the same sheet, read in the same mode, is on screen (a re-read): it stays.
-        if (statut === 0 && dernierOk.current?.cle === cle) return terminer({ k: 'ok', fiche: dernierOk.current.fiche });
+        // Lost connection on a re-read: the sheet on screen stays when it was read the same way, or when nothing in it is for the GM only.
+        const garde = dernierOk.current;
+        if (statut === 0 && garde && gardable(garde, cle, joueur)) return terminer({ k: 'ok', fiche: garde.fiche });
         terminer({ k: 'erreur' });
       }
     })();
