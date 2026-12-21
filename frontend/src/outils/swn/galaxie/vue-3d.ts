@@ -60,6 +60,8 @@ export interface Orbite {
    *  body looked at (1 when absent). A moon's view looks at the moon, in its planet's scene. */
   centre?: V3;
   echelle?: number;
+  /** The farthest `distance` of this orbit, when the scene sets it (a planet with many moons, `distanceMaxPlanete`). */
+  max?: number;
 }
 
 /** The camera's place and frame in the view's frame: `avant` toward the body's centre, `droite` and `haut` the screen's axes. */
@@ -82,8 +84,13 @@ export const LUNE_CROISSANCE = 1.6;
 export const OMBRE_ANNEAU = 0.78;
 export const PENOMBRE_ANNEAU = 3;
 export const LUEUR_ANNEAU = 0.05;
-/** The most moons the view draws round a planet (two maps each, within WebGL2's sixteen texture units). */
-export const LUNES_MAX = 4;
+/** The most moons the view holds at once: the atlas's bound (`MAX_LUNES` of `src/services/swn/atlas.ts`, a test reads both). Their
+ *  maps ride in two texture arrays, so no texture unit limits them (AD-vue3d-lunes-1). */
+export const LUNES_MAX = 24;
+/** The side of a moon's maps in the view: small on the screen, it needs no more. */
+export const COTE_LUNE_3D = 128;
+/** The most moons the shader composes at one pixel: those the ray meets, the nearest. */
+export const COUCHES_LUNES = 4;
 /** A ring's outer edge is at most 3.5 radii (the core's bound). */
 const RO_MAX = 3.5;
 
@@ -96,8 +103,8 @@ function departLunes(anneau: { ro: number } | null | undefined): number {
   return Math.max(LUNE_PREMIERE, anneau ? anneau.ro + 1.5 : 0);
 }
 
-/** The farthest distance: the farthest moon of the widest ring still within the frame. */
-export const DISTANCE_MAX = (distanceLune(LUNES_MAX - 1, departLunes({ ro: RO_MAX })) + RAYON_LUNE_MAX) / (0.9 * Math.tan(CHAMP / 2));
+/** The farthest distance: the fourth moon of the widest ring still within the frame (a fixed rank, whatever `LUNES_MAX`). */
+export const DISTANCE_MAX = (distanceLune(3, departLunes({ ro: RO_MAX })) + RAYON_LUNE_MAX) / (0.9 * Math.tan(CHAMP / 2));
 /** The pitch stops short of the poles of the view, where the frame would turn over. */
 export const TANGAGE_MAX = (85 * Math.PI) / 180;
 
@@ -126,7 +133,7 @@ export function tourner(o: Orbite, dx: number, dy: number, hauteur: number): Orb
 
 /** The orbit after a zoom by `facteur` (> 1 comes closer), its distance kept in [DISTANCE_MIN, DISTANCE_MAX]. */
 export function approcher(o: Orbite, facteur: number): Orbite {
-  return { ...o, distance: borner(o.distance / facteur, DISTANCE_MIN, distanceMax(o)) };
+  return { ...o, distance: borner(o.distance / facteur, DISTANCE_MIN, o.max ?? distanceMax(o)) };
 }
 
 /** The farthest a moon's view goes, in moon radii: 30, or 1.5 planet radii short of the planet (`(a − 1.5) / r`, `a` the moon's
@@ -134,6 +141,12 @@ export function approcher(o: Orbite, facteur: number): Orbite {
 export function distanceMaxLune(centre: V3, rayon: number): number {
   const a = Math.hypot(centre[0], centre[1], centre[2]);
   return Math.max(DISTANCE_MIN, Math.min(30, (a - 1.5) / rayon, (0.999 * a) / (2 * rayon)));
+}
+/** The farthest a planet's view goes: `DISTANCE_MAX`, or what frames the farthest moon placed (centre `a`, radius `r`). */
+export function distanceMaxPlanete(places: readonly { centre: V3; rayon: number }[]): number {
+  let m = DISTANCE_MAX;
+  for (const l of places) m = Math.max(m, (Math.hypot(l.centre[0], l.centre[1], l.centre[2]) + l.rayon) / (0.9 * Math.tan(CHAMP / 2)));
+  return m;
 }
 /** The farthest distance of an orbit: a moon's own bound when it looks at a moon, else the planet view's. */
 function distanceMax(o: Orbite): number {
@@ -149,27 +162,27 @@ function projeter(cam: Camera, p: V3, aspect: number): [number, number] | null {
   return [(m[0] * cam.droite[0] + m[1] * cam.droite[1] + m[2] * cam.droite[2]) / (z * t * aspect), (m[0] * cam.haut[0] + m[1] * cam.haut[1] + m[2] * cam.haut[2]) / (z * t)];
 }
 
-/** The first pose of a moon's view, as the moon's photograph: the moon at the middle, its planet large in the lower right of the
- *  frame (its centre at (0.5, −0.5), in half widths and half heights), at least twice as wide as the moon where the bound lets
- *  the camera go so far (`distanceMaxLune`). Found by a few steps of Newton on the lacet and the tangage. */
+/** The first pose of a moon's view (AD-vue3d-lunes-3): the camera `distanceInitiale(false)` moon radii from the moon (kept within
+ *  `distanceMaxLune`), as a body alone is first seen, so the moon is as large as any body at its start and its planet as small as
+ *  its orbit is far. Only the lacet and the tangage are searched (a few steps of Newton) to put the planet's centre near (0.5, −0.5)
+ *  of the frame, in half widths and half heights. Farther than 0.05 from it after the search, the camera goes on the outer side of
+ *  the moon: the lacet and the tangage of the moon's direction seen from the planet. */
 export function poseLune(centre: V3, rayon: number, aspect = 4 / 3): Orbite {
   const a = Math.hypot(centre[0], centre[1], centre[2]);
-  const max = distanceMaxLune(centre, rayon);
-  const pose = (lacet: number, tangage: number, distance: number): Orbite => ({ lacet, tangage: borner(tangage, -TANGAGE_MAX, TANGAGE_MAX), distance, centre, echelle: rayon });
+  const distance = borner(distanceInitiale(false), DISTANCE_MIN, distanceMaxLune(centre, rayon));
+  const pose = (lacet: number, tangage: number): Orbite => ({ lacet, tangage: borner(tangage, -TANGAGE_MAX, TANGAGE_MAX), distance, centre, echelle: rayon });
   const u: V3 = a > 0 ? [centre[0] / a, centre[1] / a, centre[2] / a] : [0, 0, 1];
-  let lacet = Math.atan2(u[0], u[2]);
-  let tangage = Math.asin(borner(u[1], -1, 1));
-  let distance = borner(2.2 * a, DISTANCE_MIN, max);
-  const ecart = (l: number, t: number, d: number): [number, number] => {
-    const o = pose(l, t, d);
-    const q = projeter(camera(o), [0, 0, 0], aspect);
+  const exterieur = pose(Math.atan2(u[0], u[2]), Math.asin(borner(u[1], -1, 1)));
+  let { lacet, tangage } = exterieur;
+  const ecart = (l: number, t: number): [number, number] => {
+    const q = projeter(camera(pose(l, t)), [0, 0, 0], aspect);
     return q ? [q[0] - 0.5, q[1] + 0.5] : [10, 10];
   };
   for (let i = 0; i < 24; i++) {
-    const [ex, ey] = ecart(lacet, tangage, distance);
+    const [ex, ey] = ecart(lacet, tangage);
     const h = 1e-4;
-    const [lx, ly] = ecart(lacet + h, tangage, distance);
-    const [tx, ty] = ecart(lacet, tangage + h, distance);
+    const [lx, ly] = ecart(lacet + h, tangage);
+    const [tx, ty] = ecart(lacet, tangage + h);
     const j = [[(lx - ex) / h, (tx - ex) / h], [(ly - ey) / h, (ty - ey) / h]] as const;
     const det = j[0][0] * j[1][1] - j[0][1] * j[1][0];
     if (Math.abs(det) > 1e-12) {
@@ -179,10 +192,9 @@ export function poseLune(centre: V3, rayon: number, aspect = 4 / 3): Orbite {
       lacet -= dl * pas;
       tangage = borner(tangage - dt * pas, -TANGAGE_MAX, TANGAGE_MAX);
     }
-    const c = camera(pose(lacet, tangage, distance)).position;
-    distance = borner(2.2 * Math.hypot(c[0], c[1], c[2]), DISTANCE_MIN, max);
   }
-  return pose(lacet, tangage, distance);
+  const [rx, ry] = ecart(lacet, tangage);
+  return Math.hypot(rx, ry) > 0.05 ? exterieur : pose(lacet, tangage);
 }
 
 /** The seed of the sky round a body: its input, hashed (FNV-1a), so one body always shows the same sky. */
@@ -201,19 +213,28 @@ export interface Lune3D { entree: string; rang: number; heure: number; taille: n
 
 /** Where the moons sit round the planet, in its radii: in the plane of its equator (the ring's), at their bearing, from
  *  `LUNE_PREMIERE` out with gaps growing (`LUNE_ECART`, `LUNE_CROISSANCE`); each its size against the planet's, between
- *  `RAYON_LUNE_MIN` and `RAYON_LUNE_MAX`. The first `LUNES_MAX`, nearest first. */
+ *  `RAYON_LUNE_MIN` and `RAYON_LUNE_MAX`. All of them, nearest first. */
 export function placerLunes(p: Parametres3D, tailleMere: number, lunes: readonly Lune3D[]): { centre: V3; rayon: number }[] {
   const axe = norme([p.r[0]![1]!, p.r[1]![1]!, p.r[2]![1]!]);
   const e1 = norme(Math.abs(axe[2]) < 0.9 ? croix(axe, [0, 0, 1]) : croix(axe, [1, 0, 0]));
   const e2 = croix(axe, e1);
   const depart = departLunes(p.anneau);
-  return [...lunes].sort((a, b) => a.rang - b.rang).slice(0, LUNES_MAX).map((l, i) => {
+  return [...lunes].sort((a, b) => a.rang - b.rang).map((l, i) => {
     const rayon = borner(tailleMere > 0 ? l.taille / tailleMere : RAYON_LUNE_MAX, RAYON_LUNE_MIN, RAYON_LUNE_MAX);
     const a = distanceLune(i, depart);
     const t = (l.heure / 12) * 2 * Math.PI;
     const centre: V3 = [0, 1, 2].map((k) => a * (Math.cos(t) * e1[k]! + Math.sin(t) * e2[k]!)) as V3;
     return { centre, rayon };
   });
+}
+
+/** A moon's view (AD-vue3d-lunes-2): the moon seen (`corps`, the place at `indice` of the sorted places) and the other moons
+ *  drawn with it, nearest the planet first, at most `LUNES_MAX` − 1. */
+export function lunesDeScene<T extends { centre: V3; rayon: number }>(places: readonly T[], indice: number): { corps: T; autres: T[] } {
+  const corps = places[indice]!;
+  const d = (l: T) => Math.hypot(l.centre[0], l.centre[1], l.centre[2]);
+  const autres = places.filter((_, i) => i !== indice).sort((a, b) => d(a) - d(b)).slice(0, LUNES_MAX - 1);
+  return { corps, autres };
 }
 
 /** The first distance: `distanceInitiale`, backed off so that the nearest moon's edge is at 0.9 of the half height. */

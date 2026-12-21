@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Alerte, Bouton, BoutonIcone } from '../../../ui';
 import { versionRendu } from '../../../wasm/coeur';
 import { enFond } from '../../../wasm/rendu-fond';
-import { approcher, camera, distanceDepart, distanceInitiale, graineCiel, lireCartes, LUNES_MAX, placerLunes, poseLune, tourner, type Lune3D, type Orbite } from './vue-3d';
+import { approcher, camera, distanceDepart, distanceInitiale, distanceMaxPlanete, graineCiel, lireCartes, COTE_LUNE_3D, LUNES_MAX, lunesDeScene, placerLunes, poseLune, tourner, type Lune3D, type Orbite } from './vue-3d';
 import { emprunter } from './contexte-3d';
 import type { Rendu3D } from './vue-3d-gl';
 
@@ -43,9 +43,6 @@ interface Props {
   /** The panel's: whether the 3D view covers the photograph now (then its « Illustration indisponible. » is not shown). */
   surCouvre?: (couvre: boolean) => void;
 }
-
-/** The side of a moon's maps: small on the screen, it needs no more. */
-const COTE_LUNE_3D = 128;
 
 export default function Vue3D({ entree, angle, lumiere, libelle, lunes = [], taille = 1, mere, rang, actions, compact = false, surCouvre }: Props) {
   const hote = useRef<HTMLDivElement | null>(null);
@@ -163,14 +160,22 @@ export default function Vue3D({ entree, angle, lumiere, libelle, lunes = [], tai
         if (mere) {
           const planete = lireCartes(await enFond({ genre: 'cartes', entree: mere.entree, cote: COTE_NET_3D, version, angle, lumiere }));
           if (!vivant) return;
-          const i = [...mere.lunes].sort((a, b) => a.rang - b.rang).slice(0, LUNES_MAX).findIndex((l) => l.rang === rang);
-          const place = i >= 0 ? placerLunes(planete.parametres, mere.taille, mere.lunes)[i] : undefined;
-          if (place) {
+          const triees = [...mere.lunes].sort((a, b) => a.rang - b.rang);
+          const i = triees.findIndex((l) => l.rang === rang);
+          const places = placerLunes(planete.parametres, mere.taille, mere.lunes);
+          const scene = i >= 0 ? lunesDeScene(places, i) : undefined;
+          const place = scene?.corps;
+          if (scene && place) {
+            const autres = scene.autres.map((p) => triees[places.indexOf(p)]!);
             const pose = poseLune(place.centre, place.rayon);
             orbite.current = pose;
             initiale.current = pose;
+            r.chargerLunes([]);
             r.chargerCartes(planete);
             r.chargerCiel(await ciel, petit ? 512 : 1024);
+            // The other moons of the planet, drawn at their places with their small maps as soon as they are in.
+            void Promise.all(autres.map((l) => enFond({ genre: 'cartes', entree: l.entree, cote: COTE_LUNE_3D, version, angle, lumiere }).then(lireCartes)))
+              .then((cartes) => { if (vivant) { r.chargerLunes(cartes.map((c, k) => ({ cartes: c, ...scene.autres[k]! }))); demande.current(); } }, () => { /* the moon alone */ });
             if (!compact) {
               const apercuLune = lireCartes(await enFond({ genre: 'cartes', entree, cote: COTE_APERCU_3D, version, angle, lumiere }));
               if (!vivant) return;
@@ -191,8 +196,8 @@ export default function Vue3D({ entree, angle, lumiere, libelle, lunes = [], tai
         const apercu = lireCartes(await enFond({ genre: 'cartes', entree, cote: COTE_APERCU_3D, version, angle, lumiere }));
         if (!vivant) return;
         const anneau = apercu.parametres.anneau !== null;
-        const places = placerLunes(apercu.parametres, taille, lunes);
-        orbite.current = { lacet: 0, tangage: 0, distance: distanceDepart(anneau, places) };
+        const places = placerLunes(apercu.parametres, taille, lunes).slice(0, LUNES_MAX);
+        orbite.current = { lacet: 0, tangage: 0, distance: distanceDepart(anneau, places), max: distanceMaxPlanete(places) };
         initiale.current = orbite.current;
         r.chargerCiel(await ciel, petit ? 512 : 1024);
         if (!vivant) return;
