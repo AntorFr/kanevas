@@ -1726,6 +1726,7 @@ the first slice referencing it; epic plan):
 | tool `swn/personnages` | turned on for « Système d'essai » (`poserActivation`); the invented catalogue `catalogue-essai-personnages.json` is imported at the **universe's** level (the system's catalogue stays empty in the repository); no name or figure of the book |
 | « Marta Venn » | level-1 human of the class « Lame », linked to Léa (XP 1, 10 credits); 7 hit points, armour class 15 |
 | « Orlan Pike » | level-3 « Lame », **no player** (« Sans joueur »), XP 7; readable by the GMs only |
+| « Marta Venn » (sheet of the base) | a `personnage` sheet of « Éneria d'essai » with a « Description » section read by the players, linked to no character (`kanevas-personnages-gerer`; the character « Marta Venn » is linked to it by the GM, `PUT /:pid/fiche`) |
 
 Léa and Marta's linked player read Marta alone; Mira and Antor (GMs) read both; Roxane (a player, not linked) reads neither.
 

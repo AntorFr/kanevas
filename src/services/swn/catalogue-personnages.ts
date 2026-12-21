@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Db } from '../../db/db.js';
-import type { CibleCatalogue, DeclarationAide, DeclarationCatalogue, LigneCatalogue, StockageCatalogue } from '../../outils/declaration.js';
+import type { Acteur } from '../types.js';
+import type { BlocFiche, CibleCatalogue, DeclarationAide, DeclarationCatalogue, LigneCatalogue, StockageCatalogue } from '../../outils/declaration.js';
 import { NATURES, type Nature } from '../../outils/swn/personnages/types.js';
 import { ErreurService, introuvable } from '../erreurs.js';
 
@@ -152,7 +153,10 @@ export const cataloguePersonnages: DeclarationCatalogue = {
  * The departure hooks (AD-personnages-gerer-4) are the service's functions, bound when `personnages.ts` loads: this file is
  * imported by the registry and cannot import the service without pulling the sheet services into a cycle.
  */
-interface CrochetsPersonnages { delierCompte(db: Db, universId: number, compteId: number): void; delierFiche(db: Db, universId: number, ficheId: number): void }
+interface CrochetsPersonnages {
+  delierCompte(db: Db, universId: number, compteId: number): void; delierFiche(db: Db, universId: number, ficheId: number): void;
+  blocDeFiche(db: Db, acteur: Acteur, universId: number, ficheId: number): BlocFiche | null;
+}
 let crochets: CrochetsPersonnages | undefined;
 export function brancherCrochetsPersonnages(c: CrochetsPersonnages): void { crochets = c; }
 
@@ -163,6 +167,7 @@ export const declarationPersonnages: DeclarationAide = {
   catalogue: cataloguePersonnages,
   membreRetire: (db, universId, compteId) => crochets?.delierCompte(db, universId, compteId),
   ficheSupprimee: (db, universId, ficheId) => crochets?.delierFiche(db, universId, ficheId),
+  blocsFiche: (db, acteur, universId, ficheId) => crochets?.blocDeFiche(db, acteur, universId, ficheId) ?? null,
   importation: {
     natures: [{ nom: 'personnages', libelle: 'personnage', libellePluriel: 'personnages' }],
     // Lazy: the import reaches the sheet services, which import the registry (a cycle).

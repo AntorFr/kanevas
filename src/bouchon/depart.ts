@@ -458,6 +458,11 @@ function semerPersonnagesEssai(db: Db, id: { antor: number; lea: number }, syste
       ],
     },
   });
+  // The sheet of the base a character gets linked to (AD-personnages-gerer-6): a `personnage` sheet the players read, linked to nobody.
+  const existe = db.prepare("SELECT 1 FROM fiches WHERE univers_id = ? AND type = 'personnage' AND titre = 'Marta Venn'").get(universId);
+  if (existe === undefined) {
+    creerFiche(db, id.antor, universId, { type: 'personnage', titre: 'Marta Venn', sections: [{ titre: 'Description', joueursLisent: true }] });
+  }
 }
 
 /** The stub token of level « administrateur » (AD-portes-3): the account `admin`, every universe, content permission. */

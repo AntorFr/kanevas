@@ -1,4 +1,5 @@
 import type { Db } from '../../db/db.js';
+import type { BlocFiche } from '../../outils/declaration.js';
 import { calculer, NATURES, type Catalogue, type Entree, type Histoire, type Jeu, type Reglages, type Resultat } from '../../outils/swn/personnages/index.js';
 import { resoudreElements } from '../catalogues.js';
 import { brancherCrochetsPersonnages, declarationPersonnages } from './catalogue-personnages.js';
@@ -370,7 +371,7 @@ const fichierLisible = (db: Db, acteur: Acteur, f: FichierRow): boolean => lisib
 /** A readable character on which the gesture is allowed: `introuvable` when unreadable, `refuse` when readable but not allowed. */
 function pourGeste(db: Db, acteur: Acteur, universId: number, personnageId: number, geste: Geste): LignePersonnage {
   const l = lisible(db, acteur, universId, personnageId);
-  if (!peut(db, acteur, refDe(l), geste)) throw refuse();
+  if (!peut(db, acteur, refDe(l), geste)) throw new ErreurService('refuse', 'Vous ne pouvez pas modifier ce personnage.', 'refuse');
   return l;
 }
 
@@ -506,7 +507,14 @@ export function delierFiche(db: Db, universId: number, ficheId: number): void {
   }, 'fiche');
 }
 
-brancherCrochetsPersonnages({ delierCompte, delierFiche });
+/** The block of a sheet (AD-personnages-gerer-3): one line to the linked character's page, only for who reads that character; else `null`. */
+export function blocDeFiche(db: Db, acteur: Acteur, universId: number, ficheId: number): BlocFiche | null {
+  const l = db.prepare('SELECT * FROM swn_personnages WHERE univers_id = ? AND fiche_id = ?').get(universId, ficheId) as LignePersonnage | undefined;
+  if (!l || !peut(db, acteur, refDe(l), 'lire')) return null;
+  return { cle: 'personnage', titre: 'Personnage', lignes: [{ texte: 'Ouvrir le personnage', adresse: `/univers/${universId}/outils/swn/personnages/${l.id}` }] };
+}
+
+brancherCrochetsPersonnages({ delierCompte, delierFiche, blocDeFiche });
 
 // ---- reading for the history (kanevas-personnages-gerer, AD-personnages-gerer-5) ----
 // The history's detail reads a character's row and recomputes a kept `histoire` here, never in `historique.ts` (this file alone reads `swn_personnages`).
