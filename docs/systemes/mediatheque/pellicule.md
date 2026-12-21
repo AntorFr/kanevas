@@ -6,7 +6,7 @@ A block of a text whose images read one at a time (the viewer, E-pellicule-1) an
 
 B-pellicule-1 is stated in `../mediatheque.md`. No table, no column, no route: the block is text of a section, stored and exported with it. The README's « Film strip recipe » plays the notation and the reading gestures in stub mode; its tests are `src/services/markdown-pellicule.test.ts`, `frontend/src/ui/pellicule-logique.test.ts`, `frontend/src/ui/editeur-pellicule.test.ts` and the screen tests `src/e2e/pellicule-lecture.test.ts`, `src/e2e/pellicule-editeur.test.ts`.
 
-## Where it lives in the code
+## Code
 
 Server: the `markdown-it-container` rule of `services/markdown.ts` (marker `+`, `mdSection` and `mdScenario` only). Browser: `Markdown` (`frontend/src/ui/markdown.tsx`) mounts one `Pellicule` (`ui/pellicule.tsx`, `ui/pellicule.css`) per `div.pellicule` through a portal; its pure rules are in `ui/pellicule-logique.ts`. Editor: `blocPellicule` and `dansPellicule` (`ui/editeur-logique.ts`), the `multiple` mode of `SelecteurFichier` (`ecrans/fiche/fichiers.tsx`).
 
@@ -29,7 +29,7 @@ the GM's slide from a GM block). The text below is authoritative where they diff
 The opening line is exactly `+++pellicule` (three `+`, lowercase, nothing after but blanks); the closing line is `+++`
 (three or more `+`, nothing else). The slides are the images the reading renders inside the block, in the order of the
 text; one reference per line is what the editor writes, but several on one line, or text between them, are still read
-(below). Unclosed, the block runs to the end of its container (the engine's rule for any container). Inside a GM block
+(below). Unclosed, the block runs to the end of its container (the engine's rule for any container; why `+` and not `:::`: AD-pellicule-1). Inside a GM block
 the film strip is a GM block's content like any other; a GM block **inside** the film strip hides its slides from
 everyone but the GM (below). Where it is read: the engines that resolve `fichier:` images — a section, a compte-rendu,
 a GM's preview and its public twin (`nature: 'section'` and `'scenario'`). Elsewhere (`nature: 'texte'`: the assistant
@@ -74,7 +74,7 @@ content reads in the flow (below, « no slide »).
   flow, as without the block.
 - **What is not a slide** stays visible, under the viewer, in the order of the text: the frames « Image réservée au
   MJ. », « Fichier supprimé de la médiathèque. » (GM), the waiting tile (GM outside player mode), a document link, any
-  paragraph written inside the block. The rules of AD-117 decide them, unchanged; a player's reserved frame is therefore
+  paragraph written inside the block. AD-117's rules decide them; a player's reserved frame is therefore
   under the viewer, not a slide.
 - **GM block inside the film strip**: its images are slides **for the GM outside player mode only**, at their place in the
   order, their stage marked in its top-left corner with `Pastille sens="secrete"`, `lock` and « MJ seul » (the media
@@ -94,16 +94,16 @@ content reads in the flow (below, « no slide »).
 - **Without the viewer** (a reader that does not run the screen code): the server's HTML is a `div.pellicule` holding the
   images in order, so they read stacked, as without the block.
 
-**Components (guardian's verdict, `../../charte.md` « Components of the film strip »).** The viewer is the new
+**Components (guardian's verdict, `../../charte.md` « Components of the film strip »).** The viewer is
 `Pellicule`; its arrows the *flottante* variant of `BoutonIcone`; the enlarged view `Fenetre` `image`; the GM chip
 `Pastille sens="secrete"`; the failed slide reuses the « Image indisponible. » motif of the attachments; the picker is
-`SelecteurFichier` in its *multiple* mode, whose order badge is new; the toolbar button is one more of `.outils-md`.
+`SelecteurFichier` in its *multiple* mode, whose order badge is its own; the toolbar button is one more of `.outils-md`.
 
 **Editor (E-pellicule-2).** In « Écrire », after « Fichier », the toolbar button « Pellicule » (icon `gallery-horizontal`),
 for who may write the text and wherever « Fichier » is (it needs the media library: not in a text that holds no file).
 It opens « Choisir des images »: E-19's picker (« Choisir un fichier », `SelecteurFichier`) in a **multiple** mode —
 images only (the nature switch hidden, as for an illustration), filtered to what the account sees, no « Ajouter depuis
-l'appareil » tile (the slice picks from the library, B-pellicule-1). A click (or Space) on a tile ticks it and shows its
+l'appareil » tile (the picker takes from the library only, B-pellicule-1). A click (or Space) on a tile ticks it and shows its
 **order number** (1, 2, 3…) in a corner badge; a second click unticks it and renumbers the others. The foot of the box
 says « Aucune image choisie », « 1 image choisie », « 3 images choisies » and holds « Annuler » and the primary « Insérer 3 images », disabled until **two** images
 are ticked, its label « Insérer des images » until then (a strip of one is an image: insert it with « Fichier »). The search and « Charger la suite » keep the ticks.
@@ -115,14 +115,14 @@ nothing to the media library and changes no file's visibility (same rule as « C
 warning reads the references as it does for any (a GM-only image outside a GM block of a section players read). The
 order is the text's: to reorder, move the lines. « Aperçu » shows the viewer as in reading.
 
-**Where it lives, who, states.** E-pellicule-1 is not a screen: it is the reading of a text on **E-9** (sections, an
+**Placement, roles, states.** E-pellicule-1 is not a screen: it is the reading of a text on **E-9** (sections, an
 adventure's sections, an element of a game system opened on E-9, the « Comptes-rendus » block's texts), on E-12
 (proposals' « Rendu ») and in every « Aperçu »; E-pellicule-2 is a button of the text editor (E-9, and the compte-rendu's
 editor that opens on E-9). Roles: **reading** is everyone's who reads the text, with the slides AD-117 and AD-114 leave
 them (a player: readable images outside GM blocks; a GM outside player mode: all, GM-block slides chipped); **the
 button** goes to a GM outside player mode and a player who may write the section (a compte-rendu's author on his own
 text); a GM in player mode and a plain reader have no editor: hidden, never refused. Picker states (those of
-`SelecteurFichier`, unchanged): *loading* — four skeleton tiles; *empty* — « Aucune image à choisir. »; *error* —
+`SelecteurFichier`): *loading* — four skeleton tiles; *empty* — « Aucune image à choisir. »; *error* —
 « Impossible de charger la médiathèque. » with « Réessayer »; *offline* — the shell's existing connection banner (`Bandeau` `perdue`, « Connexion perdue. Ce que vous voyez peut
 être dépassé ; rien n’est enregistré tant qu’elle ne revient pas. ») shows and « Insérer » is disabled while the
 connection is lost, enabled again when it returns, the ticks kept;
@@ -131,10 +131,10 @@ left out, the message « 1 image n'existe plus : elle n'a pas été insérée. �
 only if at least two remain (one inside an existing strip), else nothing is inserted and the box stays open with the
 ticks still there. A search with no result shows the single mode's « Aucune image à choisir. », (the picker does not tell a
 first empty from a search's; the ticks are kept and come back when the search is cleared). Saving's error, version
-conflict, offline and a right lost while editing are those of the section (E-9, « Écrire »), unchanged; a reader
+conflict, offline and a right lost while editing are those of the section (E-9, « Écrire »); a reader
 who may not write (a shared link, a player without the right) has no editor, so no button.
-Picker's extreme content: a library of hundreds of images — « Charger la suite » as today, ticks kept across pages,
-no cap on the number ticked; a long file name — the tile's name cut as today. Extreme content: 40 slides — the strip scrolls, the count reads « 12 / 40 »; a very long alternative text is cut on
+Picker's extreme content: a library of hundreds of images — « Charger la suite », ticks kept across pages,
+no cap on the number ticked; a long file name — the tile's name cut. Extreme content: 40 slides — the strip scrolls, the count reads « 12 / 40 »; a very long alternative text is cut on
 one line; a portrait 3:4 and a panorama 4:1 in one strip — one stage height, each image whole on `--surface-2`; two
 film strips in one section are two independent viewers.
 
@@ -142,7 +142,7 @@ E-pellicule-1 and E-pellicule-2 are a block and a button of E-9 (and of the text
 
 | | GM outside player mode | GM in player mode | Player who may write the text | Reading player, or any reader without the right to write | Assistant, MCP door, import token (read or write) |
 |---|---|---|---|---|---|
-| Viewer (E-pellicule-1) | every readable image a slide, GM-block slides chipped « MJ seul » | the player's view | the player's view | the images it may read (AD-117: a file it may not read is the « Image réservée au MJ. » frame under the viewer, never a slide) outside GM blocks (AD-114: a GM block does not exist for it); nothing counts the others | no viewer: they read text, the block as its `+++` lines (`markdown` form, AD-pellicule-2), under the rules of their role for `:::mj` (AD-114, unchanged) |
+| Viewer (E-pellicule-1) | every readable image a slide, GM-block slides chipped « MJ seul » | the player's view | the player's view | the images it may read (AD-117: a file it may not read is the « Image réservée au MJ. » frame under the viewer, never a slide) outside GM blocks (AD-114: a GM block does not exist for it); nothing counts the others | no viewer: they read text, the block as its `+++` lines (`markdown` form, AD-pellicule-2), under the rules of their role for `:::mj` (AD-114) |
 | « Pellicule » button (E-pellicule-2) | yes | hidden (no editor) | yes | hidden (no editor) | — (they write the notation as text) |
 
 **Criteria.**
