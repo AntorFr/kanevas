@@ -299,7 +299,8 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
     test('nominal : Antor déplace le token d\'Aldric au clavier (3 x 1 %, puis Maj 5 %) et la position survit au rechargement', async () => {
       await ouvrirCarte(m.antor, m, carte);
       await noeud(m.antor, 'Maître Aldric').click();
-      assert.ok((await texte(m.antor)).includes('Maître Aldric · Personnage'));
+      // The selection bar (BarreElement) carries the title and the type side by side.
+      assert.deepEqual((await m.antor.getByRole('toolbar', { name: rx('Actions de Maître Aldric') }).innerText()).split('\n').map((l: string) => l.trim()).filter(Boolean).slice(0, 2), ['Maître Aldric', 'Personnage']);
       for (let i = 0; i < 3; i++) await m.antor.keyboard.press('ArrowRight');
       await m.antor.keyboard.press('Shift+ArrowDown');
       await attendre(m.antor);
@@ -349,7 +350,8 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
     test('nominal : le clic sur un token ouvre « Maître Aldric · Personnage » avec « Ouvrir la fiche », qui mène à la fiche', async () => {
       await ouvrirCarte(m.antor, m, carte);
       await noeud(m.antor, 'Maître Aldric').click();
-      assert.ok((await texte(m.antor)).includes('Maître Aldric · Personnage'));
+      // The selection bar (BarreElement) carries the title and the type side by side.
+      assert.deepEqual((await m.antor.getByRole('toolbar', { name: rx('Actions de Maître Aldric') }).innerText()).split('\n').map((l: string) => l.trim()).filter(Boolean).slice(0, 2), ['Maître Aldric', 'Personnage']);
       assert.equal(await m.antor.getByRole('button', { name: rxExact('Retirer de la carte') }).count() >= 1, true);
       await m.antor.getByRole('toolbar').getByRole('button', { name: rxExact('Fiche') }).click();
       await m.antor.getByRole('button', { name: rxExact('Ouvrir la fiche') }).click();
