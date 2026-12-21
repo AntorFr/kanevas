@@ -210,7 +210,7 @@ describe('E-29 Jeu : la table côté MJ et côté joueuse', { skip: skipBrowser 
     await jeu(antor, c);
     await ajouterDisque('Pion lié');
     await antor.getByText('Pion lié', { exact: true }).first().waitFor();
-    assert.equal(await antor.getByRole('button', { name: 'Ouvrir la fiche' }).count(), 0);
+    assert.equal(await antor.getByRole('button', { name: 'Fiche', exact: true }).count(), 0);
     await antor.getByRole('button', { name: 'Actions sur Pion lié' }).click();
     await antor.getByRole('menuitem', { name: /Lier une fiche/ }).click();
     const d = antor.getByRole('dialog');
@@ -220,7 +220,7 @@ describe('E-29 Jeu : la table côté MJ et côté joueuse', { skip: skipBrowser 
     await premiere.click();
     await jusque(antor, c, 't.etat.pions[0].fiche_id !== null');
     await antor.getByRole('button', { name: 'Actions sur Pion lié' }).click();
-    await antor.getByRole('menuitem', { name: /Ouvrir la fiche/ }).click();
+    await antor.getByRole('menuitem', { name: 'Fiche', exact: true }).click();
     await antor.getByText(titre, { exact: false }).first().waitFor();
     await antor.keyboard.press('Escape');
     await antor.getByRole('button', { name: 'Actions sur Pion lié' }).click();
