@@ -57,5 +57,13 @@ Continuation of [lot-mediatheque.md](lot-mediatheque.md): same form, same lot, t
 | `src/e2e/pellicule-lecture.test.ts` | `une seule image lisible : la scène seule, sans flèches, compte ni bande` | affichage | — | gardé |
 | `src/e2e/pellicule-lecture.test.ts` | `la seule image est réservée au MJ : le joueur lit le cadre, aucune visionneuse` | affichage | — | gardé |
 | `src/e2e/pellicule-lecture.test.ts` | `images hors pellicule : deux images sans bloc, toutes deux visibles l’une sous l’autre` | affichage | — | gardé |
+| `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-9 lecture : quatre portraits lus par Léa à 1280, 834 et 390 px — une image, « 1 / 4 », quatre vignettes, vignette 3, flèche suivante` | affichage | — | gardé |
+| `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-9 lecture : une section sans le bloc montre ses deux images l’une sous l’autre, sans visionneuse` | affichage | — | gardé |
+| `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-pellicule-1 clavier : → , Fin, Début sur l’image ; la phrase « Image 2 sur 4 : … » est annoncée` | affichage | — | gardé |
+| `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-pellicule-1 : une seule image lisible — l’image seule, sans flèches, sans compte ; deux pellicules d’une section sont indépendantes` | affichage | — | gardé |
+| `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-pellicule-1 contenu extrême : 40 images — « 12 / 40 » sur la douzième, la page ne défile pas de côté` | affichage | — | gardé |
+| `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-pellicule-1 MJ seul : Antor lit « 1 / 4 » et « MJ seul » sur la vignette 2 ; Léa lit « 1 / 3 » et nulle part « MJ seul »` | affichage | — | gardé |
+| `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-pellicule-1 gestes : un glissement vers la gauche passe à l’image suivante sans ouvrir la fenêtre ; un clic ouvre l’image titrée, Échap rend le focus` | affichage | — | gardé |
+| `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-pellicule-2 éditeur : trois images cochées dans l’ordre 3, 1, 2 — « Insérer » inactif à une coche, le texte porte le bloc dans cet ordre` | affichage | — | gardé |
 
 **Fichiers de l’epic `kanevas-battlemap`** (bibliothèque d’assets et direction artistique, E-25 et E-26, ajoutés après l’inventaire) : 73 tests (puis 15 de l’éditeur et de la liste, E-28 et E-10, puis 15 de la génération, E-27, au même classement), classés `affichage` et gardés tels quels ; leurs effets (droits, comptes, empreinte, retrait) sont déjà prouvés par les tests de routes et de services du module `battlemap`, non reclassés ici.
