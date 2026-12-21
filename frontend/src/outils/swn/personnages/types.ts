@@ -9,7 +9,7 @@ export interface LignePersonnage {
   perime: boolean;
 }
 
-export interface Competence { cle: string; nom: string; niveau: number; psychique: boolean; resume: string | null; description: string | null }
+export interface Competence { cle: string; nom: string; niveau: number; attribut?: string | null; psychique: boolean; resume: string | null; description: string | null }
 export interface Talent { cle: string; nom: string; niveau: number; resume: string | null; description: string | null; texte: string[] }
 export interface Technique { id: string; nom: string; niveau: number; discipline_nom: string | null; resume: string | null; description: string | null }
 export interface Discipline { cle: string; nom: string; niveau: number; resume: string | null; description: string | null }
@@ -34,7 +34,9 @@ export interface FichePersonnage {
   sauvegardes: { physique: number; evasion: number; mentale: number };
   bonus_attaque: number; initiative: number;
   pv: { max: number; actuels: number };
-  effort: { max: number; libres: number };
+  tension: { max: number | null; actuelle: number };
+  effort: { max: number; libres: number; engage: { scene: number; jour: number } };
+  mods: Record<string, number>; malus_tests: Record<string, number>;
   ca: number; ca_source: string; reduction: string | null; notes_combat: string[];
   armes: Arme[]; equipement: Objet[];
   enc: { pret: number; pret_max: number; range: number; range_max: number; etat: string };
@@ -42,13 +44,24 @@ export interface FichePersonnage {
   creation: { methode: string | null; attributs: Record<string, number> | null; des_attributs: Record<string, number[]> | null; mode_historique: string | null; loisir: string | null };
 }
 
+/** State of play as `etat_jeu` carries it (docs/donnees.md). */
+export interface Jeu {
+  pv_actuels?: number; tension?: number;
+  effort_engage?: { scene?: number; jour?: number };
+  lignes?: Record<string, { etat?: string; charges_restantes?: number }>;
+  versions_enregistrees?: { catalogue?: string | number; reglages?: string | number };
+}
+
 export interface VuePersonnage {
   id: number; nom: string; joueur: { nom: string } | null;
   fiche: FichePersonnage; erreurs: string[]; perime: boolean;
+  version_jeu: number; etat_jeu: Jeu;
 }
 
 export interface LigneJournal {
   id: number; date: string;
   auteur: { nom: string } | { jeton: string } | 'assistant' | 'import';
   geste: string | null;
+  /** The state before a `jeu` line (kept 30 days); absent after. */
+  valeurAvant?: unknown;
 }

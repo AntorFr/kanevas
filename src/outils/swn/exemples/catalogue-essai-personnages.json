@@ -8,6 +8,7 @@
     { "cle": "bricolage", "nom": "Bricolage", "donnees": { "entretien": true } },
     { "cle": "furtivite", "nom": "Furtivité", "donnees": {} },
     { "cle": "conduite", "nom": "Conduite", "donnees": {} },
+    { "cle": "pilotage", "nom": "Pilotage", "donnees": {} },
     { "cle": "resonance", "nom": "Résonance", "resume": "Ressentir l'humeur d'autrui", "donnees": { "psychique": true } }
   ],
   "origines": [

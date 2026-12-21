@@ -3,3 +3,5 @@
 .vx-stepper output { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
 .compteur-sur { color: var(--texte-2); font-size: var(--t-13); }
 .compteur-refus { color: var(--danger); font-size: var(--t-13); }
+.compteur-saisie { width: 4.5ch; min-height: 44px; box-sizing: content-box; padding: 0 var(--e-2); text-align: center; font: inherit; font-variant-numeric: tabular-nums; color: var(--texte); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-champ); }
+.compteur-saisie:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

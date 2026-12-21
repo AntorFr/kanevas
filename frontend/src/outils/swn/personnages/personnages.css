@@ -99,3 +99,20 @@ body:has(.personnages-liste), body:has(.personnage-page) { background: var(--pj-
 .pastilles-niveau { display: inline-flex; gap: 4px; flex: none; }
 .pastilles-niveau i { width: 11px; height: 11px; box-sizing: border-box; border: 1.5px solid var(--pj-comp-texte); border-radius: 50%; }
 .pastilles-niveau i.plein { background: var(--pj-comp-texte); }
+
+/* E-45 in play (kanevas-personnages-jouer-ecran). Tokens only; every control a 44 px target on a coarse pointer, nothing on hover. */
+.nom-jet, .case-jet { font: inherit; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; text-align: left; min-height: 44px; }
+.nom-jet { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--pj-ident); }
+.nom-jet:focus-visible, .case-jet:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--rayon-item); }
+.case-jet { display: contents; }
+button.case-jet { display: block; text-align: inherit; }
+.jeu-compteur { display: flex; align-items: center; gap: var(--e-3); flex-wrap: wrap; margin-bottom: var(--e-2); }
+.jeu-compteur-nom { min-width: 9ch; color: var(--pj-encre-2); font-size: var(--t-14); }
+.personnage-zero-pv { display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; margin: var(--e-2) 0; padding: var(--e-2) var(--e-3); border-left: 4px solid var(--danger); background: var(--pj-bloc-2); color: var(--danger); font-weight: 600; border-radius: var(--rayon-item); }
+.personnage-zero-pv .aide-depliable { flex-basis: 100%; font-weight: 400; color: var(--pj-encre); }
+.jeu-effort-points { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e-3); }
+.jeu-boutons { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-top: var(--e-2); }
+.jeu-charges { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--e-2); justify-content: flex-end; }
+.jeu-charges-compte { font-variant-numeric: tabular-nums; color: var(--pj-encre-2); }
+.jet-aide { margin: var(--e-2) 0 0; color: var(--texte-2); font-size: var(--t-14); }
+.personnages-journal-detail { list-style: none; padding: 0 var(--e-3) var(--e-2); }
