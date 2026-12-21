@@ -275,17 +275,17 @@ test('token sélectionné : anneau ambre visible, panneau MJ ambré, icônes sur
   assert.ok(icones >= 3, `icônes sur les actions de l'en-tête : ${icones}`);
   await token(antor, 'Maître Aldric').click();
   await attendre(antor);
-  const panneau = antor.locator('.barre-selection');
+  const panneau = antor.locator('.barre-element');
   await panneau.waitFor();
   const couleurs = await antor.evaluate(() => {
     const t = document.querySelector('.carte-token[aria-pressed=true] i') as HTMLElement;
-    const p = document.querySelector('.barre-selection') as HTMLElement;
+    const p = document.querySelector('.barre-element') as HTMLElement;
     return { ombre: getComputedStyle(t).boxShadow, borduresT: getComputedStyle(t).borderTopColor, borduresP: getComputedStyle(p).borderTopColor };
   });
   const AMBRE = /242, 163, 60|138, 83, 0/; // --mj, thème sombre ou clair
   assert.match(couleurs.ombre, AMBRE, `anneau ambre (--mj) attendu : ${couleurs.ombre}`);
   assert.match(couleurs.borduresT, AMBRE);
-  // The selection panel is the surface's floating `BarreSelection` (docs/ecrans.md, E-11): no amber frame of its own any more, the ring stays.
+  // The selection bar is the floating `BarreElement` (docs/ecrans.md, E-11): no amber frame of its own, the ring stays.
   assert.ok(await panneau.getByRole('button', { name: /Retirer/ }).locator('svg').count() >= 1, 'icône sur Retirer');
   await antor.screenshot({ path: '/tmp/e11-selection.png' });
 });
@@ -331,7 +331,21 @@ test('visibilité : Léa voit le fond et Aldric, ni la faction secrète ni son t
   assert.equal(await lea.locator('.carte-fond').count() >= 1, true, 'le fond est là');
   assert.equal(await lea.locator('.carte-token').count(), 1, 'un seul token pour Léa');
   await lea.screenshot({ path: '/tmp/e11-joueuse.png' });
+  // Léa's touch selects (AD-annexe-6): no navigation, the bar names the token and offers « Fiche » alone — never « Retirer de la carte ».
   await lea.locator('.carte-token').first().click();
+  const barre = lea.getByRole('toolbar', { name: rx('Actions de Maître Aldric') });
+  await barre.waitFor();
+  assert.ok(!lea.url().includes(`/fiche/${aldric}`), 'le toucher ne quitte pas la carte');
+  assert.equal(await lea.locator('.carte-token[aria-pressed=true]').count(), 1);
+  assert.ok((await barre.innerText()).includes('Maître Aldric'));
+  assert.equal(await barre.getByRole('button', { name: rxExact('Fiche') }).count(), 1);
+  assert.equal(await barre.getByRole('button', { name: rx('Retirer') }).count(), 0, 'pas de retrait pour Léa');
+  assert.equal(await lea.getByRole('link', { name: rxExact('Ouvrir la fiche') }).count(), 0);
+  // « Fiche » opens the sheet at the side (E-43), « Ouvrir la fiche » there leaves for E-9.
+  await barre.getByRole('button', { name: rxExact('Fiche') }).click();
+  await lea.getByRole('button', { name: rxExact('Ouvrir la fiche') }).waitFor();
+  assert.ok(!lea.url().includes(`/fiche/${aldric}`), 'E-43 ne change pas de page');
+  await lea.getByRole('button', { name: rxExact('Ouvrir la fiche') }).click();
   await lea.waitForURL(rx(`/fiche/${aldric}`));
   await lea.getByRole('heading', { name: 'Maître Aldric' }).first().waitFor();
 });
@@ -377,7 +391,7 @@ test('retrait : confirmation, rien au premier clic, Annuler, puis la fiche reste
   await api(antor, 'POST', `${base()}/elements`, { ficheId: aldric, x: 50, y: 50 });
   await ouvrir(antor);
   await token(antor, 'Maître Aldric').click();
-  await antor.getByRole('link', { name: rxExact('Ouvrir la fiche') }).waitFor();
+  await antor.getByRole('toolbar').getByRole('button', { name: rxExact('Fiche') }).waitFor();
   await antor.getByRole('toolbar').getByRole('button', { name: rxExact('Retirer de la carte') }).click();
   await antor.getByRole('toolbar').getByText('Retirer « Maître Aldric » de cette carte ? La fiche reste.').waitFor();
   assert.equal((await elements()).filter((e: Any) => e.titre === 'Maître Aldric').length, 1, 'rien retiré au premier clic');
@@ -392,7 +406,7 @@ test('panneau du token : « Retirer de la carte » en contour, rien ne le recouv
     await page.waitForLoadState('networkidle');
     await ouvrir(page);
     await token(page, 'Maître Aldric').click();
-    await page.getByRole('link', { name: rxExact('Ouvrir la fiche') }).waitFor();
+    await page.getByRole('toolbar').getByRole('button', { name: rxExact('Fiche') }).waitFor();
     const bouton = page.getByRole('toolbar').getByRole('button', { name: rxExact('Retirer de la carte') });
     await bouton.scrollIntoViewIfNeeded();
     const style = await bouton.evaluate((el: Any) => {
@@ -401,7 +415,7 @@ test('panneau du token : « Retirer de la carte » en contour, rien ne le recouv
     });
     assert.notEqual(style.fond, style.texte, `texte illisible sur son fond (${viewport.width}px)`);
     const recouvert = await page.evaluate(() => {
-      const panneau = document.querySelector('.barre-selection') as HTMLElement;
+      const panneau = document.querySelector('.barre-element') as HTMLElement;
       const pastille = document.querySelector('#assistant-bouton button') as HTMLElement | null;
       const rp = pastille?.getBoundingClientRect();
       return Array.from(panneau.querySelectorAll('button, a')).map((b) => {

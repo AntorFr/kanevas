@@ -175,6 +175,12 @@ test('Léa, graphe visible : trois nœuds et le seul « rival de » ; toucher un
   await lea.screenshot({ path: '/tmp/e11-graphe-joueuse.png' });
 
   await lea.locator('.graphe .carte-token[aria-label="La Guilde"]').click();
+  const barre = lea.getByRole('toolbar', { name: rx('Actions de La Guilde') });
+  await barre.waitFor();
+  assert.ok(!lea.url().includes(`/fiche/${guilde}`), 'le toucher sélectionne, il ne quitte pas le graphe');
+  assert.equal(await barre.getByRole('button', { name: rx('Retirer') }).count(), 0, 'pas de retrait pour Léa');
+  await barre.getByRole('button', { name: rxExact('Fiche') }).click();
+  await lea.getByRole('button', { name: rxExact('Ouvrir la fiche') }).click();
   await lea.waitForURL(rx(`/fiche/${guilde}`));
   await lea.getByRole('heading', { name: 'La Guilde' }).first().waitFor();
 });
@@ -230,7 +236,7 @@ test('fiche illisible : deux nœuds, « Aucun lien entre ces fiches. », aucune 
 test('MJ : sélection d’un nœud, panneau, retrait avec confirmation ; la fiche reste', opts, async () => {
   await ouvrir(antor);
   await antor.locator('.graphe .carte-token[aria-label="La Guilde"]').click();
-  await antor.getByRole('link', { name: rxExact('Ouvrir la fiche') }).waitFor();
+  await antor.getByRole('toolbar').getByRole('button', { name: rxExact('Fiche') }).waitFor();
   await antor.screenshot({ path: '/tmp/e11-graphe-selection.png' });
   await antor.getByRole('toolbar').getByRole('button', { name: rxExact('Retirer de la carte') }).click();
   await antor.getByRole('toolbar').getByText('Retirer « La Guilde » de cette carte ? La fiche reste.').waitFor();

@@ -191,10 +191,10 @@ describe('E-11 en cadre surface (revue de kanevas-navigation-univers-surfaces-ca
       await antor.getByRole('button', { name: rxExact('Maître Aldric') }).click();
       const barre = antor.getByRole('toolbar');
       await barre.waitFor();
-      const b = await boite(antor, '.barre-selection');
+      const b = await boite(antor, '.barre-element');
       assert.ok(b.x >= 0 && b.r <= 390 + 1, `la barre est dans l’écran : ${JSON.stringify(b)}`);
-      for (const nom of ['Ouvrir la fiche', 'Retirer de la carte']) {
-        const cible = barre.getByRole(nom === 'Ouvrir la fiche' ? 'link' : 'button', { name: rxExact(nom) });
+      for (const nom of ['Fiche', 'Retirer de la carte']) {
+        const cible = barre.getByRole('button', { name: rxExact(nom) });
         const r = await cible.boundingBox();
         assert.ok(r && r.x >= 0 && r.x + r.width <= 391, `« ${nom} » hors de l’écran : ${JSON.stringify(r)}`);
         const touche = await cible.evaluate((e: HTMLElement) => {

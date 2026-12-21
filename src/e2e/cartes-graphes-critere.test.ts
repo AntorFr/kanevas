@@ -148,9 +148,11 @@ describe('kanevas-cartes-graphes, critère de sortie au navigateur', { skip: ski
     await lea.screenshot({ path: `${CAPTURES}/critere-lea-carte.png`, fullPage: true });
   });
 
-  // Fails if touching the token does not navigate to the sheet.
+  // Fails if touching the token does not select it, or if « Fiche » then « Ouvrir la fiche » does not reach the sheet (AD-annexe-6).
   test('Léa touche le token d\'Aldric et arrive sur sa fiche', async () => {
     await lea.locator('.carte-token').filter({ hasText: rx('Maître Aldric') }).first().click();
+    await lea.getByRole('toolbar').getByRole('button', { name: 'Fiche', exact: true }).click();
+    await lea.getByRole('button', { name: 'Ouvrir la fiche', exact: true }).click();
     await lea.getByRole('heading', { name: 'Maître Aldric', level: 1 }).waitFor();
     assert.ok(!lea.url().includes('/cartes/'));
     assert.ok((await texte(lea)).includes('Apparence'));
