@@ -9,20 +9,21 @@ import { ecrire } from './historique.js';
 interface CompteRow {
   id: number;
   username: string | null;
-  email: string | null;
-  pseudo: string | null;
-  nom_affiche: string;
+  // Absent on a base read before migration 0069 (a test that serves an old schema).
+  email?: string | null;
+  pseudo?: string | null;
+  nom_affiche?: string;
   cree_le: string;
 }
 
-const COLONNES = 'id, username, email, pseudo, nom_affiche, cree_le';
+const COLONNES = '*';
 
 const versCompte = (r: CompteRow): Compte => ({
   id: r.id,
   username: r.username,
-  email: r.email,
-  pseudo: r.pseudo,
-  nom: r.nom_affiche,
+  email: r.email ?? null,
+  pseudo: r.pseudo ?? null,
+  nom: r.nom_affiche ?? r.username ?? '',
   creeLe: r.cree_le,
 });
 

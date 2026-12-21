@@ -71,9 +71,9 @@ export function ajouterMembreNoyau(
   },
 ): Membre {
   verifierRole(role);
-  const compte = db.prepare('SELECT id, username, nom_affiche AS nom FROM comptes WHERE username = ?').get(
+  const compte = db.prepare('SELECT * FROM comptes WHERE username = ?').get(
     username.trim(),
-  ) as { id: number; username: string; nom: string } | undefined;
+  ) as { id: number; username: string; nom_affiche?: string } | undefined;
   if (!compte) throw new ErreurService('invalide', raisons.jamaisConnecte);
   try {
     db.prepare('INSERT INTO membres (univers_id, compte_id, role) VALUES (?, ?, ?)').run(
@@ -87,7 +87,7 @@ export function ajouterMembreNoyau(
     }
     throw e;
   }
-  return { compteId: compte.id, username: compte.username, nom: compte.nom, role };
+  return { compteId: compte.id, username: compte.username, nom: compte.nom_affiche ?? compte.username, role };
 }
 
 export function ajouterMembre(
@@ -112,10 +112,10 @@ export function changerRoleNoyau(
   return db.transaction(() => {
     const actuel = db
       .prepare(
-        `SELECT m.role, c.username, c.nom_affiche AS nom FROM membres m JOIN comptes c ON c.id = m.compte_id
+        `SELECT m.role, c.* FROM membres m JOIN comptes c ON c.id = m.compte_id
          WHERE m.univers_id = ? AND m.compte_id = ?`,
       )
-      .get(universId, compteId) as { role: Role; username: string | null; nom: string } | undefined;
+      .get(universId, compteId) as { role: Role; username: string | null; nom_affiche?: string } | undefined;
     if (!actuel) throw introuvable();
     if (actuel.role === 'mj' && role !== 'mj' && nombreMJ(db, universId) <= 1) {
       throw new ErreurService('invalide', RAISON_DERNIER_MJ);
@@ -126,7 +126,7 @@ export function changerRoleNoyau(
       compteId,
     );
     if (role === 'mj') effacerAuteur(db, universId, compteId);
-    return { compteId, username: actuel.username, nom: actuel.nom, role };
+    return { compteId, username: actuel.username, nom: actuel.nom_affiche ?? actuel.username ?? '', role };
   })();
 }
 
