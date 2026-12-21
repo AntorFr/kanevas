@@ -4,8 +4,9 @@
 import { BookOpen, Copy, Link2, Trash2, Unlink } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import { lire } from '../../../api';
+import { ErreurApi, lire } from '../../../api';
 import { useAnnexe } from '../../../cadre/annexe';
+import { adresseLecture } from '../../../cadre/PanneauAnnexe';
 import { Bouton, Champ, Fenetre, Interrupteur } from '../../../ui';
 import type { Bornes, Coeur } from './coeur';
 import { erreurTaille } from './taille';
@@ -192,7 +193,7 @@ function Element1({
         />
         {erreurEchelle !== '' && <p className="editeur-erreur" role="alert">{erreurEchelle}</p>}
       </div>
-      <FicheLiee e={e} onLier={() => setLier(true)} onDelier={() => geste([{ type: 'lier_fiche', id: e.id }])} />
+      <FicheLiee universId={universId} e={e} onLier={() => setLier(true)} onDelier={() => geste([{ type: 'lier_fiche', id: e.id }])} />
       <div className="editeur-actions">
         <Bouton icone={Copy} onClick={() => dupliquer([e.id])}>Dupliquer</Bouton>
         <Bouton icone={Trash2} onClick={() => geste([{ type: 'supprimer_element', id: e.id }])}>Supprimer</Bouton>
@@ -208,9 +209,21 @@ function Element1({
   );
 }
 
-/** The linked sheet: « Fiche » opens it in E-43 (the server answers what the reader may read; a sheet gone is « Introuvable. » there). */
-function FicheLiee({ e, onLier, onDelier }: { e: Element; onLier: () => void; onDelier: () => void }) {
+/** The linked sheet: its title is read now, under the reader's rights (E-9's own address); « Fiche » opens it in E-43. */
+function FicheLiee({ universId, e, onLier, onDelier }: { universId: number; e: Element; onLier: () => void; onDelier: () => void }) {
   const annexe = useAnnexe();
+  const [etat, setEtat] = useState<{ k: 'charge' } | { k: 'ok'; titre: string } | { k: 'perdue' }>({ k: 'charge' });
+  useEffect(() => {
+    if (!e.fiche_id) return;
+    let actif = true;
+    setEtat({ k: 'charge' });
+    lire<Fiche>(adresseLecture(universId, e.fiche_id, false)).then(
+      (f) => actif && setEtat({ k: 'ok', titre: f.titre }),
+      (x) => actif && setEtat(x instanceof ErreurApi && x.statut === 0 ? { k: 'charge' } : { k: 'perdue' }),
+    );
+    return () => { actif = false; };
+  }, [universId, e.fiche_id]);
+
   if (!e.fiche_id) {
     return (
       <div className="editeur-fiche">
@@ -224,8 +237,11 @@ function FicheLiee({ e, onLier, onDelier }: { e: Element; onLier: () => void; on
   return (
     <div className="editeur-fiche">
       <span className="lib-champ">Fiche liée</span>
+      {etat.k === 'charge' && <p className="editeur-note" role="status">Chargement…</p>}
+      {etat.k === 'ok' && <p className="editeur-fiche-titre">{etat.titre}</p>}
+      {etat.k === 'perdue' && <p className="editeur-note" role="status">Fiche introuvable</p>}
       <div className="editeur-actions">
-        {annexe && <Bouton icone={BookOpen} onClick={(ev) => annexe.ouvrir(fid, ev.currentTarget)}>Fiche</Bouton>}
+        {etat.k === 'ok' && annexe && <Bouton icone={BookOpen} onClick={(ev) => annexe.ouvrir(fid, ev.currentTarget)}>Fiche</Bouton>}
         <Bouton icone={Link2} onClick={onLier}>Lier une fiche…</Bouton>
         <Bouton icone={Unlink} onClick={onDelier}>Délier</Bouton>
       </div>
