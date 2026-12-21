@@ -2195,7 +2195,7 @@ content reads in the flow (below, « no slide »).
 - **Swipe**: on the stage, a horizontal drag of 40 px or more (more horizontal than vertical) goes to the next slide
   (towards the left) or the previous one (towards the right), at the ends nothing; the stage has
   `touch-action: pan-y`, so a vertical drag scrolls the page. A swipe never opens the enlarged view.
-- **Enlarge**: a click or tap on the stage image (it is a button, « Agrandir l'image »; Enter and Space on it) opens
+- **Enlarge**: a click or tap on the stage image (it is a button, « Agrandir l’image »; Enter and Space on it) opens
   `Fenetre` in its `image` variant titled by the alternative text (or « Image » when empty), the image at up to the
   window's size; Escape or « Fermer » closes it and the focus returns to the stage. The enlarged view shows that one
   image (no arrows of its own).
