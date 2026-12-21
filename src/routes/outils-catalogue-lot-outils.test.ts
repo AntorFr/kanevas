@@ -1,4 +1,4 @@
-// Door of the lot « outils » for `src/e2e/outils-catalogue-ecrans-verif.test.ts` (docs/tests-ecran/lot-outils.md): what the player reads of a
+// Door of the lot « outils » for `src/e2e/outils-catalogue-ecrans-verif.test.ts` (docs/guides/tests-ecran/lot-outils.md): what the player reads of a
 // catalogue once the GM hides an element or withdraws a system one, and gets back when they are shown again (in-process, no browser).
 // The refusals and the shapes are `src/routes/outils-catalogue.test.ts`; the two levels are `outils-catalogue-ensemble-lot-outils.test.ts`.
 import assert from 'node:assert/strict';

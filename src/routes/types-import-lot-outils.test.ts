@@ -1,4 +1,4 @@
-// Doors of the lot « outils » for the import cases of `src/e2e/types-besoin-verification.test.ts` (docs/tests-ecran/lot-outils.md): the import
+// Doors of the lot « outils » for the import cases of `src/e2e/types-besoin-verification.test.ts` (docs/guides/tests-ecran/lot-outils.md): the import
 // API takes the thirteen types and a sub-type of 60 characters, refuses the rest, and answers 401 without a valid token (`inject`, no browser).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
