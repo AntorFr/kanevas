@@ -6,7 +6,7 @@ In force.
 
 ## Context
 
-Binds: AD-liens-2, rule 10 of `docs/donnees.md`.
+Binds: AD-liens-2, rules 3 and 6 of the permission rules in `docs/systemes/socle/donnees.md`.
 
 Prevents: « Image réservée au MJ. » revealing that a sheet hides a body of a hidden system, a GM left with an empty frame he cannot explain.
 
