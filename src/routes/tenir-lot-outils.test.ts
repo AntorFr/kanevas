@@ -1,4 +1,4 @@
-// Door of the lot « outils » for `src/e2e/tenir-ensemble-besoin.test.ts` (docs/tests-ecran/lot-outils.md): a renamed sheet in the type list
+// Door of the lot « outils » for `src/e2e/tenir-ensemble-besoin.test.ts` (docs/guides/tests-ecran/lot-outils.md): a renamed sheet in the type list
 // and in the search, in-process on the seeded « Lame d'Ébène ». The rename itself is `tenir-fiche-service.test.ts`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
