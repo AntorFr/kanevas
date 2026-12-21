@@ -154,8 +154,10 @@ async function images(opt) {
       try { if ((await fetch(`${base}/healthz`)).ok) break; } catch { /* not yet */ }
       await new Promise((r) => setTimeout(r, 200));
     }
-    const navigateur = await playwright.chromium.launch({ args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-    const connecter = async (nom, theme, viewport) => {
+    // The maps are 2D canvases: rasterised on the CPU (`--disable-gpu`) they are the same to the bit at every run; the 3D view needs WebGL2 (SwiftShader).
+    const navigateurCartes = await playwright.chromium.launch({ args: ['--no-sandbox', '--disable-gpu', '--num-raster-threads=1'] });
+    const navigateur3d = await playwright.chromium.launch({ args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+    const connecter = async (nom, theme, viewport, navigateur = navigateurCartes) => {
       const ctx = await navigateur.newContext({
         baseURL: base, viewport, reducedMotion: 'reduce', colorScheme: theme === 'clair' ? 'light' : 'dark',
         deviceScaleFactor: 1, locale: 'fr-FR', timezoneId: 'UTC',
@@ -254,7 +256,7 @@ async function images(opt) {
         await c.ctx.close();
       }
       // ---- the 3D view of a body's panel, in the poses of `planche-vue3d.mjs`
-      const c3 = await connecter('Léa', theme, GRAND);
+      const c3 = await connecter('Léa', theme, GRAND, navigateur3d);
       for (const p of PLANETES) {
         if (!veut(`${theme}-3d-${p.id}-`)) continue;
         const o = lieux.get(p.id);
@@ -284,7 +286,8 @@ async function images(opt) {
       await e2.ctx.close();
       }
     }
-    await navigateur.close();
+    await navigateurCartes.close();
+    await navigateur3d.close();
   } finally { serveur.kill(); }
 }
 
