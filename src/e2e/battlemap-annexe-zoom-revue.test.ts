@@ -38,8 +38,8 @@ describe('E-29 + E-43 : le zoom et la barre de sélection ne passent pas sous la
 
   const coupe = (a: Any, b: Any): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-  for (const [l, h] of [[1280, 800], [834, 800], [390, 844]] as const) {
-    it(`à ${l} px, ni le zoom ni la barre « Fiche » ne passent sous E-43`, async () => {
+  it('à 1280, 834 et 390 px, ni le zoom ni la barre « Fiche » ne passent sous E-43', async () => {
+    for (const [l, h] of [[1280, 800], [834, 800], [390, 844]] as const) {
       const r = await antor.request.post(`${api}/cartes`, { data: { titre: `Zoom ${l}`, largeur: 30, hauteur: 20 } });
       assert.equal(r.status(), 201);
       const c = ((await r.json()) as Any).id;
@@ -67,12 +67,12 @@ describe('E-29 + E-43 : le zoom et la barre de sélection ne passent pas sous la
       const pb = (await panneau.boundingBox()) as Any;
       const zoom = (await antor.locator('.canevas-zoom').boundingBox()) as Any;
       assert.ok(zoom, 'le zoom est affiché');
-      assert.ok(!coupe(zoom, pb), `zoom ${JSON.stringify(zoom)} recouvert par E-43 ${JSON.stringify(pb)}`);
+      assert.ok(!coupe(zoom, pb), `${l} px, zoom: ${JSON.stringify(zoom)} recouvert par E-43 ${JSON.stringify(pb)}`);
       const barre = antor.locator('.panneau-surface.bas');
       if (await barre.count()) {
         const bb = (await barre.first().boundingBox()) as Any;
         assert.ok(!coupe(bb, pb), `barre ${JSON.stringify(bb)} recouverte par E-43 ${JSON.stringify(pb)}`);
       }
-    });
-  }
+    }
+  });
 });
