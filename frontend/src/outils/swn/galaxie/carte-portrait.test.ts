@@ -123,3 +123,25 @@ describe('grains et ciel', () => {
     for (const e of c) assert.ok(e.x >= 0 && e.x < 1 && e.y >= 0 && e.y < 1);
   });
 });
+
+// Restored from carte-portrait-revue.test.ts (v0.64.0): the layout places only what it is handed (a hidden body never reaches it
+// from the server, AD-carte-3), never changes its input, and survives an unreadable size.
+describe('composerPortrait : l’intérieur reçu, rien d’autre', () => {
+  it('ne place que les corps de l’intérieur reçu : sans l’astre secret, il n’y figure pas', () => {
+    const complet = { astres: [jaune, astre('visible', 'planete', 'rocheux', 1), astre('secret', 'planete', 'rocheux', 2)] };
+    const garde = { astres: complet.astres.filter((a) => a.cle !== 'secret') };
+    assert.deepEqual(composerPortrait(garde).corps.map((c) => c.cle), ['visible']);
+    assert.deepEqual(composerPortrait(complet).corps.map((c) => c.cle), ['visible', 'secret']);
+  });
+  it('ne modifie pas l’entrée', () => {
+    const astres = [astre('b', 'planete', 'rocheux', 2), astre('a', 'planete', 'rocheux', 1), jaune];
+    const copie = JSON.parse(JSON.stringify(astres));
+    composerPortrait({ astres });
+    assert.deepEqual(astres, copie);
+  });
+  it('une taille illisible ne plante pas et ne rend aucun nombre faux', () => {
+    const p = composerPortrait({ astres: [jaune, { ...astre('nan', 'planete', 'rocheux', 1), taille: Number.NaN }, { ...astre('inf', 'planete', 'gazeuse', 2), taille: Infinity }] });
+    assert.equal(p.corps.length, 2);
+    for (const c of p.corps) assert.ok(Number.isFinite(c.x) && Number.isFinite(c.y) && Number.isFinite(c.rayon) && c.rayon > 0, c.cle);
+  });
+});

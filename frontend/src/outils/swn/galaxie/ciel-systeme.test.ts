@@ -6,7 +6,7 @@ import type { CorpsPlace, Plan } from './carte-geometrie.ts';
 import { rayonOrbite, U } from './carte-geometrie.ts';
 import {
   COULEUR_CLASSE, decalageFond, dimensionsReference, ETOILES_FOND, haloEtoile, etoilesDuFond, gauss, loupe, RAYON_MIN_CORPS, RAYON_MIN_ETOILE, RAYON_MIN_LUNE,
-  rayonEcran, rochersDeCeinture, tailleRoc, TUILE_FOND, UT, U_REF, zoomReference,
+  nuageDe, rayonEcran, rochersDeCeinture, tailleRoc, TUILE_FOND, UT, U_REF, zoomReference,
 } from './ciel-systeme.ts';
 import { rng } from './ciel-galaxie.ts';
 import type { FormationSysteme } from './types.ts';
@@ -126,5 +126,35 @@ describe('halo d’une étoile, comme la carte de référence (carte-allure)', (
   it('chaque classe d’étoile a sa couleur', () => {
     for (const t of ['naine_rouge', 'orange', 'jaune_orange', 'jaune', 'jaune_vert', 'blanche', 'naine_blanche', 'geante_rouge', 'geante_bleue'])
       assert.match(COULEUR_CLASSE[t] ?? '', /^#[0-9a-f]{6}$/, t);
+  });
+});
+
+// Restored from ciel-ensemble-besoin.test.ts and ciel-fonctions-revue.test.ts (v0.64.0, « les astéroïdes d'un nuage »), on the cloud of
+// carte-allure: no rock without `rochers`, the same ones for the same key and other ones for another key, only the cloud's materials.
+describe('nuage', () => {
+  const nuage = (parametres: Record<string, unknown>, cle = 'nuage-a'): FormationSysteme =>
+    ({ cle, forme: 'nuage', nom: null, parametres, etoile_rang: 0 });
+  const rochers = (f: FormationSysteme) => nuageDe(f, plan).rocs;
+
+  it('sans rochers, ni rocher ni poussière ; leur nombre croît avec `rochers`', () => {
+    const vide = nuageDe(nuage({ orbite: 5, heure: 4, rochers: 0 }), plan);
+    assert.deepEqual([vide.rocs.length, vide.poussiere.length], [0, 0]);
+    const peu = rochers(nuage({ orbite: 5, heure: 4, rochers: 0.4 }, 'n1')), beaucoup = rochers(nuage({ orbite: 5, heure: 4, rochers: 0.8 }, 'n1'));
+    assert.ok(peu.length > 0 && beaucoup.length > peu.length, `${peu.length} puis ${beaucoup.length}`);
+  });
+  it('les mêmes rochers pour la même clé et les mêmes réglages, d’autres pour une autre clé', () => {
+    const f = nuage({ orbite: 5, heure: 4, rochers: 0.8 });
+    assert.deepEqual(rochers(f), rochers(f));
+    assert.notDeepEqual(rochers(nuage({ orbite: 5, heure: 4, rochers: 0.8 }, 'nuage-b')).slice(0, 5), rochers(f).slice(0, 5));
+  });
+  it('seuls les matériaux du nuage sont dessinés, les deux quand la liste en porte deux ; par défaut la roche', () => {
+    const mats = new Set(rochers(nuage({ orbite: 5, heure: 4, rochers: 0.8, materiaux: [['roche', 3], ['glace', 1]] }, 'n2')).map((r) => r.mat));
+    assert.deepEqual([...mats].sort(), ['glace', 'roche']);
+    const defaut = new Set(rochers(nuage({ orbite: 5, heure: 4, rochers: 0.8 }, 'n3')).map((r) => r.mat));
+    assert.deepEqual([...defaut], ['roche']);
+  });
+  it('un nuage à plusieurs centres a plus de rochers qu’un centre seul de même rayon', () => {
+    const un = rochers(nuage({ centres: [[4, 2, 1]], rochers: 0.8 }, 'n4')).length, deux = rochers(nuage({ centres: [[4, 2, 1], [6, 5, 1]], rochers: 0.8 }, 'n4')).length;
+    assert.ok(deux > un, `${un} puis ${deux}`);
   });
 });

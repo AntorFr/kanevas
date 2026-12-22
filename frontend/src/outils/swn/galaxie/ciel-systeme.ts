@@ -27,7 +27,8 @@ const num = (v: unknown, d = 0): number => (typeof v === 'number' && Number.isFi
  *  the jump points' names); `T` the transition in orbit units. The scale in Kanevas's world (`echelle` at zoom 1). */
 export function ajusteReference(transitionU: number, largeur: number, hauteur: number): number {
   const R = rayonOrbite((Number.isFinite(transitionU) ? Math.max(0, transitionU) : 0) + 1.05);
-  return Math.max(1e-3, Math.min(largeur / (2 * R + (160 * U) / U_REF), Math.max(hauteur - 150, hauteur / 2) / (2 * R)));
+  const l = num(largeur), h = num(hauteur);
+  return Math.max(1e-3, Math.min(l / (2 * R + (160 * U) / U_REF), Math.max(h - 150, h / 2) / (2 * R)));
 }
 /** The reference's zoom bounds (its camera between 0.12 and 6), and how far below the middle it puts the system's centre. */
 export const ZOOM_REF_MIN = 0.12;
