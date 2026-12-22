@@ -124,3 +124,10 @@ test('une pellicule ne casse pas un bloc MJ qui l’entoure (la clôture + ne fe
   assert.equal(compter(h, /<\/div>/g), 2, h);
   assert.match(h, /<p>fin<\/p>\s*$/);
 });
+
+test('un blanc entre les plus et le nom n’ouvre pas de bloc, un blanc de fin si', () => {
+  const sans = rendre('+++ pellicule\n![a](fichier:1)\n+++', 'section');
+  assert.ok(!sans.includes('class="pellicule"'), sans);
+  const avec = rendre('+++pellicule  \n![a](fichier:1)\n+++', 'section');
+  assert.equal(compter(avec, /<div class="pellicule">/g), 1, avec);
+});
