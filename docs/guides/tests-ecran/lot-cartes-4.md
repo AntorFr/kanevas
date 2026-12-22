@@ -202,3 +202,12 @@ Continuation of [lot-cartes.md](lot-cartes.md): same form, same lot, the lines f
 | `src/e2e/carte-annexe-ecran.test.ts` | `E-11 Antor : l’onglet du panneau et le nœud du graphe sélectionné reviennent avec « Retour à la carte »` | affichage | — | gardé |
 | `src/e2e/carte-annexe-ecran.test.ts` | `E-11 un lien de l’onglet « Sur la carte » mène à E-9 avec « Retour à la carte »` | affichage | — | gardé |
 | `src/e2e/carte-annexe-ecran.test.ts` | `E-11 la carte cachée par Antor pendant que Léa lit la fiche entière : « Page introuvable. » au retour, rien de l’état gardé` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-29 Antor clique le pion : il est sélectionné et aucun panneau ne s’ouvre ; « Fiche » ouvre E-43 et la carte ne bouge pas` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-43 un lien de la fiche navigue dans le panneau, sa flèche revient au PNJ ; « Ouvrir la fiche » mène à E-9` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `P-44 « Retour à la battle map » rend le même zoom, le même pion sélectionné, le panneau fermé ; le retour du navigateur aussi` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `P-44 le retour du navigateur depuis la fiche entière rend le même zoom, le pion sélectionné, le panneau fermé` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `P-44 le retour tient après un rechargement de la fiche entière : « Retour à la battle map » rend zoom et pion` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-29 un pion sans fiche lisible n’a pas « Fiche » ; un pion dont la fiche est sans section lisible à la joueuse non plus` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-43 Léa : « Fiche » ouvre la fiche sans aucun bloc MJ, la joueuse sélectionne comme le MJ` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-44 `/` sur la battle map ouvre la fiche choisie dans E-43, la carte reste là` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-43 erreur : « Impossible de charger la fiche. » puis « Réessayer » lit la fiche ; fiche inconnue : « Introuvable. »` | affichage | — | gardé |
