@@ -5,7 +5,7 @@ process.env.NODE_ENV = 'test';
 process.env.OIDC_ISSUER = 'http://127.0.0.1:1/';
 process.env.OIDC_CLIENT_ID = 'kanevas';
 process.env.OIDC_CLIENT_SECRET = 'secret';
-process.env.OIDC_REDIRECT_URI = 'https://kanevas.tantive.berard.me/api/auth/oidc/callback';
+process.env.OIDC_REDIRECT_URI = 'https://kanevas.example/api/auth/oidc/callback';
 
 const { buildApp } = await import('../app.js');
 
