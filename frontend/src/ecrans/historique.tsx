@@ -44,6 +44,7 @@ import {
 } from './historique/format';
 import { OngletFiche } from '../outils/swn/personnages/Contenus';
 import { adressePersonnage } from '../outils/swn/personnages/Liste';
+import '../outils/swn/personnages/personnages.css';
 import './historique/historique.css';
 import './ecrans.css';
 import './liste.css';
@@ -151,7 +152,13 @@ function corpsPersonnage(d: DetailVue) {
           <dt>Crédits</dt>
           <dd>{p.credits}</dd>
         </dl>
-        {p.fiche ? <OngletFiche f={p.fiche as never} psychique={Array.isArray(p.fiche.disciplines) && p.fiche.disciplines.length > 0} /> : <p className="intro">{PERSONNAGE_ILLISIBLE}</p>}
+        {p.fiche ? (
+          <div className="personnage-page personnage-supprime-fiche">
+            <OngletFiche f={p.fiche as never} psychique={Array.isArray(p.fiche.disciplines) && p.fiche.disciplines.length > 0} />
+          </div>
+        ) : (
+          <p className="intro">{PERSONNAGE_ILLISIBLE}</p>
+        )}
       </>
     );
   }
