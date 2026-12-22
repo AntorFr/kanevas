@@ -11,3 +11,5 @@
 .personnage-supprime dt { color: var(--texte-2, inherit); font-weight: 500; }
 .personnage-supprime dd { margin: 0; overflow-wrap: anywhere; }
 .personnage-supprime-fiche.personnage-page { padding: var(--e-3); border-radius: var(--rayon-panneau, 8px); min-height: 0; }
+/* The detail column is narrow: E-45's three columns would crush the skills, so the cards flow by available width. */
+.personnage-supprime-fiche .personnage-colonnes { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
