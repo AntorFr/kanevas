@@ -21,7 +21,8 @@ import type { ConfigAssistant } from './services/assistant/disponibilite.js';
 import type { DepsRepondre } from './services/assistant/repondre.js';
 import { purgerHistorique } from './services/historique.js';
 import { chargerCleSession } from './services/session.js';
-import { verifierRegistre } from './outils/registre.js';
+import { poserModules, verifierRegistre } from './outils/registre.js';
+import { TOUS_LES_MODULES } from './outils/modules.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -38,6 +39,7 @@ declare module 'fastify' {
 }
 
 export async function buildApp() {
+  poserModules(TOUS_LES_MODULES);
   verifierRegistre();
   const app = Fastify({
     logger: env.NODE_ENV !== 'test',

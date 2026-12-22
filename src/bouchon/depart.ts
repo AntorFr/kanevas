@@ -25,7 +25,8 @@ import { assurerCompte, estampilleAdminPosable, poserEstampilleAdmin } from '../
 import { creerEspacesManquants, creerEtRattacherSysteme, creerSysteme, differerEspaces, rattacherSysteme } from '../services/systemes.js';
 import { creerJetonAdministrateurDeValeur, creerJetonDeValeur, empreinteDe } from '../services/jetons.js';
 import { creerUnivers } from '../services/univers.js';
-import { modulesActifs } from '../outils/registre.js';
+import { modulesActifs, poserModules } from '../outils/registre.js';
+import { TOUS_LES_MODULES } from '../outils/modules.js';
 import { semerBattlemap } from './semis-battlemap.js';
 import { creerSystemeAncienPourBouchon, poserActivation } from '../services/outils.js';
 import { semerGalaxieEssai } from '../services/swn/galaxies.js';
@@ -40,6 +41,8 @@ import { creerConception, enregistrerConception } from '../services/swn/concepti
  * Demonstration files live in `./demo/` (versioned with the code).
  */
 export function semerBouchon(db: Db): boolean {
+  // The stub seeds the whole world, tools included: it lays every module itself (already laid ones stay held once).
+  poserModules(TOUS_LES_MODULES);
   const { n } = db.prepare('SELECT COUNT(*) AS n FROM univers').get() as { n: number };
   if (n > 0) return false;
 
