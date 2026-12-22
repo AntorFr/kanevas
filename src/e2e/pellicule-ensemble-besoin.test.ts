@@ -213,6 +213,9 @@ test('E-pellicule-1 gestes : un glissement vers la gauche passe à l’image sui
   const pell = r.getByRole('group', { name: 'Pellicule, 3 images' });
   await pell.waitFor();
   const scene = pell.getByRole('button', { name: 'Agrandir l’image' });
+  await scene.locator('img').waitFor();
+  await scene.locator('img').evaluate((i: HTMLImageElement) => (i.complete && i.naturalWidth > 0 ? true : new Promise((ok) => i.addEventListener('load', () => ok(true), { once: true }))));
+  await scene.scrollIntoViewIfNeeded();
   const b = await scene.boundingBox();
   const y = b.y + b.height / 2;
   await lea.mouse.move(b.x + b.width / 2 + 50, y);
