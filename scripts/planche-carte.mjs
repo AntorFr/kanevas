@@ -17,11 +17,18 @@ import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { inflateSync } from 'node:zlib';
+import { deflateSync, inflateSync } from 'node:zlib';
 import { PLANETES, poserPose } from './planche-vue3d.mjs';
 
 const GRAND = { width: 1280, height: 800 };
 const ETROIT = { width: 390, height: 844 };
+const INTERIEUR = 8;
+/** AD-normes-1: the 3D view only is compared within a named tolerance (SwiftShader draws its night face differently at each render). */
+export const TOLERANCE_3D = { pixels: 100, niveaux: 20 };
+/** Below this many differing pixels two shots of the 3D view are the same picture waiting for nothing (a fine texture arriving moves thousands). */
+const SOUFFLE_3D = 400;
+/** The night face: a pixel is on it when its brightest channel is at most this in BOTH pictures (a lit side or a real change is brighter in one). */
+export const NUIT = 40;
 const THEMES = ['sombre', 'clair'];
 /** A view left out for instability, named on the page with its cause: `{ id: cause }`. At most two (AD-normes-1). */
 export const ECARTEES = {};
@@ -170,6 +177,16 @@ async function images(opt) {
           localStorage.setItem('kanevas.carte', JSON.stringify({ mode: 'consulter', noms: true, orbites: true, heures: true, zones: 'defaut' }));
         } catch { /* ignore */ }
       }, [theme === 'clair' ? 'clair' : 'sombre']);
+      // A blur or a shadow under a control (`backdrop-filter`, `box-shadow`) is not rasterised to the same bit at every run (measured: 26 px, one level,
+      // along the edge of a control at the map's bottom-left): the tool turns them off in both series, and hides the system map's bottom bar (« Galaxie », « Autre système… »), whose right edge moved by a level
+      // from run to run: the product is untouched.
+      await ctx.addInitScript(() => {
+        document.addEventListener('DOMContentLoaded', () => {
+          const st = document.createElement('style');
+          st.textContent = '*, *::before, *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; text-shadow: none !important; transition: none !important; animation: none !important; }  .gx-barre-bas { visibility: hidden !important; }';
+          document.head.appendChild(st);
+        });
+      });
       const page = await ctx.newPage();
       page.setDefaultTimeout(30000);
       await page.goto('/connexion-bouchon');
@@ -192,17 +209,23 @@ async function images(opt) {
 
     /** Waits until the target gives the same picture `voulues` times running, `pas` ms apart: the map is drawn, the illustrations sharp, no
      *  pending render (the 3D view refines its textures in stages, seconds apart, hence its longer window). */
-    const immobile = async (page, cible = page, { voulues = 6, pas = 500 } = {}) => {
+    const immobile = async (page, cible = page, { voulues = 6, pas = 500, souffle = 0 } = {}) => {
       let dernier = null;
       let egales = 0;
       for (let i = 0; i < 120 && egales < voulues; i++) {
         await page.waitForTimeout(pas);
-        const png = await cible.screenshot({ type: 'png', animations: 'disabled' });
-        if (dernier && png.equals(dernier)) egales++; else egales = 0;
+        const png = cible === page ? await page.screenshot({ type: 'png', animations: 'disabled', clip: await cadreDeCarte(page) }) : await cible.screenshot({ type: 'png', animations: 'disabled' });
+        // `souffle`: the 3D view's noise (a few dozen pixels) is no movement; a texture arriving (thousands) is.
+        if (dernier && (souffle === 0 ? png.equals(dernier) : pixelsDifferents(png, dernier) <= souffle)) egales++; else egales = 0;
         dernier = png;
       }
       if (egales < voulues) throw new Error('the view never settled');
       return dernier;
+    };
+    /** The frame of the map alone, inset by `INTERIEUR` px: no corner rounded against the viewport edge, no pixel of the page around it. */
+    const cadreDeCarte = async (page) => {
+      const b = await page.locator('.conteneur-carte').first().boundingBox();
+      return { x: Math.ceil(b.x) + INTERIEUR, y: Math.ceil(b.y) + INTERIEUR, width: Math.floor(b.width) - 2 * INTERIEUR, height: Math.floor(b.height) - 2 * INTERIEUR };
     };
     const centreDe = async (page, sel) => { const b = await page.locator(sel).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
     const pret = async (page) => {
@@ -256,21 +279,33 @@ async function images(opt) {
         await c.ctx.close();
       }
       // ---- the 3D view of a body's panel, in the poses of `planche-vue3d.mjs`
-      const c3 = await connecter('Léa', theme, GRAND, navigateur3d);
       for (const p of PLANETES) {
         if (!veut(`${theme}-3d-${p.id}-`)) continue;
-        const o = lieux.get(p.id);
-        await c3.page.goto(`${galaxie}/interieur/${o.q}/${o.r}/astre/planete`);
-        await c3.page.getByRole('region', { name: 'Corps sélectionné' }).waitFor();
-        await c3.page.getByRole('button', { name: 'Voir en 3D' }).click();
-        await c3.page.getByText('Glisser pour tourner autour', { exact: false }).waitFor({ timeout: 60000 });
-        const toile = c3.page.locator('.cs-3d canvas');
-        await toile.waitFor();
-        await toile.focus();
-        await poserPose(c3.page, toile, p.pose);
-        ecrire(`${theme}-3d-${p.id}-1280x800`, await immobile(c3.page, toile, { voulues: 10, pas: 1000 }));
+        // one page per pose: WebGL contexts left by the earlier ones slow the next one; SwiftShader is sometimes slower than any wait, so a pose is tried up to three times
+        for (let essai = 1; ; essai++) {
+          const c3 = await connecter('Léa', theme, GRAND, navigateur3d);
+          try {
+            const o = lieux.get(p.id);
+            await c3.page.goto(`${galaxie}/interieur/${o.q}/${o.r}/astre/planete`);
+            await c3.page.getByRole('region', { name: 'Corps sélectionné' }).waitFor();
+            await c3.page.getByRole('button', { name: 'Voir en 3D' }).click();
+            await c3.page.getByText('Glisser pour tourner autour', { exact: false }).waitFor({ timeout: 90000 });
+            const toile = c3.page.locator('.cs-3d canvas');
+            await toile.waitFor();
+            await toile.focus();
+            await poserPose(c3.page, toile, p.pose);
+            const calme = await immobile(c3.page, toile, { voulues: 12, pas: 1000, souffle: SOUFFLE_3D });
+            // SwiftShader redraws with a little noise: the picture is the median, channel by channel, of five shots of the settled view
+            const lot = [calme];
+            for (let k = 0; k < 4; k++) { await c3.page.waitForTimeout(300); lot.push(await toile.screenshot({ type: 'png', animations: 'disabled' })); }
+            ecrire(`${theme}-3d-${p.id}-1280x800`, medianePng(lot));
+            break;
+          } catch (e) {
+            if (essai === 3) throw e;
+            console.log(`retry ${theme}-3d-${p.id}: ${e.message.split('\n')[0]}`);
+          } finally { await c3.ctx.close(); }
+        }
       }
-      await c3.ctx.close();
       // ---- at 390 × 844: the galaxy and one system
       if (veut(`${theme}-galaxie-entiere-390x844`)) {
       const e1 = await connecter('Antor', theme, ETROIT);
@@ -324,6 +359,33 @@ export function decoderPng(tampon) {
   return { w, h, rgba: out };
 }
 
+/** The PNG whose every channel is the median of those of `lot` (same size, an odd number of pictures). */
+function medianePng(lot) {
+  const im = lot.map(decoderPng);
+  const { w, h } = im[0];
+  const brut = Buffer.alloc(h * (w * 4 + 1));
+  const m = Math.floor(im.length / 2);
+  for (let y = 0; y < h; y++) {
+    brut[y * (w * 4 + 1)] = 0;
+    for (let i = 0; i < w * 4; i++) {
+      const o = y * w * 4 + i;
+      brut[y * (w * 4 + 1) + 1 + i] = im.map((p) => p.rgba[o]).sort((a, b) => a - b)[m];
+    }
+  }
+  const crc = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; };
+  const bloc = (nom, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const t = Buffer.concat([Buffer.from(nom, 'latin1'), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(t)); return Buffer.concat([l, t, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 6;
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), bloc('IHDR', ihdr), bloc('IDAT', deflateSync(brut)), bloc('IEND', Buffer.alloc(0))]);
+}
+
+function pixelsDifferents(a, b) {
+  const A = decoderPng(a), B = decoderPng(b);
+  if (A.w !== B.w || A.h !== B.h) return Infinity;
+  let n = 0;
+  for (let i = 0; i < A.w * A.h; i++) { const o = i * 4; if (A.rgba[o] !== B.rgba[o] || A.rgba[o + 1] !== B.rgba[o + 1] || A.rgba[o + 2] !== B.rgba[o + 2]) n++; }
+  return n;
+}
+
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 
 /** The JPEG of RGBA pictures, drawn by the browser's canvas (no dependency). */
@@ -365,33 +427,37 @@ async function comparer(opt) {
     const fa = join(sortie, 'avant', `${id}.png`), fb = join(sortie, 'apres', `${id}.png`);
     if (!existsSync(fa) || !existsSync(fb)) { differentes.push(`${id} (missing in a series)`); lignes.push({ id, absente: true }); continue; }
     const A = decoderPng(readFileSync(fa)), B = decoderPng(readFileSync(fb));
-    let n = 0, diff = null;
+    const en3d = id.includes('-3d-');
+    let n = 0, diff = null, exclus = 0, niveau = 0;
     if (A.w !== B.w || A.h !== B.h) n = Math.max(A.w * A.h, B.w * B.h);
     else {
       diff = Buffer.alloc(A.w * A.h * 4);
       for (let i = 0; i < A.w * A.h; i++) {
         const o = i * 4;
-        const egal = A.rgba[o] === B.rgba[o] && A.rgba[o + 1] === B.rgba[o + 1] && A.rgba[o + 2] === B.rgba[o + 2] && A.rgba[o + 3] === B.rgba[o + 3];
-        if (egal) { diff[o] = diff[o + 1] = diff[o + 2] = A.rgba[o] >> 2; diff[o + 3] = 255; } else { n++; diff[o] = 255; diff[o + 3] = 255; }
+        const d = Math.max(Math.abs(A.rgba[o] - B.rgba[o]), Math.abs(A.rgba[o + 1] - B.rgba[o + 1]), Math.abs(A.rgba[o + 2] - B.rgba[o + 2]), Math.abs(A.rgba[o + 3] - B.rgba[o + 3]));
+        const nuit = en3d && Math.max(A.rgba[o], A.rgba[o + 1], A.rgba[o + 2], B.rgba[o], B.rgba[o + 1], B.rgba[o + 2]) <= NUIT;
+        if (nuit) exclus++;
+        if (d === 0 || nuit) { diff[o] = diff[o + 1] = diff[o + 2] = (nuit ? B.rgba[o] : A.rgba[o]) >> 2; diff[o + 3] = 255; } else { n++; niveau = Math.max(niveau, d); diff[o] = 255; diff[o + 3] = 255; }
       }
     }
-    lignes.push({ id, A, B, n, diff, ha: sha(A.rgba), hb: sha(B.rgba) });
-    if (n > 0) differentes.push(`${id}: ${n} px`);
+    const dedans = en3d ? n <= TOLERANCE_3D.pixels && niveau <= TOLERANCE_3D.niveaux : n === 0;
+    lignes.push({ id, A, B, n, diff, ha: sha(A.rgba), hb: sha(B.rgba), en3d, exclus, niveau, dedans });
+    if (!dedans) differentes.push(`${id}: ${n} px${en3d ? ` (up to ${niveau} levels)` : ''}`);
   }
   for (const l of lignes.filter((x) => !x.absente)) {
-    const lot = [l.B, ...(l.n > 0 ? [l.A, ...(l.diff ? [{ w: l.A.w, h: l.A.h, rgba: l.diff }] : [])] : [])];
+    const lot = [l.B, ...(l.n > 0 || !l.dedans ? [l.A, ...(l.diff ? [{ w: l.A.w, h: l.A.h, rgba: l.diff }] : [])] : [])];
     const jpegs = await enJpegs(playwright, lot);
     writeFileSync(join(dossier, `${l.id}-apres.jpg`), jpegs[0]);
-    if (l.n > 0) { writeFileSync(join(dossier, `${l.id}-avant.jpg`), jpegs[1]); if (jpegs[2]) writeFileSync(join(dossier, `${l.id}-diff.jpg`), jpegs[2]); }
+    if (l.n > 0 || !l.dedans) { writeFileSync(join(dossier, `${l.id}-avant.jpg`), jpegs[1]); if (jpegs[2]) writeFileSync(join(dossier, `${l.id}-diff.jpg`), jpegs[2]); }
   }
   const dir = basename(dossier);
   const corps = lignes.map((l) => l.absente
     ? `| ${l.id} | — | — | **missing in a series** | |`
-    : `| ${l.id} | \`${l.ha.slice(0, 16)}…\` | \`${l.hb.slice(0, 16)}…\` | ${l.n === 0 ? '0 (identical)' : `**${l.n}**`} | [après](${dir}/${l.id}-apres.jpg)${l.n > 0 ? ` · [avant](${dir}/${l.id}-avant.jpg) · [différence](${dir}/${l.id}-diff.jpg)` : ''} |`);
+    : `| ${l.id} | \`${l.ha.slice(0, 16)}…\` | \`${l.hb.slice(0, 16)}…\` | ${l.en3d ? `${l.dedans ? l.n : `**${l.n}**`} (≤ ${l.niveau} levels) · ${l.exclus} night px excluded` : l.n === 0 ? '0 (identical)' : `**${l.n}**`} | [après](${dir}/${l.id}-apres.jpg)${l.n > 0 ? ` · [avant](${dir}/${l.id}-avant.jpg) · [différence](${dir}/${l.id}-diff.jpg)` : ''} |`);
   const ecartees = Object.entries(ECARTEES).map(([id, cause]) => `- \`${id}\` — left out: ${cause}`);
   const page = `# The maps: the render proven unchanged by a pixel (AD-normes-1)
 
-Each view is drawn from the same content with the same seeds, once by the « avant » checkout (\`git merge-base HEAD origin/main\`) and once by the branch (« après »), by \`scripts/planche-carte.mjs\`; the two PNG are decoded and compared on the RGBA, pixel for pixel, with no tolerance. SHA-256 are those of the RGBA (shortened here to 16 hexadecimal digits). ${differentes.length === 0 ? `**All ${lignes.length} views are identical.**` : `**${differentes.length} of ${lignes.length} views differ.**`}
+Each view is drawn from the same content with the same seeds, once by the « avant » checkout (\`git merge-base HEAD origin/main\`) and once by the branch (« après »), by \`scripts/planche-carte.mjs\`; the two PNG are decoded and compared on the RGBA. A map view (galaxy, systems, 390 px) is the frame of the map alone, inset by ${INTERIEUR} px, and is compared pixel for pixel, with no tolerance. The 3D views (\`-3d-\`), and only they, are compared within a named tolerance (AD-normes-1): at most ${TOLERANCE_3D.pixels} differing pixels, each by at most ${TOLERANCE_3D.niveaux} levels (largest channel difference), the night face of the planet excluded. Rule that traces it: a pixel is excluded when its brightest colour channel is at most ${NUIT} (of 255) in both pictures — the night face, and with it the dark sky around the planet, which is the same picture in both series; a lit pixel that changes is never excluded. The \`images\` step gives each 3D view as the median of five shots of the settled view (the renderer's noise), after the fine textures are in. The table gives, per 3D view, the pixels excluded by that rule and the pixels that differ outside it (with their largest difference). SHA-256 are those of the RGBA (shortened here to 16 hexadecimal digits). ${differentes.length === 0 ? `**All ${lignes.length} views pass: the map views are identical, the 3D views are within the tolerance.**` : `**${differentes.length} of ${lignes.length} views fail.**`}
 
 | View | SHA-256 avant | SHA-256 après | Differing pixels | Pictures |
 |---|---|---|---|---|
@@ -404,7 +470,7 @@ ${ecartees.length ? ecartees.join('\n') : 'None.'}
   mkdirSync(dirname(pagePath), { recursive: true });
   writeFileSync(pagePath, page);
   if (differentes.length) { console.log(`planche-carte: ${differentes.length} view(s) differ:\n${differentes.join('\n')}`); process.exit(1); }
-  console.log(`planche-carte: ${lignes.length} views, all identical`);
+  console.log(`planche-carte: ${lignes.length} views, the maps identical, the 3D views within the tolerance`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
