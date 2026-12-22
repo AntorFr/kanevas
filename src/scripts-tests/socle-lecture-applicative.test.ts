@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { afterEach, describe, test } from 'node:test';
+
+// AD-sous-systeme-1: in an application source a literal is an edge only when it builds a path that a read, a launch or an import() receives.
+
+const SCRIPT = resolve('scripts/niveaux-tests.mjs');
+
+const ARBRE: Record<string, string> = {
+  'src/services/m.ts': [
+    "import { readdirSync } from 'node:fs';",
+    "import { join } from 'node:path';",
+    "export const dossier = 'src';",
+    "export const migrations = readdirSync(join(import.meta.dirname, '../db/migrations'));",
+  ].join('\n'),
+  'src/services/m.test.ts': "import { dossier } from './m';\ntest('m', () => { void dossier; });",
+  'src/db/migrations/0001.sql': 'create table t (id integer);',
+  'src/services/autre.ts': 'export const autre = 1;',
+  'src/services/autre.test.ts': "import { autre } from './autre';\ntest('a', () => { void autre; });",
+};
+
+let depots: string[] = [];
+afterEach(() => { depots.forEach((d) => rmSync(d, { recursive: true, force: true })); depots = []; });
+
+function socle(modifs: Record<string, string>): string[] {
+  const depot = mkdtempSync(join(tmpdir(), 'socle-lecture-'));
+  depots.push(depot);
+  const git = (...a: string[]) => execFileSync('git', a, { cwd: depot, encoding: 'utf8' });
+  const ecrire = (f: string, c: string) => { mkdirSync(dirname(join(depot, f)), { recursive: true }); writeFileSync(join(depot, f), c); };
+  git('init', '-q');
+  git('config', 'user.email', 't@t');
+  git('config', 'user.name', 't');
+  for (const [f, c] of Object.entries(ARBRE)) ecrire(f, c);
+  git('add', '-A');
+  git('commit', '-qm', 'depart');
+  const base = git('rev-parse', 'HEAD').trim();
+  for (const [f, c] of Object.entries(modifs)) ecrire(f, c);
+  git('add', '-A');
+  git('commit', '-qm', 'change');
+  const r = spawnSync(process.execPath, [SCRIPT, '--liste', 'socle', base], { cwd: depot, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  return r.stdout.split('\n').filter(Boolean);
+}
+
+describe('socle : la lecture d’une source applicative', () => {
+  test('le littéral qui construit un chemin lu est une arête', () => {
+    assert.deepEqual(socle({ 'src/db/migrations/0001.sql': 'create table t (id integer, n text);' }), ['src/services/m.test.ts']);
+  });
+
+  test('un littéral qui n’est qu’une valeur n’en est pas une', () => {
+    assert.deepEqual(socle({ 'src/services/autre.ts': 'export const autre = 2;' }), ['src/services/autre.test.ts']);
+  });
+});

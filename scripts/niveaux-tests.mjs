@@ -900,6 +900,20 @@ function lectures(source, fichier) {
     }
     return false;
   };
+  // AD-sous-systeme-1: the literals that build a path received by a read, a listing, a launch or an import(), directly, through
+  // the path builders or through a constant; an application source keeps only these as edges.
+  const litterauxLus = new Set();
+  const recevoir = (e, vus = new Set()) => {
+    if (!e) return;
+    if (ts.isStringLiteralLike(e)) { litterauxLus.add(e.text); if (/\s/.test(e.text)) for (const m of e.text.split(/\s+/)) litterauxLus.add(m.replace(/^['"]|['"]$/g, '')); return; }
+    if (ts.isIdentifier(e)) {
+      if (consts.has(e.text) && !vus.has(e.text)) { vus.add(e.text); recevoir(consts.get(e.text), vus); }
+      return;
+    }
+    if (ts.isTemplateExpression(e)) litterauxLus.add(e.head.text);
+    ts.forEachChild(e, (c) => recevoir(c, vus));
+    if (ts.isTemplateExpression(e)) for (const sp of e.templateSpans) litterauxLus.add(sp.literal.text);
+  };
   const commande = (e) => ts.isStringLiteralLike(e) || (e && ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === 'process');
   const visiter = (n) => {
     if (ts.isStringLiteralLike(n)) {
@@ -917,6 +931,7 @@ function lectures(source, fichier) {
     } else if (ts.isCallExpression(n)) {
       const nom = nomAppel(n.expression);
       const a = n.arguments[0];
+      if (LECTURES.has(nom) || LANCEURS.has(nom) || SHELLS.has(nom) || n.expression.kind === K.ImportKeyword) n.arguments.forEach((x) => recevoir(x));
       if (LECTURES.has(nom) && !litteral(a)) douteux = true;
       else if (LANCEURS.has(nom) && !commande(a) && !litteral(a)) douteux = true;
       else if (SHELLS.has(nom) && !litteral(a)) douteux = true;
@@ -924,7 +939,7 @@ function lectures(source, fichier) {
     ts.forEachChild(n, visiter);
   };
   visiter(sf);
-  return { litteraux, douteux, construit };
+  return { litteraux, litterauxLus, douteux, construit };
 }
 
 /** The tracked files a literal names: a file, or a folder (every file under it), from the root then from the folder of `depuis`. */
@@ -984,7 +999,9 @@ export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'u
     for (const w of noeudsWasm(f, a, modulesConnus)) r.vers.add(w);
     const l = lectures(lire(f), f);
     let explique = false;
-    for (const t of l.litteraux) {
+    // The application's own sources: a literal is an edge only when it builds a path that a read, a launch or an import() receives.
+    const applicatif = (f.startsWith('src/') || f.startsWith('frontend/src/')) && !f.endsWith('.test.ts') && !f.startsWith('src/e2e/') && !f.startsWith('src/scripts-tests/');
+    for (const t of applicatif ? l.litterauxLus : l.litteraux) {
       const n = fichiersNommes(t, f, existants, dossiers);
       if (!n) continue;
       if (n.dossier) explique = true;
@@ -992,7 +1009,6 @@ export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'u
     }
     // The application's own sources read volumes at run time (data dirs, uploads): that is not a read of the repository, and
     // counting it would put every test in doubt. The doubt is that of what a test, its harness and the scripts read.
-    const applicatif = (f.startsWith('src/') || f.startsWith('frontend/src/')) && !f.endsWith('.test.ts') && !f.startsWith('src/e2e/') && !f.startsWith('src/scripts-tests/');
     r.douteux = l.douteux && !explique && !applicatif;
     r.construit = l.construit && !applicatif; // the test or its harness serves the build; the application merely knows where it is
     return r;
