@@ -19,7 +19,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` seul ; rien de Rust à l'exécution.
 - **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; le déploiement est un changement de `k8s-home-lab`.
 - **Navigation de l'univers** (epic `kanevas-navigation-univers`, sur sa branche) : menu E-42, cadres par nature d'écran, ouverture
-  rapide E-44, panneau annexe E-43 (construit, avec le retour « Retour à … » et l'état de vue de `cadre/retour.ts`) ; doc dans `docs/systemes/socle/navigation.md` (AD-navigation-univers, AD-menu, AD-ouverture,
+  rapide E-44, panneau annexe E-43 (AD-annexe-1 à 6 : `cadre/annexe.tsx`, `cadre/retour.ts`, `RetourSurface`) ; doc dans `docs/systemes/socle/navigation.md` (AD-navigation-univers, AD-menu, AD-ouverture,
   AD-surfaces) ; `menu.ts` remplace `items.ts`.
 - **Epics en cours sur leur branche, doc encore à l'ancienne** : `kanevas-personnages`,
   `kanevas-factions` ; leur rattrapage de `main` range leur texte dans les pages de sous-système, d'après la correspondance

@@ -98,7 +98,7 @@ The product's screens are illustrated by `docs/maquettes/` (one HTML mockup per 
 10. **No ORM** (AD-5, AD-14): SQLite through `better-sqlite3`, numbered SQL migrations applied at startup; a migration takes
     the next number when its slice merges (AD-51).
 11. **One router, one registry in the frontend** (AD-16, AD-57): a screen is a file of `frontend/src/ecrans/` registered in
-    `registre.ts`; sidebar items live in `items.ts`; colours come only from `ui/tokens.css`; the application bundles its
+    `registre.ts`; menu entries live in `menu.ts`; colours come only from `ui/tokens.css`; the application bundles its
     fonts and icons (AD-92).
 12. **Visibility is computed, never stored**: a sheet has none of its own; the state of a managed section, of a proposal, of a
     system's readability is derived at each read.
