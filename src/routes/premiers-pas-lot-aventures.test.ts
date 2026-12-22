@@ -33,8 +33,8 @@ describe('Session guard', () => {
       method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: 'compte=admin',
     });
     const cookie = `kanevas_session=${admin.cookies.find((c) => c.name === 'kanevas_session')!.value}`;
-    assert.deepEqual((await w.appel({ cookie }, 'GET', '/api/moi')).json(), { username: 'admin', mail: null, pseudo: null, nom: 'admin', identifiant: 'admin', groups: ['parents'], limites: { contenuSection: 100000 }, mjQuelquePart: false });
-    assert.deepEqual((await w.appel(w.lea, 'GET', '/api/moi')).json(), { username: 'lea', mail: null, pseudo: null, nom: 'lea', identifiant: 'lea', groups: [], limites: { contenuSection: 100000 }, mjQuelquePart: false });
+    assert.deepEqual((await w.appel({ cookie }, 'GET', '/api/moi')).json(), { username: 'admin', mail: null, pseudo: null, nom: 'admin', identifiant: 'admin', groups: ['parents'], fournisseur: 'principal', connexion: 'Mode bouchon', limites: { contenuSection: 100000 }, mjQuelquePart: false });
+    assert.deepEqual((await w.appel(w.lea, 'GET', '/api/moi')).json(), { username: 'lea', mail: null, pseudo: null, nom: 'lea', identifiant: 'lea', groups: [], fournisseur: 'principal', connexion: 'Mode bouchon', limites: { contenuSection: 100000 }, mjQuelquePart: false });
     const sortie = await w.app.inject({ method: 'POST', url: '/api/auth/logout', headers: { cookie } });
     assert.ok(sortie.statusCode < 400, String(sortie.statusCode));
   });
