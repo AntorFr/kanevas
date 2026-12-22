@@ -2,8 +2,11 @@
 // It starts the stub of a BUILT checkout, seeds one system per planet, opens each planet's « Voir en 3D » dialog (WebGL2 on
 // SwiftShader, reduced motion), puts the camera in the planet's pose by the same gestures and writes one JPEG of the canvas.
 //
-//   node scripts/planche-vue3d.mjs images --racine <built checkout> --serie avant|apres --sortie <dir>
-//   node scripts/planche-vue3d.mjs page [--sortie docs/maquettes]
+//   node scripts/planche-vue3d.mjs images --racine <built checkout> --serie avant|apres --sortie <dir> [--planche lunes]
+//   node scripts/planche-vue3d.mjs page [--sortie docs/maquettes] [--planche lunes]
+//
+// The `lunes` board (kanevas-vue3d-lunes, AD-vue3d-lunes-3) shows a gas giant with five moons and a ringed one with six: each
+// moon's start pose (its panel's 3D view, « before » = `main` at 48346283, « after ») and the planet's view pulled back to the farthest.
 //
 // `images` is played twice, on an extraction of `origin/main` at v0.65.0 (« avant ») and on this branch (« après »): same
 // poses, same seeds. `page` writes `e23-vue3d-planche.html` beside its images from the constants of `vue-3d.ts`. Playwright is the
@@ -29,6 +32,18 @@ export const PLANETES = [
   { id: 'rocheux-anneau-quatre-lunes', aspect: 'Rock planet with a ring and four moons, the start pose', type: 'rocheux', taille: 0.5, anneau: true, lunes: [['rocheux', 1, 0, 0.08], ['glace', 2, 3, 0.1], ['rocheux', 3, 6, 0.2], ['glace', 4, 9, 0.12]], pose: 'depart' },
   { id: 'tellurique-quatre-lunes', aspect: 'Rocky planet, four moons, the start pose', type: 'tellurique', taille: 0.3, lunes: [['rocheux', 1, 1, 0.1], ['glace', 2, 4, 0.1], ['rocheux', 3, 7, 0.1], ['glace', 4, 10, 0.1]], pose: 'depart' },
 ];
+
+
+/** The `lunes` board: two gas giants, every moon opened as the panel opens it, and the planet pulled back to the farthest. */
+export const PLANETES_LUNES = [
+  { id: 'gazeuse-cinq-lunes', aspect: 'Gas giant without ring, five rocky moons of orbits 1 to 5', type: 'gazeuse', taille: 0.6, nLunes: 5 },
+  { id: 'gazeuse-annelee-six-lunes', aspect: 'Gas giant with a ring, six rocky moons of orbits 1 to 6', type: 'gazeuse', taille: 0.6, anneau: { inclinaison: 0.9 }, nLunes: 6 },
+];
+/** The images of the `lunes` board: id, what it shows, the body to open (`cle`) and whether it is the planet pulled back. */
+export const IMAGES_LUNES = PLANETES_LUNES.flatMap((p) => [
+  ...Array.from({ length: p.nLunes }, (_, k) => ({ id: `${p.id}-lune-${k + 1}`, aspect: `${p.aspect}: the start pose of moon ${k + 1}`, planete: p.id, cle: `lune-${k}` })),
+  { id: `${p.id}-planete-loin`, aspect: `${p.aspect}: the planet's view pulled back to the farthest`, planete: p.id, cle: 'planete', loin: true },
+]);
 
 const CONSTANTES = ['RAYON_LUNE_MIN', 'RAYON_LUNE_MAX', 'LUNE_PREMIERE', 'LUNE_ECART', 'LUNE_CROISSANCE', 'OMBRE_ANNEAU', 'PENOMBRE_ANNEAU', 'LUEUR_ANNEAU'];
 /** What `main` at v0.65.0 had in their place (not constants there). */
@@ -58,7 +73,8 @@ async function images(opt) {
   const racine = resolve(opt.racine ?? '.');
   const serie = opt.serie;
   if (serie !== 'avant' && serie !== 'apres') throw new Error('--serie avant|apres');
-  const sortie = resolve(opt.sortie ?? 'docs/maquettes/e23-vue3d-planche');
+  const lunesPlanche = opt.planche === 'lunes';
+  const sortie = resolve(opt.sortie ?? (lunesPlanche ? 'docs/maquettes/e23-vue3d-lunes-planche' : 'docs/maquettes/e23-vue3d-planche'));
   mkdirSync(sortie, { recursive: true });
   const require = createRequire(join(racine, 'package.json'));
   const Database = require('better-sqlite3');
@@ -102,19 +118,20 @@ async function images(opt) {
     try {
       const sys = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',0,0)");
       const ast = db.prepare('INSERT INTO swn_astres (systeme_id, cle, genre, parent_id, etoile_rang, type, nom, orbite, heure, taille, aspect) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
-      PLANETES.forEach((p, i) => {
+      (lunesPlanche ? PLANETES_LUNES : PLANETES).forEach((p, i) => {
         const o = { q: 20 + i, r: 40 };
         const s = sys.run(gid, univers, `pl-${i}`, `Planche-${i}`, o.q, o.r).lastInsertRowid;
         ast.run(s, 'soleil', 'etoile', null, 0, 'jaune', 'Soleil', 0, 0, 0.5, '{}');
         const aspect = JSON.stringify({ graine: 3 + i, ...(p.anneau ? { anneau: p.anneau } : {}) });
+        const lunes = p.lunes ?? Array.from({ length: p.nLunes ?? 0 }, (_, k) => ['rocheux', k + 1, 8, 0.15]);
         const m = ast.run(s, 'planete', 'planete', null, 0, p.type, 'Planète', 3, 4, p.taille, aspect).lastInsertRowid;
-        p.lunes.forEach(([type, orbite, heure, taille], k) => ast.run(s, `lune-${k}`, 'lune', m, 0, type, `Lune-${k}`, orbite, heure, taille, '{}'));
-        lieux.set(p.id, `/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${o.q}/${o.r}/astre/planete`);
+        lunes.forEach(([type, orbite, heure, taille], k) => ast.run(s, `lune-${k}`, 'lune', m, 0, type, `Lune-${k}`, orbite, heure, taille, '{}'));
+        lieux.set(p.id, `/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${o.q}/${o.r}/astre/`);
       });
     } finally { db.close(); }
 
-    const posee = (page) => page.waitForFunction(() => {
-      const c = document.querySelector('.cs-3d canvas');
+    const posee = (page, sel = '.cs-3d canvas') => page.waitForFunction((sel) => {
+      const c = document.querySelector(sel);
       if (!c) return false;
       const o = document.createElement('canvas');
       o.width = 160; o.height = 120;
@@ -125,11 +142,42 @@ async function images(opt) {
       for (let i = 0; i < d.length; i += 4) s = (s * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13) >>> 0;
       window.__planche = { s, n: window.__planche?.s === s ? window.__planche.n + 1 : 0 };
       return window.__planche.n >= 2;
-    }, undefined, { polling: 500, timeout: 60000 });
+    }, sel, { polling: 500, timeout: 60000 });
 
     const c = await connecter('Léa');
+    if (lunesPlanche) {
+      for (const im of IMAGES_LUNES) {
+        await c.page.goto(`${lieux.get(im.planete)}${im.cle}`);
+        await c.page.getByRole('region', { name: 'Corps sélectionné' }).waitFor();
+        let toile;
+        if (im.loin) {
+          await c.page.getByRole('button', { name: 'Voir en 3D' }).click();
+          await c.page.getByText('Glisser pour tourner autour', { exact: false }).waitFor({ timeout: 60000 });
+          toile = c.page.locator('.cs-3d canvas');
+          await posee(c.page);
+          await toile.focus();
+          for (let i = 0; i < 40; i++) await c.page.keyboard.press('-');
+          await posee(c.page);
+        } else {
+          // `main` before the feature has no 3D view for a moon past the fourth: the panel itself is then what the board shows.
+          toile = c.page.getByRole('region', { name: 'Corps sélectionné' }).locator('canvas[aria-label^="Vue 3D de"]');
+          try {
+            await toile.waitFor({ timeout: 20000 });
+            await c.page.waitForFunction(() => { const e = document.querySelector('canvas[aria-label^="Vue 3D de"]'); return !!e && getComputedStyle(e).opacity === '1'; }, undefined, { timeout: 20000 });
+            await posee(c.page, 'canvas[aria-label^="Vue 3D de"]');
+          } catch {
+            toile = c.page.getByRole('region', { name: 'Corps sélectionné' });
+          }
+        }
+        writeFileSync(join(sortie, `${im.id}-${serie}.jpg`), await toile.screenshot({ type: 'jpeg', quality: 82 }));
+        console.log(`${serie} ${im.id}`);
+      }
+      await c.ctx.close();
+      await navigateur.close();
+      return;
+    }
     for (const p of PLANETES) {
-      await c.page.goto(lieux.get(p.id));
+      await c.page.goto(`${lieux.get(p.id)}planete`);
       await c.page.getByRole('region', { name: 'Corps sélectionné' }).waitFor();
       await c.page.getByRole('button', { name: 'Voir en 3D' }).click();
       await c.page.getByText('Glisser pour tourner autour', { exact: false }).waitFor({ timeout: 60000 });
@@ -165,7 +213,29 @@ function valeurs(source) {
   return r;
 }
 
+/** The page of the `lunes` board: each image before (`main` at 48346283) and after, named by what it shows. */
+function pageLunes(opt) {
+  const sortie = resolve(opt.sortie ?? 'docs/maquettes');
+  const echappe = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const cartes = IMAGES_LUNES.map((im) => `<figure class="planete" id="${im.id}"><figcaption><strong>${im.id}</strong> — ${echappe(im.aspect)}</figcaption>
+<div class="paire"><div><img src="e23-vue3d-lunes-planche/${im.id}-avant.jpg" alt="Before: ${echappe(im.aspect)}" width="400" height="300"><span>before (main, 48346283)</span></div><div><img src="e23-vue3d-lunes-planche/${im.id}-apres.jpg" alt="After: ${echappe(im.aspect)}" width="400" height="300"><span>after</span></div></div></figure>`).join('\n');
+  const aspects = PLANETES_LUNES.map((p) => `<li><strong>${p.id}</strong>: ${echappe(p.aspect)}</li>`).join('\n');
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>E-23 — every moon zoomed in its planet's whole scene (before / after)</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;background:#12141a;color:#e8e6df;margin:2rem auto;max-width:900px;padding:0 1rem}.paire{display:flex;gap:1rem;flex-wrap:wrap}.paire div{display:flex;flex-direction:column}img{max-width:100%;height:auto;background:#000}figure{margin:1.5rem 0}</style></head>
+<body><h1>Every moon opens zoomed, as a body alone, its planet the smaller the farther its orbit</h1>
+<p>Each moon of two planets, in the pose its panel opens in, drawn by <code>main</code> at 48346283 (« before », where a moon past the fourth has no 3D view and the panel shows its photograph) and by this branch (« after »), then each planet pulled back to the farthest, by <code>scripts/planche-vue3d.mjs images --planche lunes</code> (WebGL2 on SwiftShader, reduced motion).</p>
+<ul>
+${aspects}
+</ul>
+${cartes}
+</body></html>
+`;
+  writeFileSync(join(sortie, 'e23-vue3d-lunes-planche.html'), html);
+}
+
 function page(opt) {
+  if (opt.planche === 'lunes') return pageLunes(opt);
   const sortie = resolve(opt.sortie ?? 'docs/maquettes');
   const v = valeurs(readFileSync(resolve(opt.source ?? 'frontend/src/outils/swn/galaxie/vue-3d.ts'), 'utf8'));
   const echappe = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -192,7 +262,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     if (verbe === 'images') await images(opt);
     else if (verbe === 'page') page(opt);
-    else throw new Error('usage: planche-vue3d.mjs images --racine R --serie avant|apres [--sortie D] | page [--sortie D]');
+    else throw new Error('usage: planche-vue3d.mjs images --racine R --serie avant|apres [--sortie D] [--planche lunes] | page [--sortie D] [--planche lunes]');
   } catch (e) {
     console.error(`planche-vue3d: ${e.message}`);
     process.exit(1);

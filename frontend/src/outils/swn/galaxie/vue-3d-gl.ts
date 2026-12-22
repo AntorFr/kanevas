@@ -4,7 +4,7 @@
 // scene is finished in its own pass, without bloom. No rule here that the core does not give: the maps and their settings
 // are the core's (AD-139).
 import type { Camera, Cartes3D, Parametres3D, V3 } from './vue-3d';
-import { CHAMP, LUEUR_ANNEAU, OMBRE_ANNEAU, PENOMBRE_ANNEAU } from './vue-3d';
+import { CHAMP, COTE_LUNE_3D, COUCHES_LUNES, LUEUR_ANNEAU, LUNES_MAX, OMBRE_ANNEAU, PENOMBRE_ANNEAU } from './vue-3d';
 
 /** A number as GLSL reads a float. */
 const flottant = (x: number): string => (Number.isInteger(x) ? x.toFixed(1) : String(x));
@@ -20,6 +20,7 @@ void main() {
 /** The scene's fragment shader source: the ring's constants are `vue-3d.ts`'s, written here. */
 export const SCENE = `#version 300 es
 precision highp float;
+precision highp sampler2DArray;
 in vec2 v_ndc;
 out vec4 sortie;
 uniform vec3 u_position, u_avant, u_droite, u_haut;
@@ -37,10 +38,11 @@ uniform int u_nl;
 // moon's view, no sky, its coverage as alpha, lit as the planet's pass is) and the planet it may be in the shadow of (centre, radius).
 uniform int u_nd, u_passe;
 uniform vec4 u_mere;
-uniform vec4 u_lune[4];
-uniform mat3 u_lr[4];
-uniform vec2 u_lreg[4];
-uniform samplerCube u_lsol0, u_lsol1, u_lsol2, u_lsol3, u_lrel0, u_lrel1, u_lrel2, u_lrel3;
+uniform vec4 u_lune[${LUNES_MAX}];
+uniform mat3 u_lr[${LUNES_MAX}];
+uniform vec2 u_lreg[${LUNES_MAX}];
+// The moons' ground and slope maps: one array each, layer 6 × moon + face (WebGL's order).
+uniform sampler2DArray u_lsol, u_lrel;
 // The plumes of the geysers: how many, each its vent and width, its rise (direction times height) and density, in the body's frame.
 uniform int u_np;
 uniform vec4 u_pb[8];
@@ -81,9 +83,18 @@ float ombreAnneau(vec3 n, vec3 l, vec3 axe) {
   return 1.0 - 0.85 * plein(length(n + l * t)) * min(u_ann.z / 0.85, 1.0);
 }
 
-// Sampler arrays take constant indices only in GLSL ES 3.00: one branch per moon.
-vec4 luneSol(int i, vec3 v) { return i == 0 ? texture(u_lsol0, v) : i == 1 ? texture(u_lsol1, v) : i == 2 ? texture(u_lsol2, v) : texture(u_lsol3, v); }
-vec3 luneRel(int i, vec3 v) { return (i == 0 ? texture(u_lrel0, v) : i == 1 ? texture(u_lrel1, v) : i == 2 ? texture(u_lrel2, v) : texture(u_lrel3, v)).rgb; }
+// A moon's map read as a cube's: the major axis picks the face, the two others the coordinates, inset by half a texel so a face
+// never reads its neighbour. The level is given, as the faces' seams would break the derivatives.
+vec4 luneCarte(sampler2DArray t, int i, vec3 v, float niveau) {
+  vec3 a = abs(v);
+  float f, sc, tc, ma;
+  if (a.x >= a.y && a.x >= a.z) { ma = a.x; f = v.x > 0.0 ? 0.0 : 1.0; sc = v.x > 0.0 ? -v.z : v.z; tc = -v.y; }
+  else if (a.y >= a.z) { ma = a.y; f = v.y > 0.0 ? 2.0 : 3.0; sc = v.x; tc = v.y > 0.0 ? v.z : -v.z; }
+  else { ma = a.z; f = v.z > 0.0 ? 4.0 : 5.0; sc = v.z > 0.0 ? v.x : -v.x; tc = -v.y; }
+  const float DEMI = 0.5 / ${flottant(COTE_LUNE_3D)};
+  vec2 uv = clamp((vec2(sc, tc) / ma + 1.0) * 0.5, DEMI, 1.0 - DEMI);
+  return textureLod(t, vec3(uv, float(6 * i) + f), niveau);
+}
 /** How much of the light reaches p past a sphere (centre c, radius r): soft over w at the edge of its shadow. */
 float ombreSphere(vec3 p, vec3 l, vec3 c, float r, float w) {
   vec3 m = c - p;
@@ -124,7 +135,7 @@ void main() {
     vec3 haut = u_nuages * u_ambiant;
     float ndl = dot(nr, L);
     float om = ombreAnneau(n, L, axe);
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < ${LUNES_MAX}; i++) {
       if (i >= u_nl) break;
       om *= ombreSphere(n, L, u_lune[i].xyz, u_lune[i].w, 0.02);
     }
@@ -177,17 +188,20 @@ void main() {
       }
     }
   }
-  // The moons: lit by the star as the body's surface is (their ground, its shine and slope), in the planet's shadow.
-  vec4 couche[6];
-  float tc6[6];
+  vec4 couche[${2 + COUCHES_LUNES}];
+  float tc6[${2 + COUCHES_LUNES}];
   couche[0] = vec4(planete, aS); tc6[0] = ts;
   couche[1] = vec4(anneau, aR); tc6[1] = tr;
-  for (int i = 0; i < 4; i++) {
-    couche[i + 2] = vec4(0.0); tc6[i + 2] = 1e9;
-    if (i >= u_nd) continue;
-    vec3 c = u_lune[i].xyz;
+  // The moons the ray meets (the sphere test first), the COUCHES_LUNES nearest kept, then lit as the body's surface is (their ground,
+  // its shine and slope), in the planet's shadow.
+  int garde[${COUCHES_LUNES}];
+  float tg[${COUCHES_LUNES}];
+  float ag[${COUCHES_LUNES}];
+  int ng = 0;
+  for (int i = 0; i < ${LUNES_MAX}; i++) {
+    if (i >= u_nd) break;
+    vec3 m = o - u_lune[i].xyz;
     float rl = u_lune[i].w;
-    vec3 m = o - c;
     float tm = -dot(m, d);
     if (tm <= 0.0) continue;
     float dm = sqrt(max(dot(m, m) - tm * tm, 0.0));
@@ -195,29 +209,62 @@ void main() {
     if (am <= 0.0) continue;
     float dc = rl * rl - dm * dm;
     float th = dc > 0.0 ? tm - sqrt(dc) : tm;
+    int k = ng;
+    if (ng < ${COUCHES_LUNES}) { ng++; }
+    else {
+      k = 0;
+      for (int j = 1; j < ${COUCHES_LUNES}; j++) if (tg[j] > tg[k]) k = j;
+      if (tg[k] <= th) continue;
+    }
+    garde[k] = i; tg[k] = th; ag[k] = am;
+  }
+  for (int q = 0; q < ${COUCHES_LUNES}; q++) {
+    couche[q + 2] = vec4(0.0); tc6[q + 2] = 1e9;
+    if (q >= ng) continue;
+    int i = garde[q];
+    vec3 c = u_lune[i].xyz;
+    float th = tg[q];
     vec3 n = normalize(o + d * th - c);
     vec3 nb = transpose(u_lr[i]) * n;
-    vec4 s0 = luneSol(i, nb);
-    vec3 nr = u_lr[i] * normalize(nb - pente(luneRel(i, nb)));
+    float niveau = max(0.0, log2(max(u_pixel * th / u_lune[i].w * 81.0, 1e-3)));
+    vec4 s0 = luneCarte(u_lsol, i, nb, niveau);
+    vec3 nr = u_lr[i] * normalize(nb - pente(luneCarte(u_lrel, i, nb, niveau).rgb));
     float ombre = ombreSphere(o + d * th, L, vec3(0.0), 1.0, 0.03);
     float diff = pow(clamp((dot(nr, L) + u_lreg[i].y) / (1.0 + u_lreg[i].y), 0.0, 1.0), 0.9) * ombre;
     vec3 cl = s0.rgb * u_lreg[i].x + s0.rgb * diff * u_lcol;
     if (s0.a > 0.0) cl += u_lcol * pow(clamp(dot(nr, normalize(L + V)), 0.0, 1.0), 120.0) * s0.a * diff * 0.45;
-    couche[i + 2] = vec4(cl, am);
-    tc6[i + 2] = th;
+    couche[q + 2] = vec4(cl, ag[q]);
+    tc6[q + 2] = th;
   }
   // Laid from the farthest to the nearest.
   float acc = 0.0;
-  for (int k = 0; k < 6; k++) {
+  for (int k = 0; k < ${2 + COUCHES_LUNES}; k++) {
     int loin = -1;
     float tmax = -1.0;
-    for (int j = 0; j < 6; j++) {
+    for (int j = 0; j < ${2 + COUCHES_LUNES}; j++) {
       if (couche[j].a > 0.0 && tc6[j] > tmax) { tmax = tc6[j]; loin = j; }
     }
     if (loin < 0) break;
     col = mix(col, couche[loin].rgb, couche[loin].a);
     acc += couche[loin].a * (1.0 - acc);
     couche[loin].a = 0.0;
+  }
+
+  // A moon's view: the moons nearer the camera than the moon seen cover it, and leave it what they do not cover.
+  if (u_passe > 0 && acc > 0.0) {
+    float reste = 1.0;
+    for (int i = 0; i < ${LUNES_MAX}; i++) {
+      if (i >= u_nl) break;
+      vec3 m = o - u_lune[i].xyz;
+      float tm = -dot(m, d);
+      if (tm <= 0.0) continue;
+      float dm = sqrt(max(dot(m, m) - tm * tm, 0.0));
+      float rl = u_lune[i].w;
+      float dc = rl * rl - dm * dm;
+      if (dc > 0.0 && tm - sqrt(dc) < ts) reste *= 1.0 - clamp((rl - dm) / (u_pixel * tm) + 0.5, 0.0, 1.0);
+    }
+    col *= reste;
+    acc *= reste;
   }
 
   // The plumes of the geysers, as the picture's: columns of vapour from their vents, widening and fading as they rise, never
@@ -335,10 +382,11 @@ export class Rendu3D {
   private anneau: WebGLTexture | null = null;
   private parametres: Parametres3D | null = null;
   /** The moons round the planet: their ground and slope maps, place, size, turn and light settings. */
-  private lunes: { sol: WebGLTexture; relief: WebGLTexture; centre: V3; rayon: number; r: number[]; ambiant: number; enveloppe: number }[] = [];
+  private lunes: { centre: V3; rayon: number; r: number[]; ambiant: number; enveloppe: number }[] = [];
+  /** Their ground and slope maps: two texture arrays of `6 × LUNES_MAX` layers, made at the first need. */
+  private tableaux: { sol: WebGLTexture; relief: WebGLTexture } | null = null;
   /** A moon's view: the moon in front of the planet, its own maps (the second set), its place and radius in the planet's scene. */
   private corps: { cubes: WebGLTexture[]; anneau: WebGLTexture; parametres: Parametres3D; centre: V3; rayon: number } | null = null;
-  private noir: WebGLTexture | null = null;
   private cibles: { scene: Cible; a: Cible; b: Cible } | null = null;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -395,15 +443,23 @@ export class Rendu3D {
     return t;
   }
 
-  /** Takes the moons round the planet (at most four: the first ones), each its maps and its place (`placerLunes`). */
+  /** Takes the moons round the planet (at most `LUNES_MAX`: the first ones), each its maps (side `COTE_LUNE_3D`) and its place
+   *  (`placerLunes`); the moon `i` has the layers `6 × i` to `6 × i + 5` of the two arrays. */
   chargerLunes(lunes: { cartes: Cartes3D; centre: V3; rayon: number }[]): void {
     const gl = this.gl;
-    for (const l of this.lunes) { gl.deleteTexture(l.sol); gl.deleteTexture(l.relief); }
-    this.lunes = lunes.slice(0, 4).map(({ cartes, centre, rayon }) => {
+    const t = this.tableauxLunes();
+    const prises = lunes.slice(0, LUNES_MAX).filter((l) => l.cartes.cote === COTE_LUNE_3D);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    const verser = (tex: WebGLTexture, carte: number) => {
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+      prises.forEach((l, i) => l.cartes.cubes[carte]!.forEach((f, face) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 6 * i + face, COTE_LUNE_3D, COTE_LUNE_3D, 1, gl.RGBA, gl.UNSIGNED_BYTE, f)));
+      if (prises.length > 0) gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    };
+    verser(t.sol, 0);
+    verser(t.relief, 1);
+    this.lunes = prises.map(({ cartes, centre, rayon }) => {
       const r = cartes.parametres.r;
       return {
-        sol: this.cube(cartes.cubes[0]!, cartes.cote),
-        relief: this.cube(cartes.cubes[1]!, cartes.cote),
         centre,
         rayon,
         r: [r[0]![0]!, r[1]![0]!, r[2]![0]!, r[0]![1]!, r[1]![1]!, r[2]![1]!, r[0]![2]!, r[1]![2]!, r[2]![2]!],
@@ -411,6 +467,23 @@ export class Rendu3D {
         enveloppe: cartes.parametres.enveloppe,
       };
     });
+  }
+
+  private tableauxLunes(): { sol: WebGLTexture; relief: WebGLTexture } {
+    if (this.tableaux) return this.tableaux;
+    const gl = this.gl;
+    const faire = () => {
+      const t = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(COTE_LUNE_3D) + 1, gl.RGBA8, COTE_LUNE_3D, COTE_LUNE_3D, 6 * LUNES_MAX);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return t;
+    };
+    this.tableaux = { sol: faire(), relief: faire() };
+    return this.tableaux;
   }
 
   /** Takes the sky round the body: six faces of `cote²` RGBA texels. */
@@ -459,24 +532,20 @@ export class Rendu3D {
     gl.activeTexture(gl.TEXTURE4);
     gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.ciel);
     gl.uniform1i(s.u('u_ciel'), 4);
-    // The moons' maps on units 6 to 13; an absent moon's samplers on a black texel, never read. In a moon's view the one
-    // moon only casts its shadow on the planet (it is drawn by the second pass).
-    this.noir ??= this.cube([0, 1, 2, 3, 4, 5].map(() => new Uint8Array([0, 0, 0, 255])), 1);
+    // The moons' maps, two arrays on units 6 and 7. In the planet's pass the moons are the slots 0 to n − 1; in a moon's view the
+    // moon seen is the slot n, only to cast its shadow (it is drawn by the second pass).
     const corps = this.corps;
-    gl.uniform1i(s.u('u_nl'), corps ? 1 : this.lunes.length);
-    gl.uniform1i(s.u('u_nd'), corps ? 0 : this.lunes.length);
-    for (let i = 0; i < 4; i++) {
-      const l = corps ? (i === 0 ? { centre: corps.centre, rayon: corps.rayon, r: undefined, ambiant: 0, enveloppe: 0, sol: undefined, relief: undefined } : undefined) : this.lunes[i];
-      gl.uniform4f(s.u(`u_lune[${i}]`), l?.centre[0] ?? 0, l?.centre[1] ?? 0, l?.centre[2] ?? 0, l?.rayon ?? 0);
-      gl.uniformMatrix3fv(s.u(`u_lr[${i}]`), false, l?.r ?? [1, 0, 0, 0, 1, 0, 0, 0, 1]);
-      gl.uniform2f(s.u(`u_lreg[${i}]`), l?.ambiant ?? 0, l?.enveloppe ?? 0);
-      gl.activeTexture(gl.TEXTURE6 + i);
-      gl.bindTexture(gl.TEXTURE_CUBE_MAP, l?.sol ?? this.noir);
-      gl.uniform1i(s.u(`u_lsol${i}`), 6 + i);
-      gl.activeTexture(gl.TEXTURE10 + i);
-      gl.bindTexture(gl.TEXTURE_CUBE_MAP, l?.relief ?? this.noir);
-      gl.uniform1i(s.u(`u_lrel${i}`), 10 + i);
-    }
+    const t = this.tableauxLunes();
+    const n = this.lunes.length;
+    this.poserLunes(s, this.lunes, corps ? { centre: corps.centre, rayon: corps.rayon } : null, [0, 0, 0], 1);
+    gl.uniform1i(s.u('u_nl'), corps ? n + 1 : n);
+    gl.uniform1i(s.u('u_nd'), n);
+    gl.activeTexture(gl.TEXTURE6);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, t.sol);
+    gl.uniform1i(s.u('u_lsol'), 6);
+    gl.activeTexture(gl.TEXTURE7);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, t.relief);
+    gl.uniform1i(s.u('u_lrel'), 7);
     const panaches = (p.panaches ?? []).slice(0, 8);
     gl.uniform1i(s.u('u_np'), panaches.length);
     panaches.forEach((pl, i) => {
@@ -494,7 +563,10 @@ export class Rendu3D {
       gl.uniform1i(s.u('u_passe'), 1);
       gl.uniform3fv(s.u('u_position'), rel);
       gl.uniform4f(s.u('u_mere'), -corps.centre[0] * k, -corps.centre[1] * k, -corps.centre[2] * k, k);
-      gl.uniform1i(s.u('u_nl'), 0);
+      // The sister moons in the moon's frame: they cover it where they are nearer, and shade it, but are not drawn again.
+      this.poserLunes(s, this.lunes, null, corps.centre, k);
+      gl.uniform1i(s.u('u_nl'), this.lunes.length);
+      gl.uniform1i(s.u('u_nd'), 0);
       gl.uniform1i(s.u('u_np'), 0);
       this.lierCorps(s, corps.parametres, corps.cubes, corps.anneau);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -530,6 +602,25 @@ export class Rendu3D {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
+  /** The moons' places, radii, turns and light settings on the scene program, taken from `origine` and scaled by `echelle` (the
+   *  scene's frame, or a moon's); `ombre` is one more body that only casts its shadow, after them. */
+  private poserLunes(s: Programme, lunes: { centre: V3; rayon: number; r: number[]; ambiant: number; enveloppe: number }[], ombre: { centre: V3; rayon: number } | null, origine: V3, echelle: number): void {
+    const gl = this.gl;
+    const lune = new Float32Array(4 * LUNES_MAX);
+    const mats = new Float32Array(9 * LUNES_MAX);
+    const reg = new Float32Array(2 * LUNES_MAX);
+    for (let i = 0; i < LUNES_MAX; i++) mats.set([1, 0, 0, 0, 1, 0, 0, 0, 1], 9 * i);
+    const corps = ombre && lunes.length < LUNES_MAX ? [...lunes, { ...ombre, r: [1, 0, 0, 0, 1, 0, 0, 0, 1], ambiant: 0, enveloppe: 0 }] : lunes;
+    corps.forEach((l, i) => {
+      lune.set([(l.centre[0] - origine[0]) * echelle, (l.centre[1] - origine[1]) * echelle, (l.centre[2] - origine[2]) * echelle, l.rayon * echelle], 4 * i);
+      mats.set(l.r, 9 * i);
+      reg.set([l.ambiant, l.enveloppe], 2 * i);
+    });
+    gl.uniform4fv(s.u('u_lune'), lune);
+    gl.uniformMatrix3fv(s.u('u_lr'), false, mats);
+    gl.uniform2fv(s.u('u_lreg'), reg);
+  }
+
   /** A body's own settings and maps on the scene program: its turn, ambient light, clouds, air, ring, and the maps on units 0 to 3
    *  and 5 (the light — direction, colour — is the scene's, set once). */
   private lierCorps(s: Programme, p: Parametres3D, cubes: WebGLTexture[], anneau: WebGLTexture): void {
@@ -560,9 +651,8 @@ export class Rendu3D {
   detruire(): void {
     const gl = this.gl;
     for (const t of this.cubes) gl.deleteTexture(t);
-    for (const l of this.lunes) { gl.deleteTexture(l.sol); gl.deleteTexture(l.relief); }
+    if (this.tableaux) { gl.deleteTexture(this.tableaux.sol); gl.deleteTexture(this.tableaux.relief); }
     this.chargerCorps(null);
-    if (this.noir) gl.deleteTexture(this.noir);
     if (this.ciel) gl.deleteTexture(this.ciel);
     if (this.anneau) gl.deleteTexture(this.anneau);
     if (this.cibles) for (const c of Object.values(this.cibles)) { gl.deleteFramebuffer(c.fb); gl.deleteTexture(c.tex); }
