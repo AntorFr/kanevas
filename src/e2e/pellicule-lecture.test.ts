@@ -173,7 +173,17 @@ test('image du bloc :::mj : le MJ lit « 1 / 4 » avec « MJ seul » sur la vign
   assert.equal((await m.locator('.pel-compteur').innerText()).trim(), '1 / 4');
   assert.equal(await m.locator('.pel-vignette').nth(1).getAttribute('title'), 'MJ seul');
   assert.equal(await m.locator('.pel-vignette').nth(0).getAttribute('title'), null);
-  const j = await ouvrir(lea, titre);
+  // la pastille de la vignette est celle de la maquette : fond opaque, bordure 1px de la couleur MJ, arrondi plein
+  const st = await m.locator('.pel-vignette').nth(1).locator('.pel-cadenas').evaluate((e: Element) => {
+    const c = getComputedStyle(e);
+    const fond = c.backgroundColor;
+    return { fond, bord: c.borderTopWidth, bordCouleur: c.borderTopColor, couleur: c.color, rayon: c.borderTopLeftRadius };
+  });
+  assert.match(st.fond, /^rgb\(/, 'fond opaque');
+  assert.equal(st.bord, '1px');
+  assert.equal(st.bordCouleur, st.couleur, 'bordure de la couleur MJ');
+  assert.equal(st.rayon, '999px');
+  const j =await ouvrir(lea, titre);
   assert.equal((await j.locator('.pel-compteur').innerText()).trim(), '1 / 3');
   assert.equal(await j.locator('.pel-vignette').count(), 3);
   assert.equal(await j.locator('[title="MJ seul"]').count(), 0);
