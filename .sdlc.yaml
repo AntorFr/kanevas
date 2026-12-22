@@ -23,7 +23,7 @@ tests:
   rapport: resultats.tap
   avancement: resultats-avancement.tap
   format: tap
-  delai: 120m
+  delai: 180m   # the whole socle (~1000 files) did not fit in 120 min at assembly; the chain bounds each command by the smaller of this and its proof margin minus 30 min (210m)
 # sous_systemes: the subsystems of the product's documentation (rule R62 of the chain): one page each
 # under docs/systemes/, its sub-pages under docs/systemes/<name>/, indexed by a line in the page.
 sous_systemes:
