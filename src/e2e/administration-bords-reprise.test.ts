@@ -229,7 +229,7 @@ describe('E-5 Administration : bords, exclusions et contenu long (B-6, B-29)', {
     try {
       const antor = await connecter(s, 'antor');
       const id = await creerUnivers(antor.ctx, 'Table géante');
-      const long = `${'x'.repeat(70)}-identifiant-tres-long`;
+      const long = `${'x'.repeat(55)}-identifiant-tres-long`; // 77 characters: the base caps a login at 80 (0069)
       const db = new Database(s.dbPath);
       try {
         const cree = (db.prepare('SELECT cree_le FROM comptes WHERE username = ?').get('antor') as { cree_le: unknown }).cree_le;
