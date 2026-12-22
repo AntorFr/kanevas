@@ -20,6 +20,8 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { PLANETES, poserPose } from './planche-vue3d.mjs';
 
+/** A pause of the tool's own clock (never a fixed wait of the page: what is waited for is a picture that stops moving). */
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const GRAND = { width: 1280, height: 800 };
 const ETROIT = { width: 390, height: 844 };
 const INTERIEUR = 8;
@@ -213,7 +215,7 @@ async function images(opt) {
       let dernier = null;
       let egales = 0;
       for (let i = 0; i < 120 && egales < voulues; i++) {
-        await page.waitForTimeout(pas);
+        await pause(pas);
         const png = cible === page ? await page.screenshot({ type: 'png', animations: 'disabled', clip: await cadreDeCarte(page) }) : await cible.screenshot({ type: 'png', animations: 'disabled' });
         // `souffle`: the 3D view's noise (a few dozen pixels) is no movement; a texture arriving (thousands) is.
         if (dernier && (souffle === 0 ? png.equals(dernier) : pixelsDifferents(png, dernier) <= souffle)) egales++; else egales = 0;
@@ -234,7 +236,7 @@ async function images(opt) {
     };
     const zoomer = async (page, p, delta, fois) => {
       await page.mouse.move(p.x, p.y);
-      for (let i = 0; i < fois; i++) { await page.mouse.wheel(0, delta); await page.waitForTimeout(150); }
+      for (let i = 0; i < fois; i++) { await page.mouse.wheel(0, delta); await pause(150); }
     };
     const touche = (page, nom) => page.locator(`g.gx-systeme[aria-label="${nom}"]`).evaluate((el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
 
@@ -297,7 +299,7 @@ async function images(opt) {
             const calme = await immobile(c3.page, toile, { voulues: 12, pas: 1000, souffle: SOUFFLE_3D });
             // SwiftShader redraws with a little noise: the picture is the median, channel by channel, of five shots of the settled view
             const lot = [calme];
-            for (let k = 0; k < 4; k++) { await c3.page.waitForTimeout(300); lot.push(await toile.screenshot({ type: 'png', animations: 'disabled' })); }
+            for (let k = 0; k < 4; k++) { await pause(300); lot.push(await toile.screenshot({ type: 'png', animations: 'disabled' })); }
             ecrire(`${theme}-3d-${p.id}-1280x800`, medianePng(lot));
             break;
           } catch (e) {
