@@ -1,0 +1,50 @@
+# Data of the socle: entities and permission rules
+
+The entities every subsystem shares, the tables the socle owns, the rules of right that hold everywhere, and how the schema evolves. The tables of a subsystem are in its own page; this page gives the one sentence that says who reads and writes each shared entity.
+
+## Entities
+
+| Entity | Holds | Relationships | Who reads | Who writes |
+|---|---|---|---|---|
+| **account** | the Authelia identifier (`username`, unique), the creation date; no role; the time of the last sign-in carrying the admin group (`admin_vu_le`, read only by `estAdministrateurJeton`) | — | the account itself; the members of a shared universe (its identifier); a GM entering an exact identifier learns only whether it exists; the instance admin | created at the first sign-in (B-1, AD-13) |
+| **universe** | name, description, creation date, key | → game system (optional) | its members; its name and member count: the instance admin | creation: any account (B-2); update: GM; deletion: GM |
+| **member** | (universe, account, GM \| Player role) | universe, account | the universe's members; the instance admin | the universe's GM; the instance admin (this table only, AD-9, AD-86); at least one GM per universe (B-5) |
+| **instance setting** | key, value, date and account of the change | — | the instance admin | the instance admin (AD-143) |
+| **sheet, section, relation, link, alias, label** | `../fiches.md` | universe | the rules below | `../fiches.md` |
+| **file, file reference** | `../mediatheque.md` | universe | the rules below | `../mediatheque.md` |
+| **map, map element** | `../cartes.md` | universe | the rules below | `../cartes.md` |
+| **game system, system element, type setting** | `../systemes-jeu.md` | universe | the rules below | `../systemes-jeu.md` |
+| **adventure, preparation task, report, proposal** | `../aventures.md`, `../assistant.md` | universe | the rules below | the same pages |
+| **API token, import batch** | `../api.md` | account, universes | the rules below | `../api.md` |
+
+**No table** holds: sessions (a signed cookie), assistant conversations (the thread lives in the browser), a graph's layout (computed in the browser), a graph's links (derived from relations on read). Search indexes are two FTS5 indexes kept by SQL triggers and never written from code.
+
+## Tables of the socle
+
+| Table | Columns (excluding keys) | Constraints |
+|---|---|---|
+| `comptes` | `id`, `username` (Authelia identifier, the `preferred_username`), `cree_le`, `admin_vu_le` | unique non-empty `username`; never a role or a group (groups live in the session) |
+| `univers` | `id`, `nom`, `description`, `cree_le`, `cle` | `nom` of 1 to 80 characters after trimming; the key is drawn and changed only in `services/cles.ts` |
+| `membres` | `univers_id`, `compte_id`, `role` (`mj` \| `joueur`) | primary key (`univers_id`, `compte_id`); foreign keys; an index by account; at least one `mj` per universe is enforced by the service (B-5), not by the database |
+| `reglages_instance` | `cle`, `valeur`, `modifie_le`, `modifie_par` | primary key `cle`; `modifie_par` is `SET NULL` with its account; the only key is `fichiers_max_mo`, from 1 to 500, 75 by default |
+
+The instance admin is not data (AD-9): their only read outside the universes they belong to is each universe's name and member count and the member list (identifier, role); their only action is to add, change the role of and remove a member (B-6). They never read nor change a description, a sheet or anything else.
+
+## Permission rules, one sentence each
+
+1. Content permissions come from **membership**, never from Authelia (AD-9). Authelia provides one thing: the instance admin role (the `parents` group), which reads universe names and members and writes only the members table.
+2. The **GM** reads and writes everything in their universe (AD-18); a **player** follows each section's toggles (AD-19).
+3. What an account cannot read **does not exist** for it: absent from lists, searches, maps and links, and its address returns 404 (AD-22).
+4. A **file** is served only by the route that rechecks these permissions (AD-7, AD-36); in a sheet it is shown only if its container **and** the file are readable (AD-111, `../mediatheque.md`).
+5. The **agent** has exactly the permissions of the person speaking to it (AD-2, AD-26).
+6. A **GM block** exists only for a GM outside player mode: neither on the sheet, nor in the index a non-GM queries, nor in an incoming link, nor in an image (AD-98).
+7. A **link** or an incoming link is read under both guards of a relation: the section that carries it and the sheet it targets; otherwise only the author's text remains (AD-97, AD-100).
+8. An **API token** acts with the lesser of its own access and its account's current role, on the token APIs alone (AD-103, AD-144).
+9. A sheet has **no visibility of its own**: « visible des joueurs » is derived at each read from its sections, given to the GM outside player mode only, never stored and never settable (B-57).
+10. A GM's **player mode** can only restrict: it reads as a player who authored no section (AD-39).
+11. A **nature** gives a relation a meaning in both directions and nothing else; the audience stays the section's.
+12. An **adventure** is a sheet: the rules above apply to it without exception; its status is read by whoever reads the sheet and written by the GM alone.
+
+## Schema evolution
+
+The schema is the numbered SQL migrations of `src/db/migrations/`, applied at startup by `src/db/db.ts` (AD-14; `npm run build` copies them to `dist/`). A migration takes the next number when its slice merges (AD-51). A migration whose first line is `-- migrate: sans-cles-etrangeres` runs with foreign keys off and a `foreign_key_check` before commit. No SQL runs outside `src/services/` and `src/db/` (AD-2). Conventions: names in French snake case in the database, camelCase in the API; dates as text; a versioned JSON payload for a sheet type's data (`../fiches.md`); a key drawn by `services/cles.ts` only.

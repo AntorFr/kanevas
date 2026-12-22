@@ -1,4 +1,4 @@
-// Doors of the lot « outils » for `src/e2e/outils-retrait-ensemble-besoin.test.ts` (docs/tests-ecran/lot-outils.md): what disabling,
+// Doors of the lot « outils » for `src/e2e/outils-retrait-ensemble-besoin.test.ts` (docs/guides/tests-ecran/lot-outils.md): what disabling,
 // summarising and erasing a tool's data changes, on the starting world of the trial universe « Éneria d'essai » (in-process, no browser).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
