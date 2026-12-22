@@ -17,8 +17,8 @@ const { lignesInventaire, titresDeTests, portesDe } = inventaire as {
 };
 
 const lire = (f: string): string => readFileSync(f, 'utf8');
-const lots = readdirSync('docs/tests-ecran').filter((f) => /^lot-.*\.md$/.test(f)).sort();
-const lignes: Ligne[] = lots.flatMap((f) => lignesInventaire(lire(`docs/tests-ecran/${f}`)));
+const lots = readdirSync('docs/guides/tests-ecran').filter((f) => /^lot-.*\.md$/.test(f)).sort();
+const lignes: Ligne[] = lots.flatMap((f) => lignesInventaire(lire(`docs/guides/tests-ecran/${f}`)));
 const decision = (l: Ligne): string => l.decision.split(/[ —]/)[0];
 // Un titre est « encore à l'écran » s'il est déclaré en littéral (describe/test/it ou le helper `cas`), ou, pour un test
 // engendré par une boucle ou un helper, si son dernier segment figure entre guillemets dans le fichier.
@@ -64,8 +64,8 @@ describe('tests d’écran hors écran (R25) : inventaire des lots', () => {
 });
 
 describe('tests d’écran hors écran (R25) : les 19 fichiers retirés et la durée avant/après', () => {
-  const apres = lire('docs/tests-ecran/apres.md');
-  const avant = lire('docs/tests-ecran/avant.md');
+  const apres = lire('docs/guides/tests-ecran/apres.md');
+  const avant = lire('docs/guides/tests-ecran/avant.md');
   const readme = espaces(lire('README.md'));
   const retires = [...apres.split('## The 19 removed files')[1].split('## Per file')[0].matchAll(/^\| `(src\/e2e\/[^`]+)` \|/gm)].map((m) => m[1]);
 
@@ -94,6 +94,6 @@ describe('tests d’écran hors écran (R25) : les 19 fichiers retirés et la du
     assert.match(readme, /after 3 651\.0 s \(60\.9 min, 256 files\)/);
     assert.match(readme, /two files at a time/);
     assert.match(readme, /i5-13500/);
-    assert.match(readme, /docs\/tests-ecran\//);
+    assert.match(readme, /docs\/guides\/tests-ecran\//);
   });
 });

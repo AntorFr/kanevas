@@ -1,6 +1,6 @@
 // Pure logic of the screen-test inventory guard (`src/scripts-tests/inventaire-ecrans.test.ts`).
-// The inventory is `docs/tests-ecran/lot-*.md`, one table row per test of `src/e2e/` (method:
-// `docs/tests-ecran/README.md`). Titles are read as `scripts/rejouer-tests.mjs` does: literal titles of
+// The inventory is `docs/guides/tests-ecran/lot-*.md`, one table row per test of `src/e2e/` (method:
+// `docs/guides/tests-ecran/README.md`). Titles are read as `scripts/rejouer-tests.mjs` does: literal titles of
 // `describe` / `test` / `it` calls, the `${…}` of a template kept as written.
 import { cheminDeclare } from './niveaux-tests.mjs';
 
@@ -64,7 +64,7 @@ export function controler(lignes, fichiersEcran, lire) {
     const titres = new Set(titresDeTests(source ?? ''));
     if (titres.size === 0) continue; // helpers and document checks with no literal test: nothing to list
     if (lignesDuFichier.length === 0) {
-      fautes.push(`${f}: no line in docs/tests-ecran/lot-*.md`);
+      fautes.push(`${f}: no line in docs/guides/tests-ecran/lot-*.md`);
       continue;
     }
     for (const titre of titres) {
