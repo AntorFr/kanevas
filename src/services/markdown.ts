@@ -120,7 +120,7 @@ function creerMoteur(avecBlocMJ: boolean, avecLiens: boolean): InstanceType<type
     // block, which a same-marker container could not (it would close it). Scenarios and sections only, never `mdTexte`.
     md.use(container, 'pellicule', {
       marker: '+',
-      validate: (params: string, markup: string) => markup === '+++' && params.trim() === 'pellicule',
+      validate: (params: string, markup: string) => markup === '+++' && params.trimEnd() === 'pellicule',
       render: (tokens: Token[], idx: number, _options?: unknown, env?: EnvRendu) => {
         const ouvre = tokens[idx]!.nesting === 1;
         if (env?.formeLiens === 'markdown') return ouvre ? '+++pellicule\n' : '+++\n';
