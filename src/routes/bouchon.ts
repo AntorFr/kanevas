@@ -4,6 +4,7 @@ import { env } from '../config/env.js';
 import { chargerFiche } from '../services/fiches.js';
 import { echapper, page, pageIntrouvable } from './pages.js';
 import { ouvrirSession } from './session.js';
+import { assurerCompte } from '../services/comptes.js';
 
 /** Fictitious accounts of the stub mode (AD-55); Admin carries the Authelia group `parents`. */
 const COMPTES = [
@@ -66,7 +67,7 @@ export async function registerBouchonRoutes(app: FastifyInstance) {
     const choix = (request.body as { compte?: string } | undefined)?.compte;
     const compte = COMPTES.find((c) => c.username === choix);
     if (!compte) return reply.redirect('/connexion-bouchon');
-    ouvrirSession(app, reply, compte.username, compte.groups);
+    ouvrirSession(app, reply, assurerCompte(app.db, compte.username), compte.groups, 'principal');
     return reply.redirect('/');
   });
 }

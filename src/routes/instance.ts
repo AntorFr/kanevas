@@ -26,6 +26,11 @@ import { corpsAjout, corpsRole, idDeChemin } from './univers.js';
 /** Authelia group that makes an instance admin (B-6, AD-86). */
 export const GROUPE_ADMIN = 'parents';
 
+/** The instance admin: a session of the main provider carrying the group (AD-connexion-5); the second never is. */
+export function estAdminSession(session: { groups: string[]; fournisseur: string }): boolean {
+  return session.fournisseur === 'principal' && session.groups.includes(GROUPE_ADMIN);
+}
+
 /**
  * Instance administration routes (B-6, AD-86): thin wrappers over `services/instance`.
  * The admin actor is built here from the session groups, never from the request.
@@ -35,7 +40,7 @@ export const GROUPE_ADMIN = 'parents';
 export function registerInstanceRoutes(app: FastifyInstance) {
   const acteur = (request: FastifyRequest): ActeurInstance => ({
     compteId: request.session!.id,
-    admin: request.session!.groups.includes(GROUPE_ADMIN),
+    admin: estAdminSession(request.session!),
   });
 
   // Runs before any parameter or body validation, so a non-admin learns nothing.

@@ -530,6 +530,15 @@ login and callback return `404`: no degraded mode. A set but
 empty or invalid value (malformed URL), however, makes startup fail
 (`ZodError`, `src/config/env.ts`).
 
+**Second provider (guests, AD-connexion-1).** `OIDC_SECOND_ISSUER`, `OIDC_SECOND_CLIENT_ID`, `OIDC_SECOND_CLIENT_SECRET` and
+`OIDC_SECOND_REDIRECT_URI` go together (a partial set is ignored with a warning naming the missing variables) and need the
+main provider; the callback path must be `/api/auth/oidc/second/callback`. Its routes are `/api/auth/oidc/second/login` and
+`/callback`. Each provider also takes `OIDC_SCOPES` / `OIDC_SECOND_SCOPES` (default `openid profile email groups`, must hold
+`openid`), `OIDC_CLE` / `OIDC_SECOND_CLE` (`<claim>:login` or `<claim>:mail`; default `preferred_username:login`, and
+`email:mail` for the second) and `OIDC_LIBELLE` / `OIDC_SECOND_LIBELLE` (the button label, e.g. « À la maison ou en VPN » and
+« Code par email »). With both configured, `/connexion` offers one button per provider; the session remembers its provider
+and only the main provider's groups count (a second-provider session is never the instance admin).
+
 ## Built web page (per version)
 
 Each `v*` tag also publishes `kanevas-web-<version>.tar.gz` (and its `.sha256`) on its GitHub Release: the page and the server already built, with the stub launcher, for another repository that serves Kanevas without building it (no Rust, `wasm-bindgen` or Docker). `<version>` is the tag without its `v`. The job runs from the first tag after this feature: until then no Release carries the archive (the Dockerfile stage and the upload are proven by that first tag).

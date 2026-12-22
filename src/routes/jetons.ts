@@ -11,7 +11,7 @@ import {
   universChoisissables,
   type ActeurJeton,
 } from '../services/jetons.js';
-import { GROUPE_ADMIN } from './instance.js';
+import { estAdminSession } from './instance.js';
 import { corps, idDeChemin } from './univers.js';
 
 /**
@@ -25,7 +25,7 @@ export function registerJetonsRoutes(app: FastifyInstance) {
   const proprietaire = (request: FastifyRequest): ActeurJeton => ({ compteId: request.session!.id, admin: false });
   const admin = (request: FastifyRequest): ActeurJeton => ({
     compteId: request.session!.id,
-    admin: request.session!.groups.includes(GROUPE_ADMIN),
+    admin: estAdminSession(request.session!),
   });
   const jid = (request: FastifyRequest) => idDeChemin((request.params as { jid: string }).jid);
 
@@ -45,7 +45,7 @@ export function registerJetonsRoutes(app: FastifyInstance) {
       request.session!.id,
       { nom: b.nom, dureeJours: b.dureeJours, acces: b.acces, outils: b.outils, contenu: b.contenu, systemes: b.systemes },
       app.horloge(),
-      { session: true, admin: request.session!.groups.includes(GROUPE_ADMIN) },
+      { session: true, admin: estAdminSession(request.session!) },
     );
     return reply.code(201).send({ jeton, valeur });
   });
