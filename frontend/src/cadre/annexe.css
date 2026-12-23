@@ -1,0 +1,41 @@
+/* E-43, the annex panel: floating at the right over the tool's own panels; a bottom sheet below 760 px */
+.panneau-annexe { position: absolute; z-index: 3; pointer-events: auto; display: flex; flex-direction: column; box-sizing: border-box; min-height: 0;
+  top: calc(var(--haut) + var(--h-pastille) + var(--bord-ecran)); right: calc(env(safe-area-inset-right, 0px) + var(--bord-ecran));
+  bottom: calc(var(--bord-ecran) + var(--h-pied) + env(safe-area-inset-bottom, 0px)); width: 360px;
+  background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); }
+.annexe-tete { flex: none; display: flex; align-items: center; gap: var(--e-2); padding: var(--e-3) var(--e-3) var(--e-2); }
+.annexe-icone { flex: none; color: var(--texte-3); }
+.annexe-titre { flex: 1; min-width: 0; margin: 0; font-size: var(--t-14); font-weight: 600; color: var(--texte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.annexe-titre:focus { outline: none; }
+.annexe-titre:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--rayon-item); }
+.annexe-titre-squelette { display: block; height: 16px; width: 60%; }
+.annexe-corps { flex: 1; min-height: 0; overflow-y: auto; padding: var(--e-2) var(--e-3) var(--e-3); }
+.annexe-squelette { display: flex; flex-direction: column; gap: var(--e-2); }
+.annexe-squelette .squelette { display: block; height: 14px; }
+.annexe-squelette .squelette:last-child { width: 70%; }
+.annexe-type { display: flex; align-items: center; gap: var(--e-1); margin: 0 0 var(--e-1); color: var(--texte-3); font-size: var(--t-12); }
+.annexe-fiche-titre { margin: 0 0 var(--e-3); font-size: var(--t-18); }
+.annexe-section { margin-bottom: var(--e-4); }
+.annexe-section-titre { display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; margin: 0 0 var(--e-1); font-size: var(--t-14); }
+.annexe-vide { margin: 0; color: var(--texte-3); font-size: var(--t-13); }
+.annexe-pied { flex: none; padding: var(--e-3); border-top: 1px solid var(--bord); display: flex; }
+.annexe-pied .bouton { flex: 1; justify-content: center; }
+@media (pointer: coarse) { .panneau-annexe .bouton-icone { min-width: 44px; min-height: 44px; } }
+@media (max-width: 759px) {
+  .panneau-annexe { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 46dvh; border-radius: var(--rayon-panneau) var(--rayon-panneau) 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
+
+/* Specificity raised on purpose: the tools' own « droite » panel rules for the zoom (jeu.css, editeur.css) are more specific */
+/* The selection bar never sits under E-43: beside it from 760 px, above the bottom sheet below (docs/ecrans.md, « None of the three covers another ») */
+@media (min-width: 760px) {
+  .panneaux-surface:has(> .panneau-annexe) > .panneau-surface.bas { left: calc((100% - 360px - var(--bord-ecran)) / 2); max-width: calc(100% - 360px - 3 * var(--bord-ecran)); }
+  .cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface:has(.panneau-annexe) .canevas-zoom { right: calc(360px + 2 * var(--bord-ecran)); }
+  .cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface:has(.panneau-annexe):has(.panneau-surface.bas) .canevas-zoom { bottom: calc(var(--e-3) + 64px); }
+}
+@media (max-width: 759px) {
+  .panneaux-surface:has(> .panneau-annexe) > .panneau-surface.bas { margin-bottom: calc(46dvh + var(--e-2)); }
+  .cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface:has(.panneau-annexe) .canevas-zoom { right: var(--e-3); bottom: calc(46dvh + var(--e-3)); }
+  .cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface:has(.panneau-annexe):has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(46dvh + var(--e-3) + 76px); }
+  .cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface:has(.panneau-annexe):has(.panneau-surface.bas) .canevas-zoom { bottom: calc(46dvh + var(--e-3) + 64px); }
+  .cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface.cadre-surface:has(.panneau-annexe):has(.panneau-surface.bas):has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(46dvh + var(--e-3) + 76px + 64px); }
+}

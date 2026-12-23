@@ -328,7 +328,8 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       carte = await preparerIllustree(m, carte);
       await ouvrirCarte(m.antor, m, carte);
       await noeud(m.antor, 'Maître Aldric').click();
-      assert.ok((await texte(m.antor)).includes('Maître Aldric · Personnage'));
+      // The selection bar (BarreElement) carries the title and the type side by side.
+      assert.deepEqual((await m.antor.getByRole('toolbar', { name: rx('Actions de Maître Aldric') }).innerText()).split('\n').map((l: string) => l.trim()).filter(Boolean).slice(0, 2), ['Maître Aldric', 'Personnage']);
       for (let i = 0; i < 3; i++) await m.antor.keyboard.press('ArrowRight');
       await m.antor.keyboard.press('Shift+ArrowDown');
       await attendre(m.antor);
@@ -374,14 +375,16 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       await api(m.antor, 'PATCH', `${urlCartes(m)}/${carte}/elements/${bord.id}`, { x: 53, y: 55 });
     });
 
-    // Si le panneau du token sélectionné n'ouvre pas la fiche.
+    // Si la barre du token sélectionné n'ouvre pas la fiche à côté.
     test('nominal : le clic sur un token ouvre « Maître Aldric · Personnage » avec « Ouvrir la fiche », qui mène à la fiche', async () => {
       carte = await preparerIllustree(m, carte, { aldric: [53, 55] });
       await ouvrirCarte(m.antor, m, carte);
       await noeud(m.antor, 'Maître Aldric').click();
-      assert.ok((await texte(m.antor)).includes('Maître Aldric · Personnage'));
+      // The selection bar (BarreElement) carries the title and the type side by side.
+      assert.deepEqual((await m.antor.getByRole('toolbar', { name: rx('Actions de Maître Aldric') }).innerText()).split('\n').map((l: string) => l.trim()).filter(Boolean).slice(0, 2), ['Maître Aldric', 'Personnage']);
       assert.equal(await m.antor.getByRole('button', { name: rxExact('Retirer de la carte') }).count() >= 1, true);
-      await m.antor.getByRole('link', { name: rxExact('Ouvrir la fiche') }).click();
+      await m.antor.getByRole('toolbar').getByRole('button', { name: rxExact('Fiche') }).click();
+      await m.antor.getByRole('button', { name: rxExact('Ouvrir la fiche') }).click();
       await m.antor.waitForURL(new RegExp(`/univers/[^/]+/(fiche/[^/]+|(?!fiches/|cartes/|outils/)[^/]+/[^/]+)$`));
     });
 
@@ -584,11 +587,14 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       await capture(m.lea, 'b23-carte-joueuse');
     });
 
-    // Si le token de la joueuse n'ouvre pas la fiche.
+    // Si le token de la joueuse n'ouvre pas la fiche (par la barre : le toucher sélectionne, AD-annexe-6).
     test('nominal : Léa touche le token d\'Aldric et arrive sur sa fiche', async () => {
       carte = await preparerIllustree(m, carte, { ombres: [20, 20], visible: true });
       await ouvrirCarte(m.lea, m, carte);
       await noeud(m.lea, 'Maître Aldric').click();
+      const barre = m.lea.getByRole('toolbar');
+      await barre.getByRole('button', { name: rxExact('Fiche') }).click();
+      await m.lea.getByRole('button', { name: rxExact('Ouvrir la fiche') }).click();
       await m.lea.waitForURL(new RegExp(`/univers/[^/]+/(fiche/[^/]+|(?!fiches/|cartes/|outils/)[^/]+/[^/]+)$`));
       await m.lea.getByRole('heading', { name: 'Maître Aldric', level: 1 }).waitFor();
     });
@@ -772,11 +778,13 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       }
     });
 
-    // Si le toucher d'un nœud n'ouvre pas la fiche.
+    // Si le toucher d'un nœud n'ouvre pas la fiche (par la barre).
     test('nominal : Léa touche le nœud « La Guilde » et arrive sur sa fiche', async () => {
       graphe = await preparerGraphe(m, graphe);
       await ouvrirCarte(m.lea, m, graphe);
       await noeud(m.lea, 'La Guilde').click();
+      await m.lea.getByRole('toolbar').getByRole('button', { name: rxExact('Fiche') }).click();
+      await m.lea.getByRole('button', { name: rxExact('Ouvrir la fiche') }).click();
       await m.lea.waitForURL(new RegExp(`/univers/[^/]+/(fiche/[^/]+|(?!fiches/|cartes/|outils/)[^/]+/[^/]+)$`));
     });
 
@@ -1187,6 +1195,8 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       assert.ok((await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)), 'la page déborde en largeur');
       await capture(page, 'p6-carte-telephone');
       await jeton.tap();
+      await page.getByRole('toolbar').getByRole('button', { name: rxExact('Fiche') }).tap();
+      await page.getByRole('button', { name: rxExact('Ouvrir la fiche') }).tap();
       await page.waitForURL(new RegExp(`/univers/[^/]+/(fiche/[^/]+|(?!fiches/|cartes/|outils/)[^/]+/[^/]+)$`));
       await ctx.close();
     });

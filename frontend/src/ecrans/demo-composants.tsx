@@ -8,6 +8,7 @@ import {
   Bandeau,
   BarreApplication,
   BarreSelection,
+  BarreElement,
   CarteAsset,
   BlocSection,
   BoiteDialogue,
@@ -189,6 +190,7 @@ function Demo() {
           <ZoneDepot onFichiers={() => {}} annonce="3 images déposées" />
           <Alerte sens="avertissement">Le fichier reste dans la médiathèque.</Alerte>
           <BarreSelection nombre={2} onVider={() => {}}><Bouton petit>Catégorie</Bouton><Bouton petit variante="danger">Retirer…</Bouton></BarreSelection>
+          <BarreElement nom="Garde du port" type="PNJ" onFiche={() => {}} action={<Bouton petit variante="danger">Retirer de la carte</Bouton>} />
         </Etat>
       </Groupe>
 

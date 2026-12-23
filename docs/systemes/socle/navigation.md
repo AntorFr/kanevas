@@ -49,6 +49,15 @@ The way around a universe, on the screens that already exist: the universe menu 
 | AD-menu-6 | The registered addresses are a fixture | `../../adr/ad-menu-6-the-registered-addresses-are-a-fixture.md` |
 | AD-menu-7 | « Nothing is lost » is a fixture of the old lines | `../../adr/ad-menu-7-nothing-is-lost-is-a-fixture-of.md` |
 
+**The annex panel and the return (slice 4), decisions AD-annexe-1 to 6.** Detail of the screens: `navigation-ecrans.md` (E-43), `navigation-surfaces.md` (E-11, E-28, E-29).
+
+- AD-annexe-1: `cadre/annexe.tsx` (`AnnexeFournisseur`, `useAnnexe()` → `{ouvrir, fermer}`, `null` outside the surface frame) is mounted by `CadreSurface`, which renders `PanneauAnnexe` in its panel layer; the quick opening E-44 opens a chosen sheet there.
+- AD-annexe-2: `cadre/PanneauAnnexe.tsx` reads the sheet by E-9's own `lireFiche` (`?mode=joueur` for a GM in Player mode), renders it read-only; « Ouvrir la fiche » goes to E-9 by `ouvrirFiche`.
+- AD-annexe-3: `cadre/annexe-liens.ts` (`ficheDeAdresse`): a link to a sheet of the same universe stacks in the panel (50 at most), another Kanevas address leaves by `quitterSurface`, an external link opens in a tab; clicks with a modifier are never taken.
+- AD-annexe-4: `cadre/retour.ts`: a surface publishes its view state (ids, tab and tool keys, never content) by `useEtatDeVue`; `quitterSurface` and `ouvrirFiche` write it in `location.state` (`history.state.usr`) and in a `sessionStorage` copy (30 entries); the surface reads it back after its own read, under the guards. The exit also keeps the expected « Retour à … » by the destination's path (`kanevas:retour-attendu`, the last exit only), so a reload before the sheet's readable address is reached still shows the return.
+- AD-annexe-5: `cadre/RetourSurface.tsx`, « Retour à … » in the documents bar, present when the entry carries `state.retour`; `navigate(-1)` when the previous entry is the surface, else its address.
+- AD-annexe-6: on E-11 a click or touch selects for every role; the selection bar (`ui/barre-element.tsx`) carries « Fiche » and, for the GM outside Player mode, « Retirer de la carte ».
+
 **Rejected as a whole**: the **rail of four domains** of `epic/kanevas-navigation` (Monsieur's model has no domains: a menu of tools, frames by nature); keeping the sidebar on documents (decided: a top bar and the tree only);
 
 a recents list; storing the nature or the menu on the server.

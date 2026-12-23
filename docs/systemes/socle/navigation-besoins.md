@@ -88,7 +88,7 @@ Antor, GM of « Essai Kanka », reads the sheet « Anse-aux-Sels » while prepar
 - **Step 2** *(the strong moment)* — Typing « a » lists the matching tools, menu functions and sheets; Enter on a sheet opens it — beside on a surface, as a page on documents.
 - **Step 3** — `Chercher « a » dans tout l’univers` leads to E-17.
 - **Failure paths.** No result: « Aucun résultat. » with the full-search line; slow answer: the tools and functions are there at once, the sheets' group shows a waiting bar, Enter already opens the active line; the search fails: « La recherche a échoué. » in place of the sheets, the tools, functions and full-search line still there; a hidden sheet is never listed or counted.
-  *(Slice 2, `-ouverture-rapide`: every screen of a universe is in the documents frame until slice 3, so Enter on a sheet opens its page everywhere; « beside » comes with slice 4. Detail: « Screens » below)*
+  *(Slice 2, `-ouverture-rapide`: every screen of a universe is in the documents frame until slice 3, so Enter on a sheet opens its page everywhere; « beside » comes with slice 4, built since. Detail: « Screens » below)*
 
 ### P-46 — Work in a surface and change mode (the GM, a player)
 

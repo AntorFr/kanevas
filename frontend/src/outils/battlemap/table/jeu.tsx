@@ -8,18 +8,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { appeler, ErreurApi, lire } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
 import { vueInitiale as lireVueInitiale } from '../../../cadre/etat-de-vue';
+import { useAnnexe } from '../../../cadre/annexe';
+import { useEtatDeVue } from '../../../cadre/retour';
 import { BandeauSurface, CommandesSurface, PanneauSurface, useVueSurface } from '../../../cadre/surface';
 import {
   Alerte, Bandeau, Bouton, BoutonIcone, BoiteDialogue, CanevasJeu, ChoixSegmente, Chargement, ColonneOutils, ErreurChargement, Interrupteur, Menu, Onglets, PageIntrouvable, Pastille, PastilleConnexion, PionTable,
   type EntreeOutil, type ImageAsset, type PoigneeJeu, type ApercuJeu,
 } from '../../../ui';
+import { BarreElement } from '../../../ui/barre-element';
 import { ChoixFiche } from '../cartes/proprietes';
 import { urlImage } from '../cartes/bibliotheque';
 import type { Empreintes, Point } from '../cartes/geometrie';
 import { boiteElement, elementsSous } from '../cartes/geometrie';
 import type { AssetCarte, CarteLue, Document } from '../cartes/types';
 import { ouvrirDirect, avecReprise, TableChangee, type EtatConnexion } from '../flux';
-import { AjouterPion, ChoixProprietaire, PanneauFiche, type Membre, type SpecPion } from './dialogues';
+import { AjouterPion, ChoixProprietaire, type Membre, type SpecPion } from './dialogues';
 import {
   Grille, celluleLibre, commandePiece, commandeRect, cellulesPinceau, nouvelIdPion, pionSous, rectEntre, rectPartage, rectsDeCellules,
   type GestePinceau, type PionVu, type Rect, type Pion,
@@ -176,7 +179,7 @@ function Partie({
   const [panneau, setPanneau] = useState(false);
   const [selection, setSelection] = useState<string | null>(null);
   const [selectionElement, setSelectionElement] = useState<string | null>(null);
-  const [fiche, setFiche] = useState<string | null>(null);
+  const annexe = useAnnexe();
   const [ajout, setAjout] = useState(false);
   const [lier, setLier] = useState<string | null>(null);
   const [proprio, setProprio] = useState<string | null>(null);
@@ -332,7 +335,7 @@ function Partie({
   const reveler = outil === 'reveler';
   const outilsActifs = gm && !perdue;
 
-  /** Selects what is under the point (a token, else an element that carries a sheet) — the « Ouvrir la fiche » bar follows. */
+  /** Selects what is under the point (a token, else an element that carries a sheet) — the selection bar follows. */
   function choisirSous(p: Point): PionVu | undefined {
     const c = cellule(p);
     const pion = pionSous(pions, c.x, c.y);
@@ -488,6 +491,25 @@ function Partie({
   const pionSelectionne = pions.find((p) => p.id === selection);
   const elementSelectionne = doc.elements.find((e) => e.id === selectionElement);
   const ficheSelection = pionSelectionne?.fiche_id ?? elementSelectionne?.fiche_id ?? null;
+  // The return (AD-annexe-4): ids and keys only; E-43 is never part of it. What is applied is read again under the guards.
+  useEtatDeVue(
+    'la battle map',
+    () => ({
+      ...(pionSelectionne || elementSelectionne ? { selection: [(pionSelectionne ?? elementSelectionne)!.id] } : {}),
+      ...(gm ? { panneau: { ouvert: panneau, onglet } } : {}),
+    }),
+    (e) => {
+      const id = e.selection?.[0];
+      if (id !== undefined) {
+        if (pions.some((p) => p.id === id)) { setSelection(id); setSelectionElement(null); }
+        else if (doc.elements.some((x) => x.id === id && x.fiche_id !== undefined)) { setSelection(null); setSelectionElement(id); }
+      }
+      if (gm && e.panneau) {
+        setPanneau(e.panneau.ouvert);
+        if (e.panneau.onglet === 'pions' || e.panneau.onglet === 'calques') setOnglet(e.panneau.onglet);
+      }
+    },
+  );
 
   const adresseAffichage = `${window.location.origin}/univers/${universId}/outils/battlemap/cartes/${cid}/affichage`;
   async function copierAdresse() {
@@ -517,7 +539,7 @@ function Partie({
       p.fiche_id === null
         ? { libelle: 'Lier une fiche…', icone: Link2, onChoisir: () => setLier(p.id) }
         : { libelle: 'Délier', icone: Unlink, onChoisir: () => void ecrire([{ type: 'regler_pion', id: p.id, fiche_id: null }]) },
-      ...(p.fiche_id !== null ? [{ libelle: 'Ouvrir la fiche', icone: BookOpen, onChoisir: () => setFiche(p.fiche_id) }] : []),
+      ...(p.fiche_id !== null ? [{ libelle: 'Fiche', icone: BookOpen, onChoisir: () => annexe?.ouvrir(p.fiche_id!) }] : []),
       { libelle: 'Propriétaire…', icone: UserRound, onChoisir: () => setProprio(p.id) },
       { libelle: 'Retirer le pion', icone: Trash2, danger: true, onChoisir: () => void ecrire([{ type: 'retirer_pion', id: p.id }]) },
     ];
@@ -626,13 +648,14 @@ function Partie({
         )) : undefined}
       />
 
-      {(ficheSelection !== null || !gm) && (
+      {(pionSelectionne || elementSelectionne || !gm) && (
         <PanneauSurface cote="bas" etiquette="Sélection et suivi">
           <div className="jeu-barre-bas">
-            {ficheSelection !== null && (
-              <div className="jeu-barre-fiche">
-                <Bouton icone={BookOpen} onClick={() => setFiche(ficheSelection)}>Ouvrir la fiche</Bouton>
-              </div>
+            {(pionSelectionne || elementSelectionne) && (
+              <BarreElement
+                nom={pionSelectionne?.nom ?? 'Élément'} type={pionSelectionne ? 'Pion' : 'Élément'}
+                onFiche={ficheSelection !== null ? () => annexe?.ouvrir(ficheSelection) : undefined}
+              />
             )}
             {!gm && (
               <div className="jeu-suivre">
@@ -673,11 +696,6 @@ function Partie({
               </ul>
             </section>
           )}
-        </PanneauSurface>
-      )}
-      {fiche !== null && (
-        <PanneauSurface cote="droite" etiquette="Fiche de la sélection">
-          <PanneauFiche universId={universId} ficheId={fiche} onFermer={() => setFiche(null)} />
         </PanneauSurface>
       )}
 

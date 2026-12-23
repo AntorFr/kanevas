@@ -195,3 +195,19 @@ Continuation of [lot-cartes.md](lot-cartes.md): same form, same lot, the lines f
 | `src/e2e/carte-systeme-ciel-ecran.test.ts` | `une ceinture à rochers 0 n’a aucun rocher, un nuage sans rochers aucun astéroïde` | affichage | — | gardé |
 | `src/e2e/galaxie-lieux-ecran.test.ts` | `E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joueuse un seul, le canvas aucune marque > le MJ : « Lieux » liste les deux éléments de l’hôte par nom (Alpha avant Zeta), marqués « MJ seul » pour le réservé ; le canvas ne marque que la station (qui tourne autour de l’hôte) et le navire en orbite, pas la ville` | affichage | — | gardé |
 | `src/e2e/galaxie-lieux-ecran.test.ts` | `E-23 « Lieux » du dialogue d’un corps : le MJ en lit deux, la joueuse un seul, le canvas aucune marque > la joueuse : un seul lieu, aucune trace du réservé ; un corps dont tous les éléments sont réservés n’a pas de section` | affichage | — | gardé |
+| `src/e2e/carte-annexe-ecran.test.ts` | `E-11 Léa touche une épingle : elle se sélectionne, la barre dit son titre et « Fiche », sans « Retirer de la carte » ; la carte reste là` | affichage | — | gardé |
+| `src/e2e/carte-annexe-ecran.test.ts` | `E-11 Léa ne déplace pas l’épingle : le glisser et les flèches ne changent aucune position` | les deux | `src/routes/cartes.test.ts` : `critère : carte illustrée, visibilité, lecture filtrée et fond avec ses en-têtes` | allégé |
+| `src/e2e/carte-annexe-ecran.test.ts` | `E-11 Échap et un clic sur la carte vide vident la sélection` | affichage | — | gardé |
+| `src/e2e/carte-annexe-ecran.test.ts` | `E-11 Léa : « Fiche » ouvre E-43 sans bloc MJ ; « Ouvrir la fiche » puis « Retour à la carte » rendent l’épingle sélectionnée, E-43 fermé` | affichage | — | gardé |
+| `src/e2e/carte-annexe-ecran.test.ts` | `E-11 Antor : l’onglet du panneau et le nœud du graphe sélectionné reviennent avec « Retour à la carte »` | affichage | — | gardé |
+| `src/e2e/carte-annexe-ecran.test.ts` | `E-11 un lien de l’onglet « Sur la carte » mène à E-9 avec « Retour à la carte »` | affichage | — | gardé |
+| `src/e2e/carte-annexe-ecran.test.ts` | `E-11 la carte cachée par Antor pendant que Léa lit la fiche entière : « Page introuvable. » au retour, rien de l’état gardé` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-29 Antor clique le pion : il est sélectionné et aucun panneau ne s’ouvre ; « Fiche » ouvre E-43 et la carte ne bouge pas` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-43 un lien de la fiche navigue dans le panneau, sa flèche revient au PNJ ; « Ouvrir la fiche » mène à E-9` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `P-44 « Retour à la battle map » rend le même zoom, le même pion sélectionné, le panneau fermé ; le retour du navigateur aussi` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `P-44 le retour du navigateur depuis la fiche entière rend le même zoom, le pion sélectionné, le panneau fermé` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `P-44 le retour tient après un rechargement de la fiche entière : « Retour à la battle map » rend zoom et pion` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-29 un pion sans fiche lisible n’a pas « Fiche » ; un pion dont la fiche est sans section lisible à la joueuse non plus` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-43 Léa : « Fiche » ouvre la fiche sans aucun bloc MJ, la joueuse sélectionne comme le MJ` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-44 `/` sur la battle map ouvre la fiche choisie dans E-43, la carte reste là` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-besoin.test.ts` | `E-43 erreur : « Impossible de charger la fiche. » puis « Réessayer » lit la fiche ; fiche inconnue : « Introuvable. »` | affichage | — | gardé |

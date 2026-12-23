@@ -1,10 +1,7 @@
-// The dialogs and the sheet panel of E-29: « Ajouter un pion », « Propriétaire… », « Ouvrir la fiche ».
-import { BookOpen } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+// The dialogs of E-29: « Ajouter un pion », « Propriétaire… ».
+import { useState } from 'react';
 
-import { lire } from '../../../api';
-import { Alerte, Bouton, Champ, Fenetre, Markdown, PanneauLateral, Segments } from '../../../ui';
+import { Alerte, Bouton, Champ, Fenetre, Segments } from '../../../ui';
 import { Bibliotheque } from '../cartes/bibliotheque';
 import { ChoixFiche } from '../cartes/proprietes';
 import type { AssetCarte } from '../cartes/types';
@@ -131,39 +128,5 @@ export function ChoixProprietaire({
         </div>
       </div>
     </Fenetre>
-  );
-}
-
-interface FicheLue { id: number; titre: string; sections: { id: number; titre?: string; html?: string }[] }
-
-/** « Ouvrir la fiche »: the sheet as the reader gets it (the server filters), in a side panel. */
-export function PanneauFiche({ universId, ficheId, onFermer }: { universId: number; ficheId: string; onFermer: () => void }) {
-  const [etat, setEtat] = useState<{ k: 'chargement' } | { k: 'ok'; fiche: FicheLue } | { k: 'perdue' }>({ k: 'chargement' });
-  useEffect(() => {
-    let actif = true;
-    setEtat({ k: 'chargement' });
-    lire<FicheLue>(`/api/univers/${universId}/fiches/${ficheId}`).then(
-      (fiche) => actif && setEtat({ k: 'ok', fiche }),
-      () => actif && setEtat({ k: 'perdue' }),
-    );
-    return () => { actif = false; };
-  }, [universId, ficheId]);
-  return (
-    <PanneauLateral nom="Fiche" libelle="Fiche" icone={BookOpen} onFermer={onFermer} classe="jeu-fiche">
-      {etat.k === 'chargement' && <p className="editeur-note" role="status">Chargement…</p>}
-      {etat.k === 'perdue' && <p className="editeur-note" role="status">Fiche introuvable.</p>}
-      {etat.k === 'ok' && (
-        <div className="jeu-fiche-corps">
-          <h2 className="editeur-panneau-titre">{etat.fiche.titre}</h2>
-          {etat.fiche.sections.map((s) => (
-            <section key={s.id}>
-              {s.titre && <h3>{s.titre}</h3>}
-              {s.html && <Markdown html={s.html} />}
-            </section>
-          ))}
-          <Link className="bouton" to={`/univers/${universId}/fiche/${etat.fiche.id}`}>Ouvrir la fiche complète</Link>
-        </div>
-      )}
-    </PanneauLateral>
   );
 }

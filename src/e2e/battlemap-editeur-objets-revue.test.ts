@@ -146,7 +146,9 @@ describe('E-28 objets, calques, propriétés', { skip: skipBrowser }, () => {
     await antor.getByText('Terminal', { exact: true }).first().waitFor();
     const lie = (await lire(cid)).document.elements.find((e: Any) => e.fiche_id === String(terminal));
     assert.ok(!JSON.stringify(lie).includes('"titre"'), 'le titre n’est pas copié dans le document');
-    await antor.getByRole('link', { name: 'Ouvrir la fiche' }).click();
+    await antor.getByRole('button', { name: 'Fiche', exact: true }).click();
+    await antor.getByRole('complementary', { name: /^Fiche : / }).waitFor();
+    await antor.getByRole('button', { name: 'Ouvrir la fiche' }).click();
     await antor.waitForURL(new RegExp(`/fiche/${terminal}`));
     // reopened: keep only the linked element (through the API), pick it with a rubber band, unlink
     await antor.goBack();

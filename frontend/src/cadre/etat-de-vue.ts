@@ -1,3 +1,5 @@
+import { lireCopie } from './retour-stockage';
+
 /**
  * The view carried from one mode to the next (AD-navigation-univers-6): a rectangle of cells, never a content. It travels in the
  * navigation state (`location.state.vue`, kept by react-router under `history.state.usr`), written by `navigate`, never by hand.
@@ -17,10 +19,13 @@ export function estRectVue(v: unknown): v is RectVue {
   return estNombre(r.x) && estNombre(r.y) && estNombre(r.largeur) && estNombre(r.hauteur) && (r.largeur as number) > 0 && (r.hauteur as number) > 0;
 }
 
-/** The rectangle the previous mode handed over, read once at mount; null when there is none or it is not a rectangle. */
+/** The rectangle the previous mode (or the surface left by `quitterSurface`) handed over, read once at mount: `location.state.vue`
+ * (`history.state.usr.vue`), else the `sessionStorage` copy of this entry's key; null when there is none or it is not a rectangle. */
 export function vueInitiale(): RectVue | null {
   if (typeof window === 'undefined') return null;
-  const etat = window.history.state as { usr?: { vue?: unknown } } | null;
+  const etat = window.history.state as { usr?: { vue?: unknown }; key?: unknown } | null;
   const vue = etat?.usr?.vue;
-  return estRectVue(vue) ? vue : null;
+  if (estRectVue(vue)) return vue;
+  const copie = typeof etat?.key === 'string' ? lireCopie(etat.key) : null;
+  return copie && estRectVue(copie.vue) ? copie.vue : null;
 }

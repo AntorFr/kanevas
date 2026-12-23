@@ -245,3 +245,4 @@ Continuation of [lot-mediatheque.md](lot-mediatheque.md): same form, same lot, t
 | `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-34 : le joueur entend un son ouvert depuis E-31, la barre le suit d’une page à l’autre et il l’arrête lui-même` | affichage | — | gardé |
 | `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-5 « Limites » : la note dit « S’applique aux prochains envois de sons, de fichiers et de fonds de carte ; les fichiers déjà posés restent. »` | affichage | — | gardé |
 | `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-5 « Limites » : l’administrateur règle « Taille maximale d’un fichier (Mo) » avec la note de la conception ; le MJ n’y accède pas` | affichage | — | gardé |
+| `src/e2e/battlemap-annexe-zoom-revue.test.ts` | `E-29 + E-43 : le zoom et la barre de sélection ne passent pas sous la fiche > à 1280, 834 et 390 px, ni le zoom ni la barre « Fiche » ne passent sous E-43` | affichage | — | gardé |

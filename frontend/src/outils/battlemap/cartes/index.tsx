@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 
 import { appeler, lire } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
+import { useEtatDeVue } from '../../../cadre/retour';
 import { BandeauSurface, CommandesSurface, PanneauSurface, useAvantBascule, useVueSurface } from '../../../cadre/surface';
 import { vueInitiale as lireVueInitiale } from '../../../cadre/etat-de-vue';
 import {
@@ -382,6 +383,20 @@ function Ecran({ universId, base, initiale, pret, rafraichir }: { universId: num
     if (enr.etat !== 'enregistre' || enr.refus !== null) throw new Error('non_enregistre');
   });
   useVueSurface(() => poigneeVue.current?.rect() ?? null);
+  // The return (AD-annexe-4): ids and keys only; what is applied is filtered by the document just read. E-43 is never kept.
+  useEtatDeVue(
+    'la battle map',
+    () => ({ selection: choix, panneau: { ouvert: panneau, onglet }, outil }),
+    (e) => {
+      if (e.selection) setSelection(e.selection.filter((id) => doc.elements.some((x) => x.id === id)));
+      if (e.panneau) {
+        setPanneau(e.panneau.ouvert);
+        if (e.panneau.onglet === 'bibliotheque' || e.panneau.onglet === 'calques' || e.panneau.onglet === 'proprietes') setOnglet(e.panneau.onglet);
+      }
+      const o = OUTILS.find((x) => x.valeur === e.outil)?.valeur;
+      if (o) setOutil(o);
+    },
+  );
 
   const annonce = choix.length === 1
     ? (() => {
