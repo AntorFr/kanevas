@@ -184,10 +184,10 @@ export function suggererComptes(
   const motif = debut.replace(/[\\%_]/g, (c) => `\\${c}`) + '%';
   return db
     .prepare(
-      `SELECT c.id AS compteId, c.nom_affiche AS nom FROM comptes c
+      `SELECT c.id AS compteId, COALESCE(NULLIF(c.nom_affiche, ''), c.username, c.email) AS nom FROM comptes c
         WHERE (c.username LIKE ? ESCAPE '\\' OR c.nom_affiche LIKE ? ESCAPE '\\')
           AND NOT EXISTS (SELECT 1 FROM membres m WHERE m.compte_id = c.id AND m.univers_id = ?)
-        ORDER BY c.nom_affiche COLLATE NOCASE, c.id
+        ORDER BY COALESCE(NULLIF(c.nom_affiche, ''), c.username, c.email) COLLATE NOCASE, c.id
         LIMIT ?`,
     )
     .all(motif, motif, universId, MAX_SUGGESTIONS) as { compteId: number; nom: string }[];
