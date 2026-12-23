@@ -4,7 +4,7 @@ import type { Reference, Selection } from './types';
 export const DUREE_VUE_RETOUR_MS = 12 * 3_600_000;
 
 /** What the galaxy remembers when it opens a system: the centre (hexagon), the zoom, what was selected, the system left. */
-export interface VueRetour {
+interface VueRetour {
   q: number;
   r: number;
   zoom: number;

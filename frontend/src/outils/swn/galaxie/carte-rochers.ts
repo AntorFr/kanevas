@@ -5,7 +5,7 @@ import { versionRendu } from '../../../wasm/coeur';
 import { enFond } from '../../../wasm/rendu-fond';
 import { CASE_ROCHER } from './ciel-systeme';
 
-export type DessineurRochers = (materiau: string) => Promise<Uint8Array>;
+type DessineurRochers = (materiau: string) => Promise<Uint8Array>;
 
 const duCoeur: DessineurRochers = async (materiau) => enFond({ genre: 'rochers', materiau, cas: CASE_ROCHER, version: await versionRendu() });
 

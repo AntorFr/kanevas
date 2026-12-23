@@ -81,10 +81,10 @@ export function haloEtoile(etoile: Pick<AstreSysteme, 'type' | 'aspect'>, rayon:
 
 /** One tail of a traced comet: its outline (screen pixels), its colour (`r,g,b`), its opacity at the head (it fades to nothing
  *  at `bout`). */
-export interface QueueTracee { contour: [number, number][]; rgb: string; alpha: number; bout: [number, number]; axe: [number, number][] }
+interface QueueTracee { contour: [number, number][]; rgb: string; alpha: number; bout: [number, number]; axe: [number, number][] }
 /** A comet as the reference map traces it when it has no picture (systeme.html `comete`, its last branch): a dust tail, curved
  *  toward the side of the orbit already run, a straight thin gas tail, and a head of its own colour. */
-export interface CometeTracee { poussiere: QueueTracee; gaz: QueueTracee; tete: { rayon: number; rgb: string }; longueur: number }
+interface CometeTracee { poussiere: QueueTracee; gaz: QueueTracee; tete: { rayon: number; rgb: string }; longueur: number }
 
 const rgbDe = (v: unknown, repli: string): string => {
   const h = typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : repli;
@@ -155,7 +155,7 @@ export function retourneVignette(traine: 1 | -1, courbure: unknown): boolean {
 }
 /** The reference's selection ring and hit radius round a comet's head, in screen pixels. */
 export const ANNEAU_COMETE = 11;
-export const CIBLE_COMETE = 12;
+const CIBLE_COMETE = 12;
 
 // ---- moons ------------------------------------------------------------------------------------------------------
 /** The reference's step between two ranks of moons (`0.12 × UT × 0.8` of its world), in Kanevas's world. */
@@ -191,11 +191,11 @@ export function placerLunesReference(d: Disposition, dims: ReadonlyMap<string, {
 export const TUILE_FOND = 1024;
 export const ETOILES_FOND = 900;
 /** The tile follows the pan at this part. */
-export const PARALLAXE_FOND = 0.15;
+const PARALLAXE_FOND = 0.15;
 const COULEURS_FOND = ['255,110,60', '255,170,80', '255,215,110', '255,238,175', '185,210,255', '120,160,255'];
 const SEUILS_FOND = [0.3, 0.55, 0.75, 0.88, 0.96];
 
-export interface EtoileFond { x: number; y: number; r: number; couleur: string; a: number }
+interface EtoileFond { x: number; y: number; r: number; couleur: string; a: number }
 /** The stars of the tile, in tile pixels: 12 % large and coloured by class, the rest small and pale. */
 export function etoilesDuFond(): EtoileFond[] {
   const r = rng(7);
@@ -228,7 +228,7 @@ function tuile(): HTMLCanvasElement {
 export const decalageFond = (pan: readonly [number, number]): [number, number] =>
   [(pan[0] * PARALLAXE_FOND) % TUILE_FOND, (pan[1] * PARALLAXE_FOND) % TUILE_FOND];
 
-export interface BilanFondSysteme { etoiles: number; rayon: number; voile: string | null }
+interface BilanFondSysteme { etoiles: number; rayon: number; voile: string | null }
 /**
  * The ground and the starfield, repeated and following the pan at `PARALLAXE_FOND`; a `voile` (the GM's tint of the system,
  * absent from the reference) is a faint wash over it.
@@ -254,7 +254,7 @@ export function dessinerFondSysteme(g: CanvasRenderingContext2D, largeur: number
 
 // ---- rocks and dust ---------------------------------------------------------------------------------------------
 /** The mean colour of a rock of each material (the grains too small for a drawn rock). */
-export const GRAIN: Readonly<Record<string, readonly [number, number, number]>> = {
+const GRAIN: Readonly<Record<string, readonly [number, number, number]>> = {
   roche: [120, 108, 94], roche_sombre: [80, 77, 72], metal: [125, 125, 128], fer: [118, 92, 74], glace: [190, 202, 212], silicate: [140, 124, 98],
 };
 const grainDe = (m: string) => GRAIN[m] ?? GRAIN.roche!;
@@ -290,7 +290,7 @@ export function rochersDAmas(cle: string, x: number, y: number, k: number, mater
 
 const A12 = Math.PI / 6;
 /** Where a zone turns: its star's place (the origin by default) and whether that star is a companion (linear scale). */
-export interface RepereZone { centre?: readonly [number, number]; compagne?: boolean }
+interface RepereZone { centre?: readonly [number, number]; compagne?: boolean }
 
 /**
  * The rocks of a belt, between its two orbits: not a uniform ring — along it the density (clumps, gaps) and the width vary,
@@ -321,7 +321,7 @@ export function rochersDeCeinture(f: FormationSysteme, plan: Plan, ou: RepereZon
 }
 
 /** A cloud's gas, computed once (float sums written in one pass), its dust and its rocks. Places in world units. */
-export interface NuageDessin { gaz: HTMLCanvasElement | null; x0: number; y0: number; w: number; h: number; bouffees: number; poussiere: [number, number, string, number][]; rocs: Roc[] }
+interface NuageDessin { gaz: HTMLCanvasElement | null; x0: number; y0: number; w: number; h: number; bouffees: number; poussiere: [number, number, string, number][]; rocs: Roc[] }
 const nuages = new Map<string, NuageDessin>();
 /** World units → reference pixels: the gas is computed at the reference's resolution. */
 const M = U_REF / U;

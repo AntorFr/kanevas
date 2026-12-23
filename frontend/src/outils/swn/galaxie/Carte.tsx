@@ -47,7 +47,7 @@ const surCommande = (t: EventTarget | null) => t instanceof Element && t.closest
 
 interface Vue { vx: number; vy: number; s: number }
 
-export interface PropsCarte {
+interface PropsCarte {
   base: string;
   suffixe: string;
   galaxie: VueGalaxie;

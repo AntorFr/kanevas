@@ -2,7 +2,7 @@
 // whether its rectangle lies inside the zone. No DOM, no clock.
 
 export type ChoixZones = 'toutes' | 'aucune' | 'defaut';
-export interface ZoneChoix { id: number; cle?: string; affichage_defaut?: boolean }
+interface ZoneChoix { id: number; cle?: string; affichage_defaut?: boolean }
 
 /** Key of a zone: its `cle`, or its id for a zone not yet keyed (being drawn). */
 export const cleDeZone = (z: Pick<ZoneChoix, 'id' | 'cle'>): string => z.cle ?? String(z.id);
