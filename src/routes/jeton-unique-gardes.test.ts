@@ -5,8 +5,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, semerMondeApi } = await import('./monde-routes-api.js');
 const { creerJeton, listerJetons } = await import('../services/jetons.js');
 const { creerGalaxie } = await import('../services/swn/galaxies.js');
 const { trouverCompte } = await import('../services/comptes.js');
@@ -14,15 +13,15 @@ const { trouverCompte } = await import('../services/comptes.js');
 const G = 'swn/galaxie';
 const INVALIDE = { message: 'Jeton invalide.', code: 'jeton_invalide' };
 
-async function connecter(app: Awaited<ReturnType<typeof buildApp>>, compte: string) {
+async function connecter(app: Awaited<ReturnType<typeof monterApi>>, compte: string) {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
   return { cookie: `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}` };
 }
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterApi();
+  assert.equal(semerMondeApi(app.db), true);
   const antor = await connecter(app, 'antor');
   const id = trouverCompte(app.db, 'antor')!.id;
   const E = (app.db.prepare('SELECT id FROM univers WHERE nom = ?').get("Éneria d'essai") as { id: number }).id;

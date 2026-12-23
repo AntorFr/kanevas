@@ -5,10 +5,10 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
 const { essai } = await import('../outils/essai/index.js');
 const { catalogueDe } = await import('../services/assistant/catalogue.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
+const { battlemap } = await import('../outils/battlemap/index.js');
 
 // A module route behind garde('essai/a'): the trial module declares none, the test adds one before the app is built.
 essai.routes = async (app, garde) => {
@@ -18,7 +18,7 @@ essai.routes = async (app, garde) => {
   }));
 };
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 async function connecter(app: App, compte: string): Promise<H> {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
@@ -34,8 +34,8 @@ const idS = (app: App, nom: string) => (app.db.prepare('SELECT id FROM systemes_
 const compteId = (app: App, nom: string) => (app.db.prepare('SELECT id FROM comptes WHERE username = ?').get(nom) as { id: number }).id;
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterApi({ modules: [battlemap] });
+  assert.equal(semerMondeApi(app.db), true);
   const [antor, mira, lea, teo] = await Promise.all(['antor', 'mira', 'lea', 'teo'].map((c) => connecter(app, c)));
   return { app, antor: antor!, mira: mira!, lea: lea!, teo: teo!,
     E: idU(app, "Éneria d'essai"), V: idU(app, 'Univers voisin'), A: idU(app, 'Univers ancien'),

@@ -10,8 +10,8 @@ import { after, describe, it } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, semerMondeApi } = await import('./monde-routes-api.js');
+const { battlemap } = await import('../outils/battlemap/index.js');
 const { creerJeton, listerOutilsProposables } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -24,8 +24,8 @@ type Server = {
   offerts: (compte: string, universId: number) => Any[];
 };
 async function startServer(_env?: Record<string, string>): Promise<Server> {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterApi({ modules: [battlemap] });
+  semerMondeApi(app.db);
   await app.listen({ port: 0, host: '127.0.0.1' });
   const port = (app.server.address() as { port: number }).port;
   const idDe = (c: string) => trouverCompte(app.db, c)!.id;

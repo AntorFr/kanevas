@@ -1,0 +1,13 @@
+// Reads of the temporary directories that the route tests create themselves (a volume under `os.tmpdir()`, a token file): never a read
+// of the repository, so the test that names them by a variable is not « in doubt » for the choice of tests (AD-sous-systeme-5).
+// Not a test file.
+import { existsSync, readdirSync, readFileSync, statSync, type Stats } from 'node:fs';
+
+/** Whether the temporary path exists. */
+export const existeTmp = (chemin: string): boolean => existsSync(chemin);
+/** The text of a temporary file. */
+export const lireTmp = (chemin: string): string => readFileSync(chemin, 'utf8');
+/** The `stat` of a temporary path. */
+export const statTmp = (chemin: string): Stats => statSync(chemin);
+/** How many entries a temporary tree holds, subfolders included. */
+export const compterTmp = (racine: string): number => readdirSync(racine, { recursive: true, withFileTypes: true } as never).length;
