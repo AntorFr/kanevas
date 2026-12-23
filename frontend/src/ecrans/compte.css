@@ -11,3 +11,5 @@
   .actions-compte { flex-direction: column; align-items: stretch; }
   .actions-compte .bouton { justify-content: center; }
 }
+.panneau-compte .champ { margin: 0; }
+.panneau-compte .champ-compte .champ { margin: 0; }
