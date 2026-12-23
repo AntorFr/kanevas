@@ -12,21 +12,21 @@ export function SanteJeu({ f }: { f: FichePersonnage }) {
   const tensionMax = f.tension?.max ?? null;
   return (
     <>
-      <div className="jeu-compteur">
-        <span className="jeu-compteur-nom" id="jeu-pv">Points de vie</span>
+      <div className="jeu-valeur">
         <Compteur saisie valeur={pv} minimum={0} maximum={f.pv.max} sur={f.pv.max} etiquette="Points de vie" diminuer="Retirer un point de vie" augmenter="Ajouter un point de vie" onChange={(valeur) => j.geste({ k: 'pv', valeur })} />
+        <span className="jeu-valeur-nom" id="jeu-pv">Points de vie</span>
       </div>
+      {tensionMax !== null && tensionMax > 0 && (
+        <div className="jeu-valeur">
+          <Compteur saisie valeur={tensionDe(j.jeu)} minimum={0} maximum={tensionMax} sur={tensionMax} etiquette="Tension système" diminuer="Retirer un point de tension" augmenter="Ajouter un point de tension" onChange={(valeur) => j.geste({ k: 'tension', valeur })} />
+          <span className="jeu-valeur-nom">Tension système</span>
+        </div>
+      )}
       {pv === 0 && (
         <p className="personnage-zero-pv" role="status">
           <span>0 PV : hors de combat</span>
           <AideDepliable nom="0 PV" texte={REGLE_ZERO_PV} />
         </p>
-      )}
-      {tensionMax !== null && tensionMax > 0 && (
-        <div className="jeu-compteur">
-          <span className="jeu-compteur-nom">Tension système</span>
-          <Compteur saisie valeur={tensionDe(j.jeu)} minimum={0} maximum={tensionMax} sur={tensionMax} etiquette="Tension système" diminuer="Retirer un point de tension" augmenter="Ajouter un point de tension" onChange={(valeur) => j.geste({ k: 'tension', valeur })} />
-        </div>
       )}
     </>
   );

@@ -106,16 +106,28 @@ body:has(.personnages-liste), body:has(.personnage-page) { background: var(--pj-
 .nom-jet:focus-visible, .case-jet:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--rayon-item); }
 .case-jet { display: contents; }
 button.case-jet { display: block; text-align: inherit; }
-.jeu-compteur { display: flex; align-items: center; gap: var(--e-3); flex-wrap: wrap; margin-bottom: var(--e-2); }
-.jeu-compteur-nom { min-width: 9ch; color: var(--pj-encre-2); font-size: var(--t-14); }
-.personnage-zero-pv { display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; margin: var(--e-2) 0; padding: var(--e-2) var(--e-3); border-left: 4px solid var(--danger); background: var(--pj-bloc-2); color: var(--danger); font-weight: 600; border-radius: var(--rayon-item); }
+/* Health and strain: the boxed figure in the family's ink, the name and « sur N » under it, two round buttons (as the attributes). */
+.jeu-valeur { display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center; column-gap: 8px; row-gap: 3px; flex: 1 0 96px; min-width: 0; }
+.jeu-valeur .compteur, .jeu-valeur .vx-stepper { display: contents; }
+.jeu-valeur .compteur-saisie { grid-row: 1; grid-column: 1 / -1; box-sizing: border-box; width: 64px; min-height: 46px; padding: 0 6px; border: 2.5px solid var(--cv-texte); border-radius: 8px; background: var(--cv-fond); color: var(--cv-texte); font-size: 23px; font-weight: 800; line-height: 1; }
+.jeu-valeur-nom { grid-row: 2; grid-column: 1 / -1; font-size: 13px; font-weight: 700; color: var(--pj-encre); text-align: center; }
+.jeu-valeur .compteur-sur { grid-row: 3; grid-column: 1 / -1; font-size: 12px; color: var(--pj-encre-3); }
+.jeu-valeur .vx-stepper > button { grid-row: 4; min-width: 36px; min-height: 36px; padding: 0; border-radius: 50%; border: 1.5px solid var(--pj-encre-3); background: var(--pj-bloc); color: var(--pj-encre); }
+.jeu-valeur .vx-stepper > button:first-of-type { grid-column: 1; }
+.jeu-valeur .vx-stepper > button:nth-of-type(2) { grid-column: 2; }
+.jeu-valeur .compteur-refus { grid-row: 5; grid-column: 1 / -1; text-align: center; }
+@media (pointer: coarse) { .jeu-valeur .vx-stepper > button { min-width: 44px; min-height: 44px; } }
+.personnage-zero-pv { flex-basis: 100%; order: 9; display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; margin: var(--e-2) 0; padding: var(--e-2) var(--e-3); border-left: 4px solid var(--danger); background: var(--pj-bloc-2); color: var(--danger); font-weight: 600; border-radius: var(--rayon-item); }
 .personnage-zero-pv .aide-depliable { flex-basis: 100%; font-weight: 400; color: var(--pj-encre); }
 .jeu-effort-points { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e-3); }
 .jeu-boutons { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-top: var(--e-2); }
-.jeu-charges { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--e-2); justify-content: flex-end; }
+.jeu-charges { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--e-1) var(--e-2); justify-content: flex-end; }
+.jeu-charges .jeton-point { width: 30px; }
+.ligne-valeur-valeur:has(.jeu-charges) { max-width: none; }
+.ligne-valeur-tete:has(.jeu-charges) { flex-wrap: wrap; }
 .jeu-charges-compte { font-variant-numeric: tabular-nums; color: var(--pj-encre-2); }
 .jet-aide { margin: var(--e-2) 0 0; color: var(--texte-2); font-size: var(--t-14); }
 .personnages-journal-detail { list-style: none; padding: 0 var(--e-3) var(--e-2); }
 /* The roll dialog is narrower than the window: the six attributes wrap on two rows there, whatever the window's width. */
 .boite .segments.deux-rangees { flex-wrap: wrap; }
-.boite .segments.deux-rangees [role="radio"] { flex: 1 1 calc(33.333% - var(--e-1)); }
+.boite .segments.deux-rangees [role="radio"] { flex: 1 1 calc(33.333% - var(--e-1)); min-width: 0; padding-inline: var(--e-2); overflow-wrap: anywhere; }
