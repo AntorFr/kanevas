@@ -13,8 +13,8 @@ const { semerMondeOutils } = await import('../semis-outils.js');
 const { viderCacheBlocs } = await import('../../services/swn/cache-blocs.js');
 const { catalogueDe } = await import('../../services/assistant/catalogue.js');
 
-const lireJson = (p: string) => JSON.parse(readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8'));
-const FS = lireJson('../../../rust/modules/coeur/tests/fixtures/generation-systemes.json');
+const lireJson = (p: string) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../../rust/modules/coeur/tests/fixtures/${p}`, import.meta.url)), 'utf8'));
+const FS = lireJson('generation-systemes.json');
 const tire = { q: FS.systemes[0].entree.q as number, r: FS.systemes[0].entree.r as number };
 const DEF = { q: 40, r: -7 };
 const NOMS = ['swn_placer_element', 'swn_completer_element', 'swn_masquer_systeme', 'swn_retirer'];
@@ -29,7 +29,7 @@ function monde() {
   const univers = q('SELECT id FROM univers WHERE nom = ?', "Éneria d'essai")[0].id as number;
   const g = q('SELECT id FROM swn_galaxies WHERE univers_id = ?', univers)[0].id as number;
   for (const t of ['swn_routes', 'swn_zones', 'swn_systemes']) db.prepare(`DELETE FROM ${t} WHERE galaxie_id=?`).run(g);
-  const FG = lireJson('../../../rust/modules/coeur/tests/fixtures/generation-galaxie.json');
+  const FG = lireJson('generation-galaxie.json');
   db.prepare('UPDATE swn_galaxies SET graine=?, densite_defaut=? WHERE id=?').run(FS.graine, FG.densites.defaut, g);
   const sid = db.prepare(
     "INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',0,0)")

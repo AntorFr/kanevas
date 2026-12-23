@@ -13,8 +13,8 @@ const { semerMondeOutils } = await import('../semis-outils.js');
 const { viderCacheBlocs } = await import('../../services/swn/cache-blocs.js');
 const { catalogueDe } = await import('../../services/assistant/catalogue.js');
 
-const lireJson = (p: string) => JSON.parse(readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8'));
-const FS = lireJson('../../../rust/modules/coeur/tests/fixtures/generation-systemes.json');
+const lireJson = (p: string) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../../rust/modules/coeur/tests/fixtures/${p}`, import.meta.url)), 'utf8'));
+const FS = lireJson('generation-systemes.json');
 const tire = { q: FS.systemes[0].entree.q as number, r: FS.systemes[0].entree.r as number };
 const voisins = FS.systemes.slice(1, 4).map((s: any) => ({ q: s.entree.q as number, r: s.entree.r as number }));
 const DEF = { q: 40, r: -7 };
@@ -30,7 +30,7 @@ function monde() {
   const univers = q('SELECT id FROM univers WHERE nom = ?', "Éneria d'essai")[0].id as number;
   const g = q('SELECT id FROM swn_galaxies WHERE univers_id = ?', univers)[0].id as number;
   for (const t of ['swn_routes', 'swn_zones', 'swn_systemes']) db.prepare(`DELETE FROM ${t} WHERE galaxie_id=?`).run(g);
-  const FG = lireJson('../../../rust/modules/coeur/tests/fixtures/generation-galaxie.json');
+  const FG = lireJson('generation-galaxie.json');
   db.prepare('UPDATE swn_galaxies SET graine=?, densite_defaut=? WHERE id=?').run(FS.graine, FG.densites.defaut, g);
   const sid = db.prepare(
     "INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',0,0)")
@@ -250,7 +250,7 @@ test('placer sur un système tiré avec la version lue l’ancre ; un refus ne l
 });
 
 test('les fichiers des gestes ne contiennent ni SQL ni nom de table swn_', () => {
-  const dir = fileURLToPath(new URL('.', import.meta.url));
+  const dir = fileURLToPath(new URL('../swn/', import.meta.url));
   const fichiers = readdirSync(dir).filter((f) => /^assistant.*\.ts$/.test(f) && !f.endsWith('.test.ts'));
   assert.ok(fichiers.includes('assistant-ecriture.ts'));
   for (const f of fichiers) {

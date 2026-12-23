@@ -16,6 +16,7 @@ process.env.KANEVAS_STUB = '1';
 process.env.DB_PATH = join(dossier, 'k.db');
 const { openDb, migrate } = await import('../../db/db.js');
 
+const { semerMondeOutils } = await import('../semis-outils.js');
 const { ancienSchema, ligneApres0066 } = await import('../../db/semis-ancien.js');
 const { plagesDe } = await import('./regles/forme.js');
 const GALAXIE = JSON.parse(readFileSync(fileURLToPath(new URL('../../../rust/modules/coeur/tests/fixtures/generation-galaxie.json', import.meta.url)), 'utf8'));
@@ -43,7 +44,7 @@ db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, ta
 const avant = instantane(db);
 db.close();
 
-const { monterOutils, semerMondeOutils } = await import('../monde-outils.js'); // opens the file: the migration of the slice is played here
+const { monterOutils } = await import('../monde-outils.js'); // opens the file: the migration of the slice is played here
 const app = await monterOutils('swn');
 const cookie = async () => {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: 'compte=antor' });

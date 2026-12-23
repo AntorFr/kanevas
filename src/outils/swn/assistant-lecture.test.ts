@@ -182,7 +182,7 @@ test('outil désactivé : absent du catalogue de chacun', () => {
 
 test('source : ni SQL ni nom de table swn_ (hors le nom des outils) dans assistant*.ts', () => {
   for (const f of ['assistant.ts']) {
-    const src = readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8');
+    const src = readFileSync(fileURLToPath(new URL(`./${f}`, import.meta.url)), 'utf8');
     assert.equal(/\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|SELECT\s)/i.test(src), false, 'SQL');
     assert.equal(/\bswn_(astres|formations|elements|systemes|galaxies|routes|zones|reglages|aspects)\b/.test(src), false, 'table');
   }

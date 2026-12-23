@@ -161,7 +161,7 @@ test('le client commun voit l’écriture du MJ par le flux (< 2 s) puis, flux m
         let i;
         while ((i = tampon.indexOf('\n\n')) >= 0) {
           const bloc = tampon.slice(0, i); tampon = tampon.slice(i + 2);
-          const nom = /^event: (.*)$/m.exec(bloc)?.[1]; const data = /^data: (.*)$/m.exec(bloc)?.[1];
+          const nom = bloc.match(/^event: (.*)$/m)?.[1]; const data = bloc.match(/^data: (.*)$/m)?.[1];
           if (nom) ecouteurs.get(nom)?.({ data });
         }
       });
