@@ -193,7 +193,9 @@ test('panne injectée à l\'application : rien d\'écrit, rien de compté', asyn
 
 test('toute route du scope d\'import déclare une portée', async () => {
   const w = await monde();
-  const src = readFileSync(new URL('./import.ts', import.meta.url), 'utf8');
+  // The routes of the scope are the registrars `buildApp` gives `registerImportRoutes` (AD-sous-systeme-3): read each file.
+  const src = ['./import-contenu.ts', './import-outils.ts', './import-sons-api.ts']
+    .map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
   const decl = src.match(/scope\.(get|post|put|patch|delete)\(/g) ?? [];
   const configs = src.match(/config: \{ portee: '(contenu|outil|ouverture|lot)'/g) ?? [];
   assert.ok(decl.length >= 10);
