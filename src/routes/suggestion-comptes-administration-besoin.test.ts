@@ -24,7 +24,7 @@ async function connecter(app: App, compte: string): Promise<H> {
 
 const suggere = (app: App, h: H | null, id: number | string, q?: string) =>
   app.inject({ method: 'GET', url: `/api/instance/univers/${id}/comptes${q === undefined ? '' : `?q=${encodeURIComponent(q)}`}`, headers: h ?? {} });
-const noms = (r: { json(): { comptes: { username: string }[] } }) => r.json().comptes.map((c) => c.username);
+const noms = (r: { json(): { comptes: { compteId: number; nom: string }[] } }) => r.json().comptes.map((c) => c.nom);
 
 // Lame d'Ébène : antor (MJ) et lea (joueuse) ; teo et mira existent, sans univers ; admin n'a aucun rôle.
 async function monde() {
@@ -43,7 +43,7 @@ test('B-121 admin nominal : « te » propose teo, « le » ne propose rien car l
   const { app, admin, id } = await monde();
   const te = await suggere(app, admin, id, 'te');
   assert.equal(te.statusCode, 200);
-  assert.deepEqual(te.json(), { comptes: [{ username: 'teo' }] });
+  assert.deepEqual(noms(te), ['teo']); assert.deepEqual(Object.keys(te.json().comptes[0]), ['compteId', 'nom']);
   assert.deepEqual((await suggere(app, admin, id, 'le')).json(), { comptes: [] });
   await app.close();
 });
@@ -103,7 +103,7 @@ test('B-121 admin exclusions : la réponse ne porte que des identifiants, ni com
   const { app, admin, id } = await monde();
   const r = await suggere(app, admin, id, 't');
   assert.deepEqual(Object.keys(r.json()), ['comptes']);
-  assert.deepEqual(r.json(), { comptes: [{ username: 'teo' }] });
+  assert.deepEqual(noms(r), ['teo']); assert.deepEqual(Object.keys(r.json().comptes[0]), ['compteId', 'nom']);
   await app.close();
 });
 
