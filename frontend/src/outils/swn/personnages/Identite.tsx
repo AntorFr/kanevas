@@ -103,6 +103,7 @@ export function Identite(c: {
   return (
     <BoiteDialogue
       formulaire
+      actionsFixes
       focusChamp
       variante="principale"
       icone={UserRound}

@@ -103,7 +103,10 @@ body:has(.personnages-liste), body:has(.personnage-page) { background: var(--pj-
 /* E-45 managed: the header's menus, the dialogs (kanevas-personnages-gerer) */
 .personnage-gestes { display: flex; align-items: center; gap: var(--e-2); flex: none; }
 .personnage-entete .personnage-entete-texte p.personnage-entete-fiche { font-size: var(--t-13); }
-.personnage-entete-fiche a { color: var(--accent-texte); }
+.personnage-entete-fiche a { display: inline-flex; align-items: center; gap: var(--e-1); color: var(--accent-texte); text-decoration: none; }
+.personnage-entete-fiche a:hover { text-decoration: underline; }
+.personnage-gestes .menu { min-width: 260px; }
+.personnage-gestes .menu-entree-libelle { white-space: nowrap; }
 .personnage-xp-resultat { margin: 0; min-height: 20px; font-size: var(--t-14); font-weight: 600; }
 .personnage-fenetre-corps { display: flex; flex-direction: column; gap: var(--e-3); min-width: min(420px, 100%); }
 .personnage-fiche-choisie { margin: 0; font-size: var(--t-13); color: var(--texte-2); }

@@ -31,6 +31,7 @@ export function BoiteDialogue({
   focusChamp,
   annulation,
   empilee,
+  actionsFixes,
   children,
 }: {
   titre: string;
@@ -58,6 +59,8 @@ export function BoiteDialogue({
   variante?: 'danger' | 'mj' | 'neutre' | 'restauration' | 'principale';
   /** The dialog carries fields: `role="dialog"` (a pure confirmation stays `alertdialog`). */
   formulaire?: boolean;
+  /** Narrow screens: the fields scroll under the title, the actions stay in view (a long form). */
+  actionsFixes?: boolean;
   /** The focus enters on the first field rather than on « Annuler » (« Ajouter », « Rayon »; the anchoring keeps « Annuler »). */
   focusChamp?: boolean;
   /** Label of the neutral button when the default « Annuler » reads wrong (« Rester »). */
@@ -122,7 +125,7 @@ export function BoiteDialogue({
       }}
     >
       <div
-        className="boite"
+        className={`boite${actionsFixes ? ' actions-fixes' : ''}`}
         role={formulaire ? 'dialog' : 'alertdialog'}
         aria-modal="true"
         aria-labelledby={idTitre}

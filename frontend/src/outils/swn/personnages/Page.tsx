@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { FileText } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import { ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
 import { Alerte, Avatar, Chargement, ErreurChargement, Onglets, PageIntrouvable, idPanneau } from '../../../ui';
 import { BlocFamille } from './bloc-famille';
+import { adresseFiche } from '../galaxie/Liens';
 import { Gestes } from './Gestes';
 import { Journal } from './Journal';
 import { OngletCreation, OngletEquipement, OngletFiche, OngletPsy, OngletTalents } from './Contenus';
@@ -76,7 +78,7 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
           <h1>{vue.nom}</h1>
           {vue.ficheDeLaBase && (
             <p className="personnage-entete-fiche">
-              Fiche : <Link to={`/univers/${universId}/fiches/${vue.ficheDeLaBase.id}`}>{vue.ficheDeLaBase.titre}</Link>
+              <Link to={adresseFiche(universId, vue.ficheDeLaBase.id)}><FileText size={14} aria-hidden="true" />Fiche : {vue.ficheDeLaBase.titre}</Link>
             </p>
           )}
           <p>{[classe, f.origine?.nom, `niveau ${f.niveau}`].filter(Boolean).join(' · ')}</p>

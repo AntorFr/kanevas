@@ -1,4 +1,4 @@
-import { Ellipsis, Link2, Shield, UserRound } from 'lucide-react';
+import { Ellipsis, Link2, Pencil, Shield, Sparkles, UserRound, UsersRound, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -40,14 +40,14 @@ export function Gestes(c: Contexte) {
   };
 
   const entreesMj: EntreeMenu[] = [
-    ...(d.xp ? [{ libelle: 'Donner de l’XP…', onChoisir: () => setOuvert('xp') } as EntreeMenu] : []),
-    ...(d.lier ? [{ libelle: 'Qui joue ce personnage ?', valeur: vue.joueur?.nom ?? 'Sans joueur', onChoisir: () => setOuvert('joueur') } as EntreeMenu] : []),
-    ...(d.libre ? [{ libelle: 'Modification libre', impossible: perdue, interrupteur: { actif: vue.libre, onBasculer: basculerLibre } } as EntreeMenu] : []),
+    ...(d.xp ? [{ libelle: 'Donner de l’XP…', icone: Sparkles, onChoisir: () => setOuvert('xp') } as EntreeMenu] : []),
+    ...(d.lier ? [{ libelle: 'Qui joue ce personnage ?', icone: UsersRound, valeur: vue.joueur?.nom ?? 'Sans joueur', onChoisir: () => setOuvert('joueur') } as EntreeMenu] : []),
+    ...(d.libre ? [{ libelle: 'Modification libre', icone: Pencil, impossible: perdue, interrupteur: { actif: vue.libre, onBasculer: basculerLibre } } as EntreeMenu] : []),
     ...(d.lier ? [{ libelle: 'Relier à une fiche de la base…', ...(vue.ficheDeLaBase ? { valeur: vue.ficheDeLaBase.titre } : {}), icone: Link2, onChoisir: () => setOuvert('fiche') } as EntreeMenu] : []),
   ];
   const entreesPlus: EntreeMenu[] = [
     ...(d.identite ? [{ libelle: 'Modifier l’identité…', icone: UserRound, onChoisir: () => setOuvert('identite') } as EntreeMenu] : []),
-    ...(d.supprimer ? [{ libelle: 'Supprimer le personnage…', danger: true, onChoisir: () => setOuvert('supprimer') } as EntreeMenu] : []),
+    ...(d.supprimer ? [{ libelle: 'Supprimer le personnage…', danger: true, icone: X, onChoisir: () => setOuvert('supprimer') } as EntreeMenu] : []),
   ];
   const fermer = () => setOuvert(null);
 

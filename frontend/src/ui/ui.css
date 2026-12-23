@@ -192,6 +192,11 @@ a { color: var(--accent-texte); }
 .boite-champs label { display: flex; flex-direction: column; gap: var(--e-1); font-size: var(--t-12); font-weight: 500; color: var(--texte-2); }
 .ligne-conversion { margin: 0; font-size: var(--t-13); color: var(--texte-2); font-variant-numeric: tabular-nums; min-height: 1.4em; }
 @media (max-width: 760px) { .boite { max-height: calc(100dvh - 48px); } .boite-corps { overflow-y: auto; min-height: 0; } }
+@media (max-width: 760px) {
+  .boite.actions-fixes .boite-corps { display: flex; flex-direction: column; overflow: hidden; }
+  .boite.actions-fixes .boite-champs { overflow-y: auto; min-height: 0; }
+  .boite.actions-fixes .boite-actions { flex: none; margin-top: var(--e-3); }
+}
 .boite-icone.restauration { background: var(--accent-fond); color: var(--accent); }
 .boite h2 { font-size: var(--t-16); font-weight: 600; }
 .boite p { margin: var(--e-1) 0 0; color: var(--texte-2); font-size: var(--t-14); }

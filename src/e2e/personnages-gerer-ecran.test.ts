@@ -126,7 +126,11 @@ describe('E-45 géré : menu du MJ, identité, suppression', { skip: skipBrowser
     await page.getByRole('option', { name: /Marta Venn/ }).click();
     await page.getByRole('button', { name: 'Relier', exact: true }).click();
     await page.getByRole('dialog').waitFor({ state: 'detached' });
-    await page.getByRole('link', { name: 'Marta Venn' }).waitFor();
+    const lien = page.getByRole('link', { name: /Fiche : Marta Venn/ });
+    await lien.waitFor();
+    await lien.click();
+    await page.waitForURL(/\/univers\/\d+\/fiche\/\d+/);
+    await page.getByRole('heading', { name: 'Marta Venn' }).waitFor();
     await ctx.close();
   });
 });
