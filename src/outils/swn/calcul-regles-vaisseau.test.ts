@@ -10,8 +10,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../../app.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { monterOutils, semerMondeOutils } = await import('../monde-outils.js');
+
 const { ancienSchema } = await import('../../db/semis-ancien.js');
 const { avantSemis, apresSemis } = await import('../../db/jetons-pour-semis.js');
 const { encoderSession, SESSION_COOKIE } = await import('../../services/session.js');
@@ -44,8 +44,8 @@ function catalogue(version: string, equipageMin = 6): any {
 }
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterOutils('swn');
+  assert.equal(semerMondeOutils(app.db, 'swn'), true);
   const one = (sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
   const cid = (u: string) => one('SELECT id FROM comptes WHERE username = ?', u).id as number;
   const h = (u: string) => ({ cookie: `${SESSION_COOKIE}=${app.signCookie(encoderSession({ id: cid(u), groups: [] }))}` });
@@ -252,7 +252,7 @@ test('0031 : montée depuis 0030 avec le semis, conceptions gardées, equipage N
   db.exec('ALTER TABLE univers ADD COLUMN cle TEXT; ALTER TABLE fiches ADD COLUMN cle TEXT; ALTER TABLE fiches ADD COLUMN creee_via TEXT; ALTER TABLE sections ADD COLUMN cle TEXT');
   db.exec('CREATE TABLE cles_anciennes (univers_id, cle, fiche_id); CREATE TABLE univers_cles_anciennes (cle, univers_id)');
   avantSemis(db);
-  semerBouchon(ancienSchema(db));
+  semerMondeOutils(ancienSchema(db), 'swn');
   apresSemis(db);
   db.exec('DROP TABLE cles_anciennes; DROP TABLE univers_cles_anciennes; ALTER TABLE univers DROP COLUMN cle; ALTER TABLE fiches DROP COLUMN cle; ALTER TABLE fiches DROP COLUMN creee_via; ALTER TABLE sections DROP COLUMN cle');
   for (const [t, cs] of Object.entries(c32)) for (const c of cs) db.exec(`ALTER TABLE swn_catalogue_${t} DROP COLUMN ${c}`);

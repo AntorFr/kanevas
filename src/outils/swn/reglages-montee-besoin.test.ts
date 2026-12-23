@@ -15,7 +15,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 process.env.DB_PATH = join(dossier, 'k.db');
 const { openDb, migrate } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+
 const { ancienSchema, ligneApres0066 } = await import('../../db/semis-ancien.js');
 const { plagesDe } = await import('./regles/forme.js');
 const GALAXIE = JSON.parse(readFileSync(fileURLToPath(new URL('../../../rust/modules/coeur/tests/fixtures/generation-galaxie.json', import.meta.url)), 'utf8'));
@@ -30,7 +30,7 @@ const instantane = (db: any) => Object.fromEntries(tables.map((t) => [t, db.prep
 const db = openDb(process.env.DB_PATH);
 migrate(db, ancien + '/');
 assert.equal(db.prepare("SELECT count(*) n FROM sqlite_master WHERE name IN ('swn_reglages','swn_aspects')").get().n, 0, 'le schéma précédent n’a ni l’une ni l’autre table');
-assert.equal(semerBouchon(ancienSchema(db)), true);
+assert.equal(semerMondeOutils(ancienSchema(db), 'swn'), true);
 const E = db.prepare('SELECT id FROM univers WHERE nom = ?').get("Éneria d'essai").id as number;
 const g = db.prepare('SELECT id FROM swn_galaxies WHERE univers_id = ?').get(E).id as number;
 for (const t of ['swn_routes', 'swn_zones', 'swn_systemes']) db.prepare(`DELETE FROM ${t} WHERE galaxie_id=?`).run(g);
@@ -43,8 +43,8 @@ db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, ta
 const avant = instantane(db);
 db.close();
 
-const { buildApp } = await import('../../app.js'); // opens the file: the migration of the slice is played here
-const app = await buildApp();
+const { monterOutils, semerMondeOutils } = await import('../monde-outils.js'); // opens the file: the migration of the slice is played here
+const app = await monterOutils('swn');
 const cookie = async () => {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: 'compte=antor' });
   return { cookie: `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}` };

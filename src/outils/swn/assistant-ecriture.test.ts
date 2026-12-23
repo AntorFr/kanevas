@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+
+const { semerMondeOutils } = await import('../semis-outils.js');
 const { viderCacheBlocs } = await import('../../services/swn/cache-blocs.js');
 const { catalogueDe } = await import('../../services/assistant/catalogue.js');
 
@@ -22,7 +23,7 @@ const NOMS = ['swn_placer_astre', 'swn_deplacer_astre', 'swn_completer_astre', '
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  assert.equal(semerBouchon(db), true);
+  assert.equal(semerMondeOutils(db, 'swn'), true);
   viderCacheBlocs();
   const q = (sql: string, ...a: unknown[]) => db.prepare(sql).all(...a) as any[];
   const cid = (u: string) => q('SELECT id FROM comptes WHERE username=?', u)[0].id as number;

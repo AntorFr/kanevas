@@ -10,15 +10,15 @@ import { fileURLToPath } from 'node:url';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../../app.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { monterOutils, semerMondeOutils } = await import('../monde-outils.js');
+
 const { plagesDe } = await import('./regles/forme.js');
 
 const GALAXIE = JSON.parse(readFileSync(fileURLToPath(new URL('../../../rust/modules/coeur/tests/fixtures/generation-galaxie.json', import.meta.url)), 'utf8'));
 const TIRES: Array<[number, number]> = [[-49, -48], [-44, -47], [-44, 38], [-43, -14], [-39, -49], [-27, 12], [-17, -48], [-13, -48], [-7, -48], [-2, -49],
   [7, 18], [11, -7], [12, -34], [12, -24], [18, -47], [26, 22], [33, -2], [37, -44], [38, 3], [48, 27]];
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterOutils>>;
 async function connecter(app: App, compte: string) {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
@@ -28,8 +28,8 @@ const one = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(
 const n = (app: App, sql: string, ...a: unknown[]) => (one(app, sql, ...a) as { c: number }).c;
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterOutils('swn');
+  assert.equal(semerMondeOutils(app.db, 'swn'), true);
   const h: Record<string, { cookie: string }> = {};
   for (const c of ['antor', 'lea']) h[c] = await connecter(app, c);
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;

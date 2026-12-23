@@ -7,8 +7,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../../app.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { monterOutils, semerMondeOutils } = await import('../monde-outils.js');
+
 const { encoderSession, SESSION_COOKIE } = await import('../../services/session.js');
 
 const T = 'swn/vaisseaux';
@@ -32,8 +32,8 @@ const catalogue = {
 const L = (nature: string, cle: string, quantite = 1) => ({ nature, cle, quantite });
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterOutils('swn');
+  assert.equal(semerMondeOutils(app.db, 'swn'), true);
   const one = (sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
   const id = one('SELECT id FROM comptes WHERE username = ?', 'antor').id as number;
   const headers = { cookie: `${SESSION_COOKIE}=${app.signCookie(encoderSession({ id, groups: [] }))}` };
