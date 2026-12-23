@@ -1,38 +1,18 @@
 import type { Db } from '../db/db.js';
 
-/** Columns whose value changes from one run to the next on the same head (measured by two dumps), and why: replaced by `<masque:why>`. */
+/**
+ * Columns whose value changes from one run to the next on the same head (measured by two dumps), and why: replaced by
+ * `<masque:why>`. Every clock column — the name ends in `_le` — is masked by that rule, never named table by table (a table
+ * is named only by its own service).
+ */
 export const MASQUES: Record<string, string> = {
-  'comptes.cree_le': 'horloge',
-  'comptes.admin_vu_le': 'horloge',
-  'elements_agentiques.cree_le': 'horloge',
-  'elements_agentiques.modifie_le': 'horloge',
-  'elements_agentiques_imports.importe_le': 'horloge',
-  'etiquettes.cree_le': 'horloge',
-  'fiches.cree_le': 'horloge',
-  'fiches.modifie_le': 'horloge',
-  'historique.cree_le': 'horloge',
   // the fingerprint and the previous value of a line quote the clock of the write
   'historique.empreinte_apres': 'horloge citée',
   'historique.valeur_avant': 'horloge citée',
-  'jetons_api.cree_le': 'horloge',
-  'jetons_api.expire_le': 'horloge',
-  'migrations.applique_le': 'horloge',
-  'relations.cree_le': 'horloge',
-  'sections.modifie_le': 'horloge',
-  'systemes_jeu.cree_le': 'horloge',
-  'taches_preparation.cree_le': 'horloge',
-  'univers.cree_le': 'horloge',
-  'cartes.cree_le': 'horloge',
-  'elements_carte.cree_le': 'horloge',
-  'fichiers.ajoute_le': 'horloge',
-  'bm_assets.cree_le': 'horloge',
-  'bm_cartes.cree_le': 'horloge',
-  'bm_cartes.modifie_le': 'horloge',
-  'bm_direction.modifie_le': 'horloge',
-  'bm_tables.cree_le': 'horloge',
-  'bm_tables.modifie_le': 'horloge',
   'fichiers.disque': 'nom de fichier stocké (uuid)',
 };
+
+const HORLOGE = /_le$/;
 
 type Ligne = Record<string, unknown>;
 
@@ -52,7 +32,7 @@ export function vider(db: Db, masques: Record<string, string> = MASQUES): string
     for (const l of lignes) {
       const m: Ligne = {};
       for (const [k, v] of Object.entries(l)) {
-        const why = masques[`${t}.${k}`];
+        const why = masques[`${t}.${k}`] ?? (HORLOGE.test(k) ? 'horloge' : undefined);
         m[k] = why !== undefined && v !== null ? `<masque:${why}>` : v instanceof Buffer ? `<blob:${v.length}>` : v;
       }
       sortie.push(JSON.stringify(m));
