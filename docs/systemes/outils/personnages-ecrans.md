@@ -182,3 +182,9 @@ Nothing in the browser writes a character; the only writer is the import API (`d
 Import recipe: **Import of characters** (`kanevas-personnages-import`, B-186, P-56; no screen; `docs/systemes/outils/personnages-import.md`): with a `swn/personnages` token of a GM, open a batch (`POST /api/import/v1/univers/:id/lots?outil=swn/personnages`), push `src/outils/swn/exemples/catalogue-essai-personnages.json` (`PUT …/outils/swn/personnages/catalogue?niveau=univers&lot=N`) then `personnages-essai.json` (`PUT …/outils/swn/personnages/personnages?lot=N`, two invented characters): `creees: 2`; the same file again counts 2 `inchangees` and moves no `version`. Proof: `node --import tsx --test src/routes/import-personnages-route.test.ts`.
 
 Tests of the slice: `node --import tsx --test src/services/swn/personnages.test.ts src/outils/swn/routes-personnages.test.ts src/db/migration-personnages-socle.test.ts`.
+
+## Tests of play
+
+After `npm ci`, `node --import tsx --test <file>` plays a file; the screen tests need the full setup of « End-to-end tests » in the README. Files: `src/outils/swn/personnages/des.test.ts`, `src/outils/swn/routes-personnages-jouer-review.test.ts`, `src/outils/swn/routes-personnages-jouer-besoin.test.ts`, `frontend/src/outils/swn/personnages/gestes-besoin.test.ts`, and the screen tests `src/e2e/personnages-jouer-ecran.test.ts`, `src/e2e/personnages-jouer-besoin.test.ts`, `src/e2e/personnages-jouer-gestes-besoin.test.ts`.
+
+Recipe of play: as `lea`, on Marta's page, tap a skill's name, pick the attribute, roll (« Derniers jets », emptied on reload); type hit points, press « + scène », tap a charge token: the value survives a reload and the « Journal » tab words the line.
