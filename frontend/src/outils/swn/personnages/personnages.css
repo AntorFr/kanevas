@@ -130,4 +130,4 @@ button.case-jet { display: block; text-align: inherit; }
 .personnages-journal-detail { list-style: none; padding: 0 var(--e-3) var(--e-2); }
 /* The roll dialog is narrower than the window: the six attributes wrap on two rows there, whatever the window's width. */
 .boite .segments.deux-rangees { flex-wrap: wrap; }
-.boite .segments.deux-rangees [role="radio"] { flex: 1 1 calc(33.333% - var(--e-1)); min-width: 0; padding-inline: var(--e-2); overflow-wrap: anywhere; }
+.boite .segments.deux-rangees [role="radio"] { flex: 1 1 calc(33.333% - var(--e-1)); min-width: 0; padding-inline: 2px; font-size: var(--t-13); }
