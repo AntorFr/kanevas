@@ -68,7 +68,7 @@ the density of generated systems never changes based on a territory she cannot s
 
 ## E-21 — Galaxy map
 
-**Content**: a hexagonal canvas (pan, zoom, pinch), legend, selected-system panel
+**Content**: a hexagonal canvas (pan, zoom, pinch), selected-system panel
 (name, size, readable notes, routes, shareable link), measurement on hover (touch: tap), the
 « Trajet » tool (departure, arrival, routes: all / public, drive → distance and duration), system search
 (among readable systems). GM: « Placer un système », « Promouvoir », « Tracer une route », « Dessiner une zone »,

@@ -20,8 +20,7 @@ Nothing of Éneria enters this repository (AD-131): captures, atlas and comparis
   named palettes, a seed per body (no two clones), rings only when set, the lit side turned toward the star and the picture tinted by its light.
   A setting the core cannot render is reported by the import, never silently dropped. *(P-27, P-30)*
 - **B-115** — *Dressing of a system.* The map shows the name of every body and of every jump point (a name is never hidden by a corona),
-  each jump point with an arrow toward the neighbour, its distance and the colour of its route by type, the transition zone as a legended
-  halo, hour marks, belts as grains of rock along the ring, clouds as soft gas of their own colour with rocks drawn as asteroids,
+  each jump point with an arrow toward the neighbour, its distance and the colour of its route by type, the transition zone as a dashed circle with a glow, hour marks, belts as grains of rock along the ring, clouds as soft gas of their own colour with rocks drawn as asteroids,
   a starfield background. Companions: the planets of a companion star turn around **it**. The orbit of **each** body is traced at its own
   distance (a ring per body, not regular rings; a moon's distance follows its rank around the planet; amends AD-carte-3's regular rings); a
   station or any body round a planet sits at its **hour** around it (B-122), as a small mark, never a fixed angle. Sites in orbit are not
@@ -108,7 +107,7 @@ picks two systems and reads the duration by engine; Léa has « Consulter » and
 
 | Screen | Player | GM | GM in Player mode | No role |
 |---|---|---|---|---|
-| E-21 | consult and travel modes; zones control and legend (no « MJ seul » line); never the zone switch; previews of the systems she reads | all modes; zone switch; legend with « MJ seul » | as Player (no switch, no « MJ seul » line) | « Page introuvable. » |
+| E-21 | consult and travel modes; zones control; never the zone switch; previews of the systems she reads | all modes; zone switch | as Player (no switch) | « Page introuvable. » |
 | E-21, group « Étoile » of the system dialogue | — (absent, no field) | all fields | absent, as Player | « Page introuvable. » |
 | E-21, star of a system's panel | the star of the systems she reads | the same | as Player | « Page introuvable. » |
 | E-23 | consult and travel; preview of readable neighbours only (a secret neighbour draws no jump point, as today); select a formation and read its panel with its illustration; « Copier l'adresse » in the panel of a body | all modes; « Copier l'adresse » | as Player; « Copier l'adresse » without the mode | « Page introuvable. » |
@@ -139,10 +138,10 @@ picks two systems and reads the duration by engine; Léa has « Consulter » and
 - Given Léa on a phone, the map takes the whole window, the controls float and stay reachable by thumb (44 px targets), no horizontal scroll (B-120).
 - Given Léa (Player), the mode switch offers « Consulter » and « Voyage » only, and a link in `?mode=edition` opens « Consulter » (B-121).
 - Given a neutral galaxy of two zones, one with `affichage_defaut` false and a pirate zone true, the map opens without the first; « Toutes » shows it, « Aucune » hides both, keeps every route and system in their lists and in the search, and a selected zone stays drawn (B-118, AD-zonesroutes-2).
-- Given the pirate zone, it is tinted and outlined red (each of the six colours sets a fill and an outline); a pirate route is dashed long in its own colour, a public one solid, a GM-only route dash-dot and marked « MJ seul », never « Privée »; the legend lists « Route · type public », « Route · type privé », « Route · type pirate », « Route · autre type » and, for the GM, the mark (B-118, AD-zonesroutes-3).
+- Given the pirate zone, it is tinted and outlined red (each of the six colours sets a fill and an outline); a pirate route is red and thicker, a public one gold and solid, a private one violet and dashed, any other type grey; the map has no legend (B-118, AD-zonesroutes-3).
 - Given a click in the void of a zone, nothing is selected and no form opens (in create / edit mode the action of the mode still runs); a click on its outline or its name selects it (B-118).
 - Given two neighbouring zones, each name is inside its own polygon and meets no other name nor a system's disc; at a zoom where it cannot fit, it disappears rather than leaves (B-118, AD-zonesroutes-4).
-- Given the GM in the zone form, « Affichée à l’ouverture de la carte » is on by default and reopening the map applies it; a Player reads the default through « Zones » and never sees the switch nor a « MJ seul » line in the legend (B-118).
+- Given the GM in the zone form, « Affichée à l’ouverture de la carte » is on by default and reopening the map applies it; a Player reads the default through « Zones » and never sees the switch (B-118).
 - Given a defined system with a class and a free colour, the galaxy draws it as a star of that class tinted by the colour; with no class, two systems of different keys differ (B-117).
 - Given a world with cities or glow, the night side shows them and `force_lueur` changes the strength (B-124).
 - Given a click on a belt of a system, its panel shows the illustration of its family (B-119).
