@@ -54,3 +54,39 @@ export function lireCopie(cle: string): Copie | null {
     return null;
   }
 }
+
+const ATTENDU = 'kanevas:retour-attendu';
+
+/**
+ * The « Retour à … » a surface exit is about to give the destination, kept by the destination's path: a reload before the
+ * destination's entry carries it (`history.state` back to `{idx: 0}`) finds it here. One only: the last exit. Ids, an address and a
+ * label of the surface — never a title of content.
+ */
+export function ecrireRetourAttendu(chemin: string, retour: unknown): void {
+  const s = stockage();
+  if (!s) return;
+  try {
+    s.setItem(ATTENDU, JSON.stringify({ chemin, retour }));
+  } catch {
+    // Storage refused: the navigation state alone carries the return.
+  }
+}
+
+export function lireRetourAttendu(chemin: string): unknown {
+  const s = stockage();
+  if (!s) return null;
+  try {
+    const v = JSON.parse(s.getItem(ATTENDU) ?? 'null') as { chemin?: unknown; retour?: unknown } | null;
+    return v && v.chemin === chemin ? (v.retour ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function effacerRetourAttendu(): void {
+  try {
+    stockage()?.removeItem(ATTENDU);
+  } catch {
+    // Nothing to clear.
+  }
+}

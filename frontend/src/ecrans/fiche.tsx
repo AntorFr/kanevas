@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { ErreurApi, appeler, lire, useConnexionPerdue } from '../api';
 import { useBasculeMode, useCharge, useTitreAriane } from '../cadre-contexte';
+import { retourDeEntree } from '../cadre/retour';
 import type { Ecran } from '../registre';
 import type { Role, UniversListe } from '../types';
 import { Bouton, Champ, ErreurChargement, PageIntrouvable, SqueletteFiche, useToasts } from '../ui';
@@ -86,10 +87,11 @@ function PageFiche() {
   const cleFiche = ficheVue?.cle;
   useEffect(() => {
     if (cleUnivers === undefined || cleFiche === undefined || typesEtat !== 'ok' || etat.k === 'chargement') return;
+    const retourAttendu = retourDeEntree(etatNav, pathname);
     const cible = adresseFiche(cleUnivers, cleFiche, types.map((t) => t.type));
     if (pathname === cible) return;
     remplace.current = { vers: cible, id: id!, fid: fid };
-    navigate(`${cible}${search}${hash}`, { replace: true, state: etatNav }); // the entry's state (« Retour à … ») follows the readable address
+    navigate(`${cible}${search}${hash}`, { replace: true, state: retourAttendu ? { ...(etatNav as object | null), retour: retourAttendu } : etatNav }); // the entry's state (« Retour à … ») follows the readable address
   }, [cleUnivers, cleFiche, types, typesEtat, pathname, search, hash, navigate, etat.k, id, fid, etatNav]);
 
   // The mode the payload in `etat` was read in: after a switch the old sections (GM-only ones included)

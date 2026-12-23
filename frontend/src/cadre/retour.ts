@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { ecrireCopie, lireCopie } from './retour-stockage';
+import { ecrireCopie, ecrireRetourAttendu, lireCopie, lireRetourAttendu } from './retour-stockage';
 import { useSurface } from './surface';
 
 /**
@@ -49,6 +49,18 @@ export function choisirRetour(retour: Retour, idxCourant: number | undefined, id
 export function retourDeLocation(state: unknown): Retour | null {
   const r = (state as { retour?: Partial<Retour> } | null)?.retour;
   return r && estTexte(r.adresse) && estTexte(r.libelle) && estTexte(r.cle) ? { adresse: r.adresse, libelle: r.libelle, cle: r.cle } : null;
+}
+
+/**
+ * The return of an entry: its `location.state.retour`; failing that, when the entry lost its state (a reload before the router wrote
+ * it: `history.state` is `{idx: 0}`), the one `quitterSurface` kept for this path.
+ */
+export function retourDeEntree(state: unknown, pathname: string): Retour | null {
+  const propre = retourDeLocation(state);
+  if (propre) return propre;
+  const idx = (window.history.state as { idx?: unknown } | null)?.idx;
+  if (idx !== undefined && idx !== 0) return null;
+  return retourDeLocation({ retour: lireRetourAttendu(pathname) });
 }
 
 /** The router's index of the current entry (the only thing read at the root of `history.state`). */
@@ -125,6 +137,7 @@ export function useQuitterSurface() {
       const cle = cleDeLEntree(loc.key);
       ecrireCopie(cle, { vue, etat, idx: idxCourant() });
       const retour: Retour = { adresse: chemin, libelle: reg?.libelle ?? 'la surface', cle };
+      ecrireRetourAttendu(adresse.split(/[?#]/)[0], retour);
       navigate(adresse, { state: { retour } });
     },
     [navigate, surface],

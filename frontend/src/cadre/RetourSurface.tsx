@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { choisirRetour, idxCourant, idxDeLaSurface, retourDeLocation } from './retour';
+import { choisirRetour, idxCourant, idxDeLaSurface, retourDeEntree } from './retour';
 
 /**
  * « Retour à <la surface> » of the documents bar (AD-annexe-5): there only when the entry carries `location.state.retour`, which
@@ -10,7 +10,7 @@ import { choisirRetour, idxCourant, idxDeLaSurface, retourDeLocation } from './r
 export function RetourSurface() {
   const location = useLocation();
   const navigate = useNavigate();
-  const retour = retourDeLocation(location.state);
+  const retour = retourDeEntree(location.state, location.pathname);
   if (!retour) return null;
   const libelle = `Retour à ${retour.libelle}`;
   const choisir = () => {
