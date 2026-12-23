@@ -20,7 +20,7 @@ Nothing of Éneria enters this repository (AD-131): captures, atlas and comparis
   named palettes, a seed per body (no two clones), rings only when set, the lit side turned toward the star and the picture tinted by its light.
   A setting the core cannot render is reported by the import, never silently dropped. *(P-27, P-30)*
 - **B-115** — *Dressing of a system.* The map shows the name of every body and of every jump point (a name is never hidden by a corona),
-  each jump point with an arrow toward the neighbour, its distance and the colour of its route by type, the transition zone as a dashed circle with a glow, hour marks, belts as grains of rock along the ring, clouds as soft gas of their own colour with rocks drawn as asteroids,
+  each jump point with an arrow toward the neighbour, its distance and the colour of its route by type, the transition zone as a dashed circle with a glow and a legend, hour marks, belts as grains of rock along the ring, clouds as soft gas of their own colour with rocks drawn as asteroids,
   a starfield background. Companions: the planets of a companion star turn around **it**. The orbit of **each** body is traced at its own
   distance (a ring per body, not regular rings; a moon's distance follows its rank around the planet; amends AD-carte-3's regular rings); a
   station or any body round a planet sits at its **hour** around it (B-122), as a small mark, never a fixed angle. Sites in orbit are not
