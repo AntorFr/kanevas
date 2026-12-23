@@ -71,7 +71,7 @@ describe('écrans touchés : le barrel de frontend/src/ui/index.ts (E-ecrans, Li
     }
     // `demo-composants` (the components screen of the map epic) shows a Segments too.
     for (const f of l) assert.ok(ecransDe(f).some((e) => e === 'outil' || e === 'outil-cible' || e === 'outil-interieur' || e === 'demo-composants'), `${f} déclare ${ecransDe(f)}`);
-    assert.ok(l.length < 67, `${l.length} fichiers`); // 66 with the jouer tests merged (kanevas-personnages-jouer-ecran), 65 with personnages-jouer-ecran (kanevas-personnages-jouer-ecran), 61 with carte-halo-besoin-ecran and carte-halo-fixe-ecran (kanevas-carte-halo-fixe), 62 with personnages-ecran-lecture-review (kanevas-personnages-socle-ecran), 63 with personnages-allure-besoin (kanevas-personnages-allure), 64 with personnages-jouer-ecran (kanevas-personnages-jouer-ecran)
+    assert.ok(l.length < 68, `${l.length} fichiers`); // 67 with personnages-jouer-charges-rendu-besoin (tests d'ensemble de kanevas-personnages-jouer), 66 with the jouer tests merged (kanevas-personnages-jouer-ecran), 65 with personnages-jouer-ecran (kanevas-personnages-jouer-ecran), 61 with carte-halo-besoin-ecran and carte-halo-fixe-ecran (kanevas-carte-halo-fixe), 62 with personnages-ecran-lecture-review (kanevas-personnages-socle-ecran), 63 with personnages-allure-besoin (kanevas-personnages-allure), 64 with personnages-jouer-ecran (kanevas-personnages-jouer-ecran)
   });
 
   test('LigneFicheLiee et VignetteFiche : les écrans fiche et recherche, aucun autre', () => {
