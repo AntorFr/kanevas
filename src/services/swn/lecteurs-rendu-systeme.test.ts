@@ -9,6 +9,9 @@ import { test } from 'node:test';
 // l'écrivain accepte encore les anciens noms et entiers (AD-rendu-8).
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
+const { poserModules } = await import('../../outils/registre.js');
+const { swn } = await import('../../outils/swn/index.js');
+poserModules([swn]);
 const { migrate, openDb } = await import('../../db/db.js');
 await import('../../bouchon/depart.js');
 const { lireBlocs, lireSysteme } = await import('./lecture-carte.js');
