@@ -2,7 +2,7 @@
 
 ## Status
 
-In force.
+Replaced by AD-image-astre-4: « Illustrer la fiche » records the body as the sheet's live illustration; it renders nothing and writes nothing in the media library.
 
 ## Context
 

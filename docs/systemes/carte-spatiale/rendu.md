@@ -37,7 +37,7 @@ Nothing of Éneria enters this repository (AD-131): captures, atlas and comparis
   sheet or the atlas), takes precedence over the class: « if the lore says a star is violet, it can be drawn ». Vortexis is its class and
   its colour, not a class of its own. The opening view shows the whole known galaxy, with names; grid limited to the known zone; readable
   in both themes. **The background aggregates with the zoom**: dust tiles of 700 px; detail veils (three per tile, then two, then one as the
-  zoom goes out); large tinted regions in tiles of 3200 px fading in under the middle zoom (eight tints); the ambience of a zone from its
+  zoom goes out); large tinted regions in tiles of 3200 px fading in under the middle zoom (eight hues); the ambience of a zone from its
   colour, never from a hidden system. *(P-28)*
 - **B-118** — *Zones and routes.* Each zone of the galaxy (the polygonal areas; the rings and clouds of a system are called *formations*) has a colour and a switch **« Affichée à l'ouverture de la carte »** (`affichage_defaut`, the GM's, with the
   reference's values for the atlas: the asteroid belt and the pirates shown, Vael'Korr and the Ancients hidden); the map offers « Par défaut / Toutes / Aucune » (a screen state). A route is drawn in the colour and stroke of its type (public, private, pirate…); the labels of the types
@@ -134,7 +134,7 @@ picks two systems and reads the duration by engine; Léa has « Consulter » and
 - Given a jump point towards a neighbour 3 hexagons away by a pirate route, the map shows the arrow, « 3 cases » and the pirate colour (B-115).
 - Given the galaxy opened, the whole known zone is in view with the names of the defined systems; « Zones » set to « none » hides every tint and keeps the routes in the list (B-117, B-118).
 - Given a double click on a system, it opens on its map, and « Galaxy » returns to the same view (B-119).
-- Given the galaxy of a neutral fixture opened, a starfield (dust and veils) is drawn under the systems and the routes, the same at every reload; zooming out under 0,4 fades large tinted regions in, and under 0,15 only the veils remain (B-117, AD-fond-1).
+- Given the galaxy of a neutral fixture opened, a starfield (dust and veils) is drawn under the systems and the routes, the same at every reload; zooming out under 0,4 fades large tinted regions in, and under 0,15 one detail veil per tile remains with the dust (B-117, AD-fond-1).
 - Given a zone the reader cannot read, no veil takes its tint; two readers of the same zones see the same sky (AD-fond-1).
 - Given Léa on a phone, the map takes the whole window, the controls float and stay reachable by thumb (44 px targets), no horizontal scroll (B-120).
 - Given Léa (Player), the mode switch offers « Consulter » and « Voyage » only, and a link in `?mode=edition` opens « Consulter » (B-121).
@@ -304,26 +304,19 @@ reference vocabulary into core keys follows the table below and is **the contrac
 
 `classe`, `taille` (continuous) and `couleur` (free) of a defined system are accepted since `-galaxie-systemes` (the former names and sizes as aliases) and are **not** taken up again here. `etat` and `etoile` are spelled in the format only; the core's key for the state is `disparue`, and an `aspect` may carry `disparue` directly (same validation, same column). The `voile` and `lentille` keys live in the core's formation validator (`valider_formation`: known keys and their bounds, no bound copied in TypeScript; the former validation of a ring or cloud is unchanged, so every former `parametres` stays valid). The report of the import gains no counter: `etoile`, `etat`, `voile` and `lentille` are carried by the existing natures (`etoiles`, `points`, `formations`, `systemes`); an unchanged row stays « inchangée ».
 
-**Background of the galaxy (`kanevas-carte-rendu-galaxie-fond`, AD-fond-1; no column, nothing stored).** Constants of `fond-etoile.ts`, `k` being the zoom of the map (1 = a hexagon at its drawn size), world pixels for the lengths:
+**Background of the galaxy (`kanevas-carte-rendu-galaxie-fond`, AD-fond-1; no column, nothing stored).** The sky is the class `Ciel` of `ciel-galaxie.ts` (pure but for the canvas it is handed), built with the seed `hash32('galaxie-' + id)` and a function `voilesDe(q, r)` that gives the hues allowed at a hexagon. `k` is the zoom of the map (`zoomDe(s)` = the view's scale ÷ `S`; 1 = a hexagon at its drawn size), the lengths are world pixels (a hexagon is `HEX` = 64 px across at k = 1, `S` = `HEX` ÷ √3 its radius):
 
-| Constant | Value |
+| Constant (`ciel-galaxie.ts`) | Value |
 |---|---|
-| `TUILE_POUSSIERE_PX` | 700 (the detail veils use the same grid) |
-| `GRAINS_PAR_TUILE` | 80 (drawn while `k ≥ SEUIL_POUSSIERE_K` = 0,15) |
-| `VOILES_DETAIL_PAR_TUILE` | 3; 2 under `k < 0,3`; 1 under `k < 0,15` |
-| `RAYON_VOILE_DETAIL_PX` | 160 to 490 |
-| `OPACITE_VOILE_DETAIL(k)` | `0,35 + 0,65 × borner((k − 0,1) / 0,4, 0, 1)` times the veil's own opacity |
-| `TUILE_REGION_PX` | 3 200 |
-| `VOILES_REGION_PAR_TUILE` | 3, of radius 900 to 2 000 px, opacity 0,10 to 0,18 |
-| `FONDU_REGION(k)` | `borner((0,4 − k) / 0,25, 0, 1)`: 0 at k ≥ 0,4, 0,6 at 0,25, 1 at k ≤ 0,15 |
-| `SEUIL_VOILES_DEUX_K`, `SEUIL_VOILES_UN_K` | 0,3 and 0,15, the thresholds of the 3 → 2 → 1 detail veils above |
-| `OPACITE_PROPRE_VOILE_DETAIL` | 0,08 to 0,16 |
-| `RAYON_GRAIN_PX`, `OPACITE_GRAIN` | 0,6 to 1,8 px; 0,25 to 0,85; the drawn radius is `max(0,5, radius × min(1, k))` |
-| `RAYON_HEX_PX` | 28, the drawn hexagon radius at k = 1 (`k` = the view's scale ÷ 28) |
-| `RAYON_VOILE_REGION_PX`, `OPACITE_VOILE_REGION` | 900 to 2 000 px; 0,10 to 0,18 |
-| `TEINTES_REGION` | eight `#rrggbb`, neutral names (`indigo`, `cyan`, `vert`, `or`, `rouge`, `violet`, `orange`, `rose`) |
+| `TUILE` | 700: the grid of the dust and of the detail veils |
+| dust grains | 80 per tile, always drawn, a square of side `max(1,6, 1,1 ÷ k)`; a grain is warm (`rgba(255,170,110,.38)`) when its draw is above 0,7, else pale (`rgba(235,235,255,.30)`) |
+| detail veils | 3 per tile, radius 160 to 490, drawn 3 from `k ≥ 0,3`, 2 from `k ≥ 0,15`, 1 under; own opacity `(0,04 to 0,12) × (0,25 + 0,9 × i)` with `i` the strength of the region field at the veil, times 1,2 and `0,35 + 0,65 × borner((k − 0,1) / 0,4, 0, 1)` |
+| `GT` | 3 200: the grid of the large regions |
+| large regions | 3 per tile, radius 900 to 2 000, opacity 0,10 to 0,18 (times 1,3 for `rouge`, `orange` and `or`), faded by `borner((0,4 − k) / 0,25, 0, 1)`: gone from `k ≥ 0,4`, full from `k ≤ 0,15` |
+| hues (`VOILES`) | eight: `bleu`, `cyan`, `violet`, `magenta`, `rouge`, `orange`, `or`, `indigo` |
+| cache | the tiles drawn are kept, at most 600 |
 
-Draw order: large regions, detail veils, then grains. Zone ambience. A veil is always drawn; only its **tint** is conditioned by the zones. A tile whose centre is in a **readable** zone takes the hue of that zone: the six palette names of `couleur` map to hues of `TEINTES_REGION` by the table `TEINTE_DE_ZONE` of the file: `accent` → `indigo`, `table` → `vert`, `ambre` → `or`, `danger` → `rouge`, `neutre` → `violet`, `clair` → `cyan` (`orange`, `rose` are left to the hash). A tile in no readable zone (or in a zone the reader cannot read, which colours nothing) takes `TEINTES_REGION[hash % 8]`. `zonesLues` is the list of the zones the view holds, each `{ contour, plages, couleur }` as the view's `ZoneCarte`. The centre of a tile in world pixels becomes a hexagon by `versHex(x / RAYON_HEX_PX, y / RAYON_HEX_PX)` (`RAYON_HEX_PX` = 28, the drawn hexagon radius at k = 1, declared in the file) and is tested against the zone: inside `contour` (point in polygon, axial vertices taken to the plane by `versPlan`) or, for a zone carrying `plages`, whose `[r, q0, q1]` range holds the hexagon; if several zones hold it, the first of the list wins. Same key, same tile, same grains and veils for every reader holding the same readable zones.
+Draw order: large regions, detail veils, then grains, under the hexagons, zones, routes and stars of the same canvas (`dessinerGalaxie`). A detail veil takes the hue and the strength of the large regions around it (a Gaussian blend of the nine large tiles around), so what shows zoomed in is what showed zoomed out, with a jitter of at most 12,5 % on each channel. Zone ambience. A veil is always drawn; only its **hue** is conditioned by the zones. The hue of a large region is drawn among the hues allowed at its centre, 8 times in 10, else among the eight; `voilesDe` gives, for the hexagon of the centre, the four hues of the first **readable** zone of the view that holds it, by the table `TEINTES_ZONE` of the file: `accent` → `bleu`, `cyan`, `indigo`, `violet`; `danger` → `rouge`, `orange`, `or`, `magenta`; `ambre` → `or`, `orange`, `rouge`, `magenta`; `table` → `cyan`, `bleu`, `indigo`, `or`; `neutre` → `magenta`, `violet`, `rouge`, `indigo`; `clair` → `indigo`, `cyan`, `or`, `bleu` (an unknown `couleur` is `neutre`; the former colour names are taken to the six by `ANCIENNES` first). A centre in no readable zone (or in a zone the reader cannot read, which colours nothing) is open to the eight. `zonesLues` is the list of the zones the view holds; a hexagon is tested against a zone by `contientHexagone` (the contour as a polygon, or the `plages` ranges). Same seed, same tile, same grains and veils for every reader holding the same readable zones.
 
 **The night side (`kanevas-carte-rendu-nuit`, B-124, AD-nuit-1).** Three keys of `aspect`, drawn by the core on the side turned away from the star, accepted on `tellurique` and `verrouillee` (a living world; any other kind refuses them with the path and the kinds, AD-aspects-reliefs-1):
 
