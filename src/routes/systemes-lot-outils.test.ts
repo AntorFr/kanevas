@@ -1,4 +1,4 @@
-// Doors of the lot « outils » for `src/e2e/systemes-ensemble.test.ts` and `src/e2e/systemes-ecrans.test.ts` (docs/tests-ecran/lot-outils.md):
+// Doors of the lot « outils » for `src/e2e/systemes-ensemble.test.ts` and `src/e2e/systemes-ecrans.test.ts` (docs/guides/tests-ecran/lot-outils.md):
 // what detaching a universe leaves of the system, what a GM of an unattached universe or a player cannot reach, in-process (no browser).
 // The rest of the rights (catalogue, attach, read 404s, writes) is `src/routes/systemes.test.ts`.
 import assert from 'node:assert/strict';

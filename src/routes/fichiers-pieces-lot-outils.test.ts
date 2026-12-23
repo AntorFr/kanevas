@@ -1,4 +1,4 @@
-// Doors of the lot « outils » for `src/e2e/pieces-jointes-besoin.test.ts` (docs/tests-ecran/lot-outils.md): the rights, statuses and served
+// Doors of the lot « outils » for `src/e2e/pieces-jointes-besoin.test.ts` (docs/guides/tests-ecran/lot-outils.md): the rights, statuses and served
 // types the screen file read through the browser's request client, in-process on the seeded « Lame d'Ébène » (no browser).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

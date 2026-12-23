@@ -139,7 +139,7 @@ describe('kanevas-connexion-codex-session : session ConnexionCodex', () => {
 
   // Panne visée : l'échéance ne suit pas l'horloge injectée.
   it('expiration sur l’horloge : valide à 14 min 59 s, connexion_expiree à 15 min, programme tué', async () => {
-    const { c, h, home } = monter(noeud(`${IMPRIME} require('fs').writeFileSync(process.env.CODEX_HOME+'/pid', String(process.pid)); setInterval(()=>{},1000)`));
+    const { c, h, home } = monter(noeud(`require('fs').writeFileSync(process.env.CODEX_HOME+'/pid', String(process.pid)); ${IMPRIME} setInterval(()=>{},1000)`));
     const d = await c.demarrer();
     h.t += DUREE_SESSION_MS - 1000;
     assert.equal(c.etatSession(d.connexionId), 'attente');

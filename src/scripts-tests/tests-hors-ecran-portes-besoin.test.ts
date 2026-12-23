@@ -15,9 +15,9 @@ const { lignesInventaire, portesDe } = inventaire as {
   portesDe: (c: string) => Porte[];
 };
 
-const lignes: Ligne[] = readdirSync('docs/tests-ecran')
+const lignes: Ligne[] = readdirSync('docs/guides/tests-ecran')
   .filter((f) => /^lot-.*\.md$/.test(f))
-  .flatMap((f) => lignesInventaire(readFileSync(`docs/tests-ecran/${f}`, 'utf8')));
+  .flatMap((f) => lignesInventaire(readFileSync(`docs/guides/tests-ecran/${f}`, 'utf8')));
 const allege = (l: Ligne): boolean => /^(retiré|allégé|scindé)/.test(l.decision);
 const fichiersDePorte = [...new Set(lignes.filter(allege).flatMap((l) => portesDe(l.porte)).map((p) => p.fichier).filter((f): f is string => !!f))].sort();
 const SAUTE = /\b(?:test|it|describe|suite)\.(?:skip|todo|only)\b|[{,]\s*(?:skip|todo)\s*:\s*(?!false\b)/;

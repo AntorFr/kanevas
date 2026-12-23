@@ -1,4 +1,4 @@
-// Shared world of the doors written by the « cartes » lot (docs/tests-ecran/lot-cartes.md): the app in stub mode WITH its starting
+// Shared world of the doors written by the « cartes » lot (docs/guides/tests-ecran/lot-cartes.md): the app in stub mode WITH its starting
 // world (« Éneria d'essai », « Galaxie d'essai », …) seeded as `server.ts` does, driven by `inject` instead of a real server and
 // a browser. Same shape as the world the screen files used (`monde`, `appel`, `lire`, `put`, `sql`). Not a test file.
 import assert from 'node:assert/strict';
