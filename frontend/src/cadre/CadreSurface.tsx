@@ -1,9 +1,9 @@
 import { useLocation } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { refUniversDeLAdresse } from '../adresse-univers';
+import { refUniversDeLAdresse, universDeRef } from '../adresse-univers';
 import { useConnexionPerdue } from '../api';
-import { useVue } from '../cadre-contexte';
+import { useUnivers, useVue } from '../cadre-contexte';
 import { Bandeau } from '../ui';
 import { AnnexeFournisseur } from './annexe';
 import { BarreCommandes } from './BarreCommandes';
@@ -26,6 +26,10 @@ export function CadreSurface({ outil, modes, role, children }: { outil: string |
   const { mode, bascule } = useVue();
   const { pathname } = useLocation();
   const universRef = refUniversDeLAdresse(pathname) ?? '';
+  // The links of a sheet's body name the universe by its id or its key, whichever the address uses: the annex knows both.
+  const { univers } = useUnivers();
+  const lu = univers.etat === 'ok' ? universDeRef(univers.valeur, universRef) : undefined;
+  const universRefs = useMemo(() => [...new Set([universRef, ...(lu ? [String(lu.id), ...(lu.cle ? [lu.cle] : [])] : [])])], [universRef, lu]);
   const declarer = useCallback((c: CommandesDeclarees | null) => setCommandes(c), []);
   const liaisons = useRef<LiaisonsMode>({ vue: { current: null }, avant: { current: null }, etat: { current: null } });
   const valeur = useMemo(() => ({ noeuds, declarer, liaisons: liaisons.current }), [noeuds, declarer]);
@@ -48,7 +52,7 @@ export function CadreSurface({ outil, modes, role, children }: { outil: string |
 
   return (
     <ContexteSurface.Provider value={valeur}>
-      <AnnexeFournisseur universRef={universRef} universRefs={[universRef]} joueur={role === 'mj' && mode === 'joueur'} racine={racine}>
+      <AnnexeFournisseur universRef={universRef} universRefs={universRefs} joueur={role === 'mj' && mode === 'joueur'} racine={racine}>
       <div className="cadre-surface" ref={racine}>
         <PastilleCadre outil={outil} />
         <BarreCommandes commandes={commandes} modes={modes} role={role} refModes={refs.modes} refOutil={refs.outil} />
