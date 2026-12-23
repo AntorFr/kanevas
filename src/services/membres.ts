@@ -61,14 +61,14 @@ export function listerMembres(db: Db, acteurId: number, universId: number): Memb
 
 export const RAISON_PLUSIEURS = 'Plusieurs comptes portent ce nom : saisissez son adresse email.';
 
-type CompteTrouve = { id: number; username: string | null; nom_affiche: string | null };
+type CompteTrouve = { id: number; username: string | null; nom_affiche?: string | null };
 
 /**
  * AD-connexion-7: an id, or a typed text read as exact login, then mail (normalised), then display name
  * (case-insensitive); the first rule that finds exactly one account wins, a shared display name is refused.
  */
 function trouverCompte(db: Db, designation: string | { compteId: number }, plusieurs = RAISON_PLUSIEURS): CompteTrouve | undefined {
-  const cols = 'id, username, nom_affiche';
+  const cols = '*'; // a login hit must work on a schema older than the display name (migration tests seed through this)
   if (typeof designation !== 'string') {
     return db.prepare(`SELECT ${cols} FROM comptes WHERE id = ?`).get(designation.compteId) as CompteTrouve | undefined;
   }
