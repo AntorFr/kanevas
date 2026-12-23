@@ -1,4 +1,3 @@
-import type React from 'react';
 import './jeux.css';
 
 export type EtatPoint = 'plein' | 'demi' | 'vide';
@@ -6,7 +5,7 @@ export type EtatPoint = 'plein' | 'demi' | 'vide';
 /**
  * A row of points (Effort, charges of an object): one 44 px button per point, drawing a 20 px disc — full (filled),
  * half (left half filled) or empty (outline). The shape carries the state, never the colour. Each button's name says
- * the point and its state (« Point d'Effort 2 : engagé pour la scène »); `nom(i, etat)` gives it. Not `.jeton` (the
+ * the point and its state (« Point d'Effort 2 : engagé pour la scène »); `nom(i, etat)` gives it. The colour of the filled part is `--jeton-couleur`, set by the block that mounts the row (its family's colour; the text colour without it). Not `.jeton` (the
  * relation-target pill), not `--table` (the audience « joueurs »).
  */
 export function JetonsPoints({
@@ -15,7 +14,6 @@ export function JetonsPoints({
   nom,
   onPoint,
   desactive,
-  famille,
 }: {
   /** The block's label (`role="group"`). */
   etiquette: string;
@@ -24,11 +22,9 @@ export function JetonsPoints({
   nom: (rang: number, etat: EtatPoint) => string;
   onPoint?: (rang: number, etat: EtatPoint) => void;
   desactive?: boolean;
-  /** The block's family (`attr`, `sante`, `comp`, `combat`, `psy`, `objet`, `ident`): the points take its `--pj-<famille>` colour, the shape still carrying the state. */
-  famille?: 'attr' | 'sante' | 'comp' | 'combat' | 'psy' | 'objet' | 'ident';
 }) {
   return (
-    <div className="jetons-points" role="group" aria-label={etiquette} style={famille ? ({ '--jeton-couleur': `var(--pj-${famille})` } as React.CSSProperties) : undefined}>
+    <div className="jetons-points" role="group" aria-label={etiquette}>
       {points.map((etat, i) => (
         <button
           key={i}
