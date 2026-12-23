@@ -70,7 +70,7 @@ interface PropsCarte {
   zones?: ChoixZones;
   /** The zones ticked or unticked by themselves in the zones' menu (by key), over `zones`. */
   exceptionsZones?: Readonly<Record<string, boolean>>;
-  /** « Noms » (AD-modes-2): the names of the systems; the names of the zones stay. */
+  /** « Noms » (AD-modes-2): the names of the systems and of the drawn stars; the names of the zones stay. */
   noms?: boolean;
   /** « Routes » (AD-modes-2): off, no route is drawn (the path of a journey stays). */
   routes?: boolean;

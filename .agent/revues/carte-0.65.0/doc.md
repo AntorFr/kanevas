@@ -56,4 +56,4 @@ Avant la correction : 78 identifiants supprimés cités (dont une cinquantaine d
 - **Clés du format d'import d'Éneria** (`force_atmo`, `couleur_anneaux`, `opacite_anneaux`, `crepuscule`, `vueRoute`) : noms d'entrée de la table de correspondance, pas des identifiants du code ; laissés.
 - **Maquettes** (`docs/maquettes/e21-*`, `e23-*`) : hors livrable, elles disent « direction only ; le texte prime ».
 - **Docs de tests d'écran** (`docs/guides/tests-ecran/lot-cartes-4.md` cite encore `galaxie-fond-calque-ecran.test.ts`) : hors zone ; les tests sont ceux de la plage, leur inventaire n'est pas ici.
-- **Coquille de commentaire corrigée** : `Carte.tsx`, le commentaire de `noms` promettait des noms aux étoiles tirées ; seuls les systèmes définis en portent.
+- **Commentaire de `Carte.tsx`** (prop `noms` : « the names of the systems and of the drawn stars ») : faux, seuls les systèmes définis portent un nom (voir AD-galaxie-systemes-4) ; non corrigé, pour qu'aucun fichier d'écran ne soit touché par cette tâche de doc — à reprendre avec la prochaine retouche de ce fichier.
