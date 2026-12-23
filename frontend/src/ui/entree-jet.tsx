@@ -1,7 +1,8 @@
 import { Pastille, Bouton } from './composants';
 import './jeux.css';
 
-export type DeJet = { valeur: number; garde: boolean };
+/** `faces`: the die's kind (6, 8, 20…); its shape is drawn from it — d6 square, d8 lozenge, d20 hexagon. */
+export type DeJet = { valeur: number; garde: boolean; faces?: number };
 
 /**
  * One roll of « Derniers jets » (E-45): what was rolled, every die (kept filled, discarded struck through, each named
@@ -44,7 +45,7 @@ export function EntreeJet({
       <p className="entree-jet-titre">{titre}{detail && <span className="entree-jet-detail"> · {detail}</span>}</p>
       <ul className="entree-jet-des" aria-label="Dés">
         {des.map((d, i) => (
-          <li key={i} className={`entree-jet-de${d.garde ? ' garde' : ' ecarte'}`} aria-label={`${d.valeur}, ${d.garde ? 'gardé' : 'écarté'}`}>
+          <li key={i} className={`entree-jet-de${d.garde ? ' garde' : ' ecarte'}`} data-de={d.faces ?? 6} aria-label={`${d.valeur}, ${d.garde ? 'gardé' : 'écarté'}`}>
             <span aria-hidden="true">{d.valeur}</span>
           </li>
         ))}

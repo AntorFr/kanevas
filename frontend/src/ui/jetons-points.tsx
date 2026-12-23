@@ -5,7 +5,7 @@ export type EtatPoint = 'plein' | 'demi' | 'vide';
 /**
  * A row of points (Effort, charges of an object): one 44 px button per point, drawing a 20 px disc — full (filled),
  * half (left half filled) or empty (outline). The shape carries the state, never the colour. Each button's name says
- * the point and its state (« Point d'Effort 2 : engagé pour la scène »); `nom(i, etat)` gives it. Not `.jeton` (the
+ * the point and its state (« Point d'Effort 2 : engagé pour la scène »); `nom(i, etat)` gives it. The colour of the filled part is `--jeton-couleur`, set by the block that mounts the row (its family's colour; the text colour without it). Not `.jeton` (the
  * relation-target pill), not `--table` (the audience « joueurs »).
  */
 export function JetonsPoints({

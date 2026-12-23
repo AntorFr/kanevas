@@ -434,7 +434,7 @@ Where the ids are read: the element's from that list (« Rappel du système » c
 
 ### Characters in stub mode (`kanevas-personnages-socle`)
 
-Nothing in the browser writes a character; the only writer is the import API (`docs/systemes/outils/personnages-import.md`). On a fresh stub database « Éneria d'essai » holds the tool « Personnages » and two invented characters; the seed, the cases only the tests play and the `curl` calls are in `docs/systemes/outils/personnages-ecrans.md`.
+Creating or editing a character is the import API's alone (`docs/systemes/outils/personnages-import.md`). On a fresh stub database « Éneria d'essai » holds the tool « Personnages » and two invented characters; the seed, the cases only the tests play and the `curl` calls are in `docs/systemes/outils/personnages-ecrans.md`. The browser writes only the state of play (`kanevas-personnages-jouer`): `PUT …/personnages/<id>/jeu` under `version_jeu`, answered by the computed sheet; rolls are computed in the page and never sent or stored. As `lea`, on Marta's page: tap a skill's name, pick the attribute, roll (« Derniers jets », emptied on reload); type hit points in their box, « + scène », a charge token: the value survives a reload and the « Journal » tab words the line. Tests of play (after `npm ci`, `node --import tsx --test <file>`; the screen test needs the full setup of « End-to-end tests »): `src/outils/swn/personnages/des.test.ts`, `src/outils/swn/routes-personnages-jouer-review.test.ts`, `frontend/src/outils/swn/personnages/gestes-besoin.test.ts`, `src/e2e/personnages-jouer-ecran.test.ts`.
 
 ### End-to-end tests
 

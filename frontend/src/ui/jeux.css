@@ -3,8 +3,9 @@
 .panneau-jets-bouton { min-height: 44px; padding: 0 var(--e-4); font: inherit; font-size: var(--t-14); font-weight: 500; color: var(--texte); background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); cursor: pointer; }
 .panneau-jets-bouton:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .panneau-jets-corps { width: 100%; background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); display: flex; flex-direction: column; }
-.panneau-jets-tete { display: flex; align-items: center; justify-content: space-between; padding: var(--e-2) var(--e-3); border-bottom: 1px solid var(--bord); }
+.panneau-jets-tete { display: flex; align-items: center; justify-content: space-between; padding: var(--e-2) var(--e-3); background: var(--jeu-tete, var(--surface-3)); color: var(--jeu-sur-tete, var(--texte)); border-radius: var(--rayon-panneau) var(--rayon-panneau) 0 0; }
 .panneau-jets-tete h2 { margin: 0; font-size: var(--t-14); font-weight: 600; }
+.panneau-jets-tete .bouton { color: inherit; }
 .panneau-jets-liste { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; }
 .panneau-jets-vide { margin: 0; padding: var(--e-3); color: var(--texte-2); font-size: var(--t-14); }
 .entree-jet { padding: var(--e-3); border-bottom: 1px solid var(--bord); display: flex; flex-direction: column; gap: var(--e-2); }
@@ -13,9 +14,11 @@
 .entree-jet-titre { font-size: var(--t-14); font-weight: 600; }
 .entree-jet-detail { color: var(--texte-2); font-weight: 400; }
 .entree-jet-des { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--e-1); }
-.entree-jet-de { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--bord-fort); border-radius: var(--rayon-champ); font-variant-numeric: tabular-nums; }
-.entree-jet-de.garde { background: var(--surface-2); font-weight: 700; }
-.entree-jet-de.ecarte { color: var(--texte-3); text-decoration: line-through; }
+.entree-jet-de { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; color: var(--jeu-sur-tete, var(--texte)); background: var(--jeu-de-6, var(--surface-3)); font-weight: 700; font-variant-numeric: tabular-nums; border-radius: var(--rayon-champ); }
+/* The page that mounts the panel sets --jeu-tete, --jeu-sur-tete, --jeu-de-6/8/20 (ui/ never names the sheet's family tokens). The shape tells the die (never the hue alone): d6 square, d20 hexagon, d8 lozenge. */
+.entree-jet-de[data-de="20"] { background: var(--jeu-de-20, var(--surface-3)); width: 36px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); border-radius: 0; }
+.entree-jet-de[data-de="8"] { background: var(--jeu-de-8, var(--surface-3)); width: 36px; height: 36px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); border-radius: 0; }
+.entree-jet-de.ecarte { opacity: .35; text-decoration: line-through; }
 .entree-jet-bonus { color: var(--texte-2); font-size: var(--t-13); }
 .entree-jet-total { display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; }
 .entree-jet-chiffre { font-family: var(--police-titre); font-size: var(--t-32); line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -26,8 +29,8 @@
 .jeton-point:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .jeton-point:disabled { opacity: .45; cursor: not-allowed; }
 .jeton-point-disque { width: 20px; height: 20px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--bord-fort); background: transparent; }
-.jeton-point[data-etat="plein"] .jeton-point-disque { background: var(--texte); border-color: var(--texte); }
-.jeton-point[data-etat="demi"] .jeton-point-disque { border-color: var(--texte); background: linear-gradient(to right, var(--texte) 50%, transparent 50%); }
+.jeton-point[data-etat="plein"] .jeton-point-disque { background: var(--jeton-couleur, var(--texte)); border-color: var(--jeton-couleur, var(--texte)); }
+.jeton-point[data-etat="demi"] .jeton-point-disque { border-color: var(--jeton-couleur, var(--texte)); background: linear-gradient(to right, var(--jeton-couleur, var(--texte)) 50%, transparent 50%); }
 @media (max-width: 600px) { .panneau-jets { width: calc(100vw - var(--e-4)); right: var(--e-2); } }
 
 /* kanevas-personnages-jouer-composants: a name as a button, Segments on two rows. */

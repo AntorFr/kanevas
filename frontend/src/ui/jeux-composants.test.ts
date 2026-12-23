@@ -124,8 +124,8 @@ test('JetonsPoints : trois formes distinctes en CSS (plein, demi, vide), boutons
   const c = css('jeux.css');
   assert.match(c, /\.jeton-point \{ width: 44px; height: 44px;/);
   assert.match(c, /\.jeton-point-disque \{ width: 20px; height: 20px;[^}]*background: transparent/);
-  assert.match(c, /\[data-etat="plein"\][^{]*\{ background: var\(--texte\)/);
-  assert.match(c, /\[data-etat="demi"\][^{]*\{[^}]*linear-gradient\(to right, var\(--texte\) 50%, transparent 50%\)/);
+  assert.match(c, /\[data-etat="plein"\][^{]*\{ background: var\(--jeton-couleur, var\(--texte\)\)/);
+  assert.match(c, /\[data-etat="demi"\][^{]*\{[^}]*linear-gradient\(to right, var\(--jeton-couleur, var\(--texte\)\) 50%, transparent 50%\)/);
 });
 
 test('PanneauJets : replié = un bouton « Derniers jets (n) », aria-expanded false, rien d’autre', () => {
@@ -182,4 +182,19 @@ test('aucune couleur en dur dans les styles et composants du jeu', () => {
     const src = css(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     assert.doesNotMatch(src, /#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?)\(/, f);
   }
+});
+
+test('EntreeJet : la forme du dé dit son type (d6 carré, d8 losange, d20 hexagone), l’en-tête du panneau est ardoise', () => {
+  const html = rendre(h('ul', null, h(EntreeJet, { titre: 'T', des: [{ valeur: 3, garde: true }, { valeur: 4, garde: true, faces: 8 }, { valeur: 19, garde: false, faces: 20 }], total: 7 })));
+  assert.match(html, /data-de="6"/);
+  assert.match(html, /data-de="8"/);
+  assert.match(html, /data-de="20"/);
+  const c = css('jeux.css');
+  assert.match(c, /\[data-de="20"\][^{]*\{[^}]*clip-path: polygon\(25% 0, 75% 0, 100% 50%/);
+  assert.match(c, /\[data-de="8"\][^{]*\{[^}]*clip-path: polygon\(50% 0, 100% 50%, 50% 100%, 0 50%\)/);
+  assert.match(c, /\.panneau-jets-tete \{[^}]*background: var\(--jeu-tete, var\(--surface-3\)\)/);
+});
+
+test('JetonsPoints : la couleur des points est celle que pose le bloc (--jeton-couleur), le texte sans elle; ui/ ne nomme aucun --pj-', () => {
+  assert.doesNotMatch(css('jetons-points.tsx') + css('entree-jet.tsx') + css('jeux.css'), /var\(--pj-/);
 });
