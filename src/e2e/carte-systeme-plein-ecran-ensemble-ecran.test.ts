@@ -90,6 +90,8 @@ describe('E-23 plein écran : mêmes commandes pour tous, un seul astre', { skip
     await bouton(page, 'Plein écran').waitFor();
     // carte-allure (AD-pleinecran-1 amended): the camera of the reference, 0.12 to 6, whatever the system holds
     assert.equal(etats[0], false, '« + » actif');
+    // restored (carte-normes-tests-revus): « − » is active too, down to the reference's 0.12 — the old « both inactive » was the bounds meeting
+    assert.equal(etats[1], false, '« − » actif');
     await c.ctx.close();
   });
 });

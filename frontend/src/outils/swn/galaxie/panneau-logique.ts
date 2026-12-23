@@ -29,7 +29,7 @@ export function joursSpike(cases: number, n: number): string {
 const GENRE_LIEU: Readonly<Record<string, string>> = { planete: 'Planète', lune: 'Lune', etoile: 'Étoile', comete: 'Comète' };
 
 /** A place of the system that carries a sheet the reader reads (the server sends no other): its sheet and the word of its kind. */
-export interface LieuNotable { cle: string; fiche: FicheLiee; type: string }
+interface LieuNotable { cle: string; fiche: FicheLiee; type: string }
 
 /** Every body, then every element, carrying a sheet, in the read's order: « Jupiter · Planète », « Ganymède-7 · Station ». */
 export function lieuxDuSysteme(interieur: Pick<InterieurSysteme, 'astres' | 'elements'> | null | undefined): LieuNotable[] {
@@ -40,9 +40,9 @@ export function lieuxDuSysteme(interieur: Pick<InterieurSysteme, 'astres' | 'ele
 }
 
 /** As the reference's panel of a drawn star (`proches … slice(0, 4)`). */
-export const VOISINS_MAX = 4;
+const VOISINS_MAX = 4;
 
-export interface VoisinDefini { cle: string; nom: string; distance: number }
+interface VoisinDefini { cle: string; nom: string; distance: number }
 
 /**
  * The defined systems nearest to a hexagon among those the map has loaded (E-21, B-119, AD-apercus-1): by distance

@@ -2,7 +2,7 @@
 // the zone tints, and the seeded draws, with literal values.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { CLASSES, COULEUR_ROUTE, HALO, S, camera, cellules, couleursEtoile, hash32, rayonGenere, rayonSysteme, rng, tailleDessin, teinteZone, versMonde, zoomDe } from './ciel-galaxie.ts';
+import { CLASSES, COULEUR_ROUTE, Ciel, HALO, S, camera, cellules, couleursEtoile, hash32, rayonGenere, rayonSysteme, rng, tailleDessin, teinteZone, versMonde, zoomDe } from './ciel-galaxie.ts';
 import { typeDeRoute } from './type-route.ts';
 
 describe('cellules', () => {
@@ -94,5 +94,61 @@ describe('tirages', () => {
     const r = rng(0)();
     assert.ok(r >= 0 && r < 1);
     assert.notEqual(hash32('a'), hash32('b'));
+  });
+});
+
+// Restored from fond-etoile.test.ts and fond-etoile-ensemble-besoin.test.ts (v0.64.0), on the sky of carte-allure: « un voile n'est
+// teinté que par une zone que le lecteur lit ». The map builds its `Ciel` from the zones the server gave the reader (AD-carte-3), so
+// what this class may do is: tint only where the function it is given says a zone lies, and never move a veil because of a tint.
+describe('Ciel : la teinte ne vient que des zones données', () => {
+  /** Records every gradient of one view: its places and radii (geometry), its colours and its strengths. */
+  const peindre = (ciel: Ciel, k: number) => {
+    const geometrie: string[] = [], couleurs: string[] = [];
+    let courant = '';
+    const cx = {
+      save() {}, restore() {}, rotate() {}, scale() {}, fillRect() {},
+      translate(x: number, y: number) { courant = `${x.toFixed(3)},${y.toFixed(3)}`; },
+      createRadialGradient(_a: number, _b: number, _c: number, _d: number, _e: number, r: number) {
+        geometrie.push(`${courant} r${r.toFixed(3)}`);
+        return { addColorStop(o: number, c: string) { couleurs.push(`${o} ${c}`); } };
+      },
+      set fillStyle(_v: unknown) {},
+    } as unknown as CanvasRenderingContext2D;
+    ciel.dessiner(cx, camera(0, 0, S * k, 6000, 6000));
+    return { geometrie, couleurs };
+  };
+  const rgbDe = (c: string) => c.slice(c.indexOf('(') + 1, c.lastIndexOf(',')).split(',').slice(0, 3).join(',');
+  const aucune = () => null;
+  const tout = (voiles: readonly string[]) => () => voiles;
+
+  it('mêmes graine et zones : le même ciel pour deux lecteurs, à tous les zooms', () => {
+    for (const k of [1, 0.25, 0.1]) {
+      assert.deepEqual(peindre(new Ciel(hash32('galaxie-3'), tout(['rouge'])), k), peindre(new Ciel(hash32('galaxie-3'), tout(['rouge'])), k));
+    }
+  });
+  it('une autre galaxie (graine) donne un autre ciel', () => {
+    assert.notDeepEqual(peindre(new Ciel(hash32('galaxie-3'), aucune), 0.1), peindre(new Ciel(hash32('galaxie-4'), aucune), 0.1));
+  });
+  it('la teinte d’une zone ne touche ni les places, ni les rayons, ni les forces : seulement les couleurs', () => {
+    for (const k of [1, 0.1]) {
+      const sans = peindre(new Ciel(hash32('galaxie-3'), aucune), k), avec = peindre(new Ciel(hash32('galaxie-3'), tout(['rouge'])), k);
+      assert.deepEqual(avec.geometrie, sans.geometrie);
+      assert.equal(avec.couleurs.length, sans.couleurs.length);
+      assert.notDeepEqual(avec.couleurs, sans.couleurs);
+    }
+  });
+  it('sur une zone d’ambiance rouge, le ciel tire vers le rouge ; sur une ambiance cyan vers le bleu-vert ; hors zone il est entre les deux', () => {
+    // the mean share of each channel over the colours of every gradient stop 0 (regions and veils)
+    const teinte = (voilesDe: () => readonly string[] | null) => {
+      const t = [0, 0, 0]; let n = 0;
+      for (const c of peindre(new Ciel(hash32('galaxie-3'), voilesDe), 0.1).couleurs.filter((x) => x.startsWith('0 '))) {
+        const v = rgbDe(c.slice(2)).split(',').map(Number) as [number, number, number], s = v[0] + v[1] + v[2];
+        for (let i = 0; i < 3; i++) t[i]! += v[i]! / s; n++;
+      }
+      return t.map((x) => x / n) as [number, number, number];
+    };
+    const rouge = teinte(tout(['rouge'])), cyan = teinte(tout(['cyan'])), libre = teinte(aucune);
+    assert.ok(rouge[0] > libre[0] + 0.02 && libre[0] > cyan[0] + 0.02, `rouge ${rouge[0]} > libre ${libre[0]} > cyan ${cyan[0]}`);
+    assert.ok(cyan[2] > libre[2] && libre[2] > rouge[2], `bleu ${cyan[2]} > ${libre[2]} > ${rouge[2]}`);
   });
 });

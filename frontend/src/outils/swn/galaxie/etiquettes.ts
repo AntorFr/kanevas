@@ -24,7 +24,7 @@ export type Obstacle =
 
 /** The view: its size in px and its zoom (1 = the fitted view); moons and zones collapse first when zooming out. `lunes`, when
  *  given, decides the moons' names instead of the zoom (the system map: the reference's threshold, amended by carte-allure). */
-export interface VueEtiquettes { largeur: number; hauteur: number; zoom?: number; lunes?: boolean }
+interface VueEtiquettes { largeur: number; hauteur: number; zoom?: number; lunes?: boolean }
 
 export interface Mesure { largeur: number; hauteur: number }
 export type Mesureur = (texte: string) => Mesure;
@@ -34,8 +34,8 @@ export interface EtiquettePlacee { cle: string; x: number; y: number; largeur: n
 
 export const LONGUEUR_MAX = 80;
 /** Zoom under which the labels of moons, then of zones, collapse. */
-export const ZOOM_LUNES = 1;
-export const ZOOM_ZONES = 0.75;
+const ZOOM_LUNES = 1;
+const ZOOM_ZONES = 0.75;
 const DISTANCES = [4, 14, 28];
 const MARGE = 1;
 

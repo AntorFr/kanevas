@@ -6,7 +6,7 @@ import type { FamilleRoute } from './type-route';
 
 const SQ3 = Math.sqrt(3);
 /** World px across a hexagon at zoom 1. */
-export const HEX = 64;
+const HEX = 64;
 /** Radius of a hexagon (pointy top), world px. */
 export const S = HEX / SQ3;
 /** Centre of a hexagon, world px. */
@@ -58,7 +58,7 @@ export function couleursEtoile(lettre: string | null | undefined, libre?: string
 export const tailleDessin = (t: number) => 0.65 + 1.45 * Math.min(1, Math.max(0, Number.isFinite(t) ? t : 0.25));
 
 /** A zone's tint by its palette name: colour, fill opacity, and the hues of the veils under it. */
-export const TEINTES_ZONE: Readonly<Record<string, { col: string; a: number; voiles: readonly string[] }>> = {
+const TEINTES_ZONE: Readonly<Record<string, { col: string; a: number; voiles: readonly string[] }>> = {
   accent: { col: '#4f6bff', a: 0.10, voiles: ['bleu', 'cyan', 'indigo', 'violet'] },
   danger: { col: '#ff5a4f', a: 0.11, voiles: ['rouge', 'orange', 'or', 'magenta'] },
   ambre: { col: '#e7c35a', a: 0.10, voiles: ['or', 'orange', 'rouge', 'magenta'] },
@@ -204,9 +204,9 @@ export function cellules(connues: Iterable<string>, halo: number): Cellule[] {
   return [...vus].map(([k, d]) => { const [q, r] = k.split(',').map(Number) as [number, number]; return { q, r, d, k }; });
 }
 
-export interface ZoneDessin { couleur: string; cases: ReadonlySet<string> }
-export interface RouteDessin { a: readonly [number, number]; b: readonly [number, number]; famille: FamilleRoute; on: boolean }
-export interface EtoileDessin { q: number; r: number; t: number; c: readonly [string, string];
+interface ZoneDessin { couleur: string; cases: ReadonlySet<string> }
+interface RouteDessin { a: readonly [number, number]; b: readonly [number, number]; famille: FamilleRoute; on: boolean }
+interface EtoileDessin { q: number; r: number; t: number; c: readonly [string, string];
   /** A vanished star: the reference's ghost (dashed ring, dead glow), whatever its size and colour. */
   fantome?: boolean }
 export interface SceneGalaxie {

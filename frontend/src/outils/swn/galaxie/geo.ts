@@ -28,7 +28,7 @@ export function versHex(x: number, y: number): Hex {
   return { q: q + 0, r: r + 0 };
 }
 
-export const TAILLE_MIN = 10;
+const TAILLE_MIN = 10;
 export const TAILLE_MAX = 60;
 export const COTE_BLOC = 5;
 export const BLOCS_MAX = 12;
@@ -48,12 +48,6 @@ export function tailleMinimale(largeur: number, hauteur: number): number {
   return Math.min(TAILLE_MAX, Math.max(TAILLE_MIN, parQ, parR));
 }
 
-
-/** A type of link on the map: cut with « … » beyond 14 characters (the panel shows it whole). */
-export function abregerType(t: string): string {
-  const c = [...t.replace(/\s+/g, ' ').trim()];
-  return c.length > 14 ? `${c.slice(0, 13).join('')}…` : c.join('');
-}
 
 /**
  * Centre of a type-of-link label: the middle of the segment pushed along its normal (downwards) far enough

@@ -22,18 +22,22 @@ mod crateres_essais;
 
 pub(super) type M3 = [[f32; 3]; 3];
 
+/// Rotation matrix about the x axis, `a` in radians.
 pub(super) fn rx(a: f32) -> M3 {
     let (s, c) = a.sin_cos();
     [[1.0, 0.0, 0.0], [0.0, c, -s], [0.0, s, c]]
 }
+/// Rotation matrix about the y axis, `a` in radians.
 pub(super) fn ry(a: f32) -> M3 {
     let (s, c) = a.sin_cos();
     [[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]]
 }
+/// Rotation matrix about the z axis, `a` in radians.
 pub(super) fn rz(a: f32) -> M3 {
     let (s, c) = a.sin_cos();
     [[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]]
 }
+/// Matrix product `a · b`.
 pub(super) fn mm(a: &M3, b: &M3) -> M3 {
     core::array::from_fn(|i| core::array::from_fn(|j| a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j]))
 }
@@ -1153,6 +1157,8 @@ impl Panache {
     }
 }
 
+/// The layer of a body drawn under the lights of a scene: `rayon` is its radius in pixels when it sits in a larger image
+/// (`None` for a body that fills its own square). `lumieres` is never empty: the first one is the main light.
 pub fn calque_sous(c: &Ctx, kind: Kind, lumieres: &[Lumiere], rayon: Option<f32>) -> Calque {
     let n = c.cote;
     let l0 = lumieres[0].dir;
@@ -1367,6 +1373,7 @@ fn phi_inv(p: f32) -> f32 {
 
 /// The side of a cube map of the 3D view: from 16 to 1024 texels.
 pub const COTE_CUBE_MIN: usize = 16;
+/// See `COTE_CUBE_MIN`.
 pub const COTE_CUBE_MAX: usize = 1024;
 /// How many samples of the ring, from its inner edge to its outer one, the 3D view reads.
 pub const ECHANTILLONS_ANNEAU: usize = 1024;

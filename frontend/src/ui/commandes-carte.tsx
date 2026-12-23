@@ -32,7 +32,7 @@ function Commande({ etiquette, icone: Icone, inactif, appuye, onClick }: {
  * The frame lets the pointer through; only the controls catch it. A place left empty draws nothing. Stateless: the
  * screen owns the zoom and the full-screen state and hands them in.
  */
-export type PlacesCommandes = {
+type PlacesCommandes = {
   hautGauche?: ReactNode;
   hautDroite?: ReactNode;
   basGauche?: ReactNode;

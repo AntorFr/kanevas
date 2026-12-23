@@ -1,7 +1,7 @@
 // The illustration of a body (AD-carte-2): one read under the guard of `lireInterieur`, then a WebP drawn by the Wasm core in
 // a worker thread (never on the request thread), two renders at a time, kept in a derived cache on the volume (AD-142).
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile, rm, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
@@ -21,6 +21,10 @@ export const COTE_MAX = 2048;
 /** Renders in progress at once; the next ones wait their turn (no error). */
 export const RENDUS_SIMULTANES = 2;
 const DELAI_RENDU_MS = 60_000;
+/** Renders waiting for a slot: past it a new one is refused (`indisponible`), so a reader cannot pile up work (S-1). */
+export const ATTENTE_MAX = 32;
+/** Pictures kept in the cache: past it the oldest are removed after a write, so a reader cannot fill the volume (S-1). */
+export const CACHE_MAX = 2000;
 
 interface Coeur { version_rendu(): number }
 
@@ -93,8 +97,10 @@ const rendreParWorker: Rendeur = (aspectJson, cote, versionRendu, eclairage = {}
 let enCours = 0;
 const attente: Array<() => void> = [];
 async function sousFile<T>(travail: () => Promise<T>): Promise<T> {
-  if (enCours >= RENDUS_SIMULTANES) await new Promise<void>((suite) => attente.push(suite));
-  else enCours++;
+  if (enCours >= RENDUS_SIMULTANES) {
+    if (attente.length >= ATTENTE_MAX) throw new Error('queue full');
+    await new Promise<void>((suite) => attente.push(suite));
+  } else enCours++;
   try {
     return await travail();
   } finally {
@@ -190,10 +196,20 @@ async function octetsDe(
   const travail = sousFile(async () => {
     const octets = Buffer.from(await (scene ? rendre(aspectJson, cote, version, eclairage, scene) : rendre(aspectJson, cote, version, eclairage)));
     await ecrireDerive(racine, nom, octets);
+    await elaguerCache(racine, CACHE_MAX).catch(() => undefined);
     return octets;
   }).finally(() => enVol.delete(cle));
   enVol.set(cle, travail);
   return travail;
+}
+
+/** Keeps the `max` most recent pictures of the cache directory (a derived cache, deletable at any time). */
+export async function elaguerCache(racine: string, max: number): Promise<void> {
+  const noms = (await readdir(racine)).filter((f) => /^[0-9a-f]{64}\.webp$/.test(f));
+  if (noms.length <= max) return;
+  const datees = await Promise.all(noms.map(async (f) => ({ f, t: (await stat(join(racine, f)).catch(() => null))?.mtimeMs ?? 0 })));
+  datees.sort((a, b) => a.t - b.t);
+  for (const { f } of datees.slice(0, datees.length - max)) await rm(join(racine, f), { force: true });
 }
 
 export interface FicheIllustree { ficheId: number; titre: string }

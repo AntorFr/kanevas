@@ -6,7 +6,7 @@ import { BLOCS_MAX } from './geo';
 /** A rectangle of blocks, bounds included. */
 export interface Rect { bx0: number; bx1: number; by0: number; by1: number }
 /** A request: an aligned tile of `BLOCS_MAX` × `BLOCS_MAX` blocks (the server's largest rectangle). */
-export interface Tuile { tx: number; ty: number }
+interface Tuile { tx: number; ty: number }
 
 /** The margin, in blocks, kept around the view on each side: half the view, at least one block, at most this. */
 export const MARGE_BLOCS_MAX = 12;

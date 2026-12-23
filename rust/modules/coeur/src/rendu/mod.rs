@@ -27,6 +27,7 @@ pub use rochers::{planche_rochers, CASE_ROCHER, MATERIAUX, TAILLE_ROCHER};
 
 /// Version of the renderer: part of the cache hash (AD-142), so a better rendering moves no body.
 pub const VERSION_RENDU: u32 = 6;
+/// The smallest and the largest side `dessiner` accepts, in pixels.
 pub const COTE_MIN: u32 = 16;
 pub const COTE_MAX: u32 = 2048;
 

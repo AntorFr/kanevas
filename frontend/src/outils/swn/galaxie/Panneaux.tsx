@@ -44,7 +44,7 @@ function useRecherche(base: string, suffixe: string) {
 }
 
 /** A system search field: from 2 characters, readable systems only, « Aucun système ne correspond. » otherwise. */
-export function ChampSysteme({ base, suffixe, etiquette, valeur, onChoisir, desactive }: {
+function ChampSysteme({ base, suffixe, etiquette, valeur, onChoisir, desactive }: {
   base: string; suffixe: string; etiquette: string; valeur: Resultat | null; onChoisir: (r: Resultat | null) => void; desactive?: boolean;
 }) {
   const perdue = useConnexionPerdue();
@@ -105,7 +105,7 @@ export type EtatPanneau =
   | { k: 'ok'; s: PanneauSysteme };
 
 /** The selected system's panel, or « Système non défini » for a generated hexagon. */
-export interface GestesSysteme {
+interface GestesSysteme {
   onModifier: () => void; onRetirer: () => void; onPromouvoir: (q: number, r: number) => void;
   /** The « Secret (MJ seul) » switch: where it writes, the galaxy's token for a drawn hexagon, and what follows a write. */
   masque: { universId: number; galaxieId: number; versionGalaxie: number; onFait: () => void; onRecharger: () => void; onIntrouvable: () => void };

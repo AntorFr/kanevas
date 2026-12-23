@@ -14,27 +14,27 @@ export const PORTRAIT_RATIO = 16 / 9;
 /** The top of the frame in the scene (whose side is 1): the band 9/16 high, placed at 45 % of what is left. */
 export const PORTRAIT_HAUT = 0.45 * (1 - 1 / PORTRAIT_RATIO);
 /** The line the bodies sit on. */
-export const PORTRAIT_CENTRE_Y = 0.45;
+const PORTRAIT_CENTRE_Y = 0.45;
 /** First and last body of the row. */
-export const PORTRAIT_X0 = 0.27;
-export const PORTRAIT_X1 = 0.82;
+const PORTRAIT_X0 = 0.27;
+const PORTRAIT_X1 = 0.82;
 /** From this many bodies on, they alternate above and below the line. */
-export const PORTRAIT_SERRE = 6;
+const PORTRAIT_SERRE = 6;
 
 /** Relative size of a star by class (1 for a yellow star); an unknown class counts as 1. */
-export const TAILLE_CLASSE: Readonly<Record<string, number>> = {
+const TAILLE_CLASSE: Readonly<Record<string, number>> = {
   naine_rouge: 0.55, orange: 0.85, jaune_orange: 1, jaune: 1, jaune_vert: 1, blanche: 0.85, naine_blanche: 0.45, geante_rouge: 1.5, geante_bleue: 1.5,
 };
 /** Radius of a body by type, in scene units, before the row's scale; any other drawn type counts as `TAILLE_AUTRE`. */
-export const TAILLE_TYPE: Readonly<Record<string, number>> = { gazeuse: 0.075, tellurique: 0.042, verrouillee: 0.042, glace: 0.036, rocheux: 0.032, lave: 0.034 };
-export const TAILLE_AUTRE = 0.03;
+const TAILLE_TYPE: Readonly<Record<string, number>> = { gazeuse: 0.075, tellurique: 0.042, verrouillee: 0.042, glace: 0.036, rocheux: 0.032, lave: 0.034 };
+const TAILLE_AUTRE = 0.03;
 /** Types of a planet drawn as a sphere; `ceinture` and `asteroides` are drawn as a belt; the others (nebula, anomaly) not at all. */
 const SPHERES = new Set(['tellurique', 'verrouillee', 'glace', 'rocheux', 'lave', 'gazeuse']);
 const CEINTURES = new Set(['ceinture', 'asteroides']);
 
 export interface EtoilePortrait { cle: string; x: number; y: number; rayon: number }
-export interface CorpsPortrait { cle: string; x: number; y: number; rayon: number; anneau: boolean }
-export interface CeinturePortrait { cle: string; rho: number }
+interface CorpsPortrait { cle: string; x: number; y: number; rayon: number; anneau: boolean }
+interface CeinturePortrait { cle: string; rho: number }
 export interface Portrait {
   /** The main star; `null` when there is no read, or the star vanished (the frame is then only the sky and the row). A read
    *  with no star at all (a system defined without bodies) gets one all the same, `cle` empty: a disc of the system's colour. */
@@ -145,7 +145,7 @@ export function grainsArc(cle: string, rho: number, centre: { x: number; y: numb
 }
 
 /** A star of the sky, in scene units: `s` its radius in device pixels (0: a single pixel), `l` its brightness, `c` its colour. */
-export interface EtoileCiel { x: number; y: number; s: number; l: number; c: string }
+interface EtoileCiel { x: number; y: number; s: number; l: number; c: string }
 /** The galaxy's class colours and shares (M 30 %, K 25 %, G 20 %, F 13 %, A 8 %, B 4 %). */
 const TEINTES = ['#ff6e3c', '#ffaa50', '#ffd76e', '#ffeeaf', '#b9d2ff', '#78a0ff'];
 const SEUILS = [0.3, 0.55, 0.75, 0.88, 0.96];

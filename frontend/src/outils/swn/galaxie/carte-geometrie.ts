@@ -23,7 +23,7 @@ export const autourDUneCompagne = (a: AstreSysteme, rangs: { has(rang: number): 
   a.genre !== 'etoile' && a.genre !== 'lune' && a.etoile_rang > 0 && rangs.has(a.etoile_rang);
 
 /** Radius of a body's orbit round its own star (a companion, or the centre). */
-export const rayonAutourEtoile = (a: AstreSysteme, rangs: { has(rang: number): boolean }): number => {
+const rayonAutourEtoile = (a: AstreSysteme, rangs: { has(rang: number): boolean }): number => {
   const o = Math.max(0, num(a.orbite));
   return autourDUneCompagne(a, rangs) ? rayonAutourCompagne(o) : rayonOrbite(o);
 };
@@ -58,7 +58,7 @@ export const K_CORPS = 4.5;
 /** A star's disc is this part of the brute radius of a planet of the same size. */
 export const ETOILE_FACTEUR = 0.35;
 /** Distance of the first moon from its planet, and the step between two moons, in world units (AD-echelle-1). */
-export const DISTANCE_LUNE_0 = 0.6 * U;
+const DISTANCE_LUNE_0 = 0.6 * U;
 export const PAS_LUNE = 0.25 * U;
 
 /** World distance of the moon of this rank (0, 1…) from its planet: it reads the rank only, never a radius. */
@@ -280,7 +280,7 @@ export function flux(graine: string): () => number {
   };
 }
 
-export type Materiaux = readonly [string, number][];
+type Materiaux = readonly [string, number][];
 /** The `[nom, poids]` list of a formation (absent or unusable: one `roche`). */
 export function materiauxDe(f: FormationSysteme): Materiaux {
   const l = f.parametres.materiaux;
@@ -291,7 +291,7 @@ export function materiauxDe(f: FormationSysteme): Materiaux {
   return out.length > 0 && out.some((e) => e[1] > 0) ? out : [['roche', 1]];
 }
 
-export interface RepereHeure { h: number; x1: number; y1: number; x2: number; y2: number; lx: number; ly: number }
+interface RepereHeure { h: number; x1: number; y1: number; x2: number; y2: number; lx: number; ly: number }
 const net = (n: number): number => Math.round(n * 1e6) / 1e6 + 0;
 /** The twelve hour marks as the reference map draws them (systeme.html, its hours round the transition zone; carte-allure): for
  *  each hour from 1 to 12 (12 at the top, clockwise) a tick from orbit `T + 0.55` out to `T + 0.68` and its number at `T + 0.85`,
@@ -311,7 +311,7 @@ export const PORTEE_COURONNE = 0.9;
 // Comet trajectory (AD-cometes-2, amended by carte-allure): pure, in world pixels; `x`, `y` are world places.
 export interface Place { x: number; y: number }
 /** A comet as the geometry reads it: its world place, its place on the plan (orbit units, hour) and its aspect. */
-export interface CometeGeo extends Place { orbite?: number; heure?: number; aspect?: Record<string, unknown> }
+interface CometeGeo extends Place { orbite?: number; heure?: number; aspect?: Record<string, unknown> }
 
 const sensDe = (aspect?: Record<string, unknown>): 1 | -1 => (typeof aspect?.sens === 'number' && aspect.sens < 0 ? -1 : 1);
 
@@ -398,7 +398,7 @@ export function dimensionsCorps(corps: readonly CorpsPlace[], ajuste: number): M
 
 /** An orbit ring, in world units: its centre (a moon's is its planet) and its radius. `sorte`: a planet's or a comet's (`corps`), a
  *  moon's, a far companion's (round the centre, drawn dashed) or a close companion's (`serree`: it turns with the main star). */
-export interface AnneauOrbite { cle: string; cx: number; cy: number; rayon: number; sorte: 'corps' | 'lune' | 'compagne' | 'serree' | 'point' }
+interface AnneauOrbite { cle: string; cx: number; cy: number; rayon: number; sorte: 'corps' | 'lune' | 'compagne' | 'serree' | 'point' }
 
 /** One ring per body that has an orbit: at its own radius around the centre; a moon round its planet, through the moon's place
  *  (`disposer`'s, or the reference's at this view, `placerLunesReference`). A comet has none when it has a perihelion (its ellipse,
@@ -434,8 +434,8 @@ export function orbitesAstres(d: Disposition): AnneauOrbite[] {
 }
 
 /** Radius (px) of the disc of a star of the galaxy map from its `taille` in [0, 1]: the same at every zoom (AD-galaxie-systemes-1, E-21). */
-export const RAYON_ETOILE_MIN = 3;
-export const RAYON_ETOILE_MAX = 12;
+const RAYON_ETOILE_MIN = 3;
+const RAYON_ETOILE_MAX = 12;
 export function rayonEtoile(taille: number): number {
   const t = Number.isFinite(taille) ? Math.min(1, Math.max(0, taille)) : 0.5;
   return Math.round((RAYON_ETOILE_MIN + (RAYON_ETOILE_MAX - RAYON_ETOILE_MIN) * t) * 100) / 100;
@@ -450,7 +450,7 @@ export function couleurEtoile(libre: string | null | undefined, lettre: string |
 export const ECART_FLECHE_PX = 16;
 
 /** A jump point: the exit, its heading (radians, 12 at the top, clockwise: the exit's real hour) and the place of its arrow on the circle. */
-export type PointDeSaut<S extends { q: number; r: number; heure: number }> = S & { cap: number; x: number; y: number };
+type PointDeSaut<S extends { q: number; r: number; heure: number }> = S & { cap: number; x: number; y: number };
 
 /**
  * Where the arrows of a system's exits sit on a circle of `rayonPx` around the origin (AD-sorties-2). The heading is

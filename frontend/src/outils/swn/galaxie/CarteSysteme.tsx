@@ -37,7 +37,7 @@ const OPACITE_ENVOI = 0.4;
 const SEUIL_DEPLACEMENT = 4;
 
 /** What a browser test reads of the map (AD-carte-4: the placement is read through a hook, never by pixels). */
-export interface CroquisCarte {
+interface CroquisCarte {
   pret: boolean; largeur: number; hauteur: number; zoom: number; decalage: [number, number];
   corps: { cle: string; genre: string; x: number; y: number; rayon: number }[];
   etiquettes: EtiquettePlacee[];
