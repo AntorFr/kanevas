@@ -216,6 +216,33 @@ describe('« Retour à … » de la barre documents (composant, routeur réel, D
     await p.close();
   });
 
+  test('rechargement tôt après l’ouverture (history.state revenu à {idx: 0}, même sessionStorage) : « Retour à la battle map » reste, et ramène à la surface', async () => {
+    const p = await page('/univers/u1/surface');
+    await p.click('#va-fiche');
+    await p.waitForSelector('button.retour-surface');
+    // the reload comes before the entry's state is written: the browser gives back a bare {idx: 0}
+    await p.evaluate("history.replaceState({ key: 'neuf', idx: 0 }, '')");
+    await p.reload();
+    await p.waitForSelector('#ecran');
+    assert.equal(await p.evaluate('history.state.usr?.retour ?? null'), null, 'le retour n’est plus dans history.state');
+    await p.waitForSelector('button.retour-surface');
+    assert.equal(await retour(p).getAttribute('aria-label'), 'Retour à la battle map');
+    await retour(p).click();
+    await p.waitForFunction("location.pathname === '/univers/u1/surface'");
+    await p.close();
+  });
+
+  test('retour attendu pour une autre destination : pas de « Retour à … » fantôme sur un autre chemin rechargé', async () => {
+    const p = await page('/univers/u1/surface');
+    await p.click('#va-fiche');
+    await p.waitForSelector('button.retour-surface');
+    // the last exit was for /fiche/5: another path loaded with no state has no return
+    await p.goto(`${base}/univers/u1/doc`);
+    await p.waitForSelector('header.haute-doc');
+    assert.equal(await retour(p).count(), 0, 'le retour attendu est gardé par chemin de destination');
+    await p.close();
+  });
+
   test('rechargement simulé : sessionStorage gardé, history.state vidé → vueInitiale() relit le rectangle', async () => {
     const p = await page('/univers/u1/surface');
     await p.click('#va-fiche');
