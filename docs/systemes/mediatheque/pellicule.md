@@ -4,7 +4,7 @@ A block of a text whose images read one at a time (the viewer, E-pellicule-1) an
 
 ## Needs
 
-B-pellicule-1 is stated in `../mediatheque.md`. No table, no column, no route: the block is text of a section, stored and exported with it. The README's « Film strip recipe » plays the notation and the reading gestures in stub mode; its tests are `src/services/markdown-pellicule.test.ts`, `frontend/src/ui/pellicule-logique.test.ts`, `frontend/src/ui/editeur-pellicule.test.ts` and the screen tests `src/e2e/pellicule-lecture.test.ts`, `src/e2e/pellicule-editeur.test.ts`.
+B-pellicule-1 is stated in `../mediatheque.md`. No table, no column, no route: the block is text of a section, stored and exported with it. The README's « Film strip recipe » plays the notation and the reading gestures in stub mode; its tests are `src/services/markdown-pellicule.test.ts`, `frontend/src/ui/pellicule-logique.test.ts`, `frontend/src/ui/editeur-pellicule.test.ts` and the screen tests `src/e2e/pellicule-lecture.test.ts`, `src/e2e/pellicule-editeur.test.ts` and `src/e2e/pellicule-ensemble-besoin.test.ts`.
 
 ## Code
 
@@ -12,15 +12,20 @@ Server: the `markdown-it-container` rule of `services/markdown.ts` (marker `+`, 
 
 ## Recipe
 
-Recipe (B-pellicule-1, E-pellicule-1, in stub mode, on a fresh clone `npm ci && npm run build:wasm` first (`build:wasm` needs `cargo`, the `wasm32-unknown-unknown` target and the `wasm-bindgen` version of `Cargo.lock`, see `CLAUDE.md`, « Rust → Wasm »): `rm -f /tmp/k.db && npm run build && PORT=3055 DB_PATH=/tmp/k.db KANEVAS_STUB=1 npm start`, fresh seeded database; « Lame d'Ébène »). A film strip is a block of the text fenced by two lines of plus signs, its images read one at a time: type it by hand (the editor's button is not part of this recipe), the opening line exactly `+++pellicule`, one image reference per line, the closing line `+++`:
+Recipe for B-pellicule-1 and E-pellicule-1, in stub mode, on the seeded universe « Lame d'Ébène ».
+
+1. On a fresh clone, `npm ci && npm run build:wasm` (needs `cargo`, the `wasm32-unknown-unknown` target and the `wasm-bindgen` version of `Cargo.lock`; the README's « Rust / WebAssembly » section gives them).
+2. `rm -f /tmp/k.db && npm run build && PORT=3055 DB_PATH=/tmp/k.db KANEVAS_STUB=1 npm start` (fresh seeded database).
+3. Log in as `antor` in the browser, or for the API `curl -c /tmp/j -d compte=antor http://localhost:3055/connexion-bouchon` then `-b /tmp/j`.
+4. A film strip is a block of the text fenced by two lines of plus signs, its images read one at a time: type it by hand (the editor's button is not part of this recipe), the opening line exactly `+++pellicule`, one image reference per line, the closing line `+++`:
 ```
 +++pellicule
 ![Plan secret](fichier:11)
 ![Quais](fichier:<id>)
 +++
 ```
-Read the `<id>` of a second image from `GET /api/univers/1/fichiers` (file 11, « Plan secret de la Guilde », is GM-only: a player reads « Image réservée au MJ. » under the viewer instead of a slide; use two images visible to players to see the whole viewer: « Carte des Sphères » is one, in the media library of the seed, find its id in that list and put it in the second reference). As `antor`, open « Maître Aldric » (fiche 1) ▸ a section ▸ « Modifier », paste the block, « Enregistrer ». Reading gestures to try: the stage shows one image with its caption and « 1 / 2 »; click a thumbnail, or « Image suivante » / « Image précédente » (disabled at the ends, no wrap-around), ← → Home End on the stage, a horizontal drag of 40 px or more on the stage (touch, or the mouse); a click or Enter on the stage opens the enlarged image, Escape closes it and the focus returns to the stage. An image of the block placed inside a `:::mj` block is a slide for the GM only, chipped « MJ seul »; as `lea` (or in « Mode Joueur ») it does not exist and nothing counts it. A strip with one readable image shows its stage only. At 1280, 834 and 390 px the stage is 480, 420 and 300 px high.
-Feature tests: `node --import tsx --test src/services/markdown-pellicule.test.ts frontend/src/ui/pellicule-logique.test.ts frontend/src/ui/editeur-pellicule.test.ts` (after `npm ci`); the two screen tests `src/e2e/pellicule-*.test.ts` need Playwright and Chromium.
+5. Read the `<id>` of a second image from `GET /api/univers/1/fichiers` (with the cookie of step 3) (file 11, « Plan secret de la Guilde », is GM-only: a player reads « Image réservée au MJ. » under the viewer instead of a slide; use two images visible to players to see the whole viewer: « Carte des Sphères » is one, in the media library of the seed, find its id in that list and put it in the second reference). As `antor`, open « Maître Aldric » (fiche 1) ▸ a section ▸ « Modifier », paste the block, « Enregistrer ». Reading gestures to try: the stage shows one image with its caption and « 1 / 2 »; click a thumbnail, or « Image suivante » / « Image précédente » (disabled at the ends, no wrap-around), ← → Home End on the stage, a horizontal drag of 40 px or more on the stage (touch, or the mouse); a click or Enter on the stage opens the enlarged image, Escape closes it and the focus returns to the stage. An image of the block placed inside a `:::mj` block is a slide for the GM only, chipped « MJ seul »; as `lea` (or in « Mode Joueur ») it does not exist and nothing counts it. A strip with one readable image shows its stage only. At 1280, 834 and 390 px the stage is 480, 420 and 300 px high.
+Feature tests: `node --import tsx --test src/services/markdown-pellicule.test.ts frontend/src/ui/pellicule-logique.test.ts frontend/src/ui/editeur-pellicule.test.ts` (after `npm ci`); the three screen tests `src/e2e/pellicule-*.test.ts` need Playwright and Chromium.
 
 ## Notation, reading and editor
 
@@ -83,10 +88,10 @@ content reads in the flow (below, « no slide »).
 - **Motion**: a 160 ms (`--duree`) fade between slides; none under `prefers-reduced-motion`.
 - **One slide**: the stage and its caption — no arrows, no count, no strip; the click still enlarges.
 - **No slide** (every reference closed, deleted, waiting, or no resolver): no viewer; the block's content reads in the
-  flow, as without the block.
+  flow.
 - **What is not a slide** stays visible, under the viewer, in the order of the text: the frames « Image réservée au
   MJ. », « Fichier supprimé de la médiathèque. » (GM), the waiting tile (GM outside player mode), a document link, any
-  paragraph written inside the block. AD-117's rules decide them; a player's reserved frame is therefore
+  paragraph written inside the block. AD-117's rules (a file the reader may not read shows its reserved frame, never a slide) decide them; a player's reserved frame is therefore
   under the viewer, not a slide.
 - **GM block inside the film strip**: its images are slides **for the GM outside player mode only**, at their place in the
   order, their stage marked in its top-left corner with `Pastille sens="secrete"`, `lock` and « MJ seul » (the media
@@ -104,9 +109,9 @@ content reads in the flow (below, « no slide »).
   changes nothing until the text is read again, except that an image not yet loaded then fails as above. Every slide failing is
   the same, slide by slide: the viewer stays, each stage says « Image indisponible. ».
 - **Without the viewer** (a reader that does not run the screen code): the server's HTML is a `div.pellicule` holding the
-  images in order, so they read stacked, as without the block.
+  images in order, so they read stacked.
 
-**Components (guardian's verdict, `../../charte.md` « Components of the film strip »).** The viewer is
+**Components (`../../charte.md` « Components of the film strip »).** The viewer is
 `Pellicule`; its arrows the *flottante* variant of `BoutonIcone`; the enlarged view `Fenetre` `image`; the GM chip
 `Pastille sens="secrete"`; the failed slide reuses the « Image indisponible. » motif of the attachments; the picker is
 `SelecteurFichier` in its *multiple* mode, whose order badge is its own; the toolbar button is one more of `.outils-md`.
