@@ -132,6 +132,7 @@ test('E-11 Léa : « Fiche » ouvre E-43 sans bloc MJ ; « Ouvrir la fiche » pu
   await barre(lea).getByRole('button', { name: rxExact('Fiche') }).click();
   const ouvrirFiche = lea.getByRole('button', { name: rxExact('Ouvrir la fiche') });
   await ouvrirFiche.waitFor();
+  await lea.getByText('Texte public.').first().waitFor();
   const t = await texte(lea);
   assert.ok(t.includes('Texte public.'), 'la fiche est lue à côté');
   assert.ok(!t.includes('Secret du MJ'), 'aucun bloc MJ pour Léa');
