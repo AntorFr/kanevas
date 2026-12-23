@@ -137,7 +137,7 @@ export function useQuitterSurface() {
       const cle = cleDeLEntree(loc.key);
       ecrireCopie(cle, { vue, etat, idx: idxCourant() });
       const retour: Retour = { adresse: chemin, libelle: reg?.libelle ?? 'la surface', cle };
-      ecrireRetourAttendu(adresse.split(/[?#]/)[0], retour);
+      ecrireRetourAttendu(adresse.split(/[?#]/)[0] ?? adresse, retour);
       navigate(adresse, { state: { retour } });
     },
     [navigate, surface],
