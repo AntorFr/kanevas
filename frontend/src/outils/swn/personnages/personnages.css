@@ -122,9 +122,12 @@ button.case-jet { display: block; text-align: inherit; }
 .jeu-effort-points { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e-3); }
 .jeu-boutons { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-top: var(--e-2); }
 .jeu-charges { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--e-1) var(--e-2); justify-content: flex-end; }
+.jeu-charges { --jeton-couleur: var(--cv-texte, var(--texte)); }
 .jeu-charges .jeton-point { width: 30px; }
 .ligne-valeur-valeur:has(.jeu-charges) { max-width: none; }
 .ligne-valeur-tete:has(.jeu-charges) { flex-wrap: wrap; }
+/* The name keeps a readable width; the tokens wrap under it rather than squeeze it. */
+.ligne-valeur-tete:has(.jeu-charges) .ligne-valeur-texte { flex: 1 1 10rem; }
 .jeu-charges-compte { font-variant-numeric: tabular-nums; color: var(--pj-encre-2); }
 .jet-aide { margin: var(--e-2) 0 0; color: var(--texte-2); font-size: var(--t-14); }
 .personnages-journal-detail { list-style: none; padding: 0 var(--e-3) var(--e-2); }
