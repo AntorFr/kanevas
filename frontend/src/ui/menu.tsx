@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 export type EntreeMenu =
   | { libelle: string; icone?: LucideIcon; onChoisir: () => void; danger?: boolean; impossible?: boolean; /** Secondary value on the right (« Léa »). */ valeur?: string }
   /** A switch entry (`role="menuitemcheckbox"`): toggled by click, Space or Enter without closing the menu. */
-  | { libelle: string; interrupteur: { actif: boolean; onBasculer: (actif: boolean) => void }; impossible?: boolean }
+  | { libelle: string; icone?: LucideIcon; interrupteur: { actif: boolean; onBasculer: (actif: boolean) => void }; impossible?: boolean }
   | { separateur: true }
   | { titre: string }
   /** Free, non-interactive content (who is signed in, for instance). */
@@ -182,6 +182,7 @@ export function Menu({
             }
             if ('interrupteur' in e) {
               const actif = e.interrupteur.actif;
+              const Ic = e.icone;
               return (
                 <button
                   key={i}
@@ -195,6 +196,7 @@ export function Menu({
                     if (!e.impossible) e.interrupteur.onBasculer(!actif);
                   }}
                 >
+                  {Ic && <Ic size={16} strokeWidth={1.75} aria-hidden="true" />}
                   <span className="menu-entree-libelle">{e.libelle}</span>
                   <span className="menu-piste" aria-hidden="true">
                     <span className="menu-piste-bouton" />
