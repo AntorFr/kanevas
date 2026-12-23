@@ -25,6 +25,12 @@ export const MASQUES: Record<string, string> = {
   'cartes.cree_le': 'horloge',
   'elements_carte.cree_le': 'horloge',
   'fichiers.ajoute_le': 'horloge',
+  'bm_assets.cree_le': 'horloge',
+  'bm_cartes.cree_le': 'horloge',
+  'bm_cartes.modifie_le': 'horloge',
+  'bm_direction.modifie_le': 'horloge',
+  'bm_tables.cree_le': 'horloge',
+  'bm_tables.modifie_le': 'horloge',
   'fichiers.disque': 'nom de fichier stocké (uuid)',
 };
 

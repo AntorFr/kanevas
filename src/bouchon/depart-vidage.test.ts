@@ -5,9 +5,11 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { migrate, openDb } from '../db/db.js';
-import { semerBouchon, semerIllustrations } from './depart.js';
-import { vider } from './vidage.js';
+process.env.KANEVAS_STUB = '1'; // the whole world, the trial module and the battlemap included: set before the modules read it
+
+const { migrate, openDb } = await import('../db/db.js');
+const { semerBouchon, semerIllustrations } = await import('./depart.js');
+const { vider } = await import('./vidage.js');
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const fixture = (nom: string) => readFileSync(join(ICI, nom), 'utf8');
