@@ -185,12 +185,12 @@ export function suggererComptes(
   return db
     .prepare(
       `SELECT c.id AS compteId, c.nom_affiche AS nom FROM comptes c
-        WHERE (c.username LIKE ?1 ESCAPE '\\' OR c.nom_affiche LIKE ?1 ESCAPE '\\')
-          AND NOT EXISTS (SELECT 1 FROM membres m WHERE m.compte_id = c.id AND m.univers_id = ?2)
+        WHERE (c.username LIKE ? ESCAPE '\\' OR c.nom_affiche LIKE ? ESCAPE '\\')
+          AND NOT EXISTS (SELECT 1 FROM membres m WHERE m.compte_id = c.id AND m.univers_id = ?)
         ORDER BY c.nom_affiche COLLATE NOCASE, c.id
-        LIMIT ?3`,
+        LIMIT ?`,
     )
-    .all(motif, universId, MAX_SUGGESTIONS) as { compteId: number; nom: string }[];
+    .all(motif, motif, universId, MAX_SUGGESTIONS) as { compteId: number; nom: string }[];
 }
 
 /**
