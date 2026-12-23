@@ -13,7 +13,8 @@ import { FormulaireDeplacerElement, FormulaireModifierElement, FormulairePoserSu
 import PanneauElement, { ActionsElement } from './PanneauElement';
 import { ActionsLien } from './Liens';
 import MenuSysteme from './MenuSysteme';
-import { OutilsConsulter, PileCommandes } from './CommandesModes';
+import { OutilsConsulter, PileCommandes, ModesDeLaCarte, commandeVoyage } from './CommandesModes';
+import { modeCadre } from './mode';
 import { useMode } from './useMode';
 import { Recherche } from './Panneaux';
 import VoyageSysteme from './VoyageSysteme';
@@ -148,7 +149,16 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
         affichage={{ noms: modeCarte.noms, orbites: modeCarte.orbites, heures: modeCarte.heures, routes }}
         modeEdition={modeCarte.mode === 'edition'}
         commandes={(
-          <PileCommandes modes={modeCarte.modes} mode={modeCarte.mode} onMode={modeCarte.choisirMode}
+          <PileCommandes mode={modeCarte.mode}
+            avant={(
+              <>
+                <ModesDeLaCarte modes={modeCarte.modes} mode={modeCarte.mode} onChoisir={modeCarte.choisirMode} />
+                {modeCadre(modeCarte.mode) === 'explorer' && (() => {
+                  const v = commandeVoyage(modeCarte.mode, modeCarte.choisirMode);
+                  return <Bouton variante="appuye" aria-pressed={v.appuye} icone={v.icone} onClick={v.onChoisir}>{v.libelle}</Bouton>;
+                })()}
+              </>
+            )}
             edition={ecrit ? <MenuSysteme onAjouterAstre={() => setAjout('astre')} onAjouterZone={() => setAjout('zone')} onAjouterElement={() => setAjout('element')} /> : undefined}
             outils={(
               <OutilsConsulter

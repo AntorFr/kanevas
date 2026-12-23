@@ -422,3 +422,13 @@ body.asst-present .cc-trajet { margin-bottom: calc(var(--e-5) + 48px + var(--e-3
 :is(.gx-carte, .cs-carte) .gx-tete h2 { color: var(--accent); font-size: 18px; }
 :is(.gx-carte, .cs-carte) .bouton.principal.gx-entrer { background: var(--surface-2); color: var(--accent); border: 1px solid var(--accent); border-radius: 10px; font-weight: 600; }
 :is(.gx-carte, .cs-carte) .bouton.principal.gx-entrer:hover { color: var(--nuit-blanc); }
+
+/* The galaxy in the surface frame (E-21, AD-cartes-rendu-1): the map is the surface; its floating places start under the frame's row (the pill, plus the
+   banners on the left, `--h-bandeaux`), and above the foot slot. */
+.surface > .gx, .surface > .gx > .gx-corps { height: 100%; }
+.gx-carte.en-surface { height: 100%; min-height: 0; border: 0; border-radius: 0; }
+.en-surface .cc-haut-gauche { top: calc(var(--haut) + var(--h-pastille) + var(--e-3) + var(--h-bandeaux, 0px)); left: calc(env(safe-area-inset-left, 0px) + var(--bord-ecran)); }
+.en-surface .cc-haut-droite { top: calc(var(--haut) + var(--h-pastille) + var(--e-3)); right: calc(env(safe-area-inset-right, 0px) + var(--bord-ecran)); }
+.en-surface .cc-bas, .en-surface .cc-bas-gauche { bottom: calc(var(--h-pied, 0px) + max(8px, env(safe-area-inset-bottom))); }
+.bandeaux-surface :is(.gx-geste, .gx-note, p.echec) { margin: 0; padding: var(--e-1) var(--e-3); background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); }
+.bandeaux-surface .gx-geste { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }

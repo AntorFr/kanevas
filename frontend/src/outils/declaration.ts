@@ -8,6 +8,12 @@ export const natureDeOutil = (p: ParamsRoute, q: URLSearchParams): 'documents' |
   return (typeof nature === 'function' ? nature(p, q) : nature) ?? 'documents';
 };
 
+/**
+ * The nature of a screen that is *beside* a tool's map (a system's inside E-23 until `-systeme`, the settings E-24): the address carries
+ * a target (the galaxy) but is not the map, so it is read as an address without one (AD-cartes-rendu-1).
+ */
+export const natureHorsCarte = (p: ParamsRoute, q: URLSearchParams): 'documents' | 'surface' => natureDeOutil({ ...p, cible: undefined }, q);
+
 /** The menu line of the tool: the line its client names (`ligne`), else its own `module/outil`; none for a tool the client does not know. */
 export const ligneDeOutil = (p: ParamsRoute): string | undefined => {
   const cle = `${p.module}/${p.outil}`;

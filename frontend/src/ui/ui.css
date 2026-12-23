@@ -24,6 +24,7 @@ a { color: var(--accent-texte); }
 :root[data-theme="light"] .bouton.principal:hover, :root[data-theme="light"] .bouton.danger:hover { filter: brightness(.88); }
 .bouton.mj { background: var(--mj-fond); border-color: var(--mj-bord); color: var(--mj); font-weight: 600; }
 .bouton.mj:hover { border-color: var(--mj); }
+.bouton.appuye[aria-pressed="true"] { background: var(--accent-fond); border-color: var(--accent-fond); color: var(--accent-texte); }
 .bouton.fantome { background: transparent; border-color: transparent; color: var(--texte-2); }
 .bouton.fantome:hover { background: var(--surface-2); color: var(--texte); }
 .bouton.petit { font-size: var(--t-12); min-height: 26px; padding: 0 var(--e-2); }

@@ -1,9 +1,12 @@
 import { Ellipsis as EllipsisIcone, type LucideIcon } from 'lucide-react';
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 
 import { Bouton, BoutonIcone, Menu, type EntreeMenu } from '../ui';
+import { ControleModes } from './ControleModes';
 import type { RectVue } from './etat-de-vue';
+import { TELEPHONE, useMedia } from './media';
+import type { ModeOutil } from './modes';
 
 /**
  * What a screen puts in the surface frame (AD-surfaces-2): the tool's commands, its panels and its banners. The frame's nodes
@@ -28,6 +31,8 @@ export interface CommandeSurface {
   impossible?: boolean;
   /** The row's one primary action. */
   primaire?: boolean;
+  /** A command with two states (« Voyage », « Plein écran »): drawn pressed or not, `aria-pressed`. */
+  appuye?: boolean;
   /** Icon only in the row (its label is the accessible name and the tooltip): for a tool whose row must stay narrow. */
   compacte?: boolean;
 }
@@ -43,6 +48,25 @@ export interface ContexteSurface {
   declarer: (commandes: CommandesDeclarees | null) => void;
   /** What the screen lent the frame for a change of mode: how to read its view, what to wait for first (`useVueSurface`, `useAvantBascule`). */
   liaisons?: LiaisonsMode;
+  /** The frame's root: what « Plein écran » takes (AD-cartes-rendu-5). */
+  racine?: RefObject<HTMLElement | null>;
+  /** The mode control a screen draws with `ModesSurface`, for the phone's « Commandes » (AD-cartes-rendu-2). */
+  declarerModes?: (m: ModesDeclares | null) => void;
+  /** The last command of the row, before the assistant (AD-cartes-rendu-5). */
+  declarerDernier?: (c: CommandeSurface | null) => void;
+}
+
+/** A mode of the frame's control: « Explorer », « Éditer ». */
+export interface ModeDeCadre {
+  cle: string;
+  libelle: string;
+  icone: LucideIcon;
+}
+
+export interface ModesDeclares {
+  modes: ModeDeCadre[];
+  valeur: string;
+  onChoisir: (cle: string) => void;
 }
 
 export interface LiaisonsMode {
@@ -95,6 +119,55 @@ export function useAvantBascule(avant: () => unknown): void {
   }, [liaison]);
 }
 
+/** The frame's root, or null outside a surface frame. */
+export function useRacineSurface(): HTMLElement | null {
+  return useSurface()?.racine?.current ?? null;
+}
+
+/**
+ * The last command of the row (« Plein écran »): after « Commandes », before the assistant; below 760 px the last line of « Commandes ».
+ * `null` draws nothing. Outside a surface frame nothing is drawn (the screen keeps its own button).
+ */
+export function useDernierSurface(commande: CommandeSurface | null): void {
+  const declarer = useSurface()?.declarerDernier;
+  const dernier = useRef(commande);
+  dernier.current = commande;
+  const signature = commande ? JSON.stringify([commande.libelle, commande.appuye, commande.impossible]) : '';
+  useEffect(() => {
+    if (!declarer) return;
+    const c = dernier.current;
+    if (!c) return;
+    declarer({ ...c, onChoisir: () => dernier.current?.onChoisir() });
+    return () => declarer(null);
+  }, [declarer, signature]);
+}
+
+/**
+ * « Explorer | Éditer » (AD-cartes-rendu-2): the frame's mode control for a screen whose modes are held elsewhere (`useMode`), not by
+ * addresses. Drawn in the mode slot of `.commandes` (the phone's line of « Commandes » is the frame's); in place outside a surface
+ * frame. Nothing under two modes.
+ */
+export function ModesSurface({ modes, valeur, onChoisir }: ModesDeclares) {
+  const surface = useSurface();
+  const telephone = useMedia(TELEPHONE);
+  const declarer = surface?.declarerModes;
+  const dernier = useRef(onChoisir);
+  dernier.current = onChoisir;
+  const signature = JSON.stringify([modes.map((m) => [m.cle, m.libelle]), valeur]);
+  useEffect(() => {
+    if (!declarer) return;
+    if (modes.length < 2) return;
+    declarer({ modes, valeur, onChoisir: (cle) => dernier.current(cle) });
+    return () => declarer(null);
+  }, [declarer, signature]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ouverts = useMemo<ModeOutil[]>(() => modes.map((m) => ({ ...m, chemin: '' })), [modes]);
+  if (modes.length < 2) return null;
+  const controle = <ControleModes ouverts={ouverts} courant={valeur} occupe={false} onBasculer={(m) => { if (m.cle !== valeur) onChoisir(m.cle); }} />;
+  if (!surface) return controle;
+  if (telephone) return null;
+  return surface.noeuds.modes ? createPortal(controle, surface.noeuds.modes) : null;
+}
+
 const estCommande = (x: unknown): x is CommandeSurface => typeof x === 'object' && x !== null && 'libelle' in x && 'onChoisir' in x;
 const sontCommandes = (x: unknown): x is CommandeSurface[] => Array.isArray(x) && x.length > 0 && x.every(estCommande);
 
@@ -105,7 +178,7 @@ export function BoutonsCommandes({ commandes }: { commandes: CommandeSurface[] }
       {commandes.map((c) => c.compacte && c.icone ? (
         <BoutonIcone key={c.libelle} etiquette={c.libelle} icone={c.icone} disabled={c.impossible} onClick={c.onChoisir} />
       ) : (
-        <Bouton key={c.libelle} variante={c.primaire ? 'principal' : undefined} icone={c.icone} disabled={c.impossible} onClick={c.onChoisir}>
+        <Bouton key={c.libelle} variante={c.primaire ? 'principal' : c.appuye !== undefined ? 'appuye' : undefined} aria-pressed={c.appuye} icone={c.icone} disabled={c.impossible} onClick={c.onChoisir}>
           {c.libelle}
         </Bouton>
       ))}
@@ -117,21 +190,22 @@ export function BoutonsCommandes({ commandes }: { commandes: CommandeSurface[] }
  * The tool's commands. `principales` are in the row (a list of commands, or free nodes for a status the row draws itself: they stay
  * in the row at every width); `secondaires` are always lines of « Commandes ». Below 760 px the listed commands fold into that menu.
  */
-export function CommandesSurface({ principales, secondaires, children }: { principales?: CommandeSurface[] | ReactNode; secondaires?: EntreeMenu[]; children?: ReactNode }) {
+export function CommandesSurface({ principales, secondaires, dernier, children }: { principales?: CommandeSurface[] | ReactNode; secondaires?: EntreeMenu[]; dernier?: CommandeSurface | null; children?: ReactNode }) {
   const surface = useSurface();
+  useDernierSurface(dernier ?? null);
   const liste = sontCommandes(principales) ? principales : [];
   const noeuds = sontCommandes(principales) ? null : (principales as ReactNode);
   // The frame holds the latest declaration; only a change of what is *shown* (labels, states) re-declares, never a new closure.
-  const dernier = useRef<CommandesDeclarees>({ principales: liste, secondaires: secondaires ?? [] });
-  dernier.current = { principales: liste, secondaires: secondaires ?? [] };
-  const signature = JSON.stringify([liste.map((c) => [c.libelle, c.impossible, c.primaire]), (secondaires ?? []).map((e) => ('libelle' in e ? [e.libelle, e.impossible, e.danger] : Object.keys(e)))]);
+  const derniere = useRef<CommandesDeclarees>({ principales: liste, secondaires: secondaires ?? [] });
+  derniere.current = { principales: liste, secondaires: secondaires ?? [] };
+  const signature = JSON.stringify([liste.map((c) => [c.libelle, c.impossible, c.primaire, c.appuye]), (secondaires ?? []).map((e) => ('libelle' in e ? [e.libelle, e.impossible, e.danger] : Object.keys(e)))]);
   const declarer = surface?.declarer;
   useEffect(() => {
     if (!declarer) return;
-    const vers = <T extends { onChoisir: () => void }>(e: T, i: number, cle: 'principales' | 'secondaires'): T => ({ ...e, onChoisir: () => (dernier.current[cle][i] as unknown as T | undefined)?.onChoisir() });
+    const vers = <T extends { onChoisir: () => void }>(e: T, i: number, cle: 'principales' | 'secondaires'): T => ({ ...e, onChoisir: () => (derniere.current[cle][i] as unknown as T | undefined)?.onChoisir() });
     declarer({
-      principales: dernier.current.principales.map((c, i) => vers(c, i, 'principales')),
-      secondaires: dernier.current.secondaires.map((e, i) => ('onChoisir' in e ? vers(e, i, 'secondaires') : e)),
+      principales: derniere.current.principales.map((c, i) => vers(c, i, 'principales')),
+      secondaires: derniere.current.secondaires.map((e, i) => ('onChoisir' in e ? vers(e, i, 'secondaires') : e)),
     });
     return () => declarer(null);
   }, [declarer, signature]);

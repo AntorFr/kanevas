@@ -14,7 +14,9 @@ import Reglages from './Reglages';
 import Systeme from './Systeme';
 import { PanneauSystemeVue, Recherche, Trajet, type EtatPanneau } from './Panneaux';
 import { ANCIENNES, CONFLIT, couleurServeur } from './ecriture';
-import { OutilsConsulter, PileCommandes } from './CommandesModes';
+import { OutilsConsulter, PileCommandes, ModesDeLaCarte, commandeVoyage } from './CommandesModes';
+import { BandeauSurface, CommandesSurface } from '../../../cadre/surface';
+import { modeCadre } from './mode';
 import { useMode } from './useMode';
 import { teinteZone } from './ciel-galaxie';
 import { cleDeZone, lireExceptionsZones, type ChoixZones } from './zones-affichage';
@@ -320,8 +322,6 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
     { libelle: 'Placer un système', icone: MapPinPlus, onChoisir: () => commencer({ k: 'placer' }) },
     { libelle: 'Tracer une route', icone: IconeRoute, onChoisir: () => commencer({ k: 'route', depart: null }) },
     { libelle: 'Dessiner une zone', icone: PenLine, onChoisir: () => commencer({ k: 'zone', points: [] }) },
-    { separateur: true },
-    ...galaxieEntrees(),
   ];
   function galaxieEntrees(): EntreeMenu[] {
     return [
@@ -361,15 +361,18 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
 
   return (
     <div className="gx">
-      <div className="gx-entete">
-        <h1>{galaxie.titre}</h1>
+      <ModesDeLaCarte modes={modeCarte.modes} mode={modeCarte.mode} onChoisir={modeCarte.choisirMode} />
+      <CommandesSurface
+        principales={modeCadre(modeCarte.mode) === 'explorer' ? [commandeVoyage(modeCarte.mode, modeCarte.choisirMode)] : undefined}
+        secondaires={ecrit ? galaxieEntrees() : undefined}
+      />
+      <BandeauSurface>
         {mj && galaxie.visible === false && <Pastille sens="mj">MJ seul</Pastille>}
-      </div>
-      {echecVisible && (
-        <p className="echec" role="alert">{echecVisible}{' '}
-          {echecVisible === CONFLIT.galaxie && <Bouton petit onClick={() => { setEchecVisible(null); void relireGalaxie(); }}>Recharger</Bouton>}
-        </p>
-      )}
+        {echecVisible && (
+          <p className="echec" role="alert">{echecVisible}{' '}
+            {echecVisible === CONFLIT.galaxie && <Bouton petit onClick={() => { setEchecVisible(null); void relireGalaxie(); }}>Recharger</Bouton>}
+          </p>
+        )}
       {ecrit && geste && (
         <div className="gx-geste" role="status">
           <p>
@@ -389,8 +392,8 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
           <Bouton onClick={() => { if (geste.k === 'deplacer') { setGeste(null); setAvis(undefined); } else abandonner(); }}>Annuler</Bouton>
         </div>
       )}
-      {perdue && <p className="echec" role="status">Connexion perdue.</p>}
       {vide && <p className="gx-note" role="status">{mj ? 'Aucun système défini. Placez-en un ou promouvez un système généré.' : 'Rien à voir sur cette carte pour l’instant.'}</p>}
+      </BandeauSurface>
       <div className="gx-corps">
         <CarteHex
           base={base} suffixe={suffixe} galaxie={galaxie} selection={selection} onSelection={choisirCarte} mesure={mesure}
@@ -407,7 +410,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
           chemin={voyage ? chemin : []} centrer={centrer} onIntrouvable={surIntrouvable} onVide={setVide}
           rev={rev} zones={modeCarte.zones} noms={modeCarte.noms} routes={routes} grille={grille} generes={generes} large={large} exceptionsZones={exceptionsZones}
           commandes={(
-            <PileCommandes modes={modeCarte.modes} mode={modeCarte.mode} onMode={modeCarte.choisirMode}
+            <PileCommandes mode={modeCarte.mode}
               edition={ecrit ? (etroit ? (
                 <Menu etiquette="Modifier la carte" classe="gx-menu" aligne="debut" desactive={perdue} icone={Settings2}
                   declencheur={<>Modifier la carte ▾</>} entrees={entrees} />
@@ -416,7 +419,6 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
                   <Bouton variante="mj" icone={MapPinPlus} ecrit onClick={() => commencer({ k: 'placer' })}>Placer un système</Bouton>
                   <Bouton variante="mj" icone={IconeRoute} ecrit onClick={() => commencer({ k: 'route', depart: null })}>Tracer une route</Bouton>
                   <Bouton variante="mj" icone={PenLine} ecrit onClick={() => commencer({ k: 'zone', points: [] })}>Dessiner une zone</Bouton>
-                  <Menu etiquette="Galaxie" classe="gx-menu" aligne="debut" desactive={perdue} declencheur={<>Galaxie ▾</>} entrees={galaxieEntrees()} />
                 </>
               )) : undefined}
               outils={(

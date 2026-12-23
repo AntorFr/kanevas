@@ -1,5 +1,7 @@
+import { Maximize, Minimize } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { useDernierSurface, useSurface } from '../../../cadre/surface';
 import { ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { Bouton } from '../../../ui';
 import { ColonneZoom, CommandesCarte } from '../../../ui/commandes-carte';
@@ -105,6 +107,7 @@ export interface ObjetsCarte { systemes: Map<string, SystemeCarte>; routes: Map<
 export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, extremites, barreVoyage, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', exceptionsZones = AUCUNE_EXCEPTION, noms: avecNoms = true, routes: avecRoutes = true, grille = true, generes: avecGeneres = true, large = 0, commandes, geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap, vueInitiale = null, vueCourante }: PropsCarte) {
   const perdue = useConnexionPerdue();
   const plein = usePleinEcran();
+  const surface = useSurface();
   const [hauteur, setHauteur] = useState<number | undefined>(undefined);
   const cadre = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -125,6 +128,14 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const [donnees, setDonnees] = useState<Donnees>(vide);
   const [premier, setPremier] = useState(true);
   const [echec, setEchec] = useState(false);
+  // In the surface frame « Plein écran » is the row's last command and takes the frame's whole root (AD-cartes-rendu-5); absent where the
+  // browser has no full-screen API and in the map's error state. Outside a frame the column keeps its own button.
+  const pleinDuCadre = plein.etat !== 'page';
+  const commandePlein = surface && !(typeof document !== 'undefined' && document.fullscreenEnabled === false) && !(echec && !pleinDuCadre)
+    ? { libelle: pleinDuCadre ? 'Quitter le plein écran' : 'Plein écran', icone: pleinDuCadre ? Minimize : Maximize, appuye: pleinDuCadre,
+        onChoisir: () => plein.basculer(surface.racine?.current ?? cadre.current ?? undefined) }
+    : null;
+  useDernierSurface(commandePlein);
   const [relance, setRelance] = useState(0);
   const [survol, setSurvol] = useState<{ cle: string; x: number; y: number } | null>(null);
   /** The hexagon under the mouse (never a finger, AD-modes-2): view state only, read from what the map already holds. */
@@ -175,7 +186,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
 
   // In the page the container takes the window below what precedes it (the header); in full screen the CSS takes over.
   useEffect(() => {
-    if (plein.etat !== 'page') return;
+    if (plein.etat !== 'page' || surface) return;
     const mesurer = () => {
       const el = cadre.current;
       if (!el) return;
@@ -190,7 +201,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const etatPrecedent = useRef(plein.etat);
   useEffect(() => {
     if (etatPrecedent.current !== 'page' && plein.etat === 'page') {
-      cadre.current?.querySelector<HTMLElement>('button[aria-label="Plein écran"]')?.focus();
+      (cadre.current?.querySelector<HTMLElement>('button[aria-label="Plein écran"]') ?? document.querySelector<HTMLElement>('.commandes button[aria-label="Plein écran"]'))?.focus();
     }
     etatPrecedent.current = plein.etat;
   }, [plein.etat]);
@@ -608,9 +619,9 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
 
   return (
     <div
-      className={`gx-carte conteneur-carte${mode ? ' en-geste' : ''}`}
+      className={`gx-carte conteneur-carte${mode ? ' en-geste' : ''}${surface ? ' en-surface' : ''}`}
       ref={cadre}
-      style={plein.etat === 'page' && hauteur !== undefined ? { height: hauteur } : undefined}
+      style={plein.etat === 'page' && !surface && hauteur !== undefined ? { height: hauteur } : undefined}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && surEchap && !document.querySelector('[role="dialog"], [role="alertdialog"]') && surEchap()) e.preventDefault();
       }}
@@ -748,7 +759,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
         </div>
       )}
       <CommandesCarte
-        hautGauche={perdue && plein.etat !== 'page' ? (
+        hautGauche={perdue && plein.etat !== 'page' && !surface ? (
           <div className="cc-pile"><p className="gx-perdue echec" role="status">Connexion perdue.</p>{commandes}</div>
         ) : commandes}
         hautDroite={(
@@ -758,7 +769,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
             zoomMax={sMax}
             pleinEcran={plein.etat !== 'page'}
             sansZoom={(premier && !echec) || cielVide || (donnees.systemes.size === 1 && donnees.zones.size === 0)}
-            sansPleinEcran={echec && plein.etat === 'page'}
+            sansPleinEcran={surface !== null || (echec && plein.etat === 'page')}
             onZoomAvant={() => setVueUtilisateur((v) => ({ ...v, s: borne(v.s * 1.4) }))}
             onZoomArriere={() => setVueUtilisateur((v) => ({ ...v, s: borne(v.s / 1.4) }))}
             onRecentrer={() => setVue(cadrage())}

@@ -11,8 +11,8 @@ function useInactif(disabled?: boolean, enCours?: boolean, ecrit?: boolean): boo
 }
 
 type PropsBouton = ButtonHTMLAttributes<HTMLButtonElement> & {
-  /** Visual role: neutral by default; `fantome` has no background; `mj` is the GM's amber (a writing gesture of the GM). */
-  variante?: 'neutre' | 'principal' | 'danger' | 'fantome' | 'mj';
+  /** Visual role: neutral by default; `fantome` has no background; `appuye` is a two-state command (give it `aria-pressed`); `mj` is the GM's amber (a writing gesture of the GM). */
+  variante?: 'neutre' | 'principal' | 'danger' | 'fantome' | 'mj' | 'appuye';
   petit?: boolean;
   /** Request in flight: label becomes « … », a second trigger is ignored. */
   enCours?: boolean;

@@ -113,3 +113,5 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
   .pastille-cadre .nom-outil { justify-content: center; }
   .commandes .mode button, .commandes .choix-segmente [role="radio"] { min-height: 44px; }
 }
+.commandes .bouton-icone[aria-pressed="true"] { background: var(--accent-fond); color: var(--accent-texte); }
+.commandes .bouton.appuye[aria-pressed="true"] { background: var(--accent-fond); color: var(--accent-texte); }
