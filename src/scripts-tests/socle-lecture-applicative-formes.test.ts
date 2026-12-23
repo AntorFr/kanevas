@@ -3,11 +3,14 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { afterEach, describe, test } from 'node:test';
+import { after, afterEach, before, describe, test } from 'node:test';
 
 // AD-sous-systeme-1: the forms by which an application source hands a literal to a read (constant, template, import()).
 
-const SCRIPT = resolve('scripts/niveaux-tests.mjs');
+// The script of the commit under test, not the judge that attestation puts there from origin/main (AD-outillage-1): written beside it so it finds node_modules.
+const SCRIPT = resolve('scripts', `niveaux-tests-tete-${process.pid}-${Date.now()}.mjs`);
+before(() => { writeFileSync(SCRIPT, execFileSync('git', ['show', 'HEAD:scripts/niveaux-tests.mjs'], { encoding: 'utf8', maxBuffer: 1 << 26 })); });
+after(() => { rmSync(SCRIPT, { force: true }); });
 
 const ARBRE: Record<string, string> = {
   'src/services/c.ts': [
