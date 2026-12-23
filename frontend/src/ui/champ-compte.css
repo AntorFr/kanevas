@@ -4,3 +4,6 @@
 /* docs/charte.md: 50vh at every width (liste-liens.css raises it to 70vh under 760 px for the « [[ » list). */
 @media (max-width: 760px) { .champ-compte .liste-comptes { max-height: 50vh; } }
 .champ-compte .aide-champ { margin: var(--e-1) 0 0; font-size: var(--t-12); color: var(--texte-3); }
+/* In a form row the help text leaves the flow, so it never shifts the row's alignment. */
+.formulaire-ligne { padding-bottom: var(--e-5); }
+.formulaire-ligne .champ-compte .aide-champ { position: absolute; left: 0; top: 100%; }

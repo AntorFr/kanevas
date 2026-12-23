@@ -49,7 +49,7 @@ The strong moment is the pick: the field takes the identifier at once, so the pe
 - `GET /api/moi` returns `{username, groups, limites}` for the signed-in account; `limites.contenuSection` (100,000) is the limit a section's text reads from. `GET /api/auth/config` (`{oidcEnabled}`) is public; `POST /api/auth/logout` ends the session.
 - The server's own pages: « Connexion refusée » (« La connexion a été refusée. » and « Réessayer ») and « Connexion indisponible » (« Authelia ne répond pas pour l'instant. Réessayez dans un moment. » and « Réessayer »). In stub mode, `/connexion-bouchon` lists the test accounts (see `exploitation.md`).
 - The session expires after 7 days; « Se déconnecter » in the account menu clears it and leads to sign-in. A section's text in progress on E-9 is kept in the browser (`sessionStorage`) across an expiry and restored on returning to that section; the forms of E-2, E-4 and E-8 are not kept.
-- The OIDC client is `kanevas`, issuer `https://auth.berard.me`, callback `https://kanevas.berard.me/api/auth/oidc/callback`; these values are shared with the client declaration of `k8s-home-lab` and change on both sides together.
+- The OIDC client is `kanevas`, issuer `https://auth.<domaine>`, callback `https://kanevas.<domaine>/api/auth/oidc/callback`; these values are shared with the client declaration of `k8s-home-lab` and change on both sides together.
 
 ## Screens
 
