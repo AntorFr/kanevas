@@ -13,12 +13,14 @@ const { registerUniversRoutes } = await import('./univers.js');
 const { registerInstanceRoutes } = await import('./instance.js');
 const { registerFichesRoutes } = await import('./fiches.js');
 const { registerSuiviRoutes } = await import('./suivi.js');
+const { registerSystemesRoutes } = await import('./systemes.js');
+const { registerAssistantRoutes } = await import('./assistant.js');
 
-/** The doors of the lot: sign-in, universes, the instance, sheets and the follow-up of the adventures (AD-sous-systeme-3). */
+/** The doors of the lot: sign-in, universes, the instance, sheets, the types, the assistant and the follow-up of the adventures (AD-sous-systeme-3). */
 const monterAventures = () =>
   monterApp({
     ouvertes: [registerAuthRoutes, registerBouchonRoutes],
-    gardees: [registerUniversRoutes, registerInstanceRoutes, registerFichesRoutes, registerSuiviRoutes],
+    gardees: [registerUniversRoutes, registerInstanceRoutes, registerFichesRoutes, registerSuiviRoutes, registerSystemesRoutes, registerAssistantRoutes],
   });
 export type App = Awaited<ReturnType<typeof monterAventures>>;
 export type Hote = { cookie: string };

@@ -20,6 +20,8 @@ const { registerPropositionsRoutes } = await import('./propositions.js');
 const { registerJetonsRoutes } = await import('./jetons.js');
 const { registerOutilsRoutes } = await import('./outils.js');
 const { enregistrerImportContenu } = await import('./import-contenu.js');
+const { enregistrerImportOutils } = await import('./import-outils.js');
+const { enregistrerRoutesSystemes } = await import('./import-systemes.js');
 const { essai } = await import('../outils/essai/index.js');
 const { swn } = await import('../outils/swn/index.js');
 
@@ -28,7 +30,7 @@ const monterCartes = () =>
   monterApp({
     modules: [essai, swn],
     ouvertes: [registerAuthRoutes, registerBouchonRoutes],
-    api: [enregistrerImportContenu],
+    api: [(scope, app) => enregistrerRoutesSystemes(scope, app), enregistrerImportContenu, enregistrerImportOutils],
     gardees: [
       registerUniversRoutes,
       registerFichesRoutes,

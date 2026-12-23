@@ -12,7 +12,10 @@ const { registerSystemesRoutes } = await import('./systemes.js');
 const { registerCartesRoutes } = await import('./cartes.js');
 const { registerPropositionsRoutes } = await import('./propositions.js');
 const { registerOutilsRoutes } = await import('./outils.js');
+const { registerJetonsRoutes } = await import('./jetons.js');
 const { enregistrerImportContenu } = await import('./import-contenu.js');
+const { enregistrerImportOutils } = await import('./import-outils.js');
+const { enregistrerRoutesSystemes } = await import('./import-systemes.js');
 const { essai } = await import('../outils/essai/index.js');
 const { swn } = await import('../outils/swn/index.js');
 const { creerJeton } = await import('../services/jetons.js');
@@ -32,8 +35,8 @@ export async function startServer(_env?: Record<string, string>): Promise<Server
   const app = await monterApp({
     modules: [essai, swn],
     ouvertes: [registerBouchonRoutes],
-    api: [enregistrerImportContenu],
-    gardees: [registerUniversRoutes, registerFichesRoutes, registerSystemesRoutes, registerCartesRoutes, registerPropositionsRoutes, registerOutilsRoutes],
+    api: [(scope, app) => enregistrerRoutesSystemes(scope, app), enregistrerImportContenu, enregistrerImportOutils],
+    gardees: [registerUniversRoutes, registerFichesRoutes, registerSystemesRoutes, registerCartesRoutes, registerPropositionsRoutes, registerOutilsRoutes, registerJetonsRoutes],
   });
   semerMonde(app.db);
   await app.listen({ port: 0, host: '127.0.0.1' });
