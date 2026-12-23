@@ -17,6 +17,8 @@ const COTE_APERCU_3D = 128;
 const COTE_NET_3D = 512;
 const COTE_FIN_3D = 1024;
 const PRES = 2.2;
+/** The side of the sky's cube: 1024, 512 on a small screen. */
+const coteCiel = (petit: boolean) => (petit ? 512 : 1024);
 
 type Etat = { k: 'retire' } | { k: 'chargement' } | { k: 'pret'; net: boolean } | { k: 'echec' } | { k: 'sans-webgl' };
 
@@ -155,7 +157,9 @@ export default function Vue3D({ entree, angle, lumiere, libelle, lunes = [], tai
     void (async () => {
       try {
         const version = await versionRendu();
-        const ciel = enFond({ genre: 'ciel-cube', graine: graineCiel(entree), cote: petit ? 512 : 1024, version });
+        const ciel = enFond({ genre: 'ciel-cube', graine: graineCiel(entree), cote: coteCiel(petit), version });
+        // Nobody may be waiting for it (a moon's early return): its failure is then not an unhandled rejection.
+        ciel.catch(() => {});
         // A moon before its planet: the planet's sharp maps first (the scene's frame and light are its), then the moon's.
         if (mere) {
           const planete = lireCartes(await enFond({ genre: 'cartes', entree: mere.entree, cote: COTE_NET_3D, version, angle, lumiere }));
@@ -172,7 +176,7 @@ export default function Vue3D({ entree, angle, lumiere, libelle, lunes = [], tai
             initiale.current = pose;
             r.chargerLunes([]);
             r.chargerCartes(planete);
-            r.chargerCiel(await ciel, petit ? 512 : 1024);
+            r.chargerCiel(await ciel, coteCiel(petit));
             // The other moons of the planet, drawn at their places with their small maps as soon as they are in.
             void Promise.all(autres.map((l) => enFond({ genre: 'cartes', entree: l.entree, cote: COTE_LUNE_3D, version, angle, lumiere }).then(lireCartes)))
               .then((cartes) => { if (vivant) { r.chargerLunes(cartes.map((c, k) => ({ cartes: c, ...scene.autres[k]! }))); demande.current(); } }, () => { /* the moon alone */ });
@@ -199,7 +203,7 @@ export default function Vue3D({ entree, angle, lumiere, libelle, lunes = [], tai
         const places = placerLunes(apercu.parametres, taille, lunes).slice(0, LUNES_MAX);
         orbite.current = { lacet: 0, tangage: 0, distance: distanceDepart(anneau, places), max: distanceMaxPlanete(places) };
         initiale.current = orbite.current;
-        r.chargerCiel(await ciel, petit ? 512 : 1024);
+        r.chargerCiel(await ciel, coteCiel(petit));
         if (!vivant) return;
         if (!compact) {
           r.chargerCartes(apercu);
