@@ -1,3 +1,4 @@
+import type React from 'react';
 import './jeux.css';
 
 export type EtatPoint = 'plein' | 'demi' | 'vide';
@@ -14,6 +15,7 @@ export function JetonsPoints({
   nom,
   onPoint,
   desactive,
+  famille,
 }: {
   /** The block's label (`role="group"`). */
   etiquette: string;
@@ -22,9 +24,11 @@ export function JetonsPoints({
   nom: (rang: number, etat: EtatPoint) => string;
   onPoint?: (rang: number, etat: EtatPoint) => void;
   desactive?: boolean;
+  /** The block's family (`attr`, `sante`, `comp`, `combat`, `psy`, `objet`, `ident`): the points take its `--pj-<famille>` colour, the shape still carrying the state. */
+  famille?: 'attr' | 'sante' | 'comp' | 'combat' | 'psy' | 'objet' | 'ident';
 }) {
   return (
-    <div className="jetons-points" role="group" aria-label={etiquette}>
+    <div className="jetons-points" role="group" aria-label={etiquette} style={famille ? ({ '--jeton-couleur': `var(--pj-${famille})` } as React.CSSProperties) : undefined}>
       {points.map((etat, i) => (
         <button
           key={i}
