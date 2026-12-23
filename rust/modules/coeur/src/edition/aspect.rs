@@ -37,6 +37,7 @@ pub(crate) const NOMBRES: [(&str, f64, f64); 31] = [
     ("turbulence", 0.0, 2.0),
     ("crateres_nombre", 0.0, 2000.0),
 ];
+/// The keys of an aspect that carry a `#rgb` / `#rrggbb` colour.
 pub(crate) const COULEURS: [&str; 7] = ["halo_couleur", "lumiere_couleur", "couleur", "gaz", "poussiere", "brume", "fond"];
 const AUTRES: [&str; 9] = ["palette", "nature", "sens", "serree", "variantes", "tache", "bandes_couleurs", "anneau", "disparue"];
 
