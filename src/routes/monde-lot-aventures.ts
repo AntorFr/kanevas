@@ -6,8 +6,21 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-export type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterApp } = await import('../app-socle.js');
+const { registerBouchonRoutes } = await import('./bouchon.js');
+const { registerAuthRoutes } = await import('./auth.js');
+const { registerUniversRoutes } = await import('./univers.js');
+const { registerInstanceRoutes } = await import('./instance.js');
+const { registerFichesRoutes } = await import('./fiches.js');
+const { registerSuiviRoutes } = await import('./suivi.js');
+
+/** The doors of the lot: sign-in, universes, the instance, sheets and the follow-up of the adventures (AD-sous-systeme-3). */
+const monterAventures = () =>
+  monterApp({
+    ouvertes: [registerAuthRoutes, registerBouchonRoutes],
+    gardees: [registerUniversRoutes, registerInstanceRoutes, registerFichesRoutes, registerSuiviRoutes],
+  });
+export type App = Awaited<ReturnType<typeof monterAventures>>;
 export type Hote = { cookie: string };
 export type Verbe = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -24,7 +37,7 @@ async function connecter(app: App, compte: string): Promise<Hote> {
 }
 
 export async function monter() {
-  const app = await buildApp();
+  const app = await monterAventures();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const teo = await connecter(app, 'teo');

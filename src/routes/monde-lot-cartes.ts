@@ -7,12 +7,43 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApp } = await import('../app-socle.js');
+const { semerMonde } = await import('./monde-semis.js');
+const { registerAuthRoutes } = await import('./auth.js');
+const { registerBouchonRoutes } = await import('./bouchon.js');
+const { registerUniversRoutes } = await import('./univers.js');
+const { registerFichesRoutes } = await import('./fiches.js');
+const { registerFichiersRoutes } = await import('./fichiers.js');
+const { registerSystemesRoutes } = await import('./systemes.js');
+const { registerCartesRoutes } = await import('./cartes.js');
+const { registerPropositionsRoutes } = await import('./propositions.js');
+const { registerJetonsRoutes } = await import('./jetons.js');
+const { registerOutilsRoutes } = await import('./outils.js');
+const { enregistrerImportContenu } = await import('./import-contenu.js');
+const { essai } = await import('../outils/essai/index.js');
+const { swn } = await import('../outils/swn/index.js');
+
+/** The doors of the lot: sign-in, universes, sheets, maps, tokens, the tools and the import of content, with the trial and map tools (AD-sous-systeme-3). */
+const monterCartes = () =>
+  monterApp({
+    modules: [essai, swn],
+    ouvertes: [registerAuthRoutes, registerBouchonRoutes],
+    api: [enregistrerImportContenu],
+    gardees: [
+      registerUniversRoutes,
+      registerFichesRoutes,
+      registerFichiersRoutes,
+      registerSystemesRoutes,
+      registerCartesRoutes,
+      registerPropositionsRoutes,
+      registerJetonsRoutes,
+      registerOutilsRoutes,
+    ],
+  });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Any = any;
-export type App = Awaited<ReturnType<typeof buildApp>>;
+export type App = Awaited<ReturnType<typeof monterCartes>>;
 
 export interface Monde {
   app: App;
@@ -39,8 +70,8 @@ async function connexion(app: App, compte: string): Promise<string> {
 }
 
 export async function monde(): Promise<Monde> {
-  const app = await buildApp();
-  assert.ok(semerBouchon(app.db), 'the starting world is seeded');
+  const app = await monterCartes();
+  semerMonde(app.db);
   const m: Monde = { app, uid: 0, gid: 0, sid: 0, cookies: {} };
   for (const c of ['antor', 'lea', 'teo', 'mira', 'roxane', 'admin']) m.cookies[c] = await connexion(app, c);
   const univers = (await lire(m, 'antor', '/api/univers')).json as Any[];

@@ -3,8 +3,18 @@
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApp } = await import('../app-socle.js');
+const { semerMonde } = await import('./monde-semis.js');
+const { registerBouchonRoutes } = await import('./bouchon.js');
+const { registerUniversRoutes } = await import('./univers.js');
+const { registerFichesRoutes } = await import('./fiches.js');
+const { registerSystemesRoutes } = await import('./systemes.js');
+const { registerCartesRoutes } = await import('./cartes.js');
+const { registerPropositionsRoutes } = await import('./propositions.js');
+const { registerOutilsRoutes } = await import('./outils.js');
+const { enregistrerImportContenu } = await import('./import-contenu.js');
+const { essai } = await import('../outils/essai/index.js');
+const { swn } = await import('../outils/swn/index.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 
@@ -18,8 +28,14 @@ export type Server = {
 };
 
 export async function startServer(_env?: Record<string, string>): Promise<Server> {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  // The doors of the lot: stub sign-in, universes, sheets, maps, proposals, the tools and the import of content (AD-sous-systeme-3).
+  const app = await monterApp({
+    modules: [essai, swn],
+    ouvertes: [registerBouchonRoutes],
+    api: [enregistrerImportContenu],
+    gardees: [registerUniversRoutes, registerFichesRoutes, registerSystemesRoutes, registerCartesRoutes, registerPropositionsRoutes, registerOutilsRoutes],
+  });
+  semerMonde(app.db);
   await app.listen({ port: 0, host: '127.0.0.1' });
   const port = (app.server.address() as { port: number }).port;
   const jeton = (compte: string, universId: number, nom: string, outils?: string[]) =>

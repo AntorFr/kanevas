@@ -11,10 +11,32 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon, semerIllustrations } = await import('../bouchon/depart.js');
+const { monterApp } = await import('../app-socle.js');
+const { semerMonde } = await import('./monde-semis.js');
+const { semerPortraits, semerMediatheque } = await import('../bouchon/semis/mediatheque.js');
+const { semerCarteDeLaCote } = await import('../bouchon/semis/cartes.js');
+const { semerNotesDeTable } = await import('../bouchon/semis/fiches.js');
+const { registerAuthRoutes } = await import('./auth.js');
+const { registerBouchonRoutes } = await import('./bouchon.js');
+const { registerUniversRoutes } = await import('./univers.js');
+const { registerFichesRoutes } = await import('./fiches.js');
+const { registerFichiersRoutes } = await import('./fichiers.js');
+const { registerSystemesRoutes } = await import('./systemes.js');
+const { registerAssistantRoutes } = await import('./assistant.js');
+const { enregistrerImportContenu } = await import('./import-contenu.js');
+const { essai } = await import('../outils/essai/index.js');
+const { swn } = await import('../outils/swn/index.js');
 
-export type App = Awaited<ReturnType<typeof buildApp>>;
+/** The doors of the lot: sign-in, universes, sheets, files, systems, the assistant and the import of content (AD-sous-systeme-3). */
+const monterMediatheque = () =>
+  monterApp({
+    modules: [essai, swn],
+    ouvertes: [registerAuthRoutes, registerBouchonRoutes],
+    api: [enregistrerImportContenu],
+    gardees: [registerUniversRoutes, registerFichesRoutes, registerFichiersRoutes, registerSystemesRoutes, registerAssistantRoutes],
+  });
+
+export type App = Awaited<ReturnType<typeof monterMediatheque>>;
 export type H = Record<string, string>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Any = any;
@@ -49,9 +71,12 @@ export function multipart(nom: string, mime: string, contenu: Buffer, champs: Re
 }
 
 export async function monter() {
-  const app = await buildApp();
-  semerBouchon(app.db);
-  await semerIllustrations(app.db, RACINE);
+  const app = await monterMediatheque();
+  semerMonde(app.db);
+  await semerPortraits(app.db, RACINE);
+  await semerMediatheque(app.db, RACINE);
+  await semerCarteDeLaCote(app.db);
+  semerNotesDeTable(app.db);
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const teo = await connecter(app, 'teo');
