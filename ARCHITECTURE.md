@@ -69,7 +69,7 @@ decisions.
 | sons | [sons.md](docs/systemes/sons.md) | the sound library, classification, loudness, sounds at the table |
 | harnais | [harnais.md](docs/systemes/harnais.md) | the attested suite, its levels, the choice of screen tests |
 
-The product's screens are illustrated by `docs/maquettes/` (one HTML mockup per screen), the visual direction is
+The product's screens are illustrated by `docs/maquettes/` (one HTML mockup per screen, plus the before / after boards of render changes — `carte-normes.md`, `crateres/`, `comete-pose/` — made by `scripts/planche-*.mjs` when a render decision is proven, not kept up to date afterwards), the visual direction is
 `docs/charte.md`, and the rule for writing a screen test with the inventory of all of them is the guide
 `docs/guides/tests-ecran/`. A screen is numbered `E-n` across the pages; a need `B-n`, a journey `P-n`, a decision `AD-n`
 (or `AD-<topic>-n`).
