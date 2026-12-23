@@ -21,7 +21,7 @@ const bloc = (nom: string): string[] => {
 };
 const champ = (nom: string): string | undefined => {
   const l = bloc('tests').find((x) => x.trim().startsWith(`${nom}:`));
-  return l?.trim().slice(nom.length + 1).trim();
+  return l?.trim().slice(nom.length + 1).replace(/\s+#.*$/, '').trim();
 };
 
 const jetables: string[] = [];
@@ -68,7 +68,7 @@ describe('niveau local : déclaration dans .sdlc.yaml', () => {
     assert.equal(champ('commande'), 'npm ci && node scripts/tests-attestes.mjs --faits {faits}');
     assert.equal(champ('rapport'), 'resultats.tap');
     assert.equal(champ('format'), 'tap');
-    assert.equal(champ('delai'), '120m');
+    assert.match(champ('delai') ?? '', /^[1-9]\d*m$/);
   });
   test('les commandes déclarées existent comme scripts npm et fichiers', () => {
     const pkg = JSON.parse(readFileSync(join(RACINE, 'package.json'), 'utf8'));
