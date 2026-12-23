@@ -22,6 +22,8 @@ export interface Moi {
   /** What a player gives their GM: the login, else the mail. */
   identifiant?: string | null;
   groups: string[];
+  /** The label of the provider that opened the session. */
+  connexion?: string | null;
   limites: { contenuSection: number };
   /** The account is a GM of at least one universe or system: the global sound library is for it alone. */
   mjQuelquePart?: boolean;

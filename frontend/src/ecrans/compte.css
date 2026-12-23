@@ -1,0 +1,13 @@
+.page-compte { max-width: 32rem; padding: var(--e-5) var(--e-4); }
+.page-compte h1 { overflow-wrap: anywhere; }
+.page-compte .intro { color: var(--texte-3); font-size: var(--t-13); margin-bottom: var(--e-4); }
+.panneau-compte { background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); padding: var(--e-4); display: flex; flex-direction: column; gap: var(--e-3); }
+.panneau-compte .squelette-champ { height: 34px; border-radius: var(--rayon-champ); }
+.connecte-par { color: var(--texte-3); font-size: var(--t-12); margin: var(--e-2) 0 0; overflow-wrap: anywhere; }
+.connecte-par strong { color: var(--texte-2); font-weight: 500; }
+.actions-compte { margin-top: var(--e-2); }
+@media (max-width: 480px) {
+  .page-compte { padding: var(--e-4) var(--e-3); }
+  .actions-compte { flex-direction: column; align-items: stretch; }
+  .actions-compte .bouton { justify-content: center; }
+}
