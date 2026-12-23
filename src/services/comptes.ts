@@ -157,7 +157,7 @@ export type CibleSuggestion = { univers: number } | { instance: number } | { sys
 const MAX_SUGGESTIONS = 8;
 
 /**
- * Usernames starting with `prefixe` (case-insensitive, LIKE wildcards literal), alphabetical, at
+ * Accounts (`{compteId, nom}`) whose login or display name starts with `prefixe` (never the mail, unless it is the display name) (case-insensitive, LIKE wildcards literal), sorted by display name, at
  * most 8, minus the members of the target's universe (the GMs of a system). Blank prefix: `[]` with no read. Same guard
  * as the add of a member (AD-suggestion-comptes-1, -2).
  */
@@ -166,7 +166,7 @@ export function suggererComptes(
   acteur: Acteur & { admin?: boolean },
   cible: CibleSuggestion,
   prefixe: string,
-): { username: string }[] {
+): { compteId: number; nom: string }[] {
   let universId: number;
   if ('univers' in cible) {
     universId = cible.univers;
@@ -184,13 +184,13 @@ export function suggererComptes(
   const motif = debut.replace(/[\\%_]/g, (c) => `\\${c}`) + '%';
   return db
     .prepare(
-      `SELECT c.username FROM comptes c
-        WHERE c.username LIKE ? ESCAPE '\\'
-          AND NOT EXISTS (SELECT 1 FROM membres m WHERE m.compte_id = c.id AND m.univers_id = ?)
-        ORDER BY c.username COLLATE NOCASE, c.username
-        LIMIT ?`,
+      `SELECT c.id AS compteId, c.nom_affiche AS nom FROM comptes c
+        WHERE (c.username LIKE ?1 ESCAPE '\\' OR c.nom_affiche LIKE ?1 ESCAPE '\\')
+          AND NOT EXISTS (SELECT 1 FROM membres m WHERE m.compte_id = c.id AND m.univers_id = ?2)
+        ORDER BY c.nom_affiche COLLATE NOCASE, c.id
+        LIMIT ?3`,
     )
-    .all(motif, universId, MAX_SUGGESTIONS) as { username: string }[];
+    .all(motif, universId, MAX_SUGGESTIONS) as { compteId: number; nom: string }[];
 }
 
 /**

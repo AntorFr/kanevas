@@ -14,6 +14,7 @@ export function OngletMJSysteme({ id, nom }: { id: string; nom: string }) {
   const [mj, recharger] = useCharge<Membre[]>(base);
   const { toast } = useToasts();
   const [identifiant, setIdentifiant] = useState('');
+  const [compteChoisi, setCompteChoisi] = useState<number | null>(null);
   const [echec, setEchec] = useState<string>();
   const [enCours, setEnCours] = useState<string>();
   const [aRetirer, setARetirer] = useState<Membre>();
@@ -40,11 +41,12 @@ export function OngletMJSysteme({ id, nom }: { id: string; nom: string }) {
     e.preventDefault();
     if (identifiant.trim() === '') return;
     const ok = await ecrire('ajout', async () => {
-      await appeler<Membre>('POST', base, { username: identifiant.trim() });
+      await appeler<Membre>('POST', base, compteChoisi !== null ? { compteId: compteChoisi } : { username: identifiant.trim() });
     });
     if (ok) {
       toast(`« ${identifiant.trim()} » ajouté`);
       setIdentifiant('');
+      setCompteChoisi(null);
       recharger();
     }
   }
@@ -87,6 +89,8 @@ export function OngletMJSysteme({ id, nom }: { id: string; nom: string }) {
           placeholder="Identifiant du compte"
           value={identifiant}
           onChange={setIdentifiant}
+          onChoix={setCompteChoisi}
+          aide="Identifiant, adresse email ou nom affiché."
           urlSuggestions={`/api/instance/systemes/${id}/comptes`}
         />
         <Bouton type="submit" variante="principal" ecrit icone={UserPlus} enCours={enCours === 'ajout'}>

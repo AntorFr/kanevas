@@ -6,6 +6,8 @@ import type { Role } from './types';
 import { Avatar, Bouton, BoiteDialogue, Champ, ChampCompte, useToasts } from './ui';
 import './ecrans/ecrans.css';
 
+const AIDE_COMPTE = 'Identifiant, adresse email ou nom affiché.';
+
 export interface Membre {
   compteId: number;
   username: string | null;
@@ -58,6 +60,7 @@ export function ListeMembres({
   const [liste, setListe] = useState<Membre[]>(membres);
   const [saisieLocale, setSaisieLocale] = useState('');
   const [identifiant, setIdentifiant] = saisie ?? [saisieLocale, setSaisieLocale];
+  const [compteChoisi, setCompteChoisi] = useState<number | null>(null);
   const [roleAjout, setRoleAjout] = useState<Role>('joueur');
   const [echec, setEchec] = useState<string>();
   const [enCours, setEnCours] = useState<string>();
@@ -85,12 +88,13 @@ export function ListeMembres({
     if (identifiant.trim() === '') return;
     let ajoute: Membre | undefined;
     const ok = await ecrire('ajout', async () => {
-      const m = await appeler<Membre>('POST', base, { username: identifiant.trim(), role: roleAjout });
+      const m = await appeler<Membre>('POST', base, { ...(compteChoisi !== null ? { compteId: compteChoisi } : { username: identifiant.trim() }), role: roleAjout });
       ajoute = m;
       setListe((l) => [...l, m].sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' })));
     });
     if (ok) {
-      setIdentifiant(''); // on failure the input is kept
+      setIdentifiant('');
+      setCompteChoisi(null); // on failure the input is kept
       if (ajoute) {
         toast(`« ${ajoute.nom} » ajouté`);
         apres?.(ajoute, 'ajout');
@@ -129,6 +133,8 @@ export function ListeMembres({
           placeholder="Identifiant du compte"
           value={identifiant}
           onChange={setIdentifiant}
+          onChoix={setCompteChoisi}
+          aide={AIDE_COMPTE}
           urlSuggestions={urlSuggestions}
         />
         <Champ

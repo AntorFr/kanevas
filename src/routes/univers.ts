@@ -27,11 +27,16 @@ export function corps(request: { body?: unknown }): Record<string, unknown> {
 }
 
 /** Body of a member addition: identifier and optional role (defaults to player). */
-export function corpsAjout(request: { body?: unknown }): { username: string; role: Role } {
+export function corpsAjout(request: { body?: unknown }): { designation: string | { compteId: number }; role: Role } {
   const b = corps(request);
-  if (typeof b.username !== 'string') throw invalide("L'identifiant est vide.");
+  let designation: string | { compteId: number };
+  if (b.compteId !== undefined) {
+    if (typeof b.compteId !== 'number' || !Number.isInteger(b.compteId)) throw invalide('Compte inconnu.');
+    designation = { compteId: b.compteId };
+  } else if (typeof b.username === 'string') designation = b.username;
+  else throw invalide("L'identifiant est vide.");
   if (b.role !== undefined && typeof b.role !== 'string') throw invalide('Rôle inconnu.');
-  return { username: b.username, role: (b.role ?? 'joueur') as Role };
+  return { designation, role: (b.role ?? 'joueur') as Role };
 }
 
 /** Body of a role change. */
@@ -86,8 +91,8 @@ export function registerUniversRoutes(app: FastifyInstance) {
 
   app.post('/api/univers/:id/membres', async (request, reply) => {
     const id = idDeChemin((request.params as { id: string }).id);
-    const { username, role } = corpsAjout(request);
-    const membre = ajouterMembre(app.db, request.session!.id, id, username, role);
+    const { designation, role } = corpsAjout(request);
+    const membre = ajouterMembre(app.db, request.session!.id, id, designation, role);
     return reply.code(201).send(membre);
   });
 

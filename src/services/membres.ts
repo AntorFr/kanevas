@@ -59,21 +59,45 @@ export function listerMembres(db: Db, acteurId: number, universId: number): Memb
   return listerMembresNoyau(db, universId);
 }
 
+export const RAISON_PLUSIEURS = 'Plusieurs comptes portent ce nom : saisissez son adresse email.';
+
+type CompteTrouve = { id: number; username: string | null; nom_affiche: string | null };
+
+/**
+ * AD-connexion-7: an id, or a typed text read as exact login, then mail (normalised), then display name
+ * (case-insensitive); the first rule that finds exactly one account wins, a shared display name is refused.
+ */
+function trouverCompte(db: Db, designation: string | { compteId: number }, plusieurs = RAISON_PLUSIEURS): CompteTrouve | undefined {
+  const cols = 'id, username, nom_affiche';
+  if (typeof designation !== 'string') {
+    return db.prepare(`SELECT ${cols} FROM comptes WHERE id = ?`).get(designation.compteId) as CompteTrouve | undefined;
+  }
+  const texte = designation.trim();
+  if (!texte) return undefined;
+  const parLogin = db.prepare(`SELECT ${cols} FROM comptes WHERE username = ?`).get(texte) as CompteTrouve | undefined;
+  if (parLogin) return parLogin;
+  const parMail = db.prepare(`SELECT ${cols} FROM comptes WHERE email = ?`).get(texte.toLowerCase()) as CompteTrouve | undefined;
+  if (parMail) return parMail;
+  const noms = db
+    .prepare(`SELECT ${cols} FROM comptes WHERE nom_affiche = ? COLLATE NOCASE LIMIT 2`)
+    .all(texte) as CompteTrouve[];
+  if (noms.length > 1) throw new ErreurService('invalide', plusieurs);
+  return noms[0];
+}
+
 /** B-3: add by exact identifier, only an account that has logged in once. */
 export function ajouterMembreNoyau(
   db: Db,
   universId: number,
-  username: string,
+  designation: string | { compteId: number },
   role: Role,
-  raisons: { jamaisConnecte: string; dejaMembre: string } = {
+  raisons: { jamaisConnecte: string; dejaMembre: string; plusieurs?: string } = {
     jamaisConnecte: RAISON_JAMAIS_CONNECTE,
     dejaMembre: RAISON_DEJA_MEMBRE,
   },
 ): Membre {
   verifierRole(role);
-  const compte = db.prepare('SELECT * FROM comptes WHERE username = ?').get(
-    username.trim(),
-  ) as { id: number; username: string; nom_affiche?: string } | undefined;
+  const compte = trouverCompte(db, designation, raisons.plusieurs);
   if (!compte) throw new ErreurService('invalide', raisons.jamaisConnecte);
   try {
     db.prepare('INSERT INTO membres (univers_id, compte_id, role) VALUES (?, ?, ?)').run(
@@ -87,18 +111,18 @@ export function ajouterMembreNoyau(
     }
     throw e;
   }
-  return { compteId: compte.id, username: compte.username, nom: compte.nom_affiche ?? compte.username, role };
+  return { compteId: compte.id, username: compte.username, nom: compte.nom_affiche ?? compte.username ?? '', role };
 }
 
 export function ajouterMembre(
   db: Db,
   acteurId: number,
   universId: number,
-  username: string,
+  designation: string | { compteId: number },
   role: Role,
 ): Membre {
   exigerMJ(db, universId, acteurId);
-  return ajouterMembreNoyau(db, universId, username, role);
+  return ajouterMembreNoyau(db, universId, designation, role);
 }
 
 /** Changes a member's role; demoting the only GM is refused (B-5). */

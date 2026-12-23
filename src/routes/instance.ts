@@ -159,8 +159,8 @@ export function registerInstanceRoutes(app: FastifyInstance) {
 
   app.post('/api/instance/univers/:id/membres', async (request, reply) => {
     const id = idDeChemin((request.params as { id: string }).id);
-    const { username, role } = corpsAjout(request);
-    const membre = ajouterMembreInstance(app.db, acteur(request), id, username, role);
+    const { designation, role } = corpsAjout(request);
+    const membre = ajouterMembreInstance(app.db, acteur(request), id, designation, role);
     return reply.code(201).send(membre);
   });
 
@@ -201,8 +201,8 @@ export function registerInstanceRoutes(app: FastifyInstance) {
 
   app.post('/api/instance/systemes/:sid/membres', async (request, reply) => {
     const sid = idDeChemin((request.params as { sid: string }).sid);
-    const { username } = corpsAjout(request);
-    return reply.code(201).send(ajouterMJSysteme(app.db, acteur(request), sid, username));
+    const { designation } = corpsAjout(request);
+    return reply.code(201).send(ajouterMJSysteme(app.db, acteur(request), sid, designation));
   });
 
   app.delete('/api/instance/systemes/:sid/membres/:compteId', async (request, reply) => {
