@@ -6,7 +6,7 @@
 // TEST PLAN
 //   E-10 -> E-28 : « Nouvelle carte » ▸ « Carte composée » 30 × 20 « Créer » opens E-28: the three layers « Sol »
 //                  « Murs » « Objets » top-down reversed (Objets first), the three tabs, the hint of the empty map,
-//                  « Jouer » present and disabled, « Annuler » disabled, size shown « 30 × 20 »
+//                  « Jouer » radio present and enabled, « Annuler » disabled, size 30 × 20 in the « Taille de la carte » dialog
 //   premier geste: a first element placed makes the hint vanish and « Enregistré » appear; Ctrl+Z empties the map
 //                  again (the hint is back, server holds no element)
 //   deux onglets : the tab that writes second reads « Cette carte a changé » and « Recharger »; « Recharger » shows the
@@ -94,8 +94,16 @@ describe('E-28 Éditeur de carte : ce que voit Antor', { skip: skipBrowser }, ()
     for (const t of ['Bibliothèque', 'Calques', 'Propriétés']) await antor.getByRole('tab', { name: t }).waitFor();
     await antor.getByRole('tab', { name: 'Calques' }).click();
     for (const c of ['Sol', 'Murs', 'Objets']) await antor.getByText(c, { exact: true }).first().waitFor();
-    await antor.getByText('30 × 20').first().waitFor();
-    const jouer = antor.getByRole('button', { name: 'Jouer' });
+    // The size is read in the « Taille de la carte » dialog of « Commandes » (the 30 × 20 button is gone).
+    await antor.getByRole('button', { name: 'Commandes' }).click();
+    await antor.getByRole('menuitem', { name: 'Taille de la carte…' }).click();
+    const taille = antor.getByRole('dialog', { name: 'Taille de la carte' });
+    assert.equal(await taille.getByLabel(/Largeur/).inputValue(), '30');
+    assert.equal(await taille.getByLabel(/Hauteur/).inputValue(), '20');
+    await antor.keyboard.press('Escape');
+    await taille.waitFor({ state: 'hidden' });
+    // The title keeps its inventory name (docs/tests-ecran lot line, written at assembly): « Jouer » is now a radio of the mode control, and enabled.
+    const jouer = antor.getByRole('radio', { name: 'Jouer' });
     assert.equal(await jouer.isDisabled(), false);
     assert.equal(await antor.getByRole('button', { name: 'Annuler', exact: true }).isDisabled(), true);
   });

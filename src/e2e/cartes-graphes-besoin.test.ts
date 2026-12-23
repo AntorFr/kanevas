@@ -140,11 +140,57 @@ const carteApi = (m: Monde, forme: 'illustree' | 'graphe', titre: string, visibl
 const poser = (m: Monde, carte: number, ficheId: number, x?: number, y?: number) =>
   api(m.antor, 'POST', `${urlCartes(m)}/${carte}/elements`, { ficheId, ...(x === undefined ? {} : { x, y }) });
 
+/**
+ * Replayed alone (by name), a test finds the variable of its map at 0: pose through the API what the tests before leave
+ * and return the id (the caller stores it); an existing map (`carte > 0`) is returned as is, so in file order nothing is posed.
+ */
+async function preparerIllustree(m: Monde, carte: number, o: { aldric?: [number, number]; ombres?: [number, number]; visible?: boolean } = {}): Promise<number> {
+  if (carte > 0) {
+    // B-23: its `before` builds the map, only « Rendre visible » is a test; the same write again changes nothing.
+    if (o.visible) await api(m.antor, 'PATCH', `${urlCartes(m)}/${carte}`, { visible: true });
+    return carte;
+  }
+  const r = await m.antor.request.post(`${srv.base}${urlCartes(m)}`, {
+    multipart: { titre: 'La ville de Brume', forme: 'illustree', fichier: fichierPng() },
+  });
+  assert.equal(r.status(), 201);
+  const id = (await r.json()).id as number;
+  await poser(m, id, m.aldric, ...(o.aldric ?? [50, 50]));
+  await poser(m, id, m.ombres, ...(o.ombres ?? [20, 20]));
+  if (o.visible) await api(m.antor, 'PATCH', `${urlCartes(m)}/${id}`, { visible: true });
+  return id;
+}
+/** Same for the graph « Les factions » of P-9: three factions, visible. */
+async function preparerGraphe(m: Monde, graphe: number): Promise<number> {
+  if (graphe > 0) return graphe;
+  const id = await carteApi(m, 'graphe', 'Les factions', true);
+  for (const f of [m.lames, m.ombres, m.guilde]) await poser(m, id, f);
+  return id;
+}
+
 async function ouvrirCarte(page: Any, m: Monde, id: number): Promise<void> {
   await page.goto(`/univers/${m.U}/cartes/${id}`);
-  await page.getByRole('heading', { level: 1 }).waitFor();
+  // The map fills the surface (its title is the pill's); a refusal is a documents page with its heading or alert.
+  await page.locator('.carte-zone, h1, [role=alert]').first().waitFor();
   await attendre(page);
 }
+/** A secondary command of the surface (E-11): a line of « Commandes ». */
+async function commande(page: Any, nom: string): Promise<void> {
+  await page.locator('.commandes').getByRole('button', { name: 'Commandes' }).click();
+  await page.getByRole('menuitem', { name: rxExact(nom) }).click();
+}
+/** The state of a secondary command, read in the open menu (the menu is closed after). */
+async function ligneCommande(page: Any, nom: string): Promise<{ presente: boolean; inactive: boolean }> {
+  await page.locator('.commandes').getByRole('button', { name: 'Commandes' }).click();
+  const l = page.getByRole('menuitem', { name: rxExact(nom) });
+  const r = { presente: (await l.count()) > 0, inactive: (await l.count()) > 0 && (await l.getAttribute('aria-disabled')) === 'true' };
+  await page.keyboard.press('Escape');
+  return r;
+}
+/** A tab of the map's panel. */
+const onglet = (page: Any, nom: string) => page.getByRole('tab', { name: rxExact(nom) });
+/** The title of the map in the pill (hidden under 760 px). */
+const titreCarte = (page: Any, titre: string) => page.locator('.titre-cadre').filter({ hasText: titre });
 async function ouvrirListe(page: Any, m: Monde): Promise<void> {
   await page.goto(`/univers/${m.U}/cartes`);
   await page.getByRole('heading', { name: 'Cartes', level: 1 }).waitFor();
@@ -186,7 +232,7 @@ async function ajouterFiche(page: Any, type: string, titre: string): Promise<voi
 }
 
 /** The token or node of a fiche in the frame (not the « Sur la carte » and « Liens » lists, which are sections). */
-const noeud = (page: Any, titre: string) => page.locator('main :is(a, button, [role=button], [role=link]):not(section *)').filter({ hasText: rx(titre) });
+const noeud = (page: Any, titre: string) => page.locator('.carte-cadre .carte-token').filter({ hasText: rx(titre) });
 
 /** Collects every API response body seen by the page, to look for leaks the screen would hide. */
 function espion(page: Any): { corps: () => Promise<string> } {
@@ -222,18 +268,19 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       await remplirCreation(m.antor, 'La ville de Brume', 'Carte illustrée', fichierPng());
       await m.antor.getByRole('button', { name: rxExact('Créer') }).click();
       await m.antor.waitForURL(new RegExp(`/univers/[^/]+/cartes/\\d+$`));
-      await m.antor.getByRole('heading', { name: 'La ville de Brume', level: 1 }).waitFor();
+      await titreCarte(m.antor, 'La ville de Brume').waitFor();
       await attendre(m.antor);
       // The empty-map sentence is drawn once the background image has loaded: wait for it, not for a quiet network.
-      await m.antor.getByText('Aucun token. Ajoutez une fiche pour la placer sur la carte.').waitFor();
+      await m.antor.getByText('Aucun token. Ajoutez une fiche pour la placer sur la carte.').first().waitFor(); // drawn in the frame and in the panel
       carte = Number(m.antor.url().split('/').pop());
       const t = await texte(m.antor);
       assert.ok(t.includes('Carte illustrée'));
-      assert.ok(t.includes('MJ seul'));
-      assert.ok(!t.includes('Visible des joueurs'));
       assert.ok(t.includes('Aucun token. Ajoutez une fiche pour la placer sur la carte.'));
-      assert.equal(await enTete(m.antor, 'Changer le fond').count(), 1);
-      assert.equal(await enTete(m.antor, 'Ajouter un fond').count(), 0);
+      await onglet(m.antor, 'Propriétés').click();
+      const tp = await texte(m.antor);
+      assert.ok(tp.includes('MJ seul'));
+      assert.ok(!tp.includes('Visible des joueurs'));
+      assert.equal(await enTete(m.antor, 'Fond').count(), 1, '« Fond » pose le fond comme il le change');
       await capture(m.antor, 'b22-creation-carte-illustree');
     });
 
@@ -278,9 +325,11 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
 
     // Si les flèches ne déplacent pas d'un pour cent (cinq avec Maj) ou si la position n'est pas enregistrée.
     test('nominal : Antor déplace le token d\'Aldric au clavier (3 x 1 %, puis Maj 5 %) et la position survit au rechargement', async () => {
+      carte = await preparerIllustree(m, carte);
       await ouvrirCarte(m.antor, m, carte);
       await noeud(m.antor, 'Maître Aldric').click();
-      assert.ok((await texte(m.antor)).includes('Maître Aldric · Personnage'));
+      // The selection bar (BarreElement) carries the title and the type side by side.
+      assert.deepEqual((await m.antor.getByRole('toolbar', { name: rx('Actions de Maître Aldric') }).innerText()).split('\n').map((l: string) => l.trim()).filter(Boolean).slice(0, 2), ['Maître Aldric', 'Personnage']);
       for (let i = 0; i < 3; i++) await m.antor.keyboard.press('ArrowRight');
       await m.antor.keyboard.press('Shift+ArrowDown');
       await attendre(m.antor);
@@ -326,13 +375,16 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       await api(m.antor, 'PATCH', `${urlCartes(m)}/${carte}/elements/${bord.id}`, { x: 53, y: 55 });
     });
 
-    // Si le panneau du token sélectionné n'ouvre pas la fiche.
+    // Si la barre du token sélectionné n'ouvre pas la fiche à côté.
     test('nominal : le clic sur un token ouvre « Maître Aldric · Personnage » avec « Ouvrir la fiche », qui mène à la fiche', async () => {
+      carte = await preparerIllustree(m, carte, { aldric: [53, 55] });
       await ouvrirCarte(m.antor, m, carte);
       await noeud(m.antor, 'Maître Aldric').click();
-      assert.ok((await texte(m.antor)).includes('Maître Aldric · Personnage'));
+      // The selection bar (BarreElement) carries the title and the type side by side.
+      assert.deepEqual((await m.antor.getByRole('toolbar', { name: rx('Actions de Maître Aldric') }).innerText()).split('\n').map((l: string) => l.trim()).filter(Boolean).slice(0, 2), ['Maître Aldric', 'Personnage']);
       assert.equal(await m.antor.getByRole('button', { name: rxExact('Retirer de la carte') }).count() >= 1, true);
-      await m.antor.getByRole('link', { name: rxExact('Ouvrir la fiche') }).click();
+      await m.antor.getByRole('toolbar').getByRole('button', { name: rxExact('Fiche') }).click();
+      await m.antor.getByRole('button', { name: rxExact('Ouvrir la fiche') }).click();
       await m.antor.waitForURL(new RegExp(`/univers/[^/]+/(fiche/[^/]+|(?!fiches/|cartes/|outils/)[^/]+/[^/]+)$`));
     });
 
@@ -370,14 +422,15 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
     // Si le renommage n'est pas pris, ou si un titre trop long passe.
     test('nominal et bord : Antor renomme la carte ; 81 caractères sont refusés', async () => {
       await ouvrirCarte(m.antor, m, carte);
-      await m.antor.getByRole('button', { name: rxExact('Renommer') }).click();
-      const champ = m.antor.getByRole('textbox').first();
+      await commande(m.antor, 'Renommer');
+      const dlg = m.antor.getByRole('dialog');
+      const champ = dlg.getByRole('textbox').first();
       await champ.fill('x'.repeat(81));
-      await m.antor.getByRole('button', { name: rxExact('Enregistrer') }).click();
-      await m.antor.getByText(rx('Erreur : 80 caractères au plus.')).waitFor();
+      await dlg.getByRole('button', { name: rxExact('Enregistrer') }).click();
+      await dlg.getByText(rx('Erreur : 80 caractères au plus.')).waitFor();
       await champ.fill('La ville de Brume (v2)');
-      await m.antor.getByRole('button', { name: rxExact('Enregistrer') }).click();
-      await m.antor.getByRole('heading', { name: 'La ville de Brume (v2)', level: 1 }).waitFor();
+      await dlg.getByRole('button', { name: rxExact('Enregistrer') }).click();
+      await titreCarte(m.antor, 'La ville de Brume (v2)').waitFor();
     });
   });
 
@@ -405,7 +458,7 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       await m.antor.getByLabel('Titre', { exact: true }).fill('y'.repeat(80));
       await m.antor.getByRole('button', { name: rxExact('Créer') }).click();
       await m.antor.waitForURL(new RegExp(`/univers/[^/]+/cartes/\\d+$`));
-      await m.antor.getByRole('heading', { level: 1 }).waitFor();
+      await m.antor.locator('.carte-zone').waitFor();
       await m.antor.getByText('y'.repeat(80)).first().waitFor();
       assert.ok((await texte(m.antor)).includes('y'.repeat(80)));
     });
@@ -491,10 +544,10 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       await remplirCreation(m.antor, 'La ville de Brume', 'Carte illustrée', fichierPng());
       await m.antor.getByRole('button', { name: rxExact('Créer') }).click();
       await m.antor.waitForURL(new RegExp(`/univers/[^/]+/cartes/\\d+$`));
-      await m.antor.getByRole('heading', { name: 'La ville de Brume', level: 1 }).waitFor();
+      await titreCarte(m.antor, 'La ville de Brume').waitFor();
       await attendre(m.antor);
       // The empty-map sentence is drawn once the background image has loaded: wait for it, not for a quiet network.
-      await m.antor.getByText('Aucun token. Ajoutez une fiche pour la placer sur la carte.').waitFor();
+      await m.antor.getByText('Aucun token. Ajoutez une fiche pour la placer sur la carte.').first().waitFor(); // drawn in the frame and in the panel
       carte = Number(m.antor.url().split('/').pop());
       await ajouterFiche(m.antor, 'Personnage', 'Maître Aldric');
       await ajouterFiche(m.antor, 'Faction', 'Les Ombres de Fer');
@@ -530,14 +583,18 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       assert.equal(await noeud(m.lea, 'Maître Aldric').count(), 1);
       assert.ok(!t.includes('Ombres'));
       assert.deepEqual(await surLaCarte(m.lea), ['Maître Aldric']);
-      assert.ok(!(await m.lea.locator('main').innerHTML()).includes('Ombres'));
+      assert.ok(!(await m.lea.locator('.surface').innerHTML()).includes('Ombres'));
       await capture(m.lea, 'b23-carte-joueuse');
     });
 
-    // Si le token de la joueuse n'ouvre pas la fiche.
+    // Si le token de la joueuse n'ouvre pas la fiche (par la barre : le toucher sélectionne, AD-annexe-6).
     test('nominal : Léa touche le token d\'Aldric et arrive sur sa fiche', async () => {
+      carte = await preparerIllustree(m, carte, { ombres: [20, 20], visible: true });
       await ouvrirCarte(m.lea, m, carte);
       await noeud(m.lea, 'Maître Aldric').click();
+      const barre = m.lea.getByRole('toolbar');
+      await barre.getByRole('button', { name: rxExact('Fiche') }).click();
+      await m.lea.getByRole('button', { name: rxExact('Ouvrir la fiche') }).click();
       await m.lea.waitForURL(new RegExp(`/univers/[^/]+/(fiche/[^/]+|(?!fiches/|cartes/|outils/)[^/]+/[^/]+)$`));
       await m.lea.getByRole('heading', { name: 'Maître Aldric', level: 1 }).waitFor();
     });
@@ -545,9 +602,11 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
     // Si Léa dispose d'un geste de MJ sur la carte.
     test('exclusion : Léa n\'a ni renommer, ni ajouter, ni fond, ni retirer, ni mode Joueur sur la carte', async () => {
       await ouvrirCarte(m.lea, m, carte);
-      for (const nom of ['Renommer', 'Ajouter une fiche', 'Changer le fond', 'Ajouter un fond', 'Retirer de la carte', 'Cacher aux joueurs', 'Rendre visible']) {
-        assert.equal(await m.lea.getByRole('button', { name: rx(nom) }).count(), 0, nom);
+      for (const nom of ['Renommer', 'Ajouter une fiche', 'Fond', 'Changer le fond', 'Ajouter un fond', 'Retirer de la carte', 'Cacher aux joueurs', 'Masquer aux joueurs', 'Montrer aux joueurs', 'Rendre visible', 'Commandes']) {
+        assert.equal(await m.lea.getByRole('button', { name: rxExact(nom) }).count(), 0, nom);
       }
+      assert.equal(await onglet(m.lea, 'Propriétés').count(), 0);
+      assert.equal(await m.lea.getByRole('radiogroup').count(), 0, 'aucun contrôle de modes pour Léa');
       assert.equal(await m.lea.locator('input[type=file]').count(), 0);
     });
 
@@ -562,10 +621,11 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
         assert.ok(!t.includes('Ombres'));
         assert.deepEqual(await surLaCarte(m.antor), await surLaCarte(m.lea));
         assert.equal(await noeud(m.antor, 'Maître Aldric').count(), 1);
-        for (const nom of ['Renommer', 'Ajouter une fiche', 'Changer le fond', 'Retirer de la carte', 'Cacher aux joueurs', 'Rendre visible']) {
-          assert.equal(await m.antor.getByRole('button', { name: rx(nom) }).count(), 0, nom);
+        for (const nom of ['Renommer', 'Ajouter une fiche', 'Fond', 'Changer le fond', 'Retirer de la carte', 'Cacher aux joueurs', 'Masquer aux joueurs', 'Montrer aux joueurs', 'Rendre visible']) {
+          assert.equal(await m.antor.getByRole('button', { name: rxExact(nom) }).count(), 0, nom);
         }
-        assert.equal(await m.antor.locator('main').getByText('MJ seul').count(), 0);
+        assert.equal(await onglet(m.antor, 'Propriétés').count(), 0);
+        assert.equal(await m.antor.locator('.surface').getByText('MJ seul').count(), 0);
         await capture(m.antor, 'b12-carte-mode-joueur');
       } finally {
         await m.antor.getByRole('radio', { name: rxExact('Mode MJ') }).check();
@@ -606,8 +666,9 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
     // Si cacher la carte n'efface pas son existence côté joueuse.
     test('nominal : Antor la cache ; Léa, au rechargement, lit « Page introuvable. », la carte quitte sa liste, le fond répond 404', async () => {
       await ouvrirCarte(m.antor, m, carte);
-      await enTete(m.antor, 'Cacher aux joueurs').click();
-      await enTete(m.antor, 'Rendre visible').waitFor();
+      await commande(m.antor, 'Masquer aux joueurs');
+      await onglet(m.antor, 'Propriétés').click();
+      await m.antor.getByText('MJ seul').waitFor();
       await ouvrirCarte(m.lea, m, carte);
       const t = await texte(m.lea);
       assert.ok(t.includes('Page introuvable.'));
@@ -656,13 +717,15 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       await remplirCreation(m.antor, 'Les factions', 'Graphe');
       await m.antor.getByRole('button', { name: rxExact('Créer') }).click();
       await m.antor.waitForURL(new RegExp(`/univers/[^/]+/cartes/\\d+$`));
-      await m.antor.getByRole('heading', { name: 'Les factions', level: 1 }).waitFor();
+      await titreCarte(m.antor, 'Les factions').waitFor();
       await attendre(m.antor);
       graphe = Number(m.antor.url().split('/').pop());
       let t = await texte(m.antor);
       assert.ok(t.includes('Graphe'));
-      assert.ok(t.includes('MJ seul'));
       assert.ok(t.includes('Aucune fiche. Ajoutez des fiches pour voir leurs liens.'));
+      await onglet(m.antor, 'Propriétés').click();
+      assert.ok((await texte(m.antor)).includes('MJ seul'));
+      await onglet(m.antor, 'Liens').click();
       await ajouterFiche(m.antor, 'Faction', 'Les Lames Grises');
       await ajouterFiche(m.antor, 'Faction', 'Les Ombres de Fer');
       await ajouterFiche(m.antor, 'Faction', 'La Guilde');
@@ -715,10 +778,13 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       }
     });
 
-    // Si le toucher d'un nœud n'ouvre pas la fiche.
+    // Si le toucher d'un nœud n'ouvre pas la fiche (par la barre).
     test('nominal : Léa touche le nœud « La Guilde » et arrive sur sa fiche', async () => {
+      graphe = await preparerGraphe(m, graphe);
       await ouvrirCarte(m.lea, m, graphe);
       await noeud(m.lea, 'La Guilde').click();
+      await m.lea.getByRole('toolbar').getByRole('button', { name: rxExact('Fiche') }).click();
+      await m.lea.getByRole('button', { name: rxExact('Ouvrir la fiche') }).click();
       await m.lea.waitForURL(new RegExp(`/univers/[^/]+/(fiche/[^/]+|(?!fiches/|cartes/|outils/)[^/]+/[^/]+)$`));
     });
 
@@ -815,7 +881,7 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       await ouvrirVue(m.lea);
       await m.lea.getByRole('link', { name: rx('La ville de Brume') }).click();
       await m.lea.waitForURL(new RegExp(`/univers/[^/]+/cartes/\\d+$`));
-      await m.lea.getByRole('heading', { name: 'La ville de Brume', level: 1 }).waitFor();
+      await titreCarte(m.lea, 'La ville de Brume').waitFor();
       await ouvrirVue(m.antor);
       await m.antor.getByRole('link', { name: rxExact('Toutes') }).click();
       await m.antor.waitForURL(new RegExp(`/univers/[^/]+/cartes$`));
@@ -880,7 +946,7 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
     test('nominal : un clic sur le titre ouvre la carte', async () => {
       await ouvrirListe(m.antor, m);
       await m.antor.getByRole('link', { name: rx('Zéphyr') }).click();
-      await m.antor.getByRole('heading', { name: 'Zéphyr', level: 1 }).waitFor();
+      await titreCarte(m.antor, 'Zéphyr').waitFor();
     });
 
     // Si la page n'est pas bornée à cent cartes, ou si « Charger la suite » n'apporte pas le reste.
@@ -928,7 +994,7 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       await ouvrirCarte(m.antor, m, carte);
       const entier = "Le long nom d'un lieu qui dépasse largement les vingt-quatre caractères du token";
       assert.ok((await surLaCarte(m.antor)).includes(entier));
-      const jeton = m.antor.locator('main :is(a, button, [role=button]):not(section *)').filter({ hasText: rx("Le long nom d'un lieu") }).first();
+      const jeton = noeud(m.antor, "Le long nom d'un lieu").first();
       const visible = ((await jeton.innerText()) as string).replace(/’/g, "'");
       assert.ok(visible.includes('…'), visible);
       assert.ok(!visible.includes('du token'), visible);
@@ -968,7 +1034,7 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       await page.goto(`/univers/${m.U}/cartes/${carte}`);
       await page.getByText(rx('Chargement…')).first().waitFor({ timeout: 1200 });
       await capture(page, 'e11-chargement');
-      await page.getByRole('heading', { name: 'Carte des états', level: 1 }).waitFor();
+      await titreCarte(page, 'Carte des états').waitFor();
     });
 
     // Si une panne de chargement laisse un écran blanc, ou si « Réessayer » ne relance pas.
@@ -980,7 +1046,7 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       await capture(page, 'e11-erreur');
       await page.unroute(`**/api/univers/*/cartes/${carte}`);
       await page.getByRole('button', { name: rxExact('Réessayer') }).click();
-      await page.getByRole('heading', { name: 'Carte des états', level: 1 }).waitFor();
+      await titreCarte(page, 'Carte des états').waitFor();
     });
 
     test('erreur : la liste qui ne charge pas dit « Impossible de charger cette page. » avec « Réessayer »', async () => {
@@ -998,9 +1064,10 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       await m.antor.context().setOffline(true);
       try {
         await m.antor.getByText(rx(BANDEAU)).first().waitFor();
-        for (const nom of ['Renommer', 'Cacher aux joueurs', 'Ajouter une fiche']) {
-          assert.equal(await m.antor.getByRole('button', { name: rxExact(nom) }).isDisabled(), true, nom);
-        }
+        // The writes are off: « Ajouter une fiche » in the row, « Renommer » and « Masquer aux joueurs » in « Commandes ».
+        const inactif = async (l: Any) => (await l.isDisabled()) || (await l.getAttribute('aria-disabled')) === 'true';
+        assert.equal(await inactif(m.antor.getByRole('button', { name: rxExact('Ajouter une fiche') })), true, 'Ajouter une fiche');
+        for (const nom of ['Renommer', 'Masquer aux joueurs']) assert.equal((await ligneCommande(m.antor, nom)).inactive, true, nom);
         assert.ok((await texte(m.antor)).includes('Maître Aldric'));
         await capture(m.antor, 'e11-connexion-perdue');
       } finally {
@@ -1027,9 +1094,10 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
     test('échec d\'écriture : une visibilité qui échoue dit « L\'action n\'a pas abouti. Réessayez. » et l\'état d\'avant reste', async () => {
       await ouvrirCarte(m.antor, m, carte);
       await m.antor.route(`**/api/univers/*/cartes/${carte}`, (r: Any) => (r.request().method() === 'PATCH' ? r.fulfill({ status: 500, body: '{}' }) : r.continue()));
-      await enTete(m.antor, 'Cacher aux joueurs').click();
+      await commande(m.antor, 'Masquer aux joueurs');
       await m.antor.getByText(rx(PAS_ABOUTI)).first().waitFor();
-      assert.equal(await enTete(m.antor, 'Cacher aux joueurs').count(), 1);
+      assert.equal((await ligneCommande(m.antor, 'Masquer aux joueurs')).presente, true, 'l\'état d\'avant reste : toujours « Masquer aux joueurs »');
+      await onglet(m.antor, 'Propriétés').click();
       assert.ok((await texte(m.antor)).includes('Visible des joueurs'));
       await m.antor.unroute(`**/api/univers/*/cartes/${carte}`);
       assert.equal((await api(m.antor, 'GET', `${urlCartes(m)}/${carte}`)).carte.visible, true);
@@ -1127,6 +1195,8 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
       assert.ok((await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)), 'la page déborde en largeur');
       await capture(page, 'p6-carte-telephone');
       await jeton.tap();
+      await page.getByRole('toolbar').getByRole('button', { name: rxExact('Fiche') }).tap();
+      await page.getByRole('button', { name: rxExact('Ouvrir la fiche') }).tap();
       await page.waitForURL(new RegExp(`/univers/[^/]+/(fiche/[^/]+|(?!fiches/|cartes/|outils/)[^/]+/[^/]+)$`));
       await ctx.close();
     });
@@ -1153,12 +1223,13 @@ describe('kanevas-cartes-graphes, du besoin', { skip: skipBrowser }, () => {
         });
         await poser(m, c, m.aldric, 50, 50);
         await ouvrirCarte(m.lea, m, c);
-        await m.lea.waitForFunction(() => document.querySelector('main img') === null || (document.querySelector('main img') as HTMLImageElement).complete);
+        await m.lea.waitForFunction(() => document.querySelector('.carte-fond') === null || (document.querySelector('.carte-fond') as HTMLImageElement).complete);
         const cadre = await cadreDe(m.lea);
         const rapport = cadre.w / cadre.h;
         assert.ok(Math.abs(rapport - l / h) / (l / h) < 0.03, `${l}x${h}: cadre ${cadre.w}x${cadre.h}`);
-        const principal = (await m.lea.locator('main').boundingBox())!;
-        assert.ok(cadre.w <= principal.width + 1, `${l}x${h}: le cadre déborde (${cadre.w} > ${principal.width})`);
+        // Fitted (contain) in the surface the map fills: never beyond it, either way.
+        const principal = (await m.lea.locator('.carte-surface').boundingBox())!;
+        assert.ok(cadre.w <= principal.width + 1 && cadre.h <= principal.height + 1, `${l}x${h}: le cadre déborde (${cadre.w}x${cadre.h} > ${principal.width}x${principal.height})`);
         assert.ok(await m.lea.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${l}x${h}: la page déborde`);
         await capture(m.lea, `e11-fond-${l}x${h}`);
       }

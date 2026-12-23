@@ -1,4 +1,4 @@
-// Shared world of the doors written by the « écrans » lot (docs/tests-ecran/lot-ecrans.md): the app in stub mode driven by
+// Shared world of the doors written by the « écrans » lot (docs/guides/tests-ecran/lot-ecrans.md): the app in stub mode driven by
 // `inject` instead of a real server and a browser. Accounts: antor, lea, teo, mira, admin. Not a test file.
 import assert from 'node:assert/strict';
 

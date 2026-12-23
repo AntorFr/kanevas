@@ -1,0 +1,115 @@
+/* The surface frame (AD-surfaces-2, AD-surfaces-4): the whole window, its own stacking context under the menus (40), the veils (50) and the toasts (60). Colours through tokens only. */
+html.avec-surface, html.avec-surface body { overflow: hidden; }
+
+.cadre-surface {
+  --h-pastille: 46px; --h-pied: 0px;
+  --haut: calc(var(--h-bouchon, 0px) + env(safe-area-inset-top, 0px) + 12px);
+  --bord-ecran: 12px;
+  position: fixed; inset: 0; height: 100dvh; isolation: isolate; z-index: 20; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, max-content) 1fr auto; align-items: start; align-content: start; column-gap: var(--e-3);
+  padding: var(--haut) calc(env(safe-area-inset-right, 0px) + var(--bord-ecran)) 0 calc(env(safe-area-inset-left, 0px) + var(--bord-ecran));
+  background: var(--fond);
+}
+@media (pointer: coarse) { .cadre-surface { --h-pastille: 54px; } }
+
+.cadre-surface > .surface { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+
+/* The pill */
+.pastille-cadre { grid-column: 1; position: relative; z-index: 4; display: flex; align-items: center; gap: var(--e-1); min-width: 0; max-width: 100%; height: var(--h-pastille);
+  padding: 0 var(--e-2); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-pastille); box-shadow: var(--ombre-flottant); box-sizing: border-box; }
+.pastille-cadre .menu-univers-racine { min-width: 0; flex: 0 100 auto; display: flex; }
+.pastille-cadre .bouton-univers { max-width: 240px; min-width: 0; }
+.pastille-cadre .bouton-univers .pastille { display: none; }
+.pastille-cadre .bouton-univers .nom { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pastille-cadre .sep { color: var(--texte-3); flex: none; }
+.pastille-cadre .nom-outil { display: inline-flex; align-items: center; gap: var(--e-1); min-width: 0; flex: none; color: var(--texte); text-decoration: none; font-size: var(--t-14); font-weight: 500; }
+.pastille-cadre .nom-outil svg { flex: none; }
+.pastille-cadre .titre-cadre { min-width: 0; max-width: 220px; flex: 0 1000 auto; color: var(--texte-3); font-size: var(--t-14); cursor: default; }
+.pastille-cadre .titre-cadre.cache, .pastille-cadre .sep.cache { visibility: hidden; }
+.pastille-cadre .bouton-icone { width: 36px; height: 36px; flex: none; }
+.pastille-cadre .tronque { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (pointer: coarse) { .pastille-cadre .bouton-icone, .pastille-cadre .bouton-univers { min-height: 44px; } .pastille-cadre .bouton-icone { width: 44px; height: 44px; } }
+
+/* The commands row: never wraps, never shrinks */
+.commandes { grid-column: 3; position: relative; z-index: 4; display: flex; flex-wrap: nowrap; align-items: center; gap: var(--e-2); height: var(--h-pastille); flex: none; }
+.commandes > *, .commandes-outil > * { flex: none; }
+.commandes-outil { display: flex; align-items: center; gap: var(--e-2); }
+.commandes-modes:empty { display: none; }
+.commandes .bouton, .commandes .bouton-icone, .commandes .mode { background: var(--surface); box-shadow: var(--ombre-flottant); }
+.commandes .bouton.principal { background: var(--accent); }
+.commandes .bouton-icone { width: 36px; height: 36px; border-radius: var(--rayon-champ); }
+.commandes .emplacement-assistant:empty { display: none; }
+@media (pointer: coarse) { .commandes .bouton, .commandes .bouton-icone { min-height: 44px; } .commandes .bouton-icone { width: 44px; } }
+
+/* The panels layer: floating over the surface, never pushing it */
+.panneaux-surface { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.panneau-surface { position: absolute; pointer-events: auto; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; box-sizing: border-box;
+  background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); padding: var(--e-3); }
+.panneau-surface.droite, .panneau-surface.gauche { top: calc(var(--haut) + var(--h-pastille) + var(--bord-ecran)); width: 300px;
+  bottom: calc(var(--bord-ecran) + var(--h-pied) + env(safe-area-inset-bottom, 0px)); }
+.panneau-surface.droite { right: calc(env(safe-area-inset-right, 0px) + var(--bord-ecran)); }
+.panneau-surface.gauche { left: calc(env(safe-area-inset-left, 0px) + var(--bord-ecran)); }
+.panneau-surface.bas { left: 50%; transform: translateX(-50%); max-width: calc(100% - 2 * var(--bord-ecran)); bottom: calc(var(--bord-ecran) + var(--h-pied) + env(safe-area-inset-bottom, 0px)); padding: 0; background: transparent; border: 0; box-shadow: none; overflow: visible; }
+.panneau-surface .panneau-lateral.flottant, .panneau-surface .barre-selection.flottante { position: static; transform: none; left: auto; width: auto; max-height: none; border: 0; box-shadow: none; background: transparent; padding: 0; z-index: auto; }
+.panneau-surface.bas .barre-selection.flottante { background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); padding: var(--e-1) var(--e-3); position: static; }
+.panneau-lateral.flottant { position: absolute; top: calc(var(--haut) + var(--h-pastille) + var(--bord-ecran)); right: var(--bord-ecran); bottom: calc(var(--bord-ecran) + var(--h-pied)); width: 300px; z-index: 2;
+  background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); }
+.barre-selection.flottante { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--bord-ecran) + var(--h-pied)); z-index: 2; box-shadow: var(--ombre-flottant); }
+
+/* The banners, under the pill, on the left */
+.bandeaux-surface { position: absolute; z-index: 3; left: calc(env(safe-area-inset-left, 0px) + var(--bord-ecran)); top: calc(var(--haut) + var(--h-pastille) + var(--e-2));
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); width: fit-content; max-width: min(440px, calc(100% - 2 * var(--bord-ecran))); pointer-events: none; }
+.bandeaux-surface:empty { display: none; }
+.bandeaux-surface > * { pointer-events: auto; }
+.bandeau.flottant { position: static; border-radius: var(--rayon-panneau); border: 1px solid var(--bord); box-shadow: var(--ombre-flottant); padding: var(--e-1) var(--e-3); }
+
+/* The foot slot: the sounds' bar, at the bottom, full width, over the surface */
+.cadre-surface > #pied-cadre { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; }
+.cadre-surface > #pied-cadre:empty { display: none; }
+
+/* Below 760 px: the seal, the tool and the search only; side panels are bottom sheets, the selection bar sits on the sheet, all above the foot */
+@media (max-width: 759px) {
+  .pastille-cadre .menu-univers-racine, .pastille-cadre .bouton-univers { flex: none; }
+  .pastille-cadre .nom-outil { flex: 0 1 auto; min-width: 0; }
+  .pastille-cadre .bouton-univers .nom, .pastille-cadre .bouton-univers > svg, .pastille-cadre .sep, .pastille-cadre .titre-cadre { display: none; }
+  .panneaux-surface { inset: auto 0 var(--h-pied) 0; display: flex; flex-direction: column; justify-content: flex-end; }
+  .panneau-surface { position: static; transform: none; }
+  .panneau-surface.droite, .panneau-surface.gauche { order: 1; width: auto; max-height: 46dvh; border-radius: var(--rayon-panneau) var(--rayon-panneau) 0 0; padding-bottom: calc(var(--e-3) + env(safe-area-inset-bottom, 0px)); }
+  .panneau-surface.bas { order: 0; left: auto; transform: none; align-self: center; max-width: calc(100% - 2 * var(--bord-ecran)); margin-bottom: var(--e-2); }
+  .panneau-surface.bas:has(.barre-element) { align-self: stretch; max-width: none; margin-inline: var(--bord-ecran); }
+}
+
+/* Universe loading: the skeleton seal (the name reads « … ») */
+.pastille-cadre .sceau.charge { background: var(--squelette); box-shadow: none; }
+
+/* Battle map (E-28, E-29): the tools column, a floating card; the segments at the top centre; the save state in the row */
+.panneau-surface:has(> .colonne-outils.flottante), .panneau-surface:has(> .choix-segmente-groupe) { bottom: auto; width: auto; padding: 0; background: transparent; border: 0; box-shadow: none; overflow: visible; }
+.colonne-outils.flottante { border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); }
+.panneau-surface.haut { left: 50%; transform: translateX(-50%); top: calc(var(--haut) + var(--h-pastille) + var(--bord-ecran)); max-width: calc(100% - 2 * var(--bord-ecran)); padding: 0; display: flex; flex-direction: row; flex-wrap: wrap; gap: var(--e-2); justify-content: center; overflow: visible; background: transparent; border: 0; box-shadow: none; }
+.commandes-outil .etat-sauvegarde { order: -1; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 36px; color: var(--texte-2); }
+.commandes-outil .etat-sauvegarde.alarme { color: var(--danger); }
+.commandes-outil .ecran-joueurs { position: relative; display: inline-flex; }
+.commandes-outil .statut-table { position: absolute; top: 3px; right: 3px; display: inline-flex; pointer-events: none; }
+.commandes-outil .statut-table .jeu-point { width: 9px; height: 9px; box-shadow: 0 0 0 2px var(--surface); }
+.commandes-outil .statut-table.perdue .jeu-point { background: var(--danger); }
+@media (max-width: 759px) {
+  .panneau-surface.haut { order: -1; align-self: center; position: static; transform: none; margin-bottom: var(--e-2); }
+  .panneau-surface.gauche:has(> .colonne-outils.flottante) { order: 2; align-self: center; width: auto; max-height: none; border-radius: var(--rayon-panneau); margin-bottom: var(--e-2); }
+  .colonne-outils.flottante { flex-direction: row; width: auto; border-right: 1px solid var(--bord); }
+}
+.panneau-surface > .onglets-liste { flex: none; }
+@media (max-width: 759px) {
+  .cadre-surface:has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(var(--e-3) + 76px); }
+  .cadre-surface:has(.colonne-outils.flottante):has(.panneau-surface.droite) .canevas-zoom { bottom: calc(46dvh + var(--e-3) + 76px); }
+}
+@media (max-width: 759px) {
+  .cadre-surface:has(.panneau-surface.bas) .canevas-zoom { bottom: calc(var(--e-3) + 64px); }
+  .cadre-surface:has(.panneau-surface.bas):has(.colonne-outils.flottante) .canevas-zoom { bottom: calc(var(--e-3) + 76px + 64px); }
+}
+
+/* B-172: on a touch pointer every target of the pill and of the commands is at least 44 x 44, never by a width threshold */
+@media (pointer: coarse) {
+  .pastille-cadre :is(button, a, [role="radio"]), .commandes :is(button, a, [role="radio"]) { min-width: 44px; min-height: 44px; box-sizing: border-box; }
+  .pastille-cadre .nom-outil { justify-content: center; }
+  .commandes .mode button, .commandes .choix-segmente [role="radio"] { min-height: 44px; }
+}

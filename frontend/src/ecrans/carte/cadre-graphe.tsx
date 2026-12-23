@@ -1,8 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 
 import { disposer, enPixels, tailleCadre } from './disposition';
-import { adresseFiche, titreCourt, type Element, type Lien } from './types';
+import { titreCourt, type Element, type Lien } from './types';
 
 const RAYON = 15;
 /** Perpendicular step between the parallel links of a pair. */
@@ -34,34 +33,35 @@ function traverse(boite: Boite, trait: { x1: number; y1: number; x2: number; y2:
 }
 
 interface Props {
-  universId: string;
   elements: Element[];
   liens: Lien[];
-  /** GM outside player mode: a node is selected; otherwise it opens the sheet. */
-  gerer: boolean;
   selection?: number;
   onSelection: (id: number | undefined) => void;
   vide: string;
 }
 
 /** The frame of a graph: one node per sheet, one arrow per link, laid out in the browser (AD-71). */
-export function CadreGraphe({ universId, elements, liens, gerer, selection, onSelection, vide }: Props) {
+export function CadreGraphe({ elements, liens, selection, onSelection, vide }: Props) {
   const n = elements.length;
   const zone = useRef<HTMLDivElement>(null);
   const [dispo, setDispo] = useState(640);
+  const [dispoHaut, setDispoHaut] = useState(0);
   const [etiquettes, setEtiquettes] = useState<Array<{ x: number; y: number }>>([]);
   // The frame takes the width the page gives it; what does not fit scrolls, never overlaps.
   useLayoutEffect(() => {
     const el = zone.current;
     if (!el) return;
-    const mesure = () => setDispo(el.clientWidth || 640);
+    const mesure = () => { setDispo(el.clientWidth || 640); setDispoHaut(el.clientHeight); };
     mesure();
     if (typeof ResizeObserver === 'undefined') return;
     const obs = new ResizeObserver(mesure);
     obs.observe(el);
     return () => obs.disconnect();
   }, [n === 0]);
-  const { largeur, hauteur } = tailleCadre(n, dispo);
+  // The frame fills the surface the screen gives it (centred nodes, AD-surfaces-6); it grows past it only when the nodes need room.
+  const besoin = tailleCadre(n, dispo);
+  const largeur = besoin.largeur;
+  const hauteur = Math.max(besoin.hauteur, dispoHaut);
 
   // The layout depends on the graph this reader received, and on the frame size, and on nothing else.
   const points = useMemo(
@@ -198,7 +198,13 @@ export function CadreGraphe({ universId, elements, liens, gerer, selection, onSe
 
   return (
     <div className="carte-zone graphe-zone" ref={zone}>
-      <div className="carte-cadre graphe" style={{ width: largeur, height: hauteur }}>
+      <div
+        className="carte-cadre graphe"
+        style={{ width: largeur, height: hauteur }}
+        onClick={(ev) => {
+          if (!(ev.target as HTMLElement).closest('.carte-token')) onSelection(undefined);
+        }}
+      >
         <svg className="graphe-liens" width={largeur} height={hauteur} viewBox={`0 0 ${largeur} ${hauteur}`} aria-hidden="true">
           <defs>
             <marker id="pointe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
@@ -230,13 +236,6 @@ export function CadreGraphe({ universId, elements, liens, gerer, selection, onSe
               <span>{titreCourt(e.titre)}</span>
             </>
           );
-          if (!gerer) {
-            return (
-              <Link key={e.id} className={classe} data-fiche={e.ficheId} style={style} to={adresseFiche(universId, e.ficheId)} aria-label={e.titre}>
-                {contenu}
-              </Link>
-            );
-          }
           return (
             <button
               key={e.id}

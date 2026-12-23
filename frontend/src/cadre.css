@@ -216,3 +216,15 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
   .arbre { position: static; max-height: none; height: 100%; }
   .arbre .item { min-height: 44px; }
 }
+
+/* « Retour à … » (AD-annexe-5): before the search button; the breadcrumb yields first from 760 px, the tool's name below. */
+.retour-surface { display: inline-flex; align-items: center; gap: var(--e-2); flex: 0 0 auto; color: var(--texte-2); white-space: nowrap; }
+.retour-surface:hover { background: var(--accent-fond); color: var(--accent-texte); }
+.retour-surface .lib-retour-court { display: none; }
+.haute-doc .retour-surface ~ .recherche-haute { margin-left: 0; }
+@media (max-width: 760px) {
+  .haute-doc:has(.retour-surface) .nom-outil, .haute-doc:has(.retour-surface) .sep-outil { display: none; }
+  .retour-surface .lib-retour-long { display: none; }
+  .retour-surface .lib-retour-court { display: inline; }
+}
+@media (pointer: coarse) { .retour-surface { min-height: 44px; } }

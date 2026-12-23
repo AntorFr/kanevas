@@ -1,4 +1,4 @@
-// Shared world of the doors written by the « aventures » lot (docs/tests-ecran/lot-aventures.md): the app in stub mode,
+// Shared world of the doors written by the « aventures » lot (docs/guides/tests-ecran/lot-aventures.md): the app in stub mode,
 // Antor GM of « Lame » (Léa and Teo players), Mira GM of « Ailleurs » only. Not a test file.
 import assert from 'node:assert/strict';
 

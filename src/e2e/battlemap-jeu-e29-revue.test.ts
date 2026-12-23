@@ -81,7 +81,7 @@ describe('E-29 Jeu : la table côté MJ et côté joueuse', { skip: skipBrowser 
     assert.equal((await table(antor, cid)).commencee, false);
     await antor.goto(`/univers/${uid}/outils/battlemap/cartes/${cid}`);
     await antor.getByLabel('Carte', { exact: true }).waitFor();
-    await antor.getByRole('button', { name: 'Jouer' }).click();
+    await antor.getByRole('radio', { name: 'Jouer' }).click();
     await antor.waitForURL(new RegExp(`/outils/battlemap/cartes/${cid}/jeu$`));
     await antor.getByRole('button', { name: rxExact('Ajouter un pion') }).waitFor();
     assert.equal((await table(antor, cid)).commencee, true);
@@ -142,13 +142,15 @@ describe('E-29 Jeu : la table côté MJ et côté joueuse', { skip: skipBrowser 
 
   it('« Réinitialiser la table… » ne vide qu’après confirmation', async () => {
     await jeu(antor, cid);
-    await antor.getByRole('button', { name: /Réinitialiser la table/ }).click();
+    await antor.getByRole('button', { name: 'Commandes' }).click();
+    await antor.getByRole('menuitem', { name: /Réinitialiser la table/ }).click();
     const d = antor.getByRole('alertdialog');
     await d.getByText('Les pions, le brouillard et la vue partagée seront effacés.').waitFor();
     assert.equal((await table(antor, cid)).etat.pions.length, 1);
     await d.getByRole('button', { name: /Annuler/ }).click();
     assert.equal((await table(antor, cid)).etat.pions.length, 1);
-    await antor.getByRole('button', { name: /Réinitialiser la table/ }).click();
+    await antor.getByRole('button', { name: 'Commandes' }).click();
+    await antor.getByRole('menuitem', { name: /Réinitialiser la table/ }).click();
     await antor.getByRole('alertdialog').getByRole('button', { name: /Réinitialiser/ }).click();
     await jusque(antor, cid, 't.etat.pions.length === 0');
     assert.equal((await table(antor, cid)).etat.pions.length, 0);
@@ -208,7 +210,7 @@ describe('E-29 Jeu : la table côté MJ et côté joueuse', { skip: skipBrowser 
     await jeu(antor, c);
     await ajouterDisque('Pion lié');
     await antor.getByText('Pion lié', { exact: true }).first().waitFor();
-    assert.equal(await antor.getByRole('button', { name: 'Ouvrir la fiche' }).count(), 0);
+    assert.equal(await antor.getByRole('button', { name: 'Fiche', exact: true }).count(), 0);
     await antor.getByRole('button', { name: 'Actions sur Pion lié' }).click();
     await antor.getByRole('menuitem', { name: /Lier une fiche/ }).click();
     const d = antor.getByRole('dialog');
@@ -218,7 +220,7 @@ describe('E-29 Jeu : la table côté MJ et côté joueuse', { skip: skipBrowser 
     await premiere.click();
     await jusque(antor, c, 't.etat.pions[0].fiche_id !== null');
     await antor.getByRole('button', { name: 'Actions sur Pion lié' }).click();
-    await antor.getByRole('menuitem', { name: /Ouvrir la fiche/ }).click();
+    await antor.getByRole('menuitem', { name: 'Fiche', exact: true }).click();
     await antor.getByText(titre, { exact: false }).first().waitFor();
     await antor.keyboard.press('Escape');
     await antor.getByRole('button', { name: 'Actions sur Pion lié' }).click();

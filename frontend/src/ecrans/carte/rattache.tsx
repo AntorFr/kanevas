@@ -1,6 +1,5 @@
 import { Link2, Link2Off } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 
 import { appeler, useConnexionPerdue } from '../../api';
 import { Bouton, Champ, Chargement, ErreurChargement, Fenetre } from '../../ui';
@@ -8,7 +7,7 @@ import { badgeFiche, typesActifs, useTypes } from '../../types-contexte';
 import { ListeRecherche } from '../fiche/liste-recherche';
 import type { Fiche } from '../fiche/types';
 import type { Carte } from '../cartes/commun';
-import { adresseFiche } from './types';
+import { LienFiche } from './lien-fiche';
 
 const ECHEC_RATTACHER = 'Impossible de rattacher la carte.';
 
@@ -53,9 +52,9 @@ export function LigneRattachee({ universId, base, carte, gerer, onCarte }: {
         {fiche && (
           <span className="carte-rattachee-texte">
             Rattachée à{' '}
-            <Link to={adresseFiche(universId, fiche.id)} title={fiche.titre}>
+            <LienFiche universId={universId} ficheId={fiche.id} title={fiche.titre}>
               {fiche.titre}
-            </Link>
+            </LienFiche>
           </span>
         )}
         {gerer && (

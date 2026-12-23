@@ -1,4 +1,4 @@
-// Door of the lot « outils » for the migration case of `src/e2e/types-besoin-verification.test.ts` (docs/tests-ecran/lot-outils.md): a base
+// Door of the lot « outils » for the migration case of `src/e2e/types-besoin-verification.test.ts` (docs/guides/tests-ecran/lot-outils.md): a base
 // written before the types migration (0013) loses no row and breaks no foreign key (`inject`, no browser). Own file: DB_PATH is read at the app import.
 import assert from 'node:assert/strict';
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';

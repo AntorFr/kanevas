@@ -262,7 +262,7 @@ export function MenuUnivers(p: PropsMenuUnivers) {
         title={p.nom ? `${p.nom} — menu de l’univers` : undefined}
         onClick={() => setOuvert(!ouvert)}
       >
-        <Sceau nom={p.nom ?? ''} />
+        <Sceau nom={p.nom ?? ''} chargement={chargement} />
         <span className="nom tronque">{p.nom ?? '…'}</span>
         {p.role && <PastilleRole role={p.role} />}
         <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />

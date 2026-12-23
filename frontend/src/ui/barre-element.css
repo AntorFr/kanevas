@@ -1,0 +1,7 @@
+.barre-element { display: flex; align-items: center; gap: var(--e-3); flex-wrap: wrap; min-height: 44px; padding: var(--e-1) var(--e-3); box-sizing: border-box;
+  background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); }
+.barre-element-identite { display: flex; align-items: baseline; gap: var(--e-2); min-width: 0; }
+.barre-element-nom { color: var(--texte); font-size: var(--t-13); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.barre-element-type { color: var(--texte-3); font-size: var(--t-12); }
+.barre-element-controles { display: flex; align-items: center; gap: var(--e-2); }
+@media (max-width: 759px) { .barre-element { width: 100%; } }

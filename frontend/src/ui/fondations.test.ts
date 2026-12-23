@@ -83,8 +83,11 @@ function fichiers(dir: string, ext: RegExp, out: string[] = []): string[] {
   return out;
 }
 
-test('aucun fichier CSS hors tokens.css n’écrit une couleur en dur', () => {
-  const css = fichiers(join(racine, 'frontend'), /\.css$/).filter((p) => !p.includes('node_modules') && !p.endsWith('ui/tokens.css'));
+// The night map's palette lives with the map (carte-allure, Monsieur 2026-12-16): the one other file allowed to write a colour.
+const PALETTE_CARTE = 'outils/swn/galaxie/carte-palette.css';
+
+test('aucun fichier CSS hors tokens.css et la palette de la carte n’écrit une couleur en dur', () => {
+  const css = fichiers(join(racine, 'frontend'), /\.css$/).filter((p) => !p.includes('node_modules') && !p.endsWith('ui/tokens.css') && !p.endsWith(PALETTE_CARTE));
   assert.ok(css.length >= 1);
   for (const p of css) {
     const txt = readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -92,6 +95,15 @@ test('aucun fichier CSS hors tokens.css n’écrit une couleur en dur', () => {
     assert.doesNotMatch(txt, /\b(rgba?|hsla?|oklch|oklab|lab|lch|hwb|color-mix)\(/, p);
     assert.doesNotMatch(txt, /:\s*(white|black|red|blue|green|gray|grey|orange|yellow|purple)\b/i, p);
   }
+});
+
+test('la palette de la carte ne déclare que des propriétés personnalisées, et galaxie.css l’importe', () => {
+  const txt = lire('frontend/src/' + PALETTE_CARTE).replace(/\/\*[\s\S]*?\*\//g, '');
+  const declarations = [...txt.matchAll(/\{([^}]*)\}/g)].flatMap((m) => m[1]!.split(';').map((d) => d.trim()).filter(Boolean));
+  assert.ok(declarations.length >= 20);
+  for (const d of declarations) assert.match(d, /^--[a-z0-9-]+\s*:/, d);
+  assert.match(lire('frontend/src/outils/swn/galaxie/galaxie.css'), /^@import '\.\/carte-palette\.css';/);
+  assert.doesNotMatch(tokens, /--nuit-/, 'la palette de nuit a quitté tokens.css');
 });
 
 test('polices : les trois familles et lucide-react sont des dépendances aux versions épinglées', () => {

@@ -3,7 +3,7 @@
 // Real server in stub mode + real Chromium. The effects (rights, 409, 413) are proved by src/routes/sons-routes-revue.test.ts.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { type Any, ajouterMembre, allerMembres, connecte, creerUnivers, launch, rx, rxExact, skipBrowser, startServer, texte } from './harnais.test.js';
+import { type Any, ajouterMembre, allerMembres, allerMenu, connecte, creerUnivers, launch, rx, rxExact, skipBrowser, startServer, texte } from './harnais.test.js';
 
 const opts = { skip: skipBrowser, timeout: 180000 };
 let srv: Awaited<ReturnType<typeof startServer>>;
@@ -40,7 +40,7 @@ after(async () => {
 
 test('MJ : dépose, voit « Orage lointain » (Musique, MJ seul), l’entend, doublon, fichier refusé, fiche', opts, async () => {
   await antor.goto(`/univers/${uid}`);
-  await antor.getByRole('link', { name: rxExact('Sons') }).click();
+  await allerMenu(antor, 'Sons');
   await antor.getByRole('heading', { name: 'Sons', level: 1 }).waitFor();
   await antor.getByText(rx('Aucun son — Ajouter un son')).waitFor();
 

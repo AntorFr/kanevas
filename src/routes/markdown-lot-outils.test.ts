@@ -1,4 +1,4 @@
-// Doors of the lot « outils » for `src/e2e/markdown-*.test.ts` (docs/tests-ecran/lot-outils.md): who receives the Markdown source, the
+// Doors of the lot « outils » for `src/e2e/markdown-*.test.ts` (docs/guides/tests-ecran/lot-outils.md): who receives the Markdown source, the
 // preview route, the assistant's reading and the 100 000-character ceiling, in-process (`inject`, no browser).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

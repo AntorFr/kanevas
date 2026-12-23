@@ -1,4 +1,4 @@
-// Doors of the lot « médiathèque » (docs/tests-ecran/lot-mediatheque.md): the effects that
+// Doors of the lot « médiathèque » (docs/guides/tests-ecran/lot-mediatheque.md): the effects that
 // src/e2e/mediatheque-verification.test.ts read through a browser's request client, proved here with
 // Fastify `inject` on the seed (Lame d'Ébène). Same literals as the screen file.
 import assert from 'node:assert/strict';

@@ -4,21 +4,25 @@ import {
   Copy, Eye, EyeOff, Link2, Lock, MousePointer2, PanelRight, Plus, Pencil, RotateCcw, ScreenShare, Trash2, UserRound, Unlink, BookOpen, Eraser,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 
 import { appeler, ErreurApi, lire } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
+import { vueInitiale as lireVueInitiale } from '../../../cadre/etat-de-vue';
+import { useAnnexe } from '../../../cadre/annexe';
+import { useEtatDeVue } from '../../../cadre/retour';
+import { BandeauSurface, CommandesSurface, PanneauSurface, useVueSurface } from '../../../cadre/surface';
 import {
-  Alerte, Bouton, BoutonIcone, BoiteDialogue, CanevasJeu, Chargement, ColonneOutils, ErreurChargement, Interrupteur, Menu, Onglets, PageIntrouvable, Pastille, PastilleConnexion, PionTable, Segments,
+  Alerte, Bandeau, Bouton, BoutonIcone, BoiteDialogue, CanevasJeu, ChoixSegmente, Chargement, ColonneOutils, ErreurChargement, Interrupteur, Menu, Onglets, PageIntrouvable, Pastille, PastilleConnexion, PionTable,
   type EntreeOutil, type ImageAsset, type PoigneeJeu, type ApercuJeu,
 } from '../../../ui';
+import { BarreElement } from '../../../ui/barre-element';
 import { ChoixFiche } from '../cartes/proprietes';
 import { urlImage } from '../cartes/bibliotheque';
 import type { Empreintes, Point } from '../cartes/geometrie';
 import { boiteElement, elementsSous } from '../cartes/geometrie';
 import type { AssetCarte, CarteLue, Document } from '../cartes/types';
 import { ouvrirDirect, avecReprise, TableChangee, type EtatConnexion } from '../flux';
-import { AjouterPion, ChoixProprietaire, PanneauFiche, type Membre, type SpecPion } from './dialogues';
+import { AjouterPion, ChoixProprietaire, type Membre, type SpecPion } from './dialogues';
 import {
   Grille, celluleLibre, commandePiece, commandeRect, cellulesPinceau, nouvelIdPion, pionSous, rectEntre, rectPartage, rectsDeCellules,
   type GestePinceau, type PionVu, type Rect, type Pion,
@@ -167,7 +171,7 @@ function Partie({
 }) {
   const gm = 'peutEcrire' in table;
   const perdue = connexion === 'perdue';
-  const etroit = useMedia('(max-width: 768px)');
+  const etroit = useMedia('(max-width: 759px)');
   const [outil, setOutil] = useState<Outil>('pions');
   const [mode, setMode] = useState<ModeFog>('pinceau');
   const [taillePinceau, setTaillePinceau] = useState<'1' | '2' | '3'>('1');
@@ -175,7 +179,7 @@ function Partie({
   const [panneau, setPanneau] = useState(false);
   const [selection, setSelection] = useState<string | null>(null);
   const [selectionElement, setSelectionElement] = useState<string | null>(null);
-  const [fiche, setFiche] = useState<string | null>(null);
+  const annexe = useAnnexe();
   const [ajout, setAjout] = useState(false);
   const [lier, setLier] = useState<string | null>(null);
   const [proprio, setProprio] = useState<string | null>(null);
@@ -193,6 +197,8 @@ function Partie({
   const [alerteJoueur, setAlerteJoueur] = useState<string | null>(null);
   const [clavier, setClavier] = useState<{ id: string; x: number; y: number } | null>(null);
   const poignee = useRef<PoigneeJeu>(null);
+  const [vueDepart] = useState<Rect | null>(() => { const v = lireVueInitiale(); return v ? { x: v.x, y: v.y, l: v.largeur, h: v.hauteur } : null; });
+  useVueSurface(() => { const r = poignee.current?.rect(); return r ? { x: r.x, y: r.y, largeur: r.l, hauteur: r.h } : null; });
   const minuteurAlerte = useRef<ReturnType<typeof setTimeout>>(undefined);
   const cache = useRef(new Map<string, HTMLImageElement>());
   const minuteurVue = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -329,7 +335,7 @@ function Partie({
   const reveler = outil === 'reveler';
   const outilsActifs = gm && !perdue;
 
-  /** Selects what is under the point (a token, else an element that carries a sheet) — the « Ouvrir la fiche » bar follows. */
+  /** Selects what is under the point (a token, else an element that carries a sheet) — the selection bar follows. */
   function choisirSous(p: Point): PionVu | undefined {
     const c = cellule(p);
     const pion = pionSous(pions, c.x, c.y);
@@ -485,6 +491,25 @@ function Partie({
   const pionSelectionne = pions.find((p) => p.id === selection);
   const elementSelectionne = doc.elements.find((e) => e.id === selectionElement);
   const ficheSelection = pionSelectionne?.fiche_id ?? elementSelectionne?.fiche_id ?? null;
+  // The return (AD-annexe-4): ids and keys only; E-43 is never part of it. What is applied is read again under the guards.
+  useEtatDeVue(
+    'la battle map',
+    () => ({
+      ...(pionSelectionne || elementSelectionne ? { selection: [(pionSelectionne ?? elementSelectionne)!.id] } : {}),
+      ...(gm ? { panneau: { ouvert: panneau, onglet } } : {}),
+    }),
+    (e) => {
+      const id = e.selection?.[0];
+      if (id !== undefined) {
+        if (pions.some((p) => p.id === id)) { setSelection(id); setSelectionElement(null); }
+        else if (doc.elements.some((x) => x.id === id && x.fiche_id !== undefined)) { setSelection(null); setSelectionElement(id); }
+      }
+      if (gm && e.panneau) {
+        setPanneau(e.panneau.ouvert);
+        if (e.panneau.onglet === 'pions' || e.panneau.onglet === 'calques') setOnglet(e.panneau.onglet);
+      }
+    },
+  );
 
   const adresseAffichage = `${window.location.origin}/univers/${universId}/outils/battlemap/cartes/${cid}/affichage`;
   async function copierAdresse() {
@@ -514,7 +539,7 @@ function Partie({
       p.fiche_id === null
         ? { libelle: 'Lier une fiche…', icone: Link2, onChoisir: () => setLier(p.id) }
         : { libelle: 'Délier', icone: Unlink, onChoisir: () => void ecrire([{ type: 'regler_pion', id: p.id, fiche_id: null }]) },
-      ...(p.fiche_id !== null ? [{ libelle: 'Ouvrir la fiche', icone: BookOpen, onChoisir: () => setFiche(p.fiche_id) }] : []),
+      ...(p.fiche_id !== null ? [{ libelle: 'Fiche', icone: BookOpen, onChoisir: () => annexe?.ouvrir(p.fiche_id!) }] : []),
       { libelle: 'Propriétaire…', icone: UserRound, onChoisir: () => setProprio(p.id) },
       { libelle: 'Retirer le pion', icone: Trash2, danger: true, onChoisir: () => void ecrire([{ type: 'retirer_pion', id: p.id }]) },
     ];
@@ -541,40 +566,51 @@ function Partie({
 
   return (
     <div className="jeu">
-      <header className="jeu-haut">
-        <h1 className="jeu-titre" title={carte.titre}>{carte.titre}</h1>
-        {gm && (
-          <>
-            <span className={`jeu-statut${perdue ? ' perdue' : affichages ? ' connecte' : ''}`} role="status">
-              <span className="jeu-point" aria-hidden="true" />{libelleStatut}
-            </span>
+      {gm && (
+        <CommandesSurface
+          principales={etroit ? [{ libelle: 'Panneau', icone: PanelRight, onChoisir: () => setPanneau((v) => !v) }] : undefined}
+          secondaires={[
+            // Below 760 px the row holds « Commandes » and the assistant only: the players' screen is two lines of that menu.
+            ...(etroit ? [
+              { libelle: 'Ouvrir l’écran joueurs', icone: ScreenShare, onChoisir: () => window.open(adresseAffichage, '_blank', 'noopener') },
+              { libelle: copie ? 'Adresse copiée' : 'Copier l’adresse', icone: Copy, onChoisir: () => void copierAdresse() },
+            ] : []),
+            { libelle: 'Réinitialiser la table…', icone: RotateCcw, impossible: perdue, onChoisir: () => setReinit(true) },
+          ]}
+        >
+          {!etroit && <div className="ecran-joueurs">
             <Menu
-              etiquette="Écran joueurs" declencheur="Écran joueurs" icone={ScreenShare} varianteDeclencheur="fantome-petit"
+              etiquette="Écran joueurs" icone={ScreenShare}
               entrees={[
                 { libelle: 'Ouvrir l’écran joueurs', icone: ScreenShare, onChoisir: () => window.open(adresseAffichage, '_blank', 'noopener') },
                 { libelle: copie ? 'Adresse copiée' : 'Copier l’adresse', icone: Copy, onChoisir: () => void copierAdresse() },
               ]}
             />
-            <Bouton icone={RotateCcw} disabled={perdue} onClick={() => setReinit(true)}>Réinitialiser la table…</Bouton>
-            <Link className="bouton neutre" to={`/univers/${universId}/outils/battlemap/cartes/${cid}`}>Modifier la carte</Link>
-            {etroit && <Bouton className="editeur-bouton-panneau" icone={PanelRight} aria-expanded={panneau} onClick={() => setPanneau((v) => !v)}>Panneau</Bouton>}
-          </>
-        )}
-      </header>
-
-      {gm && perdue && <div className="jeu-bande" role="status">Connexion perdue.</div>}
-      {coupe && <p className="jeu-ligne" role="status">Seul le MJ déplace les pions.</p>}
-      {(echec || plein || change) && (
-        <div className="editeur-alertes">
-          {echec && <Alerte>L’action n’a pas abouti.</Alerte>}
-          {plein && <Alerte sens="avertissement">Table pleine. Cette table est pleine (200 pions).</Alerte>}
-          {change && <Alerte action={<Bouton petit onClick={() => { setChange(false); void recharger(); }}>Recharger</Bouton>}>Cette table a changé</Alerte>}
-        </div>
+            <span className={`jeu-statut statut-table${perdue ? ' perdue' : affichages ? ' connecte' : ''}`} role="status" title={libelleStatut}>
+              <span className="jeu-point" aria-hidden="true" /><span className="sr-carte">{libelleStatut}</span>
+            </span>
+          </div>}
+        </CommandesSurface>
       )}
 
-      <div className="jeu-corps">
-        {gm && (
+      <BandeauSurface>
+        {gm && perdue && <Bandeau sorte="lecture" flottant>Connexion perdue.</Bandeau>}
+        {!gm && perdue && <PastilleConnexion />}
+        {coupe && <Bandeau sorte="lecture" flottant>Seul le MJ déplace les pions.</Bandeau>}
+        {(echec || plein || change) && (
+          <div className="editeur-alertes">
+            {echec && <Alerte>L’action n’a pas abouti.</Alerte>}
+            {plein && <Alerte sens="avertissement">Table pleine. Cette table est pleine (200 pions).</Alerte>}
+            {change && <Alerte action={<Bouton petit onClick={() => { setChange(false); void recharger(); }}>Recharger</Bouton>}>Cette table a changé</Alerte>}
+          </div>
+        )}
+        {alerteJoueur !== null && <Alerte>{alerteJoueur}</Alerte>}
+      </BandeauSurface>
+
+      {gm && (
+        <PanneauSurface cote="gauche" etiquette="Outils de la table">
           <ColonneOutils
+            flottante
             outils={OUTILS}
             actif={outil}
             onChoisir={(o) => { if (!perdue) setOutil(o); }}
@@ -588,75 +624,80 @@ function Partie({
               />
             }
           />
-        )}
-        <div className="jeu-centre">
-          {gm && outil !== 'pions' && (
-            <div className="jeu-modes">
-              <Segments legende="Geste" options={MODES} valeur={mode} onChange={setMode} />
-              {mode === 'pinceau' && <Segments legende="Taille du pinceau" options={TAILLES} valeur={taillePinceau} onChange={setTaillePinceau} />}
-            </div>
-          )}
-          <CanevasJeu
-            doc={doc} tailleCase={carte.tailleCase} empreinte={empreinte} image={image} pions={pions} selection={selection}
-            grille={grille} mj={gm} calquesMasques={masques} apercu={apercu} libre={perdue || (!gm && !glissable)}
-            suivre={enSuivi} annonce={annonceClavier || (pionSelectionne ? `${pionSelectionne.nom}, case ${pionSelectionne.x}, ${pionSelectionne.y}` : '')} message={message}
-            surBas={surBas} surBouge={surBouge} surHaut={surHaut} surVue={surVue} poignee={poignee}
-            siens={glissable ? siens : undefined} appuiLongMs={glissable ? APPUI_LONG_MS : undefined}
-            couche={glissable ? (g) => pions.map((p) => (
-              <PionTable
-                key={p.id} pion={p} echelle={g.echelle} ox={g.ox} oy={g.oy} sien={siens.has(p.id)} saisi={clavier?.id === p.id}
-                onSaisir={() => saisirClavier(p)} onDeplacer={(dx, dy) => deplacerClavier(p, dx, dy)}
-                onDeposer={() => deposerClavier(p)} onAnnuler={annulerClavier}
-              />
-            )) : undefined}
+        </PanneauSurface>
+      )}
+      {gm && outil !== 'pions' && (
+        <PanneauSurface cote="haut" etiquette="Geste du brouillard">
+          <ChoixSegmente flottant legende="Geste" options={MODES} valeur={mode} onChange={setMode} />
+          {mode === 'pinceau' && <ChoixSegmente flottant legende="Taille du pinceau" options={TAILLES} valeur={taillePinceau} onChange={setTaillePinceau} />}
+        </PanneauSurface>
+      )}
+
+      <CanevasJeu
+        doc={doc} tailleCase={carte.tailleCase} empreinte={empreinte} image={image} pions={pions} selection={selection}
+        grille={grille} mj={gm} calquesMasques={masques} apercu={apercu} libre={perdue || (!gm && !glissable)}
+        suivre={enSuivi} vueInitiale={vueDepart} annonce={annonceClavier || (pionSelectionne ? `${pionSelectionne.nom}, case ${pionSelectionne.x}, ${pionSelectionne.y}` : '')} message={message}
+        surBas={surBas} surBouge={surBouge} surHaut={surHaut} surVue={surVue} poignee={poignee}
+        siens={glissable ? siens : undefined} appuiLongMs={glissable ? APPUI_LONG_MS : undefined}
+        couche={glissable ? (g) => pions.map((p) => (
+          <PionTable
+            key={p.id} pion={p} echelle={g.echelle} ox={g.ox} oy={g.oy} sien={siens.has(p.id)} saisi={clavier?.id === p.id}
+            onSaisir={() => saisirClavier(p)} onDeplacer={(dx, dy) => deplacerClavier(p, dx, dy)}
+            onDeposer={() => deposerClavier(p)} onAnnuler={annulerClavier}
           />
-          {!gm && perdue && <div className="jeu-connexion"><PastilleConnexion /></div>}
-          {alerteJoueur !== null && <div className="jeu-alerte-joueur"><Alerte>{alerteJoueur}</Alerte></div>}
-          {ficheSelection !== null && (
-            <div className="jeu-barre-fiche">
-              <Bouton icone={BookOpen} onClick={() => setFiche(ficheSelection)}>Ouvrir la fiche</Bouton>
-            </div>
-          )}
-          {!gm && (
-            <div className="jeu-suivre">
-              <Interrupteur etiquette="Suivre le MJ" coche={suivre} onChange={(v) => {
-                setSuivre(v);
-                try { window.localStorage.setItem(CLE_SUIVRE, v ? 'oui' : 'non'); } catch { /* the setting stays for this page */ }
-              }} />
-            </div>
-          )}
-        </div>
-        {gm && (
-          <aside className="editeur-panneau jeu-panneau" hidden={!panneauVisible} aria-label="Panneau latéral">
-            <Onglets etiquette="Panneau de la table" onglets={[{ id: 'pions', libelle: 'Pions' }, { id: 'calques', libelle: 'Calques' }]} actif={onglet} onChange={setOnglet} />
-            {onglet === 'pions' && (
-              <section className="jeu-pions" aria-label="Pions">
-                <Bouton variante="principal" icone={Plus} disabled={perdue || plein} onClick={() => setAjout(true)}>Ajouter un pion</Bouton>
-                {vuePartagee !== null && (
-                  <Bouton icone={Eraser} disabled={perdue} onClick={() => { setPartage(false); void ecrire([{ type: 'partager_vue', vue: null }]); }}>Effacer la vue</Bouton>
-                )}
-                {pions.length === 0 ? <p className="editeur-note">Aucun pion.</p> : <ul className="jeu-pions-liste">{pions.map(lignePion)}</ul>}
-              </section>
+        )) : undefined}
+      />
+
+      {(pionSelectionne || elementSelectionne || !gm) && (
+        <PanneauSurface cote="bas" etiquette="Sélection et suivi">
+          <div className="jeu-barre-bas">
+            {(pionSelectionne || elementSelectionne) && (
+              <BarreElement
+                nom={pionSelectionne?.nom ?? 'Élément'} type={pionSelectionne ? 'Pion' : 'Élément'}
+                onFiche={ficheSelection !== null ? () => annexe?.ouvrir(ficheSelection) : undefined}
+              />
             )}
-            {onglet === 'calques' && (
-              <section className="jeu-calques" aria-label="Calques">
-                <ul className="editeur-calques-liste">
-                  {doc.calques.map((c) => (
-                    <li key={c.id} className={`editeur-calque jeu-calque${c.mj_seul ? ' mj' : ''}`}>
-                      <span className="editeur-calque-nom" title={c.nom}>{c.nom}</span>
-                      {c.mj_seul
-                        ? <Pastille sens="mj" icone={Lock}>MJ seul</Pastille>
-                        : <Interrupteur etiquette={`Visible des joueurs : ${c.nom}`} coche={!masques.has(c.id)} disabled={perdue}
-                          onChange={(v) => void ecrire([{ type: 'regler_calque_joueurs', calque: c.id, montre: v }])} />}
-                    </li>
-                  ))}
-                </ul>
-              </section>
+            {!gm && (
+              <div className="jeu-suivre">
+                <Interrupteur etiquette="Suivre le MJ" coche={suivre} onChange={(v) => {
+                  setSuivre(v);
+                  try { window.localStorage.setItem(CLE_SUIVRE, v ? 'oui' : 'non'); } catch { /* the setting stays for this page */ }
+                }} />
+              </div>
             )}
-          </aside>
-        )}
-        {fiche !== null && <PanneauFiche universId={universId} ficheId={fiche} onFermer={() => setFiche(null)} />}
-      </div>
+          </div>
+        </PanneauSurface>
+      )}
+
+      {gm && panneauVisible && (
+        <PanneauSurface cote="droite" etiquette="Panneau latéral">
+          <Onglets etiquette="Panneau de la table" onglets={[{ id: 'pions', libelle: 'Pions' }, { id: 'calques', libelle: 'Calques' }]} actif={onglet} onChange={setOnglet} />
+          {onglet === 'pions' && (
+            <section className="jeu-pions" aria-label="Pions">
+              <Bouton variante="principal" icone={Plus} disabled={perdue || plein} onClick={() => setAjout(true)}>Ajouter un pion</Bouton>
+              {vuePartagee !== null && (
+                <Bouton icone={Eraser} disabled={perdue} onClick={() => { setPartage(false); void ecrire([{ type: 'partager_vue', vue: null }]); }}>Effacer la vue</Bouton>
+              )}
+              {pions.length === 0 ? <p className="editeur-note">Aucun pion.</p> : <ul className="jeu-pions-liste">{pions.map(lignePion)}</ul>}
+            </section>
+          )}
+          {onglet === 'calques' && (
+            <section className="jeu-calques" aria-label="Calques">
+              <ul className="editeur-calques-liste">
+                {doc.calques.map((c) => (
+                  <li key={c.id} className={`editeur-calque jeu-calque${c.mj_seul ? ' mj' : ''}`}>
+                    <span className="editeur-calque-nom" title={c.nom}>{c.nom}</span>
+                    {c.mj_seul
+                      ? <Pastille sens="mj" icone={Lock}>MJ seul</Pastille>
+                      : <Interrupteur etiquette={`Visible des joueurs : ${c.nom}`} coche={!masques.has(c.id)} disabled={perdue}
+                        onChange={(v) => void ecrire([{ type: 'regler_calque_joueurs', calque: c.id, montre: v }])} />}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </PanneauSurface>
+      )}
 
       {ajout && <AjouterPion universId={universId} assets={assets} membres={membres} onFermer={() => setAjout(false)} onAjouter={ajouterPion} />}
       {lier !== null && cible && (

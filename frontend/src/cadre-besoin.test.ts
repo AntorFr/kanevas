@@ -25,7 +25,7 @@ const CHEMINS_DE_MAIN = [
   '/univers/:id', '/univers/:id/:a/:b', '/univers/:id/acces-api', '/univers/:id/assistant', '/univers/:id/cartes', '/univers/:id/cartes/:cid',
   '/univers/:id/comptes-rendus', '/univers/:id/fiche/:fid', '/univers/:id/fiches/:type', '/univers/:id/historique', '/univers/:id/mediatheque',
   '/univers/:id/membres', '/univers/:id/outils/:module/:outil', '/univers/:id/outils/:module/:outil/:cible',
-  '/univers/:id/outils/:module/:outil/:cible/interieur/:q/:r', '/univers/:id/outils/:module/:outil/:cible/reglages', '/univers/:id/outils/battlemap/assets',
+  '/univers/:id/outils/:module/:outil/:cible/interieur/:q/:r',  '/univers/:id/outils/:module/:outil/:cible/interieur/:q/:r/astre/:astre', '/univers/:id/outils/:module/:outil/:cible/reglages', '/univers/:id/outils/battlemap/assets',
   '/univers/:id/outils/battlemap/cartes/:cid/affichage', '/univers/:id/outils/battlemap/cartes/:cid/jeu', '/univers/:id/parametres',
   '/univers/:id/recherche', '/univers/:id/systeme', '/univers/nouveau',
   // Added by `main` after the epic's start (kanevas-sons): the sound libraries and the table of a sheet.
@@ -54,8 +54,8 @@ test('le champ sansCadre n’existe plus : ni sur un écran, ni dans un fichier 
   assert.deepEqual(fautifs, []);
 });
 
-test('les adresses enregistrées sont celles de main : aucune perdue, aucune ajoutée', () => {
-  assert.deepEqual(reg.ecrans.map((e) => e.chemin).sort(), [...CHEMINS_DE_MAIN].sort());
+test('les adresses enregistrées sont celles de main : aucune perdue, aucune ajoutée hors l’écran de démonstration de la surface (AD-menu-6)', () => {
+  assert.deepEqual(reg.ecrans.map((e) => e.chemin).sort(), [...CHEMINS_DE_MAIN, '/univers/:id/demo-surface'].sort());
 });
 
 test('chaque adresse de main répond encore à une adresse concrète', () => {

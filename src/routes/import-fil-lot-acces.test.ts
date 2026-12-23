@@ -1,4 +1,4 @@
-// Doors of lot « acces » (docs/tests-ecran/lot-acces.md): what the screen tests of `src/e2e/import-fil-*.test.ts`
+// Doors of lot « acces » (docs/guides/tests-ecran/lot-acces.md): what the screen tests of `src/e2e/import-fil-*.test.ts`
 // proved through the browser, proved here through the API (Fastify `inject`, no browser).
 // Tokens are made through the session route like the E-18 screen does; the server clock is moved with `app.horloge`.
 import assert from 'node:assert/strict';

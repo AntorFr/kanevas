@@ -97,22 +97,14 @@ describe('E-22 / E-9 : le haut du panneau de résultats et la largeur du tableau
     await p.getByText('Résultats enregistrés').waitFor();
     await p.getByRole('button', { name: "Augmenter la quantité : Lance d'essai" }).click();
     await p.getByText('Puissance insuffisante : −2').first().waitFor();
+    // a design is a surface: under 760 px the panel is a sheet rising from the bottom, open, capped at 46 % of the height
     const m = await p.locator('.vx-resultats').evaluate((e: Element) => {
-      const d = e.querySelector('.vx-defile') as HTMLElement | null;
-      const r = e.getBoundingClientRect();
-      const choix = document.querySelector('.vx-choix')!.getBoundingClientRect();
-      return { position: getComputedStyle(e).position, maxHeight: getComputedStyle(e).maxHeight, interne: d ? d.scrollHeight - d.clientHeight : 0, bas: r.bottom + window.scrollY, hautChoix: choix.top + window.scrollY, sous: r.height >= e.scrollHeight - 1 };
+      const f = (e.closest('.panneau-surface') as HTMLElement).getBoundingClientRect();
+      return { haut: f.top, bas: f.bottom, hauteur: f.height, vue: window.innerHeight, gauche: f.left, droite: f.right, large: window.innerWidth };
     });
-    assert.notEqual(m.position, 'sticky');
-    assert.equal(m.maxHeight, 'none');
-    assert.ok(m.interne <= 1, `aucune zone interne qui défile ${JSON.stringify(m)}`);
-    assert.ok(m.sous, 'panneau entier');
-    assert.ok(m.bas <= m.hautChoix + 2, `résultats au-dessus du catalogue ${JSON.stringify(m)}`);
-    // page scrolled: the panel leaves with the page (not pinned under the frame bars)
-    await p.evaluate(() => window.scrollBy(0, 600));
-    const haut = await p.locator('.vx-resultats').evaluate((e: Element) => e.getBoundingClientRect().top);
-    assert.ok(haut < 88 || (await p.evaluate(() => window.scrollY)) === 0, 'non collé sous les barres');
-    await p.locator('.vx-resultats').scrollIntoViewIfNeeded();
+    assert.ok(m.bas <= m.vue + 1 && m.haut >= m.vue * 0.4, `feuille depuis le bas ${JSON.stringify(m)}`);
+    assert.ok(m.hauteur <= m.vue * 0.46 + 2, `feuille plafonnée ${JSON.stringify(m)}`);
+    assert.ok(m.gauche >= 0 && m.droite <= m.large + 1, `feuille dans la largeur ${JSON.stringify(m)}`);
     await p.getByText('Bloquante').first().scrollIntoViewIfNeeded();
     assert.equal(await dansVue(p.getByText('Bloquante').first()), true, 'alerte Bloquante visible');
     await p.screenshot({ path: '/tmp/shots/ecarts-390-flux.png' });
@@ -122,7 +114,15 @@ describe('E-22 / E-9 : le haut du panneau de résultats et la largeur du tableau
     const { E, orak } = await ids();
     const p = await page('lea', `/univers/${E}/outils/swn/vaisseaux?fiche=${orak}`, 1100);
     await p.getByText('Résultats enregistrés').waitFor();
-    assert.equal(await p.locator('.vx-resultats').evaluate((e: Element) => getComputedStyle(e).position), 'sticky');
+    const m = await p.locator('.vx-resultats').evaluate((e: Element) => {
+      const f = (e.closest('.panneau-surface') as HTMLElement).getBoundingClientRect();
+      const c = document.querySelector('.vx')!.getBoundingClientRect();
+      return { position: getComputedStyle(e.closest('.panneau-surface') as HTMLElement).position, largeur: f.width, gauche: f.left, droite: f.right, vue: window.innerWidth, colonneDroite: c.right };
+    });
+    assert.equal(m.position, 'absolute', 'panneau flottant');
+    assert.equal(Math.round(m.largeur), 320);
+    assert.ok(m.droite <= m.vue + 1, `dans la fenêtre ${JSON.stringify(m)}`);
+    assert.ok(m.colonneDroite <= m.gauche + 1, `la colonne de l'atelier reste à gauche du panneau ${JSON.stringify(m)}`);
   });
 
   it('« Caractéristiques » tient dans la largeur de la fiche à 1440 px, bordure droite visible', async () => {

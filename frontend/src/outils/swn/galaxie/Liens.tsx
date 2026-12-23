@@ -15,10 +15,10 @@ import type { AstreSysteme, ElementSysteme, FicheLiee, FormationSysteme } from '
 export const adresseFiche = (universId: number, ficheId: number) => `/univers/${universId}/fiche/${ficheId}`;
 
 /** « Fiche : <titre> », from the `fiche` of the answer and nowhere else; nothing for a body without a readable link. */
-export function LigneFiche({ fiche }: { fiche?: FicheLiee | null }) {
+export function LigneFiche({ fiche, libelle }: { fiche?: FicheLiee | null; /** The link's words when it is not the sheet's title (« Lire la fiche »). */ libelle?: string }) {
   const { place } = useEdition();
   if (!fiche) return null;
-  return <p className="gx-note cs-fiche">Fiche : <Link to={adresseFiche(place.universId, fiche.id)}>{fiche.titre}</Link></p>;
+  return <p className="gx-note cs-fiche">{libelle ? <Link to={adresseFiche(place.universId, fiche.id)} title={fiche.titre}>{libelle}</Link> : <>Fiche : <Link to={adresseFiche(place.universId, fiche.id)}>{fiche.titre}</Link></>}</p>;
 }
 
 type Cible = { k: 'astre'; astre: AstreSysteme } | { k: 'zone'; zone: FormationSysteme } | { k: 'element'; element: ElementSysteme };
@@ -61,10 +61,8 @@ export function ActionsLien({ cible }: { cible: Cible }) {
   async function illustrer() {
     if (cible.k !== 'astre' || illustration === 'cours') return;
     setIllustration('cours');
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const cote = Math.max(64, Math.min(2048, Math.round(Math.min(window.innerWidth * 0.9, window.innerHeight * 0.65) * dpr)));
     try {
-      const r = await illustrerFicheAstre(place, cle, cote);
+      const r = await illustrerFicheAstre(place, cle);
       setIllustration('repos');
       toast(`Illustration ajoutée à ${r.titre}.`, { libelle: 'Ouvrir la fiche', href: adresseFiche(place.universId, r.ficheId) });
     } catch (e) {
