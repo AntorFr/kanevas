@@ -2,7 +2,6 @@
 // An element has no illustration but a field of asteroids, photographed as a belt (carte-allure); the screen reads these lists
 // through `catalogueElements`, never copies them.
 import { COULEURS } from './ecriture-carte.js';
-import { leCoeur } from './ecriture-systeme.js';
 
 /** `amas` (carte-allure): a field of asteroids, drawn as rocks round its place (its `aspect.materiaux`, as a formation's). */
 export const GENRES_ELEMENT = ['vaisseau', 'ville', 'station', 'base', 'autre', 'amas'] as const;
@@ -30,12 +29,12 @@ export function materiauxValides(v: unknown): [string, number][] | null {
   return out;
 }
 
-/** The settings of a field's photograph, as the core bounds a formation's `photo` (carte-allure): the value re-serialised, or
- *  the core's refusal as an `Error` whose message names the key. */
-export function photoValide(v: unknown): Record<string, unknown> {
-  const sortie = JSON.parse(leCoeur().valider_formation('nuage', JSON.stringify({ photo: v }))) as { photo: Record<string, unknown> };
-  return sortie.photo;
-}
+/** The refusals of an aspect's `materiaux` and `photo`, said once for the editing service and the atlas import. */
+export const REFUS_MATIERES = 'Les matières : 1 à 16 paires [nom, poids], nom de 1 à 32 caractères, poids de 0 à 100.';
+export const REFUS_MATIERES_AUTRE_GENRE = "Des matières : pour un champ d'astéroïdes seulement.";
+export const REFUS_PHOTO_AUTRE_GENRE = "Une photo : pour un champ d'astéroïdes seulement.";
+/** The message of the core's refusal of a `photo` (see `photoValide`). */
+export const refusPhoto = (e: unknown): string => (e instanceof Error && e.message ? `Valeur refusée : ${e.message}` : 'Valeur refusée.');
 
 /** The icon of a kind and the first colour of the list: what a new or an imported element without aspect reads. */
 export const aspectParDefaut = (genre: GenreElement): AspectElement => ({ icone: genre, couleur: COULEURS_ELEMENT[0] });
