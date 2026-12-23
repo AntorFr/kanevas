@@ -35,6 +35,9 @@ import { FournisseurSysteme } from '/src/systeme-contexte.tsx';
 import { FournisseurToasts } from '/src/ui/toast.tsx';
 import { CadreSurface } from '/src/cadre/CadreSurface.tsx';
 import { useAnnexe } from '/src/cadre/annexe.tsx';
+import { PanneauSurface } from '/src/cadre/surface.tsx';
+import { BarreElement } from '/src/ui/barre-element.tsx';
+import { Bouton } from '/src/ui/composants.tsx';
 import '/src/ui/tokens.css';
 import '/src/ui/ui.css';
 import '/src/ui/jetons.css';
@@ -47,6 +50,8 @@ function Surface() {
   window.setMode = vue.setMode;
   const { pathname } = useLocation();
   return h('div', { id: 'ecran' }, 'surface ' + pathname,
+    new URLSearchParams(location.search).get('barre') ? h(PanneauSurface, { cote: 'bas', etiquette: 'Élément' },
+      h(BarreElement, { nom: 'Garde du port', type: 'PNJ', onFiche: () => {}, action: new URLSearchParams(location.search).get('barre') === 'action' ? h(Bouton, { petit: true, variante: 'danger' }, 'Retirer de la carte') : undefined })) : null,
     h('button', { id: 'ouvre', onClick: (e) => annexe.ouvrir(5, e.currentTarget) }, 'ouvrir'));
 }
 function Cadre() { return h(CadreSurface, { outil: 'cartes', modes: undefined, role }, h(Outlet)); }
@@ -287,6 +292,33 @@ describe('E-43 PanneauAnnexe dans le cadre surface (composant, DOM réel)', { ..
     await p.waitForSelector('#ailleurs');
     assert.equal(new URL(p.url()).pathname, '/univers/u1/ailleurs');
     await p.close();
+  });
+
+  test('un lien qui nomme l’univers par son id (adresse par clé) empile ; l’id d’un autre univers sort', async () => {
+    const a = fiche(5, 'Aldric', [section(1, 'S', '<p><a href="/univers/1/fiche/6">Par id</a> <a href="/univers/2/fiche/6">Autre</a></p>', AUD_LUE)]);
+    const b = fiche(6, 'Brenn', [section(1, 'S', '<p>chez Brenn</p>', AUD_LUE)]);
+    const { p } = await page('mj', { [URL_E9]: { status: 200, corps: a }, '/api/univers/u1/fiches/6': { status: 200, corps: b } });
+    await ouvrir(p);
+    await panneau(p).getByText('Par id').click();
+    await panneau(p).getByText('chez Brenn').waitFor();
+    assert.equal(await panneau(p).locator('.annexe-titre').textContent(), 'Brenn');
+    assert.equal(new URL(p.url()).pathname, '/univers/u1/surface', 'la surface ne bouge pas');
+    await panneau(p).getByRole('button', { name: 'Retour à la fiche précédente' }).click();
+    await panneau(p).getByText('Autre').click();
+    await p.waitForURL('**/univers/2/fiche/6');
+    await p.close();
+  });
+
+  test('sous 760 px la barre d’élément fait la largeur de l’écran moins 2×12 px, avec ou sans action', async () => {
+    for (const barre of ['seule', 'action']) {
+      const { p } = await page('mj', {}, 390);
+      await p.goto(`${base}/univers/u1/surface?role=mj&barre=${barre}`);
+      await p.locator('.barre-element').waitFor();
+      const boite = await p.locator('.barre-element').boundingBox();
+      assert.equal(Math.round(boite.x), 12, barre);
+      assert.equal(Math.round(boite.width), 366, barre);
+      await p.close();
+    }
   });
 
   test('la flèche dépile encore sur « Introuvable. » ; Escape ferme et rend le focus au bouton d’origine', async () => {
