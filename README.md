@@ -434,7 +434,7 @@ Where the ids are read: the element's from that list (« Rappel du système » c
 
 ### Characters in stub mode (`kanevas-personnages-socle`)
 
-Only the import API (`docs/systemes/outils/personnages-import.md`) creates or edits a character. On a fresh stub database « Éneria d'essai » holds the tool « Personnages » and two invented characters; the seed, the cases only the tests play and the `curl` calls are in `docs/systemes/outils/personnages-ecrans.md`. The browser writes only the state of play (`PUT …/personnages/<id>/jeu`); rolls are never sent. Recipe and tests: same page.
+The import API (`docs/systemes/outils/personnages-import.md`) alone creates a character. On a fresh stub database « Éneria d'essai » holds the tool « Personnages » and two invented characters; the seed, the cases only the tests play and the `curl` calls are in `docs/systemes/outils/personnages-ecrans.md`. Play writes only its state; recipe: same page.
 
 ### End-to-end tests
 
