@@ -28,7 +28,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   suppression, avec la `version` lue ; portrait = cible `{ou:'portrait'}` d'`ajouterFichier` ; le départ d'un membre
   délie ses personnages ; supprimé, relu des MJ dans E-24). Pièges : `/catalogue` se déclare avant `/:pid` ; un personnage illisible répond le même 404 qu'une route
   inconnue ; aucun texte du livre. Reste : `creer` (dont « Poser une base importée »), `monter`, E-46, impression, assistant. Doc :
-  `docs/systemes/outils/personnages*.md` ; recette en bouchon : README.
+  `docs/systemes/outils/personnages*.md` ; recette : `personnages-ecrans.md`
 - **`kanevas-navigation-univers` (déjà dans cette branche)** : menu E-42 (`menu.ts`) et ouverture rapide E-44 (un seul écouteur `/`,
   `cadre/raccourci.ts`). Doc : `docs/systemes/outils/navigation*.md`.
 - **Suite lente** : le jeu du socle entier approche la borne de 120 min du pod (`delai:` de `.sdlc.yaml`) ; un jeu coupé par
