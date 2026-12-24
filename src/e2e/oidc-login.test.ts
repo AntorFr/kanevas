@@ -7,7 +7,7 @@ import { createServer as createHttpServer } from 'node:http';
 import { createServer as createNetServer } from 'node:net';
 import { generateKeyPairSync, createSign } from 'node:crypto';
 import { test } from 'node:test';
-import { attendreServeurPret, withStartupLock } from './harnais.test.js';
+import { attendre, attendreServeurPret, launch, skipBrowser, withStartupLock } from './harnais.test.js';
 
 // Black-box tests of B-28 (kanevas-socle): login leads to the identity
 // provider (Authelia), and its return answers the identifier of the connected
@@ -261,4 +261,41 @@ test('B-28 when Kanevas fails to start, the fake provider is stopped and its por
     again.listen(port, '127.0.0.1', resolve);
   });
   await new Promise((r) => again.close(r));
+});
+
+// AD-connexion-6: a signed-in account without the `parents` group sees no way to create a universe.
+// The effect (403, nothing created) is proved through the route in src/routes/creation-univers-admin.test.ts.
+test('AD-connexion-6 · un compte sans parents sans univers voit son identifiant et aucune création, et E-2 lui dit « Seul l’administrateur peut créer un univers. »', { skip: skipBrowser }, async () => {
+  await withLogin({}, async ({ base }) => {
+    const login = await fetch(`${base}/api/auth/oidc/login`, { redirect: 'manual' });
+    const state = new URL(login.headers.get('location') ?? '').searchParams.get('state');
+    const res = await fetch(`${base}/api/auth/oidc/callback?code=abc&state=${state}`, {
+      headers: { cookie: txCookie(login) },
+      redirect: 'manual',
+    });
+    const session = res.headers.getSetCookie().find((c) => c.startsWith('kanevas_session='))!.split(';')[0];
+    const browser = await launch();
+    try {
+      const ctx = await browser.newContext({ baseURL: base });
+      await ctx.addCookies([{ name: 'kanevas_session', value: session.split('=')[1], url: base }]);
+      const page = await ctx.newPage();
+      page.setDefaultTimeout(30000);
+      await page.goto('/');
+      await attendre(page);
+      await page.getByRole('heading', { name: 'Aucun univers pour l’instant.' }).waitFor();
+      const corps = await page.locator('body').innerText();
+      assert.ok(corps.includes('Connecté en tant que lea'), corps);
+      assert.ok(corps.includes('Donnez votre identifiant à votre MJ'), corps);
+      assert.equal(await page.getByRole('button', { name: /Créer un univers/ }).count(), 0);
+      assert.ok(!corps.includes('Vous menez une partie'), corps);
+      await page.goto('/univers/nouveau');
+      await attendre(page);
+      await page.getByText('Seul l’administrateur peut créer un univers.').waitFor();
+      assert.equal(await page.getByRole('button', { name: /Créer l.univers/ }).count(), 0);
+      await page.getByRole('button', { name: 'Retour à mes univers' }).click();
+      await page.getByRole('heading', { name: 'Aucun univers pour l’instant.' }).waitFor();
+    } finally {
+      await browser.close();
+    }
+  });
 });
