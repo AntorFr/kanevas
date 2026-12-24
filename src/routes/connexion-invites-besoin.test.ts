@@ -1,4 +1,3 @@
-// ecrans: accueil, compte
 import assert from 'node:assert/strict';
 import { type ChildProcess, spawn } from 'node:child_process';
 import { createSign, generateKeyPairSync } from 'node:crypto';
@@ -9,15 +8,15 @@ import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { attendreServeurPret, withStartupLock } from './harnais.test.js';
+import { setTimeout as delai } from 'node:timers/promises';
 
 // Besoin « seconde connexion OIDC pour des invités » (Précision de Monsieur, 20/12), vu de l'extérieur :
 // le vrai serveur en production, deux faux fournisseurs OIDC en TLS (Authelia et un second), HTTP réel.
 // Les attendus viennent du brief, pas du code : chaque test nomme le point du brief qu'il protège.
 
-const IDP_KEY = readFileSync(new URL('./fixtures/fake-idp-key.pem', import.meta.url));
-const IDP_CERT = readFileSync(new URL('./fixtures/fake-idp-cert.pem', import.meta.url));
-const IDP_CERT_PATH = new URL('./fixtures/fake-idp-cert.pem', import.meta.url).pathname;
+const IDP_KEY = readFileSync(new URL('../e2e/fixtures/fake-idp-key.pem', import.meta.url));
+const IDP_CERT = readFileSync(new URL('../e2e/fixtures/fake-idp-cert.pem', import.meta.url));
+const IDP_CERT_PATH = new URL('../e2e/fixtures/fake-idp-cert.pem', import.meta.url).pathname;
 
 type Claims = Record<string, unknown>;
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -110,15 +109,8 @@ async function avecMonde(
   Object.assign(env, opts.extraEnv ?? {});
   let child: ChildProcess | null = null;
   try {
-    await withStartupLock(async () => {
-      child = spawn('node', ['--import', 'tsx', 'src/server.ts'], { env, stdio: 'ignore' });
-      try {
-        await attendreServeurPret(child, base, () => '');
-      } catch (e) {
-        child.kill('SIGKILL');
-        throw e;
-      }
-    });
+    child = spawn('node', ['--import', 'tsx', 'src/server.ts'], { env, stdio: 'ignore' });
+    await attendreServeur(child, base);
     await fn({ base, authelia, second });
   } finally {
     (child as ChildProcess | null)?.kill('SIGKILL');
@@ -126,6 +118,24 @@ async function avecMonde(
     second?.stop();
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+/** Attend que `/healthz` réponde ; échoue si le processus sort avant ou si 90 s passent. */
+async function attendreServeur(child: ChildProcess, base: string): Promise<void> {
+  let sorti = false;
+  child.once('exit', () => (sorti = true));
+  const fin = Date.now() + 90_000;
+  while (Date.now() < fin) {
+    if (sorti) throw new Error('le serveur est sorti avant de répondre');
+    try {
+      if ((await fetch(`${base}/healthz`)).ok) return;
+    } catch {
+      /* pas encore prêt */
+    }
+    await delai(250);
+  }
+  child.kill('SIGKILL');
+  throw new Error('le serveur n\'a pas démarré en 90 s');
 }
 
 const PRINCIPAL = '/api/auth/oidc';
