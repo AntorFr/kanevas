@@ -1,11 +1,11 @@
-import { Paperclip } from 'lucide-react';
-import { useEffect } from 'react';
+import { GalleryHorizontal, Paperclip } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { envoyerFichier, lire } from '../../api';
+import { ErreurApi, envoyerFichier, lire, useConnexionPerdue } from '../../api';
 import { referenceFichier, useToasts, type ApiEditeurFichier } from '../../ui';
 import type { Detail, Fichier } from '../mediatheque/commun';
-import { useAjoutFichier } from './fichiers';
+import { SelecteurFichier, useAjoutFichier, type ResultatPellicule } from './fichiers';
 
 interface Props {
   api: ApiEditeurFichier;
@@ -53,6 +53,30 @@ export function OutilFichier({ api, universId, sectionId, suffixeMode, mj, surFi
       poser(detail.fichier);
     },
   });
+  const perdue = useConnexionPerdue();
+  // The film strip picker; `dansPellicule` is frozen when it opens (the box takes the focus, the caret stays).
+  const [pellicule, setPellicule] = useState<{ dansPellicule: boolean }>();
+  async function inserer(choisis: Fichier[]): Promise<ResultatPellicule> {
+    // Each id is read again: the grid is a snapshot, a file may be gone or unreadable since.
+    const lus: Array<Fichier | null> = await Promise.all(
+      choisis.map(async (f) => {
+        try {
+          return (await lire<Detail>(`/api/univers/${universId}/fichiers/${f.id}/detail${suffixeMode}`)).fichier;
+        } catch (e) {
+          if (e instanceof ErreurApi && e.statut === 404) return null;
+          throw e;
+        }
+      }),
+    );
+    const gardes = lus.filter((f): f is Fichier => f !== null);
+    const disparues = choisis.length - gardes.length;
+    const minimum = pellicule?.dansPellicule ? 1 : 2;
+    const texte = disparues === 0 ? undefined : disparues === 1 ? "1 image n'existe plus : elle n'a pas été insérée." : `${disparues} images n'existent plus : elles n'ont pas été insérées.`;
+    if (gardes.length < minimum) return { message: texte, insere: false };
+    gardes.forEach(surFichier);
+    api.insererPellicule(gardes);
+    return { message: texte, insere: true };
+  }
   useEffect(() => {
     api.depot.current = ajout.deposer;
     return () => {
@@ -62,7 +86,31 @@ export function OutilFichier({ api, universId, sectionId, suffixeMode, mj, surFi
   return (
     <>
       {ajout.menu}
+      <button
+        type="button"
+        className="outil-md"
+        aria-label="Pellicule"
+        title="Pellicule · plusieurs images"
+        disabled={!api.ecriture || perdue}
+        onClick={() => setPellicule({ dansPellicule: api.dansPellicule() })}
+      >
+        <GalleryHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />
+      </button>
       {api.sous && createPortal(ajout.etat, api.sous)}
+      {api.sous && pellicule && createPortal(
+        <SelecteurFichier
+          universId={universId}
+          suffixeMode={suffixeMode}
+          images
+          peutAjouter={false}
+          mj={mj}
+          onFermer={() => setPellicule(undefined)}
+          onChoisir={async () => undefined}
+          onEnvoyer={async () => ({ ok: false })}
+          multiple={{ dansPellicule: pellicule.dansPellicule, onChoisirPlusieurs: inserer }}
+        />,
+        api.sous,
+      )}
     </>
   );
 }
