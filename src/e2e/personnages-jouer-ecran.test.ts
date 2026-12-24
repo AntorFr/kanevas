@@ -115,4 +115,21 @@ describe('E-45 en jeu : jets par les noms, points de vie, Effort et charges', { 
     await page.getByRole('list', { name: 'Charges' }).getByText('10 / 10').waitFor();
     await ctx.close();
   });
+  it('Léa change quatre fois les PV de suite : le journal dit en mots chacune des quatre lignes (Points de vie changés, avant → après), aucune ne reste « Jeu »', async () => {
+    const { page, ctx } = await ouvre('Léa');
+    await page.goto(`${base()}/${marta}`);
+    const pv = page.getByRole('textbox', { name: 'Points de vie' });
+    for (const v of ['7', '6', '5', '4', '3']) {
+      await pv.fill(v);
+      await Promise.all([page.waitForResponse((r: Any) => r.url().endsWith('/jeu') && r.status() === 200), pv.press('Enter')]);
+    }
+    await page.reload();
+    await page.getByRole('tab', { name: 'Journal' }).click();
+    await page.getByText('Points de vie changés').first().waitFor();
+    const t = await texte(page);
+    for (const [avant, apres] of [['7', '6'], ['6', '5'], ['5', '4'], ['4', '3']]) assert.match(t, new RegExp(`Valeur précédente\\s+Points de vie : ${avant}\\s+Valeur actuelle\\s+Points de vie : ${apres}`), `${avant} → ${apres}`);
+    assert.equal(await page.getByText('Points de vie changés').count() >= 4, true, 'quatre lignes dites en mots');
+    assert.equal(await page.getByText('Jeu', { exact: true }).count(), 0, 'aucune ligne ne reste « Jeu »');
+    await ctx.close();
+  });
 });
