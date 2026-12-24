@@ -110,18 +110,19 @@ describe('AD-modes-4 : les écritures de la carte n’existent qu’en « Créer
   }, { timeout: 300000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
-  it('le MJ voit trois modes, la joueuse deux ; Consulter et Voyage n’ont aucune commande d’écriture, Créer / modifier les a', async () => {
+  it('le MJ a « Explorer | Éditer » et « Voyage », la joueuse « Voyage » seul ; Consulter et Voyage n’ont aucune commande d’écriture, Créer / modifier les a', async () => {
     const lea = await ouvrirGalaxie('Léa', true);
-    assert.equal(await lea.page.locator('[role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]').count(), 2);
+    assert.equal(await lea.page.locator('[role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]').count(), 0, 'un seul mode : pas de contrôle');
+    assert.equal(await voyage(lea.page).count(), 1, '« Voyage » est offert à la joueuse');
     assert.equal(await segment(lea.page, 'Créer / modifier').count(), 0, 'la joueuse n’a pas le mode, même quand le navigateur s’en souvient');
     for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone']) assert.equal(await lea.page.getByRole('button', { name: n }).count(), 0, n);
     await lea.ctx.close();
 
     const mj = await ouvrirGalaxie('Antor', false);
-    assert.equal(await mj.page.locator('[role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]').count(), 3);
+    assert.equal(await mj.page.locator('[role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]').count(), 2);
     for (const mode of ['Consulter', 'Voyage']) {
-      await segment(mj.page, mode).click();
-      assert.equal(await segment(mj.page, mode).getAttribute('aria-checked'), 'true');
+      await aller(mj.page, mode);
+      assert.equal(await actif(mj.page, mode), true);
       for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone']) assert.equal(await mj.page.getByRole('button', { name: n }).count(), 0, `${n} en ${mode}`);
       assert.equal(await mj.page.getByRole('button', { name: /Modifier la carte/ }).count(), 0, `« Modifier la carte » en ${mode}`);
     }

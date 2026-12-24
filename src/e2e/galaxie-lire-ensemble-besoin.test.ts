@@ -124,6 +124,14 @@ interface Session {
   page: Any;
   assets: string[];
 }
+/** « Voyage » is a button of the row from 760 px, a line of « Commandes » below (the frame folds its commands). */
+async function basculerVoyage(page: Any): Promise<void> {
+  const b = page.getByRole('button', { name: 'Voyage', exact: true });
+  if (await b.count()) { await b.click(); return; }
+  await page.getByRole('button', { name: 'Commandes', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Voyage' }).click();
+}
+
 async function session(m: Monde, compte: string, largeur = 390, hauteur = 844): Promise<Session> {
   const ctx = await browser.newContext({
     baseURL: m.base,
@@ -149,7 +157,7 @@ async function ouvrirGalaxie(s: Session, m: Monde, suite = '', voyage = false): 
   if (suite === '') await s.page.getByRole('button', { name: 'Port-Sel' }).waitFor();
   else await s.page.locator('svg [role=button]').first().waitFor();
 }
-const texteDe = async (page: Any): Promise<string> => ((await page.locator('main').innerText()) as string).replace(/’/g, "'");
+const texteDe = async (page: Any): Promise<string> => ((await page.locator('body').innerText()) as string).replace(/’/g, "'");
 const trajetBloc = (page: Any) => page.getByRole('toolbar', { name: 'Trajet' });
 async function choisir(page: Any, champ: string, saisie: string, nom: string): Promise<void> {
   await page.getByLabel(champ, { exact: true }).fill(saisie);
@@ -192,7 +200,7 @@ test('P-18 1-2 / critère : Léa à 390 px ouvre « Galaxie d’essai » depuis 
 
   // the Trajet block is not in Consult (AD-modes-3): Léa switches to « Voyage »
   assert.equal(await trajetBloc(page).count(), 0);
-  await page.getByRole('button', { name: 'Voyage', exact: true }).click();
+  await basculerVoyage(page);
   await trajetBloc(page).waitFor();
   await choisir(page, 'Départ', 'Port', 'Port-Sel');
   await choisir(page, 'Arrivée', 'Vae', 'Vael');
@@ -218,11 +226,11 @@ test('P-18 / critère : Port-Sel vers Hesper, Antor (« Toutes ») lit 6 cases �
   assert.ok((await antor.page.locator('polyline.gx-chemin').count()) >= 1, 'chemin tracé');
   assert.equal(await antor.page.locator('[data-marque="depart"]').count(), 1);
   assert.equal(await antor.page.locator('[data-marque="arrivee"]').count(), 1);
-  await antor.page.getByRole('button', { name: 'Voyage', exact: true }).click(); // pressed again: back to « Consulter »
+  await basculerVoyage(antor.page); // pressed again: back to « Consulter »
   assert.equal(await antor.page.locator('polyline.gx-chemin').count(), 0, 'chemin effacé en quittant Voyage');
   assert.equal(await antor.page.locator('[data-marque]').count(), 0, 'marques effacées en quittant Voyage');
   // back in « Voyage » nothing is kept; a click on a system of the map is the start, then the arrival, with no panel opened
-  await antor.page.getByRole('button', { name: 'Voyage', exact: true }).click();
+  await basculerVoyage(antor.page);
   assert.equal(await antor.page.getByRole('button', { name: 'Changer départ' }).count(), 0, 'le départ est oublié');
   assert.equal(await antor.page.locator('.gx-resultat').count(), 0, 'le résultat est oublié');
   await antor.page.getByRole('button', { name: 'Port-Sel' }).click();
@@ -296,7 +304,7 @@ test('E-21 : Antor (MJ) voit « Station fantôme », « Marches interdites · Se
   assert.match(await s.page.getByRole('region', { name: 'Système sélectionné' }).innerText(), /MJ seul/, 'le système masqué porte « MJ seul » (B-118)');
   assert.ok(!/Privée/.test(t), 'plus « Privée »');
   assert.equal(await trajetBloc(s.page).count(), 0, 'pas de barre de trajet en Consulter');
-  await s.page.getByRole('button', { name: 'Voyage', exact: true }).click();
+  await basculerVoyage(s.page);
   assert.equal(await trajetBloc(s.page).getByLabel('Routes', { exact: true }).count(), 1, 'le MJ a le choix « Routes » dans la barre');
   await s.ctx.close();
 });
@@ -470,7 +478,7 @@ test('E-21 hors ligne : la vue reste, « Connexion perdue. », « Calculer » et
   // « Copier le lien » is in the system panel (Consult): offline, it still works
   await s.ctx.setOffline(true);
   await s.page.evaluate(() => window.dispatchEvent(new Event('offline')));
-  await s.page.getByText('Connexion perdue.', { exact: true }).waitFor();
+  await s.page.getByText(/^Connexion perdue\./).waitFor();
   assert.ok(await s.page.getByRole('button', { name: 'Vael' }).first().isVisible(), 'la vue affichée reste');
   await s.page.getByRole('button', { name: /Copier le lien/ }).click();
   await s.page.getByText('Lien copié').waitFor();
@@ -478,15 +486,15 @@ test('E-21 hors ligne : la vue reste, « Connexion perdue. », « Calculer » et
   // back online, in Voyage, both ends chosen; then the connection is lost again: « Calculer » and the fields of the bar are inactive
   await s.ctx.setOffline(false);
   await s.page.evaluate(() => window.dispatchEvent(new Event('online')));
-  await s.page.getByRole('button', { name: 'Voyage', exact: true }).click();
+  await basculerVoyage(s.page);
   await trajetBloc(s.page).waitFor();
   await choisir(s.page, 'Départ', 'Port', 'Port-Sel');
   await choisir(s.page, 'Arrivée', 'Vae', 'Vael');
-  await s.page.getByText('Connexion perdue.', { exact: true }).waitFor({ state: 'hidden' });
+  await s.page.getByText(/^Connexion perdue\./).waitFor({ state: 'hidden' });
   assert.equal(await s.page.getByRole('button', { name: 'Calculer' }).getAttribute('aria-disabled'), null);
   await s.ctx.setOffline(true);
   await s.page.evaluate(() => window.dispatchEvent(new Event('offline')));
-  await s.page.getByText('Connexion perdue.', { exact: true }).waitFor();
+  await s.page.getByText(/^Connexion perdue\./).waitFor();
   assert.equal(await s.page.getByRole('button', { name: 'Calculer' }).getAttribute('aria-disabled'), 'true');
   // the searches are the fields of the bar: « Changer » gives the arrival field back, and it is inactive offline
   await s.page.getByRole('button', { name: 'Changer arrivée' }).click();

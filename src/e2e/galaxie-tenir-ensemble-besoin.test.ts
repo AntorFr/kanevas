@@ -189,7 +189,7 @@ async function menuGalaxie(page: Any, entree: string): Promise<void> {
   await page.getByRole('button', { name: /^Commandes/ }).click();
   await page.getByRole('menuitem', { name: entree }).click();
 }
-const corps = async (page: Any): Promise<string> => ((await page.locator('main').innerText()) as string).replace(/’/g, "'");
+const corps = async (page: Any): Promise<string> => ((await page.locator('body').innerText()) as string).replace(/’/g, "'");
 
 test('P-18 étape 4 / E-21 : Antor place « Port Noir » (hexagone vide), trace une route privée vers « Vael » (« Longueur : 6 cases » affichée, non saisie), dessine un territoire secret, puis passe en Mode Joueur : tout disparaît, y compris les gestes d’écriture', opts, async () => {
   const m = await monde();
@@ -406,14 +406,20 @@ test('E-21 exclusion / 390 px : Léa ne reçoit aucun contrôle d’écriture ni
   await ouvrir(lea.page, m);
   await lea.page.getByRole('button', { name: 'Port-Sel' }).waitFor();
   const t = await corps(lea.page);
-  for (const mot of ['Placer un système', 'Tracer une route', 'Dessiner une zone', 'Commandes', 'Modifier la carte', 'Supprimer la galaxie', 'Graine']) assert.ok(!t.includes(mot), `« ${mot} » rendu à Léa`);
+  for (const mot of ['Placer un système', 'Tracer une route', 'Dessiner une zone', 'Modifier la carte', 'Supprimer la galaxie', 'Graine']) assert.ok(!t.includes(mot), `« ${mot} » rendu à Léa`);
   assert.equal(await lea.page.getByRole('radio', { name: /^Mode (MJ|Joueur)$/ }).count(), 0, 'le basculeur est absent pour Léa');
   assert.ok(await lea.page.evaluate(() => document.documentElement.scrollWidth <= 390));
   await lea.page.screenshot({ path: '/tmp/shots/tenir-lea-390.png' });
   const antor = await session(m, 'antor', 390, 844);
   await ouvrir(antor.page, m);
   await antor.page.getByRole('button', { name: /^Modifier la carte ▾/ }).click();
-  for (const item of ['Placer un système', 'Tracer une route', 'Dessiner une zone', 'Renommer', 'Graine…', 'Document MJ…', 'Supprimer la galaxie…']) {
+  for (const item of ['Placer un système', 'Tracer une route', 'Dessiner une zone']) {
+    await antor.page.getByRole('menuitem', { name: item }).waitFor();
+  }
+  await antor.page.keyboard.press('Escape');
+  // the galaxy's own entries are lines of the frame's « Commandes » (AD-cartes-rendu-1)
+  await antor.page.getByRole('button', { name: 'Commandes', exact: true }).click();
+  for (const item of ['Renommer', 'Graine…', 'Document MJ…', 'Supprimer la galaxie…']) {
     await antor.page.getByRole('menuitem', { name: item }).waitFor();
   }
   await antor.page.screenshot({ path: '/tmp/shots/tenir-antor-390.png' });

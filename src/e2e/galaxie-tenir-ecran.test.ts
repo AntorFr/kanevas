@@ -462,10 +462,19 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     assert.ok((await page.getByRole('button', { name: 'Modifier la carte ▾' }).boundingBox()).height >= 44);
     await page.getByRole('button', { name: 'Modifier la carte ▾' }).click();
     const noms = await page.getByRole('menuitem').allInnerTexts();
-    for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone', 'Renommer', 'Graine…', 'Document MJ…', 'Supprimer la galaxie…']) {
+    for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone']) {
       assert.ok(noms.some((x: string) => x.includes(n)), `${n} dans le menu`);
     }
     await hors(page, '22-390-menu');
+    // the galaxy's own entries are lines of « Commandes » (AD-cartes-rendu-1), not of « Modifier la carte ▾ »
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Commandes', exact: true }).click();
+    const lignes = await page.getByRole('menuitem').allInnerTexts();
+    for (const n of ['Renommer', 'Graine…', 'Document MJ…', 'Supprimer la galaxie…']) {
+      assert.ok(lignes.some((x: string) => x.includes(n)), `${n} dans « Commandes »`);
+    }
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Modifier la carte ▾' }).click();
     await page.getByRole('menuitem', { name: 'Placer un système' }).click();
     await page.getByText('Touchez un hexagone.').waitFor();
     const box = await page.locator('svg.gx-svg').boundingBox();
@@ -493,7 +502,15 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
       const c = await ouvre(compte, 390, 780);
       await c.page.goto(adresse);
       await attendreSysteme(c.page, 'Vael').catch(async () => { await c.page.getByRole('button', { name: 'Zoom arrière' }).click(); await attendreSysteme(c.page, 'Vael'); });
-      assert.equal(await c.page.getByRole('button', { name: /Modifier la carte|Placer un système|Commandes/ }).count(), 0, `${compte} : aucun contrôle d'écriture`);
+      assert.equal(await c.page.getByRole('button', { name: /Modifier la carte|Placer un système/ }).count(), 0, `${compte} : aucun contrôle d'écriture`);
+      // « Commandes » exists for her below 760 px (« Voyage » and « Plein écran » fold into it) but holds no writing line
+      const commandes = c.page.getByRole('button', { name: 'Commandes', exact: true });
+      if (await commandes.count()) {
+        await commandes.click();
+        const lignes = (await c.page.getByRole('menuitem').allInnerTexts()) as string[];
+        assert.ok(!lignes.some((x) => /Renommer|Graine|Document MJ|Supprimer la galaxie|Réglages du générateur|Placer|Tracer|Dessiner/.test(x)), `${compte} : aucune ligne d'écriture (${lignes})`);
+        await c.page.keyboard.press('Escape');
+      }
       assert.equal(await c.page.getByRole('radio', { name: /Joueur/ }).count(), 0, `${compte} : aucune bascule`);
       await c.ctx.close();
     }

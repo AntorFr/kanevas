@@ -34,7 +34,8 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
   let browser: Any;
   let adresse = '';
   const systeme = (page: Any, nom: string) => page.locator(`g.gx-systeme[aria-label="${nom}"]`);
-  const bouton = (page: Any, nom: string) => page.locator('.gx-carte').getByRole('button', { name: nom, exact: true });
+  // « Plein écran » is the last command of the frame's row (AD-cartes-rendu-5); the zoom column stays on the map.
+  const bouton = (page: Any, nom: string) => (/plein écran/.test(nom) ? page.locator('.commandes') : page.locator('.gx-carte')).getByRole('button', { name: nom, exact: true });
   const panneau = (page: Any) => page.getByRole('complementary', { name: 'Système' });
 
   /** The address of « Galaxie d'essai » of a server (read by an account of the stub world). */
@@ -56,7 +57,7 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
   };
   const attendreCarte = async (page: Any) => { await systeme(page, 'Vael').waitFor(); await page.getByText('Chargement de la carte…').waitFor({ state: 'detached' }); };
   const actif = (page: Any) => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName);
-  const inactif = async (page: Any, nom: string) => (await bouton(page, nom).getAttribute('aria-disabled')) === 'true';
+  const inactif = async (page: Any, nom: string) => (await bouton(page, nom).getAttribute('aria-disabled')) === 'true' || (await bouton(page, nom).isDisabled());
   const boite = (page: Any, sel: string) => page.locator(sel).first().boundingBox();
   /** The hexagon radius on screen. carte-allure: the grid is on the canvas, so it is read from the hovered hexagon (an SVG path, `gx-case-survol`)
    * under the middle of the map, found by sweeping a few points of the map: its width is √3 radii. */
@@ -78,40 +79,45 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
   after(async () => { await browser?.close(); srv?.stop(); });
 
   for (const [l, h] of [[1440, 900], [390, 844]] as const) {
-    it(`${l} px : la carte remplit sa zone sous l’en-tête jusqu’au bas de la fenêtre, sans défilement horizontal, avec « Plein écran », le zoom et « Recentrer » dans une seule colonne`, async () => {
+    it(`${l} px : la carte remplit la fenêtre sans en-tête ni défilement horizontal, avec le zoom et « Recentrer » dans une seule colonne et « Plein écran » juste avant l’assistant`, async () => {
       const { page, ctx } = await ouvre('Léa', l, h);
       await attendreCarte(page);
       const carte = await boite(page, '.gx-carte');
-      const entete = await boite(page, '.gx-entete');
+      assert.equal(await page.locator('.gx-entete').count(), 0, 'plus d’en-tête');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'aucun défilement horizontal');
-      assert.ok(Math.abs(carte.width - entete.width) <= 2 && carte.x <= entete.x + 1, `la carte prend toute la largeur de la zone (${carte.width} / ${entete.width})`);
+      assert.ok(Math.abs(carte.width - l) <= 2 && carte.x <= 1, `la carte prend toute la largeur de la fenêtre (${carte.width} / ${l})`);
       assert.ok(Math.abs(carte.y + carte.height - h) <= 2, `le bas de la carte est le bas de la fenêtre (${carte.y + carte.height} / ${h})`);
       assert.ok(carte.height >= 320, `hauteur d’au moins 320 px (${carte.height})`);
-      const colonne = await page.locator('.gx-carte .cc-colonne').count();
-      assert.equal(colonne, 1, 'une seule colonne de commandes');
+      assert.equal(await page.locator('.gx-carte .cc-colonne').count(), 1, 'une seule colonne de commandes');
       assert.deepEqual(
         await page.locator('.gx-carte .cc-colonne button').evaluateAll((bs: Element[]) => bs.map((b) => b.getAttribute('aria-label'))),
-        ['Zoom avant', 'Zoom arrière', 'Recentrer', 'Plein écran'],
+        ['Zoom avant', 'Zoom arrière', 'Recentrer'],
+        '« Plein écran » a quitté la colonne',
       );
       assert.equal(await page.locator('.gx-colonne, .gx-zoom').count(), 0, 'plus de colonne de 320 px ni de colonne de zoom à part');
+      if (l >= 760) {
+        const avantAssistant = await page.evaluate(() => document.querySelector('#assistant-bouton')?.previousElementSibling?.getAttribute('aria-label'));
+        assert.equal(avantAssistant, 'Plein écran', 'l’élément juste avant l’assistant est « Plein écran »');
+      } else {
+        assert.equal(await page.locator('.commandes button[aria-label="Plein écran"]').count(), 0, 'sous 760 px « Plein écran » est une ligne de « Commandes »');
+        await page.locator('.commandes').getByRole('button', { name: 'Commandes', exact: true }).click();
+        assert.equal(await page.getByRole('menuitem', { name: 'Plein écran' }).count(), 1);
+        await page.keyboard.press('Escape');
+      }
       for (const b of await page.locator('.gx-carte .cc-colonne button').all()) {
         const x = await b.boundingBox();
         // carte-allure: floating controls are compact boxes with a mouse; 44 px targets only on a phone (width <= 560 px)
         if (l <= 560) assert.ok(x.width >= 44 && x.height >= 44, 'cibles de 44 px');
         assert.ok(x.x >= carte.x && x.x + x.width <= carte.x + carte.width, 'dans le cadre de la carte');
       }
-      // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
       await page.screenshot({ path: `${SHOTS}/${l}-page.png`, fullPage: false });
       await ctx.close();
     });
   }
 
-  it('API refusée (simulée) : « Plein écran » donne la pleine fenêtre par mise en page ; Échap rend la page à son défilement et le focus à « Plein écran »', async () => {
+  it('API refusée (simulée) : « Plein écran » donne la pleine fenêtre par mise en page ; Échap rend le focus à « Plein écran »', async () => {
     const { page, ctx } = await ouvre('Léa', 1440, 900, REFUSE);
     await attendreCarte(page);
-    await page.evaluate(() => window.scrollTo(0, 120));
-    const avant = await page.evaluate(() => window.scrollY);
-    assert.ok(avant > 0, `la page défile (${avant})`);
     await bouton(page, 'Plein écran').click();
     await bouton(page, 'Quitter le plein écran').waitFor();
     assert.equal(await bouton(page, 'Quitter le plein écran').getAttribute('aria-pressed'), 'true');
@@ -123,37 +129,31 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
     await page.keyboard.press('Escape');
     await bouton(page, 'Plein écran').waitFor();
     assert.equal(await page.evaluate(() => document.body.classList.contains('plein-fenetre')), false);
-    assert.equal(await page.evaluate(() => window.scrollY), avant, 'la page est à son défilement d’avant');
     assert.equal(await actif(page), 'Plein écran', 'le focus est sur « Plein écran »');
     // the button leaves it too
     await bouton(page, 'Plein écran').click();
     await bouton(page, 'Quitter le plein écran').click();
     await bouton(page, 'Plein écran').waitFor();
-    assert.equal(await page.evaluate(() => window.scrollY), avant);
     assert.deepEqual(plein, { x: 0, y: 0, width: 1440, height: 900 }, 'le conteneur prend toute la fenêtre');
     assert.equal(couvre, true, 'rien de la page (menu, en-tête) ne reste visible sous la carte, jusqu’au bas de la fenêtre');
     await ctx.close();
   });
 
-  it('plein écran natif (simulé) : le conteneur est l’élément plein écran ; Échap et le bouton rendent la page à son défilement', async () => {
+  it('plein écran natif (simulé) : le conteneur est l’élément plein écran ; Échap et le bouton rendent la page', async () => {
     const { page, ctx } = await ouvre('Léa', 1440, 900, NATIF);
     await attendreCarte(page);
-    await page.evaluate(() => window.scrollTo(0, 100));
-    const avant = await page.evaluate(() => window.scrollY);
     await bouton(page, 'Plein écran').click();
     await bouton(page, 'Quitter le plein écran').waitFor();
-    assert.equal(await page.evaluate(() => document.fullscreenElement?.classList.contains('gx-carte') ?? false), true, 'le conteneur de la carte est l’élément plein écran');
+    assert.equal(await page.evaluate(() => document.fullscreenElement?.classList.contains('cadre-surface') ?? false), true, 'la racine du cadre est l’élément plein écran (AD-cartes-rendu-5)');
     await page.keyboard.press('Escape');
     await bouton(page, 'Plein écran').waitFor();
     assert.equal(await page.evaluate(() => document.fullscreenElement), null);
-    assert.equal(await page.evaluate(() => window.scrollY), avant);
     assert.equal(await actif(page), 'Plein écran');
     // the browser's own exit (its own key, a gesture) puts the page back too
     await bouton(page, 'Plein écran').click();
     await bouton(page, 'Quitter le plein écran').waitFor();
     await page.evaluate(() => document.exitFullscreen());
     await bouton(page, 'Plein écran').waitFor();
-    assert.equal(await page.evaluate(() => window.scrollY), avant);
     await ctx.close();
   });
 
@@ -315,21 +315,20 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
     });
   }
 
-  it('hors ligne : dans la page la carte n’ajoute aucune ligne ; en plein écran « Connexion perdue. » est sur la carte, en haut à gauche, jusqu’au retour', async () => {
+  it('hors ligne : la carte n’ajoute aucune ligne ; la bannière du cadre parle seule, dans la page comme en plein écran, jusqu’au retour', async () => {
     const { page, ctx } = await ouvre('Léa', 1440, 900, REFUSE);
     await attendreCarte(page);
     await ctx.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event('offline')));
-    await page.getByText('Connexion perdue.').first().waitFor();
+    const ligne = page.locator('.bandeaux-surface').getByText('Connexion perdue.');
+    await ligne.first().waitFor();
     assert.equal(await page.locator('.gx-carte').getByText('Connexion perdue.').count(), 0, 'dans la page, la bannière du cadre parle seule');
     await bouton(page, 'Plein écran').click();
     await bouton(page, 'Quitter le plein écran').waitFor();
-    const ligne = page.locator('.gx-carte').getByText('Connexion perdue.');
-    await ligne.waitFor();
-    const [l, c] = [await ligne.boundingBox(), await boite(page, '.gx-carte')];
-    assert.ok(l.x < c.x + c.width / 2 && l.y < c.y + c.height / 2, 'en haut à gauche');
-    assert.ok(l.x >= 0 && l.y >= 0 && l.x + l.width <= 1440, 'visible dans la fenêtre');
-    assert.equal(await page.evaluate(() => { const r = document.querySelector('.gx-perdue')!.getBoundingClientRect(); return document.elementFromPoint(r.x + 4, r.y + r.height / 2)?.closest('.gx-perdue') !== null; }), true, 'rien ne la couvre');
+    // the frame's root is the full-screen element: its banner is still on screen, and the map says nothing of its own
+    assert.equal(await ligne.count(), 1, 'une seule ligne « Connexion perdue. »');
+    assert.equal(await page.locator('.gx-carte').getByText('Connexion perdue.').count(), 0, 'plus de ligne propre au plein écran');
+    assert.equal(await page.evaluate(() => { const r = document.querySelector('.bandeaux-surface')!.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && document.elementFromPoint(r.x + 4, r.y + r.height / 2)?.closest('.bandeaux-surface') !== null; }), true, 'visible, rien ne la couvre');
     await page.screenshot({ path: `${SHOTS}/1440-hors-ligne-plein.png` });
     await ctx.setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
