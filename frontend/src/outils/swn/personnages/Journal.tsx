@@ -100,17 +100,33 @@ export function Journal({ universId, id, suffixe, fiche, jeuActuel }: { universI
  * the next newer `jeu` line, or the character's current state of play for the newest one (AD-personnages-jouer-6).
  */
 function changeDe(lignes: LigneJournal[], i: number, fiche: FichePersonnage | null, actuel: Jeu | undefined) {
-  const avant = lignes[i]!.valeurAvant;
-  if (avant === undefined || avant === null || typeof avant !== 'object') return [];
+  const avant = etatDe(lignes[i]!.valeurAvant);
+  if (avant === null) return [];
   let apres: unknown = actuel;
   for (let k = i - 1; k >= 0; k--) {
     if (lignes[k]!.geste === 'jeu') {
-      apres = lignes[k]!.valeurAvant;
+      apres = etatDe(lignes[k]!.valeurAvant);
       break;
     }
   }
   if (apres === undefined || apres === null || typeof apres !== 'object') return [];
-  return changementsJeu(fiche, avant as Jeu, apres as Jeu);
+  return changementsJeu(fiche, avant, apres as Jeu);
+}
+
+/** The state of play a `jeu` line kept: the journal wraps it as `{etat_jeu}` (JSON text or object); a bare state is read as is. */
+function etatDe(v: unknown): Jeu | null {
+  if (v === undefined || v === null || typeof v !== 'object') return null;
+  const e = (v as { etat_jeu?: unknown }).etat_jeu;
+  if (e === undefined) return v as Jeu;
+  if (typeof e === 'string') {
+    try {
+      const p: unknown = JSON.parse(e);
+      return p !== null && typeof p === 'object' ? (p as Jeu) : null;
+    } catch {
+      return null;
+    }
+  }
+  return e !== null && typeof e === 'object' ? (e as Jeu) : null;
 }
 
 /** « Points de vie changés » → « Points de vie »: the name of what changed, for the before → after lines. */
