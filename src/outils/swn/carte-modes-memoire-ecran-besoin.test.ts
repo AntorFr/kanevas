@@ -33,12 +33,12 @@ describe('E-21 : la mémoire du dernier mode, par navigateur', { skip: skipBrows
   const voyage = (page: Any) => page.locator('.commandes').getByRole('button', { name: 'Voyage', exact: true });
   const segment = (page: Any, nom: string) => {
     if (nom === 'Voyage') return voyage(page);
-    return page.getByRole('radio', { name: nom, exact: true });
+    return page.getByRole('radiogroup', { name: 'Mode de l’outil' }).getByRole('radio', { name: nom, exact: true });
   };
   /** The mode shown: « Voyage » when pressed, else the checked radio (a player has no radio: « Explorer »). */
   const actif = async (page: Any) => {
     if ((await voyage(page).count()) > 0 && (await voyage(page).getAttribute('aria-pressed')) === 'true') return ['Voyage'];
-    const noms = await page.getByRole('radio').evaluateAll((els: Element[]) =>
+    const noms = await page.getByRole('radiogroup', { name: 'Mode de l’outil' }).getByRole('radio').evaluateAll((els: Element[]) =>
       els.filter((e) => e.getAttribute('aria-checked') === 'true').map((e) => (e.textContent ?? '').trim()));
     return noms.length ? noms : ['Explorer'];
   };
