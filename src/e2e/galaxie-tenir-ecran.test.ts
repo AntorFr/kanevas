@@ -440,7 +440,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
 
     // contour croisé (nœud papillon)
     await page.getByRole('button', { name: 'Dessiner une zone' }).click();
-    for (const [q, r] of [[3, 4], [5, 6], [5, 4], [3, 6]]) await toucher(page, q, r);
+    for (const [q, r] of [[2, 4], [4, 6], [4, 4], [2, 6]]) await toucher(page, q, r);
     await page.getByRole('button', { name: 'Terminer' }).click();
     const z = section(page, 'Nouvelle zone');
     await z.getByLabel('Nom', { exact: true }).fill('Croisée');

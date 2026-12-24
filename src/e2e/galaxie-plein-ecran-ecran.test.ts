@@ -35,7 +35,7 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
   let adresse = '';
   const systeme = (page: Any, nom: string) => page.locator(`g.gx-systeme[aria-label="${nom}"]`);
   // « Plein écran » is the last command of the frame's row (AD-cartes-rendu-5); the zoom column stays on the map.
-  const bouton = (page: Any, nom: string) => (/plein écran/.test(nom) ? page.locator('.commandes') : page.locator('.gx-carte')).getByRole('button', { name: nom, exact: true });
+  const bouton = (page: Any, nom: string) => (/plein écran/i.test(nom) ? page.locator('.commandes') : page.locator('.gx-carte')).getByRole('button', { name: nom, exact: true });
   const panneau = (page: Any) => page.getByRole('complementary', { name: 'Système' });
 
   /** The address of « Galaxie d'essai » of a server (read by an account of the stub world). */
@@ -343,6 +343,7 @@ describe('E-21 la carte de la galaxie remplit la fenêtre, passe en plein écran
     await page.route(/\/blocs\?/, async (route: Any) => { await new Promise((ok) => setTimeout(ok, 3000)); await route.continue(); });
     await page.goto(adresse);
     await page.getByText('Chargement de la carte…').waitFor();
+    await bouton(page, 'Plein écran').waitFor(); // the row's command is declared by the map's effect, one render after its first text
     assert.equal(await bouton(page, 'Plein écran').isVisible(), true);
     assert.equal(await inactif(page, 'Plein écran'), false, '« Plein écran » est disponible');
     for (const n of ['Zoom avant', 'Zoom arrière', 'Recentrer']) assert.equal(await bouton(page, n).isVisible(), true, `${n} est dessiné`);
