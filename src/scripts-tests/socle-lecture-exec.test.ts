@@ -27,7 +27,7 @@ const ARBRE: Record<string, string> = {
 let depots: string[] = [];
 afterEach(() => { depots.forEach((d) => rmSync(d, { recursive: true, force: true })); depots = []; });
 
-function socle(modifs: Record<string, string>): string[] {
+function socle(modifs: Record<string, string>, depart: Record<string, string> = {}): string[] {
   const depot = mkdtempSync(join(tmpdir(), 'socle-exec-'));
   depots.push(depot);
   const git = (...a: string[]) => execFileSync('git', a, { cwd: depot, encoding: 'utf8' });
@@ -35,7 +35,7 @@ function socle(modifs: Record<string, string>): string[] {
   git('init', '-q');
   git('config', 'user.email', 't@t');
   git('config', 'user.name', 't');
-  for (const [f, c] of Object.entries(ARBRE)) ecrire(f, c);
+  for (const [f, c] of Object.entries({ ...ARBRE, ...depart })) ecrire(f, c);
   git('add', '-A');
   git('commit', '-qm', 'depart');
   const base = git('rev-parse', 'HEAD').trim();
@@ -53,10 +53,8 @@ describe('socle : exec', () => {
   });
 
   test('exec d’un espace de noms de node:child_process, d’argument calculé, reste un doute', () => {
-    const choisis = socle({
-      'src/services/lance.test.ts': "import * as cp from 'node:child_process';\ntest('l', () => { const cmd = String(process.argv[2]); cp.exec(cmd); });",
-    });
-    assert.ok(choisis.includes('src/services/m.test.ts'), choisis.join(','));
-    assert.ok(choisis.includes('src/services/autre.test.ts'), choisis.join(','));
+    const lance = "import * as cp from 'node:child_process';\ntest('l', () => { const cmd = String(process.argv[2]); cp.exec(cmd); });";
+    const choisis = socle({ 'src/services/autre.ts': 'export const autre = 2;' }, { 'src/services/lance.test.ts': lance });
+    assert.deepEqual(choisis, ['src/services/autre.test.ts', 'src/services/lance.test.ts']);
   });
 });
