@@ -2,7 +2,8 @@
 // (B-122, B-128, B-129, B-131, P-31) without reading the diff: the global sound library through its doors,
 // real routes, base and rights, stub mode (only the login is replaced).
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { compterFichiersTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -22,7 +23,7 @@ const audio = (n: number, graine: number) => {
   Buffer.from('OggS').copy(b);
   return b;
 };
-const fichiersSurDisque = () => readdirSync(RACINE, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
+const fichiersSurDisque = () => compterFichiersTmp(RACINE);
 
 // antor: GM of « Lame d'Ébène » and « Essai Kanka ». mira: GM of two universes antor is not a member of.
 // (compte ids of the stub world: antor 1, lea 2, mira 4). lea: player everywhere, GM nowhere.

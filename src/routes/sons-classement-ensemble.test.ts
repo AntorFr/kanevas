@@ -2,7 +2,8 @@
 // (B-122, B-123, B-125, B-127, P-30 steps 1 to 3, AD-sons-2) without reading the diff: the sound classification through
 // its doors, real routes, base and rights, stub mode (only the login is replaced).
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { compterFichiersTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -22,7 +23,7 @@ const audio = (n: number, graine: number, format: 'ogg' | 'mp3' = 'ogg') => {
   Buffer.from(format === 'ogg' ? 'OggS' : 'ID3').copy(b);
   return b;
 };
-const fichiersSurDisque = () => readdirSync(RACINE, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
+const fichiersSurDisque = () => compterFichiersTmp(RACINE);
 
 async function monter() {
   const app = await monterInstance();

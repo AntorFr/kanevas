@@ -1,7 +1,8 @@
 // Ensemble tests of kanevas-sons-bibliotheque, written from the card (« Livre », exit criterion) and docs/parcours.md
 // (B-121 to B-124, B-130, B-131, B-135) without reading the code's diff: the sound library through its doors, real routes, base and rights.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { compterFichiersTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -32,7 +33,7 @@ const audio = (n: number, graine = 1, format = 'ogg') => {
   entete(format).copy(b);
   return b;
 };
-const compterDisque = () => readdirSync(RACINE, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
+const compterDisque = () => compterFichiersTmp(RACINE);
 // Le dossier est partagé par les tests du fichier : on compte depuis le montage de chacun.
 let zero = 0;
 const fichiersSurDisque = () => compterDisque() - zero;

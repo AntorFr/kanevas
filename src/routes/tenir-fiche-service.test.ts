@@ -2,7 +2,8 @@
 // HTTP in stub mode, real SQLite; the stub world's files and Port-Sel's place come from semerIllustrations.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existeTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -180,11 +181,11 @@ test('transaction_en_echec_laisse_fiche_enfants_et_disque_intacts_puis_succes_ef
   assert.equal(n(`SELECT COUNT(*) n FROM relations WHERE cible_fiche_id = ${port}`), 5);
   assert.equal(n(`SELECT COUNT(*) n FROM elements_carte WHERE fiche_id = ${port}`), 1);
   assert.equal(n(`SELECT COUNT(*) n FROM pieces_jointes WHERE fichier = '${nom}'`), 1);
-  assert.ok(existsSync(join(DISQUE, nom)), 'le disque est intact après un échec');
+  assert.ok(existeTmp(join(DISQUE, nom)), 'le disque est intact après un échec');
   const fichiers = n('SELECT COUNT(*) n FROM fichiers');
   db.exec('DROP TRIGGER sabote');
   assert.equal((await w.req('antor', 'DELETE', F(w.lame, port))).status, 204);
-  assert.ok(!existsSync(join(DISQUE, nom)), 'la pièce jointe propre à la fiche part du disque après le commit');
+  assert.ok(!existeTmp(join(DISQUE, nom)), 'la pièce jointe propre à la fiche part du disque après le commit');
   assert.equal(n('SELECT COUNT(*) n FROM fichiers'), fichiers);
 });
 

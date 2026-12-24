@@ -1,6 +1,7 @@
 // Review of kanevas-sons-globale-routes, written from the exit criterion: the global sound library through `inject`.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { compterFichiersTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -20,7 +21,7 @@ const audio = (n: number, graine = 1) => {
   Buffer.from('OggS').copy(b);
   return b;
 };
-const surDisque = () => readdirSync(RACINE, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
+const surDisque = () => compterFichiersTmp(RACINE);
 
 async function monter() {
   const app = await monterInstance();

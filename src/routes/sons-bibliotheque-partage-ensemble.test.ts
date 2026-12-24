@@ -1,7 +1,8 @@
 // Ensemble tests of kanevas-sons-bibliotheque (second file), written from the card and docs/parcours.md (B-122 part, B-123, B-130, B-131)
 // and docs/donnees.md rules 1, 2 and 6, without reading the diff: sharing between libraries, « Importer celui-là », the stale edit.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { compterFichiersTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -21,7 +22,7 @@ const audio = (n: number, graine = 1) => {
   Buffer.from('OggS').copy(b);
   return b;
 };
-const compterDisque = () => readdirSync(RACINE, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
+const compterDisque = () => compterFichiersTmp(RACINE);
 let zero = 0;
 const fichiersSurDisque = () => compterDisque() - zero;
 

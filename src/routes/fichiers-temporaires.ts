@@ -18,3 +18,8 @@ export const compterFichiersTmp = (racine: string): number =>
 export const listerTmp = (racine: string): string[] => readdirSync(racine).sort();
 /** The bytes of a temporary file. */
 export const lireOctetsTmp = (chemin: string): Buffer => readFileSync(chemin);
+/** The relative paths of everything a temporary tree holds, subfolders included. */
+export const listerArbreTmp = (racine: string): string[] => readdirSync(racine, { recursive: true }).map(String);
+/** The files (not folders) of a temporary tree, subfolders included, as directory entries. */
+export const fichiersTmp = (racine: string): import('node:fs').Dirent[] =>
+  (readdirSync(racine, { recursive: true, withFileTypes: true }) as import('node:fs').Dirent[]).filter((e) => e.isFile());

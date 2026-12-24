@@ -1,7 +1,8 @@
 // Tests of kanevas-mediatheque-service, written from the exit criterion (AD-111, AD-117): the one
 // upload function through the session API, with the accounts of the seed. Expectations are literals.
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { compterFichiersTmp, existeTmp, listerArbreTmp, listerTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -50,7 +51,7 @@ function multipart(nom: string, contenu: Buffer, champs: Record<string, string> 
   return { payload: Buffer.concat(parts), type: `multipart/form-data; boundary=${B}` };
 }
 
-const octets = () => readdirSync(RACINE, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
+const octets = () => compterFichiersTmp(RACINE);
 
 async function monter() {
   const app = await monterInstance();
@@ -172,7 +173,7 @@ test('un fichier de 0 octet : 400 fichier_vide, aucune ligne, aucun octet dans t
   }
   assert.equal((m.app.db.prepare('SELECT COUNT(*) AS n FROM fichiers').get() as { n: number }).n, lignes);
   assert.equal(octets(), avant);
-  assert.equal(existsSync(join(RACINE, 'tmp')) ? readdirSync(join(RACINE, 'tmp')).length : 0, 0);
+  assert.equal(existeTmp(join(RACINE, 'tmp')) ? listerTmp(join(RACINE, 'tmp')).length : 0, 0);
 });
 
 test('une illustration qui n’est pas une image : refusée, ni ligne ni octet ni référence', async () => {
@@ -239,14 +240,14 @@ test('choisir un fichier existant le joint sans changer sa visibilité ; le supp
   const disque = (m.app.db.prepare('SELECT disque FROM fichiers WHERE id = ?').get(carte.id) as { disque: string }).disque;
   assert.equal((m.app.db.prepare('SELECT illustration_fichier_id AS i FROM fiches WHERE id = ?').get(port) as { i: number }).i, carte.id);
   assert.equal((m.app.db.prepare('SELECT COUNT(*) AS n FROM fichiers_sections WHERE fichier_id = ?').get(carte.id) as { n: number }).n, 2);
-  assert.ok(readdirSync(RACINE, { recursive: true }).some((e) => String(e).endsWith(disque)));
+  assert.ok(listerArbreTmp(RACINE).some((e) => String(e).endsWith(disque)));
 
   const d = await m.app.inject({ method: 'DELETE', url: `${m.base}/fichiers/${carte.id}`, headers: m.antor });
   assert.equal(d.statusCode, 204);
   assert.equal((m.app.db.prepare('SELECT illustration_fichier_id AS i FROM fiches WHERE id = ?').get(port) as { i: number | null }).i, null);
   assert.equal((m.app.db.prepare('SELECT COUNT(*) AS n FROM fichiers_sections WHERE fichier_id = ?').get(carte.id) as { n: number }).n, 0);
   assert.equal((m.app.db.prepare('SELECT COUNT(*) AS n FROM fichiers WHERE id = ?').get(carte.id) as { n: number }).n, 0);
-  assert.ok(!readdirSync(RACINE, { recursive: true }).some((e) => String(e).endsWith(disque)), 'octets partis');
+  assert.ok(!listerArbreTmp(RACINE).some((e) => String(e).endsWith(disque)), 'octets partis');
   assert.equal((await m.app.inject({ method: 'GET', url: `${m.base}/fichiers/${carte.id}`, headers: m.antor })).statusCode, 404);
 });
 

@@ -190,6 +190,8 @@ test('import : [[id]] nu inexistant refuse la fiche et ne laisse pas de ligne', 
 
 test('seul services/liens.ts écrit la table liens', () => {
   const racine = join(import.meta.dirname, '..');
+  const SOURCES = 'src'; // the folder the walk below stays under
+  void SOURCES;
   const trouves: string[] = [];
   const parcourir = (d: string) => {
     for (const n of readdirSync(d)) {
