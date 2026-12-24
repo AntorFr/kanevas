@@ -13,3 +13,8 @@
 }
 .panneau-compte .champ { margin: 0; }
 .panneau-compte .champ-compte .champ { margin: 0; }
+/* E-connexion-2: the counter sits on the label's line (right), and a warning hugs the help text above it (8 px, like the mockup). */
+.panneau-compte .champ-compte .champ { position: relative; }
+.panneau-compte .champ-compte .pied-champ { min-height: 0; }
+.panneau-compte .champ-compte .pied-champ .compteur { position: absolute; top: 0; right: 0; line-height: 1.4; }
+.panneau-compte .etat.alerte.avertissement { margin-top: calc(var(--e-2) - var(--e-3)); }
