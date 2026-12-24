@@ -7,6 +7,7 @@ export interface LignePersonnage {
   classe: string | null;
   joueur: { nom: string } | null;
   perime: boolean;
+  portrait: { id: number; url: string } | null;
 }
 
 export interface Competence { cle: string; nom: string; niveau: number; psychique: boolean; resume: string | null; description: string | null }
@@ -42,9 +43,13 @@ export interface FichePersonnage {
   creation: { methode: string | null; attributs: Record<string, number> | null; des_attributs: Record<string, number[]> | null; mode_historique: string | null; loisir: string | null };
 }
 
+export interface DroitsPersonnage { identite: boolean; supprimer: boolean; xp: boolean; lier: boolean; libre: boolean }
+
 export interface VuePersonnage {
   id: number; nom: string; joueur: { nom: string } | null;
   fiche: FichePersonnage; erreurs: string[]; perime: boolean;
+  droits: DroitsPersonnage; version: number; xp: number; libre: boolean; notes: string;
+  ficheDeLaBase: { id: number; titre: string } | null; portrait: { id: number; url: string } | null;
 }
 
 export interface LigneJournal {

@@ -7,7 +7,7 @@ import type { LignePersonnage } from './types';
 export function CartePersonnage({ personnage: p, adresse, joueur }: { personnage: LignePersonnage; adresse: string; joueur: boolean }) {
   return (
     <Link className="carte-personnage" to={adresse}>
-      <Avatar nom={p.nom} taille="moyen" />
+      <Avatar nom={p.nom} taille="moyen" image={p.portrait?.url} />
       <span className="carte-personnage-texte">
         <span className="carte-personnage-nom">{p.nom}</span>
         <span className="carte-personnage-sous">{[p.classe, p.niveau !== null ? `niveau ${p.niveau}` : null].filter(Boolean).join(' · ')}</span>

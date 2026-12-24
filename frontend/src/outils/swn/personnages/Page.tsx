@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { FileText } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
 import { Alerte, Avatar, Chargement, ErreurChargement, Onglets, PageIntrouvable, idPanneau } from '../../../ui';
 import { BlocFamille } from './bloc-famille';
+import { adresseFiche } from '../galaxie/Liens';
+import { Gestes } from './Gestes';
 import { Journal } from './Journal';
 import { OngletCreation, OngletEquipement, OngletFiche, OngletPsy, OngletTalents } from './Contenus';
 import { ONGLETS, ongletDe, texteErreur } from './format';
@@ -70,12 +73,24 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
     <div className="personnage-page">
       {perdue && <Alerte>Connexion perdue.</Alerte>}
       <header className="personnage-entete">
-        <Avatar nom={vue.nom} taille="grand" />
+        <Avatar nom={vue.nom} taille="grand" image={vue.portrait?.url} />
         <div className="personnage-entete-texte">
           <h1>{vue.nom}</h1>
+          {vue.ficheDeLaBase && (
+            <p className="personnage-entete-fiche">
+              <Link to={adresseFiche(universId, vue.ficheDeLaBase.id)}><FileText size={14} aria-hidden="true" />Fiche : {vue.ficheDeLaBase.titre}</Link>
+            </p>
+          )}
           <p>{[classe, f.origine?.nom, `niveau ${f.niveau}`].filter(Boolean).join(' · ')}</p>
           <p className="personnage-entete-sous">{[xp, f.credits !== null ? `${f.credits} crédits` : null].filter(Boolean).join(' · ')}</p>
         </div>
+        <Gestes
+          universId={universId}
+          suffixe={suffixe}
+          vue={vue}
+          onVue={(v) => setEtat({ k: 'ok', vue: v })}
+          onIntrouvable={() => setEtat({ k: 'introuvable' })}
+        />
       </header>
       {vue.perime && <Alerte sens="avertissement">Le catalogue a changé depuis le dernier enregistrement.</Alerte>}
       <Onglets
@@ -103,7 +118,7 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
         {onglet === 'creation' && <OngletCreation f={f} />}
         {onglet === 'journal' && (
           <BlocFamille famille="ident" titre="Journal">
-            <Journal universId={universId} id={vue.id} suffixe={suffixe} />
+            <Journal key={vue.version} universId={universId} id={vue.id} suffixe={suffixe} />
           </BlocFamille>
         )}
       </div>

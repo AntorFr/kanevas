@@ -7,7 +7,7 @@ import { ErreurService, introuvable, invalide, refuse } from './erreurs.js';
 import { changerSousType, changerTypeFiche, deplacerFiche, renommerFiche } from './fiches.js';
 import { etiquetageDe, poserEtiquetage } from './etiquettes.js';
 import { ecrireContenu, recreerSection, renommerSection } from './sections.js';
-import { exigerPersonnageLisible } from './swn/personnages.js';
+import { exigerPersonnageLisible, ficheDeValeursConservees, valeursCourantesPersonnage, type ValeursPersonnage } from './swn/personnages.js';
 import type { Acteur } from './types.js';
 
 // The history of the writes on a sheet (AD-147). The lines are written by the SQL triggers of migration
@@ -253,7 +253,7 @@ interface LigneRow {
   fiche_id: number | null;
   fiche_cle: string;
   fiche_titre: string;
-  objet: 'entete' | 'section' | 'relation' | 'fiche';
+  objet: 'entete' | 'section' | 'relation' | 'fiche' | 'personnage' | 'brouillon';
   objet_cle: string | null;
   action: 'creee' | 'modifiee' | 'supprimee' | 'detachee';
   compte_id: number | null;
@@ -264,6 +264,8 @@ interface LigneRow {
   lot_id: number | null;
   cree_le: string;
   valeur_avant: string | null;
+  personnage_id: number | null;
+  geste: string | null;
 }
 
 export interface LigneHistorique {
@@ -288,6 +290,10 @@ export interface LigneHistorique {
   champ: string | null;
   /** A relation line: the key of its target (a creation has no value before: read from the next line on that section, else the section's only relation). */
   cible: string | null;
+  /** A character line (AD-personnages-gerer-5): the gesture's code (`xp`, `joueur`, `supprimer`…), null on any other line; `fiche_titre` is the name at the time. */
+  geste: string | null;
+  /** Set while the character exists (the line links to its screen); null once it is deleted, and on any other line. */
+  personnageId: number | null;
 }
 
 /** The history is the GM's: a player never learns a line exists (a line can reveal a GM block). */
@@ -377,6 +383,8 @@ function versLigne(db: Db, l: LigneRow, maintenant: Date): LigneHistorique {
     ficheId: l.fiche_id,
     ficheCle: l.fiche_cle,
     ficheTitre: l.fiche_titre,
+    geste: l.objet === 'personnage' ? l.geste : null,
+    personnageId: l.objet === 'personnage' ? l.personnage_id : null,
     objet: l.objet,
     objetCle: l.objet_cle,
     action: l.action,
@@ -638,6 +646,81 @@ export interface DetailLigne {
   version?: number | null;
   /** What a restoration must carry back: the header fingerprint. */
   empreinte?: string;
+  /** A character's modification: each value changed, before → after, in words (AD-personnages-gerer-5). */
+  changements?: { libelle: string; avant: string; apres: string }[];
+  /** A character's deletion: the character as it was; `fiche` is its computed sheet, `null` when the module cannot compute it now. */
+  personnage?: { nom: string; niveau: number | null; xp: number; credits: number; fiche: Record<string, unknown> | null };
+}
+
+const PEU = '—';
+const texteValeur = (v: unknown): string => (v === null || v === undefined || v === '' ? PEU : typeof v === 'object' ? JSON.stringify(v) : String(v));
+
+/** The value of a column of a character after a line: the next line that changed it keeps it as its value before, else the row now. */
+function valeurApres(db: Db, l: LigneRow, colonne: string, courant: Required<ValeursPersonnage> | null): unknown {
+  const suivante = db
+    .prepare(
+      `SELECT valeur_avant FROM historique WHERE univers_id = ? AND objet = 'personnage' AND objet_cle = ? AND id > ?
+        AND json_type(valeur_avant, ?) IS NOT NULL ORDER BY id LIMIT 1`,
+    )
+    .get(l.univers_id, l.objet_cle, l.id, `$.${colonne}`) as { valeur_avant: string } | undefined;
+  if (suivante !== undefined) return (JSON.parse(suivante.valeur_avant) as Record<string, unknown>)[colonne];
+  return courant === null ? undefined : (courant as Record<string, unknown>)[colonne];
+}
+
+function changementsDePersonnage(db: Db, l: LigneRow): DetailLigne['changements'] {
+  const avant = lireAvant<Record<string, unknown>>(l);
+  if (avant === null || l.objet_cle === null) return undefined;
+  const courant = valeursCourantesPersonnage(db, l.univers_id, l.objet_cle);
+  const compte = (id: unknown) =>
+    typeof id !== 'number' ? 'Personne' : ((db.prepare('SELECT username FROM comptes WHERE id = ?').get(id) as { username: string } | undefined)?.username ?? 'Personne');
+  const fiche = (id: unknown) =>
+    typeof id !== 'number' ? 'Aucune' : ((db.prepare('SELECT titre FROM fiches WHERE id = ?').get(id) as { titre: string } | undefined)?.titre ?? 'Aucune');
+  const sortie: NonNullable<DetailLigne['changements']> = [];
+  const ajoute = (libelle: string, a: string, b: string) => { if (a !== b) sortie.push({ libelle, avant: a, apres: b }); };
+  for (const colonne of Object.keys(avant)) {
+    const apres = valeurApres(db, l, colonne, courant);
+    const avantV = avant[colonne];
+    if (colonne === 'xp') ajoute('Expérience', texteValeur(avantV), texteValeur(apres));
+    else if (colonne === 'credits') ajoute('Crédits', texteValeur(avantV), texteValeur(apres));
+    else if (colonne === 'libre') ajoute('Modification libre', avantV === 1 ? 'Posée' : 'Levée', apres === 1 ? 'Posée' : 'Levée');
+    else if (colonne === 'compte_id') ajoute('Joueur', compte(avantV), compte(apres));
+    else if (colonne === 'fiche_id') ajoute('Fiche de la base', fiche(avantV), fiche(apres));
+    else if (colonne === 'histoire') {
+      const h0 = (avantV ?? {}) as { identite?: { nom?: string; notes?: string } };
+      const h1 = (apres ?? {}) as { identite?: { nom?: string; notes?: string } };
+      const n = sortie.length;
+      ajoute('Nom', texteValeur(h0.identite?.nom), texteValeur(h1.identite?.nom));
+      ajoute('Notes', texteValeur(h0.identite?.notes), texteValeur(h1.identite?.notes));
+      const xp = (courant?.xp ?? 0), credits = courant?.credits ?? 0;
+      const niv = (h: unknown) => {
+        const f = ficheDeValeursConservees(db, l.univers_id, { histoire: h as ValeursPersonnage['histoire'], xp, credits });
+        return f === null || typeof f.niveau !== 'number' ? PEU : String(f.niveau);
+      };
+      ajoute('Niveau', niv(avantV), niv(apres));
+      if (sortie.length === n) sortie.push({ libelle: 'Histoire', avant: 'Précédente', apres: 'Modifiée' });
+    } else if (colonne === 'etat_jeu') {
+      const e0 = (avantV ?? {}) as Record<string, unknown>;
+      const e1 = (apres ?? {}) as Record<string, unknown>;
+      const n = sortie.length;
+      for (const k of new Set([...Object.keys(e0), ...Object.keys(e1)])) {
+        ajoute(`Jeu : ${k}`, texteValeur(e0[k]), texteValeur(e1[k]));
+      }
+      if (sortie.length === n) sortie.push({ libelle: 'Valeurs de jeu', avant: 'Précédentes', apres: 'Modifiées' });
+    }
+  }
+  return sortie;
+}
+
+function detailPersonnage(db: Db, l: LigneRow, ligne: LigneHistorique, gardee: boolean): DetailLigne {
+  if (l.action === 'supprimee') {
+    const v = gardee ? lireAvant<ValeursPersonnage>(l) : null;
+    if (v === null) return { ligne, avant: null, courante: null };
+    const fiche = ficheDeValeursConservees(db, l.univers_id, v);
+    const niveau = fiche !== null && typeof fiche.niveau === 'number' ? fiche.niveau : null;
+    return { ligne, avant: null, courante: null, personnage: { nom: l.fiche_titre, niveau, xp: v.xp ?? 0, credits: v.credits ?? 0, fiche } };
+  }
+  const changements = l.action === 'modifiee' && gardee ? changementsDePersonnage(db, l) : undefined;
+  return { ligne, avant: null, courante: null, ...(changements === undefined ? {} : { changements }) };
 }
 
 /** One line opened: the previous and the current value, and what to restore against. GM only. */
@@ -652,6 +735,7 @@ export function lireLigne(
   const l = chargerLigne(db, universId, hid);
   const ligne = versLigne(db, l, maintenant);
   const gardee = !expiree(l, maintenant);
+  if (l.objet === 'personnage') return detailPersonnage(db, l, ligne, gardee);
   if (l.objet === 'fiche') {
     if (l.action !== 'supprimee') return { ligne, avant: null, courante: null };
     const avant = gardee ? lireAvant<EnteteAvant>(l) : null;
