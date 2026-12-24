@@ -12,11 +12,16 @@ Five levels, played by `scripts/tests-attestes.mjs`, with the screen choice of [
 | `fiche:` | `npm ci && node scripts/tests-attestes.mjs --fiche {base} --faits {faits}` | the suite minus the screen tests of the screens the change does not touch |
 | `ecrans:` | `node scripts/tests-attestes.mjs --ecrans {base} --installe` | only the screen tests of the touched screens, after `build` and Playwright (`build:wasm` is skipped by `--installe`) |
 | `local:` | `npm ci && node scripts/tests-attestes.mjs --local` | every file but `src/e2e/`, no `build`, no Playwright (about 4 min) |
-| `rejouer:` | `node scripts/rejouer-tests.mjs {tests} --installe` | only the named tests, `describe > test` as in `resultats.tap`; non-zero for a name no file declares as a literal test title |
+| `rejouer:` | `node scripts/rejouer-tests.mjs {tests} --installe` | the whole file of each named test (`describe > test` as in `resultats.tap`, one argument per name), neighbours included, with no name filter ([AD-rejeu-1](../../adr/ad-rejeu-1-replay-plays-whole-files.md)); non-zero for a red test of those files, and for a name no file declares as a literal test title |
 
 `ecrans:` plays the screen tests of the touched screens (and the changed screen test files) and no other test; `fiche:` adds them to the typecheck, the build and every off-screen test ([AD-niveau-5](../../adr/ad-niveau-5-ecrans.md)). Both write `resultats.tap` and both list what they chose with `--liste` without playing. A screen test that is chosen and skipped is red, not retried. Durations are measured in the README. The `tests-complets` status says its level in its description (« niveau fiche · … »), and the `docker-publish.yml` job of a tag accepts only a `success` whose description starts with « niveau » ([AD-niveau-7](../../adr/ad-niveau-7-the-tag-s-build-asks-for-the.md)); the description is `attester`'s, never written by Kanevas.
 
 `rejouer:` stands alone in a fresh extraction ([AD-niveau-6](../../adr/ad-niveau-6-rejouer.md)): it keeps no state between two passes, never decides from a leftover `dist/` or `dist/wasm`, builds what the replayed files need, installs Playwright and Chromium when a screen test is replayed, takes a fresh startup lock, replays every named test with its file (neighbours included) under the suite's names, and with `--rapport <file>` writes their TAP there, removed first. Without the option it writes no file.
+
+How a name finds its file:
+
+- a title is compared by its value: the literal first argument of `it`, `test`, `describe`, `suite` is decoded as JavaScript does (`'% _ \\ littéraux'` is worth one backslash) before the exact comparison; a title built at run time (interpolation, concatenation) is not found ([AD-rejeu-2](../../adr/ad-rejeu-2-a-title-is-compared-by-its-value.md));
+- one argument is one name, never split, so a title may hold `|`; a single argument is split at line ends, and a line on `|` only when, whole, it names no test ([AD-rejeu-3](../../adr/ad-rejeu-3-one-argument-is-one-name.md)).
 
 ## Declaration keys
 

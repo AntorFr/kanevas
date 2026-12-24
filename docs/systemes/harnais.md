@@ -69,6 +69,9 @@ One ADR per decision, in [`docs/adr/`](../adr).
 | [AD-niveau-5](../adr/ad-niveau-5-ecrans.md) | `ecrans:` plays the screen tests of the touched screens, `fiche:` the suite minus the others | [niveaux.md](harnais/niveaux.md) |
 | [AD-niveau-6](../adr/ad-niveau-6-rejouer.md) | `rejouer:` stands alone in a fresh extraction | [niveaux.md](harnais/niveaux.md) |
 | [AD-niveau-7](../adr/ad-niveau-7-the-tag-s-build-asks-for-the.md) | The tag's build asks for the level | [niveaux.md](harnais/niveaux.md) |
+| [AD-rejeu-1](../adr/ad-rejeu-1-replay-plays-whole-files.md) | `rejouer:` plays the whole file of each named test | [niveaux.md](harnais/niveaux.md) |
+| [AD-rejeu-2](../adr/ad-rejeu-2-a-title-is-compared-by-its-value.md) | A test title is compared by its value, not its source text | [niveaux.md](harnais/niveaux.md) |
+| [AD-rejeu-3](../adr/ad-rejeu-3-one-argument-is-one-name.md) | One argument is one name | [niveaux.md](harnais/niveaux.md) |
 | [AD-outillage-1](../adr/ad-outillage-1-tests-tooling-from-main.md) | Only the scripts that judge are taken from `main` | [niveaux.md](harnais/niveaux.md) |
 | [AD-socle-1](../adr/ad-socle-1-the-socle-is-computed-by-the-level.md) | The socle is computed by the level `socle` of `scripts/niveaux-tests.mjs` | [niveaux.md](harnais/niveaux.md) |
 | [AD-socle-2](../adr/ad-socle-2-a-screen-test.md) | A screen test is in the socle exactly when the screen levels choose it | [niveaux.md](harnais/niveaux.md) |
