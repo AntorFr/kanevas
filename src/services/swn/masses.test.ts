@@ -9,7 +9,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { semerMondeOutils } = await import('../../outils/semis-outils.js');
 const { ancienSchema } = await import('../../db/semis-ancien.js');
 const { avantSemis, apresSemis } = await import('../../db/jetons-pour-semis.js');
 const calc = await import('./calcul-vaisseau.js');
@@ -26,7 +26,7 @@ const TABLES = ['coques', 'moteurs', 'amenagements', 'defenses', 'armes', 'modif
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  semerBouchon(db);
+  semerMondeOutils(db, 'swn');
   const antor = (db.prepare("SELECT id FROM comptes WHERE username = 'antor'").get() as any).id as number;
   const u = (db.prepare('SELECT id FROM univers WHERE nom = ?').get("Éneria d'essai") as any).id as number;
   return { db, u, a: { compteId: antor } };
@@ -149,7 +149,7 @@ test('montée : un élément de masse 8 (semis) reste lisible et inchangé, comp
   db.exec('CREATE TABLE cles_anciennes (univers_id, cle, fiche_id); CREATE TABLE univers_cles_anciennes (cle, univers_id)');
   db.exec('ALTER TABLE swn_conceptions ADD COLUMN equipage INTEGER'); // 0030, written by the seed
   avantSemis(db);
-  semerBouchon(ancienSchema(db));
+  semerMondeOutils(ancienSchema(db), 'swn');
   apresSemis(db);
   db.exec('DROP TABLE cles_anciennes; DROP TABLE univers_cles_anciennes; ALTER TABLE univers DROP COLUMN cle; ALTER TABLE fiches DROP COLUMN cle; ALTER TABLE fiches DROP COLUMN creee_via; ALTER TABLE sections DROP COLUMN cle');
   db.exec('ALTER TABLE swn_conceptions DROP COLUMN equipage');

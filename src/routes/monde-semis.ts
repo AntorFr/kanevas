@@ -15,16 +15,18 @@ import { semerRelations } from '../bouchon/semis/relations.js';
 import { semerSwn } from '../bouchon/semis/swn.js';
 import { creerEspacesManquants, differerEspaces } from '../services/systemes.js';
 
-/** Seeds the universes, sheets, trial and map-tool worlds, adventures, agentic elements and the administrator token, on an empty base. */
-export function semerMonde(db: Db): void {
+/** Seeds the universes, sheets, trial and map-tool worlds (those two unless `essai: false`), adventures, agentic elements and the administrator token, on an empty base. */
+export function semerMonde(db: Db, { essai: avecEssai = true }: { essai?: boolean } = {}): void {
   assert.equal((db.prepare('SELECT COUNT(*) AS n FROM univers').get() as { n: number }).n, 0, 'the base is empty');
   differerEspaces(() => db.transaction(() => {
     const monde = semerComptes(db);
     const fiches = semerFiches(db, monde);
     semerRelations(db, monde, fiches);
     semerFicheEssai(db, monde);
-    const essai = semerEssai(db, monde);
-    semerSwn(db, monde, essai);
+    if (avecEssai) { // `semerBouchon` seeds the trial module's worlds only where the module is offered (the stub or `NODE_ENV=test`)
+      const essai = semerEssai(db, monde);
+      semerSwn(db, monde, essai);
+    }
     semerAventures(db, monde);
     semerElementsAgentiques(db, monde);
     creerEspacesManquants(db);

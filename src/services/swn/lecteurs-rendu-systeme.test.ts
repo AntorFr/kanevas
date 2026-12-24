@@ -13,7 +13,6 @@ const { poserModules } = await import('../../outils/registre.js');
 const { swn } = await import('../../outils/swn/index.js');
 poserModules([swn]);
 const { migrate, openDb } = await import('../../db/db.js');
-await import('../../bouchon/depart.js');
 const { lireBlocs, lireSysteme } = await import('./lecture-carte.js');
 const src = await import('./document-source.js');
 const e = await import('./ecriture-carte.js');

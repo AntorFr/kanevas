@@ -8,7 +8,7 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { semerMondeOutils } = await import('../../outils/semis-outils.js');
 const { poserActivation, listerCartesOutils } = await import('../outils.js');
 const { applicable } = await import('../../outils/declaration.js');
 const { niveauLecture, referenceGalaxie, galaxieLisible } = await import('./galaxies.js');
@@ -35,7 +35,7 @@ test('0022 crée les quatre tables sans toucher les lignes existantes', () => {
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  assert.equal(semerBouchon(db), true);
+  assert.equal(semerMondeOutils(db, 'swn'), true);
   const q = (sql: string, ...a: unknown[]) => db.prepare(sql).all(...a) as any[];
   const cid = (u: string) => q('SELECT id FROM comptes WHERE username=?', u)[0].id as number;
   const univers = q("SELECT id FROM univers WHERE nom = ?", "Éneria d'essai")[0].id as number;

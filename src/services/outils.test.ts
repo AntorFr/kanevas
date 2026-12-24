@@ -403,10 +403,10 @@ test('dépendances : activer A puis B, désactiver dans l\'ordre inverse', () =>
 // ----- semis -----
 
 test('semis du bouchon : systèmes, univers, rôles, responsables, seuls swn/galaxie et swn/vaisseaux activés', async () => {
-  const { semerBouchon } = await import('../bouchon/depart.js');
+  const { semerMonde } = await import('../routes/monde-semis.js');
   const db = openDb(':memory:');
   migrate(db);
-  assert.equal(semerBouchon(db), true);
+  semerMonde(db);
   const q = (sql: string, ...a: unknown[]) => db.prepare(sql).all(...a) as any[];
   const roles = (univers: string) => q(`SELECT c.username u, m.role r FROM membres m JOIN comptes c ON c.id=m.compte_id
     JOIN univers x ON x.id=m.univers_id WHERE x.nom = ? ORDER BY c.username`, univers).map((x) => `${x.u}:${x.r}`);
@@ -432,7 +432,6 @@ test('semis du bouchon : systèmes, univers, rôles, responsables, seuls swn/gal
   // « Essai B » avec « Essai A » désactivé
   const eneria = q("SELECT id FROM univers WHERE nom = ?", "Éneria d'essai")[0].id;
   assert.equal(err(() => o.poserActivation(db, id('antor'), U(eneria), 'essai/b', true)).detail, 'dependance');
-  assert.equal(semerBouchon(db), false);
 });
 
 test('creerSystemeAncienPourBouchon est inutilisable hors test et bouchon', async () => {

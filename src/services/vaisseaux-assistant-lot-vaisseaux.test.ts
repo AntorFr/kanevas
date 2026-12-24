@@ -17,14 +17,14 @@ process.env.NODE_ENV = 'test';
 
 async function monde() {
   const { openDb, migrate } = await import('../db/db.js');
-  const { semerBouchon } = await import('../bouchon/depart.js');
+  const { semerMonde } = await import('../routes/monde-semis.js');
   const { assurerCompte } = await import('../services/comptes.js');
   const { catalogueDe } = await import('../services/assistant/catalogue.js');
   const outils = await import('../services/outils.js');
   const membres = await import('../services/membres.js');
   const db = openDb(':memory:');
   migrate(db);
-  semerBouchon(db);
+  semerMonde(db);
   const id = (nom: string) => assurerCompte(db, nom).id;
   const E = (db.prepare("SELECT id FROM univers WHERE nom = 'Éneria d''essai'").get() as { id: number }).id;
   const outil = (compte: string) => catalogueDe(db, id(compte), E).outils.find((o) => o.nom === 'swn_vaisseau_calculer');

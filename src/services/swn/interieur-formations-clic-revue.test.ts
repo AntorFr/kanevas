@@ -6,7 +6,7 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { semerMondeOutils } = await import('../../outils/semis-outils.js');
 const { lireInterieur } = await import('./interieur.js');
 
 const VOILE = { couleur: '#5a6cff', force: 0.4 };
@@ -15,7 +15,7 @@ const LENTILLE = { force: 0.7, couleur: '#ffd27a' };
 function monde(secret: 0 | 1) {
   const db = openDb(':memory:');
   migrate(db);
-  assert.equal(semerBouchon(db), true);
+  assert.equal(semerMondeOutils(db, 'swn'), true);
   const q = (sql: string, ...a: unknown[]) => db.prepare(sql).all(...a) as any[];
   const cid = (u: string) => q('SELECT id FROM comptes WHERE username=?', u)[0].id as number;
   const univers = q('SELECT id FROM univers WHERE nom = ?', "Éneria d'essai")[0].id as number;

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { semerMondeOutils } = await import('../../outils/semis-outils.js');
 const { lireBlocs, lireSysteme, rechercherSystemes } = await import('./lecture-carte.js');
 const { calculerTrajet } = await import('./trajet.js');
 const { lireBlocsGeneres, compteurs, viderCacheBlocs } = await import('./cache-blocs.js');
@@ -14,7 +14,7 @@ const { poserActivation } = await import('../outils.js');
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  assert.equal(semerBouchon(db), true);
+  assert.equal(semerMondeOutils(db, 'swn'), true);
   viderCacheBlocs();
   const q = (sql: string, ...a: unknown[]) => db.prepare(sql).all(...a) as any[];
   const cid = (u: string) => q('SELECT id FROM comptes WHERE username=?', u)[0].id as number;

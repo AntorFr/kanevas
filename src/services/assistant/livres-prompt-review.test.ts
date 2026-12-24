@@ -17,7 +17,7 @@ const IMAGES = { nom: 'bouchon', generateur: (await import('../images/bouchon.js
 
 async function monde() {
   const { openDb, migrate } = await import('../../db/db.js');
-  const { semerBouchon } = await import('../../bouchon/depart.js');
+  const { semerMonde } = await import('../../routes/monde-semis.js');
   const { assurerCompte } = await import('../comptes.js');
   const outils = await import('../outils.js');
   const el = await import('./elements.js');
@@ -26,7 +26,7 @@ async function monde() {
   const { INSTRUCTION_SYSTEME } = await import('./instruction.js');
   const db = openDb(':memory:');
   migrate(db);
-  semerBouchon(db);
+  semerMonde(db);
   const un = (nom: string) => (db.prepare('SELECT id FROM univers WHERE nom = ?').get(nom) as { id: number }).id;
   const antor = assurerCompte(db, 'antor').id;
   const lea = assurerCompte(db, 'lea').id;

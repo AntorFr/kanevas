@@ -10,7 +10,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { semerMondeOutils } = await import('../../outils/semis-outils.js');
 const c = await import('../catalogues.js');
 const o = await import('../outils.js');
 const sg = await import('../sections-gerees.js');
@@ -29,7 +29,7 @@ const NB = '\u00A0';
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  semerBouchon(db);
+  semerMondeOutils(db, 'swn');
   const compte = (n: string) => (db.prepare('SELECT id FROM comptes WHERE username = ?').get(n) as any).id as number;
   const u = (db.prepare('SELECT id FROM univers WHERE nom = ?').get("Éneria d'essai") as any).id as number;
   return { db, u, antor: { compteId: compte('antor') }, lea: { compteId: compte('lea') }, roxane: { compteId: compte('roxane') } };

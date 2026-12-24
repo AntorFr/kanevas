@@ -7,7 +7,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { semerMondeOutils } = await import('../../outils/semis-outils.js');
 const k = await import('./conceptions.js');
 const calc = await import('./calcul-vaisseau.js');
 const c = await import('../catalogues.js');
@@ -24,7 +24,7 @@ const ex = (nom: string) => JSON.parse(readFileSync(new URL('../../outils/swn/ex
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  semerBouchon(db);
+  semerMondeOutils(db, 'swn');
   const compte = (n: string) => (db.prepare('SELECT id FROM comptes WHERE username = ?').get(n) as any).id as number;
   const u = (db.prepare("SELECT id FROM univers WHERE nom = ?").get("Éneria d'essai") as any).id as number;
   const fiche = (t: string) => (db.prepare('SELECT id FROM fiches WHERE univers_id = ? AND titre = ?').get(u, t) as any).id as number;
