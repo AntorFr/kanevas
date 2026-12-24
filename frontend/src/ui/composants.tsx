@@ -56,6 +56,7 @@ export function BoutonIcone({
   infobulle,
   icone: Icone,
   danger,
+  flottante,
   ecrit,
   disabled,
   onClick,
@@ -65,6 +66,8 @@ export function BoutonIcone({
   infobulle?: string;
   icone: LucideIcon;
   danger?: boolean;
+  /** Floating variant: a 44 px round button over an image (the film strip's arrows). */
+  flottante?: boolean;
   ecrit?: boolean;
 }) {
   const inactif = useInactif(disabled, false, ecrit);
@@ -74,7 +77,7 @@ export function BoutonIcone({
       title={infobulle ?? etiquette}
       {...reste}
       aria-label={etiquette}
-      className={`bouton-icone${danger ? ' danger' : ''}`}
+      className={`bouton-icone${danger ? ' danger' : ''}${flottante ? ' flottante' : ''}`}
       aria-disabled={inactif || undefined}
       onClick={(e) => {
         if (inactif) return e.preventDefault();

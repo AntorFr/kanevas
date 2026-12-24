@@ -21,18 +21,16 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **Epics en cours sur leur branche, doc encore à l'ancienne** : `kanevas-navigation-univers`,
   `kanevas-factions` ; leur rattrapage de `main` range leur texte dans les pages de sous-système, d'après la correspondance
   « ancienne section → nouvelle page » publiée dans la discussion de `kanevas-docs-regime`.
-- **`kanevas-personnages` (epic, branche `epic/kanevas-personnages`, pas encore dans `main`)** : fiche de personnage SWN
-  (`swn/personnages`) : socle en lecture (migration 0069, garde `peut(...)` dans `services/swn/personnages.ts`, module pur
-  `src/outils/swn/personnages/`, E-45), allure d'Éneria (jetons `--pj-*` lus sous `frontend/src/outils/swn/personnages/` seulement),
-  import par jeton, jeu à la table (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`, jets locaux à la page), gestion (XP, joueur, fiche
-  de la base, libre, identité, portrait, suppression, sous `version`). Pièges : `/catalogue` se déclare avant `/:pid` ; un personnage
-  illisible répond le même 404 qu'une route inconnue ; aucun texte du livre. Reste : `creer`, `monter`, équiper, E-46, impression,
-  assistant. Doc : `docs/systemes/outils/personnages*.md`.
+- **`kanevas-personnages` (epic, branche `epic/kanevas-personnages`, pas dans `main`)** : fiche de personnage SWN
+  (`swn/personnages`) : lecture (E-45, garde `peut(...)`), allure (jetons `--pj-*`), import par jeton, gestion (`-gerer`, sous
+  `version`), jeu à la table (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`, jets locaux à la page). Pièges : `/catalogue` se
+  déclare avant `/:pid` ; un personnage illisible répond le 404 d'une route inconnue ; aucun texte du livre. Reste : `creer`,
+  `monter`, équiper, E-46, impression, assistant. Doc : `docs/systemes/outils/personnages*.md`.
 - **`kanevas-navigation-univers` (déjà dans cette branche)** : menu E-42 (`menu.ts`) et ouverture rapide E-44 (un seul écouteur `/`,
   `cadre/raccourci.ts`). Doc : `docs/systemes/outils/navigation*.md`.
 - **Suite lente** : le jeu du socle entier approche la borne de 120 min du pod (`delai:` de `.sdlc.yaml`) ; un jeu coupé par
   l'échéance n'est pas un rouge, il se relance.
-
+- **Pellicule** : bloc `+++pellicule` … `+++` lu une image à la fois (`ui/pellicule.tsx`), inséré depuis l'éditeur (bouton « Pellicule », `SelecteurFichier` en mode `multiple`) ; page `docs/systemes/mediatheque/pellicule.md`, ADR `ad-pellicule-1` à `6`, recette « Film strip recipe » du README.
 ## Reste
 
 - Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : le jugement du rendu par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
