@@ -432,3 +432,10 @@ body.asst-present .cc-trajet { margin-bottom: calc(var(--e-5) + 48px + var(--e-3
 .en-surface .cc-bas, .en-surface .cc-bas-gauche { bottom: calc(var(--h-pied, 0px) + max(8px, env(safe-area-inset-bottom))); }
 .bandeaux-surface :is(.gx-geste, .gx-note, p.echec) { margin: 0; padding: var(--e-1) var(--e-3); background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); }
 .bandeaux-surface .gx-geste { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+
+/* E-23 in the surface frame (AD-cartes-rendu-1, AD-cartes-rendu-4): the map fills the frame; the page's header and lists live in the « Contenu » panel. */
+.surface > .gx-systeme-page { height: 100%; gap: 0; }
+.cs-carte.en-surface { flex: 1 1 auto; height: 100%; min-height: 0; border: 0; border-radius: 0; }
+.gx-contenu { display: flex; flex-direction: column; gap: var(--e-3); }
+.gx-contenu-tete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+.gx-contenu section h2 { margin: 0 0 var(--e-2); font-size: var(--t-16); }

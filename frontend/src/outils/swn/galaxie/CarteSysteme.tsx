@@ -1,6 +1,8 @@
+import { Maximize, Minimize } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as PointerReact, type ReactNode } from 'react';
 
 import { lire, useConnexionPerdue } from '../../../api';
+import { BandeauSurface, useDernierSurface, useSurface } from '../../../cadre/surface';
 import { chargerModule } from '../../../wasm/charger';
 import { Alerte, BandeauAnnulable, Bouton, useToasts } from '../../../ui';
 import { ColonneZoom, CommandesCarte } from '../../../ui/commandes-carte';
@@ -147,6 +149,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   const racine = useRef<HTMLDivElement>(null);
   const cadre = useRef<HTMLDivElement>(null);
   const plein = usePleinEcran();
+  const surface = useSurface();
   const [hauteur, setHauteur] = useState<number | undefined>(undefined);
   const [relance, setRelance] = useState(0);
   const toile = useRef<HTMLCanvasElement>(null);
@@ -155,6 +158,14 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   // Belts and clouds have their own layer, under the orbits (as the reference draws its orbits over its zones), over the starfield.
   const zonesRef = useRef<HTMLCanvasElement>(null);
   const [etat, setEtat] = useState<Etat>('chargement');
+  // In the surface frame « Plein écran » is the row's last command and takes the frame's whole root (AD-cartes-rendu-5); absent where the
+  // browser has no full-screen API and in the map's error state. Outside a frame the column keeps its own button.
+  const pleinDuCadre = plein.etat !== 'page';
+  const commandePlein = surface && !(typeof document !== 'undefined' && document.fullscreenEnabled === false) && !(etat === 'indisponible' && !pleinDuCadre)
+    ? { libelle: pleinDuCadre ? 'Quitter le plein écran' : 'Plein écran', icone: pleinDuCadre ? Minimize : Maximize, appuye: pleinDuCadre,
+        onChoisir: () => plein.basculer(surface.racine?.current ?? cadre.current ?? undefined) }
+    : null;
+  useDernierSurface(commandePlein);
   const planRef = useRef<Plan | null>(null);
   const [taille, setTaille] = useState({ w: 0, h: 0 });
   const [vue, setVue] = useState({ zoom: 1, dx: 0, dy: 0 });
@@ -270,7 +281,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
 
   // In the page the container takes the window below what precedes it (the header); in full screen the CSS takes over.
   useEffect(() => {
-    if (plein.etat !== 'page') return;
+    if (plein.etat !== 'page' || surface) return;
     const mesurer = () => {
       const el = cadre.current;
       if (!el) return;
@@ -281,13 +292,33 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
     window.addEventListener('resize', mesurer);
     return () => window.removeEventListener('resize', mesurer);
   });
-  // Leaving full screen puts the focus back on its button.
+  // Leaving full screen puts the focus back on its button; the frame redraws the command (its label changes) after this render, so the
+  // button is awaited in the DOM and focused the moment it is there (a mutation callback runs before the next paint).
   const etatPrecedent = useRef(plein.etat);
   useEffect(() => {
+    let fin = () => {};
     if (etatPrecedent.current !== 'page' && plein.etat === 'page') {
-      cadre.current?.querySelector<HTMLElement>('button[aria-label="Plein écran"]')?.focus();
+      const chercher = () => (cadre.current?.querySelector<HTMLElement>('button[aria-label="Plein écran"]') ?? document.querySelector<HTMLElement>('.commandes button[aria-label="Plein écran"]'));
+      const b = chercher();
+      if (b) b.focus();
+      else {
+        const o = new MutationObserver(() => {
+          const x = chercher();
+          if (x) {
+            x.focus();
+            fin();
+          }
+        });
+        o.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label'] });
+        const t = window.setTimeout(() => fin(), 2000);
+        fin = () => {
+          o.disconnect();
+          window.clearTimeout(t);
+        };
+      }
     }
     etatPrecedent.current = plein.etat;
+    return () => fin();
   }, [plein.etat]);
   // Radius and sprite side in screen pixels: from the fit only, so a body keeps its size at every zoom (AD-echelle-1).
   // Stars, planets and moons sized as the reference map sizes them: they grow with the zoom, slower than it.
@@ -915,8 +946,8 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
   const conteneur = (contenu: ReactNode) => (
     <div
       ref={cadre}
-      className="cs-carte conteneur-carte"
-      style={!enPlein && hauteur !== undefined ? { height: hauteur } : undefined}
+      className={`cs-carte conteneur-carte${surface ? ' en-surface' : ''}`}
+      style={!enPlein && !surface && hauteur !== undefined ? { height: hauteur } : undefined}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && saut && !document.querySelector('[role="dialog"], [role="alertdialog"]')) { fermerSaut(true); e.preventDefault(); e.stopPropagation(); return; }
         if (e.key === 'Escape' && surEchap && !document.querySelector('[role="dialog"], [role="alertdialog"]') && surEchap()) e.preventDefault();
@@ -933,7 +964,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
           <Alerte action={<Bouton petit onClick={() => { setEtat('chargement'); setRelance((n) => n + 1); }}>Réessayer</Bouton>}>La carte ne peut pas s’afficher ici.</Alerte>
         </div>
         <CommandesCarte
-          hautDroite={enPlein ? (
+          hautDroite={enPlein && !surface ? (
             <ColonneZoom zoom={vue.zoom} zoomMin={zoomMin} zoomMax={zoomMax} pleinEcran sansZoom
               onZoomAvant={() => undefined} onZoomArriere={() => undefined} onRecentrer={() => undefined} onPleinEcran={() => plein.basculer(cadre.current ?? undefined)} />
           ) : undefined}
@@ -1085,7 +1116,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         )}
       </div>
       <CommandesCarte
-        hautGauche={perdue && enPlein ? (
+        hautGauche={perdue && enPlein && !surface ? (
           <div className="cc-pile"><p className="gx-perdue echec" role="status">Connexion perdue.</p>{commandes}</div>
         ) : commandes}
         hautDroite={(
@@ -1094,6 +1125,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
             zoomMin={zoomMin}
             zoomMax={zoomMax}
             pleinEcran={enPlein}
+            sansPleinEcran={surface !== null}
             sansZoom={etat !== 'pret' || taille.w === 0 || !aVoir}
             onZoomAvant={() => zoomer(PAS)}
             onZoomArriere={() => zoomer(1 / PAS)}
@@ -1116,13 +1148,15 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
             {barreVoyage}
           </div>
         )}
-        bas={echecGeste ? (
+      />
+      {echecGeste && (
+        <BandeauSurface>
           <div className="ed-echec cs-echec-geste">
             <p className="echec" role="alert">{echecGeste.message}</p>
             {echecGeste.recharger && <Bouton petit onClick={() => { void edition.recharger().then(() => setEchecGeste(undefined), () => undefined); }}>Recharger</Bouton>}
           </div>
-        ) : undefined}
-      />
+        </BandeauSurface>
+      )}
       {saut && <CarteSaut coin={coinDuSaut(taille, cibles.sorties, etiquettesDesSauts(cibles.sorties, echelle))} saut={saut} base={base} suffixe={suffixe} adresseVoisin={adresseVoisin} onFermer={fermerSaut} surArrivee={surArrivee} />}
       {children}
     </>,

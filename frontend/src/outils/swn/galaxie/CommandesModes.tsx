@@ -1,4 +1,4 @@
-import { Compass, Pencil, Route } from 'lucide-react';
+import { Compass, ListTree, Pencil, Route } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { ModesSurface, type CommandeSurface, type ModeDeCadre } from '../../../cadre/surface';
@@ -23,6 +23,11 @@ export function ModesDeLaCarte({ modes, mode, onChoisir }: { modes: readonly Mod
 /** « Voyage » (AD-cartes-rendu-2): a toggle among the commands of « Explorer », for every reader. */
 export const commandeVoyage = (mode: Mode, onChoisir: (m: Mode) => void): CommandeSurface => ({
   libelle: 'Voyage', icone: Route, appuye: mode === 'voyage', onChoisir: () => onChoisir(mode === 'voyage' ? 'consulter' : 'voyage'),
+});
+
+/** « Contenu » (AD-cartes-rendu-4): the panel of a system's bodies, elements and zones; icon only, pressed while the panel shows it, for every role. */
+export const commandeContenu = (appuye: boolean, onChoisir: () => void): CommandeSurface => ({
+  libelle: 'Contenu', icone: ListTree, compacte: true, appuye, onChoisir,
 });
 
 /** The tools of the Consult mode, for a map: only the controls passed in are drawn. */
