@@ -29,7 +29,7 @@ interface Niveaux {
   estTestEcran(f: string): boolean;
   porteesSocle(fichiers: string[], lire: (f: string) => string): Map<string, Portee>;
   choisirSocle(touches: string[], fichiers: string[], lire: (f: string) => string): string[];
-  analyser(source: string, fichier: string): { imports: { spec: string }[] };
+  analyser(source: string, fichier: string): { imports: { spec: string }[]; reexports: { spec: string; type: boolean; paires?: [string, string, boolean][] }[] };
   resoudreImport(spec: string, depuis: string, existants: Set<string>): string | null;
 }
 
@@ -65,9 +65,12 @@ function choisis(touches: string[], sondes: string[] = []): string[] {
   return niveaux.choisirSocle(touches, [...fichiers, ...sondes], lire).filter((f) => retenus.has(f) || sondes.includes(f));
 }
 
-/** The repository files a source imports by a relative path. */
+/** The repository files a source imports or re-exports by a relative path, types excepted. */
 function importes(f: string): string[] {
-  return niveaux.analyser(lire(f), f).imports
+  const { imports, reexports } = niveaux.analyser(lire(f), f);
+  // A re-export loads its file like an import, unless the build erases it: `export type`, or every name typed.
+  const charges = reexports.filter((r) => !r.type && !(r.paires?.length && r.paires.every(([, , type]) => type)));
+  return [...imports, ...charges]
     .map((i) => (i.spec.startsWith('.') ? niveaux.resoudreImport(i.spec, f, existants) : null))
     .filter((c): c is string => c !== null);
 }
