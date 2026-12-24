@@ -6,7 +6,7 @@ The entities every subsystem shares, the tables the socle owns, the rules of rig
 
 | Entity | Holds | Relationships | Who reads | Who writes |
 |---|---|---|---|---|
-| **account** | the Authelia identifier (`username`, unique), the creation date; no role; the time of the last sign-in carrying the admin group (`admin_vu_le`, read only by `estAdministrateurJeton`) | — | the account itself; the members of a shared universe (its identifier); a GM entering an exact identifier learns only whether it exists; the instance admin | created at the first sign-in (B-1, AD-13) |
+| **account** | a login (`username`, unique, optional), a mail (unique, lowercase, optional; one of the two is required), a pseudo (optional), the creation date; no role; the time of the last sign-in carrying the admin group (`admin_vu_le`, read only by `estAdministrateurJeton`) | — | the account itself; the members of a shared universe (its identifier); a GM entering an exact identifier learns only whether it exists; the instance admin | created at the first sign-in (B-1, AD-13) |
 | **universe** | name, description, creation date, key | → game system (optional) | its members; its name and member count: the instance admin | creation: any account (B-2); update: GM; deletion: GM |
 | **member** | (universe, account, GM \| Player role) | universe, account | the universe's members; the instance admin | the universe's GM; the instance admin (this table only, AD-9, AD-86); at least one GM per universe (B-5) |
 | **instance setting** | key, value, date and account of the change | — | the instance admin | the instance admin (AD-143) |
@@ -23,7 +23,7 @@ The entities every subsystem shares, the tables the socle owns, the rules of rig
 
 | Table | Columns (excluding keys) | Constraints |
 |---|---|---|
-| `comptes` | `id`, `username` (Authelia identifier, the `preferred_username`), `cree_le`, `admin_vu_le` | unique non-empty `username`; never a role or a group (groups live in the session) |
+| `comptes` | `id`, `username` (the login: Authelia's `preferred_username`, or chosen), `email`, `pseudo`, `cree_le`, `admin_vu_le`, `nom_affiche` (generated: pseudo, else login, else mail) | `username` and `email` nullable and unique, `email` in lowercase, `pseudo` of 1 to 40 characters, at least one of login and mail; never a role or a group (groups live in the session) |
 | `univers` | `id`, `nom`, `description`, `cree_le`, `cle` | `nom` of 1 to 80 characters after trimming; the key is drawn and changed only in `services/cles.ts` |
 | `membres` | `univers_id`, `compte_id`, `role` (`mj` \| `joueur`) | primary key (`univers_id`, `compte_id`); foreign keys; an index by account; at least one `mj` per universe is enforced by the service (B-5), not by the database |
 | `reglages_instance` | `cle`, `valeur`, `modifie_le`, `modifie_par` | primary key `cle`; `modifie_par` is `SET NULL` with its account; the only key is `fichiers_max_mo`, from 1 to 500, 75 by default |

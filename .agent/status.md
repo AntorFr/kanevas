@@ -5,8 +5,8 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 
 ## État
 
-- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations `src/db/migrations/` jusqu'à 0068) et
-  frontend React/Vite, une image, un pod. Connexion OIDC (bouchon `KANEVAS_STUB=1`), rôles lus à chaque requête dans `membres`.
+- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations `src/db/migrations/` jusqu'à 0069) et
+  frontend React/Vite, une image, un pod. Connexion OIDC par un fournisseur principal et un second optionnel pour les invités (`OIDC_SECOND_*`, page `/connexion` à un bouton chacun, clé login ou mail par fournisseur, `docs/systemes/socle/acces.md`) ; comptes à login, mail et pseudo, « Mon compte » ; création d'univers réservée à l'admin d'instance ; bouchon `KANEVAS_STUB=1`), rôles lus à chaque requête dans `membres`.
 - **Doc au régime des docs** : `ARCHITECTURE.md` est la carte (vue d'ensemble, modules, quatorze sous-systèmes, invariants
   transverses) ; chaque sous-système a sa page `docs/systemes/<nom>.md` et ses sous-pages, ses ADR sont dans `docs/adr/`
   (un par `AD-n`, une ligne dans l'index `Decisions` de la page). Besoins, parcours, écrans et données sont dans les pages de

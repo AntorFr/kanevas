@@ -115,7 +115,7 @@ The product's screens are illustrated by `docs/maquettes/` (one HTML mockup per 
 - **Token doors** (`/api/v1`, alias `/api/import/v1`, and `/mcp`): a Bearer `kvs_…` token whose access is the lesser of the
   token's and the account's current role (`niveauEffectif`); a refusal is always the same 401 and opens no batch. Instance
   routes (`/api/v1/instance/…`) need a token of level « administrateur » whose account is still the administrator.
-- **Identity provider**: OIDC login and callback only; an identity, never a role.
+- **Identity providers**: OIDC login and callback only, the main one and an optional second one for guests; an identity, never a role, and only the main one's groups count.
 - **Model and image engine**: reached through ports (`AgentTransport`, the image adapters), each with a stub for tests and
   an explicit « unavailable » state — never a silent fallback to the stub.
 - **Volume**: the database file, the session key, the model token file and `attachments/` (written only through
