@@ -1,5 +1,5 @@
 // `scripts/planche-carte.mjs comparer` (AD-normes-1), played on synthetic PNG: the maps are compared pixel for pixel, the 3D views
-// alone within 100 px by 20 levels, the night face excluded; the exit code and the page say which view fails and by how much.
+// alone within 100 px by 40 levels, the night face excluded; the exit code and the page say which view fails and by how much.
 // No product, no server: `comparer` only decodes the two series and draws JPEG with the system's Chromium.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -93,24 +93,24 @@ describe('planche-carte comparer · les vues de carte au pixel près', () => {
 });
 
 describe('planche-carte comparer · la vue 3D dans sa tolérance', () => {
-  test('bord : 100 pixels de 20 niveaux passent, et la page écrit la tolérance, les exclus et les différents', () => {
-    const r = comparer({ 'sombre-3d-glace-une-lune-1280x800': [clair, decales(100, 20)] });
+  test('bord : 100 pixels de 40 niveaux passent, et la page écrit la tolérance, les exclus et les différents', () => {
+    const r = comparer({ 'sombre-3d-glace-une-lune-1280x800': [clair, decales(100, 40)] });
     assert.equal(r.code, 0, r.sortie);
-    assert.match(r.page, /at most 100 differing pixels, each by at most 20 levels/);
-    assert.match(r.page, /\| sombre-3d-glace-une-lune-1280x800 \|.*100 \(≤ 20 levels\) · 0 night px excluded/);
+    assert.match(r.page, /at most 100 differing pixels, each by at most 40 levels/);
+    assert.match(r.page, /\| sombre-3d-glace-une-lune-1280x800 \|.*100 \(≤ 40 levels\) · 0 night px excluded/);
   });
 
   test('bord : 101 pixels différents sortent en code 1, vue et compte nommés', () => {
-    const r = comparer({ 'sombre-3d-glace-une-lune-1280x800': [clair, decales(101, 20)] });
+    const r = comparer({ 'sombre-3d-glace-une-lune-1280x800': [clair, decales(101, 40)] });
     assert.equal(r.code, 1);
-    assert.match(r.sortie, /sombre-3d-glace-une-lune-1280x800: 101 px \(up to 20 levels\)/);
+    assert.match(r.sortie, /sombre-3d-glace-une-lune-1280x800: 101 px \(up to 40 levels\)/);
     assert.match(r.page, /\*\*101\*\*/);
   });
 
-  test('bord : un pixel à 21 niveaux sort en code 1', () => {
-    const r = comparer({ 'clair-3d-gazeuse-sans-anneau-1280x800': [clair, decales(1, 21)] });
+  test('bord : un pixel à 41 niveaux sort en code 1', () => {
+    const r = comparer({ 'clair-3d-gazeuse-sans-anneau-1280x800': [clair, decales(1, 41)] });
     assert.equal(r.code, 1);
-    assert.match(r.sortie, /clair-3d-gazeuse-sans-anneau-1280x800: 1 px \(up to 21 levels\)/);
+    assert.match(r.sortie, /clair-3d-gazeuse-sans-anneau-1280x800: 1 px \(up to 41 levels\)/);
   });
 
   test('exclusion : la face nocturne (canal le plus clair ≤ 40 dans les deux) n’est pas comptée, et est dite', () => {
