@@ -969,16 +969,13 @@ function fichiersNommes(litteral, depuis, fichiers, dossiers) {
 }
 
 /**
- * AD-socle-1 to 6: the test files (`src/`, `frontend/src/`) that the `touches` can reach, sorted; the screen tests are exactly
- * those `choisirTestsEcran` chooses (AD-socle-2). When in doubt, every test.
+ * AD-socle-4: what each test file of `src/` and `frontend/src/` reaches, `Map<test, { vus, douteux, construit }>`: the files
+ * (another test file among them), whether it is in doubt, whether it serves the build. Read by `choisirSocle` and by the guard of
+ * the tests played for every change (AD-sous-systeme-6).
  */
-export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'utf8'), lireBase = () => null) {
-  const ecrans = choisirTestsEcran(touches, fichiers, lire, lireBase);
+export function porteesSocle(fichiers, lire) {
   const tous = choisirFichiers(fichiers.filter((f) => f.startsWith('src/') || f.startsWith('frontend/src/')));
-  const horsEcran = tous.filter((f) => !TEST_ECRAN.test(f));
   const existants = new Set(fichiers);
-  const choisis = new Set(ecrans);
-  const toutJouer = () => horsEcran.forEach((f) => choisis.add(f));
 
   const dossiers = new Map(); // folder → tracked files under it
   for (const f of fichiers) {
@@ -1039,6 +1036,24 @@ export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'u
     return { vus, douteux, construit };
   };
   const portees = new Map(tous.map((t) => [t, atteinte(t)]));
+  return portees;
+}
+
+/**
+ * AD-socle-1 to 6: the test files (`src/`, `frontend/src/`) that the `touches` can reach, sorted; the screen tests are exactly
+ * those `choisirTestsEcran` chooses (AD-socle-2). When in doubt, every test.
+ */
+export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'utf8'), lireBase = () => null) {
+  const ecrans = choisirTestsEcran(touches, fichiers, lire, lireBase);
+  const tous = choisirFichiers(fichiers.filter((f) => f.startsWith('src/') || f.startsWith('frontend/src/')));
+  const horsEcran = tous.filter((f) => !TEST_ECRAN.test(f));
+  const existants = new Set(fichiers);
+  const choisis = new Set(ecrans);
+  const toutJouer = () => horsEcran.forEach((f) => choisis.add(f));
+
+  const { analyse, cible } = outilsModules(fichiers, lire);
+  const modulesConnus = new Set(fichiers.map((f) => MODULE_RUST.exec(f)?.[1]).filter(Boolean).map(nomDeModule));
+  const portees = porteesSocle(fichiers, lire);
   const placees = new Set();
   for (const p of portees.values()) p.vus.forEach((f) => placees.add(f));
   const { graphe, ecartes } = lireGraphe(fichiers, lire);

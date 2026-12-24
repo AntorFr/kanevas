@@ -31,3 +31,120 @@ One row per test file that the socle chooses for any change of the build (served
 
 | Test file | Reason |
 |---|---|
+| `frontend/src/barre-titres.test.ts` | `frontend/src/outils/registre.ts`, which it reaches, names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
+| `frontend/src/ecrans/systeme-parametres.test.ts` | Serves the built application: every change of the build chooses it. |
+| `frontend/src/outils/battlemap/flux.test.ts` | It names a folder that holds `frontend/src/outils/battlemap/table/logique.test.ts`. |
+| `frontend/src/outils/swn/galaxie/halo-retire-source.test.ts` | It names a folder that holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/outils/swn/galaxie/mode-besoin.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
+| `frontend/src/saisie-en-cours.test.ts` | `frontend/src/outils/registre.ts`, which it reaches, names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
+| `frontend/src/systeme-regles.test.ts` | `frontend/src/outils/registre.ts`, which it reaches, names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
+| `frontend/src/ui/composants-e24.test.ts` | It names a folder that holds `frontend/src/ui/avatar-initiales.test.ts`. |
+| `frontend/src/ui/fondations.test.ts` | Serves the built application: every change of the build chooses it. |
+| `frontend/src/ui/toast-action.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/bouchon/depart-natures.test.ts` | The whole stub world is its subject: imports `src/bouchon/depart.ts`. |
+| `src/bouchon/depart-vidage.test.ts` | The whole stub world is its subject: imports `src/bouchon/depart.ts`. |
+| `src/bouchon/depart.test.ts` | The whole stub world is its subject: imports `src/bouchon/depart.ts`. |
+| `src/bouchon/jeton-administrateur-bouchon-review.test.ts` | The whole stub world is its subject: imports `src/app.ts`, `src/bouchon/depart.ts`. |
+| `src/doc-anglais-code-en-ligne.test.ts` | Reads `src/doc-anglais.test.ts`, the rule it checks. |
+| `src/outils/declaration.test.ts` | The list of tool modules and the application run as the image runs it are its subject: imports `src/outils/modules.ts`. |
+| `src/outils/production-ensemble-besoin.test.ts` | It names a folder that holds `src/outils/swn/apercus-ensemble-besoin.test.ts`. |
+| `src/outils/registre-pose.test.ts` | It names a folder that holds `src/outils/swn/apercus-ensemble-besoin.test.ts`. |
+| `src/outils/swn/assistant-ecriture.test.ts` | It names a folder that holds `src/outils/swn/apercus-ensemble-besoin.test.ts`. |
+| `src/outils/swn/assistant-lecture.test.ts` | It names a folder that holds `src/outils/swn/apercus-ensemble-besoin.test.ts`. |
+| `src/outils/swn/carte-modes-memoire-ecran-besoin.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
+| `src/outils/swn/carte-systeme-edition-ecran.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
+| `src/outils/swn/carte-systeme-palette-besoin-ecran.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
+| `src/outils/swn/galaxie-etoiles-systemes-verification-ecran.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
+| `src/outils/swn/regles/ecriture.test.ts` | It names a folder that holds `src/outils/swn/regles/forme.test.ts`. |
+| `src/outils/swn/regles/regles.test.ts` | It names a folder that holds `src/outils/swn/regles/ecriture.test.ts`. |
+| `src/routes/agentique-livres-ensemble-besoin.test.ts` | Proves that `semerBouchon` does not seed twice: imports `src/bouchon/depart.ts`. |
+| `src/routes/cles-api.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/routes/cles-besoin.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/routes/cles-verification-besoin.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/routes/contenu-public.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/routes/demo-composants.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/routes/frontend.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/routes/galaxie-etoiles-systemes-ensemble-besoin.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
+| `src/routes/galaxie-etoiles-systemes-verification-besoin.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
+| `src/routes/import-fiches-rejeu.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/routes/liens-ecriture-besoin.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/routes/liens-profonds-ensemble-besoin.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
+| `src/routes/marque-lot-ecrans.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/routes/marque.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/routes/pellicule-ensemble-besoin.test.ts` | Seeds the whole stub world, or mounts the whole application: imports `src/app.ts`, `src/bouchon/depart.ts`. |
+| `src/routes/pellicule-jetons-ensemble-besoin.test.ts` | Seeds the whole stub world, or mounts the whole application: imports `src/app.ts`, `src/bouchon/depart.ts`. |
+| `src/routes/suggestion-comptes-instance-review.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/routes/surcharge-detachement.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/routes/surcharge-socle.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
+| `src/routes/systemes-elements-lien.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/scripts-tests/archive-web.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/avancement-coupure.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
+| `src/scripts-tests/avancement-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
+| `src/scripts-tests/declarations-ecrans.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
+| `src/scripts-tests/duree-tests-ecran.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/ecrans-liste-declaration.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/ecrans-liste-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
+| `src/scripts-tests/ecrans-ui-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
+| `src/scripts-tests/harnais-attentes-fixes.test.ts` | Scans every test source of `src/`, `frontend/src/` and `scripts/` for fixed waits. |
+| `src/scripts-tests/installation-declaree-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/inventaire-ecrans.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/jouer-liste.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/niveau-local-ensemble.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/niveaux-base-refusee.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/niveaux-ecrans-choix.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/niveaux-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
+| `src/scripts-tests/niveaux-tests.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/niveaux-ui-css.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/niveaux-ui-declarations.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/niveaux-ui-index.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/outillage-isole-ensemble-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/registre-outils-lecteurs.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
+| `src/scripts-tests/rejouer-chemin-faux.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/rejouer-meme-titre.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/rejouer-rapport.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/rejouer-sans-etat-garde.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/sdlc-declaration-socle-jouer.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
+| `src/scripts-tests/sdlc-niveaux-declares.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/socle-choix.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/socle-jouer-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
+| `src/scripts-tests/socle-lecture-applicative-formes.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/socle-lecture-applicative.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/socle-lecture-exec.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/socle-portee-lisible.test.ts` | This guard: it reads every test file of `src/` and `frontend/src/`. |
+| `src/scripts-tests/tests-hors-ecran-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/tests-hors-ecran-portes-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/touches-precis-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
+| `src/scripts-tests/web-publie-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/services/assistant/elements-source-scan.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/assistant/outils-sons.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |
+| `src/services/battlemap-direction-annuler.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |
+| `src/services/cles.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |
+| `src/services/comptes-admin-vu.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/fichiers-droits.test.ts` | It names a folder that holds `src/services/images/connexion-codex.test.ts`. |
+| `src/services/fichiers.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/historique-contexte.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |
+| `src/services/historique.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |
+| `src/services/inventaire-ecritures.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
+| `src/services/jetons-systemes-source.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/markdown-pellicule.test.ts` | Seeds the whole stub world, or mounts the whole application: imports `src/bouchon/depart.ts`. |
+| `src/services/outils-assistant-lot-outils.test.ts` | It names a folder that holds `src/services/assistant/agents-bouchon-review.test.ts`. |
+| `src/services/references-fichier.test.ts` | It names a folder that holds `src/services/images/connexion-codex.test.ts`. |
+| `src/services/sons-ecrivain.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
+| `src/services/sons-mesures.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
+| `src/services/swn/catalogue-aspects.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/swn/catalogue-vaisseaux.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/swn/ecriture-carte.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/swn/ecriture-elements.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/swn/ecriture-systeme.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/swn/illustration-fiche.test.ts` | Scans `src/services/swn/` and `src/outils/swn/`, which hold the tests of the star map. |
+| `src/services/swn/lisibilite.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
+| `src/services/swn/reglages.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/wasm/battlemap-regles.test.ts` | Scans every source of `src/` and `frontend/src/`. |
+| `src/wasm/coeur.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/wasm/essai-construite.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/wasm/essai-hors-production.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/wasm/exemple.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/wasm/image.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/wasm/rendu.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/wasm/scripts.test.ts` | Serves the built application: every change of the build chooses it. |
+| `src/wasm/verifier.test.ts` | Serves the built application: every change of the build chooses it. |
