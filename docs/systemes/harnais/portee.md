@@ -22,11 +22,12 @@ In the application's own sources (`src/`, `frontend/src/`, tests, `src/e2e/` and
 | Change | Off-screen tests chosen, not counted: the rows of the table below |
 |---|---|
 | `src/services/swn/galaxies.ts` alone | at most 80, also not counted: the tests that exercise the star map |
+| `src/services/swn/personnages.ts` alone, once it exists | as `galaxies.ts` |
 | one server test file alone | that file only |
 
 A test exercises the star map when it imports, itself, a file of `src/outils/swn/`, of `src/services/swn/` or `src/bouchon/semis/swn.ts`: the change is its subject, however many such tests there are. The ceiling counts the tests that reach the star map through something else (a shared helper, a core service, a literal), which is what a regression adds.
 
-The measure of the delivery (the same two changes, plus `src/services/swn/personnages.ts` when it is on `main`) is said in the README beside the durations, with the counts of `main` at `14edb196` before this work: 537 and 537 server tests.
+The measure of the delivery (the same two changes, plus `src/services/swn/personnages.ts` when it is on the measured head) is said in the README beside the durations, with the counts of `main` at `14edb196` before this work: 537 and 537 server tests.
 
 ## Played for every change
 

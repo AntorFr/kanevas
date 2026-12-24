@@ -6,7 +6,7 @@ In force.
 
 ## Context
 
-The need names `src/services/swn/personnages.ts`: a change of it alone must play the tests that exercise the characters and those that really import it, not almost the whole server. The characters feature (kanevas#330) brings to `main` an import of that service in `src/services/historique.ts` (the guard of a character's journal) and in `src/routes/import.ts` (the tool's name). The history service is imported by the core write services, so through it nearly every server test would reach the characters.
+The need names `src/services/swn/personnages.ts`: a change of it alone must play the tests that exercise the characters and those that really import it, not almost the whole server. The characters work (epic `kanevas-personnages`, not on `main` yet) brings an import of that service in `src/services/historique.ts` (the guard of a character's journal) and in `src/routes/import.ts` (the tool's name). The history service is imported by the core write services, so through it nearly every server test would reach the characters.
 
 ## Decision
 
@@ -17,5 +17,7 @@ No file of `src/services/` outside `src/services/swn/`, and not `src/routes/impo
 Posing the guard at startup like the tool registry (AD-sous-systeme-2): one read has one caller, moving it is enough and leaves nothing to pose. Accepting the reach as a real import: the need's own example is such a chain (`app.ts`, `import.ts`, the characters) and asks to cut it.
 
 ## Consequences
+
+The guard of AD-sous-systeme-6 holds this once the service exists, together with the ceiling of its change alone: the branch that brings the characters next to this split, from either side, fails there and moves the import. Until then the rule has nothing to check, and the measure of `galaxies.ts` stands for the need's example.
 
 A test reaches the character service when it mounts or imports the star map or the characters, not when it writes a sheet.
