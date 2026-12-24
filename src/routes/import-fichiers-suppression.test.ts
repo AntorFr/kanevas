@@ -12,7 +12,7 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { ajouterMembreNoyau } = await import('../services/membres.js');
@@ -22,14 +22,14 @@ const { ajouterFichier } = await import('../services/fichiers.js');
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082', 'hex');
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-async function connecter(app: Awaited<ReturnType<typeof buildApp>>, compte: string) {
+async function connecter(app: Awaited<ReturnType<typeof monterApi>>, compte: string) {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
   return { cookie: `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}` };
 }
 
 async function monter() {
-  const app = await buildApp();
+  const app = await monterApi();
   const antor = await connecter(app, 'antor');
   await connecter(app, 'lea');
   const u = (await app.inject({ method: 'POST', url: '/api/univers', headers: antor, payload: { nom: 'Alpha' } })).json() as { id: number };

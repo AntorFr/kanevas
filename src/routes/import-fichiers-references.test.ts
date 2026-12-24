@@ -11,14 +11,14 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = mkdtempSync(join(tmpdir(), 'import-refs-'));
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi } = await import('./monde-routes-api.js');
+const { JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
 const PNG2 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7, 7, 7, 7]);
 const PDF = Buffer.from('%PDF-1.4 tarifs');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 
 async function connecter(app: App, compte: string) {
   const res = await app.inject({
@@ -47,8 +47,8 @@ function multipart(contenu: Buffer, champs: Record<string, string>) {
 }
 
 async function monter() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterApi();
+  semerMondeApi(app.db);
   const u = app.db.prepare("SELECT id FROM univers WHERE nom = 'Essai Kanka'").get() as { id: number };
   const auth = { authorization: `Bearer ${JETON_BOUCHON}` };
   const base = `/api/import/v1/univers/${u.id}`;
