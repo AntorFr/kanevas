@@ -153,9 +153,10 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
   /** A screen point of the outline of a zone (its clickable band): the first vertex of its first border. */
   const surContour = (page: Any, cle: string): Promise<{ x: number; y: number }> => page.evaluate((k: string) => {
     const el = document.querySelector(`g.gx-zone[data-zone="${k}"] .gx-zone-bord`) as SVGPolylineElement;
-    const v = el.points.getItem(0);
+    // the middle of the first segment: the corner of a band may sit under the controls' margin once the map is the whole window
+    const [v, w] = [el.points.getItem(0), el.points.getItem(1)];
     const m = el.getScreenCTM()!;
-    const q = new DOMPoint(v.x, v.y).matrixTransform(m);
+    const q = new DOMPoint((v.x + w.x) / 2, (v.y + w.y) / 2).matrixTransform(m);
     return { x: q.x, y: q.y };
   }, cle);
 

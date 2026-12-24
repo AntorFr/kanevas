@@ -530,7 +530,8 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     assert.equal(await tel.page.locator('#assistant-bouton').count(), 1);
     assert.equal(await tel.page.locator('.commandes').getByRole('radiogroup').count(), 0, 'les modes sont des lignes de « Commandes »');
     await tel.page.locator('.commandes').getByRole('button', { name: 'Commandes', exact: true }).click();
-    for (const ligne of ['Explorer', 'Éditer', 'Voyage', 'Plein écran']) assert.equal(await tel.page.getByRole('menuitem', { name: ligne }).count(), 1, ligne);
+    for (const mode of ['Explorer', 'Éditer']) assert.equal(await tel.page.getByRole('radio', { name: mode, exact: true }).count(), 1, `${mode} : première ligne de « Commandes »`);
+    for (const ligne of ['Voyage', 'Plein écran']) assert.equal(await tel.page.getByRole('menuitem', { name: ligne }).count(), 1, ligne);
     await tel.page.keyboard.press('Escape');
     await cap(tel.page, 'e21-390-antor');
     await tel.ctx.close();

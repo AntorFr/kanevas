@@ -81,17 +81,24 @@ describe('E-21 : le halo de la grille est de 2 anneaux, sans réglage', { skip: 
   }, { timeout: 180000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
+  /** At 390 px the modes and « Voyage » are lines of the frame's « Commandes » (AD-cartes-rendu-2), from 760 px controls of the row. */
+  const choisirMode = async (page: Any, role: 'radio' | 'button', nom: string) => {
+    const direct = page.getByRole(role, { name: nom, exact: true });
+    if (await direct.count()) { await direct.click(); return; }
+    await page.getByRole('button', { name: 'Commandes', exact: true }).click();
+    await page.getByRole(role === 'radio' ? 'radio' : 'menuitem', { name: nom, exact: true }).click();
+  };
   const sansGroupe = async (largeur: number) => {
     const { page, ctx } = await ouvre('Antor', largeur, '20', `?systeme=${ISOLE.cle}`);
     for (const [mode, role] of [['Consulter', 'radio'], ['Voyage', 'button'], ['Créer / modifier', 'radio']] as const) {
       // « Explorer | Éditer » and the « Voyage » toggle (AD-cartes-rendu-2): « Consulter » is the first mode of the map, « Voyage » its toggle
-      if (mode !== 'Consulter') await page.getByRole(role, { name: mode === 'Créer / modifier' ? 'Éditer' : mode, exact: true }).click();
+      await choisirMode(page, role, mode === 'Créer / modifier' ? 'Éditer' : mode === 'Consulter' ? 'Explorer' : mode);
       assert.equal(await page.getByRole('group', { name: 'Halo de la grille' }).count(), 0, `groupe absent en « ${mode} »`);
       assert.equal(await page.getByRole('button', { name: 'Halo plus petit' }).count(), 0);
       assert.equal(await page.getByRole('button', { name: 'Halo plus grand' }).count(), 0);
       assert.equal(await page.getByText('Halo', { exact: true }).count(), 0);
     }
-    await page.getByRole('radio', { name: 'Explorer', exact: true }).click();
+    await choisirMode(page, 'radio', 'Explorer');
     await page.getByLabel('Noms', { exact: true }).first().waitFor();
     await page.screenshot({ path: `${SHOTS}/outils-${largeur}.png` });
     await ctx.close();

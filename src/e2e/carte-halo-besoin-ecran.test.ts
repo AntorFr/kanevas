@@ -83,7 +83,7 @@ describe('E-21 : sans valeur gardée, la carte a 2 anneaux de halo et les outils
 
     it(`à ${largeur} px, les outils de Consulter commencent par la recherche « Rechercher un système », sans groupe Halo ni place vide devant`, async () => {
       const { page, ctx } = await ouvre(largeur);
-      await page.getByRole('radio', { name: 'Explorer', exact: true }).click();
+      if (await page.getByRole('radio', { name: 'Explorer', exact: true }).count()) await page.getByRole('radio', { name: 'Explorer', exact: true }).click(); // at 390 px the modes are in « Commandes »: the map opens in « Explorer »
       const champ = page.getByLabel('Rechercher un système');
       await champ.first().waitFor();
       assert.equal(await page.getByRole('group', { name: 'Halo de la grille' }).count(), 0);
