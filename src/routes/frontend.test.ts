@@ -15,9 +15,9 @@ process.env.KANEVAS_STUB = '1';
 process.env.FRONTEND_DIR = racine;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
 
-async function session(app: Awaited<ReturnType<typeof buildApp>>) {
+async function session(app: Awaited<ReturnType<typeof monterInstance>>) {
   const res = await app.inject({
     method: 'POST',
     url: '/connexion-bouchon',
@@ -30,7 +30,7 @@ async function session(app: Awaited<ReturnType<typeof buildApp>>) {
 }
 
 test('sans session : adresse d’écran et asset redirigent vers la connexion', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   for (const url of ['/', '/univers/1', '/assets/app.js']) {
     const r = await app.inject({ url });
     assert.equal(r.statusCode, 302, url);
@@ -40,7 +40,7 @@ test('sans session : adresse d’écran et asset redirigent vers la connexion', 
 });
 
 test('avec session : toute adresse inconnue sert index.html, avec la meta bouchon', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const h = await session(app);
   for (const url of ['/', '/univers/1/fiches/lieux', '/n-importe-quoi']) {
     const r = await app.inject({ url, headers: h });
@@ -54,7 +54,7 @@ test('avec session : toute adresse inconnue sert index.html, avec la meta boucho
 });
 
 test('avec session : /assets/ sert le fichier ; un fichier hors assets n’est pas servi', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const h = await session(app);
   const a = await app.inject({ url: '/assets/app.js', headers: h });
   assert.equal(a.statusCode, 200);
@@ -67,7 +67,7 @@ test('avec session : /assets/ sert le fichier ; un fichier hors assets n’est p
 });
 
 test('/api inconnu ne sert pas le shell ; POST inconnu non plus', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const h = await session(app);
   const r = await app.inject({ url: '/api/inexistant', headers: h });
   assert.equal(r.statusCode, 404);

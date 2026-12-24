@@ -11,8 +11,8 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterInstance } = await import('./monde-routes-instance.js');
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type Hote = { cookie: string };
 type Verbe = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
@@ -56,7 +56,7 @@ const lignes = (app: App) => (app.db.prepare('SELECT COUNT(*) AS n FROM cartes')
 
 async function monter() {
   for (const n of readdirSync(RACINE)) if (n !== 'tmp') rmSync(join(RACINE, n), { recursive: true, force: true });
-  const app = await buildApp();
+  const app = await monterInstance();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const teo = await connecter(app, 'teo');

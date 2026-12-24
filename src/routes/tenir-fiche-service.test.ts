@@ -12,15 +12,16 @@ delete process.env.DB_PATH;
 const DISQUE = mkdtempSync(join(tmpdir(), 'kv-disque-'));
 process.env.ATTACHMENTS_DIR = DISQUE;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon, semerIllustrations, JETON_BOUCHON } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi, JETON_BOUCHON } = await import('./monde-routes-instance.js');
+const { semerIllustrations } = await import('./monde-illustrations.js');
 const { creerCompteRendu } = await import('../services/comptes_rendus.js');
 const { creerFiche } = await import('../services/fiches.js');
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 async function monde() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   await semerIllustrations(app.db, DISQUE);
   const idU = (nom: string) => (app.db.prepare('SELECT id FROM univers WHERE nom = ?').get(nom) as Any).id as number;
   const idC = (u: string) => (app.db.prepare('SELECT id FROM comptes WHERE username = ?').get(u) as Any).id as number;

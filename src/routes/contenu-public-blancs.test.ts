@@ -8,10 +8,10 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterInstance>>;
 
 async function connecter(app: App, compte: string) {
   const res = await app.inject({
@@ -34,8 +34,8 @@ const BLANCS: Array<[string, string]> = [
 for (const [nom, w] of BLANCS) {
   for (const [cote, ligne] of [['avant', `${w}:::`], ['après', `:::${w}`]] as const) {
     test(`B-34 : ligne ${cote === 'avant' ? 'bordée avant' : 'bordée après'} par ${nom}, rien du bloc ni de sa suite ne sort vers Léa`, async () => {
-      const app = await buildApp();
-      semerBouchon(app.db);
+      const app = await monterInstance();
+      semerMondeApi(app.db);
       const antor = await connecter(app, 'antor');
       const lea = await connecter(app, 'lea');
       const u = app.db.prepare("SELECT id FROM univers WHERE nom = 'Lame d''Ébène'").get() as { id: number };

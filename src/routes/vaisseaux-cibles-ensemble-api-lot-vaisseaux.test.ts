@@ -23,10 +23,10 @@ import type { Any } from './serveur-lot-vaisseaux.ts';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
 
-type Appli = Awaited<ReturnType<typeof buildApp>>;
+type Appli = Awaited<ReturnType<typeof monterInstance>>;
 const applis: Appli[] = [];
 after(() => applis.forEach((a) => void a.close()));
 
@@ -91,8 +91,8 @@ const catalogue = (version = 'cibles-1', plus: Any = {}): Any => ({
 interface Monde { E: number; V: string; antor: Client; lea: Client; etoile: number; db: Appli['db'] }
 
 async function monde(cat: Any = catalogue()): Promise<Monde> {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   await app.listen({ port: 0, host: '127.0.0.1' });
   applis.push(app);
   const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;

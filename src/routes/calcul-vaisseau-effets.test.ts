@@ -7,8 +7,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { poserActivation } = await import('../services/outils.js');
 const { calculer } = await import('../outils/swn/regles/vaisseau.js');
@@ -45,8 +45,8 @@ const catalogue = {
 };
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterInstance();
+  assert.equal(semerMondeApi(app.db), true);
   const antor = trouverCompte(app.db, 'antor')!.id;
   const E = (app.db.prepare('SELECT id FROM univers WHERE nom = ?').get("Éneria d'essai") as any).id as number;
   poserActivation(app.db, antor, { niveau: 'univers', id: E }, T, true);
