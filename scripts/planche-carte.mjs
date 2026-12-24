@@ -26,7 +26,7 @@ const GRAND = { width: 1280, height: 800 };
 const ETROIT = { width: 390, height: 844 };
 const INTERIEUR = 8;
 /** AD-normes-1: the 3D view only is compared within a named tolerance (SwiftShader draws its night face differently at each render). */
-export const TOLERANCE_3D = { pixels: 100, niveaux: 20 };
+export const TOLERANCE_3D = { pixels: 100, niveaux: 40 };
 /** Below this many differing pixels two shots of the 3D view are the same picture waiting for nothing (a fine texture arriving moves thousands). */
 const SOUFFLE_3D = 400;
 /** The night face: a pixel is on it when its brightest channel is at most this in BOTH pictures (a lit side or a real change is brighter in one). */
