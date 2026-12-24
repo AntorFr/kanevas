@@ -10,7 +10,7 @@ A test can be red only because a neighbour in its file ran before it (shared sta
 
 ## Decision
 
-`scripts/rejouer-tests.mjs` resolves each name to its files (`resoudre`, `cheminDeclare`, unchanged) and runs `node --test` on those files with no `--test-name-pattern`: every test of a file that holds a named test is played, in the file's order. The exit is non-zero when any test of those files is red, a neighbour included. With `--rapport <file>`, the TAP holds every test played, neighbours included. `motif` (the name pattern) goes, with its test. The build steps still follow the files (`src/e2e/`, `src/wasm/`).
+`scripts/rejouer-tests.mjs` resolves each name to its files (`resoudre`, `cheminDeclare`; how a name is read is AD-rejeu-2 and 3) and runs `node --test` on those files with no `--test-name-pattern`: every test of a file that holds a named test is played, in the file's order. The exit is non-zero when any test of those files is red, a neighbour included. With `--rapport <file>`, the TAP holds every test played, neighbours included. `motif` (the name pattern) goes, with its test. The build steps still follow the files (`src/e2e/`, `src/wasm/`).
 
 ## Rejected
 

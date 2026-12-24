@@ -13,7 +13,7 @@ In force.
 In `scripts/niveaux-tests.mjs` (`decouperTests`, `resoudre`):
 
 - several name arguments: each one, trimmed, is one name, never split;
-- a single name argument (by hand, or an older caller joining names): it is split at line ends; each line is first taken whole, and split on `|` only when, whole, it names no test of any file.
+- a single name argument (by hand, or an older caller joining names): it is split at line ends; each line is first taken whole, and split on `|` only when, whole, it names no test of any file (this check needs the files, so it lives in `resoudre`; `decouperTests` stays pure).
 
 Options (`--installe`, `--fichiers`, `--rapport <file>`) are not names, as before. Duplicates are dropped. An unknown name is an error (exit 1, named on stderr), and `--fichiers` prints one `name<TAB>file` line per name found.
 
