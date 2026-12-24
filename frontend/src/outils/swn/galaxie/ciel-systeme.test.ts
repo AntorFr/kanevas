@@ -105,6 +105,28 @@ describe('ceinture', () => {
   });
 });
 
+describe('ceinture : les matériaux et un nombre de rochers hors de l’ordinaire', () => {
+  const ceinture = (parametres: Record<string, unknown>): FormationSysteme =>
+    ({ cle: 'ceinture-m', forme: 'anneau', nom: null, parametres: { de: 2, a: 3, ...parametres }, etoile_rang: 0 });
+
+  it('seuls les matériaux de la liste qui ont un poids, tous ceux-là tirés', () => {
+    const r = rochersDeCeinture(ceinture({ materiaux: [['roche', 1], ['glace', 0], ['metal', 3], ['debris', -2]] }), plan);
+    assert.deepEqual([...new Set(r.map((o) => o.mat))].sort(), ['metal', 'roche']);
+    assert.ok(r.filter((o) => o.mat === 'metal').length > r.filter((o) => o.mat === 'roche').length, 'le plus lourd est le plus fréquent');
+  });
+
+  it('une liste absente ou inutilisable : de la roche', () => {
+    for (const p of [{}, { materiaux: [] }, { materiaux: 'x' }, { materiaux: [['glace', 0]] }, { materiaux: [[1, 2]] }]) {
+      const r = rochersDeCeinture(ceinture(p), plan);
+      assert.ok(r.length > 0 && r.every((o) => o.mat === 'roche'), JSON.stringify(p));
+    }
+  });
+
+  it('un nombre de rochers négatif : aucun rocher, comme 0', () => {
+    for (const rochers of [0, -3]) assert.deepEqual(rochersDeCeinture(ceinture({ rochers }), plan), []);
+  });
+});
+
 describe('gauss', () => {
   it('centré sur 0 et d’écart type proche de 1', () => {
     const g = gauss(rng(3)), v = Array.from({ length: 4000 }, g);

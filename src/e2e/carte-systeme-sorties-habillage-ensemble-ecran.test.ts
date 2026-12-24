@@ -88,6 +88,7 @@ describe('E-23 la carte montre la flèche, la distance et la couleur de chaque s
       assert.equal(await f.getAttribute('aria-label'), 'Aller au système Hesper, 3 cases, route Pirate', theme);
       assert.equal(await trait(page, 'Hesper'), 'rgb(255, 90, 79)', `${theme} : couleur de la flèche pirate`); // the sky stays night in both themes
       assert.equal(await sous(page, 'Hesper'), '3 cases · pirate');
+      assert.equal(await dessin(page, 'Hesper').locator('.cs-saut-titre').isVisible(), true, `${theme} : le nom de la sortie est affiché`);
       await page.screenshot({ path: `${SHOTS}/nominal-${theme}.png`, fullPage: true });
       await ctx.close();
     }
@@ -151,6 +152,7 @@ describe('E-23 la carte montre la flèche, la distance et la couleur de chaque s
     await page.locator('[aria-label^="Aller au système Collé"]').waitFor();
     assert.equal(await sous(page, 'Collé'), '1 case · pirate');
     assert.equal(await sous(page, 'Lointain'), '12 cases · pirate');
+    for (const nom of ['Collé', 'Lointain', 'Alpha Beta Gamma']) assert.equal(await dessin(page, nom).locator('.cs-saut-titre').isVisible(), true, `${nom} : affiché`);
     assert.equal(await page.locator(`[aria-label="Aller au système ${LONG}, 3 cases, route Pirate"]`).count(), 1);
     assert.equal(await dessin(page, 'Alpha Beta Gamma').locator('.cs-saut-titre').textContent(), LONG);
     await ctx.close();

@@ -111,6 +111,26 @@ describe('traceComete : la comète tracée de la carte de référence', () => {
   });
 });
 
+describe('traceComete : un aspect hors bornes ou non numérique', () => {
+  const aspects: Record<string, unknown>[] = [
+    { longueur: 99, ouverture: -4, tete: 'x', courbure: Number.NaN, sens: 'y' }, { longueur: Number.POSITIVE_INFINITY }, {},
+  ];
+  for (const aspect of aspects) for (const traine of [1, -1] as const) {
+    it(`${JSON.stringify(aspect)}, traîne ${traine} : deux queues finies, devant elles de quoi poser un obstacle, sans NaN`, () => {
+      const t = traceComete(5, 5, 0.6, -0.8, traine, aspect, 1);
+      for (const q of [t.poussiere, t.gaz]) for (const v of [...q.contour.flat(), ...q.axe.flat(), ...q.bout, q.alpha]) assert.ok(Number.isFinite(v), `${v}`);
+      assert.ok(t.longueur > 0 && Number.isFinite(t.longueur));
+      assert.ok(t.tete.rayon > 0 && Number.isFinite(t.tete.rayon));
+      const o = obstaclesDeTrace(5, 5, t);
+      assert.equal(o.length, 2);
+      for (const q of o) {
+        for (const v of [q.dx, q.dy, q.longueur, q.r0, q.r1]) assert.ok(Number.isFinite(v), `${v}`);
+        assert.ok(q.longueur > 0 && q.r0 > 0 && q.r1 >= q.r0);
+      }
+    });
+  }
+});
+
 describe('echelleComete : la taille de l’image de la comète de référence', () => {
   const proche = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
   const zoom1 = U_REF / U; // the reference's zoom 1

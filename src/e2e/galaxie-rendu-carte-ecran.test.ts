@@ -89,6 +89,15 @@ describe('E-21 la carte de la galaxie : étoiles par classe et taille, ouverture
       // carte-allure: the marks `circle.gx-genere` are invisible: the class colour lives in their `data-classe`
       const fonds = await page.locator('circle.gx-genere').evaluateAll((cs: Element[]) => new Set(cs.map((c) => c.getAttribute('data-classe'))).size);
       assert.ok(fonds >= 2, `les étoiles tirées ne sont pas toutes de la même couleur (${fonds})`);
+      // and what is painted is not all one colour: the canvas pixel at the centre of each drawn star
+      const peintes = await page.evaluate(() => {
+        const c = document.querySelector('canvas.gx-fond') as HTMLCanvasElement, b = c.getBoundingClientRect(), g = c.getContext('2d')!;
+        return [...document.querySelectorAll('circle.gx-genere')].map((m) => m.getBoundingClientRect())
+          .map((t) => [Math.round(((t.x + t.width / 2 - b.x) * c.width) / b.width), Math.round(((t.y + t.height / 2 - b.y) * c.height) / b.height)] as const)
+          .filter(([x, y]) => x >= 0 && y >= 0 && x < c.width && y < c.height)
+          .map(([x, y]) => g.getImageData(x, y, 1, 1).data.slice(0, 3).join(','));
+      });
+      assert.ok(new Set(peintes).size >= 2, `les étoiles tirées sont peintes d'une seule couleur (${peintes.length} lues)`);
       const rayons = await page.locator('circle.gx-genere').evaluateAll((cs: Element[]) => new Set(cs.map((c) => c.getAttribute('r'))).size);
       assert.ok(rayons >= 2, 'les étoiles tirées ne sont pas toutes de la même taille');
       const fondCarte = await page.locator('.gx-carte').evaluate((e: Element) => getComputedStyle(e).backgroundColor);

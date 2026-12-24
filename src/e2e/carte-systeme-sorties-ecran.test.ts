@@ -75,6 +75,7 @@ describe('E-23 le halo de transition et les flèches de sortie', { skip: skipBro
         assert.equal(await dessin(page, 'pirate').locator('.cs-saut-titre').textContent(), 'Voisin pirate', `${theme} ${l} px : nom entier`);
         assert.equal(await dessin(page, 'pirate').locator('.cs-saut-sous').textContent(), '3 cases · pirate');
         assert.equal(await dessin(page, 'autre').locator('.cs-saut-sous').textContent(), '3 cases · autre');
+        if (l >= 1000) assert.equal(await dessin(page, 'pirate').locator('.cs-saut-titre').isVisible(), true, `${theme} ${l} px : le nom de la sortie est affiché`);
         // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
         await page.screenshot({ path: `${SHOTS}/${l}-${theme}.png`, fullPage: false });
         await ctx.close();
