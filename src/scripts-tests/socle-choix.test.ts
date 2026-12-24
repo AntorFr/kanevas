@@ -239,6 +239,32 @@ describe('socle : ce qui prépare, le build, les types, les suppressions, Rust',
     assert.ok(!l.includes('src/services/a.test.ts'));
   });
 
+  test('.env.example : aucun test, sauf ceux qui le nomment ou dont la lecture est en doute', () => {
+    const env = { '.env.example': '#PORT=3002\n' };
+    assert.deepEqual(socle(env), []);
+    const LIT = {
+      'src/services/env.test.ts': "import { readFileSync } from 'node:fs';\ntest('e', () => { readFileSync('.env.example', 'utf8'); });",
+      'src/e2e/env.test.ts': "// ecrans: fiche\nimport { readFileSync } from 'node:fs';\ntest('e', () => { readFileSync('.env.example', 'utf8'); });",
+      '.env.example': '#PORT=3001\n',
+    };
+    assert.deepEqual(socle(env, { ...LIT, ...DYN }), ['src/e2e/env.test.ts', 'src/services/dyn.test.ts', 'src/services/env.test.ts']);
+  });
+
+  test('.sdlc.yaml : les tests qui le lisent, hors écran et d’écran, et aucun autre', () => {
+    const LIT = {
+      'src/services/declare.test.ts': "import { readFileSync } from 'node:fs';\ntest('s', () => { readFileSync('.sdlc.yaml', 'utf8'); });",
+      'src/e2e/declare.test.ts': "// ecrans: fiche\nimport { readFileSync } from 'node:fs';\ntest('s', () => { readFileSync('.sdlc.yaml', 'utf8'); });",
+      '.sdlc.yaml': 'tests:\n',
+    };
+    assert.deepEqual(socle({ '.sdlc.yaml': 'tests: {}\n' }, LIT), ['src/e2e/declare.test.ts', 'src/services/declare.test.ts']);
+  });
+
+  test('garde-fou : un fichier voisin (.env, config/.sdlc.yaml) reste un chemin inconnu, tous les tests', () => {
+    const tous = [...TOUS_HORS_ECRAN, ...TOUS_ECRANS].sort();
+    assert.deepEqual(socle({ '.env': 'A=1\n' }), tous);
+    assert.deepEqual(socle({ 'config/.sdlc.yaml': 'a: 1\n' }), tous);
+  });
+
   test('un .nvmrc : tous les tests', () => {
     const tous = [...TOUS_HORS_ECRAN, ...TOUS_ECRANS].sort();
     assert.deepEqual(socle({ '.nvmrc': '20' }), tous);
