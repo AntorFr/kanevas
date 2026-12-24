@@ -8,6 +8,8 @@ import {
   retirerMembre,
 } from '../services/membres.js';
 import { suggererComptes } from '../services/comptes.js';
+import { env } from '../config/env.js';
+import { estAdminSession } from './instance.js';
 import { creerUnivers, lireUnivers, listerUnivers, supprimerUnivers } from '../services/univers.js';
 import { acteur } from './fiches.js';
 import type { Role } from '../services/types.js';
@@ -46,6 +48,10 @@ export function corpsRole(request: { body?: unknown }): Role {
   return b.role as Role;
 }
 
+/** Who may create a universe: the instance admin, and everyone in stub mode (AD-connexion-6). */
+export const peutCreerUnivers = (session: { groups: string[]; fournisseur: string }): boolean =>
+  Boolean(env.KANEVAS_STUB) || estAdminSession(session);
+
 /** Universes and members; thin routes over `services/` (AD-2, AD-4). Guarded scope only. */
 export function registerUniversRoutes(app: FastifyInstance) {
   app.post('/api/univers', async (request, reply) => {
@@ -57,6 +63,7 @@ export function registerUniversRoutes(app: FastifyInstance) {
     const univers = creerUnivers(app.db, request.session!.id, {
       nom: b.nom,
       description: b.description,
+      admin: peutCreerUnivers(request.session!),
     });
     return reply.code(201).send({ ...univers, role: 'mj' });
   });

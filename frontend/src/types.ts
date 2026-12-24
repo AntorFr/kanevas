@@ -27,6 +27,8 @@ export interface Moi {
   limites: { contenuSection: number };
   /** The account is a GM of at least one universe or system: the global sound library is for it alone. */
   mjQuelquePart?: boolean;
+  /** Only the instance admin creates a universe (AD-connexion-6; everyone in stub mode). */
+  peutCreerUnivers?: boolean;
 }
 
 /** A game system as the account sees it (AD-94): only its own universes are ever named. */

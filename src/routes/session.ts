@@ -25,6 +25,7 @@ import { registerErreurs } from './erreurs.js';
 import { registerCartesRoutes } from './cartes.js';
 import { registerSonsRoutes } from './sons.js';
 import { registerInstanceSonsRoutes } from './instance-sons.js';
+import { peutCreerUnivers } from './univers.js';
 import { registerInstanceRoutes, estAdminSession } from './instance.js';
 import { registerFichesRoutes } from './fiches.js';
 import { registerFichiersRoutes } from './fichiers.js';
@@ -221,6 +222,7 @@ function registerGuardedRoutes(app: FastifyInstance) {
         : (getOidcSettings(request.session!.fournisseur)?.libelle ?? null),
       limites: { contenuSection: MAX_CONTENU_SECTION },
       mjQuelquePart: estMJQuelquePart(app.db, compte.id),
+      peutCreerUnivers: peutCreerUnivers(request.session!),
     };
   };
   app.get('/api/moi', async (request) => vueMoi(request));
