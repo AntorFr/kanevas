@@ -89,6 +89,7 @@ One ADR per decision, in [`docs/adr/`](../adr).
 | [AD-sous-systeme-5](../adr/ad-sous-systeme-5-a-test-reads-the-repository-by-a-literal.md) | A test reads the repository by a literal path | [portee.md](harnais/portee.md) |
 | [AD-sous-systeme-6](../adr/ad-sous-systeme-6-the-tests-played-for-every-change-are-named.md) | The tests played for every change are named, and a guard keeps the others narrow | [portee.md](harnais/portee.md) |
 | [AD-sous-systeme-7](../adr/ad-sous-systeme-7-a-shared-outillage-carries-no-tool-subsystem.md) | A shared test outillage carries no tool subsystem of its own | [portee.md](harnais/portee.md) |
+| [AD-sous-systeme-8](../adr/ad-sous-systeme-8-a-core-file-imports-no-character-service.md) | A core file imports nothing from the character service | [portee.md](harnais/portee.md) |
 | [AD-ecrans-liste-1](../adr/ad-ecrans-liste-1-screen-list-tests.md) | `tests.ecrans_liste` names the screen tests without playing them | [ecrans.md](harnais/ecrans.md) |
 | [AD-ecrans-liste-2](../adr/ad-ecrans-liste-2-it-needs-no-build-no-playwright-and.md) | The list needs no build, no Playwright and plays no test | [ecrans.md](harnais/ecrans.md) |
 | [AD-ecrans-ui-1](../adr/ad-ecrans-ui-1-the-choice-may-read-the-base-version.md) | The choice may read the base version of a touched file | [ecrans.md](harnais/ecrans.md) |
