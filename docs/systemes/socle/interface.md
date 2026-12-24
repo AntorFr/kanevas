@@ -23,9 +23,9 @@ Web. Desktop first for writing (mouse, keyboard, dragging tokens); phone for rea
 - « Vue d'ensemble » (E-3), « Comptes-rendus » (E-13), « Cartes » (E-10), « Médiathèque » (E-19);
 - an « Outils » section, after « Cartes » and before « Lore », listing the entry points of tools enabled and visible to the role (`../outils.md`);
 - « Lore »: the types enabled for the universe, in the order of the product's list (« Personnages », « Lieux », « Factions », « Objets », « Événements », « Quêtes », « Créatures », « Races », « Vaisseaux », « Savoirs », « Récits », « Règles », « Notes ») (`../fiches.md`);
-- for a GM, « Univers » ▸ « Membres », « Paramètres », « Accès par API » (E-18) and « Historique » (E-24); for every account, in the account menu, « Mes jetons d'API » (E-23);
+- for a GM, « Univers » ▸ « Membres », « Paramètres », « Accès par API » (E-18) and « Historique » (E-24); for every account, in the account menu, « Mon compte » (E-connexion-2) and « Mes jetons d'API » (E-23);
 - for an instance admin, an « Instance » section holding « Administration »;
-- at the bottom, the **account**: the avatar and username opening a menu with the username, the theme (a three-icon toggle: « Clair », « Sombre », « Système ») and « Se déconnecter ». Theme and sign-out are nowhere else.
+- at the bottom, the **account**: the avatar and displayed name opening a menu with « Votre nom affiché », the theme (a three-icon toggle: « Clair », « Sombre », « Système »), « Mon compte », « Mes jetons d'API » and « Se déconnecter ». Theme and sign-out are nowhere else.
 
 Each item has its icon (`docs/charte.md`) and the current item is marked. On phones (below 760 px) the sidebar is a drawer under a « Menu » button at the start of the top bar; Escape, the backdrop or an entry closes it.
 
@@ -69,13 +69,17 @@ Each structural screen has the six states of B-29; they are described with the s
 
 | Screen | GM | Player | Instance admin (no role in the universe) |
 |---|---|---|---|
-| E-1 | own universes, create | own universes, create | own universes, create |
-| E-2 | create | create | create |
+| E-connexion-1 | public, before sign-in | public, before sign-in | public, before sign-in |
+| E-connexion-2 | own account | own account | own account |
+| E-1 | own universes | own universes | own universes, create |
+| E-2 | refused (« Seul l’administrateur peut créer un univers. ») | refused (same) | create |
 | E-4 | everything | — | — (through E-5) |
 | E-5 | — | — | list universes and their members; add, change a role, remove; suggest accounts in the selected universe's field; set the file size limit; see and manage the instance's panels (assistant token, engine, API tokens) |
 | E-14 | everything, « Supprimer l'univers » | — (« Page introuvable. ») | « Page introuvable. » |
 
 Rules the matrices of every subsystem follow:
+
+- Creating a universe is the instance admin's, whatever their role elsewhere (AD-connexion-6; every account in stub mode).
 
 - A role applies **per universe**: the same account can be GM in one universe and Player in another. Without a membership row an account sees nothing of the universe, not even its existence.
 - An account **without a role** in the universe that is not an instance admin has, within that universe, the « Admin » column: « — », and « Page introuvable. » if the address is forced. Outside universes it keeps E-1, E-2 and E-16 (empty if it belongs to no attached universe) and E-15 for its own universes' systems.

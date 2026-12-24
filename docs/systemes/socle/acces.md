@@ -1,18 +1,18 @@
 # Accounts, universes, members, administration
 
-Sign-in and the first account, the home page (E-1), creating a universe (E-2), the members page (E-4), universe settings (E-14), the instance administration (E-5), the suggestion of accounts in the three add forms, and deleting a universe. Rules shared with the rest of the product are in `../socle.md`; the shell around these screens is in [interface.md](interface.md).
+Sign-in and the first account, the sign-in page (E-connexion-1), « Mon compte » (E-connexion-2), the home page (E-1), creating a universe (E-2), the members page (E-4), universe settings (E-14), the instance administration (E-5), the suggestion of accounts in the three add forms, and deleting a universe. Rules shared with the rest of the product are in `../socle.md`; the shell around these screens is in [interface.md](interface.md). Three words: the **login** is the « identifiant de connexion » (`username`); the **identifier** is what a player gives their GM (login, else mail: `identifiant`); the **displayed name** is what names a person (pseudo, else login, else mail: `nom`, AD-connexion-4).
 
 ## Needs
 
 - **B-1** — When a person signs in for the first time (Authelia, or the second provider), Kanevas creates an account with access to no universe. *(P-1)*
 - **B-2** — When an account creates a universe from the home page (E-2), it becomes its GM. *(P-1)*
-- **B-3** — When a GM adds an account to their universe from the members page (E-4), as GM or Player, by typing its exact identifier, that account sees the universe; the GM changes or removes the role there too. An account can be added only if it has signed in at least once; no list of the instance's accounts is shown (the suggestion of B-156 offers only a prefix match). *(P-2)*
+- **B-3** — When a GM adds an account to their universe from the members page (E-4), as GM or Player, by typing its login, mail or displayed name (AD-connexion-7), that account sees the universe; the GM changes or removes the role there too. An account can be added only if it has signed in at least once; no list of the instance's accounts is shown (the suggestion of B-156 offers only a prefix match on logins and displayed names). *(P-2)*
 - **B-4** — If an account loses its last role in a universe, Kanevas responds as though the universe did not exist. *(P-2)*
 - **B-5** — A universe that has a GM keeps at least one: removing or demoting the last is refused. *(P-2)*
 - **B-6** — The instance admin sees every universe's name and members and manages the members from administration (E-5), without ever reading content; to read it, the admin adds themselves, visibly. *(P-2)*
 - **B-41** — A GM deletes a universe from its settings (E-14), typing its name to confirm; all its content and tokens go, its members lose access, and its address responds like an unknown address. An attached game system remains. *(P-10, in `../fiches.md`)*
 - **B-89** — The largest file the instance accepts is an instance setting the admin changes on E-5 (75 MB by default). It holds for a map background set on E-11, for a sound, for a media library file and for what the import sends. *(P-23)*
-- **B-156** — In each of the three forms that add an account by its identifier (E-4, the member list of E-5, the « Membres » page of a system on E-15), the field offers the existing accounts whose identifier starts with what is typed, in a list under the field, chosen with the keyboard or the mouse; choosing one fills the field and « Ajouter » adds that account as it does for a typed identifier. The entry stays free: an identifier no suggestion matches is typed and submitted as before, with the same refusals. Nothing is suggested for an empty field, a reader who may not add gets no suggestion (E-4: the GM of the universe; E-5 and the system page: the instance admin), and the list names nobody who already belongs to the target. *(P-42)*
+- **B-156** — In each of the three forms that add an account (E-4, the member list of E-5, the « Membres » page of a system on E-15), the field offers the existing accounts whose login or displayed name starts with what is typed, in a list under the field, chosen with the keyboard or the mouse; choosing one fills the field with its displayed name and « Ajouter » adds that account by its id. The entry stays free: a text no suggestion matches is typed and submitted as before, with the same refusals. Nothing is suggested for an empty field, a reader who may not add gets no suggestion (E-4: the GM of the universe; E-5 and the system page: the instance admin), and the list names nobody who already belongs to the target. *(P-42)*
 
 ## Journeys
 
@@ -22,7 +22,7 @@ Sign-in and the first account, the home page (E-1), creating a universe (E-2), t
 2. To run a game, the instance admin takes « Créer un univers » (E-2), with a name and a description; they arrive on its overview (E-3) as GM.
 3. As a player: the home page shows their identifier (login, else mail) and tells them to give it to their GM; once added, the universe appears on the home page.
 
-*Failure*: the provider refuses (Authelia, or the second provider), and Kanevas shows only « La connexion a été refusée. » with a « Réessayer » link and no content; the provider is unreachable: « Authelia ne répond pas pour l'instant. Réessayez dans un moment. »; every page has a « Réessayer » link that restarts sign-in.
+*Failure*: the provider refuses (Authelia, or the second provider), and Kanevas shows only « La connexion a été refusée. » with a « Réessayer » link and no content; the provider is unreachable: « Authelia ne répond pas pour l'instant. Réessayez dans un moment. » (« Le service de connexion ne répond pas… » for the second); every page has a « Réessayer » link that restarts sign-in.
 
 ### P-2 — Gather the table (GM; admin as a last resort)
 
@@ -47,12 +47,12 @@ The strong moment is the pick: the field takes the identifier at once, so the pe
 
 - The OIDC callback authenticates an identity and nothing more: it creates the account on the first sign-in (AD-13), opens the signed session cookie (AD-56) with the account, the groups and the provider, and never reads a universe role (AD-9). Without the four `OIDC_*` variables (or with only some), login and callback answer 404; an empty or invalid value stops the startup.
 - **A second provider (guests).** With the four `OIDC_SECOND_*` variables and the main provider, a second OIDC provider has its own `/api/auth/oidc/second/login` and `/callback`; the main one keeps its paths. Each provider has a key: a claim and the account field it matches, `login` or `mail` (`OIDC_CLE`, default `preferred_username:login`; `OIDC_SECOND_CLE`, default `email:mail`). The claim is read in userinfo, else in the ID token; a mail is ignored when the provider sets `email_verified` to `false` (an absent claim is accepted). An account is found by that field alone, else created with that field alone; nothing else of an existing account is written. The OIDC transaction cookie names its provider and a callback of the other one is refused.
-- **Admin and groups.** Only a session of the main provider carries its groups: the instance admin is the main provider's `parents` group (`estAdminSession`), a second-provider session has no group, is never admin and never touches the admin stamp `admin_vu_le`.
+- **Admin and groups.** Groups are read from the provider's userinfo (not the ID token), and only a session of the main provider carries them: the instance admin is the main provider's `parents` group (`estAdminSession`), a second-provider session has no group, is never admin and never touches the admin stamp `admin_vu_le`.
 - **Sign-in page.** With both providers, `/connexion` is a server page with one button per provider (its `*_LIBELLE`), the main one first, and is the sign-in address; with one provider, sign-in goes straight to its login. « Connexion indisponible » names « Le service de connexion » for the second provider.
 - `GET /api/moi` returns `{username (login or null), mail, pseudo, nom, identifiant, groups, fournisseur, connexion, limites, mjQuelquePart, peutCreerUnivers}` for the signed-in account: `nom` is the displayed name (pseudo, else login, else mail), `identifiant` what a player gives their GM (login, else mail), `connexion` the label of the provider that opened the session. `PATCH /api/moi {pseudo?, login?, mail?}` changes the account's own names and answers like `GET`; a refusal is a 400 or 409 carrying the `champ`. An absent field is untouched, null or blank clears it; login and mail cannot both be cleared. `limites.contenuSection` (100,000) is the limit a section's text reads from. `GET /api/auth/config` (`{oidcEnabled}`) is public; `POST /api/auth/logout` ends the session.
-- **Mon compte** (`/compte`, from the account menu): the account's pseudo, login (« identifiant de connexion ») and email, saved through `PATCH /api/moi`, with the provider of the session. Changing a login or a mail that is already set warns « Vous risquez de ne plus pouvoir vous connecter. » (filling an empty field does not); a taken value is refused in the field (« Cette adresse email est déjà prise. »). The displayed name shown wherever a person is named (menu, member lists, history, tokens' owner) is the pseudo, else the login, else the mail (AD-connexion-3).
+- **Mon compte** (`/compte`, from the account menu): the account's pseudo, login (« identifiant de connexion ») and email, saved through `PATCH /api/moi`, with the provider of the session. Changing a login or a mail that is already set warns « Vous risquez de ne plus pouvoir vous connecter. » (filling an empty field does not); a taken value is refused in the field (« Cette adresse email est déjà prise. »). The displayed name shown wherever a person is named (menu, member lists, history, tokens' owner) is the pseudo, else the login, else the mail (AD-connexion-4). A login has at most 80 characters and no space; a mail at most 254, with one `@` and no space; a pseudo at most 40.
 - Adding a member (E-4, E-5, systems): the text typed is an exact login, else an exact mail, else a displayed name (case-insensitive); the first rule that finds exactly one account wins, and a displayed name shared by several is refused (« Plusieurs comptes portent ce nom : saisissez son adresse email. »). A suggestion row carries an account id and never shows a mail.
-- The server's own pages: « Connexion refusée » (« La connexion a été refusée. » and « Réessayer ») and « Connexion indisponible » (« Authelia ne répond pas pour l'instant. Réessayez dans un moment. » and « Réessayer »). In stub mode, `/connexion-bouchon` lists the test accounts (see `exploitation.md`).
+- The server's own pages: « Connexion refusée » (« La connexion a été refusée. » and « Réessayer ») and « Connexion indisponible » (« Authelia ne répond pas pour l'instant. Réessayez dans un moment. », or « Le service de connexion ne répond pas… » for the second provider, and « Réessayer »). In stub mode, `/connexion-bouchon` lists the test accounts (see `exploitation.md`).
 - The session expires after 7 days; « Se déconnecter » in the account menu clears it and leads to sign-in. A section's text in progress on E-9 is kept in the browser (`sessionStorage`) across an expiry and restored on returning to that section; the forms of E-2, E-4 and E-8 are not kept.
 - The OIDC client is `kanevas`, issuer `https://auth.<domaine>`, callback `https://kanevas.<domaine>/api/auth/oidc/callback`; these values are shared with the client declaration of `k8s-home-lab` and change on both sides together.
 
@@ -62,18 +62,18 @@ States use the vocabulary of B-29: empty, loading, error, connection lost, refus
 
 ### E-1 Home
 
-The account's universes as a grid of cards, by name: name, the start of the description, a role badge (« MJ », « Joueur »); a click leads to E-3. A « Créer un univers » button leads to E-2. The username is at the top: « Connecté en tant que lea ». The card illustration follows `../mediatheque/illustrations.md`.
+The account's universes as a grid of cards, by name: name, the start of the description, a role badge (« MJ », « Joueur »); a click leads to E-3. A « Créer un univers » button, offered to who may create (`peutCreerUnivers`), leads to E-2. The displayed name is at the top: « Connecté en tant que lea ». The card illustration follows `../mediatheque/illustrations.md`.
 
 | State | What is shown | Available actions |
 |---|---|---|
-| empty | « Aucun univers pour l'instant. »; « Vous menez une partie ? Créez un univers. »; « Vous êtes joueur ? Donnez votre identifiant à votre MJ : **lea** » | « Créer un univers » |
+| empty | « Aucun univers pour l'instant. »; « Vous menez une partie ? Créez un univers. » (only for who may create); « Vous êtes joueur ? Donnez votre identifiant à votre MJ : **lea** » (the identifier) | « Créer un univers », for who may create |
 | loading | « Chargement de vos univers… » | — |
 | error | « Impossible de charger vos univers. » | « Réessayer » |
 | connection lost | the banner; the loaded list stays; « Créer un univers » is disabled | open a listed universe |
 | refusal | not applicable: the page shows only the account's universes | — |
 | long content | 100 universes scroll; an 80-character name truncates with « … » and a tooltip; the description fits on two lines | same |
 
-*Criterion.* A new account (never added) sees « Aucun univers pour l'instant. », its username, and no universe name.
+*Criterion.* A new account (never added) sees « Aucun univers pour l'instant. », its identifier, and no universe name.
 
 ### E-2 Create a universe
 
@@ -90,7 +90,7 @@ A form: « Nom » (required, at most 80 characters), « Description » (optional
 
 ### E-4 Members (GM)
 
-A list: username, role (« MJ » / « Joueur »), « Retirer ». At the top an « Identifiant du compte » field, the role (Player by default) and « Ajouter ». « Retirer » asks an inline confirmation: « Retirer lea de Lame d'Ébène ? Elle ne verra plus l'univers. » with « Retirer lea » and « Annuler ». A GM who removes themselves while another GM remains returns to E-1.
+A list: displayed name, role (« MJ » / « Joueur »), « Retirer ». At the top an « Identifiant du compte » field, the role (Player by default) and « Ajouter ». « Retirer » asks an inline confirmation: « Retirer lea de Lame d'Ébène ? Elle ne verra plus l'univers. » with « Retirer lea » and « Annuler ». A GM who removes themselves while another GM remains returns to E-1.
 
 Refusals, in these words: « Ce compte ne s'est jamais connecté. »; « Ce compte est déjà membre. »; « Impossible : l'univers doit garder au moins un MJ. » (removing or demoting the only GM).
 
@@ -101,14 +101,14 @@ Refusals, in these words: « Ce compte ne s'est jamais connecté. »; « Ce comp
 | error | « Impossible de charger les membres. »; a write error shows above the list, which stays | « Réessayer » |
 | connection lost | the banner; « Ajouter », the role change and « Retirer » are disabled | — |
 | refusal | for a Player the « Membres » item is absent and the address shows « Page introuvable. » | « Mes univers » |
-| long content | 200 members scroll; a username truncates with « … » and a tooltip | same |
+| long content | 200 members scroll; a name truncates with « … » and a tooltip | same |
 | suggestion | an empty field shows no panel; while typing, the previous panel stays until the answer to the latest input arrives (an older answer is dropped); at most 8 rows and no sign of further matches; no match, a failed call or an empty field shows no panel and no message | ↓ / ↑, Enter, click, Esc; typing and « Ajouter » unchanged |
 
 *Criterion.* Antor, sole GM of Lame d'Ébène, tries to remove Antor and sees « Impossible : l'univers doit garder au moins un MJ. »; the list is unchanged.
 
 ### The account field (B-156)
 
-The field « Identifiant du compte » of E-4, of the member list of E-5 and of the « Membres » page of a system is a combobox (`ChampCompte`, AD-suggestion-comptes-4): from the first character, a list under the field offers at most 8 existing accounts whose identifier starts with the input (case-insensitive), alphabetical, without the target's current members. ↓ / ↑ move; Enter or a click picks (the field takes the identifier; Enter with nothing highlighted submits the typed text); Esc closes; no row is highlighted when the panel opens. The list is a listbox named « Comptes proposés »; a row is the identifier and nothing else, and a long identifier truncates with « … » and its full text in the row's title. No match: no list, no message. A failed suggestion call shows nothing and the field keeps working as a free field. Same field, same words, in the three places. Nothing is shown while an answer is awaited (no spinner). On E-5 changing the selected universe closes the panel and drops any pending answer, the typed text staying; at 760 px and narrower the panel opens in the flow and never covers « Ajouter ».
+The field « Identifiant du compte » of E-4, of the member list of E-5 and of the « Membres » page of a system is a combobox (`ChampCompte`, AD-suggestion-comptes-4): from the first character, a list under the field offers at most 8 existing accounts whose login or displayed name starts with the input (case-insensitive; never the mail, unless it is the displayed name), ordered by displayed name, without the target's current members. ↓ / ↑ move; Enter or a click picks (the field takes the displayed name and the add sends the account id; Enter with nothing highlighted submits the typed text); Esc closes; no row is highlighted when the panel opens. The list is a listbox named « Comptes proposés »; a row is the displayed name and nothing else, and a long name truncates with « … » and its full text in the row's title. No match: no list, no message. A failed suggestion call shows nothing and the field keeps working as a free field. Same field, same words, in the three places. Nothing is shown while an answer is awaited (no spinner). On E-5 changing the selected universe closes the panel and drops any pending answer, the typed text staying; at 760 px and narrower the panel opens in the flow and never covers « Ajouter ».
 
 Criteria, one per screen (stub accounts `antor`, `lea`, `teo`, `mira`; `lea` is a player of Lame d'Ébène, `teo` is in no universe and GM of no system):
 
@@ -126,7 +126,7 @@ The entry « Administration » is in the sidebar of an instance admin only: outs
 The top bar carries the « Instance / Administration » breadcrumb; below the title and the subtitle « Les membres se gèrent ici ; le contenu (fiches, comptes-rendus, cartes) n'est jamais affiché. » come two areas and then the panels below.
 
 - **« Univers de l'instance »** (left): all universes by name (case-insensitive), each with « N membres » (« 1 membre » in the singular), the selected one bearing the « Sélectionné » badge; one hundred at a time, then « Charger la suite ».
-- **« Membres — <nom de l'univers> »** (right; below the list on phones): the list (username, « MJ » / « Joueur », « Retirer <identifiant> » on each row, revealed on hover and focus on desktop and always visible without hover), then the « Identifiant du compte » field, the role (Player by default) and « Ajouter »: the same action, refusals and removal confirmation as E-4. Adding their own username as GM is how the admin reads content, and a note below the field says so: « Pour lire le contenu, l'admin s'ajoute lui-même comme membre : l'ajout apparaît dans la liste des membres que voit le MJ de l'univers. » An admin member who removes themselves stays on E-5; the universe stays selected. Once a member, an « Ouvrir » link beside the name leads to E-3 (clicking the name only selects). No action on the universe itself (name, description): those belong to the GM.
+- **« Membres — <nom de l'univers> »** (right; below the list on phones): the list (displayed name, « MJ » / « Joueur », « Retirer <nom> » on each row, revealed on hover and focus on desktop and always visible without hover), then the « Identifiant du compte » field, the role (Player by default) and « Ajouter »: the same action, refusals and removal confirmation as E-4. Adding themselves as GM is how the admin reads content, and a note below the field says so: « Pour lire le contenu, l'admin s'ajoute lui-même comme membre : l'ajout apparaît dans la liste des membres que voit le MJ de l'univers. » An admin member who removes themselves stays on E-5; the universe stays selected. Once a member, an « Ouvrir » link beside the name leads to E-3 (clicking the name only selects). No action on the universe itself (name, description): those belong to the GM.
 - **Panels below the list**, each owned by the subsystem that explains it: « Jeton de l'assistant » (`../assistant.md`), « Moteur d'images » (`../mediatheque/moteur-image.md`), the API tokens of every account (`../api.md`), the sound tags and purge (`../sons.md`), the link « Bibliothèque agentique » (`../assistant.md`), the systems list (`../systemes-jeu.md`), and « Limites » below.
 - **« Limites »** (under « Jeton de l'assistant »): « Taille maximale d'un fichier (Mo) », a number from 1 to 500, 75 by default, and « Enregistrer ». The note reads « S'applique aux prochains envois de sons, de fichiers et de fonds de carte ; les fichiers déjà posés restent. » Out of range: « Entre 1 et 500 Mo. » (the field cannot be empty). It is seen by the instance admin only (AD-143).
 
@@ -179,14 +179,16 @@ All routes are guarded by the session unless said otherwise (AD-15).
 | Route | Role |
 |---|---|
 | `GET /api/moi`, `POST /api/auth/logout` | account identity, groups and limits; end the session |
+| `PATCH /api/moi` | the account's own pseudo, login and mail |
 | `GET /api/auth/config`, `GET /api/auth/oidc/login`, `…/callback` | OIDC (public) |
+| `GET /api/auth/oidc/second/login`, `…/second/callback`, `GET /connexion` | the second provider and the sign-in page (public; only when it is configured) |
 | `GET\|POST /api/univers`, `GET /api/univers/:id` | the account's universes with its role, `systeme: {id, nom}` or `null` and, in the list, `nbMembres` for the cards; creation |
 | `PATCH /api/univers/:id` | name and description (GM) |
 | `DELETE /api/univers/:id` | delete the universe (GM, outside player mode): body `{nom}`; 400 `nom_different`; 204 |
-| `GET\|POST /api/univers/:id/membres`, `PATCH\|DELETE …/membres/:compteId` | members (GM); body `{username, role}` with `role` `mj` or `joueur`, `{role}` for a change |
+| `GET\|POST /api/univers/:id/membres`, `PATCH\|DELETE …/membres/:compteId` | members (GM); body `{username, role}` (the typed text) or `{compteId, role}` (a picked suggestion) with `role` `mj` or `joueur`, `{role}` for a change |
 | `GET /api/univers/:id/comptes?q=` | suggestion for E-4 (GM) |
 | `GET /api/instance/univers`, `GET\|POST /api/instance/univers/:id/membres`, `PATCH\|DELETE …/membres/:compteId` | instance admin: `{id, nom, nbMembres}`; members, add (201), role, remove (204); outside the group, 404 like an unknown address |
-| `GET /api/instance/univers/:id/comptes?q=`, `GET /api/instance/systemes/:sid/comptes?q=` | suggestions for E-5 and for the system's GMs (admin); `{comptes: [{username}]}`, at most 8, without the members |
+| `GET /api/instance/univers/:id/comptes?q=`, `GET /api/instance/systemes/:sid/comptes?q=` | suggestions for E-5 and for the system's GMs (admin); `{comptes: [{compteId, nom}]}`, at most 8, without the members |
 | `GET\|PUT /api/instance/reglages` | instance admin: `{fichiersMaxMo}`; `PUT` answers 400 `invalide` with `champ: fichiersMaxMo` outside 1 to 500 |
 
 The instance routes of the assistant token, the image engine and the API tokens are described by their subsystems. Service errors are `introuvable` 404, `refuse` 403, `invalide` 400 and `conflit` 409; removing the last GM answers `invalide` 400 with the reason; an `/api/…` address with no route answers 404 with the « Page introuvable. » HTML page.

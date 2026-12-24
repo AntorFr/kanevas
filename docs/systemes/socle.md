@@ -6,7 +6,7 @@ The product as a whole: who Kanevas is for, the needs and journeys no single sub
 
 | Page | Covers |
 |---|---|
-| [acces.md](socle/acces.md) | Sign-in and the session, accounts, the home page E-1, creating a universe E-2, members E-4, universe settings E-14, administration E-5 and its « Limites » panel, the suggestion of accounts, deleting a universe, journeys P-1, P-2 and P-42, the routes of accounts, universes and the instance |
+| [acces.md](socle/acces.md) | Sign-in and the session, the sign-in page E-connexion-1, accounts, « Mon compte » E-connexion-2, the home page E-1, creating a universe E-2, members E-4, universe settings E-14, administration E-5 and its « Limites » panel, the suggestion of accounts, deleting a universe, journeys P-1, P-2 and P-42, the routes of accounts, universes and the instance |
 | [donnees.md](socle/donnees.md) | The entities every subsystem shares, the tables `comptes`, `univers`, `membres` and `reglages_instance`, the twelve rules of right, schema evolution |
 | [exploitation.md](socle/exploitation.md) | Deployment and the volume, configuration, the image and the release, the web archive published with each version (AD-web-publie-1 to 6), stub mode and its seed data, the threat table |
 | [interface.md](socle/interface.md) | The format, navigation and sidebar, the top bar and player mode, shared states and texts, the roles × screens × actions rules, the shell components, mockups |
@@ -29,7 +29,7 @@ Roles apply **per universe**: the same account can be GM in one universe and Pla
 ## Map
 
 - `src/server.ts`, `src/app.ts`: startup and assembly of the one Fastify application (`buildApp`), where every route registers (AD-4). `src/config/env.ts` reads the environment.
-- `src/routes/`: thin routes. `health.ts` (`GET /healthz`), `auth.ts` with `services/oidc.ts` (OIDC login and callback), `session.ts` (the guard and the brand files), `frontend.ts` (the build behind the guard), `erreurs.ts` (service errors into HTTP answers), `pages.ts` (the stub's HTML pages), `bouchon.ts` (stub mode), `univers.ts`, `instance.ts`.
+- `src/routes/`: thin routes. `health.ts` (`GET /healthz`), `auth.ts` with `services/oidc.ts` (OIDC login and callback), `session.ts` (the guard and the brand files), `frontend.ts` (the build behind the guard), `erreurs.ts` (service errors into HTTP answers), `pages.ts` (the server's HTML pages: sign-in, refusal, unavailability, and the stub's), `bouchon.ts` (stub mode), `univers.ts`, `instance.ts`.
 - `src/services/`: the only code that reads or writes data (AD-2): `comptes`, `univers`, `membres`, `instance`, `droits`, `session`, `cles`, `historique`, plus the services of each subsystem.
 - `src/db/`: opening the SQLite file and the numbered migrations applied at startup (AD-14).
 - `frontend/`: the React and Vite application (AD-57). The shell is `Cadre.tsx` and `Barre.tsx`; screens register in `registre.ts`; the sidebar items are in `items.ts`; tokens and components are in `frontend/src/ui/`.
@@ -66,9 +66,11 @@ Each need is stated in full in the page that serves it.
 ## Screens
 
 - **E-0** — names no screen: a typing slip of an earlier text. [interface.md](socle/interface.md)
-- **E-1 Home** — the account's universes as cards, with its role in each; « Créer un univers ». [acces.md](socle/acces.md) (the card illustration: `../mediatheque/illustrations.md`)
+- **E-connexion-1 Sign-in page** — one button per provider, when two are configured; mockup `docs/maquettes/econnexion-1-connexion.html`. [acces.md](socle/acces.md)
+- **E-connexion-2 Mon compte** — pseudo, login and mail of one's account; mockup `docs/maquettes/econnexion-2-mon-compte.html`. [acces.md](socle/acces.md)
+- **E-1 Home** — the account's universes as cards, with its role in each; « Créer un univers » for who may. [acces.md](socle/acces.md) (the card illustration: `../mediatheque/illustrations.md`)
 - **E-2 Create a universe** — name and description; the creator becomes GM. [acces.md](socle/acces.md)
-- **E-4 Members (GM)** — list, add by identifier with suggestion, change role, remove. [acces.md](socle/acces.md)
+- **E-4 Members (GM)** — list, add by login, mail or displayed name with suggestion, change role, remove. [acces.md](socle/acces.md)
 - **E-5 Administration** — the instance's universes and their members, the assistant token, the image engine, API tokens, the file size limit; instance admin only. [acces.md](socle/acces.md)
 - **E-14 Universe settings (GM)** — identity, game system, sheet types, tools, deletion. [acces.md](socle/acces.md)
 - The sidebar, the top bar, the account menu and the shell states: [interface.md](socle/interface.md).
@@ -80,7 +82,7 @@ The socle owns `comptes`, `univers`, `membres` and `reglages_instance`; the enti
 ## Invariants
 
 1. **One path to data** (AD-2). Only `src/services/` reads or writes the tables (`src/db/` opens and migrates them); routes and agent tools carry no SQL. An agent tool composes service functions a route also calls, so no door has weaker guards than another.
-2. **Every route is guarded by the session** (AD-15) except `/healthz`, `/api/auth/*`, the seven brand files (AD-135), the token scopes (`/api/import/v1/*`, `/api/v1/*`, `/mcp`, which open only with a Bearer token and ignore the cookie) and, in stub mode, `/connexion-bouchon`. Under `/api` a missing session answers 401. Routes needing a session are registered in the guarded scope of `registerSessionRoutes`.
+2. **Every route is guarded by the session** (AD-15) except `/healthz`, `/api/auth/*`, the seven brand files (AD-135), `/connexion` (with two providers), the token scopes (`/api/import/v1/*`, `/api/v1/*`, `/mcp`, which open only with a Bearer token and ignore the cookie) and, in stub mode, `/connexion-bouchon`. Under `/api` a missing session answers 401. Routes needing a session are registered in the guarded scope of `registerSessionRoutes`.
 3. **Roles are read at each request** (AD-9). The OIDC callback authenticates an identity, by Authelia or by the second provider (AD-connexion-1), and opens a session carrying the account id, the groups and the provider; no universe role comes from a provider or from the session. Without the four `OIDC_*` variables login and callback answer 404; an empty or invalid value stops the startup. Stub mode (`KANEVAS_STUB=1`) swaps Authelia for `/connexion-bouchon` and refuses to start if any `OIDC_*` variable is set (AD-55).
 4. **What a reader cannot read does not exist** for them. An unreadable resource answers like an unknown address (404 with the same body); a count of hidden things is never given; a refusal never confirms existence.
 5. **The version has a single source**: the Docker build argument `APP_VERSION`, derived from the pushed semver tag. `package.json` has no `version` field. `/healthz` answers `kanevas <version>` with no data and is public.

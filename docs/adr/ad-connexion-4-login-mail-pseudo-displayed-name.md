@@ -18,4 +18,4 @@ Renaming `username` to `login` (churn for no behaviour). Storing the displayed n
 
 ## Consequences
 
-A JSON key that already carried an account's name keeps its name and now holds the displayed name; `Membre` and `GET /api/moi` carry `nom` beside `username`.
+A JSON key that already carried an account's name (`nom`, `proprietaire`, `ajouteParNom`, the history's `compte.username`, a system's `mj[].username`, a report's author) keeps its name and now holds the displayed name; in `GET /api/moi` and `Membre`, `username` is the login, possibly null; `Membre` and `GET /api/moi` carry `nom` beside `username`.
