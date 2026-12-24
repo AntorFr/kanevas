@@ -59,7 +59,7 @@ Each structural screen has the six states of B-29; they are described with the s
 - **Write failure**: « L'action n'a pas abouti. Réessayez. » above the affected list or panel; the displayed value reverts (audience, role, order) and the input in progress is kept. A failed « Charger la suite » shows « Impossible de charger la suite. » and the button stays.
 - **Empty or overlong title**: « Erreur : le titre est obligatoire. » or « Erreur : 120 caractères au plus. » (80 for a section) below the field.
 - **Refusal**: always « Page introuvable. » with a « Mes univers » link, for an unknown universe, a universe without a role, an unreadable sheet or an unknown address. Never « accès refusé ». A refusal never reveals that something exists: an unreadable sheet, section or map is absent and its address answers like an unknown address.
-- **Expired or missing session**: the page is not shown; the person is taken to sign-in (Authelia, or the account selection in stub mode).
+- **Expired or missing session**: the page is not shown; the person is taken to sign-in (Authelia, `/connexion` with two providers, or the account selection in stub mode).
 - **Stub banner** (only with `KANEVAS_STUB=1`, every page, never dismissed): « Mode bouchon — les comptes sont fictifs. Ne jamais l'ouvrir en production. »
 - **Success** is a toast that disappears after 4 s or on « Fermer » and never takes focus; toasts stack, newest at the bottom, three at most. The text follows « « <objet> » <participe> » (« Enregistré. » on E-14). A failure stays as an inline message.
 

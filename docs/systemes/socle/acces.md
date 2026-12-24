@@ -5,7 +5,7 @@ Sign-in and the first account, the sign-in page (E-connexion-1), « Mon compte �
 ## Needs
 
 - **B-1** — When a person signs in for the first time (Authelia, or the second provider), Kanevas creates an account with access to no universe. *(P-1)*
-- **B-2** — When an account creates a universe from the home page (E-2), it becomes its GM. *(P-1)*
+- **B-2** — When the instance admin (any account in stub mode) creates a universe from the home page (E-2), they become its GM; nobody else creates one (AD-connexion-6). *(P-1)*
 - **B-3** — When a GM adds an account to their universe from the members page (E-4), as GM or Player, by typing its login, mail or displayed name (AD-connexion-7), that account sees the universe; the GM changes or removes the role there too. An account can be added only if it has signed in at least once; no list of the instance's accounts is shown (the suggestion of B-156 offers only a prefix match on logins and displayed names). *(P-2)*
 - **B-4** — If an account loses its last role in a universe, Kanevas responds as though the universe did not exist. *(P-2)*
 - **B-5** — A universe that has a GM keeps at least one: removing or demoting the last is refused. *(P-2)*
@@ -59,6 +59,21 @@ The strong moment is the pick: the field takes the identifier at once, so the pe
 ## Screens
 
 States use the vocabulary of B-29: empty, loading, error, connection lost, refusal, long content. The shared texts are in [interface.md](interface.md).
+
+### E-connexion-1 Sign-in page
+
+A server page, without loading, empty or error state of its own: one link per provider. The refusal and unavailability pages are those of « Sign-in and the session ».
+
+### E-connexion-2 Mon compte
+
+| State | What it shows |
+|---|---|
+| loading | placeholder fields |
+| error | « Impossible de charger votre compte. » and a retry |
+| empty field | a login, mail or pseudo not set; filling it raises no warning |
+| refusal | the reason under the field concerned; otherwise « Impossible d’enregistrer. » |
+| success | toast « Compte enregistré » |
+| connection lost | saving is disabled |
 
 ### E-1 Home
 
@@ -119,7 +134,7 @@ Criteria, one per screen (stub accounts `antor`, `lea`, `teo`, `mira`; `lea` is 
 
 ### E-5 Administration
 
-*Who is an instance admin.* The account whose session carries the Authelia `parents` group (AD-56, read at sign-in; in stub mode, `admin`). An account removed from the group keeps the right until its session expires (7 days, the accepted risk of AD-86). *What the admin sees*: each universe's name, member count and members (username, role). *What they never see*: the description, a sheet, a section, a session report, a map, a file, a game system: for all of this they are an account without a role (« Page introuvable. ») until they add themselves as a member.
+*Who is an instance admin.* The account whose session carries the Authelia `parents` group (AD-56, read at sign-in; in stub mode, `admin`). An account removed from the group keeps the right until its session expires (7 days, the accepted risk of AD-86). *What the admin sees*: each universe's name, member count and members (displayed name, role). *What they never see*: the description, a sheet, a section, a session report, a map, a file, a game system: for all of this they are an account without a role (« Page introuvable. ») until they add themselves as a member.
 
 The entry « Administration » is in the sidebar of an instance admin only: outside a universe it is below « Mes univers »; within a universe they belong to, it is under an « Instance » section at the bottom. For any other account it does not exist. Addresses: `/administration` (no selection: « Choisissez un univers pour voir ses membres. ») and `/administration/univers/:id`.
 

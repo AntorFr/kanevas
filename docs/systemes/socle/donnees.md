@@ -28,7 +28,7 @@ The entities every subsystem shares, the tables the socle owns, the rules of rig
 | `membres` | `univers_id`, `compte_id`, `role` (`mj` \| `joueur`) | primary key (`univers_id`, `compte_id`); foreign keys; an index by account; at least one `mj` per universe is enforced by the service (B-5), not by the database |
 | `reglages_instance` | `cle`, `valeur`, `modifie_le`, `modifie_par` | primary key `cle`; `modifie_par` is `SET NULL` with its account; the only key is `fichiers_max_mo`, from 1 to 500, 75 by default |
 
-The instance admin is not data (AD-9): their only read outside the universes they belong to is each universe's name and member count and the member list (identifier, role); their only action is to add, change the role of and remove a member (B-6). They never read nor change a description, a sheet or anything else.
+The instance admin is not data (AD-9): their only read outside the universes they belong to is each universe's name and member count and the member list (displayed name, role); their only action is to add, change the role of and remove a member (B-6). They never read nor change a description, a sheet or anything else.
 
 ## Permission rules, one sentence each
 

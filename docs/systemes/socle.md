@@ -107,7 +107,7 @@ Each decision is stated in the invariants above and in the page of its topic, wi
 | AD-3 | **Everything in TypeScript on Node** | `adr/ad-3-everything-in-typescript-on-node.md` | in force |
 | AD-4 | **Every HTTP route in the single Fastify application** | `adr/ad-4-every-http-route-in-the-single-fastify.md` | in force |
 | AD-5 | **All structured data in the single SQLite file** | `adr/ad-5-all-structured-data-in-the-single-sqlite.md` | in force |
-| AD-9 | **Authelia says who, the members table says what** | `adr/ad-9-authelia-says-who.md` | in force |
+| AD-9 | **Authelia says who, the members table says what** | `adr/ad-9-authelia-says-who.md` | in force (identity completed by AD-connexion-1 and 3) |
 | AD-10 | **A new repository, selective reuse** | `adr/ad-10-new-repository.md` | in force |
 | AD-13 | **An account is created at the first authentication** | `adr/ad-13-account-created-on-first-authentication.md` | in force |
 | AD-14 | **Migrations: numbered SQL files applied at startup** | `adr/ad-14-migrations.md` | in force |
