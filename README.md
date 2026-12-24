@@ -74,7 +74,7 @@ To **view the screens**, use the command under “Without Authelia: stub mode”
 docker run --rm -p 3001:3001 -v "$PWD":/src -w /src node:20-trixie-slim sh -c "npm ci && npm run dev"
 # then, from the host: curl http://localhost:3001/healthz
 # (this image has no Rust: the API starts and answers /healthz, but the galaxy's block reads answer their generic server error until `npm run build:wasm` has run on a host that has Rust)
-# (without KANEVAS_STUB=1 or the four OIDC_*, `/` leads to an OIDC sign-in that answers 404: no screen; to see them, start the stub mode above)
+# (without KANEVAS_STUB=1 or the four OIDC_* of the main provider, `/` leads to an OIDC sign-in that answers 404: no screen; to see them, start the stub mode above)
 ```
 
 This block does not create a `.env`: defaults suffice for `/healthz`; OIDC
