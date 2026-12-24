@@ -1,6 +1,7 @@
 // DELETE /fichiers/:cle of the import API (AD-fichiers-suppr-1, AD-117 (5), AD-104, AD-149), through the door.
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { existeTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -80,13 +81,13 @@ test('fichier à clé : 204 par les deux préfixes, plus listé, octets partis, 
     w.app.db.prepare('UPDATE fiches SET illustration_fichier_id = ? WHERE id = ?').run(id, fid);
     w.app.db.prepare('INSERT OR REPLACE INTO fichiers_sections (fichier_id, section_id, joint, dans_texte) VALUES (?, ?, 1, 1)').run(id, sid);
     const chemin = disque(w, id);
-    assert.ok(existsSync(chemin));
+    assert.ok(existeTmp(chemin));
     assert.ok((await w.liste()).some((f) => f.id === id));
     const avant = w.n('SELECT COALESCE(MAX(id), 0) n FROM historique');
     const r = await w.del(k, w.bearer(w.mj.valeur), '', base);
     assert.equal(r.statusCode, 204, r.body);
     assert.ok(!(await w.liste()).some((f) => f.id === id));
-    assert.equal(existsSync(chemin), false);
+    assert.equal(existeTmp(chemin), false);
     assert.equal(w.n('SELECT COUNT(*) n FROM fiches WHERE illustration_fichier_id = ?', id), 0);
     assert.equal(w.n('SELECT COUNT(*) n FROM fichiers_sections WHERE fichier_id = ?', id), 0);
     const vue = await w.app.inject({ method: 'GET', url: `/api/univers/${w.u.id}/fiches/${fid}`, headers: w.antor });
@@ -108,7 +109,7 @@ test('fichier ajouté à l’écran : supprimé par son id en chiffres, jamais p
   assert.equal(w.n('SELECT COUNT(*) n FROM fichiers WHERE id = ?', v.id), 1);
   assert.equal((await w.del(String(v.id))).statusCode, 204);
   assert.equal(w.n('SELECT COUNT(*) n FROM fichiers WHERE id = ?', v.id), 0);
-  assert.equal(existsSync(chemin), false);
+  assert.equal(existeTmp(chemin), false);
   assert.equal(w.n("SELECT COUNT(*) n FROM fichiers WHERE cle_origine = 'i:autre'"), 1, 'l’autre fichier reste');
 });
 
@@ -154,7 +155,7 @@ test('fichier de la bibliothèque d’assets : 409 fichier_bibliotheque, ligne e
   assert.equal(r.statusCode, 409);
   assert.equal(r.json().code, 'fichier_bibliotheque');
   assert.equal(w.n('SELECT COUNT(*) n FROM fichiers WHERE id = ?', id), 1);
-  assert.ok(existsSync(disque(w, id)));
+  assert.ok(existeTmp(disque(w, id)));
   const rap = (await w.app.inject({ method: 'GET', url: `${w.base}/lots/${lot}`, headers: w.bearer(w.mj.valeur) })).json() as Any;
   assert.ok(!rap.compteurs.fichiers.supprimees, JSON.stringify(rap.compteurs));
 });

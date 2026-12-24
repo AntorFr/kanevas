@@ -1,7 +1,8 @@
 // Tests of kanevas-fichiers-put, written from the exit criterion (B-48, AD-104, AD-111, AD-117):
 // PUT /fichiers/:cle of the import API, with the stub token and the seed « Essai Kanka ».
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { compterFichiersTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -47,7 +48,7 @@ function multipart(contenu: Buffer, champs: Record<string, string>) {
   return { payload: Buffer.concat(parts), type: `multipart/form-data; boundary=${B}` };
 }
 
-const nbOctets = () => readdirSync(RACINE, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
+const nbOctets = () => compterFichiersTmp(RACINE);
 
 async function monter() {
   const app = await monterApi();

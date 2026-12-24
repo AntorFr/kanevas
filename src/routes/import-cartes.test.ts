@@ -2,7 +2,8 @@
 // AD-104, E-18): PUT /cartes/:cle of the import API, with the stub token and the seed « Essai Kanka ».
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { compterFichiersTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -40,7 +41,7 @@ function multipart(champs: Record<string, string>, fond: Buffer | null) {
   return { payload: Buffer.concat(parts), type: `multipart/form-data; boundary=${B}` };
 }
 
-const nbOctetsBrut = () => readdirSync(RACINE, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
+const nbOctetsBrut = () => compterFichiersTmp(RACINE);
 
 async function monter() {
   const octets0 = nbOctetsBrut();

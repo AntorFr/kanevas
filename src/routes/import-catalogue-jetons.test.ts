@@ -195,8 +195,11 @@ test('panne injectée à l\'application : rien d\'écrit, rien de compté', asyn
 test('toute route du scope d\'import déclare une portée', async () => {
   const w = await monde();
   // The routes of the scope are the registrars `monterApi` gives `registerImportRoutes` (AD-sous-systeme-3): read each file.
-  const src = ['./import-contenu.ts', './import-outils.ts', './import-sons-api.ts']
-    .map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
+  const src = [
+    readFileSync(new URL('./import-contenu.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('./import-outils.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('./import-sons-api.ts', import.meta.url), 'utf8'),
+  ].join('\n');
   const decl = src.match(/scope\.(get|post|put|patch|delete)\(/g) ?? [];
   const configs = src.match(/config: \{ portee: '(contenu|outil|ouverture|lot)'/g) ?? [];
   assert.ok(decl.length >= 10);

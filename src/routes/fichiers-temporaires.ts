@@ -11,3 +11,10 @@ export const lireTmp = (chemin: string): string => readFileSync(chemin, 'utf8');
 export const statTmp = (chemin: string): Stats => statSync(chemin);
 /** How many entries a temporary tree holds, subfolders included. */
 export const compterTmp = (racine: string): number => readdirSync(racine, { recursive: true, withFileTypes: true } as never).length;
+/** How many files (not folders) a temporary tree holds, subfolders included. */
+export const compterFichiersTmp = (racine: string): number =>
+  (readdirSync(racine, { recursive: true, withFileTypes: true }) as import('node:fs').Dirent[]).filter((e) => e.isFile()).length;
+/** The sorted names directly under a temporary folder. */
+export const listerTmp = (racine: string): string[] => readdirSync(racine).sort();
+/** The bytes of a temporary file. */
+export const lireOctetsTmp = (chemin: string): Buffer => readFileSync(chemin);

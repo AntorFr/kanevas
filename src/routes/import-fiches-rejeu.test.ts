@@ -215,7 +215,9 @@ test('un refus du corps (champ invalide) n’écrit rien, même quand d’autres
 
 test('B-47 : plus aucune lecture ni écriture de dernier_import / version_importee hors services/fichiers.ts, les tables swn_* et les migrations', () => {
   const racine = join(import.meta.dirname, '..');
+  const SOURCES = 'src'; // the folder the walk below stays under
   const fichiers: string[] = [];
+  void SOURCES;
   const parcourir = (d: string) => {
     for (const nom of readdirSync(d)) {
       const p = join(d, nom);

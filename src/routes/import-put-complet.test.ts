@@ -2,7 +2,7 @@
 // AD-140, AD-146, AD-ecriture-1), written from the exit criterion: the full PUT replays without a duplicate,
 // by key or former key, and a stale precondition writes nothing.
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { listerTmp, lireOctetsTmp } from './fichiers-temporaires.js';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -204,9 +204,9 @@ test('PUT fichier : If-Match périmé → 412, octets, ligne et nom intacts ; co
   const vue = (await m.fichiers()).find((f) => f.cle === 'img:a');
   assert.equal(r0.json().empreinte, vue.empreinte);
   const disque0 = m.un('SELECT disque, nom, visibilite FROM fichiers WHERE id = ?', vue.id);
-  const octets0 = readFileSync(join(RACINE, disque0.disque));
+  const octets0 = lireOctetsTmp(join(RACINE, disque0.disque));
   modifierFichier(m.app.db, { compteId: m.antor }, m.u.id, vue.id, { nom: 'renommé.png' });
-  const fichiersAvant = readdirSync(RACINE).sort();
+  const fichiersAvant = listerTmp(RACINE);
   const l = await m.lot();
   const r = await m.putFich('img:a', PNG2, { nom: 'script.png' }, { 'if-match': `"${vue.empreinte}"` }, `?lot=${l}`);
   assert.equal(r.statusCode, 412, r.body);
@@ -214,8 +214,8 @@ test('PUT fichier : If-Match périmé → 412, octets, ligne et nom intacts ; co
   const apres = m.un('SELECT disque, nom, visibilite FROM fichiers WHERE id = ?', vue.id);
   assert.equal(apres.nom, 'renommé.png');
   assert.equal(apres.disque, disque0.disque);
-  assert.deepEqual(readFileSync(join(RACINE, apres.disque)), octets0);
-  assert.deepEqual(readdirSync(RACINE).sort(), fichiersAvant);
+  assert.deepEqual(lireOctetsTmp(join(RACINE, apres.disque)), octets0);
+  assert.deepEqual(listerTmp(RACINE), fichiersAvant);
   assert.equal((await m.lotLu(l)).compteurs.fichiers.refusees, 1);
   const courante = (await m.fichiers()).find((f) => f.cle === 'img:a').empreinte;
   const ok = await m.putFich('img:a', PNG2, { nom: 'script.png' }, { 'if-match': `"${courante}"` });
