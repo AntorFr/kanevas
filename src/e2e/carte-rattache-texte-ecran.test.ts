@@ -107,6 +107,9 @@ test('E-11 : le MJ rattache la carte à un lieu par la fenêtre, la ligne mène 
   await antor.screenshot({ path: '/tmp/e11-rattachee.png' });
   await antor.getByRole('link', { name: 'Port de Brume' }).first().click();
   await antor.waitForURL(/(fiche\/\d+|lieu\/port-de-brume)$/);
+  // The address changes before the sheet is drawn: wait for what only the sheet shows (the map has no h1).
+  await antor.getByRole('heading', { level: 1, name: rxExact('Port de Brume') }).waitFor();
+  await antor.getByRole('link', { name: rx('La ville de Brume') }).waitFor();
   await attendre(antor);
   await antor.getByText('La ville de Brume').waitFor();
   const tf = await texte(antor);
@@ -152,6 +155,9 @@ test('E-11 : le MJ écrit un texte avec un bloc MJ ; la joueuse le lit sans le b
   await lea.screenshot({ path: '/tmp/e11-joueuse.png' });
   await lea.getByRole('link', { name: 'Port de Brume' }).first().click();
   await lea.waitForURL(/(fiche\/\d+|lieu\/port-de-brume)$/);
+  // The address changes before the sheet is drawn: wait for what only the sheet shows (the map has no h1).
+  await lea.getByRole('heading', { level: 1, name: rxExact('Port de Brume') }).waitFor();
+  await lea.getByRole('link', { name: rx('La ville de Brume') }).waitFor();
   await attendre(lea);
   assert.ok((await texte(lea)).includes('La ville de Brume'), 'la fiche du lieu liste la carte pour la joueuse');
 });

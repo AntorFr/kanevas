@@ -45,6 +45,26 @@ Continuation of [lot-mediatheque.md](lot-mediatheque.md): same form, same lot, t
 | `src/e2e/sons-table-ecran-revue.test.ts` | `E-35 : le navigateur bloque le son — la barre propose « Cliquer pour activer le son » et « Démarrage… » cède à « Fichier introuvable »` | affichage | — | gardé |
 | `src/e2e/sons-table-ecran-revue.test.ts` | `E-35 : un joueur n’a pas le bouton « Table » et l’adresse répond « Page introuvable. » ; le MJ en mode joueur de même` | affichage | — | gardé |
 | `src/e2e/sons-table-ecran-revue.test.ts` | `E-35 : à 390 px et dans les deux thèmes, pas de débordement` | affichage | — | gardé |
+| `src/e2e/pellicule-editeur.test.ts` | `trois images cochées 1, 3, 2 : tuiles numérotées 1, 2, 3, « Insérer » inactif à une coche ; insertion enregistrée dans l’ordre coché` | affichage | — | gardé |
+| `src/e2e/pellicule-editeur.test.ts` | `décocher renumérote ; le curseur dans le bloc : « Ajouter 1 image » ajoute une ligne, aucune clôture` | affichage | — | gardé |
+| `src/e2e/pellicule-editeur.test.ts` | `image supprimée avant la confirmation : deux insérées et « 1 image n'existe plus : elle n'a pas été insérée. »` | affichage | — | gardé |
+| `src/e2e/pellicule-editeur.test.ts` | `hors ligne : « Connexion perdue. » et « Insérer » inactif, actif au retour, coches gardées` | affichage | — | gardé |
+| `src/e2e/pellicule-lecture.test.ts` | `quatre images lues par un joueur à 1280, 834 et 390 px : une scène, « 1 / 4 », quatre vignettes ; vignette 3, suivante, flèche inactive` | affichage | — | gardé |
+| `src/e2e/pellicule-lecture.test.ts` | `à 390 px un glissement vers la droite sur la scène revient d’une image sans ouvrir la vue agrandie` | affichage | — | gardé |
+| `src/e2e/pellicule-lecture.test.ts` | `un clic sur la scène ouvre la fenêtre image, Échap la ferme, le focus revient à la scène` | affichage | — | gardé |
+| `src/e2e/pellicule-lecture.test.ts` | `image du bloc :::mj : le MJ lit « 1 / 4 » avec « MJ seul » sur la vignette 2, le joueur « 1 / 3 » sans pastille` | affichage | — | gardé |
+| `src/e2e/pellicule-lecture.test.ts` | `requête d’une image en échec : « Image indisponible. » avec « 2 / 3 », clic sans effet, suivante → « 3 / 3 »` | affichage | — | gardé |
+| `src/e2e/pellicule-lecture.test.ts` | `une seule image lisible : la scène seule, sans flèches, compte ni bande` | affichage | — | gardé |
+| `src/e2e/pellicule-lecture.test.ts` | `la seule image est réservée au MJ : le joueur lit le cadre, aucune visionneuse` | affichage | — | gardé |
+| `src/e2e/pellicule-lecture.test.ts` | `images hors pellicule : deux images sans bloc, toutes deux visibles l’une sous l’autre` | affichage | — | gardé |
+| `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-9 lecture : quatre portraits lus par Léa à 1280, 834 et 390 px — une image, « 1 / 4 », quatre vignettes, vignette 3, flèche suivante` | affichage | — | gardé |
+| `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-9 lecture : une section sans le bloc montre ses deux images l’une sous l’autre, sans visionneuse` | affichage | — | gardé |
+| `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-pellicule-1 clavier : → , Fin, Début sur l’image ; la phrase « Image 2 sur 4 : … » est annoncée` | affichage | — | gardé |
+| `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-pellicule-1 : une seule image lisible — l’image seule, sans flèches, sans compte ; deux pellicules d’une section sont indépendantes` | affichage | — | gardé |
+| `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-pellicule-1 contenu extrême : 40 images — « 12 / 40 » sur la douzième, la page ne défile pas de côté` | affichage | — | gardé |
+| `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-pellicule-1 MJ seul : Antor lit « 1 / 4 » et « MJ seul » sur la vignette 2 ; Léa lit « 1 / 3 » et nulle part « MJ seul »` | affichage | — | gardé |
+| `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-pellicule-1 gestes : un glissement vers la gauche passe à l’image suivante sans ouvrir la fenêtre ; un clic ouvre l’image titrée, Échap rend le focus` | affichage | — | gardé |
+| `src/e2e/pellicule-ensemble-besoin.test.ts` | `E-pellicule-2 éditeur : trois images cochées dans l’ordre 3, 1, 2 — « Insérer » inactif à une coche, le texte porte le bloc dans cet ordre` | affichage | — | gardé |
 
 **Fichiers de l’epic `kanevas-battlemap`** (bibliothèque d’assets et direction artistique, E-25 et E-26, ajoutés après l’inventaire) : 73 tests (puis 15 de l’éditeur et de la liste, E-28 et E-10, puis 15 de la génération, E-27, au même classement), classés `affichage` et gardés tels quels ; leurs effets (droits, comptes, empreinte, retrait) sont déjà prouvés par les tests de routes et de services du module `battlemap`, non reclassés ici.
 | `src/e2e/sons-bibliotheque-barre-ensemble.test.ts` | `E-34 : la barre du lecteur tient le pied de la fenêtre, avec et sans arbre, et suit jusqu’à la Sonothèque` | affichage | — | gardé |

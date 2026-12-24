@@ -86,6 +86,11 @@
   .md img.img-grand { max-width: 100%; }
 }
 
+/* Film strip (AD-pellicule-1): without the viewer the images stack as before, whatever size or placement they carry. */
+.md .pellicule { display: block; }
+.md .pellicule img.img-petit, .md .pellicule img.img-moyen, .md .pellicule img.img-grand,
+.md .pellicule img.img-gauche, .md .pellicule img.img-droite, .md .pellicule img.img-centre { float: none; display: block; margin: var(--e-4) auto; }
+
 /* The play button of `son:cle:K` (E-36, charte « Ligne de son », bouton en ligne). `button.` keeps it apart from the `dl.son-lecture` of E-32. */
 .md button.son-lecture { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 var(--e-2); margin: 0 2px; vertical-align: baseline;
   border: 1px solid var(--bord-fort); border-radius: var(--rayon-champ); background: var(--surface-2); color: var(--texte); font: 500 var(--t-13)/1 var(--police-texte); cursor: pointer; }

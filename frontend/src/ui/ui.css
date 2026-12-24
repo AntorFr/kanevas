@@ -36,6 +36,10 @@ a { color: var(--accent-texte); }
   transition: background var(--duree), color var(--duree); }
 .bouton-icone:hover, .bouton-icone[aria-expanded="true"] { background: var(--surface-2); color: var(--texte); }
 .bouton-icone.danger:hover { background: var(--danger-fond); color: var(--danger); }
+/* Floating variant: over an image (the film strip's arrows), 44 px targets at every width. */
+.bouton-icone.flottante, .bouton-icone.flottante:hover { width: 44px; height: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--bord);
+  background: var(--surface); color: var(--texte); box-shadow: var(--ombre-flottant); }
+.bouton-icone.flottante[aria-disabled="true"] { color: var(--texte-3); }
 /* Secondary actions appear on hover and focus; they stay visible where there is no hover. */
 .actions-revelees { display: inline-flex; gap: 2px; opacity: 0; transition: opacity var(--duree); }
 :hover > .actions-revelees, :focus-within > .actions-revelees, .actions-revelees:focus-within { opacity: 1; }
@@ -113,7 +117,7 @@ a { color: var(--accent-texte); }
 .menu-separateur { height: 1px; margin: 4px 0; background: var(--bord); }
 .menu-titre { padding: var(--e-2) var(--e-3) var(--e-1); font-size: var(--t-12); color: var(--texte-3); }
 @keyframes apparition { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@media (max-width: 760px) { .menu-entree { min-height: 40px; } .bouton, .bouton-icone { min-height: 36px; } .bouton-icone { width: 36px; } }
+@media (max-width: 760px) { .menu-entree { min-height: 40px; } .bouton, .bouton-icone { min-height: 36px; } .bouton-icone { width: 36px; } .bouton-icone.flottante { width: 44px; min-height: 44px; } }
 
 /* Switch */
 .interrupteur { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); width: 100%; min-height: 40px; padding: 0 var(--e-2);

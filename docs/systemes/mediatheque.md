@@ -9,6 +9,7 @@ Files of a universe: the media library E-19 (`services/fichiers.ts`, `ajouterFic
 | [fichiers.md](mediatheque/fichiers.md) | The media library E-19 and its picker, the « Pièces jointes » block of E-9, the two ways to add a file, reserving and deleting a used file, the import of files, P-16, the tables `fichiers`, `fichiers_sections`, `fichiers_attente` |
 | [illustrations.md](mediatheque/illustrations.md) | A sheet's illustration, the card grid of E-8, the illustration in the E-9 header, the universe cards of E-1, the demo illustrations of the stub seed |
 | [images.md](mediatheque/images.md) | Size and placement of an image in a text (E-taille-1), the image attached by the assistant (the « Image attachée » block of E-12) |
+| [pellicule.md](mediatheque/pellicule.md) | The film strip block of a text: notation, viewer (E-pellicule-1), editor button and multiple picker (E-pellicule-2) |
 | [moteur-image.md](mediatheque/moteur-image.md) | The `GenerateurImage` port and its adapters, the `generer_image` tool, connecting the engine from the administration screen (E-5) |
 
 ## Needs
@@ -22,6 +23,7 @@ Files of a universe: the media library E-19 (`services/fichiers.ts`, `ajouterFic
 - **B-55** — An account writing a section puts a file there through **two paths**, on E-9 (when editing, from the toolbar, or through « Joindre un fichier » in the « Pièces jointes » block): (1) **add a file** from their device, in one action: the file enters the library **and** integrates into the sheet (image in text, section attachment, or illustration for a GM); its visibility **follows where it is added**; (2) **choose from the library** a file they see, through the picker: its visibility does not change. Whoever added a file **always sees it**, in the library and on the sheet. If the inserted file is GM-only while the section (or the sheet, for an illustration) is player-readable, the editor warns: « Ce fichier est réservé au MJ : les joueurs qui lisent cette section ne le verront pas. » *(P-16, P-3, P-7)*
 - **B-56** — The import API pushes files into the library, images and documents, with an origin key and an explicit visibility (« Visible des joueurs » by default), then sheets reference them; exported files unused by any sheet enter it too. The script **must** send « Réservée au MJ » for a file the source only uses in GM content. *(P-10)*
 - **B-taille-1** — When a GM, or a player who may write a section, has an image in its text (`![…](fichier:N)`, E-9), they set its **size** (small, medium, large) and its **placement** (left or right with the text wrapping it, or centred without wrapping) from the editor's « Image » button. In reading the image shows at that size and placement, on desktop and on a phone where it stays a readable centred block; an image with no setting shows with none. The setting is the image's Markdown title (`"moyen-droite"`), so the import and the export carry it as text. *(P-12)*
+- **B-pellicule-1** — When a text holds several images, its author (a GM, or a player who may write the section) can put them in a **film strip** (« pellicule ») instead of stacking them: from the editor's « Pellicule » button they pick several images of the media library, in the order they want, and they enter the text as one block. In reading, the block shows **one image at a time**, with a strip of thumbnails, two arrows, a swipe of the finger on a tablet or a phone, and a click (or tap) that enlarges the image shown; at 1280, 834 and 390 px. A text without the block shows its images one under the other. Wherever the text of a sheet is formatted: a section, a compte-rendu, a scenario, an element of a game system, and the editor's « Aperçu ». The block is text (`+++pellicule` … `+++`), so the import, the export and the assistant carry it as text. *(P-12)*
 
 ## Journeys
 
@@ -33,6 +35,7 @@ Files of a universe: the media library E-19 (`services/fichiers.ts`, `ajouterFic
 - **E-9 — « Pièces jointes » block** and the file paths of the editor: [fichiers.md](mediatheque/fichiers.md). **E-9 — illustration in the header**: [illustrations.md](mediatheque/illustrations.md).
 - **E-8 — the card grid** (thumbnails and the fallback thumbnail of the sheet list) and **E-1 as cards** (« Mes univers »): [illustrations.md](mediatheque/illustrations.md).
 - **E-taille-1 — the « Image » button of the section editor** (a button of E-9's editor, not a screen): [images.md](mediatheque/images.md).
+- **E-pellicule-1 — the film strip viewer** (the reading of a block of a text, E-9 and every formatted text) and **E-pellicule-2 — the « Pellicule » button of the text editor** (a button of E-9's editor, not a screen): [pellicule.md](mediatheque/pellicule.md).
 - **E-12 — the « Image attachée » block** of the assistant panel: [images.md](mediatheque/images.md). The panel itself belongs to the assistant.
 - **E-5 — the « Moteur d'images » panel** of the administration screen: [moteur-image.md](mediatheque/moteur-image.md).
 
@@ -69,6 +72,7 @@ Details and column constraints: [fichiers.md](mediatheque/fichiers.md), [illustr
 15. The connection routes of the engine are instance-admin only, in the guarded scope; anyone else gets the answer of an unregistered path (AD-codex-3).
 16. `generer_image` is in the GM catalogue only, checks write permission **before** generating, attaches at most one image per request through `ajouterFichier`, and returns an event only on success (AD-89).
 17. A key deletes a library file through `effacerFichier` with the effect of E-19's deletion: `DELETE /api/v1/univers/:u/fichiers/:cle` (AD-fichiers-suppr-1).
+18. A film strip is the text block `+++pellicule` … `+++` and nothing else: its slides are the images the reading renders inside it, a GM-block slide exists for the GM outside player mode only, and no count, label or sign tells a player that a slide is missing (AD-pellicule-1, AD-114).
 
 ## Decisions
 
@@ -103,3 +107,9 @@ Each decision is stated in the invariants above and in the page of its topic, wi
 | AD-taille-1 | **Size and placement are the image's Markdown title** | `adr/ad-taille-1-size-and-placement-are-the-image-s.md` | in force |
 | AD-taille-2 | **Rendering stays in `rendreMarkdown`** | `adr/ad-taille-2-rendering-stays-in-rendremarkdown.md` | in force |
 | AD-taille-3 | **Import and export carry the setting verbatim** | `adr/ad-taille-3-the-kanevas-synchro-import-export-carries-the.md` | in force |
+| AD-pellicule-1 | **The block is a container fenced by `+`** | `adr/ad-pellicule-1-the-block-is-a-container-fenced-by.md` | in force |
+| AD-pellicule-2 | **Rendering stays in `rendreMarkdown`** | `adr/ad-pellicule-2-rendering-stays-in-rendremarkdown.md` | in force |
+| AD-pellicule-3 | **The viewer is a React component mounted by `Markdown`** | `adr/ad-pellicule-3-the-viewer-is-a-react-component-mounted-by-ma.md` | in force |
+| AD-pellicule-4 | **The viewer's logic is pure and tested without a browser** | `adr/ad-pellicule-4-the-viewer-s-logic-is-pure-and-tested-without.md` | in force |
+| AD-pellicule-5 | **The picker gains a `multiple` mode, never a second picker** | `adr/ad-pellicule-5-the-picker-gains-a-multiple-mode-never-a-seco.md` | in force |
+| AD-pellicule-6 | **The notation is documented for script authors and the assistant** | `adr/ad-pellicule-6-the-notation-is-documented-for-script-authors.md` | in force |
