@@ -65,6 +65,12 @@ describe('rejeu titres : le décodeur compare la valeur', () => {
     assert.ok(declare("test('ok', () => {}); // it's\ntest('b', () => {})", 'b'));
     assert.ok(declare("test(\"x\\\"y\"); test('z')", 'z'));
   });
+  test('un accent grave nu dans un titre entre apostrophes ou guillemets fait partie de sa valeur', () => {
+    assert.ok(declare("test('avec `champ`, aucun jeton', () => {})", 'avec `champ`, aucun jeton'));
+    assert.ok(declare('test("un seul ` isolé", () => {})', 'un seul ` isolé'));
+    assert.ok(declare("test('`au début et à la fin`')", '`au début et à la fin`'));
+    assert.ok(declare('test(`échappé \\` ici`)', 'échappé ` ici'));
+  });
   test('un deuxième test du fichier est trouvé après un premier dont le titre ne convient pas', () => {
     assert.ok(declare("test('a'); test('b'); test('c\\\\d')", 'c\\d'));
   });
@@ -144,6 +150,11 @@ describe('rejeu titres : sur un dépôt jetable', () => {
     const r = lance(depot({ 'src/p.test.ts': fichier }), '--fichiers', "titre \\ avec 'guillemet' % _");
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, "titre \\ avec 'guillemet' % _\tsrc/p.test.ts\n");
+  });
+  test('--fichiers : un titre à accent grave entre apostrophes est retrouvé, sortie 0', () => {
+    const r = lance(depot({ 'src/g.test.ts': `${EN}test('saisie invalide → 400 avec \`champ\`, aucun jeton créé', () => {});\n` }), '--fichiers', 'saisie invalide → 400 avec `champ`, aucun jeton créé');
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, 'saisie invalide → 400 avec `champ`, aucun jeton créé\tsrc/g.test.ts\n');
   });
   test('--fichiers : le titre écrit tel que la source le porte (deux antislash) n’est pas la valeur', () => {
     const r = lance(depot({ 'src/p.test.ts': fichier }), '--fichiers', "titre \\\\ avec 'guillemet' % _");
