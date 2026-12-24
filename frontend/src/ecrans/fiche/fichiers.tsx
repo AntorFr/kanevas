@@ -243,10 +243,26 @@ interface PropsSelecteur {
   onFermer: () => void;
   onChoisir: (fichier: Fichier) => Promise<void>;
   onEnvoyer: (fichier: File, progres: (pct: number) => void) => Promise<Issue>;
+  /**
+   * The *multiple* mode of the film strip (AD-pellicule-5): images only, no device tile, ticks with an order number.
+   * `dansPellicule`: the caret is in a strip already (one image is enough, the button says « Ajouter »). The answer is
+   * what happened: with no message and the images inserted the box closes; a message stays in it, and the ticks
+   * go only when the images were inserted (else they stay, the author may tick more).
+   */
+  multiple?: { dansPellicule: boolean; onChoisirPlusieurs: (fichiers: Fichier[]) => Promise<ResultatPellicule> };
 }
+
+/** The answer of the film strip's insertion: the message to keep in the box, and whether anything was put in the text. */
+export interface ResultatPellicule {
+  message?: string;
+  insere: boolean;
+}
+
+const images = (n: number) => `${n} image${n > 1 ? 's' : ''}`;
 
 /** « Choisir un fichier »: the grid of E-19 in a box, filtered on the images for an illustration. */
 export function SelecteurFichier(p: PropsSelecteur) {
+  const multiple = p.multiple;
   const perdue = useConnexionPerdue();
   const [nature, setNature] = useState<'' | 'images' | 'documents'>(p.images ? 'images' : '');
   const [recherche, setRecherche] = useState('');
@@ -256,6 +272,8 @@ export function SelecteurFichier(p: PropsSelecteur) {
   const [rev, setRev] = useState(0);
   const [message, setMessage] = useState<string>();
   const [pct, setPct] = useState<number>();
+  // Multiple mode: the ticked files in the order of the ticks (kept across searches and pages).
+  const [coches, setCoches] = useState<Fichier[]>([]);
   const [enCours, setEnCours] = useState(false);
   const saisie = useRef<HTMLInputElement>(null);
   const fermer = useRef<HTMLButtonElement>(null);
@@ -319,6 +337,31 @@ export function SelecteurFichier(p: PropsSelecteur) {
     }
   }
 
+  function cocher(f: Fichier) {
+    setCoches((l) => (l.some((x) => x.id === f.id) ? l.filter((x) => x.id !== f.id) : [...l, f]));
+  }
+
+  const minimum = multiple?.dansPellicule ? 1 : 2;
+
+  async function confirmer() {
+    if (!multiple || enCours || perdue || coches.length < minimum) return;
+    setEnCours(true);
+    setMessage(undefined);
+    try {
+      const r = await multiple.onChoisirPlusieurs(coches);
+      if (r.insere && r.message === undefined) p.onFermer();
+      else {
+        setMessage(r.message);
+        if (r.insere) setCoches([]);
+        setRev((n) => n + 1);
+      }
+    } catch (e) {
+      setMessage(e instanceof ErreurApi && e.statut === 403 ? T.droit : T.echec);
+    } finally {
+      setEnCours(false);
+    }
+  }
+
   async function depuisAppareil(liste: File[]) {
     const f = liste[0];
     if (!f || enCours) return;
@@ -346,7 +389,7 @@ export function SelecteurFichier(p: PropsSelecteur) {
         }}
       >
         <div className="selecteur-tete">
-          <h2 id="titre-selecteur">Choisir un fichier</h2>
+          <h2 id="titre-selecteur">{multiple ? 'Choisir des images' : 'Choisir un fichier'}</h2>
           <button ref={fermer} type="button" className="bouton-icone" aria-label="Fermer" title="Fermer" onClick={p.onFermer}>
             <X size={14} strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -364,7 +407,7 @@ export function SelecteurFichier(p: PropsSelecteur) {
               onChange={(e) => setRecherche(e.target.value)}
             />
           </label>
-          {p.peutAjouter && (
+          {p.peutAjouter && !multiple && (
             <>
               <input
                 ref={saisie}
@@ -416,7 +459,7 @@ export function SelecteurFichier(p: PropsSelecteur) {
         )}
         {etat === 'ok' && (
           <ul className="med-grille">
-            {p.peutAjouter && (
+            {p.peutAjouter && !multiple && (
               <li>
                 <button
                   type="button"
@@ -431,11 +474,26 @@ export function SelecteurFichier(p: PropsSelecteur) {
                 </button>
               </li>
             )}
-            {fichiers.map((f) => (
+            {fichiers.map((f) => {
+              const rang = coches.findIndex((x) => x.id === f.id) + 1;
+              return (
               <li key={f.id}>
-                <button type="button" className="med-tuile" aria-label={f.nom} disabled={enCours} onClick={() => void prendre(f)}>
+                <button
+                  type="button"
+                  className={`med-tuile${rang ? ' choisie' : ''}`}
+                  aria-label={f.nom}
+                  role={multiple ? 'checkbox' : undefined}
+                  aria-checked={multiple ? rang > 0 : undefined}
+                  disabled={enCours}
+                  onClick={() => (multiple ? cocher(f) : void prendre(f))}
+                >
                   <span className="med-cadre">
                     <Apercu universId={p.universId} f={f} />
+                    {rang > 0 && (
+                      <span className="med-rang" data-rang={rang} aria-label={`Image ${rang}`}>
+                        {rang}
+                      </span>
+                    )}
                     {p.mj && f.visibilite === 'mj' && (
                       <span className="med-pastille">
                         <Pastille sens="secrete" icone={Lock}>
@@ -449,13 +507,27 @@ export function SelecteurFichier(p: PropsSelecteur) {
                   </span>
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
         {etat === 'ok' && suite !== null && (
           <Bouton icone={ChevronDown} disabled={perdue} onClick={() => void plus()}>
             Charger la suite
           </Bouton>
+        )}
+        {multiple && (
+          <div className="selecteur-pied">
+            <span className="selecteur-compte" aria-live="polite">
+              {coches.length === 0 ? 'Aucune image choisie' : `${coches.length} image${coches.length > 1 ? 's' : ''} choisie${coches.length > 1 ? 's' : ''}`}
+            </span>
+            <Bouton onClick={p.onFermer}>Annuler</Bouton>
+            <Bouton variante="principal" disabled={perdue || enCours || coches.length < minimum} onClick={() => void confirmer()}>
+              {coches.length < minimum
+                ? multiple.dansPellicule ? 'Ajouter des images' : 'Insérer des images'
+                : `${multiple.dansPellicule ? 'Ajouter' : 'Insérer'} ${images(coches.length)}`}
+            </Bouton>
+          </div>
         )}
       </div>
     </div>
