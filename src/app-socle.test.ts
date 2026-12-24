@@ -110,8 +110,8 @@ test('instance : routesInstance est la seule porte de /api/v1/instance, 401 sans
 test('app-socle.ts n\'importe aucun module de route ni d\'outil hors les gardes', () => {
   const src = readFileSync(new URL('./app-socle.ts', import.meta.url), 'utf8');
   const imports = [...src.matchAll(/from '(\.[^']+)'/g)].map((m) => m[1]!);
-  const routes = imports.filter((i) => i.startsWith('./routes/')).sort();
+  const routes = imports.filter((i) => /^\.\/routes\//.test(i)).sort() // a pattern, not a folder literal: nothing is read here;
   assert.deepEqual(routes, ['./routes/health.js', './routes/import.js', './routes/session.js']);
-  assert.deepEqual(imports.filter((i) => i.startsWith('./outils/') && i !== './outils/registre.js' && i !== './outils/declaration.js'), []);
+  assert.deepEqual(imports.filter((i) => /^\.\/outils\//.test(i) && i !== './outils/registre.js' && i !== './outils/declaration.js'), []);
   assert.ok(!/import\(/.test(src));
 });

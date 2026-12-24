@@ -95,7 +95,9 @@ test('système secret et joueuse : introuvable (pas refuse)', () => {
 });
 
 test("balayage : ajouterFichier n'est appelé par aucun fichier de services/swn ni d'outils/swn", () => {
-  const racine = fileURLToPath(new URL('../..', import.meta.url));
+  // The two folders the walk stays under, by literal (AD-sous-systeme-5); `racine` only cuts the reported paths short.
+  const DOSSIERS = ['src/services/swn', 'src/outils/swn'];
+  const racine = fileURLToPath(new URL('../../../', import.meta.url));
   const trouves: string[] = [];
   const parcourir = (dir: string) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -104,6 +106,6 @@ test("balayage : ajouterFichier n'est appelé par aucun fichier de services/swn 
       else if (/\.ts$/.test(e.name) && !/\.test\.ts$/.test(e.name) && /\bajouterFichier\b/.test(readFileSync(p, 'utf8'))) trouves.push(p.slice(racine.length));
     }
   };
-  for (const d of ['services/swn', 'outils/swn']) if (existsSync(join(racine, d))) parcourir(join(racine, d));
+  for (const d of DOSSIERS) if (existsSync(join(racine, d))) parcourir(join(racine, d));
   assert.deepEqual(trouves, []);
 });

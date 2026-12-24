@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -18,15 +18,18 @@ after(() => { for (const d of jetables) rmSync(d, { recursive: true, force: true
 const EN = "import assert from 'node:assert/strict';\nimport { describe, test } from 'node:test';\n";
 const FICHIER = `${EN}describe('X', () => {\n  test('vert', () => { assert.ok(true); });\n  test('rouge', () => { assert.fail('rouge'); });\n});\n`;
 
+const TEST_FACTICE = 'src/x.test.ts';
+const GARDIEN_FRONTEND = 'frontend/src/.gardien';
 function depot(): string {
   const d = mkdtempSync(join(tmpdir(), 'rejeu-rapport-'));
   jetables.push(d);
   cpSync(join(RACINE, 'scripts'), join(d, 'scripts'), { recursive: true });
   symlinkSync(join(RACINE, 'node_modules'), join(d, 'node_modules'));
   writeFileSync(join(d, 'package.json'), JSON.stringify({ type: 'module' }));
-  mkdirSync(join(d, 'frontend/src'), { recursive: true });
-  mkdirSync(join(d, 'src'), { recursive: true });
-  writeFileSync(join(d, 'src/x.test.ts'), FICHIER);
+  // The throw-away repository's own sources, by file (the folders follow); not paths of this repository.
+  for (const f of [TEST_FACTICE, GARDIEN_FRONTEND]) mkdirSync(dirname(join(d, f)), { recursive: true });
+  writeFileSync(join(d, GARDIEN_FRONTEND), '');
+  writeFileSync(join(d, TEST_FACTICE), FICHIER);
   return d;
 }
 const lance = (d: string, ...args: string[]) => {

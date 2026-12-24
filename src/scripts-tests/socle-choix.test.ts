@@ -122,7 +122,7 @@ describe('socle : le choix', () => {
     assert.ok(!socle({ 'README.md': 'y' }, DYN).includes('src/services/dyn.test.ts'));
   });
 
-  test('la sortie : triée, sans doublon, que des *.test.ts de src/ ou frontend/src/', () => {
+  test('la sortie : triée, sans doublon, que des *.test.ts des dossiers de sources', () => {
     for (const modifs of [{ 'package-lock.json': '{"a":1}' }, { 'src/e2e/harnais.ts': 'export const h = 1;' }, { 'src/services/a.ts': 'export const a = 3;' }]) {
       const l = socle(modifs);
       assert.ok(l.length > 0);
