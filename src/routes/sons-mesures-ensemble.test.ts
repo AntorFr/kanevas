@@ -4,7 +4,8 @@
 // synthesized sines (KANEVAS_STUB unset after the login). The files are synthesized here, never versioned.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { lireOctetsTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -33,7 +34,7 @@ type H = Record<string, string>;
 function sinus(nom: string, amplitude: number, secondes: number, frequence = 48000): Buffer {
   const chemin = join(RACINE, `${nom}.wav`);
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `aevalsrc=${amplitude}*sin(2*PI*1000*t):s=${frequence}:d=${secondes}`, '-c:a', 'pcm_s16le', chemin]);
-  return readFileSync(chemin);
+  return lireOctetsTmp(chemin);
 }
 // Hand-computed: a mono 1 kHz sine of peak A reads 20·log10(A/√2) LUFS (a full-scale sine reads −3.01 LUFS; the K-weighting
 // gain at 1 kHz cancels the −0.691 offset). A = 0.1 → −23.0 LUFS (peak −20 dBFS); A = 0.05 → −29.0 LUFS.

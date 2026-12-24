@@ -46,7 +46,7 @@ async function cookieDe(m: Monde, compte: string): Promise<string> {
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: `compte=${compte}`,
   });
-  const c = /kanevas_session=[^;]+/.exec(r.headers.get('set-cookie') ?? '');
+  const c = (r.headers.get('set-cookie') ?? '').match(/kanevas_session=[^;]+/);
   assert.ok(c, 'session cookie');
   return c[0];
 }

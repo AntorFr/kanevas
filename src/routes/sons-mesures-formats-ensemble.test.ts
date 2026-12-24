@@ -4,7 +4,8 @@
 // (the sound stays playable, nothing is invented), a file far above the target (the gain stays bounded).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { lireOctetsTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -34,7 +35,7 @@ function synthese(nom: string, amplitude: number, secondes: number, frequence: n
   const voie = `${amplitude}*sin(2*PI*1000*t)`;
   const expr = canaux === 2 ? `${voie}|${voie}` : voie;
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `aevalsrc=${expr}:s=${frequence}:d=${secondes}`, '-c:a', codec, chemin]);
-  return readFileSync(chemin);
+  return lireOctetsTmp(chemin);
 }
 
 async function monter() {

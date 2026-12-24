@@ -171,7 +171,7 @@ test('transaction_en_echec_laisse_fiche_enfants_et_disque_intacts_puis_succes_ef
   const nom = 'abcdef01-2345-6789-abcd-ef0123456789';
   writeFileSync(join(DISQUE, nom), 'x');
   db.prepare("INSERT INTO pieces_jointes (section_id, nom, type, taille, fichier, cree_le) VALUES (?, 'a.txt', 'text/plain', 1, ?, 'x')").run(sec, nom);
-  db.exec(`CREATE TRIGGER sabote BEFORE DELETE ON fiches WHEN OLD.id = ${port} BEGIN SELECT RAISE(ABORT, 'sabotage'); END`);
+  db.prepare(`CREATE TRIGGER sabote BEFORE DELETE ON fiches WHEN OLD.id = ${port} BEGIN SELECT RAISE(ABORT, 'sabotage'); END`).run();
   const r = await w.req('antor', 'DELETE', F(w.lame, port));
   assert.ok(r.status >= 400, String(r.status));
   const n = (sql: string) => (db.prepare(sql).get() as Any).n as number;
