@@ -72,7 +72,8 @@ describe('E-23 placement à la main : lune, ceinture, nuage et transition', { sk
     await dAstre.getByLabel('Nom').fill('Lunette');
     await dAstre.getByRole('button', { name: 'Ajouter', exact: true }).click();
     await ancrerSiDemande(page);
-    await revenirAuContenu(page); // the new body is selected: its panel stands where the lists are
+    await page.getByRole('complementary', { name: 'Astre' }).getByRole('heading', { name: 'Lunette' }).waitFor(); // the new body is selected: its panel stands where the lists are
+    await revenirAuContenu(page);
     await page.getByRole('heading', { name: `Corps (${nbCorps + 1})` }).waitFor();
     assert.ok((await lire(page)).astres.some((a: Any) => a.genre === 'lune' && a.nom === 'Lunette'));
 
@@ -81,6 +82,7 @@ describe('E-23 placement à la main : lune, ceinture, nuage et transition', { sk
     await dZone.getByRole('radio', { name: 'Anneau' }).or(dZone.getByRole('button', { name: 'Anneau' })).first().click();
     await dZone.getByLabel('Nom').fill('Ceinture neuve');
     await dZone.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await page.getByRole('complementary', { name: 'Zone' }).getByRole('heading', { name: 'Ceinture neuve' }).waitFor();
     await revenirAuContenu(page);
     await page.getByRole('heading', { name: `Zones (${nbZones + 1})` }).waitFor();
 
@@ -89,6 +91,7 @@ describe('E-23 placement à la main : lune, ceinture, nuage et transition', { sk
     await dZone.getByRole('radio', { name: 'Nuage' }).or(dZone.getByRole('button', { name: 'Nuage' })).first().click();
     await dZone.getByLabel('Nom').fill('Nuage neuf');
     await dZone.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await page.getByRole('complementary', { name: 'Zone' }).getByRole('heading', { name: 'Nuage neuf' }).waitFor();
     await revenirAuContenu(page);
     await page.getByRole('heading', { name: `Zones (${nbZones + 2})` }).waitFor();
     const apres = await lire(page);
