@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from '../../e2e/harnais.test.ts';
-import { attendreSysteme, ouvrirCommandes } from '../../e2e/aides-systeme.test.ts';
+import { attendreSysteme, ouvrirCommandes } from '../../e2e/fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-carte-edition';
 const O = { q: 70, r: 71 };

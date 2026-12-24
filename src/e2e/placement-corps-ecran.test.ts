@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
-import { attendreSysteme, ouvrirCommandes, revenirAuContenu } from './aides-systeme.test.ts';
+import { attendreSysteme, ouvrirCommandes, revenirAuContenu } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-placement-corps';
 

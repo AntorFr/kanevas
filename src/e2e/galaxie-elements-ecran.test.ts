@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
-import { attendreSysteme, ouvrirCommandes, revenirAuContenu } from './aides-systeme.test.ts';
+import { attendreSysteme, ouvrirCommandes, revenirAuContenu } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-elements-r';
 const A = { q: 70, r: 71 }; // Vael: the star, Vael II, a moon; the GM's gestures

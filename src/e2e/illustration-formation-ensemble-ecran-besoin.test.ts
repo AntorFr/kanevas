@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, startServer, type Any, type Server } from './harnais.test.ts';
-import { attendreSysteme, ouvrirContenu, relacherContenu, revenirAuContenu } from './aides-systeme.test.ts';
+import { attendreSysteme, ouvrirContenu, relacherContenu, revenirAuContenu } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-illustration-formation';
 const U = 44;

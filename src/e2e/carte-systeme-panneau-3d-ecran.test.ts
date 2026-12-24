@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecteEdition, playwright, skipBrowser, startServer, withStartupLock, type Any, type Server } from './harnais.test.ts';
-import { revenirAuContenu } from './aides-systeme.test.ts';
+import { revenirAuContenu } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-panneau-3d';
 const TOUT = { q: 64, r: 61 };

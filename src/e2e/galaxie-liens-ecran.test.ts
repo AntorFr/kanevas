@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
-import { attendreSysteme } from './aides-systeme.test.ts';
+import { attendreSysteme } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-liens-ecran';
 const D = { q: 70, r: 71 }; // defined system

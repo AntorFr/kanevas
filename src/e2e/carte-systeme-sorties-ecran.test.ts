@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
-import { attendreSysteme } from './aides-systeme.test.ts';
+import { attendreSysteme } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-carte-sorties';
 const O = { q: 80, r: 81 };

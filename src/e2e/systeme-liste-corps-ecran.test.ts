@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, skipBrowser, startServer, texte, type Any, type Server } from './harnais.test.ts';
-import { attendreSysteme, ouvrirContenu } from './aides-systeme.test.ts';
+import { attendreSysteme, ouvrirContenu } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-systeme-liste';
 const INTROUVABLE = 'Page introuvable.';

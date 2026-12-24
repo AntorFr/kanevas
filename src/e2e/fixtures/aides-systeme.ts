@@ -1,7 +1,8 @@
-// ecrans: cartes
 // Shared gestures on the map of a system (E-23) in the surface frame (AD-cartes-rendu-4): the page's header and lists are the
-// « Contenu » panel, pressed at the opening from 760 px and released below. No test of its own.
-import type { Any } from './harnais.test.ts';
+// « Contenu » panel, pressed at the opening from 760 px and released below. No test of its own, and not a screen file (it is not counted).
+// Not a `.test.ts`: compiled with the build, so it imports nothing from the harness.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
 
 const etroit = (page: Any): boolean => (page.viewportSize()?.width ?? 1280) < 760;
 

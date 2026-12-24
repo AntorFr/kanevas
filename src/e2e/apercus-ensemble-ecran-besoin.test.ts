@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { attendreTransitions, connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
-import { attendreSysteme } from './aides-systeme.test.ts';
+import { attendreSysteme } from './fixtures/aides-systeme.ts';
 
 /** Waits for the view to settle: no CSS transition running, then a few painted frames (a map eased by script moves frame by frame). */
 async function poser(page: Any): Promise<void> {

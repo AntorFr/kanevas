@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
-import { attendreSysteme, ouvrirContenu, relacherContenu } from './aides-systeme.test.ts';
+import { attendreSysteme, ouvrirContenu, relacherContenu } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-carte-canvas';
 const LONG = 'Grande-Planète-au-nom-démesurément-long-qui-ne-tient-pas-sur-390-pixels-ok';

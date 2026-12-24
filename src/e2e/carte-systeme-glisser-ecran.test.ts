@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecteEdition, launch, modeEdition, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
-import { attendreSysteme, revenirAuContenu } from './aides-systeme.test.ts';
+import { attendreSysteme, revenirAuContenu } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-carte-glisser';
 const O = { q: 70, r: 71 };
