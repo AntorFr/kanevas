@@ -1,3 +1,4 @@
+// ecrans: accueil, compte
 import assert from 'node:assert/strict';
 import { type ChildProcess, spawn } from 'node:child_process';
 import { createSign, generateKeyPairSync } from 'node:crypto';
