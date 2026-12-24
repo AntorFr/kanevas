@@ -15,6 +15,7 @@ The product as a whole: who Kanevas is for, the needs and journeys no single sub
 | [navigation-surfaces.md](socle/navigation-surfaces.md) | The surface frame and the prepare / play switch |
 | [navigation-ouverture-rapide.md](socle/navigation-ouverture-rapide.md) | The quick opening E-44 |
 | [navigation-menu.md](socle/navigation-menu.md) | The universe menu E-42 and the documents frame |
+| [navigation-cartes-rendu.md](socle/navigation-cartes-rendu.md) | The galaxy and the system map in the surface frame (E-21, E-23) |
 | [interface.md](socle/interface.md) | The format, navigation and sidebar, the top bar and player mode, shared states and texts, the roles × screens × actions rules, the shell components, mockups |
 | [rust.md](socle/rust.md) | Rust compiled to WebAssembly: the workspace, adding a module, the three test layers and their limits (AD-rust-1 to 10) |
 

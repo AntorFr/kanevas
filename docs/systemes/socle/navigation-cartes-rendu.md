@@ -4,7 +4,7 @@ Carried over from the design of `kanevas-navigation-univers-cartes-rendu` when t
 
 ## ADR — Design of `kanevas-navigation-univers-cartes-rendu` (2026-12-15)
 
-Slice 5 of `kanevas-navigation-univers`: the galaxy map E-21 and the system map E-23, built by `kanevas-carte-rendu` (in `main` since v0.64.0), take the surface frame (slice 3), the pair « Explorer | Éditer » and the quick opening beside and the return (slice 4). It applies AD-navigation-univers-5 and 6 on top of AD-surfaces-1…7 and AD-annexe-1…6, and keeps AD-modes-1…4, AD-pleinecran-1…2 and AD-apercus-1 of `kanevas-carte-rendu`. No migration, no route, no server change: everything is in `frontend/`. Screens: `docs/ecrans.md`, « Screen details for `kanevas-navigation-univers-cartes-rendu` ».
+Slice 5 of `kanevas-navigation-univers`: the galaxy map E-21 and the system map E-23, built by `kanevas-carte-rendu` (in `main` since v0.64.0), take the surface frame (slice 3), the pair « Explorer | Éditer » and the quick opening beside and the return (slice 4). It applies AD-navigation-univers-5 and 6 on top of AD-surfaces-1…7 and AD-annexe-1…6, and keeps AD-modes-1…4, AD-pleinecran-1…2 and AD-apercus-1 of `kanevas-carte-rendu`. No migration, no route, no server change: everything is in `frontend/`. Screens: the screens page, « Screen details for `kanevas-navigation-univers-cartes-rendu` ».
 
 | ID | Decision |
 |---|---|
