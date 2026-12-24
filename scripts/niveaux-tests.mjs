@@ -60,7 +60,7 @@ function lireLitteral(source, i) {
   for (let j = i + 1; j < source.length; j++) {
     const c = source[j];
     if (c === q) return v;
-    if (c === '`' || c === '\n' && q !== '`') return null;
+    if (c === '\n' && q !== '`') return null;
     if (q === '`' && c === '$' && source[j + 1] === '{') return null;
     if (c !== '\\') { v += c; continue; }
     const d = source[++j];
