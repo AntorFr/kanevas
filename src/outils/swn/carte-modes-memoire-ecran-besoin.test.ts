@@ -29,11 +29,18 @@ describe('E-21 : la mémoire du dernier mode, par navigateur', { skip: skipBrows
     await page.locator('g.gx-systeme[aria-label="Vael"]').waitFor();
     return { page, ctx: c };
   };
-  const segment = (page: Any, nom: string) => page.getByRole('radio', { name: nom, exact: true });
+  // AD-cartes-rendu-2: « Explorer | Éditer » are the radios of the frame, « Voyage » a pressed button beside them (consulter / voyage).
+  const voyage = (page: Any) => page.locator('.commandes').getByRole('button', { name: 'Voyage', exact: true });
+  const segment = (page: Any, nom: string) => {
+    if (nom === 'Voyage') return voyage(page);
+    return page.getByRole('radio', { name: nom, exact: true });
+  };
+  /** The mode shown: « Voyage » when pressed, else the checked radio (a player has no radio: « Explorer »). */
   const actif = async (page: Any) => {
-    const noms = await page.getByRole('toolbar', { name: 'Modes' }).getByRole('radio').evaluateAll((els: Element[]) =>
+    if ((await voyage(page).count()) > 0 && (await voyage(page).getAttribute('aria-pressed')) === 'true') return ['Voyage'];
+    const noms = await page.getByRole('radio').evaluateAll((els: Element[]) =>
       els.filter((e) => e.getAttribute('aria-checked') === 'true').map((e) => (e.textContent ?? '').trim()));
-    return noms;
+    return noms.length ? noms : ['Explorer'];
   };
 
   before(async () => {
@@ -51,7 +58,7 @@ describe('E-21 : la mémoire du dernier mode, par navigateur', { skip: skipBrows
 
   it('Léa choisit « Voyage » : le même navigateur rouvre la carte sans ?mode= et retrouve « Voyage »', async () => {
     const un = await ouvre('Léa', adresse);
-    assert.deepEqual(await actif(un.page), ['Consulter']);
+    assert.deepEqual(await actif(un.page), ['Explorer']);
     await segment(un.page, 'Voyage').click();
     assert.deepEqual(await actif(un.page), ['Voyage']);
     // a second page of the same browser context, the plain address
@@ -63,8 +70,8 @@ describe('E-21 : la mémoire du dernier mode, par navigateur', { skip: skipBrows
 
   it('l’adresse l’emporte sur la mémoire : Antor mémorise « Créer / modifier », ?mode=voyage ouvre « Voyage »', async () => {
     const un = await ouvre('Antor', adresse);
-    await segment(un.page, 'Créer / modifier').click();
-    assert.deepEqual(await actif(un.page), ['Créer / modifier']);
+    await segment(un.page, 'Éditer').click();
+    assert.deepEqual(await actif(un.page), ['Éditer']);
     const deux = await ouvre('Antor', `${adresse}?mode=voyage`, un.ctx);
     assert.deepEqual(await actif(deux.page), ['Voyage']);
     await deux.page.screenshot({ path: `${SHOTS}/antor-adresse-sur-memoire.png` });
@@ -75,8 +82,8 @@ describe('E-21 : la mémoire du dernier mode, par navigateur', { skip: skipBrows
     const un = await ouvre('Léa', adresse);
     await segment(un.page, 'Voyage').click();
     const deux = await ouvre('Léa', `${adresse}?mode=edition`, un.ctx);
-    assert.deepEqual(await actif(deux.page), ['Consulter']);
-    assert.equal(await deux.page.getByRole('radio', { name: /Créer/ }).count(), 0);
+    assert.deepEqual(await actif(deux.page), ['Explorer']);
+    assert.equal(await deux.page.getByRole('radio', { name: /Éditer/ }).count(), 0);
     await un.ctx.close();
   });
 
@@ -84,7 +91,7 @@ describe('E-21 : la mémoire du dernier mode, par navigateur', { skip: skipBrows
     const { page, ctx } = await ouvre('Antor', adresse);
     const ecritures: string[] = [];
     page.on('request', (r: Any) => { if (r.method() !== 'GET' && r.method() !== 'HEAD') ecritures.push(`${r.method()} ${r.url()}`); });
-    for (const nom of ['Voyage', 'Créer / modifier', 'Consulter']) {
+    for (const nom of ['Voyage', 'Éditer', 'Explorer']) {
       await segment(page, nom).click();
       assert.deepEqual(await actif(page), [nom]);
     }

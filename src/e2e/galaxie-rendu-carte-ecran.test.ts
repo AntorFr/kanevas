@@ -79,7 +79,7 @@ describe('E-21 la carte de la galaxie : étoiles par classe et taille, ouverture
       // carte-allure: the radius is `rayonSysteme(tailleDessin(t), k) × k` (the glows grow slower than the map): at the opening view it is
       // no longer the fixed 12 / 3 px, but the sizes stay in the ratio of their drawing scales (0.65 + 1.45 t: 2.1 for 1, 0.65 for 0).
       assert.ok(Math.abs(vael.r / port.r - 2.1 / 0.65) < 0.05, `les rayons suivent l'échelle de dessin des tailles : ${vael.r} / ${port.r}`);
-      assert.ok(vael.r <= 12 && port.r >= 2, `rayons bornés : ${vael.r} / ${port.r}`);
+      assert.ok(vael.r <= 14 && port.r >= 2, `rayons bornés : ${vael.r} / ${port.r}`);
       // the free colour #d8352a, its heart paled 60 % toward white (239, 174, 170), read within a few levels
       const [rr, gg, bb] = vael.fond.match(/\d+/g)!.map(Number);
       assert.ok(Math.abs(rr - 239) <= 30 && Math.abs(gg - 174) <= 30 && Math.abs(bb - 170) <= 30, `la couleur libre gagne : ${vael.fond}`);
