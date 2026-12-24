@@ -196,4 +196,3 @@ Continuation of [lot-acces.md](lot-acces.md): same form, same lot, the lines fol
 | `src/e2e/jetons-niveau-administrateur-ecran.test.ts` | `refus_403_en_cours_de_formulaire_retire_le_segment_et_garde_la_saisie` | affichage | — | gardé — message, segment retiré, saisie gardée ; le refus 403 est à `src/routes/jeton-administrateur.test.ts` |
 | `src/e2e/jetons-niveau-administrateur-ecran.test.ts` | `390_px_trois_segments_sans_debordement_clair_et_sombre` | affichage | — | gardé — mise en page |
 | `src/e2e/jetons-niveau-administrateur-390-libelles.test.ts` | `390_px_chaque_libelle_de_segment_tient_sur_une_ligne_clair_et_sombre` | affichage | — | gardé — mise en page : aucun libellé de segment ne passe à la ligne |
-| `src/e2e/oidc-login.test.ts` | `AD-connexion-6 · un compte sans parents sans univers voit son identifiant et aucune création, et E-2 lui dit « Seul l’administrateur peut créer un univers. »` | affichage | — | gardé |
