@@ -84,7 +84,7 @@ Three values are written by the conversion without the data stating them: the dr
 
 ## Replay
 
-The ten examples and the four campaign ships of the real data are computed by the prototype's calculator, then checked against the rules of [regles.md](regles.md); their figures are frozen on the private side and replayed by the construction tests. The checks, one by one:
+The ten examples and the four campaign ships of the real data are checked against the rules of [regles.md](regles.md); their figures are the book's, copied by hand on the private side, and replayed by the tests of the conversion (CE-5 below). The checks, one by one:
 
 1. Every weapon's minimum class is at most its hull's class: no refusal.
 2. Every crew lies within its hull's bounds; the two one-person ships raise the existing advice alert on a Spike drill and nothing else.
@@ -94,3 +94,15 @@ The ten examples and the four campaign ships of the real data are computed by th
 6. A campaign ship matches its sheet to the credit where the sheet is exact; a difference of the sheet's own notes is reported, never absorbed.
 
 The zones and the galaxy are not ships: their values belong to the format of the galaxy tool.
+
+## The conversion script
+
+The real data enter the product through a script of the private repository (`_outils/kanevas/`), which writes what this page states and pushes it through the import API (P-22, step 1). It keeps one door between the prototype's data and the catalogue, and makes the report of what was not converted a test, not a promise. Its decisions, `CE-n`:
+
+- **CE-1 — One script, extended, never forked.** `convertir.py` writes the catalogue, the designs and the report `non-converti.md`; `pousser.py` pushes them. The galaxy goes through the same two scripts, by its own format. The output is tracked by git and byte-identical on a second run.
+- **CE-2 — The three values the data do not state live in one table of the script** (`valeurs_de_conversion`), keyed by component: the key and name of each drive, the capacities, the codes of the six effects stated only in words. Each entry names the ledger row it comes from; a component that needs a row and has none stops the script (code 2), named. The drives keep the keys and names already in production (`moteur-n`, « Moteur n »): renaming them would create six more drives.
+- **CE-3 — « Non converti » is computed, not written.** The script checks every key of every row of the data against the table « Fields of the real data » above, mirrored in the script. A key without a place, or a field the catalogue refuses, is one line of `non-converti.md` and exit code 1. The expected content is « Rien : tout a été converti. », and the tests assert the number of components of each nature.
+- **CE-4 — Campaign ships are designs like the examples, and only they go to production as designs.** Both have the same shape (`cle`, `titre`, `coque`, `choix`, `equipage`, `reparation`, and `pj`, `robots`, `mod_int_con` at 0). A campaign ship is written to `conceptions.json` under the key of the ship sheet that carries it, whose title the import never rewrites; one with no sheet declared in the script stops it. The ten examples stay in the catalogue; their designs go to `conceptions-exemples.json`, for the trial on a stub instance only. A targeted modification found in the data stops the script (code 2): the data do not say the target, and it is never invented. The text of a ship's sheet stays the sheet's.
+- **CE-5 — The proof is the book, not the prototype.** The expected figures are copied by hand from the book's rules into a reference file, never computed by the script nor by the prototype, and compared with what the **instance** answers (`GET conceptions/:fid`). Any difference is a failure; one caused by a rule of the book is a gap in the ledger of [regles.md](regles.md).
+- **CE-6 — Idempotence is proved on a fresh base.** On a fresh stub instance, a second push creates nothing and moves no `version`; after one price is changed in a copy of the data, a push moves the version of that element alone.
+- **CE-7 — Pushing to production is the GM's gesture**, with their own token and the same `pousser.py`. The script's trial never targets production.
