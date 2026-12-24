@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 
 import { Bouton, BoutonIcone, Menu, type EntreeMenu } from '../ui';
 import { ControleModes } from './ControleModes';
+import { useDialogueOuvert } from './dialogue-ouvert';
 import type { RectVue } from './etat-de-vue';
 import { TELEPHONE, useMedia } from './media';
 import type { ModeOutil } from './modes';
@@ -54,19 +55,6 @@ export interface ContexteSurface {
   declarerModes?: (m: ModesDeclares | null) => void;
   /** The last command of the row, before the assistant (AD-cartes-rendu-5). */
   declarerDernier?: (c: CommandeSurface | null) => void;
-}
-
-/** True while a dialog is open anywhere in the page (a node `role="dialog"` or `"alertdialog"`). */
-function useDialogueOuvert(): boolean {
-  const lire = () => typeof document !== 'undefined' && document.querySelector('[role="dialog"], [role="alertdialog"]') !== null;
-  const [ouvert, setOuvert] = useState(lire);
-  useEffect(() => {
-    const o = new MutationObserver(() => setOuvert(lire()));
-    o.observe(document.body, { childList: true, subtree: true });
-    setOuvert(lire());
-    return () => o.disconnect();
-  }, []);
-  return ouvert;
 }
 
 /** A mode of the frame's control: « Explorer », « Éditer ». */

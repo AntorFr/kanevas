@@ -197,22 +197,33 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     window.addEventListener('resize', mesurer);
     return () => window.removeEventListener('resize', mesurer);
   });
-  // Leaving full screen puts the focus back on its button; the frame redraws the command (its label changes) after this render, so
-  // the button is looked for on the next frames.
+  // Leaving full screen puts the focus back on its button; the frame redraws the command (its label changes) after this render, so the
+  // button is awaited in the DOM and focused the moment it is there (a mutation callback runs before the next paint).
   const etatPrecedent = useRef(plein.etat);
   useEffect(() => {
-    let image = 0;
+    let fin = () => {};
     if (etatPrecedent.current !== 'page' && plein.etat === 'page') {
-      let essais = 0;
-      const chercher = () => {
-        const b = cadre.current?.querySelector<HTMLElement>('button[aria-label="Plein écran"]') ?? document.querySelector<HTMLElement>('.commandes button[aria-label="Plein écran"]');
-        if (b) b.focus();
-        else if (++essais < 20) image = requestAnimationFrame(chercher);
-      };
-      chercher();
+      const chercher = () => (cadre.current?.querySelector<HTMLElement>('button[aria-label="Plein écran"]') ?? document.querySelector<HTMLElement>('.commandes button[aria-label="Plein écran"]'));
+      const b = chercher();
+      if (b) b.focus();
+      else {
+        const o = new MutationObserver(() => {
+          const x = chercher();
+          if (x) {
+            x.focus();
+            fin();
+          }
+        });
+        o.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label'] });
+        const t = window.setTimeout(() => fin(), 2000);
+        fin = () => {
+          o.disconnect();
+          window.clearTimeout(t);
+        };
+      }
     }
     etatPrecedent.current = plein.etat;
-    return () => cancelAnimationFrame(image);
+    return () => fin();
   }, [plein.etat]);
 
   useEffect(() => {
