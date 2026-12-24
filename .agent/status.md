@@ -12,7 +12,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   (un par `AD-n`, une ligne dans l'index `Decisions` de la page). Besoins, parcours, écrans et données sont dans les pages de
   leur sous-système (`socle`, `fiches`, `aventures`, `mediatheque`, `cartes`, `assistant`, `api`, `outils`, `systemes-jeu`,
   `carte-spatiale`, `vaisseaux`, `battlemap`, `sons`, `harnais`). Les maquettes sont `docs/maquettes/`, la charte `docs/charte.md`,
-  la règle des tests d'écran et leur inventaire `docs/guides/tests-ecran/` (lots `lot-*.md` sous 60 000 octets chacun, sept lots nommés exigés par `inventaire-ecrans.test.ts`). Plafonds : `.sdlc.yaml` (`docs.plafonds_octets`).
+  la règle des tests d'écran et leur inventaire `docs/guides/tests-ecran/` (lots `lot-*.md` sous 60 000 octets chacun, sept lots nommés exigés par `inventaire-ecrans.test.ts`). Les lots ne sont pas des fichiers communs (`fichiers_communs`, AD-inventaire-1) : qui ajoute un test d'écran écrit sa ligne dans son commit. Plafonds : `.sdlc.yaml` (`docs.plafonds_octets`).
 - **Tests** : la suite attestée et ses niveaux sont déclarés dans `.sdlc.yaml` (`tests:`) ; `attester --publier` pose
   `tests-complets` sur le commit poussé. Node ≥ 20 sur l'hôte : `npm ci && npm run build:wasm && npm run typecheck && npm test`.
   Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie réelles exigent `ffmpeg`/`ffprobe`.
