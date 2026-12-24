@@ -51,9 +51,10 @@ const ECHAPPEES = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f', v: '\v', 0: '\0
 
 /**
  * Reads the string literal starting at `source[i]` (`'…'`, `"…"` or a `` `…` `` without `${`) and returns its
- * value, decoded as JavaScript does (AD-rejeu-2), or null when it is not such a literal.
+ * value, decoded as JavaScript does (AD-rejeu-2), or null when it is not such a literal. With `gabarits`,
+ * a `${` of a template is kept as written instead: the inventory's doors name such a title by its source text.
  */
-function lireLitteral(source, i) {
+function lireLitteral(source, i, gabarits) {
   const q = source[i];
   if (q !== "'" && q !== '"' && q !== '`') return null;
   let v = '';
@@ -61,7 +62,7 @@ function lireLitteral(source, i) {
     const c = source[j];
     if (c === q) return v;
     if (c === '\n' && q !== '`') return null;
-    if (q === '`' && c === '$' && source[j + 1] === '{') return null;
+    if (!gabarits && q === '`' && c === '$' && source[j + 1] === '{') return null;
     if (c !== '\\') { v += c; continue; }
     const d = source[++j];
     if (d === undefined) return null;
@@ -88,10 +89,10 @@ function lireLitteral(source, i) {
 }
 
 /** True when `source` declares a test or suite whose literal title is worth exactly `propre` (AD-rejeu-2). */
-export function declare(source, propre) {
+export function declare(source, propre, { gabarits = false } = {}) {
   const re = /\b(?:it|test|describe|suite)(?:\.\w+)?\(\s*(?=['"`])/g;
   for (let m = re.exec(source); m; m = re.exec(source)) {
-    if (lireLitteral(source, re.lastIndex) === propre) return true;
+    if (lireLitteral(source, re.lastIndex, gabarits) === propre) return true;
   }
   return false;
 }
@@ -138,10 +139,11 @@ export function resoudre(arguments_, fichiers, lire = (f) => readFileSync(f, 'ut
 /**
  * True when `source` can hold the qualified `nom`: some split of it at ' > ' leaves a declared title and
  * declared describe titles before it. A path naming no describe of the file names no test (used by the replay).
+ * `options` are those of `declare`.
  */
-export function cheminDeclare(nom, source) {
+export function cheminDeclare(nom, source, options) {
   const m = nom.split(SEP);
-  return m.some((_, i) => declare(source, m.slice(i).join(SEP)) && m.slice(0, i).every((s) => declare(source, s)));
+  return m.some((_, i) => declare(source, m.slice(i).join(SEP), options) && m.slice(0, i).every((s) => declare(source, s, options)));
 }
 
 // ---------------------------------------------------------------------------------------------
