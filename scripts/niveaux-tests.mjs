@@ -109,7 +109,7 @@ export function trouverFichiers(nom, fichiers, lire = (f) => readFileSync(f, 'ut
  * whole first and cut on `|` only when whole it names no test of any file. Returns
  * `{ parFichier: Map<file, Set<name>>, introuvables: string[] }`.
  */
-export function resoudre(arguments_, fichiers, lire) {
+export function resoudre(arguments_, fichiers, lire = (f) => readFileSync(f, 'utf8')) {
   const parFichier = new Map();
   const introuvables = [];
   const poser = (nom) => {
@@ -128,7 +128,8 @@ export function resoudre(arguments_, fichiers, lire) {
     if (!poser(nom)) introuvables.push(nom);
   };
   for (const nom of decouperTests(arguments_)) {
-    if (!seul || trouverFichiers(nom, fichiers, lire).length > 0 || !nom.includes('|')) traiter(nom);
+    // « Names a test »: some file declares the whole line with its describe path (a last segment alone is not enough).
+    if (!seul || !nom.includes('|') || fichiers.some((f) => cheminDeclare(nom, lire(f)))) traiter(nom);
     else for (const part of nom.split('|').map((n) => n.trim()).filter(Boolean)) traiter(part);
   }
   return { parFichier, introuvables };
