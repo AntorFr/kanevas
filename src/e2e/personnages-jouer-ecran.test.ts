@@ -113,6 +113,19 @@ describe('E-45 en jeu : jets par les noms, points de vie, Effort et charges', { 
     await page.getByRole('list', { name: 'Charges' }).getByText('9 / 10').waitFor();
     await page.getByRole('list', { name: 'Charges' }).getByRole('button', { name: /^Recharger/ }).click();
     await page.getByRole('list', { name: 'Charges' }).getByText('10 / 10').waitFor();
+    // « Équipement » porte les mêmes commandes de charges ; l'écriture refusée (valeur inventée : la porte répond 404) les retire,
+    // avec les jets par les noms et les cases : tout se lit en texte.
+    await page.getByRole('tab', { name: 'Équipement' }).click();
+    await page.getByRole('list', { name: 'Équipement' }).getByText('10 / 10').waitFor();
+    await page.route(/\/jeu$/, (r: Any) => r.fulfill({ status: 404, json: { statusCode: 404, error: 'Not Found', message: 'Route not found' } }));
+    await page.getByRole('button', { name: /^Utiliser une charge/ }).click();
+    await page.getByText('Vous ne pouvez pas modifier ce personnage.').waitFor();
+    await page.getByRole('list', { name: 'Équipement' }).getByText('10 sur 10 charges').waitFor();
+    assert.equal(await page.getByRole('button', { name: /charge|^Recharger/i }).count(), 0);
+    await page.getByRole('tab', { name: 'Fiche' }).click();
+    await page.getByRole('list', { name: 'Charges' }).getByText('10 sur 10').waitFor();
+    assert.equal(await page.getByRole('button', { name: /^Sauvegarde :|^Jet d'initiative$|charge|point de vie/i }).count(), 0);
+    assert.equal(await page.locator('button.nom-jet').count(), 0, 'aucun nom ne lance');
     await ctx.close();
   });
   it('Léa change quatre fois les PV de suite : le journal dit en mots chacune des quatre lignes (Points de vie changés, avant → après), aucune ne reste « Jeu »', async () => {
