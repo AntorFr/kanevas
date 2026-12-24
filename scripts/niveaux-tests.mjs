@@ -879,6 +879,16 @@ function lectures(source, fichier) {
     ts.forEachChild(n, initialiseurs);
   };
   initialiseurs(sf);
+  // AD-sous-systeme-1: `exec` / `execSync` launch only when called bare or as a property of a namespace bound to node:child_process.
+  const espaces = new Set();
+  for (const st of sf.statements) {
+    if (!ts.isImportDeclaration(st) || !ts.isStringLiteralLike(st.moduleSpecifier) || !/^(node:)?child_process$/.test(st.moduleSpecifier.text)) continue;
+    const c = st.importClause;
+    if (c?.name) espaces.add(c.name.text);
+    if (c?.namedBindings && ts.isNamespaceImport(c.namedBindings)) espaces.add(c.namedBindings.name.text);
+  }
+  const shell = (e) => (ts.isIdentifier(e) ? SHELLS.has(e.text)
+    : ts.isPropertyAccessExpression(e) && SHELLS.has(e.name.text) && ts.isIdentifier(e.expression) && espaces.has(e.expression.text));
   const nomAppel = (e) => (ts.isIdentifier(e) ? e.text : ts.isPropertyAccessExpression(e) ? e.name.text : null);
   const litteral = (e, prof = 0) => {
     if (!e || prof > 6) return false;
@@ -931,10 +941,10 @@ function lectures(source, fichier) {
     } else if (ts.isCallExpression(n)) {
       const nom = nomAppel(n.expression);
       const a = n.arguments[0];
-      if (LECTURES.has(nom) || LANCEURS.has(nom) || SHELLS.has(nom) || n.expression.kind === K.ImportKeyword) n.arguments.forEach((x) => recevoir(x));
+      if (LECTURES.has(nom) || LANCEURS.has(nom) || shell(n.expression) || n.expression.kind === K.ImportKeyword) n.arguments.forEach((x) => recevoir(x));
       if (LECTURES.has(nom) && !litteral(a)) douteux = true;
       else if (LANCEURS.has(nom) && !commande(a) && !litteral(a)) douteux = true;
-      else if (SHELLS.has(nom) && !litteral(a)) douteux = true;
+      else if (shell(n.expression) && !litteral(a)) douteux = true;
     }
     ts.forEachChild(n, visiter);
   };
