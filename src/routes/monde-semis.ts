@@ -12,11 +12,15 @@ import { semerFiches } from '../bouchon/semis/fiches.js';
 import { semerFicheEssai } from '../bouchon/semis/fiches-essai.js';
 import { semerJetonAdministrateur } from '../bouchon/semis/jeton-administrateur.js';
 import { semerRelations } from '../bouchon/semis/relations.js';
-import { semerSwn } from '../bouchon/semis/swn.js';
+import type { Monde } from '../bouchon/semis/comptes.js';
+import type { Essai } from '../bouchon/semis/essai.js';
 import { creerEspacesManquants, differerEspaces } from '../services/systemes.js';
 
-/** Seeds the universes, sheets, trial and map-tool worlds (those two unless `essai: false`), adventures, agentic elements and the administrator token, on an empty base. */
-export function semerMonde(db: Db, { essai: avecEssai = true }: { essai?: boolean } = {}): void {
+/** A seed of a tool's world, laid after the trial world it builds on (the star map's: `semerSwn`, passed by the test that exercises it, AD-sous-systeme-7). */
+export type SemisApresEssai = (db: Db, monde: Pick<Monde, 'id'>, essai: Essai) => void;
+
+/** Seeds the universes, sheets, trial world (unless `essai: false`), the seeds of `apresEssai` (none by default), adventures, agentic elements and the administrator token, on an empty base. */
+export function semerMonde(db: Db, { essai: avecEssai = true, apresEssai = [] }: { essai?: boolean; apresEssai?: SemisApresEssai[] } = {}): void {
   assert.equal((db.prepare('SELECT COUNT(*) AS n FROM univers').get() as { n: number }).n, 0, 'the base is empty');
   differerEspaces(() => db.transaction(() => {
     const monde = semerComptes(db);
@@ -25,7 +29,7 @@ export function semerMonde(db: Db, { essai: avecEssai = true }: { essai?: boolea
     semerFicheEssai(db, monde);
     if (avecEssai) { // `semerBouchon` seeds the trial module's worlds only where the module is offered (the stub or `NODE_ENV=test`)
       const essai = semerEssai(db, monde);
-      semerSwn(db, monde, essai);
+      for (const semer of apresEssai) semer(db, monde, essai);
     }
     semerAventures(db, monde);
     semerElementsAgentiques(db, monde);

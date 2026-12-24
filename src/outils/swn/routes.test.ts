@@ -6,7 +6,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { monterOutils, semerMondeOutils } = await import('../monde-outils.js');
+const { monterOutilsSwn, semerMondeOutilsSwn } = await import('./monde-carte-spatiale.js');
 const { catalogueDe } = await import('../../services/assistant/catalogue.js');
 const { JETON_BOUCHON } = await import('../../bouchon/semis/comptes.js');
 
@@ -24,8 +24,8 @@ const get = (app: App, h: H | null, url: string, headers: Record<string, string>
 const one = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
 
 async function monde() {
-  const app = await monterOutils('swn');
-  assert.equal(semerMondeOutils(app.db, 'swn'), true);
+  const app = await monterOutilsSwn();
+  assert.equal(semerMondeOutilsSwn(app.db), true);
   const [antor, lea, teo] = await Promise.all(['antor', 'lea', 'teo'].map((c) => connecter(app, c)));
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
   const V = one(app, 'SELECT id FROM univers WHERE nom = ?', 'Univers voisin').id as number;

@@ -21,6 +21,7 @@ import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { migrate, openDb } from '../db/db.js';
 import { startServer, type Any, type Server } from './serveur-lot-vaisseaux.ts';
+import { PARTIES_CARTE_SPATIALE } from '../outils/swn/monde-carte-spatiale.ts';
 
 const servers: Server[] = [];
 after(() => servers.forEach((s) => s.stop()));
@@ -67,7 +68,7 @@ const catalogue = (version = 'br-1', modifications: Any[] = []): Any => ({
 
 interface Monde { V: string; antor: Client; lea: Client; srv: Server; E: number }
 async function monde(cat: Any | null = catalogue()): Promise<Monde> {
-  const srv = await startServer();
+  const srv = await startServer(undefined, PARTIES_CARTE_SPATIALE);
   servers.push(srv);
   const antor = await session(srv.base, 'antor');
   const lea = await session(srv.base, 'lea');

@@ -7,6 +7,7 @@ process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
 const { monterApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
 const { battlemap } = await import('../outils/battlemap/index.js');
 const { semerMondeApi, JETON_BOUCHON } = await import('./monde-routes-api.js');
 const { creerJeton, revoquerJeton, listerJetons, listerOutilsProposables } = await import('../services/jetons.js');
@@ -29,8 +30,8 @@ async function connecter(app: Awaited<ReturnType<typeof monterApi>>, compte: str
 }
 
 async function monde() {
-  const app = await monterApi({ modules: [battlemap] });
-  assert.equal(semerMondeApi(app.db), true);
+  const app = await monterApi(avecCarteSpatiale({ modules: [battlemap] }));
+  assert.equal(semerMondeApi(app.db, SEMIS_CARTE_SPATIALE), true);
   const antor = await connecter(app, 'antor');
   const id = (n: string) => trouverCompte(app.db, n)!.id;
   const un = (sql: string, ...p: unknown[]) => app.db.prepare(sql).get(...p) as any;

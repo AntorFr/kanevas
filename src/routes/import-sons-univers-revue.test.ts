@@ -12,6 +12,7 @@ process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
 const { monterApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
 const { enregistrerImportSons } = await import('./import-sons-api.js');
 const { registerSonsRoutes } = await import('./sons.js');
 const { registerInstanceSonsRoutes, registerInstanceSonsJeton } = await import('./instance-sons.js');
@@ -31,8 +32,8 @@ const audio = (n: number, graine = 1) => {
 };
 
 async function monter() {
-  const app = await monterApi({ ouvertes: [registerInstanceSonsJeton], api: [enregistrerImportSons], gardees: [registerInstanceSonsRoutes, registerSonsRoutes] });
-  semerMondeApi(app.db);
+  const app = await monterApi(avecCarteSpatiale({ ouvertes: [registerInstanceSonsJeton], api: [enregistrerImportSons], gardees: [registerInstanceSonsRoutes, registerSonsRoutes] }));
+  semerMondeApi(app.db, SEMIS_CARTE_SPATIALE);
   const co = async (compte: string): Promise<H> => {
     const res = await app.inject({ method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
     return { cookie: `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}` };

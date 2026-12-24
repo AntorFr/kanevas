@@ -8,6 +8,7 @@ process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
 const { monterInstance } = await import('./monde-routes-instance.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
 const { semerMondeApi } = await import('./monde-routes-instance.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { poserActivation } = await import('../services/outils.js');
@@ -45,8 +46,8 @@ const catalogue = {
 };
 
 async function monde() {
-  const app = await monterInstance();
-  assert.equal(semerMondeApi(app.db), true);
+  const app = await monterInstance(avecCarteSpatiale());
+  assert.equal(semerMondeApi(app.db, SEMIS_CARTE_SPATIALE), true);
   const antor = trouverCompte(app.db, 'antor')!.id;
   const E = (app.db.prepare('SELECT id FROM univers WHERE nom = ?').get("Éneria d'essai") as any).id as number;
   poserActivation(app.db, antor, { niveau: 'univers', id: E }, T, true);

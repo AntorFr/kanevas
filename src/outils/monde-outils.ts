@@ -13,19 +13,18 @@ import { registerUniversRoutes } from '../routes/univers.js';
 import { enregistrerImportBattlemap } from '../routes/import-battlemap.js';
 import { enregistrerImportContenu } from '../routes/import-contenu.js';
 import { enregistrerImportOutils } from '../routes/import-outils.js';
+import type { DeclarationModule } from './declaration.js';
 import { enregistrerRoutesSystemes } from '../routes/import-systemes.js';
 import type { PartiesApp } from '../app-socle.js';
 import { battlemap } from './battlemap/index.js';
 import { essai } from './essai/index.js';
-import { swn } from './swn/index.js';
-import type { ModuleOutil } from './semis-outils.js';
 
 export { semerBattlemap, semerMondeOutils, type ModuleOutil } from './semis-outils.js';
 
-/** The application of a module's tests: the stub sign-in, the universes, sheets, files, maps and systems it reads, the tool routes, and the token routes of the import. */
-export async function monterOutils(module: ModuleOutil, plus: PartiesApp = {}) {
+/** The application of a module's tests (`'battlemap'`, or the module a test passes itself, AD-sous-systeme-7; the star map's routes of import come in `plus.api`): the stub sign-in, the universes, sheets, files, maps and systems it reads, the tool routes, and the token routes of the import. */
+export async function monterOutils(module: 'battlemap' | DeclarationModule, plus: PartiesApp = {}) {
   return monterApp({
-    modules: [essai, module === 'swn' ? swn : battlemap, ...(plus.modules ?? [])],
+    modules: [essai, module === 'battlemap' ? battlemap : module, ...(plus.modules ?? [])],
     ouvertes: [registerBouchonRoutes, ...(plus.ouvertes ?? [])],
     api: [(scope, app) => enregistrerRoutesSystemes(scope, app), enregistrerImportContenu, enregistrerImportOutils, enregistrerImportBattlemap, ...(plus.api ?? [])],
     ...(plus.instance ? { instance: plus.instance } : {}),

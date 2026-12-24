@@ -9,6 +9,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 const { monterInstance } = await import('./monde-routes-instance.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
 const { semerMondeApi } = await import('./monde-routes-instance.js');
 
 type App = Awaited<ReturnType<typeof monterInstance>>;
@@ -21,8 +22,8 @@ async function connecter(app: App, compte: string) {
 const one = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
 
 async function monde() {
-  const app = await monterInstance();
-  assert.equal(semerMondeApi(app.db), true);
+  const app = await monterInstance(avecCarteSpatiale());
+  assert.equal(semerMondeApi(app.db, SEMIS_CARTE_SPATIALE), true);
   const h: Record<string, { cookie: string }> = {};
   for (const c of ['antor', 'lea']) h[c] = await connecter(app, c);
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;

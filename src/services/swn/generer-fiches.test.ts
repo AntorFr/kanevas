@@ -6,7 +6,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerMondeOutils } = await import('../../outils/semis-outils.js');
+const { semerMondeOutilsSwn } = await import('../../outils/swn/monde-carte-spatiale.js');
 const c = await import('../catalogues.js');
 const o = await import('../outils.js');
 const { etatFichesRegles, genererFichesRegles } = await import('./fiches-regles.js');
@@ -22,7 +22,7 @@ const TITRES = ['Règles — Coques', 'Règles — Moteurs', 'Règles — Aména
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  semerMondeOutils(db, 'swn');
+  semerMondeOutilsSwn(db);
   const compte = (n: string) => (db.prepare('SELECT id FROM comptes WHERE username = ?').get(n) as any).id as number;
   const u = (db.prepare('SELECT id FROM univers WHERE nom = ?').get("Éneria d'essai") as any).id as number;
   const inconnu = Number((db.prepare("INSERT INTO comptes (username, cree_le) VALUES ('sans-role', 'x')").run()).lastInsertRowid);

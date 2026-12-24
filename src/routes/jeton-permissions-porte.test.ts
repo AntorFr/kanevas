@@ -15,6 +15,7 @@ process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
 const { monterApi, semerMondeApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { creerGalaxie } = await import('../services/swn/galaxies.js');
 
@@ -27,8 +28,8 @@ async function connecter(app: Awaited<ReturnType<typeof monterApi>>, compte: str
 }
 
 async function monde() {
-  const app = await monterApi();
-  assert.equal(semerMondeApi(app.db), true);
+  const app = await monterApi(avecCarteSpatiale());
+  assert.equal(semerMondeApi(app.db, SEMIS_CARTE_SPATIALE), true);
   const antor = await connecter(app, 'antor');
   const admin = await connecter(app, 'admin');
   const lea = await connecter(app, 'lea');

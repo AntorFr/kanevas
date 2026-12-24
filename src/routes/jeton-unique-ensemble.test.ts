@@ -16,13 +16,14 @@ process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
 const { monterApi, semerMondeApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
 const { trouverCompte } = await import('../services/comptes.js');
 
 const G = 'swn/galaxie';
 
 async function monde() {
-  const app = await monterApi();
-  assert.equal(semerMondeApi(app.db), true);
+  const app = await monterApi(avecCarteSpatiale());
+  assert.equal(semerMondeApi(app.db, SEMIS_CARTE_SPATIALE), true);
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: 'compte=antor' });
   const antor = { cookie: `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}` };

@@ -404,9 +404,10 @@ test('dépendances : activer A puis B, désactiver dans l\'ordre inverse', () =>
 
 test('semis du bouchon : systèmes, univers, rôles, responsables, seuls swn/galaxie et swn/vaisseaux activés', async () => {
   const { semerMonde } = await import('../routes/monde-semis.js');
+  const { SEMIS_CARTE_SPATIALE } = await import('../outils/swn/monde-carte-spatiale.js');
   const db = openDb(':memory:');
   migrate(db);
-  semerMonde(db);
+  semerMonde(db, SEMIS_CARTE_SPATIALE);
   const q = (sql: string, ...a: unknown[]) => db.prepare(sql).all(...a) as any[];
   const roles = (univers: string) => q(`SELECT c.username u, m.role r FROM membres m JOIN comptes c ON c.id=m.compte_id
     JOIN univers x ON x.id=m.univers_id WHERE x.nom = ? ORDER BY c.username`, univers).map((x) => `${x.u}:${x.r}`);

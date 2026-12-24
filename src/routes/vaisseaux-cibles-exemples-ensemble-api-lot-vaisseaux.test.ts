@@ -15,6 +15,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 const { monterInstance } = await import('./monde-routes-instance.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
 const { semerMondeApi } = await import('./monde-routes-instance.js');
 
 type Appli = Awaited<ReturnType<typeof monterInstance>>;
@@ -52,8 +53,8 @@ const catalogue = (version: string, choix: Any[]): Any => ({
 const ligneArme = (cle: string, quantite = 1) => ({ nature: 'armes', cle, quantite });
 
 async function monde() {
-  const app = await monterInstance();
-  semerMondeApi(app.db);
+  const app = await monterInstance(avecCarteSpatiale());
+  semerMondeApi(app.db, SEMIS_CARTE_SPATIALE);
   await app.listen({ port: 0, host: '127.0.0.1' });
   applis.push(app);
   const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;

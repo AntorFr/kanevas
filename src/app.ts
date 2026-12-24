@@ -10,6 +10,7 @@ import { registerHistoriqueRoutes } from './routes/historique.js';
 import { enregistrerImportBattlemap } from './routes/import-battlemap.js';
 import { enregistrerImportContenu } from './routes/import-contenu.js';
 import { enregistrerImportOutils } from './routes/import-outils.js';
+import { enregistrerImportCarteSpatiale } from './routes/import-carte-spatiale.js';
 import { enregistrerImportSons } from './routes/import-sons-api.js';
 import { enregistrerRoutesSystemes } from './routes/import-systemes.js';
 import { enregistrerElementsAgentiques } from './routes/instance-agentique.js';
@@ -39,6 +40,7 @@ export async function buildApp() {
       enregistrerImportSons,
       enregistrerImportContenu,
       enregistrerImportOutils,
+      enregistrerImportCarteSpatiale,
     ],
     instance: [(scope) => enregistrerElementsAgentiques(scope, '/api/v1/instance', { config: { portee: 'instance' } })],
     gardees: [

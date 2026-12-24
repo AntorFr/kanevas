@@ -5,7 +5,7 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { monterOutils, semerMondeOutils } = await import('../monde-outils.js');
+const { monterOutilsSwn, semerMondeOutilsSwn } = await import('./monde-carte-spatiale.js');
 const { encoderSession } = await import('../../services/session.js');
 const { JETON_BOUCHON } = await import('../../bouchon/semis/comptes.js');
 
@@ -18,8 +18,8 @@ async function connecter(app: App, compte: string) {
   return { cookie: `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}` };
 }
 async function monde() {
-  const app = await monterOutils('swn');
-  assert.equal(semerMondeOutils(app.db, 'swn'), true);
+  const app = await monterOutilsSwn();
+  assert.equal(semerMondeOutilsSwn(app.db), true);
   const h: Record<string, { cookie: string }> = {};
   for (const c of ['antor', 'mira', 'lea', 'teo']) h[c] = await connecter(app, c);
   // Roxane n'a pas de connexion bouchon : on signe son cookie de session comme `ouvrirSession` le fait.

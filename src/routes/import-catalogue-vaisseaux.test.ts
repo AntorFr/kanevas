@@ -8,6 +8,7 @@ process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
 const { monterApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
 const { semerMondeApi } = await import('./monde-routes-api.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
@@ -17,8 +18,8 @@ const T = 'swn/vaisseaux';
 const EXEMPLE = JSON.parse(readFileSync(new URL('../outils/swn/exemples/catalogue-essai.json', import.meta.url), 'utf8'));
 
 test('jeton d\'outil : le catalogue des vaisseaux d\'un univers compte les sept natures dans le lot ; une coque classe 5 est refusée avec son champ', async () => {
-  const app = await monterApi();
-  assert.equal(semerMondeApi(app.db), true);
+  const app = await monterApi(avecCarteSpatiale());
+  assert.equal(semerMondeApi(app.db, SEMIS_CARTE_SPATIALE), true);
   const antor = trouverCompte(app.db, 'antor')!.id;
   const E = (app.db.prepare('SELECT id FROM univers WHERE nom = ?').get("Éneria d'essai") as any).id as number;
   poserActivation(app.db, antor, { niveau: 'univers', id: E }, T, true);

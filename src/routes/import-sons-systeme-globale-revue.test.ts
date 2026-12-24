@@ -13,6 +13,7 @@ process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
 const { monterApi } = await import('./monde-routes-api.js');
+const { avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
 const { enregistrerImportSons } = await import('./import-sons-api.js');
 const { registerSonsRoutes } = await import('./sons.js');
 const { registerInstanceSonsRoutes, registerInstanceSonsJeton } = await import('./instance-sons.js');
@@ -34,7 +35,7 @@ const BIB = JSON.stringify({ visibilite: 'joueurs', notes: 'Note MJ' });
 // antor: GM of Lame (attached to Zeta) and of Zeta; mira: GM of UMira (attached to Zeta), not of Zeta; lea: player of Lame;
 // teo: GM of a universe with no system. Eta: a second system antor is GM of.
 async function monde() {
-  const app = await monterApi({ ouvertes: [registerInstanceSonsJeton], api: [enregistrerImportSons], gardees: [registerInstanceSonsRoutes, registerSonsRoutes] });
+  const app = await monterApi(avecCarteSpatiale({ ouvertes: [registerInstanceSonsJeton], api: [enregistrerImportSons], gardees: [registerInstanceSonsRoutes, registerSonsRoutes] }));
   const co = async (compte: string): Promise<H> => {
     const res = await app.inject({ method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
     return { cookie: `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}` };

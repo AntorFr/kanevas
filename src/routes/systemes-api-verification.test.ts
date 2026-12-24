@@ -10,6 +10,7 @@ process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
 const { monterInstance } = await import('./monde-routes-instance.js');
+const { avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
 type App = Awaited<ReturnType<typeof monterInstance>>;
 type H = { cookie: string };
 type Verbe = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
@@ -33,7 +34,7 @@ const avec = (app: App, jeton: string, method: Verbe, url: string, payload?: obj
 const lignes = (j: Any): Any[] => (Array.isArray(j) ? j : (j.fiches ?? j.items ?? j.resultats ?? []));
 
 async function monde() {
-  const app = await monterInstance();
+  const app = await monterInstance(avecCarteSpatiale());
   const h = {
     antor: await connecter(app, 'antor'),
     lea: await connecter(app, 'lea'),

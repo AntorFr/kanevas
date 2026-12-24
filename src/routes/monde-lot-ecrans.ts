@@ -2,6 +2,8 @@
 // `inject` instead of a real server and a browser. Accounts: antor, lea, teo, mira, admin. Not a test file.
 import assert from 'node:assert/strict';
 
+import type { PartiesApp } from '../app-socle.js';
+
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
@@ -22,15 +24,14 @@ const { registerOutilsRoutes } = await import('./outils.js');
 const { enregistrerImportContenu } = await import('./import-contenu.js');
 const { enregistrerElementsAgentiques } = await import('./instance-agentique.js');
 const { essai } = await import('../outils/essai/index.js');
-const { swn } = await import('../outils/swn/index.js');
 const { semerMonde } = await import('./monde-semis.js');
 
-/** The doors of the lot: sign-in, universes, sheets, files, systems, tools and their import, with the trial and map tools (AD-sous-systeme-3). */
-const monterEcrans = () =>
+/** The doors of the lot: sign-in, universes, sheets, files, systems, tools and their import, with the trial tool (AD-sous-systeme-3). */
+const monterEcrans = (plus: PartiesApp = {}) =>
   monterApp({
-    modules: [essai, swn],
+    modules: [essai, ...(plus.modules ?? [])],
     ouvertes: [registerAuthRoutes, registerBouchonRoutes],
-    api: [enregistrerImportContenu],
+    api: [enregistrerImportContenu, ...(plus.api ?? [])],
     instance: [(scope) => enregistrerElementsAgentiques(scope, '/api/v1/instance', { config: { portee: 'instance' } })],
     gardees: [
       registerUniversRoutes,
@@ -43,6 +44,7 @@ const monterEcrans = () =>
       registerAssistantRoutes,
       registerPropositionsRoutes,
       registerOutilsRoutes,
+      ...(plus.gardees ?? []),
     ],
   });
 export type App = Awaited<ReturnType<typeof monterEcrans>>;
@@ -63,9 +65,9 @@ async function connecter(app: App, compte: string): Promise<Hote> {
   return { cookie: `kanevas_session=${c.value}` };
 }
 
-export async function monter(opts: { semis?: boolean } = {}) {
-  const app = await monterEcrans();
-  if (opts.semis) await semerMonde(app.db);
+export async function monter(opts: { semis?: boolean; plus?: PartiesApp; semisPlus?: Parameters<typeof semerMonde>[1] } = {}) {
+  const app = await monterEcrans(opts.plus);
+  if (opts.semis) await semerMonde(app.db, opts.semisPlus);
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const teo = await connecter(app, 'teo');

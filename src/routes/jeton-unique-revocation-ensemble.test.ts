@@ -10,11 +10,12 @@ process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
 const { monterApi, semerMondeApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
 
 test('un jeton contenu + swn/galaxie révoqué ferme le contenu, l’outil et /mcp d’un coup (401 jeton_invalide)', async () => {
-  const app = await monterApi();
+  const app = await monterApi(avecCarteSpatiale());
   try {
-    assert.equal(semerMondeApi(app.db), true);
+    assert.equal(semerMondeApi(app.db, SEMIS_CARTE_SPATIALE), true);
     const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
       headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: 'compte=antor' });
     const cookie = `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}`;

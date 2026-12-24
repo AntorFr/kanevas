@@ -10,6 +10,7 @@ process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
 const { monterApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
 const { semerMondeApi } = await import('./monde-routes-api.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
@@ -24,8 +25,8 @@ const atlas = (elements: unknown[]) => ({ ...JSON.parse(readFileSync(ESSAI, 'utf
 const vaisseau = () => ({ cle: 'nef', genre: 'vaisseau', nom: 'La Nef', sur: 'planete-un' });
 
 async function monde() {
-  const app = await monterApi();
-  assert.equal(semerMondeApi(app.db), true);
+  const app = await monterApi(avecCarteSpatiale());
+  assert.equal(semerMondeApi(app.db, SEMIS_CARTE_SPATIALE), true);
   const id = (n: string) => trouverCompte(app.db, n)!.id;
   const un = (sql: string, ...p: unknown[]) => app.db.prepare(sql).get(...p) as any;
   const E = un('SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;

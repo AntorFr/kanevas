@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { monterOutils, semerMondeOutils } = await import('../monde-outils.js');
+const { monterOutilsSwn, semerMondeOutilsSwn } = await import('./monde-carte-spatiale.js');
 
 const { plagesDe } = await import('./regles/forme.js');
 
@@ -28,8 +28,8 @@ const one = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(
 const n = (app: App, sql: string, ...a: unknown[]) => (one(app, sql, ...a) as { c: number }).c;
 
 async function monde() {
-  const app = await monterOutils('swn');
-  assert.equal(semerMondeOutils(app.db, 'swn'), true);
+  const app = await monterOutilsSwn();
+  assert.equal(semerMondeOutilsSwn(app.db), true);
   const h: Record<string, { cookie: string }> = {};
   for (const c of ['antor', 'lea']) h[c] = await connecter(app, c);
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;

@@ -9,6 +9,7 @@ delete process.env.DB_PATH;
 
 const { monterApp } = await import('../app-socle.js');
 const { semerMonde } = await import('./monde-semis.js');
+const { semerSwn } = await import('../bouchon/semis/swn.js');
 const { registerAuthRoutes } = await import('./auth.js');
 const { registerBouchonRoutes } = await import('./bouchon.js');
 const { registerUniversRoutes } = await import('./univers.js');
@@ -21,6 +22,7 @@ const { registerJetonsRoutes } = await import('./jetons.js');
 const { registerOutilsRoutes } = await import('./outils.js');
 const { enregistrerImportContenu } = await import('./import-contenu.js');
 const { enregistrerImportOutils } = await import('./import-outils.js');
+const { enregistrerImportCarteSpatiale } = await import('./import-carte-spatiale.js');
 const { enregistrerRoutesSystemes } = await import('./import-systemes.js');
 const { essai } = await import('../outils/essai/index.js');
 const { swn } = await import('../outils/swn/index.js');
@@ -30,7 +32,7 @@ const monterCartes = () =>
   monterApp({
     modules: [essai, swn],
     ouvertes: [registerAuthRoutes, registerBouchonRoutes],
-    api: [(scope, app) => enregistrerRoutesSystemes(scope, app), enregistrerImportContenu, enregistrerImportOutils],
+    api: [(scope, app) => enregistrerRoutesSystemes(scope, app), enregistrerImportContenu, enregistrerImportOutils, enregistrerImportCarteSpatiale],
     gardees: [
       registerUniversRoutes,
       registerFichesRoutes,
@@ -73,7 +75,7 @@ async function connexion(app: App, compte: string): Promise<string> {
 
 export async function monde(): Promise<Monde> {
   const app = await monterCartes();
-  semerMonde(app.db);
+  semerMonde(app.db, { apresEssai: [semerSwn] });
   const m: Monde = { app, uid: 0, gid: 0, sid: 0, cookies: {} };
   for (const c of ['antor', 'lea', 'teo', 'mira', 'roxane', 'admin']) m.cookies[c] = await connexion(app, c);
   const univers = (await lire(m, 'antor', '/api/univers')).json as Any[];

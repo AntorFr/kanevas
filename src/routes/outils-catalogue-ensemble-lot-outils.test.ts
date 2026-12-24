@@ -11,6 +11,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 const { monterApi, semerMondeApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
 const { battlemap } = await import('../outils/battlemap/index.js');
 const { creerJeton, listerOutilsProposables } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
@@ -24,8 +25,8 @@ type Server = {
   offerts: (compte: string, universId: number) => Any[];
 };
 async function startServer(_env?: Record<string, string>): Promise<Server> {
-  const app = await monterApi({ modules: [battlemap] });
-  semerMondeApi(app.db);
+  const app = await monterApi(avecCarteSpatiale({ modules: [battlemap] }));
+  semerMondeApi(app.db, SEMIS_CARTE_SPATIALE);
   await app.listen({ port: 0, host: '127.0.0.1' });
   const port = (app.server.address() as { port: number }).port;
   const idDe = (c: string) => trouverCompte(app.db, c)!.id;

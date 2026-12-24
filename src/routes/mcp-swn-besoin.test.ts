@@ -11,6 +11,7 @@ process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
 const { monterApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
 const { semerMondeApi } = await import('./monde-routes-api.js');
 const { creerJeton, revoquerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
@@ -26,8 +27,8 @@ const ECRITURES = [
 ];
 
 async function monter() {
-  const app = await monterApi();
-  assert.equal(semerMondeApi(app.db), true);
+  const app = await monterApi(avecCarteSpatiale());
+  assert.equal(semerMondeApi(app.db, SEMIS_CARTE_SPATIALE), true);
   const g = (app.db.prepare('SELECT id FROM swn_galaxies WHERE univers_id = (SELECT id FROM univers WHERE nom = ?)').get("Éneria d'essai") as any).id as number;
   for (const t of ['swn_routes', 'swn_zones', 'swn_systemes']) app.db.prepare(`DELETE FROM ${t} WHERE galaxie_id=?`).run(g);
   app.db.prepare('UPDATE swn_galaxies SET graine=? WHERE id=?').run(FS.graine, g);

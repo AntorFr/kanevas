@@ -8,6 +8,7 @@ delete process.env.DB_PATH;
 const { essai } = await import('../outils/essai/index.js');
 const { catalogueDe } = await import('../services/assistant/catalogue.js');
 const { monterApi, JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
 const { battlemap } = await import('../outils/battlemap/index.js');
 
 // A module route behind garde('essai/a'): the trial module declares none, the test adds one before the app is built.
@@ -34,8 +35,8 @@ const idS = (app: App, nom: string) => (app.db.prepare('SELECT id FROM systemes_
 const compteId = (app: App, nom: string) => (app.db.prepare('SELECT id FROM comptes WHERE username = ?').get(nom) as { id: number }).id;
 
 async function monde() {
-  const app = await monterApi({ modules: [battlemap] });
-  assert.equal(semerMondeApi(app.db), true);
+  const app = await monterApi(avecCarteSpatiale({ modules: [battlemap] }));
+  assert.equal(semerMondeApi(app.db, SEMIS_CARTE_SPATIALE), true);
   const [antor, mira, lea, teo] = await Promise.all(['antor', 'mira', 'lea', 'teo'].map((c) => connecter(app, c)));
   return { app, antor: antor!, mira: mira!, lea: lea!, teo: teo!,
     E: idU(app, "Éneria d'essai"), V: idU(app, 'Univers voisin'), A: idU(app, 'Univers ancien'),

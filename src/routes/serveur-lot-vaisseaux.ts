@@ -1,5 +1,7 @@
 // The app of the lot « vaisseaux », listening in this process on a free port (same HTTP, same seeded world as the stub server of
 // `src/e2e/harnais.test.ts`, no child process, no browser). Used by the API files moved out of `src/e2e/` by the lot.
+import type { PartiesApp } from '../app-socle.js';
+
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
@@ -17,7 +19,6 @@ const { enregistrerImportContenu } = await import('./import-contenu.js');
 const { enregistrerImportOutils } = await import('./import-outils.js');
 const { enregistrerRoutesSystemes } = await import('./import-systemes.js');
 const { essai } = await import('../outils/essai/index.js');
-const { swn } = await import('../outils/swn/index.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 
@@ -30,15 +31,15 @@ export type Server = {
   jeton: (compte: string, universId: number, nom: string, outils?: string[]) => string;
 };
 
-export async function startServer(_env?: Record<string, string>): Promise<Server> {
+export async function startServer(_env?: Record<string, string>, plus: PartiesApp & { semis?: Parameters<typeof semerMonde>[1] } = {}): Promise<Server> {
   // The doors of the lot: stub sign-in, universes, sheets, maps, proposals, the tools and the import of content (AD-sous-systeme-3).
   const app = await monterApp({
-    modules: [essai, swn],
+    modules: [essai, ...(plus.modules ?? [])],
     ouvertes: [registerBouchonRoutes],
-    api: [(scope, app) => enregistrerRoutesSystemes(scope, app), enregistrerImportContenu, enregistrerImportOutils],
-    gardees: [registerUniversRoutes, registerFichesRoutes, registerSystemesRoutes, registerCartesRoutes, registerPropositionsRoutes, registerOutilsRoutes, registerJetonsRoutes],
+    api: [(scope, app) => enregistrerRoutesSystemes(scope, app), enregistrerImportContenu, enregistrerImportOutils, ...(plus.api ?? [])],
+    gardees: [registerUniversRoutes, registerFichesRoutes, registerSystemesRoutes, registerCartesRoutes, registerPropositionsRoutes, registerOutilsRoutes, registerJetonsRoutes, ...(plus.gardees ?? [])],
   });
-  semerMonde(app.db);
+  semerMonde(app.db, plus.semis);
   await app.listen({ port: 0, host: '127.0.0.1' });
   const port = (app.server.address() as { port: number }).port;
   const jeton = (compte: string, universId: number, nom: string, outils?: string[]) =>
