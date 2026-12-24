@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { attendreTransitions, connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-modes-consulter';
 const O = { q: 80, r: 81 };
@@ -49,7 +50,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
   };
   const systeme = async (compte: string, suite = '', largeur = 1280, hauteur = 800) => {
     const c = await ouvre(compte, adrSysteme.replace('__U__', String(univers)).replace('__G__', String(gid)) + suite, largeur, hauteur);
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     await c.page.waitForFunction(() => (window as Any).__carteSysteme?.()?.pret === true, undefined, { timeout: 30000 });
     return c;
   };

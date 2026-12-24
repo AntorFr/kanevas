@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { attendre, connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-clic-formation';
 const P = { q: 76, r: 70 };
@@ -26,7 +27,7 @@ describe('B-119 / E-23 : un clic sur le ciel d’un système ouvre la formation 
     const c = await connecte(browser, srv.base, 'Antor');
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     await c.page.goto(`/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${P.q}/${P.r}`);
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     await c.page.waitForFunction(() => (window as Any).__carteSysteme?.()?.pret === true, undefined, { timeout: 30000 });
     await c.page.waitForFunction(() => !!document.querySelector('canvas[data-ceinture]')?.getAttribute('data-ciel-fond'), undefined, { timeout: 30000 });
     return c;

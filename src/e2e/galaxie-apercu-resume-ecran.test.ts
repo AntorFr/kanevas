@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-apercu-resume';
 const D = { q: 72, r: 73 };
@@ -26,7 +27,7 @@ describe('E-21 panneau d’un astre : résumé de la fiche liée', { skip: skipB
     const c = await connecte(browser, srv.base, compte);
     await c.page.setViewportSize({ width: l, height: 900 });
     await c.page.goto(`/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${D.q}/${D.r}`);
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     return c;
   };
   const panneau = (page: Any) => page.getByRole('region', { name: 'Corps sélectionné' });

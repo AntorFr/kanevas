@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-illustration-formation';
 const U = 44;
@@ -50,7 +51,7 @@ describe('E-23 / B-119 : le panneau d’une formation porte l’illustration de 
     return c;
   };
   const pret = async (page: Any) => {
-    await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(page);
     await page.waitForFunction(() => (window as Any).__carteSysteme?.()?.pret === true, undefined, { timeout: 30000 });
   };
   /** Opens the panel through the row of the « Zones » list, and returns the frame of the illustration. */

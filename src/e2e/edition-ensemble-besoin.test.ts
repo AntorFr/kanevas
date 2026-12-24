@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecteEdition, launch, rx, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-edition-ensemble';
 
@@ -29,7 +30,7 @@ describe('E-23 édition : le MJ ancre et déplace, la joueuse lit', { skip: skip
     const ecritures: Any[] = [];
     c.page.on('request', (rq: Any) => { if (['PATCH', 'POST', 'PUT', 'DELETE'].includes(rq.method()) && rq.url().includes('/interieur/')) ecritures.push({ m: rq.method(), u: rq.url() }); });
     await c.page.goto(adr(q, r));
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     return { ...c, ecritures };
   };
   const lireApi = async (page: Any, q: number, r: number) => (await (await page.request.get(`${base()}/${q}/${r}`)).json()) as Any;
@@ -86,7 +87,7 @@ describe('E-23 édition : le MJ ancre et déplace, la joueuse lit', { skip: skip
     await page.getByText(/déplacé\./).first().waitFor();
     await page.screenshot({ path: `${SHOTS}/apres-ancrage.png` });
     await page.reload();
-    await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(page);
     await page.getByText('Défini', { exact: true }).waitFor();
     assert.equal((await lireApi(page, A.q, A.r)).astres.find((a: Any) => a.cle === p.cle).heure, 7.5);
     await page.getByRole('button', { name: new RegExp(`Orbite ${fr(p.orbite)} · 7,5 h`) }).last().waitFor();
@@ -197,7 +198,7 @@ describe('E-23 édition : le MJ ancre et déplace, la joueuse lit', { skip: skip
       const { page, ctx } = await ouvrir(compte, E.q, E.r);
       if (modeJoueur) {
         await page.getByText('Mode Joueur', { exact: true }).click();
-        await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+        await attendreSysteme(page);
       }
       const p = (await lireApi(page, E.q, E.r)).astres.find((a: Any) => a.genre === 'planete');
       await page.getByRole('button', { name: new RegExp(`Orbite ${fr(p.orbite)} · ${fr(p.heure)} h`) }).last().click();

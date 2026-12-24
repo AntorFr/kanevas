@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-carte-cometes';
 const O = { q: 90, r: 91 };
@@ -25,7 +26,7 @@ describe('E-23 la queue et la trajectoire d’une comète', { skip: skipBrowser,
     const c = await connecte(browser, srv.base, 'Antor');
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     await c.page.goto(lien());
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     await c.page.waitForFunction(() => (window as Any).__carteSysteme?.()?.pret === true, undefined, { timeout: 30000 });
     await c.page.evaluate((t: string) => { document.documentElement.setAttribute('data-theme', t); }, theme);
     return c;

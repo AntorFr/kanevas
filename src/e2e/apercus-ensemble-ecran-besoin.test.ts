@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { attendreTransitions, connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './aides-systeme.test.ts';
 
 /** Waits for the view to settle: no CSS transition running, then a few painted frames (a map eased by script moves frame by frame). */
 async function poser(page: Any): Promise<void> {
@@ -115,7 +116,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
     await page.screenshot({ path: `${SHOTS}/1-panneau-lea.png` });
     await entrer.click();
     await page.waitForURL(/\/interieur\/7\/0$/);
-    await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(page);
     assert.ok(chez(page, 7, 0));
     await ctx.close();
   });
@@ -154,7 +155,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
     const avant = await position(page, 'Vael');
     await panneau(page).getByRole('link', { name: 'Entrer dans le système' }).click();
     await page.waitForURL(/\/interieur\/7\/0$/);
-    await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(page);
     await page.getByRole('link', { name: 'Galaxie', exact: true }).or(page.getByRole('button', { name: 'Galaxie', exact: true })).first().click();
     await page.waitForURL((u: URL) => !/interieur/.test(u.pathname));
     await page.getByRole('button', { name: 'Vael', exact: true }).waitFor();
@@ -166,7 +167,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
 
   it('E-23 : un point de saut ouvre la carte du voisin (nom, « 3 cases » ou sa distance, « Entrer dans le système », « Fermer ») ; Échap la ferme ; « Entrer » ouvre le voisin', async () => {
     const { page, ctx } = await ouvrir('Léa', '/interieur/7/0');
-    await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(page);
     const fleche = page.getByRole('button', { name: /Port-Sel/ });
     await fleche.waitFor();
     await fleche.click();
@@ -187,7 +188,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
 
   it('E-23 exclusion : le voisin caché n’a pas de flèche pour Léa, et son adresse répond « Page introuvable. » ; le MJ a la flèche', async () => {
     const lea = await ouvrir('Léa', '/interieur/7/0');
-    await lea.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(lea.page);
     await lea.page.getByRole('button', { name: /Port-Sel/ }).waitFor();
     assert.equal(await lea.page.getByRole('button', { name: /Zorglub/ }).count(), 0);
     assert.equal(await lea.page.getByText('Zorglub').count(), 0);
@@ -202,7 +203,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
 
   it('E-23 : le panneau d’un astre lié montre à Léa le résumé public et « Lire la fiche », jamais le texte du MJ', async () => {
     const lea = await ouvrir('Léa', '/interieur/7/0');
-    await lea.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(lea.page);
     await lea.page.getByRole('button', { name: /Vael Phare/ }).first().click();
     await lea.page.getByText('Un monde sec où la Compagnie du Phare tient le seul port.').first().waitFor();
     await lea.page.getByRole('link', { name: 'Lire la fiche' }).waitFor();
@@ -214,7 +215,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
 
   it('E-23 : le MJ lit, dans le panneau d’un astre lié, le résumé puis le texte (description) de l’astre, sans le bloc :::mj de la fiche', async () => {
     const mj = await ouvrir('Antor', '/interieur/7/0');
-    await mj.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(mj.page);
     await mj.page.getByRole('button', { name: /Vael Phare/ }).first().click();
     await mj.page.getByText('Un monde sec où la Compagnie du Phare tient le seul port.').first().waitFor();
     const corps = await mj.page.locator('body').innerText();
@@ -225,7 +226,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
 
   it('E-23 : « Autre système… » ouvre la recherche, et choisir un résultat ouvre sa carte ; Échap la ferme', async () => {
     const { page, ctx } = await ouvrir('Léa', '/interieur/7/0');
-    await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(page);
     await page.getByRole('button', { name: 'Autre système…' }).click();
     const champ = page.getByRole('searchbox').or(page.getByRole('combobox')).or(page.getByRole('textbox')).first();
     await champ.waitFor();
@@ -291,7 +292,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
   it('E-23 : « Galaxie » et « Autre système… » sont dans la barre du bas de la carte : dans le cadre du canevas, en bas, sans défilement (1280×900 et 390×844)', async () => {
     for (const largeur of [1280, 390]) {
       const { page, ctx } = await ouvrir('Léa', '/interieur/7/0', largeur);
-      await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+      await attendreSysteme(page);
       const haut = largeur < 600 ? 844 : 900;
       const toile = await page.locator('canvas').first().boundingBox();
       for (const nom of ['Galaxie', 'Autre système…']) {
@@ -312,7 +313,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
     for (const [l, h] of [[1024, 600], [1024, 768], [1280, 720], [1280, 900], [1366, 768], [1440, 900], [1920, 1080]] as const) {
       const { page, ctx } = await ouvrir('Léa', '/interieur/7/0', l);
       await page.setViewportSize({ width: l, height: h });
-      await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+      await attendreSysteme(page);
       for (const nom of ['Hesper', 'Port-Sel']) {
         const fleche = page.getByRole('button', { name: new RegExp(nom) }).first();
         await fleche.waitFor();
@@ -344,7 +345,7 @@ describe('E-21 / E-23 aperçus : le panneau, « Entrer dans le système », le d
     for (const [l, h] of [[800, 600]] as const) {
       const { page, ctx } = await ouvrir('Léa', '/interieur/7/0', l);
       await page.setViewportSize({ width: l, height: h });
-      await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+      await attendreSysteme(page);
       for (const nom of ['Hesper', 'Port-Sel']) {
         const fleche = page.getByRole('button', { name: new RegExp(nom) }).first();
         await fleche.waitFor();

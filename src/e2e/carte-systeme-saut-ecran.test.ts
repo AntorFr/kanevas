@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { attendre, attendreTransitions, connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './aides-systeme.test.ts';
 
 /** Waits for the view to settle: no CSS transition running, then a few painted frames (a map eased by script moves frame by frame). */
 async function poser(page: Any): Promise<void> {
@@ -31,7 +32,7 @@ describe('E-23 la carte d’un point de saut et « Autre système… »', { skip
     const c = await connecte(browser, srv.base, compte);
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     await c.page.goto(adr(O.q, O.r));
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     await c.page.locator('.cs-sortie').first().waitFor();
     await c.page.evaluate((t: string) => { document.documentElement.setAttribute('data-theme', t); }, theme);
     return c;

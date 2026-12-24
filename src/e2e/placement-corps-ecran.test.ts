@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-placement-corps';
 
@@ -24,7 +25,7 @@ describe('E-23 placement à la main : lune, ceinture, nuage et transition', { sk
     const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: 1280, height: 900 });
     await c.page.goto(adr());
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     return c;
   };
   const menu = async (page: Any, entree: string) => {

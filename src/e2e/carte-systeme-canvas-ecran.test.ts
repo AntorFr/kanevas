@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-carte-canvas';
 const LONG = 'Grande-Planète-au-nom-démesurément-long-qui-ne-tient-pas-sur-390-pixels-ok';
@@ -34,7 +35,7 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     const c = await connecte(browser, srv.base, compte);
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     await c.page.goto(url);
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     return c;
   };
 
@@ -357,7 +358,7 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     await c.page.route('**/*.wasm', (r: Any) => r.abort());
     await c.page.goto(adr(O.q, O.r));
     await c.page.getByText('La carte ne peut pas s’afficher ici.').waitFor();
-    await c.page.getByRole('heading', { name: 'Corps (12)' }).waitFor();
+    await attendreSysteme(c.page, 'Corps (12)');
     assert.equal(await c.page.locator('.gx-lignes li').count(), 12 + 2, '12 corps et 2 zones');
     assert.equal(await c.page.locator('.cs-ciel').count(), 0);
     // a row still exposes its selection (to the panel of the next task)

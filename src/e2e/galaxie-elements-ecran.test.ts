@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-elements-r';
 const A = { q: 70, r: 71 }; // Vael: the star, Vael II, a moon; the GM's gestures
@@ -31,7 +32,7 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
     const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: l, height: h });
     await c.page.goto(adr(p));
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     return c;
   };
   const elementsDe = (cle: string) => sql((db) => db.prepare(
@@ -117,7 +118,7 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
     assert.equal(await page.locator('button.cs-element').count(), 1, 'un vaisseau posé sur un corps tourne autour de lui');
     sql((db) => db.prepare("UPDATE swn_astres SET orbite = 5, heure = 10 WHERE cle = 'v-vael2'").run());
     await page.reload();
-    await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(page);
     await page.locator('button.cs-element').first().waitFor();
     assert.equal(await page.locator('button.cs-element').count(), 1, 'le vaisseau suit sa planète déplacée');
     await page.locator('.cs-corps[data-cle="v-vael2"]').click();

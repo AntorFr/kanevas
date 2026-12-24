@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-carte-cometes-ensemble';
 const S1 = { q: 80, r: 80 }; // star, planet, three comets (east, near west, far west)
@@ -34,7 +35,7 @@ describe('E-23 une comète montre sa queue détournée de l’étoile et sa traj
     c.page.on('pageerror', (e: Any) => erreurs.push(String(e)));
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     await c.page.goto(adr(p));
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     await c.page.waitForFunction(() => (window as Any).__carteSysteme?.()?.pret === true, undefined, { timeout: 30000 });
     await c.page.evaluate((t: string) => { document.documentElement.setAttribute('data-theme', t); }, theme);
     return { ...c, erreurs };

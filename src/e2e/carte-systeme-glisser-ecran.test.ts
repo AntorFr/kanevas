@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecteEdition, launch, modeEdition, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-carte-glisser';
 const O = { q: 70, r: 71 };
@@ -38,7 +39,7 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
     const ecritures: Any[] = [];
     c.page.on('request', (rq: Any) => { if (['PATCH', 'POST', 'PUT', 'DELETE'].includes(rq.method()) && rq.url().includes('/interieur/')) ecritures.push({ m: rq.method(), u: rq.url(), t: Date.now(), corps: rq.postData() }); });
     await c.page.goto(adr(q, r));
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     await prete(c.page);
     return { ...c, ecritures };
   };
@@ -263,7 +264,7 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
     const ecritures: string[] = [];
     c.page.on('request', (rq: Any) => { if (rq.method() !== 'GET' && rq.url().includes('/interieur/')) ecritures.push(rq.url()); });
     await c.page.goto(adr(O.q, O.r));
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     await prete(c.page);
     assert.equal(await c.page.locator('.cs-corps.glissable').count(), 3, 'le MJ a ses poignées hors mode joueur');
     await c.page.getByRole('radio', { name: /Joueur/ }).click();
@@ -288,7 +289,7 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
     const ecritures: Any[] = [];
     page.on('request', (rq: Any) => { if (rq.method() === 'PATCH' && rq.url().includes('/interieur/')) ecritures.push(rq.url()); });
     await page.goto(adr(O.q, O.r));
-    await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(page);
     await prete(page);
     const cdp = await ctx.newCDPSession(page);
     const toucher = (type: string, x: number, y: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });

@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-carte-ciel';
 const VOILE = '#5a6cff';
@@ -31,7 +32,7 @@ describe('E-23 le ciel d’un système', { skip: skipBrowser, timeout: 600000 },
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     if (theme) await c.page.emulateMedia({ colorScheme: theme });
     await c.page.goto(adr(p));
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     await prete(c.page);
     return c;
   };
@@ -82,7 +83,7 @@ describe('E-23 le ciel d’un système', { skip: skipBrowser, timeout: 600000 },
       // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
       await page.screenshot({ path: `${SHOTS}/${theme}-${largeur}.png`, fullPage: false });
       await page.reload();
-      await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+      await attendreSysteme(page);
       await prete(page);
       const fond2 = await crochet(page, 'data-ciel-fond');
       const ceinture2 = await crochet(page, 'data-ceinture');

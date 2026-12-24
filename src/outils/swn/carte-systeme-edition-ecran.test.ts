@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from '../../e2e/harnais.test.ts';
+import { attendreSysteme } from '../../e2e/aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-carte-edition';
 const O = { q: 70, r: 71 };
@@ -26,7 +27,7 @@ describe('E-23 édition : menu « Système », bouton « Ajouter », pastille de
     const c = await connecteEdition(browser, srv.base, 'Antor');
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     await c.page.goto(adr());
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     return c;
   };
   // [r, g, b, a] of a CSS colour as the browser computes it

@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, skipBrowser, startServer, texte, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-systeme-liste';
 const INTROUVABLE = 'Page introuvable.';
@@ -60,14 +61,14 @@ describe('E-23 liste des corps d’un système', { skip: skipBrowser, timeout: 4
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(adr(tire.q, tire.r));
     await page.getByText('Tiré', { exact: true }).waitFor();
-    await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(page);
     const avant = await lignes(page);
     assert.ok(avant.length > 0);
     assert.match((await texte(page)), /Hexagone -?\d+, -?\d+/);
     await hors(page, 'bureau-mj-tire');
     await page.reload();
     await page.getByText('Tiré', { exact: true }).waitFor();
-    await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(page);
     assert.deepEqual(await lignes(page), avant);
   });
 
@@ -77,7 +78,7 @@ describe('E-23 liste des corps d’un système', { skip: skipBrowser, timeout: 4
       await page.setViewportSize({ width: 390, height: 780 });
       await page.goto(adr(42, 43));
       await page.getByText('Défini', { exact: true }).waitFor();
-      await page.getByRole('heading', { name: 'Corps (2)' }).waitFor();
+      await attendreSysteme(page, 'Corps (2)');
       const l = (await lignes(page)).join('\n');
       assert.match(l, /Astre sans nom/, compte);
       assert.match(l, /Anomalie/, compte);
@@ -128,7 +129,7 @@ describe('E-23 liste des corps d’un système', { skip: skipBrowser, timeout: 4
     const { page, ctx } = await connecte(browser, srv.base, 'Léa');
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(adr(42, 43));
-    await page.getByRole('heading', { name: 'Corps (2)' }).waitFor();
+    await attendreSysteme(page, 'Corps (2)');
     await ctx.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event('offline')));
     await page.getByText(/Connexion perdue\./).first().waitFor();
