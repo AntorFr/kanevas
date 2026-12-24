@@ -25,12 +25,11 @@ const { registerSystemesRoutes } = await import('./systemes.js');
 const { registerAssistantRoutes } = await import('./assistant.js');
 const { enregistrerImportContenu } = await import('./import-contenu.js');
 const { essai } = await import('../outils/essai/index.js');
-const { swn } = await import('../outils/swn/index.js');
 
 /** The doors of the lot: sign-in, universes, sheets, files, systems, the assistant and the import of content (AD-sous-systeme-3). */
 const monterMediatheque = () =>
   monterApp({
-    modules: [essai, swn],
+    modules: [essai],
     ouvertes: [registerAuthRoutes, registerBouchonRoutes],
     api: [enregistrerImportContenu],
     gardees: [registerUniversRoutes, registerFichesRoutes, registerFichiersRoutes, registerSystemesRoutes, registerAssistantRoutes],
