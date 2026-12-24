@@ -14,8 +14,9 @@ const RACINES = ['src', 'frontend/src'];
 /** A test that imports one of these mounts or seeds the whole application. */
 const ENTIERS = ['src/app.ts', 'src/bouchon/depart.ts', 'src/outils/modules.ts'];
 /** Two files nothing tracks: no test reaches the first (only a doubt chooses), the second is build configuration and nothing else. */
-const SONDE_DOUTE = 'sonde-de-doute.test.ts';
-const SONDE_BUILD = 'vite.config.sonde';
+// Assembled: a literal naming the probe would make this guard reach it.
+const SONDE_DOUTE = ['sonde', 'de', 'doute.test.ts'].join('-');
+const SONDE_BUILD = ['vite', 'config', 'sonde'].join('.');
 
 // The script of the commit under test, not the judge that attestation puts there from origin/main (AD-outillage-1): written beside it so it finds node_modules.
 const SCRIPT = resolve('scripts', `niveaux-tests-garde-${process.pid}-${Date.now()}.mjs`);
