@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { useCharge, useTitreAriane } from '../../../cadre-contexte';
@@ -83,9 +83,21 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
   // An element is selected like a body is (never both): a change of selection closes the form. A element the reader no longer reads is no longer selected.
   const [selectionElement, setSelectionElement] = useState<string | null>(null);
   const elementChoisi = selectionElement === null ? null : elements.find((e) => e.cle === selectionElement) ?? null;
-  const choisirCorps = (cle: string | null) => { setSelection(cle); setSelectionElement(null); setFormulaire(null); if (cle !== null) setSelectionZone(null); };
-  const choisirZone = (cle: string | null) => { setSelectionZone(cle); if (cle !== null) { setSelection(null); setSelectionElement(null); } setFormulaire(null); };
-  const choisirElement = (cle: string | null) => { setSelectionElement(cle); setSelection(null); setFormulaire(null); if (cle !== null) setSelectionZone(null); };
+  // What opened the panel, for the focus (AD-cartes-rendu-4): the rows of « Contenu » are unmounted while a selection holds the
+  // panel, so a row is found again by its `data-ligne`; `panneau` is where the focus stays meanwhile.
+  const ouvreur = useRef<{ element: HTMLElement | null; ligne: string | null; panneau: HTMLElement | null } | null>(null);
+  const aRendre = useRef(false);
+  const retenirOuvreur = () => {
+    const element = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    const panneau = element?.closest<HTMLElement>('.panneau-lateral') ?? null;
+    const ligne = element?.dataset.ligne ?? null;
+    // A link inside a selection's own panel: what opened the first one stays.
+    if (panneau !== null && ligne === null) return;
+    ouvreur.current = { element, ligne, panneau };
+  };
+  const choisirCorps = (cle: string | null) => { if (cle !== null) retenirOuvreur(); setSelection(cle); setSelectionElement(null); setFormulaire(null); if (cle !== null) setSelectionZone(null); };
+  const choisirZone = (cle: string | null) => { if (cle !== null) retenirOuvreur(); setSelectionZone(cle); if (cle !== null) { setSelection(null); setSelectionElement(null); } setFormulaire(null); };
+  const choisirElement = (cle: string | null) => { if (cle !== null) retenirOuvreur(); setSelectionElement(cle); setSelection(null); setFormulaire(null); if (cle !== null) setSelectionZone(null); };
   // The form that replaces the panel (« Déplacer », « Modifier… ») and the dialog of « Ajouter » on show; a change of selection closes the form.
   const [formulaire, setFormulaire] = useState<'deplacer' | 'modifier' | 'poser' | null>(null);
   const [ajout, setAjout] = useState<'astre' | 'zone' | 'element' | null>(null);
@@ -115,9 +127,27 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
   // A writing form closes first, then the selection (the panel).
   const fermerPanneau = () => {
     if (ecrit && formulaire) { setFormulaire(null); return; }
-    if (selecteur === null) { setContenu(false); return; }
+    if (selecteur === null) {
+      ouvreur.current = { element: document.querySelector<HTMLElement>('.commandes [aria-label="Contenu"], .commandes [aria-label="Commandes"]'), ligne: null, panneau: null };
+      setContenu(false);
+      return;
+    }
+    aRendre.current = true;
     setSelection(null); setSelectionZone(null); setSelectionElement(null);
   };
+  // Before the paint: the focus stays in the panel when the row it was on goes, and goes back to the opener on « Fermer » or Escape.
+  useLayoutEffect(() => {
+    const o = ouvreur.current;
+    if (selecteur !== null) {
+      if (o?.panneau?.isConnected && document.activeElement === document.body) o.panneau.focus({ preventScroll: true });
+      return;
+    }
+    if (!aRendre.current) return;
+    aRendre.current = false;
+    const cible = o?.element?.isConnected ? o.element
+      : o?.ligne ? document.querySelector<HTMLElement>(`[data-ligne="${CSS.escape(o.ligne)}"]`) : null;
+    cible?.focus();
+  }, [selection, selectionZone, selectionElement]);
   /** Escape reaching the map (full screen included): the panel goes first, the page stays as it is. */
   const surEchap = () => {
     if (selecteur === null) return false;
@@ -139,7 +169,7 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
       <CommandesSurface
         principales={[
           ...(modeCadre(modeCarte.mode) === 'explorer' ? [commandeVoyage(modeCarte.mode, modeCarte.choisirMode)] : []),
-          commandeContenu(contenu, () => setContenu((c) => !c)),
+          commandeContenu(contenu, () => { ouvreur.current = null; setContenu((c) => !c); }),
         ]}
         secondaires={ecrit ? entreesSysteme : undefined}
       />
@@ -186,7 +216,8 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
         )}
       >
         {contenuPanneau && (
-          <PanneauLateral ancre garderFocus nom={contenuPanneau.nom} libelle={contenuPanneau.libelle} icone={contenuPanneau.icone} onFermer={fermerPanneau} echap={ajout === null}>
+          <PanneauLateral ancre garderFocus nom={contenuPanneau.nom} libelle={contenuPanneau.libelle} icone={contenuPanneau.icone} onFermer={fermerPanneau} echap={ajout === null}
+            retour={() => (ouvreur.current?.element?.isConnected ? ouvreur.current.element : null)}>
             {selecteur === null && (
               <div className="gx-contenu">
                 <div className="gx-contenu-tete">
@@ -205,8 +236,8 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
               <ul className="gx-lignes" id="gx-liste-corps" aria-label="Corps du système">
                 {s.astres.map((a) => (
                   <li key={a.cle} title={nomAstre(a)} className={`cliquable${a.genre === 'lune' ? ' lune' : ''}${selection === a.cle ? ' choisi' : ''}`}>
-                    <button type="button" className="ligne-corps" aria-pressed={selection === a.cle} onClick={() => choisirCorps(a.cle)}>
-                      <span className={a.nom ? 'nom' : 'nom vide'}>{nomAstre(a)}</span>
+                    <button type="button" className="ligne-corps" data-ligne={`corps:${a.cle}`} aria-pressed={selection === a.cle} onClick={() => choisirCorps(a.cle)}>
+                      <span className={a.nom ? 'nom' : 'nom vide'}>{nomAstre(a)}</span>{' '}
                       <span className="place">{placeAstre(a)}</span>
                       <span className="meta">{typeAstre(a)}</span>
                       {a.fiche && <span className="meta gx-fiche">Fiche : {a.fiche.titre}</span>}
@@ -222,7 +253,7 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
               <ul className="gx-lignes" aria-label="Éléments du système">
                 {elements.map((e) => (
                   <li key={e.cle} title={nomElement(e)} className={`cliquable${selectionElement === e.cle ? ' choisi' : ''}`}>
-                    <button type="button" className="ligne-corps" aria-pressed={selectionElement === e.cle} onClick={() => choisirElement(e.cle)}>
+                    <button type="button" className="ligne-corps" data-ligne={`element:${e.cle}`} aria-pressed={selectionElement === e.cle} onClick={() => choisirElement(e.cle)}>
                       <span className="nom">{nomElement(e)}{e.reserve && <> <Pastille sens="mj">MJ seul</Pastille></>}</span>
                       <span className="place">{placeElement(e, s.astres)}</span>
                       <span className="meta">{libelleGenreElement(e.genre)}</span>
@@ -239,8 +270,8 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
               <ul className="gx-lignes" aria-label="Zones du système">
                 {s.formations.map((f) => (
                   <li key={f.cle} title={nomFormation(f)} className={`cliquable${selectionZone === f.cle ? ' choisi' : ''}`}>
-                    <button type="button" className="ligne-corps" aria-pressed={selectionZone === f.cle}
-                      onClick={() => { setSelectionZone(f.cle); setSelection(null); }}>
+                    <button type="button" className="ligne-corps" data-ligne={`zone:${f.cle}`} aria-pressed={selectionZone === f.cle}
+                      onClick={() => choisirZone(f.cle)}>
                       <span className={f.nom ? 'nom' : 'nom vide'}>{nomFormation(f)}</span>
                       <span className="place">{placeFormation(f)}</span>
                       <span className="meta">{typeFormation(f)}</span>
