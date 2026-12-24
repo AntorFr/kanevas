@@ -10,8 +10,9 @@ import { fileURLToPath } from 'node:url';
 // @ts-expect-error plain .mjs module shared with the scripts (no declaration file)
 import * as niveaux from '../../scripts/niveaux-tests.mjs';
 
-const { declare, resoudre, decouperTests } = niveaux as {
-  declare: (s: string, t: string) => boolean;
+const { declare, cheminDeclare, resoudre, decouperTests } = niveaux as {
+  declare: (s: string, t: string, o?: { gabarits?: boolean }) => boolean;
+  cheminDeclare: (n: string, s: string, o?: { gabarits?: boolean }) => boolean;
   decouperTests: (a: string[]) => string[];
   resoudre: (a: string[], f: string[], lire: (f: string) => string) => { parFichier: Map<string, Set<string>>; introuvables: string[] };
 };
@@ -55,6 +56,16 @@ describe('rejeu titres : le décodeur compare la valeur', () => {
     assert.ok(!declare('test(`a ${x} b`)', 'a  b'));
     assert.ok(!declare("test('a' + 'b')", 'ab'));
     assert.ok(!declare('test(titre)', 'titre'));
+  });
+  test('l’option gabarits (portes de l’inventaire) lit le texte source du gabarit ; le rejeu, sans elle, ne le trouve pas', () => {
+    const src = 'describe(`routes ${hote}`, () => { test(`adresse ${mauvais} refusée`, () => {}) })';
+    const nom = 'routes ${hote} > adresse ${mauvais} refusée';
+    assert.ok(cheminDeclare(nom, src, { gabarits: true }));
+    assert.ok(!cheminDeclare(nom, src));
+    assert.ok(!declare(src, 'adresse ${mauvais} refusée'));
+    // the option keeps `${…}` only: a door naming another title is still not declared
+    assert.ok(!cheminDeclare('routes ${hote} > adresse ${autre} refusée', src, { gabarits: true }));
+    assert.ok(!cheminDeclare('routes ${hote} > adresse  refusée', src, { gabarits: true }));
   });
   test('un littéral qui s’arrête avant le titre demandé ne le trouve pas (pas de préfixe, pas de sous-chaîne)', () => {
     assert.ok(!declare("test('abc def')", 'abc'));
@@ -165,6 +176,13 @@ describe('rejeu titres : sur un dépôt jetable', () => {
     assert.equal(r.status, 1);
     assert.match(r.stderr, /Test not found in any file: inconnu\b/);
     assert.deepEqual(r.stdout.split('\n').filter(Boolean).sort(), ['a | b\tsrc/p.test.ts', 'c\tsrc/p.test.ts']);
+  });
+  test('--fichiers : un gabarit interpolé nommé par son texte source reste introuvable, sortie 1', () => {
+    const d = depot({ 'src/p.test.ts': `${EN}for (const hote of ['a']) test(\`adresse \${hote} acceptée\`, () => {});\n` });
+    const r = lance(d, '--fichiers', 'adresse ${hote} acceptée');
+    assert.equal(r.status, 1);
+    assert.equal(r.stdout, '');
+    assert.match(r.stderr, /Test not found in any file: adresse \$\{hote\} acceptée/);
   });
   test('sans --fichiers, un nom inconnu parmi des noms trouvés ne joue rien et sort non nul', () => {
     const d = depot({ 'src/p.test.ts': `${EN}test('c', () => { console.log('EXECUTE:c'); });` });
