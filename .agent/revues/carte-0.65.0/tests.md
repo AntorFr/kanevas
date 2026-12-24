@@ -14,7 +14,7 @@ par la plage dans ces fichiers. Les commits de la plage cités sont ceux de `git
 
 ## Résultat
 
-- **5 pertes de couverture sans remplaçant**, toutes **rétablies** (T-1, T-2, T-3, T-4, T-60) dans la suite ; **un défaut de code** trouvé par
+- **6 pertes de couverture sans remplaçant**, toutes **rétablies** (T-1, T-2, T-3, T-4, T-60, T-68) dans la suite ; **un défaut de code** trouvé par
   l'un d'eux (T-4 : `ajusteReference` rendait `NaN` pour une dimension non finie), corrigé sans effet sur le rendu (planche : voir la fin).
 - Tout le reste est **justifié** : la 0.65.0 a repris le rendu de la carte de référence d'Éneria (décision de Monsieur du 16/12,
   `dbc9b6e1`) ; les tests retirés portaient sur des fonctions, des éléments SVG ou des chiffres qui n'existent plus, et leur intention
@@ -31,6 +31,7 @@ par la plage dans ces fichiers. Les commits de la plage cités sont ceux de `git
 | T-2 | `frontend/src/outils/swn/galaxie/ciel-systeme.test.ts` | `nuage` (4 tests) | « les astéroïdes d'un nuage : aucun sans rochers, mêmes pour la même clé, matériaux de la liste seulement » (`ciel-ensemble-besoin`, `ciel-fonctions-revue`) : `nuageDe` n'avait aucun test | 80851df3 |
 | T-3 | `frontend/src/outils/swn/galaxie/carte-portrait.test.ts` | `composerPortrait : l'intérieur reçu, rien d'autre` (3 tests) | « ne place que les corps de l'intérieur reçu », « ne modifie pas l'entrée », « taille illisible sans plantage » (`carte-portrait-revue.test.ts`) | 80851df3 |
 | T-4 | `frontend/src/ui/plein-ecran-revue.test.ts` | `bornes de zoom › carte d'un système` (assertion ajoutée) | « dimension nulle ou non finie : jamais NaN, jamais sous le plancher » (`zoom-systeme-revue.test.ts`) — **échouait** : `ajusteReference(4, NaN, 500)` rendait `NaN` ; corrigé dans `ciel-systeme.ts` (`num()` sur les deux dimensions : aucune valeur finie ne change) | 80851df3 |
+| T-68 | `frontend/src/outils/swn/galaxie/cometes-ensemble-besoin.test.ts` | `un périhélie absent, nul ou plus grand que l’orbite …` : `assert.ok(aux(points, [c.x, c.y]) < 1, …passe par la comète)` retiré | que la trajectoire passe par la comète sans périhélie donné : `carte-geometrie.test.ts › trajectoireDeComete` ne le tient que pour un périhélie donné | e219e62b |
 
 ## Les cinq fichiers supprimés
 
@@ -94,7 +95,7 @@ Règle commune aux lignes ci-dessous : `page.screenshot({ fullPage: true })` →
 
 | T | fichier | changement (cité du diff) | issue |
 |---|---|---|---|
-| T-41 | `galaxie-*` (clic sur un système : `systeme(page, nom).click()` → `.locator('.gx-point').click()`) : `apercus-ensemble-ecran-besoin`, `galaxie-etoile-dialogue-ecran`, `galaxie-etoiles-systemes-ecran-besoin`, `galaxie-lire-ecran`, `galaxie-lire-ensemble-complements`, `galaxie-plein-ecran-ecran`, `galaxie-retour-vue-ecran`, `galaxie-tenir-ecran`, `galaxie-tenir-verif-besoin`, `galaxie-panneau-systeme-ecran`, `route-type-lien-ecran`, `galaxie-lire-ensemble-besoin` | la cible du clic est l'étoile, plus le bouton qui porte le nom | **justifié** : `1fa6f776` (« le nom d'un système ne capte plus le pointeur ») ; même clic, même effet attendu |
+| T-41 | tests de la galaxie (clic sur un système : `systeme(page, nom).click()` → `.locator('.gx-point').click()`) : `apercus-ensemble-ecran-besoin`, `galaxie-etoile-dialogue-ecran`, `galaxie-etoiles-systemes-ecran-besoin`, `galaxie-lire-ecran`, `galaxie-lire-ensemble-complements`, `galaxie-plein-ecran-ecran`, `galaxie-retour-vue-ecran`, `galaxie-tenir-ecran`, `galaxie-tenir-verif-besoin`, `galaxie-panneau-systeme-ecran`, `route-type-lien-ecran`, `galaxie-lire-ensemble-besoin` | la cible du clic est l'étoile, plus le bouton qui porte le nom | **justifié** : `1fa6f776` (« le nom d'un système ne capte plus le pointeur ») ; même clic, même effet attendu |
 | T-42 | `galaxie-lire-ecran`, `galaxie-lire-ensemble-besoin`, `galaxie-lire-ensemble-complements`, `galaxie-retour-vue-ecran`, `apercus-ensemble-ecran-besoin`, `galaxie-panneau-systeme-ecran` | `7 cases depuis Port-Sel` → `7 cases de Port-Sel` ; `Distance N cases depuis X` → `N cases de X` ; `Hexagone 7, 0` → `hexagone 7, 0` ; `Zone Marches libres` / `Moteur 2 dit une fois` fusionnés dans une ligne ; `Routes en liste` → tableau | **justifié** : `1be7aa0e`, `7589d5fd` (panneau de la référence : « hexagone · distance · zones », routes en tableau avec les durées des trois moteurs) ; mêmes faits, nouvelle écriture |
 | T-43 | `galaxie-panneau-systeme-ecran` | `lignes` de routes : `'Hesper public 6 cases · 4 jours'` → `'Hesper 6 cases 7 j · 4 j · 3 j'` ; `entrer … includes('principal')` → `includes('gx-entrer')` | **justifié** : `1be7aa0e` ; les durées des moteurs 2 et 3 (`4 j`, `3 j`) sont vérifiées, ce qui était un seul chiffre est trois |
 | T-44 | `galaxie-masquer-ecran` | `g.gx-marque-mj` : « un seul badge : le système masqué » → `count() === 0` et le panneau dit « MJ seul » | **justifié** : `dbc9b6e1` (« les marques « MJ seul » … disparaissent de la carte ») ; le fait (le MJ lit que le système est masqué) est tenu par le panneau (`Systeme.tsx`, `Panneaux.tsx:189`) |
@@ -122,26 +123,39 @@ Règle commune aux lignes ci-dessous : `page.screenshot({ fullPage: true })` →
 | T-66 | `liens-profonds-ensemble-ecran-besoin`, `copier-adresse-astre-ecran`, `adresse-astre-ecran`, `galaxie-voisins-definis-ecran`, `galaxie-apercu-resume-ecran`, `galaxie-tenir-ecran-forme`, `carte-systeme-sorties…` (reste) | ajustements d'un sélecteur (`.gx-voisins li button` → `.gx-voisins button`, `Résumé` retiré, un `fullPage`, attente) | **justifié** : `1be7aa0e` (voisins en tableau, résumé sous l'image sans étiquette) ; ni assertion retirée, ni seuil relâché (diff de 2 à 11 lignes) |
 | T-67 | `format-zones-ensemble` | `ANNEAU()` → `affichage_defaut: false` + case cochée dans `Zones ▾` | **justifié** : `dbc9b6e1` : seuls les territoires sont nommés sur la carte ; l'anneau en devient un pour que son nom soit posé (commentaire du test) |
 
+### Les changements que les lignes T-41 à T-67 ne nommaient pas
+
+| T | fichier | changement (cité du diff) | issue |
+|---|---|---|---|
+| T-69 | `galaxie-tenir-ensemble-besoin` | `pixel()` : l'échelle lue sur `#gx-grille` (`patternTransform`, `width`) est lue sur les zones tactiles de Port-Sel (0, 0) et Vael (7, 0) | **justifié** : la grille est peinte sur la toile, le motif SVG n'existe plus (`dbc9b6e1`, `edc84507`) ; outil du test seulement, aucune assertion ni attendu changé |
+| T-70 | `galaxie-lire-ecran` | pincement : `pattern#gx-grille` change de `width` → la distance à l'écran entre Port-Sel et Vael change (`assert.notEqual`) | **justifié** : même cause que T-69 ; même effet prouvé (le pincement change le zoom), l'attente devient une assertion |
+| T-71 | `apercus-ensemble-ecran-besoin` | deux tests de la carte du saut : les étiquettes `/^(Hesper\|Port-Sel) · N cases$/` → `text.cs-saut-nom` (nom, puis « N cases ») ; titres réécrits | **justifié** : `dbc9b6e1` (le nom et la distance d'un point de saut sont écrits après sa flèche) ; « au moins un » et le non-recouvrement sont conservés |
+| T-72 | `galaxie-lire-ensemble-complements` | `à 390 px la légende se replie dans un bouton « Légende »` (Système, Sélectionné, Route, Zone) → `il n’y a plus de légende` | **justifié** : `dbc9b6e1` retire la légende de la galaxie ; l'attendu inversé la tient absente |
+| T-73 | `galaxie-zones-routes-rendu-ecran`, `galaxie-zones-routes-ensemble-ecran-besoin` | la légende nomme les quatre types et « MJ seul » ; la route privée porte le texte « MJ seul » ; route pirate en tirets et d'une autre couleur que la publique ; marque non publique distincte du trait pirate → aucune légende, aucun texte sur la route, classes `privee` et `data-famille` | **justifié** : `dbc9b6e1` : légende et marque retirées ; les traits sont peints sur la toile (`ciel-galaxie.ts`, `COULEUR_ROUTE` : une couleur par famille, la privée en tirets, la pirate plus épaisse et non plus en tirets) ; ce rendu est tenu contre la régression par la planche (AD-normes-1, vues de galaxie avec une route typée) |
+| T-74 | `carte-portrait-ecran` | `lecture en cours` : « le bord de l’étoile seul » → « ni étoile ni corps » (moins de 150 pixels clairs sur toute la largeur) ; `huit corps ou moins` : `corps(8)` → `corps(9)` | **justifié** : `1be7aa0e` (l'image de la référence : pendant la lecture, le ciel seul) ; `aria-busy`, le fond et l'absence de texte sont conservés ; l'échec du `.wasm` garde le bord de l'étoile |
+| T-75 | `carte-modes-survol-ecran` | `[data-survol]` attendu `detached` → attendu vide ; titre « le quitter efface la ligne » → « quitter la carte efface la ligne » | **justifié** : `dbc9b6e1` : la ligne d'état de la référence reste en place et se vide ; le pointeur sort de la carte comme avant (3, 3) |
+| T-76 | `galaxie-etoile-dialogue-ecran` | `r === 12` → plus grand qu'avant et au moins égal à tous les autres ; `fill` égal à celui d'avant → écart de 12 niveaux au plus ; couleur de la carte = celle de l'aperçu → cœur de la classe (`COEUR_CLASSE`) à 30 niveaux | **justifié** : `dbc9b6e1` : le rayon suit le zoom et l'étoile est peinte sur la toile ; l'échelle exacte des tailles reste tenue par `ciel-galaxie.test.ts › tailles et rayons` et T-63 |
+| T-77 | `galaxie-retour-vue-ecran` | cible « Galaxie » d'au moins 44 px : à toutes les largeurs → `if (largeur <= 560)` | **justifié** : `dbc9b6e1`, charte « The night map » (boîtes compactes pour un pointeur fin), comme T-59 |
+| T-78 | `frontend/src/outils/swn/galaxie/cometes-ensemble-besoin.test.ts` | trajectoire : périhélie `U` → `1,5·U`, `2 * U` → `2,5·U` ; bout à 11,5–12,5 `U` → `13,7·U` ; « jamais sur l’étoile » `>= 0.09 * U` → `> 0` | **justifié** : `7bd8cd4d`, `ca8d8491` : la trajectoire est l'ellipse de la référence, à l'échelle des corps (`rayonOrbite`), jusqu'à 1,2 unité après la transition ; le plancher du périhélie passe à 0,01 unité d'orbite (`ellipseComete`) ; `points.length > 20` est tenu par `carte-geometrie.test.ts › 121 points` |
+
 ## Lots mécaniques
 
 - **L-1** — la liste des versions de migration portée à 67 (`assert.deepEqual(migrate(db), […, 66])` → `[…, 66, 67]`, et `count(*) FROM migrations` 66 → 67), **aucune autre ligne**, **justifié** : migration 0067 `0067-swn-elements-amas.sql` (`0fcee9ce`). Fichiers de `src/db/` (24) : `historique-montee-ensemble`, `migration-cartes-rattachement`, `migration-elements-agentiques`, `migration-jetons-administrateur`, `migration-jetons-comptes`, `migration-jetons-contenu`, `migration-jetons-systemes`, `migration-retrait-marques-import`, `migration-sons-admin-tags`, `migration-sons-bibliotheque`, `migration-sons-classement`, `migration-sons-sections`, `migration-surcharge`, `migration-swn-blindage-renforce`, `migration-swn-capacites-equipage`, `migration-swn-catalogue-effets`, `migration-swn-cibles`, `migration-swn-conceptions-reparation`, `migration-swn-mods-livre`, `migration-swn-moteur-limite`, `migration-swn-systemes-rendu`, `migration-swn-vaisseaux-ecarts`, `migration-swn-vaisseaux-regles-livre`, `migration-swn-zones-plages`. Hors `src/db/` (19) : `src/services/{relations,historique,services,systemes,fichiers-droits,battlemap-assets,battlemap-cartes,battlemap-direction-annuler,battlemap-tables}.test.ts`, `src/services/swn/{interieur,montee-0029,reglages,route-type-lien,tirage-etoiles}.test.ts`, `src/routes/{etiquetage,contenu-public,import-zones-hexagones,vaisseaux-blindage-registre-ensemble-api-lot-vaisseaux}.test.ts`, `src/outils/swn/calcul-regles-vaisseau.test.ts`. La liste `[…]` suit la numérotation du dossier `src/db/migrations/` (le test ne change que sa longueur attendue). Le diff de `galaxies.test.ts` et `ecriture-elements.test.ts` pour la même ligne : T-33, T-34.
 - **L-2** — `rust/modules/coeur/tests/nuit_lumieres.rs` : T-31.
-- **L-3** — les 49 fichiers `src/e2e/` : chacun figure dans la table « Écrans » ou la règle `fullPage` qui la précède. Le décompte des fichiers cités par T-41 à T-67 et la règle `fullPage` couvre les 49 ; `galaxie-lire-ensemble-besoin`, `galaxie-voisins-definis-ecran`, `copier-adresse-astre-ecran`, `adresse-astre-ecran`, `liens-profonds-ensemble-ecran-besoin` et `galaxie-tenir-ecran-forme` sont dans T-41, T-42, T-66.
+- **L-3** — les 49 fichiers `src/e2e/` : chacun est nommé dans une ligne T-41 à T-67 ou T-69 à T-77, ou dans la règle `fullPage` qui précède la table (seul changement de `systeme-liste-corps-ecran`).
 
 ## Test d'écran rétabli
 
-Aucun test d'écran n'a été rétabli sous un titre neuf : les tests rétablis sont des tests unitaires (T-1, T-2, T-3, T-4), donc aucune ligne à ajouter aux lots de `docs/guides/tests-ecran/`.
+Aucun test d'écran n'a été rétabli sous un titre neuf : les tests rétablis sont des tests unitaires (T-1, T-2, T-3, T-4, T-68) et une assertion d'un test existant sous son titre (T-60), donc aucune ligne à ajouter aux lots de `docs/guides/tests-ecran/`.
 
 ## Planche (AD-normes-1) : le code non-test de la carte a changé d'une ligne
 
 `ajusteReference` (`ciel-systeme.ts`) passe ses deux dimensions par `num()` : aucune valeur finie ne change, donc aucune vue. Preuve par
-`planche-carte.mjs` : « avant » = `git merge-base HEAD origin/main` (`671e3f52`) dans un worktree, `npm ci && npm run build:wasm && npm run build` ;
-« après » = la tête de la tâche, construite de même ; `images` pour chaque série puis `comparer` :
+`planche-carte.mjs` : « avant » = `git merge-base HEAD origin/main` (`fde666ce`), « après » = la tête de la tâche (`e219e62b`, dernier
+commit qui change un fichier hors de ce rapport), chacun dans un worktree, `npm ci && npm run build:wasm && npm run build` ; `images` pour
+chaque série puis `comparer --page <hors du dépôt>`. Résumé :
 
-- **49 des 50 vues identiques** — les vues de carte (galaxie, systèmes, 390 px) au pixel près, sans tolérance, et les vues 3D dans la borne
-  nommée (100 px, 20 niveaux) ;
-- **une vue 3D hors borne : `sombre-3d-gazeuse-anneau-ouvert-1280x800`** (19 px / 29 niveaux à la première passe, 40 px / 29 niveaux
-  à la seconde). Elle n'est pas due au changement : la 3D n'appelle pas `ajusteReference`, et la même vue comparée **à elle-même**
-  (deux prises du seul checkout « avant ») donne 14 px / 31 niveaux dans ce pod — le bruit de SwiftShader sur le bord de l'anneau
-  dépasse la borne de 20 niveaux. `comparer` rend donc le code 1 sur cette seule vue. Je ne touche pas l'outil (hors de la tâche : `ECARTEES`
-  admet « au plus deux » vues écartées pour instabilité, avec leur cause) : constat porté à la discussion.
+> planche-carte: 50 views, the maps identical, the 3D views within the tolerance
+
+**Code 0** : les vues de carte (galaxie, systèmes, 390 px) identiques au pixel près ; les vues 3D dans la tolérance d'AD-normes-1 (au plus
+100 pixels, 40 niveaux).
