@@ -121,14 +121,14 @@ suffices for the same commands (`npm ci && npm run build:wasm && npm run typeche
 
 **Progress and resuming a cut proof** (rule R38 of the chain, AD-avancement-1 to 5). `.sdlc.yaml` declares `avancement: resultats-avancement.tap` (git-ignored, removed at the start of every run, never the file of `rapport:`) and puts `--faits {faits}` after the other arguments of `commande:` and `fiche:`. `tests-attestes.mjs` plays one `node --test` per file (`--concurrence` at a time, default 2): it appends `# en jeu : <file>` when a file starts and the reporter `scripts/avancement-tests.mjs` appends the file's whole block when it ends, so a run killed by `SIGKILL` leaves the finished blocks (`ok`/`not ok`, `duration_ms`) and the `en jeu` lines of the files in play, never half a block. `--faits <path>` names a list of files already played, one per line: they are not played again, whichever level chose them (`--jouer` ignores it); a missing or empty list removes nothing, an unknown name is ignored; with nothing left, no `typecheck`, no `build`, no Playwright, `resultats.tap` is `1..0` and the exit 0. `resultats.tap` then holds only the files played by that attempt. By hand: `node scripts/tests-attestes.mjs --faits faits.txt`. Proof: `src/scripts-tests/avancement-coupure.test.ts`.
 
-**Reach of a server test** (`docs/systemes/harnais/portee.md`; guard `src/scripts-tests/socle-portee-lisible.test.ts`, about 1 min). Server tests (`src/`, outside `src/e2e/`) that `choisirSocle` chooses for one changed file, before this work (`main` at `14edb196`) and after it (2026-12-24, rows of « Played for every change » counted apart):
-
-| Change alone | Before | After | After, rows of the table excepted |
-|---|---|---|---|
-| `src/services/swn/galaxies.ts` | 537 | 253 | 157 |
-| one server test file (`src/routes/cartes.test.ts`) | 537 | 62 | 1 (itself) |
-
 Each figure is one pass of the declared command on a scratch clone of the feature tip (`feature/kanevas-niveau-fiche`, commit `88904f3a`), 2026-11-16, **before `kanevas-tests-hors-ecran` removed 19 screen files (275 → 256 files in `src/e2e/`; 523 test files at `main`, 274 e2e files with the epic `kanevas-carte-spatiale`, instead of the 467 counted here; the counts and durations below are dated, `--liste` gives the current ones)**, two files at a time, `npm ci` included; « TAP lines » counts the `ok` / `not ok` lines at the left margin of `resultats.tap` (a suite counts one). The `ecrans:` pass and the `commande:` pass had red tests of their own, not the level's (`src/e2e/preuve-tests-declaree.test.ts`, corrected since; the unstable ones are in `.agent/status.md`): the duration is the one of the run, red included.
+
+**Reach of a server test** (`docs/systemes/harnais/portee.md`; guard `src/scripts-tests/socle-portee-lisible.test.ts`, about 80 s). Server tests (`src/`, outside `src/e2e/`) that `choisirSocle` chooses for one changed file, before this work (`main` at `14edb196`) and after it (2026-12-24, `dbd4e594`). The last column is what the ceilings of the page count: neither the rows of « Played for every change » nor the tests that import the star map themselves (`src/outils/swn/`, `src/services/swn/`, `src/bouchon/semis/swn.ts`).
+
+| Change alone | Before | After | After, rows of the table excepted | After, star map tests excepted too |
+|---|---|---|---|---|
+| `src/services/swn/galaxies.ts` | 537 | 253 | 157 | 12 |
+| one server test file (`src/routes/cartes.test.ts`) | 537 | 62 | 1 (itself) | 1 (itself) |
 
 ### Screens touched
 

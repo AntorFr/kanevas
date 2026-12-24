@@ -17,6 +17,9 @@ const ENTIERS = ['src/app.ts', 'src/bouchon/depart.ts', 'src/outils/modules.ts']
 // Assembled: a literal naming the probe would make this guard reach it.
 const SONDE_DOUTE = ['sonde', 'de', 'doute.test.ts'].join('-');
 const SONDE_BUILD = ['vite', 'config', 'sonde'].join('.');
+const GALAXIES = 'src/services/swn/galaxies.ts';
+/** AD-sous-systeme-8: once it exists, no core file imports it, and its change alone is held like that of galaxies.ts. */
+const PERSONNAGES = 'src/services/swn/personnages.ts';
 
 // The script of the commit under test, not the judge that attestation puts there from origin/main (AD-outillage-1): written beside it so it finds node_modules.
 const SCRIPT = resolve('scripts', `niveaux-tests-garde-${process.pid}-${Date.now()}.mjs`);
@@ -35,6 +38,7 @@ let fichiers: string[];
 let horsEcran: string[];
 let portees: Map<string, Portee>;
 let lignes: { fichier: string; raison: string }[];
+let existants: Set<string>;
 const lues = new Map<string, string>([[SONDE_DOUTE, ''], [SONDE_BUILD, '']]);
 const commite = (f: string): string => execFileSync('git', ['show', `HEAD:${f}`], { encoding: 'utf8', maxBuffer: 1 << 26 });
 // The scripts too are read from the commit: attestation puts those of origin/main in the checkout (AD-outillage-1).
@@ -47,6 +51,7 @@ before(async () => {
   writeFileSync(SCRIPT, commite('scripts/niveaux-tests.mjs'));
   niveaux = (await import(pathToFileURL(SCRIPT).href)) as Niveaux;
   fichiers = execFileSync('git', ['ls-files'], { encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').filter(Boolean);
+  existants = new Set(fichiers);
   horsEcran = fichiers.filter((f) => RACINES.some((r) => f.startsWith(`${r}/`)) && f.endsWith('.test.ts') && !niveaux.estTestEcran(f));
   portees = niveaux.porteesSocle(fichiers, lire);
   const [, section = ''] = lire(PAGE).split(`\n${TITRE}\n`);
@@ -60,17 +65,34 @@ function choisis(touches: string[], sondes: string[] = []): string[] {
   return niveaux.choisirSocle(touches, [...fichiers, ...sondes], lire).filter((f) => retenus.has(f) || sondes.includes(f));
 }
 
+/** The repository files a source imports by a relative path. */
+function importes(f: string): string[] {
+  return niveaux.analyser(lire(f), f).imports
+    .map((i) => (i.spec.startsWith('.') ? niveaux.resoudreImport(i.spec, f, existants) : null))
+    .filter((c): c is string => c !== null);
+}
+
+const carteSpatiale = (f: string): boolean => f.startsWith('src/outils/swn/') || f.startsWith('src/services/swn/') || f === 'src/bouchon/semis/swn.ts';
+
+/** The tests a ceiling counts: neither a row of the table, nor a test that imports the star map itself. */
+function comptes(source: string): string[] {
+  const nommes = new Set(lignes.map((l) => l.fichier));
+  return choisis([source]).filter((f) => !nommes.has(f) && !importes(f).some(carteSpatiale));
+}
+
+function sousLePlafond(source: string): void {
+  const reste = comptes(source);
+  assert.ok(reste.length <= 80, `${reste.length} off-screen tests chosen outside the table and the star map:\n${reste.join('\n')}`);
+}
+
 /** The three sets a row must name (AD-sous-systeme-6): served built, mounting everything, broad readers. */
 function aNommer(): Map<string, string> {
-  const existants = new Set(fichiers);
   const tests = new Set(horsEcran);
   const motifs = new Map<string, string[]>();
   const noter = (f: string, motif: string) => motifs.set(f, [...(motifs.get(f) ?? []), motif]);
   for (const f of choisis([SONDE_BUILD], [SONDE_BUILD])) if (f !== SONDE_BUILD) noter(f, 'served built');
   for (const f of horsEcran) {
-    const entiers = niveaux.analyser(lire(f), f).imports
-      .map((i) => (i.spec.startsWith('.') ? niveaux.resoudreImport(i.spec, f, existants) : null))
-      .filter((c): c is string => c !== null && ENTIERS.includes(c));
+    const entiers = importes(f).filter((c) => ENTIERS.includes(c));
     if (entiers.length) noter(f, `imports ${entiers.join(', ')}`);
     // A change of another off-screen test file alone chooses it: what it reaches holds that file.
     const autre = [...portees.get(f)!.vus].find((v) => v !== f && tests.has(v));
@@ -105,8 +127,18 @@ describe('the reach of the off-screen tests (AD-sous-systeme-6)', () => {
   });
 
   test('a change of galaxies.ts alone chooses at most 80 off-screen tests, rows excepted', () => {
-    const nommes = new Set(lignes.map((l) => l.fichier));
-    const reste = choisis(['src/services/swn/galaxies.ts']).filter((f) => !nommes.has(f));
-    assert.ok(reste.length <= 80, `${reste.length} off-screen tests chosen outside the table:\n${reste.join('\n')}`);
+    sousLePlafond(GALAXIES);
+  });
+
+  test('no core file imports the character service, once it exists (AD-sous-systeme-8)', () => {
+    if (!existants.has(PERSONNAGES)) return;
+    const coeur = fichiers.filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')
+      && (f === 'src/routes/import.ts' || (f.startsWith('src/services/') && !f.startsWith('src/services/swn/'))));
+    assert.deepEqual(coeur.filter((f) => importes(f).includes(PERSONNAGES)), []);
+  });
+
+  test('a change of personnages.ts alone, once it exists, is held as one of galaxies.ts', () => {
+    if (!existants.has(PERSONNAGES)) return;
+    sousLePlafond(PERSONNAGES);
   });
 });
