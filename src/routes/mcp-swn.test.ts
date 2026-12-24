@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 
 // P-24 end to end (kanevas-carte-spatiale-outils-mcp, AD-outils-5): a real MCP client against the stub server, the
 // ten `swn_*` tools fed by `catalogueDe` (no transport of its own), then the E-23 read of what the agent wrote.
@@ -11,17 +10,16 @@ delete process.env.DB_PATH;
 
 const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi } = await import('./monde-routes-api.js');
+const { semerMondeApi } = await import('./monde-routes-api.js');
 const { creerJeton, revoquerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { cleDeUnivers } = await import('../services/cles.js');
 const { changerRole } = await import('../services/membres.js');
 const { viderCacheBlocs } = await import('../services/swn/cache-blocs.js');
 
-const lireJson = (p: string) => JSON.parse(readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8'));
-const FS = lireJson('../../rust/modules/coeur/tests/fixtures/generation-systemes.json');
-const FG = lireJson('../../rust/modules/coeur/tests/fixtures/generation-galaxie.json');
+const FS = JSON.parse(readFileSync(new URL('../../rust/modules/coeur/tests/fixtures/generation-systemes.json', import.meta.url), 'utf8'));
+const FG = JSON.parse(readFileSync(new URL('../../rust/modules/coeur/tests/fixtures/generation-galaxie.json', import.meta.url), 'utf8'));
 const tire = { q: FS.systemes[0].entree.q as number, r: FS.systemes[0].entree.r as number };
 const DEF = { q: 40, r: -7 };
 const DIX = [
@@ -30,8 +28,8 @@ const DIX = [
 ];
 
 async function monter() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterApi();
+  assert.equal(semerMondeApi(app.db), true);
   viderCacheBlocs();
   await app.listen({ port: 0, host: '127.0.0.1' });
   const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
