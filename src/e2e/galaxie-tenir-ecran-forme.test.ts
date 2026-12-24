@@ -87,7 +87,7 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(adresse);
     await systeme(page, 'Vael').waitFor();
-    const bord = await page.getByRole('button', { name: 'Galaxie ▾' }).evaluate((e: Element) => getComputedStyle(e).borderTopWidth);
+    const bord = await page.getByRole('button', { name: 'Commandes', exact: true }).evaluate((e: Element) => getComputedStyle(e).borderTopWidth);
     assert.notEqual(bord, '0px', 'déclencheur bordé');
 
     await page.getByRole('button', { name: 'Placer un système' }).click();
@@ -132,7 +132,7 @@ describe('E-21 : fidélité des formulaires à la maquette', { skip: skipBrowser
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(adresse);
     await systeme(page, 'Vael').waitFor();
-    await page.getByRole('button', { name: 'Galaxie ▾' }).click();
+    await page.getByRole('button', { name: 'Commandes', exact: true }).click();
     await page.getByRole('menuitem', { name: /Document MJ/ }).click();
     const dlg = page.getByRole('dialog');
     const principal = (n: string) => dlg.getByRole('button', { name: n }).evaluate((e: Element) => e.classList.contains('principal'));

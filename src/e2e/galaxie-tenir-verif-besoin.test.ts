@@ -202,7 +202,7 @@ describe('E-21 en écriture : états, confirmations et conflits (vérification)'
     const { page, ctx } = await ouvre('Antor');
     await page.goto(`/univers/${univers}/outils/swn/galaxie/${gid}`);
     await systeme(page, 'Seul').waitFor();
-    await menu(page, 'Galaxie ▾', 'Supprimer la galaxie…');
+    await menu(page, 'Commandes', 'Supprimer la galaxie…');
     const dlg = page.getByRole('alertdialog');
     await dlg.getByText(/1 système, 0 route et 1 zone/).waitFor();
     await hors(page, 'suppression-singulier');
@@ -256,7 +256,7 @@ describe('E-21 en écriture : états, confirmations et conflits (vérification)'
     await f.getByLabel('Nom', { exact: true }).fill('Brouillon');
     await page.getByRole('radio', { name: 'Mode Joueur' }).click();
     await f.waitFor({ state: 'detached' });
-    for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone', 'Galaxie ▾']) {
+    for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone', 'Commandes']) {
       assert.equal(await page.getByRole('button', { name: n }).count(), 0, `${n} absent en Mode Joueur`);
     }
     await hors(page, 'mode-joueur');
@@ -274,7 +274,7 @@ describe('E-21 en écriture : états, confirmations et conflits (vérification)'
     const { page, ctx } = await ouvre('Antor');
     await page.goto(adresse);
     await systeme(page, 'Alpha').waitFor();
-    await menu(page, 'Galaxie ▾', 'Document MJ…');
+    await menu(page, 'Commandes', 'Document MJ…');
     const dlg = page.getByRole('dialog');
     await dlg.getByRole('button', { name: 'Choisir une fiche' }).click();
     await dlg.getByRole('searchbox').or(dlg.getByRole('textbox')).first().fill('zzzqqxx');

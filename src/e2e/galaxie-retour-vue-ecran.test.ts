@@ -179,7 +179,7 @@ describe('E-21 / E-23 : « Galaxie » ramène à la vue quittée', { skip: skipB
     await bar.getByText('7 cases · 4,5 jours').waitFor();
     await bar.getByText('Portée d’un saut : 15 cases').waitFor();
     // leaving « Voyage » takes the bar away
-    await page.getByRole('radio', { name: 'Consulter', exact: true }).click();
+    await page.getByRole('button', { name: 'Voyage', exact: true }).click(); // pressed again: leaves « Voyage »
     await bar.waitFor({ state: 'detached' });
     await ctx.close();
   });

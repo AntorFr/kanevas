@@ -145,7 +145,7 @@ const adresse = (m: Monde, suite = '') => `/univers/${m.uid}/outils/swn/galaxie/
 async function ouvrirGalaxie(s: Session, m: Monde, suite = '', voyage = false): Promise<void> {
   // AD-modes-3: the travel bar (the one « Trajet » component) is mounted in « Voyage » only; the address opens it.
   await s.page.goto(adresse(m, suite + (voyage ? (suite === '' ? '?mode=voyage' : '&mode=voyage') : '')));
-  await s.page.getByRole('heading', { name: "Galaxie d'essai", level: 1 }).waitFor();
+  await s.page.locator('.gx-carte').first().waitFor(); // the title is in the pill, hidden below 760 px
   if (suite === '') await s.page.getByRole('button', { name: 'Port-Sel' }).waitFor();
   else await s.page.locator('svg [role=button]').first().waitFor();
 }
@@ -170,7 +170,7 @@ test('P-18 1-2 / critère : Léa à 390 px ouvre « Galaxie d’essai » depuis 
   const { page } = s;
   await page.goto(`/univers/${m.uid}/cartes`);
   await page.getByRole('link', { name: /Galaxie d'essai/ }).click();
-  await page.getByRole('heading', { name: "Galaxie d'essai", level: 1 }).waitFor();
+  await page.locator('.gx-carte').first().waitFor(); // the title is in the pill, hidden below 760 px
   await page.getByRole('button', { name: 'Port-Sel' }).waitFor();
   assert.equal(new URL(page.url()).pathname, adresse(m));
 
@@ -192,7 +192,7 @@ test('P-18 1-2 / critère : Léa à 390 px ouvre « Galaxie d’essai » depuis 
 
   // the Trajet block is not in Consult (AD-modes-3): Léa switches to « Voyage »
   assert.equal(await trajetBloc(page).count(), 0);
-  await page.getByRole('radio', { name: 'Voyage', exact: true }).click();
+  await page.getByRole('button', { name: 'Voyage', exact: true }).click();
   await trajetBloc(page).waitFor();
   await choisir(page, 'Départ', 'Port', 'Port-Sel');
   await choisir(page, 'Arrivée', 'Vae', 'Vael');
@@ -218,11 +218,11 @@ test('P-18 / critère : Port-Sel vers Hesper, Antor (« Toutes ») lit 6 cases �
   assert.ok((await antor.page.locator('polyline.gx-chemin').count()) >= 1, 'chemin tracé');
   assert.equal(await antor.page.locator('[data-marque="depart"]').count(), 1);
   assert.equal(await antor.page.locator('[data-marque="arrivee"]').count(), 1);
-  await antor.page.getByRole('radio', { name: 'Consulter', exact: true }).click();
+  await antor.page.getByRole('button', { name: 'Voyage', exact: true }).click(); // pressed again: back to « Consulter »
   assert.equal(await antor.page.locator('polyline.gx-chemin').count(), 0, 'chemin effacé en quittant Voyage');
   assert.equal(await antor.page.locator('[data-marque]').count(), 0, 'marques effacées en quittant Voyage');
   // back in « Voyage » nothing is kept; a click on a system of the map is the start, then the arrival, with no panel opened
-  await antor.page.getByRole('radio', { name: 'Voyage', exact: true }).click();
+  await antor.page.getByRole('button', { name: 'Voyage', exact: true }).click();
   assert.equal(await antor.page.getByRole('button', { name: 'Changer départ' }).count(), 0, 'le départ est oublié');
   assert.equal(await antor.page.locator('.gx-resultat').count(), 0, 'le résultat est oublié');
   await antor.page.getByRole('button', { name: 'Port-Sel' }).click();
@@ -296,7 +296,7 @@ test('E-21 : Antor (MJ) voit « Station fantôme », « Marches interdites · Se
   assert.match(await s.page.getByRole('region', { name: 'Système sélectionné' }).innerText(), /MJ seul/, 'le système masqué porte « MJ seul » (B-118)');
   assert.ok(!/Privée/.test(t), 'plus « Privée »');
   assert.equal(await trajetBloc(s.page).count(), 0, 'pas de barre de trajet en Consulter');
-  await s.page.getByRole('radio', { name: 'Voyage', exact: true }).click();
+  await s.page.getByRole('button', { name: 'Voyage', exact: true }).click();
   assert.equal(await trajetBloc(s.page).getByLabel('Routes', { exact: true }).count(), 1, 'le MJ a le choix « Routes » dans la barre');
   await s.ctx.close();
 });
@@ -444,7 +444,7 @@ test('E-21 refus : Antor en mode Joueur sur une galaxie cachée : « Cette carte
   sql(m, 'UPDATE swn_galaxies SET visible = 0');
   const s = await session(m, 'antor', 1200, 800);
   await s.page.goto(adresse(m));
-  await s.page.getByRole('heading', { name: "Galaxie d'essai", level: 1 }).waitFor();
+  await s.page.locator('.gx-carte').first().waitFor(); // the title is in the pill, hidden below 760 px
   await s.page.getByText('Mode Joueur', { exact: true }).click();
   await s.page.getByText("Cette carte n'est pas visible des joueurs.").or(s.page.getByText('Cette carte n’est pas visible des joueurs.')).waitFor();
   await s.page.screenshot({ path: '/tmp/shots/galaxie-mode-joueur-cachee.png' });
@@ -456,7 +456,7 @@ test('E-21 état vide : Léa, aucun système lisible : « Rien à voir sur cette
   sql(m, 'UPDATE swn_systemes SET secret = 1');
   const s = await session(m, 'lea');
   await s.page.goto(adresse(m));
-  await s.page.getByRole('heading', { name: "Galaxie d'essai", level: 1 }).waitFor();
+  await s.page.locator('.gx-carte').first().waitFor(); // the title is in the pill, hidden below 760 px
   await s.page.getByText(/Rien à voir sur cette carte pour l.instant\./).waitFor();
   await s.page.screenshot({ path: '/tmp/shots/galaxie-vide.png' });
   await s.ctx.close();
@@ -478,7 +478,7 @@ test('E-21 hors ligne : la vue reste, « Connexion perdue. », « Calculer » et
   // back online, in Voyage, both ends chosen; then the connection is lost again: « Calculer » and the fields of the bar are inactive
   await s.ctx.setOffline(false);
   await s.page.evaluate(() => window.dispatchEvent(new Event('online')));
-  await s.page.getByRole('radio', { name: 'Voyage', exact: true }).click();
+  await s.page.getByRole('button', { name: 'Voyage', exact: true }).click();
   await trajetBloc(s.page).waitFor();
   await choisir(s.page, 'Départ', 'Port', 'Port-Sel');
   await choisir(s.page, 'Arrivée', 'Vae', 'Vael');

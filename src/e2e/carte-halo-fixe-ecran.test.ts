@@ -83,14 +83,15 @@ describe('E-21 : le halo de la grille est de 2 anneaux, sans réglage', { skip: 
 
   const sansGroupe = async (largeur: number) => {
     const { page, ctx } = await ouvre('Antor', largeur, '20', `?systeme=${ISOLE.cle}`);
-    for (const mode of ['Consulter', 'Voyage', 'Créer / modifier']) {
-      await page.getByRole('radio', { name: mode, exact: true }).click();
+    for (const [mode, role] of [['Consulter', 'radio'], ['Voyage', 'button'], ['Créer / modifier', 'radio']] as const) {
+      // « Explorer | Éditer » and the « Voyage » toggle (AD-cartes-rendu-2): « Consulter » is the first mode of the map, « Voyage » its toggle
+      if (mode !== 'Consulter') await page.getByRole(role, { name: mode === 'Créer / modifier' ? 'Éditer' : mode, exact: true }).click();
       assert.equal(await page.getByRole('group', { name: 'Halo de la grille' }).count(), 0, `groupe absent en « ${mode} »`);
       assert.equal(await page.getByRole('button', { name: 'Halo plus petit' }).count(), 0);
       assert.equal(await page.getByRole('button', { name: 'Halo plus grand' }).count(), 0);
       assert.equal(await page.getByText('Halo', { exact: true }).count(), 0);
     }
-    await page.getByRole('radio', { name: 'Consulter', exact: true }).click();
+    await page.getByRole('radio', { name: 'Explorer', exact: true }).click();
     await page.getByLabel('Noms', { exact: true }).first().waitFor();
     await page.screenshot({ path: `${SHOTS}/outils-${largeur}.png` });
     await ctx.close();

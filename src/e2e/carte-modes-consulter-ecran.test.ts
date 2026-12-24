@@ -54,8 +54,22 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     return c;
   };
   const outils = (page: Any) => page.getByRole('toolbar', { name: 'Outils de la carte' });
-  const modes = (page: Any) => page.getByRole('toolbar', { name: 'Modes' });
-  const segment = (page: Any, nom: string) => page.getByRole('radio', { name: nom, exact: true });
+  const modes = (page: Any) => page.getByRole('radiogroup', { name: 'Mode de l’outil' });
+  const voyage = (page: Any) => page.getByRole('button', { name: 'Voyage', exact: true });
+  /** The three modes of the map through « Explorer | Éditer » and the « Voyage » toggle (AD-cartes-rendu-2). */
+  const segment = (page: Any, nom: string) => (nom === 'Voyage' ? voyage(page) : page.getByRole('radio', { name: nom === 'Créer / modifier' ? 'Éditer' : 'Explorer', exact: true }));
+  const actif = async (page: Any, nom: string): Promise<boolean> => {
+    const enVoyage = (await voyage(page).count()) > 0 && (await voyage(page).getAttribute('aria-pressed')) === 'true';
+    if (nom === 'Voyage') return enVoyage;
+    const coche = (await segment(page, nom).getAttribute('aria-checked')) === 'true';
+    return nom === 'Consulter' ? coche && !enVoyage : coche;
+  };
+  const aller = async (page: Any, nom: string) => {
+    if (await actif(page, nom)) return;
+    if (nom === 'Voyage') { if ((await voyage(page).count()) === 0) await aller(page, 'Consulter'); await voyage(page).click(); return; }
+    if (nom === 'Consulter' && (await voyage(page).count()) > 0 && (await voyage(page).getAttribute('aria-pressed')) === 'true') { await voyage(page).click(); return; }
+    await segment(page, nom).click();
+  };
   const noms = (page: Any) => page.locator('g.gx-systeme text').filter({ hasText: /\S/ }).count();
   /** The names of the drawn zones (the player's read carries no key, only the name in the zone's label). */
   const zonesDessinees = (page: Any) => page.evaluate(() => [...document.querySelectorAll('g.gx-zone')].map((g) => g.textContent ?? ''));
@@ -94,22 +108,21 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
   }, { timeout: 180000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
-  it('Léa voit deux segments, Antor trois en ambre ; l’en-tête ne garde que le titre ; les commandes sont dans la carte', async () => {
+  it('Léa a « Voyage » sans contrôle de modes, Antor « Explorer | Éditer » et « Voyage » ; l’en-tête a disparu, les commandes sont dans la carte', async () => {
     const lea = await galaxie('Léa');
-    assert.deepEqual(await modes(lea.page).getByRole('radio').allInnerTexts(), ['Consulter', 'Voyage']);
-    assert.equal(await lea.page.getByRole('radio', { name: /Créer/ }).count(), 0, 'absente du DOM, jamais grisée');
-    assert.equal(await segment(lea.page, 'Consulter').getAttribute('aria-checked'), 'true');
+    assert.equal(await modes(lea.page).count(), 0, 'un seul mode : pas de contrôle');
+    assert.equal(await voyage(lea.page).count(), 1, '« Voyage » est offert à tout lecteur');
+    assert.equal(await lea.page.getByRole('radio', { name: /Éditer/ }).count(), 0, 'absente du DOM, jamais grisée');
+    assert.equal(await actif(lea.page, 'Consulter'), true);
     await cap(lea.page, 'lea-galaxie-1280');
     await lea.ctx.close();
 
     const antor = await galaxie('Antor');
-    assert.deepEqual(await modes(antor.page).getByRole('radio').allInnerTexts(), ['Consulter', 'Voyage', 'Créer / modifier']);
-    // the header of the screen carries the title and nothing of the commands
-    const entete = antor.page.locator('.gx-entete');
-    assert.equal(await entete.getByRole('heading').innerText(), "Galaxie d'essai");
-    assert.equal(await entete.getByRole('radio').count(), 0, 'plus de « Zones » dans l’en-tête');
-    assert.equal(await entete.getByText('Carte de la galaxie').count(), 0);
-    assert.equal(await entete.getByRole('searchbox').count(), 0);
+    assert.deepEqual(await modes(antor.page).getByRole('radio').allInnerTexts(), ['Explorer', 'Éditer']);
+    assert.equal(await voyage(antor.page).count(), 1);
+    // no header any more: the title is in the pill, the commands are in the frame's row
+    assert.equal(await antor.page.locator('.gx-entete').count(), 0);
+    assert.match(((await antor.page.locator('.pastille-cadre').innerText()) as string).replace(/\s+/g, ' '), /Cartes · Galaxie d'essai/);
     // the tools are inside the map frame
     const dansCarte = await outils(antor.page).evaluate((el: Element) => el.closest('.conteneur-carte, .gx-carte, .commandes-carte') !== null);
     assert.ok(dansCarte, 'le groupe « Outils de la carte » est dans le cadre de la carte');
@@ -123,8 +136,8 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
   it('ouvrir ?mode=edition en joueuse ouvre « Consulter » ; une valeur inconnue aussi', async () => {
     for (const suite of ['?mode=edition', '?mode=n-importe-quoi']) {
       const { page, ctx } = await galaxie('Léa', suite);
-      assert.equal(await segment(page, 'Consulter').getAttribute('aria-checked'), 'true', suite);
-      assert.equal(await page.getByRole('radio', { name: /Créer/ }).count(), 0, suite);
+      assert.equal(await actif(page, 'Consulter'), true, suite);
+      assert.equal(await page.getByRole('radio', { name: /Éditer/ }).count(), 0, suite);
       await ctx.close();
     }
   });
@@ -139,12 +152,12 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     assert.equal(await outils(page).getByLabel('Noms', { exact: true }).isChecked(), false, 'gardé décoché');
     assert.equal(await noms(page), 0);
     // the other pieces of the browser's memory: a mode survives the reload through the address
-    await segment(page, 'Voyage').click();
+    await aller(page, 'Voyage');
     assert.match(page.url(), /[?&]mode=voyage/);
     await page.reload();
     await page.locator('g.gx-systeme[aria-label="Vael"]').waitFor();
-    assert.equal(await segment(page, 'Voyage').getAttribute('aria-checked'), 'true');
-    await segment(page, 'Consulter').click();
+    assert.equal(await actif(page, 'Voyage'), true);
+    await aller(page, 'Consulter');
     assert.doesNotMatch(page.url(), /mode=/, 'consulter n’est jamais dans l’adresse');
     await ctx.close();
 
@@ -157,8 +170,8 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     assert.equal(await noms(refus.page), 0, 'le choix tient pour la page');
     assert.equal(await refus.page.getByRole('alert').count(), 0, 'aucun message');
     assert.equal(await refus.page.getByText(/stockage|mémor/i).count(), 0, 'aucun texte sur le stockage');
-    await segment(refus.page, 'Voyage').click();
-    assert.equal(await segment(refus.page, 'Voyage').getAttribute('aria-checked'), 'true');
+    await aller(refus.page, 'Voyage');
+    assert.equal(await actif(refus.page, 'Voyage'), true);
     await refus.ctx.close();
   });
 
@@ -267,8 +280,8 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     const placeAvant = await place();
     await page.getByRole('radio', { name: /Joueur/ }).click();
     await page.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
-    await page.waitForFunction(() => document.querySelectorAll('[role="toolbar"][aria-label="Modes"] [role="radio"]').length === 2);
-    assert.equal(await page.getByRole('radio', { name: /Créer/ }).count(), 0);
+    await page.waitForFunction(() => document.querySelectorAll('[role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]').length === 0);
+    assert.equal(await page.getByRole('radio', { name: /Éditer/ }).count(), 0);
     assert.equal(await page.evaluate(() => (window as Any).__marque), 'meme-page', 'la page n’a pas été rechargée');
     // the frame may grow by the few pixels of the commands that left the page header: the view is kept, not reset to the opening one
     const apres = await place();
@@ -276,17 +289,17 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     assert.ok(Math.abs(apres[0] - zero[0]) + Math.abs(apres[1] - zero[1]) > 40, 'la vue n’est pas revenue à l’ouverture');
     await cap(page, 'mj-mode-joueur');
     await page.getByRole('radio', { name: /MJ/ }).first().click();
-    await page.waitForFunction(() => document.querySelectorAll('[role="toolbar"][aria-label="Modes"] [role="radio"]').length === 3);
+    await page.waitForFunction(() => document.querySelectorAll('[role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]').length === 2);
     await ctx.close();
   });
 
   it('le MJ en « Créer / modifier » qui passe en mode joueur retombe sur « Consulter »', async () => {
     const { page, ctx } = await galaxie('Antor', '?mode=edition');
-    assert.equal(await segment(page, 'Créer / modifier').getAttribute('aria-checked'), 'true');
+    assert.equal(await actif(page, 'Créer / modifier'), true);
     await page.getByRole('radio', { name: /Joueur/ }).click();
     await page.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
-    await page.waitForFunction(() => document.querySelectorAll('[role="toolbar"][aria-label="Modes"] [role="radio"]').length === 2);
-    assert.equal(await segment(page, 'Consulter').getAttribute('aria-checked'), 'true');
+    await page.waitForFunction(() => document.querySelectorAll('[role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]').length === 0);
+    assert.equal(await actif(page, 'Consulter'), true);
     assert.equal(await page.getByRole('button', { name: 'Placer un système' }).count(), 0, 'aucune écriture en mode joueur');
     await ctx.close();
   });
@@ -300,16 +313,16 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     const boite = await segment(page, 'Voyage').boundingBox();
     assert.ok(boite);
     await page.mouse.click(boite.x + boite.width / 2, boite.y + boite.height / 2);
-    assert.equal(await segment(page, 'Créer / modifier').getAttribute('aria-checked'), 'true', 'le clic ne change pas le mode');
+    assert.equal(await actif(page, 'Créer / modifier'), true, 'le clic ne change pas le mode');
     for (let i = 0; i < 25; i++) {
       await page.keyboard.press('Tab');
-      const dans = await page.evaluate(() => document.activeElement?.closest('[role="toolbar"][aria-label="Modes"]') !== null);
+      const dans = await page.evaluate(() => document.activeElement?.closest('[role="radiogroup"][aria-label="Mode de l’outil"]') !== null);
       assert.equal(dans, false, 'Tab n’atteint pas l’interrupteur');
     }
     await page.keyboard.press('Escape');
     await dialogue.waitFor({ state: 'detached' });
-    await segment(page, 'Voyage').click();
-    assert.equal(await segment(page, 'Voyage').getAttribute('aria-checked'), 'true', 'l’interrupteur revit boîte fermée');
+    await aller(page, 'Voyage');
+    assert.equal(await actif(page, 'Voyage'), true, 'l’interrupteur revit boîte fermée');
     await ctx.close();
   });
 
@@ -328,7 +341,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
       const rangs = await outils(page).evaluate((el: Element) => new Set([...el.children].map((c) => Math.round(c.getBoundingClientRect().top))).size);
       assert.ok(rangs >= 2, `${compte} : les outils se replient (${rangs} ligne)`);
       const pastille = await page.evaluate(() => {
-        const radios = [...document.querySelectorAll('.commandes-carte [role="toolbar"][aria-label="Modes"] [role="radio"]')].map((e) => e.getBoundingClientRect());
+        const radios = [...document.querySelectorAll('.commandes-carte [role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]')].map((e) => e.getBoundingClientRect());
         const z = document.querySelector('.commandes-carte [aria-label="Zoom de la carte"]')!.getBoundingClientRect();
         return { rangs: new Set(radios.map((r) => Math.round(r.top))).size, droite: Math.max(...radios.map((r) => r.right)), zoomGauche: z.left };
       });
@@ -344,7 +357,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
       const { page, ctx } = lieu === 'galaxie' ? await galaxie('Antor', '', 390, 780) : await systeme('Antor', '', 390, 780);
       assert.deepEqual(await modes(page).getByRole('radio').allInnerTexts(), ['Consulter', 'Voyage', 'Créer / modifier']);
       const m = await page.evaluate(() => {
-        const radios = [...document.querySelectorAll('.commandes-carte [role="toolbar"][aria-label="Modes"] [role="radio"]')].map((e) => e.getBoundingClientRect());
+        const radios = [...document.querySelectorAll('.commandes-carte [role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]')].map((e) => e.getBoundingClientRect());
         const z = document.querySelector('.commandes-carte [aria-label="Zoom de la carte"]')!.getBoundingClientRect();
         return { droite: Math.max(...radios.map((r) => r.right)), hauteurs: radios.map((r) => r.height), zoomGauche: z.left, rangs: new Set(radios.map((r) => Math.round(r.top))).size };
       });

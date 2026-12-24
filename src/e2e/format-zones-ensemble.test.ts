@@ -166,11 +166,11 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     const { page } = await ouvre(m, 'Antor');
     // a territory is not drawn at the opening: tick its box in « Zones ▾ », then close the disclosure
     // (the GM opens in « Créer / modifier »: the menu is in « Consulter », the choice is kept when going back)
-    await page.getByRole('radio', { name: 'Consulter', exact: true }).click();
+    await page.getByRole('radio', { name: 'Explorer', exact: true }).click();
     await page.getByRole('toolbar', { name: 'Outils de la carte' }).getByRole('button', { name: 'Zones ▾' }).click();
     await page.getByRole('group', { name: 'Zones affichées' }).getByLabel("Anneau d'essai").check();
     await page.keyboard.press('Escape');
-    await page.getByRole('radio', { name: 'Créer / modifier', exact: true }).click();
+    await page.getByRole('radio', { name: 'Éditer', exact: true }).click();
     const g = page.locator('g.gx-zone[data-zone="anneau"]');
     await g.waitFor();
     const hex = await reperes(page);

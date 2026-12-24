@@ -112,7 +112,7 @@ const adresse = (m: Monde, suite = '') => `/univers/${m.uid}/outils/swn/galaxie/
 async function ouvrir(page: Any, m: Monde, voyage = false): Promise<void> {
   // AD-modes-3: the travel bar (the one « Trajet » component) is mounted in « Voyage » only.
   await page.goto(adresse(m) + (voyage ? '?mode=voyage' : ''));
-  await page.getByRole('heading', { name: "Galaxie d'essai", level: 1 }).waitFor();
+  await page.locator('.gx-carte').first().waitFor(); // the title is in the pill, hidden below 760 px
   await page.getByRole('button', { name: 'Port-Sel' }).waitFor();
 }
 const trajetBloc = (page: Any) => page.getByRole('toolbar', { name: 'Trajet' });

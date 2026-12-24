@@ -167,7 +167,7 @@ async function session(m: Monde, compte: string, largeur = 1280, hauteur = 900):
 const adresse = (m: Monde, gid = m.gid, suite = '') => `/univers/${m.uid}/outils/swn/galaxie/${gid}${suite}`;
 async function ouvrir(page: Any, m: Monde, gid = m.gid, titre = "Galaxie d'essai", suite = ''): Promise<void> {
   await page.goto(adresse(m, gid, suite));
-  await page.getByRole('heading', { name: titre, level: 1 }).waitFor();
+  await page.locator('.gx-carte').first().waitFor(); // the title is in the pill, hidden below 760 px
 }
 /** Pixel of an hexagon (q, r), from the touch circles of Port-Sel (0,0) and Vael (7,0): read at each call, the view moves. */
 async function pixel(page: Any, q: number, r: number): Promise<[number, number]> {
@@ -186,7 +186,7 @@ async function toucher(page: Any, q: number, r: number): Promise<void> {
   await page.mouse.click(x, y);
 }
 async function menuGalaxie(page: Any, entree: string): Promise<void> {
-  await page.getByRole('button', { name: /^Galaxie ▾/ }).click();
+  await page.getByRole('button', { name: /^Commandes/ }).click();
   await page.getByRole('menuitem', { name: entree }).click();
 }
 const corps = async (page: Any): Promise<string> => ((await page.locator('main').innerText()) as string).replace(/’/g, "'");
@@ -248,7 +248,7 @@ test('P-18 étape 4 / E-21 : Antor place « Port Noir » (hexagone vide), trace 
   const t = await corps(page);
   for (const mot of ['Port Noir', 'Second territoire', 'Marches interdites', 'Privée', 'Station fantôme']) assert.ok(!t.includes(mot), `« ${mot} » encore affiché en mode Joueur`);
   for (const bouton of ['Placer un système', 'Tracer une route', 'Dessiner une zone']) assert.equal(await page.getByRole('button', { name: bouton }).count(), 0, bouton);
-  assert.equal(await page.getByRole('button', { name: /^Galaxie ▾/ }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: /^Commandes/ }).count(), 0);
   assert.equal(await page.getByLabel('Routes').count(), 0);
   assert.equal(await page.getByRole('radio', { name: 'Mode MJ' }).getAttribute('aria-checked'), 'false', 'le basculeur offre encore « Mode MJ »');
   await page.getByLabel('Rechercher un système').fill('noir');
@@ -322,7 +322,7 @@ test('B-71 / E-10 : Antor crée « Galaxie neuve » par « Nouvelle carte » ▸
   assert.equal(await antor.page.getByLabel('Image de fond').count(), 0, '« Image de fond » est masquée');
   await antor.page.getByLabel('Titre').fill('Galaxie neuve');
   await antor.page.getByRole('button', { name: 'Créer', exact: true }).click();
-  await antor.page.getByRole('heading', { name: 'Galaxie neuve', level: 1 }).waitFor();
+  await antor.page.locator('.gx-carte').first().waitFor(); // the title is in the pill, hidden below 760 px
   const gid = Number(/galaxie\/(\d+)/.exec(antor.page.url())![1]);
   assert.ok(gid > 0);
   await antor.page.screenshot({ path: '/tmp/shots/tenir-nouvelle-galaxie.png' });
@@ -332,7 +332,7 @@ test('B-71 / E-10 : Antor crée « Galaxie neuve » par « Nouvelle carte » ▸
   await menuGalaxie(antor.page, 'Renommer');
   await antor.page.getByLabel('Titre').fill('Galaxie du bord');
   await antor.page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-  await antor.page.getByRole('heading', { name: 'Galaxie du bord', level: 1 }).waitFor();
+  await antor.page.locator('.gx-carte').first().waitFor(); // the title is in the pill, hidden below 760 px
   // visible
   const rep = antor.page.waitForResponse((r: Any) => r.request().method() === 'PATCH');
   await menuGalaxie(antor.page, 'Rendre visible');
@@ -383,7 +383,7 @@ test('B-74 / E-21 : « Document MJ… » crée une fiche (« Galaxie — notes M
   assert.equal(d.json.fiche.titre, 'Galaxie — notes MJ');
   assert.equal((await appel(m, 'antor', 'POST', galerie(m, m.gid, '/systemes'), { nom: 'Port Noir', q: 1, r: 1 })).status, 201);
   await page.reload();
-  await page.getByRole('heading', { name: "Galaxie d'essai", level: 1 }).waitFor();
+  await page.locator('.gx-carte').first().waitFor(); // the title is in the pill, hidden below 760 px
   await menuGalaxie(page, 'Document MJ…');
   await page.getByText(rx("Le document n'est plus à jour.")).waitFor();
   await page.getByText(/Proposition en attente/).waitFor();
@@ -395,7 +395,7 @@ test('B-74 / E-21 : « Document MJ… » crée une fiche (« Galaxie — notes M
   const prop = (await lire(m, 'antor', galerie(m, m.gid, '/document'))).json.propositionId;
   assert.equal((await appel(m, 'antor', 'POST', `/api/univers/${m.uid}/propositions/${prop}/abandonner`, {})).status, 204);
   await page.reload();
-  await page.getByRole('heading', { name: "Galaxie d'essai", level: 1 }).waitFor();
+  await page.locator('.gx-carte').first().waitFor(); // the title is in the pill, hidden below 760 px
   await menuGalaxie(page, 'Document MJ…');
   await page.getByRole('button', { name: 'Proposer la mise à jour' }).waitFor();
 });
@@ -406,7 +406,7 @@ test('E-21 exclusion / 390 px : Léa ne reçoit aucun contrôle d’écriture ni
   await ouvrir(lea.page, m);
   await lea.page.getByRole('button', { name: 'Port-Sel' }).waitFor();
   const t = await corps(lea.page);
-  for (const mot of ['Placer un système', 'Tracer une route', 'Dessiner une zone', 'Galaxie ▾', 'Modifier la carte', 'Supprimer la galaxie', 'Graine']) assert.ok(!t.includes(mot), `« ${mot} » rendu à Léa`);
+  for (const mot of ['Placer un système', 'Tracer une route', 'Dessiner une zone', 'Commandes', 'Modifier la carte', 'Supprimer la galaxie', 'Graine']) assert.ok(!t.includes(mot), `« ${mot} » rendu à Léa`);
   assert.equal(await lea.page.getByRole('radio', { name: /^Mode (MJ|Joueur)$/ }).count(), 0, 'le basculeur est absent pour Léa');
   assert.ok(await lea.page.evaluate(() => document.documentElement.scrollWidth <= 390));
   await lea.page.screenshot({ path: '/tmp/shots/tenir-lea-390.png' });

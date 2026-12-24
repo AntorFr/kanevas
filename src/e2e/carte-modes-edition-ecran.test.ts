@@ -31,7 +31,22 @@ describe('AD-modes-4 : les écritures de la carte n’existent qu’en « Créer
     await page.waitForFunction(() => ((window as Any).__carteSysteme?.()?.corps ?? []).length > 1, undefined, { timeout: 30000 });
   };
   const astreServeur = async (page: Any, cle: string) => ((await (await page.request.get(`${base()}/${O.q}/${O.r}`)).json()) as Any).astres.find((a: Any) => a.cle === cle);
-  const segment = (page: Any, nom: string) => page.getByRole('radio', { name: nom, exact: true });
+  const modes = (page: Any) => page.getByRole('radiogroup', { name: 'Mode de l’outil' });
+  const voyage = (page: Any) => page.getByRole('button', { name: 'Voyage', exact: true });
+  /** The three modes of the map through « Explorer | Éditer » and the « Voyage » toggle (AD-cartes-rendu-2). */
+  const segment = (page: Any, nom: string) => (nom === 'Voyage' ? voyage(page) : page.getByRole('radio', { name: nom === 'Créer / modifier' ? 'Éditer' : 'Explorer', exact: true }));
+  const actif = async (page: Any, nom: string): Promise<boolean> => {
+    const enVoyage = (await voyage(page).count()) > 0 && (await voyage(page).getAttribute('aria-pressed')) === 'true';
+    if (nom === 'Voyage') return enVoyage;
+    const coche = (await segment(page, nom).getAttribute('aria-checked')) === 'true';
+    return nom === 'Consulter' ? coche && !enVoyage : coche;
+  };
+  const aller = async (page: Any, nom: string) => {
+    if (await actif(page, nom)) return;
+    if (nom === 'Voyage') { if ((await voyage(page).count()) === 0) await aller(page, 'Consulter'); await voyage(page).click(); return; }
+    if (nom === 'Consulter' && (await voyage(page).count()) > 0 && (await voyage(page).getAttribute('aria-pressed')) === 'true') { await voyage(page).click(); return; }
+    await segment(page, nom).click();
+  };
   const historique = () => sql((db) => (db.prepare('SELECT COUNT(*) AS n FROM historique').get() as Any).n as number);
   /** A page of `compte`, in the mode asked (`edition` remembered by the browser, `consulter` the default), the writes it sends listed. */
   const ouvrir = async (compte: string, chemin: string, edition: boolean) => {
@@ -97,20 +112,20 @@ describe('AD-modes-4 : les écritures de la carte n’existent qu’en « Créer
 
   it('le MJ voit trois modes, la joueuse deux ; Consulter et Voyage n’ont aucune commande d’écriture, Créer / modifier les a', async () => {
     const lea = await ouvrirGalaxie('Léa', true);
-    assert.equal(await lea.page.locator('[role="toolbar"][aria-label="Modes"] [role="radio"]').count(), 2);
+    assert.equal(await lea.page.locator('[role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]').count(), 2);
     assert.equal(await segment(lea.page, 'Créer / modifier').count(), 0, 'la joueuse n’a pas le mode, même quand le navigateur s’en souvient');
     for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone']) assert.equal(await lea.page.getByRole('button', { name: n }).count(), 0, n);
     await lea.ctx.close();
 
     const mj = await ouvrirGalaxie('Antor', false);
-    assert.equal(await mj.page.locator('[role="toolbar"][aria-label="Modes"] [role="radio"]').count(), 3);
+    assert.equal(await mj.page.locator('[role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]').count(), 3);
     for (const mode of ['Consulter', 'Voyage']) {
       await segment(mj.page, mode).click();
       assert.equal(await segment(mj.page, mode).getAttribute('aria-checked'), 'true');
       for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone']) assert.equal(await mj.page.getByRole('button', { name: n }).count(), 0, `${n} en ${mode}`);
       assert.equal(await mj.page.getByRole('button', { name: /Modifier la carte/ }).count(), 0, `« Modifier la carte » en ${mode}`);
     }
-    await segment(mj.page, 'Créer / modifier').click();
+    await aller(mj.page, 'Créer / modifier');
     for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone']) await mj.page.getByRole('button', { name: n }).waitFor();
     for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone']) assert.match(await mj.page.getByRole('button', { name: n }).getAttribute('class') ?? '', /\bmj\b/, `${n} : variante mj (charte, écritures du mode)`);
     await mj.page.screenshot({ path: `${SHOTS}/galaxie-edition.png` });
@@ -120,7 +135,7 @@ describe('AD-modes-4 : les écritures de la carte n’existent qu’en « Créer
 
   it('hors « Créer / modifier » un corps n’est jamais pris : le glisser sur un astre ne l’écrit pas', async () => {
     const { page, ctx, ecritures } = await ouvrirSysteme('Antor', false);
-    assert.equal(await segment(page, 'Consulter').getAttribute('aria-checked'), 'true');
+    assert.equal(await actif(page, 'Consulter'), true);
     const avant = await astreServeur(page, 'alpha');
     const de = await centre(page, 'alpha');
     await glisser(page, de, { x: de.x - 100, y: de.y + 80 });
@@ -211,9 +226,9 @@ describe('AD-modes-4 : les écritures de la carte n’existent qu’en « Créer
     let de = await centre(c.page, 'alpha');
     await glisser(c.page, de, { x: de.x - 100, y: de.y + 60 });
     await annuler(c.page).waitFor();
-    await segment(c.page, 'Voyage').click();
+    await aller(c.page, 'Voyage');
     await annuler(c.page).waitFor({ state: 'detached' });
-    await segment(c.page, 'Créer / modifier').click();
+    await aller(c.page, 'Créer / modifier');
     assert.equal(await annuler(c.page).count(), 0, 'revenu en Créer / modifier, l’emplacement est perdu');
     await c.ctx.close();
 
@@ -259,8 +274,8 @@ describe('AD-modes-4 : les écritures de la carte n’existent qu’en « Créer
     const de = await centre(page, 'alpha');
     await glisser(page, de, { x: de.x - 120, y: de.y + 70 }, false);
     // the pointer stays down: the mode is changed by the page itself (a keyboard or a second finger would)
-    await page.evaluate(() => (document.querySelector('[role="toolbar"][aria-label="Modes"] [role="radio"]:not([aria-checked="true"])') as HTMLElement).click());
-    await page.waitForFunction(() => document.querySelector('[role="toolbar"][aria-label="Modes"] [role="radio"][aria-checked="true"]')?.textContent !== 'Créer / modifier');
+    await page.evaluate(() => (document.querySelector('[role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]:not([aria-checked="true"])') as HTMLElement).click());
+    await page.waitForFunction(() => document.querySelector('[role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"][aria-checked="true"]')?.textContent !== 'Créer / modifier');
     const remis = await centre(page, 'alpha');
     assert.ok(Math.hypot(remis.x - de.x, remis.y - de.y) < 3, 'l’astre est remis');
     await page.mouse.up();
@@ -290,9 +305,9 @@ describe('AD-modes-4 : les écritures de la carte n’existent qu’en « Créer
       await page.getByRole('button', { name: bouton }).click();
       await page.getByText(consigne).waitFor();
       await page.screenshot({ path: `${SHOTS}/geste-${bouton.split(' ')[0]!.toLowerCase()}.png` });
-      await segment(page, 'Voyage').click();
+      await aller(page, 'Voyage');
       await page.getByText(consigne).waitFor({ state: 'detached' });
-      await segment(page, 'Créer / modifier').click();
+      await aller(page, 'Créer / modifier');
       assert.equal(await page.getByText(consigne).count(), 0, `${bouton} : le geste n’est pas repris au retour`);
       assert.equal(await page.getByRole('dialog').count(), 0);
     }
