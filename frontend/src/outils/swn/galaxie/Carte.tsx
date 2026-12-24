@@ -197,13 +197,22 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     window.addEventListener('resize', mesurer);
     return () => window.removeEventListener('resize', mesurer);
   });
-  // Leaving full screen puts the focus back on its button.
+  // Leaving full screen puts the focus back on its button; the frame redraws the command (its label changes) after this render, so
+  // the button is looked for on the next frames.
   const etatPrecedent = useRef(plein.etat);
   useEffect(() => {
+    let image = 0;
     if (etatPrecedent.current !== 'page' && plein.etat === 'page') {
-      (cadre.current?.querySelector<HTMLElement>('button[aria-label="Plein écran"]') ?? document.querySelector<HTMLElement>('.commandes button[aria-label="Plein écran"]'))?.focus();
+      let essais = 0;
+      const chercher = () => {
+        const b = cadre.current?.querySelector<HTMLElement>('button[aria-label="Plein écran"]') ?? document.querySelector<HTMLElement>('.commandes button[aria-label="Plein écran"]');
+        if (b) b.focus();
+        else if (++essais < 20) image = requestAnimationFrame(chercher);
+      };
+      chercher();
     }
     etatPrecedent.current = plein.etat;
+    return () => cancelAnimationFrame(image);
   }, [plein.etat]);
 
   useEffect(() => {

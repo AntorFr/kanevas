@@ -56,6 +56,19 @@ export interface ContexteSurface {
   declarerDernier?: (c: CommandeSurface | null) => void;
 }
 
+/** True while a dialog is open anywhere in the page (a node `role="dialog"` or `"alertdialog"`). */
+function useDialogueOuvert(): boolean {
+  const lire = () => typeof document !== 'undefined' && document.querySelector('[role="dialog"], [role="alertdialog"]') !== null;
+  const [ouvert, setOuvert] = useState(lire);
+  useEffect(() => {
+    const o = new MutationObserver(() => setOuvert(lire()));
+    o.observe(document.body, { childList: true, subtree: true });
+    setOuvert(lire());
+    return () => o.disconnect();
+  }, []);
+  return ouvert;
+}
+
 /** A mode of the frame's control: « Explorer », « Éditer ». */
 export interface ModeDeCadre {
   cle: string;
@@ -151,6 +164,7 @@ export function ModesSurface({ modes, valeur, onChoisir }: ModesDeclares) {
   const surface = useSurface();
   const telephone = useMedia(TELEPHONE);
   const declarer = surface?.declarerModes;
+  const dialogue = useDialogueOuvert();
   const dernier = useRef(onChoisir);
   dernier.current = onChoisir;
   const signature = JSON.stringify([modes.map((m) => [m.cle, m.libelle]), valeur]);
@@ -162,7 +176,12 @@ export function ModesSurface({ modes, valeur, onChoisir }: ModesDeclares) {
   }, [declarer, signature]); // eslint-disable-line react-hooks/exhaustive-deps
   const ouverts = useMemo<ModeOutil[]>(() => modes.map((m) => ({ ...m, chemin: '' })), [modes]);
   if (modes.length < 2) return null;
-  const controle = <ControleModes ouverts={ouverts} courant={valeur} occupe={false} onBasculer={(m) => { if (m.cle !== valeur) onChoisir(m.cle); }} />;
+  // Not reachable, by click or keyboard, while a dialog is open (AD-modes-2).
+  const controle = (
+    <div className={surface ? 'modes-surface' : 'modes-surface modes-surface-place'} inert={dialogue}>
+      <ControleModes ouverts={ouverts} courant={valeur} occupe={false} onBasculer={(m) => { if (m.cle !== valeur) onChoisir(m.cle); }} />
+    </div>
+  );
   if (!surface) return controle;
   if (telephone) return null;
   return surface.noeuds.modes ? createPortal(controle, surface.noeuds.modes) : null;

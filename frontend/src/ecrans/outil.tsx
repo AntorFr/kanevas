@@ -66,7 +66,8 @@ export function OutilEcran() {
     };
   }, [id, cle, cible, pathname, suffixe, essai, univers.etat, universNum]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useTitreAriane(etat.k === 'ok' ? etat.description.libelle : undefined, 'Outils');
+  // A tool opened on a target (a galaxy, a system) gives the crumb its own title: the parent's effect would run after and win.
+  useTitreAriane(etat.k === 'ok' && cible === undefined ? etat.description.libelle : undefined, 'Outils');
 
   if (etat.k === 'introuvable') return <PageIntrouvable />;
   if (etat.k === 'mode-joueur') return <><Refus /><CarteCachee /></>;
