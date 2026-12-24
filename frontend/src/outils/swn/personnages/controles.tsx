@@ -1,5 +1,5 @@
 import { Bouton, Compteur, JetonsPoints, AideDepliable } from '../../../ui';
-import { chargesDe, effortDe, pointsEffort, pvDe, tensionDe } from './gestes';
+import { chargesDe, effortDe, pointsEffort, pvDe, tensionDe } from './gestes-jeu';
 import { useJeu } from './jeu';
 import type { FichePersonnage, Objet } from './types';
 

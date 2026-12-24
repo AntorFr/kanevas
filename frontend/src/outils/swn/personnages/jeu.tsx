@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { ErreurApi, appeler, lire } from '../../../api';
-import { appliquer, etatAEnvoyer, type Geste } from './gestes';
+import { appliquer, etatAEnvoyer, type Geste } from './gestes-jeu';
 import { texteErreur } from './format';
 import type { Jeu, VuePersonnage } from './types';
 

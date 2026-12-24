@@ -2,7 +2,7 @@
 // Hand-written sheet: 24 hit points, strain 6, Effort 3, one object with 8 charges (line 4).
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { appliquer, changementsJeu, chargesDe, effortDe, motsJeu, pointsEffort, pvDe } from './gestes.ts';
+import { appliquer, changementsJeu, chargesDe, effortDe, motsJeu, pointsEffort, pvDe } from './gestes-jeu.ts';
 import type { FichePersonnage, Jeu } from './types.ts';
 
 const fiche = {

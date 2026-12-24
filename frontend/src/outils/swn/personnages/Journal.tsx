@@ -4,7 +4,7 @@ import { lire } from '../../../api';
 import { dateLisible, origineDe } from '../../../ecrans/historique/format';
 import { Bouton, ChargementListe, Comparaison, ErreurChargement, EtatVide, LigneHistorique, ListeHistorique } from '../../../ui';
 import { auteurDe, motDuGeste, texteErreur } from './format';
-import { changementsJeu, motsJeu } from './gestes';
+import { changementsJeu, motsJeu } from './gestes-jeu';
 import type { FichePersonnage, Jeu, LigneJournal } from './types';
 
 const PAGE = 100;
