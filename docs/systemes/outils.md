@@ -17,6 +17,7 @@ The tools framework (`src/outils/`, `services/outils.ts`, `routes/outils.ts`, `D
 | [personnages-ecrans.md](outils/personnages-ecrans.md) | Screens E-45 (sheet) and E-46 (creation) of the characters, the stub seed |
 | [personnages-conception.md](outils/personnages-conception.md) | The framing of the characters: `AD-personnages-1` to `16`, `AD-personnages-allure-1` and `2`, interfaces, security |
 | [personnages-tranches.md](outils/personnages-tranches.md) | The characters' slices: `AD-personnages-socle-1` to `9` (read-only object), `AD-personnages-jouer-1` to `7` (play) and `AD-personnages-import-1` to `6` (import door) |
+| [personnages-gerer.md](outils/personnages-gerer.md) | The characters' management slice: `AD-personnages-gerer-1` to `6` (the GM's gestures, portrait, base link, departure hooks, history lines, seed) |
 | [personnages-import.md](outils/personnages-import.md) | The import of characters and of their catalogue by token: the request, the history format, the report |
 
 ## Needs
@@ -110,3 +111,4 @@ The decisions AD-121 to AD-136 of the tools framework are stated, with the optio
 | AD-navigation-univers-1 to 10, AD-menu-1 to 7, AD-ouverture-1 to 6 | **Navigation of a universe**: a screen declares its nature, the menu is read from registries, quick opening composes the search; stated with their rejections in [navigation.md](outils/navigation.md), [navigation-menu.md](outils/navigation-menu.md), [navigation-ouverture.md](outils/navigation-ouverture.md) | — | in force |
 | AD-personnages-1 to 16, AD-personnages-allure-1 and 2 | **The characters**: one pure module computes, the history is stored, one guard function, one import door; stated in [personnages-conception.md](outils/personnages-conception.md) | — | in force |
 | AD-personnages-socle-1 to 9, AD-personnages-jouer-1 to 7, AD-personnages-import-1 to 6 | **The characters' slices**: the read-only object, play and the import door; stated in [personnages-tranches.md](outils/personnages-tranches.md) | — | in force |
+| AD-personnages-gerer-1 to 6 | **The characters' management**: gestures, portrait, base link, departure hooks, history lines; stated in [personnages-gerer.md](outils/personnages-gerer.md) | — | in force |

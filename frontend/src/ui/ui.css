@@ -92,6 +92,8 @@ a { color: var(--accent-texte); }
 .avatar.joueur { background: var(--table-fond); color: var(--table); }
 .avatar.petit { width: 16px; height: 16px; font-size: 8px; }
 .avatar.moyen { width: 40px; height: 40px; font-size: var(--t-14); }
+.avatar { overflow: hidden; }
+.avatar-image { width: 100%; height: 100%; object-fit: cover; }
 .avatar.grand { width: 56px; height: 56px; font-size: var(--t-18); }
 
 /* Menu */
@@ -105,6 +107,14 @@ a { color: var(--accent-texte); }
 .menu-racine.debut .menu { left: 0; }
 .menu-entree { display: flex; align-items: center; gap: var(--e-2); width: 100%; min-height: 32px; padding: 0 var(--e-3); font: inherit;
   font-size: var(--t-13); text-align: left; color: var(--texte); background: transparent; border: 0; border-radius: var(--rayon-item); cursor: pointer; }
+.menu-entree-libelle { flex: 1; min-width: 0; }
+.menu:has(.menu-entree-valeur, .menu-interrupteur) { min-width: 300px; }
+.menu:has(.menu-entree-valeur, .menu-interrupteur) .menu-entree-libelle { white-space: nowrap; }
+.menu-entree-valeur { margin-left: var(--e-3); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-12); color: var(--texte-2); }
+.menu-piste { position: relative; width: 32px; height: 18px; flex: none; margin-left: var(--e-3); border-radius: var(--rayon-pastille); background: var(--surface-3); }
+.menu-piste-bouton { position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--texte-2); transition: transform var(--duree) var(--courbe); }
+.menu-interrupteur[aria-checked="true"] .menu-piste { background: var(--accent); }
+.menu-interrupteur[aria-checked="true"] .menu-piste-bouton { background: var(--sur-accent); transform: translateX(14px); }
 .menu-entree svg { color: var(--texte-3); flex: none; }
 .menu-entree:hover, .menu-entree:focus-visible { background: var(--surface-2); }
 .menu-entree:focus-visible { outline-offset: -2px; }
@@ -182,6 +192,11 @@ a { color: var(--accent-texte); }
 .boite-champs label { display: flex; flex-direction: column; gap: var(--e-1); font-size: var(--t-12); font-weight: 500; color: var(--texte-2); }
 .ligne-conversion { margin: 0; font-size: var(--t-13); color: var(--texte-2); font-variant-numeric: tabular-nums; min-height: 1.4em; }
 @media (max-width: 760px) { .boite { max-height: calc(100dvh - 48px); } .boite-corps { overflow-y: auto; min-height: 0; } }
+@media (max-width: 760px) {
+  .boite.actions-fixes .boite-corps { display: flex; flex-direction: column; overflow: hidden; }
+  .boite.actions-fixes .boite-champs { overflow-y: auto; min-height: 0; }
+  .boite.actions-fixes .boite-actions { flex: none; margin-top: var(--e-3); }
+}
 .boite-icone.restauration { background: var(--accent-fond); color: var(--accent); }
 .boite h2 { font-size: var(--t-16); font-weight: 600; }
 .boite p { margin: var(--e-1) 0 0; color: var(--texte-2); font-size: var(--t-14); }
@@ -455,6 +470,8 @@ a.jeton:hover { box-shadow: inset 0 0 0 1px var(--bord-champ); }
 .liste-choix .choix[aria-selected="true"] { background: var(--surface-2); border-left-color: var(--accent); }
 .liste-choix .choix:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .liste-choix .vignette-choix { flex: none; width: 48px; height: 48px; display: grid; place-items: center; overflow: hidden; border-radius: var(--rayon-champ); background: var(--surface-2); color: var(--texte-3); }
+.liste-choix .texte-choix { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.liste-choix .secondaire-choix { font-size: var(--t-12); color: var(--texte-2); }
 .liste-choix .libelle-choix { flex: 1; min-width: 0; font-size: var(--t-14); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Barre d'application (barre-application.tsx) */

@@ -76,11 +76,12 @@ export function registerFichiersRoutes(app: FastifyInstance) {
     return { part, flux: flux(), nom: part.filename.split(/[\\/]/).pop() ?? '' };
   }
 
-  // Fields (`section`, `maniere`, `blocMj`, `fiche`) must precede `fichier`.
+  // Fields (`section`, `maniere`, `blocMj`, `fiche`, `personnage`, `version`) must precede `fichier`.
   app.post(base, async (request, reply) => {
     const { part, flux, nom } = await recevoir(request as never);
     const section = champ(part, 'section');
     const fiche = champ(part, 'fiche');
+    const personnage = champ(part, 'personnage');
     let cible: CibleFichier;
     if (section !== undefined && section !== '') {
       const maniere = champ(part, 'maniere') ?? 'joint';
@@ -90,6 +91,12 @@ export function registerFichiersRoutes(app: FastifyInstance) {
         sectionId: entier(section, 'La section est invalide.'),
         maniere,
         dansBlocMj: booleen(champ(part, 'blocMj'), 'blocMj'),
+      };
+    } else if (personnage !== undefined && personnage !== '') {
+      cible = {
+        ou: 'portrait',
+        personnageId: entier(personnage, 'Le personnage est invalide.'),
+        version: entier(champ(part, 'version'), 'La version est invalide.'),
       };
     } else if (fiche !== undefined && fiche !== '') {
       cible = { ou: 'illustration', ficheId: entier(fiche, 'La fiche est invalide.') };

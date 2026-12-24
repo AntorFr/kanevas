@@ -22,6 +22,8 @@ export interface ContexteJeu {
   geste: (g: Geste) => void;
   recharger: () => void;
   reessayer: () => void;
+  /** The view a gesture of the header's menus answered (kanevas-personnages-gerer): the page shows it at once. */
+  adopter: (v: VuePersonnage) => void;
 }
 
 const Ctx = createContext<ContexteJeu | null>(null);
@@ -117,5 +119,11 @@ export function useGestes(universId: number, initiale: VuePersonnage, suffixe: s
     );
   }, [base, mode]);
 
-  return useMemo<ContexteJeu>(() => ({ vue, jeu, jouable, alea, geste, recharger, reessayer }), [vue, jeu, jouable, alea, geste, recharger, reessayer]);
+  /** The saved view is replaced; the state of play shown follows it unless gestures of play are still queued. */
+  const adopter = useCallback((v: VuePersonnage) => {
+    prendre(v);
+    if (file.current.length === 0) montrer(v.etat_jeu);
+  }, []);
+
+  return useMemo<ContexteJeu>(() => ({ vue, jeu, jouable, alea, geste, recharger, reessayer, adopter }), [vue, jeu, jouable, alea, geste, recharger, reessayer, adopter]);
 }

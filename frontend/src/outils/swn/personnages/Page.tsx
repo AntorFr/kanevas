@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { FileText } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
 import { Alerte, Avatar, Bouton, Chargement, ErreurChargement, Onglets, PageIntrouvable, idPanneau } from '../../../ui';
 import { BlocFamille } from './bloc-famille';
+import { adresseFiche } from '../galaxie/Liens';
+import { Gestes } from './Gestes';
 import { FournisseurJeu, useGestes } from './jeu';
 import { FournisseurJets } from './jets';
 import { Journal } from './Journal';
@@ -57,11 +60,11 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
       </div>
     );
 
-  return <PageLue universId={universId} initiale={etat.vue} suffixe={suffixe} onglet={params.get('onglet')} changerOnglet={(o) => setParams((p) => { const n = new URLSearchParams(p); n.set('onglet', o); return n; }, { replace: true })} />;
+  return <PageLue universId={universId} initiale={etat.vue} suffixe={suffixe} onIntrouvable={() => setEtat({ k: 'introuvable' })} onglet={params.get('onglet')} changerOnglet={(o) => setParams((p) => { const n = new URLSearchParams(p); n.set('onglet', o); return n; }, { replace: true })} />;
 }
 
 /** The page once read: the controls of play, the panel of rolls and the alerts of a failed write live here (AD-personnages-jouer-2, 4). */
-function PageLue({ universId, initiale, suffixe, onglet: brut, changerOnglet }: { universId: number; initiale: VuePersonnage; suffixe: string; onglet: string | null; changerOnglet: (o: string) => void }) {
+function PageLue({ universId, initiale, suffixe, onIntrouvable, onglet: brut, changerOnglet }: { universId: number; initiale: VuePersonnage; suffixe: string; onIntrouvable: () => void; onglet: string | null; changerOnglet: (o: string) => void }) {
   const perdue = useConnexionPerdue();
   const jeu = useGestes(universId, initiale, suffixe);
   const { vue } = jeu;
@@ -85,12 +88,24 @@ function PageLue({ universId, initiale, suffixe, onglet: brut, changerOnglet }: 
       {a?.k === 'hors_ligne' && <Alerte action={<Bouton onClick={jeu.reessayer}>Réessayer</Bouton>}>Connexion perdue — rien n'a été enregistré.</Alerte>}
       {a?.k === 'lecture' && <Alerte action={<Bouton onClick={jeu.recharger}>Réessayer</Bouton>}>{a.texte}</Alerte>}
       <header className="personnage-entete">
-        <Avatar nom={vue.nom} taille="grand" />
+        <Avatar nom={vue.nom} taille="grand" image={vue.portrait?.url} />
         <div className="personnage-entete-texte">
           <h1>{vue.nom}</h1>
+          {vue.ficheDeLaBase && (
+            <p className="personnage-entete-fiche">
+              <Link to={adresseFiche(universId, vue.ficheDeLaBase.id)}><FileText size={14} aria-hidden="true" />Fiche : {vue.ficheDeLaBase.titre}</Link>
+            </p>
+          )}
           <p>{[classe, f.origine?.nom, `niveau ${f.niveau}`].filter(Boolean).join(' · ')}</p>
           <p className="personnage-entete-sous">{[xp, f.credits !== null ? `${f.credits} crédits` : null].filter(Boolean).join(' · ')}</p>
         </div>
+        <Gestes
+          universId={universId}
+          suffixe={suffixe}
+          vue={vue}
+          onVue={jeu.adopter}
+          onIntrouvable={onIntrouvable}
+        />
       </header>
       {vue.perime && <Alerte sens="avertissement">Le catalogue a changé depuis le dernier enregistrement.</Alerte>}
       <Onglets
@@ -109,7 +124,7 @@ function PageLue({ universId, initiale, suffixe, onglet: brut, changerOnglet }: 
         {onglet === 'creation' && <OngletCreation f={f} />}
         {onglet === 'journal' && (
           <BlocFamille famille="ident" titre="Journal">
-            <Journal universId={universId} id={vue.id} suffixe={suffixe} fiche={f} jeuActuel={vue.etat_jeu} />
+            <Journal key={vue.version} universId={universId} id={vue.id} suffixe={suffixe} fiche={f} jeuActuel={vue.etat_jeu} />
           </BlocFamille>
         )}
       </div>
