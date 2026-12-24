@@ -1,0 +1,617 @@
+import assert from 'node:assert/strict';
+import { type ChildProcess, spawn } from 'node:child_process';
+import { createSign, generateKeyPairSync } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { request as httpRequest } from 'node:http';
+import { createServer as createHttpsServer, type Server } from 'node:https';
+import { createServer as createNetServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { attendreServeurPret, withStartupLock } from './harnais.test.js';
+
+// Besoin « seconde connexion OIDC pour des invités » (Précision de Monsieur, 20/12), vu de l'extérieur :
+// le vrai serveur en production, deux faux fournisseurs OIDC en TLS (Authelia et un second), HTTP réel.
+// Les attendus viennent du brief, pas du code : chaque test nomme le point du brief qu'il protège.
+
+const IDP_KEY = readFileSync(new URL('./fixtures/fake-idp-key.pem', import.meta.url));
+const IDP_CERT = readFileSync(new URL('./fixtures/fake-idp-cert.pem', import.meta.url));
+const IDP_CERT_PATH = new URL('./fixtures/fake-idp-cert.pem', import.meta.url).pathname;
+
+type Claims = Record<string, unknown>;
+const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+
+async function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const srv = createNetServer();
+    srv.listen(0, '127.0.0.1', () => {
+      const { port } = srv.address() as { port: number };
+      srv.close(() => resolve(port));
+    });
+    srv.on('error', reject);
+  });
+}
+
+/** Faux fournisseur OIDC standard : découverte, jwks, token (id_token signé), userinfo. `claims` se change entre deux connexions. */
+async function faussairePourFournisseur(clientId: string) {
+  const port = await freePort();
+  const issuer = `https://127.0.0.1:${port}`;
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256', use: 'sig' };
+  const etat: { claims: Claims; idTokenClaims: Claims; refuserCode: boolean } = { claims: {}, idTokenClaims: {}, refuserCode: false };
+  const server: Server = createHttpsServer({ key: IDP_KEY, cert: IDP_CERT }, (req, res) => {
+    const url = new URL(req.url ?? '/', issuer);
+    const json = (code: number, body: unknown) => {
+      res.writeHead(code, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(body));
+    };
+    if (url.pathname === '/.well-known/openid-configuration') {
+      return json(200, {
+        issuer,
+        authorization_endpoint: `${issuer}/authorize`,
+        token_endpoint: `${issuer}/token`,
+        userinfo_endpoint: `${issuer}/userinfo`,
+        jwks_uri: `${issuer}/jwks.json`,
+        response_types_supported: ['code'],
+        subject_types_supported: ['public'],
+        id_token_signing_alg_values_supported: ['RS256'],
+        token_endpoint_auth_methods_supported: ['client_secret_basic'],
+        code_challenge_methods_supported: ['S256'],
+      });
+    }
+    if (url.pathname === '/jwks.json') return json(200, { keys: [jwk] });
+    if (url.pathname === '/token') {
+      if (etat.refuserCode) return json(400, { error: 'invalid_grant' });
+      const now = Math.floor(Date.now() / 1000);
+      const head = b64({ alg: 'RS256', kid: 'k1', typ: 'JWT' });
+      const body = b64({ iss: issuer, sub: String(etat.claims.sub), aud: clientId, iat: now, exp: now + 300, ...etat.idTokenClaims });
+      const sig = createSign('RSA-SHA256').update(`${head}.${body}`).sign(privateKey).toString('base64url');
+      return json(200, { access_token: 'at-1', token_type: 'Bearer', expires_in: 300, id_token: `${head}.${body}.${sig}` });
+    }
+    if (url.pathname === '/userinfo') return json(200, etat.claims);
+    res.writeHead(404).end();
+  });
+  await new Promise<void>((r) => server.listen(port, '127.0.0.1', r));
+  return { issuer, etat, stop: () => server.close() };
+}
+
+interface Monde {
+  base: string;
+  authelia: Awaited<ReturnType<typeof faussairePourFournisseur>>;
+  second: Awaited<ReturnType<typeof faussairePourFournisseur>> | null;
+}
+
+async function avecMonde(
+  opts: { second?: boolean; extraEnv?: Record<string, string> },
+  fn: (m: Monde) => Promise<void>,
+): Promise<void> {
+  const authelia = await faussairePourFournisseur('kanevas');
+  const second = opts.second === false ? null : await faussairePourFournisseur('kanevas-invites');
+  const dir = mkdtempSync(join(tmpdir(), 'kanevas-invites-'));
+  const port = await freePort();
+  const base = `http://127.0.0.1:${port}`;
+  const env: NodeJS.ProcessEnv = { ...process.env, PORT: String(port), NODE_ENV: 'production', NODE_EXTRA_CA_CERTS: IDP_CERT_PATH, DB_PATH: join(dir, 'k.db') };
+  for (const k of Object.keys(env)) if (k.startsWith('OIDC_') || k === 'KANEVAS_STUB' || k === 'APP_VERSION') delete env[k];
+  Object.assign(env, {
+    OIDC_ISSUER: authelia.issuer,
+    OIDC_CLIENT_ID: 'kanevas',
+    OIDC_CLIENT_SECRET: 's3cret',
+    OIDC_REDIRECT_URI: `${base}/api/auth/oidc/callback`,
+  });
+  if (second) {
+    Object.assign(env, {
+      OIDC_SECOND_ISSUER: second.issuer,
+      OIDC_SECOND_CLIENT_ID: 'kanevas-invites',
+      OIDC_SECOND_CLIENT_SECRET: 'autre-secret',
+      OIDC_SECOND_REDIRECT_URI: `${base}/api/auth/oidc/second/callback`,
+    });
+  }
+  Object.assign(env, opts.extraEnv ?? {});
+  let child: ChildProcess | null = null;
+  try {
+    await withStartupLock(async () => {
+      child = spawn('node', ['--import', 'tsx', 'src/server.ts'], { env, stdio: 'ignore' });
+      try {
+        await attendreServeurPret(child, base, () => '');
+      } catch (e) {
+        child.kill('SIGKILL');
+        throw e;
+      }
+    });
+    await fn({ base, authelia, second });
+  } finally {
+    (child as ChildProcess | null)?.kill('SIGKILL');
+    authelia.stop();
+    second?.stop();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const PRINCIPAL = '/api/auth/oidc';
+const SECOND = '/api/auth/oidc/second';
+
+function cookieTx(res: Response): string {
+  const raw = res.headers.getSetCookie().find((c) => c.startsWith('kanevas_oidc_tx='));
+  assert.ok(raw, 'le login doit poser le cookie de transaction');
+  return raw.split(';')[0];
+}
+
+/** Login puis rappel auprès de `chemin` ; rend la réponse du rappel et le cookie de session s'il y en a un. */
+async function seConnecter(m: Monde, chemin: string, claims: Claims, hote?: string) {
+  const idp = chemin === SECOND ? m.second! : m.authelia;
+  idp.etat.claims = claims;
+  const login = await fetch(`${m.base}${chemin}/login`, { redirect: 'manual' });
+  const state = new URL(login.headers.get('location') ?? '').searchParams.get('state');
+  const rappel = await fetch(`${m.base}${chemin}/callback?code=abc&state=${state}`, { headers: { cookie: cookieTx(login) }, redirect: 'manual' });
+  void hote;
+  const session = rappel.headers.getSetCookie().find((c) => c.startsWith('kanevas_session=') && !/Max-Age=0/i.test(c));
+  return { rappel, cookie: session ? session.split(';')[0] : null };
+}
+
+async function ouvrir(m: Monde, chemin: string, claims: Claims): Promise<string> {
+  const r = await seConnecter(m, chemin, claims);
+  assert.equal(r.rappel.status, 302, 'le rappel doit ouvrir une session');
+  assert.ok(r.cookie, 'cookie de session attendu');
+  return r.cookie;
+}
+
+const api = (m: Monde, cookie: string, methode: string, chemin: string, corps?: unknown) =>
+  fetch(`${m.base}${chemin}`, {
+    method: methode,
+    headers: { cookie, ...(corps === undefined ? {} : { 'content-type': 'application/json' }) },
+    body: corps === undefined ? undefined : JSON.stringify(corps),
+  });
+const moi = async (m: Monde, cookie: string) => (await api(m, cookie, 'GET', '/api/moi')).json() as Promise<Record<string, any>>;
+
+const AUTHELIA_LEA = { sub: 'a-lea', preferred_username: 'lea', groups: ['joueurs'] };
+const AUTHELIA_ADMIN = { sub: 'a-admin', preferred_username: 'maitre', groups: ['parents'] };
+const INVITE = { sub: 'c-1', email: 'zoe@invites.example' };
+
+// ---- 1. Fournisseurs
+
+test('fournisseurs : sans second jeu de variables, le second n\'existe pas et Authelia sert comme avant', async () => {
+  await avecMonde({ second: false }, async (m) => {
+    assert.equal((await fetch(`${m.base}${SECOND}/login`, { redirect: 'manual' })).status, 404);
+    assert.equal((await fetch(`${m.base}${SECOND}/callback?code=a&state=b`, { redirect: 'manual' })).status, 404);
+    const login = await fetch(`${m.base}${PRINCIPAL}/login`, { redirect: 'manual' });
+    assert.equal(login.status, 302);
+    assert.equal(new URL(login.headers.get('location')!).origin, m.authelia.issuer);
+    const cookie = await ouvrir(m, PRINCIPAL, AUTHELIA_LEA);
+    assert.equal((await moi(m, cookie)).username, 'lea');
+  });
+});
+
+test('fournisseurs : le login du second mène à son émetteur, avec son client et son adresse de retour, en PKCE S256', async () => {
+  await avecMonde({}, async (m) => {
+    const res = await fetch(`${m.base}${SECOND}/login`, { redirect: 'manual' });
+    assert.equal(res.status, 302);
+    const loc = new URL(res.headers.get('location')!);
+    assert.equal(loc.origin, m.second!.issuer);
+    assert.equal(loc.searchParams.get('client_id'), 'kanevas-invites');
+    assert.equal(loc.searchParams.get('redirect_uri'), `${m.base}${SECOND}/callback`);
+    assert.equal(loc.searchParams.get('code_challenge_method'), 'S256');
+    assert.equal(loc.searchParams.get('response_type'), 'code');
+    assert.ok(loc.searchParams.get('state'));
+  });
+});
+
+test('fournisseurs : le choix du fournisseur ne dépend pas de l\'adresse (hôte de la requête)', async () => {
+  await avecMonde({}, async (m) => {
+    const loginAvecHote = (chemin: string, hote: string) =>
+      new Promise<{ status: number; location: string }>((resolve, reject) => {
+        const u = new URL(m.base);
+        const req = httpRequest({ host: u.hostname, port: u.port, path: `${chemin}/login`, headers: { host: hote } }, (res) => {
+          res.resume();
+          resolve({ status: res.statusCode ?? 0, location: String(res.headers.location ?? '') });
+        });
+        req.on('error', reject);
+        req.end();
+      });
+    for (const hote of ['kanevas.maison.example', 'invites.exemple.test']) {
+      const p = await loginAvecHote(PRINCIPAL, hote);
+      assert.equal(p.status, 302);
+      assert.equal(new URL(p.location).origin, m.authelia.issuer, `chemin principal, hôte ${hote}`);
+      const s = await loginAvecHote(SECOND, hote);
+      assert.equal(new URL(s.location).origin, m.second!.issuer, `chemin second, hôte ${hote}`);
+    }
+  });
+});
+
+// ---- 2. Connexion
+
+test('connexion : avec deux fournisseurs, /connexion propose un bouton par fournisseur, au libellé configuré, qui mène à son login', async () => {
+  await avecMonde(
+    { extraEnv: { OIDC_LIBELLE: 'À la maison ou en VPN', OIDC_SECOND_LIBELLE: 'Code par email' } },
+    async (m) => {
+      const res = await fetch(`${m.base}/connexion`, { redirect: 'manual' });
+      assert.equal(res.status, 200);
+      const html = await res.text();
+      assert.match(html, />\s*À la maison ou en VPN\s*</);
+      assert.match(html, />\s*Code par email\s*</);
+      assert.ok(html.indexOf('À la maison ou en VPN') < html.indexOf('Code par email'), 'le principal d\'abord');
+      assert.match(html, /href="\/api\/auth\/oidc\/login[^"]*"[^>]*>\s*À la maison ou en VPN/);
+      assert.match(html, /href="\/api\/auth\/oidc\/second\/login[^"]*"[^>]*>\s*Code par email/);
+    },
+  );
+});
+
+test('connexion : avec un seul fournisseur, aucune page à boutons, la personne est redirigée', async () => {
+  await avecMonde({ second: false }, async (m) => {
+    const res = await fetch(`${m.base}/connexion`, { redirect: 'manual' });
+    assert.equal(res.status, 302);
+    assert.notEqual(res.headers.get('location'), null);
+  });
+});
+
+test('connexion : la transaction retient son fournisseur, le rappel de l\'autre fournisseur la refuse', async () => {
+  await avecMonde({}, async (m) => {
+    m.authelia.etat.claims = AUTHELIA_LEA;
+    m.second!.etat.claims = INVITE;
+    // transaction ouverte chez Authelia, rappel présenté au second
+    const l1 = await fetch(`${m.base}${PRINCIPAL}/login`, { redirect: 'manual' });
+    const s1 = new URL(l1.headers.get('location')!).searchParams.get('state');
+    const r1 = await fetch(`${m.base}${SECOND}/callback?code=abc&state=${s1}`, { headers: { cookie: cookieTx(l1) }, redirect: 'manual' });
+    assert.equal(r1.status, 401);
+    assert.equal(r1.headers.getSetCookie().some((c) => c.startsWith('kanevas_session=') && !/Max-Age=0/i.test(c)), false);
+    // et l'inverse
+    const l2 = await fetch(`${m.base}${SECOND}/login`, { redirect: 'manual' });
+    const s2 = new URL(l2.headers.get('location')!).searchParams.get('state');
+    const r2 = await fetch(`${m.base}${PRINCIPAL}/callback?code=abc&state=${s2}`, { headers: { cookie: cookieTx(l2) }, redirect: 'manual' });
+    assert.equal(r2.status, 401);
+    assert.equal(r2.headers.getSetCookie().some((c) => c.startsWith('kanevas_session=') && !/Max-Age=0/i.test(c)), false);
+  });
+});
+
+test('connexion : un state forgé, ou un rappel sans login, est refusé chez le second comme chez Authelia', async () => {
+  await avecMonde({}, async (m) => {
+    const login = await fetch(`${m.base}${SECOND}/login`, { redirect: 'manual' });
+    const forge = await fetch(`${m.base}${SECOND}/callback?code=abc&state=forge`, { headers: { cookie: cookieTx(login) } });
+    assert.equal(forge.status, 401);
+    const sans = await fetch(`${m.base}${SECOND}/callback?code=abc&state=x`);
+    assert.equal(sans.status, 401);
+  });
+});
+
+test('connexion : la page de choix dit « Connexion à Kanevas » et invite à choisir', async () => {
+  await avecMonde({}, async (m) => {
+    const html = await (await fetch(`${m.base}/connexion`)).text();
+    assert.match(html, /Connexion à Kanevas/);
+    assert.match(html, /Choisissez comment vous connecter\./);
+  });
+});
+
+test('connexion : le second refuse (error=access_denied), la personne ne voit que « La connexion a été refusée. » avec « Réessayer », sans session', async () => {
+  await avecMonde({}, async (m) => {
+    const login = await fetch(`${m.base}${SECOND}/login`, { redirect: 'manual' });
+    const state = new URL(login.headers.get('location')!).searchParams.get('state');
+    const res = await fetch(`${m.base}${SECOND}/callback?error=access_denied&state=${state}`, { headers: { cookie: cookieTx(login), accept: 'text/html' }, redirect: 'manual' });
+    assert.equal(res.headers.getSetCookie().some((c) => c.startsWith('kanevas_session=') && !/Max-Age=0/i.test(c)), false);
+    const texte = await res.text();
+    assert.match(texte, /La connexion a été refusée\./);
+    assert.match(texte, /Réessayer/);
+    assert.equal(texte.includes('zoe@invites.example'), false);
+  });
+});
+
+test('connexion : le second est injoignable, la page dit « Connexion indisponible » et nomme « Le service de connexion »', async () => {
+  await avecMonde({}, async (m) => {
+    m.second!.stop();
+    const res = await fetch(`${m.base}${SECOND}/login`, { redirect: 'manual' });
+    assert.notEqual(res.status, 302, 'le second est injoignable : pas de redirection vers lui');
+    const texte = await res.text();
+    assert.match(texte, /Connexion indisponible/);
+    assert.match(texte, /Le service de connexion/);
+    assert.match(texte, /Réessayer/);
+  });
+});
+
+// ---- 3. Scopes
+
+test('scopes : Authelia garde « openid profile email groups », le second prend ceux qu\'on lui donne (sans groups)', async () => {
+  await avecMonde({ extraEnv: { OIDC_SECOND_SCOPES: 'openid email' } }, async (m) => {
+    const p = await fetch(`${m.base}${PRINCIPAL}/login`, { redirect: 'manual' });
+    assert.deepEqual(new URL(p.headers.get('location')!).searchParams.get('scope')!.split(' ').sort(), ['email', 'groups', 'openid', 'profile']);
+    const s = await fetch(`${m.base}${SECOND}/login`, { redirect: 'manual' });
+    assert.deepEqual(new URL(s.headers.get('location')!).searchParams.get('scope')!.split(' ').sort(), ['email', 'openid']);
+  });
+});
+
+// ---- 4. Clé de rapprochement
+
+test('clé : une connexion par le second avec le seul email passe, crée un compte dont seul le mail est rempli', async () => {
+  await avecMonde({}, async (m) => {
+    const cookie = await ouvrir(m, SECOND, INVITE);
+    const c = await moi(m, cookie);
+    assert.equal(c.mail, 'zoe@invites.example');
+    assert.equal(c.username, null);
+    assert.equal(c.pseudo, null);
+    assert.equal(c.nom, 'zoe@invites.example');
+  });
+});
+
+test('clé : se reconnecter par le second retrouve le même compte (pseudo gardé), sans en créer un second', async () => {
+  await avecMonde({}, async (m) => {
+    const c1 = await ouvrir(m, SECOND, INVITE);
+    const r = await api(m, c1, 'PATCH', '/api/moi', { pseudo: 'Zoé la Brave' });
+    assert.equal(r.status, 200);
+    const c2 = await ouvrir(m, SECOND, INVITE);
+    const apres = await moi(m, c2);
+    assert.equal(apres.pseudo, 'Zoé la Brave');
+    assert.equal(apres.nom, 'Zoé la Brave');
+  });
+});
+
+test('clé : Authelia sans preferred_username est refusé, rien n\'ouvre de session', async () => {
+  await avecMonde({}, async (m) => {
+    const r = await seConnecter(m, PRINCIPAL, { sub: 'a-x', email: 'x@exemple.test', groups: [] });
+    assert.notEqual(r.rappel.status, 302);
+    assert.equal(r.cookie, null);
+  });
+});
+
+test('clé : le second ne cherche que par email, son preferred_username n\'atteint pas le compte Authelia du même nom', async () => {
+  await avecMonde({}, async (m) => {
+    const lea = await ouvrir(m, PRINCIPAL, AUTHELIA_LEA);
+    await api(m, lea, 'PATCH', '/api/moi', { pseudo: 'Léa Authelia' });
+    const intrus = await ouvrir(m, SECOND, { sub: 'c-2', email: 'autre@invites.example', preferred_username: 'lea' });
+    const c = await moi(m, intrus);
+    assert.equal(c.mail, 'autre@invites.example');
+    assert.equal(c.username, null);
+    assert.notEqual(c.pseudo, 'Léa Authelia');
+  });
+});
+
+test('clé : Authelia ne cherche que par le login, l\'email qu\'il envoie ne rejoint pas le compte d\'un invité et n\'est pas écrit', async () => {
+  await avecMonde({}, async (m) => {
+    const invite = await ouvrir(m, SECOND, INVITE);
+    await api(m, invite, 'PATCH', '/api/moi', { pseudo: 'Zoé' });
+    const lea = await ouvrir(m, PRINCIPAL, { ...AUTHELIA_LEA, email: 'zoe@invites.example' });
+    const c = await moi(m, lea);
+    assert.equal(c.username, 'lea');
+    assert.equal(c.mail, null, 'l\'email d\'Authelia n\'est pas renseigné à la connexion');
+    assert.notEqual(c.pseudo, 'Zoé');
+  });
+});
+
+// ---- 5. Compte : login, mail, pseudo
+
+test('compte : le nom affiché est le pseudo, sinon le login, sinon le mail', async () => {
+  await avecMonde({}, async (m) => {
+    const lea = await ouvrir(m, PRINCIPAL, AUTHELIA_LEA);
+    assert.equal((await moi(m, lea)).nom, 'lea');
+    const r = await api(m, lea, 'PATCH', '/api/moi', { pseudo: 'Léa la Brave' });
+    assert.equal(r.status, 200);
+    assert.equal(((await r.json()) as Record<string, any>).nom, 'Léa la Brave');
+    const r2 = await api(m, lea, 'PATCH', '/api/moi', { pseudo: null });
+    assert.equal(((await r2.json()) as Record<string, any>).nom, 'lea');
+    const invite = await ouvrir(m, SECOND, INVITE);
+    assert.equal((await moi(m, invite)).nom, 'zoe@invites.example');
+  });
+});
+
+test('compte : un login ou un mail déjà pris est refusé en nommant le champ, le compte reste inchangé', async () => {
+  await avecMonde({}, async (m) => {
+    const lea = await ouvrir(m, PRINCIPAL, AUTHELIA_LEA);
+    const invite = await ouvrir(m, SECOND, INVITE);
+    const r1 = await api(m, invite, 'PATCH', '/api/moi', { mail: 'zoe@invites.example', login: 'lea' });
+    assert.equal(r1.status, 409);
+    assert.equal(((await r1.json()) as Record<string, any>).champ, 'login');
+    assert.equal((await moi(m, invite)).username, null);
+    await api(m, lea, 'PATCH', '/api/moi', { mail: 'lea@maison.example' });
+    const r2 = await api(m, invite, 'PATCH', '/api/moi', { mail: 'lea@maison.example' });
+    assert.equal(r2.status, 409);
+    assert.equal(((await r2.json()) as Record<string, any>).champ, 'mail');
+    assert.equal((await moi(m, invite)).mail, 'zoe@invites.example');
+  });
+});
+
+test('compte : login et mail ne peuvent pas être vidés tous les deux ; vider l\'un des deux quand l\'autre reste est permis', async () => {
+  await avecMonde({}, async (m) => {
+    const lea = await ouvrir(m, PRINCIPAL, AUTHELIA_LEA);
+    await api(m, lea, 'PATCH', '/api/moi', { mail: 'lea@maison.example' });
+    const refus = await api(m, lea, 'PATCH', '/api/moi', { login: null, mail: null });
+    assert.ok([400, 409].includes(refus.status), `statut ${refus.status}`);
+    const apresRefus = await moi(m, lea);
+    assert.equal(apresRefus.username, 'lea');
+    assert.equal(apresRefus.mail, 'lea@maison.example');
+    const ok = await api(m, lea, 'PATCH', '/api/moi', { mail: '   ' });
+    assert.equal(ok.status, 200);
+    const apres = await moi(m, lea);
+    assert.equal(apres.mail, null);
+    assert.equal(apres.username, 'lea');
+  });
+});
+
+test('compte : un champ absent du PATCH n\'est pas touché', async () => {
+  await avecMonde({}, async (m) => {
+    const lea = await ouvrir(m, PRINCIPAL, AUTHELIA_LEA);
+    await api(m, lea, 'PATCH', '/api/moi', { mail: 'lea@maison.example', pseudo: 'Léa' });
+    await api(m, lea, 'PATCH', '/api/moi', { pseudo: 'Léa 2' });
+    const c = await moi(m, lea);
+    assert.equal(c.mail, 'lea@maison.example');
+    assert.equal(c.username, 'lea');
+    assert.equal(c.pseudo, 'Léa 2');
+  });
+});
+
+test('compte : changer son mail vers celui du compte d\'un invité pour le rejoindre est refusé (valeur prise)', async () => {
+  await avecMonde({}, async (m) => {
+    await ouvrir(m, SECOND, INVITE);
+    const lea = await ouvrir(m, PRINCIPAL, AUTHELIA_LEA);
+    const r = await api(m, lea, 'PATCH', '/api/moi', { mail: 'zoe@invites.example' });
+    assert.equal(r.status, 409);
+  });
+});
+
+// ---- 6. Droits de session
+
+test('droits : une session Authelia du groupe parents est admin d\'instance, d\'où que viennent ses requêtes', async () => {
+  await avecMonde({}, async (m) => {
+    const admin = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+    assert.equal((await api(m, admin, 'GET', '/api/instance/univers')).status, 200);
+    const lea = await ouvrir(m, PRINCIPAL, AUTHELIA_LEA);
+    assert.equal((await api(m, lea, 'GET', '/api/instance/univers')).status, 404);
+    // même requête portée par un autre hôte : la session garde ses groupes
+    const status = await new Promise<number>((resolve, reject) => {
+      const u = new URL(m.base);
+      const req = httpRequest(
+        { host: u.hostname, port: u.port, path: '/api/instance/univers', headers: { host: 'invites.exemple.test', cookie: admin, 'x-forwarded-host': 'invites.exemple.test' } },
+        (res) => { res.resume(); resolve(res.statusCode ?? 0); },
+      );
+      req.on('error', reject);
+      req.end();
+    });
+    assert.equal(status, 200);
+  });
+});
+
+test('droits : une session du second n\'a jamais l\'admin, même si le fournisseur envoie groups: parents et même pour le compte d\'un admin', async () => {
+  await avecMonde({}, async (m) => {
+    // le compte de l'admin porte un mail ; le second s'y rattache par ce mail
+    const admin = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+    await api(m, admin, 'PATCH', '/api/moi', { mail: 'maitre@maison.example' });
+    const parLeSecond = await ouvrir(m, SECOND, { sub: 'c-9', email: 'maitre@maison.example', groups: ['parents'] });
+    const c = await moi(m, parLeSecond);
+    assert.equal(c.username, 'maitre', 'même compte');
+    assert.deepEqual(c.groups, []);
+    assert.equal(c.peutCreerUnivers, false);
+    assert.equal((await api(m, parLeSecond, 'GET', '/api/instance/univers')).status, 404);
+    assert.equal((await api(m, parLeSecond, 'POST', '/api/univers', { nom: 'Pirate' })).status, 403);
+    // et dans l'id_token comme dans userinfo
+    m.second!.etat.idTokenClaims = { groups: ['parents'] };
+    const encore = await ouvrir(m, SECOND, { sub: 'c-9', email: 'maitre@maison.example' });
+    assert.equal((await api(m, encore, 'GET', '/api/instance/univers')).status, 404);
+  });
+});
+
+test('droits : la session Authelia de ce même compte garde l\'admin après une connexion par le second', async () => {
+  await avecMonde({}, async (m) => {
+    const admin1 = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+    await api(m, admin1, 'PATCH', '/api/moi', { mail: 'maitre@maison.example' });
+    await ouvrir(m, SECOND, { sub: 'c-9', email: 'maitre@maison.example' });
+    const admin2 = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+    assert.equal((await api(m, admin2, 'GET', '/api/instance/univers')).status, 200);
+    assert.equal((await moi(m, admin2)).peutCreerUnivers, true);
+  });
+});
+
+test('droits : /api/moi dit le fournisseur de la session, et chaque session garde le sien', async () => {
+  await avecMonde(
+    { extraEnv: { OIDC_LIBELLE: 'À la maison ou en VPN', OIDC_SECOND_LIBELLE: 'Code par email' } },
+    async (m) => {
+      const admin = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+      await api(m, admin, 'PATCH', '/api/moi', { mail: 'maitre@maison.example' });
+      const second = await ouvrir(m, SECOND, { sub: 'c-9', email: 'maitre@maison.example' });
+      assert.equal((await moi(m, admin)).connexion, 'À la maison ou en VPN');
+      assert.equal((await moi(m, second)).connexion, 'Code par email');
+    },
+  );
+});
+
+test('droits : une connexion par le second ne retire pas leurs droits aux jetons de niveau Administrateur du compte', async () => {
+  await avecMonde({}, async (m) => {
+    const admin = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+    await api(m, admin, 'PATCH', '/api/moi', { mail: 'maitre@maison.example' });
+    const cree = await api(m, admin, 'POST', '/api/compte/jetons', { nom: 'T', dureeJours: 30, acces: { tous: true, niveauTous: 'administrateur' } });
+    assert.equal(cree.status, 201);
+    const jeton = ((await cree.json()) as Record<string, any>).jeton as string;
+    assert.ok(jeton, 'le jeton est rendu à la création');
+    const niveau = async () => {
+      const r = await api(m, admin, 'GET', '/api/compte/jetons');
+      const liste = ((await r.json()) as { jetons: Array<Record<string, any>> }).jetons;
+      return JSON.stringify(liste);
+    };
+    const avant = await niveau();
+    await ouvrir(m, SECOND, { sub: 'c-9', email: 'maitre@maison.example' });
+    assert.equal(await niveau(), avant, 'le jeton, son niveau effectif compris, ne bouge pas');
+    assert.match(avant, /administrateur/);
+  });
+});
+
+// ---- 7. Univers
+
+test('univers : un compte connecté qui n\'est pas admin ne crée pas d\'univers (403), l\'admin le crée et en devient MJ', async () => {
+  await avecMonde({}, async (m) => {
+    const lea = await ouvrir(m, PRINCIPAL, AUTHELIA_LEA);
+    assert.equal((await api(m, lea, 'POST', '/api/univers', { nom: 'Refusé' })).status, 403);
+    assert.deepEqual(await (await api(m, lea, 'GET', '/api/univers')).json(), []);
+    assert.equal((await moi(m, lea)).peutCreerUnivers, false);
+    const admin = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+    assert.equal((await moi(m, admin)).peutCreerUnivers, true);
+    const r = await api(m, admin, 'POST', '/api/univers', { nom: 'Lame d\'Ébène' });
+    assert.equal(r.status, 201);
+    assert.equal(((await r.json()) as Record<string, any>).role, 'mj');
+  });
+});
+
+test('univers : un nouveau venu, par l\'un ou l\'autre fournisseur, n\'a accès à rien et ne voit pas un univers existant', async () => {
+  await avecMonde({}, async (m) => {
+    const admin = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+    const univers = (await (await api(m, admin, 'POST', '/api/univers', { nom: 'Secret' })).json()) as Record<string, any>;
+    const invite = await ouvrir(m, SECOND, INVITE);
+    assert.deepEqual(await (await api(m, invite, 'GET', '/api/univers')).json(), []);
+    assert.equal((await api(m, invite, 'GET', `/api/univers/${univers.id}`)).status, 404);
+    assert.equal((await api(m, invite, 'GET', `/api/univers/${univers.id}/membres`)).status, 404);
+  });
+});
+
+test('univers : le MJ ajoute un invité sans login par son mail, puis un autre par son pseudo ; ils voient l\'univers en Joueur', async () => {
+  await avecMonde({}, async (m) => {
+    const mj = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+    const univers = (await (await api(m, mj, 'POST', '/api/univers', { nom: 'Lame d\'Ébène' })).json()) as Record<string, any>;
+    const zoe = await ouvrir(m, SECOND, INVITE);
+    const yan = await ouvrir(m, SECOND, { sub: 'c-3', email: 'yan@invites.example' });
+    await api(m, yan, 'PATCH', '/api/moi', { pseudo: 'Yan le Tisseur' });
+    const parMail = await api(m, mj, 'POST', `/api/univers/${univers.id}/membres`, { username: 'zoe@invites.example', role: 'joueur' });
+    assert.equal(parMail.status, 201);
+    const parPseudo = await api(m, mj, 'POST', `/api/univers/${univers.id}/membres`, { username: 'Yan le Tisseur', role: 'joueur' });
+    assert.equal(parPseudo.status, 201);
+    for (const cookie of [zoe, yan]) {
+      const liste = (await (await api(m, cookie, 'GET', '/api/univers')).json()) as Array<Record<string, any>>;
+      assert.equal(liste.length, 1);
+      assert.equal(liste[0].nom, 'Lame d\'Ébène');
+      assert.equal(liste[0].role, 'joueur');
+    }
+  });
+});
+
+test('univers : l\'admin ajoute lui aussi un invité sans login par son mail depuis l\'administration', async () => {
+  await avecMonde({}, async (m) => {
+    const admin = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+    const univers = (await (await api(m, admin, 'POST', '/api/univers', { nom: 'Lame' })).json()) as Record<string, any>;
+    const zoe = await ouvrir(m, SECOND, INVITE);
+    const r = await api(m, admin, 'POST', `/api/instance/univers/${univers.id}/membres`, { username: 'zoe@invites.example', role: 'joueur' });
+    assert.equal(r.status, 201);
+    assert.equal(((await (await api(m, zoe, 'GET', '/api/univers')).json()) as unknown[]).length, 1);
+  });
+});
+
+test('univers : la suggestion de comptes trouve un compte sans login par son nom affiché, et ne montre aucun mail', async () => {
+  await avecMonde({}, async (m) => {
+    const mj = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+    const univers = (await (await api(m, mj, 'POST', '/api/univers', { nom: 'Lame' })).json()) as Record<string, any>;
+    const yan = await ouvrir(m, SECOND, { sub: 'c-3', email: 'yan@invites.example' });
+    await api(m, yan, 'PATCH', '/api/moi', { pseudo: 'Yan le Tisseur' });
+    const res = await api(m, mj, 'GET', `/api/univers/${univers.id}/comptes?q=Yan`);
+    assert.equal(res.status, 200);
+    const texte = await res.text();
+    const corps = JSON.parse(texte) as { comptes: Array<Record<string, any>> };
+    assert.equal(corps.comptes.length, 1);
+    assert.equal(corps.comptes[0].nom, 'Yan le Tisseur');
+    assert.equal(texte.includes('yan@invites.example'), false, 'aucun mail dans la suggestion');
+  });
+});
+
+test('univers : un Joueur ne peut ni ajouter un membre ni lister les suggestions', async () => {
+  await avecMonde({}, async (m) => {
+    const mj = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+    const univers = (await (await api(m, mj, 'POST', '/api/univers', { nom: 'Lame' })).json()) as Record<string, any>;
+    const zoe = await ouvrir(m, SECOND, INVITE);
+    await ouvrir(m, SECOND, { sub: 'c-3', email: 'yan@invites.example' });
+    await api(m, mj, 'POST', `/api/univers/${univers.id}/membres`, { username: 'zoe@invites.example', role: 'joueur' });
+    const ajout = await api(m, zoe, 'POST', `/api/univers/${univers.id}/membres`, { username: 'yan@invites.example', role: 'joueur' });
+    assert.ok([403, 404].includes(ajout.status), `statut ${ajout.status}`);
+    const sugg = await api(m, zoe, 'GET', `/api/univers/${univers.id}/comptes?q=yan`);
+    assert.ok([403, 404].includes(sugg.status), `statut ${sugg.status}`);
+  });
+});
