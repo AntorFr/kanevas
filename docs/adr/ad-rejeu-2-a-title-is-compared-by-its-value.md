@@ -6,7 +6,7 @@ In force.
 
 ## Context
 
-`declare(source, propre)` looked for the requested title written verbatim (or with one kind of quote escaped) in the source. A title written `'… % _ \\ littéraux …'` in `src/routes/suggestion-comptes-systeme-review.test.ts` is worth one backslash at run time — the name `resultats.tap` carries — so the script answered « not found ».
+`declare(source, propre)` looked for the requested title written verbatim (or with one kind of quote escaped) in the source. A title written `'… % _ \\ littéraux …'` in `src/routes/suggestion-comptes-systeme-review.test.ts` is worth one backslash at run time, so the script answered « not found ».
 
 ## Decision
 
