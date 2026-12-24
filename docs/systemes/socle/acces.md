@@ -4,7 +4,7 @@ Sign-in and the first account, the home page (E-1), creating a universe (E-2), t
 
 ## Needs
 
-- **B-1** — When a person signs in for the first time (Authelia), Kanevas creates an account with access to no universe. *(P-1)*
+- **B-1** — When a person signs in for the first time (Authelia, or the second provider), Kanevas creates an account with access to no universe. *(P-1)*
 - **B-2** — When an account creates a universe from the home page (E-2), it becomes its GM. *(P-1)*
 - **B-3** — When a GM adds an account to their universe from the members page (E-4), as GM or Player, by typing its exact identifier, that account sees the universe; the GM changes or removes the role there too. An account can be added only if it has signed in at least once; no list of the instance's accounts is shown (the suggestion of B-156 offers only a prefix match). *(P-2)*
 - **B-4** — If an account loses its last role in a universe, Kanevas responds as though the universe did not exist. *(P-2)*
@@ -18,9 +18,9 @@ Sign-in and the first account, the home page (E-1), creating a universe (E-2), t
 
 ### P-1 — Get started (any new account, first visit)
 
-1. The person opens Kanevas; Authelia authenticates them; they arrive on the home page (E-1): « Aucun univers pour l'instant. ».
-2. To run a game: « Créer un univers » (E-2), with a name and a description; they arrive on its overview (E-3) as GM.
-3. As a player: the home page shows their identifier and tells them to give it to their GM; once added, the universe appears on the home page.
+1. The person opens Kanevas; Authelia, or the second provider they pick on `/connexion`, authenticates them; they arrive on the home page (E-1): « Aucun univers pour l'instant. ».
+2. To run a game, the instance admin takes « Créer un univers » (E-2), with a name and a description; they arrive on its overview (E-3) as GM.
+3. As a player: the home page shows their identifier (login, else mail) and tells them to give it to their GM; once added, the universe appears on the home page.
 
 *Failure*: the provider refuses (Authelia, or the second provider), and Kanevas shows only « La connexion a été refusée. » with a « Réessayer » link and no content; the provider is unreachable: « Authelia ne répond pas pour l'instant. Réessayez dans un moment. »; every page has a « Réessayer » link that restarts sign-in.
 

@@ -43,8 +43,8 @@ The volume `/data` holds the database, `session.key`, `claude/oauth-token` and `
 ## Needs
 
 - **B-1** — The first sign-in creates an account with access to no universe. *(P-1, `socle/acces.md`)*
-- **B-2** — Creating a universe makes the creator its GM. *(P-1)*
-- **B-3** — A GM adds an account by its exact identifier, as GM or Player. *(P-2)*
+- **B-2** — Creating a universe, the instance admin's alone (AD-connexion-6), makes the creator its GM. *(P-1)*
+- **B-3** — A GM adds an account by its login, mail or displayed name (AD-connexion-7), as GM or Player. *(P-2)*
 - **B-4** — An account that loses its last role in a universe gets the answer of an unknown universe. *(P-2)*
 - **B-5** — A universe keeps at least one GM. *(P-2)*
 - **B-6** — The instance admin sees names and members, never content. *(P-2)*
@@ -59,7 +59,7 @@ Each need is stated in full in the page that serves it.
 
 ## Journeys
 
-- **P-1** — Get started: a new account signs in, creates a universe or gives its identifier to a GM. [acces.md](socle/acces.md)
+- **P-1** — Get started: a new account signs in, then gives its identifier to a GM; the instance admin creates a universe. [acces.md](socle/acces.md)
 - **P-2** — Gather the table: a GM adds, changes and removes members; the admin repairs membership as a last resort. [acces.md](socle/acces.md)
 - **P-42** — Add someone without remembering their identifier. [acces.md](socle/acces.md)
 
@@ -81,7 +81,7 @@ The socle owns `comptes`, `univers`, `membres` and `reglages_instance`; the enti
 
 1. **One path to data** (AD-2). Only `src/services/` reads or writes the tables (`src/db/` opens and migrates them); routes and agent tools carry no SQL. An agent tool composes service functions a route also calls, so no door has weaker guards than another.
 2. **Every route is guarded by the session** (AD-15) except `/healthz`, `/api/auth/*`, the seven brand files (AD-135), the token scopes (`/api/import/v1/*`, `/api/v1/*`, `/mcp`, which open only with a Bearer token and ignore the cookie) and, in stub mode, `/connexion-bouchon`. Under `/api` a missing session answers 401. Routes needing a session are registered in the guarded scope of `registerSessionRoutes`.
-3. **Roles are read at each request** (AD-9). The OIDC callback authenticates an identity and opens a session carrying the identifier and groups; no universe role comes from Authelia or from the session. Without the four `OIDC_*` variables login and callback answer 404; an empty or invalid value stops the startup. Stub mode (`KANEVAS_STUB=1`) swaps Authelia for `/connexion-bouchon` and refuses to start if any `OIDC_*` variable is set (AD-55).
+3. **Roles are read at each request** (AD-9). The OIDC callback authenticates an identity, by Authelia or by the second provider (AD-connexion-1), and opens a session carrying the account id, the groups and the provider; no universe role comes from a provider or from the session. Without the four `OIDC_*` variables login and callback answer 404; an empty or invalid value stops the startup. Stub mode (`KANEVAS_STUB=1`) swaps Authelia for `/connexion-bouchon` and refuses to start if any `OIDC_*` variable is set (AD-55).
 4. **What a reader cannot read does not exist** for them. An unreadable resource answers like an unknown address (404 with the same body); a count of hidden things is never given; a refusal never confirms existence.
 5. **The version has a single source**: the Docker build argument `APP_VERSION`, derived from the pushed semver tag. `package.json` has no `version` field. `/healthz` answers `kanevas <version>` with no data and is public.
 6. **No ORM** (AD-5, AD-14): SQLite through `better-sqlite3`, the numbered migrations of `src/db/migrations/` applied at startup. A migration takes the next number when its slice merges (AD-51).
@@ -122,6 +122,14 @@ Each decision is stated in the invariants above and in the page of its topic, wi
 | AD-92 | **Bundled fonts and icons** | `adr/ad-92-bundled-fonts-and-icons.md` | in force |
 | AD-135 | **The brand files are public static files of the server** | `adr/ad-135-the-brand-files-are-public-static-files.md` | in force |
 | AD-143 | **Instance settings** | `adr/ad-143-instance-settings.md` | in force |
+| AD-connexion-1 | **Two named providers, the second all or nothing** | `adr/ad-connexion-1-two-named-providers.md` | in force |
+| AD-connexion-2 | **A sign-in page and one route pair per provider** | `adr/ad-connexion-2-one-route-pair-per-provider.md` | in force |
+| AD-connexion-3 | **An account is found by its provider's key only** | `adr/ad-connexion-3-one-matching-key-per-provider.md` | in force |
+| AD-connexion-4 | **Login, mail, pseudo, and one displayed name computed by the database** | `adr/ad-connexion-4-login-mail-pseudo-displayed-name.md` | in force |
+| AD-connexion-5 | **The session carries its provider; the admin needs a principal session** | `adr/ad-connexion-5-admin-needs-a-principal-session.md` | in force |
+| AD-connexion-6 | **Creating a universe is the instance admin's** | `adr/ad-connexion-6-only-the-admin-creates-a-universe.md` | in force |
+| AD-connexion-7 | **Finding an account to add: login, then mail, then displayed name** | `adr/ad-connexion-7-finding-an-account-to-add.md` | in force |
+| AD-connexion-8 | **A login or mail written by its owner is trusted (accepted risk)** | `adr/ad-connexion-8-a-written-login-or-mail-is-trusted.md` | in force |
 | AD-rust-1 | **One Cargo workspace in `rust/`, one crate per module** | `adr/ad-rust-1-one-cargo-workspace-in-rust-one-crate.md` | in force |
 | AD-rust-2 | **`wasm-bindgen --target web`, one artefact shared by both sides** | `adr/ad-rust-2-wasm-bindgen-target-web-one.md` | in force |
 | AD-rust-3 | **`npm run build:wasm` is the only way Rust gets compiled** | `adr/ad-rust-3-npm-run-build.md` | in force |

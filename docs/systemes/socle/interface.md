@@ -50,7 +50,7 @@ Each item has its icon (`docs/charte.md`) and the current item is marked. On pho
 
 ## Shared texts and states
 
-Each structural screen has the six states of B-29; they are described with the screen. Two apply everywhere: the **empty** state of a new account says what to do (create a universe, or give the displayed username to the GM), and a **refusal** for an unreadable resource is always the answer to an unknown resource.
+Each structural screen has the six states of B-29; they are described with the screen. Two apply everywhere: the **empty** state of a new account says what to do (give the identifier, login else mail, to the GM; create a universe, for who may), and a **refusal** for an unreadable resource is always the answer to an unknown resource.
 
 - **Loading**: « Chargement… » (`role="status"`).
 - **Loading error**: « Impossible de charger cette page. » with a « Réessayer » button.
