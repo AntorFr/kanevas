@@ -21,7 +21,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **Epics en cours sur leur branche, doc encore à l'ancienne** : `kanevas-navigation-univers`, `kanevas-personnages`,
   `kanevas-factions` ; leur rattrapage de `main` range leur texte dans les pages de sous-système, d'après la correspondance
   « ancienne section → nouvelle page » publiée dans la discussion de `kanevas-docs-regime`.
-- **Suite lente** : le jeu du socle entier approche la borne de 120 min du pod (`delai:` de `.sdlc.yaml`) ; un jeu coupé par
+- **Suite lente** : le jeu du socle entier approche la borne de 180 min du pod (`delai:` de `.sdlc.yaml`) ; un jeu coupé par
   l'échéance n'est pas un rouge, il se relance.
 - **Pellicule** : bloc `+++pellicule` … `+++` lu une image à la fois (`ui/pellicule.tsx`), inséré depuis l'éditeur (bouton « Pellicule », `SelecteurFichier` en mode `multiple`) ; page `docs/systemes/mediatheque/pellicule.md`, ADR `ad-pellicule-1` à `6`, recette « Film strip recipe » du README. Hors tranche : transformer les fiches existantes, défilement automatique, vidéos, dépôt depuis l'appareil, notation apprise à l'assistant.
 
