@@ -3,7 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 
 import { appeler, useConnexionPerdue } from '../api';
 import { Bouton } from './composants';
-import { choisirReglageImage, ecrireReglageImage, lireReglageImage, referenceImageAuCurseur, referenceImageEn, PLACEMENTS_IMAGE, TAILLES_IMAGE, dansBlocMJ, depasse, entourer, entourerBlocMJ, estLienIllisible, idsFichiers, insererLien, insererTexte, referenceFichier, sansBlocsMJ, messageTropLong, ouvertureLien, ouvrirLien, refusServeur } from './editeur-logique';
+import { choisirReglageImage, ecrireReglageImage, lireReglageImage, referenceImageAuCurseur, referenceImageEn, PLACEMENTS_IMAGE, TAILLES_IMAGE, dansBlocMJ, depasse, entourer, entourerBlocMJ, estLienIllisible, idsFichiers, insererLien, insererPellicule, insererTexte, dansPellicule, referenceFichier, sansBlocsMJ, messageTropLong, ouvertureLien, ouvrirLien, refusServeur } from './editeur-logique';
 import { ListeLiens, useRechercheLiens, type FicheLien } from './liste-liens';
 import { Markdown } from './markdown';
 import { Menu } from './menu';
@@ -17,6 +17,10 @@ const ECHEC_APERCU = 'L’aperçu n’a pas abouti. Réessayez.';
 export interface ApiEditeurFichier {
   /** Puts a reference at the caret as it is when the call comes (the upload may have been long). */
   inserer: (texte: string) => void;
+  /** Puts a film strip block (or, with the caret in one, only its image lines) at the caret as it is when the call comes. */
+  insererPellicule: (fichiers: ReadonlyArray<{ nom: string; id: number }>) => void;
+  /** Whether the caret stands inside a `+++pellicule` block now. */
+  dansPellicule: () => boolean;
   /** Whether the caret stands in a `:::mj` block now. */
   dansBlocMJ: () => boolean;
   /** Where the tool shows its upload lines and messages, under the field. */
@@ -202,6 +206,14 @@ export function EditeurMarkdown({ etiquette, valeur, onChange, max, rows = 8, au
     changeRef.current(r.texte);
   }
 
+  function insererImages(fichiers: ReadonlyArray<{ nom: string; id: number }>) {
+    const c = champ.current;
+    const texte = valeurRef.current;
+    const r = insererPellicule(texte, c ? c.selectionStart : texte.length, c ? c.selectionEnd : texte.length, fichiers);
+    selection.current = { debut: r.debut, fin: r.fin };
+    changeRef.current(r.texte);
+  }
+
   function blocMJ() {
     const c = champ.current;
     if (!c || vue !== 'ecrire') return;
@@ -362,7 +374,7 @@ export function EditeurMarkdown({ etiquette, valeur, onChange, max, rows = 8, au
             />
             </span>
           )}
-          {fichier?.({ inserer, dansBlocMJ: () => dansBlocMJ(valeurRef.current, champ.current?.selectionStart ?? valeurRef.current.length), sous, depot, ecriture: vue === 'ecrire' })}
+          {fichier?.({ inserer, insererPellicule: insererImages, dansPellicule: () => dansPellicule(valeurRef.current, champ.current?.selectionStart ?? valeurRef.current.length), dansBlocMJ: () => dansBlocMJ(valeurRef.current, champ.current?.selectionStart ?? valeurRef.current.length), sous, depot, ecriture: vue === 'ecrire' })}
           {section?.blocMJ && (
             <button type="button" className="outil-mj" title="Bloc MJ · entoure la sélection" aria-label="Bloc MJ" disabled={vue !== 'ecrire'} onClick={blocMJ}>
               <Lock size={16} strokeWidth={1.75} aria-hidden="true" />

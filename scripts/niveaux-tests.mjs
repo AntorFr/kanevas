@@ -119,6 +119,12 @@ const TEST_ECRAN = /^src\/e2e\/[^/]+\.test\.ts$/;
 const HARNAIS = /^src\/e2e\/(harnais[^/]*\.ts|fixtures\/.*)$/;
 
 /**
+ * Root files no page, server or build reads (AD-niveau-3): the chain's declaration of the suite, the commented example of the
+ * environment. Exact names: `.env`, or any other dotfile, stays an unknown path. A test that names one still plays when it changes.
+ */
+const SANS_EFFET = new Set(['.sdlc.yaml', '.env.example']);
+
+/**
  * AD-niveau-3: paths no page reaches that touch no screen. Matched by path, after the import graph
  * (a server module a page imports is reached, hence not here). `rust/` is here for what no `wasm:*` node links
  * (AD-touches-5): a module no page loads, the Cargo files when no page loads any; the graph decides first.
@@ -128,6 +134,7 @@ export const HORS_ECRAN = [
   (f) => ['README.md', 'ARCHITECTURE.md', 'CLAUDE.md'].includes(f),
   (f) => f.startsWith('.agent/'),
   (f) => f.startsWith('.github/'),
+  (f) => SANS_EFFET.has(f),
   (f) => f.startsWith('scripts/'),
   (f) => f.startsWith('rust/'),
   (f) => f === 'frontend/src/wasm/charger.ts', // the loader follows the ordinary graph (AD-touches-5): reached by a page it touches that page, else no screen
@@ -812,13 +819,16 @@ export function choisirTestsEcran(touches, fichiers, lire = (f) => readFileSync(
   const connus = ecransDe(fichiers);
   const atteints = ecransTouches(touches, fichiers, lire, lireBase);
   const modifies = new Set(touches);
+  const nommables = touches.filter((f) => SANS_EFFET.has(f)); // they touch no screen, but a screen test may read them
   return fichiers
     .map((f) => f.split('\\').join('/'))
     .filter((f) => TEST_ECRAN.test(f))
     .filter((f) => {
-      const declares = ecransDeclares(lire(f), connus, f); // an unknown name is an error, chosen or not
+      const source = lire(f);
+      const declares = ecransDeclares(source, connus, f); // an unknown name is an error, chosen or not
       if (declares === null) throw new Error(`${f}: a screen test with no « // ecrans: » line (AD-touches-6); run scripts/proposer-ecrans.mjs and keep its line.`);
       if (modifies.has(f)) return true;
+      if (nommables.some((n) => source.includes(n))) return true;
       if (!atteints.size) return false;
       return declares.some((n) => atteints.has(n));
     })
@@ -1045,7 +1055,7 @@ export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'u
     const atteint = (vus) => vus.has(f) || (noeud ? vus.has(`wasm:${nomDeModule(noeud[1])}`) : CARGO.includes(f) && [...vus].some((v) => v.startsWith('wasm:')));
     for (const t of horsEcran) if (atteint(portees.get(t).vus)) choisis.add(t);
     if (!estDoc(f)) douteux.forEach((t) => choisis.add(t));
-    if (placees.has(f) || test || sans || estDoc(f) || f.startsWith('rust/')) continue;
+    if (placees.has(f) || test || sans || estDoc(f) || SANS_EFFET.has(f) || f.startsWith('rust/')) continue;
     if (noeud || CARGO.includes(f)) continue;
     toutJouer(); // a path no rule places: when in doubt, we play
   }
