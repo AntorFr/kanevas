@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from '../../e2e/harnais.test.ts';
-import { attendreSysteme } from '../../e2e/aides-systeme.test.ts';
+import { attendreSysteme, ouvrirCommandes } from '../../e2e/aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-carte-edition';
 const O = { q: 70, r: 71 };
@@ -56,27 +56,22 @@ describe('E-23 édition : menu « Système », bouton « Ajouter », pastille de
   }, { timeout: 180000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
-  it('le déclencheur « Système » du MJ a une bordure ambre et un chevron (au bureau et à 390 px)', async () => {
+  it('les écritures du MJ sont des lignes de « Commandes » (au bureau et à 390 px), le déclencheur « Système » est parti', async () => {
     for (const [l, h] of [[1280, 800], [390, 780]] as const) {
       const { page, ctx } = await ouvrir(l, h);
-      const decl = page.getByRole('button', { name: /^Système/ });
-      await decl.first().waitFor();
-      const v = await decl.first().evaluate((el: Any) => {
-        const s = getComputedStyle(el);
-        return { bord: s.borderTopColor, largeur: s.borderTopWidth, style: s.borderTopStyle, texte: el.textContent as string, svg: el.querySelector('svg') !== null };
-      });
-      const [r, g, b, a] = rgba(v.bord);
-      assert.ok(parseFloat(v.largeur) >= 1 && v.style === 'solid', `${l}: bordure visible (${v.largeur} ${v.style})`);
-      assert.ok(r > 150 && r - b > 100 && g > b && g < r && a > 0.3, `${l}: bordure ambre, obtenu ${v.bord}`);
-      assert.ok(v.svg || /[▾▼⌄˅]/.test(v.texte), `${l}: chevron, texte « ${v.texte} »`);
-      if (l === 1280) await hors(page, 'bureau-declencheur');
+      assert.equal(await page.getByRole('button', { name: /^Système/ }).count(), 0, `${l}`);
+      await ouvrirCommandes(page);
+      for (const nom of ['Ajouter un astre…', 'Ajouter une zone…', 'Ajouter un élément…']) {
+        assert.equal(await page.getByRole('menuitem', { name: nom, exact: true }).count(), 1, `${l} ${nom}`);
+      }
+      if (l === 1280) await hors(page, 'bureau-commandes');
       await ctx.close();
     }
   });
 
   it('« Ajouter un astre » : le bouton « Ajouter » n’est pas bleu (variante neutre, pas l’accent)', async () => {
     const { page, ctx } = await ouvrir(1280, 800);
-    await page.getByRole('button', { name: /^Système/ }).first().click();
+    await ouvrirCommandes(page);
     await page.getByRole('menuitem', { name: /Ajouter un astre/ }).click();
     const dlg = page.getByRole('dialog', { name: /Ajouter un astre/ });
     await dlg.waitFor();

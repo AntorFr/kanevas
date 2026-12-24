@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, skipBrowser, startServer, texte, type Any, type Server } from './harnais.test.ts';
-import { attendreSysteme } from './aides-systeme.test.ts';
+import { attendreSysteme, ouvrirContenu } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-systeme-liste';
 const INTROUVABLE = 'Page introuvable.';
@@ -77,8 +77,9 @@ describe('E-23 liste des corps d’un système', { skip: skipBrowser, timeout: 4
       const { page, ctx } = await connecte(browser, srv.base, compte);
       await page.setViewportSize({ width: 390, height: 780 });
       await page.goto(adr(42, 43));
-      await page.getByText('Défini', { exact: true }).waitFor();
       await attendreSysteme(page, 'Corps (2)');
+      await ouvrirContenu(page);
+      await page.getByText('Défini', { exact: true }).waitFor();
       const l = (await lignes(page)).join('\n');
       assert.match(l, /Astre sans nom/, compte);
       assert.match(l, /Anomalie/, compte);
@@ -103,7 +104,7 @@ describe('E-23 liste des corps d’un système', { skip: skipBrowser, timeout: 4
     const { page, ctx } = await connecte(browser, srv.base, 'Antor');
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(adr(40, 41));
-    await page.getByRole('heading', { name: 'Caché-test' }).waitFor();
+    await page.locator('.pastille-cadre').getByText('Caché-test').waitFor(); // the system's title is the pill's
     // the GM switches to Player mode on that very address: the system is no longer his to read
     await page.getByRole('radio', { name: /Joueur/ }).click();
     await page.getByText(INTROUVABLE).first().waitFor({ timeout: 8000 });
@@ -115,6 +116,8 @@ describe('E-23 liste des corps d’un système', { skip: skipBrowser, timeout: 4
       const { page, ctx } = await connecte(browser, srv.base, compte);
       await page.setViewportSize({ width: 390, height: 780 });
       await page.goto(adr(44, 45));
+      await page.locator('.cs-ciel[data-pret="oui"]').waitFor();
+      await ouvrirContenu(page);
       await page.getByText(mot).waitFor();
       const st = await page.locator('.gx-systeme-page .etat').evaluate((e: Any) => { const c = getComputedStyle(e); return { b: c.borderTopStyle, w: c.borderTopWidth, p: c.paddingTop, pl: c.paddingLeft, a: c.textAlign }; });
       assert.deepEqual(st, { b: 'dashed', w: '1px', p: '18px', pl: '18px', a: 'center' }, compte);

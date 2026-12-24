@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, startServer, type Any, type Server } from './harnais.test.ts';
-import { attendreSysteme } from './aides-systeme.test.ts';
+import { attendreSysteme, ouvrirContenu, relacherContenu, revenirAuContenu } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-illustration-formation';
 const U = 44;
@@ -56,6 +56,9 @@ describe('E-23 / B-119 : le panneau d’une formation porte l’illustration de 
   };
   /** Opens the panel through the row of the « Zones » list, and returns the frame of the illustration. */
   const ouvrirLigne = async (page: Any, nom: string, famille: string) => {
+    // the list is the contents panel: a selection takes its place, so it is closed first
+    await revenirAuContenu(page);
+    await ouvrirContenu(page);
     await page.getByRole('list', { name: 'Zones du système' }).getByRole('button', { name: new RegExp(nom) }).click();
     const cadre = page.getByRole('img', { name: `Illustration de ${nom}, ${famille}` });
     await cadre.waitFor({ timeout: 10000 });
@@ -153,6 +156,7 @@ describe('E-23 / B-119 : le panneau d’une formation porte l’illustration de 
       it(`E-23 : un clic sur ${cle} du canevas ouvre son panneau, cadre « Illustration de ${nom}, ${famille} »`, async () => {
         const { page, ctx } = await ouvrir(s);
         await pret(page);
+        await relacherContenu(page); // the click aims at the map
         const boite = await page.locator('canvas[data-ceinture]').boundingBox();
         const croquis = await page.evaluate(() => (window as Any).__carteSysteme());
         const etoile = croquis.corps.find((c: Any) => c.genre === 'etoile');
@@ -174,7 +178,8 @@ describe('E-23 / B-119 : le panneau d’une formation porte l’illustration de 
       await ligne.focus();
       await page.keyboard.press('Enter');
       await page.getByRole('img', { name: 'Illustration de Nebuleuse-neutre, nébuleuse' }).waitFor();
-      assert.equal(await ligne.evaluate((e: Any) => e === document.activeElement), true, 'le focus reste sur la ligne à l’ouverture');
+      // the panel of the zone takes the place of the list (AD-cartes-rendu-4): the focus must not fall out of it
+      assert.equal(await page.evaluate(() => document.activeElement !== null && document.activeElement !== document.body), true, 'le focus n’est pas perdu à l’ouverture');
       await page.getByRole('button', { name: 'Fermer' }).click();
       await page.getByRole('region', { name: 'Zone sélectionnée' }).waitFor({ state: 'detached' });
       assert.equal(await ligne.evaluate((e: Any) => e === document.activeElement), true, 'le focus revient à la ligne');

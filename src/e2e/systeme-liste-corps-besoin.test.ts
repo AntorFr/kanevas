@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, rx, skipBrowser, startServer, texte, type Any, type Server } from './harnais.test.ts';
-import { attendreSysteme } from './aides-systeme.test.ts';
+import { attendreSysteme, ouvrirContenu } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-systeme-besoin';
 const LONG_NOM = 'Le grand vaisseau fantôme des brumes anciennes de la marche orientale du secteur'; // 80 characters, the maximum
@@ -190,6 +190,7 @@ describe('E-23 liste des corps : parcours P-22 en version texte', { skip: skipBr
     await page.setViewportSize({ width: 390, height: 780 });
     await page.goto(adr(48, 49));
     await attendreSysteme(page, 'Corps (66)');
+    await ouvrirContenu(page);
     const corps = await lignesDe(page, /^Corps/);
     assert.equal(corps.length, 66);
     const noms = corps.map((l) => l[0]);

@@ -117,7 +117,8 @@ describe('E-21 masquer un système : « Secret (MJ seul) » du panneau, case vid
 
     adresseInterieur = (await panneau.getByRole('link', { name: 'Entrer dans le système' }).getAttribute('href')) ?? '';
     await page.goto(adresseInterieur);
-    const entete = page.locator('header.gx-entete');
+    // the former page header heads the contents panel (AD-cartes-rendu-4)
+    const entete = page.getByRole('complementary', { name: 'Contenu' });
     await entete.getByText('Défini', { exact: true }).waitFor();
     await entete.getByText('MJ seul', { exact: true }).waitFor();
     await hors(page, '03-e23-mj');

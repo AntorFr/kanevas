@@ -115,7 +115,9 @@ describe('E-23 la queue et la trajectoire d’une comète', { skip: skipBrowser,
     const db = new Database(dbPath);
     try { db.prepare("UPDATE swn_astres SET orbite = 3 WHERE cle = 'comete'").run(); } finally { db.close(); }
     try {
-      const { page, ctx } = await ouvrir(1280, 800);
+      // an odd height: the comet's centre falls on a half pixel, where the sampled blocks sit on the filament's axis (they are
+      // sensitive to that parity, and the map now takes the whole window)
+      const { page, ctx } = await ouvrir(1280, 799);
       await attendre(page, 'data-queue-comete', 'comete');
       await page.locator('.cs-corps[data-cle="p1"]').click(); // the gold line is not the thing read here
       // nor the dashed trajectory, which runs beside the tail

@@ -44,7 +44,7 @@ test('mode.ts : ?mode=joueur → consulter, ?mode=edition → consulter pour un 
   assert.equal(ecrireModeAdresse('', 'edition'), '?mode=edition');
 });
 
-test('la nature de swn/galaxie : surface avec une galaxie, documents sans ; les réglages et l’intérieur restent documents', () => {
+test('la nature de swn/galaxie : surface avec une galaxie, documents sans ; les réglages restent documents', () => {
   const q = new URLSearchParams('');
   assert.equal(outils.natureDeOutil({ module: 'swn', outil: 'galaxie', cible: '12' }, q), 'surface');
   assert.equal(outils.natureDeOutil({ module: 'swn', outil: 'galaxie' }, q), 'documents');
@@ -52,10 +52,11 @@ test('la nature de swn/galaxie : surface avec une galaxie, documents sans ; les 
   assert.equal(outils.natureDeOutil({ module: 'inconnu', outil: 'x', cible: '12' }, q), 'documents');
 });
 
-test('les écrans de l’outil : la carte (outil-cible) en nature d’outil, les réglages et l’intérieur hors carte', () => {
+test('les écrans de l’outil : la carte (outil-cible), l’intérieur d’un système et l’adresse d’un astre en nature d’outil, les réglages hors carte', () => {
   assert.match(src('ecrans/outil-cible.tsx'), /nature: natureDeOutil/);
   assert.match(src('ecrans/outil-reglages.tsx'), /nature: natureHorsCarte/);
-  assert.match(src('ecrans/outil-interieur.tsx'), /nature: natureHorsCarte/);
+  assert.match(src('ecrans/outil-interieur.tsx'), /nature: natureDeOutil/); // E-23 is a surface (AD-cartes-rendu-1)
+  assert.match(src('ecrans/outil-astre.tsx'), /nature: natureDeOutil/);
 });
 
 test('usePleinEcran : basculer reçoit une cible factice (la racine du cadre) et la prend en plein écran natif', () => {

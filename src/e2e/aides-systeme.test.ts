@@ -32,3 +32,16 @@ export async function fermerSelection(page: Any): Promise<void> {
 export async function ouvrirCommandes(page: Any): Promise<void> {
   await page.locator('.commandes').getByRole('button', { name: 'Commandes', exact: true }).click();
 }
+
+/** « Contenu » released from 760 px: the panel no longer covers the right of the map. */
+export async function relacherContenu(page: Any): Promise<void> {
+  const bouton = page.locator('.commandes').getByRole('button', { name: 'Contenu', exact: true });
+  if ((await bouton.getAttribute('aria-pressed')) === 'true') await bouton.click();
+  await page.getByRole('complementary', { name: 'Contenu', exact: true }).waitFor({ state: 'detached' });
+}
+
+/** Closes what is selected (a form first) until the panel is no longer a selection's: the contents, if « Contenu » is pressed. */
+export async function revenirAuContenu(page: Any): Promise<void> {
+  const selection = page.locator('aside.panneau-lateral[aria-label="Astre"], aside.panneau-lateral[aria-label="Élément"], aside.panneau-lateral[aria-label="Zone"]');
+  for (let i = 0; i < 3 && (await selection.count()) > 0; i++) await selection.locator('.panneau-lateral-tete').getByRole('button', { name: 'Fermer', exact: true }).click();
+}

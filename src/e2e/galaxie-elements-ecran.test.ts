@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
-import { attendreSysteme } from './aides-systeme.test.ts';
+import { attendreSysteme, ouvrirCommandes, revenirAuContenu } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-elements-r';
 const A = { q: 70, r: 71 }; // Vael: the star, Vael II, a moon; the GM's gestures
@@ -90,7 +90,7 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
 
   it('Antor ajoute « Aube-Brisée » sur Vael II : « Sur Vael II », ligne en base sans orbite ni heure', async () => {
     const { page, ctx } = await ouvrir('Antor', A);
-    await page.getByRole('button', { name: /^Système/ }).click();
+    await ouvrirCommandes(page);
     await page.getByRole('menuitem', { name: 'Ajouter un élément…' }).click();
     const dialogue = page.getByRole('dialog', { name: 'Ajouter un élément' });
     await dialogue.waitFor();
@@ -125,6 +125,7 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
     const corps = page.getByRole('region', { name: 'Corps sélectionné' });
     await corps.getByRole('heading', { name: 'Lieux' }).waitFor();
     assert.deepEqual(await corps.locator('.cs-lieux li').allInnerTexts(), ['Aube-Brisée']);
+    await revenirAuContenu(page);
     await page.getByRole('list', { name: 'Éléments du système' }).getByRole('button', { name: /Aube-Brisée/ }).click();
     assert.match(await page.getByRole('region', { name: 'Élément sélectionné' }).innerText(), /Sur Vael II/);
     await ctx.close();
@@ -141,8 +142,10 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
     assert.equal((await rep).status(), 200);
     await panneau.getByText('MJ seul', { exact: true }).waitFor();
     assert.equal((await elementsDe('el-vael'))[0].secret, 1);
+    await revenirAuContenu(page);
     await page.getByRole('list', { name: 'Éléments du système' }).getByText('MJ seul').waitFor();
     await hors(page, '03-reserve');
+    await page.getByRole('list', { name: 'Éléments du système' }).getByRole('button', { name: /Aube-Brisée/ }).click();
     await interrupteur.click();
     await page.waitForFunction(() => document.querySelector('[role=switch][aria-checked=true]') === null);
     assert.equal((await elementsDe('el-vael'))[0].secret, 0);
@@ -263,7 +266,7 @@ describe('E-23 éléments : le MJ place, déplace et réserve ; la joueuse ne vo
 
   it('élément ajouté sur un système supprimé entre-temps : « Ce système n’existe plus. », rien n’est écrit', async () => {
     const { page, ctx } = await ouvrir('Antor', D);
-    await page.getByRole('button', { name: /^Système/ }).click();
+    await ouvrirCommandes(page);
     await page.getByRole('menuitem', { name: 'Ajouter un élément…' }).click();
     const dialogue = page.getByRole('dialog', { name: 'Ajouter un élément' });
     await dialogue.waitFor();

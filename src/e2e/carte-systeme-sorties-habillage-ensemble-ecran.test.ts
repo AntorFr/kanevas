@@ -170,7 +170,7 @@ describe('E-23 la carte montre la flèche, la distance et la couleur de chaque s
     await carte.waitFor();
     await carte.getByRole('link', { name: 'Entrer dans le système' }).click();
     await page.waitForURL(new RegExp(`/interieur/${A.q + 1}/${A.r}$`));
-    await page.getByRole('heading', { name: /Hesper/ }).first().waitFor();
+    await page.locator('.pastille-cadre').getByText('Hesper').waitFor(); // the system's title is the pill's
     await ctx.close();
   });
 

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecteEdition, launch, modeEdition, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
-import { attendreSysteme } from './aides-systeme.test.ts';
+import { attendreSysteme, revenirAuContenu } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-carte-glisser';
 const O = { q: 70, r: 71 };
@@ -235,6 +235,7 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
     await dialogue.waitFor();
     await dialogue.getByRole('button', { name: 'Ancrer', exact: true }).click();
     await dialogue.waitFor({ state: 'detached' });
+    await revenirAuContenu(page); // the mark heads the contents panel
     await page.getByText('Défini', { exact: true }).first().waitFor();
     assert.equal(ecritures.length, 1);
     const apres = await lireApi(page, tire.q, tire.r);

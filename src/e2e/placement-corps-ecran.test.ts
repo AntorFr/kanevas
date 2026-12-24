@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
-import { attendreSysteme } from './aides-systeme.test.ts';
+import { attendreSysteme, ouvrirCommandes, revenirAuContenu } from './aides-systeme.test.ts';
 
 const SHOTS = '/tmp/cap-placement-corps';
 
@@ -29,7 +29,7 @@ describe('E-23 placement à la main : lune, ceinture, nuage et transition', { sk
     return c;
   };
   const menu = async (page: Any, entree: string) => {
-    await page.getByRole('button', { name: 'Système', exact: true }).click();
+    await ouvrirCommandes(page);
     await page.getByRole('menuitem', { name: entree }).click();
   };
   const ancrerSiDemande = async (page: Any) => {
@@ -72,6 +72,7 @@ describe('E-23 placement à la main : lune, ceinture, nuage et transition', { sk
     await dAstre.getByLabel('Nom').fill('Lunette');
     await dAstre.getByRole('button', { name: 'Ajouter', exact: true }).click();
     await ancrerSiDemande(page);
+    await revenirAuContenu(page); // the new body is selected: its panel stands where the lists are
     await page.getByRole('heading', { name: `Corps (${nbCorps + 1})` }).waitFor();
     assert.ok((await lire(page)).astres.some((a: Any) => a.genre === 'lune' && a.nom === 'Lunette'));
 
@@ -80,6 +81,7 @@ describe('E-23 placement à la main : lune, ceinture, nuage et transition', { sk
     await dZone.getByRole('radio', { name: 'Anneau' }).or(dZone.getByRole('button', { name: 'Anneau' })).first().click();
     await dZone.getByLabel('Nom').fill('Ceinture neuve');
     await dZone.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await revenirAuContenu(page);
     await page.getByRole('heading', { name: `Zones (${nbZones + 1})` }).waitFor();
 
     await menu(page, 'Ajouter une zone…');
@@ -87,6 +89,7 @@ describe('E-23 placement à la main : lune, ceinture, nuage et transition', { sk
     await dZone.getByRole('radio', { name: 'Nuage' }).or(dZone.getByRole('button', { name: 'Nuage' })).first().click();
     await dZone.getByLabel('Nom').fill('Nuage neuf');
     await dZone.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await revenirAuContenu(page);
     await page.getByRole('heading', { name: `Zones (${nbZones + 2})` }).waitFor();
     const apres = await lire(page);
     const formes = apres.formations.map((f: Any) => `${f.nom}:${f.forme}`);
@@ -106,12 +109,14 @@ describe('E-23 placement à la main : lune, ceinture, nuage et transition', { sk
   it('Léa (joueuse) et Antor en mode joueur : ni menu « Système », ni « Ajouter une zone… », ni « Rayon de transition… »', async () => {
     for (const [compte, modeJoueur] of [['Léa', false], ['Antor', true]] as const) {
       const { page, ctx } = await ouvrir(compte);
-      const systeme = page.getByRole('button', { name: 'Système', exact: true });
+      // the GM's writes are lines of the frame's « Commandes » in « Éditer » (AD-cartes-rendu-1)
+      const commandes = page.locator('.commandes').getByRole('button', { name: 'Commandes', exact: true });
       if (modeJoueur) {
-        await systeme.waitFor();
+        await commandes.waitFor();
         await page.getByText('Mode Joueur', { exact: true }).click();
-        await systeme.waitFor({ state: 'hidden' });
+        await commandes.waitFor({ state: 'detached' });
       }
+      assert.equal(await commandes.count(), 0, `${compte} : pas de « Commandes »`);
       for (const nom of ['Système', 'Ajouter un astre…', 'Ajouter une zone…', 'Rayon de transition…']) {
         assert.equal(await page.getByRole('button', { name: nom, exact: true }).count() + await page.getByRole('menuitem', { name: nom, exact: true }).count(), 0, `${compte} ${modeJoueur} ${nom}`);
       }

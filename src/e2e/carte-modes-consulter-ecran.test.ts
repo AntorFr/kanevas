@@ -34,9 +34,11 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     return { status: r.status(), corps };
   };
   /** A page of `compte`; `avant` runs before every document (a stub of the storage, a marker). */
+  /** A touch screen (44 px targets come from a coarse pointer, B-172), for the next pages opened. */
+  let tactile = false;
   const ouvre = async (compte: string, chemin: string, largeur = 1280, hauteur = 900, avant?: () => void) => {
     const a = await connecte(browser, srv.base, compte);
-    const ctx = await browser.newContext({ storageState: await a.ctx.storageState(), colorScheme: 'light', baseURL: srv.base, viewport: { width: largeur, height: hauteur } });
+    const ctx = await browser.newContext({ storageState: await a.ctx.storageState(), colorScheme: 'light', baseURL: srv.base, viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile });
     await a.ctx.close();
     if (avant) await ctx.addInitScript(avant);
     const page = await ctx.newPage();
@@ -346,19 +348,23 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
   });
 
   it('à 390 px, en E-23, le MJ a deux segments de 44 px et l’interrupteur ne recouvre pas la colonne de zoom', async () => {
-    for (const lieu of ['systeme']) {
-      const { page, ctx } = lieu === 'galaxie' ? await galaxie('Antor', '', 390, 780) : await systeme('Antor', '', 390, 780);
-      assert.deepEqual(await modes(page).getByRole('radio').allInnerTexts(), ['Explorer', 'Éditer']);
-      const m = await page.evaluate(() => {
-        const radios = [...document.querySelectorAll('.commandes-carte [role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]')].map((e) => e.getBoundingClientRect());
-        const z = document.querySelector('.commandes-carte [aria-label="Zoom de la carte"]')!.getBoundingClientRect();
-        return { droite: Math.max(...radios.map((r) => r.right)), hauteurs: radios.map((r) => r.height), zoomGauche: z.left, rangs: new Set(radios.map((r) => Math.round(r.top))).size };
-      });
-      assert.equal(m.rangs, 1, `${lieu} : les deux segments tiennent sur une seule ligne`);
-      assert.ok(m.droite <= m.zoomGauche, `${lieu} : l’interrupteur (bord droit ${m.droite}) recouvre le zoom (bord gauche ${m.zoomGauche})`);
-      for (const h of m.hauteurs) assert.ok(h >= 43.5, `${lieu} : segment de ${h} px`);
-      await ctx.close();
-    }
+    tactile = true;
+    try {
+      for (const lieu of ['systeme']) {
+        const { page, ctx } = lieu === 'galaxie' ? await galaxie('Antor', '', 390, 780) : await systeme('Antor', '', 390, 780);
+        // below 760 px the mode control is the first line of the frame's « Commandes » (AD-cartes-rendu-2)
+        await page.locator('.commandes').getByRole('button', { name: 'Commandes', exact: true }).click();
+        assert.deepEqual(await modes(page).getByRole('radio').allInnerTexts(), ['Explorer', 'Éditer']);
+        const m = await page.evaluate(() => {
+          const radios = [...document.querySelectorAll('[role="menu"] [role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]')].map((e) => e.getBoundingClientRect());
+          return { gauche: Math.min(...radios.map((r) => r.left)), droite: Math.max(...radios.map((r) => r.right)), hauteurs: radios.map((r) => r.height), rangs: new Set(radios.map((r) => Math.round(r.top))).size };
+        });
+        assert.equal(m.rangs, 1, `${lieu} : les deux segments tiennent sur une seule ligne`);
+        assert.ok(m.gauche >= 0 && m.droite <= 390, `${lieu} : dans la fenêtre`);
+        for (const h of m.hauteurs) assert.ok(h >= 43.5, `${lieu} : segment de ${h} px`);
+        await ctx.close();
+      }
+    } finally { tactile = false; }
   });
 
   it('E-23 : décocher « Orbites » retire les orbites, puis « Heures » les repères d’heure ; « Noms » les étiquettes ; « Routes » les flèches de sortie', async () => {
@@ -434,15 +440,22 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
   });
 
   it('E-23 à 390 px : cibles de 44 px, et la joueuse n’a que « Voyage »', async () => {
-    const { page, ctx } = await systeme('Léa', '', 390, 780);
-    assert.equal(await modes(page).count(), 0, 'un seul mode : pas de contrôle');
-    assert.equal(await page.getByRole('button', { name: 'Voyage', exact: true }).count(), 1);
-    const hauteurs = await page.evaluate(() => [...document.querySelectorAll('.commandes-carte [role="toolbar"] [role="radio"], .commandes-carte [role="toolbar"] button, .commandes-carte [role="toolbar"] .case')]
-      .map((e) => e.getBoundingClientRect().height).filter((h) => h > 0));
-    assert.ok(hauteurs.length >= 5);
-    for (const h of hauteurs) assert.ok(h >= 43.5, `cible de ${h} px`);
-    await cap(page, 'e23-390-lea');
-    await ctx.close();
+    tactile = true;
+    try {
+      const { page, ctx } = await systeme('Léa', '', 390, 780);
+      assert.equal(await modes(page).count(), 0, 'un seul mode : pas de contrôle');
+      const hauteurs = await page.evaluate(() => [...document.querySelectorAll('.commandes-carte [role="toolbar"] [role="radio"], .commandes-carte [role="toolbar"] button, .commandes-carte [role="toolbar"] .case')]
+        .map((e) => e.getBoundingClientRect().height).filter((h) => h > 0));
+      assert.ok(hauteurs.length >= 4);
+      for (const h of hauteurs) assert.ok(h >= 43.5, `cible de ${h} px`);
+      await cap(page, 'e23-390-lea');
+      // « Voyage » is a line of « Commandes » below 760 px
+      await page.locator('.commandes').getByRole('button', { name: 'Commandes', exact: true }).click();
+      const ligne = page.getByRole('menuitem', { name: 'Voyage', exact: true });
+      assert.equal(await ligne.count(), 1);
+      assert.ok((await ligne.boundingBox()).height >= 43.5, 'cible de 44 px');
+      await ctx.close();
+    } finally { tactile = false; }
   });
 
   // kanevas-navigation-univers-cartes-rendu-modes (AD-cartes-rendu-1 to 3, 5), written from the exit criterion, not from the code.
