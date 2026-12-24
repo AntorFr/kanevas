@@ -72,7 +72,7 @@ files of their own, named after the lot (`src/routes/<subject>-<lot>.test.ts` or
 1. **List** the tests of each file of the lot (`describe > test`, literal titles).
 2. **Classify** each one and write its inventory line (decision still empty or provisional).
 3. **Find the door** of every `effet` / `les deux` expectation; write the out-of-screen test
-   and make it pass (`npm run build:wasm` once, then `node scripts/rejouer-tests.mjs "<describe > test>"`).
+   and make it pass (`npm ci && npm run build:wasm` once, then `node scripts/rejouer-tests.mjs "<describe > test>"`).
 4. **Only then** lighten the screen test: split, lighten or remove. Never before the door test
    is green; never remove a display expectation.
 5. **Replay** the touched screen files and the new tests, then the local level
