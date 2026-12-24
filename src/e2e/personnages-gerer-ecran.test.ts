@@ -70,6 +70,9 @@ describe('E-45 géré : menu du MJ, identité, suppression', { skip: skipBrowser
     await page.getByRole('button', { name: 'Menu du MJ' }).click();
     const libre = page.getByRole('menuitemcheckbox', { name: /Modification libre/ });
     assert.equal(await libre.getAttribute('aria-checked'), 'false');
+    // The maquette gives all four lines an icon: the switch entry shows its pencil like the others.
+    assert.equal(await libre.locator('svg').count(), 1);
+    assert.equal(await page.getByRole('menu', { name: 'Menu du MJ' }).locator('[role^="menuitem"] > svg').count(), 4);
     await libre.click();
     await page.getByRole('menuitemcheckbox', { name: /Modification libre/ }).and(page.locator('[aria-checked="true"]')).waitFor();
     await page.getByRole('menuitem', { name: /Qui joue ce personnage/ }).click();
