@@ -107,8 +107,16 @@ describe('ecrans_liste : le besoin, commande déclarée jouée sans node_modules
     assert.deepEqual(liste(toucher(service)), []);
   });
 
-  test('.sdlc.yaml modifié (chemin inconnu) : tous les tests d’écran, un par ligne, rien d’autre', () => {
+  test('.sdlc.yaml ou .env.example modifié : les seuls tests d’écran qui le nomment', () => {
     const l = liste(toucher('.sdlc.yaml'));
+    fichiersDeTest(l);
+    assert.ok(l.includes('src/e2e/preuve-tests-declaree.test.ts'), 'the screen test that reads the declaration');
+    for (const f of l) assert.match(readFileSync(join(copie, f), 'utf8'), /\.sdlc\.yaml/, f);
+    for (const f of liste(toucher('.env.example'))) assert.match(readFileSync(join(copie, f), 'utf8'), /\.env\.example/, f);
+  });
+
+  test('un chemin inconnu à la racine : tous les tests d’écran, un par ligne, rien d’autre', () => {
+    const l = liste(ecrire('reglage-inconnu.yaml', 'a: 1\n'));
     const tous = execFileSync('git', ['ls-files', 'src/e2e'], { cwd: copie, encoding: 'utf8' }).split('\n').filter((f) => f.endsWith('.test.ts'));
     assert.ok(tous.length > 200);
     fichiersDeTest(l);
