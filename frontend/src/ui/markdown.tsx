@@ -1,6 +1,9 @@
-import { useRef, type MouseEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { createPortal } from 'react-dom';
 
 import './markdown.css';
+import { Pellicule } from './pellicule';
+import { lireDiapositives, type Diapositive } from './pellicule-logique';
 import { jouerBouton, useBoutonsSon, type ContexteSons } from './sons-texte';
 
 interface Props {
@@ -30,8 +33,25 @@ function ouvrirLienFiche(e: MouseEvent<HTMLDivElement>) {
  */
 export function Markdown({ html, className, label, sons }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const [pellicules, setPellicules] = useState<Pelliculee[]>([]);
+  const lu = useRef<string | null>(null);
   useBoutonsSon(ref, html, sons);
+  // Film strips (AD-pellicule-3): each `div.pellicule` becomes a viewer, rendered through a portal into it. Its images
+  // are the slides (the server's own attributes), what else it held moves under the viewer.
+  useLayoutEffect(() => {
+    if (lu.current === html) return;
+    lu.current = html;
+    const trouvees: Pelliculee[] = [];
+    ref.current?.querySelectorAll<HTMLDivElement>('div.pellicule').forEach((bloc) => {
+      const { diapositives, autres } = lireDiapositives<ChildNode>(bloc);
+      if (diapositives.length === 0) return;
+      bloc.replaceChildren();
+      trouvees.push({ bloc, diapositives, autres });
+    });
+    setPellicules(trouvees);
+  }, [html]);
   return (
+    <>
     <div
       ref={ref}
       className={`md${className ? ` ${className}` : ''}`}
@@ -45,5 +65,13 @@ export function Markdown({ html, className, label, sons }: Props) {
       // eslint-disable-next-line react/no-danger -- server-rendered, see above
       dangerouslySetInnerHTML={{ __html: html }}
     />
+    {pellicules.map((p, i) => createPortal(<Pellicule diapositives={p.diapositives} autres={p.autres} />, p.bloc, `${html.length}-${i}`))}
+    </>
   );
+}
+
+interface Pelliculee {
+  bloc: HTMLDivElement;
+  diapositives: Diapositive[];
+  autres: Node[];
 }
