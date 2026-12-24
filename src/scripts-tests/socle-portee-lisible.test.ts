@@ -36,13 +36,15 @@ let horsEcran: string[];
 let portees: Map<string, Portee>;
 let lignes: { fichier: string; raison: string }[];
 const lues = new Map<string, string>([[SONDE_DOUTE, ''], [SONDE_BUILD, '']]);
+const commite = (f: string): string => execFileSync('git', ['show', `HEAD:${f}`], { encoding: 'utf8', maxBuffer: 1 << 26 });
+// The scripts too are read from the commit: attestation puts those of origin/main in the checkout (AD-outillage-1).
 const lire = (f: string): string => {
-  if (!lues.has(f)) lues.set(f, readFileSync(f, 'utf8'));
+  if (!lues.has(f)) lues.set(f, f.startsWith('scripts/') ? commite(f) : readFileSync(f, 'utf8'));
   return lues.get(f)!;
 };
 
 before(async () => {
-  writeFileSync(SCRIPT, execFileSync('git', ['show', 'HEAD:scripts/niveaux-tests.mjs'], { encoding: 'utf8', maxBuffer: 1 << 26 }));
+  writeFileSync(SCRIPT, commite('scripts/niveaux-tests.mjs'));
   niveaux = (await import(pathToFileURL(SCRIPT).href)) as Niveaux;
   fichiers = execFileSync('git', ['ls-files'], { encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').filter(Boolean);
   horsEcran = fichiers.filter((f) => RACINES.some((r) => f.startsWith(`${r}/`)) && f.endsWith('.test.ts') && !niveaux.estTestEcran(f));
