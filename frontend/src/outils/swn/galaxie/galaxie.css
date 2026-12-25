@@ -337,6 +337,7 @@
 .cs-saut-route[data-famille="private"] .gx-pastille-route { background: var(--route-private); }
 .cs-saut-route[data-famille="pirate"] .gx-pastille-route { background: var(--route-pirate); }
 .cs-saut .gx-actions { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.cs-saut .gx-actions .principal { flex: 1 1 120px; min-width: 0; justify-content: center; white-space: normal; text-align: center; line-height: 1.2; }
 @media (max-width: 760px) { .cs-saut, .cs-saut-bg, .cs-saut-hd, .cs-saut-hg { left: 8px; right: 8px; width: auto; } }
 
 /* « Autre système… »: the existing search over the map, above the bottom bar. */
