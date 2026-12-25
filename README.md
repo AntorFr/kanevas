@@ -222,7 +222,7 @@ The « bouchon » (*stub*) is the `KANEVAS_STUB=1` mode: no Authelia, test accou
 
 ```bash
 npm ci && npm run build:wasm && npm run build && KANEVAS_STUB=1 npm start   # then open http://localhost:3001/ : pick a test account
-# seeding precedes listening on the port (a few seconds: wait for `curl localhost:3055/healthz` to answer); without writing to ./data/ or using port 3001: npm run build && PORT=3055 DB_PATH=/tmp/k.db KANEVAS_STUB=1 npm start
+# seeding precedes listening on the port (a few seconds: wait for `curl localhost:3001/healthz` to answer); without writing to ./data/ or using port 3001: npm run build && PORT=3055 DB_PATH=/tmp/k.db KANEVAS_STUB=1 npm start
 # The recipes below that name `http://localhost:3001` assume `npm start` without `PORT`; with the `PORT=3055` command, replace 3001 by 3055. Stop with Ctrl-C. In the background, `kill $!` stops only `npm`, not the server: kill the `node dist/server.js` process that listens on the port (simplest: start it with `PORT=3055 DB_PATH=/tmp/k.db KANEVAS_STUB=1 node dist/server.js &` instead of `npm start`, then `kill $!` stops it (keep the PID: `echo $!`); `ss`, `ps` and `pgrep` may be missing in a pod) (a server left running keeps the port, the database and `session.key`). Delete /tmp/k.db to reset the database. Every recipe below assumes a fresh seeded database (ids such as universe 4 are those of a fresh seed; the deletion recipe destroys « Port-Sel » and the universe it is run on): delete /tmp/k.db before each.
 # `session.key` and `attachments/` are created beside the database: use a dedicated directory,
 # e.g. `DB_PATH=/tmp/kanevas-essai/k.db`, and delete that entire directory to reset everything.

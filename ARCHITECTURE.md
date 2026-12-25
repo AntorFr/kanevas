@@ -67,7 +67,7 @@ decisions.
 | vaisseaux | [vaisseaux.md](docs/systemes/vaisseaux.md) | the ship designer and the rules it carries |
 | battlemap | [battlemap.md](docs/systemes/battlemap.md) | the battlemap tool: asset library, generation, editor, table play |
 | sons | [sons.md](docs/systemes/sons.md) | the sound library, classification, loudness, sounds at the table |
-| harnais | [harnais.md](docs/systemes/harnais.md) | the attested suite, its levels, the choice of screen tests |
+| harnais | [harnais.md](docs/systemes/harnais.md) | the attested suite, its levels, the choice of screen tests, the reach of a server test (a test mounts its subsystem, [portee.md](docs/systemes/harnais/portee.md)) |
 
 The product's screens are illustrated by `docs/maquettes/` (one HTML mockup per screen), the visual direction is
 `docs/charte.md`, and the rule for writing a screen test with the inventory of all of them is the guide

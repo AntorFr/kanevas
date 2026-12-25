@@ -2,7 +2,7 @@
 
 How Kanevas is tested and proven: the attested suite and its levels declared in `.sdlc.yaml` (`scripts/tests-attestes.mjs`, `niveaux-tests.mjs`, `rejouer-tests.mjs`, `avancement-tests.mjs`), the choice of screen tests by the screens a change touches, the socle list, the reach of a server test, progress reporting, Playwright (`scripts/playwright.mjs`), the screen tests of `src/e2e/` and their inventory (guide `docs/guides/tests-ecran/`), and the `tests-complets` status the image build requires.
 
-The subsystem is test tooling only: no product code moves for it. The rule for writing a screen test and the inventory of the screen tests live in the guide [`docs/guides/tests-ecran/`](../guides/tests-ecran/README.md), which this page cites and does not copy.
+The subsystem adds no product behaviour; the reach of a server test does shape product code (`monterApp`, the posed tool registry, the stub seeds by subsystem, [portee.md](harnais/portee.md)). The rule for writing a screen test and the inventory of the screen tests live in the guide [`docs/guides/tests-ecran/`](../guides/tests-ecran/README.md), which this page cites and does not copy.
 
 ## Pages
 
