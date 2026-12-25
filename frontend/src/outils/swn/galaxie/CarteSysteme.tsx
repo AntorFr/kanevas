@@ -60,6 +60,8 @@ interface Props {
   adresseVoisin: string;
   /** `?mode=joueur` or empty. */
   suffixe: string;
+  /** Id of the list of bodies describing the map, when it is on screen. */
+  decritPar?: string;
   selection: string | null;
   onSelection: (cle: string | null) => void;
   /** The selected element (a key of `interieur.elements`) and its setter: the marks are buttons of the sky. */
@@ -105,12 +107,14 @@ type Provisoire = Record<string, { orbite: number | null; heure: number }>;
 const deplacable = (a: AstreSysteme | undefined): a is AstreSysteme => a !== undefined && !(a.genre === 'etoile' && a.etoile_rang === 0);
 
 /** The corner the jump card takes: the one that covers the least of the arrows and their labels (E-23, nothing hides another element). */
-function coinDuSaut(taille: { w: number; h: number }, sorties: { x: number; y: number }[], etiquettes: { x0: number; x1: number; y0: number; y1: number }[] = []): 'bd' | 'bg' | 'hd' | 'hg' {
+function coinDuSaut(taille: { w: number; h: number }, sorties: { x: number; y: number }[], etiquettes: { x0: number; x1: number; y0: number; y1: number }[] = [], retrait = { haut: 8, pied: 0 }): 'bd' | 'bg' | 'hd' | 'hg' {
   const etroit = taille.w <= 760;
   const l = etroit ? taille.w - 16 : Math.min(240, taille.w - 16);
   // About the card's height: a thumbnail 2:1 in 240 px, the route line and the actions.
-  const h = Math.min(230, taille.h - 128);
-  const coins = { bd: [taille.w - 8 - l, taille.h - 112 - h], bg: [8, taille.h - 112 - h], hd: [taille.w - 8 - l, 8], hg: [8, 8] } as const;
+  const { haut, pied } = retrait;
+  const h = Math.min(230, taille.h - 112 - pied - Math.max(16, haut));
+  const bas = taille.h - 112 - pied - h;
+  const coins = { bd: [taille.w - 8 - l, bas], bg: [8, bas], hd: [taille.w - 8 - l, haut], hg: [8, haut] } as const;
   let meilleur: 'bd' | 'bg' | 'hd' | 'hg' = 'bd';
   let mini = Infinity;
   for (const c of ['bd', 'bg', 'hd', 'hg'] as const) {
@@ -118,7 +122,7 @@ function coinDuSaut(taille: { w: number; h: number }, sorties: { x: number; y: n
     let gene = 0;
     // The zoom controls' column, top right, is never covered either.
     const cx = Math.min(x + l, taille.w) - Math.max(x, taille.w - 60);
-    const cy = Math.min(y + h, 205) - Math.max(y, 0);
+    const cy = Math.min(y + h, haut + 197) - Math.max(y, haut - 8);
     if (cx > 0 && cy > 0) gene += 100 * cx * cy;
     for (const s of sorties) {
       // The arrow itself (its hit area) weighs far more than its label, whose side is not known here.
@@ -140,12 +144,20 @@ function coinDuSaut(taille: { w: number; h: number }, sorties: { x: number; y: n
   return meilleur;
 }
 
+/** In the surface frame the card's corners start under the frame's row and end above its foot slot (galaxie.css). */
+function retraitDuCadre(carte: HTMLElement | null) {
+  return {
+    haut: carte?.querySelector<HTMLElement>('.cc-haut-droite')?.offsetTop ?? 8,
+    pied: carte ? parseFloat(getComputedStyle(carte).getPropertyValue('--h-pied')) || 0 : 0,
+  };
+}
+
 /** The map of a system, or with `portrait` its painted thumbnail (AD-rendu-4): no gesture, no control, no label, from the interior already read. */
 export default function CarteSysteme(props: Props | PropsPortrait) {
   return 'portrait' in props ? <CartePortrait {...props} /> : <CarteSystemeComplete {...props} />;
 }
 
-function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selection, onSelection, selectionElement = null, onSelectionElement, selectionZone = null, onSelectionZone, children, surEchap, reserveBas = 0, barreBas, barreVoyage, surArrivee, affichage = { noms: true, orbites: true, heures: true, routes: true }, commandes, modeEdition = true }: Props) {
+function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, decritPar, selection, onSelection, selectionElement = null, onSelectionElement, selectionZone = null, onSelectionZone, children, surEchap, reserveBas = 0, barreBas, barreVoyage, surArrivee, affichage = { noms: true, orbites: true, heures: true, routes: true }, commandes, modeEdition = true }: Props) {
   const racine = useRef<HTMLDivElement>(null);
   const cadre = useRef<HTMLDivElement>(null);
   const plein = usePleinEcran();
@@ -981,7 +993,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
         className="cs-ciel"
         role="application"
         aria-label={cometeChoisie ? `Carte du système. Trajectoire de ${nomAstre(cometeChoisie.astre)} affichée` : 'Carte du système'}
-        aria-describedby="gx-liste-corps"
+        aria-describedby={decritPar}
         data-zoom={vue.zoom.toFixed(3)}
         data-pret={etat === 'pret' && taille.w > 0 ? 'oui' : 'non'}
         onPointerDown={abaisse}
@@ -1157,7 +1169,7 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, selecti
           </div>
         </BandeauSurface>
       )}
-      {saut && <CarteSaut coin={coinDuSaut(taille, cibles.sorties, etiquettesDesSauts(cibles.sorties, echelle))} saut={saut} base={base} suffixe={suffixe} adresseVoisin={adresseVoisin} onFermer={fermerSaut} surArrivee={surArrivee} />}
+      {saut && <CarteSaut coin={coinDuSaut(taille, cibles.sorties, etiquettesDesSauts(cibles.sorties, echelle), surface ? retraitDuCadre(cadre.current) : undefined)} saut={saut} base={base} suffixe={suffixe} adresseVoisin={adresseVoisin} onFermer={fermerSaut} surArrivee={surArrivee} />}
       {children}
     </>,
   );

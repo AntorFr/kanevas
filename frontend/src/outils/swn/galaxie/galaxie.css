@@ -325,7 +325,7 @@
 
 /* E-23, the card of a jump point (B-119): floating over the sky, above the controls' row; a sheet on a phone. */
 .cs-saut { position: absolute; right: 8px; bottom: 112px; z-index: 6; width: min(240px, calc(100% - 16px)); max-height: calc(100% - 128px); overflow-y: auto; box-sizing: border-box;
-  display: grid; gap: var(--e-2); padding: var(--e-3); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-panneau); color: var(--texte); }
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-2); padding: var(--e-3); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-panneau); color: var(--texte); }
 .cs-saut-bg { right: auto; left: 8px; }
 .cs-saut-hd { bottom: auto; top: 8px; max-height: calc(100% - 16px); }
 .cs-saut-hg { right: auto; left: 8px; bottom: auto; top: 8px; max-height: calc(100% - 16px); }
@@ -436,6 +436,10 @@ body.asst-present .cc-trajet { margin-bottom: calc(var(--e-5) + 48px + var(--e-3
 /* E-23 in the surface frame (AD-cartes-rendu-1, AD-cartes-rendu-4): the map fills the frame; the page's header and lists live in the « Contenu » panel. */
 .surface > .gx-systeme-page { height: 100%; gap: 0; }
 .cs-carte.en-surface { flex: 1 1 auto; height: 100%; min-height: 0; border: 0; border-radius: 0; }
+/* The jump point's card keeps to the room between the frame's row (and the banners on the left) and the foot slot. */
+.en-surface .cs-saut { bottom: calc(var(--h-pied, 0px) + 112px); max-height: calc(100% - var(--h-pied, 0px) - 112px - var(--haut) - var(--h-pastille) - var(--e-3)); }
+.en-surface :is(.cs-saut-hd, .cs-saut-hg) { bottom: auto; top: calc(var(--haut) + var(--h-pastille) + var(--e-3)); max-height: calc(100% - var(--h-pied, 0px) - var(--haut) - var(--h-pastille) - var(--e-3) - 8px); }
+.en-surface .cs-saut-hg { top: calc(var(--haut) + var(--h-pastille) + var(--e-3) + var(--h-bandeaux, 0px)); max-height: calc(100% - var(--h-pied, 0px) - var(--haut) - var(--h-pastille) - var(--e-3) - var(--h-bandeaux, 0px) - 8px); }
 .gx-contenu { display: flex; flex-direction: column; gap: var(--e-3); }
 .gx-contenu-tete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
 .gx-contenu section h2 { margin: 0 0 var(--e-2); font-size: var(--t-16); }

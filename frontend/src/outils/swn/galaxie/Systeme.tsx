@@ -176,6 +176,7 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
       {ecrit && dialogueRayon}
       <CarteSysteme
         interieur={s}
+        decritPar={contenuPanneau && selecteur === null && s.astres.length > 0 ? 'gx-liste-corps' : undefined}
         base={base}
         adresseVoisin={adresseVoisin}
         suffixe={suffixeMode ?? ''}
