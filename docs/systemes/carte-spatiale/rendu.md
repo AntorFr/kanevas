@@ -122,7 +122,7 @@ picks two systems and reads the duration by engine; Léa has « Consulter » and
 | offline | unchanged (« Connexion perdue. », writes disabled) |
 | refusal | not readable: « Page introuvable. »; the mode « Create / edit » is simply absent for a non-GM |
 | full screen refused | the browser refuses (iPhone): the map takes the whole viewport by layout, same controls |
-| long content | a galaxy of hundreds of systems: every name is written while « Noms » is on, clouds aggregate; 12 bodies with 4 moons: no label overlaps a body |
+| long content | a galaxy of hundreds of systems: every name is written while « Noms » is on, clouds aggregate; 12 bodies with 4 moons: every star and planet is named even with no free place, the other names move, shorten or hide |
 
 ## Criteria
 

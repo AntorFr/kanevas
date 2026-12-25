@@ -24,7 +24,7 @@ Criteria (this slice):
 - Given a system with a `voile`, the sky is tinted by it and the neutral sky of a system with none is not; for Léa (Player) it is the same as for Antor (GM); given a system Léa may not read, nothing of it answers (the same « Page introuvable. »).
 - Given a zoom from the fit to its maximum, the stars keep their pixel size (the canvas carries the attributes `data-ciel-fond` and `data-etoiles-rayon` — the count of stars and their mean radius in pixels — and `data-ceinture`, `data-ceinture-grains` and `data-ceinture-rayon` — the rocks of the densest belt and their mean drawn size, one number each, not shown on screen — read by the test) and the hour marks stay past the transition circle, never across a body.
 - Given a belt with `rochers` 0 and a cloud with none, no rock is drawn and there is no error.
-- Given the twelve hour marks, no body name overlaps one of them (the labels move off, as for the jump arrows).
+- Given the twelve hour marks, a body name moves off them, as for the jump arrows; a star's or a planet's name with no free place is written below its body all the same, over a mark if one is there.
 
 ## The sky: design
 

@@ -79,7 +79,7 @@ changeront plus. »), « Ajouter un astre », « Ajouter une zone », « Ajouter
 | error | illustration not arriving: the body shows the low-resolution version, « Illustration indisponible. » + « Réessayer » ; core not loading: the list of bodies replaces the canvas, « La carte ne peut pas s'afficher ici. » |
 | offline | the view stays, « Connexion perdue. » banner, writes disabled, illustrations already seen stay |
 | refusal | system not readable: « Page introuvable. » ; a write by a non-GM is not offered |
-| long content | 12 bodies, 4 moons each, 5 companions: labels collapse at the zoom-out; 80-character names truncated; a very high orbit extends the canvas, the view fits it |
+| long content | 12 bodies, 4 moons each, 5 companions: moons' names hide at the zoom-out, stars' and planets' names stay; 80-character names truncated; a very high orbit extends the canvas, the view fits it |
 | conflict | « Cet astre a changé depuis que vous l'avez ouvert. » + « Recharger » |
 
 Criteria:
@@ -89,7 +89,7 @@ Criteria:
 - Given Antor hiding the drawn system (3, −5), Léa sees on E-21 an empty cell there, no route towards it, and its address answers « Page introuvable. »; in Player mode, Antor sees the same.
 - Given Antor placing a ship on a planet, then moving the planet, the ship follows it; removing the planet asks the confirmation « Retirer Vael II ? Son élément (1) sera retiré. ».
 - Given the captures of E-23 at desktop and 390 px in every theme, each body is drawn with its engine illustration and the map is judged more beautiful than Éneria's system map, side by side.
-- Given the captures of E-23 at 390 px (and at desktop) on a system with 12 bodies, moons, a belt and elements, no label overlaps a body, an element or another label (labels move off, shorten or collapse at zoom-out, never overlay); « Aubépine (ville) » never covers « Vael II », nor a ship's label the belt.
+- Given the captures of E-23 at 390 px (and at desktop) on a system with 12 bodies, moons, a belt and elements, a label that may hide keeps clear of the bodies, the elements and the labels placed before it; a star's and a planet's name, a cloud's name and the « zone de transition (sauts) » legend are always written, even over something; « Aubépine (ville) » never covers « Vael II »; a ship's label may sit on a belt.
 - Given Antor named a planet « Vael IV », Léa reads « Vael IV » on the map, in the list and in the panel; the same planet drawn and never named reads « Astre sans nom » for both. A name is never a per-body secret.
 - Given the recette, the captures of the system map and of the illustrations (every theme, desktop and 390 px) are laid side by side with Éneria's `carte-interactive/systeme.html` and its `astres.py` thumbnails; the recette fails if the new rendering is not judged more beautiful.
 - Given a planet linked to a sheet Léa cannot read, she sees the planet without link; given one linked to a readable sheet, she follows the link, and the sheet shows « Sur la carte spatiale ».
