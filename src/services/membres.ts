@@ -60,29 +60,37 @@ export function listerMembres(db: Db, acteurId: number, universId: number): Memb
 }
 
 export const RAISON_PLUSIEURS = 'Plusieurs comptes portent ce nom : saisissez son adresse email.';
+export const RAISON_PLUSIEURS_ADRESSE =
+  'Plusieurs comptes correspondent à cette adresse : demandez à la personne de choisir un pseudo dans « Mon compte », puis ajoutez-la par ce pseudo.';
 
-type CompteTrouve = { id: number; username: string | null; nom_affiche?: string | null };
+type CompteTrouve = { id: number; username: string | null; email?: string | null; nom_affiche?: string | null };
 
 /**
- * AD-connexion-7: an id, or a typed text read as exact login, then mail (normalised), then display name
- * (case-insensitive); the first rule that finds exactly one account wins, a shared display name is refused.
+ * AD-connexion-7: an id, or a typed text compared with every login (exact), mail (normalised) and displayed name
+ * (case-insensitive, accented letters included). A login wins unless another account has the text as mail or displayed
+ * name; else a mail wins; else a displayed name only one account has. A text naming two accounts adds nobody.
  */
-function trouverCompte(db: Db, designation: string | { compteId: number }, plusieurs = RAISON_PLUSIEURS): CompteTrouve | undefined {
-  const cols = '*'; // a login hit must work on a schema older than the display name (migration tests seed through this)
+function trouverCompte(db: Db, designation: string | { compteId: number }): CompteTrouve | undefined {
+  // `*`: a schema older than the identities has no `email` nor `nom_affiche` (migration tests seed through this).
   if (typeof designation !== 'string') {
-    return db.prepare(`SELECT ${cols} FROM comptes WHERE id = ?`).get(designation.compteId) as CompteTrouve | undefined;
+    return db.prepare('SELECT * FROM comptes WHERE id = ?').get(designation.compteId) as CompteTrouve | undefined;
   }
   const texte = designation.trim();
   if (!texte) return undefined;
-  const parLogin = db.prepare(`SELECT ${cols} FROM comptes WHERE username = ?`).get(texte) as CompteTrouve | undefined;
-  if (parLogin) return parLogin;
-  const parMail = db.prepare(`SELECT ${cols} FROM comptes WHERE email = ?`).get(texte.toLowerCase()) as CompteTrouve | undefined;
+  const plie = texte.toLowerCase();
+  // Compared here, not in SQL: SQLite's NOCASE folds ASCII only, and « élodie » must meet « Élodie ».
+  const comptes = db.prepare('SELECT * FROM comptes').all() as CompteTrouve[];
+  const parLogin = comptes.find((c) => c.username === texte);
+  const parMail = comptes.find((c) => c.email === plie);
+  const parNom = comptes.filter((c) => c.nom_affiche?.toLowerCase() === plie);
+  const plusieurs = () => new ErreurService('invalide', texte.includes('@') ? RAISON_PLUSIEURS_ADRESSE : RAISON_PLUSIEURS);
+  if (parLogin) {
+    if ([parMail, ...parNom].some((c) => c && c.id !== parLogin.id)) throw plusieurs();
+    return parLogin;
+  }
   if (parMail) return parMail;
-  const noms = db
-    .prepare(`SELECT ${cols} FROM comptes WHERE nom_affiche = ? COLLATE NOCASE LIMIT 2`)
-    .all(texte) as CompteTrouve[];
-  if (noms.length > 1) throw new ErreurService('invalide', plusieurs);
-  return noms[0];
+  if (parNom.length > 1) throw plusieurs();
+  return parNom[0];
 }
 
 /** B-3: add by exact identifier, only an account that has logged in once. */
@@ -91,13 +99,13 @@ export function ajouterMembreNoyau(
   universId: number,
   designation: string | { compteId: number },
   role: Role,
-  raisons: { jamaisConnecte: string; dejaMembre: string; plusieurs?: string } = {
+  raisons: { jamaisConnecte: string; dejaMembre: string } = {
     jamaisConnecte: RAISON_JAMAIS_CONNECTE,
     dejaMembre: RAISON_DEJA_MEMBRE,
   },
 ): Membre {
   verifierRole(role);
-  const compte = trouverCompte(db, designation, raisons.plusieurs);
+  const compte = trouverCompte(db, designation);
   if (!compte) throw new ErreurService('invalide', raisons.jamaisConnecte);
   try {
     db.prepare('INSERT INTO membres (univers_id, compte_id, role) VALUES (?, ?, ?)').run(
