@@ -43,8 +43,6 @@ function Accueil() {
   const identifiant = moi.etat === 'ok' ? (moi.valeur.identifiant ?? moi.valeur.username) : null;
   const nomAffiche = moi.etat === 'ok' ? moi.valeur.nom : null;
   const peutCreer = moi.etat === 'ok' && moi.valeur.peutCreerUnivers === true;
-  // A long identifier is cut with an ellipsis on screen; the whole value stays in the tooltip.
-  const identifiantCourt = identifiant && identifiant.length > 32 ? `${identifiant.slice(0, 31)}…` : identifiant;
   const vide = univers.etat === 'ok' && univers.valeur.length === 0;
   const creer = (
     <Bouton variante="principal" ecrit icone={Plus} onClick={() => navigate('/univers/nouveau')}>
@@ -103,7 +101,7 @@ function Accueil() {
               <p>
                 <b>Vous êtes joueur ?</b> Donnez votre identifiant à votre MJ :{' '}
                 <span className="identifiant">
-                  <span title={identifiant ?? undefined}>{identifiantCourt}</span>
+                  <span className="valeur" title={identifiant ?? undefined}>{identifiant}</span>
                   <BoutonIcone etiquette="Copier l’identifiant" infobulle="Copier" icone={Copy} onClick={copier} />
                 </span>
               </p>
