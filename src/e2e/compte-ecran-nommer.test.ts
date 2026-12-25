@@ -138,3 +138,33 @@ test('identifiant et mail vidés ensemble : refus hors champ « Gardez au moins 
   assert.equal(await login.inputValue(), l0);
   assert.equal(await mail.inputValue(), 'lea@exemple.org');
 });
+
+test('E-connexion-2 : connexion perdue à l’enregistrement, « Enregistrer » se désactive et la saisie reste', opts, async () => {
+  const lea = (await connecte(browser, srv.base, 'Mira')).page;
+  assert.equal((await lea.context().request.patch('/api/moi', { data: { pseudo: 'Max' } })).status(), 200);
+  await lea.goto('/compte');
+  await lea.getByRole('heading', { name: 'Mon compte', level: 1 }).waitFor();
+  await lea.getByLabel('Pseudo').and(lea.locator('[value="Max"]')).waitFor();
+  // The save and the reconnection probe both fail: the connection stays lost.
+  await lea.route('**/healthz', (route: Any) => route.abort());
+  await lea.route('**/api/moi', (route: Any) => (route.request().method() === 'PATCH' ? route.abort() : route.continue()));
+  await lea.getByLabel('Pseudo').fill('Maxime');
+  const enregistrer = lea.getByRole('button', { name: rxExact('Enregistrer') });
+  await enregistrer.click();
+  await lea.locator('button[aria-disabled="true"]', { hasText: 'Enregistrer' }).waitFor();
+  assert.equal(await lea.getByLabel('Pseudo').inputValue(), 'Maxime');
+  assert.equal(await lea.getByText('Compte enregistré').count(), 0);
+  await lea.unroute('**/api/moi');
+  await lea.unroute('**/healthz');
+});
+
+test('E-connexion-2 : le compte ne se charge pas, « Impossible de charger votre compte. » puis « Réessayer » le montre', opts, async () => {
+  const p = (await connecte(browser, srv.base, 'Antor')).page;
+  let panne = true;
+  await p.route('**/api/moi', (route: Any) => (panne ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.continue()));
+  await p.goto('/compte');
+  await p.getByText('Impossible de charger votre compte.').waitFor();
+  panne = false;
+  await p.getByRole('button', { name: 'Réessayer' }).click();
+  await p.getByLabel('Identifiant de connexion').and(p.locator('[value="antor"]')).waitFor();
+});

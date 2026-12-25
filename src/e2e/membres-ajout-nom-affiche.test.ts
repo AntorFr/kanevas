@@ -1,8 +1,8 @@
-// ecrans: membres, administration
+// ecrans: membres, administration, systeme-membres
 // AD-connexion-7, E-4 : le MJ tape « Zo », choisit « Zoé » (le nom affiché d'un compte), « Ajouter » : « Zoé » est listée Joueur.
 // La suite du même test mesure l'aide du champ : sous le champ et au-dessus de « Rôle » sur E-4 (360, 390) et E-5 (360), la ligne alignée à 1280.
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 import { type Any, allerMembres, attendre, connecte, creerUnivers, launch, rxExact, skipBrowser, startServer } from './harnais.test.js';
 
 const AIDE = 'Identifiant, adresse email ou nom affiché.';
@@ -90,4 +90,113 @@ test('E-4 : « Zo » propose « Zoé », la choisir puis « Ajouter » liste « 
   await admin.goto(`/administration/univers/${univers}`);
   await ligneAlignee(admin, 'E-5');
   await aideEntreChampEtRole(admin, 'E-5', 360);
+});
+
+// Deux comptes au pseudo « Max » : choisir une ligne proposée ajoute ce compte-là, le texte « Max » seul n'ajoute personne.
+describe('homonymes', () => {
+  const REFUS = 'Plusieurs comptes portent ce nom : saisissez son adresse email.';
+  let srv: Awaited<ReturnType<typeof startServer>>;
+  let browser: Any;
+  let mj: Any;
+  let admin: Any;
+  let uid = 0;
+  let sid = 0;
+
+  before(async () => {
+    srv = await startServer();
+    browser = await launch();
+    for (const compte of ['Léa', 'Teo']) {
+      const s = await connecte(browser, srv.base, compte);
+      assert.equal((await s.ctx.request.patch('/api/moi', { data: { pseudo: 'Max' } })).status(), 200);
+      }
+    mj = await connecte(browser, srv.base, 'Antor');
+    await creerUnivers(mj.page, 'Homonymes');
+    await mj.page.getByRole('heading', { name: 'Homonymes', level: 1 }).waitFor();
+    const corps = await (await mj.ctx.request.get('/api/univers')).json();
+    uid = (corps.univers ?? corps).find((u: Any) => u.nom === 'Homonymes').id;
+    const sys = await mj.ctx.request.post(`/api/univers/${uid}/systeme-nouveau`, { data: { nom: 'Zeta' } });
+    assert.equal(sys.status(), 201);
+    sid = (await sys.json()).id;
+    admin = await connecte(browser, srv.base, 'Admin');
+  }, { timeout: 180000 });
+
+  after(async () => {
+    await browser?.close();
+    srv?.stop();
+  });
+
+  const champ = (p: Any) => p.getByRole('combobox', { name: 'Identifiant du compte' });
+  // The add form of E-4 and E-5 is named; E-15 has a single « Ajouter ».
+  const ajouter = (p: Any) =>
+    p.url().includes('/systemes/')
+      ? p.getByRole('button', { name: rxExact('Ajouter') })
+      : p.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: rxExact('Ajouter') });
+  const lus = async (s: Any, url: string) => (await (await s.ctx.request.get(url)).json()) as { username: string }[] & { membres?: { username: string }[] };
+  const logins = async (s: Any, url: string) => {
+    const c = await lus(s, url);
+    return (c.membres ?? c).map((m) => m.username).sort();
+  };
+
+  /** Types « Max » without picking, is refused; then picks the second « Max » offered and adds it. */
+  async function choisirUnHomonyme(p: Any) {
+    await champ(p).fill('Max');
+    await p.getByRole('option', { name: 'Max' }).nth(1).waitFor();
+    await ajouter(p).click();
+    await p.getByRole('alert').filter({ hasText: REFUS }).waitFor();
+    await champ(p).fill('');
+    await champ(p).fill('Ma');
+    await p.getByRole('option', { name: 'Max' }).nth(1).waitFor();
+    assert.equal(await p.getByRole('option', { name: 'Max' }).count(), 2);
+    await p.getByRole('option', { name: 'Max' }).nth(1).click();
+    assert.equal(await champ(p).inputValue(), 'Max');
+    const reponse = p.waitForResponse((r: Any) => r.request().method() === 'POST' && r.url().includes('/membres'));
+    await ajouter(p).click();
+    assert.equal((await reponse).status(), 201);
+    await attendre(p);
+  }
+
+  test('E-4 : « Max » tapé n’ajoute personne ; le « Max » choisi dans la liste est ajouté', opts, async () => {
+    await allerMembres(mj.page);
+    await choisirUnHomonyme(mj.page);
+    await mj.page.getByLabel('Rôle de Max').waitFor();
+    const membres = await logins(mj, `/api/univers/${uid}/membres`);
+    assert.equal(membres.length, 2);
+    assert.ok(membres.includes('antor') && (membres.includes('lea') || membres.includes('teo')), String(membres));
+  });
+
+  test('E-4 : une ligne choisie puis le texte retapé à la main n’ajoute pas le compte choisi avant', opts, async () => {
+    const p = mj.page;
+    // One « Max » is left to offer; the typed text still names two accounts.
+    await champ(p).fill('Ma');
+    await p.getByRole('option', { name: 'Max' }).click();
+    await champ(p).fill('Ma');
+    await champ(p).fill('Max');
+    await ajouter(p).click();
+    await p.getByRole('alert').filter({ hasText: REFUS }).waitFor();
+    assert.equal((await logins(mj, `/api/univers/${uid}/membres`)).length, 2);
+  });
+
+  test('E-5 : le « Max » choisi dans la liste est ajouté par l’admin', opts, async () => {
+    const p = admin.page;
+    // Empties the universe of its « Max » so that two are offered again.
+    const c = await lus(admin, `/api/instance/univers/${uid}/membres`);
+    for (const m of (c.membres ?? c) as Any[]) {
+      if (m.username !== 'antor') await admin.ctx.request.delete(`/api/instance/univers/${uid}/membres/${m.compteId}`);
+    }
+    await p.goto(`/administration/univers/${uid}`);
+    await p.getByText('1 membre', { exact: false }).first().waitFor();
+    await choisirUnHomonyme(p);
+    await p.getByLabel('Rôle de Max').waitFor();
+    assert.equal((await logins(admin, `/api/instance/univers/${uid}/membres`)).length, 2);
+  });
+
+  test('E-15 : le « Max » choisi dans la liste devient MJ du système', opts, async () => {
+    const p = admin.page;
+    await p.goto(`/systemes/${sid}/membres`);
+    await champ(p).waitFor();
+    const avant = (await logins(admin, `/api/instance/systemes/${sid}/membres`)).length;
+    await choisirUnHomonyme(p);
+    await p.getByRole('button', { name: 'Retirer Max' }).waitFor();
+    assert.equal((await logins(admin, `/api/instance/systemes/${sid}/membres`)).length, avant + 1);
+  });
 });
