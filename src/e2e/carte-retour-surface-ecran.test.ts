@@ -312,4 +312,51 @@ describe('« Retour à la galaxie » et « Retour à la carte du système » ren
     } finally { await change(true); }
     await ctx.close();
   });
+
+  const BANDEAU = 'Mode Joueur : vous voyez ce que voit un joueur.';
+  async function enModeJoueur(page: Any, dedans = false) {
+    await page.getByRole('radio', { name: /Joueur/ }).click();
+    await page.getByText(BANDEAU).waitFor();
+    await carte(page, dedans);
+  }
+
+  it('MJ en mode Joueur : la fiche rechargée puis le retour du navigateur gardent le mode Joueur ; en sortir tient au rechargement de la carte', async () => {
+    const { page, ctx } = await ouvrir('Antor', galaxie());
+    await enModeJoueur(page);
+    await etoile(page, 'Retour').click();
+    await titre(page, 'Retour');
+    await versLaFiche(page, undefined, false);
+    // The reload loses the mode held in memory: only the entry of the map can give it back.
+    await page.reload();
+    await page.getByRole('heading', { name: FICHE, level: 1 }).waitFor();
+    await page.goBack();
+    await page.waitForURL((u: URL) => u.pathname.endsWith(`/outils/swn/galaxie/${gid}`));
+    await page.getByText(BANDEAU).waitFor();
+    await carte(page);
+    await titre(page, 'Retour');
+    await page.getByRole('radio', { name: 'Mode MJ', exact: true }).click();
+    await page.getByRole('radio', { name: 'Éditer', exact: true }).waitFor();
+    await page.reload();
+    await carte(page);
+    await page.getByRole('radio', { name: 'Éditer', exact: true }).waitFor();
+    assert.equal(await page.getByText(BANDEAU).count(), 0, 'le MJ reste hors du mode Joueur');
+    await ctx.close();
+  });
+
+  it('carte d’un système en mode Joueur : la fiche rechargée puis le retour du navigateur rendent le mode Joueur et le corps', async () => {
+    const { page, ctx } = await ouvrir('Antor', interieur());
+    await enModeJoueur(page, true);
+    await page.locator('#gx-liste-corps').getByRole('button', { name: /^Bravo/ }).click();
+    await panneau(page, 'Astre').waitFor();
+    await versLaFiche(page, undefined, false);
+    await page.reload();
+    await page.getByRole('heading', { name: FICHE, level: 1 }).waitFor();
+    await page.goBack();
+    await page.waitForURL((u: URL) => u.pathname.endsWith(`/interieur/${ICI.q}/${ICI.r}`));
+    await page.getByText(BANDEAU).waitFor();
+    await carte(page, true);
+    await panneau(page, 'Astre').getByRole('heading', { name: 'Bravo' }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('mode'), null);
+    await ctx.close();
+  });
 });
