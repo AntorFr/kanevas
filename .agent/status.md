@@ -63,7 +63,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   veut dire un serveur resté sans CPU : ne pas allonger le délai, chercher ce qui le bloque. Les attentes d'un test d'écran se font
   sur des éléments, jamais `networkidle`.
 - **Test serveur** : il monte son sous-système (`monterApp`, `poserModules`, semis de `src/bouchon/semis/`), lit le dépôt par un
-  littéral ; `socle-portee-lisible.test.ts` rougit sinon, ou s'il faut une ligne à la table de `docs/systemes/harnais/portee.md`.
+  littéral. `socle-portee-lisible.test.ts` juge la portée (doute, ligne de table, plafonds), pas le montage : `portee.md`.
   Les branches d'epic y passent à leur rattrapage de `main` (personnages compris, AD-sous-systeme-8).
 - **Bouchon** : sur une base sans univers, `semerBouchon` pose le monde de recette (Lame d'Ébène, Landes grises, CoF Mini,
   Essai Kanka) ; `KANEVAS_SANS_SEMIS=1` le coupe. Jamais hors bouchon.
