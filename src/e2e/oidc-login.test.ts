@@ -447,3 +447,117 @@ test('E-connexion-1 · un invité choisit « Code par email », lit son accueil 
     rmSync(dossier, { recursive: true, force: true });
   }
 });
+
+// AD-connexion-6, E-1: the identifier to give to the GM is cut with « … » at the width of its card, its copy button
+// stays in sight and copies the whole value. Rectangles measured: a guest has one path, the admin two columns.
+const ADRESSE_LONGUE = 'emmanuelle.mmmmmwwwww-wawrzyniak@communaute-du-mammo.example';
+
+/** Rectangles of the identifier, its value and its button against the card that holds them. */
+const MESURE = `(() => {
+  const ident = document.querySelector('.accueil-vide .identifiant');
+  const valeur = ident.querySelector('.valeur') ?? ident.querySelector('span[title]');
+  const bouton = ident.querySelector('button');
+  const carte = ident.closest('.chemin');
+  const r = (e) => e.getBoundingClientRect();
+  const texte = document.createRange();
+  texte.selectNodeContents(valeur);
+  const dedans = (e) => r(e).left >= r(carte).left - 0.5 && r(e).right <= r(carte).right + 0.5
+    && r(e).top >= r(carte).top - 0.5 && r(e).bottom <= r(carte).bottom + 0.5 && r(e).right <= window.innerWidth;
+  const b = r(bouton);
+  return {
+    identifiantDedans: dedans(ident), valeurDedans: dedans(valeur), boutonDedans: dedans(bouton),
+    boutonEntier: b.width >= 28 && b.height >= 28 && ident.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)),
+    valeurAvantBouton: r(valeur).right <= b.left + 0.5,
+    coupe: r(texte).width > r(valeur).width + 0.5,
+    points: getComputedStyle(valeur).textOverflow,
+    infobulle: valeur.getAttribute('title'),
+    sansDefilement: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+  };
+})()`;
+
+test('AD-connexion-6 · dès 360 px, l’identifiant de 60 caractères est coupé dans sa carte, son bouton de copie reste visible et copie tout, et un identifiant court reste entier', { skip: skipBrowser, timeout: 180000 }, async () => {
+  assert.equal(ADRESSE_LONGUE.length, 60);
+  const comptes = [
+    { nom: 'invité', bouton: 'Code par email', ident: ADRESSE_LONGUE, long: true },
+    { nom: 'admin, deux chemins', bouton: 'À la maison ou en VPN', ident: ADRESSE_LONGUE, long: true },
+    { nom: 'identifiant court', bouton: 'À la maison ou en VPN', ident: 'teo', long: false },
+  ];
+  for (const c of comptes) {
+    const maison = await startFauxFournisseur(CLIENT_ID, { sub: 'a-1', preferred_username: c.ident, groups: ['parents'] });
+    const invite = await startFauxFournisseur('kanevas-invites', { sub: 'c-1', email: c.ident });
+    const dossier = mkdtempSync(join(tmpdir(), 'kanevas-ident-'));
+    const port = await freePort();
+    const local = `http://127.0.0.1:${port}`;
+    let k: Awaited<ReturnType<typeof startKanevas>> | undefined;
+    let browser: Awaited<ReturnType<typeof launch>> | undefined;
+    try {
+      k = await startKanevas({
+        DB_PATH: join(dossier, 'k.db'),
+        OIDC_ISSUER: maison.issuer,
+        OIDC_CLIENT_ID: CLIENT_ID,
+        OIDC_CLIENT_SECRET: 's3cret',
+        OIDC_REDIRECT_URI: `${local}/api/auth/oidc/callback`,
+        OIDC_LIBELLE: 'À la maison ou en VPN',
+        OIDC_SECOND_ISSUER: invite.issuer,
+        OIDC_SECOND_CLIENT_ID: 'kanevas-invites',
+        OIDC_SECOND_CLIENT_SECRET: 'autre-secret',
+        OIDC_SECOND_REDIRECT_URI: `${local}/api/auth/oidc/second/callback`,
+        OIDC_SECOND_LIBELLE: 'Code par email',
+      }, port);
+      browser = await launch();
+      const ctx = await browser.newContext({ baseURL: local, ignoreHTTPSErrors: true, viewport: { width: 360, height: 800 } });
+      await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: local });
+      const page = await ctx.newPage();
+      page.setDefaultTimeout(30000);
+      await page.goto('/');
+      await page.getByRole('link', { name: c.bouton }).click();
+      await page.getByRole('heading', { name: 'Aucun univers pour l’instant.' }).waitFor();
+      await attendre(page);
+      for (const width of [360, 390, 760, 761, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        const m = (await page.evaluate(MESURE)) as Record<string, unknown>;
+        const ou = `${c.nom} à ${width} px : ${JSON.stringify(m)}`;
+        assert.equal(m.identifiantDedans, true, ou);
+        assert.equal(m.valeurDedans, true, ou);
+        assert.equal(m.boutonDedans, true, ou);
+        assert.equal(m.boutonEntier, true, ou);
+        assert.equal(m.valeurAvantBouton, true, ou);
+        assert.equal(m.sansDefilement, true, ou);
+        assert.equal(m.infobulle, c.ident, ou);
+        assert.equal(m.points, 'ellipsis', ou);
+        // A 60-character address does not fit a phone; « teo » is never cut.
+        if (!c.long) assert.equal(m.coupe, false, ou);
+        else if (width <= 390) assert.equal(m.coupe, true, ou);
+        if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/${c.nom}-${width}.png`, fullPage: true });
+      }
+      // The value's room is computed from its own width: no short identifier may lose a letter to rounding.
+      if (!c.long) {
+        for (const width of [360, 1280]) {
+          await page.setViewportSize({ width, height: 800 });
+          assert.deepEqual(await page.evaluate(`(() => {
+            const v = document.querySelector('.accueil-vide .identifiant .valeur');
+            const avant = v.textContent;
+            const coupes = ['a', 'lea', 'teo', 'antor', 'mira', 'william', 'jean-paul', 'iiiiiiii', 'MMMMMM', 'zoe.martin', 'élodie_42'].filter((nom) => {
+              v.textContent = nom;
+              const t = document.createRange();
+              t.selectNodeContents(v);
+              return t.getBoundingClientRect().width > v.getBoundingClientRect().width + 0.01;
+            });
+            v.textContent = avant;
+            return coupes;
+          })()`), [], `identifiants courts coupés à ${width} px`);
+        }
+      }
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.getByRole('button', { name: 'Copier l’identifiant' }).click();
+      await page.getByText('Identifiant copié').waitFor();
+      assert.equal(await page.evaluate('navigator.clipboard.readText()'), c.ident, c.nom);
+    } finally {
+      await browser?.close();
+      k?.stop();
+      maison.stop();
+      invite.stop();
+      rmSync(dossier, { recursive: true, force: true });
+    }
+  }
+});
