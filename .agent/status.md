@@ -67,7 +67,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   jouent sous Node 22 sans Docker ; ne lancer qu'un seul `npm ci` à la fois dans un dossier.
 - **Suite attestée en pod** : lire le message d'un rouge avant de relancer. « server did not start » avec « /healthz not ready »
   veut dire un serveur resté sans CPU : ne pas allonger le délai, chercher ce qui le bloque. Les attentes d'un test d'écran se font
-  sur des éléments, jamais `networkidle`.
+  sur des éléments, jamais `networkidle`. Les boutons du cadre suivent d'un rendu : les attendre.
 - **Bouchon** : sur une base sans univers, `semerBouchon` pose le monde de recette (Lame d'Ébène, Landes grises, CoF Mini,
   Essai Kanka) ; `KANEVAS_SANS_SEMIS=1` le coupe. Jamais hors bouchon.
 - **Production sans `/data`** : base en mémoire (avertissement) ; la clé de session vient de `SESSION_SECRET`, sinon de
