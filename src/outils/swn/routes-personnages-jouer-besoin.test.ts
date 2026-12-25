@@ -155,3 +155,38 @@ test('AD-personnages-8 : un jet n’est ni reçu ni stocké — aucune route de 
   assert.equal(r.statusCode, 400);
   assert.deepEqual(w.etat(w.marta), avant);
 });
+
+// Verification: E-45 « Charges » says the catalogue's `a_zero_charge` effects apply at zero. Invented armour: DEX tests −1,
+// and −3 once its 3 charges are empty.
+test('E-45 : la dernière charge d’une armure utilisée, la réponse porte le malus « sans charge » ; « recharger » le retire', async () => {
+  const w = await monde();
+  const { appliquerCatalogue } = await import('../../services/catalogues.js');
+  const { poserPersonnage } = await import('../../services/swn/personnages.js');
+  const antor = { compteId: one(w.app, "SELECT id FROM comptes WHERE username = 'antor'").id as number };
+  const lea = one(w.app, "SELECT id FROM comptes WHERE username = 'lea'").id as number;
+  const univers = one(w.app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
+  appliquerCatalogue(w.app.db, antor, { niveau: 'univers', id: univers }, 'swn/personnages', {
+    catalogue: 'swn/personnages', version: '2026-12-essai-zero-charge',
+    equipement: [{ cle: 'harnais-d-essai', nom: 'Harnais d’essai', donnees: { categorie: 'armure', ca: 15, enc: 2, charges: 3, effet_calc: { tests_attribut: { DEX: -1 }, a_zero_charge: { tests_attribut: { DEX: -3 } } } } }],
+  });
+  const { id } = poserPersonnage(w.app.db, antor, univers, {
+    nom: 'Vel d’essai', xp: 0, credits: 0, compteId: lea,
+    histoire: {
+      classe: 'lame', identite: { nom: 'Vel d’essai' },
+      creation: {
+        methode: 'repartition', attributs: { FOR: 14, DEX: 12, CON: 11, INT: 10, SAG: 9, CHA: 7 }, espece: 'humain', historique: 'vagabond', mode_historique: 'rapide',
+        gains_historique: [{ table: 'rapide', code: 'conduite' }, { table: 'rapide', code: 'bricolage' }],
+        talents: [{ id: 'coriace' }, { id: 'tireur-d-elite', competence_bonus: 'visee', source: 'guerrier' }], loisir: 'visee', de_pv: 4,
+      },
+      equipement: [{ ligne: 1, id: 'harnais-d-essai' }],
+    } as any,
+  });
+  const avant = (await w.get('lea', `/${id}`)).json();
+  assert.equal(avant.fiche.malus_tests.DEX, -1);
+  const vide = await w.put('lea', id, { version_jeu: avant.version_jeu, etat_jeu: { lignes: { 1: { charges_restantes: 0 } } } });
+  assert.equal(vide.statusCode, 200);
+  assert.equal(vide.json().fiche.malus_tests.DEX, -3);
+  const pleine = await w.put('lea', id, { version_jeu: vide.json().version_jeu, etat_jeu: {} });
+  assert.equal(pleine.statusCode, 200);
+  assert.equal(pleine.json().fiche.malus_tests.DEX, -1);
+});

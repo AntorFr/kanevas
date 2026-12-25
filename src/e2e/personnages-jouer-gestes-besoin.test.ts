@@ -9,7 +9,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
-import { connecte, launch, startServer, type Any, type Server } from './harnais.test.ts';
+import { appliquerCatalogue } from '../services/catalogues.js';
+import { poserPersonnage } from '../services/swn/personnages.js';
+import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 describe('E-45 jouer gestes besoin : valeurs saisies, conflit, refus, hors-ligne, charges, journal', { timeout: 600000 }, () => {
   let srv: Server;
@@ -215,6 +217,194 @@ describe('E-45 jouer gestes besoin : valeurs saisies, conflit, refus, hors-ligne
       db.prepare('UPDATE swn_personnages SET compte_id = ? WHERE id = ?').run(lien, marta);
       db.close();
     }
+    await ctx.close();
+  });
+});
+
+// Verification of kanevas-personnages-jouer: what the seed cannot show. Its characters are not psychic and its catalogue carries no
+// roll code, so this block adds, on its own throw-away base and through the services, an invented talent with a 3d6 option, the two
+// class codes and three invented characters linked to Léa: Ilo (psychic: 4 Effort points = 1 + Résonance 1 + SAG +1 + one threshold;
+// strain at most 9, her CON), Noa (Expert) and Lio (Warrior). Sources: the fiche's « Livre », P-50 and E-45.
+describe('E-45 jouer besoin : Effort, tension, journal, « Réessayer », relance, option 3d6, « si c’est raté »', { skip: skipBrowser, timeout: 600000 }, () => {
+  let srv: Server;
+  let browser: Any;
+  let univers = 0;
+  const id: Record<string, number> = {};
+  const base = () => `/univers/${univers}/outils/swn/personnages`;
+  const API = () => `/api/univers/${univers}/outils/swn/personnages`;
+
+  async function ouvrir(nom: string) {
+    const c = await connecte(browser, srv.base, 'Léa');
+    await c.page.setViewportSize({ width: 834, height: 1100 });
+    const v = (await (await c.page.request.get(`${API()}/${id[nom]}`)).json()) as Any;
+    const r = await c.page.request.put(`${API()}/${id[nom]}/jeu`, { data: { version_jeu: v.version_jeu, etat_jeu: {} } });
+    assert.equal(r.status(), 200);
+    await c.page.goto(`${base()}/${id[nom]}`);
+    await c.page.getByRole('textbox', { name: 'Points de vie' }).waitFor();
+    return c;
+  }
+  /** A gesture of play, waited for at its door. */
+  const geste = (page: Any, faire: () => Promise<unknown>) => Promise.all([
+    page.waitForResponse((r: Any) => r.url().endsWith('/jeu') && r.request().method() === 'PUT' && r.status() === 200),
+    faire(),
+  ]);
+  const clic = (page: Any, nom: string) => geste(page, () => page.getByRole('button', { name: nom, exact: true }).click());
+  const jetons = (page: Any, mot: string) => page.getByRole('button', { name: new RegExp(`^Point d'Effort \\d : ${mot}$`) });
+
+  before(async () => {
+    const dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-jouer-table-')), 'k.db');
+    srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: dbPath });
+    browser = await launch();
+    const a = await connecte(browser, srv.base, 'Antor');
+    const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
+    univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
+    await a.ctx.close();
+    const db = new Database(dbPath);
+    const compte = (u: string) => (db.prepare('SELECT id FROM comptes WHERE username = ?').get(u) as Any).id as number;
+    const antor = { compteId: compte('antor') };
+    appliquerCatalogue(db, antor, { niveau: 'univers', id: univers }, 'swn/personnages', {
+      catalogue: 'swn/personnages', version: '2026-12-essai-verification',
+      classes: [
+        { cle: 'lame', nom: 'Lame', donnees: { code: 'guerrier', rate_touche: true } },
+        { cle: 'ingenieux', nom: 'Ingénieux', donnees: { code: 'expert', relance_competence: true } },
+      ],
+      talents: [{ cle: 'as-du-volant', nom: 'As du volant', donnees: { type: 'non_combat', effets_calc: { des_test: { competence: 'conduite', des: 3, situation: 'en poursuite' } } } }],
+    });
+    const creation = {
+      methode: 'repartition', attributs: { FOR: 7, DEX: 10, CON: 9, INT: 11, SAG: 14, CHA: 12 }, espece: 'humain', historique: 'vagabond', mode_historique: 'rapide',
+      gains_historique: [{ table: 'rapide', code: 'conduite' }, { table: 'rapide', code: 'bricolage' }], loisir: 'visee', de_pv: 3,
+    };
+    const poser = (nom: string, classe: string, suite: Any) => {
+      id[nom] = poserPersonnage(db, antor, univers, {
+        nom, xp: 0, credits: 0, compteId: compte('lea'),
+        histoire: { classe, identite: { nom }, creation: { ...creation, ...suite }, equipement: [{ ligne: 1, id: 'pistolet-d-essai' }] } as Any,
+      }).id;
+    };
+    poser('Ilo', 'medium', { talents: [{ id: 'sportif' }], competences_psy: ['resonance', 'resonance'], techniques: ['lecture-de-surface'] });
+    poser('Noa', 'ingenieux', { talents: [{ id: 'as-du-volant' }, { id: 'sportif', source: 'expert' }] });
+    poser('Lio', 'lame', { talents: [{ id: 'coriace' }, { id: 'tireur-d-elite', competence_bonus: 'visee', source: 'guerrier' }] });
+    db.close();
+  }, { timeout: 120000 });
+  after(async () => { await browser?.close(); srv?.stop(); });
+
+  it('Effort : « + scène », « + jour », « Fin de scène » et « Après une nuit » engagent et libèrent les jetons, gardés au rechargement', async () => {
+    const { page, ctx } = await ouvrir('Ilo');
+    await page.getByText('Effort : 4 libres sur 4').waitFor();
+    await clic(page, '+ scène');
+    await clic(page, '+ jour');
+    await page.getByText('Effort : 2 libres sur 4').waitFor();
+    await page.reload();
+    await page.getByText('Effort : 2 libres sur 4').waitFor();
+    assert.equal(await jetons(page, 'engagé pour la scène').count(), 1);
+    assert.equal(await jetons(page, 'engagé pour le jour').count(), 1);
+    await clic(page, 'Fin de scène');
+    await page.getByText('Effort : 3 libres sur 4').waitFor();
+    assert.equal(await jetons(page, 'engagé pour la scène').count(), 0);
+    assert.equal(await jetons(page, 'engagé pour le jour').count(), 1, '« Fin de scène » garde l’Effort du jour');
+    await clic(page, '+ scène');
+    await clic(page, 'Après une nuit');
+    await page.getByText('Effort : 4 libres sur 4').waitFor();
+    assert.equal(await jetons(page, 'libre').count(), 4);
+    await ctx.close();
+  });
+
+  it('Effort, bords : les 4 points engagés, « + scène » et « + jour » ne sont plus offerts ; un jeton engagé touché se libère', async () => {
+    const { page, ctx } = await ouvrir('Ilo');
+    for (const b of ['+ scène', '+ scène', '+ jour', '+ jour']) await clic(page, b);
+    await page.getByText('Effort : 0 libre sur 4').waitFor();
+    assert.equal(await page.getByRole('button', { name: '+ scène', exact: true }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: '+ jour', exact: true }).count(), 0);
+    await geste(page, () => jetons(page, 'engagé pour le jour').first().click());
+    await page.getByText('Effort : 1 libre sur 4').waitFor();
+    await ctx.close();
+  });
+
+  it('tension système : + et − gardés au rechargement ; 10 au-delà du maximum 9 est refusé', async () => {
+    const { page, ctx } = await ouvrir('Ilo');
+    const tension = () => page.getByRole('textbox', { name: 'Tension système' });
+    await clic(page, 'Ajouter un point de tension');
+    await clic(page, 'Ajouter un point de tension');
+    await clic(page, 'Retirer un point de tension');
+    await page.reload();
+    await tension().waitFor();
+    assert.equal(await tension().inputValue(), '1');
+    await tension().fill('10');
+    await tension().press('Enter');
+    await page.getByText('Entre 0 et 9.').waitFor();
+    assert.equal(await tension().inputValue(), '1');
+    await ctx.close();
+  });
+
+  it('journal : la tension, l’Effort et les charges sont dits en mots, et un jet n’y laisse aucune ligne', async () => {
+    const { page, ctx } = await ouvrir('Ilo');
+    await page.getByRole('button', { name: "Jet d'initiative" }).click();
+    await clic(page, 'Ajouter un point de tension');
+    await clic(page, '+ jour');
+    await clic(page, "Utiliser une charge : Pistolet d'essai");
+    await page.getByText('9 / 10').first().waitFor();
+    await page.reload();
+    await page.getByRole('tab', { name: 'Journal' }).click();
+    await page.getByText('Charges changées').first().waitFor();
+    assert.ok((await page.getByText('Effort changé').count()) >= 1);
+    assert.ok((await page.getByText('Tension système changée').count()) >= 1);
+    assert.doesNotMatch(await page.locator('main').innerText(), /initiative/i);
+    await ctx.close();
+  });
+
+  it('connexion perdue puis revenue : rien n’est envoyé seul, « Réessayer » enregistre le PV retiré', async () => {
+    const { page, ctx } = await ouvrir('Ilo');
+    const pv = () => page.getByRole('textbox', { name: 'Points de vie' });
+    const avant = Number(await pv().inputValue());
+    await ctx.setOffline(true);
+    await page.getByRole('button', { name: 'Retirer un point de vie' }).click();
+    await page.getByRole('button', { name: 'Réessayer' }).waitFor();
+    assert.equal(Number(await pv().inputValue()), avant);
+    await ctx.setOffline(false);
+    const lire = async () => ((await (await page.request.get(`${API()}/${id.Ilo}`)).json()) as Any).etat_jeu.pv_actuels;
+    assert.equal(await lire(), undefined, 'rien n’est parti au retour de la connexion');
+    await geste(page, () => page.getByRole('button', { name: 'Réessayer' }).click());
+    assert.equal(await lire(), avant - 1);
+    await page.reload();
+    await pv().waitFor();
+    assert.equal(Number(await pv().inputValue()), avant - 1);
+    await ctx.close();
+  });
+
+  it('Expert au talent à option : 2 dés sans la cocher, 3 dont 2 gardés en la cochant, et « Raté ? Relancer » ajoute un jet qui ne se relance plus', async () => {
+    const { page, ctx } = await ouvrir('Noa');
+    const lancer = async (coche: boolean) => {
+      await page.getByRole('button', { name: 'Conduite', exact: true }).click();
+      const boite = page.getByRole('dialog');
+      await boite.getByRole('radio', { name: 'Dextérité' }).click();
+      if (coche) await boite.getByText('As du volant : en poursuite').click();
+      await boite.getByRole('button', { name: 'Lancer' }).click();
+    };
+    const panneau = page.getByRole('region', { name: 'Derniers jets' });
+    await lancer(false);
+    await page.getByRole('button', { name: /Derniers jets \(1\)/ }).click();
+    assert.equal(await panneau.locator('[aria-label$="gardé"]').count(), 2);
+    assert.equal(await panneau.locator('[aria-label$="écarté"]').count(), 0);
+    await lancer(true);
+    const jets = panneau.getByText('Conduite · Dextérité');
+    await jets.nth(1).waitFor();
+    assert.equal(await panneau.locator('[aria-label$="gardé"]').count(), 4);
+    assert.equal(await panneau.locator('[aria-label$="écarté"]').count(), 1);
+    const relancer = panneau.getByRole('button', { name: 'Raté ? Relancer (Expert, une fois par scène)' });
+    assert.equal(await relancer.count(), 2);
+    await relancer.first().click();
+    await jets.nth(2).waitFor();
+    assert.equal(await relancer.count(), 2, 'le jet relancé n’offre pas de relance');
+    await ctx.close();
+  });
+
+  it('Guerrier : le nom de l’arme lance l’attaque et ses dégâts, avec le rappel « Si c’est raté »', async () => {
+    const { page, ctx } = await ouvrir('Lio');
+    await page.getByRole('button', { name: "Pistolet d'essai", exact: true }).click();
+    await page.getByRole('button', { name: /Derniers jets \(1\)/ }).click();
+    const panneau = page.getByRole('region', { name: 'Derniers jets' });
+    await panneau.getByText("Attaque : Pistolet d'essai").waitFor();
+    await panneau.getByText(/^Dégâts 1d6/).waitFor();
+    await panneau.getByText(/Si c'est raté : une fois par scène, l'attaque touche quand même/).waitFor();
     await ctx.close();
   });
 });
