@@ -191,7 +191,7 @@ Epic of its own after `kanevas-carte-spatiale` (v0.44): **one migration (three c
 
 | Rule | Where | Amendment | Slice |
 |---|---|---|---|
-| Sky colours are tokens only | E-23 | + data colours (zone tint, `voile`, aspect); route colours by token (AD-rendu-6) | dressing of a system |
+| Sky colours are tokens only | E-23 | + data colours (zone tint, `voile`, aspect); route colours as constants of the drawing (AD-rendu-6) | dressing of a system |
 | Rings regularly spaced; engine's random ring | AD-carte-3, AD-carte-1 | spacing from the scale of AD-rendu-1; ring only when set (AD-rendu-3) | scale / aspects |
 | Regular rings of orbits | AD-carte-3 | the orbit of each body at its own distance (B-115) | dressing of a system |
 | Lights of the night side stay out | the portage of the epic | lifted: cities and glow with `force_lueur` (B-124, AD-rendu-3's keys) | aspects |
