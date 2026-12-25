@@ -35,6 +35,11 @@ export const changementDeCadre = { en: false };
 /** The address whose screen last said « Page introuvable. ». */
 let introuvable: string | null = null;
 
+/** The Mode toggle reads everything again: nothing said before it is replayed. */
+export function oublierIntrouvable(): void {
+  introuvable = null;
+}
+
 /** Under it, a « Page introuvable. » is remembered for `adresse`, for the screen remounted under the documents frame. */
 export function RetenirIntrouvable({ adresse, children }: { adresse: string; children: ReactNode }) {
   const cadre = useContext(Contexte);
