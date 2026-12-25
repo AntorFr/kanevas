@@ -82,7 +82,7 @@ Rules the matrices of every subsystem follow:
 - Creating a universe is the instance admin's, whatever their role elsewhere (AD-connexion-6; every account in stub mode).
 
 - A role applies **per universe**: the same account can be GM in one universe and Player in another. Without a membership row an account sees nothing of the universe, not even its existence.
-- An account **without a role** in the universe that is not an instance admin has, within that universe, the « Admin » column: « — », and « Page introuvable. » if the address is forced. Outside universes it keeps E-1, E-2 and E-16 (empty if it belongs to no attached universe) and E-15 for its own universes' systems.
+- An account **without a role** in the universe that is not an instance admin has, within that universe, the « Admin » column: « — », and « Page introuvable. » if the address is forced. Outside universes it keeps E-1, E-2 (its refusal: only the instance admin creates a universe, AD-connexion-6) and E-16 (empty if it belongs to no attached universe) and E-15 for its own universes' systems.
 - An instance admin who is also a universe member has that role's column within the universe and keeps E-5 through the « Instance » section; E-5 does not depend on the selected universe. Outside that universe, the admin column.
 - An action a role lacks is **absent**, never greyed out, except offline.
 - A GM in player mode has the player's column, except that the toggle and the player-mode banner stay.
