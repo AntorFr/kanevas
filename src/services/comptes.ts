@@ -122,7 +122,10 @@ export function modifierCompte(
       if (apres.username === null && apres.email === null)
         throw new ErreurService('invalide', REFUS_AUCUN, undefined, login === null ? 'login' : 'mail');
       if (login != null && login !== actuel.username) {
-        const autre = db.prepare('SELECT id FROM comptes WHERE username = ? AND id <> ?').get(login, compteId);
+        // Another account's mail (stored in lowercase) counts as taken too: every add by that mail would become ambiguous.
+        const autre = db
+          .prepare('SELECT id FROM comptes WHERE (username = ? OR email = ?) AND id <> ?')
+          .get(login, login.toLowerCase(), compteId);
         if (autre) throw new ErreurService('conflit', 'Cet identifiant est déjà pris.', 'deja_pris', 'login');
       }
       if (mail != null && mail !== actuel.email) {
