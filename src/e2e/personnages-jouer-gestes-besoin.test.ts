@@ -268,21 +268,26 @@ describe('E-45 jouer besoin : Effort, tension, journal, « Réessayer », relanc
         { cle: 'lame', nom: 'Lame', donnees: { code: 'guerrier', rate_touche: true } },
         { cle: 'ingenieux', nom: 'Ingénieux', donnees: { code: 'expert', relance_competence: true } },
       ],
-      talents: [{ cle: 'as-du-volant', nom: 'As du volant', donnees: { type: 'non_combat', effets_calc: { des_test: { competence: 'conduite', des: 3, situation: 'en poursuite' } } } }],
+      talents: [
+        { cle: 'as-du-volant', nom: 'As du volant', donnees: { type: 'non_combat', effets_calc: { des_test: { competence: 'conduite', des: 3, situation: 'en poursuite' } } } },
+        { cle: 'main-sure', nom: 'Main sûre', donnees: { type: 'non_combat', effets_calc: { des_test: { competence: 'bricolage', des: 3 } } } },
+      ],
+      equipement: [{ cle: 'harnais-d-essai', nom: 'Harnais d’essai', donnees: { categorie: 'armure', ca: 15, enc: 2, effet_calc: { tests_attribut: { DEX: -1 } } } }],
     });
     const creation = {
       methode: 'repartition', attributs: { FOR: 7, DEX: 10, CON: 9, INT: 11, SAG: 14, CHA: 12 }, espece: 'humain', historique: 'vagabond', mode_historique: 'rapide',
       gains_historique: [{ table: 'rapide', code: 'conduite' }, { table: 'rapide', code: 'bricolage' }], loisir: 'visee', de_pv: 3,
     };
-    const poser = (nom: string, classe: string, suite: Any) => {
+    const poser = (nom: string, classe: string, suite: Any, equipement: Any[] = [{ ligne: 1, id: 'pistolet-d-essai' }]) => {
       id[nom] = poserPersonnage(db, antor, univers, {
         nom, xp: 0, credits: 0, compteId: compte('lea'),
-        histoire: { classe, identite: { nom }, creation: { ...creation, ...suite }, equipement: [{ ligne: 1, id: 'pistolet-d-essai' }] } as Any,
+        histoire: { classe, identite: { nom }, creation: { ...creation, ...suite }, equipement } as Any,
       }).id;
     };
     poser('Ilo', 'medium', { talents: [{ id: 'sportif' }], competences_psy: ['resonance', 'resonance'], techniques: ['lecture-de-surface'] });
     poser('Noa', 'ingenieux', { talents: [{ id: 'as-du-volant' }, { id: 'sportif', source: 'expert' }] });
     poser('Lio', 'lame', { talents: [{ id: 'coriace' }, { id: 'tireur-d-elite', competence_bonus: 'visee', source: 'guerrier' }] });
+    poser('Pia', 'ingenieux', { talents: [{ id: 'main-sure' }, { id: 'sportif', source: 'expert' }] }, [{ ligne: 1, id: 'harnais-d-essai' }]);
     db.close();
   }, { timeout: 120000 });
   after(async () => { await browser?.close(); srv?.stop(); });
@@ -456,5 +461,109 @@ describe('E-45 jouer besoin : Effort, tension, journal, « Réessayer », relanc
       assert.equal(await disque.evaluate((e: Any) => getComputedStyle(e).backgroundColor), psy, theme);
       await ctx.close();
     }
+  });
+
+  it('« Derniers jets » garde les 20 derniers, le plus récent en tête', async () => {
+    const { page, ctx } = await ouvrir('Noa');
+    for (let i = 0; i < 20; i++) await page.getByRole('button', { name: 'Sauvegarde : Physique' }).click();
+    await page.getByRole('button', { name: /Derniers jets \(20\)/ }).waitFor();
+    await page.getByRole('button', { name: "Jet d'initiative" }).click();
+    await page.getByRole('button', { name: /Derniers jets \(20\)/ }).click();
+    const jets = page.getByRole('region', { name: 'Derniers jets' }).getByRole('listitem').filter({ hasText: /Initiative|Sauvegarde/ });
+    await jets.filter({ hasText: 'Initiative' }).waitFor();
+    assert.equal(await jets.count(), 20);
+    assert.match(await jets.first().innerText(), /Initiative/);
+    await ctx.close();
+  });
+
+  it('trois − de suite sur une porte lente : la valeur s’affiche aussitôt, une seule écriture en vol, les trois sont gardées', async () => {
+    const { page, ctx } = await ouvrir('Ilo');
+    const pv = page.getByRole('textbox', { name: 'Points de vie' });
+    const avant = Number(await pv.inputValue());
+    assert.ok(avant >= 3, String(avant));
+    const retenues: Any[] = [];
+    await page.route(/\/jeu$/, (r: Any) => { retenues.push(r); });
+    const statuts: number[] = [];
+    page.on('response', (r: Any) => { if (r.url().endsWith('/jeu')) statuts.push(r.status()); });
+    const moins = page.getByRole('button', { name: 'Retirer un point de vie' });
+    await moins.click();
+    await moins.click();
+    await moins.click();
+    assert.equal(Number(await pv.inputValue()), avant - 3, 'la valeur s’affiche sans attendre la réponse');
+    for (let i = 0; i < 3; i++) {
+      const fin = Date.now() + 10000;
+      while (retenues.length <= i && Date.now() < fin) await page.waitForTimeout(20);
+      await page.waitForTimeout(300);
+      assert.equal(retenues.length, i + 1, `écriture ${i + 1} : la suivante attend la réponse`);
+      await Promise.all([page.waitForResponse((r: Any) => r.url().endsWith('/jeu')), retenues[i].continue()]);
+    }
+    assert.deepEqual(statuts, [200, 200, 200]);
+    await page.unroute(/\/jeu$/);
+    await page.reload();
+    await pv.waitFor();
+    assert.equal(Number(await pv.inputValue()), avant - 3);
+    await ctx.close();
+  });
+
+  it('échec du serveur (500, valeur inventée) : la valeur revient, « Connexion perdue — rien n’a été enregistré. » et « Réessayer » enregistre', async () => {
+    const { page, ctx } = await ouvrir('Noa');
+    const pv = page.getByRole('textbox', { name: 'Points de vie' });
+    const avant = Number(await pv.inputValue());
+    await page.route(/\/jeu$/, (r: Any) => r.fulfill({ status: 500, json: { statusCode: 500, error: 'Internal Server Error' } }));
+    await page.getByRole('button', { name: 'Retirer un point de vie' }).click();
+    await page.getByText(/Connexion perdue — rien n['’]a été enregistré\./).waitFor();
+    assert.equal(Number(await pv.inputValue()), avant);
+    await page.unroute(/\/jeu$/);
+    await geste(page, () => page.getByRole('button', { name: 'Réessayer' }).click());
+    assert.equal(Number(await pv.inputValue()), avant - 1);
+    await ctx.close();
+  });
+
+  it('conflit : les jets du panneau sont gardés, avant et après « Recharger »', async () => {
+    const { page, ctx } = await ouvrir('Noa');
+    await page.getByRole('button', { name: 'Sauvegarde : Physique' }).click();
+    await page.getByRole('button', { name: /Derniers jets \(1\)/ }).waitFor();
+    const v = (await (await page.request.get(`${API()}/${id.Noa}`)).json()) as Any;
+    assert.equal((await page.request.put(`${API()}/${id.Noa}/jeu`, { data: { version_jeu: v.version_jeu, etat_jeu: { pv_actuels: 1 } } })).status(), 200);
+    await page.getByRole('button', { name: 'Retirer un point de vie' }).click();
+    await page.getByText('Cette fiche a changé').waitFor();
+    await page.getByRole('button', { name: /Derniers jets \(1\)/ }).waitFor();
+    await page.getByRole('button', { name: 'Recharger' }).click();
+    await page.getByText('Cette fiche a changé').waitFor({ state: 'detached' });
+    assert.equal(await page.getByRole('textbox', { name: 'Points de vie' }).inputValue(), '1');
+    await page.getByRole('button', { name: /Derniers jets \(1\)/ }).waitFor();
+    await ctx.close();
+  });
+
+  it('refus : les noms et les cases ne lancent plus rien, le panneau et ses jets restent', async () => {
+    const { page, ctx } = await ouvrir('Noa');
+    await page.getByRole('button', { name: 'Sauvegarde : Physique' }).click();
+    await page.getByRole('button', { name: /Derniers jets \(1\)/ }).waitFor();
+    await page.route(/\/jeu$/, (r: Any) => r.fulfill({ status: 404, json: { statusCode: 404, error: 'Not Found' } }));
+    await page.getByRole('button', { name: 'Retirer un point de vie' }).click();
+    await page.getByText('Vous ne pouvez pas modifier ce personnage.').waitFor();
+    for (const nom of ['Sauvegarde : Physique', "Jet d'initiative", "Pistolet d'essai", 'Conduite', '+ scène', "Utiliser une charge : Pistolet d'essai"]) {
+      assert.equal(await page.getByRole('button', { name: nom, exact: true }).count(), 0, nom);
+    }
+    await page.getByRole('button', { name: /Derniers jets \(1\)/ }).waitFor();
+    await ctx.close();
+  });
+
+  it('talent toujours appliqué et pénalité d’armure : la boîte les dit sans rien à cocher, le jet garde 2 dés sur 3', async () => {
+    const { page, ctx } = await ouvrir('Pia');
+    await page.getByRole('button', { name: 'Bricolage', exact: true }).click();
+    const boite = page.getByRole('dialog');
+    await boite.getByRole('radio', { name: 'Dextérité' }).click();
+    await boite.getByText(/Main sûre/).waitFor();
+    assert.equal(await boite.getByRole('switch').count() + await boite.getByRole('checkbox').count(), 0);
+    await boite.getByText(/armure/i).waitFor();
+    await boite.getByRole('button', { name: 'Lancer' }).click();
+    await page.getByRole('button', { name: /Derniers jets \(1\)/ }).click();
+    const panneau = page.getByRole('region', { name: 'Derniers jets' });
+    await panneau.getByText('Bricolage · Dextérité').waitFor();
+    assert.equal(await panneau.locator('[aria-label$="gardé"]').count(), 2);
+    assert.equal(await panneau.locator('[aria-label$="écarté"]').count(), 1);
+    assert.match(await panneau.innerText(), /armure/i);
+    await ctx.close();
   });
 });

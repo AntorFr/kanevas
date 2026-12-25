@@ -190,3 +190,70 @@ test('E-45 : la dernière charge d’une armure utilisée, la réponse porte le 
   assert.equal(pleine.statusCode, 200);
   assert.equal(pleine.json().fiche.malus_tests.DEX, -1);
 });
+
+// Effort at its door (the seed has no psychic character). Ilo is invented: psychic, 4 Effort points (1 + Résonance 1 + WIS +1 + one
+// threshold), strain at most 9 (her CON), linked to Léa. Sources: E-45 « Health » and « Effort », AD-personnages-jouer-3 and 5.
+async function mondeEffort() {
+  const w = await monde();
+  const { poserPersonnage } = await import('../../services/swn/personnages.js');
+  const antor = { compteId: one(w.app, "SELECT id FROM comptes WHERE username = 'antor'").id as number };
+  const lea = one(w.app, "SELECT id FROM comptes WHERE username = 'lea'").id as number;
+  const univers = one(w.app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
+  const { id } = poserPersonnage(w.app.db, antor, univers, {
+    nom: 'Ilo d’essai', xp: 0, credits: 0, compteId: lea,
+    histoire: {
+      classe: 'medium', identite: { nom: 'Ilo d’essai' },
+      creation: {
+        methode: 'repartition', attributs: { FOR: 7, DEX: 10, CON: 9, INT: 11, SAG: 14, CHA: 12 }, espece: 'humain', historique: 'vagabond', mode_historique: 'rapide',
+        gains_historique: [{ table: 'rapide', code: 'conduite' }, { table: 'rapide', code: 'bricolage' }], loisir: 'visee', de_pv: 3,
+        talents: [{ id: 'sportif' }], competences_psy: ['resonance', 'resonance'], techniques: ['lecture-de-surface'],
+      },
+      equipement: [{ ligne: 1, id: 'pistolet-d-essai' }],
+    } as any,
+  });
+  const lu = () => JSON.parse(w.etat(id).etat_jeu ?? '{}');
+  const ecrire = async (etat_jeu: unknown, u = 'lea') => w.put(u, id, { version_jeu: w.etat(id).version_jeu, etat_jeu });
+  return { ...w, ilo: id, lu, ecrire };
+}
+
+test('B-178 B-192 : l’Effort engagé pour la scène et pour le jour est gardé, une ligne de journal par écriture ; tout libéré, plus rien n’est gardé', async () => {
+  const w = await mondeEffort();
+  const l0 = w.nbLignes(w.ilo);
+  assert.equal((await w.ecrire({ effort_engage: { scene: 1, jour: 2 } })).statusCode, 200);
+  assert.deepEqual(w.lu(), { effort_engage: { scene: 1, jour: 2 } });
+  assert.equal((await w.get('lea', `/${w.ilo}`)).json().etat_jeu.effort_engage.jour, 2);
+  assert.equal(w.nbLignes(w.ilo), l0 + 1);
+  assert.equal((await w.ecrire({ effort_engage: { scene: 0, jour: 0 } })).statusCode, 200);
+  assert.equal(w.lu().effort_engage, undefined);
+  assert.equal(w.nbLignes(w.ilo), l0 + 2);
+});
+
+test('bords : au-delà du maximum, l’Effort (scène + jour) est ramené à 4 et la tension à 9', async () => {
+  const w = await mondeEffort();
+  assert.equal((await w.ecrire({ effort_engage: { scene: 0, jour: 7 }, tension: 12 })).statusCode, 200);
+  const engage = () => ({ scene: w.lu().effort_engage?.scene ?? 0, jour: w.lu().effort_engage?.jour ?? 0 });
+  assert.equal(w.lu().tension, 9);
+  assert.deepEqual(engage(), { scene: 0, jour: 4 });
+  // What was stored can be written back as it is.
+  assert.equal((await w.ecrire(w.lu())).statusCode, 200);
+  assert.equal((await w.ecrire({ effort_engage: { scene: 3, jour: 3 } })).statusCode, 200);
+  assert.equal(engage().scene + engage().jour, 4, JSON.stringify(w.lu()));
+});
+
+test('bords : une ligne d’équipement qui n’existe pas est écartée — l’état ne change pas, aucune ligne de journal', async () => {
+  const w = await mondeEffort();
+  const avant = w.etat(w.ilo);
+  const l = w.nbLignes(w.ilo);
+  assert.equal((await w.ecrire({ lignes: { 99: { charges_restantes: 1 } } })).statusCode, 200);
+  assert.deepEqual(w.etat(w.ilo), avant);
+  assert.equal(w.nbLignes(w.ilo), l);
+});
+
+test('rôles : un MJ en mode Joueur a les écritures de jeu du personnage lié à son compte', async () => {
+  const w = await monde();
+  const mira = one(w.app, "SELECT id FROM comptes WHERE username = 'mira'").id as number;
+  w.app.db.prepare('UPDATE swn_personnages SET compte_id = ? WHERE id = ?').run(mira, w.orlan);
+  const r = await w.app.inject({ method: 'PUT', url: `${w.B}/${w.orlan}/jeu?mode=joueur`, headers: w.cookie('mira'), payload: { version_jeu: w.etat(w.orlan).version_jeu, etat_jeu: { pv_actuels: 1 } } });
+  assert.equal(r.statusCode, 200);
+  assert.equal(JSON.parse(w.etat(w.orlan).etat_jeu).pv_actuels, 1);
+});
