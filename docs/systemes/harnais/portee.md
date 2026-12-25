@@ -106,9 +106,11 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/scripts-tests/outillage-isole-ensemble-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/registre-outils-lecteurs.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
 | `src/scripts-tests/rejouer-chemin-faux.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/rejouer-fichier-entier-ensemble-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/rejouer-meme-titre.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/rejouer-rapport.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/rejouer-sans-etat-garde.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/rejouer-titres-decodes.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/sdlc-declaration-socle-jouer.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
 | `src/scripts-tests/sdlc-niveaux-declares.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/socle-choix.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |

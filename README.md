@@ -123,9 +123,9 @@ suffices for the same commands (`npm ci && npm run build:wasm && npm run typeche
 
 Each figure is one pass of the declared command on a scratch clone of the feature tip (`feature/kanevas-niveau-fiche`, commit `88904f3a`), 2026-11-16, **before `kanevas-tests-hors-ecran` removed 19 screen files (275 → 256 files in `src/e2e/`; 523 test files at `main`, 274 e2e files with the epic `kanevas-carte-spatiale`, instead of the 467 counted here; the counts and durations below are dated, `--liste` gives the current ones)**, two files at a time, `npm ci` included; « TAP lines » counts the `ok` / `not ok` lines at the left margin of `resultats.tap` (a suite counts one). The `ecrans:` pass and the `commande:` pass had red tests of their own, not the level's (`src/e2e/preuve-tests-declaree.test.ts`, corrected since; the unstable ones are in `.agent/status.md`): the duration is the one of the run, red included.
 
-**Reach of a server test** (`docs/systemes/harnais/portee.md`, guard `src/scripts-tests/socle-portee-lisible.test.ts`, about 80 s): server tests chosen for one changed file, on `main` at `14edb196`, then on `dbd4e594` (2026-12-24). « Rows » are those of « Played for every change »; « star map tests » are defined under the page's « Ceilings ».
+**Reach of a server test** (`docs/systemes/harnais/portee.md`): server tests chosen for one changed file, `main` `14edb196` then `dbd4e594`.
 
-| Change alone | Before | After | Without rows | Without rows and star map tests |
+| Change alone | Before | After | No rows | No rows, no star map tests |
 |---|---|---|---|---|
 | `src/services/swn/galaxies.ts` | 537 | 253 | 157 | 12 |
 | `src/routes/cartes.test.ts` | 537 | 62 | 1 (itself) | 1 (itself) |
