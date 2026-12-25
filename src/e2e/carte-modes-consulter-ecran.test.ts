@@ -8,12 +8,20 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import Database from 'better-sqlite3';
 import { attendreTransitions, connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 import { attendreSysteme } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-modes-consulter';
 const O = { q: 80, r: 81 };
+
+// The frame draws a map's buttons one effect after the map's own state (CommandesSurface): a read right after a gesture waits for it.
+const devient = async (lire: () => Promise<unknown>, voulu: unknown, message?: string): Promise<void> => {
+  const fin = Date.now() + 5000;
+  while (!isDeepStrictEqual(await lire(), voulu) && Date.now() < fin) await new Promise((r) => setTimeout(r, 25));
+  assert.deepEqual(await lire(), voulu, message);
+};
 
 describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', { skip: skipBrowser, timeout: 900000 }, () => {
   let srv: Server;
@@ -493,12 +501,12 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     await page.getByRole('radio', { name: 'Éditer', exact: true }).click();
     await page.waitForFunction(() => location.search.includes('mode=edition'));
     assert.equal(await page.evaluate(() => history.length), longueur, 'l’historique garde sa longueur');
-    assert.equal(await page.getByRole('button', { name: 'Voyage', exact: true }).count(), 0, '« Voyage » disparaît en « Éditer »');
-    assert.equal(await entreCommandes(page, 'Renommer'), 1, '« Commandes » liste « Renommer »');
+    await devient(() => page.getByRole('button', { name: 'Voyage', exact: true }).count(), 0, '« Voyage » disparaît en « Éditer »');
+    await devient(() => entreCommandes(page, 'Renommer'), 1, '« Commandes » liste « Renommer »');
     await page.getByRole('radio', { name: 'Explorer', exact: true }).click();
     await page.waitForFunction(() => !location.search.includes('mode='));
     assert.equal(await page.evaluate(() => history.length), longueur);
-    assert.equal(await page.getByRole('button', { name: 'Voyage', exact: true }).count(), 1);
+    await devient(() => page.getByRole('button', { name: 'Voyage', exact: true }).count(), 1);
     await ctx.close();
   });
 
@@ -506,13 +514,13 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     const { page, ctx } = await galaxie('Léa', '?mode=edition');
     assert.equal(await page.getByRole('radiogroup', { name: 'Mode de l’outil' }).count(), 0);
     const v = page.getByRole('button', { name: 'Voyage', exact: true });
-    assert.equal(await v.getAttribute('aria-pressed'), 'false');
+    await devient(() => v.getAttribute('aria-pressed'), 'false');
     await v.click();
     await page.waitForFunction(() => location.search.includes('mode=voyage'));
-    assert.equal(await v.getAttribute('aria-pressed'), 'true');
+    await devient(() => v.getAttribute('aria-pressed'), 'true');
     await v.click();
     await page.waitForFunction(() => !location.search.includes('mode='));
-    assert.equal(await v.getAttribute('aria-pressed'), 'false');
+    await devient(() => v.getAttribute('aria-pressed'), 'false');
     await ctx.close();
   });
 
