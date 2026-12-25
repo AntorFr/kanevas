@@ -8,16 +8,16 @@ The controls of play and « Derniers jets » on the character sheet (E-45). The 
 |---|---|
 | Skills | the skill's name is a button that opens the roll dialog (`BoiteDialogue`): the six attributes (`Segments`, the skill's own preselected when the catalogue gives one, else none and « Lancer » waits), the talents' situational options as `Interrupteur`s, the options always applied written under them, the armour's penalty |
 | Saves, initiative | tapping the box rolls at once |
-| Weapons | tapping the name rolls attack and damage at once, with the « Si c'est raté » and shock reminders that apply, in one entry |
+| Weapons | tapping the name rolls attack and damage at once, with the « Si c'est raté » and shock reminders that apply, in one entry; the damage is written as text (drawn as dice only for a weapon without an attack roll) |
 | « Derniers jets » | `PanneauJets` at the bottom right, common to every tab, closed by default with the count; `EntreeJet` entries, newest first, 20 kept, gone after a reload (« Aucun jet pour l'instant. »); « Raté ? Relancer (Expert, une fois par scène) » where the class carries it, never on a re-roll |
 | Health | hit points and system strain (no strain for a character whose maximum is 0): a typed value or − / +, « sur N »; at 0 hit points « 0 PV : hors de combat » with its « ? » |
-| Effort | one token per point (`JetonsPoints`: full = committed for the day, half = for the scene, empty = free); tapping a committed token frees it; « + scène » and « + jour » (only while a point is free), « Fin de scène », « Après une nuit » |
+| Effort | one token per point (`JetonsPoints`: full = committed for the day, half = for the scene, empty = free); tapping a committed token frees it; « + scène » and « + jour » (only while a point is free), « Fin de scène » (only with a point committed for the scene), « Après une nuit » (only with a committed point) |
 | Charges | one token per charge (full = available, empty = used), « 6 / 8 », « utiliser » (not at 0), « recharger » (not when full) |
 | Journal | the play lines in words (`AD-personnages-jouer-6`) |
 
 ## Dice and colours
 
-The shape tells the die: d6 square, d20 hexagon, d8 lozenge (CSS `clip-path`); a discarded die is struck through and named « écarté ». The sheet's stylesheet gives the panel its slate header (`--pj-ident`) and the die colours (`--pj-de-6`, `--pj-comp` for d8, `--pj-attr` for d20), the Effort tokens `--pj-psy` and the charge tokens the objects' ink: `frontend/src/ui/` reads `--jeu-*` and `--jeton-couleur` and never names a `--pj-*` token.
+The shape tells the die: d6 square, d20 hexagon, d8 lozenge (CSS `clip-path`); any other die takes the d6's square and colour; a discarded die is struck through and named « écarté ». The sheet's stylesheet gives the panel its slate header (`--pj-ident`) and the die colours (`--pj-de-6`, `--pj-comp` for d8, `--pj-attr` for d20), the Effort tokens `--pj-psy` and the charge tokens the objects' ink: `frontend/src/ui/` reads `--jeu-*` and `--jeton-couleur` and never names a `--pj-*` token.
 
 ## Roles
 
@@ -29,8 +29,8 @@ The linked player and the GM outside Player mode have every control; a GM in Pla
 |---|---|
 | saving | the new value shows at once; gestures are sent one at a time |
 | conflict | the values go back to the last saved state; « Cette fiche a changé » + « Recharger » at the top of the page (the rolls are kept) |
-| refusal | the values go back; « Vous ne pouvez pas modifier ce personnage. »; the controls of play disappear |
+| refusal | the values go back; « Vous ne pouvez pas modifier ce personnage. »; the controls of play and the rolls' buttons disappear (the panel stays) |
 | any other failed write | the values go back; « Connexion perdue — rien n'a été enregistré. » + « Réessayer », which sends the whole state of the last gesture again, at the tap only |
 | typed value out of bounds | the box goes back to the saved value and says « Entre 0 et N. »; nothing is sent |
 
-Nothing is kept in the browser to be sent later (R-7).
+The conflict and failed-write messages stay until « Recharger » succeeds or « Réessayer » is tapped, even if a later gesture is saved. Nothing is kept in the browser to be sent later (R-7).
