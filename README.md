@@ -532,12 +532,9 @@ login and callback return `404`: no degraded mode. A set but
 empty or invalid value (malformed URL), however, makes startup fail
 (`ZodError`, `src/config/env.ts`).
 
-**Second provider (guests, AD-connexion-1).** `OIDC_SECOND_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET`, `_REDIRECT_URI` (path
-`/api/auth/oidc/second/callback`) go together: a partial set is ignored with a warning, a complete one without the main
-provider stops the startup. Both providers take `…_SCOPES` (default `openid profile email groups`), `…_CLE` (`<claim>:login`
-or `:mail`; `preferred_username:login`, second `email:mail`) and `…_LIBELLE` (button label). With both, `/connexion` offers
-one button each. The instance admin is the main provider's `parents` group, read from userinfo: without it nobody creates
-a universe; a second-provider session is never admin.
+**Second provider (guests, AD-connexion-1).** Optional `OIDC_SECOND_*` variables; settings, scopes, keys and labels:
+`docs/systemes/socle/exploitation.md`. The instance admin is the main provider's `parents` group, read from userinfo:
+without it nobody creates a universe; a second-provider session is never admin.
 
 ## Built web page (per version)
 
