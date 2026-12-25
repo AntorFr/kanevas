@@ -436,7 +436,7 @@ Where the ids are read: the element's from that list (« Rappel du système » c
 
 ### Characters in stub mode (`kanevas-personnages-socle`, `-gerer`)
 
-GM and player gestures (E-45: managing, identity, play) on two invented characters of « Éneria d'essai »: seed, `curl` calls, tests and recipe of play in `docs/systemes/outils/personnages-ecrans.md`.
+GM and player gestures (E-45: managing, identity, play) on two characters of « Éneria d'essai »: seed, `curl` calls, tests and recipe of play in `docs/systemes/outils/personnages-ecrans.md`.
 
 ### End-to-end tests
 
