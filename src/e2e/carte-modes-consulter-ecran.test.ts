@@ -78,6 +78,10 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     return nom === 'Consulter' ? coche && !enVoyage : coche;
   };
   const aller = async (page: Any, nom: string) => {
+    await choisir(page, nom);
+    await devient(() => actif(page, nom), true, `« ${nom} » affiché`);
+  };
+  const choisir = async (page: Any, nom: string) => {
     if (await actif(page, nom)) return;
     if (nom === 'Voyage') { if ((await voyage(page).count()) === 0) await aller(page, 'Consulter'); await voyage(page).click(); return; }
     if (nom === 'Consulter' && (await voyage(page).count()) > 0 && (await voyage(page).getAttribute('aria-pressed')) === 'true') { await voyage(page).click(); return; }
@@ -126,7 +130,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     assert.equal(await modes(lea.page).count(), 0, 'un seul mode : pas de contrôle');
     assert.equal(await voyage(lea.page).count(), 1, '« Voyage » est offert à tout lecteur');
     assert.equal(await lea.page.getByRole('radio', { name: /Éditer/ }).count(), 0, 'absente du DOM, jamais grisée');
-    assert.equal(await actif(lea.page, 'Consulter'), true);
+    await devient(() => actif(lea.page, 'Consulter'), true);
     await cap(lea.page, 'lea-galaxie-1280');
     await lea.ctx.close();
 
@@ -169,7 +173,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     assert.match(page.url(), /[?&]mode=voyage/);
     await page.reload();
     await page.locator('g.gx-systeme[aria-label="Vael"]').waitFor();
-    assert.equal(await actif(page, 'Voyage'), true);
+    await devient(() => actif(page, 'Voyage'), true);
     await aller(page, 'Consulter');
     assert.doesNotMatch(page.url(), /mode=/, 'consulter n’est jamais dans l’adresse');
     await ctx.close();
@@ -184,7 +188,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     assert.equal(await refus.page.getByRole('alert').count(), 0, 'aucun message');
     assert.equal(await refus.page.getByText(/stockage|mémor/i).count(), 0, 'aucun texte sur le stockage');
     await aller(refus.page, 'Voyage');
-    assert.equal(await actif(refus.page, 'Voyage'), true);
+    await devient(() => actif(refus.page, 'Voyage'), true);
     await refus.ctx.close();
   });
 
@@ -308,11 +312,11 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
 
   it('le MJ en « Créer / modifier » qui passe en mode joueur retombe sur « Consulter »', async () => {
     const { page, ctx } = await galaxie('Antor', '?mode=edition');
-    assert.equal(await actif(page, 'Créer / modifier'), true);
+    await devient(() => actif(page, 'Créer / modifier'), true);
     await page.getByRole('radio', { name: /Joueur/ }).click();
     await page.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
     await page.waitForFunction(() => document.querySelectorAll('[role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]').length === 0);
-    assert.equal(await actif(page, 'Consulter'), true);
+    await devient(() => actif(page, 'Consulter'), true);
     assert.equal(await page.getByRole('button', { name: 'Placer un système' }).count(), 0, 'aucune écriture en mode joueur');
     await ctx.close();
   });
@@ -326,7 +330,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     const boite = await segment(page, 'Consulter').boundingBox();
     assert.ok(boite);
     await page.mouse.click(boite.x + boite.width / 2, boite.y + boite.height / 2);
-    assert.equal(await actif(page, 'Créer / modifier'), true, 'le clic ne change pas le mode');
+    await devient(() => actif(page, 'Créer / modifier'), true, 'le clic ne change pas le mode');
     for (let i = 0; i < 25; i++) {
       await page.keyboard.press('Tab');
       const dans = await page.evaluate(() => document.activeElement?.closest('[role="radiogroup"][aria-label="Mode de l’outil"]') !== null);
@@ -335,7 +339,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     await page.keyboard.press('Escape');
     await dialogue.waitFor({ state: 'detached' });
     await aller(page, 'Voyage');
-    assert.equal(await actif(page, 'Voyage'), true, 'l’interrupteur revit boîte fermée');
+    await devient(() => actif(page, 'Voyage'), true, 'l’interrupteur revit boîte fermée');
     await ctx.close();
   });
 
