@@ -39,7 +39,7 @@ const tous = choisirFichiers(
   ['src', 'frontend/src'].flatMap((r) => readdirSync(r, { recursive: true }).map((f) => join(r, String(f)))),
 );
 const { parFichier, introuvables } = resoudre(demandes, tous);
-// A qualified name whose describe path the file does not declare names no test: nothing would be replayed.
+// A qualified name whose describe path the file does not declare names no test: it must not pass for a name found, even though the whole file would play.
 for (const [f, noms] of [...parFichier]) {
   const src = readFileSync(f, 'utf8');
   for (const n of [...noms]) {

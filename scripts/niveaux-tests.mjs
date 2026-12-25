@@ -67,7 +67,7 @@ function lireLitteral(source, i, gabarits) {
     const d = source[++j];
     if (d === undefined) return null;
     if (d === '\r') { if (source[j + 1] === '\n') j++; continue; }
-    if (d === '\n' || d === ' ' || d === ' ') continue;
+    if (d === '\n' || d === '\u2028' || d === '\u2029') continue;
     if (d === 'x') {
       const h = source.slice(j + 1, j + 3);
       if (!/^[0-9a-fA-F]{2}$/.test(h)) return null;
