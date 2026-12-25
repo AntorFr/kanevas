@@ -8,7 +8,7 @@ import type { DescriptionOutil, PropsOutil } from '../outils/types';
 import { ligneDeOutil, modesDeOutil, natureDeOutil } from '../outils/declaration';
 import type { Ecran } from '../registre';
 import type { UniversListe } from '../types';
-import { etatDeLEntree } from '../cadre/retour';
+import { etatDeLEntree, oublierModeJoueurDeLEntree } from '../cadre/retour';
 import { Refus, RetenirIntrouvable, useIntrouvableRetenu } from '../cadre/refus';
 import { Bouton, Chargement, ErreurChargement, PageIntrouvable } from '../ui';
 
@@ -26,14 +26,22 @@ type Etat =
 export function OutilEcran() {
   const { id, module, outil, cible, astre } = useParams();
   // The address itself restarts the read: a system's inside shares `cible` with its galaxy (E-23).
-  const { pathname, state: etatEntree, key: cleEntree } = useLocation();
+  const { pathname, key: cleEntree } = useLocation();
   const cle = `${module}/${outil}`;
   const [univers] = useCharge<UniversListe>(`/api/univers/${id}`);
   const mj = univers.etat === 'ok' && univers.valeur.role === 'mj';
   const mode = useBasculeMode(mj);
   // The entry says the surface was left in Player mode (AD-cartes-rendu-6): the GM's mode is set back before the first read.
-  const { setMode } = useVue();
-  const [joueurAPoser, setJoueurAPoser] = useState(() => etatDeLEntree(etatEntree, cleEntree)?.modeJoueur === true);
+  const { mode: modeChoisi, setMode } = useVue();
+  // Read from `history.state`, not the router's location: leaving Player mode rewrites it without the router seeing it.
+  const [joueurAPoser, setJoueurAPoser] = useState(
+    () => etatDeLEntree((window.history.state as { usr?: unknown } | null)?.usr, cleEntree)?.modeJoueur === true,
+  );
+  const modeAvant = useRef(modeChoisi);
+  useEffect(() => {
+    if (modeAvant.current === 'joueur' && modeChoisi === 'mj') oublierModeJoueurDeLEntree(cleEntree);
+    modeAvant.current = modeChoisi;
+  }, [modeChoisi, cleEntree]);
   useEffect(() => {
     if (!joueurAPoser || univers.etat === 'chargement') return;
     if (mj) setMode('joueur');

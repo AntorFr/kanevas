@@ -54,6 +54,25 @@ export function oublierVueDeLEntree(): void {
   if (typeof h.key === 'string' && lireCopie(h.key)) ecrireCopie(h.key, { idx: h.idx });
 }
 
+/**
+ * The GM left Player mode on the surface: the current entry and its copy no longer ask for it, so that the next mount of the screen
+ * (change of frame, reload) does not set it back.
+ */
+export function oublierModeJoueurDeLEntree(cle: string): void {
+  const h = window.history.state as { usr?: { etat?: unknown } | null } | null;
+  const porte = lireEtatVue(h?.usr?.etat);
+  if (porte?.modeJoueur) {
+    delete porte.modeJoueur;
+    window.history.replaceState({ ...h, usr: { ...h?.usr, etat: porte } }, '');
+  }
+  const copie = lireCopie(cle);
+  const etat = lireEtatVue(copie?.etat);
+  if (etat?.modeJoueur) {
+    delete etat.modeJoueur;
+    ecrireCopie(cle, { ...copie, etat });
+  }
+}
+
 /** Applies an `EtatVue` after the surface's own read: an id the read does not know is dropped (`connus`). */
 export function appliquerApresLecture(etat: EtatVue, connus: ReadonlySet<string>): EtatVue {
   return etat.selection ? { ...etat, selection: etat.selection.filter((id) => connus.has(id)) } : etat;
