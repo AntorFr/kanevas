@@ -32,10 +32,13 @@ export function choisirFichiers(fichiers, { local = false } = {}) {
     .sort();
 }
 
-/** Splits what `{tests}` rendered into names: on `|` and line ends, never on spaces. */
+/**
+ * AD-rejeu-3: one argument is one name (trimmed, never split) when several are given; a single argument is
+ * split at line ends only (`resoudre` then splits a line on `|` when, whole, it names no test).
+ */
 export function decouperTests(arguments_) {
-  const noms = arguments_.join('\n').split(/[|\r\n]+/).map((n) => n.trim()).filter(Boolean);
-  return [...new Set(noms)];
+  const bruts = arguments_.length === 1 ? arguments_[0].split(/[\r\n]+/) : arguments_;
+  return [...new Set(bruts.map((n) => n.trim()).filter(Boolean))];
 }
 
 /** The test's own name: the last segment of `describe > test`. */
@@ -44,12 +47,52 @@ export function nomPropre(nom) {
   return i >= 0 ? nom.slice(i + SEP.length) : nom;
 }
 
-/** True when `source` declares a test or suite titled exactly `propre`: `it('…'`, `test("…"`, `describe(`…``. */
-export function declare(source, propre) {
-  const formes = new Set([propre, propre.replace(/'/g, "\\'"), propre.replace(/"/g, '\\"'), propre.replace(/`/g, '\\`')]);
-  for (const forme of formes) {
-    const re = new RegExp(`\\b(?:it|test|describe|suite)(?:\\.\\w+)?\\(\\s*(['"\`])${forme.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')}\\1`);
-    if (re.test(source)) return true;
+const ECHAPPEES = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f', v: '\v', 0: '\0' };
+
+/**
+ * Reads the string literal starting at `source[i]` (`'…'`, `"…"` or a `` `…` `` without `${`) and returns its
+ * value, decoded as JavaScript does (AD-rejeu-2), or null when it is not such a literal. With `gabarits`,
+ * a `${` of a template is kept as written instead: the inventory's doors name such a title by its source text.
+ */
+function lireLitteral(source, i, gabarits) {
+  const q = source[i];
+  if (q !== "'" && q !== '"' && q !== '`') return null;
+  let v = '';
+  for (let j = i + 1; j < source.length; j++) {
+    const c = source[j];
+    if (c === q) return v;
+    if (c === '\n' && q !== '`') return null;
+    if (!gabarits && q === '`' && c === '$' && source[j + 1] === '{') return null;
+    if (c !== '\\') { v += c; continue; }
+    const d = source[++j];
+    if (d === undefined) return null;
+    if (d === '\r') { if (source[j + 1] === '\n') j++; continue; }
+    if (d === '\n' || d === '\u2028' || d === '\u2029') continue;
+    if (d === 'x') {
+      const h = source.slice(j + 1, j + 3);
+      if (!/^[0-9a-fA-F]{2}$/.test(h)) return null;
+      v += String.fromCharCode(parseInt(h, 16)); j += 2;
+    } else if (d === 'u') {
+      if (source[j + 1] === '{') {
+        const f = source.indexOf('}', j);
+        const h = f < 0 ? '' : source.slice(j + 2, f);
+        if (!/^[0-9a-fA-F]{1,6}$/.test(h) || parseInt(h, 16) > 0x10ffff) return null;
+        v += String.fromCodePoint(parseInt(h, 16)); j = f;
+      } else {
+        const h = source.slice(j + 1, j + 5);
+        if (!/^[0-9a-fA-F]{4}$/.test(h)) return null;
+        v += String.fromCharCode(parseInt(h, 16)); j += 4;
+      }
+    } else v += Object.hasOwn(ECHAPPEES, d) ? ECHAPPEES[d] : d;
+  }
+  return null;
+}
+
+/** True when `source` declares a test or suite whose literal title is worth exactly `propre` (AD-rejeu-2). */
+export function declare(source, propre, { gabarits = false } = {}) {
+  const re = /\b(?:it|test|describe|suite)(?:\.\w+)?\(\s*(?=['"`])/g;
+  for (let m = re.exec(source); m; m = re.exec(source)) {
+    if (lireLitteral(source, re.lastIndex, gabarits) === propre) return true;
   }
   return false;
 }
@@ -63,10 +106,11 @@ export function trouverFichiers(nom, fichiers, lire = (f) => readFileSync(f, 'ut
 }
 
 /**
- * Resolves each requested name to files. A token not found as is falls back to the raw arguments
- * taken one by one. Returns `{ parFichier: Map<file, Set<name>>, introuvables: string[] }`.
+ * Resolves each requested name to files (AD-rejeu-3). A single argument is cut at line ends, each line taken
+ * whole first and cut on `|` only when whole it names no test of any file. Returns
+ * `{ parFichier: Map<file, Set<name>>, introuvables: string[] }`.
  */
-export function resoudre(arguments_, fichiers, lire) {
+export function resoudre(arguments_, fichiers, lire = (f) => readFileSync(f, 'utf8')) {
   const parFichier = new Map();
   const introuvables = [];
   const poser = (nom) => {
@@ -77,35 +121,29 @@ export function resoudre(arguments_, fichiers, lire) {
     }
     return trouves.length > 0;
   };
+  const seul = arguments_.length === 1;
+  const vus = new Set();
+  const traiter = (nom) => {
+    if (vus.has(nom)) return;
+    vus.add(nom);
+    if (!poser(nom)) introuvables.push(nom);
+  };
   for (const nom of decouperTests(arguments_)) {
-    if (poser(nom)) continue;
-    const reprises = arguments_.map((a) => a.trim()).filter(Boolean);
-    const ok = reprises.length > 1 && reprises.every((a) => trouverFichiers(a, fichiers, lire).length > 0);
-    if (ok) reprises.forEach(poser);
-    else introuvables.push(nom);
+    // « Names a test »: some file declares the whole line with its describe path (a last segment alone is not enough).
+    if (!seul || !nom.includes('|') || fichiers.some((f) => cheminDeclare(nom, lire(f)))) traiter(nom);
+    else for (const part of nom.split('|').map((n) => n.trim()).filter(Boolean)) traiter(part);
   }
   return { parFichier, introuvables };
 }
 
 /**
- * Anchored regex source for `--test-name-pattern`. The engine matches the full name (suite names and
- * test name joined by spaces): a qualified `describe > test` keeps its path, so a same-titled test under
- * another describe is not replayed. A bare title also matches after any suites' names. A title that itself
- * contains ' > ' is matched literally as the last alternative.
- */
-export function motif(nom) {
-  const esc = (t) => t.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
-  if (!nom.includes(SEP)) return `(^| )${esc(nom)}$`;
-  return `^${esc(nom.split(SEP).join(' '))}$|(^| )${esc(nom)}$`;
-}
-
-/**
  * True when `source` can hold the qualified `nom`: some split of it at ' > ' leaves a declared title and
  * declared describe titles before it. A path naming no describe of the file names no test (used by the replay).
+ * `options` are those of `declare`.
  */
-export function cheminDeclare(nom, source) {
+export function cheminDeclare(nom, source, options) {
   const m = nom.split(SEP);
-  return m.some((_, i) => declare(source, m.slice(i).join(SEP)) && m.slice(0, i).every((s) => declare(source, s)));
+  return m.some((_, i) => declare(source, m.slice(i).join(SEP), options) && m.slice(0, i).every((s) => declare(source, s, options)));
 }
 
 // ---------------------------------------------------------------------------------------------

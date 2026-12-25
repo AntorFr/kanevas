@@ -18,7 +18,9 @@ after(() => { for (const d of jetables) rmSync(d, { recursive: true, force: true
 const EN = "import assert from 'node:assert/strict';\nimport { describe, test } from 'node:test';\n";
 const FICHIER = `${EN}describe('X', () => {\n  test('vert', () => { assert.ok(true); });\n  test('rouge', () => { assert.fail('rouge'); });\n});\n`;
 
-function depot(): string {
+const VERT_SEUL = `${EN}describe('X', () => {\n  test('vert', () => { assert.ok(true); });\n});\n`;
+
+function depot(fichier = VERT_SEUL): string {
   const d = mkdtempSync(join(tmpdir(), 'rejeu-rapport-'));
   jetables.push(d);
   cpSync(join(RACINE, 'scripts'), join(d, 'scripts'), { recursive: true });
@@ -26,7 +28,7 @@ function depot(): string {
   writeFileSync(join(d, 'package.json'), JSON.stringify({ type: 'module' }));
   mkdirSync(join(d, 'frontend/src'), { recursive: true });
   mkdirSync(join(d, 'src'), { recursive: true });
-  writeFileSync(join(d, 'src/x.test.ts'), FICHIER);
+  writeFileSync(join(d, 'src/x.test.ts'), fichier);
   return d;
 }
 const lance = (d: string, ...args: string[]) => {
@@ -49,9 +51,17 @@ describe('rejeu : le rapport resultats.tap', () => {
   });
 
   test('un test nommé rouge est écrit « not ok », et la sortie est non nulle', () => {
-    const d = depot();
+    const d = depot(FICHIER);
     const r = rejoue(d, 'X > rouge');
     assert.notEqual(r.status, 0);
+    assert.match(rapport(d), /^\s+not ok \d+ - rouge$/m);
+  });
+
+  test('nommer vert à côté de rouge : sortie non nulle, les deux lignes au rapport', () => {
+    const d = depot(FICHIER);
+    const r = rejoue(d, 'X > vert');
+    assert.notEqual(r.status, 0);
+    assert.match(rapport(d), /^\s+ok \d+ - vert$/m);
     assert.match(rapport(d), /^\s+not ok \d+ - rouge$/m);
   });
 
