@@ -81,63 +81,66 @@ export function ChampCompte({
 
   return (
     <div className="champ champ-compte">
-      <Champ
-        etiquette={etiquette}
-        value={value}
-        {...reste}
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={affiche ? true : undefined}
-        aria-controls={affiche ? idListe : undefined}
-        aria-activedescendant={affiche && actif >= 0 ? `${idListe}-${actif}` : undefined}
-        autoComplete="off"
-        onChange={(e: { target: { value: string } }) => {
-          choisi.current = null;
-          onChoix?.(null);
-          setOuvert(true);
-          onChange(e.target.value);
-        }}
-        onFocus={() => setOuvert(true)}
-        onBlur={() => setOuvert(false)}
-        onKeyDown={(e: React.KeyboardEvent) => {
-          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-            if (propositions.length === 0) return;
-            e.preventDefault();
-            if (!affiche) {
-              setOuvert(true);
-              return;
+      {/* The panel hangs from the field, above the help text. */}
+      <div className="ancre-comptes">
+        <Champ
+          etiquette={etiquette}
+          value={value}
+          {...reste}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={affiche ? true : undefined}
+          aria-controls={affiche ? idListe : undefined}
+          aria-activedescendant={affiche && actif >= 0 ? `${idListe}-${actif}` : undefined}
+          autoComplete="off"
+          onChange={(e: { target: { value: string } }) => {
+            choisi.current = null;
+            onChoix?.(null);
+            setOuvert(true);
+            onChange(e.target.value);
+          }}
+          onFocus={() => setOuvert(true)}
+          onBlur={() => setOuvert(false)}
+          onKeyDown={(e: React.KeyboardEvent) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              if (propositions.length === 0) return;
+              e.preventDefault();
+              if (!affiche) {
+                setOuvert(true);
+                return;
+              }
+              const pas = e.key === 'ArrowDown' ? 1 : -1;
+              setActif(actif < 0 ? (pas > 0 ? 0 : propositions.length - 1) : (actif + pas + propositions.length) % propositions.length);
+            } else if (e.key === 'Enter' && affiche && actif >= 0) {
+              e.preventDefault();
+              choisir(propositions[actif]!);
+            } else if (e.key === 'Escape' && affiche) {
+              e.preventDefault();
+              setOuvert(false);
             }
-            const pas = e.key === 'ArrowDown' ? 1 : -1;
-            setActif(actif < 0 ? (pas > 0 ? 0 : propositions.length - 1) : (actif + pas + propositions.length) % propositions.length);
-          } else if (e.key === 'Enter' && affiche && actif >= 0) {
-            e.preventDefault();
-            choisir(propositions[actif]!);
-          } else if (e.key === 'Escape' && affiche) {
-            e.preventDefault();
-            setOuvert(false);
-          }
-        }}
-      />
+          }}
+        />
+        {affiche && (
+          <div className="liste-liens liste-comptes" id={idListe} role="listbox" aria-label="Comptes proposés">
+            {propositions.map(({ compteId, nom }, i) => (
+              <div
+                key={compteId}
+                id={`${idListe}-${i}`}
+                role="option"
+                className="option"
+                aria-selected={i === actif}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  choisir({ compteId, nom });
+                }}
+              >
+                <span className="titre-option" title={nom}>{nom}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
       {aide && <p className="aide-champ">{aide}</p>}
-      {affiche && (
-        <div className="liste-liens liste-comptes" id={idListe} role="listbox" aria-label="Comptes proposés">
-          {propositions.map(({ compteId, nom }, i) => (
-            <div
-              key={compteId}
-              id={`${idListe}-${i}`}
-              role="option"
-              className="option"
-              aria-selected={i === actif}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                choisir({ compteId, nom });
-              }}
-            >
-              <span className="titre-option" title={nom}>{nom}</span>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

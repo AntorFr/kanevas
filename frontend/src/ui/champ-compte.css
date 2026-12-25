@@ -1,9 +1,10 @@
 /* The account field's panel (B-156): floats under the field, at its width; colours only through tokens.css. */
-.champ-compte { position: relative; }
+.champ-compte .ancre-comptes { position: relative; }
 .champ-compte .liste-comptes { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; margin: var(--e-1) 0 0; }
 /* docs/charte.md: 50vh at every width (liste-liens.css raises it to 70vh under 760 px for the « [[ » list). */
 @media (max-width: 760px) { .champ-compte .liste-comptes { max-height: 50vh; } }
 .champ-compte .aide-champ { margin: var(--e-1) 0 0; font-size: var(--t-12); color: var(--texte-3); }
-/* In a form row the help text leaves the flow, so it never shifts the row's alignment. */
-.formulaire-ligne { padding-bottom: var(--e-5); }
-.formulaire-ligne .champ-compte .aide-champ { position: absolute; left: 0; top: 100%; }
+/* In a form row the help text stays in the flow, under its field, so the row is aligned from its top: the fields share
+   their label height, and the button, which has no label, is pushed down by it. Other form rows are untouched. */
+.formulaire-ligne:has(> .champ-compte) { align-items: flex-start; }
+.formulaire-ligne:has(> .champ-compte) > .bouton { margin-top: calc(var(--t-13) * 1.5 + var(--e-1)); }
