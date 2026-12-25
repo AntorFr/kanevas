@@ -268,4 +268,28 @@ describe('E-23 la carte d’un système en surface, avec son panneau « Contenu 
     assert.equal(await panneau(page, 'Astre').evaluate((e: Element) => e.scrollTop), 0, 'la tête du panneau et « Fermer » sont visibles');
     await ctx.close();
   });
+
+  it('système inconnu : « Page introuvable. » reste, sans remontrer le chargement de l’outil', async () => {
+    const { page, ctx } = await connecte(browser, srv.base, 'Antor');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // Every state the page goes through, recorded from the first byte: a loading line after the refusal is a second read.
+    await page.addInitScript(() => {
+      const w = window as unknown as { vus: string[] };
+      w.vus = [];
+      new MutationObserver(() => {
+        const t = document.body?.innerText ?? '';
+        const etat = t.includes('Page introuvable.') ? 'refus' : t.includes('Chargement de l\'outil…') ? 'chargement' : null;
+        if (etat !== null && w.vus.at(-1) !== etat) w.vus.push(etat);
+      }).observe(document, { childList: true, subtree: true, characterData: true });
+    });
+    await page.goto(`${galaxie()}/interieur/1/1`);
+    await page.getByRole('heading', { name: 'Page introuvable.' }).waitFor();
+    await page.waitForLoadState('load');
+    // The frame has swapped to the documents one: the screen is mounted again under it.
+    await page.locator('main.principal').getByRole('heading', { name: 'Page introuvable.' }).waitFor();
+    await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+    const vus = (await page.evaluate(() => (window as unknown as { vus: string[] }).vus)) as string[];
+    assert.deepEqual(vus.slice(vus.indexOf('refus')), ['refus']);
+    await ctx.close();
+  });
 });
