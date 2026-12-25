@@ -1,4 +1,4 @@
-# AD-zonesroutes-4 — The name of a zone is placed inside its polygon by the labels' pass
+# AD-zonesroutes-4 — A zone not shown at the opening is named at its anchor
 
 ## Status
 

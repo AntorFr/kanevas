@@ -18,6 +18,8 @@ Prevents: twelve lines crossing every orbit and body (the reference shows marks,
 
 hours on every orbit ring (clutter); hiding the marks when zoomed out (the checkbox is the choice).
 
+*Amended:* the hour marks are obstacles only of the labels that may hide: a star's or a planet's name with no free place, a cloud's name and the « zone de transition (sauts) » legend may lie on a mark (AD-carte-4).
+
 ## Consequences
 
 The rule is written in the page of the spatial map that cites this decision.

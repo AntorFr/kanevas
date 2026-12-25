@@ -18,6 +18,8 @@ A comet's tail is the core's picture: `aspectDessus(astre)` (`ciel-systeme.ts`) 
 
 a vector tail replacing the picture (the picture already carries a streaky gas tail and a curved dust tail, and `-aspects-reliefs` owns their look; the filament only stresses its direction); changing the core to take a direction (the picture would then differ between the map and the illustration, and the core is not touched by this slice).
 
+*Amended:* a tail is an obstacle only of the labels that may hide: a star's or a planet's name with no free place, a cloud's name and the « zone de transition (sauts) » legend may lie on it (AD-carte-4).
+
 ## Consequences
 
 The rule is written in the page of the spatial map that cites this decision.
