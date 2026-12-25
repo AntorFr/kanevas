@@ -12,6 +12,7 @@ import { connecte, launch, skipBrowser, startServer, type Any, type Server } fro
 
 const SHOTS = '/tmp/cap-systeme-surface';
 const O = { q: 60, r: 71 };
+const J = { q: 90, r: 91 };
 const NOM = 'Le très long système aux confins du secteur des Marches';
 
 describe('E-23 la carte d’un système en surface, avec son panneau « Contenu »', { skip: skipBrowser, timeout: 900000 }, () => {
@@ -69,6 +70,16 @@ describe('E-23 la carte d’un système en surface, avec son panneau « Contenu 
       const ast = db.prepare('INSERT INTO swn_astres (systeme_id, cle, genre, parent_id, etoile_rang, type, nom, orbite, heure, taille) VALUES (?,?,?,?,?,?,?,?,?,?)');
       ast.run(centre, 'soleil', 'etoile', null, 0, 'jaune', 'Soleil', 0, 0, 0.3);
       for (let i = 0; i < 14; i++) ast.run(centre, `p${i}`, 'planete', null, 0, 'tellurique', `Monde-${i}`, i + 1, (i % 11) + 1, 0.3);
+      // A second system with a jump point on each of its six sides: its jump card has to take a corner near an arrow.
+      const sys = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',0,0)");
+      const carrefour = sys.run(gid, univers, 'css-carrefour', 'Carrefour', J.q, J.r).lastInsertRowid as number;
+      ast.run(carrefour, 'soleil', 'etoile', null, 0, 'jaune', 'Soleil', 0, 0, 1);
+      const route = db.prepare('INSERT INTO swn_routes (galaxie_id, univers_id, depuis_id, vers_id, publique, longueur, type_lien) VALUES (?,?,?,?,1,3,?)');
+      [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, 1]].forEach(([dq, dr], i) => {
+        const v = sys.run(gid, univers, `css-voisin-${i}`, `Voisin ${i}`, J.q + dq!, J.r + dr!).lastInsertRowid as number;
+        route.run(gid, univers, carrefour, v, 'Pirate');
+        ast.run(v, 'soleil', 'etoile', null, 0, 'jaune', 'Soleil', 0, 0, 1);
+      });
     } finally { db.close(); }
   }, { timeout: 180000 });
   after(async () => { await browser?.close(); srv?.stop(); });
@@ -184,6 +195,69 @@ describe('E-23 la carte d’un système en surface, avec son panneau « Contenu 
     await page.keyboard.press('Enter');
     await corps(page).waitFor();
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-cle') ?? document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName), 'p3');
+    await ctx.close();
+  });
+
+  for (const [l, h] of [[1280, 800], [834, 1112], [844, 390]] as const) {
+    it(`${l} px : la carte d’un point de saut reste sous la rangée du cadre, son titre et « Fermer » atteignables`, async () => {
+      const { page, ctx } = await connecte(browser, srv.base, 'Léa');
+      await page.setViewportSize({ width: l, height: h });
+      await page.goto(`${galaxie()}/interieur/${J.q}/${J.r}`);
+      await page.locator('.cs-sortie').first().waitFor();
+      await contenu(page).click();
+      await panneau(page).waitFor({ state: 'detached' });
+      await page.locator('.cs-sortie').first().click();
+      const carte = page.locator('aside.cs-saut');
+      await carte.locator('canvas').waitFor();
+      await page.screenshot({ path: `${SHOTS}/${l}-saut.png` });
+      const b = await carte.boundingBox();
+      for (const s of ['.pastille-cadre', '.commandes']) {
+        const c = await page.locator(s).boundingBox();
+        const coupes = b.x < c.x + c.width && c.x < b.x + b.width && b.y < c.y + c.height && c.y < b.y + b.height;
+        assert.equal(coupes, false, `la carte (${Math.round(b.x)},${Math.round(b.y)}) passe sous ${s} (${Math.round(c.x)},${Math.round(c.y)})`);
+      }
+      for (const cible of [carte.getByRole('heading'), carte.getByRole('button', { name: 'Fermer', exact: true })]) {
+        await cible.scrollIntoViewIfNeeded();
+        assert.equal(await cible.evaluate((e: Element) => {
+          const r = e.getBoundingClientRect();
+          return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }), true, 'rien ne recouvre la carte');
+      }
+      await ctx.close();
+    });
+  }
+
+  it('cœur indisponible à 1280 px : « Réessayer » atteignable, pas de « Plein écran », les listes restent dans « Contenu »', async () => {
+    const { page, ctx } = await connecte(browser, srv.base, 'Antor');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.route('**/*.wasm', (r: Any) => r.abort());
+    await page.goto(adr());
+    await page.getByText('La carte ne peut pas s’afficher ici.').waitFor();
+    await corps(page).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Plein écran', exact: true }).count(), 0);
+    await page.getByRole('button', { name: 'Réessayer', exact: true }).click({ trial: true });
+    await ctx.close();
+  });
+
+  it('« Éditer », « Contenu » relâché : « Ajouter un astre… » de « Commandes » ouvre son dialogue', async () => {
+    const { page, ctx } = await ouvre('Antor', 1280, 800);
+    await contenu(page).click();
+    await panneau(page).waitFor({ state: 'detached' });
+    await page.getByRole('radio', { name: 'Éditer', exact: true }).click();
+    await lignes(page);
+    await page.getByRole('menuitem', { name: 'Ajouter un astre…', exact: true }).click();
+    await page.getByRole('dialog').waitFor();
+    await ctx.close();
+  });
+
+  it('l’adresse d’un corps : cadre surface, le panneau du corps, sa fermeture rend « Contenu »', async () => {
+    const { page, ctx } = await connecte(browser, srv.base, 'Léa');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${adr()}/astre/p3`);
+    await panneau(page, 'Astre').waitFor();
+    assert.equal(await page.locator('main.principal').count(), 0);
+    await panneau(page, 'Astre').getByRole('button', { name: 'Fermer', exact: true }).click();
+    await corps(page).waitFor();
     await ctx.close();
   });
 
