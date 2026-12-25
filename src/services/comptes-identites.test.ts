@@ -135,3 +135,42 @@ test('modifierCompte : le mail est rogné et mis en minuscules, admin_vu_le jama
   assert.equal(modifierCompte(db, lea.id, { mail: ' L@X.Org ', pseudo: 'P', login: 'lea2' }).email, 'l@x.org');
   assert.equal((db.prepare('SELECT admin_vu_le a FROM comptes WHERE id = ?').get(lea.id) as { a: string }).a, D);
 });
+
+test('login égal au mail d’un autre compte, quelle que soit la casse : conflit champ login, rien d’écrit', () => {
+  const db = nouvelle();
+  // le mail de Bob vient de sa connexion, celui d'Élodie porte une majuscule accentuée
+  assurerCompteOidc(db, { champ: 'mail', valeur: 'bob@exemple.org' });
+  assurerCompteOidc(db, { champ: 'mail', valeur: 'élodie@exemple.org' });
+  const lea = assurerCompte(db, 'lea');
+  const avant = db.prepare('SELECT * FROM comptes ORDER BY id').all();
+  for (const login of ['Bob@Exemple.org', 'bob@exemple.org', '  BOB@EXEMPLE.ORG  ', 'Élodie@Exemple.org']) {
+    const e = refus(() => modifierCompte(db, lea.id, { login, pseudo: 'Zed' }));
+    assert.equal(e.code, 'conflit', login);
+    assert.equal(e.champ, 'login', login);
+    assert.equal(e.message, 'Cet identifiant est déjà pris.', login);
+  }
+  assert.deepEqual(db.prepare('SELECT * FROM comptes ORDER BY id').all(), avant);
+  // un texte seulement voisin du mail reste libre
+  assert.equal(modifierCompte(db, lea.id, { login: 'bob@exemple.or' }).username, 'bob@exemple.or');
+});
+
+test('son propre mail est accepté comme login, posé avant ou dans le même geste', () => {
+  const db = nouvelle();
+  const bob = assurerCompteOidc(db, { champ: 'mail', valeur: 'bob@exemple.org' });
+  assert.equal(modifierCompte(db, bob.id, { login: 'Bob@Exemple.org' }).username, 'Bob@Exemple.org');
+  const lea = assurerCompte(db, 'lea');
+  const c = modifierCompte(db, lea.id, { login: 'Lea@Exemple.org', mail: 'lea@exemple.org' });
+  assert.equal(c.username, 'Lea@Exemple.org');
+  assert.equal(c.email, 'lea@exemple.org');
+});
+
+test('un mail égal au login d’un autre compte est accepté, et ce compte garde son login en se réécrivant', () => {
+  const db = nouvelle();
+  const porteur = assurerCompte(db, 'lea@exemple.org');
+  const autre = assurerCompte(db, 'seb');
+  assert.equal(modifierCompte(db, autre.id, { mail: 'lea@exemple.org' }).email, 'lea@exemple.org');
+  // le login inchangé n'est pas un « login nouveau » : l'écran qui renvoie tous les champs n'est pas refusé
+  const c = modifierCompte(db, porteur.id, { login: 'lea@exemple.org', pseudo: 'Léa' });
+  assert.equal(c.username, 'lea@exemple.org');
+  assert.equal(c.nom, 'Léa');
+});

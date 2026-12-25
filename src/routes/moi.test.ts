@@ -110,3 +110,17 @@ test('l’historique d’un univers nomme l’auteur par son pseudo une fois pos
   assert.ok(JSON.stringify(c.json()).includes('Maître Antor'));
   await w.app.close();
 });
+
+test('PATCH /api/moi : un login égal au mail d’un autre compte → 409 champ login, rien d’écrit ; le sien est accepté', async () => {
+  const w = await monde();
+  assert.equal((await w.appel(w.antor, 'PATCH', '/api/moi', { mail: 'bob@exemple.org' })).statusCode, 200);
+  const pris = await w.appel(w.lea, 'PATCH', '/api/moi', { login: 'Bob@Exemple.org' });
+  assert.equal(pris.statusCode, 409, pris.body);
+  assert.equal(pris.json().champ, 'login');
+  assert.equal(pris.json().message, 'Cet identifiant est déjà pris.');
+  assert.equal((await w.appel(w.lea, 'GET', '/api/moi')).json().username, 'lea');
+  const sien = await w.appel(w.antor, 'PATCH', '/api/moi', { login: 'Bob@Exemple.org' });
+  assert.equal(sien.statusCode, 200, sien.body);
+  assert.equal(sien.json().username, 'Bob@Exemple.org');
+  await w.app.close();
+});
