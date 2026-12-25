@@ -16,7 +16,7 @@ The text typed is compared with every login (exact), every mail (normalised) and
 2. else an account has it as mail: it is added, whatever displayed names equal it (a pseudo never blocks an add by mail);
 3. else one account has it as displayed name: it is added; several are refused.
 
-A refusal adds nobody. It reads « Plusieurs comptes portent ce nom : saisissez son adresse email. », or, for a text containing « @ », « Plusieurs comptes correspondent à cette adresse : demandez à la personne de choisir un pseudo dans « Mon compte », puis ajoutez-la par ce pseudo. ». A suggestion matches a prefix of the login or the displayed name, never of the mail, and returns `{compteId, nom}`; the add then carries the `compteId`.
+A refusal adds nobody. It reads « Plusieurs comptes portent ce nom : saisissez son adresse email. », or, for a text containing « @ », « Plusieurs comptes correspondent à cette adresse : demandez à la personne de choisir un pseudo dans « Mon compte », puis ajoutez-la par ce pseudo. ». A suggestion matches a prefix of the login or the displayed name, never of the mail unless it is the displayed name, and returns `{compteId, nom}`; the add then carries the `compteId`.
 
 ## Rejected options
 
