@@ -7,11 +7,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 
-import * as passe from './routes/fichiers-temporaires.js';
+// A temporary directory of this file's own, set before the module reads it: the checkout is then outside it wherever it sits.
+const prive = mkdtempSync(join(tmpdir(), 'passe-plats-'));
+process.env.TMPDIR = prive;
+const passe = await import('./routes/fichiers-temporaires.js');
 
-const volume = mkdtempSync(join(tmpdir(), 'passe-plats-'));
+const volume = mkdtempSync(join(tmpdir(), 'volume-'));
 writeFileSync(join(volume, 'jeton'), 'abc');
-after(() => rmSync(volume, { recursive: true, force: true }));
+after(() => rmSync(prive, { recursive: true, force: true }));
 
 const FICHIERS = ['existsTmp', 'existeTmp', 'readFileTmp', 'lireTmp', 'lireOctetsTmp', 'statTmp'] as const;
 const DOSSIERS = ['readdirTmp', 'listerTmp', 'listerArbreTmp', 'compterTmp', 'compterFichiersTmp', 'fichiersTmp'] as const;
