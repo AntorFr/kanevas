@@ -114,7 +114,8 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
   .commandes .mode button, .commandes .choix-segmente [role="radio"] { min-height: 44px; }
 }
 .commandes .bouton-icone[aria-pressed="true"] { background: var(--accent-fond); color: var(--accent-texte); }
-.commandes .bouton.appuye[aria-pressed="true"], .commandes .bouton-icone[aria-pressed="true"] { background: var(--accent-fond); color: var(--accent-texte); }
+/* A pressed command sits on the surface itself (a map may be dark in the light theme): the accent tint goes over an opaque ground. */
+.commandes .bouton.appuye[aria-pressed="true"], .commandes .bouton-icone[aria-pressed="true"] { background: linear-gradient(var(--accent-fond), var(--accent-fond)), var(--surface); color: var(--accent-texte); }
 
 /* In place (the system's map, still in the documents frame) the mode control keeps 44 px targets on a phone. */
 .modes-surface { display: contents; }
