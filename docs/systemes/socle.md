@@ -130,7 +130,7 @@ Each decision is stated in the invariants above and in the page of its topic, wi
 | AD-connexion-4 | **Login, mail, pseudo, and one displayed name computed by the database** | `adr/ad-connexion-4-login-mail-pseudo-displayed-name.md` | in force |
 | AD-connexion-5 | **The session carries its provider; the admin needs a principal session** | `adr/ad-connexion-5-admin-needs-a-principal-session.md` | in force |
 | AD-connexion-6 | **Creating a universe is the instance admin's** | `adr/ad-connexion-6-only-the-admin-creates-a-universe.md` | in force |
-| AD-connexion-7 | **Finding an account to add: login, then mail, then displayed name** | `adr/ad-connexion-7-finding-an-account-to-add.md` | in force |
+| AD-connexion-7 | **Finding an account to add: by login, mail or displayed name, never when the text names two accounts** | `adr/ad-connexion-7-finding-an-account-to-add.md` | in force |
 | AD-connexion-8 | **A login or mail written by its owner is trusted (accepted risk)** | `adr/ad-connexion-8-a-written-login-or-mail-is-trusted.md` | in force |
 | AD-rust-1 | **One Cargo workspace in `rust/`, one crate per module** | `adr/ad-rust-1-one-cargo-workspace-in-rust-one-crate.md` | in force |
 | AD-rust-2 | **`wasm-bindgen --target web`, one artefact shared by both sides** | `adr/ad-rust-2-wasm-bindgen-target-web-one.md` | in force |
