@@ -28,12 +28,12 @@ Roles apply **per universe**: the same account can be GM in one universe and Pla
 
 ## Map
 
-- `src/server.ts`, `src/app.ts`: startup and assembly of the one Fastify application (`buildApp`), where every route registers (AD-4). `src/config/env.ts` reads the environment.
+- `src/server.ts`, `src/app.ts`: startup and assembly of the one Fastify application (`buildApp`), where every route registers (AD-4), through `monterApp` (`src/app-socle.ts`: the base and the two guards). `src/config/env.ts` reads the environment.
 - `src/routes/`: thin routes. `health.ts` (`GET /healthz`), `auth.ts` with `services/oidc.ts` (OIDC login and callback), `session.ts` (the guard and the brand files), `frontend.ts` (the build behind the guard), `erreurs.ts` (service errors into HTTP answers), `pages.ts` (the stub's HTML pages), `bouchon.ts` (stub mode), `univers.ts`, `instance.ts`.
 - `src/services/`: the only code that reads or writes data (AD-2): `comptes`, `univers`, `membres`, `instance`, `droits`, `session`, `cles`, `historique`, plus the services of each subsystem.
 - `src/db/`: opening the SQLite file and the numbered migrations applied at startup (AD-14).
 - `frontend/`: the React and Vite application (AD-57). The shell is `Cadre.tsx` and `Barre.tsx`; screens register in `registre.ts`; the sidebar items are in `items.ts`; tokens and components are in `frontend/src/ui/`.
-- `src/bouchon/`: the stub's seed and the import sample (`exploitation.md`).
+- `src/bouchon/`: the stub's seed (`depart.ts`, which composes the seeds of `semis/`, one per subsystem) and the import sample (`exploitation.md`).
 - `rust/`, `src/wasm/`: the Rust core and its loaders (`rust.md`).
 - `Dockerfile`, `.github/workflows/docker-publish.yml`: the image and its publication (`exploitation.md`).
 - `src/e2e/`: screen tests, a real server in stub mode driven by a browser (Playwright; a missing one fails these files).
