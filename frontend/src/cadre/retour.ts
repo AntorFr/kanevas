@@ -12,6 +12,8 @@ export interface EtatVue {
   selection?: string[];
   panneau?: { ouvert: boolean; onglet?: string };
   outil?: string;
+  /** The GM left the surface in Player mode (AD-cartes-rendu-6). */
+  modeJoueur?: boolean;
 }
 
 /** What a page entry carries so that « Retour à … » exists (`location.state.retour`, `history.state.usr.retour`). */
@@ -32,7 +34,24 @@ export function lireEtatVue(v: unknown): EtatVue | null {
   const p = r.panneau as Record<string, unknown> | undefined;
   if (p && typeof p === 'object' && typeof p.ouvert === 'boolean') e.panneau = { ouvert: p.ouvert, ...(estTexte(p.onglet) ? { onglet: p.onglet } : {}) };
   if (estTexte(r.outil)) e.outil = r.outil;
+  if (typeof r.modeJoueur === 'boolean') e.modeJoueur = r.modeJoueur;
   return e;
+}
+
+/** The state left on an entry: its `location.state.etat`, else the copy kept under its key. */
+export function etatDeLEntree(state: unknown, cle: string): EtatVue | null {
+  return lireEtatVue((state as { etat?: unknown } | null)?.etat) ?? lireEtatVue(lireCopie(cle)?.etat);
+}
+
+/** Forgets the view and the state left on the current entry: the surface is being left by another way, which keeps its own. */
+export function oublierVueDeLEntree(): void {
+  const h = window.history.state as { usr?: Record<string, unknown> | null; key?: unknown; idx?: number } | null;
+  if (!h) return;
+  if (h.usr) {
+    const { vue: _vue, etat: _etat, ...reste } = h.usr;
+    window.history.replaceState({ ...h, usr: reste }, '');
+  }
+  if (typeof h.key === 'string' && lireCopie(h.key)) ecrireCopie(h.key, { idx: h.idx });
 }
 
 /** Applies an `EtatVue` after the surface's own read: an id the read does not know is dropped (`connus`). */
@@ -97,9 +116,9 @@ export function useEtatDeVue(libelle: string, lire: () => EtatVue, appliquer: (e
     };
   }, [liaison]);
   const cle = location.key;
-  const etatNav = (location.state as { etat?: unknown } | null)?.etat;
+  const etatNav = location.state;
   useEffect(() => {
-    const etat = lireEtatVue(etatNav) ?? lireEtatVue(lireCopie(cle)?.etat);
+    const etat = etatDeLEntree(etatNav, cle);
     if (etat) reg.current.appliquer(etat);
     // Once, at mount: the entry's state is what the surface was left with.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -132,7 +151,8 @@ export function useQuitterSurface() {
       const etat = reg?.lire();
       const ancien = (loc.state ?? {}) as Record<string, unknown>;
       const vue = rect ?? ancien.vue;
-      const chemin = loc.pathname + loc.search;
+      // A screen may have written its own `?mode=` with `history.replaceState`, which the router does not see.
+      const chemin = loc.pathname + (window.location.pathname === loc.pathname ? window.location.search : loc.search);
       navigate(chemin, { replace: true, state: { ...ancien, ...(vue ? { vue } : {}), ...(etat ? { etat } : {}) } });
       const cle = cleDeLEntree(loc.key);
       ecrireCopie(cle, { vue, etat, idx: idxCourant() });

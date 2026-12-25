@@ -8,6 +8,7 @@ import type { DescriptionOutil, PropsOutil } from '../outils/types';
 import { ligneDeOutil, modesDeOutil, natureDeOutil } from '../outils/declaration';
 import type { Ecran } from '../registre';
 import type { UniversListe } from '../types';
+import { etatDeLEntree } from '../cadre/retour';
 import { Refus, RetenirIntrouvable, useIntrouvableRetenu } from '../cadre/refus';
 import { Bouton, Chargement, ErreurChargement, PageIntrouvable } from '../ui';
 
@@ -25,11 +26,19 @@ type Etat =
 export function OutilEcran() {
   const { id, module, outil, cible, astre } = useParams();
   // The address itself restarts the read: a system's inside shares `cible` with its galaxy (E-23).
-  const { pathname } = useLocation();
+  const { pathname, state: etatEntree, key: cleEntree } = useLocation();
   const cle = `${module}/${outil}`;
   const [univers] = useCharge<UniversListe>(`/api/univers/${id}`);
   const mj = univers.etat === 'ok' && univers.valeur.role === 'mj';
   const mode = useBasculeMode(mj);
+  // The entry says the surface was left in Player mode (AD-cartes-rendu-6): the GM's mode is set back before the first read.
+  const { setMode } = useVue();
+  const [joueurAPoser, setJoueurAPoser] = useState(() => etatDeLEntree(etatEntree, cleEntree)?.modeJoueur === true);
+  useEffect(() => {
+    if (!joueurAPoser || univers.etat === 'chargement') return;
+    if (mj) setMode('joueur');
+    setJoueurAPoser(false);
+  }, [joueurAPoser, univers.etat, mj, setMode]);
   const suffixe = mj && mode === 'joueur' ? '?mode=joueur' : '';
   const [etat, setEtat] = useState<Etat>({ k: 'chargement' });
   const [essai, setEssai] = useState(0);
@@ -42,7 +51,7 @@ export function OutilEcran() {
   useEffect(() => {
     if (!client) return setEtat({ k: 'introuvable' });
     // Wait for the role: the mode of a GM must be known before the first request.
-    if (univers.etat === 'chargement') return;
+    if (univers.etat === 'chargement' || joueurAPoser) return;
     let actif = true;
     const ici = `${id}|${cle}|${cible ?? ''}|${pathname}`;
     const memeEcran = derniere.current === ici;
@@ -64,7 +73,7 @@ export function OutilEcran() {
     return () => {
       actif = false;
     };
-  }, [id, cle, cible, pathname, suffixe, essai, univers.etat, universNum]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id, cle, cible, pathname, suffixe, essai, univers.etat, universNum, joueurAPoser]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A tool opened on a target (a galaxy, a system) gives the crumb its own title: the parent's effect would run after and win.
   useTitreAriane(etat.k === 'ok' && cible === undefined ? etat.description.libelle : undefined, 'Outils');

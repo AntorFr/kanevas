@@ -2,7 +2,8 @@ import { Maximize, Minimize } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as PointerReact, type ReactNode } from 'react';
 
 import { lire, useConnexionPerdue } from '../../../api';
-import { BandeauSurface, useDernierSurface, useSurface } from '../../../cadre/surface';
+import { vueInitiale as rectDeLEntree, type RectVue } from '../../../cadre/etat-de-vue';
+import { BandeauSurface, useDernierSurface, useSurface, useVueSurface } from '../../../cadre/surface';
 import { chargerModule } from '../../../wasm/charger';
 import { Alerte, BandeauAnnulable, Bouton, useToasts } from '../../../ui';
 import { ColonneZoom, CommandesCarte } from '../../../ui/commandes-carte';
@@ -687,6 +688,11 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, decritP
     });
   }, [taille.w, taille.h, zoomMin, zoomMax]);
   const recentrer = useCallback(() => setVue({ zoom: 1, dx: 0, dy: 0 }), []);
+  // « Retour à la carte du système » (AD-cartes-rendu-6): the rectangle of the plan left, framed once the map is laid out and measured.
+  const [rectEntree] = useState(rectDeLEntree);
+  const aCadrer = useRef<RectVue | null>(rectEntree);
+  useVueSurface(() => (dispo && taille.w > 0 && !aCadrer.current ? { x: -cx / echelle, y: -cy / echelle, largeur: taille.w / echelle, hauteur: taille.h / echelle } : null));
+
   // An address that names a body (`?astre=`) opens centred on it at the reference's zoom 2.6, as the reference opens its targets.
   const cibleAdresse = useRef(selection);
   useEffect(() => {
@@ -694,10 +700,17 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, decritP
     if (!cle || !dispo || taille.w === 0) return;
     const c = dispo.corps.find((k) => k.cle === cle);
     cibleAdresse.current = null;
-    if (!c) return;
+    if (!c || rectEntree) return;
     const zoom = Math.min(zoomMax, Math.max(zoomMin, (ZOOM_CIBLE_REF * U_REF) / U / ajuste)), e = ajuste * zoom;
     setVue({ zoom, dx: -c.x * e, dy: -DECALAGE_CENTRE_PX - c.y * e });
   }, [dispo, taille.w, ajuste, zoomMin, zoomMax]);
+  useEffect(() => {
+    const rect = aCadrer.current;
+    if (!rect || !dispo || taille.w === 0 || taille.h === 0) return;
+    aCadrer.current = null;
+    const zoom = Math.min(zoomMax, Math.max(zoomMin, Math.min(taille.w / rect.largeur, taille.h / rect.hauteur) / ajuste)), e = ajuste * zoom;
+    setVue({ zoom, dx: -(rect.x + rect.largeur / 2) * e, dy: -DECALAGE_CENTRE_PX - (rect.y + rect.hauteur / 2) * e });
+  }, [dispo, taille.w, taille.h, ajuste, zoomMin, zoomMax]);
 
   useEffect(() => {
     const el = racine.current;

@@ -1,7 +1,8 @@
 import { Maximize, Minimize } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { useDernierSurface, useSurface } from '../../../cadre/surface';
+import type { RectVue } from '../../../cadre/etat-de-vue';
+import { useDernierSurface, useSurface, useVueSurface } from '../../../cadre/surface';
 import { ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { Bouton } from '../../../ui';
 import { ColonneZoom, CommandesCarte } from '../../../ui/commandes-carte';
@@ -97,6 +98,11 @@ export interface PropsCarte {
   surEchap?: () => boolean;
   /** The view left when a system was entered (AD-apercus-1): the map opens there, framed as the reader left it. */
   vueInitiale?: { q: number; r: number; zoom: number } | null;
+  /** The rectangle of the plan left by « Retour à la galaxie » (AD-cartes-rendu-6): framed once the map is measured; over `vueInitiale`. */
+  rectInitial?: RectVue | null;
+  /** A drawn hexagon restored by its place alone: once its block is in, its class is given back, or `null` when nothing is drawn there. */
+  aRetrouver?: { q: number; r: number } | null;
+  onRetrouve?: (tiree: { lettre: string | null } | null) => void;
   /** Receives the centre (hexagon) and zoom of the view at each render, for the screen to note when it leaves. */
   vueCourante?: { current: { q: number; r: number; zoom: number } | null };
 }
@@ -104,7 +110,7 @@ export interface PropsCarte {
 export interface ObjetsCarte { systemes: Map<string, SystemeCarte>; routes: Map<number, RouteCarte>; zones: Map<number, ZoneCarte> }
 
 /** The hexagonal SVG: pan, zoom, pinch, and only the blocks it shows (AD-132, AD-133). */
-export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, extremites, barreVoyage, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', exceptionsZones = AUCUNE_EXCEPTION, noms: avecNoms = true, routes: avecRoutes = true, grille = true, generes: avecGeneres = true, large = 0, commandes, geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap, vueInitiale = null, vueCourante }: PropsCarte) {
+export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesure, chemin, extremites, barreVoyage, centrer, onIntrouvable, onVide, rev = 0, zones: choixZones = 'defaut', exceptionsZones = AUCUNE_EXCEPTION, noms: avecNoms = true, routes: avecRoutes = true, grille = true, generes: avecGeneres = true, large = 0, commandes, geste: mode = null, onToucher, onEntrer, onObjets, children, surEchap, vueInitiale = null, rectInitial = null, aRetrouver = null, onRetrouve, vueCourante }: PropsCarte) {
   const perdue = useConnexionPerdue();
   const plein = usePleinEcran();
   const surface = useSurface();
@@ -113,18 +119,20 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   const svg = useRef<SVGSVGElement>(null);
   const [taille, setTaille] = useState({ w: 600, h: 400 });
   const depart = galaxie.reference ?? { q: 0, r: 0 };
+  const aCadrer = useRef(rectInitial);
   const [vue, setVue] = useState<Vue>(() => {
+    if (rectInitial) return { vx: rectInitial.x + rectInitial.largeur / 2, vy: rectInitial.y + rectInitial.hauteur / 2, s: TAILLE_DEPART };
     if (vueInitiale) { const o = versPlan(vueInitiale.q, vueInitiale.r); return { vx: o.x, vy: o.y, s: vueInitiale.zoom }; }
     const p = versPlan(depart.q, depart.r);
     // Starts wide (raised to the discovery zoom once measured): the first blocks tell where the systems are, then the view is framed on them.
     return { vx: p.x, vy: p.y, s: TAILLE_FOND };
   });
-  const cadree = useRef(vueInitiale !== null);
+  const cadree = useRef(vueInitiale !== null || rectInitial !== null);
   // The opening frame follows the known zone while blocks still arrive (a far system only shows once its block is in), until the reader moves the view.
   const cadrageAuto = useRef(false);
   const gesteLecteur = useRef(false);
   // The map shows once its opening view is set: no star under the reader's finger moves while the first blocks come in.
-  const [pret, setPret] = useState(vueInitiale !== null);
+  const [pret, setPret] = useState(vueInitiale !== null && rectInitial === null);
   const [donnees, setDonnees] = useState<Donnees>(vide);
   const [premier, setPremier] = useState(true);
   const [echec, setEchec] = useState(false);
@@ -231,7 +239,14 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     if (!el) return;
     const lireTaille = () => {
       const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) setTaille({ w: r.width, h: r.height });
+      if (r.width <= 0 || r.height <= 0) return;
+      setTaille({ w: r.width, h: r.height });
+      const rect = aCadrer.current;
+      if (!rect) return;
+      aCadrer.current = null;
+      const s = Math.min(ZOOM_GALAXIE_MAX * S, Math.max(ZOOM_REFERENCE_MIN * S, Math.min(r.width / rect.largeur, r.height / rect.hauteur)));
+      setVue({ vx: rect.x + rect.largeur / 2, vy: rect.y + rect.hauteur / 2, s });
+      setPret(true);
     };
     lireTaille();
     if (typeof ResizeObserver === 'undefined') return;
@@ -292,6 +307,18 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
     const p = versPlan(centrer.q, centrer.r);
     setVue((v) => ({ vx: p.x, vy: p.y, s: Math.min(ZOOM_GALAXIE_MAX * S, Math.max(v.s, ZOOM_CENTRAGE * S)) }));
   }, [centrer]);
+
+  // What « Retour à la galaxie » will frame again; nothing before the view is set.
+  useVueSurface(() => (pret ? { x: vue.vx - taille.w / 2 / vue.s, y: vue.vy - taille.h / 2 / vue.s, largeur: taille.w / vue.s, hauteur: taille.h / vue.s } : null));
+
+  useEffect(() => {
+    if (!aRetrouver) return;
+    const b = donnees.blocs.get(cleBloc(bloc(aRetrouver.q), bloc(aRetrouver.r)));
+    // A defined system there now: the screen follows it from the map's objects.
+    if (!b || donnees.occupes.has(`${aRetrouver.q},${aRetrouver.r}`)) return;
+    const t = b.find(([q, r]) => q === aRetrouver.q && r === aRetrouver.r);
+    onRetrouve?.(t ? { lettre: t[3] ?? null } : null);
+  }, [aRetrouver, donnees.blocs, donnees.occupes, onRetrouve]);
 
   // ----- Which blocks does the view show?
   const visibles = useMemo(() => {

@@ -6,6 +6,8 @@ import type { UniversListe } from '../../../types';
 import { ListTree, MapPin, Pencil, Move, Shapes } from 'lucide-react';
 import { CommandesSurface } from '../../../cadre/surface';
 import { TELEPHONE, useMedia } from '../../../cadre/media';
+import { useEtatDeVue } from '../../../cadre/retour';
+import { clesDeSelectionSysteme, selectionSystemeDesCles } from './etat-vue-cartes';
 import { Bouton, EtatVide, PageIntrouvable, PanneauLateral, Pastille } from '../../../ui';
 import type { PropsOutil } from '../../types';
 import CarteSysteme from './CarteSysteme';
@@ -117,6 +119,25 @@ function Page({ universId, cible, astre, base, suffixeMode }: { universId: numbe
   // « Contenu » (AD-cartes-rendu-4): pressed at the opening from 760 px, released below; the panel shows it while nothing is chosen.
   const etroit = useMedia(TELEPHONE);
   const [contenu, setContenu] = useState(!etroit);
+  // « Retour à la carte du système » (AD-cartes-rendu-6): keys only, checked against this read; « Contenu » is the panel's state.
+  useEtatDeVue(
+    'la carte du système',
+    () => ({
+      selection: clesDeSelectionSysteme({ corps: choisi?.cle ?? null, element: elementChoisi?.cle ?? null, zone: zoneChoisie?.cle ?? null }),
+      panneau: { ouvert: contenu },
+      ...((suffixeMode ?? '') !== '' ? { modeJoueur: true } : {}),
+    }),
+    (e) => {
+      if (e.panneau) setContenu(e.panneau.ouvert);
+      if (!e.selection) return;
+      const x = selectionSystemeDesCles(e.selection, {
+        corps: new Set(s.astres.map((a) => a.cle)), element: new Set(elements.map((a) => a.cle)), zone: new Set(s.formations.map((f) => f.cle)),
+      });
+      setSelection(x.corps);
+      setSelectionElement(x.element);
+      setSelectionZone(x.zone);
+    },
+  );
   const selecteur = (() => {
     if (elementChoisi) return { nom: 'Élément', libelle: 'Élément', icone: MapPin };
     if (choisi) return { nom: 'Astre', libelle: 'Astre', icone: MapPin };
