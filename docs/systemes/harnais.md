@@ -101,3 +101,4 @@ One ADR per decision, in [`docs/adr/`](../adr).
 | [AD-touches-7](../adr/ad-touches-7-a-trap-is-a-test-of-the.md) | A trap of the choice is a test of the script | [ecrans.md](harnais/ecrans.md) |
 | [AD-touches-8](../adr/ad-touches-8-measured-on-diffs-said-in-the-readme.md) | The choice is measured on real diffs and said in the README | [ecrans.md](harnais/ecrans.md) |
 | [AD-touches-9](../adr/ad-touches-9-the-client-registry-of-the-tools-is.md) | The client registry of the tools is split by what each screen needs | [ecrans.md](harnais/ecrans.md) |
+| [AD-inventaire-1](../adr/ad-inventaire-1-the-inventory-lots-are-not-common-docs.md) | The inventory lots `lot-*.md` are not common docs, and the guide is read by the product | [guide](../guides/tests-ecran/README.md) |
