@@ -70,7 +70,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
   /** The three modes of the map through « Explorer | Éditer » and the « Voyage » toggle (AD-cartes-rendu-2). */
   const segment = (page: Any, nom: string) => (nom === 'Voyage' ? voyage(page) : page.getByRole('radio', { name: nom === 'Créer / modifier' ? 'Éditer' : 'Explorer', exact: true }));
   const actif = async (page: Any, nom: string): Promise<boolean> => {
-    const enVoyage = (await voyage(page).count()) > 0 && (await voyage(page).getAttribute('aria-pressed')) === 'true';
+    const enVoyage = (await voyage(page).evaluateAll((els: Element[]) => els.some((e) => e.getAttribute('aria-pressed') === 'true')));
     if (nom === 'Voyage') return enVoyage;
     // one mode only (a player): no control, the map is in « Consulter » unless « Voyage » is pressed
     if (nom === 'Consulter' && (await segment(page, nom).count()) === 0) return !enVoyage;
@@ -84,7 +84,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
   const choisir = async (page: Any, nom: string) => {
     if (await actif(page, nom)) return;
     if (nom === 'Voyage') { if ((await voyage(page).count()) === 0) await aller(page, 'Consulter'); await voyage(page).click(); return; }
-    if (nom === 'Consulter' && (await voyage(page).count()) > 0 && (await voyage(page).getAttribute('aria-pressed')) === 'true') { await voyage(page).click(); return; }
+    if (nom === 'Consulter' && (await voyage(page).evaluateAll((els: Element[]) => els.some((e) => e.getAttribute('aria-pressed') === 'true')))) { await voyage(page).click(); return; }
     await segment(page, nom).click();
   };
   const noms = (page: Any) => page.locator('g.gx-systeme text').filter({ hasText: /\S/ }).count();
@@ -153,7 +153,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
   it('ouvrir ?mode=edition en joueuse ouvre « Consulter » ; une valeur inconnue aussi', async () => {
     for (const suite of ['?mode=edition', '?mode=n-importe-quoi']) {
       const { page, ctx } = await galaxie('Léa', suite);
-      assert.equal(await actif(page, 'Consulter'), true, suite);
+      await devient(() => actif(page, 'Consulter'), true, suite);
       assert.equal(await page.getByRole('radio', { name: /Éditer/ }).count(), 0, suite);
       await ctx.close();
     }
@@ -531,12 +531,12 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
   it('Antor en « Voyage » ou en « Éditer » bascule en mode Joueur : l’adresse ne prend jamais ?mode=joueur (AD-cartes-rendu-3)', async () => {
     const voyage = await galaxie('Antor', '?mode=voyage');
     const v = voyage.page.getByRole('button', { name: 'Voyage', exact: true });
-    assert.equal(await v.getAttribute('aria-pressed'), 'true');
+    await devient(() => v.getAttribute('aria-pressed'), 'true');
     await voyage.page.getByRole('radio', { name: /Joueur/ }).click();
     await voyage.page.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
     assert.match(voyage.page.url(), /mode=voyage/);
     assert.doesNotMatch(voyage.page.url(), /joueur/);
-    assert.equal(await v.getAttribute('aria-pressed'), 'true', '« Voyage » reste pressé');
+    await devient(() => v.getAttribute('aria-pressed'), 'true', '« Voyage » reste pressé');
     await voyage.ctx.close();
 
     const edition = await galaxie('Antor', '?mode=edition');

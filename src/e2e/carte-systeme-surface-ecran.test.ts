@@ -7,6 +7,7 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import Database from 'better-sqlite3';
 import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
@@ -14,6 +15,13 @@ const SHOTS = '/tmp/cap-systeme-surface';
 const O = { q: 60, r: 71 };
 const J = { q: 90, r: 91 };
 const NOM = 'Le très long système aux confins du secteur des Marches';
+
+// The frame draws a map's buttons one effect after the map's own state (CommandesSurface): a read right after a gesture waits for it.
+const devient = async (lire: () => Promise<unknown>, voulu: unknown, message?: string): Promise<void> => {
+  const fin = Date.now() + 5000;
+  while (!isDeepStrictEqual(await lire(), voulu) && Date.now() < fin) await new Promise((r) => setTimeout(r, 25));
+  assert.deepEqual(await lire(), voulu, message);
+};
 
 describe('E-23 la carte d’un système en surface, avec son panneau « Contenu »', { skip: skipBrowser, timeout: 900000 }, () => {
   let srv: Server;
@@ -88,7 +96,7 @@ describe('E-23 la carte d’un système en surface, avec son panneau « Contenu 
     const { page, ctx } = await ouvre('Antor', 1280, 800);
     assert.equal(await page.locator('main.principal').count(), 0, 'aucune barre documents');
     assert.match((await page.locator('.pastille-cadre').innerText()).replace(/\s+/g, ' '), /Cartes · Le très long système/);
-    assert.equal(await contenu(page).getAttribute('aria-pressed'), 'true');
+    await devient(() => contenu(page).getAttribute('aria-pressed'), 'true');
     assert.equal((await panneau(page).locator('.panneau-lateral-libelle').innerText()).trim().toLowerCase(), 'contenu');
     assert.equal(await panneau(page).getByRole('heading', { name: 'Corps (15)' }).count(), 1);
     assert.equal(await avantAssistant(page), 'Plein écran');
@@ -124,7 +132,7 @@ describe('E-23 la carte d’un système en surface, avec son panneau « Contenu 
 
   it('Léa : « Contenu » et « Voyage », ni modes, ni « Ajouter… », ni « MJ seul » ; « Plein écran » juste avant l’assistant', async () => {
     const { page, ctx } = await ouvre('Léa', 1280, 800);
-    assert.equal(await contenu(page).getAttribute('aria-pressed'), 'true');
+    await devient(() => contenu(page).getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('.commandes').getByRole('button', { name: 'Voyage', exact: true }).count(), 1);
     assert.equal(await page.getByRole('radiogroup', { name: 'Mode de l’outil' }).count(), 0);
     assert.deepEqual((await lignesSansMenu(page)).filter((t) => t.startsWith('Ajouter')), []);
