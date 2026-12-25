@@ -44,6 +44,9 @@ Each lot writes one file, `docs/guides/tests-ecran/lot-<name>.md` (the `lot-` pr
 - **File**: path from the repository root, one of `src/e2e/*.test.ts`.
 - **Test**: the literal title path `describe > test`, exactly as `resultats.tap` and
   `scripts/rejouer-tests.mjs` name it (a test outside any `describe` is just its title).
+  One exception: a title built by an interpolated template (`adresse ${hote} acceptée`) is written
+  here as its source text, which the inventory guard accepts and the replay does not find; replay
+  such a test by its file (`node --import tsx --test <file>`).
 - **Class**: `affichage`, `effet` or `les deux`.
 - **Door**: for `effet` and `les deux`, the out-of-screen test that proves the effect, as
   `<file> : <describe > test>` (it must exist and be green); `—` for `affichage`. An effect
