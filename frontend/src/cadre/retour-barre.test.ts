@@ -316,6 +316,17 @@ describe('« Retour à … » de la barre documents (composant, routeur réel, D
     await p.close();
   });
 
+  test('`EtatVue.modeJoueur` (AD-cartes-rendu-6) : un booléen est gardé, tout autre type est écarté, et rien que des clés', async () => {
+    const p = await page('/univers/u1/doc');
+    const r = await p.evaluate(`import('/src/cadre/retour.ts').then((m) => [
+      m.lireEtatVue({ selection: ['corps:p0'], modeJoueur: true }),
+      m.lireEtatVue({ modeJoueur: false }),
+      m.lireEtatVue({ modeJoueur: 'oui', titre: 'Secret', panneau: { ouvert: true, texte: 'Secret' } }),
+    ])`);
+    assert.deepEqual(r, [{ selection: ['corps:p0'], modeJoueur: true }, { modeJoueur: false }, { panneau: { ouvert: true } }]);
+    await p.close();
+  });
+
   test('aucune erreur de page', () => {
     assert.deepEqual(erreurs, []);
   });
