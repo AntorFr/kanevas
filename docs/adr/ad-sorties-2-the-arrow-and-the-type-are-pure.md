@@ -18,6 +18,8 @@ Prevents: two arrows hiding each other, a colour decided in a component, a route
 
 the arrow's cap taken from the displaced place (the arrow would lie about the direction); matching the type against a list stored in the database (T-4: « no list »).
 
+*Amended:* each exit is a whirl at its neighbour's exact hour (`pointsDeSaut` is called with a gap of 0: nothing is pushed apart), with an arrow and the neighbour's name and distance drawn as SVG text in `CarteSysteme.tsx`; the names are not labels of `placerEtiquettes` and are neither shortened nor dropped.
+
 ## Consequences
 
 The rule is written in the page of the spatial map that cites this decision.

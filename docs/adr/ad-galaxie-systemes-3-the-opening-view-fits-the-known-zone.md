@@ -16,6 +16,8 @@ a pure function of the browser, `cadrerZoneConnue(systemes, zones, fenetre: {w, 
 
 a read of the whole plane to frame it; a framing computed on the unfiltered set (it would reveal a hidden system by the margin).
 
+*Amended:* the galaxy opens on the hexagons of the zones the reader reads that are shown at the opening, never a secret one (else on the known systems), with a margin of 400 world px, at a zoom of at most 1.2 and never under 0.08 (`ouverture` in `Carte.tsx`), and « Recentrer » returns there. `cadrerZoneConnue` has no caller, the grid runs two rings past the known hexagons, and the ground is the same dark sky in both themes.
+
 ## Consequences
 
 The rule is written in the page of the spatial map that cites this decision.

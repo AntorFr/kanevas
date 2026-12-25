@@ -16,6 +16,8 @@ On the galaxy, a defined system's name is the text of its SVG group (`Carte.tsx`
 
 hiding every name below a threshold (a defined system must keep its name while a drawn one yields).
 
+*Amended:* a zone's name is written only for a zone not shown at the opening, at its anchor, whatever its rectangle.
+
 ## Consequences
 
 The rule is written in the page of the spatial map that cites this decision.
