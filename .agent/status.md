@@ -21,10 +21,9 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   `kanevas-factions` ; leur rattrapage de `main` range leur texte dans les pages de sous-système, d'après la correspondance
   « ancienne section → nouvelle page » publiée dans la discussion de `kanevas-docs-regime`.
 - **`kanevas-personnages` (epic, branche `epic/kanevas-personnages`, pas dans `main`)** : fiche de personnage SWN
-  (`swn/personnages`) : lecture (E-45, garde `peut(...)`), allure (jetons `--pj-*`), import par jeton, gestion (`-gerer`, sous
-  `version`), jeu à la table (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`, jets locaux à la page). Pièges : `/catalogue` se
-  déclare avant `/:pid` ; un personnage illisible répond le 404 d'une route inconnue ; aucun texte du livre. Reste : `creer`,
-  `monter`, équiper, E-46, impression, assistant. Doc : `docs/systemes/outils/personnages*.md`.
+  (`swn/personnages`) : lecture (E-45), allure (`--pj-*`), import par jeton, gestion (`version`), jeu à la table (`des.ts`,
+  `PUT /:pid/jeu` sous `version_jeu`, jets locaux). Pièges : `/catalogue` avant `/:pid` ; illisible = 404 de route inconnue ;
+  aucun texte du livre. Reste : `creer`, `monter`, équiper, E-46, impression, assistant.
 - **`kanevas-navigation-univers` (déjà dans cette branche)** : menu E-42 (`menu.ts`) et ouverture rapide E-44 (un seul écouteur `/`,
   `cadre/raccourci.ts`). Doc : `docs/systemes/outils/navigation*.md`.
 - **Suite lente** : le jeu du socle entier a dépassé 120 min ; `delai:` de `.sdlc.yaml` vaut 180 min ; un jeu coupé par
