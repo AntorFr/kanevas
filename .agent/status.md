@@ -21,7 +21,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **Epics en cours sur leur branche, doc encore à l'ancienne** : `kanevas-navigation-univers`, `kanevas-personnages`,
   `kanevas-factions` ; leur rattrapage de `main` range leur texte dans les pages de sous-système, d'après la correspondance
   « ancienne section → nouvelle page » publiée dans la discussion de `kanevas-docs-regime`.
-- **Suite lente** : le jeu du socle entier dépasse 120 min ; `delai:` de `.sdlc.yaml` le borne à 180 min ; un jeu coupé par
+- **Suite lente** : le jeu du socle entier a dépassé 120 min ; `delai:` de `.sdlc.yaml` vaut 180 min ; un jeu coupé par
   l'échéance n'est pas un rouge, il se relance.
 - **Pellicule** : bloc `+++pellicule` … `+++` lu une image à la fois (`ui/pellicule.tsx`), inséré depuis l'éditeur (bouton « Pellicule », `SelecteurFichier` en mode `multiple`) ; page `docs/systemes/mediatheque/pellicule.md`, ADR `ad-pellicule-1` à `6`, recette « Film strip recipe » du README. Hors tranche : transformer les fiches existantes, défilement automatique, vidéos, dépôt depuis l'appareil, notation apprise à l'assistant.
 
@@ -69,5 +69,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   Essai Kanka) ; `KANEVAS_SANS_SEMIS=1` le coupe. Jamais hors bouchon.
 - **Production sans `/data`** : base en mémoire (avertissement) ; la clé de session vient de `SESSION_SECRET`, sinon de
   `<data>/session.key`.
+- **Scripts qui jugent** : la chaîne prend ceux d'`origin/main` (`tests.outillage`, AD-outillage-1) ; les tests d'une branche qui
+  change leur comportement peuvent y être rouges et verts en local : les rejouer sur les scripts de la branche avant de conclure.
 - **Régime des docs** : un texte neuf s'écrit en anglais, au présent, dans la page de son sous-système, sans historique ni date ;
   le pourquoi va dans un ADR ; `.agent/status.md` reste sous 8 000 octets et ne reçoit pas de chronique.

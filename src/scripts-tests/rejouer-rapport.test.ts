@@ -20,7 +20,12 @@ const FICHIER = `${EN}describe('X', () => {\n  test('vert', () => { assert.ok(tr
 
 const TEST_FACTICE = 'src/x.test.ts';
 const GARDIEN_FRONTEND = 'frontend/src/.gardien';
-function depot(): string {
+const VERT_SEUL = `${EN}describe('X', () => {
+  test('vert', () => { assert.ok(true); });
+});
+`;
+
+function depot(fichier = VERT_SEUL): string {
   const d = mkdtempSync(join(tmpdir(), 'rejeu-rapport-'));
   jetables.push(d);
   cpSync(join(RACINE, 'scripts'), join(d, 'scripts'), { recursive: true });
@@ -29,7 +34,7 @@ function depot(): string {
   // The throw-away repository's own sources, by file (the folders follow); not paths of this repository.
   for (const f of [TEST_FACTICE, GARDIEN_FRONTEND]) mkdirSync(dirname(join(d, f)), { recursive: true });
   writeFileSync(join(d, GARDIEN_FRONTEND), '');
-  writeFileSync(join(d, TEST_FACTICE), FICHIER);
+  writeFileSync(join(d, TEST_FACTICE), fichier);
   return d;
 }
 const lance = (d: string, ...args: string[]) => {
@@ -52,9 +57,17 @@ describe('rejeu : le rapport resultats.tap', () => {
   });
 
   test('un test nommé rouge est écrit « not ok », et la sortie est non nulle', () => {
-    const d = depot();
+    const d = depot(FICHIER);
     const r = rejoue(d, 'X > rouge');
     assert.notEqual(r.status, 0);
+    assert.match(rapport(d), /^\s+not ok \d+ - rouge$/m);
+  });
+
+  test('nommer vert à côté de rouge : sortie non nulle, les deux lignes au rapport', () => {
+    const d = depot(FICHIER);
+    const r = rejoue(d, 'X > vert');
+    assert.notEqual(r.status, 0);
+    assert.match(rapport(d), /^\s+ok \d+ - vert$/m);
     assert.match(rapport(d), /^\s+not ok \d+ - rouge$/m);
   });
 
