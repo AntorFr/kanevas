@@ -12,6 +12,10 @@
 
 It never calls `waitForLoadState('networkidle')` and never sleeps. A page opened in a context of the harness has `waitForLoadState` wrapped so that `'networkidle'` runs `attendre` and any other state passes through; a test may keep calling `page.waitForLoadState('networkidle')`. A page that never settles fails with the unsettled sign in the message (counter, busy element), inside the page's default timeout. `src/e2e/harnais-attendre.test.ts` proves that `attendre` waits for a delayed response and a delayed render and fails when a request never ends.
 
+## Signing in
+
+`connecte` and `connecteEdition` wait, after the click on « Se connecter », until the page has left `/connexion-bouchon` (`waitForURL`, state `commit`), and only then call `attendre`. The form's navigation may not have started when the click returns: `attendre` would settle on the sign-in page, and the test's next `goto` would abort the POST, leaving no cookie.
+
 ## Waiting for a visible result
 
 Where an action has its own visible result, the test waits for it: `expect(locator)` or `locator.waitFor()` on the new heading, row, message or the vanished control ([AD-harnais-2](../../adr/ad-harnais-2-where-an-action-has-its-own-visible.md)). When two files need the same wait the harness offers `attendreVisible`, `attendreAbsent` and `attendreTexte`. A delay is never swapped for a longer delay or a polling loop of the test's own, and a debounced input (search, 300 ms) is waited through its result, not its debounce.
