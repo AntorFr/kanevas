@@ -407,4 +407,54 @@ describe('E-45 jouer besoin : Effort, tension, journal, « Réessayer », relanc
     await panneau.getByText(/Si c'est raté : une fois par scène, l'attaque touche quand même/).waitFor();
     await ctx.close();
   });
+
+  it('« Derniers jets » : d6 carré, d20 hexagone, d8 losange ; en-tête ardoise et dés aux couleurs de la maquette, en clair et en sombre', async () => {
+    // Mockup docs/maquettes/e45-fiche-personnage.html, lines 150-157: header --f-ident, d20 --f-attr, d8 --f-comp, d6 #4a4740 dark / #2b2b2b light.
+    const attendu = {
+      dark: { tete: 'rgb(61, 74, 85)', d6: 'rgb(74, 71, 64)', d20: 'rgb(52, 85, 138)', d8: 'rgb(28, 107, 103)' },
+      light: { tete: 'rgb(61, 74, 85)', d6: 'rgb(43, 43, 43)', d20: 'rgb(47, 79, 127)', d8: 'rgb(31, 111, 107)' },
+    } as const;
+    const obtenu: Any = {};
+    for (const theme of ['dark', 'light'] as const) {
+      const { page, ctx } = await ouvrir('Noa');
+      await page.emulateMedia({ colorScheme: theme });
+      await page.getByRole('button', { name: 'Conduite', exact: true }).click();
+      const boite = page.getByRole('dialog');
+      await boite.getByRole('radio', { name: 'Dextérité' }).click();
+      await boite.getByRole('button', { name: 'Lancer' }).click();
+      await page.getByRole('button', { name: 'Sauvegarde : Physique' }).click();
+      await page.getByRole('button', { name: "Jet d'initiative" }).click();
+      await page.getByRole('button', { name: "Pistolet d'essai", exact: true }).click();
+      await page.getByRole('button', { name: /Derniers jets \(4\)/ }).click();
+      const panneau = page.getByRole('region', { name: 'Derniers jets' });
+      const des = (titre: string) => panneau.getByRole('listitem').filter({ hasText: titre }).locator('[data-de]');
+      for (const [titre, faces] of [['Conduite', '6'], ['Sauvegarde : Physique', '20'], ['Initiative', '8'], ['Attaque : ', '20']] as const) {
+        const d = des(titre).first();
+        assert.equal(await d.getAttribute('data-de'), faces, titre);
+        const forme = await d.evaluate((e: Any) => getComputedStyle(e).clipPath);
+        const points = forme === 'none' ? 0 : forme.split(',').length;
+        assert.equal(points, faces === '20' ? 6 : faces === '8' ? 4 : 0, `${titre} : forme ${forme}`);
+      }
+      const fond = (l: Any) => l.first().evaluate((e: Any) => getComputedStyle(e).backgroundColor);
+      obtenu[theme] = {
+        tete: await fond(panneau.locator('header')),
+        d6: await fond(des('Conduite')),
+        d20: await fond(des('Sauvegarde : Physique')),
+        d8: await fond(des('Initiative')),
+      };
+      await ctx.close();
+    }
+    assert.deepEqual(obtenu, attendu);
+  });
+
+  it('Effort : les jetons engagés prennent la couleur de la famille psy, en clair et en sombre', async () => {
+    for (const [theme, psy] of [['dark', 'rgb(95, 63, 147)'], ['light', 'rgb(93, 58, 142)']] as const) {
+      const { page, ctx } = await ouvrir('Ilo');
+      await page.emulateMedia({ colorScheme: theme });
+      await clic(page, '+ jour');
+      const disque = jetons(page, 'engagé pour le jour').first().locator('.jeton-point-disque');
+      assert.equal(await disque.evaluate((e: Any) => getComputedStyle(e).backgroundColor), psy, theme);
+      await ctx.close();
+    }
+  });
 });
