@@ -1,0 +1,315 @@
+// ecrans: cartes, systeme, fiche
+// Browser test of kanevas-navigation-univers-cartes-rendu-retour (E-21, E-23, B-166, B-168, AD-cartes-rendu-6): « Retour à la
+// galaxie » and « Retour à la carte du système » give the map back as it was left. Written from the exit criterion and the tranche's
+// design, not from the code. Real server in stub mode, real SQLite, real Chromium; the trial galaxy (Port-Sel 0,0 · Vael 7,0) plus
+// one system with bodies. Screenshots go to /tmp/cap-retour-cartes (never into the workspace).
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import Database from 'better-sqlite3';
+import { attendreTransitions, connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+
+const SHOTS = '/tmp/cap-retour-cartes';
+const FICHE = 'Le phare du retour';
+const ICI = { q: 3, r: 2 };
+
+async function poser(page: Any): Promise<void> {
+  await attendreTransitions(page);
+  await page.evaluate(() => new Promise<void>((fin) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => fin())))));
+}
+
+describe('« Retour à la galaxie » et « Retour à la carte du système » rendent la carte telle qu’on l’a laissée', { skip: skipBrowser, timeout: 900000 }, () => {
+  let srv: Server;
+  let browser: Any;
+  let dbPath = '';
+  let univers = 0;
+  let gid = 0;
+  const galaxie = () => `/univers/${univers}/outils/swn/galaxie/${gid}`;
+  const interieur = () => `${galaxie()}/interieur/${ICI.q}/${ICI.r}`;
+  const sql = (requete: string, ...p: unknown[]) => {
+    const db = new Database(dbPath);
+    try { db.prepare(requete).run(...p); } finally { db.close(); }
+  };
+
+  async function ouvrir(compte: string, adresse: string, largeur = 1280) {
+    const c = await connecte(browser, srv.base, compte);
+    await c.page.setViewportSize({ width: largeur, height: 900 });
+    c.page.setDefaultTimeout(30000);
+    await c.page.goto(adresse);
+    await carte(c.page, adresse.includes('/interieur/'));
+    return c;
+  }
+  const carte = async (page: Any, dedans = false) => {
+    if (dedans) await page.locator('.cs-corps[data-cle="r-b"]').waitFor();
+    else await page.locator('g.gx-systeme').first().waitFor({ state: 'attached' });
+    await poser(page);
+  };
+  const etoile = (page: Any, nom: string) => page.locator('svg').getByRole('button', { name: nom, exact: true }).locator('.gx-point');
+  const milieu = async (l: Any) => { const b = await l.boundingBox(); assert.ok(b, 'visible'); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const vue = async (page: Any) => { await poser(page); return [await milieu(etoile(page, 'Retour')), await milieu(etoile(page, 'Port-Sel'))]; };
+  const memeVue = (obtenu: number[][], attendu: number[][], quoi: string) => obtenu.forEach((p, i) => {
+    assert.ok(Math.abs(p[0]! - attendu[i]![0]!) <= 3 && Math.abs(p[1]! - attendu[i]![1]!) <= 3, `${quoi} : ${JSON.stringify(obtenu)} au lieu de ${JSON.stringify(attendu)}`);
+  });
+  const panneau = (page: Any, nom: string) => page.getByRole('complementary', { name: nom, exact: true });
+  const titre = (page: Any, nom: string) => page.getByRole('heading', { name: nom, exact: true }).waitFor();
+  const bouger = async (page: Any) => {
+    await page.getByRole('button', { name: 'Zoom avant' }).click();
+    await poser(page);
+    await page.mouse.move(500, 700); await page.mouse.down(); await page.mouse.move(560, 660, { steps: 8 }); await page.mouse.up();
+    await poser(page);
+  };
+  const retour = (page: Any, vers: string) => page.getByRole('button', { name: `Retour à ${vers}`, exact: true });
+  /** `/`, the sheet at the side, « Ouvrir la fiche »; `aCote` runs while E-43 is open. Ends on the whole sheet, its readable address written. */
+  async function versLaFiche(page: Any, aCote?: () => Promise<void>, adresseLisible = true) {
+    const avant = page.url();
+    await page.locator('body').press('/');
+    const dialogue = page.getByRole('dialog', { name: 'Ouvrir…' });
+    await dialogue.waitFor();
+    await page.keyboard.type(FICHE);
+    await dialogue.getByRole('option', { name: new RegExp(`^${FICHE}`) }).first().click();
+    const ouvrirLa = page.getByRole('button', { name: 'Ouvrir la fiche', exact: true });
+    await ouvrirLa.waitFor();
+    assert.equal(page.url(), avant, 'E-43 ne change pas de page');
+    await aCote?.();
+    await ouvrirLa.click();
+    await page.getByRole('heading', { name: FICHE, level: 1 }).waitFor();
+    // The page rewrites its address to the readable one; going back before would rewrite the map's entry.
+    if (adresseLisible) await page.waitForURL((u: URL) => !/\/fiche\/\d+$/.test(u.pathname));
+  }
+
+  before(async () => {
+    mkdirSync(SHOTS, { recursive: true });
+    dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-ret-')), 'k.db');
+    srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: dbPath });
+    browser = await launch();
+    const a = await connecte(browser, srv.base, 'Antor');
+    const us = (await (await a.page.request.get('/api/univers')).json()) as Any;
+    univers = (us.univers ?? us).find((u: Any) => u.nom === "Éneria d'essai").id;
+    const cartes = (await (await a.page.request.get(`/api/univers/${univers}/cartes`)).json()) as Any;
+    gid = Number(String(cartes.cartes.find((c: Any) => c.titre === "Galaxie d'essai").adresse).split('/').pop());
+    const f = (await (await a.page.request.post(`/api/univers/${univers}/fiches`, { data: { type: 'lieu', titre: FICHE } })).json()) as Any;
+    const s = (await (await a.page.request.post(`/api/univers/${univers}/fiches/${f.id}/sections`, { data: { titre: 'Présentation', contenu: 'Texte.' } })).json()) as Any;
+    await a.page.request.patch(`/api/univers/${univers}/fiches/${f.id}/sections/${s.id}`, { data: { joueursLisent: true } });
+    await a.ctx.close();
+    const db = new Database(dbPath);
+    try {
+      const id = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,'ret-sys','Retour',?,?,0.75,'#8b9bf0','',0,0)")
+        .run(gid, univers, ICI.q, ICI.r).lastInsertRowid;
+      const ast = db.prepare('INSERT INTO swn_astres (systeme_id, cle, genre, parent_id, etoile_rang, type, nom, orbite, heure, taille) VALUES (?,?,?,?,?,?,?,?,?,?)');
+      ast.run(id, 'soleil', 'etoile', null, 0, 'jaune', 'Soleil', 0, 0, 0.3);
+      ast.run(id, 'r-a', 'planete', null, 0, 'tellurique', 'Alpha', 1, 2, 0.3);
+      ast.run(id, 'r-b', 'planete', null, 0, 'tellurique', 'Bravo', 3, 7, 0.3);
+    } finally { db.close(); }
+  }, { timeout: 180000 });
+  after(async () => { await browser?.close(); srv?.stop(); });
+
+  it('MJ en « Éditer » : le bouton, le retour du navigateur et le rechargement de la fiche rendent le mode, la sélection et la vue', async () => {
+    const { page, ctx } = await ouvrir('Antor', galaxie());
+    await page.getByRole('radio', { name: 'Éditer', exact: true }).click();
+    await etoile(page, 'Retour').click();
+    await titre(page, 'Retour');
+    await bouger(page);
+    const laissee = await vue(page);
+
+    const verifie = async (quoi: string) => {
+      await page.waitForURL((u: URL) => u.pathname.endsWith(`/outils/swn/galaxie/${gid}`));
+      await carte(page);
+      await titre(page, 'Retour');
+      assert.equal(new URL(page.url()).searchParams.get('mode'), 'edition', quoi);
+      assert.equal(await page.getByRole('radio', { name: 'Éditer', exact: true }).getAttribute('aria-checked'), 'true', quoi);
+      assert.equal(await page.getByRole('button', { name: 'Ouvrir la fiche', exact: true }).count(), 0, `${quoi} : E-43 fermé`);
+      memeVue(await vue(page), laissee, quoi);
+    };
+
+    await versLaFiche(page, async () => memeVue(await vue(page), laissee, 'E-43 ouvert'));
+    await retour(page, 'la galaxie').click();
+    await verifie('bouton');
+
+    await versLaFiche(page);
+    await page.goBack();
+    await verifie('navigateur');
+
+    await versLaFiche(page);
+    await page.reload();
+    await page.getByRole('heading', { name: FICHE, level: 1 }).waitFor();
+    for (const theme of ['dark', 'light']) {
+      await page.emulateMedia({ colorScheme: theme });
+      for (const l of [1280, 834, 390]) {
+        await page.setViewportSize({ width: l, height: 900 });
+        await poser(page);
+        const b = retour(page, 'la galaxie');
+        await b.waitFor();
+        assert.equal((await b.innerText()).trim(), l < 760 ? 'Retour' : 'Retour à la galaxie', `${l}px`);
+        await page.screenshot({ path: `${SHOTS}/fiche-${l}-${theme}.png` });
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await retour(page, 'la galaxie').click();
+    await verifie('rechargement');
+    await ctx.close();
+  });
+
+  it('MJ en mode Joueur : le retour garde le mode Joueur, la sélection et la vue', async () => {
+    const { page, ctx } = await ouvrir('Antor', galaxie());
+    await page.getByRole('radio', { name: /Joueur/ }).click();
+    await page.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
+    await carte(page);
+    await etoile(page, 'Retour').click();
+    await titre(page, 'Retour');
+    await bouger(page);
+    const laissee = await vue(page);
+    await versLaFiche(page, undefined, false);
+    await retour(page, 'la galaxie').click();
+    await page.waitForURL((u: URL) => u.pathname.endsWith(`/outils/swn/galaxie/${gid}`));
+    await page.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
+    await carte(page);
+    await titre(page, 'Retour');
+    assert.equal(await page.getByRole('radio', { name: 'Éditer', exact: true }).count(), 0);
+    assert.equal(new URL(page.url()).searchParams.get('mode'), null);
+    memeVue(await vue(page), laissee, 'mode Joueur');
+    await ctx.close();
+  });
+
+  it('MJ en « Voyage » : « Voyage » reste pressé au retour', async () => {
+    const { page, ctx } = await ouvrir('Antor', galaxie());
+    const voyage = page.locator('.commandes').getByRole('button', { name: 'Voyage', exact: true });
+    await voyage.click();
+    await versLaFiche(page);
+    await retour(page, 'la galaxie').click();
+    await carte(page);
+    assert.equal(await voyage.getAttribute('aria-pressed'), 'true');
+    await ctx.close();
+  });
+
+  it('un hexagone généré choisi revient avec son panneau', async () => {
+    const { page, ctx } = await ouvrir('Antor', galaxie());
+    await page.locator('circle.gx-genere').first().waitFor({ state: 'attached' });
+    const point = await page.evaluate(() => {
+      for (const c of Array.from(document.querySelectorAll('circle.gx-genere'))) {
+        const b = c.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+        if (x > 100 && x < 1100 && y > 150 && y < 780 && document.elementFromPoint(x, y)?.closest('svg.gx-svg')) return [x, y];
+      }
+      return null;
+    });
+    assert.ok(point, 'un hexagone généré à l’écran');
+    await page.mouse.click(point[0], point[1]);
+    const avant = panneau(page, 'Système');
+    await avant.waitFor();
+    await poser(page);
+    const texte = await avant.innerText();
+    await versLaFiche(page);
+    await retour(page, 'la galaxie').click();
+    await carte(page);
+    await panneau(page, 'Système').waitFor();
+    await page.waitForFunction((t: string) => (document.querySelector('.panneau-lateral') as HTMLElement | null)?.innerText === t, texte);
+    await ctx.close();
+  });
+
+  it('une route puis une zone choisies en « Éditer » reviennent avec leur panneau', async () => {
+    const { page, ctx } = await ouvrir('Antor', `${galaxie()}?mode=edition`);
+    for (const [nom, cible] of [['Route', 'line.gx-route-touche'], ['Zone', '.gx-zone-bord']] as const) {
+      await page.locator(cible).first().dispatchEvent('click');
+      await panneau(page, nom).waitFor();
+      await poser(page);
+      const texte = await panneau(page, nom).innerText();
+      await versLaFiche(page);
+      await retour(page, 'la galaxie').click();
+      await carte(page);
+      await panneau(page, nom).waitFor();
+      assert.equal(await panneau(page, nom).innerText(), texte);
+      await panneau(page, nom).getByRole('button', { name: 'Fermer', exact: true }).click();
+    }
+    await ctx.close();
+  });
+
+  it('carte d’un système : le corps choisi, « Contenu » et la vue reviennent, par le bouton puis après rechargement', async () => {
+    const { page, ctx } = await ouvrir('Antor', interieur());
+    const corps = () => page.locator('.cs-corps[data-cle="r-b"]');
+    await page.getByRole('button', { name: 'Zoom avant' }).click();
+    await poser(page);
+    await page.locator('#gx-liste-corps').getByRole('button', { name: /^Bravo/ }).click();
+    await panneau(page, 'Astre').waitFor();
+    await poser(page);
+    const laissee = await milieu(corps());
+    for (const quoi of ['bouton', 'rechargement']) {
+      await versLaFiche(page);
+      if (quoi === 'rechargement') { await page.reload(); await page.getByRole('heading', { name: FICHE, level: 1 }).waitFor(); }
+      await retour(page, 'la carte du système').click();
+      await page.waitForURL((u: URL) => u.pathname.endsWith(`/outils/swn/galaxie/${gid}/interieur/${ICI.q}/${ICI.r}`));
+      await carte(page, true);
+      await panneau(page, 'Astre').getByRole('heading', { name: 'Bravo' }).waitFor();
+      memeVue([await milieu(corps())], [laissee], quoi);
+    }
+    // « Contenu » released is kept released.
+    await panneau(page, 'Astre').getByRole('button', { name: 'Fermer', exact: true }).click();
+    const contenu = page.locator('.commandes').getByRole('button', { name: 'Contenu', exact: true });
+    await contenu.click();
+    assert.equal(await contenu.getAttribute('aria-pressed'), 'false');
+    await versLaFiche(page);
+    await retour(page, 'la carte du système').click();
+    await carte(page, true);
+    assert.equal(await contenu.getAttribute('aria-pressed'), 'false');
+    assert.equal(await panneau(page, 'Contenu').count(), 0);
+    assert.equal(await panneau(page, 'Astre').count(), 0);
+    await ctx.close();
+  });
+
+  it('un corps supprimé pendant qu’on lit la fiche : la carte revient sans lui et sans message', async () => {
+    const { page, ctx } = await ouvrir('Antor', interieur());
+    await page.locator('#gx-liste-corps').getByRole('button', { name: /^Alpha/ }).click();
+    await panneau(page, 'Astre').waitFor();
+    await versLaFiche(page);
+    sql("DELETE FROM swn_astres WHERE cle = 'r-a'");
+    await retour(page, 'la carte du système').click();
+    await carte(page, true);
+    await panneau(page, 'Contenu').getByRole('heading', { name: 'Corps (2)' }).waitFor();
+    assert.equal(await panneau(page, 'Astre').count(), 0);
+    assert.equal(await page.getByRole('alert').count(), 0);
+    await ctx.close();
+  });
+
+  it('un système masqué pendant que la joueuse lit la fiche : la galaxie revient sans lui, sans « Page introuvable. »', async () => {
+    const { page, ctx } = await ouvrir('Léa', galaxie());
+    await etoile(page, 'Retour').click();
+    await titre(page, 'Retour');
+    await versLaFiche(page, undefined, false);
+    sql("UPDATE swn_systemes SET secret = 1 WHERE cle = 'ret-sys'");
+    try {
+      await retour(page, 'la galaxie').click();
+      await carte(page);
+      await panneau(page, 'Système').waitFor({ state: 'detached' });
+      await poser(page);
+      assert.equal(await etoile(page, 'Retour').count(), 0);
+      assert.equal(await page.getByText('Page introuvable.').count(), 0);
+    } finally { sql("UPDATE swn_systemes SET secret = 0 WHERE cle = 'ret-sys'"); }
+    await ctx.close();
+  });
+
+  it('galaxie cachée pendant la lecture, MJ en mode Joueur : la page « pas visible », dont « Quitter le mode Joueur » sort', async () => {
+    const { page, ctx } = await ouvrir('Antor', galaxie());
+    await page.getByRole('radio', { name: /Joueur/ }).click();
+    await page.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
+    await carte(page);
+    await versLaFiche(page, undefined, false);
+    const change = async (visible: boolean) => {
+      const autre = await connecte(browser, srv.base, 'Antor');
+      const api = `/api/univers/${univers}/outils/swn/galaxie/galaxies/${gid}`;
+      const g = (await (await autre.page.request.get(api)).json()) as Any;
+      assert.equal((await autre.page.request.patch(api, { data: { visible, version: g.version } })).status(), 200);
+      await autre.ctx.close();
+    };
+    await change(false);
+    try {
+      await retour(page, 'la galaxie').click();
+      await page.getByText('Cette carte n’est pas visible des joueurs.').or(page.getByText("Cette carte n'est pas visible des joueurs.")).waitFor();
+      await page.getByRole('button', { name: 'Quitter le mode Joueur' }).click();
+      await carte(page);
+      await poser(page);
+      assert.equal(await page.getByText('Mode Joueur : vous voyez ce que voit un joueur.').count(), 0, 'le MJ est sorti du mode Joueur');
+      assert.equal(await page.getByRole('radio', { name: 'Éditer', exact: true }).count(), 1);
+    } finally { await change(true); }
+    await ctx.close();
+  });
+});
