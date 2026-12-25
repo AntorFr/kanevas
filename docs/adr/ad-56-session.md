@@ -2,7 +2,7 @@
 
 ## Status
 
-In force.
+In force; the cookie also names the provider that opened the session (AD-connexion-5).
 
 ## Context
 

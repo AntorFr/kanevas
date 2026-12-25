@@ -2,7 +2,7 @@
 
 ## Status
 
-In force.
+In force; the `parents` group counts only in a session of the main provider (AD-connexion-5).
 
 ## Context
 

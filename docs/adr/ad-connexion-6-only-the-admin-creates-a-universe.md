@@ -10,7 +10,7 @@ The GM of a universe reaches the image engine, which runs in the pod; a guest mu
 
 ## Decision
 
-`creerUnivers` refuses a non-admin (403). `GET /api/moi` says `peutCreerUnivers`; E-1 and E-2 offer creation only when it is true. Stub mode leaves creation open to every account: its accounts are fictitious (AD-55).
+`creerUnivers` refuses when its `admin` option is `false` (403); `POST /api/univers` always passes it. A caller that omits it is not checked: a new door to creation must pass it. `GET /api/moi` says `peutCreerUnivers`; E-1 and E-2 offer creation only when it is true. Stub mode leaves creation open to every account: its accounts are fictitious (AD-55).
 
 ## Rejected options
 
