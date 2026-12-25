@@ -58,6 +58,7 @@
   --pj-psy: #5f3f93; --pj-psy-texte: #c9b0f2; --pj-psy-fond: rgba(180,140,240,.14);
   --pj-objet: #7a5e10; --pj-objet-texte: #e6c766; --pj-objet-fond: rgba(220,190,90,.13);
   --pj-ident: #3d4a55; --pj-ident-texte: #b7c4cf; --pj-ident-fond: rgba(160,180,200,.12);
+  --pj-de-6: #4a4740;
   --pj-nouveau: rgba(226,184,102,.20);
   --pj-montee: #e2b866; --pj-montee-texte: #f0c97a; --pj-montee-fond: rgba(226,184,102,.10); --pj-sur-montee: #2a1d00;
 
@@ -128,6 +129,7 @@
   --pj-psy: #5d3a8e; --pj-psy-texte: #5d3a8e; --pj-psy-fond: #ece5f6;
   --pj-objet: #7a5d0f; --pj-objet-texte: #6e540d; --pj-objet-fond: #f6efd9;
   --pj-ident: #3d4a55; --pj-ident-texte: #3d4a55; --pj-ident-fond: #e8ecef;
+  --pj-de-6: #2b2b2b;
   --pj-nouveau: #fff1c9;
   --pj-montee: #c99a3e; --pj-montee-texte: #7a3e00; --pj-montee-fond: #fff7e8; --pj-sur-montee: #2a1d00;
 }

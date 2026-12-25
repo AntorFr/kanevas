@@ -1,6 +1,6 @@
 import type { Db } from '../../db/db.js';
 import type { BlocFiche } from '../../outils/declaration.js';
-import { calculer, NATURES, type Catalogue, type Entree, type Histoire, type Jeu, type Reglages, type Resultat } from '../../outils/swn/personnages/index.js';
+import { calculer, lireEtatJeu, normaliserJeu, NATURES, type Catalogue, type Entree, type Histoire, type Jeu, type Reglages, type Resultat } from '../../outils/swn/personnages/index.js';
 import { resoudreElements } from '../catalogues.js';
 import { brancherCrochetsPersonnages, declarationPersonnages } from './catalogue-personnages.js';
 import { cleFicheValide, CLE_FICHE_MAX, slug, suffixer } from '../cles-forme.js';
@@ -295,6 +295,42 @@ export function remplacerParImport(db: Db, acteur: Acteur, personnageId: number,
       version = version + 1 WHERE id = ?`)
       .run(JSON.stringify(histoire), entree.xp, entree.credits, versions.reglages, versions.catalogue, JSON.stringify(resultat), personnageId);
   }, 'import');
+}
+
+// ---- play (kanevas-personnages-jouer, AD-personnages-jouer-3) ----
+
+/** A JSON text with its keys sorted, to compare two states of play whatever the order they were written in. */
+const canonique = (x: unknown): string => JSON.stringify(x, (_k, val) =>
+  val !== null && typeof val === 'object' && !Array.isArray(val)
+    ? Object.fromEntries(Object.entries(val as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+    : val);
+
+/**
+ * Replaces the state of play under its counter and answers the view. `peut(jouer)` once; a character the caller cannot read is the
+ * same `introuvable` as the reading; a stale `version_jeu` is `conflit` `personnage_modifie`, nothing written. The state is read by
+ * the module, normalised against the sheet, written with `version_jeu + 1` (gesture `jeu`); one equal to the stored state after
+ * normalisation writes nothing. `version` is neither read nor moved.
+ */
+export function jouerPersonnage(db: Db, acteur: Acteur, universId: number, personnageId: number,
+  entree: { version_jeu: unknown; etat_jeu: unknown }): VuePersonnage {
+  ecrire(db, acteur.compteId, () => {
+    const l = lisible(db, acteur, universId, personnageId);
+    if (!peut(db, acteur, refDe(l), 'jouer')) throw introuvable();
+    const versionJeu = entree?.version_jeu;
+    if (typeof versionJeu !== 'number' || !Number.isInteger(versionJeu) || versionJeu < 0) {
+      throw new ErreurService('invalide', 'La version du jeu est un entier positif ou nul.', undefined, 'version_jeu');
+    }
+    const lu = lireEtatJeu(entree?.etat_jeu);
+    if ('erreur' in lu) throw new ErreurService('invalide', lu.erreur.raison, undefined, lu.erreur.chemin);
+    if (versionJeu !== l.version_jeu) throw new ErreurService('conflit', 'Cette fiche a changé', 'personnage_modifie');
+    const jeu = normaliserJeu(calculerLigne(db, l).fiche, lu.jeu);
+    if (canonique(jeu) === canonique(parse<Jeu>(l.etat_jeu, {}))) return;
+    const resultat = calculer({ ...parse<Histoire>(l.histoire, {} as Histoire), xp: l.xp, credits: l.credits, libre: l.libre === 1 },
+      catalogueResolu(db, l.univers_id), reglagesDe(db, l.univers_id), jeu);
+    db.prepare('UPDATE swn_personnages SET etat_jeu = ?, resultat = ?, version_jeu = version_jeu + 1 WHERE id = ?')
+      .run(JSON.stringify(jeu), JSON.stringify(resultat), l.id);
+  }, 'jeu');
+  return lirePersonnage(db, acteur, universId, personnageId);
 }
 
 // ---- reading (AD-personnages-socle-3) ----

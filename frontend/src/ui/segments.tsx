@@ -13,25 +13,30 @@ export function Segments<T extends string>({
   disabled,
   variante = 'neutre',
   flottante = false,
+  deuxRangees = false,
 }: {
   legende: string;
   options: readonly { valeur: T; libelle: string; /** Variant « compte »: a number after the label. */ compte?: number; /** `mj`: this segment is the GM's writing gesture (amber when checked), whatever the group's variant. */ ton?: 'mj' }[];
-  valeur: T;
+  /** `null`: no choice yet (a roll's attribute); the first segment then holds the tab stop. */
+  valeur: T | null;
   onChange: (valeur: T) => void;
   disabled?: boolean;
   /** `mj`: the checked segment is amber (GM writing gesture), else the accent. */
   variante?: 'neutre' | 'mj';
   /** Floating variant (over a map, AD-modes-2): a surface of its own, the shadow of the floating controls. */
   flottante?: boolean;
+  /** Under 440 px the segments wrap on two rows (the six attributes of a roll). */
+  deuxRangees?: boolean;
 }) {
   const racine = useRef<HTMLDivElement>(null);
-  const courant = Math.max(0, options.findIndex((o) => o.valeur === valeur));
+  const trouve = options.findIndex((o) => o.valeur === valeur);
+  const courant = Math.max(0, trouve);
 
   function touche(ev: React.KeyboardEvent) {
     const pas = ev.key === 'ArrowRight' || ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' ? -1 : 0;
     if (!pas || disabled) return;
     ev.preventDefault();
-    const suivant = (courant + pas + options.length) % options.length;
+    const suivant = trouve < 0 ? (pas > 0 ? 0 : options.length - 1) : (courant + pas + options.length) % options.length;
     onChange(options[suivant]!.valeur);
     racine.current?.querySelectorAll<HTMLElement>('[role="radio"]')[suivant]?.focus();
   }
@@ -39,7 +44,7 @@ export function Segments<T extends string>({
   return (
     <fieldset className="segments-groupe">
       <legend>{legende}</legend>
-      <div ref={racine} className={`segments${variante === 'mj' ? ' mj' : ''}${flottante ? ' flottante' : ''}`} role="radiogroup" aria-label={legende} onKeyDown={touche}>
+      <div ref={racine} className={`segments${variante === 'mj' ? ' mj' : ''}${flottante ? ' flottante' : ''}${deuxRangees ? ' deux-rangees' : ''}`} role="radiogroup" aria-label={legende} onKeyDown={touche}>
         {options.map((o, i) => (
           <button
             key={o.valeur}

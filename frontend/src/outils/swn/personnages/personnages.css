@@ -100,6 +100,46 @@ body:has(.personnages-liste), body:has(.personnage-page) { background: var(--pj-
 .pastilles-niveau i { width: 11px; height: 11px; box-sizing: border-box; border: 1.5px solid var(--pj-comp-texte); border-radius: 50%; }
 .pastilles-niveau i.plein { background: var(--pj-comp-texte); }
 
+/* E-45 in play (kanevas-personnages-jouer-ecran). Tokens only; every control a 44 px target on a coarse pointer, nothing on hover. */
+.nom-jet, .case-jet { font: inherit; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; text-align: left; min-height: 44px; }
+.nom-jet { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--pj-ident); }
+.nom-jet:focus-visible, .case-jet:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--rayon-item); }
+.case-jet { display: contents; }
+button.case-jet { display: block; text-align: inherit; }
+/* Health and strain: the boxed figure in the family's ink, the name and « sur N » under it, two round buttons (as the attributes). */
+.jeu-valeur { display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center; column-gap: 8px; row-gap: 3px; flex: 1 0 96px; min-width: 0; }
+.jeu-valeur .compteur, .jeu-valeur .vx-stepper { display: contents; }
+.jeu-valeur .compteur-saisie { grid-row: 1; grid-column: 1 / -1; box-sizing: border-box; width: 64px; min-height: 46px; padding: 0 6px; border: 2.5px solid var(--cv-texte); border-radius: 8px; background: var(--cv-fond); color: var(--cv-texte); font-size: 23px; font-weight: 800; line-height: 1; }
+.jeu-valeur-nom { grid-row: 2; grid-column: 1 / -1; font-size: 13px; font-weight: 700; color: var(--pj-encre); text-align: center; }
+.jeu-valeur .compteur-sur { grid-row: 3; grid-column: 1 / -1; font-size: 12px; color: var(--pj-encre-3); }
+.jeu-valeur .vx-stepper > button { grid-row: 4; min-width: 36px; min-height: 36px; padding: 0; border-radius: 50%; border: 1.5px solid var(--pj-encre-3); background: var(--pj-bloc); color: var(--pj-encre); }
+.jeu-valeur .vx-stepper > button:first-of-type { grid-column: 1; }
+.jeu-valeur .vx-stepper > button:nth-of-type(2) { grid-column: 2; }
+.jeu-valeur .compteur-refus { grid-row: 5; grid-column: 1 / -1; text-align: center; }
+@media (pointer: coarse) { .jeu-valeur .vx-stepper > button { min-width: 44px; min-height: 44px; } }
+.personnage-zero-pv { flex-basis: 100%; order: 9; display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; margin: var(--e-2) 0; padding: var(--e-2) var(--e-3); border-left: 4px solid var(--danger); background: var(--pj-bloc-2); color: var(--danger); font-weight: 600; border-radius: var(--rayon-item); }
+.personnage-zero-pv .aide-depliable { flex-basis: 100%; font-weight: 400; color: var(--pj-encre); }
+/* Effort tokens in the psy family's colour; the outline in its text ink, so a filled one stays seen on the dark paper. */
+.jeu-effort { --jeton-couleur: var(--pj-psy); }
+.jeu-effort .jeton-point:is([data-etat="plein"], [data-etat="demi"]) .jeton-point-disque { border-color: var(--pj-psy-texte); }
+.jeu-effort-points { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e-3); }
+.jeu-boutons { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-top: var(--e-2); }
+.jeu-charges { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--e-1) var(--e-2); justify-content: flex-end; }
+.jeu-charges { --jeton-couleur: var(--cv-texte, var(--texte)); }
+.jeu-charges .jeton-point { width: 30px; }
+.ligne-valeur-valeur:has(.jeu-charges) { max-width: none; }
+.ligne-valeur-tete:has(.jeu-charges) { flex-wrap: wrap; }
+/* The name keeps a readable width; the tokens wrap under it rather than squeeze it. */
+.ligne-valeur-tete:has(.jeu-charges) .ligne-valeur-texte { flex: 1 1 10rem; }
+.jeu-charges-compte { font-variant-numeric: tabular-nums; color: var(--pj-encre-2); }
+/* The panel of rolls stands beside the page: the sheet's slate header, and the mockup's die colours under white figures. */
+.personnage-page ~ .panneau-jets { --jeu-tete: var(--pj-ident); --jeu-sur-tete: var(--pj-sur-tete); --jeu-de-6: var(--pj-de-6); --jeu-de-8: var(--pj-comp); --jeu-de-20: var(--pj-attr); }
+.jet-aide { margin: var(--e-2) 0 0; color: var(--texte-2); font-size: var(--t-14); }
+.personnages-journal-detail { list-style: none; padding: 0 var(--e-3) var(--e-2); }
+/* The roll dialog is narrower than the window: the six attributes wrap on two rows there, whatever the window's width. */
+.boite .segments.deux-rangees { flex-wrap: wrap; }
+.boite .segments.deux-rangees [role="radio"] { flex: 1 1 calc(33.333% - var(--e-1)); min-width: 0; padding-inline: 2px; font-size: var(--t-13); }
+
 /* E-45 managed: the header's menus, the dialogs (kanevas-personnages-gerer) */
 .personnage-gestes { display: flex; align-items: center; gap: var(--e-2); flex: none; }
 .personnage-entete .personnage-entete-texte p.personnage-entete-fiche { font-size: var(--t-13); }

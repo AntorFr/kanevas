@@ -4,10 +4,13 @@ import { Link, useSearchParams } from 'react-router-dom';
 
 import { ErreurApi, lire, useConnexionPerdue } from '../../../api';
 import { useTitreAriane } from '../../../cadre-contexte';
-import { Alerte, Avatar, Chargement, ErreurChargement, Onglets, PageIntrouvable, idPanneau } from '../../../ui';
+import { Alerte, Avatar, Bouton, Chargement, ErreurChargement, Onglets, PageIntrouvable, idPanneau } from '../../../ui';
 import { BlocFamille } from './bloc-famille';
 import { adresseFiche } from '../galaxie/Liens';
 import { Gestes } from './Gestes';
+import { FournisseurJeu, useGestes } from './jeu';
+import { FournisseurJets } from './jets';
+import { FournisseurEnJeu } from './FournisseurEnJeu';
 import { Journal } from './Journal';
 import { OngletCreation, OngletEquipement, OngletFiche, OngletPsy, OngletTalents } from './Contenus';
 import { ONGLETS, ongletDe, texteErreur } from './format';
@@ -20,7 +23,6 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
   const [etat, setEtat] = useState<Etat>({ k: 'chargement' });
   const [essai, setEssai] = useState(0);
   const [params, setParams] = useSearchParams();
-  const perdue = useConnexionPerdue();
 
   useEffect(() => {
     if (!/^\d{1,15}$/.test(id)) return setEtat({ k: 'introuvable' });
@@ -39,7 +41,6 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
     };
   }, [universId, id, suffixe, essai]);
 
-  useTitreAriane(etat.k === 'ok' ? etat.vue.nom : undefined);
 
   if (etat.k === 'introuvable')
     return (
@@ -60,18 +61,34 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
       </div>
     );
 
-  const { vue } = etat;
+  return <PageLue universId={universId} initiale={etat.vue} suffixe={suffixe} onIntrouvable={() => setEtat({ k: 'introuvable' })} onglet={params.get('onglet')} changerOnglet={(o) => setParams((p) => { const n = new URLSearchParams(p); n.set('onglet', o); return n; }, { replace: true })} />;
+}
+
+/** The page once read: the controls of play, the panel of rolls and the alerts of a failed write live here (AD-personnages-jouer-2, 4). */
+function PageLue({ universId, initiale, suffixe, onIntrouvable, onglet: brut, changerOnglet }: { universId: number; initiale: VuePersonnage; suffixe: string; onIntrouvable: () => void; onglet: string | null; changerOnglet: (o: string) => void }) {
+  const perdue = useConnexionPerdue();
+  const jeu = useGestes(universId, initiale, suffixe);
+  const { vue } = jeu;
+  useTitreAriane(vue.nom);
   const f = vue.fiche;
   const psychique = f.disciplines.length > 0;
-  const onglet = ongletDe(params.get('onglet'), psychique);
+  const onglet = ongletDe(brut, psychique);
   const onglets = ONGLETS.filter((o) => o.id !== 'psy' || psychique);
   const classe = [f.classe?.nom, ...f.partielles.map((p) => p.nom)].filter(Boolean).join(' / ');
   const xp =
     f.xp === null ? null : f.xp_restants !== null && f.xp_restants > 0 ? `${f.xp} XP, encore ${f.xp_restants} XP pour le niveau ${f.niveau + 1}` : `${f.xp} XP`;
 
+  const a = jeu.alea;
   return (
+    <FournisseurJeu valeur={jeu}>
+    <FournisseurJets fiche={f}>
+    <FournisseurEnJeu fiche={f}>
     <div className="personnage-page">
       {perdue && <Alerte>Connexion perdue.</Alerte>}
+      {a?.k === 'conflit' && <Alerte sens="avertissement" action={<Bouton onClick={jeu.recharger}>Recharger</Bouton>}>Cette fiche a changé</Alerte>}
+      {a?.k === 'refus' && <Alerte>Vous ne pouvez pas modifier ce personnage.</Alerte>}
+      {a?.k === 'hors_ligne' && <Alerte action={<Bouton onClick={jeu.reessayer}>Réessayer</Bouton>}>Connexion perdue — rien n'a été enregistré.</Alerte>}
+      {a?.k === 'lecture' && <Alerte action={<Bouton onClick={jeu.recharger}>Réessayer</Bouton>}>{a.texte}</Alerte>}
       <header className="personnage-entete">
         <Avatar nom={vue.nom} taille="grand" image={vue.portrait?.url} />
         <div className="personnage-entete-texte">
@@ -88,8 +105,8 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
           universId={universId}
           suffixe={suffixe}
           vue={vue}
-          onVue={(v) => setEtat({ k: 'ok', vue: v })}
-          onIntrouvable={() => setEtat({ k: 'introuvable' })}
+          onVue={jeu.adopter}
+          onIntrouvable={onIntrouvable}
         />
       </header>
       {vue.perime && <Alerte sens="avertissement">Le catalogue a changé depuis le dernier enregistrement.</Alerte>}
@@ -99,16 +116,7 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
         prefixe="perso"
         onglets={onglets}
         actif={onglet}
-        onChange={(o) =>
-          setParams(
-            (p) => {
-              const n = new URLSearchParams(p);
-              n.set('onglet', o);
-              return n;
-            },
-            { replace: true },
-          )
-        }
+        onChange={changerOnglet}
       />
       <div role="tabpanel" id={idPanneau('perso', onglet)} aria-labelledby={`perso-onglet-${onglet}`}>
         {onglet === 'fiche' && <OngletFiche f={f} psychique={psychique} />}
@@ -118,10 +126,13 @@ export function Page({ universId, id, suffixe }: { universId: number; id: string
         {onglet === 'creation' && <OngletCreation f={f} />}
         {onglet === 'journal' && (
           <BlocFamille famille="ident" titre="Journal">
-            <Journal key={vue.version} universId={universId} id={vue.id} suffixe={suffixe} />
+            <Journal key={vue.version} universId={universId} id={vue.id} suffixe={suffixe} fiche={f} jeuActuel={vue.etat_jeu} />
           </BlocFamille>
         )}
       </div>
     </div>
+    </FournisseurEnJeu>
+    </FournisseurJets>
+    </FournisseurJeu>
   );
 }

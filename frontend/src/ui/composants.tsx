@@ -20,25 +20,27 @@ type PropsBouton = ButtonHTMLAttributes<HTMLButtonElement> & {
   ecrit?: boolean;
   /** Lucide icon, 14 px, left of the label. */
   icone?: LucideIcon;
+  /** A name as a button (a skill, a weapon): no icon, weight 600, no underline, 44 px on a coarse pointer. */
+  nom?: boolean;
 };
 
 /**
  * Button (charte, « Bouton »). Disabled = opacity + `aria-disabled` (still focusable, never fires).
  */
-export function Bouton({ variante = 'neutre', petit, enCours, ecrit, disabled, onClick, icone: Icone, children, ...reste }: PropsBouton) {
+export function Bouton({ variante = 'neutre', petit, enCours, ecrit, disabled, onClick, icone: Icone, nom, children, ...reste }: PropsBouton) {
   const inactif = useInactif(disabled, enCours, ecrit);
   return (
     <button
       type="button"
       {...reste}
-      className={`bouton ${variante}${petit ? ' petit' : ''}${reste.className ? ` ${reste.className}` : ''}`}
+      className={`bouton ${variante}${petit ? ' petit' : ''}${nom ? ' nom' : ''}${reste.className ? ` ${reste.className}` : ''}`}
       aria-disabled={inactif || undefined}
       onClick={(e) => {
         if (inactif) return e.preventDefault();
         onClick?.(e);
       }}
     >
-      {Icone && <Icone size={14} strokeWidth={1.75} aria-hidden="true" style={enCours ? { visibility: 'hidden' } : undefined} />}
+      {Icone && !nom && <Icone size={14} strokeWidth={1.75} aria-hidden="true" style={enCours ? { visibility: 'hidden' } : undefined} />}
       {enCours ? <span className="bouton-contenu-masque">{children}</span> : children}
       {enCours && <span className="bouton-attente">…</span>}
     </button>

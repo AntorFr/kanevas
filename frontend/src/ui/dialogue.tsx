@@ -31,6 +31,8 @@ export function BoiteDialogue({
   focusChamp,
   annulation,
   empilee,
+  actionPrimaire,
+  sansEcriture,
   actionsFixes,
   children,
 }: {
@@ -67,6 +69,10 @@ export function BoiteDialogue({
   annulation?: string;
   /** Under 600 px the buttons stack, the action first and « Annuler » last (E-9, E-14, E-15). */
   empilee?: boolean;
+  /** The action is the primary button, not the GM's amber of the `neutre` variant (a gesture anyone makes: a roll). */
+  actionPrimaire?: boolean;
+  /** The action writes nothing to the server (a roll of dice made in the page): it stays available with the connection lost. */
+  sansEcriture?: boolean;
   children?: ReactNode;
 }) {
   const Pastille = icone ?? (variante === 'neutre' ? Anchor : Trash2);
@@ -145,10 +151,10 @@ export function BoiteDialogue({
             </button>
             {action && <Bouton
               icone={iconeAction}
-              variante={variante === 'neutre' ? 'mj' : variante === 'mj' || variante === 'restauration' || variante === 'principale' ? 'principal' : 'danger'}
+              variante={actionPrimaire ? 'principal' : variante === 'neutre' ? 'mj' : variante === 'mj' || variante === 'restauration' || variante === 'principale' ? 'principal' : 'danger'}
               enCours={libelleEnCours ? undefined : enCours}
               disabled={desactive || (libelleEnCours ? enCours : undefined)}
-              ecrit
+              ecrit={!sansEcriture}
               onClick={onConfirmer}
             >
               {enCours && libelleEnCours ? libelleEnCours : action}
