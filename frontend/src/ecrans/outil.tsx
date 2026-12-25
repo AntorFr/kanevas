@@ -8,7 +8,7 @@ import type { DescriptionOutil, PropsOutil } from '../outils/types';
 import { ligneDeOutil, modesDeOutil, natureDeOutil } from '../outils/declaration';
 import type { Ecran } from '../registre';
 import type { UniversListe } from '../types';
-import { Refus } from '../cadre/refus';
+import { Refus, RetenirIntrouvable, useIntrouvableRetenu } from '../cadre/refus';
 import { Bouton, Chargement, ErreurChargement, PageIntrouvable } from '../ui';
 
 type Etat =
@@ -68,12 +68,20 @@ export function OutilEcran() {
 
   // A tool opened on a target (a galaxy, a system) gives the crumb its own title: the parent's effect would run after and win.
   useTitreAriane(etat.k === 'ok' && cible === undefined ? etat.description.libelle : undefined, 'Outils');
+  // The Mode is part of the address here: the toggle reads again what was not found in the other one.
+  const adresse = `${pathname}|${useVue().mode}`;
+  const dejaIntrouvable = useIntrouvableRetenu(adresse);
 
-  if (etat.k === 'introuvable') return <PageIntrouvable />;
+  if (dejaIntrouvable) return <PageIntrouvable />;
+  if (etat.k === 'introuvable') return <RetenirIntrouvable adresse={adresse}><PageIntrouvable /></RetenirIntrouvable>;
   if (etat.k === 'mode-joueur') return <><Refus /><CarteCachee /></>;
   if (etat.k === 'erreur') return <><Refus /><ErreurChargement page texte="Impossible de charger l’outil." onReessayer={() => setEssai((n) => n + 1)} /></>;
   if (etat.k === 'chargement') return <Chargement texte="Chargement de l'outil…" />;
-  return <etat.Composant universId={universNum} description={etat.description} cible={cible} astre={astre} prealable={etat.prealable} suffixeMode={etat.suffixe} />;
+  return (
+    <RetenirIntrouvable adresse={adresse}>
+      <etat.Composant universId={universNum} description={etat.description} cible={cible} astre={astre} prealable={etat.prealable} suffixeMode={etat.suffixe} />
+    </RetenirIntrouvable>
+  );
 }
 
 /** Player mode on a map the players cannot see (E-11's notice, shared). */

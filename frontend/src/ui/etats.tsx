@@ -88,7 +88,7 @@ export function EtatVide({ titre, children }: { titre: string; children?: ReactN
  * The bar needs no hint: it shows a selector only for a universe the account has.
  */
 export function PageIntrouvable({ retour = 'univers' }: { retour?: 'univers' | 'systemes' } = {}) {
-  useSignalerRefus();
+  useSignalerRefus('introuvable');
   return (
     <div className="page-message" role="alert">
       <div className="ic-message">
