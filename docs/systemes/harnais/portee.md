@@ -90,6 +90,7 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/scripts-tests/ecrans-liste-declaration.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/ecrans-liste-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
 | `src/scripts-tests/ecrans-ui-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
+| `src/scripts-tests/fichiers-communs-inventaire-besoin.test.ts` | Clones the repository and runs the selection of the scripts on the clone; it lists `docs/` with `git ls-files`. |
 | `src/scripts-tests/harnais-attentes-fixes.test.ts` | Scans every test source of `src/`, `frontend/src/` and `scripts/` for fixed waits. |
 | `src/scripts-tests/installation-declaree-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/inventaire-ecrans.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
