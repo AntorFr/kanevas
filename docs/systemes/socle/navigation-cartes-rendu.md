@@ -27,7 +27,7 @@ The system's chips (« Tiré » / « Défini », « MJ seul » on a hidden syste
 
 ## « Plein écran »
 
-The last command before the assistant takes the whole frame full screen (pill, commands, banners and panels included). It is absent where the browser has no full-screen API and in the map's error state.
+The last command before the assistant takes the whole frame full screen (pill, commands, banners and panels included). It is absent where the browser says it has no full screen (`document.fullscreenEnabled` false) and in the map's error state; a browser that refuses the request leaves the frame, which already takes the window, and the command leaves that state like a full screen. The focus returns to the button on leaving (from 760 px; below, the command is a line of « Commandes »).
 
 ## The quick opening and the return
 
@@ -37,7 +37,7 @@ In Player mode, a reload **of the sheet** loses the « Retour » button (the ser
 
 ## Code
 
-`cadre/surface.tsx` (`ModesSurface`, the `dernier` slot of `CommandesSurface`), `outils/swn/galaxie/` : `mode.ts` (`modesCadre`, `modeCadre`), `CommandesModes.tsx`, `etat-vue-cartes.ts` (the keys `systeme:`, `genere:q,r`, `route:`, `zone:`, `corps:`, `element:`); `cadre/retour.ts` (`EtatVue.modeJoueur`, read by `ecrans/outil.tsx` before its first read). Mockup: `docs/maquettes/cartes-rendu.html` (direction only; it draws the panels in the page's theme).
+In `frontend/src/`: `outils/registre.ts` (the nature of the tool's screens); `cadre/surface.tsx` (`ModesSurface`, `useDernierSurface`, `useVueSurface`); in `outils/swn/galaxie/`, `index.tsx` (E-21's commands and banners), `Systeme.tsx` (E-23's commands and « Contenu »), `Carte.tsx` and `CarteSysteme.tsx` (« Plein écran », the view), `mode.ts` (`modesCadre`, `modeCadre`), `CommandesModes.tsx`, `etat-vue-cartes.ts` (the keys `systeme:`, `genere:q,r`, `route:`, `zone:`, `corps:`, `element:`); `cadre/retour.ts` (`EtatVue.modeJoueur`, read by `ecrans/outil.tsx` before its first read). Screen tests: `src/e2e/carte-modes-consulter-ecran.test.ts`, `carte-systeme-surface-ecran.test.ts`, `carte-retour-surface-ecran.test.ts`. Mockup: `docs/maquettes/cartes-rendu.html` (direction only; it draws the panels in the page's theme).
 
 ## Decisions
 

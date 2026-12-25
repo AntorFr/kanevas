@@ -122,7 +122,7 @@ picks two systems and reads the duration by engine; Léa has « Explorer » and 
 | error | » and « Réessayer » (the list of bodies / systems stays under the container in the page, as the text alternative); a portrait not arriving: the card shows the name and the distance only |
 | offline | unchanged (« Connexion perdue. », writes disabled) |
 | refusal | not readable: « Page introuvable. »; the mode « Create / edit » is simply absent for a non-GM |
-| full screen refused | the browser refuses (iPhone): the map takes the whole viewport by layout, same controls |
+| full screen refused | the browser refuses: the frame stays as it is, already the whole window |
 | long content | a galaxy of hundreds of systems: names collapse at the zoom-out by priority (defined first), clouds aggregate; 12 bodies with 4 moons: no label overlaps a body |
 
 ## Criteria

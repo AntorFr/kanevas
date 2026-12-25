@@ -86,21 +86,21 @@ Targets are 44 px on a phone. The portrait is not focusable; « Enter the system
 
 ## Full screen and floating controls
 
-Mockup: `docs/maquettes/e23-rendu.html` (Player, phone, full screen; Consult with floating controls and card). It is in English and draws the tool row and the card only: the zoom column, « Recentrer », the card's close button and the 360 px width are specified here, and **this section prevails** where the two differ: the labels are the French ones below (the mockup's « Full screen » / « Leave full screen » are « Plein écran » / « Quitter le plein écran »), and it shows full screen at 390 px only, the desktop layout being the one described here (the mockup puts « Full screen » in the tool row, this section in the top-right column; it puts « Galaxy » and « Another system » at the bottom left and « Leave full screen » at the left at 390 px, this section the first two under the mode switch at the top left and the third in the top-right column; the English words of the Modes table above name the controls, their labels are the French ones here; its card carries « Copy the address » and « Enter the system », which belong to `kanevas-carte-rendu-liens-profonds` and the previews, not to this slice). The slice adds no screen and no wording beyond what follows. The same controls for everyone who reads the map: « Plein écran », the zoom and the panel are identical for a Player, a GM and a GM in player mode (no right is involved; the content of the panel keeps its own guards, B-97); an account with no role in the universe never reaches the map (« Page introuvable. », unchanged), and the GM's writing controls stay reachable in full screen, their dialogues opening over the map.
+Mockup: `docs/maquettes/e23-rendu.html` (direction only: the places of the controls are those below and in [navigation-cartes-rendu.md](../socle/navigation-cartes-rendu.md)). The same controls for everyone who reads the map: « Plein écran », the zoom and the panel are identical for a Player, a GM and a GM in player mode (no right is involved; the content of the panel keeps its own guards, B-97); an account with no role in the universe never reaches the map (« Page introuvable. », unchanged), and the GM's writing controls stay reachable in full screen, their dialogues opening over the map.
 
 **In the frame.** The maps of E-21 and E-23 fill the surface frame ([navigation-cartes-rendu.md](../socle/navigation-cartes-rendu.md)), **no horizontal scroll at 1440 and 390 px**. The panel floats over the map (right, 360 px at most; a bottom sheet at 390 px). The control columns sit in the map's corners through `CommandesCarte`.
 
 **Places.** Top left, under the frame's pill: the tools of the mode. Top right, under the commands row, one column: « + », « − », « Recentrer » (`Crosshair`; disabled while loading or empty). At 1440 px the panel floats at the left of that column and does not cover it; at 390 px the sheet takes the bottom. Bottom: the legend button (galaxy), « Galaxie » and « Autre système… » (system), the status line, the travel bar.
 
-**Full screen.** « Plein écran » / « Quitter le plein écran » is the last command of the frame before the assistant and takes the whole frame (AD-cartes-rendu-5). Escape (a dialogue or a panel open takes it first), the button or the browser's own exit leaves it, and the focus returns to the button. Absent where the browser has no full-screen API. Never restored on load.
+**Full screen.** « Plein écran » / « Quitter le plein écran » is the last command of the frame before the assistant and takes the whole frame (AD-cartes-rendu-5). Escape (a dialogue or a panel open takes it first), the button or the browser's own exit leaves it, and the focus returns to the button. Absent where `document.fullscreenEnabled` is false; a refused request keeps the frame, which already takes the window. Never restored on load.
 
 **Zoom.** « + » / « − », the wheel and the pinch go from the fit of the known zone to the detail of a body: on the galaxy, from the fit of the zone as the reader reads it to one hexagon filling the window; on a system, from the fit of the whole system (zoom 1; « Recentrer » returns there) to a body and the gap to its nearest orbit filling the window. A body's drawn size never changes with the zoom (B-113). « + » is disabled at the top of the range, « − » at the bottom.
 
 | State | What the reader sees |
 |---|---|
-| page | the map under the header, controls and panel floating on it |
-| full screen (native) | the container fills the screen; « Quitter le plein écran » |
-| full screen (by layout) | same, the container is `position: fixed` over the page, body scroll locked |
+| page | the map in the surface frame, controls and panel floating on it |
+| full screen (native) | the frame fills the screen; « Quitter le plein écran » |
+| full screen (refused by the browser) | the frame as it is, already the whole window; « Quitter le plein écran » |
 | refused and no layout possible | cannot happen: the layout way always works; no error text exists |
 | empty (no known system, no body) | the zone fit has nothing to fit: the view is the default one, « + », « − » and « Recentrer » are disabled (`aria-disabled`: the click is ignored, the button stays focusable), and the empty sky is said under the map in the words of the States table above (« Le ciel est vide ici. » / « Ce système est vide. »); « Plein écran » still works |
 | loading | the controls are drawn at once, the zoom and « Recentrer » disabled until the map is read; « Plein écran » is available |
@@ -113,7 +113,7 @@ Mockup: `docs/maquettes/e23-rendu.html` (Player, phone, full screen; Consult wit
 
 Criteria:
 - Given a system map, when Léa presses « Plein écran » then Escape, the label goes « Quitter le plein écran » and back and the focus is on « Plein écran » (P-27).
-- Given a browser without the full-screen API, « Plein écran » is absent.
+- Given `document.fullscreenEnabled` false, « Plein écran » is absent; given a refused request, the command still reads « Quitter le plein écran » and leaves the same way.
 - Given a body's panel open, when she presses Escape, the panel closes first and the focus returns to the body's control; a second Escape leaves full screen.
 - Given the zoom at the top of its range, « + » is disabled; at the fit, « − » is.
 - Given a Player, a GM and a GM in player mode on the same map, the three see the same controls (the GM's writing ones apart).

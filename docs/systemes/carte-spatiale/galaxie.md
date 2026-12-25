@@ -108,7 +108,7 @@ Criteria:
 | Léa (Player, galaxy visible) | the map without secret systems, routes marked « MJ seul » or secret zones; search, measure, journey on public routes, copy a link; **no** writing control, no visibility badge, and no « Routes » choice (the control is absent, not disabled) |
 | Roxane (Player) | same as Léa |
 | Antor, Mira (GM) | what a player sees plus secret systems (badge « MJ seul »), non-public routes (dash-dot, « MJ seul ») and secret zones (« Secret »), « Routes: Toutes »; their writing controls are those of the writing section below |
-| A GM in Player mode | exactly what a player sees, with no « Routes » choice. In this slice the mode is the product's existing toggle (the one of E-9 and E-11, read as `?mode=joueur`); the screen only reads it, its own toggle in the header is described in the writing section below. On a hidden galaxy: the E-11 notice for Player mode, « Cette carte n'est pas visible des joueurs. » |
+| A GM in Player mode | exactly what a player sees, with no « Routes » choice. In this slice the mode is the product's existing toggle (the one of E-9 and E-11, read as `?mode=joueur`); the screen only reads it, its own toggle in the commands row is described in the writing section below. On a hidden galaxy: the E-11 notice for Player mode, « Cette carte n'est pas visible des joueurs. » |
 | Teo (no role), a player on a hidden galaxy, an invisible tool | « Page introuvable. » (hidden, no distinction between *absent* and *forbidden*) |
 
 States (the shared ones are those of the E-21 table above; this slice adds):

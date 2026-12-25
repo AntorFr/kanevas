@@ -39,7 +39,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 
 ## Pièges encore vrais
 
-- `jouer-tests --laisser` : refusé sur un imposé au titre construit par gabarit ; le socle entier prend environ 2 h.
+- Jeu des tests par la chaîne : le socle entier de cette branche prend environ 2 h.
 - Mode Joueur : recharger une fiche ouverte d'une carte perd « Retour à … » (le retour du navigateur marche).
 
 - **Un seul chemin vers les données** : seuls `src/services/` lisent ou écrivent les tables ; routes et outils d'agent n'ont pas de
