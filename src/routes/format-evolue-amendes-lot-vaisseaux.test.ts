@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import { startServer, type Any, type Server } from './serveur-lot-vaisseaux.ts';
+import { PARTIES_CARTE_SPATIALE } from '../outils/swn/monde-carte-spatiale.ts';
 
 const servers: Server[] = [];
 after(() => servers.forEach((s) => s.stop()));
@@ -11,7 +12,7 @@ interface Rep { status: number; json: Any; texte: string }
 type Api = (compte: string, methode: string, chemin: string, corps?: unknown) => Promise<Rep>;
 
 async function session(): Promise<{ base: string; api: Api; E: number }> {
-  const srv = await startServer({ KANEVAS_SANS_SEMIS: '' });
+  const srv = await startServer({ KANEVAS_SANS_SEMIS: '' }, PARTIES_CARTE_SPATIALE);
   servers.push(srv);
   const cookies: Record<string, string> = {};
   const api: Api = async (compte, methode, chemin, corps) => {

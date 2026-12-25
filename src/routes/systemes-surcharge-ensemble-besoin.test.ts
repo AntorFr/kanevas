@@ -8,8 +8,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterInstance } = await import('./monde-routes-instance.js');
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type H = { cookie: string };
 type Verbe = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -34,7 +34,7 @@ const titres = (j: Any): string[] => lignes(j).map((l) => l.titre);
 // Antor est MJ de quatre univers (Lame = 1, puis Brume, Cendre, Dune) tous rattachés au système « Zeta » ; Léa est joueuse de
 // Lame et de Cendre ; Mira est MJ du système, sans aucun univers ; Téo est MJ d'un univers sans lien avec Zeta.
 async function monde() {
-  const app = await buildApp();
+  const app = await monterInstance();
   const h = {
     antor: await connecter(app, 'antor'),
     lea: await connecter(app, 'lea'),

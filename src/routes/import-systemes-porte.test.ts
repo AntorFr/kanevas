@@ -7,8 +7,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterApi } = await import('./monde-routes-api.js');
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 type Any = Record<string, any>;
 
@@ -21,7 +21,7 @@ async function connecter(app: App, compte: string): Promise<H> {
 // antor: GM of Lame and, named by the admin, GM of the system Zeta; lea: player of Lame (reads Zeta only);
 // teo: no link; mira: GM of Zeta only.
 async function monde() {
-  const app = await buildApp();
+  const app = await monterApi();
   const [antor, lea, teo, admin] = [await connecter(app, 'antor'), await connecter(app, 'lea'), await connecter(app, 'teo'), await connecter(app, 'admin')];
   const appel = (h: H, method: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT', url: string, payload?: object) =>
     app.inject({ method, url, headers: h, payload });

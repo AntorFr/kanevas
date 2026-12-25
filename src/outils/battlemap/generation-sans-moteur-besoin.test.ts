@@ -14,17 +14,16 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 const IMPORTS = `
-const { buildApp } = await import(${JSON.stringify(new URL('../../app.js', import.meta.url).pathname)});
-const { semerBouchon, semerIllustrations } = await import(${JSON.stringify(new URL('../../bouchon/depart.js', import.meta.url).pathname)});
+const { monterOutils, semerBattlemap, semerMondeOutils } = await import(${JSON.stringify(new URL('../monde-outils.js', import.meta.url).pathname)});
 const { poserActivation } = await import(${JSON.stringify(new URL('../../services/outils.js', import.meta.url).pathname)});
 `;
 // Phase 1 (stub engine): seed the world, switch the tool on for the system, print a GM session cookie.
 const PREPARATION = `
 process.env.NODE_ENV = 'test'; process.env.KANEVAS_STUB = '1';
 ${IMPORTS}
-const app = await buildApp();
-semerBouchon(app.db);
-await semerIllustrations(app.db, process.env.DOSSIER);
+const app = await monterOutils('battlemap');
+semerMondeOutils(app.db, 'battlemap');
+await semerBattlemap(app.db, process.env.DOSSIER);
 const one = (sql, ...a) => app.db.prepare(sql).get(...a);
 const S = one('SELECT id FROM systemes_jeu WHERE nom = ?', "Système d'essai").id;
 poserActivation(app.db, one("SELECT id FROM comptes WHERE username = 'antor'").id, { niveau: 'systeme', id: S }, 'battlemap/generation', true);
@@ -38,7 +37,7 @@ const LECTURE = `
 process.env.NODE_ENV = 'test';
 if (process.env.AVEC_MOTEUR === '1') process.env.KANEVAS_STUB = '1'; else delete process.env.KANEVAS_STUB;
 ${IMPORTS}
-const app = await buildApp();
+const app = await monterOutils('battlemap');
 const one = (sql, ...a) => app.db.prepare(sql).get(...a);
 const E = one('SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id;
 const cookie = 'kanevas_session=' + process.env.COOKIE;

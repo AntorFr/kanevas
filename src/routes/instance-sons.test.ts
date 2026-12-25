@@ -7,7 +7,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { deposerSon, modifierSon, retirerDeBibliotheque, poserSonsDeSection, sonsDeSection } = await import('../services/sons.js');
 const { creerFiche } = await import('../services/fiches.js');
@@ -15,14 +15,14 @@ type Any = Record<string, any>;
 
 const MP3 = (n: number) => Buffer.concat([Buffer.from('ID3'), Buffer.alloc(40, n)]);
 
-async function connecter(app: Awaited<ReturnType<typeof buildApp>>, compte: string) {
+async function connecter(app: Awaited<ReturnType<typeof monterInstance>>, compte: string) {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
   return { cookie: `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}` };
 }
 
 async function monde() {
-  const app = await buildApp();
+  const app = await monterInstance();
   const admin = await connecter(app, 'admin');
   const antor = await connecter(app, 'antor');
   const adminId = trouverCompte(app.db, 'admin')!.id;

@@ -1,14 +1,16 @@
 import { Readable } from 'node:stream';
 
-import type { Db } from '../db/db.js';
-import { attachmentsDir } from '../config/env.js';
-import { ajouterAsset, modifierAssets, type Categorie } from '../services/battlemap-assets.js';
-import { appliquerCommandes, creerCarte, reglerCarte } from '../services/battlemap-cartes.js';
-import { appliquerCommandesTable, creerTable, definirProprietaire } from '../services/battlemap-tables.js';
-import { ajouterReference, ecrireDirection } from '../services/battlemap-direction.js';
-import { assurerCompte } from '../services/comptes.js';
-import { creerFiche } from '../services/fiches.js';
-import { poserActivation } from '../services/outils.js';
+import type { Db } from '../../db/db.js';
+import { attachmentsDir } from '../../config/env.js';
+import { ajouterAsset, modifierAssets, type Categorie } from '../../services/battlemap-assets.js';
+import { appliquerCommandes, creerCarte, reglerCarte } from '../../services/battlemap-cartes.js';
+import { appliquerCommandesTable, creerTable, definirProprietaire } from '../../services/battlemap-tables.js';
+import { ajouterReference, ecrireDirection } from '../../services/battlemap-direction.js';
+import { assurerCompte } from '../../services/comptes.js';
+import { creerFiche } from '../../services/fiches.js';
+import { poserActivation } from '../../services/outils.js';
+import { battlemap } from '../../outils/battlemap/index.js';
+import { poserModules } from '../../outils/registre.js';
 import { pngPlat } from './png-plat.js';
 
 type Rvb = readonly [number, number, number];
@@ -33,6 +35,7 @@ const ASSETS: { nom: string; categorie: Categorie; couleur: Rvb; mj?: true; tags
  * with the tool switched on for its system. Call it once, on the seeded world.
  */
 export async function semerBattlemap(db: Db, racine: string = attachmentsDir): Promise<void> {
+  poserModules([battlemap]);
   const u = db.prepare("SELECT id, systeme_id FROM univers WHERE nom = ?").get("Éneria d'essai") as
     | { id: number; systeme_id: number | null }
     | undefined;

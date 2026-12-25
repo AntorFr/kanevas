@@ -6,14 +6,14 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon, JETON_BOUCHON } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi, JETON_BOUCHON } = await import('./monde-routes-instance.js');
 const { creerFiche } = await import('../services/fiches.js');
 const { ajouterSection, changerAudience, ecrireContenu } = await import('../services/sections.js');
 const { relierSection } = await import('../services/relations.js');
 const { catalogueDe } = await import('../services/assistant/catalogue.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterInstance>>;
 
 async function connecter(app: App, compte: string) {
   const res = await app.inject({
@@ -28,8 +28,8 @@ async function connecter(app: App, compte: string) {
 }
 
 async function monter() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const idDe = (u: string) => (app.db.prepare('SELECT id FROM comptes WHERE username = ?').get(u) as { id: number }).id;

@@ -7,13 +7,14 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
+const { semerMondeApi } = await import('./monde-routes-api.js');
 const { repondre } = await import('../services/assistant/repondre.js');
 const { catalogueDe } = await import('../services/assistant/catalogue.js');
 import type { DemandeAgent } from '../services/assistant/transport.js';
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 
 // The text of the former INSTRUCTION_SYSTEME, byte for byte (the need: the composed text of an universe without
@@ -45,8 +46,8 @@ async function connecter(app: App, compte: string): Promise<H> {
 const one = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterApi(avecCarteSpatiale());
+  assert.equal(semerMondeApi(app.db, SEMIS_CARTE_SPATIALE), true);
   const h: Record<string, H> = {};
   for (const c of ['admin', 'antor', 'lea', 'mira']) h[c] = await connecter(app, c);
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number; // swn/galaxie activated
@@ -120,6 +121,7 @@ test('bouchon : cinq éléments ajoutés dans Essai Kanka (3 skills, 2 agents) �
   assert.deepEqual(brouillon.imports, []);
   assert.equal(brouillon.actifDans, 'Nulle part');
   // Never replayed twice: a second seeding leaves the library as it is.
+  const { semerBouchon } = await import('../bouchon/depart.js'); // the subject here: the stub's seed never replays itself
   assert.equal(semerBouchon(w.app.db), false);
   const apres = (await w.app.inject({ method: 'GET', url: URL_LISTE, headers: w.h.admin })).json().elements as any[];
   assert.equal(apres.length, els.length);

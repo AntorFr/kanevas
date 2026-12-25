@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
 
-import { semerBouchon } from '../bouchon/depart.js';
+import { semerMonde } from '../routes/monde-semis.js';
 import { migrate, openDb } from '../db/db.js';
 import { ajouterFichier } from './fichiers.js';
 import { lireReglageImage, rendreMarkdown } from './markdown.js';
@@ -62,7 +62,7 @@ test('forme markdown : le titre est réémis, guillemets échappés', () => {
 test('le titre transite tel quel par l’écriture (import) et se lit pour MJ et joueur', async () => {
   const db = openDb(':memory:');
   migrate(db);
-  semerBouchon(db);
+  semerMonde(db, { essai: false });
   const antor = { compteId: (db.prepare("SELECT id FROM comptes WHERE username = 'antor'").get() as { id: number }).id };
   const univers = (db.prepare("SELECT id FROM univers WHERE nom = 'Lame d''Ébène'").get() as { id: number }).id;
   const s = db.prepare('SELECT s.id, s.fiche_id AS ficheId FROM sections s JOIN fiches f ON f.id = s.fiche_id WHERE f.titre = ? AND s.titre = ?').get('Port-Sel', 'Histoire') as { id: number; ficheId: number };
@@ -78,7 +78,7 @@ test('le titre transite tel quel par l’écriture (import) et se lit pour MJ et
 test('un lecteur non MJ (mode joueur) voit aussi l’image réglée', async () => {
   const db = openDb(':memory:');
   migrate(db);
-  semerBouchon(db);
+  semerMonde(db, { essai: false });
   const antor = { compteId: (db.prepare("SELECT id FROM comptes WHERE username = 'antor'").get() as { id: number }).id };
   const univers = (db.prepare("SELECT id FROM univers WHERE nom = 'Lame d''Ébène'").get() as { id: number }).id;
   const s = db.prepare('SELECT s.id, s.fiche_id AS ficheId FROM sections s JOIN fiches f ON f.id = s.fiche_id WHERE f.titre = ? AND s.titre = ?').get('Port-Sel', 'Histoire') as { id: number; ficheId: number };

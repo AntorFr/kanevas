@@ -26,9 +26,9 @@ function monde() {
     changerAudience(db, antor.id, u.id, ficheId, s.id, { joueursLisent: true });
     return s;
   };
-  const exec = (compte: number, porte: 'mcp' | 'assistant', nom: string, args: unknown) =>
+  const lancer = (compte: number, porte: 'mcp' | 'assistant', nom: string, args: unknown) =>
     catalogueDe(db, compte, u.id, { porte, images: IMAGES }).outils.find((o) => o.nom === nom)!.executer(args) as any;
-  return { db, antor, lea, u, ouverte, exec };
+  return { db, antor, lea, u, ouverte, lancer };
 }
 const ok = (r: any) => {
   assert.equal(r.ok, true, JSON.stringify(r));
@@ -84,11 +84,11 @@ test('porte mcp sans rôle ou univers inconnu : introuvable, comme l’assistant
 });
 
 test('chercher_texte : un mot d’une section lisible rend fiche, section et extrait ; un mot d’une section fermée, rien pour le joueur', () => {
-  const { db, antor, lea, u, ouverte, exec } = monde();
+  const { db, antor, lea, u, ouverte, lancer } = monde();
   const f = creerFiche(db, antor.id, u.id, { type: 'lieu', titre: 'Ormevane' });
   const s = ouverte(f.id, 'Histoire', 'La cité fut fondée sous un ciel de cendre.');
   ajouterSection(db, antor.id, u.id, f.id, { titre: 'Secret', contenu: 'Une cendre noire cache le Traître.' });
-  const d = ok(exec(lea.id, 'mcp', 'chercher_texte', { mots: 'cendre' }));
+  const d = ok(lancer(lea.id, 'mcp', 'chercher_texte', { mots: 'cendre' }));
   assert.equal(d.curseur, null);
   assert.equal(d.passages.length, 1);
   const p = d.passages[0];
@@ -98,13 +98,13 @@ test('chercher_texte : un mot d’une section lisible rend fiche, section et ext
   assert.equal(p.titre, 'Histoire');
   assert.match(p.extrait, /cendre/);
   assert.ok(!/Tra[iî]tre/.test(JSON.stringify(d)));
-  assert.deepEqual(exec(lea.id, 'mcp', 'chercher_texte', { mots: 'Traître' }), { ok: false, erreur: 'Introuvable.' });
+  assert.deepEqual(lancer(lea.id, 'mcp', 'chercher_texte', { mots: 'Traître' }), { ok: false, erreur: 'Introuvable.' });
   // le MJ lit les deux passages
-  assert.equal(ok(exec(antor.id, 'mcp', 'chercher_texte', { mots: 'cendre' })).passages.length, 2);
+  assert.equal(ok(lancer(antor.id, 'mcp', 'chercher_texte', { mots: 'cendre' })).passages.length, 2);
 });
 
 test('chercher : une page de 20 fiches puis la suivante par curseur, sans doublon, jusqu’à null (les deux portes)', () => {
-  const { db, antor, lea, u, ouverte, exec } = monde();
+  const { db, antor, lea, u, ouverte, lancer } = monde();
   for (let i = 0; i < 45; i++) {
     const f = creerFiche(db, antor.id, u.id, { type: 'lieu', titre: `Garde ${String(i).padStart(2, '0')}` });
     ouverte(f.id, 'S', 'Garde du port.');
@@ -115,7 +115,7 @@ test('chercher : une page de 20 fiches puis la suivante par curseur, sans doublo
     let curseur: string | null | undefined;
     let tours = 0;
     do {
-      const d = ok(exec(lea.id, porte, 'chercher', { mots: 'Garde', ...(curseur ? { curseur } : {}) }));
+      const d = ok(lancer(lea.id, porte, 'chercher', { mots: 'Garde', ...(curseur ? { curseur } : {}) }));
       tailles.push(d.fiches.length);
       vus.push(...d.fiches.map((x: any) => x.id));
       assert.ok(!('tronquee' in d));
@@ -128,15 +128,15 @@ test('chercher : une page de 20 fiches puis la suivante par curseur, sans doublo
 });
 
 test('chercher : exactement 20 résultats → curseur null (pas de page vide)', () => {
-  const { db, antor, lea, u, ouverte, exec } = monde();
+  const { db, antor, lea, u, ouverte, lancer } = monde();
   for (let i = 0; i < 20; i++) ouverte(creerFiche(db, antor.id, u.id, { type: 'lieu', titre: `Tour ${i}` }).id, 'S', 'x');
-  const d = ok(exec(lea.id, 'mcp', 'chercher', { mots: 'Tour' }));
+  const d = ok(lancer(lea.id, 'mcp', 'chercher', { mots: 'Tour' }));
   assert.equal(d.fiches.length, 20);
   assert.equal(d.curseur, null);
 });
 
 test('chercher_texte : pagination par curseur sans doublon, y compris quand une page n’a que des titres', () => {
-  const { db, antor, lea, u, ouverte, exec } = monde();
+  const { db, antor, lea, u, ouverte, lancer } = monde();
   // 25 fiches dont le seul lien avec le mot est le titre (les 20 premières par titre), puis 5 avec le mot en texte
   for (let i = 0; i < 25; i++) {
     const f = creerFiche(db, antor.id, u.id, { type: 'lieu', titre: `A Phare ${String(i).padStart(2, '0')}` });
@@ -150,7 +150,7 @@ test('chercher_texte : pagination par curseur sans doublon, y compris quand une 
   let curseur: string | null | undefined;
   let n = 0;
   do {
-    const r = exec(lea.id, 'mcp', 'chercher_texte', { mots: 'phare', ...(curseur ? { curseur } : {}) });
+    const r = lancer(lea.id, 'mcp', 'chercher_texte', { mots: 'phare', ...(curseur ? { curseur } : {}) });
     if (!r.ok) { assert.fail(`page ${n} : ${JSON.stringify(r)} (le curseur est perdu)`); }
     for (const p of r.donnees.passages) fiches.add(`${p.ficheId}/${p.section}`);
     curseur = r.donnees.curseur;
@@ -159,7 +159,7 @@ test('chercher_texte : pagination par curseur sans doublon, y compris quand une 
 });
 
 test('lire_fiche : lieu:ormevane, l’id, l’ancienne clé rendent la même fiche, avec les empreintes', () => {
-  const { db, antor, lea, u, ouverte, exec } = monde();
+  const { db, antor, lea, u, ouverte, lancer } = monde();
   const f = creerFiche(db, antor.id, u.id, { type: 'lieu', titre: 'Ormevane' });
   const cle = (db.prepare('SELECT cle FROM fiches WHERE id = ?').get(f.id) as any).cle as string;
   assert.equal(cle, 'lieu:ormevane');
@@ -171,9 +171,9 @@ test('lire_fiche : lieu:ormevane, l’id, l’ancienne clé rendent la même fic
   relierSection(db, antor.id, u.id, f.id, src.id, { cibleFicheId: cible.id, qualificatif: 'voisin' });
   void s2;
   for (const porte of ['mcp', 'assistant'] as const) {
-    const a = ok(exec(lea.id, porte, 'lire_fiche', { fiche: 'lieu:ormevane' }));
-    const b = ok(exec(lea.id, porte, 'lire_fiche', { fiche: f.id }));
-    const c = ok(exec(lea.id, porte, 'lire_fiche', { fiche: String(f.id) }));
+    const a = ok(lancer(lea.id, porte, 'lire_fiche', { fiche: 'lieu:ormevane' }));
+    const b = ok(lancer(lea.id, porte, 'lire_fiche', { fiche: f.id }));
+    const c = ok(lancer(lea.id, porte, 'lire_fiche', { fiche: String(f.id) }));
     assert.deepEqual(a, b);
     assert.deepEqual(a, c);
     assert.equal(a.id, f.id);
@@ -188,62 +188,62 @@ test('lire_fiche : lieu:ormevane, l’id, l’ancienne clé rendent la même fic
   }
   // l'ancienne clé résout encore ; la fiche se cite alors par la nouvelle
   changerCleFiche(db, { compteId: antor.id }, u.id, f.id, 'lieu:ormevane-2');
-  const apres = ok(exec(lea.id, 'mcp', 'lire_fiche', { fiche: 'lieu:ormevane' }));
+  const apres = ok(lancer(lea.id, 'mcp', 'lire_fiche', { fiche: 'lieu:ormevane' }));
   assert.equal(apres.id, f.id);
   assert.equal(apres.fiche, 'lieu:ormevane-2');
 });
 
 test('lire_fiche / lire_section : clé inconnue, fiche d’un autre univers ou section fermée → « Introuvable. », identique', () => {
-  const { db, antor, lea, u, exec } = monde();
+  const { db, antor, lea, u, lancer } = monde();
   const paul = assurerCompte(db, 'paul');
   const u2 = creerUnivers(db, paul.id, { nom: 'Autre' });
   const etr = creerFiche(db, paul.id, u2.id, { type: 'lieu', titre: 'Etranger' });
   const f = creerFiche(db, antor.id, u.id, { type: 'lieu', titre: 'Fermee' });
   const ferme = ajouterSection(db, antor.id, u.id, f.id, { titre: 'Sec', contenu: 'x' });
   const nope = { ok: false, erreur: 'Introuvable.' };
-  assert.deepEqual(exec(lea.id, 'mcp', 'lire_fiche', { fiche: 'lieu:nexistepas' }), nope);
-  assert.deepEqual(exec(lea.id, 'mcp', 'lire_fiche', { fiche: etr.id }), nope);
-  assert.deepEqual(exec(lea.id, 'mcp', 'lire_fiche', { fiche: 'lieu:etranger' }), nope);
-  assert.deepEqual(exec(lea.id, 'mcp', 'lire_section', { fiche: 'lieu:fermee', sectionId: ferme.id }), nope);
-  assert.deepEqual(exec(lea.id, 'mcp', 'mentions', { fiche: 'lieu:fermee' }), nope);
-  assert.ok(!('evenement' in exec(lea.id, 'mcp', 'lire_fiche', { fiche: 999999 })));
+  assert.deepEqual(lancer(lea.id, 'mcp', 'lire_fiche', { fiche: 'lieu:nexistepas' }), nope);
+  assert.deepEqual(lancer(lea.id, 'mcp', 'lire_fiche', { fiche: etr.id }), nope);
+  assert.deepEqual(lancer(lea.id, 'mcp', 'lire_fiche', { fiche: 'lieu:etranger' }), nope);
+  assert.deepEqual(lancer(lea.id, 'mcp', 'lire_section', { fiche: 'lieu:fermee', sectionId: ferme.id }), nope);
+  assert.deepEqual(lancer(lea.id, 'mcp', 'mentions', { fiche: 'lieu:fermee' }), nope);
+  assert.ok(!('evenement' in lancer(lea.id, 'mcp', 'lire_fiche', { fiche: 999999 })));
 });
 
 test('lire_section : empreinte rendue, et l’ancien champ ficheId est refusé', () => {
-  const { db, antor, lea, u, ouverte, exec } = monde();
+  const { db, antor, lea, u, ouverte, lancer } = monde();
   const f = creerFiche(db, antor.id, u.id, { type: 'lieu', titre: 'Ormevane' });
   const s = ouverte(f.id, 'Histoire', 'Vieille cité.');
-  const d = ok(exec(lea.id, 'mcp', 'lire_section', { fiche: 'lieu:ormevane', sectionId: s.id }));
+  const d = ok(lancer(lea.id, 'mcp', 'lire_section', { fiche: 'lieu:ormevane', sectionId: s.id }));
   assert.ok(typeof d.empreinte === 'string' && d.empreinte.length > 0);
-  const lf = ok(exec(lea.id, 'mcp', 'lire_fiche', { fiche: f.id }));
+  const lf = ok(lancer(lea.id, 'mcp', 'lire_fiche', { fiche: f.id }));
   assert.equal(lf.sections.find((x: any) => x.id === s.id).empreinte, d.empreinte);
-  assert.equal(exec(lea.id, 'mcp', 'lire_section', { ficheId: f.id, sectionId: s.id }).ok, false);
+  assert.equal(lancer(lea.id, 'mcp', 'lire_section', { ficheId: f.id, sectionId: s.id }).ok, false);
 });
 
 test('mentions : 60 fiches citant une fiche → page de 50 puis 10 par curseur, null à la fin, clés rendues', () => {
-  const { db, antor, lea, u, ouverte, exec } = monde();
+  const { db, antor, lea, u, ouverte, lancer } = monde();
   const cible = creerFiche(db, antor.id, u.id, { type: 'personnage', titre: 'Aldric', charge: { pj: false } });
   ouverte(cible.id, 'S', 'x');
   for (let i = 0; i < 60; i++) {
     const f = creerFiche(db, antor.id, u.id, { type: 'lieu', titre: `Cite ${String(i).padStart(2, '0')}` });
     ouverte(f.id, 'S', `Voir [[${cible.id}]].`);
   }
-  const p1 = ok(exec(lea.id, 'mcp', 'mentions', { fiche: 'personnage:aldric' }));
+  const p1 = ok(lancer(lea.id, 'mcp', 'mentions', { fiche: 'personnage:aldric' }));
   assert.equal(p1.mentions.length, 50);
   assert.equal(typeof p1.curseur, 'string');
-  const p2 = ok(exec(lea.id, 'mcp', 'mentions', { fiche: cible.id, curseur: p1.curseur }));
+  const p2 = ok(lancer(lea.id, 'mcp', 'mentions', { fiche: cible.id, curseur: p1.curseur }));
   assert.equal(p2.mentions.length, 10);
   assert.equal(p2.curseur, null);
   const ids = [...p1.mentions, ...p2.mentions].map((m: any) => m.id);
   assert.equal(new Set(ids).size, 60);
   assert.ok(p1.mentions.every((m: any) => typeof m.fiche === 'string' && m.fiche.includes(':')));
-  assert.equal(exec(lea.id, 'mcp', 'mentions', { fiche: cible.id, curseur: 'abc' }).ok, false);
+  assert.equal(lancer(lea.id, 'mcp', 'mentions', { fiche: cible.id, curseur: 'abc' }).ok, false);
 });
 
 test('curseur invalide : refus sans exception ni fuite', () => {
-  const { lea, exec } = monde();
+  const { lea, lancer } = monde();
   for (const nom of ['chercher', 'chercher_texte']) {
-    const r = exec(lea.id, 'mcp', nom, { mots: 'x', curseur: '%%%pas-un-curseur' });
+    const r = lancer(lea.id, 'mcp', nom, { mots: 'x', curseur: '%%%pas-un-curseur' });
     assert.equal(r.ok, false, nom);
     assert.equal(typeof r.erreur, 'string');
   }

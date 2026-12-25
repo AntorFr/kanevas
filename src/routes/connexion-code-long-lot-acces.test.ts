@@ -2,7 +2,8 @@
 // (87 characters, `xxxx#yyyy`) pasted in the panel poses the token without leaking it; one more character is refused fast
 // and poses nothing; the short stub code still works afterwards. The route is driven with `inject`, no browser.
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync } from 'node:fs';
+import { existeTmp, lireTmp } from './fichiers-temporaires.js';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,8 +13,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterApi } = await import('./monde-routes-api.js');
+type App = Awaited<ReturnType<typeof monterApi>>;
 
 const MOITIE_A = 'Qm9ydW5rZ0xhYV9TZWNyZXQtQ29kZS1BYmNkZTEyMzQ';
 const MOITIE_B = 'Zk3_aB9-QwErTyUiOpAsDfGhJkLzXcVbNm0123456xy';
@@ -33,7 +34,7 @@ function fauxProgramme() {
 
 async function monter() {
   const dir = join(mkdtempSync(join(tmpdir(), 'connexion-code-long-')), 'claude');
-  const app: App = await buildApp();
+  const app: App = await monterApi();
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: 'compte=admin' });
   const admin = { cookie: `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}` };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -51,7 +52,7 @@ test('B-51 long code > a code of 87 characters poses the token, and neither the 
   const r = await code(id, CODE87);
   assert.equal(r.statusCode, 200, r.body);
   assert.equal(r.json().pose, true);
-  assert.ok(existsSync(fichier), 'the token file is posed');
+  assert.ok(existeTmp(fichier), 'the token file is posed');
   const etat = await app.inject({ method: 'GET', url: BASE, headers: admin });
   for (const secret of ['oat01', CODE87, MOITIE_A]) {
     assert.equal(r.body.includes(secret), false, `the answer has ${secret}`);
@@ -69,10 +70,10 @@ test('B-51 long code > a code of 88 characters says the failure fast and poses n
   assert.equal(r.statusCode, 400, r.body);
   assert.equal(r.json().code, 'connexion_echouee');
   assert.ok(Date.now() - debut < 15000, 'failure answered before the 60 s timeout');
-  assert.equal(existsSync(fichier), false, 'nothing posed');
+  assert.equal(existeTmp(fichier), false, 'nothing posed');
   const id2 = await ouvrir();
   const ok = await code(id2, 'bouchon');
   assert.equal(ok.statusCode, 200, ok.body);
-  assert.equal(readFileSync(fichier, 'utf8').trim(), 'sk-ant-oat01-bouchon');
+  assert.equal(lireTmp(fichier).trim(), 'sk-ant-oat01-bouchon');
   await app.close();
 });

@@ -15,7 +15,8 @@ import { exigerEcritureGalaxie, OUTIL_GALAXIE, type LigneGalaxie, type LigneRout
  * `exigerEcritureGalaxie` (T-1), checks the version the caller read, and bumps the row's own version only.
  */
 
-export const COULEURS = ['accent', 'table', 'ambre', 'danger', 'neutre', 'clair'] as const;
+import { COULEURS } from './couleurs.js';
+export { COULEURS };
 /** Conversion table of `docs/donnees.md`: the former sizes (names and integers 1 to 5) and the six palette names of a system, as the column now stores them. */
 export const TAILLES_ANCIENNES: Record<string, number> = { petite: 0.15, moyenne: 0.45, grande: 0.75 };
 export const TAILLE_ENTIERE: Record<number, number> = { 1: 0.15, 2: 0.45, 3: 0.75, 4: 0.9, 5: 1 };

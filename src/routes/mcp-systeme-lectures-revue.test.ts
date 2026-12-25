@@ -10,7 +10,7 @@ delete process.env.DB_PATH;
 
 const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { catalogueDe } = await import('../services/assistant/catalogue.js');
 type Any = Record<string, any>;
 type H = { cookie: string };
@@ -18,7 +18,7 @@ type H = { cookie: string };
 const LECTURES = ['systeme_chercher', 'systeme_lire_fiche', 'systeme_lire_section'];
 const IMAGES = { nom: 'aucun' } as never;
 
-async function connecter(app: Awaited<ReturnType<typeof buildApp>>, compte: string): Promise<H> {
+async function connecter(app: Awaited<ReturnType<typeof monterApi>>, compte: string): Promise<H> {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
   return { cookie: `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}` };
@@ -27,7 +27,7 @@ async function connecter(app: Awaited<ReturnType<typeof buildApp>>, compte: stri
 // antor: GM of Lame and (named by the admin) GM of the system Zeta; lea: player of Lame; mira: GM of Lame but not of Zeta;
 // teo: no role in Lame; Nue: a universe with no system.
 async function monde() {
-  const app = await buildApp();
+  const app = await monterApi();
   await app.listen({ port: 0, host: '127.0.0.1' });
   const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   const hs: Record<string, H> = {};

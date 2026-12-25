@@ -13,7 +13,7 @@ delete process.env.DB_PATH;
 
 const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
-const { buildApp } = await import('../app.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
 type Any = Record<string, any>;
 type H = { cookie: string };
 type Cli = InstanceType<typeof Client>;
@@ -22,7 +22,7 @@ const SIX = ['systeme_deposer_son', 'systeme_importer_son', 'systeme_modifier_so
 const ogg = (n: number) => { const b = Buffer.alloc(900, n); Buffer.from('OggS').copy(b); return b.toString('base64'); };
 
 async function monde() {
-  const app = await buildApp();
+  const app = await monterInstance();
   await app.listen({ port: 0, host: '127.0.0.1' });
   const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   const hs: Record<string, H> = {};

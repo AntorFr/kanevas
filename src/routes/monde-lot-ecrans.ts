@@ -2,12 +2,52 @@
 // `inject` instead of a real server and a browser. Accounts: antor, lea, teo, mira, admin. Not a test file.
 import assert from 'node:assert/strict';
 
+import type { PartiesApp } from '../app-socle.js';
+
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-export type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterApp } = await import('../app-socle.js');
+const { registerAuthRoutes } = await import('./auth.js');
+const { registerBouchonRoutes } = await import('./bouchon.js');
+const { registerUniversRoutes } = await import('./univers.js');
+const { registerInstanceRoutes } = await import('./instance.js');
+const { registerFichesRoutes } = await import('./fiches.js');
+const { registerFichiersRoutes } = await import('./fichiers.js');
+const { registerSystemesRoutes } = await import('./systemes.js');
+const { registerSuiviRoutes } = await import('./suivi.js');
+const { registerCartesRoutes } = await import('./cartes.js');
+const { registerAssistantRoutes } = await import('./assistant.js');
+const { registerPropositionsRoutes } = await import('./propositions.js');
+const { registerOutilsRoutes } = await import('./outils.js');
+const { enregistrerImportContenu } = await import('./import-contenu.js');
+const { enregistrerElementsAgentiques } = await import('./instance-agentique.js');
+const { essai } = await import('../outils/essai/index.js');
+const { semerMonde } = await import('./monde-semis.js');
+
+/** The doors of the lot: sign-in, universes, sheets, files, systems, tools and their import, with the trial tool (AD-sous-systeme-3). */
+const monterEcrans = (plus: PartiesApp = {}) =>
+  monterApp({
+    modules: [essai, ...(plus.modules ?? [])],
+    ouvertes: [registerAuthRoutes, registerBouchonRoutes],
+    api: [enregistrerImportContenu, ...(plus.api ?? [])],
+    instance: [(scope) => enregistrerElementsAgentiques(scope, '/api/v1/instance', { config: { portee: 'instance' } })],
+    gardees: [
+      registerUniversRoutes,
+      registerInstanceRoutes,
+      registerFichesRoutes,
+      registerFichiersRoutes,
+      registerSystemesRoutes,
+      registerSuiviRoutes,
+      registerCartesRoutes,
+      registerAssistantRoutes,
+      registerPropositionsRoutes,
+      registerOutilsRoutes,
+      ...(plus.gardees ?? []),
+    ],
+  });
+export type App = Awaited<ReturnType<typeof monterEcrans>>;
 export type Hote = { cookie: string };
 export type Verbe = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -25,9 +65,9 @@ async function connecter(app: App, compte: string): Promise<Hote> {
   return { cookie: `kanevas_session=${c.value}` };
 }
 
-export async function monter(opts: { semis?: boolean } = {}) {
-  const app = await buildApp();
-  if (opts.semis) assert.ok((await import('../bouchon/depart.js')).semerBouchon(app.db), 'the starting world is seeded');
+export async function monter(opts: { semis?: boolean; plus?: PartiesApp; semisPlus?: Parameters<typeof semerMonde>[1] } = {}) {
+  const app = await monterEcrans(opts.plus);
+  if (opts.semis) await semerMonde(app.db, opts.semisPlus);
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const teo = await connecter(app, 'teo');
