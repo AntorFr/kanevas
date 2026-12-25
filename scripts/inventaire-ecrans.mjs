@@ -92,7 +92,7 @@ export function controler(lignes, fichiersEcran, lire) {
       const source = lire(porte.fichier);
       if (source === null) fautes.push(`${l.fichier}: door file ${porte.fichier} of « ${l.test} » does not exist`);
       else if (porte.titre === '') fautes.push(`${l.fichier}: door of « ${l.test} » names the file ${porte.fichier} but no test`);
-      else if (!cheminDeclare(porte.titre, source)) fautes.push(`${l.fichier}: door « ${porte.titre.slice(0, 100)} » of « ${l.test.slice(0, 80)} » is not declared in ${porte.fichier}`);
+      else if (!cheminDeclare(porte.titre, source, { gabarits: true })) fautes.push(`${l.fichier}: door « ${porte.titre.slice(0, 100)} » of « ${l.test.slice(0, 80)} » is not declared in ${porte.fichier}`);
     }
   }
   return fautes;
