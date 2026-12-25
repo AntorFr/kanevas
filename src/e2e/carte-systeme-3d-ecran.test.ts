@@ -37,12 +37,36 @@ const ecart = (a: number[], b: number[]) => a.reduce((t, v, i) => t + Math.abs(v
 const differentes = (a: number[], b: number[], seuil = 25) => a.filter((v, i) => Math.abs(v - b[i]!) > seuil).length;
 const claires = (a: number[], seuil = 40) => a.filter((v) => v > seuil).length;
 
-/** The picture once it no longer changes (the sharp maps in, the gesture drawn): the same at three polls running. */
+/** Counts the jobs the page's render worker still owes, in `window.__travaux` (one answer per job, `rendu-fond.ts`). */
+function compterTravaux() {
+  const w = window as unknown as { __travaux: number };
+  w.__travaux = 0;
+  const suivis = new WeakSet<Worker>();
+  const envoyer = Worker.prototype.postMessage as (...a: unknown[]) => void;
+  Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+    if (!suivis.has(this)) {
+      suivis.add(this);
+      this.addEventListener('message', () => { w.__travaux -= 1; });
+    }
+    w.__travaux += 1;
+    envoyer.apply(this, args);
+  } as Worker['postMessage'];
+}
+
+/**
+ * The picture once it no longer changes (the sharp maps in, the gesture drawn): the render worker owes nothing (else the
+ * preview could stand still and be taken for the picture), then the same at three polls running.
+ */
 async function posee(page: Any): Promise<number[]> {
+  await page.waitForFunction(() => (window as unknown as { __travaux: number }).__travaux === 0, undefined, { timeout: 60000 });
   await page.evaluate(() => { (window as unknown as { __v3d: unknown }).__v3d = { s: -1, n: 0 }; });
   await page.waitForFunction(() => {
     const c = document.querySelector('.cs-3d canvas') as HTMLCanvasElement | null;
-    if (!c) return false;
+    const w = window as unknown as { __travaux: number; __v3d: { s: number; n: number } };
+    if (!c || w.__travaux !== 0) {
+      w.__v3d = { s: -1, n: 0 };
+      return false;
+    }
     const o = document.createElement('canvas');
     o.width = 160;
     o.height = 120;
@@ -51,7 +75,6 @@ async function posee(page: Any): Promise<number[]> {
     const d = x.getImageData(0, 0, 160, 120).data;
     let s = 0;
     for (let i = 0; i < d.length; i += 4) s = (s * 31 + d[i]! + d[i + 1]! * 7 + d[i + 2]! * 13) >>> 0;
-    const w = window as unknown as { __v3d: { s: number; n: number } };
     w.__v3d = { s, n: w.__v3d.s === s ? w.__v3d.n + 1 : 0 };
     return w.__v3d.n >= 2;
   }, undefined, { polling: 500, timeout: 30000 });
@@ -68,6 +91,7 @@ describe('carte-allure la vue 3D d’une planète', { skip: skipBrowser, timeout
     const c = await connecteEdition(browser, srv.base, 'Léa');
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     await c.page.emulateMedia({ reducedMotion: 'reduce' });
+    await c.page.addInitScript(compterTravaux);
     if (avant) await avant(c.page);
     await c.page.goto(url);
     await c.page.getByRole('region', { name: 'Corps sélectionné' }).waitFor();
@@ -176,8 +200,10 @@ describe('carte-allure la vue 3D d’une planète', { skip: skipBrowser, timeout
       const { page, ctx } = await ouvrir(adr(o, 'geante'));
       try {
         await en3d(page);
-        await page.locator('.cs-3d canvas').focus();
-        for (let i = 0; i < 30; i++) await page.keyboard.press('-');
+        // Thirty « - » in one go, for a single painted image: one image per key would queue for seconds on SwiftShader.
+        await page.locator('.cs-3d canvas').evaluate((c: HTMLCanvasElement) => {
+          for (let i = 0; i < 30; i++) c.dispatchEvent(new KeyboardEvent('keydown', { key: '-', bubbles: true }));
+        });
         await posee(page);
         await page.screenshot({ path: `${SHOTS}/loin-${o.q}.png` });
         // The moons are small by design (a disc of a few pixels from afar): read the canvas at half its size, not in 160 × 120 cells.
@@ -199,11 +225,14 @@ describe('carte-allure la vue 3D d’une planète', { skip: skipBrowser, timeout
         await page.screenshot({ path: `${SHOTS}/lune-${cle}-depart.png` });
         const toile = page.getByRole('img', { name: /^Vue 3D de Lune-/ });
         await toile.focus();
-        for (let i = 0; i < 10; i++) await page.getByRole('dialog').getByRole('button', { name: 'Reculer (−)' }).click();
+        // Ten clicks then half a turn in one move: as above, no image painted per step.
+        await page.getByRole('dialog').getByRole('button', { name: 'Reculer (−)' }).evaluate((bouton: HTMLButtonElement) => {
+          for (let i = 0; i < 10; i++) bouton.click();
+        });
         const b = await toile.boundingBox();
         await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
         await page.mouse.down();
-        await page.mouse.move(b.x + b.width / 2 + b.height, b.y + b.height / 2, { steps: 10 });
+        await page.mouse.move(b.x + b.width / 2 + b.height, b.y + b.height / 2);
         await page.mouse.up();
         const apres = await posee(page);
         await page.screenshot({ path: `${SHOTS}/lune-${cle}-apres.png` });
