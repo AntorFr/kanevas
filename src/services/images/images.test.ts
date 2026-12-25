@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -168,7 +168,7 @@ test("auth.json n'apparaît dans aucun message, même si le moteur le crache", a
 });
 
 test('image Docker : codex installé avec une version épinglée', () => {
-  const d = readFileTmp(join(import.meta.dirname, '../../../Dockerfile'), 'utf8');
+  const d = readFileSync(join(import.meta.dirname, '../../../Dockerfile'), 'utf8');
   assert.match(d, /ARG CODEX_VERSION=\d+\.\d+\.\d+/);
   assert.match(d, /npm install -g @openai\/codex@\$\{CODEX_VERSION\}/);
 });

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { existsTmp, readFileTmp, readdirTmp } from '../../routes/fichiers-temporaires.js';
+import { existsTmp, readdirTmp } from '../../routes/fichiers-temporaires.js';
 
 // Exit criterion of kanevas-fiche-image-astre-serveur (AD-image-astre-1 to 4): « Illustrer la fiche » records the live image of a
 // body on its sheet (nothing rendered, nothing in the library) and every read of a sheet resolves it under the reader's guards.
@@ -19,7 +19,7 @@ const { lireFiche, listerFiches } = await import('../fiches.js');
 const { choisirIllustration, retirerIllustration, poserIllustrationVivante } = await import('../fichiers.js');
 const { attachmentsDir } = await import('../../config/env.js');
 
-const q0 = JSON.parse(readFileTmp(fileURLToPath(new URL('../../../rust/modules/coeur/tests/fixtures/generation-systemes.json', import.meta.url)), 'utf8')).systemes[0].entree as { q: number; r: number };
+const q0 = JSON.parse(readFileSync(fileURLToPath(new URL('../../../rust/modules/coeur/tests/fixtures/generation-systemes.json', import.meta.url)), 'utf8')).systemes[0].entree as { q: number; r: number };
 const octets = (aspect: string, cote: number) => new Uint8Array([82, 73, 70, 70, 4, 0, 0, 0, 87, 69, 66, 80, cote & 255, ...Buffer.from(aspect).subarray(0, 8)]);
 const deps = () => ({ racine: mkdtempSync(join(tmpdir(), 'vivante-')), rendre: async (aspect: string, cote: number) => octets(aspect, cote), versionRendu: 1 });
 const erreur = (f: () => unknown) => { try { f(); } catch (e: any) { return e; } return null; };

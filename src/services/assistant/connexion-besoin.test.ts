@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { afterEach, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { ConnexionClaude, programmeBouchon } from './connexion-claude.ts';
 import { disponibilite } from './disponibilite.ts';
-import { existsTmp, readFileTmp, spawnTmp, statTmp } from '../../routes/fichiers-temporaires.js';
+import { existsTmp, readFileTmp, statTmp } from '../../routes/fichiers-temporaires.js';
 
 const dirs: string[] = [];
 const sessions: ConnexionClaude[] = [];
@@ -142,8 +143,9 @@ describe('faux setup-token : forme des écritures (P-15)', () => {
   });
 
   function lancer() {
-    const prog = programmeBouchon();
-    const p = spawnTmp(prog.commande, prog.args, { stdio: ['pipe', 'pipe', 'pipe'] });
+    // Named here by a literal, so that a change of the script chooses this test (AD-sous-systeme-5).
+    const faux = fileURLToPath(new URL('../../../scripts/faux-setup-token.mjs', import.meta.url));
+    const p = spawn(process.execPath, [faux], { stdio: ['pipe', 'pipe', 'pipe'] });
     procs.push(p);
     let sortie = '';
     let fini: number | null = null;
