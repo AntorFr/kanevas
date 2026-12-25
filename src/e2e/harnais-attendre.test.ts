@@ -201,4 +201,26 @@ describe('harnais : connexion', { skip: skipBrowser }, () => {
   test("connecteEdition rend une page connectée quand l'envoi du formulaire est retardé de 400 ms", async () => {
     await resteConnecte(connecteEdition);
   });
+
+  /** A browser whose form is never sent; its pages give up after 2 s instead of the harness's 30 s. */
+  const jamaisEnvoye = (): Any => ({
+    newContext: async (options: Any) => {
+      const ctx = await browser.newContext(options);
+      await ctx.addInitScript({ content: "addEventListener('submit', (e) => e.preventDefault())" });
+      const ouvrir = ctx.newPage.bind(ctx);
+      ctx.newPage = async () => {
+        const page = await ouvrir();
+        const borner = page.setDefaultTimeout.bind(page);
+        page.setDefaultTimeout = () => borner(2000);
+        return page;
+      };
+      return ctx;
+    },
+  });
+
+  test("une connexion dont l'envoi ne part jamais fait échouer connecte et connecteEdition, sans rendre de page", async () => {
+    for (const seConnecter of [connecte, connecteEdition]) {
+      await assert.rejects(seConnecter(jamaisEnvoye(), srv.base, 'antor'), /waitForURL: Timeout 2000ms/, seConnecter.name);
+    }
+  });
 });
