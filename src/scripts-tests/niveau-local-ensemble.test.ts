@@ -1,6 +1,6 @@
 // Tests d'ensemble de `kanevas-niveau-local`, écrits depuis le besoin (fiche, « Livre » et critère de sortie) :
 // `.sdlc.yaml` déclare `local:` et `rejouer:`, `local:` joue la suite sans les tests d'écran,
-// `rejouer:` rejoue un test nommé seul, `commande:` (la suite attestée) est inchangée.
+// `rejouer:` rejoue le fichier entier d'un test nommé (AD-rejeu-1), `commande:` (la suite attestée) est inchangée.
 // Les vrais scripts tournent sur un mini-dépôt jetable (dossier temporaire) : aucun fichier suivi n'est touché.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -139,56 +139,51 @@ describe('niveau local : rejouer un test nommé', () => {
   };
   const rejoue = (d: string, ...noms: string[]) => joue(d, process.execPath, ['scripts/rejouer-tests.mjs', ...noms]);
 
-  test('un test nommé est rejoué seul, ses voisins du même fichier non', () => {
+  // AD-rejeu-1 : le fichier entier de chaque test nommé joue, voisins compris ; les autres fichiers non.
+  const TOUT_A = ['A-casse', 'A-premier', 'A-second'];
+
+  test('un test nommé joue tout son fichier : un voisin rouge fait sortir non zéro', () => {
     const d = minidepot(fichiers);
     const r = rejoue(d, 'groupe A > premier');
-    assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.deepEqual(executes(r.stdout), ['A-premier']);
+    assert.notEqual(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(executes(r.stdout), TOUT_A);
   });
 
-  test('un test de premier niveau (sans describe) est rejoué seul', () => {
+  test('un test de premier niveau (sans describe) joue aussi ses voisins', () => {
     const d = minidepot(fichiers);
     const r = rejoue(d, 'isolé b');
-    assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.deepEqual(executes(r.stdout), ['b-isole']);
+    assert.notEqual(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(executes(r.stdout), ['b-casse', 'b-isole']);
   });
 
-  test('plusieurs noms, dans des fichiers différents, sont rejoués ensemble et eux seuls', () => {
+  test('plusieurs noms, dans des fichiers différents : ces fichiers entiers et eux seuls', () => {
     const d = minidepot(fichiers);
     const r = rejoue(d, 'groupe A > second', 'front f');
-    assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.deepEqual(executes(r.stdout), ['A-second', 'front-f']);
+    assert.notEqual(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(executes(r.stdout), [...TOUT_A, 'front-f']);
   });
 
   test('un test nommé qui est rouge fait sortir non zéro', () => {
     const d = minidepot(fichiers);
     const r = rejoue(d, 'groupe A > casse');
     assert.notEqual(r.status, 0);
-    assert.deepEqual(executes(r.stdout), ['A-casse']);
+    assert.deepEqual(executes(r.stdout), TOUT_A);
   });
 
-  test("un test rouge non nommé ne rougit pas le rejeu d'un test vert", () => {
+  test("un test rouge d'un autre fichier ne rougit pas le rejeu", () => {
     const d = minidepot(fichiers);
-    const r = rejoue(d, 'isolé b');
-    assert.equal(r.status, 0);
-    assert.ok(!executes(r.stdout).includes('b-casse'));
+    const r = rejoue(d, 'front f');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(executes(r.stdout), ['front-f']);
   });
 
-  test("un titre qui n'est que le début d'un autre ne rejoue pas l'autre", () => {
+  test("un titre qui n'est que le début d'un autre ne désigne pas le fichier de l'autre", () => {
     const d = minidepot({
-      'src/e.test.ts': `${en_tete}test('liste', () => { ${marque('liste')} });\ntest('liste vide', () => { ${marque('liste-vide', false)} });`,
+      'src/e.test.ts': `${en_tete}test('liste', () => { ${marque('liste')} });`,
+      'src/g.test.ts': `${en_tete}test('liste vide', () => { ${marque('liste-vide', false)} });`,
     });
     const r = rejoue(d, 'liste');
     assert.deepEqual(executes(r.stdout), ['liste']);
-    assert.equal(r.status, 0, r.stdout);
-  });
-
-  test('deux describe qui portent un test de même titre : seul celui nommé est rejoué', () => {
-    const d = minidepot({
-      'src/d.test.ts': `${en_tete}describe('X', () => { test('même titre', () => { ${marque('X-meme')} }); });\ndescribe('Y', () => { test('même titre', () => { ${marque('Y-meme', false)} }); });`,
-    });
-    const r = rejoue(d, 'X > même titre');
-    assert.deepEqual(executes(r.stdout), ['X-meme']);
     assert.equal(r.status, 0, r.stdout);
   });
 });
