@@ -23,6 +23,7 @@ How a name finds its file:
 - in `describe > test`, each title must be declared somewhere in the file; neither their order nor their nesting is checked, so a wrong path made of real titles still resolves;
 - a name is the title as it is at run time. `resultats.tap` escapes `\` as `\\` and `#` as `\#`: a name copied by hand from it is given without those escapes;
 - a title is compared by its value: the literal first argument of `it`, `test`, `describe`, `suite` is decoded as JavaScript does (`'% _ \\ littéraux'` is worth one backslash) before the exact comparison; a title built at run time (interpolation, concatenation) is not found ([AD-rejeu-2](../../adr/ad-rejeu-2-a-title-is-compared-by-its-value.md));
+- a name declared in several files replays each of those files, whole;
 - one argument is one name, never split, so a title may hold `|`; a single argument is split at line ends, and a line on `|` only when, whole, it names no test ([AD-rejeu-3](../../adr/ad-rejeu-3-one-argument-is-one-name.md)).
 
 ## Declaration keys
