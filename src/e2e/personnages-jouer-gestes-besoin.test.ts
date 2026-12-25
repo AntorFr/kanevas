@@ -566,4 +566,24 @@ describe('E-45 jouer besoin : Effort, tension, journal, « Réessayer », relanc
     assert.match(await panneau.innerText(), /armure/i);
     await ctx.close();
   });
+
+  // B-189, E-45 « Format »: tablet first, 44 px targets under `pointer: coarse`.
+  it('tablette (pointeur grossier) : « + scène », « + jour », « Fin de scène », « Après une nuit », « utiliser » et « recharger » font au moins 44 px de haut', async () => {
+    const c = await ouvrir('Ilo');
+    const storageState = await c.ctx.storageState();
+    await c.ctx.close();
+    const ctx = await browser.newContext({ storageState, hasTouch: true, isMobile: true, viewport: { width: 834, height: 1100 }, baseURL: srv.base });
+    const page = await ctx.newPage();
+    await page.goto(`${base()}/${id.Ilo}`);
+    await page.getByRole('textbox', { name: 'Points de vie' }).waitFor();
+    assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), true);
+    await geste(page, () => page.getByRole('button', { name: '+ scène', exact: true }).tap());
+    await geste(page, () => page.getByRole('button', { name: "Utiliser une charge : Pistolet d'essai" }).tap());
+    const hauteurs: Record<string, number> = {};
+    for (const nom of ['+ scène', '+ jour', 'Fin de scène', 'Après une nuit', "Utiliser une charge : Pistolet d'essai", "Recharger : Pistolet d'essai"]) {
+      hauteurs[nom] = Math.round((await page.getByRole('button', { name: nom, exact: true }).boundingBox()).height);
+    }
+    await ctx.close();
+    assert.deepEqual(Object.entries(hauteurs).filter(([, h]) => h < 44), [], 'commandes de jeu sous 44 px');
+  });
 });
