@@ -119,6 +119,9 @@ button.case-jet { display: block; text-align: inherit; }
 @media (pointer: coarse) { .jeu-valeur .vx-stepper > button { min-width: 44px; min-height: 44px; } }
 .personnage-zero-pv { flex-basis: 100%; order: 9; display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; margin: var(--e-2) 0; padding: var(--e-2) var(--e-3); border-left: 4px solid var(--danger); background: var(--pj-bloc-2); color: var(--danger); font-weight: 600; border-radius: var(--rayon-item); }
 .personnage-zero-pv .aide-depliable { flex-basis: 100%; font-weight: 400; color: var(--pj-encre); }
+/* Effort tokens in the psy family's colour; the outline in its text ink, so a filled one stays seen on the dark paper. */
+.jeu-effort { --jeton-couleur: var(--pj-psy); }
+.jeu-effort .jeton-point:is([data-etat="plein"], [data-etat="demi"]) .jeton-point-disque { border-color: var(--pj-psy-texte); }
 .jeu-effort-points { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e-3); }
 .jeu-boutons { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-top: var(--e-2); }
 .jeu-charges { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--e-1) var(--e-2); justify-content: flex-end; }
@@ -129,6 +132,8 @@ button.case-jet { display: block; text-align: inherit; }
 /* The name keeps a readable width; the tokens wrap under it rather than squeeze it. */
 .ligne-valeur-tete:has(.jeu-charges) .ligne-valeur-texte { flex: 1 1 10rem; }
 .jeu-charges-compte { font-variant-numeric: tabular-nums; color: var(--pj-encre-2); }
+/* The panel of rolls stands beside the page: the sheet's slate header, and the mockup's die colours under white figures. */
+.personnage-page ~ .panneau-jets { --jeu-tete: var(--pj-ident); --jeu-sur-tete: var(--pj-sur-tete); --jeu-de-6: var(--pj-de-6); --jeu-de-8: var(--pj-comp); --jeu-de-20: var(--pj-attr); }
 .jet-aide { margin: var(--e-2) 0 0; color: var(--texte-2); font-size: var(--t-14); }
 .personnages-journal-detail { list-style: none; padding: 0 var(--e-3) var(--e-2); }
 /* The roll dialog is narrower than the window: the six attributes wrap on two rows there, whatever the window's width. */

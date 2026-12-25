@@ -25,14 +25,15 @@ const Ctx = createContext<ContexteJets | null>(null);
 export const useJets = () => useContext(Ctx);
 
 const bonusTexte = (b: { nom: string; valeur: number }) => `${ORDRE.includes(b.nom as (typeof ORDRE)[number]) ? (ATTRIBUTS[b.nom] ?? b.nom) : b.nom} ${signe(b.valeur)}`;
-const de = (d: { valeur: number; garde: boolean }) => ({ valeur: d.valeur, garde: d.garde });
+/** The kind of die goes with each die: the panel draws its shape from it. */
+const des = (l: readonly { valeur: number; garde: boolean }[], faces: number) => l.map((d) => ({ valeur: d.valeur, garde: d.garde, faces }));
 
 function Entree({ e, recent, relancer }: { e: Jet; recent: boolean; relancer: (j: JetCompetence) => void }) {
   const j = e.jet;
   if (j.type === 'competence') {
     return (
       <EntreeJet
-        titre={j.nom} detail={ATTRIBUTS[j.attribut] ?? j.attribut} des={j.des.map(de)} bonus={j.bonus.map(bonusTexte)} total={j.total}
+        titre={j.nom} detail={ATTRIBUTS[j.attribut] ?? j.attribut} des={des(j.des, j.faces)} bonus={j.bonus.map(bonusTexte)} total={j.total}
         rappels={['Réussi si le total atteint la difficulté annoncée par le MJ.']}
         relance={j.relancable ? 'Raté ? Relancer (Expert, une fois par scène)' : undefined} relance_deja={e.relance} onRelancer={() => relancer(j)} recent={recent}
       />
@@ -46,7 +47,7 @@ function Entree({ e, recent, relancer }: { e: Jet; recent: boolean; relancer: (j
     ];
     return (
       <EntreeJet
-        titre={`Attaque : ${j.arme}`} des={(j.total === null ? j.degats.des : j.des).map(de)} bonus={j.bonus.map(bonusTexte)}
+        titre={`Attaque : ${j.arme}`} des={j.total === null ? des(j.degats.des, j.degats.faces) : des(j.des, j.faces)} bonus={j.bonus.map(bonusTexte)}
         total={j.total ?? j.degats.total} rappels={rappels} recent={recent}
       />
     );
@@ -54,12 +55,12 @@ function Entree({ e, recent, relancer }: { e: Jet; recent: boolean; relancer: (j
   if (j.type === 'sauvegarde') {
     return (
       <EntreeJet
-        titre={`Sauvegarde : ${NOMS_SAUVEGARDES[j.cle] ?? j.cle}`} detail={`à égaler ou dépasser : ${j.score}`} des={j.des.map(de)}
+        titre={`Sauvegarde : ${NOMS_SAUVEGARDES[j.cle] ?? j.cle}`} detail={`à égaler ou dépasser : ${j.score}`} des={des(j.des, j.faces)}
         total={j.total} resultat={j.reussi ? 'reussi' : 'rate'} naturel={j.naturel} recent={recent}
       />
     );
   }
-  return <EntreeJet titre="Initiative" des={j.des.map(de)} bonus={j.bonus.map(bonusTexte)} total={j.total} recent={recent} />;
+  return <EntreeJet titre="Initiative" des={des(j.des, j.faces)} bonus={j.bonus.map(bonusTexte)} total={j.total} recent={recent} />;
 }
 
 /** The roll dialog of a skill: attribute, the talents' options, the armour's penalty, « Lancer » (E-45 « Skills »). */
