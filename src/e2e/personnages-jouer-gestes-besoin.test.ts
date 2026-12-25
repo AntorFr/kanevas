@@ -481,22 +481,27 @@ describe('E-45 jouer besoin : Effort, tension, journal, « Réessayer », relanc
     const pv = page.getByRole('textbox', { name: 'Points de vie' });
     const avant = Number(await pv.inputValue());
     assert.ok(avant >= 3, String(avant));
-    const retenues: Any[] = [];
-    await page.route(/\/jeu$/, (r: Any) => { retenues.push(r); });
+    // The door holds each write until the test lets it go. One at a time: request and answer alternate.
+    const ordre: string[] = [];
     const statuts: number[] = [];
-    page.on('response', (r: Any) => { if (r.url().endsWith('/jeu')) statuts.push(r.status()); });
+    page.on('request', (q: Any) => { if (q.url().endsWith('/jeu')) ordre.push('écriture'); });
+    page.on('response', (r: Any) => { if (r.url().endsWith('/jeu')) { ordre.push('réponse'); statuts.push(r.status()); } });
+    const retenues: Any[] = [];
+    let arrivee: () => void = () => {};
+    await page.route(/\/jeu$/, (r: Any) => { retenues.push(r); arrivee(); });
+    const prochaine = () => new Promise<void>((ok) => { arrivee = ok; });
+    let suivante = prochaine();
     const moins = page.getByRole('button', { name: 'Retirer un point de vie' });
     await moins.click();
     await moins.click();
     await moins.click();
     assert.equal(Number(await pv.inputValue()), avant - 3, 'la valeur s’affiche sans attendre la réponse');
     for (let i = 0; i < 3; i++) {
-      const fin = Date.now() + 10000;
-      while (retenues.length <= i && Date.now() < fin) await page.waitForTimeout(20);
-      await page.waitForTimeout(300);
-      assert.equal(retenues.length, i + 1, `écriture ${i + 1} : la suivante attend la réponse`);
+      await suivante;
+      suivante = prochaine();
       await Promise.all([page.waitForResponse((r: Any) => r.url().endsWith('/jeu')), retenues[i].continue()]);
     }
+    assert.deepEqual(ordre, ['écriture', 'réponse', 'écriture', 'réponse', 'écriture', 'réponse']);
     assert.deepEqual(statuts, [200, 200, 200]);
     await page.unroute(/\/jeu$/);
     await page.reload();
