@@ -626,3 +626,76 @@ test('univers : un Joueur ne peut ni ajouter un membre ni lister les suggestions
     assert.ok([403, 404].includes(sugg.status), `statut ${sugg.status}`);
   });
 });
+
+// ---- Cas complémentaires : scopes et clé réglables, jeu second incomplet, indépendance des deux fournisseurs
+
+const scopesDe = async (m: Monde, chemin: string) => {
+  const login = await fetch(`${m.base}${chemin}/login`, { redirect: 'manual' });
+  return new URL(login.headers.get('location')!).searchParams.get('scope')!.split(' ').sort();
+};
+
+test('scopes : sans réglage les deux demandent « openid profile email groups » ; OIDC_SCOPES règle ceux d\'Authelia sans toucher au second', async () => {
+  await avecMonde({}, async (m) => {
+    assert.deepEqual(await scopesDe(m, SECOND), ['email', 'groups', 'openid', 'profile']);
+  });
+  await avecMonde({ extraEnv: { OIDC_SCOPES: 'openid profile groups' } }, async (m) => {
+    assert.deepEqual(await scopesDe(m, PRINCIPAL), ['groups', 'openid', 'profile']);
+    assert.deepEqual(await scopesDe(m, SECOND), ['email', 'groups', 'openid', 'profile']);
+  });
+});
+
+test('clé : le claim et le champ se règlent par fournisseur (Authelia par email → mail, le second par preferred_username → login)', async () => {
+  await avecMonde({ extraEnv: { OIDC_CLE: 'email:mail', OIDC_SECOND_CLE: 'preferred_username:login' } }, async (m) => {
+    const parAuthelia = await ouvrir(m, PRINCIPAL, { sub: 'a-5', email: 'noa@maison.example', groups: [] });
+    const a = await moi(m, parAuthelia);
+    assert.equal(a.mail, 'noa@maison.example');
+    assert.equal(a.username, null);
+    const parLeSecond = await ouvrir(m, SECOND, { sub: 'c-5', preferred_username: 'ravi' });
+    const b = await moi(m, parLeSecond);
+    assert.equal(b.username, 'ravi');
+    assert.equal(b.mail, null);
+  });
+});
+
+test('fournisseurs : un jeu second incomplet (secret manquant) vaut « absent » — aucune page à boutons, aucune route seconde, Authelia sert', async () => {
+  await avecMonde({ second: false, extraEnv: { OIDC_SECOND_ISSUER: 'https://invite.example', OIDC_SECOND_CLIENT_ID: 'x', OIDC_SECOND_REDIRECT_URI: 'https://kanevas.example/api/auth/oidc/second/callback' } }, async (m) => {
+    assert.equal((await fetch(`${m.base}${SECOND}/login`, { redirect: 'manual' })).status, 404);
+    const connexion = await fetch(`${m.base}/connexion`, { redirect: 'manual' });
+    assert.equal(connexion.status, 302);
+    const racine = await fetch(`${m.base}/`, { redirect: 'manual' });
+    assert.equal(racine.headers.get('location'), `${PRINCIPAL}/login`);
+    const cookie = await ouvrir(m, PRINCIPAL, AUTHELIA_LEA);
+    assert.equal((await moi(m, cookie)).username, 'lea');
+  });
+});
+
+test('fournisseurs : le second injoignable n\'empêche pas la connexion par Authelia', async () => {
+  await avecMonde({}, async (m) => {
+    m.second!.stop();
+    await fetch(`${m.base}${SECOND}/login`, { redirect: 'manual' });
+    const cookie = await ouvrir(m, PRINCIPAL, AUTHELIA_LEA);
+    assert.equal((await moi(m, cookie)).username, 'lea');
+  });
+});
+
+test('clé : un email que le second déclare non vérifié n\'ouvre pas le compte qui le porte', async () => {
+  await avecMonde({}, async (m) => {
+    await ouvrir(m, SECOND, INVITE);
+    const r = await seConnecter(m, SECOND, { sub: 'c-intrus', email: 'zoe@invites.example', email_verified: false });
+    assert.equal(r.rappel.status, 401);
+    assert.equal(r.cookie, null);
+  });
+});
+
+test('clé : la casse de l\'email ne crée pas un second compte, et ne permet pas de prendre l\'adresse d\'un autre', async () => {
+  await avecMonde({}, async (m) => {
+    const c1 = await ouvrir(m, SECOND, INVITE);
+    await api(m, c1, 'PATCH', '/api/moi', { pseudo: 'Zoé' });
+    const c2 = await ouvrir(m, SECOND, { sub: 'c-1', email: 'Zoe@Invites.Example' });
+    assert.equal((await moi(m, c2)).pseudo, 'Zoé');
+    const lea = await ouvrir(m, PRINCIPAL, AUTHELIA_LEA);
+    const r = await api(m, lea, 'PATCH', '/api/moi', { mail: 'ZOE@invites.example' });
+    assert.equal(r.status, 409);
+    assert.equal((await moi(m, lea)).mail, null);
+  });
+});

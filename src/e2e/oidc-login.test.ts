@@ -1,10 +1,12 @@
-// ecrans: accueil
+// ecrans: accueil, compte
 import assert from 'node:assert/strict';
 import { type ChildProcess, spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer as createHttpsServer, type Server } from 'node:https';
 import { createServer as createHttpServer } from 'node:http';
 import { createServer as createNetServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { generateKeyPairSync, createSign } from 'node:crypto';
 import { test } from 'node:test';
 import { attendre, attendreServeurPret, launch, skipBrowser, withStartupLock } from './harnais.test.js';
@@ -298,4 +300,150 @@ test('AD-connexion-6 · un compte sans parents sans univers voit son identifiant
       await browser.close();
     }
   });
+});
+
+// E-connexion-1 then E-connexion-2, both providers configured, every gesture made in the browser: the button of the
+// sign-in page, the guest's home, « Mon compte » and its warning, signing out and back in through the other button.
+// The fake provider below answers `/authorize` by sending the browser back to Kanevas, as a real one does.
+async function startFauxFournisseur(clientId: string, claims: Record<string, unknown>) {
+  const port = await freePort();
+  const issuer = `https://127.0.0.1:${port}`;
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256', use: 'sig' };
+  const server: Server = createHttpsServer({ key: IDP_KEY, cert: IDP_CERT }, (req, res) => {
+    const url = new URL(req.url ?? '/', issuer);
+    const json = (code: number, body: unknown) => {
+      res.writeHead(code, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(body));
+    };
+    if (url.pathname === '/.well-known/openid-configuration') {
+      return json(200, {
+        issuer,
+        authorization_endpoint: `${issuer}/authorize`,
+        token_endpoint: `${issuer}/token`,
+        userinfo_endpoint: `${issuer}/userinfo`,
+        jwks_uri: `${issuer}/jwks.json`,
+        response_types_supported: ['code'],
+        subject_types_supported: ['public'],
+        id_token_signing_alg_values_supported: ['RS256'],
+        token_endpoint_auth_methods_supported: ['client_secret_basic'],
+        code_challenge_methods_supported: ['S256'],
+      });
+    }
+    if (url.pathname === '/authorize') {
+      const retour = new URL(url.searchParams.get('redirect_uri')!);
+      retour.searchParams.set('code', 'abc');
+      retour.searchParams.set('state', url.searchParams.get('state')!);
+      res.writeHead(302, { location: retour.href }).end();
+      return;
+    }
+    if (url.pathname === '/jwks.json') return json(200, { keys: [jwk] });
+    if (url.pathname === '/token') {
+      const now = Math.floor(Date.now() / 1000);
+      const head = b64({ alg: 'RS256', kid: 'k1', typ: 'JWT' });
+      const body = b64({ iss: issuer, sub: String(claims.sub), aud: clientId, iat: now, exp: now + 300 });
+      const sig = createSign('RSA-SHA256').update(`${head}.${body}`).sign(privateKey).toString('base64url');
+      return json(200, { access_token: 'at-1', token_type: 'Bearer', expires_in: 300, id_token: `${head}.${body}.${sig}` });
+    }
+    if (url.pathname === '/userinfo') return json(200, claims);
+    res.writeHead(404).end();
+  });
+  await new Promise<void>((r) => server.listen(port, '127.0.0.1', r));
+  return { issuer, stop: () => server.close() };
+}
+
+test('E-connexion-1 · un invité choisit « Code par email », lit son accueil et « Mon compte », se déconnecte et revient par l’autre bouton', { skip: skipBrowser, timeout: 180000 }, async () => {
+  const maison = await startFauxFournisseur(CLIENT_ID, { sub: 'a-lea', preferred_username: 'lea', groups: ['joueurs'] });
+  const invite = await startFauxFournisseur('kanevas-invites', { sub: 'c-1', email: 'zoe@invites.example' });
+  const dossier = mkdtempSync(join(tmpdir(), 'kanevas-choix-'));
+  const port = await freePort();
+  const local = `http://127.0.0.1:${port}`;
+  let k: Awaited<ReturnType<typeof startKanevas>> | undefined;
+  let browser: Awaited<ReturnType<typeof launch>> | undefined;
+  try {
+    k = await startKanevas({
+      DB_PATH: join(dossier, 'k.db'),
+      OIDC_ISSUER: maison.issuer,
+      OIDC_CLIENT_ID: CLIENT_ID,
+      OIDC_CLIENT_SECRET: 's3cret',
+      OIDC_REDIRECT_URI: `${local}/api/auth/oidc/callback`,
+      OIDC_LIBELLE: 'À la maison ou en VPN',
+      OIDC_SECOND_ISSUER: invite.issuer,
+      OIDC_SECOND_CLIENT_ID: 'kanevas-invites',
+      OIDC_SECOND_CLIENT_SECRET: 'autre-secret',
+      OIDC_SECOND_REDIRECT_URI: `${local}/api/auth/oidc/second/callback`,
+      OIDC_SECOND_LIBELLE: 'Code par email',
+    }, port);
+    browser = await launch();
+    const ctx = await browser.newContext({ baseURL: local, ignoreHTTPSErrors: true, viewport: { width: 360, height: 800 } });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(30000);
+
+    // E-connexion-1 at 360 px: one button per provider, the main one first, touch-sized, nothing overflowing.
+    await page.goto('/');
+    await page.getByRole('heading', { name: 'Connexion à Kanevas' }).waitFor();
+    assert.deepEqual(await page.getByRole('link').allInnerTexts(), ['À la maison ou en VPN', 'Code par email']);
+    for (const nom of ['À la maison ou en VPN', 'Code par email']) {
+      const boite = await page.getByRole('link', { name: nom }).boundingBox();
+      assert.ok(boite && boite.height >= 44, `${nom} : ${boite?.height}`);
+    }
+    assert.equal(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true);
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.getByRole('link', { name: 'Code par email' }).click();
+    await page.getByRole('heading', { name: 'Aucun univers pour l’instant.' }).waitFor();
+    let corps = await page.locator('body').innerText();
+    assert.ok(corps.includes('Connecté en tant que zoe@invites.example'), corps);
+    assert.ok(corps.includes('Donnez votre identifiant à votre MJ'), corps);
+    assert.equal(await page.getByRole('button', { name: /Créer un univers/ }).count(), 0);
+
+    const barre = page.getByRole('complementary', { name: 'Barre latérale' });
+    const compte = () => barre.getByRole('button', { name: /compte|zoe|zoé|lea/i }).last();
+    await compte().click();
+    await page.getByRole('menuitem', { name: 'Mon compte' }).click();
+    await page.getByRole('heading', { name: 'Mon compte', level: 1 }).waitFor();
+    await page.getByText('Connecté par : Code par email').waitFor();
+    const mail = page.getByLabel('Adresse email');
+    const identifiant = page.getByLabel('Identifiant de connexion');
+    const avertissement = page.getByText('Vous risquez de ne plus pouvoir vous connecter.');
+    assert.equal(await mail.inputValue(), 'zoe@invites.example');
+    assert.equal(await identifiant.inputValue(), '');
+
+    await identifiant.fill('zoe');
+    assert.equal(await avertissement.count(), 0, 'filling an empty field warns nothing');
+    await identifiant.fill('');
+    await mail.fill('autre@invites.example');
+    await avertissement.waitFor();
+    await mail.fill('zoe@invites.example');
+    await avertissement.waitFor({ state: 'detached' });
+    // Emptying a filled field is a change of it too: the brief warns for every change but the filling of an empty one.
+    await mail.fill('');
+    await avertissement.waitFor();
+    await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+    await avertissement.waitFor({ state: 'detached' });
+    assert.equal(await mail.inputValue(), 'zoe@invites.example');
+
+    await page.getByLabel('Pseudo').fill('Zoé');
+    const reponse = page.waitForResponse((r) => r.url().endsWith('/api/moi') && r.request().method() === 'PATCH');
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    assert.equal((await reponse).status(), 200);
+    await page.getByText('Compte enregistré').waitFor();
+
+    await compte().click();
+    await page.getByRole('menu').getByText('Zoé', { exact: true }).waitFor();
+    await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
+    await page.getByRole('heading', { name: 'Connexion à Kanevas' }).waitFor();
+
+    await page.getByRole('link', { name: 'À la maison ou en VPN' }).click();
+    await page.getByRole('heading', { name: 'Aucun univers pour l’instant.' }).waitFor();
+    corps = await page.locator('body').innerText();
+    assert.ok(corps.includes('Connecté en tant que lea'), corps);
+    assert.ok(!corps.includes('Zoé'), corps);
+  } finally {
+    await browser?.close();
+    k?.stop();
+    maison.stop();
+    invite.stop();
+    rmSync(dossier, { recursive: true, force: true });
+  }
 });
