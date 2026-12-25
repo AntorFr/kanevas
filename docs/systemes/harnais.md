@@ -69,6 +69,9 @@ One ADR per decision, in [`docs/adr/`](../adr).
 | [AD-niveau-5](../adr/ad-niveau-5-ecrans.md) | `ecrans:` plays the screen tests of the touched screens, `fiche:` the suite minus the others | [niveaux.md](harnais/niveaux.md) |
 | [AD-niveau-6](../adr/ad-niveau-6-rejouer.md) | `rejouer:` stands alone in a fresh extraction | [niveaux.md](harnais/niveaux.md) |
 | [AD-niveau-7](../adr/ad-niveau-7-the-tag-s-build-asks-for-the.md) | The tag's build asks for the level | [niveaux.md](harnais/niveaux.md) |
+| [AD-rejeu-1](../adr/ad-rejeu-1-replay-plays-whole-files.md) | `rejouer:` plays the whole file of each named test | [niveaux.md](harnais/niveaux.md) |
+| [AD-rejeu-2](../adr/ad-rejeu-2-a-title-is-compared-by-its-value.md) | A test title is compared by its value, not its source text | [niveaux.md](harnais/niveaux.md) |
+| [AD-rejeu-3](../adr/ad-rejeu-3-one-argument-is-one-name.md) | One argument is one name | [niveaux.md](harnais/niveaux.md) |
 | [AD-outillage-1](../adr/ad-outillage-1-tests-tooling-from-main.md) | Only the scripts that judge are taken from `main` | [niveaux.md](harnais/niveaux.md) |
 | [AD-socle-1](../adr/ad-socle-1-the-socle-is-computed-by-the-level.md) | The socle is computed by the level `socle` of `scripts/niveaux-tests.mjs` | [niveaux.md](harnais/niveaux.md) |
 | [AD-socle-2](../adr/ad-socle-2-a-screen-test.md) | A screen test is in the socle exactly when the screen levels choose it | [niveaux.md](harnais/niveaux.md) |
@@ -98,3 +101,4 @@ One ADR per decision, in [`docs/adr/`](../adr).
 | [AD-touches-7](../adr/ad-touches-7-a-trap-is-a-test-of-the.md) | A trap of the choice is a test of the script | [ecrans.md](harnais/ecrans.md) |
 | [AD-touches-8](../adr/ad-touches-8-measured-on-diffs-said-in-the-readme.md) | The choice is measured on real diffs and said in the README | [ecrans.md](harnais/ecrans.md) |
 | [AD-touches-9](../adr/ad-touches-9-the-client-registry-of-the-tools-is.md) | The client registry of the tools is split by what each screen needs | [ecrans.md](harnais/ecrans.md) |
+| [AD-inventaire-1](../adr/ad-inventaire-1-the-inventory-lots-are-not-common-docs.md) | The inventory lots `lot-*.md` are not common docs, and the guide is read by the product | [guide](../guides/tests-ecran/README.md) |

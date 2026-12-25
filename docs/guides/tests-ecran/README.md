@@ -33,7 +33,7 @@ browser replaced by an `inject` call, it is an effect.
 
 ## An inventory line
 
-Each lot writes one file, `docs/guides/tests-ecran/lot-<name>.md` (the `lot-` prefix is what the guard reads), a Markdown table with one line per test. A lot too long for one page (60 000 bytes) continues in `lot-<name>-2.md`, `lot-<name>-3.md`… (same form, lines in file order; the first page carries the lot's introduction and counts):
+Each lot writes one file, `docs/guides/tests-ecran/lot-<name>.md` (the `lot-` prefix is what the guard reads), a Markdown table with one line per test. A lot too long for one page (60 000 bytes) continues in `lot-<name>-2.md`, `lot-<name>-3.md`… (same form, lines in file order; the first page carries the lot's introduction and counts). The lot files are not common docs (`fichiers_communs` of `.sdlc.yaml`, AD-inventaire-1): whoever adds a screen test writes its inventory line in the same commit. The form of a page:
 
 ```
 | File | Test (`describe > test`) | Class | Door | Decision |
@@ -43,7 +43,11 @@ Each lot writes one file, `docs/guides/tests-ecran/lot-<name>.md` (the `lot-` pr
 
 - **File**: path from the repository root, one of `src/e2e/*.test.ts`.
 - **Test**: the literal title path `describe > test`, exactly as `resultats.tap` and
-  `scripts/rejouer-tests.mjs` name it (a test outside any `describe` is just its title).
+  `scripts/rejouer-tests.mjs` name it (a test outside any `describe` is just its title); `resultats.tap`
+  escapes `\` as `\\` and `#` as `\#`, write the title without those escapes.
+  One exception: a title built by an interpolated template (`adresse ${hote} acceptée`) is written
+  here as its source text, which the inventory guard accepts and the replay does not find; replay
+  such a test by its file (`node --import tsx --test <file>`).
 - **Class**: `affichage`, `effet` or `les deux`.
 - **Door**: for `effet` and `les deux`, the out-of-screen test that proves the effect, as
   `<file> : <describe > test>` (it must exist and be green); `—` for `affichage`. An effect
@@ -72,10 +76,11 @@ files of their own, named after the lot (`src/routes/<subject>-<lot>.test.ts` or
 1. **List** the tests of each file of the lot (`describe > test`, literal titles).
 2. **Classify** each one and write its inventory line (decision still empty or provisional).
 3. **Find the door** of every `effet` / `les deux` expectation; write the out-of-screen test
-   and make it pass (`node scripts/rejouer-tests.mjs "<describe > test>"`).
+   and make it pass (`npm ci && npm run build:wasm` once, then `node scripts/rejouer-tests.mjs "<describe > test>"`).
 4. **Only then** lighten the screen test: split, lighten or remove. Never before the door test
    is green; never remove a display expectation.
-5. **Replay** the touched screen files and the new tests, then the local level
+5. **Replay** the touched screen files (`node scripts/rejouer-tests.mjs` with one of their test names
+   replays the whole file) and the new tests, then the local level
    (`npm ci && npm run tests:local`).
 6. **Finish** the inventory: every test of the lot has a line, every door exists, every decision
    matches the code of the branch.
