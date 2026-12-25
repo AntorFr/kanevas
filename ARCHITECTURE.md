@@ -31,7 +31,7 @@ assistant's model (Claude, with the subscription token) and the image engine (`c
 
 | Module | Place | Role | Talks to |
 |---|---|---|---|
-| Application | `src/app.ts`, `src/app-socle.ts`, `src/server.ts`, `src/config/env.ts` | `buildApp` assembles the one Fastify instance through `monterApp`; `env.ts` is the only reader of the environment | every route |
+| Application | `src/app.ts`, `src/app-socle.ts`, `src/server.ts`, `src/config/env.ts` | `buildApp` assembles the one Fastify instance through `monterApp`; `env.ts` reads the environment (a few test-only variables are read where they apply) | every route |
 | Routes | `src/routes/` | HTTP surface; the session guard and the token scopes | services |
 | Services | `src/services/` | rules, guards, transactions; the only SQL | `db/`, other services |
 | Database | `src/db/` | opens the file, applies `src/db/migrations/` | services only |
