@@ -26,7 +26,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   « ancienne section → nouvelle page » publiée dans la discussion de `kanevas-docs-regime`.
 - **Suite lente** : le jeu du socle entier a dépassé 120 min ; `delai:` de `.sdlc.yaml` vaut 180 min ; un jeu coupé par
   l'échéance n'est pas un rouge, il se relance.
-- **Pellicule** : bloc `+++pellicule` … `+++` lu une image à la fois (`ui/pellicule.tsx`), inséré depuis l'éditeur (bouton « Pellicule », `SelecteurFichier` en mode `multiple`) ; page `docs/systemes/mediatheque/pellicule.md`, ADR `ad-pellicule-1` à `6`, recette « Film strip recipe » du README. Hors tranche : transformer les fiches existantes, défilement automatique, vidéos, dépôt depuis l'appareil, notation apprise à l'assistant.
+- **Pellicule** : page `docs/systemes/mediatheque/pellicule.md`. Hors tranche : transformer les fiches existantes, défilement automatique, vidéos, dépôt depuis l'appareil, notation apprise à l'assistant.
 
 ## Reste
 
