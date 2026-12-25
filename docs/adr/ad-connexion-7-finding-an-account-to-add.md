@@ -10,7 +10,7 @@ A guest has no login, and a GM must not read other accounts' mails. Every accoun
 
 ## Decision
 
-The text typed is compared with every login (exact), every mail (normalised) and every displayed name (case-insensitive):
+The text typed is compared with every login (exact), every mail (normalised) and every displayed name (case-insensitive, accented letters included):
 
 1. an account has it as login: it is added, unless a different account has it as mail or displayed name, which is refused;
 2. else an account has it as mail: it is added, whatever displayed names equal it (a pseudo never blocks an add by mail);
