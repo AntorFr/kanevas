@@ -61,7 +61,7 @@ Criteria:
 
 ### What this part builds (B-119; AD-rendu-4, AD-apercus-1)
 
-Mockup: `maquettes/e21-e23-apercus.html` (the document wins). **Portrait**: a 3:2 painted thumbnail (2:1 in the jump point's card), a dusty sky, the star's limb at the left with its companions, the orbits as arcs, the planets and comets in a row to its right, a moon small by its planet, the belts as arcs of grains; no label, no control, a decorative image (`alt=""`; the counts are in the words beside it). It is drawn from the already-read interior with the core's sprites: no image route, no stored picture.
+Mockup: `maquettes/e21-e23-apercus.html` (the document wins). **Portrait**: a 16:9 painted thumbnail (2:1 in the jump point's card), a dusty sky, the star's limb at the left with its companions, the orbits as arcs, the planets and comets in a row to its right, a moon small by its planet, the belts as arcs of grains; no label, no control, a decorative image (`alt=""`; the counts are in the words beside it). It is drawn from the already-read interior with the core's sprites: no image route, no stored picture.
 
 *E-21, the panel of a system* (floating over the map; below 600 px a sheet from the bottom edge). Top to bottom: name (and « MJ seul » for the GM); the **portrait**, itself the link « Entrer dans le système → », framed in gold; « hexagone q, r · N cases de <reference> · zones » (the **reference** is the system just left through « Galaxy » and otherwise the one the panel already used); the notes; « Étoile : classe X » (« inconnue » without one); « Routes (durée Spike 1 · 2 · 3) », a table of the routes the reader reads, shortest first (neighbour's name as a link that selects it, followed by the type word when its family is not public; distance; days at engines 1, 2 and 3, « × » beyond the reach 5 + 5 × engine); « Lieux notables » (the bodies of the system, then the elements, that carry a sheet the reader reads: « titre · type », « — » when none); the buttons « Trajet depuis ici » / « Trajet vers ici » and « Copier le lien »; then, for the GM, the switch that hides the system. A **drawn star's** panel (no record) keeps « Système non défini » and gains **« Systèmes définis les plus proches »**: the 4 nearest defined systems the map has loaded, by distance then name, each « Name · 3 cases » selecting it; « Aucun système défini à proximité. » when none. Double click (mouse) or double tap (two taps within 350 ms and 10 px) on a system **or a drawn star** does what « Enter the system » does; on an empty hexagon, nothing.
 
@@ -71,7 +71,7 @@ Mockup: `maquettes/e21-e23-apercus.html` (the document wins). **Portrait**: a 3:
 
 | State | Text and behaviour |
 |---|---|
-| portrait loading | the 3:2 frame on the `--ciel` background (dark in both themes) with the star's edge only, `aria-busy`; no spinner |
+| portrait loading | the 16:9 frame on the `--ciel` background (dark in both themes) with the star's edge only, `aria-busy`; no spinner |
 | portrait not arriving (404 or network) | the card or panel shows the name and the distance only, no frame, no message of error (E-23 « error ») |
 | core not loaded | the frame stays with the star's edge; the rest of the panel is whole |
 | a system with no body | the star's edge alone; the card says « Aucun astre. » |
