@@ -119,6 +119,7 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/scripts-tests/socle-lecture-applicative.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/socle-lecture-exec.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/socle-portee-lisible.test.ts` | This guard: it reads every test file of `src/` and `frontend/src/`. |
+| `src/scripts-tests/socle-sous-systeme-ensemble-besoin.test.ts` | Clones the repository and runs the selection of the scripts on the clone (`git ls-files`). |
 | `src/scripts-tests/tests-hors-ecran-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/tests-hors-ecran-portes-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/touches-precis-ensemble-besoin.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
