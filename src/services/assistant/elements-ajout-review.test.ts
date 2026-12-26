@@ -5,6 +5,9 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 
 async function monde() {
+  const { poserModules } = await import('../../outils/registre.js');
+  const { swn } = await import('../../outils/swn/index.js');
+  poserModules([swn]);
   const { openDb, migrate } = await import('../../db/db.js');
   const { assurerCompte } = await import('../comptes.js');
   const { creerUnivers } = await import('../univers.js');

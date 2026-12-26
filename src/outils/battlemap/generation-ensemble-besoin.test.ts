@@ -28,12 +28,12 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 const dossier = mkdtempSync(join(tmpdir(), 'bm-gen-ensemble-'));
 process.env.DB_PATH = join(dossier, 'kanevas.db');
-const { buildApp } = await import('../../app.js');
-const { semerBouchon, semerIllustrations } = await import('../../bouchon/depart.js');
+const { monterOutils, semerBattlemap, semerMondeOutils } = await import('../monde-outils.js');
+
 const { poserActivation } = await import('../../services/outils.js');
 const { executeurEnCours, appliquerTransparence } = await import('../../services/battlemap-generation.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterOutils>>;
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const ligne = (nom: string, extra: object = {}) => ({ nom, categorie: 'objet', largeur: 1, hauteur: 1, indice: '', ...extra });
@@ -114,9 +114,9 @@ describe('Génération de lots (B-99) : ensemble', () => {
   afterEach(vider);
 
   before(async () => {
-    app = await buildApp();
-    assert.equal(semerBouchon(app.db), true);
-    await semerIllustrations(app.db, join(dossier, 'illustrations'));
+    app = await monterOutils('battlemap');
+    assert.equal(semerMondeOutils(app.db, 'battlemap'), true);
+    await semerBattlemap(app.db, join(dossier, 'illustrations'));
     cookie = await connecter(app);
     const get = (sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as Any;
     E = get('SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id;
@@ -302,7 +302,7 @@ describe('Génération de lots (B-99) : ensemble', () => {
     app.db.prepare("UPDATE bm_lots_lignes SET etat = 'ecarte' WHERE lot_id = ? AND nom = 'bouclier'").run(lots.id);
     await app.close();
 
-    app = await buildApp(); // the restart: same database file
+    app = await monterOutils('battlemap'); // the restart: same database file
     cookie = await connecter(app);
     await executeurEnCours();
     const l = await lot();

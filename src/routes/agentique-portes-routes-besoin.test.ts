@@ -7,11 +7,11 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { repondre } = await import('../services/assistant/repondre.js');
 import type { DemandeAgent } from '../services/assistant/transport.js';
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 const J = '/api/v1/instance/agentique/elements';
 const S = '/api/instance/agentique/elements';
@@ -24,7 +24,7 @@ async function connecter(app: App, compte: string): Promise<H> {
 const one = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
 
 async function monde() {
-  const app = await buildApp();
+  const app = await monterApi();
   const admin = await connecter(app, 'admin');
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');

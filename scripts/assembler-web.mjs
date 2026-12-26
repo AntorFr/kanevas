@@ -15,17 +15,13 @@ if (!existsSync(join(racine, 'dist/server.js')) || !existsSync(join(racine, 'dis
   process.exit(1);
 }
 
-const pieces = [
-  ['dist', 'dist'],
-  ['package.json', 'package.json'],
-  ['package-lock.json', 'package-lock.json'],
-  ['scripts/faux-setup-token.mjs', 'scripts/faux-setup-token.mjs'],
-  ['scripts/lancer-bouchon.mjs', 'lancer-bouchon.mjs'],
-];
 const cible = resolve(dest);
 mkdirSync(cible, { recursive: true });
-for (const [de, vers] of pieces) {
-  mkdirSync(dirname(join(cible, vers)), { recursive: true });
-  cpSync(join(racine, de), join(cible, vers), { recursive: true });
-}
+// The pieces, each named by a literal (AD-sous-systeme-5): the source in the repository, then its place in the archive.
+mkdirSync(join(cible, 'scripts'), { recursive: true });
+cpSync(join(racine, 'dist'), join(cible, 'dist'), { recursive: true });
+cpSync(join(racine, 'package.json'), join(cible, 'package.json'));
+cpSync(join(racine, 'package-lock.json'), join(cible, 'package-lock.json'));
+cpSync(join(racine, 'scripts/faux-setup-token.mjs'), join(cible, 'scripts/faux-setup-token.mjs'));
+cpSync(join(racine, 'scripts/lancer-bouchon.mjs'), join(cible, 'lancer-bouchon.mjs'));
 writeFileSync(join(cible, 'VERSION'), `${version}\n`);

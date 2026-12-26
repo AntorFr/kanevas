@@ -8,8 +8,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterApi } = await import('./monde-routes-api.js');
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -29,7 +29,7 @@ const appel = (app: App, h: H, method: 'GET' | 'POST', url: string, payload?: ob
 
 // Mira est MJ de « Zeta » seule ; Léa joue dans l'univers rattaché ; Teo n'a aucun lien ; Admin n'a aucun rôle.
 async function monde() {
-  const app = await buildApp();
+  const app = await monterApi();
   const h = {
     antor: await connecter(app, 'antor'),
     lea: await connecter(app, 'lea'),

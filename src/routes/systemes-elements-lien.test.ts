@@ -12,8 +12,8 @@ process.env.FRONTEND_DIR = racine;
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterInstance } = await import('./monde-routes-instance.js');
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type H = { cookie: string };
 
 async function connecter(app: App, compte: string): Promise<H> {
@@ -34,7 +34,7 @@ const appel = (app: App, h: H | null, method: 'GET' | 'POST' | 'PATCH' | 'PUT' |
 // antor: creator of the system and GM of Lame (attached), no GM status on the system; lea: player of Lame;
 // mira: GM of the system only (her universe is not attached); teo: no link; admin: instance admin, no link.
 async function monde() {
-  const app = await buildApp();
+  const app = await monterInstance();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const teo = await connecter(app, 'teo');

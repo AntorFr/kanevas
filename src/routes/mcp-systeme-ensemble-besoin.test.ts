@@ -11,7 +11,7 @@ delete process.env.DB_PATH;
 
 const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { catalogueDe } = await import('../services/assistant/catalogue.js');
 type Any = Record<string, any>;
 type H = { cookie: string };
@@ -27,7 +27,7 @@ const IMAGES = { nom: 'aucun' } as never;
 // antor : MJ de Lame et MJ du système Zeta (nommé par l'admin) ; mira : MJ de Lame, pas de Zeta ; lea : joueuse de Lame ;
 // teo : aucun rôle ; Nue : univers rattaché à un autre système, Omega.
 async function monde() {
-  const app = await buildApp();
+  const app = await monterApi();
   await app.listen({ port: 0, host: '127.0.0.1' });
   const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   const hs: Record<string, H> = {};

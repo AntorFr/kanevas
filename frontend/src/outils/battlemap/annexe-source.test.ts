@@ -11,7 +11,7 @@ function fichiers(dir: string): string[] {
     return statSync(p).isDirectory() ? fichiers(p) : /\.(tsx?|css)$/.test(n) && !/\.test\.tsx?$/.test(n) ? [p] : [];
   });
 }
-const racine = new URL('.', import.meta.url).pathname;
+const racine = 'frontend/src/outils/battlemap';
 const sources = fichiers(racine).map((p) => [p, readFileSync(p, 'utf8')] as const);
 const lire = (fin: string) => sources.find(([p]) => p.endsWith(fin))![1];
 

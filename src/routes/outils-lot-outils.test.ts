@@ -3,9 +3,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { monter } from './monde-lot-ecrans.js';
+import { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } from '../outils/swn/monde-carte-spatiale.js';
 
 test('a account with no attached universe and the instance admin get 404 on every tools route of the trial system, reads and write alike; no session gets 401', async () => {
-  const m = await monter({ semis: true });
+  const m = await monter({ semis: true, plus: avecCarteSpatiale(), semisPlus: SEMIS_CARTE_SPATIALE });
   const id = (t: string, nom: string) => (m.app.db.prepare(`SELECT id FROM ${t} WHERE nom = ?`).get(nom) as { id: number }).id;
   const SYS = id('systemes_jeu', "Système d'essai");
   const ENERIA = id('univers', "Éneria d'essai");
@@ -20,7 +21,7 @@ test('a account with no attached universe and the instance admin get 404 on ever
 });
 
 test('the universe forces « Désactivé » over a system that activates: the entry goes for that universe only, and « null » gives the system value back', async () => {
-  const m = await monter({ semis: true });
+  const m = await monter({ semis: true, plus: avecCarteSpatiale(), semisPlus: SEMIS_CARTE_SPATIALE });
   const id = (nom: string) => (m.app.db.prepare('SELECT id FROM univers WHERE nom = ?').get(nom) as { id: number }).id;
   const S = (m.app.db.prepare('SELECT id FROM systemes_jeu WHERE nom = ?').get("Système d'essai") as { id: number }).id;
   const [E, V] = [id("Éneria d'essai"), id('Univers voisin')];
@@ -35,7 +36,7 @@ test('the universe forces « Désactivé » over a system that activates: the en
 });
 
 test('AD-135: deleting the universe « Éneria d’essai » leaves no swn_* row for it, a wrong name erases nothing, « Univers voisin » and the system catalogue stay', async () => {
-  const m = await monter({ semis: true });
+  const m = await monter({ semis: true, plus: avecCarteSpatiale(), semisPlus: SEMIS_CARTE_SPATIALE });
   const db = m.app.db;
   const id = (nom: string) => (db.prepare('SELECT id FROM univers WHERE nom = ?').get(nom) as { id: number }).id;
   const [E, V] = [id("Éneria d'essai"), id('Univers voisin')];

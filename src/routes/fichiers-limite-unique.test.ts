@@ -1,7 +1,8 @@
 // Tests of kanevas-sons-bibliotheque-limite (B-135): the one file limit of « Limites » (`fichiersMaxMo`) governs the
 // media library (screens and import) and map backgrounds; the instance route renames the field.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { compterFichiersTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -12,10 +13,10 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-instance.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterInstance>>;
 const MO = 1024 * 1024;
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const DEUX_MO = Buffer.concat([PNG, Buffer.alloc(2 * MO, 7)]);
@@ -45,11 +46,11 @@ function multipart(nom: string, contenu: Buffer, champs: Record<string, string> 
   return { payload: Buffer.concat(parts), type: `multipart/form-data; boundary=${B}` };
 }
 
-const octets = () => readdirSync(RACINE, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
+const octets = () => compterFichiersTmp(RACINE);
 
 async function monter() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   const antor = await connecter(app, 'antor');
   const admin = await connecter(app, 'admin');
   const lame = app.db.prepare("SELECT id FROM univers WHERE nom = 'Lame d''Ébène'").get() as { id: number };

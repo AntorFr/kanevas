@@ -13,7 +13,7 @@ process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { repondre } = await import('../services/assistant/repondre.js');
 import type { DemandeAgent } from '../services/assistant/transport.js';
 
@@ -26,7 +26,7 @@ const ouverts: { close(): Promise<unknown> }[] = [];
 after(async () => { for (const a of ouverts) await a.close(); });
 
 async function monde() {
-  const app = await buildApp();
+  const app = await monterApi();
   ouverts.push(app);
   await app.listen({ port: 0, host: '127.0.0.1' });
   const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;

@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { existsTmp, readdirTmp } from '../../routes/fichiers-temporaires.js';
 
 // Exit criterion of kanevas-fiche-image-astre-serveur (AD-image-astre-1 to 4): « Illustrer la fiche » records the live image of a
 // body on its sheet (nothing rendered, nothing in the library) and every read of a sheet resolves it under the reader's guards.
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { semerMondeOutilsSwn } = await import('../../outils/swn/monde-carte-spatiale.js');
 const { viderCacheBlocs } = await import('./cache-blocs.js');
 const { illustrationAstre, illustrerFiche } = await import('./illustration.js');
 const E = await import('./ecriture-systeme.js');
@@ -26,7 +27,7 @@ const erreur = (f: () => unknown) => { try { f(); } catch (e: any) { return e; }
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  assert.equal(semerBouchon(db), true);
+  assert.equal(semerMondeOutilsSwn(db), true);
   viderCacheBlocs();
   const q = (sql: string, ...a: unknown[]) => db.prepare(sql).all(...a) as any[];
   const cid = (u: string) => q('SELECT id FROM comptes WHERE username=?', u)[0].id as number;
@@ -56,10 +57,10 @@ test('« Illustrer la fiche » : aucune ligne fichiers ni octet sous ATTACHMENTS
   const f = w.fiche('Port');
   const id = w.astre('p1', 'Bellone', f);
   const fichiers = w.q('SELECT count(*) n FROM fichiers')[0].n;
-  const disque = existsSync(attachmentsDir) ? readdirSync(attachmentsDir, { recursive: true }).length : 0;
+  const disque = existsTmp(attachmentsDir) ? readdirTmp(attachmentsDir, { recursive: true }).length : 0;
   assert.deepEqual(w.illustrer('p1'), { ficheId: f, titre: 'Port' });
   assert.equal(w.q('SELECT count(*) n FROM fichiers')[0].n, fichiers);
-  assert.equal(existsSync(attachmentsDir) ? readdirSync(attachmentsDir, { recursive: true }).length : 0, disque);
+  assert.equal(existsTmp(attachmentsDir) ? readdirTmp(attachmentsDir, { recursive: true }).length : 0, disque);
   assert.deepEqual(w.ill(f), { i: null, o: 'swn/galaxie', r: String(id) });
   assert.deepEqual(w.lire('antor', f), { vivante: true, adresse: w.adresse('p1'), nom: 'Bellone' });
   assert.deepEqual(w.liste('antor', f), { vivante: true, adresse: w.adresse('p1'), nom: 'Bellone' });

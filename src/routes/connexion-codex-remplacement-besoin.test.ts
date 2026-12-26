@@ -1,7 +1,8 @@
 // Ensemble test of the Codex connection replacement rule (E-5, admin panel): a new start kills the previous one,
 // whose identifier then answers 410 connexion_expiree. Literal expectations only; real routes, stubbed program.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { lireTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -15,8 +16,8 @@ process.env.CODEX_HOME = HOME;
 delete process.env.DB_PATH;
 delete process.env.KANEVAS_SANS_SEMIS;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi } = await import('./monde-routes-api.js');
+const { semerMondeApi } = await import('./monde-routes-api.js');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 const R = '/api/instance/image/codex';
@@ -30,8 +31,8 @@ async function attendre(cond: () => boolean, ms = 15000) {
 
 async function monter() {
   rmSync(join(HOME, 'auth.json'), { force: true });
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterApi();
+  semerMondeApi(app.db);
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: 'compte=admin' });
   const cookie = `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}`;
   app.connexionCodex.options.programme = { commande: process.execPath, args: ['-e',
@@ -59,7 +60,7 @@ test('remplacement > trois démarrages successifs : seul le dernier identifiant 
   const dernier = await m.appel('GET', `${R}/connexion/${ids[2]}`);
   assert.equal(dernier.statusCode, 200);
   assert.equal((dernier.json() as Any).etat, 'attente');
-  const pids = readFileSync(PIDS, 'utf8').trim().split('\n').map(Number);
+  const pids = lireTmp(PIDS).trim().split('\n').map(Number);
   assert.equal(pids.length, 3);
   assert.ok(await attendre(() => !vivant(pids[0]!) && !vivant(pids[1]!)), 'les deux premiers programmes doivent être tués');
   assert.equal(vivant(pids[2]!), true);
@@ -68,6 +69,6 @@ test('remplacement > trois démarrages successifs : seul le dernier identifiant 
   assert.ok(await attendre(() => !vivant(pids[2]!)), 'annuler tue le programme');
   await m.app.close();
   } finally {
-    try { for (const p of readFileSync(PIDS, 'utf8').trim().split('\n').map(Number)) if (vivant(p)) process.kill(p, 'SIGKILL'); } catch { /* none started */ }
+    try { for (const p of lireTmp(PIDS).trim().split('\n').map(Number)) if (vivant(p)) process.kill(p, 'SIGKILL'); } catch { /* none started */ }
   }
 }, { timeout: 30000 });

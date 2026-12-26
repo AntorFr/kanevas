@@ -5,16 +5,16 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { creerFiche, deplacerFiche } = await import('../services/fiches.js');
 
 type Ligne = { id: number; titre: string; type: string; aDesEnfants: boolean };
 
 async function monter() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   const cookies: Record<string, string> = {};
   for (const c of ['antor', 'lea']) {
     const res = await app.inject({
