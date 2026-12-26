@@ -188,7 +188,7 @@ test('KANEVAS_STUB=1 avec une variable OIDC_* (même vide) : le démarrage écho
 });
 
 test('(d) en mode bouchon, Teo crée un univers : 201, MJ, et /api/moi dit peutCreerUnivers vrai (AD-connexion-6)', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const { cookie } = await connecter(app, 'teo');
   assert.equal((await app.inject({ url: '/api/moi', headers: { cookie } })).json().peutCreerUnivers, true);
   const r = await app.inject({ method: 'POST', url: '/api/univers', headers: { cookie, 'content-type': 'application/json' }, payload: { nom: 'Orée' } });

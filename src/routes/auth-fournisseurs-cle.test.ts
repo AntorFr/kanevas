@@ -14,7 +14,9 @@ process.env.OIDC_SECOND_REDIRECT_URI = 'https://kanevas.example/api/auth/oidc/se
 process.env.OIDC_SECOND_CLE = 'preferred_username:login';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApp } = await import('../app-socle.js');
+const { registerAuthRoutes } = await import('./auth.js');
+const monter = () => monterApp({ ouvertes: [registerAuthRoutes] });
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const vraiFetch = globalThis.fetch;
@@ -35,7 +37,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 }) as typeof fetch;
 
 test('(g) OIDC_SECOND_CLE=preferred_username:login : le rappel second retrouve le compte par son login, pas par son mail', async () => {
-  const app = await buildApp();
+  const app = await monter();
   app.db.prepare("INSERT INTO comptes (username, cree_le) VALUES ('lea', '2026-01-01')").run();
   const login = await app.inject({ url: '/api/auth/oidc/second/login' });
   const state = new URL(String(login.headers.location)).searchParams.get('state');

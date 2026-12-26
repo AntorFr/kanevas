@@ -6,10 +6,17 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApp } = await import('../app-socle.js');
+const { registerBouchonRoutes } = await import('./bouchon.js');
+const { registerUniversRoutes } = await import('./univers.js');
+const { registerFichesRoutes } = await import('./fiches.js');
+const { registerHistoriqueRoutes } = await import('./historique.js');
+const { assurerCompte } = await import('../services/comptes.js');
+const { creerUnivers } = await import('../services/univers.js');
+const { ajouterMembre } = await import('../services/membres.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+const monter = () => monterApp({ ouvertes: [registerBouchonRoutes], gardees: [registerUniversRoutes, registerFichesRoutes, registerHistoriqueRoutes] });
+type App = Awaited<ReturnType<typeof monter>>;
 async function connecter(app: App, compte: string) {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
@@ -17,14 +24,15 @@ async function connecter(app: App, compte: string) {
   assert.ok(c);
   return { cookie: `kanevas_session=${c.value}` };
 }
-const un = (app: App, sql: string, ...p: unknown[]) => app.db.prepare(sql).get(...p) as any;
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monter();
+  const mj = assurerCompte(app.db, 'antor').id;
+  const E = creerUnivers(app.db, mj, { nom: "Éneria d'essai" }).id;
+  assurerCompte(app.db, 'lea');
+  ajouterMembre(app.db, mj, E, 'lea', 'joueur');
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
-  const E = un(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
   const appel = (h: { cookie: string }, method: 'GET' | 'PATCH' | 'POST' | 'PUT', url: string, payload?: object) =>
     app.inject({ method, url, headers: h, payload });
   return { app, antor, lea, E, appel };
@@ -122,5 +130,15 @@ test('PATCH /api/moi : un login égal au mail d’un autre compte → 409 champ 
   const sien = await w.appel(w.antor, 'PATCH', '/api/moi', { login: 'Bob@Exemple.org' });
   assert.equal(sien.statusCode, 200, sien.body);
   assert.equal(sien.json().username, 'Bob@Exemple.org');
+  await w.app.close();
+});
+
+test('AD-connexion-9 : PATCH /api/moi {pseudo} égal au login d’un autre → 409 champ pseudo, rien d’écrit', async () => {
+  const w = await monde();
+  const r = await w.appel(w.lea, 'PATCH', '/api/moi', { pseudo: 'ANTOR' });
+  assert.equal(r.statusCode, 409, r.body);
+  assert.equal(r.json().champ, 'pseudo');
+  assert.equal(r.json().message, 'Ce pseudo est déjà pris.');
+  assert.equal((await w.appel(w.lea, 'GET', '/api/moi')).json().pseudo, null);
   await w.app.close();
 });

@@ -16,7 +16,10 @@ process.env.OIDC_SECOND_SCOPES = 'openid email';
 process.env.OIDC_SECOND_LIBELLE = 'Code par email';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApp } = await import('../app-socle.js');
+const { registerAuthRoutes } = await import('./auth.js');
+const { registerUniversRoutes } = await import('./univers.js');
+const monter = () => monterApp({ ouvertes: [registerAuthRoutes], gardees: [registerUniversRoutes] });
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
 type Info = Record<string, unknown>;
@@ -59,7 +62,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
   return vraiFetch(input);
 }) as typeof fetch;
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monter>>;
 const PREFIXE = { principal: '/api/auth/oidc', second: '/api/auth/oidc/second' } as const;
 const HOTE = { principal: 'idp.example', second: 'invite.example' } as const;
 
@@ -91,7 +94,7 @@ const creer = (app: App, cookie: string) =>
 const moi = async (app: App, cookie: string) => (await app.inject({ url: '/api/moi', headers: { cookie } })).json();
 
 test('(a) session principale sans parents : 403, aucun univers, peutCreerUnivers faux', async () => {
-  const app = await buildApp();
+  const app = await monter();
   const { cookie } = await connecter(app, 'principal', { preferred_username: 'lea', groups: ['joueurs'] });
   const r = await creer(app, cookie);
   assert.equal(r.statusCode, 403);
@@ -102,7 +105,7 @@ test('(a) session principale sans parents : 403, aucun univers, peutCreerUnivers
 });
 
 test('(b) session principale avec parents : 201 et peutCreerUnivers vrai', async () => {
-  const app = await buildApp();
+  const app = await monter();
   const { cookie } = await connecter(app, 'principal', { preferred_username: 'antor', groups: ['parents'] });
   assert.equal((await moi(app, cookie)).peutCreerUnivers, true);
   const r = await creer(app, cookie);
@@ -113,7 +116,7 @@ test('(b) session principale avec parents : 201 et peutCreerUnivers vrai', async
 });
 
 test('(c) session second, même si le fournisseur envoie parents : 403, aucun univers', async () => {
-  const app = await buildApp();
+  const app = await monter();
   const { cookie } = await connecter(app, 'second', { email: 'g@x.org', groups: ['parents'] });
   const r = await creer(app, cookie);
   assert.equal(r.statusCode, 403);
@@ -124,7 +127,7 @@ test('(c) session second, même si le fournisseur envoie parents : 403, aucun un
 });
 
 test('un cookie second forgé avec groupe parents ne crée pas non plus', async () => {
-  const app = await buildApp();
+  const app = await monter();
   const { cookie } = await connecter(app, 'principal', { preferred_username: 'vieux', groups: ['parents'] });
   const id = (app.db.prepare("SELECT id FROM comptes WHERE username = 'vieux'").get() as { id: number }).id;
   void cookie;

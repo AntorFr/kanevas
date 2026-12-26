@@ -56,13 +56,41 @@ test('0069 : la base refuse un compte sans login ni mail, un doublon de login ou
   ins('p40', null, 'x'.repeat(40));
 });
 
-test('0069 : deux comptes sans mail et deux comptes au même pseudo coexistent', () => {
+test('0069 : deux comptes sans mail coexistent, la base refuse deux pseudos « Max » et « max » (AD-connexion-9)', () => {
   const db = base68();
   migrate(db);
-  db.prepare("UPDATE comptes SET pseudo = 'Léa' WHERE id IN (1, 2)").run();
+  db.prepare("UPDATE comptes SET pseudo = 'Max' WHERE id = 1").run();
+  assert.equal(refus(() => db.prepare("UPDATE comptes SET pseudo = 'max' WHERE id = 2").run())?.code, 'SQLITE_CONSTRAINT_UNIQUE');
   assert.equal(db.prepare('SELECT COUNT(*) n FROM comptes WHERE email IS NULL').get().n, 2);
-  assert.equal(db.prepare("SELECT COUNT(*) n FROM comptes WHERE pseudo = 'Léa'").get().n, 2);
-  assert.equal(db.prepare('SELECT nom_affiche n FROM comptes WHERE id = 1').get().n, 'Léa');
+});
+
+test('0069 : « Marie » (1), « marie » (2), « seb » (3) : logins gardés, seul le deuxième « marie » reçoit un pseudo', () => {
+  const db = openDb(':memory:');
+  migrate(db, dossierJusqua(68));
+  const ins = db.prepare('INSERT INTO comptes (id, username, cree_le) VALUES (?, ?, ?)');
+  ins.run(1, 'Marie', D);
+  ins.run(2, 'marie', D);
+  ins.run(3, 'seb', D);
+  migrate(db);
+  assert.deepEqual(db.prepare('SELECT username, pseudo, nom_affiche FROM comptes ORDER BY id').all(), [
+    { username: 'Marie', pseudo: null, nom_affiche: 'Marie' },
+    { username: 'marie', pseudo: 'marie (2)', nom_affiche: 'marie (2)' },
+    { username: 'seb', pseudo: null, nom_affiche: 'seb' },
+  ]);
+  assert.deepEqual(db.pragma('foreign_key_check'), []);
+});
+
+test('0069 : casse accentuée et login de 80 caractères : pseudo des 30 premiers caractères et de l’id ; la base reste lisible sans nom_plie', () => {
+  const db = openDb(':memory:');
+  migrate(db, dossierJusqua(68));
+  const ins = db.prepare('INSERT INTO comptes (id, username, cree_le) VALUES (?, ?, ?)');
+  const long = 'é'.repeat(80);
+  ins.run(4, long, D);
+  ins.run(9, long.toUpperCase(), D);
+  migrate(db);
+  assert.equal(db.prepare('SELECT pseudo p FROM comptes WHERE id = 9').get().p, `${'É'.repeat(30)} (9)`);
+  assert.equal(db.prepare('SELECT pseudo p FROM comptes WHERE id = 4').get().p, null);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE sql LIKE '%nom_plie%'").get().n, 0);
 });
 
 test('0069 : nom affiché = pseudo, sinon login, sinon mail', () => {

@@ -17,11 +17,13 @@ delete process.env.DB_PATH;
 const avertissements: string[] = [];
 const avertir = console.warn;
 console.warn = (...a: unknown[]) => { avertissements.push(a.join(' ')); };
-const { buildApp } = await import('../app.js');
+const { monterApp } = await import('../app-socle.js');
+const { registerAuthRoutes } = await import('./auth.js');
+const monter = () => monterApp({ ouvertes: [registerAuthRoutes] });
 console.warn = avertir;
 
 test('(h) second incomplet : pas de /connexion, GET / → login principal, routes second 404, avertissement sans valeur', async () => {
-  const app = await buildApp();
+  const app = await monter();
   assert.equal((await app.inject({ url: '/' })).headers.location, '/api/auth/oidc/login');
   assert.equal((await app.inject({ url: '/connexion' })).statusCode, 302); // sans session : la garde renvoie au login
   assert.equal((await app.inject({ url: '/connexion' })).headers.location, '/api/auth/oidc/login');

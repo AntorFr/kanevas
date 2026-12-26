@@ -107,6 +107,23 @@ test('(c) Teo saisit le mail de Léa : « Erreur : Cette adresse email est déj�
   assert.equal(await teo.getByText('Compte enregistré').count(), 0);
 });
 
+test('AD-connexion-9 : Teo écrit le pseudo « LEA » : « Erreur : Ce pseudo est déjà pris. » sous le champ, la saisie reste', opts, async () => {
+  await teo.goto('/compte');
+  await teo.getByRole('heading', { name: 'Mon compte', level: 1 }).waitFor();
+  const pseudo = teo.getByLabel('Pseudo');
+  await pseudo.fill('LEA');
+  await teo.getByRole('button', { name: rxExact('Enregistrer') }).click();
+  const erreur = teo.getByText('Erreur : Ce pseudo est déjà pris.');
+  await erreur.waitFor();
+  const yPseudo = (await pseudo.boundingBox()).y;
+  const yErreur = (await erreur.boundingBox()).y;
+  const yLogin = (await teo.getByLabel('Identifiant de connexion').boundingBox()).y;
+  assert.ok(yErreur > yPseudo && yErreur < yLogin, `erreur à ${yErreur}, pseudo ${yPseudo}, identifiant ${yLogin}`);
+  assert.equal(await pseudo.inputValue(), 'LEA');
+  assert.equal(await teo.getByText('Compte enregistré').count(), 0);
+  await teo.screenshot({ path: `${process.env.TMPDIR ?? '/tmp'}/econnexion-2-pseudo-pris.png`, fullPage: true });
+});
+
 test('(d) à 360 px les actions sont empilées, « Enregistrer » d’abord', opts, async () => {
   await ouvrirMonCompte(lea);
   await lea.setViewportSize({ width: 360, height: 800 });

@@ -16,7 +16,10 @@ process.env.OIDC_SECOND_SCOPES = 'openid email';
 process.env.OIDC_SECOND_LIBELLE = 'Code par email';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApp } = await import('../app-socle.js');
+const { registerAuthRoutes } = await import('./auth.js');
+const { registerInstanceRoutes } = await import('./instance.js');
+const monter = () => monterApp({ ouvertes: [registerAuthRoutes], gardees: [registerInstanceRoutes] });
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
 type Info = Record<string, unknown>;
@@ -59,7 +62,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
   return vraiFetch(input);
 }) as typeof fetch;
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monter>>;
 const PREFIXE = { principal: '/api/auth/oidc', second: '/api/auth/oidc/second' } as const;
 const HOTE = { principal: 'idp.example', second: 'invite.example' } as const;
 
@@ -89,7 +92,7 @@ const admins = (app: App, username: string) =>
 const nbComptes = (app: App) => (app.db.prepare('SELECT COUNT(*) AS n FROM comptes').get() as { n: number }).n;
 
 test('(j) découverte en échec : le second dit « Le service de connexion », le principal « Authelia »', async () => {
-  const app = await buildApp();
+  const app = await monter();
   etat.discoveryDown.add('invite.example');
   const second = await app.inject({ url: '/api/auth/oidc/second/login' });
   assert.equal(second.statusCode, 503);
@@ -107,7 +110,7 @@ test('(j) découverte en échec : le second dit « Le service de connexion », l
 });
 
 test('(a) deux fournisseurs : GET / sans session → /connexion, deux liens dans l’ordre, libellés échappés', async () => {
-  const app = await buildApp();
+  const app = await monter();
   const racine = await app.inject({ url: '/' });
   assert.equal(racine.statusCode, 302);
   assert.equal(racine.headers.location, '/connexion');
@@ -127,7 +130,7 @@ test('(a) deux fournisseurs : GET / sans session → /connexion, deux liens dans
 });
 
 test('(b) login : chaque fournisseur ouvre sa transaction avec son client, son rappel, PKCE S256 et ses scopes', async () => {
-  const app = await buildApp();
+  const app = await monter();
   const second = new URL(String((await ouvrir(app, 'second')).login.headers.location));
   assert.equal(second.origin, 'https://invite.example');
   assert.equal(second.searchParams.get('client_id'), 'kanevas-invite');
@@ -142,7 +145,7 @@ test('(b) login : chaque fournisseur ouvre sa transaction avec son client, son r
 });
 
 test('(c) une transaction d’un fournisseur présentée au rappel de l’autre : 401, aucun appel au point token', async () => {
-  const app = await buildApp();
+  const app = await monter();
   for (const [ouvert, rappele] of [['principal', 'second'], ['second', 'principal']] as const) {
     const avant = etat.appels.length;
     const { state, tx } = await ouvrir(app, ouvert);
@@ -155,7 +158,7 @@ test('(c) une transaction d’un fournisseur présentée au rappel de l’autre 
 });
 
 test('(d) rappel second : email « G@X.org » + groups parents → compte au mail g@x.org, session second sans groupe, admin_vu_le intact', async () => {
-  const app = await buildApp();
+  const app = await monter();
   app.db.prepare("INSERT INTO comptes (username, email, admin_vu_le, cree_le) VALUES ('gus', 'g@x.org', '2026-01-01T00:00:00.000Z', '2026-01-01')").run();
   const { cb, cookie } = await connecter(app, 'second', { email: 'G@X.org', groups: ['parents'] });
   assert.equal(cb.statusCode, 302);
@@ -172,7 +175,7 @@ test('(d) rappel second : email « G@X.org » + groups parents → compte au mai
 });
 
 test('(d) sans compte existant, le rappel second crée un compte au seul mail', async () => {
-  const app = await buildApp();
+  const app = await monter();
   const { cb, cookie } = await connecter(app, 'second', { email: 'G@X.org' });
   assert.equal(cb.statusCode, 302);
   const ligne = app.db.prepare("SELECT username, email FROM comptes WHERE email = 'g@x.org'").get() as { username: string | null; email: string };
@@ -183,7 +186,7 @@ test('(d) sans compte existant, le rappel second crée un compte au seul mail', 
 });
 
 test('(e) « seb » (s@x.org) : le second par email et le principal par login ouvrent le même compte', async () => {
-  const app = await buildApp();
+  const app = await monter();
   app.db.prepare("INSERT INTO comptes (username, email, cree_le) VALUES ('seb', 's@x.org', '2026-01-01')").run();
   const viaSecond = await connecter(app, 'second', { email: 's@x.org' });
   const m1 = (await app.inject({ url: '/api/moi', headers: { cookie: viaSecond.cookie } })).json();
@@ -206,7 +209,7 @@ test('(e) « seb » (s@x.org) : le second par email et le principal par login ou
 });
 
 test('(f) email_verified false → 401 sans compte ; userinfo sans email mais jeton d’identité avec → session', async () => {
-  const app = await buildApp();
+  const app = await monter();
   const refus = await connecter(app, 'second', { email: 'n@x.org', email_verified: false });
   assert.equal(refus.cb.statusCode, 401);
   assert.equal(nbComptes(app), 0);
@@ -222,7 +225,7 @@ test('(f) email_verified false → 401 sans compte ; userinfo sans email mais je
 });
 
 test('claim absent : 401, jamais la valeur dans le corps ; principal sans preferred_username aussi', async () => {
-  const app = await buildApp();
+  const app = await monter();
   const a = await connecter(app, 'second', { preferred_username: 'quelquun' });
   assert.equal(a.cb.statusCode, 401);
   const b = await connecter(app, 'principal', { email: 'x@x.org' });
@@ -232,7 +235,7 @@ test('claim absent : 401, jamais la valeur dans le corps ; principal sans prefer
 });
 
 test('(k) un cookie de session ancien {id, groups} sans fournisseur reste admin', async () => {
-  const app = await buildApp();
+  const app = await monter();
   const { cookie } = await connecter(app, 'principal', { preferred_username: 'vieux', groups: ['parents'] });
   const id = (app.db.prepare("SELECT id FROM comptes WHERE username = 'vieux'").get() as { id: number }).id;
   const ancien = app.signCookie(Buffer.from(JSON.stringify({ id, groups: ['parents'] })).toString('base64url'));
@@ -250,7 +253,7 @@ test('(k) un cookie de session ancien {id, groups} sans fournisseur reste admin'
 });
 
 test('une transaction ancienne sans fournisseur vaut le principal', async () => {
-  const app = await buildApp();
+  const app = await monter();
   const { state, tx } = await ouvrir(app, 'principal');
   const brut = decodeURIComponent(tx.split('=')[1]);
   const valeur = app.unsignCookie(brut).value!;

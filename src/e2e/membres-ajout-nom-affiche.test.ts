@@ -108,9 +108,10 @@ test('E-4 : « Zo » propose « Zoé », la choisir puis « Ajouter » liste « 
   for (const largeur of [360, 390, 760]) await roleEtBoutonSousLeChamp(admin, 'E-5', largeur);
 });
 
-// Deux comptes au pseudo « Max » : choisir une ligne proposée ajoute ce compte-là, le texte « Max » seul n'ajoute personne.
+// Deux pseudos voisins, « Max » et « Max B » (AD-connexion-9 n'en laisse plus deux égaux) : la ligne choisie ajoute ce compte-là,
+// et « Ma » retapé après un choix n'ajoute personne.
 describe('homonymes', () => {
-  const REFUS = 'Plusieurs comptes portent ce nom : saisissez son adresse email.';
+  const REFUS = "Ce compte ne s'est jamais connecté.";
   let srv: Awaited<ReturnType<typeof startServer>>;
   let browser: Any;
   let mj: Any;
@@ -121,10 +122,10 @@ describe('homonymes', () => {
   before(async () => {
     srv = await startServer();
     browser = await launch();
-    for (const compte of ['Léa', 'Teo']) {
+    for (const [compte, pseudo] of [['Léa', 'Max'], ['Teo', 'Max B']] as const) {
       const s = await connecte(browser, srv.base, compte);
-      assert.equal((await s.ctx.request.patch('/api/moi', { data: { pseudo: 'Max' } })).status(), 200);
-      }
+      assert.equal((await s.ctx.request.patch('/api/moi', { data: { pseudo } })).status(), 200);
+    }
     mj = await connecte(browser, srv.base, 'Antor');
     await creerUnivers(mj.page, 'Homonymes');
     await mj.page.getByRole('heading', { name: 'Homonymes', level: 1 }).waitFor();
@@ -153,66 +154,60 @@ describe('homonymes', () => {
     return (c.membres ?? c).map((m) => m.username).sort();
   };
 
-  /** Types « Max » without picking, is refused; then picks the second « Max » offered and adds it. */
-  async function choisirUnHomonyme(p: Any) {
-    await champ(p).fill('Max');
-    await p.getByRole('option', { name: 'Max' }).nth(1).waitFor();
-    await ajouter(p).click();
-    await p.getByRole('alert').filter({ hasText: REFUS }).waitFor();
-    await champ(p).fill('');
+  const option = (p: Any, nom: string) => p.getByRole('option', { name: nom, exact: true });
+
+  /** Types « Ma », picks the line `nom` among the two offered and adds it. */
+  async function choisir(p: Any, nom: 'Max' | 'Max B') {
     await champ(p).fill('Ma');
-    await p.getByRole('option', { name: 'Max' }).nth(1).waitFor();
-    assert.equal(await p.getByRole('option', { name: 'Max' }).count(), 2);
-    await p.getByRole('option', { name: 'Max' }).nth(1).click();
-    assert.equal(await champ(p).inputValue(), 'Max');
+    await option(p, 'Max').waitFor();
+    await option(p, 'Max B').waitFor();
+    await option(p, nom).click();
+    assert.equal(await champ(p).inputValue(), nom);
     const reponse = p.waitForResponse((r: Any) => r.request().method() === 'POST' && r.url().includes('/membres'));
     await ajouter(p).click();
     assert.equal((await reponse).status(), 201);
     await attendre(p);
   }
 
-  test('E-4 : « Max » tapé n’ajoute personne ; le « Max » choisi dans la liste est ajouté', opts, async () => {
+  test('E-4 : la ligne « Max B » choisie ajoute ce compte-là', opts, async () => {
     await allerMembres(mj.page);
-    await choisirUnHomonyme(mj.page);
-    await mj.page.getByLabel('Rôle de Max').waitFor();
-    const membres = await logins(mj, `/api/univers/${uid}/membres`);
-    assert.equal(membres.length, 2);
-    assert.ok(membres.includes('antor') && (membres.includes('lea') || membres.includes('teo')), String(membres));
+    await choisir(mj.page, 'Max B');
+    await mj.page.getByLabel('Rôle de Max B').waitFor();
+    assert.deepEqual(await logins(mj, `/api/univers/${uid}/membres`), ['antor', 'teo']);
   });
 
-  test('E-4 : une ligne choisie puis le texte retapé à la main n’ajoute pas le compte choisi avant', opts, async () => {
+  test('E-4 : une ligne choisie puis « Ma » retapé à la main n’ajoute personne', opts, async () => {
     const p = mj.page;
-    // One « Max » is left to offer; the typed text still names two accounts.
     await champ(p).fill('Ma');
-    await p.getByRole('option', { name: 'Max' }).click();
+    await option(p, 'Max').click();
     await champ(p).fill('Ma');
-    await champ(p).fill('Max');
     await ajouter(p).click();
     await p.getByRole('alert').filter({ hasText: REFUS }).waitFor();
-    assert.equal((await logins(mj, `/api/univers/${uid}/membres`)).length, 2);
+    assert.deepEqual(await logins(mj, `/api/univers/${uid}/membres`), ['antor', 'teo']);
   });
 
-  test('E-5 : le « Max » choisi dans la liste est ajouté par l’admin', opts, async () => {
+  test('E-5 : la ligne « Max » choisie par l’admin ajoute ce compte-là', opts, async () => {
     const p = admin.page;
-    // Empties the universe of its « Max » so that two are offered again.
+    // Empties the universe of its added account so that both names are offered again.
     const c = await lus(admin, `/api/instance/univers/${uid}/membres`);
     for (const m of (c.membres ?? c) as Any[]) {
       if (m.username !== 'antor') await admin.ctx.request.delete(`/api/instance/univers/${uid}/membres/${m.compteId}`);
     }
     await p.goto(`/administration/univers/${uid}`);
     await p.getByText('1 membre', { exact: false }).first().waitFor();
-    await choisirUnHomonyme(p);
-    await p.getByLabel('Rôle de Max').waitFor();
-    assert.equal((await logins(admin, `/api/instance/univers/${uid}/membres`)).length, 2);
+    await choisir(p, 'Max');
+    await p.getByLabel('Rôle de Max', { exact: true }).waitFor();
+    assert.deepEqual(await logins(admin, `/api/instance/univers/${uid}/membres`), ['antor', 'lea']);
   });
 
-  test('E-15 : le « Max » choisi dans la liste devient MJ du système', opts, async () => {
+  test('E-15 : la ligne « Max B » choisie devient MJ du système', opts, async () => {
     const p = admin.page;
     await p.goto(`/systemes/${sid}/membres`);
     await champ(p).waitFor();
-    const avant = (await logins(admin, `/api/instance/systemes/${sid}/membres`)).length;
-    await choisirUnHomonyme(p);
-    await p.getByRole('button', { name: 'Retirer Max' }).waitFor();
-    assert.equal((await logins(admin, `/api/instance/systemes/${sid}/membres`)).length, avant + 1);
+    const avant = await logins(admin, `/api/instance/systemes/${sid}/membres`);
+    assert.ok(!avant.includes('teo'), String(avant));
+    await choisir(p, 'Max B');
+    await p.getByRole('button', { name: 'Retirer Max B' }).waitFor();
+    assert.deepEqual(await logins(admin, `/api/instance/systemes/${sid}/membres`), [...avant, 'teo'].sort());
   });
 });

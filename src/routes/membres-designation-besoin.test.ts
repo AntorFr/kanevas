@@ -7,9 +7,14 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApp } = await import('../app-socle.js');
+const { registerBouchonRoutes } = await import('./bouchon.js');
+const { registerUniversRoutes } = await import('./univers.js');
+const { registerInstanceRoutes } = await import('./instance.js');
+const { registerSystemesRoutes } = await import('./systemes.js');
+const monter = () => monterApp({ ouvertes: [registerBouchonRoutes], gardees: [registerUniversRoutes, registerInstanceRoutes, registerSystemesRoutes] });
 const { assurerCompte, assurerCompteOidc, modifierCompte } = await import('../services/comptes.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monter>>;
 type H = { cookie: string };
 
 async function connecter(app: App, compte: string): Promise<H> {
@@ -26,7 +31,7 @@ const PLUSIEURS = 'Plusieurs comptes portent ce nom : saisissez son adresse emai
 const JAMAIS = "Ce compte ne s'est jamais connecté.";
 
 async function monde() {
-  const app = await buildApp();
+  const app = await monter();
   const antor = await connecter(app, 'antor');
   const admin = await connecter(app, 'admin');
   const u1 = (await app.inject({ method: 'POST', url: '/api/univers', headers: antor, payload: { nom: 'U1' } })).json().id as number;
@@ -52,12 +57,11 @@ test('(a) un compte sans login : ajout par son mail (casse libre) puis, dans un 
   await app.close();
 });
 
-test('(b) deux comptes au pseudo « Max » : le texte est refusé, le compteId de l’un passe', async () => {
+test('(b) deux logins « max » et « Max » gardés par la montée : le texte est refusé, le compteId de l’un passe', async () => {
   const { app, antor, u1, ajouter } = await monde();
-  const a = assurerCompteOidc(app.db, { champ: 'mail', valeur: 'a@exemple.org' });
-  const b = assurerCompteOidc(app.db, { champ: 'mail', valeur: 'b@exemple.org' });
-  modifierCompte(app.db, a.id, { pseudo: 'Max' });
-  modifierCompte(app.db, b.id, { pseudo: 'max' });
+  const ins = app.db.prepare('INSERT INTO comptes (username, pseudo, cree_le) VALUES (?, ?, ?)');
+  ins.run('max', null, '2026-12-01');
+  const b = { id: Number(ins.run('Max', 'Max (b)', '2026-12-01').lastInsertRowid) };
   const r = await ajouter(antor, u1, { username: 'Max' });
   assert.equal(r.statusCode, 400);
   assert.ok(r.body.includes(PLUSIEURS), r.body);
@@ -80,9 +84,9 @@ async function refuse(r: { statusCode: number; body: string }, message: string) 
 
 test('(c) un login « max » et un pseudo « max » d’un autre compte : le texte n’ajoute personne, le compteId ajoute', async () => {
   const { app, antor, u1, ajouter } = await monde();
-  const parLogin = assurerCompte(app.db, 'max');
   const autre = assurerCompteOidc(app.db, { champ: 'mail', valeur: 'autre@exemple.org' });
   modifierCompte(app.db, autre.id, { pseudo: 'max' });
+  const parLogin = assurerCompte(app.db, 'max');
   const avant = membresDe(app, u1);
   await refuse(await ajouter(antor, u1, { username: 'max' }), PLUSIEURS);
   await refuse(await ajouter(antor, u1, { username: '  max  ' }), PLUSIEURS);
@@ -133,7 +137,7 @@ test('(c quater) un compte dont le login, le mail et le pseudo sont le même tex
   await app.close();
 });
 
-test('(c) bords : casse des lettres accentuées, un login est exact, plusieurs noms partagés par une adresse', async () => {
+test('(c) bords : casse des lettres accentuées, un login et un pseudo partagés, par un nom puis par une adresse', async () => {
   const { app, antor, u1, u2, ajouter } = await monde();
   const elodie = assurerCompteOidc(app.db, { champ: 'mail', valeur: 'e@exemple.org' });
   modifierCompte(app.db, elodie.id, { pseudo: 'Élodie' });
@@ -142,15 +146,14 @@ test('(c) bords : casse des lettres accentuées, un login est exact, plusieurs n
   assert.equal(r.json().compteId, elodie.id);
 
   // « Max » n'est pas le login « max », mais c'est son nom affiché : deux comptes le portent.
-  assurerCompte(app.db, 'max');
   const autre = assurerCompteOidc(app.db, { champ: 'mail', valeur: 'm@exemple.org' });
   modifierCompte(app.db, autre.id, { pseudo: 'MAX' });
+  assurerCompte(app.db, 'max');
   await refuse(await ajouter(antor, u2, { username: 'Max' }), PLUSIEURS);
 
   const a = assurerCompteOidc(app.db, { champ: 'mail', valeur: 'a1@exemple.org' });
-  const b = assurerCompteOidc(app.db, { champ: 'mail', valeur: 'a2@exemple.org' });
   modifierCompte(app.db, a.id, { pseudo: 'moi@ici' });
-  modifierCompte(app.db, b.id, { pseudo: 'Moi@Ici' });
+  const b = assurerCompte(app.db, 'Moi@Ici');
   await refuse(await ajouter(antor, u1, { username: 'moi@ici' }), PLUSIEURS_ADRESSE);
   assert.ok(!membresDe(app, u1).some((id) => id === a.id || id === b.id));
   await app.close();
@@ -195,9 +198,8 @@ test('(e) l’admin ajoute le compte par son mail à un univers et aux MJ d’un
   assert.equal((s.json() as { role: string }).role, 'mj');
   // par compteId aussi, et plusieurs comptes de même nom côté système
   const a = assurerCompteOidc(app.db, { champ: 'mail', valeur: 'm1@exemple.org' });
-  const b = assurerCompteOidc(app.db, { champ: 'mail', valeur: 'm2@exemple.org' });
   modifierCompte(app.db, a.id, { pseudo: 'Dup' });
-  modifierCompte(app.db, b.id, { pseudo: 'Dup' });
+  assurerCompte(app.db, 'dup');
   const d = await app.inject({ method: 'POST', url: `/api/instance/systemes/${sys.id}/membres`, headers: admin, payload: { username: 'Dup' } });
   assert.equal(d.statusCode, 400);
   assert.ok(d.body.includes(PLUSIEURS), d.body);
@@ -230,5 +232,26 @@ test('(f bis) un compte à pseudo ET login : trouvé par l’un ou l’autre pr�
   // l'ajout par compteId retire le compte des suggestions
   await app.inject({ method: 'POST', url: `/api/univers/${u1}/membres`, headers: antor, payload: { compteId: c.id } });
   assert.deepEqual((await suggere(antor, u1, 'alb')), []);
+  await app.close();
+});
+
+test('AD-connexion-9 : « MARIE » ajoute le compte « marie »', async () => {
+  const { app, antor, u1, ajouter } = await monde();
+  const marie = assurerCompte(app.db, 'marie');
+  const r = await ajouter(antor, u1, { username: 'MARIE' });
+  assert.equal(r.statusCode, 201, r.body);
+  assert.equal(r.json().compteId, marie.id);
+  await app.close();
+});
+
+test('AD-connexion-9 : un pseudo « max » puis un arrivant au login « max » : texte refusé, suggestions à deux noms différents', async () => {
+  const { app, antor, u1, ajouter, suggere } = await monde();
+  const premier = assurerCompteOidc(app.db, { champ: 'mail', valeur: 'p@exemple.org' });
+  modifierCompte(app.db, premier.id, { pseudo: 'max' });
+  const arrivant = assurerCompte(app.db, 'max');
+  const avant = membresDe(app, u1);
+  await refuse(await ajouter(antor, u1, { username: 'max' }), PLUSIEURS);
+  assert.deepEqual(membresDe(app, u1), avant);
+  assert.deepEqual(await suggere(antor, u1, 'ma'), [{ compteId: premier.id, nom: 'max' }, { compteId: arrivant.id, nom: 'max (2)' }]);
   await app.close();
 });
