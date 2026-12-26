@@ -230,6 +230,10 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
 .retour-surface .lib-retour-court { display: none; }
 .haute-doc .retour-surface ~ .recherche-haute { margin-left: 0; }
 .haute-doc:has(.retour-surface) .ariane { flex-shrink: 100000; min-width: calc(8ch + 28px); }
+/* The trail stays inside its box: here the current title is cut too, rather than painted under the buttons. */
+.haute-doc:has(.retour-surface) .ariane .maillon.dernier { flex: 0 1 auto; }
+/* A folded trail needs the room: the tool's name goes at every width, so that neither the universe nor the title is cut. */
+.haute-doc:has(.retour-surface):has(.ariane .plie) .nom-outil, .haute-doc:has(.retour-surface):has(.ariane .plie) .sep-outil { display: none; }
 @media (max-width: 1199px) {
   .haute-doc:has(.retour-surface) .nom-outil, .haute-doc:has(.retour-surface) .sep-outil { display: none; }
 }
