@@ -36,6 +36,7 @@ export function BasculeMode({ compact = false }: { compact?: boolean }) {
   };
   if (compacte) {
     // A phone, or a surface's row that would squeeze the pill: one icon button, the GM's mode as a pressed state.
+    // In a surface's row (`compact`) it keeps the mode's colours, so the GM sees that secrets are on screen.
     const joueur = mode === 'joueur';
     return (
       <BoutonIcone
@@ -44,6 +45,7 @@ export function BasculeMode({ compact = false }: { compact?: boolean }) {
         etiquette={joueur ? 'Mode Joueur' : 'Mode MJ'}
         icone={compact ? (joueur ? Eye : LockKeyhole) : joueur ? User : Crown}
         aria-pressed={joueur}
+        data-mode={compact ? mode : undefined}
         onClick={() => setMode(joueur ? 'mj' : 'joueur')}
       />
     );

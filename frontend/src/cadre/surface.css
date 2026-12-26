@@ -118,6 +118,9 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
 .commandes .bouton-icone[aria-pressed="true"] { background: var(--accent-fond); color: var(--accent-texte); }
 /* A pressed command sits on the surface itself (a map may be dark in the light theme): the accent tint goes over an opaque ground. */
 .commandes .bouton.appuye[aria-pressed="true"], .commandes .bouton-icone[aria-pressed="true"] { background: linear-gradient(var(--accent-fond), var(--accent-fond)), var(--surface); color: var(--accent-texte); }
+/* The mode toggle reduced to its icon keeps the mode's colours, as the full control does (charter, « GM / Player mode toggle »). */
+.commandes .bouton-icone[data-mode="mj"] { background: linear-gradient(var(--mj-fond), var(--mj-fond)), var(--surface); color: var(--mj); border: 1px solid var(--mj-bord); }
+.commandes .bouton-icone[data-mode="joueur"] { background: linear-gradient(var(--table-fond), var(--table-fond)), var(--surface); color: var(--table); }
 
 /* In place (the system's map, still in the documents frame) the mode control keeps 44 px targets on a phone. */
 .modes-surface { display: contents; }
