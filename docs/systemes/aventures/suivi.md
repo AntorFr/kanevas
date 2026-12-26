@@ -15,7 +15,7 @@ A session report is a sheet of type `compte_rendu` with the charge `{v: 1, campa
 
 ## E-13 — Session reports
 
-All of the universe's reports **the account can read**, newest creation first. Each row: title, the name of its adventure (only for a reader who reads it, as a link to its sheet), author (the identifier; nothing if there is none), creation date, link to E-9. One hundred at a time, then « Charger la suite ». There is no creation here: « Nouveau compte-rendu » is in the adventure's block.
+All of the universe's reports **the account can read**, newest creation first. Each row: title, the name of its adventure (only for a reader who reads it, as a link to its sheet), author (the displayed name, AD-connexion-4; nothing if there is none), creation date, link to E-9. One hundred at a time, then « Charger la suite ». There is no creation here: « Nouveau compte-rendu » is in the adventure's block.
 
 | State | What is shown | Actions |
 |---|---|---|
