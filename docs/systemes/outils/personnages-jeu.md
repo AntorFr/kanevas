@@ -15,6 +15,10 @@ The controls of play and « Derniers jets » on the character sheet (E-45). The 
 | Charges | one token per charge (full = available, empty = used), « 6 / 8 », « utiliser » (not at 0), « recharger » (not when full) |
 | Journal | the play lines in words (`AD-personnages-jouer-6`) |
 
+## Code
+
+The screen is in `frontend/src/outils/swn/personnages/`: `Page.tsx`, `jeu.tsx` (the queue of gestures), `jets.tsx` (rolls), `controles.tsx`, `gestes-jeu.ts`. `Contenus.tsx` also serves the read-only sheet of E-24: it reaches the controls of play through `ContexteEnJeu` (`en-jeu.ts`) only, and imports none of them.
+
 ## Dice and colours
 
 The shape tells the die: d6 square, d20 hexagon, d8 lozenge (CSS `clip-path`); any other die takes the d6's square and colour; a discarded die is struck through and named « écarté ». The sheet's stylesheet gives the panel its slate header (`--pj-ident`) and the die colours (`--pj-de-6`, `--pj-comp` for d8, `--pj-attr` for d20), the Effort tokens `--pj-psy` and the charge tokens the objects' ink: `frontend/src/ui/` reads `--jeu-*` and `--jeton-couleur` and never names a `--pj-*` token.
@@ -31,6 +35,8 @@ The linked player and the GM outside Player mode have every control; a GM in Pla
 | conflict | the values go back to the last saved state; « Cette fiche a changé » + « Recharger » at the top of the page (the rolls are kept) |
 | refusal | the values go back; « Vous ne pouvez pas modifier ce personnage. »; the controls of play and the rolls' buttons disappear (the panel stays) |
 | any other failed write | the values go back; « Connexion perdue — rien n'a été enregistré. » + « Réessayer », which sends the whole state of the last gesture again, at the tap only |
+| the network is down | « Connexion perdue. » at the top of the page |
+| « Recharger » fails | the error's text + « Réessayer », which reloads |
 | typed value out of bounds | the box goes back to the saved value and says « Entre 0 et N. »; nothing is sent |
 
 The conflict and failed-write messages stay until « Recharger » succeeds or « Réessayer » is tapped, even if a later gesture is saved. Nothing is kept in the browser to be sent later (R-7).

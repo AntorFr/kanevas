@@ -71,7 +71,7 @@ The colours are a **new token family** `--pj-*` (paper, block, inks, the seven f
 | long content | 40 equipment lines, a name of 80 characters, 10 talents, 500 lines of journal: one column per tab on a tablet, the journal by pages, nothing cut on the print |
 
 *Criteria* (invented characters only, AD-131):
-- Given Léa on the table's iPad, when she taps « Pilotage » on Marta's sheet and confirms, then the roll panel shows the dice and the total, and the roll heads « derniers jets » of her page; reloaded, the panel is empty and nobody else saw it.
+- Given Léa on the table's iPad, when she taps « Pilotage » on Marta's sheet and confirms, then the roll panel shows the dice and the total, and the roll heads « derniers jets » of her page; reloaded, the panel is empty and nobody else saw it (the invented stub catalogue has no « Pilotage »: the screen test adds it to the route's answer).
 - Given the « Fiche » tab, then no control is a dice button: tapping the box of a save or of the initiative, or a weapon's name, rolls it.
 - Given a level being chosen, when she presses « +1 · 3 pts » beside a skill whose next level costs 3, then the value turns yellow with the value before, the banner's points fall by the cost shown in the tooltip, and a skill she cannot take is greyed with its reason in words.
 - Given a purchase undone at the same place, then the points return and the banner's count equals the points received minus those spent.
@@ -173,7 +173,7 @@ The seed (inside the `swn` block, in « Éneria d'essai » only — « Essai Kan
 | « Marta Venn » | level-1 human of the class « Lame », linked to Léa (XP 1, 10 credits); 7 hit points, armour class 15 |
 | « Orlan Pike » | level-3 « Lame », **no player** (« Sans joueur »), XP 7; readable by the GMs only |
 
-Léa and Marta's linked player read Marta alone; Mira and Antor (GMs) read both; Roxane (a player, not linked) reads neither.
+Léa, Marta's linked player, reads Marta alone; Mira and Antor (GMs) read both; Roxane (a player, not linked) reads neither.
 
 ## Recipe in stub mode
 
