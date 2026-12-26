@@ -104,8 +104,8 @@ Shell rows, by role:
 | Component | What can happen | What is shown |
 |---|---|---|
 | account menu | connection lost | it opens; the theme changes (it is local); « Se déconnecter » stays active |
-| account menu | `/api/moi` fails | the identifier is missing; the theme and « Se déconnecter » remain |
-| identifier, author name, breadcrumb | too long | truncated with « … » and a tooltip; in the breadcrumb the current sheet's title gives way last |
+| account menu | `/api/moi` fails | the displayed name is missing; the theme and « Se déconnecter » remain |
+| displayed name, author name, breadcrumb | too long | truncated with « … » and a tooltip; in the breadcrumb the current sheet's title gives way last |
 | audience settings | a change fails | the switch returns to its value, « L'action n'a pas abouti. Réessayez. » below the setting; no toast |
 | audience settings | connection lost | switches and list disabled, readable |
 | drawer | open on a phone | the sidebar over the page, a backdrop behind |
