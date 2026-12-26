@@ -388,4 +388,159 @@ describe('E-21 et E-23 en surface : critère de la tranche cartes-rendu', { skip
       await ctx.close();
     }
   });
+
+  // The rows the first verification of the feature found broken (icon, pill, banner, « MJ seul », toggle lines, return trail).
+  const recouvre = (a: Any, b: Any) => Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1;
+
+  it('l’icône d’« Explorer » a la taille de celle d’« Éditer », dans la rangée à 1280 et 760 px et dans « Commandes » à 390 px', async () => {
+    for (const adresse of [galaxie, interieur]) {
+      for (const l of [1280, 760, 390]) {
+        const { page, ctx } = await ouvrir('Antor', adresse(), l);
+        if (l < 760) await bouton(page, 'Commandes').click();
+        const tailles: number[][] = [];
+        for (const nom of ['Explorer', 'Éditer']) {
+          const b = await boite(page.getByRole('radio', { name: nom, exact: true }).or(page.getByRole('menuitemradio', { name: nom, exact: true })).locator('svg').first());
+          tailles.push([Math.round(b.width), Math.round(b.height)]);
+        }
+        assert.ok(tailles[1]![0]! >= 12, `${l}px : crayon ${JSON.stringify(tailles[1])}`);
+        assert.deepEqual(tailles[0], tailles[1], `${l}px : boussole comme le crayon`);
+        await ctx.close();
+      }
+    }
+  });
+
+  it('MJ de 760 à 834 px : la pastille reste lisible, univers, titre et recherche dans la pastille, commandes à côté', async () => {
+    for (const [adresse, titre] of [[galaxie, "Galaxie d'essai"], [interieur, 'Balise']] as const) {
+      const { page, ctx } = await ouvrir('Antor', adresse(), 834);
+      for (const l of [834, 800, 760]) {
+        await page.setViewportSize({ width: l, height: 900 });
+        await poser(page);
+        const pastille = page.locator('div, nav, header').filter({ has: page.getByRole('link', { name: 'Cartes', exact: true }) }).filter({ hasText: "Éneria d'essai" }).filter({ hasNot: page.locator('.commandes') }).last();
+        const p = await boite(pastille);
+        assert.equal(recouvre(p, await boite(commandes(page))), false, `${l}px : pastille et commandes disjointes`);
+        for (const [quoi, el] of [['univers', pastille.getByText("Éneria d'essai", { exact: true })], ['recherche', pastille.getByRole('button', { name: /Ouvrir|Rechercher/ })]] as const) {
+          assert.equal(await el.first().isVisible(), true, `${l}px : ${quoi} visible`);
+          const b = await boite(el.first());
+          assert.ok(b.width >= 20 && b.x >= p.x - 1 && b.x + b.width <= p.x + p.width + 1, `${l}px : ${quoi} dans la pastille ${JSON.stringify([b, p])}`);
+        }
+        // The frame's width budget: the title goes first, hidden when it would be narrower than 48 px.
+        const t = pastille.getByText(titre, { exact: true }).first();
+        if (await t.isVisible()) assert.ok((await boite(t)).width >= 48, `${l}px : titre lisible ou absent`);
+        await page.screenshot({ path: `${SHOTS}/pastille-${titre === 'Balise' ? 'systeme' : 'galaxie'}-${l}.png` });
+      }
+      await ctx.close();
+    }
+  });
+
+  it('mode Joueur à 390 px : le bandeau ne couvre ni « + » ni les autres commandes de zoom', async () => {
+    for (const adresse of [galaxie, interieur]) {
+      const { page, ctx } = await ouvrir('Antor', adresse(), 390);
+      await bouton(page, 'Commandes').click();
+      await page.getByRole('menu').getByText(/Mode MJ/).click();
+      const bandeau = page.getByText(BANDEAU);
+      await bandeau.waitFor();
+      if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
+      await poser(page);
+      const b = await boite(bandeau);
+      for (const nom of ['Zoom avant', 'Zoom arrière', 'Recentrer']) {
+        assert.equal(recouvre(b, await boite(page.getByRole('button', { name: nom }))), false, `bandeau sur « ${nom} »`);
+      }
+      await page.screenshot({ path: `${SHOTS}/bandeau-joueur-${adresse === galaxie ? 'galaxie' : 'systeme'}-390.png` });
+      await ctx.close();
+    }
+  });
+
+  it('galaxie cachée : « MJ seul » est posé sur un panneau flottant opaque, sous la pastille', async () => {
+    const { page, ctx } = await ouvrir('Antor', `${galaxie()}?mode=edition`);
+    await bouton(page, 'Commandes').click();
+    await page.getByRole('menuitem', { name: 'Cacher aux joueurs' }).click();
+    try {
+      const marque = page.getByText('MJ seul', { exact: true }).first();
+      await marque.waitFor();
+      await poser(page);
+      for (const theme of ['dark', 'light'] as const) {
+        await page.emulateMedia({ colorScheme: theme });
+        await poser(page);
+        const fond = await marque.evaluate((el: Element) => {
+          for (let e: Element | null = el; e; e = e.parentElement) {
+            const s = getComputedStyle(e), r = e.getBoundingClientRect();
+            if (r.width > 600 || r.height > 120) break;
+            const m = /^rgba?\(([^)]*)\)$/.exec(s.backgroundColor);
+            const alpha = m ? Number(m[1]!.split(',')[3] ?? 1) : s.backgroundColor === 'transparent' ? 0 : 1;
+            if (alpha === 1) return { ombre: s.boxShadow !== 'none', bordure: parseFloat(s.borderTopWidth) > 0 };
+          }
+          return null;
+        });
+        assert.deepEqual(fond, { ombre: true, bordure: true }, `${theme} : un panneau opaque sous « MJ seul »`);
+        await page.screenshot({ path: `${SHOTS}/mj-seul-${theme}.png` });
+      }
+    } finally {
+      await bouton(page, 'Commandes').click();
+      await page.getByRole('menuitem', { name: 'Rendre visible' }).click();
+      await page.getByText('MJ seul', { exact: true }).first().waitFor({ state: 'detached' });
+      await ctx.close();
+    }
+  });
+
+  it('à 390 px « Voyage » et « Contenu » sont des lignes à bascule : leur état se voit et s’annonce', async () => {
+    const { page, ctx } = await ouvrir('Léa', interieur(), 390);
+    for (const nom of ['Voyage', 'Contenu']) {
+      const ligne = page.getByRole('menuitemcheckbox', { name: new RegExp(`^${nom}`) });
+      const lire = async () => {
+        await bouton(page, 'Commandes').click();
+        await ligne.waitFor();
+        const etat = [await ligne.getAttribute('aria-checked'), await ligne.innerHTML()];
+        await ligne.click();
+        await page.getByRole('menu').waitFor({ state: 'detached' });
+        return etat;
+      };
+      const avant = await lire();
+      const apres = await lire();
+      assert.deepEqual([avant[0], apres[0]], ['false', 'true'], nom);
+      assert.notEqual(avant[1], apres[1], `${nom} : la ligne active se voit`);
+    }
+    await ctx.close();
+  });
+
+  it('la fiche avec « Retour à … » : rien ne s’écrit sur le bouton ni sur le nom d’univers, fil d’Ariane compris, aux trois largeurs et dans les deux thèmes', async () => {
+    // A sheet deep in the tree: the trail is what crowded the bar.
+    const api = await connecte(browser, srv.base, 'Antor');
+    const fiches = `/api/univers/${univers}/fiches`;
+    const liste = (await (await api.page.request.get(`${fiches}?recherche=${encodeURIComponent(FICHE)}`)).json()) as Any;
+    let enfant: number = (liste.fiches ?? liste).find((f: Any) => f.titre === FICHE).id;
+    for (const titre of ['Archipel des Brumes persistantes', 'Les Confins oubliés du couchant']) {
+      const f = (await (await api.page.request.post(fiches, { data: { type: 'lieu', titre } })).json()) as Any;
+      assert.equal((await api.page.request.patch(`${fiches}/${enfant}`, { data: { parent: f.id } })).status(), 200);
+      enfant = f.id;
+    }
+    await api.ctx.close();
+    for (const [nom, adresse] of [['la galaxie', galaxie], ['la carte du système', interieur]] as const) {
+      const { page, ctx } = await ouvrir('Antor', adresse());
+      await versLaFiche(page);
+      for (const theme of ['dark', 'light'] as const) {
+        await page.emulateMedia({ colorScheme: theme });
+        for (const l of [1280, 834, 390]) {
+          await page.setViewportSize({ width: l, height: 900 });
+          await poser(page);
+          const retour = page.getByRole('button', { name: `Retour à ${nom}`, exact: true });
+          await devient(() => retour.innerText().then((t: string) => t.trim()), l < 760 ? 'Retour' : `Retour à ${nom}`, `${l}px`);
+          // Whatever is painted at the button's left edge, middle and right edge is the button itself.
+          assert.equal(await retour.evaluate((el: Element) => {
+            const r = el.getBoundingClientRect();
+            return [r.left + 3, (r.left + r.right) / 2, r.right - 3].every((x) => el.contains(document.elementFromPoint(x, (r.top + r.bottom) / 2)));
+          }), true, `${l}px : le bouton est au-dessus`);
+          const univ = page.getByRole('banner').getByText("Éneria d'essai", { exact: true }).first();
+          if (l >= 760 && await univ.isVisible()) {
+            assert.equal(await univ.evaluate((el: Element) => {
+              const r = el.getBoundingClientRect();
+              const bouton = el.closest('button, a') ?? el;
+              return [r.left + 2, (r.left + r.right) / 2, r.right - 2].every((x) => bouton.contains(document.elementFromPoint(x, (r.top + r.bottom) / 2)));
+            }), true, `${l}px : rien ne s’écrit sur le nom d’univers`);
+          }
+          await page.screenshot({ path: `${SHOTS}/fiche-retour-${nom === 'la galaxie' ? 'galaxie' : 'systeme'}-${l}-${theme}.png` });
+        }
+      }
+      await ctx.close();
+    }
+  });
 });
