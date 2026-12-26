@@ -9,13 +9,19 @@ import { startServer } from './harnais.test.ts';
 
 const precharge = (nom: string) => ({ NODE_OPTIONS: `--require ${process.cwd()}/src/e2e/fixtures/demarrage/${nom}` });
 
-async function echec(env: Record<string, string>): Promise<{ message: string; ms: number }> {
+// `ms` counts from the call, the queue for the startup lock included; `msDepuisMarque` counts from the time the fixture wrote on
+// stderr just before freezing or exiting, so it measures the harness's own wait, whatever the load.
+async function echec(env: Record<string, string>): Promise<{ message: string; ms: number; msDepuisMarque: number }> {
   const debut = Date.now();
   try {
     const s = await startServer(env);
     s.stop();
   } catch (e) {
-    return { message: (e as Error).message, ms: Date.now() - debut };
+    const fin = Date.now();
+    const { message } = e as Error;
+    const marque = /MARQUE-DEMARRAGE (\d+)/.exec(message);
+    assert.ok(marque, `the fixture's time mark is missing from the failure message: ${message.slice(-600)}`);
+    return { message, ms: fin - debut, msDepuisMarque: fin - Number(marque[1]) };
   }
   assert.fail('the server was expected not to start');
 }
@@ -42,9 +48,9 @@ describe('kanevas-tests-attestes-pod : le harnais e2e attend le serveur et dit p
   });
 
   // Panne visée : on attend les 30 s pleines alors que le processus est déjà sorti.
-  it('l’attente s’arrête dès que le serveur sort : bien avant 30 s', { timeout: 60_000 }, async () => {
-    const { ms } = await echec(precharge('sortie.cjs'));
-    assert.ok(ms < 20_000, `${ms} ms`);
+  it('l’attente s’arrête dès que le serveur sort : bien avant 30 s', { timeout: 240_000 }, async () => {
+    const { msDepuisMarque } = await echec(precharge('sortie.cjs'));
+    assert.ok(msDepuisMarque < 20_000, `${msDepuisMarque} ms`);
   });
 
   // Panne visée : la sortie entière est collée dans le message (non bornée).
@@ -66,10 +72,10 @@ describe('kanevas-tests-attestes-pod : le harnais e2e attend le serveur et dit p
   });
 
   // Panne visée : l'attente est abandonnée trop tôt, ou n'a pas de fin.
-  it('un serveur vivant qui ne répond jamais : « server did not start » après environ 30 s', { timeout: 90_000 }, async () => {
-    const { message, ms } = await echec(precharge('muet.cjs'));
+  it('un serveur vivant qui ne répond jamais : « server did not start » après environ 30 s', { timeout: 240_000 }, async () => {
+    const { message, ms, msDepuisMarque } = await echec(precharge('muet.cjs'));
     assert.match(message, /server did not start/);
     assert.ok(ms >= 29_000, `abandonné après ${ms} ms`);
-    assert.ok(ms < 45_000, `${ms} ms`);
+    assert.ok(msDepuisMarque < 45_000, `${msDepuisMarque} ms`);
   });
 });
