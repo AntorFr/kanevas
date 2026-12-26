@@ -12,7 +12,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   (un par `AD-n`, une ligne dans l'index `Decisions` de la page). Besoins, parcours, écrans et données sont dans les pages de
   leur sous-système (`socle`, `fiches`, `aventures`, `mediatheque`, `cartes`, `assistant`, `api`, `outils`, `systemes-jeu`,
   `carte-spatiale`, `vaisseaux`, `battlemap`, `sons`, `harnais`). Les maquettes sont `docs/maquettes/`, la charte `docs/charte.md`,
-  la règle des tests d'écran et leur inventaire `docs/guides/tests-ecran/` (lots `lot-*.md` sous 60 000 octets chacun, sept lots nommés exigés par `inventaire-ecrans.test.ts`). Les lots ne sont pas des fichiers communs (`fichiers_communs`, AD-inventaire-1) : qui ajoute un test d'écran écrit sa ligne dans son commit. Plafonds : `.sdlc.yaml` (`docs.plafonds_octets`).
+  la règle des tests d'écran et leur inventaire `docs/guides/tests-ecran/` (lots `lot-*.md` sous 60 000 octets chacun, sept lots nommés exigés par `inventaire-ecrans.test.ts`). Les lots ne sont pas communs (AD-inventaire-1) : qui ajoute un test d'écran écrit sa ligne dans son commit. Plafonds : `.sdlc.yaml` (`docs.plafonds_octets`).
 - **Tests** : la suite attestée et ses niveaux sont déclarés dans `.sdlc.yaml` (`tests:`) ; `attester --publier` pose
   `tests-complets` sur le commit poussé. Node ≥ 20 sur l'hôte : `npm ci && npm run build:wasm && npm run typecheck && npm test`.
   Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie réelles exigent `ffmpeg`/`ffprobe`.
@@ -32,7 +32,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : rendu à juger par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
 - Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` renvoient à des pages retirées :
   la correspondance donne la page qui les porte ; à reprendre au fil des changements de ces fichiers.
-- Doc écrite en français avant la règle « anglais » de `CLAUDE.md` : non traduite, par décision (une feature de traduction à part).
+- Doc française antérieure à la règle « anglais » : non traduite, par décision (une feature à part).
 - Code mort non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`, `blocsVisibles` jumeaux.
 
 ## Pièges encore vrais
@@ -55,7 +55,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **Propositions** : lues, appliquées et abandonnées par leur seul demandeur, encore MJ ; tout autre compte reçoit 404.
 - **Vue 3D** : un seul contexte WebGL2 par page, prêté à la vue qui s'affiche (`contexte-3d.ts`, AD-vue3d-1) ; aucun chiffre de lune ou
   d'anneau en double dans le GLSL, tout vient des constantes de `vue-3d.ts` : changer une constante, c'est refaire la planche
-  (`scripts/planche-vue3d.mjs`), dont un test garde les images et les valeurs.
+  (`scripts/planche-vue3d.mjs`), un test garde images et valeurs.
   Les lunes ne sont plus plafonnées à quatre (`LUNES_MAX` = 24, cartes en deux tableaux de textures, AD-vue3d-lunes-1) : un test
   compte les uniformes du shader (224 vecteurs garantis), à surveiller si on relève `LUNES_MAX`.
 - **Étoiles du cœur** : les fixtures font foi, jamais régénérées à la main (AD-131) ; `hash32` travaille sur les unités UTF-16.
