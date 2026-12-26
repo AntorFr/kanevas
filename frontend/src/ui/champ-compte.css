@@ -8,3 +8,10 @@
    their label height, and the button, which has no label, is pushed down by it. Other form rows are untouched. */
 .formulaire-ligne:has(> .champ-compte) { align-items: flex-start; }
 .formulaire-ligne:has(> .champ-compte) > .bouton { margin-top: calc(var(--t-13) * 1.5 + var(--e-1)); }
+/* A form with a role beside the account field (E-4, E-5), at 760px and under: the field and its help take the whole
+   width, then the role and the button share the next line. E-15 has no role and keeps its row. */
+@media (max-width: 760px) {
+  .formulaire-ligne:has(> .champ-compte ~ .champ) { flex-wrap: wrap; }
+  .formulaire-ligne:has(> .champ-compte ~ .champ) > .champ.champ-compte { flex: 1 0 100%; }
+  .formulaire-ligne:has(> .champ-compte ~ .champ) > .champ-compte ~ .champ { flex: 1 1 0; width: auto; min-width: 0; }
+}
