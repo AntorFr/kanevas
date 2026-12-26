@@ -10,8 +10,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('./depart.js');
+const { monterApi, semerMondeApi, JETON_BOUCHON } = await import('../routes/monde-routes-api.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { listerComptesRendus } = await import('../services/comptes_rendus.js');
 const { listerFiches, lireFiche, changerStatutFiche } = await import('../services/fiches.js');
@@ -20,7 +19,7 @@ const { creerJeton } = await import('../services/jetons.js');
 const CLIENT = fileURLToPath(new URL('./client-import.ts', import.meta.url));
 const DOSSIER = fileURLToPath(new URL('./echantillon/', import.meta.url));
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 let app: App;
 let origine: string;
 let univers: number;
@@ -28,8 +27,8 @@ let antor: number;
 let lea: number;
 
 before(async () => {
-  app = await buildApp();
-  semerBouchon(app.db);
+  app = await monterApi();
+  semerMondeApi(app.db);
   await app.listen({ port: 0, host: '127.0.0.1' });
   origine = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   univers = (app.db.prepare("SELECT id FROM univers WHERE nom = 'Essai Kanka'").get() as { id: number }).id;

@@ -2,7 +2,7 @@
 
 ## Status
 
-In force.
+In force; for the application's own sources, AD-sous-systeme-1 narrows which literals are edges.
 
 ## Context
 

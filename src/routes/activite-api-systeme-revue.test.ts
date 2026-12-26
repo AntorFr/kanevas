@@ -7,9 +7,9 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { activiteApiSysteme } = await import('../services/historique.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -29,7 +29,7 @@ const appel = (app: App, h: H, method: 'GET' | 'POST' | 'DELETE', url: string, p
   app.inject({ method, url, headers: h, payload });
 
 async function monde() {
-  const app = await buildApp();
+  const app = await monterApi();
   const h = {
     antor: await connecter(app, 'antor'),
     lea: await connecter(app, 'lea'),

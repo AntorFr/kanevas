@@ -1,10 +1,10 @@
 // Source-scan guard (docs/donnees.md « Who reads and writes »): only `services/assistant/elements.ts` names `elements_agentiques*`.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 
-const racine = join(import.meta.dirname, '..', '..');
+const racine = resolve('src'); // the folder it scans, named by a literal (AD-sous-systeme-5)
 
 function fichiers(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {

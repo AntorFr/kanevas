@@ -4,15 +4,14 @@
 // `rejouer-tests.mjs`, never copied.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 
 export function assurerPlaywright() {
-  const vu = [process.cwd() + '/node_modules', '/usr/lib/node_modules', '/usr/local/lib/node_modules']
-    .some((racine) => existsSync(join(racine, 'playwright')));
+  const vu = existsSync(process.cwd() + '/node_modules/playwright') || existsSync('/usr/lib/node_modules/playwright')
+    || existsSync('/usr/local/lib/node_modules/playwright');
   if (vu) return;
   console.log('Playwright not found: installing playwright@1.63.0 (--no-save) and Chromium.');
-  for (const cmd of [['npm', ['install', '--no-save', 'playwright@1.63.0']], ['npx', ['playwright', 'install', 'chromium']]]) {
-    const r = spawnSync(cmd[0], cmd[1], { stdio: 'inherit' });
-    if (r.status !== 0) process.exit(r.status ?? 1);
-  }
+  const installation = spawnSync('npm', ['install', '--no-save', 'playwright@1.63.0'], { stdio: 'inherit' });
+  if (installation.status !== 0) process.exit(installation.status ?? 1);
+  const navigateur = spawnSync('npx', ['playwright', 'install', 'chromium'], { stdio: 'inherit' });
+  if (navigateur.status !== 0) process.exit(navigateur.status ?? 1);
 }

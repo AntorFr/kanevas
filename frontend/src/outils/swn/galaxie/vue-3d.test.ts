@@ -464,7 +464,7 @@ describe('la source du shader de la scène (AD-vue3d-lunes-1)', () => {
   const source = SCENE.replace(/\/\/[^\n]*/g, '');
   const taille: Record<string, number> = { vec4: 1, vec3: 1, vec2: 1, float: 1, int: 1, mat3: 3 };
   const declarations = [...source.matchAll(/^\s*uniform\s+(\w+)\s+([^;]+);/gm)].flatMap((m) =>
-    m[2]!.split(',').map((n) => ({ type: m[1]!, nom: n.trim().replace(/\[.*$/, ''), n: Number(/\[(\d+)\]/.exec(n)?.[1] ?? 1) })));
+    m[2]!.split(',').map((n) => ({ type: m[1]!, nom: n.trim().replace(/\[.*$/, ''), n: Number(n.match(/\[(\d+)\]/)?.[1] ?? 1) })));
 
   test('les tableaux de lunes ont la taille LUNES_MAX', () => {
     for (const nom of ['u_lune', 'u_lr', 'u_lreg']) {

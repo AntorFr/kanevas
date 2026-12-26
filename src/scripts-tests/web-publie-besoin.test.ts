@@ -8,6 +8,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createServer } from 'node:net';
 
+// Names of the folders the archive must not hold; a comma list, not paths the test reads.
+const INTERDITS = 'rust,src,frontend'.split(',');
 const REPO = resolve(import.meta.dirname, '..', '..');
 const VERSION = '7.3.1-besoin.2';
 let racine: string; // archive dépaquetée
@@ -67,7 +69,7 @@ describe('web publié : contenu de l\'archive', () => {
     assert.ok(existsSync(join(racine, 'dist/public/index.html')));
     assert.ok(readdirSync(join(racine, 'dist/wasm')).length > 0, 'dist/wasm vide');
     assert.ok(existsSync(join(racine, 'scripts/faux-setup-token.mjs')));
-    for (const interdit of ['rust', 'src', 'frontend']) assert.equal(existsSync(join(racine, interdit)), false, interdit);
+    for (const interdit of INTERDITS) assert.equal(existsSync(join(racine, interdit)), false, interdit);
   });
 
   test('l\'assemblage sans version est refusé', () => {

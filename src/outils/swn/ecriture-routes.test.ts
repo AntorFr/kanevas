@@ -5,11 +5,11 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../../app.js');
+const { monterOutilsSwn, semerMondeOutilsSwn } = await import('./monde-carte-spatiale.js');
 const { encoderSession } = await import('../../services/session.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../../bouchon/depart.js');
+const { JETON_BOUCHON } = await import('../../bouchon/semis/comptes.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterOutils>>;
 type M = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 const one = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
 async function connecter(app: App, compte: string) {
@@ -18,8 +18,8 @@ async function connecter(app: App, compte: string) {
   return { cookie: `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}` };
 }
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterOutilsSwn();
+  assert.equal(semerMondeOutilsSwn(app.db), true);
   const h: Record<string, { cookie: string }> = {};
   for (const c of ['antor', 'mira', 'lea', 'teo']) h[c] = await connecter(app, c);
   // Roxane n'a pas de connexion bouchon : on signe son cookie de session comme `ouvrirSession` le fait.

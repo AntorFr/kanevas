@@ -8,8 +8,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../../app.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { monterPersonnages, semerMondePersonnages } = await import('./monde-personnages.js');
 const { poserPersonnage } = await import('../../services/swn/personnages.js');
 const { encoderSession, SESSION_COOKIE } = await import('../../services/session.js');
 
@@ -17,8 +16,8 @@ const one = (app: any, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(
 const ATTR = { FOR: 14, DEX: 12, CON: 11, INT: 10, SAG: 9, CHA: 7 };
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterPersonnages();
+  assert.equal(semerMondePersonnages(app.db), true);
   const cid = (u: string) => one(app, 'SELECT id FROM comptes WHERE username = ?', u).id as number;
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
   const talent = (cle: string, nom: string) => app.db.prepare(

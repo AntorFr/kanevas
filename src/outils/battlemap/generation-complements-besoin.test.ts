@@ -17,12 +17,12 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 const dossier = mkdtempSync(join(tmpdir(), 'bm-gen-compl-'));
 process.env.DB_PATH = join(dossier, 'kanevas.db');
-const { buildApp } = await import('../../app.js');
-const { semerBouchon, semerIllustrations } = await import('../../bouchon/depart.js');
+const { monterOutils, semerBattlemap, semerMondeOutils } = await import('../monde-outils.js');
+
 const { poserActivation } = await import('../../services/outils.js');
 const { executeurEnCours } = await import('../../services/battlemap-generation.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterOutils>>;
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const ligne = (nom: string, extra: object = {}) => ({ nom, categorie: 'objet', largeur: 1, hauteur: 1, indice: '', ...extra });
@@ -46,9 +46,9 @@ describe('Génération de lots (B-99) : compléments d’ensemble', () => {
   afterEach(vider);
 
   before(async () => {
-    app = await buildApp();
-    assert.equal(semerBouchon(app.db), true);
-    await semerIllustrations(app.db, join(dossier, 'illustrations'));
+    app = await monterOutils('battlemap');
+    assert.equal(semerMondeOutils(app.db, 'battlemap'), true);
+    await semerBattlemap(app.db, join(dossier, 'illustrations'));
     cookie = {};
     for (const nom of ['antor', 'teo', 'lea']) {
       const res = await app.inject({ method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${nom}` });

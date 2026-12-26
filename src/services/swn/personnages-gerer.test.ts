@@ -12,8 +12,10 @@ const { ajouterMembre, retirerMembreNoyau } = await import('../membres.js');
 const { creerEtRattacherSysteme } = await import('../systemes.js');
 const { creerUnivers } = await import('../univers.js');
 const { creerFiche, supprimerFiche } = await import('../fiches.js');
-await import('../../outils/registre.js');
-const { lireJournalPersonnage } = await import('../historique.js');
+const { poserModules } = await import('../../outils/registre.js');
+const { swn } = await import('../../outils/swn/index.js');
+poserModules([swn]);
+const { lireJournalPersonnage } = await import('./journal-personnages.js');
 const P = await import('./personnages.js');
 
 const A = (compteId: number, modeJoueur = false) => ({ compteId, modeJoueur });

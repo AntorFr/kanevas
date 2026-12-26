@@ -7,7 +7,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
 const { migrate, openDb } = await import('../db/db.js');
 const { assurerCompte } = await import('../services/comptes.js');
 const { creerUnivers } = await import('../services/univers.js');
@@ -19,7 +19,7 @@ const { creerProposition } = await import('../services/propositions.js');
 const { catalogueDe } = await import('../services/assistant/catalogue.js');
 const { rendreMarkdown } = await import('../services/markdown.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type Verbe = 'GET' | 'POST' | 'PUT';
 const MESSAGE = 'Contenu trop long : 100 000 caractères au plus.';
 
@@ -38,7 +38,7 @@ const appel = (app: App, h: object, method: Verbe, url: string, payload?: object
   app.inject({ method, url, headers: h as Record<string, string>, payload });
 
 async function monter() {
-  const app = await buildApp();
+  const app = await monterInstance();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const u = (await appel(app, antor, 'POST', '/api/univers', { nom: 'U' })).json();

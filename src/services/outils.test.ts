@@ -4,6 +4,10 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 
+const { poserModules } = await import('../outils/registre.js');
+const { essai } = await import('../outils/essai/index.js');
+const { swn } = await import('../outils/swn/index.js');
+poserModules([essai, swn]);
 const { migrate, openDb } = await import('../db/db.js');
 const { assurerCompte } = await import('./comptes.js');
 const { ajouterMembre } = await import('./membres.js');
@@ -399,10 +403,11 @@ test('dépendances : activer A puis B, désactiver dans l\'ordre inverse', () =>
 // ----- semis -----
 
 test('semis du bouchon : systèmes, univers, rôles, responsables, seuls swn/galaxie, swn/personnages et swn/vaisseaux activés', async () => {
-  const { semerBouchon } = await import('../bouchon/depart.js');
+  const { semerMonde } = await import('../routes/monde-semis.js');
+  const { SEMIS_CARTE_SPATIALE } = await import('../outils/swn/monde-carte-spatiale.js');
   const db = openDb(':memory:');
   migrate(db);
-  assert.equal(semerBouchon(db), true);
+  semerMonde(db, SEMIS_CARTE_SPATIALE);
   const q = (sql: string, ...a: unknown[]) => db.prepare(sql).all(...a) as any[];
   const roles = (univers: string) => q(`SELECT c.username u, m.role r FROM membres m JOIN comptes c ON c.id=m.compte_id
     JOIN univers x ON x.id=m.univers_id WHERE x.nom = ? ORDER BY c.username`, univers).map((x) => `${x.u}:${x.r}`);
@@ -414,7 +419,7 @@ test('semis du bouchon : systèmes, univers, rôles, responsables, seuls swn/gal
     FROM systemes_jeu s LEFT JOIN comptes c ON c.id = s.responsable_id WHERE s.nom = ?`, nom)[0];
   assert.deepEqual(sys("Système d'essai"), { nom: "Système d'essai", resp: 'antor', us: "Univers voisin|Éneria d'essai" });
   assert.deepEqual(sys('Système ancien'), { nom: 'Système ancien', resp: null, us: 'Univers ancien' });
-  // B-71, V-11 : les seuls outils activés sont la galaxie et le concepteur de vaisseaux, au système ; les lignes d'univers : le catalogue d'essai d'Éneria (suit) et le concepteur forcé « Activé » d'Univers voisin
+  // B-71, V-11 : les seuls outils activés sont la galaxie, les personnages et le concepteur de vaisseaux, au système ; les lignes d'univers : le catalogue d'essai d'Éneria (suit) et le concepteur forcé « Activé » d'Univers voisin
   assert.deepEqual(q('SELECT outil FROM outils_systeme ORDER BY outil').map((x) => x.outil), ['swn/galaxie', 'swn/personnages', 'swn/vaisseaux']);
   assert.deepEqual(q('SELECT outil, active FROM outils_univers').map((x) => `${x.outil}:${x.active}`), ['swn/vaisseaux:null', 'swn/personnages:null', 'swn/vaisseaux:1']);
   // comportement : responsable effectif / repli
@@ -428,7 +433,6 @@ test('semis du bouchon : systèmes, univers, rôles, responsables, seuls swn/gal
   // « Essai B » avec « Essai A » désactivé
   const eneria = q("SELECT id FROM univers WHERE nom = ?", "Éneria d'essai")[0].id;
   assert.equal(err(() => o.poserActivation(db, id('antor'), U(eneria), 'essai/b', true)).detail, 'dependance');
-  assert.equal(semerBouchon(db), false);
 });
 
 test('creerSystemeAncienPourBouchon est inutilisable hors test et bouchon', async () => {

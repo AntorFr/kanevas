@@ -10,8 +10,8 @@ process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 delete process.env.KANEVAS_SANS_SEMIS;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -29,8 +29,8 @@ interface Monde {
 }
 
 async function monde(): Promise<Monde> {
-  const app = await buildApp();
-  assert.ok(semerBouchon(app.db), 'the stub world is seeded');
+  const app = await monterInstance();
+  assert.ok(semerMondeApi(app.db), 'the stub world is seeded');
   ouverts.push(app);
   await app.listen({ host: '127.0.0.1', port: 0 });
   const addr = app.server.address() as { port: number };
@@ -46,7 +46,7 @@ async function cookieDe(m: Monde, compte: string): Promise<string> {
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: `compte=${compte}`,
   });
-  const c = /kanevas_session=[^;]+/.exec(r.headers.get('set-cookie') ?? '');
+  const c = (r.headers.get('set-cookie') ?? '').match(/kanevas_session=[^;]+/);
   assert.ok(c, 'session cookie');
   return c[0];
 }

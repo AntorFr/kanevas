@@ -9,8 +9,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterApi } = await import('./monde-routes-api.js');
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 
 async function connecter(app: App, compte: string): Promise<H> {
@@ -37,7 +37,7 @@ const imp = (id: string | number, u: number) => `${L}/${id}/imports/univers/${u}
 const comptes = (app: App, sql: string) => (app.db.prepare(sql).get() as { n: number }).n;
 
 test('admin : POST puis GET rendent le skill « nulle part » ; deux PUT « tous », un PUT « mj » = 200', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const admin = await connecter(app, 'admin');
   const u1 = await univers(app, admin, 'U1');
   const u2 = await univers(app, admin, 'U2');
@@ -68,7 +68,7 @@ test('admin : POST puis GET rendent le skill « nulle part » ; deux PUT « tous
 });
 
 test('admin : chaque refus répond son statut et son code', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const admin = await connecter(app, 'admin');
   const u = await univers(app, admin, 'U');
   const id = String((await appel(app, admin, 'POST', L, { sorte: 'skill', contenu: SKILL })).json().id);
@@ -115,7 +115,7 @@ test('admin : chaque refus répond son statut et son code', async () => {
 });
 
 test('admin : PATCH sur un élément livré sans version répond element_livre avant la validation du corps', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const admin = await connecter(app, 'admin');
   // AD-ajout-3: « element_livre … before any other check »
   const p = await appel(app, admin, 'PATCH', `${L}/livre:base`, {});
@@ -125,7 +125,7 @@ test('admin : PATCH sur un élément livré sans version répond element_livre a
 });
 
 test('admin : PUT sur un élément livré sans visibilite répond element_livre avant la validation du corps', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const admin = await connecter(app, 'admin');
   const u = await univers(app, admin, 'U');
   // AD-ajout-4: « a delivered one (element_livre, checked first) »
@@ -136,7 +136,7 @@ test('admin : PUT sur un élément livré sans visibilite répond element_livre 
 });
 
 test('admin : DELETE de l’élément retire ses imports ; la suppression d’un univers retire les siens', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const admin = await connecter(app, 'admin');
   const u1 = await univers(app, admin, 'U1');
   const u2 = await univers(app, admin, 'U2');
@@ -158,7 +158,7 @@ test('admin : DELETE de l’élément retire ses imports ; la suppression d’un
 });
 
 test('MJ, joueur, sans rôle : chaque verbe répond « Page introuvable. » octet pour octet, base inchangée', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const admin = await connecter(app, 'admin');
   const u = await univers(app, admin, 'U');
   const id = String((await appel(app, admin, 'POST', L, { sorte: 'skill', contenu: SKILL })).json().id);

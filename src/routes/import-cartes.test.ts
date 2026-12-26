@@ -2,7 +2,8 @@
 // AD-104, E-18): PUT /cartes/:cle of the import API, with the stub token and the seed « Essai Kanka ».
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { compterFichiersTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -13,8 +14,8 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi } = await import('./monde-routes-api.js');
+const { JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { poserReglage } = await import('../services/reglages.js');
@@ -40,13 +41,13 @@ function multipart(champs: Record<string, string>, fond: Buffer | null) {
   return { payload: Buffer.concat(parts), type: `multipart/form-data; boundary=${B}` };
 }
 
-const nbOctetsBrut = () => readdirSync(RACINE, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
+const nbOctetsBrut = () => compterFichiersTmp(RACINE);
 
 async function monter() {
   const octets0 = nbOctetsBrut();
   const nbOctets = () => nbOctetsBrut() - octets0;
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterApi();
+  semerMondeApi(app.db);
   const u = app.db.prepare("SELECT id FROM univers WHERE nom = 'Essai Kanka'").get() as { id: number };
   const antor = trouverCompte(app.db, 'antor')!.id;
   const lea = trouverCompte(app.db, 'lea')!.id;

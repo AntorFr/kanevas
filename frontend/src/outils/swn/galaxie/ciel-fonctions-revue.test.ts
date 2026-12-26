@@ -38,7 +38,7 @@ describe('reperesReference (AD-ciel-3, amendée par carte-allure)', () => {
 describe('tokens du ciel (docs/charte.md)', () => {
   const css = readFileSync(new URL('../../../ui/tokens.css', import.meta.url), 'utf8');
   const valeurs: Record<string, string> = { 'ciel-etoile': '#e6e8ff', 'ciel-gaz': '#8a8fb8', 'ciel-roche': '#8a7f72', 'ciel-roche-sombre': '#6b6459', 'ciel-metal': '#aab3c4', 'ciel-glace': '#bfe3f2' };
-  const bloc = (debut: RegExp) => { const m = debut.exec(css); assert.ok(m, String(debut)); const i = m.index; return css.slice(i, css.indexOf('\n}', i)); };
+  const bloc = (debut: RegExp) => { const m = css.match(debut); assert.ok(m, String(debut)); const i = m.index; return css.slice(i, css.indexOf('\n}', i)); };
   for (const [nom, re] of [['sombre', /:root\s*\{/], ['clair', /\[data-theme="light"\]\s*\{/]] as const) {
     it(`six tokens dans le thème ${nom}`, () => {
       const b = bloc(re);

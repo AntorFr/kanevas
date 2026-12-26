@@ -7,8 +7,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterPersonnages, semerMondePersonnages } = await import('../outils/swn/monde-personnages.js');
+type App = Awaited<ReturnType<typeof monterPersonnages>>;
 
 async function connecter(app: App, compte: string) {
   const res = await app.inject({
@@ -21,7 +21,7 @@ async function connecter(app: App, compte: string) {
 }
 
 async function monter() {
-  const app = await buildApp();
+  const app = await monterPersonnages();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const u = (await app.inject({ method: 'POST', url: '/api/univers', headers: antor, payload: { nom: 'Ouverture' } })).json();

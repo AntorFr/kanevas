@@ -19,12 +19,12 @@ const clair = { ...sombre, ...bloc(':root[data-theme="light"]') };
 
 type Rgba = [number, number, number, number];
 function couleur(v: string): Rgba {
-  let m = /^#([0-9a-f]{6})$/i.exec(v);
+  let m = v.match(/^#([0-9a-f]{6})$/i);
   if (m) {
     const n = parseInt(m[1]!, 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 1];
   }
-  m = /^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)$/.exec(v);
+  m = v.match(/^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)$/);
   assert.ok(m, `couleur illisible : ${v}`);
   return [+m[1]!, +m[2]!, +m[3]!, +m[4]!];
 }
