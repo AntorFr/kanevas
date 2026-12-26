@@ -182,6 +182,11 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
 /* The tool's name gives way first so that the crumb trail keeps its title whole while the bar carries the assistant's button. */
 .haute-doc .ariane { flex: 0 1 auto; min-width: 0; }
 .haute-doc .nom-outil .tronque { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The universe button shrinks with its box, its name cut: it never draws over what follows. */
+.haute-doc .menu-univers-racine { display: flex; }
+.haute-doc .bouton-univers { min-width: 0; }
+.haute-doc .bouton-univers .sceau { flex: none; }
+.haute-doc .bouton-univers .nom { min-width: 0; }
 .recherche-haute { display: inline-flex; align-items: center; gap: var(--e-2); flex: none; text-decoration: none; color: var(--texte-2); }
 .recherche-haute kbd { padding: 0 5px; border: 1px solid var(--bord-fort); border-radius: 4px; font: 500 11px/16px var(--police-texte, inherit); color: var(--texte-3); }
 @media (max-width: 1099px) {
@@ -217,13 +222,21 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
   .arbre .item { min-height: 44px; }
 }
 
-/* « Retour à … » (AD-annexe-5): before the search button; the breadcrumb yields first from 760 px, the tool's name below. */
+/* « Retour à … » (AD-annexe-5): before the search button, whole from 760 px. The breadcrumb yields first; where the bar is
+   narrow the tool's name (below 1200 px, and on a phone) then the long form of the Mode toggle (below 1000 px) make room too,
+   so that the universe name stays readable. */
 .retour-surface { display: inline-flex; align-items: center; gap: var(--e-2); flex: 0 0 auto; color: var(--texte-2); white-space: nowrap; }
 .retour-surface:hover { background: var(--accent-fond); color: var(--accent-texte); }
 .retour-surface .lib-retour-court { display: none; }
 .haute-doc .retour-surface ~ .recherche-haute { margin-left: 0; }
-@media (max-width: 760px) {
+.haute-doc:has(.retour-surface) .ariane { flex-shrink: 100000; min-width: calc(8ch + 28px); }
+@media (max-width: 1199px) {
   .haute-doc:has(.retour-surface) .nom-outil, .haute-doc:has(.retour-surface) .sep-outil { display: none; }
+}
+@media (max-width: 999px) {
+  .haute-doc:has(.retour-surface) .mode .lib-long { display: none; }
+}
+@media (max-width: 760px) {
   .retour-surface .lib-retour-long { display: none; }
   .retour-surface .lib-retour-court { display: inline; }
 }
