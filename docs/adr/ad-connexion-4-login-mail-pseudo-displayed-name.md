@@ -10,7 +10,7 @@ A guest has no login, and no screen may show an empty name.
 
 ## Decision
 
-`comptes` holds `username` (the login, nullable, unique), `email` (nullable, unique, lowercase) and `pseudo` (nullable), at least one of login and mail, and the generated column `nom_affiche` = `COALESCE(pseudo, username, email)`, which every display reads. `modifierCompte`, behind `PATCH /api/moi`, is the only writer of the three columns besides the creation at sign-in. It refuses clearing both login and mail (« Gardez au moins un identifiant ou une adresse email. »), a login or mail another account already has, and a new login equal, ignoring case, to another account's mail (« Cet identifiant est déjà pris. »): that login would make every add by that mail ambiguous (AD-connexion-7). One's own mail is accepted as login. A mail equal to another account's login is accepted: refusing it would let that login lock the mail's owner out.
+`comptes` holds `username` (the login, nullable, unique), `email` (nullable, unique, lowercase) and `pseudo` (nullable, unique), at least one of login and mail, and the generated column `nom_affiche` = `COALESCE(pseudo, username, email)`, which every display reads. `modifierCompte`, behind `PATCH /api/moi`, is the only writer of the three columns besides the creation at sign-in. It refuses clearing both login and mail (« Gardez au moins un identifiant ou une adresse email. »), a mail another account already has (« Cette adresse email est déjà prise. »), and a login or a pseudo that already designates another account, ignoring case (AD-connexion-9). One's own mail is accepted as login. A mail equal to another account's login is accepted: refusing it would let that login lock the mail's owner out.
 
 ## Rejected options
 

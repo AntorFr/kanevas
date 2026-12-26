@@ -10,7 +10,7 @@ Anyone signed in may set, in « Mon compte », a login or a mail no account hold
 
 ## Decision
 
-No verification: someone who writes the login of a relative who never signed in, or the mail of a guest before their first sign-in, receives that person's next sign-in into their own account. Accepted for a family and listed guests, filtered by the access control in front of the public address. The guards are the screen's warning and the uniqueness refusals.
+No verification: someone who writes the login of a relative who never signed in, or the mail of a guest before their first sign-in, receives that person's next sign-in into their own account. A pseudo taken before its owner's first sign-in stays with the one who took it (AD-connexion-9). Accepted for a family and listed guests, filtered by the access control in front of the public address. The guards are the screen's warning and the uniqueness refusals.
 
 ## Rejected options
 

@@ -10,7 +10,7 @@ A provider may send no `preferred_username`, and no provider must reach an accou
 
 ## Decision
 
-Each provider has a matching key `<claim>:login` or `<claim>:mail` (defaults `preferred_username:login` and `email:mail`). The claim is read from userinfo, else from the ID token; a mail marked `email_verified: false` is ignored; no value refuses the sign-in. `assurerCompteOidc` returns the account whose field equals the value, else creates one with that field alone. It never writes another field of a found account.
+Each provider has a matching key `<claim>:login` or `<claim>:mail` (defaults `preferred_username:login` and `email:mail`). The claim is read from userinfo, else from the ID token; a mail marked `email_verified: false` is ignored; no value refuses the sign-in. `assurerCompteOidc` returns the account whose field equals the value (a login exactly, else ignoring case, AD-connexion-9), else creates one with that field alone, plus a numbered pseudo when its name is already another account's (AD-connexion-9). It never writes another field of a found account.
 
 ## Rejected options
 

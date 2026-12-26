@@ -10,9 +10,9 @@ A guest has no login, and a GM must not read other accounts' mails. Every accoun
 
 ## Decision
 
-The text typed is compared with every login (exact), every mail (normalised) and every displayed name (case-insensitive, accented letters included):
+The text typed is compared with every login, every mail and every displayed name, all ignoring case, accented letters included (`plierNom`, AD-connexion-9):
 
-1. an account has it as login: it is added, unless a different account has it as mail or displayed name, which is refused;
+1. an account has it as login: it is added, unless a different account has it as login, mail or displayed name, which is refused;
 2. else an account has it as mail: it is added, whatever displayed names equal it (a pseudo never blocks an add by mail);
 3. else one account has it as displayed name: it is added; several are refused.
 
@@ -24,4 +24,4 @@ Suggestions by mail prefix (any GM could list every mail). No add by displayed n
 
 ## Consequences
 
-A mail appears in a suggestion only when it is the displayed name. Inviting by mail someone who never signed in is not built. Someone who takes as pseudo the login of an account can make the add by that text refused, never diverted; the add by mail, or by picking the suggestion, still works. A text no other account holds is trusted as written (AD-connexion-8).
+A mail appears in a suggestion only when it is the displayed name. Inviting by mail someone who never signed in is not built. Two accounts can share a text only through a sign-in, a mail or an upgrade, since « Mon compte » refuses a login or a pseudo already taken (AD-connexion-9): the add by that text is then refused, never diverted; the add by mail, or by picking the suggestion, still works. Rule 3's « several » is a safety net. A text no other account holds is trusted as written (AD-connexion-8).
