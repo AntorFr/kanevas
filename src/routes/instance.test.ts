@@ -5,8 +5,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterApi } = await import('./monde-routes-api.js');
+type App = Awaited<ReturnType<typeof monterApi>>;
 
 async function connecter(app: App, compte: string) {
   const res = await app.inject({
@@ -25,7 +25,7 @@ const appel = (app: App, h: H | undefined, method: 'GET' | 'POST' | 'PATCH' | 'D
   app.inject({ method, url, headers: h, payload });
 
 test('instance : 401 sans session, 404 identique à une adresse inconnue hors Admin', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const routes: ['GET' | 'POST' | 'PATCH' | 'DELETE', string, object?][] = [
     ['GET', '/api/instance/univers'],
     ['GET', '/api/instance/univers/1/membres'],
@@ -55,7 +55,7 @@ test('instance : 401 sans session, 404 identique à une adresse inconnue hors Ad
 });
 
 test('instance : Admin liste, répare les membres, sans description ; ne voit pas les fiches sans rôle', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const admin = await connecter(app, 'admin');
@@ -121,7 +121,7 @@ test('instance : Admin liste, répare les membres, sans description ; ne voit pa
 });
 
 test('instance : l’acteur ne vient jamais du corps ni de la requête', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const lea = await connecter(app, 'lea');
   const r = await appel(app, lea, 'POST', '/api/instance/univers/1/membres', {
     username: 'lea', admin: true, groups: ['parents'],
@@ -133,12 +133,13 @@ test('instance : l’acteur ne vient jamais du corps ni de la requête', async (
 });
 
 test('instance : GET jeton de l’assistant — état sans valeur, assistant selon fichier/variable/bouchon, 404 hors parents', async () => {
-  const { mkdtempSync, readdirSync } = await import('node:fs');
+  const { mkdtempSync } = await import('node:fs');
+  const { listerTmp } = await import('./fichiers-temporaires.js');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { ecrireJeton, supprimerJeton } = await import('../services/assistant/jeton.js');
   const claude = join(mkdtempSync(join(tmpdir(), 'jeton-route-')), 'claude');
-  const app = await buildApp();
+  const app = await monterApi();
   const admin = await connecter(app, 'admin');
   const lea = await connecter(app, 'lea');
   const url = '/api/instance/assistant/jeton';
@@ -173,6 +174,6 @@ test('instance : GET jeton de l’assistant — état sans valeur, assistant sel
   app.assistantDeps.config = { ...cfg, KANEVAS_STUB: '1' };
   r = await appel(app, admin, 'GET', url);
   assert.equal(r.json().assistant, 'bouchon');
-  assert.deepEqual(readdirSync(claude), []);
+  assert.deepEqual(listerTmp(claude), []);
   await app.close();
 });

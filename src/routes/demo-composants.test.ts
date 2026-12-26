@@ -19,12 +19,12 @@ process.env.OIDC_CLIENT_ID = 'kanevas';
 process.env.OIDC_CLIENT_SECRET = 'secret';
 process.env.OIDC_REDIRECT_URI = 'https://kanevas.example/api/auth/oidc/callback';
 
-const { buildApp } = await import('../app.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
 const { assurerCompte } = await import('../services/comptes.js');
 const { encoderSession, SESSION_COOKIE } = await import('../services/session.js');
 
 test('hors bouchon, avec une session : /demo-composants (et variantes) répond 404, une autre adresse sert le shell', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const compte = assurerCompte(app.db, 'antor');
   const cookie = `${SESSION_COOKIE}=${app.signCookie(encoderSession({ id: compte.id, groups: [] }))}`;
   const ok = await app.inject({ url: '/univers', headers: { cookie } });

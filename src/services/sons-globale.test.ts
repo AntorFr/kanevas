@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -25,6 +25,7 @@ import {
 } from './sons.js';
 import { creerSysteme } from './systemes.js';
 import { creerUnivers } from './univers.js';
+import { readdirTmp } from '../routes/fichiers-temporaires.js';
 
 const MP3 = (n: number) => Buffer.concat([Buffer.from('ID3'), Buffer.alloc(40, n)]);
 const flux = (b: Buffer) => Readable.from([b]);
@@ -99,7 +100,7 @@ test('import : « MJ seul » par défaut, « joueurs » sur demande, aucun octet
   const e = await err(() => importerSon(m.db, m.a, D.id, s.cle, { visibilite: 'x' as never }));
   assert.equal(e?.code, 'invalide');
   assert.equal((m.db.prepare('SELECT COUNT(*) n FROM sons_octets').get() as { n: number }).n, 1);
-  assert.equal(readdirSync(join(m.racine)).length > 0, true);
+  assert.equal(readdirTmp(join(m.racine)).length > 0, true);
 });
 
 test('second import dans la même bibliothèque : inchange, ligne et visibilité intactes', async () => {

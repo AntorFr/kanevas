@@ -22,6 +22,7 @@
 import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import { startServer, type Any, type Server } from './serveur-lot-vaisseaux.ts';
+import { PARTIES_CARTE_SPATIALE } from '../outils/swn/monde-carte-spatiale.ts';
 
 const servers: Server[] = [];
 after(() => servers.forEach((s) => s.stop()));
@@ -53,7 +54,7 @@ async function session(base: string, compte: string): Promise<Client> {
 interface Monde { E: number; V: string; antor: Client; lea: Client; mira: Client; teo: Client; orak: number; etoile: number; aube: number }
 
 async function monde(): Promise<Monde> {
-  const srv = await startServer({ KANEVAS_SANS_SEMIS: '' });
+  const srv = await startServer({ KANEVAS_SANS_SEMIS: '' }, PARTIES_CARTE_SPATIALE);
   servers.push(srv);
   const antor = await session(srv.base, 'antor');
   const lea = await session(srv.base, 'lea');

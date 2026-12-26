@@ -57,8 +57,8 @@ test('« + » inactif à la borne haute, « − » à la basse, les deux actifs 
 });
 
 test('la feuille de style : couche 45 de plein-fenetre, zone sûre, cadre inerte, cibles 44 px', () => {
-  const z = (sel: string) => Number(new RegExp(`${sel.replace(/[.]/g, '\\.')}\\s*\\{[^}]*z-index:\\s*(\\d+)`).exec(css)?.[1]);
-  const couche = Number(/body\.plein-fenetre[^{]*\{[^}]*z-index:\s*(\d+)/.exec(css)?.[1]);
+  const z = (sel: string) => Number(css.match(new RegExp(`${sel.replace(/[.]/g, '\\.')}\\s*\\{[^}]*z-index:\\s*(\\d+)`))?.[1]);
+  const couche = Number(css.match(/body\.plein-fenetre[^{]*\{[^}]*z-index:\s*(\d+)/)?.[1]);
   assert.ok(couche > z('.med-depot') && couche < z('.voile'), `couche ${couche}`);
   assert.equal(z('.med-depot'), 40);
   assert.equal(z('.voile'), 50);
@@ -74,12 +74,12 @@ test('la variante ancrée du panneau : aucune position fixed, « Fermer », larg
   assert.match(h, /class="panneau-lateral ancre"/);
   assert.match(h, /aria-label="Fermer"/);
   assert.doesNotMatch(h, /fixed/);
-  const regle = /\.panneau-lateral\.ancre\s*\{([^}]*)\}/.exec(css)![1];
+  const regle = css.match(/\.panneau-lateral\.ancre\s*\{([^}]*)\}/)![1];
   assert.doesNotMatch(regle, /position:\s*fixed/);
   assert.match(regle, /position:\s*absolute/);
   assert.match(regle, /min\(360px,\s*40vw\)/);
   assert.match(regle, /calc\(100% - 16px\)/);
-  const tel = /@media \(max-width: 760px\) \{ \.panneau-lateral\.ancre \{([^}]*)\}/.exec(css)![1];
+  const tel = css.match(/@media \(max-width: 760px\) \{ \.panneau-lateral\.ancre \{([^}]*)\}/)![1];
   assert.match(tel, /max-height:\s*55%/);
   assert.doesNotMatch(tel, /fixed/);
   const sans = renderToStaticMarkup(createElement(PanneauLateral, { nom: 'Astre', libelle: 'Astre', icone: (() => null) as never, onFermer: noop }, 'corps'));

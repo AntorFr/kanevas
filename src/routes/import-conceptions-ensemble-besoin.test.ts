@@ -21,6 +21,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, describe, it } from 'node:test';
 import { startServer, type Any, type Server } from './serveur-lot-vaisseaux.ts';
+import { PARTIES_CARTE_SPATIALE } from '../outils/swn/monde-carte-spatiale.ts';
 
 const exemple = (n: string): Any => JSON.parse(readFileSync(new URL(`../outils/swn/exemples/${n}`, import.meta.url), 'utf8'));
 const servers: Server[] = [];
@@ -58,7 +59,7 @@ interface Monde {
   nbFiches: () => Promise<number>;
 }
 async function monde(): Promise<Monde> {
-  const srv = await startServer();
+  const srv = await startServer(undefined, PARTIES_CARTE_SPATIALE);
   servers.push(srv);
   const antor = await session(srv.base, 'antor');
   const lea = await session(srv.base, 'lea');

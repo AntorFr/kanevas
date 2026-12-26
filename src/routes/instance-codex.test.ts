@@ -1,7 +1,8 @@
 // Routes of the Codex engine's connection (AD-codex-3, AD-codex-5), written from the need.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existeTmp, lireTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -13,9 +14,9 @@ process.env.KANEVAS_STUB_CODEX = 'connexion';
 process.env.CODEX_HOME = home;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
 const { modulesActifs } = await import('../outils/registre.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterInstance>>;
 
 async function connecter(app: App, compte: string) {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
@@ -33,7 +34,7 @@ const prog = (js: string) => ({ commande: process.execPath, args: ['-e', js] });
 const regler = (app: App, o: object) => Object.assign(app.connexionCodex.options, o);
 
 test('bouchon : moteur aucun → connexion du faux programme → bouchon et génération présente → déconnexion → retour', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const admin = await connecter(app, 'admin');
   app.assistantDeps.config = { KANEVAS_STUB: '1' } as any;
   const get = (url: string, h = admin) => app.inject({ method: 'GET', url, headers: h });
@@ -66,14 +67,14 @@ test('bouchon : moteur aucun → connexion du faux programme → bouchon et gén
   r = await del(BASE);
   assert.equal(r.statusCode, 200);
   assert.deepEqual(r.json(), { connecte: false, connecteLe: null, moteur: 'aucun' });
-  assert.equal(existsSync(join(home, 'auth.json')), false);
+  assert.equal(existeTmp(join(home, 'auth.json')), false);
   assert.equal(generation(), false);
   assert.equal((await del(BASE)).statusCode, 200, 'idempotente');
   await app.close();
 });
 
 test('410 connexion_expiree : identifiant inconnu, remplacé, annulé ; DELETE connexion idempotent 204', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const admin = await connecter(app, 'admin');
   app.assistantDeps.config = { KANEVAS_STUB: '1' } as any;
   const get = (id: string) => app.inject({ method: 'GET', url: `${BASE}/connexion/${id}`, headers: admin });
@@ -91,7 +92,7 @@ test('410 connexion_expiree : identifiant inconnu, remplacé, annulé ; DELETE c
 });
 
 test('410 après expiration sur l’horloge de l’application', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const admin = await connecter(app, 'admin');
   app.assistantDeps.config = { KANEVAS_STUB: '1' } as any;
   const h = { t: Date.now() };
@@ -105,7 +106,7 @@ test('410 après expiration sur l’horloge de l’application', async () => {
 });
 
 test('502 connexion_impossible après silence : message fixe, sans sortie du programme ; journal sans sortie', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const admin = await connecter(app, 'admin');
   app.assistantDeps.config = { KANEVAS_STUB: '1' } as any;
   const lignes: string[] = [];
@@ -122,7 +123,7 @@ test('502 connexion_impossible après silence : message fixe, sans sortie du pro
 });
 
 test('aucun corps, en-tête ni journal ne porte le contenu d’auth.json ni la sortie du programme (succès d’un programme injecté)', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const admin = await connecter(app, 'admin');
   app.assistantDeps.config = { KANEVAS_STUB: '1' } as any;
   const lignes: string[] = [];
@@ -143,7 +144,7 @@ test('aucun corps, en-tête ni journal ne porte le contenu d’auth.json ni la s
 });
 
 test('seul l’administrateur d’instance : tout autre (membre, anonyme) a un 404 identique à une route inconnue', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const admin = await connecter(app, 'admin');
   const lea = await connecter(app, 'lea');
   const routes: Array<['GET' | 'POST' | 'DELETE', string]> = [
@@ -157,29 +158,29 @@ test('seul l’administrateur d’instance : tout autre (membre, anonyme) a un 4
     assert.notEqual((await app.inject({ method, url, headers: admin })).statusCode, 404, `admin ${method} ${url}`);
   }
   // Le non-administrateur n’a rien déclenché.
-  assert.equal(existsSync(join(home, 'auth.json')), false);
+  assert.equal(existeTmp(join(home, 'auth.json')), false);
   const anon = await app.inject({ method: 'GET', url: BASE });
   assert.notEqual(anon.statusCode, 200);
   await app.close();
 });
 
 test('un non-administrateur ne peut pas déconnecter (auth.json intact)', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const lea = await connecter(app, 'lea');
   writeFileSync(join(home, 'auth.json'), '{}');
   assert.equal((await app.inject({ method: 'DELETE', url: BASE, headers: lea })).statusCode, 404);
-  assert.equal(existsSync(join(home, 'auth.json')), true);
+  assert.equal(existeTmp(join(home, 'auth.json')), true);
   await app.inject({ method: 'DELETE', url: BASE, headers: await connecter(app, 'admin') });
   await app.close();
 });
 
 test('fermeture de l’application tue le programme de connexion', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const admin = await connecter(app, 'admin');
   app.assistantDeps.config = { KANEVAS_STUB: '1' } as any;
   regler(app, { programme: prog(`console.log('https://auth.openai.com/d'); console.log('ABCD-EFGH1'); require('fs').writeFileSync(process.env.CODEX_HOME+'/pid', String(process.pid)); setInterval(()=>{},1000)`) });
   await app.inject({ method: 'POST', url: `${BASE}/connexion`, headers: admin });
-  const pid = Number(readFileSync(join(home, 'pid'), 'utf8'));
+  const pid = Number(lireTmp(join(home, 'pid')));
   await app.close();
   const fin = Date.now() + 5000;
   const vivant = () => { try { process.kill(pid, 0); return true; } catch { return false; } };

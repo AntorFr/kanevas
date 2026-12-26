@@ -19,13 +19,13 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, semerMondeApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { creerGalaxie } = await import('../services/swn/galaxies.js');
 
 const G = 'swn/galaxie';
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 
 async function connecter(app: App, compte: string) {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
@@ -34,8 +34,8 @@ async function connecter(app: App, compte: string) {
 }
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterApi(avecCarteSpatiale());
+  assert.equal(semerMondeApi(app.db, SEMIS_CARTE_SPATIALE), true);
   const antor = await connecter(app, 'antor');
   const admin = await connecter(app, 'admin');
   const lea = await connecter(app, 'lea');

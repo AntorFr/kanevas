@@ -10,8 +10,9 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../app.js');
-const { semerBouchon, semerIllustrations } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
+const { semerIllustrations } = await import('./monde-illustrations.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { poserActivation } = await import('../services/outils.js');
 const { executeurEnCours } = await import('../services/battlemap-generation.js');
@@ -21,8 +22,8 @@ type M = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 const TOUS = ['battlemap/assets', 'battlemap/generation', 'battlemap/cartes'];
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterInstance();
+  assert.equal(semerMondeApi(app.db), true);
   await semerIllustrations(app.db, mkdtempSync(join(tmpdir(), 'bm-api-ens-')));
   const get = (sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
   const E = get('SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;

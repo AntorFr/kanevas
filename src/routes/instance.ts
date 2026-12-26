@@ -23,8 +23,8 @@ import { enregistrerElementsAgentiques } from './instance-agentique.js';
 import { suggererComptes } from '../services/comptes.js';
 import { corpsAjout, corpsRole, idDeChemin } from './univers.js';
 
-/** Authelia group that makes an instance admin (B-6, AD-86). */
-export const GROUPE_ADMIN = 'parents';
+export { GROUPE_ADMIN } from './groupe-admin.js';
+import { GROUPE_ADMIN } from './groupe-admin.js';
 
 /**
  * Instance administration routes (B-6, AD-86): thin wrappers over `services/instance`.

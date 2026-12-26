@@ -17,7 +17,7 @@ interface Monde {
 }
 
 async function monde(): Promise<Monde> {
-  const srv = await startServer({ KANEVAS_SANS_SEMIS: '' });
+  const srv = await startServer({ KANEVAS_SANS_SEMIS: '' }, PARTIES_CARTE_SPATIALE);
   servers.push(srv);
   const cookies: Record<string, string> = {};
   const lire = async (r: Response): Promise<Rep> => {
@@ -82,6 +82,7 @@ const ANNEAU = () => ({ cle: 'anneau', nom: "Anneau d'essai", contour: { hexagon
 const compteurs = (r: Rep, nature = 'zones') => r.json.natures[nature] as { creees: number; mises_a_jour: number; inchangees: number; refusees: number };
 
 import { startServer, type Any, type Server } from './serveur-lot-vaisseaux.ts';
+import { PARTIES_CARTE_SPATIALE } from '../outils/swn/monde-carte-spatiale.ts';
 describe('B-84 import par l’API : une zone de 800 hexagones', () => {
   it('nominal : l’import crée l’anneau ; la lecture rend exactement ses 800 hexagones, ni plus ni moins, et le compte 800', async () => {
     const m = await monde();

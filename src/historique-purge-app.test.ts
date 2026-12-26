@@ -32,8 +32,8 @@ test('au montage une ligne de 91 jours est purgée ; la minuterie de 24 h purge 
     db.close();
 
     mock.timers.enable({ apis: ['setInterval'] });
-    const { buildApp } = await import('./app.js');
-    const app = await buildApp();
+    const { monterApp } = await import('./app-socle.js');
+    const app = await monterApp();
     try {
       const lire = () => {
         const ro = new Database(chemin, { readonly: true });

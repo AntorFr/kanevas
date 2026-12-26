@@ -1,12 +1,13 @@
 // Tests of the Codex connection session (AD-codex-1 to 5), written from the need: injected programs
 // (`node -e`), injected clock. Expected values are literals of the design.
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 
 import { ConnexionCodex, DUREE_SESSION_MS, tirerAdresseEtCode, type ProgrammeCodex } from './connexion-codex.ts';
+import { existsTmp, readFileTmp, statTmp } from '../../routes/fichiers-temporaires.js';
 
 const dirs: string[] = [];
 const sessions: ConnexionCodex[] = [];
@@ -51,7 +52,7 @@ describe('kanevas-connexion-codex-session : session ConnexionCodex', () => {
     assert.equal(d.expireLe, '2026-12-01T10:15:00.000Z');
     assert.equal(c.etatSession(d.connexionId), 'attente');
     assert.ok(await attendre(() => c.etatSession(d.connexionId) === 'connectee'));
-    assert.ok(existsSync(auth));
+    assert.ok(existsTmp(auth));
     assert.equal(c.etat().connecte, true);
   });
 
@@ -85,7 +86,7 @@ describe('kanevas-connexion-codex-session : session ConnexionCodex', () => {
   it('silence : connexion_impossible après le délai, programme tué', async () => {
     const { c, home } = monter(noeud(`require('fs').writeFileSync(process.env.CODEX_HOME+'/pid', String(process.pid)); setInterval(()=>{},1000);`), { delaiAdresse: 400 });
     await assert.rejects(c.demarrer(), (e: { code?: string; message: string }) => e.code === 'connexion_impossible' && !/openai|ABCD/.test(e.message));
-    const pid = Number(readFileSync(join(home, 'pid'), 'utf8'));
+    const pid = Number(readFileTmp(join(home, 'pid'), 'utf8'));
     assert.ok(await attendre(() => !vivant(pid)));
     assert.equal(c.derniereCause, 'délai dépassé');
   });
@@ -131,7 +132,7 @@ describe('kanevas-connexion-codex-session : session ConnexionCodex', () => {
     assert.notEqual(a.connexionId, b.connexionId);
     assert.throws(() => c.etatSession(a.connexionId), (e: { code?: string }) => e.code === 'connexion_expiree');
     assert.equal(c.etatSession(b.connexionId), 'attente');
-    const pids = readFileSync(join(home, 'pids'), 'utf8').trim().split('\n').map(Number);
+    const pids = readFileTmp(join(home, 'pids'), 'utf8').trim().split('\n').map(Number);
     assert.equal(pids.length, 2);
     assert.ok(await attendre(() => !vivant(pids[0]!)));
     assert.equal(vivant(pids[1]!), true);
@@ -146,8 +147,8 @@ describe('kanevas-connexion-codex-session : session ConnexionCodex', () => {
     h.t += 1000;
     assert.throws(() => c.etatSession(d.connexionId), (e: { code?: string }) => e.code === 'connexion_expiree');
     const fPid = join(home, 'pid');
-    assert.ok(await attendre(() => existsSync(fPid) && readFileSync(fPid, 'utf8').length > 0));
-    const pid = Number(readFileSync(fPid, 'utf8'));
+    assert.ok(await attendre(() => existsTmp(fPid) && readFileTmp(fPid, 'utf8').length > 0));
+    const pid = Number(readFileTmp(fPid, 'utf8'));
     assert.ok(await attendre(() => !vivant(pid)));
   });
 
@@ -161,8 +162,8 @@ describe('kanevas-connexion-codex-session : session ConnexionCodex', () => {
     const js = `${IMPRIME} const k = require('child_process').spawn('sleep',['300'],{stdio:'ignore'}); require('fs').writeFileSync(process.env.CODEX_HOME+'/kid', String(k.pid)); setInterval(()=>{},1000)`;
     const { c, home } = monter(noeud(js));
     const d = await c.demarrer();
-    await attendre(() => existsSync(join(home, 'kid')));
-    const kid = Number(readFileSync(join(home, 'kid'), 'utf8'));
+    await attendre(() => existsTmp(join(home, 'kid')));
+    const kid = Number(readFileTmp(join(home, 'kid'), 'utf8'));
     assert.equal(vivant(kid), true);
     await c.annuler();
     assert.ok(await attendre(() => !vivant(kid)));
@@ -174,8 +175,8 @@ describe('kanevas-connexion-codex-session : session ConnexionCodex', () => {
     const { c, home } = monter(noeud(`${IMPRIME} require('fs').writeFileSync(process.env.CODEX_HOME+'/pid', String(process.pid)); setInterval(()=>{},1000)`));
     await c.demarrer();
     const fPid = join(home, 'pid');
-    assert.ok(await attendre(() => existsSync(fPid) && readFileSync(fPid, 'utf8').length > 0));
-    const pid = Number(readFileSync(fPid, 'utf8'));
+    assert.ok(await attendre(() => existsTmp(fPid) && readFileTmp(fPid, 'utf8').length > 0));
+    const pid = Number(readFileTmp(fPid, 'utf8'));
     await c.fermer();
     assert.ok(await attendre(() => !vivant(pid)));
   });
@@ -187,11 +188,11 @@ describe('kanevas-connexion-codex-session : session ConnexionCodex', () => {
     try {
       const { c, home } = monter(noeud(`${IMPRIME} require('fs').writeFileSync(process.env.CODEX_HOME+'/env', JSON.stringify([Object.keys(process.env).sort(), process.env.HOME])); setInterval(()=>{},1000)`));
       await c.demarrer();
-      await attendre(() => existsSync(join(home, 'env')));
-      const [cles, h] = JSON.parse(readFileSync(join(home, 'env'), 'utf8')) as [string[], string];
+      await attendre(() => existsTmp(join(home, 'env')));
+      const [cles, h] = JSON.parse(readFileTmp(join(home, 'env'), 'utf8')) as [string[], string];
       assert.deepEqual(cles, ['CODEX_HOME', 'HOME', 'PATH']);
       assert.notEqual(h, home);
-      assert.equal(statSync(home).mode & 0o777, 0o700);
+      assert.equal(statTmp(home).mode & 0o777, 0o700);
     } finally {
       delete process.env.OIDC_CLIENT_SECRET;
       delete process.env.CLAUDE_CODE_OAUTH_TOKEN;
@@ -206,7 +207,7 @@ describe('kanevas-connexion-codex-session : session ConnexionCodex', () => {
     const c = new ConnexionCodex({ programme: noeud(`${IMPRIME} setInterval(()=>{},1000)`), codexHome: home, config: () => ({}) });
     sessions.push(c);
     await c.demarrer();
-    assert.equal(statSync(home).mode & 0o777, 0o700);
+    assert.equal(statTmp(home).mode & 0o777, 0o700);
   });
 
   // Panne visée : la déconnexion laisse auth.json, ou échoue si le programme échoue / si rien n'est connecté.
@@ -216,8 +217,8 @@ describe('kanevas-connexion-codex-session : session ConnexionCodex', () => {
     assert.equal(c.etat().connecte, true);
     const e = await c.deconnecter();
     assert.deepEqual(e, { connecte: false, connecteLe: null });
-    assert.equal(existsSync(auth), false);
-    assert.equal(readFileSync(join(home, 'logout'), 'utf8'), 'x');
+    assert.equal(existsTmp(auth), false);
+    assert.equal(readFileTmp(join(home, 'logout'), 'utf8'), 'x');
     assert.deepEqual(await c.deconnecter(), { connecte: false, connecteLe: null });
   });
 
@@ -225,8 +226,8 @@ describe('kanevas-connexion-codex-session : session ConnexionCodex', () => {
     const { c, home, auth } = monter(noeud(''), { config: () => ({ KANEVAS_STUB: '1' }), programmeLogout: noeud(`require('fs').writeFileSync(process.env.CODEX_HOME+'/logout','x')`) });
     writeFileSync(auth, '{}');
     await c.deconnecter();
-    assert.equal(existsSync(auth), false);
-    assert.equal(existsSync(join(home, 'logout')), false);
+    assert.equal(existsTmp(auth), false);
+    assert.equal(existsTmp(join(home, 'logout')), false);
   });
 
   it('déconnexion annule la session ouverte', async () => {

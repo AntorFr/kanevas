@@ -6,13 +6,13 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { creerJeton, niveauEffectif, verifierJeton, modifierAcces, listerJetonsDuCompte } = await import('../services/jetons.js');
 const { trouverCompte, estAdministrateurJeton } = await import('../services/comptes.js');
 const { SESSION_MAX_AGE_S } = await import('../services/session.js');
 type Any = Record<string, any>;
 
-async function connecter(app: Awaited<ReturnType<typeof buildApp>>, compte: string) {
+async function connecter(app: Awaited<ReturnType<typeof monterApi>>, compte: string) {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
   return { cookie: `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}` };
@@ -20,7 +20,7 @@ async function connecter(app: Awaited<ReturnType<typeof buildApp>>, compte: stri
 const ADM = { tous: true, niveauTous: 'administrateur' };
 
 async function monde() {
-  const app = await buildApp();
+  const app = await monterApi();
   app.routesInstance((s) => { s.get('/api/v1/instance/sonde', { config: { portee: 'instance' } }, async () => ({ ok: true })); });
   const admin = await connecter(app, 'admin');
   const antor = await connecter(app, 'antor');

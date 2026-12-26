@@ -1,7 +1,7 @@
 // What an element looks like (B-96): an icon and a colour among closed lists of the server, validated at each write.
 // An element has no illustration but a field of asteroids, photographed as a belt (carte-allure); the screen reads these lists
 // through `catalogueElements`, never copies them.
-import { COULEURS } from './ecriture-carte.js';
+import { COULEURS } from './couleurs.js';
 import { leCoeur } from './ecriture-systeme.js';
 
 /** `amas` (carte-allure): a field of asteroids, drawn as rocks round its place (its `aspect.materiaux`, as a formation's). */

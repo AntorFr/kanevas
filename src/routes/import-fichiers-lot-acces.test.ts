@@ -12,8 +12,8 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = mkdtempSync(join(tmpdir(), 'import-fichiers-lot-acces-'));
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi } = await import('./monde-routes-api.js');
+const { JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -64,7 +64,7 @@ function multipart(contenu: Buffer, champs: Record<string, string>) {
 }
 
 // ------------------------------------------------------------------ world
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 async function connecter(app: App, compte: string) {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
   const c = res.cookies.find((x) => x.name === 'kanevas_session');
@@ -74,8 +74,8 @@ async function connecter(app: App, compte: string) {
 const section = (cle: string, titre: string, contenu: string, extra: Record<string, unknown> = {}) => ({ cle, titre, contenu, joueursLisent: true, joueursEcrivent: false, ...extra });
 
 async function monde() {
-  const app = await buildApp();
-  assert.ok(semerBouchon(app.db), 'the stub world is seeded');
+  const app = await monterApi();
+  assert.ok(semerMondeApi(app.db), 'the stub world is seeded');
   const essai = (app.db.prepare('SELECT id FROM univers WHERE nom = ?').get('Essai Kanka') as { id: number }).id;
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');

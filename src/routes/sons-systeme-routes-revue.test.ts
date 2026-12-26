@@ -11,7 +11,7 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
 const { creerFiche } = await import('../services/fiches.js');
 type H = { cookie: string };
 type Any = Record<string, any>;
@@ -24,7 +24,7 @@ const audio = (n: number, graine = 1) => {
 // Zeta: antor and mira... antor is GM of Lame (attached) and of Zeta; mira is GM of UMira (attached) but not of Zeta; lea plays in Lame;
 // teo is GM of a universe with no system. Eta is a second system antor is GM of.
 async function monde() {
-  const app = await buildApp();
+  const app = await monterInstance();
   const co = async (compte: string): Promise<H> => {
     const res = await app.inject({ method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
     return { cookie: `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}` };

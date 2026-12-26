@@ -18,10 +18,9 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie réelles exigent `ffmpeg`/`ffprobe`.
 - **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` seul ; rien de Rust à l'exécution.
 - **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; le déploiement est un changement de `k8s-home-lab`.
-- **Navigation de l'univers** (epic `kanevas-navigation-univers`, sur sa branche) : menu E-42, cadres par nature d'écran, ouverture
-  rapide E-44, panneau annexe E-43 (AD-annexe-1 à 6 : `cadre/annexe.tsx`, `cadre/retour.ts`, `RetourSurface`), galaxie E-21 et carte
-  d'un système E-23 en surface (`docs/systemes/socle/navigation-cartes-rendu.md`) ; doc dans `docs/systemes/socle/navigation.md` (AD-navigation-univers, AD-menu, AD-ouverture,
-  AD-surfaces) ; `menu.ts` remplace `items.ts`.
+- **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran, ouverture rapide
+  E-44, annexe E-43 (AD-annexe), galaxie E-21 et système E-23 en surface (`socle/navigation-cartes-rendu.md`) ; doc dans
+  `docs/systemes/socle/navigation.md` ; `menu.ts` remplace `items.ts`.
 - **Epics sur leur branche, doc à l'ancienne** : `kanevas-personnages`, `kanevas-factions` ; leur rattrapage de `main` range leur
   texte selon la correspondance publiée dans la discussion de `kanevas-docs-regime`.
 - **Suite lente** : le jeu du socle entier a dépassé 120 min ; `delai:` de `.sdlc.yaml` vaut 180 min ; un jeu coupé par
@@ -30,16 +29,14 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 
 ## Reste
 
-- Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : le jugement du rendu par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
+- Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : rendu à juger par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
 - Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` renvoient à des pages retirées :
   la correspondance donne la page qui les porte ; à reprendre au fil des changements de ces fichiers.
 - Doc écrite en français avant la règle « anglais » de `CLAUDE.md` : non traduite, par décision (une feature de traduction à part).
-- Code mort connu, non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`,
-  `blocsVisibles`/`blocsSectionVisibles` jumeaux.
+- Code mort non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`, `blocsVisibles` jumeaux.
 
 ## Pièges encore vrais
 
-- Jeu des tests par la chaîne : le socle entier de cette branche prend environ 2 h.
 - Mode Joueur : recharger une fiche ouverte d'une carte perd « Retour à … » (le retour du navigateur marche).
 
 - **Un seul chemin vers les données** : seuls `src/services/` lisent ou écrivent les tables ; routes et outils d'agent n'ont pas de
@@ -67,7 +64,10 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   jouent sous Node 22 sans Docker ; ne lancer qu'un seul `npm ci` à la fois dans un dossier.
 - **Suite attestée en pod** : lire le message d'un rouge avant de relancer. « server did not start » avec « /healthz not ready »
   veut dire un serveur resté sans CPU : ne pas allonger le délai, chercher ce qui le bloque. Les attentes d'un test d'écran se font
-  sur des éléments, jamais `networkidle`. Les boutons du cadre suivent d'un rendu : les attendre.
+  sur des éléments, jamais `networkidle`. Les boutons du cadre suivent d'un rendu.
+- **Test serveur** : il monte son sous-système (`monterApp`, `poserModules`, semis de `src/bouchon/semis/`), lit le dépôt par un
+  littéral. `socle-portee-lisible.test.ts` juge la portée (doute, imports globaux sans ligne, plafonds) : `portee.md`.
+  Les tests des branches d'epic suivent cette règle à leur rattrapage de `main` (AD-sous-systeme-8).
 - **Bouchon** : sur une base sans univers, `semerBouchon` pose le monde de recette (Lame d'Ébène, Landes grises, CoF Mini,
   Essai Kanka) ; `KANEVAS_SANS_SEMIS=1` le coupe. Jamais hors bouchon.
 - **Production sans `/data`** : base en mémoire (avertissement) ; la clé de session vient de `SESSION_SECRET`, sinon de

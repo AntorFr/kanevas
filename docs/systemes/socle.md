@@ -35,12 +35,12 @@ Roles apply **per universe**: the same account can be GM in one universe and Pla
 
 ## Map
 
-- `src/server.ts`, `src/app.ts`: startup and assembly of the one Fastify application (`buildApp`), where every route registers (AD-4). `src/config/env.ts` reads the environment.
+- `src/server.ts`, `src/app.ts`: startup and assembly of the one Fastify application (`buildApp`), where every route registers (AD-4), through `monterApp` (`src/app-socle.ts`: the base and the two guards). `src/config/env.ts` reads the environment.
 - `src/routes/`: thin routes. `health.ts` (`GET /healthz`), `auth.ts` with `services/oidc.ts` (OIDC login and callback), `session.ts` (the guard and the brand files), `frontend.ts` (the build behind the guard), `erreurs.ts` (service errors into HTTP answers), `pages.ts` (the stub's HTML pages), `bouchon.ts` (stub mode), `univers.ts`, `instance.ts`.
 - `src/services/`: the only code that reads or writes data (AD-2): `comptes`, `univers`, `membres`, `instance`, `droits`, `session`, `cles`, `historique`, plus the services of each subsystem.
 - `src/db/`: opening the SQLite file and the numbered migrations applied at startup (AD-14).
 - `frontend/`: the React and Vite application (AD-57). The shell is `Cadre.tsx` and `Barre.tsx`; screens register in `registre.ts`; the universe menu's lines are computed by `menu.ts` (`cadre/`, [navigation.md](socle/navigation.md)); tokens and components are in `frontend/src/ui/`.
-- `src/bouchon/`: the stub's seed and the import sample (`exploitation.md`).
+- `src/bouchon/`: the stub's seed (`depart.ts`, which composes the seeds of `semis/`, one per subsystem) and the import sample (`exploitation.md`).
 - `rust/`, `src/wasm/`: the Rust core and its loaders (`rust.md`).
 - `Dockerfile`, `.github/workflows/docker-publish.yml`: the image and its publication (`exploitation.md`).
 - `src/e2e/`: screen tests, a real server in stub mode driven by a browser (Playwright; a missing one fails these files).
@@ -87,7 +87,7 @@ The socle owns `comptes`, `univers`, `membres` and `reglages_instance`; the enti
 ## Invariants
 
 1. **One path to data** (AD-2). Only `src/services/` reads or writes the tables (`src/db/` opens and migrates them); routes and agent tools carry no SQL. An agent tool composes service functions a route also calls, so no door has weaker guards than another.
-2. **Every route is guarded by the session** (AD-15) except `/healthz`, `/api/auth/*`, the seven brand files (AD-135), the token scopes (`/api/import/v1/*`, `/api/v1/*`, `/mcp`, which open only with a Bearer token and ignore the cookie) and, in stub mode, `/connexion-bouchon`. Under `/api` a missing session answers 401. Routes needing a session are registered in the guarded scope of `registerSessionRoutes`.
+2. **Every route is guarded by the session** (AD-15) except `/healthz`, `/api/auth/*`, the seven brand files (AD-135), the token scopes (`/api/import/v1/*`, `/api/v1/*`, `/mcp`, which open only with a Bearer token and ignore the cookie) and, in stub mode, `/connexion-bouchon`. Under `/api` a missing session answers 401. Routes needing a session are registered in the guarded scope of `registerSessionRoutes`, from the `gardees` list of `buildApp` (`src/app.ts`).
 3. **Roles are read at each request** (AD-9). The OIDC callback authenticates an identity and opens a session carrying the identifier and groups; no universe role comes from Authelia or from the session. Without the four `OIDC_*` variables login and callback answer 404; an empty or invalid value stops the startup. Stub mode (`KANEVAS_STUB=1`) swaps Authelia for `/connexion-bouchon` and refuses to start if any `OIDC_*` variable is set (AD-55).
 4. **What a reader cannot read does not exist** for them. An unreadable resource answers like an unknown address (404 with the same body); a count of hidden things is never given; a refusal never confirms existence.
 5. **The version has a single source**: the Docker build argument `APP_VERSION`, derived from the pushed semver tag. `package.json` has no `version` field. `/healthz` answers `kanevas <version>` with no data and is public.
