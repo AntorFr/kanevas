@@ -2,6 +2,7 @@ import { ecrire } from './historique.js';
 import type { Db } from '../db/db.js';
 import { exigerMJ, exigerRole } from './droits.js';
 import { ErreurService, introuvable, invalide } from './erreurs.js';
+import { plierNom } from './nom-plie.js';
 import type { Membre, Role } from './types.js';
 
 export const RAISON_JAMAIS_CONNECTE = "Ce compte ne s'est jamais connecté.";
@@ -45,12 +46,12 @@ function effacerAuteur(db: Db, universId: number, compteId: number): void {
 export function listerMembresNoyau(db: Db, universId: number): Membre[] {
   const rows = db
     .prepare(
-      `SELECT m.compte_id, c.username, m.role FROM membres m
+      `SELECT m.compte_id, c.username, c.nom_affiche AS nom, m.role FROM membres m
        JOIN comptes c ON c.id = m.compte_id WHERE m.univers_id = ?
-       ORDER BY c.username COLLATE NOCASE`,
+       ORDER BY c.nom_affiche COLLATE NOCASE, m.compte_id`,
     )
-    .all(universId) as { compte_id: number; username: string; role: Role }[];
-  return rows.map((r) => ({ compteId: r.compte_id, username: r.username, role: r.role }));
+    .all(universId) as { compte_id: number; username: string | null; nom: string; role: Role }[];
+  return rows.map((r) => ({ compteId: r.compte_id, username: r.username, nom: r.nom, role: r.role }));
 }
 
 /** The member list is for the GM; a player gets "not found" (E-4). */
@@ -59,11 +60,51 @@ export function listerMembres(db: Db, acteurId: number, universId: number): Memb
   return listerMembresNoyau(db, universId);
 }
 
-/** B-3: add by exact identifier, only an account that has logged in once. */
+export const RAISON_PLUSIEURS = 'Plusieurs comptes portent ce nom : saisissez son adresse email.';
+export const RAISON_PLUSIEURS_ADRESSE =
+  'Plusieurs comptes correspondent à cette adresse : demandez à la personne de choisir un pseudo dans « Mon compte », puis ajoutez-la par ce pseudo.';
+
+type CompteTrouve = { id: number; username: string | null; email?: string | null; nom_affiche?: string | null };
+
+/**
+ * AD-connexion-7: an id, or a typed text compared with every login, mail and displayed name, folded by `plierNom`
+ * (AD-connexion-9). A login wins unless another account has the text as login, mail or displayed name; else a mail wins;
+ * else a displayed name only one account has. A text naming two accounts adds nobody.
+ */
+function trouverCompte(db: Db, designation: string | { compteId: number }): CompteTrouve | undefined {
+  // `*`: a schema older than the identities has no `email` nor `nom_affiche` (migration tests seed through this).
+  if (typeof designation !== 'string') {
+    return db.prepare('SELECT * FROM comptes WHERE id = ?').get(designation.compteId) as CompteTrouve | undefined;
+  }
+  const plie = plierNom(designation);
+  if (!plie) return undefined;
+  // Compared here, not in SQL: SQLite's NOCASE folds ASCII only, and « élodie » must meet « Élodie ».
+  const comptes = db.prepare('SELECT * FROM comptes').all() as CompteTrouve[];
+  const porteurs = (champ: 'username' | 'email' | 'nom_affiche') =>
+    comptes.filter((c) => {
+      const valeur = c[champ];
+      return valeur != null && plierNom(valeur) === plie;
+    });
+  const parLogin = porteurs('username');
+  const parMail = porteurs('email');
+  const parNom = porteurs('nom_affiche');
+  const plusieurs = () =>
+    new ErreurService('invalide', designation.includes('@') ? RAISON_PLUSIEURS_ADRESSE : RAISON_PLUSIEURS);
+  const [login] = parLogin;
+  if (login) {
+    if ([...parLogin, ...parMail, ...parNom].some((c) => c.id !== login.id)) throw plusieurs();
+    return login;
+  }
+  const candidats = parMail.length ? parMail : parNom;
+  if (candidats.length > 1) throw plusieurs();
+  return candidats[0];
+}
+
+/** B-3: add by id or by a name of the account (AD-connexion-7), only an account that has logged in once. */
 export function ajouterMembreNoyau(
   db: Db,
   universId: number,
-  username: string,
+  designation: string | { compteId: number },
   role: Role,
   raisons: { jamaisConnecte: string; dejaMembre: string } = {
     jamaisConnecte: RAISON_JAMAIS_CONNECTE,
@@ -71,9 +112,7 @@ export function ajouterMembreNoyau(
   },
 ): Membre {
   verifierRole(role);
-  const compte = db.prepare('SELECT id, username FROM comptes WHERE username = ?').get(
-    username.trim(),
-  ) as { id: number; username: string } | undefined;
+  const compte = trouverCompte(db, designation);
   if (!compte) throw new ErreurService('invalide', raisons.jamaisConnecte);
   try {
     db.prepare('INSERT INTO membres (univers_id, compte_id, role) VALUES (?, ?, ?)').run(
@@ -87,18 +126,18 @@ export function ajouterMembreNoyau(
     }
     throw e;
   }
-  return { compteId: compte.id, username: compte.username, role };
+  return { compteId: compte.id, username: compte.username, nom: compte.nom_affiche ?? compte.username ?? '', role };
 }
 
 export function ajouterMembre(
   db: Db,
   acteurId: number,
   universId: number,
-  username: string,
+  designation: string | { compteId: number },
   role: Role,
 ): Membre {
   exigerMJ(db, universId, acteurId);
-  return ajouterMembreNoyau(db, universId, username, role);
+  return ajouterMembreNoyau(db, universId, designation, role);
 }
 
 /** Changes a member's role; demoting the only GM is refused (B-5). */
@@ -112,10 +151,10 @@ export function changerRoleNoyau(
   return db.transaction(() => {
     const actuel = db
       .prepare(
-        `SELECT m.role, c.username FROM membres m JOIN comptes c ON c.id = m.compte_id
+        `SELECT m.role, c.* FROM membres m JOIN comptes c ON c.id = m.compte_id
          WHERE m.univers_id = ? AND m.compte_id = ?`,
       )
-      .get(universId, compteId) as { role: Role; username: string } | undefined;
+      .get(universId, compteId) as { role: Role; username: string | null; nom_affiche?: string } | undefined;
     if (!actuel) throw introuvable();
     if (actuel.role === 'mj' && role !== 'mj' && nombreMJ(db, universId) <= 1) {
       throw new ErreurService('invalide', RAISON_DERNIER_MJ);
@@ -126,7 +165,7 @@ export function changerRoleNoyau(
       compteId,
     );
     if (role === 'mj') effacerAuteur(db, universId, compteId);
-    return { compteId, username: actuel.username, role };
+    return { compteId, username: actuel.username, nom: actuel.nom_affiche ?? actuel.username ?? '', role };
   })();
 }
 

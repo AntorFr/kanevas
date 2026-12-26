@@ -40,7 +40,9 @@ function Accueil() {
   const moi = useMoi();
   const navigate = useNavigate();
   const { toast } = useToasts();
-  const identifiant = moi.etat === 'ok' ? moi.valeur.username : null;
+  const identifiant = moi.etat === 'ok' ? (moi.valeur.identifiant ?? moi.valeur.username) : null;
+  const nomAffiche = moi.etat === 'ok' ? moi.valeur.nom : null;
+  const peutCreer = moi.etat === 'ok' && moi.valeur.peutCreerUnivers === true;
   const vide = univers.etat === 'ok' && univers.valeur.length === 0;
   const creer = (
     <Bouton variante="principal" ecrit icone={Plus} onClick={() => navigate('/univers/nouveau')}>
@@ -63,16 +65,16 @@ function Accueil() {
       <header className="entete-liste">
         <div>
           <h1>Mes univers</h1>
-          {identifiant && (
+          {nomAffiche && (
             <p className="connecte">
-              <Avatar nom={identifiant} petit />
+              <Avatar nom={nomAffiche} petit />
               <span>
-                Connecté en tant que <strong>{identifiant}</strong>
+                Connecté en tant que <strong>{nomAffiche}</strong>
               </span>
             </p>
           )}
         </div>
-        {!vide && creer}
+        {!vide && peutCreer && creer}
       </header>
       {univers.etat === 'chargement' && <SqueletteListe />}
       {univers.etat === 'erreur' && <ErreurChargement texte="Impossible de charger vos univers." onReessayer={recharger} />}
@@ -85,19 +87,21 @@ function Accueil() {
             <h2 id="titre-vide">Aucun univers pour l’instant.</h2>
           </div>
           <div className="chemins">
-            <div className="chemin">
-              <Feather size={16} strokeWidth={1.75} aria-hidden="true" className="ic" />
-              <p>
-                <b>Vous menez une partie ?</b> Créez un univers.
-              </p>
-              {creer}
-            </div>
+            {peutCreer && (
+              <div className="chemin">
+                <Feather size={16} strokeWidth={1.75} aria-hidden="true" className="ic" />
+                <p>
+                  <b>Vous menez une partie ?</b> Créez un univers.
+                </p>
+                {creer}
+              </div>
+            )}
             <div className="chemin">
               <UsersRound size={16} strokeWidth={1.75} aria-hidden="true" className="ic" />
               <p>
                 <b>Vous êtes joueur ?</b> Donnez votre identifiant à votre MJ :{' '}
                 <span className="identifiant">
-                  <span>{identifiant}</span>
+                  <span className="valeur" title={identifiant ?? undefined}>{identifiant}</span>
                   <BoutonIcone etiquette="Copier l’identifiant" infobulle="Copier" icone={Copy} onClick={copier} />
                 </span>
               </p>

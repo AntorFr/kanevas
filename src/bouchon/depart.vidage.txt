@@ -9,12 +9,12 @@
 ## cartes (0)
 ## cles_anciennes (0)
 ## comptes (6)
-{"id":1,"username":"antor","cree_le":"<masque:horloge>","admin_vu_le":null}
-{"id":2,"username":"lea","cree_le":"<masque:horloge>","admin_vu_le":null}
-{"id":3,"username":"teo","cree_le":"<masque:horloge>","admin_vu_le":null}
-{"id":4,"username":"mira","cree_le":"<masque:horloge>","admin_vu_le":null}
-{"id":5,"username":"admin","cree_le":"<masque:horloge>","admin_vu_le":"<masque:horloge>"}
-{"id":6,"username":"roxane","cree_le":"<masque:horloge>","admin_vu_le":null}
+{"id":1,"username":"antor","email":null,"pseudo":null,"cree_le":"<masque:horloge>","admin_vu_le":null,"nom_affiche":"antor"}
+{"id":2,"username":"lea","email":null,"pseudo":null,"cree_le":"<masque:horloge>","admin_vu_le":null,"nom_affiche":"lea"}
+{"id":3,"username":"teo","email":null,"pseudo":null,"cree_le":"<masque:horloge>","admin_vu_le":null,"nom_affiche":"teo"}
+{"id":4,"username":"mira","email":null,"pseudo":null,"cree_le":"<masque:horloge>","admin_vu_le":null,"nom_affiche":"mira"}
+{"id":5,"username":"admin","email":null,"pseudo":null,"cree_le":"<masque:horloge>","admin_vu_le":"<masque:horloge>","nom_affiche":"admin"}
+{"id":6,"username":"roxane","email":null,"pseudo":null,"cree_le":"<masque:horloge>","admin_vu_le":null,"nom_affiche":"roxane"}
 ## contexte_ecriture (0)
 ## elements_agentiques (6)
 {"id":1,"sorte":"skill","nom":"Rappel du système","description":"Rappelle aux tables les règles du système.","contenu":"Rappelle les règles du système de jeu quand la table les oublie.","outils":null,"global":0,"version":1,"cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","modifie_par":5}
@@ -319,7 +319,7 @@
 {"univers_id":8,"compte_id":1,"role":"mj"}
 {"univers_id":9,"compte_id":5,"role":"mj"}
 {"univers_id":12,"compte_id":1,"role":"mj"}
-## migrations (68)
+## migrations (69)
 {"numero":1,"nom":"0001-premiere-fiche.sql","applique_le":"<masque:horloge>"}
 {"numero":2,"nom":"0002-systemes.sql","applique_le":"<masque:horloge>"}
 {"numero":3,"nom":"0003-suivi.sql","applique_le":"<masque:horloge>"}
@@ -388,6 +388,7 @@
 {"numero":66,"nom":"0066-swn-systemes-rendu.sql","applique_le":"<masque:horloge>"}
 {"numero":67,"nom":"0067-swn-elements-amas.sql","applique_le":"<masque:horloge>"}
 {"numero":68,"nom":"0068-illustration-vivante.sql","applique_le":"<masque:horloge>"}
+{"numero":69,"nom":"0069-comptes-identites.sql","applique_le":"<masque:horloge>"}
 ## outils_systeme (2)
 {"systeme_id":3,"outil":"swn/galaxie","active":1,"visibilite_mj":1,"visibilite_joueur":1,"reglages":"{}","version_reglages":0,"version_catalogue":null}
 {"systeme_id":3,"outil":"swn/vaisseaux","active":1,"visibilite_mj":1,"visibilite_joueur":1,"reglages":"{}","version_reglages":0,"version_catalogue":"2026-11-essai-vaisseaux"}

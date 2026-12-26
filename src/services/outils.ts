@@ -97,7 +97,7 @@ export function lireResponsable(db: Db, acteur: Acteur, systemeId: number): {
   systeme(db, systemeId);
   if (!estMJRattache(db, acteur.compteId, systemeId) || acteur.modeJoueur) throw introuvable();
   const id = responsableEffectif(db, systemeId);
-  const compte = id === null ? undefined : db.prepare('SELECT username FROM comptes WHERE id = ?').get(id) as { username: string } | undefined;
+  const compte = id === null ? undefined : db.prepare('SELECT nom_affiche AS username FROM comptes WHERE id = ?').get(id) as { username: string } | undefined;
   return { ecriture: id === null || id === acteur.compteId,
     responsable: id === null || !compte ? null : { id, nom: compte.username, vousEtes: id === acteur.compteId } };
 }
@@ -105,9 +105,9 @@ export function lireResponsable(db: Db, acteur: Acteur, systemeId: number): {
 /** The transfer offers only other attached GMs; it reveals no universe or membership list. */
 export function candidatsResponsable(db: Db, acteur: Acteur, systemeId: number): { id: number; nom: string }[] {
   exigerResponsable(db, acteur, systemeId);
-  return db.prepare(`SELECT DISTINCT c.id, c.username AS nom FROM comptes c
+  return db.prepare(`SELECT DISTINCT c.id, c.nom_affiche AS nom FROM comptes c
     JOIN membres m ON m.compte_id = c.id JOIN univers u ON u.id = m.univers_id
-    WHERE u.systeme_id = ? AND m.role = 'mj' AND c.id <> ? ORDER BY c.username COLLATE NOCASE, c.id`)
+    WHERE u.systeme_id = ? AND m.role = 'mj' AND c.id <> ? ORDER BY c.nom_affiche COLLATE NOCASE, c.id`)
     .all(systemeId, acteur.compteId) as { id: number; nom: string }[];
 }
 /** Seed-only fixture of a system predating ownership; never exposed by a route. */

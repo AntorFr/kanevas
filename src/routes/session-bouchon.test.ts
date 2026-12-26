@@ -88,7 +88,7 @@ test('Léa : session, compte créé à la 1re fois, /api/moi sans groupe', async
   const { cookie } = await connecter(app, 'lea');
   const moi = await app.inject({ url: '/api/moi', headers: { cookie } });
   assert.equal(moi.statusCode, 200);
-  assert.deepEqual(moi.json(), { username: 'lea', groups: [], limites: { contenuSection: 100000 }, mjQuelquePart: false });
+  assert.deepEqual(moi.json(), { username: 'lea', mail: null, pseudo: null, nom: 'lea', identifiant: 'lea', groups: [], fournisseur: 'principal', connexion: 'Mode bouchon', limites: { contenuSection: 100000 }, mjQuelquePart: false, peutCreerUnivers: true });
   await connecter(app, 'lea'); // 2e fois : pas de doublon
   const apres = app.db.prepare("SELECT COUNT(*) AS n FROM comptes WHERE username='lea'").get() as { n: number };
   assert.equal(apres.n, 1);
@@ -99,7 +99,7 @@ test('Admin : /api/moi contient parents ; les groupes ne donnent aucun rôle dan
   const app = await monterApi();
   const { cookie } = await connecter(app, 'admin');
   const moi = await app.inject({ url: '/api/moi', headers: { cookie } });
-  assert.deepEqual(moi.json(), { username: 'admin', groups: ['parents'], limites: { contenuSection: 100000 }, mjQuelquePart: false });
+  assert.deepEqual(moi.json(), { username: 'admin', mail: null, pseudo: null, nom: 'admin', identifiant: 'admin', groups: ['parents'], fournisseur: 'principal', connexion: 'Mode bouchon', limites: { contenuSection: 100000 }, mjQuelquePart: false, peutCreerUnivers: true });
   await app.close();
 });
 
@@ -172,7 +172,7 @@ test('la session survit à un redémarrage (session.key)', async () => {
     { encoding: 'utf8' },
   );
   assert.equal(deux.status, 0, deux.stderr);
-  assert.ok(deux.stdout.includes('200 {"username":"lea","groups":[],"limites":{"contenuSection":100000},"mjQuelquePart":false}'), deux.stdout);
+  assert.ok(deux.stdout.includes('200 {"username":"lea","mail":null,"pseudo":null,"nom":"lea","identifiant":"lea","groups":[],"fournisseur":"principal","connexion":"Mode bouchon","limites":{"contenuSection":100000},"mjQuelquePart":false,"peutCreerUnivers":true}'), deux.stdout);
 });
 
 test('KANEVAS_STUB=1 avec une variable OIDC_* (même vide) : le démarrage échoue', async () => {
@@ -185,4 +185,14 @@ test('KANEVAS_STUB=1 avec une variable OIDC_* (même vide) : le démarrage écho
     );
     assert.notEqual(r.status, 0, `${k}=${JSON.stringify(v)} doit faire échouer`);
   }
+});
+
+test('(d) en mode bouchon, Teo crée un univers : 201, MJ, et /api/moi dit peutCreerUnivers vrai (AD-connexion-6)', async () => {
+  const app = await monterApi();
+  const { cookie } = await connecter(app, 'teo');
+  assert.equal((await app.inject({ url: '/api/moi', headers: { cookie } })).json().peutCreerUnivers, true);
+  const r = await app.inject({ method: 'POST', url: '/api/univers', headers: { cookie, 'content-type': 'application/json' }, payload: { nom: 'Orée' } });
+  assert.equal(r.statusCode, 201);
+  assert.equal(r.json().role, 'mj');
+  await app.close();
 });

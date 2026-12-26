@@ -2,7 +2,7 @@
 
 ## Status
 
-In force.
+In force; the `parents` group counts only in a session of the main provider (AD-connexion-5).
 
 ## Context
 
@@ -10,7 +10,7 @@ When a universe has no reachable GM, someone must repair its membership without 
 
 ## Decision
 
-The instance admin is the session's `parents` group (AD-56); the route derives an `ActeurInstance` (`compteId`, `admin`) from it, never an id read from the body. The functions of `services/instance.ts` (list universes, list members, add, change role, remove) are the only ones that accept this flag; they touch only `membres` and, for the universe list, each universe's id, name and member count. Sheet, section and file services do not know it: an admin without a role is an account without a role there (404). The guards of B-3 and B-5 are the GM guards.
+The instance admin is the session's `parents` group (AD-56); the route derives an `ActeurInstance` (`compteId`, `admin`) from it, never an id read from the body. The functions of `services/instance.ts` (list universes, list members, add, change role, remove) are the only ones that accept this flag on members (creating a universe, AD-connexion-6, and the admin's suggestion of accounts, AD-suggestion-comptes-1, read it too); they touch only `membres` and, for the universe list, each universe's id, name and member count. Sheet, section and file services do not know it: an admin without a role is an account without a role there (404). The guards of B-3 and B-5 are the GM guards.
 
 ## Rejected options
 

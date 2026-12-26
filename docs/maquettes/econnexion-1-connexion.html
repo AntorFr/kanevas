@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- E-connexion-1: illustrates docs/systemes/socle/acces.md, « E-connexion-1 Sign-in page ». Server page (page() of routes/pages.ts), same frame and system font as « Connexion refusée ». The document prevails over the mockup. The whole board is the two-provider case: « Réessayer » leads to /connexion; with one provider urlConnexion() returns /api/auth/oidc/login. Labels come from the configuration. -->
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kanevas — E-connexion-1 Connexion</title><style>
+body{margin:0;background:#e9e9ec;font-family:system-ui,sans-serif}
+.planche{display:flex;gap:32px;flex-wrap:wrap;padding:24px;align-items:flex-start}
+.vue{background:#fff;border:1px solid #c9c9cf;border-radius:8px;overflow:hidden}
+.vue>p.l{margin:0;padding:6px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#8a5a12;background:#fbf3e4;border-bottom:1px solid #e8d9bc}
+.large{width:820px}.etroit{width:360px}
+/* ce qui suit reproduit page() : main max-width 32rem, margin 2rem auto, padding 0 1rem */
+main{max-width:32rem;margin:2rem auto;padding:0 1rem}
+h1{font-size:2em;margin:.67em 0}
+.choix{display:flex;flex-direction:column;gap:12px;margin-top:1.5rem}
+.choix a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid #767680;border-radius:8px;color:#14141a;text-decoration:none;font-size:1rem;text-align:center;background:#f6f6f8}
+.choix a:focus-visible{outline:2px solid #2b59c3;outline-offset:2px}
+</style></head><body><div class="planche">
+<div class="vue large"><p class="l">Deux fournisseurs configurés — bureau</p>
+<main><h1>Connexion à Kanevas</h1><p>Choisissez comment vous connecter.</p>
+<div class="choix"><a href="#">À la maison ou en VPN</a><a href="#">Code par email</a></div></main></div>
+<div class="vue etroit"><p class="l">360 px — libellé long (60 caractères) sur deux lignes</p>
+<main><h1>Connexion à Kanevas</h1><p>Choisissez comment vous connecter.</p>
+<div class="choix"><a href="#">À la maison ou en VPN</a><a href="#">Recevoir un code à usage unique par email, sans mot de passe</a></div></main></div>
+<div class="vue etroit"><p class="l">Second fournisseur injoignable (« Réessayer » → /connexion)</p>
+<main><h1>Connexion indisponible</h1><p>Le service de connexion ne répond pas pour l’instant. Réessayez dans un moment.</p><p><a href="#">Réessayer</a></p></main></div>
+<div class="vue etroit"><p class="l">Un fournisseur refuse (« Réessayer » → /connexion)</p>
+<main><h1>Connexion refusée</h1><p>La connexion a été refusée.</p><p><a href="#">Réessayer</a></p></main></div>
+</div></body></html>

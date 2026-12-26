@@ -17,7 +17,12 @@ export interface Acteur {
 
 export interface Compte {
   id: number;
-  username: string;
+  /** The login (the principal provider's key), null for an account known by its mail alone. */
+  username: string | null;
+  email: string | null;
+  pseudo: string | null;
+  /** The displayed name: pseudo, else login, else mail (`comptes.nom_affiche`). */
+  nom: string;
   creeLe: string;
 }
 
@@ -32,7 +37,10 @@ export interface Univers {
 
 export interface Membre {
   compteId: number;
-  username: string;
+  /** The login, null for an account without one. */
+  username: string | null;
+  /** The displayed name. */
+  nom: string;
   role: Role;
 }
 

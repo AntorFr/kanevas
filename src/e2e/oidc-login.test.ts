@@ -1,13 +1,15 @@
-// ecrans: accueil
+// ecrans: accueil, compte
 import assert from 'node:assert/strict';
 import { type ChildProcess, spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer as createHttpsServer, type Server } from 'node:https';
 import { createServer as createHttpServer } from 'node:http';
 import { createServer as createNetServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { generateKeyPairSync, createSign } from 'node:crypto';
 import { test } from 'node:test';
-import { attendreServeurPret, withStartupLock } from './harnais.test.js';
+import { attendre, attendreServeurPret, launch, skipBrowser, withStartupLock } from './harnais.test.js';
 
 // Black-box tests of B-28 (kanevas-socle): login leads to the identity
 // provider (Authelia), and its return answers the identifier of the connected
@@ -261,4 +263,301 @@ test('B-28 when Kanevas fails to start, the fake provider is stopped and its por
     again.listen(port, '127.0.0.1', resolve);
   });
   await new Promise((r) => again.close(r));
+});
+
+// AD-connexion-6: a signed-in account without the `parents` group sees no way to create a universe.
+// The effect (403, nothing created) is proved through the route in src/routes/creation-univers-admin.test.ts.
+test('AD-connexion-6 · un compte sans parents sans univers voit son identifiant et aucune création, et E-2 lui dit « Seul l’administrateur peut créer un univers. »', { skip: skipBrowser }, async () => {
+  await withLogin({}, async ({ base }) => {
+    const login = await fetch(`${base}/api/auth/oidc/login`, { redirect: 'manual' });
+    const state = new URL(login.headers.get('location') ?? '').searchParams.get('state');
+    const res = await fetch(`${base}/api/auth/oidc/callback?code=abc&state=${state}`, {
+      headers: { cookie: txCookie(login) },
+      redirect: 'manual',
+    });
+    const session = res.headers.getSetCookie().find((c) => c.startsWith('kanevas_session='))!.split(';')[0];
+    const browser = await launch();
+    try {
+      const ctx = await browser.newContext({ baseURL: base });
+      await ctx.addCookies([{ name: 'kanevas_session', value: session.split('=')[1], url: base }]);
+      const page = await ctx.newPage();
+      page.setDefaultTimeout(30000);
+      await page.goto('/');
+      await attendre(page);
+      await page.getByRole('heading', { name: 'Aucun univers pour l’instant.' }).waitFor();
+      const corps = await page.locator('body').innerText();
+      assert.ok(corps.includes('Connecté en tant que lea'), corps);
+      assert.ok(corps.includes('Donnez votre identifiant à votre MJ'), corps);
+      assert.equal(await page.getByRole('button', { name: /Créer un univers/ }).count(), 0);
+      assert.ok(!corps.includes('Vous menez une partie'), corps);
+      await page.goto('/univers/nouveau');
+      await attendre(page);
+      await page.getByText('Seul l’administrateur peut créer un univers.').waitFor();
+      assert.equal(await page.getByRole('button', { name: /Créer l.univers/ }).count(), 0);
+      await page.getByRole('button', { name: 'Retour à mes univers' }).click();
+      await page.getByRole('heading', { name: 'Aucun univers pour l’instant.' }).waitFor();
+    } finally {
+      await browser.close();
+    }
+  });
+});
+
+// E-connexion-1 then E-connexion-2, both providers configured, every gesture made in the browser: the button of the
+// sign-in page, the guest's home, « Mon compte » and its warning, signing out and back in through the other button.
+// The fake provider below answers `/authorize` by sending the browser back to Kanevas, as a real one does.
+async function startFauxFournisseur(clientId: string, claims: Record<string, unknown>) {
+  const port = await freePort();
+  const issuer = `https://127.0.0.1:${port}`;
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256', use: 'sig' };
+  const server: Server = createHttpsServer({ key: IDP_KEY, cert: IDP_CERT }, (req, res) => {
+    const url = new URL(req.url ?? '/', issuer);
+    const json = (code: number, body: unknown) => {
+      res.writeHead(code, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(body));
+    };
+    if (url.pathname === '/.well-known/openid-configuration') {
+      return json(200, {
+        issuer,
+        authorization_endpoint: `${issuer}/authorize`,
+        token_endpoint: `${issuer}/token`,
+        userinfo_endpoint: `${issuer}/userinfo`,
+        jwks_uri: `${issuer}/jwks.json`,
+        response_types_supported: ['code'],
+        subject_types_supported: ['public'],
+        id_token_signing_alg_values_supported: ['RS256'],
+        token_endpoint_auth_methods_supported: ['client_secret_basic'],
+        code_challenge_methods_supported: ['S256'],
+      });
+    }
+    if (url.pathname === '/authorize') {
+      const retour = new URL(url.searchParams.get('redirect_uri')!);
+      retour.searchParams.set('code', 'abc');
+      retour.searchParams.set('state', url.searchParams.get('state')!);
+      res.writeHead(302, { location: retour.href }).end();
+      return;
+    }
+    if (url.pathname === '/jwks.json') return json(200, { keys: [jwk] });
+    if (url.pathname === '/token') {
+      const now = Math.floor(Date.now() / 1000);
+      const head = b64({ alg: 'RS256', kid: 'k1', typ: 'JWT' });
+      const body = b64({ iss: issuer, sub: String(claims.sub), aud: clientId, iat: now, exp: now + 300 });
+      const sig = createSign('RSA-SHA256').update(`${head}.${body}`).sign(privateKey).toString('base64url');
+      return json(200, { access_token: 'at-1', token_type: 'Bearer', expires_in: 300, id_token: `${head}.${body}.${sig}` });
+    }
+    if (url.pathname === '/userinfo') return json(200, claims);
+    res.writeHead(404).end();
+  });
+  await new Promise<void>((r) => server.listen(port, '127.0.0.1', r));
+  return { issuer, stop: () => server.close() };
+}
+
+test('E-connexion-1 · un invité choisit « Code par email », lit son accueil et « Mon compte », se déconnecte et revient par l’autre bouton', { skip: skipBrowser, timeout: 180000 }, async () => {
+  const maison = await startFauxFournisseur(CLIENT_ID, { sub: 'a-lea', preferred_username: 'lea', groups: ['joueurs'] });
+  const invite = await startFauxFournisseur('kanevas-invites', { sub: 'c-1', email: 'zoe@invites.example' });
+  const dossier = mkdtempSync(join(tmpdir(), 'kanevas-choix-'));
+  const port = await freePort();
+  const local = `http://127.0.0.1:${port}`;
+  let k: Awaited<ReturnType<typeof startKanevas>> | undefined;
+  let browser: Awaited<ReturnType<typeof launch>> | undefined;
+  try {
+    k = await startKanevas({
+      DB_PATH: join(dossier, 'k.db'),
+      OIDC_ISSUER: maison.issuer,
+      OIDC_CLIENT_ID: CLIENT_ID,
+      OIDC_CLIENT_SECRET: 's3cret',
+      OIDC_REDIRECT_URI: `${local}/api/auth/oidc/callback`,
+      OIDC_LIBELLE: 'À la maison ou en VPN',
+      OIDC_SECOND_ISSUER: invite.issuer,
+      OIDC_SECOND_CLIENT_ID: 'kanevas-invites',
+      OIDC_SECOND_CLIENT_SECRET: 'autre-secret',
+      OIDC_SECOND_REDIRECT_URI: `${local}/api/auth/oidc/second/callback`,
+      OIDC_SECOND_LIBELLE: 'Code par email',
+    }, port);
+    browser = await launch();
+    const ctx = await browser.newContext({ baseURL: local, ignoreHTTPSErrors: true, viewport: { width: 360, height: 800 } });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(30000);
+
+    // E-connexion-1 at 360 px: one button per provider, the main one first, touch-sized, nothing overflowing.
+    await page.goto('/');
+    await page.getByRole('heading', { name: 'Connexion à Kanevas' }).waitFor();
+    assert.deepEqual(await page.getByRole('link').allInnerTexts(), ['À la maison ou en VPN', 'Code par email']);
+    for (const nom of ['À la maison ou en VPN', 'Code par email']) {
+      const boite = await page.getByRole('link', { name: nom }).boundingBox();
+      assert.ok(boite && boite.height >= 44, `${nom} : ${boite?.height}`);
+    }
+    assert.equal(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true);
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.getByRole('link', { name: 'Code par email' }).click();
+    await page.getByRole('heading', { name: 'Aucun univers pour l’instant.' }).waitFor();
+    let corps = await page.locator('body').innerText();
+    assert.ok(corps.includes('Connecté en tant que zoe@invites.example'), corps);
+    assert.ok(corps.includes('Donnez votre identifiant à votre MJ'), corps);
+    assert.equal(await page.getByRole('button', { name: /Créer un univers/ }).count(), 0);
+
+    const barre = page.getByRole('complementary', { name: 'Barre latérale' });
+    const compte = () => barre.getByRole('button', { name: /compte|zoe|zoé|lea/i }).last();
+    await compte().click();
+    await page.getByRole('menuitem', { name: 'Mon compte' }).click();
+    await page.getByRole('heading', { name: 'Mon compte', level: 1 }).waitFor();
+    await page.getByText('Connecté par : Code par email').waitFor();
+    const mail = page.getByLabel('Adresse email');
+    const identifiant = page.getByLabel('Identifiant de connexion');
+    const avertissement = page.getByText('Vous risquez de ne plus pouvoir vous connecter.');
+    assert.equal(await mail.inputValue(), 'zoe@invites.example');
+    assert.equal(await identifiant.inputValue(), '');
+
+    await identifiant.fill('zoe');
+    assert.equal(await avertissement.count(), 0, 'filling an empty field warns nothing');
+    await identifiant.fill('');
+    await mail.fill('autre@invites.example');
+    await avertissement.waitFor();
+    await mail.fill('zoe@invites.example');
+    await avertissement.waitFor({ state: 'detached' });
+    // Emptying a filled field is a change of it too: the brief warns for every change but the filling of an empty one.
+    await mail.fill('');
+    await avertissement.waitFor();
+    await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+    await avertissement.waitFor({ state: 'detached' });
+    assert.equal(await mail.inputValue(), 'zoe@invites.example');
+
+    await page.getByLabel('Pseudo').fill('Zoé');
+    const reponse = page.waitForResponse((r) => r.url().endsWith('/api/moi') && r.request().method() === 'PATCH');
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    assert.equal((await reponse).status(), 200);
+    await page.getByText('Compte enregistré').waitFor();
+
+    await compte().click();
+    await page.getByRole('menu').getByText('Zoé', { exact: true }).waitFor();
+    await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
+    await page.getByRole('heading', { name: 'Connexion à Kanevas' }).waitFor();
+
+    await page.getByRole('link', { name: 'À la maison ou en VPN' }).click();
+    await page.getByRole('heading', { name: 'Aucun univers pour l’instant.' }).waitFor();
+    corps = await page.locator('body').innerText();
+    assert.ok(corps.includes('Connecté en tant que lea'), corps);
+    assert.ok(!corps.includes('Zoé'), corps);
+  } finally {
+    await browser?.close();
+    k?.stop();
+    maison.stop();
+    invite.stop();
+    rmSync(dossier, { recursive: true, force: true });
+  }
+});
+
+// AD-connexion-6, E-1: the identifier to give to the GM is cut with « … » at the width of its card, its copy button
+// stays in sight and copies the whole value. Rectangles measured: a guest has one path, the admin two columns.
+const ADRESSE_LONGUE = 'emmanuelle.mmmmmwwwww-wawrzyniak@communaute-du-mammo.example';
+
+/** Rectangles of the identifier, its value and its button against the card that holds them. */
+const MESURE = `(() => {
+  const ident = document.querySelector('.accueil-vide .identifiant');
+  const valeur = ident.querySelector('.valeur') ?? ident.querySelector('span[title]');
+  const bouton = ident.querySelector('button');
+  const carte = ident.closest('.chemin');
+  const r = (e) => e.getBoundingClientRect();
+  const texte = document.createRange();
+  texte.selectNodeContents(valeur);
+  const dedans = (e) => r(e).left >= r(carte).left - 0.5 && r(e).right <= r(carte).right + 0.5
+    && r(e).top >= r(carte).top - 0.5 && r(e).bottom <= r(carte).bottom + 0.5 && r(e).right <= window.innerWidth;
+  const b = r(bouton);
+  return {
+    identifiantDedans: dedans(ident), valeurDedans: dedans(valeur), boutonDedans: dedans(bouton),
+    boutonEntier: b.width >= 28 && b.height >= 28 && ident.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)),
+    valeurAvantBouton: r(valeur).right <= b.left + 0.5,
+    coupe: r(texte).width > r(valeur).width + 0.5,
+    points: getComputedStyle(valeur).textOverflow,
+    infobulle: valeur.getAttribute('title'),
+    sansDefilement: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+  };
+})()`;
+
+test('AD-connexion-6 · dès 360 px, l’identifiant de 60 caractères est coupé dans sa carte, son bouton de copie reste visible et copie tout, et un identifiant court reste entier', { skip: skipBrowser, timeout: 180000 }, async () => {
+  assert.equal(ADRESSE_LONGUE.length, 60);
+  const comptes = [
+    { nom: 'invité', bouton: 'Code par email', ident: ADRESSE_LONGUE, long: true },
+    { nom: 'admin, deux chemins', bouton: 'À la maison ou en VPN', ident: ADRESSE_LONGUE, long: true },
+    { nom: 'identifiant court', bouton: 'À la maison ou en VPN', ident: 'teo', long: false },
+  ];
+  for (const c of comptes) {
+    const maison = await startFauxFournisseur(CLIENT_ID, { sub: 'a-1', preferred_username: c.ident, groups: ['parents'] });
+    const invite = await startFauxFournisseur('kanevas-invites', { sub: 'c-1', email: c.ident });
+    const dossier = mkdtempSync(join(tmpdir(), 'kanevas-ident-'));
+    const port = await freePort();
+    const local = `http://127.0.0.1:${port}`;
+    let k: Awaited<ReturnType<typeof startKanevas>> | undefined;
+    let browser: Awaited<ReturnType<typeof launch>> | undefined;
+    try {
+      k = await startKanevas({
+        DB_PATH: join(dossier, 'k.db'),
+        OIDC_ISSUER: maison.issuer,
+        OIDC_CLIENT_ID: CLIENT_ID,
+        OIDC_CLIENT_SECRET: 's3cret',
+        OIDC_REDIRECT_URI: `${local}/api/auth/oidc/callback`,
+        OIDC_LIBELLE: 'À la maison ou en VPN',
+        OIDC_SECOND_ISSUER: invite.issuer,
+        OIDC_SECOND_CLIENT_ID: 'kanevas-invites',
+        OIDC_SECOND_CLIENT_SECRET: 'autre-secret',
+        OIDC_SECOND_REDIRECT_URI: `${local}/api/auth/oidc/second/callback`,
+        OIDC_SECOND_LIBELLE: 'Code par email',
+      }, port);
+      browser = await launch();
+      const ctx = await browser.newContext({ baseURL: local, ignoreHTTPSErrors: true, viewport: { width: 360, height: 800 } });
+      await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: local });
+      const page = await ctx.newPage();
+      page.setDefaultTimeout(30000);
+      await page.goto('/');
+      await page.getByRole('link', { name: c.bouton }).click();
+      await page.getByRole('heading', { name: 'Aucun univers pour l’instant.' }).waitFor();
+      await attendre(page);
+      for (const width of [360, 390, 760, 761, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        const m = (await page.evaluate(MESURE)) as Record<string, unknown>;
+        const ou = `${c.nom} à ${width} px : ${JSON.stringify(m)}`;
+        assert.equal(m.identifiantDedans, true, ou);
+        assert.equal(m.valeurDedans, true, ou);
+        assert.equal(m.boutonDedans, true, ou);
+        assert.equal(m.boutonEntier, true, ou);
+        assert.equal(m.valeurAvantBouton, true, ou);
+        assert.equal(m.sansDefilement, true, ou);
+        assert.equal(m.infobulle, c.ident, ou);
+        assert.equal(m.points, 'ellipsis', ou);
+        // A 60-character address does not fit a phone; « teo » is never cut.
+        if (!c.long) assert.equal(m.coupe, false, ou);
+        else if (width <= 390) assert.equal(m.coupe, true, ou);
+        if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/${c.nom}-${width}.png`, fullPage: true });
+      }
+      // The value's room is computed from its own width: no short identifier may lose a letter to rounding.
+      if (!c.long) {
+        for (const width of [360, 1280]) {
+          await page.setViewportSize({ width, height: 800 });
+          assert.deepEqual(await page.evaluate(`(() => {
+            const v = document.querySelector('.accueil-vide .identifiant .valeur');
+            const avant = v.textContent;
+            const coupes = ['a', 'lea', 'teo', 'antor', 'mira', 'william', 'jean-paul', 'iiiiiiii', 'MMMMMM', 'zoe.martin', 'élodie_42'].filter((nom) => {
+              v.textContent = nom;
+              const t = document.createRange();
+              t.selectNodeContents(v);
+              return t.getBoundingClientRect().width > v.getBoundingClientRect().width + 0.01;
+            });
+            v.textContent = avant;
+            return coupes;
+          })()`), [], `identifiants courts coupés à ${width} px`);
+        }
+      }
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.getByRole('button', { name: 'Copier l’identifiant' }).click();
+      await page.getByText('Identifiant copié').waitFor();
+      assert.equal(await page.evaluate('navigator.clipboard.readText()'), c.ident, c.nom);
+    } finally {
+      await browser?.close();
+      k?.stop();
+      maison.stop();
+      invite.stop();
+      rmSync(dossier, { recursive: true, force: true });
+    }
+  }
 });

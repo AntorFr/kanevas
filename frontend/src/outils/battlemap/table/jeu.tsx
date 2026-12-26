@@ -229,7 +229,7 @@ function Partie({
   const masques = useMemo(() => new Set(gm ? (table as TableMJ).etat.calques_masques : []), [gm, table]);
   const vuePartagee = gm ? (table as TableMJ).etat.vue : (table as TableJoueur).vue;
   const proprietaires = gm ? (table as TableMJ).proprietaires : {};
-  const nomMembre = (id: number | undefined) => (id === undefined ? null : membres.find((m) => m.compteId === id)?.username ?? 'Membre');
+  const nomMembre = (id: number | undefined) => (id === undefined ? null : membres.find((m) => m.compteId === id)?.nom ?? 'Membre');
   const plein = pions.length >= PIONS_MAX || pleine;
   // The player's drag: what the server said she may do (`deplacement`), withdrawn while the stream is down. No rule is kept here.
   const siens = useMemo(() => new Set(gm ? [] : (table as TableJoueur).mesPions ?? []), [gm, table]);

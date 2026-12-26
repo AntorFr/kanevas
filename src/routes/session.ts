@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { env } from '../config/env.js';
-import { assurerCompte, lireCompte, poserEstampilleAdmin } from '../services/comptes.js';
+import type { Compte } from '../services/types.js';
+import { lireCompte, modifierCompte, poserEstampilleAdmin } from '../services/comptes.js';
 import { resoudreFiche, resoudreUnivers } from '../services/cles.js';
 import { introuvable } from '../services/erreurs.js';
 import { estMJQuelquePart } from '../services/sons.js';
@@ -21,9 +22,10 @@ import {
 } from '../services/session.js';
 import multipart from '@fastify/multipart';
 import { registerErreurs } from './erreurs.js';
-import { GROUPE_ADMIN } from './groupe-admin.js';
+import { estAdminSession, peutCreerUnivers } from './groupe-admin.js';
 import { adresseLisible, chargerFrontend } from './frontend.js';
 import { pageIntrouvable, urlConnexion } from './pages.js';
+import { getOidcSettings, type Fournisseur } from '../services/oidc.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -47,13 +49,18 @@ export const FICHIERS_MARQUE = [
 export function ouvrirSession(
   app: FastifyInstance,
   reply: FastifyReply,
-  username: string,
+  compte: Compte,
   groups: string[],
+  fournisseur: Fournisseur = 'principal',
 ) {
-  const compte = assurerCompte(app.db, username); // B-1 / AD-13: created on first sign-in
-  // The admin stamp of a token of level « Administrateur » (AD-sons-admin-1): written at every sign-in, null without the group.
-  poserEstampilleAdmin(app.db, compte.id, groups.includes(GROUPE_ADMIN), app.horloge());
-  reply.setCookie(SESSION_COOKIE, encoderSession({ id: compte.id, groups }), {
+  // Only the main provider's groups count (AD-connexion-5): the second opens a session with none and never
+  // touches the admin stamp, or its sign-in would strip the tokens of level « Administrateur ».
+  const groupes = fournisseur === 'principal' ? groups : [];
+  if (fournisseur === 'principal') {
+    // The admin stamp of a token of level « Administrateur » (AD-sons-admin-1): written at every sign-in, null without the group.
+    poserEstampilleAdmin(app.db, compte.id, estAdminSession({ groups: groupes, fournisseur }), app.horloge());
+  }
+  reply.setCookie(SESSION_COOKIE, encoderSession({ id: compte.id, groups: groupes, fournisseur }), {
     path: '/',
     httpOnly: true,
     sameSite: 'lax',
@@ -173,14 +180,36 @@ export async function registerSessionRoutes(app: FastifyInstance, gardees: Enreg
 }
 
 function registerGuardedRoutes(app: FastifyInstance) {
-  app.get('/api/moi', async (request) => {
+  const vueMoi = (request: FastifyRequest) => {
     const compte = lireCompte(app.db, request.session!.id)!;
     return {
       username: compte.username,
-      groups: request.session!.groups,
+      mail: compte.email,
+      pseudo: compte.pseudo,
+      nom: compte.nom,
+      identifiant: compte.username ?? compte.email,
+      groups: request.session!.fournisseur === 'principal' ? request.session!.groups : [],
+      fournisseur: request.session!.fournisseur,
+      // The label of the provider that opened the session; the stub's own words in stub mode.
+      connexion: env.KANEVAS_STUB
+        ? 'Mode bouchon'
+        : (getOidcSettings(request.session!.fournisseur)?.libelle ?? null),
       limites: { contenuSection: MAX_CONTENU_SECTION },
       mjQuelquePart: estMJQuelquePart(app.db, compte.id),
+      peutCreerUnivers: peutCreerUnivers(request.session!),
     };
+  };
+  app.get('/api/moi', async (request) => vueMoi(request));
+
+  // The account's own three names (AD-connexion-4); a field absent is untouched, null or blank clears it.
+  app.patch('/api/moi', async (request) => {
+    const corps = (request.body ?? {}) as Record<string, unknown>;
+    modifierCompte(app.db, request.session!.id, {
+      pseudo: corps.pseudo as string | null | undefined,
+      login: corps.login as string | null | undefined,
+      mail: corps.mail as string | null | undefined,
+    });
+    return vueMoi(request);
   });
 
   // Preview (AD-113): renders what the reading would, reads and writes nothing.

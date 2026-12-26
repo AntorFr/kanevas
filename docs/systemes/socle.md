@@ -6,7 +6,7 @@ The product as a whole: who Kanevas is for, the needs and journeys no single sub
 
 | Page | Covers |
 |---|---|
-| [acces.md](socle/acces.md) | Sign-in and the session, accounts, the home page E-1, creating a universe E-2, members E-4, universe settings E-14, administration E-5 and its « Limites » panel, the suggestion of accounts, deleting a universe, journeys P-1, P-2 and P-42, the routes of accounts, universes and the instance |
+| [acces.md](socle/acces.md) | Sign-in and the session, the sign-in page E-connexion-1, accounts, « Mon compte » E-connexion-2, the home page E-1, creating a universe E-2, members E-4, universe settings E-14, administration E-5 and its « Limites » panel, the suggestion of accounts, deleting a universe, journeys P-1, P-2 and P-42, the routes of accounts, universes and the instance |
 | [donnees.md](socle/donnees.md) | The entities every subsystem shares, the tables `comptes`, `univers`, `membres` and `reglages_instance`, the twelve rules of right, schema evolution |
 | [exploitation.md](socle/exploitation.md) | Deployment and the volume, configuration, the image and the release, the web archive published with each version (AD-web-publie-1 to 6), stub mode and its seed data, the threat table |
 | [interface.md](socle/interface.md) | The format, navigation and sidebar, the top bar and player mode, shared states and texts, the roles × screens × actions rules, the shell components, mockups |
@@ -18,7 +18,7 @@ The product as a whole: who Kanevas is for, the needs and journeys no single sub
 |---|---|---|
 | **GM** | prepares sessions in the evening or on Sundays at a desk; updates the world after a game; several GMs can manage the same universe, all equal | computer, mouse and keyboard |
 | **Player** | rereads what they know between sessions, often on the bus or the couch; writes a session report the next day; maintains their character's story | phone for reading, computer for writing |
-| **Instance admin** | a last resort when a universe has no reachable GM; corrects membership without reading content | computer |
+| **Instance admin** | creates the universes (AD-connexion-6); a last resort when a universe has no reachable GM, correcting membership without reading content | computer |
 | **Agent** | a member's assistant: never a role of its own, always the permissions of the person talking to it | — |
 | **Script** | a program outside Kanevas pushing through the token APIs; never a role of its own: it acts with an account's token, hence that account's permissions in the universes the token reaches | the author's machine |
 
@@ -29,7 +29,7 @@ Roles apply **per universe**: the same account can be GM in one universe and Pla
 ## Map
 
 - `src/server.ts`, `src/app.ts`: startup and assembly of the one Fastify application (`buildApp`), where every route registers (AD-4), through `monterApp` (`src/app-socle.ts`: the base and the two guards). `src/config/env.ts` reads the environment.
-- `src/routes/`: thin routes. `health.ts` (`GET /healthz`), `auth.ts` with `services/oidc.ts` (OIDC login and callback), `session.ts` (the guard and the brand files), `frontend.ts` (the build behind the guard), `erreurs.ts` (service errors into HTTP answers), `pages.ts` (the stub's HTML pages), `bouchon.ts` (stub mode), `univers.ts`, `instance.ts`.
+- `src/routes/`: thin routes. `health.ts` (`GET /healthz`), `auth.ts` with `services/oidc.ts` (OIDC login and callback), `session.ts` (the guard and the brand files), `frontend.ts` (the build behind the guard), `erreurs.ts` (service errors into HTTP answers), `pages.ts` (the server's HTML pages: sign-in, refusal, unavailability, and the stub's), `bouchon.ts` (stub mode), `univers.ts`, `instance.ts`.
 - `src/services/`: the only code that reads or writes data (AD-2): `comptes`, `univers`, `membres`, `instance`, `droits`, `session`, `cles`, `historique`, plus the services of each subsystem.
 - `src/db/`: opening the SQLite file and the numbered migrations applied at startup (AD-14).
 - `frontend/`: the React and Vite application (AD-57). The shell is `Cadre.tsx` and `Barre.tsx`; screens register in `registre.ts`; the sidebar items are in `items.ts`; tokens and components are in `frontend/src/ui/`.
@@ -43,8 +43,8 @@ The volume `/data` holds the database, `session.key`, `claude/oauth-token` and `
 ## Needs
 
 - **B-1** — The first sign-in creates an account with access to no universe. *(P-1, `socle/acces.md`)*
-- **B-2** — Creating a universe makes the creator its GM. *(P-1)*
-- **B-3** — A GM adds an account by its exact identifier, as GM or Player. *(P-2)*
+- **B-2** — Creating a universe, the instance admin's alone (AD-connexion-6), makes the creator its GM. *(P-1)*
+- **B-3** — A GM adds an account by its login, mail or displayed name (AD-connexion-7), as GM or Player. *(P-2)*
 - **B-4** — An account that loses its last role in a universe gets the answer of an unknown universe. *(P-2)*
 - **B-5** — A universe keeps at least one GM. *(P-2)*
 - **B-6** — The instance admin sees names and members, never content. *(P-2)*
@@ -54,21 +54,24 @@ The volume `/data` holds the database, `session.key`, `claude/oauth-token` and `
 - **B-41** — A GM deletes a universe by typing its name. *(`socle/acces.md`)*
 - **B-89** — The largest file is an instance setting changed on E-5. *(`socle/acces.md`; the identifier also numbers a modification target in `../vaisseaux.md` and the body illustrations in `../carte-spatiale.md`)*
 - **B-156** — The three « add an account » fields suggest existing accounts. *(P-42)*
+- **B-connexion-8** — No account can take another's login or pseudo, whatever the case. *(`socle/acces.md`)*
 
 Each need is stated in full in the page that serves it.
 
 ## Journeys
 
-- **P-1** — Get started: a new account signs in, creates a universe or gives its identifier to a GM. [acces.md](socle/acces.md)
+- **P-1** — Get started: a new account signs in, then gives its identifier to a GM; the instance admin creates a universe. [acces.md](socle/acces.md)
 - **P-2** — Gather the table: a GM adds, changes and removes members; the admin repairs membership as a last resort. [acces.md](socle/acces.md)
 - **P-42** — Add someone without remembering their identifier. [acces.md](socle/acces.md)
 
 ## Screens
 
 - **E-0** — names no screen: a typing slip of an earlier text. [interface.md](socle/interface.md)
-- **E-1 Home** — the account's universes as cards, with its role in each; « Créer un univers ». [acces.md](socle/acces.md) (the card illustration: `../mediatheque/illustrations.md`)
+- **E-connexion-1 Sign-in page** — one button per provider, when two are configured; mockup `docs/maquettes/econnexion-1-connexion.html`. [acces.md](socle/acces.md)
+- **E-connexion-2 Mon compte** — pseudo, login and mail of one's account; mockup `docs/maquettes/econnexion-2-mon-compte.html`. [acces.md](socle/acces.md)
+- **E-1 Home** — the account's universes as cards, with its role in each; « Créer un univers » for who may. [acces.md](socle/acces.md) (the card illustration: `../mediatheque/illustrations.md`)
 - **E-2 Create a universe** — name and description; the creator becomes GM. [acces.md](socle/acces.md)
-- **E-4 Members (GM)** — list, add by identifier with suggestion, change role, remove. [acces.md](socle/acces.md)
+- **E-4 Members (GM)** — list, add by login, mail or displayed name with suggestion, change role, remove. [acces.md](socle/acces.md)
 - **E-5 Administration** — the instance's universes and their members, the assistant token, the image engine, API tokens, the file size limit; instance admin only. [acces.md](socle/acces.md)
 - **E-14 Universe settings (GM)** — identity, game system, sheet types, tools, deletion. [acces.md](socle/acces.md)
 - The sidebar, the top bar, the account menu and the shell states: [interface.md](socle/interface.md).
@@ -80,8 +83,8 @@ The socle owns `comptes`, `univers`, `membres` and `reglages_instance`; the enti
 ## Invariants
 
 1. **One path to data** (AD-2). Only `src/services/` reads or writes the tables (`src/db/` opens and migrates them); routes and agent tools carry no SQL. An agent tool composes service functions a route also calls, so no door has weaker guards than another.
-2. **Every route is guarded by the session** (AD-15) except `/healthz`, `/api/auth/*`, the seven brand files (AD-135), the token scopes (`/api/import/v1/*`, `/api/v1/*`, `/mcp`, which open only with a Bearer token and ignore the cookie) and, in stub mode, `/connexion-bouchon`. Under `/api` a missing session answers 401. Routes needing a session are registered in the guarded scope of `registerSessionRoutes`, from the `gardees` list of `buildApp` (`src/app.ts`).
-3. **Roles are read at each request** (AD-9). The OIDC callback authenticates an identity and opens a session carrying the identifier and groups; no universe role comes from Authelia or from the session. Without the four `OIDC_*` variables login and callback answer 404; an empty or invalid value stops the startup. Stub mode (`KANEVAS_STUB=1`) swaps Authelia for `/connexion-bouchon` and refuses to start if any `OIDC_*` variable is set (AD-55).
+2. **Every route is guarded by the session** (AD-15) except `/healthz`, `/api/auth/*`, the seven brand files (AD-135), `/connexion` (with two providers), the token scopes (`/api/import/v1/*`, `/api/v1/*`, `/mcp`, which open only with a Bearer token and ignore the cookie) and, in stub mode, `/connexion-bouchon`. Under `/api` a missing session answers 401. Routes needing a session are registered in the guarded scope of `registerSessionRoutes`, from the `gardees` list of `buildApp` (`src/app.ts`).
+3. **Roles are read at each request** (AD-9). The OIDC callback authenticates an identity, by Authelia or by the second provider (AD-connexion-1), and opens a session carrying the account id, the groups and the provider; no universe role comes from a provider or from the session. Without the four `OIDC_*` variables login and callback answer 404; an empty or invalid value stops the startup. Stub mode (`KANEVAS_STUB=1`) swaps Authelia for `/connexion-bouchon` and refuses to start if any `OIDC_*` variable is set (AD-55).
 4. **What a reader cannot read does not exist** for them. An unreadable resource answers like an unknown address (404 with the same body); a count of hidden things is never given; a refusal never confirms existence.
 5. **The version has a single source**: the Docker build argument `APP_VERSION`, derived from the pushed semver tag. `package.json` has no `version` field. `/healthz` answers `kanevas <version>` with no data and is public.
 6. **No ORM** (AD-5, AD-14): SQLite through `better-sqlite3`, the numbered migrations of `src/db/migrations/` applied at startup. A migration takes the next number when its slice merges (AD-51).
@@ -105,7 +108,7 @@ Each decision is stated in the invariants above and in the page of its topic, wi
 | AD-3 | **Everything in TypeScript on Node** | `adr/ad-3-everything-in-typescript-on-node.md` | in force |
 | AD-4 | **Every HTTP route in the single Fastify application** | `adr/ad-4-every-http-route-in-the-single-fastify.md` | in force |
 | AD-5 | **All structured data in the single SQLite file** | `adr/ad-5-all-structured-data-in-the-single-sqlite.md` | in force |
-| AD-9 | **Authelia says who, the members table says what** | `adr/ad-9-authelia-says-who.md` | in force |
+| AD-9 | **Authelia says who, the members table says what** | `adr/ad-9-authelia-says-who.md` | in force (identity completed by AD-connexion-1 and 3) |
 | AD-10 | **A new repository, selective reuse** | `adr/ad-10-new-repository.md` | in force |
 | AD-13 | **An account is created at the first authentication** | `adr/ad-13-account-created-on-first-authentication.md` | in force |
 | AD-14 | **Migrations: numbered SQL files applied at startup** | `adr/ad-14-migrations.md` | in force |
@@ -122,6 +125,15 @@ Each decision is stated in the invariants above and in the page of its topic, wi
 | AD-92 | **Bundled fonts and icons** | `adr/ad-92-bundled-fonts-and-icons.md` | in force |
 | AD-135 | **The brand files are public static files of the server** | `adr/ad-135-the-brand-files-are-public-static-files.md` | in force |
 | AD-143 | **Instance settings** | `adr/ad-143-instance-settings.md` | in force |
+| AD-connexion-1 | **Two named providers, the second all or nothing** | `adr/ad-connexion-1-two-named-providers.md` | in force |
+| AD-connexion-2 | **A sign-in page and one route pair per provider** | `adr/ad-connexion-2-one-route-pair-per-provider.md` | in force |
+| AD-connexion-3 | **An account is found by its provider's key only** | `adr/ad-connexion-3-one-matching-key-per-provider.md` | in force |
+| AD-connexion-4 | **Login, mail, pseudo, and one displayed name computed by the database** | `adr/ad-connexion-4-login-mail-pseudo-displayed-name.md` | in force |
+| AD-connexion-5 | **The session carries its provider; the admin needs a principal session** | `adr/ad-connexion-5-admin-needs-a-principal-session.md` | in force |
+| AD-connexion-6 | **Creating a universe is the instance admin's** | `adr/ad-connexion-6-only-the-admin-creates-a-universe.md` | in force |
+| AD-connexion-7 | **Finding an account to add: by login, mail or displayed name, never when the text names two accounts** | `adr/ad-connexion-7-finding-an-account-to-add.md` | in force |
+| AD-connexion-8 | **A login or mail written by its owner is trusted (accepted risk)** | `adr/ad-connexion-8-a-written-login-or-mail-is-trusted.md` | in force |
+| AD-connexion-9 | **A login or a pseudo designates one account, whatever its case** | `adr/ad-connexion-9-a-name-designates-one-account.md` | in force |
 | AD-rust-1 | **One Cargo workspace in `rust/`, one crate per module** | `adr/ad-rust-1-one-cargo-workspace-in-rust-one-crate.md` | in force |
 | AD-rust-2 | **`wasm-bindgen --target web`, one artefact shared by both sides** | `adr/ad-rust-2-wasm-bindgen-target-web-one.md` | in force |
 | AD-rust-3 | **`npm run build:wasm` is the only way Rust gets compiled** | `adr/ad-rust-3-npm-run-build.md` | in force |

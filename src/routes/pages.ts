@@ -1,4 +1,5 @@
 import { env } from '../config/env.js';
+import { getOidcSettings, type Fournisseur } from '../services/oidc.js';
 
 export function echapper(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -18,9 +19,21 @@ export function page(titre: string, corps: string): string {
 <main style="max-width:32rem;margin:2rem auto;padding:0 1rem">${corps}</main></body></html>`;
 }
 
-/** Where a person without a session is sent: the test-account choice in stub mode, else Authelia. */
+/** Where a person without a session is sent: the test-account choice in stub mode, else sign-in. */
 export function urlConnexion(): string {
-  return env.KANEVAS_STUB ? '/connexion-bouchon' : '/api/auth/oidc/login';
+  if (env.KANEVAS_STUB) return '/connexion-bouchon';
+  // With both providers the sign-in is the page that offers one button each (E-connexion-1).
+  return getOidcSettings('second') ? '/connexion' : '/api/auth/oidc/login';
+}
+
+/** E-connexion-1: one link per configured provider, the main one first; labels are escaped. */
+export function pageConnexion(): string {
+  const lien = (href: string, f: Fournisseur) =>
+    `<a href="${href}" style="display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid #767680;border-radius:8px;color:#14141a;text-decoration:none;text-align:center;background:#f6f6f8">${echapper(getOidcSettings(f)!.libelle)}</a>`;
+  return page(
+    'Connexion',
+    `<h1>Connexion à Kanevas</h1><p>Choisissez comment vous connecter.</p><div style="display:flex;flex-direction:column;gap:12px;margin-top:1.5rem">${lien('/api/auth/oidc/login', 'principal')}${lien('/api/auth/oidc/second/login', 'second')}</div>`,
+  );
 }
 
 export const pageRefusee = () =>
@@ -29,10 +42,10 @@ export const pageRefusee = () =>
     `<h1>Connexion refusée</h1><p>La connexion a été refusée.</p><p><a href="${urlConnexion()}">Réessayer</a></p>`,
   );
 
-export const pageIndisponible = () =>
+export const pageIndisponible = (fournisseur: Fournisseur = 'principal') =>
   page(
     'Connexion indisponible',
-    `<h1>Connexion indisponible</h1><p>Authelia ne répond pas pour l’instant. Réessayez dans un moment.</p><p><a href="${urlConnexion()}">Réessayer</a></p>`,
+    `<h1>Connexion indisponible</h1><p>${fournisseur === 'second' ? 'Le service de connexion' : 'Authelia'} ne répond pas pour l’instant. Réessayez dans un moment.</p><p><a href="${urlConnexion()}">Réessayer</a></p>`,
   );
 
 export const pageIntrouvable = () =>

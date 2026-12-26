@@ -10,7 +10,7 @@ Three screens need the same field.
 
 ## Decision
 
-`ChampCompte` in `frontend/src/` is used by `ListeMembres` (E-4 and E-5) and by the form of the GMs of a system (`ecrans/systeme/onglet-mj.tsx`, mounted by `ecrans/systeme-membres.tsx`). It is an ARIA combobox (`role="combobox"`, `aria-expanded`, `aria-activedescendant`, a listbox of options) with a debounced call; the last answer wins (a stale answer is dropped) and a failed call shows nothing. It takes the URL of its route as a property; the field stays a free text field, so the add call is unchanged. It takes the ARIA pattern, keys and list style of the sub-type field of E-9 but asks the server instead of filtering a local list. Colours and the field come from the existing tokens and `Champ`.
+`ChampCompte` in `frontend/src/` is used by `ListeMembres` (E-4 and E-5) and by the form of the GMs of a system (`ecrans/systeme/onglet-mj.tsx`, mounted by `ecrans/systeme-membres.tsx`). It is an ARIA combobox (`role="combobox"`, `aria-expanded`, `aria-activedescendant`, a listbox of options) with a debounced call; the last answer wins (a stale answer is dropped) and a failed call shows nothing. It takes the URL of its route as a property; the field stays a free text field: the add call sends the `compteId` of a picked suggestion, else the typed text (AD-connexion-7). It takes the ARIA pattern, keys and list style of the sub-type field of E-9 but asks the server instead of filtering a local list. Colours and the field come from the existing tokens and `Champ`.
 
 ## Rejected options
 

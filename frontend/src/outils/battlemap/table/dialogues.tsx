@@ -9,7 +9,7 @@ import { Bibliotheque } from '../cartes/bibliotheque';
 import { ChoixFiche } from '../cartes/proprietes';
 import type { AssetCarte } from '../cartes/types';
 
-export interface Membre { compteId: number; username: string; role: string }
+export interface Membre { compteId: number; username: string | null; nom: string; role: string }
 export interface SpecPion { nom: string; assetId: string | null; ficheId: string | null; proprietaire: number | null }
 
 type Source = 'fiche' | 'asset' | 'disque';
@@ -85,7 +85,7 @@ export function AjouterPion({
           <span className="">Propriétaire (facultatif)</span>
           <select value={proprietaire} onChange={(e) => setProprietaire(e.target.value)}>
             <option value="">Sans propriétaire</option>
-            {membres.map((m) => <option key={m.compteId} value={m.compteId}>{m.username}</option>)}
+            {membres.map((m) => <option key={m.compteId} value={m.compteId}>{m.nom}</option>)}
           </select>
         </label>
         {erreur && <Alerte>{erreur}</Alerte>}
@@ -115,7 +115,7 @@ export function ChoixProprietaire({
           <span className="">Propriétaire</span>
           <select value={valeur} onChange={(e) => setValeur(e.target.value)}>
             <option value="">Sans propriétaire</option>
-            {membres.map((m) => <option key={m.compteId} value={m.compteId}>{m.username}</option>)}
+            {membres.map((m) => <option key={m.compteId} value={m.compteId}>{m.nom}</option>)}
           </select>
         </label>
         {echec && <Alerte>L’action n’a pas abouti.</Alerte>}

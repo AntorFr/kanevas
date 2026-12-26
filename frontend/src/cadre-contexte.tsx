@@ -26,6 +26,8 @@ export function useCharge<T>(chemin: string | null): [Charge<T>, () => void] {
 
 interface Cadre {
   moi: Charge<Moi>;
+  /** Reads `/api/moi` again (after the account's names changed). */
+  rechargerMoi: () => void;
   univers: Charge<UniversListe[]>;
   /** Reloads the list of universes (after a creation, or « Réessayer »). */
   recharger: () => void;
@@ -35,11 +37,11 @@ const Contexte = createContext<Cadre | null>(null);
 
 /** Data shared by the frame and the screens: who I am and my universes. */
 export function FournisseurCadre({ children }: { children: ReactNode }) {
-  const [moi] = useCharge<Moi>('/api/moi');
+  const [moi, rechargerMoi] = useCharge<Moi>('/api/moi');
   const [univers, recharger] = useCharge<UniversListe[]>('/api/univers');
   const valeur = useMemo(
-    () => ({ moi, univers, recharger }),
-    [moi, univers, recharger],
+    () => ({ moi, rechargerMoi, univers, recharger }),
+    [moi, rechargerMoi, univers, recharger],
   );
   const [mode, setMode] = useState<ModeVue>('mj');
   const [bascule, setBascule] = useState(false);
@@ -138,6 +140,7 @@ function useCadre(): Cadre {
 }
 
 export const useMoi = () => useCadre().moi;
+export const useRechargerMoi = () => useCadre().rechargerMoi;
 export const useUnivers = () => {
   const { univers, recharger } = useCadre();
   return { univers, recharger };

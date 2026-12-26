@@ -28,12 +28,16 @@ const versUnivers = (r: UniversRow): Univers => ({
   creeLe: r.cree_le,
 });
 
-/** Any account creates a universe and becomes its GM (B-2). */
+/**
+ * Only the instance admin creates a universe and becomes its GM (AD-connexion-6): `admin` is the actor's flag, read by the
+ * route from the session (`estAdminSession`, or true in stub mode). Left out, it is true: the stub's seed and its tests.
+ */
 export function creerUnivers(
   db: Db,
   compteId: number,
-  entree: { nom: string; description?: string },
+  entree: { nom: string; description?: string; admin?: boolean },
 ): Univers {
+  if (entree.admin === false) throw refuse('Seul l’administrateur peut créer un univers.');
   const nom = entree.nom.trim();
   if (nom.length < 1 || nom.length > 80) throw invalide('Le nom doit faire de 1 à 80 caractères.');
   if ((entree.description ?? '').length > 500) throw invalide('La description doit faire 500 caractères au plus.');

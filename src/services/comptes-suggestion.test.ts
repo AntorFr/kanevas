@@ -26,11 +26,11 @@ function monde(noms: string[] = []) {
   ajouterMembre(db, antor, u, 'lea', 'joueur');
   return { db, antor, lea, u };
 }
-const noms = (r: { username: string }[]) => r.map((x) => x.username);
+const noms = (r: { nom: string }[]) => r.map((x) => x.nom);
 
 test('préfixe : te → teo ; le → rien (lea est membre) ; antor MJ exclu', () => {
   const { db, antor, u } = monde();
-  assert.deepEqual(suggererComptes(db, { compteId: antor }, { univers: u }, 'te'), [{ username: 'teo' }]);
+  assert.deepEqual(noms(suggererComptes(db, { compteId: antor }, { univers: u }, 'te')), ['teo']);
   assert.deepEqual(suggererComptes(db, { compteId: antor }, { univers: u }, 'le'), []);
   assert.deepEqual(suggererComptes(db, { compteId: antor }, { univers: u }, 'an'), []);
 });
@@ -64,7 +64,7 @@ test('préfixe vide ou blanc : [] ; seul l’identifiant sort', () => {
   const { db, antor, u } = monde();
   for (const p of ['', '   ', '\t']) assert.deepEqual(suggererComptes(db, { compteId: antor }, { univers: u }, p), []);
   const [premier] = suggererComptes(db, { compteId: antor }, { univers: u }, 't');
-  assert.deepEqual(Object.keys(premier), ['username']);
+  assert.deepEqual(Object.keys(premier), ['compteId', 'nom']);
 });
 
 test('gardes : joueur refuse, étranger et id inconnu introuvable, la cible système suit la garde de l’ajout d’un MJ de système', () => {

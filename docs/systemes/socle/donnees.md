@@ -6,8 +6,8 @@ The entities every subsystem shares, the tables the socle owns, the rules of rig
 
 | Entity | Holds | Relationships | Who reads | Who writes |
 |---|---|---|---|---|
-| **account** | the Authelia identifier (`username`, unique), the creation date; no role; the time of the last sign-in carrying the admin group (`admin_vu_le`, read only by `estAdministrateurJeton`) | — | the account itself; the members of a shared universe (its identifier); a GM entering an exact identifier learns only whether it exists; the instance admin | created at the first sign-in (B-1, AD-13) |
-| **universe** | name, description, creation date, key | → game system (optional) | its members; its name and member count: the instance admin | creation: any account (B-2); update: GM; deletion: GM |
+| **account** | a login (`username`, unique, optional; no new one that differs only by case, AD-connexion-9), a mail (unique, lowercase, optional; one of the two is required), a pseudo (unique ignoring case, optional), the creation date; no role; the time of the last sign-in carrying the admin group (`admin_vu_le`, read only by `estAdministrateurJeton`) | — | the account itself; the members of a shared universe (its displayed name; the member list also carries its login); a GM adding by login, mail or displayed name learns whether it matches, and the suggestion shows displayed names (never a mail that is not one); the instance admin | created at the first sign-in (B-1, AD-13); its login, mail and pseudo: the account itself (« Mon compte », AD-connexion-4) |
+| **universe** | name, description, creation date, key | → game system (optional) | its members; its name and member count: the instance admin | creation: the instance admin (B-2, AD-connexion-6; any account in stub mode); update: GM; deletion: GM |
 | **member** | (universe, account, GM \| Player role) | universe, account | the universe's members; the instance admin | the universe's GM; the instance admin (this table only, AD-9, AD-86); at least one GM per universe (B-5) |
 | **instance setting** | key, value, date and account of the change | — | the instance admin | the instance admin (AD-143) |
 | **sheet, section, relation, link, alias, label** | `../fiches.md` | universe | the rules below | `../fiches.md` |
@@ -23,16 +23,16 @@ The entities every subsystem shares, the tables the socle owns, the rules of rig
 
 | Table | Columns (excluding keys) | Constraints |
 |---|---|---|
-| `comptes` | `id`, `username` (Authelia identifier, the `preferred_username`), `cree_le`, `admin_vu_le` | unique non-empty `username`; never a role or a group (groups live in the session) |
+| `comptes` | `id`, `username` (the login: Authelia's `preferred_username`, or chosen), `email`, `pseudo`, `cree_le`, `admin_vu_le`, `nom_affiche` (generated: pseudo, else login, else mail) | `username` and `email` nullable and unique, `email` in lowercase, `pseudo` nullable, of 1 to 40 characters and unique ignoring ASCII case, at least one of login and mail; the service refuses a login or a pseudo that already designates another account (AD-connexion-9); never a role or a group (groups live in the session) |
 | `univers` | `id`, `nom`, `description`, `cree_le`, `cle` | `nom` of 1 to 80 characters after trimming; the key is drawn and changed only in `services/cles.ts` |
 | `membres` | `univers_id`, `compte_id`, `role` (`mj` \| `joueur`) | primary key (`univers_id`, `compte_id`); foreign keys; an index by account; at least one `mj` per universe is enforced by the service (B-5), not by the database |
 | `reglages_instance` | `cle`, `valeur`, `modifie_le`, `modifie_par` | primary key `cle`; `modifie_par` is `SET NULL` with its account; the only key is `fichiers_max_mo`, from 1 to 500, 75 by default |
 
-The instance admin is not data (AD-9): their only read outside the universes they belong to is each universe's name and member count and the member list (identifier, role); their only action is to add, change the role of and remove a member (B-6). They never read nor change a description, a sheet or anything else.
+The instance admin is not data (AD-9): their only read outside the universes they belong to is each universe's name and member count and the member list (displayed name, role); their actions there are to add, change the role of and remove a member (B-6), and they alone create a universe (AD-connexion-6). They never read nor change a description, a sheet or anything else.
 
 ## Permission rules, one sentence each
 
-1. Content permissions come from **membership**, never from Authelia (AD-9). Authelia provides one thing: the instance admin role (the `parents` group), which reads universe names and members and writes only the members table.
+1. Content permissions come from **membership**, never from Authelia (AD-9). Authelia provides one thing: the instance admin role (the `parents` group), which reads universe names and members, writes only the members table of universes they do not belong to, and creates universes (AD-connexion-6).
 2. The **GM** reads and writes everything in their universe (AD-18); a **player** follows each section's toggles (AD-19).
 3. What an account cannot read **does not exist** for it: absent from lists, searches, maps and links, and its address returns 404 (AD-22).
 4. A **file** is served only by the route that rechecks these permissions (AD-7, AD-36); in a sheet it is shown only if its container **and** the file are readable (AD-111, `../mediatheque.md`).

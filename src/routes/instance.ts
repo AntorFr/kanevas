@@ -24,7 +24,7 @@ import { suggererComptes } from '../services/comptes.js';
 import { corpsAjout, corpsRole, idDeChemin } from './univers.js';
 
 export { GROUPE_ADMIN } from './groupe-admin.js';
-import { GROUPE_ADMIN } from './groupe-admin.js';
+import { estAdminSession } from './groupe-admin.js';
 
 /**
  * Instance administration routes (B-6, AD-86): thin wrappers over `services/instance`.
@@ -35,7 +35,7 @@ import { GROUPE_ADMIN } from './groupe-admin.js';
 export function registerInstanceRoutes(app: FastifyInstance) {
   const acteur = (request: FastifyRequest): ActeurInstance => ({
     compteId: request.session!.id,
-    admin: request.session!.groups.includes(GROUPE_ADMIN),
+    admin: estAdminSession(request.session!),
   });
 
   // Runs before any parameter or body validation, so a non-admin learns nothing.
@@ -154,8 +154,8 @@ export function registerInstanceRoutes(app: FastifyInstance) {
 
   app.post('/api/instance/univers/:id/membres', async (request, reply) => {
     const id = idDeChemin((request.params as { id: string }).id);
-    const { username, role } = corpsAjout(request);
-    const membre = ajouterMembreInstance(app.db, acteur(request), id, username, role);
+    const { designation, role } = corpsAjout(request);
+    const membre = ajouterMembreInstance(app.db, acteur(request), id, designation, role);
     return reply.code(201).send(membre);
   });
 
@@ -196,8 +196,8 @@ export function registerInstanceRoutes(app: FastifyInstance) {
 
   app.post('/api/instance/systemes/:sid/membres', async (request, reply) => {
     const sid = idDeChemin((request.params as { sid: string }).sid);
-    const { username } = corpsAjout(request);
-    return reply.code(201).send(ajouterMJSysteme(app.db, acteur(request), sid, username));
+    const { designation } = corpsAjout(request);
+    return reply.code(201).send(ajouterMJSysteme(app.db, acteur(request), sid, designation));
   });
 
   app.delete('/api/instance/systemes/:sid/membres/:compteId', async (request, reply) => {

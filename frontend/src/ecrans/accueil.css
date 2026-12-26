@@ -7,6 +7,9 @@
 .connecte { display: flex; align-items: center; gap: 8px; margin: var(--e-3) 0 0; color: var(--texte-2); font-size: var(--t-14); }
 .connecte .avatar { width: 20px; height: 20px; font-size: 9px; }
 .connecte strong { color: var(--texte); font-weight: 600; }
+/* A guest is named by a long email, with nowhere to break: it wraps instead of widening the page. */
+.entete-liste > div { min-width: 0; max-width: 100%; }
+.connecte span { min-width: 0; overflow-wrap: anywhere; }
 
 .tete-colonnes { display: flex; justify-content: space-between; align-items: center; padding: var(--e-5) 12px var(--e-2);
   font-size: var(--t-12); font-weight: 500; color: var(--texte-3); }
@@ -45,16 +48,18 @@
 .vide-tete { padding: var(--e-6) var(--e-6) var(--e-5); }
 .vide-tete .ic-vide { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); color: var(--texte-2); }
 .vide-tete h2 { margin-top: var(--e-4); font: 500 var(--t-22)/1.25 var(--police-titre); font-variation-settings: "opsz" 48; }
-.chemins { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--bord); }
+.chemins { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--bord); }
 .chemin { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-3); padding: var(--e-5) var(--e-6) var(--e-6); }
 .chemin + .chemin { border-left: 1px solid var(--bord); }
 .chemin > svg { color: var(--texte-3); }
-.chemin p { margin: 0; font-size: var(--t-14); color: var(--texte-2); line-height: 1.7; }
+.chemin p { align-self: stretch; margin: 0; font-size: var(--t-14); color: var(--texte-2); line-height: 1.7; }
 .chemin p b { color: var(--texte); font-weight: 500; }
 .chemin > .bouton { margin-top: auto; }
-.identifiant { display: inline-block; line-height: 34px; height: 34px; padding: 0 4px 0 12px; white-space: nowrap; border-radius: var(--rayon-champ); vertical-align: middle;
+.identifiant { display: inline-block; box-sizing: border-box; max-width: 100%; line-height: 34px; height: 34px; padding: 0 4px 0 12px; white-space: nowrap; border-radius: var(--rayon-champ); vertical-align: middle;
   background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--bord-fort); font-size: var(--t-14); font-weight: 600; letter-spacing: .01em; color: var(--texte); }
 
+/* Cut at the width of its card; the copy button (28 px + 4 px here, 36 px + 4 px below) keeps its room. */
+.identifiant .valeur { display: inline-block; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
 .identifiant .bouton-icone { vertical-align: middle; margin-left: 4px; }
 
 /* E-2 */
@@ -82,13 +87,14 @@ kbd { font: 500 11px/1 var(--police-texte); color: var(--texte-3); border: 1px s
   .ligne-univers .sceau.moyen { width: 36px; height: 36px; font-size: 17px; }
   .ligne-univers .fleche { display: none; }
   .liste-univers li + li .ligne-univers::before { left: 56px; right: 8px; }
-  .chemins { grid-template-columns: 1fr; }
+  .chemins { grid-template-columns: minmax(0, 1fr); }
   .chemin + .chemin { border-left: 0; border-top: 1px solid var(--bord); }
   .vide-tete { padding: var(--e-5) var(--e-5) var(--e-4); }
   .chemin { padding: var(--e-5); }
   .chemin > .bouton { min-height: 40px; }
   .identifiant { height: 40px; line-height: 40px; }
   .identifiant .bouton-icone { width: 36px; height: 36px; }
+  .identifiant .valeur { max-width: calc(100% - 40px); }
   .actions-form .aide-clavier { display: none; }
   .actions-form .bouton { min-height: 40px; flex: 1; }
 }

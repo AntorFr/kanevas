@@ -18,7 +18,7 @@ An entry the role does not carry is **absent**, never greyed, and its address an
 | `/systemes/:sid/univers` | « Vos univers » (E-41) | one card per attached universe in which the account has a role | any account with such a role |
 | `/systemes/:sid/types/:type` (the type key, no slug) | the type | the list of elements of that type, « Nouvel élément » for the GM of the system | GM of the system writes; a reader reads |
 | `/systemes/:sid/fiches/:fid` | the type of the element, current when that type is activated (else none is current) | the sheet of the element, **no chip of universes**, readable whatever its type's switch | as for the elements |
-| `/systemes/:sid/membres` | « Membres » | « MJ du système »: add or remove a GM by account identifier (with the account suggestions of B-156), the page keeps its title | instance admin |
+| `/systemes/:sid/membres` | « Membres » | « MJ du système »: add or remove a GM by login, mail or displayed name (with the account suggestions of B-156), the page keeps its title | instance admin |
 | `/systemes/:sid/parametres` | « Paramètres » | the type switches (« Types de fiche »), the « Outils » block, and « Responsable : … » with « Transférer la responsabilité » | GM of the system; GM of an attached universe not on `?mode=joueur` |
 | `/systemes/:sid/acces-api` | « Accès par API » | the address to copy and « Écritures de scripts » (E-40) | GM of the system |
 
@@ -97,7 +97,7 @@ The admin with no role sees « Membres » alone and no types group at all (neith
 | refused (no role, unknown system) | the outside links only | « Page introuvable. » |
 | connection lost | as loaded | « Nouvel élément », the type switches, « Ajouter », « Retirer », « Transférer la responsabilité » take the app's common disabled state |
 | no element of the type | unchanged | « Aucun élément de ce type. » for the reader and the GM; « Nouvel élément » only for the GM |
-| « Membres » page | — | loading « Chargement des MJ… »; error « Impossible de charger les MJ du système. » and « Réessayer »; a failed add or remove « L'action n'a pas abouti. Réessayez. » (a refused identifier shows the server's message); no GM « Ce système n'a aucun MJ. Personne ne peut le modifier tant que vous n'en ajoutez pas. »; toasts « « <identifiant> » ajouté » / « retiré » |
+| « Membres » page | — | loading « Chargement des MJ… »; error « Impossible de charger les MJ du système. » and « Réessayer »; a failed add or remove « L'action n'a pas abouti. Réessayez. » (a refused identifier shows the server's message); no GM « Ce système n'a aucun MJ. Personne ne peut le modifier tant que vous n'en ajoutez pas. »; toasts « « <text of the field> » ajouté » / « « <displayed name> » retiré » |
 | « Paramètres » page | — | a failed switch « L'action n'a pas abouti. Réessayez. » (« Vous ne pouvez plus modifier ce système. » if the right was lost), the switch returns; with no tool applicable the « Outils » block says « Aucun outil ne s'applique à ce système de jeu. » |
 
 ## P-40 — Walk a game system (GM of the system, reader, admin)

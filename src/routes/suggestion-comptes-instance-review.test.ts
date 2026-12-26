@@ -12,13 +12,13 @@ async function monde() {
   return { ...m, id };
 }
 const url = (id: number | string, q?: string) => `/api/instance/univers/${id}/comptes${q === undefined ? '' : `?q=${encodeURIComponent(q)}`}`;
-const noms = (r: { corps: Any }) => (r.corps.comptes as { username: string }[]).map((c) => c.username);
+const noms = (r: { corps: Any }) => (r.corps.comptes as { nom: string }[]).map((c) => c.nom);
 
 test('l’admin lit « te » → teo, « le » → rien (lea membre), forme { comptes: [{username}] }', async () => {
   const w = await monde();
   const te = await w.dire(w.admin, 'GET', url(w.id, 'te'));
   assert.equal(te.status, 200);
-  assert.deepEqual(te.corps, { comptes: [{ username: 'teo' }] });
+  assert.deepEqual(noms(te), ['teo']); assert.deepEqual(Object.keys(te.corps.comptes[0]), ['compteId', 'nom']);
   assert.deepEqual((await w.dire(w.admin, 'GET', url(w.id, 'le'))).corps, { comptes: [] });
   assert.deepEqual(noms(await w.dire(w.admin, 'GET', url(w.id, 'TE'))), ['teo']);
   await w.app.close();

@@ -6,7 +6,8 @@ import type { Audience } from './types';
 
 export interface Joueur {
   compteId: number;
-  username: string;
+  username: string | null;
+  nom: string;
 }
 
 /**
@@ -87,7 +88,7 @@ export function ReglageAudience({
             <option value="">aucun</option>
             {joueurs.map((j) => (
               <option key={j.compteId} value={j.compteId}>
-                {j.username}
+                {j.nom}
               </option>
             ))}
           </select>

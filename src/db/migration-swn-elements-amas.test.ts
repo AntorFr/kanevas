@@ -37,7 +37,7 @@ const lignes = (db: Db) => db.prepare('SELECT * FROM swn_elements ORDER BY id').
 test('0067 : les éléments et leurs ids sont copiés tels quels, les trois index recréés, foreign_key_check vide', () => {
   const db = base66();
   const avant = lignes(db);
-  assert.deepEqual(migrate(db), [67, 68]);
+  assert.deepEqual(migrate(db), [67, 68, 69]);
   assert.deepEqual(lignes(db), avant);
   assert.deepEqual(db.pragma('foreign_key_check'), []);
   const index = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'swn_elements' AND sql IS NOT NULL ORDER BY name").all() as { name: string }[])

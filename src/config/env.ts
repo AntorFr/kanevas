@@ -36,6 +36,20 @@ const envSchema = z.object({
   OIDC_CLIENT_ID: z.string().min(1).optional(),
   OIDC_CLIENT_SECRET: z.string().min(1).optional(),
   OIDC_REDIRECT_URI: z.string().url().optional(),
+  // Per provider (AD-connexion-1): scopes (default `openid profile email groups`, must hold `openid`), the key
+  // `claim:login|mail` (default `preferred_username:login`) and the label of the button of the sign-in page.
+  OIDC_SCOPES: z.string().min(1).optional(),
+  OIDC_CLE: z.string().min(1).optional(),
+  OIDC_LIBELLE: z.string().min(1).optional(),
+  // The second provider (guests): the same four identity variables, all or nothing, then the same three options
+  // (default key `email:mail`). It never works without the main provider.
+  OIDC_SECOND_ISSUER: z.string().url().optional(),
+  OIDC_SECOND_CLIENT_ID: z.string().min(1).optional(),
+  OIDC_SECOND_CLIENT_SECRET: z.string().min(1).optional(),
+  OIDC_SECOND_REDIRECT_URI: z.string().url().optional(),
+  OIDC_SECOND_SCOPES: z.string().min(1).optional(),
+  OIDC_SECOND_CLE: z.string().min(1).optional(),
+  OIDC_SECOND_LIBELLE: z.string().min(1).optional(),
   // Assistant (AD-54, AD-77): Claude subscription token, set by the operator; empty or absent =
   // no assistant outside the stub. Read through services/assistant/jeton.ts only, never logged.
   CLAUDE_CODE_OAUTH_TOKEN: z.string().optional(),
@@ -67,6 +81,59 @@ if (env.KANEVAS_STUB) {
     );
   }
 }
+
+// Providers (AD-connexion-1): shapes checked at start-up, values never quoted in a message.
+const SCOPES_PAR_DEFAUT = 'openid profile email groups';
+const FORME_CLE = /^([^\s:]+):(login|mail)$/;
+const CHEMIN_RAPPEL_SECOND = '/api/auth/oidc/second/callback';
+
+function verifierOptions(prefixe: string, scopes: string | undefined, cle: string | undefined) {
+  if (scopes !== undefined && !scopes.split(/\s+/).includes('openid')) {
+    throw new Error(`${prefixe}SCOPES must contain « openid ».`);
+  }
+  if (cle !== undefined && !FORME_CLE.test(cle)) {
+    throw new Error(`${prefixe}CLE must read « <claim>:login » or « <claim>:mail ».`);
+  }
+}
+
+function manquantes(noms: Array<[string, unknown]>): string[] {
+  return noms.filter(([, v]) => !v).map(([n]) => n);
+}
+
+verifierOptions('OIDC_', env.OIDC_SCOPES, env.OIDC_CLE);
+verifierOptions('OIDC_SECOND_', env.OIDC_SECOND_SCOPES, env.OIDC_SECOND_CLE);
+
+const absentesPrincipal = manquantes([
+  ['OIDC_ISSUER', env.OIDC_ISSUER],
+  ['OIDC_CLIENT_ID', env.OIDC_CLIENT_ID],
+  ['OIDC_CLIENT_SECRET', env.OIDC_CLIENT_SECRET],
+  ['OIDC_REDIRECT_URI', env.OIDC_REDIRECT_URI],
+]);
+const absentesSecond = manquantes([
+  ['OIDC_SECOND_ISSUER', env.OIDC_SECOND_ISSUER],
+  ['OIDC_SECOND_CLIENT_ID', env.OIDC_SECOND_CLIENT_ID],
+  ['OIDC_SECOND_CLIENT_SECRET', env.OIDC_SECOND_CLIENT_SECRET],
+  ['OIDC_SECOND_REDIRECT_URI', env.OIDC_SECOND_REDIRECT_URI],
+]);
+
+/** The second provider's identity set is complete (all four variables). */
+export const secondComplet = absentesSecond.length === 0;
+
+if (absentesSecond.length > 0 && absentesSecond.length < 4) {
+  console.warn(
+    `Second OIDC provider ignored: missing ${absentesSecond.join(', ')}.`,
+  );
+}
+if (secondComplet) {
+  if (absentesPrincipal.length > 0) {
+    throw new Error('The second OIDC provider requires the main one (OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_REDIRECT_URI).');
+  }
+  if (new URL(env.OIDC_SECOND_REDIRECT_URI!).pathname !== CHEMIN_RAPPEL_SECOND) {
+    throw new Error(`OIDC_SECOND_REDIRECT_URI must end with ${CHEMIN_RAPPEL_SECOND}.`);
+  }
+}
+
+export { SCOPES_PAR_DEFAUT };
 
 if (env.KANEVAS_STUB_CODEX && !env.KANEVAS_STUB) {
   throw new Error('KANEVAS_STUB_CODEX requires KANEVAS_STUB=1.');

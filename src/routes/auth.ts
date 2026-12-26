@@ -3,9 +3,11 @@ import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 
 import { env } from '../config/env.js';
-import { pageIndisponible, pageRefusee } from './pages.js';
+import { pageConnexion, pageIndisponible, pageRefusee } from './pages.js';
 import { ouvrirSession } from './session.js';
+import { assurerCompteOidc } from '../services/comptes.js';
 import {
+  type Fournisseur,
   getOidcConfiguration,
   getOidcSettings,
   isOidcEnabled,
@@ -18,6 +20,8 @@ import {
 const OIDC_TX_COOKIE = 'kanevas_oidc_tx';
 
 const oidcTxSchema = z.object({
+  // Absent in a transaction opened before the second provider existed = the main one.
+  fournisseur: z.enum(['principal', 'second']).default('principal'),
   state: z.string().min(1),
   codeVerifier: z.string().min(1),
 });
@@ -25,15 +29,29 @@ const oidcTxSchema = z.object({
 /**
  * OIDC mechanics taken over from Antre-du-maitre (AD-10). The callback opens the
  * session (signed cookie, AD-56) and creates the account on first sign-in
- * (AD-13); no universe role comes from Authelia (AD-9).
+ * (AD-13); no universe role comes from the provider (AD-9). Two providers
+ * (AD-connexion-1): the main one keeps `/api/auth/oidc/{login,callback}`, the
+ * second, only if configured, has `/api/auth/oidc/second/{login,callback}`.
  */
 export async function registerAuthRoutes(app: FastifyInstance) {
   app.get('/api/auth/config', async () => ({
     oidcEnabled: isOidcEnabled(),
   }));
 
-  app.get('/api/auth/oidc/login', async (request, reply) => {
-    const settings = getOidcSettings();
+  const paires: Array<[Fournisseur, string]> = [['principal', '/api/auth/oidc']];
+  if (getOidcSettings('second')) {
+    paires.push(['second', '/api/auth/oidc/second']);
+    // E-connexion-1: only when both providers are configured.
+    app.get('/connexion', async (_request, reply) =>
+      reply.type('text/html; charset=utf-8').send(pageConnexion()),
+    );
+  }
+  for (const [fournisseur, base] of paires) enregistrerFournisseur(app, fournisseur, base);
+}
+
+function enregistrerFournisseur(app: FastifyInstance, fournisseur: Fournisseur, base: string) {
+  app.get(`${base}/login`, async (request, reply) => {
+    const settings = getOidcSettings(fournisseur);
 
     if (!settings) {
       return reply.code(404).send({
@@ -46,7 +64,7 @@ export async function registerAuthRoutes(app: FastifyInstance) {
       configuration = await getOidcConfiguration(settings);
     } catch (error) {
       request.log.error({ err: error }, 'OIDC discovery failed.');
-      return reply.code(503).type('text/html; charset=utf-8').send(pageIndisponible());
+      return reply.code(503).type('text/html; charset=utf-8').send(pageIndisponible(fournisseur));
     }
 
     const codeVerifier = oidcClient.randomPKCECodeVerifier();
@@ -56,7 +74,7 @@ export async function registerAuthRoutes(app: FastifyInstance) {
 
     const authorizationUrl = oidcClient.buildAuthorizationUrl(configuration, {
       redirect_uri: settings.redirectUri,
-      scope: 'openid profile email groups',
+      scope: settings.scopes,
       code_challenge: codeChallenge,
       code_challenge_method: 'S256',
       state,
@@ -64,6 +82,7 @@ export async function registerAuthRoutes(app: FastifyInstance) {
 
     const transaction = Buffer.from(
       JSON.stringify({
+        fournisseur,
         state,
         codeVerifier,
       }),
@@ -81,8 +100,8 @@ export async function registerAuthRoutes(app: FastifyInstance) {
     return reply.redirect(authorizationUrl.href);
   });
 
-  app.get('/api/auth/oidc/callback', async (request, reply) => {
-    const settings = getOidcSettings();
+  app.get(`${base}/callback`, async (request, reply) => {
+    const settings = getOidcSettings(fournisseur);
 
     if (!settings) {
       return reply.code(404).send({
@@ -111,12 +130,18 @@ export async function registerAuthRoutes(app: FastifyInstance) {
         JSON.parse(Buffer.from(unsigned.value, 'base64url').toString('utf8')),
       );
 
+      // A transaction opened for the other provider is refused before any call to a provider.
+      if (transaction.fournisseur !== fournisseur) {
+        request.log.error('OIDC transaction opened for another provider.');
+        throw new Error('OIDC transaction opened for another provider.');
+      }
+
       let configuration;
       try {
         configuration = await getOidcConfiguration(settings);
       } catch (error) {
         request.log.error({ err: error }, 'OIDC discovery failed.');
-        return reply.code(503).type('text/html; charset=utf-8').send(pageIndisponible());
+        return reply.code(503).type('text/html; charset=utf-8').send(pageIndisponible(fournisseur));
       }
 
       // request.url = path + query string; the origin comes from the redirect URI.
@@ -137,29 +162,33 @@ export async function registerAuthRoutes(app: FastifyInstance) {
         throw new Error('Missing ID token claims.');
       }
 
-      // The "groups" scope is exposed through userinfo: the groups are read below
-      // and carried by the session, with no universe role resolution (AD-9).
       const userInfo = await oidcClient.fetchUserInfo(
         configuration,
         tokens.access_token,
         claims.sub,
       );
 
-      const username =
-        typeof userInfo.preferred_username === 'string'
-          ? userInfo.preferred_username.trim()
-          : '';
-
-      if (!username) {
-        throw new Error('Missing preferred_username claim.');
+      // The provider's key (AD-connexion-2): the claim is read in userinfo, else in the ID token; for a mail,
+      // an address the provider says is not verified is ignored. Only the claim's name is ever logged.
+      const lire = (source: Record<string, unknown>) => {
+        const v = source[settings.cle.claim];
+        return typeof v === 'string' ? v.trim() : '';
+      };
+      const enUserinfo = lire(userInfo);
+      const source: Record<string, unknown> = enUserinfo ? userInfo : (claims as Record<string, unknown>);
+      let valeur = enUserinfo || lire(claims as Record<string, unknown>);
+      if (valeur && settings.cle.champ === 'mail' && source.email_verified === false) valeur = '';
+      if (!valeur) {
+        request.log.error({ claim: settings.cle.claim }, 'Missing identity claim.');
+        throw new Error('Missing identity claim.');
       }
 
-      // Authelia says who (AD-9): the groups go into the session, the universe roles
-      // never come from it. The account is created on first sign-in (AD-13).
+      // The groups only count for the main provider (AD-9, AD-connexion-5); the universe roles never come from it.
       const groups = Array.isArray(userInfo.groups)
         ? userInfo.groups.filter((g): g is string => typeof g === 'string')
         : [];
-      ouvrirSession(app, reply, username, groups);
+      const compte = assurerCompteOidc(app.db, { champ: settings.cle.champ, valeur });
+      ouvrirSession(app, reply, compte, groups, fournisseur);
       return reply.redirect('/');
     } catch (error) {
       request.log.error({ err: error }, 'OIDC login failed.');

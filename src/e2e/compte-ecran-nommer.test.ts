@@ -1,0 +1,187 @@
+// ecrans: compte
+// E-connexion-2 « Mon compte » (B-connexion-5, P-connexion-1, AD-connexion-4/8): the three names of the account, seen on screen.
+// Named failures: the menu keeps the old name after a save; a filled login/mail changes without the warning (or an empty one warns);
+// the refusal of a taken mail disappears or empties the input; the actions are not stacked at 360 px.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { type Any, attendre, connecte, launch, rxExact, skipBrowser, startServer } from './harnais.test.js';
+
+const opts = { skip: skipBrowser, timeout: 120000 };
+const AVERT = 'Vous risquez de ne plus pouvoir vous connecter.';
+let srv: Awaited<ReturnType<typeof startServer>>;
+let browser: Any;
+let lea: Any;
+let teo: Any;
+
+before(async () => {
+  if (skipBrowser) return;
+  srv = await startServer();
+  browser = await launch();
+  lea = (await connecte(browser, srv.base, 'Léa')).page;
+  teo = (await connecte(browser, srv.base, 'Teo')).page;
+}, { timeout: 120000 });
+
+after(async () => {
+  await browser?.close();
+  srv?.stop();
+});
+
+const boutonCompte = (p: Any) => p.getByRole('complementary', { name: 'Barre latérale' }).getByRole('button', { name: /compte|lea|léa/i }).last();
+
+async function ouvrirMonCompte(p: Any) {
+  await p.goto('/');
+  await attendre(p);
+  await boutonCompte(p).click();
+  await p.getByRole('menuitem', { name: 'Mon compte' }).click();
+  await p.getByRole('heading', { name: 'Mon compte', level: 1 }).waitFor();
+}
+
+test('(a) pseudo « Léa la Brave » enregistré : toast, menu du compte à jour ; 40 caractères tronqués avec infobulle entière', opts, async () => {
+  await ouvrirMonCompte(lea);
+  const enregistrer = lea.getByRole('button', { name: rxExact('Enregistrer') });
+  const annuler = lea.getByRole('button', { name: rxExact('Annuler') });
+  assert.equal(await enregistrer.isDisabled(), true);
+  assert.equal(await annuler.isDisabled(), true);
+  await lea.getByLabel('Pseudo').fill('Léa la Brave');
+  assert.equal(await enregistrer.isDisabled(), false);
+  await enregistrer.click();
+  await lea.getByText('Compte enregistré').waitFor();
+  await boutonCompte(lea).click();
+  await lea.getByRole('menu').getByText('Léa la Brave').first().waitFor();
+  await lea.keyboard.press('Escape');
+
+  const long = 'Léa la Brave, protectrice du royaume ok';
+  assert.equal(Array.from(long).length, 39);
+  const quarante = long + '!';
+  assert.equal(Array.from(quarante).length, 40);
+  await lea.getByLabel('Pseudo').fill(quarante);
+  await enregistrer.click();
+  await lea.getByText('Compte enregistré').first().waitFor();
+  await boutonCompte(lea).click();
+  const nom = lea.getByRole('menu').locator('b[title]').first();
+  await nom.waitFor();
+  assert.equal(await nom.getAttribute('title'), quarante);
+  assert.equal(await nom.evaluate((e: Any) => e.scrollWidth > e.clientWidth && getComputedStyle(e).textOverflow === 'ellipsis'), true);
+  await lea.keyboard.press('Escape');
+  await attendre(lea);
+});
+
+test('(b) adresse vide remplie : aucun avertissement ; identifiant modifié : avertissement, qui disparaît à la valeur remise', opts, async () => {
+  await ouvrirMonCompte(lea);
+  const mail = lea.getByLabel('Adresse email');
+  assert.equal(await mail.inputValue(), '');
+  await mail.fill('lea@exemple.org');
+  assert.equal(await lea.getByText(AVERT).count(), 0);
+  await lea.getByRole('button', { name: rxExact('Enregistrer') }).click();
+  await lea.getByText('Compte enregistré').first().waitFor();
+  assert.equal(await lea.getByText(AVERT).count(), 0);
+
+  const login = lea.getByLabel('Identifiant de connexion');
+  const avant = await login.inputValue();
+  assert.notEqual(avant, '');
+  await login.fill(avant + 'x');
+  await lea.getByText(AVERT).waitFor();
+  // below the login field, not the mail one
+  const yLogin = (await login.boundingBox()).y;
+  const yAvert = (await lea.getByText(AVERT).boundingBox()).y;
+  const yMail = (await mail.boundingBox()).y;
+  assert.ok(yAvert > yLogin && yAvert < yMail);
+  await login.fill(avant);
+  await lea.getByText(AVERT).waitFor({ state: 'detached' });
+  // a filled mail modified warns too
+  await mail.fill('autre@exemple.org');
+  await lea.getByText(AVERT).waitFor();
+  await lea.getByRole('button', { name: rxExact('Annuler') }).click();
+  assert.equal(await mail.inputValue(), 'lea@exemple.org');
+  assert.equal(await lea.getByText(AVERT).count(), 0);
+});
+
+test('(c) Teo saisit le mail de Léa : « Erreur : Cette adresse email est déjà prise. » sous le champ, la saisie reste', opts, async () => {
+  await teo.goto('/compte');
+  await teo.getByRole('heading', { name: 'Mon compte', level: 1 }).waitFor();
+  const mail = teo.getByLabel('Adresse email');
+  await mail.fill('lea@exemple.org');
+  await teo.getByRole('button', { name: rxExact('Enregistrer') }).click();
+  await teo.getByText('Erreur : Cette adresse email est déjà prise.').waitFor();
+  assert.equal(await mail.inputValue(), 'lea@exemple.org');
+  assert.equal(await teo.getByText('Compte enregistré').count(), 0);
+});
+
+test('AD-connexion-9 : Teo écrit le pseudo « LEA » : « Erreur : Ce pseudo est déjà pris. » sous le champ, la saisie reste', opts, async () => {
+  await teo.goto('/compte');
+  await teo.getByRole('heading', { name: 'Mon compte', level: 1 }).waitFor();
+  const pseudo = teo.getByLabel('Pseudo');
+  await pseudo.fill('LEA');
+  await teo.getByRole('button', { name: rxExact('Enregistrer') }).click();
+  const erreur = teo.getByText('Erreur : Ce pseudo est déjà pris.');
+  await erreur.waitFor();
+  const yPseudo = (await pseudo.boundingBox()).y;
+  const yErreur = (await erreur.boundingBox()).y;
+  const yLogin = (await teo.getByLabel('Identifiant de connexion').boundingBox()).y;
+  assert.ok(yErreur > yPseudo && yErreur < yLogin, `erreur à ${yErreur}, pseudo ${yPseudo}, identifiant ${yLogin}`);
+  assert.equal(await pseudo.inputValue(), 'LEA');
+  assert.equal(await teo.getByText('Compte enregistré').count(), 0);
+  await teo.screenshot({ path: `${process.env.TMPDIR ?? '/tmp'}/econnexion-2-pseudo-pris.png`, fullPage: true });
+});
+
+test('(d) à 360 px les actions sont empilées, « Enregistrer » d’abord', opts, async () => {
+  await ouvrirMonCompte(lea);
+  await lea.setViewportSize({ width: 360, height: 800 });
+  await lea.getByLabel('Pseudo').fill('Autre pseudo');
+  const e = await lea.getByRole('button', { name: rxExact('Enregistrer') }).boundingBox();
+  const a = await lea.getByRole('button', { name: rxExact('Annuler') }).boundingBox();
+  assert.ok(a.y >= e.y + e.height - 1, 'Annuler sous Enregistrer');
+  assert.ok(Math.abs(a.x - e.x) < 2, 'même colonne');
+  assert.equal(await lea.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+});
+
+test('identifiant et mail vidés ensemble : refus hors champ « Gardez au moins un identifiant ou une adresse email. », saisie gardée, rien d’enregistré', opts, async () => {
+  await lea.setViewportSize({ width: 1280, height: 800 });
+  await lea.goto('/compte');
+  await lea.getByRole('heading', { name: 'Mon compte', level: 1 }).waitFor();
+  const login = lea.getByLabel('Identifiant de connexion');
+  const mail = lea.getByLabel('Adresse email');
+  await lea.getByText('Connecté par :').waitFor();
+  await mail.and(lea.locator('[value="lea@exemple.org"]')).waitFor();
+  const l0 = await login.inputValue();
+  await login.fill('');
+  await mail.fill('');
+  assert.equal(await lea.getByText(AVERT).count(), 2, 'vider un champ déjà rempli avertit (un par champ)');
+  await lea.getByRole('button', { name: rxExact('Enregistrer') }).click();
+  await lea.getByText('Gardez au moins un identifiant ou une adresse email.').waitFor();
+  assert.equal(await login.inputValue(), '');
+  assert.equal(await lea.getByText('Compte enregistré').count(), 0);
+  await lea.getByRole('button', { name: rxExact('Annuler') }).click();
+  assert.equal(await login.inputValue(), l0);
+  assert.equal(await mail.inputValue(), 'lea@exemple.org');
+});
+
+test('E-connexion-2 : connexion perdue à l’enregistrement, « Enregistrer » se désactive et la saisie reste', opts, async () => {
+  const lea = (await connecte(browser, srv.base, 'Mira')).page;
+  assert.equal((await lea.context().request.patch('/api/moi', { data: { pseudo: 'Max' } })).status(), 200);
+  await lea.goto('/compte');
+  await lea.getByRole('heading', { name: 'Mon compte', level: 1 }).waitFor();
+  await lea.getByLabel('Pseudo').and(lea.locator('[value="Max"]')).waitFor();
+  // The save and the reconnection probe both fail: the connection stays lost.
+  await lea.route('**/healthz', (route: Any) => route.abort());
+  await lea.route('**/api/moi', (route: Any) => (route.request().method() === 'PATCH' ? route.abort() : route.continue()));
+  await lea.getByLabel('Pseudo').fill('Maxime');
+  const enregistrer = lea.getByRole('button', { name: rxExact('Enregistrer') });
+  await enregistrer.click();
+  await lea.locator('button[aria-disabled="true"]', { hasText: 'Enregistrer' }).waitFor();
+  assert.equal(await lea.getByLabel('Pseudo').inputValue(), 'Maxime');
+  assert.equal(await lea.getByText('Compte enregistré').count(), 0);
+  await lea.unroute('**/api/moi');
+  await lea.unroute('**/healthz');
+});
+
+test('E-connexion-2 : le compte ne se charge pas, « Impossible de charger votre compte. » puis « Réessayer » le montre', opts, async () => {
+  const p = (await connecte(browser, srv.base, 'Antor')).page;
+  let panne = true;
+  await p.route('**/api/moi', (route: Any) => (panne ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.continue()));
+  await p.goto('/compte');
+  await p.getByText('Impossible de charger votre compte.').waitFor();
+  panne = false;
+  await p.getByRole('button', { name: 'Réessayer' }).click();
+  await p.getByLabel('Identifiant de connexion').and(p.locator('[value="antor"]')).waitFor();
+});
