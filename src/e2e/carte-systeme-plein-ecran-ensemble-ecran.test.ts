@@ -22,9 +22,11 @@ describe('E-23 plein écran : mêmes commandes pour tous, un seul astre', { skip
   let gid = 0;
   const adr = (p: { q: number; r: number }) => `/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${p.q}/${p.r}`;
   const cadre = (page: Any) => page.locator('.conteneur-carte');
-  const bouton = (page: Any, nom: string) => cadre(page).getByRole('button', { name: nom, exact: true });
+  // « Plein écran » is the last command of the frame's row (AD-cartes-rendu-5); the zoom column stays on the map.
+  const bouton = (page: Any, nom: string) => (/plein écran/i.test(nom) ? page.locator('.commandes') : cadre(page)).getByRole('button', { name: nom, exact: true });
   const inactif = async (page: Any, nom: string) => (await bouton(page, nom).getAttribute('aria-disabled')) === 'true';
-  const colonne = (page: Any) => page.locator('.conteneur-carte .cc-colonne button').evaluateAll((bs: Element[]) => bs.map((b) => `${b.getAttribute('aria-label')}|${b.getAttribute('aria-disabled')}`));
+  // the column of the map, then « Plein écran » in the frame's row (AD-cartes-rendu-5)
+  const colonne = (page: Any) => page.locator('.conteneur-carte .cc-colonne button, .commandes button[aria-label$="lein écran"]').evaluateAll((bs: Element[]) => bs.map((b) => `${b.getAttribute('aria-label')}|${b.getAttribute('aria-disabled')}`).sort((a, b) => Number(/plein écran/i.test(a)) - Number(/plein écran/i.test(b))));
 
   before(async () => {
     const dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-cspe-')), 'k.db');

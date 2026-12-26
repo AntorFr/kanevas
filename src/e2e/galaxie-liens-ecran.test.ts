@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-liens-ecran';
 const D = { q: 70, r: 71 }; // defined system
@@ -30,7 +31,7 @@ describe('E-23 lier un corps à une fiche : dialogue, panneau, bloc de la fiche'
     const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: l, height: h });
     await c.page.goto(adr(p));
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     return c;
   };
   const panneau = (page: Any) => page.getByRole('region', { name: 'Corps sélectionné' });
@@ -199,7 +200,7 @@ describe('E-23 lier un corps à une fiche : dialogue, panneau, bloc de la fiche'
     const r = await page.request.delete(`/api/univers/${univers}/fiches/${ficheLue}`);
     assert.ok(r.status() < 300, `suppression ${r.status()}`);
     await page.reload();
-    await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(page);
     await choisir(page, 'd-un');
     assert.equal(await panneau(page).getByText('Fiche :').count(), 0);
     assert.equal(await page.locator('.cs-corps[data-cle="d-un"]').count(), 1, 'le corps reste');
@@ -214,7 +215,7 @@ describe('E-23 lier un corps à une fiche : dialogue, panneau, bloc de la fiche'
     const id = await fiche(page, 'Vael IV (étape)', true);
     sql((db) => db.prepare('UPDATE swn_astres SET fiche_id = ? WHERE cle = ?').run(id, 'd-deux'));
     await page.reload();
-    await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(page);
     await choisir(page, 'd-deux');
     const b = panneau(page).getByRole('button', { name: 'Illustrer la fiche' });
     await page.route('**/astres/d-deux/**', async (r: Any) => { if (r.request().method() === 'POST') await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
@@ -238,7 +239,7 @@ describe('E-23 lier un corps à une fiche : dialogue, panneau, bloc de la fiche'
     const id = await fiche(page, 'Vael VI (attente)', true);
     sql((db) => db.prepare('UPDATE swn_astres SET fiche_id = ? WHERE cle = ?').run(id, 'd-deux'));
     await page.reload();
-    await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(page);
     await choisir(page, 'd-deux');
     await page.route('**/astres/d-deux/**', async (r: Any) => { if (r.request().method() === 'POST') await new Promise((ok) => setTimeout(ok, 2500)); await r.continue(); });
     await panneau(page).getByRole('button', { name: 'Illustrer la fiche' }).click();
@@ -272,7 +273,7 @@ describe('E-23 lier un corps à une fiche : dialogue, panneau, bloc de la fiche'
     await page.locator('circle[data-genere]').first().waitFor({ state: 'attached' });
     const [q, r] = ((await page.locator('circle[data-genere]').first().getAttribute('data-genere')) ?? '').split(',').map(Number);
     await page.goto(adr({ q: q!, r: r! }));
-    await page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(page);
     const nb = () => sql((db) => db.prepare('SELECT COUNT(*) AS n FROM swn_systemes WHERE q = ? AND r = ?').get(q, r).n);
     assert.equal(nb(), 0, 'le système est tiré : aucune ligne');
     await page.locator('.cs-corps').nth(1).click();

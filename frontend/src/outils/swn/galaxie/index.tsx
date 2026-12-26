@@ -14,7 +14,12 @@ import Reglages from './Reglages';
 import Systeme from './Systeme';
 import { PanneauSystemeVue, Recherche, Trajet, type EtatPanneau } from './Panneaux';
 import { ANCIENNES, CONFLIT, couleurServeur } from './ecriture';
-import { OutilsConsulter, PileCommandes } from './CommandesModes';
+import { OutilsConsulter, PileCommandes, ModesDeLaCarte, commandeVoyage } from './CommandesModes';
+import { BandeauSurface, CommandesSurface } from '../../../cadre/surface';
+import { vueInitiale as rectDeLEntree } from '../../../cadre/etat-de-vue';
+import { etatDeLEntree, oublierVueDeLEntree, useEtatDeVue } from '../../../cadre/retour';
+import { clesDeSelectionGalaxie, selectionGalaxieDesCles } from './etat-vue-cartes';
+import { modeCadre } from './mode';
 import { useMode } from './useMode';
 import { teinteZone } from './ciel-galaxie';
 import { cleDeZone, lireExceptionsZones, type ChoixZones } from './zones-affichage';
@@ -87,11 +92,16 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
   const setExceptions = (e: Record<string, boolean>) => { setExceptionsEtat(e); try { localStorage.setItem(cleExceptions, JSON.stringify(e)); } catch { /* private mode: the choice stays for the page */ } };
   // The view left when a system was entered (read once here, erased by the first effect; AD-apercus-1), else the system left
   // as the system screen names it, which the galaxy then selects and centres.
-  const { state: etatAdresse } = useLocation();
-  const [retour] = useState(() => lireVueRetour(stockageSession(), galaxie.id, Date.now()));
+  const { state: etatAdresse, key: cleEntree } = useLocation();
+  // The state the frame kept on this entry (« Retour à la galaxie ») comes before that memory and before `?systeme=` (AD-cartes-rendu-6).
+  const [duCadre] = useState(() => {
+    const rect = rectDeLEntree();
+    return { rect, present: rect !== null || etatDeLEntree(etatAdresse, cleEntree) !== null };
+  });
+  const [retour] = useState(() => (duCadre.present ? null : lireVueRetour(stockageSession(), galaxie.id, Date.now())));
   const [quitteHex] = useState(() => {
     const h = (etatAdresse as { quitte?: { q?: unknown; r?: unknown } } | null)?.quitte;
-    return retour === null && typeof h?.q === 'number' && typeof h.r === 'number' ? { q: h.q, r: h.r } : null;
+    return !duCadre.present && retour === null && typeof h?.q === 'number' && typeof h.r === 'number' ? { q: h.q, r: h.r } : null;
   });
   const [quitte, setQuitte] = useState<Reference | null>(retour?.quitte ?? null);
   const vueCourante = useRef<{ q: number; r: number; zoom: number } | null>(null);
@@ -115,7 +125,8 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
   const [dialogue, setDialogue] = useState<Dialogue | null>(null);
   const [echecVisible, setEchecVisible] = useState<string | null>(null);
   const panneauRef = useRef<HTMLDivElement>(null);
-  const premiereLecture = useRef(true);
+  // A selection restored by the frame that is no longer readable is dropped in silence, like any selection once the map is on screen.
+  const premiereLecture = useRef(!duCadre.present);
   const mj = galaxie.niveau === 'mj';
   const voyage = modeCarte.mode === 'voyage';
   // The writes of E-21 exist only in « Créer / modifier » (AD-modes-4), besides the GM's right: two conditions, neither replaces the other.
@@ -168,7 +179,8 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
   useEffect(() => {
     const voulu = cleSysteme;
     if ((params.get('systeme') ?? null) === voulu) return;
-    const p = new URLSearchParams(params);
+    // The address itself, not the router's copy: the mode was written by `history.replaceState`.
+    const p = new URLSearchParams(window.location.search);
     if (voulu === null) p.delete('systeme'); else p.set('systeme', voulu);
     setParams(p, { replace: true });
   }, [cleSysteme]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -215,6 +227,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
     for (const s of objets.systemes.values()) if (s.q === q && s.r === r) { ici = { cle: s.cle, nom: s.nom, q, r }; break; }
     const sel = selection?.k === 'systeme' || selection?.k === 'genere' ? selection : null;
     ecrireVueRetour(stockageSession(), galaxie.id, { q: v.q, r: v.r, zoom: v.zoom, selection: sel, quitte: ici }, Date.now());
+    oublierVueDeLEntree();
   }, [objets, selection, galaxie.id]);
 
   const surIntrouvable = useCallback(() => setIntrouvable(true), []);
@@ -314,14 +327,29 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
   const mesure: Reference | null = depart ?? quitte ?? galaxie.reference;
   const chemin = useMemo(() => (resultat?.trouve ? resultat.etapes : []), [resultat]);
 
+  // « Retour à la galaxie » (AD-cartes-rendu-6): keys only. Declared after the effects that clear a selection by mode, so it wins at mount.
+  const [aRetrouver, setARetrouver] = useState<{ q: number; r: number } | null>(null);
+  useEtatDeVue(
+    'la galaxie',
+    () => ({ selection: clesDeSelectionGalaxie(selection), panneau: { ouvert: selection !== null }, ...(suffixe !== '' ? { modeJoueur: true } : {}) }),
+    (e) => {
+      if (!e.selection) return;
+      const s = selectionGalaxieDesCles(e.selection);
+      setSelection(s);
+      if (s?.k === 'genere') setARetrouver({ q: s.q, r: s.r });
+    },
+  );
+  const surRetrouve = useCallback((tiree: { lettre: string | null } | null) => {
+    setARetrouver(null);
+    setSelection((x) => (x?.k !== 'genere' || x.q !== aRetrouver?.q || x.r !== aRetrouver.r ? x : tiree ? { ...x, lettre: tiree.lettre } : null));
+  }, [aRetrouver]);
+
   if (introuvable) return <PageIntrouvable />;
 
   const entrees: EntreeMenu[] = [
     { libelle: 'Placer un système', icone: MapPinPlus, onChoisir: () => commencer({ k: 'placer' }) },
     { libelle: 'Tracer une route', icone: IconeRoute, onChoisir: () => commencer({ k: 'route', depart: null }) },
     { libelle: 'Dessiner une zone', icone: PenLine, onChoisir: () => commencer({ k: 'zone', points: [] }) },
-    { separateur: true },
-    ...galaxieEntrees(),
   ];
   function galaxieEntrees(): EntreeMenu[] {
     return [
@@ -361,15 +389,18 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
 
   return (
     <div className="gx">
-      <div className="gx-entete">
-        <h1>{galaxie.titre}</h1>
-        {mj && galaxie.visible === false && <Pastille sens="mj">MJ seul</Pastille>}
-      </div>
-      {echecVisible && (
-        <p className="echec" role="alert">{echecVisible}{' '}
-          {echecVisible === CONFLIT.galaxie && <Bouton petit onClick={() => { setEchecVisible(null); void relireGalaxie(); }}>Recharger</Bouton>}
-        </p>
-      )}
+      <ModesDeLaCarte modes={modeCarte.modes} mode={modeCarte.mode} onChoisir={modeCarte.choisirMode} />
+      <CommandesSurface
+        principales={modeCadre(modeCarte.mode) === 'explorer' ? [commandeVoyage(modeCarte.mode, modeCarte.choisirMode)] : undefined}
+        secondaires={ecrit ? galaxieEntrees() : undefined}
+      />
+      <BandeauSurface>
+        {mj && galaxie.visible === false && <p className="gx-marque"><Pastille sens="mj">MJ seul</Pastille></p>}
+        {echecVisible && (
+          <p className="echec" role="alert">{echecVisible}{' '}
+            {echecVisible === CONFLIT.galaxie && <Bouton petit onClick={() => { setEchecVisible(null); void relireGalaxie(); }}>Recharger</Bouton>}
+          </p>
+        )}
       {ecrit && geste && (
         <div className="gx-geste" role="status">
           <p>
@@ -389,8 +420,8 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
           <Bouton onClick={() => { if (geste.k === 'deplacer') { setGeste(null); setAvis(undefined); } else abandonner(); }}>Annuler</Bouton>
         </div>
       )}
-      {perdue && <p className="echec" role="status">Connexion perdue.</p>}
       {vide && <p className="gx-note" role="status">{mj ? 'Aucun système défini. Placez-en un ou promouvez un système généré.' : 'Rien à voir sur cette carte pour l’instant.'}</p>}
+      </BandeauSurface>
       <div className="gx-corps">
         <CarteHex
           base={base} suffixe={suffixe} galaxie={galaxie} selection={selection} onSelection={choisirCarte} mesure={mesure}
@@ -403,11 +434,11 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
             />
           ) : undefined}
           onEntrer={(q, r) => { memoriser(q, r); navigate(`/univers/${universId}/outils/swn/galaxie/${galaxie.id}/interieur/${q}/${r}`); }}
-          vueInitiale={retour} vueCourante={vueCourante}
+          vueInitiale={retour} rectInitial={duCadre.rect} aRetrouver={aRetrouver} onRetrouve={surRetrouve} vueCourante={vueCourante}
           chemin={voyage ? chemin : []} centrer={centrer} onIntrouvable={surIntrouvable} onVide={setVide}
           rev={rev} zones={modeCarte.zones} noms={modeCarte.noms} routes={routes} grille={grille} generes={generes} large={large} exceptionsZones={exceptionsZones}
           commandes={(
-            <PileCommandes modes={modeCarte.modes} mode={modeCarte.mode} onMode={modeCarte.choisirMode}
+            <PileCommandes mode={modeCarte.mode}
               edition={ecrit ? (etroit ? (
                 <Menu etiquette="Modifier la carte" classe="gx-menu" aligne="debut" desactive={perdue} icone={Settings2}
                   declencheur={<>Modifier la carte ▾</>} entrees={entrees} />
@@ -416,7 +447,6 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
                   <Bouton variante="mj" icone={MapPinPlus} ecrit onClick={() => commencer({ k: 'placer' })}>Placer un système</Bouton>
                   <Bouton variante="mj" icone={IconeRoute} ecrit onClick={() => commencer({ k: 'route', depart: null })}>Tracer une route</Bouton>
                   <Bouton variante="mj" icone={PenLine} ecrit onClick={() => commencer({ k: 'zone', points: [] })}>Dessiner une zone</Bouton>
-                  <Menu etiquette="Galaxie" classe="gx-menu" aligne="debut" desactive={perdue} declencheur={<>Galaxie ▾</>} entrees={galaxieEntrees()} />
                 </>
               )) : undefined}
               outils={(

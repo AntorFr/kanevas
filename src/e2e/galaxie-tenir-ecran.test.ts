@@ -209,7 +209,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     await attendreSysteme(page, 'Vael');
     assert.equal(await page.locator('[data-zone]').count(), 0, 'aucune zone en Mode Joueur');
     assert.equal(await page.locator('.gx-route.privee').count(), 0, 'aucune route privée en Mode Joueur');
-    for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone', 'Modifier la carte ▾', 'Galaxie ▾']) {
+    for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone', 'Modifier la carte ▾', 'Commandes']) {
       assert.equal(await page.getByRole('button', { name: n }).count(), 0, `${n} absent`);
     }
     const t = await texte(page);
@@ -219,7 +219,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     await hors(page, '05-mode-joueur');
     await page.getByRole('radio', { name: /^Mode MJ$|MJ$/ }).first().click();
     // back from the Player mode the map opens in « Consulter » (AD-modes-2): the writes are one choice of mode away
-    await page.getByRole('radio', { name: 'Créer / modifier', exact: true }).click();
+    await page.getByRole('radio', { name: 'Éditer', exact: true }).click();
     await page.getByRole('button', { name: 'Placer un système' }).waitFor();
     await attendreSysteme(page, 'Port Noir');
     await ctx.close();
@@ -301,7 +301,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
 
     // Graine : le dialogue confirme, « Relais » reste en place, un système non défini a bougé
     const genereAvant = await page.locator('circle.gx-genere').evaluateAll((e: Any[]) => e.map((x) => x.getAttribute('data-genere')).sort());
-    await menu(page, 'Galaxie ▾', 'Graine…');
+    await menu(page, 'Commandes', 'Graine…');
     const dlg = page.getByRole('dialog');
     await dlg.getByText('essai-1').waitFor();
     await dlg.getByLabel('Nouvelle graine').fill('autre-graine');
@@ -324,7 +324,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     const { page, ctx } = await ouvre('Antor');
     await page.goto(adresse);
     await attendreSysteme(page, 'Vael');
-    await menu(page, 'Galaxie ▾', 'Document MJ…');
+    await menu(page, 'Commandes', 'Document MJ…');
     let dlg = page.getByRole('dialog');
     await dlg.getByText('Seul le MJ lit ce document.').waitFor();
     await dlg.getByRole('button', { name: 'Créer une fiche de type Savoir' }).click();
@@ -344,7 +344,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     await page.getByLabel('Nom', { exact: true }).fill('Septième');
     await page.getByRole('button', { name: 'Placer', exact: true }).click();
     await attendreSysteme(page, 'Septième');
-    await menu(page, 'Galaxie ▾', 'Document MJ…');
+    await menu(page, 'Commandes', 'Document MJ…');
     dlg = page.getByRole('dialog');
     await dlg.getByText('Le document n’est plus à jour.').waitFor();
     await dlg.getByText(/Proposition en attente/).waitFor();
@@ -359,7 +359,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     assert.ok(pid > 0);
     const ab = await page.request.post(`/api/univers/${univers}/propositions/${pid}/abandonner`);
     assert.ok(ab.status() < 300, `abandon ${ab.status()}`);
-    await menu(page, 'Galaxie ▾', 'Document MJ…');
+    await menu(page, 'Commandes', 'Document MJ…');
     dlg = page.getByRole('dialog');
     await dlg.getByRole('button', { name: 'Proposer la mise à jour' }).waitFor();
     assert.equal(await dlg.getByText(/Proposition en attente/).count(), 0);
@@ -440,7 +440,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
 
     // contour croisé (nœud papillon)
     await page.getByRole('button', { name: 'Dessiner une zone' }).click();
-    for (const [q, r] of [[3, 4], [5, 6], [5, 4], [3, 6]]) await toucher(page, q, r);
+    for (const [q, r] of [[2, 4], [4, 6], [4, 4], [2, 6]]) await toucher(page, q, r);
     await page.getByRole('button', { name: 'Terminer' }).click();
     const z = section(page, 'Nouvelle zone');
     await z.getByLabel('Nom', { exact: true }).fill('Croisée');
@@ -462,10 +462,19 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     assert.ok((await page.getByRole('button', { name: 'Modifier la carte ▾' }).boundingBox()).height >= 44);
     await page.getByRole('button', { name: 'Modifier la carte ▾' }).click();
     const noms = await page.getByRole('menuitem').allInnerTexts();
-    for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone', 'Renommer', 'Graine…', 'Document MJ…', 'Supprimer la galaxie…']) {
+    for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone']) {
       assert.ok(noms.some((x: string) => x.includes(n)), `${n} dans le menu`);
     }
     await hors(page, '22-390-menu');
+    // the galaxy's own entries are lines of « Commandes » (AD-cartes-rendu-1), not of « Modifier la carte ▾ »
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Commandes', exact: true }).click();
+    const lignes = await page.getByRole('menuitem').allInnerTexts();
+    for (const n of ['Renommer', 'Graine…', 'Document MJ…', 'Supprimer la galaxie…']) {
+      assert.ok(lignes.some((x: string) => x.includes(n)), `${n} dans « Commandes »`);
+    }
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Modifier la carte ▾' }).click();
     await page.getByRole('menuitem', { name: 'Placer un système' }).click();
     await page.getByText('Touchez un hexagone.').waitFor();
     const box = await page.locator('svg.gx-svg').boundingBox();
@@ -493,7 +502,15 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
       const c = await ouvre(compte, 390, 780);
       await c.page.goto(adresse);
       await attendreSysteme(c.page, 'Vael').catch(async () => { await c.page.getByRole('button', { name: 'Zoom arrière' }).click(); await attendreSysteme(c.page, 'Vael'); });
-      assert.equal(await c.page.getByRole('button', { name: /Modifier la carte|Placer un système|Galaxie ▾/ }).count(), 0, `${compte} : aucun contrôle d'écriture`);
+      assert.equal(await c.page.getByRole('button', { name: /Modifier la carte|Placer un système/ }).count(), 0, `${compte} : aucun contrôle d'écriture`);
+      // « Commandes » exists for her below 760 px (« Voyage » and « Plein écran » fold into it) but holds no writing line
+      const commandes = c.page.getByRole('button', { name: 'Commandes', exact: true });
+      if (await commandes.count()) {
+        await commandes.click();
+        const lignes = (await c.page.getByRole('menuitem').allInnerTexts()) as string[];
+        assert.ok(!lignes.some((x) => /Renommer|Graine|Document MJ|Supprimer la galaxie|Réglages du générateur|Placer|Tracer|Dessiner/.test(x)), `${compte} : aucune ligne d'écriture (${lignes})`);
+        await c.page.keyboard.press('Escape');
+      }
       assert.equal(await c.page.getByRole('radio', { name: /Joueur/ }).count(), 0, `${compte} : aucune bascule`);
       await c.ctx.close();
     }
@@ -503,7 +520,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     const { page, ctx } = await ouvre('Antor');
     await page.goto(adresse);
     await attendreSysteme(page, 'Vael');
-    await menu(page, 'Galaxie ▾', 'Supprimer la galaxie…');
+    await menu(page, 'Commandes', 'Supprimer la galaxie…');
     const dlg = page.getByRole('alertdialog');
     await dlg.getByText('Les 7 systèmes, 4 routes et 2 zones de cette galaxie seront effacés.').waitFor();
     await dlg.getByText(/Sa section « Document MJ » de la fiche « Galaxie — notes MJ » sera retirée\./).waitFor();
@@ -525,7 +542,7 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     await page.getByRole('button', { name: 'Créer', exact: true }).click();
     await page.waitForURL(/\/outils\/swn\/galaxie\/\d+$/);
     const adr = new URL(page.url()).pathname;
-    await page.getByRole('heading', { name: 'Galaxie neuve' }).waitFor();
+    await page.locator('.gx-carte').first().waitFor(); // the title is in the pill, hidden below 760 px
     await page.getByText('MJ seul').first().waitFor();
     await page.getByText('Aucun système défini.', { exact: false }).waitFor();
 
@@ -533,11 +550,11 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     const liste = async () => JSON.stringify((await lireJson(l.page, `/api/univers/${univers}/cartes`)).corps.cartes.map((c: Any) => c.titre));
     assert.ok(!(await liste()).includes('Galaxie neuve'), 'Léa ne la liste pas');
 
-    await menu(page, 'Galaxie ▾', 'Renommer');
+    await menu(page, 'Commandes', 'Renommer');
     const dlg = page.getByRole('dialog');
     await dlg.getByLabel('Titre').fill('Galaxie du bord');
     await dlg.getByRole('button', { name: 'Enregistrer' }).click();
-    await page.getByRole('heading', { name: 'Galaxie du bord' }).waitFor();
+    await page.locator('.gx-carte').first().waitFor(); // the title is in the pill, hidden below 760 px
 
     await page.goto(`/univers/${univers}/cartes`);
     const ligne = page.locator('li').filter({ hasText: 'Galaxie du bord' });
@@ -548,8 +565,8 @@ describe('E-21 en écriture et « Carte de la galaxie » dans E-10', { skip: ski
     await l.page.goto(`/univers/${univers}/cartes`);
     await l.page.getByText('Galaxie du bord').first().waitFor();
     await l.page.goto(adr);
-    await l.page.getByRole('heading', { name: 'Galaxie du bord' }).waitFor();
-    assert.equal(await l.page.getByRole('button', { name: /Placer un système|Galaxie ▾/ }).count(), 0, 'Léa : aucun contrôle d\'écriture');
+    await l.page.locator('.gx-carte').first().waitFor(); // the title is in the pill, hidden below 760 px
+    assert.equal(await l.page.getByRole('button', { name: /Placer un système|Commandes/ }).count(), 0, 'Léa : aucun contrôle d\'écriture');
     assert.equal(await l.page.getByRole('radio', { name: /Joueur/ }).count(), 0, 'Léa : aucune bascule');
 
     await ligne.getByRole('button', { name: 'Cacher aux joueurs' }).click();

@@ -54,7 +54,7 @@ session.*
 4. Antor (E-21, GM mode; the galaxy was created from E-10 « Nouvelle carte » ▸ « Carte de la galaxie », not visible until he makes it so): he **places** a system in an anonymous hex (promotes it: name, notes, size,
    colour), **draws** a route to « Vael » (exact length) and types it « Pirate » (the type is optional), **draws** a territory marked secret, then
    switches to **Player mode**:
-   From the « Galaxie ▾ » menu he also renames the galaxy, makes it visible (« Rendre visible »; he can hide it again),
+   In « Éditer », from « Commandes », he also renames the galaxy, makes it visible (« Rendre visible »; he can hide it again),
    changes its **seed** (« Graine… »: the undefined systems move, those he placed or promoted stay) and, apart,
    « Supprimer la galaxie… » (the dialog counts what will be erased).
    Léa, reloading the map at the next step, reads « Pirate » on the route while it is public; once Antor makes it private, she reads nothing of it.
@@ -108,7 +108,7 @@ Criteria:
 | Léa (Player, galaxy visible) | the map without secret systems, routes marked « MJ seul » or secret zones; search, measure, journey on public routes, copy a link; **no** writing control, no visibility badge, and no « Routes » choice (the control is absent, not disabled) |
 | Roxane (Player) | same as Léa |
 | Antor, Mira (GM) | what a player sees plus secret systems (badge « MJ seul »), non-public routes (dash-dot, « MJ seul ») and secret zones (« Secret »), « Routes: Toutes »; their writing controls are those of the writing section below |
-| A GM in Player mode | exactly what a player sees, with no « Routes » choice. In this slice the mode is the product's existing toggle (the one of E-9 and E-11, read as `?mode=joueur`); the screen only reads it, its own toggle in the header is described in the writing section below. On a hidden galaxy: the E-11 notice for Player mode, « Cette carte n'est pas visible des joueurs. » |
+| A GM in Player mode | exactly what a player sees, with no « Routes » choice. In this slice the mode is the product's existing toggle (the one of E-9 and E-11, read as `?mode=joueur`); the screen only reads it, its own toggle in the commands row is described in the writing section below. On a hidden galaxy: the E-11 notice for Player mode, « Cette carte n'est pas visible des joueurs. » |
 | Teo (no role), a player on a hidden galaxy, an invisible tool | « Page introuvable. » (hidden, no distinction between *absent* and *forbidden*) |
 
 States (the shared ones are those of the E-21 table above; this slice adds):
@@ -150,7 +150,7 @@ Criteria:
 
 *Creating the galaxy (E-10).* For a GM, « Nouvelle carte » offers, in « Forme », « Carte illustrée », « Graphe » and **« Carte de la galaxie »** when the tool is enabled and visible to him. Choosing it hides « Image de fond » and keeps « Titre » (1 to 80 characters, same errors as the other maps). « Créer » leads to E-21 of the new galaxy, **not visible** (« MJ seul »), empty, with a seed drawn by the server. A galaxy of the list carries « Rendre visible » / « Cacher aux joueurs » like the other maps; a hidden one is absent for players on their next load and its address answers « Page introuvable. ».
 
-*The header of E-21 (GM).* The title, the shell's « Mode MJ » / « Mode Joueur » toggle (the product's own, mounted here; in Player mode the page becomes exactly the read-only page of `galaxie-lire`: every control below is **absent**, not disabled), then the write controls: « Placer un système » (primary), « Tracer une route », « Dessiner une zone », and a menu « Galaxie ▾ » with « Renommer », « Rendre visible » / « Cacher aux joueurs » (same words as the list of E-10), « Document MJ… », « Graine… » and, apart and in the danger colour, « Supprimer la galaxie… ». Below 760 px the controls fold into one « Modifier la carte ▾ » (44 px, same items). Léa and Roxane see none of it, and the toggle is absent for them.
+*The controls of E-21 (GM).* The frame's « Mode MJ » / « Mode Joueur » toggle (in Player mode every control below is **absent**, not disabled), then in « Éditer »: « Placer un système », « Tracer une route », « Dessiner une zone » in the map (below 760 px one « Modifier la carte ▾ », 44 px, same items), and in « Commandes » « Renommer », « Rendre visible » / « Cacher aux joueurs » (same words as the list of E-10), « Document MJ… », « Graine… », « Réglages du générateur… » and, apart and in the danger colour, « Supprimer la galaxie… ». Léa and Roxane see none of it, and the toggle is absent for them.
 
 *Gestures.* Each is a mode of the map with one instruction line above it and « Annuler » (or `Échap`) to leave:
 

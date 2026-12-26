@@ -37,3 +37,14 @@ export function ecrireModeAdresse(search: string, mode: Mode): string {
   const s = p.toString();
   return s === '' ? '' : `?${s}`;
 }
+
+/** The two modes of the surface frame's control (AD-cartes-rendu-2): « Explorer » covers `consulter` and `voyage`, « Éditer » is `edition`. */
+export type ModeCadre = 'explorer' | 'editer';
+
+/** The frame's modes for the modes a role offers: two for a GM outside Player mode, one otherwise. */
+export function modesCadre(modes: readonly Mode[]): ModeCadre[] {
+  return modes.includes('edition') ? ['explorer', 'editer'] : ['explorer'];
+}
+
+/** The frame's mode a map mode belongs to. */
+export const modeCadre = (mode: Mode): ModeCadre => (mode === 'edition' ? 'editer' : 'explorer');

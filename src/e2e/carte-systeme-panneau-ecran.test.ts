@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme, ouvrirContenu } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-carte-panneau';
 const O = { q: 60, r: 61 };
@@ -31,7 +32,9 @@ describe('E-23 le panneau d’un corps', { skip: skipBrowser, timeout: 600000 },
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     if (avant) await avant(c.page);
     await c.page.goto(url);
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    // Below 760 px « Contenu » is released at the opening (AD-cartes-rendu-4): the map is waited for, not the lists.
+    if (await c.page.evaluate(() => window.innerWidth < 760)) await c.page.locator('.cs-ciel[data-pret="oui"], .cs-erreur').first().waitFor();
+    else await attendreSysteme(c.page);
     return c;
   };
   const ligne = (page: Any, nom: string) => page.locator('.gx-lignes li', { hasText: nom }).getByRole('button');
@@ -88,8 +91,9 @@ describe('E-23 le panneau d’un corps', { skip: skipBrowser, timeout: 600000 },
         assert.ok(bp.width <= 361, 'au plus 360 px');
       }
       await hors(page, `${l}-panneau`);
+      // A free point of the sky: the top edge is under the frame's row, the map filling the window.
       const b = await page.locator('.cs-ciel').boundingBox();
-      await page.mouse.click(b.x + 8, b.y + 8);
+      await page.mouse.click(b.x + 40, b.y + b.height * 0.4);
       await page.waitForFunction(() => document.querySelector('.cs-panneau') === null);
       await ctx.close();
     });
@@ -117,6 +121,7 @@ describe('E-23 le panneau d’un corps', { skip: skipBrowser, timeout: 600000 },
 
   it('cœur indisponible : une ligne de liste ouvre le panneau', async () => {
     const { page, ctx } = await ouvrir('Léa', 390, 780, adr(), async (p) => { await p.route('**/*.wasm', (r: Any) => r.abort()); });
+    await ouvrirContenu(page);
     await ligne(page, 'Corps-beta').click();
     const p = panneau(page);
     await p.waitFor();

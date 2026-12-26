@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme, ouvrirContenu, relacherContenu } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-carte-canvas';
 const LONG = 'Grande-Planète-au-nom-démesurément-long-qui-ne-tient-pas-sur-390-pixels-ok';
@@ -34,7 +35,7 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     const c = await connecte(browser, srv.base, compte);
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     await c.page.goto(url);
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     return c;
   };
 
@@ -151,6 +152,7 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     const b = await ciel.boundingBox();
     const avant = await croquis(page);
     // from an empty spot of the sky (not the top left: the floating controls lie there): a drag of 80 × 40 px
+    await relacherContenu(page); // the contents panel lies over the right of the map
     const [x0, y0] = [b.x + b.width * 0.75, b.y + b.height * 0.8];
     await page.mouse.move(x0, y0);
     await page.mouse.down();
@@ -184,6 +186,7 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
   it('la molette et « + » « − » zooment de l’ajustement (1×) à la borne haute et pas au-delà', async () => {
     const { page, ctx } = await ouvrir('Léa', 1280, 800);
     await prete(page);
+    await relacherContenu(page);
     const b = await page.locator('.cs-ciel').boundingBox();
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     for (let i = 0; i < 80; i++) await page.mouse.wheel(0, -400);
@@ -195,10 +198,12 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     assert.equal((await croquis(page)).zoom, zmax, 'la molette ne passe pas la borne haute');
     void haut;
     for (let i = 0; i < 80 && (await croquis(page)).zoom > 1.0001; i++) await page.getByRole('button', { name: /Zoom arrière/ }).click();
-    assert.equal((await croquis(page)).zoom, 1);
+    // the reference camera's lowest zoom (AD-pleinecran-1 amended): the fit at most, lower when the frame's map is large enough
+    const zmin = (await croquis(page)).zoom;
+    assert.ok(zmin <= 1.0001 && zmin > 0.5, `borne basse ${zmin}`);
     assert.equal(await page.getByRole('button', { name: /Zoom arrière/ }).getAttribute('aria-disabled'), 'true');
     for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 400);
-    assert.equal((await croquis(page)).zoom, 1, 'jamais en dessous de l’ensemble');
+    assert.equal((await croquis(page)).zoom, zmin, 'la molette ne passe pas la borne basse');
     await page.getByRole('button', { name: /Zoom avant/ }).click();
     await page.waitForFunction(() => (window as Any).__carteSysteme().zoom > 1);
     await page.getByRole('button', { name: 'Recentrer' }).click();
@@ -266,10 +271,11 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     const alpha = page.locator('.cs-corps[data-cle="alpha"]');
     await alpha.click();
     assert.equal(await alpha.getAttribute('aria-pressed'), 'true');
-    assert.equal(await page.locator('.gx-lignes li.choisi').count(), 1, 'la ligne de liste du corps est choisie aussi');
-    await page.mouse.click(b.x + 8, b.y + 8);
+    assert.equal(await page.getByRole('complementary', { name: 'Astre' }).count(), 1, 'le panneau du corps prend la place des listes');
+    await page.mouse.click(b.x + 8, b.y + b.height / 2);
     assert.equal(await page.locator('.cs-corps[aria-pressed="true"]').count(), 0);
     assert.equal(await page.locator('.gx-lignes li.choisi').count(), 0);
+    assert.equal(await page.getByRole('complementary', { name: 'Contenu' }).count(), 1, 'le contenu revient');
     await hors(page, '1280-deselection');
     await ctx.close();
   });
@@ -284,7 +290,7 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     const b = await page.locator('.cs-ciel').boundingBox();
     await page.locator('.cs-corps[data-cle="gamma"]').tap();
     assert.equal(await page.locator('.cs-corps[aria-pressed="true"]').count(), 1);
-    await page.touchscreen.tap(b.x + 8, b.y + 8);
+    await page.touchscreen.tap(b.x + 8, b.y + b.height * 0.4); // the top left is under the pill
     assert.equal(await page.locator('.cs-corps[aria-pressed="true"]').count(), 0);
     await ctx.close();
   });
@@ -308,6 +314,9 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
   it('une ligne de liste porte le nom entier en title ; la carte l’écrit entier à 390 px ; cliquer la ligne sélectionne le corps', async () => {
     const { page, ctx } = await ouvrir('Léa', 390, 780);
     await prete(page);
+    const c0 = await croquis(page);
+    assert.ok(c0);
+    await ouvrirContenu(page);
     const ligne = page.locator('.gx-lignes li', { hasText: LONG });
     assert.equal(await ligne.getAttribute('title'), LONG);
     const c = await croquis(page);
@@ -316,7 +325,7 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     assert.equal(e.texte, LONG, `étiquette : ${e.texte}`);
     await ligne.getByRole('button').click();
     assert.equal(await page.locator('.cs-corps[data-cle="longue"]').getAttribute('aria-pressed'), 'true');
-    assert.equal(await ligne.getByRole('button').getAttribute('aria-pressed'), 'true');
+    await page.getByRole('complementary', { name: 'Astre' }).getByRole('heading', { name: LONG }).waitFor();
     await ctx.close();
   });
 
@@ -345,6 +354,7 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
   it('une sortie ouvre le système voisin', async () => {
     const { page, ctx } = await ouvrir('Léa', 1280, 800);
     await prete(page);
+    await relacherContenu(page);
     await page.getByRole('button', { name: /Aller au système Voisin-est/ }).click();
     await page.getByRole('link', { name: 'Entrer dans le système' }).click();
     await page.waitForURL(`**${adr(O.q + 1, O.r)}`);
@@ -357,13 +367,14 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     await c.page.route('**/*.wasm', (r: Any) => r.abort());
     await c.page.goto(adr(O.q, O.r));
     await c.page.getByText('La carte ne peut pas s’afficher ici.').waitFor();
+    await ouvrirContenu(c.page);
     await c.page.getByRole('heading', { name: 'Corps (12)' }).waitFor();
     assert.equal(await c.page.locator('.gx-lignes li').count(), 12 + 2, '12 corps et 2 zones');
     assert.equal(await c.page.locator('.cs-ciel').count(), 0);
     // a row still exposes its selection (to the panel of the next task)
     const ligne = c.page.locator('.gx-lignes li', { hasText: 'Gamma' });
     await ligne.getByRole('button').click();
-    assert.equal(await ligne.getByRole('button').getAttribute('aria-pressed'), 'true');
+    await c.page.getByRole('complementary', { name: 'Astre' }).getByRole('heading', { name: 'Gamma' }).waitFor();
     await hors(c.page, '390-coeur-indisponible');
     await c.ctx.close();
   });

@@ -36,7 +36,8 @@ describe('E-23 la carte d’un système remplit la fenêtre, passe en plein écr
   let gid = 0;
   const adr = (p = O) => `/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${p.q}/${p.r}`;
   const cadre = (page: Any) => page.locator('.conteneur-carte');
-  const bouton = (page: Any, nom: string) => cadre(page).getByRole('button', { name: nom, exact: true });
+  // « Plein écran » is the last command of the frame's row (AD-cartes-rendu-5); the zoom column stays on the map.
+  const bouton = (page: Any, nom: string) => (/plein écran/i.test(nom) ? page.locator('.commandes') : cadre(page)).getByRole('button', { name: nom, exact: true });
   const astre = (page: Any, cle: string) => page.locator(`.cs-corps[data-cle="${cle}"]`);
   const panneau = (page: Any) => page.getByRole('complementary', { name: 'Astre' });
   const actif = (page: Any) => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName);
@@ -80,15 +81,22 @@ describe('E-23 la carte d’un système remplit la fenêtre, passe en plein écr
       const { page, ctx } = await ouvre('Léa', l, h);
       await attendreCarte(page);
       const carte = await boite(page, '.conteneur-carte');
-      const entete = await boite(page, '.gx-entete');
+      assert.equal(await page.locator('.gx-entete').count(), 0, 'plus d’en-tête');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'aucun défilement horizontal');
-      assert.ok(Math.abs(carte.width - entete.width) <= 2 && carte.x <= entete.x + 1, `toute la largeur de la zone (${carte.width} / ${entete.width})`);
+      assert.ok(Math.abs(carte.width - l) <= 2 && carte.x <= 1, `toute la largeur de la fenêtre (${carte.width} / ${l})`);
       assert.ok(Math.abs(carte.y + carte.height - h) <= 2, `le bas de la carte est le bas de la fenêtre (${carte.y + carte.height} / ${h})`);
       assert.equal(await page.locator('.conteneur-carte .cc-colonne').count(), 1);
       assert.deepEqual(
         await page.locator('.conteneur-carte .cc-colonne button').evaluateAll((bs: Element[]) => bs.map((b) => b.getAttribute('aria-label'))),
-        ['Zoom avant', 'Zoom arrière', 'Recentrer', 'Plein écran'],
+        ['Zoom avant', 'Zoom arrière', 'Recentrer'],
+        '« Plein écran » a quitté la colonne',
       );
+      if (l >= 760) assert.equal(await page.evaluate(() => document.querySelector('#assistant-bouton')?.previousElementSibling?.getAttribute('aria-label')), 'Plein écran');
+      else {
+        await page.locator('.commandes').getByRole('button', { name: 'Commandes', exact: true }).click();
+        assert.equal(await page.getByRole('menuitem', { name: 'Plein écran' }).count(), 1);
+        await page.keyboard.press('Escape');
+      }
       for (const b of await page.locator('.conteneur-carte .cc-colonne button').all()) {
         const x = await b.boundingBox();
         // 44 px on a phone; the night map's compact boxes with a fine pointer (charte, « The night map », carte-allure)
@@ -105,9 +113,6 @@ describe('E-23 la carte d’un système remplit la fenêtre, passe en plein écr
   it('API refusée (simulée) : « Plein écran » donne la pleine fenêtre par mise en page ; Échap rend la page à son défilement, le focus à « Plein écran »', async () => {
     const { page, ctx } = await ouvre('Léa', 1440, 900, REFUSE);
     await attendreCarte(page);
-    await page.evaluate(() => window.scrollTo(0, 150));
-    const avant = await page.evaluate(() => window.scrollY);
-    assert.ok(avant > 0, `la page défile (${avant})`);
     await bouton(page, 'Plein écran').click();
     await bouton(page, 'Quitter le plein écran').waitFor();
     assert.equal(await bouton(page, 'Quitter le plein écran').getAttribute('aria-pressed'), 'true');
@@ -117,27 +122,22 @@ describe('E-23 la carte d’un système remplit la fenêtre, passe en plein écr
     await page.keyboard.press('Escape');
     await bouton(page, 'Plein écran').waitFor();
     assert.equal(await page.evaluate(() => document.body.classList.contains('plein-fenetre')), false);
-    assert.equal(await page.evaluate(() => window.scrollY), avant, 'la page est à son défilement d’avant');
     assert.equal(await actif(page), 'Plein écran');
     await bouton(page, 'Plein écran').click();
     await bouton(page, 'Quitter le plein écran').click();
     await bouton(page, 'Plein écran').waitFor();
-    assert.equal(await page.evaluate(() => window.scrollY), avant, 'le bouton rend la page comme elle était');
     await ctx.close();
   });
 
   it('plein écran natif (simulé) : le conteneur est l’élément plein écran ; Échap rend la page à son défilement, le focus à « Plein écran »', async () => {
     const { page, ctx } = await ouvre('Léa', 1440, 900, NATIF);
     await attendreCarte(page);
-    await page.evaluate(() => window.scrollTo(0, 100));
-    const avant = await page.evaluate(() => window.scrollY);
     await bouton(page, 'Plein écran').click();
     await bouton(page, 'Quitter le plein écran').waitFor();
-    assert.equal(await page.evaluate(() => document.fullscreenElement?.classList.contains('conteneur-carte') ?? false), true);
+    assert.equal(await page.evaluate(() => document.fullscreenElement?.classList.contains('cadre-surface') ?? false), true, 'la racine du cadre est l’élément plein écran (AD-cartes-rendu-5)');
     await page.keyboard.press('Escape');
     await bouton(page, 'Plein écran').waitFor();
     assert.equal(await page.evaluate(() => document.fullscreenElement), null);
-    assert.equal(await page.evaluate(() => window.scrollY), avant);
     assert.equal(await actif(page), 'Plein écran');
     await ctx.close();
   });
@@ -274,7 +274,7 @@ describe('E-23 la carte d’un système remplit la fenêtre, passe en plein écr
       assert.equal(await bouton(page, 'Quitter le plein écran').count(), 1, 'Échap n’a fermé que la boîte : le plein écran demeure');
       assert.equal(await page.locator('aside.panneau-lateral').count(), 1, 'Échap n’a pas fermé le panneau non plus');
       await page.keyboard.press('Escape');
-      await page.locator('aside.panneau-lateral').waitFor({ state: 'detached' });
+      await panneau(page).waitFor({ state: 'detached' });
       assert.equal(await bouton(page, 'Quitter le plein écran').count(), 1, 'le panneau se ferme d’abord');
       await page.keyboard.press('Escape');
       await bouton(page, 'Plein écran').waitFor();
@@ -287,15 +287,15 @@ describe('E-23 la carte d’un système remplit la fenêtre, passe en plein écr
     await attendreCarte(page);
     await ctx.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event('offline')));
-    await page.getByText('Connexion perdue.').first().waitFor();
+    const ligne = page.locator('.bandeaux-surface').getByText('Connexion perdue.');
+    await ligne.first().waitFor();
     assert.equal(await cadre(page).getByText('Connexion perdue.').count(), 0, 'dans la page, la bannière du cadre parle seule');
     await bouton(page, 'Plein écran').click();
     await bouton(page, 'Quitter le plein écran').waitFor();
-    const ligne = cadre(page).getByText('Connexion perdue.');
-    await ligne.waitFor();
-    const [l, c] = [await ligne.boundingBox(), await boite(page, '.conteneur-carte')];
-    assert.ok(l.x < c.x + c.width / 2 && l.y < c.y + c.height / 2 && l.x >= 0 && l.y >= 0, 'en haut à gauche, dans la fenêtre');
-    assert.equal(await page.evaluate(() => { const r = document.querySelector('.gx-perdue')!.getBoundingClientRect(); return document.elementFromPoint(r.x + 4, r.y + r.height / 2)?.closest('.gx-perdue') !== null; }), true, 'rien ne la couvre');
+    // the frame's root is the full-screen element: its banner stays, the map says nothing of its own (AD-cartes-rendu-5)
+    assert.equal(await ligne.count(), 1);
+    assert.equal(await cadre(page).getByText('Connexion perdue.').count(), 0);
+    assert.equal(await page.evaluate(() => { const r = document.querySelector('.bandeaux-surface')!.getBoundingClientRect(); return r.width > 0 && document.elementFromPoint(r.x + 4, r.y + r.height / 2)?.closest('.bandeaux-surface') !== null; }), true, 'rien ne la couvre');
     await page.screenshot({ path: `${SHOTS}/1440-hors-ligne-plein.png` });
     await ctx.setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event('online')));

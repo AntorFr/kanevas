@@ -12,7 +12,7 @@ import { BarreHaute } from './cadre/BarreHaute';
 import { BasculeMode } from './cadre/BasculeMode';
 import { CadreSurface } from './cadre/CadreSurface';
 import type { ModeOutil } from './cadre/modes';
-import { changementDeCadre, FournisseurRefus } from './cadre/refus';
+import { changementDeCadre, FournisseurRefus, oublierIntrouvable } from './cadre/refus';
 import { TELEPHONE, useMedia } from './cadre/media';
 import { FournisseurOuverture } from './cadre/OuvertureRapide';
 import { saisieEnCours, useRaccourciRecherche } from './cadre/raccourci';
@@ -187,6 +187,7 @@ export function Cadre() {
   useEffect(() => {
     if (modePrecedent.current === modeGM) return;
     modePrecedent.current = modeGM;
+    oublierIntrouvable();
     if (refuseRef.current === null) return;
     changementDeCadre.en = true;
     setRefuse(null);

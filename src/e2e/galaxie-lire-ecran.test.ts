@@ -50,12 +50,20 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
   };
   // AD-modes-3: the « Trajet » component is the travel bar, mounted in « Voyage » only; a gesture of the journey opens that mode first.
   const barre = (page: Any) => page.getByRole('toolbar', { name: 'Trajet', exact: true });
+  // « Voyage » is a button of the row from 760 px, a line of « Commandes » below (the frame folds its commands)
+  const basculerVoyage = async (page: Any) => {
+    const b = page.getByRole('button', { name: 'Voyage', exact: true });
+    if (await b.count()) { await b.click(); return; }
+    await page.getByRole('button', { name: 'Commandes', exact: true }).click();
+    await page.getByRole('menuitemcheckbox', { name: 'Voyage' }).click();
+  };
   const enVoyage = async (page: Any) => {
-    if ((await barre(page).count()) === 0) await page.getByRole('radio', { name: 'Voyage', exact: true }).click();
+    if ((await barre(page).count()) === 0) await basculerVoyage(page);
     await barre(page).waitFor();
   };
   const enConsulter = async (page: Any) => {
-    await page.getByRole('radio', { name: 'Consulter', exact: true }).click();
+    // « Voyage » is a toggle among the commands of « Explorer »: pressed again, it goes back to « Consulter »
+    await basculerVoyage(page);
     await barre(page).waitFor({ state: 'detached' });
   };
   const choisirDans = async (page: Any, champ: string, saisie: string, nom: string) => {

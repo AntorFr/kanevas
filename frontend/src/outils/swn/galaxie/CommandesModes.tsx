@@ -1,37 +1,34 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Compass, ListTree, Pencil, Route } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+
+import { ModesSurface, type CommandeSurface, type ModeDeCadre } from '../../../cadre/surface';
 
 import { Bouton, Case, PuceFiltre, Segments } from '../../../ui';
 import { GroupeCommandes } from '../../../ui/commandes-carte';
-import type { Mode } from './mode';
+import { modeCadre, modesCadre, type Mode, type ModeCadre } from './mode';
 import type { ChoixZones } from './zones-affichage';
 
-const LIBELLES: Record<Mode, string> = { consulter: 'Consulter', voyage: 'Voyage', edition: 'Créer / modifier' };
+/** The two modes of the frame's control (AD-cartes-rendu-2), for `ModesSurface`. */
+export const MODES_DU_CADRE: Record<ModeCadre, ModeDeCadre> = {
+  explorer: { cle: 'explorer', libelle: 'Explorer', icone: Compass },
+  editer: { cle: 'editer', libelle: 'Éditer', icone: Pencil },
+};
 
-/** True while a dialog is open anywhere in the page (a node `role="dialog"` or `"alertdialog"`). */
-function useDialogueOuvert(): boolean {
-  const lire = () => typeof document !== 'undefined' && document.querySelector('[role="dialog"], [role="alertdialog"]') !== null;
-  const [ouvert, setOuvert] = useState(lire);
-  useEffect(() => {
-    const o = new MutationObserver(() => setOuvert(lire()));
-    o.observe(document.body, { childList: true, subtree: true });
-    setOuvert(lire());
-    return () => o.disconnect();
-  }, []);
-  return ouvert;
+/** « Explorer | Éditer » for a map whose modes `useMode` holds: choosing « Éditer » is `edition`, « Explorer » from « Éditer » is `consulter`. */
+export function ModesDeLaCarte({ modes, mode, onChoisir }: { modes: readonly Mode[]; mode: Mode; onChoisir: (m: Mode) => void }) {
+  const ouverts = useMemo(() => modesCadre(modes).map((m) => MODES_DU_CADRE[m]), [modes]);
+  return <ModesSurface modes={ouverts} valeur={modeCadre(mode)} onChoisir={(cle) => onChoisir(cle === 'editer' ? 'edition' : 'consulter')} />;
 }
 
-/** The mode switch (AD-modes-2): one segment per offered mode; « Créer / modifier » is absent, never disabled, when the role does not offer it. Not reachable while a dialog is open. */
-export function InterrupteurModes({ modes, mode, onChoisir }: { modes: readonly Mode[]; mode: Mode; onChoisir: (m: Mode) => void }) {
-  const dialogue = useDialogueOuvert();
-  return (
-    <GroupeCommandes nom="Modes">
-      <div className="cc-modes" inert={dialogue}>
-        <Segments<Mode> flottante legende="Modes" valeur={mode} onChange={onChoisir}
-          options={modes.map((m) => ({ valeur: m, libelle: LIBELLES[m], ...(m === 'edition' ? { ton: 'mj' as const } : {}) }))} />
-      </div>
-    </GroupeCommandes>
-  );
-}
+/** « Voyage » (AD-cartes-rendu-2): a toggle among the commands of « Explorer », for every reader. */
+export const commandeVoyage = (mode: Mode, onChoisir: (m: Mode) => void): CommandeSurface => ({
+  libelle: 'Voyage', icone: Route, appuye: mode === 'voyage', onChoisir: () => onChoisir(mode === 'voyage' ? 'consulter' : 'voyage'),
+});
+
+/** « Contenu » (AD-cartes-rendu-4): the panel of a system's bodies, elements and zones; icon only, pressed while the panel shows it, for every role. */
+export const commandeContenu = (appuye: boolean, onChoisir: () => void): CommandeSurface => ({
+  libelle: 'Contenu', icone: ListTree, compacte: true, appuye, onChoisir,
+});
 
 /** The tools of the Consult mode, for a map: only the controls passed in are drawn. */
 export function OutilsConsulter({ recherche, noms, orbites, heures, routes, zones, grille, generes, vueLarge }: {
@@ -120,15 +117,14 @@ function MenuZones({ liste, choix, exceptions, desactive, onChoix, onZone }: {
   );
 }
 
-/** The top-left stack: the switch, then the tools of the mode (nothing in the modes whose tools come with their own task). */
-export function PileCommandes({ modes, mode, onMode, outils, edition, avant }: {
-  modes: readonly Mode[]; mode: Mode; onMode: (m: Mode) => void; outils: ReactNode; edition?: ReactNode; avant?: ReactNode;
+/** The top-left stack: the tools of the mode (nothing in the modes whose tools come with their own task). */
+export function PileCommandes({ mode, outils, edition, avant }: {
+  mode: Mode; outils: ReactNode; edition?: ReactNode; avant?: ReactNode;
 }) {
   return (
     <div className="cc-pile">
       {avant}
-      <InterrupteurModes modes={modes} mode={mode} onChoisir={onMode} />
-      {mode === 'consulter' && outils}
+      {mode !== 'edition' && outils}
       {mode === 'edition' && edition && <GroupeCommandes nom="Outils de la carte" className="cc-outils cc-edition">{edition}</GroupeCommandes>}
     </div>
   );

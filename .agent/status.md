@@ -12,18 +12,17 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   (un par `AD-n`, une ligne dans l'index `Decisions` de la page). Besoins, parcours, écrans et données sont dans les pages de
   leur sous-système (`socle`, `fiches`, `aventures`, `mediatheque`, `cartes`, `assistant`, `api`, `outils`, `systemes-jeu`,
   `carte-spatiale`, `vaisseaux`, `battlemap`, `sons`, `harnais`). Les maquettes sont `docs/maquettes/`, la charte `docs/charte.md`,
-  la règle des tests d'écran et leur inventaire `docs/guides/tests-ecran/` (lots `lot-*.md` sous 60 000 octets chacun, sept lots nommés exigés par `inventaire-ecrans.test.ts`). Les lots ne sont pas des fichiers communs (`fichiers_communs`, AD-inventaire-1) : qui ajoute un test d'écran écrit sa ligne dans son commit. Plafonds : `.sdlc.yaml` (`docs.plafonds_octets`).
+  la règle des tests d'écran et leur inventaire `docs/guides/tests-ecran/` (lots `lot-*.md` sous 60 000 octets chacun, sept lots nommés exigés par `inventaire-ecrans.test.ts`). Les lots ne sont pas communs (AD-inventaire-1) : qui ajoute un test d'écran écrit sa ligne dans son commit. Plafonds : `.sdlc.yaml` (`docs.plafonds_octets`).
 - **Tests** : la suite attestée et ses niveaux sont déclarés dans `.sdlc.yaml` (`tests:`) ; `attester --publier` pose
   `tests-complets` sur le commit poussé. Node ≥ 20 sur l'hôte : `npm ci && npm run build:wasm && npm run typecheck && npm test`.
   Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie réelles exigent `ffmpeg`/`ffprobe`.
 - **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` seul ; rien de Rust à l'exécution.
 - **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; le déploiement est un changement de `k8s-home-lab`.
-- **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran, ouverture
-  rapide E-44, panneau annexe E-43 (AD-annexe) ; doc dans `docs/systemes/socle/navigation.md` (AD-navigation-univers, AD-menu, AD-ouverture,
-  AD-surfaces) ; `menu.ts` remplace `items.ts`.
-- **Epics en cours sur leur branche, doc encore à l'ancienne** : `kanevas-personnages`,
-  `kanevas-factions` ; leur rattrapage de `main` range leur texte dans les pages de sous-système, d'après la correspondance
-  « ancienne section → nouvelle page » publiée dans la discussion de `kanevas-docs-regime`.
+- **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran, ouverture rapide
+  E-44, annexe E-43 (AD-annexe), galaxie E-21 et système E-23 en surface (`socle/navigation-cartes-rendu.md`) ; doc dans
+  `docs/systemes/socle/navigation.md` ; `menu.ts` remplace `items.ts`.
+- **Epics sur leur branche, doc à l'ancienne** : `kanevas-personnages`, `kanevas-factions` ; leur rattrapage de `main` range leur
+  texte selon la correspondance publiée dans la discussion de `kanevas-docs-regime`.
 - **Suite lente** : le jeu du socle entier a dépassé 120 min ; `delai:` de `.sdlc.yaml` vaut 180 min ; un jeu coupé par
   l'échéance n'est pas un rouge, il se relance.
 - **Pellicule** : page `docs/systemes/mediatheque/pellicule.md`. Hors tranche : transformer les fiches existantes, défilement automatique, vidéos, dépôt depuis l'appareil, notation apprise à l'assistant.
@@ -33,11 +32,12 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : rendu à juger par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
 - Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` renvoient à des pages retirées :
   la correspondance donne la page qui les porte ; à reprendre au fil des changements de ces fichiers.
-- Doc écrite en français avant la règle « anglais » de `CLAUDE.md` : non traduite, par décision (une feature de traduction à part).
-- Code mort connu, non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`,
-  `blocsVisibles`/`blocsSectionVisibles` jumeaux.
+- Doc française antérieure à la règle « anglais » : non traduite, par décision (une feature à part).
+- Code mort non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`, `blocsVisibles` jumeaux.
 
 ## Pièges encore vrais
+
+- Mode Joueur : recharger une fiche ouverte d'une carte perd « Retour à … » (le retour du navigateur marche).
 
 - **Un seul chemin vers les données** : seuls `src/services/` lisent ou écrivent les tables ; routes et outils d'agent n'ont pas de
   SQL. Chaque sous-système nomme ses écrivains uniques (clés, historique, sections, fichiers, éléments, systèmes) ; un test
@@ -55,7 +55,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **Propositions** : lues, appliquées et abandonnées par leur seul demandeur, encore MJ ; tout autre compte reçoit 404.
 - **Vue 3D** : un seul contexte WebGL2 par page, prêté à la vue qui s'affiche (`contexte-3d.ts`, AD-vue3d-1) ; aucun chiffre de lune ou
   d'anneau en double dans le GLSL, tout vient des constantes de `vue-3d.ts` : changer une constante, c'est refaire la planche
-  (`scripts/planche-vue3d.mjs`), dont un test garde les images et les valeurs.
+  (`scripts/planche-vue3d.mjs`), un test garde images et valeurs.
   Les lunes ne sont plus plafonnées à quatre (`LUNES_MAX` = 24, cartes en deux tableaux de textures, AD-vue3d-lunes-1) : un test
   compte les uniformes du shader (224 vecteurs garantis), à surveiller si on relève `LUNES_MAX`.
 - **Étoiles du cœur** : les fixtures font foi, jamais régénérées à la main (AD-131) ; `hash32` travaille sur les unités UTF-16.
@@ -64,10 +64,10 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   jouent sous Node 22 sans Docker ; ne lancer qu'un seul `npm ci` à la fois dans un dossier.
 - **Suite attestée en pod** : lire le message d'un rouge avant de relancer. « server did not start » avec « /healthz not ready »
   veut dire un serveur resté sans CPU : ne pas allonger le délai, chercher ce qui le bloque. Les attentes d'un test d'écran se font
-  sur des éléments, jamais `networkidle`.
+  sur des éléments, jamais `networkidle`. Les boutons du cadre suivent d'un rendu.
 - **Test serveur** : il monte son sous-système (`monterApp`, `poserModules`, semis de `src/bouchon/semis/`), lit le dépôt par un
   littéral. `socle-portee-lisible.test.ts` juge la portée (doute, imports globaux sans ligne, plafonds) : `portee.md`.
-  Les tests des branches d'epic suivent cette règle à leur rattrapage de `main` (personnages compris, AD-sous-systeme-8).
+  Les tests des branches d'epic suivent cette règle à leur rattrapage de `main` (AD-sous-systeme-8).
 - **Bouchon** : sur une base sans univers, `semerBouchon` pose le monde de recette (Lame d'Ébène, Landes grises, CoF Mini,
   Essai Kanka) ; `KANEVAS_SANS_SEMIS=1` le coupe. Jamais hors bouchon.
 - **Production sans `/data`** : base en mémoire (avertissement) ; la clé de session vient de `SESSION_SECRET`, sinon de

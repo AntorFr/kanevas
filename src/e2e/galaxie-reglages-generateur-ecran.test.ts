@@ -65,6 +65,9 @@ describe('E-24 réglages du générateur : compte avant confirmation, refus, con
     const { page, ctx } = await ouvrir('Antor');
     await page.getByRole('heading', { name: 'Réglages du générateur' }).waitFor();
     await page.getByText('Valeurs par défaut', { exact: true }).waitFor();
+    // E-24 stays in the documents frame although its route carries a galaxy (AD-cartes-rendu-1).
+    assert.equal(await page.locator('main.principal').count(), 1);
+    assert.equal(await page.locator('.cadre-surface').count(), 0);
     assert.match(await page.getByText(/^Version du générateur/).innerText(), /Version du générateur : 1$/);
     assert.equal(await page.getByRole('button', { name: /Passer à la version/ }).count(), 0);
     assert.equal(await page.getByText('Rien à appliquer.').count(), 1);
@@ -258,7 +261,7 @@ describe('E-24 réglages du générateur : compte avant confirmation, refus, con
     const { page, ctx } = await connecteEdition(browser, srv.base, 'Antor');
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`/univers/${univers}/outils/swn/galaxie/${gid}`);
-    await page.getByRole('button', { name: 'Galaxie ▾' }).click();
+    await page.getByRole('button', { name: 'Commandes', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Réglages du générateur…' }).click();
     await page.getByRole('heading', { name: 'Réglages du générateur' }).waitFor();
     await page.getByRole('radio', { name: /Joueur/ }).click();
@@ -270,7 +273,7 @@ describe('E-24 réglages du générateur : compte avant confirmation, refus, con
     await hors(page, '5-mode-joueur');
     await page.getByRole('link', { name: '← Galaxie' }).click();
     await page.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
-    if (await page.getByRole('button', { name: 'Galaxie ▾' }).count()) await page.getByRole('button', { name: 'Galaxie ▾' }).click();
+    if (await page.getByRole('button', { name: 'Commandes', exact: true }).count()) await page.getByRole('button', { name: 'Commandes', exact: true }).click();
     assert.equal(await page.getByRole('menuitem', { name: 'Réglages du générateur…' }).count(), 0, 'pas d’entrée en mode joueur');
     await ctx.close();
   });

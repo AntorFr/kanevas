@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-carte-sorties-ensemble';
 const A = { q: 60, r: 60 }; // pirate neighbour 3 cases east, a public one 1 case west, a Contrebande one, a route without type
@@ -30,7 +31,7 @@ describe('E-23 la carte montre la flèche, la distance et la couleur de chaque s
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     const sorties = c.page.waitForResponse((r: Any) => r.url().includes(`/interieur/${p.q}/${p.r}/sorties`) && r.request().method() === 'GET');
     await c.page.goto(adr(p));
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     await sorties;
     await c.page.evaluate((t: string) => { document.documentElement.setAttribute('data-theme', t); }, theme);
     return c;
@@ -169,7 +170,7 @@ describe('E-23 la carte montre la flèche, la distance et la couleur de chaque s
     await carte.waitFor();
     await carte.getByRole('link', { name: 'Entrer dans le système' }).click();
     await page.waitForURL(new RegExp(`/interieur/${A.q + 1}/${A.r}$`));
-    await page.getByRole('heading', { name: /Hesper/ }).first().waitFor();
+    await page.locator('.pastille-cadre').getByText('Hesper').waitFor(); // the system's title is the pill's
     await ctx.close();
   });
 

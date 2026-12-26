@@ -17,14 +17,16 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
 /* The pill */
 .pastille-cadre { grid-column: 1; position: relative; z-index: 4; display: flex; align-items: center; gap: var(--e-1); min-width: 0; max-width: 100%; height: var(--h-pastille);
   padding: 0 var(--e-2); background: var(--surface); border: 1px solid var(--bord-fort); border-radius: var(--rayon-pastille); box-shadow: var(--ombre-flottant); box-sizing: border-box; }
-.pastille-cadre .menu-univers-racine { min-width: 0; flex: 0 100 auto; display: flex; }
+/* The title gives way first, then the universe name down to its seal and chevron, then the tool's name: the shrink factors are
+   orders apart so that the next one is not cut by a fraction of a pixel. Nothing is drawn over anything. */
+.pastille-cadre .menu-univers-racine { min-width: 60px; flex: 0 100000 auto; display: flex; }
 .pastille-cadre .bouton-univers { max-width: 240px; min-width: 0; }
 .pastille-cadre .bouton-univers .pastille { display: none; }
 .pastille-cadre .bouton-univers .nom { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pastille-cadre .sep { color: var(--texte-3); flex: none; }
-.pastille-cadre .nom-outil { display: inline-flex; align-items: center; gap: var(--e-1); min-width: 0; flex: none; color: var(--texte); text-decoration: none; font-size: var(--t-14); font-weight: 500; }
+.pastille-cadre .nom-outil { display: inline-flex; align-items: center; gap: var(--e-1); min-width: 0; flex: 0 1 auto; color: var(--texte); text-decoration: none; font-size: var(--t-14); font-weight: 500; }
 .pastille-cadre .nom-outil svg { flex: none; }
-.pastille-cadre .titre-cadre { min-width: 0; max-width: 220px; flex: 0 1000 auto; color: var(--texte-3); font-size: var(--t-14); cursor: default; }
+.pastille-cadre .titre-cadre { min-width: 0; max-width: 220px; flex: 0 100000000 auto; color: var(--texte-3); font-size: var(--t-14); cursor: default; }
 .pastille-cadre .titre-cadre.cache, .pastille-cadre .sep.cache { visibility: hidden; }
 .pastille-cadre .bouton-icone { width: 36px; height: 36px; flex: none; }
 .pastille-cadre .tronque { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -58,7 +60,7 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
 
 /* The banners, under the pill, on the left */
 .bandeaux-surface { position: absolute; z-index: 3; left: calc(env(safe-area-inset-left, 0px) + var(--bord-ecran)); top: calc(var(--haut) + var(--h-pastille) + var(--e-2));
-  display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); width: fit-content; max-width: min(440px, calc(100% - 2 * var(--bord-ecran))); pointer-events: none; }
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); width: fit-content; max-width: min(440px, var(--w-pastille, 440px), calc(100% - 2 * var(--bord-ecran))); pointer-events: none; }
 .bandeaux-surface:empty { display: none; }
 .bandeaux-surface > * { pointer-events: auto; }
 .bandeau.flottant { position: static; border-radius: var(--rayon-panneau); border: 1px solid var(--bord); box-shadow: var(--ombre-flottant); padding: var(--e-1) var(--e-3); }
@@ -113,3 +115,10 @@ html.avec-surface, html.avec-surface body { overflow: hidden; }
   .pastille-cadre .nom-outil { justify-content: center; }
   .commandes .mode button, .commandes .choix-segmente [role="radio"] { min-height: 44px; }
 }
+.commandes .bouton-icone[aria-pressed="true"] { background: var(--accent-fond); color: var(--accent-texte); }
+/* A pressed command sits on the surface itself (a map may be dark in the light theme): the accent tint goes over an opaque ground. */
+.commandes .bouton.appuye[aria-pressed="true"], .commandes .bouton-icone[aria-pressed="true"] { background: linear-gradient(var(--accent-fond), var(--accent-fond)), var(--surface); color: var(--accent-texte); }
+
+/* In place (the system's map, still in the documents frame) the mode control keeps 44 px targets on a phone. */
+.modes-surface { display: contents; }
+@media (max-width: 759px) { .modes-surface-place .choix-segmente [role="radio"] { min-height: 44px; } }

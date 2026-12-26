@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { attendre, attendreTransitions, connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { attendreSysteme, ouvrirCommandes, ouvrirContenu, relacherContenu } from './fixtures/aides-systeme.ts';
 
 /** Waits for the view to settle: no CSS transition running, then a few painted frames (a map eased by script moves frame by frame). */
 async function poser(page: Any): Promise<void> {
@@ -31,7 +32,7 @@ describe('E-23 la carte d’un point de saut et « Autre système… »', { skip
     const c = await connecte(browser, srv.base, compte);
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     await c.page.goto(adr(O.q, O.r));
-    await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
+    await attendreSysteme(c.page);
     await c.page.locator('.cs-sortie').first().waitFor();
     await c.page.evaluate((t: string) => { document.documentElement.setAttribute('data-theme', t); }, theme);
     return c;
@@ -209,6 +210,7 @@ describe('E-23 la carte d’un point de saut et « Autre système… »', { skip
         await page.getByRole('button', { name: /Lointain cherché/ }).click();
         await page.waitForURL(new RegExp(`/interieur/${O.q + 10}/${O.r}$`));
         // « Lointain cherché » has no body: only its page says it is empty (the heading « Corps (n) » of the system left would pass too early, or never)
+        if (l < 760) { await attendreSysteme(page); await ouvrirContenu(page); }
         await page.getByText('Rien à voir dans ce système pour l’instant.').waitFor();
         assert.equal(await page.getByRole('searchbox', { name: 'Rechercher un système' }).count(), 0, 'la recherche se ferme sur le choix');
         await ctx.close();
@@ -227,7 +229,11 @@ describe('E-23 la carte d’un point de saut et « Autre système… »', { skip
   it('chaque flèche de saut reçoit le clic (rien ne la recouvre, ni les cases, ni le zoom, ni la barre) à petite fenêtre, à 390 px et en plein écran, et le clic ouvre sa carte', async () => {
     for (const [l, h, plein] of [[800, 600, false], [390, 780, false], [360, 520, false], [800, 600, true], [390, 780, true]] as const) {
       const { page, ctx } = await ouvrir('Antor', l, h);
-      if (plein) await page.getByRole('button', { name: 'Plein écran' }).click();
+      if (l >= 760) await relacherContenu(page); // the contents panel is pressed from 760 px and lies over the map's right
+      if (plein) {
+        if (l < 760) await ouvrirCommandes(page);
+        await page.getByRole(l < 760 ? 'menuitem' : 'button', { name: 'Plein écran' }).click();
+      }
       for (const nom of ['Voisin pirate', 'Voisin désert', 'Voisin privé']) {
         const f = fleche(page, nom);
         await f.waitFor();

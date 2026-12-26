@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import { connecteEdition, playwright, skipBrowser, startServer, withStartupLock, type Any, type Server } from './harnais.test.ts';
+import { revenirAuContenu } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-panneau-3d';
 const TOUT = { q: 64, r: 61 };
@@ -155,6 +156,7 @@ describe('carte-panneau la vue 3D dans le panneau d’un astre', { skip: skipBro
       // On to the others by the list of the system's bodies: the page is never reloaded.
       const liste = page.getByRole('list', { name: 'Corps du système' });
       for (const [nom, vue] of [['Lune-b', 'Lune-b, Lune · Glace'], ['Tellus-3d', 'Tellus-3d, Tellurique'], ['Braise-3d', 'Braise-3d, Lave']]) {
+        await revenirAuContenu(page);
         await liste.getByRole('button', { name: new RegExp(nom) }).click();
         await vue3d(page, `Vue 3D de ${vue}`);
       }
@@ -200,10 +202,17 @@ describe('carte-panneau la vue 3D dans le panneau d’un astre', { skip: skipBro
         if (!h) window.scrollTo(0, document.documentElement.scrollHeight);
         else window.scrollTo(0, 0);
       }, [TOILE, haut] as [string, boolean]);
+      await page.evaluate((sel: string) => {
+        const vide = document.createElement('div');
+        vide.style.cssText = 'flex: none; height: 2000px';
+        document.querySelector(sel)!.closest('aside')!.appendChild(vide);
+      }, TOILE);
       await defiler(false);
+      // under a surface the page never scrolls: the panel does; room is added below so the canvas can leave what it shows
       await page.waitForFunction((sel: string) => {
-        const r = document.querySelector(sel)!.getBoundingClientRect();
-        return r.bottom <= 0 || r.top >= innerHeight;
+        const e = document.querySelector(sel)!;
+        const r = e.getBoundingClientRect(), a = e.closest('aside')!.getBoundingClientRect();
+        return r.bottom <= a.top || r.top >= Math.min(a.bottom, innerHeight);
       }, TOILE, { timeout: 10000 });
       await images(page, 31);
       const n1 = (await gl(page)).dessins;
