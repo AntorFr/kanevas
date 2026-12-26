@@ -490,4 +490,62 @@ describe('« Retour à la galaxie » et « Retour à la carte du système » ren
     } finally { await api.ctx.close(); }
     assert.deepEqual(mal, {});
   });
+
+  // The order of giving way (docs/charte.md, RetourSurface): the tool's name, then the ancestors, the current title last.
+  // A string: the loader names inner functions with a helper the page does not have.
+  const COUPES = `(() => {
+    const maillons = Array.from(document.querySelectorAll('header.haute-doc .ariane .maillon:not(.plie)'));
+    const [outil, titre, ancetre] = [document.querySelector('header.haute-doc .nom-outil .tronque'),
+      maillons.at(-1)?.querySelector('.tronque'), maillons.length > 1 ? maillons.at(-2).querySelector('.tronque') : null]
+      .map((h) => h && h.getBoundingClientRect().width > 1 ? { l: h.getBoundingClientRect().width, coupe: h.scrollWidth > h.clientWidth } : null);
+    return { outil, titre, ancetre, nomOutil: document.querySelector('header.haute-doc .nom-outil')?.getBoundingClientRect().width ?? 0,
+      boiteAncetre: maillons.length > 1 ? maillons.at(-2).getBoundingClientRect().width : 0 };
+  })()`;
+
+  it('la barre de la fiche avec « Retour à … » : le titre courant est coupé en dernier, le nom d’outil d’abord', async () => {
+    const api = await connecte(browser, srv.base, 'Antor');
+    const fiches = `/api/univers/${univers}/fiches`;
+    const creer = async (titreFiche: string) => ((await (await api.page.request.post(fiches, { data: { type: 'lieu', titre: titreFiche } })).json()) as Any).id as number;
+    const trouver = async (t: string) => {
+      const r = (await (await api.page.request.get(`${fiches}?recherche=${encodeURIComponent(t)}`)).json()) as Any;
+      return (r.fiches ?? r).find((f: Any) => f.titre === t).id as number;
+    };
+    const phareId = await trouver(FICHE);
+    const court = await creer('Vaisseaux');
+    const long = await creer('Archipel des Tempêtes qui ne finissent jamais');
+    const mal: string[] = [];
+    try {
+      for (const [quoi, parent] of [['sans ancêtre', null], ['ancêtre court', court], ['ancêtre long', long]] as const) {
+        assert.equal((await api.page.request.patch(`${fiches}/${phareId}`, { data: { parent } })).status(), 200);
+        const { page, ctx } = await ouvrir('Antor', interieur());
+        await versLaFiche(page);
+        await retour(page, 'la carte du système').waitFor();
+        await page.getByRole('navigation', { name: 'Fil d’Ariane' }).getByText(FICHE).waitFor();
+        for (const theme of ['dark', 'light']) {
+          await page.emulateMedia({ colorScheme: theme });
+          for (const l of [1440, 1366, 1280, 1200, 1100, 1000, 900, 834]) {
+            await page.setViewportSize({ width: l, height: 900 });
+            await poser(page);
+            const c = (await page.evaluate(COUPES)) as Any;
+            const ici = `${quoi} ${l} ${theme} ${JSON.stringify(c)}`;
+            assert.ok(c.titre, `${ici} : titre peint`);
+            // From 1280 px a short trail has room for the title and its ancestor: the case the verification reported.
+            if (parent !== long && l >= 1280 && (c.titre.coupe || c.ancetre?.coupe)) mal.push(`fil coupé : ${ici}`);
+            // Nothing of the trail is cut while the tool's name could still shrink (64 px floor).
+            if ((c.titre.coupe || c.ancetre?.coupe) && c.nomOutil > 65) mal.push(`fil coupé avant le nom d'outil : ${ici}`);
+            // The title is cut only once the ancestor is down to its 8 characters (about 90 px with its chevron).
+            if (c.titre.coupe && c.boiteAncetre > 110) mal.push(`titre coupé avant l'ancêtre : ${ici}`);
+          }
+        }
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await poser(page);
+        await page.screenshot({ path: `${SHOTS}/coupe-${parent === null ? 0 : parent === court ? 'court' : 'long'}-1280.png` });
+        await ctx.close();
+      }
+    } finally {
+      await api.page.request.patch(`${fiches}/${phareId}`, { data: { parent: null } });
+      await api.ctx.close();
+    }
+    assert.deepEqual(mal, []);
+  });
 });
