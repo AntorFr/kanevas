@@ -769,4 +769,27 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     await devient(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName), 'Mode Joueur', 'le focus reste sur la bascule');
     await ctx.close();
   });
+
+  it('à 760 px, le focus suit la bascule de mode dans les deux sens, et une bascule sans focus n’en prend pas', async () => {
+    const { page, ctx } = await galaxie('Antor', '', 760, 1000);
+    const actif = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName);
+    const compacte = page.locator('.commandes').getByRole('button', { name: 'Mode MJ', exact: true });
+    const groupe = page.getByRole('radiogroup', { name: 'Mode d’affichage' });
+    await compacte.waitFor();
+    // loaded compact: nothing held the focus, so nothing takes it
+    assert.equal(await actif(), 'BODY');
+    await compacte.press('Enter');
+    await groupe.waitFor();
+    await devient(actif, 'Mode Joueur', 'le focus passe au groupe');
+    // back to the GM, by the arrows: the row gets longer, the toggle shrinks again and keeps the focus
+    await page.keyboard.press('ArrowLeft');
+    await compacte.waitFor();
+    await devient(actif, 'Mode MJ', 'le focus passe au bouton compact');
+    // focus elsewhere, then a change of shape by the window: the focus stays where it is
+    await page.locator('.commandes').getByRole('button', { name: 'Voyage', exact: true }).focus();
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await groupe.waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Voyage');
+    await ctx.close();
+  });
 });
