@@ -70,7 +70,7 @@ A batch (`lots_import`, `services/lots.ts` the only writer, `noterDansLot` the o
 
 **P-10 — Prepare then replay the Kanka collection import** (Monsieur, GM, a Saturday, Mac and browser). Antor has his Kanka collection on his Mac; his script reads it and pushes it into Kanevas. He first wants a disposable trial, then the real collection, without duplicates or leaks.
 
-1. Home (E-1) → « Créer un univers » (E-2) « Essai Kanka »; he is its GM.
+1. Home (E-1) → « Créer un univers » (E-2) « Essai Kanka » (as instance admin, AD-connexion-6); he is its GM.
 2. Settings (E-14): he attaches the universe to his system, then in « Types de fiche » forces « Vaisseau » to enabled.
 3. « Mes jetons d'API » (E-23): a token « Script Kanka — Mac », 30 days, the universe at « Lecture + écriture »; he copies the value shown once into the script's configuration.
 4. *Outside Kanevas*, the script opens a **batch**, pushes the adventures first, then the sheets, parents first (origin key, type, title, parent, aliases, labels, Markdown sections with their `[[…]]` links and GM blocks, images, audience; session reports with their adventure key), then relations, and closes the batch. Files, images and documents go first into the **media library** (E-19), each with its visibility — `mj` for what Kanka shows only in GM content, `joueurs` otherwise — including those no sheet uses; sheets reference them.

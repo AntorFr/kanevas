@@ -18,7 +18,7 @@ The product as a whole: who Kanevas is for, the needs and journeys no single sub
 |---|---|---|
 | **GM** | prepares sessions in the evening or on Sundays at a desk; updates the world after a game; several GMs can manage the same universe, all equal | computer, mouse and keyboard |
 | **Player** | rereads what they know between sessions, often on the bus or the couch; writes a session report the next day; maintains their character's story | phone for reading, computer for writing |
-| **Instance admin** | a last resort when a universe has no reachable GM; corrects membership without reading content | computer |
+| **Instance admin** | creates the universes (AD-connexion-6); a last resort when a universe has no reachable GM, correcting membership without reading content | computer |
 | **Agent** | a member's assistant: never a role of its own, always the permissions of the person talking to it | — |
 | **Script** | a program outside Kanevas pushing through the token APIs; never a role of its own: it acts with an account's token, hence that account's permissions in the universes the token reaches | the author's machine |
 

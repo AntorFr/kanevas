@@ -75,7 +75,7 @@ Under the title, « Ce qui vous désigne dans Kanevas. Votre pseudo est affiché
 | loading | placeholder fields |
 | error | « Impossible de charger votre compte. » and a retry |
 | empty field | a login, mail or pseudo not set; filling it raises no warning |
-| refusal | « Erreur : » and the server's reason under the field concerned, the entry kept: the names already taken (« Sign-in and the session », Mon compte), « Cet identifiant n’est pas valide. », « Cette adresse email n’est pas valide. »; past 40 characters the pseudo's counter turns to error and « Enregistrer » is inactive; « Gardez au moins un identifiant ou une adresse email. », or a reason naming no field, above the buttons; a server error shows its message there (« Erreur interne. »), a failure without a message « Impossible d’enregistrer. » |
+| refusal | « Erreur : » and the server's reason under the field concerned, the entry kept: the names already taken (« Sign-in and the session », Mon compte), « Cet identifiant n’est pas valide. », « Cette adresse email n’est pas valide. », « Ce pseudo doit faire de 1 à 40 caractères. » (a pseudo of invisible characters only); past 40 characters the pseudo's counter turns to error and « Enregistrer » is inactive; « Gardez au moins un identifiant ou une adresse email. », or a reason naming no field, above the buttons; a server error shows its message there (« Erreur interne. »), a failure without a message « Impossible d’enregistrer. » |
 | success | toast « Compte enregistré » |
 | connection lost | saving is disabled |
 | session missing or expired | the person is taken to sign-in ([interface.md](interface.md)); an entry in progress is lost |

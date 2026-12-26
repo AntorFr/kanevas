@@ -69,6 +69,13 @@ test('(a) vide une fois plié : invalide ; « Lea » face à « Léa », son pro
   assert.equal(modifierCompte(db, c.id, { pseudo: 'PAUL', login: 'paul' }).pseudo, 'PAUL');
 });
 
+test('un pseudo se compte en caractères, comme à l’écran et dans la base : 40 émojis passent, 41 non', () => {
+  const db = base();
+  const c = login(db, 'paul');
+  assert.equal(modifierCompte(db, c.id, { pseudo: '🎲'.repeat(40) }).pseudo, '🎲'.repeat(40));
+  refuse(db, () => modifierCompte(db, c.id, { pseudo: '🎲'.repeat(41) }), 'pseudo', 'Ce pseudo doit faire de 1 à 40 caractères.', 'invalide');
+});
+
 test('(a) un champ inchangé n’est jamais refusé, même partagé par deux comptes d’avant la règle', () => {
   const db = base();
   db.prepare("INSERT INTO comptes (username, cree_le) VALUES ('Marie', 'd'), ('marie', 'd')").run();

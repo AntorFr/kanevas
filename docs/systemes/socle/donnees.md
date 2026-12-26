@@ -28,11 +28,11 @@ The entities every subsystem shares, the tables the socle owns, the rules of rig
 | `membres` | `univers_id`, `compte_id`, `role` (`mj` \| `joueur`) | primary key (`univers_id`, `compte_id`); foreign keys; an index by account; at least one `mj` per universe is enforced by the service (B-5), not by the database |
 | `reglages_instance` | `cle`, `valeur`, `modifie_le`, `modifie_par` | primary key `cle`; `modifie_par` is `SET NULL` with its account; the only key is `fichiers_max_mo`, from 1 to 500, 75 by default |
 
-The instance admin is not data (AD-9): their only read outside the universes they belong to is each universe's name and member count and the member list (displayed name, role); their only action is to add, change the role of and remove a member (B-6). They never read nor change a description, a sheet or anything else.
+The instance admin is not data (AD-9): their only read outside the universes they belong to is each universe's name and member count and the member list (displayed name, role); their actions there are to add, change the role of and remove a member (B-6), and they alone create a universe (AD-connexion-6). They never read nor change a description, a sheet or anything else.
 
 ## Permission rules, one sentence each
 
-1. Content permissions come from **membership**, never from Authelia (AD-9). Authelia provides one thing: the instance admin role (the `parents` group), which reads universe names and members and writes only the members table.
+1. Content permissions come from **membership**, never from Authelia (AD-9). Authelia provides one thing: the instance admin role (the `parents` group), which reads universe names and members, writes only the members table of universes they do not belong to, and creates universes (AD-connexion-6).
 2. The **GM** reads and writes everything in their universe (AD-18); a **player** follows each section's toggles (AD-19).
 3. What an account cannot read **does not exist** for it: absent from lists, searches, maps and links, and its address returns 404 (AD-22).
 4. A **file** is served only by the route that rechecks these permissions (AD-7, AD-36); in a sheet it is shown only if its container **and** the file are readable (AD-111, `../mediatheque.md`).

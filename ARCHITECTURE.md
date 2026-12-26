@@ -11,8 +11,8 @@ Everything else — needs, journeys, screens, data, routes, the invariants of on
 
 One Node process serves everything: the Fastify API, the built React application and the two token doors (`/api/v1` and
 `/mcp`). One SQLite file holds all structured data; the bytes of files live beside it on the same volume. One pod, one image,
-no other service. Sign-in is delegated to the instance's identity provider (OIDC); who may do what in a universe is read from
-the members table, never from the identity provider. The only network calls out of the process are the identity provider, the
+no other service. Sign-in is delegated to the instance's identity provider (OIDC), plus an optional second one for guests; who may do what
+in a universe is read from the members table, never from a provider. The only network calls out of the process are these providers, the
 assistant's model (Claude, with the subscription token) and the image engine (`codex`).
 
 ```

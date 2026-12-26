@@ -165,7 +165,7 @@ export function modifierCompte(
       const loginNeuf = apres.username !== null && apres.username !== actuel.username ? apres.username : null;
       const mailNeuf = apres.email !== null && apres.email !== actuel.email ? apres.email : null;
 
-      if (pseudoNeuf !== null && (pseudoNeuf.length > PSEUDO_MAX || !plierNom(pseudoNeuf)))
+      if (pseudoNeuf !== null && (Array.from(pseudoNeuf).length > PSEUDO_MAX || !plierNom(pseudoNeuf)))
         throw malForme('pseudo', REFUS_PSEUDO);
       if (loginNeuf !== null && (loginNeuf.length > 80 || /\s/.test(loginNeuf) || !plierNom(loginNeuf)))
         throw malForme('login', REFUS_LOGIN);
