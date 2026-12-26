@@ -439,4 +439,55 @@ describe('« Retour à la galaxie » et « Retour à la carte du système » ren
       await ctx.close();
     }
   });
+
+  // The trail itself: two crumbs painted over one another.
+  const FIL = () => {
+    const maillons = Array.from(document.querySelectorAll('header.haute-doc .ariane .maillon'));
+    const boites = maillons.map((m) => Array.from(m.querySelectorAll('svg, .tronque, button')).filter((e) => !e.closest('[role="menu"]')).map((e) => {
+      const r = e.getBoundingClientRect();
+      let x1 = r.left, x2 = r.right;
+      for (let p: Element | null = e; p && !p.matches('header'); p = p.parentElement) {
+        if (getComputedStyle(p).overflowX === 'visible') continue;
+        const c = p.getBoundingClientRect();
+        x1 = Math.max(x1, c.left); x2 = Math.min(x2, c.right);
+      }
+      return { x1, x2, w: r.width };
+    }).filter((b) => b.w > 1 && b.x2 - b.x1 > 1));
+    const mal: string[] = [];
+    boites.forEach((a, i) => boites.slice(i + 1).forEach((b, j) => {
+      if (a.some((x) => b.some((y) => Math.min(x.x2, y.x2) - Math.max(x.x1, y.x1) > 1))) mal.push(`maillon ${i} sur maillon ${i + j + 1}`);
+    }));
+    return mal;
+  };
+
+  it('la barre de la fiche avec « Retour à … » : sans ancêtre, avec un seul ou deux au nom long, rien ne se superpose, maillons compris', async () => {
+    const api = await connecte(browser, srv.base, 'Antor');
+    const fiches = `/api/univers/${univers}/fiches`;
+    const trouver = async (t: string) => {
+      const r = (await (await api.page.request.get(`${fiches}?recherche=${encodeURIComponent(t)}`)).json()) as Any;
+      return (r.fiches ?? r).find((f: Any) => f.titre === t).id as number;
+    };
+    const phareId = await trouver(FICHE);
+    const confins = await trouver('Les Confins oubliés du couchant');
+    const archipel = await trouver('Archipel des Brumes persistantes');
+    const mal: Record<string, string[]> = {};
+    try {
+      for (const [ancetres, parent] of [[0, null], [1, confins], [2, archipel]] as const) {
+        assert.equal((await api.page.request.patch(`${fiches}/${phareId}`, { data: { parent } })).status(), 200);
+        const { page, ctx } = await ouvrir('Antor', interieur());
+        await versLaFiche(page);
+        await retour(page, 'la carte du système').waitFor();
+        await page.getByRole('navigation', { name: 'Fil d’Ariane' }).getByText(FICHE).waitFor();
+        for (const l of [1280, 1100, 1000, 900, 834, 800, 390]) {
+          await page.setViewportSize({ width: l, height: 900 });
+          await poser(page);
+          const m = [...(await page.evaluate(RECOUVREMENTS)), ...(await page.evaluate(FIL))];
+          if (m.length) mal[`${ancetres} ancêtre(s) ${l}`] = m;
+          await page.screenshot({ path: `${SHOTS}/fil-${ancetres}-${l}.png` });
+        }
+        await ctx.close();
+      }
+    } finally { await api.ctx.close(); }
+    assert.deepEqual(mal, {});
+  });
 });
