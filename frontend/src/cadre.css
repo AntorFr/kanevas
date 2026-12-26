@@ -232,6 +232,13 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
 .haute-doc:has(.retour-surface) .ariane { flex-shrink: 100000; min-width: calc(8ch + 28px); }
 /* The trail stays inside its box: here the current title is cut too, rather than painted under the buttons. */
 .haute-doc:has(.retour-surface) .ariane .maillon.dernier { flex: 0 1 auto; }
+/* The order of giving way: the tool's name (below), then the ancestors, the current title last. Shrinking is shared in
+   proportion: with a small factor between them the title would lose a fraction of a pixel, and show its ellipsis. */
+.haute-doc:has(.retour-surface) .ariane .maillon:not(.dernier):not(.plie) { flex-shrink: 1000000; }
+/* The tool's name takes only the room the others leave, from 64 px up to its own width: it is cut before any crumb. */
+@media (min-width: 1200px) {
+  .haute-doc:has(.retour-surface) .nom-outil { flex: 1000000 1 64px; max-width: max-content; }
+}
 /* A folded trail needs the room: the tool's name goes at every width, so that neither the universe nor the title is cut. */
 .haute-doc:has(.retour-surface):has(.ariane .plie) .nom-outil, .haute-doc:has(.retour-surface):has(.ariane .plie) .sep-outil { display: none; }
 @media (max-width: 1199px) {
