@@ -14,7 +14,7 @@ import { BoutonsCommandes, type CommandeSurface, type CommandesDeclarees, type M
  * commands, « Commandes » when there is something in it, the assistant's slot last. It never wraps. Below 760 px everything but the
  * assistant is a line of « Commandes » (the Mode toggle last, as one line « Mode MJ · activé »); there is no other threshold.
  */
-export function BarreCommandes({ commandes, modesCadre = null, dernier = null, modes, role, refModes, refOutil }: { commandes: CommandesDeclarees | null; modesCadre?: ModesDeclares | null; dernier?: CommandeSurface | null; modes?: ModeOutil[]; role?: 'mj' | 'joueur'; refModes: Ref<HTMLDivElement>; refOutil: Ref<HTMLDivElement> }) {
+export function BarreCommandes({ serre = false, commandes, modesCadre = null, dernier = null, modes, role, refModes, refOutil }: { serre?: boolean; commandes: CommandesDeclarees | null; modesCadre?: ModesDeclares | null; dernier?: CommandeSurface | null; modes?: ModeOutil[]; role?: 'mj' | 'joueur'; refModes: Ref<HTMLDivElement>; refOutil: Ref<HTMLDivElement> }) {
   const { mode, setMode, bascule } = useVue();
   const telephone = useMedia(TELEPHONE);
   const ouverts = useMemo(() => modesOuverts(modes, role, mode === 'joueur'), [modes, role, mode]);
@@ -29,7 +29,7 @@ export function BarreCommandes({ commandes, modesCadre = null, dernier = null, m
     // Below 760 px the control is the first line of « Commandes », full width.
     if (telephone && controle) sortie.push({ contenu: controle });
     if (telephone) {
-      for (const c of commandes?.principales ?? []) sortie.push({ libelle: c.libelle, icone: c.icone, onChoisir: c.onChoisir, impossible: c.impossible });
+      for (const c of commandes?.principales ?? []) sortie.push({ libelle: c.libelle, icone: c.icone, onChoisir: c.onChoisir, impossible: c.impossible, coche: c.appuye });
     }
     sortie.push(...(commandes?.secondaires ?? []));
     if (telephone && bascule) {
@@ -44,7 +44,7 @@ export function BarreCommandes({ commandes, modesCadre = null, dernier = null, m
       <div className="commandes-modes" ref={refModes}>
         {!telephone && controleDeclare}
       </div>
-      {bascule && !telephone && <BasculeMode />}
+      {bascule && !telephone && <BasculeMode compact={serre} />}
       <div className="commandes-outil" ref={refOutil}>
         {!telephone && <BoutonsCommandes commandes={commandes?.principales ?? []} />}
       </div>

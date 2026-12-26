@@ -11,7 +11,7 @@ const MODES: { mode: ModeVue; mot: string; icone: typeof Eye }[] = [
 ];
 
 /** « Mode MJ » / « Mode Joueur » (« MJ » / « Joueur » on a phone), a radio group the arrows move. */
-export function BasculeMode() {
+export function BasculeMode({ compact = false }: { compact?: boolean }) {
   const { mode, setMode } = useVue();
   const telephone = useMedia(TELEPHONE);
   const boutons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -23,13 +23,13 @@ export function BasculeMode() {
     setMode(MODES[n]!.mode);
     boutons.current[n]?.focus();
   };
-  if (telephone) {
-    // A phone: one 44 px icon button, the GM's mode as a pressed state.
+  if (telephone || compact) {
+    // A phone, or a surface's row that would squeeze the pill: one icon button, the GM's mode as a pressed state.
     const joueur = mode === 'joueur';
     return (
       <BoutonIcone
         etiquette={joueur ? 'Mode Joueur' : 'Mode MJ'}
-        icone={joueur ? User : Crown}
+        icone={compact ? (joueur ? Eye : LockKeyhole) : joueur ? User : Crown}
         aria-pressed={joueur}
         onClick={() => setMode(joueur ? 'mj' : 'joueur')}
       />

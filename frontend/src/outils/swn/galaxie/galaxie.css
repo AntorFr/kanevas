@@ -431,7 +431,7 @@ body.asst-present .cc-trajet { margin-bottom: calc(var(--e-5) + 48px + var(--e-3
 .en-surface .cc-haut-gauche { top: calc(var(--haut) + var(--h-pastille) + var(--e-3) + var(--h-bandeaux, 0px)); left: calc(env(safe-area-inset-left, 0px) + var(--bord-ecran)); }
 .en-surface .cc-haut-droite { top: calc(var(--haut) + var(--h-pastille) + var(--e-3)); right: calc(env(safe-area-inset-right, 0px) + var(--bord-ecran)); }
 .en-surface .cc-bas, .en-surface .cc-bas-gauche { bottom: calc(var(--h-pied, 0px) + max(8px, env(safe-area-inset-bottom))); }
-.bandeaux-surface :is(.gx-geste, .gx-note, p.echec) { margin: 0; padding: var(--e-1) var(--e-3); background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); }
+.bandeaux-surface :is(.gx-geste, .gx-note, .gx-marque, p.echec) { margin: 0; padding: var(--e-1) var(--e-3); background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); box-shadow: var(--ombre-flottant); }
 .bandeaux-surface .gx-geste { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
 
 /* E-23 in the surface frame (AD-cartes-rendu-1, AD-cartes-rendu-4): the map fills the frame; the page's header and lists live in the « Contenu » panel. */

@@ -8,6 +8,7 @@ import { Bandeau } from '../ui';
 import { AnnexeFournisseur } from './annexe';
 import { BarreCommandes } from './BarreCommandes';
 import type { ModeOutil } from './modes';
+import { useBudgetPastille } from './budget-pastille';
 import { PastilleCadre } from './PastilleCadre';
 import { ContexteSurface, useNoeuds, type CommandeSurface, type CommandesDeclarees, type LiaisonsMode, type ModesDeclares } from './surface';
 import './surface.css';
@@ -27,6 +28,7 @@ export function CadreSurface({ outil, modes, role, children }: { outil: string |
   const perdue = useConnexionPerdue();
   const { mode, bascule } = useVue();
   const { pathname } = useLocation();
+  const serre = useBudgetPastille(racine);
   const universRef = refUniversDeLAdresse(pathname) ?? '';
   // The links of a sheet's body name the universe by its id or its key, whichever the address uses: the annex knows both.
   const { univers } = useUnivers();
@@ -71,7 +73,7 @@ export function CadreSurface({ outil, modes, role, children }: { outil: string |
       <AnnexeFournisseur universRef={universRef} universRefs={universRefs} joueur={role === 'mj' && mode === 'joueur'} racine={racine}>
       <div className="cadre-surface" ref={racine}>
         <PastilleCadre outil={outil} />
-        <BarreCommandes commandes={commandes} modesCadre={modesCadre} dernier={dernier} modes={modes} role={role} refModes={refs.modes} refOutil={refs.outil} />
+        <BarreCommandes serre={serre} commandes={commandes} modesCadre={modesCadre} dernier={dernier} modes={modes} role={role} refModes={refs.modes} refOutil={refs.outil} />
         <div className="panneaux-surface" ref={refs.panneaux} />
         <div className="bandeaux-surface" ref={refs.bandeaux}>
           {perdue && (

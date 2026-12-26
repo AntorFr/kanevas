@@ -112,6 +112,10 @@ a { color: var(--accent-texte); }
 .menu-entree:hover, .menu-entree:focus-visible { background: var(--surface-2); }
 .menu-entree:focus-visible { outline-offset: -2px; }
 .menu-entree.danger, .menu-entree.danger svg { color: var(--danger); }
+/* A toggle that is on: tinted and ticked, never the tint alone. */
+.menu-entree[aria-checked="true"], .menu-entree[aria-checked="true"] svg { background-color: var(--accent-fond); color: var(--accent-texte); }
+.menu-entree[aria-checked="true"] svg { background: none; }
+.menu-coche { margin-left: auto; }
 .menu-entree[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 .menu-entree[aria-disabled="true"]:hover { background: transparent; }
 .menu-separateur { height: 1px; margin: 4px 0; background: var(--bord); }
