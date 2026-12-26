@@ -87,7 +87,7 @@ describe('E-21 : le halo de la grille est de 2 anneaux, sans réglage', { skip: 
     if (await direct.count()) { await direct.click(); return; }
     if (await page.getByRole('menu').count()) await page.keyboard.press('Escape'); // a choice of the control may leave the menu open
     await page.getByRole('button', { name: 'Commandes', exact: true }).click();
-    await page.getByRole(role === 'radio' ? 'radio' : 'menuitem', { name: nom, exact: true }).click();
+    await page.getByRole(role === 'radio' ? 'radio' : 'menuitemcheckbox', { name: nom, exact: true }).click();
     if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
   };
   const sansGroupe = async (largeur: number) => {

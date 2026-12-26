@@ -158,7 +158,7 @@ describe('E-23 la carte d’un système en surface, avec son panneau « Contenu 
     assert.equal(await corps(page).count(), 0);
     await page.screenshot({ path: `${SHOTS}/390-clair-ferme.png` });
     await lignes(page);
-    await page.getByRole('menuitem', { name: 'Contenu', exact: true }).click();
+    await page.getByRole('menuitemcheckbox', { name: 'Contenu', exact: true }).click();
     await corps(page).waitFor();
     const b = await panneau(page).boundingBox();
     assert.ok(b.x <= 12 && b.width >= 360 && 844 - (b.y + b.height) <= 12 && b.y > 100, `feuille en bas (${b.y}, ${b.height})`);
