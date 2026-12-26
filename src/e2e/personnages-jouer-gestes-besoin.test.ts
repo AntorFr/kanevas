@@ -9,9 +9,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
+import { poserModules } from '../outils/registre.js';
+import { swn } from '../outils/swn/index.js';
 import { appliquerCatalogue } from '../services/catalogues.js';
 import { poserPersonnage } from '../services/swn/personnages.js';
 import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+
+// The catalogue of the second block is applied from this process: the character tool's module is posed here (AD-sous-systeme-2).
+poserModules([swn]);
 
 describe('E-45 jouer gestes besoin : valeurs saisies, conflit, refus, hors-ligne, charges, journal', { timeout: 600000 }, () => {
   let srv: Server;
@@ -592,9 +597,41 @@ describe('E-45 jouer besoin : Effort, tension, journal, « Réessayer », relanc
     await page.getByRole('tab', { name: 'Équipement' }).click();
     for (const nom of ["Utiliser une charge : Pistolet d'essai", "Recharger : Pistolet d'essai"]) {
       const bouton = page.getByRole('tabpanel').getByRole('button', { name: nom, exact: true });
+      await bouton.waitFor();
       hauteurs[`Équipement, ${nom}`] = Math.round((await bouton.boundingBox()).height);
     }
     await ctx.close();
     assert.deepEqual(Object.entries(hauteurs).filter(([, h]) => h < 44), [], 'commandes de jeu sous 44 px');
+
+    // B-189, landscape: scrolled to, the « Charges » block is nowhere under the folded « Derniers jets » button, which floats.
+    const couverts: string[] = [];
+    for (const viewport of [{ width: 1180, height: 820 }, { width: 1024, height: 768 }]) {
+      const paysage = await browser.newContext({ storageState, hasTouch: true, isMobile: true, viewport, baseURL: srv.base });
+      const p = await paysage.newPage();
+      const liste = ((await (await p.request.get(API())).json()) as Any).personnages;
+      const marta = liste.find((x: Any) => x.nom === 'Marta Venn').id;
+      const v = (await (await p.request.get(`${API()}/${marta}`)).json()) as Any;
+      assert.equal((await p.request.put(`${API()}/${marta}/jeu`, { data: { version_jeu: v.version_jeu, etat_jeu: {} } })).status(), 200);
+      await p.goto(`${base()}/${marta}`);
+      await geste(p, () => p.getByRole('button', { name: "Utiliser une charge : Pistolet d'essai" }).tap());
+      const bloc = p.locator('.jeu-charges');
+      await bloc.getByText('9 / 10').waitFor();
+      assert.equal(await p.getByRole('button', { name: /Derniers jets/ }).getAttribute('aria-expanded'), 'false');
+      await bloc.evaluate((e: Any) => e.scrollIntoView({ block: 'center' }));
+      const vus = [bloc.getByText('9 / 10'), ...(await bloc.getByRole('button').all())];
+      assert.ok(vus.length >= 13, `compte, dix jetons, « utiliser » et « recharger » : ${vus.length}`);
+      for (const [i, cible] of vus.entries()) {
+        const sous = await cible.evaluate((e: Any) => {
+          const r = e.getBoundingClientRect();
+          return [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]].filter(([x, y]) => {
+            const h = (globalThis as Any).document.elementFromPoint(r.left + r.width * x, r.top + r.height * y);
+            return !h || h.closest('.panneau-jets') !== null;
+          }).length;
+        });
+        if (sous) couverts.push(`${viewport.width}x${viewport.height} élément ${i} : ${sous}/5 points couverts`);
+      }
+      await paysage.close();
+    }
+    assert.deepEqual(couverts, [], 'commandes de charges sous le bouton « Derniers jets »');
   });
 });
