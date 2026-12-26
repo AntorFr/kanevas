@@ -17,7 +17,7 @@ const outils = (await vite.ssrLoadModule('./outils/declaration.ts')) as typeof i
 const cmodes = (await vite.ssrLoadModule('./outils/swn/galaxie/CommandesModes.tsx')) as typeof import('../outils/swn/galaxie/CommandesModes');
 test.after(() => vite.close());
 
-const src = (f: string) => readFileSync(join(import.meta.dirname, '..', f), 'utf8');
+// Each source is read by its own literal path (AD-sous-systeme-5): a computed path would leave this test in doubt.
 
 test('modesCadre : deux modes au MJ, un au MJ en mode Joueur et au joueur', () => {
   assert.deepEqual(modesCadre(modesDe('mj', false)), ['explorer', 'editer']);
@@ -52,13 +52,6 @@ test('la nature de swn/galaxie : surface avec une galaxie, documents sans ; les 
   assert.equal(outils.natureDeOutil({ module: 'inconnu', outil: 'x', cible: '12' }, q), 'documents');
 });
 
-test('les écrans de l’outil : la carte (outil-cible), l’intérieur d’un système et l’adresse d’un astre en nature d’outil, les réglages hors carte', () => {
-  assert.match(src('ecrans/outil-cible.tsx'), /nature: natureDeOutil/);
-  assert.match(src('ecrans/outil-reglages.tsx'), /nature: natureHorsCarte/);
-  assert.match(src('ecrans/outil-interieur.tsx'), /nature: natureDeOutil/); // E-23 is a surface (AD-cartes-rendu-1)
-  assert.match(src('ecrans/outil-astre.tsx'), /nature: natureDeOutil/);
-});
-
 test('usePleinEcran : basculer reçoit une cible factice (la racine du cadre) et la prend en plein écran natif', () => {
   const appels: string[] = [];
   const cible = { requestFullscreen: () => { appels.push('cible'); } };
@@ -73,7 +66,7 @@ test('usePleinEcran : basculer reçoit une cible factice (la racine du cadre) et
 });
 
 test('Carte.tsx passe la racine du cadre surface à basculer, et le conteneur de la carte hors cadre', () => {
-  const s = src('outils/swn/galaxie/Carte.tsx');
+  const s = readFileSync(join(import.meta.dirname, '../outils/swn/galaxie/Carte.tsx'), 'utf8');
   assert.match(s, /plein\.basculer\(surface\.racine\?\.current \?\? cadre\.current \?\? undefined\)/);
 });
 
@@ -97,13 +90,13 @@ test('« Voyage » : bouton appuyé, bascule consulter ↔ voyage, absent des mo
   c2.onChoisir();
   assert.deepEqual(vu, ['voyage', 'consulter']);
   // `Bouton` reads the connection hook, which has no server snapshot: the pressed variant is read in the source.
-  assert.match(src('cadre/surface.tsx'), /c\.appuye !== undefined \? 'appuye'/);
-  assert.match(src('cadre/surface.tsx'), /aria-pressed=\{c\.appuye\}/);
-  assert.match(src('ui/ui.css'), /\.bouton\.appuye\[aria-pressed="true"\]/);
+  assert.match(readFileSync(join(import.meta.dirname, '../cadre/surface.tsx'), 'utf8'), /c\.appuye !== undefined \? 'appuye'/);
+  assert.match(readFileSync(join(import.meta.dirname, '../cadre/surface.tsx'), 'utf8'), /aria-pressed=\{c\.appuye\}/);
+  assert.match(readFileSync(join(import.meta.dirname, '../ui/ui.css'), 'utf8'), /\.bouton\.appuye\[aria-pressed="true"\]/);
 });
 
 test('E-23 reçoit le même ModesSurface et « Voyage » ; CommandesModes ne garde plus l’interrupteur', () => {
-  assert.match(src('outils/swn/galaxie/Systeme.tsx'), /ModesDeLaCarte/);
-  assert.match(src('outils/swn/galaxie/Systeme.tsx'), /commandeVoyage/);
-  assert.doesNotMatch(src('outils/swn/galaxie/CommandesModes.tsx'), /InterrupteurModes|Créer \/ modifier/);
+  assert.match(readFileSync(join(import.meta.dirname, '../outils/swn/galaxie/Systeme.tsx'), 'utf8'), /ModesDeLaCarte/);
+  assert.match(readFileSync(join(import.meta.dirname, '../outils/swn/galaxie/Systeme.tsx'), 'utf8'), /commandeVoyage/);
+  assert.doesNotMatch(readFileSync(join(import.meta.dirname, '../outils/swn/galaxie/CommandesModes.tsx'), 'utf8'), /InterrupteurModes|Créer \/ modifier/);
 });

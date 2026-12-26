@@ -65,6 +65,9 @@ describe('E-24 réglages du générateur : compte avant confirmation, refus, con
     const { page, ctx } = await ouvrir('Antor');
     await page.getByRole('heading', { name: 'Réglages du générateur' }).waitFor();
     await page.getByText('Valeurs par défaut', { exact: true }).waitFor();
+    // E-24 stays in the documents frame although its route carries a galaxy (AD-cartes-rendu-1).
+    assert.equal(await page.locator('main.principal').count(), 1);
+    assert.equal(await page.locator('.cadre-surface').count(), 0);
     assert.match(await page.getByText(/^Version du générateur/).innerText(), /Version du générateur : 1$/);
     assert.equal(await page.getByRole('button', { name: /Passer à la version/ }).count(), 0);
     assert.equal(await page.getByText('Rien à appliquer.').count(), 1);
