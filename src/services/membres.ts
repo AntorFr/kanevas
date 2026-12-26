@@ -2,6 +2,7 @@ import { ecrire } from './historique.js';
 import type { Db } from '../db/db.js';
 import { exigerMJ, exigerRole } from './droits.js';
 import { ErreurService, introuvable, invalide } from './erreurs.js';
+import { plierNom } from './nom-plie.js';
 import type { Membre, Role } from './types.js';
 
 export const RAISON_JAMAIS_CONNECTE = "Ce compte ne s'est jamais connecté.";
@@ -66,34 +67,40 @@ export const RAISON_PLUSIEURS_ADRESSE =
 type CompteTrouve = { id: number; username: string | null; email?: string | null; nom_affiche?: string | null };
 
 /**
- * AD-connexion-7: an id, or a typed text compared with every login (exact), mail (normalised) and displayed name
- * (case-insensitive, accented letters included). A login wins unless another account has the text as mail or displayed
- * name; else a mail wins; else a displayed name only one account has. A text naming two accounts adds nobody.
+ * AD-connexion-7: an id, or a typed text compared with every login, mail and displayed name, folded by `plierNom`
+ * (AD-connexion-9). A login wins unless another account has the text as login, mail or displayed name; else a mail wins;
+ * else a displayed name only one account has. A text naming two accounts adds nobody.
  */
 function trouverCompte(db: Db, designation: string | { compteId: number }): CompteTrouve | undefined {
   // `*`: a schema older than the identities has no `email` nor `nom_affiche` (migration tests seed through this).
   if (typeof designation !== 'string') {
     return db.prepare('SELECT * FROM comptes WHERE id = ?').get(designation.compteId) as CompteTrouve | undefined;
   }
-  const texte = designation.trim();
-  if (!texte) return undefined;
-  const plie = texte.toLowerCase();
+  const plie = plierNom(designation);
+  if (!plie) return undefined;
   // Compared here, not in SQL: SQLite's NOCASE folds ASCII only, and « élodie » must meet « Élodie ».
   const comptes = db.prepare('SELECT * FROM comptes').all() as CompteTrouve[];
-  const parLogin = comptes.find((c) => c.username === texte);
-  const parMail = comptes.find((c) => c.email === plie);
-  const parNom = comptes.filter((c) => c.nom_affiche?.toLowerCase() === plie);
-  const plusieurs = () => new ErreurService('invalide', texte.includes('@') ? RAISON_PLUSIEURS_ADRESSE : RAISON_PLUSIEURS);
-  if (parLogin) {
-    if ([parMail, ...parNom].some((c) => c && c.id !== parLogin.id)) throw plusieurs();
-    return parLogin;
+  const porteurs = (champ: 'username' | 'email' | 'nom_affiche') =>
+    comptes.filter((c) => {
+      const valeur = c[champ];
+      return valeur != null && plierNom(valeur) === plie;
+    });
+  const parLogin = porteurs('username');
+  const parMail = porteurs('email');
+  const parNom = porteurs('nom_affiche');
+  const plusieurs = () =>
+    new ErreurService('invalide', designation.includes('@') ? RAISON_PLUSIEURS_ADRESSE : RAISON_PLUSIEURS);
+  const [login] = parLogin;
+  if (login) {
+    if ([...parLogin, ...parMail, ...parNom].some((c) => c.id !== login.id)) throw plusieurs();
+    return login;
   }
-  if (parMail) return parMail;
-  if (parNom.length > 1) throw plusieurs();
-  return parNom[0];
+  const candidats = parMail.length ? parMail : parNom;
+  if (candidats.length > 1) throw plusieurs();
+  return candidats[0];
 }
 
-/** B-3: add by exact identifier, only an account that has logged in once. */
+/** B-3: add by id or by a name of the account (AD-connexion-7), only an account that has logged in once. */
 export function ajouterMembreNoyau(
   db: Db,
   universId: number,

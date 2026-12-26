@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 
 import { baseCleFiche, baseCleUnivers, migrationCles, slug } from '../services/cles-forme.js';
+import { plierNom } from '../services/nom-plie.js';
 
 export type Db = Database.Database;
 
@@ -49,6 +50,9 @@ function fonctionsSql(db: Db): void {
   db.function('plier', { deterministic: true }, (t: unknown) =>
     typeof t === 'string' ? t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase() : t,
   );
+  // Folded account name (AD-connexion-9), for migration 0069 only: an index or a column calling it would make the file
+  // unreadable to any other SQLite tool.
+  db.function('nom_plie', { deterministic: true }, (t: unknown) => (typeof t === 'string' ? plierNom(t) : t));
   // Key derivation of migration 0037 (AD-146): slug, and per-scope reservation so that collisions are suffixed in id order.
   db.function('cle_slug', { deterministic: true }, (t: unknown) => (typeof t === 'string' ? slug(t) : t));
   db.function('cle_debut', () => migrationCles.debut());
