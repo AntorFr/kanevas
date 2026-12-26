@@ -1,6 +1,7 @@
 // ecrans: membres, administration, systeme-membres
 // AD-connexion-7, E-4 : le MJ tape « Zo », choisit « Zoé » (le nom affiché d'un compte), « Ajouter » : « Zoé » est listée Joueur.
 // La suite du même test mesure l'aide du champ : sous le champ et au-dessus de « Rôle » sur E-4 (360, 390) et E-5 (360), la ligne alignée à 1280.
+// Puis, à 360, 390 et 760 px sur E-4 et E-5 : champ sur toute la largeur, « Rôle » et « Ajouter » ensemble sur la ligne d'en dessous.
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { type Any, allerMembres, attendre, connecte, creerUnivers, launch, rxExact, skipBrowser, startServer } from './harnais.test.js';
@@ -24,13 +25,14 @@ async function mesurer(page: Any, largeur: number) {
     const r = (e: Any) => { const b = e.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
     const role = f.querySelector('select');
     return {
+      form: r(f),
       champ: r(f.querySelector('input')),
       aide: r([...f.querySelectorAll('p')].find((p: Any) => p.textContent === texte)),
       libelle: r([...f.querySelectorAll('label')].find((l: Any) => l.htmlFor === role.id)),
       role: r(role),
       bouton: r(f.querySelector('button[type=submit]')),
     };
-  }, AIDE) as Promise<Record<'champ' | 'aide' | 'libelle' | 'role' | 'bouton', Rect>>;
+  }, AIDE) as Promise<Record<'form' | 'champ' | 'aide' | 'libelle' | 'role' | 'bouton', Rect>>;
 }
 
 async function aideEntreChampEtRole(page: Any, ecran: string, largeur: number) {
@@ -40,6 +42,18 @@ async function aideEntreChampEtRole(page: Any, ecran: string, largeur: number) {
   assert.ok(!coupe(m.aide, m.libelle), `l’aide coupe « Rôle », ${ou}`);
   assert.ok(!coupe(m.aide, m.role), `l’aide coupe la liste des rôles, ${ou}`);
   assert.ok(m.aide.top >= m.champ.bottom - 0.5 && m.aide.bottom <= m.libelle.top + 0.5, `l’aide n’est pas entre le champ et « Rôle », ${ou}`);
+}
+
+/** Livre (4), 760px and under: the field takes the form's width, role and button share the line below it. */
+async function roleEtBoutonSousLeChamp(page: Any, ecran: string, largeur: number) {
+  const m = await mesurer(page, largeur);
+  const ou = `${ecran} à ${largeur} px : ${JSON.stringify(m)}`;
+  assert.ok(Math.abs(m.champ.left - m.form.left) <= 2 && Math.abs(m.champ.right - m.form.right) <= 2, `le champ n’a pas toute la largeur, ${ou}`);
+  assert.ok(Math.abs(m.role.top - m.bouton.top) <= 2, `« Rôle » et « Ajouter » ne sont pas à la même hauteur, ${ou}`);
+  assert.ok(m.role.top >= m.aide.bottom - 0.5, `« Rôle » n’est pas sous le champ et son aide, ${ou}`);
+  assert.ok(m.bouton.left >= m.role.right - 0.5, `« Ajouter » n’est pas à droite de « Rôle », ${ou}`);
+  assert.ok(m.bouton.right <= m.form.right + 0.5, `« Ajouter » sort du formulaire, ${ou}`);
+  assert.ok(m.form.left >= 0 && m.form.right <= largeur + 0.5, `le formulaire sort de l’écran, ${ou}`);
 }
 
 async function ligneAlignee(page: Any, ecran: string) {
@@ -83,6 +97,7 @@ test('E-4 : « Zo » propose « Zoé », la choisir puis « Ajouter » liste « 
 
   await ligneAlignee(p, 'E-4');
   for (const largeur of [360, 390]) await aideEntreChampEtRole(p, 'E-4', largeur);
+  for (const largeur of [360, 390, 760]) await roleEtBoutonSousLeChamp(p, 'E-4', largeur);
   const liste = await (await p.context().request.get('/api/univers')).json();
   const univers = (liste.univers ?? liste).find((u: Any) => u.nom === 'Nom affiché')?.id;
   assert.ok(univers, JSON.stringify(liste));
@@ -90,6 +105,7 @@ test('E-4 : « Zo » propose « Zoé », la choisir puis « Ajouter » liste « 
   await admin.goto(`/administration/univers/${univers}`);
   await ligneAlignee(admin, 'E-5');
   await aideEntreChampEtRole(admin, 'E-5', 360);
+  for (const largeur of [360, 390, 760]) await roleEtBoutonSousLeChamp(admin, 'E-5', largeur);
 });
 
 // Deux comptes au pseudo « Max » : choisir une ligne proposée ajoute ce compte-là, le texte « Max » seul n'ajoute personne.
