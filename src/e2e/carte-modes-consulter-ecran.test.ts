@@ -745,4 +745,28 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
       await ctx.close();
     }
   });
+
+  it('à 390 px en mode Joueur, l’icône du bandeau garde ses 14 px, E-21 et E-23', async () => {
+    for (const [ecran, ouvrirLa] of [['e21', galaxie], ['e23', systeme]] as const) {
+      const { page, ctx } = await ouvrirLa('Antor', '', 390, 780);
+      await lignesCommandes(page);
+      await page.getByRole('menuitem', { name: /^Mode MJ/ }).click();
+      const bandeau = page.locator('.bandeaux-surface > *', { hasText: BANDEAU_JOUEUR });
+      await bandeau.waitFor();
+      assert.equal((await rect(bandeau.locator('svg'))).width, 14, ecran);
+      await ctx.close();
+    }
+  });
+
+  it('à 760 px, la bascule de mode activée au clavier garde le focus sur elle, même quand elle change de forme', async () => {
+    const { page, ctx } = await galaxie('Antor', '', 760, 1000);
+    const compacte = page.locator('.commandes').getByRole('button', { name: 'Mode MJ', exact: true });
+    await compacte.waitFor();
+    await compacte.press('Enter');
+    await page.getByText(BANDEAU_JOUEUR).waitFor();
+    // a player's row is shorter: the full control comes back; once it has, it must hold the focus
+    await page.getByRole('radiogroup', { name: 'Mode d’affichage' }).waitFor();
+    await devient(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName), 'Mode Joueur', 'le focus reste sur la bascule');
+    await ctx.close();
+  });
 });
