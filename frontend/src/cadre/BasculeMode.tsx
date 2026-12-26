@@ -1,5 +1,5 @@
 import { Crown, Eye, LockKeyhole, User } from 'lucide-react';
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 import { useVue, type ModeVue } from '../cadre-contexte';
 import { BoutonIcone } from '../ui';
@@ -15,6 +15,17 @@ export function BasculeMode({ compact = false }: { compact?: boolean }) {
   const { mode, setMode } = useVue();
   const telephone = useMedia(TELEPHONE);
   const boutons = useRef<(HTMLButtonElement | null)[]>([]);
+  // The shape can change under the focus (a player's row is shorter): the new control takes it over. React mutes the blur a
+  // node fires while a commit removes it, so `focalise` still says the toggle held the focus.
+  const compacte = telephone || compact;
+  const seul = useRef<HTMLButtonElement>(null);
+  const focalise = useRef(false);
+  const suivi = { onFocus: () => { focalise.current = true; }, onBlur: () => { focalise.current = false; } };
+  useLayoutEffect(() => {
+    if (focalise.current) (compacte ? seul.current : boutons.current[MODES.findIndex((m) => m.mode === mode)])?.focus();
+    // Only a change of shape moves the focus; within a shape the arrows and the click place it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compacte]);
   const touche = (e: React.KeyboardEvent, i: number) => {
     const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
     if (!delta) return;
@@ -23,11 +34,13 @@ export function BasculeMode({ compact = false }: { compact?: boolean }) {
     setMode(MODES[n]!.mode);
     boutons.current[n]?.focus();
   };
-  if (telephone || compact) {
+  if (compacte) {
     // A phone, or a surface's row that would squeeze the pill: one icon button, the GM's mode as a pressed state.
     const joueur = mode === 'joueur';
     return (
       <BoutonIcone
+        {...suivi}
+        ref={seul}
         etiquette={joueur ? 'Mode Joueur' : 'Mode MJ'}
         icone={compact ? (joueur ? Eye : LockKeyhole) : joueur ? User : Crown}
         aria-pressed={joueur}
@@ -43,6 +56,7 @@ export function BasculeMode({ compact = false }: { compact?: boolean }) {
           ref={(el) => {
             boutons.current[i] = el;
           }}
+          {...suivi}
           type="button"
           role="radio"
           className={m.mode}
