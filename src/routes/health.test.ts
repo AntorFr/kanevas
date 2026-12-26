@@ -6,10 +6,10 @@ import { test } from 'node:test';
 process.env.APP_VERSION = '0.1.0';
 process.env.NODE_ENV = 'test';
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 
 test('/healthz answers "kanevas <APP_VERSION>" as plain text', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const res = await app.inject({ method: 'GET', url: '/healthz' });
   assert.equal(res.statusCode, 200);
   assert.match(String(res.headers['content-type']), /^text\/plain/);

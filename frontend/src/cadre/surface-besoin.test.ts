@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { createServer } from 'vite';
 
+const SOURCES = 'frontend/src';
 const require = createRequire(import.meta.url);
 const { createElement } = require('react') as typeof import('react');
 const { renderToStaticMarkup } = require('react-dom/server') as typeof import('react-dom/server');
@@ -72,7 +73,7 @@ test('hors cadre surface, CommandesSurface rend ses nœuds libres sur place', ()
 
 test('source : surface.tsx et CadreSurface.tsx n’appellent pas document.getElementById ni querySelector du document', () => {
   for (const f of ['cadre/surface.tsx', 'cadre/CadreSurface.tsx']) {
-    const src = readFileSync(join(import.meta.dirname, '..', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+    const src = readFileSync(join(SOURCES, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
     assert.doesNotMatch(src, /document\s*\.\s*getElementById/, f);
     assert.doesNotMatch(src, /document\s*\.\s*querySelector/, f);
   }
@@ -80,7 +81,7 @@ test('source : surface.tsx et CadreSurface.tsx n’appellent pas document.getEle
 
 test('source : aucune couleur hexadécimale dans le CSS du cadre surface ni de la démonstration', () => {
   for (const f of ['cadre/surface.css', 'ecrans/demo-surface.css']) {
-    const src = readFileSync(join(import.meta.dirname, '..', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const src = readFileSync(join(SOURCES, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(src, /#[0-9a-fA-F]{3,8}\b/, f);
     assert.doesNotMatch(src, /\brgba?\(|\bhsla?\(/, f);
   }

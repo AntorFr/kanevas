@@ -149,10 +149,10 @@ test('paramètres inconnus ou invalides : échec sans effet', () => {
 });
 
 test('bouchon : chercher salport (Antor, sans type) rend Port-Sel ; sous-main (Léa) : Introuvable., aucun événement', async () => {
-  const { semerBouchon } = await import('../../bouchon/depart.js');
+  const { semerMonde } = await import('../../routes/monde-semis.js');
   const db: Db = openDb(':memory:');
   migrate(db);
-  semerBouchon(db);
+  semerMonde(db, { essai: false });
   const lame = (db.prepare('SELECT id FROM univers WHERE nom = ?').get("Lame d'Ébène") as any).id;
   const cpt = (n: string) => assurerCompte(db, n).id;
   const run = (n: string, mots: string) =>

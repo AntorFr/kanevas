@@ -4,11 +4,10 @@
 // `avecContexte`, `ecrireSysteme`). A new writer is a decision, made by adding it below.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 
-const RACINE = dirname(fileURLToPath(import.meta.url));
+const RACINE = resolve('src/services'); // the folder it scans, named by a literal (AD-sous-systeme-5)
 const TABLES = ['fiches', 'sections', 'relations', 'fiche_alias', 'fiche_etiquettes', 'fichiers_sections'];
 const ECRITURE = new RegExp(
   `\\b(?:INSERT(?:\\s+OR\\s+\\w+)?\\s+INTO|UPDATE|DELETE\\s+FROM)\\s+(?:${TABLES.join('|')})\\b`,

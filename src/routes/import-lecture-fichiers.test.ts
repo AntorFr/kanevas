@@ -14,8 +14,8 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi } = await import('./monde-routes-api.js');
+const { JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { creerCarte, reglerCarte, remplacerFond } = await import('../services/cartes.js');
@@ -41,8 +41,8 @@ function multipart(contenu: Buffer, champs: Record<string, string>) {
 }
 
 async function monter() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterApi();
+  semerMondeApi(app.db);
   const u = app.db.prepare("SELECT id FROM univers WHERE nom = 'Essai Kanka'").get() as { id: number };
   const antor = trouverCompte(app.db, 'antor')!.id;
   const lea = trouverCompte(app.db, 'lea')!.id;

@@ -8,8 +8,7 @@ import { after, before, describe, it } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, semerMondeApi } = await import('./monde-routes-api.js');
 const { trouverCompte } = await import('../services/comptes.js');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -61,9 +60,9 @@ function effacerEstampille(compte: string) {
 }
 
 before(async () => {
-  app = await buildApp();
+  app = await monterApi();
   app.routesInstance((s: Any) => { s.get(SONDE, { config: { portee: 'instance' } }, async () => ({ ok: true })); });
-  semerBouchon(app.db);
+  semerMondeApi(app.db);
   await app.listen({ port: 0, host: '127.0.0.1' });
   base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   for (const u of (await (await session('antor'))('GET', '/api/univers')).json) ids[u.nom] = u.id;

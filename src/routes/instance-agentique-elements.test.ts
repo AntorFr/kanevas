@@ -10,8 +10,9 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterApi } = await import('./monde-routes-api.js');
+const { avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
+type App = Awaited<ReturnType<typeof monterApi>>;
 
 async function connecter(app: App, compte: string) {
   const res = await app.inject({
@@ -28,7 +29,7 @@ const get = (app: App, h: { cookie: string } | undefined, url: string) => app.in
 const LISTE = '/api/instance/agentique/elements';
 
 test('admin : la liste porte base (Partout) et le trajet galaxie, sans date', async () => {
-  const app = await buildApp();
+  const app = await monterApi(avecCarteSpatiale());
   const admin = await connecter(app, 'admin');
   const r = await get(app, admin, LISTE);
   assert.equal(r.statusCode, 200);
@@ -54,7 +55,7 @@ test('admin : la liste porte base (Partout) et le trajet galaxie, sans date', as
 });
 
 test('admin : le détail de livre:base porte le corps rendu ; l’id du trajet se relit', async () => {
-  const app = await buildApp();
+  const app = await monterApi(avecCarteSpatiale());
   const admin = await connecter(app, 'admin');
   const r = await get(app, admin, `${LISTE}/livre:base`);
   assert.equal(r.statusCode, 200);
@@ -77,7 +78,7 @@ test('admin : le détail de livre:base porte le corps rendu ; l’id du trajet s
 });
 
 test('admin : un id inconnu ou mal formé est « Introuvable. » (404), jamais une erreur serveur', async () => {
-  const app = await buildApp();
+  const app = await monterApi(avecCarteSpatiale());
   const admin = await connecter(app, 'admin');
   for (const id of ['livre:nexistepas', 'base', 'livre:', 'livre', '1', 'systeme:base', 'livre:base%20', 'LIVRE:BASE', "livre:'%20OR%201=1"]) {
     const r = await get(app, admin, `${LISTE}/${id}`);
@@ -88,7 +89,7 @@ test('admin : un id inconnu ou mal formé est « Introuvable. » (404), jamais u
 });
 
 test('non-administrateur : MJ, joueur, sans rôle, octet pour octet un chemin inconnu ; anonyme 401', async () => {
-  const app = await buildApp();
+  const app = await monterApi(avecCarteSpatiale());
   const antor = await connecter(app, 'antor');
   await app.inject({ method: 'POST', url: '/api/univers', headers: antor, payload: { nom: 'U' } });
   const ref = await get(app, antor, '/api/instance/agentique/inconnu');

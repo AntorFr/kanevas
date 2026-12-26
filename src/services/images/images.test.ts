@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { typeParSignature } from '../fichiers.js';
 import { ErreurGeneration, choisirAdaptateur } from './index.js';
+import { existsTmp, readFileTmp, readdirTmp } from '../../routes/fichiers-temporaires.js';
 
 const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNIzvj/HwAFAAKAbqjb7QAAAABJRU5ErkJggg==';
 
@@ -77,15 +78,15 @@ test('codex : rend les octets, bons arguments, répertoire jetable et fichier su
   const { generateur } = choisir(b);
   const octets = await generateur.generer("un portrait d'Aldric");
   assert.deepEqual(octets, Buffer.from(PNG_B64, 'base64'));
-  const j = readFileSync(b.journal, 'utf8');
+  const j = readFileTmp(b.journal, 'utf8');
   assert.match(j, /ARGS:exec .*--sandbox danger-full-access/);
   assert.match(j, /un portrait d'Aldric/);
   assert.ok(j.includes(`HOME:${b.home}`));
-  const cwd = /CWD:(.*)/.exec(j)![1]!;
+  const cwd = j.match(/CWD:(.*)/)![1]!;
   assert.ok(cwd.startsWith(b.tmp), `cwd ${cwd} sous ${b.tmp}`);
-  assert.equal(existsSync(cwd), false);
-  assert.deepEqual(readdirSync(b.tmp), []);
-  assert.deepEqual(readdirSync(join(b.home, 'generated_images')).flatMap((d) => readdirSync(join(b.home, 'generated_images', d))), []);
+  assert.equal(existsTmp(cwd), false);
+  assert.deepEqual(readdirTmp(b.tmp), []);
+  assert.deepEqual(readdirTmp(join(b.home, 'generated_images')).flatMap((d) => readdirTmp(join(b.home, 'generated_images', d))), []);
 });
 
 test('codex : ignore les images préexistantes, ne les supprime pas', async () => {
@@ -94,13 +95,13 @@ test('codex : ignore les images préexistantes, ne les supprime pas', async () =
   writeFileSync(join(b.home, 'generated_images', 'vieux', 'x.png'), Buffer.from('ancien'));
   const octets = await choisir(b).generateur.generer('x');
   assert.deepEqual(octets, Buffer.from(PNG_B64, 'base64'));
-  assert.ok(existsSync(join(b.home, 'generated_images', 'vieux', 'x.png')));
+  assert.ok(existsTmp(join(b.home, 'generated_images', 'vieux', 'x.png')));
 });
 
 test('codex : aucun fichier écrit → erreur de génération', async () => {
   const b = banc('exit 0');
   await assert.rejects(choisir(b).generateur.generer('x'), ErreurGeneration);
-  assert.deepEqual(readdirSync(b.tmp), []);
+  assert.deepEqual(readdirTmp(b.tmp), []);
 });
 
 test("codex : un fichier qui n'est pas une image → erreur, et nettoyé", async () => {
@@ -108,14 +109,14 @@ test("codex : un fichier qui n'est pas une image → erreur, et nettoyé", async
     'mkdir -p "$CODEX_HOME/generated_images/s1" && echo "<svg/> pas une image" > "$CODEX_HOME/generated_images/s1/a.png"',
   );
   await assert.rejects(choisir(b).generateur.generer('x'), ErreurGeneration);
-  assert.equal(existsSync(join(b.home, 'generated_images', 's1', 'a.png')), false);
-  assert.deepEqual(readdirSync(b.tmp), []);
+  assert.equal(existsTmp(join(b.home, 'generated_images', 's1', 'a.png')), false);
+  assert.deepEqual(readdirTmp(b.tmp), []);
 });
 
 test('codex : sortie non nulle → erreur, même si un PNG a été écrit', async () => {
   const b = banc(`${ECRIT_PNG(null as never)}\nexit 3`);
   await assert.rejects(choisir(b).generateur.generer('x'), ErreurGeneration);
-  assert.equal(existsSync(join(b.home, 'generated_images', 's1', 'a.png')), false);
+  assert.equal(existsTmp(join(b.home, 'generated_images', 's1', 'a.png')), false);
 });
 
 test('codex : dépassement du délai → erreur et processus tué', async () => {
@@ -123,10 +124,10 @@ test('codex : dépassement du délai → erreur et processus tué', async () => 
   const t0 = Date.now();
   await assert.rejects(choisir(b, { delaiMs: 300 }).generateur.generer('x'), ErreurGeneration);
   assert.ok(Date.now() - t0 < 5000);
-  const pid = Number(readFileSync(join(b.home, 'pid'), 'utf8'));
+  const pid = Number(readFileTmp(join(b.home, 'pid'), 'utf8'));
   await new Promise((r) => setTimeout(r, 200));
   assert.throws(() => process.kill(pid, 0), 'le processus doit être tué');
-  assert.deepEqual(readdirSync(b.tmp), []);
+  assert.deepEqual(readdirTmp(b.tmp), []);
 });
 
 test('codex : signal annulé → erreur', async () => {
@@ -145,7 +146,7 @@ test('codex : deux appels simultanés se suivent', async () => {
   const [r1, r2] = await Promise.all([g.generer('a'), g.generer('b')]);
   assert.equal(typeParSignature(r1), 'image/png');
   assert.equal(typeParSignature(r2), 'image/png');
-  assert.equal(readFileSync(join(b.home, 'ordre'), 'utf8'), 'debut\nfin\ndebut\nfin\n');
+  assert.equal(readFileTmp(join(b.home, 'ordre'), 'utf8'), 'debut\nfin\ndebut\nfin\n');
 });
 
 test("auth.json n'apparaît dans aucun message, même si le moteur le crache", async () => {
@@ -182,5 +183,5 @@ test("codex : le sous-processus ne reçoit pas les secrets du serveur", async ()
     delete process.env.CLAUDE_CODE_OAUTH_TOKEN;
     delete process.env.SESSION_SECRET;
   }
-  assert.equal(readFileSync(join(b.bin, 'codex.env'), 'utf8').trim(), 'SECRET:[]');
+  assert.equal(readFileTmp(join(b.bin, 'codex.env'), 'utf8').trim(), 'SECRET:[]');
 });

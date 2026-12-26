@@ -67,12 +67,15 @@ const attendre = async (cond: () => boolean, quoi: string) => {
   }
 };
 
+/** The fixture file of a letter, found by its key: the fixtures' own paths, not a folder of this repository. */
+const nomFixture = (n: string) => Object.keys(FIXTURES).find((k) => k.endsWith(`/${n}.test.ts`))!;
+
 /** Starts the suite on the fixtures and kills it, children included, while `src/c.test.ts` is in play. */
 async function coupee(d: string): Promise<void> {
   const enfant = spawn(process.execPath, ['scripts/tests-attestes.mjs', '--local'], { cwd: d, env: env(), stdio: 'ignore', detached: true });
   const fini = new Promise((r) => enfant.on('close', r));
   await attendre(() => existsSync(join(d, 'lent.demarre'))
-    && ['a', 'b', 'd'].every((n) => lit(d, AVANCEMENT).includes(`# Subtest: src/${n}.test.ts`)), 'the slow file in play and the others finished');
+    && ['a', 'b', 'd'].every((n) => lit(d, AVANCEMENT).includes(`# Subtest: ${nomFixture(n)}`)), 'the slow file in play and the others finished');
   process.kill(-enfant.pid!, 'SIGKILL');
   await fini;
 }
@@ -88,7 +91,7 @@ describe('un run coupé par SIGKILL pendant que le lent est en jeu', () => {
     assert.match(rapport, /^ok \d+ - src\/d\.test\.ts$/m);
     // each finished file: its Subtest line, its tests, its verdict and a duration, in that order
     for (const n of ['a', 'b', 'd']) {
-      const f = `src/${n}.test.ts`;
+      const f = nomFixture(n);
       const m = rapport.match(new RegExp(`# Subtest: ${f.replace('.', '\\.')}\\n((?:.*\\n)*?)((?:not )?ok \\d+ - ${f.replace('.', '\\.')})\\n  ---\\n  duration_ms: (\\d+(?:\\.\\d+)?)\\n  \\.\\.\\.\\n`));
       assert.ok(m, `block of ${f}:\n${rapport}`);
       assert.match(m[1], new RegExp(`titre de ${n}`));

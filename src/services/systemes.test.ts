@@ -198,8 +198,8 @@ test('modifierUnivers : MJ nom 1–80 et description ≤ 500 ; joueur refusé ; 
 });
 
 test('aucune fonction ne supprime : modules sans DELETE', () => {
-  for (const f of ['systemes.ts', 'univers.ts']) {
-    const src = readFileSync(new URL(`./${f}`, import.meta.url), 'utf8');
+  for (const f of ['./systemes.ts', './univers.ts']) {
+    const src = readFileSync(new URL(f, import.meta.url), 'utf8');
     assert.equal(/DELETE\s+FROM\s+(systemes_jeu|gabarits)/i.test(src), false);
   }
 });

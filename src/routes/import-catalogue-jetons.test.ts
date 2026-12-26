@@ -6,8 +6,10 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon, JETON_BOUCHON } = await import('../bouchon/depart.js');
+const { monterApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
+const { battlemap } = await import('../outils/battlemap/index.js');
+const { semerMondeApi, JETON_BOUCHON } = await import('./monde-routes-api.js');
 const { creerJeton, revoquerJeton, listerJetons, listerOutilsProposables } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { changerRoleNoyau } = await import('../services/membres.js');
@@ -20,7 +22,7 @@ const fautif = () => {
 };
 const G = 'essai/g';
 
-async function connecter(app: Awaited<ReturnType<typeof buildApp>>, compte: string) {
+async function connecter(app: Awaited<ReturnType<typeof monterApi>>, compte: string) {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
   const c = res.cookies.find((x) => x.name === 'kanevas_session')!;
@@ -28,8 +30,8 @@ async function connecter(app: Awaited<ReturnType<typeof buildApp>>, compte: stri
 }
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterApi(avecCarteSpatiale({ modules: [battlemap] }));
+  assert.equal(semerMondeApi(app.db, SEMIS_CARTE_SPATIALE), true);
   const antor = await connecter(app, 'antor');
   const id = (n: string) => trouverCompte(app.db, n)!.id;
   const un = (sql: string, ...p: unknown[]) => app.db.prepare(sql).get(...p) as any;
@@ -193,7 +195,12 @@ test('panne injectée à l\'application : rien d\'écrit, rien de compté', asyn
 
 test('toute route du scope d\'import déclare une portée', async () => {
   const w = await monde();
-  const src = readFileSync(new URL('./import.ts', import.meta.url), 'utf8');
+  // The routes of the scope are the registrars `monterApi` gives `registerImportRoutes` (AD-sous-systeme-3): read each file.
+  const src = [
+    readFileSync(new URL('./import-contenu.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('./import-outils.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('./import-sons-api.ts', import.meta.url), 'utf8'),
+  ].join('\n');
   const decl = src.match(/scope\.(get|post|put|patch|delete)\(/g) ?? [];
   const configs = src.match(/config: \{ portee: '(contenu|outil|ouverture|lot)'/g) ?? [];
   assert.ok(decl.length >= 10);

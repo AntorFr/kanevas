@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
-const ecrans = new URL('..', import.meta.url).pathname;
+const ecrans = 'frontend/src/ecrans';
 /** `ecrans/carte*` : the files `carte*.tsx`/`carte*.css` and every file of `ecrans/carte/`. */
 function fichiersCarte(): [string, string][] {
   const dir = join(ecrans, 'carte');

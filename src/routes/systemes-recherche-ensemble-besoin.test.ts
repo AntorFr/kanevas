@@ -8,8 +8,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterInstance } = await import('./monde-routes-instance.js');
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type H = { cookie: string };
 type Verbe = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -35,7 +35,7 @@ const titres = (j: Any): string[] => lignes(j).map((l) => l.titre).sort();
 // sans système. Zeta porte « Pistolet laser » (laissé à l'original) et « Pistolet à plasma » (personnalisé dans Lame) ;
 // Lame a aussi sa fiche « Le Pistolero ».
 async function monde() {
-  const app = await buildApp();
+  const app = await monterInstance();
   const h = {
     antor: await connecter(app, 'antor'),
     lea: await connecter(app, 'lea'),
