@@ -633,6 +633,30 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     return fautes;
   });
 
+  /** The mode icon button's colours, each against the token it must take (charter, « GM / Player mode toggle »; the mockup at 834). */
+  const teintes = (bouton: Any, jeton: 'mj' | 'table') => bouton.evaluate((e: Element, j: string) => {
+    const sonde = document.createElement('span');
+    e.parentElement!.appendChild(sonde);
+    // no named function in here: tsx would wrap it in a helper the page does not have
+    const [encre, fond, surface, bord] = [`--${j}`, `--${j}-fond`, '--surface', `--${j}-bord`]
+      .map((v) => { sonde.style.color = `var(${v})`; return getComputedStyle(sonde).color; });
+    sonde.remove();
+    const s = getComputedStyle(e);
+    return { encre: s.color === encre, fond: s.backgroundImage.includes(fond!), opaque: s.backgroundColor === surface, lisere: j !== 'mj' || (s.borderTopColor === bord && s.borderTopWidth === '1px') };
+  }, jeton);
+  const TEINTE = { encre: true, fond: true, opaque: true, lisere: true };
+  const teinteDansLesDeuxThemes = async (page: Any, bouton: Any, jeton: 'mj' | 'table', ou: string) => {
+    for (const theme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme: theme });
+      for (const survol of [false, true]) {
+        if (survol) await bouton.hover(); else await page.mouse.move(1, 500);
+        await attendreTransitions(page);
+        assert.deepEqual(await teintes(bouton, jeton), TEINTE, `${ou}, ${theme}${survol ? ', survolé' : ''}`);
+      }
+    }
+    await page.mouse.move(1, 500);
+  };
+
   it('MJ à 760 et 834 px : la pastille reste lisible (nom d’univers à 834, rien hors d’elle ni superposé), E-21 et E-23, bascule en bouton à bascule ; à 1280 px la bascule est entière', async () => {
     for (const [ecran, ouvrirLa] of [['e21', galaxie], ['e23', systeme]] as const) {
       const { page, ctx } = await ouvrirLa('Antor', '', 834, 1000);
@@ -641,9 +665,11 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
       for (const largeur of [834, 760]) {
         await page.setViewportSize({ width: largeur, height: 1000 });
         await devient(() => defautsPastille(page), [], `${ecran} à ${largeur} px`);
+        await teinteDansLesDeuxThemes(page, compacte, 'mj', `${ecran} à ${largeur} px, Mode MJ`);
         if (largeur === 834) assert.ok((await rect(page.locator('.pastille-cadre .bouton-univers .nom'))).width >= 24, `${ecran} : le nom d’univers se lit à 834 px`);
         await cap(page, `${ecran}-${largeur}-mj-clair`);
         await page.emulateMedia({ colorScheme: 'dark' });
+        await attendreTransitions(page);
         await cap(page, `${ecran}-${largeur}-mj-sombre`);
         await page.emulateMedia({ colorScheme: 'light' });
       }
@@ -662,6 +688,20 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
         await page.setViewportSize({ width: largeur, height: 1000 });
         await devient(() => defautsPastille(page), [], `${ecran} en mode Joueur à ${largeur} px`);
       }
+      // Player mode keeps the Table colours, never the accent of a pressed command; a player's row is shorter, so the icon
+      // form shows at the narrowest widths only
+      const joueurCompacte = page.locator('.commandes').getByRole('button', { name: 'Mode Joueur', exact: true });
+      let largeurJoueur = 0;
+      for (let largeur = 834; largeur >= 760 && !largeurJoueur; largeur -= 2) {
+        await page.setViewportSize({ width: largeur, height: 1000 });
+        await devient(() => defautsPastille(page), []);
+        await attendreTransitions(page);
+        if (await joueurCompacte.count()) largeurJoueur = largeur;
+      }
+      assert.ok(largeurJoueur, `${ecran} : la bascule Joueur est réduite à une icône à une largeur au moins`);
+      await teinteDansLesDeuxThemes(page, joueurCompacte, 'table', `${ecran} à ${largeurJoueur} px, Mode Joueur`);
+      await attendreTransitions(page);
+      await cap(page, `${ecran}-${largeurJoueur}-joueur-clair`);
       await page.setViewportSize({ width: 760, height: 1000 });
       const retour = page.locator('.commandes').getByRole('button', { name: 'Mode Joueur', exact: true }).or(entiere.getByRole('radio', { name: 'Mode MJ' }));
       await retour.click();
