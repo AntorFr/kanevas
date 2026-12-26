@@ -22,22 +22,7 @@ import {
 } from '../services/session.js';
 import multipart from '@fastify/multipart';
 import { registerErreurs } from './erreurs.js';
-import { registerCartesRoutes } from './cartes.js';
-import { registerSonsRoutes } from './sons.js';
-import { registerInstanceSonsRoutes } from './instance-sons.js';
-import { peutCreerUnivers } from './univers.js';
-import { registerInstanceRoutes, estAdminSession } from './instance.js';
-import { registerFichesRoutes } from './fiches.js';
-import { registerFichiersRoutes } from './fichiers.js';
-import { registerUniversRoutes } from './univers.js';
-import { registerSystemesRoutes } from './systemes.js';
-import { registerSuiviRoutes } from './suivi.js';
-import { registerAssistantRoutes } from './assistant.js';
-import { registerAccesApiRoutes } from './acces-api.js';
-import { registerHistoriqueRoutes } from './historique.js';
-import { registerJetonsRoutes } from './jetons.js';
-import { registerOutilsRoutes } from './outils.js';
-import { registerPropositionsRoutes } from './propositions.js';
+import { estAdminSession, peutCreerUnivers } from './groupe-admin.js';
 import { adresseLisible, chargerFrontend } from './frontend.js';
 import { pageIntrouvable, urlConnexion } from './pages.js';
 import { getOidcSettings, type Fournisseur } from '../services/oidc.js';
@@ -85,7 +70,10 @@ export function ouvrirSession(
   });
 }
 
-export async function registerSessionRoutes(app: FastifyInstance) {
+/** A registrar of the guarded scope: gets it, with the session already resolved and required (AD-sous-systeme-3). */
+export type EnregistreurGarde = (garde: FastifyInstance) => void | Promise<void>;
+
+export async function registerSessionRoutes(app: FastifyInstance, gardees: EnregistreurGarde[] = []) {
   app.decorateRequest('session', null);
   const frontend = chargerFrontend();
 
@@ -187,21 +175,7 @@ export async function registerSessionRoutes(app: FastifyInstance) {
       });
     }
     registerGuardedRoutes(garde);
-    registerUniversRoutes(garde);
-    registerInstanceRoutes(garde);
-    registerInstanceSonsRoutes(garde);
-    registerFichesRoutes(garde);
-    registerFichiersRoutes(garde);
-    registerSystemesRoutes(garde);
-    registerSuiviRoutes(garde);
-    registerCartesRoutes(garde);
-    registerSonsRoutes(garde);
-    registerAssistantRoutes(garde);
-    registerPropositionsRoutes(garde);
-    registerAccesApiRoutes(garde);
-    registerJetonsRoutes(garde);
-    registerHistoriqueRoutes(garde);
-    await registerOutilsRoutes(garde);
+    for (const enregistrer of gardees) await enregistrer(garde);
   });
 }
 

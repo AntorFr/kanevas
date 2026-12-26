@@ -8,6 +8,8 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 
+const { poserModules } = await import('../../outils/registre.js');
+const { essai } = await import('../../outils/essai/index.js');
 const { migrate, openDb } = await import('../../db/db.js');
 const { assurerCompte } = await import('../comptes.js');
 const { ajouterMembre } = await import('../membres.js');
@@ -16,6 +18,7 @@ const { creerUnivers } = await import('../univers.js');
 const o = await import('../outils.js');
 const c = await import('../catalogues.js');
 const { swn } = await import('../../outils/swn/index.js');
+poserModules([essai, swn]);
 const { verifierDeclaration } = await import('../../outils/declaration.js');
 const { verifierRegistre } = await import('../../outils/registre.js');
 type Db = ReturnType<typeof openDb>;

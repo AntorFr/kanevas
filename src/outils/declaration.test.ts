@@ -13,7 +13,8 @@ const { ajouterMembre } = await import('../services/membres.js');
 const { creerEtRattacherSysteme } = await import('../services/systemes.js');
 const { creerUnivers } = await import('../services/univers.js');
 const { applicable, verifierDeclaration } = await import('./declaration.js');
-const { modulesActifs, verifierRegistre } = await import('./registre.js');
+const { modulesActifs, poserModules, verifierRegistre } = await import('./registre.js');
+const { TOUS_LES_MODULES } = await import('./modules.js');
 const { essai } = await import('./essai/index.js');
 const { exigerUsage, listerCartesOutil, peutUsage, poserActivation, declarationOutil } =
   await import('../services/outils.js');
@@ -82,10 +83,27 @@ test('portée par noms : comparaison après trim et pliage de casse', () => {
   assert.equal(applicable(aide('m/b'), 'Quoi que ce soit'), true);
 });
 
+test('registre : vide tant que rien n\'est posé, puis union dans l\'ordre de première pose, un module posé deux fois tenu une fois', () => {
+  const code = `const { modulesActifs, poserModules } = await import('./src/outils/registre.js');
+    const { TOUS_LES_MODULES } = await import('./src/outils/modules.js');
+    const [essai, swn, battlemap] = TOUS_LES_MODULES;
+    const noms = () => modulesActifs().map((m) => m.nom);
+    const vide = noms();
+    poserModules([swn]); poserModules([battlemap, swn]); poserModules([]); poserModules([essai, swn]);
+    console.log(JSON.stringify({ vide, pose: noms() }));`;
+  const base: Record<string, string> = {};
+  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !/^(NODE_ENV|KANEVAS_STUB|OIDC_)/.test(k)) base[k] = v;
+  const r = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', code],
+    { env: { ...base, NODE_ENV: 'test' }, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()!), { vide: [], pose: ['swn', 'battlemap', 'essai'] });
+});
+
 test('registre : le module d\'essai n\'existe qu\'en test ou sous KANEVAS_STUB', () => {
+  poserModules(TOUS_LES_MODULES);
   assert.deepEqual(modulesActifs().map((m) => m.nom), ['essai', 'swn', 'battlemap']);
   assert.throws(() => verifierRegistre([essai, essai]), /duplicate/i);
-  const code = `const m = await import('./src/outils/registre.js'); console.log(JSON.stringify(m.modulesActifs().map(x => x.nom)));`;
+  const code = `const m = await import('./src/outils/registre.js'); const { TOUS_LES_MODULES } = await import('./src/outils/modules.js'); m.poserModules(TOUS_LES_MODULES); console.log(JSON.stringify(m.modulesActifs().map(x => x.nom)));`;
   const lancer = (env: Record<string, string>) => {
     const base: Record<string, string> = {};
     for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !/^(NODE_ENV|KANEVAS_STUB|OIDC_)/.test(k)) base[k] = v;
@@ -134,11 +152,11 @@ test('registre : chaque dossier de src/outils/ portant un index.ts est dans la l
     .filter((d) => d.isDirectory() && existsSync(new URL(`./${d.name}/index.ts`, import.meta.url)))
     .map((d) => d.name).sort();
   assert.ok(dossiers.length >= 3, dossiers.join());
-  assert.deepEqual(modulesActifs().map((m) => m.nom).sort(), dossiers);
+  assert.deepEqual(TOUS_LES_MODULES.map((m) => m.nom).sort(), dossiers);
 });
 
 test('registre : les modules reserveBouchon sont exactement essai', () => {
-  assert.deepEqual(modulesActifs().filter((m) => m.reserveBouchon).map((m) => m.nom), ['essai']);
+  assert.deepEqual(TOUS_LES_MODULES.filter((m) => m.reserveBouchon).map((m) => m.nom), ['essai']);
 });
 
 // --- un test par type de contrat : la déclaration seule, sans toucher routeur ni barre ---

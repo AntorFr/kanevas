@@ -14,10 +14,9 @@ process.env.FRONTEND_DIR = racine;
 delete process.env.DB_PATH;
 mkdirSync(join(racine, 'assets'), { recursive: true });
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 async function connecter(app: App, compte: string): Promise<H> {
   const res = await app.inject({
@@ -30,8 +29,8 @@ async function connecter(app: App, compte: string): Promise<H> {
 }
 
 async function monter(semer = false) {
-  const app = await buildApp();
-  if (semer) semerBouchon(app.db);
+  const app = await monterApi();
+  if (semer) semerMondeApi(app.db);
   const antor = await connecter(app, 'antor');
   const req = (h: H, method: 'GET' | 'POST' | 'PATCH', url: string, payload?: object) => app.inject({ method, url, headers: h, payload });
   const u = (await req(antor, 'POST', '/api/univers', { nom: 'Eneria' })).json() as { id: number; cle: string };

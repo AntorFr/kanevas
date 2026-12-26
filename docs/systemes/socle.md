@@ -28,12 +28,12 @@ Roles apply **per universe**: the same account can be GM in one universe and Pla
 
 ## Map
 
-- `src/server.ts`, `src/app.ts`: startup and assembly of the one Fastify application (`buildApp`), where every route registers (AD-4). `src/config/env.ts` reads the environment.
+- `src/server.ts`, `src/app.ts`: startup and assembly of the one Fastify application (`buildApp`), where every route registers (AD-4), through `monterApp` (`src/app-socle.ts`: the base and the two guards). `src/config/env.ts` reads the environment.
 - `src/routes/`: thin routes. `health.ts` (`GET /healthz`), `auth.ts` with `services/oidc.ts` (OIDC login and callback), `session.ts` (the guard and the brand files), `frontend.ts` (the build behind the guard), `erreurs.ts` (service errors into HTTP answers), `pages.ts` (the server's HTML pages: sign-in, refusal, unavailability, and the stub's), `bouchon.ts` (stub mode), `univers.ts`, `instance.ts`.
 - `src/services/`: the only code that reads or writes data (AD-2): `comptes`, `univers`, `membres`, `instance`, `droits`, `session`, `cles`, `historique`, plus the services of each subsystem.
 - `src/db/`: opening the SQLite file and the numbered migrations applied at startup (AD-14).
 - `frontend/`: the React and Vite application (AD-57). The shell is `Cadre.tsx` and `Barre.tsx`; screens register in `registre.ts`; the sidebar items are in `items.ts`; tokens and components are in `frontend/src/ui/`.
-- `src/bouchon/`: the stub's seed and the import sample (`exploitation.md`).
+- `src/bouchon/`: the stub's seed (`depart.ts`, which composes the seeds of `semis/`, one per subsystem) and the import sample (`exploitation.md`).
 - `rust/`, `src/wasm/`: the Rust core and its loaders (`rust.md`).
 - `Dockerfile`, `.github/workflows/docker-publish.yml`: the image and its publication (`exploitation.md`).
 - `src/e2e/`: screen tests, a real server in stub mode driven by a browser (Playwright; a missing one fails these files).
@@ -54,6 +54,7 @@ The volume `/data` holds the database, `session.key`, `claude/oauth-token` and `
 - **B-41** — A GM deletes a universe by typing its name. *(`socle/acces.md`)*
 - **B-89** — The largest file is an instance setting changed on E-5. *(`socle/acces.md`; the identifier also numbers a modification target in `../vaisseaux.md` and the body illustrations in `../carte-spatiale.md`)*
 - **B-156** — The three « add an account » fields suggest existing accounts. *(P-42)*
+- **B-connexion-8** — Two accounts never have the same login, nor the same pseudo, whatever the case. *(`socle/acces.md`)*
 
 Each need is stated in full in the page that serves it.
 
@@ -82,7 +83,7 @@ The socle owns `comptes`, `univers`, `membres` and `reglages_instance`; the enti
 ## Invariants
 
 1. **One path to data** (AD-2). Only `src/services/` reads or writes the tables (`src/db/` opens and migrates them); routes and agent tools carry no SQL. An agent tool composes service functions a route also calls, so no door has weaker guards than another.
-2. **Every route is guarded by the session** (AD-15) except `/healthz`, `/api/auth/*`, the seven brand files (AD-135), `/connexion` (with two providers), the token scopes (`/api/import/v1/*`, `/api/v1/*`, `/mcp`, which open only with a Bearer token and ignore the cookie) and, in stub mode, `/connexion-bouchon`. Under `/api` a missing session answers 401. Routes needing a session are registered in the guarded scope of `registerSessionRoutes`.
+2. **Every route is guarded by the session** (AD-15) except `/healthz`, `/api/auth/*`, the seven brand files (AD-135), `/connexion` (with two providers), the token scopes (`/api/import/v1/*`, `/api/v1/*`, `/mcp`, which open only with a Bearer token and ignore the cookie) and, in stub mode, `/connexion-bouchon`. Under `/api` a missing session answers 401. Routes needing a session are registered in the guarded scope of `registerSessionRoutes`, from the `gardees` list of `buildApp` (`src/app.ts`).
 3. **Roles are read at each request** (AD-9). The OIDC callback authenticates an identity, by Authelia or by the second provider (AD-connexion-1), and opens a session carrying the account id, the groups and the provider; no universe role comes from a provider or from the session. Without the four `OIDC_*` variables login and callback answer 404; an empty or invalid value stops the startup. Stub mode (`KANEVAS_STUB=1`) swaps Authelia for `/connexion-bouchon` and refuses to start if any `OIDC_*` variable is set (AD-55).
 4. **What a reader cannot read does not exist** for them. An unreadable resource answers like an unknown address (404 with the same body); a count of hidden things is never given; a refusal never confirms existence.
 5. **The version has a single source**: the Docker build argument `APP_VERSION`, derived from the pushed semver tag. `package.json` has no `version` field. `/healthz` answers `kanevas <version>` with no data and is public.
@@ -132,6 +133,7 @@ Each decision is stated in the invariants above and in the page of its topic, wi
 | AD-connexion-6 | **Creating a universe is the instance admin's** | `adr/ad-connexion-6-only-the-admin-creates-a-universe.md` | in force |
 | AD-connexion-7 | **Finding an account to add: by login, mail or displayed name, never when the text names two accounts** | `adr/ad-connexion-7-finding-an-account-to-add.md` | in force |
 | AD-connexion-8 | **A login or mail written by its owner is trusted (accepted risk)** | `adr/ad-connexion-8-a-written-login-or-mail-is-trusted.md` | in force |
+| AD-connexion-9 | **A login or a pseudo designates one account, whatever its case** | `adr/ad-connexion-9-a-name-designates-one-account.md` | in force |
 | AD-rust-1 | **One Cargo workspace in `rust/`, one crate per module** | `adr/ad-rust-1-one-cargo-workspace-in-rust-one-crate.md` | in force |
 | AD-rust-2 | **`wasm-bindgen --target web`, one artefact shared by both sides** | `adr/ad-rust-2-wasm-bindgen-target-web-one.md` | in force |
 | AD-rust-3 | **`npm run build:wasm` is the only way Rust gets compiled** | `adr/ad-rust-3-npm-run-build.md` | in force |

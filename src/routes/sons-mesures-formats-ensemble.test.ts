@@ -4,7 +4,8 @@
 // (the sound stays playable, nothing is invented), a file far above the target (the gain stays bounded).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { lireOctetsTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -15,8 +16,8 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
 
 let ffmpegPresent = true;
 try {
@@ -34,12 +35,12 @@ function synthese(nom: string, amplitude: number, secondes: number, frequence: n
   const voie = `${amplitude}*sin(2*PI*1000*t)`;
   const expr = canaux === 2 ? `${voie}|${voie}` : voie;
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `aevalsrc=${expr}:s=${frequence}:d=${secondes}`, '-c:a', codec, chemin]);
-  return readFileSync(chemin);
+  return lireOctetsTmp(chemin);
 }
 
 async function monter() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: 'compte=antor' });
   const antor: H = { cookie: `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}` };
   const u = app.db.prepare("SELECT id FROM univers WHERE nom = 'Lame d''Ébène'").get() as { id: number };

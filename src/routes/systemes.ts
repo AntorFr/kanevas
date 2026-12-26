@@ -14,7 +14,7 @@ import { reglerTypeSysteme, reglerTypeUnivers, typesDeLUnivers } from '../servic
 import { changerCleUnivers } from '../services/cles.js';
 import { lireUnivers, modifierUnivers } from '../services/univers.js';
 import { acteur } from './fiches.js';
-import { estAdminSession } from './instance.js';
+import { estAdminSession } from './groupe-admin.js';
 import { idDeChemin } from './univers.js';
 
 function corps(request: { body?: unknown }): Record<string, unknown> {

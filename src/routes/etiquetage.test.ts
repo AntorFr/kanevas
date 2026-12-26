@@ -10,8 +10,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
 const { ancienSchema } = await import('../db/semis-ancien.js');
 const { avantSemis, apresSemis } = await import('../db/jetons-pour-semis.js');
 const { migrate, openDb } = await import('../db/db.js');
@@ -19,8 +19,8 @@ const { migrate, openDb } = await import('../db/db.js');
 type Any = any;
 
 async function monde() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   const lame = (app.db.prepare("SELECT id FROM univers WHERE nom = ?").get("Lame d'Ébène") as { id: number }).id;
   const fid = (t: string) => (app.db.prepare('SELECT id FROM fiches WHERE titre = ?').get(t) as { id: number }).id;
   const cookies = new Map<string, string>();
@@ -204,7 +204,7 @@ test('migration depuis 0013 : la recherche du titre existant trouve toujours la 
     modifications: ['cout_pct', 'effet', 'valeur', 'points_max', 'sens', 'echange_puissance', 'echange_masse', 'reparation_min', 'effet_pct', 'echange_arrondi'] })) for (const c of cs) db.exec(`ALTER TABLE swn_catalogue_${t} ADD COLUMN ${c} INTEGER`);
   const ajoutees = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Any[]).map((r) => r.name as string).filter((n) => !avantScratch.has(n) && !n.startsWith('sqlite_'));
   avantSemis(db);
-  semerBouchon(ancienSchema(db));
+  semerMondeApi(ancienSchema(db));
   apresSemis(db);
   db.exec('PRAGMA foreign_keys = OFF');
   for (const t of ajoutees) db.exec(`DROP TABLE ${t}`);

@@ -11,7 +11,7 @@ import {
   universChoisissables,
   type ActeurJeton,
 } from '../services/jetons.js';
-import { estAdminSession } from './instance.js';
+import { estAdminSession } from './groupe-admin.js';
 import { corps, idDeChemin } from './univers.js';
 
 /**

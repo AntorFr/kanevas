@@ -7,7 +7,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { semerMondeOutilsSwn } = await import('../../outils/swn/monde-carte-spatiale.js');
 const k = await import('./conceptions.js');
 const c = await import('../catalogues.js');
 const calc = await import('./calcul-vaisseau.js');
@@ -23,7 +23,7 @@ const fichier = (): any => ({
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  semerBouchon(db);
+  semerMondeOutilsSwn(db);
   const compte = (n: string) => (db.prepare('SELECT id FROM comptes WHERE username = ?').get(n) as any).id as number;
   const u = (db.prepare('SELECT id FROM univers WHERE nom = ?').get("Éneria d'essai") as any).id as number;
   const antor = { compteId: compte('antor') };

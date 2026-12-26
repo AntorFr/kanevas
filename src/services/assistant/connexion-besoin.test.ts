@@ -1,14 +1,16 @@
 // Tests of the connection session (B-51, P-15, AD-112) written from the need only: real process (the stub
 // `setup-token`), injected clock. Expected values are literals from docs/ecrans.md and AD-112.
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { afterEach, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { ConnexionClaude, programmeBouchon } from './connexion-claude.ts';
 import { disponibilite } from './disponibilite.ts';
+import { existsTmp, readFileTmp, statTmp } from '../../routes/fichiers-temporaires.js';
 
 const dirs: string[] = [];
 const sessions: ConnexionClaude[] = [];
@@ -42,7 +44,7 @@ describe('kanevas-import-jeton-assistant : session de connexion (B-51, AD-112)',
     const etat = await c.soumettreCode('bouchon');
     assert.equal(etat.pose, true);
     assert.equal(etat.source, 'instance');
-    assert.ok(existsSync(fichier));
+    assert.ok(existsTmp(fichier));
     assert.equal(disponibilite({ CLAUDE_DIR: dir, CLAUDE_CODE_OAUTH_TOKEN: '' }), 'claude-agent');
   });
 
@@ -57,7 +59,7 @@ describe('kanevas-import-jeton-assistant : session de connexion (B-51, AD-112)',
     await b.c.demarrer();
     h.t += DIX_MIN + 1000;
     await assert.rejects(b.c.soumettreCode('bouchon'), (e: { code?: string }) => e.code === 'connexion_expiree');
-    assert.equal(existsSync(b.fichier), false);
+    assert.equal(existsTmp(b.fichier), false);
   });
 
   // Panne visée : un code faux pose quand même, ou la session reste utilisable pour un second essai.
@@ -66,9 +68,9 @@ describe('kanevas-import-jeton-assistant : session de connexion (B-51, AD-112)',
     const { c, fichier } = session(h);
     await c.demarrer();
     await assert.rejects(c.soumettreCode('autre'), (e: { code?: string }) => e.code === 'connexion_echouee');
-    assert.equal(existsSync(fichier), false);
+    assert.equal(existsTmp(fichier), false);
     await assert.rejects(c.soumettreCode('bouchon'), (e: { code?: string }) => e.code === 'connexion_expiree');
-    assert.equal(existsSync(fichier), false);
+    assert.equal(existsTmp(fichier), false);
   });
 
   // Panne visée : le code est tapé sans session (jamais ouverte, annulée, ou déjà consommée).
@@ -89,7 +91,7 @@ describe('kanevas-import-jeton-assistant : session de connexion (B-51, AD-112)',
     await c.demarrer();
     assert.equal((await c.soumettreCode('bouchon')).pose, true);
     await assert.rejects(c.soumettreCode('bouchon'), (e: { code?: string }) => e.code === 'connexion_expiree');
-    assert.ok(existsSync(fichier));
+    assert.ok(existsTmp(fichier));
   });
 
   // Panne visée : un code vide, trop long ou à caractère de contrôle atteint le programme ou est pris pour un code refusé.
@@ -116,8 +118,8 @@ describe('kanevas-import-jeton-assistant : session de connexion (B-51, AD-112)',
     const { c, fichier } = session(h);
     await c.demarrer();
     await c.soumettreCode('bouchon');
-    assert.equal((statSync(fichier).mode & 0o777).toString(8), '600');
-    assert.ok(readFileSync(fichier, 'utf8').length > 0);
+    assert.equal((statTmp(fichier).mode & 0o777).toString(8), '600');
+    assert.ok(readFileTmp(fichier, 'utf8').length > 0);
   });
 
   // Panne visée : le code et Entrée repartent d'un seul morceau, le vrai CLI avale Entrée d'un collage long (P-15).
@@ -128,7 +130,7 @@ describe('kanevas-import-jeton-assistant : session de connexion (B-51, AD-112)',
     const code = `${'a'.repeat(43)}#${'b'.repeat(43)}`;
     assert.equal(code.length, 87);
     assert.equal((await c.soumettreCode(code)).pose, true);
-    assert.ok(existsSync(fichier));
+    assert.ok(existsTmp(fichier));
   });
 });
 
@@ -141,8 +143,9 @@ describe('faux setup-token : forme des écritures (P-15)', () => {
   });
 
   function lancer() {
-    const prog = programmeBouchon();
-    const p = spawn(prog.commande, prog.args, { stdio: ['pipe', 'pipe', 'pipe'] });
+    // Named here by a literal, so that a change of the script chooses this test (AD-sous-systeme-5).
+    const faux = fileURLToPath(new URL('../../../scripts/faux-setup-token.mjs', import.meta.url));
+    const p = spawn(process.execPath, [faux], { stdio: ['pipe', 'pipe', 'pipe'] });
     procs.push(p);
     let sortie = '';
     let fini: number | null = null;

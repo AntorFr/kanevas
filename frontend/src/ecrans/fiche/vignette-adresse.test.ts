@@ -28,17 +28,16 @@ test('coteImage : deux fois la hauteur, multiple de 64 au-dessus, entre 64 et 20
 });
 
 test('aucune adresse d’image écrite hors de adresseIllustration (?v= / ?cote=)', () => {
-  const lire = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
-  const vignette = lire('./vignette.tsx');
+  const vignette = readFileSync(new URL('./vignette.tsx', import.meta.url), 'utf8');
   const debut = vignette.indexOf('export function adresseIllustration');
   const fin = vignette.indexOf('\n}\n', debut) + 3;
   const horsFonction = vignette.slice(0, debut) + vignette.slice(fin);
   const fichiers: Record<string, string> = {
     'fiche/vignette.tsx': horsFonction,
-    'fiche/entete.tsx': lire('./entete.tsx'),
-    'ui/ligne-fiche-liee.tsx': lire('../../ui/ligne-fiche-liee.tsx'),
-    'recherche.tsx': lire('../recherche.tsx'),
-    'fiches.tsx': lire('../fiches.tsx'),
+    'fiche/entete.tsx': readFileSync(new URL('./entete.tsx', import.meta.url), 'utf8'),
+    'ui/ligne-fiche-liee.tsx': readFileSync(new URL('../../ui/ligne-fiche-liee.tsx', import.meta.url), 'utf8'),
+    'recherche.tsx': readFileSync(new URL('../recherche.tsx', import.meta.url), 'utf8'),
+    'fiches.tsx': readFileSync(new URL('../fiches.tsx', import.meta.url), 'utf8'),
   };
   for (const [nom, src] of Object.entries(fichiers)) {
     const code = src.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');

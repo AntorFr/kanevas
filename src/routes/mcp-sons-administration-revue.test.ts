@@ -14,7 +14,7 @@ delete process.env.DB_PATH;
 
 const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
-const { buildApp } = await import('../app.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { deposerSon, modifierSon, retirerDeBibliotheque } = await import('../services/sons.js');
 const { catalogueDe } = await import('../services/assistant/catalogue.js');
@@ -25,7 +25,7 @@ const TROIS = ['lister_sons_a_purger', 'modifier_tags_sons', 'purger_sons'];
 const MP3 = (n: number) => Buffer.concat([Buffer.from('ID3'), Buffer.alloc(40, n)]);
 
 async function monde() {
-  const app = await buildApp();
+  const app = await monterInstance();
   await app.listen({ port: 0, host: '127.0.0.1' });
   const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: 'compte=admin' });

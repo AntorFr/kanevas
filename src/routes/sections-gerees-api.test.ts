@@ -5,10 +5,10 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type H = { cookie: string };
 async function connecter(app: App, compte: string): Promise<H> {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
@@ -22,8 +22,8 @@ const appel = (app: App, h: H | null, method: 'GET' | 'POST' | 'PUT', url: strin
 const un = (app: App, sql: string, ...p: unknown[]) => app.db.prepare(sql).get(...p) as any;
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterInstance();
+  assert.equal(semerMondeApi(app.db), true);
   const [antor, lea, teo] = await Promise.all(['antor', 'lea', 'teo'].map((c) => connecter(app, c)));
   const E = un(app, "SELECT id FROM univers WHERE nom = ?", "Éneria d'essai").id as number;
   const S = un(app, "SELECT id FROM systemes_jeu WHERE nom = ?", "Système d'essai").id as number;

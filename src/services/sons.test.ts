@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -21,6 +21,7 @@ import {
 } from './sons.js';
 import { creerEtRattacherSysteme } from './systemes.js';
 import { creerUnivers, supprimerUnivers } from './univers.js';
+import { readdirTmp } from '../routes/fichiers-temporaires.js';
 
 const MP3 = (n: number) => Buffer.concat([Buffer.from('ID3'), Buffer.alloc(40, n)]);
 const OGG = Buffer.concat([Buffer.from('OggS'), Buffer.alloc(40, 7)]);
@@ -40,7 +41,7 @@ async function err(fn: () => unknown): Promise<ErreurService | null> {
   return null;
 }
 const nb = (db: Db, t: string) => (db.prepare(`SELECT count(*) n FROM ${t}`).get() as { n: number }).n;
-const fichiers = (r: string) => readdirSync(r).filter((f) => f !== 'tmp');
+const fichiers = (r: string) => readdirTmp(r).filter((f) => f !== 'tmp');
 
 function monde() {
   const db = openDb(':memory:');
@@ -88,7 +89,7 @@ test('format_inconnu : des octets qui ne sont pas de l’audio, rien n’est cr�
   assert.equal(nb(m.db, 'sons'), 0);
   assert.equal(nb(m.db, 'sons_octets'), 0);
   assert.deepEqual(fichiers(m.racine), []);
-  assert.deepEqual(readdirSync(join(m.racine, 'tmp')), []);
+  assert.deepEqual(readdirTmp(join(m.racine, 'tmp')), []);
 });
 
 test('fichier vide : refusé, rien créé', async () => {
@@ -137,7 +138,7 @@ test('son_existant : mêmes octets, autre nom, le premier visible du déposant �
   assert.equal(nb(m.db, 'sons'), 1);
   assert.equal(nb(m.db, 'sons_octets'), 1);
   assert.equal(fichiers(m.racine).length, 1);
-  assert.deepEqual(readdirSync(join(m.racine, 'tmp')), []);
+  assert.deepEqual(readdirTmp(join(m.racine, 'tmp')), []);
 });
 
 test('mêmes octets dans un autre univers du MJ : son_existant avec la clé du premier (règle 6), rien déposé', async () => {

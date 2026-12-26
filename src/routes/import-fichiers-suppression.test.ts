@@ -1,6 +1,7 @@
 // DELETE /fichiers/:cle of the import API (AD-fichiers-suppr-1, AD-117 (5), AD-104, AD-149), through the door.
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { existeTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -12,7 +13,7 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { ajouterMembreNoyau } = await import('../services/membres.js');
@@ -22,14 +23,14 @@ const { ajouterFichier } = await import('../services/fichiers.js');
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082', 'hex');
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-async function connecter(app: Awaited<ReturnType<typeof buildApp>>, compte: string) {
+async function connecter(app: Awaited<ReturnType<typeof monterApi>>, compte: string) {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
   return { cookie: `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}` };
 }
 
 async function monter() {
-  const app = await buildApp();
+  const app = await monterApi();
   const antor = await connecter(app, 'antor');
   await connecter(app, 'lea');
   const u = (await app.inject({ method: 'POST', url: '/api/univers', headers: antor, payload: { nom: 'Alpha' } })).json() as { id: number };
@@ -80,13 +81,13 @@ test('fichier à clé : 204 par les deux préfixes, plus listé, octets partis, 
     w.app.db.prepare('UPDATE fiches SET illustration_fichier_id = ? WHERE id = ?').run(id, fid);
     w.app.db.prepare('INSERT OR REPLACE INTO fichiers_sections (fichier_id, section_id, joint, dans_texte) VALUES (?, ?, 1, 1)').run(id, sid);
     const chemin = disque(w, id);
-    assert.ok(existsSync(chemin));
+    assert.ok(existeTmp(chemin));
     assert.ok((await w.liste()).some((f) => f.id === id));
     const avant = w.n('SELECT COALESCE(MAX(id), 0) n FROM historique');
     const r = await w.del(k, w.bearer(w.mj.valeur), '', base);
     assert.equal(r.statusCode, 204, r.body);
     assert.ok(!(await w.liste()).some((f) => f.id === id));
-    assert.equal(existsSync(chemin), false);
+    assert.equal(existeTmp(chemin), false);
     assert.equal(w.n('SELECT COUNT(*) n FROM fiches WHERE illustration_fichier_id = ?', id), 0);
     assert.equal(w.n('SELECT COUNT(*) n FROM fichiers_sections WHERE fichier_id = ?', id), 0);
     const vue = await w.app.inject({ method: 'GET', url: `/api/univers/${w.u.id}/fiches/${fid}`, headers: w.antor });
@@ -108,7 +109,7 @@ test('fichier ajouté à l’écran : supprimé par son id en chiffres, jamais p
   assert.equal(w.n('SELECT COUNT(*) n FROM fichiers WHERE id = ?', v.id), 1);
   assert.equal((await w.del(String(v.id))).statusCode, 204);
   assert.equal(w.n('SELECT COUNT(*) n FROM fichiers WHERE id = ?', v.id), 0);
-  assert.equal(existsSync(chemin), false);
+  assert.equal(existeTmp(chemin), false);
   assert.equal(w.n("SELECT COUNT(*) n FROM fichiers WHERE cle_origine = 'i:autre'"), 1, 'l’autre fichier reste');
 });
 
@@ -154,7 +155,7 @@ test('fichier de la bibliothèque d’assets : 409 fichier_bibliotheque, ligne e
   assert.equal(r.statusCode, 409);
   assert.equal(r.json().code, 'fichier_bibliotheque');
   assert.equal(w.n('SELECT COUNT(*) n FROM fichiers WHERE id = ?', id), 1);
-  assert.ok(existsSync(disque(w, id)));
+  assert.ok(existeTmp(disque(w, id)));
   const rap = (await w.app.inject({ method: 'GET', url: `${w.base}/lots/${lot}`, headers: w.bearer(w.mj.valeur) })).json() as Any;
   assert.ok(!rap.compteurs.fichiers.supprimees, JSON.stringify(rap.compteurs));
 });

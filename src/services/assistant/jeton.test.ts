@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mock, test } from 'node:test';
@@ -11,6 +11,7 @@ import { ClaudeAgentTransport } from './claude-agent.js';
 import { disponibilite } from './disponibilite.js';
 import { ecrireJeton, etatJeton, jetonEffectif, supprimerJeton } from './jeton.js';
 import { repondre } from './repondre.js';
+import { readFileTmp, readdirTmp, statTmp } from '../../routes/fichiers-temporaires.js';
 
 const racine = () => mkdtempSync(join(tmpdir(), 'jeton-'));
 const dirs = () => {
@@ -27,10 +28,10 @@ test('fichier posé : état pose/instance/poseLe, 0600 dans 0700, aucun temporai
   assert.equal(e.pose, true);
   assert.equal(e.source, 'instance');
   assert.match(e.poseLe!, /^\d{4}-\d\d-\d\dT.*Z$/);
-  assert.equal(statSync(join(claude, 'oauth-token')).mode & 0o777, 0o600);
-  assert.equal(statSync(claude).mode & 0o777, 0o700);
-  assert.deepEqual(readdirSync(claude), ['oauth-token']);
-  assert.equal(readFileSync(join(claude, 'oauth-token'), 'utf8'), 'sk-ant-oat01-fichier');
+  assert.equal(statTmp(join(claude, 'oauth-token')).mode & 0o777, 0o600);
+  assert.equal(statTmp(claude).mode & 0o777, 0o700);
+  assert.deepEqual(readdirTmp(claude), ['oauth-token']);
+  assert.equal(readFileTmp(join(claude, 'oauth-token'), 'utf8'), 'sk-ant-oat01-fichier');
   assert.ok(!JSON.stringify(e).includes('sk-ant'));
 });
 
@@ -42,7 +43,7 @@ test('disponibilité : claude-agent par le fichier seul, aucune après suppressi
   assert.equal(disponibilite(c), 'claude-agent');
   supprimerJeton(c);
   assert.equal(disponibilite(c), 'aucune');
-  assert.deepEqual(readdirSync(claude), []);
+  assert.deepEqual(readdirTmp(claude), []);
   assert.equal(disponibilite({ ...c, KANEVAS_STUB: '1' }), 'bouchon');
 });
 
@@ -66,7 +67,7 @@ test('le fichier prime sur une variable différente ; réécriture remplace', ()
   assert.equal(etatJeton(c).source, 'instance');
   ecrireJeton('tok-deux', c);
   assert.equal(jetonEffectif(c), 'tok-deux');
-  assert.deepEqual(readdirSync(claude), ['oauth-token']);
+  assert.deepEqual(readdirTmp(claude), ['oauth-token']);
   supprimerJeton(c);
   supprimerJeton(c);
   assert.equal(jetonEffectif(c), 'tok-env');
@@ -76,7 +77,7 @@ test('dossier préexistant en 0755 est resserré en 0700', () => {
   const { claude } = dirs();
   mkdirSync(claude, { mode: 0o755 });
   ecrireJeton('t', { CLAUDE_DIR: claude });
-  assert.equal(statSync(claude).mode & 0o777, 0o700);
+  assert.equal(statTmp(claude).mode & 0o777, 0o700);
 });
 
 function monde() {

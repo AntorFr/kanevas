@@ -21,8 +21,7 @@ const DOSSIER = mkdtempSync(join(tmpdir(), 'export-ensemble-'));
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 process.env.DB_PATH = join(DOSSIER, 'k.db');
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, semerMondeApi } = await import('./monde-routes-api.js');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 type Rep = { status: number; json: Any; texte: string };
@@ -94,8 +93,8 @@ async function envoyer(cle: string, champs: Record<string, string>): Promise<Rep
 }
 
 before(async () => {
-  app = await buildApp();
-  semerBouchon(app.db);
+  app = await monterApi();
+  semerMondeApi(app.db);
   await app.listen({ port: 0, host: '127.0.0.1' });
   base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   for (const c of ['antor', 'lea', 'mira']) cookies[c] = await ouvrirSession(c);

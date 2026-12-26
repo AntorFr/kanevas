@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { semerMondeOutilsSwn } = await import('../../outils/swn/monde-carte-spatiale.js');
 const { ancienSchema } = await import('../../db/semis-ancien.js');
 const { viderCacheBlocs, lireBlocsGeneres } = await import('./cache-blocs.js');
 const { lireInterieur } = await import('./interieur.js');
@@ -25,7 +25,7 @@ const cible = FS.systemes[0].entree as { q: number; r: number };
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  assert.equal(semerBouchon(db), true);
+  assert.equal(semerMondeOutilsSwn(db), true);
   viderCacheBlocs();
   const q = (sql: string, ...a: unknown[]) => db.prepare(sql).all(...a) as any[];
   const cid = (u: string) => q('SELECT id FROM comptes WHERE username=?', u)[0].id as number;
@@ -261,7 +261,7 @@ test('0045 : montée depuis 0044 avec le semis, galaxies inchangées, défauts e
   const source = new URL('../../db/migrations/', import.meta.url);
   for (const f of readdirSync(source).filter((x) => /^\d{4}-.+\.sql$/.test(x))) if (Number(f.slice(0, 4)) <= 44 || Number(f.slice(0, 4)) === 52) copyFileSync(new URL(f, source), join(dir, f));
   migrate(db, dir + '/');
-  assert.equal(semerBouchon(ancienSchema(db)), true);
+  assert.equal(semerMondeOutilsSwn(ancienSchema(db)), true);
   const galaxies = () => db.prepare('SELECT * FROM swn_galaxies ORDER BY id').all();
   const avant = galaxies();
   assert.ok(avant.length > 0);
