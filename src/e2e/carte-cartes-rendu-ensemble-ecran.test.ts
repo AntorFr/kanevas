@@ -245,6 +245,19 @@ describe('E-21 et E-23 en surface : critère de la tranche cartes-rendu', { skip
     }
   });
 
+  it('sur la carte d’un système, un clic sur un corps ouvre son panneau sans « Fiche », sans quitter la carte', async () => {
+    for (const compte of ['Antor', 'Léa']) {
+      const { page, ctx } = await ouvrir(compte, interieur());
+      await page.locator('.cs-corps[data-cle="b"]').click();
+      await page.getByRole('complementary').getByRole('heading', { name: 'Bravo', exact: true }).waitFor();
+      await poser(page);
+      assert.equal(await page.getByRole('button', { name: 'Fiche', exact: true }).count(), 0, `${compte} : pas de « Fiche »`);
+      assert.equal(await page.getByRole('link', { name: 'Fiche', exact: true }).count(), 0);
+      assert.ok(new URL(page.url()).pathname.endsWith('/interieur/3/2'), 'on reste sur la carte');
+      await ctx.close();
+    }
+  });
+
   it('E-21 en « Éditer » : « / » ouvre la fiche à côté, « Retour à la galaxie » rend la vue et le mode, le retour du navigateur aussi', async () => {
     const { page, ctx } = await ouvrir('Antor', galaxie());
     await segment(page, 'Éditer').click();
