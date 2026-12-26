@@ -32,6 +32,9 @@ const SOUFFLE_3D = 400;
 /** The night face: a pixel is on it when its brightest channel is at most this in BOTH pictures (a lit side or a real change is brighter in one). */
 export const NUIT = 40;
 const THEMES = ['sombre', 'clair'];
+/** The one folder of the repository the board writes and reads back: the page and its pictures. Every other computed path is outside the
+ *  repository (`--sortie`, the temporary directory, the built checkout) — the reach of the tests reads this literal (AD-sous-systeme-5). */
+const MAQUETTES = 'docs/maquettes';
 /** A view left out for instability, named on the page with its cause: `{ id: cause }`. At most two (AD-normes-1). */
 export const ECARTEES = {};
 
@@ -416,7 +419,7 @@ async function enJpegs(playwright, lot) {
 async function comparer(opt) {
   if (!opt.sortie) throw new Error('--sortie <dir>');
   const sortie = resolve(opt.sortie);
-  const pagePath = resolve(opt.page ?? 'docs/maquettes/carte-normes.md');
+  const pagePath = resolve(opt.page ?? join(MAQUETTES, 'carte-normes.md'));
   const dossier = join(dirname(pagePath), basename(pagePath, '.md'));
   mkdirSync(dossier, { recursive: true });
   const ids = (s) => existsSync(join(sortie, s)) ? readdirSync(join(sortie, s)).filter((f) => f.endsWith('.png')).map((f) => f.slice(0, -4)) : [];
