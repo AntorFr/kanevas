@@ -367,4 +367,76 @@ describe('« Retour à la galaxie » et « Retour à la carte du système » ren
     assert.equal(new URL(page.url()).searchParams.get('mode'), null);
     await ctx.close();
   });
+
+  // What the bar paints: every leaf box, clipped by the ancestors that cut their overflow, grouped by the bar's own child. Two
+  // groups that intersect are two things written over one another.
+  const RECOUVREMENTS = () => {
+    type B = { g: number; quoi: string; x1: number; y1: number; x2: number; y2: number };
+    const barre = document.querySelector('header.haute-doc')!;
+    const boites: B[] = [];
+    Array.from(barre.children).forEach((groupe, g) => {
+      for (const el of [groupe, ...Array.from(groupe.querySelectorAll('*'))]) {
+        if (el.closest('[role="menu"], [role="dialog"]') || el.closest('svg') !== (el.tagName === 'svg' ? el : null)) continue;
+        const texte = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim() !== '');
+        if (!texte && el.tagName !== 'svg' && !el.matches('button, a')) continue;
+        const r = el.getBoundingClientRect(), style = getComputedStyle(el);
+        if (style.visibility === 'hidden' || r.width <= 1 || r.height <= 1) continue;
+        let x1 = r.left, x2 = r.right;
+        for (let p: Element | null = el; p && p !== barre; p = p.parentElement) {
+          if (getComputedStyle(p).overflowX === 'visible') continue;
+          const c = p.getBoundingClientRect();
+          x1 = Math.max(x1, c.left); x2 = Math.min(x2, c.right);
+        }
+        if (x2 - x1 > 1) boites.push({ g, quoi: `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''} « ${(el.textContent ?? '').trim().slice(0, 30)} »`, x1, y1: r.top, x2, y2: r.bottom });
+      }
+    });
+    const mal: string[] = [];
+    for (const [i, a] of boites.entries()) {
+      if (a.x1 < -0.5 || a.x2 > window.innerWidth + 0.5) mal.push(`hors de la fenêtre : ${a.quoi}`);
+      for (const b of boites.slice(i + 1)) {
+        if (a.g !== b.g && Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1) > 1 && Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1) > 1) mal.push(`${a.quoi} sur ${b.quoi}`);
+      }
+    }
+    return mal;
+  };
+
+  it('la barre de la fiche avec « Retour à la carte du système » : rien ne s’écrit par-dessus rien à 1280, 834 et 390 px', async () => {
+    const api = await connecte(browser, srv.base, 'Antor');
+    const fiches = `/api/univers/${univers}/fiches`;
+    const phare = ((await (await api.page.request.get(`${fiches}?recherche=${encodeURIComponent(FICHE)}`)).json()) as Any);
+    const phareId = (phare.fiches ?? phare).find((f: Any) => f.titre === FICHE).id;
+    // A long trail: the case where the bar is the most crowded.
+    let parent: number | null = null;
+    for (const titreLong of ['Les Confins oubliés du couchant', 'Archipel des Brumes persistantes', 'Grande île de la Sentinelle']) {
+      const f = (await (await api.page.request.post(fiches, { data: { type: 'lieu', titre: titreLong } })).json()) as Any;
+      if (parent !== null) assert.equal((await api.page.request.patch(`${fiches}/${f.id}`, { data: { parent } })).status(), 200);
+      parent = f.id;
+    }
+    assert.equal((await api.page.request.patch(`${fiches}/${phareId}`, { data: { parent } })).status(), 200);
+    await api.ctx.close();
+
+    for (const compte of ['Antor', 'Léa']) {
+      const { page, ctx } = await ouvrir(compte, interieur());
+      await versLaFiche(page, undefined, compte === 'Antor');
+      await retour(page, 'la carte du système').waitFor();
+      await page.getByRole('navigation', { name: 'Fil d’Ariane' }).getByText(FICHE).waitFor();
+      const mal: Record<string, string[]> = {};
+      for (const theme of ['dark', 'light']) {
+        await page.emulateMedia({ colorScheme: theme });
+        for (const l of [1280, 834, 390]) {
+          await page.setViewportSize({ width: l, height: 900 });
+          await poser(page);
+          const m = await page.evaluate(RECOUVREMENTS);
+          if (m.length) mal[`${compte} ${l} ${theme}`] = m;
+          await page.screenshot({ path: `${SHOTS}/barre-${compte}-${l}-${theme}.png` });
+          if (l >= 834) {
+            const nom = await page.locator('.bouton-univers .nom').evaluate((n: HTMLElement) => [n.clientWidth, n.scrollWidth]);
+            assert.ok(nom[0]! > 0 && nom[1]! <= nom[0]!, `${compte} ${l}px : nom de l’univers entier (${nom})`);
+          }
+        }
+      }
+      assert.deepEqual(mal, {});
+      await ctx.close();
+    }
+  });
 });
