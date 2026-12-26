@@ -54,7 +54,7 @@ The volume `/data` holds the database, `session.key`, `claude/oauth-token` and `
 - **B-41** — A GM deletes a universe by typing its name. *(`socle/acces.md`)*
 - **B-89** — The largest file is an instance setting changed on E-5. *(`socle/acces.md`; the identifier also numbers a modification target in `../vaisseaux.md` and the body illustrations in `../carte-spatiale.md`)*
 - **B-156** — The three « add an account » fields suggest existing accounts. *(P-42)*
-- **B-connexion-8** — Two accounts never have the same login, nor the same pseudo, whatever the case. *(`socle/acces.md`)*
+- **B-connexion-8** — No account can take another's login or pseudo, whatever the case. *(`socle/acces.md`)*
 
 Each need is stated in full in the page that serves it.
 

@@ -14,8 +14,8 @@ Two names are the same when `plierNom` gives the same text: Unicode NFKC, invisi
 
 - **In « Mon compte »** (`modifierCompte`), a new login or a new pseudo equal to another account's login, pseudo or mail is refused: « Cet identifiant est déjà pris. », « Ce pseudo est déjà pris. ». A new mail is refused only when it is another account's mail (AD-connexion-4). An account may give its own login, mail and pseudo the same text. An unchanged field is never refused.
 - **Without a pseudo**, a change that would display a login or a mail equal to another account's login, pseudo or mail is refused under the pseudo: « Sans pseudo, votre nom affiché serait celui d’un autre compte : choisissez un pseudo. ».
-- **At sign-in**, a login is found exactly, else ignoring case (« Marie » signs in to the account « marie »). A first sign-in is never refused for its name: when the new account's login or mail is already another account's login, pseudo or mail, the account is created with the pseudo `<name> (2)`, or the first free number from 2, the name being cut so that the pseudo has at most 40 characters. The other account is untouched.
-- **At the upgrade**, logins that differ only by case are kept, since each is a sign-in key; every one but the oldest account's receives the pseudo `<login> (<account id>)`.
+- **At sign-in**, a login is found exactly, else ignoring case (« Marie » signs in to the account « marie »; the oldest one if an upgrade kept several). A first sign-in is never refused for its name: when the new account's login or mail is already another account's login, pseudo or mail, the account is created with the pseudo `<name> (2)`, or the first free number from 2, the name being cut so that the pseudo has at most 40 characters. The other account is untouched.
+- **At the upgrade**, logins that differ only by case are kept, since each is a sign-in key; every one but the oldest account's receives the pseudo `<first 30 characters of the login> (<account id>)`.
 
 The database holds `pseudo` unique (ignoring ASCII case); the rest of the rule is held by the service, the only writer, in its write transaction.
 

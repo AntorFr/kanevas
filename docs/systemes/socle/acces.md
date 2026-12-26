@@ -22,13 +22,14 @@ Sign-in and the first account, the sign-in page (E-connexion-1), « Mon compte �
 1. The person opens Kanevas; Authelia, or the second provider they pick on `/connexion`, authenticates them; they arrive on the home page (E-1): « Aucun univers pour l'instant. ».
 2. To run a game, the instance admin takes « Créer un univers » (E-2), with a name and a description; they arrive on its overview (E-3) as GM.
 3. As a player: the home page shows their identifier (login, else mail) and tells them to give it to their GM; once added, the universe appears on the home page.
+4. Anyone, from the account menu, opens « Mon compte » (E-connexion-2) to choose a pseudo, or to fill in the mail before a first sign-in by the second provider. *Failure*: a name or a mail another account already has is refused under its field, the entry kept.
 
 *Failure*: the provider refuses (Authelia, or the second provider), and Kanevas shows only « La connexion a été refusée. » with a « Réessayer » link and no content; the provider is unreachable: « Authelia ne répond pas pour l'instant. Réessayez dans un moment. » (« Le service de connexion ne répond pas… » for the second); every page has a « Réessayer » link that restarts sign-in.
 
 ### P-2 — Gather the table (GM; admin as a last resort)
 
 1. The GM opens « Membres » (E-4) from the universe navigation.
-2. They add an account by identifier, choose GM or Player, change a role, remove a member.
+2. They add an account by login, mail or displayed name, choose GM or Player, change a role, remove a member.
 3. As a last resort the admin opens administration (E-5), chooses the universe and does the same. *Example*: a universe's only GM has left the table; the admin adds a GM who has already opened Kanevas. The admin still reads none of the content; to read it they add themselves, and that addition appears in the member list the universe's GM sees.
 4. Once a member, the admin opens the universe from E-5: its overview (E-3).
 
@@ -42,7 +43,7 @@ Sign-in and the first account, the sign-in page (E-connexion-1), « Mon compte �
 4. Someone who has never signed in is typed in full and refused as before (« Ce compte ne s'est jamais connecté. » or « Aucun compte ne porte cet identifiant. »): no account is created and nobody is invited.
 5. If only the suggestion call fails (a server error; a lost connection disables « Ajouter » as on every write), nothing shows under the field and « Ajouter » works as in step 4.
 
-The strong moment is the pick: the field takes the identifier at once, so the person sees exactly what « Ajouter » will send. Out of scope: creating accounts, inviting someone who has no account, a suggestion anywhere else than these three forms (sheet links, relations, search), listing all accounts on a screen.
+The strong moment is the pick: the field takes the displayed name at once, so the person sees whom « Ajouter » will add. Out of scope: creating accounts, inviting someone who has no account, a suggestion anywhere else than these three forms (sheet links, relations, search), listing all accounts on a screen.
 
 ## Sign-in and the session
 
@@ -63,18 +64,21 @@ States use the vocabulary of B-29: empty, loading, error, connection lost, refus
 
 ### E-connexion-1 Sign-in page
 
-A server page, without loading, empty or error state of its own: one link per provider. The refusal and unavailability pages are those of « Sign-in and the session ».
+A server page titled « Connexion à Kanevas », « Choisissez comment vous connecter. », then one link per provider, the main one first; a long label wraps inside its button. It has no loading, empty, error or connection-lost state of its own (nothing is fetched), and no refusal: it shows with or without a session. With one provider or none the address does not exist. The refusal and unavailability pages are those of « Sign-in and the session ».
 
 ### E-connexion-2 Mon compte
+
+Under the title, « Ce qui vous désigne dans Kanevas. Votre pseudo est affiché partout à la place de votre identifiant. », then the three fields, each with its help (« Pseudo », with a « n/40 » counter: « Affiché à la place de votre identifiant. »; « Identifiant de connexion »: « Le nom par lequel la connexion principale vous reconnaît. »; « Adresse email »: « L’adresse par laquelle la connexion invité vous reconnaît. »), « Connecté par : <provider label> », « Enregistrer » and « Annuler ». Both buttons are inactive while nothing has changed; « Annuler » puts the saved values back.
 
 | State | What it shows |
 |---|---|
 | loading | placeholder fields |
 | error | « Impossible de charger votre compte. » and a retry |
 | empty field | a login, mail or pseudo not set; filling it raises no warning |
-| refusal | the server's reason under the field concerned; « Gardez au moins un identifiant ou une adresse email. », or a reason naming no field, above the buttons; a server error shows its message there (« Erreur interne. »), a failure without a message « Impossible d’enregistrer. » |
+| refusal | « Erreur : » and the server's reason under the field concerned, the entry kept: the names already taken (« Sign-in and the session », Mon compte), « Cet identifiant n’est pas valide. », « Cette adresse email n’est pas valide. »; past 40 characters the pseudo's counter turns to error and « Enregistrer » is inactive; « Gardez au moins un identifiant ou une adresse email. », or a reason naming no field, above the buttons; a server error shows its message there (« Erreur interne. »), a failure without a message « Impossible d’enregistrer. » |
 | success | toast « Compte enregistré » |
 | connection lost | saving is disabled |
+| session missing or expired | the person is taken to sign-in ([interface.md](interface.md)); an entry in progress is lost |
 | long content | a value longer than its field scrolls inside it; the displayed name truncates with « … » and a tooltip in the account menu; at 360 px the actions stack, « Enregistrer » first |
 
 ### E-1 Home
@@ -99,6 +103,7 @@ A form: « Nom » (required, at most 80 characters), « Description » (optional
 | State | What is shown | Available actions |
 |---|---|---|
 | empty | blank form, no preview | fill in |
+| loading | while the right to create is not yet read, or if that read fails, the form shows and the server decides at « Créer l'univers » (refusal) | fill in |
 | writing | the button shows « … » and is disabled | — |
 | error | « Erreur : le nom est obligatoire. » below the field; a failed creation shows « L'action n'a pas abouti. Réessayez. » above the form, input kept | correct, retry |
 | connection lost | the banner; « Créer l'univers » is disabled, input kept | wait |
