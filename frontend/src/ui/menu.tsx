@@ -1,9 +1,10 @@
-import type { LucideIcon } from 'lucide-react';
+import { Check, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 /** One line of a menu: an action, a group title or a separator. */
 export type EntreeMenu =
-  | { libelle: string; icone?: LucideIcon; onChoisir: () => void; danger?: boolean; impossible?: boolean }
+  /** `coche` makes the line a toggle: a `menuitemcheckbox`, ticked and tinted when on. */
+  | { libelle: string; icone?: LucideIcon; onChoisir: () => void; danger?: boolean; impossible?: boolean; coche?: boolean }
   | { separateur: true }
   | { titre: string }
   /** Free, non-interactive content (who is signed in, for instance). */
@@ -80,7 +81,7 @@ export function Menu({
   const idMenu = useId();
   const Icone = icone;
 
-  const items = () => Array.from(racine.current?.querySelectorAll<HTMLElement>('[role="menuitem"],[role="menuitemradio"]') ?? []);
+  const items = () => Array.from(racine.current?.querySelectorAll<HTMLElement>('[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"]') ?? []);
   const fermer = (rendreFocus: boolean) => {
     setOuvert(false);
     if (rendreFocus) (focusFermeture ?? (() => bouton.current?.focus()))();
@@ -183,7 +184,8 @@ export function Menu({
               <button
                 key={i}
                 type="button"
-                role="menuitem"
+                role={e.coche === undefined ? 'menuitem' : 'menuitemcheckbox'}
+                aria-checked={e.coche}
                 tabIndex={-1}
                 className={`menu-entree${e.danger ? ' danger' : ''}`}
                 aria-disabled={e.impossible || undefined}
@@ -195,6 +197,7 @@ export function Menu({
               >
                 {I && <I size={16} strokeWidth={1.75} aria-hidden="true" />}
                 {e.libelle}
+                {e.coche && <Check className="menu-coche" size={16} strokeWidth={1.75} aria-hidden="true" />}
               </button>
             );
           })}

@@ -8,6 +8,7 @@ The way around a universe, on the screens that already exist: the universe menu 
 |---|---|
 | [navigation-besoins.md](navigation-besoins.md) | Needs B-157 to B-174, journeys P-43 to P-49, what is out of scope |
 | [navigation-ecrans.md](navigation-ecrans.md) | The framing: the frames, every current screen and its nature, the new screens E-42 to E-44, states, matrix, phone, assistant, components |
+| [navigation-cartes-rendu.md](navigation-cartes-rendu.md) | The galaxy and the system map as surfaces, the return, AD-cartes-rendu-1 to 6 |
 | [navigation-surfaces.md](navigation-surfaces.md) | Slice 3: the surface frame, the mode control, each surface piece by piece |
 | [navigation-ouverture-rapide.md](navigation-ouverture-rapide.md) | Slice 2: layout, keyboard and touch, what is listed, states, roles, criteria |
 | [navigation-menu.md](navigation-menu.md) | Slice 1: the menu lines, behaviour, top bar, tree, outside a universe, broadcast |

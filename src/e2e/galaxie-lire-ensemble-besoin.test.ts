@@ -129,7 +129,7 @@ async function basculerVoyage(page: Any): Promise<void> {
   const b = page.getByRole('button', { name: 'Voyage', exact: true });
   if (await b.count()) { await b.click(); return; }
   await page.getByRole('button', { name: 'Commandes', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Voyage' }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Voyage' }).click();
 }
 
 async function session(m: Monde, compte: string, largeur = 390, hauteur = 844): Promise<Session> {

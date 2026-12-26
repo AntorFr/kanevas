@@ -9,11 +9,19 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import Database from 'better-sqlite3';
 import { connecte, launch, modeEdition, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-modes-edition';
 const O = { q: 80, r: 81 };
+
+// The frame draws a map's buttons one effect after the map's own state (CommandesSurface): a read right after a gesture waits for it.
+const devient = async (lire: () => Promise<unknown>, voulu: unknown, message?: string): Promise<void> => {
+  const fin = Date.now() + 5000;
+  while (!isDeepStrictEqual(await lire(), voulu) && Date.now() < fin) await new Promise((r) => setTimeout(r, 25));
+  assert.deepEqual(await lire(), voulu, message);
+};
 
 describe('AD-modes-4 : les écritures de la carte n’existent qu’en « Créer / modifier »', { skip: skipBrowser, timeout: 900000 }, () => {
   let srv: Server;
@@ -36,15 +44,19 @@ describe('AD-modes-4 : les écritures de la carte n’existent qu’en « Créer
   /** The three modes of the map through « Explorer | Éditer » and the « Voyage » toggle (AD-cartes-rendu-2). */
   const segment = (page: Any, nom: string) => (nom === 'Voyage' ? voyage(page) : page.getByRole('radio', { name: nom === 'Créer / modifier' ? 'Éditer' : 'Explorer', exact: true }));
   const actif = async (page: Any, nom: string): Promise<boolean> => {
-    const enVoyage = (await voyage(page).count()) > 0 && (await voyage(page).getAttribute('aria-pressed')) === 'true';
+    const enVoyage = (await voyage(page).evaluateAll((els: Element[]) => els.some((e) => e.getAttribute('aria-pressed') === 'true')));
     if (nom === 'Voyage') return enVoyage;
     const coche = (await segment(page, nom).getAttribute('aria-checked')) === 'true';
     return nom === 'Consulter' ? coche && !enVoyage : coche;
   };
   const aller = async (page: Any, nom: string) => {
+    await choisir(page, nom);
+    await devient(() => actif(page, nom), true, `« ${nom} » affiché`);
+  };
+  const choisir = async (page: Any, nom: string) => {
     if (await actif(page, nom)) return;
     if (nom === 'Voyage') { if ((await voyage(page).count()) === 0) await aller(page, 'Consulter'); await voyage(page).click(); return; }
-    if (nom === 'Consulter' && (await voyage(page).count()) > 0 && (await voyage(page).getAttribute('aria-pressed')) === 'true') { await voyage(page).click(); return; }
+    if (nom === 'Consulter' && (await voyage(page).evaluateAll((els: Element[]) => els.some((e) => e.getAttribute('aria-pressed') === 'true')))) { await voyage(page).click(); return; }
     await segment(page, nom).click();
   };
   const historique = () => sql((db) => (db.prepare('SELECT COUNT(*) AS n FROM historique').get() as Any).n as number);
@@ -122,7 +134,7 @@ describe('AD-modes-4 : les écritures de la carte n’existent qu’en « Créer
     assert.equal(await mj.page.locator('[role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]').count(), 2);
     for (const mode of ['Consulter', 'Voyage']) {
       await aller(mj.page, mode);
-      assert.equal(await actif(mj.page, mode), true);
+      await devient(() => actif(mj.page, mode), true);
       for (const n of ['Placer un système', 'Tracer une route', 'Dessiner une zone']) assert.equal(await mj.page.getByRole('button', { name: n }).count(), 0, `${n} en ${mode}`);
       assert.equal(await mj.page.getByRole('button', { name: /Modifier la carte/ }).count(), 0, `« Modifier la carte » en ${mode}`);
     }
@@ -136,7 +148,7 @@ describe('AD-modes-4 : les écritures de la carte n’existent qu’en « Créer
 
   it('hors « Créer / modifier » un corps n’est jamais pris : le glisser sur un astre ne l’écrit pas', async () => {
     const { page, ctx, ecritures } = await ouvrirSysteme('Antor', false);
-    assert.equal(await actif(page, 'Consulter'), true);
+    await devient(() => actif(page, 'Consulter'), true);
     const avant = await astreServeur(page, 'alpha');
     const de = await centre(page, 'alpha');
     await glisser(page, de, { x: de.x - 100, y: de.y + 80 });
@@ -191,7 +203,8 @@ describe('AD-modes-4 : les écritures de la carte n’existent qu’en « Créer
     assert.equal(ecritures[1].u.split('?')[0], ecritures[0].u.split('?')[0], 'la même route');
     assert.ok(ajuste(await astreServeur(page, 'alpha'), avant), 'la position d’avant est revenue');
     assert.equal(historique(), lignesApresDeplacement, 'l’annulation n’écrit pas de ligne de plus que le déplacement');
-    assert.equal(await ligne(page).filter({ hasText: /Alpha déplacé\./ }).count(), 0);
+    // the line is redrawn after the button is gone: wait for it to leave before counting it
+    await ligne(page).filter({ hasText: /Alpha déplacé\./ }).waitFor({ state: 'detached' });
     await page.screenshot({ path: `${SHOTS}/annule.png` });
     await ctx.close();
   });

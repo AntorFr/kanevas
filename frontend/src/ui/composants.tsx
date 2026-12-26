@@ -1,5 +1,5 @@
 import { ChevronDown, CircleAlert, Eye, Lock, PenLine, WifiOff, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
 
 import { useConnexionPerdue } from '../api';
 import type { Role } from '../types';
@@ -67,6 +67,7 @@ export function BoutonIcone({
   /** Floating variant: a 44 px round button over an image (the film strip's arrows). */
   flottante?: boolean;
   ecrit?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 }) {
   const inactif = useInactif(disabled, false, ecrit);
   return (

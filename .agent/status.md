@@ -19,11 +19,11 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` seul ; rien de Rust à l'exécution.
 - **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; le déploiement est un changement de `k8s-home-lab`.
 - **Navigation de l'univers** (epic `kanevas-navigation-univers`, sur sa branche) : menu E-42, cadres par nature d'écran, ouverture
-  rapide E-44, panneau annexe E-43 (AD-annexe-1 à 6 : `cadre/annexe.tsx`, `cadre/retour.ts`, `RetourSurface`) ; doc dans `docs/systemes/socle/navigation.md` (AD-navigation-univers, AD-menu, AD-ouverture,
+  rapide E-44, panneau annexe E-43 (AD-annexe-1 à 6 : `cadre/annexe.tsx`, `cadre/retour.ts`, `RetourSurface`), galaxie E-21 et carte
+  d'un système E-23 en surface (`docs/systemes/socle/navigation-cartes-rendu.md`) ; doc dans `docs/systemes/socle/navigation.md` (AD-navigation-univers, AD-menu, AD-ouverture,
   AD-surfaces) ; `menu.ts` remplace `items.ts`.
-- **Epics en cours sur leur branche, doc encore à l'ancienne** : `kanevas-personnages`,
-  `kanevas-factions` ; leur rattrapage de `main` range leur texte dans les pages de sous-système, d'après la correspondance
-  « ancienne section → nouvelle page » publiée dans la discussion de `kanevas-docs-regime`.
+- **Epics sur leur branche, doc à l'ancienne** : `kanevas-personnages`, `kanevas-factions` ; leur rattrapage de `main` range leur
+  texte selon la correspondance publiée dans la discussion de `kanevas-docs-regime`.
 - **Suite lente** : le jeu du socle entier a dépassé 120 min ; `delai:` de `.sdlc.yaml` vaut 180 min ; un jeu coupé par
   l'échéance n'est pas un rouge, il se relance.
 - **Pellicule** : page `docs/systemes/mediatheque/pellicule.md`. Hors tranche : transformer les fiches existantes, défilement automatique, vidéos, dépôt depuis l'appareil, notation apprise à l'assistant.
@@ -38,6 +38,9 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   `blocsVisibles`/`blocsSectionVisibles` jumeaux.
 
 ## Pièges encore vrais
+
+- Jeu des tests par la chaîne : le socle entier de cette branche prend environ 2 h.
+- Mode Joueur : recharger une fiche ouverte d'une carte perd « Retour à … » (le retour du navigateur marche).
 
 - **Un seul chemin vers les données** : seuls `src/services/` lisent ou écrivent les tables ; routes et outils d'agent n'ont pas de
   SQL. Chaque sous-système nomme ses écrivains uniques (clés, historique, sections, fichiers, éléments, systèmes) ; un test
@@ -64,7 +67,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   jouent sous Node 22 sans Docker ; ne lancer qu'un seul `npm ci` à la fois dans un dossier.
 - **Suite attestée en pod** : lire le message d'un rouge avant de relancer. « server did not start » avec « /healthz not ready »
   veut dire un serveur resté sans CPU : ne pas allonger le délai, chercher ce qui le bloque. Les attentes d'un test d'écran se font
-  sur des éléments, jamais `networkidle`.
+  sur des éléments, jamais `networkidle`. Les boutons du cadre suivent d'un rendu : les attendre.
 - **Bouchon** : sur une base sans univers, `semerBouchon` pose le monde de recette (Lame d'Ébène, Landes grises, CoF Mini,
   Essai Kanka) ; `KANEVAS_SANS_SEMIS=1` le coupe. Jamais hors bouchon.
 - **Production sans `/data`** : base en mémoire (avertissement) ; la clé de session vient de `SESSION_SECRET`, sinon de

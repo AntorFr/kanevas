@@ -55,7 +55,7 @@ describe('E-21 galaxie en lecture et ligne « Galaxie » de E-10', { skip: skipB
     const b = page.getByRole('button', { name: 'Voyage', exact: true });
     if (await b.count()) { await b.click(); return; }
     await page.getByRole('button', { name: 'Commandes', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Voyage' }).click();
+    await page.getByRole('menuitemcheckbox', { name: 'Voyage' }).click();
   };
   const enVoyage = async (page: Any) => {
     if ((await barre(page).count()) === 0) await basculerVoyage(page);

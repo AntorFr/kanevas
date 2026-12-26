@@ -16,7 +16,7 @@ export async function attendreSysteme(page: Any, titre: string | RegExp = /^Corp
 export async function ouvrirContenu(page: Any): Promise<void> {
   if (etroit(page)) {
     await page.locator('.commandes').getByRole('button', { name: 'Commandes', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Contenu', exact: true }).click();
+    await page.getByRole('menuitemcheckbox', { name: 'Contenu', exact: true }).click();
     await page.getByRole('complementary', { name: 'Contenu', exact: true }).waitFor();
     return;
   }

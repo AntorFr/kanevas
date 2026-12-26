@@ -395,7 +395,7 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
         secondaires={ecrit ? galaxieEntrees() : undefined}
       />
       <BandeauSurface>
-        {mj && galaxie.visible === false && <Pastille sens="mj">MJ seul</Pastille>}
+        {mj && galaxie.visible === false && <p className="gx-marque"><Pastille sens="mj">MJ seul</Pastille></p>}
         {echecVisible && (
           <p className="echec" role="alert">{echecVisible}{' '}
             {echecVisible === CONFLIT.galaxie && <Bouton petit onClick={() => { setEchecVisible(null); void relireGalaxie(); }}>Recharger</Bouton>}

@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 
-import { type Any, attendre, ligneRelation, connecte, launch, rx, rxExact, section, skipBrowser, startServer, texte as texteBrut, type Server } from './harnais.test.js';
+import { type Any, attendre, attendreTexte, ligneRelation, connecte, launch, rx, rxExact, section, skipBrowser, startServer, texte as texteBrut, type Server } from './harnais.test.js';
 
 /** Visible text of the page with whitespace collapsed (a relation is drawn over several lines). */
 const texte = async (page: Any): Promise<string> => (await texteBrut(page)).replace(/\s+/g, ' ');
@@ -305,7 +305,7 @@ describe('kanevas-relier-chercher, du besoin', { skip: skipBrowser }, () => {
     test('refus : l’admin d’instance, sans rôle dans l’univers, a « Page introuvable. » sur la liste', async () => {
       const admin = (await connecte(browser, srv.base, 'Admin')).page;
       await admin.goto(`/univers/${m.U}/fiches/personnages?q=Aldric`);
-      await attendre(admin);
+      await attendreRefus(admin);
       const t = await texte(admin);
       assert.ok(t.includes('Page introuvable.'));
       assert.ok(!t.includes('Maître Aldric'));
@@ -439,7 +439,7 @@ describe('kanevas-relier-chercher, du besoin', { skip: skipBrowser }, () => {
     test('refus : l’admin d’instance, sans rôle, a « Page introuvable. » sur la fiche', async () => {
       const admin = (await connecte(browser, srv.base, 'Admin')).page;
       await admin.goto(`/univers/${m.U}/fiche/${m.aldric}`);
-      await attendre(admin);
+      await attendreRefus(admin);
       const t = await texte(admin);
       assert.ok(t.includes('Page introuvable.'));
       assert.ok(!t.includes('Lames Grises'));
@@ -642,6 +642,16 @@ describe('kanevas-relier-chercher, du besoin', { skip: skipBrowser }, () => {
     });
   });
 });
+
+/** Waits for the refusal page; a failure says where the page was and what it read. */
+async function attendreRefus(page: Any): Promise<void> {
+  try {
+    await attendreTexte(page, 'Page introuvable.');
+  } catch (e) {
+    const lu = await texte(page).catch(() => '(texte illisible)');
+    throw new Error(`« Page introuvable. » attendu sur ${page.url()}, la page commence par : ${lu.slice(0, 200)}`, { cause: e });
+  }
+}
 
 async function voit(page: Any, s: string): Promise<void> {
   await page.waitForFunction((x: string) => document.body.innerText.replace(/\s+/g, ' ').replace(/’/g, "'").includes(x), s, { timeout: 6000 });

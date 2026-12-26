@@ -8,12 +8,20 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import Database from 'better-sqlite3';
 import { attendreTransitions, connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 import { attendreSysteme } from './fixtures/aides-systeme.ts';
 
 const SHOTS = '/tmp/cap-modes-consulter';
 const O = { q: 80, r: 81 };
+
+// The frame draws a map's buttons one effect after the map's own state (CommandesSurface): a read right after a gesture waits for it.
+const devient = async (lire: () => Promise<unknown>, voulu: unknown, message?: string): Promise<void> => {
+  const fin = Date.now() + 5000;
+  while (!isDeepStrictEqual(await lire(), voulu) && Date.now() < fin) await new Promise((r) => setTimeout(r, 25));
+  assert.deepEqual(await lire(), voulu, message);
+};
 
 describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', { skip: skipBrowser, timeout: 900000 }, () => {
   let srv: Server;
@@ -24,6 +32,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
   let base = '';
   let clePirate = '';
   let cleCachee = '';
+  let fichierBase = '';
   const adrSysteme = `/univers/__U__/outils/swn/galaxie/__G__/interieur/${O.q}/${O.r}`;
 
   const api = async (method: string, path: string, data?: Any) => {
@@ -62,7 +71,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
   /** The three modes of the map through « Explorer | Éditer » and the « Voyage » toggle (AD-cartes-rendu-2). */
   const segment = (page: Any, nom: string) => (nom === 'Voyage' ? voyage(page) : page.getByRole('radio', { name: nom === 'Créer / modifier' ? 'Éditer' : 'Explorer', exact: true }));
   const actif = async (page: Any, nom: string): Promise<boolean> => {
-    const enVoyage = (await voyage(page).count()) > 0 && (await voyage(page).getAttribute('aria-pressed')) === 'true';
+    const enVoyage = (await voyage(page).evaluateAll((els: Element[]) => els.some((e) => e.getAttribute('aria-pressed') === 'true')));
     if (nom === 'Voyage') return enVoyage;
     // one mode only (a player): no control, the map is in « Consulter » unless « Voyage » is pressed
     if (nom === 'Consulter' && (await segment(page, nom).count()) === 0) return !enVoyage;
@@ -70,9 +79,13 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     return nom === 'Consulter' ? coche && !enVoyage : coche;
   };
   const aller = async (page: Any, nom: string) => {
+    await choisir(page, nom);
+    await devient(() => actif(page, nom), true, `« ${nom} » affiché`);
+  };
+  const choisir = async (page: Any, nom: string) => {
     if (await actif(page, nom)) return;
     if (nom === 'Voyage') { if ((await voyage(page).count()) === 0) await aller(page, 'Consulter'); await voyage(page).click(); return; }
-    if (nom === 'Consulter' && (await voyage(page).count()) > 0 && (await voyage(page).getAttribute('aria-pressed')) === 'true') { await voyage(page).click(); return; }
+    if (nom === 'Consulter' && (await voyage(page).evaluateAll((els: Element[]) => els.some((e) => e.getAttribute('aria-pressed') === 'true')))) { await voyage(page).click(); return; }
     await segment(page, nom).click();
   };
   const noms = (page: Any) => page.locator('g.gx-systeme text').filter({ hasText: /\S/ }).count();
@@ -83,6 +96,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
   before(async () => {
     mkdirSync(SHOTS, { recursive: true });
     const dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-modes-')), 'k.db');
+    fichierBase = dbPath;
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: dbPath });
     browser = await launch();
     const a = await connecte(browser, srv.base, 'Antor');
@@ -118,7 +132,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     assert.equal(await modes(lea.page).count(), 0, 'un seul mode : pas de contrôle');
     assert.equal(await voyage(lea.page).count(), 1, '« Voyage » est offert à tout lecteur');
     assert.equal(await lea.page.getByRole('radio', { name: /Éditer/ }).count(), 0, 'absente du DOM, jamais grisée');
-    assert.equal(await actif(lea.page, 'Consulter'), true);
+    await devient(() => actif(lea.page, 'Consulter'), true);
     await cap(lea.page, 'lea-galaxie-1280');
     await lea.ctx.close();
 
@@ -141,7 +155,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
   it('ouvrir ?mode=edition en joueuse ouvre « Consulter » ; une valeur inconnue aussi', async () => {
     for (const suite of ['?mode=edition', '?mode=n-importe-quoi']) {
       const { page, ctx } = await galaxie('Léa', suite);
-      assert.equal(await actif(page, 'Consulter'), true, suite);
+      await devient(() => actif(page, 'Consulter'), true, suite);
       assert.equal(await page.getByRole('radio', { name: /Éditer/ }).count(), 0, suite);
       await ctx.close();
     }
@@ -161,7 +175,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     assert.match(page.url(), /[?&]mode=voyage/);
     await page.reload();
     await page.locator('g.gx-systeme[aria-label="Vael"]').waitFor();
-    assert.equal(await actif(page, 'Voyage'), true);
+    await devient(() => actif(page, 'Voyage'), true);
     await aller(page, 'Consulter');
     assert.doesNotMatch(page.url(), /mode=/, 'consulter n’est jamais dans l’adresse');
     await ctx.close();
@@ -176,7 +190,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     assert.equal(await refus.page.getByRole('alert').count(), 0, 'aucun message');
     assert.equal(await refus.page.getByText(/stockage|mémor/i).count(), 0, 'aucun texte sur le stockage');
     await aller(refus.page, 'Voyage');
-    assert.equal(await actif(refus.page, 'Voyage'), true);
+    await devient(() => actif(refus.page, 'Voyage'), true);
     await refus.ctx.close();
   });
 
@@ -300,11 +314,11 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
 
   it('le MJ en « Créer / modifier » qui passe en mode joueur retombe sur « Consulter »', async () => {
     const { page, ctx } = await galaxie('Antor', '?mode=edition');
-    assert.equal(await actif(page, 'Créer / modifier'), true);
+    await devient(() => actif(page, 'Créer / modifier'), true);
     await page.getByRole('radio', { name: /Joueur/ }).click();
     await page.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
     await page.waitForFunction(() => document.querySelectorAll('[role="radiogroup"][aria-label="Mode de l’outil"] [role="radio"]').length === 0);
-    assert.equal(await actif(page, 'Consulter'), true);
+    await devient(() => actif(page, 'Consulter'), true);
     assert.equal(await page.getByRole('button', { name: 'Placer un système' }).count(), 0, 'aucune écriture en mode joueur');
     await ctx.close();
   });
@@ -318,7 +332,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     const boite = await segment(page, 'Consulter').boundingBox();
     assert.ok(boite);
     await page.mouse.click(boite.x + boite.width / 2, boite.y + boite.height / 2);
-    assert.equal(await actif(page, 'Créer / modifier'), true, 'le clic ne change pas le mode');
+    await devient(() => actif(page, 'Créer / modifier'), true, 'le clic ne change pas le mode');
     for (let i = 0; i < 25; i++) {
       await page.keyboard.press('Tab');
       const dans = await page.evaluate(() => document.activeElement?.closest('[role="radiogroup"][aria-label="Mode de l’outil"]') !== null);
@@ -327,7 +341,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     await page.keyboard.press('Escape');
     await dialogue.waitFor({ state: 'detached' });
     await aller(page, 'Voyage');
-    assert.equal(await actif(page, 'Voyage'), true, 'l’interrupteur revit boîte fermée');
+    await devient(() => actif(page, 'Voyage'), true, 'l’interrupteur revit boîte fermée');
     await ctx.close();
   });
 
@@ -451,7 +465,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
       await cap(page, 'e23-390-lea');
       // « Voyage » is a line of « Commandes » below 760 px
       await page.locator('.commandes').getByRole('button', { name: 'Commandes', exact: true }).click();
-      const ligne = page.getByRole('menuitem', { name: 'Voyage', exact: true });
+      const ligne = page.getByRole('menuitemcheckbox', { name: 'Voyage', exact: true });
       assert.equal(await ligne.count(), 1);
       assert.ok((await ligne.boundingBox()).height >= 43.5, 'cible de 44 px');
       await ctx.close();
@@ -493,12 +507,12 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     await page.getByRole('radio', { name: 'Éditer', exact: true }).click();
     await page.waitForFunction(() => location.search.includes('mode=edition'));
     assert.equal(await page.evaluate(() => history.length), longueur, 'l’historique garde sa longueur');
-    assert.equal(await page.getByRole('button', { name: 'Voyage', exact: true }).count(), 0, '« Voyage » disparaît en « Éditer »');
-    assert.equal(await entreCommandes(page, 'Renommer'), 1, '« Commandes » liste « Renommer »');
+    await devient(() => page.getByRole('button', { name: 'Voyage', exact: true }).count(), 0, '« Voyage » disparaît en « Éditer »');
+    await devient(() => entreCommandes(page, 'Renommer'), 1, '« Commandes » liste « Renommer »');
     await page.getByRole('radio', { name: 'Explorer', exact: true }).click();
     await page.waitForFunction(() => !location.search.includes('mode='));
     assert.equal(await page.evaluate(() => history.length), longueur);
-    assert.equal(await page.getByRole('button', { name: 'Voyage', exact: true }).count(), 1);
+    await devient(() => page.getByRole('button', { name: 'Voyage', exact: true }).count(), 1);
     await ctx.close();
   });
 
@@ -506,25 +520,25 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     const { page, ctx } = await galaxie('Léa', '?mode=edition');
     assert.equal(await page.getByRole('radiogroup', { name: 'Mode de l’outil' }).count(), 0);
     const v = page.getByRole('button', { name: 'Voyage', exact: true });
-    assert.equal(await v.getAttribute('aria-pressed'), 'false');
+    await devient(() => v.getAttribute('aria-pressed'), 'false');
     await v.click();
     await page.waitForFunction(() => location.search.includes('mode=voyage'));
-    assert.equal(await v.getAttribute('aria-pressed'), 'true');
+    await devient(() => v.getAttribute('aria-pressed'), 'true');
     await v.click();
     await page.waitForFunction(() => !location.search.includes('mode='));
-    assert.equal(await v.getAttribute('aria-pressed'), 'false');
+    await devient(() => v.getAttribute('aria-pressed'), 'false');
     await ctx.close();
   });
 
   it('Antor en « Voyage » ou en « Éditer » bascule en mode Joueur : l’adresse ne prend jamais ?mode=joueur (AD-cartes-rendu-3)', async () => {
     const voyage = await galaxie('Antor', '?mode=voyage');
     const v = voyage.page.getByRole('button', { name: 'Voyage', exact: true });
-    assert.equal(await v.getAttribute('aria-pressed'), 'true');
+    await devient(() => v.getAttribute('aria-pressed'), 'true');
     await voyage.page.getByRole('radio', { name: /Joueur/ }).click();
     await voyage.page.getByText('Mode Joueur : vous voyez ce que voit un joueur.').waitFor();
     assert.match(voyage.page.url(), /mode=voyage/);
     assert.doesNotMatch(voyage.page.url(), /joueur/);
-    assert.equal(await v.getAttribute('aria-pressed'), 'true', '« Voyage » reste pressé');
+    await devient(() => v.getAttribute('aria-pressed'), 'true', '« Voyage » reste pressé');
     await voyage.ctx.close();
 
     const edition = await galaxie('Antor', '?mode=edition');
@@ -545,7 +559,7 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     assert.equal(await tel.page.locator('.commandes').getByRole('radiogroup').count(), 0, 'les modes sont des lignes de « Commandes »');
     await tel.page.locator('.commandes').getByRole('button', { name: 'Commandes', exact: true }).click();
     for (const mode of ['Explorer', 'Éditer']) assert.equal(await tel.page.getByRole('radio', { name: mode, exact: true }).count(), 1, `${mode} : première ligne de « Commandes »`);
-    for (const ligne of ['Voyage', 'Plein écran']) assert.equal(await tel.page.getByRole('menuitem', { name: ligne }).count(), 1, ligne);
+    for (const [role, ligne] of [['menuitemcheckbox', 'Voyage'], ['menuitem', 'Plein écran']] as const) assert.equal(await tel.page.getByRole(role, { name: ligne }).count(), 1, ligne);
     await tel.page.keyboard.press('Escape');
     await cap(tel.page, 'e21-390-antor');
     await tel.ctx.close();
@@ -576,5 +590,206 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     assert.equal(await modes(lea.page).count(), 0);
     assert.equal(await lea.page.getByRole('button', { name: 'Voyage', exact: true }).count(), 1);
     await lea.ctx.close();
+  });
+
+  // The five defects of the feature's verification (2026-12-26), written from their statement, the charter and the mockup.
+  const rect = async (l: Any) => { const b = await l.boundingBox(); assert.ok(b, 'visible'); return b as { x: number; y: number; width: number; height: number }; };
+  const BANDEAU_JOUEUR = 'Mode Joueur : vous voyez ce que voit un joueur.';
+  const lignesCommandes = async (page: Any) => {
+    await page.locator('.commandes').getByRole('button', { name: 'Commandes', exact: true }).click();
+    await page.getByRole('menu').waitFor();
+  };
+  const icones = (page: Any): Promise<number[]> => modes(page).getByRole('radio')
+    .evaluateAll((els: Element[]) => els.map((e) => Math.round(e.querySelector('svg')!.getBoundingClientRect().width * 10) / 10));
+
+  it('les icônes d’« Explorer » et d’« Éditer » gardent leurs 14 px : dans la rangée à 760 px, dans « Commandes » à 390 px, E-21 et E-23', async () => {
+    for (const ouvrirLa of [galaxie, systeme]) {
+      const large = await ouvrirLa('Antor', '', 760, 800);
+      assert.deepEqual(await icones(large.page), [14, 14], 'rangée à 760 px');
+      await large.ctx.close();
+      const tel = await ouvrirLa('Antor', '', 390, 780);
+      await lignesCommandes(tel.page);
+      assert.deepEqual(await icones(tel.page), [14, 14], 'menu à 390 px');
+      await tel.ctx.close();
+    }
+  });
+
+  /** What of the pill is out of it, drawn over its neighbour, or under the commands. */
+  const defautsPastille = (page: Any): Promise<string[]> => page.evaluate(() => {
+    const p = document.querySelector('.pastille-cadre')!;
+    const cadre = p.getBoundingClientRect();
+    const fautes: string[] = [];
+    const vus = [...p.querySelectorAll('.sceau, .bouton-univers .nom, .bouton-univers svg, :scope > .sep, .nom-outil svg, .nom-outil .tronque, .titre-cadre, :scope > .bouton-icone')]
+      .filter((e) => getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 0 && !e.closest('.sceau:not(:scope)'))
+      .map((e) => ({ nom: e.getAttribute('class') ?? e.tagName, r: e.getBoundingClientRect() }));
+    for (const [i, a] of vus.entries()) {
+      if (a.r.left < cadre.left - 0.5 || a.r.right > cadre.right + 0.5) fautes.push(`${a.nom} hors de la pastille`);
+      for (const b of vus.slice(i + 1)) {
+        if (a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1) fautes.push(`${a.nom} sur ${b.nom}`);
+      }
+    }
+    const c = document.querySelector('.commandes')!.getBoundingClientRect();
+    if (cadre.right > c.left + 0.5) fautes.push('pastille sous les commandes');
+    return fautes;
+  });
+
+  it('MJ à 760 et 834 px : la pastille reste lisible (nom d’univers à 834, rien hors d’elle ni superposé), E-21 et E-23, bascule en bouton à bascule ; à 1280 px la bascule est entière', async () => {
+    for (const [ecran, ouvrirLa] of [['e21', galaxie], ['e23', systeme]] as const) {
+      const { page, ctx } = await ouvrirLa('Antor', '', 834, 1000);
+      const compacte = page.locator('.commandes').getByRole('button', { name: 'Mode MJ', exact: true });
+      const entiere = page.getByRole('radiogroup', { name: 'Mode d’affichage' });
+      for (const largeur of [834, 760]) {
+        await page.setViewportSize({ width: largeur, height: 1000 });
+        await devient(() => defautsPastille(page), [], `${ecran} à ${largeur} px`);
+        if (largeur === 834) assert.ok((await rect(page.locator('.pastille-cadre .bouton-univers .nom'))).width >= 24, `${ecran} : le nom d’univers se lit à 834 px`);
+        await cap(page, `${ecran}-${largeur}-mj-clair`);
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await cap(page, `${ecran}-${largeur}-mj-sombre`);
+        await page.emulateMedia({ colorScheme: 'light' });
+      }
+      // the budget is measured, not cut at a width: it gives the full control back, then takes it again
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await entiere.waitFor();
+      assert.equal(await compacte.count(), 0, `${ecran} : entière à 1280 px`);
+      await page.setViewportSize({ width: 760, height: 1000 });
+      await compacte.waitFor();
+      assert.equal(await entiere.count(), 0);
+      // the icon toggle still changes the mode by the keyboard; with a player's fewer commands the row may give the full control back
+      assert.equal(await compacte.getAttribute('aria-pressed'), 'false');
+      await compacte.press('Enter');
+      await page.getByText(BANDEAU_JOUEUR).waitFor();
+      for (const largeur of [760, 800, 834]) {
+        await page.setViewportSize({ width: largeur, height: 1000 });
+        await devient(() => defautsPastille(page), [], `${ecran} en mode Joueur à ${largeur} px`);
+      }
+      await page.setViewportSize({ width: 760, height: 1000 });
+      const retour = page.locator('.commandes').getByRole('button', { name: 'Mode Joueur', exact: true }).or(entiere.getByRole('radio', { name: 'Mode MJ' }));
+      await retour.click();
+      await page.getByText(BANDEAU_JOUEUR).waitFor({ state: 'detached' });
+      await compacte.waitFor();
+      await devient(() => defautsPastille(page), [], `${ecran} revenu en mode MJ`);
+      await ctx.close();
+    }
+  });
+
+  it('mode Joueur du MJ à 390 px : le bandeau est sous la pastille, pas plus large qu’elle, et le « + » du zoom reste cliquable, E-21 et E-23', async () => {
+    for (const [ecran, ouvrirLa] of [['e21', galaxie], ['e23', systeme]] as const) {
+      const { page, ctx } = await ouvrirLa('Antor', '', 390, 780);
+      await lignesCommandes(page);
+      await page.getByRole('menuitem', { name: /^Mode MJ/ }).click();
+      const bandeau = page.locator('.bandeaux-surface > *', { hasText: BANDEAU_JOUEUR });
+      await bandeau.waitFor();
+      const plus = page.getByRole('button', { name: 'Zoom avant', exact: true });
+      await devient(async () => {
+        const [p, b] = [await rect(page.locator('.pastille-cadre')), await rect(bandeau)];
+        return [b.width <= p.width + 1, Math.abs(b.x - p.x) <= 1, b.y >= p.y + p.height];
+      }, [true, true, true], `${ecran} : bandeau sous la pastille, à gauche, de sa largeur au plus`);
+      const z = await rect(plus);
+      const dessus = await page.evaluate((pts: number[][]) => pts.map(([x, y]) => document.elementFromPoint(x!, y!)?.closest('button')?.getAttribute('aria-label')),
+        [[z.x + 4, z.y + 4], [z.x + z.width / 2, z.y + z.height / 2], [z.x + z.width - 4, z.y + z.height - 4]]);
+      assert.deepEqual(dessus, ['Zoom avant', 'Zoom avant', 'Zoom avant'], `${ecran} : rien sur « + »`);
+      await cap(page, `${ecran}-390-mode-joueur`);
+      await ctx.close();
+    }
+  });
+
+  it('galaxie cachée, MJ : « MJ seul » est sur un panneau flottant (fond de surface, bordure, ombre), sombre et clair', async () => {
+    const visible = (v: number) => { const db = new Database(fichierBase); try { db.prepare('UPDATE swn_galaxies SET visible = ? WHERE id = ?').run(v, gid); } finally { db.close(); } };
+    visible(0);
+    try {
+      for (const largeur of [1280, 390]) {
+        const { page, ctx } = await galaxie('Antor', '', largeur, 800);
+        const marque = page.locator('.bandeaux-surface').getByText('MJ seul', { exact: true });
+        await marque.waitFor();
+        for (const theme of ['light', 'dark'] as const) {
+          await page.emulateMedia({ colorScheme: theme });
+          await attendreTransitions(page);
+          const style = await marque.evaluate((e: Element) => {
+            const panneau = e.closest('.bandeaux-surface > *') as HTMLElement;
+            const s = getComputedStyle(panneau);
+            const surface = getComputedStyle(document.querySelector('.pastille-cadre')!);
+            return { fond: s.backgroundColor === surface.backgroundColor, bordure: s.borderTopWidth, ombre: s.boxShadow !== 'none', distinct: panneau !== e && !panneau.classList.contains('pastille') };
+          });
+          assert.deepEqual(style, { fond: true, bordure: '1px', ombre: true, distinct: true }, `${theme} ${largeur} px`);
+          await cap(page, `e21-${largeur}-cachee-${theme}`);
+        }
+        await ctx.close();
+      }
+    } finally { visible(1); }
+  });
+
+  it('sous 760 px, « Voyage » et « Contenu » sont des lignes à bascule : état annoncé et coché, au clavier aussi ; les autres lignes restent des actions', async () => {
+    const bascule = async (page: Any, nom: string) => {
+      await lignesCommandes(page);
+      const ligne = page.getByRole('menuitemcheckbox', { name: nom, exact: true });
+      const etat = [await ligne.getAttribute('aria-checked'), await ligne.locator('.menu-coche').count()];
+      await page.keyboard.press('Escape');
+      return etat;
+    };
+    for (const [ecran, ouvrirLa, noms] of [['e21', galaxie, ['Voyage']], ['e23', systeme, ['Voyage', 'Contenu']]] as const) {
+      const { page, ctx } = await ouvrirLa('Léa', '', 390, 780);
+      for (const nom of noms) {
+        assert.deepEqual(await bascule(page, nom), ['false', 0], `${ecran} « ${nom} » relâché`);
+        await lignesCommandes(page);
+        const ligne = page.getByRole('menuitemcheckbox', { name: nom, exact: true });
+        // reached by the arrows like any line
+        for (let i = 0; i < 8 && !(await ligne.evaluate((e: Element) => e === document.activeElement)); i++) await page.keyboard.press('ArrowDown');
+        assert.equal(await ligne.evaluate((e: Element) => e === document.activeElement), true, `${ecran} « ${nom} » atteint au clavier`);
+        await page.keyboard.press('Enter');
+        await devient(() => bascule(page, nom), ['true', 1], `${ecran} « ${nom} » pressé`);
+      }
+      await lignesCommandes(page);
+      assert.equal(await page.getByRole('menuitem', { name: 'Plein écran', exact: true }).count(), 1, '« Plein écran » reste une action');
+      assert.equal(await page.getByRole('menuitemcheckbox').count(), noms.length);
+      await cap(page, `${ecran}-390-lignes-a-bascule`);
+      await ctx.close();
+    }
+  });
+
+  it('à 390 px en mode Joueur, l’icône du bandeau garde ses 14 px, E-21 et E-23', async () => {
+    for (const [ecran, ouvrirLa] of [['e21', galaxie], ['e23', systeme]] as const) {
+      const { page, ctx } = await ouvrirLa('Antor', '', 390, 780);
+      await lignesCommandes(page);
+      await page.getByRole('menuitem', { name: /^Mode MJ/ }).click();
+      const bandeau = page.locator('.bandeaux-surface > *', { hasText: BANDEAU_JOUEUR });
+      await bandeau.waitFor();
+      assert.equal((await rect(bandeau.locator('svg'))).width, 14, ecran);
+      await ctx.close();
+    }
+  });
+
+  it('à 760 px, la bascule de mode activée au clavier garde le focus sur elle, même quand elle change de forme', async () => {
+    const { page, ctx } = await galaxie('Antor', '', 760, 1000);
+    const compacte = page.locator('.commandes').getByRole('button', { name: 'Mode MJ', exact: true });
+    await compacte.waitFor();
+    await compacte.press('Enter');
+    await page.getByText(BANDEAU_JOUEUR).waitFor();
+    // a player's row is shorter: the full control comes back; once it has, it must hold the focus
+    await page.getByRole('radiogroup', { name: 'Mode d’affichage' }).waitFor();
+    await devient(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName), 'Mode Joueur', 'le focus reste sur la bascule');
+    await ctx.close();
+  });
+
+  it('à 760 px, le focus suit la bascule de mode dans les deux sens, et une bascule sans focus n’en prend pas', async () => {
+    const { page, ctx } = await galaxie('Antor', '', 760, 1000);
+    const actif = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName);
+    const compacte = page.locator('.commandes').getByRole('button', { name: 'Mode MJ', exact: true });
+    const groupe = page.getByRole('radiogroup', { name: 'Mode d’affichage' });
+    await compacte.waitFor();
+    // loaded compact: nothing held the focus, so nothing takes it
+    assert.equal(await actif(), 'BODY');
+    await compacte.press('Enter');
+    await groupe.waitFor();
+    await devient(actif, 'Mode Joueur', 'le focus passe au groupe');
+    // back to the GM, by the arrows: the row gets longer, the toggle shrinks again and keeps the focus
+    await page.keyboard.press('ArrowLeft');
+    await compacte.waitFor();
+    await devient(actif, 'Mode MJ', 'le focus passe au bouton compact');
+    // focus elsewhere, then a change of shape by the window: the focus stays where it is
+    await page.locator('.commandes').getByRole('button', { name: 'Voyage', exact: true }).focus();
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await groupe.waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Voyage');
+    await ctx.close();
   });
 });

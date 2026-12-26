@@ -8,6 +8,7 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import Database from 'better-sqlite3';
 import { attendreTransitions, connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
@@ -19,6 +20,13 @@ async function poser(page: Any): Promise<void> {
   await attendreTransitions(page);
   await page.evaluate(() => new Promise<void>((fin) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => fin())))));
 }
+
+// The frame draws a map's buttons one effect after the map's own state (CommandesSurface): a read right after a gesture waits for it.
+const devient = async (lire: () => Promise<unknown>, voulu: unknown, message?: string): Promise<void> => {
+  const fin = Date.now() + 5000;
+  while (!isDeepStrictEqual(await lire(), voulu) && Date.now() < fin) await new Promise((r) => setTimeout(r, 25));
+  assert.deepEqual(await lire(), voulu, message);
+};
 
 describe('« Retour à la galaxie » et « Retour à la carte du système » rendent la carte telle qu’on l’a laissée', { skip: skipBrowser, timeout: 900000 }, () => {
   let srv: Server;
@@ -118,7 +126,7 @@ describe('« Retour à la galaxie » et « Retour à la carte du système » ren
       await carte(page);
       await titre(page, 'Retour');
       assert.equal(new URL(page.url()).searchParams.get('mode'), 'edition', quoi);
-      assert.equal(await page.getByRole('radio', { name: 'Éditer', exact: true }).getAttribute('aria-checked'), 'true', quoi);
+      await devient(() => page.getByRole('radio', { name: 'Éditer', exact: true }).getAttribute('aria-checked'), 'true', quoi);
       assert.equal(await page.getByRole('button', { name: 'Ouvrir la fiche', exact: true }).count(), 0, `${quoi} : E-43 fermé`);
       memeVue(await vue(page), laissee, quoi);
     };
@@ -179,7 +187,7 @@ describe('« Retour à la galaxie » et « Retour à la carte du système » ren
     await versLaFiche(page);
     await retour(page, 'la galaxie').click();
     await carte(page);
-    assert.equal(await voyage.getAttribute('aria-pressed'), 'true');
+    await devient(() => voyage.getAttribute('aria-pressed'), 'true');
     await ctx.close();
   });
 
@@ -246,11 +254,11 @@ describe('« Retour à la galaxie » et « Retour à la carte du système » ren
     await panneau(page, 'Astre').getByRole('button', { name: 'Fermer', exact: true }).click();
     const contenu = page.locator('.commandes').getByRole('button', { name: 'Contenu', exact: true });
     await contenu.click();
-    assert.equal(await contenu.getAttribute('aria-pressed'), 'false');
+    await devient(() => contenu.getAttribute('aria-pressed'), 'false');
     await versLaFiche(page);
     await retour(page, 'la carte du système').click();
     await carte(page, true);
-    assert.equal(await contenu.getAttribute('aria-pressed'), 'false');
+    await devient(() => contenu.getAttribute('aria-pressed'), 'false');
     assert.equal(await panneau(page, 'Contenu').count(), 0);
     assert.equal(await panneau(page, 'Astre').count(), 0);
     await ctx.close();
