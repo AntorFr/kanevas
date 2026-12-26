@@ -3,11 +3,12 @@
 // the night face excluded. Synthetic PNG; no product, no server.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { deflateSync } from 'node:zlib';
+import { lireTmp } from '../routes/fichiers-temporaires.js'; // what `comparer` wrote is temporary (AD-sous-systeme-5)
 
 type Pixel = [number, number, number, number];
 const L = 40;
@@ -51,7 +52,7 @@ function comparer(vues: Record<string, [Buffer, Buffer]>) {
   }
   const page = join(dir, 'page.md');
   const r = spawnSync(process.execPath, [resolve('scripts/planche-carte.mjs'), 'comparer', '--sortie', dir, '--page', page], { encoding: 'utf8', timeout: 120000 });
-  return { code: r.status, sortie: r.stdout + r.stderr, page: () => readFileSync(page, 'utf8') };
+  return { code: r.status, sortie: r.stdout + r.stderr, page: () => lireTmp(page) };
 }
 
 const CARTE = 'sombre-systeme-double-ouvert-390x844';

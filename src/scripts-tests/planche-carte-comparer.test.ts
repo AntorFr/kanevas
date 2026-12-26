@@ -3,11 +3,12 @@
 // No product, no server: `comparer` only decodes the two series and draws JPEG with the system's Chromium.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { deflateSync } from 'node:zlib';
+import { existeTmp, lireTmp } from '../routes/fichiers-temporaires.js'; // what `comparer` wrote is temporary (AD-sous-systeme-5)
 
 const RACINE = resolve('.');
 const L = 20;
@@ -49,7 +50,7 @@ function comparer(vues: Record<string, [Buffer | null, Buffer | null]>) {
   }
   const page = join(dir, 'pages', 'p.md');
   const r = spawnSync('node', ['scripts/planche-carte.mjs', 'comparer', '--sortie', dir, '--page', page], { cwd: RACINE, encoding: 'utf8', timeout: 120000 });
-  return { code: r.status, sortie: r.stdout + r.stderr, page: existsSync(page) ? readFileSync(page, 'utf8') : '', dossier: join(dir, 'pages', 'p') };
+  return { code: r.status, sortie: r.stdout + r.stderr, page: existeTmp(page) ? lireTmp(page) : '', dossier: join(dir, 'pages', 'p') };
 }
 
 const clair = png(() => 200);
@@ -61,7 +62,7 @@ describe('planche-carte comparer · les vues de carte au pixel près', () => {
     const r = comparer({ 'sombre-galaxie-entiere-1280x800': [clair, clair] });
     assert.equal(r.code, 0, r.sortie);
     assert.match(r.page, /\| sombre-galaxie-entiere-1280x800 \|.*0 \(identical\)/);
-    assert.ok(existsSync(join(r.dossier, 'sombre-galaxie-entiere-1280x800-apres.jpg')));
+    assert.ok(existeTmp(join(r.dossier, 'sombre-galaxie-entiere-1280x800-apres.jpg')));
   });
 
   test('bord : un seul pixel d’un seul niveau fait sortir en code 1, vue nommée, une image « avant » et une différence', () => {
@@ -69,8 +70,8 @@ describe('planche-carte comparer · les vues de carte au pixel près', () => {
     assert.equal(r.code, 1);
     assert.match(r.sortie, /clair-systeme-double-zoom-1280x800: 1 px/);
     assert.match(r.page, /\*\*1\*\*/);
-    assert.ok(existsSync(join(r.dossier, 'clair-systeme-double-zoom-1280x800-avant.jpg')));
-    assert.ok(existsSync(join(r.dossier, 'clair-systeme-double-zoom-1280x800-diff.jpg')));
+    assert.ok(existeTmp(join(r.dossier, 'clair-systeme-double-zoom-1280x800-avant.jpg')));
+    assert.ok(existeTmp(join(r.dossier, 'clair-systeme-double-zoom-1280x800-diff.jpg')));
   });
 
   test('exclusion : sur une carte la face sombre n’est jamais exclue', () => {
