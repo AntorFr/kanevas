@@ -132,6 +132,8 @@ button.case-jet { display: block; text-align: inherit; }
 /* The name keeps a readable width; the tokens wrap under it rather than squeeze it. */
 .ligne-valeur-tete:has(.jeu-charges) .ligne-valeur-texte { flex: 1 1 10rem; }
 .jeu-charges-compte { font-variant-numeric: tabular-nums; color: var(--pj-encre-2); }
+/* The small buttons of play (26 px with a mouse) are 44 px targets on a tablet (B-189). */
+@media (pointer: coarse) { :is(.jeu-boutons, .jeu-charges) .bouton.petit { min-height: 44px; } }
 /* The panel of rolls stands beside the page: the sheet's slate header, and the mockup's die colours under white figures. */
 .personnage-page ~ .panneau-jets { --jeu-tete: var(--pj-ident); --jeu-sur-tete: var(--pj-sur-tete); --jeu-de-6: var(--pj-de-6); --jeu-de-8: var(--pj-comp); --jeu-de-20: var(--pj-attr); }
 .jet-aide { margin: var(--e-2) 0 0; color: var(--texte-2); font-size: var(--t-14); }
