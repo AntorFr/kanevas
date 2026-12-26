@@ -443,7 +443,7 @@ Where the ids are read: the element's from that list (« Rappel du système » c
 
 ### Stub characters
 
-Play (E-45): see `docs/systemes/outils/personnages-ecrans.md`.
+See `docs/systemes/outils/personnages-ecrans.md`.
 
 ### End-to-end tests
 

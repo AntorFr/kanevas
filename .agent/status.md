@@ -23,7 +23,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **`kanevas-personnages`** (branche d'epic, pas dans `main`) : fiche SWN, E-45, import, `-gerer`, `-jouer`.
   Pièges : `/catalogue` avant `/:pid` ; illisible = 404 de route inconnue ; aucun texte du livre.
   Reste : `creer`, `monter`, équiper, E-46, impression, assistant. Doc : `outils/personnages*.md`.
-- **`kanevas-navigation-univers`** (ici aussi) : E-42, E-44. Doc : `outils/navigation*.md`.
+- **`kanevas-navigation-univers`** : E-42, E-44. Doc : `outils/navigation*.md`.
 - **Suite lente** : le jeu du socle entier a dépassé 120 min ; `delai:` de `.sdlc.yaml` vaut 180 min ; un jeu coupé par
   l'échéance n'est pas un rouge, il se relance.
 - **Pellicule** : bloc `+++pellicule` … `+++` lu une image à la fois (`ui/pellicule.tsx`), inséré depuis l'éditeur (bouton « Pellicule », `SelecteurFichier` en mode `multiple`) ; page `docs/systemes/mediatheque/pellicule.md`, ADR `ad-pellicule-1` à `6`, recette « Film strip recipe » du README.
