@@ -20,8 +20,7 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../../app.js');
-const { semerBouchon, semerIllustrations } = await import('../../bouchon/depart.js');
+const { monterOutils, semerBattlemap, semerMondeOutils } = await import('../../outils/monde-outils.js');
 const { poserActivation } = await import('../outils.js');
 const { repondre } = await import('./repondre.js');
 const { HORS_SCRIPT } = await import('./bouchon.js');
@@ -30,9 +29,9 @@ const one = (app: any, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(
 const all = (app: any, sql: string, ...a: unknown[]) => app.db.prepare(sql).all(...a) as any[];
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
-  await semerIllustrations(app.db, mkdtempSync(join(tmpdir(), 'bm-bouchon-')));
+  const app = await monterOutils('battlemap');
+  assert.equal(semerMondeOutils(app.db, 'battlemap'), true);
+  await semerBattlemap(app.db, mkdtempSync(join(tmpdir(), 'bm-bouchon-')));
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
   const S = one(app, 'SELECT id FROM systemes_jeu WHERE nom = ?', "Système d'essai").id as number;
   const mj = one(app, "SELECT id FROM comptes WHERE username = 'antor'").id as number;

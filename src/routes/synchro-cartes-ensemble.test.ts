@@ -2,7 +2,8 @@
 // feature sheet): the door of each effect, in stub mode (stub token + stub sessions), real routes, base and rights.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { compterTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -13,15 +14,14 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
 
 const entete = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const PNG = Buffer.from([...entete, 1, 2, 3, 4]);
 const PNG_B = Buffer.from([...entete, 9, 9, 9, 9]);
 const gros = (mo: number) => Buffer.concat([Buffer.from(entete), Buffer.alloc(mo * 1024 * 1024)]);
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
-const fichiersSurDisque = () => readdirSync(RACINE, { recursive: true, withFileTypes: true } as never).length;
+const fichiersSurDisque = () => compterTmp(RACINE);
 
 function multipart(champs: Record<string, string>, fond: Buffer | null) {
   const B = 'EnsembleB';
@@ -40,7 +40,7 @@ function multipart(champs: Record<string, string>, fond: Buffer | null) {
   return { payload: Buffer.concat(parts), type: `multipart/form-data; boundary=${B}` };
 }
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 async function session(app: App, compte: string) {
   const res = await app.inject({
     method: 'POST',
@@ -54,8 +54,8 @@ async function session(app: App, compte: string) {
 }
 
 async function monter() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterApi();
+  semerMondeApi(app.db);
   const antor = await session(app, 'antor');
   const lea = await session(app, 'lea');
   const admin = await session(app, 'admin');

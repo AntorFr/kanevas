@@ -3,9 +3,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Any, monter } from './monde-lot-ecrans.js';
+import { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } from '../outils/swn/monde-carte-spatiale.js';
 
 async function monde() {
-  const m = await monter({ semis: true });
+  const m = await monter({ semis: true, plus: avecCarteSpatiale(), semisPlus: SEMIS_CARTE_SPATIALE });
   const db = m.app.db;
   const un = (sql: string, ...p: unknown[]) => db.prepare(sql).get(...p) as Any;
   const E = un('SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;

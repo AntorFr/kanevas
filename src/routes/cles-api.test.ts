@@ -13,10 +13,9 @@ process.env.FRONTEND_DIR = racine;
 delete process.env.DB_PATH;
 mkdirSync(join(racine, 'assets'), { recursive: true });
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 async function connecter(app: App, compte: string) {
   const res = await app.inject({
     method: 'POST',
@@ -28,7 +27,7 @@ async function connecter(app: App, compte: string) {
 }
 
 async function monter() {
-  const app = await buildApp();
+  const app = await monterApi();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const etranger = await connecter(app, 'teo');
@@ -217,8 +216,8 @@ test('univers : un non-membre qui nomme l’univers par clé ou par id a la mêm
 });
 
 test('import : une clé sans lettre est un 400 invalide champ cle ; la clé d’une fiche née dans Kanevas la met à jour sans doublon', async () => {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterApi();
+  semerMondeApi(app.db);
   const w = { app, req: (h: { cookie: string }, method: 'GET' | 'POST', url: string, payload?: object) => app.inject({ method, url, headers: h, payload }) };
   const u = w.app.db.prepare("SELECT id FROM univers WHERE nom = 'Essai Kanka'").get() as { id: number };
   const put = (cle: string, payload: object) =>

@@ -6,8 +6,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
 
 const EXEMPLE = JSON.parse(readFileSync(new URL('../outils/essai/exemples/catalogue-essai.json', import.meta.url), 'utf8'));
 const fautif = () => {
@@ -16,7 +15,7 @@ const fautif = () => {
   return f;
 };
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 async function connecter(app: App, compte: string): Promise<H> {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
@@ -29,8 +28,8 @@ const idU = (app: App, nom: string) => (app.db.prepare('SELECT id FROM univers W
 const idS = (app: App, nom: string) => (app.db.prepare('SELECT id FROM systemes_jeu WHERE nom = ?').get(nom) as { id: number }).id;
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterApi();
+  assert.equal(semerMondeApi(app.db), true);
   const [antor, mira, lea, teo] = await Promise.all(['antor', 'mira', 'lea', 'teo'].map((c) => connecter(app, c)));
   const w = { app, antor: antor!, mira: mira!, lea: lea!, teo: teo!,
     E: idU(app, "Éneria d'essai"), S: idS(app, "Système d'essai") };

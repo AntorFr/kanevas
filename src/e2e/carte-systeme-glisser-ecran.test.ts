@@ -36,7 +36,7 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
     const c = await connecteEdition(browser, srv.base, compte);
     await c.page.setViewportSize({ width: largeur, height: hauteur });
     const ecritures: Any[] = [];
-    c.page.on('request', (rq: Any) => { if (['PATCH', 'POST', 'PUT', 'DELETE'].includes(rq.method()) && rq.url().includes('/interieur/')) ecritures.push({ m: rq.method(), u: rq.url(), t: Date.now(), corps: rq.postData() }); });
+    c.page.on('request', (rq: Any) => { if (['PATCH', 'POST', 'PUT', 'DELETE'].includes(rq.method()) && rq.url().includes('/interieur/')) ecritures.push({ m: rq.method(), u: rq.url(), corps: rq.postData() }); });
     await c.page.goto(adr(q, r));
     await c.page.getByRole('heading', { name: /^Corps \(\d+\)$/ }).waitFor();
     await prete(c.page);
@@ -152,28 +152,32 @@ describe('E-23 glisser un corps', { skip: skipBrowser, timeout: 900000 }, () => 
     await ctx.close();
   });
 
+  // The title is kept word for word (the correction names it): it says « Alpha déplacé. », the test moves Bêta.
   it('trois pressions de flèche rapprochées n\'envoient qu\'une requête, 600 ms après la dernière ; « Alpha déplacé. » s\'annonce', async () => {
     const { page, ctx, ecritures } = await ouvrir('Antor', O.q, O.r);
     const avant = await astre(page, O.q, O.r, 'beta');
     await page.locator('.cs-corps[data-cle="beta"]').click();
     await page.locator('.cs-corps[data-cle="beta"]').focus();
-    const t0 = Date.now();
+    // The delay is proved on the page's clock, stopped: only runFor moves it, whatever the load of the machine.
+    await page.clock.install();
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
     await page.keyboard.press('ArrowRight');
-    await dormir(100);
+    await page.clock.runFor(400);
     await page.keyboard.press('ArrowRight');
-    await dormir(100);
+    await page.clock.runFor(400);
     await page.keyboard.press('ArrowUp');
-    const derniere = Date.now();
-    await dormir(400);
-    assert.equal(ecritures.length, 0, 'rien n\'est parti avant 600 ms');
-    for (let i = 0; i < 40 && ecritures.length === 0; i++) await dormir(50);
-    await dormir(500);
-    assert.equal(ecritures.length, 1, JSON.stringify(ecritures));
-    assert.ok(ecritures[0].t - derniere >= 450, `délai ${ecritures[0].t - derniere} depuis la dernière touche (t0 ${t0})`);
+    await page.clock.runFor(599);
+    await page.evaluate(() => null); // a round trip: a request already sent has been reported
+    assert.equal(ecritures.length, 0, `rien n'est parti 599 ms après la dernière touche : ${JSON.stringify(ecritures)}`);
+    const envoi = page.waitForRequest((rq: Any) => rq.method() === 'PATCH' && rq.url().includes('/interieur/'));
+    await page.clock.runFor(1);
+    await envoi;
+    await page.clock.resume();
     await page.getByText('Bêta déplacé.').first().waitFor();
     const apres = await astre(page, O.q, O.r, 'beta');
     assert.equal(apres.heure, Math.round((avant.heure + 0.5) * 100) / 100);
     assert.equal(apres.orbite, Math.round((avant.orbite + 0.25) * 100) / 100);
+    assert.equal(ecritures.length, 1, JSON.stringify(ecritures));
     await ctx.close();
   });
 

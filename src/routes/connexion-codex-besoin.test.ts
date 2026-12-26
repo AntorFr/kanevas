@@ -16,9 +16,9 @@ process.env.CODEX_HOME = HOME;
 delete process.env.DB_PATH;
 delete process.env.KANEVAS_SANS_SEMIS;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type H = { cookie: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -33,8 +33,8 @@ async function connecter(app: App, compte: string): Promise<H> {
 
 async function monter() {
   rmSync(join(HOME, 'auth.json'), { force: true });
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   const admin = await connecter(app, 'admin');
   const lea = await connecter(app, 'lea');
   const antor = await connecter(app, 'antor');

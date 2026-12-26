@@ -2,7 +2,7 @@
 
 ## Status
 
-In force.
+In force; the list lives in `src/outils/modules.ts` and is posed in `registre.ts` at startup since AD-sous-systeme-2.
 
 ## Context
 
@@ -12,7 +12,7 @@ A module delivered to the product must be visible in production. A production li
 
 `src/outils/registre.ts` keeps **one** list of every module of `src/outils/`. `DeclarationModule` has `reserveBouchon?: true`, set only by `essai`. `modulesActifs()` returns the whole list under `KANEVAS_STUB=1` or `NODE_ENV=test`, otherwise the modules without `reserveBouchon`. Adding a module to the list activates it everywhere; keeping it out of production takes a declared, reviewable flag.
 
-Adding a tool module: create `src/outils/<name>/index.ts` and add the module to the list in `src/outils/registre.ts`; nothing else.
+Adding a tool module: create `src/outils/<name>/index.ts` and add the module to the list in `src/outils/modules.ts`; nothing else.
 
 ## Rejected options
 

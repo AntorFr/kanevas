@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { fichiersTmp, listerTmp } from './fichiers-temporaires.js';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,8 +12,8 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterInstance } = await import('./monde-routes-instance.js');
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type Hote = { cookie: string };
 type Verbe = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
@@ -51,12 +52,12 @@ const envoyer = (app: App, h: Hote, method: 'POST' | 'PUT', url: string, nom: st
   return app.inject({ method, url, headers: { ...h, 'content-type': m['content-type'] }, payload: m.payload });
 };
 
-const fichiers = () => readdirSync(RACINE, { recursive: true, withFileTypes: true }).filter((e) => e.isFile());
+const fichiers = () => fichiersTmp(RACINE);
 const lignes = (app: App) => (app.db.prepare('SELECT COUNT(*) AS n FROM cartes').get() as { n: number }).n;
 
 async function monter() {
-  for (const n of readdirSync(RACINE)) if (n !== 'tmp') rmSync(join(RACINE, n), { recursive: true, force: true });
-  const app = await buildApp();
+  for (const n of listerTmp(RACINE)) if (n !== 'tmp') rmSync(join(RACINE, n), { recursive: true, force: true });
+  const app = await monterInstance();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const teo = await connecter(app, 'teo');
@@ -330,7 +331,7 @@ test('critère : requête interrompue en plein envoi (création et remplacement)
     assert.equal(fichiers().length, avant);
     const f = await appel(m.app, m.antor, 'GET', `${m.cartes}/${c.id}/fond`);
     assert.ok(f.rawPayload.equals(PNG));
-    assert.equal(readdirSync(join(RACINE, 'tmp')).length, 0);
+    assert.equal(listerTmp(join(RACINE, 'tmp')).length, 0);
   } finally {
     await m.app.close();
   }

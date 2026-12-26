@@ -7,9 +7,9 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { assurerCompte } = await import('../services/comptes.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 
 async function connecter(app: App, compte: string): Promise<H> {
@@ -31,7 +31,7 @@ const designer = (app: App, h: H, sid: number, username: string) =>
 // Deux systèmes, Zeta et Omega, créés par antor ; on vide leurs MJ, puis mira est le seul MJ de Zeta.
 // lea, teo existent sans rôle sur Zeta ; admin est l'admin d'instance.
 async function monde() {
-  const app = await buildApp();
+  const app = await monterApi();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const mira = await connecter(app, 'mira');

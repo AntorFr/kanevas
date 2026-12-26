@@ -2,7 +2,8 @@
 // HTTP in stub mode, real SQLite; « Essai Kanka » is filled through service functions, the seed is untouched.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { existsSync, mkdtempSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existeTmp, listerTmp, statTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -14,8 +15,9 @@ delete process.env.DB_PATH;
 const DISQUE = mkdtempSync(join(tmpdir(), 'kv-disque-'));
 process.env.ATTACHMENTS_DIR = DISQUE;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon, semerIllustrations, fichierDemo, JETON_BOUCHON } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi, JETON_BOUCHON } = await import('./monde-routes-instance.js');
+const { semerIllustrations, fichierDemo } = await import('./monde-illustrations.js');
 const { ajouterTache } = await import('../services/preparation.js');
 const { creerCompteRendu } = await import('../services/comptes_rendus.js');
 const { creerProposition } = await import('../services/propositions.js');
@@ -31,18 +33,18 @@ type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 function fichiersDuDisque(dir: string): string[] {
   const out: string[] = [];
-  for (const e of readdirSync(dir)) {
+  for (const e of listerTmp(dir)) {
     const p = join(dir, e);
     if (e === 'tmp') continue;
-    if (statSync(p).isDirectory()) out.push(...fichiersDuDisque(p));
+    if (statTmp(p).isDirectory()) out.push(...fichiersDuDisque(p));
     else out.push(p);
   }
   return out.sort();
 }
 
 async function monde() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   await semerIllustrations(app.db, DISQUE);
   const db = app.db;
   const idU = (nom: string) => (db.prepare('SELECT id FROM univers WHERE nom = ?').get(nom) as Any).id as number;
@@ -198,7 +200,7 @@ test('le_nom_exact_supprime_tout_ce_qui_pend_de_l_univers_et_rien_d_autre', asyn
   assert.ok(lameAvant.fiches > 0 && lameAvant.fichiers > 0 && lameAvant.cartes > 0);
 
   // the seed deliberately holds one file whose bytes are missing (« La Fresque effacée »): only the present ones are compared
-  const lamePresents = (w.db.prepare('SELECT disque d FROM fichiers WHERE univers_id = ?').all(w.lame) as Any[]).map((x) => x.d as string).filter((d) => existsSync(join(DISQUE, d)));
+  const lamePresents = (w.db.prepare('SELECT disque d FROM fichiers WHERE univers_id = ?').all(w.lame) as Any[]).map((x) => x.d as string).filter((d) => existeTmp(join(DISQUE, d)));
   assert.ok(lamePresents.length >= 10);
   const r = await w.req('antor', 'DELETE', D(w.essai), { nom: 'Essai Kanka' });
   assert.equal(r.status, 204, JSON.stringify(r.json));
@@ -243,8 +245,8 @@ test('le_nom_exact_supprime_tout_ce_qui_pend_de_l_univers_et_rien_d_autre', asyn
   // disk: the files of the universe are gone (library file, map background, historical attachment), Lame's stay
   const apresDisque = fichiersDuDisque(DISQUE);
   assert.ok(avantDisque.length - apresDisque.length >= 3, `${avantDisque.length} → ${apresDisque.length}`);
-  assert.ok(!existsSync(join(DISQUE, HERITEE)));
-  for (const d of lamePresents) assert.ok(existsSync(join(DISQUE, d)), d);
+  assert.ok(!existeTmp(join(DISQUE, HERITEE)));
+  for (const d of lamePresents) assert.ok(existeTmp(join(DISQUE, d)), d);
 
   // E-1 lists it for nobody; Léa's address answers 404; the stub token is refused
   for (const compte of ['antor', 'lea']) {

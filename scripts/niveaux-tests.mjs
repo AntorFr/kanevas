@@ -32,10 +32,13 @@ export function choisirFichiers(fichiers, { local = false } = {}) {
     .sort();
 }
 
-/** Splits what `{tests}` rendered into names: on `|` and line ends, never on spaces. */
+/**
+ * AD-rejeu-3: one argument is one name (trimmed, never split) when several are given; a single argument is
+ * split at line ends only (`resoudre` then splits a line on `|` when, whole, it names no test).
+ */
 export function decouperTests(arguments_) {
-  const noms = arguments_.join('\n').split(/[|\r\n]+/).map((n) => n.trim()).filter(Boolean);
-  return [...new Set(noms)];
+  const bruts = arguments_.length === 1 ? arguments_[0].split(/[\r\n]+/) : arguments_;
+  return [...new Set(bruts.map((n) => n.trim()).filter(Boolean))];
 }
 
 /** The test's own name: the last segment of `describe > test`. */
@@ -44,12 +47,52 @@ export function nomPropre(nom) {
   return i >= 0 ? nom.slice(i + SEP.length) : nom;
 }
 
-/** True when `source` declares a test or suite titled exactly `propre`: `it('…'`, `test("…"`, `describe(`…``. */
-export function declare(source, propre) {
-  const formes = new Set([propre, propre.replace(/'/g, "\\'"), propre.replace(/"/g, '\\"'), propre.replace(/`/g, '\\`')]);
-  for (const forme of formes) {
-    const re = new RegExp(`\\b(?:it|test|describe|suite)(?:\\.\\w+)?\\(\\s*(['"\`])${forme.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')}\\1`);
-    if (re.test(source)) return true;
+const ECHAPPEES = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f', v: '\v', 0: '\0' };
+
+/**
+ * Reads the string literal starting at `source[i]` (`'…'`, `"…"` or a `` `…` `` without `${`) and returns its
+ * value, decoded as JavaScript does (AD-rejeu-2), or null when it is not such a literal. With `gabarits`,
+ * a `${` of a template is kept as written instead: the inventory's doors name such a title by its source text.
+ */
+function lireLitteral(source, i, gabarits) {
+  const q = source[i];
+  if (q !== "'" && q !== '"' && q !== '`') return null;
+  let v = '';
+  for (let j = i + 1; j < source.length; j++) {
+    const c = source[j];
+    if (c === q) return v;
+    if (c === '\n' && q !== '`') return null;
+    if (!gabarits && q === '`' && c === '$' && source[j + 1] === '{') return null;
+    if (c !== '\\') { v += c; continue; }
+    const d = source[++j];
+    if (d === undefined) return null;
+    if (d === '\r') { if (source[j + 1] === '\n') j++; continue; }
+    if (d === '\n' || d === '\u2028' || d === '\u2029') continue;
+    if (d === 'x') {
+      const h = source.slice(j + 1, j + 3);
+      if (!/^[0-9a-fA-F]{2}$/.test(h)) return null;
+      v += String.fromCharCode(parseInt(h, 16)); j += 2;
+    } else if (d === 'u') {
+      if (source[j + 1] === '{') {
+        const f = source.indexOf('}', j);
+        const h = f < 0 ? '' : source.slice(j + 2, f);
+        if (!/^[0-9a-fA-F]{1,6}$/.test(h) || parseInt(h, 16) > 0x10ffff) return null;
+        v += String.fromCodePoint(parseInt(h, 16)); j = f;
+      } else {
+        const h = source.slice(j + 1, j + 5);
+        if (!/^[0-9a-fA-F]{4}$/.test(h)) return null;
+        v += String.fromCharCode(parseInt(h, 16)); j += 4;
+      }
+    } else v += Object.hasOwn(ECHAPPEES, d) ? ECHAPPEES[d] : d;
+  }
+  return null;
+}
+
+/** True when `source` declares a test or suite whose literal title is worth exactly `propre` (AD-rejeu-2). */
+export function declare(source, propre, { gabarits = false } = {}) {
+  const re = /\b(?:it|test|describe|suite)(?:\.\w+)?\(\s*(?=['"`])/g;
+  for (let m = re.exec(source); m; m = re.exec(source)) {
+    if (lireLitteral(source, re.lastIndex, gabarits) === propre) return true;
   }
   return false;
 }
@@ -63,10 +106,11 @@ export function trouverFichiers(nom, fichiers, lire = (f) => readFileSync(f, 'ut
 }
 
 /**
- * Resolves each requested name to files. A token not found as is falls back to the raw arguments
- * taken one by one. Returns `{ parFichier: Map<file, Set<name>>, introuvables: string[] }`.
+ * Resolves each requested name to files (AD-rejeu-3). A single argument is cut at line ends, each line taken
+ * whole first and cut on `|` only when whole it names no test of any file. Returns
+ * `{ parFichier: Map<file, Set<name>>, introuvables: string[] }`.
  */
-export function resoudre(arguments_, fichiers, lire) {
+export function resoudre(arguments_, fichiers, lire = (f) => readFileSync(f, 'utf8')) {
   const parFichier = new Map();
   const introuvables = [];
   const poser = (nom) => {
@@ -77,35 +121,29 @@ export function resoudre(arguments_, fichiers, lire) {
     }
     return trouves.length > 0;
   };
+  const seul = arguments_.length === 1;
+  const vus = new Set();
+  const traiter = (nom) => {
+    if (vus.has(nom)) return;
+    vus.add(nom);
+    if (!poser(nom)) introuvables.push(nom);
+  };
   for (const nom of decouperTests(arguments_)) {
-    if (poser(nom)) continue;
-    const reprises = arguments_.map((a) => a.trim()).filter(Boolean);
-    const ok = reprises.length > 1 && reprises.every((a) => trouverFichiers(a, fichiers, lire).length > 0);
-    if (ok) reprises.forEach(poser);
-    else introuvables.push(nom);
+    // « Names a test »: some file declares the whole line with its describe path (a last segment alone is not enough).
+    if (!seul || !nom.includes('|') || fichiers.some((f) => cheminDeclare(nom, lire(f)))) traiter(nom);
+    else for (const part of nom.split('|').map((n) => n.trim()).filter(Boolean)) traiter(part);
   }
   return { parFichier, introuvables };
 }
 
 /**
- * Anchored regex source for `--test-name-pattern`. The engine matches the full name (suite names and
- * test name joined by spaces): a qualified `describe > test` keeps its path, so a same-titled test under
- * another describe is not replayed. A bare title also matches after any suites' names. A title that itself
- * contains ' > ' is matched literally as the last alternative.
- */
-export function motif(nom) {
-  const esc = (t) => t.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
-  if (!nom.includes(SEP)) return `(^| )${esc(nom)}$`;
-  return `^${esc(nom.split(SEP).join(' '))}$|(^| )${esc(nom)}$`;
-}
-
-/**
  * True when `source` can hold the qualified `nom`: some split of it at ' > ' leaves a declared title and
  * declared describe titles before it. A path naming no describe of the file names no test (used by the replay).
+ * `options` are those of `declare`.
  */
-export function cheminDeclare(nom, source) {
+export function cheminDeclare(nom, source, options) {
   const m = nom.split(SEP);
-  return m.some((_, i) => declare(source, m.slice(i).join(SEP)) && m.slice(0, i).every((s) => declare(source, s)));
+  return m.some((_, i) => declare(source, m.slice(i).join(SEP), options) && m.slice(0, i).every((s) => declare(source, s, options)));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -889,6 +927,16 @@ function lectures(source, fichier) {
     ts.forEachChild(n, initialiseurs);
   };
   initialiseurs(sf);
+  // AD-sous-systeme-1: `exec` / `execSync` launch only when called bare or as a property of a namespace bound to node:child_process.
+  const espaces = new Set();
+  for (const st of sf.statements) {
+    if (!ts.isImportDeclaration(st) || !ts.isStringLiteralLike(st.moduleSpecifier) || !/^(node:)?child_process$/.test(st.moduleSpecifier.text)) continue;
+    const c = st.importClause;
+    if (c?.name) espaces.add(c.name.text);
+    if (c?.namedBindings && ts.isNamespaceImport(c.namedBindings)) espaces.add(c.namedBindings.name.text);
+  }
+  const shell = (e) => (ts.isIdentifier(e) ? SHELLS.has(e.text)
+    : ts.isPropertyAccessExpression(e) && SHELLS.has(e.name.text) && ts.isIdentifier(e.expression) && espaces.has(e.expression.text));
   const nomAppel = (e) => (ts.isIdentifier(e) ? e.text : ts.isPropertyAccessExpression(e) ? e.name.text : null);
   const litteral = (e, prof = 0) => {
     if (!e || prof > 6) return false;
@@ -910,6 +958,20 @@ function lectures(source, fichier) {
     }
     return false;
   };
+  // AD-sous-systeme-1: the literals that build a path received by a read, a listing, a launch or an import(), directly, through
+  // the path builders or through a constant; an application source keeps only these as edges.
+  const litterauxLus = new Set();
+  const recevoir = (e, vus = new Set()) => {
+    if (!e) return;
+    if (ts.isStringLiteralLike(e)) { litterauxLus.add(e.text); if (/\s/.test(e.text)) for (const m of e.text.split(/\s+/)) litterauxLus.add(m.replace(/^['"]|['"]$/g, '')); return; }
+    if (ts.isIdentifier(e)) {
+      if (consts.has(e.text) && !vus.has(e.text)) { vus.add(e.text); recevoir(consts.get(e.text), vus); }
+      return;
+    }
+    if (ts.isTemplateExpression(e)) litterauxLus.add(e.head.text);
+    ts.forEachChild(e, (c) => recevoir(c, vus));
+    if (ts.isTemplateExpression(e)) for (const sp of e.templateSpans) litterauxLus.add(sp.literal.text);
+  };
   const commande = (e) => ts.isStringLiteralLike(e) || (e && ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === 'process');
   const visiter = (n) => {
     if (ts.isStringLiteralLike(n)) {
@@ -927,14 +989,15 @@ function lectures(source, fichier) {
     } else if (ts.isCallExpression(n)) {
       const nom = nomAppel(n.expression);
       const a = n.arguments[0];
+      if (LECTURES.has(nom) || LANCEURS.has(nom) || shell(n.expression) || n.expression.kind === K.ImportKeyword) n.arguments.forEach((x) => recevoir(x));
       if (LECTURES.has(nom) && !litteral(a)) douteux = true;
       else if (LANCEURS.has(nom) && !commande(a) && !litteral(a)) douteux = true;
-      else if (SHELLS.has(nom) && !litteral(a)) douteux = true;
+      else if (shell(n.expression) && !litteral(a)) douteux = true;
     }
     ts.forEachChild(n, visiter);
   };
   visiter(sf);
-  return { litteraux, douteux, construit };
+  return { litteraux, litterauxLus, douteux, construit };
 }
 
 /** The tracked files a literal names: a file, or a folder (every file under it), from the root then from the folder of `depuis`. */
@@ -954,16 +1017,13 @@ function fichiersNommes(litteral, depuis, fichiers, dossiers) {
 }
 
 /**
- * AD-socle-1 to 6: the test files (`src/`, `frontend/src/`) that the `touches` can reach, sorted; the screen tests are exactly
- * those `choisirTestsEcran` chooses (AD-socle-2). When in doubt, every test.
+ * AD-socle-4: what each test file of `src/` and `frontend/src/` reaches, `Map<test, { vus, douteux, construit }>`: the files
+ * (another test file among them), whether it is in doubt, whether it serves the build. Read by `choisirSocle` and by the guard of
+ * the tests played for every change (AD-sous-systeme-6).
  */
-export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'utf8'), lireBase = () => null) {
-  const ecrans = choisirTestsEcran(touches, fichiers, lire, lireBase);
+export function porteesSocle(fichiers, lire) {
   const tous = choisirFichiers(fichiers.filter((f) => f.startsWith('src/') || f.startsWith('frontend/src/')));
-  const horsEcran = tous.filter((f) => !TEST_ECRAN.test(f));
   const existants = new Set(fichiers);
-  const choisis = new Set(ecrans);
-  const toutJouer = () => horsEcran.forEach((f) => choisis.add(f));
 
   const dossiers = new Map(); // folder → tracked files under it
   for (const f of fichiers) {
@@ -994,7 +1054,9 @@ export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'u
     for (const w of noeudsWasm(f, a, modulesConnus)) r.vers.add(w);
     const l = lectures(lire(f), f);
     let explique = false;
-    for (const t of l.litteraux) {
+    // The application's own sources: a literal is an edge only when it builds a path that a read, a launch or an import() receives.
+    const applicatif = (f.startsWith('src/') || f.startsWith('frontend/src/')) && !f.endsWith('.test.ts') && !f.startsWith('src/e2e/') && !f.startsWith('src/scripts-tests/');
+    for (const t of applicatif ? l.litterauxLus : l.litteraux) {
       const n = fichiersNommes(t, f, existants, dossiers);
       if (!n) continue;
       if (n.dossier) explique = true;
@@ -1002,7 +1064,6 @@ export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'u
     }
     // The application's own sources read volumes at run time (data dirs, uploads): that is not a read of the repository, and
     // counting it would put every test in doubt. The doubt is that of what a test, its harness and the scripts read.
-    const applicatif = (f.startsWith('src/') || f.startsWith('frontend/src/')) && !f.endsWith('.test.ts') && !f.startsWith('src/e2e/') && !f.startsWith('src/scripts-tests/');
     r.douteux = l.douteux && !explique && !applicatif;
     r.construit = l.construit && !applicatif; // the test or its harness serves the build; the application merely knows where it is
     return r;
@@ -1023,6 +1084,24 @@ export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'u
     return { vus, douteux, construit };
   };
   const portees = new Map(tous.map((t) => [t, atteinte(t)]));
+  return portees;
+}
+
+/**
+ * AD-socle-1 to 6: the test files (`src/`, `frontend/src/`) that the `touches` can reach, sorted; the screen tests are exactly
+ * those `choisirTestsEcran` chooses (AD-socle-2). When in doubt, every test.
+ */
+export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'utf8'), lireBase = () => null) {
+  const ecrans = choisirTestsEcran(touches, fichiers, lire, lireBase);
+  const tous = choisirFichiers(fichiers.filter((f) => f.startsWith('src/') || f.startsWith('frontend/src/')));
+  const horsEcran = tous.filter((f) => !TEST_ECRAN.test(f));
+  const existants = new Set(fichiers);
+  const choisis = new Set(ecrans);
+  const toutJouer = () => horsEcran.forEach((f) => choisis.add(f));
+
+  const { analyse, cible } = outilsModules(fichiers, lire);
+  const modulesConnus = new Set(fichiers.map((f) => MODULE_RUST.exec(f)?.[1]).filter(Boolean).map(nomDeModule));
+  const portees = porteesSocle(fichiers, lire);
   const placees = new Set();
   for (const p of portees.values()) p.vus.forEach((f) => placees.add(f));
   const { graphe, ecartes } = lireGraphe(fichiers, lire);

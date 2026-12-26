@@ -1,6 +1,7 @@
 // dist/wasm/verifier.mjs (AD-rust-5), the Dockerfile's last step: exit 0 on the built example module,
 // non-zero on a corrupted or absent one. Runs on copies of dist/wasm, so it needs `build:wasm` and `build`
 // (the attested suite plays both first).
+import { readFileTmp } from '../routes/fichiers-temporaires.js';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -69,7 +70,7 @@ test('verifier.mjs sort non nul quand exemple_bg.wasm est tronqué', () => {
   const dir = copie();
   try {
     const f = join(dir, 'wasm/exemple/exemple_bg.wasm');
-    writeFileSync(f, readFileSync(f).subarray(0, 200));
+    writeFileSync(f, readFileTmp(f).subarray(0, 200));
     assert.notEqual(jouer(dir).status, 0);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -80,7 +81,7 @@ test('verifier.mjs sort non nul sur une valeur fausse (fnv1a rend 0 au lieu de 3
   const dir = copie();
   try {
     const f = join(dir, 'wasm/exemple/exemple.js');
-    const glue = readFileSync(f, 'utf8');
+    const glue = readFileTmp(f, 'utf8');
     assert.match(glue, /export function fnv1a\(/);
     writeFileSync(f, glue.replace('export function fnv1a(', 'export function fnv1a_reel(') + '\nexport function fnv1a() { return 0; }\n');
     const r = jouer(dir);

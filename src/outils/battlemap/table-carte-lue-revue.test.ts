@@ -9,17 +9,17 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../../app.js');
-const { semerBouchon, semerIllustrations } = await import('../../bouchon/depart.js');
+const { monterOutils, semerBattlemap, semerMondeOutils } = await import('../monde-outils.js');
+
 const { poserActivation } = await import('../../services/outils.js');
 
 type Any = any;
 const one = (app: Any, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as Any;
 
 async function monde() {
-  const app: Any = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
-  await semerIllustrations(app.db, mkdtempSync(join(tmpdir(), 'bm-carte-lue-')));
+  const app: Any = await monterOutils('battlemap');
+  assert.equal(semerMondeOutils(app.db, 'battlemap'), true);
+  await semerBattlemap(app.db, mkdtempSync(join(tmpdir(), 'bm-carte-lue-')));
   const h: Record<string, string> = {};
   for (const c of ['antor', 'lea']) {
     const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',

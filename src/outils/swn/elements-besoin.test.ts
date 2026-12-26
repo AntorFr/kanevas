@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../../app.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { monterOutilsSwn, semerMondeOutilsSwn } = await import('./monde-carte-spatiale.js');
+
 const { ligneApres0066 } = await import('../../db/semis-ancien.js');
 const { creerFiche } = await import('../../services/fiches.js');
 const { creerJeton } = await import('../../services/jetons.js');
@@ -20,7 +20,7 @@ const { trouverCompte } = await import('../../services/comptes.js');
 const { creerGalaxie } = await import('../../services/swn/galaxies.js');
 const { migrate, openDb } = await import('../../db/db.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterOutils>>;
 type Who = 'antor' | 'lea' | null;
 const one = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
 const all = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).all(...a) as any[];
@@ -33,8 +33,8 @@ async function connecter(app: App, compte: string) {
 
 /** Éneria d'essai, one defined system (hexagon 42/43): a star and a planet « mere » at orbit 2, hour 4. */
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterOutilsSwn();
+  assert.equal(semerMondeOutilsSwn(app.db), true);
   const h = { antor: await connecter(app, 'antor'), lea: await connecter(app, 'lea') };
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
   const g = one(app, 'SELECT id FROM swn_galaxies WHERE univers_id = ?', E).id as number;
@@ -263,8 +263,8 @@ test('exclusion : la joueuse et un visiteur sans session ne peuvent ni poser, ni
 // ---- the import API (AD-145, AD-150) ----
 const ESSAI = fileURLToPath(new URL('./exemples/atlas-essai.json', import.meta.url));
 async function monde_import() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterOutilsSwn();
+  assert.equal(semerMondeOutilsSwn(app.db), true);
   const antor = trouverCompte(app.db, 'antor')!.id;
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
   const gal = creerGalaxie(app.db, antor, E, { titre: 'Galaxie du bord' }).id;

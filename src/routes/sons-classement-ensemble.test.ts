@@ -2,7 +2,8 @@
 // (B-122, B-123, B-125, B-127, P-30 steps 1 to 3, AD-sons-2) without reading the diff: the sound classification through
 // its doors, real routes, base and rights, stub mode (only the login is replaced).
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { compterFichiersTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -13,8 +14,8 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
 
 type H = Record<string, string>;
 const audio = (n: number, graine: number, format: 'ogg' | 'mp3' = 'ogg') => {
@@ -22,11 +23,11 @@ const audio = (n: number, graine: number, format: 'ogg' | 'mp3' = 'ogg') => {
   Buffer.from(format === 'ogg' ? 'OggS' : 'ID3').copy(b);
   return b;
 };
-const fichiersSurDisque = () => readdirSync(RACINE, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
+const fichiersSurDisque = () => compterFichiersTmp(RACINE);
 
 async function monter() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   const zero = fichiersSurDisque();
   const co = async (compte: string): Promise<H> => {
     const res = await app.inject({ method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });

@@ -539,6 +539,11 @@ export async function launch(): Promise<Any> {
   return withStartupLock(() => playwright.chromium.launch({ args: ['--no-sandbox'] }));
 }
 
+/** The form's navigation may not have started when `click` returns: `attendre` would settle on the sign-in page, and the next `goto` would abort the POST. */
+async function quitterConnexion(page: Any): Promise<void> {
+  await page.waitForURL((u: URL) => u.pathname !== '/connexion-bouchon', { waitUntil: 'commit' });
+}
+
 /** A fresh browser context signed in as the given stub account (antor, lea, teo, mira, admin). */
 export async function connecte(browser: Any, base: string, compte: string): Promise<{ ctx: Any; page: Any }> {
   const ctx = await browser.newContext({ baseURL: base });
@@ -546,6 +551,7 @@ export async function connecte(browser: Any, base: string, compte: string): Prom
   page.setDefaultTimeout(30000);
   await page.goto('/connexion-bouchon');
   await page.getByRole('button', { name: new RegExp(`^Se connecter en tant que ${compte}$`, 'i') }).click();
+  await quitterConnexion(page);
   await attendre(page);
   return { ctx, page };
 }
@@ -569,6 +575,7 @@ export async function connecteEdition(browser: Any, base: string, compte: string
   page.setDefaultTimeout(30000);
   await page.goto('/connexion-bouchon');
   await page.getByRole('button', { name: new RegExp(`^Se connecter en tant que ${compte}$`, 'i') }).click();
+  await quitterConnexion(page);
   await attendre(page);
   return { ctx, page };
 }

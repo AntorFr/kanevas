@@ -1,8 +1,8 @@
 # Harnais
 
-How Kanevas is tested and proven: the attested suite and its levels declared in `.sdlc.yaml` (`scripts/tests-attestes.mjs`, `niveaux-tests.mjs`, `rejouer-tests.mjs`, `avancement-tests.mjs`), the choice of screen tests by the screens a change touches, the socle list, progress reporting, Playwright (`scripts/playwright.mjs`), the screen tests of `src/e2e/` and their inventory (guide `docs/guides/tests-ecran/`), and the `tests-complets` status the image build requires.
+How Kanevas is tested and proven: the attested suite and its levels declared in `.sdlc.yaml` (`scripts/tests-attestes.mjs`, `niveaux-tests.mjs`, `rejouer-tests.mjs`, `avancement-tests.mjs`), the choice of screen tests by the screens a change touches, the socle list, the reach of a server test, progress reporting, Playwright (`scripts/playwright.mjs`), the screen tests of `src/e2e/` and their inventory (guide `docs/guides/tests-ecran/`), and the `tests-complets` status the image build requires.
 
-The subsystem is test tooling only: no product code moves for it. The rule for writing a screen test and the inventory of the screen tests live in the guide [`docs/guides/tests-ecran/`](../guides/tests-ecran/README.md), which this page cites and does not copy.
+The subsystem adds no product behaviour; the reach of a server test does shape product code (`monterApp`, the posed tool registry, the stub seeds by subsystem, [portee.md](harnais/portee.md)). The rule for writing a screen test and the inventory of the screen tests live in the guide [`docs/guides/tests-ecran/`](../guides/tests-ecran/README.md), which this page cites and does not copy.
 
 ## Pages
 
@@ -10,6 +10,7 @@ The subsystem is test tooling only: no product code moves for it. The rule for w
 |---|---|
 | [preuve.md](harnais/preuve.md) | The screen-test harness `src/e2e/harnais.test.ts`: `attendre`, the per-action waits, the ban on fixed delays, the failure without Playwright, the rebuild of `dist/` |
 | [niveaux.md](harnais/niveaux.md) | The levels of the attested suite (`commande`, `fiche`, `ecrans`, `local`, `rejouer`), the declaration `tests:` of `.sdlc.yaml`, the installation, the judging scripts taken from `main`, the progress report and the socle (`socle_liste`, `jouer`) |
+| [portee.md](harnais/portee.md) | The reach of a server test: `monterApp` and its parts, the posed tool registry, the stub seeds by subsystem, literal reads, how an application literal is read, the ceilings and the tests played for every change |
 | [ecrans.md](harnais/ecrans.md) | The choice of screen tests by touched screens: the import graph, barrels, type-only imports, `import.meta.glob`, Rust modules, the header `// ecrans:`, `ecrans_liste`, and the reading of the interface library (`package.json`, `ui/index.ts`, `composants.tsx`, `ui.css`) |
 
 ## Needs
@@ -39,6 +40,7 @@ No table. Two git-ignored TAP files are the subsystem's data:
 - **When in doubt, we play.** A touched path that no rule places, a doubt in the parser, a non-literal read: the choice widens, never narrows ([ecrans.md](harnais/ecrans.md), [niveaux.md](harnais/niveaux.md)).
 - **The judges come from `main`.** Only the scripts that judge the tests are taken from `origin/main`; `package.json` and the install and build scripts stay the branch's.
 - **One computation of each choice.** `scripts/niveaux-tests.mjs` computes the screens, the `fiche` choice and the socle; `tests-attestes.mjs` and the declared list commands call it as a subprocess.
+- **A server test mounts its subsystem.** Its routes through `monterApp`, its tools posed, its stub data from its subsystem's seed, its file reads by literal; none is in doubt, and the few that mount the whole application or the whole stub are named with their reason ([portee.md](harnais/portee.md)).
 - **Each trap is a test of the script.** A rule that narrows a choice has a test in `src/scripts-tests/` that fails without it.
 - **No fixed delay in a screen test, and no skip without Playwright** ([preuve.md](harnais/preuve.md)).
 
@@ -69,6 +71,9 @@ One ADR per decision, in [`docs/adr/`](../adr).
 | [AD-niveau-5](../adr/ad-niveau-5-ecrans.md) | `ecrans:` plays the screen tests of the touched screens, `fiche:` the suite minus the others | [niveaux.md](harnais/niveaux.md) |
 | [AD-niveau-6](../adr/ad-niveau-6-rejouer.md) | `rejouer:` stands alone in a fresh extraction | [niveaux.md](harnais/niveaux.md) |
 | [AD-niveau-7](../adr/ad-niveau-7-the-tag-s-build-asks-for-the.md) | The tag's build asks for the level | [niveaux.md](harnais/niveaux.md) |
+| [AD-rejeu-1](../adr/ad-rejeu-1-replay-plays-whole-files.md) | `rejouer:` plays the whole file of each named test | [niveaux.md](harnais/niveaux.md) |
+| [AD-rejeu-2](../adr/ad-rejeu-2-a-title-is-compared-by-its-value.md) | A test title is compared by its value, not its source text | [niveaux.md](harnais/niveaux.md) |
+| [AD-rejeu-3](../adr/ad-rejeu-3-one-argument-is-one-name.md) | One argument is one name | [niveaux.md](harnais/niveaux.md) |
 | [AD-outillage-1](../adr/ad-outillage-1-tests-tooling-from-main.md) | Only the scripts that judge are taken from `main` | [niveaux.md](harnais/niveaux.md) |
 | [AD-socle-1](../adr/ad-socle-1-the-socle-is-computed-by-the-level.md) | The socle is computed by the level `socle` of `scripts/niveaux-tests.mjs` | [niveaux.md](harnais/niveaux.md) |
 | [AD-socle-2](../adr/ad-socle-2-a-screen-test.md) | A screen test is in the socle exactly when the screen levels choose it | [niveaux.md](harnais/niveaux.md) |
@@ -80,6 +85,14 @@ One ADR per decision, in [`docs/adr/`](../adr).
 | [AD-socle-8](../adr/ad-socle-8-an-empty-list-is-a-green-with.md) | An empty list is a green with no test | [niveaux.md](harnais/niveaux.md) |
 | [AD-socle-9](../adr/ad-socle-9-the-declaration-is-made-together-and-read.md) | The socle declaration is made together and read on `main` | [niveaux.md](harnais/niveaux.md) |
 | [AD-socle-10](../adr/ad-socle-10-a-trap-is-a-test-of-the.md) | A trap of the socle is a test of the script | [niveaux.md](harnais/niveaux.md) |
+| [AD-sous-systeme-1](../adr/ad-sous-systeme-1-an-application-literal-is-a-read-only-in-a-path.md) | An application literal is a read of the repository only where it builds a path | [portee.md](harnais/portee.md) |
+| [AD-sous-systeme-2](../adr/ad-sous-systeme-2-the-tool-registry-is-posed-not-imported.md) | The tool registry is posed at startup, never imported with its modules | [portee.md](harnais/portee.md) |
+| [AD-sous-systeme-3](../adr/ad-sous-systeme-3-a-server-test-mounts-the-routes-it-exercises.md) | A server test mounts the routes it exercises, through the same composition as the application | [portee.md](harnais/portee.md) |
+| [AD-sous-systeme-4](../adr/ad-sous-systeme-4-the-stub-world-is-seeded-by-subsystem.md) | The stub world is seeded by subsystem, and the whole world stays the same | [portee.md](harnais/portee.md) |
+| [AD-sous-systeme-5](../adr/ad-sous-systeme-5-a-test-reads-the-repository-by-a-literal.md) | A test reads the repository by a literal path | [portee.md](harnais/portee.md) |
+| [AD-sous-systeme-6](../adr/ad-sous-systeme-6-the-tests-played-for-every-change-are-named.md) | The tests played for every change are named, and a guard keeps the others narrow | [portee.md](harnais/portee.md) |
+| [AD-sous-systeme-7](../adr/ad-sous-systeme-7-a-shared-outillage-carries-no-tool-subsystem.md) | A shared test outillage carries no tool subsystem of its own | [portee.md](harnais/portee.md) |
+| [AD-sous-systeme-8](../adr/ad-sous-systeme-8-a-core-file-imports-no-character-service.md) | A core file imports nothing from the character service | [portee.md](harnais/portee.md) |
 | [AD-ecrans-liste-1](../adr/ad-ecrans-liste-1-screen-list-tests.md) | `tests.ecrans_liste` names the screen tests without playing them | [ecrans.md](harnais/ecrans.md) |
 | [AD-ecrans-liste-2](../adr/ad-ecrans-liste-2-it-needs-no-build-no-playwright-and.md) | The list needs no build, no Playwright and plays no test | [ecrans.md](harnais/ecrans.md) |
 | [AD-ecrans-ui-1](../adr/ad-ecrans-ui-1-the-choice-may-read-the-base-version.md) | The choice may read the base version of a touched file | [ecrans.md](harnais/ecrans.md) |

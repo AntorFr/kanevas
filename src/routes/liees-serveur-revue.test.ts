@@ -7,9 +7,9 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type Hote = { cookie: string };
 type Verbe = 'GET' | 'POST' | 'PATCH' | 'PUT';
 
@@ -31,8 +31,8 @@ type Groupe = {
 type Reponse = { profondeurAtteinte: boolean; groupes: Groupe[] };
 
 async function bouchon() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const u = app.db.prepare('SELECT id FROM univers WHERE nom = ?').get("Lame d'Ébène") as { id: number };
@@ -117,7 +117,7 @@ test('bouchon : validation 400 et fiche inconnue = fiche non lue', async () => {
 // ---------- own data ----------
 
 async function monde() {
-  const app = await buildApp();
+  const app = await monterInstance();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const appel = (h: Hote, method: Verbe, url: string, payload?: object) => app.inject({ method, url, headers: h, payload });

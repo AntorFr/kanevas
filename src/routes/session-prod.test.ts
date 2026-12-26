@@ -8,10 +8,10 @@ process.env.OIDC_CLIENT_ID = 'kanevas';
 process.env.OIDC_CLIENT_SECRET = 'secret';
 process.env.OIDC_REDIRECT_URI = 'https://kanevas.example/api/auth/oidc/callback';
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 
 test('sans KANEVAS_STUB : /connexion-bouchon répond 404, GET comme POST, sans session', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const get = await app.inject({ url: '/connexion-bouchon' });
   assert.equal(get.statusCode, 404);
   assert.ok(get.body.includes('Page introuvable.'));
@@ -27,7 +27,7 @@ test('sans KANEVAS_STUB : /connexion-bouchon répond 404, GET comme POST, sans s
 });
 
 test('sans session : /api/moi 401, page → connexion Authelia, pas de bandeau bouchon', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   assert.equal((await app.inject({ url: '/api/moi' })).statusCode, 401);
   const page = await app.inject({ url: '/univers' });
   assert.equal(page.statusCode, 302);
@@ -38,7 +38,7 @@ test('sans session : /api/moi 401, page → connexion Authelia, pas de bandeau b
 });
 
 test('page « Connexion refusée » : texte de docs/ecrans.md, lien Réessayer, rien d’autre', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const res = await app.inject({
     url: '/api/auth/oidc/callback?code=x&state=y',
     headers: { accept: 'text/html' },
@@ -51,7 +51,7 @@ test('page « Connexion refusée » : texte de docs/ecrans.md, lien Réessayer, 
 });
 
 test('page « Connexion indisponible » quand Authelia ne répond pas', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const res = await app.inject({ url: '/api/auth/oidc/login' });
   assert.equal(res.statusCode, 503);
   assert.ok(res.body.includes('Authelia ne répond pas pour l’instant. Réessayez dans un moment.'));

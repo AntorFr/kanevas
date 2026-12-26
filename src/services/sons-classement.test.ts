@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -21,6 +21,7 @@ import {
   importerSon,
 } from './sons.js';
 import { creerUnivers } from './univers.js';
+import { existsTmp } from '../routes/fichiers-temporaires.js';
 
 const MP3 = (n: number) => Buffer.concat([Buffer.from('ID3'), Buffer.alloc(40, n)]);
 const flux = (b: Buffer) => Readable.from([b]);
@@ -112,7 +113,7 @@ test('remplacement : octets différents → nom, clé, étiquettes restent, vers
   assert.deepEqual(r.son.etiquettes, e1.etiquettes);
   assert.equal(r.son.version, e1.version + 1);
   assert.equal(r.son.ecoute, false);
-  assert.ok(existsSync(join(m.racine, ancien)) || existsSync(ancien), 'ancien fichier encore là');
+  assert.ok(existsTmp(join(m.racine, ancien)) || existsTmp(ancien), 'ancien fichier encore là');
   // stale version
   const e = await err(() => remplacerFichier(m.db, m.a, m.u.id, s.cle, e1.version, flux(MP3(5)), m.racine));
   assert.equal(e?.detail, 'son_modifie');

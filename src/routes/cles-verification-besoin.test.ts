@@ -14,9 +14,9 @@ process.env.FRONTEND_DIR = racine;
 delete process.env.DB_PATH;
 mkdirSync(join(racine, 'assets'), { recursive: true });
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 async function connecter(app: App, compte: string): Promise<H> {
   const res = await app.inject({
@@ -29,7 +29,7 @@ async function connecter(app: App, compte: string): Promise<H> {
 }
 
 async function monter() {
-  const app = await buildApp();
+  const app = await monterApi();
   const antor = await connecter(app, 'antor');
   const req = (h: H, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: object) =>
     app.inject({ method, url, headers: h, payload });
