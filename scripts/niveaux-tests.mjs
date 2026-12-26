@@ -927,6 +927,16 @@ function lectures(source, fichier) {
     ts.forEachChild(n, initialiseurs);
   };
   initialiseurs(sf);
+  // AD-sous-systeme-1: `exec` / `execSync` launch only when called bare or as a property of a namespace bound to node:child_process.
+  const espaces = new Set();
+  for (const st of sf.statements) {
+    if (!ts.isImportDeclaration(st) || !ts.isStringLiteralLike(st.moduleSpecifier) || !/^(node:)?child_process$/.test(st.moduleSpecifier.text)) continue;
+    const c = st.importClause;
+    if (c?.name) espaces.add(c.name.text);
+    if (c?.namedBindings && ts.isNamespaceImport(c.namedBindings)) espaces.add(c.namedBindings.name.text);
+  }
+  const shell = (e) => (ts.isIdentifier(e) ? SHELLS.has(e.text)
+    : ts.isPropertyAccessExpression(e) && SHELLS.has(e.name.text) && ts.isIdentifier(e.expression) && espaces.has(e.expression.text));
   const nomAppel = (e) => (ts.isIdentifier(e) ? e.text : ts.isPropertyAccessExpression(e) ? e.name.text : null);
   const litteral = (e, prof = 0) => {
     if (!e || prof > 6) return false;
@@ -948,6 +958,20 @@ function lectures(source, fichier) {
     }
     return false;
   };
+  // AD-sous-systeme-1: the literals that build a path received by a read, a listing, a launch or an import(), directly, through
+  // the path builders or through a constant; an application source keeps only these as edges.
+  const litterauxLus = new Set();
+  const recevoir = (e, vus = new Set()) => {
+    if (!e) return;
+    if (ts.isStringLiteralLike(e)) { litterauxLus.add(e.text); if (/\s/.test(e.text)) for (const m of e.text.split(/\s+/)) litterauxLus.add(m.replace(/^['"]|['"]$/g, '')); return; }
+    if (ts.isIdentifier(e)) {
+      if (consts.has(e.text) && !vus.has(e.text)) { vus.add(e.text); recevoir(consts.get(e.text), vus); }
+      return;
+    }
+    if (ts.isTemplateExpression(e)) litterauxLus.add(e.head.text);
+    ts.forEachChild(e, (c) => recevoir(c, vus));
+    if (ts.isTemplateExpression(e)) for (const sp of e.templateSpans) litterauxLus.add(sp.literal.text);
+  };
   const commande = (e) => ts.isStringLiteralLike(e) || (e && ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === 'process');
   const visiter = (n) => {
     if (ts.isStringLiteralLike(n)) {
@@ -965,14 +989,15 @@ function lectures(source, fichier) {
     } else if (ts.isCallExpression(n)) {
       const nom = nomAppel(n.expression);
       const a = n.arguments[0];
+      if (LECTURES.has(nom) || LANCEURS.has(nom) || shell(n.expression) || n.expression.kind === K.ImportKeyword) n.arguments.forEach((x) => recevoir(x));
       if (LECTURES.has(nom) && !litteral(a)) douteux = true;
       else if (LANCEURS.has(nom) && !commande(a) && !litteral(a)) douteux = true;
-      else if (SHELLS.has(nom) && !litteral(a)) douteux = true;
+      else if (shell(n.expression) && !litteral(a)) douteux = true;
     }
     ts.forEachChild(n, visiter);
   };
   visiter(sf);
-  return { litteraux, douteux, construit };
+  return { litteraux, litterauxLus, douteux, construit };
 }
 
 /** The tracked files a literal names: a file, or a folder (every file under it), from the root then from the folder of `depuis`. */
@@ -992,16 +1017,13 @@ function fichiersNommes(litteral, depuis, fichiers, dossiers) {
 }
 
 /**
- * AD-socle-1 to 6: the test files (`src/`, `frontend/src/`) that the `touches` can reach, sorted; the screen tests are exactly
- * those `choisirTestsEcran` chooses (AD-socle-2). When in doubt, every test.
+ * AD-socle-4: what each test file of `src/` and `frontend/src/` reaches, `Map<test, { vus, douteux, construit }>`: the files
+ * (another test file among them), whether it is in doubt, whether it serves the build. Read by `choisirSocle` and by the guard of
+ * the tests played for every change (AD-sous-systeme-6).
  */
-export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'utf8'), lireBase = () => null) {
-  const ecrans = choisirTestsEcran(touches, fichiers, lire, lireBase);
+export function porteesSocle(fichiers, lire) {
   const tous = choisirFichiers(fichiers.filter((f) => f.startsWith('src/') || f.startsWith('frontend/src/')));
-  const horsEcran = tous.filter((f) => !TEST_ECRAN.test(f));
   const existants = new Set(fichiers);
-  const choisis = new Set(ecrans);
-  const toutJouer = () => horsEcran.forEach((f) => choisis.add(f));
 
   const dossiers = new Map(); // folder → tracked files under it
   for (const f of fichiers) {
@@ -1032,7 +1054,9 @@ export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'u
     for (const w of noeudsWasm(f, a, modulesConnus)) r.vers.add(w);
     const l = lectures(lire(f), f);
     let explique = false;
-    for (const t of l.litteraux) {
+    // The application's own sources: a literal is an edge only when it builds a path that a read, a launch or an import() receives.
+    const applicatif = (f.startsWith('src/') || f.startsWith('frontend/src/')) && !f.endsWith('.test.ts') && !f.startsWith('src/e2e/') && !f.startsWith('src/scripts-tests/');
+    for (const t of applicatif ? l.litterauxLus : l.litteraux) {
       const n = fichiersNommes(t, f, existants, dossiers);
       if (!n) continue;
       if (n.dossier) explique = true;
@@ -1040,7 +1064,6 @@ export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'u
     }
     // The application's own sources read volumes at run time (data dirs, uploads): that is not a read of the repository, and
     // counting it would put every test in doubt. The doubt is that of what a test, its harness and the scripts read.
-    const applicatif = (f.startsWith('src/') || f.startsWith('frontend/src/')) && !f.endsWith('.test.ts') && !f.startsWith('src/e2e/') && !f.startsWith('src/scripts-tests/');
     r.douteux = l.douteux && !explique && !applicatif;
     r.construit = l.construit && !applicatif; // the test or its harness serves the build; the application merely knows where it is
     return r;
@@ -1061,6 +1084,24 @@ export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'u
     return { vus, douteux, construit };
   };
   const portees = new Map(tous.map((t) => [t, atteinte(t)]));
+  return portees;
+}
+
+/**
+ * AD-socle-1 to 6: the test files (`src/`, `frontend/src/`) that the `touches` can reach, sorted; the screen tests are exactly
+ * those `choisirTestsEcran` chooses (AD-socle-2). When in doubt, every test.
+ */
+export function choisirSocle(touches, fichiers, lire = (f) => readFileSync(f, 'utf8'), lireBase = () => null) {
+  const ecrans = choisirTestsEcran(touches, fichiers, lire, lireBase);
+  const tous = choisirFichiers(fichiers.filter((f) => f.startsWith('src/') || f.startsWith('frontend/src/')));
+  const horsEcran = tous.filter((f) => !TEST_ECRAN.test(f));
+  const existants = new Set(fichiers);
+  const choisis = new Set(ecrans);
+  const toutJouer = () => horsEcran.forEach((f) => choisis.add(f));
+
+  const { analyse, cible } = outilsModules(fichiers, lire);
+  const modulesConnus = new Set(fichiers.map((f) => MODULE_RUST.exec(f)?.[1]).filter(Boolean).map(nomDeModule));
+  const portees = porteesSocle(fichiers, lire);
   const placees = new Set();
   for (const p of portees.values()) p.vus.forEach((f) => placees.add(f));
   const { graphe, ecartes } = lireGraphe(fichiers, lire);

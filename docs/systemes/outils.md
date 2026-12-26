@@ -87,7 +87,7 @@ The two `essai_*` tables exist in every database and stay empty outside the test
 
 ## Invariants
 
-1. A tool is identified by `module/outil` in the **code list** (`src/outils/registre.ts`); a setting row exists only for a tool of that list, at most one per (system, tool) and per (universe, tool). The core imports no module by name (AD-121 (module declaration)).
+1. A tool is identified by `module/outil` in the **code list** (`src/outils/modules.ts`, posed in `src/outils/registre.ts` at startup, AD-sous-systeme-2); a setting row exists only for a tool of that list, at most one per (system, tool) and per (universe, tool). The core imports no module by name (AD-121 (module declaration)).
 2. No row: the system has the tool disabled (the default the tool declares) and the universe follows its system.
 3. A tool the actor cannot use (disabled, hidden from the role, unknown, not applicable) is **not found**, byte for byte like an unregistered path (`reply.callNotFound()`), never a service `introuvable` JSON. Tool routes are in the guarded session scope, never in the import scope.
 4. `services/outils.ts` is the only reader and writer of `outils_systeme`, `outils_univers` and `systemes_jeu.responsable_id`. The responsible writes system level; a GM writes universe level; the administrator as such does nothing.

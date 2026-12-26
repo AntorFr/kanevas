@@ -8,7 +8,7 @@ process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { repondre } = await import('../services/assistant/repondre.js');
 const { catalogueDe } = await import('../services/assistant/catalogue.js');
 import type { DemandeAgent } from '../services/assistant/transport.js';
@@ -17,11 +17,11 @@ const SKILL = '---\nname: Rappel\ndescription: Rappelle.\n---\nCorps.';
 const SEPT = ['lister_elements_agentiques', 'lire_element_agentique', 'ajouter_element_agentique', 'modifier_element_agentique',
   'retirer_element_agentique', 'importer_element', 'retirer_import_element'];
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 const one = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
 
 async function monde() {
-  const app = await buildApp();
+  const app = await monterApi();
   await app.listen({ port: 0, host: '127.0.0.1' });
   const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   const cx = async (compte: string) => {

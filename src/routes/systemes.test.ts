@@ -5,8 +5,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterInstance } = await import('./monde-routes-instance.js');
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type H = { cookie: string };
 
 async function connecter(app: App, compte: string): Promise<H> {
@@ -38,7 +38,7 @@ async function monde(app: App) {
 }
 
 test('sans session, chaque route répond 401', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const routes: [Parameters<typeof appel>[2], string][] = [
     ['GET', '/api/systemes'],
     ['GET', '/api/systemes/catalogue'],
@@ -54,7 +54,7 @@ test('sans session, chaque route répond 401', async () => {
 });
 
 test('routes retirées : 404 pour un compte connecté', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const w = await monde(app);
   await appel(app, w.antor, 'POST', `/api/univers/${w.lame.id}/systeme-nouveau`, { nom: 'S' });
   for (const [m, u] of [
@@ -70,7 +70,7 @@ test('routes retirées : 404 pour un compte connecté', async () => {
 });
 
 test('catalogue : couples (id, nom) seuls, MJ seulement ; création ; nom pris 409 nom_pris', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const w = await monde(app);
   const cree = await appel(app, w.antor, 'POST', '/api/systemes', { nom: 'Epees & Sorts' });
   assert.equal(cree.statusCode, 201);
@@ -96,7 +96,7 @@ test('catalogue : couples (id, nom) seuls, MJ seulement ; création ; nom pris 4
 });
 
 test('GET /api/systemes : systèmes visibles, forme exacte, Teo vide, Mira son seul univers', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const w = await monde(app);
   const cof = (await appel(app, w.antor, 'POST', `/api/univers/${w.lame.id}/systeme-nouveau`, { nom: 'CoF Mini' })).json();
   await appel(app, w.mira, 'PUT', `/api/univers/${w.mirU.id}/systeme`, { systemeId: cof.id });
@@ -131,7 +131,7 @@ test('GET /api/systemes : systèmes visibles, forme exacte, Teo vide, Mira son s
 });
 
 test('GET /api/univers et /api/univers/:id : système et nbMembres', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const w = await monde(app);
   const s = (await appel(app, w.antor, 'POST', `/api/univers/${w.lame.id}/systeme-nouveau`, { nom: 'CoF Mini' })).json();
   const un = (await appel(app, w.lea, 'GET', `/api/univers/${w.lame.id}`)).json();
@@ -146,7 +146,7 @@ test('GET /api/univers et /api/univers/:id : système et nbMembres', async () =>
 });
 
 test('PATCH univers : Antor oui, Léa 403, Teo 404', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const w = await monde(app);
   const url = `/api/univers/${w.lame.id}`;
   const ok = await appel(app, w.antor, 'PATCH', url, { nom: 'Lame d’Ébène', description: 'Une lame.' });
@@ -162,7 +162,7 @@ test('PATCH univers : Antor oui, Léa 403, Teo 404', async () => {
 });
 
 test('rattacher, détacher, créer et rattacher ; droits', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const w = await monde(app);
   const sys = (await appel(app, w.antor, 'POST', '/api/systemes', { nom: 'Épées' })).json();
   const put = `/api/univers/${w.lame.id}/systeme`;
@@ -199,7 +199,7 @@ test('rattacher, détacher, créer et rattacher ; droits', async () => {
 });
 
 test('lecture : 404 de corps identique (inconnu, sans rôle, non rattaché, non entier) ; pas de fuite de noms', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const w = await monde(app);
   const sys = (await appel(app, w.antor, 'POST', '/api/systemes', { nom: 'Commun' })).json();
   await appel(app, w.antor, 'PUT', `/api/univers/${w.lame.id}/systeme`, { systemeId: sys.id });
@@ -227,7 +227,7 @@ test('lecture : 404 de corps identique (inconnu, sans rôle, non rattaché, non 
 });
 
 test('PUT types : réservé aux MJ du système ; un MJ d’univers rattaché reçoit 403, un étranger 404', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const w = await monde(app);
   const s = (await appel(app, w.antor, 'POST', `/api/univers/${w.lame.id}/systeme-nouveau`, { nom: 'A' })).json();
   const url = `/api/systemes/${s.id}/types/objet`;
@@ -237,7 +237,7 @@ test('PUT types : réservé aux MJ du système ; un MJ d’univers rattaché re�
 });
 
 test('aucune route ne supprime', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const w = await monde(app);
   const s = (await appel(app, w.antor, 'POST', `/api/univers/${w.lame.id}/systeme-nouveau`, { nom: 'S' })).json();
   for (const u of ['/api/systemes', `/api/systemes/${s.id}`]) {

@@ -9,12 +9,12 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi } = await import('./monde-routes-api.js');
+const { semerMondeApi } = await import('./monde-routes-api.js');
 const { repondre } = await import('../services/assistant/repondre.js');
 import type { DemandeAgent } from '../services/assistant/transport.js';
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 
 const L = '/api/instance/agentique/elements';
@@ -28,8 +28,8 @@ async function connecter(app: App, compte: string): Promise<H> {
 }
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterApi();
+  assert.equal(semerMondeApi(app.db), true);
   const h: Record<string, H> = {};
   for (const c of ['admin', 'antor', 'lea']) h[c] = await connecter(app, c);
   const r = await app.inject({ method: 'POST', url: '/api/univers', headers: h.antor, payload: { nom: 'Table agents' } });
@@ -287,8 +287,8 @@ test('P-38 · un refus d’outil dans le tour de l’agent n’est pas un échec
 // --- le bouchon d'Essai Kanka, par la route de l'assistant (README, recette des agents) -------------------------
 
 async function bouchon() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterApi();
+  assert.equal(semerMondeApi(app.db), true);
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const U = one(app, 'SELECT id FROM univers WHERE nom = ?', 'Essai Kanka').id as number;

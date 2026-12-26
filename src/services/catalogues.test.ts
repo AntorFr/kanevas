@@ -5,6 +5,9 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 
+const { poserModules } = await import('../outils/registre.js');
+const { essai } = await import('../outils/essai/index.js');
+poserModules([essai]);
 const { migrate, openDb } = await import('../db/db.js');
 const { assurerCompte } = await import('./comptes.js');
 const { ajouterMembre } = await import('./membres.js');

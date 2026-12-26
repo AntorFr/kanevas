@@ -2,7 +2,7 @@
 // Door: POST /api/univers/:id/fichiers with the multipart fields `personnage` and `version`, on the stub seed
 // (Éneria d'essai: Mira and Antor GM, Léa and Roxane players; Marta Venn linked to Léa, Orlan Pike linked to nobody).
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -13,18 +13,18 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterPersonnages, semerMondePersonnages } = await import('../outils/swn/monde-personnages.js');
+const { compterFichiersTmp } = await import('./fichiers-temporaires.js');
 const { encoderSession, SESSION_COOKIE } = await import('../services/session.js');
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
 const PDF = Buffer.from('%PDF-1.4 tarifs');
 const one = (app: any, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
-const octets = () => readdirSync(RACINE, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
+const octets = () => compterFichiersTmp(RACINE);
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterPersonnages();
+  assert.equal(semerMondePersonnages(app.db), true);
   const cid = (u: string) => one(app, 'SELECT id FROM comptes WHERE username = ?', u).id as number;
   const cookie = (u: string) => ({ cookie: `${SESSION_COOKIE}=${app.signCookie(encoderSession({ id: cid(u), groups: [] }))}` });
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;

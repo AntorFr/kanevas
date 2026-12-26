@@ -11,12 +11,11 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = mkdtempSync(join(tmpdir(), 'synchro-compl-'));
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
 
 async function monter() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterApi();
+  semerMondeApi(app.db);
   const u = app.db.prepare("SELECT id FROM univers WHERE nom = 'Essai Kanka'").get() as { id: number };
   const inj = (method: string, url: string, payload?: unknown, h: Record<string, string> = {}) =>
     app.inject({ method: method as 'GET', url: `/api/v1/univers/${u.id}${url}`, headers: { authorization: `Bearer ${JETON_BOUCHON}`, ...h }, payload: payload as object });

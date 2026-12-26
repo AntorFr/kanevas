@@ -7,13 +7,12 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../../app.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { monterPersonnages, semerMondePersonnages } = await import('./monde-personnages.js');
 const { encoderSession, SESSION_COOKIE } = await import('../../services/session.js');
 
 test('description : lisible par le joueur lié et le MJ ; un segment non numérique n\'est pas un personnage', async () => {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterPersonnages();
+  assert.equal(semerMondePersonnages(app.db), true);
   const cid = (u: string) => (app.db.prepare('SELECT id FROM comptes WHERE username = ?').get(u) as any).id as number;
   const h = (u: string) => ({ cookie: `${SESSION_COOKIE}=${app.signCookie(encoderSession({ id: cid(u), groups: [] }))}` });
   const E = (app.db.prepare('SELECT id FROM univers WHERE nom = ?').get("Éneria d'essai") as any).id as number;

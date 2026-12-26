@@ -11,16 +11,16 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = mkdtempSync(join(tmpdir(), 'import-vivante-'));
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi } = await import('./monde-routes-api.js');
+const { semerMondeApi } = await import('./monde-routes-api.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { creerFiche } = await import('../services/fiches.js');
 const { poserIllustrationVivante } = await import('../services/fichiers.js');
 
 test('PATCH {illustration: clé} sur une fiche à illustration vivante : le fichier la remplace, la paire est effacée', async () => {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterApi();
+  semerMondeApi(app.db);
   const u = app.db.prepare("SELECT id FROM univers WHERE nom = 'Essai Kanka'").get() as { id: number };
   const antor = trouverCompte(app.db, 'antor')!.id;
   const auth = { authorization: `Bearer ${creerJeton(app.db, antor, { nom: 'E', dureeJours: 30, acces: { tous: true, niveauTous: 'ecriture' } } as never, app.horloge()).valeur}` };

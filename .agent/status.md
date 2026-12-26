@@ -5,7 +5,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 
 ## État
 
-- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations `src/db/migrations/` jusqu'à 0069 sur la branche `epic/kanevas-personnages` : `swn-personnages`, AD-51) et
+- **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations jusqu'à 0069, AD-51) et
   frontend React/Vite, une image, un pod. Connexion OIDC (bouchon `KANEVAS_STUB=1`), rôles lus à chaque requête dans `membres`.
 - **Doc au régime des docs** : `ARCHITECTURE.md` est la carte (vue d'ensemble, modules, quatorze sous-systèmes, invariants
   transverses) ; chaque sous-système a sa page `docs/systemes/<nom>.md` et ses sous-pages, ses ADR sont dans `docs/adr/`
@@ -20,12 +20,10 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **Epics en cours sur leur branche, doc encore à l'ancienne** : `kanevas-navigation-univers`,
   `kanevas-factions` ; leur rattrapage de `main` range leur texte dans les pages de sous-système, d'après la correspondance
   « ancienne section → nouvelle page » publiée dans la discussion de `kanevas-docs-regime`.
-- **`kanevas-personnages` (epic, branche `epic/kanevas-personnages`, pas dans `main`)** : fiche de personnage SWN
-  (`swn/personnages`) : lecture (E-45, garde `peut(...)`), allure (jetons `--pj-*`), import par jeton, gestion (`-gerer`).
-  Pièges : `/catalogue` se déclare avant `/:pid` ; un personnage illisible répond le 404 d'une route inconnue ; aucun texte
-  du livre. Reste : `creer`, `monter`, E-46, impression, assistant. Doc : `docs/systemes/outils/personnages*.md`.
-- **`kanevas-navigation-univers` (déjà dans cette branche)** : menu E-42 (`menu.ts`) et ouverture rapide E-44 (un seul écouteur `/`,
-  `cadre/raccourci.ts`). Doc : `docs/systemes/outils/navigation*.md`.
+- **`kanevas-personnages`** (branche d'epic, pas dans `main`) : fiche SWN, E-45, import, `-gerer`.
+  Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre.
+  Reste : `creer`, `monter`, E-46, impression, assistant. Doc : `outils/personnages*.md`.
+- **`kanevas-navigation-univers`** (ici aussi) : E-42, E-44. Doc : `outils/navigation*.md`.
 - **Suite lente** : le jeu du socle entier a dépassé 120 min ; `delai:` de `.sdlc.yaml` vaut 180 min ; un jeu coupé par
   l'échéance n'est pas un rouge, il se relance.
 - **Pellicule** : bloc `+++pellicule` … `+++` lu une image à la fois (`ui/pellicule.tsx`), inséré depuis l'éditeur (bouton « Pellicule », `SelecteurFichier` en mode `multiple`) ; page `docs/systemes/mediatheque/pellicule.md`, ADR `ad-pellicule-1` à `6`, recette « Film strip recipe » du README.
@@ -67,6 +65,9 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **Suite attestée en pod** : lire le message d'un rouge avant de relancer. « server did not start » avec « /healthz not ready »
   veut dire un serveur resté sans CPU : ne pas allonger le délai, chercher ce qui le bloque. Les attentes d'un test d'écran se font
   sur des éléments, jamais `networkidle`.
+- **Test serveur** : il monte son sous-système (`monterApp`, `poserModules`, semis de `src/bouchon/semis/`), lit le dépôt par un
+  littéral. `socle-portee-lisible.test.ts` juge la portée (doute, imports globaux sans ligne, plafonds) : `portee.md`.
+  Les tests des branches d'epic suivent cette règle à leur rattrapage de `main` (personnages compris, AD-sous-systeme-8).
 - **Bouchon** : sur une base sans univers, `semerBouchon` pose le monde de recette (Lame d'Ébène, Landes grises, CoF Mini,
   Essai Kanka) ; `KANEVAS_SANS_SEMIS=1` le coupe. Jamais hors bouchon.
 - **Production sans `/data`** : base en mémoire (avertissement) ; la clé de session vient de `SESSION_SECRET`, sinon de

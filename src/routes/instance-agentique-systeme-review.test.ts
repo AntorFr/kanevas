@@ -13,8 +13,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterApi } = await import('./monde-routes-api.js');
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 
 async function connecter(app: App, compte: string): Promise<H> {
@@ -36,7 +36,7 @@ const imp = (id: string | number, s: number | string) => `${L}/${id}/imports/sys
 const n = (app: App, sql: string) => (app.db.prepare(sql).get() as { n: number }).n;
 
 async function monde() {
-  const app = await buildApp();
+  const app = await monterApi();
   const admin = await connecter(app, 'admin');
   const u1 = (await appel(app, admin, 'POST', '/api/univers', { nom: 'U1' })).json().id as number;
   const u2 = (await appel(app, admin, 'POST', '/api/univers', { nom: 'U2' })).json().id as number;
@@ -165,9 +165,9 @@ test('MJ, joueur, sans rôle, anonyme : « Page introuvable. » octet pour octet
 });
 
 test('bouchon : « Rappel du système » importée « pour tous » dans « Système d’essai » seulement, pas dans Essai Kanka', async () => {
-  const app = await buildApp();
-  const { semerBouchon } = await import('../bouchon/depart.js');
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterApi();
+  const { semerMondeApi } = await import('./monde-routes-api.js');
+  assert.equal(semerMondeApi(app.db), true);
   const admin = await connecter(app, 'admin');
   const e = ((await appel(app, admin, 'GET', L)).json().elements as any[]).find((x) => x.nom === 'Rappel du système');
   assert.ok(e);

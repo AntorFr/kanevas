@@ -1,0 +1,999 @@
+## bm_assets (0)
+## bm_cartes (0)
+## bm_direction (0)
+## bm_direction_images (0)
+## bm_lots (0)
+## bm_lots_lignes (0)
+## bm_pions_proprietaires (0)
+## bm_tables (0)
+## cartes (0)
+## cles_anciennes (0)
+## comptes (6)
+{"id":1,"username":"antor","cree_le":"<masque:horloge>","admin_vu_le":null}
+{"id":2,"username":"lea","cree_le":"<masque:horloge>","admin_vu_le":null}
+{"id":3,"username":"teo","cree_le":"<masque:horloge>","admin_vu_le":null}
+{"id":4,"username":"mira","cree_le":"<masque:horloge>","admin_vu_le":null}
+{"id":5,"username":"admin","cree_le":"<masque:horloge>","admin_vu_le":"<masque:horloge>"}
+{"id":6,"username":"roxane","cree_le":"<masque:horloge>","admin_vu_le":null}
+## contexte_ecriture (0)
+## elements_agentiques (6)
+{"id":1,"sorte":"skill","nom":"Rappel du système","description":"Rappelle aux tables les règles du système.","contenu":"Rappelle les règles du système de jeu quand la table les oublie.","outils":null,"global":0,"version":1,"cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","modifie_par":5}
+{"id":2,"sorte":"skill","nom":"Préparer une séance","description":"Aide le MJ à préparer la prochaine séance.","contenu":"Propose un plan de séance à partir des fiches lues.","outils":null,"global":0,"version":1,"cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","modifie_par":5}
+{"id":3,"sorte":"skill","nom":"Notes du MJ","description":"Range les notes secrètes du MJ.","contenu":"Classe les notes du MJ sans les révéler aux joueurs.","outils":null,"global":0,"version":1,"cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","modifie_par":5}
+{"id":4,"sorte":"agent","nom":"Chef de faction","description":"Mène les factions et crée leurs fiches.","contenu":"Tu mènes les factions du monde ; tu cherches et tu crées des fiches.","outils":"[\"chercher\",\"creer_fiche\"]","global":0,"version":1,"cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","modifie_par":5}
+{"id":5,"sorte":"agent","nom":"Veilleur","description":"Surveille le monde et retrouve les fiches.","contenu":"Tu veilles sur le monde ; tu cherches des fiches, sans rien écrire.","outils":"[\"chercher\"]","global":0,"version":1,"cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","modifie_par":5}
+{"id":6,"sorte":"skill","nom":"Brouillon","description":"Un skill en cours d’écriture.","contenu":"Brouillon de skill, pas encore ouvert à un univers.","outils":null,"global":0,"version":1,"cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","modifie_par":5}
+## elements_agentiques_imports (5)
+{"id":1,"element_id":1,"univers_id":null,"systeme_id":3,"visibilite":"tous","importe_le":"<masque:horloge>","importe_par":5}
+{"id":2,"element_id":2,"univers_id":4,"systeme_id":null,"visibilite":"tous","importe_le":"<masque:horloge>","importe_par":5}
+{"id":3,"element_id":3,"univers_id":4,"systeme_id":null,"visibilite":"mj","importe_le":"<masque:horloge>","importe_par":5}
+{"id":4,"element_id":4,"univers_id":4,"systeme_id":null,"visibilite":"mj","importe_le":"<masque:horloge>","importe_par":5}
+{"id":5,"element_id":5,"univers_id":4,"systeme_id":null,"visibilite":"tous","importe_le":"<masque:horloge>","importe_par":5}
+## elements_carte (0)
+## essai_catalogue_elements (0)
+## essai_catalogue_retraits (0)
+## etiquettes (1)
+{"id":1,"univers_id":1,"nom":"Côte des Brumes","cree_le":"<masque:horloge>"}
+## fiche_alias (2)
+{"fiche_id":12,"alias":"Port-aux-Sels"}
+{"fiche_id":12,"alias":"Salport"}
+## fiche_etiquettes (2)
+{"fiche_id":12,"etiquette_id":1}
+{"fiche_id":20,"etiquette_id":1}
+## fiches (50)
+{"id":1,"univers_id":1,"type":"personnage","titre":"Maître Aldric","charge":"{\"v\":1,\"pj\":false}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"personnage:maitre-aldric","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":2,"univers_id":1,"type":"personnage","titre":"Bran Corvalis","charge":"{\"v\":1,\"pj\":false}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"personnage:bran-corvalis","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":3,"univers_id":1,"type":"personnage","titre":"Le Prieur masqué","charge":"{\"v\":1,\"pj\":false,\"disparu\":true}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"personnage:le-prieur-masque","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":4,"univers_id":1,"type":"personnage","titre":"Léa Brisefer","charge":"{\"v\":1,\"pj\":true}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"personnage:lea-brisefer","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":5,"univers_id":1,"type":"personnage","titre":"Dame Ombeline de Val-Fortin","charge":"{\"v\":1,\"pj\":false}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"personnage:dame-ombeline-de-val-fortin","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":6,"univers_id":1,"type":"personnage","titre":"Suie","charge":"{\"v\":1,\"pj\":false}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"personnage:suie","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":7,"univers_id":1,"type":"personnage","titre":"Le Portrait de l'échec","charge":"{\"v\":1,\"pj\":false}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"personnage:le-portrait-de-l-echec","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":8,"univers_id":1,"type":"lieu","titre":"Val-Fortin","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"lieu:val-fortin","parent_id":null,"sous_type":"Ville","illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":9,"univers_id":1,"type":"lieu","titre":"Le Pendu Joyeux","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"lieu:le-pendu-joyeux","parent_id":null,"sous_type":"Taverne","illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":10,"univers_id":1,"type":"lieu","titre":"Rue des Cordiers","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"lieu:rue-des-cordiers","parent_id":null,"sous_type":"Rue","illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":11,"univers_id":1,"type":"lieu","titre":"La Fresque effacée","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"lieu:la-fresque-effacee","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":12,"univers_id":1,"type":"lieu","titre":"Port-Sel","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"lieu:port-sel","parent_id":13,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":13,"univers_id":1,"type":"lieu","titre":"Les Sphères","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"lieu:les-spheres","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":14,"univers_id":1,"type":"lieu","titre":"La Taverne du Kraken","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"lieu:la-taverne-du-kraken","parent_id":12,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":15,"univers_id":1,"type":"lieu","titre":"Les Docks","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"lieu:les-docks","parent_id":12,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":16,"univers_id":1,"type":"lieu","titre":"Le Phare aux Sels","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"lieu:le-phare-aux-sels","parent_id":12,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":17,"univers_id":1,"type":"lieu","titre":"Quartier des Cordiers","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"lieu:quartier-des-cordiers","parent_id":12,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":18,"univers_id":1,"type":"lieu","titre":"Le Repaire des contrebandiers","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"lieu:le-repaire-des-contrebandiers","parent_id":12,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":19,"univers_id":1,"type":"faction","titre":"Lames Grises","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"faction:lames-grises","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":20,"univers_id":1,"type":"faction","titre":"Cercle des Cendres","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"faction:cercle-des-cendres","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":21,"univers_id":1,"type":"savoir","titre":"Chronique de l'Âge d'Ombre","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"savoir:chronique-de-l-age-d-ombre","parent_id":null,"sous_type":"Récit","illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":22,"univers_id":1,"type":"faction","titre":"La Guilde des Brumes","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"faction:la-guilde-des-brumes","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":23,"univers_id":1,"type":"evenement","titre":"Rapport secret de l'amirauté","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"evenement:rapport-secret-de-l-amiraute","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":24,"univers_id":1,"type":"famille","titre":"Les Corvalis","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"famille:les-corvalis","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":25,"univers_id":1,"type":"creature","titre":"Le Kraken des Cales","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"creature:le-kraken-des-cales","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":26,"univers_id":4,"type":"lieu","titre":"Anse-aux-Sels","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"lieu:anse-aux-sels","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":27,"univers_id":5,"type":"vaisseau","titre":"Vent d'Orak","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"vaisseau:vent-d-orak","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":28,"univers_id":5,"type":"vaisseau","titre":"Étoile du soir","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"vaisseau:etoile-du-soir","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":29,"univers_id":5,"type":"vaisseau","titre":"Aube de Sel","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"vaisseau:aube-de-sel","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":30,"univers_id":5,"type":"personnage","titre":"Marta Venn","charge":"{\"v\":1,\"pj\":true}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"personnage:marta-venn","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":31,"univers_id":6,"type":"vaisseau","titre":"Sentinelle du voisin","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"vaisseau:sentinelle-du-voisin","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":32,"univers_id":1,"type":"aventure","titre":"La Couronne brisée","charge":"{\"v\":1,\"statut\":\"en_cours\"}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"aventure:la-couronne-brisee","parent_id":null,"sous_type":"Campagne","illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":33,"univers_id":1,"type":"aventure","titre":"Acte II — Le sceau brisé","charge":"{\"v\":1,\"statut\":\"prete\"}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"aventure:acte-ii-le-sceau-brise","parent_id":32,"sous_type":"Scénario","illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":34,"univers_id":1,"type":"compte_rendu","titre":"Séance 12","charge":"{\"v\":1,\"campagne_id\":32}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"compte_rendu:seance-12","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":35,"univers_id":8,"type":"regle","titre":"Attaque au contact","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"regle:attaque-au-contact","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":36,"univers_id":8,"type":"regle","titre":"Points de chance","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"regle:points-de-chance","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":37,"univers_id":8,"type":"regle","titre":"Repos","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"regle:repos","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":38,"univers_id":8,"type":"creature","titre":"Gobelin des Landes","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"creature:gobelin-des-landes","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":39,"univers_id":8,"type":"creature","titre":"Loup des brumes","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"creature:loup-des-brumes","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":40,"univers_id":8,"type":"creature","titre":"Sentinelle d'Ébène","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"creature:sentinelle-d-ebene","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":41,"univers_id":8,"type":"creature","titre":"Vouivre des tourbières","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"creature:vouivre-des-tourbieres","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":42,"univers_id":8,"type":"objet","titre":"Lame grise","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"objet:lame-grise","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":43,"univers_id":8,"type":"objet","titre":"Sceau de Val-Fortin","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"objet:sceau-de-val-fortin","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":44,"univers_id":12,"type":"objet","titre":"Fusil laser","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"objet:fusil-laser","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":45,"univers_id":9,"type":"regle","titre":"Initiative","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"regle:initiative","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":46,"univers_id":9,"type":"regle","titre":"Voies de capacité","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"regle:voies-de-capacite","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":47,"univers_id":9,"type":"creature","titre":"Squelette de garde","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"creature:squelette-de-garde","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":48,"univers_id":9,"type":"creature","titre":"Ogre des collines","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"creature:ogre-des-collines","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":49,"univers_id":9,"type":"objet","titre":"Potion de soin","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"objet:potion-de-soin","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+{"id":50,"univers_id":9,"type":"objet","titre":"Bâton de mage","charge":"{\"v\":1}","cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","illustration_fichier":null,"illustration_type":null,"illustration_taille":null,"cle":"objet:baton-de-mage","parent_id":null,"sous_type":null,"illustration_fichier_id":null,"creee_via":"ecran","surcharge_de":null,"illustration_outil":null,"illustration_ref":null}
+## fichiers (0)
+## fichiers_attente (0)
+## fichiers_sections (0)
+## historique (197)
+{"id":1,"univers_id":1,"fiche_id":1,"fiche_cle":"personnage:maitre-aldric","fiche_titre":"Maître Aldric","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":2,"univers_id":1,"fiche_id":1,"fiche_cle":"personnage:maitre-aldric","fiche_titre":"Maître Aldric","objet":"section","objet_cle":"apparence","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":3,"univers_id":1,"fiche_id":1,"fiche_cle":"personnage:maitre-aldric","fiche_titre":"Maître Aldric","objet":"section","objet_cle":"apparence","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":4,"univers_id":1,"fiche_id":1,"fiche_cle":"personnage:maitre-aldric","fiche_titre":"Maître Aldric","objet":"section","objet_cle":"verite-mj-seul","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":5,"univers_id":1,"fiche_id":2,"fiche_cle":"personnage:bran-corvalis","fiche_titre":"Bran Corvalis","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":6,"univers_id":1,"fiche_id":2,"fiche_cle":"personnage:bran-corvalis","fiche_titre":"Bran Corvalis","objet":"section","objet_cle":"apparence","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":7,"univers_id":1,"fiche_id":2,"fiche_cle":"personnage:bran-corvalis","fiche_titre":"Bran Corvalis","objet":"section","objet_cle":"apparence","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":8,"univers_id":1,"fiche_id":3,"fiche_cle":"personnage:le-prieur-masque","fiche_titre":"Le Prieur masqué","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":9,"univers_id":1,"fiche_id":3,"fiche_cle":"personnage:le-prieur-masque","fiche_titre":"Le Prieur masqué","objet":"section","objet_cle":"secret-mj-seul","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":10,"univers_id":1,"fiche_id":3,"fiche_cle":"personnage:le-prieur-masque","fiche_titre":"Le Prieur masqué","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":11,"univers_id":1,"fiche_id":4,"fiche_cle":"personnage:lea-brisefer","fiche_titre":"Léa Brisefer","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":12,"univers_id":1,"fiche_id":4,"fiche_cle":"personnage:lea-brisefer","fiche_titre":"Léa Brisefer","objet":"section","objet_cle":"apparence","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":13,"univers_id":1,"fiche_id":4,"fiche_cle":"personnage:lea-brisefer","fiche_titre":"Léa Brisefer","objet":"section","objet_cle":"apparence","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":14,"univers_id":1,"fiche_id":5,"fiche_cle":"personnage:dame-ombeline-de-val-fortin","fiche_titre":"Dame Ombeline de Val-Fortin","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":15,"univers_id":1,"fiche_id":5,"fiche_cle":"personnage:dame-ombeline-de-val-fortin","fiche_titre":"Dame Ombeline de Val-Fortin","objet":"section","objet_cle":"apparence","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":16,"univers_id":1,"fiche_id":5,"fiche_cle":"personnage:dame-ombeline-de-val-fortin","fiche_titre":"Dame Ombeline de Val-Fortin","objet":"section","objet_cle":"apparence","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":17,"univers_id":1,"fiche_id":6,"fiche_cle":"personnage:suie","fiche_titre":"Suie","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":18,"univers_id":1,"fiche_id":6,"fiche_cle":"personnage:suie","fiche_titre":"Suie","objet":"section","objet_cle":"apparence","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":19,"univers_id":1,"fiche_id":6,"fiche_cle":"personnage:suie","fiche_titre":"Suie","objet":"section","objet_cle":"apparence","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":20,"univers_id":1,"fiche_id":7,"fiche_cle":"personnage:le-portrait-de-l-echec","fiche_titre":"Le Portrait de l'échec","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":21,"univers_id":1,"fiche_id":7,"fiche_cle":"personnage:le-portrait-de-l-echec","fiche_titre":"Le Portrait de l'échec","objet":"section","objet_cle":"apparence","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":22,"univers_id":1,"fiche_id":7,"fiche_cle":"personnage:le-portrait-de-l-echec","fiche_titre":"Le Portrait de l'échec","objet":"section","objet_cle":"apparence","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":23,"univers_id":1,"fiche_id":8,"fiche_cle":"lieu:val-fortin","fiche_titre":"Val-Fortin","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":24,"univers_id":1,"fiche_id":8,"fiche_cle":"lieu:val-fortin","fiche_titre":"Val-Fortin","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":25,"univers_id":1,"fiche_id":8,"fiche_cle":"lieu:val-fortin","fiche_titre":"Val-Fortin","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":26,"univers_id":1,"fiche_id":8,"fiche_cle":"lieu:val-fortin","fiche_titre":"Val-Fortin","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":27,"univers_id":1,"fiche_id":9,"fiche_cle":"lieu:le-pendu-joyeux","fiche_titre":"Le Pendu Joyeux","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":28,"univers_id":1,"fiche_id":9,"fiche_cle":"lieu:le-pendu-joyeux","fiche_titre":"Le Pendu Joyeux","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":29,"univers_id":1,"fiche_id":9,"fiche_cle":"lieu:le-pendu-joyeux","fiche_titre":"Le Pendu Joyeux","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":30,"univers_id":1,"fiche_id":9,"fiche_cle":"lieu:le-pendu-joyeux","fiche_titre":"Le Pendu Joyeux","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":31,"univers_id":1,"fiche_id":10,"fiche_cle":"lieu:rue-des-cordiers","fiche_titre":"Rue des Cordiers","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":32,"univers_id":1,"fiche_id":10,"fiche_cle":"lieu:rue-des-cordiers","fiche_titre":"Rue des Cordiers","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":33,"univers_id":1,"fiche_id":10,"fiche_cle":"lieu:rue-des-cordiers","fiche_titre":"Rue des Cordiers","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":34,"univers_id":1,"fiche_id":10,"fiche_cle":"lieu:rue-des-cordiers","fiche_titre":"Rue des Cordiers","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":35,"univers_id":1,"fiche_id":11,"fiche_cle":"lieu:la-fresque-effacee","fiche_titre":"La Fresque effacée","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":36,"univers_id":1,"fiche_id":11,"fiche_cle":"lieu:la-fresque-effacee","fiche_titre":"La Fresque effacée","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":37,"univers_id":1,"fiche_id":11,"fiche_cle":"lieu:la-fresque-effacee","fiche_titre":"La Fresque effacée","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":38,"univers_id":1,"fiche_id":12,"fiche_cle":"lieu:port-sel","fiche_titre":"Port-Sel","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":39,"univers_id":1,"fiche_id":12,"fiche_cle":"lieu:port-sel","fiche_titre":"Port-Sel","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":40,"univers_id":1,"fiche_id":12,"fiche_cle":"lieu:port-sel","fiche_titre":"Port-Sel","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":41,"univers_id":1,"fiche_id":12,"fiche_cle":"lieu:port-sel","fiche_titre":"Port-Sel","objet":"section","objet_cle":"histoire","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":42,"univers_id":1,"fiche_id":12,"fiche_cle":"lieu:port-sel","fiche_titre":"Port-Sel","objet":"section","objet_cle":"histoire","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":43,"univers_id":1,"fiche_id":12,"fiche_cle":"lieu:port-sel","fiche_titre":"Port-Sel","objet":"section","objet_cle":"verite","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":44,"univers_id":1,"fiche_id":13,"fiche_cle":"lieu:les-spheres","fiche_titre":"Les Sphères","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":45,"univers_id":1,"fiche_id":13,"fiche_cle":"lieu:les-spheres","fiche_titre":"Les Sphères","objet":"section","objet_cle":"secret-mj-seul","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":46,"univers_id":1,"fiche_id":12,"fiche_cle":"lieu:port-sel","fiche_titre":"Port-Sel","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":47,"univers_id":1,"fiche_id":14,"fiche_cle":"lieu:la-taverne-du-kraken","fiche_titre":"La Taverne du Kraken","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":48,"univers_id":1,"fiche_id":14,"fiche_cle":"lieu:la-taverne-du-kraken","fiche_titre":"La Taverne du Kraken","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":49,"univers_id":1,"fiche_id":14,"fiche_cle":"lieu:la-taverne-du-kraken","fiche_titre":"La Taverne du Kraken","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":50,"univers_id":1,"fiche_id":14,"fiche_cle":"lieu:la-taverne-du-kraken","fiche_titre":"La Taverne du Kraken","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":51,"univers_id":1,"fiche_id":15,"fiche_cle":"lieu:les-docks","fiche_titre":"Les Docks","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":52,"univers_id":1,"fiche_id":15,"fiche_cle":"lieu:les-docks","fiche_titre":"Les Docks","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":53,"univers_id":1,"fiche_id":15,"fiche_cle":"lieu:les-docks","fiche_titre":"Les Docks","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":54,"univers_id":1,"fiche_id":15,"fiche_cle":"lieu:les-docks","fiche_titre":"Les Docks","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":55,"univers_id":1,"fiche_id":16,"fiche_cle":"lieu:le-phare-aux-sels","fiche_titre":"Le Phare aux Sels","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":56,"univers_id":1,"fiche_id":16,"fiche_cle":"lieu:le-phare-aux-sels","fiche_titre":"Le Phare aux Sels","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":57,"univers_id":1,"fiche_id":16,"fiche_cle":"lieu:le-phare-aux-sels","fiche_titre":"Le Phare aux Sels","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":58,"univers_id":1,"fiche_id":16,"fiche_cle":"lieu:le-phare-aux-sels","fiche_titre":"Le Phare aux Sels","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":59,"univers_id":1,"fiche_id":17,"fiche_cle":"lieu:quartier-des-cordiers","fiche_titre":"Quartier des Cordiers","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":60,"univers_id":1,"fiche_id":17,"fiche_cle":"lieu:quartier-des-cordiers","fiche_titre":"Quartier des Cordiers","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":61,"univers_id":1,"fiche_id":17,"fiche_cle":"lieu:quartier-des-cordiers","fiche_titre":"Quartier des Cordiers","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":62,"univers_id":1,"fiche_id":17,"fiche_cle":"lieu:quartier-des-cordiers","fiche_titre":"Quartier des Cordiers","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":63,"univers_id":1,"fiche_id":18,"fiche_cle":"lieu:le-repaire-des-contrebandiers","fiche_titre":"Le Repaire des contrebandiers","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":64,"univers_id":1,"fiche_id":18,"fiche_cle":"lieu:le-repaire-des-contrebandiers","fiche_titre":"Le Repaire des contrebandiers","objet":"section","objet_cle":"secret-mj-seul","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":65,"univers_id":1,"fiche_id":18,"fiche_cle":"lieu:le-repaire-des-contrebandiers","fiche_titre":"Le Repaire des contrebandiers","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":66,"univers_id":1,"fiche_id":19,"fiche_cle":"faction:lames-grises","fiche_titre":"Lames Grises","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":67,"univers_id":1,"fiche_id":19,"fiche_cle":"faction:lames-grises","fiche_titre":"Lames Grises","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":68,"univers_id":1,"fiche_id":19,"fiche_cle":"faction:lames-grises","fiche_titre":"Lames Grises","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":69,"univers_id":1,"fiche_id":20,"fiche_cle":"faction:cercle-des-cendres","fiche_titre":"Cercle des Cendres","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":70,"univers_id":1,"fiche_id":20,"fiche_cle":"faction:cercle-des-cendres","fiche_titre":"Cercle des Cendres","objet":"section","objet_cle":"secret-mj-seul","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":71,"univers_id":1,"fiche_id":12,"fiche_cle":"lieu:port-sel","fiche_titre":"Port-Sel","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":72,"univers_id":1,"fiche_id":12,"fiche_cle":"lieu:port-sel","fiche_titre":"Port-Sel","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":73,"univers_id":1,"fiche_id":12,"fiche_cle":"lieu:port-sel","fiche_titre":"Port-Sel","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":74,"univers_id":1,"fiche_id":20,"fiche_cle":"faction:cercle-des-cendres","fiche_titre":"Cercle des Cendres","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":75,"univers_id":1,"fiche_id":21,"fiche_cle":"savoir:chronique-de-l-age-d-ombre","fiche_titre":"Chronique de l'Âge d'Ombre","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":76,"univers_id":1,"fiche_id":21,"fiche_cle":"savoir:chronique-de-l-age-d-ombre","fiche_titre":"Chronique de l'Âge d'Ombre","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":77,"univers_id":1,"fiche_id":21,"fiche_cle":"savoir:chronique-de-l-age-d-ombre","fiche_titre":"Chronique de l'Âge d'Ombre","objet":"section","objet_cle":"recit","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":78,"univers_id":1,"fiche_id":21,"fiche_cle":"savoir:chronique-de-l-age-d-ombre","fiche_titre":"Chronique de l'Âge d'Ombre","objet":"section","objet_cle":"recit","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":79,"univers_id":1,"fiche_id":22,"fiche_cle":"faction:la-guilde-des-brumes","fiche_titre":"La Guilde des Brumes","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":80,"univers_id":1,"fiche_id":22,"fiche_cle":"faction:la-guilde-des-brumes","fiche_titre":"La Guilde des Brumes","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":81,"univers_id":1,"fiche_id":23,"fiche_cle":"evenement:rapport-secret-de-l-amiraute","fiche_titre":"Rapport secret de l'amirauté","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":82,"univers_id":1,"fiche_id":23,"fiche_cle":"evenement:rapport-secret-de-l-amiraute","fiche_titre":"Rapport secret de l'amirauté","objet":"section","objet_cle":"secret-mj-seul","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":83,"univers_id":1,"fiche_id":12,"fiche_cle":"lieu:port-sel","fiche_titre":"Port-Sel","objet":"section","objet_cle":"histoire","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":84,"univers_id":1,"fiche_id":1,"fiche_cle":"personnage:maitre-aldric","fiche_titre":"Maître Aldric","objet":"section","objet_cle":"apparence","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":85,"univers_id":1,"fiche_id":22,"fiche_cle":"faction:la-guilde-des-brumes","fiche_titre":"La Guilde des Brumes","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":86,"univers_id":1,"fiche_id":23,"fiche_cle":"evenement:rapport-secret-de-l-amiraute","fiche_titre":"Rapport secret de l'amirauté","objet":"section","objet_cle":"secret-mj-seul","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":87,"univers_id":1,"fiche_id":1,"fiche_cle":"personnage:maitre-aldric","fiche_titre":"Maître Aldric","objet":"relation","objet_cle":"apparence","action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":88,"univers_id":1,"fiche_id":22,"fiche_cle":"faction:la-guilde-des-brumes","fiche_titre":"La Guilde des Brumes","objet":"relation","objet_cle":"description","action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":89,"univers_id":1,"fiche_id":23,"fiche_cle":"evenement:rapport-secret-de-l-amiraute","fiche_titre":"Rapport secret de l'amirauté","objet":"relation","objet_cle":"secret-mj-seul","action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":90,"univers_id":1,"fiche_id":24,"fiche_cle":"famille:les-corvalis","fiche_titre":"Les Corvalis","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":91,"univers_id":1,"fiche_id":24,"fiche_cle":"famille:les-corvalis","fiche_titre":"Les Corvalis","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":92,"univers_id":1,"fiche_id":24,"fiche_cle":"famille:les-corvalis","fiche_titre":"Les Corvalis","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":93,"univers_id":1,"fiche_id":25,"fiche_cle":"creature:le-kraken-des-cales","fiche_titre":"Le Kraken des Cales","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":94,"univers_id":1,"fiche_id":25,"fiche_cle":"creature:le-kraken-des-cales","fiche_titre":"Le Kraken des Cales","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":95,"univers_id":1,"fiche_id":25,"fiche_cle":"creature:le-kraken-des-cales","fiche_titre":"Le Kraken des Cales","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":96,"univers_id":1,"fiche_id":25,"fiche_cle":"creature:le-kraken-des-cales","fiche_titre":"Le Kraken des Cales","objet":"relation","objet_cle":"description","action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":97,"univers_id":1,"fiche_id":1,"fiche_cle":"personnage:maitre-aldric","fiche_titre":"Maître Aldric","objet":"relation","objet_cle":"apparence","action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":98,"univers_id":1,"fiche_id":1,"fiche_cle":"personnage:maitre-aldric","fiche_titre":"Maître Aldric","objet":"relation","objet_cle":"apparence","action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":99,"univers_id":1,"fiche_id":3,"fiche_cle":"personnage:le-prieur-masque","fiche_titre":"Le Prieur masqué","objet":"relation","objet_cle":"secret-mj-seul","action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":100,"univers_id":1,"fiche_id":6,"fiche_cle":"personnage:suie","fiche_titre":"Suie","objet":"relation","objet_cle":"apparence","action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":101,"univers_id":1,"fiche_id":5,"fiche_cle":"personnage:dame-ombeline-de-val-fortin","fiche_titre":"Dame Ombeline de Val-Fortin","objet":"relation","objet_cle":"apparence","action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":102,"univers_id":1,"fiche_id":2,"fiche_cle":"personnage:bran-corvalis","fiche_titre":"Bran Corvalis","objet":"relation","objet_cle":"apparence","action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":103,"univers_id":1,"fiche_id":5,"fiche_cle":"personnage:dame-ombeline-de-val-fortin","fiche_titre":"Dame Ombeline de Val-Fortin","objet":"relation","objet_cle":"apparence","action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":104,"univers_id":4,"fiche_id":26,"fiche_cle":"lieu:anse-aux-sels","fiche_titre":"Anse-aux-Sels","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":105,"univers_id":4,"fiche_id":26,"fiche_cle":"lieu:anse-aux-sels","fiche_titre":"Anse-aux-Sels","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":106,"univers_id":4,"fiche_id":26,"fiche_cle":"lieu:anse-aux-sels","fiche_titre":"Anse-aux-Sels","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":107,"univers_id":5,"fiche_id":27,"fiche_cle":"vaisseau:vent-d-orak","fiche_titre":"Vent d'Orak","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":108,"univers_id":5,"fiche_id":27,"fiche_cle":"vaisseau:vent-d-orak","fiche_titre":"Vent d'Orak","objet":"section","objet_cle":"caracteristiques","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":109,"univers_id":5,"fiche_id":27,"fiche_cle":"vaisseau:vent-d-orak","fiche_titre":"Vent d'Orak","objet":"section","objet_cle":"caracteristiques","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":2,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":110,"univers_id":5,"fiche_id":28,"fiche_cle":"vaisseau:etoile-du-soir","fiche_titre":"Étoile du soir","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":111,"univers_id":5,"fiche_id":28,"fiche_cle":"vaisseau:etoile-du-soir","fiche_titre":"Étoile du soir","objet":"section","objet_cle":"caracteristiques","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":112,"univers_id":5,"fiche_id":28,"fiche_cle":"vaisseau:etoile-du-soir","fiche_titre":"Étoile du soir","objet":"section","objet_cle":"caracteristiques","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":2,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":113,"univers_id":5,"fiche_id":28,"fiche_cle":"vaisseau:etoile-du-soir","fiche_titre":"Étoile du soir","objet":"section","objet_cle":"caracteristiques","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":114,"univers_id":5,"fiche_id":29,"fiche_cle":"vaisseau:aube-de-sel","fiche_titre":"Aube de Sel","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":115,"univers_id":5,"fiche_id":null,"fiche_cle":"marta-venn","fiche_titre":"Marta Venn","objet":"personnage","objet_cle":"marta-venn","action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":1,"geste":"creer"}
+{"id":116,"univers_id":5,"fiche_id":null,"fiche_cle":"orlan-pike","fiche_titre":"Orlan Pike","objet":"personnage","objet_cle":"orlan-pike","action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":2,"geste":"creer"}
+{"id":117,"univers_id":5,"fiche_id":30,"fiche_cle":"personnage:marta-venn","fiche_titre":"Marta Venn","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":118,"univers_id":5,"fiche_id":30,"fiche_cle":"personnage:marta-venn","fiche_titre":"Marta Venn","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":119,"univers_id":5,"fiche_id":30,"fiche_cle":"personnage:marta-venn","fiche_titre":"Marta Venn","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":120,"univers_id":6,"fiche_id":31,"fiche_cle":"vaisseau:sentinelle-du-voisin","fiche_titre":"Sentinelle du voisin","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":121,"univers_id":6,"fiche_id":31,"fiche_cle":"vaisseau:sentinelle-du-voisin","fiche_titre":"Sentinelle du voisin","objet":"section","objet_cle":"caracteristiques","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":122,"univers_id":1,"fiche_id":32,"fiche_cle":"aventure:la-couronne-brisee","fiche_titre":"La Couronne brisée","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":123,"univers_id":1,"fiche_id":32,"fiche_cle":"aventure:la-couronne-brisee","fiche_titre":"La Couronne brisée","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":124,"univers_id":1,"fiche_id":32,"fiche_cle":"aventure:la-couronne-brisee","fiche_titre":"La Couronne brisée","objet":"section","objet_cle":"presentation","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":125,"univers_id":1,"fiche_id":32,"fiche_cle":"aventure:la-couronne-brisee","fiche_titre":"La Couronne brisée","objet":"section","objet_cle":"presentation","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":126,"univers_id":1,"fiche_id":32,"fiche_cle":"aventure:la-couronne-brisee","fiche_titre":"La Couronne brisée","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":127,"univers_id":1,"fiche_id":33,"fiche_cle":"aventure:acte-ii-le-sceau-brise","fiche_titre":"Acte II — Le sceau brisé","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":128,"univers_id":1,"fiche_id":33,"fiche_cle":"aventure:acte-ii-le-sceau-brise","fiche_titre":"Acte II — Le sceau brisé","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":129,"univers_id":1,"fiche_id":33,"fiche_cle":"aventure:acte-ii-le-sceau-brise","fiche_titre":"Acte II — Le sceau brisé","objet":"section","objet_cle":"presentation","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":130,"univers_id":1,"fiche_id":33,"fiche_cle":"aventure:acte-ii-le-sceau-brise","fiche_titre":"Acte II — Le sceau brisé","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":131,"univers_id":1,"fiche_id":33,"fiche_cle":"aventure:acte-ii-le-sceau-brise","fiche_titre":"Acte II — Le sceau brisé","objet":"entete","objet_cle":null,"action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":132,"univers_id":1,"fiche_id":34,"fiche_cle":"compte_rendu:seance-12","fiche_titre":"Séance 12","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":2,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":133,"univers_id":1,"fiche_id":34,"fiche_cle":"compte_rendu:seance-12","fiche_titre":"Séance 12","objet":"section","objet_cle":"compte-rendu","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":2,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":134,"univers_id":8,"fiche_id":35,"fiche_cle":"regle:attaque-au-contact","fiche_titre":"Attaque au contact","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":135,"univers_id":8,"fiche_id":35,"fiche_cle":"regle:attaque-au-contact","fiche_titre":"Attaque au contact","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":136,"univers_id":8,"fiche_id":35,"fiche_cle":"regle:attaque-au-contact","fiche_titre":"Attaque au contact","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":137,"univers_id":8,"fiche_id":35,"fiche_cle":"regle:attaque-au-contact","fiche_titre":"Attaque au contact","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":138,"univers_id":8,"fiche_id":36,"fiche_cle":"regle:points-de-chance","fiche_titre":"Points de chance","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":139,"univers_id":8,"fiche_id":36,"fiche_cle":"regle:points-de-chance","fiche_titre":"Points de chance","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":140,"univers_id":8,"fiche_id":36,"fiche_cle":"regle:points-de-chance","fiche_titre":"Points de chance","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":141,"univers_id":8,"fiche_id":36,"fiche_cle":"regle:points-de-chance","fiche_titre":"Points de chance","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":142,"univers_id":8,"fiche_id":37,"fiche_cle":"regle:repos","fiche_titre":"Repos","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":143,"univers_id":8,"fiche_id":37,"fiche_cle":"regle:repos","fiche_titre":"Repos","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":144,"univers_id":8,"fiche_id":37,"fiche_cle":"regle:repos","fiche_titre":"Repos","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":145,"univers_id":8,"fiche_id":37,"fiche_cle":"regle:repos","fiche_titre":"Repos","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":146,"univers_id":8,"fiche_id":38,"fiche_cle":"creature:gobelin-des-landes","fiche_titre":"Gobelin des Landes","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":147,"univers_id":8,"fiche_id":38,"fiche_cle":"creature:gobelin-des-landes","fiche_titre":"Gobelin des Landes","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":148,"univers_id":8,"fiche_id":38,"fiche_cle":"creature:gobelin-des-landes","fiche_titre":"Gobelin des Landes","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":149,"univers_id":8,"fiche_id":38,"fiche_cle":"creature:gobelin-des-landes","fiche_titre":"Gobelin des Landes","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":150,"univers_id":8,"fiche_id":39,"fiche_cle":"creature:loup-des-brumes","fiche_titre":"Loup des brumes","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":151,"univers_id":8,"fiche_id":39,"fiche_cle":"creature:loup-des-brumes","fiche_titre":"Loup des brumes","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":152,"univers_id":8,"fiche_id":39,"fiche_cle":"creature:loup-des-brumes","fiche_titre":"Loup des brumes","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":153,"univers_id":8,"fiche_id":39,"fiche_cle":"creature:loup-des-brumes","fiche_titre":"Loup des brumes","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":154,"univers_id":8,"fiche_id":40,"fiche_cle":"creature:sentinelle-d-ebene","fiche_titre":"Sentinelle d'Ébène","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":155,"univers_id":8,"fiche_id":40,"fiche_cle":"creature:sentinelle-d-ebene","fiche_titre":"Sentinelle d'Ébène","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":156,"univers_id":8,"fiche_id":40,"fiche_cle":"creature:sentinelle-d-ebene","fiche_titre":"Sentinelle d'Ébène","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":157,"univers_id":8,"fiche_id":40,"fiche_cle":"creature:sentinelle-d-ebene","fiche_titre":"Sentinelle d'Ébène","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":158,"univers_id":8,"fiche_id":41,"fiche_cle":"creature:vouivre-des-tourbieres","fiche_titre":"Vouivre des tourbières","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":159,"univers_id":8,"fiche_id":41,"fiche_cle":"creature:vouivre-des-tourbieres","fiche_titre":"Vouivre des tourbières","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":160,"univers_id":8,"fiche_id":41,"fiche_cle":"creature:vouivre-des-tourbieres","fiche_titre":"Vouivre des tourbières","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":161,"univers_id":8,"fiche_id":41,"fiche_cle":"creature:vouivre-des-tourbieres","fiche_titre":"Vouivre des tourbières","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":162,"univers_id":8,"fiche_id":42,"fiche_cle":"objet:lame-grise","fiche_titre":"Lame grise","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":163,"univers_id":8,"fiche_id":42,"fiche_cle":"objet:lame-grise","fiche_titre":"Lame grise","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":164,"univers_id":8,"fiche_id":42,"fiche_cle":"objet:lame-grise","fiche_titre":"Lame grise","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":165,"univers_id":8,"fiche_id":42,"fiche_cle":"objet:lame-grise","fiche_titre":"Lame grise","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":166,"univers_id":8,"fiche_id":43,"fiche_cle":"objet:sceau-de-val-fortin","fiche_titre":"Sceau de Val-Fortin","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":167,"univers_id":8,"fiche_id":43,"fiche_cle":"objet:sceau-de-val-fortin","fiche_titre":"Sceau de Val-Fortin","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":168,"univers_id":8,"fiche_id":43,"fiche_cle":"objet:sceau-de-val-fortin","fiche_titre":"Sceau de Val-Fortin","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":169,"univers_id":8,"fiche_id":43,"fiche_cle":"objet:sceau-de-val-fortin","fiche_titre":"Sceau de Val-Fortin","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":170,"univers_id":12,"fiche_id":44,"fiche_cle":"objet:fusil-laser","fiche_titre":"Fusil laser","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":171,"univers_id":12,"fiche_id":44,"fiche_cle":"objet:fusil-laser","fiche_titre":"Fusil laser","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":172,"univers_id":12,"fiche_id":44,"fiche_cle":"objet:fusil-laser","fiche_titre":"Fusil laser","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":173,"univers_id":12,"fiche_id":44,"fiche_cle":"objet:fusil-laser","fiche_titre":"Fusil laser","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":1,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":174,"univers_id":9,"fiche_id":45,"fiche_cle":"regle:initiative","fiche_titre":"Initiative","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":175,"univers_id":9,"fiche_id":45,"fiche_cle":"regle:initiative","fiche_titre":"Initiative","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":176,"univers_id":9,"fiche_id":45,"fiche_cle":"regle:initiative","fiche_titre":"Initiative","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":177,"univers_id":9,"fiche_id":45,"fiche_cle":"regle:initiative","fiche_titre":"Initiative","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":178,"univers_id":9,"fiche_id":46,"fiche_cle":"regle:voies-de-capacite","fiche_titre":"Voies de capacité","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":179,"univers_id":9,"fiche_id":46,"fiche_cle":"regle:voies-de-capacite","fiche_titre":"Voies de capacité","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":180,"univers_id":9,"fiche_id":46,"fiche_cle":"regle:voies-de-capacite","fiche_titre":"Voies de capacité","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":181,"univers_id":9,"fiche_id":46,"fiche_cle":"regle:voies-de-capacite","fiche_titre":"Voies de capacité","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":182,"univers_id":9,"fiche_id":47,"fiche_cle":"creature:squelette-de-garde","fiche_titre":"Squelette de garde","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":183,"univers_id":9,"fiche_id":47,"fiche_cle":"creature:squelette-de-garde","fiche_titre":"Squelette de garde","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":184,"univers_id":9,"fiche_id":47,"fiche_cle":"creature:squelette-de-garde","fiche_titre":"Squelette de garde","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":185,"univers_id":9,"fiche_id":47,"fiche_cle":"creature:squelette-de-garde","fiche_titre":"Squelette de garde","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":186,"univers_id":9,"fiche_id":48,"fiche_cle":"creature:ogre-des-collines","fiche_titre":"Ogre des collines","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":187,"univers_id":9,"fiche_id":48,"fiche_cle":"creature:ogre-des-collines","fiche_titre":"Ogre des collines","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":188,"univers_id":9,"fiche_id":48,"fiche_cle":"creature:ogre-des-collines","fiche_titre":"Ogre des collines","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":189,"univers_id":9,"fiche_id":48,"fiche_cle":"creature:ogre-des-collines","fiche_titre":"Ogre des collines","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":190,"univers_id":9,"fiche_id":49,"fiche_cle":"objet:potion-de-soin","fiche_titre":"Potion de soin","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":191,"univers_id":9,"fiche_id":49,"fiche_cle":"objet:potion-de-soin","fiche_titre":"Potion de soin","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":192,"univers_id":9,"fiche_id":49,"fiche_cle":"objet:potion-de-soin","fiche_titre":"Potion de soin","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":193,"univers_id":9,"fiche_id":49,"fiche_cle":"objet:potion-de-soin","fiche_titre":"Potion de soin","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":194,"univers_id":9,"fiche_id":50,"fiche_cle":"objet:baton-de-mage","fiche_titre":"Bâton de mage","objet":"fiche","objet_cle":null,"action":"creee","empreinte_apres":null,"compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":195,"univers_id":9,"fiche_id":50,"fiche_cle":"objet:baton-de-mage","fiche_titre":"Bâton de mage","objet":"section","objet_cle":"description","action":"creee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":null,"personnage_id":null,"geste":null}
+{"id":196,"univers_id":9,"fiche_id":50,"fiche_cle":"objet:baton-de-mage","fiche_titre":"Bâton de mage","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+{"id":197,"univers_id":9,"fiche_id":50,"fiche_cle":"objet:baton-de-mage","fiche_titre":"Bâton de mage","objet":"section","objet_cle":"description","action":"modifiee","empreinte_apres":"<masque:horloge citée>","compte_id":5,"jeton_id":null,"origine":"ecran","lot_id":null,"cree_le":"<masque:horloge>","valeur_avant":"<masque:horloge citée>","personnage_id":null,"geste":null}
+## jetons_api (2)
+{"id":1,"compte_id":1,"nom":"Jeton du bouchon","empreinte":"90b59cc4c6fab26486618317f14768624d2b8bf73ccb6920d0b77d21dcb80125","cree_le":"<masque:horloge>","expire_le":"<masque:horloge>","revoque_le":null,"revoque_par":null,"dernier_usage_le":null,"tous":0,"niveau_tous":null,"modifie_par_admin_par":null,"modifie_par_admin_le":null,"contenu":1}
+{"id":2,"compte_id":5,"nom":"Jeton administrateur du bouchon","empreinte":"2179d4cfb9eb652529cf41870f889418735332474ab2c5f2b96eb7087189ddea","cree_le":"<masque:horloge>","expire_le":"<masque:horloge>","revoque_le":null,"revoque_par":null,"dernier_usage_le":null,"tous":1,"niveau_tous":"administrateur","modifie_par_admin_par":null,"modifie_par_admin_le":null,"contenu":1}
+## jetons_outils (0)
+## jetons_systemes (0)
+## jetons_univers (1)
+{"jeton_id":1,"univers_id":4,"niveau":"ecriture"}
+## liens (7)
+{"id":1,"section_id":14,"cible_fiche_id":1,"cible_cle":null,"texte":"Maître Aldric","dans_bloc_mj":0}
+{"id":2,"section_id":14,"cible_fiche_id":22,"cible_cle":null,"texte":"La Guilde des Brumes","dans_bloc_mj":0}
+{"id":3,"section_id":1,"cible_fiche_id":12,"cible_cle":null,"texte":"Port-Sel","dans_bloc_mj":0}
+{"id":4,"section_id":25,"cible_fiche_id":1,"cible_cle":null,"texte":"Maître Aldric","dans_bloc_mj":0}
+{"id":5,"section_id":26,"cible_fiche_id":1,"cible_cle":null,"texte":"Maître Aldric","dans_bloc_mj":1}
+{"id":6,"section_id":29,"cible_fiche_id":null,"cible_cle":"faction:repaire","texte":"les contrebandiers du Repaire","dans_bloc_mj":0}
+{"id":7,"section_id":29,"cible_fiche_id":null,"cible_cle":null,"texte":"Capitaine Hesk","dans_bloc_mj":0}
+## lots_import (0)
+## membres (16)
+{"univers_id":1,"compte_id":1,"role":"mj"}
+{"univers_id":1,"compte_id":2,"role":"joueur"}
+{"univers_id":2,"compte_id":4,"role":"mj"}
+{"univers_id":3,"compte_id":1,"role":"joueur"}
+{"univers_id":3,"compte_id":5,"role":"mj"}
+{"univers_id":4,"compte_id":1,"role":"mj"}
+{"univers_id":4,"compte_id":2,"role":"joueur"}
+{"univers_id":5,"compte_id":1,"role":"mj"}
+{"univers_id":5,"compte_id":2,"role":"joueur"}
+{"univers_id":5,"compte_id":4,"role":"mj"}
+{"univers_id":5,"compte_id":6,"role":"joueur"}
+{"univers_id":6,"compte_id":1,"role":"mj"}
+{"univers_id":7,"compte_id":4,"role":"mj"}
+{"univers_id":8,"compte_id":1,"role":"mj"}
+{"univers_id":9,"compte_id":5,"role":"mj"}
+{"univers_id":12,"compte_id":1,"role":"mj"}
+## migrations (69)
+{"numero":1,"nom":"0001-premiere-fiche.sql","applique_le":"<masque:horloge>"}
+{"numero":2,"nom":"0002-systemes.sql","applique_le":"<masque:horloge>"}
+{"numero":3,"nom":"0003-suivi.sql","applique_le":"<masque:horloge>"}
+{"numero":4,"nom":"0004-pieces-jointes.sql","applique_le":"<masque:horloge>"}
+{"numero":5,"nom":"0005-relier-chercher.sql","applique_le":"<masque:horloge>"}
+{"numero":6,"nom":"0006-illustrations.sql","applique_le":"<masque:horloge>"}
+{"numero":7,"nom":"0007-cartes.sql","applique_le":"<masque:horloge>"}
+{"numero":8,"nom":"0008-propositions.sql","applique_le":"<masque:horloge>"}
+{"numero":9,"nom":"0009-plafond-contenu.sql","applique_le":"<masque:horloge>"}
+{"numero":10,"nom":"0010-fil-contrat.sql","applique_le":"<masque:horloge>"}
+{"numero":11,"nom":"0011-contenu-public.sql","applique_le":"<masque:horloge>"}
+{"numero":12,"nom":"0012-liens.sql","applique_le":"<masque:horloge>"}
+{"numero":13,"nom":"0013-types.sql","applique_le":"<masque:horloge>"}
+{"numero":14,"nom":"0014-alias-etiquettes.sql","applique_le":"<masque:horloge>"}
+{"numero":15,"nom":"0015-mediatheque.sql","applique_le":"<masque:horloge>"}
+{"numero":16,"nom":"0016-import-suivi.sql","applique_le":"<masque:horloge>"}
+{"numero":17,"nom":"0017-scenarios-pivot.sql","applique_le":"<masque:horloge>"}
+{"numero":18,"nom":"0018-natures-relations.sql","applique_le":"<masque:horloge>"}
+{"numero":19,"nom":"0019-outils.sql","applique_le":"<masque:horloge>"}
+{"numero":20,"nom":"0020-sections-gerees.sql","applique_le":"<masque:horloge>"}
+{"numero":21,"nom":"0021-catalogues.sql","applique_le":"<masque:horloge>"}
+{"numero":22,"nom":"0022-swn-galaxie.sql","applique_le":"<masque:horloge>"}
+{"numero":23,"nom":"0023-swn-import.sql","applique_le":"<masque:horloge>"}
+{"numero":24,"nom":"0024-swn-vaisseaux.sql","applique_le":"<masque:horloge>"}
+{"numero":25,"nom":"0025-swn-fiches-generees.sql","applique_le":"<masque:horloge>"}
+{"numero":26,"nom":"0026-swn-masses.sql","applique_le":"<masque:horloge>"}
+{"numero":27,"nom":"0027-swn-routes-type-lien.sql","applique_le":"<masque:horloge>"}
+{"numero":28,"nom":"0028-swn-armes-classe-min.sql","applique_le":"<masque:horloge>"}
+{"numero":29,"nom":"0029-swn-zones-plages.sql","applique_le":"<masque:horloge>"}
+{"numero":30,"nom":"0030-swn-vaisseaux-champs.sql","applique_le":"<masque:horloge>"}
+{"numero":31,"nom":"0031-swn-conceptions-equipage.sql","applique_le":"<masque:horloge>"}
+{"numero":32,"nom":"0032-swn-catalogue-effets.sql","applique_le":"<masque:horloge>"}
+{"numero":33,"nom":"0033-swn-conceptions-reparation.sql","applique_le":"<masque:horloge>"}
+{"numero":34,"nom":"0034-swn-vaisseaux-ecarts.sql","applique_le":"<masque:horloge>"}
+{"numero":35,"nom":"0035-swn-vaisseaux-suite.sql","applique_le":"<masque:horloge>"}
+{"numero":36,"nom":"0036-swn-vaisseaux-regles-livre.sql","applique_le":"<masque:horloge>"}
+{"numero":37,"nom":"0037-cles.sql","applique_le":"<masque:horloge>"}
+{"numero":38,"nom":"0038-jetons-comptes.sql","applique_le":"<masque:horloge>"}
+{"numero":39,"nom":"0039-historique.sql","applique_le":"<masque:horloge>"}
+{"numero":40,"nom":"0040-retrait-marques-import.sql","applique_le":"<masque:horloge>"}
+{"numero":41,"nom":"0041-cartes-rattachement.sql","applique_le":"<masque:horloge>"}
+{"numero":42,"nom":"0042-swn-densite-etoiles.sql","applique_le":"<masque:horloge>"}
+{"numero":43,"nom":"0043-swn-interieur.sql","applique_le":"<masque:horloge>"}
+{"numero":44,"nom":"0044-swn-elements.sql","applique_le":"<masque:horloge>"}
+{"numero":45,"nom":"0045-swn-reglages.sql","applique_le":"<masque:horloge>"}
+{"numero":46,"nom":"0046-battlemap-assets.sql","applique_le":"<masque:horloge>"}
+{"numero":47,"nom":"0047-battlemap-cartes.sql","applique_le":"<masque:horloge>"}
+{"numero":48,"nom":"0048-battlemap-generation.sql","applique_le":"<masque:horloge>"}
+{"numero":49,"nom":"0049-battlemap-tables.sql","applique_le":"<masque:horloge>"}
+{"numero":50,"nom":"0050-battlemap-direction-source.sql","applique_le":"<masque:horloge>"}
+{"numero":51,"nom":"0051-jetons-contenu.sql","applique_le":"<masque:horloge>"}
+{"numero":52,"nom":"0052-swn-catalogue-moteur-limite.sql","applique_le":"<masque:horloge>"}
+{"numero":53,"nom":"0053-swn-capacites-equipage.sql","applique_le":"<masque:horloge>"}
+{"numero":54,"nom":"0054-swn-cibles.sql","applique_le":"<masque:horloge>"}
+{"numero":55,"nom":"0055-swn-mods-livre.sql","applique_le":"<masque:horloge>"}
+{"numero":56,"nom":"0056-espace-systeme.sql","applique_le":"<masque:horloge>"}
+{"numero":57,"nom":"0057-jetons-systemes.sql","applique_le":"<masque:horloge>"}
+{"numero":58,"nom":"0058-surcharge.sql","applique_le":"<masque:horloge>"}
+{"numero":59,"nom":"0059-swn-blindage-renforce-gratuit.sql","applique_le":"<masque:horloge>"}
+{"numero":60,"nom":"0060-sons-bibliotheque.sql","applique_le":"<masque:horloge>"}
+{"numero":61,"nom":"0061-sons-classement.sql","applique_le":"<masque:horloge>"}
+{"numero":62,"nom":"0062-sons-sections.sql","applique_le":"<masque:horloge>"}
+{"numero":63,"nom":"0063-jetons-administrateur.sql","applique_le":"<masque:horloge>"}
+{"numero":64,"nom":"0064-sons-administration-tags.sql","applique_le":"<masque:horloge>"}
+{"numero":65,"nom":"0065-elements-agentiques.sql","applique_le":"<masque:horloge>"}
+{"numero":66,"nom":"0066-swn-systemes-rendu.sql","applique_le":"<masque:horloge>"}
+{"numero":67,"nom":"0067-swn-elements-amas.sql","applique_le":"<masque:horloge>"}
+{"numero":68,"nom":"0068-illustration-vivante.sql","applique_le":"<masque:horloge>"}
+{"numero":69,"nom":"0069-swn-personnages.sql","applique_le":"<masque:horloge>"}
+## outils_systeme (3)
+{"systeme_id":3,"outil":"swn/galaxie","active":1,"visibilite_mj":1,"visibilite_joueur":1,"reglages":"{}","version_reglages":0,"version_catalogue":null}
+{"systeme_id":3,"outil":"swn/personnages","active":1,"visibilite_mj":1,"visibilite_joueur":1,"reglages":"{}","version_reglages":0,"version_catalogue":null}
+{"systeme_id":3,"outil":"swn/vaisseaux","active":1,"visibilite_mj":1,"visibilite_joueur":1,"reglages":"{}","version_reglages":0,"version_catalogue":"2026-11-essai-vaisseaux"}
+## outils_univers (3)
+{"univers_id":5,"outil":"swn/personnages","active":null,"visibilite_mj":null,"visibilite_joueur":null,"reglages":"{}","version_reglages":0,"version_catalogue":"2026-12-essai-personnages"}
+{"univers_id":5,"outil":"swn/vaisseaux","active":null,"visibilite_mj":null,"visibilite_joueur":null,"reglages":"{}","version_reglages":0,"version_catalogue":"2026-11-essai-vaisseaux-univers-2"}
+{"univers_id":6,"outil":"swn/vaisseaux","active":1,"visibilite_mj":null,"visibilite_joueur":null,"reglages":"{}","version_reglages":0,"version_catalogue":null}
+## pieces_jointes (0)
+## propositions (0)
+## recherche_fiches (50)
+{"titre":"Acte II — Le sceau brisé","alias":"","sous_type":"Scénario"}
+{"titre":"Anse-aux-Sels","alias":"","sous_type":""}
+{"titre":"Attaque au contact","alias":"","sous_type":""}
+{"titre":"Aube de Sel","alias":"","sous_type":""}
+{"titre":"Bran Corvalis","alias":"","sous_type":""}
+{"titre":"Bâton de mage","alias":"","sous_type":""}
+{"titre":"Cercle des Cendres","alias":"","sous_type":""}
+{"titre":"Chronique de l'Âge d'Ombre","alias":"","sous_type":"Récit"}
+{"titre":"Dame Ombeline de Val-Fortin","alias":"","sous_type":""}
+{"titre":"Fusil laser","alias":"","sous_type":""}
+{"titre":"Gobelin des Landes","alias":"","sous_type":""}
+{"titre":"Initiative","alias":"","sous_type":""}
+{"titre":"La Couronne brisée","alias":"","sous_type":"Campagne"}
+{"titre":"La Fresque effacée","alias":"","sous_type":""}
+{"titre":"La Guilde des Brumes","alias":"","sous_type":""}
+{"titre":"La Taverne du Kraken","alias":"","sous_type":""}
+{"titre":"Lame grise","alias":"","sous_type":""}
+{"titre":"Lames Grises","alias":"","sous_type":""}
+{"titre":"Le Kraken des Cales","alias":"","sous_type":""}
+{"titre":"Le Pendu Joyeux","alias":"","sous_type":"Taverne"}
+{"titre":"Le Phare aux Sels","alias":"","sous_type":""}
+{"titre":"Le Portrait de l'échec","alias":"","sous_type":""}
+{"titre":"Le Prieur masqué","alias":"","sous_type":""}
+{"titre":"Le Repaire des contrebandiers","alias":"","sous_type":""}
+{"titre":"Les Corvalis","alias":"","sous_type":""}
+{"titre":"Les Docks","alias":"","sous_type":""}
+{"titre":"Les Sphères","alias":"","sous_type":""}
+{"titre":"Loup des brumes","alias":"","sous_type":""}
+{"titre":"Léa Brisefer","alias":"","sous_type":""}
+{"titre":"Marta Venn","alias":"","sous_type":""}
+{"titre":"Maître Aldric","alias":"","sous_type":""}
+{"titre":"Ogre des collines","alias":"","sous_type":""}
+{"titre":"Points de chance","alias":"","sous_type":""}
+{"titre":"Port-Sel","alias":"Port-aux-Sels Salport","sous_type":""}
+{"titre":"Potion de soin","alias":"","sous_type":""}
+{"titre":"Quartier des Cordiers","alias":"","sous_type":""}
+{"titre":"Rapport secret de l'amirauté","alias":"","sous_type":""}
+{"titre":"Repos","alias":"","sous_type":""}
+{"titre":"Rue des Cordiers","alias":"","sous_type":"Rue"}
+{"titre":"Sceau de Val-Fortin","alias":"","sous_type":""}
+{"titre":"Sentinelle d'Ébène","alias":"","sous_type":""}
+{"titre":"Sentinelle du voisin","alias":"","sous_type":""}
+{"titre":"Squelette de garde","alias":"","sous_type":""}
+{"titre":"Suie","alias":"","sous_type":""}
+{"titre":"Séance 12","alias":"","sous_type":""}
+{"titre":"Val-Fortin","alias":"","sous_type":"Ville"}
+{"titre":"Vent d'Orak","alias":"","sous_type":""}
+{"titre":"Voies de capacité","alias":"","sous_type":""}
+{"titre":"Vouivre des tourbières","alias":"","sous_type":""}
+{"titre":"Étoile du soir","alias":"","sous_type":""}
+## recherche_fiches_config (1)
+{"k":"version","v":4}
+## recherche_fiches_content (50)
+{"id":1,"c0":"Maître Aldric","c1":"","c2":""}
+{"id":2,"c0":"Bran Corvalis","c1":"","c2":""}
+{"id":3,"c0":"Le Prieur masqué","c1":"","c2":""}
+{"id":4,"c0":"Léa Brisefer","c1":"","c2":""}
+{"id":5,"c0":"Dame Ombeline de Val-Fortin","c1":"","c2":""}
+{"id":6,"c0":"Suie","c1":"","c2":""}
+{"id":7,"c0":"Le Portrait de l'échec","c1":"","c2":""}
+{"id":8,"c0":"Val-Fortin","c1":"","c2":"Ville"}
+{"id":9,"c0":"Le Pendu Joyeux","c1":"","c2":"Taverne"}
+{"id":10,"c0":"Rue des Cordiers","c1":"","c2":"Rue"}
+{"id":11,"c0":"La Fresque effacée","c1":"","c2":""}
+{"id":12,"c0":"Port-Sel","c1":"Port-aux-Sels Salport","c2":""}
+{"id":13,"c0":"Les Sphères","c1":"","c2":""}
+{"id":14,"c0":"La Taverne du Kraken","c1":"","c2":""}
+{"id":15,"c0":"Les Docks","c1":"","c2":""}
+{"id":16,"c0":"Le Phare aux Sels","c1":"","c2":""}
+{"id":17,"c0":"Quartier des Cordiers","c1":"","c2":""}
+{"id":18,"c0":"Le Repaire des contrebandiers","c1":"","c2":""}
+{"id":19,"c0":"Lames Grises","c1":"","c2":""}
+{"id":20,"c0":"Cercle des Cendres","c1":"","c2":""}
+{"id":21,"c0":"Chronique de l'Âge d'Ombre","c1":"","c2":"Récit"}
+{"id":22,"c0":"La Guilde des Brumes","c1":"","c2":""}
+{"id":23,"c0":"Rapport secret de l'amirauté","c1":"","c2":""}
+{"id":24,"c0":"Les Corvalis","c1":"","c2":""}
+{"id":25,"c0":"Le Kraken des Cales","c1":"","c2":""}
+{"id":26,"c0":"Anse-aux-Sels","c1":"","c2":""}
+{"id":27,"c0":"Vent d'Orak","c1":"","c2":""}
+{"id":28,"c0":"Étoile du soir","c1":"","c2":""}
+{"id":29,"c0":"Aube de Sel","c1":"","c2":""}
+{"id":30,"c0":"Marta Venn","c1":"","c2":""}
+{"id":31,"c0":"Sentinelle du voisin","c1":"","c2":""}
+{"id":32,"c0":"La Couronne brisée","c1":"","c2":"Campagne"}
+{"id":33,"c0":"Acte II — Le sceau brisé","c1":"","c2":"Scénario"}
+{"id":34,"c0":"Séance 12","c1":"","c2":""}
+{"id":35,"c0":"Attaque au contact","c1":"","c2":""}
+{"id":36,"c0":"Points de chance","c1":"","c2":""}
+{"id":37,"c0":"Repos","c1":"","c2":""}
+{"id":38,"c0":"Gobelin des Landes","c1":"","c2":""}
+{"id":39,"c0":"Loup des brumes","c1":"","c2":""}
+{"id":40,"c0":"Sentinelle d'Ébène","c1":"","c2":""}
+{"id":41,"c0":"Vouivre des tourbières","c1":"","c2":""}
+{"id":42,"c0":"Lame grise","c1":"","c2":""}
+{"id":43,"c0":"Sceau de Val-Fortin","c1":"","c2":""}
+{"id":44,"c0":"Fusil laser","c1":"","c2":""}
+{"id":45,"c0":"Initiative","c1":"","c2":""}
+{"id":46,"c0":"Voies de capacité","c1":"","c2":""}
+{"id":47,"c0":"Squelette de garde","c1":"","c2":""}
+{"id":48,"c0":"Ogre des collines","c1":"","c2":""}
+{"id":49,"c0":"Potion de soin","c1":"","c2":""}
+{"id":50,"c0":"Bâton de mage","c1":"","c2":""}
+## recherche_fiches_data (15)
+{"id":1,"block":"<blob:5>"}
+{"id":10,"block":"<blob:50>"}
+{"id":137438953473,"block":"<blob:35>"}
+{"id":274877906945,"block":"<blob:38>"}
+{"id":412316860417,"block":"<blob:42>"}
+{"id":549755813889,"block":"<blob:25>"}
+{"id":687194767361,"block":"<blob:44>"}
+{"id":824633720833,"block":"<blob:26>"}
+{"id":962072674305,"block":"<blob:20>"}
+{"id":1099511627777,"block":"<blob:37>"}
+{"id":1236950581249,"block":"<blob:38>"}
+{"id":1374389534721,"block":"<blob:37>"}
+{"id":1511828488193,"block":"<blob:34>"}
+{"id":1649267441665,"block":"<blob:33>"}
+{"id":2336462209025,"block":"<blob:995>"}
+## recherche_fiches_docsize (50)
+{"id":1,"sz":"<blob:3>"}
+{"id":2,"sz":"<blob:3>"}
+{"id":3,"sz":"<blob:3>"}
+{"id":4,"sz":"<blob:3>"}
+{"id":5,"sz":"<blob:3>"}
+{"id":6,"sz":"<blob:3>"}
+{"id":7,"sz":"<blob:3>"}
+{"id":8,"sz":"<blob:3>"}
+{"id":9,"sz":"<blob:3>"}
+{"id":10,"sz":"<blob:3>"}
+{"id":11,"sz":"<blob:3>"}
+{"id":12,"sz":"<blob:3>"}
+{"id":13,"sz":"<blob:3>"}
+{"id":14,"sz":"<blob:3>"}
+{"id":15,"sz":"<blob:3>"}
+{"id":16,"sz":"<blob:3>"}
+{"id":17,"sz":"<blob:3>"}
+{"id":18,"sz":"<blob:3>"}
+{"id":19,"sz":"<blob:3>"}
+{"id":20,"sz":"<blob:3>"}
+{"id":21,"sz":"<blob:3>"}
+{"id":22,"sz":"<blob:3>"}
+{"id":23,"sz":"<blob:3>"}
+{"id":24,"sz":"<blob:3>"}
+{"id":25,"sz":"<blob:3>"}
+{"id":26,"sz":"<blob:3>"}
+{"id":27,"sz":"<blob:3>"}
+{"id":28,"sz":"<blob:3>"}
+{"id":29,"sz":"<blob:3>"}
+{"id":30,"sz":"<blob:3>"}
+{"id":31,"sz":"<blob:3>"}
+{"id":32,"sz":"<blob:3>"}
+{"id":33,"sz":"<blob:3>"}
+{"id":34,"sz":"<blob:3>"}
+{"id":35,"sz":"<blob:3>"}
+{"id":36,"sz":"<blob:3>"}
+{"id":37,"sz":"<blob:3>"}
+{"id":38,"sz":"<blob:3>"}
+{"id":39,"sz":"<blob:3>"}
+{"id":40,"sz":"<blob:3>"}
+{"id":41,"sz":"<blob:3>"}
+{"id":42,"sz":"<blob:3>"}
+{"id":43,"sz":"<blob:3>"}
+{"id":44,"sz":"<blob:3>"}
+{"id":45,"sz":"<blob:3>"}
+{"id":46,"sz":"<blob:3>"}
+{"id":47,"sz":"<blob:3>"}
+{"id":48,"sz":"<blob:3>"}
+{"id":49,"sz":"<blob:3>"}
+{"id":50,"sz":"<blob:3>"}
+## recherche_fiches_idx (13)
+{"segid":1,"term":"<blob:0>","pgno":2}
+{"segid":2,"term":"<blob:0>","pgno":2}
+{"segid":3,"term":"<blob:0>","pgno":2}
+{"segid":4,"term":"<blob:0>","pgno":2}
+{"segid":5,"term":"<blob:0>","pgno":2}
+{"segid":6,"term":"<blob:0>","pgno":2}
+{"segid":7,"term":"<blob:0>","pgno":2}
+{"segid":8,"term":"<blob:0>","pgno":2}
+{"segid":9,"term":"<blob:0>","pgno":2}
+{"segid":10,"term":"<blob:0>","pgno":2}
+{"segid":11,"term":"<blob:0>","pgno":2}
+{"segid":12,"term":"<blob:0>","pgno":2}
+{"segid":17,"term":"<blob:0>","pgno":2}
+## recherche_sections (52)
+{"titre":"Apparence","contenu_public":"Apparence de Bran Corvalis.","contenu":"Apparence de Bran Corvalis."}
+{"titre":"Apparence","contenu_public":"Apparence de Dame Ombeline de Val-Fortin.","contenu":"Apparence de Dame Ombeline de Val-Fortin."}
+{"titre":"Apparence","contenu_public":"Apparence de Le Portrait de l'échec.","contenu":"Apparence de Le Portrait de l'échec."}
+{"titre":"Apparence","contenu_public":"Apparence de Léa Brisefer.","contenu":"Apparence de Léa Brisefer."}
+{"titre":"Apparence","contenu_public":"Apparence de Suie.","contenu":"Apparence de Suie."}
+{"titre":"Apparence","contenu_public":"Grand, voûté. Il règne sur [[12|Port-Sel]].","contenu":"Grand, voûté. Il règne sur [[12|Port-Sel]]."}
+{"titre":"Caractéristiques","contenu_public":"**Frégate d'essai** — classe 2\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 685 000 cr |\n| PV | 30 |\n| CA | 14 |\n| Chantier | 28 jours |\n| Entretien | 34 250 cr / an |\n| Portée de saut | 15 cases |\n| Puissance libre | 4 |\n| Masse libre | 7 |\n| Emports | 2 / 3 |\n\n**Choix**\n- 1 × Moteur 2\n- 1 × Soute\n- 1 × Lance d'essai\n- 1 × Laser\n","contenu":"**Frégate d'essai** — classe 2\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 685 000 cr |\n| PV | 30 |\n| CA | 14 |\n| Chantier | 28 jours |\n| Entretien | 34 250 cr / an |\n| Portée de saut | 15 cases |\n| Puissance libre | 4 |\n| Masse libre | 7 |\n| Emports | 2 / 3 |\n\n**Choix**\n- 1 × Moteur 2\n- 1 × Soute\n- 1 × Lance d'essai\n- 1 × Laser\n"}
+{"titre":"Caractéristiques","contenu_public":"**Éclaireur** — classe 1\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 20 000 cr |\n| PV | 8 |\n| CA | 14 |\n| Chantier | 1 jour |\n| Entretien | 1 000 cr / an |\n| Portée de saut | — |\n| Puissance libre | 10 |\n| Masse libre | 8 |\n| Emports | 0 / 1 |\n\n**Choix**\n\n**Alertes**\n- **À surveiller** : Aucun moteur de saut : ce vaisseau ne peut pas voyager.\n","contenu":"**Éclaireur** — classe 1\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 20 000 cr |\n| PV | 8 |\n| CA | 14 |\n| Chantier | 1 jour |\n| Entretien | 1 000 cr / an |\n| Portée de saut | — |\n| Puissance libre | 10 |\n| Masse libre | 8 |\n| Emports | 0 / 1 |\n\n**Choix**\n\n**Alertes**\n- **À surveiller** : Aucun moteur de saut : ce vaisseau ne peut pas voyager.\n"}
+{"titre":"Caractéristiques","contenu_public":"**Éclaireur** — classe 1\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 50 000 cr |\n| PV | 8 |\n| CA | 14 |\n| Chantier | 2 jours |\n| Entretien | 2 500 cr / an |\n| Portée de saut | 10 cases |\n| Puissance libre | 6 |\n| Masse libre | 6 |\n| Emports | 1 / 1 |\n\n**Choix**\n- 1 × Moteur 1\n- 1 × Laser\n","contenu":"**Éclaireur** — classe 1\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 50 000 cr |\n| PV | 8 |\n| CA | 14 |\n| Chantier | 2 jours |\n| Entretien | 2 500 cr / an |\n| Portée de saut | 10 cases |\n| Puissance libre | 6 |\n| Masse libre | 6 |\n| Emports | 1 / 1 |\n\n**Choix**\n- 1 × Moteur 1\n- 1 × Laser\n"}
+{"titre":"Compte-rendu","contenu_public":"La compagnie poursuit la piste du sceau brisé.","contenu":"La compagnie poursuit la piste du sceau brisé."}
+{"titre":"Description","contenu_public":"","contenu":""}
+{"titre":"Description","contenu_public":"## Un port de sel et de brume\n\nPort-Sel ferme la côte des Brumes.\n\n- Quais de sel\n- Criée du matin\n\n| Quartier | Activité |\n| --- | --- |\n| Les Docks | Pêche et fret |\n| Quartier des Cordiers | Cordages et voiles |","contenu":"## Un port de sel et de brume\n\nPort-Sel ferme la côte des Brumes.\n\n- Quais de sel\n- Criée du matin\n\n| Quartier | Activité |\n| --- | --- |\n| Les Docks | Pêche et fret |\n| Quartier des Cordiers | Cordages et voiles |"}
+{"titre":"Description","contenu_public":"Attaque au contact : entrée de démonstration.","contenu":"Attaque au contact : entrée de démonstration."}
+{"titre":"Description","contenu_public":"Bâton de mage : entrée de démonstration.","contenu":"Bâton de mage : entrée de démonstration."}
+{"titre":"Description","contenu_public":"Description de La Fresque effacée.","contenu":"Description de La Fresque effacée."}
+{"titre":"Description","contenu_public":"Description de La Taverne du Kraken.","contenu":"Description de La Taverne du Kraken."}
+{"titre":"Description","contenu_public":"Description de Lames Grises.","contenu":"Description de Lames Grises."}
+{"titre":"Description","contenu_public":"Description de Le Kraken des Cales.","contenu":"Description de Le Kraken des Cales."}
+{"titre":"Description","contenu_public":"Description de Le Pendu Joyeux.","contenu":"Description de Le Pendu Joyeux."}
+{"titre":"Description","contenu_public":"Description de Le Phare aux Sels.","contenu":"Description de Le Phare aux Sels."}
+{"titre":"Description","contenu_public":"Description de Les Corvalis.","contenu":"Description de Les Corvalis."}
+{"titre":"Description","contenu_public":"Description de Les Docks.","contenu":"Description de Les Docks."}
+{"titre":"Description","contenu_public":"Description de Quartier des Cordiers.","contenu":"Description de Quartier des Cordiers."}
+{"titre":"Description","contenu_public":"Description de Rue des Cordiers.","contenu":"Description de Rue des Cordiers."}
+{"titre":"Description","contenu_public":"Description de Val-Fortin.","contenu":"Description de Val-Fortin."}
+{"titre":"Description","contenu_public":"Fusil laser : entrée de démonstration.","contenu":"Fusil laser : entrée de démonstration."}
+{"titre":"Description","contenu_public":"Gobelin des Landes : entrée de démonstration.","contenu":"Gobelin des Landes : entrée de démonstration."}
+{"titre":"Description","contenu_public":"Initiative : entrée de démonstration.","contenu":"Initiative : entrée de démonstration."}
+{"titre":"Description","contenu_public":"Lame grise : entrée de démonstration.","contenu":"Lame grise : entrée de démonstration."}
+{"titre":"Description","contenu_public":"Loup des brumes : entrée de démonstration.","contenu":"Loup des brumes : entrée de démonstration."}
+{"titre":"Description","contenu_public":"Ogre des collines : entrée de démonstration.","contenu":"Ogre des collines : entrée de démonstration."}
+{"titre":"Description","contenu_public":"Points de chance : entrée de démonstration.","contenu":"Points de chance : entrée de démonstration."}
+{"titre":"Description","contenu_public":"Potion de soin : entrée de démonstration.","contenu":"Potion de soin : entrée de démonstration."}
+{"titre":"Description","contenu_public":"Repos : entrée de démonstration.","contenu":"Repos : entrée de démonstration."}
+{"titre":"Description","contenu_public":"Sceau de Val-Fortin : entrée de démonstration.","contenu":"Sceau de Val-Fortin : entrée de démonstration."}
+{"titre":"Description","contenu_public":"Sentinelle d'Ébène : entrée de démonstration.","contenu":"Sentinelle d'Ébène : entrée de démonstration."}
+{"titre":"Description","contenu_public":"Squelette de garde : entrée de démonstration.","contenu":"Squelette de garde : entrée de démonstration."}
+{"titre":"Description","contenu_public":"Une confrérie de contrebandiers dont [[1|Maître Aldric]] est l'indic.","contenu":"Une confrérie de contrebandiers dont [[1|Maître Aldric]] est l'indic."}
+{"titre":"Description","contenu_public":"Une crique que fréquentent [[cle:faction:repaire|les contrebandiers du Repaire]] et jadis [[999999|Capitaine Hesk]].","contenu":"Une crique que fréquentent [[cle:faction:repaire|les contrebandiers du Repaire]] et jadis [[999999|Capitaine Hesk]]."}
+{"titre":"Description","contenu_public":"Voies de capacité : entrée de démonstration.","contenu":"Voies de capacité : entrée de démonstration."}
+{"titre":"Description","contenu_public":"Vouivre des tourbières : entrée de démonstration.","contenu":"Vouivre des tourbières : entrée de démonstration."}
+{"titre":"Histoire","contenu_public":"Le port a été fondé par des sauniers.\n\n\nLes marins en parlent peu.\n\nLe maître de port, [[1|Maître Aldric]], tient les comptes ; [[22|La Guilde des Brumes]] y a ses entrées.","contenu":"Le port a été fondé par des sauniers.\n\n:::mj\nLe port est tenu en sous-main par la Guilde des Brumes, qui y fait passer ses cargaisons.\n:::\n\nLes marins en parlent peu.\n\nLe maître de port, [[1|Maître Aldric]], tient les comptes ; [[22|La Guilde des Brumes]] y a ses entrées."}
+{"titre":"Présentation","contenu_public":"Présentation de Acte II — Le sceau brisé.","contenu":"Présentation de Acte II — Le sceau brisé."}
+{"titre":"Présentation","contenu_public":"Présentation de La Couronne brisée.","contenu":"Présentation de La Couronne brisée."}
+{"titre":"Récit","contenu_public":"Récit de Chronique de l'Âge d'Ombre.","contenu":"Récit de Chronique de l'Âge d'Ombre."}
+{"titre":"Secret — MJ seul","contenu_public":"Rapport de l'amirauté.\n","contenu":"Rapport de l'amirauté.\n\n:::mj\nPiste : [[1|Maître Aldric]] vend les horaires des convois.\n:::"}
+{"titre":"Secret — MJ seul","contenu_public":"Secret — MJ seul de Cercle des Cendres.","contenu":"Secret — MJ seul de Cercle des Cendres."}
+{"titre":"Secret — MJ seul","contenu_public":"Secret — MJ seul de Le Prieur masqué.","contenu":"Secret — MJ seul de Le Prieur masqué."}
+{"titre":"Secret — MJ seul","contenu_public":"Secret — MJ seul de Le Repaire des contrebandiers.","contenu":"Secret — MJ seul de Le Repaire des contrebandiers."}
+{"titre":"Secret — MJ seul","contenu_public":"Secret — MJ seul de Les Sphères.","contenu":"Secret — MJ seul de Les Sphères."}
+{"titre":"Vérité","contenu_public":"Le port cache un secret réservé au MJ.","contenu":"Le port cache un secret réservé au MJ."}
+{"titre":"Vérité — MJ seul","contenu_public":"Vérité — MJ seul de Maître Aldric.","contenu":"Vérité — MJ seul de Maître Aldric."}
+## recherche_sections_config (1)
+{"k":"version","v":4}
+## recherche_sections_content (52)
+{"id":1,"c0":"Apparence","c1":"Grand, voûté. Il règne sur [[12|Port-Sel]].","c2":"Grand, voûté. Il règne sur [[12|Port-Sel]]."}
+{"id":2,"c0":"Vérité — MJ seul","c1":"Vérité — MJ seul de Maître Aldric.","c2":"Vérité — MJ seul de Maître Aldric."}
+{"id":3,"c0":"Apparence","c1":"Apparence de Bran Corvalis.","c2":"Apparence de Bran Corvalis."}
+{"id":4,"c0":"Secret — MJ seul","c1":"Secret — MJ seul de Le Prieur masqué.","c2":"Secret — MJ seul de Le Prieur masqué."}
+{"id":5,"c0":"Apparence","c1":"Apparence de Léa Brisefer.","c2":"Apparence de Léa Brisefer."}
+{"id":6,"c0":"Apparence","c1":"Apparence de Dame Ombeline de Val-Fortin.","c2":"Apparence de Dame Ombeline de Val-Fortin."}
+{"id":7,"c0":"Apparence","c1":"Apparence de Suie.","c2":"Apparence de Suie."}
+{"id":8,"c0":"Apparence","c1":"Apparence de Le Portrait de l'échec.","c2":"Apparence de Le Portrait de l'échec."}
+{"id":9,"c0":"Description","c1":"Description de Val-Fortin.","c2":"Description de Val-Fortin."}
+{"id":10,"c0":"Description","c1":"Description de Le Pendu Joyeux.","c2":"Description de Le Pendu Joyeux."}
+{"id":11,"c0":"Description","c1":"Description de Rue des Cordiers.","c2":"Description de Rue des Cordiers."}
+{"id":12,"c0":"Description","c1":"Description de La Fresque effacée.","c2":"Description de La Fresque effacée."}
+{"id":13,"c0":"Description","c1":"## Un port de sel et de brume\n\nPort-Sel ferme la côte des Brumes.\n\n- Quais de sel\n- Criée du matin\n\n| Quartier | Activité |\n| --- | --- |\n| Les Docks | Pêche et fret |\n| Quartier des Cordiers | Cordages et voiles |","c2":"## Un port de sel et de brume\n\nPort-Sel ferme la côte des Brumes.\n\n- Quais de sel\n- Criée du matin\n\n| Quartier | Activité |\n| --- | --- |\n| Les Docks | Pêche et fret |\n| Quartier des Cordiers | Cordages et voiles |"}
+{"id":14,"c0":"Histoire","c1":"Le port a été fondé par des sauniers.\n\n\nLes marins en parlent peu.\n\nLe maître de port, [[1|Maître Aldric]], tient les comptes ; [[22|La Guilde des Brumes]] y a ses entrées.","c2":"Le port a été fondé par des sauniers.\n\n:::mj\nLe port est tenu en sous-main par la Guilde des Brumes, qui y fait passer ses cargaisons.\n:::\n\nLes marins en parlent peu.\n\nLe maître de port, [[1|Maître Aldric]], tient les comptes ; [[22|La Guilde des Brumes]] y a ses entrées."}
+{"id":15,"c0":"Vérité","c1":"Le port cache un secret réservé au MJ.","c2":"Le port cache un secret réservé au MJ."}
+{"id":16,"c0":"Secret — MJ seul","c1":"Secret — MJ seul de Les Sphères.","c2":"Secret — MJ seul de Les Sphères."}
+{"id":17,"c0":"Description","c1":"Description de La Taverne du Kraken.","c2":"Description de La Taverne du Kraken."}
+{"id":18,"c0":"Description","c1":"Description de Les Docks.","c2":"Description de Les Docks."}
+{"id":19,"c0":"Description","c1":"Description de Le Phare aux Sels.","c2":"Description de Le Phare aux Sels."}
+{"id":20,"c0":"Description","c1":"Description de Quartier des Cordiers.","c2":"Description de Quartier des Cordiers."}
+{"id":21,"c0":"Secret — MJ seul","c1":"Secret — MJ seul de Le Repaire des contrebandiers.","c2":"Secret — MJ seul de Le Repaire des contrebandiers."}
+{"id":22,"c0":"Description","c1":"Description de Lames Grises.","c2":"Description de Lames Grises."}
+{"id":23,"c0":"Secret — MJ seul","c1":"Secret — MJ seul de Cercle des Cendres.","c2":"Secret — MJ seul de Cercle des Cendres."}
+{"id":24,"c0":"Récit","c1":"Récit de Chronique de l'Âge d'Ombre.","c2":"Récit de Chronique de l'Âge d'Ombre."}
+{"id":25,"c0":"Description","c1":"Une confrérie de contrebandiers dont [[1|Maître Aldric]] est l'indic.","c2":"Une confrérie de contrebandiers dont [[1|Maître Aldric]] est l'indic."}
+{"id":26,"c0":"Secret — MJ seul","c1":"Rapport de l'amirauté.\n","c2":"Rapport de l'amirauté.\n\n:::mj\nPiste : [[1|Maître Aldric]] vend les horaires des convois.\n:::"}
+{"id":27,"c0":"Description","c1":"Description de Les Corvalis.","c2":"Description de Les Corvalis."}
+{"id":28,"c0":"Description","c1":"Description de Le Kraken des Cales.","c2":"Description de Le Kraken des Cales."}
+{"id":29,"c0":"Description","c1":"Une crique que fréquentent [[cle:faction:repaire|les contrebandiers du Repaire]] et jadis [[999999|Capitaine Hesk]].","c2":"Une crique que fréquentent [[cle:faction:repaire|les contrebandiers du Repaire]] et jadis [[999999|Capitaine Hesk]]."}
+{"id":30,"c0":"Caractéristiques","c1":"**Frégate d'essai** — classe 2\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 685 000 cr |\n| PV | 30 |\n| CA | 14 |\n| Chantier | 28 jours |\n| Entretien | 34 250 cr / an |\n| Portée de saut | 15 cases |\n| Puissance libre | 4 |\n| Masse libre | 7 |\n| Emports | 2 / 3 |\n\n**Choix**\n- 1 × Moteur 2\n- 1 × Soute\n- 1 × Lance d'essai\n- 1 × Laser\n","c2":"**Frégate d'essai** — classe 2\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 685 000 cr |\n| PV | 30 |\n| CA | 14 |\n| Chantier | 28 jours |\n| Entretien | 34 250 cr / an |\n| Portée de saut | 15 cases |\n| Puissance libre | 4 |\n| Masse libre | 7 |\n| Emports | 2 / 3 |\n\n**Choix**\n- 1 × Moteur 2\n- 1 × Soute\n- 1 × Lance d'essai\n- 1 × Laser\n"}
+{"id":31,"c0":"Caractéristiques","c1":"**Éclaireur** — classe 1\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 50 000 cr |\n| PV | 8 |\n| CA | 14 |\n| Chantier | 2 jours |\n| Entretien | 2 500 cr / an |\n| Portée de saut | 10 cases |\n| Puissance libre | 6 |\n| Masse libre | 6 |\n| Emports | 1 / 1 |\n\n**Choix**\n- 1 × Moteur 1\n- 1 × Laser\n","c2":"**Éclaireur** — classe 1\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 50 000 cr |\n| PV | 8 |\n| CA | 14 |\n| Chantier | 2 jours |\n| Entretien | 2 500 cr / an |\n| Portée de saut | 10 cases |\n| Puissance libre | 6 |\n| Masse libre | 6 |\n| Emports | 1 / 1 |\n\n**Choix**\n- 1 × Moteur 1\n- 1 × Laser\n"}
+{"id":32,"c0":"Description","c1":"","c2":""}
+{"id":33,"c0":"Caractéristiques","c1":"**Éclaireur** — classe 1\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 20 000 cr |\n| PV | 8 |\n| CA | 14 |\n| Chantier | 1 jour |\n| Entretien | 1 000 cr / an |\n| Portée de saut | — |\n| Puissance libre | 10 |\n| Masse libre | 8 |\n| Emports | 0 / 1 |\n\n**Choix**\n\n**Alertes**\n- **À surveiller** : Aucun moteur de saut : ce vaisseau ne peut pas voyager.\n","c2":"**Éclaireur** — classe 1\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 20 000 cr |\n| PV | 8 |\n| CA | 14 |\n| Chantier | 1 jour |\n| Entretien | 1 000 cr / an |\n| Portée de saut | — |\n| Puissance libre | 10 |\n| Masse libre | 8 |\n| Emports | 0 / 1 |\n\n**Choix**\n\n**Alertes**\n- **À surveiller** : Aucun moteur de saut : ce vaisseau ne peut pas voyager.\n"}
+{"id":34,"c0":"Présentation","c1":"Présentation de La Couronne brisée.","c2":"Présentation de La Couronne brisée."}
+{"id":35,"c0":"Présentation","c1":"Présentation de Acte II — Le sceau brisé.","c2":"Présentation de Acte II — Le sceau brisé."}
+{"id":36,"c0":"Compte-rendu","c1":"La compagnie poursuit la piste du sceau brisé.","c2":"La compagnie poursuit la piste du sceau brisé."}
+{"id":37,"c0":"Description","c1":"Attaque au contact : entrée de démonstration.","c2":"Attaque au contact : entrée de démonstration."}
+{"id":38,"c0":"Description","c1":"Points de chance : entrée de démonstration.","c2":"Points de chance : entrée de démonstration."}
+{"id":39,"c0":"Description","c1":"Repos : entrée de démonstration.","c2":"Repos : entrée de démonstration."}
+{"id":40,"c0":"Description","c1":"Gobelin des Landes : entrée de démonstration.","c2":"Gobelin des Landes : entrée de démonstration."}
+{"id":41,"c0":"Description","c1":"Loup des brumes : entrée de démonstration.","c2":"Loup des brumes : entrée de démonstration."}
+{"id":42,"c0":"Description","c1":"Sentinelle d'Ébène : entrée de démonstration.","c2":"Sentinelle d'Ébène : entrée de démonstration."}
+{"id":43,"c0":"Description","c1":"Vouivre des tourbières : entrée de démonstration.","c2":"Vouivre des tourbières : entrée de démonstration."}
+{"id":44,"c0":"Description","c1":"Lame grise : entrée de démonstration.","c2":"Lame grise : entrée de démonstration."}
+{"id":45,"c0":"Description","c1":"Sceau de Val-Fortin : entrée de démonstration.","c2":"Sceau de Val-Fortin : entrée de démonstration."}
+{"id":46,"c0":"Description","c1":"Fusil laser : entrée de démonstration.","c2":"Fusil laser : entrée de démonstration."}
+{"id":47,"c0":"Description","c1":"Initiative : entrée de démonstration.","c2":"Initiative : entrée de démonstration."}
+{"id":48,"c0":"Description","c1":"Voies de capacité : entrée de démonstration.","c2":"Voies de capacité : entrée de démonstration."}
+{"id":49,"c0":"Description","c1":"Squelette de garde : entrée de démonstration.","c2":"Squelette de garde : entrée de démonstration."}
+{"id":50,"c0":"Description","c1":"Ogre des collines : entrée de démonstration.","c2":"Ogre des collines : entrée de démonstration."}
+{"id":51,"c0":"Description","c1":"Potion de soin : entrée de démonstration.","c2":"Potion de soin : entrée de démonstration."}
+{"id":52,"c0":"Description","c1":"Bâton de mage : entrée de démonstration.","c2":"Bâton de mage : entrée de démonstration."}
+## recherche_sections_data (17)
+{"id":1,"block":"<blob:6>"}
+{"id":10,"block":"<blob:53>"}
+{"id":137438953473,"block":"<blob:21>"}
+{"id":274877906945,"block":"<blob:92>"}
+{"id":412316860417,"block":"<blob:21>"}
+{"id":549755813889,"block":"<blob:108>"}
+{"id":687194767361,"block":"<blob:21>"}
+{"id":824633720833,"block":"<blob:109>"}
+{"id":962072674305,"block":"<blob:21>"}
+{"id":1099511627777,"block":"<blob:116>"}
+{"id":1236950581249,"block":"<blob:21>"}
+{"id":1374389534721,"block":"<blob:105>"}
+{"id":1511828488193,"block":"<blob:21>"}
+{"id":1649267441665,"block":"<blob:104>"}
+{"id":2336462209025,"block":"<blob:4050>"}
+{"id":2336462209026,"block":"<blob:342>"}
+{"id":2473901162497,"block":"<blob:559>"}
+## recherche_sections_docsize (52)
+{"id":1,"sz":"<blob:3>"}
+{"id":2,"sz":"<blob:3>"}
+{"id":3,"sz":"<blob:3>"}
+{"id":4,"sz":"<blob:3>"}
+{"id":5,"sz":"<blob:3>"}
+{"id":6,"sz":"<blob:3>"}
+{"id":7,"sz":"<blob:3>"}
+{"id":8,"sz":"<blob:3>"}
+{"id":9,"sz":"<blob:3>"}
+{"id":10,"sz":"<blob:3>"}
+{"id":11,"sz":"<blob:3>"}
+{"id":12,"sz":"<blob:3>"}
+{"id":13,"sz":"<blob:3>"}
+{"id":14,"sz":"<blob:3>"}
+{"id":15,"sz":"<blob:3>"}
+{"id":16,"sz":"<blob:3>"}
+{"id":17,"sz":"<blob:3>"}
+{"id":18,"sz":"<blob:3>"}
+{"id":19,"sz":"<blob:3>"}
+{"id":20,"sz":"<blob:3>"}
+{"id":21,"sz":"<blob:3>"}
+{"id":22,"sz":"<blob:3>"}
+{"id":23,"sz":"<blob:3>"}
+{"id":24,"sz":"<blob:3>"}
+{"id":25,"sz":"<blob:3>"}
+{"id":26,"sz":"<blob:3>"}
+{"id":27,"sz":"<blob:3>"}
+{"id":28,"sz":"<blob:3>"}
+{"id":29,"sz":"<blob:3>"}
+{"id":30,"sz":"<blob:3>"}
+{"id":31,"sz":"<blob:3>"}
+{"id":32,"sz":"<blob:3>"}
+{"id":33,"sz":"<blob:3>"}
+{"id":34,"sz":"<blob:3>"}
+{"id":35,"sz":"<blob:3>"}
+{"id":36,"sz":"<blob:3>"}
+{"id":37,"sz":"<blob:3>"}
+{"id":38,"sz":"<blob:3>"}
+{"id":39,"sz":"<blob:3>"}
+{"id":40,"sz":"<blob:3>"}
+{"id":41,"sz":"<blob:3>"}
+{"id":42,"sz":"<blob:3>"}
+{"id":43,"sz":"<blob:3>"}
+{"id":44,"sz":"<blob:3>"}
+{"id":45,"sz":"<blob:3>"}
+{"id":46,"sz":"<blob:3>"}
+{"id":47,"sz":"<blob:3>"}
+{"id":48,"sz":"<blob:3>"}
+{"id":49,"sz":"<blob:3>"}
+{"id":50,"sz":"<blob:3>"}
+{"id":51,"sz":"<blob:3>"}
+{"id":52,"sz":"<blob:3>"}
+## recherche_sections_idx (15)
+{"segid":1,"term":"<blob:0>","pgno":2}
+{"segid":2,"term":"<blob:0>","pgno":2}
+{"segid":3,"term":"<blob:0>","pgno":2}
+{"segid":4,"term":"<blob:0>","pgno":2}
+{"segid":5,"term":"<blob:0>","pgno":2}
+{"segid":6,"term":"<blob:0>","pgno":2}
+{"segid":7,"term":"<blob:0>","pgno":2}
+{"segid":8,"term":"<blob:0>","pgno":2}
+{"segid":9,"term":"<blob:0>","pgno":2}
+{"segid":10,"term":"<blob:0>","pgno":2}
+{"segid":11,"term":"<blob:0>","pgno":2}
+{"segid":12,"term":"<blob:0>","pgno":2}
+{"segid":17,"term":"<blob:0>","pgno":2}
+{"segid":17,"term":"<blob:3>","pgno":4}
+{"segid":18,"term":"<blob:0>","pgno":2}
+## recherche_sons (0)
+## recherche_sons_config (1)
+{"k":"version","v":4}
+## recherche_sons_content (0)
+## recherche_sons_data (2)
+{"id":1,"block":"<blob:0>"}
+{"id":10,"block":"<blob:7>"}
+## recherche_sons_docsize (0)
+## recherche_sons_idx (0)
+## recherche_sons_notes (0)
+## recherche_sons_notes_config (1)
+{"k":"version","v":4}
+## recherche_sons_notes_content (0)
+## recherche_sons_notes_data (2)
+{"id":1,"block":"<blob:0>"}
+{"id":10,"block":"<blob:7>"}
+## recherche_sons_notes_docsize (0)
+## recherche_sons_notes_idx (0)
+## reglages_instance (0)
+## relations (11)
+{"id":1,"section_id":1,"cible_fiche_id":12,"nature":"","qualificatif":"maître de port","cree_le":"<masque:horloge>"}
+{"id":2,"section_id":25,"cible_fiche_id":12,"nature":"","qualificatif":"y fait passer ses cargaisons","cree_le":"<masque:horloge>"}
+{"id":3,"section_id":26,"cible_fiche_id":12,"nature":"","qualificatif":"surveille","cree_le":"<masque:horloge>"}
+{"id":4,"section_id":28,"cible_fiche_id":14,"nature":"se_situe","qualificatif":"dort sous la taverne","cree_le":"<masque:horloge>"}
+{"id":5,"section_id":1,"cible_fiche_id":12,"nature":"se_situe","qualificatif":"habite","cree_le":"<masque:horloge>"}
+{"id":6,"section_id":1,"cible_fiche_id":22,"nature":"membre","qualificatif":"trésorier","cree_le":"<masque:horloge>"}
+{"id":7,"section_id":4,"cible_fiche_id":12,"nature":"se_situe","qualificatif":"se cache","cree_le":"<masque:horloge>"}
+{"id":8,"section_id":7,"cible_fiche_id":15,"nature":"se_situe","qualificatif":"","cree_le":"<masque:horloge>"}
+{"id":9,"section_id":6,"cible_fiche_id":22,"nature":"membre","qualificatif":"dirige","cree_le":"<masque:horloge>"}
+{"id":10,"section_id":3,"cible_fiche_id":24,"nature":"membre","qualificatif":"aîné","cree_le":"<masque:horloge>"}
+{"id":11,"section_id":6,"cible_fiche_id":24,"nature":"membre","qualificatif":"veuve","cree_le":"<masque:horloge>"}
+## sections (52)
+{"id":1,"fiche_id":1,"titre":"Apparence","ordre":1,"contenu":"Grand, voûté. Il règne sur [[12|Port-Sel]].","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"apparence","contenu_public":"Grand, voûté. Il règne sur [[12|Port-Sel]].","gere_par":null,"source_version":null}
+{"id":2,"fiche_id":1,"titre":"Vérité — MJ seul","ordre":2,"contenu":"Vérité — MJ seul de Maître Aldric.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":0,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"verite-mj-seul","contenu_public":"Vérité — MJ seul de Maître Aldric.","gere_par":null,"source_version":null}
+{"id":3,"fiche_id":2,"titre":"Apparence","ordre":1,"contenu":"Apparence de Bran Corvalis.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"apparence","contenu_public":"Apparence de Bran Corvalis.","gere_par":null,"source_version":null}
+{"id":4,"fiche_id":3,"titre":"Secret — MJ seul","ordre":1,"contenu":"Secret — MJ seul de Le Prieur masqué.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":0,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"secret-mj-seul","contenu_public":"Secret — MJ seul de Le Prieur masqué.","gere_par":null,"source_version":null}
+{"id":5,"fiche_id":4,"titre":"Apparence","ordre":1,"contenu":"Apparence de Léa Brisefer.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"apparence","contenu_public":"Apparence de Léa Brisefer.","gere_par":null,"source_version":null}
+{"id":6,"fiche_id":5,"titre":"Apparence","ordre":1,"contenu":"Apparence de Dame Ombeline de Val-Fortin.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"apparence","contenu_public":"Apparence de Dame Ombeline de Val-Fortin.","gere_par":null,"source_version":null}
+{"id":7,"fiche_id":6,"titre":"Apparence","ordre":1,"contenu":"Apparence de Suie.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"apparence","contenu_public":"Apparence de Suie.","gere_par":null,"source_version":null}
+{"id":8,"fiche_id":7,"titre":"Apparence","ordre":1,"contenu":"Apparence de Le Portrait de l'échec.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"apparence","contenu_public":"Apparence de Le Portrait de l'échec.","gere_par":null,"source_version":null}
+{"id":9,"fiche_id":8,"titre":"Description","ordre":1,"contenu":"Description de Val-Fortin.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Description de Val-Fortin.","gere_par":null,"source_version":null}
+{"id":10,"fiche_id":9,"titre":"Description","ordre":1,"contenu":"Description de Le Pendu Joyeux.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Description de Le Pendu Joyeux.","gere_par":null,"source_version":null}
+{"id":11,"fiche_id":10,"titre":"Description","ordre":1,"contenu":"Description de Rue des Cordiers.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Description de Rue des Cordiers.","gere_par":null,"source_version":null}
+{"id":12,"fiche_id":11,"titre":"Description","ordre":1,"contenu":"Description de La Fresque effacée.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Description de La Fresque effacée.","gere_par":null,"source_version":null}
+{"id":13,"fiche_id":12,"titre":"Description","ordre":1,"contenu":"## Un port de sel et de brume\n\nPort-Sel ferme la côte des Brumes.\n\n- Quais de sel\n- Criée du matin\n\n| Quartier | Activité |\n| --- | --- |\n| Les Docks | Pêche et fret |\n| Quartier des Cordiers | Cordages et voiles |","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"## Un port de sel et de brume\n\nPort-Sel ferme la côte des Brumes.\n\n- Quais de sel\n- Criée du matin\n\n| Quartier | Activité |\n| --- | --- |\n| Les Docks | Pêche et fret |\n| Quartier des Cordiers | Cordages et voiles |","gere_par":null,"source_version":null}
+{"id":14,"fiche_id":12,"titre":"Histoire","ordre":2,"contenu":"Le port a été fondé par des sauniers.\n\n:::mj\nLe port est tenu en sous-main par la Guilde des Brumes, qui y fait passer ses cargaisons.\n:::\n\nLes marins en parlent peu.\n\nLe maître de port, [[1|Maître Aldric]], tient les comptes ; [[22|La Guilde des Brumes]] y a ses entrées.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":2,"auteur_lit":1,"auteur_ecrit":1,"cle":"histoire","contenu_public":"Le port a été fondé par des sauniers.\n\n\nLes marins en parlent peu.\n\nLe maître de port, [[1|Maître Aldric]], tient les comptes ; [[22|La Guilde des Brumes]] y a ses entrées.","gere_par":null,"source_version":null}
+{"id":15,"fiche_id":12,"titre":"Vérité","ordre":3,"contenu":"Le port cache un secret réservé au MJ.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":0,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"verite","contenu_public":"Le port cache un secret réservé au MJ.","gere_par":null,"source_version":null}
+{"id":16,"fiche_id":13,"titre":"Secret — MJ seul","ordre":1,"contenu":"Secret — MJ seul de Les Sphères.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":0,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"secret-mj-seul","contenu_public":"Secret — MJ seul de Les Sphères.","gere_par":null,"source_version":null}
+{"id":17,"fiche_id":14,"titre":"Description","ordre":1,"contenu":"Description de La Taverne du Kraken.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Description de La Taverne du Kraken.","gere_par":null,"source_version":null}
+{"id":18,"fiche_id":15,"titre":"Description","ordre":1,"contenu":"Description de Les Docks.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Description de Les Docks.","gere_par":null,"source_version":null}
+{"id":19,"fiche_id":16,"titre":"Description","ordre":1,"contenu":"Description de Le Phare aux Sels.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Description de Le Phare aux Sels.","gere_par":null,"source_version":null}
+{"id":20,"fiche_id":17,"titre":"Description","ordre":1,"contenu":"Description de Quartier des Cordiers.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Description de Quartier des Cordiers.","gere_par":null,"source_version":null}
+{"id":21,"fiche_id":18,"titre":"Secret — MJ seul","ordre":1,"contenu":"Secret — MJ seul de Le Repaire des contrebandiers.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":0,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"secret-mj-seul","contenu_public":"Secret — MJ seul de Le Repaire des contrebandiers.","gere_par":null,"source_version":null}
+{"id":22,"fiche_id":19,"titre":"Description","ordre":1,"contenu":"Description de Lames Grises.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Description de Lames Grises.","gere_par":null,"source_version":null}
+{"id":23,"fiche_id":20,"titre":"Secret — MJ seul","ordre":1,"contenu":"Secret — MJ seul de Cercle des Cendres.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":0,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"secret-mj-seul","contenu_public":"Secret — MJ seul de Cercle des Cendres.","gere_par":null,"source_version":null}
+{"id":24,"fiche_id":21,"titre":"Récit","ordre":1,"contenu":"Récit de Chronique de l'Âge d'Ombre.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"recit","contenu_public":"Récit de Chronique de l'Âge d'Ombre.","gere_par":null,"source_version":null}
+{"id":25,"fiche_id":22,"titre":"Description","ordre":1,"contenu":"Une confrérie de contrebandiers dont [[1|Maître Aldric]] est l'indic.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":0,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Une confrérie de contrebandiers dont [[1|Maître Aldric]] est l'indic.","gere_par":null,"source_version":null}
+{"id":26,"fiche_id":23,"titre":"Secret — MJ seul","ordre":1,"contenu":"Rapport de l'amirauté.\n\n:::mj\nPiste : [[1|Maître Aldric]] vend les horaires des convois.\n:::","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":0,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"secret-mj-seul","contenu_public":"Rapport de l'amirauté.\n","gere_par":null,"source_version":null}
+{"id":27,"fiche_id":24,"titre":"Description","ordre":1,"contenu":"Description de Les Corvalis.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Description de Les Corvalis.","gere_par":null,"source_version":null}
+{"id":28,"fiche_id":25,"titre":"Description","ordre":1,"contenu":"Description de Le Kraken des Cales.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Description de Le Kraken des Cales.","gere_par":null,"source_version":null}
+{"id":29,"fiche_id":26,"titre":"Description","ordre":1,"contenu":"Une crique que fréquentent [[cle:faction:repaire|les contrebandiers du Repaire]] et jadis [[999999|Capitaine Hesk]].","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Une crique que fréquentent [[cle:faction:repaire|les contrebandiers du Repaire]] et jadis [[999999|Capitaine Hesk]].","gere_par":null,"source_version":null}
+{"id":30,"fiche_id":27,"titre":"Caractéristiques","ordre":1,"contenu":"**Frégate d'essai** — classe 2\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 685 000 cr |\n| PV | 30 |\n| CA | 14 |\n| Chantier | 28 jours |\n| Entretien | 34 250 cr / an |\n| Portée de saut | 15 cases |\n| Puissance libre | 4 |\n| Masse libre | 7 |\n| Emports | 2 / 3 |\n\n**Choix**\n- 1 × Moteur 2\n- 1 × Soute\n- 1 × Lance d'essai\n- 1 × Laser\n","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":0,"joueurs_ecrivent":0,"auteur_id":2,"auteur_lit":1,"auteur_ecrit":1,"cle":"caracteristiques","contenu_public":"**Frégate d'essai** — classe 2\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 685 000 cr |\n| PV | 30 |\n| CA | 14 |\n| Chantier | 28 jours |\n| Entretien | 34 250 cr / an |\n| Portée de saut | 15 cases |\n| Puissance libre | 4 |\n| Masse libre | 7 |\n| Emports | 2 / 3 |\n\n**Choix**\n- 1 × Moteur 2\n- 1 × Soute\n- 1 × Lance d'essai\n- 1 × Laser\n","gere_par":"swn/vaisseaux/caracteristiques","source_version":"vaisseaux:r=-.-/0.0;c=2026-11-essai-vaisseaux.2026-11-essai-vaisseaux-univers-2"}
+{"id":31,"fiche_id":28,"titre":"Caractéristiques","ordre":1,"contenu":"**Éclaireur** — classe 1\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 50 000 cr |\n| PV | 8 |\n| CA | 14 |\n| Chantier | 2 jours |\n| Entretien | 2 500 cr / an |\n| Portée de saut | 10 cases |\n| Puissance libre | 6 |\n| Masse libre | 6 |\n| Emports | 1 / 1 |\n\n**Choix**\n- 1 × Moteur 1\n- 1 × Laser\n","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":2,"auteur_lit":1,"auteur_ecrit":1,"cle":"caracteristiques","contenu_public":"**Éclaireur** — classe 1\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 50 000 cr |\n| PV | 8 |\n| CA | 14 |\n| Chantier | 2 jours |\n| Entretien | 2 500 cr / an |\n| Portée de saut | 10 cases |\n| Puissance libre | 6 |\n| Masse libre | 6 |\n| Emports | 1 / 1 |\n\n**Choix**\n- 1 × Moteur 1\n- 1 × Laser\n","gere_par":"swn/vaisseaux/caracteristiques","source_version":"vaisseaux:r=-.-/0.0;c=2026-11-essai-vaisseaux.2026-11-essai-vaisseaux-univers-2"}
+{"id":32,"fiche_id":30,"titre":"Description","ordre":1,"contenu":"","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"","gere_par":null,"source_version":null}
+{"id":33,"fiche_id":31,"titre":"Caractéristiques","ordre":1,"contenu":"**Éclaireur** — classe 1\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 20 000 cr |\n| PV | 8 |\n| CA | 14 |\n| Chantier | 1 jour |\n| Entretien | 1 000 cr / an |\n| Portée de saut | — |\n| Puissance libre | 10 |\n| Masse libre | 8 |\n| Emports | 0 / 1 |\n\n**Choix**\n\n**Alertes**\n- **À surveiller** : Aucun moteur de saut : ce vaisseau ne peut pas voyager.\n","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":0,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"caracteristiques","contenu_public":"**Éclaireur** — classe 1\n\n| Mesure | Valeur |\n|---|---|\n| Prix | 20 000 cr |\n| PV | 8 |\n| CA | 14 |\n| Chantier | 1 jour |\n| Entretien | 1 000 cr / an |\n| Portée de saut | — |\n| Puissance libre | 10 |\n| Masse libre | 8 |\n| Emports | 0 / 1 |\n\n**Choix**\n\n**Alertes**\n- **À surveiller** : Aucun moteur de saut : ce vaisseau ne peut pas voyager.\n","gere_par":"swn/vaisseaux/caracteristiques","source_version":"vaisseaux:r=-.-/0.0;c=2026-11-essai-vaisseaux.-"}
+{"id":34,"fiche_id":32,"titre":"Présentation","ordre":1,"contenu":"Présentation de La Couronne brisée.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"presentation","contenu_public":"Présentation de La Couronne brisée.","gere_par":null,"source_version":null}
+{"id":35,"fiche_id":33,"titre":"Présentation","ordre":1,"contenu":"Présentation de Acte II — Le sceau brisé.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":0,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"presentation","contenu_public":"Présentation de Acte II — Le sceau brisé.","gere_par":null,"source_version":null}
+{"id":36,"fiche_id":34,"titre":"Compte-rendu","ordre":1,"contenu":"La compagnie poursuit la piste du sceau brisé.","version":1,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":2,"auteur_lit":1,"auteur_ecrit":1,"cle":"compte-rendu","contenu_public":"La compagnie poursuit la piste du sceau brisé.","gere_par":null,"source_version":null}
+{"id":37,"fiche_id":35,"titre":"Description","ordre":1,"contenu":"Attaque au contact : entrée de démonstration.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Attaque au contact : entrée de démonstration.","gere_par":null,"source_version":null}
+{"id":38,"fiche_id":36,"titre":"Description","ordre":1,"contenu":"Points de chance : entrée de démonstration.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Points de chance : entrée de démonstration.","gere_par":null,"source_version":null}
+{"id":39,"fiche_id":37,"titre":"Description","ordre":1,"contenu":"Repos : entrée de démonstration.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Repos : entrée de démonstration.","gere_par":null,"source_version":null}
+{"id":40,"fiche_id":38,"titre":"Description","ordre":1,"contenu":"Gobelin des Landes : entrée de démonstration.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Gobelin des Landes : entrée de démonstration.","gere_par":null,"source_version":null}
+{"id":41,"fiche_id":39,"titre":"Description","ordre":1,"contenu":"Loup des brumes : entrée de démonstration.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Loup des brumes : entrée de démonstration.","gere_par":null,"source_version":null}
+{"id":42,"fiche_id":40,"titre":"Description","ordre":1,"contenu":"Sentinelle d'Ébène : entrée de démonstration.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Sentinelle d'Ébène : entrée de démonstration.","gere_par":null,"source_version":null}
+{"id":43,"fiche_id":41,"titre":"Description","ordre":1,"contenu":"Vouivre des tourbières : entrée de démonstration.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Vouivre des tourbières : entrée de démonstration.","gere_par":null,"source_version":null}
+{"id":44,"fiche_id":42,"titre":"Description","ordre":1,"contenu":"Lame grise : entrée de démonstration.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Lame grise : entrée de démonstration.","gere_par":null,"source_version":null}
+{"id":45,"fiche_id":43,"titre":"Description","ordre":1,"contenu":"Sceau de Val-Fortin : entrée de démonstration.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Sceau de Val-Fortin : entrée de démonstration.","gere_par":null,"source_version":null}
+{"id":46,"fiche_id":44,"titre":"Description","ordre":1,"contenu":"Fusil laser : entrée de démonstration.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Fusil laser : entrée de démonstration.","gere_par":null,"source_version":null}
+{"id":47,"fiche_id":45,"titre":"Description","ordre":1,"contenu":"Initiative : entrée de démonstration.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Initiative : entrée de démonstration.","gere_par":null,"source_version":null}
+{"id":48,"fiche_id":46,"titre":"Description","ordre":1,"contenu":"Voies de capacité : entrée de démonstration.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Voies de capacité : entrée de démonstration.","gere_par":null,"source_version":null}
+{"id":49,"fiche_id":47,"titre":"Description","ordre":1,"contenu":"Squelette de garde : entrée de démonstration.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Squelette de garde : entrée de démonstration.","gere_par":null,"source_version":null}
+{"id":50,"fiche_id":48,"titre":"Description","ordre":1,"contenu":"Ogre des collines : entrée de démonstration.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Ogre des collines : entrée de démonstration.","gere_par":null,"source_version":null}
+{"id":51,"fiche_id":49,"titre":"Description","ordre":1,"contenu":"Potion de soin : entrée de démonstration.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Potion de soin : entrée de démonstration.","gere_par":null,"source_version":null}
+{"id":52,"fiche_id":50,"titre":"Description","ordre":1,"contenu":"Bâton de mage : entrée de démonstration.","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"description","contenu_public":"Bâton de mage : entrée de démonstration.","gere_par":null,"source_version":null}
+## sections_sons (0)
+## sons (0)
+## sons_bibliotheques (0)
+## sons_categories (2)
+{"id":1,"nom":"Genre","position":1}
+{"id":2,"nom":"Émotion","position":2}
+## sons_cles_anciennes (0)
+## sons_octets (0)
+## sons_tags (0)
+## sons_tags_locaux (0)
+## sons_valeurs (0)
+## swn_aspects (0)
+## swn_astres (0)
+## swn_catalogue_amenagements (2)
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"cabines","nom":"Cabines","nom_en":null,"description":null,"source":null,"cout":8000,"puissance":1,"masse":2,"pv":0,"ca":0,"limite":0,"x_cout":1,"x_puissance":0,"x_masse":1,"masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","classe_min":null,"classe_max":null,"condition":null,"effet":null,"rend_puissance":null,"rend_masse":null,"soute":null,"soute_par_classe":null,"reduction_cout_pct":null,"reduction_base":null,"limite_par":null,"capacite":null,"effet_jeu":null}
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"soute","nom":"Soute","nom_en":null,"description":null,"source":null,"cout":10000,"puissance":0,"masse":3,"pv":0,"ca":0,"limite":1,"x_cout":1,"x_puissance":0,"x_masse":1,"masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","classe_min":null,"classe_max":null,"condition":null,"effet":null,"rend_puissance":null,"rend_masse":null,"soute":null,"soute_par_classe":null,"reduction_cout_pct":null,"reduction_base":null,"limite_par":null,"capacite":null,"effet_jeu":null}
+## swn_catalogue_armes (3)
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"canon-leger","nom":"Canon léger","nom_en":null,"description":null,"source":null,"emport":1,"munitions":10,"cout_munition":100,"cout":12000,"puissance":1,"masse":1,"pv":0,"ca":0,"limite":0,"x_cout":1,"x_puissance":0,"x_masse":0,"masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","classe_min":3,"degats":null,"perforation":null,"qualites":null,"niveau_tech":null,"effet_jeu":null}
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"laser","nom":"Laser","nom_en":null,"description":null,"source":null,"emport":1,"munitions":0,"cout_munition":0,"cout":25000,"puissance":2,"masse":1,"pv":0,"ca":0,"limite":0,"x_cout":1,"x_puissance":1,"x_masse":0,"masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","classe_min":1,"degats":null,"perforation":null,"qualites":null,"niveau_tech":null,"effet_jeu":null}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"lance-d-essai","nom":"Lance d'essai","nom_en":null,"description":null,"source":null,"emport":1,"munitions":0,"cout_munition":0,"cout":30000,"puissance":6,"masse":1,"pv":0,"ca":0,"limite":0,"x_cout":1,"x_puissance":0,"x_masse":0,"masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux-univers","classe_min":1,"degats":null,"perforation":null,"qualites":null,"niveau_tech":null,"effet_jeu":null}
+## swn_catalogue_classes (6)
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"baroudeur","nom":"Baroudeur","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"code\":\"aventurier\"}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"baroudeur-ingenieux","nom":"Ingénieux partiel","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"code\":\"expert_partiel\"}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"baroudeur-lame","nom":"Lame partielle","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"code\":\"guerrier_partiel\"}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"ingenieux","nom":"Ingénieux","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"code\":\"expert\"}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"lame","nom":"Lame","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"code\":\"guerrier\",\"traits\":[{\"nom\":\"Endurci\",\"resume\":\"Tient bon\"}]}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"medium","nom":"Médium","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"code\":\"psychique\",\"traits\":[{\"nom\":\"Esprit ouvert\"}]}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+## swn_catalogue_competences (7)
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"bagarre","nom":"Bagarre","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"combat\":true,\"mains_nues\":true}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"bricolage","nom":"Bricolage","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"entretien\":true}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"conduite","nom":"Conduite","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"corps-a-corps","nom":"Corps à corps","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"combat\":true}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"furtivite","nom":"Furtivité","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"resonance","nom":"Résonance","nom_en":null,"description":null,"source":null,"resume":"Ressentir l'humeur d'autrui","donnees":"{\"psychique\":true}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"visee","nom":"Visée","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"combat\":true}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+## swn_catalogue_coques (3)
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"croiseur","nom":"Croiseur d'essai","nom_en":null,"description":null,"source":null,"classe":3,"cout":1000000,"pv":60,"ca":15,"puissance":50,"masse":40,"emports":5,"facteur_cout":10,"facteur_puissance":3,"facteur_masse":4,"masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","vitesse":null,"armure":null,"equipage_min":null,"equipage_max":null,"moteur_spike":1,"effet_jeu":null}
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"eclaireur","nom":"Éclaireur","nom_en":null,"description":null,"source":null,"classe":1,"cout":20000,"pv":8,"ca":14,"puissance":10,"masse":8,"emports":1,"facteur_cout":1,"facteur_puissance":1,"facteur_masse":1,"masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","vitesse":null,"armure":null,"equipage_min":null,"equipage_max":null,"moteur_spike":1,"effet_jeu":null}
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"fregate","nom":"Frégate d'essai","nom_en":null,"description":null,"source":null,"classe":2,"cout":300000,"pv":30,"ca":14,"puissance":20,"masse":20,"emports":3,"facteur_cout":5,"facteur_puissance":2,"facteur_masse":3,"masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","vitesse":null,"armure":null,"equipage_min":null,"equipage_max":null,"moteur_spike":1,"effet_jeu":null}
+## swn_catalogue_defenses (1)
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"blindage","nom":"Blindage","nom_en":null,"description":null,"source":null,"cout":4000,"puissance":0,"masse":2,"pv":5,"ca":1,"limite":0,"x_cout":1,"x_puissance":0,"x_masse":1,"masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","classe_min":null,"classe_max":null,"condition":null,"bonus_vitesse":null,"effet_jeu":null}
+## swn_catalogue_disciplines (1)
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"resonance","nom":"Résonance","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"effort_seuils\":[1]}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+## swn_catalogue_equipement (6)
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"besace","nom":"Besace","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"categorie\":\"divers\",\"enc\":1}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"cuirasse-d-essai","nom":"Cuirasse d'essai","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"categorie\":\"armure\",\"ca\":14,\"enc\":2}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"grenade-d-essai","nom":"Grenade d'essai","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"categorie\":\"arme_lourde\",\"degats\":\"2d6\",\"degats_fixes\":true,\"sans_jet\":true,\"enc\":\"1#\"}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"lame-d-essai","nom":"Lame d'essai","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"categorie\":\"arme_melee\",\"degats\":\"1d8\",\"attribut\":\"FOR/DEX\",\"competence\":\"corps-a-corps\",\"enc\":1}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"pistolet-d-essai","nom":"Pistolet d'essai","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"categorie\":\"arme_distance\",\"degats\":\"1d6\",\"attribut\":\"DEX\",\"competence\":\"visee\",\"enc\":1,\"charges\":10}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"targe-d-essai","nom":"Targe d'essai","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"categorie\":\"armure\",\"bouclier\":true,\"ca\":12,\"enc\":1}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+## swn_catalogue_especes (1)
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"humain","nom":"Humaine","nom_en":null,"description":"Sans effet","source":null,"resume":null,"donnees":"{}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+## swn_catalogue_exemples (7)
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"croiseur-de-transport","nom":"Croiseur de transport","nom_en":null,"description":null,"source":null,"coque":"croiseur","choix":"[{\"nature\":\"moteurs\",\"cle\":\"moteur-2\",\"quantite\":1},{\"nature\":\"amenagements\",\"cle\":\"soute\",\"quantite\":1},{\"nature\":\"amenagements\",\"cle\":\"cabines\",\"quantite\":1},{\"nature\":\"armes\",\"cle\":\"laser\",\"quantite\":2},{\"nature\":\"armes\",\"cle\":\"canon-leger\",\"quantite\":1},{\"nature\":\"modifications\",\"cle\":\"renfort\",\"quantite\":1},{\"nature\":\"defenses\",\"cle\":\"blindage\",\"quantite\":1}]","masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","equipage":null,"mod_int_con":0}
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"eclaireur-arme","nom":"Éclaireur armé","nom_en":null,"description":null,"source":null,"coque":"eclaireur","choix":"[{\"nature\":\"moteurs\",\"cle\":\"moteur-1\",\"quantite\":1},{\"nature\":\"armes\",\"cle\":\"laser\",\"quantite\":1},{\"nature\":\"defenses\",\"cle\":\"blindage\",\"quantite\":1}]","masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","equipage":null,"mod_int_con":0}
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"eclaireur-nu","nom":"Éclaireur nu","nom_en":null,"description":null,"source":null,"coque":"eclaireur","choix":"[{\"nature\":\"moteurs\",\"cle\":\"moteur-1\",\"quantite\":1}]","masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","equipage":null,"mod_int_con":0}
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"fregate-a-l-extreme","nom":"Frégate à l'extrême","nom_en":null,"description":null,"source":null,"coque":"fregate","choix":"[{\"nature\":\"moteurs\",\"cle\":\"moteur-2\",\"quantite\":1},{\"nature\":\"amenagements\",\"cle\":\"cabines\",\"quantite\":2},{\"nature\":\"armes\",\"cle\":\"laser\",\"quantite\":3}]","masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","equipage":null,"mod_int_con":0}
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"fregate-de-ligne","nom":"Frégate de ligne","nom_en":null,"description":null,"source":null,"coque":"fregate","choix":"[{\"nature\":\"moteurs\",\"cle\":\"moteur-2\",\"quantite\":1},{\"nature\":\"amenagements\",\"cle\":\"cabines\",\"quantite\":1},{\"nature\":\"amenagements\",\"cle\":\"soute\",\"quantite\":1},{\"nature\":\"armes\",\"cle\":\"laser\",\"quantite\":2}]","masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","equipage":null,"mod_int_con":0}
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"fregate-gourmande","nom":"Frégate gourmande","nom_en":null,"description":null,"source":null,"coque":"fregate","choix":"[{\"nature\":\"moteurs\",\"cle\":\"moteur-2\",\"quantite\":1},{\"nature\":\"amenagements\",\"cle\":\"cabines\",\"quantite\":3},{\"nature\":\"armes\",\"cle\":\"laser\",\"quantite\":3}]","masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","equipage":null,"mod_int_con":0}
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"fregate-sans-moteur","nom":"Frégate sans moteur","nom_en":null,"description":null,"source":null,"coque":"fregate","choix":"[{\"nature\":\"amenagements\",\"cle\":\"cabines\",\"quantite\":1},{\"nature\":\"armes\",\"cle\":\"laser\",\"quantite\":1}]","masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","equipage":null,"mod_int_con":0}
+## swn_catalogue_modifications (2)
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"renfort","nom":"Renfort de coque","nom_en":null,"description":null,"source":null,"cout":5000,"puissance":0,"masse":1,"pv":4,"ca":0,"limite":0,"x_cout":0,"x_puissance":0,"x_masse":1,"masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","cout_pct":null,"effet":null,"valeur":null,"points_max":null,"sens":null,"echange_puissance":null,"echange_masse":null,"reparation_min":null,"effet_pct":null,"echange_arrondi":null,"effet_jeu":null,"composants":0,"composants_par_classe":0}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"plaque-d-essai","nom":"Plaque d'essai","nom_en":null,"description":null,"source":null,"cout":6000,"puissance":1,"masse":1,"pv":3,"ca":1,"limite":0,"x_cout":1,"x_puissance":0,"x_masse":1,"masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux-univers-2","cout_pct":null,"effet":null,"valeur":null,"points_max":null,"sens":null,"echange_puissance":null,"echange_masse":null,"reparation_min":null,"effet_pct":null,"echange_arrondi":null,"effet_jeu":null,"composants":0,"composants_par_classe":0}
+## swn_catalogue_moteurs (2)
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"moteur-1","nom":"Moteur 1","nom_en":null,"description":null,"source":null,"niveau":1,"cout":5000,"puissance":2,"masse":1,"pv":0,"ca":0,"limite":0,"x_cout":1,"x_puissance":0,"x_masse":0,"masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","classe_min":null,"classe_max":null,"condition":null,"effet_jeu":null}
+{"proprietaire":"systeme","systeme_id":3,"univers_id":null,"cle":"moteur-2","nom":"Moteur 2","nom_en":null,"description":null,"source":null,"niveau":2,"cout":12000,"puissance":3,"masse":2,"pv":0,"ca":0,"limite":0,"x_cout":1,"x_puissance":1,"x_masse":0,"masque":0,"version":1,"version_catalogue":"2026-11-essai-vaisseaux","classe_min":null,"classe_max":null,"condition":null,"effet_jeu":null}
+## swn_catalogue_origines (1)
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"vagabond","nom":"Vagabond","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"code_competence_gratuite\":\"furtivite\",\"codes_croissance\":[\"+1 ATTR\",\"conduite\"],\"codes_apprentissage\":[\"bricolage\",\"conduite\"],\"codes_competences_rapides\":[\"furtivite\",\"conduite\",\"bricolage\"]}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+## swn_catalogue_retraits (0)
+## swn_catalogue_talents (4)
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"beau-parleur","nom":"Beau parleur","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"type\":\"non_combat\"}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"coriace","nom":"Coriace","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"type\":\"combat\",\"effets_calc\":{\"pv_par_niveau\":1},\"niveau_1\":\"Un point de vie de plus par niveau\"}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"sportif","nom":"Sportif","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"type\":\"non_combat\"}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"tireur-d-elite","nom":"Tireur d'élite","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"type\":\"combat\",\"competence_bonus\":\"visee\",\"effets_calc\":{\"degats_competence\":\"distance\"}}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+## swn_catalogue_techniques (2)
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"contact-d-esprit","nom":"Contact d'esprit","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"discipline\":\"resonance\",\"base\":true}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+{"proprietaire":"univers","systeme_id":null,"univers_id":5,"cle":"lecture-de-surface","nom":"Lecture de surface","nom_en":null,"description":null,"source":null,"resume":null,"donnees":"{\"discipline\":\"resonance\",\"niveau\":1}","masque":0,"version":1,"version_catalogue":"2026-12-essai-personnages"}
+## swn_conceptions (3)
+{"id":1,"univers_id":5,"fiche_id":27,"section_id":30,"coque_cle":"fregate","choix":"[{\"nature\":\"moteurs\",\"cle\":\"moteur-2\",\"quantite\":1},{\"nature\":\"amenagements\",\"cle\":\"soute\",\"quantite\":1},{\"nature\":\"armes\",\"cle\":\"laser\",\"quantite\":1},{\"nature\":\"armes\",\"cle\":\"lance-d-essai\",\"quantite\":1}]","version_reglages":"-.-/0.0","version_catalogue":"2026-11-essai-vaisseaux.2026-11-essai-vaisseaux-univers-2","resultat":"{\"coque\":{\"cle\":\"fregate\",\"nom\":\"Frégate d'essai\",\"classe\":2},\"lignes\":[{\"nature\":\"moteurs\",\"cle\":\"moteur-2\",\"nom\":\"Moteur 2\",\"quantite\":1},{\"nature\":\"amenagements\",\"cle\":\"soute\",\"nom\":\"Soute\",\"quantite\":1},{\"nature\":\"armes\",\"cle\":\"laser\",\"nom\":\"Laser\",\"quantite\":1},{\"nature\":\"armes\",\"cle\":\"lance-d-essai\",\"nom\":\"Lance d'essai\",\"quantite\":1}],\"prix\":685000,\"pv\":30,\"ca\":14,\"puissanceLibre\":4,\"masseLibre\":7,\"emports\":{\"utilises\":2,\"total\":3},\"chantierJours\":28,\"entretien\":34250,\"porteeSaut\":15,\"vitesse\":null,\"armure\":null,\"equipage\":null,\"soutes\":null,\"capacites\":[],\"effetsJeu\":[],\"fraisEquipage\":null,\"diviseurPrix\":1,\"reparation\":null,\"composants\":0,\"installation\":{\"jours\":0,\"joursChantier\":0},\"maintenance\":0,\"refonte\":{\"cout\":0,\"composants\":0},\"alertes\":[]}","version":2,"equipage":null,"reparation":0,"pj":0,"robots":0,"mod_int_con":0}
+{"id":2,"univers_id":5,"fiche_id":28,"section_id":31,"coque_cle":"eclaireur","choix":"[{\"nature\":\"moteurs\",\"cle\":\"moteur-1\",\"quantite\":1},{\"nature\":\"armes\",\"cle\":\"laser\",\"quantite\":1}]","version_reglages":"-.-/0.0","version_catalogue":"2026-11-essai-vaisseaux.2026-11-essai-vaisseaux-univers-2","resultat":"{\"coque\":{\"cle\":\"eclaireur\",\"nom\":\"Éclaireur\",\"classe\":1},\"lignes\":[{\"nature\":\"moteurs\",\"cle\":\"moteur-1\",\"nom\":\"Moteur 1\",\"quantite\":1},{\"nature\":\"armes\",\"cle\":\"laser\",\"nom\":\"Laser\",\"quantite\":1}],\"prix\":50000,\"pv\":8,\"ca\":14,\"puissanceLibre\":6,\"masseLibre\":6,\"emports\":{\"utilises\":1,\"total\":1},\"chantierJours\":2,\"entretien\":2500,\"porteeSaut\":10,\"vitesse\":null,\"armure\":null,\"equipage\":null,\"soutes\":null,\"capacites\":[],\"effetsJeu\":[],\"fraisEquipage\":null,\"diviseurPrix\":1,\"reparation\":null,\"composants\":0,\"installation\":{\"jours\":0,\"joursChantier\":0},\"maintenance\":0,\"refonte\":{\"cout\":0,\"composants\":0},\"alertes\":[]}","version":2,"equipage":null,"reparation":0,"pj":0,"robots":0,"mod_int_con":0}
+{"id":3,"univers_id":6,"fiche_id":31,"section_id":33,"coque_cle":"eclaireur","choix":"[]","version_reglages":"-.-/0.0","version_catalogue":"2026-11-essai-vaisseaux.-","resultat":"{\"coque\":{\"cle\":\"eclaireur\",\"nom\":\"Éclaireur\",\"classe\":1},\"lignes\":[],\"prix\":20000,\"pv\":8,\"ca\":14,\"puissanceLibre\":10,\"masseLibre\":8,\"emports\":{\"utilises\":0,\"total\":1},\"chantierJours\":1,\"entretien\":1000,\"porteeSaut\":null,\"vitesse\":null,\"armure\":null,\"equipage\":null,\"soutes\":null,\"capacites\":[],\"effetsJeu\":[],\"fraisEquipage\":null,\"diviseurPrix\":1,\"reparation\":null,\"composants\":0,\"installation\":{\"jours\":0,\"joursChantier\":0},\"maintenance\":0,\"refonte\":{\"cout\":0,\"composants\":0},\"alertes\":[{\"niveau\":\"a_surveiller\",\"code\":\"moteur_absent\",\"texte\":\"Aucun moteur de saut : ce vaisseau ne peut pas voyager.\"}]}","version":1,"equipage":null,"reparation":0,"pj":0,"robots":0,"mod_int_con":0}
+## swn_elements (0)
+## swn_fiches_generees (0)
+## swn_formations (0)
+## swn_galaxies (1)
+{"id":1,"univers_id":5,"titre":"Galaxie d'essai","visible":1,"graine":"essai-1","densite_defaut":0.68,"fiche_id":null,"section_id":null,"version":1}
+## swn_personnages (2)
+{"id":1,"univers_id":5,"cle":"marta-venn","fiche_id":null,"compte_id":2,"libre":0,"histoire":"{\"classe\":\"lame\",\"creation\":{\"methode\":\"repartition\",\"attributs\":{\"FOR\":14,\"DEX\":12,\"CON\":11,\"INT\":10,\"SAG\":9,\"CHA\":7},\"espece\":\"humain\",\"historique\":\"vagabond\",\"mode_historique\":\"rapide\",\"gains_historique\":[{\"table\":\"rapide\",\"code\":\"conduite\"},{\"table\":\"rapide\",\"code\":\"bricolage\"}],\"talents\":[{\"id\":\"coriace\"},{\"id\":\"tireur-d-elite\",\"competence_bonus\":\"visee\",\"source\":\"guerrier\"}],\"loisir\":\"visee\",\"de_pv\":4,\"pv\":7},\"equipement\":[{\"ligne\":1,\"id\":\"pistolet-d-essai\"},{\"ligne\":2,\"id\":\"lame-d-essai\"},{\"ligne\":3,\"id\":\"cuirasse-d-essai\"},{\"ligne\":4,\"id\":\"targe-d-essai\"},{\"ligne\":5,\"id\":\"grenade-d-essai\",\"qte\":3}],\"identite\":{\"nom\":\"Marta Venn\"}}","etat_jeu":"{}","xp":1,"credits":10,"version_reglages":"0.0/0.0","version_catalogue":"0.2026-12-essai-personnages","resultat":"{\"fiche\":{\"identite\":{\"nom\":\"Marta Venn\"},\"classe\":{\"cle\":\"lame\",\"nom\":\"Lame\",\"resume\":null,\"description\":null},\"partielles\":[],\"traits_classe\":[{\"source\":\"lame\",\"source_nom\":\"Lame\",\"nom\":\"Endurci\",\"resume\":\"Tient bon\",\"description\":null}],\"origine\":{\"cle\":\"vagabond\",\"nom\":\"Vagabond\"},\"espece\":{\"cle\":\"humain\",\"nom\":\"Humaine\",\"description\":\"Sans effet\"},\"niveau\":1,\"xp\":1,\"credits\":10,\"xp_prochain\":2,\"xp_restants\":1,\"attributs\":[{\"id\":\"FOR\",\"score\":14,\"mod\":1},{\"id\":\"DEX\",\"score\":12,\"mod\":0},{\"id\":\"CON\",\"score\":11,\"mod\":0},{\"id\":\"INT\",\"score\":10,\"mod\":0},{\"id\":\"SAG\",\"score\":9,\"mod\":0},{\"id\":\"CHA\",\"score\":7,\"mod\":-1}],\"mods\":{\"FOR\":1,\"DEX\":0,\"CON\":0,\"INT\":0,\"SAG\":0,\"CHA\":-1},\"competences\":[{\"cle\":\"bricolage\",\"nom\":\"Bricolage\",\"niveau\":0,\"psychique\":false,\"resume\":null,\"description\":null},{\"cle\":\"conduite\",\"nom\":\"Conduite\",\"niveau\":0,\"psychique\":false,\"resume\":null,\"description\":null},{\"cle\":\"furtivite\",\"nom\":\"Furtivité\",\"niveau\":0,\"psychique\":false,\"resume\":null,\"description\":null},{\"cle\":\"visee\",\"nom\":\"Visée\",\"niveau\":1,\"psychique\":false,\"resume\":null,\"description\":null}],\"sauvegardes\":{\"physique\":14,\"evasion\":15,\"mentale\":15},\"bonus_attaque\":1,\"initiative\":0,\"pv\":{\"max\":7,\"actuels\":7},\"tension\":{\"max\":11,\"actuelle\":0},\"effort\":{\"max\":0,\"engage\":{\"scene\":0,\"jour\":0},\"libres\":0},\"ca\":15,\"ca_source\":\"Cuirasse d'essai\",\"reduction\":null,\"notes_combat\":[],\"malus_tests\":{},\"armes\":[{\"id\":\"pistolet-d-essai\",\"nom\":\"Pistolet d'essai\",\"toucher\":2,\"degats\":\"1d6+1\",\"choc\":null,\"notes\":[\"Tireur d'élite\"],\"etat\":\"pret\",\"competence\":\"visee\",\"resume\":null,\"description\":null},{\"id\":\"lame-d-essai\",\"nom\":\"Lame d'essai\",\"toucher\":0,\"degats\":\"1d8+1\",\"choc\":null,\"notes\":[],\"etat\":\"pret\",\"competence\":\"corps-a-corps\",\"resume\":null,\"description\":null},{\"id\":\"grenade-d-essai\",\"nom\":\"Grenade d'essai\",\"toucher\":null,\"degats\":\"2d6\",\"choc\":null,\"notes\":[],\"etat\":\"pret\",\"competence\":null,\"resume\":null,\"description\":null}],\"enc\":{\"pret\":6,\"pret_max\":7,\"range\":0,\"range_max\":14,\"etat\":\"normal\",\"mouvement\":10},\"equipement\":[{\"ligne\":1,\"cle\":\"pistolet-d-essai\",\"nom\":\"Pistolet d'essai\",\"qte\":1,\"etat\":\"pret\",\"enc\":1,\"charges\":{\"max\":10,\"restantes\":10},\"mods\":[],\"resume\":null,\"description\":null,\"categorie\":\"arme_distance\"},{\"ligne\":2,\"cle\":\"lame-d-essai\",\"nom\":\"Lame d'essai\",\"qte\":1,\"etat\":\"pret\",\"enc\":1,\"charges\":null,\"mods\":[],\"resume\":null,\"description\":null,\"categorie\":\"arme_melee\"},{\"ligne\":3,\"cle\":\"cuirasse-d-essai\",\"nom\":\"Cuirasse d'essai\",\"qte\":1,\"etat\":\"pret\",\"enc\":2,\"charges\":null,\"mods\":[],\"resume\":null,\"description\":null,\"categorie\":\"armure\"},{\"ligne\":4,\"cle\":\"targe-d-essai\",\"nom\":\"Targe d'essai\",\"qte\":1,\"etat\":\"pret\",\"enc\":1,\"charges\":null,\"mods\":[],\"resume\":null,\"description\":null,\"categorie\":\"armure\"},{\"ligne\":5,\"cle\":\"grenade-d-essai\",\"nom\":\"Grenade d'essai\",\"qte\":3,\"etat\":\"pret\",\"enc\":1,\"charges\":null,\"mods\":[],\"resume\":null,\"description\":null,\"categorie\":\"arme_lourde\"}],\"entretien\":{\"score\":0,\"installes\":0},\"talents\":[{\"cle\":\"coriace\",\"id\":\"coriace\",\"nom\":\"Coriace\",\"niveau\":1,\"competence\":null,\"bonus\":null,\"type\":\"combat\",\"resume\":null,\"description\":null,\"texte\":[\"Un point de vie de plus par niveau\"]},{\"cle\":\"tireur-d-elite\",\"id\":\"tireur-d-elite\",\"nom\":\"Tireur d'élite\",\"niveau\":1,\"competence\":null,\"bonus\":\"visee\",\"type\":\"combat\",\"resume\":null,\"description\":null,\"texte\":[]}],\"techniques\":[],\"disciplines\":[],\"points\":{\"reste\":0,\"reste_expert\":0,\"reste_psy\":0,\"reste_comp\":0,\"formation\":null},\"reserves\":{},\"techniques_dues\":null,\"journal\":[],\"ameliorations\":0,\"creation\":{\"methode\":\"repartition\",\"attributs\":{\"FOR\":14,\"DEX\":12,\"CON\":11,\"INT\":10,\"SAG\":9,\"CHA\":7},\"des_attributs\":null,\"historique\":\"vagabond\",\"mode_historique\":\"rapide\",\"loisir\":\"visee\",\"de_pv\":4,\"instantane\":null},\"libre\":false,\"avertissements\":[]},\"options\":null,\"erreurs\":[],\"avertissements\":[]}","version":1,"version_jeu":1}
+{"id":2,"univers_id":5,"cle":"orlan-pike","fiche_id":null,"compte_id":null,"libre":0,"histoire":"{\"classe\":\"lame\",\"creation\":{\"methode\":\"repartition\",\"attributs\":{\"FOR\":14,\"DEX\":12,\"CON\":11,\"INT\":10,\"SAG\":9,\"CHA\":7},\"espece\":\"humain\",\"historique\":\"vagabond\",\"mode_historique\":\"rapide\",\"gains_historique\":[{\"table\":\"rapide\",\"code\":\"conduite\"},{\"table\":\"rapide\",\"code\":\"bricolage\"}],\"talents\":[{\"id\":\"coriace\"},{\"id\":\"tireur-d-elite\",\"competence_bonus\":\"visee\",\"source\":\"guerrier\"}],\"loisir\":\"visee\",\"de_pv\":4,\"pv\":7},\"equipement\":[{\"ligne\":1,\"id\":\"pistolet-d-essai\"},{\"ligne\":2,\"id\":\"lame-d-essai\"},{\"ligne\":3,\"id\":\"cuirasse-d-essai\"},{\"ligne\":4,\"id\":\"targe-d-essai\"},{\"ligne\":5,\"id\":\"grenade-d-essai\",\"qte\":3}],\"identite\":{\"nom\":\"Orlan Pike\"},\"niveaux\":[{\"niveau\":2,\"talent\":{\"id\":\"sportif\"},\"achats\":[{\"type\":\"competence\",\"id\":\"corps-a-corps\"},{\"type\":\"competence\",\"id\":\"conduite\"}],\"des\":[3,4]},{\"niveau\":3,\"achats\":[{\"type\":\"attribut\",\"id\":\"CHA\"}],\"des\":[2,5,6]}]}","etat_jeu":"{}","xp":7,"credits":10,"version_reglages":"0.0/0.0","version_catalogue":"0.2026-12-essai-personnages","resultat":"{\"fiche\":{\"identite\":{\"nom\":\"Orlan Pike\"},\"classe\":{\"cle\":\"lame\",\"nom\":\"Lame\",\"resume\":null,\"description\":null},\"partielles\":[],\"traits_classe\":[{\"source\":\"lame\",\"source_nom\":\"Lame\",\"nom\":\"Endurci\",\"resume\":\"Tient bon\",\"description\":null}],\"origine\":{\"cle\":\"vagabond\",\"nom\":\"Vagabond\"},\"espece\":{\"cle\":\"humain\",\"nom\":\"Humaine\",\"description\":\"Sans effet\"},\"niveau\":3,\"xp\":7,\"credits\":10,\"xp_prochain\":9,\"xp_restants\":2,\"attributs\":[{\"id\":\"FOR\",\"score\":14,\"mod\":1},{\"id\":\"DEX\",\"score\":12,\"mod\":0},{\"id\":\"CON\",\"score\":11,\"mod\":0},{\"id\":\"INT\",\"score\":10,\"mod\":0},{\"id\":\"SAG\",\"score\":9,\"mod\":0},{\"id\":\"CHA\",\"score\":8,\"mod\":0}],\"mods\":{\"FOR\":1,\"DEX\":0,\"CON\":0,\"INT\":0,\"SAG\":0,\"CHA\":0},\"competences\":[{\"cle\":\"bricolage\",\"nom\":\"Bricolage\",\"niveau\":0,\"psychique\":false,\"resume\":null,\"description\":null},{\"cle\":\"conduite\",\"nom\":\"Conduite\",\"niveau\":1,\"psychique\":false,\"resume\":null,\"description\":null},{\"cle\":\"corps-a-corps\",\"nom\":\"Corps à corps\",\"niveau\":0,\"psychique\":false,\"resume\":null,\"description\":null},{\"cle\":\"furtivite\",\"nom\":\"Furtivité\",\"niveau\":0,\"psychique\":false,\"resume\":null,\"description\":null},{\"cle\":\"visee\",\"nom\":\"Visée\",\"niveau\":1,\"psychique\":false,\"resume\":null,\"description\":null}],\"sauvegardes\":{\"physique\":12,\"evasion\":13,\"mentale\":13},\"bonus_attaque\":3,\"initiative\":0,\"pv\":{\"max\":22,\"actuels\":22},\"tension\":{\"max\":11,\"actuelle\":0},\"effort\":{\"max\":0,\"engage\":{\"scene\":0,\"jour\":0},\"libres\":0},\"ca\":15,\"ca_source\":\"Cuirasse d'essai\",\"reduction\":null,\"notes_combat\":[],\"malus_tests\":{},\"armes\":[{\"id\":\"pistolet-d-essai\",\"nom\":\"Pistolet d'essai\",\"toucher\":4,\"degats\":\"1d6+1\",\"choc\":null,\"notes\":[\"Tireur d'élite\"],\"etat\":\"pret\",\"competence\":\"visee\",\"resume\":null,\"description\":null},{\"id\":\"lame-d-essai\",\"nom\":\"Lame d'essai\",\"toucher\":4,\"degats\":\"1d8+1\",\"choc\":null,\"notes\":[],\"etat\":\"pret\",\"competence\":\"corps-a-corps\",\"resume\":null,\"description\":null},{\"id\":\"grenade-d-essai\",\"nom\":\"Grenade d'essai\",\"toucher\":null,\"degats\":\"2d6\",\"choc\":null,\"notes\":[],\"etat\":\"pret\",\"competence\":null,\"resume\":null,\"description\":null}],\"enc\":{\"pret\":6,\"pret_max\":7,\"range\":0,\"range_max\":14,\"etat\":\"normal\",\"mouvement\":10},\"equipement\":[{\"ligne\":1,\"cle\":\"pistolet-d-essai\",\"nom\":\"Pistolet d'essai\",\"qte\":1,\"etat\":\"pret\",\"enc\":1,\"charges\":{\"max\":10,\"restantes\":10},\"mods\":[],\"resume\":null,\"description\":null,\"categorie\":\"arme_distance\"},{\"ligne\":2,\"cle\":\"lame-d-essai\",\"nom\":\"Lame d'essai\",\"qte\":1,\"etat\":\"pret\",\"enc\":1,\"charges\":null,\"mods\":[],\"resume\":null,\"description\":null,\"categorie\":\"arme_melee\"},{\"ligne\":3,\"cle\":\"cuirasse-d-essai\",\"nom\":\"Cuirasse d'essai\",\"qte\":1,\"etat\":\"pret\",\"enc\":2,\"charges\":null,\"mods\":[],\"resume\":null,\"description\":null,\"categorie\":\"armure\"},{\"ligne\":4,\"cle\":\"targe-d-essai\",\"nom\":\"Targe d'essai\",\"qte\":1,\"etat\":\"pret\",\"enc\":1,\"charges\":null,\"mods\":[],\"resume\":null,\"description\":null,\"categorie\":\"armure\"},{\"ligne\":5,\"cle\":\"grenade-d-essai\",\"nom\":\"Grenade d'essai\",\"qte\":3,\"etat\":\"pret\",\"enc\":1,\"charges\":null,\"mods\":[],\"resume\":null,\"description\":null,\"categorie\":\"arme_lourde\"}],\"entretien\":{\"score\":0,\"installes\":0},\"talents\":[{\"cle\":\"coriace\",\"id\":\"coriace\",\"nom\":\"Coriace\",\"niveau\":1,\"competence\":null,\"bonus\":null,\"type\":\"combat\",\"resume\":null,\"description\":null,\"texte\":[\"Un point de vie de plus par niveau\"]},{\"cle\":\"tireur-d-elite\",\"id\":\"tireur-d-elite\",\"nom\":\"Tireur d'élite\",\"niveau\":1,\"competence\":null,\"bonus\":\"visee\",\"type\":\"combat\",\"resume\":null,\"description\":null,\"texte\":[]},{\"cle\":\"sportif\",\"id\":\"sportif\",\"nom\":\"Sportif\",\"niveau\":1,\"competence\":null,\"bonus\":null,\"type\":\"non_combat\",\"resume\":null,\"description\":null,\"texte\":[]}],\"techniques\":[],\"disciplines\":[],\"points\":{\"reste\":0,\"reste_expert\":0,\"reste_psy\":0,\"reste_comp\":0,\"formation\":null},\"reserves\":{},\"techniques_dues\":{\"dues\":0,\"choisies\":0,\"par_discipline\":{}},\"journal\":[\"Niveau 2 : Corps à corps-0 (1 pt)\",\"Niveau 2 : Conduite-1 (2 pts)\",\"Niveau 3 : +1 CHA (3 pts)\"],\"ameliorations\":1,\"creation\":{\"methode\":\"repartition\",\"attributs\":{\"FOR\":14,\"DEX\":12,\"CON\":11,\"INT\":10,\"SAG\":9,\"CHA\":7},\"des_attributs\":null,\"historique\":\"vagabond\",\"mode_historique\":\"rapide\",\"loisir\":\"visee\",\"de_pv\":4,\"instantane\":null},\"libre\":false,\"avertissements\":[]},\"options\":{\"niveau\":3,\"index\":1,\"points\":{\"reste\":0,\"reste_expert\":0,\"reste_psy\":0,\"reste_comp\":0,\"formation\":null},\"expert\":false,\"psychique\":false,\"competences\":[{\"id\":\"bagarre\",\"nom\":\"Bagarre\",\"vers\":0,\"combat\":true,\"psy\":false,\"reserve\":0,\"resume\":null,\"description\":null,\"cout\":1,\"formation\":0,\"a_payer\":1,\"expert\":false,\"ok\":false,\"raison\":\"il faut 1 point, il en reste 0\"},{\"id\":\"bricolage\",\"nom\":\"Bricolage\",\"actuel\":0,\"vers\":1,\"combat\":false,\"psy\":false,\"reserve\":0,\"resume\":null,\"description\":null,\"cout\":2,\"formation\":0,\"a_payer\":2,\"expert\":false,\"ok\":false,\"raison\":\"il faut 2 points, il en reste 0\"},{\"id\":\"conduite\",\"nom\":\"Conduite\",\"actuel\":1,\"vers\":2,\"combat\":false,\"psy\":false,\"reserve\":0,\"resume\":null,\"description\":null,\"cout\":3,\"formation\":0,\"a_payer\":3,\"expert\":false,\"ok\":false,\"raison\":\"il faut 3 points, il en reste 0\"},{\"id\":\"corps-a-corps\",\"nom\":\"Corps à corps\",\"actuel\":0,\"vers\":1,\"combat\":true,\"psy\":false,\"reserve\":0,\"resume\":null,\"description\":null,\"cout\":2,\"formation\":0,\"a_payer\":2,\"expert\":false,\"ok\":false,\"raison\":\"il faut 2 points, il en reste 0\"},{\"id\":\"furtivite\",\"nom\":\"Furtivité\",\"actuel\":0,\"vers\":1,\"combat\":false,\"psy\":false,\"reserve\":0,\"resume\":null,\"description\":null,\"cout\":2,\"formation\":0,\"a_payer\":2,\"expert\":false,\"ok\":false,\"raison\":\"il faut 2 points, il en reste 0\"},{\"id\":\"visee\",\"nom\":\"Visée\",\"actuel\":1,\"vers\":2,\"combat\":true,\"psy\":false,\"reserve\":0,\"resume\":null,\"description\":null,\"cout\":3,\"formation\":0,\"a_payer\":3,\"expert\":false,\"ok\":false,\"raison\":\"il faut 3 points, il en reste 0\"}],\"attributs\":[{\"id\":\"FOR\",\"score\":14,\"mod\":1,\"mod_apres\":1,\"rang\":2,\"seuil\":18,\"cout\":4,\"ok\":false,\"raison\":\"il faut 4 points, il en reste 0\"},{\"id\":\"DEX\",\"score\":12,\"mod\":0,\"mod_apres\":0,\"rang\":2,\"seuil\":14,\"cout\":4,\"ok\":false,\"raison\":\"il faut 4 points, il en reste 0\"},{\"id\":\"CON\",\"score\":11,\"mod\":0,\"mod_apres\":0,\"rang\":2,\"seuil\":14,\"cout\":4,\"ok\":false,\"raison\":\"il faut 4 points, il en reste 0\"},{\"id\":\"INT\",\"score\":10,\"mod\":0,\"mod_apres\":0,\"rang\":2,\"seuil\":14,\"cout\":4,\"ok\":false,\"raison\":\"il faut 4 points, il en reste 0\"},{\"id\":\"SAG\",\"score\":9,\"mod\":0,\"mod_apres\":0,\"rang\":2,\"seuil\":14,\"cout\":4,\"ok\":false,\"raison\":\"il faut 4 points, il en reste 0\"},{\"id\":\"CHA\",\"score\":8,\"mod\":0,\"mod_apres\":0,\"rang\":2,\"seuil\":14,\"cout\":4,\"ok\":false,\"raison\":\"il faut 4 points, il en reste 0\"}],\"techniques\":[],\"gratuites\":null,\"talents\":null},\"erreurs\":[],\"avertissements\":[]}","version":1,"version_jeu":1}
+## swn_personnages_brouillons (0)
+## swn_personnages_retraits (0)
+## swn_reglages (0)
+## swn_routes (3)
+{"id":1,"galaxie_id":1,"univers_id":5,"depuis_id":1,"vers_id":2,"publique":1,"longueur":7,"version":1,"version_importee":null,"type_lien":null}
+{"id":2,"galaxie_id":1,"univers_id":5,"depuis_id":2,"vers_id":3,"publique":1,"longueur":6,"version":1,"version_importee":null,"type_lien":null}
+{"id":3,"galaxie_id":1,"univers_id":5,"depuis_id":1,"vers_id":3,"publique":0,"longueur":6,"version":1,"version_importee":null,"type_lien":null}
+## swn_systemes (4)
+{"id":1,"galaxie_id":1,"univers_id":5,"cle":"port-sel","nom":"Port-Sel","q":0,"r":0,"taille":0.75,"couleur":"#8b9bf0","classe":null,"voile":null,"notes":"Un port franc, inventé.","secret":0,"promu":1,"version":1,"version_importee":null,"transition":null}
+{"id":2,"galaxie_id":1,"univers_id":5,"cle":"vael","nom":"Vael","q":7,"r":0,"taille":0.45,"couleur":"#3fc79a","classe":null,"voile":null,"notes":"Un monde agricole, inventé.","secret":0,"promu":1,"version":1,"version_importee":null,"transition":null}
+{"id":3,"galaxie_id":1,"univers_id":5,"cle":"hesper","nom":"Hesper","q":1,"r":5,"taille":0.45,"couleur":"#f2a33c","classe":null,"voile":null,"notes":"Une station minière, inventée.","secret":0,"promu":1,"version":1,"version_importee":null,"transition":null}
+{"id":4,"galaxie_id":1,"univers_id":5,"cle":"station-fantome","nom":"Station fantôme","q":-4,"r":2,"taille":0.15,"couleur":"#ec7b6f","classe":null,"voile":null,"notes":"Secret du MJ, inventé.","secret":1,"promu":1,"version":1,"version_importee":null,"transition":null}
+## swn_zones (1)
+{"id":1,"galaxie_id":1,"univers_id":5,"cle":"marches-interdites","nom":"Marches interdites","contour":"[[-12,2],[-4,2],[-4,8],[-12,8]]","couleur":"rouge","densite":0,"secret":1,"version":1,"version_importee":null,"plages":null,"affichage_defaut":1}
+## systemes_jeu (5)
+{"id":1,"nom":"CoF Mini","cree_le":"<masque:horloge>","responsable_id":1}
+{"id":2,"nom":"Chroniques Oubliées Fantasy","cree_le":"<masque:horloge>","responsable_id":5}
+{"id":3,"nom":"Système d'essai","cree_le":"<masque:horloge>","responsable_id":1}
+{"id":4,"nom":"Système ancien","cree_le":"<masque:horloge>","responsable_id":null}
+{"id":5,"nom":"Stars Without Number","cree_le":"<masque:horloge>","responsable_id":1}
+## taches_preparation (2)
+{"id":1,"fiche_id":32,"categorie":"cartes","libelle":"Plan de la crypte","faite":0,"faite_le":null,"cree_le":"<masque:horloge>"}
+{"id":2,"fiche_id":32,"categorie":"deroulements","libelle":"Que se passe-t-il si Léa refuse le sceau ?","faite":0,"faite_le":null,"cree_le":"<masque:horloge>"}
+## types_systeme (0)
+## types_univers (0)
+## univers (12)
+{"id":1,"nom":"Lame d'Ébène","description":"Une cité marchande rongée par les secrets.","cree_le":"<masque:horloge>","systeme_id":1,"cle":"lame-d-ebene","espace_systeme_id":null}
+{"id":2,"nom":"Les Landes grises","description":"Tourbières, brumes et villages isolés.","cree_le":"<masque:horloge>","systeme_id":1,"cle":"les-landes-grises","espace_systeme_id":null}
+{"id":3,"nom":"Les Cendres de Vaëlis","description":"Un royaume après la chute de son astre.","cree_le":"<masque:horloge>","systeme_id":2,"cle":"les-cendres-de-vaelis","espace_systeme_id":null}
+{"id":4,"nom":"Essai Kanka","description":"Un univers d'essai pour l'import.","cree_le":"<masque:horloge>","systeme_id":null,"cle":"essai-kanka","espace_systeme_id":null}
+{"id":5,"nom":"Éneria d'essai","description":"","cree_le":"<masque:horloge>","systeme_id":3,"cle":"eneria-d-essai","espace_systeme_id":null}
+{"id":6,"nom":"Univers voisin","description":"","cree_le":"<masque:horloge>","systeme_id":3,"cle":"univers-voisin","espace_systeme_id":null}
+{"id":7,"nom":"Univers ancien","description":"","cree_le":"<masque:horloge>","systeme_id":4,"cle":"univers-ancien","espace_systeme_id":null}
+{"id":8,"nom":"CoF Mini","description":"","cree_le":"<masque:horloge>","systeme_id":null,"cle":"espace-systeme-1-x","espace_systeme_id":1}
+{"id":9,"nom":"Chroniques Oubliées Fantasy","description":"","cree_le":"<masque:horloge>","systeme_id":null,"cle":"espace-systeme-2-x","espace_systeme_id":2}
+{"id":10,"nom":"Système d'essai","description":"","cree_le":"<masque:horloge>","systeme_id":null,"cle":"espace-systeme-3-x","espace_systeme_id":3}
+{"id":11,"nom":"Système ancien","description":"","cree_le":"<masque:horloge>","systeme_id":null,"cle":"espace-systeme-4-x","espace_systeme_id":4}
+{"id":12,"nom":"Stars Without Number","description":"","cree_le":"<masque:horloge>","systeme_id":null,"cle":"espace-systeme-5-x","espace_systeme_id":5}
+## univers_cles_anciennes (0)

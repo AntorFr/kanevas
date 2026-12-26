@@ -14,10 +14,10 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterPersonnages, semerMondePersonnages } = await import('../outils/swn/monde-personnages.js');
+const { battlemap } = await import('../outils/battlemap/index.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterPersonnages>>;
 type H = { cookie: string };
 type Entree = { cle: string; libelle: string; phrase: string; groupe: string; chemin: string };
 
@@ -33,8 +33,9 @@ const appel = (app: App, h: H | null, method: 'GET' | 'PUT', url: string, payloa
 const id = (app: App, table: string, nom: string) => (app.db.prepare(`SELECT id FROM ${table} WHERE nom = ?`).get(nom) as { id: number }).id;
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  // The image library is a tool of the battle-map module.
+  const app = await monterPersonnages({ modules: [battlemap] });
+  assert.equal(semerMondePersonnages(app.db), true);
   const [antor, lea, teo] = await Promise.all(['antor', 'lea', 'teo'].map((c) => connecter(app, c)));
   return { app, antor: antor!, lea: lea!, teo: teo!, U: id(app, 'univers', "Éneria d'essai"), S: id(app, 'systemes_jeu', "Système d'essai") };
 }

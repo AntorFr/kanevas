@@ -27,7 +27,7 @@ import {
 } from './markdown.js';
 import type { RenduFichier, ResolveurFichiers, ResolveurFichiersEnAttente } from './markdown.js';
 import { poserContenu } from './sections.js';
-import { changerIdentite, exigerIdentite } from './swn/personnages.js';
+import { personnagesDuCoeur } from './crochets-personnages.js';
 import { TYPES_IMAGE, compterReferences, estImage, lisiblePar } from './fichiers-lecture.js';
 export { lisiblePar, resolveurFichiers, resolveurFichiersEnAttente } from './fichiers-lecture.js';
 import { ErreurService, introuvable, invalide, refuse } from './erreurs.js';
@@ -43,6 +43,13 @@ import { empreinteFichier } from './empreintes.js';
 import { lirePrecondition, RAISON_EMPREINTE_PERIMEE, verifierPrecondition } from './precondition.js';
 import { fichiersMaxMo, limiterFlux } from './reglages.js';
 import type { Acteur, PieceJointeVue, Role, SectionRow } from './types.js';
+
+/** The character tool, or the 404 of an unknown target when it is not loaded. */
+function exigerPersonnages() {
+  const c = personnagesDuCoeur();
+  if (!c) throw introuvable();
+  return c;
+}
 
 /**
  * The media library of a universe (AD-111, AD-117): the one place that writes `fichiers`,
@@ -394,7 +401,7 @@ function autoriser(db: Db, acteur: Acteur, universId: number, cible: CibleFichie
     }
     case 'portrait':
       // The linked player or the GM (outside Player mode); the file is a library file the players read, named by nothing (AD-personnages-gerer-2).
-      exigerIdentite(db, acteur, universId, cible.personnageId);
+      exigerPersonnages().exigerIdentite(db, acteur, universId, cible.personnageId);
       return { visibilite: 'joueurs' };
     case 'section': {
       const { s } = contexteSection(db, acteur, universId, null, cible.sectionId);
@@ -475,7 +482,7 @@ export async function ajouterFichier(
         db.prepare('UPDATE fiches SET illustration_fichier_id = ?, illustration_outil = NULL, illustration_ref = NULL WHERE id = ?').run(fichierId, cible.ficheId);
       }
       if (cible.ou === 'portrait') {
-        changerIdentite(db, acteur, universId, cible.personnageId, { portrait: fichierId, version: cible.version });
+        exigerPersonnages().changerIdentite(db, acteur, universId, cible.personnageId, { portrait: fichierId, version: cible.version });
       }
       return fichierId;
     });

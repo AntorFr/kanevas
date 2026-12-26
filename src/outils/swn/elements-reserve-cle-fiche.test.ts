@@ -6,14 +6,14 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../../app.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { monterOutilsSwn, semerMondeOutilsSwn } = await import('./monde-carte-spatiale.js');
+
 const { creerFiche } = await import('../../services/fiches.js');
 const { trouverCompte } = await import('../../services/comptes.js');
 
 async function essai(suffixe: (fid: number) => string) {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterOutilsSwn();
+  assert.equal(semerMondeOutilsSwn(app.db), true);
   const cook = async (compte: string) => {
     const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
       headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });

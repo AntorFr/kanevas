@@ -1,17 +1,19 @@
 import { env } from '../config/env.js';
 import { verifierDeclaration, type DeclarationModule } from './declaration.js';
-import { essai } from './essai/index.js';
-import { swn } from './swn/index.js';
-import { battlemap } from './battlemap/index.js';
 import { poserFournisseurDeCrochets } from '../services/crochets-depart.js';
 
-/** Every module that ships, in one list; the ones marked `reserveBouchon` (the trial module alone) are offered only under the stub or in test. */
-const TOUS: DeclarationModule[] = [essai, swn, battlemap];
+/** The modules laid so far (`poserModules`); empty until something lays them. */
+const poses: DeclarationModule[] = [];
+
+/** Adds modules to the laid list: a union in order of first laying, a module laid twice is held once (several seeds or parts may each lay theirs). */
+export function poserModules(liste: DeclarationModule[]): void {
+  for (const m of liste) if (!poses.some((p) => p.nom === m.nom)) poses.push(m);
+}
 
 export function modulesActifs(): DeclarationModule[] {
   const stub = env.KANEVAS_STUB === '1' || env.NODE_ENV === 'test';
   // A tool that says it is not available (generation without an image engine) is absent, like an unregistered one.
-  return TOUS.filter((m) => stub || !m.reserveBouchon).map((m) =>
+  return poses.filter((m) => stub || !m.reserveBouchon).map((m) =>
     m.outils.some((o) => o.disponible?.() === false) ? { ...m, outils: m.outils.filter((o) => o.disponible?.() !== false) } : m);
 }
 

@@ -29,7 +29,7 @@ test('E-45 : le détecteur voit une couleur hexadécimale, rgb, hsl ou nommée d
 });
 
 test('E-45 : aucun .tsx de outils/swn/personnages n’écrit une couleur dans un style en ligne', () => {
-  const dossier = import.meta.dirname;
+  const dossier = 'frontend/src/outils/swn/personnages';
   const fichiers = readdirSync(dossier).filter((f) => f.endsWith('.tsx'));
   assert.ok(fichiers.length >= 8, 'les sources de l’écran sont trouvées');
   assert.ok(fichiers.includes('bloc-famille.tsx'));

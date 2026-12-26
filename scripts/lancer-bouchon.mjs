@@ -40,8 +40,7 @@ try {
 
 if (!existsSync(join(ici, 'node_modules'))) {
   console.log('Installing production dependencies (npm ci --omit=dev)…');
-  const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-  const r = spawnSync(npm, ['ci', '--omit=dev', '--ignore-scripts=false'], { cwd: ici, stdio: 'inherit' });
+  const r = spawnSync('npm', ['ci', '--omit=dev', '--ignore-scripts=false'], { cwd: ici, stdio: 'inherit', shell: process.platform === 'win32' });
   if (r.status !== 0) {
     console.error('lancer-bouchon: npm ci failed.');
     process.exit(r.status ?? 1);

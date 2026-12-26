@@ -2,7 +2,8 @@
 // AD-86): the token file, the availability, the leaks, the refusals and the player's 404 are proved through `inject`.
 // The token value is never written here but the stub's own (`bouchon`).
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { existeTmp, lireTmp, statTmp } from './fichiers-temporaires.js';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -12,10 +13,10 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { disponibilite } = await import('../services/assistant/disponibilite.js');
 const { jetonEffectif } = await import('../services/assistant/jeton.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 
 const ROUTE = '/api/instance/assistant/jeton';
@@ -39,7 +40,7 @@ function fauxProgramme() {
 
 async function monter(env: { deploiement?: string } = {}) {
   const dir = join(mkdtempSync(join(tmpdir(), 'jeton-lot-acces-')), 'claude');
-  const app = await buildApp();
+  const app = await monterApi();
   const admin = await connecter(app, 'admin');
   const lea = await connecter(app, 'lea');
   const config = { CLAUDE_DIR: dir, CLAUDE_CODE_OAUTH_TOKEN: env.deploiement ?? '', KANEVAS_STUB: '1' };
@@ -60,12 +61,12 @@ async function monter(env: { deploiement?: string } = {}) {
 
 test('B-51 token file > the posed token is a 0600 file of the volume, in a 0700 folder', async () => {
   const m = await monter();
-  assert.equal(existsSync(m.fichier), false);
+  assert.equal(existeTmp(m.fichier), false);
   assert.equal((await m.code(await m.ouvrir(), 'bouchon')).statusCode, 200);
-  assert.equal(existsSync(m.fichier), true);
-  assert.equal((statSync(m.fichier).mode & 0o777).toString(8), '600');
-  assert.equal((statSync(dirname(m.fichier)).mode & 0o777).toString(8), '700');
-  assert.ok(readFileSync(m.fichier, 'utf8').trim().length > 0);
+  assert.equal(existeTmp(m.fichier), true);
+  assert.equal((statTmp(m.fichier).mode & 0o777).toString(8), '600');
+  assert.equal((statTmp(dirname(m.fichier)).mode & 0o777).toString(8), '700');
+  assert.ok(lireTmp(m.fichier).trim().length > 0);
   await m.app.close();
 });
 
@@ -106,14 +107,14 @@ test('B-51 refused code > without a token nothing is posed and a second valid at
   const r = await m.code(await m.ouvrir(), 'pas-le-bon-code');
   assert.equal(r.statusCode, 400);
   assert.equal(r.json().code, 'connexion_echouee');
-  assert.equal(existsSync(m.fichier), false);
+  assert.equal(existeTmp(m.fichier), false);
   assert.equal((await m.etat()).pose, false);
   assert.equal((await m.code(await m.ouvrir(), 'bouchon')).statusCode, 200);
-  const avant = { contenu: readFileSync(m.fichier, 'utf8'), mtime: statSync(m.fichier).mtimeMs };
+  const avant = { contenu: lireTmp(m.fichier), mtime: statTmp(m.fichier).mtimeMs };
   assert.equal((await m.code(await m.ouvrir(), 'faux')).statusCode, 400);
   assert.equal((await m.etat()).pose, true, 'the old state stays');
-  assert.equal(readFileSync(m.fichier, 'utf8'), avant.contenu);
-  assert.equal(statSync(m.fichier).mtimeMs, avant.mtime);
+  assert.equal(lireTmp(m.fichier), avant.contenu);
+  assert.equal(statTmp(m.fichier).mtimeMs, avant.mtime);
   await m.app.close();
 });
 
@@ -124,7 +125,7 @@ test('B-51 cancel > cancelling closes the connection: the code is no longer acce
   const r = await m.code(id, 'bouchon');
   assert.equal(r.statusCode, 410);
   assert.equal(r.json().code, 'connexion_expiree');
-  assert.equal(existsSync(m.fichier), false);
+  assert.equal(existeTmp(m.fichier), false);
   assert.equal((await m.appel(m.admin, 'DELETE', `${ROUTE}/connexion`)).statusCode, 204, 'twice is still 204');
   await m.app.close();
 });
@@ -136,7 +137,7 @@ test('B-51 replaced connection > a new connection replaces the old one, whose co
   const r = await m.code(ancienne, 'bouchon');
   assert.equal(r.statusCode, 410);
   assert.equal(r.json().code, 'connexion_expiree');
-  assert.equal(existsSync(m.fichier), false, 'nothing posed by the old connection');
+  assert.equal(existeTmp(m.fichier), false, 'nothing posed by the old connection');
   assert.equal((await m.etat()).pose, false);
   assert.equal((await m.code(nouvelle, 'bouchon')).statusCode, 200);
   await m.app.close();
@@ -148,7 +149,7 @@ test('B-51 connexionId > an unknown id says 410 without posing nor ending the cu
   assert.equal((await m.code('inconnue', 'bouchon')).statusCode, 410);
   assert.equal((await m.appel(m.admin, 'POST', `${ROUTE}/code`, { code: 'bouchon' })).statusCode, 400);
   assert.equal((await m.code('', 'bouchon')).statusCode, 400);
-  assert.equal(existsSync(m.fichier), false);
+  assert.equal(existeTmp(m.fichier), false);
   assert.equal((await m.code(id, 'bouchon')).statusCode, 200, 'the current connection is intact');
   await m.app.close();
 });
@@ -176,7 +177,7 @@ test('AD-86 player > Léa (outside the parents group) gets 404 on every route of
   const etat = await m.etat();
   assert.equal(etat.pose, false);
   assert.equal(etat.source, null);
-  assert.equal(existsSync(m.fichier), false);
+  assert.equal(existeTmp(m.fichier), false);
   assert.equal((await m.code('inconnue', 'bouchon')).statusCode, 410, 'Léa opened no connection');
   await m.app.close();
 });

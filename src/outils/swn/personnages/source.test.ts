@@ -4,10 +4,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 
-const ICI = dirname(fileURLToPath(import.meta.url))
+const ICI = 'src/outils/swn/personnages'
 
 /** Faults of a folder: one line per import leaving it or per forbidden global. Tests of the folder are not scanned. */
 function fautes(dossier: string): string[] {

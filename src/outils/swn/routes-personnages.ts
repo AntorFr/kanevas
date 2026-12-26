@@ -2,7 +2,7 @@ import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest, preHa
 
 import { acteur } from '../../routes/fiches.js';
 import { ErreurService } from '../../services/erreurs.js';
-import { lireJournalPersonnage } from '../../services/historique.js';
+import { lireJournalPersonnage } from '../../services/swn/journal-personnages.js';
 import {
   catalogueDe, changerIdentite, donnerXp, lierFiche, lierJoueur, listerPersonnages, lirePersonnage, poserLibre, supprimerPersonnage,
 } from '../../services/swn/personnages.js';

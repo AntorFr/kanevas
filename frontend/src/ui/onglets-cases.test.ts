@@ -70,7 +70,12 @@ for (const variante of ['souligne', 'chemise'] as const) {
   });
 }
 
-const css = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+// Each sheet is read by its own literal path (AD-sous-systeme-5).
+const CSS = {
+  './ui.css': () => readFileSync(new URL('./ui.css', import.meta.url), 'utf8'),
+  './valeurs.css': () => readFileSync(new URL('./valeurs.css', import.meta.url), 'utf8'),
+};
+const css = (f: keyof typeof CSS) => CSS[f]();
 
 test('Onglets chemise : les quatre --chemise-* avec leur repli, ui/ ne nomme aucun --pj-', () => {
   const ui = css('./ui.css');

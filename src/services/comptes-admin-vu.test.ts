@@ -1,10 +1,10 @@
 // AD-sons-admin-1: `comptes.admin_vu_le` is read only by `estAdministrateurJeton` and written only at a sign-in (`poserEstampilleAdmin`).
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 
-const RACINE = new URL('..', import.meta.url).pathname;
+const RACINE = resolve('src'); // the folder it scans, named by a literal (AD-sous-systeme-5)
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? sources(join(dir, e.name))

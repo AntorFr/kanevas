@@ -13,13 +13,13 @@ process.env.NODE_ENV = 'test';
 
 async function monde() {
   const { openDb, migrate } = await import('../../db/db.js');
-  const { semerBouchon } = await import('../../bouchon/depart.js');
+  const { semerMonde } = await import('../../routes/monde-semis.js');
   const { assurerCompte } = await import('../comptes.js');
   const { repondre } = await import('./repondre.js');
   const { compositionAssistant } = await import('./elements.js');
   const db = openDb(':memory:');
   migrate(db);
-  semerBouchon(db);
+  semerMonde(db);
   const u = (db.prepare("SELECT id FROM univers WHERE nom = 'Essai Kanka'").get() as { id: number }).id;
   const antor = assurerCompte(db, 'antor').id;
   const lea = assurerCompte(db, 'lea').id;

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -12,6 +12,7 @@ import { creerFiche } from './fiches.js';
 import { listerPurge, purger } from './sons-admin.js';
 import { deposerSon, poserSonsDeSection, remplacerFichier, retirerDeBibliotheque, sonsDeSection } from './sons.js';
 import { creerUnivers } from './univers.js';
+import { existsTmp } from '../routes/fichiers-temporaires.js';
 
 const MP3 = (n: number, longueur = 40) => Buffer.concat([Buffer.from('ID3'), Buffer.alloc(longueur, n)]);
 function err(fn: () => unknown): ErreurService | null {
@@ -62,12 +63,12 @@ test('trois orphelins listés avec leurs tailles ; deux nommés effacés, le tro
   assert.ok(!page.lignes.some((l) => l.id === `son:${m.idDe(garde.cle)}`), 'un son en bibliothèque n’est pas listé');
   const r = purger(m.db, m.antor.id, { ids: [`son:${ids[0]}`, `son:${ids[2]}`] }, m.racine);
   assert.deepEqual(r, { effaces: [`son:${ids[0]}`, `son:${ids[2]}`], absents: [], echecs: [] });
-  assert.equal(existsSync(disques[0]!), false);
-  assert.equal(existsSync(disques[2]!), false);
-  assert.equal(existsSync(disques[1]!), true);
+  assert.equal(existsTmp(disques[0]!), false);
+  assert.equal(existsTmp(disques[2]!), false);
+  assert.equal(existsTmp(disques[1]!), true);
   assert.deepEqual(listerPurge(m.db).lignes.map((l) => l.id), [`son:${ids[1]}`]);
   assert.equal(nb(m.db, 'sons'), 2);
-  assert.equal(existsSync(m.disqueDe(m.idDe(garde.cle))), true);
+  assert.equal(existsTmp(m.disqueDe(m.idDe(garde.cle))), true);
 });
 
 test('liste vide, identifiant de forme inconnue, clé « tout », autre clé, 101 identifiants : invalide, rien n’est effacé', async () => {
@@ -101,7 +102,7 @@ test('liste vide, identifiant de forme inconnue, clé « tout », autre clé, 10
     assert.equal(x?.code, 'invalide', JSON.stringify(e)?.slice(0, 60));
   }
   assert.equal(nb(m.db, 'sons'), 1, 'rien d’effacé');
-  assert.ok(existsSync(m.disqueDe(m.idDe(s.cle))));
+  assert.ok(existsTmp(m.disqueDe(m.idDe(s.cle))));
   // 100 identifiants existants passent la validation (et sont effacés)
   const cent: string[] = [];
   for (let i = 0; i < 100; i++) {
@@ -130,13 +131,13 @@ test('un son rentré en bibliothèque entre la liste et l’envoi va dans absent
   const r = purger(m.db, m.antor.id, { ids: [`son:${i}`, `son:${j}`] }, m.racine);
   assert.deepEqual(r, { effaces: [`son:${j}`], absents: [`son:${i}`], echecs: [] });
   assert.equal(nb(m.db, 'sons'), 1);
-  assert.ok(existsSync(disque));
+  assert.ok(existsTmp(disque));
   // déjà effacé : plus de ligne, donc inconnu (invalide), pas absents
   assert.equal(err(() => purger(m.db, m.antor.id, { ids: [`son:${j}`] }, m.racine))?.detail, 'id_inconnu');
   // un octets: réclamé par un son en bibliothèque n'est jamais effacé
   const o = m.db.prepare('SELECT octets_id FROM sons WHERE id = ?').pluck().get(i);
   assert.deepEqual(purger(m.db, m.antor.id, { ids: [`octets:${o}`] }, m.racine).absents, [`octets:${o}`]);
-  assert.ok(existsSync(disque));
+  assert.ok(existsTmp(disque));
 });
 
 test('un identifiant sans son ni fichier de ce numéro : invalide id_inconnu, même avec un orphelin valide dans le lot, rien n’est effacé', async () => {
@@ -154,7 +155,7 @@ test('un identifiant sans son ni fichier de ce numéro : invalide id_inconnu, m�
     }
   }
   assert.equal(nb(m.db, 'sons'), 1);
-  assert.ok(existsSync(disque));
+  assert.ok(existsTmp(disque));
   assert.deepEqual(listerPurge(m.db).lignes.map((l) => l.id), [`son:${i}`]);
 });
 
@@ -167,7 +168,7 @@ test('un paramètre « tout » (au niveau du service, toute clé autre que ids) 
     assert.equal(err(() => purger(m.db, m.antor.id, e, m.racine))?.code, 'invalide');
   }
   assert.equal(nb(m.db, 'sons'), 1);
-  assert.ok(existsSync(m.disqueDe(i)));
+  assert.ok(existsTmp(m.disqueDe(i)));
 });
 
 test('deux orphelins qui partagent des octets avec un son qui reste : 0 et partagé, le fichier reste ; sans son qui reste, le fichier part avec le dernier', async () => {
@@ -188,7 +189,7 @@ test('deux orphelins qui partagent des octets avec un son qui reste : 0 et parta
   const disque = m.disqueDe(m.idDe(reste.cle));
   const r = purger(m.db, m.antor.id, { ids: [`son:${i1}`, `son:${i2}`] }, m.racine);
   assert.deepEqual(r.effaces.length, 2);
-  assert.ok(existsSync(disque), 'le fichier d’un son qui reste n’est jamais effacé');
+  assert.ok(existsTmp(disque), 'le fichier d’un son qui reste n’est jamais effacé');
   assert.equal(nb(m.db, 'sons'), 1);
   assert.equal(nb(m.db, 'sons_octets') >= 1, true);
   assert.ok(m.db.prepare('SELECT 1 FROM sons_octets WHERE id = ?').get(octetsReste));
@@ -204,9 +205,9 @@ test('deux orphelins qui partagent des octets avec un son qui reste : 0 et parta
   const pl = listerPurge(m.db).lignes.filter((l) => l.genre === 'son');
   assert.ok(pl.every((l) => l.genre === 'son' && !l.partage));
   purger(m.db, m.antor.id, { ids: [`son:${m.idDe(p1.cle)}`] }, m.racine);
-  assert.ok(existsSync(d), 'un autre orphelin référence encore le fichier');
+  assert.ok(existsTmp(d), 'un autre orphelin référence encore le fichier');
   purger(m.db, m.antor.id, { ids: [`son:${m.idDe(p2.cle)}`] }, m.racine);
-  assert.equal(existsSync(d), false);
+  assert.equal(existsTmp(d), false);
   assert.equal(m.db.prepare('SELECT 1 FROM sons_octets WHERE id = ?').get(oc), undefined);
 });
 
@@ -224,10 +225,10 @@ test('un ancien fichier de remplacement est listé octets:<id> sans nom, se reti
   assert.ok(!('nom' in lignes[0]!));
   // le fichier courant ne s'efface pas par octets:
   assert.deepEqual(purger(m.db, m.antor.id, { ids: [`octets:${courant}`] }, m.racine), { effaces: [], absents: [`octets:${courant}`], echecs: [] });
-  assert.ok(existsSync(disqueCourant));
+  assert.ok(existsTmp(disqueCourant));
   assert.deepEqual(purger(m.db, m.antor.id, { ids: [`octets:${ancien}`] }, m.racine), { effaces: [`octets:${ancien}`], absents: [], echecs: [] });
-  assert.equal(existsSync(disqueAncien), false);
-  assert.ok(existsSync(disqueCourant));
+  assert.equal(existsTmp(disqueAncien), false);
+  assert.ok(existsTmp(disqueCourant));
   assert.deepEqual(listerPurge(m.db).lignes, []);
 });
 
@@ -288,13 +289,13 @@ test('panne sur le deuxième identifiant : le premier est effacé, le troisième
   retirerDeBibliotheque(m.db, m.a, m.u.id, s[1]!.cle, [m.section]);
   retirerDeBibliotheque(m.db, m.a, m.u.id, s[2]!.cle);
   const ids = s.map((x) => m.idDe(x.cle));
-  m.db.exec(`CREATE TRIGGER panne BEFORE DELETE ON sons WHEN old.id = ${ids[1]} BEGIN SELECT RAISE(ABORT, 'panne'); END`);
+  m.db.prepare(`CREATE TRIGGER panne BEFORE DELETE ON sons WHEN old.id = ${ids[1]} BEGIN SELECT RAISE(ABORT, 'panne'); END`).run();
   const disques = ids.map((i) => m.disqueDe(i));
   const r = purger(m.db, m.antor.id, { ids: ids.map((i) => `son:${i}`) }, m.racine);
   assert.deepEqual(r, { effaces: [`son:${ids[0]}`, `son:${ids[2]}`], absents: [], echecs: [`son:${ids[1]}`] });
-  assert.equal(existsSync(disques[0]!), false);
-  assert.equal(existsSync(disques[1]!), true, 'le fichier du son en échec reste');
-  assert.equal(existsSync(disques[2]!), false);
+  assert.equal(existsTmp(disques[0]!), false);
+  assert.equal(existsTmp(disques[1]!), true, 'le fichier du son en échec reste');
+  assert.equal(existsTmp(disques[2]!), false);
   assert.ok(m.db.prepare('SELECT 1 FROM sons WHERE id = ?').get(ids[1]));
   const e = m.db.prepare('SELECT son_id, manquant_nom FROM sections_sons').get() as { son_id: number | null; manquant_nom: string | null };
   assert.equal(e.son_id, ids[1], 'la transaction en échec est défaite en entier');
@@ -344,5 +345,5 @@ test('un son dont les octets sont ceux d’un son resté en bibliothèque n’em
   const s = await m.depose(1, 'Un');
   assert.deepEqual(listerPurge(m.db).lignes, []);
   assert.deepEqual(purger(m.db, m.antor.id, { ids: [`son:${m.idDe(s.cle)}`] }, m.racine).absents.length, 1);
-  assert.ok(existsSync(m.disqueDe(m.idDe(s.cle))));
+  assert.ok(existsTmp(m.disqueDe(m.idDe(s.cle))));
 });
