@@ -699,3 +699,128 @@ test('clé : la casse de l\'email ne crée pas un second compte, et ne permet pa
     assert.equal((await moi(m, lea)).mail, null);
   });
 });
+
+// ---- B-connexion-8 : aucun compte ne prend le login ou le pseudo d'un autre, quelle que soit la casse
+
+const ID_PRIS = 'Cet identifiant est déjà pris.';
+const PSEUDO_PRIS = 'Ce pseudo est déjà pris.';
+
+const comptes = async (m: Monde) => {
+  const lea = await ouvrir(m, PRINCIPAL, AUTHELIA_LEA);
+  assert.equal((await api(m, lea, 'PATCH', '/api/moi', { pseudo: 'Élodie la Brave', mail: 'lea@maison.example' })).status, 200);
+  const zoe = await ouvrir(m, SECOND, INVITE);
+  return { lea, zoe };
+};
+
+async function refusNom(m: Monde, cookie: string, corps: unknown, champ: string, message: string) {
+  const avant = await moi(m, cookie);
+  const r = await api(m, cookie, 'PATCH', '/api/moi', corps);
+  const lu = (await r.json()) as Record<string, any>;
+  assert.equal(r.status, 409, `${JSON.stringify(corps)} : ${JSON.stringify(lu)}`);
+  assert.equal(lu.champ, champ, JSON.stringify(corps));
+  assert.equal(lu.message, message, JSON.stringify(corps));
+  const apres = await moi(m, cookie);
+  assert.deepEqual([apres.username, apres.mail, apres.pseudo], [avant.username, avant.mail, avant.pseudo], 'rien n\'est écrit');
+}
+
+test('noms : écrire comme login ou pseudo le login, le pseudo ou le mail d\'un autre est refusé, casse, accents majuscules et espaces ignorés', async () => {
+  await avecMonde({}, async (m) => {
+    const { zoe } = await comptes(m);
+    for (const pseudo of ['LEA', 'éLODIE LA BRAVE', '  Élodie   la  Brave ', 'le\u200Ba', 'Lea@Maison.Example']) {
+      await refusNom(m, zoe, { pseudo }, 'pseudo', PSEUDO_PRIS);
+    }
+    for (const login of ['Lea', 'LEA@maison.example']) {
+      await refusNom(m, zoe, { login }, 'login', ID_PRIS);
+    }
+    // un login ne contient pas d'espace : le pseudo pris en un mot
+    const autre = await ouvrir(m, SECOND, { sub: 'c-9', email: 'yan@invites.example' });
+    assert.equal((await api(m, autre, 'PATCH', '/api/moi', { pseudo: 'Ysé' })).status, 200);
+    await refusNom(m, zoe, { login: 'YSÉ' }, 'login', ID_PRIS);
+  });
+});
+
+test('noms : un champ refusé n\'écrit aucun des autres champs du même enregistrement', async () => {
+  await avecMonde({}, async (m) => {
+    const { zoe } = await comptes(m);
+    await refusNom(m, zoe, { mail: 'zoe2@invites.example', pseudo: 'lea' }, 'pseudo', PSEUDO_PRIS);
+  });
+});
+
+test('noms : son propre texte en login, mail et pseudo est accepté, les accents distinguent, et un mail égal au login d\'un autre passe', async () => {
+  await avecMonde({}, async (m) => {
+    const { zoe } = await comptes(m);
+    const memes = await api(m, zoe, 'PATCH', '/api/moi', { login: 'zoe@invites.example', pseudo: 'zoe@invites.example' });
+    assert.equal(memes.status, 200);
+    assert.equal((await api(m, zoe, 'PATCH', '/api/moi', { pseudo: 'Léa' })).status, 200, '« Léa » n\'est pas « lea »');
+    const sam = await ouvrir(m, PRINCIPAL, { sub: 'a-s', preferred_username: 'sam@ailleurs.example', groups: [] });
+    assert.equal((await moi(m, sam)).username, 'sam@ailleurs.example');
+    const mail = await api(m, zoe, 'PATCH', '/api/moi', { mail: 'sam@ailleurs.example' });
+    assert.equal(mail.status, 200);
+  });
+});
+
+test('noms : deux comptes qui écrivent le même pseudo au même instant, un seul l\'obtient', async () => {
+  await avecMonde({}, async (m) => {
+    const { lea, zoe } = await comptes(m);
+    const [a, b] = await Promise.all([
+      api(m, lea, 'PATCH', '/api/moi', { pseudo: 'Éole' }),
+      api(m, zoe, 'PATCH', '/api/moi', { pseudo: 'éOLE' }),
+    ]);
+    assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+    const pseudos = [(await moi(m, lea)).pseudo, (await moi(m, zoe)).pseudo].filter((p) => String(p).toLowerCase() === 'éole');
+    assert.equal(pseudos.length, 1);
+  });
+});
+
+test('noms : une première connexion au nom déjà pris entre sous « marie (2) », puis « marie (3) » ; le compte en place est intact', async () => {
+  await avecMonde({}, async (m) => {
+    const zoe = await ouvrir(m, SECOND, INVITE);
+    assert.equal((await api(m, zoe, 'PATCH', '/api/moi', { pseudo: 'Marie' })).status, 200);
+    const marie = await ouvrir(m, PRINCIPAL, { sub: 'a-m', preferred_username: 'marie', groups: [] });
+    const c = await moi(m, marie);
+    assert.deepEqual([c.username, c.pseudo, c.nom], ['marie', 'marie (2)', 'marie (2)']);
+    assert.equal((await moi(m, zoe)).pseudo, 'Marie');
+
+    // « marie (2) » ne se libère pas : sans pseudo, son nom affiché serait celui d'un autre
+    await refusNom(m, marie, { pseudo: null }, 'pseudo',
+      'Sans pseudo, votre nom affiché serait celui d’un autre compte : choisissez un pseudo.');
+
+    // une reconnexion, casse changée, retrouve le même compte sans le renommer
+    const encore = await moi(m, await ouvrir(m, PRINCIPAL, { sub: 'a-m', preferred_username: 'Marie', groups: [] }));
+    assert.deepEqual([encore.username, encore.pseudo], ['marie', 'marie (2)']);
+
+    const tom = await ouvrir(m, SECOND, { sub: 'c-4', email: 'tom@invites.example' });
+    assert.equal((await api(m, tom, 'PATCH', '/api/moi', { pseudo: 'paul' })).status, 200);
+    const ida = await ouvrir(m, SECOND, { sub: 'c-5', email: 'ida@invites.example' });
+    assert.equal((await api(m, ida, 'PATCH', '/api/moi', { pseudo: 'Paul (2)' })).status, 200);
+    const paul = await moi(m, await ouvrir(m, PRINCIPAL, { sub: 'a-p', preferred_username: 'paul', groups: [] }));
+    assert.equal(paul.pseudo, 'paul (3)');
+  });
+});
+
+test('noms : un arrivant dont le mail est déjà le login d\'un autre entre sous un pseudo numéroté de 40 caractères au plus', async () => {
+  await avecMonde({}, async (m) => {
+    const adresse = 'maximilien.de-la-tour-d-auvergne@invites.example';
+    assert.ok(adresse.length > 40);
+    const { lea } = await comptes(m);
+    assert.equal((await api(m, lea, 'PATCH', '/api/moi', { login: adresse })).status, 200);
+    const max = await moi(m, await ouvrir(m, SECOND, { sub: 'c-6', email: adresse }));
+    assert.equal(max.mail, adresse);
+    assert.equal(max.username, null);
+    assert.equal(max.pseudo, `${adresse.slice(0, 36)} (2)`);
+  });
+});
+
+test('noms : le MJ qui saisit un nom porté par un compte en place et par l\'arrivant « (2) » n\'ajoute personne', async () => {
+  await avecMonde({}, async (m) => {
+    const zoe = await ouvrir(m, SECOND, INVITE);
+    await api(m, zoe, 'PATCH', '/api/moi', { pseudo: 'marie' });
+    await ouvrir(m, PRINCIPAL, { sub: 'a-m', preferred_username: 'marie', groups: [] });
+    const mj = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+    const u = (await (await api(m, mj, 'POST', '/api/univers', { nom: 'Lame' })).json()) as Record<string, any>;
+    const r = await api(m, mj, 'POST', `/api/univers/${u.id}/membres`, { username: 'MARIE', role: 'joueur' });
+    assert.equal(r.status, 400);
+    const membres = (await (await api(m, mj, 'GET', `/api/univers/${u.id}/membres`)).json()) as unknown;
+    assert.ok(!JSON.stringify(membres).toLowerCase().includes('marie'), JSON.stringify(membres));
+  });
+});
