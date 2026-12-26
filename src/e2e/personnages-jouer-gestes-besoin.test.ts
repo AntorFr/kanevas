@@ -588,6 +588,12 @@ describe('E-45 jouer besoin : Effort, tension, journal, « Réessayer », relanc
     for (const nom of ['+ scène', '+ jour', 'Fin de scène', 'Après une nuit', "Utiliser une charge : Pistolet d'essai", "Recharger : Pistolet d'essai"]) {
       hauteurs[nom] = Math.round((await page.getByRole('button', { name: nom, exact: true }).boundingBox()).height);
     }
+    // The same two buttons are also drawn on « Équipement », outside the « Charges » block.
+    await page.getByRole('tab', { name: 'Équipement' }).click();
+    for (const nom of ["Utiliser une charge : Pistolet d'essai", "Recharger : Pistolet d'essai"]) {
+      const bouton = page.getByRole('tabpanel').getByRole('button', { name: nom, exact: true });
+      hauteurs[`Équipement, ${nom}`] = Math.round((await bouton.boundingBox()).height);
+    }
     await ctx.close();
     assert.deepEqual(Object.entries(hauteurs).filter(([, h]) => h < 44), [], 'commandes de jeu sous 44 px');
   });
