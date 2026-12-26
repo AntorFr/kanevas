@@ -1,4 +1,4 @@
-# AD-normes-1 — The render is proven unchanged by a board, maps pixel-identical and the 3D view within a named bound, before being the `main` the branch stands on
+# AD-normes-1 — The render is proven unchanged by a board, maps pixel-identical and the 3D view within a named bound, the « before » being the `main` the branch stands on
 
 ## Status
 
