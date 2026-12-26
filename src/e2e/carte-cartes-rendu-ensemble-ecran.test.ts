@@ -543,4 +543,209 @@ describe('E-21 et E-23 en surface : critère de la tranche cartes-rendu', { skip
       await ctx.close();
     }
   });
+
+  // The rest of B-163, B-166, B-168 and B-172: the search without a keyboard, what the return gives back, refusals, touch and phone.
+  const panneau = (page: Any) => page.getByRole('complementary');
+  const titre = (page: Any, nom: string) => panneau(page).getByRole('heading', { name: nom, exact: true });
+  async function tactile(compte: string, adresse: string, largeur: number) {
+    const ctx = await browser.newContext({ baseURL: srv.base, hasTouch: true, isMobile: true, viewport: { width: largeur, height: 900 } });
+    const session = await connecte(browser, srv.base, compte);
+    await ctx.addCookies(await session.ctx.cookies());
+    await session.ctx.close();
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(20000);
+    await page.goto(adresse);
+    await carte(page, adresse.includes('/interieur/'));
+    return { page, ctx };
+  }
+
+  it('sans clavier, le bouton de recherche de la pastille ouvre la fiche à côté ; sur téléphone le panneau monte du bas', async () => {
+    for (const adresse of [galaxie, interieur]) {
+      for (const l of [834, 390]) {
+        const { page, ctx } = await tactile('Léa', adresse(), l);
+        const avant = page.url();
+        await page.getByRole('button', { name: /Rechercher|Ouvrir…/ }).first().tap();
+        const dialogue = page.getByRole('dialog', { name: 'Ouvrir…' });
+        await dialogue.waitFor();
+        await page.keyboard.type(FICHE);
+        await dialogue.getByRole('option', { name: new RegExp(`^${FICHE}`) }).first().tap();
+        await page.getByText('Ici veille la balise.').waitFor();
+        await poser(page);
+        assert.equal(page.url(), avant, `${l}px : à côté, sans changer de page`);
+        const p = await boite(page.getByRole('complementary').filter({ hasText: 'Ici veille la balise.' }));
+        if (l < 760) assert.ok(p.x <= 8 && p.width >= l - 16 && p.y > 100 && p.y + p.height >= 880, `feuille du bas : ${JSON.stringify(p)}`);
+        else assert.ok(p.width < l - 200 && p.x + p.width >= l - 24, `panneau sur le côté : ${JSON.stringify(p)}`);
+        await ctx.close();
+      }
+    }
+  });
+
+  it('« / » tapé dans un champ de la carte s’écrit dans le champ et n’ouvre rien', async () => {
+    const { page, ctx } = await ouvrir('Antor', `${galaxie()}?mode=edition`);
+    await bouton(page, 'Commandes').click();
+    await page.getByRole('menuitem', { name: 'Renommer' }).click();
+    const champ = page.locator('input:focus');
+    await champ.waitFor();
+    await champ.press('End');
+    await champ.press('/');
+    assert.equal(await champ.inputValue(), "Galaxie d'essai/");
+    await poser(page);
+    assert.equal(await page.getByRole('dialog', { name: 'Ouvrir…' }).count(), 0);
+    await ctx.close();
+  });
+
+  it('le retour et le rechargement rendent sur la galaxie le système sélectionné et la vue', async () => {
+    const { page, ctx } = await ouvrir('Antor', galaxie());
+    await bouger(page);
+    await etoile(page, 'Port-Sel').click();
+    await page.getByRole('heading', { name: 'Port-Sel', exact: true }).waitFor();
+    const laissee = await vue(page);
+    await versLaFiche(page);
+    await page.getByRole('button', { name: 'Retour à la galaxie', exact: true }).click();
+    await carte(page);
+    await page.getByRole('heading', { name: 'Port-Sel', exact: true }).waitFor();
+    await devient(() => vue(page), laissee, 'vue au retour');
+    await page.reload();
+    await carte(page);
+    await page.getByRole('heading', { name: 'Port-Sel', exact: true }).waitFor();
+    await devient(() => vue(page), laissee, 'vue après rechargement');
+    await ctx.close();
+  });
+
+  it('le retour rend sur la carte d’un système le corps sélectionné, et « Contenu » enfoncé ou relâché comme on l’a laissé', async () => {
+    const { page, ctx } = await ouvrir('Antor', interieur());
+    await page.locator('.cs-corps[data-cle="b"]').click();
+    await titre(page, 'Bravo').waitFor();
+    const aller = async () => {
+      await versLaFiche(page);
+      await page.getByRole('button', { name: 'Retour à la carte du système', exact: true }).click();
+      await carte(page, true);
+    };
+    await aller();
+    await titre(page, 'Bravo').waitFor();
+    await devient(() => bouton(page, 'Contenu').getAttribute('aria-pressed'), 'true');
+    // Closing the selection goes back to the contents; released, « Contenu » stays released across the sheet.
+    await panneau(page).getByRole('button', { name: 'Fermer' }).click();
+    await page.getByRole('complementary', { name: 'Contenu', exact: true }).waitFor();
+    await bouton(page, 'Contenu').click();
+    await devient(() => panneau(page).count(), 0);
+    await aller();
+    await devient(() => bouton(page, 'Contenu').getAttribute('aria-pressed'), 'false');
+    assert.equal(await panneau(page).count(), 0, 'pas de panneau : « Contenu » relâché et rien de sélectionné');
+    await ctx.close();
+  });
+
+  it('un corps choisi dans « Contenu » prend le panneau ; Échap rend le contenu et le focus à sa ligne', async () => {
+    const { page, ctx } = await ouvrir('Antor', interieur());
+    const contenu = page.getByRole('complementary', { name: 'Contenu', exact: true });
+    await contenu.waitFor();
+    for (const t of [/Corps \(3\)/, /Hexagone 3, ?2/, /Défini/]) await contenu.getByText(t).first().waitFor();
+    const ligne = contenu.getByRole('button', { name: /Alpha/ });
+    await ligne.click();
+    await titre(page, 'Alpha').waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement?.closest('.panneau-lateral') !== null), true, 'le focus reste dans le panneau');
+    await page.keyboard.press('Escape');
+    await contenu.waitFor();
+    await devient(() => page.evaluate(() => (document.activeElement?.textContent ?? '').includes('Alpha')), true, 'focus rendu à la ligne');
+    await ctx.close();
+  });
+
+  it('le MJ en mode Joueur revient de la fiche toujours en mode Joueur, par le bouton comme par le navigateur', async () => {
+    for (const quoi of ['bouton', 'navigateur']) {
+      const { page, ctx } = await ouvrir('Antor', galaxie());
+      await page.getByRole('radio', { name: /Joueur/ }).click();
+      await page.getByText(BANDEAU).waitFor();
+      await modes(page).waitFor({ state: 'detached' });
+      await versLaFiche(page, undefined, false);
+      if (quoi === 'bouton') await page.getByRole('button', { name: 'Retour à la galaxie', exact: true }).click();
+      else await page.goBack();
+      await page.waitForURL((u: URL) => u.pathname.endsWith(`/outils/swn/galaxie/${gid}`));
+      await carte(page);
+      await page.getByText(BANDEAU).waitFor();
+      assert.equal(await modes(page).count(), 0, quoi);
+      await page.reload();
+      await carte(page);
+      await page.getByText(BANDEAU).waitFor();
+      assert.equal(await modes(page).count(), 0, `${quoi}, puis rechargement`);
+      await ctx.close();
+    }
+  });
+
+  it('galaxie cachée : la joueuse a « Page introuvable. » dans le cadre des documents, sans pastille ni commandes de carte', async () => {
+    const mj = await ouvrir('Antor', `${galaxie()}?mode=edition`);
+    const basculer = async (nom: string) => {
+      await bouton(mj.page, 'Commandes').click();
+      const reponse = mj.page.waitForResponse((r: Any) => r.request().method() !== 'GET' && r.url().includes('/swn/'));
+      await mj.page.getByRole('menuitem', { name: nom }).click();
+      assert.equal((await reponse).ok(), true);
+    };
+    await basculer('Cacher aux joueurs');
+    try {
+      for (const adresse of [galaxie(), interieur()]) {
+        const { page, ctx } = await connecte(browser, srv.base, 'Léa');
+        await page.goto(adresse);
+        await page.getByText('Page introuvable.').first().waitFor();
+        await poser(page);
+        assert.equal(await page.locator('.commandes').count(), 0);
+        assert.equal(await page.locator('g.gx-systeme, .cs-corps').count(), 0);
+        assert.equal(await page.getByRole('banner').count(), 1, 'la barre des documents');
+        await ctx.close();
+      }
+    } finally {
+      await basculer('Rendre visible');
+      await mj.ctx.close();
+    }
+  });
+
+  it('la carte reste couleur de nuit dans les deux thèmes ; pastille et commandes suivent le thème', async () => {
+    for (const adresse of [galaxie, interieur]) {
+      const { page, ctx } = await ouvrir('Léa', adresse());
+      const prendre = async () => {
+        await poser(page);
+        // A patch of bare map, then the pill's « Cartes » and the « Plein écran » command.
+        return [
+          await page.screenshot({ animations: 'disabled', clip: { x: 150, y: 450, width: 3, height: 3 } }),
+          await page.getByRole('link', { name: 'Cartes', exact: true }).screenshot({ animations: 'disabled' }),
+          await bouton(page, 'Plein écran').screenshot({ animations: 'disabled' }),
+        ] as Buffer[];
+      };
+      await page.emulateMedia({ colorScheme: 'dark' });
+      const sombre = await prendre();
+      await page.emulateMedia({ colorScheme: 'light' });
+      const clair = await prendre();
+      assert.deepEqual(sombre.map((b, i) => b.equals(clair[i]!)), [true, false, false], 'carte inchangée, pastille et commande changées');
+      await ctx.close();
+    }
+  });
+
+  it('tablette tactile à 834 px : chaque cible de la pastille et des commandes fait au moins 44 px', async () => {
+    for (const adresse of [galaxie, interieur]) {
+      const { page, ctx } = await tactile('Antor', adresse(), 834);
+      assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), true, 'pointeur grossier');
+      const petites = await page.evaluate(() => {
+        const cibles = Array.from(document.querySelectorAll('button, a[href], [role="radio"]'))
+          .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top < 70; });
+        return { combien: cibles.length, petites: cibles.map((e) => { const r = e.getBoundingClientRect(); return { nom: e.getAttribute('aria-label') ?? e.textContent!.trim(), l: Math.round(r.width), h: Math.round(r.height) }; }).filter((c) => c.l < 44 || c.h < 44) };
+      });
+      assert.ok(petites.combien >= 8, `cibles trouvées : ${petites.combien}`);
+      assert.deepEqual(petites.petites, []);
+      await ctx.close();
+    }
+  });
+
+  it('à 390 px « Contenu » est relâché à l’ouverture ; sa ligne ouvre le panneau en feuille du bas', async () => {
+    const { page, ctx } = await tactile('Antor', interieur(), 390);
+    assert.equal(await panneau(page).count(), 0, 'aucun panneau à l’ouverture');
+    await bouton(page, 'Commandes').click();
+    const ligne = page.getByRole('menuitemcheckbox', { name: /^Contenu/ });
+    await ligne.waitFor();
+    assert.equal(await ligne.getAttribute('aria-checked'), 'false');
+    await ligne.click();
+    const contenu = page.getByRole('complementary', { name: 'Contenu', exact: true });
+    await contenu.waitFor();
+    await poser(page);
+    const p = await boite(contenu);
+    assert.ok(p.x <= 8 && p.width >= 374 && p.y > 100 && p.y + p.height >= 880, `feuille du bas : ${JSON.stringify(p)}`);
+    await ctx.close();
+  });
 });
