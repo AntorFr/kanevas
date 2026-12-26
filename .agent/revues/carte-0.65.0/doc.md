@@ -71,6 +71,10 @@ Avant la correction : 78 identifiants supprimés cités (dont une cinquantaine d
 | D-40 | `adr/ad-sorties-3` | les libellés des flèches entrent dans `placerEtiquettes` | ils n'y entrent pas ; la légende de transition y entre, centrée | `CarteSysteme.tsx` : liste `cibles`, texte SVG des sorties |
 | D-41 | `elements.md` (« canvas ») | anneaux et nuages portent chacun leur nom | une ceinture n'a pas de nom sur la carte | `CarteSysteme.tsx` : `if (z.forme === 'anneau') continue` |
 | D-42 | `adr/ad-zonesroutes-4` (titre), index | nom placé dans le polygone par la passe des libellés | nom à l'ancre d'une zone non affichée à l'ouverture, sans la passe | amendement du même ADR ; `Carte.tsx` |
+| D-43 | `carte-spatiale/galaxie-ecriture.md` (tableau des rôles, « Cells, links and roles ») | badge « MJ seul » sur l'étoile et sous son nom sur la carte | la carte n'écrit que le nom ; « MJ seul » se lit dans le panneau du système | `Carte.tsx` : le groupe `gx-systeme` n'a qu'un `<text>` au nom ; `Panneaux.tsx` : `pastille mj` |
+| D-44 | `carte-spatiale/elements.md` (« States ») | nom d'un point de saut coupé à 24 caractères ; le type dit par la ligne sous le nom | nom entier ; la ligne ne dit le type que d'une route non publique | `CarteSysteme.tsx` : `Sauts` écrit `{s.nom}`, `sousSaut` |
+| D-45 | `carte-spatiale/systeme.md` (« Tests » (4)) | le crochet de test ne signale aucun chevauchement | aucune étiquette repliable ne chevauche ; noms d'étoile et de planète entiers, peuvent recouvrir | `etiquettes.ts` : `toujours` ; `src/e2e/carte-systeme-canvas-ecran.test.ts` |
+| D-46 | `docs/charte.md` (« System map ») | libellés en `--texte` sur ombre `--ciel-halo`, 12 px | `--nuit-blanc`, ombre `--nuit-ombre`, 13 px ; lunes, comètes, éléments 11 px ; transition 12 px ; point de saut 13 et 11 px | `galaxie.css` : `.cs-etiquette`, `.cs-saut-nom`, `.cs-saut-sous` |
 
 ## Constats écartés
 
@@ -82,3 +86,4 @@ Avant la correction : 78 identifiants supprimés cités (dont une cinquantaine d
 - **Docs de tests d'écran** (`docs/guides/tests-ecran/lot-cartes-4.md` cite encore `galaxie-fond-calque-ecran.test.ts`) : hors zone ; les tests sont ceux de la plage, leur inventaire n'est pas ici.
 - **Commentaire de `Carte.tsx`** (prop `noms` : « the names of the systems and of the drawn stars ») : faux, seuls les systèmes définis portent un nom (voir AD-galaxie-systemes-4) ; non corrigé, pour qu'aucun fichier d'écran ne soit touché par cette tâche de doc — à reprendre avec la prochaine retouche de ce fichier.
 - **`B-89`** (`galaxie.md`, « no label overlaps a body, an element or another label at 390 px ») : c'est un besoin, non réécrit. Le code ne le tient pas : noms d'étoile et de planète toujours écrits, nom de nuage et légende de transition jamais déplacés (D-34). À la main de Monsieur.
+- **`B-115`** (`carte-spatiale.md`, « the name of every body », repris par `rendu.md`) : c'est un besoin, non réécrit. Le code ne le tient pas : le nom d'une lune est masqué sous `ZOOM_NOMS_LUNES`, une ceinture n'a pas de nom sur la carte (D-34, D-41). À la main de Monsieur.
