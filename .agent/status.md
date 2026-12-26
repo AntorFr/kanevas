@@ -6,7 +6,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 ## État
 
 - **Produit** : application web Node/Fastify + SQLite (`better-sqlite3`, migrations `src/db/migrations/` jusqu'à 0069) et
-  frontend React/Vite, une image, un pod. Connexion OIDC par un fournisseur principal et un second optionnel pour les invités (`OIDC_SECOND_*`, page `/connexion` à un bouton chacun, clé login ou mail par fournisseur, `docs/systemes/socle/acces.md`) ; comptes à login, mail et pseudo, « Mon compte » ; création d'univers réservée à l'admin d'instance ; bouchon `KANEVAS_STUB=1` ; rôles lus à chaque requête dans `membres`.
+  frontend React/Vite, une image, un pod. OIDC, second fournisseur pour les invités ; univers créés par le seul admin ; bouchon `KANEVAS_STUB=1` ; rôles lus à chaque requête (`membres`).
 - **Doc au régime des docs** : `ARCHITECTURE.md` est la carte (vue d'ensemble, modules, quatorze sous-systèmes, invariants
   transverses) ; chaque sous-système a sa page `docs/systemes/<nom>.md` et ses sous-pages, ses ADR sont dans `docs/adr/`
   (un par `AD-n`, une ligne dans l'index `Decisions` de la page). Besoins, parcours, écrans et données sont dans les pages de
@@ -17,7 +17,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   `tests-complets` sur le commit poussé. Node ≥ 20 sur l'hôte : `npm ci && npm run build:wasm && npm run typecheck && npm test`.
   Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie réelles exigent `ffmpeg`/`ffprobe`.
 - **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` seul ; rien de Rust à l'exécution.
-- **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; le déploiement est un changement de `k8s-home-lab`.
+- **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; déploiement par `k8s-home-lab`.
 - **Epics en cours sur leur branche, doc encore à l'ancienne** : `kanevas-navigation-univers`, `kanevas-personnages`,
   `kanevas-factions` ; leur rattrapage de `main` range leur texte dans les pages de sous-système, d'après la correspondance
   « ancienne section → nouvelle page » publiée dans la discussion de `kanevas-docs-regime`.

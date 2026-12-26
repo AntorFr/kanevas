@@ -19,7 +19,7 @@ export function page(titre: string, corps: string): string {
 <main style="max-width:32rem;margin:2rem auto;padding:0 1rem">${corps}</main></body></html>`;
 }
 
-/** Where a person without a session is sent: the test-account choice in stub mode, else Authelia. */
+/** Where a person without a session is sent: the test-account choice in stub mode, else sign-in. */
 export function urlConnexion(): string {
   if (env.KANEVAS_STUB) return '/connexion-bouchon';
   // With both providers the sign-in is the page that offers one button each (E-connexion-1).
