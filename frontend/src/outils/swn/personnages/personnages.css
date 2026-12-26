@@ -136,6 +136,8 @@ button.case-jet { display: block; text-align: inherit; }
 @media (pointer: coarse) { :is(.jeu-boutons, .jeu-charges) .bouton.petit { min-height: 44px; } }
 /* The panel of rolls stands beside the page: the sheet's slate header, and the mockup's die colours under white figures. */
 .personnage-page ~ .panneau-jets { --jeu-tete: var(--pj-ident); --jeu-sur-tete: var(--pj-sur-tete); --jeu-de-6: var(--pj-de-6); --jeu-de-8: var(--pj-comp); --jeu-de-20: var(--pj-attr); }
+/* Its folded button floats over the page's foot: room under the content lets any control scroll clear of it (B-189). */
+.personnage-page:has(~ .panneau-jets) { padding-bottom: calc(var(--e-5) + 56px + var(--e-3) + 44px + var(--e-4)); }
 .jet-aide { margin: var(--e-2) 0 0; color: var(--texte-2); font-size: var(--t-14); }
 .personnages-journal-detail { list-style: none; padding: 0 var(--e-3) var(--e-2); }
 /* The roll dialog is narrower than the window: the six attributes wrap on two rows there, whatever the window's width. */
