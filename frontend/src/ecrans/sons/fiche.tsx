@@ -117,9 +117,13 @@ export function FicheSon() {
 
   useTitreAriane(son?.nom, globale ? 'Sonothèque' : 'Sons');
 
+  // The read depends on what allows it, not on each answer of the frame: a late `/api/moi` must not start it again.
+  const pret = globale ? moi.etat === 'ok' && !hors : sys ? acces === 'ok' : univers.etat === 'ok';
+  const sansUnivers = !globale && univers.etat === 'erreur' && univers.statut === 404;
+
   useEffect(() => {
-    if (!globale && univers.etat === 'erreur' && univers.statut === 404) setEtat('introuvable');
-    if (globale ? moi.etat !== 'ok' || hors : sys ? acces !== 'ok' : univers.etat !== 'ok') return;
+    if (sansUnivers) setEtat('introuvable');
+    if (!pret) return;
     let actif = true;
     setEtat((e) => (e === 'ok' ? e : 'chargement'));
     lire<Son>(`${racineApi}/${encodeURIComponent(cle)}${q}`).then(
@@ -136,7 +140,7 @@ export function FicheSon() {
     return () => {
       actif = false;
     };
-  }, [id, cle, q, rev, univers.etat, globale, moi.etat, hors, racineApi, acces, sys]);
+  }, [cle, q, rev, pret, sansUnivers, racineApi]);
 
   const retour = globale ? '/sons' : esp.liste(sys ? modeAdresse : mode === 'joueur');
 
