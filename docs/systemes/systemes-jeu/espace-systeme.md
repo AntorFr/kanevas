@@ -82,6 +82,7 @@ A GM of the system on `?mode=joueur` sees the same entry and panel: a system has
 | GM of the system on `?mode=joueur` | as the GM | yes | as the GM | no | yes: types written, minus « Outils » and « Responsable » | yes |
 | **Instance admin** with a role in an attached universe, not GM of the system | as that role | no | read | yes | as that role | no |
 | Instance admin, no other right | no | no | no | yes | no | no |
+| Owner (« Responsable ») of a system attached to no universe, not its GM (AD-sans-systeme-3) | no | no | read | no | no | no |
 | Admin who is also GM of the system | as the GM | yes | as the GM | yes | yes | yes |
 | Account with no role on the system | « Page introuvable. » on every address | | | | | |
 

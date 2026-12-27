@@ -38,6 +38,10 @@
      #etat-modifier       boîte « Modifier les accès » de « Agent de lecture » (Modifié par l'admin)
      #etat-revoquer       boîte « Révoquer « Script Kanka — Mac » ? »
      #etat-erreur         « Impossible d'enregistrer. » avec « Réessayer », saisie gardée
+     #etat-outil-grise    (kanevas-outils-sans-systeme) « Une liste d'univers » : seul « Brume », sans système, est choisi ;
+                          « Galaxie » est grisée avec sa raison, « Génération » et « Cartes » sont cochées
+     #etat-aucun-univers  la même liste sans aucun univers choisi : les quatre outils grisés
+     #etat-refus          le refus du serveur montre sa raison : « Indisponible dans les univers choisis : Génération. »
      #etat-vide           « Aucun jeton. »
      #etat-systemes       (kanevas-systemes-jeu-api) la boîte « Créer un jeton » ouverte sur le bloc « Systèmes de jeu » : un système où le compte est MJ (« Écriture » offerte), un où il est lecteur (« — / Lecture »)
      #etat-sans-systeme   le même formulaire pour un compte qui ne lit aucun système : le bloc n'existe pas
@@ -375,6 +379,9 @@ body.etat-perdue [data-ecrit-recherche] { opacity: .45; pointer-events: none; }
 .genre button[aria-checked="true"] .i { color: var(--accent-texte); }
 .dialogue .aide-genre { font-size: var(--t-12); color: var(--texte-3); }
 .dialogue .case-perm { display: flex; gap: 8px; align-items: flex-start; font-size: var(--t-13); }
+.dialogue .case-perm.indisponible { color: var(--texte-2); cursor: not-allowed; }
+.dialogue .case-perm.indisponible input { cursor: not-allowed; }
+.dialogue .case-perm.indisponible small { color: var(--texte-2); }
 .dialogue .case-perm small { display: block; font-size: var(--t-12); color: var(--texte-3); }
 .dialogue .actions { margin-top: var(--e-2); }
 @media (max-width: 1080px) {
@@ -718,8 +725,10 @@ body.etat-perdue .actions-ligne .bouton { opacity: .45; }
       <div class="champ" id="champ-permissions" role="group" aria-labelledby="lib-perm">
         <span id="lib-perm">Ce que le jeton peut faire</span>
         <label class="case-perm"><input type="checkbox" checked> <span>Contenu <small>fiches, sections, relations, fichiers, cartes, export</small></span></label>
-        <label class="case-perm"><input type="checkbox"> <span>Galaxie <small>Systèmes de jeu · Stars Without Number — import de la galaxie</small></span></label>
-        <label class="case-perm"><input type="checkbox"> <span>Catalogue d'essai <small>Essai · catalogue d'équipement</small></span></label>
+        <label class="case-perm" data-outil="galaxie"><input type="checkbox"> <span>Galaxie <small>Stars Without Number</small></span></label>
+        <label class="case-perm" data-outil="generation"><input type="checkbox"> <span>Génération <small>Battle map</small></span></label>
+        <label class="case-perm" data-outil="bibliotheque"><input type="checkbox"> <span>Bibliothèque <small>Battle map</small></span></label>
+        <label class="case-perm" data-outil="cartes"><input type="checkbox"> <span>Cartes <small>Battle map</small></span></label>
         <span class="aide-genre" id="aide-perm" data-creer="Un seul jeton peut tout faire, ou créez-en un par script : les accès ci-dessous valent pour tout ce que vous cochez." data-modifier="La valeur du jeton ne change pas.">Un seul jeton peut tout faire, ou créez-en un par script : les accès ci-dessous valent pour tout ce que vous cochez.</span>
         <span class="erreur" id="err-perm" hidden>Cochez au moins une permission.</span>
       </div>
@@ -1005,6 +1014,28 @@ body.etat-perdue .actions-ligne .bouton { opacity: .45; }
         if (et === 'liste') montrerPortee('liste');
         if (et === 'erreur') $('#err-sauve').hidden = false;
         if (et === 'jeton-montre') { montrerJeton('Script Kanka — Mac'); setTimeout(function () { $('[data-copier="jeton"]').focus(); $('[data-copier="jeton"]').blur(); }, 40); }
+      }
+      if (et === 'outil-grise' || et === 'aucun-univers' || et === 'refus') {
+        ouvrirForm('creer', 'Script battle map');
+        montrerPortee('liste');
+        var lst = $('[data-liste="lst"]');
+        $$('li', lst).forEach(function (li) { choisir(li.querySelector('.genre'), li.querySelector('[data-v="aucun"]')); });
+        var brume = lst.querySelector('li').cloneNode(true);
+        brume.querySelector('.u').firstChild.textContent = 'Brume';
+        brume.querySelector('.genre').setAttribute('aria-label', 'Accès à Brume');
+        choisir(brume.querySelector('.genre'), brume.querySelector(et === 'aucun-univers' ? '[data-v="aucun"]' : '[data-v="ecriture"]'));
+        lst.insertBefore(brume, lst.firstChild);
+        var griser = function (cle, raison) {
+          var c = $('[data-outil="' + cle + '"]'), p = c.querySelector('small');
+          c.classList.add('indisponible'); c.querySelector('input').disabled = true; c.querySelector('input').checked = false;
+          p.textContent = p.textContent + ' · ' + raison;
+        };
+        if (et === 'aucun-univers') ['galaxie', 'generation', 'bibliotheque', 'cartes'].forEach(function (c) { griser(c, 'Choisissez d\'abord un univers.'); });
+        else {
+          griser('galaxie', 'Demande un univers qui a un système de jeu.');
+          ['generation', 'cartes'].forEach(function (c) { $('[data-outil="' + c + '"] input').checked = true; });
+        }
+        if (et === 'refus') { $('#err-sauve').hidden = false; $('#err-sauve span').textContent = 'Indisponible dans les univers choisis : Génération.'; $('#err-sauve button').hidden = true; }
       }
       if (et === 'systemes' || et === 'systemes-erreur' || et === 'sans-systeme') {
         var l2 = $('[data-jeton="Script Kanka — Mac"]'); if (l2) l2.remove();

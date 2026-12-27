@@ -6,7 +6,7 @@ A game system is a dimension of its own, outside any universe: a name, a space o
 
 Antor, GM of « Lame d'Ébène », and Mira, GM of « Landes grises », play the same system.
 
-1. **Universe settings** (E-14): he chooses a system from the catalogue or creates one (« Créer et rattacher »); he can detach the universe (« Aucun système »).
+1. **Universe settings** (E-14): he chooses a system from the catalogue or creates one (« Créer et rattacher »); he can detach the universe (« Aucun système »). He may also create the system first, on its own, from « Systèmes de jeu » (E-16, « Créer un système »), and attach it later here.
 2. **Game system** (E-15), opened from « Systèmes de jeu » (E-16) or from « Ouvrir le système » (E-14, E-3): he reads the system's elements, which every attached universe sees without a copy. Mira reads the same elements. The system's own GMs (granted by the instance admin, B-114) write them.
 3. *Player variant*: Léa, a player in « Lame d'Ébène », opens the « Système de jeu » block of E-3 and reads the same elements, with no way to edit.
 
@@ -25,12 +25,12 @@ Antor, GM of « Lame d'Ébène », and Mira, GM of « Landes grises », play the
 
 | Right | Who |
 |---|---|
-| Read an element | a GM of the system (all sections) or a member of an attached universe, any role (the sections read by players only) |
+| Read an element | a GM of the system (all sections) or a member of an attached universe, any role (the sections read by players only); while **no** universe is attached, also the system's owner (« Responsable »: its creator), at the same player level (AD-sans-systeme-3) |
 | Both | an account that is both reads **all** sections, whichever address it enters by: the right is the account's, not the address's (`lectureSysteme`, `services/droits.ts`) |
 | Write an element, enable or disable a type | a GM of the system (a `membres` row of the space), never deduced from a role in a universe |
 | Grant or remove a GM | the instance admin only, one account at a time; the last GM can be removed (a system with no GM is edited by nobody) |
 | Own responsibility, tools, catalogue import, transfer | the system's **owner** (« Responsable », E-20), unrelated to the list of GMs; with no owner, any GM of an attached universe |
-| Create a system | any GM of a universe; the creator gets **no** GM right by creating it |
+| Create a system | any GM of a universe, from E-14 (created and attached) or from E-16 (attached to none); the creator is its owner and gets **no** GM right by creating it |
 
 An element with no section the account may read is « Page introuvable. » (AD-22). The instance admin reads no element of a system he is not a GM of. A system reveals **nothing about neighbouring universes**: it returns the number of universes that use it and, per account, only that account's own universes with its role there, never another name or member (AD-84).
 
@@ -42,7 +42,7 @@ All routes are in the guarded scope; `:sid` is a strict integer (`idDeChemin`), 
 |---|---|
 | `GET /api/systemes` | the systems the account reads: `[{id, nom, nbUnivers, mesUnivers: [{id, nom, role}], peutEcrire}]`, by name, no per-type counts |
 | `GET /api/systemes/catalogue` | `(id, nom)` pairs, for a GM of at least one universe (E-14) |
-| `POST /api/systemes` | creates a system |
+| `POST /api/systemes` | creates a system attached to no universe, for a GM of at least one universe (403 `refuse` otherwise); `invalide` for a name empty or over 80 characters, 409 `nom_pris` « Un système porte déjà ce nom. » |
 | `GET /api/systemes/:sid` | the system with `nbUnivers`, `mesUnivers`, `peutEcrire`, its type words (`mots[]`: `singulier`, `pluriel`, `nouveau`, `icone`), and `fiches` for who reads the elements; 404 with the body of an unknown id for an account with no right (the admin with no link gets the types and the GMs, no `fiches`) |
 | `PUT /api/systemes/:sid/types/:type` | enables or disables a type; GM of the system only |
 | `GET\|POST /api/systemes/:sid/fiches`, `GET\|PATCH\|DELETE …/fiches/:fid`, and the section routes of a sheet | the elements, with the handlers of a universe's sheets on the space; reads for the GMs of the system and the members of an attached universe, writes for the GMs of the system (404 for who reads nothing, 403 for a reader who may not write) |
@@ -64,15 +64,18 @@ A **card grid** (column at most 1 120 px, `repeat(auto-fill, minmax(288px, 1fr))
 - the name (Fraunces 18 px, two lines at most, « … », tooltip) and, in `--texte-3`, « Utilisé par 2 univers »;
 - **the account's own universes** using it, as chips (seal, name, role badge); inside the card the chips are not separate links.
 
-E-16 writes nothing: a system is created and attached from E-14. Empty: for a GM of at least one universe « Aucun système de jeu pour l'instant. » and « Un système se rattache depuis les paramètres d'un univers que vous menez. » with a « Mes univers » link; for others « Aucun système de jeu pour l'instant. » and « Les systèmes de vos univers apparaîtront ici quand leur MJ en rattachera un. ».
+**« Créer un système »** (B-sans-systeme-3): a primary button (`plus`) at the right of the title, under the subtitle on phones, for a GM of at least one universe only (absent otherwise). It opens a `Fenetre` « Créer un système de jeu »: the field « Nom du système », focused, the note « Il ne sera rattaché à aucun univers : rattachez-le ensuite depuis les paramètres d'un univers. Ses MJ, qui en écrivent les éléments, sont nommés par l'administrateur. », « Annuler » / « Créer le système » (« Création… », disabled while it runs). Created: the window closes, focus returns to the button, the list reloads with the new card (« Utilisé par 0 univers », « Lecture seule ») and the toast says « « <nom> » créé ». The card stays for its creator while no universe is attached. Attaching stays on E-14, whose « Créer et rattacher » is unchanged.
+
+Empty: for a GM of at least one universe « Aucun système de jeu pour l'instant. » and « Créez-en un, puis rattachez-le depuis les paramètres d'un univers que vous menez. » with a « Mes univers » link; for others « Aucun système de jeu pour l'instant. » and « Les systèmes de vos univers apparaîtront ici quand leur MJ en rattachera un. ».
 
 | State | What is shown | Available actions |
 |---|---|---|
-| empty | the texts above | « Mes univers » |
+| empty | the texts above | « Créer un système » (GM), « Mes univers » |
+| creation refused | under the field, the name kept: « Erreur : le nom est obligatoire. », « Erreur : 80 caractères au plus. », « Un système porte déjà ce nom. »; in the window's alert: « Vous n'êtes plus MJ d'aucun univers : vous ne pouvez pas créer de système. » (403), « L'action n'a pas abouti. Réessayez. » (network, 5xx) | correct, « Créer le système », « Annuler » |
 | loading | three skeleton cards and « Chargement des systèmes… » (`role="status"`) | — |
 | error | « Impossible de charger les systèmes de jeu. » | « Réessayer » |
-| connection lost | the banner; the loaded grid stays | open a system |
-| refusal | not applicable: the list shows only what the account sees; a system detached from all its universes disappears at the next load | — |
+| connection lost | the banner; the loaded grid stays; « Créer un système » and the window's submit disabled, the name kept | open a system |
+| refusal | not applicable: the list shows only what the account sees; a system detached from all its universes disappears at the next load, except for its GMs and its owner | — |
 | long content | an 80-character name wraps on two lines with « … » and a tooltip; twelve chips wrap and the card grows; a universe name in a chip is cut at 24 characters with a tooltip | same |
 
 ## E-15 — Game system
@@ -89,7 +92,8 @@ E-15 is a set of addresses behind the system's own sidebar, described in [espace
 | Matrix row | GM of the system | GM of an attached universe, not of the system | Player of an attached universe | Account with no attached universe (instance admin with no role) |
 |---|---|---|---|---|
 | « Systèmes de jeu » in the sidebar and the selector menu | yes | yes | yes | yes (empty E-16) |
-| the system in E-16 | yes (« MJ du système » even with no universe of the account) | yes, with its universes and role | yes, « Lecture seule » | absent |
+| the system in E-16 | yes (« MJ du système » even with no universe of the account) | yes, with its universes and role | yes, « Lecture seule » | absent; present for the owner of a system attached to no universe, « Lecture seule » |
+| « Créer un système » on E-16 | if GM of a universe | yes | if GM of another universe | absent |
 | E-15 read | yes, all sections | yes, player sections | yes, player sections | « Page introuvable. » |
 | « Nouvel élément », edit, « Supprimer l'élément » | yes | **absent** | **absent** | absent |
 | `GET /api/systemes/:sid` | 200 | 200 | 200 | 404, the body of an unknown id |
@@ -97,6 +101,8 @@ E-15 is a set of addresses behind the system's own sidebar, described in [espace
 | names of other accounts' universes | never | never | never | never |
 
 *Criteria.* Mira, GM of « Landes grises » attached to « CoF Mini », shared with Antor's « Lame d'Ébène », opens « Systèmes de jeu »: she sees « CoF Mini », « Utilisé par 2 univers » and only the chip « Les Landes grises · MJ »; « Lame d'Ébène » appears nowhere. Antor, from E-16, reaches « Systèmes de jeu › CoF Mini » with the system's sidebar. Léa reads an element without « Nouvel élément » or « Modifier », and a write sent on her behalf is refused.
+
+Antor, GM of « Brume », clicks « Créer un système », types « CoF Mini » and reads « Un système porte déjà ce nom. », types « Dés & Dragons » and creates it: its card shows « Utilisé par 0 univers », no universe changed its system, and « Paramètres » of « Brume » offers it. Léa, a player everywhere, has no button, and her request is refused.
 
 ## E-3 — the « Système de jeu » block
 

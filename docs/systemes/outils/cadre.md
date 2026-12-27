@@ -22,7 +22,7 @@ A type is added when a second need resembles the first.
 DeclarationModule { nom, libelle, reserveBouchon?, reglagesCommuns: Reglages, outils: DeclarationOutil[],
                     elementsAgentiques?(), routes?(app, garde) }
 DeclarationOutil  { cle: 'module/outil', libelle, description, type,
-                    portee: 'tous' | { noms: string[] },        // game systems it applies to
+                    portee: 'tous' | 'avec-systeme' | { noms: string[] },  // the universes it applies to
                     dependances: string[],                      // keys of other tools of the same module
                     visibiliteParDefaut: { mj, joueur },
                     usages: { nom, mjSeul }[],
@@ -34,7 +34,12 @@ Reglage           { libelle, aide?, niveau: 'systeme+univers' | 'univers',
                     forme: booleen | nombre{min,max,entier?} | texte{max} | choix{valeurs}, defaut, protege? }
 ```
 
-- `portee` names the game systems a tool applies to; names are compared after trimming and case-folding. A tool that does not apply to a universe's system is `introuvable` there.
+- `portee` says where a tool applies (AD-sans-systeme-1); a tool that does not apply to a universe is `introuvable` there.
+  - `'tous'`: valid for every game, hence in every universe, with or without a game system (`battlemap/*`, `essai/*`).
+  - `'avec-systeme'`: needs a universe attached to a game system, whichever it is; never in a universe without one (every tool of the module `swn`).
+  - `{ noms }`: needs a system of one of these names, compared after trimming and case-folding.
+
+  `applicable(outil, nomSysteme: string | null)` is the one place that reads `portee`; `null` is a universe without a game system.
 - `catalogue` (natures and their storage), `donnees` (what the tool keeps besides sheets and catalogue) and `importation` (natures a token pushes besides catalogues) are described in [catalogue.md](catalogue.md) and [retrait.md](retrait.md). `parJeton` marks a tool carried by a token with neither catalogue nor importation. `disponible()` returning `false` removes the tool from the registry at each read, never stored (the image generation without an engine). `blocsFiche` adds a read-only block to a sheet under the reader's guards.
 - `verifierDeclaration` runs at startup and in unit tests: unique keys, dependencies that exist in the module and form no cycle, a default inside its own shape, unique nature names, no nature named `catalogue` or `version`, `sections` only on a generator or a map with unique `type`. A malformed declaration stops the server: it is a developer's error.
 - **Registry.** `src/outils/modules.ts` holds **one** list of every module of `src/outils/` (`essai`, `swn`, `battlemap`), which `buildApp` poses in `src/outils/registre.ts` at startup; the registry imports no module (AD-sous-systeme-2). `reserveBouchon: true`, set only by the trial module `essai`, keeps a module out of a real deployment: `modulesActifs()` returns every posed module under `KANEVAS_STUB=1` or `NODE_ENV=test`, otherwise the modules without the flag. Adding a module to the list registers it everywhere the application or the stub runs (AD-modules-production-1), its tools staying disabled until a universe or a system enables them; a server test sees the modules posed in its process, by itself, its seeds or its helpers.
@@ -42,6 +47,8 @@ Reglage           { libelle, aide?, niveau: 'systeme+univers' | 'univers',
 ## Resolution (AD-125 (resolution system → universe))
 
 `resoudreOutil(db, universId, cle)` is the one function resolving a tool for a universe. It returns `{ active, visibilite: { mj, joueur }, reglages: { [nom]: { valeur, origine: 'defaut' | 'systeme' | 'univers' } }, versionReglages: { systeme, univers } }`. For each field the universe row wins when it is non-null, else the system row, else the declared default; a tool is disabled by default. A setting of `niveau: 'univers'` ignores the system row. The module's common settings (row `outil = '<module>'`) resolve the same way and are returned apart under `communs`.
+
+**A universe without a game system** (B-sans-systeme-1) resolves with one level less: the universe row, else the declared default; `versionReglages.systeme` is 0 and no origin is `systeme`. An activation `null` therefore reads « Désactivé ». Attaching a system afterwards keeps every choice of the universe and lets the fields left `null` follow the system; detaching keeps the universe's rows, so what only the system enabled is disabled again, and no data is erased. The **space of a system** (`espace_systeme_id`) is not a universe without a system: it is never a target of a tool, a catalogue or a token's tool (`introuvable`).
 
 `accessible(db, acteur, universId, cle)` says whether a tool is **enabled and visible to the actor**: the role is read from `membres` at each call; `visibilite.mj` applies to a GM outside Player mode, `visibilite.joueur` to a player and to a GM in Player mode; no role, no access. A tool the actor cannot use is `introuvable`, with the response of an unknown address. `peutUsage` / `exigerUsage` then apply the tool's declared `usages` (an `mjSeul` usage is `refuse` to a player). `exigerOutil` and `listerCartesOutil` compose these checks for module callers.
 
@@ -79,7 +86,7 @@ All routes are in the guarded session scope (`registerSessionRoutes`, AD-15) and
 |---|---|---|
 | `GET /api/univers/:id/outils/entrees` | any member | the sidebar entries `[{ cle, libelle, icone, chemin }]`, only for tools enabled and visible to the actor; never a count of hidden ones |
 | `GET /api/univers/:id/outils/:module/:outil/description` | an actor who can use the tool | label, type, description, settings and their shape, dependencies, usages, effective values; `introuvable` otherwise |
-| `GET /api/univers/:id/outils` | GM | E-20, universe tab: every applicable tool, even disabled, system and universe level side by side, common settings, dependencies, `version_reglages`; `introuvable` for others |
+| `GET /api/univers/:id/outils` | GM | E-20, universe tab: every applicable tool, even disabled, system and universe level side by side (`systeme: null` on each tool and on the common settings when the universe has no game system), common settings, dependencies, `version_reglages`; `introuvable` for others |
 | `GET /api/systemes/:id/outils` | GM of an attached universe | E-20, system tab, with `responsable` (`{ id, nom, vousEtes }`); a non-responsible GM gets `ecriture: false` |
 | `PUT …/:module/:outil/activation` · `/visibilite` · `/reglages` under `/api/univers/:id/outils` and `/api/systemes/:id/outils` | GM · the responsible | the writes above: `{ active }`, `{ mj?, joueur? }`, `{ version, valeurs, confirme? }` |
 | `PUT /api/univers/:id/outils/:module/reglages` · `PUT /api/systemes/:id/outils/:module/reglages` | GM · the responsible | the module's common settings, the module key standing where `module/outil` would |
@@ -119,6 +126,8 @@ A **card** shows:
 - each setting: its label, effective value and origin (« Système · Oui », « Univers · Non », « Par défaut »); on the universe level « Remplacer pour l'univers » opens the field with « Enregistrer » / « Annuler », and an overridden setting has « Revenir à la valeur du système »; a setting reserved to the universe has no system row on the system level;
 - when the tool declares a catalogue, the catalogue block ([catalogue.md](catalogue.md)); when it has something to erase, « Supprimer les données de l'outil… » at the foot ([retrait.md](retrait.md)).
 
+**Universe without a game system** (B-sans-systeme-1). Under the tab's title, the note « Cet univers n'a pas de système de jeu : seuls les outils valables pour tous les jeux sont proposés. », then the cards of the tools that apply. Nothing speaks of a system: the activation is a two-way choice « Activé » / « Désactivé » (« Désactivé » as long as nothing was chosen); « MJ » and « Joueurs » have two states, with the origin « Par défaut » or « Univers »; an overridden setting has « Revenir à la valeur par défaut »; the catalogue block has the universe's line alone. A tool that needs a system is absent. Once a system is attached (same screen, « Système de jeu » panel) the tab reloads in its ordinary form.
+
 A block that a tool lacks (no catalogue, no settings) is not drawn. Values of the ship designer's settings follow the same form (see the vaisseaux page).
 
 **Roles.**
@@ -136,7 +145,7 @@ A GM of the system with no GM role in an attached universe has « Paramètres »
 
 | State | What the user sees | Text |
 |---|---|---|
-| empty | the system has no applicable tool | « Aucun outil ne s'applique à ce système de jeu. »; a universe without a game system: « Cet univers n'a pas de système de jeu. » |
+| empty | the system has no applicable tool | « Aucun outil ne s'applique à ce système de jeu. »; in a universe without a game system where no tool is valid for every game: « Cet univers n'a pas de système de jeu. » |
 | loading | card skeletons | « Chargement des outils… » |
 | error | the list does not arrive | « Impossible de charger les outils. » + « Réessayer » |
 | offline | banner; every writing control disabled | « Connexion perdue. » |

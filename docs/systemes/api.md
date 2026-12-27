@@ -121,5 +121,6 @@ Session routes: `GET`/`POST /api/compte/jetons`, `PATCH`/`DELETE /api/compte/jet
 | AD-export-1 | **The shape of the export and its snapshot** | `adr/ad-export-1-the-shape-of-the-export-and-its.md` | in force |
 | AD-jetons-1 | **The token guard: one hook, a request context** | `adr/ad-jetons-1-the-token-guard.md` | in force |
 | AD-jeton-unique-1 | **One token, cumulable permissions** | `adr/ad-jeton-unique-1-one-token-cumulable-permissions.md` | in force |
+| AD-sans-systeme-2 | **The token box knows every tool and greys by the server's rule; a refusal names its tools** | `adr/ad-sans-systeme-2-the-token-box-greys-by-the-servers-rule.md` | in force |
 | AD-jeton-permissions-1 | **Permissions edited on the token, value untouched** | `adr/ad-jeton-permissions-1-permissions-edited-on-the-token-value-untouched.md` | in force |
 | AD-jeton-admin-1 | **The level Administrateur of a token and the instance guard** | `adr/ad-jeton-admin-1-the-level-administrateur-of-a-token-and.md` | in force |

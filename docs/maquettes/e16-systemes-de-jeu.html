@@ -37,6 +37,9 @@
      #etat-vide-joueur un compte MJ d'aucun univers (lea, ses univers sans système) : « … quand leur MJ en
                        rattachera un. », sans lien
      #etat-vide-mj     un MJ dont aucun univers n'a de système : le chemin vers les paramètres
+     #etat-creer       (kanevas-outils-sans-systeme) la fenêtre « Créer un système de jeu »
+     #etat-nom-pris    la même fenêtre, le nom déjà pris
+     #etat-cree        le système créé, rattaché à aucun univers, dans la grille
      #etat-chargement  « Chargement des systèmes… »
      #etat-erreur      « Impossible de charger les systèmes de jeu. » et « Réessayer »
      #etat-perdue      connexion perdue : la grille reste
@@ -508,6 +511,25 @@ body.etat-creer .vue-accueil { display: none; }
 .vide-panneau h2 { margin-top: var(--e-4); font: 500 var(--t-22)/1.3 var(--police-titre); font-variation-settings: "opsz" 48; }
 .vide-panneau p { margin-top: var(--e-2); color: var(--texte-2); font-size: var(--t-14); max-width: 46ch; }
 .vide-panneau .bouton { margin-top: var(--e-4); }
+/* ---------- Boîte de dialogue ---------- */
+.voile { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: var(--e-4); background: var(--voile);
+  opacity: 0; visibility: hidden; transition: opacity var(--duree), visibility 0s linear var(--duree); }
+.voile.ouvert { opacity: 1; visibility: visible; transition-delay: 0s; }
+.dialogue { width: min(440px, 100%); padding: var(--e-5); border-radius: var(--rayon-panneau); background: var(--surface); box-shadow: var(--ombre-flottant);
+  transform: translateY(6px) scale(.98); transition: transform var(--duree) var(--courbe); }
+.voile.ouvert .dialogue { transform: none; }
+.dialogue .ic-dialogue { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--danger-fond); color: var(--danger); margin-bottom: var(--e-4); }
+.dialogue h3 { font: 600 var(--t-16)/1.35 var(--police-texte); }
+.dialogue p { margin-top: 6px; color: var(--texte-2); font-size: var(--t-14); }
+.dialogue .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: var(--e-5); }
+
+.dialogue.creer .ic-dialogue { background: var(--accent-fond); color: var(--accent-texte); }
+.dialogue form { display: flex; flex-direction: column; gap: var(--e-4); margin-top: var(--e-5); }
+.saisie { width: 100%; height: 34px; padding: 0 10px; border-radius: var(--rayon-champ); border: 1px solid var(--bord-champ); background: var(--surface); color: var(--texte); font-size: var(--t-14); }
+.saisie:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-fond); }
+.dialogue .erreur { font-size: var(--t-12); color: var(--danger); }
+.dialogue .note-form { margin: 0; font-size: var(--t-12); color: var(--texte-3); }
+.entete-liste .bouton[hidden] { display: none; }
 [data-vue] { display: none; }
 
 /* Carte de système (E-16) : de la famille de la carte de fiche de E-8 — pas de cadre ni d'ombre,
@@ -611,6 +633,7 @@ body.etat-creer .vue-accueil { display: none; }
           <h1>Systèmes de jeu</h1>
           <p class="sous">Les référentiels de vos univers.</p>
         </div>
+        <button class="bouton principal" id="creer-systeme" data-ecrit aria-haspopup="dialog"><svg class="i p" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>Créer un système</button>
       </header>
       <div data-vue="liste"><ul class="grille-sys" id="liste" aria-label="Vos systèmes de jeu"></ul></div>
       <div data-vue="chargement" role="status" aria-label="Chargement des systèmes…">
@@ -632,6 +655,21 @@ body.etat-creer .vue-accueil { display: none; }
         <a class="bouton" href="e01-accueil.html" id="lien-vide" hidden><svg class="i p" aria-hidden="true"><use href="#i-library"/></svg>Mes univers</a>
       </section>
     </main>
+  </div>
+</div>
+
+<div class="voile" id="voile-systeme" aria-hidden="true">
+  <div class="dialogue creer" role="dialog" aria-modal="true" aria-labelledby="titre-creer-sys">
+    <div class="ic-dialogue"><svg class="i" aria-hidden="true"><use href="#i-dices"/></svg></div>
+    <h3 id="titre-creer-sys">Créer un système de jeu</h3>
+    <form id="form-systeme" novalidate>
+      <label class="champ"><span>Nom du système</span><input class="saisie" id="nom-systeme" autocomplete="off" aria-describedby="err-systeme"><span class="erreur" id="err-systeme" hidden></span></label>
+      <p class="note-form">Il ne sera rattaché à aucun univers : rattachez-le ensuite depuis les paramètres d'un univers. Ses MJ, qui en écrivent les éléments, sont nommés par l'administrateur.</p>
+      <div class="actions">
+        <button type="button" class="bouton" id="annuler-systeme">Annuler</button>
+        <button type="submit" class="bouton principal" data-ecrit>Créer le système</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -794,19 +832,36 @@ body.etat-creer .vue-accueil { display: none; }
   if (a('mira')) { compte('mira', 'MI'); liste = CPT.mira; }
   if (a('vide')) { compte('teo', 'TE'); liste = []; }
   if (a('vide-joueur')) { compte('lea', 'LÉ'); liste = []; }
-  if (a('vide-mj')) { compte('mira', 'MI'); liste = []; $('#texte-vide').textContent = 'Un système se rattache depuis les paramètres d\'un univers que vous menez.'; $('#lien-vide').hidden = false; }
+  if (a('vide-mj')) { compte('mira', 'MI'); liste = []; $('#texte-vide').textContent = 'Créez-en un, puis rattachez-le depuis les paramètres d\'un univers que vous menez.'; $('#lien-vide').hidden = false; }
   if (a('long')) {
     var noms = ['Lame d\'Ébène', 'Les Cendres de Vaëlis', 'Les Landes grises', 'Brume', 'Annales véridiques des Baronnies d\'Outre-Marais, de leurs six rois et du roi fou', 'Le Serment de Karst', 'Les Marches de Ravenne', 'La Couronne d\'Aubrelune', 'Le Silence de Tessaly', 'Les Brumes d\'Ulmbre', 'Le Serment de Pellemont', 'Les Quatre Lunes'];
     liste = liste.concat([{ nom: 'Règles maison des Baronnies d\'Outre-Marais, édition révisée et augmentée de 1347', nb: 14, e: [212, 0, 1], u: noms.map(function (n, i) { return { n: n, r: i % 3 ? 'Joueur' : 'MJ' }; }) },
       { nom: 'Dés & Dragons (5e)', nb: 1, e: [40, 310, 120], u: [{ n: 'Brume', r: 'MJ' }] }]);
   }
   rendre(liste);
+  /* « Créer un système » : pour un MJ d'au moins un univers seulement */
+  $('#creer-systeme').hidden = a('joueur') || a('vide') || a('vide-joueur');
+  function fenetre(o) { $('#voile-systeme').classList.toggle('ouvert', o); $('#voile-systeme').setAttribute('aria-hidden', !o); if (o) setTimeout(function () { $('#nom-systeme').focus(); }, 30); else $('#creer-systeme').focus(); }
+  function refuser(t) { $('#err-systeme').textContent = t; $('#err-systeme').hidden = !t; }
+  $('#creer-systeme').onclick = function () { refuser(''); $('#nom-systeme').value = ''; fenetre(true); };
+  $('#annuler-systeme').onclick = function () { fenetre(false); };
+  function ajouter(n) { liste = liste.concat([{ nom: n, nb: 0, e: [0, 0, 0], u: [] }]); rendre(liste); }
+  $('#form-systeme').onsubmit = function (e) {
+    e.preventDefault();
+    var n = $('#nom-systeme').value.trim();
+    if (!n) return refuser('Erreur : le nom est obligatoire.');
+    if (liste.some(function (s) { return s.nom.toLowerCase() === n.toLowerCase(); })) return refuser('Erreur : un système porte déjà ce nom.');
+    ajouter(n); fenetre(false); toast('« ' + n + ' » créé');
+  };
+  if (a('creer')) fenetre(true);
+  if (a('nom-pris')) { fenetre(true); $('#nom-systeme').value = 'CoF Mini'; refuser('Erreur : un système porte déjà ce nom.'); }
+  if (a('cree')) { ajouter('Dés & Dragons (5e)'); toast('« Dés & Dragons (5e) » créé'); }
   if (a('chargement')) vue('chargement');
   if (a('erreur')) vue('erreur');
   if (a('perdue')) document.body.classList.add('etat-perdue');
   if (a('menu')) setTimeout(function () { ouvrirMenu($('#menu-compte'), $('#bouton-compte')); }, 60);
   if (a('tiroir')) tiroir(true);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (ouvert) fermerMenu(true); else if (document.body.classList.contains('tiroir-ouvert')) tiroir(false, true); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if ($('#voile-systeme').classList.contains('ouvert')) fenetre(false); else if (ouvert) fermerMenu(true); else if (document.body.classList.contains('tiroir-ouvert')) tiroir(false, true); } });
 
 })();
 </script>

@@ -29,10 +29,13 @@ The tools framework (`src/outils/`, `services/outils.ts`, `routes/outils.ts`, `D
 - **B-70** — Each tool works on **phones and tablets** from its first version; its code loads only when used, never for an account without access. *(P-17)*
 - **B-79** — Éneria's current data (map, catalogues, ships) is converted to the module format by a replayable script in the private `AntorFr/eneria` repository and imported through the API (B-65). None of that data (catalogues, rule sheets, expected values computed from them) enters the public repository. Nothing is left out of the conversion for want of a format: when the data says something the format cannot, the format grows before the conversion. *(P-20)*
 
+- **B-sans-systeme-1** — A tool valid for every game is enabled and used in a universe **without a game system**, on screen and by a token, with the universe's own choices; a tool that belongs to a game still needs a universe that has a game system. *(P-sans-systeme-1)*
+
 ## Journeys
 
 - **P-17** — Enable and configure a system's tools (Antor, GM owning the « SWN » system, then the « Éneria » universe): enable, base settings, system catalogue, universe overrides and catalogue, hide and withdraw elements, a token for the script. Told in [cadre.md](outils/cadre.md).
 - **P-20** — Migrate Éneria's current tools (Monsieur, Saturday, Mac and private repository): convert, push batches with a tool-scoped token, replay without duplicates. Told in [catalogue.md](outils/catalogue.md).
+- **P-sans-systeme-1** — A battle map in a universe without a system (Antor, GM of « Brume », which has no game system). In « Paramètres » › « Outils » he enables « Bibliothèque », « Génération » and « Cartes »: they show in the sidebar and work. On E-23 he creates « Script battle map », « Une liste d'univers », « Brume » at « Lecture + écriture », and checks « Génération » and « Cartes »; « Galaxie » is greyed, « Stars Without Number · Demande un univers qui a un système de jeu. ». The token uses both tools in « Brume ». *Failure path*: « Cartes » enabled before « Bibliothèque » — « Cartes demande Bibliothèque : activez-le d'abord. ». Pages: [cadre.md](outils/cadre.md) (E-20), [jetons.md](api/jetons.md) (E-23).
 - **P-21** — Remove a tool (Antor, GM): disable and re-enable, or delete the tool's data. Told in [retrait.md](outils/retrait.md).
 
 ## Screens
@@ -71,7 +74,7 @@ The two `essai_*` tables exist in every database and stay empty outside the test
 ## Invariants
 
 1. A tool is identified by `module/outil` in the **code list** (`src/outils/modules.ts`, posed in `src/outils/registre.ts` at startup, AD-sous-systeme-2); a setting row exists only for a tool of that list, at most one per (system, tool) and per (universe, tool). The core imports no module by name (AD-121 (module declaration)).
-2. No row: the system has the tool disabled (the default the tool declares) and the universe follows its system.
+2. No row: the system has the tool disabled (the default the tool declares) and the universe follows its system; a universe without a game system follows the declared default (AD-sans-systeme-1). `applicable` (`src/outils/declaration.ts`) is the only reader of `portee`.
 3. A tool the actor cannot use (disabled, hidden from the role, unknown, not applicable) is **not found**, byte for byte like an unregistered path (`reply.callNotFound()`), never a service `introuvable` JSON. Tool routes are in the guarded session scope, never in the import scope.
 4. `services/outils.ts` is the only reader and writer of `outils_systeme`, `outils_univers` and `systemes_jeu.responsable_id`. The responsible writes system level; a GM writes universe level; the administrator as such does nothing.
 5. `services/catalogues.ts` is the only reader of a module's `StockageCatalogue` and resolves the two levels; a module's computation never reads its own tables for it. An import (preview or application, one transaction) never writes `masque` nor withdrawals and changes the catalogue version only when an element is added or modified. No gesture hides a system element.
@@ -90,4 +93,5 @@ The decisions AD-121 to AD-136 of the tools framework are stated, with the optio
 |---|---|---|---|
 | AD-121 (module declaration) to AD-136 | **The framework decisions** (declaration, contracts, two-level data, common API, resolution, two permission levels, managed section, stale result, protected edits, catalogue transport, no Éneria data, map blocks, lazy code, shareable link, disable then delete, assistant capabilities) | [cadre.md](outils/cadre.md) | in force |
 | AD-137 | **Two modules talk through their functions, on a declared dependency** | `../adr/ad-137-two-modules-talk-through-their-functions-on.md` | in force |
+| AD-sans-systeme-1 | **`portee` says whether a tool needs a game system; a universe without one resolves on its own rows** | `../adr/ad-sans-systeme-1-portee-says-whether-a-tool-needs-a-system.md` | in force |
 | AD-modules-production-1 | **One module list; the trial module is the only one declared stub-only** | `../adr/ad-modules-production-1-one-module-list.md` | in force |
