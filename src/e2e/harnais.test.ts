@@ -12,6 +12,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import Database from 'better-sqlite3';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Any = any;
@@ -98,14 +99,28 @@ export function doitReconstruire(racine: string): boolean {
   return SOURCES_BUILD.some((s) => plusRecent(join(racine, s)) > produit);
 }
 
-/** Runs `npm run build` when `dist/` is missing or older than its sources; a failure carries the build output. */
+/** How long a file waits for the build another one is running, ms. */
+const ATTENTE_BUILD_MS = 300_000;
+
+/**
+ * Runs `npm run build` when `dist/` is missing or older than its sources; a failure carries the build output.
+ * One build at a time per clone: two builds side by side empty `dist/public` under each other's server. The decision
+ * is taken under the lock, never before: during a build `dist/` may look fresh. The lock is a SQLite one, held by the
+ * system, so a killed process releases it.
+ */
 export function ensureBuilt(): void {
-  if (!doitReconstruire(resolve('.'))) return;
+  const verrou = new Database(resolve('node_modules/.kanevas-build.lock'), { timeout: ATTENTE_BUILD_MS });
   try {
-    execFileSync('npm', ['run', 'build'], { stdio: 'pipe', encoding: 'utf8' });
-  } catch (e) {
-    const err = e as { stdout?: string; stderr?: string; message: string };
-    throw new Error('npm run build failed:\n' + [err.stdout, err.stderr].filter(Boolean).join('\n').slice(-4000) || err.message);
+    verrou.exec('BEGIN EXCLUSIVE');
+    if (!doitReconstruire(resolve('.'))) return;
+    try {
+      execFileSync('npm', ['run', 'build'], { stdio: 'pipe', encoding: 'utf8' });
+    } catch (e) {
+      const err = e as { stdout?: string; stderr?: string; message: string };
+      throw new Error('npm run build failed:\n' + [err.stdout, err.stderr].filter(Boolean).join('\n').slice(-4000) || err.message);
+    }
+  } finally {
+    verrou.close();
   }
 }
 

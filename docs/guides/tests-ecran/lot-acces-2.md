@@ -98,6 +98,8 @@ Continuation of [lot-acces.md](lot-acces.md): same form, same lot, the lines fol
 | `src/e2e/harnais-diagnostic.test.ts` | `un serveur tué en cours de fichier : l’échec du test dit « signal SIGKILL » et porte la sortie, sans attendre 30 s` | effet | — | gardé — règle du harnais, rien n’est affiché à l’utilisateur |
 | `src/e2e/harnais-garde-fous.test.ts` | `harness guards > importing the harness without Playwright fails and names it` | effet | — | gardé — règle du harnais, rien n’est affiché à l’utilisateur |
 | `src/e2e/harnais-garde-fous.test.ts` | `harness guards > doitReconstruire: missing, stale, then fresh` | effet | — | gardé — règle du harnais, rien n’est affiché à l’utilisateur |
+| `src/e2e/harnais-garde-fous.test.ts` | `harness guards > two files that find a stale dist/ at once play one build, one after the other` | effet | — | gardé — règle du harnais, rien n’est affiché à l’utilisateur |
+| `src/e2e/harnais-garde-fous.test.ts` | `harness guards > a killed build does not hold the next one` | effet | — | gardé — règle du harnais, rien n’est affiché à l’utilisateur |
 | `src/scripts-tests/harnais-sans-delai.test.ts` | `le garde reconnaît une attente fixe de page, un sommeil en instruction seule, et laisse le délai d’un gestionnaire route` | effet | — | gardé — règle du harnais, rien n’est affiché à l’utilisateur |
 | `src/scripts-tests/harnais-sans-delai.test.ts` | `aucun fichier de src/e2e n’attend une durée fixe` | effet | — | gardé — règle du harnais, rien n’est affiché à l’utilisateur |
 | `src/scripts-tests/harnais-sans-delai.test.ts` | `chaque fichier exclu existe et porte sa raison` | effet | — | gardé — règle du harnais, rien n’est affiché à l’utilisateur |
