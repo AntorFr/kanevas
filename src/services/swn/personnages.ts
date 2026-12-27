@@ -1,6 +1,6 @@
 import type { Db } from '../../db/db.js';
 import type { BlocFiche } from '../../outils/declaration.js';
-import { calculer, NATURES, type Catalogue, type Entree, type Histoire, type Jeu, type Reglages, type Resultat } from '../../outils/swn/personnages/index.js';
+import { calculer, lireEtatJeu, normaliserJeu, NATURES, type Catalogue, type Entree, type Histoire, type Jeu, type Reglages, type Resultat } from '../../outils/swn/personnages/index.js';
 import { resoudreElements } from '../catalogues.js';
 import { brancherCrochetsPersonnages, declarationPersonnages } from './catalogue-personnages.js';
 import { cleFicheValide, CLE_FICHE_MAX, slug, suffixer } from '../cles-forme.js';
@@ -298,16 +298,56 @@ export function remplacerParImport(db: Db, acteur: Acteur, personnageId: number,
   }, 'import');
 }
 
+// ---- play (kanevas-personnages-jouer, AD-personnages-jouer-3) ----
+
+/** A JSON text with its keys sorted, to compare two states of play whatever the order they were written in. */
+const canonique = (x: unknown): string => JSON.stringify(x, (_k, val) =>
+  val !== null && typeof val === 'object' && !Array.isArray(val)
+    ? Object.fromEntries(Object.entries(val as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+    : val);
+
+/**
+ * Replaces the state of play under its counter and answers the view. `peut(jouer)` once; a character the caller cannot read is the
+ * same `introuvable` as the reading; a stale `version_jeu` is `conflit` `personnage_modifie`, nothing written. The state is read by
+ * the module, normalised against the sheet, written with `version_jeu + 1` (gesture `jeu`); one equal to the stored state after
+ * normalisation writes nothing. `version` is neither read nor moved.
+ */
+export function jouerPersonnage(db: Db, acteur: Acteur, universId: number, personnageId: number,
+  entree: { version_jeu: unknown; etat_jeu: unknown }): VuePersonnage {
+  ecrire(db, acteur.compteId, () => {
+    const l = lisible(db, acteur, universId, personnageId);
+    if (!peut(db, acteur, refDe(l), 'jouer')) throw introuvable();
+    const versionJeu = entree?.version_jeu;
+    if (typeof versionJeu !== 'number' || !Number.isInteger(versionJeu) || versionJeu < 0) {
+      throw new ErreurService('invalide', 'La version du jeu est un entier positif ou nul.', undefined, 'version_jeu');
+    }
+    const lu = lireEtatJeu(entree?.etat_jeu);
+    if ('erreur' in lu) throw new ErreurService('invalide', lu.erreur.raison, undefined, lu.erreur.chemin);
+    if (versionJeu !== l.version_jeu) throw new ErreurService('conflit', 'Cette fiche a changé', 'personnage_modifie');
+    const jeu = normaliserJeu(calculerLigne(db, l).fiche, lu.jeu);
+    if (canonique(jeu) === canonique(parse<Jeu>(l.etat_jeu, {}))) return;
+    const resultat = calculer({ ...parse<Histoire>(l.histoire, {} as Histoire), xp: l.xp, credits: l.credits, libre: l.libre === 1 },
+      catalogueResolu(db, l.univers_id), reglagesDe(db, l.univers_id), jeu);
+    db.prepare('UPDATE swn_personnages SET etat_jeu = ?, resultat = ?, version_jeu = version_jeu + 1 WHERE id = ?')
+      .run(JSON.stringify(jeu), JSON.stringify(resultat), l.id);
+  }, 'jeu');
+  return lirePersonnage(db, acteur, universId, personnageId);
+}
+
 // ---- reading (AD-personnages-socle-3) ----
 
 export interface PersonnageListe {
   id: number; cle: string; nom: string; niveau: number | null; classe: string | null;
   joueur: { nom: string } | null; perime: boolean; portrait: { id: number; url: string } | null;
 }
+/** A skill of the catalogue the character has not learnt, rolled at −1 (B-178). */
+export interface CompetenceNonApprise {
+  cle: string; nom: string; niveau: -1; attribut: string | null; psychique: false; resume: string | null; description: string | null;
+}
 export type Droits = Record<(typeof GESTES_DROITS)[number], boolean>;
 export interface VuePersonnage {
   id: number; cle: string; nom: string; joueur: { nom: string } | null;
-  fiche: Resultat['fiche']; options: Resultat['options']; erreurs: string[]; droits: Droits;
+  fiche: Resultat['fiche']; non_apprises: CompetenceNonApprise[]; options: Resultat['options']; erreurs: string[]; droits: Droits;
   version: number; version_jeu: number; etat_jeu: Jeu; xp: number; credits: number; libre: boolean; perime: boolean;
   ficheDeLaBase: { id: number; titre: string } | null; portrait: { id: number; url: string } | null;
   /** The identity's notes, plain text (the dialog of « Modifier l'identité… » starts from them). */
@@ -348,11 +388,27 @@ function portraitDe(db: Db, acteur: Acteur, universId: number, l: LignePersonnag
   return fichier && fichierLisible(db, acteur, fichier) ? { id: fichier.id, url: `/api/univers/${universId}/fichiers/${fichier.id}` } : null;
 }
 
+/**
+ * The catalogue's skills the sheet does not hold, beside it: the stored sheet keeps the learnt ones only. A psychic skill not
+ * learnt cannot be used and is left out; a hidden element is named to a GM outside player mode only.
+ */
+function nonApprises(db: Db, universId: number, fiche: Resultat['fiche'], inclureMasques: boolean): CompetenceNonApprise[] {
+  if (!Array.isArray(fiche.competences)) return [];
+  const acquises = new Set(fiche.competences.map((c: { cle: string }) => c.cle));
+  return (catalogueResolu(db, universId, inclureMasques).natures.competences ?? [])
+    .filter((c) => !acquises.has(c.cle) && !c.donnees?.psychique)
+    .map((c): CompetenceNonApprise => ({
+      cle: c.cle, nom: c.nom, niveau: -1, attribut: (c.donnees?.attribut as string | undefined) ?? null, psychique: false,
+      resume: c.resume ?? null, description: c.description ?? null,
+    }));
+}
+
 /** The sheet of a character, recomputed from its history and the catalogue of now at each read (a stale cache never reaches it). */
 export function lirePersonnage(db: Db, acteur: Acteur, universId: number, personnageId: number): VuePersonnage {
   const l = lisible(db, acteur, universId, personnageId);
   const r = calculerLigne(db, l);
   const role = roleDe(db, universId, acteur.compteId);
+  const non_apprises = nonApprises(db, universId, r.fiche, role !== null && vueMJ(role, acteur));
   const options = role !== null && vueMJ(role, acteur) ? r.options : sansMasques(db, universId, r.options);
   const ref = refDe(l);
   const droits = Object.fromEntries(GESTES_DROITS.map((g) => [g, peut(db, acteur, ref, g)])) as Droits;
@@ -361,7 +417,7 @@ export function lirePersonnage(db: Db, acteur: Acteur, universId: number, person
   const portrait = portraitDe(db, acteur, universId, l);
   return {
     id: l.id, cle: l.cle, nom: (r.fiche.identite?.nom as string | undefined) ?? l.cle, joueur: joueurDe(db, l.compte_id),
-    fiche: r.fiche, options, erreurs: r.erreurs, droits,
+    fiche: r.fiche, non_apprises, options, erreurs: r.erreurs, droits,
     version: l.version, version_jeu: l.version_jeu, etat_jeu: parse<Jeu>(l.etat_jeu, {}), xp: l.xp, credits: l.credits, libre: l.libre === 1,
     perime: estPerime(db, l), ficheDeLaBase: base ? { id: base.id, titre: base.titre } : null, portrait,
     notes: parse<Histoire>(l.histoire, {} as Histoire).identite?.notes ?? '',

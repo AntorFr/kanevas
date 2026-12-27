@@ -1,6 +1,9 @@
+import { useContext, type ReactNode } from 'react';
+
 import { CaseValeur, ListeValeurs, LigneValeur, EtatVide } from '../../../ui';
 import { BlocFamille } from './bloc-famille';
 import { PastillesNiveau } from './pastilles-niveau';
+import { ContexteEnJeu } from './en-jeu';
 import { ATTRIBUTS, signe } from './format';
 import type { FichePersonnage } from './types';
 
@@ -8,6 +11,11 @@ const aideDe = (nom: string, resume: string | null, description: string | null) 
 
 /** « Fiche »: attributes and saves, then health and skills, then combat and weapons, the « Pouvoirs psy » and « Charges » frames. All text and figures: no gesture. */
 export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: boolean }) {
+  // The controls of play are the page's: E-24 provides none, and they vanish once a write is refused (E-45 « refusal »).
+  const enJeu = useContext(ContexteEnJeu);
+  const jets = enJeu?.jets;
+  const caseJet = (nom: string, aria: string, onClick: () => void, case_: ReactNode) =>
+    jets ? <button type="button" className="case-jet" aria-label={aria} onClick={onClick}>{case_}</button> : case_;
   const avecCharges = f.equipement.filter((o) => o.charges !== null);
   return (
     <div className="personnage-colonnes">
@@ -21,16 +29,16 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
         </BlocFamille>
         <BlocFamille famille="attr" titre="Sauvegardes">
           <div className="personnage-cases">
-            <CaseValeur nom="Physique" valeur={f.sauvegardes.physique} indice="Jet à égaler ou dépasser" />
-            <CaseValeur nom="Évasion" valeur={f.sauvegardes.evasion} indice="Jet à égaler ou dépasser" />
-            <CaseValeur nom="Mentale" valeur={f.sauvegardes.mentale} indice="Jet à égaler ou dépasser" />
+            {caseJet('Physique', 'Sauvegarde : Physique', () => jets!.sauvegarde('physique'), <CaseValeur nom="Physique" valeur={f.sauvegardes.physique} indice="Jet à égaler ou dépasser" />)}
+            {caseJet('Évasion', 'Sauvegarde : Évasion', () => jets!.sauvegarde('evasion'), <CaseValeur nom="Évasion" valeur={f.sauvegardes.evasion} indice="Jet à égaler ou dépasser" />)}
+            {caseJet('Mentale', 'Sauvegarde : Mentale', () => jets!.sauvegarde('mentale'), <CaseValeur nom="Mentale" valeur={f.sauvegardes.mentale} indice="Jet à égaler ou dépasser" />)}
           </div>
         </BlocFamille>
       </div>
       <div className="personnage-colonne">
         <BlocFamille famille="sante" titre="Santé">
           <div className="personnage-cases">
-            <CaseValeur variante="sante" nom="Points de vie" valeur={f.pv.actuels} secondaire={`sur ${f.pv.max}`} />
+            {enJeu ? enJeu.sante : <CaseValeur variante="sante" nom="Points de vie" valeur={f.pv.actuels} secondaire={`sur ${f.pv.max}`} />}
           </div>
         </BlocFamille>
         <BlocFamille famille="comp" titre="Compétences">
@@ -39,7 +47,7 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
           ) : (
             <ListeValeurs etiquette="Compétences">
               {[...f.competences].sort((x, y) => x.nom.localeCompare(y.nom, 'fr')).map((c) => (
-                <LigneValeur key={c.cle} nom={c.nom} grisee={c.niveau < 0} valeur={<><PastillesNiveau niveau={c.niveau} /><span className="niveau-chiffre">{c.niveau < 0 ? `−${-c.niveau}` : c.niveau}</span></>} aide={aideDe(c.nom, c.resume, c.description)} />
+                <LigneValeur key={c.cle} nom={jets ? <button type="button" className="nom-jet" onClick={() => jets.ouvrir(c)}>{c.nom}</button> : c.nom} grisee={c.niveau < 0} valeur={<><PastillesNiveau niveau={c.niveau} /><span className="niveau-chiffre">{c.niveau < 0 ? `−${-c.niveau}` : c.niveau}</span></>} aide={aideDe(c.nom, c.resume, c.description)} />
               ))}
             </ListeValeurs>
           )}
@@ -48,7 +56,7 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
       <div className="personnage-colonne">
         <BlocFamille famille="combat" titre="Combat">
           <div className="personnage-cases">
-            <CaseValeur nom="Initiative" valeur={signe(f.initiative)} />
+            {caseJet('Initiative', "Jet d'initiative", () => jets!.initiative(), <CaseValeur nom="Initiative" valeur={signe(f.initiative)} />)}
             <CaseValeur nom="Classe d'armure" valeur={f.ca} indice={f.ca_source} />
             <CaseValeur nom="Bonus d'attaque" valeur={signe(f.bonus_attaque)} />
           </div>
@@ -62,7 +70,7 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
               {f.armes.map((a, i) => (
                 <LigneValeur
                   key={`${a.nom}-${i}`}
-                  nom={a.nom}
+                  nom={jets ? <button type="button" className="nom-jet" onClick={() => jets.arme(a)}>{a.nom}</button> : a.nom}
                   pourquoi={[a.portee, a.notes.join(', ')].filter(Boolean).join(' · ')}
                   valeur={`${a.toucher === null ? 'sans jet' : signe(a.toucher)} · ${a.degats}`}
                   aide={aideDe(a.nom, a.resume, a.description)}
@@ -73,16 +81,20 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
         </BlocFamille>
         {psychique && (
           <BlocFamille famille="psy" titre="Pouvoirs psy">
-            <p className="personnage-notes">
-              Effort : {f.effort.libres} libre{f.effort.libres > 1 ? 's' : ''} sur {f.effort.max}
-            </p>
+            {enJeu ? (
+              enJeu.effort
+            ) : (
+              <p className="personnage-notes">
+                Effort : {f.effort.libres} libre{f.effort.libres > 1 ? 's' : ''} sur {f.effort.max}
+              </p>
+            )}
           </BlocFamille>
         )}
         {avecCharges.length > 0 && (
           <BlocFamille famille="objet" titre="Charges">
             <ListeValeurs etiquette="Charges">
               {avecCharges.map((o) => (
-                <LigneValeur key={o.ligne} nom={o.nom} valeur={`${o.charges!.restantes} sur ${o.charges!.max}`} />
+                <LigneValeur key={o.ligne} nom={o.nom} valeur={enJeu ? enJeu.charges(o) : `${o.charges!.restantes} sur ${o.charges!.max}`} />
               ))}
             </ListeValeurs>
           </BlocFamille>
@@ -143,6 +155,7 @@ export function OngletPsy({ f }: { f: FichePersonnage }) {
 }
 
 export function OngletEquipement({ f }: { f: FichePersonnage }) {
+  const enJeu = useContext(ContexteEnJeu);
   return (
     <div className="personnage-colonne">
       <BlocFamille famille="objet" titre="Équipement">
@@ -156,7 +169,7 @@ export function OngletEquipement({ f }: { f: FichePersonnage }) {
                   key={o.ligne}
                   nom={o.qte > 1 ? `${o.qte} × ${o.nom}` : o.nom}
                   pourquoi={[o.etat === 'pret' ? 'prêt' : o.etat === 'range' ? 'rangé' : o.etat, ...o.mods.map((m) => m.nom)].join(' · ')}
-                  valeur={o.charges ? `${o.charges.restantes} sur ${o.charges.max} charges` : undefined}
+                  valeur={o.charges ? (enJeu ? enJeu.charges(o) : `${o.charges.restantes} sur ${o.charges.max} charges`) : undefined}
                   aide={aideDe(o.nom, o.resume, o.description)}
                 />
               ))}

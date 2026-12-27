@@ -9,6 +9,7 @@ import type { Catalogue, Fiche, Histoire, Jeu, Reglages, Resultat } from './type
 
 export * from './types.js'
 export { PROGRESSION_PAR_DEFAUT } from './indexation.js'
+export * from './des.js'
 export { lireHistoire, lireEtatJeu, MAX_NIVEAUX, MAX_LIGNES_EQUIPEMENT, type ErreurLecture } from './lecture.js'
 
 /** Level reached by an experience total. */
@@ -16,6 +17,19 @@ export const niveauPourXp = niveauPourXpTable
 export { xpPourNiveau }
 
 const borne = (v: unknown, min: number, max: number, defaut: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.trunc(v))) : defaut)
+
+/** Effect codes of a talent that the dice read (AD-personnages-jouer-1); absent when the catalogue has none. */
+const effetsDes = (ec: any) => {
+  const o: Record<string, unknown> = {}
+  for (const k of ['des_test', 'initiative_garde_meilleur', 'rate_degats']) if (ec?.[k]) o[k] = ec[k]
+  return o
+}
+/** Effect codes of a class that the dice read. */
+const codesDe = (c: any) => {
+  const o: Record<string, unknown> = {}
+  for (const k of ['relance_competence', 'rate_touche']) if (c.donnees?.[k]) o[k] = c.donnees[k]
+  return o
+}
 
 /** The sheet as the screens read it, from the raw state of the replay. */
 function fiche(E: any, P: Histoire, ix: Index, jeu: Jeu | undefined): Fiche {
@@ -30,13 +44,13 @@ function fiche(E: any, P: Histoire, ix: Index, jeu: Jeu | undefined): Fiche {
   const engSc = borne(jeu?.effort_engage?.scene, 0, effortMax, 0)
   const engJo = borne(jeu?.effort_engage?.jour, 0, effortMax - engSc, 0)
   const competences = Object.entries<number>(E.competences).map(([cle, niveau]) => ({
-    cle, nom: nomComp(cle), niveau, psychique: !!ix.comp[cle]?.donnees?.psychique, resume: ix.comp[cle]?.resume ?? null, description: ix.comp[cle]?.description ?? null,
+    cle, nom: nomComp(cle), niveau, attribut: ix.comp[cle]?.donnees?.attribut ?? null, psychique: !!ix.comp[cle]?.donnees?.psychique, resume: ix.comp[cle]?.resume ?? null, description: ix.comp[cle]?.description ?? null,
   })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
   const talents = Object.entries<any>(E.talents).map(([cle, t]) => {
     const T = ix.tal[t.id], d = T?.donnees ?? {}
     return {
       cle, id: t.id, nom: T ? (t.competence ? `${T.nom} (${nomComp(t.competence)})` : T.nom) : t.id, niveau: t.niveau, competence: t.competence ?? null, bonus: t.bonus ?? null,
-      type: d.type ?? null, resume: T?.resume ?? null, description: T?.description ?? null, texte: [d.niveau_1, t.niveau >= 2 ? d.niveau_2 : null].filter(Boolean),
+      type: d.type ?? null, effets: effetsDes(d.effets_calc), resume: T?.resume ?? null, description: T?.description ?? null, texte: [d.niveau_1, t.niveau >= 2 ? d.niveau_2 : null].filter(Boolean),
     }
   })
   const techniques = E.techniques.map((id: string) => {
@@ -49,8 +63,8 @@ function fiche(E: any, P: Histoire, ix: Index, jeu: Jeu | undefined): Fiche {
   const xpRestants = P.xp === undefined ? null : Math.max(0, E.xp_prochain - P.xp)
   return {
     identite: P.identite ?? {},
-    classe: classe ? { cle: classe.cle, nom: classe.nom, resume: classe.resume ?? null, description: classe.description ?? null } : null,
-    partielles: partielles.map(c => ({ cle: c, nom: ix.classes[c]!.nom })),
+    classe: classe ? { cle: classe.cle, nom: classe.nom, codes: codesDe(classe), resume: classe.resume ?? null, description: classe.description ?? null } : null,
+    partielles: partielles.map(c => ({ cle: c, nom: ix.classes[c]!.nom, codes: codesDe(ix.classes[c]!) })),
     traits_classe: [...(classe ? traitsDe(classe.cle) : []), ...partielles.flatMap(traitsDe)],
     origine: C.historique && ix.hist[C.historique] ? { cle: C.historique, nom: ix.hist[C.historique]!.nom } : null,
     espece: C.espece && ix.especes[C.espece] ? { cle: C.espece, nom: ix.especes[C.espece]!.nom, description: ix.especes[C.espece]!.description ?? null } : null,

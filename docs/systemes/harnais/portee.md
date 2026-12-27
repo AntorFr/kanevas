@@ -57,12 +57,14 @@ One row per test file that the socle chooses for any change of the build (served
 | `frontend/src/outils/swn/galaxie/halo-retire-source.test.ts` | It names a folder that holds `frontend/src/barre-titres.test.ts`. |
 | `frontend/src/outils/swn/galaxie/mode-besoin.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/outils/swn/personnages/allure-source.test.ts` | It names a folder that holds `frontend/src/outils/swn/personnages/allure-composants.test.ts`. |
+| `frontend/src/outils/swn/personnages/lecture-seule-besoin.test.ts` | It names a folder that holds `frontend/src/barre-titres.test.ts`. |
 | `frontend/src/registre-chemins.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/registre-declaration.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/saisie-en-cours.test.ts` | `frontend/src/outils/registre.ts`, which it reaches, names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/systeme-regles.test.ts` | `frontend/src/outils/registre.ts`, which it reaches, names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/ui/composants-e24.test.ts` | It names a folder that holds `frontend/src/ui/avatar-initiales.test.ts`. |
 | `frontend/src/ui/fondations.test.ts` | Serves the built application: every change of the build chooses it. |
+| `frontend/src/ui/jeux-composants.test.ts` | It names a folder that holds `frontend/src/ui/avatar-initiales.test.ts`. |
 | `frontend/src/ui/ouverture-rapide.test.ts` | It names a folder that holds `frontend/src/ui/avatar-initiales.test.ts`. |
 | `frontend/src/ui/toast-action.test.ts` | Serves the built application: every change of the build chooses it. |
 | `src/bouchon/depart-natures.test.ts` | The whole stub world is its subject: imports `src/bouchon/depart.ts`. |

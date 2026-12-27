@@ -15,23 +15,25 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **Tests** : la suite attestée et ses niveaux sont déclarés dans `.sdlc.yaml` (`tests:`) ; `attester --publier` pose
   `tests-complets` sur le commit poussé. Node ≥ 20 sur l'hôte : `npm ci && npm run build:wasm && npm run typecheck && npm test`.
   Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie réelles exigent `ffmpeg`/`ffprobe`.
-- **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` seul ; rien de Rust à l'exécution.
-- **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; le déploiement est un changement de `k8s-home-lab`.
+- **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm`.
+- **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; déploiement par `k8s-home-lab`.
 - **Epics en cours sur leur branche, doc encore à l'ancienne** : `kanevas-navigation-univers`,
   `kanevas-factions` ; leur rattrapage de `main` range leur texte dans les pages de sous-système, d'après la correspondance
   « ancienne section → nouvelle page » publiée dans la discussion de `kanevas-docs-regime`.
-- **`kanevas-personnages`** (branche d'epic, pas dans `main`) : fiche SWN, E-45, import, `-gerer`. Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre.
-  Reste : `creer`, `monter`, E-46, impression, assistant. Doc `outils/personnages*.md`.
-- **`kanevas-navigation-univers`** (ici aussi) : E-42, E-44 (`outils/navigation*.md`).
-- **Suite lente** : le jeu du socle entier a dépassé 120 min et approche la borne de 180 min du pod (`delai:` de `.sdlc.yaml`) ; un jeu coupé par
+- **`kanevas-personnages`** (branche d'epic, pas dans `main`) : fiche SWN, E-45, import, `-gerer`,
+  `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`, jets locaux à la page).
+  Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre.
+  Reste : `creer`, `monter`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
+- **`kanevas-navigation-univers`** : E-42, E-44. Doc : `outils/navigation*.md`.
+- **Suite lente** : le socle entier a dépassé 120 min et approche la borne de 180 min du pod (`delai:` de `.sdlc.yaml`) ; un jeu coupé par
   l'échéance n'est pas un rouge, il se relance.
 - **Pellicule** : bloc `+++pellicule` … `+++` lu une image à la fois (`ui/pellicule.tsx`), inséré depuis l'éditeur (bouton « Pellicule », `SelecteurFichier` en mode `multiple`) ; page `docs/systemes/mediatheque/pellicule.md`, ADR `ad-pellicule-1` à `6`, recette « Film strip recipe » du README.
 
 ## Reste
 
 - Pose des comètes (AD-comete-pose-1 à 3, `VERSION_RENDU` 6) : le jugement du rendu par Monsieur sur la planche `docs/maquettes/comete-pose.md`.
-- Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` renvoient à des pages retirées :
-  la correspondance donne la page qui les porte ; à reprendre au passage.
+- Des commentaires du code citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md`, retirés : la correspondance
+  donne la page qui les porte ; à reprendre au passage.
 - Doc écrite en français avant la règle « anglais » de `CLAUDE.md` : non traduite, par décision (une feature de traduction à part).
 - Code mort connu, non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`,
   `blocsVisibles`/`blocsSectionVisibles` jumeaux.

@@ -29,15 +29,18 @@ export interface Catalogue {
 
 /*
  * `donnees` per nature (all optional unless said):
- *  - competences : { psychique?, combat?, mains_nues?, entretien?, sans_formation? }
+ *  - competences : { psychique?, combat?, mains_nues?, entretien?, sans_formation?, attribut? }
+ *      `attribut`: one of the six, preselected in the roll dialog (none otherwise).
  *      `sans_formation`: the level counted for an untrained weapon (default -2).
  *  - origines    : { code_competence_gratuite, codes_croissance[], codes_apprentissage[], codes_competences_rapides[] }
- *  - classes     : { code: 'expert' | 'guerrier' | 'psychique' | 'aventurier' | 'expert_partiel' | 'guerrier_partiel'
+ *  - classes     : { relance_competence?, rate_touche? (dice codes: a re-roll offered after a skill test, an attack that hits anyway),
+ *                  code: 'expert' | 'guerrier' | 'psychique' | 'aventurier' | 'expert_partiel' | 'guerrier_partiel'
  *                  | 'psychique_partiel', traits?: [{ nom, resume?, description? }] }
  *  - talents     : { type: 'combat' | 'non_combat', repetable?, niveau_1?, niveau_2?, competence_bonus? (key | keys),
  *                  psychique?: 'requis' | 'interdit', effets_calc? }
  *      effets_calc: { pv_par_niveau?, ca_minimum?: { base, par_demi_niveau }, degats_competence?: 'distance' | 'melee',
- *                     mains_nues?: string[], initiative?, formation_psychique?, psychique_sauvage?, effort?, effort_sauvage?: [n1, n2] }
+ *                     mains_nues?: string[], initiative?, des_test?: { competence: key | 'choisie', des: 3 | 4, des_niveau_2?, situation? },
+ *                     initiative_garde_meilleur?, rate_degats?: { formule, competence, niveau_min }, formation_psychique?, psychique_sauvage?, effort?, effort_sauvage?: [n1, n2] }
  *  - disciplines : { competence?: key (default: its own key), effort_seuils?: number[] }
  *  - techniques  : { discipline, niveau, base?, repetable? }   (`base`: the discipline's basic power, level 0)
  *  - equipement  : { categorie, ca?, bouclier?, enc?, charges?, degats?, competence?, attribut?, proprietes?, bonus_toucher?,
