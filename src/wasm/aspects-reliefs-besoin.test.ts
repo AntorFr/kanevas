@@ -407,6 +407,27 @@ test('courbure : un signe négatif courbe la queue de l\'autre côté de l\'axe'
   assert.ok(Math.abs(Math.abs(moins) - Math.abs(plus)) < 0.3 * Math.abs(plus), `${moins} ${plus}`);
 });
 
+// Panne : au bout de ses bornes, la poussière courbée passe de l'autre côté de l'axe, ou disparaît.
+test('courbure : à −1 et à +1 la poussière reste du côté de son signe', async () => {
+  const C = 192;
+  const g = geometrie(-1, 45.824844, 0.5780752); // the pose of the test above
+  const u = async (courbure: number) => {
+    const o = await dess('comete', { graine: 5, courbure }, C);
+    let s = 0, w = 0;
+    for (let i = 0; i < C * C; i++) {
+      const a = o[i * 4 + 3]!;
+      if (a <= 20) continue;
+      const x = i % C + 0.5 - g.tete[0] * C, y = Math.floor(i / C) + 0.5 - g.tete[1] * C;
+      if (x * g.ax + y * g.ay < 0.25 * C) continue;
+      s += a * (x * -g.ay + y * g.ax); w += a;
+    }
+    assert.ok(w > 0, `courbure ${courbure} : plus de queue dans l'image`);
+    return s / w;
+  };
+  const [moinsUn, moins, plus, plusUn] = [await u(-1), await u(-0.8), await u(0.8), await u(1)];
+  assert.ok(moinsUn * moins > 0 && plusUn * plus > 0 && moinsUn * plusUn < 0, `${moinsUn} ${moins} ${plus} ${plusUn}`);
+});
+
 // Panne : la couleur de l'anneau reste celle du moteur, ou son opacité n'a pas d'effet.
 test('anneaux : la couleur donnée teinte les pixels de l\'anneau ; l\'opacité décide de ce qu\'on voit du corps derrière', async () => {
   const C = 192;

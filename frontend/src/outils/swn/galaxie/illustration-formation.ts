@@ -4,7 +4,7 @@ import type { AstreSysteme, ElementSysteme, FormationSysteme } from './types';
 /** E-23, the drawn picture of a formation (B-119, AD-zones-illustrations-1): pure, the same formation gives the same list. */
 export type Famille = 'ceinture' | 'nebuleuse' | 'anomalie';
 
-export type Primitive =
+type Primitive =
   | { k: 'grain'; x: number; y: number; r: number; couleur: string; opacite: number }
   | { k: 'nappe'; x: number; y: number; r: number; couleur: string; opacite: number }
   | { k: 'etoile'; x: number; y: number; r: number; couleur: string; opacite: number }
@@ -14,20 +14,20 @@ export type Primitive =
 /** The neutral haze of a cloud with no `voile`: a fixed grey-blue, close to but not read from the map's gas token (`--ciel-gaz`), which a pure module cannot resolve. */
 export const COULEUR_VOILE_NEUTRE = '#8899aa';
 /** Defaults of the « Atlas format » table (`docs/donnees.md`): read, never defined nor clamped here. */
-export const VOILE_FORCE_DEFAUT = 0.5;
-export const LENTILLE_FORCE_DEFAUT = 1;
-export const LENTILLE_COULEUR_DEFAUT = '#ffffff';
+const VOILE_FORCE_DEFAUT = 0.5;
+const LENTILLE_FORCE_DEFAUT = 1;
+const LENTILLE_COULEUR_DEFAUT = '#ffffff';
 /** Lens: displacement of a background star = `K_LENTILLE × force × rayon² ÷ (distance + rayon)` (pixels), growing with the strength. */
-export const K_LENTILLE = 0.5;
+const K_LENTILLE = 0.5;
 /** The picture's ratio is 4/3: its height is `cote × RATIO_HAUTEUR`. */
 export const RATIO_HAUTEUR = 3 / 4;
-export const GRAINS_ILLUSTRATION = 90;
-export const NAPPES_ILLUSTRATION = 14;
-export const ETOILES_ILLUSTRATION = 40;
-export const COULEUR_GRAIN = '#8a7a66';
-export const COULEUR_ETOILE_PARTIELLE = '#ffcf6e';
-export const COULEUR_CENTRE_ANOMALIE = '#02030a';
-export const COULEUR_ETOILE_FOND = '#ffffff';
+const GRAINS_ILLUSTRATION = 90;
+const NAPPES_ILLUSTRATION = 14;
+const ETOILES_ILLUSTRATION = 40;
+const COULEUR_GRAIN = '#8a7a66';
+const COULEUR_ETOILE_PARTIELLE = '#ffcf6e';
+const COULEUR_CENTRE_ANOMALIE = '#02030a';
+const COULEUR_ETOILE_FOND = '#ffffff';
 
 const estObjet = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const nombre = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : d);
@@ -46,7 +46,7 @@ export function familleDe(f: FormationSysteme): Famille {
 
 /** What a formation's photograph shows (the core's `genre`, carte-allure): `parametres.photo.genre` when the atlas says it,
  *  else a belt is a field of stones, a nebula and an anomaly themselves. */
-export type GenrePhoto = 'asteroides' | 'nebuleuse' | 'anomalie';
+type GenrePhoto = 'asteroides' | 'nebuleuse' | 'anomalie';
 
 export function genrePhoto(f: FormationSysteme): GenrePhoto {
   const photo = f.parametres?.photo;
