@@ -1,5 +1,5 @@
 // Review tests of kanevas-connexion-publique-membres (AD-connexion-7, B-connexion-7): add a member by login, mail,
-// display name or compteId; suggestions {compteId, nom}, never a mail unless it is the display name.
+// display name or picked suggestion {compteId, nom}; suggestions {compteId, nom}, never a mail unless it is the display name.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -65,7 +65,7 @@ test('(b) deux logins « max » et « Max » gardés par la montée : le texte e
   const r = await ajouter(antor, u1, { username: 'Max' });
   assert.equal(r.statusCode, 400);
   assert.ok(r.body.includes(PLUSIEURS), r.body);
-  const ok = await ajouter(antor, u1, { compteId: b.id });
+  const ok = await ajouter(antor, u1, { compteId: b.id, nom: 'Max (b)' });
   assert.equal(ok.statusCode, 201, ok.body);
   assert.equal(ok.json().compteId, b.id);
   await app.close();
@@ -76,6 +76,8 @@ const PLUSIEURS_ADRESSE =
 
 const membresDe = (app: App, univers: number) =>
   (app.db.prepare('SELECT compte_id FROM membres WHERE univers_id = ? ORDER BY compte_id').all(univers) as { compte_id: number }[]).map((r) => r.compte_id);
+
+const nomDe = (app: App, id: number) => (app.db.prepare('SELECT nom_affiche AS n FROM comptes WHERE id = ?').get(id) as { n: string }).n;
 
 async function refuse(r: { statusCode: number; body: string }, message: string) {
   assert.equal(r.statusCode, 400, r.body);
@@ -91,7 +93,7 @@ test('(c) un login « max » et un pseudo « max » d’un autre compte : le tex
   await refuse(await ajouter(antor, u1, { username: 'max' }), PLUSIEURS);
   await refuse(await ajouter(antor, u1, { username: '  max  ' }), PLUSIEURS);
   assert.deepEqual(membresDe(app, u1), avant);
-  const ok = await ajouter(antor, u1, { compteId: parLogin.id });
+  const ok = await ajouter(antor, u1, { compteId: parLogin.id, nom: nomDe(app, parLogin.id) });
   assert.equal(ok.statusCode, 201, ok.body);
   assert.equal(ok.json().compteId, parLogin.id);
   await app.close();
@@ -110,7 +112,7 @@ test('(c bis) un login égal au mail d’un autre compte : refusé au MJ, à l�
   await refuse(await app.inject({ method: 'POST', url: `/api/instance/systemes/${sys.id}/membres`, headers: admin, payload: { username: 'bob@exemple.org' } }), PLUSIEURS_ADRESSE);
   assert.equal(mjs(), 0);
 
-  const ok = await ajouter(antor, u1, { compteId: bob.id, role: 'mj' });
+  const ok = await ajouter(antor, u1, { compteId: bob.id, nom: nomDe(app, bob.id), role: 'mj' });
   assert.equal(ok.statusCode, 201, ok.body);
   assert.equal(ok.json().compteId, bob.id);
   await app.close();
@@ -171,7 +173,7 @@ test('(d) échecs : compteId inconnu, texte inconnu ou blanc, compteId non entie
     assert.equal(r.statusCode, 400, JSON.stringify(compteId));
   }
   assert.equal((await ajouter(antor, u1, {})).statusCode, 400);
-  assert.equal((await ajouter(antor, u1, { compteId: zoe.id })).statusCode, 201);
+  assert.equal((await ajouter(antor, u1, { compteId: zoe.id, nom: 'Zoé' })).statusCode, 201);
   assert.equal((await ajouter(antor, u1, { username: 'zoé' })).statusCode, 400); // already a member: same refusal as by login
   await app.close();
 });
@@ -179,7 +181,7 @@ test('(d) échecs : compteId inconnu, texte inconnu ou blanc, compteId non entie
 test('exclusion : un joueur ne peut pas ajouter ; l’univers inconnu ne révèle rien', async () => {
   const { app, u1, zoe, ajouter } = await monde();
   const lea = await connecter(app, 'lea');
-  const r = await ajouter(lea, u1, { compteId: zoe.id });
+  const r = await ajouter(lea, u1, { compteId: zoe.id, nom: 'Zoé' });
   assert.ok(r.statusCode === 403 || r.statusCode === 404, String(r.statusCode));
   const lu = app.db.prepare('SELECT COUNT(*) AS n FROM membres WHERE compte_id = ?').get(zoe.id) as { n: number };
   assert.equal(lu.n, 0);
@@ -203,7 +205,7 @@ test('(e) l’admin ajoute le compte par son mail à un univers et aux MJ d’un
   const d = await app.inject({ method: 'POST', url: `/api/instance/systemes/${sys.id}/membres`, headers: admin, payload: { username: 'Dup' } });
   assert.equal(d.statusCode, 400);
   assert.ok(d.body.includes(PLUSIEURS), d.body);
-  const e = await app.inject({ method: 'POST', url: `/api/instance/systemes/${sys.id}/membres`, headers: admin, payload: { compteId: a.id } });
+  const e = await app.inject({ method: 'POST', url: `/api/instance/systemes/${sys.id}/membres`, headers: admin, payload: { compteId: a.id, nom: 'Dup' } });
   assert.equal(e.statusCode, 201, e.body);
   await app.close();
 });
@@ -230,7 +232,7 @@ test('(f bis) un compte à pseudo ET login : trouvé par l’un ou l’autre pr�
   for (const x of tous) assert.deepEqual(Object.keys(x).sort(), ['compteId', 'nom']);
   assert.ok(!JSON.stringify(tous).includes('@'));
   // l'ajout par compteId retire le compte des suggestions
-  await app.inject({ method: 'POST', url: `/api/univers/${u1}/membres`, headers: antor, payload: { compteId: c.id } });
+  await app.inject({ method: 'POST', url: `/api/univers/${u1}/membres`, headers: antor, payload: { compteId: c.id, nom: 'Alba' } });
   assert.deepEqual((await suggere(antor, u1, 'alb')), []);
   await app.close();
 });
@@ -253,5 +255,78 @@ test('AD-connexion-9 : un pseudo « max » puis un arrivant au login « max » :
   await refuse(await ajouter(antor, u1, { username: 'max' }), PLUSIEURS);
   assert.deepEqual(membresDe(app, u1), avant);
   assert.deepEqual(await suggere(antor, u1, 'ma'), [{ compteId: premier.id, nom: 'max' }, { compteId: arrivant.id, nom: 'max (2)' }]);
+  await app.close();
+});
+
+// AD-connexion-7: a number alone designates nobody. Every door, every number, every wrong name: the same refusal.
+const AUCUN = 'Aucun compte ne porte cet identifiant.';
+
+test('(d) balayage : un numéro sans son nom affiché exact reçoit partout le refus du compte inconnu, personne n’est ajouté', async () => {
+  const { app, antor, admin, u1, zoe, ajouter } = await monde();
+  // Accounts whose displayed name is a pseudo, a login and a mail; « zoe » is already a member of the universe.
+  const bruno = assurerCompte(app.db, 'bruno');
+  const mail = assurerCompteOidc(app.db, { champ: 'mail', valeur: 'carla@exemple.org' });
+  const alba = assurerCompte(app.db, 'dora');
+  modifierCompte(app.db, alba.id, { pseudo: 'Alba', mail: 'dora@exemple.org' });
+  assert.equal((await ajouter(antor, u1, { compteId: zoe.id, nom: 'Zoé' })).statusCode, 201);
+  const sys = (await app.inject({ method: 'POST', url: `/api/univers/${u1}/systeme-nouveau`, headers: antor, payload: { nom: 'Zeta' } })).json();
+
+  const comptes = app.db.prepare('SELECT id, nom_affiche AS nom FROM comptes ORDER BY id').all() as { id: number; nom: string }[];
+  const dernier = comptes.at(-1)!.id;
+  const numeros = [...Array.from({ length: dernier + 3 }, (_, i) => i + 1), 0, -1, Number.MAX_SAFE_INTEGER];
+  const essais: object[] = [];
+  for (const compteId of numeros) {
+    const nom = comptes.find((c) => c.id === compteId)?.nom;
+    const autre = comptes.find((c) => c.id !== compteId)!.nom;
+    essais.push({ compteId });
+    for (const faux of ['faux', '', autre, null, 1, true, {}, [nom ?? 'x']]) essais.push({ compteId, nom: faux });
+    if (nom) essais.push({ compteId, nom: nom.toUpperCase() }, { compteId, nom: ` ${nom} ` }, { compteId, username: nom });
+  }
+  // A name the account has, but not the displayed one: the login or mail hidden behind a pseudo.
+  essais.push({ compteId: alba.id, nom: 'dora' }, { compteId: alba.id, nom: 'dora@exemple.org' }, { compteId: zoe.id, nom: 'invite@exemple.org' });
+
+  const membres = () => app.db.prepare('SELECT univers_id, compte_id, role FROM membres ORDER BY univers_id, compte_id').all();
+  const avant = membres();
+  const portes = [
+    { url: `/api/univers/${u1}/membres`, headers: antor, message: JAMAIS },
+    { url: `/api/instance/univers/${u1}/membres`, headers: admin, message: JAMAIS },
+    { url: `/api/instance/systemes/${sys.id}/membres`, headers: admin, message: AUCUN },
+  ];
+  for (const porte of portes) {
+    // The door's refusal for an unknown account typed as text is the reference body.
+    const reference = await app.inject({ method: 'POST', url: porte.url, headers: porte.headers, payload: { username: 'personne' } });
+    await refuse(reference, porte.message);
+    for (const payload of essais) {
+      const r = await app.inject({ method: 'POST', url: porte.url, headers: porte.headers, payload });
+      assert.equal(r.statusCode, 400, `${porte.url} ${JSON.stringify(payload)} ${r.body}`);
+      assert.equal(r.body, reference.body, `${porte.url} ${JSON.stringify(payload)}`);
+    }
+    assert.deepEqual(membres(), avant, porte.url);
+  }
+
+  // The same accounts with their displayed name, exactly, do pass (the sweep is not refusing everything).
+  for (const c of [bruno, mail, alba]) {
+    const r = await ajouter(antor, u1, { compteId: c.id, nom: nomDe(app, c.id) });
+    assert.equal(r.statusCode, 201, r.body);
+    assert.equal(r.json().compteId, c.id);
+  }
+  for (const porte of portes.slice(1)) {
+    const r = await app.inject({ method: 'POST', url: porte.url, headers: porte.headers, payload: { compteId: 99999, nom: 'bruno' } });
+    await refuse(r, porte.message);
+  }
+  const s = await app.inject({ method: 'POST', url: portes[2]!.url, headers: admin, payload: { compteId: alba.id, nom: 'Alba' } });
+  assert.equal(s.statusCode, 201, s.body);
+  await app.close();
+});
+
+test('(d) un compte renommé entre le choix et « Ajouter » : l’ancien nom est refusé, le nouveau ajoute', async () => {
+  const { app, antor, u1, zoe, ajouter, suggere } = await monde();
+  const [choix] = await suggere(antor, u1, 'Zo');
+  modifierCompte(app.db, zoe.id, { pseudo: 'Zora' });
+  await refuse(await ajouter(antor, u1, choix!), JAMAIS);
+  const [neuf] = await suggere(antor, u1, 'Zo');
+  const r = await ajouter(antor, u1, neuf!);
+  assert.equal(r.statusCode, 201, r.body);
+  assert.equal(r.json().compteId, zoe.id);
   await app.close();
 });
