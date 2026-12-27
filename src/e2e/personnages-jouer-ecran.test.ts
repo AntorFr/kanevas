@@ -61,6 +61,31 @@ describe('E-45 en jeu : jets par les noms, points de vie, Effort et charges', { 
     assert.equal(await panneau.getByLabel(/^Total : \d+$/).count(), 1);
     assert.equal(await panneau.locator('[aria-label$="gardé"]').count(), 2, 'deux dés gardés');
     assert.deepEqual(requetes, [], 'aucune requête pendant le jet');
+    // B-178 : « Compétences » est une seule liste alphabétique, les non apprises comprises ; une non apprise (« Bagarre », de la
+    // graine) est à la troisième encre avec « −1 » et aucun point, et son nom lance comme les autres, à −1.
+    const liste = page.getByRole('list', { name: 'Compétences' });
+    const noms = await liste.locator('button.nom-jet').allInnerTexts();
+    assert.deepEqual(noms, [...noms].sort((a, b) => a.localeCompare(b, 'fr')), 'une seule liste alphabétique');
+    const ligne = liste.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Bagarre', exact: true }) });
+    assert.equal(await ligne.getByRole('img', { name: 'non appris' }).count(), 1);
+    assert.equal(await ligne.locator('.niveau-chiffre').innerText(), '−1');
+    const encre = await ligne.getByRole('button', { name: 'Bagarre', exact: true }).evaluate((e: Any) => {
+      const temoin = e.ownerDocument.createElement('span');
+      temoin.style.color = 'var(--pj-encre-3)';
+      e.closest('.bloc-famille').append(temoin);
+      const vu = [e, temoin].map((x: Any) => e.ownerDocument.defaultView.getComputedStyle(x).color);
+      temoin.remove();
+      return vu;
+    });
+    assert.equal(encre[0], encre[1], 'troisième encre');
+    await page.getByRole('button', { name: 'Replier' }).click();
+    await ligne.getByRole('button', { name: 'Bagarre', exact: true }).click();
+    await boite.getByRole('radio', { name: 'Force' }).click();
+    await boite.getByRole('button', { name: 'Lancer' }).click();
+    await page.getByRole('button', { name: /Derniers jets \(2\)/ }).click();
+    await panneau.getByText('Bagarre · Force').waitFor();
+    assert.match(await panneau.innerText(), /Bagarre −1/);
+    assert.deepEqual(requetes, [], 'aucune requête pendant le jet');
     await page.reload();
     await page.getByRole('button', { name: /Derniers jets \(0\)/ }).click();
     await page.getByText('Aucun jet pour l’instant.').waitFor();

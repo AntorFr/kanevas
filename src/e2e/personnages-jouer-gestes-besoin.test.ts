@@ -596,7 +596,8 @@ describe('E-45 jouer besoin : Effort, tension, journal, « Réessayer », relanc
     // The same two buttons are also drawn on « Équipement », outside the « Charges » block.
     await page.getByRole('tab', { name: 'Équipement' }).click();
     for (const nom of ["Utiliser une charge : Pistolet d'essai", "Recharger : Pistolet d'essai"]) {
-      const bouton = page.getByRole('tabpanel').getByRole('button', { name: nom, exact: true });
+      // The panel is named: right after the click the « Fiche » panel, with buttons of the same names, may still be there.
+      const bouton = page.getByRole('tabpanel', { name: 'Équipement' }).getByRole('button', { name: nom, exact: true });
       await bouton.waitFor();
       hauteurs[`Équipement, ${nom}`] = Math.round((await bouton.boundingBox()).height);
     }
