@@ -1,9 +1,10 @@
-import type { LucideIcon } from 'lucide-react';
+import { Check, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 /** One line of a menu: an action, a group title or a separator. */
 export type EntreeMenu =
-  | { libelle: string; icone?: LucideIcon; onChoisir: () => void; danger?: boolean; impossible?: boolean; /** Secondary value on the right (« Léa »). */ valeur?: string }
+  /** `coche` makes the line a toggle: a `menuitemcheckbox`, ticked and tinted when on. `valeur`: secondary value on the right (« Léa »). */
+  | { libelle: string; icone?: LucideIcon; onChoisir: () => void; danger?: boolean; impossible?: boolean; coche?: boolean; valeur?: string }
   /** A switch entry (`role="menuitemcheckbox"`): toggled by click, Space or Enter without closing the menu. */
   | { libelle: string; icone?: LucideIcon; interrupteur: { actif: boolean; onBasculer: (actif: boolean) => void }; impossible?: boolean }
   | { separateur: true }
@@ -209,7 +210,8 @@ export function Menu({
               <button
                 key={i}
                 type="button"
-                role="menuitem"
+                role={e.coche === undefined ? 'menuitem' : 'menuitemcheckbox'}
+                aria-checked={e.coche}
                 tabIndex={-1}
                 className={`menu-entree${e.danger ? ' danger' : ''}`}
                 aria-disabled={e.impossible || undefined}
@@ -222,6 +224,7 @@ export function Menu({
                 {I && <I size={16} strokeWidth={1.75} aria-hidden="true" />}
                 <span className="menu-entree-libelle">{e.libelle}</span>
                 {e.valeur !== undefined && <span className="menu-entree-valeur">{e.valeur}</span>}
+                {e.coche && <Check className="menu-coche" size={16} strokeWidth={1.75} aria-hidden="true" />}
               </button>
             );
           })}

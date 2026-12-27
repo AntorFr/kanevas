@@ -35,6 +35,8 @@ export const OUTILS_CLIENT: Record<string, OutilClient> = {
   'swn/galaxie': {
     icone: Carte,
     ligne: 'cartes',
+    // A galaxy's map is a surface (E-21, AD-cartes-rendu-1); the tool's own address (the gallery) stays a document.
+    nature: (p) => (p.cible ? 'surface' : 'documents'),
     // The address of a system's inside (`…/:cible/interieur/:q/:r`, with `/astre/:astre` after it for a body, E-23) is read through its own route: the read is the check.
     verifier: (universId, cible, suffixe) => {
       const base = `/api/univers/${universId}/outils/swn/galaxie/galaxies/${encodeURIComponent(cible ?? '')}`;

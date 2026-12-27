@@ -12,7 +12,7 @@ import { BarreHaute } from './cadre/BarreHaute';
 import { BasculeMode } from './cadre/BasculeMode';
 import { CadreSurface } from './cadre/CadreSurface';
 import type { ModeOutil } from './cadre/modes';
-import { changementDeCadre, FournisseurRefus } from './cadre/refus';
+import { changementDeCadre, FournisseurRefus, oublierIntrouvable } from './cadre/refus';
 import { TELEPHONE, useMedia } from './cadre/media';
 import { FournisseurOuverture } from './cadre/OuvertureRapide';
 import { saisieEnCours, useRaccourciRecherche } from './cadre/raccourci';
@@ -114,9 +114,9 @@ function CadreDocuments({ refUnivers, role }: { refUnivers: number | string; rol
 }
 
 /** The surface frame of a universe (AD-surfaces-2): the whole window, E-44 and the `/` key like the documents frame. */
-function CadreSurfaceUnivers({ outil, modes, role }: { outil: string | undefined; modes: ModeOutil[] | undefined; role: 'mj' | 'joueur' | undefined }) {
+function CadreSurfaceUnivers({ outil, modes, role, surPied }: { outil: string | undefined; modes: ModeOutil[] | undefined; role: 'mj' | 'joueur' | undefined; surPied: (pied: HTMLDivElement | null) => void }) {
   return (
-    <CadreSurface outil={outil} modes={modes} role={role}>
+    <CadreSurface outil={outil} modes={modes} role={role} surPied={surPied}>
       <Outlet />
     </CadreSurface>
   );
@@ -187,11 +187,13 @@ export function Cadre() {
   useEffect(() => {
     if (modePrecedent.current === modeGM) return;
     modePrecedent.current = modeGM;
+    oublierIntrouvable();
     if (refuseRef.current === null) return;
     changementDeCadre.en = true;
     setRefuse(null);
   }, [modeGM]);
   const declaration = dedans ? declarationDe({ pathname, search }) : undefined;
+  const [piedSurface, setPiedSurface] = useState<HTMLDivElement | null>(null);
   const surface = declaration?.nature === 'surface' && refuse !== adresse;
   // A move between the two frames of a universe (a design opened from its list) remounts the screen: the GM's Mode survives it, like a refusal's.
   const cadrePrecedent = useRef<{ dedans: boolean; surface: boolean }>({ dedans, surface });
@@ -211,14 +213,14 @@ export function Cadre() {
           // One provider for both frames of a universe: E-44 and the `/` key survive the move of a refusal from the surface to the documents.
           <FournisseurOuverture>
             <Raccourci />
-            {surface ? <CadreSurfaceUnivers outil={declaration?.outil} modes={declaration?.modes} role={lu?.role} /> : <CadreDocuments refUnivers={lu ? (lu.cle ?? lu.id) : ref!} role={lu?.role} />}
+            {surface ? <CadreSurfaceUnivers outil={declaration?.outil} modes={declaration?.modes} role={lu?.role} surPied={setPiedSurface} /> : <CadreDocuments refUnivers={lu ? (lu.cle ?? lu.id) : ref!} role={lu?.role} />}
           </FournisseurOuverture>
         ) : (
           <CadreHorsUnivers />
         )}
       </FournisseurRefus>
       {/* Mounted once, whatever the frame: the bar spans the window's foot and survives a move between frames (AD-sons-5). */}
-      <BarreLecteur />
+      <BarreLecteur hote={piedSurface} />
     </div>
   );
 }
