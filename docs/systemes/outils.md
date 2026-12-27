@@ -10,8 +10,21 @@ The tools framework (`src/outils/`, `services/outils.ts`, `routes/outils.ts`, `D
 | [catalogue.md](outils/catalogue.md) | The catalogue of a tool at two levels, its import (preview, application, by session and by token), hiding and withdrawing an element, the token permission of a tool, the catalogue block of E-20, « Voir les éléments », the tool batches of E-18, P-20 |
 | [retrait.md](outils/retrait.md) | Disabling versus deleting a tool's data, the deletion dialog of E-20, the release of managed sections, the deletion of a universe, P-21 |
 | [sections-gerees.md](outils/sections-gerees.md) | The lock of a section written by a tool, the generator contract, the states `a_jour` / `perime` / `desactive`, recalculation, the banner of E-9, the recalculation proposal of E-12 |
+| [navigation.md](outils/navigation.md) | The navigation of a universe: the menu E-42, the four frames by nature of screen, the annex panel, prepare / play; B-157 to B-174, P-43 to P-49, `AD-navigation-univers-1` to `10` |
+| [navigation-menu.md](outils/navigation-menu.md) | The universe menu E-42 and the shell (documents frame, top bar, broadcast): screen details, `AD-menu-1` to `7` |
+| [navigation-ouverture.md](outils/navigation-ouverture.md) | The quick opening E-44: screen details, `AD-ouverture-1` to `6` |
+| [personnages.md](outils/personnages.md) | The character sheet of `swn/personnages`: needs B-175 to B-197, journeys P-50 to P-57, data and rights R-1 to R-14 |
+| [personnages-ecrans.md](outils/personnages-ecrans.md) | Screens E-45 (sheet) and E-46 (creation) of the characters, the stub seed |
+| [personnages-jeu.md](outils/personnages-jeu.md) | E-45 in play: the controls of play, « Derniers jets », roles and states |
+| [personnages-conception.md](outils/personnages-conception.md) | The framing of the characters: `AD-personnages-1` to `16`, `AD-personnages-allure-1` and `2`, interfaces, security |
+| [personnages-tranches.md](outils/personnages-tranches.md) | The characters' slices: `AD-personnages-socle-1` to `9` (read-only object), `AD-personnages-jouer-1` to `7` (play) and `AD-personnages-import-1` to `6` (import door) |
+| [personnages-gerer.md](outils/personnages-gerer.md) | The characters' management slice: `AD-personnages-gerer-1` to `6` (the GM's gestures, portrait, base link, departure hooks, history lines, seed) |
+| [personnages-import.md](outils/personnages-import.md) | The import of characters and of their catalogue by token: the request, the history format, the report |
 
 ## Needs
+
+- **B-157** to **B-174** — the universe menu, the four frames, quick opening, annex consultation, return, prepare / play, phone and tablet: [navigation.md](outils/navigation.md).
+- **B-175** to **B-197** — the character as an object of its own, its history, playing, levelling up, creating, equipment, printing, the GM's menu, import, assistant, rights and journal: [personnages.md](outils/personnages.md).
 
 - **B-57** — A game system has an **owner**, the responsible: its creator by default, a role transferable to another GM of an attached universe (a system with none: any GM of an attached universe acts as the responsible). Only the responsible, at system level, enables or disables a tool, imports or edits the system catalogue, sets base settings and deletes system data; any other GM of an attached universe reads all this without editing it. Within their universe every GM keeps full freedom (B-58, B-60, B-62). The instance administrator does not intervene (no content access). *(P-17)*
 - **B-58** — An **« Outils »** tab (E-20) sits in universe settings (E-14) and, for a system, as a block of « Paramètres » (E-15). It lists the tools applicable to the system (a specific game system, or all); the system enables each or not, and the universe follows the system or overrides to « Activé » or « Désactivé ». A tool declares its dependencies: the screen refuses to enable one without the other and explains why (the mechanism is exercised with the trial module). *(P-17, P-21)*
@@ -31,11 +44,16 @@ The tools framework (`src/outils/`, `services/outils.ts`, `routes/outils.ts`, `D
 
 ## Journeys
 
+- **P-43** to **P-49** — go from tool to tool, read a sheet beside the map, open anything by keyboard, work in a surface, use a phone, reach a rare function, work in several tabs: [navigation.md](outils/navigation.md).
+- **P-50** to **P-57** — play, level up, create, equip, print, run the GM's menu, import Éneria's data, reach the character from the base and the assistant: [personnages.md](outils/personnages.md).
+
 - **P-17** — Enable and configure a system's tools (Antor, GM owning the « SWN » system, then the « Éneria » universe): enable, base settings, system catalogue, universe overrides and catalogue, hide and withdraw elements, a token for the script. Told in [cadre.md](outils/cadre.md).
 - **P-20** — Migrate Éneria's current tools (Monsieur, Saturday, Mac and private repository): convert, push batches with a tool-scoped token, replay without duplicates. Told in [catalogue.md](outils/catalogue.md).
 - **P-21** — Remove a tool (Antor, GM): disable and re-enable, or delete the tool's data. Told in [retrait.md](outils/retrait.md).
 
 ## Screens
+
+- **E-42** (universe menu), **E-43** (annex panel), **E-44** (quick opening): [navigation.md](outils/navigation.md), [navigation-menu.md](outils/navigation-menu.md), [navigation-ouverture.md](outils/navigation-ouverture.md). **E-45** (character sheet) and **E-46** (creation): [personnages-ecrans.md](outils/personnages-ecrans.md).
 
 - **E-20 Tools** — the « Outils » tab of E-14 (universe) and the « Outils » block of « Paramètres » of E-15 (`/systemes/:sid/parametres`, system), one component `PanneauOutils`; a card per tool with activation, visibility, settings, catalogue and deletion; the system's responsible and « Transférer la responsabilité ». [cadre.md](outils/cadre.md); catalogue block, import dialog and « Voir les éléments »: [catalogue.md](outils/catalogue.md); deletion dialog: [retrait.md](outils/retrait.md).
 - **Sidebar « Outils » and the tool screen** `/univers/:id/outils/:module/:outil`: [cadre.md](outils/cadre.md).
@@ -91,3 +109,7 @@ The decisions AD-121 to AD-136 of the tools framework are stated, with the optio
 | AD-121 (module declaration) to AD-136 | **The framework decisions** (declaration, contracts, two-level data, common API, resolution, two permission levels, managed section, stale result, protected edits, catalogue transport, no Éneria data, map blocks, lazy code, shareable link, disable then delete, assistant capabilities) | [cadre.md](outils/cadre.md) | in force |
 | AD-137 | **Two modules talk through their functions, on a declared dependency** | `../adr/ad-137-two-modules-talk-through-their-functions-on.md` | in force |
 | AD-modules-production-1 | **One module list; the trial module is the only one declared stub-only** | `../adr/ad-modules-production-1-one-module-list.md` | in force |
+| AD-navigation-univers-1 to 10, AD-menu-1 to 7, AD-ouverture-1 to 6 | **Navigation of a universe**: a screen declares its nature, the menu is read from registries, quick opening composes the search; stated with their rejections in [navigation.md](outils/navigation.md), [navigation-menu.md](outils/navigation-menu.md), [navigation-ouverture.md](outils/navigation-ouverture.md) | — | in force |
+| AD-personnages-1 to 16, AD-personnages-allure-1 and 2 | **The characters**: one pure module computes, the history is stored, one guard function, one import door; stated in [personnages-conception.md](outils/personnages-conception.md) | — | in force |
+| AD-personnages-socle-1 to 9, AD-personnages-jouer-1 to 7, AD-personnages-import-1 to 6 | **The characters' slices**: the read-only object, play and the import door; stated in [personnages-tranches.md](outils/personnages-tranches.md) | — | in force |
+| AD-personnages-gerer-1 to 6 | **The characters' management**: gestures, portrait, base link, departure hooks, history lines; stated in [personnages-gerer.md](outils/personnages-gerer.md) | — | in force |

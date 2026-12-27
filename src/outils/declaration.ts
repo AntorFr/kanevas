@@ -110,6 +110,13 @@ interface BaseOutil {
   /** Carried by a token with no catalogue nor importation (AD-battlemap-api-3): a tool of the script door. */
   parJeton?: true;
   outilsAssistant?(ctx: ContexteOutil): Outil[];
+  /**
+   * Called by `retirerMembreNoyau` inside its transaction, before the member goes, for every registered tool, enabled or not
+   * (disabling erases nothing, links must still follow; AD-personnages-gerer-4).
+   */
+  membreRetire?(db: Db, universId: number, compteId: number): void;
+  /** Called by `supprimerFiche` inside its transaction, before the sheet goes, for every registered tool (AD-personnages-gerer-4). */
+  ficheSupprimee?(db: Db, universId: number, ficheId: number): void;
   /** The block this tool adds to a sheet, read only, or null when the reader sees nothing (AD-liens-3). */
   blocsFiche?(db: Db, acteur: Acteur, universId: number, ficheId: number): BlocFiche | null;
   /** The live images of the sheets that name this tool (AD-image-astre-2): read only, one call per page, the reader's guards. */
@@ -241,7 +248,7 @@ const declaration = z.strictObject({
         libelle: z.string().min(1), libellePluriel: z.string().min(1) })).min(1),
       appliquer: fonction,
     }).optional(),
-    reglages, disponible: fonction.optional(), parJeton: z.literal(true).optional(), outilsAssistant: fonction.optional(), blocsFiche: fonction.optional(), illustrationsFiches: fonction.optional(), cartes: fonction.optional(),
+    reglages, disponible: fonction.optional(), parJeton: z.literal(true).optional(), outilsAssistant: fonction.optional(), membreRetire: fonction.optional(), ficheSupprimee: fonction.optional(), blocsFiche: fonction.optional(), illustrationsFiches: fonction.optional(), cartes: fonction.optional(),
     creation: z.strictObject({ libelle: z.string().min(1), creer: fonction, rendreVisible: fonction, supprimer: fonction.optional() }).optional(),
     sections: z.array(z.strictObject({
       type: z.string().regex(/^[a-z][a-z0-9_-]*$/), libelle: z.string().min(1), usage: z.string().min(1),

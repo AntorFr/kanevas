@@ -1,7 +1,7 @@
 import { jsonCanonique } from '../outils/catalogue-json.js';
 import type { z } from 'zod';
 import type { Db } from '../db/db.js';
-import { applicable, type CibleCatalogue, type DeclarationCatalogue, type LigneCatalogue } from '../outils/declaration.js';
+import { applicable, type CibleCatalogue, type DeclarationCatalogue, type DeclarationOutil, type LigneCatalogue } from '../outils/declaration.js';
 import { roleDe, vueMJ } from './droits.js';
 import { ErreurService, introuvable, refuse } from './erreurs.js';
 import { surSourceModifiee } from './crochets-outils.js';
@@ -64,9 +64,10 @@ function declaration(cle: string): DeclarationCatalogue {
   if (!catalogue) throw introuvable();
   return catalogue;
 }
-function context(db: Db, cible: CibleOutils, cle: string) {
-  const outil = declarationOutil(cle);
-  const catalogue = declaration(cle);
+function context(db: Db, cible: CibleOutils, cle: string, declaree?: DeclarationOutil) {
+  const outil = declaree ?? declarationOutil(cle);
+  const catalogue = declaree ? declaree.catalogue : declaration(cle);
+  if (!catalogue) throw introuvable();
   const s = cible.niveau === 'systeme'
     ? db.prepare('SELECT id, nom FROM systemes_jeu WHERE id = ?').get(cible.id)
     : db.prepare('SELECT s.id, s.nom FROM univers u JOIN systemes_jeu s ON s.id = u.systeme_id WHERE u.id = ?').get(cible.id);
@@ -198,8 +199,8 @@ export function appliquerCatalogue(db: Db, acteur: Acteur, cible: CibleOutils, o
 }
 
 /** Resolve before filtering: a hidden replacement must never reveal the system row underneath. */
-function resolve(db: Db, universId: number, cle: string, nature?: string): ElementResolu[] {
-  const { catalogue, systemeId } = context(db, { niveau: 'univers', id: universId }, cle);
+function resolve(db: Db, universId: number, cle: string, nature?: string, declaree?: DeclarationOutil): ElementResolu[] {
+  const { catalogue, systemeId } = context(db, { niveau: 'univers', id: universId }, cle, declaree);
   if (nature !== undefined) natureOf(catalogue, nature);
   const system = catalogue.stockage.lister(db, { systemeId }, nature);
   const universe = catalogue.stockage.lister(db, { universId }, nature);
@@ -215,10 +216,10 @@ function resolve(db: Db, universId: number, cle: string, nature?: string): Eleme
 }
 /** Module computations receive only effective entries; withdrawals are management metadata. */
 export function resoudreElements(db: Db, universId: number, outil: string, nature: string,
-  options: { inclureMasques?: boolean } = {}): ElementResolu[] {
+  options: { inclureMasques?: boolean; declaree?: DeclarationOutil } = {}): ElementResolu[] {
   // V-3: `inclureMasques: true` names the hidden elements a design already carries; `false` drops them. Left out, the
   // historical K-2 reading (masked or not) stays, which the catalogue tests pin. A withdrawn element never comes back.
-  return resolve(db, universId, outil, nature).filter((r) => r.origine !== 'retire' && (options.inclureMasques !== false || !r.masque));
+  return resolve(db, universId, outil, nature, options.declaree).filter((r) => r.origine !== 'retire' && (options.inclureMasques !== false || !r.masque));
 }
 function page(catalogue: DeclarationCatalogue, rows: ElementResolu[], mj: boolean, options: OptionsCatalogue): PageCatalogue {
   let readable = rows.filter((r) => mj || (!r.masque && r.origine !== 'retire'));

@@ -48,6 +48,7 @@ One row per test file that the socle chooses for any change of the build (served
 | `frontend/src/cadre-besoin.test.ts` | It names a folder that holds `frontend/src/sons/lecteur-gain.test.ts`. |
 | `frontend/src/cadre-sources.test.ts` | Serves the built application: every change of the build chooses it; it also reads sources of `frontend/src/`, whose literals reach other tests. |
 | `frontend/src/cadre/annexe-panneau.test.ts` | Serves the built application: every change of the build chooses it; it also reads sources of `frontend/src/`, whose literals reach other tests. |
+| `frontend/src/cadre/menu-univers-echap.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/cadre/menu-univers.test.ts` | Serves the built application: every change of the build chooses it; it also reads sources of `frontend/src/`, whose literals reach other tests. |
 | `frontend/src/cadre/modes-controle.test.ts` | Serves the built application: every change of the build chooses it; it also reads sources of `frontend/src/`, whose literals reach other tests. |
 | `frontend/src/cadre/ouverture-cadre.test.ts` | Scans every source of `frontend/src/`: narrowing it would weaken what it proves. |
@@ -61,12 +62,15 @@ One row per test file that the socle chooses for any change of the build (served
 | `frontend/src/outils/battlemap/flux.test.ts` | It names a folder that holds `frontend/src/outils/battlemap/table/logique.test.ts`. |
 | `frontend/src/outils/swn/galaxie/halo-retire-source.test.ts` | It names a folder that holds `frontend/src/barre-titres.test.ts`. |
 | `frontend/src/outils/swn/galaxie/mode-besoin.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
+| `frontend/src/outils/swn/personnages/allure-source.test.ts` | It names a folder that holds `frontend/src/outils/swn/personnages/allure-composants.test.ts`. |
+| `frontend/src/outils/swn/personnages/lecture-seule-besoin.test.ts` | It names a folder that holds `frontend/src/barre-titres.test.ts`. |
 | `frontend/src/registre-chemins.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/registre-declaration.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/saisie-en-cours.test.ts` | `frontend/src/outils/registre.ts`, which it reaches, names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/systeme-regles.test.ts` | `frontend/src/outils/registre.ts`, which it reaches, names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/ui/composants-e24.test.ts` | It names a folder that holds `frontend/src/ui/avatar-initiales.test.ts`. |
 | `frontend/src/ui/fondations.test.ts` | Serves the built application: every change of the build chooses it. |
+| `frontend/src/ui/jeux-composants.test.ts` | It names a folder that holds `frontend/src/ui/avatar-initiales.test.ts`. |
 | `frontend/src/ui/ouverture-rapide.test.ts` | It names a folder that holds `frontend/src/ui/avatar-initiales.test.ts`. |
 | `frontend/src/ui/toast-action.test.ts` | Serves the built application: every change of the build chooses it. |
 | `src/bouchon/depart-natures.test.ts` | The whole stub world is its subject: imports `src/bouchon/depart.ts`. |
@@ -83,8 +87,12 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/outils/swn/carte-systeme-edition-ecran.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
 | `src/outils/swn/carte-systeme-palette-besoin-ecran.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
 | `src/outils/swn/galaxie-etoiles-systemes-verification-ecran.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
+| `src/outils/swn/personnages/source.test.ts` | It names a folder that holds `src/outils/swn/personnages/calcul.test.ts`. |
 | `src/outils/swn/regles/ecriture.test.ts` | It names a folder that holds `src/outils/swn/regles/forme.test.ts`. |
 | `src/outils/swn/regles/regles.test.ts` | It names a folder that holds `src/outils/swn/regles/ecriture.test.ts`. |
+| `src/outils/swn/routes-personnages-gerer-besoin.test.ts` | It names a folder that holds `src/outils/swn/personnages/calcul.test.ts`. |
+| `src/outils/swn/routes-personnages-gerer-verif.test.ts` | It names a folder that holds `src/outils/swn/personnages/calcul.test.ts`. |
+| `src/outils/swn/routes-personnages.test.ts` | It names a folder that holds `src/outils/swn/personnages/calcul.test.ts`. |
 | `src/routes/agentique-livres-ensemble-besoin.test.ts` | Proves that `semerBouchon` does not seed twice: imports `src/bouchon/depart.ts`. |
 | `src/routes/cles-api.test.ts` | Serves the built application: every change of the build chooses it. |
 | `src/routes/cles-besoin.test.ts` | Serves the built application: every change of the build chooses it. |
@@ -174,6 +182,7 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/services/swn/illustration-bornes.test.ts` | Seeds the whole stub world: imports `src/bouchon/depart.ts`. |
 | `src/services/swn/illustration-fiche.test.ts` | Scans `src/services/swn/` and `src/outils/swn/`, which hold the tests of the star map. |
 | `src/services/swn/lisibilite.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
+| `src/services/swn/personnages.test.ts` | It names a folder that holds `src/app-socle.test.ts`. |
 | `src/services/swn/reglages.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/wasm/battlemap-regles.test.ts` | Scans every source of `src/` and `frontend/src/`. |
 | `src/wasm/coeur.test.ts` | Serves the built application: every change of the build chooses it. |

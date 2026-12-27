@@ -1,5 +1,5 @@
 import { ChevronDown, CircleAlert, Eye, Lock, PenLine, WifiOff, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 
 import { useConnexionPerdue } from '../api';
 import type { Role } from '../types';
@@ -20,25 +20,27 @@ type PropsBouton = ButtonHTMLAttributes<HTMLButtonElement> & {
   ecrit?: boolean;
   /** Lucide icon, 14 px, left of the label. */
   icone?: LucideIcon;
+  /** A name as a button (a skill, a weapon): no icon, weight 600, no underline, 44 px on a coarse pointer. */
+  nom?: boolean;
 };
 
 /**
  * Button (charte, « Bouton »). Disabled = opacity + `aria-disabled` (still focusable, never fires).
  */
-export function Bouton({ variante = 'neutre', petit, enCours, ecrit, disabled, onClick, icone: Icone, children, ...reste }: PropsBouton) {
+export function Bouton({ variante = 'neutre', petit, enCours, ecrit, disabled, onClick, icone: Icone, nom, children, ...reste }: PropsBouton) {
   const inactif = useInactif(disabled, enCours, ecrit);
   return (
     <button
       type="button"
       {...reste}
-      className={`bouton ${variante}${petit ? ' petit' : ''}${reste.className ? ` ${reste.className}` : ''}`}
+      className={`bouton ${variante}${petit ? ' petit' : ''}${nom ? ' nom' : ''}${reste.className ? ` ${reste.className}` : ''}`}
       aria-disabled={inactif || undefined}
       onClick={(e) => {
         if (inactif) return e.preventDefault();
         onClick?.(e);
       }}
     >
-      {Icone && <Icone size={14} strokeWidth={1.75} aria-hidden="true" style={enCours ? { visibility: 'hidden' } : undefined} />}
+      {Icone && !nom && <Icone size={14} strokeWidth={1.75} aria-hidden="true" style={enCours ? { visibility: 'hidden' } : undefined} />}
       {enCours ? <span className="bouton-contenu-masque">{children}</span> : children}
       {enCours && <span className="bouton-attente">…</span>}
     </button>
@@ -302,12 +304,17 @@ export function initialesDe(nom: string): string {
   return lettres.join('').toUpperCase();
 }
 
-/** Round initials, decorative (the name is always written beside it). */
-export function Avatar({ nom, joueur, petit }: { nom: string; joueur?: boolean; petit?: boolean }) {
+/**
+ * Round initials, decorative (the name is always written beside it). With `image` the picture fills the round; absent or
+ * unreadable, the initials stay (E-45 portrait).
+ */
+export function Avatar({ nom, joueur, petit, taille, image }: { nom: string; joueur?: boolean; petit?: boolean; /** E-45: `moyen` 40 px (list), `grand` 56 px (header). */ taille?: 'moyen' | 'grand'; image?: string | null }) {
   const initiales = initialesDe(nom);
+  const [casse, setCasse] = useState<string | null>(null);
+  const montre = image && casse !== image ? image : null;
   return (
-    <span className={`avatar${joueur ? ' joueur' : ''}${petit ? ' petit' : ''}`} aria-hidden="true">
-      {initiales}
+    <span className={`avatar${joueur ? ' joueur' : ''}${petit ? ' petit' : ''}${taille ? ` ${taille}` : ''}`} aria-hidden="true">
+      {montre ? <img className="avatar-image" src={montre} alt="" onError={() => setCasse(montre)} /> : initiales}
     </span>
   );
 }

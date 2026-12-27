@@ -14,7 +14,7 @@ import { Bouton, Chargement, ErreurChargement, PageIntrouvable } from '../ui';
 type Etat =
   | { k: 'chargement' }
   | { k: 'introuvable' }
-  | { k: 'erreur' }
+  | { k: 'erreur'; perdue?: boolean }
   | { k: 'mode-joueur' }
   | { k: 'ok'; description: DescriptionOutil; prealable: unknown; suffixe: string; Composant: ComponentType<PropsOutil> };
 
@@ -59,7 +59,7 @@ export function OutilEcran() {
       .catch((e: unknown) => {
         if (!actif) return;
         if (e instanceof ErreurApi && e.statut === 403 && e.code === 'mode_joueur') return setEtat({ k: 'mode-joueur' });
-        setEtat(e instanceof ErreurApi && e.statut === 404 ? { k: 'introuvable' } : { k: 'erreur' });
+        setEtat(e instanceof ErreurApi && e.statut === 404 ? { k: 'introuvable' } : { k: 'erreur', perdue: e instanceof ErreurApi && e.statut === 0 && navigator.onLine === false });
       });
     return () => {
       actif = false;
@@ -70,7 +70,7 @@ export function OutilEcran() {
 
   if (etat.k === 'introuvable') return <PageIntrouvable />;
   if (etat.k === 'mode-joueur') return <><Refus /><CarteCachee /></>;
-  if (etat.k === 'erreur') return <><Refus /><ErreurChargement page texte="Impossible de charger l’outil." onReessayer={() => setEssai((n) => n + 1)} /></>;
+  if (etat.k === 'erreur') return <><Refus /><ErreurChargement page texte={etat.perdue ? 'Connexion perdue.' : 'Impossible de charger l’outil.'} onReessayer={() => setEssai((n) => n + 1)} /></>;
   if (etat.k === 'chargement') return <Chargement texte="Chargement de l'outil…" />;
   return <etat.Composant universId={universNum} description={etat.description} cible={cible} astre={astre} prealable={etat.prealable} suffixeMode={etat.suffixe} />;
 }

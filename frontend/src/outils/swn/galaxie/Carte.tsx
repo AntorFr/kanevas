@@ -425,6 +425,7 @@ export function CarteHex({ base, suffixe, galaxie, selection, onSelection, mesur
   }
 
   const dernierAppui = useRef<Appui | null>(null);
+  // When a finger last tapped: `null` until one has (not 0, the page's time origin, which would swallow the mouse's clicks of its first 600 ms).
   const dernierTactile = useRef<number | null>(null);
   /** The hexagon under the first tap: the map may slide between the two taps (the panel scrolls into view), so the second one enters it, not what is now under the finger. */
   const hexPremierAppui = useRef<Hex | null>(null);

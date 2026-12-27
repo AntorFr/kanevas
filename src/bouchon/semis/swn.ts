@@ -13,12 +13,13 @@ import { creerConception, enregistrerConception } from '../../services/swn/conce
 import { semerGalaxieEssai } from '../../services/swn/galaxies.js';
 import type { Monde } from './comptes.js';
 import type { Essai } from './essai.js';
+import { semerPersonnagesEssai } from './personnages.js';
 
 const EXEMPLES = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'outils', 'swn', 'exemples');
 const exemple = (nom: string): unknown => JSON.parse(readFileSync(join(EXEMPLES, nom), 'utf8'));
 
 /**
- * The galaxy and the ship designer on the trial universes (B-71, V-11), once `semerEssai` has made them. Lays its one module.
+ * The galaxy, the ship designer and the character tool on the trial universes (B-71, V-11, AD-personnages-socle-8), once `semerEssai` has made them. Lays its one module.
  */
 export function semerSwn(db: Db, monde: Pick<Monde, 'id'>, essai: Essai): void {
   poserModules([swn]);
@@ -27,6 +28,12 @@ export function semerSwn(db: Db, monde: Pick<Monde, 'id'>, essai: Essai): void {
   poserActivation(db, id.antor, { niveau: 'systeme', id: essai.systeme.id }, 'swn/galaxie', true);
   semerGalaxieEssai(db, essai.eneria.id);
   semerVaisseauxEssai(db, { antor: id.antor, lea: id.lea }, essai.systeme.id, essai.eneria.id);
+  // A base migrated short of the character tables (the migration tests) has nothing to seed there.
+  try {
+    semerPersonnagesEssai(db, { antor: id.antor, lea: id.lea }, essai.systeme.id, essai.eneria.id);
+  } catch (e) {
+    if (!/no such table/.test(String((e as Error).message))) throw e;
+  }
   // Starting activation of the retirement slice: « Univers voisin » forces the designer on, « Éneria d'essai » follows the system.
   poserActivation(db, id.antor, { niveau: 'univers', id: essai.voisin.id }, 'swn/vaisseaux', true);
   const sentinelle = creerFiche(db, id.antor, essai.voisin.id, { type: 'vaisseau', titre: 'Sentinelle du voisin' }).id;

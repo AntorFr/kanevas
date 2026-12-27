@@ -124,14 +124,22 @@ export function CommandesSurface({ principales, secondaires, children }: { princ
   // The frame holds the latest declaration; only a change of what is *shown* (labels, states) re-declares, never a new closure.
   const dernier = useRef<CommandesDeclarees>({ principales: liste, secondaires: secondaires ?? [] });
   dernier.current = { principales: liste, secondaires: secondaires ?? [] };
-  const signature = JSON.stringify([liste.map((c) => [c.libelle, c.impossible, c.primaire]), (secondaires ?? []).map((e) => ('libelle' in e ? [e.libelle, e.impossible, e.danger] : Object.keys(e)))]);
+  const signature = JSON.stringify([liste.map((c) => [c.libelle, c.impossible, c.primaire]), (secondaires ?? []).map((e) => ('libelle' in e ? [e.libelle, e.impossible, 'interrupteur' in e ? e.interrupteur.actif : e.danger] : Object.keys(e)))]);
   const declarer = surface?.declarer;
   useEffect(() => {
     if (!declarer) return;
     const vers = <T extends { onChoisir: () => void }>(e: T, i: number, cle: 'principales' | 'secondaires'): T => ({ ...e, onChoisir: () => (dernier.current[cle][i] as unknown as T | undefined)?.onChoisir() });
     declarer({
       principales: dernier.current.principales.map((c, i) => vers(c, i, 'principales')),
-      secondaires: dernier.current.secondaires.map((e, i) => ('onChoisir' in e ? vers(e, i, 'secondaires') : e)),
+      secondaires: dernier.current.secondaires.map((e, i) => {
+        if ('onChoisir' in e) return vers(e, i, 'secondaires');
+        if (!('interrupteur' in e)) return e;
+        const onBasculer = (actif: boolean) => {
+          const courant = dernier.current.secondaires[i];
+          if (courant && 'interrupteur' in courant) courant.interrupteur.onBasculer(actif);
+        };
+        return { ...e, interrupteur: { ...e.interrupteur, onBasculer } };
+      }),
     });
     return () => declarer(null);
   }, [declarer, signature]);

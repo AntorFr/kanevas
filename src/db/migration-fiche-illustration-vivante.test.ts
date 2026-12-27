@@ -33,7 +33,7 @@ const essai = (f: () => unknown) => { try { f(); } catch (e) { return e as Error
 test('0068 : montée depuis 0067, l’illustration fichier est intacte, les colonnes neuves sont nulles, clés étrangères saines', () => {
   const db = base67();
   const avant = db.prepare('SELECT id, titre, illustration_fichier_id FROM fiches ORDER BY id').all();
-  assert.deepEqual(migrate(db), [68]);
+  assert.deepEqual(migrate(db), [68, 69]);
   assert.deepEqual(db.prepare('SELECT id, titre, illustration_fichier_id FROM fiches ORDER BY id').all(), avant);
   assert.deepEqual(db.prepare('SELECT illustration_outil o, illustration_ref r FROM fiches ORDER BY id').all(), [{ o: null, r: null }, { o: null, r: null }]);
   assert.deepEqual(db.pragma('foreign_key_check'), []);

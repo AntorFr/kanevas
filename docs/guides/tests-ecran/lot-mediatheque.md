@@ -3,7 +3,7 @@
 Inventory of the screen files of `src/e2e/` whose name starts with `mediatheque-`, `images-`, `illustration-`, `illustrations-`, `taille-` or `fichiers-` (31 files). Form and classes: [README](README.md).
 The doors written by this lot are in `src/routes/*-lot-mediatheque.test.ts` (the shared world they build is `src/routes/monde-lot-mediatheque.ts`, not a test file); the others were already there (`src/routes/fichiers.test.ts`, `src/routes/fichiers-lecture.test.ts`).
 
-**State of the lot.** 269 tests listed: 195 `affichage`, 16 `effet`, 58 `les deux`.
+**State of the lot.** 270 tests listed: 196 `affichage`, 16 `effet`, 58 `les deux`.
 - Decision `retiré` (16): the test is no more in `src/e2e/`; it only read the API of a real server (rights, statuses, visibility, filters, names, limits) and its door is green (replayed). The seed it built is rebuilt by the door (`monde-lot-mediatheque.ts`), same literals.
 - Decision `allégé`: the effect expectations (a status, a list, a visibility or a count read back through the API, the bytes served or refused) went to the door; the screen keeps what is displayed and the visible result of the gesture. A test renamed by the lightening is listed under its new title. An upload or a patch that only seeds the next step of a story test stays on screen (it asserts nothing).
 - Decision `gardé` on a `les deux` line: the API only seeds the world (100 uploads, 40 sheets) and what is checked is displayed; the door named proves the same effect without a browser.

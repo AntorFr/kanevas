@@ -9,7 +9,7 @@ import { Sceau } from '../Barre';
 import { useSysteme } from '../systeme-contexte';
 import { iconeDuType, useTypes } from '../types-contexte';
 import { Menu } from '../ui';
-import { maillons, pageDeSysteme } from './ariane';
+import { maillons, pageDeSysteme } from './maillons';
 
 /** Phone width (docs/ecrans.md, E-9 header): the trail folds its ancestors into the « … » menu. */
 const TELEPHONE_ARIANE = '(max-width: 480px)';
