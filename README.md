@@ -541,7 +541,8 @@ selection (`/connexion-bouchon`, AD-55). `GET /api/auth/config` returns `{oidcEn
 `OIDC_*` variables set (see `.env.example`) — even if only some are set —
 login and callback return `404`: no degraded mode. A set but
 empty or invalid value (malformed URL), however, makes startup fail
-(`ZodError`, `src/config/env.ts`).
+(`ZodError`, `src/config/env.ts`). A complete
+`OIDC_SECOND_*` set without the four main variables stops the startup too.
 
 Guests' second provider (`OIDC_SECOND_*`): `docs/systemes/socle/exploitation.md`. Only the main one's `parents` group
 (userinfo) is admin, sole universe creator.
