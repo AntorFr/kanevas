@@ -75,8 +75,10 @@ The sheet of paper: [personnages-imprimer.md](personnages-imprimer.md).
 ### P-57 — Reach the character from the base and ask the assistant (the player, or the GM)
 
 - **Step 1** — On the sheet « Marta Venn » of the base (E-9, type `personnage`), linked to her character, Léa sees « Ouvrir le personnage », which opens E-45; another player reading the same sheet sees it as before, with no link (B-184).
-- **Step 2** *(the strong moment)* — In the assistant, Léa asks « Que vaut le jet de Pilotage de Marta ? », « Calcule un Expert de niveau 2 avec ces choix » and « Enlève 4 PV à Marta »: the assistant reads, computes and writes the hit points under her account's rights, and the journal says « assistant » (B-187, B-192).
-- **Failure paths.** A character she cannot read answers « Introuvable. », the same as an unknown id; a gesture she has no right to (« Donne 3 XP à Marta ») is refused by the tool with the screen's words. *(B-184, B-187)*
+- **Step 2** *(the strong moment)* — On Marta's page, in the assistant, Léa asks « Que vaut le jet de Pilotage de Marta ? », « Calcule un Expert de niveau 2 avec ces choix » and « Enlève 4 PV à Marta »: the assistant reads, computes and writes the hit points under her account's rights, the page behind shows the new figure, and the journal says « assistant » (B-187, B-192).
+- **Step 3** — She asks it to buy a rifle, then to build a second character with her: it offers the choices of each step, the server rolls the dice, and « Ouvrir » leads to the draft, then to the character.
+- **Step 4** — Mira, the GM, asks « Donne 3 XP à Marta »; a script of hers does the same for the whole group through the MCP door with her token, which the journal names.
+- **Failure paths.** A character she cannot read answers « Introuvable. », the same as an unknown id; a gesture she has no right to (« Donne 3 XP à Marta ») is refused by the tool with the screen's words; the sheet changed since it was read: nothing written, the assistant reads it again. The tools, their rights and their blocks: [personnages-assistant.md](personnages-assistant.md). *(B-184, B-187)*
 
 ### Out of scope of `kanevas-personnages`
 

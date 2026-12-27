@@ -23,7 +23,7 @@ Mockup: `docs/maquettes/e12-assistant.html` (content and states).
 
 **The thread.** It lives in the browser, in `assistant/fil.ts`, outside the router and browser storage (AD-28): it survives screen changes and closing the panel, and disappears on reload, universe change and sign-out; « Nouvelle conversation » clears it. The client sends the message and the last 20 messages (AD-75).
 
-**What each role sees.** Player: search, read a sheet, read a section, edit a section, append a paragraph. GM: the same plus `creer_fiche`, proposals and image generation. A player who asks for an image or a sheet lacks the tool: the assistant says it cannot, with no event. Whatever the role, the assistant reads and writes only what the person can: a closed section is « Introuvable. », a readable section without write access is « Vous ne pouvez pas modifier cette section. » (AD-74).
+**What each role sees.** Where the tool « Personnages » is on, every member also has the character tools ([personnages-assistant.md](../outils/personnages-assistant.md)). Player: search, read a sheet, read a section, edit a section, append a paragraph. GM: the same plus `creer_fiche`, proposals and image generation. A player who asks for an image or a sheet lacks the tool: the assistant says it cannot, with no event. Whatever the role, the assistant reads and writes only what the person can: a closed section is « Introuvable. », a readable section without write access is « Vous ne pouvez pas modifier cette section. » (AD-74).
 
 | State | What is shown | Actions |
 |---|---|---|
