@@ -38,7 +38,7 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 ## Pièges encore vrais
 
 - Mode Joueur : recharger une fiche ouverte d'une carte perd « Retour à … » (le retour du navigateur marche).
-- Son en lecture sur E-28/E-29 : la barre couvre les boutons de zoom.
+- Son en lecture sur E-28/E-29 : à ≥ 760 px la barre couvre le zoom.
 - **Un seul chemin vers les données** : seuls `src/services/` lisent ou écrivent les tables ; routes et outils d'agent n'ont pas de
   SQL. Chaque sous-système nomme ses écrivains uniques (clés, historique, sections, fichiers, éléments, systèmes) ; un test
   de lecture du source échoue sur tout autre.
