@@ -1,0 +1,15 @@
+/* CarteTalent (E-45, levelling). Only semantic tokens (docs/charte.md). */
+.grille-talents { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--e-3); }
+.carte-talent { display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; padding: var(--e-4); background: var(--surface);
+  border: 1px solid var(--bord); border-radius: var(--rayon-panneau); overflow-wrap: anywhere; }
+.carte-talent h3 { margin: 0; font-size: var(--t-14); font-weight: 600; }
+.carte-talent p { margin: 0; }
+.carte-talent-resume { color: var(--texte-2); font-size: var(--t-13); }
+.carte-talent-effet { font-weight: 600; }
+.carte-talent .champ { margin: 0; }
+.carte-talent .aide-depliable { align-self: flex-start; }
+.carte-talent-pied { display: flex; margin-top: auto; }
+@media (pointer: coarse) {
+  .carte-talent .bouton, .carte-talent .champ select { min-height: 44px; }
+  .carte-talent .aide-bouton { min-width: 44px; min-height: 44px; }
+}

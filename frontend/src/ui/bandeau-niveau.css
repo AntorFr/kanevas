@@ -1,0 +1,21 @@
+/* BandeauNiveau (E-45, levelling). Only semantic tokens (docs/charte.md). The frame's variables are absent outside a frame. */
+.bandeau-niveau { position: sticky; top: calc(var(--h-bouchon, 0px) + var(--h-entete, 0px)); z-index: 15; padding: var(--e-2) var(--e-4);
+  background: var(--surface); border-bottom: 1px solid var(--bord); }
+.bandeau-niveau-rangees { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-4); }
+.bandeau-niveau-groupe { display: flex; align-items: center; gap: var(--e-3); min-width: 0; max-width: 100%; }
+.bandeau-niveau-groupe.suite { flex: 1 1 auto; }
+.bandeau-niveau h2 { flex: none; margin: 0; font-family: var(--police-titre); font-size: var(--t-18); font-weight: 500; white-space: nowrap; }
+.bandeau-niveau-points, .bandeau-niveau ol { display: flex; flex-wrap: nowrap; align-items: center; min-width: 0; overflow-x: auto; }
+.bandeau-niveau-points { gap: var(--e-2); }
+.bandeau-niveau .case-valeur { flex: none; display: flex; align-items: baseline; gap: var(--e-1); min-width: 0; padding: var(--e-1) var(--e-2); white-space: nowrap; }
+.bandeau-niveau .case-valeur-nom { order: -1; }
+.bandeau-niveau .case-valeur-valeur { font-size: var(--t-16); }
+.bandeau-niveau ol { gap: var(--e-3); margin: 0; padding: 0; list-style: none; }
+.bandeau-niveau li { flex: none; display: flex; align-items: center; gap: var(--e-1); font-size: var(--t-13); white-space: nowrap; color: var(--texte); }
+.bandeau-niveau li.a-faire { color: var(--texte-2); }
+.bandeau-niveau-actions { flex: none; display: flex; align-items: center; gap: var(--e-2); margin-left: auto; white-space: nowrap; }
+@media (pointer: coarse) { .bandeau-niveau .bouton { min-height: 44px; } }
+@media (max-width: 760px) {
+  /* The long « Annuler le passage » wraps on itself, to leave the steps their row. */
+  .bandeau-niveau-actions .bouton.fantome { max-width: 150px; white-space: normal; text-align: right; line-height: 1.25; }
+}
