@@ -509,6 +509,38 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     assert.equal(await page.evaluate(() => history.length), longueur, 'l’historique garde sa longueur');
     await devient(() => page.getByRole('button', { name: 'Voyage', exact: true }).count(), 0, '« Voyage » disparaît en « Éditer »');
     await devient(() => entreCommandes(page, 'Renommer'), 1, '« Commandes » liste « Renommer »');
+    // Connection lost (charte, « Banner »): every write of the galaxy in « Commandes » is aria-disabled and fires nothing, at 1280 and
+    // at 390 px, the menu opened before the loss included; all of them come back with the network.
+    const ECRITURES = ['Renommer', 'Cacher aux joueurs', 'Document MJ…', 'Graine…', 'Réglages du générateur…', 'Supprimer la galaxie…'];
+    const etats = () => Promise.all(ECRITURES.map((nom) => page.getByRole('menuitem', { name: nom, exact: true }).getAttribute('aria-disabled')));
+    const reseau = async (coupe: boolean) => {
+      await ctx.setOffline(coupe);
+      await page.evaluate((e: string) => window.dispatchEvent(new Event(e)), coupe ? 'offline' : 'online');
+      await page.getByText('Connexion perdue.').first().waitFor({ state: coupe ? 'visible' : 'detached' });
+    };
+    const ecritures: string[] = [];
+    page.on('request', (r: Any) => { if (r.method() !== 'GET') ecritures.push(`${r.method()} ${r.url()}`); });
+    const adresseAvant = page.url();
+    for (const [largeur, hauteur] of [[1280, 900], [390, 844]] as const) {
+      await page.setViewportSize({ width: largeur, height: hauteur });
+      await page.locator('.commandes').getByRole('button', { name: 'Commandes', exact: true }).click();
+      await devient(etats, ECRITURES.map(() => null), `en ligne à ${largeur} px : entrées actives`);
+      await reseau(true);
+      await devient(etats, ECRITURES.map(() => 'true'), `connexion perdue à ${largeur} px, menu déjà ouvert : entrées inertes`);
+      for (const nom of ECRITURES) await page.getByRole('menuitem', { name: nom, exact: true }).click({ force: true });
+      assert.equal(await page.getByRole('dialog').count() + await page.getByRole('alertdialog').count(), 0, 'aucun dialogue ouvert');
+      assert.equal(page.url(), adresseAvant, '« Réglages du générateur… » ne navigue pas');
+      assert.deepEqual(ecritures, [], 'aucune écriture envoyée');
+      await cap(page, `connexion-perdue-${largeur}`);
+      await page.keyboard.press('Escape');
+      await page.getByRole('menu', { name: 'Commandes' }).waitFor({ state: 'detached' });
+      await reseau(false);
+      await page.locator('.commandes').getByRole('button', { name: 'Commandes', exact: true }).click();
+      await devient(etats, ECRITURES.map(() => null), `réseau revenu à ${largeur} px : entrées actives`);
+      await page.keyboard.press('Escape');
+      await page.getByRole('menu', { name: 'Commandes' }).waitFor({ state: 'detached' });
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
     await page.getByRole('radio', { name: 'Explorer', exact: true }).click();
     await page.waitForFunction(() => !location.search.includes('mode='));
     assert.equal(await page.evaluate(() => history.length), longueur);
