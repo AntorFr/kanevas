@@ -5,10 +5,12 @@
 import { calculerEtat, niveauDe, niveauDeBase } from './calcul.js'
 import { competenceDeDiscipline, indexer, niveauPourXp as niveauPourXpTable, xpPourNiveau, type Index } from './indexation.js'
 import { possibilites } from './options.js'
+import { problemesDe } from './problemes.js'
 import type { Catalogue, Fiche, Histoire, Jeu, Reglages, Resultat } from './types.js'
 
 export * from './types.js'
 export { PROGRESSION_PAR_DEFAUT } from './indexation.js'
+export { fautes, problemesDe } from './problemes.js'
 export * from './des.js'
 export { lireHistoire, lireEtatJeu, MAX_NIVEAUX, MAX_LIGNES_EQUIPEMENT, type ErreurLecture } from './lecture.js'
 
@@ -98,13 +100,13 @@ export function calculer(histoire: Histoire, catalogue: Catalogue, reglages?: Re
   try {
     E = calculerEtat(histoire, ix, reglages, jeu)
   } catch (e) {
-    return { fiche: {}, options: null, erreurs: [`Histoire illisible : ${e instanceof Error ? e.message : String(e)}`], avertissements: [] }
+    return { fiche: {}, options: null, erreurs: [`Histoire illisible : ${e instanceof Error ? e.message : String(e)}`], avertissements: [], problemes: null }
   }
   let options = null
   try { options = possibilites(histoire, ix, reglages, E) } catch { options = null }
   const v = jeu?.versions_enregistrees
   const perime = v ? (v.catalogue !== undefined && v.catalogue !== catalogue.version) || (v.reglages !== undefined && v.reglages !== reglages?.version) : undefined
-  const res: Resultat = { fiche: fiche(E, histoire, ix, jeu), options, erreurs: E.erreurs, avertissements: E.avertissements }
+  const res: Resultat = { fiche: fiche(E, histoire, ix, jeu), options, erreurs: E.erreurs, avertissements: E.avertissements, problemes: problemesDe(histoire, catalogue, reglages) }
   if (perime !== undefined) res.perime = perime
   return res
 }

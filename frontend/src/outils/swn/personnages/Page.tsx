@@ -12,6 +12,7 @@ import { FournisseurJeu, useGestes } from './jeu';
 import { FournisseurJets } from './jets';
 import { FournisseurEnJeu } from './FournisseurEnJeu';
 import { Journal } from './Journal';
+import { MarqueRegles } from './marque-regles';
 import { OngletCreation, OngletEquipement, OngletFiche, OngletPsy, OngletTalents } from './Contenus';
 import { ONGLETS, ongletDe, texteErreur } from './format';
 import type { VuePersonnage } from './types';
@@ -100,6 +101,7 @@ function PageLue({ universId, initiale, suffixe, onIntrouvable, onglet: brut, ch
             </p>
           )}
           <p>{[classe, f.origine?.nom, `niveau ${f.niveau}`].filter(Boolean).join(' · ')}</p>
+          <MarqueRegles problemes={vue.problemes} />
           <p className="personnage-entete-sous">{[xp, f.credits !== null ? `${f.credits} crédits` : null].filter(Boolean).join(' · ')}</p>
         </div>
         <Gestes

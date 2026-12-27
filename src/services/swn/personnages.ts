@@ -176,6 +176,9 @@ const parse = <T>(texte: string | null, defaut: T): T => {
   try { return JSON.parse(texte) as T; } catch { return defaut; }
 };
 
+/** The cache of a computation: the rules mark is recomputed at each read, never stored (AD-personnages-monter-7). */
+const enCache = (r: Resultat): string => JSON.stringify({ ...r, problemes: undefined });
+
 /** The module's computation of a row: its history, its columns and its state of play, against the catalogue of now. */
 function calculerLigne(db: Db, l: LignePersonnage): Resultat {
   const histoire = { ...parse<Histoire>(l.histoire, {} as Histoire), xp: l.xp, credits: l.credits, libre: l.libre === 1 };
@@ -249,7 +252,7 @@ export function poserPersonnage(db: Db, acteur: Acteur, universId: number, entre
       (univers_id, cle, compte_id, histoire, etat_jeu, xp, credits, version_reglages, version_catalogue, resultat)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(universId, cle, compteId, JSON.stringify(histoire), JSON.stringify(jeu), xp, credits, versions.reglages, versions.catalogue,
-        JSON.stringify(resultat)).lastInsertRowid);
+        enCache(resultat)).lastInsertRowid);
     return { id, cle };
   }, entree.geste ?? 'creer');
 }
@@ -294,7 +297,7 @@ export function remplacerParImport(db: Db, acteur: Acteur, personnageId: number,
     const versions = versionsDe(db, l.univers_id);
     db.prepare(`UPDATE swn_personnages SET histoire = ?, xp = ?, credits = ?, version_reglages = ?, version_catalogue = ?, resultat = ?,
       version = version + 1 WHERE id = ?`)
-      .run(JSON.stringify(histoire), entree.xp, entree.credits, versions.reglages, versions.catalogue, JSON.stringify(resultat), personnageId);
+      .run(JSON.stringify(histoire), entree.xp, entree.credits, versions.reglages, versions.catalogue, enCache(resultat), personnageId);
   }, 'import');
 }
 
@@ -329,7 +332,7 @@ export function jouerPersonnage(db: Db, acteur: Acteur, universId: number, perso
     const resultat = calculer({ ...parse<Histoire>(l.histoire, {} as Histoire), xp: l.xp, credits: l.credits, libre: l.libre === 1 },
       catalogueResolu(db, l.univers_id), reglagesDe(db, l.univers_id), jeu);
     db.prepare('UPDATE swn_personnages SET etat_jeu = ?, resultat = ?, version_jeu = version_jeu + 1 WHERE id = ?')
-      .run(JSON.stringify(jeu), JSON.stringify(resultat), l.id);
+      .run(JSON.stringify(jeu), enCache(resultat), l.id);
   }, 'jeu');
   return lirePersonnage(db, acteur, universId, personnageId);
 }
@@ -348,6 +351,8 @@ export type Droits = Record<(typeof GESTES_DROITS)[number], boolean>;
 export interface VuePersonnage {
   id: number; cle: string; nom: string; joueur: { nom: string } | null;
   fiche: Resultat['fiche']; non_apprises: CompetenceNonApprise[]; options: Resultat['options']; erreurs: string[]; droits: Droits;
+  /** The rules mark (B-197): `[]` conforming, one line per problem of the first broken level, `null` when it cannot be judged. */
+  problemes: string[] | null;
   version: number; version_jeu: number; etat_jeu: Jeu; xp: number; credits: number; libre: boolean; perime: boolean;
   ficheDeLaBase: { id: number; titre: string } | null; portrait: { id: number; url: string } | null;
   /** The identity's notes, plain text (the dialog of « Modifier l'identité… » starts from them). */
@@ -417,7 +422,7 @@ export function lirePersonnage(db: Db, acteur: Acteur, universId: number, person
   const portrait = portraitDe(db, acteur, universId, l);
   return {
     id: l.id, cle: l.cle, nom: (r.fiche.identite?.nom as string | undefined) ?? l.cle, joueur: joueurDe(db, l.compte_id),
-    fiche: r.fiche, non_apprises, options, erreurs: r.erreurs, droits,
+    fiche: r.fiche, non_apprises, options, erreurs: r.erreurs, problemes: r.problemes, droits,
     version: l.version, version_jeu: l.version_jeu, etat_jeu: parse<Jeu>(l.etat_jeu, {}), xp: l.xp, credits: l.credits, libre: l.libre === 1,
     perime: estPerime(db, l), ficheDeLaBase: base ? { id: base.id, titre: base.titre } : null, portrait,
     notes: parse<Histoire>(l.histoire, {} as Histoire).identite?.notes ?? '',
@@ -452,7 +457,7 @@ function recalculer(db: Db, l: LignePersonnage, champs: Partial<Pick<LignePerson
   const versions = versionsDe(db, l.univers_id);
   const r = db.prepare(`UPDATE swn_personnages SET xp = ?, libre = ?, histoire = ?, version_reglages = ?, version_catalogue = ?, resultat = ?,
     version = version + 1 WHERE id = ? AND version = ?`)
-    .run(n.xp, n.libre, n.histoire, versions.reglages, versions.catalogue, JSON.stringify(resultat), l.id, l.version);
+    .run(n.xp, n.libre, n.histoire, versions.reglages, versions.catalogue, enCache(resultat), l.id, l.version);
   if (r.changes !== 1) throw perime();
 }
 

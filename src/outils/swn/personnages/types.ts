@@ -141,6 +141,8 @@ export interface Resultat {
   options: Options | null
   erreurs: string[]
   avertissements: string[]
+  /** The rules mark (B-197, `problemes.ts`): `null` when an entry of the catalogue is missing. */
+  problemes: string[] | null
   perime?: boolean
 }
 
