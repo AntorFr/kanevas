@@ -132,3 +132,40 @@ test('joueur : « Son introuvable » reste affiché quand la réponse de `/api/m
     await lea.unrouteAll({ behavior: 'ignoreErrors' });
   }
 });
+
+// The GM's page on an existing sound: every answer of the frame held until the sheet is shown.
+test('MJ : la fiche d’un son n’est lue qu’une fois quand `/api/moi` et la liste des univers arrivent après elle', opts, async () => {
+  const cle = await antor.evaluate(async (u: string) => (await (await fetch(`/api/univers/${u}/sons`)).json()).sons[0].cle, uid);
+  let lacher!: () => void;
+  const retenue = new Promise<void>((r) => (lacher = r));
+  let lectures = 0;
+  const retenir = async (route: Any) => {
+    await retenue;
+    await route.continue();
+  };
+  await antor.route('**/api/moi', retenir);
+  await antor.route('**/api/univers', retenir);
+  await antor.route(`**/api/univers/*/sons/${cle}*`, async (route: Any) => {
+    lectures++;
+    await route.continue();
+  });
+  try {
+    await antor.goto(`/univers/${uid}/sons/${cle}`);
+    const titre = antor.getByRole('heading', { name: 'Orage lointain', level: 1 });
+    await titre.waitFor();
+    const moiArrivee = antor.waitForResponse('**/api/moi');
+    const listeArrivee = antor.waitForResponse('**/api/univers');
+    lacher();
+    await moiArrivee;
+    await listeArrivee;
+    const menu = await ouvrirMenuUnivers(antor);
+    await menu.getByText('antor', { exact: true }).first().waitFor();
+    await antor.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+    assert.ok(await titre.isVisible(), await texte(antor));
+    assert.equal(lectures, 1);
+  } finally {
+    lacher();
+    await antor.unrouteAll({ behavior: 'ignoreErrors' });
+  }
+});
