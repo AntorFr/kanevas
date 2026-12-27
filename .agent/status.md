@@ -18,12 +18,11 @@ versions et les Releases ; le plan et le différé dans le magasin.
   Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie réelles exigent `ffmpeg`/`ffprobe`.
 - **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` seul ; rien de Rust à l'exécution.
 - **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; le déploiement est un changement de `k8s-home-lab`.
-- **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran, ouverture rapide
-  E-44, annexe E-43 (AD-annexe), galaxie E-21 etB:dans⟧T::⟧ système E-23 en surface (`socle/navigation-cartes-rendu.md`) ; doc dans
-  `docs/systemes/socle/navigation.md` ; `menu.ts` remplace `items.ts`.
+- **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran, ouverture
+  rapide E-44, annexe E-43 (AD-annexe), galaxie E-21 et système E-23 en surface (`socle/navigation-cartes-rendu.md`) ; doc : `docs/systemes/socle/navigation.md` ; `menu.ts` remplace `items.ts`.
 - **Epics sur leur branche, doc à l'ancienne** : `kanevas-personnages`, `kanevas-factions` ; leur rattrapage de `main` range leur
   texte selon la correspondance publiée dans la discussion de `kanevas-docs-regime`.
-- **Suite lente** : le jeu du socle entier a dépassé 120 min et approche la borne de 180 min du pod (`delai:` de `.sdlc.yaml`) ; un jeu coupé par
+- **Suite lente** : le jeu du socle entier a dépassé 120 min (`delai:` de `.sdlc.yaml` : 180 min) ; un jeu coupé par
   l'échéance n'est pas un rouge, il se relance.
 - **Pellicule** : page `docs/systemes/mediatheque/pellicule.md`. Hors tranche : transformer les fiches existantes, défilement automatique, vidéos, dépôt depuis l'appareil, notation apprise à l'assistant.
 
@@ -38,7 +37,7 @@ versions et les Releases ; le plan et le différé dans le magasin.
 ## Pièges encore vrais
 
 - Mode Joueur : recharger une fiche ouverte d'une carte perd « Retour à … » (le retour du navigateur marche).
-
+- Son en lecture sur E-28/E-29 : à ≥ 760 px la barre couvre le zoom.
 - **Un seul chemin vers les données** : seuls `src/services/` lisent ou écrivent les tables ; routes et outils d'agent n'ont pas de
   SQL. Chaque sous-système nomme ses écrivains uniques (clés, historique, sections, fichiers, éléments, systèmes) ; un test
   de lecture du source échoue sur tout autre.
@@ -55,7 +54,7 @@ versions et les Releases ; le plan et le différé dans le magasin.
 - **Propositions** : lues, appliquées et abandonnées par leur seul demandeur, encore MJ ; tout autre compte reçoit 404.
 - **Vue 3D** : un seul contexte WebGL2 par page, prêté à la vue qui s'affiche (`contexte-3d.ts`, AD-vue3d-1) ; aucun chiffre de lune ou
   d'anneau en double dans le GLSL, tout vient des constantes de `vue-3d.ts` : changer une constante, c'est refaire la planche
-  (`scripts/planche-vue3d.mjs`), un test garde images et valeurs.
+  (`scripts/planche-vue3d.mjs`), un test les garde.
   Les lunes ne sont plus plafonnées à quatre (`LUNES_MAX` = 24, cartes en deux tableaux de textures, AD-vue3d-lunes-1) : un test
   compte les uniformes du shader (224 vecteurs garantis), à surveiller si on relève `LUNES_MAX`.
 - **Étoiles du cœur** : les fixtures font foi, jamais régénérées à la main (AD-131) ; `hash32` travaille sur les unités UTF-16.

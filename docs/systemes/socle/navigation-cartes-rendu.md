@@ -9,7 +9,7 @@ The galaxy map E-21 and a system map E-23 are **surfaces** ([navigation-surfaces
 - **Commands**, in order: « Explorer | Éditer », the Mode MJ / Mode Joueur toggle, « Voyage », « Contenu » (E-23), « Commandes » (secondary), « Plein écran », the assistant. Below 760 px all but the assistant fold into « Commandes », where « Voyage » and « Contenu » are toggle lines (ticked when on). Where the row would squeeze the pill, the Mode toggle is one icon button. A pressed command has an opaque ground: it stays legible over the night map in the light theme.
 - **« Commandes » in « Éditer »**: on E-21 « Renommer », « Cacher aux joueurs » / « Rendre visible », « Document MJ… », « Graine… », « Réglages du générateur… », « Supprimer la galaxie… »; on E-23 « Ancrer ce système » (a drawn system), « Ajouter un astre… », « Ajouter une zone… », « Ajouter un élément… », « Rayon de transition… ».
 - **Banners** under the pill, no wider than it: « MJ seul » (a hidden galaxy, on a floating panel), refusals and conflicts, the instruction of a drawing gesture, the empty galaxy, the lost connection.
-- **The map's own places** stay inside the map, below the commands row and the banners: the tools of the mode at the top left, the zoom column at the top right, legend, status line, travel bar and « Galaxie » / « Autre système… » at the bottom, above the sounds' bar.
+- **The map's own places** stay inside the map, below the commands row and the banners: the tools of the mode at the top left, the zoom column at the top right, status line, travel bar and « Galaxie » / « Autre système… » at the bottom, above the sounds' bar.
 - **Theme.** The map and what floats over it inside the map (panels, forms) take the night palette in both themes (`carte-palette.css`); the pill, the commands and the banners follow the theme.
 
 ## The two modes and « Voyage »
@@ -27,7 +27,7 @@ The system's chips (« Tiré » / « Défini », « MJ seul » on a hidden syste
 
 ## « Plein écran »
 
-The last command before the assistant takes the whole frame full screen (pill, commands, banners and panels included). It is absent where the browser says it has no full screen (`document.fullscreenEnabled` false) and in the map's error state; a browser that refuses the request leaves the frame, which already takes the window, and the command leaves that state like a full screen. The focus returns to the button on leaving (from 760 px; below, the command is a line of « Commandes »).
+The last command before the assistant takes the whole frame full screen (pill, commands, banners and panels included). It is absent where the browser says it has no full screen (`document.fullscreenEnabled` false) and in the map's error state (already full screen, the command stays to leave it); a browser that refuses the request leaves the frame, which already takes the window, and the command leaves that state like a full screen. The focus returns to the button on leaving (from 760 px; below, the command is a line of « Commandes »).
 
 ## The quick opening and the return
 
@@ -37,7 +37,7 @@ In Player mode, a reload **of the sheet** loses the « Retour » button (the ser
 
 ## Code
 
-In `frontend/src/`: `outils/registre.ts` (the nature of the tool's screens); `cadre/surface.tsx` (`ModesSurface`, `useDernierSurface`, `useVueSurface`); in `outils/swn/galaxie/`, `index.tsx` (E-21's commands and banners), `Systeme.tsx` (E-23's commands and « Contenu »), `Carte.tsx` and `CarteSysteme.tsx` (« Plein écran », the view), `mode.ts` (`modesCadre`, `modeCadre`), `CommandesModes.tsx`, `etat-vue-cartes.ts` (the keys `systeme:`, `genere:q,r`, `route:`, `zone:`, `corps:`, `element:`); `cadre/retour.ts` (`EtatVue.modeJoueur`, read by `ecrans/outil.tsx` before its first read). Screen tests: `src/e2e/carte-modes-consulter-ecran.test.ts`, `carte-systeme-surface-ecran.test.ts`, `carte-retour-surface-ecran.test.ts`. Mockup: `docs/maquettes/cartes-rendu.html` (direction only; it draws the panels in the page's theme).
+In `frontend/src/`: `outils/registre.ts` (the nature of the tool's screens); `cadre/surface.tsx` (`ModesSurface`, `useDernierSurface`, `useVueSurface`); in `outils/swn/galaxie/`, `index.tsx` (E-21's commands and banners), `Systeme.tsx` (E-23's commands and « Contenu »), `Carte.tsx` and `CarteSysteme.tsx` (« Plein écran », the view), `mode.ts` (`modesCadre`, `modeCadre`), `CommandesModes.tsx`, `etat-vue-cartes.ts` (the keys `systeme:`, `genere:q,r`, `route:`, `zone:`, `corps:`, `element:`); `cadre/retour.ts` (`EtatVue.modeJoueur`, read by `ecrans/outil.tsx` before its first read). Screen tests: `src/e2e/carte-modes-consulter-ecran.test.ts`, `carte-systeme-surface-ecran.test.ts`, `carte-retour-surface-ecran.test.ts`, `carte-cartes-rendu-ensemble-ecran.test.ts`. Mockup: `docs/maquettes/cartes-rendu.html` (direction only; it draws the panels in the page's theme).
 
 ## Decisions
 

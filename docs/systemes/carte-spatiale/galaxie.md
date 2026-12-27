@@ -87,7 +87,7 @@ the density of generated systems never changes based on a territory she cannot s
 Criteria:
 - Given Léa, Player, when she searches « Station fantôme » (a GM ghost system), search finds
   nothing, with no trace of hiding, and no route or zone leads there on her map.
-- Given Léa at 390 px width, when she taps « Vael », the panel opens below the map with
+- Given Léa at 390 px width, when she taps « Vael », the panel opens as a bottom sheet over the map with
   name, distance and « Trajet depuis ici ».
 - Given the « Port-Sel » → « Vael » journey of 7 hexes with drive 2, when Léa calculates it, she reads « 4,5 jours ».
 - Given Antor, GM, switching to Player mode, the private route and secret territory disappear from the
@@ -107,8 +107,8 @@ Criteria:
 |---|---|
 | Léa (Player, galaxy visible) | the map without secret systems, non-public routes or secret zones; search, measure, journey on public routes, copy a link; **no** writing control, no visibility badge, and no « Routes » choice (the control is absent, not disabled) |
 | Roxane (Player) | same as Léa |
-| Antor, Mira (GM) | what a player sees plus secret systems, non-public routes and secret zones, none of them marked on the map (« MJ seul » is read in a secret system's panel and in the « Zones ▾ » menu, « Privée » in the panel of a non-public route, « Secret » in that of a secret zone), « Routes: Toutes »; their writing controls are those of the writing section below |
-| A GM in Player mode | exactly what a player sees, with no « Routes » choice. In this slice the mode is the product's existing toggle (the one of E-9 and E-11, read as `?mode=joueur`); the screen only reads it, its own toggle in the commands row is described in the writing section below. On a hidden galaxy: the E-11 notice for Player mode, « Cette carte n'est pas visible des joueurs. » |
+| Antor, Mira (GM) | what a player sees plus secret systems, non-public routes and secret zones, none of them marked on the map (« MJ seul » is read in a secret system's panel and in the « Zones ▾ » menu; in « Éditer », « Privée » in the panel of a non-public route, « Secret » in that of a secret zone), « Routes: Toutes »; their writing controls are those of the writing section below |
+| A GM in Player mode | exactly what a player sees, with no « Routes » choice. In this slice the mode is the product's existing toggle (the one of E-9 and E-11, never written in the page's address: `?mode=joueur` goes on the API reads only, AD-cartes-rendu-3); the screen only reads it, its own toggle in the commands row is described in the writing section below. On a hidden galaxy: the E-11 notice for Player mode, « Cette carte n'est pas visible des joueurs. » |
 | Teo (no role), a player on a hidden galaxy, an invisible tool | « Page introuvable. » (hidden, no distinction between *absent* and *forbidden*) |
 
 States (the shared ones are those of the E-21 table above; this slice adds):
@@ -133,7 +133,7 @@ States (the shared ones are those of the E-21 table above; this slice adds):
 | 80-character name | truncated to 24 on the map, in full (wrapped) in the panel | — |
 
 Criteria:
-- Given Léa at 390 px on « Galaxie d'essai », when she taps « Vael », then the panel opens below the map with « Vael », « 7 cases depuis Port-Sel » (the default reference, no departure chosen) and « Trajet depuis ici ».
+- Given Léa at 390 px on « Galaxie d'essai », when she taps « Vael », then the panel opens as a bottom sheet over the map with « Vael », « 7 cases depuis Port-Sel » (the default reference, no departure chosen) and « Trajet depuis ici ».
 - Given the trial galaxy, when Léa calculates Port-Sel → Vael, engine 2, public routes, then she reads « 7 cases · 4,5 jours » and the path is highlighted.
 - Given Léa and Antor asking Port-Sel → Hesper, engine 2, when each calculates (Antor with « Toutes »), then Antor reads « 6 cases · 4 jours » through the private route and Léa « 13 cases · 8,5 jours » through Vael, with no segment of the private route.
 - Given Léa, when she types « fant » in the search, then nothing is listed and the text is « Aucun système ne correspond. »; the map shows no route, zone or hexagon marked as hidden.
@@ -207,11 +207,11 @@ Criteria:
 - Given Antor opening « Document MJ… » and creating a sheet, then the sheet holds the section « Document MJ », Léa cannot read it, and a system placed afterwards makes the dialog say « Le document n'est plus à jour. » with « Proposition en attente » (no « Proposer » button, the proposal exists) while the text is unchanged; accepting the proposal updates it; abandoning it brings « Proposer la mise à jour » back.
 - Given Antor on E-10 creating « Galaxie neuve » by « Carte de la galaxie », then it is « MJ seul », Léa does not list it; renamed « Galaxie du bord » and made visible she lists it; hidden again she reads « Page introuvable. » on its address.
 - Given 5 systems, 4 routes and 2 zones, « Supprimer la galaxie… » says the sentence above and deletes them after « Effacer la galaxie ».
-- Given Léa at 390 px, no write control is rendered; given Antor at 390 px, « Modifier la carte ▾ » holds the gestures and the form opens under the map.
+- Given Léa at 390 px, no write control is rendered; given Antor at 390 px, « Modifier la carte ▾ » holds the gestures and the form opens in the panel over the map.
 
 ## What the drawn stars and the tool change on E-21
 
-The stars of undefined hexagons come from the Rust core (B-86); the panel of any star gains « Ouvrir le système », and « Réglages du générateur… » joins the GM actions. The existing switch « Secret (MJ seul) » of a system now also works on a drawn one (it anchors it first, the dialogue says so); for a Player a hidden system is an empty cell and the routes towards it are absent. The drawn-system rules
+The stars of undefined hexagons come from the Rust core (B-86); the panel of any star gains « Entrer dans le système », and « Réglages du générateur… » joins the GM actions. The existing switch « Secret (MJ seul) » of a system now also works on a drawn one (it anchors it first, the dialogue says so); for a Player a hidden system is an empty cell and the routes towards it are absent. The drawn-system rules
 of E-21 do not change: same visibility, same promotion — « Promouvoir » and « Ancrer ce système » are one act on a drawn system (promotion + frozen interior).
 
 ## Reading the galaxy
