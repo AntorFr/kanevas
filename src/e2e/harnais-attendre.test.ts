@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { createServer, type Server } from 'node:http';
 import { after, before, describe, test } from 'node:test';
-import { type Any, attendre, attendreAbsent, attendreTexte, attendreVisible, launch, playwright, skipBrowser } from './harnais.test.js';
+import { type Any, attendre, attendreAbsent, attendreTexte, attendreVisible, connecte, connecteEdition, launch, playwright, skipBrowser, startServer } from './harnais.test.js';
+import type { Server as Kanevas } from './harnais.test.js';
 
 // The harness's own test (AD-harnais-1): `attendre` waits for a delayed response and the
 // delayed render that follows it, and names the sign that stays when a request never ends.
@@ -139,5 +140,87 @@ describe('harnais : attendre', { skip: skipBrowser }, () => {
     await pop.click('#lent');
     await pop.waitForLoadState('networkidle');
     assert.equal(await pop.locator('#m').textContent(), 'resultat');
+  });
+});
+
+/** Runs in the page: the form is only sent 400 ms after the click, as on a loaded machine. */
+function retarderEnvoi(): void {
+  addEventListener('submit', (e) => {
+    e.preventDefault();
+    const formulaire = e.target as HTMLFormElement;
+    const bouton = (e as SubmitEvent).submitter as HTMLButtonElement;
+    setTimeout(() => {
+      const champ = document.createElement('input');
+      champ.type = 'hidden';
+      champ.name = bouton.name;
+      champ.value = bouton.value;
+      formulaire.append(champ);
+      formulaire.submit();
+    }, 400);
+  });
+}
+
+describe('harnais : connexion', { skip: skipBrowser }, () => {
+  let srv: Kanevas;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let browser: any;
+  let lent: Any;
+
+  before(async () => {
+    srv = await startServer();
+    browser = await launch();
+    lent = {
+      newContext: async (options: Any) => {
+        const ctx = await browser.newContext(options);
+        await ctx.addInitScript({ content: `(${retarderEnvoi.toString()})()` });
+        return ctx;
+      },
+    };
+  });
+  after(async () => {
+    await browser?.close();
+    srv?.stop();
+  });
+
+  /** Signs in through the delayed form, then checks that a `goto` which follows stays signed in. */
+  async function resteConnecte(seConnecter: typeof connecte): Promise<void> {
+    const { ctx, page } = await seConnecter(lent, srv.base, 'antor');
+    try {
+      assert.notEqual(new URL(page.url()).pathname, '/connexion-bouchon');
+      await page.goto('/');
+      assert.notEqual(new URL(page.url()).pathname, '/connexion-bouchon');
+    } finally {
+      await ctx.close();
+    }
+  }
+
+  test("connecte rend une page connectée quand l'envoi du formulaire est retardé de 400 ms", async () => {
+    await resteConnecte(connecte);
+  });
+
+  test("connecteEdition rend une page connectée quand l'envoi du formulaire est retardé de 400 ms", async () => {
+    await resteConnecte(connecteEdition);
+  });
+
+  /** A browser whose form is never sent; its pages give up after 2 s instead of the harness's 30 s. */
+  const jamaisEnvoye = (): Any => ({
+    newContext: async (options: Any) => {
+      const ctx = await browser.newContext(options);
+      await ctx.addInitScript({ content: "addEventListener('submit', (e) => e.preventDefault())" });
+      const ouvrir = ctx.newPage.bind(ctx);
+      ctx.newPage = async () => {
+        const page = await ouvrir();
+        const borner = page.setDefaultTimeout.bind(page);
+        page.setDefaultTimeout = () => borner(2000);
+        return page;
+      };
+      return ctx;
+    },
+  });
+
+  test("une connexion dont l'envoi ne part jamais fait échouer connecte et connecteEdition, sans rendre de page", async () => {
+    for (const seConnecter of [connecte, connecteEdition]) {
+      await assert.rejects(seConnecter(jamaisEnvoye(), srv.base, 'antor'), /waitForURL: Timeout 2000ms/, seConnecter.name);
+    }
   });
 });

@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../../app.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { monterOutilsSwn, semerMondeOutilsSwn } = await import('./monde-carte-spatiale.js');
+
 const { plagesDe } = await import('./regles/forme.js');
 
 const fixture = (n: string) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../../rust/modules/coeur/tests/fixtures/${n}`, import.meta.url)), 'utf8'));
@@ -24,7 +24,7 @@ const VINGT: Array<[number, number, number, number]> = [
   [26, 22, 18, 1], [33, -2, 15, 2], [37, -44, 10, 1], [38, 3, 11, 1], [48, 27, 22, 1],
 ];
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterOutils>>;
 async function connecter(app: App, compte: string) {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
@@ -33,8 +33,8 @@ async function connecter(app: App, compte: string) {
 const one = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterOutilsSwn();
+  assert.equal(semerMondeOutilsSwn(app.db), true);
   const h: Record<string, { cookie: string }> = {};
   for (const c of ['antor', 'lea']) h[c] = await connecter(app, c);
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
@@ -49,7 +49,7 @@ async function monde() {
   const get = (who: string, q: number | string, r: number | string, suite = '') =>
     app.inject({ method: 'GET', url: `/api/univers/${E}/outils/swn/galaxie/galaxies/${g}/interieur/${q}/${r}${suite}`, headers: h[who] });
   const systeme = (q: number, r: number, nom: string | null, secret: boolean) =>
-    app.db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,3,'accent','',?,0)")
+    app.db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',?,0)")
       .run(g, E, `ens-${q}-${r}`, nom, q, r, secret ? 1 : 0).lastInsertRowid as number;
   return { app, E, g, get, systeme };
 }
@@ -153,7 +153,7 @@ test('exclusion : la lecture d\'un système ne porte ni identifiant de fiche, ni
   w.app.db.prepare("INSERT INTO swn_astres (systeme_id, cle, genre, type, orbite, heure, taille) VALUES (?,?,?,?,?,?,?)").run(sid, 'e', 'etoile', 'jaune', 0, 0, 0.2);
   for (const [q, r] of [[5, 5], [-49, -48]]) {
     const v = (await w.get('lea', q, r)).json();
-    assert.deepEqual(Object.keys(v).sort(), ['astres', 'elements', 'etat', 'formations', 'nom', 'q', 'r', 'transition', 'version_generateur']);
+    assert.deepEqual(Object.keys(v).sort(), ['astres', 'elements', 'etat', 'formations', 'nom', 'q', 'r', 'transition', 'version_generateur', 'voile']);
     for (const a of v.astres) assert.ok(!('fiche_id' in a) && !('secret' in a) && !('id' in a));
   }
 });

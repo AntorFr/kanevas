@@ -21,6 +21,7 @@ import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { migrate, openDb } from '../db/db.js';
 import { startServer, type Any, type Server } from './serveur-lot-vaisseaux.ts';
+import { PARTIES_CARTE_SPATIALE } from '../outils/swn/monde-carte-spatiale.ts';
 
 const servers: Server[] = [];
 after(() => servers.forEach((s) => s.stop()));
@@ -67,7 +68,7 @@ const catalogue = (version = 'br-1', modifications: Any[] = []): Any => ({
 
 interface Monde { V: string; antor: Client; lea: Client; srv: Server; E: number }
 async function monde(cat: Any | null = catalogue()): Promise<Monde> {
-  const srv = await startServer();
+  const srv = await startServer(undefined, PARTIES_CARTE_SPATIALE);
   servers.push(srv);
   const antor = await session(srv.base, 'antor');
   const lea = await session(srv.base, 'lea');
@@ -225,7 +226,7 @@ describe('blindage renforcé : la migration remet à 0 les lignes enregistrées'
     ins('univers', 'optimise', { effet: 'soutes_optimisees_livre' });
     ins('univers', 'simple', {});
     const lire = () => db.prepare('SELECT cle, puissance, masse, cout, valeur, version, version_catalogue FROM swn_catalogue_modifications ORDER BY cle').all();
-    assert.deepEqual(migrate(db), [59]);
+    assert.deepEqual(migrate(db), [59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69]);
     assert.deepEqual(lire(), [
       { cle: 'blind-s', puissance: 0, masse: 0, cout: 700, valeur: 0, version: 3, version_catalogue: 'v-42' },
       { cle: 'blind-u', puissance: 0, masse: 0, cout: 700, valeur: 2, version: 3, version_catalogue: 'v-42' },

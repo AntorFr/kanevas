@@ -12,7 +12,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 
 const URL_CONNEXION = '/api/instance/assistant/jeton/connexion';
 const CORPS_502 = { message: 'La connexion à l’abonnement n’a pas pu démarrer.', code: 'connexion_impossible' };
@@ -23,7 +23,7 @@ after(async () => {
 });
 
 async function monter() {
-  const app = await buildApp();
+  const app = await monterApi();
   aFermer.push(() => app.close());
   app.assistantDeps.config = { CLAUDE_CODE_OAUTH_TOKEN: '', KANEVAS_STUB: '1' } as Any;
   const res = await app.inject({

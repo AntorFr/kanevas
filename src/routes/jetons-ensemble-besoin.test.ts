@@ -9,8 +9,7 @@ import { after, before, describe, it } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, semerMondeApi } = await import('./monde-routes-api.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -59,8 +58,8 @@ async function creer(c: Client, acces: Any, extra: Any = {}): Promise<{ jid: num
 }
 
 before(async () => {
-  app = await buildApp();
-  semerBouchon(app.db);
+  app = await monterApi();
+  semerMondeApi(app.db);
   await app.listen({ port: 0, host: '127.0.0.1' });
   base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   const antor = await session('antor');

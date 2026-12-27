@@ -11,7 +11,7 @@ delete process.env.DB_PATH;
 
 const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { catalogueDe } = await import('../services/assistant/catalogue.js');
 type Any = Record<string, any>;
 type H = { cookie: string };
@@ -27,7 +27,7 @@ const IMAGES = { nom: 'aucun' } as never;
 // antor : MJ de Lame et MJ du système Zeta (nommé par l'admin) ; mira : MJ de Lame, pas de Zeta ; lea : joueuse de Lame ;
 // teo : aucun rôle ; Nue : univers rattaché à un autre système, Omega.
 async function monde() {
-  const app = await buildApp();
+  const app = await monterApi();
   await app.listen({ port: 0, host: '127.0.0.1' });
   const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   const hs: Record<string, H> = {};
@@ -58,7 +58,7 @@ async function monde() {
     return c;
   };
   const tous = async (c: Cli) => (await c.listTools()).tools.map((t) => t.name).sort();
-  const noms = async (c: Cli) => (await tous(c)).filter((n) => n.startsWith('systeme_'));
+  const noms = async (c: Cli) => (await tous(c)).filter((n) => n.startsWith('systeme_') && !n.endsWith('_son'));
   const outil = async (c: Cli, name: string, args: Record<string, unknown>) => {
     const r = await c.callTool({ name, arguments: args });
     const t = (r.content as { text: string }[])[0]!.text;
@@ -296,7 +296,7 @@ test('B-118 assistant : MJ du système huit outils, MJ d’univers non MJ trois 
   const w = await monde();
   try {
     const cat = (c: string, u = w.lame.id) => catalogueDe(w.app.db, w.compte(c), u, { porte: 'assistant', images: IMAGES });
-    const sys = (c: string) => cat(c).outils.map((o) => o.nom).filter((n) => n.startsWith('systeme_')).sort();
+    const sys = (c: string) => cat(c).outils.map((o) => o.nom).filter((n) => n.startsWith('systeme_') && !n.endsWith('_son')).sort();
     const tous = (c: string) => cat(c).outils.map((o) => o.nom);
     assert.deepEqual(sys('antor'), HUIT);
     assert.deepEqual(sys('mira'), LECTURES);

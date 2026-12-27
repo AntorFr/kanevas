@@ -7,8 +7,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterInstance } = await import('./monde-routes-instance.js');
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type H = { cookie: string };
 type L = { id: number; titre: string; origine: string; systeme?: { id: number; nom: string } };
 
@@ -21,7 +21,7 @@ async function connecter(app: App, compte: string): Promise<H> {
 const appel = (app: App, h: H, method: 'GET' | 'POST' | 'PATCH' | 'PUT', url: string, payload?: object) => app.inject({ method, url, headers: h, payload });
 
 async function monde() {
-  const app = await buildApp();
+  const app = await monterInstance();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const mira = await connecter(app, 'mira');

@@ -35,6 +35,20 @@ export interface Geree {
   composant: boolean;
 }
 
+/** One sound entry of a section as the sheet read carries it (E-36, `EntreeSon` of the service). */
+export interface EntreeSonSection {
+  position: number;
+  /** The sound, when the reader reads it; null for a missing one (GM only). */
+  son: { cle: string; nom: string; type: 'musique' | 'fond' | 'bruitage'; visibilite: 'joueurs' | 'mj'; boucleSansCouture: boolean } | null;
+  /** A missing sound (GM only); `cle` when the sound still exists but the GM no longer reads it (removed). */
+  manquant: { nom: string; description: string; ou: string; cle?: string } | null;
+  libelle: string;
+  lecture: 'musique' | 'fond' | 'bruitage' | null;
+  gainDb: number;
+  boucle: boolean;
+  consigne: string;
+}
+
 export interface SectionVue {
   id: number;
   titre: string;
@@ -51,6 +65,8 @@ export interface SectionVue {
   audience?: Audience;
   /** Present for a section written by a tool (no editor, a banner). */
   geree?: Geree;
+  /** The sound entries the reader reads (E-36); absent or empty when none. */
+  sons?: EntreeSonSection[];
 }
 
 export interface Fiche {
@@ -71,7 +87,12 @@ export interface Fiche {
   sousType?: string | null;
   charge: { v?: number; pj?: boolean; statut?: string; disparu?: boolean };
   /** The sheet's illustration (AD-93): `jeton` changes at each replacement and goes in the image address. */
-  illustration?: { id: number; jeton: string } | { fermee: true; message: string } | { attente: true; cle: string } | null;
+  illustration?: { id: number; jeton: string } | { fermee: true; message: string } | { attente: true; cle: string }
+    /** The live image of a body (AD-image-astre-2): `adresse` is the route, the client adds `?cote=`. */
+    | { vivante: true; adresse: string; nom: string }
+    /** The body of a live illustration is gone (GM only, AD-image-astre-3). */
+    | { orpheline: true; message: string }
+    | null;
   /** Aliases and labels (AD-118), sorted by the server. */
   alias?: string[];
   etiquettes?: string[];
@@ -146,6 +167,12 @@ export interface PropsBlocSection {
   suffixeMode?: string;
   /** Refetches the sheet after a write. */
   rafraichir: () => Promise<void>;
+  /**
+   * The sheet is an element of a system's space (E-36 on a system, AD-sons-9): the list is written at the system's door and
+   * the choice list offers its library alone. `lecture` is the door that serves the sounds to this reader: the system's for
+   * its GM, the universe's of a GM of an attached universe otherwise.
+   */
+  systeme?: { id: number; lecture: string };
 }
 
 /** A line of a tool's block: its text and the in-app address it opens. */

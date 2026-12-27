@@ -1,4 +1,4 @@
-// Doors of lot « acces » (docs/tests-ecran/lot-acces.md): what the screen tests of `src/e2e/import-fil-*.test.ts`
+// Doors of lot « acces » (docs/guides/tests-ecran/lot-acces.md): what the screen tests of `src/e2e/import-fil-*.test.ts`
 // proved through the browser, proved here through the API (Fastify `inject`, no browser).
 // Tokens are made through the session route like the E-18 screen does; the server clock is moved with `app.horloge`.
 import assert from 'node:assert/strict';
@@ -8,8 +8,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterApi } = await import('./monde-routes-api.js');
+type App = Awaited<ReturnType<typeof monterApi>>;
 
 const T0 = Date.parse('2026-10-12T10:00:00Z');
 const JOUR = 86400_000;
@@ -39,7 +39,7 @@ async function connecter(app: App, compte: string) {
 
 /** A world: Antor GM of « Essai » and « Autre », Léa a player of « Essai ». The clock is `monde.regler`. */
 async function monde() {
-  const app = await buildApp();
+  const app = await monterApi();
   let t = T0;
   app.horloge = () => new Date(t);
   const antor = await connecter(app, 'antor');
@@ -661,9 +661,9 @@ test('B-46 open batch > a token revoked while its batch is open gets 401 on the 
 // ---------------------------------------------------------------- stub world
 
 test('stub world > the token of the stub acts in « Essai Kanka », seeded with Antor GM and Léa a player', async () => {
-  const { semerBouchon, JETON_BOUCHON } = await import('../bouchon/depart.js');
-  const app = await buildApp();
-  assert.ok(semerBouchon(app.db), 'the stub world is seeded');
+  const { semerMondeApi, JETON_BOUCHON } = await import('./monde-routes-api.js');
+  const app = await monterApi();
+  assert.ok(semerMondeApi(app.db), 'the stub world is seeded');
   const essai = (app.db.prepare('SELECT id FROM univers WHERE nom = ?').get('Essai Kanka') as { id: number }).id;
   const imp = (methode: string, chemin: string, payload?: object) =>
     app.inject({ method: methode as 'GET', url: `/api/import/v1/univers/${essai}${chemin}`, headers: { authorization: `Bearer ${JETON_BOUCHON}` }, payload });

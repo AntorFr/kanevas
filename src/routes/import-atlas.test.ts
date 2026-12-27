@@ -9,22 +9,24 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
+const { semerMondeApi } = await import('./monde-routes-api.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { creerGalaxie } = await import('../services/swn/galaxies.js');
 const { lireInterieur } = await import('../services/swn/interieur.js');
 const { creerFiche } = await import('../services/fiches.js');
 const { modifierAstre } = await import('../services/swn/ecriture-systeme.js');
+const { graineDe } = await import('../wasm/coeur.js');
 
 const G = 'swn/galaxie';
 const ESSAI = fileURLToPath(new URL('../outils/swn/exemples/atlas-essai.json', import.meta.url));
 const atlas = () => JSON.parse(readFileSync(ESSAI, 'utf8'));
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterApi(avecCarteSpatiale());
+  assert.equal(semerMondeApi(app.db, SEMIS_CARTE_SPATIALE), true);
   const id = (n: string) => trouverCompte(app.db, n)!.id;
   const un = (sql: string, ...p: unknown[]) => app.db.prepare(sql).get(...p) as any;
   const E = un('SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
@@ -82,7 +84,8 @@ test("atlas d'essai : tout créé, rejeu identique tout inchangé aux mêmes ver
   assert.equal(v.transition, 14.5);
   const p1 = v.astres.find((a: any) => a.cle === 'planete-un')!;
   assert.deepEqual([p1.orbite, p1.heure, p1.taille, p1.type], [3.5, 2.25, 1, 'tellurique']);
-  assert.deepEqual(p1.aspect, { mer: 0.6, nuages: 0.4 });
+  // the seed is written at the creation of the row (AD-aspects-socle-2)
+  assert.deepEqual(p1.aspect, { mer: 0.6, nuages: 0.4, graine: await graineDe('vael', 'planete-un') });
   const lune = v.astres.find((a: any) => a.cle === 'lune-un')!;
   assert.deepEqual([lune.genre, lune.parent_cle, lune.orbite, lune.heure], ['lune', 'planete-un', 0.4, 6]);
   const p2 = v.astres.find((a: any) => a.cle === 'planete-deux')!;

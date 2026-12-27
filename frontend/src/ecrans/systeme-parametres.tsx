@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { useMoi, useTitreAriane } from '../cadre-contexte';
-import { GROUPE_ADMIN, rolesDeSysteme } from '../items';
+import { GROUPE_ADMIN, rolesDeSysteme } from '../menu';
 import type { Ecran } from '../registre';
 import { useSysteme } from '../systeme-contexte';
 import type { SystemeComplet } from '../types';
@@ -16,6 +16,18 @@ import './liste.css';
 import './reglages.css';
 
 const PLUS_DROIT = 'Vous ne pouvez plus modifier ce système.';
+
+/** The three callbacks `BlocsParametres` gives the types block, without React: a saved switch reads the system again. */
+export function rappelsTypes(recharger: () => void, setPlusDroit: (v: boolean) => void, setSurcharge: (f: (s: Record<string, boolean>) => Record<string, boolean>) => void) {
+  return {
+    onChange: (t: string, active: boolean) => setSurcharge((s) => ({ ...s, [t]: active })),
+    onEnregistre: recharger,
+    onDroitPerdu: () => {
+      setPlusDroit(true);
+      recharger();
+    },
+  };
+}
 
 /** The blocks « Types de fiche » and « Outils » of a system; a change of types read again so the bar follows. */
 export function BlocsParametres({ systeme, mode, recharger }: { systeme: SystemeComplet; mode: string | null; recharger: () => void }) {
@@ -43,12 +55,7 @@ export function BlocsParametres({ systeme, mode, recharger }: { systeme: Systeme
         actifs={types}
         nbUnivers={systeme.nbUnivers}
         peutEcrire={systeme.peutEcrire}
-        onChange={(t, active) => setSurcharge((s) => ({ ...s, [t]: active }))}
-        onEnregistre={recharger}
-        onDroitPerdu={() => {
-          setPlusDroit(true);
-          recharger();
-        }}
+        {...rappelsTypes(recharger, setPlusDroit, setSurcharge)}
       />
       </div>
       {peutLireOutils(systeme, mode) && (

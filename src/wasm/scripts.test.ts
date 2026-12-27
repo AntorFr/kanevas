@@ -1,6 +1,7 @@
 // Refusals of scripts/rust-wasm.sh and scripts/copier-wasm.mjs (AD-rust-3, AD-rust-10): they must name the
 // tool, the two versions, or the command to run. None of these paths compiles Rust.
 import { spawnSync } from 'node:child_process';
+import { readFileTmp } from '../routes/fichiers-temporaires.js';
 import { mkdtempSync, mkdirSync, readFileSync, symlinkSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -85,7 +86,7 @@ test('copier-wasm.mjs copie rust/pkg vers dist/wasm sans compiler', () => {
     writeFileSync(join(dir, 'rust/pkg/m/m_bg.wasm'), 'x');
     const r = spawnSync('node', [join(racine, 'scripts/copier-wasm.mjs')], { cwd: dir, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(readFileSync(join(dir, 'dist/wasm/m/m_bg.wasm'), 'utf8'), 'x');
+    assert.equal(readFileTmp(join(dir, 'dist/wasm/m/m_bg.wasm'), 'utf8'), 'x');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

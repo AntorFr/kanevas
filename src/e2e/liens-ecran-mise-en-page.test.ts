@@ -89,7 +89,7 @@ for (const [l, h, th] of [[1440, 900, 'light'], [1440, 900, 'dark'], [390, 844, 
         const top = document.elementFromPoint(x, y);
         if (y < 0 || y > innerHeight || !top || !(e === top || e.contains(top))) out.push(`${nom} @${Math.round(x)},${Math.round(y)} recouvert par ${top?.tagName}.${top?.className} ${top?.getAttribute('aria-label') ?? ''}`);
       }
-      const asst = document.querySelector('.asst-bouton')?.getBoundingClientRect();
+      const asst = document.querySelector('#assistant-bouton button')?.getBoundingClientRect();
       if (asst) for (const [nom, e] of cibles) {
         const r = e.getBoundingClientRect();
         if (r.bottom > 0 && r.top < innerHeight && r.left < asst.right && r.right > asst.left && r.top < asst.bottom && r.bottom > asst.top) out.push(`${nom} intersecte le bouton de l'assistant`);

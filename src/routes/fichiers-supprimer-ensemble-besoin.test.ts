@@ -14,15 +14,16 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = mkdtempSync(join(tmpdir(), 'fichiers-suppr-ens-'));
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon, semerIllustrations } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-instance.js');
+const { semerIllustrations } = await import('./monde-illustrations.js');
 const { creerJeton } = await import('../services/jetons.js');
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
 const PNG2 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 9, 8, 7, 6]);
 const PDF = Buffer.from('%PDF-1.4 suppression');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type H = Record<string, string>;
 
 async function connecter(app: App, compte: string): Promise<H> {
@@ -52,8 +53,8 @@ function multipart(nom: string, contenu: Buffer, champs: Record<string, string> 
 }
 
 async function monter() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   await semerIllustrations(app.db, process.env.ATTACHMENTS_DIR!);
   const u = app.db.prepare("SELECT id FROM univers WHERE nom = 'Essai Kanka'").get() as { id: number };
   const autre = app.db.prepare("SELECT id FROM univers WHERE nom = 'Lame d''Ébène'").get() as { id: number };

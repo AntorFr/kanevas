@@ -3,7 +3,13 @@
 // Stub world with the seed: « Éneria d'essai » (Antor GM, Léa player, system with the trial module).
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { attendre, connecte, launch, skipBrowser, startServer, texte, type Any, type Server } from './harnais.test.ts';
+import { attendre, connecte, launch, ouvrirMenuUnivers, skipBrowser, startServer, texte, type Any, type Server } from './harnais.test.ts';
+
+/** A tool's line lives in the universe menu (E-42): open it, then look the line up. */
+async function lienOutil(page: Any, nom: string): Promise<Any> {
+  return (await ouvrirMenuUnivers(page)).getByRole('link', { name: new RegExp(`^${nom}(?![\\p{L}\\d])`, 'u') });
+}
+const fermerMenu = (page: Any) => page.keyboard.press('Escape');
 
 describe('section « Outils » de la barre et écran d’un outil', { skip: skipBrowser }, () => {
   let srv: Server;
@@ -62,23 +68,19 @@ describe('section « Outils » de la barre et écran d’un outil', { skip: skip
     const vusLea = modules(lea.page);
     const vusAntor = modules(antor.page);
     await lea.page.goto(`/univers/${universId}`);
-    await lea.page.getByRole('link', { name: 'Essai A', exact: true }).waitFor();
+    await (await lienOutil(lea.page, 'Essai A')).waitFor();
     await antor.page.goto(`/univers/${universId}`);
-    await antor.page.getByRole('link', { name: 'Essai B', exact: true }).waitFor();
+    await (await lienOutil(antor.page, 'Essai B')).waitFor();
     for (const p of [lea.page, antor.page]) {
-      assert.equal(await p.getByText('Outils', { exact: true }).count(), 1);
-      assert.equal(await p.getByRole('link', { name: 'Essai A', exact: true }).count(), 1);
-      assert.equal(await p.getByRole('link', { name: 'Essai B', exact: true }).count(), 1);
+      assert.equal(await (await lienOutil(p, 'Essai A')).count(), 1);
+      assert.equal(await (await lienOutil(p, 'Essai B')).count(), 1);
     }
-    // order: after « Cartes », before « Lore »
-    const t = await texte(antor.page);
-    assert.ok(t.indexOf('Cartes') < t.indexOf('Outils') && t.indexOf('Outils') < t.indexOf('Lore'), t);
     await antor.page.screenshot({ path: '/tmp/cap/barre-antor.png' });
     await lea.page.screenshot({ path: '/tmp/cap/barre-lea.png' });
     assert.deepEqual(vusAntor.concat(vusLea), [], 'aucun module de code avant ouverture');
 
     // Antor opens Essai A
-    await antor.page.getByRole('link', { name: 'Essai A', exact: true }).click();
+    await (await lienOutil(antor.page, 'Essai A')).click();
     await antor.page.waitForURL((x: URL) => /^\/univers\/[^/]+\/outils\/essai\/a$/.test(x.pathname));
     await antor.page.getByRole('heading', { name: 'Essai A' }).waitFor();
     const ta = await texte(antor.page);
@@ -93,15 +95,19 @@ describe('section « Outils » de la barre et écran d’un outil', { skip: skip
     // « MJ seul » for the players
     await put(antor.page, `${cible}/essai/a/visibilite`, { mj: true, joueur: false });
     await lea.page.goto(`/univers/${universId}`);
-    await lea.page.getByRole('link', { name: 'Essai B', exact: true }).waitFor();
-    assert.equal(await lea.page.getByRole('link', { name: 'Essai A', exact: true }).count(), 0);
+    await (await lienOutil(lea.page, 'Essai B')).waitFor();
+    assert.equal(await (await lienOutil(lea.page, 'Essai A')).count(), 0);
+    await fermerMenu(lea.page);
     // Antor in player mode sees what Léa sees
     await antor.page.goto(`/univers/${universId}/outils/essai/b`);
     await antor.page.getByRole('heading', { name: 'Essai B' }).waitFor();
-    await antor.page.getByRole('link', { name: 'Essai A', exact: true }).waitFor();
+    await (await lienOutil(antor.page, 'Essai A')).waitFor();
+    await fermerMenu(antor.page);
     await antor.page.getByRole('radio', { name: 'Mode Joueur' }).check();
-    await antor.page.waitForFunction(() => ![...document.querySelectorAll('a')].some((a) => a.textContent?.trim() === 'Essai A'));
-    assert.equal(await antor.page.getByRole('link', { name: 'Essai B', exact: true }).count(), 1);
+    await antor.page.waitForFunction(() => document.body.innerText.includes('Mode Joueur : vous voyez'));
+    assert.equal(await (await lienOutil(antor.page, 'Essai A')).count(), 0);
+    assert.equal(await (await lienOutil(antor.page, 'Essai B')).count(), 1);
+    await fermerMenu(antor.page);
     await antor.page.screenshot({ path: '/tmp/cap/barre-antor-joueur.png' });
     await antor.ctx.close();
     await lea.ctx.close();
@@ -128,24 +134,29 @@ describe('section « Outils » de la barre et écran d’un outil', { skip: skip
     const sys = u.systemeId ?? u.systeme_id ?? u.systeme?.id;
     const cible = sys ? `/api/systemes/${sys}/outils` : `/api/univers/${id}/outils`;
     await antor.page.goto(`/univers/${id}`);
-    await antor.page.getByRole('link', { name: 'Essai B', exact: true }).waitFor();
+    await (await lienOutil(antor.page, 'Essai B')).waitFor();
+    await fermerMenu(antor.page);
     await put(antor.page, `${cible}/essai/b/activation`, { active: false });
     await put(antor.page, `${cible}/essai/a/activation`, { active: false });
     // not refreshed until the event
-    assert.equal(await antor.page.getByRole('link', { name: 'Essai B', exact: true }).count(), 1);
+    assert.equal(await (await lienOutil(antor.page, 'Essai B')).count(), 1);
+    await fermerMenu(antor.page);
     await antor.page.evaluate(() => {
       (window as Any).marque = 'meme-page';
       window.dispatchEvent(new Event('kanevas:outils-modifies'));
     });
-    await antor.page.waitForFunction(() => ![...document.querySelectorAll('a')].some((a) => a.textContent?.trim() === 'Essai B'));
+    await antor.page.waitForFunction(() => document.querySelector('.bouton-univers') !== null);
+    await (await ouvrirMenuUnivers(antor.page)).waitFor();
+    await antor.page.waitForFunction(() => ![...document.querySelectorAll('[role=dialog] a')].some((a) => /^Essai B/.test(a.textContent?.trim() ?? '')));
     assert.equal(await antor.page.evaluate(() => (window as Any).marque), 'meme-page');
-    assert.equal(await antor.page.getByText('Outils', { exact: true }).count(), 0, 'plus aucun outil: pas de section');
+    await fermerMenu(antor.page);
     await antor.page.screenshot({ path: '/tmp/cap/evenement.png' });
     // reactivation + event brings it back
     await put(antor.page, `${cible}/essai/a/activation`, { active: true });
     await put(antor.page, `${cible}/essai/b/activation`, { active: true });
     await antor.page.evaluate(() => window.dispatchEvent(new Event('kanevas:outils-modifies')));
-    await antor.page.getByRole('link', { name: 'Essai B', exact: true }).waitFor();
+    await antor.page.waitForFunction(() => true);
+    await (await lienOutil(antor.page, 'Essai B')).waitFor();
     await antor.ctx.close();
   });
 
@@ -176,9 +187,7 @@ describe('section « Outils » de la barre et écran d’un outil', { skip: skip
     const id = liste.find((x) => x.nom === "Éneria d'essai").id as number;
     await antor.page.setViewportSize({ width: 360, height: 740 });
     await antor.page.goto(`/univers/${id}`);
-    await antor.page.getByRole('button', { name: 'Menu', exact: true }).click();
-    await antor.page.getByRole('link', { name: 'Essai B', exact: true }).waitFor();
-    assert.equal(await antor.page.getByText('Outils', { exact: true }).count(), 1);
+    await (await lienOutil(antor.page, 'Essai B')).waitFor();
     await antor.page.screenshot({ path: '/tmp/cap/tiroir-360.png' });
     await antor.ctx.close();
   });

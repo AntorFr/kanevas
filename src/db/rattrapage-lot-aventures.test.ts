@@ -51,8 +51,10 @@ describe('A database at the schema of main opened by the application', () => {
     process.env.NODE_ENV = 'test';
     process.env.KANEVAS_STUB = '1';
     process.env.DB_PATH = chemin;
-    const { buildApp } = await import('../app.js');
-    app = await buildApp();
+    const { monterApp } = await import('../app-socle.js');
+    const { registerBouchonRoutes } = await import('../routes/bouchon.js');
+    const { registerFichesRoutes } = await import('../routes/fiches.js');
+    app = await monterApp({ ouvertes: [registerBouchonRoutes], gardees: [registerFichesRoutes] });
     const r = await app.inject({
       method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: 'compte=antor',
     });

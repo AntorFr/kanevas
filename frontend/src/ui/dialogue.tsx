@@ -31,6 +31,9 @@ export function BoiteDialogue({
   focusChamp,
   annulation,
   empilee,
+  actionPrimaire,
+  sansEcriture,
+  actionsFixes,
   children,
 }: {
   titre: string;
@@ -53,17 +56,23 @@ export function BoiteDialogue({
   /**
    * `danger` (red bin, danger button) or `mj` (GM amber badge, primary button): a reversible GM closing; `neutre`
    * (anchor, neutral badge, GM-amber button): a placement or an addition; `restauration` (accent badge, primary button):
-   * a restoration (E-24).
+   * a restoration (E-24); `principale` (accent badge, primary button): a gesture that is not a GM's secret (E-45).
    */
-  variante?: 'danger' | 'mj' | 'neutre' | 'restauration';
+  variante?: 'danger' | 'mj' | 'neutre' | 'restauration' | 'principale';
   /** The dialog carries fields: `role="dialog"` (a pure confirmation stays `alertdialog`). */
   formulaire?: boolean;
+  /** Narrow screens: the fields scroll under the title, the actions stay in view (a long form). */
+  actionsFixes?: boolean;
   /** The focus enters on the first field rather than on « Annuler » (« Ajouter », « Rayon »; the anchoring keeps « Annuler »). */
   focusChamp?: boolean;
   /** Label of the neutral button when the default « Annuler » reads wrong (« Rester »). */
   annulation?: string;
   /** Under 600 px the buttons stack, the action first and « Annuler » last (E-9, E-14, E-15). */
   empilee?: boolean;
+  /** The action is the primary button, not the GM's amber of the `neutre` variant (a gesture anyone makes: a roll). */
+  actionPrimaire?: boolean;
+  /** The action writes nothing to the server (a roll of dice made in the page): it stays available with the connection lost. */
+  sansEcriture?: boolean;
   children?: ReactNode;
 }) {
   const Pastille = icone ?? (variante === 'neutre' ? Anchor : Trash2);
@@ -122,14 +131,14 @@ export function BoiteDialogue({
       }}
     >
       <div
-        className="boite"
+        className={`boite${actionsFixes ? ' actions-fixes' : ''}`}
         role={formulaire ? 'dialog' : 'alertdialog'}
         aria-modal="true"
         aria-labelledby={idTitre}
         aria-describedby={idTexte}
         ref={ref}
       >
-        <span className={`boite-icone${variante === 'danger' ? '' : ` ${variante}`}`} aria-hidden="true">
+        <span className={`boite-icone${variante === 'danger' ? '' : ` ${variante === 'principale' ? 'restauration' : variante}`}`} aria-hidden="true">
           <Pastille size={16} strokeWidth={1.75} />
         </span>
         <div className="boite-corps">
@@ -142,10 +151,10 @@ export function BoiteDialogue({
             </button>
             {action && <Bouton
               icone={iconeAction}
-              variante={variante === 'neutre' ? 'mj' : variante === 'mj' || variante === 'restauration' ? 'principal' : 'danger'}
+              variante={actionPrimaire ? 'principal' : variante === 'neutre' ? 'mj' : variante === 'mj' || variante === 'restauration' || variante === 'principale' ? 'principal' : 'danger'}
               enCours={libelleEnCours ? undefined : enCours}
               disabled={desactive || (libelleEnCours ? enCours : undefined)}
-              ecrit
+              ecrit={!sansEcriture}
               onClick={onConfirmer}
             >
               {enCours && libelleEnCours ? libelleEnCours : action}

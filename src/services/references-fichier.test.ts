@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
 
-import { semerBouchon } from '../bouchon/depart.js';
+import { semerMonde } from '../routes/monde-semis.js';
 import { migrate, openDb } from '../db/db.js';
 import { ajouterFichier, impactFichier } from './fichiers.js';
 import { extraireReferencesFichier } from './markdown.js';
@@ -36,7 +36,7 @@ test('extraireReferencesFichier : ni code, ni identifiant hors grammaire, ni aut
 test('Utilisé dans / impact : un identifiant en code ou à zéros en tête ne compte pas, un lien ou une image oui', async () => {
   const db = openDb(':memory:');
   migrate(db);
-  semerBouchon(db);
+  semerMonde(db, { essai: false });
   const antor = { compteId: (db.prepare("SELECT id FROM comptes WHERE username = 'antor'").get() as { id: number }).id };
   const univers = (db.prepare("SELECT id FROM univers WHERE nom = 'Lame d''Ébène'").get() as { id: number }).id;
   const s = db.prepare('SELECT s.id, s.fiche_id AS ficheId FROM sections s JOIN fiches f ON f.id = s.fiche_id WHERE f.titre = ? AND s.titre = ?').get('Port-Sel', 'Histoire') as { id: number; ficheId: number };

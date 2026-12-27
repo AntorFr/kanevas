@@ -6,7 +6,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { attendre, attendreTransitions, connecte, launch, skipBrowser, startServer, texte, type Any, type Server } from './harnais.test.ts';
+import { attendre, attendreTransitions, connecte, launch, ouvrirMenuUnivers, skipBrowser, startServer, texte, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-vx';
 const CODE = /\/assets\/vaisseaux-[^/]*\.js/;
@@ -43,9 +43,9 @@ describe('E-22 concepteur de vaisseaux et section « Caractéristiques » de E-9
   it('Léa : code différé, alerte bloquante, enregistrement, fiche E-9', async () => {
     const { page, ctx, codes } = await ouvre('Léa');
     await page.goto(`/univers/${univers}`);
-    await page.getByRole('link', { name: 'Concepteur de vaisseaux' }).first().waitFor();
+    await (await ouvrirMenuUnivers(page)).getByRole('link', { name: /^Concepteur de vaisseaux/ }).first().waitFor();
     assert.equal(codes.length, 0, 'code non demandé avant l\'ouverture');
-    await page.getByRole('link', { name: 'Concepteur de vaisseaux' }).first().click();
+    await (await ouvrirMenuUnivers(page)).getByRole('link', { name: /^Concepteur de vaisseaux/ }).first().click();
     await page.getByRole('link', { name: "Vent d'Orak" }).click();
     await page.getByRole('heading', { name: "Vent d'Orak" }).waitFor();
     assert.ok(codes.length >= 1);

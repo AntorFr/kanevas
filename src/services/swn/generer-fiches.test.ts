@@ -6,7 +6,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { semerMondeOutilsSwn } = await import('../../outils/swn/monde-carte-spatiale.js');
 const c = await import('../catalogues.js');
 const o = await import('../outils.js');
 const { etatFichesRegles, genererFichesRegles } = await import('./fiches-regles.js');
@@ -22,7 +22,7 @@ const TITRES = ['Règles — Coques', 'Règles — Moteurs', 'Règles — Aména
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  semerBouchon(db);
+  semerMondeOutilsSwn(db);
   const compte = (n: string) => (db.prepare('SELECT id FROM comptes WHERE username = ?').get(n) as any).id as number;
   const u = (db.prepare('SELECT id FROM univers WHERE nom = ?').get("Éneria d'essai") as any).id as number;
   const inconnu = Number((db.prepare("INSERT INTO comptes (username, cree_le) VALUES ('sans-role', 'x')").run()).lastInsertRowid);
@@ -101,7 +101,7 @@ test('appliquer la proposition à la place : texte et table à jour, l\'état re
 
 test('catalogue vide : sept fiches, « Aucun élément dans le catalogue. » ×6 et « Aucun exemple. »', () => {
   const { db, u, antor, lea } = monde();
-  for (const n of ['coques', 'moteurs', 'amenagements', 'defenses', 'armes', 'modifications', 'exemples']) db.exec(`DELETE FROM swn_catalogue_${n}`);
+  for (const n of ['coques', 'moteurs', 'amenagements', 'defenses', 'armes', 'modifications', 'exemples']) db.prepare(`DELETE FROM swn_catalogue_${n}`).run();
   for (const n of ['coques', 'moteurs', 'amenagements', 'defenses', 'armes', 'modifications', 'exemples']) {
     assert.equal(c.resoudreElements(db, u, OUTIL, n).length, 0, n);
   }

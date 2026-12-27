@@ -1,5 +1,5 @@
 // Doors of the lot « outils » for `src/e2e/sections-gerees-besoin-ensemble.test.ts` and `src/e2e/sections-gerees-ecran.test.ts`
-// (docs/tests-ecran/lot-outils.md): a managed section recalculated, found by the search, hidden from the players with its sheet, and the
+// (docs/guides/tests-ecran/lot-outils.md): a managed section recalculated, found by the search, hidden from the players with its sheet, and the
 // proposal path of a setting change, in-process on the trial world (no browser). The rest is `src/routes/sections-gerees-api.test.ts`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

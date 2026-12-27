@@ -45,6 +45,7 @@ export function registerJetonsRoutes(app: FastifyInstance) {
       request.session!.id,
       { nom: b.nom, dureeJours: b.dureeJours, acces: b.acces, outils: b.outils, contenu: b.contenu, systemes: b.systemes },
       app.horloge(),
+      { session: true, admin: request.session!.groups.includes(GROUPE_ADMIN) },
     );
     return reply.code(201).send({ jeton, valeur });
   });

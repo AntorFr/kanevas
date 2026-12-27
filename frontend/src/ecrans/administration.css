@@ -59,3 +59,6 @@
 .jeton-assistant.moteur-images .bouton.danger:hover { background: var(--danger-fond); filter: none; }
 .jeton-assistant .moteur-valeur .valeur-copiable-bloc { flex: 1 1 20rem; }
 .jeton-assistant .moteur-valeur .valeur-copiable code { white-space: normal; overflow-wrap: anywhere; max-height: 64px; overflow-y: auto; }
+
+/* E-39 link under the list of universes */
+.lien-bibliotheque { display: inline-flex; align-items: center; gap: var(--e-2); margin-top: var(--e-3); }
