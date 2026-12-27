@@ -79,7 +79,7 @@ the density of generated systems never changes based on a territory she cannot s
 | empty | GM: « Aucun système défini. Placez-en un ou promouvez un système généré. »; Player: « Rien à voir sur cette carte pour l'instant. » |
 | loading | « Chargement de la carte… » (blocks arrive progressively) |
 | error | block not arriving: block stays empty, « Impossible de charger une partie de la carte. » + « Réessayer » |
-| offline | displayed view stays, « Connexion perdue. » banner, writes disabled |
+| offline | displayed view stays, « Connexion perdue. » banner, writes disabled; the galaxy's entries in « Commandes » (« Réglages du générateur… » included) are inert (`aria-disabled`) until the connection is back |
 | refusal | map not visible to role, or tool invisible: « Page introuvable. » (GM in Player mode on hidden map: E-11 notice) |
 | long content | 500 defined systems, 52 routes: every defined system keeps its name at every zoom while « Noms » is ticked; a name is cut at 24 characters on the map |
 | conflict | « Ce système a changé depuis que vous l'avez ouvert. » + « Recharger » |
