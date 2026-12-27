@@ -177,7 +177,14 @@ const parse = <T>(texte: string | null, defaut: T): T => {
 };
 
 /** The cache of a computation: the rules mark is recomputed at each read, never stored (AD-personnages-monter-7). */
-const enCache = (r: Resultat): string => JSON.stringify({ ...r, problemes: undefined });
+const enCache = (r: Resultat): string => {
+  // What only the sheet's page shows of a level is recomputed at each read too.
+  const fiche = { ...r.fiche };   // the other keys keep their order
+  delete fiche.etapes;
+  delete fiche.pv_niveau;
+  if (fiche.talents) fiche.talents = fiche.talents.map(({ pris_au: _, ...t }: Record<string, unknown>) => t);
+  return JSON.stringify({ ...r, problemes: undefined, fiche });
+};
 
 /** The module's computation of a row: its history, its columns and its state of play, against the catalogue of now. */
 function calculerLigne(db: Db, l: LignePersonnage): Resultat {
