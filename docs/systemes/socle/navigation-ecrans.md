@@ -16,7 +16,7 @@ The mockups `docs/maquettes/nav-*.html` are painted in the current charter (its 
 | **object** | the documents' top bar, no tree, one thing and its actions — **described, not built in this epic** (B-164) | none; built with its first screen |
 | **broadcast** | nothing | E-30 |
 
-**« Retour à … »** (B-168) is the top bar's control after « Ouvrir la fiche » (before the search); it exists on the documents frame only, never on a surface. The player bar of `kanevas-sons` (E-33) stays at the foot of every frame but broadcast (on a surface **temporarily**, Monsieur 2026-12-11: reworked later, outside this epic); the banners (lost connection, Player mode) stay under the top bar, and over a surface they sit under the pill.
+**« Retour à … »** (B-168) is the top bar's control after « Ouvrir la fiche » (before the search); it exists on the documents frame only, never on a surface. The player bar of `kanevas-sons` (E-34) stays at the foot of every frame but broadcast (on a surface **temporarily**, Monsieur 2026-12-11: reworked later, outside this epic); the banners (lost connection, Player mode) stay under the top bar, and over a surface they sit under the pill.
 
 ### Every current screen: its nature and the menu line that leads to it
 
@@ -36,7 +36,7 @@ The mockups `docs/maquettes/nav-*.html` are painted in the current charter (its 
 | E-4 Members, E-14 Settings (with « Outils », E-20), E-18 API access, E-24 History | documents, no tree | right: « Membres », « Paramètres », « Accès par API », « Historique » (GM) |
 | E-12 Assistant | panel, any frame | the button (B-171) |
 | E-30 Table display | broadcast | E-29 « Écran joueurs » as today |
-| `kanevas-sons`: E-31 Sounds (universe), the sonothèque (instance), E-33 bar | documents, no tree; the bar is global | left: « Sons »; right, instance block: « Banque de sons » |
+| `kanevas-sons`: E-31 Sounds (universe), the sonothèque (instance), E-34 bar | documents, no tree; the bar is global | left: « Sons »; right, instance block: « Banque de sons » |
 
 Old sidebar entries: « Rechercher » → the bar's search, `/` and E-17 (« Chercher … dans tout l'univers ») · « Vue d'ensemble », « Comptes-rendus », « Lore » types → the knowledge base's tree · « Cartes » → left tool ·
 « Médiathèque » → right · « Outils » section → the left tools (a tool the server lists with `horsBarre` stays out, as today, and is reached from « Cartes ») · « Univers » section → right · « Administration » → right,
@@ -88,7 +88,7 @@ Its button leaves the floating bottom-right corner (B-171). On documents it is t
 
 ### Neighbouring epics
 
-`kanevas-sons`: « Sons » (left, GM), « Banque de sons » (right, instance block) and the bar E-33 are lines and a global element by registration; `kanevas-agentique`: the agentic library is a line of the instance block, its assistant tools are
+`kanevas-sons`: « Sons » (left, GM), « Banque de sons » (right, instance block) and the bar E-34 are lines and a global element by registration; `kanevas-agentique`: the agentic library is a line of the instance block, its assistant tools are
 unaffected; `kanevas-carte-rendu`: the galaxy's commands column keeps « Plein écran » last-but-assistant; the epic's own screens register their nature. `kanevas-ios` pins the web version (`KANEVAS_WEB_VERSION`) and adds no
 chrome: the frame is the web's only; nothing in it needs the app to change, only the page to honour safe areas. Branches carry colliding identifiers (E-41, B-156, P-42 on `main`): the epic's branch catches up with `main` as they enter.
 

@@ -61,7 +61,7 @@ A write answers the element's new view at level `'mj'` (with its `version`). The
 
 On E-21 Antor selects the drawn system (3, −5), where the Hollow Fleet hides, and turns on « Secret (MJ seul) » (the dialogue says that hiding **defines** the system, B-93). *Moment fort:* Léa reloads the galaxy: the hexagon
 is an empty cell, and the two routes that led to it are gone; the system's address answers « Page introuvable. ». On another, visible system, Antor sets a station « Réservé au MJ » (E-23): Léa still sees all the bodies,
-and not the station. Antor can cancel the hiding dialogue (nothing is written), turn the switch off to give the system back, and see what Léa sees in Player mode; the exit that led to a hidden system disappears from the E-23 of its neighbours. He then moves the station onto a planet (« Poser sur un astre »), and removes the planet: the dialog says « Son élément (1) sera retiré. », and removing an element alone asks « Retirer <nom> ? ». *Failure path:* a write by a non-GM is not offered; »; an astre or an element removed by another GM meanwhile → « Cet astre n'existe plus. » / « Cet élément n'existe plus. »; an element changed meanwhile → « Cet élément a changé depuis que vous l'avez ouvert. » + « Recharger ».
+and not the station. Antor can cancel the hiding dialogue (nothing is written), turn the switch off to give the system back, and see what Léa sees in Player mode; the exit that led to a hidden system disappears from the E-23 of its neighbours. He then moves the station onto a planet (« Poser sur un astre »), and removes the planet: the dialog says « Son élément (1) sera retiré. », and removing an element alone asks « Retirer <nom> ? ». *Failure path:* a write by a non-GM is not offered; an astre or an element removed by another GM meanwhile → « Cet astre n'existe plus. » / « Cet élément n'existe plus. »; an element changed meanwhile → « Cet élément a changé depuis que vous l'avez ouvert. » + « Recharger ».
 
 ## E-21: hiding a system
 
@@ -71,13 +71,13 @@ and not the station. Antor can cancel the hiding dialogue (nothing is written), 
 
 | Who | Galaxy map (E-21) | System map (E-23) and address | Routes, search, counts |
 |---|---|---|---|
-| Antor, Mira (GM) | the star with the badge « MJ seul » | readable, « MJ seul » in « Contenu » | all routes, the system found by search |
+| Antor, Mira (GM) | the star, with no visible mark of its own; « MJ seul » in its panel | readable, « MJ seul » in « Contenu » | all routes, the system found by search |
 | Léa (Player) | **an empty cell**: no star, no name, no halo, nothing to click, no title for assistive technology | « Page introuvable. » (same page as an unknown address) | the routes towards it absent (a route needs both ends readable), no gap, no count; the system is not found by search; a « Mentionnée dans » or a link never names it |
 | Antor in Player mode | what Léa sees | what Léa sees | what Léa sees |
 
 On E-23 of a visible neighbour, the exit towards a hidden system is absent for a Player (and for the GM in Player mode), never greyed. The panel of an empty cell is not opened by a click; a keyboard focus skips it.
 
-*States.* Switch pending: disabled with « Enregistrement… ». Refusal `systeme_inconnu` (deleted meanwhile): « Ce système n'existe plus. », the map reloads. Conflict (`a_change`, another write since the panel opened): « Ce système a changé depuis que vous l'avez ouvert. » with a « Recharger » button (as the conflict row of the E-21 table), the panel reloads on click. Network failure: « Impossible d'enregistrer. Réessayer. », the switch returns to its previous position.
+*States.* Switch pending: disabled with « Enregistrement… ». Refusal `systeme_inconnu` (deleted meanwhile): « Ce système n'existe plus. », the map reloads. Conflict (`a_change`, another write since the panel opened): « Ce système a changé depuis que vous l'avez ouvert. » with a « Recharger » button (as the conflict row of the E-21 table in [galaxie.md](galaxie.md)), the panel reloads on click. Network failure: « Impossible d'enregistrer. Réessayer. », the switch returns to its previous position.
 
 *Dialog states.* « Masquer » pending: both buttons disabled, label « Enregistrement… ». On failure the dialog closes, the switch stays off and the message of the switch above is shown on the panel (`systeme_inconnu`, conflict, network, same texts); a refusal for a lost GM role reads « Action refusée. » (the sentence of the other forms of E-21) and changes nothing; a tool disabled or a galaxy hidden meanwhile is the whole-page row « right removed while the map is open » above (« Page introuvable. »), not a message of the dialog. « Annuler » closes the dialog, nothing is written. Loading and offline are those of the E-21 table above.
 
