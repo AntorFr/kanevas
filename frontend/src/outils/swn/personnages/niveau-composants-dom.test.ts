@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { createServer, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -22,6 +22,22 @@ function chargerPlaywright(): Any {
   throw new Error('Playwright cannot be loaded: the browser tests are never skipped.');
 }
 
+// What the entry below mounts, named file by file: this is how a change of one of them chooses this test (AD-sous-systeme-6).
+const MONTES = [
+  'frontend/src/ui/tokens.css',
+  'frontend/src/ui/ui.css',
+  'frontend/src/outils/swn/personnages/personnages.css',
+  'frontend/src/outils/swn/personnages/bandeau-etapes.tsx',
+  'frontend/src/outils/swn/personnages/carte-talent.tsx',
+  'frontend/src/outils/swn/personnages/barre-xp.tsx',
+  'frontend/src/outils/swn/personnages/bloc-famille.tsx',
+  'frontend/src/outils/swn/personnages/pastilles-niveau.tsx',
+  'frontend/src/ui/ligne-valeur.tsx',
+  'frontend/src/ui/case-valeur.tsx',
+  'frontend/src/ui/composants.tsx',
+];
+
+// The style of the outer block stands for the frame's two bars (36 + 52 px) above the page, as in the application: at rest the banner is not pushed down.
 const ENTREE = `
 import { createElement as h, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -46,7 +62,6 @@ function Essai() {
   window.finir = () => setReste(false);
   window.retirerTirer = () => setCompetences([{ id: 'pilot', nom: 'Piloter' }]);
   window.demonter = () => setMonte(false);
-  // The frame's two bars (36 + 52 px) stand above the page, as in the application: at rest the banner is not pushed down.
   return h('div', { style: { '--h-bouchon': '36px', '--h-ariane': '52px', background: 'var(--pj-papier)', color: 'var(--pj-encre)', padding: 8, paddingTop: 88 } },
     monte && h(BandeauEtapes, {
       titre: 'Passage au niveau 2',
@@ -82,7 +97,7 @@ before(async () => {
   vite = await createServer({
     configFile: false,
     cacheDir: cache,
-    root: `${import.meta.dirname}/../../../..`,
+    root: resolve(import.meta.dirname, '..', '..', '..', '..'),
     plugins: [
       react(),
       {
@@ -144,6 +159,11 @@ const jeton = (p: Any, nom: string): Promise<string> =>
 const style = (cible: Any, propriete: string): Promise<string> => cible.evaluate((el: Element, p: string) => getComputedStyle(el).getPropertyValue(p), propriete);
 
 describe('Composants du niveau, DOM réel', { timeout: 90000 }, () => {
+  test('chaque fichier que la page d’essai importe est nommé dans MONTES, et réciproquement', () => {
+    const importes = [...ENTREE.matchAll(/^import (?:.* from )?'(\/[^']+)';$/gm)].map((m) => m[1]);
+    assert.deepEqual(importes.sort(), MONTES.map((f) => f.replace(/^[a-z]+/, '')).sort());
+  });
+
   test('CarteTalent : « Prendre » reste inerte sans compétence, puis prend celle choisie ; un choix retiré de la liste ne compte plus', async () => {
     const p = await ouvrir();
     const c = p.getByRole('article', { name: 'Spécialiste' });
