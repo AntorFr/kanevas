@@ -26,6 +26,6 @@ Suggestions by mail prefix (any GM could list every mail). No add by displayed n
 
 ## Consequences
 
-A mail appears in a suggestion only when it is the displayed name. Inviting by mail someone who never signed in is not built. Two accounts can share a text only through a sign-in, a mail or an upgrade, since « Mon compte » refuses a login or a pseudo already taken (AD-connexion-9): the add by that text is then refused, never diverted; the add by mail, or by picking the suggestion, still works. Rule 3's « several » is a safety net. A text no other account holds is trusted as written (AD-connexion-8).
+A mail appears in a suggestion only when it is the displayed name. Inviting by mail someone who never signed in is not built. Two accounts can share a text only through a sign-in, a mail or an upgrade, since « Mon compte » refuses a login or a pseudo already taken (AD-connexion-9): the add by that text is then refused, never diverted; picking the suggestion still works, and so does the add by the person's mail unless that mail is itself the shared text (another account's login). Rule 3's « several » is a safety net. A text no other account holds is trusted as written (AD-connexion-8).
 
 Known limit, accepted: the suggestions (B-156) still let a GM find the accounts by the first letters of their names; that is how a GM finds the players to add. An account renamed between the pick and « Ajouter » is refused as unknown; picking it again adds it.

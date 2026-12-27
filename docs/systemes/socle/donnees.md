@@ -32,7 +32,7 @@ The instance admin is not data (AD-9): their only read outside the universes the
 
 ## Permission rules, one sentence each
 
-1. Content permissions come from **membership**, never from Authelia (AD-9). Authelia provides one thing: the instance admin role (the `parents` group), which reads universe names and members, writes only the members table of universes they do not belong to, and creates universes (AD-connexion-6).
+1. Content permissions come from **membership**, never from Authelia (AD-9). Authelia provides one thing: the instance admin role (the `parents` group), which reads universe names and members, writes only the members table of universes they do not belong to, creates universes (AD-connexion-6), and runs the instance administration (instance settings, the GMs of the systems, the assistant's token).
 2. The **GM** reads and writes everything in their universe (AD-18); a **player** follows each section's toggles (AD-19).
 3. What an account cannot read **does not exist** for it: absent from lists, searches, maps and links, and its address returns 404 (AD-22).
 4. A **file** is served only by the route that rechecks these permissions (AD-7, AD-36); in a sheet it is shown only if its container **and** the file are readable (AD-111, `../mediatheque.md`).

@@ -18,4 +18,4 @@ Choosing the provider by the request's Host (one address serves everyone). Provi
 
 ## Consequences
 
-Stub mode refuses any `OIDC_*` variable, the second's included (AD-55). The variables are described in the README.
+Stub mode refuses any `OIDC_*` variable, the second's included (AD-55). The variables are described in `docs/systemes/socle/exploitation.md` and `.env.example`.
