@@ -551,6 +551,56 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     await edition.ctx.close();
   });
 
+  /** The sounds' bar is shown, then the two maps are reached inside the application (a `goto` would stop the sound). */
+  const barreAuPied = async (largeur: number, hauteur: number): Promise<void> => {
+    const { page, ctx } = await ouvre('Antor', `/univers/${univers}/sons`, largeur, hauteur);
+    const barre = page.locator('.barre-lecteur');
+    await page.getByRole('button', { name: /Écouter Taverne du pied/ }).click();
+    await barre.waitFor();
+    const va = (chemin: string) => page.evaluate((h: string) => { history.pushState({}, '', h); dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, chemin);
+    const auPied = async (ou: string) => {
+      await devient(async () => { const b = await barre.boundingBox(); return b && Math.round(b.y + b.height); }, hauteur, `${ou} : la barre touche le bas de la fenêtre`);
+      assert.equal(await barre.count(), 1, `${ou} : une seule barre`);
+      assert.ok((await barre.boundingBox())!.y > hauteur / 2, `${ou} : au pied, pas en tête`);
+    };
+    // a trial click fails when another element (the bar) receives the pointer
+    const libre = async (ou: string, cibles: Any[]) => { for (const c of cibles) await c.click({ trial: true, timeout: 5000 }).catch((e: Error) => assert.fail(`${ou} : couvert ${c} — ${e.message.slice(0, 300)}`)); };
+    const commandes = async (ou: string) => {
+      await auPied(ou);
+      const rangee = [page.locator('.pastille-cadre').getByRole('button', { name: 'Rechercher' }), page.locator('#assistant-bouton button')];
+      if (largeur < 760) rangee.push(page.locator('.commandes').getByRole('button', { name: 'Commandes', exact: true }));
+      else rangee.push(page.getByRole('radio', { name: 'Explorer', exact: true }), voyage(page), page.getByRole('button', { name: 'Plein écran', exact: true }));
+      await libre(ou, [...rangee, page.getByRole('button', { name: 'Tout couper' })]);
+    };
+    // once the panel's entry is over, it stops above the bar
+    const panneauAuDessus = async (ou: string) => {
+      const panneau = page.locator('.panneau-lateral').first();
+      await panneau.waitFor();
+      await attendreTransitions(page);
+      await devient(async () => { const p = await panneau.boundingBox(); const b = await barre.boundingBox(); return !!p && !!b && p.y + p.height <= b.y + 0.5; }, true, `${ou} : le panneau s’arrête au-dessus de la barre`);
+    };
+
+    await va(adresse.replace(srv.base, ''));
+    await page.locator('g.gx-systeme[aria-label="Vael"]').waitFor();
+    await commandes(`E-21 à ${largeur} px`);
+    await page.locator('g.gx-systeme[aria-label="Vael"]').click();
+    await panneauAuDessus(`E-21 à ${largeur} px`);
+
+    await va(adrSysteme.replace('__U__', String(univers)).replace('__G__', String(gid)));
+    await attendreSysteme(page);
+    await commandes(`E-23 à ${largeur} px`);
+    await libre(`E-23 à ${largeur} px`, [page.getByRole('link', { name: 'Galaxie', exact: true }), page.getByRole('button', { name: 'Autre système…' })]);
+    if (largeur >= 760) await panneauAuDessus(`E-23 à ${largeur} px`);
+
+    // back to a documents page: the same sound, the same bar
+    await va(`/univers/${univers}/sons`);
+    await page.getByRole('heading', { name: 'Sons', level: 1 }).waitFor();
+    await auPied(`E-31 à ${largeur} px`);
+    await page.getByRole('button', { name: 'Tout couper' }).click();
+    await barre.waitFor({ state: 'detached' });
+    await ctx.close();
+  };
+
   it('à 390 px un seul « Commandes » et l’assistant ; à 760 px la pastille, .commandes et la place haut-gauche de la carte ne se coupent pas', async () => {
     const tel = await galaxie('Antor', '', 390, 780);
     await tel.page.getByRole('button', { name: 'Commandes', exact: true }).first().waitFor();
@@ -578,6 +628,17 @@ describe('E-21 et E-23 : les commandes flottent dans la carte, mode consulter', 
     }
     await cap(page, 'e21-760-edition');
     await ctx.close();
+
+    // B-174 (recette du 27/12) : un son en lecture, la barre reste au pied des deux cartes et ne couvre ni commande ni panneau.
+    const depot = await connecte(browser, srv.base, 'Antor');
+    await depot.page.goto(`/univers/${univers}/sons`);
+    const depose = depot.page.waitForResponse((r: Any) => r.request().method() === 'POST' && /\/sons(\?|$)/.test(r.url()));
+    const son = Buffer.alloc(20 * 1024, 1);
+    Buffer.from('OggS').copy(son);
+    await depot.page.locator('input[type=file]').setInputFiles({ name: 'Taverne du pied.ogg', mimeType: 'audio/ogg', buffer: son });
+    assert.equal((await depose).status(), 200);
+    await depot.ctx.close();
+    for (const [largeur, hauteur] of [[1280, 800], [390, 780]] as const) await barreAuPied(largeur, hauteur);
   });
 
   it('E-23 en cadre documents : « Explorer | Éditer » et « Voyage » remplacent les trois segments', async () => {
