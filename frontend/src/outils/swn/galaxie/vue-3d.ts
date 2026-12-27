@@ -50,6 +50,11 @@ export function lireCartes(octets: Uint8Array): Cartes3D {
 
 export type V3 = [number, number, number];
 
+/** The core's turn (three rows) as the nine floats WebGL's `mat3` reads, column by column: the matrix takes the body's frame to the view's. */
+export function colonnes(r: readonly (readonly number[])[]): number[] {
+  return [r[0]![0]!, r[1]![0]!, r[2]![0]!, r[0]![1]!, r[1]![1]!, r[2]![1]!, r[0]![2]!, r[1]![2]!, r[2]![2]!];
+}
+
 /** Where the camera is: turned by `lacet` about the vertical and `tangage` above the equator of the view, at `distance`
  *  (radii of the body) from its centre, looking at it. */
 export interface Orbite {
@@ -69,6 +74,7 @@ export interface Camera { position: V3; avant: V3; droite: V3; haut: V3 }
 
 /** The vertical field of view (radians). */
 export const CHAMP = (35 * Math.PI) / 180;
+/** The nearest the camera comes, in radii of the body looked at. */
 export const DISTANCE_MIN = 1.35;
 /** The moons, in the planet's radii (settled on the before / after board, `docs/maquettes/e23-vue3d-planche.html`): the size
  *  against the planet's is kept between `RAYON_LUNE_MIN` (a small visible disc) and `RAYON_LUNE_MAX`; the first one sits at
@@ -108,6 +114,8 @@ export const DISTANCE_MAX = (distanceLune(3, departLunes({ ro: RO_MAX })) + RAYO
 /** The pitch stops short of the poles of the view, where the frame would turn over. */
 export const TANGAGE_MAX = (85 * Math.PI) / 180;
 
+/** The camera of an orbit: its place on the sphere of radius `distance × echelle` round `centre`, looking at `centre`, the screen's
+ *  up kept toward +y (`tangage` stops short of the poles, `TANGAGE_MAX`). */
 export function camera({ lacet, tangage, distance, centre, echelle }: Orbite): Camera {
   const c: V3 = centre ?? [0, 0, 0];
   const k = distance * (echelle ?? 1);

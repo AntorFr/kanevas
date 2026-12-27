@@ -70,7 +70,7 @@ export function OutilsConsulter({ recherche, noms, orbites, heures, routes, zone
 }
 
 /** A zone as the zones' menu lists it: its key, name, colour (a `#rrggbb` of the data), shown at the opening, GM only. */
-export interface ZoneMenu { cle: string; nom: string; couleur: string; defaut: boolean; secret: boolean }
+interface ZoneMenu { cle: string; nom: string; couleur: string; defaut: boolean; secret: boolean }
 
 /**
  * The reference's « Zones ▾ » (carte-allure): one box per zone with its swatch, « MJ seul » on a zone the players do not read,

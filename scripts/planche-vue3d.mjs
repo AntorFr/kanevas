@@ -45,6 +45,19 @@ export const IMAGES_LUNES = PLANETES_LUNES.flatMap((p) => [
   { id: `${p.id}-planete-loin`, aspect: `${p.aspect}: the planet's view pulled back to the farthest`, planete: p.id, cle: 'planete', loin: true },
 ]);
 
+/** The gestures that bring the camera of the open 3D dialog into the pose of a planet of `PLANETES` (`depart`, `loin`, `pres`, `dessous`). */
+export async function poserPose(page, toile, pose) {
+  if (pose === 'loin') for (let i = 0; i < 5; i++) await page.keyboard.press('-');
+  if (pose === 'pres') for (let i = 0; i < 4; i++) await page.keyboard.press('+');
+  if (pose === 'dessous') {
+    const b = await toile.boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 - 120, { steps: 10 });
+    await page.mouse.up();
+  }
+}
+
 const CONSTANTES = ['RAYON_LUNE_MIN', 'RAYON_LUNE_MAX', 'LUNE_PREMIERE', 'LUNE_ECART', 'LUNE_CROISSANCE', 'OMBRE_ANNEAU', 'PENOMBRE_ANNEAU', 'LUEUR_ANNEAU'];
 /** What `main` at v0.65.0 had in their place (not constants there). */
 const AVANT = {
@@ -184,15 +197,7 @@ async function images(opt) {
       const toile = c.page.locator('.cs-3d canvas');
       await posee(c.page);
       await toile.focus();
-      if (p.pose === 'loin') for (let i = 0; i < 5; i++) await c.page.keyboard.press('-');
-      if (p.pose === 'pres') for (let i = 0; i < 4; i++) await c.page.keyboard.press('+');
-      if (p.pose === 'dessous') {
-        const b = await toile.boundingBox();
-        await c.page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-        await c.page.mouse.down();
-        await c.page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 - 120, { steps: 10 });
-        await c.page.mouse.up();
-      }
+      await poserPose(c.page, toile, p.pose);
       await posee(c.page);
       writeFileSync(join(sortie, `${p.id}-${serie}.jpg`), await toile.screenshot({ type: 'jpeg', quality: 82 }));
       console.log(`${serie} ${p.id}`);
