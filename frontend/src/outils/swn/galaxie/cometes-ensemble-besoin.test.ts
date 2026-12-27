@@ -106,7 +106,9 @@ describe('B-116 la trajectoire d’une comète est une ellipse très allongée d
 
   it('un périhélie absent, nul ou plus grand que l’orbite donne tout de même une ligne finie, jamais sur l’étoile', () => {
     for (const peri of [undefined, 0, 99]) {
-      const { points } = trajectoireDeComete(comete(3, 1, peri), O, 12);
+      const c = comete(3, 1, peri);
+      const { points } = trajectoireDeComete(c, O, 12);
+      assert.ok(aLaLigne(points, [c.x, c.y]) < 1, `périhélie ${peri} : passe par la comète`);
       assert.ok(points.every((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])), `périhélie ${peri} : tout est fini`);
       assert.ok(Math.min(...points.map((p) => dist(p))) > 0, `périhélie ${peri} : jamais sur l’étoile`);
     }

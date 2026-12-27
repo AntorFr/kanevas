@@ -18,6 +18,8 @@ every size of `carte-geometrie.ts` is in **world units** (`U` = 44 per orbit uni
 
 a radius in world units multiplied by the zoom (the defect); deriving `ajuste` from the radii (a circle); a bigger floor than 3 px (it would cover two tight orbits).
 
+*Amended:* on the system map, stars, companions, planets and moons are sized by `dimensionsReference` (`ciel-systeme.ts`): their screen radius grows with the zoom, more slowly than it, down to a minimum per kind; a comet takes a fixed hit radius. `rayonAstre`, and the rule that the zoom never touches a radius, hold for the anomalies only.
+
 ## Consequences
 
 The rule is written in the page of the spatial map that cites this decision.

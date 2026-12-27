@@ -9,13 +9,15 @@ import { ErreurService } from '../erreurs.js';
 import type { Acteur } from '../types.js';
 import {
   aChange, astreInconnu, descriptionValide, ecrire, ficheDeLUnivers, invalide, jetonDe, lirePlace, nomAncrageDe, nomValide, objet,
-  present, repereDe, systemeInconnu, versionValide, cleNeuve,
+  present, repereDe, systemeInconnu, versionValide, cleNeuve, leCoeur,
   type Contexte, type JetonSysteme, type ResultatEcriture,
 } from './ecriture-systeme.js';
-import { aspectParDefaut, COULEURS_ELEMENT, GENRES_ELEMENT, ICONES_ELEMENT, materiauxValides, photoValide, type AspectElement, type GenreElement } from './elements-aspect.js';
+import {
+  aspectLu, aspectParDefaut, COULEURS_ELEMENT, GENRES_ELEMENT, ICONES_ELEMENT, materiauxValides, refusPhoto,
+  REFUS_MATIERES, REFUS_MATIERES_AUTRE_GENRE, REFUS_PHOTO_AUTRE_GENRE, type AspectElement, type GenreElement,
+} from './elements-aspect.js';
 import { lireInterieur } from './interieur.js';
 import { HORS_SYNCHRO } from './import-galaxie.js';
-import { aspectLu } from './elements-aspect.js';
 
 interface LigneElement {
   id: number; systeme_id: number; cle: string; genre: GenreElement; nom: string; description: string | null;
@@ -30,6 +32,13 @@ const elementDe = (c: Contexte, cle: unknown): LigneElement => {
   if (!e) throw astreInconnu();
   return e;
 };
+
+/** The settings of a field's photograph, as the core bounds a formation's `photo` (carte-allure; here, not in `elements-aspect.ts`, which `ecriture-systeme.ts` reads through `interieur.ts`): the value re-serialised, or
+ *  the core's refusal as an `Error` whose message names the key. */
+export function photoValide(v: unknown): Record<string, unknown> {
+  const sortie = JSON.parse(leCoeur().valider_formation('nuage', JSON.stringify({ photo: v }))) as { photo: Record<string, unknown> };
+  return sortie.photo;
+}
 
 function genreValide(v: unknown): GenreElement {
   if (typeof v !== 'string' || !(GENRES_ELEMENT as readonly string[]).includes(v)) {
@@ -50,11 +59,11 @@ function aspectValide(v: unknown, base: AspectElement, genre: GenreElement): str
   for (const k of Object.keys(o)) if (k !== 'icone' && k !== 'couleur' && k !== 'materiaux' && k !== 'photo') throw invalide('aspect', "L'aspect : une icône et une couleur.");
   let photo: Record<string, unknown> | undefined;
   if (present(o, 'photo')) {
-    if (genre !== 'amas') throw invalide('aspect', "Une photo : pour un champ d'astéroïdes seulement.");
+    if (genre !== 'amas') throw invalide('aspect', REFUS_PHOTO_AUTRE_GENRE);
     try {
       photo = photoValide(o.photo);
     } catch (e) {
-      throw invalide('aspect', e instanceof Error && e.message ? `Valeur refusée : ${e.message}` : 'Valeur refusée.');
+      throw invalide('aspect', refusPhoto(e));
     }
   }
   const icone = present(o, 'icone') ? o.icone : base.icone;
@@ -62,9 +71,9 @@ function aspectValide(v: unknown, base: AspectElement, genre: GenreElement): str
   if (typeof icone !== 'string' || !(ICONES_ELEMENT as readonly string[]).includes(icone)) throw invalide('aspect', 'Icône inconnue.');
   if (typeof couleur !== 'string' || !(COULEURS_ELEMENT as readonly string[]).includes(couleur)) throw invalide('aspect', 'Couleur inconnue.');
   if (!present(o, 'materiaux')) return JSON.stringify({ icone, couleur, ...(photo ? { photo } : {}) });
-  if (genre !== 'amas') throw invalide('aspect', "Des matières : pour un champ d'astéroïdes seulement.");
+  if (genre !== 'amas') throw invalide('aspect', REFUS_MATIERES_AUTRE_GENRE);
   const materiaux = materiauxValides(o.materiaux);
-  if (!materiaux) throw invalide('aspect', 'Les matières : 1 à 16 paires [nom, poids], nom de 1 à 32 caractères, poids de 0 à 100.');
+  if (!materiaux) throw invalide('aspect', REFUS_MATIERES);
   return JSON.stringify({ icone, couleur, materiaux, ...(photo ? { photo } : {}) });
 }
 function reserveValide(v: unknown): 0 | 1 {
