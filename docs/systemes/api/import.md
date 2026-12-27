@@ -8,7 +8,7 @@ Base: `https://kanevas.<domaine>/api/v1/univers/:u` (`:u` the universe key or id
 
 | Route | Role |
 |---|---|
-| `GET /` | the universe, the token's account, `types` with their activation, `statuts` (`en_preparation`, `prete`, `en_cours`, `terminee`), `limites` (section content 100,000 characters, aliases and labels per sheet, report entries, `fichiersJointsParSection` 100, `relationsParSection` 100) |
+| `GET /` | the universe, the token's account (`compte: {id, username}`: `username` is the displayed name — pseudo, else login, else mail, AD-connexion-4 — never null and not stable, `id` is), `types` with their activation, `statuts` (`en_preparation`, `prete`, `en_cours`, `terminee`), `limites` (section content 100,000 characters, aliases and labels per sheet, report entries, `fichiersJointsParSection` 100, `relationsParSection` 100) |
 | `POST /lots`, `GET /lots/:lid`, `POST /lots/:lid/clore` | open a batch (201, or 200 on resumption: a token with an open batch gets that one), read it, close it (returns the report: counters, refusals, warnings) |
 | `PUT /fiches/:cle` | ensure a sheet (below) |
 | `DELETE /fiches/:cle` | delete the sheet; 204, even for an unknown key; carries `?lot=` |
