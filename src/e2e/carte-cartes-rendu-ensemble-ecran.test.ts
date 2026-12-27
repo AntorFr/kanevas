@@ -854,4 +854,43 @@ describe('E-21 et E-23 en surface : critère de la tranche cartes-rendu', { skip
     assert.equal(await page.getByRole('button', { name: 'Ouvrir la fiche', exact: true }).count(), 0, 'un outil ne s’ouvre pas à côté');
     await ctx.close();
   });
+
+  // Connection lost (carte-spatiale/galaxie.md, « offline »; navigation-cartes-rendu.md, « Commands » and « Banners »).
+  async function connexionPerdue(nom: string, adresse: () => string, ecritures: readonly string[]) {
+    const { page, ctx } = await ouvrir('Antor', `${adresse()}?mode=edition`);
+    await devient(() => segment(page, 'Éditer').getAttribute('aria-checked'), 'true');
+    const reseau = async (coupe: boolean) => {
+      await ctx.setOffline(coupe);
+      await page.evaluate((e: string) => window.dispatchEvent(new Event(e)), coupe ? 'offline' : 'online');
+      await page.getByText('Connexion perdue.').first().waitFor({ state: coupe ? 'visible' : 'detached' });
+    };
+    const envoyees: string[] = [];
+    page.on('request', (r: Any) => { if (r.method() !== 'GET') envoyees.push(`${r.method()} ${r.url()}`); });
+    const ici = page.url();
+    await reseau(true);
+    await poser(page);
+    const pastille = await boite(page.locator('.pastille-cadre'));
+    const bandeau = await boite(page.getByText('Connexion perdue.').first());
+    assert.ok(bandeau.y >= pastille.y + pastille.height - 1, `bandeau sous la pastille : ${JSON.stringify({ pastille, bandeau })}`);
+    assert.ok(bandeau.width <= pastille.width + 1, `pas plus large qu’elle : ${JSON.stringify({ pastille, bandeau })}`);
+    await bouton(page, 'Commandes').click();
+    const etats = () => Promise.all(ecritures.map((l) => page.getByRole('menuitem', { name: l, exact: true }).getAttribute('aria-disabled')));
+    await devient(etats, ecritures.map(() => 'true'), `${nom}, connexion perdue : entrées inertes`);
+    for (const l of ecritures) await page.getByRole('menuitem', { name: l, exact: true }).click({ force: true });
+    assert.equal(await page.getByRole('dialog').count() + await page.getByRole('alertdialog').count(), 0, 'aucun dialogue ouvert');
+    assert.equal(page.url(), ici, 'la carte reste');
+    assert.deepEqual(envoyees, [], 'aucune écriture envoyée');
+    await page.screenshot({ path: join(SHOTS, `connexion-perdue-${nom}.png`) });
+    await reseau(false);
+    await devient(etats, ecritures.map(() => null), `${nom}, réseau revenu : entrées actives`);
+    await ctx.close();
+  }
+
+  it('E-21 en « Éditer », connexion perdue : bandeau sous la pastille, écritures de « Commandes » inertes, puis rendues avec le réseau', async () => {
+    await connexionPerdue('E-21', galaxie, ['Renommer', 'Cacher aux joueurs', 'Document MJ…', 'Graine…', 'Réglages du générateur…', 'Supprimer la galaxie…']);
+  });
+
+  it('E-23 en « Éditer », connexion perdue : bandeau sous la pastille, écritures de « Commandes » inertes, puis rendues avec le réseau', async () => {
+    await connexionPerdue('E-23', interieur, ['Ajouter un astre…', 'Ajouter une zone…', 'Ajouter un élément…', 'Rayon de transition…']);
+  });
 });
