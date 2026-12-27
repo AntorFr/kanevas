@@ -2,7 +2,6 @@
 .page-liste.bm-page { max-width: 1120px; }
 .bm-assets { display: flex; flex-direction: column; gap: var(--e-3); margin-top: var(--e-3); }
 .zone-principale:has(.bm-panneau-ouvert) { margin-right: 400px; }
-body:has(.bm-panneau-ouvert) .asst-bouton { right: calc(400px + var(--e-5)); }
 .bm-filtres { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e-3); }
 .bm-outils { width: 220px; max-width: 100%; }
 .bm-puces { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); min-height: 38px; }
@@ -28,7 +27,6 @@ body:has(.bm-panneau-ouvert) .asst-bouton { right: calc(400px + var(--e-5)); }
 @media (max-width: 1024px) { .zone-principale:has(.bm-panneau-ouvert) { margin-right: 0; } }
 @media (max-width: 760px) {
   .bm-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  body:has(.bm-panneau-ouvert) .asst-bouton { visibility: hidden; }
   .bm-outils { width: 100%; }
   .bm-assets .bouton { min-height: 44px; }
 }

@@ -8,7 +8,7 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { semerMondeOutilsSwn } = await import('../../outils/swn/monde-carte-spatiale.js');
 const e = await import('./ecriture-carte.js');
 const { lireBlocs, lireRoute } = await import('./lecture-carte.js');
 const { importerGalaxie } = await import('./import-galaxie.js');
@@ -22,7 +22,7 @@ const { viderCacheBlocs } = await import('./cache-blocs.js');
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  assert.equal(semerBouchon(db), true);
+  assert.equal(semerMondeOutilsSwn(db), true);
   viderCacheBlocs();
   const q = (sql: string, ...a: unknown[]) => db.prepare(sql).all(...a) as any[];
   const cid = (u: string) => q('SELECT id FROM comptes WHERE username=?', u)[0].id as number;
@@ -241,7 +241,7 @@ test('0027 : montée depuis 0026 peuplée, routes conservées, type_lien nul ; C
   }
   db.prepare("INSERT INTO swn_routes (galaxie_id, univers_id, depuis_id, vers_id, publique, longueur) VALUES (1, 1, 1, 2, 0, 3)").run();
   const avant = db.prepare('SELECT * FROM swn_routes').all() as any[];
-  assert.deepEqual(migrate(db), [27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59]);
+  assert.deepEqual(migrate(db), [27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69]);
   const apres = db.prepare('SELECT * FROM swn_routes').all() as any[];
   assert.equal(apres.length, 1);
   assert.equal(apres[0].type_lien, null);

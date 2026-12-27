@@ -5,7 +5,7 @@ import { ErreurApi, appeler, useConnexionPerdue } from '../../api';
 import { useCharge } from '../../cadre-contexte';
 import { Alerte, BoiteDialogue, Bouton, Champ, Chargement, ErreurChargement, Pastille, useToasts } from '../../ui';
 import { FormulaireJeton } from '../jetons/formulaire';
-import { MOT_NIVEAU, dateCourte, dernierUsage, libelleOutils, type JetonVue, type OutilOffrable, type SystemeChoix, type UniversChoix } from '../jetons/format';
+import { MOT_NIVEAU, motNiveauTous, dateCourte, dernierUsage, libelleOutils, type JetonVue, type OutilOffrable, type SystemeChoix, type UniversChoix } from '../jetons/format';
 import { AccesSystemes } from '../jetons/systemes';
 import './jetons-api.css';
 
@@ -29,7 +29,7 @@ function Acces({ j, outils, lus }: { j: JetonVue; outils: OutilOffrable[]; lus?:
     <>
       {j.tous ? (
         <span className="acces-niveaux" title={texte || undefined}>
-          <strong>Tous les univers du compte</strong> — {MOT_NIVEAU[j.niveauTous ?? 'lecture']}
+          <strong>Tous les univers du compte</strong> — {motNiveauTous(j)}
           {texte && <> · {texte}</>}
         </span>
       ) : (

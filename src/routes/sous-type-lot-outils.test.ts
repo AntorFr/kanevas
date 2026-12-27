@@ -1,4 +1,4 @@
-// Door of the lot « outils » for `src/e2e/sous-type-dialogue-complements.test.ts` (docs/tests-ecran/lot-outils.md): a player who reads a sheet
+// Door of the lot « outils » for `src/e2e/sous-type-dialogue-complements.test.ts` (docs/guides/tests-ecran/lot-outils.md): a player who reads a sheet
 // does not change its sub-type, in-process on the seeded « Lame d'Ébène » (no browser). The rest is `src/routes/types-besoin-ensemble.test.ts`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

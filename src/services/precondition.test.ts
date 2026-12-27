@@ -7,7 +7,9 @@ process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
 const { default: Fastify } = await import('fastify');
-const { buildApp } = await import('../app.js');
+const { monterApp } = await import('../app-socle.js');
+const { registerBouchonRoutes } = await import('../routes/bouchon.js');
+const { registerUniversRoutes } = await import('../routes/univers.js');
 const { registerErreurs } = await import('../routes/erreurs.js');
 const { creerJeton } = await import('./jetons.js');
 const { ouvrirLot, lireLot } = await import('./lots.js');
@@ -71,7 +73,7 @@ test('verifierPrecondition : égale passe, différente 412, absente passe, If-No
 });
 
 async function monter() {
-  const app = await buildApp();
+  const app = await monterApp({ ouvertes: [registerBouchonRoutes], gardees: [registerUniversRoutes] });
   const db = app.db;
   const antor = (await app.inject({ method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: 'compte=antor' })).cookies[0]!;
   const u = (await app.inject({ method: 'POST', url: '/api/univers', headers: { cookie: `kanevas_session=${antor.value}` }, payload: { nom: 'Pre' } })).json() as { id: number };

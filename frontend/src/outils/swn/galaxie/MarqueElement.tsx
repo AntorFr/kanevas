@@ -1,4 +1,4 @@
-import { Building2, CircleDot, DoorOpen, Landmark, Lock, RadioTower, Rocket, Satellite, Skull, type LucideIcon } from 'lucide-react';
+import { Building2, CircleDot, DoorOpen, Landmark, Lock, RadioTower, Rocket, Satellite, Shapes, Skull, type LucideIcon } from 'lucide-react';
 
 import { COULEURS, couleurServeur } from './ecriture';
 
@@ -9,6 +9,7 @@ const ICONES: Record<string, { Icone: LucideIcon; libelle: string }> = {
   station: { Icone: Satellite, libelle: 'Station' },
   base: { Icone: Landmark, libelle: 'Base' },
   autre: { Icone: CircleDot, libelle: 'Autre' },
+  amas: { Icone: Shapes, libelle: "Champ d'astéroïdes" },
   epave: { Icone: Skull, libelle: 'Épave' },
   balise: { Icone: RadioTower, libelle: 'Balise' },
   portail: { Icone: DoorOpen, libelle: 'Portail' },
@@ -26,14 +27,17 @@ export function IconeElement({ icone, taille = 14 }: { icone: string; taille?: n
  * The element mark (E-23): the icon of its kind on a 2 px ring, in a colour token of its own (light and dark). An element
  * « Réservé au MJ » has a dashed ring and a small lock — never colour alone. The hit target is 28 px, a native button
  * (focus ring, Enter and Space open the panel). Nothing here animates: an element on a body does not turn.
+ * A field of asteroids (`amas`, carte-allure) is its rocks, drawn on the canvas: its button keeps the target, the focus and
+ * the choice ring, without the ring of a kind nor its icon.
  */
-export function MarqueElement({ cle, x, y, icone, couleur, reserve, choisi, libelle, onChoisir }: {
+export function MarqueElement({ cle, x, y, icone, couleur, reserve, choisi, libelle, onChoisir, amas = false }: {
   cle: string; x: number; y: number; icone: string; couleur: string; reserve: boolean; choisi: boolean; libelle: string; onChoisir: () => void;
+  amas?: boolean;
 }) {
   return (
     <button
       type="button"
-      className={`cs-element${reserve ? ' reserve' : ''}${choisi ? ' choisi' : ''}`}
+      className={`cs-element${amas ? ' amas' : ''}${reserve ? ' reserve' : ''}${choisi ? ' choisi' : ''}`}
       data-cle={cle}
       data-couleur={couleurServeur(couleur)}
       aria-pressed={choisi}
@@ -41,7 +45,7 @@ export function MarqueElement({ cle, x, y, icone, couleur, reserve, choisi, libe
       style={{ left: x, top: y }}
       onClick={onChoisir}
     >
-      <IconeElement icone={icone} />
+      {!amas && <IconeElement icone={icone} />}
       {reserve && <Lock className="cs-cadenas" size={9} strokeWidth={2.25} aria-hidden="true" />}
     </button>
   );

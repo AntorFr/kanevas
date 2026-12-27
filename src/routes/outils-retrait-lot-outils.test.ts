@@ -1,11 +1,12 @@
-// Doors of the lot « outils » for `src/e2e/outils-retrait-ensemble-besoin.test.ts` (docs/tests-ecran/lot-outils.md): what disabling,
+// Doors of the lot « outils » for `src/e2e/outils-retrait-ensemble-besoin.test.ts` (docs/guides/tests-ecran/lot-outils.md): what disabling,
 // summarising and erasing a tool's data changes, on the starting world of the trial universe « Éneria d'essai » (in-process, no browser).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Any, monter } from './monde-lot-ecrans.js';
+import { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } from '../outils/swn/monde-carte-spatiale.js';
 
 async function monde() {
-  const m = await monter({ semis: true });
+  const m = await monter({ semis: true, plus: avecCarteSpatiale(), semisPlus: SEMIS_CARTE_SPATIALE });
   const db = m.app.db;
   const un = (sql: string, ...p: unknown[]) => db.prepare(sql).get(...p) as Any;
   const E = un('SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;

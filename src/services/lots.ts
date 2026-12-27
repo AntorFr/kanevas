@@ -18,6 +18,8 @@ export type Compteurs = Record<Exclude<Nature, 'fiches' | 'fichiers'>, Record<Is
   fiches: Record<Issue | 'supprimees', number>;
   /** `supprimees` appears with the first deletion of the batch (an existing report keeps its shape). */
   fichiers: Record<Issue, number> & { supprimees?: number };
+  /** Sounds (AD-sons-api-1): appears with the first sound write of the batch, so an existing report keeps its shape. */
+  sons?: Record<Issue | 'supprimees', number>;
 };
 
 export interface EntreeRapport {
@@ -90,6 +92,7 @@ function versLot(r: LotRow, maintenant: Date): Lot {
   if (r.outil === null) {
     compteurs = compteursVides();
     for (const n of NATURES) Object.assign(compteurs[n], stockes[n] ?? {});
+    if (stockes.sons) compteurs.sons = { creees: 0, mises_a_jour: 0, inchangees: 0, refusees: 0, supprimees: 0, ...stockes.sons };
   } else {
     // A tool batch: one counter set per declared nature (or per stored key if the tool is gone).
     const noms = declare ? declare.natures.map((n) => n.nom) : Object.keys(stockes);
@@ -187,6 +190,9 @@ export function noterDansLot(
   // A tool batch counts the natures its tool declares and nothing else (K-6).
   if (issue !== null && row.outil !== null && !Object.hasOwn(lot.compteurs, nature)) {
     throw new Error(`Nature « ${nature} » non déclarée par ${row.outil}.`);
+  }
+  if (row.outil === null && nature === 'sons' && !lot.compteurs.sons) {
+    lot.compteurs.sons = { creees: 0, mises_a_jour: 0, inchangees: 0, refusees: 0, supprimees: 0 };
   }
   // A skipped entry warns without counting as a created, unchanged or refused object.
   if (issue !== null) (lot.compteurs as unknown as Record<string, Record<string, number>>)[nature]![issue] = ((lot.compteurs as unknown as Record<string, Record<string, number>>)[nature]![issue] ?? 0) + nombre;

@@ -9,6 +9,8 @@ import { dirname, join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+// Names of the unpacked archive's folders that must be absent; a comma list, not paths the test reads.
+const ABSENTS = 'rust,src,frontend,node_modules'.split(',');
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const construit = existsSync(join(RACINE, 'dist/server.js')) && existsSync(join(RACINE, 'dist/public/index.html'));
 const modulesPresents = existsSync(join(RACINE, 'node_modules'));
@@ -48,7 +50,7 @@ describe('archive web du bouchon', { skip: raisonSaut }, () => {
     const racine = readdirSync(dest).sort();
     assert.deepEqual(racine, ['VERSION', 'dist', 'lancer-bouchon.mjs', 'package-lock.json', 'package.json', 'scripts']);
     assert.ok(existsSync(join(dest, 'scripts/faux-setup-token.mjs')));
-    for (const absent of ['rust', 'src', 'frontend', 'node_modules']) assert.ok(!existsSync(join(dest, absent)), absent);
+    for (const absent of ABSENTS) assert.ok(!existsSync(join(dest, absent)), absent);
     symlinkSync(join(RACINE, 'node_modules'), join(dest, 'node_modules'));
 
     const port = await portLibre();

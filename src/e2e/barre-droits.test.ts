@@ -17,6 +17,7 @@ import {
   creerFiche,
   creerUnivers,
   launch,
+  ouvrirMenuUnivers,
   regler,
   rx,
   skipBrowser,
@@ -43,12 +44,18 @@ describe('kanevas-premiere-fiche, barre latérale et droits', { skip: skipBrowse
     srv?.stop();
   });
 
-  // The sidebar answers the apostrophe of the doc with the typographic one.
-  const lien = (page: Any, nom: string) => page.getByRole('link', { name: rx(nom, 'i') }).filter({ hasText: rx(nom) });
-  /** Waits for the sidebar of an universe to be drawn before counting its items. */
+  // The tree (« Vue d’ensemble », « Comptes-rendus », the types) and the universe menu (the rest) replace the sidebar (B-170): a line is
+  // looked for where it lives. The menu is opened by `barrePrete` and stays open while the lines are counted.
+  const EN_ARBRE = ['Vue d\'ensemble', 'Comptes-rendus', ...LORE];
+  const lien = (page: Any, nom: string) =>
+    EN_ARBRE.includes(nom)
+      ? page.getByRole('complementary', { name: 'Arbre', exact: true }).getByRole('link', { name: rx(nom, 'i') })
+      : page.getByRole('dialog', { name: /^Menu de l.univers$/ }).getByRole('link', { name: rx(nom, 'i') });
+  /** Waits for the tree of an universe to be drawn, then opens the universe menu before counting lines. */
   async function barrePrete(page: Any) {
     await page.getByRole('link', { name: 'Personnages', exact: true }).waitFor();
     await attendre(page);
+    await ouvrirMenuUnivers(page);
   }
 
   async function compte(nom: string) {
@@ -87,7 +94,7 @@ describe('kanevas-premiere-fiche, barre latérale et droits', { skip: skipBrowse
     assert.equal(await lien(admin.page, 'Membres').count(), 1);
     await admin.page.goto('/');
     await attendre(admin.page);
-    assert.equal(await lien(admin.page, 'Administration').count(), 1);
+    assert.equal(await admin.page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: 'Administration' }).count(), 1);
     await admin.ctx.close();
   });
 

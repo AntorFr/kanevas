@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../../app.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { monterOutilsSwn, semerMondeOutilsSwn } = await import('./monde-carte-spatiale.js');
+
 const { plagesDe } = await import('./regles/forme.js');
 
 const GALAXIE = JSON.parse(readFileSync(fileURLToPath(new URL('../../../rust/modules/coeur/tests/fixtures/generation-galaxie.json', import.meta.url)), 'utf8'));
@@ -21,7 +21,7 @@ const NOM_H = 'Système (-49, -48)'; // the name anchoring gives
 const VOISINS_TIRES: Array<[number, number]> = [[-44, -47], [-44, 38], [-43, -14], [-39, -49], [-27, 12], [-17, -48], [-13, -48], [-7, -48], [-2, -49], [7, 18]];
 const BLOCS = 'blocs?de=-11,-11&a=-8,-8';
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterOutils>>;
 async function connecter(app: App, compte: string) {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
@@ -30,8 +30,8 @@ async function connecter(app: App, compte: string) {
 const one = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
 
 async function monde(options: { routes?: boolean } = {}) {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterOutilsSwn();
+  assert.equal(semerMondeOutilsSwn(app.db), true);
   const h: Record<string, { cookie: string }> = {};
   for (const c of ['antor', 'lea', 'teo']) h[c] = await connecter(app, c);
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
@@ -91,7 +91,9 @@ test('B-97 nominal : le MJ masque le système tiré (-49, -48) : il est ancré e
   for (const [cle, corps] of Object.entries(avant)) assert.equal((await w.lire('antor', `interieur/${cle}`)).body, corps, cle);
   const v1 = (await w.lire('antor', `interieur/${H}`)).json();
   assert.equal(v1.etat, 'defini');
-  assert.deepEqual(v1.astres.map(({ version, ...a }: any) => a), v0.astres.map(({ version, ...a }: any) => a), 'l\'intérieur figé est celui qu\'on voyait');
+  // (the seed of a defined body is filled in at the read, AD-aspects-socle-2: a drawn one has none)
+  const sansGraine = ({ version, aspect: { graine, ...aspect }, ...a }: any) => ({ ...a, aspect });
+  assert.deepEqual(v1.astres.map(sansGraine), v0.astres.map(sansGraine), 'l\'intérieur figé est celui qu\'on voyait');
   const etat = (await w.lire('antor', `interieur/${H}/secret`)).json();
   assert.equal(etat.secret, true); assert.equal(etat.promu, true);
 });

@@ -1,4 +1,4 @@
-// Doors of the lot « outils » for the import cases of `src/e2e/types-besoin-verification.test.ts` (docs/tests-ecran/lot-outils.md): the import
+// Doors of the lot « outils » for the import cases of `src/e2e/types-besoin-verification.test.ts` (docs/guides/tests-ecran/lot-outils.md): the import
 // API takes the thirteen types and a sub-type of 60 characters, refuses the rest, and answers 401 without a valid token (`inject`, no browser).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -6,16 +6,15 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 const TREIZE = ['personnage', 'lieu', 'faction', 'objet', 'evenement', 'quete', 'creature', 'race', 'vaisseau', 'savoir', 'recit', 'regle', 'note'];
 
 async function monde() {
-  const app = await buildApp();
-  assert.ok(semerBouchon(app.db));
+  const app = await monterApi();
+  assert.ok(semerMondeApi(app.db));
   const essai = (app.db.prepare("SELECT id FROM univers WHERE nom = 'Essai Kanka'").get() as { id: number }).id;
   const put = async (cle: string, corps: object, jeton: string = JETON_BOUCHON) => {
     const r = await app.inject({ method: 'PUT', url: `/api/import/v1/univers/${essai}/fiches/${cle}`, headers: { authorization: `Bearer ${jeton}` }, payload: corps });

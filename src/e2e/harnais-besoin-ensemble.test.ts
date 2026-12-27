@@ -1,13 +1,13 @@
 // ecrans: accueil
 // Tests d'ensemble de la feature kanevas-harnais-preuve, écrits depuis son « Livre » :
 //  L1  attendre() attend un signe visible du résultat, plus le silence du réseau ;
-//  L2  les attentes fixes de page sont retirées ;
+//  L2  les attentes fixes de page sont retirées (déplacé : src/scripts-tests/harnais-attentes-fixes.test.ts) ;
 //  L3  sans Playwright la suite échoue au lieu de sauter les tests d'écran et de sortir à 0 ;
 //  L4  dist/ est reconstruit avant les tests au lieu d'être pris périmé.
 // Aucun attendu n'est tiré du code : durées, textes et codes de sortie sont écrits en dur.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -98,36 +98,6 @@ describe('L1 · attendre attend la preuve que l’action a abouti', () => {
     p.setDefaultTimeout(3000);
     await p.getByRole('button', { name: 'Lancer infini' }).click();
     await assert.rejects(() => attendre(p), Error);
-  });
-});
-
-// ---------------------------------------------------------------------------------------------
-// L2 — plus d'attente fixe dans les tests d'écran
-// ---------------------------------------------------------------------------------------------
-
-// Le mot est assemblé : ce fichier ne se trouve pas lui-même.
-const MOT = 'wait' + 'ForTimeout';
-
-function sources(dossier: string): string[] {
-  return readdirSync(dossier, { recursive: true })
-    .map((f) => join(dossier, String(f)))
-    .filter((f) => /\.(ts|tsx|js|mjs)$/.test(f) && !f.includes('node_modules'));
-}
-
-describe('L2 · les attentes fixes sont retirées', () => {
-  // Panne visée : un fichier de test qui garde une pause de page de durée fixe.
-  test('nominal : aucun fichier de src/ ne contient l’attente fixe de page', () => {
-    const fichiers = sources(join(RACINE, 'src'));
-    assert.ok(fichiers.length > 200, `le balayage ne voit que ${fichiers.length} fichiers`);
-    const fautifs = fichiers.filter((f) => readFileSync(f, 'utf8').includes(MOT)).map((f) => f.slice(RACINE.length + 1));
-    assert.deepEqual(fautifs, []);
-  });
-
-  test('bord : ni frontend/src ni scripts/ n’en contiennent', () => {
-    const fichiers = [...sources(join(RACINE, 'frontend/src')), ...sources(join(RACINE, 'scripts'))];
-    assert.ok(fichiers.length > 20, `le balayage ne voit que ${fichiers.length} fichiers`);
-    const fautifs = fichiers.filter((f) => readFileSync(f, 'utf8').includes(MOT)).map((f) => f.slice(RACINE.length + 1));
-    assert.deepEqual(fautifs, []);
   });
 });
 

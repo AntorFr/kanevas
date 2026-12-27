@@ -8,8 +8,8 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../../app.js');
-const { semerBouchon, semerIllustrations } = await import('../../bouchon/depart.js');
+const { monterOutils, semerBattlemap, semerMondeOutils } = await import('../monde-outils.js');
+
 const { poserActivation, poserVisibilite } = await import('../../services/outils.js');
 const { creerJeton, outilsOffrables } = await import('../../services/jetons.js');
 const { pngPlat } = await import('../../bouchon/png-plat.js');
@@ -19,9 +19,9 @@ const one = (app: any, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(
 const png = (n: number) => pngPlat([n, 10, 10], 8);
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
-  await semerIllustrations(app.db, mkdtempSync(join(tmpdir(), 'bm-jeton-')));
+  const app = await monterOutils('battlemap');
+  assert.equal(semerMondeOutils(app.db, 'battlemap'), true);
+  await semerBattlemap(app.db, mkdtempSync(join(tmpdir(), 'bm-jeton-')));
   const h: Record<string, { cookie: string }> = {};
   for (const c of ['antor', 'mira', 'lea', 'teo']) {
     const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',

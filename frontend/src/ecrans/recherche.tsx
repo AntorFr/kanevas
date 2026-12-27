@@ -411,4 +411,4 @@ function majParam(p: URLSearchParams, cle: string, valeur: string) {
 }
 
 
-export default { chemin: '/univers/:id/recherche', composant: Recherche } satisfies Ecran;
+export default { chemin: '/univers/:id/recherche', composant: Recherche, arbre: true, outil: 'base' } satisfies Ecran;

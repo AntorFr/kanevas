@@ -5,13 +5,13 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { creerJeton, revoquerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { changerRoleNoyau, ajouterMembreNoyau, retirerMembreNoyau } = await import('../services/membres.js');
 const { cleDeUnivers } = await import('../services/cles.js');
 
-async function connecter(app: Awaited<ReturnType<typeof buildApp>>, compte: string) {
+async function connecter(app: Awaited<ReturnType<typeof monterApi>>, compte: string) {
   const res = await app.inject({
     method: 'POST', url: '/connexion-bouchon',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}`,
@@ -22,7 +22,7 @@ async function connecter(app: Awaited<ReturnType<typeof buildApp>>, compte: stri
 }
 
 async function monter() {
-  const app = await buildApp();
+  const app = await monterApi();
   const antor = await connecter(app, 'antor');
   await connecter(app, 'lea');
   const cree = async (nom: string) =>

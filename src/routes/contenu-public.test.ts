@@ -10,12 +10,12 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon, JETON_BOUCHON } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi, JETON_BOUCHON } = await import('./monde-routes-instance.js');
 const { contenuPublic, rendreMarkdown } = await import('../services/markdown.js');
 const { openDb, migrate } = await import('../db/db.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterInstance>>;
 
 async function connecter(app: App, compte: string) {
   const res = await app.inject({
@@ -30,8 +30,8 @@ async function connecter(app: App, compte: string) {
 }
 
 async function monter() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const u = app.db.prepare("SELECT id FROM univers WHERE nom = 'Lame d''Ébène'").get() as { id: number };
@@ -209,7 +209,7 @@ test('migration 0011 : contenu_public = contenu pour les sections existantes, co
   textes.forEach((t, i) => db.prepare('INSERT INTO sections (fiche_id, titre, ordre, contenu, modifie_le) VALUES (1, ?, ?, ?, ?)').run('S' + i, i + 1, t, 't'));
   const avant = (db.prepare('SELECT COUNT(*) AS n FROM sections').get() as { n: number }).n;
   assert.equal(avant, 4);
-  assert.deepEqual(migrate(db), [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59]);
+  assert.deepEqual(migrate(db), [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69]);
   const apres = db.prepare('SELECT contenu, contenu_public AS p FROM sections ORDER BY id').all() as { contenu: string; p: string }[];
   assert.equal(apres.length, 4);
   assert.deepEqual(apres.map((r) => r.p), textes);

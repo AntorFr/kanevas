@@ -7,9 +7,9 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { assurerCompte } = await import('../services/comptes.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 
 async function connecter(app: App, compte: string): Promise<H> {
@@ -37,7 +37,7 @@ async function lame(app: App) {
 }
 
 test('B-121 nominal : « te » propose teo ; « le » ne propose rien car lea est déjà membre', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const { antor, id } = await lame(app);
   const te = await suggere(app, antor, id, 'te');
   assert.equal(te.statusCode, 200);
@@ -47,7 +47,7 @@ test('B-121 nominal : « te » propose teo ; « le » ne propose rien car lea es
 });
 
 test('B-121 bords : sans casse, alphabétique, sans les membres, 8 au plus', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const { antor, id } = await lame(app);
   assert.deepEqual(noms(await suggere(app, antor, id, 'TE')), ['teo']);
   for (const n of ['zed', 'zoe', 'zia', 'zan', 'zul', 'zev', 'zok', 'zip']) assurerCompte(app.db, n);
@@ -66,7 +66,7 @@ test('B-121 bords : sans casse, alphabétique, sans les membres, 8 au plus', asy
 });
 
 test('B-121 bords : q vide, absent ou blanc donne []', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const { antor, id } = await lame(app);
   for (const q of ['', undefined, '   ']) {
     const r = await suggere(app, antor, id, q);
@@ -77,7 +77,7 @@ test('B-121 bords : q vide, absent ou blanc donne []', async () => {
 });
 
 test('B-121 bords : %, _ et \\ sont traités littéralement', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const { antor, id } = await lame(app);
   for (const n of ['a_b', 'axb', 'a%c', 'abc', 'e\\f', 'eff']) {
     try { assurerCompte(app.db, n); } catch { /* identifiant refusé : le cas correspondant ne rend rien de plus */ }
@@ -92,7 +92,7 @@ test('B-121 bords : %, _ et \\ sont traités littéralement', async () => {
 });
 
 test('B-121 exclusions : ne rend que des identifiants, jamais autre chose', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const { antor, id } = await lame(app);
   const r = await suggere(app, antor, id, 't');
   assert.deepEqual(Object.keys(r.json()), ['comptes']);
@@ -101,7 +101,7 @@ test('B-121 exclusions : ne rend que des identifiants, jamais autre chose', asyn
 });
 
 test('B-121 échec : joueur, MJ d’un autre univers, id inconnu reçoivent la réponse de l’ajout', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const { lea, teo, id } = await lame(app);
   const ajout = (h: H, cible: number | string) =>
     app.inject({ method: 'POST', url: `/api/univers/${cible}/membres`, headers: h, payload: { username: 'mira' } });
@@ -119,7 +119,7 @@ test('B-121 échec : joueur, MJ d’un autre univers, id inconnu reçoivent la r
 });
 
 test('B-121 échec : MJ d’un autre univers et id inconnu reçoivent 404', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const { antor, teo, id } = await lame(app);
   assert.equal((await suggere(app, antor, id, 'mi')).statusCode, 200);
   await app.inject({ method: 'POST', url: '/api/univers', headers: teo, payload: { nom: 'Autre' } });
@@ -129,7 +129,7 @@ test('B-121 échec : MJ d’un autre univers et id inconnu reçoivent 404', asyn
 });
 
 test('B-121 échec : sans session, 401 et aucun identifiant', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const { id } = await lame(app);
   const r = await app.inject({ method: 'GET', url: `/api/univers/${id}/comptes?q=te` });
   assert.equal(r.statusCode, 401);
@@ -138,7 +138,7 @@ test('B-121 échec : sans session, 401 et aucun identifiant', async () => {
 });
 
 test('B-156 échec (critère amendé) : joueur de l’univers 403, MJ d’un autre univers et id inconnu 404, sans identifiant rendu', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const { lea, teo, id } = await lame(app);
   await app.inject({ method: 'POST', url: '/api/univers', headers: teo, payload: { nom: 'Autre' } });
   for (const [h, cible, statut] of [[lea, id, 403], [teo, id, 404], [teo, 99999, 404]] as [H, number, number][]) {

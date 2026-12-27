@@ -12,8 +12,7 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = mkdtempSync(join(tmpdir(), 'synchro-ens-'));
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { renommerFiche } = await import('../services/fiches.js');
 
@@ -28,8 +27,8 @@ function multipart(contenu: Buffer, champs: Record<string, string>) {
 }
 
 async function monter() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterApi();
+  semerMondeApi(app.db);
   const u = app.db.prepare("SELECT id FROM univers WHERE nom = 'Essai Kanka'").get() as { id: number };
   const antor = trouverCompte(app.db, 'antor')!.id;
   const base = `/api/v1/univers/${u.id}`;

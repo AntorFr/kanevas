@@ -8,9 +8,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterApi, JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -25,8 +24,8 @@ async function connecter(app: App, compte: string): Promise<H> {
 
 /** The seeded world, with Antor (GM) and Léa (player) signed in. */
 async function monde() {
-  const app = await buildApp();
-  assert.ok(semerBouchon(app.db), 'the stub world is seeded');
+  const app = await monterApi();
+  assert.ok(semerMondeApi(app.db), 'the stub world is seeded');
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const C = { antor, lea };

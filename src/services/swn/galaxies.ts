@@ -18,14 +18,14 @@ export interface LigneGalaxie {
 }
 export interface LigneSysteme {
   id: number; galaxie_id: number; cle: string; nom: string; q: number; r: number; taille: number;
-  couleur: string; notes: string; secret: number; promu: number; version: number;
+  couleur: string | null; classe: string | null; voile: string | null; notes: string; secret: number; promu: number; version: number;
 }
 export interface LigneRoute {
   id: number; galaxie_id: number; depuis_id: number; vers_id: number; publique: number; longueur: number; version: number; type_lien: string | null;
 }
 export interface LigneZone {
   id: number; galaxie_id: number; cle: string; nom: string; contour: string; plages: string | null; couleur: string;
-  densite: number | null; secret: number; version: number;
+  densite: number | null; secret: number; version: number; affichage_defaut: number;
 }
 
 /** Row filters of G-2, written once: every read of the galaxy (view, system, search, journey, cache) uses them. */
@@ -74,8 +74,10 @@ export function galaxieLisible(db: Db, acteur: Acteur, universId: number, galaxi
 export interface ReferenceGalaxie { cle: string; nom: string; q: number; r: number }
 /** The galaxy's first *readable* defined system by identifier, at the caller's level (G-6). */
 export function referenceGalaxie(db: Db, galaxieId: number, niveau: NiveauLecture): ReferenceGalaxie | null {
+  // As the reference map (« N cases de Sol », measured from the hexagon 0, 0): the system at the origin, when the reader reads
+  // it, else the first one defined.
   const s = db.prepare(`SELECT s.cle, s.nom, s.q, s.r FROM swn_systemes s
-    WHERE s.galaxie_id = ? AND ${FILTRE_SYSTEMES[niveau]} ORDER BY s.id LIMIT 1`).get(galaxieId) as ReferenceGalaxie | undefined;
+    WHERE s.galaxie_id = ? AND ${FILTRE_SYSTEMES[niveau]} ORDER BY (s.q = 0 AND s.r = 0) DESC, s.id LIMIT 1`).get(galaxieId) as ReferenceGalaxie | undefined;
   return s ?? null;
 }
 
@@ -251,12 +253,12 @@ export function semerGalaxieEssai(db: Db, universId: number): number {
       VALUES (?, 'Galaxie d''essai', 1, 'essai-1', ?)`).run(universId, densiteParDefaut()).lastInsertRowid);
     const sys = db.prepare(`INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-    const id = (cle: string, nom: string, q: number, r: number, taille: number, couleur: string, notes: string, secret: number) =>
+    const id = (cle: string, nom: string, q: number, r: number, taille: number, couleur: string | null, notes: string, secret: number) =>
       Number(sys.run(g, universId, cle, nom, q, r, taille, couleur, notes, secret).lastInsertRowid);
-    const port = id('port-sel', 'Port-Sel', 0, 0, 3, 'bleu', 'Un port franc, inventé.', 0);
-    const vael = id('vael', 'Vael', 7, 0, 2, 'vert', 'Un monde agricole, inventé.', 0);
-    const hesper = id('hesper', 'Hesper', 1, 5, 2, 'ambre', 'Une station minière, inventée.', 0);
-    id('station-fantome', 'Station fantôme', -4, 2, 1, 'rouge', 'Secret du MJ, inventé.', 1);
+    const port = id('port-sel', 'Port-Sel', 0, 0, 0.75, '#8b9bf0', 'Un port franc, inventé.', 0);
+    const vael = id('vael', 'Vael', 7, 0, 0.45, '#3fc79a', 'Un monde agricole, inventé.', 0);
+    const hesper = id('hesper', 'Hesper', 1, 5, 0.45, '#f2a33c', 'Une station minière, inventée.', 0);
+    id('station-fantome', 'Station fantôme', -4, 2, 0.15, '#ec7b6f', 'Secret du MJ, inventé.', 1);
     const route = db.prepare('INSERT INTO swn_routes (galaxie_id, univers_id, depuis_id, vers_id, publique, longueur) VALUES (?, ?, ?, ?, ?, ?)');
     route.run(g, universId, port, vael, 1, 7);
     route.run(g, universId, vael, hesper, 1, 6);
@@ -281,7 +283,7 @@ export function semerGalaxieMasquage(db: Db, universId: number): number {
     const g = Number(db.prepare(`INSERT INTO swn_galaxies (univers_id, titre, visible, graine, densite_defaut)
       VALUES (?, 'Galaxie du secret', 1, 'masquage-14', ?)`).run(universId, densiteParDefaut()).lastInsertRowid);
     const sys = db.prepare(`INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret)
-      VALUES (?, ?, ?, ?, ?, ?, 2, 'ambre', 'Inventé.', 0)`);
+      VALUES (?, ?, ?, ?, ?, ?, 0.45, '#f2a33c', 'Inventé.', 0)`);
     sys.run(g, universId, 'aube', 'Aube', 5, -4);
     sys.run(g, universId, 'brume', 'Brume', 1, -3);
     return g;

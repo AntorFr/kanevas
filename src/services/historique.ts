@@ -7,6 +7,7 @@ import { ErreurService, introuvable, invalide, refuse } from './erreurs.js';
 import { changerSousType, changerTypeFiche, deplacerFiche, renommerFiche } from './fiches.js';
 import { etiquetageDe, poserEtiquetage } from './etiquettes.js';
 import { ecrireContenu, recreerSection, renommerSection } from './sections.js';
+import { personnagesDuCoeur } from './crochets-personnages.js';
 import type { Acteur } from './types.js';
 
 // The history of the writes on a sheet (AD-147). The lines are written by the SQL triggers of migration
@@ -21,6 +22,8 @@ export interface ContexteEcriture {
   jetonId: number | null;
   origine: OrigineEcriture;
   lotId: number | null;
+  /** The gesture of a character's write (AD-personnages-14); the triggers copy it, absent = recorded « inconnu ». */
+  geste?: string | null;
 }
 
 interface Etat {
@@ -31,6 +34,8 @@ interface Etat {
 const etats = new WeakMap<Db, Etat>();
 
 interface LigneContexte {
+  /** Absent on a base short of migration 0069. */
+  geste?: string | null;
   compte_id: number | null;
   jeton_id: number | null;
   origine: string;
@@ -54,13 +59,14 @@ export function avecContexte<T>(db: Db, contexte: ContexteEcriture, fn: () => T)
     etat.table = true;
   }
   return db.transaction(() => {
-    const precedent = db.prepare('SELECT compte_id, jeton_id, origine, lot_id FROM contexte_ecriture WHERE id = 1').get() as
+    const precedent = db.prepare('SELECT * FROM contexte_ecriture WHERE id = 1').get() as
       | LigneContexte
       | undefined;
     const dernier = etat.profondeur === 0 ? derniereLigne(db) : 0;
     db.prepare(
       `INSERT OR REPLACE INTO contexte_ecriture (id, compte_id, jeton_id, origine, lot_id) VALUES (1, ?, ?, ?, ?)`,
     ).run(contexte.compteId, contexte.jetonId, contexte.origine, contexte.lotId);
+    if (contexte.geste != null) db.prepare('UPDATE contexte_ecriture SET geste = ? WHERE id = 1').run(contexte.geste);
     etat.profondeur += 1;
     try {
       const resultat = fn();
@@ -73,6 +79,7 @@ export function avecContexte<T>(db: Db, contexte: ContexteEcriture, fn: () => T)
         db.prepare(
           'INSERT OR REPLACE INTO contexte_ecriture (id, compte_id, jeton_id, origine, lot_id) VALUES (1, ?, ?, ?, ?)',
         ).run(precedent.compte_id, precedent.jeton_id, precedent.origine, precedent.lot_id);
+      if (precedent?.geste != null) db.prepare('UPDATE contexte_ecriture SET geste = ? WHERE id = 1').run(precedent.geste);
     }
   })();
 }
@@ -92,8 +99,14 @@ export function sousOrigine<T>(partiel: Partial<ContexteEcriture>, fn: () => T):
  * The door of every write service: inside a context it just runs `fn` (the outer origin stands), outside
  * it opens one from the ambient origin (`ecran` by default) and the account given, or the ambient one.
  */
-export function ecrire<T>(db: Db, compteId: number | null, fn: () => T): T {
-  if ((etats.get(db)?.profondeur ?? 0) > 0) return fn();
+export function ecrire<T>(db: Db, compteId: number | null, fn: () => T, geste?: string): T {
+  if ((etats.get(db)?.profondeur ?? 0) > 0) {
+    if (geste === undefined) return fn();
+    // Already inside a context: the gesture is set for this call only, the outer one put back after.
+    const avant = (db.prepare('SELECT geste FROM contexte_ecriture WHERE id = 1').get() as { geste: string | null } | undefined)?.geste ?? null;
+    db.prepare('UPDATE contexte_ecriture SET geste = ? WHERE id = 1').run(geste);
+    try { return fn(); } finally { db.prepare('UPDATE contexte_ecriture SET geste = ? WHERE id = 1').run(avant); }
+  }
   const a = ambiant.getStore();
   return avecContexte(
     db,
@@ -102,6 +115,7 @@ export function ecrire<T>(db: Db, compteId: number | null, fn: () => T): T {
       jetonId: a?.jetonId ?? null,
       origine: a?.origine ?? 'ecran',
       lotId: a?.lotId ?? null,
+      ...(geste === undefined ? {} : { geste }),
     },
     fn,
   );
@@ -233,13 +247,13 @@ export interface FiltresHistorique {
   apres?: string;
 }
 
-interface LigneRow {
+export interface LigneRow {
   id: number;
   univers_id: number;
   fiche_id: number | null;
   fiche_cle: string;
   fiche_titre: string;
-  objet: 'entete' | 'section' | 'relation' | 'fiche';
+  objet: 'entete' | 'section' | 'relation' | 'fiche' | 'personnage' | 'brouillon';
   objet_cle: string | null;
   action: 'creee' | 'modifiee' | 'supprimee' | 'detachee';
   compte_id: number | null;
@@ -250,6 +264,8 @@ interface LigneRow {
   lot_id: number | null;
   cree_le: string;
   valeur_avant: string | null;
+  personnage_id: number | null;
+  geste: string | null;
 }
 
 export interface LigneHistorique {
@@ -274,6 +290,10 @@ export interface LigneHistorique {
   champ: string | null;
   /** A relation line: the key of its target (a creation has no value before: read from the next line on that section, else the section's only relation). */
   cible: string | null;
+  /** A character line (AD-personnages-gerer-5): the gesture's code (`xp`, `joueur`, `supprimer`…), null on any other line; `fiche_titre` is the name at the time. */
+  geste: string | null;
+  /** Set while the character exists (the line links to its screen); null once it is deleted, and on any other line. */
+  personnageId: number | null;
 }
 
 /** The history is the GM's: a player never learns a line exists (a line can reveal a GM block). */
@@ -283,10 +303,10 @@ function exigerMJHistorique(db: Db, acteur: Acteur, universId: number): void {
   if (role !== 'mj' || acteur.modeJoueur) throw refuse();
 }
 
-const SELECT_LIGNE = `SELECT h.*, c.username AS compte_nom, j.nom AS jeton_nom
+export const SELECT_LIGNE = `SELECT h.*, c.username AS compte_nom, j.nom AS jeton_nom
   FROM historique h LEFT JOIN comptes c ON c.id = h.compte_id LEFT JOIN jetons_api j ON j.id = h.jeton_id`;
 
-const expiree = (l: LigneRow, maintenant: Date): boolean =>
+export const expiree = (l: LigneRow, maintenant: Date): boolean =>
   l.valeur_avant === null || Date.parse(l.cree_le) < maintenant.getTime() - CONSERVATION_JOURS * JOUR_MS;
 
 function restaurableLigne(l: LigneRow): boolean {
@@ -363,6 +383,8 @@ function versLigne(db: Db, l: LigneRow, maintenant: Date): LigneHistorique {
     ficheId: l.fiche_id,
     ficheCle: l.fiche_cle,
     ficheTitre: l.fiche_titre,
+    geste: l.objet === 'personnage' ? l.geste : null,
+    personnageId: l.objet === 'personnage' ? l.personnage_id : null,
     objet: l.objet,
     objetCle: l.objet_cle,
     action: l.action,
@@ -624,6 +646,10 @@ export interface DetailLigne {
   version?: number | null;
   /** What a restoration must carry back: the header fingerprint. */
   empreinte?: string;
+  /** A character's modification: each value changed, before → after, in words (AD-personnages-gerer-5). */
+  changements?: { libelle: string; avant: string; apres: string }[];
+  /** A character's deletion: the character as it was; `fiche` is its computed sheet, `null` when the module cannot compute it now. */
+  personnage?: { nom: string; niveau: number | null; xp: number; credits: number; fiche: Record<string, unknown> | null };
 }
 
 /** One line opened: the previous and the current value, and what to restore against. GM only. */
@@ -638,6 +664,8 @@ export function lireLigne(
   const l = chargerLigne(db, universId, hid);
   const ligne = versLigne(db, l, maintenant);
   const gardee = !expiree(l, maintenant);
+  // The values of a character are read by its tool (AD-sous-systeme-8).
+  if (l.objet === 'personnage') return personnagesDuCoeur()?.detailHistorique(db, l, ligne, gardee) ?? { ligne, avant: null, courante: null };
   if (l.objet === 'fiche') {
     if (l.action !== 'supprimee') return { ligne, avant: null, courante: null };
     const avant = gardee ? lireAvant<EnteteAvant>(l) : null;
