@@ -863,3 +863,20 @@ The mockup `docs/maquettes/e46-creation-personnage.html` decides the look; its `
 - **`Journal`** (the sheet's) takes the address it reads, for a character or for the draft.
 - « Qui joue ce personnage ? » is `ListeChoix` with `Avatar`, as in the GM's menu; the base's window is `Fenetre` `large`, « Poser la base » and « Modifier la base… » `Bouton` `mj`; « Lancer pour moi » and « Mettre à 14 » are `Bouton` `achat`, « annuler » and « Retirer » `petit` `fantome` `danger`; « Changer » and « Fermer » `petit` `fantome`; « à compléter » is the « à faire » pill, never `Pastille` `mj`.
 - Under `pointer: coarse`, every command above is at least 44 px high.
+
+### Components of `kanevas-personnages-equiper` (verdict of the guardian, 2026-12-27)
+
+The mockup `docs/maquettes/e45-fiche-personnage.html` (`?onglet=equip`, `?onglet=equip&cas=detail`) decides the look, in the family `objet`. No token is added; `frontend/src/ui/` names no `--pj-*`.
+
+**New,** in `frontend/src/ui/`:
+- **Value typed in place** (`ValeurSaisie`, `valeur-saisie.tsx`; from `Compteur` `saisie`, whose field and − / + are always there and which has no way to give up; the title of a sheet, `frontend/src/ecrans/fiche/titre.tsx`, has the same keyboard). V: read, the figure in the bold of the text around it, tabular, over a 1 px dashed rule `--vs-trait` (falls back to `--texte-3`; the sheet sets `--pj-encre-3`); open, a field of the same height, 1 px `--bord-champ`, radius `--rayon-champ`, 10 characters wide, its text selected; the refusal under it in `--danger`, 12 px. C: read, a `<button>` named « Crédits : 1 240, modifier »; open, an `<input inputMode="numeric">` named « Crédits »; Enter or leaving sends, Escape gives up, and the focus goes back to the button; spaces typed between figures are accepted; out of bounds or no whole number, « Entre 0 et 10 000 000. » tied by `aria-describedby`, nothing sent; `desactive` while a write waits; without the right, plain text. 44 px high under `pointer: coarse`.
+
+**Existing, extended:**
+- **`BarreXp`** (`monter`'s) gains the variant `charge`: 10 px high, 110 px wide, `--cf` track, `--ct` border and fill, filled at 100 % at most; the text beside it says « Prêt 8 / 7 ». The loads take it.
+- **`LigneValeur`** (`frontend/src/ui/ligne-valeur.tsx`) gains `sous`, a node under the row (the unfolded detail, the charges), and `aidePres`, which puts the « ? » right after the name; its help takes a structured content. The lines of the inventory and of the catalogue are both `LigneValeur`, controls in `action`, reason in `pourquoi`, `grisee` for an object too dear: no component of an object's row.
+- **`TexteAide`** (`frontend/src/ui/aide-depliable.tsx`) takes nodes as its content: the extension `creer` specifies, done once by the slice that comes first.
+- **`ChoixSegmente`** `petit` (`frontend/src/ui/choix-segmente.tsx`): « prêt / rangé / à bord », named « État : <objet> », described by the reason; the sheet's CSS joins the segments and fills the active one with `--ct`, 30 px high.
+- **`Compteur`** `saisie` (`frontend/src/ui/compteur.tsx`): the quantity, 1 to 999, « Entre 1 et 999. ».
+
+**Existing, as they are:** `BlocFamille` `objet` (« crédits 1 240 » in its help line); `Pastille` `neutre` (« 2 mods »); `BoutonIcone` (« × », « Retirer <objet> »); `BoiteDialogue` `danger` (« Retirer » / « Garder »); `ChargesObjet` and `JetonsPoints` (`frontend/src/ui/jetons-points.tsx`); `Champ` (the name, 80 characters; the search, `libelleMasque`); `Case` with its detail (a mod); `Segments`, legend hidden, `--pj-objet` as the active ground (the kinds: a filter, where the state of an object is `ChoixSegmente`); `Bouton` `petit` neutral (« Acheter · 300 », « Ajouter gratuit » — never `achat`, the amber of the level); `Chargement`, `ErreurChargement`, `EtatVide`, `Alerte`; the toasts (« Ajouté : Carabine d'essai, rangé. »); `Journal`.
+- Under `pointer: coarse`, every command above is at least 44 px high.

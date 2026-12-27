@@ -17,7 +17,7 @@ The « Équipement » tab of the character sheet (E-45) once one manages it, and
 | An object of the catalogue | its name and « ? »; « arme · 300 cr » under it; « Acheter · 300 », and « Ajouter gratuit ». Too dear, « Acheter · 1 600 » is inert and the reason takes the line: « il vous manque 360 crédits ». Without a price in figures: « arme · sans prix » (or « arme · prix 5/50 », the catalogue's text) and « Ajouter gratuit » alone |
 | Journal | the words of `AD-personnages-equiper-5` |
 
-**An object added** is a new line of quantity 1, even when the same object is already there: two pistols may have two states and two names. It is « prêt » while the ready load has room, else « rangé » with its reason; **nothing is refused for its weight**, by an addition nor by a tap on « prêt »: the loads say what it costs. The one bought last is announced (« Fusil d'essai ajouté, rangé. ») and its line is brought into view when the two blocks are one under the other.
+**An object added** is a new line of quantity 1, even when the same object is already there: two pistols may have two states and two names. It is « prêt » while the ready load has room, else « rangé » with its reason; **nothing is refused for its weight**, by an addition nor by a tap on « prêt »: the loads say what it costs. The one bought last is announced (« Ajouté : Carabine d'essai, rangé. ») and its line is brought into view when the two blocks are one under the other.
 
 **A mod ticked is installed**, unticked it is removed; no credit moves (a mod is not for sale: a technician fits it; its price is there to be paid by hand). Its effect shows on the weapons and the armour class of « Fiche ».
 
@@ -68,7 +68,7 @@ Characters: the seed's Marta Venn (Force 14, 10 credits, linked to Léa: a pisto
 - Given that line, when she taps « prêt », then the bar says « Prêt 8 / 7 », the words « légèrement encombré : 7 m par round au lieu de 10 » show, and « Carabine d'essai » is among the weapons of « Fiche », where a tap on it rolls an attack.
 - Given 50 credits, then « Acheter · 300 » is inert with « il vous manque 250 crédits »; « Ajouter gratuit » adds the rifle and the credits stay at 50.
 - Given an object without a price, then « Ajouter gratuit » alone shows.
-- Given the header's credits, when Mira types 350 on Orlan's sheet and leaves the field, then 350 shows and « Journal » says « Crédits : 0 → 350 »; Escape in the field changes nothing.
+- Given the header's credits, when Mira types 350 on Orlan's sheet and leaves the field, then 350 shows and « Journal » says « Crédits : 10 → 350 »; Escape in the field changes nothing.
 - Given the grenades, when Léa types 6, then « 6 » and the load follow; « − » at 1 is inert; « 0 » says « Entre 1 et 999. » and sends nothing.
 - Given the pistol unfolded, when she names it « Vieux compagnon », then the line, the weapon of « Fiche » and « Journal » (« Objet renommé : Pistolet d'essai → Vieux compagnon ») say so; emptied, the catalogue's name is back.
 - Given the pistol unfolded, then « Visée d'essai » (a firearm's mod) is there and « Doublure d'essai » (an armour's) is not; ticked, the line says « 1 mod », the attack of the pistol gains 1 and no credit moved; unticked, both go back.
