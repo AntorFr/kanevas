@@ -104,7 +104,7 @@ Mockup: `docs/maquettes/e23-rendu.html` (direction only: the places of the contr
 | refused and no layout possible | cannot happen: the layout way always works; no error text exists |
 | empty (no known system, no body) | the zone fit has nothing to fit: the view is the default one, « + », « − » and « Recentrer » are disabled (`aria-disabled`: the click is ignored, the button stays focusable), and the empty sky is said in the words of the States table above (« Le ciel est vide ici. » on the galaxy; « Ce système est vide. » in the « Contenu » panel of a system, released when the map opens below 760 px); « Plein écran » still works |
 | loading | the controls are drawn at once, the zoom and « Recentrer » disabled until the map is read; « Plein écran » is available |
-| error (the map does not load) | « La carte ne peut pas s'afficher ici. » and « Réessayer » fill the map; « Plein écran » is absent (already full screen, « Quitter le plein écran » stays) |
+| error (the map does not load) | E-23: « La carte ne peut pas s'afficher ici. » and « Réessayer » fill the map; E-21: a banner « Impossible de charger une partie de la carte. » with « Réessayer »; « Plein écran » is absent (already full screen, « Quitter le plein écran » stays) |
 | offline | the frame's banner « Connexion perdue. » under the pill, full screen included; the writing controls are disabled |
 | refusal | the GM in player mode, in the page or in full screen, has no writing control (absent, not greyed); an account with no role never reaches the map |
 | extreme content | a single hexagon or body: the minimum and maximum zoom coincide and both « + » and « − » are disabled; a very long name is cut on one line with its full text in the title, the panel scrolls inside itself (a 2,000-character text at 390 px stays in the 55 % sheet) |
@@ -120,7 +120,7 @@ Criteria:
 
 - Given a map with no system or body, « + » and « − » are disabled, the empty-sky text is shown (on a system, in the « Contenu » panel) and « Plein écran » works.
 - Given the map still loading, the controls are drawn, « + », « − » and « Recentrer » are disabled and « Plein écran » is enabled.
-- Given the read of the map failing, the map shows « La carte ne peut pas s'afficher ici. » and « Réessayer », there is no « Plein écran », and « Réessayer » reads the map again.
+- Given the read of the system map failing, the map shows « La carte ne peut pas s'afficher ici. » and « Réessayer », there is no « Plein écran », and « Réessayer » reads the map again.
 - Given the GM in player mode, no writing control exists in the page nor in full screen.
 - Given `prefers-reduced-motion`, opening the panel and zooming have no transition.
 - Given a view away from the fit, « Recentrer » returns to it.
