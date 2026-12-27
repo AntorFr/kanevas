@@ -49,8 +49,12 @@ The screen: [personnages-equiper.md](personnages-equiper.md).
 
 ### P-54 — Print the sheet (the player, or the GM)
 
-- **Step 1** — Whoever reads the character — its player or a GM (R-6), no other right — presses « Imprimer… »: it opens the browser's print dialog on an A4 landscape layout; only the blocks with content are drawn, with no homeworld, employer nor player; the back lists the detail of talents, powers and special objects.
-- **Failure paths.** A sheet with nothing on the back still prints an even page count (a blank back). *(B-182)*
+The sheet of paper: [personnages-imprimer.md](personnages-imprimer.md).
+
+- **Step 1** — The evening before the session, Léa opens Marta and presses « Imprimer… » in the header, whatever the tab. Whoever reads the character may (its player or a GM, R-6), nobody else.
+- **Step 2** *(the strong moment)* — The browser's print dialog opens on Marta's sheet, already in A4 landscape: attributes, skills, combat, weapons, equipment on the front, the whole text of her talents, powers and objects on the back; only the blocks with content, with no homeworld, employer nor player. She prints it and plays on it, striking her hit points.
+- **Step 3** — The GM prints Orlan, « Sans joueur », for a guest; each sheet starts on a front.
+- **Failure paths.** Nothing for the back: a blank back is printed all the same (an even count). Too much equipment for the front: it goes on at the head of the back. A portrait that does not load: the initials. The dialog cancelled: the page as before. The sheet cannot be laid out: « Impossible de préparer l'impression. » and « Réessayer ». Without the network, it prints the page already read. *(B-182)*
 
 ### P-55 — Run the GM's menu (the GM)
 
