@@ -12,6 +12,7 @@ pub const MATERIAUX: [&str; 6] = ["roche", "roche_sombre", "metal", "fer", "glac
 /// (half the side of a cell over the stone's radius).
 pub const CASE_ROCHER: u32 = 96;
 pub const TAILLE_ROCHER: u32 = 60;
+/// The bounds of a cell of the sheet, in pixels (`planche_rochers` refuses a side outside them).
 pub const CASE_MIN: u32 = 16;
 pub const CASE_MAX: u32 = 256;
 
@@ -37,19 +38,6 @@ pub(super) fn materiau(nom: &str) -> Option<Materiau> {
 fn srgb(c: u32) -> V3 {
     [((c >> 16) & 255) as f32 / 255.0, ((c >> 8) & 255) as f32 / 255.0, (c & 255) as f32 / 255.0]
 }
-
-/// Piecewise linear ramp through stops `(t, colour)`, clamped to the first and last.
-fn degrade(pal: &[(f32, V3)], t: f32) -> V3 {
-    let t = borne(t, pal[0].0, pal[pal.len() - 1].0);
-    for w in pal.windows(2) {
-        let ((a, ca), (b, cb)) = (w[0], w[1]);
-        if t <= b {
-            return melange(ca, cb, if b > a { (t - a) / (b - a) } else { 0.0 });
-        }
-    }
-    pal[pal.len() - 1].1
-}
-
 
 /// The shape of one stone: its axes, its turn, the shift of its noise, its bumps and its craters.
 pub(super) struct Forme {

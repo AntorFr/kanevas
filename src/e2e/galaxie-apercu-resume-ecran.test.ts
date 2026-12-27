@@ -86,6 +86,7 @@ describe('E-21 panneau d’un astre : résumé de la fiche liée', { skip: skipB
     const p = panneau(page);
     assert.equal(await p.getByText('Résumé', { exact: true }).count(), 0);
     assert.equal(await p.getByRole('link', { name: 'Lire la fiche' }).count(), 0);
+    assert.equal(await p.getByText('Un port ouvert aux marchands').count(), 0, 'le résumé de l’astre lié ne reste pas au panneau');
     assert.ok(!(await page.locator('body').innerText()).includes('Note du MJ'));
     await ctx.close();
   });
@@ -98,6 +99,7 @@ describe('E-21 panneau d’un astre : résumé de la fiche liée', { skip: skipB
     await choisir(page, 'rs-libre');
     await panneau(page).getByText('Note du MJ sur Vael III').waitFor();
     assert.equal(await panneau(page).getByText('Résumé', { exact: true }).count(), 0);
+    assert.equal(await panneau(page).getByText('Un port ouvert aux marchands').count(), 0, 'le résumé de l’astre lié ne reste pas au panneau');
     await page.screenshot({ path: `${SHOTS}/2-mj-description.png`, fullPage: false });
     await ctx.close();
   });

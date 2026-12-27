@@ -6,14 +6,14 @@ import { dansPolygone } from './zones-affichage';
 
 const RACINE_3 = Math.sqrt(3);
 /** Margin around the known zone, as a part of the window. */
-export const MARGE_CADRAGE = 0.08;
+const MARGE_CADRAGE = 0.08;
 /** Smallest hexagon radius (px) the lowered zoom reaches. */
 export const TAILLE_FOND = 4;
 /** Blocks per side the window may hold when the zoom is lowered (four requests of `BLOCS_MAX` blocks, the map's limit in flight). */
 export const BLOCS_FENETRE_MAX = 2 * BLOCS_MAX;
 
 export interface Boite { x0: number; y0: number; x1: number; y1: number }
-export interface VueCadree { vx: number; vy: number; s: number }
+interface VueCadree { vx: number; vy: number; s: number }
 type Hexagone = { q: number; r: number };
 
 /** A box of hexagons in axial coordinates, bounds included. */
@@ -57,7 +57,7 @@ export function bornesDeZone(z: Pick<ZoneCarte, 'contour' | 'plages'>): Hexagone
 }
 
 /** The box of the plane holding these hexagons (each hexagon takes its whole extent), or null for none. */
-export function boiteDeHexagones(hexs: Hexagone[]): Boite | null {
+function boiteDeHexagones(hexs: Hexagone[]): Boite | null {
   if (hexs.length === 0) return null;
   const b: Boite = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   for (const h of hexs) {
