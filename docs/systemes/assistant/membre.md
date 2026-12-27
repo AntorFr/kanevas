@@ -18,7 +18,7 @@ Mockup: `docs/maquettes/e12-assistant.html` (content and states).
 
 - the header: « Kanevas — assistant », the catalogue badge (« MJ » or « Joueur »), « Nouvelle conversation », « Fermer »;
 - the thread: the person's messages and the assistant's answers in plain text, oldest first, aligned on the latest message;
-- below an answer, one block per event (AD-76): « Écrit par l'assistant » with the label (« Section « Notes de la table » complétée ») and an « Ouvrir » link to E-9; the proposal block (see [propositions](propositions.md)); the « Image attachée » block (below). `assistant/blocs/registre.ts` has one row per event `type`;
+- below an answer, one block per event (AD-76): « Écrit par l'assistant » with the label (« Section « Notes de la table » complétée ») and an « Ouvrir » link to what was written (E-9 for a sheet, E-45 or E-46 for a character: [personnages-assistant.md](../outils/personnages-assistant.md)); the proposal block (see [propositions](propositions.md)); the « Image attachée » block (below). `assistant/blocs/registre.ts` has one row per event `type`;
 - the input: a field labelled « Demander à Kanevas » (hint « Votre question ») and « Envoyer » (Enter sends, Shift+Enter inserts a line break).
 
 **The thread.** It lives in the browser, in `assistant/fil.ts`, outside the router and browser storage (AD-28): it survives screen changes and closing the panel, and disappears on reload, universe change and sign-out; « Nouvelle conversation » clears it. The client sends the message and the last 20 messages (AD-75).
