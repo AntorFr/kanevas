@@ -90,7 +90,7 @@ Mockup: `docs/maquettes/e23-rendu.html` (direction only: the places of the contr
 
 **In the frame.** The maps of E-21 and E-23 fill the surface frame ([navigation-cartes-rendu.md](../socle/navigation-cartes-rendu.md)), **no horizontal scroll at 1440 and 390 px**. The panel floats over the map (right, 360 px at most; a bottom sheet at 390 px). The control columns sit in the map's corners through `CommandesCarte`.
 
-**Places.** Top left, under the frame's pill: the tools of the mode. Top right, under the commands row, one column: « + », « − », « Recentrer » (`Crosshair`; disabled while loading or empty). At 1440 px the panel floats at the left of that column and does not cover it; at 390 px the sheet takes the bottom. Bottom: « Galaxie » and « Autre système… » (system), the status line, the travel bar.
+**Places.** Top left, under the frame's pill: the tools of the mode. Top right, under the commands row, one column: « + », « − », « Recentrer » (`Crosshair`; disabled while loading or empty). At 1440 px the panel floats at the left of that column and does not cover it; at 390 px the sheet takes the bottom. Bottom: the legend button (galaxy), « Galaxie » and « Autre système… » (system), the status line, the travel bar.
 
 **Full screen.** « Plein écran » / « Quitter le plein écran » is the last command of the frame before the assistant and takes the whole frame (AD-cartes-rendu-5). Escape (a dialogue or a panel open takes it first), the button or the browser's own exit leaves it, and the focus returns to the button. Absent where `document.fullscreenEnabled` is false; a refused request keeps the frame, which already takes the window. Never restored on load.
 

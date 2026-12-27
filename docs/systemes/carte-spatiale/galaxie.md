@@ -107,7 +107,7 @@ Criteria:
 |---|---|
 | Léa (Player, galaxy visible) | the map without secret systems, non-public routes or secret zones; search, measure, journey on public routes, copy a link; **no** writing control, no visibility badge, and no « Routes » choice (the control is absent, not disabled) |
 | Roxane (Player) | same as Léa |
-| Antor, Mira (GM) | what a player sees plus secret systems, non-public routes and secret zones, none of them marked on the map (« MJ seul » is read in a secret system's panel and in the « Zones ▾ » menu; in « Éditer », « Privée » in the panel of a non-public route, « Secret » in that of a secret zone), « Routes: Toutes »; their writing controls are those of the writing section below |
+| Antor, Mira (GM) | what a player sees plus secret systems, non-public routes and secret zones, none of them marked on the map (« MJ seul » is read in a secret system's panel and in the « Zones ▾ » menu, « Privée » in the panel of a non-public route, « Secret » in that of a secret zone), « Routes: Toutes »; their writing controls are those of the writing section below |
 | A GM in Player mode | exactly what a player sees, with no « Routes » choice. In this slice the mode is the product's existing toggle (the one of E-9 and E-11, read as `?mode=joueur`); the screen only reads it, its own toggle in the commands row is described in the writing section below. On a hidden galaxy: the E-11 notice for Player mode, « Cette carte n'est pas visible des joueurs. » |
 | Teo (no role), a player on a hidden galaxy, an invisible tool | « Page introuvable. » (hidden, no distinction between *absent* and *forbidden*) |
 
@@ -211,7 +211,7 @@ Criteria:
 
 ## What the drawn stars and the tool change on E-21
 
-The stars of undefined hexagons come from the Rust core (B-86); the panel of any star gains « Entrer dans le système », and « Réglages du générateur… » joins the GM actions. The existing switch « Secret (MJ seul) » of a system now also works on a drawn one (it anchors it first, the dialogue says so); for a Player a hidden system is an empty cell and the routes towards it are absent. The drawn-system rules
+The stars of undefined hexagons come from the Rust core (B-86); the panel of any star gains « Ouvrir le système », and « Réglages du générateur… » joins the GM actions. The existing switch « Secret (MJ seul) » of a system now also works on a drawn one (it anchors it first, the dialogue says so); for a Player a hidden system is an empty cell and the routes towards it are absent. The drawn-system rules
 of E-21 do not change: same visibility, same promotion — « Promouvoir » and « Ancrer ce système » are one act on a drawn system (promotion + frozen interior).
 
 ## Reading the galaxy
