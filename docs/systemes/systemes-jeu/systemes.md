@@ -32,7 +32,7 @@ Antor, GM of « Lame d'Ébène », and Mira, GM of « Landes grises », play the
 | Own responsibility, tools, catalogue import, transfer | the system's **owner** (« Responsable », E-20), unrelated to the list of GMs; with no owner, any GM of an attached universe |
 | Create a system | any GM of a universe, from E-14 (created and attached) or from E-16 (attached to none); the creator is its owner and gets **no** GM right by creating it |
 
-An element with no section the account may read is « Page introuvable. » (AD-22). The instance admin reads no element of a system he is not a GM of. A system reveals **nothing about neighbouring universes**: it returns the number of universes that use it and, per account, only that account's own universes with its role there, never another name or member (AD-84).
+An element with no section the account may read is « Page introuvable. » (AD-22). The instance admin, as such, reads no element of a system: he has the rights above like any account. A system reveals **nothing about neighbouring universes**: it returns the number of universes that use it and, per account, only that account's own universes with its role there, never another name or member (AD-84).
 
 ## Routes of the system and its elements
 
@@ -70,7 +70,7 @@ Empty: for a GM of at least one universe « Aucun système de jeu pour l'instant
 
 | State | What is shown | Available actions |
 |---|---|---|
-| empty | the texts above | « Créer un système » (GM), « Mes univers » |
+| empty | the texts above | « Créer un système » and « Mes univers », for a GM of at least one universe; none for others |
 | creation refused | under the field (`Champ` puts « Erreur : » before it), the name kept: « Le nom est obligatoire. », « 80 caractères au plus. », « Un système porte déjà ce nom. »; in the window's alert: « Vous n'êtes plus MJ d'aucun univers : vous ne pouvez pas créer de système. » (403), « L'action n'a pas abouti. Réessayez. » (network, 5xx) | correct, « Créer le système », « Annuler » |
 | loading | three skeleton cards and « Chargement des systèmes… » (`role="status"`) | — |
 | error | « Impossible de charger les systèmes de jeu. » | « Réessayer » |
@@ -89,16 +89,16 @@ E-15 is a set of addresses behind the system's own sidebar, described in [espace
 - **Refusal**: an unknown system, or one the account cannot read, is « Page introuvable. » with a « Systèmes de jeu » link; a permission lost during a write is « Vous ne pouvez plus modifier ce système. » and the page reloads read-only or « Page introuvable. ». A stale write (two tabs on the same section) shows the section's own « modifiée depuis » refusal and keeps the typed text.
 - **Roles**: the table below.
 
-| Matrix row | GM of the system | GM of an attached universe, not of the system | Player of an attached universe | Account with no attached universe (instance admin with no role) |
-|---|---|---|---|---|
-| « Systèmes de jeu » in the sidebar and the selector menu | yes | yes | yes | yes (empty E-16) |
-| the system in E-16 | yes (« MJ du système » even with no universe of the account) | yes, with its universes and role | yes, « Lecture seule » | absent; present for the owner of a system attached to no universe, « Lecture seule » |
-| « Créer un système » on E-16 | if GM of a universe | yes | if GM of another universe | absent |
-| E-15 read | yes, all sections | yes, player sections | yes, player sections | « Page introuvable. » |
-| « Nouvel élément », edit, « Supprimer l'élément » | yes | **absent** | **absent** | absent |
-| `GET /api/systemes/:sid` | 200 | 200 | 200 | 404, the body of an unknown id |
-| `POST`/`PATCH`/`DELETE` on `/api/systemes/:sid/fiches` | 201 / 200 / 204 | 403 | 403 | 404 |
-| names of other accounts' universes | never | never | never | never |
+| Matrix row | GM of the system | GM of an attached universe, not of the system | Player of an attached universe | Account with no attached universe (instance admin with no role) | Owner of a system attached to no universe, not its GM |
+|---|---|---|---|---|---|
+| « Systèmes de jeu » in the sidebar and the selector menu | yes | yes | yes | yes (empty E-16) | yes |
+| the system in E-16 | yes (« MJ du système » even with no universe of the account) | yes, with its universes and role | yes, « Lecture seule » | absent | yes, « Lecture seule », « Utilisé par 0 univers » |
+| « Créer un système » on E-16 | if GM of a universe | yes | if GM of another universe | if GM of a universe | if GM of a universe |
+| E-15 read | yes, all sections | yes, player sections | yes, player sections | « Page introuvable. » | yes, player sections |
+| « Nouvel élément », edit, « Supprimer l'élément » | yes | **absent** | **absent** | absent | **absent** |
+| `GET /api/systemes/:sid` | 200 | 200 | 200 | 404, the body of an unknown id | 200 |
+| `POST`/`PATCH`/`DELETE` on `/api/systemes/:sid/fiches` | 201 / 200 / 204 | 403 | 403 | 404 | 403 |
+| names of other accounts' universes | never | never | never | never | never |
 
 *Criteria.* Mira, GM of « Landes grises » attached to « CoF Mini », shared with Antor's « Lame d'Ébène », opens « Systèmes de jeu »: she sees « CoF Mini », « Utilisé par 2 univers » and only the chip « Les Landes grises · MJ »; « Lame d'Ébène » appears nowhere. Antor, from E-16, reaches « Systèmes de jeu › CoF Mini » with the system's sidebar. Léa reads an element without « Nouvel élément » or « Modifier », and a write sent on her behalf is refused.
 

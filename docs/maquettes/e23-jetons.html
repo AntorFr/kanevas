@@ -42,7 +42,8 @@
                           « Galaxie » est grisée avec sa raison, « Génération » et « Cartes » sont cochées
      #etat-aucun-univers  la même liste sans aucun univers choisi : les quatre outils grisés
      #etat-porte          « Modifier les accès » : « Galaxie », déjà portée et devenue indisponible, reste cochée avec sa raison
-     #etat-refus          le refus du serveur montre sa raison : « Indisponible dans les univers choisis : Génération. »
+     #etat-refus          le refus du serveur montre sa raison : « Indisponible dans les univers choisis : Génération, Cartes. »,
+                          le rôle de MJ perdu pendant la saisie ; les cases se grisent avec leur raison
      #etat-vide           « Aucun jeton. »
      #etat-systemes       (kanevas-systemes-jeu-api) la boîte « Créer un jeton » ouverte sur le bloc « Systèmes de jeu » : un système où le compte est MJ (« Écriture » offerte), un où il est lecteur (« — / Lecture »)
      #etat-sans-systeme   le même formulaire pour un compte qui ne lit aucun système : le bloc n'existe pas
@@ -1040,7 +1041,11 @@ body.etat-perdue .actions-ligne .bouton { opacity: .45; }
           var g = $('[data-outil="galaxie"]');
           g.classList.remove('indisponible'); g.querySelector('input').removeAttribute('aria-disabled'); g.querySelector('input').onclick = null; g.querySelector('input').checked = true;
         }
-        if (et === 'refus') { $('#err-sauve').hidden = false; $('#err-sauve span').textContent = 'Indisponible dans les univers choisis : Génération.'; $('#err-sauve button').hidden = true; }
+        if (et === 'refus') { $('#err-sauve').hidden = false; $('#err-sauve span').textContent = 'Indisponible dans les univers choisis : Génération, Cartes.';
+          var joueur = $$('li .u', lst).filter(function (u) { return u.textContent.indexOf('Joueur') > 0; })[0].lastElementChild.cloneNode(true);
+          brume.querySelector('.u').replaceChild(joueur, brume.querySelector('.u').lastElementChild);
+          $$('.case-perm[data-outil]').forEach(function (c) { var p = c.querySelector('small'); p.textContent = p.textContent.split(' · ')[0]; griser(c.getAttribute('data-outil'), 'Vous n\'êtes MJ d\'aucun des univers choisis.'); });
+          $('#err-sauve button').hidden = true; }
       }
       if (et === 'systemes' || et === 'systemes-erreur' || et === 'sans-systeme') {
         var l2 = $('[data-jeton="Script Kanka — Mac"]'); if (l2) l2.remove();
