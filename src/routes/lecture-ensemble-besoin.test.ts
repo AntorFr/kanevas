@@ -20,8 +20,8 @@ import { after, before, describe, it } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 type Rep = { status: number; json: Any; texte: string };
@@ -101,8 +101,8 @@ async function parId(titre: string, t = 'antorLec'): Promise<number> {
 }
 
 before(async () => {
-  app = await buildApp();
-  semerBouchon(app.db);
+  app = await monterInstance();
+  semerMondeApi(app.db);
   await app.listen({ port: 0, host: '127.0.0.1' });
   base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   for (const c of ['antor', 'lea', 'mira']) cookies[c] = await ouvrirSession(c);

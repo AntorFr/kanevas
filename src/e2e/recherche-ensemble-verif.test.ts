@@ -195,14 +195,18 @@ describe('kanevas-import-recherche, E-17 en bouchon (B-37, B-52, P-12 étape 4)'
     const { ctx, page } = await connecte(browser, srv.base, 'Léa');
     await page.goto(`/univers/${LAME}`);
     await attendre(page);
-    const liens = await page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link').allInnerTexts();
-    assert.equal(liens[0].trim(), 'Rechercher');
-    // « / » outside a field opens the search...
+    // The search is the top bar's button (B-170), with the hint « / »; it opens the quick opening (E-44), it no longer navigates.
+    const bouton = page.getByRole('button', { name: 'Rechercher', exact: true });
+    assert.match(await bouton.innerText(), /Rechercher/);
+    assert.match(await bouton.innerText(), /\//);
+    const avant = new URL(page.url()).pathname;
+    // « / » outside a field opens E-44, focused field, same address...
     await page.locator('body').press('/');
-    await page.waitForURL(/\/univers\/[^/]+\/recherche/);
-    // ...and inside the field it only types the character.
-    const champ = page.getByRole('textbox').first();
-    await champ.click();
+    const dialogue = page.getByRole('dialog', { name: 'Ouvrir…' });
+    await dialogue.waitFor();
+    assert.equal(new URL(page.url()).pathname, avant);
+    // ...and inside its field it only types the character.
+    const champ = dialogue.getByRole('combobox');
     await champ.press('/');
     assert.equal(await champ.inputValue(), '/');
     await ctx.close();

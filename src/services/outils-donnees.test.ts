@@ -4,6 +4,7 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 
+const { poserModules } = await import('../outils/registre.js');
 const { migrate, openDb } = await import('../db/db.js');
 const { assurerCompte } = await import('./comptes.js');
 const { ajouterMembre } = await import('./membres.js');
@@ -15,6 +16,7 @@ const d = await import('./outils-donnees.js');
 const { poserSectionGeree, libererSections } = await import('./sections-gerees.js');
 const { stockageEssai } = await import('../outils/essai/catalogue.js');
 const { essai } = await import('../outils/essai/index.js');
+poserModules([essai]);
 type Db = ReturnType<typeof openDb>;
 
 const G = 'essai/g';

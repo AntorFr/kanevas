@@ -10,15 +10,15 @@ import { fileURLToPath } from 'node:url';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../../app.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { monterOutilsSwn, semerMondeOutilsSwn } = await import('./monde-carte-spatiale.js');
+
 const { plagesDe } = await import('./regles/forme.js');
 
 const GALAXIE = JSON.parse(readFileSync(fileURLToPath(new URL('../../../rust/modules/coeur/tests/fixtures/generation-galaxie.json', import.meta.url)), 'utf8'));
 const TIRES: Array<[number, number]> = [[-49, -48], [-44, -47], [-44, 38], [-43, -14], [-39, -49], [-27, 12], [-17, -48], [-13, -48], [-7, -48], [-2, -49],
   [7, 18], [11, -7], [12, -34], [12, -24], [18, -47], [26, 22], [33, -2], [37, -44], [38, 3], [48, 27]];
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterOutils>>;
 async function connecter(app: App, compte: string) {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
@@ -28,8 +28,8 @@ const one = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(
 const n = (app: App, sql: string, ...a: unknown[]) => (one(app, sql, ...a) as { c: number }).c;
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterOutilsSwn();
+  assert.equal(semerMondeOutilsSwn(app.db), true);
   const h: Record<string, { cookie: string }> = {};
   for (const c of ['antor', 'lea']) h[c] = await connecter(app, c);
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
@@ -71,7 +71,9 @@ test('B-93 nominal : le MJ déplace une planète d\'un système tiré, le systè
   assert.equal(apres.astres.length, v0.astres.length);
   assert.equal(apres.formations.length, v0.formations.length);
   // every other body is as drawn
-  assert.deepEqual(apres.astres.filter((a: any) => a.cle !== p.cle).map(({ version, ...a }: any) => a), v0.astres.filter((a: any) => a.cle !== p.cle).map(({ version, ...a }: any) => a));
+  // (the seed of a defined body is filled in at the read, AD-aspects-socle-2: a drawn one has none)
+  const sansGraine = ({ version, aspect: { graine, ...aspect }, ...a }: any) => ({ ...a, aspect });
+  assert.deepEqual(apres.astres.filter((a: any) => a.cle !== p.cle).map(sansGraine), v0.astres.filter((a: any) => a.cle !== p.cle).map(sansGraine));
   assert.equal(w.systemes(), 1);
   // neighbours, and all other drawn systems: byte for byte as before
   for (const [q, r] of TIRES.slice(1)) assert.equal((await w.lire('antor', q, r)).body, avant[`${q},${r}`], `${q},${r}`);
@@ -90,7 +92,9 @@ test('B-93 nominal : « Ancrer ce système » seul fige l\'intérieur tel que ti
   const v1 = res.json();
   assert.equal(v1.etat, 'defini');
   assert.equal(v1.nom, 'Système (-49, -48)');
-  assert.equal(sansJetons(JSON.stringify({ ...v1, nom: null, etat: 'tire' })), sansJetons(JSON.stringify({ ...v0 })));
+  // (the seed of a defined body is filled in at the read, AD-aspects-socle-2: a drawn one has none)
+  const sansGraine = (v: any) => ({ ...v, astres: v.astres.map(({ aspect: { graine, ...aspect }, ...a }: any) => ({ ...a, aspect })) });
+  assert.equal(sansJetons(JSON.stringify(sansGraine({ ...v1, nom: null, etat: 'tire' }))), sansJetons(JSON.stringify(sansGraine({ ...v0 }))));
   const lignes = w.lignes();
   const encore = await w.ecrire('antor', 'POST', -49, -48, 'ancrage', { versionSysteme: v1.versionSysteme });
   assert.equal(encore.statusCode, 200, encore.body);
@@ -414,7 +418,7 @@ test('B-93 exclusion : un en-tête Authorization ne donne aucun droit d\'écritu
 
 test('B-93 exclusion : un système défini secret est « introuvable » en écriture pour la joueuse, dans le même corps que la lecture', async () => {
   const w = await monde();
-  w.app.db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,3,'accent','',1,0)")
+  w.app.db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',1,0)")
     .run(w.g, w.E, 'cache', 'Caché', 40, 41);
   const lecture = await w.lire('lea', 40, 41);
   assert.equal(lecture.statusCode, 404);

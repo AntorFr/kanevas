@@ -1,8 +1,9 @@
 // Revérification de `kanevas-niveau-local` (écart B3 rouvert) : deux tests de même titre sous des describe
-// différents ; `node scripts/rejouer-tests.mjs "X > même titre"` ne joue que celui de X.
+// différents ; `node scripts/rejouer-tests.mjs "X > même titre"` joue tout le fichier de X (AD-rejeu-1) et
+// jamais un autre fichier.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -37,24 +38,33 @@ const executes = (s: string): string[] => [...s.matchAll(/^(?:# )?EXECUTE:(.*)$/
 describe('rejeu : même titre sous des describe différents', () => {
   const deux = `${EN}describe('X', () => { test('même titre', () => { ${m('X')} }); });\ndescribe('Y', () => { test('même titre', () => { ${m('Y', false)} }); });`;
 
-  test('nommer le second describe ne joue que lui', () => {
+  test('nommer le second describe joue tout le fichier, voisin compris', () => {
     const r = rejoue(depot({ 'src/d.test.ts': deux }), 'Y > même titre');
-    assert.deepEqual(executes(r.stdout), ['Y']);
+    assert.deepEqual(executes(r.stdout), ['X', 'Y']);
     assert.notEqual(r.status, 0);
   });
 
-  test('nommer les deux chemins joue les deux, et eux seuls', () => {
+  test('un test nommé qui ne rougit qu\'après son voisin : sortie non nulle, les deux au rapport', () => {
+    const d = depot({ 'src/d.test.ts': `${EN}describe('X', () => { test('voisin', () => { assert.fail('rouge'); }); test('nommé', () => { ${m('nomme')} }); });` });
+    const r = rejoue(d, 'X > nommé', '--rapport', 'resultats.tap');
+    assert.notEqual(r.status, 0);
+    const tap = readFileSync(join(d, 'resultats.tap'), 'utf8');
+    assert.match(tap, /^\s+not ok \d+ - voisin$/m);
+    assert.match(tap, /^\s+ok \d+ - nommé$/m);
+  });
+
+  test('nommer les deux chemins joue le fichier une fois', () => {
     const d = `${EN}describe('X', () => { test('même titre', () => { ${m('X')} }); test('autre', () => { ${m('X-autre')} }); });\ndescribe('Y', () => { test('même titre', () => { ${m('Y')} }); });`;
     const r = rejoue(depot({ 'src/d.test.ts': d }), 'X > même titre', 'Y > même titre');
-    assert.deepEqual(executes(r.stdout), ['X', 'Y']);
+    assert.deepEqual(executes(r.stdout), ['X', 'X-autre', 'Y']);
     assert.equal(r.status, 0, r.stdout);
   });
 
-  test('describe imbriqués : le chemin complet désigne un seul test', () => {
+  test('describe imbriqués : le fichier entier joue, le voisin rouge rend la sortie non nulle', () => {
     const d = `${EN}describe('X', () => { describe('a', () => { test('même titre', () => { ${m('X-a')} }); }); describe('b', () => { test('même titre', () => { ${m('X-b', false)} }); }); });`;
     const r = rejoue(depot({ 'src/d.test.ts': d }), 'X > a > même titre');
-    assert.deepEqual(executes(r.stdout), ['X-a']);
-    assert.equal(r.status, 0, r.stdout);
+    assert.deepEqual(executes(r.stdout), ['X-a', 'X-b']);
+    assert.notEqual(r.status, 0);
   });
 
   test('même titre dans deux fichiers : le test nommé par son describe est seul joué', () => {
@@ -66,10 +76,10 @@ describe('rejeu : même titre sous des describe différents', () => {
     assert.equal(r.status, 0, r.stdout);
   });
 
-  test('un describe dont le nom finit comme celui nommé ne est pas joué (AX vs X)', () => {
+  test('un describe dont le nom finit comme celui nommé : même fichier, tout joue (AX vs X)', () => {
     const d = `${EN}describe('AX', () => { test('même titre', () => { ${m('AX', false)} }); });\ndescribe('X', () => { test('même titre', () => { ${m('X')} }); });`;
     const r = rejoue(depot({ 'src/d.test.ts': d }), 'X > même titre');
-    assert.deepEqual(executes(r.stdout), ['X']);
-    assert.equal(r.status, 0, r.stdout);
+    assert.deepEqual(executes(r.stdout), ['AX', 'X']);
+    assert.notEqual(r.status, 0);
   });
 });

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { semerMondeOutilsSwn } = await import('../../outils/swn/monde-carte-spatiale.js');
 const { viderCacheBlocs } = await import('./cache-blocs.js');
 const { lireBlocs } = await import('./lecture-carte.js');
 const { creerGalaxie, changerGraine } = await import('./galaxies.js');
@@ -21,7 +21,7 @@ const R0 = { bx: -11, by: -11 }, R1 = { bx: -7, by: -7 };
 test('deux galaxies de même graine rendent les mêmes systèmes générés, hors positions définies ou masquées', () => {
   const db = openDb(':memory:');
   migrate(db);
-  assert.equal(semerBouchon(db), true);
+  assert.equal(semerMondeOutilsSwn(db), true);
   viderCacheBlocs();
   const q = (sql: string, ...a: unknown[]) => db.prepare(sql).all(...a) as any[];
   const univers = q('SELECT id FROM univers WHERE nom = ?', "Éneria d'essai")[0].id as number;

@@ -5,6 +5,8 @@ import { Pastille } from './composants';
 export type OptionChoix = {
   id: string;
   libelle: string;
+  /** A second line under the label (« joueuse de l'univers »). */
+  secondaire?: string;
   /** The 48 px thumbnail (an image, a canvas, an icon); decorative. */
   vignette: ReactNode;
   /** The badge on the right (a `Pastille`), e.g. « modifié ». */
@@ -64,7 +66,14 @@ export function ListeChoix({
             }}
           >
             <span className="vignette-choix" aria-hidden="true">{o.vignette}</span>
-            <span className="libelle-choix">{o.libelle}</span>
+            {o.secondaire ? (
+              <span className="texte-choix">
+                <span className="libelle-choix">{o.libelle}</span>
+                <span className="secondaire-choix">{o.secondaire}</span>
+              </span>
+            ) : (
+              <span className="libelle-choix">{o.libelle}</span>
+            )}
             {o.pastille && <Pastille sens={o.pastille.sens}>{o.pastille.texte}</Pastille>}
           </div>
         ));

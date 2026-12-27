@@ -11,7 +11,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { type Any, launch, rx, skipBrowser, startServer } from './harnais.test.js';
+import { type Any, launch, modeEdition, rx, skipBrowser, startServer } from './harnais.test.js';
 
 const opts = { skip: skipBrowser, timeout: 180000 };
 const servers: { stop: () => void }[] = [];
@@ -158,6 +158,7 @@ interface Session {
 }
 async function session(m: Monde, compte: string, largeur = 1280, hauteur = 900): Promise<Session> {
   const ctx = await browser.newContext({ baseURL: m.base, viewport: { width: largeur, height: hauteur }, hasTouch: largeur < 760 });
+  await modeEdition(ctx);
   await ctx.request.post('/connexion-bouchon', { form: { compte }, maxRedirects: 0 });
   const page = await ctx.newPage();
   page.setDefaultTimeout(30000);
@@ -168,16 +169,17 @@ async function ouvrir(page: Any, m: Monde, gid = m.gid, titre = "Galaxie d'essai
   await page.goto(adresse(m, gid, suite));
   await page.getByRole('heading', { name: titre, level: 1 }).waitFor();
 }
-/** Pixel of an hexagon (q, r), from the grid pattern of the map (Port-Sel is (0,0) there only when the view has not moved: read at each call). */
+/** Pixel of an hexagon (q, r), from the touch circles of Port-Sel (0,0) and Vael (7,0): read at each call, the view moves. */
 async function pixel(page: Any, q: number, r: number): Promise<[number, number]> {
-  const g = await page.evaluate(() => {
-    const s = document.querySelector('svg.gx-svg') as Any;
-    const b = s.getBoundingClientRect();
-    const p = s.querySelector('#gx-grille');
-    const t = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(p.getAttribute('patternTransform'));
-    return { x: b.x + Number(t[1]), y: b.y + Number(t[2]), w: Number(p.getAttribute('width')) };
-  });
-  return [g.x + g.w * (q + r / 2), g.y + g.w * 0.8660254 * r];
+  // carte-allure: the grid is painted on the canvas (no SVG pattern#gx-grille): the scale comes from two systems whose hexagons are known
+  const centre = async (nom: string) => {
+    const b = await page.locator(`g.gx-systeme[aria-label="${nom}"] .gx-zone-touche`).boundingBox();
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  const p = await centre('Port-Sel');
+  const v = await centre('Vael');
+  const w = (v.x - p.x) / 7;
+  return [p.x + w * (q + r / 2), p.y + w * 0.8660254 * r];
 }
 async function toucher(page: Any, q: number, r: number): Promise<void> {
   const [x, y] = await pixel(page, q, r);
@@ -209,6 +211,8 @@ test('P-18 étape 4 / E-21 : Antor place « Port Noir » (hexagone vide), trace 
   // tracer
   await page.getByRole('button', { name: 'Tracer une route' }).click();
   await page.getByText(rx("Touchez le système de départ, puis celui d'arrivée.")).waitFor();
+  // the panel of the system just placed floats over the map (CS-27) and covers Vael: it is closed before the route is traced
+  await page.getByRole('complementary', { name: 'Système' }).getByRole('button', { name: 'Fermer' }).click();
   await page.getByRole('button', { name: 'Port Noir' }).click();
   await page.getByRole('button', { name: 'Vael' }).click();
   await page.getByText('De Port Noir à Vael').waitFor();
@@ -237,7 +241,8 @@ test('P-18 étape 4 / E-21 : Antor place « Port Noir » (hexagone vide), trace 
   assert.equal(v.json.routes.find((r: Any) => r.id === 4).publique, false);
   assert.equal(v.json.systemes.find((s: Any) => s.nom === 'Port Noir').secret, true);
   // mode Joueur
-  await page.getByText('Second territoire · Secret').waitFor();
+  // the name of a zone is shown only when it fits its polygon (AD-zonesroutes-4): the new secret zone is asked by its drawing
+  await page.waitForFunction(() => document.querySelectorAll('g.gx-zone.secrete').length >= 2);
   await page.getByRole('radio', { name: 'Mode Joueur' }).click();
   await page.waitForFunction(() => !document.body.innerText.includes('Port Noir'));
   const t = await corps(page);

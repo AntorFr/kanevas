@@ -1,3 +1,4 @@
+import { supprimerSonsDeUnivers } from './sons.js';
 import { randomUUID } from 'node:crypto';
 
 import { ecrire, retirerHistoriqueUnivers } from './historique.js';
@@ -149,6 +150,7 @@ export function supprimerUnivers(db: Db, acteur: Acteur, universId: number, nom:
       ),
     ];
     const run = (sql: string) => db.prepare(sql).run(universId);
+    supprimerSonsDeUnivers(db, universId);
     run('DELETE FROM lots_import WHERE univers_id = ?');
     retirerUniversDesJetons(db, universId);
     effacerDonneesUniversComplet(db, universId); // before the sheets: module rows reference them (D-4)

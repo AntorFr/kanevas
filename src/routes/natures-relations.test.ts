@@ -7,8 +7,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterApi } = await import('./monde-routes-api.js');
+type App = Awaited<ReturnType<typeof monterApi>>;
 type Hote = { cookie: string };
 type Verbe = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
@@ -29,7 +29,7 @@ const appel = (app: App, h: Hote, method: Verbe, url: string, payload?: object) 
 const TYPES = ['personnage', 'creature', 'lieu', 'faction', 'famille', 'objet', 'vaisseau', 'evenement', 'quete', 'note'];
 
 async function monter() {
-  const app = await buildApp();
+  const app = await monterApi();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const mira = await connecter(app, 'mira');

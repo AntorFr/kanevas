@@ -14,14 +14,14 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = RACINE;
 process.env.DB_PATH = join(RACINE, 'k.db');
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON, semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi } = await import('./monde-routes-api.js');
+const { JETON_BOUCHON, semerMondeApi } = await import('./monde-routes-api.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { creerFiche, renommerFiche } = await import('../services/fiches.js');
 const { relierSection } = await import('../services/relations.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 let app: App;
 let origine: string;
 let u: { id: number; cle: string };
@@ -31,8 +31,8 @@ const sockets = new Set<Socket>();
 const pause = (ms = 30) => new Promise((r) => setTimeout(r, ms));
 
 before(async () => {
-  app = await buildApp();
-  semerBouchon(app.db);
+  app = await monterApi();
+  semerMondeApi(app.db);
   app.server.on('connection', (s: Socket) => { sockets.add(s); s.on('close', () => sockets.delete(s)); });
   await app.listen({ port: 0, host: '127.0.0.1' });
   origine = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;

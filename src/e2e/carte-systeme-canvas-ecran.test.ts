@@ -22,7 +22,8 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
   let dbPath = '';
   const sql = (fn: (db: Any) => void) => { const db = new Database(dbPath); try { fn(db); } finally { db.close(); } };
   const adr = (q: number, r: number, suffixe = '') => `/univers/${univers}/outils/swn/galaxie/${gid}/interieur/${q}/${r}${suffixe}`;
-  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: true });
+  // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+  const hors = async (page: Any, nom: string) => page.screenshot({ path: `${SHOTS}/${nom}.png`, fullPage: false });
   const croquis = (page: Any) => page.evaluate(() => (window as Any).__carteSysteme?.() ?? null);
   const prete = async (page: Any) => {
     await page.waitForFunction(() => (window as Any).__carteSysteme?.()?.pret === true, undefined, { timeout: 30000 });
@@ -50,7 +51,7 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     await a.ctx.close();
     sql((db) => {
       const E = univers;
-      const sys = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,3,'accent','',?,0)");
+      const sys = db.prepare("INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',?,0)");
       const centre = sys.run(gid, E, 'cv-centre', 'Centre-canvas', O.q, O.r, 0).lastInsertRowid as number;
       const voisinPublic = sys.run(gid, E, 'cv-est', 'Voisin-est', O.q + 1, O.r, 0).lastInsertRowid as number;
       const voisinPrive = sys.run(gid, E, 'cv-ouest', 'Voisin-privé', O.q - 1, O.r, 0).lastInsertRowid as number;
@@ -82,13 +83,23 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
   after(async () => { await browser?.close(); srv?.stop(); });
 
   const rect = (e: Any) => ({ x0: e.x, y0: e.y, x1: e.x + e.largeur, y1: e.y + e.hauteur });
+  /** carte-allure (the reference names every star and planet): the name of a star or a planet is always shown, whole, beside its
+   *  body or, with no free place, at its first place all the same; a name set on its zone (a cloud's) is centred on it. Every other
+   *  label keeps clear of every label and every body, and is shortened or folded first. */
+  const ENTIERS = new Set(['etoile', 'compagne', 'planete', 'anomalie']);
+  const genreDe = (c: Any, cle: string) => (c.corps as Any[]).find((k) => k.cle === cle)?.genre;
+  const entiere = (c: Any, e: Any) => ENTIERS.has(genreDe(c, e.cle));
   const nonChevauchement = (c: Any, contexte: string) => {
-    const vues = (c.etiquettes as Any[]).filter((e) => e.visible);
+    const vues = (c.etiquettes as Any[]).filter((e) => e.visible && !e.cle.startsWith('zone:'));
     assert.ok(vues.length >= 8, `${contexte} : au moins 8 étiquettes placées, ${vues.length} obtenues`);
+    for (const e of vues.filter((x) => entiere(c, x))) assert.ok(!e.texte.endsWith('…'), `${contexte} : « ${e.texte} » est entier`);
     for (let i = 0; i < vues.length; i++) {
       const a = rect(vues[i]);
+      // a whole name with no free place is written at its first place all the same, out of the sky if it must
+      if (entiere(c, vues[i])) continue;
       assert.ok(a.x0 >= 0 && a.y0 >= 0 && a.x1 <= c.largeur && a.y1 <= c.hauteur, `${contexte} : ${vues[i].cle} sort du ciel`);
-      for (let j = i + 1; j < vues.length; j++) {
+      for (let j = 0; j < vues.length; j++) {
+        if (j === i) continue;
         const b = rect(vues[j]);
         const meme = a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
         assert.equal(meme, false, `${contexte} : « ${vues[i].texte} » chevauche « ${vues[j].texte} »`);
@@ -101,9 +112,14 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
       }
     }
   };
+  /** carte-allure: an exit's arrow takes the hour mark of its hour (the reference's), so the marks are twelve less the exits'. */
+  const heuresAttendues = (c: Any) => {
+    const ecart = (a: number, b: number) => { const d = Math.abs(((a - b) % 12 + 12) % 12); return Math.min(d, 12 - d); };
+    return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter((h) => !(c.sorties as Any[]).some((x) => ecart(x.heure, h) < 0.45)).length;
+  };
 
   for (const [largeur, hauteur] of [[1280, 800], [390, 780]] as const) {
-    it(`${largeur} px : 12 corps dessinés, aucune étiquette ne chevauche une autre ni un corps (crochet de test)`, async () => {
+    it(`${largeur} px : 12 corps dessinés, aucune étiquette repliable ne chevauche une autre ni un corps, les noms d’étoile et de planète sont entiers (crochet de test)`, async () => {
       const { page, ctx } = await ouvrir('Léa', largeur, hauteur);
       await prete(page);
       const c = await croquis(page);
@@ -111,12 +127,14 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
       assert.equal(corps.length, 12);
       assert.equal(c.zoom, 1);
       nonChevauchement(c, `${largeur} px`);
-      // the hour marks (12 h, 3 h, 6 h, 9 h) are obstacles too: no label covers them (recette B-89)
+      // the hour marks are obstacles too: no foldable label covers them (recette B-89)
       const heures = await page.locator('.cs-heure text').evaluateAll((els: Element[]) =>
         els.map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent, x: r.x, y: r.y, w: r.width, h: r.height }; }));
-      assert.equal(heures.length, 4);
-      const etiq = await page.locator('.cs-etiquette').evaluateAll((els: Element[]) =>
-        els.map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent, x: r.x, y: r.y, w: r.width, h: r.height }; }));
+      assert.equal(heures.length, heuresAttendues(c));
+      const entiers = new Set((c.etiquettes as Any[]).filter((e) => e.visible && entiere(c, e)).map((e) => e.texte));
+      const etiq = (await page.locator('.cs-etiquette:not(.zone)').evaluateAll((els: Element[]) =>
+        els.map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent, x: r.x, y: r.y, w: r.width, h: r.height }; })))
+        .filter((e: Any) => !entiers.has(e.t));
       for (const h of heures) for (const e of etiq) {
         const recouvre = e.x < h.x + h.w && h.x < e.x + e.w && e.y < h.y + h.h && h.y < e.y + e.h;
         assert.equal(recouvre, false, `${largeur} px : « ${e.t} » recouvre « ${h.t} »`);
@@ -132,11 +150,12 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     const ciel = page.locator('.cs-ciel');
     const b = await ciel.boundingBox();
     const avant = await croquis(page);
-    // from an empty corner of the sky: a drag of 80 × 40 px
-    await page.mouse.move(b.x + 12, b.y + 12);
+    // from an empty spot of the sky (not the top left: the floating controls lie there): a drag of 80 × 40 px
+    const [x0, y0] = [b.x + b.width * 0.75, b.y + b.height * 0.8];
+    await page.mouse.move(x0, y0);
     await page.mouse.down();
-    await page.mouse.move(b.x + 52, b.y + 32, { steps: 4 });
-    await page.mouse.move(b.x + 92, b.y + 52, { steps: 4 });
+    await page.mouse.move(x0 + 40, y0 + 20, { steps: 4 });
+    await page.mouse.move(x0 + 80, y0 + 40, { steps: 4 });
     await page.mouse.up();
     const apres = await croquis(page);
     assert.equal(Math.round(apres.decalage[0] - avant.decalage[0]), 80);
@@ -162,25 +181,32 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     await ctx.close();
   });
 
-  it('la molette et « + » « − » zooment entre 0,5× et 4× et pas au-delà', async () => {
+  it('la molette et « + » « − » zooment de l’ajustement (1×) à la borne haute et pas au-delà', async () => {
     const { page, ctx } = await ouvrir('Léa', 1280, 800);
     await prete(page);
     const b = await page.locator('.cs-ciel').boundingBox();
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-    for (let i = 0; i < 40; i++) await page.mouse.wheel(0, -400);
-    await page.waitForFunction(() => (window as Any).__carteSysteme().zoom >= 3.99);
-    assert.equal((await croquis(page)).zoom, 4);
+    for (let i = 0; i < 80; i++) await page.mouse.wheel(0, -400);
+    const haut = await page.waitForFunction(() => { const z = (window as Any).__carteSysteme().zoom; return z > 4 ? z : false; });
+    const zmax = (await croquis(page)).zoom;
+    assert.ok(zmax > 4 && zmax <= 400, `la borne haute dépasse 4× (le détail d’un astre) sans passer 400× : ${zmax}`);
+    assert.equal(await page.getByRole('button', { name: /Zoom avant/ }).getAttribute('aria-disabled'), 'true');
+    for (let i = 0; i < 80; i++) await page.mouse.wheel(0, -400);
+    assert.equal((await croquis(page)).zoom, zmax, 'la molette ne passe pas la borne haute');
+    void haut;
+    for (let i = 0; i < 80 && (await croquis(page)).zoom > 1.0001; i++) await page.getByRole('button', { name: /Zoom arrière/ }).click();
+    assert.equal((await croquis(page)).zoom, 1);
+    assert.equal(await page.getByRole('button', { name: /Zoom arrière/ }).getAttribute('aria-disabled'), 'true');
+    for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 400);
+    assert.equal((await croquis(page)).zoom, 1, 'jamais en dessous de l’ensemble');
     await page.getByRole('button', { name: /Zoom avant/ }).click();
-    assert.equal((await croquis(page)).zoom, 4);
-    for (let i = 0; i < 6; i++) await page.getByRole('button', { name: /Zoom arrière/ }).click();
-    await page.waitForFunction(() => (window as Any).__carteSysteme().zoom <= 0.51);
-    assert.equal((await croquis(page)).zoom, 0.5);
+    await page.waitForFunction(() => (window as Any).__carteSysteme().zoom > 1);
     await page.getByRole('button', { name: 'Recentrer' }).click();
     await page.waitForFunction(() => (window as Any).__carteSysteme().zoom === 1);
     await ctx.close();
   });
 
-  it('un pincement (deux doigts simulés) zoome la vue, borné à [0,5×, 4×]', async () => {
+  it('un pincement (deux doigts simulés) zoome la vue, borné à [1×, la borne haute]', async () => {
     const { page, ctx } = await ouvrir('Léa', 390, 780);
     await prete(page);
     const b = await page.locator('.cs-ciel').boundingBox();
@@ -194,18 +220,18 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     for (const d of [40, 55, 75, 100, 130]) await touch('touchMove', deux(d));
     await touch('touchEnd', []);
     const ouvert = (await croquis(page)).zoom;
-    assert.ok(ouvert > avant * 1.5 && ouvert <= 4, `zoom après écartement : ${ouvert}`);
+    assert.ok(ouvert > avant * 1.5 && ouvert <= 400, `zoom après écartement : ${ouvert}`);
     // pinching in, far more than needed: the floor holds
     await touch('touchStart', deux(130));
     for (const d of [100, 70, 40, 20, 10, 4]) await touch('touchMove', deux(d));
     await touch('touchEnd', []);
     const ferme = (await croquis(page)).zoom;
-    assert.ok(ferme < ouvert && ferme >= 0.5, `zoom après rapprochement : ${ferme}`);
+    assert.ok(ferme < ouvert && ferme >= 1, `zoom après rapprochement : ${ferme}`);
     // pinching out, far more than needed: the ceiling holds
     await touch('touchStart', deux(10));
     for (let d = 20; d < 700; d += 60) await touch('touchMove', deux(d));
     await touch('touchEnd', []);
-    assert.ok((await croquis(page)).zoom <= 4);
+    assert.ok((await croquis(page)).zoom <= 400);
     await ctx.close();
   });
 
@@ -216,18 +242,20 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     const heures = page.getByRole('checkbox', { name: 'heures' });
     assert.equal(await orbites.isChecked(), true);
     assert.equal(await heures.isChecked(), true);
+    const n = heuresAttendues(await croquis(page));
+    assert.ok(n >= 10, `${n} repères`);
     assert.ok((await page.locator('.cs-orbite').count()) > 0);
-    assert.equal(await page.locator('.cs-heure').count(), 12);
+    assert.equal(await page.locator('.cs-heure').count(), n);
     await orbites.uncheck();
     assert.equal(await page.locator('.cs-orbite').count(), 0);
-    assert.equal(await page.locator('.cs-heure').count(), 12, 'les heures restent');
+    assert.equal(await page.locator('.cs-heure').count(), n, 'les heures restent');
     await heures.uncheck();
     assert.equal(await page.locator('.cs-heure').count(), 0);
     assert.equal(await page.locator('.cs-transition').count(), 1, 'le cercle de transition reste');
     await orbites.check();
     await heures.check();
     assert.ok((await page.locator('.cs-orbite').count()) > 0);
-    assert.equal(await page.locator('.cs-heure').count(), 12);
+    assert.equal(await page.locator('.cs-heure').count(), n);
     await ctx.close();
   });
 
@@ -276,7 +304,8 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     await ctx.close();
   });
 
-  it('une ligne de liste porte le nom entier en title ; la carte le raccourcit par « … » à 390 px ; cliquer la ligne sélectionne le corps', async () => {
+  // carte-allure: as on the reference, a planet's name is never shortened on the map, at 390 px too.
+  it('une ligne de liste porte le nom entier en title ; la carte l’écrit entier à 390 px ; cliquer la ligne sélectionne le corps', async () => {
     const { page, ctx } = await ouvrir('Léa', 390, 780);
     await prete(page);
     const ligne = page.locator('.gx-lignes li', { hasText: LONG });
@@ -284,7 +313,7 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     const c = await croquis(page);
     const e = (c.etiquettes as Any[]).find((x) => x.cle === 'longue');
     assert.ok(e.visible, 'l’étiquette du corps long est placée');
-    assert.ok(e.texte.endsWith('…') && e.texte.length < LONG.length, `étiquette : ${e.texte}`);
+    assert.equal(e.texte, LONG, `étiquette : ${e.texte}`);
     await ligne.getByRole('button').click();
     assert.equal(await page.locator('.cs-corps[data-cle="longue"]').getAttribute('aria-pressed'), 'true');
     assert.equal(await ligne.getByRole('button').getAttribute('aria-pressed'), 'true');
@@ -317,6 +346,7 @@ describe('E-23 le système sur un canvas', { skip: skipBrowser, timeout: 600000 
     const { page, ctx } = await ouvrir('Léa', 1280, 800);
     await prete(page);
     await page.getByRole('button', { name: /Aller au système Voisin-est/ }).click();
+    await page.getByRole('link', { name: 'Entrer dans le système' }).click();
     await page.waitForURL(`**${adr(O.q + 1, O.r)}`);
     await ctx.close();
   });

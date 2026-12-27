@@ -12,8 +12,8 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../../app.js');
-const { semerBouchon, semerIllustrations } = await import('../../bouchon/depart.js');
+const { monterOutils, semerBattlemap, semerMondeOutils } = await import('../monde-outils.js');
+
 const { poserActivation, poserReglages } = await import('../../services/outils.js');
 const { ajouterMembre } = await import('../../services/membres.js');
 
@@ -21,10 +21,10 @@ type Any = any;
 const one = (app: Any, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as Any;
 
 test('GET table d’un joueur : jeuADistance suit le réglage, avec ou sans pion à soi ; absent chez le MJ', async () => {
-  const app: Any = await buildApp();
+  const app: Any = await monterOutils('battlemap');
   try {
-    assert.equal(semerBouchon(app.db), true);
-    await semerIllustrations(app.db, mkdtempSync(join(tmpdir(), 'bm-jeu-')));
+    assert.equal(semerMondeOutils(app.db, 'battlemap'), true);
+    await semerBattlemap(app.db, mkdtempSync(join(tmpdir(), 'bm-jeu-')));
     const h: Record<string, string> = {};
     for (const c of ['antor', 'lea', 'teo']) {
       const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',

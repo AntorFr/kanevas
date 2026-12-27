@@ -8,12 +8,12 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../../app.js');
-const { JETON_BOUCHON, semerBouchon, semerIllustrations } = await import('../../bouchon/depart.js');
+const { monterOutils, semerBattlemap, semerMondeOutils } = await import('../monde-outils.js');
+const { JETON_BOUCHON } = await import('../../bouchon/semis/comptes.js');
 const { poserActivation } = await import('../../services/outils.js');
 const { pngPlat } = await import('../../bouchon/png-plat.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterOutils>>;
 type M = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 const one = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
 async function connecter(app: App, compte: string) {
@@ -23,9 +23,9 @@ async function connecter(app: App, compte: string) {
 }
 
 async function monde(activer = true) {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
-  await semerIllustrations(app.db, mkdtempSync(join(tmpdir(), 'bm-routes-')));
+  const app = await monterOutils('battlemap');
+  assert.equal(semerMondeOutils(app.db, 'battlemap'), true);
+  await semerBattlemap(app.db, mkdtempSync(join(tmpdir(), 'bm-routes-')));
   const h: Record<string, { cookie: string }> = {};
   for (const c of ['antor', 'mira', 'lea', 'teo']) h[c] = await connecter(app, c);
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;

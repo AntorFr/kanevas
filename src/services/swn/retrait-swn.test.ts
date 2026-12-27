@@ -5,7 +5,7 @@ process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { semerMondeOutilsSwn } = await import('../../outils/swn/monde-carte-spatiale.js');
 const o = await import('../outils.js');
 const d = await import('../outils-donnees.js');
 const { lireCatalogue } = await import('../catalogues.js');
@@ -19,7 +19,7 @@ const GALAXIE = 'swn/galaxie';
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  assert.equal(semerBouchon(db), true);
+  assert.equal(semerMondeOutilsSwn(db), true);
   const q = (sql: string, ...a: unknown[]) => db.prepare(sql).all(...a) as any[];
   const un = (sql: string, ...a: unknown[]) => q(sql, ...a)[0];
   const compte = (n: string) => un('SELECT id FROM comptes WHERE username = ?', n).id as number;

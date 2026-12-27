@@ -65,7 +65,7 @@ describe('kanevas-arbre-fiche, E-9 fil, Contient, Déplacer sous…', { skip: sk
 
   test('Léa : fil de Port-Sel sans l’ancêtre caché ; Contient sans le Repaire ; clic sur le fil', async () => {
     await ouvrir(lea, 'Port-Sel');
-    assert.equal(await filTexte(lea), "Lame d'Ébène › Lieux › Port-Sel");
+    assert.equal(await filTexte(lea), "Lieux › Port-Sel");
     const b = await lea.locator('main').innerText();
     for (const n of ['La Taverne du Kraken', 'Les Docks', 'Le Phare aux Sels', 'Quartier des Cordiers']) assert.ok(b.includes(n), n);
     assert.ok(!b.includes('Repaire'), 'Repaire fuit');
@@ -101,7 +101,7 @@ describe('kanevas-arbre-fiche, E-9 fil, Contient, Déplacer sous…', { skip: sk
     await attendre(antor);
     assert.equal(
       await filTexte(antor),
-      "Lame d'Ébène › Lieux › Les Sphères › … › La Taverne du Kraken › Les Docks › Le Phare aux Sels",
+      "Lieux › Les Sphères › … › La Taverne du Kraken › Les Docks › Le Phare aux Sels",
     );
     await antor.screenshot({ path: `${SHOTS}/phare-fil.png` });
     await fil(antor).getByText('…', { exact: true }).click();
@@ -139,13 +139,13 @@ describe('kanevas-arbre-fiche, E-9 fil, Contient, Déplacer sous…', { skip: sk
     await deplacer(antor, 'Les Docks', 'Les Sphères');
     await antor.getByText('Fiche déplacée.').waitFor();
     await attendre(antor);
-    assert.equal(await filTexte(antor), "Lame d'Ébène › Lieux › Les Sphères › Les Docks");
+    assert.equal(await filTexte(antor), "Lieux › Les Sphères › Les Docks");
   });
 
   test('« Aucun parent » met à la racine', async () => {
     await deplacer(antor, 'Les Docks', null);
     await antor.getByText('Fiche déplacée.').waitFor();
     await attendre(antor);
-    assert.equal(await filTexte(antor), "Lame d'Ébène › Lieux › Les Docks");
+    assert.equal(await filTexte(antor), "Lieux › Les Docks");
   });
 });

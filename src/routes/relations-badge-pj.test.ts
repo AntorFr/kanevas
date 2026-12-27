@@ -6,8 +6,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterInstance } = await import('./monde-routes-instance.js');
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type Hote = { cookie: string };
 type Verbe = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
@@ -26,7 +26,7 @@ const appel = (app: App, h: Hote, method: Verbe, url: string, payload?: object) 
   app.inject({ method, url, headers: h, payload });
 
 async function monter() {
-  const app = await buildApp();
+  const app = await monterInstance();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const u = (await appel(app, antor, 'POST', '/api/univers', { nom: 'Badge' })).json();

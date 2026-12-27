@@ -9,7 +9,7 @@ process.env.OIDC_CLIENT_SECRET = 'secret';
 process.env.OIDC_REDIRECT_URI = 'https://kanevas.example/api/auth/oidc/callback';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
 let userinfo: Record<string, unknown> = {};
@@ -41,7 +41,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
   return vraiFetch(input);
 }) as typeof fetch;
 
-async function connecterOidc(app: Awaited<ReturnType<typeof buildApp>>, info: Record<string, unknown>) {
+async function connecterOidc(app: Awaited<ReturnType<typeof monterApi>>, info: Record<string, unknown>) {
   userinfo = info;
   const login = await app.inject({ method: 'GET', url: '/api/auth/oidc/login' });
   assert.equal(login.statusCode, 302);
@@ -60,7 +60,7 @@ async function connecterOidc(app: Awaited<ReturnType<typeof buildApp>>, info: Re
 }
 
 test('callback : groups ["parents"] ouvre une session qui passe /api/instance, sans ce groupe non', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const admin = await connecterOidc(app, { preferred_username: 'parent', groups: ['parents'] });
   assert.deepEqual((await app.inject({ url: '/api/moi', headers: admin })).json().groups, ['parents']);
   assert.equal((await app.inject({ url: '/api/instance/univers', headers: admin })).statusCode, 200);

@@ -60,7 +60,7 @@ test("l'étage wasm part de rust:<RUST_VERSION>-bookworm et installe wasm-bindge
   assert.match(wasm, /scripts\/rust-wasm\.sh/);
 });
 
-test("l'étage wasm ne copie ni src/ ni frontend/ ni rien hors rust/ et rust-wasm.sh", () => {
+test("l'étage wasm ne copie aucune source de l'application ni rien hors rust/ et rust-wasm.sh", () => {
   const copies = etages().get('wasm')!.filter((l) => /^(COPY|ADD)\s/i.test(l));
   assert.ok(copies.length >= 2);
   for (const c of copies) {

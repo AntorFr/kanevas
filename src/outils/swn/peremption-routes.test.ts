@@ -6,20 +6,20 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../../app.js');
+const { monterOutilsSwn, semerMondeOutilsSwn } = await import('./monde-carte-spatiale.js');
 const { catalogueDe } = await import('../../services/assistant/catalogue.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+
 const { encoderSession, SESSION_COOKIE } = await import('../../services/session.js');
 const cat = await import('../../services/catalogues.js');
 const o = await import('../../services/outils.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterOutils>>;
 const one = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
 const OUTIL = 'swn/vaisseaux';
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterOutilsSwn();
+  assert.equal(semerMondeOutilsSwn(app.db), true);
   const cid = (u: string) => one(app, 'SELECT id FROM comptes WHERE username = ?', u).id as number;
   const h = (u: string) => ({ cookie: `${SESSION_COOKIE}=${app.signCookie(encoderSession({ id: cid(u), groups: [] }))}` });
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;

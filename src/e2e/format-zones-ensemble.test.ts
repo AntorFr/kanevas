@@ -31,7 +31,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
-import { connecte, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
+import { connecteEdition, launch, skipBrowser, startServer, type Any, type Server } from './harnais.test.ts';
 
 const SHOTS = '/tmp/cap-format-zones';
 mkdirSync(SHOTS, { recursive: true });
@@ -118,7 +118,7 @@ const compteurs = (r: Rep, nature = 'zones') => r.json.natures[nature] as { cree
 describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () => {
   const systeme = (page: Any, nom: string) => page.locator(`g.gx-systeme[aria-label="${nom}"]`);
   const ouvre = async (m: Monde, compte: string) => {
-    const c = await connecte(browser, m.base, compte);
+    const c = await connecteEdition(browser, m.base, compte);
     await c.page.setViewportSize({ width: 1280, height: 900 });
     await c.page.goto(`/univers/${m.E}/outils/swn/galaxie/${m.gid}`);
     await systeme(c.page, 'Vael').waitFor();
@@ -135,41 +135,76 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     const dy = (he.y - ps.y) / 5;
     return (q: number, r: number) => ({ x: ps.x + dx * (q + r / 2), y: ps.y + dy * r });
   };
-  /** True when a zone (the one of this key, or any zone when no key: a player's zones carry none) is painted under the point. */
+  /** The map opens on the whole known zone, below the zoom from which the names of the hexagon sets show: zoom in until `cible` is on the map. */
+  const zoomerJusqua = async (page: Any, cible: Any) => {
+    const plus = page.getByRole('button', { name: 'Zoom avant' });
+    for (let i = 0; i < 8 && (await cible.count()) === 0 && (await plus.getAttribute('aria-disabled')) !== 'true'; i++) await plus.click();
+  };
+  /**
+   * True when a zone (the one of this key, or any zone when no key: a player's zones carry none) is painted under the point.
+   * The fill takes no pointer (B-118: the empty inside of a zone selects nothing), so it is asked by geometry, not by hit test.
+   */
   const sous = (page: Any, p: { x: number; y: number }, cle = ''): Promise<boolean> =>
-    page.evaluate(({ x, y, cle }: Any) => document.elementsFromPoint(x, y).some((e: Element) => e.closest(cle ? `g.gx-zone[data-zone="${cle}"]` : 'g.gx-zone')), { x: p.x, y: p.y, cle });
+    page.evaluate(({ x, y, cle }: Any) => [...document.querySelectorAll(cle ? `g.gx-zone[data-zone="${cle}"]` : 'g.gx-zone')].some((g) =>
+      [...g.querySelectorAll('path.gx-zone-plein, polygon:not(.gx-zone-bord)')].some((el) => {
+        const e = el as SVGGeometryElement;
+        return e.isPointInFill(new DOMPoint(x, y).matrixTransform(e.getScreenCTM()!.inverse()));
+      })), { x: p.x, y: p.y, cle });
+  /** A screen point of the outline of a zone (its clickable band): the first vertex of its first border. */
+  const surContour = (page: Any, cle: string): Promise<{ x: number; y: number }> => page.evaluate((k: string) => {
+    const el = document.querySelector(`g.gx-zone[data-zone="${k}"] .gx-zone-bord`) as SVGPolylineElement;
+    const v = el.points.getItem(0);
+    const m = el.getScreenCTM()!;
+    const q = new DOMPoint(v.x, v.y).matrixTransform(m);
+    return { x: q.x, y: q.y };
+  }, cle);
 
-  it('1280 px : Antor voit l’anneau rempli sur un hexagone membre et vide dans le trou, l’étiquette sur un membre ; le clic sur le remplissage dit « Hexagones 800 »', async () => {
+  it('1280 px : Antor voit l’anneau rempli sur un hexagone membre et vide dans le trou, l’étiquette sur un membre ; le clic sur le contour dit « Hexagones 800 », le vide ne sélectionne rien', async () => {
     const m = await monde();
-    await m.put([ANNEAU()]);
+    // carte-allure: among zones only territories (not shown by default) are named on the map: the ring is one, so its label can be placed
+    await m.put([{ ...ANNEAU(), affichage_defaut: false }]);
     const { page } = await ouvre(m, 'Antor');
+    // a territory is not drawn at the opening: tick its box in « Zones ▾ », then close the disclosure
+    // (the GM opens in « Créer / modifier »: the menu is in « Consulter », the choice is kept when going back)
+    await page.getByRole('radio', { name: 'Consulter', exact: true }).click();
+    await page.getByRole('toolbar', { name: 'Outils de la carte' }).getByRole('button', { name: 'Zones ▾' }).click();
+    await page.getByRole('group', { name: 'Zones affichées' }).getByLabel("Anneau d'essai").check();
+    await page.keyboard.press('Escape');
+    await page.getByRole('radio', { name: 'Créer / modifier', exact: true }).click();
     const g = page.locator('g.gx-zone[data-zone="anneau"]');
     await g.waitFor();
     const hex = await reperes(page);
-    await page.screenshot({ path: `${SHOTS}/1280-01-anneau.png`, fullPage: true });
+    // carte-allure: window-only captures — over the map (canvas sky, blurred controls, a map as high as the window) a full-page capture, which grows the window, never settles; the captures assert nothing
+    await page.screenshot({ path: `${SHOTS}/1280-01-anneau.png`, fullPage: false });
     for (const [q, r] of [[7, 0], [-4, 0], [8, 2], [-6, 1], [0, 7], [-2, -4]]) assert.equal(await sous(page, hex(q, r), 'anneau'), true, `(${q},${r}) est rempli`);
     for (const [q, r] of [[0, 0], [1, 5], [-3, -3], [6, 6], [3, 3]]) assert.equal(await sous(page, hex(q, r), 'anneau'), false, `(${q},${r}) est dans le trou, vide`);
     // the label (the name) sits on a member hexagon: its centre is not inside the hole, even shrunk by one hexagon
     const etiquette = page.locator('svg text', { hasText: "Anneau d'essai" }).first();
+    await zoomerJusqua(page, etiquette);
     await etiquette.waitFor();
+    const hex2 = await reperes(page); // the view moved: the points are read again
     const b = await etiquette.boundingBox();
-    const o = hex(0, 0);
-    const dy = hex(0, 1).y - o.y;
-    const dx = hex(1, 0).x - o.x;
+    const o = hex2(0, 0);
+    const dy = hex2(0, 1).y - o.y;
+    const dx = hex2(1, 0).x - o.x;
     const r = (b.y + b.height / 2 - o.y) / dy;
     const q = (b.x + b.width / 2 - o.x) / dx - r / 2;
     assert.ok(!(q > -2 && q < 5 && r > -2 && r < 5), `l’étiquette est sur un hexagone membre, pas dans le trou : (${q.toFixed(1)}, ${r.toFixed(1)})`);
 
-    const p = hex(-6, 1);
+    const vide = hex2(-6, 1); // inside the ring, far from its edge: nothing is selected (B-118)
+    await page.mouse.click(vide.x, vide.y);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    assert.equal(await page.getByText('Hexagones', { exact: true }).count(), 0, 'le vide d’une zone ne sélectionne rien');
+    const p = await surContour(page, 'anneau');
     await page.mouse.click(p.x, p.y);
     await page.getByText('Hexagones', { exact: true }).waitFor();
     await page.getByText('800', { exact: true }).waitFor();
     assert.equal(await page.getByText('Sommets', { exact: true }).count(), 0);
-    await page.screenshot({ path: `${SHOTS}/1280-02-selection.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/1280-02-selection.png`, fullPage: false });
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
-    await page.getByLabel('Nom').waitFor();
-    assert.equal(await page.getByLabel('Nom').inputValue(), "Anneau d'essai");
-    await page.screenshot({ path: `${SHOTS}/1280-03-modifier.png`, fullPage: true });
+    await page.getByLabel('Nom', { exact: true }).waitFor();
+    assert.equal(await page.getByLabel('Nom', { exact: true }).inputValue(), "Anneau d'essai");
+    await page.screenshot({ path: `${SHOTS}/1280-03-modifier.png`, fullPage: false });
   });
 
   it('1280 px : Léa voit l’anneau public et aucune trace de la réserve privée (ni forme, ni nom) ; Antor la voit, puis plus en mode Joueur', async () => {
@@ -177,14 +212,13 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     await m.put([ANNEAU(), prive([[-1, -1], [0, -1], [-1, 0], [0, 0], [1, 0], [2, 0]])]);
     const antor = await ouvre(m, 'Antor');
     await antor.page.locator('g.gx-zone[data-zone="reserve"]').waitFor();
-    await antor.page.getByText('Réserve privée').first().waitFor();
-    await antor.page.screenshot({ path: `${SHOTS}/1280-04-antor-prive.png`, fullPage: true });
+    await antor.page.screenshot({ path: `${SHOTS}/1280-04-antor-prive.png`, fullPage: false });
     const hexA = await reperes(antor.page);
     assert.equal(await sous(antor.page, hexA(0, 0), 'reserve'), true);
 
     const lea = await ouvre(m, 'Léa');
     await lea.page.locator('g.gx-zone').first().waitFor();
-    await lea.page.screenshot({ path: `${SHOTS}/1280-05-lea.png`, fullPage: true });
+    await lea.page.screenshot({ path: `${SHOTS}/1280-05-lea.png`, fullPage: false });
     assert.equal(await lea.page.locator('g.gx-zone').count(), 1, 'Léa ne voit que l’anneau public');
     assert.equal(await lea.page.getByText('Réserve privée').count(), 0);
     assert.equal(await lea.page.getByText('Marches interdites').count(), 0);
@@ -196,21 +230,21 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     assert.equal(await antor.page.getByText('Réserve privée').count(), 0);
     await systeme(antor.page, 'Vael').waitFor();
     await antor.page.locator('g.gx-zone').first().waitFor();
-    await antor.page.screenshot({ path: `${SHOTS}/1280-06-antor-joueur.png`, fullPage: true });
+    await antor.page.screenshot({ path: `${SHOTS}/1280-06-antor-joueur.png`, fullPage: false });
     assert.equal(await antor.page.locator('g.gx-zone').count(), 1, 'en mode Joueur, Antor voit comme Léa');
   });
 
   it('mesure : 5 000 hexagones se dessinent en moins de deux secondes une fois la carte chargée', async () => {
     const m = await monde();
     await m.put([{ cle: 'grande', nom: 'Grande', contour: { hexagones: grande() }, couleur: 'accent' }]);
-    const c = await connecte(browser, m.base, 'Antor');
+    const c = await connecteEdition(browser, m.base, 'Antor');
     await c.page.setViewportSize({ width: 1280, height: 900 });
     await c.page.goto(`/univers/${m.E}/outils/swn/galaxie/${m.gid}`);
     await systeme(c.page, 'Vael').waitFor();
     const t0 = performance.now();
     await c.page.locator('g.gx-zone[data-zone="grande"] path').first().waitFor({ timeout: 2000 });
     const duree = performance.now() - t0;
-    await c.page.screenshot({ path: `${SHOTS}/1280-07-5000.png`, fullPage: true });
+    await c.page.screenshot({ path: `${SHOTS}/1280-07-5000.png`, fullPage: false });
     assert.ok(duree < 2000, `dessinée en ${Math.round(duree)} ms`);
     const hex = await reperes(c.page);
     assert.equal(await sous(c.page, hex(7, 0), 'grande'), true);
@@ -230,7 +264,7 @@ describe('B-84 E-21 à l’écran', { skip: skipBrowser, timeout: 600000 }, () =
     await g.waitFor();
     assert.ok((await g.locator('polygon').count()) >= 1);
     assert.equal(await g.locator('path').count(), 0, 'un polygone, pas un tracé d’hexagones');
-    await page.screenshot({ path: `${SHOTS}/1280-08-ancienne.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/1280-08-ancienne.png`, fullPage: false });
     // a polygon zone is selected by its outline, as before
     await g.locator('polygon.gx-zone-bord').first().dispatchEvent('click');
     await page.getByText('Sommets', { exact: true }).waitFor();

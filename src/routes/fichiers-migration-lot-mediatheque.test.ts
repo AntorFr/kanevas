@@ -14,11 +14,11 @@ process.env.KANEVAS_STUB = '1';
 process.env.DB_PATH = join(dir, 'k.sqlite');
 delete process.env.ATTACHMENTS_DIR;
 
-const { buildApp } = await import('../app.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
-async function cookie(app: Awaited<ReturnType<typeof buildApp>>, compte: string) {
+async function cookie(app: Awaited<ReturnType<typeof monterInstance>>, compte: string) {
   const res = await app.inject({
     method: 'POST',
     url: '/connexion-bouchon',
@@ -31,7 +31,7 @@ async function cookie(app: Awaited<ReturnType<typeof buildApp>>, compte: string)
 }
 
 test('les pièces et illustrations d’avant migrent : la secrète et celle du MJ sont réservées, les octets et les illustrations sont servis selon le rôle', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const antor = await cookie(app, 'antor');
   const lea = await cookie(app, 'lea');
   const get = (h: Record<string, string>, url: string) => app.inject({ method: 'GET', url: `/api/univers/1${url}`, headers: h });

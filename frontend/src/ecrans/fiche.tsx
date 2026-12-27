@@ -338,6 +338,6 @@ export function adresseFiche(cleUnivers: string, cle: string, typesConnus: strin
 }
 
 export default [
-  { chemin: '/univers/:id/fiche/:fid', composant: PageFiche },
-  { chemin: '/univers/:id/:a/:b', composant: PageFiche },
+  { chemin: '/univers/:id/fiche/:fid', composant: PageFiche, arbre: true, outil: 'base' },
+  { chemin: '/univers/:id/:a/:b', composant: PageFiche, arbre: true, outil: 'base' },
 ] satisfies Ecran[];

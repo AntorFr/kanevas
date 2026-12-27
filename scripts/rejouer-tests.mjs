@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Replays only the named tests (`tests.rejouer` of .sdlc.yaml). Names are `describe > test` as in
+// Replays the whole file of each named test (AD-rejeu-1, neighbours included) (`tests.rejouer` of .sdlc.yaml). Names are `describe > test` as in
 // resultats.tap; a name found in no file is an error (an unknown name is not a green). With
 // `--rapport <file>` (what `rejouer:` of .sdlc.yaml passes: `resultats.tap`, the `rapport:` the chain
 // reads after it), it writes one TAP line per test it plays to that file, replacing what was there,
 // and node's usual report on stdout. Without it, it writes no file: a test of the suite that runs this
 // script from the repository's root never touches the suite's own report there.
 //
-//   node scripts/rejouer-tests.mjs "<name>" ["<name>" ...]    # or names separated by | or line ends
+//   node scripts/rejouer-tests.mjs "<name>" ["<name>" ...]    # one argument per name; a single one may hold lines or `|`-joined names
 //   node scripts/rejouer-tests.mjs "<name>" --installe        # the Wasm build was done by `tests.installation`: skip it
 //   node scripts/rejouer-tests.mjs "<name>" --rapport <file>  # the TAP of the replayed tests in <file>
 //   node scripts/rejouer-tests.mjs --fichiers "<name>" ...    # prints `name<TAB>file`, plays and builds nothing (`tests.fichiers`)
@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { assurerPlaywright } from './playwright.mjs';
-import { cheminDeclare, choisirFichiers, motif, resoudre } from './niveaux-tests.mjs';
+import { cheminDeclare, choisirFichiers, resoudre } from './niveaux-tests.mjs';
 
 const args = process.argv.slice(2);
 const installe = args.includes('--installe');
@@ -39,7 +39,7 @@ const tous = choisirFichiers(
   ['src', 'frontend/src'].flatMap((r) => readdirSync(r, { recursive: true }).map((f) => join(r, String(f)))),
 );
 const { parFichier, introuvables } = resoudre(demandes, tous);
-// A qualified name whose describe path the file does not declare names no test: nothing would be replayed.
+// A qualified name whose describe path the file does not declare names no test: it must not pass for a name found, even though the whole file would play.
 for (const [f, noms] of [...parFichier]) {
   const src = readFileSync(f, 'utf8');
   for (const n of [...noms]) {
@@ -90,7 +90,7 @@ const r = spawnSync(
       ? [`--test-reporter=${process.stdout.isTTY ? 'spec' : 'tap'}`, '--test-reporter-destination=stdout',
         '--test-reporter=tap', `--test-reporter-destination=${rapport}`]
       : []),
-    ...noms.map((n) => `--test-name-pattern=${motif(n)}`), ...fichiers,
+    ...fichiers,
   ],
   {
     stdio: 'inherit',

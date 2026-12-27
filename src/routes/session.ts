@@ -3,9 +3,10 @@ import { join } from 'node:path';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { env } from '../config/env.js';
-import { assurerCompte, lireCompte } from '../services/comptes.js';
+import { assurerCompte, lireCompte, poserEstampilleAdmin } from '../services/comptes.js';
 import { resoudreFiche, resoudreUnivers } from '../services/cles.js';
 import { introuvable } from '../services/erreurs.js';
+import { estMJQuelquePart } from '../services/sons.js';
 import { invalide } from '../services/erreurs.js';
 import { contenuPublic, rendreApercu } from '../services/markdown.js';
 import { exigerRole, resolveurLiens } from '../services/droits.js';
@@ -20,19 +21,7 @@ import {
 } from '../services/session.js';
 import multipart from '@fastify/multipart';
 import { registerErreurs } from './erreurs.js';
-import { registerCartesRoutes } from './cartes.js';
-import { registerInstanceRoutes } from './instance.js';
-import { registerFichesRoutes } from './fiches.js';
-import { registerFichiersRoutes } from './fichiers.js';
-import { registerUniversRoutes } from './univers.js';
-import { registerSystemesRoutes } from './systemes.js';
-import { registerSuiviRoutes } from './suivi.js';
-import { registerAssistantRoutes } from './assistant.js';
-import { registerAccesApiRoutes } from './acces-api.js';
-import { registerHistoriqueRoutes } from './historique.js';
-import { registerJetonsRoutes } from './jetons.js';
-import { registerOutilsRoutes } from './outils.js';
-import { registerPropositionsRoutes } from './propositions.js';
+import { GROUPE_ADMIN } from './groupe-admin.js';
 import { adresseLisible, chargerFrontend } from './frontend.js';
 import { pageIntrouvable, urlConnexion } from './pages.js';
 
@@ -62,6 +51,8 @@ export function ouvrirSession(
   groups: string[],
 ) {
   const compte = assurerCompte(app.db, username); // B-1 / AD-13: created on first sign-in
+  // The admin stamp of a token of level « Administrateur » (AD-sons-admin-1): written at every sign-in, null without the group.
+  poserEstampilleAdmin(app.db, compte.id, groups.includes(GROUPE_ADMIN), app.horloge());
   reply.setCookie(SESSION_COOKIE, encoderSession({ id: compte.id, groups }), {
     path: '/',
     httpOnly: true,
@@ -72,7 +63,10 @@ export function ouvrirSession(
   });
 }
 
-export async function registerSessionRoutes(app: FastifyInstance) {
+/** A registrar of the guarded scope: gets it, with the session already resolved and required (AD-sous-systeme-3). */
+export type EnregistreurGarde = (garde: FastifyInstance) => void | Promise<void>;
+
+export async function registerSessionRoutes(app: FastifyInstance, gardees: EnregistreurGarde[] = []) {
   app.decorateRequest('session', null);
   const frontend = chargerFrontend();
 
@@ -112,10 +106,14 @@ export async function registerSessionRoutes(app: FastifyInstance) {
       return reply.redirect(urlConnexion());
     }
     // The components demo page exists only in stub mode (docs/ecrans.md, « Maquettes »): otherwise it is unknown.
-    // A numeric screen address leads to its readable one (B-101, AD-146); an unreadable sheet answers like an unknown one.
+    // A numeric screen address leads to its readable one (B-101, AD-146); an unreadable sheet answers like an unknown one:
+    // 404 carrying the application (not the bare server page), which draws « Page introuvable. » in the frame of the reader's
+    // role (P-48) — same status and same body for a non-member, an unreadable sheet and an unknown id (AD-146).
     if (frontend && request.session && request.method === 'GET') {
       const lisible = adresseLisible(app.db, request.session.id, chemin, request.url.slice(chemin.length));
-      if (lisible === 'introuvable') return reply.code(404).type('text/html; charset=utf-8').send(pageIntrouvable());
+      if (lisible === 'introuvable') {
+        return reply.code(404).type('text/html; charset=utf-8').header('cache-control', 'no-cache').send(frontend.index);
+      }
       if (lisible !== null) return reply.redirect(lisible, 302);
     }
     const demoAbsente = chemin.replace(/\/+$/, '') === '/demo-composants' && !env.KANEVAS_STUB;
@@ -162,7 +160,7 @@ export async function registerSessionRoutes(app: FastifyInstance) {
     // Uploads are streamed to the service, never buffered: no size cap on the file (AD-65),
     // one file and a couple of small fields per request.
     await garde.register(multipart, {
-      limits: { fileSize: Number.MAX_SAFE_INTEGER, files: 1, fields: 6, parts: 8 },
+      limits: { fileSize: Number.MAX_SAFE_INTEGER, files: 1, fields: 16, parts: 18 },
     });
     // Build assets (Vite's `assets/`) sit behind the session guard; every other address falls
     // through to the not-found handler, which serves `index.html`.
@@ -174,19 +172,7 @@ export async function registerSessionRoutes(app: FastifyInstance) {
       });
     }
     registerGuardedRoutes(garde);
-    registerUniversRoutes(garde);
-    registerInstanceRoutes(garde);
-    registerFichesRoutes(garde);
-    registerFichiersRoutes(garde);
-    registerSystemesRoutes(garde);
-    registerSuiviRoutes(garde);
-    registerCartesRoutes(garde);
-    registerAssistantRoutes(garde);
-    registerPropositionsRoutes(garde);
-    registerAccesApiRoutes(garde);
-    registerJetonsRoutes(garde);
-    registerHistoriqueRoutes(garde);
-    await registerOutilsRoutes(garde);
+    for (const enregistrer of gardees) await enregistrer(garde);
   });
 }
 
@@ -197,6 +183,7 @@ function registerGuardedRoutes(app: FastifyInstance) {
       username: compte.username,
       groups: request.session!.groups,
       limites: { contenuSection: MAX_CONTENU_SECTION },
+      mjQuelquePart: estMJQuelquePart(app.db, compte.id),
     };
   });
 

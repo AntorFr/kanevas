@@ -13,17 +13,17 @@
   Progress (rule R38, AD-avancement-1 to 5): `avancement: resultats-avancement.tap` (git-ignored, never the `rapport:` file) is written by `scripts/avancement-tests.mjs` (a test reporter, listed under `outillage:`) and by `tests-attestes.mjs`, which plays one `node --test` per file and notes `# en jeu : <file>`; a killed run keeps the finished files' blocks. `--faits {faits}` (after the other arguments, in `commande:` and `fiche:` only) is the path of a list of files not to play again; nothing left: `1..0`, exit 0, no build.
   Five levels in `.sdlc.yaml` (and `ecrans_liste:` `npm ci --ignore-scripts --loglevel=error >/dev/null && node scripts/niveaux-tests.mjs --liste ecrans {base}`, not a level: it names the screen tests `ecrans:` would play, with no build, no Playwright and no test): `commande:` (the whole suite, above, about 37 min), `fiche:` `npm ci && node scripts/tests-attestes.mjs --fiche {base}` (the suite minus the screen
   tests the change does not touch), `ecrans:` `node scripts/tests-attestes.mjs --ecrans {base} --installe` (only the chosen screen tests), `local:` `npm ci && node scripts/tests-attestes.mjs --local` (every file but
-  `src/e2e/`, no `build`, no Playwright; about 4 min) and `rejouer:` `node scripts/rejouer-tests.mjs {tests} --installe` (only the named
-  tests, `describe > test` as in `resultats.tap`; non-zero for a name no file declares as a literal test title). A screen test declares its screens on its first line (`// ecrans: a, b`);
+  `src/e2e/`, no `build`, no Playwright; about 4 min) and `rejouer:` `node scripts/rejouer-tests.mjs {tests} --installe` (the whole file of each named
+  test, neighbours included, no name filter; names `describe > test` as in `resultats.tap`, one argument per name, titles compared by their literal value, AD-rejeu-1 to 3; non-zero for a name no file declares as a literal test title). A screen test declares its screens on its first line (`// ecrans: a, b`);
   read a choice without playing it: `node scripts/niveaux-tests.mjs --liste ecrans|fiche|socle <base>`; durations measured in the README. The `tests-complets` status says its level (description starting with « niveau »), the tag build refuses one that does not. Test choice logic: `scripts/niveaux-tests.mjs`.
-- Before writing a screen test (`src/e2e/`): prove an effect (a row, a right, a status code, a count) through its door (`inject` in `src/routes/` or a service test), keep on screen only what the user sees; rule and inventory in `docs/tests-ecran/README.md`, and every new screen test needs a line in a `docs/tests-ecran/lot-*.md` or `src/scripts-tests/inventaire-ecrans.test.ts` fails.
+- Before writing a screen test (`src/e2e/`): prove an effect (a row, a right, a status code, a count) through its door (`inject` in `src/routes/` or a service test), keep on screen only what the user sees; rule and inventory in `docs/guides/tests-ecran/README.md`, and every new screen test needs a line in a `docs/guides/tests-ecran/lot-*.md` or `src/scripts-tests/inventaire-ecrans.test.ts` fails.
 - Commit messages in French: subject, then the *why*. Explicit paths
   (`git add <path>...`, never `git add -A`/`.`), no AI attribution trailers —
   same convention as `k8s-home-lab`.
 - Build and test in containers (reference). In a pod without Docker, Node >= 20 on the host runs the same commands
   (`npm ci && npm run build:wasm && npm run typecheck && npm test`), see the README. The Node-only image
-  (`docker run --rm -v "$PWD":/src -w /src node:20-bookworm-slim sh -c "npm ci && npm run typecheck && npm test"`)
-  has no Rust: it only works once `rust/pkg/` exists (see the Rust → Wasm item below), and neither Playwright nor Chromium: the e2e tests **fail** without them (AD-harnais-4), so that route covers typecheck and the non-e2e tests only; `npm ci && npm run tests:attestes` (which installs Playwright locally) plays everything.
+  (`docker run --rm -v "$PWD":/src -w /src node:20-trixie-slim sh -c "npm ci && npm run typecheck && npm test"`)
+  has no Rust: it only works once `rust/pkg/` exists (see the Rust → Wasm item below), and neither Playwright nor Chromium: the e2e tests **fail** without them (AD-harnais-4), so that route covers typecheck and the non-e2e tests only; the real loudness tests (`sons-mesures`) need `ffmpeg`/`ffprobe` on the host (the trixie image of the Dockerfile has them, `node:20-trixie-slim` alone does not) and step aside without them — green there does not mean they played; `npm ci && npm run tests:attestes` (which installs Playwright locally) plays everything.
 - Rust → Wasm (`rust/`, AD-rust-1 to 10): the Node-only Docker command above is not enough any more, it has no Rust; `npm run build:wasm` (needs `cargo`, the wasm target and `wasm-bindgen`, see README « Rust / WebAssembly ») must have run before `typecheck`, `build` and `npm test`; `tests:attestes` runs it itself.
 - `npm run typecheck` : `tsc --noEmit` on the API and on `frontend/`. `npm test` : `node --import tsx --test`
   on the files found by `find` in `src` and `frontend/src` — Node 20 (CI, image) does not expand globs
@@ -42,10 +42,11 @@
 - No ORM: SQLite through `better-sqlite3` (Node 20 has no `node:sqlite`),
   numbered SQL migrations in `src/db/migrations/` applied at startup by
   `src/db/db.ts` (AD-14; `npm run build` copies them to `dist/`). Tables are
-  those of `docs/donnees.md`; only `src/services/` reads or writes them
+  those of `docs/systemes/socle/donnees.md`; only `src/services/` reads or writes them
   (AD-2) — routes and agent tools never carry SQL. A migration takes the next
   number when its slice merges (AD-51).
-- Attachments (AD-7, AD-65): bytes under `<db dir>/attachments/` (`ATTACHMENTS_DIR`), written only through
+- Sounds search (AD-sons-classement-1): `listerSons` in `services/sons.ts` is the one search of the sounds, never a second; FTS5 (`recherche_sons`, `recherche_sons_notes`) only yields candidate ids and is written by triggers only, never by hand; a player's query uses `notes_public`, chosen by role in the service.
+- Attachments (AD-7, AD-65; sounds too, `services/sons.ts`, AD-sons-2; the size limit is the one setting `fichiers_max_mo` for sounds, the media library (413 `fichier_trop_lourd`) and map backgrounds (413 `fond_trop_lourd`)): bytes under `<db dir>/attachments/` (`ATTACHMENTS_DIR`), written only through
   `services/stockage.ts` (tmp/ then rename; `tmp/` emptied at startup). `ajouterFichier` in
   `services/fichiers.ts` is the one upload function of the media library for the screens (AD-117: every file is a row of `fichiers`, its
   visibility deduced from where it is added, never sent by the client); the import API's `assurerFichier` (same service, `PUT /fichiers/:cle`, AD-104) is the only other writer: its visibility comes from the script (`joueurs` or `mj`; B-48 is retired, a replay without it leaves the file's), and it resolves `fichiers_attente`; `fichierLisible` is the one read rule; only
@@ -55,9 +56,9 @@
   `dist/public`, located by `routes/frontend.ts` and served by `routes/session.ts` behind the session guard (`@fastify/static` for
   `/assets/`, `index.html` as the fallback of any other GET); the seven brand files of `frontend/public` (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `site.webmanifest`) are served before the guard, without a session (AD-135). A screen is one file
   `frontend/src/ecrans/<nom>.tsx` exporting an `Ecran` (`registre.ts`) — never edit the router or
-  the sidebar for the screens of a universe; sidebar items live in `frontend/src/items.ts` and show only when a registered screen answers
-  their address. The two outside-universe links (« Mes univers », « Systèmes de jeu ») are fixed in
-  `Barre.tsx` and the universe selector menu. Colours only through `frontend/src/ui/tokens.css` (`docs/charte.md`). Tests of the
+  the sidebar for the screens of a universe; the lines of the menu and of the outside-universe sidebar live in `frontend/src/menu.ts` (`lignesMenu` computes the universe menu) and show only when a registered screen answers
+  their address. The outside-universe links (« Mes univers », « Systèmes de jeu », « Administration ») are `LIGNES_HORS_UNIVERS` in
+  `menu.ts` (the sidebar `Barre.tsx` exists only outside a universe) and the « Changer d'univers » disclosure of the menu. Colours only through `frontend/src/ui/tokens.css` (`docs/charte.md`). Tests of the
   built-app routes set `FRONTEND_DIR` (under `NODE_ENV=test` no build is looked up otherwise).
 - `services/llm/*` (transport.ts, anthropic-transport.ts,
   claude-agent-transport.ts) are reprised from `Antre-du-maitre` (AD-10) and
@@ -103,7 +104,7 @@
   Migration 0041 adds to a map its attached sheet (`cartes.fiche_id`), its text with a public copy (GM blocks removed) and its `version`; the import writes the text without a version check (AD-142). The route answers `fond_trop_lourd` with 413. A background goes through `stockage.ts` only and `ouvrirFond` takes no mode.
 
 - Assistant tools (`kanevas-assistant-membre`, `src/services/assistant/`): `catalogueDe(db, compteId,
-  universId, {porte, niveau, images})` is the only door — for the assistant and for the MCP door (`routes/mcp.ts`, `outils-ecriture-mcp.ts`, `docs/mcp.md`) — the server picks the catalogue from the role read in `membres` (no role →
+  universId, {porte, niveau, images})` is the only door — for the assistant and for the MCP door (`routes/mcp.ts`, `outils-ecriture-mcp.ts`, `docs/systemes/assistant/mcp.md`) — with one exception: the seven library tools of the administrator token (`outils-agentique-mcp.ts`, AD-portes-1) are never in `catalogueDe`, only on bare `/mcp`, and read `niveauTous === 'administrateur'` and `estAdministrateurJeton` at each request — the server picks the catalogue from the role read in `membres` (no role →
   `introuvable`, AD-26); a tool is `{nom, description, schema (zod strictObject), executer}`, neutral of any
   transport. Account, universe and role are closed over, **never a tool parameter**; the actor is
   `{compteId}` with no player mode. Tools only compose service functions (AD-27, no SQL): refusals come
@@ -157,7 +158,7 @@
   resolver in `options.liens` (without it a `[[…]]` stays as written). `nature: 'scenario'` has the links without the `:::mj` container;
   a system entry (`texte`) has neither. `vueSection` / `lireFiche` / `lireSection` take the form `'markdown'` for the assistant
   (`[texte](fiche:<id>)`). « Mentionnée dans » is `services/mentions.ts` (`mentionsDe`), read-only, 50 per page, the page rides with `lireFiche`.
-- Sheet types (`kanevas-import-types`, `src/services/types-fiche.ts`, AD-120; the feature's plan numbered it AD-113, which `ARCHITECTURE.md` gives to the Markdown renderer): the single list of
+- Sheet types (`kanevas-import-types`, `src/services/types-fiche.ts`, AD-120; the feature's plan numbered it AD-113, which `docs/adr/` gives to the Markdown renderer): the single list of
   types; `TYPES_FICHE`, `TypeFiche` and the payload schemas (`CHARGES`) derive from it, never copy them. `fiches.type` has no
   `CHECK` (migration 0013): `creerFiche` is the guard ("Type de fiche inconnu."). A migration whose first line is
   `-- migrate: sans-cles-etrangeres` runs with foreign keys off and `foreign_key_check` before commit (`db.ts`).
@@ -173,7 +174,7 @@
   cannot use (disabled, hidden from the role, unknown) answers `reply.callNotFound()`, byte for byte like an unregistered path — never a
   service `introuvable` JSON. Module routes are registered by `DeclarationModule.routes(app, garde)`; `catalogueDe` appends
   `outilsAssistant` of every accessible tool of `modulesActifs()` without naming any.
-- Catalogues (`kanevas-outils-catalogue`, migration 0021, K-1 to K-8 in `ARCHITECTURE.md`): only `services/catalogues.ts` reads a module's
+- Catalogues (`kanevas-outils-catalogue`, migration 0021, K-1 to K-8 in `docs/systemes/outils/catalogue.md`): only `services/catalogues.ts` reads a module's
   `StockageCatalogue` and resolves the two levels (never a module's computation on its own tables); an import (preview or application, one
   transaction) never writes `masque` nor the withdrawals (B-48) and changes the catalogue version only when an element is added or modified;
   no gesture hides a system element. A token with no `jetons_outils` row opens no tool route, a token without the `contenu` permission (`jetons_api.contenu`, AD-jeton-unique-1) opens no content route
@@ -186,7 +187,7 @@
   disabled or unknown tool gives no name, a tool not visible to the reader gives `libelle: null`. A view of a managed section never carries
   `contenu` (the source) — `vueSection` gives `peutEcrire: false` — except the assistant's `'markdown'` form. `creerProposition` and the
   import (`code: 'section_geree'`, before the transaction) refuse a managed section too.
-- Sheet visibility (`kanevas-fiche-mj-seul`, B-57, rule 11 of `docs/donnees.md`): a sheet has none of its own. `visibleJoueurs` is computed in the query (`SQL_VISIBLE_JOUEURS`, `services/fiches.ts`) from `sections.joueurs_lisent` and given to the GM outside player mode only; never store it in a column, never recompute it in the browser, never count the author's right of a player as « visible ».
+- Sheet visibility (`kanevas-fiche-mj-seul`, B-57, rule 11 of `docs/systemes/fiches.md`): a sheet has none of its own. `visibleJoueurs` is computed in the query (`SQL_VISIBLE_JOUEURS`, `services/fiches.ts`) from `sections.joueurs_lisent` and given to the GM outside player mode only; never store it in a column, never recompute it in the browser, never count the author's right of a player as « visible ».
 - System writes (`kanevas-carte-spatiale-edition`, AD-edition-1): `services/swn/ecriture-systeme.ts` is the only writer of `swn_astres` and `swn_formations` (anchoring included, one transaction per call); a source-scan test fails on any other `INSERT`/`UPDATE`/`DELETE` of these tables.
 - Settings (`kanevas-carte-spatiale-reglages`, AD-reglages-1 to 8): `services/swn/reglages.ts` is the only reader and writer of `swn_reglages` and `swn_aspects`, and `services/swn/catalogue-aspects.ts` (`aspectEffectif`) the only merge of aspects; the defaults live in the core, never in a table; `ecriture-systeme.ts` never calls `reglagesDe` (a source-scan test fails otherwise) and the draw of stars takes no `valeurs`. The word « réglages » also names the tool's universe-level settings (`…/outils/swn/reglages`): another route, another table.
 - Map elements (`kanevas-carte-spatiale-elements`, AD-elements-1, B-96): `services/swn/ecriture-elements.ts` is the only writer of `swn_elements` (the import included, by `importerElement`); reads of `swn_elements.secret` for a reader go through `lisibilite.ts` only (`sqlElementLisible` for lists and the sheet block, `elementLisibleAuNiveau` for rows already read; `elementLisible(db, acteur, elementId)` for one id), and a source-scan test fails on any other file of `src/services/` except `ecriture-elements.ts` (its writes and the import's comparison, GM level); an element on a body stores no orbit and no hour; a Player never gets a count of elements, only the GM's removal dialog counts them (`elementsDuCorps`).
@@ -195,3 +196,4 @@
 - Tool data deletion (`kanevas-outils-retrait`, D-1 to D-8): `services/outils-donnees.ts` is the only caller of a module's `donnees` and of the catalogue port's `compter` / `effacer`; `libererSections` (`sections-gerees.ts`) is the only way to free a lock when data go (sheets and their text are never deleted); the `…/suppression` routes sit beside `garde(...)` (they answer for a disabled tool); no assistant tool and no import route deletes tool data. Disabling erases nothing.
 - Keys (`kanevas-synchro-cles`, migration 0037, AD-146): `src/services/cles.ts` is the only place that draws, changes and resolves keys, and the only reader/writer of `cles_anciennes` and `univers_cles_anciennes` (a creation stores the key drawn there, the import the key it carries; nothing else writes `univers.cle`, `fiches.cle` or `sections.cle`); the creation of a sheet, section or universe draws its key there (`tirerCle*`), `insererSection` never receives a key from a caller, and only `creerFiche` receives the import's (the import sets a section's key afterwards by an `UPDATE`). A key is changed only by `changerCleFiche` / `changerCleUnivers` (the former one keeps resolving), resolved by `resoudreFiche` / `resoudreUnivers` (digits only = an id). `fiches.cle_origine` and `sections.cle_origine` no longer exist (`fichiers.cle_origine` does); the pure shapes are in `cles-forme.ts`, whose SQL twins `openDb` registers for the migration.
 - History (`kanevas-synchro-historique`, migration 0039, AD-147): triggers on `fiches`, `sections`, `relations`, `fiche_alias`, `fiche_etiquettes` and `fichiers_sections` set `modifie_le` and write the `historique` line from the write context `contexte_ecriture`; never write `fiches.modifie_le` by hand. Every write service runs inside `ecrire(db, compteId, fn)` (`services/historique.ts`; `ecrireSysteme` for a link resolution or a cache rewrite, which writes no line; `avecContexte` is their low level); a new writer of those tables is added to `ECRIVAINS` in `src/services/inventaire-ecritures.test.ts`, or it files under « inconnu ».
+- Token level « administrateur » and the instance guard (`kanevas-jeton-administrateur-main`, migration 0063, AD-jeton-admin-1): `comptes.admin_vu_le` is written only at a sign-in (`poserEstampilleAdmin`) and read only by `estAdministrateurJeton` (`services/comptes.ts`); a session never reads it. A route of `/api/v1/instance/…` is registered through `app.routesInstance` with `config: { portee: 'instance' }` and the hook of `routes/import.ts` is its only guard (403 `niveau_insuffisant` unless a `tous` token of level `administrateur` whose account still is the admin) — never a second guard in a route or a tool. Elsewhere that level is `ecriture`.
