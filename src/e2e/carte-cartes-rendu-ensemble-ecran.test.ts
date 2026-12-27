@@ -29,6 +29,7 @@ async function devient(lire: () => Promise<unknown>, voulu: unknown, quoi?: stri
 describe('E-21 et E-23 en surface : critère de la tranche cartes-rendu', { skip: skipBrowser, timeout: 900000 }, () => {
   let srv: Server;
   let browser: Any;
+  let dbChemin = '';
   let univers = 0;
   let gid = 0;
   const galaxie = () => `/univers/${univers}/outils/swn/galaxie/${gid}`;
@@ -116,6 +117,7 @@ describe('E-21 et E-23 en surface : critère de la tranche cartes-rendu', { skip
   before(async () => {
     mkdirSync(SHOTS, { recursive: true });
     const dbPath = join(mkdtempSync(join(tmpdir(), 'kanevas-ecr-')), 'k.db');
+    dbChemin = dbPath;
     srv = await startServer({ KANEVAS_SANS_SEMIS: '', DB_PATH: dbPath });
     browser = await launch();
     const a = await connecte(browser, srv.base, 'Antor');
@@ -746,6 +748,110 @@ describe('E-21 et E-23 en surface : critère de la tranche cartes-rendu', { skip
     await poser(page);
     const p = await boite(contenu);
     assert.ok(p.x <= 8 && p.width >= 374 && p.y > 100 && p.y + p.height >= 880, `feuille du bas : ${JSON.stringify(p)}`);
+    await ctx.close();
+  });
+
+  // Complements (B-166, B-168, B-169): what the rows above leave open. Each adds its own data, so they stay last.
+  it('« Voyage », puis « Éditer », puis « Explorer » : « Voyage » est relâché ; la carte rouverte sans « ?mode= » reprend le dernier mode', async () => {
+    const { page, ctx } = await ouvrir('Antor', galaxie());
+    await bouton(page, 'Voyage').click();
+    await devient(async () => param(page), 'voyage');
+    await segment(page, 'Éditer').click();
+    await devient(async () => param(page), 'edition');
+    await segment(page, 'Explorer').click();
+    await devient(async () => param(page), null);
+    await devient(() => bouton(page, 'Voyage').getAttribute('aria-pressed'), 'false');
+    await segment(page, 'Éditer').click();
+    await devient(async () => param(page), 'edition');
+    await page.goto(`/univers/${univers}/cartes`);
+    await page.getByRole('heading', { name: 'Cartes', level: 1 }).waitFor();
+    await page.goto(galaxie());
+    await carte(page);
+    await devient(() => segment(page, 'Éditer').getAttribute('aria-checked'), 'true');
+    await ctx.close();
+  });
+
+  /** The GM adds a station and a named ring to the seeded system through the map's own routes. */
+  async function peupler(nomElement: string, nomZone: string) {
+    const c = await connecte(browser, srv.base, 'Antor');
+    const int = `/api/univers/${univers}/outils/swn/galaxie/galaxies/${gid}/interieur/3/2`;
+    const e = await c.page.request.post(`${int}/elements`, { data: { genre: 'station', nom: nomElement } });
+    assert.equal(e.status(), 201, await e.text());
+    const z = await c.page.request.post(`${int}/zones`, { data: { forme: 'anneau', nom: nomZone } });
+    assert.equal(z.status(), 201, await z.text());
+    await c.ctx.close();
+  }
+  const choisirDansContenu = async (page: Any, nom: string) => {
+    await page.getByRole('complementary', { name: 'Contenu', exact: true }).getByRole('button', { name: new RegExp(`^${nom}`) }).first().click();
+    await titre(page, nom).waitFor();
+  };
+
+  it('le retour et le rechargement rendent sur la carte d’un système l’élément, puis la zone, choisis', async () => {
+    await peupler('Vigie', 'Ceinture de Tarn');
+    const { page, ctx } = await ouvrir('Antor', interieur());
+    for (const nom of ['Vigie', 'Ceinture de Tarn']) {
+      await choisirDansContenu(page, nom);
+      await versLaFiche(page);
+      await page.getByRole('button', { name: 'Retour à la carte du système', exact: true }).click();
+      await carte(page, true);
+      await titre(page, nom).waitFor();
+      await page.reload();
+      await carte(page, true);
+      await titre(page, nom).waitFor();
+      await panneau(page).getByRole('button', { name: 'Fermer', exact: true }).click();
+      await page.getByRole('complementary', { name: 'Contenu', exact: true }).waitFor();
+    }
+    await ctx.close();
+  });
+
+  it('un élément passé « MJ seul » pendant que la joueuse lit la fiche : la carte revient sans lui, sans message', async () => {
+    await peupler('Relais Ombre', 'Anneau de Sel');
+    const { page, ctx } = await ouvrir('Léa', interieur());
+    await choisirDansContenu(page, 'Relais Ombre');
+    await versLaFiche(page, undefined, false);
+    const db = new Database(dbChemin);
+    try { assert.equal(db.prepare("UPDATE swn_elements SET secret = 1 WHERE nom = 'Relais Ombre'").run().changes, 1); } finally { db.close(); }
+    await page.getByRole('button', { name: 'Retour à la carte du système', exact: true }).click();
+    await carte(page, true);
+    await page.getByRole('complementary', { name: 'Contenu', exact: true }).waitFor();
+    await poser(page);
+    assert.equal(await titre(page, 'Relais Ombre').count(), 0, 'pas de panneau de l’élément caché');
+    assert.equal((await page.locator('body').innerText()).includes('Relais Ombre'), false, 'son nom n’est nulle part');
+    assert.equal(await page.getByRole('alert').count(), 0, 'aucun message');
+    await ctx.close();
+  });
+
+  it('« / » sur une carte : la joueuse n’y trouve pas la fiche qu’elle ne lit pas ; la dernière ligne et un outil quittent la carte', async () => {
+    const mj = await connecte(browser, srv.base, 'Antor');
+    const fiches = `/api/univers/${univers}/fiches`;
+    assert.equal((await mj.page.request.post(fiches, { data: { type: 'lieu', titre: 'Crypte du Veilleur' } })).status(), 201);
+    await mj.ctx.close();
+    const { page, ctx } = await ouvrir('Léa', galaxie());
+    const dialogue = page.getByRole('dialog', { name: 'Ouvrir…' });
+    const chercher = async (mots: string) => {
+      await page.locator('body').press('/');
+      await dialogue.waitFor();
+      await page.keyboard.type(mots);
+    };
+    await chercher('Crypte');
+    const derniere = dialogue.getByRole('option', { name: 'Chercher « Crypte » dans tout l’univers', exact: true });
+    await derniere.waitFor();
+    // The sheet's own answer has had its time once a readable sheet's search has answered on the same field.
+    await dialogue.getByRole('combobox').fill('balise');
+    await dialogue.getByRole('option', { name: new RegExp(`^${FICHE}`) }).waitFor();
+    const reponse = page.waitForResponse((r: Any) => r.url().includes('Crypte'));
+    await dialogue.getByRole('combobox').fill('Crypte');
+    await reponse;
+    await devient(() => dialogue.getByRole('option').count(), 1);
+    await derniere.click();
+    await page.waitForURL(/\/univers\/[^/]+\/recherche\?q=Crypte$/);
+    await page.goBack();
+    await carte(page);
+    await chercher('Cartes');
+    await dialogue.getByRole('option', { name: /^Cartes/ }).first().click();
+    await page.waitForURL(/\/univers\/[^/]+\/cartes$/);
+    await page.getByRole('heading', { name: 'Cartes', level: 1 }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Ouvrir la fiche', exact: true }).count(), 0, 'un outil ne s’ouvre pas à côté');
     await ctx.close();
   });
 });
