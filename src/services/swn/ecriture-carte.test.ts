@@ -7,7 +7,7 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { semerMondeOutilsSwn } = await import('../../outils/swn/monde-carte-spatiale.js');
 const e = await import('./ecriture-carte.js');
 const { lireBlocs, lireSysteme, rechercherSystemes } = await import('./lecture-carte.js');
 const { calculerTrajet } = await import('./trajet.js');
@@ -17,7 +17,7 @@ const { distanceHex } = await import('../../outils/swn/regles/hex.js');
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  assert.equal(semerBouchon(db), true);
+  assert.equal(semerMondeOutilsSwn(db), true);
   viderCacheBlocs();
   const q = (sql: string, ...a: unknown[]) => db.prepare(sql).all(...a) as any[];
   const cid = (u: string) => q('SELECT id FROM comptes WHERE username=?', u)[0].id as number;
@@ -128,7 +128,7 @@ test('Léa ne voit rien du secret : vue, panneau, trajet, recherche ; la case ma
   // B-97: a hidden system is an empty hexagon, its drawn star included; every other hexagon reads as before.
   const attendu = JSON.parse(avant);
   for (const b of attendu.blocs) b.generes = b.generes.filter(([q, r]: number[]) => !(q === genere[0] && r === genere[1]));
-  assert.ok(JSON.stringify(JSON.parse(avant).blocs).includes(`[${genere[0]},${genere[1]}]`), 'l\'étoile tirée était visible avant');
+  assert.ok(JSON.stringify(JSON.parse(avant).blocs).includes(`[${genere[0]},${genere[1]},`), 'l\'étoile tirée était visible avant');
   assert.equal(JSON.stringify(lireBlocs(w.db, lea, w.univers, w.g, R0, R1)), JSON.stringify(attendu));
   assert.equal(JSON.stringify(lireBlocsGeneres(w.db, lea, w.univers, w.g, R0, R1)), blocsAvant);
   assert.equal(e.COULEURS.length > 0, true);

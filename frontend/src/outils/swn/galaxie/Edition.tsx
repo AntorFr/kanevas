@@ -1,10 +1,16 @@
 import { CircleDashed } from 'lucide-react';
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { ErreurApi, lire } from '../../../api';
 import { BoiteDialogue, Bouton, Champ, useToasts } from '../../../ui';
 import { ancrerSysteme, poserTransitionSysteme, type JetonSysteme, type Place } from './ecriture';
 import type { InterieurSysteme as Interieur } from './types';
+import { nomAstre, nomElement } from './systeme-libelles';
+
+/** The last move written on this page (AD-modes-4): one slot, never stored, dead with the page; `version` is the one the write returned. */
+export interface Deplacement {
+  cle: string; genre: 'astre' | 'element'; nom: string; avant: { orbite: number | null; heure: number; sur?: string | null }; version: number;
+}
 
 /**
  * E-23, the GM's writes (AD-edition-1, AD-edition-2). The provider holds the interior as the last answer gave it and exposes
@@ -73,6 +79,11 @@ interface Contexte {
   adopter: (i: Interieur) => void;
   /** Where the writes go (the ids of the address). */
   place: Place;
+  /** The last move written, for « Annuler le déplacement ». */
+  deplacement: Deplacement | null;
+  /** Keeps a move that was just written (`apres` is the answer of the write): replaces the slot. Nothing is kept if the answer does not carry the body. */
+  noterDeplacement: (cle: string, genre: Deplacement['genre'], avant: Deplacement['avant'], apres: Interieur) => void;
+  oublierDeplacement: () => void;
 }
 const Ctx = createContext<Contexte | null>(null);
 
@@ -87,8 +98,28 @@ interface Demande { geste: Geste | null; fini: (i: Interieur | null) => void }
 export function FournisseurEdition({ initial, base, suffixe, children }: { initial: Interieur; base: string; suffixe: string; children: ReactNode }) {
   const [interieur, setInterieur] = useState(initial);
   const courant = useRef(initial);
+  // The read of another mode (Player mode toggled) replaces the interior without remounting the screen.
+  const premier = useRef(initial);
+  useEffect(() => {
+    if (premier.current === initial) return;
+    premier.current = initial;
+    courant.current = initial;
+    setInterieur(initial);
+  }, [initial]);
   const adopter = useCallback((i: Interieur) => { courant.current = i; setInterieur(i); }, []);
   const [demande, setDemande] = useState<Demande | null>(null);
+  const [deplacement, setDeplacement] = useState<Deplacement | null>(null);
+  const noterDeplacement = useCallback((cle: string, genre: Deplacement['genre'], avant: Deplacement['avant'], apres: Interieur) => {
+    const a = genre === 'astre' ? apres.astres.find((x) => x.cle === cle) : apres.elements?.find((x) => x.cle === cle);
+    if (!a) { setDeplacement(null); return; }
+    setDeplacement({
+      cle, genre, avant, version: a.version ?? 1,
+      nom: genre === 'astre' ? nomAstre(apres.astres.find((x) => x.cle === cle)!) : nomElement(apres.elements!.find((x) => x.cle === cle)!),
+    });
+  }, []);
+  const oublierDeplacement = useCallback(() => setDeplacement(null), []);
+  // Another system on the page: the slot belongs to the one it was written in.
+  useEffect(() => { setDeplacement(null); }, [interieur.q, interieur.r]);
 
   const recharger = useCallback(async () => {
     const i = courant.current;
@@ -121,7 +152,8 @@ export function FournisseurEdition({ initial, base, suffixe, children }: { initi
 
   const valeur = useMemo<Contexte>(() => ({
     interieur, peutEcrire: interieur.peutEcrire === true, ancrageOuvert: demande !== null, avecAncrage, ancrer, recharger, adopter, place,
-  }), [interieur, demande, avecAncrage, ancrer, recharger, adopter, place]);
+    deplacement, noterDeplacement, oublierDeplacement,
+  }), [interieur, demande, avecAncrage, ancrer, recharger, adopter, place, deplacement, noterDeplacement, oublierDeplacement]);
 
   return (
     <Ctx.Provider value={valeur}>

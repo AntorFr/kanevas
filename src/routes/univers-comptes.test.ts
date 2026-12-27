@@ -6,9 +6,9 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
 const { assurerCompte } = await import('../services/comptes.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterInstance>>;
 
 async function connecter(app: App, compte: string) {
   const res = await app.inject({
@@ -21,7 +21,7 @@ async function connecter(app: App, compte: string) {
 }
 
 test('GET /api/univers/:id/comptes : MJ, joueur, étranger, inconnu, sans session', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const teo = await connecter(app, 'teo');
@@ -58,7 +58,7 @@ test('GET /api/univers/:id/comptes : MJ, joueur, étranger, inconnu, sans sessio
 });
 
 test('cap de 8 par la route', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const antor = await connecter(app, 'antor');
   for (let i = 0; i < 10; i++) assurerCompte(app.db, `pj${String.fromCharCode(97 + i)}`);
   const u = (await app.inject({ method: 'POST', url: '/api/univers', headers: antor, payload: { nom: 'U' } })).json();

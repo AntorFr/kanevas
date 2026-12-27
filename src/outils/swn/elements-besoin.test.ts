@@ -11,15 +11,16 @@ import { fileURLToPath } from 'node:url';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../../app.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { monterOutilsSwn, semerMondeOutilsSwn } = await import('./monde-carte-spatiale.js');
+
+const { ligneApres0066 } = await import('../../db/semis-ancien.js');
 const { creerFiche } = await import('../../services/fiches.js');
 const { creerJeton } = await import('../../services/jetons.js');
 const { trouverCompte } = await import('../../services/comptes.js');
 const { creerGalaxie } = await import('../../services/swn/galaxies.js');
 const { migrate, openDb } = await import('../../db/db.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterOutils>>;
 type Who = 'antor' | 'lea' | null;
 const one = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
 const all = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).all(...a) as any[];
@@ -32,8 +33,8 @@ async function connecter(app: App, compte: string) {
 
 /** Éneria d'essai, one defined system (hexagon 42/43): a star and a planet « mere » at orbit 2, hour 4. */
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterOutilsSwn();
+  assert.equal(semerMondeOutilsSwn(app.db), true);
   const h = { antor: await connecter(app, 'antor'), lea: await connecter(app, 'lea') };
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
   const g = one(app, 'SELECT id FROM swn_galaxies WHERE univers_id = ?', E).id as number;
@@ -41,7 +42,7 @@ async function monde() {
   for (const t of ['swn_routes', 'swn_zones', 'swn_systemes']) app.db.prepare(`DELETE FROM ${t} WHERE galaxie_id=?`).run(g);
   const systeme = (cle: string, q: number, r: number, secret: number) => {
     const s = app.db.prepare(
-      "INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,3,'accent','',?,0)")
+      "INSERT INTO swn_systemes (galaxie_id, univers_id, cle, nom, q, r, taille, couleur, notes, secret, promu) VALUES (?,?,?,?,?,?,0.75,'#8b9bf0','',?,0)")
       .run(g, E, cle, cle === 'ouvert' ? 'Vael' : 'Caché', q, r, secret).lastInsertRowid as number;
     const astre = (c: string, genre: string, type: string, orbite: number, heure: number) =>
       app.db.prepare('INSERT INTO swn_astres (systeme_id, cle, genre, type, orbite, heure, taille) VALUES (?,?,?,?,?,?,1)').run(s, c, genre, type, orbite, heure);
@@ -94,14 +95,16 @@ test('B-96 nominal : un élément posé par orbite et heure, puis sur un astre, 
   assert.equal((await w.vue('antor')).elements[0].sur, 'mere');
 });
 
-test('B-96 bords : orbite 0 et heure 11,99 passent ; orbite -1, heure 12 et double lieu sont refusés, rien écrit', async () => {
+test('B-96 bords : orbite 0 et heure 11,99 passent ; orbite -1, heure 12, un rang sans heure ou nul sur un corps sont refusés, rien écrit', async () => {
   const w = await monde();
   assert.equal((await w.ajouter({ genre: 'base', nom: 'Limite', orbite: 0, heure: 11.99 })).statusCode, 201);
   assert.equal(one(w.app, 'SELECT count(*) n FROM swn_elements').n, 1);
   for (const corps of [
     { genre: 'base', nom: 'Neg', orbite: -1, heure: 3 },
     { genre: 'base', nom: 'Midi', orbite: 2, heure: 12 },
-    { genre: 'base', nom: 'Double', orbite: 2, heure: 3, sur: 'mere' },
+    { genre: 'base', nom: 'SansHeure', orbite: 2, sur: 'mere' },
+    { genre: 'base', nom: 'RangNul', orbite: 0, heure: 3, sur: 'mere' },
+    { genre: 'base', nom: 'PlanEtCorps', plan: 'galactique', sur: 'mere' },
     { genre: 'moto', nom: 'Genre', orbite: 2, heure: 3 },
   ]) {
     const r = await w.ajouter(corps);
@@ -260,8 +263,8 @@ test('exclusion : la joueuse et un visiteur sans session ne peuvent ni poser, ni
 // ---- the import API (AD-145, AD-150) ----
 const ESSAI = fileURLToPath(new URL('./exemples/atlas-essai.json', import.meta.url));
 async function monde_import() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterOutilsSwn();
+  assert.equal(semerMondeOutilsSwn(app.db), true);
   const antor = trouverCompte(app.db, 'antor')!.id;
   const E = one(app, 'SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
   const gal = creerGalaxie(app.db, antor, E, { titre: 'Galaxie du bord' }).id;
@@ -329,7 +332,7 @@ test('0044 : la montée depuis le schéma précédent garde les lignes existante
   const avant = [db.prepare('SELECT * FROM swn_systemes').all(), db.prepare('SELECT * FROM swn_astres').all()];
   const appliquees = migrate(db);
   assert.ok(appliquees.includes(44), String(appliquees));
-  assert.deepEqual([db.prepare('SELECT * FROM swn_systemes').all(), db.prepare('SELECT * FROM swn_astres').all()], avant);
+  assert.deepEqual([db.prepare('SELECT * FROM swn_systemes').all(), db.prepare('SELECT * FROM swn_astres').all()], [(avant[0] as any[]).map(ligneApres0066), avant[1]]);
   assert.equal(db.prepare('SELECT count(*) n FROM swn_elements').get().n, 0);
   assert.throws(() => db.prepare("INSERT INTO swn_elements (systeme_id, cle, genre, nom, orbite, heure) VALUES (1, 'x', 'moto', 'X', 1, 1)").run());
   db.prepare("INSERT INTO swn_elements (systeme_id, cle, genre, nom, orbite, heure) VALUES (1, 'x', 'station', 'X', 1, 1)").run();

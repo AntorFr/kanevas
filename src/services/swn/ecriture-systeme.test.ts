@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { semerMondeOutilsSwn } = await import('../../outils/swn/monde-carte-spatiale.js');
 const { viderCacheBlocs } = await import('./cache-blocs.js');
 const { lireInterieur } = await import('./interieur.js');
 const E = await import('./ecriture-systeme.js');
@@ -20,7 +20,7 @@ const { plagesDe } = await import('../../outils/swn/regles/forme.js');
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  assert.equal(semerBouchon(db), true);
+  assert.equal(semerMondeOutilsSwn(db), true);
   viderCacheBlocs();
   const q = (sql: string, ...a: unknown[]) => db.prepare(sql).all(...a) as any[];
   const cid = (u: string) => q('SELECT id FROM comptes WHERE username=?', u)[0].id as number;
@@ -68,7 +68,8 @@ test('ancrer : lignes égales à la réponse de tirer_systeme, voisins inchangé
     }
   }
   // same bodies as the read before anchoring
-  const strip = (v: any) => v.astres.map((x: any) => [x.cle, x.genre, x.parent_cle, x.orbite, x.heure, x.taille, x.type, JSON.stringify(x.aspect)]);
+  const strip = (v: any) => v.astres.map((x: any) => [x.cle, x.genre, x.parent_cle, x.orbite, x.heure, x.taille, x.type, JSON.stringify({ ...x.aspect, graine: undefined })]);
+  // (the seed of a defined body is filled in at the read, AD-aspects-socle-2: a drawn one has none)
   assert.deepEqual(strip(r.interieur), strip(avant));
   assert.deepEqual(r.interieur.formations.map((z: any) => [z.cle, z.parametres]), avant.formations.map((z: any) => [z.cle, z.parametres]));
   // neighbours' draw is unchanged

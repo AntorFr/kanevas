@@ -5,8 +5,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterInstance } = await import('./monde-routes-instance.js');
+type App = Awaited<ReturnType<typeof monterInstance>>;
 
 async function connecter(app: App, compte: string) {
   const res = await app.inject({
@@ -22,7 +22,7 @@ async function connecter(app: App, compte: string) {
 
 // E-2: the description holds 500 characters at most; if the service stops checking, 501 is stored.
 test('E-2 : description de 500 caractères acceptée, de 501 refusée sans créer d’univers', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const antor = await connecter(app, 'antor');
   const ok = await app.inject({ method: 'POST', url: '/api/univers', headers: antor, payload: { nom: 'A', description: 'd'.repeat(500) } });
   assert.equal(ok.statusCode, 201);
@@ -35,7 +35,7 @@ test('E-2 : description de 500 caractères acceptée, de 501 refusée sans crée
 
 // E-3 refusal: the 404 answer for a role-less account must not carry the universe's name.
 test('E-3 : un compte sans rôle reçoit 404 sans le nom, comme pour un univers inconnu', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const antor = await connecter(app, 'antor');
   const teo = await connecter(app, 'teo');
   const u = (await app.inject({ method: 'POST', url: '/api/univers', headers: antor, payload: { nom: 'Lame d’Ébène' } })).json();

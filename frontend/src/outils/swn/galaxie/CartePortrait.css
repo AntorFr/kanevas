@@ -1,0 +1,5 @@
+/* The portrait of a system (B-119, AD-rendu-4, amended by carte-allure): a 16:9 frame on the dark sky in both themes and in every
+   state; decorative. */
+.rg-portrait { display: flex; flex-direction: column; gap: var(--e-1); }
+.rg-portrait-cadre { aspect-ratio: 16 / 9; width: 100%; overflow: hidden; background: var(--ciel); border: 1px solid var(--bord); border-radius: var(--rayon-champ); }
+.rg-portrait-cadre canvas { display: block; }

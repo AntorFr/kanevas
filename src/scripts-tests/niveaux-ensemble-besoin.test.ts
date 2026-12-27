@@ -103,14 +103,18 @@ describe('niveaux : déclarations et durées', () => {
 
 describe('rejouer : un test nommé depuis une extraction neuve', () => {
   const NOM = 'niveaux de la suite > la suite entière garde tous les fichiers de test';
-  test('rejoue le test nommé, avec son fichier, depuis une extraction sans dist ni état gardé', () => {
+  test('rejoue le fichier entier du test nommé, voisins compris, depuis une extraction sans dist ni état gardé', () => {
     assert.equal(existsSync(join(copie, 'dist')), false, 'extraction neuve : pas de dist/');
     const r = spawnSync(process.execPath, ['scripts/rejouer-tests.mjs', NOM], { cwd: copie, encoding: 'utf8', timeout: 120000, env: ENV });
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /Replaying 1 test name\(s\) in 1 file\(s\)/);
-    assert.match(r.stdout, /# tests 1\b/);
-    assert.match(r.stdout, /# pass 1\b/);
+    // AD-rejeu-1: the neighbours of the named test play too (the file holds a dozen tests, not one).
+    const total = Number(r.stdout.match(/# tests (\d+)\b/)?.[1]);
+    assert.ok(total > 1, `le fichier entier joue : ${total} tests\n${r.stdout}`);
+    assert.match(r.stdout, /# pass \d+\b/);
+    assert.match(r.stdout, /# fail 0\b/);
     assert.match(r.stdout, /la suite entière garde tous les fichiers de test/);
+    assert.match(r.stdout, /un titre est comparé par sa valeur décodée/);
   });
 
   test('un nom qu’aucun fichier ne déclare sort non nul', () => {

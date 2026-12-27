@@ -7,6 +7,7 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 delete process.env.KANEVAS_STUB;
 
+const { poserModules } = await import('../outils/registre.js');
 const { migrate, openDb } = await import('../db/db.js');
 const { assurerCompte } = await import('./comptes.js');
 const { creerCompteRendu } = await import('./comptes_rendus.js');
@@ -25,6 +26,7 @@ const { assurerFiche } = await import('./import-fiches.js');
 const { creerJeton } = await import('./jetons.js');
 const { verifierDeclaration } = await import('../outils/declaration.js');
 const { essai } = await import('../outils/essai/index.js');
+poserModules([essai]);
 
 function err(fn: () => unknown) {
   try { fn(); } catch (e: any) { return e as { code: string; detail?: string; champ?: string; message: string }; }

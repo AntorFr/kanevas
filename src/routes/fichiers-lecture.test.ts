@@ -12,10 +12,11 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon, semerIllustrations } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
+const { semerIllustrations } = await import('./monde-illustrations.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type H = Record<string, string>;
 interface Vue {
   fichiers: { id: number; nom: string; visibilite: string }[];
@@ -52,8 +53,8 @@ function multipart(nom: string, contenu: Buffer, champs: Record<string, string> 
 }
 
 async function monter() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   await semerIllustrations(app.db, RACINE);
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');

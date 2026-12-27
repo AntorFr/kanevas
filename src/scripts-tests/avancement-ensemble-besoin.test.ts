@@ -27,6 +27,9 @@ const FIXTURES: Record<string, string> = {
   'src/g.test.ts': `${en_tete}test('titre de g', () => {});\n`,
 };
 
+/** The fixture file of a letter, found by its key: the fixtures' own paths, not a folder of this repository. */
+const nomFixture = (n: string) => Object.keys(FIXTURES).find((k) => k.endsWith(`/${n}.test.ts`))!;
+
 function poche(extra: Record<string, string> = {}): string {
   const d = mkdtempSync(join(tmpdir(), 'avancement-besoin-'));
   jetables.push(d);
@@ -108,7 +111,7 @@ describe('avancement : deux fichiers en jeu au moment de la coupure', () => {
   test('SIGKILL avec deux lents en jeu : les deux sont nommés en jeu, le fini garde son bloc, aucun bloc à moitié', async () => {
     const d = poche({ 'src/l1.test.ts': lentUn('1'), 'src/l2.test.ts': lentUn('2') });
     // Only the two slow files and a quick one: remove the others so the pool holds exactly the two slow ones at the end.
-    for (const f of ['b', 'e', 'g']) rmSync(join(d, `src/${f}.test.ts`));
+    for (const f of ['b', 'e', 'g']) rmSync(join(d, nomFixture(f)));
     const enfant = spawn(process.execPath, ['scripts/tests-attestes.mjs', '--local', '--concurrence', '2'], { cwd: d, env: env(), stdio: 'ignore', detached: true });
     const fini = new Promise((r) => enfant.on('close', r));
     await attendre(() => existsSync(join(d, 'lent-1.demarre')) && existsSync(join(d, 'lent-2.demarre')) && lit(d, AVANCEMENT).includes('# Subtest: src/a.test.ts'), 'both slow files in play and a finished');
@@ -141,7 +144,7 @@ describe('--faits : la liste des fichiers déjà joués, que la commande ne rejo
 
   test('la reprise de bout en bout : coupé, puis relancé avec les fichiers finis, le rapport de la reprise ne contient que le reste, vert', async () => {
     const d = poche({ 'src/l1.test.ts': `${en_tete}import { existsSync, writeFileSync } from 'node:fs';\ntest('lent 1', async () => { writeFileSync('lent-1.demarre', '1'); if (!existsSync('rapide')) await new Promise((r) => setTimeout(r, 120_000)); });\n` });
-    for (const f of ['b', 'e']) rmSync(join(d, `src/${f}.test.ts`));
+    for (const f of ['b', 'e']) rmSync(join(d, nomFixture(f)));
     const enfant = spawn(process.execPath, ['scripts/tests-attestes.mjs', '--local'], { cwd: d, env: env(), stdio: 'ignore', detached: true });
     const fini = new Promise((r) => enfant.on('close', r));
     await attendre(() => existsSync(join(d, 'lent-1.demarre')) && lit(d, AVANCEMENT).includes('# Subtest: src/a.test.ts') && lit(d, AVANCEMENT).includes('# Subtest: src/g.test.ts'), 'slow in play, others finished');
@@ -173,7 +176,7 @@ describe('--faits : la liste des fichiers déjà joués, que la commande ne rejo
     const d = poche();
     const r = joue(d, ['--faits', 'n-existe-pas.txt']);
     assert.equal(r.status, 1, r.stdout + r.stderr);
-    for (const f of ['a', 'b', 'e', 'g']) assert.ok(bloc(lit(d, AVANCEMENT), `src/${f}.test.ts`), f);
+    for (const f of ['a', 'b', 'e', 'g']) assert.ok(bloc(lit(d, AVANCEMENT), nomFixture(f)), f);
   });
 });
 

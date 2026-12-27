@@ -1,0 +1,81 @@
+{
+  "sortie": "avant",
+  "commit": "d69702d1",
+  "version_rendu": 5,
+  "machine": "13th Gen Intel(R) Core(TM) i5-13500 × 18, 98 GiB, Node v22.24.0",
+  "mediane_ms": 311.7,
+  "cometes": [
+    {
+      "n": "01",
+      "nom": "Comet of system 0",
+      "pose": null,
+      "ms": 311.7
+    },
+    {
+      "n": "02",
+      "nom": "Comet of system 2",
+      "pose": null,
+      "ms": 286.7
+    },
+    {
+      "n": "03",
+      "nom": "Comet of system 7",
+      "pose": null,
+      "ms": 288.3
+    },
+    {
+      "n": "04",
+      "nom": "Comet of system 8",
+      "pose": null,
+      "ms": 341.2
+    },
+    {
+      "n": "05",
+      "nom": "Comet of system 13",
+      "pose": null,
+      "ms": 283.4
+    },
+    {
+      "n": "06",
+      "nom": "Comet of system 16",
+      "pose": null,
+      "ms": 291.9
+    },
+    {
+      "n": "07",
+      "nom": "Comet of system 18",
+      "pose": null,
+      "ms": 332.6
+    },
+    {
+      "n": "08",
+      "nom": "Comet of system 24",
+      "pose": null,
+      "ms": 283.4
+    },
+    {
+      "n": "09",
+      "nom": "Comet of system 26",
+      "pose": null,
+      "ms": 340.6
+    },
+    {
+      "n": "10",
+      "nom": "Comet of system 33",
+      "pose": null,
+      "ms": 337
+    },
+    {
+      "n": "11",
+      "nom": "Comet of system 0, `vue: \"face\"`",
+      "pose": null,
+      "ms": 322.4
+    },
+    {
+      "n": "12",
+      "nom": "Comet of system 0, `vue: \"profil\"`",
+      "pose": null,
+      "ms": 289.5
+    }
+  ]
+}

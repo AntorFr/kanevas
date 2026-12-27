@@ -7,7 +7,7 @@ delete process.env.DB_PATH;
 
 const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { creerJeton, revoquerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { cleDeUnivers } = await import('../services/cles.js');
@@ -17,7 +17,7 @@ const { ajouterMembre } = await import('../services/membres.js');
 const { creerUnivers } = await import('../services/univers.js');
 
 async function monter() {
-  const app = await buildApp();
+  const app = await monterApi();
   await app.listen({ port: 0, host: '127.0.0.1' });
   const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   const id = (n: string) => trouverCompte(app.db, n)!.id;
@@ -53,7 +53,7 @@ test('lecture : les outils sans écriture ; chercher_texte rend le passage et so
     const { valeur } = m.jeton('lea', { tous: false, univers: [{ universId: m.u.id, niveau: 'lecture' }] });
     const c = await m.client(`/mcp/${m.cle}`, valeur);
     const noms = (await c.listTools()).tools.map((t) => t.name).sort();
-    assert.deepEqual(noms, ['chercher', 'chercher_texte', 'lire_fiche', 'lire_section', 'mentions']);
+    assert.deepEqual(noms, ['chercher', 'chercher_sons', 'chercher_texte', 'lire_fiche', 'lire_section', 'lire_son', 'lister_tags_sons', 'mentions']);
     const r = await c.callTool({ name: 'chercher_texte', arguments: { mots: 'cendre' } });
     assert.match(m.texte(r), /Ormevane/);
     assert.match(m.texte(r), /cendre/);

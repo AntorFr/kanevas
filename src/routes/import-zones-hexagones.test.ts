@@ -6,8 +6,9 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
+const { semerMondeApi } = await import('./monde-routes-api.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { creerGalaxie, rendreVisibleGalaxie } = await import('../services/swn/galaxies.js');
@@ -32,8 +33,8 @@ const cle = (h: [number, number][]) => h.map(([q, r]) => `${q},${r}`).sort().joi
 const developpe = (plages: [number, number, number][]) => plages.flatMap(([r, a, b]) => Array.from({ length: b - a + 1 }, (_, i) => `${a + i},${r}`)).sort().join(' ');
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterApi(avecCarteSpatiale());
+  assert.equal(semerMondeApi(app.db, SEMIS_CARTE_SPATIALE), true);
   const id = (n: string) => trouverCompte(app.db, n)!.id;
   const un = (sql: string, ...p: unknown[]) => app.db.prepare(sql).get(...p) as any;
   const E = un('SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
@@ -176,10 +177,11 @@ test('0029 : montée depuis 0028 avec une zone polygone, rien ne bouge, plages n
   db.prepare("INSERT INTO swn_zones (galaxie_id, univers_id, cle, nom, contour, couleur, secret) VALUES (1, 1, 'z', 'Z', '[[0,0],[1,0],[0,1]]', 'accent', 0)").run();
   const avant = db.prepare('SELECT * FROM swn_zones').all() as any[];
   const comptesAvant = db.prepare('SELECT (SELECT COUNT(*) FROM swn_zones) z, (SELECT COUNT(*) FROM swn_galaxies) g').get();
-  assert.deepEqual(migrate(db), [29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59]);
+  assert.deepEqual(migrate(db), [29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69]);
   const apres = db.prepare('SELECT * FROM swn_zones').all() as any[];
-  const { plages, ...reste } = apres[0];
+  const { plages, affichage_defaut, ...reste } = apres[0];
   assert.equal(plages, null);
+  assert.equal(affichage_defaut, 1);
   assert.deepEqual(reste, avant[0]);
   assert.deepEqual(db.prepare('SELECT (SELECT COUNT(*) FROM swn_zones) z, (SELECT COUNT(*) FROM swn_galaxies) g').get(), comptesAvant);
   assert.deepEqual(db.pragma('foreign_key_check'), []);

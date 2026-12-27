@@ -1,0 +1,124 @@
+<!doctype html><html lang="fr" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>E-45 Fiche imprimée — Kanevas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Inter:wght@400;600;700&family=Fraunces:opsz,wght@9..144,600&display=swap">
+<style>
+/* MAQUETTE DE RÉFÉRENCE — la feuille imprimée de E-45 (docs/systemes/outils/personnages-imprimer.md, P-54, B-182).
+   Fait foi pour ce qu'on VOIT sur le papier ; le document dit ce qui existe et fait quoi. Ici la feuille se montre à l'écran :
+   dans le produit elle n'existe que pour l'impression. Vues : ?cas=marta (défaut), ?cas=sans (rien au verso), ?cas=long (talents, objets et textes longs).
+   Elle s'imprime telle quelle (A4 paysage). Personnages et textes inventés. */
+:root{ --pj-encre:#1d1b17; --pj-encre-2:#4f4a40; --pj-encre-3:#6b6559; --pj-sur-tete:#fff; --pj-trait:rgba(60,45,20,.10); --papier-imprime:#fff;
+  --pj-attr:#2f4f7f; --pj-attr-texte:#2f4f7f; --pj-attr-fond:#e6edf7; --pj-sante:#a3262a; --pj-sante-texte:#a3262a; --pj-sante-fond:#f9e5e4;
+  --pj-comp:#1f6f6b; --pj-comp-texte:#1a625e; --pj-comp-fond:#e1f1ef; --pj-combat:#a8481a; --pj-combat-texte:#9c4317; --pj-combat-fond:#fbeadf;
+  --pj-psy:#5d3a8e; --pj-psy-texte:#5d3a8e; --pj-psy-fond:#ece5f6; --pj-objet:#7a5d0f; --pj-objet-texte:#6e540d; --pj-objet-fond:#f6efd9;
+  --pj-ident:#3d4a55; --pj-ident-texte:#3d4a55; --pj-ident-fond:#e8ecef;
+  --police-titre:"Fraunces Variable","Fraunces",Georgia,serif; --police-texte:"Inter",system-ui,sans-serif; --police-pj-titre:"Orbitron","Inter",system-ui,sans-serif }
+*{box-sizing:border-box} body{margin:0;background:#8c8a86}
+@page{size:A4 landscape;margin:0}
+.feuille{font:8.4pt/1.28 var(--police-texte);color:var(--pj-encre);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:297mm;height:210mm;padding:7mm;background:var(--papier-imprime);position:relative;overflow:hidden;break-after:page;break-inside:avoid;margin:0 auto}
+.page:last-child{break-after:auto}
+@media screen{.page{margin:16px auto;box-shadow:0 2px 12px rgba(0,0,0,.4)}}
+.bande{display:flex;justify-content:space-between;align-items:center;height:7.5mm;padding:0 4mm 0 3mm;margin-bottom:2.2mm;background:var(--pj-ident);color:var(--pj-sur-tete);clip-path:polygon(0 0,100% 0,100% calc(100% - 2.5mm),calc(100% - 2.5mm) 100%,0 100%)}
+.bande b{font:700 10pt/1 var(--police-pj-titre);letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .bande span{font-size:8pt;white-space:nowrap;margin-left:4mm}
+.grille{display:grid;grid-template-columns:52mm minmax(0,1fr) minmax(0,1fr) 60mm;gap:2.2mm;height:186.3mm}
+.colonne{display:flex;flex-direction:column;gap:2.2mm;min-width:0;height:186.3mm}
+/* Cadre à coins coupés : le contour est le fond de la famille, l'intérieur un blanc coupé de même */
+.colonne>.cadre{flex:none}
+.cadre{background:var(--c);padding:.35mm;clip-path:polygon(0 0,calc(100% - 3mm) 0,100% 3mm,100% 100%,3mm 100%,0 calc(100% - 3mm))}
+.cadre>.dedans{background:var(--papier-imprime);padding:0 2mm 2mm;clip-path:polygon(0 0,calc(100% - 2.85mm) 0,100% 2.85mm,100% 100%,2.85mm 100%,0 calc(100% - 2.85mm))}
+.cadre h2{margin:0 -2mm 1.4mm;padding:1mm 4mm 1mm 2mm;background:var(--c);color:var(--pj-sur-tete);display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font:700 7.4pt/1.2 var(--police-pj-titre);text-transform:uppercase;letter-spacing:.07em}
+.cadre h2 span{font:400 7pt/1.2 var(--police-texte);text-transform:none;letter-spacing:0;text-align:right}
+.f-attr{--c:var(--pj-attr);--ct:var(--pj-attr-texte);--cf:var(--pj-attr-fond)}.f-sante{--c:var(--pj-sante);--ct:var(--pj-sante-texte);--cf:var(--pj-sante-fond)}.f-comp{--c:var(--pj-comp);--ct:var(--pj-comp-texte);--cf:var(--pj-comp-fond)}
+.f-combat{--c:var(--pj-combat);--ct:var(--pj-combat-texte);--cf:var(--pj-combat-fond)}.f-psy{--c:var(--pj-psy);--ct:var(--pj-psy-texte);--cf:var(--pj-psy-fond)}.f-objet{--c:var(--pj-objet);--ct:var(--pj-objet-texte);--cf:var(--pj-objet-fond)}.f-ident{--c:var(--pj-ident);--ct:var(--pj-ident-texte);--cf:var(--pj-ident-fond)}
+/* Attributs : le score dans un hexagone, le modificateur dans une pastille pleine */
+.attribut{display:grid;grid-template-columns:13mm 1fr 8mm;align-items:center;gap:2mm;margin:.9mm 0}
+.hexagone{width:12.5mm;height:10.8mm;background:var(--c);display:grid;place-items:center;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.hexagone>b{width:calc(100% - 1mm);height:calc(100% - .9mm);background:var(--papier-imprime);color:var(--ct);display:grid;place-items:center;clip-path:inherit;font-size:13pt;line-height:1}
+.attribut .n{display:flex;flex-direction:column;line-height:1.15}.attribut .n span{font-size:7pt;color:var(--pj-encre-2)}
+.rond{width:8mm;height:8mm;border-radius:50%;background:var(--c);color:var(--pj-sur-tete);display:grid;place-items:center;font-weight:700;font-size:9.5pt}
+.boites{display:grid;gap:1.4mm;text-align:center;align-items:start}.boites>div{display:grid;justify-items:center;gap:.5mm;min-width:0}.boites b{font-size:7pt;line-height:1.15}.boites span{font-size:6.5pt;color:var(--pj-encre-2);line-height:1.15;overflow-wrap:anywhere}
+.boite{width:100%;height:9mm;display:grid;place-items:center;border:.45mm solid var(--ct);border-radius:1.6mm;color:var(--ct);font-weight:700;font-size:12pt;white-space:nowrap}
+.piste-titre{display:flex;justify-content:space-between;align-items:baseline;margin:1mm 0 .8mm}.piste-titre b{color:var(--ct)}.piste-titre span{font-size:7pt;color:var(--pj-encre-2)}
+.piste{display:grid;grid-template-columns:repeat(10,3.9mm);gap:.8mm}.piste i{width:3.9mm;height:3.9mm;border:.35mm solid var(--ct)}.piste.ronde i{border-radius:50%}
+.barre{background:linear-gradient(to top right,transparent 44%,var(--ct) 45% 55%,transparent 56%)}
+.ligne{padding:.6mm 0;border-bottom:.2mm dotted var(--pj-encre-3)}.ligne:last-child{border-bottom:0}
+.competence{display:grid;grid-template-columns:1fr auto 6mm;align-items:center;gap:2mm}.competence b{text-align:right}.points{display:inline-flex;gap:.8mm}.points i{width:2.8mm;height:2.8mm;border:.3mm solid var(--ct);border-radius:50%}.points i.p{background:var(--ct)}
+.centre{text-align:center;margin:1mm 0 0}.sous{font-size:7pt;color:var(--pj-encre-2)} .ligne b.nom{color:var(--ct)}
+.arme{display:grid;grid-template-columns:1fr 13mm 17mm;gap:1.5mm;align-items:baseline}.arme>b,.arme>span{text-align:center;white-space:nowrap}.arme>div{min-width:0}
+.tete-lignes{font-size:6.8pt;font-weight:600;color:var(--ct);border-bottom:.35mm solid var(--c);padding:0 0 .4mm}
+.objet{display:grid;grid-template-columns:1fr 9mm 11mm;gap:1mm;align-items:baseline}.objet>span{text-align:center}
+.jetons{display:inline-flex;gap:.9mm;vertical-align:middle;flex-wrap:wrap}.jetons i{width:4mm;height:4mm;border:.4mm solid var(--ct);border-radius:50%}
+.effort{display:flex;flex-wrap:wrap;gap:1.4mm;align-items:center;padding:1mm 0 0}.effort u{display:inline-flex;text-decoration:none;border:.4mm solid var(--ct);border-radius:1.2mm;overflow:hidden}.effort u span{font-size:6.8pt;line-height:1;padding:1.2mm 1.8mm}.effort u .barre{text-decoration:line-through;text-decoration-thickness:.4mm;background:var(--cf)}.effort u span+span{border-left:.3mm solid var(--ct)}
+.rang{margin-bottom:1.4mm}.portrait{width:24mm;height:24mm;flex:none;border:.5mm solid var(--c);background:var(--cf);color:var(--ct);display:grid;place-items:center;font:600 20pt/1 var(--police-titre)}
+.nom-perso{font:600 13pt/1.1 var(--police-titre);overflow-wrap:anywhere;margin-bottom:1.4mm}
+.cases{display:grid;grid-template-columns:1fr 1fr;gap:2mm}.case{height:12.5mm;border:.45mm solid var(--ct);border-radius:1.6mm;padding:1mm 1.4mm;font-size:7pt;position:relative}.case b{color:var(--ct)}.case span{float:right;font-weight:600}.case small{position:absolute;bottom:.8mm;right:1.4mm;font-size:6.5pt;color:var(--pj-encre-2)}
+/* Verso : quatre colonnes que le navigateur remplit ; chaque page montre sa tranche du même flux */
+.fenetre{height:186.3mm;width:283mm;overflow:hidden}
+.flux{height:186.3mm;width:283mm;columns:4;column-gap:3mm;column-fill:auto;font-size:8pt}
+.flux .cadre{clip-path:none;padding:0;background:none;margin-bottom:2.6mm;-webkit-box-decoration-break:clone;box-decoration-break:clone;border:.35mm solid var(--c)}
+.flux .cadre>.dedans{clip-path:none}
+.flux h2{break-after:avoid;clip-path:polygon(0 0,calc(100% - 2.6mm) 0,100% 2.6mm,100% 100%,0 100%)}
+.flux h3{margin:1.4mm 0 .3mm;font-size:8.4pt;line-height:1.25;color:var(--ct);break-after:avoid}.flux p{margin:0 0 1mm;white-space:pre-line;overflow-wrap:anywhere;orphans:2;widows:2}
+</style></head><body><main class="feuille" id="f"></main><script>
+const q=new URLSearchParams(location.search).get('cas')||'marta';
+const L='Le texte de cette capacité est inventé pour la maquette : il dit quand elle sert, ce qu’elle coûte et ce qu’elle change au jet, en deux ou trois phrases comme en porte un catalogue. ';
+const long=q==='long', sans=q==='sans';
+const V={nom:long?'Aurélienne de Castelroc-Vandermeer, dite « la Pie »':sans?'Orlan Pike':'Marta Venn',ini:long?'AV':sans?'OP':'MV',sous:long?'Aventurière · Experte / Psychique partielle':sans?'Guerrier':'Aventurière · Experte / Psychique partielle',hist:sans?'Docker':'Pilote de ligne',niv:long?9:sans?1:3,
+ attr:[['FOR','Force',14,'+1'],['DEX','Dextérité',12,'0'],['CON','Constitution',11,'0'],['INT','Intelligence',10,'0'],['SAG','Sagesse',14,'+1'],['CHA','Charisme',7,'−1']],
+ sauv:[['Physique',12],['Évasion',13],['Mentale',12]],pv:long?[71,95]:sans?[8,8]:[15,18],ten:[sans?0:1,11],
+ comp:[['Athlétisme',0],['Connaissances',1],['Furtivité',0],['Perception',0],['Pilotage',2],['Relations',0],['Télépathie',0],['Tir',1]].slice(0,sans?4:8).concat(long?[['Administration',0],['Commerce',1],['Commandement',2],['Persuasion',3],['Programmation',0],['Réparation',4],['Soins',1],['Survie',0]]:[]),
+ tal:sans?[]:[['Pilote d’exception',1],['Tireur',2]].concat(long?Array.from({length:9},(_,i)=>['Talent inventé n° '+(i+3),1+i%2]):[]),
+ psy:sans?[]:[['Contact mental','niv. 0'],['Langue des esprits','niv. 1']].concat(long?Array.from({length:7},(_,i)=>['Technique inventée n° '+(i+3),'niv. '+(1+i%4)]):[]),
+ armes:sans?[['Barre de métal','+1','1d6+1','','']]:[['Pistolet d’essai','+3','1d6+1','30 / 100',''],['Lame d’essai','+1','1d6+1','','choc 2 / CA 13'],['Carabine d’essai','+4','1d10+1','100 / 200','Visée d’essai · rangé'],['Grenade d’essai (3)','sans jet','2d6','10 / 30','']],
+ ch:sans?[]:[['Plastron d’essai',6,8]],
+ eq:(sans?[['Barre de métal',1,'prêt']]:[['Pistolet d’essai',1,'prêt'],['Lame d’essai',1,'prêt'],['Plastron d’essai',1,'prêt'],['Targe d’essai',1,'prêt'],['Grenade d’essai',3,'prêt'],['Carabine d’essai',1,'rangé'],['Rations',7,'rangé'],['Trousse de soins',2,'rangé']]).concat(long?Array.from({length:34},(_,i)=>['Objet inventé n° '+(i+9),1+i%3,i%2?'prêt':'rangé']):[]),
+ bord:sans?'':'Combinaison pressurisée · Tente ×2'};
+const e=(c,h,t='div')=>{const n=document.createElement(t);if(c)n.className=c;n.innerHTML=h;return n};
+const cadre=(f,titre,aide,lignes)=>({f,titre,aide,lignes});
+const tete=(t,a)=>`<h2>${t}${a?`<span>${a}</span>`:''}</h2>`;
+const piste=(n,b,r)=>`<div class="piste ${r?'ronde':''}">${Array.from({length:n},(_,i)=>`<i class="${(r?i<b:i>=n-b)?'barre':''}"></i>`).join('')}</div>`;
+const signe=n=>n>0?'+'+n:''+n;
+// Un bloc : {fixe:true} ne se coupe pas ; sinon ses lignes passent une à une, la suite en tête du verso
+const colonnes=[
+ [{...cadre('attr','Attributs','',[V.attr.map(a=>`<div class="attribut"><div class="hexagone"><b>${a[2]}</b></div><div class="n"><b>${a[0]}</b><span>${a[1]}</span></div><div class="rond">${a[3]}</div></div>`).join('')]),fixe:1},
+  {...cadre('attr','Sauvegardes','1d20 ≥ score',[`<div class="boites" style="grid-template-columns:repeat(3,1fr)">${V.sauv.map(s=>`<div><div class="boite">${s[1]}</div><b>${s[0]}</b></div>`).join('')}</div>`]),fixe:1},
+  {...cadre('sante','Santé','barré : perdu',[`<div class="piste-titre"><b>Points de vie</b><span>${V.pv[0]} sur ${V.pv[1]}</span></div>${V.pv[1]>80?'<div class="case"><small>à écrire</small></div>':piste(V.pv[1],V.pv[1]-V.pv[0])}<div class="piste-titre" style="margin-top:2mm"><b>Tension système</b><span>${V.ten[0]} sur ${V.ten[1]}</span></div>${piste(V.ten[1],V.ten[0],1)}`]),fixe:1}],
+ [cadre('comp','Compétences','2d6 + niveau + attribut',V.comp.sort((a,b)=>a[0].localeCompare(b[0],'fr')).map(c=>`<div class="ligne competence"><span>${c[0]}</span><span class="points">${[0,1,2,3,4].map(k=>`<i class="${k<=c[1]?'p':''}"></i>`).join('')}</span><b>${signe(c[1])}</b></div>`).concat('<div class="ligne sous">Compétence non apprise : −1.</div>')),
+  V.tal.length&&cadre('ident','Talents','détail au verso',V.tal.map(t=>`<div class="ligne"><b class="nom">${t[0]}${t[1]>1?' · niveau '+t[1]:''}</b> <span class="sous">Le résumé du talent, en une ligne ou deux du catalogue.</span></div>`))],
+ [{...cadre('combat','Combat','',[`<div class="boites" style="grid-template-columns:repeat(4,1fr)"><div><div class="boite">12</div><b>Classe d’armure</b><span>${sans?'sans armure':'Plastron d’essai'}</span></div><div><div class="boite">+1</div><b>Bonus d’attaque</b></div><div><div class="boite">1d8+1</div><b>Initiative</b></div><div><div class="boite">10 m</div><b>Déplacement</b><span>par round</span></div></div>`,...(long?['<p class="ligne sous centre">Réduction des dégâts : 2 contre les chocs · Tests de Dextérité : −1 (armure)</p>']:[])]),fixe:1},
+  cadre('combat','Armes','',['<div class="arme tete-lignes"><div>Arme</div><span>Toucher</span><span>Dégâts</span></div>'].concat(V.armes.map(a=>`<div class="ligne arme"><div><b>${a[0]}</b>${a[3]||a[4]?`<br><span class="sous">${[a[3]&&a[3]+' m',a[4]].filter(Boolean).join(' · ')}</span>`:''}</div><b>${a[1]}</b><b>${a[2]}</b></div>`))),
+  V.ch.length&&cadre('objet','Charges','barré : utilisé',V.ch.map(c=>`<div class="ligne"><b>${c[0]}</b> <span class="sous">${c[1]} sur ${c[2]}</span><br><span class="jetons">${Array.from({length:c[2]},(_,i)=>`<i class="${i>=c[1]?'barre':''}"></i>`).join('')}</span></div>`)),
+  V.psy.length&&cadre('psy','Pouvoirs psy','détail au verso',[`<div class="effort"><b>Effort</b>${[1,2,3].map(i=>`<u><span>scène</span><span class="${i===1?'barre':''}">jour</span></u>`).join('')}</div>`].concat(V.psy.map(t=>`<div class="ligne"><b class="nom">${t[0]}</b> <span class="sous">${t[1]} · Le résumé du pouvoir en une ligne.</span></div>`)))],
+ [{...cadre('ident','Identité','',[`<div class="nom-perso">${V.nom}</div>${long?`<div class="portrait"><svg viewBox="0 0 24 24" width="100%" height="100%"><rect width="24" height="24" fill="#c9d3da"/><circle cx="12" cy="9" r="4.5" fill="#3d4a55"/><path d="M3 24a9 9 0 0 1 18 0z" fill="#3d4a55"/></svg></div>`:`<div class="portrait">${V.ini}</div>`}`]),fixe:1},
+  {...cadre('ident','Progression','',[`<div class="rang"><b>Niveau ${V.niv}</b> · ${V.sous}<br>${V.hist}</div><div class="cases"><div class="case"><b>XP</b><span>8</span><small>niveau suivant à 12</small></div><div class="case"><b>Crédits</b><span>1 240</span></div></div>`]),fixe:1},
+  cadre('objet','Équipement','prêt 6 / 7 · rangé 2 / 14',['<div class="objet tete-lignes"><div>Objet</div><span>Qté</span><span>État</span></div>'].concat(V.eq.map(o=>`<div class="ligne objet"><div>${o[0]}</div><span>${o[1]}</span><span>${o[2]}</span></div>`),V.bord?[`<div class="ligne sous"><b>À bord</b> (sans poids) : ${V.bord}</div>`]:[]))]];
+const detail=[[ 'ident','Talents',V.tal.map(t=>[t[0]+(t[1]>1?' · niveau '+t[1]:''),L+(long?L+L:'')])],
+ ['ident','Capacités de classe',sans?[]:[['Relance d’experte',L],['Pouvoir partiel',L]]],
+ ['psy','Pouvoirs psy',(sans?[]:[['Télépathie (discipline)',L]]).concat(V.psy).map(t=>t[1]===L?t:[t[0]+' · '+t[1],L+(long?L+L+L:'')])],
+ ['objet','Objets',(sans?[]:V.eq).map(o=>[o[0],long&&o[0].endsWith('9')?L.repeat(24):L.slice(0,92)+'.'])]].filter(d=>d[2].length);
+const bande=(a,b)=>`<header class="bande"><b>${a}</b><span>${b}</span></header>`;
+function rendre(){
+ const f=document.getElementById('f');f.innerHTML='';
+ const H=186.3*96/25.4-1;                       // px d'une colonne, 1 px de marge
+ const page=e('page',bande(V.nom,'fiche de personnage')+'<div class="grille"></div>','section');f.append(page);
+ const restes=[];
+ for(const col of colonnes){
+  const c=e('colonne','');page.querySelector('.grille').append(c);let coupe=false;
+  for(const b of col.filter(Boolean)){
+   if(coupe){restes.push({...b});continue}
+   const n=e('cadre f-'+b.f,`<div class="dedans">${tete(b.titre,b.aide)}<div class="l"></div></div>`);c.append(n);
+   const l=n.querySelector('.l');let i=0;
+   for(;i<b.lignes.length;i++){const y=b.fixe?e('',b.lignes[i]):e('',b.lignes[i]).firstElementChild;l.append(y);
+    if(!b.fixe&&n.offsetTop+n.offsetHeight-c.offsetTop>H){y.remove();break}}
+   if(i<b.lignes.length){coupe=true;const entete=b.lignes[0].includes('tete-lignes')?1:0;
+    if(i-entete<1){n.remove();restes.push({...b})}else restes.push({...b,titre:b.titre+' (suite)',aide:'',lignes:(entete?[b.lignes[0]]:[]).concat(b.lignes.slice(i))})}}}
+ const flux=restes.map(b=>`<div class="cadre f-${b.f}"><div class="dedans">${tete(b.titre,b.aide)}${b.lignes.join('')}</div></div>`).join('')+detail.map(([k,t,l])=>`<div class="cadre f-${k}"><div class="dedans">${tete(t,'')}${l.map(([a,b])=>`<h3>${a}</h3><p>${b}</p>`).join('')}</div></div>`).join('');
+ let versos=0;
+ if(flux){const m=e('page',`<div class="fenetre"><div class="flux" style="height:184.3mm">${flux}</div></div>`,'section');f.append(m);   // mesuré 2 mm plus court qu'imprimé
+  const x=m.querySelector('.flux');versos=Math.ceil((x.scrollWidth-1)/(286*96/25.4));m.remove();
+  for(let p=0;p<versos;p++)f.append(e('page',bande(V.nom+' — détail',versos>1?`verso ${p+1} sur ${versos}`:'verso')+`<div class="fenetre"><div class="flux" style="transform:translateX(${-286*p}mm)">${flux}</div></div>`,'section'))}
+ if((1+versos)%2)f.append(e('page blanche','','section'));
+ document.title='pages '+(1+versos+(1+versos)%2)+' versos '+versos;
+}
+// Un premier rendu demande les polices ; on ne mesure qu'une fois chargées
+rendre();document.title='…';document.fonts.ready.then(rendre);
+</script></body></html>

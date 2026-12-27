@@ -6,13 +6,13 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { sousOrigine } = await import('../services/historique.js');
 const { ajouterSection, ecrireContenu } = await import('../services/sections.js');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type H = { cookie: string };
 async function connecter(app: App, compte: string): Promise<H> {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
@@ -24,8 +24,8 @@ async function connecter(app: App, compte: string): Promise<H> {
 const un = (app: App, sql: string, ...p: unknown[]) => app.db.prepare(sql).get(...p) as any;
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterInstance();
+  assert.equal(semerMondeApi(app.db), true);
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const teo = await connecter(app, 'teo');

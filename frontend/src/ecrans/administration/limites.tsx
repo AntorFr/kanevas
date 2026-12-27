@@ -8,7 +8,7 @@ import { Bouton, Chargement, ErreurChargement } from '../../ui';
 const BASE = '/api/instance/reglages';
 const HORS_BORNES = 'Entre 1 et 500 Mo.';
 
-/** E-5 panel « Limites » (B-89): the largest map background, in MB. Instance admin only (the screen hides it from others). */
+/** E-5 panel « Limites » (B-89): the largest file (sounds, library, map backgrounds), in MB. Instance admin only (the screen hides it from others). */
 export function Limites() {
   const [lecture, setLecture] = useState<'chargement' | 'ok' | 'erreur'>('chargement');
   const [saisie, setSaisie] = useState('');
@@ -19,9 +19,9 @@ export function Limites() {
 
   const charger = useCallback(() => {
     setLecture('chargement');
-    lire<{ fondCarteMaxMo: number }>(BASE).then(
+    lire<{ fichiersMaxMo: number }>(BASE).then(
       (r) => {
-        setSaisie(String(r.fondCarteMaxMo));
+        setSaisie(String(r.fichiersMaxMo));
         setLecture('ok');
       },
       () => setLecture('erreur'),
@@ -38,11 +38,11 @@ export function Limites() {
     setErreur(undefined);
     setEnCours(true);
     try {
-      const r = await appeler<{ fondCarteMaxMo: number }>('PUT', BASE, { fondCarteMaxMo: n });
-      setSaisie(String(r.fondCarteMaxMo));
+      const r = await appeler<{ fichiersMaxMo: number }>('PUT', BASE, { fichiersMaxMo: n });
+      setSaisie(String(r.fichiersMaxMo));
       setEnregistre(true);
     } catch (e) {
-      if (e instanceof ErreurApi && e.statut === 400 && e.details?.champ === 'fondCarteMaxMo') setErreur(HORS_BORNES);
+      if (e instanceof ErreurApi && e.statut === 400 && e.details?.champ === 'fichiersMaxMo') setErreur(HORS_BORNES);
       // A lost network is the banner's business, not an entry failure.
       else if (!(e instanceof ErreurApi && e.statut === 0)) setEchec(true);
     } finally {
@@ -66,7 +66,7 @@ export function Limites() {
       >
         <div className="champ">
           <label className="lib-champ" htmlFor="limites-fond">
-            Taille maximale d’un fond de carte
+            Taille maximale d’un fichier (Mo)
           </label>
           <div className="limites-ligne">
             <input
@@ -99,7 +99,7 @@ export function Limites() {
             </div>
           )}
         </div>
-        <p className="note-admin">S’applique aux prochains envois ; les fonds déjà posés restent.</p>
+        <p className="note-admin">S’applique aux prochains envois de sons, de fichiers et de fonds de carte ; les fichiers déjà posés restent.</p>
       </form>
     );
   }

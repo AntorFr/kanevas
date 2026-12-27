@@ -19,20 +19,20 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../../app.js');
-const { semerBouchon, semerIllustrations } = await import('../../bouchon/depart.js');
+const { monterOutils, semerBattlemap, semerMondeOutils } = await import('../monde-outils.js');
+
 const { poserActivation } = await import('../../services/outils.js');
 const { reglerBattement } = await import('../../services/battlemap-flux.js');
 const { ouvrirDirect } = await import('../../../frontend/src/outils/battlemap/flux.ts');
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterOutils>>;
 const one = (app: App, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(...a) as any;
 const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
-  await semerIllustrations(app.db, mkdtempSync(join(tmpdir(), 'bm-flux-')));
+  const app = await monterOutils('battlemap');
+  assert.equal(semerMondeOutils(app.db, 'battlemap'), true);
+  await semerBattlemap(app.db, mkdtempSync(join(tmpdir(), 'bm-flux-')));
   const h: Record<string, string> = {};
   for (const c of ['antor', 'mira', 'lea', 'teo']) {
     const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
@@ -161,7 +161,7 @@ test('le client commun voit l’écriture du MJ par le flux (< 2 s) puis, flux m
         let i;
         while ((i = tampon.indexOf('\n\n')) >= 0) {
           const bloc = tampon.slice(0, i); tampon = tampon.slice(i + 2);
-          const nom = /^event: (.*)$/m.exec(bloc)?.[1]; const data = /^data: (.*)$/m.exec(bloc)?.[1];
+          const nom = bloc.match(/^event: (.*)$/m)?.[1]; const data = bloc.match(/^data: (.*)$/m)?.[1];
           if (nom) ecouteurs.get(nom)?.({ data });
         }
       });

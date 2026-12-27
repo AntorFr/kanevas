@@ -5,13 +5,13 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { JETON_BOUCHON } = await import('../bouchon/depart.js');
+const { monterApi } = await import('./monde-routes-api.js');
+const { JETON_BOUCHON } = await import('./monde-routes-api.js');
 const { ecrireContenu, renommerSection } = await import('../services/sections.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { semerMondeApi } = await import('./monde-routes-api.js');
 const { trouverCompte } = await import('../services/comptes.js');
 
-async function connecter(app: Awaited<ReturnType<typeof buildApp>>, compte: string) {
+async function connecter(app: Awaited<ReturnType<typeof monterApi>>, compte: string) {
   const res = await app.inject({
     method: 'POST',
     url: '/connexion-bouchon',
@@ -24,8 +24,8 @@ async function connecter(app: Awaited<ReturnType<typeof buildApp>>, compte: stri
 }
 
 async function monter() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterApi();
+  semerMondeApi(app.db);
   const u = app.db.prepare("SELECT id FROM univers WHERE nom = 'Essai Kanka'").get() as { id: number };
   const auth = { authorization: `Bearer ${JETON_BOUCHON}` };
   const base = `/api/import/v1/univers/${u.id}`;

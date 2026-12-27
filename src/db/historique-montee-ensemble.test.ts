@@ -47,7 +47,7 @@ describe('migration de l’historique : montée d’une base au schéma précéd
     const { db, dir } = baseAvant();
     try {
       assert.equal(un(db, "SELECT name FROM sqlite_master WHERE name IN ('historique', 'contexte_ecriture')"), undefined);
-      assert.deepEqual(migrate(db), [39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59]);
+      assert.deepEqual(migrate(db), [39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69]);
       assert.deepEqual(
         tout(db, "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('historique', 'contexte_ecriture') ORDER BY name").map((r: Any) => r.name),
         ['contexte_ecriture', 'historique']);
@@ -65,9 +65,9 @@ describe('migration de l’historique : montée d’une base au schéma précéd
       migrate(db);
       const cols = (t: string) => tout(db, `PRAGMA table_info(${t})`).map((c: Any) => c.name).sort();
       assert.deepEqual(cols('historique'), [
-        'action', 'compte_id', 'cree_le', 'empreinte_apres', 'fiche_cle', 'fiche_id', 'fiche_titre', 'id', 'jeton_id',
-        'lot_id', 'objet', 'objet_cle', 'origine', 'univers_id', 'valeur_avant']);
-      assert.deepEqual(cols('contexte_ecriture'), ['compte_id', 'id', 'jeton_id', 'lot_id', 'origine']);
+        'action', 'compte_id', 'cree_le', 'empreinte_apres', 'fiche_cle', 'fiche_id', 'fiche_titre', 'geste', 'id', 'jeton_id',
+        'lot_id', 'objet', 'objet_cle', 'origine', 'personnage_id', 'univers_id', 'valeur_avant']);
+      assert.deepEqual(cols('contexte_ecriture'), ['compte_id', 'geste', 'id', 'jeton_id', 'lot_id', 'origine']);
       assert.throws(() => db.prepare('INSERT INTO contexte_ecriture (id, origine) VALUES (2, ?)').run('ecran'), 'une seule ligne (id toujours 1)');
     } finally { db.close(); rmSync(dir, { recursive: true, force: true }); }
   });

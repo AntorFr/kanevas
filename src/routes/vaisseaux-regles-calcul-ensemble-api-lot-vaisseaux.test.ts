@@ -21,6 +21,7 @@
 import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import { startServer, type Any, type Server } from './serveur-lot-vaisseaux.ts';
+import { PARTIES_CARTE_SPATIALE } from '../outils/swn/monde-carte-spatiale.ts';
 
 const servers: Server[] = [];
 after(() => servers.forEach((s) => s.stop()));
@@ -81,7 +82,7 @@ const catalogue = (version = 'rc-1', plus: Any = {}): Any => ({
 interface Monde { E: number; V: string; antor: Client; lea: Client; etoile: number; orak: number }
 
 async function monde(cat: Any = catalogue()): Promise<Monde> {
-  const srv = await startServer();
+  const srv = await startServer(undefined, PARTIES_CARTE_SPATIALE);
   servers.push(srv);
   const antor = await session(srv.base, 'antor');
   const lea = await session(srv.base, 'lea');

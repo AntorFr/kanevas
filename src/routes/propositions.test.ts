@@ -5,9 +5,9 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
 const { creerProposition } = await import('../services/propositions.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type Hote = { cookie: string };
 type Verbe = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -28,7 +28,7 @@ const appel = (app: App, h: Hote | undefined, method: Verbe, url: string, payloa
 
 /** Antor GM and Teo (second GM), Léa player, Mira without role; Admin has no role either. */
 async function monter() {
-  const app = await buildApp();
+  const app = await monterInstance();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const teo = await connecter(app, 'teo');

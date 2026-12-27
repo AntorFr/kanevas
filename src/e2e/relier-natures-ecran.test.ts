@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 
-import { type Any, attendre, connecte, launch, rxExact, section, skipBrowser, startServer, type Server } from './harnais.test.js';
+import { type Any, attendre, connecte, launch, rxExact, section, skipBrowser, startServer, type Server, ouvrirArbre } from './harnais.test.js';
 
 const SHOTS = '/tmp/kanevas-relier-natures-shots';
 const opts = { skip: skipBrowser, timeout: 120000 };
@@ -343,7 +343,7 @@ describe('kanevas-fiches-liees-natures-ecran, E-9 Relier avec une nature, E-11, 
     const u = await (await page.request.fetch(`${srv.base}/api/univers`, {})).json();
     const U2 = (u.univers ?? u).find((x: Any) => x.nom === "Lame d'Ébène").id;
     await page.goto(`/univers/${U2}`);
-    await page.getByRole('complementary', { name: 'Barre latérale' }).getByRole('link', { name: rxExact('Familles') }).click();
+    await (await ouvrirArbre(page)).getByRole('link', { name: rxExact('Familles') }).click();
     await page.getByRole('heading', { level: 1, name: 'Familles' }).waitFor();
     await page.getByRole('button', { name: rxExact('Nouvelle famille') }).first().click();
     const f = page.getByRole('dialog');

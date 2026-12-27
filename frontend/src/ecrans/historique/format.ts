@@ -1,3 +1,4 @@
+import { motDuGeste } from '../../outils/swn/personnages/format';
 import { Bot, CircleHelp, Monitor, Plug, Upload, Wrench, type LucideIcon } from 'lucide-react';
 
 /** What `GET /api/univers/:id/historique` sends for one line (services/historique.ts). */
@@ -7,7 +8,7 @@ export interface LigneVue {
   ficheId: number | null;
   ficheCle: string;
   ficheTitre: string;
-  objet: 'entete' | 'section' | 'relation' | 'fiche';
+  objet: 'entete' | 'section' | 'relation' | 'fiche' | 'personnage' | 'brouillon';
   objetCle: string | null;
   action: 'creee' | 'modifiee' | 'supprimee' | 'detachee';
   compte: { id: number; username: string } | null;
@@ -20,6 +21,9 @@ export interface LigneVue {
   champ: string | null;
   /** A relation line: the key of its target. */
   cible: string | null;
+  /** A character's line: the gesture's code, and the character's id while it exists (null once deleted). */
+  geste?: string | null;
+  personnageId?: number | null;
 }
 
 export interface DetailVue {
@@ -29,6 +33,10 @@ export interface DetailVue {
   sections?: { cle: string; titre: string; ordre: number; contenu: string }[];
   version?: number | null;
   empreinte?: string;
+  /** A character's modification, in words. */
+  changements?: { libelle: string; avant: string; apres: string }[];
+  /** A character's deletion: the character as it was. */
+  personnage?: { nom: string; niveau: number | null; xp: number; credits: number; fiche: Record<string, any> | null };
 }
 
 export const ORIGINES: Record<string, { mot: string; icone: LucideIcon }> = {
@@ -67,6 +75,8 @@ const CHAMPS: Record<string, string> = {
 
 /** What the line says it changed (docs/ecrans.md, E-24 « What a line says »). */
 export function libelleDe(l: LigneVue): string {
+  if (l.objet === 'personnage') return motDuGeste(l.geste ?? null);
+  if (l.objet === 'brouillon') return 'Brouillon de personnage';
   if (l.objet === 'fiche' && l.action === 'detachee') return 'Devenue fiche ordinaire';
   if (l.objet === 'fiche') return l.action === 'supprimee' ? 'Fiche supprimée' : 'Fiche créée';
   // `detachee` only exists on a sheet line (Devenue fiche ordinaire).
@@ -152,3 +162,5 @@ export function refusDe(code: string | undefined, message: string): string {
   if (code === 'valeur_expiree') return EXPIRE;
   return message;
 }
+
+export const PERSONNAGE_ILLISIBLE = 'Ce personnage ne peut plus être calculé avec le catalogue actuel.';

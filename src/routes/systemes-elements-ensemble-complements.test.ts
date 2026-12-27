@@ -7,8 +7,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterInstance } = await import('./monde-routes-instance.js');
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type H = { cookie: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -30,7 +30,7 @@ const lignes = (j: Any): Any[] => (Array.isArray(j) ? j : (j.fiches ?? j.items ?
 
 // Antor : MJ de l'univers « Lame » et créateur du système « Zeta » (rattaché) ; Léa : joueuse ; Mira : MJ du système seulement.
 async function monde() {
-  const app = await buildApp();
+  const app = await monterInstance();
   const h = {
     antor: await connecter(app, 'antor'),
     lea: await connecter(app, 'lea'),

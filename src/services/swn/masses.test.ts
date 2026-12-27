@@ -9,7 +9,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 
 const { migrate, openDb } = await import('../../db/db.js');
-const { semerBouchon } = await import('../../bouchon/depart.js');
+const { semerMondeOutilsSwn } = await import('../../outils/swn/monde-carte-spatiale.js');
+const { ancienSchema } = await import('../../db/semis-ancien.js');
 const { avantSemis, apresSemis } = await import('../../db/jetons-pour-semis.js');
 const calc = await import('./calcul-vaisseau.js');
 const c = await import('../catalogues.js');
@@ -25,7 +26,7 @@ const TABLES = ['coques', 'moteurs', 'amenagements', 'defenses', 'armes', 'modif
 function monde() {
   const db = openDb(':memory:');
   migrate(db);
-  semerBouchon(db);
+  semerMondeOutilsSwn(db);
   const antor = (db.prepare("SELECT id FROM comptes WHERE username = 'antor'").get() as any).id as number;
   const u = (db.prepare('SELECT id FROM univers WHERE nom = ?').get("Éneria d'essai") as any).id as number;
   return { db, u, a: { compteId: antor } };
@@ -148,14 +149,14 @@ test('montée : un élément de masse 8 (semis) reste lisible et inchangé, comp
   db.exec('CREATE TABLE cles_anciennes (univers_id, cle, fiche_id); CREATE TABLE univers_cles_anciennes (cle, univers_id)');
   db.exec('ALTER TABLE swn_conceptions ADD COLUMN equipage INTEGER'); // 0030, written by the seed
   avantSemis(db);
-  semerBouchon(db);
+  semerMondeOutilsSwn(ancienSchema(db));
   apresSemis(db);
   db.exec('DROP TABLE cles_anciennes; DROP TABLE univers_cles_anciennes; ALTER TABLE univers DROP COLUMN cle; ALTER TABLE fiches DROP COLUMN cle; ALTER TABLE fiches DROP COLUMN creee_via; ALTER TABLE sections DROP COLUMN cle');
   db.exec('ALTER TABLE swn_conceptions DROP COLUMN equipage');
   stub('DROP COLUMN');
   // 0028 adds `classe_min` to the weapons: the rows are compared without it, which is checked apart below.
   const snap = () => TABLES.map((t) => (db.prepare(`SELECT * FROM swn_catalogue_${t} ORDER BY rowid`).all() as any[]).map(({ cout_pct, effet, valeur, points_max, sens, echange_puissance, echange_masse, rend_puissance, rend_masse, soute, classe_min, vitesse, armure, equipage_min, equipage_max, classe_max, condition, bonus_vitesse, degats, perforation, qualites, niveau_tech, equipage, reparation_min, soute_par_classe, reduction_cout_pct, effet_pct, echange_arrondi, reduction_base, moteur_spike, limite_par, effet_jeu, capacite, composants, composants_par_classe, mod_int_con, ...r }) => r));
-  const idx = () => db.prepare("SELECT name, tbl_name FROM sqlite_master WHERE type = 'index' AND name LIKE 'swn_catalogue_%' ORDER BY name").all();
+  const idx = () => db.prepare("SELECT name, tbl_name FROM sqlite_master WHERE type = 'index' AND name LIKE 'swn_catalogue_%' AND tbl_name NOT IN ('swn_catalogue_classes', 'swn_catalogue_competences', 'swn_catalogue_disciplines', 'swn_catalogue_equipement', 'swn_catalogue_especes', 'swn_catalogue_origines', 'swn_catalogue_talents', 'swn_catalogue_techniques') ORDER BY name").all();
   const avant = snap();
   const indexAvant = idx();
   assert.ok(avant.flat().length > 0);

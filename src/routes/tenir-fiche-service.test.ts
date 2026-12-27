@@ -2,7 +2,8 @@
 // HTTP in stub mode, real SQLite; the stub world's files and Port-Sel's place come from semerIllustrations.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existeTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -12,15 +13,16 @@ delete process.env.DB_PATH;
 const DISQUE = mkdtempSync(join(tmpdir(), 'kv-disque-'));
 process.env.ATTACHMENTS_DIR = DISQUE;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon, semerIllustrations, JETON_BOUCHON } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi, JETON_BOUCHON } = await import('./monde-routes-instance.js');
+const { semerIllustrations } = await import('./monde-illustrations.js');
 const { creerCompteRendu } = await import('../services/comptes_rendus.js');
 const { creerFiche } = await import('../services/fiches.js');
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 async function monde() {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   await semerIllustrations(app.db, DISQUE);
   const idU = (nom: string) => (app.db.prepare('SELECT id FROM univers WHERE nom = ?').get(nom) as Any).id as number;
   const idC = (u: string) => (app.db.prepare('SELECT id FROM comptes WHERE username = ?').get(u) as Any).id as number;
@@ -169,7 +171,7 @@ test('transaction_en_echec_laisse_fiche_enfants_et_disque_intacts_puis_succes_ef
   const nom = 'abcdef01-2345-6789-abcd-ef0123456789';
   writeFileSync(join(DISQUE, nom), 'x');
   db.prepare("INSERT INTO pieces_jointes (section_id, nom, type, taille, fichier, cree_le) VALUES (?, 'a.txt', 'text/plain', 1, ?, 'x')").run(sec, nom);
-  db.exec(`CREATE TRIGGER sabote BEFORE DELETE ON fiches WHEN OLD.id = ${port} BEGIN SELECT RAISE(ABORT, 'sabotage'); END`);
+  db.prepare(`CREATE TRIGGER sabote BEFORE DELETE ON fiches WHEN OLD.id = ${port} BEGIN SELECT RAISE(ABORT, 'sabotage'); END`).run();
   const r = await w.req('antor', 'DELETE', F(w.lame, port));
   assert.ok(r.status >= 400, String(r.status));
   const n = (sql: string) => (db.prepare(sql).get() as Any).n as number;
@@ -179,11 +181,11 @@ test('transaction_en_echec_laisse_fiche_enfants_et_disque_intacts_puis_succes_ef
   assert.equal(n(`SELECT COUNT(*) n FROM relations WHERE cible_fiche_id = ${port}`), 5);
   assert.equal(n(`SELECT COUNT(*) n FROM elements_carte WHERE fiche_id = ${port}`), 1);
   assert.equal(n(`SELECT COUNT(*) n FROM pieces_jointes WHERE fichier = '${nom}'`), 1);
-  assert.ok(existsSync(join(DISQUE, nom)), 'le disque est intact après un échec');
+  assert.ok(existeTmp(join(DISQUE, nom)), 'le disque est intact après un échec');
   const fichiers = n('SELECT COUNT(*) n FROM fichiers');
   db.exec('DROP TRIGGER sabote');
   assert.equal((await w.req('antor', 'DELETE', F(w.lame, port))).status, 204);
-  assert.ok(!existsSync(join(DISQUE, nom)), 'la pièce jointe propre à la fiche part du disque après le commit');
+  assert.ok(!existeTmp(join(DISQUE, nom)), 'la pièce jointe propre à la fiche part du disque après le commit');
   assert.equal(n('SELECT COUNT(*) n FROM fichiers'), fichiers);
 });
 

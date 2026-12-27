@@ -27,10 +27,10 @@ process.env.KANEVAS_STUB = '1';
 process.env.FRONTEND_DIR = racine;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 
 test('chaque fichier de marque répond 200 sans cookie, bon type, cache public d’un jour', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   for (const [nom, type] of Object.entries(NOMS)) {
     const r = await app.inject({ url: `/${nom}` });
     assert.equal(r.statusCode, 200, nom);
@@ -42,7 +42,7 @@ test('chaque fichier de marque répond 200 sans cookie, bon type, cache public d
 });
 
 test('HEAD et une query string servent aussi le fichier sans session', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   const h = await app.inject({ method: 'HEAD', url: '/favicon.ico' });
   assert.equal(h.statusCode, 200);
   const q = await app.inject({ url: '/icon-192.png?v=2' });
@@ -51,7 +51,7 @@ test('HEAD et une query string servent aussi le fichier sans session', async () 
 });
 
 test('un autre fichier racine sans session redirige vers la connexion', async () => {
-  const app = await buildApp();
+  const app = await monterApi();
   for (const url of ['/secret.txt', '/robots.txt', '/index.html', '/Favicon.ico', '/favicon.ico/', '/assets/x.js', '/icon-256.png']) {
     const r = await app.inject({ url });
     assert.equal(r.statusCode, 302, url);

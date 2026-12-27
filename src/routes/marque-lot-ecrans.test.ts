@@ -17,8 +17,8 @@ process.env.KANEVAS_STUB = '1';
 process.env.FRONTEND_DIR = racine;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const app = await buildApp();
+const { monterApi } = await import('./monde-routes-api.js');
+const app = await monterApi();
 const PACK = 'assets/brand/kanevas-marge/web/';
 const dim = (b: Buffer) => [b.readUInt32BE(16), b.readUInt32BE(20)];
 const get = async (p: string) => app.inject({ url: p });

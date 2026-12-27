@@ -1,4 +1,4 @@
-import { Orbit } from 'lucide-react';
+import { Orbit, UserRound, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { CadreBlocFiche } from './bloc-fiche';
@@ -11,12 +11,16 @@ import type { BlocOutil } from './types';
  * the sheet read, so they have no state of their own, no count and no empty heading. Not « Sur la carte » of the
  * illustrated maps (E-11): the title and the region label tell them apart.
  */
+/** The icon of a block, by its key; `Orbit` stays the map's. */
+const ICONES: Record<string, LucideIcon> = { personnage: UserRound };
+const iconeDuBloc = (cle: string): LucideIcon => ICONES[cle] ?? Orbit;
+
 export function BlocsOutils({ blocs }: { blocs: BlocOutil[] }) {
   if (blocs.length === 0) return null;
   return (
     <>
       {blocs.map((bloc) => (
-        <CadreBlocFiche key={bloc.cle} titre={bloc.titre} icone={Orbit} chargement={false} erreur={false} recharger={() => undefined}>
+        <CadreBlocFiche key={bloc.cle} titre={bloc.titre} icone={iconeDuBloc(bloc.cle)} chargement={false} erreur={false} recharger={() => undefined}>
           <ul className="lignes-bloc-outil">
             {bloc.lignes.map((l) => (
               <li key={l.adresse + l.texte}>

@@ -34,8 +34,8 @@ import { test } from 'node:test';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../../app.js');
-const { semerBouchon, semerIllustrations } = await import('../../bouchon/depart.js');
+const { monterOutils, semerBattlemap, semerMondeOutils } = await import('../monde-outils.js');
+
 const { poserActivation } = await import('../../services/outils.js');
 const { creerFiche } = await import('../../services/fiches.js');
 
@@ -45,10 +45,10 @@ const one = (app: Any, sql: string, ...a: unknown[]) => app.db.prepare(sql).get(
 const code = (r: Any) => r.json().code ?? r.json().detail;
 
 async function ouvrirMonde(semer: boolean) {
-  const app: Any = await buildApp();
+  const app: Any = await monterOutils('battlemap');
   if (semer) {
-    assert.equal(semerBouchon(app.db), true);
-    await semerIllustrations(app.db, mkdtempSync(join(tmpdir(), 'bm-table-ens-img-')));
+    assert.equal(semerMondeOutils(app.db, 'battlemap'), true);
+    await semerBattlemap(app.db, mkdtempSync(join(tmpdir(), 'bm-table-ens-img-')));
   }
   const h: Record<string, string> = {};
   for (const c of ['antor', 'lea', 'teo']) {

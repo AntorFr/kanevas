@@ -27,8 +27,9 @@ test('AD-rust-9 the hashed .wasm asset is served as application/wasm with the ma
   // One hashed .wasm per module the page loads through the loader table (AD-rust-4): `exemple`, `coeur` and `battlemap_core`.
   assert.equal(wasms.length, 3, 'one hashed .wasm per module under assets/');
 
-  const { buildApp } = await import('../app.js');
-  const app = await buildApp();
+  const { monterApp } = await import('../app-socle.js');
+  const { registerBouchonRoutes } = await import('../routes/bouchon.js');
+  const app = await monterApp({ ouvertes: [registerBouchonRoutes] });
   try {
     const login = await app.inject({
       method: 'POST',

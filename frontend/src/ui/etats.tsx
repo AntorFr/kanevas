@@ -14,7 +14,7 @@ export function Chargement({ texte = 'Chargement…' }: { texte?: string }) {
 }
 
 /** Inline alert (icon, text, optional action): a failure that stays on the page. `avertissement` is a neutral notice (amber means « GM only »). */
-export function Alerte({ children, action, sens = 'danger' }: { children: ReactNode; action?: ReactNode; sens?: 'danger' | 'avertissement' }) {
+export function Alerte({ children, action, sens = 'danger', statut }: { children: ReactNode; action?: ReactNode; sens?: 'danger' | 'avertissement'; /** A constant state, not an announcement: `role="status"` whatever the sense (the « 0 PV » line). */ statut?: boolean }) {
   const avertissement = sens === 'avertissement';
   return (
     <div className={`etat alerte${avertissement ? ' avertissement' : ''}`}>
@@ -22,7 +22,7 @@ export function Alerte({ children, action, sens = 'danger' }: { children: ReactN
         ? <Info size={16} strokeWidth={1.75} aria-hidden="true" className="alerte-icone" />
         : <CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" className="alerte-icone" />}
       <div className="corps-alerte">
-        <p role={avertissement ? 'status' : 'alert'}>{children}</p>
+        <p role={avertissement || statut ? 'status' : 'alert'}>{children}</p>
         {action}
       </div>
     </div>

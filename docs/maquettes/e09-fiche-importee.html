@@ -20,9 +20,9 @@
 <style>
 /* =====================================================================================
    NON DESSINÉ : la tuile « Fichier en attente d'import », le lien de document souligné en tirets et son
-   infobulle (docs/ecrans.md, E-9, « Référence de fichier en attente »), en tirets --texte-3 ; le document prime.
+   infobulle (docs/systemes/fiches.md, E-9, « Référence de fichier en attente »), en tirets --texte-3 ; le document prime.
    MAQUETTE FINIE — E-9 Fiche importée (kanevas-import) : « Port-Sel », un Lieu de « Lame d'Ébène ».
-   Illustre docs/ecrans.md, « Détail des écrans de kanevas-import (cadrage) » :
+   Illustre docs/systemes/fiches.md, « Détail des écrans de kanevas-import (cadrage) » :
      · « Le Markdown, partout où l'on écrit un texte long » — rendu (intertitre ##, gras, italique,
        liste, tableau qui défile dans son cadre, image insérée et sa légende, image réservée au MJ
        (pastille « MJ seul » pour le MJ, cadre neutre « Image réservée au MJ. » en mode Joueur), liens [[…]] :
@@ -45,7 +45,7 @@
        dans la médiathèque ») ; plus de case « secrète » : c'est la visibilité du fichier ; l'image et
        le document réservés au MJ (« Image réservée au MJ. », « Fichier réservé au MJ. » en mode Joueur) ;
      · « E-19 Médiathèque » — l'item « Médiathèque » (`images`) de la barre, sous « Cartes ».
-   Et docs/parcours.md, P-12 (lire la base importée, MJ puis mode Joueur), P-14 (tenir la base,
+   Et docs/systemes/fiches.md, P-12 (lire la base importée, MJ puis mode Joueur), P-14 (tenir la base,
    changer le sous-type) et P-16 (l'image réservée au MJ dans une section lue des joueurs).
    Le cadre (barre latérale, barre haute, bascule de mode, tiroir, assistant), les tokens et les
    composants sont ceux de docs/maquettes/e09-fiche.html, repris à l'identique ; la barre latérale
@@ -79,7 +79,7 @@
                       (rempli de « Port » à l'ouverture), pas d'avertissement, « Changer le type » actif
      #etat-changer-sous-type-echec la même, après un échec : « Le sous-type n'a pas changé. Réessayez. »
      #etat-deplacer   boîte « Déplacer sous… », vue « Arborescence » telle qu'elle s'ouvre (kanevas-deplacer-arborescence,
-                      docs/ecrans.md « Ce que kanevas-deplacer-arborescence construit ») : le niveau de « Les Sphères »,
+                      docs/systemes/fiches.md « Ce que kanevas-deplacer-arborescence construit ») : le niveau de « Les Sphères »,
                       « Port-Sel (cette fiche) » non choisissable, chevrons, chemin, « Remonter » ; cliquable (monter,
                       descendre, choisir, « Nouveau parent : … »)
      #etat-deplacer-recherche  « Havre-Gris » choisi dans l'arborescence, puis « Recherche » et « Les » : « Les Sphères
@@ -1816,7 +1816,7 @@ var ILLUS = (function () {
   });
 
   /* ---------------- Mode MJ / mode Joueur ---------------- */
-  // En mode Joueur, une cible illisible n'est plus un lien : ni href, ni tabulation (docs/ecrans.md, « Rendu »).
+  // En mode Joueur, une cible illisible n'est plus un lien : ni href, ni tabulation (docs/systemes/fiches.md, « Rendu »).
   function mode(joueur) {
     document.body.classList.toggle('mode-joueur', joueur);
     $('#mode-mj').setAttribute('aria-checked', !joueur); $('#mode-mj').tabIndex = joueur ? -1 : 0;

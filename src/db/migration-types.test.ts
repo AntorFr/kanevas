@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { semerBouchon } from '../bouchon/depart.js';
+import { semerMonde } from '../routes/monde-semis.js';
 import { assurerCompte } from '../services/comptes.js';
 import { ErreurService } from '../services/erreurs.js';
 import { creerFiche, listerFiches } from '../services/fiches.js';
@@ -59,7 +59,7 @@ function avant10(): Db {
   // Same for the owner of a system (0017), which the current services write.
   db.exec('ALTER TABLE systemes_jeu ADD COLUMN responsable_id INTEGER');
   avantSemis(db);
-  semerBouchon(db);
+  semerMonde(db, { essai: false });
   apresSemis(db);
   db.exec('DROP TABLE cles_anciennes; DROP TABLE univers_cles_anciennes; ALTER TABLE univers DROP COLUMN cle; ALTER TABLE fiches DROP COLUMN cle; ALTER TABLE fiches DROP COLUMN creee_via; ALTER TABLE sections DROP COLUMN cle');
   db.exec('ALTER TABLE relations DROP COLUMN nature');

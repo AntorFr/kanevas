@@ -6,9 +6,10 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
+const TEST_COPIE = 'src/doc-anglais.test.ts'; // the one file read, and its path in the throw-away tree
 // A nested run must not inherit the parent runner's context.
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('NODE_TEST')));
 
@@ -16,14 +17,15 @@ const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.st
 function verdict(doc: string, file = 'ARCHITECTURE.md'): boolean {
   const dir = mkdtempSync(join(tmpdir(), 'doc-anglais-'));
   try {
-    mkdirSync(join(dir, 'src')); mkdirSync(join(dir, 'docs')); mkdirSync(join(dir, '.agent'));
-    cpSync(join(root, 'src/doc-anglais.test.ts'), join(dir, 'src/doc-anglais.test.ts'));
+    mkdirSync(join(dir, 'docs')); mkdirSync(join(dir, '.agent'));
+    mkdirSync(dirname(join(dir, TEST_COPIE))); // the throw-away tree holds the test under the same relative path
+    cpSync(join(root, TEST_COPIE), join(dir, TEST_COPIE));
     symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'));
     for (const f of ['README.md', 'ARCHITECTURE.md', 'docs/a.md']) writeFileSync(join(dir, f), 'Plain English.\n');
     writeFileSync(join(dir, '.agent/a.md'), 'Le chat est ici pour une raison.\n');
     writeFileSync(join(dir, file), doc);
     const r = spawnSync(process.execPath, ['--import', 'tsx', '--test',
-      `--test-name-pattern=^${file.replace('.', '\\.')}: no French word`, 'src/doc-anglais.test.ts'],
+      `--test-name-pattern=^${file.replace('.', '\\.')}: no French word`, TEST_COPIE],
     { cwd: dir, encoding: 'utf8', timeout: 100000, env });
     if (r.error) throw r.error;
     assert.ok(/(# |ℹ )tests 1\b/.test(r.stdout + r.stderr), `exactly one test ran: ${r.stdout.slice(-400)}`);

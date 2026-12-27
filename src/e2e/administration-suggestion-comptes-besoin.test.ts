@@ -54,7 +54,7 @@ test('E-5 : une saisie sans compte correspondant ne propose rien et « Ajouter �
   await champ().fill('nadia');
   await attendre(admin);
   assert.equal(await admin.getByRole('listbox').count(), 0);
-  await admin.getByRole('button', { name: rxExact('Ajouter') }).click();
+  await admin.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: rxExact('Ajouter') }).click();
   await admin.getByRole('alert').filter({ hasText: 'Ce compte ne s\'est jamais connecté.' }).waitFor();
   assert.equal(await admin.getByText('2 membres').count(), 1);
   await champ().fill('');
@@ -66,7 +66,7 @@ test('E-5 : « te », ↓ puis Entrée remplit le champ avec teo, « Ajouter » 
   await champ().press('ArrowDown');
   await champ().press('Enter');
   assert.equal(await champ().inputValue(), 'teo');
-  await admin.getByRole('button', { name: rxExact('Ajouter') }).click();
+  await admin.getByRole('form', { name: 'Ajouter un membre' }).getByRole('button', { name: rxExact('Ajouter') }).click();
   await admin.getByText('3 membres').waitFor();
   await admin.getByLabel('Rôle de teo').waitFor();
   await champ().fill('te');

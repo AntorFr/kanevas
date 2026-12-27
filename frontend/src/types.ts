@@ -16,6 +16,8 @@ export interface Moi {
   username: string;
   groups: string[];
   limites: { contenuSection: number };
+  /** The account is a GM of at least one universe or system: the global sound library is for it alone. */
+  mjQuelquePart?: boolean;
 }
 
 /** A game system as the account sees it (AD-94): only its own universes are ever named. */
