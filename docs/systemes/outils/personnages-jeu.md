@@ -6,7 +6,7 @@ The controls of play and « Derniers jets » on the character sheet (E-45). The 
 
 | Part | In play |
 |---|---|
-| Skills | the skill's name is a button that opens the roll dialog (`BoiteDialogue`): the six attributes (`Segments`, the skill's own preselected when the catalogue gives one, else none and « Lancer » waits), the talents' situational options as `Interrupteur`s, the options always applied written under them, the armour's penalty |
+| Skills | every skill of the catalogue in one alphabetical list, one not learnt rolled at −1 (the view's `non_apprises`: psychic skills not learnt are left out, hidden ones are named to the GM outside Player mode only; the read-only sheet of E-24 lists the learnt ones only); the skill's name is a button that opens the roll dialog (`BoiteDialogue`): the six attributes (`Segments`, the skill's own preselected when the catalogue gives one, else none and « Lancer » waits), the talents' situational options as `Interrupteur`s, the options always applied written under them, the armour's penalty |
 | Saves, initiative | tapping the box rolls at once |
 | Weapons | tapping the name rolls attack and damage at once, with the « Si c'est raté » and shock reminders that apply, in one entry; the damage is written as text (drawn as dice only for a weapon without an attack roll) |
 | « Derniers jets » | `PanneauJets` at the bottom right, common to every tab, closed by default with the count; `EntreeJet` entries, newest first, 20 kept, gone after a reload (« Aucun jet pour l'instant. »); « Raté ? Relancer (Expert, une fois par scène) » where the class carries it, never on a re-roll; the page keeps room under its content, so that any control scrolls clear of the folded button (B-189) |
