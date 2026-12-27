@@ -13,8 +13,8 @@ import {
   ORBITE_MAX, poserTransition, poserVoile, TAILLE_MAX,
 } from './ecriture-systeme.js';
 import { exigerEcritureGalaxie } from './galaxies.js';
-import { COULEURS_ELEMENT, GENRES_ELEMENT, ICONES_ELEMENT, materiauxValides, photoValide } from './elements-aspect.js';
-import { importerElement, type ElementImporte } from './ecriture-elements.js';
+import { COULEURS_ELEMENT, GENRES_ELEMENT, ICONES_ELEMENT, materiauxValides, refusPhoto, REFUS_MATIERES, REFUS_MATIERES_AUTRE_GENRE, REFUS_PHOTO_AUTRE_GENRE } from './elements-aspect.js';
+import { importerElement, photoValide, type ElementImporte } from './ecriture-elements.js';
 import { HORS_SYNCHRO } from './import-galaxie.js';
 
 export const MAX_ETOILES = 8, MAX_CORPS = 80, MAX_LUNES = 24, MAX_ZONES_ATLAS = 40, MAX_POINTS = 40, MAX_ELEMENTS_ATLAS = 100;
@@ -225,12 +225,12 @@ function lireElement(l: Lecteur, o: unknown, i: number): ElementAtlas | null {
       l.inconnues(o.aspect, ['icone', 'couleur', 'materiaux', 'photo'], `${base}aspect.`);
       const { icone, couleur, materiaux, photo } = o.aspect;
       if (photo !== undefined) {
-        if (genre !== 'amas') l.refuser(`${base}aspect.photo`, 'aspect', "Une photo : pour un champ d'astéroïdes seulement.");
+        if (genre !== 'amas') l.refuser(`${base}aspect.photo`, 'aspect', REFUS_PHOTO_AUTRE_GENRE);
         else {
           try {
             aspect.photo = photoValide(photo);
           } catch (e) {
-            l.refuser(`${base}aspect.photo`, 'aspect', e instanceof Error && e.message ? `Valeur refusée : ${e.message}` : 'Valeur refusée.');
+            l.refuser(`${base}aspect.photo`, 'aspect', refusPhoto(e));
           }
         }
       }
@@ -238,8 +238,7 @@ function lireElement(l: Lecteur, o: unknown, i: number): ElementAtlas | null {
         const m = genre === 'amas' ? materiauxValides(materiaux) : null;
         if (m) aspect.materiaux = m;
         else l.refuser(`${base}aspect.materiaux`, 'aspect', genre === 'amas'
-          ? 'Les matières : 1 à 16 paires [nom, poids], nom de 1 à 32 caractères, poids de 0 à 100.'
-          : "Des matières : pour un champ d'astéroïdes seulement.");
+          ? REFUS_MATIERES : REFUS_MATIERES_AUTRE_GENRE);
       }
       if (icone !== undefined) {
         if (typeof icone === 'string' && (ICONES_ELEMENT as readonly string[]).includes(icone)) aspect.icone = icone;

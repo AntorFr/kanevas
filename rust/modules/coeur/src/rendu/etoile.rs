@@ -120,6 +120,7 @@ fn octaves(rpx: f32) -> u32 {
     }
 }
 
+/// Draws a star (a disc, its limb and its corona) as straight RGBA bytes, from the aspect carried by `c`.
 pub fn rendre(c: &Ctx) -> Vec<u8> {
     let n = c.cote;
     let echelle = borne(c.f("echelle", 0.4), 0.15, 0.7);

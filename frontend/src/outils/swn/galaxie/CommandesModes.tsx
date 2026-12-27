@@ -21,7 +21,7 @@ function useDialogueOuvert(): boolean {
 }
 
 /** The mode switch (AD-modes-2): one segment per offered mode; « Créer / modifier » is absent, never disabled, when the role does not offer it. Not reachable while a dialog is open. */
-export function InterrupteurModes({ modes, mode, onChoisir }: { modes: readonly Mode[]; mode: Mode; onChoisir: (m: Mode) => void }) {
+function InterrupteurModes({ modes, mode, onChoisir }: { modes: readonly Mode[]; mode: Mode; onChoisir: (m: Mode) => void }) {
   const dialogue = useDialogueOuvert();
   return (
     <GroupeCommandes nom="Modes">
@@ -73,7 +73,7 @@ export function OutilsConsulter({ recherche, noms, orbites, heures, routes, zone
 }
 
 /** A zone as the zones' menu lists it: its key, name, colour (a `#rrggbb` of the data), shown at the opening, GM only. */
-export interface ZoneMenu { cle: string; nom: string; couleur: string; defaut: boolean; secret: boolean }
+interface ZoneMenu { cle: string; nom: string; couleur: string; defaut: boolean; secret: boolean }
 
 /**
  * The reference's « Zones ▾ » (carte-allure): one box per zone with its swatch, « MJ seul » on a zone the players do not read,
