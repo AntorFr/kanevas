@@ -17,7 +17,7 @@ The controls of play and « Derniers jets » on the character sheet (E-45). The 
 
 ## Code
 
-The screen is in `frontend/src/outils/swn/personnages/`: `Page.tsx`, `jeu.tsx` (the queue of gestures), `jets.tsx` (rolls), `controles.tsx`, `gestes-jeu.ts`. `Contenus.tsx` also serves the read-only sheet of E-24: it reaches the controls of play through `ContexteEnJeu` (`en-jeu.ts`) only, and imports none of them.
+The screen is in `frontend/src/outils/swn/personnages/`: `Page.tsx`, `jeu.tsx` (the queue of gestures), `jets.tsx` (rolls), `controles.tsx`, `gestes-jeu.ts`. `Contenus.tsx` also serves the read-only sheet of E-24: it reaches the controls of play through `ContexteEnJeu` (`en-jeu.ts`) only, and imports none of them; `FournisseurEnJeu.tsx` provides that context on E-45. The dice are `src/outils/swn/personnages/des.ts`, the write is `jouerPersonnage` (`src/services/swn/personnages.ts`) behind `PUT /:pid/jeu` (`src/outils/swn/routes-personnages.ts`). The test files and how to play them: « Tests of play » in [personnages-ecrans.md](personnages-ecrans.md).
 
 ## Dice and colours
 
@@ -33,7 +33,7 @@ The linked player and the GM outside Player mode have every control; a GM in Pla
 |---|---|
 | saving | the new value shows at once; gestures are sent one at a time |
 | conflict | the values go back to the last saved state; « Cette fiche a changé » + « Recharger » at the top of the page (the rolls are kept) |
-| refusal | the values go back; « Vous ne pouvez pas modifier ce personnage. »; the controls of play and the rolls' buttons disappear (the panel stays) |
+| refusal | the values go back; « Vous ne pouvez pas modifier ce personnage. »; the controls of play and the rolls' buttons disappear (the panel stays, with its « Raté ? Relancer », which writes nothing) |
 | any other failed write | the values go back; « Connexion perdue — rien n'a été enregistré. » + « Réessayer », which sends the whole state of the last gesture again, at the tap only |
 | the network is down | « Connexion perdue. » at the top of the page |
 | « Recharger » fails | the error's text + « Réessayer », which reloads |
