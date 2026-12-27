@@ -4,7 +4,7 @@
 // scene is finished in its own pass, without bloom. No rule here that the core does not give: the maps and their settings
 // are the core's (AD-139).
 import type { Camera, Cartes3D, Parametres3D, V3 } from './vue-3d';
-import { CHAMP, COTE_LUNE_3D, COUCHES_LUNES, LUEUR_ANNEAU, LUNES_MAX, OMBRE_ANNEAU, PENOMBRE_ANNEAU } from './vue-3d';
+import { CHAMP, colonnes, COTE_LUNE_3D, COUCHES_LUNES, LUEUR_ANNEAU, LUNES_MAX, OMBRE_ANNEAU, PENOMBRE_ANNEAU } from './vue-3d';
 
 /** A number as GLSL reads a float. */
 const flottant = (x: number): string => (Number.isInteger(x) ? x.toFixed(1) : String(x));
@@ -458,11 +458,10 @@ export class Rendu3D {
     verser(t.sol, 0);
     verser(t.relief, 1);
     this.lunes = prises.map(({ cartes, centre, rayon }) => {
-      const r = cartes.parametres.r;
       return {
         centre,
         rayon,
-        r: [r[0]![0]!, r[1]![0]!, r[2]![0]!, r[0]![1]!, r[1]![1]!, r[2]![1]!, r[0]![2]!, r[1]![2]!, r[2]![2]!],
+        r: colonnes(cartes.parametres.r),
         ambiant: cartes.parametres.ambiant,
         enveloppe: cartes.parametres.enveloppe,
       };
@@ -626,8 +625,7 @@ export class Rendu3D {
   private lierCorps(s: Programme, p: Parametres3D, cubes: WebGLTexture[], anneau: WebGLTexture): void {
     const gl = this.gl;
     // The core's rows, as WebGL's columns: the matrix takes the body's frame to the view's.
-    const r = p.r;
-    gl.uniformMatrix3fv(s.u('u_r'), false, [r[0]![0]!, r[1]![0]!, r[2]![0]!, r[0]![1]!, r[1]![1]!, r[2]![1]!, r[0]![2]!, r[1]![2]!, r[2]![2]!]);
+    gl.uniformMatrix3fv(s.u('u_r'), false, colonnes(p.r));
     gl.uniform3fv(s.u('u_nuages'), p.ciel);
     gl.uniform3fv(s.u('u_brume'), p.brume ?? [0, 0, 0]);
     gl.uniform1f(s.u('u_brume_on'), p.brume ? 1 : 0);
@@ -655,7 +653,7 @@ export class Rendu3D {
     this.chargerCorps(null);
     if (this.ciel) gl.deleteTexture(this.ciel);
     if (this.anneau) gl.deleteTexture(this.anneau);
-    if (this.cibles) for (const c of Object.values(this.cibles)) { gl.deleteFramebuffer(c.fb); gl.deleteTexture(c.tex); }
+    this.libererCibles();
     for (const pr of [this.scene, this.clair, this.flou, this.fin]) gl.deleteProgram(pr.p);
     gl.deleteVertexArray(this.vao);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
@@ -687,16 +685,26 @@ export class Rendu3D {
     const fb = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('cible');
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      gl.deleteFramebuffer(fb);
+      gl.deleteTexture(tex);
+      throw new Error('cible');
+    }
     return { fb, tex, l, h };
   }
 
   private preparerCibles(l: number, h: number) {
     if (this.cibles && this.cibles.scene.l === l && this.cibles.scene.h === h) return this.cibles;
-    const gl = this.gl;
-    if (this.cibles) for (const c of Object.values(this.cibles)) { gl.deleteFramebuffer(c.fb); gl.deleteTexture(c.tex); }
+    this.libererCibles();
     const [dl, dh] = [Math.max(1, l >> 1), Math.max(1, h >> 1)];
     return { scene: this.cible(l, h), a: this.cible(dl, dh), b: this.cible(dl, dh) };
+  }
+
+  /** Lets go of the half-float targets (the size changed, or the projector goes). */
+  private libererCibles(): void {
+    const gl = this.gl;
+    if (this.cibles) for (const c of Object.values(this.cibles)) { gl.deleteFramebuffer(c.fb); gl.deleteTexture(c.tex); }
+    this.cibles = null;
   }
 
   private programme(fragment: string): Programme {

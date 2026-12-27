@@ -21,7 +21,7 @@ const RAYON_MARQUE = COTE_MARQUE / 2;
 export const elementDessine = (e: ElementSysteme): boolean => e.sur === null || !!e.autour || GENRES_EN_ORBITE.has(e.genre);
 
 /** `autour`: the circle (screen) an element on a body turns on, centred on the body, for its orbit ring. */
-export interface MarquePlacee { cle: string; element: ElementSysteme; x: number; y: number; autour?: { cx: number; cy: number; rayon: number } }
+interface MarquePlacee { cle: string; element: ElementSysteme; x: number; y: number; autour?: { cx: number; cy: number; rayon: number } }
 
 const num = (v: unknown, d = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 

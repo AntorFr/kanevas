@@ -96,6 +96,24 @@ describe('trajectoireDeComete : l’ellipse de la carte de référence', () => {
   });
 });
 
+describe('trajectoireDeComete : la ligne passe par la comète, périhélie et orbite hors de l’ordinaire compris', () => {
+  // A nil or negative perihelion is raised to 0.01: that ellipse is so flat that its 121 points cut 1.21 px inside the curve.
+  const cas: [string, Record<string, unknown> | undefined, number, number, number][] = [
+    ['périhélie absent', {}, 8, 7, 1], ['aspect absent', undefined, 8, 7, 1], ['périhélie nul', { perihelie: 0 }, 8, 7, 1.5],
+    ['périhélie négatif', { perihelie: -3 }, 8, 7, 1.5], ['périhélie non numérique', { perihelie: 'x' }, 8, 7, 1],
+    ['périhélie NaN', { perihelie: Number.NaN }, 8, 7, 1], ['périhélie = orbite', { perihelie: 8 }, 8, 7, 1],
+    ['périhélie minimal', { perihelie: 0.1 }, 8, 7, 1], ['orbite 0,05', { perihelie: 1 }, 0.05, 7, 1],
+    ['orbite 0,5', { perihelie: 0.3 }, 0.5, 9, 1], ['orbite 6', { perihelie: 1 }, 6, 3, 1],
+  ];
+  for (const [nom, aspect, orbite, heure, tolerance] of cas) for (const sens of [1, -1]) {
+    it(`${nom}, sens ${sens}`, () => {
+      const cm = comete(orbite, heure, { ...aspect, sens });
+      const d = distanceALaLigne([cm.x, cm.y], trajectoireDeComete(cm, O, 12).points);
+      assert.ok(d < tolerance, `la comète hors de sa ligne : ${d}`);
+    });
+  }
+});
+
 describe('sensDeTraine : la poussière traîne du côté de l’orbite déjà parcourue', () => {
   const unitaire = (k: { x: number; y: number }, e = O) => { const d = Math.hypot(k.x - e.x, k.y - e.y); return [(k.x - e.x) / d, (k.y - e.y) / d] as const; };
   it('sans périhélie, +1', () => {

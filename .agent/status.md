@@ -1,6 +1,6 @@
 # Status — kanevas
 
-Un état, pas un journal : l'existant, le reste, les pièges encore vrais. L'historique est dans `git log`, les
+Un état, pas un journal : l'existant, le reste, les pièges. L'historique est dans `git log`, les
 versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 
 ## État
@@ -24,9 +24,9 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
   `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`, jets locaux à la page).
   Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre.
   Reste : `creer`, `monter`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
-- **`kanevas-navigation-univers`** (ici aussi) : E-42, E-44. Doc : `outils/navigation*.md`.
-- **Suite lente** : le socle entier dure ~2 h (`delai:` de `.sdlc.yaml` : 180 min) ; un jeu coupé par l'échéance n'est
-  pas un rouge, il se relance.
+- **`kanevas-navigation-univers`** : E-42, E-44. Doc : `outils/navigation*.md`.
+- **Suite lente** : le socle entier a dépassé 120 min et approche la borne de 180 min du pod (`delai:` de `.sdlc.yaml`) ; un jeu coupé par
+  l'échéance n'est pas un rouge, il se relance.
 - **Pellicule** : bloc `+++pellicule` … `+++` lu une image à la fois (`ui/pellicule.tsx`), inséré depuis l'éditeur (bouton « Pellicule », `SelecteurFichier` en mode `multiple`) ; page `docs/systemes/mediatheque/pellicule.md`, ADR `ad-pellicule-1` à `6`, recette « Film strip recipe » du README.
 
 ## Reste
