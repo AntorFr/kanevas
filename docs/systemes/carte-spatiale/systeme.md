@@ -38,7 +38,7 @@ Objects: a **galaxy** (E-21) holds **systems**; a system holds **bodies** (star,
 | State | What is seen |
 |---|---|
 | loading | « Chargement du système… » (as E-23); the panel of the body opens as soon as the system is read, with no flash of another body |
-| error | the core not loading: the list of bodies replaces the canvas; the body of the address is selected in that list, its panel is open and « Copier l'adresse » stays offered |
+| error | the core not loading: the list of bodies, in the « Contenu » panel, stands in for the canvas; the body of the address is selected in that list, its panel is open and « Copier l'adresse » stays offered |
 | unknown `cle` | « Page introuvable. » of the whole page, same bytes as an unknown system (a test compares them) |
 | offline | « Connexion perdue. »; « Copier l'adresse » stays active (it copies locally, writes nothing) |
 | clipboard refused | the panel shows the label « Adresse de l’astre » with the address in a `ValeurCopiable`, selected, no toast |
@@ -52,7 +52,7 @@ Objects: a **galaxy** (E-21) holds **systems**; a system holds **bodies** (star,
   - Given a clipboard that refuses, when « Copier l'adresse » is pressed, then the address appears in the panel and no toast shows.
   - Given the GM in Player mode, when he copies an address, then it holds no `?mode=joueur`.
   - Given a slow read, when the address is opened, then « Chargement du système… » shows and the body's panel opens at the end with no flash of another body.
-  - Given the core failing to load, when the address is opened, then the list of bodies replaces the canvas, the body of the address is selected and « Copier l'adresse » stays offered.
+  - Given the core failing to load, when the address is opened, then the list of bodies, in the « Contenu » panel, stands in for the canvas, the body of the address is selected and « Copier l'adresse » stays offered.
   - Given a lost connection, when « Copier l'adresse » is pressed, then it still copies the address and « Connexion perdue. » stays shown.
   - Given a body with a very long name, when its panel opens at 390 px, then the name wraps and the page has no horizontal scroll.
   - Given a visitor with no session, when she opens the address, then she is sent to the sign-in page, and after signing in she lands on the home page (no return address is kept).
@@ -76,7 +76,7 @@ changeront plus. »), « Ajouter un astre », « Ajouter une zone », « Ajouter
 
 | empty | a defined system with no element: GM « Ce système est vide. Ajoutez un astre. » ; Player « Rien à voir dans ce système pour l'instant. » (a drawn system is never empty: the generator draws 4 to 12 bodies; a system placed by hand starts empty) |
 | loading | « Chargement du système… » (the core loads first; each body appears with a blurred low-resolution version of its illustration, then the sharp one: never a flat disc held on screen) |
-| error | illustration not arriving: the body shows the low-resolution version, « Illustration indisponible. » + « Réessayer » ; core not loading: the list of bodies replaces the canvas, « La carte ne peut pas s'afficher ici. » |
+| error | illustration not arriving: the body shows the low-resolution version, « Illustration indisponible. » + « Réessayer » ; core not loading: the list of bodies, in the « Contenu » panel, stands in for the canvas, « La carte ne peut pas s'afficher ici. » |
 | offline | the view stays, « Connexion perdue. » banner, writes disabled, illustrations already seen stay |
 | refusal | system not readable: « Page introuvable. » ; a write by a non-GM is not offered |
 | long content | 12 bodies, 4 moons each, 5 companions: moons' names hide at the zoom-out, stars' and planets' names stay; 80-character names truncated; a very high orbit extends the canvas, the view fits it |
@@ -93,7 +93,7 @@ Criteria:
 - Given Antor named a planet « Vael IV », Léa reads « Vael IV » on the map, in the list and in the panel; the same planet drawn and never named reads « Astre sans nom » for both. A name is never a per-body secret.
 - Given the recette, the captures of the system map and of the illustrations (every theme, desktop and 390 px) are laid side by side with Éneria's `carte-interactive/systeme.html` and its `astres.py` thumbnails; the recette fails if the new rendering is not judged more beautiful.
 - Given a planet linked to a sheet Léa cannot read, she sees the planet without link; given one linked to a readable sheet, she follows the link, and the sheet shows « Sur la carte spatiale ».
-- Given the body's panel at 390 px width, when Léa taps a planet, the panel opens below the map with its illustration, name, « Orbite 4 · 7 h ».
+- Given the body's panel at 390 px width, when Léa taps a planet, the panel opens as a bottom sheet over the map with its illustration, name, « Orbite 4 · 7 h ».
 - Given the core failing to load, the list of bodies shows with the message and every panel action stays usable.
 - Given Antor, « Illustrer la fiche » on a linked body makes the body the live illustration of the sheet (the image is the body's own and follows it), visible as the sheet's own rules decide.
 

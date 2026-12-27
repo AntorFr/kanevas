@@ -65,7 +65,7 @@ Nothing of Éneria enters this repository (AD-131): captures, atlas and comparis
 
 ## P-27 — Read a system as a map (Antor, GM; Léa, Player — this part)
 
-Antor opens Clyra from the galaxy: the map takes the whole window over a starfield (B-120); he presses « Plein écran » to hide the browser's own bars, zooms to a body with « + » or the wheel, and leaves with Escape (on a browser without the API the button is absent). The star is a modest disc with its halo; the
+Antor opens Clyra from the galaxy: the map takes the whole window over a starfield (B-120); he presses « Plein écran » to hide the browser's own bars, zooms to a body with « + » or the wheel, and leaves with Escape (where the browser says it has no full screen the button is absent). The star is a modest disc with its halo; the
 bodies are at the scale of the orbits (B-113), each with its allure: a violet world with turquoise glow, a giant with its rings turned toward the
 sun, a belt as grains of rock, a nebula as a soft orange gas with asteroids; the sky behind is tinted by the system's veil and the twelve hours are marks on its rim. The names are there, never hidden by the corona. *Moment fort:* the
 comet of the system crosses the transition zone on a long ellipse, tail away from the star; he chooses it, its trajectory turns gold, its illustration
@@ -118,7 +118,7 @@ picks two systems and reads the duration by engine; Léa has « Voyage » and no
 |---|---|
 | empty | E-21 with no readable system and no drawn star in the blocks read: « Le ciel est vide ici. » (the map centres on the origin; for the GM outside Player mode « Placer un système » stays in reach, no second text); E-23 unchanged |
 | loading | « Chargement du système… » as E-23; then the sky and the bodies with their low-resolution illustration are drawn **together** (the sky is never drawn alone, never after) |
-| error | » and « Réessayer » (the list of bodies / systems stays under the container in the page, as the text alternative); a portrait not arriving: the card shows the name and the distance only |
+| error | » and « Réessayer » (the list of bodies, in the « Contenu » panel, stays as the text alternative); a portrait not arriving: the card shows the name and the distance only |
 | offline | unchanged (« Connexion perdue. », writes disabled) |
 | refusal | not readable: « Page introuvable. »; the mode « Create / edit » is simply absent for a non-GM |
 | full screen refused | the browser refuses: the frame stays as it is, already the whole window |
