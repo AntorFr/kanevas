@@ -353,13 +353,13 @@ function CarteGalaxie({ universId, cible, prealable, suffixeMode }: PropsOutil) 
   ];
   function galaxieEntrees(): EntreeMenu[] {
     return [
-      { libelle: 'Renommer', icone: Pencil, onChoisir: () => setDialogue('renommer') },
-      { libelle: galaxie.visible ? 'Cacher aux joueurs' : 'Rendre visible', icone: galaxie.visible ? EyeOff : Eye, onChoisir: () => void basculerVisible() },
-      { libelle: 'Document MJ…', icone: FileText, onChoisir: () => setDialogue('document') },
-      { libelle: 'Graine…', icone: KeyRound, onChoisir: () => setDialogue('graine') },
-      { libelle: 'Réglages du générateur…', icone: SlidersHorizontal, onChoisir: () => navigate(`/univers/${universId}/outils/swn/galaxie/${galaxie.id}/reglages`) },
+      { libelle: 'Renommer', icone: Pencil, impossible: perdue, onChoisir: () => setDialogue('renommer') },
+      { libelle: galaxie.visible ? 'Cacher aux joueurs' : 'Rendre visible', icone: galaxie.visible ? EyeOff : Eye, impossible: perdue, onChoisir: () => void basculerVisible() },
+      { libelle: 'Document MJ…', icone: FileText, impossible: perdue, onChoisir: () => setDialogue('document') },
+      { libelle: 'Graine…', icone: KeyRound, impossible: perdue, onChoisir: () => setDialogue('graine') },
+      { libelle: 'Réglages du générateur…', icone: SlidersHorizontal, impossible: perdue, onChoisir: () => navigate(`/univers/${universId}/outils/swn/galaxie/${galaxie.id}/reglages`) },
       { separateur: true },
-      { libelle: 'Supprimer la galaxie…', icone: Trash2, danger: true, onChoisir: () => setDialogue('supprimer') },
+      { libelle: 'Supprimer la galaxie…', icone: Trash2, danger: true, impossible: perdue, onChoisir: () => setDialogue('supprimer') },
     ];
   }
 
