@@ -5,8 +5,8 @@ import './valeurs.css';
 /**
  * A framed value (E-45): the figure large, its name small under it (`sante`: the name above). `attribut` shows the score, its name, then the modifier as a pill,
  * `simple` one figure, `sante` « current sur max ». A `role="group"` named by `aria-label`; the hint is in `title`
- * and read through `aria-describedby` (never hover-only: it is also the group's name). `avant` is the value before a
- * level-up, written « ← 13 » under the figure and said in the group's name.
+ * and read through `aria-describedby` (never hover-only: it is also the group's name). `nouveau`
+ * only marks the box (`data-nouveau`): the screen's style draws it.
  */
 export function CaseValeur({
   variante = 'simple',
@@ -15,7 +15,7 @@ export function CaseValeur({
   secondaire,
   indice,
   abreviation,
-  avant,
+  nouveau,
 }: {
   variante?: 'attribut' | 'simple' | 'sante';
   nom: string;
@@ -25,16 +25,16 @@ export function CaseValeur({
   indice?: string;
   /** `attribut` only: the abbreviation written in bold before the name (« FOR »). */
   abreviation?: string;
-  avant?: string | number;
+  nouveau?: boolean;
 }) {
   const idIndice = indice ? `cv-${nom.replace(/\W+/g, '-')}-indice` : undefined;
   const texteAria = [nom, typeof valeur === 'string' || typeof valeur === 'number' ? String(valeur) : null, typeof secondaire === 'string' || typeof secondaire === 'number' ? String(secondaire) : null]
     .filter((x) => x !== null)
-    .join(' ') + (avant === undefined ? '' : `, avant ${avant}`);
+    .join(' ');
   return (
-    <div className={`case-valeur ${variante}`} role="group" aria-label={texteAria} title={indice} aria-describedby={idIndice}>
+    <div className={`case-valeur ${variante}`} role="group" aria-label={texteAria} title={indice} aria-describedby={idIndice} data-nouveau={nouveau ? '' : undefined}>
       {variante === 'sante' && <span className="case-valeur-nom" aria-hidden="true">{nom}</span>}
-      <span className="case-valeur-valeur" aria-hidden="true">{valeur}{avant !== undefined && <> <span className="valeur-avant">← {avant}</span></>}</span>
+      <span className="case-valeur-valeur" aria-hidden="true">{valeur}</span>
       {variante !== 'sante' && <span className="case-valeur-nom" aria-hidden="true">{abreviation && <b>{abreviation}</b>}{abreviation ? <span>{nom}</span> : nom}</span>}
       {secondaire !== undefined && <span className="case-valeur-sec" aria-hidden="true">{secondaire}</span>}
       {indice && <span id={idIndice} className="visuellement-cache">{indice}</span>}

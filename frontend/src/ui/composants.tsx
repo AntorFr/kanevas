@@ -11,8 +11,11 @@ function useInactif(disabled?: boolean, enCours?: boolean, ecrit?: boolean): boo
 }
 
 type PropsBouton = ButtonHTMLAttributes<HTMLButtonElement> & {
-  /** Visual role: neutral by default; `fantome` has no background; `mj` is the GM's amber (a writing gesture of the GM). */
-  variante?: 'neutre' | 'principal' | 'danger' | 'fantome' | 'mj';
+  /**
+   * Visual role: neutral by default; `fantome` has no background; `mj` is the GM's amber (a writing gesture of the GM);
+   * `achat` is an outlined purchase, drawn by the screen that uses it (E-45).
+   */
+  variante?: 'neutre' | 'principal' | 'danger' | 'fantome' | 'mj' | 'achat';
   petit?: boolean;
   /** Request in flight: label becomes « … », a second trigger is ignored. */
   enCours?: boolean;
@@ -104,6 +107,7 @@ export function Champ({
   facultatif,
   compteur,
   trop,
+  libelleMasque,
   children,
   ...reste
 }: {
@@ -115,6 +119,8 @@ export function Champ({
   facultatif?: boolean;
   compteur?: string;
   trop?: boolean;
+  /** The label names the field without being seen (its hiding is the screen's style, `.lib-masque`). */
+  libelleMasque?: boolean;
   children?: ReactNode;
 } & Record<string, unknown>) {
   const id = useId();
@@ -129,7 +135,7 @@ export function Champ({
   };
   return (
     <div className={`champ${grand ? ' grand' : ''}`}>
-      <label className="lib-champ" htmlFor={id}>
+      <label className={`lib-champ${libelleMasque ? ' lib-masque' : ''}`} htmlFor={id}>
         {etiquette}
         {facultatif && <small>facultative</small>}
       </label>

@@ -1,0 +1,111 @@
+import { useEffect, useId, useRef, type ReactNode } from 'react';
+
+import { Bouton } from '../../../ui';
+
+export interface Etape {
+  nom: string;
+  fait: boolean;
+  /** Given where the step is played elsewhere: a link « choisir » while it is left. */
+  onChoisir?: () => void;
+}
+
+export interface BoitePoints {
+  /** « libres », « Expert »… */
+  genre: string;
+  nombre: number;
+  /** What the points are for: « toute compétence ». */
+  usage: string;
+}
+
+/**
+ * The step banner (docs/charte.md « BandeauEtapes »; E-45 levelling, the creation later): a sticky section named by its
+ * title, numbered steps, boxes of points, « C'est fini » (inert while a step is left; it writes nothing) and the undoing
+ * (the caller confirms it). It decides nothing: steps and points are the module's. While shown, the page's
+ * `scroll-padding-top` covers it, so that a focused control is scrolled clear of it.
+ */
+export function BandeauEtapes({
+  titre,
+  etapes,
+  points = [],
+  onFini,
+  annuler,
+  alerte,
+}: {
+  titre: string;
+  etapes: Etape[];
+  points?: BoitePoints[];
+  onFini: () => void;
+  /** `enCours`: this write is in flight; `attente`: another one is. */
+  annuler?: { libelle: string; onAnnuler: () => void; enCours?: boolean; attente?: boolean };
+  /** A refusal or a lost connection, said first. */
+  alerte?: ReactNode;
+}) {
+  const racine = useRef<HTMLElement>(null);
+  const idReste = useId();
+  const reste = etapes.some((e) => !e.fait);
+
+  useEffect(() => {
+    const el = racine.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const page = document.documentElement;
+    const avant = page.style.scrollPaddingTop;
+    const mesurer = () => {
+      page.style.scrollPaddingTop = `${el.offsetHeight + (parseFloat(getComputedStyle(el).top) || 0)}px`;
+    };
+    const observateur = new ResizeObserver(mesurer);
+    observateur.observe(el);
+    mesurer();
+    return () => {
+      observateur.disconnect();
+      page.style.scrollPaddingTop = avant;
+    };
+  }, []);
+
+  return (
+    <section ref={racine} className="bandeau-etapes" aria-label={titre}>
+      {alerte && <div className="bandeau-etapes-alerte">{alerte}</div>}
+      <div className="bandeau-etapes-tete">
+        <h2>{titre}</h2>
+        <ol>
+          {etapes.map((e, i) => (
+            <li key={e.nom} className={e.fait ? 'faite' : 'a-faire'}>
+              <span className="bandeau-etapes-rond" aria-hidden="true">{e.fait ? '✓' : i + 1}</span>
+              <span>
+                {e.nom}
+                <span className="pj-cache">{e.fait ? ', fait' : ', à faire'}</span>
+              </span>
+              {!e.fait && e.onChoisir && (
+                <button type="button" className="bandeau-etapes-choisir" aria-label={`choisir : ${e.nom}`} onClick={e.onChoisir}>
+                  choisir
+                </button>
+              )}
+            </li>
+          ))}
+        </ol>
+      </div>
+      {points.length > 0 && (
+        <div className="bandeau-etapes-points" role="status">
+          {points.map((p) => (
+            <div key={p.genre} className={`bandeau-etapes-boite${p.nombre === 0 ? ' vide' : ''}`}>
+              <b>{p.nombre}</b>{' '}
+              <span>
+                <b>{p.genre}</b> <small>{p.usage}</small>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="bandeau-etapes-actions">
+        <Bouton variante="principal" disabled={reste} aria-describedby={reste ? idReste : undefined} onClick={onFini}>
+          C'est fini
+        </Bouton>
+        {reste && <span id={idReste} className="pj-cache">Il reste des étapes</span>}
+        {annuler && (
+          <Bouton petit ecrit enCours={annuler.enCours} disabled={annuler.attente} onClick={annuler.onAnnuler}>
+            {annuler.libelle}
+          </Bouton>
+        )}
+      </div>
+    </section>
+  );
+}

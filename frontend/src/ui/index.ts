@@ -57,8 +57,6 @@ export * from './liste-cochable';
 export * from './case-valeur';
 export * from './ligne-valeur';
 export * from './aide-depliable';
-export * from './bandeau-niveau';
-export * from './carte-talent';
 export * from './compteur';
 export * from './entree-jet';
 export * from './panneau-jets';
