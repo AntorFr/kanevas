@@ -189,7 +189,10 @@ export function vueDe(db: Db, compteId: number, systeme: SystemeCatalogue): Syst
   };
 }
 
-/** The systems the caller reads: a member of an attached universe or a GM of the system (AD-152), by name. */
+/**
+ * The systems the caller reads: a member of an attached universe or a GM of the system (AD-152), or the owner of a system
+ * no universe has (AD-sans-systeme-3), by name. The rule is `lectureSysteme`'s.
+ */
 export function listerSystemes(db: Db, compteId: number): SystemeVue[] {
   const rows = db
     .prepare(
@@ -198,13 +201,14 @@ export function listerSystemes(db: Db, compteId: number): SystemeVue[] {
                      WHERE u.systeme_id = s.id AND m.compte_id = ?)
           OR EXISTS (SELECT 1 FROM univers e JOIN membres m ON m.univers_id = e.id
                      WHERE e.espace_systeme_id = s.id AND m.compte_id = ? AND m.role = 'mj')
+          OR (s.responsable_id = ? AND NOT EXISTS (SELECT 1 FROM univers u WHERE u.systeme_id = s.id))
        ORDER BY s.nom COLLATE NOCASE, s.id`,
     )
-    .all(compteId, compteId) as SystemeCatalogue[];
+    .all(compteId, compteId, compteId) as SystemeCatalogue[];
   return rows.map((r) => vueDe(db, compteId, r));
 }
 
-/** Unknown system, or the caller neither GM of it nor member of an attached universe: the same "not found" (AD-22, AD-152). */
+/** Unknown system, or a caller who does not read it (`lectureSysteme`): the same "not found" (AD-22, AD-152). */
 function systemeVisible(db: Db, compteId: number, systemeId: number): SystemeVue {
   const s = db.prepare('SELECT id, nom FROM systemes_jeu WHERE id = ?').get(systemeId) as
     | SystemeCatalogue
