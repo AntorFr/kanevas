@@ -183,7 +183,9 @@ const enCache = (r: Resultat): string => {
   delete fiche.etapes;
   delete fiche.pv_niveau;
   if (fiche.talents) fiche.talents = fiche.talents.map(({ pris_au: _, ...t }: Record<string, unknown>) => t);
-  return JSON.stringify({ ...r, problemes: undefined, fiche });
+  const options = r.options && { ...r.options };
+  if (options) delete options.annulations;
+  return JSON.stringify({ ...r, problemes: undefined, fiche, options });
 };
 
 /** The module's computation of a row: its history, its columns and its state of play, against the catalogue of now. */
