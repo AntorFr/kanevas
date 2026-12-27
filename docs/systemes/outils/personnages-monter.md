@@ -72,7 +72,7 @@ One guard (AD-personnages-5); a control is never shown greyed to whom has not th
 | nothing left to buy | no purchase button, each skill with its reason; the boxes say what is left, kept for the next level |
 | nothing gained yet | no « Changer les choix », no banner |
 | long content | 40 cards: a grid that wraps; a name of 60 characters wraps in its card; 30 skills: one list; the banner never more than its two rows |
-| catalogue entry missing | the sheet as the socle shows it, without the mark (`problemes` is `null`): nothing is said to conform |
+| catalogue entry missing | the sheet as the socle shows it, without the mark (`problemes` is `null`): nothing is said to conform; an object of the equipment is no such entry ([personnages-equiper.md](personnages-equiper.md)) |
 
 ## Look and components
 
