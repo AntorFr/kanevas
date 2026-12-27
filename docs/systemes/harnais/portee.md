@@ -112,6 +112,8 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/scripts-tests/niveaux-ui-declarations.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/niveaux-ui-index.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/outillage-isole-ensemble-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
+| `src/scripts-tests/planche-carte-comparer.test.ts` | Runs `scripts/planche-carte.mjs`, which names the build it serves: every change of the build chooses it. |
+| `src/scripts-tests/planche-carte-ensemble.test.ts` | Runs `scripts/planche-carte.mjs`, which names the build it serves: every change of the build chooses it. |
 | `src/scripts-tests/registre-outils-lecteurs.test.ts` | Runs the selection of the scripts over the files of the repository (`git ls-files`). |
 | `src/scripts-tests/rejouer-chemin-faux.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
 | `src/scripts-tests/rejouer-fichier-entier-ensemble-besoin.test.ts` | A test of the harness: it reads or runs `scripts/`, whose literals name `src/`. |
@@ -153,6 +155,8 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/services/swn/ecriture-carte.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/services/swn/ecriture-elements.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/services/swn/ecriture-systeme.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/swn/elements-amas-serveur.test.ts` | Seeds the whole stub world: imports `src/bouchon/depart.ts`. |
+| `src/services/swn/illustration-bornes.test.ts` | Seeds the whole stub world: imports `src/bouchon/depart.ts`. |
 | `src/services/swn/illustration-fiche.test.ts` | Scans `src/services/swn/` and `src/outils/swn/`, which hold the tests of the star map. |
 | `src/services/swn/lisibilite.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
 | `src/services/swn/reglages.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |

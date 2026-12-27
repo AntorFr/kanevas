@@ -144,6 +144,12 @@ describe('E-21 masquer un système : « Secret (MJ seul) » du panneau, case vid
     await systeme(page, nom).locator('.gx-point').click();
     await page.getByRole('region', { name: 'Système sélectionné' }).getByText('MJ seul', { exact: true }).waitFor();
     await hors(page, '04-galaxie-mj');
+    // only the hidden system says it: the panel of another one does not
+    await page.goto(adresse); // the open panel covers part of the map: start again
+    await systeme(page, 'Aube').locator('.gx-point').click();
+    const autre = page.getByRole('region', { name: 'Système sélectionné' });
+    await autre.getByText('Aube').first().waitFor();
+    assert.equal(await autre.getByText('MJ seul', { exact: true }).count(), 0, 'un système non masqué ne dit pas « MJ seul »');
     await ctx.close();
   });
 

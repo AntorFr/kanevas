@@ -43,6 +43,11 @@ describe('bornes de zoom', () => {
     assert.ok(ajusteReference(4, 390, 780) < ajusteReference(4, 1440, 900), 'plus petit sur un téléphone');
     assert.ok(ajusteReference(8, 1440, 900) < ajusteReference(4, 1440, 900), 'une transition plus grande cadre plus loin');
     assert.ok(ajusteReference(4, 1440, 200) > 0, 'une carte basse reste positive');
+    // restored from zoom-systeme-revue.test.ts (v0.64.0): a null or non-finite dimension never gives NaN nor less than the floor
+    for (const [l, h] of [[0, 0], [Number.NaN, 500], [1000, Number.NaN], [Infinity, Infinity], [-5, -5]] as const) {
+      const a = ajusteReference(4, l, h);
+      assert.ok(Number.isFinite(a) && a >= 1e-3, `${l} × ${h} → ${a}`);
+    }
     assert.deepEqual([ZOOM_REF_MIN, ZOOM_REF_MAX], [0.12, 6]);
   });
 

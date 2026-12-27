@@ -4,10 +4,10 @@
 import { versionRendu } from '../../../wasm/coeur';
 import { enFond } from '../../../wasm/rendu-fond';
 
-export const COTE_FLOU = 16;
+const COTE_FLOU = 16;
 export const FONDU_MS = 160;
 
-export type Dessineur = (aspect: string, cote: number, angle?: number, lumiere?: string) => Promise<Uint8Array>;
+type Dessineur = (aspect: string, cote: number, angle?: number, lumiere?: string) => Promise<Uint8Array>;
 
 /** The core's drawing at the renderer's current version, off the main thread when it can (`enFond`); rejects if the core cannot load. */
 export const dessineurDuCoeur: Dessineur = async (aspect, cote, angle, lumiere) =>
