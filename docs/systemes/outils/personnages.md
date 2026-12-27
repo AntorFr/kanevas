@@ -1,6 +1,6 @@
 # Characters (`swn/personnages`)
 
-The character sheet of the tool `swn/personnages`: needs B-175 to B-197 and B-217, journeys P-50 to P-57 and the data model with the rights R-1 to R-14. Screens E-45 and E-46: [personnages-ecrans.md](personnages-ecrans.md); the epic's decisions `AD-personnages-1` to `17` and the look `AD-personnages-allure-1`, `2`: [personnages-conception.md](personnages-conception.md); the slices `socle` and `import`: [personnages-tranches.md](personnages-tranches.md).
+The character sheet of the tool `swn/personnages`: needs B-175 to B-197 and B-217, journeys P-50 to P-57 and the data model with the rights R-1 to R-14. Screens E-45 and E-46: [personnages-ecrans.md](personnages-ecrans.md); the epic's decisions `AD-personnages-1` to `17` and the look `AD-personnages-allure-1`, `2`: [personnages-conception.md](personnages-conception.md); the slices `socle` and `import`: [personnages-tranches.md](personnages-tranches.md); the level progression: [personnages-progression.md](personnages-progression.md).
 
 ## Journeys of `kanevas-personnages`
 

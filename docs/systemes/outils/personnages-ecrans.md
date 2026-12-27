@@ -58,7 +58,7 @@ The colours are a **new token family** `--pj-*` (paper, block, inks, the seven f
 |---|---|
 | loading | « Chargement du personnage… » (the header and tab names stay) |
 | empty (list) | « Aucun personnage pour l'instant. » + « Nouveau personnage » |
-| error | « Impossible de calculer ce personnage. » + « Réessayer » (never a partial sheet); when the catalogue has no progression (B-217), « La progression n'est pas au catalogue. » under it, and for the GM « Importez-la (Outils). », the link to E-20 |
+| error | « Impossible de calculer ce personnage. » + « Réessayer » (never a partial sheet); when the catalogue has no progression (B-217), « La progression n'est pas au catalogue. » under it, and for the GM « Importez-la (Outils). », the link to E-20 ([personnages-progression.md](personnages-progression.md)) |
 | offline | a write that fails: the value goes back to the last one saved, « Connexion perdue — rien n'a été enregistré. » with « Réessayer », which sends the gesture again at the person's tap; level-up and creation purchases are **locked**; nothing is kept to be sent later (R-7) |
 | refusal | a character the account cannot read: « Page introuvable. » (the same for an unknown id); a write refused (the character was reassigned meanwhile): the value springs back, « Vous ne pouvez pas modifier ce personnage. » |
 | conflict | « Cette fiche a changé » + « Recharger » |
