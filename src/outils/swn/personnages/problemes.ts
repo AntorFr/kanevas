@@ -39,8 +39,11 @@ function competencesNommees(P: Histoire): string[] {
 const entreeAbsente = (P: Histoire, ix: Index, erreurs: string[]): boolean =>
   erreurs.some((e) => /: absente? du catalogue/.test(e)) || competencesNommees(P).some((c) => !ix.comp[c])
 
-/** One choice of a level: how to put it back, and how its line names it. */
-interface Choix { remettre: (n: Niveau) => Niveau; phrase: (competences: Record<string, number>) => string | null }
+/**
+ * One choice of a level: how to put it back, and how its line names it, from the skills of the replay so far and the
+ * purchases of each skill already refused at this level. `competence` is the skill a purchase raises.
+ */
+interface Choix { competence?: string; remettre: (n: Niveau) => Niveau; phrase: (competences: Record<string, number>, refuses: Record<string, number>) => string | null }
 
 /** The choices of a level in the module's order: the talent, the purchases, then the free techniques. */
 function choixDe(N: Niveau, ix: Index): Choix[] {
@@ -48,7 +51,11 @@ function choixDe(N: Niveau, ix: Index): Choix[] {
   const talent = N.talent
   if (talent) choix.push({ remettre: (n) => ({ ...n, talent }), phrase: () => `prend le talent ${ix.tal[talent.id]?.nom ?? talent.id}` })
   for (const a of N.achats ?? []) {
-    choix.push({ remettre: (n) => ({ ...n, achats: [...(n.achats ?? []), a] }), phrase: (c) => phraseAchat(a, c, ix) })
+    choix.push({
+      ...(a.type === 'competence' ? { competence: a.id } : {}),
+      remettre: (n) => ({ ...n, achats: [...(n.achats ?? []), a] }),
+      phrase: (c, refuses) => phraseAchat(a, c, refuses, ix),
+    })
   }
   for (const id of N.techniques_gratuites ?? []) {
     choix.push({
@@ -59,10 +66,10 @@ function choixDe(N: Niveau, ix: Index): Choix[] {
   return choix
 }
 
-function phraseAchat(a: Achat, competences: Record<string, number>, ix: Index): string | null {
+function phraseAchat(a: Achat, competences: Record<string, number>, refuses: Record<string, number>, ix: Index): string | null {
   if (a.type === 'competence') {
-    const actuel = competences[a.id]
-    return `achète ${ix.comp[a.id]?.nom ?? a.id}-${actuel === undefined ? 0 : actuel + 1}`
+    // The rank the history bought: a refused purchase stays out of the replay but still counts in the next one's name.
+    return `achète ${ix.comp[a.id]?.nom ?? a.id}-${(competences[a.id] ?? -1) + 1 + (refuses[a.id] ?? 0)}`
   }
   if (a.type === 'attribut') return `augmente ${ATTRIBUTS[a.id] ?? a.id}`
   if (a.type === 'technique') return `achète la technique ${ix.tech[a.id]?.nom ?? a.id}`
@@ -97,12 +104,14 @@ export function problemesDe(histoire: Histoire, catalogue: Catalogue, reglages?:
       const nu = fautes(etat)
       if (nu.length) return nu
       const lignes: string[] = []
+      const refuses: Record<string, number> = {}
       for (const choix of choixDe(N, ix)) {
         const candidat = choix.remettre(courant)
         const apres = rejouer([...tenus, candidat])
         const ajoutees = fautes(apres)
         if (ajoutees.length) {
-          const phrase = choix.phrase(etat.competences)
+          const phrase = choix.phrase(etat.competences, refuses)
+          if (choix.competence !== undefined) refuses[choix.competence] = (refuses[choix.competence] ?? 0) + 1
           lignes.push(phrase === null ? ajoutees[0]! : `Le niveau ${L} ${phrase}, qui n'est plus possible.`)
         } else {
           courant = candidat
