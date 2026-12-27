@@ -1,7 +1,7 @@
 # Status — kanevas
 
 Un état, pas un journal : ce qui existe aujourd'hui, ce qui reste, les pièges encore vrais. L'historique est dans `git log`, les
-versions et les Releases ; le plan et le différé dans le magasin de pilotage.
+versions et les Releases ; le plan et le différé dans le magasin.
 
 ## État
 
@@ -19,11 +19,11 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` seul ; rien de Rust à l'exécution.
 - **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; le déploiement est un changement de `k8s-home-lab`.
 - **Navigation de l'univers** (epic `kanevas-navigation-univers`) : menu E-42, cadres par nature d'écran, ouverture rapide
-  E-44, annexe E-43 (AD-annexe), galaxie E-21 et système E-23 en surface (`socle/navigation-cartes-rendu.md`) ; doc dans
+  E-44, annexe E-43 (AD-annexe), galaxie E-21 etB:dans⟧T::⟧ système E-23 en surface (`socle/navigation-cartes-rendu.md`) ; doc dans
   `docs/systemes/socle/navigation.md` ; `menu.ts` remplace `items.ts`.
 - **Epics sur leur branche, doc à l'ancienne** : `kanevas-personnages`, `kanevas-factions` ; leur rattrapage de `main` range leur
   texte selon la correspondance publiée dans la discussion de `kanevas-docs-regime`.
-- **Suite lente** : le jeu du socle entier a dépassé 120 min ; `delai:` de `.sdlc.yaml` vaut 180 min ; un jeu coupé par
+- **Suite lente** : le jeu du socle entier a dépassé 120 min et approche la borne de 180 min du pod (`delai:` de `.sdlc.yaml`) ; un jeu coupé par
   l'échéance n'est pas un rouge, il se relance.
 - **Pellicule** : page `docs/systemes/mediatheque/pellicule.md`. Hors tranche : transformer les fiches existantes, défilement automatique, vidéos, dépôt depuis l'appareil, notation apprise à l'assistant.
 

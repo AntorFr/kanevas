@@ -52,7 +52,7 @@ function useImage(adresse: string, actif: boolean, essai: number): Image {
 
 /** The preview's side: drawn by the core in the browser (about 25 ms), close enough to the sharp picture that the frame never shows
  *  pixels while the route's image arrives (a render can take a second on the server). */
-export const COTE_APERCU = 256;
+const COTE_APERCU = 256;
 
 /** The kinds a photograph is taken of: the core's planets (a moon takes the same kinds). */
 const PLANETES = new Set(['tellurique', 'verrouillee', 'glace', 'rocheux', 'lave', 'gazeuse']);

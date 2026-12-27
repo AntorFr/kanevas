@@ -28,6 +28,7 @@ No `waitForTimeout` exists in `src/` and `frontend/src/`, and no statement-level
 
 - Without Playwright or Chromium the suite fails: `harnais.test.ts` throws a clear error at import, every screen test file fails and the suite exits non-zero ([AD-harnais-4](../../adr/ad-harnais-4-without-playwright-the-suite-fails.md)). `skipBrowser` is exported and is always `false`; the `skip: skipBrowser` guards of the test files stay inert. `scripts/tests-attestes.mjs` installs Playwright when it is absent. The Node-only route therefore covers typecheck and the non-e2e tests only.
 - `ensureBuilt()` compares the newest mtime of `src/`, `frontend/src/`, `frontend/index.html` and the build configurations with `dist/server.js` and `dist/public/index.html`, and runs `npm run build` (its output kept in the failure message) when the sources are newer or `dist/` is missing ([AD-harnais-5](../../adr/ad-harnais-5-dist-is-rebuilt-before-the-screen-tests.md)). Under `tests:attestes`, which builds first, nothing is rebuilt.
+- `ensureBuilt()` lets one build at a time run per clone: it takes a SQLite lock (`node_modules/.kanevas-build.lock`, a wait of up to 300 s), then decides under it whether to build. Two builds side by side would empty `dist/public` under each other's server. A killed process or a failed build releases the lock. A test file that runs `npm run build` itself is outside it.
 
 ## Proof
 

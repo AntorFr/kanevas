@@ -12,7 +12,7 @@ Prevents: a body that grows when the user zooms, a label hidden by a corona, a l
 
 ## Decision
 
-`frontend/src/outils/swn/galaxie/carte-geometrie.ts` holds `rayonAstre(taille, ecartOrbite, genre, ajuste)` (signature refined by AD-echelle-1; a body is at most about half the spacing between two orbits, with a readable floor in pixels; a star is a modest disc; the corona is a drawn halo, never part of the radius), `pointsDeSaut`, `grainsDeCeinture`, `queueDeComete`, `trajectoireDeComete` (an ellipse from the perihelion, the star at a focus, in the sense of its settings). Each is pure (no DOM, no clock, no random without a seed passed in) and tested on literal values; `placerEtiquettes` (AD-carte-4) takes the new halos and the arrows as `obstacles`.
+`frontend/src/outils/swn/galaxie/carte-geometrie.ts` holds `rayonAstre(taille, ecartOrbite, genre, ajuste)` (signature refined by AD-echelle-1; a body is at most about half the spacing between two orbits, with a readable floor in pixels; a star is a modest disc; the corona is a drawn halo, never part of the radius), `pointsDeSaut`, `reperesReference`, `trajectoireDeComete` (an ellipse from the perihelion, the star at a focus, in the sense of its settings); the sky, the rocks and the comet's tail are in `ciel-systeme.ts` (`rochersDeCeinture`, `nuageDe`, `traceComete`). Each is pure (no DOM, no clock, no random without a seed passed in) and tested on literal values; `placerEtiquettes` (AD-carte-4) takes the new halos and the arrows as `obstacles`.
 
 ## Rejected options
 

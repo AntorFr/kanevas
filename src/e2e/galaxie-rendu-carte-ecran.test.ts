@@ -13,6 +13,10 @@ import { connecte, launch, skipBrowser, startServer, type Any, type Server } fro
 
 const SHOTS = '/tmp/cap-galaxie-rendu-carte';
 mkdirSync(SHOTS, { recursive: true });
+/** The heart colour of a star by spectral class, as the map paints it. */
+const COEURS: Record<string, readonly number[]> = {
+  M: [255, 205, 160], K: [255, 228, 180], G: [255, 248, 210], F: [255, 252, 235], A: [238, 243, 255], B: [215, 230, 255],
+};
 
 describe('E-21 la carte de la galaxie : étoiles par classe et taille, ouverture sur la zone connue', { skip: skipBrowser, timeout: 600000 }, () => {
   let srv: Server;
@@ -22,9 +26,9 @@ describe('E-21 la carte de la galaxie : étoiles par classe et taille, ouverture
   const sql = (fn: (db: Any) => void) => { const db = new Database(dbPath); try { fn(db); } finally { db.close(); } };
   const systeme = (page: Any, nom: string) => page.locator(`g.gx-systeme[aria-label="${nom}"]`);
 
-  const ouvre = async (compte: string, schema: 'light' | 'dark', largeur: number) => {
+  const ouvre = async (compte: string, schema: 'light' | 'dark', largeur: number, densite = 1) => {
     const a = await connecte(browser, srv.base, compte);
-    const ctx = await browser.newContext({ storageState: await a.ctx.storageState(), colorScheme: schema, baseURL: srv.base, viewport: { width: largeur, height: 900 } });
+    const ctx = await browser.newContext({ storageState: await a.ctx.storageState(), colorScheme: schema, baseURL: srv.base, viewport: { width: largeur, height: 900 }, deviceScaleFactor: densite });
     await a.ctx.close();
     const page = await ctx.newPage();
     await page.goto(adresse);
@@ -67,6 +71,35 @@ describe('E-21 la carte de la galaxie : étoiles par classe et taille, ouverture
   }, { timeout: 120000 });
   after(async () => { await browser?.close(); srv?.stop(); });
 
+  // The map lays its SVG marks at render and paints its canvas at the next frame: a mark on screen does not say the sky is there.
+  // Both canvas reads wait, in the page and frame by frame, for the expected colour; a timeout is swallowed, the assertions that
+  // follow read the canvas again and report what was painted.
+  const attendsPeint = (page: Any, condition: (arg: Any) => unknown, arg: Any) =>
+    page.waitForFunction(condition, arg, { timeout: 15000, polling: 'raf' }).catch(() => undefined);
+  /** In the page: the class and canvas pixel of each drawn star in view; with `coeurs`, whether there are some and all are painted. */
+  const etoilesTirees = (coeurs: Record<string, readonly number[]> | null): Any => {
+    const c = document.querySelector('canvas.gx-fond') as HTMLCanvasElement, b = c.getBoundingClientRect(), g = c.getContext('2d')!;
+    const lues = [...document.querySelectorAll('circle.gx-genere')].map((m) => ({ classe: m.getAttribute('data-classe') ?? '', t: m.getBoundingClientRect() }))
+      .map(({ classe, t }) => ({ classe, x: Math.floor(((t.x + t.width / 2 - b.x) * c.width) / b.width), y: Math.floor(((t.y + t.height / 2 - b.y) * c.height) / b.height) }))
+      .filter(({ x, y }) => x >= 0 && y >= 0 && x < c.width && y < c.height)
+      .map(({ classe, x, y }) => ({ classe, rgb: [...g.getImageData(x, y, 1, 1).data.slice(0, 3)] }));
+    if (!coeurs) return lues;
+    return lues.length > 0 && lues.every((p) => p.rgb.every((v, i) => Math.abs(v - coeurs[p.classe]![i]!) <= 30));
+  };
+
+  // and each drawn star is painted in the colour of its class: the canvas pixel at its centre is the heart of its glow. A drawn
+  // star is a few px wide and its glow falls off at once: the same view at 4 device px per CSS px, so that the pixel is the heart.
+  const peintesDeLeurClasse = async (schema: 'light' | 'dark') => {
+    const { page, ctx } = await ouvre('Antor', schema, 1280, 4);
+    await page.locator('circle.gx-genere').first().waitFor();
+    await attendsPeint(page, etoilesTirees, COEURS);
+    const peintes = await page.evaluate(etoilesTirees, null);
+    await ctx.close();
+    assert.ok(new Set(peintes.map((p: Any) => p.classe)).size >= 2, `des étoiles de classes différentes sont lues (${peintes.length} lues)`);
+    const ecarts = peintes.map((p: Any) => ({ ...p, ecart: Math.max(...p.rgb.map((v: number, i: number) => Math.abs(v - COEURS[p.classe]![i]!))) }));
+    assert.deepEqual(ecarts.filter((p: Any) => !(p.ecart <= 30)), [], 'chaque étoile tirée est peinte de la couleur de sa classe');
+  };
+
   const ouverture = async (schema: 'light' | 'dark') => {
     {
       const { page, ctx } = await ouvre('Antor', schema, 1280);
@@ -74,13 +107,20 @@ describe('E-21 la carte de la galaxie : étoiles par classe et taille, ouverture
       await page.locator('circle.gx-genere').first().waitFor();
       for (const nom of ['Port-Sel', 'Vael', 'Hesper', 'Station fantôme']) assert.equal(await dansLaCarte(page, nom), true, `${nom} est dans le cadre à l'ouverture`);
       for (const nom of ['Port-Sel', 'Vael', 'Hesper']) assert.equal(await systeme(page, nom).locator('text', { hasText: nom }).count(), 1, `le nom de ${nom} est écrit`);
+      // the free colour #d8352a, its heart paled 60 % toward white (239, 174, 170), once the canvas is painted
+      await attendsPeint(page, () => {
+        const t = document.querySelector('g.gx-systeme[aria-label="Vael"] .gx-zone-touche')!.getBoundingClientRect();
+        const c = document.querySelector('canvas.gx-fond') as HTMLCanvasElement, b = c.getBoundingClientRect();
+        const d = c.getContext('2d')!.getImageData(Math.round(((t.x + t.width / 2 - b.x) * c.width) / b.width), Math.round(((t.y + t.height / 2 - b.y) * c.height) / b.height), 1, 1).data;
+        return Math.abs(d[0]! - 239) <= 30 && Math.abs(d[1]! - 174) <= 30 && Math.abs(d[2]! - 170) <= 30;
+      }, null);
       const [vael, port] = [await disque(page, 'Vael'), await disque(page, 'Port-Sel')];
       assert.ok(vael.r > port.r, `Vael (taille 1) est plus grand que Port-Sel (taille 0) : ${vael.r} / ${port.r}`);
       // carte-allure: the radius is `rayonSysteme(tailleDessin(t), k) × k` (the glows grow slower than the map): at the opening view it is
       // no longer the fixed 12 / 3 px, but the sizes stay in the ratio of their drawing scales (0.65 + 1.45 t: 2.1 for 1, 0.65 for 0).
       assert.ok(Math.abs(vael.r / port.r - 2.1 / 0.65) < 0.05, `les rayons suivent l'échelle de dessin des tailles : ${vael.r} / ${port.r}`);
       assert.ok(vael.r <= 14 && port.r >= 2, `rayons bornés : ${vael.r} / ${port.r}`);
-      // the free colour #d8352a, its heart paled 60 % toward white (239, 174, 170), read within a few levels
+      // read within a few levels
       const [rr, gg, bb] = vael.fond.match(/\d+/g)!.map(Number);
       assert.ok(Math.abs(rr - 239) <= 30 && Math.abs(gg - 174) <= 30 && Math.abs(bb - 170) <= 30, `la couleur libre gagne : ${vael.fond}`);
       assert.notEqual(port.fond, vael.fond);
@@ -89,6 +129,7 @@ describe('E-21 la carte de la galaxie : étoiles par classe et taille, ouverture
       // carte-allure: the marks `circle.gx-genere` are invisible: the class colour lives in their `data-classe`
       const fonds = await page.locator('circle.gx-genere').evaluateAll((cs: Element[]) => new Set(cs.map((c) => c.getAttribute('data-classe'))).size);
       assert.ok(fonds >= 2, `les étoiles tirées ne sont pas toutes de la même couleur (${fonds})`);
+      await peintesDeLeurClasse(schema);
       const rayons = await page.locator('circle.gx-genere').evaluateAll((cs: Element[]) => new Set(cs.map((c) => c.getAttribute('r'))).size);
       assert.ok(rayons >= 2, 'les étoiles tirées ne sont pas toutes de la même taille');
       const fondCarte = await page.locator('.gx-carte').evaluate((e: Element) => getComputedStyle(e).backgroundColor);
