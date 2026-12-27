@@ -65,7 +65,7 @@ One guard (AD-personnages-5); a control is never shown greyed to whom has not th
 | refused by the module | the module's reason in the banner (« Il manque 2 XP pour le niveau 3. »); nothing written. Never met through an offered button (B-177) |
 | conflict | « Cette fiche a changé » + « Recharger » at the top of the page; nothing written; the banner stays open on the new values |
 | refusal | « Vous ne pouvez pas modifier ce personnage. » at the top of the page; the banner closes, the controls of a level disappear |
-| offline | after a write with no answer, or the browser's `offline` event: « Connexion perdue — rien n'a été enregistré. » + « Vérifier la connexion » (reads the view again) at the top of the banner (of the page when it is closed), and the line « Hors connexion : les choix du niveau attendent la connexion. »; every control that writes is disabled until the `online` event or a read that succeeds; « C'est fini » stays. Nothing is kept to send later: this replaces, for a level, the « Réessayer » of play |
+| offline | after a write with no answer, or the browser's `offline` event: « Connexion perdue — rien n'a été enregistré. » + « Vérifier la connexion » (reads the view again) at the top of the banner (of the page when it is closed), and the line « Hors connexion : les choix du niveau attendent la connexion. »; every control that writes is disabled until the `online` event or a read that succeeds, which also takes the messages away; « C'est fini » stays. Nothing is kept to send later: this replaces, for a level, the « Réessayer » of play |
 | step left | an amber numbered pastille, « C'est fini » inert; every option still shown |
 | invalid die | « Un dé va de 1 à 6. » under the field; a maximum that is not a whole number of at least 1: « Saisissez un nombre entier. »; nothing sent |
 | no talent at this level | no « Un talent » step, no pill for it, the socle's list of talents |
@@ -99,7 +99,7 @@ Characters: the seed's Marta Venn (Lame, level 1, 1 XP, linked to Léa) and inve
 - Given level 20 (invented view), then « Niveau maximum » and no « Passer au niveau ».
 - Given a talent with a bonus skill taken (invented view), then « +3 points vers <compétence> » shows on its card, and a box carries its name.
 - Given the seed, then Marta's and Orlan's headers say « ✓ Conforme aux règles », for Léa on hers and for Mira on both; a tap opens the text, Escape closes it and gives the focus back.
-- Given a character whose level 3 bought Bagarre and a catalogue that now makes Bagarre psychic, then the header says « ⚠ 1 problème de règles », its panel « Le niveau 3 achète Bagarre-0, qui n'est plus possible. »; hit points still change; no purchase is offered, each option is greyed with that line, and « Passer au niveau » is hidden; once level 3 is undone, the mark is green.
+- Given a character whose level 3 bought Bagarre and a catalogue that now makes Bagarre psychic, then the header says « ⚠ 1 problème de règles », its panel « Le niveau 3 achète Bagarre-0, qui n'est plus possible. »; hit points still change; « Passer au niveau 4 » is hidden although « Modification libre » is set; when she presses « Changer les choix du niveau 3 », then no purchase is offered and each option gives that line as its reason; once she has pressed « Annuler le passage au niveau 3 » there, the mark is green and « Passer au niveau 3 » is back.
 - Given a catalogue that no longer has an entry the character names, then no mark shows.
 - Given the server failing on « +1 », then « Impossible d'enregistrer ce choix. » and « Réessayer » show in the banner and nothing changes.
 - Given the sheet changed meanwhile, when Léa presses « +1 », then « Cette fiche a changé » and « Recharger » show, and the banner is still open after it.
@@ -110,6 +110,7 @@ Characters: the seed's Marta Venn (Lame, level 1, 1 XP, linked to Léa) and inve
 - Given a filter with no card, then « Aucun talent de ce genre à prendre. »; given 40 cards and a name of 60 characters (invented view), then nothing scrolls sideways at 834 px.
 - Given a finished level, when the banner is closed, then no gesture of the level shows, « Relancer » included; Mira's « Changer les choix du niveau 2 » shows it.
 - Given a maximum typed « 2,5 », then « Saisissez un nombre entier. » shows and nothing is sent.
-- Given the connection lost during a write, then « Connexion perdue — rien n'a été enregistré. » shows; when it is back, « Vérifier la connexion » unlocks the level and nothing was sent by itself.
+- Given the connection lost during a write, then « Connexion perdue — rien n'a été enregistré. » shows; when it is back (the browser's `online` event), then the level unlocks, both messages go and nothing was sent by itself.
+- Given a write whose answer never comes while the browser still believes it is online (the test cuts the action's route), when she presses « Vérifier la connexion » and the read succeeds, then the level unlocks and both messages go; if it fails, they stay.
 - Given the connection lost, then « Hors connexion : les choix du niveau attendent la connexion. » shows, every control that writes is disabled and « C'est fini » stays.
 - Given 834 px and 700 px, in light and dark, then the captures match the mockup's views, the banner keeps two rows; under a coarse pointer every command of the level is at least 44 px and none is covered.
