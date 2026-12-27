@@ -57,7 +57,7 @@ export interface DroitsPersonnage { identite: boolean; supprimer: boolean; xp: b
 
 export interface VuePersonnage {
   id: number; nom: string; joueur: { nom: string } | null;
-  fiche: FichePersonnage; erreurs: string[]; perime: boolean;
+  fiche: FichePersonnage; non_apprises: Competence[]; erreurs: string[]; perime: boolean;
   version_jeu: number; etat_jeu: Jeu;
   droits: DroitsPersonnage; version: number; xp: number; libre: boolean; notes: string;
   ficheDeLaBase: { id: number; titre: string } | null; portrait: { id: number; url: string } | null;

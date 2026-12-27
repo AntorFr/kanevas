@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 
@@ -70,7 +70,8 @@ function PageLue({ universId, initiale, suffixe, onIntrouvable, onglet: brut, ch
   const jeu = useGestes(universId, initiale, suffixe);
   const { vue } = jeu;
   useTitreAriane(vue.nom);
-  const f = vue.fiche;
+  // « Compétences » is one list, the skills not learnt included: each can be rolled (B-178).
+  const f = useMemo(() => ({ ...vue.fiche, competences: [...vue.fiche.competences, ...vue.non_apprises] }), [vue]);
   const psychique = f.disciplines.length > 0;
   const onglet = ongletDe(brut, psychique);
   const onglets = ONGLETS.filter((o) => o.id !== 'psy' || psychique);
