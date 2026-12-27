@@ -12,8 +12,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterApi } = await import('./monde-routes-api.js');
+type App = Awaited<ReturnType<typeof monterApi>>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -33,7 +33,7 @@ function imprime(sortie: string) {
 }
 
 async function monter(): Promise<{ app: App; cookie: string }> {
-  const app = await buildApp();
+  const app = await monterApi();
   aFermer.push(() => app.close());
   app.assistantDeps.config = { CLAUDE_CODE_OAUTH_TOKEN: '', KANEVAS_STUB: '1' } as Any;
   const res = await app.inject({
@@ -102,7 +102,7 @@ describe('kanevas-connexion-claude-com : « Connecter » avec une adresse sur cl
 
   // Exclusion : hors du groupe admin, la route reste introuvable, même avec une adresse valide.
   it('un compte hors du groupe admin n’ouvre pas de connexion : 404', async () => {
-    const app = await buildApp();
+    const app = await monterApi();
     aFermer.push(() => app.close());
     app.connexionClaude.options.programme = imprime(SORTIE_CLI);
     const res = await app.inject({

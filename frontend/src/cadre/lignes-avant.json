@@ -1,0 +1,398 @@
+{
+ "monde": "un univers « Essai », types Personnages, Lieux et Aventures activés ; outils « Galaxie » et « Concepteur de vaisseaux », battle map activée ; lu sur le code de origin/main (items.ts, Barre.tsx) avant tout changement ; `:ref` est la référence de l'univers",
+ "mj": [
+  {
+   "libelle": "Rechercher",
+   "adresse": "/univers/:ref/recherche",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Vue d’ensemble",
+   "adresse": "/univers/:ref",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Comptes-rendus",
+   "adresse": "/univers/:ref/comptes-rendus",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Cartes",
+   "adresse": "/univers/:ref/cartes",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Médiathèque",
+   "adresse": "/univers/:ref/mediatheque",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Concepteur de vaisseaux",
+   "adresse": "/univers/:ref/outils/swn/vaisseaux",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Bibliothèque",
+   "adresse": "/univers/:ref/outils/battlemap/assets",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Personnages",
+   "adresse": "/univers/:ref/fiches/personnages",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Lieux",
+   "adresse": "/univers/:ref/fiches/lieux",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Aventures",
+   "adresse": "/univers/:ref/fiches/aventures",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Membres",
+   "adresse": "/univers/:ref/membres",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Paramètres",
+   "adresse": "/univers/:ref/parametres",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Accès par API",
+   "adresse": "/univers/:ref/acces-api",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Historique",
+   "adresse": "/univers/:ref/historique",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Essai",
+   "adresse": "/univers/:ref",
+   "origine": "selecteur"
+  },
+  {
+   "libelle": "Mes univers",
+   "adresse": "/",
+   "origine": "selecteur"
+  },
+  {
+   "libelle": "Systèmes de jeu",
+   "adresse": "/systemes",
+   "origine": "selecteur"
+  },
+  {
+   "libelle": "Mes jetons d’API",
+   "adresse": "/compte/jetons",
+   "origine": "compte"
+  },
+  {
+   "libelle": "Se déconnecter",
+   "adresse": null,
+   "origine": "compte"
+  }
+ ],
+ "joueur": [
+  {
+   "libelle": "Rechercher",
+   "adresse": "/univers/:ref/recherche",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Vue d’ensemble",
+   "adresse": "/univers/:ref",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Comptes-rendus",
+   "adresse": "/univers/:ref/comptes-rendus",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Cartes",
+   "adresse": "/univers/:ref/cartes",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Médiathèque",
+   "adresse": "/univers/:ref/mediatheque",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Concepteur de vaisseaux",
+   "adresse": "/univers/:ref/outils/swn/vaisseaux",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Bibliothèque",
+   "adresse": "/univers/:ref/outils/battlemap/assets",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Personnages",
+   "adresse": "/univers/:ref/fiches/personnages",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Lieux",
+   "adresse": "/univers/:ref/fiches/lieux",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Aventures",
+   "adresse": "/univers/:ref/fiches/aventures",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Essai",
+   "adresse": "/univers/:ref",
+   "origine": "selecteur"
+  },
+  {
+   "libelle": "Mes univers",
+   "adresse": "/",
+   "origine": "selecteur"
+  },
+  {
+   "libelle": "Systèmes de jeu",
+   "adresse": "/systemes",
+   "origine": "selecteur"
+  },
+  {
+   "libelle": "Mes jetons d’API",
+   "adresse": "/compte/jetons",
+   "origine": "compte"
+  },
+  {
+   "libelle": "Se déconnecter",
+   "adresse": null,
+   "origine": "compte"
+  }
+ ],
+ "mj-mode-joueur": [
+  {
+   "libelle": "Rechercher",
+   "adresse": "/univers/:ref/recherche?mode=joueur",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Vue d’ensemble",
+   "adresse": "/univers/:ref",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Comptes-rendus",
+   "adresse": "/univers/:ref/comptes-rendus",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Cartes",
+   "adresse": "/univers/:ref/cartes",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Médiathèque",
+   "adresse": "/univers/:ref/mediatheque",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Concepteur de vaisseaux",
+   "adresse": "/univers/:ref/outils/swn/vaisseaux?mode=joueur",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Bibliothèque",
+   "adresse": "/univers/:ref/outils/battlemap/assets?mode=joueur",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Personnages",
+   "adresse": "/univers/:ref/fiches/personnages",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Lieux",
+   "adresse": "/univers/:ref/fiches/lieux",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Aventures",
+   "adresse": "/univers/:ref/fiches/aventures",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Membres",
+   "adresse": "/univers/:ref/membres",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Paramètres",
+   "adresse": "/univers/:ref/parametres",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Accès par API",
+   "adresse": "/univers/:ref/acces-api",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Essai",
+   "adresse": "/univers/:ref",
+   "origine": "selecteur"
+  },
+  {
+   "libelle": "Mes univers",
+   "adresse": "/",
+   "origine": "selecteur"
+  },
+  {
+   "libelle": "Systèmes de jeu",
+   "adresse": "/systemes",
+   "origine": "selecteur"
+  },
+  {
+   "libelle": "Mes jetons d’API",
+   "adresse": "/compte/jetons",
+   "origine": "compte"
+  },
+  {
+   "libelle": "Se déconnecter",
+   "adresse": null,
+   "origine": "compte"
+  }
+ ],
+ "administrateur-membre": [
+  {
+   "libelle": "Rechercher",
+   "adresse": "/univers/:ref/recherche",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Vue d’ensemble",
+   "adresse": "/univers/:ref",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Comptes-rendus",
+   "adresse": "/univers/:ref/comptes-rendus",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Cartes",
+   "adresse": "/univers/:ref/cartes",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Médiathèque",
+   "adresse": "/univers/:ref/mediatheque",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Concepteur de vaisseaux",
+   "adresse": "/univers/:ref/outils/swn/vaisseaux",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Bibliothèque",
+   "adresse": "/univers/:ref/outils/battlemap/assets",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Personnages",
+   "adresse": "/univers/:ref/fiches/personnages",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Lieux",
+   "adresse": "/univers/:ref/fiches/lieux",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Aventures",
+   "adresse": "/univers/:ref/fiches/aventures",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Membres",
+   "adresse": "/univers/:ref/membres",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Paramètres",
+   "adresse": "/univers/:ref/parametres",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Accès par API",
+   "adresse": "/univers/:ref/acces-api",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Historique",
+   "adresse": "/univers/:ref/historique",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Administration",
+   "adresse": "/administration",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Essai",
+   "adresse": "/univers/:ref",
+   "origine": "selecteur"
+  },
+  {
+   "libelle": "Mes univers",
+   "adresse": "/",
+   "origine": "selecteur"
+  },
+  {
+   "libelle": "Systèmes de jeu",
+   "adresse": "/systemes",
+   "origine": "selecteur"
+  },
+  {
+   "libelle": "Mes jetons d’API",
+   "adresse": "/compte/jetons",
+   "origine": "compte"
+  },
+  {
+   "libelle": "Se déconnecter",
+   "adresse": null,
+   "origine": "compte"
+  }
+ ],
+ "administrateur-sans-role": [
+  {
+   "libelle": "Mes univers",
+   "adresse": "/",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Systèmes de jeu",
+   "adresse": "/systemes",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Administration",
+   "adresse": "/administration",
+   "origine": "barre-laterale"
+  },
+  {
+   "libelle": "Mes jetons d’API",
+   "adresse": "/compte/jetons",
+   "origine": "compte"
+  },
+  {
+   "libelle": "Se déconnecter",
+   "adresse": null,
+   "origine": "compte"
+  }
+ ]
+}

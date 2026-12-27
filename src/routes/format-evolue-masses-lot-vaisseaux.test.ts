@@ -24,7 +24,7 @@ const fichier = (natures: Any) => ({ catalogue: 'swn/vaisseaux', version: 'essai
 const choix = (quantite: number) => [{ nature: 'amenagements', cle: CLE, quantite }];
 
 async function monde(): Promise<Monde> {
-  const srv = await startServer({ KANEVAS_SANS_SEMIS: '' });
+  const srv = await startServer({ KANEVAS_SANS_SEMIS: '' }, PARTIES_CARTE_SPATIALE);
   servers.push(srv);
   const cookies: Record<string, string> = {};
   const api = async (compte: string, methode: string, chemin: string, corps?: unknown): Promise<Rep> => {
@@ -67,6 +67,7 @@ const calcul = (m: Monde, quantite: number, coque = 'eclaireur') => m.api('lea',
 const codes = (r: Rep) => (r.json.alertes as Any[]).map((a) => a.code);
 
 import { startServer, type Any, type Server } from './serveur-lot-vaisseaux.ts';
+import { PARTIES_CARTE_SPATIALE } from '../outils/swn/monde-carte-spatiale.ts';
 describe('B-80 import du catalogue : une masse multiple de 0,5', () => {
   it('nominal : un élément de masse 0,5 est créé, inchangé au rejeu, sans doublon ; son résumé dit « masse 0,5 »', async () => {
     const m = await monde();

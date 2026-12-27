@@ -2,7 +2,7 @@ import type { Db } from '../db/db.js';
 import { ErreurService, introuvable, refuse } from './erreurs.js';
 import { resolveurFichiers, resolveurFichiersEnAttente } from './fichiers-lecture.js';
 import { etatGere } from './sections-gerees-etat.js';
-import { extraireLiens, rendreMarkdown, type ResolveurLiens } from './markdown.js';
+import { extraireLiens, rendreMarkdown, type ResolveurLiens, type ResolveurSons } from './markdown.js';
 import type { Acteur, Audience, Role, SectionRow, SectionVue } from './types.js';
 
 /** The caller's role in a universe, read from `membres` on every call (AD-9). */
@@ -316,6 +316,15 @@ export function resolveurLiens(
 }
 
 /**
+ * The resolver of the `son:cle:K` of a text (AD-sons-7), set by `services/sons.ts` when it loads: `sons.ts` imports this
+ * file, so it cannot be imported here without a cycle at evaluation. Without it the text stays as written.
+ */
+let fabriqueResolveurSons: ((db: Db, universId: number, role: Role, acteur: Acteur, source: string) => ResolveurSons | undefined) | null = null;
+export function poserResolveurSons(f: NonNullable<typeof fabriqueResolveurSons>): void {
+  fabriqueResolveurSons = f;
+}
+
+/**
  * The rendered text of a section for a reader (AD-96, AD-114 5): the GM outside player mode reads the
  * whole source with the block container, everyone else the public text, links resolved for them.
  * `markdown` is the form the assistant receives for a readable link.
@@ -336,6 +345,7 @@ export function rendreSection(
     liens: resolveurLiens(db, universId, role, acteur, source),
     fichiers: resolveurFichiers(db, universId, role, acteur, source),
     fichiersEnAttente: resolveurFichiersEnAttente(role, acteur),
+    sons: fabriqueResolveurSons?.(db, universId, role, acteur, source),
     formeLiens,
   });
 }

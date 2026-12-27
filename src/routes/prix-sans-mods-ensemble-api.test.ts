@@ -9,12 +9,13 @@
 import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import { startServer, type Any, type Server } from './serveur-lot-vaisseaux.ts';
+import { PARTIES_CARTE_SPATIALE } from '../outils/swn/monde-carte-spatiale.ts';
 
 const servers: Server[] = [];
 after(() => { servers.forEach((s) => s.stop()); });
 
 async function monde() {
-  const srv = await startServer({ KANEVAS_SANS_SEMIS: '' });
+  const srv = await startServer({ KANEVAS_SANS_SEMIS: '' }, PARTIES_CARTE_SPATIALE);
   servers.push(srv);
   const r = await fetch(`${srv.base}/connexion-bouchon`, { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'compte=lea' });
   const cookie = (r.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');

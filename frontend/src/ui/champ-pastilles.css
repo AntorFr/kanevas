@@ -1,0 +1,7 @@
+/* Pill field (champ-pastilles.tsx) */
+.pastilles-saisies { display: flex; flex-wrap: wrap; gap: var(--e-2); list-style: none; margin: var(--e-2) 0 0; padding: 0; }
+.pastilles-saisies .pastille { max-width: 100%; padding-right: 4px; }
+.pastilles-saisies .texte-pastille { overflow: hidden; text-overflow: ellipsis; }
+.pastilles-saisies button { display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.pastilles-saisies button:hover { background: var(--bord); }
+.pastilles-saisies button:disabled { cursor: default; opacity: 0.5; }

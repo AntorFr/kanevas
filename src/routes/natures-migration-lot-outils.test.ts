@@ -13,7 +13,7 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 process.env.DB_PATH = join(dir, 'k.db');
 const { migrate, openDb } = await import('../db/db.js');
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 
 describe('Natures: a database of the previous schema', () => {
   test('after the migration the three old relations answer nature "" with their old text, « Mentionnée dans » keeps them, a nature relation is added and its replay is 409', async () => {
@@ -44,7 +44,7 @@ describe('Natures: a database of the previous schema', () => {
       rel.run(2, 2, 'surveille', d);
       rel.run(3, 3, 'y fait passer ses cargaisons', d);
       db.close();
-      const app = await buildApp();
+      const app = await monterApi();
       const res = await app.inject({ method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: 'compte=antor' });
       const c = res.cookies.find((x) => x.name === 'kanevas_session');
       assert.ok(c);

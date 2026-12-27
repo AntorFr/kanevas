@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { fichiersTmp, listerTmp } from './fichiers-temporaires.js';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,8 +12,8 @@ process.env.KANEVAS_STUB = '1';
 process.env.ATTACHMENTS_DIR = RACINE;
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterInstance } = await import('./monde-routes-instance.js');
+type App = Awaited<ReturnType<typeof monterInstance>>;
 type Hote = { cookie: string };
 type Verbe = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
@@ -51,12 +52,12 @@ const envoyer = (app: App, h: Hote, method: 'POST' | 'PUT', url: string, nom: st
   return app.inject({ method, url, headers: { ...h, 'content-type': m['content-type'] }, payload: m.payload });
 };
 
-const fichiers = () => readdirSync(RACINE, { recursive: true, withFileTypes: true }).filter((e) => e.isFile());
+const fichiers = () => fichiersTmp(RACINE);
 const lignes = (app: App) => (app.db.prepare('SELECT COUNT(*) AS n FROM cartes').get() as { n: number }).n;
 
 async function monter() {
-  for (const n of readdirSync(RACINE)) if (n !== 'tmp') rmSync(join(RACINE, n), { recursive: true, force: true });
-  const app = await buildApp();
+  for (const n of listerTmp(RACINE)) if (n !== 'tmp') rmSync(join(RACINE, n), { recursive: true, force: true });
+  const app = await monterInstance();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const teo = await connecter(app, 'teo');
@@ -174,7 +175,7 @@ test('critère : Antor en mode Joueur ne peut pas écrire', async () => {
 
 test('critère : fond .pdf → 400 fond_invalide, > 25 Mo → 413 fond_trop_lourd, rien d’écrit', async () => {
   const m = await monter();
-  m.app.db.prepare("INSERT INTO reglages_instance (cle, valeur, modifie_le) VALUES ('fond_carte_max_mo', '25', 'x') ON CONFLICT (cle) DO UPDATE SET valeur = '25'").run();
+  m.app.db.prepare("INSERT INTO reglages_instance (cle, valeur, modifie_le) VALUES ('fichiers_max_mo', '25', 'x') ON CONFLICT (cle) DO UPDATE SET valeur = '25'").run();
   const pdf = await envoyer(m.app, m.antor, 'POST', m.cartes, 'plan.pdf', Buffer.from('%PDF-1.4 hello'), { titre: 'P', forme: 'illustree' });
   assert.equal(pdf.statusCode, 400);
   assert.equal(pdf.json().code, 'fond_invalide');
@@ -330,7 +331,7 @@ test('critère : requête interrompue en plein envoi (création et remplacement)
     assert.equal(fichiers().length, avant);
     const f = await appel(m.app, m.antor, 'GET', `${m.cartes}/${c.id}/fond`);
     assert.ok(f.rawPayload.equals(PNG));
-    assert.equal(readdirSync(join(RACINE, 'tmp')).length, 0);
+    assert.equal(listerTmp(join(RACINE, 'tmp')).length, 0);
   } finally {
     await m.app.close();
   }
@@ -341,15 +342,15 @@ test('B-89 : 30 Mo passe au défaut ; réglage 20 → 413 portant limiteMo 20 ; 
   const admin = await connecter(m.app, 'admin');
   const trente = Buffer.concat([PNG, Buffer.alloc(30 * 1024 * 1024, 7)]);
   const donnees = { titre: 'T', forme: 'illustree' };
-  assert.equal((await appel(m.app, admin, 'GET', '/api/instance/reglages')).json().fondCarteMaxMo, 75);
+  assert.equal((await appel(m.app, admin, 'GET', '/api/instance/reglages')).json().fichiersMaxMo, 75);
   assert.equal((await envoyer(m.app, m.antor, 'POST', m.cartes, 't.png', trente, donnees)).statusCode, 201);
-  assert.equal((await appel(m.app, admin, 'PUT', '/api/instance/reglages', { fondCarteMaxMo: 20 })).statusCode, 200);
+  assert.equal((await appel(m.app, admin, 'PUT', '/api/instance/reglages', { fichiersMaxMo: 20 })).statusCode, 200);
   const r = await envoyer(m.app, m.antor, 'POST', m.cartes, 't.png', trente, donnees);
   assert.equal(r.statusCode, 413);
   assert.equal(r.json().code, 'fond_trop_lourd');
   assert.equal(r.json().limiteMo, 20);
   assert.equal(lignes(m.app), 1);
-  assert.equal((await appel(m.app, admin, 'PUT', '/api/instance/reglages', { fondCarteMaxMo: 40 })).statusCode, 200);
+  assert.equal((await appel(m.app, admin, 'PUT', '/api/instance/reglages', { fichiersMaxMo: 40 })).statusCode, 200);
   assert.equal((await envoyer(m.app, m.antor, 'POST', m.cartes, 't.png', trente, donnees)).statusCode, 201);
   assert.equal(lignes(m.app), 2);
 });
@@ -359,17 +360,17 @@ test('B-89 : réglages réservés à l’admin d’instance (404 identique), 0, 
   const admin = await connecter(m.app, 'admin');
   const ref = await appel(m.app, m.antor, 'GET', '/api/adresse-inconnue');
   for (const [v, h] of [['GET', m.antor], ['PUT', m.antor]] as const) {
-    const r = await appel(m.app, h, v, '/api/instance/reglages', v === 'PUT' ? { fondCarteMaxMo: 30 } : undefined);
+    const r = await appel(m.app, h, v, '/api/instance/reglages', v === 'PUT' ? { fichiersMaxMo: 30 } : undefined);
     assert.equal(r.statusCode, 404);
     assert.equal(r.body, ref.body);
   }
   assert.equal((await m.app.inject({ method: 'GET', url: '/api/instance/reglages' })).statusCode, 401);
   for (const v of [0, 501, -1, 1.5, '20', null, undefined]) {
-    const r = await appel(m.app, admin, 'PUT', '/api/instance/reglages', { fondCarteMaxMo: v } as object);
+    const r = await appel(m.app, admin, 'PUT', '/api/instance/reglages', { fichiersMaxMo: v } as object);
     assert.equal(r.statusCode, 400, String(v));
     assert.equal(r.json().code, 'invalide');
-    assert.equal(r.json().champ, 'fondCarteMaxMo');
+    assert.equal(r.json().champ, 'fichiersMaxMo');
   }
-  for (const v of [1, 500]) assert.equal((await appel(m.app, admin, 'PUT', '/api/instance/reglages', { fondCarteMaxMo: v })).statusCode, 200);
-  assert.equal((await appel(m.app, admin, 'GET', '/api/instance/reglages')).json().fondCarteMaxMo, 500);
+  for (const v of [1, 500]) assert.equal((await appel(m.app, admin, 'PUT', '/api/instance/reglages', { fichiersMaxMo: v })).statusCode, 200);
+  assert.equal((await appel(m.app, admin, 'GET', '/api/instance/reglages')).json().fichiersMaxMo, 500);
 });

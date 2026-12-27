@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -25,6 +25,7 @@ import { poserReglage } from './reglages.js';
 import { relierSection } from './relations.js';
 import { ajouterSection, changerAudience } from './sections.js';
 import { creerUnivers } from './univers.js';
+import { existsTmp, readdirTmp } from '../routes/fichiers-temporaires.js';
 
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32)]);
 const PDF = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(32)]);
@@ -42,13 +43,13 @@ async function err(fn: () => unknown): Promise<ErreurService | null> {
 const nb = (db: Db, t: string) => (db.prepare(`SELECT count(*) n FROM ${t}`).get() as { n: number }).n;
 const sql = (db: Db, q: string) => {
   try {
-    db.exec(q);
+    db.prepare(q).run();
     return null;
   } catch (e) {
     return String(e);
   }
 };
-const fichiers = (r: string) => readdirSync(r).filter((f) => f !== 'tmp');
+const fichiers = (r: string) => readdirTmp(r).filter((f) => f !== 'tmp');
 
 function monde() {
   const db = openDb(':memory:');
@@ -106,7 +107,7 @@ test('creerCarte : carte non visible, fond PNG écrit ; refus sans rien écrire'
   assert.equal(o.type, 'image/png');
   assert.equal(o.taille, PNG.length);
   o.flux.destroy();
-  poserReglage(m.db, 'fond_carte_max_mo', '25', null);
+  poserReglage(m.db, 'fichiers_max_mo', '25', null);
   const avant = nb(m.db, 'cartes');
   for (const [b, code] of [[PDF, 'fond_invalide'], [Buffer.alloc(0), 'fond_invalide'], [Buffer.concat([PNG, Buffer.alloc(25 * 1024 * 1024)]), 'fond_trop_lourd']] as const) {
     const e = await err(() => creerCarte(m.db, m.antor.id, false, m.u.id, { titre: 'X', forme: 'illustree', fond: flux(b) }, m.racine));
@@ -114,7 +115,7 @@ test('creerCarte : carte non visible, fond PNG écrit ; refus sans rien écrire'
   }
   assert.equal(nb(m.db, 'cartes'), avant);
   assert.equal(fichiers(m.racine).length, 1);
-  assert.deepEqual(readdirSync(join(m.racine, 'tmp')), []);
+  assert.deepEqual(readdirTmp(join(m.racine, 'tmp')), []);
   assert.equal((await err(() => creerCarte(m.db, m.antor.id, false, m.u.id, { titre: 'G', forme: 'graphe', fond: flux(PNG) }, m.racine)))?.detail, 'fond_invalide');
 });
 
@@ -123,14 +124,14 @@ test('fond : exactement le réglage (25 Mo) accepté, 30 Mo passe au défaut (75
   const trente = Buffer.concat([PNG, Buffer.alloc(30 * 1024 * 1024)]);
   const defaut = await creerCarte(m.db, m.antor.id, false, m.u.id, { titre: 'Trente', forme: 'illustree', fond: flux(trente) }, m.racine);
   assert.equal(defaut.fond, true);
-  poserReglage(m.db, 'fond_carte_max_mo', '20', null);
+  poserReglage(m.db, 'fichiers_max_mo', '20', null);
   const e = await err(() => creerCarte(m.db, m.antor.id, false, m.u.id, { titre: 'T2', forme: 'illustree', fond: flux(trente) }, m.racine));
   assert.equal(e?.detail, 'fond_trop_lourd');
   assert.equal((e as unknown as { limiteMo: number }).limiteMo, 20);
   assert.equal(e?.message, 'Image trop lourde : 20 Mo au plus.');
   const r = await err(() => remplacerFond(m.db, m.antor.id, false, defaut.id, flux(trente), m.racine));
   assert.equal(r?.detail, 'fond_trop_lourd');
-  poserReglage(m.db, 'fond_carte_max_mo', '25', null);
+  poserReglage(m.db, 'fichiers_max_mo', '25', null);
   const b = Buffer.concat([PNG, Buffer.alloc(25 * 1024 * 1024 - PNG.length)]);
   const c = await creerCarte(m.db, m.antor.id, false, m.u.id, { titre: 'Gros', forme: 'illustree', fond: flux(b) }, m.racine);
   assert.equal(c.fond, true);
@@ -145,8 +146,8 @@ test('remplacerFond : nouveau fichier, ligne changée, ancien supprimé ; refus 
   const apres = m.db.prepare('SELECT fond, fond_type FROM cartes WHERE id=?').get(c.id) as { fond: string; fond_type: string };
   assert.notEqual(apres.fond, avant);
   assert.equal(apres.fond_type, 'image/jpeg');
-  assert.equal(existsSync(join(m.racine, avant)), false);
-  assert.equal(existsSync(join(m.racine, apres.fond)), true);
+  assert.equal(existsTmp(join(m.racine, avant)), false);
+  assert.equal(existsTmp(join(m.racine, apres.fond)), true);
   assert.equal((await err(() => remplacerFond(m.db, m.antor.id, false, c.id, flux(PDF), m.racine)))?.detail, 'fond_invalide');
   assert.equal((m.db.prepare('SELECT fond FROM cartes WHERE id=?').get(c.id) as { fond: string }).fond, apres.fond);
   assert.deepEqual(fichiers(m.racine), [apres.fond]);

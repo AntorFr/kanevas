@@ -13,8 +13,8 @@ const R = '/api/instance/image/codex';
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function scenarioEnfant() {
-  const { buildApp } = await import('../app.js');
-  const app = await buildApp();
+  const { monterApi } = await import('./monde-routes-api.js');
+  const app = await monterApi();
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: 'compte=admin' });
   const cookie = `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}`;
   app.connexionCodex.options.programme = {

@@ -10,11 +10,13 @@ import { fileURLToPath } from 'node:url';
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi } = await import('./monde-routes-api.js');
+const { SEMIS_CARTE_SPATIALE, avecCarteSpatiale } = await import('../outils/swn/monde-carte-spatiale.js');
+const { semerMondeApi } = await import('./monde-routes-api.js');
 const { creerJeton } = await import('../services/jetons.js');
 const { trouverCompte } = await import('../services/comptes.js');
 const { creerGalaxie } = await import('../services/swn/galaxies.js');
+const { graineDe } = await import('../wasm/coeur.js');
 
 const G = 'swn/galaxie';
 // A neutral atlas invented here: one star, two bodies one of which has a moon, a belt, a comet, a transition.
@@ -30,7 +32,7 @@ const atlas = () => ({
   points: [{ cle: 'comete-x', type: 'comete', nom: 'Comète X', orbite: 10, heure: 1, taille: 0.2 }],
 });
 
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 async function connecter(app: App, compte: string) {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: `compte=${compte}` });
@@ -38,8 +40,8 @@ async function connecter(app: App, compte: string) {
 }
 
 async function monde() {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterApi(avecCarteSpatiale());
+  assert.equal(semerMondeApi(app.db, SEMIS_CARTE_SPATIALE), true);
   const id = (n: string) => trouverCompte(app.db, n)!.id;
   const un = (sql: string, ...p: unknown[]) => app.db.prepare(sql).get(...p) as any;
   const E = un('SELECT id FROM univers WHERE nom = ?', "Éneria d'essai").id as number;
@@ -95,7 +97,8 @@ test('B-93 B-95 nominal : atlas neutre importé deux fois, mêmes lignes, second
   assert.equal(v.transition, 9.75);
   const par = (c: string) => v.astres.find((a: any) => a.cle === c);
   assert.deepEqual([par('monde-a').orbite, par('monde-a').heure, par('monde-a').genre, par('monde-a').nom], [2.5, 3.5, 'planete', 'Monde A']);
-  assert.deepEqual(par('monde-a').aspect, { mer: 0.3 });
+  // the seed is written at the creation of the row (AD-aspects-socle-2)
+  assert.deepEqual(par('monde-a').aspect, { mer: 0.3, graine: await graineDe('sys-ref', 'monde-a') });
   assert.deepEqual([par('satellite-a').genre, par('satellite-a').parent_cle, par('satellite-a').orbite, par('satellite-a').heure], ['lune', 'monde-a', 0.5, 9]);
   assert.deepEqual([par('monde-b').orbite, par('monde-b').heure], [7, 11]);
   assert.deepEqual([par('comete-x').genre, par('comete-x').orbite, par('comete-x').heure], ['comete', 10, 1]);

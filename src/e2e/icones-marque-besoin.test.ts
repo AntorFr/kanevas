@@ -155,10 +155,11 @@ test('B-univers : dans un univers la barre montre le sélecteur, pas la marque ;
   page.setDefaultTimeout(30000);
   await creerUnivers(page, 'Lame d’Ébène');
   await page.getByRole('heading', { name: 'Lame d’Ébène', level: 1 }).waitFor();
-  const barre = page.getByRole('complementary', { name: 'Barre latérale' });
-  assert.equal(await barre.getByRole('link', { name: 'Kanevas — Mes univers' }).count(), 0);
-  assert.equal(await barre.locator('img[src="/favicon.svg"]').count(), 0);
-  assert.equal(((await barre.locator('.sceau').first().innerText()) as string).trim(), 'L');
+  // Inside a universe there is no sidebar: the bar's universe button carries the seal, and the brand is not there.
+  assert.equal(await page.getByRole('complementary', { name: 'Barre latérale' }).count(), 0);
+  assert.equal(await page.getByRole('link', { name: 'Kanevas — Mes univers' }).count(), 0);
+  assert.equal(await page.locator('img[src="/favicon.svg"]').count(), 0);
+  assert.equal(((await page.locator('.bouton-univers .sceau').first().innerText()) as string).trim(), 'L');
   await page.screenshot({ path: '/tmp/icones-univers.png' });
   await page.close();
 });

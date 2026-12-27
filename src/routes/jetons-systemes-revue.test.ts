@@ -6,13 +6,12 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterApi, semerMondeApi } = await import('./monde-routes-api.js');
 type Any = Record<string, any>;
 
 test('jeton d’outils seul : l’outil existe, une liste non vide est refusée à la création et au changement, [] passe ; un jeton révoqué refuse le changement', async () => {
-  const app = await buildApp();
-  assert.equal(semerBouchon(app.db), true);
+  const app = await monterApi();
+  assert.equal(semerMondeApi(app.db), true);
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
     headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: 'compte=antor' });
   const h = { cookie: `kanevas_session=${res.cookies.find((x) => x.name === 'kanevas_session')!.value}` };

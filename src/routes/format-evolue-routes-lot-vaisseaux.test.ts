@@ -16,7 +16,7 @@ interface Monde {
 }
 
 async function monde(): Promise<Monde> {
-  const srv = await startServer({ KANEVAS_SANS_SEMIS: '' });
+  const srv = await startServer({ KANEVAS_SANS_SEMIS: '' }, PARTIES_CARTE_SPATIALE);
   servers.push(srv);
   const cookies: Record<string, string> = {};
   const api = async (compte: string, methode: string, chemin: string, corps?: unknown): Promise<Rep> => {
@@ -54,6 +54,7 @@ const trace = (m: Monde, corps: Any) => m.api('antor', 'POST', `${m.G}/routes`, 
 const un = (n: number, c = 'x') => c.repeat(n);
 
 import { startServer, type Any, type Server } from './serveur-lot-vaisseaux.ts';
+import { PARTIES_CARTE_SPATIALE } from '../outils/swn/monde-carte-spatiale.ts';
 describe('B-81 session API : le type de lien d’une route', () => {
   it('nominal : Antor trace Havre — Vael « Pirate » ; Antor et Léa le lisent tant que la route est publique ; privée, Léa ne reçoit ni la route ni « Pirate », Antor garde le type, Antor en mode Joueur voit comme Léa', async () => {
     const m = await monde();

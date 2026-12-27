@@ -5,10 +5,10 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-const { semerBouchon } = await import('../bouchon/depart.js');
+const { monterInstance } = await import('./monde-routes-instance.js');
+const { semerMondeApi } = await import('./monde-routes-instance.js');
 const { lectureSysteme, sectionsDuSysteme } = await import('../services/droits.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterInstance>>;
 
 async function connecter(app: App, compte: string) {
   const res = await app.inject({ method: 'POST', url: '/connexion-bouchon',
@@ -17,8 +17,8 @@ async function connecter(app: App, compte: string) {
 }
 
 test('espace caché : ni id ni clé ne l’ouvrent comme un univers, même pour un MJ du système ; listes sans espace', async () => {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   const espaces = app.db.prepare('SELECT id, cle, espace_systeme_id s FROM univers WHERE espace_systeme_id IS NOT NULL').all() as { id: number; cle: string; s: number }[];
   assert.ok(espaces.length >= 2, 'la graine crée les espaces');
   const antor = await connecter(app, 'antor');
@@ -43,8 +43,8 @@ test('espace caché : ni id ni clé ne l’ouvrent comme un univers, même pour 
 });
 
 test('gabarits : 404 sur toute la famille ; PUT types 403 à un GM rattaché non MJ du système', async () => {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   const mira = await connecter(app, 'mira');
   const sid = (app.db.prepare('SELECT id FROM systemes_jeu ORDER BY id').get() as { id: number }).id;
   for (const [m, u] of [['GET', `/api/systemes/${sid}/gabarits`], ['POST', `/api/systemes/${sid}/gabarits`], ['PUT', `/api/systemes/${sid}/gabarits/1`]] as const) {
@@ -57,8 +57,8 @@ test('gabarits : 404 sur toute la famille ; PUT types 403 à un GM rattaché non
 });
 
 test('graine bouchon : les éléments des systèmes sont lisibles par lectureSysteme', async () => {
-  const app = await buildApp();
-  semerBouchon(app.db);
+  const app = await monterInstance();
+  semerMondeApi(app.db);
   const antor = app.db.prepare("SELECT id FROM comptes WHERE username = 'antor'").get() as { id: number };
   const lea = app.db.prepare("SELECT id FROM comptes WHERE username = 'lea'").get() as { id: number };
   const systemes = app.db.prepare('SELECT id FROM systemes_jeu').all() as { id: number }[];

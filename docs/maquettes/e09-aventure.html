@@ -21,7 +21,7 @@
 /* =====================================================================================
    MAQUETTE — E-9 for an ADVENTURE (kanevas-scenarios, B-58 to B-60, AD-122 to AD-124).
    Derived from e09-fiche.html (same frame, same tokens: docs/charte.md). It illustrates
-   docs/ecrans.md « Détail des écrans de kanevas-scenarios » › « E-9 — an adventure's sheet »:
+   docs/systemes/aventures.md « Détail des écrans de kanevas-scenarios » › « E-9 — an adventure's sheet »:
    the sub-type badge, the status line with its in-place menu (#etat-statut opens it), the two
    sheet blocks « Préparation » (GM only) and « Comptes-rendus » above the sections, « Contient »
    with the scenarios beneath the campaign, then « Présentation » (read by the players) and
@@ -30,7 +30,7 @@
    « Préparation » and the status menu).
    ----- original header of e09-fiche.html follows -----
    MAQUETTE DE RÉFÉRENCE — E-9 Fiche, et le cadre de tous les écrans d'un univers.
-   Illustre docs/ecrans.md : « Navigation », « Barre latérale », « Session et connexion »
+   Illustre docs/systemes/aventures.md : « Navigation », « Barre latérale », « Session et connexion »
    (menu du compte), « E-9 Fiche » (sections, audience, mode Joueur, édition, retrait,
    ajout), « E-9 — le bloc Relations », « E-9 — le bloc Pièces jointes », « États », et
    « Détail des écrans de kanevas-illustrations » › « E-9 — l'illustration dans l'en-tête » (cadre 4:5,
@@ -1620,7 +1620,7 @@ var ILLUS = (function () {
     });
     $$('.bloc').forEach(function (b) { majBloc(b, joueur); });
   }
-  // Un bloc qui n'a rien à dire n'apparaît pas pour un joueur (docs/ecrans.md, blocs Relations et Pièces jointes).
+  // Un bloc qui n'a rien à dire n'apparaît pas pour un joueur (docs/systemes/aventures.md, blocs Relations et Pièces jointes).
   function majBloc(bloc, joueur) {
     var sec = bloc.closest('[data-sec]');
     var ecrit = sec.dataset.aud === 'table-ecrit';

@@ -5,8 +5,8 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+const { monterInstance } = await import('./monde-routes-instance.js');
+type App = Awaited<ReturnType<typeof monterInstance>>;
 
 async function connecter(app: App, compte: string) {
   const res = await app.inject({
@@ -24,7 +24,7 @@ const appel = (app: App, h: { cookie: string }, method: 'GET' | 'POST' | 'PATCH'
   app.inject({ method, url, headers: h, payload });
 
 test('critère de sortie : univers, membres, 404, dernier MJ, retrait', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const teo = await connecter(app, 'teo');
@@ -96,7 +96,7 @@ test('critère de sortie : univers, membres, 404, dernier MJ, retrait', async ()
 });
 
 test('entrées invalides : nom vide/long, identifiants de chemin, sans session', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const antor = await connecter(app, 'antor');
   assert.equal((await appel(app, antor, 'POST', '/api/univers', { nom: '   ' })).statusCode, 400);
   assert.equal((await appel(app, antor, 'POST', '/api/univers', { nom: 'x'.repeat(81) })).statusCode, 400);
@@ -111,7 +111,7 @@ test('entrées invalides : nom vide/long, identifiants de chemin, sans session',
 });
 
 test('changer le rôle : promotion en MJ puis rétrogradation permise avec deux MJ', async () => {
-  const app = await buildApp();
+  const app = await monterInstance();
   const antor = await connecter(app, 'antor');
   const lea = await connecter(app, 'lea');
   const u = (await appel(app, antor, 'POST', '/api/univers', { nom: 'U' })).json();

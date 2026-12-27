@@ -1,0 +1,129 @@
+{
+  "sortie": "apres",
+  "commit": "d943cb65",
+  "version_rendu": 6,
+  "machine": "13th Gen Intel(R) Core(TM) i5-13500 × 18, 98 GiB, Node v22.24.0",
+  "mediane_ms": 325.1,
+  "cometes": [
+    {
+      "n": "01",
+      "nom": "Comet of system 0",
+      "pose": {
+        "cote": 1,
+        "angle": 48.5,
+        "vue": 0.777
+      },
+      "ms": 325.1
+    },
+    {
+      "n": "02",
+      "nom": "Comet of system 2",
+      "pose": {
+        "cote": 1,
+        "angle": 50.9,
+        "vue": 0.158
+      },
+      "ms": 283.9
+    },
+    {
+      "n": "03",
+      "nom": "Comet of system 7",
+      "pose": {
+        "cote": -1,
+        "angle": 22.6,
+        "vue": 0
+      },
+      "ms": 294.9
+    },
+    {
+      "n": "04",
+      "nom": "Comet of system 8",
+      "pose": {
+        "cote": -1,
+        "angle": 39.8,
+        "vue": 0.348
+      },
+      "ms": 337.5
+    },
+    {
+      "n": "05",
+      "nom": "Comet of system 13",
+      "pose": {
+        "cote": -1,
+        "angle": -3.1,
+        "vue": 0.642
+      },
+      "ms": 281.6
+    },
+    {
+      "n": "06",
+      "nom": "Comet of system 16",
+      "pose": {
+        "cote": 1,
+        "angle": 2.8,
+        "vue": 0.164
+      },
+      "ms": 304.7
+    },
+    {
+      "n": "07",
+      "nom": "Comet of system 18",
+      "pose": {
+        "cote": 1,
+        "angle": 3.7,
+        "vue": 0.447
+      },
+      "ms": 368.7
+    },
+    {
+      "n": "08",
+      "nom": "Comet of system 24",
+      "pose": {
+        "cote": -1,
+        "angle": 56.5,
+        "vue": 0.534
+      },
+      "ms": 303.2
+    },
+    {
+      "n": "09",
+      "nom": "Comet of system 26",
+      "pose": {
+        "cote": -1,
+        "angle": -1,
+        "vue": 0.054
+      },
+      "ms": 355.6
+    },
+    {
+      "n": "10",
+      "nom": "Comet of system 33",
+      "pose": {
+        "cote": 1,
+        "angle": 24.7,
+        "vue": 0.028
+      },
+      "ms": 348.3
+    },
+    {
+      "n": "11",
+      "nom": "Comet of system 0, `vue: \"face\"`",
+      "pose": {
+        "cote": 1,
+        "angle": 48.5,
+        "vue": 1
+      },
+      "ms": 325.3
+    },
+    {
+      "n": "12",
+      "nom": "Comet of system 0, `vue: \"profil\"`",
+      "pose": {
+        "cote": 1,
+        "angle": 48.5,
+        "vue": 0
+      },
+      "ms": 303
+    }
+  ]
+}

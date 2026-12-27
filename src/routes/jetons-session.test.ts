@@ -5,9 +5,9 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { trouverCompte } = await import('../services/comptes.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 type H = { cookie: string };
 type Any = Record<string, any>;
 
@@ -28,7 +28,7 @@ const appel = (app: App, h: H | undefined, method: 'GET' | 'POST' | 'PATCH' | 'D
 
 /** antor owns « Lame » (teo GM, lea player) ; mira owns « Brume » ; admin is the instance admin. */
 async function monter() {
-  const app = await buildApp();
+  const app = await monterApi();
   const antor = await connecter(app, 'antor');
   const teo = await connecter(app, 'teo');
   const lea = await connecter(app, 'lea');

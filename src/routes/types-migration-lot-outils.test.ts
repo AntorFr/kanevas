@@ -1,4 +1,4 @@
-// Door of the lot « outils » for the migration case of `src/e2e/types-besoin-verification.test.ts` (docs/tests-ecran/lot-outils.md): a base
+// Door of the lot « outils » for the migration case of `src/e2e/types-besoin-verification.test.ts` (docs/guides/tests-ecran/lot-outils.md): a base
 // written before the types migration (0013) loses no row and breaks no foreign key (`inject`, no browser). Own file: DB_PATH is read at the app import.
 import assert from 'node:assert/strict';
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -13,7 +13,7 @@ process.env.KANEVAS_STUB = '1';
 process.env.KANEVAS_SANS_SEMIS = '1';
 process.env.DB_PATH = join(dir, 'k.db');
 const { migrate, openDb } = await import('../db/db.js');
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 
 test('the sheets, sections, relations, map places and proposals are all there after the migration, with their illustration and origin key, and no foreign key is broken', async () => {
   try {
@@ -54,7 +54,7 @@ test('the sheets, sections, relations, map places and proposals are all there af
     };
     const attendu = { fiches: 3, sections: 2, relations: 1, elements_carte: 1, propositions: 1, cartes: 1 };
     assert.deepEqual(compter(), attendu);
-    const app = await buildApp(); // the migrations run at startup
+    const app = await monterApi(); // the migrations run at startup
     assert.deepEqual(compter(), attendu);
     const port = app.db.prepare('SELECT titre, type, illustration_fichier AS ill, cle FROM fiches WHERE id = 1').get();
     assert.deepEqual(port, { titre: 'Port-Sel', type: 'lieu', ill: 'abc.png', cle: 'lieu:port-sel' });

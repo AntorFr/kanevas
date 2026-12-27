@@ -21,7 +21,7 @@ async function monde() {
 describe('Section content ceiling', () => {
   test('/api/moi gives the section ceiling', async () => {
     const w = await monter();
-    assert.deepEqual((await w.appel(w.antor, 'GET', '/api/moi')).json(), { username: 'antor', groups: [], limites: { contenuSection: 100000 } });
+    assert.deepEqual((await w.appel(w.antor, 'GET', '/api/moi')).json(), { username: 'antor', groups: [], limites: { contenuSection: 100000 }, mjQuelquePart: true });
   });
 
   test('a PUT of 100 000 characters is kept whole and bumps the version; 100 001 is refused (400, fixed message), content and version unchanged', async () => {

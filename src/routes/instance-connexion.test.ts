@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { existeTmp, lireTmp, listerTmp } from './fichiers-temporaires.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -9,9 +10,9 @@ process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
 delete process.env.DB_PATH;
 
-const { buildApp } = await import('../app.js');
+const { monterApi } = await import('./monde-routes-api.js');
 const { binaireClaude, tirerAdresse, tirerJeton } = await import('../services/assistant/connexion-claude.js');
-type App = Awaited<ReturnType<typeof buildApp>>;
+type App = Awaited<ReturnType<typeof monterApi>>;
 
 async function connecter(app: App, compte: string) {
   const res = await app.inject({
@@ -38,12 +39,12 @@ async function ouvrir(app: App, h: H) {
 }
 const avecId = (app: App, code: unknown) => ({ connexionId: ids.get(app) ?? 'inconnu', code });
 const photoFils = () =>
-  readdirSync('/proc')
+  listerTmp('/proc')
     .filter((d) => /^\d+$/.test(d))
     .filter((d) => {
       try {
-        const cmd = readFileSync(`/proc/${d}/cmdline`, 'utf8');
-        const stat = readFileSync(`/proc/${d}/stat`, 'utf8');
+        const cmd = lireTmp(`/proc/${d}/cmdline`);
+        const stat = lireTmp(`/proc/${d}/stat`);
         return cmd.split('\0').some((a) => a.endsWith('/faux-setup-token.mjs')) && !/^\d+ \(.*\) Z/.test(stat);
       } catch {
         return false;
@@ -64,7 +65,7 @@ const attendreFils = async (n: number) => {
 const attendreMort = () => attendreFils(0);
 async function monter() {
   const dir = join(mkdtempSync(join(tmpdir(), 'connexion-')), 'claude');
-  const app = await buildApp();
+  const app = await monterApi();
   const admin = await connecter(app, 'admin');
   app.assistantDeps.config = { CLAUDE_DIR: dir, CLAUDE_CODE_OAUTH_TOKEN: '', KANEVAS_STUB: '1' } as any;
   return { app, admin, fichier: join(dir, 'oauth-token') };
@@ -83,8 +84,8 @@ test('connexion : pose par le bouchon, 201 puis 200, fichier écrit, rien du jet
   assert.equal(r.statusCode, 200);
   assert.equal(r.json().pose, true);
   assert.equal(r.json().source, 'instance');
-  assert.ok(existsSync(fichier));
-  assert.equal(readFileSync(fichier, 'utf8').trim(), 'sk-ant-oat01-bouchon');
+  assert.ok(existeTmp(fichier));
+  assert.equal(lireTmp(fichier).trim(), 'sk-ant-oat01-bouchon');
   assert.ok(!c.body.includes('sk-ant') && !r.body.includes('sk-ant') && !r.body.includes('oat01'));
   assert.deepEqual(await attendreMort(), []);
   assert.equal((await appel(app, admin, 'POST', `${BASE}/code`, avecId(app, 'bouchon'))).statusCode, 410);
@@ -100,7 +101,7 @@ test('connexion : un autre code → 400 connexion_echouee, fichier d’avant int
   assert.equal(r.statusCode, 400);
   assert.equal(r.json().code, 'connexion_echouee');
   assert.ok(!r.body.includes('mauvais-code-secret'));
-  assert.equal(readFileSync(fichier, 'utf8'), 'sk-ant-oat01-AVANT');
+  assert.equal(lireTmp(fichier), 'sk-ant-oat01-AVANT');
   assert.deepEqual(await attendreMort(), []);
   const s = await appel(app, admin, 'POST', `${BASE}/code`, avecId(app, 'bouchon'));
   assert.equal(s.statusCode, 410);
@@ -136,11 +137,11 @@ test('connexion : connexionId absent ou ancien → 400 / 410, rien posé, la ses
   assert.equal(vieux.json().code, 'connexion_expiree');
   const inconnu = await appel(app, admin, 'POST', `${BASE}/code`, { connexionId: 'autre', code: 'bouchon' });
   assert.equal(inconnu.statusCode, 410);
-  assert.ok(!existsSync(fichier));
+  assert.ok(!existeTmp(fichier));
   assert.equal((await attendreFils(1)).length, 1);
   const ok = await appel(app, admin, 'POST', `${BASE}/code`, { connexionId: id2, code: 'bouchon' });
   assert.equal(ok.statusCode, 200);
-  assert.ok(existsSync(fichier));
+  assert.ok(existeTmp(fichier));
   await app.close();
 });
 
@@ -154,7 +155,7 @@ test('connexion : horloge à 10 minutes → 410 connexion_expiree et plus de pro
   assert.equal(r.statusCode, 410);
   assert.equal(r.json().code, 'connexion_expiree');
   assert.deepEqual(await attendreMort(), []);
-  assert.ok(!existsSync(fichier));
+  assert.ok(!existeTmp(fichier));
   await app.close();
 });
 
@@ -271,6 +272,6 @@ test('connexion : extraction — adresse et jeton tirés d’une sortie de termi
 
 test('connexion : le programme réel (script + binaire du SDK) se résout', () => {
   const claude = binaireClaude();
-  assert.ok(claude && existsSync(claude), 'binaire claude du SDK');
+  assert.ok(claude && existeTmp(claude), 'binaire claude du SDK');
   execFileSync('script', ['--version']);
 });
