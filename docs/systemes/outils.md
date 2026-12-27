@@ -17,6 +17,7 @@ The tools framework (`src/outils/`, `services/outils.ts`, `routes/outils.ts`, `D
 | [personnages-ecrans.md](outils/personnages-ecrans.md) | Screens E-45 (sheet) and E-46 (creation) of the characters, the stub seed |
 | [personnages-jeu.md](outils/personnages-jeu.md) | E-45 in play: the controls of play, « Derniers jets », roles and states |
 | [personnages-monter.md](outils/personnages-monter.md) | E-45 levelling: the level-up banner, purchases, talent cards, the level's hit points, roles and states |
+| [personnages-creer.md](outils/personnages-creer.md) | E-46 (creation), the « Création » tab of E-45, the imported base, the house rule and the drafts: parts, roles, states; `AD-personnages-creer-1` to `9` |
 | [personnages-conception.md](outils/personnages-conception.md) | The framing of the characters: `AD-personnages-1` to `16`, `AD-personnages-allure-1` and `2`, interfaces, security |
 | [personnages-tranches.md](outils/personnages-tranches.md) | The characters' slices: `AD-personnages-socle-1` to `9` (read-only object), `AD-personnages-jouer-1` to `7` (play), `AD-personnages-import-1` to `6` (import door) and `AD-personnages-monter-1` to `9` (levelling) |
 | [personnages-gerer.md](outils/personnages-gerer.md) | The characters' management slice: `AD-personnages-gerer-1` to `6` (the GM's gestures, portrait, base link, departure hooks, history lines, seed) |
@@ -54,7 +55,7 @@ The tools framework (`src/outils/`, `services/outils.ts`, `routes/outils.ts`, `D
 
 ## Screens
 
-- **E-42** (universe menu), **E-43** (annex panel), **E-44** (quick opening): [navigation.md](outils/navigation.md), [navigation-menu.md](outils/navigation-menu.md), [navigation-ouverture.md](outils/navigation-ouverture.md). **E-45** (character sheet) and **E-46** (creation): [personnages-ecrans.md](outils/personnages-ecrans.md).
+- **E-42** (universe menu), **E-43** (annex panel), **E-44** (quick opening): [navigation.md](outils/navigation.md), [navigation-menu.md](outils/navigation-menu.md), [navigation-ouverture.md](outils/navigation-ouverture.md). **E-45** (character sheet): [personnages-ecrans.md](outils/personnages-ecrans.md); **E-46** (creation): [personnages-creer.md](outils/personnages-creer.md).
 
 - **E-20 Tools** — the « Outils » tab of E-14 (universe) and the « Outils » block of « Paramètres » of E-15 (`/systemes/:sid/parametres`, system), one component `PanneauOutils`; a card per tool with activation, visibility, settings, catalogue and deletion; the system's responsible and « Transférer la responsabilité ». [cadre.md](outils/cadre.md); catalogue block, import dialog and « Voir les éléments »: [catalogue.md](outils/catalogue.md); deletion dialog: [retrait.md](outils/retrait.md).
 - **Sidebar « Outils » and the tool screen** `/univers/:id/outils/:module/:outil`: [cadre.md](outils/cadre.md).
@@ -113,4 +114,5 @@ The decisions AD-121 to AD-136 of the tools framework are stated, with the optio
 | AD-navigation-univers-1 to 10, AD-menu-1 to 7, AD-ouverture-1 to 6 | **Navigation of a universe**: a screen declares its nature, the menu is read from registries, quick opening composes the search; stated with their rejections in [navigation.md](outils/navigation.md), [navigation-menu.md](outils/navigation-menu.md), [navigation-ouverture.md](outils/navigation-ouverture.md) | — | in force |
 | AD-personnages-1 to 16, AD-personnages-allure-1 and 2 | **The characters**: one pure module computes, the history is stored, one guard function, one import door; stated in [personnages-conception.md](outils/personnages-conception.md) | — | in force |
 | AD-personnages-socle-1 to 9, AD-personnages-jouer-1 to 7, AD-personnages-import-1 to 6, AD-personnages-monter-1 to 9 | **The characters' slices**: the read-only object, play, the import door and levelling up; stated in [personnages-tranches.md](outils/personnages-tranches.md) | — | in force |
+| AD-personnages-creer-1 to 9 | **The characters' creation**: a pure edit that drops what it breaks, the draft, « Créer » in one transaction, the house rule judged at every replay; stated in [personnages-creer.md](outils/personnages-creer.md) | — | in force |
 | AD-personnages-gerer-1 to 6 | **The characters' management**: gestures, portrait, base link, departure hooks, history lines; stated in [personnages-gerer.md](outils/personnages-gerer.md) | — | in force |

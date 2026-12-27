@@ -37,7 +37,7 @@ The level-up on the character sheet (E-45) and the rules mark of its header. The
 Opened, it says one of two texts, in a small panel anchored under the mark (a tap outside, Escape or a second tap closes it):
 
 - conforming: « **Conforme aux règles** — Chaque niveau tient sur le catalogue et les règles d'aujourd'hui. Les niveaux d'avant une base importée ne sont pas vérifiés. »;
-- broken: one line per problem in the module's words (« Le niveau 3 achète Bagarre-0, qui n'est plus possible. »), then « Le catalogue ou la règle maison a changé depuis ce niveau. Annulez les niveaux jusqu'à celui-là (« Annuler le passage au niveau N »), ou demandez au MJ de rétablir la règle. Jouer à la table n'est pas touché. ».
+- broken: one line per problem in the module's words (« Le niveau 3 achète Bagarre-0, qui n'est plus possible. »), then « Le catalogue ou la règle maison a changé depuis ce niveau. Annulez les niveaux jusqu'à celui-là (« Annuler le passage au niveau N »), ou demandez au MJ de rétablir la règle. Jouer à la table n'est pas touché. »; when the problem is a choice of the creation, the second sentence is « Changez ce choix dans l'onglet « Création », ou demandez au MJ de rétablir la règle. » ([personnages-creer.md](personnages-creer.md)).
 
 The panel is the mark's only explanation: no hover text (B-189). The mark is absent in creation mode (built by `creer`) and is never printed. While a problem stands, the module offers no purchase at the level: every option is greyed with the problem's line as its reason, « Passer au niveau » is hidden, and « Changer les choix du niveau N » and the undoing gestures stay.
 
