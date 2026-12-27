@@ -64,17 +64,22 @@ export const RAISON_PLUSIEURS = 'Plusieurs comptes portent ce nom : saisissez so
 export const RAISON_PLUSIEURS_ADRESSE =
   'Plusieurs comptes correspondent à cette adresse : demandez à la personne de choisir un pseudo dans « Mon compte », puis ajoutez-la par ce pseudo.';
 
+/** The account to add: the typed text, or the suggestion picked, `nom` as proposed (AD-connexion-7). */
+export type Designation = string | { compteId: number; nom?: unknown };
+
 type CompteTrouve = { id: number; username: string | null; email?: string | null; nom_affiche?: string | null };
 
 /**
- * AD-connexion-7: an id, or a typed text compared with every login, mail and displayed name, folded by `plierNom`
+ * AD-connexion-7: a picked suggestion, or a typed text compared with every login, mail and displayed name, folded by `plierNom`
  * (AD-connexion-9). A login wins unless another account has the text as login, mail or displayed name; else a mail wins;
  * else a displayed name only one account has. A text naming two accounts adds nobody.
+ * A number alone designates nobody: it counts only with the account's current displayed name, exactly.
  */
-function trouverCompte(db: Db, designation: string | { compteId: number }): CompteTrouve | undefined {
+function trouverCompte(db: Db, designation: Designation): CompteTrouve | undefined {
   // `*`: a schema older than the identities has no `email` nor `nom_affiche` (migration tests seed through this).
   if (typeof designation !== 'string') {
-    return db.prepare('SELECT * FROM comptes WHERE id = ?').get(designation.compteId) as CompteTrouve | undefined;
+    const compte = db.prepare('SELECT * FROM comptes WHERE id = ?').get(designation.compteId) as CompteTrouve | undefined;
+    return compte && designation.nom === (compte.nom_affiche || compte.username || compte.email) ? compte : undefined;
   }
   const plie = plierNom(designation);
   if (!plie) return undefined;
@@ -100,11 +105,11 @@ function trouverCompte(db: Db, designation: string | { compteId: number }): Comp
   return candidats[0];
 }
 
-/** B-3: add by id or by a name of the account (AD-connexion-7), only an account that has logged in once. */
+/** B-3: add by picked suggestion or by a name of the account (AD-connexion-7), only an account that has logged in once. */
 export function ajouterMembreNoyau(
   db: Db,
   universId: number,
-  designation: string | { compteId: number },
+  designation: Designation,
   role: Role,
   raisons: { jamaisConnecte: string; dejaMembre: string } = {
     jamaisConnecte: RAISON_JAMAIS_CONNECTE,
@@ -133,7 +138,7 @@ export function ajouterMembre(
   db: Db,
   acteurId: number,
   universId: number,
-  designation: string | { compteId: number },
+  designation: Designation,
   role: Role,
 ): Membre {
   exigerMJ(db, universId, acteurId);

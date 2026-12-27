@@ -8,6 +8,9 @@ import './champ-compte.css';
 const DELAI_MS = 200;
 const MAX_LIGNES = 8;
 
+/** A proposed account; an add sends both back as received (AD-connexion-7). */
+export type CompteChoisi = { compteId: number; nom: string };
+
 /**
  * The account identifier field (B-156). With `urlSuggestions` it is a combobox over the accounts that route
  * proposes for the typed prefix; without it, the plain `Champ`. The text stays free: a suggestion only fills it.
@@ -25,13 +28,13 @@ export function ChampCompte({
   value: string;
   onChange: (valeur: string) => void;
   urlSuggestions?: string;
-  /** The account id of the suggestion picked, `null` as soon as the text is typed again. */
-  onChoix?: (compteId: number | null) => void;
+  /** The suggestion picked, `null` as soon as the text is typed again. */
+  onChoix?: (compte: CompteChoisi | null) => void;
   /** Help text under the field. */
   aide?: string;
 } & Record<string, unknown>) {
   const idListe = useId();
-  const [propositions, setPropositions] = useState<{ compteId: number; nom: string }[]>([]);
+  const [propositions, setPropositions] = useState<CompteChoisi[]>([]);
   const [ouvert, setOuvert] = useState(false);
   const [actif, setActif] = useState(-1);
   const dernier = useRef(0);
@@ -46,7 +49,7 @@ export function ChampCompte({
       return;
     }
     const minuteur = setTimeout(() => {
-      lire<{ comptes: { compteId: number; nom: string }[] }>(`${urlSuggestions}?q=${encodeURIComponent(q)}`).then(
+      lire<{ comptes: CompteChoisi[] }>(`${urlSuggestions}?q=${encodeURIComponent(q)}`).then(
         (r) => {
           // The last request sent wins: an older answer arriving late is dropped.
           if (n !== dernier.current) return;
@@ -71,10 +74,10 @@ export function ChampCompte({
   }
 
   const affiche = ouvert && propositions.length > 0;
-  function choisir(c: { compteId: number; nom: string }) {
+  function choisir(c: CompteChoisi) {
     choisi.current = c.nom;
     onChange(c.nom);
-    onChoix?.(c.compteId);
+    onChoix?.(c);
     setPropositions([]);
     setActif(-1);
   }

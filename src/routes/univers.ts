@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { introuvable, invalide } from '../services/erreurs.js';
 import {
   ajouterMembre,
+  type Designation,
   changerRole,
   listerMembres,
   retirerMembre,
@@ -28,12 +29,12 @@ export function corps(request: { body?: unknown }): Record<string, unknown> {
 }
 
 /** Body of a member addition: identifier and optional role (defaults to player). */
-export function corpsAjout(request: { body?: unknown }): { designation: string | { compteId: number }; role: Role } {
+export function corpsAjout(request: { body?: unknown }): { designation: Designation; role: Role } {
   const b = corps(request);
-  let designation: string | { compteId: number };
+  let designation: Designation;
   if (b.compteId !== undefined) {
     if (typeof b.compteId !== 'number' || !Number.isInteger(b.compteId)) throw invalide('Compte inconnu.');
-    designation = { compteId: b.compteId };
+    designation = { compteId: b.compteId, nom: b.nom };
   } else if (typeof b.username === 'string') designation = b.username;
   else throw invalide("L'identifiant est vide.");
   if (b.role !== undefined && typeof b.role !== 'string') throw invalide('Rôle inconnu.');

@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { ErreurApi, appeler, useConnexionPerdue } from './api';
 import type { Role } from './types';
 import { Avatar, Bouton, BoiteDialogue, Champ, ChampCompte, useToasts } from './ui';
+import type { CompteChoisi } from './ui/champ-compte';
 import './ecrans/ecrans.css';
 
 const AIDE_COMPTE = 'Identifiant, adresse email ou nom affiché.';
@@ -60,7 +61,7 @@ export function ListeMembres({
   const [liste, setListe] = useState<Membre[]>(membres);
   const [saisieLocale, setSaisieLocale] = useState('');
   const [identifiant, setIdentifiant] = saisie ?? [saisieLocale, setSaisieLocale];
-  const [compteChoisi, setCompteChoisi] = useState<number | null>(null);
+  const [compteChoisi, setCompteChoisi] = useState<CompteChoisi | null>(null);
   const [roleAjout, setRoleAjout] = useState<Role>('joueur');
   const [echec, setEchec] = useState<string>();
   const [enCours, setEnCours] = useState<string>();
@@ -88,7 +89,7 @@ export function ListeMembres({
     if (identifiant.trim() === '') return;
     let ajoute: Membre | undefined;
     const ok = await ecrire('ajout', async () => {
-      const m = await appeler<Membre>('POST', base, { ...(compteChoisi !== null ? { compteId: compteChoisi } : { username: identifiant.trim() }), role: roleAjout });
+      const m = await appeler<Membre>('POST', base, { ...(compteChoisi ?? { username: identifiant.trim() }), role: roleAjout });
       ajoute = m;
       setListe((l) => [...l, m].sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' })));
     });

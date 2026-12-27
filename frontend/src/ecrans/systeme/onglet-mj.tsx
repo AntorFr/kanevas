@@ -5,6 +5,7 @@ import { ErreurApi, appeler } from '../../api';
 import { useCharge } from '../../cadre-contexte';
 import type { Membre } from '../../ListeMembres';
 import { Avatar, Bouton, BoiteDialogue, ChampCompte, Chargement, ErreurChargement, useToasts } from '../../ui';
+import type { CompteChoisi } from '../../ui/champ-compte';
 
 const ECHEC = 'L’action n’a pas abouti. Réessayez.';
 
@@ -14,7 +15,7 @@ export function OngletMJSysteme({ id, nom }: { id: string; nom: string }) {
   const [mj, recharger] = useCharge<Membre[]>(base);
   const { toast } = useToasts();
   const [identifiant, setIdentifiant] = useState('');
-  const [compteChoisi, setCompteChoisi] = useState<number | null>(null);
+  const [compteChoisi, setCompteChoisi] = useState<CompteChoisi | null>(null);
   const [echec, setEchec] = useState<string>();
   const [enCours, setEnCours] = useState<string>();
   const [aRetirer, setARetirer] = useState<Membre>();
@@ -41,7 +42,7 @@ export function OngletMJSysteme({ id, nom }: { id: string; nom: string }) {
     e.preventDefault();
     if (identifiant.trim() === '') return;
     const ok = await ecrire('ajout', async () => {
-      await appeler<Membre>('POST', base, compteChoisi !== null ? { compteId: compteChoisi } : { username: identifiant.trim() });
+      await appeler<Membre>('POST', base, compteChoisi ?? { username: identifiant.trim() });
     });
     if (ok) {
       toast(`« ${identifiant.trim()} » ajouté`);
