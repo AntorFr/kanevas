@@ -71,7 +71,7 @@ Empty: for a GM of at least one universe « Aucun système de jeu pour l'instant
 | State | What is shown | Available actions |
 |---|---|---|
 | empty | the texts above | « Créer un système » (GM), « Mes univers » |
-| creation refused | under the field, the name kept: « Erreur : le nom est obligatoire. », « Erreur : 80 caractères au plus. », « Un système porte déjà ce nom. »; in the window's alert: « Vous n'êtes plus MJ d'aucun univers : vous ne pouvez pas créer de système. » (403), « L'action n'a pas abouti. Réessayez. » (network, 5xx) | correct, « Créer le système », « Annuler » |
+| creation refused | under the field (`Champ` puts « Erreur : » before it), the name kept: « Le nom est obligatoire. », « 80 caractères au plus. », « Un système porte déjà ce nom. »; in the window's alert: « Vous n'êtes plus MJ d'aucun univers : vous ne pouvez pas créer de système. » (403), « L'action n'a pas abouti. Réessayez. » (network, 5xx) | correct, « Créer le système », « Annuler » |
 | loading | three skeleton cards and « Chargement des systèmes… » (`role="status"`) | — |
 | error | « Impossible de charger les systèmes de jeu. » | « Réessayer » |
 | connection lost | the banner; the loaded grid stays; « Créer un système » and the window's submit disabled, the name kept | open a system |

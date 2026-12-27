@@ -41,6 +41,7 @@
      #etat-outil-grise    (kanevas-outils-sans-systeme) « Une liste d'univers » : seul « Brume », sans système, est choisi ;
                           « Galaxie » est grisée avec sa raison, « Génération » et « Cartes » sont cochées
      #etat-aucun-univers  la même liste sans aucun univers choisi : les quatre outils grisés
+     #etat-porte          « Modifier les accès » : « Galaxie », déjà portée et devenue indisponible, reste cochée avec sa raison
      #etat-refus          le refus du serveur montre sa raison : « Indisponible dans les univers choisis : Génération. »
      #etat-vide           « Aucun jeton. »
      #etat-systemes       (kanevas-systemes-jeu-api) la boîte « Créer un jeton » ouverte sur le bloc « Systèmes de jeu » : un système où le compte est MJ (« Écriture » offerte), un où il est lecteur (« — / Lecture »)
@@ -380,7 +381,7 @@ body.etat-perdue [data-ecrit-recherche] { opacity: .45; pointer-events: none; }
 .dialogue .aide-genre { font-size: var(--t-12); color: var(--texte-3); }
 .dialogue .case-perm { display: flex; gap: 8px; align-items: flex-start; font-size: var(--t-13); }
 .dialogue .case-perm.indisponible { color: var(--texte-2); cursor: not-allowed; }
-.dialogue .case-perm.indisponible input { cursor: not-allowed; }
+.dialogue .case-perm.indisponible input { appearance: none; box-sizing: border-box; width: 13px; height: 13px; flex: none; border: 1px solid var(--bord); border-radius: 4px; background: var(--surface-2); cursor: not-allowed; }
 .dialogue .case-perm.indisponible small { color: var(--texte-2); }
 .dialogue .case-perm small { display: block; font-size: var(--t-12); color: var(--texte-3); }
 .dialogue .actions { margin-top: var(--e-2); }
@@ -1015,8 +1016,8 @@ body.etat-perdue .actions-ligne .bouton { opacity: .45; }
         if (et === 'erreur') $('#err-sauve').hidden = false;
         if (et === 'jeton-montre') { montrerJeton('Script Kanka — Mac'); setTimeout(function () { $('[data-copier="jeton"]').focus(); $('[data-copier="jeton"]').blur(); }, 40); }
       }
-      if (et === 'outil-grise' || et === 'aucun-univers' || et === 'refus') {
-        ouvrirForm('creer', 'Script battle map');
+      if (et === 'outil-grise' || et === 'aucun-univers' || et === 'refus' || et === 'porte') {
+        ouvrirForm(et === 'porte' ? 'modifier' : 'creer', 'Script battle map');
         montrerPortee('liste');
         var lst = $('[data-liste="lst"]');
         $$('li', lst).forEach(function (li) { choisir(li.querySelector('.genre'), li.querySelector('[data-v="aucun"]')); });
@@ -1027,13 +1028,17 @@ body.etat-perdue .actions-ligne .bouton { opacity: .45; }
         lst.insertBefore(brume, lst.firstChild);
         var griser = function (cle, raison) {
           var c = $('[data-outil="' + cle + '"]'), p = c.querySelector('small');
-          c.classList.add('indisponible'); c.querySelector('input').disabled = true; c.querySelector('input').checked = false;
+          c.classList.add('indisponible'); c.querySelector('input').setAttribute('aria-disabled', 'true'); c.querySelector('input').checked = false; c.querySelector('input').onclick = function (e) { e.preventDefault(); };
           p.textContent = p.textContent + ' · ' + raison;
         };
         if (et === 'aucun-univers') ['galaxie', 'generation', 'bibliotheque', 'cartes'].forEach(function (c) { griser(c, 'Choisissez d\'abord un univers.'); });
         else {
           griser('galaxie', 'Demande un univers qui a un système de jeu.');
           ['generation', 'cartes'].forEach(function (c) { $('[data-outil="' + c + '"] input').checked = true; });
+        }
+        if (et === 'porte') {
+          var g = $('[data-outil="galaxie"]');
+          g.classList.remove('indisponible'); g.querySelector('input').removeAttribute('aria-disabled'); g.querySelector('input').onclick = null; g.querySelector('input').checked = true;
         }
         if (et === 'refus') { $('#err-sauve').hidden = false; $('#err-sauve span').textContent = 'Indisponible dans les univers choisis : Génération.'; $('#err-sauve button').hidden = true; }
       }

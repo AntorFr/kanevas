@@ -815,7 +815,7 @@ body.etat-creer .vue-accueil { display: none; }
       li.innerHTML = '<article class="carte-sys"><div class="visuel">' + visuel(s.nom) +
         (ecrit ? '' : '<span class="pastille lecture"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Lecture seule</span>') + '</div>' +
         '<div class="pied-sys"><a class="lien-sys" href="e15-systeme-de-jeu.html' + (ecrit ? '' : '#etat-lecture') + '" title="' + esc(s.nom) + '">' + esc(s.nom) + '</a>' +
-        '<span class="meta">Utilisé par ' + nombre(s.nb, 'univers', 'univers') + '</span>' +
+        '<span class="meta">Utilisé par ' + s.nb + ' univers' + '</span>' +
         '<span class="meta">' + nombre(s.e[0], 'règle', 'règles', true) + ' · ' + nombre(s.e[1], 'créature', 'créatures', true) + ' · ' + nombre(s.e[2], 'objet', 'objets') + '</span>' +
         '<div class="puces" aria-label="Vos univers qui l\'utilisent">' + s.u.map(puce).join('') + '</div></div></article>';
       ul.appendChild(li);
@@ -849,12 +849,12 @@ body.etat-creer .vue-accueil { display: none; }
   $('#form-systeme').onsubmit = function (e) {
     e.preventDefault();
     var n = $('#nom-systeme').value.trim();
-    if (!n) return refuser('Erreur : le nom est obligatoire.');
-    if (liste.some(function (s) { return s.nom.toLowerCase() === n.toLowerCase(); })) return refuser('Erreur : un système porte déjà ce nom.');
+    if (!n) return refuser('Erreur : Le nom est obligatoire.');
+    if (liste.some(function (s) { return s.nom.toLowerCase() === n.toLowerCase(); })) return refuser('Erreur : Un système porte déjà ce nom.');
     ajouter(n); fenetre(false); toast('« ' + n + ' » créé');
   };
   if (a('creer')) fenetre(true);
-  if (a('nom-pris')) { fenetre(true); $('#nom-systeme').value = 'CoF Mini'; refuser('Erreur : un système porte déjà ce nom.'); }
+  if (a('nom-pris')) { fenetre(true); $('#nom-systeme').value = 'CoF Mini'; refuser('Erreur : Un système porte déjà ce nom.'); }
   if (a('cree')) { ajouter('Dés & Dragons (5e)'); toast('« Dés & Dragons (5e) » créé'); }
   if (a('chargement')) vue('chargement');
   if (a('erreur')) vue('erreur');
