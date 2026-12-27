@@ -29,11 +29,16 @@ ${script}`,
   return { dossier, journal: () => (existsSync(fichier) ? readFileSync(fichier, 'utf8').split('\n').filter(Boolean) : []) };
 }
 
-/** A process of its own that imports the harness, calls `ensureBuilt` in `dossier`, then notes « return ». Heads a process group. */
-function appelerEnsureBuilt(dossier: string): { processus: ChildProcess; fini: Promise<void>; tuer: () => void } {
+/** What a process does once it has imported the harness as `h` (`note(line)` writes the journal). */
+const APPEL = `h.ensureBuilt(); note('return');`;
+/** A failed call, whose process then stays alive: only `ensureBuilt` itself can give the lock back. */
+const APPEL_QUI_ECHOUE = `try { h.ensureBuilt(); } catch (e) { console.error(e.message); note('failed'); setInterval(() => {}, 1000); }`;
+
+/** A process of its own that imports the harness and calls `ensureBuilt` in `dossier`. Heads a process group. */
+function appelerEnsureBuilt(dossier: string, appel = APPEL) {
   const code = `import(${JSON.stringify(resolve('src/e2e/harnais.test.ts'))}).then((h) => {
-    h.ensureBuilt();
-    require('node:fs').appendFileSync('journal', 'return\\n');
+    const note = (ligne) => require('node:fs').appendFileSync('journal', ligne + '\\n');
+    ${appel}
   }).catch((e) => { console.error(e); process.exit(1); });`;
   const processus = spawn(process.execPath, ['--import', import.meta.resolve('tsx'), '-e', code], {
     cwd: dossier,
@@ -55,7 +60,7 @@ function appelerEnsureBuilt(dossier: string): { processus: ChildProcess; fini: P
       /* already gone */
     }
   };
-  return { processus, fini, tuer };
+  return { processus, fini, tuer, erreurs: () => erreurs };
 }
 
 describe('harness guards', () => {
@@ -90,6 +95,29 @@ else { produire(); note('end'); }`);
       appels.push(appelerEnsureBuilt(dossier));
       await appels[1].fini;
       assert.deepEqual(journal(), ['start', 'start', 'end', 'return']);
+    } finally {
+      appels.forEach((a) => a.tuer());
+      rmSync(dossier, { recursive: true, force: true });
+    }
+  });
+
+  test('a failed build does not hold the next one, while its process lives on', { timeout: 120_000 }, async () => {
+    const { dossier, journal } = cloneJetable(`const premier = !fs.existsSync('journal');
+note('start');
+if (premier) { console.log('compilation-cassee-ici'); process.exit(1); }
+else { produire(); note('end'); }`);
+    const appels = [appelerEnsureBuilt(dossier, APPEL_QUI_ECHOUE)];
+    try {
+      const limite = Date.now() + 60_000;
+      while (!journal().includes('failed')) {
+        assert.ok(Date.now() < limite, `the first build never failed\n${appels[0].erreurs()}`);
+        await delay(50);
+      }
+      appels.push(appelerEnsureBuilt(dossier));
+      await appels[1].fini;
+      assert.deepEqual(journal(), ['start', 'failed', 'start', 'end', 'return']);
+      assert.equal(appels[0].processus.exitCode, null, 'the first process is still alive');
+      assert.match(appels[0].erreurs(), /npm run build failed:[\s\S]*compilation-cassee-ici/);
     } finally {
       appels.forEach((a) => a.tuer());
       rmSync(dossier, { recursive: true, force: true });
