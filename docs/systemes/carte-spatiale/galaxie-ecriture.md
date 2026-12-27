@@ -71,7 +71,7 @@ and not the station. Antor can cancel the hiding dialogue (nothing is written), 
 
 | Who | Galaxy map (E-21) | System map (E-23) and address | Routes, search, counts |
 |---|---|---|---|
-| Antor, Mira (GM) | the star with the badge « MJ seul » | readable, header badge « MJ seul » | all routes, the system found by search |
+| Antor, Mira (GM) | the star with the badge « MJ seul » | readable, « MJ seul » in « Contenu » | all routes, the system found by search |
 | Léa (Player) | **an empty cell**: no star, no name, no halo, nothing to click, no title for assistive technology | « Page introuvable. » (same page as an unknown address) | the routes towards it absent (a route needs both ends readable), no gap, no count; the system is not found by search; a « Mentionnée dans » or a link never names it |
 | Antor in Player mode | what Léa sees | what Léa sees | what Léa sees |
 
@@ -83,7 +83,7 @@ On E-23 of a visible neighbour, the exit towards a hidden system is absent for a
 
 *Cells, links and roles.* The empty cell of a hidden system is the empty hexagon of the map, with no mark that tells them apart (a Player cannot know a system is hidden). A galaxy whose systems are all hidden for a Player shows the empty text of E-21 (« Rien à voir sur cette carte pour l'instant. »). A shared `?systeme=<cle>` link to a hidden system answers « Page introuvable. » on the whole page, like any unreadable system link (row « system link, unreadable » above); a panel already open on a system the GM hides is closed at the next reload of the map, with no message (the Player is not told why). Roxane (a Player) reads like Léa; Teo (no role) reads nothing of the universe, as everywhere. No new mockup, chosen: the Player's state is by definition the existing empty hexagon of `e21-carte-galaxie.html`; the dialog is the `BoiteDialogue` of `-edition` with the texts above, specified by text only, and the switch (« Secret (MJ seul) », the `sw2` toggle) follows the panel of `e21-ecriture.html`, and the badge « MJ seul » is the amber `badge mj` of the mockup, placed beside the system's name in the panel header and under the star's name on the map (GM only).
 
-- Given Antor on the drawn system (3, −5), when he turns the switch on, then the dialog « Masquer ce système ? » appears first; after « Masquer » the switch « Secret (MJ seul) » is on, the badge « MJ seul » shows, and the header of that system's E-23 reads « Défini » and « MJ seul », and the six neighbouring drawn systems are identical after a reload.
+- Given Antor on the drawn system (3, −5), when he turns the switch on, then the dialog « Masquer ce système ? » appears first; after « Masquer » the switch « Secret (MJ seul) » is on, the badge « MJ seul » shows, and « Contenu » on that system's E-23 reads « Défini » and « MJ seul », and the six neighbouring drawn systems are identical after a reload.
 - Given Léa reloads the galaxy, then (3, −5) is an empty cell, the two routes that led to it are absent, searching its former name finds nothing, and its address reads « Page introuvable. ».
 - Given Antor in Player mode, then he reads exactly what Léa reads; leaving the mode gives the system back.
 - Given Antor turns the switch off, then Léa reads the system again, with its stored interior.
