@@ -18,13 +18,18 @@ import './surface.css';
  * the surface (the screen's component) and the foot slot. No `main.principal`, margin, breadcrumb or tree. It is its own stacking context
  * (CSS), under the menus, the veils and the toasts; the screen reaches the layers through `surface.tsx`.
  */
-export function CadreSurface({ outil, modes, role, children }: { outil: string | undefined; modes?: ModeOutil[]; role?: 'mj' | 'joueur'; children: ReactNode }) {
+export function CadreSurface({ outil, modes, role, surPied, children }: { outil: string | undefined; modes?: ModeOutil[]; role?: 'mj' | 'joueur'; surPied?: (pied: HTMLDivElement | null) => void; children: ReactNode }) {
   const [noeuds, refs] = useNoeuds();
   const racine = useRef<HTMLDivElement>(null);
   const [commandes, setCommandes] = useState<CommandesDeclarees | null>(null);
   const [modesCadre, setModesCadre] = useState<ModesDeclares | null>(null);
   const [dernier, setDernier] = useState<CommandeSurface | null>(null);
-  const pied = useRef<HTMLDivElement>(null);
+  const pied = useRef<HTMLDivElement | null>(null);
+  // The foot slot is handed to the frame around, which draws the sounds' bar in it (B-174).
+  const poserPied = useCallback((el: HTMLDivElement | null) => {
+    pied.current = el;
+    surPied?.(el);
+  }, [surPied]);
   const perdue = useConnexionPerdue();
   const { mode, bascule } = useVue();
   const { pathname } = useLocation();
@@ -88,7 +93,7 @@ export function CadreSurface({ outil, modes, role, children }: { outil: string |
           )}
         </div>
         <div className="surface">{children}</div>
-        <div id="pied-cadre" ref={pied} />
+        <div id="pied-cadre" ref={poserPied} />
       </div>
       </AnnexeFournisseur>
     </ContexteSurface.Provider>

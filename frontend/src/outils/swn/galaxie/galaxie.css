@@ -441,6 +441,9 @@ body.asst-present .cc-trajet { margin-bottom: calc(var(--e-5) + 48px + var(--e-3
 .en-surface .cs-saut { bottom: calc(var(--h-pied, 0px) + 112px); max-height: calc(100% - var(--h-pied, 0px) - 112px - var(--haut) - var(--h-pastille) - var(--e-3)); }
 .en-surface :is(.cs-saut-hd, .cs-saut-hg) { bottom: auto; top: calc(var(--haut) + var(--h-pastille) + var(--e-3)); max-height: calc(100% - var(--h-pied, 0px) - var(--haut) - var(--h-pastille) - var(--e-3) - 8px); }
 .en-surface .cs-saut-hg { top: calc(var(--haut) + var(--h-pastille) + var(--e-3) + var(--h-bandeaux, 0px)); max-height: calc(100% - var(--h-pied, 0px) - var(--haut) - var(--h-pastille) - var(--e-3) - var(--h-bandeaux, 0px) - 8px); }
+/* The panel anchored to the map stops above the foot slot too (B-174): the sounds' bar is over the surface, the map runs under it. */
+@media (min-width: 761px) { .en-surface .panneau-lateral.panneau-lateral.ancre { max-height: calc(100% - var(--cc-haut, 52px) - 20px - var(--h-pied, 0px)); } }
+@media (max-width: 760px) { .en-surface .panneau-lateral.panneau-lateral.ancre { bottom: calc(8px + var(--h-pied, 0px)); } }
 .gx-contenu { display: flex; flex-direction: column; gap: var(--e-3); }
 .gx-contenu-tete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
 .gx-contenu section h2 { margin: 0 0 var(--e-2); font-size: var(--t-16); }
