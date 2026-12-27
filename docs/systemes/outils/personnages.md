@@ -39,9 +39,13 @@ Léa, a child, plays Marta, an invented Adventurer (Expert / partial Psychic) pi
 
 ### P-53 — Equip a character (the player, or the GM)
 
-- **Step 1** — In the « Équipement » tab Léa sets a pistol « prêt », the rations « rangé », renames an object, adds a mod.
-- **Step 2** *(the strong moment)* — She adds a rifle from the catalogue by paying: the credits are debited, the rifle goes « prêt » if there is room, « rangé » otherwise; an object she cannot afford is greyed with the amount missing; each write is a line of the journal.
-- **Failure paths.** Over the carrying limit: the object goes to « rangé » and says why. *(B-181)*
+The screen: [personnages-equiper.md](personnages-equiper.md).
+
+- **Step 1** — In the « Équipement » tab Léa sets a pistol « prêt », the rations « rangé », renames an object, ticks a mod.
+- **Step 2** *(the strong moment)* — She finds a rifle in the catalogue and buys it: the credits are debited, the rifle goes « prêt » if there is room, « rangé » otherwise; an object she cannot afford is greyed with the amount missing; she taps « prêt » and the rifle is among her attacks in « Fiche ». Each write is a line of the journal.
+- **Step 3** — She sets the rations to 6, removes a broken torch (confirmed) and adds without paying what the group found.
+- **Step 4** — After the session the GM types the reward in the credits of another character's header and adds an object to it.
+- **Failure paths.** Over the carrying limit: the object goes to « rangé » and says why, nothing is refused. An object gone from the catalogue can only be removed. A level that no longer holds: the objects wait until it is taken again, the states and the credits do not. The sheet changed meanwhile, or the connection lost: nothing written, and it says so. *(B-181)*
 
 ### P-54 — Print the sheet (the player, or the GM)
 
