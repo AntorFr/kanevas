@@ -203,7 +203,7 @@ button.case-jet { display: block; text-align: inherit; }
 }
 
 /* Choice cards. A card not takeable is in the third ink, never faded. */
-.grille-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 8px; }
+.grille-choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 8px; }
 .carte-talent { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 10px; border: 1px solid var(--pj-trait); border-radius: var(--rayon-panneau); background: var(--pj-bloc); color: var(--pj-encre); overflow-wrap: anywhere; }
 .carte-talent.prise { border-color: var(--table); }
 .carte-talent-tete { display: flex; align-items: flex-start; gap: 6px; }
@@ -272,7 +272,7 @@ button.case-jet { display: block; text-align: inherit; }
 }
 
 /* Choice cards. A card not takeable is in the third ink, never faded. */
-.grille-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 8px; }
+.grille-choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 8px; }
 .carte-talent { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 10px; border: 1px solid var(--pj-trait); border-radius: var(--rayon-panneau); background: var(--pj-bloc); color: var(--pj-encre); overflow-wrap: anywhere; }
 .carte-talent.prise { border-color: var(--table); }
 .carte-talent-tete { display: flex; align-items: flex-start; gap: 6px; }

@@ -3,8 +3,8 @@ import { useId, useState, type ReactNode } from 'react';
 import { Bouton, Champ, TexteAide, useAide } from '../../../ui';
 
 /** The grid of `CarteTalent` cards. */
-export function GrilleCartes({ children }: { children: ReactNode }) {
-  return <div className="grille-cartes">{children}</div>;
+export function GrilleChoix({ children }: { children: ReactNode }) {
+  return <div className="grille-choix">{children}</div>;
 }
 
 /**
