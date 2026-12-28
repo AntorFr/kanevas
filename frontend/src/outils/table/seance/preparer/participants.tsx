@@ -120,21 +120,27 @@ export function Participants() {
   );
 }
 
-/** Adds someone by the kind and the key their tool knows them by: a character, a profile, a combat sheet. Those in reserve are one click away on the page. */
+/** Adds one of those the tools hold in reserve (a character, a profile, a combat sheet), chosen by name: whoever is not there has no sheet, and could not come in. */
 function AjoutParticipant({ genres, enCours, erreur, onAjouter, onFermer }: { genres: ReadonlyMap<string, string>; enCours: boolean; erreur: string | null; onAjouter: (p: ParticipantAPoser) => void; onFermer: () => void }) {
-  const { lecture: { preparation: { participants, reserve } } } = usePage();
-  const connus = [...new Set([...genres.keys(), ...participants.map((p) => p.genre), ...reserve.map((r) => r.genre)])];
+  const { lecture: { preparation: { reserve } } } = usePage();
+  const connus = [...new Set(reserve.map((r) => r.genre))];
   const [genre, setGenre] = useState(connus[0] ?? '');
   const [source, setSource] = useState('');
   const [nom, setNom] = useState('');
+  const possibles = reserve.filter((r) => r.genre === genre);
   return (
-    <BoiteDialogue variante="principale" icone={UserPlus} formulaire focusChamp titre="Ajouter quelqu’un" texte="Par la clé de sa fiche, de son profil ou de sa fiche de combat. Ceux de la réserve s’ajoutent d’un clic, sous la liste."
-      action="Ajouter" enCours={enCours} desactive={genre.trim() === '' || source.trim() === ''} onFermer={onFermer}
-      onConfirmer={() => onAjouter({ genre: genre.trim(), source: source.trim(), ...(nom.trim() === '' ? {} : { nom: nom.trim() }) })}>
-      {connus.length > 0
-        ? <Champ etiquette="Genre" liste value={genre} onChange={(e: Choix) => setGenre(e.target.value)}>{connus.map((g) => <option key={g} value={g}>{nomDuGenre(g, genres)}</option>)}</Champ>
-        : <Champ etiquette="Genre (clé donnée par l’outil)" value={genre} maxLength={64} onChange={(e: Saisie) => setGenre(e.target.value)} />}
-      <Champ etiquette="Clé" value={source} maxLength={200} autoComplete="off" onChange={(e: Saisie) => setSource(e.target.value)} />
+    <BoiteDialogue variante="principale" icone={UserPlus} formulaire focusChamp titre="Ajouter quelqu’un" texte={connus.length === 0 ? 'Personne en réserve : créez d’abord sa fiche, son profil ou sa fiche de combat.' : 'Parmi ceux de l’univers qui ont une fiche, un profil ou une fiche de combat.'}
+      action="Ajouter" enCours={enCours} desactive={source === ''} onFermer={onFermer}
+      onConfirmer={() => onAjouter({ genre, source, ...(nom.trim() === '' ? {} : { nom: nom.trim() }) })}>
+      {connus.length > 0 && (
+        <>
+          <Champ etiquette="Genre" liste value={genre} onChange={(e: Choix) => { setGenre(e.target.value); setSource(''); }}>{connus.map((g) => <option key={g} value={g}>{nomDuGenre(g, genres)}</option>)}</Champ>
+          <Champ etiquette="Qui" liste value={source} onChange={(e: Choix) => setSource(e.target.value)}>
+            <option value="">Choisir…</option>
+            {possibles.map((r) => <option key={r.source} value={r.source}>{r.nom}</option>)}
+          </Champ>
+        </>
+      )}
       <Champ etiquette="Nom à la table (facultatif)" value={nom} maxLength={200} onChange={(e: Saisie) => setNom(e.target.value)} />
       {erreur && <Alerte>{erreur}</Alerte>}
     </BoiteDialogue>

@@ -58,6 +58,8 @@ function servir(m: Monde, appels: string[]) {
       ['GET', /^\/outils\/table\/seance\/(seances|scenarios)\/([^/]+)\/elements$/, (q, cle) => lireElements(db, mj, u, q === 'seances' ? { seance: cle! } : { scenario: cle! })],
       ['PUT', /^\/outils\/table\/seance\/(seances|scenarios)\/([^/]+)\/elements$/, (q, cle) => poserElements(db, mj, u, q === 'seances' ? { seance: cle! } : { scenario: cle! }, corps)],
       ['DELETE', /^\/outils\/table\/seance\/(seances|scenarios)\/([^/]+)\/elements\/([^/]+)$/, (q, cle, e) => retirerElement(db, mj, u, q === 'seances' ? { seance: cle! } : { scenario: cle! }, e!)],
+      // What a game system registered on the page may ask to name the rolls.
+      ['GET', /^\/outils\/swn\/personnages\/catalogue$/, () => ({ natures: {} })],
       ['GET', /^\/outils\/table\/seance\/artefacts$/, () => ({ artefacts: [] })],
       ['GET', /^\/outils\/table\/seance\/(?:orphelins|seances\/[^/]+\/journaux)$/, () => ({ journaux: [] })],
     ];
@@ -278,12 +280,18 @@ describe('La page de préparation sur les vrais services (DOM réel)', { skip: p
     await p.getByRole('tab', { name: 'Participants' }).click();
     await bouton(p, 'Attendre').first().click();
     await dit(p, '« Ilse Varn » attendu');
+    // Someone is chosen by name among those who have a sheet; whoever has none any more was named before this page was read.
     await bouton(p, 'Ajouter quelqu’un').click();
-    // The kinds the page's own game system registers come first in the list: the kind of this world is chosen.
     await dans(p).getByLabel('Genre').selectOption('jeu/heros');
-    await dans(p).getByLabel('Clé', { exact: true }).fill('personne-ici');
+    await dans(p).getByLabel('Qui').selectOption({ label: 'Noor Castellan' });
     await dans(p).getByRole('button', { name: 'Ajouter', exact: true }).click();
     await dans(p).waitFor({ state: 'detached' });
+    await bouton(p, 'Retirer « Noor Castellan » de la séance').click();
+    await dit(p, '« Noor Castellan » retiré');
+    const { version } = S.lireSeance(m.db, m.mj, m.u, 'le-soir-du-relais') as { version: number };
+    S.poserParticipants(m.db, m.mj, m.u, 'le-soir-du-relais', { version_lue: version, participants: [{ genre: 'jeu/heros', source: 'ilse-varn', nom: 'Ilse Varn' }, { genre: 'jeu/heros', source: 'personne-ici' }] });
+    await p.reload();
+    await p.getByRole('tab', { name: 'Participants' }).click();
     await p.getByLabel('« Ilse Varn » est tenu par').selectOption({ label: 'Confié à lea' });
     await dit(p, '« Ilse Varn » confié');
     assert.deepEqual(lire().participants.map((x) => [x.cle, x.confie]), [['heros.ilse-varn', m.lea], ['heros.personne-ici', null]]);

@@ -3,20 +3,45 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ElementPaquet } from '../../../../../../src/outils/table/seance/paquet';
 import type { ElementPose } from '../../../../../../src/outils/table/seance/portes';
-import { Alerte, BoiteDialogue, Bouton, Champ, Chargement, ErreurChargement, Segments } from '../../../../ui';
+import { Alerte, BoiteDialogue, Bouton, Champ, Chargement, ErreurChargement } from '../../../../ui';
 import type { PorteurElements } from '../donnees/port';
-import { citables, estDuSocle, fautesDe, formeDe, libelleGenre, noeudDuGenre, nomDElement, valeurInitiale, type Donnees } from './champs';
+import { OUTILS_SEANCE, type FormulaireGenre } from '../modules';
+import { citables, estDuSocle, fautesDe, formeDe, genresApportes, libelleGenre, noeudDuGenre, nomDElement, valeurInitiale, type Citable, type Donnees } from './champs';
 import { cleDepuis, elementAPoser } from './composition';
 import { titreScenario, useGeste, usePage } from './contexte';
-import { Formulaire, TexteJson } from './formulaire';
+import { Formulaire } from './formulaire';
 import { useSectionsDuPorteur } from './sections';
 import { direErreur } from './textes';
 
-type Saisie = React.ChangeEvent<HTMLInputElement>;
 type Choix = React.ChangeEvent<HTMLSelectElement>;
 
 /** What the editor opens on: an element of a list (`cle` as that list knows it), or a new one (`cle: null`) with what it starts from. */
 export interface Depart { porteur: PorteurElements; cle: string | null; genre: string; section?: string | null; donnees?: Donnees; forme?: number }
+
+/** The form of the genre, when a tool of the page brings one: `undefined` when none does, `null` while it loads. */
+function useFormulaireApporte(genre: string, essai: number): FormulaireGenre | null | undefined | 'echec' {
+  const apporte = genresApportes().find((g) => g.genre === genre);
+  const [lu, setLu] = useState<FormulaireGenre | null | 'echec'>(null);
+  useEffect(() => {
+    if (!apporte) return;
+    let actif = true;
+    setLu(null);
+    apporte.charger().then((f) => { if (actif) setLu(f); }, () => { if (actif) setLu('echec'); });
+    return () => { actif = false; };
+  }, [apporte, essai]);
+  return apporte ? lu : undefined;
+}
+/** The rolls the tools of the page can name; empty while they are read, or when nobody could. */
+function useJets(univers: number, utile: boolean): Citable[] {
+  const [jets, setJets] = useState<Citable[]>([]);
+  useEffect(() => {
+    if (!utile) return;
+    let actif = true;
+    void Promise.all(OUTILS_SEANCE.map((o) => o.jetsCitables?.(univers).catch(() => []) ?? [])).then((l) => { if (actif) setJets(l.flat()); });
+    return () => { actif = false; };
+  }, [univers, utile]);
+  return jets;
+}
 
 /**
  * One element, whole. It is read again from the list that carries it: the preparation of a session puts a prefix before the
@@ -29,30 +54,35 @@ export function Editeur(props: { depart: Depart; onFermer: (cle?: string) => voi
   const [echec, setEchec] = useState<string | null>(null);
   const [essai, setEssai] = useState(0);
   const liste = JSON.stringify(porteur);
+  const apporte = useFormulaireApporte(props.depart.genre, essai);
   useEffect(() => {
     let actif = true;
     setEchec(null);
     acces.lireElements(JSON.parse(liste) as PorteurElements).then((l) => { if (actif) setVoisins(l.elements); }, (e: unknown) => { if (actif) setEchec(direErreur(e)); });
     return () => { actif = false; };
   }, [acces, liste, essai]);
-  if (echec) return <ErreurChargement texte={echec} onReessayer={() => setEssai((n) => n + 1)} />;
-  if (!voisins) return <Chargement texte="Lecture de l’élément…" />;
+  if (echec || apporte === 'echec') return <ErreurChargement texte={echec ?? 'Le formulaire de cet élément n’a pas pu être chargé.'} onReessayer={() => setEssai((n) => n + 1)} />;
+  if (!voisins || apporte === null) return <Chargement texte="Lecture de l’élément…" />;
   const lu = cle === null ? null : voisins.find((e) => e.cle === cle);
   if (lu === undefined) return <Alerte action={<Bouton petit onClick={() => props.onFermer()}>Voir les éléments</Bouton>}>Cet élément n’existe plus.</Alerte>;
-  return <EditeurLu key={lu ? `${lu.cle} ${lu.version}` : 'neuf'} {...props} lu={lu} voisins={voisins} onRelire={() => setEssai((n) => n + 1)} />;
+  return <EditeurLu key={lu ? `${lu.cle} ${lu.version}` : 'neuf'} {...props} apporte={apporte} lu={lu} voisins={voisins} onRelire={() => setEssai((n) => n + 1)} />;
 }
 
-/** The editor once its element is read: the form, or the same data as JSON; nothing is sent while something in it is known to be wrong. */
-export function EditeurLu({ depart, lu, voisins, onFermer, onDupliquer, onRelire }: {
-  depart: Depart; lu: ElementPaquet | null; voisins: readonly ElementPaquet[]; onFermer: (cle?: string) => void; onDupliquer?: (d: Depart) => void; onRelire: () => void;
+/** The longest key a line of an element that opens an episode is given, with the dot before it: together they name a participant. */
+const PLACE_DES_LIGNES = 21;
+
+/**
+ * The editor once its element is read: the form its genre brings (`apporte`), else the one drawn from its schema. Its key is
+ * drawn from its name and never typed. Nothing is sent while something in it is known to be wrong.
+ */
+export function EditeurLu({ depart, apporte, lu, voisins, onFermer, onDupliquer, onRelire }: {
+  depart: Depart; apporte?: FormulaireGenre; lu: ElementPaquet | null; voisins: readonly ElementPaquet[]; onFermer: (cle?: string) => void; onDupliquer?: (d: Depart) => void; onRelire: () => void;
 }) {
-  const { acces, lecture, emportee, relire, noterBrouillon } = usePage();
+  const { univers, acces, lecture, emportee, relire, noterBrouillon } = usePage();
   const { porteur, genre } = depart;
-  const initiales = useMemo((): Donnees => lu?.donnees ?? depart.donnees ?? (estDuSocle(genre) ? (valeurInitiale(noeudDuGenre(genre, {})) as Donnees) : {}), [lu, depart, genre]);
+  const initiales = useMemo((): Donnees => lu?.donnees ?? depart.donnees ?? apporte?.depart() ?? (estDuSocle(genre) ? (valeurInitiale(noeudDuGenre(genre, {})) as Donnees) : {}), [lu, depart, genre, apporte]);
   const [donnees, setDonnees] = useState(initiales);
   const [section, setSection] = useState(lu ? lu.section : depart.section ?? null);
-  const [cleEcrite, setCleEcrite] = useState<string | null>(null);
-  const [mode, setMode] = useState<'formulaire' | 'json'>(Object.keys(initiales).length === 0 ? 'json' : 'formulaire');
   const [illisible, setIllisible] = useState(false);
   const [montrees, setMontrees] = useState(false);
   const [perime, setPerime] = useState<string | null>(null);
@@ -63,9 +93,13 @@ export function EditeurLu({ depart, lu, voisins, onFermer, onDupliquer, onRelire
   const sections = useSectionsDuPorteur(porteur);
 
   const prises = useMemo(() => new Set(voisins.map((e) => e.cle)), [voisins]);
-  const cle = lu?.cle ?? cleEcrite ?? cleDepuis(nomDElement({ cle: genre.split('/').at(-1)!, donnees }), prises);
-  const cleBonne = /^[a-z0-9][a-z0-9-]{0,63}$/.test(cle) && (lu !== null || !prises.has(cle));
-  const fautes = useMemo(() => fautesDe(genre, donnees), [genre, donnees]);
+  // As the page names it: behind the prefix of its scenario.
+  const prefixe = 'scenario' in porteur ? lecture.scenarios.find((s) => s.fiche === porteur.scenario)?.prefixe ?? '' : '';
+  const longueur = apporte ? 64 - PLACE_DES_LIGNES - (prefixe === '' ? 0 : prefixe.length + 1) : 64;
+  const mot = genre.split('/').at(-1)!;
+  const cle = lu?.cle ?? (cleDepuis(nomDElement({ cle: mot, donnees }), prises, longueur) || cleDepuis(mot, prises, longueur));
+  const fautes = useMemo(() => (apporte ? apporte.fautes(donnees, lecture.preparation) : fautesDe(genre, donnees)), [apporte, genre, donnees, lecture.preparation]);
+  const jets = useJets(univers, !apporte);
   const change = section !== (lu ? lu.section : depart.section ?? null) || JSON.stringify(donnees) !== JSON.stringify(initiales);
   const ferme = emportee && 'seance' in porteur;
 
@@ -74,12 +108,10 @@ export function EditeurLu({ depart, lu, voisins, onFermer, onDupliquer, onRelire
   useEffect(() => { dire.current(change && !ferme); return () => dire.current(false); }, [change, ferme]);
   useEffect(() => { tete.current?.focus(); }, []);
 
-  // As the page names it: behind the prefix of its scenario.
-  const prefixe = 'scenario' in porteur ? lecture.scenarios.find((s) => s.fiche === porteur.scenario)?.prefixe ?? '' : '';
   const nomLu = prefixe === '' ? cle : `${prefixe}.${cle}`;
 
   async function enregistrer(): Promise<void> {
-    if (illisible || fautes.size > 0 || !cleBonne) { setMontrees(true); return; }
+    if (illisible || fautes.size > 0) { setMontrees(true); return; }
     setPerime(null);
     const { section: _avant, position: _place, ...reste } = lu ? elementAPoser(lu) : { cle, genre, forme: depart.forme ?? formeDe(genre) } as ElementPose;
     const pose: ElementPose = { ...reste, donnees, ...(lu ? { position: lu.position } : {}), ...(section === null ? {} : { section }) };
@@ -114,15 +146,13 @@ export function EditeurLu({ depart, lu, voisins, onFermer, onDupliquer, onRelire
           {section !== null && !sections.some((s) => s.cle === section) && <option value={section}>{section}</option>}
           {sections.map((s) => <option key={s.cle} value={s.cle}>{s.titre}</option>)}
         </Champ>
-        {!lu && <Champ etiquette="Clé" value={cle} maxLength={64} erreur={montrees && !cleBonne ? (prises.has(cle) ? 'cette clé est déjà prise' : 'lettres minuscules, chiffres et tirets') : undefined} onChange={(e: Saisie) => setCleEcrite(e.target.value)} />}
       </div>
-      <Segments legende="Façon d’écrire" valeur={mode} options={[{ valeur: 'formulaire', libelle: 'Formulaire' }, { valeur: 'json', libelle: 'JSON' }]} onChange={(m) => { if (!illisible) setMode(m); }} />
-      {mode === 'formulaire'
-        ? <Formulaire noeud={noeudDuGenre(genre, estDuSocle(genre) ? donnees : initiales)} genre={genre} donnees={donnees} fautes={montrees ? fautes : AUCUNE} citables={citables(lecture.preparation, voisins)} onChange={setDonnees} onIllisible={setIllisible} />
-        : <TexteJson etiquette="Données de l’élément" rows={18} valeur={donnees} onChange={(v) => setDonnees(v as Donnees)} onIllisible={setIllisible} />}
+      {apporte
+        ? <apporte.Formulaire univers={univers} donnees={donnees} fautes={montrees ? fautes : AUCUNE} preparation={lecture.preparation} voisins={voisins} onChange={setDonnees} />
+        : <Formulaire noeud={noeudDuGenre(genre, estDuSocle(genre) ? donnees : initiales)} genre={genre} donnees={donnees} fautes={montrees ? fautes : AUCUNE} citables={citables(lecture.preparation, voisins, jets)} onChange={setDonnees} onIllisible={setIllisible} />}
       </fieldset>
-      {montrees && illisible && <Alerte>Un texte JSON ne se lit pas : corrigez-le avant d’enregistrer.</Alerte>}
-      {montrees && !illisible && faute && <Alerte>{fautes.size === 1 ? 'Un champ est à corriger' : `${fautes.size} champs sont à corriger`}{mode === 'json' || faute[0] === '' ? ` (${faute[0] || 'données'} : ${faute[1]})` : ''}.</Alerte>}
+      {montrees && illisible && <Alerte>Un réglage écrit à la main ne se lit pas : corrigez-le avant d’enregistrer.</Alerte>}
+      {montrees && !illisible && faute && <Alerte>{faute[0] === '' ? `À corriger : ${faute[1]}` : fautes.size === 1 ? 'Un champ est à corriger' : `${fautes.size} champs sont à corriger`}.</Alerte>}
       {geste.erreur && <Alerte>{geste.erreur}</Alerte>}
       {perime && <Alerte action={<Bouton petit onClick={onRelire}>Relire l’élément (vos changements ici sont perdus)</Bouton>}>{perime}</Alerte>}
       {!ferme && (

@@ -152,13 +152,14 @@ async function editeur(element: ElementPaquet): Promise<string> {
 
 test('chaque élément de la séance d’exemple s’ouvre dans un formulaire qui montre toutes ses valeurs', async () => {
   const echapper = (s: string): string => renderToStaticMarkup(h('i', null, s)).slice(3, -4);
-  const LIBRES = ['etat', 'branches', 'reglages', 'sys', 'lignes', 'concurrents', 'etapes'];
-  for (const e of paquet.elements) {
+  const LIBRES = ['etat', 'branches', 'reglages', 'sys'];
+  // The genres of a tool have their own form, tried beside it; the key of a line is the page's own business, and is not shown.
+  for (const e of paquet.elements.filter((x) => F.estDuSocle(x.genre))) {
     const html = await editeur(e);
-    assert.match(html, /aria-checked="true"[^>]*>Formulaire/, e.cle);
+    assert.doesNotMatch(html, />JSON<|>Clé</, e.cle);
     const visiter = (v: unknown, champ: string): void => {
       if (typeof v === 'string' && !LIBRES.includes(champ)) assert.ok([v, F.libelleValeur(champ, v)].some((x) => html.includes(echapper(x))), `${e.cle} : ${v}`);
-      else if (typeof v === 'object' && v !== null) for (const [k, x] of Object.entries(v)) if (!LIBRES.includes(k)) visiter(x, Array.isArray(v) ? champ : k);
+      else if (typeof v === 'object' && v !== null) for (const [k, x] of Object.entries(v)) if (!LIBRES.includes(k) && (k !== 'cle' || champ === 'jet')) visiter(x, Array.isArray(v) ? champ : k);
     };
     visiter(e.donnees, '');
     assert.doesNotMatch(html, /<button type="button" class="bouton principal"[^>]*>Créer/, e.cle);

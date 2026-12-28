@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { EFFETS_SOCLE, genresElementSocle } from '../../../../../../src/outils/table/seance/elements';
 import type { ElementPaquet } from '../../../../../../src/outils/table/seance/paquet';
 import type { PreparationJouee } from '../donnees/port';
+import { OUTILS_SEANCE, type GenreElementPage } from '../modules';
 
 /** The part of a JSON Schema a form reads. */
 export interface Noeud {
@@ -105,14 +106,16 @@ const NOEUDS = new Map<string, Noeud>();
 
 /** The genres of the core, in the order of the model. */
 export const GENRES_PROPOSES: readonly { genre: string; libelle: string }[] = genresElementSocle.map((g) => ({ genre: g.genre, libelle: g.libelle }));
+/** The genres the tools of the page bring, each with its form. Read when asked: a tool registers its own (`../modules`). */
+export const genresApportes = (): GenreElementPage[] => OUTILS_SEANCE.flatMap((o) => o.genresElement ?? []);
 export const estDuSocle = (genre: string): boolean => SOCLE.has(genre);
-/** The name of a genre: the core's, or the last word of the key of the genre a tool brings. */
+/** The name of a genre: the core's, the tool's, or the last word of the key of a genre nobody on the page knows. */
 export function libelleGenre(genre: string): string {
   const mot = genre.split('/').at(-1)!.replaceAll('-', ' ');
-  return SOCLE.get(genre)?.libelle ?? mot.charAt(0).toUpperCase() + mot.slice(1);
+  return SOCLE.get(genre)?.libelle ?? genresApportes().find((g) => g.genre === genre)?.libelle ?? mot.charAt(0).toUpperCase() + mot.slice(1);
 }
 /** The shape a new element of this genre is written in. */
-export const formeDe = (genre: string): number => SOCLE.get(genre)?.forme ?? 1;
+export const formeDe = (genre: string): number => SOCLE.get(genre)?.forme ?? genresApportes().find((g) => g.genre === genre)?.forme ?? 1;
 
 /** The schema of the form: the core's own, or the one deduced from the data. */
 export function noeudDuGenre(genre: string, donnees: Donnees): Noeud {
@@ -205,7 +208,7 @@ const LIBELLES: Readonly<Record<string, string>> = {
 };
 /** A word that reads otherwise under its parent. */
 const LIBELLES_SOUS: Readonly<Record<string, string>> = {
-  'jet.cle': 'Jet (clé du système)', 'suivi.alerte': 'Mot de l’alerte', 'jalon.titre': 'Titre à l’écran',
+  'jet.cle': 'Jet', 'suivi.alerte': 'Mot de l’alerte', 'jalon.titre': 'Titre à l’écran',
 };
 /** The French name of a field, said under its parent when that changes it. A field of a tool, without one, is named by its own word. */
 export const libelleDe = (nom: string, parent = ''): string => LIBELLES_SOUS[`${parent}.${nom}`] ?? LIBELLES[nom] ?? nom.charAt(0).toUpperCase() + nom.slice(1).replaceAll('_', ' ');
@@ -240,26 +243,32 @@ export const libelleAjout = (nom: string): string => AJOUTS[nom] ?? 'une ligne';
 // ───────────────────────────────────────────────────────────── what may be cited
 
 export interface Citable { cle: string; nom: string }
-export type NatureCitee = 'compteur' | 'moment' | 'suivi' | 'jalon' | 'trouvaille' | 'son' | 'fichier' | 'scene' | 'lieu' | 'participant' | 'artefact' | 'affichage' | 'episode';
+export type NatureCitee = 'jet' | 'compteur' | 'moment' | 'suivi' | 'jalon' | 'trouvaille' | 'son' | 'fichier' | 'scene' | 'lieu' | 'participant' | 'artefact' | 'affichage' | 'episode';
 
 const CITE: Readonly<Record<string, NatureCitee>> = {
   sur: 'compteur', jauge: 'compteur', compteur: 'compteur', moment: 'moment', suivi: 'suivi', jalon: 'jalon', a_jalon: 'jalon', trouvaille: 'trouvaille', parmi: 'trouvaille',
   ouverte_par: 'trouvaille', son: 'son', sons: 'son', image: 'fichier', fichier: 'fichier', scenes: 'scene', vers_scene: 'scene', vers: 'lieu', participant: 'participant',
   artefact: 'artefact', affichages: 'affichage', episode: 'episode',
 };
-export const natureCitee = (champ: string): NatureCitee | undefined => CITE[champ];
+export const natureCitee = (champ: string, parent = ''): NatureCitee | undefined => (champ === 'cle' && parent === 'jet' ? 'jet' : CITE[champ]);
+/**
+ * What the page knows whole is chosen in a list, by its name. A sound, a picture, a sheet may be named before the session knows
+ * it: it is proposed, and typed all the same.
+ */
+const PROPOSES: ReadonlySet<NatureCitee> = new Set(['son', 'fichier']);
+export const seChoisit = (nature: NatureCitee): boolean => !PROPOSES.has(nature);
 
 /**
  * What the fields of an element may name, to be proposed and never imposed: a key can be written before what it names.
  * `voisins` are the elements of the list that carries it, by the keys that list knows.
  */
-export function citables(p: PreparationJouee, voisins: readonly Pick<ElementPaquet, 'cle' | 'genre' | 'donnees'>[]): Record<NatureCitee, Citable[]> {
+export function citables(p: PreparationJouee, voisins: readonly Pick<ElementPaquet, 'cle' | 'genre' | 'donnees'>[], jets: Citable[] = []): Record<NatureCitee, Citable[]> {
   const parGenre = (...genres: string[]): Citable[] => voisins.filter((e) => genres.includes(e.genre)).map((e) => ({ cle: e.cle, nom: nomDElement(e, p) }));
   const uniques = (liste: Citable[]): Citable[] => [...new Map(liste.map((c) => [c.cle, c])).values()];
   const scenes = p.scenes.map((s) => ({ cle: s.cle, nom: s.titre }));
   const artefacts = p.artefacts.map((a) => ({ cle: a.cle, nom: typeof a.manifeste.nom === 'string' ? a.manifeste.nom : a.cle }));
   return {
-    compteur: parGenre('compteur'), moment: parGenre('moment'), suivi: parGenre('suivi'), jalon: parGenre('jalon'), trouvaille: parGenre('trouvaille'),
+    jet: jets, compteur: parGenre('compteur'), moment: parGenre('moment'), suivi: parGenre('suivi'), jalon: parGenre('jalon'), trouvaille: parGenre('trouvaille'),
     son: uniques(p.scenes.flatMap((s) => s.sons.map((x) => ({ cle: x.cle, nom: x.nom ?? x.cle })))),
     fichier: uniques(p.scenes.flatMap((s) => s.fichiers.map((x) => ({ cle: x.cle, nom: x.nom })))),
     scene: scenes, lieu: [...scenes, ...voisins.map((e) => ({ cle: e.cle, nom: nomDElement(e, p) }))],

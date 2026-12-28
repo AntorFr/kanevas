@@ -27,10 +27,11 @@ import type { Lecture, ModuleSeance, Noms } from '../../../../../src/outils/tabl
 import type { Ecart } from '../../../../../src/outils/table/seance/ecarts';
 import type { Dit, Ordre } from '../../../../../src/outils/table/seance/entree';
 import { direFil, direSocle } from '../../../../../src/outils/table/seance/dire';
+import type { ElementPaquet } from '../../../../../src/outils/table/seance/paquet';
 import type { VueTable } from '../../../../../src/outils/table/seance/types-fil';
 import { SWN_SEANCE } from '../../swn/seance/registre';
 import type { CoquilleOutil } from './coquille/registre';
-import type { AccesSeance, EtatLu } from './donnees/port';
+import type { AccesSeance, EtatLu, PreparationJouee } from './donnees/port';
 
 /** The shape of a session module key, `<module>/<name>` (the pattern of `MOTIF_CLE_MODULE` in the module contract). */
 const MOTIF_CLE = /^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*$/;
@@ -148,6 +149,30 @@ export interface OutilSeance {
    * Never drawn while the tablet is shown to the players. Absent: no band.
    */
   bandeNotes?: () => Promise<{ default: ComponentType<PropsBandeNotes> }>;
+  /**
+   * The genres of element it brings, each with the form that prepares it (session model § 7.5). The preparation offers them beside
+   * those of the core. A genre met in a session and absent from here has only the form deduced from its own data.
+   */
+  genresElement?: readonly GenreElementPage[];
+  /** The rolls a prepared text or element may cite, by name: the online catalogue of the tool. Absent: the key is typed. */
+  jetsCitables?: (univers: number) => Promise<{ cle: string; nom: string }[]>;
+}
+/** A genre of element on the page. `forme`: the shape a new one is written in. */
+export interface GenreElementPage { genre: string; libelle: string; forme: number; charger: () => Promise<FormulaireGenre> }
+/** The form of a genre, what a new element starts from, and what is wrong in one, by path (`''`: of the whole). Empty: it can be sent. */
+export interface FormulaireGenre {
+  Formulaire: ComponentType<PropsFormulaireElement>;
+  depart: () => Record<string, unknown>;
+  fautes: (donnees: Record<string, unknown>, preparation: PreparationJouee) => ReadonlyMap<string, string>;
+}
+/** `fautes` is empty until a first attempt to save. `voisins`: the elements of the list that carries this one, by the keys it knows. */
+export interface PropsFormulaireElement {
+  univers: number;
+  donnees: Record<string, unknown>;
+  fautes: ReadonlyMap<string, string>;
+  preparation: PreparationJouee;
+  voisins: readonly Pick<ElementPaquet, 'cle' | 'genre' | 'donnees'>[];
+  onChange: (donnees: Record<string, unknown>) => void;
 }
 /** `mots`: the words of the place on screen; `deja`: the lore sheet of who is already shown beside, and need not be again. */
 export interface PropsBandeNotes { mots: string; scene: string; deja: string | null }
