@@ -160,6 +160,8 @@ On a phone a card is one column, switches and checkboxes are 44 px targets and t
 
 **Visibility of a tool.** A tool that is disabled or hidden from the role is absent from the bar, from its address and from the assistant's catalogue; search indexes no tool content of its own. Given « Essai A » enabled for GMs only, a player's bar shows no « Outils » section; when the GM ticks « Joueurs » on the system level, the player's bar shows « Essai A » at the next load. Given the universe level choosing « Désactivé » while the system enables the tool, the origin text says « Univers · désactivé » and the player loses the entry.
 
+**Trying a universe without a game system** (P-sans-systeme-1; stub mode, fresh seeded database): « Essai Kanka » (universe 4) has no game system and `antor` is its GM. As `antor`, in its « Paramètres » › « Outils », enable « Bibliothèque », then « Génération » and « Cartes » (by API: `PUT /api/univers/4/outils/battlemap/assets/activation`, likewise `generation` and `cartes`, body `{"active":true}`). In E-23, a token for the list « Essai Kanka » can check « Génération » and « Cartes », while « Galaxie » is greyed. On « Systèmes de jeu » (E-16), « Créer un système » adds one attached to no universe. The seed already holds such a system, « Stars Without Number », of which `antor` is a GM; it only shares its name with the tools: the `swn` tools of the README recipes are set on « Système d'essai ».
+
 ## P-17 — Enable and configure a system's tools
 
 *Antor, GM owning the « Stars Without Number révisé » system, wants the map and the designer for « Éneria » with his house rules.*
