@@ -18,7 +18,8 @@ const { creerEtRattacherSysteme } = await import('../systemes.js');
 const { creerUnivers } = await import('../univers.js');
 const { poserActivation } = await import('../outils.js');
 const { poserModules } = await import('../../outils/registre.js');
-const { TOUS_LES_MODULES } = await import('../../outils/modules.js');
+const { swn } = await import('../../outils/swn/index.js');
+const { table } = await import('../../outils/table/index.js');
 const { brancherLectureCombats, swnSeance } = await import('../../outils/swn/seance/index.js');
 const { COMBATS_RESOLUS_EXEMPLE, SEANCE_EXEMPLE } = await import('../../outils/swn/seance/exemples/seance-exemple.js');
 const { schemaReportLu } = await import('../../outils/table/seance/report.js');
@@ -37,7 +38,7 @@ import type { ContributionSeance } from '../../outils/declaration.js';
 import type { ChoixReport, LigneReport } from '../../outils/table/seance/contrat.js';
 import type { EtatPj } from '../../outils/swn/seance/pj.js';
 
-poserModules(TOUS_LES_MODULES);
+poserModules([swn, table]);
 const exemple = (nom: string) => JSON.parse(readFileSync(`src/outils/swn/exemples/${nom}`, 'utf8'));
 const MAELLE = exemple('personnages-essai.json').personnages[0];
 const CLE = 'la-balise';

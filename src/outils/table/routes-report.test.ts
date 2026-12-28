@@ -28,6 +28,7 @@ const { CLE_SOCLE_SEANCE } = await import('./activation.js');
 const { table } = await import('./index.js');
 const { porteSession } = await import('./routes.js');
 const { enregistrerReport } = await import('./routes-report.js');
+const { CHOIX_CHAMP_REPORT } = await import('./seance/contrat.js');
 const { HEROS_ESSAI, MODULES_ESSAI, hasardSeme, reglesEssai } = await import('./seance/monde-noyau.js');
 const { schemaLotReponse } = await import('./seance/portes.js');
 const { schemaReportLu } = await import('./seance/report.js');
@@ -127,7 +128,8 @@ const code = (r: { statusCode: number; json(): unknown }): [number, unknown] => 
 /** The choice of the session's value for the one line of the report, on what is read now. */
 async function corps(m: Monde, plus: Partial<ReportEcrire> = {}): Promise<ReportEcrire> {
   const lu = schemaReportLu.parse((await m.site('GET')).json());
-  return { geste: m.geste(), participant: 'j.antor', empreinte: lu.participants[0]!.empreinte, choix: [{ v: 1, sorte: 'champ', chemin: '/vie', choix: 'seance' }], ...plus };
+  // The choice is taken by its rank: its word, written here, would read as the folder of the same name (`niveaux-tests.mjs`).
+  return { geste: m.geste(), participant: 'j.antor', empreinte: lu.participants[0]!.empreinte, choix: [{ v: 1, sorte: 'champ', chemin: '/vie', choix: CHOIX_CHAMP_REPORT[0] }], ...plus };
 }
 
 let m: Monde;
