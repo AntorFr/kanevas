@@ -3,10 +3,10 @@ import { createContext, useContext, useEffect, useId, useRef, useState } from 'r
 
 import { Bouton, BoutonIcone, Case, Champ } from '../../../../ui';
 import {
-  GESTES, avecChamp, libelleAjout, libelleDe, libelleValeur, natureCitee, natureDe, valeurInitiale, varianteDe,
+  GESTES, avecChamp, libelleAjout, libelleDe, libelleValeur, natureCitee, natureDe, seChoisit, valeurInitiale, varianteDe,
   type Citable, type Donnees, type Nature, type NatureCitee, type Noeud,
 } from './champs';
-import { deplacer } from './composition';
+import { cleDepuis, deplacer } from './composition';
 
 interface Cadre { fautes: ReadonlyMap<string, string>; citables: Record<NatureCitee, Citable[]>; id: string; signaler: (champ: string, illisible: boolean) => void }
 const Contexte = createContext<Cadre | null>(null);
@@ -19,8 +19,9 @@ const seDemande = (n: Nature): boolean => n.sorte === 'objet' || n.sorte === 'li
 const texteDe = (v: unknown): string => (v === undefined ? '' : JSON.stringify(v, null, 2));
 
 /**
- * The form of an element, drawn from its schema. It holds nothing: each change gives the whole data back. What a field may
- * cite is proposed by a list of the browser and never imposed. A fault is told under the field it is about.
+ * The form of an element, drawn from its schema. It holds nothing: each change gives the whole data back. What a field cites is
+ * chosen by its name; a sound or a picture, which may be named before the session knows it, is only proposed. No key is typed: a
+ * line receives its own when it is added (`ligneNeuve`), and keeps it. A fault is told under the field it is about.
  */
 export function Formulaire({ noeud, genre, donnees, fautes, citables, onChange, onIllisible }: {
   noeud: Noeud; genre: string; donnees: Donnees; fautes: ReadonlyMap<string, string>; citables: Record<NatureCitee, Citable[]>; onChange: (donnees: Donnees) => void;
@@ -46,7 +47,8 @@ export function Formulaire({ noeud, genre, donnees, fautes, citables, onChange, 
 function Groupe({ nature, valeur, parent, chemin, tait, onChange }: {
   nature: Extract<Nature, { sorte: 'objet' }>; valeur: Donnees; parent: string; chemin: string; /** The field that names the variant, already drawn. */ tait?: string; onChange: (v: Donnees) => void;
 }) {
-  const champs = nature.champs.filter((c) => c.nom !== tait && c.noeud.const === undefined);
+  // The key of a line is nobody's to type; the one of a roll names a skill, and is chosen.
+  const champs = nature.champs.filter((c) => c.nom !== tait && c.noeud.const === undefined && (c.nom !== 'cle' || parent === 'jet'));
   const absents = champs.filter((c) => !c.requis && valeur[c.nom] === undefined && seDemande(natureDe(c.noeud)));
   return (
     <div className="sp-groupe">
@@ -57,7 +59,7 @@ function Groupe({ nature, valeur, parent, chemin, tait, onChange }: {
       {absents.length > 0 && (
         <div className="sp-ajouts">
           {absents.map((c) => (
-            <Bouton key={c.nom} petit variante="fantome" icone={Plus} onClick={() => onChange(avecChamp(valeur, c.nom, premiereValeur(c.noeud)))}>{libelleDe(c.nom, parent)}</Bouton>
+            <Bouton key={c.nom} petit variante="fantome" icone={Plus} onClick={() => onChange(avecChamp(valeur, c.nom, premiereValeur(c.noeud, c.nom)))}>{libelleDe(c.nom, parent)}</Bouton>
           ))}
         </div>
       )}
@@ -65,10 +67,16 @@ function Groupe({ nature, valeur, parent, chemin, tait, onChange }: {
   );
 }
 
+/** A new line of a list, with a key of its own when its lines have one: drawn from the name of the list, free among the others. */
+export function ligneNeuve(noeud: Noeud, nom: string, lignes: readonly unknown[]): unknown {
+  const neuve = valeurInitiale(noeud);
+  if (typeof neuve !== 'object' || neuve === null || (neuve as Donnees).cle !== '') return neuve;
+  return { ...neuve, cle: cleDepuis(`${nom} ${lignes.length + 1}`, new Set(lignes.map((l) => String((l as Donnees).cle)))) };
+}
 /** What a group left out starts from once asked for: a list opens with one line. */
-function premiereValeur(noeud: Noeud): unknown {
+function premiereValeur(noeud: Noeud, nom: string): unknown {
   const n = natureDe(noeud);
-  return n.sorte === 'liste' ? [valeurInitiale(n.de)] : valeurInitiale(noeud);
+  return n.sorte === 'liste' ? [ligneNeuve(n.de, nom, [])] : valeurInitiale(noeud);
 }
 
 function ChampDonnee({ noeud, valeur, nom, parent, chemin, requis, onChange }: PropsChamp) {
@@ -79,8 +87,19 @@ function ChampDonnee({ noeud, valeur, nom, parent, chemin, requis, onChange }: P
   switch (n.sorte) {
     case 'constante': return null;
     case 'texte': {
-      const nature = natureCitee(nom);
-      const cite = nature ? citables[nature].find((c) => c.cle === valeur) : undefined;
+      const nature = natureCitee(nom, parent);
+      const liste = nature ? citables[nature] : [];
+      const cite = liste.find((c) => c.cle === valeur);
+      if (nature && seChoisit(nature) && (nature !== 'jet' || liste.length > 0)) {
+        const cle = typeof valeur === 'string' ? valeur : '';
+        return (
+          <Champ etiquette={libelle} erreur={erreur} liste value={cle} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onChange(e.target.value === '' && !requis ? undefined : e.target.value)}>
+            {(!requis || cle === '') && <option value="">{requis ? 'Choisir…' : 'Sans'}</option>}
+            {cle !== '' && !cite && <option value={cle}>{cle} (introuvable)</option>}
+            {liste.map((c) => <option key={c.cle} value={c.cle}>{c.nom}</option>)}
+          </Champ>
+        );
+      }
       return (
         <div className={n.long ? 'sp-large' : undefined}>
           <Champ etiquette={cite && cite.nom !== cite.cle ? `${libelle} : ${cite.nom}` : libelle} erreur={erreur} zone={n.long} rows={n.long ? 2 : undefined} maxLength={n.max} list={nature ? `${id}-${nature}` : undefined}
@@ -173,7 +192,7 @@ function Liste({ nature, valeur, nom, parent, chemin, requis, onChange }: PropsC
         ))}
       </ol>
       {fautes.get(chemin) && <p className="sp-faute">{fautes.get(chemin)}</p>}
-      {lignes.length < (nature.max ?? Infinity) && <Bouton petit variante="fantome" icone={Plus} onClick={() => poser([...lignes, valeurInitiale(nature.de)])}>Ajouter {libelleAjout(nom)}</Bouton>}
+      {lignes.length < (nature.max ?? Infinity) && <Bouton petit variante="fantome" icone={Plus} onClick={() => poser([...lignes, ligneNeuve(nature.de, nom, lignes)])}>Ajouter {libelleAjout(nom)}</Bouton>}
     </div>
   );
 }

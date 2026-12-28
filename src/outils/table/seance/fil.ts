@@ -6,7 +6,7 @@ import type { Ecart } from './ecarts.js';
 import {
   artefactDe, avancer, calquer, compter, coteJoueurs, couperSons, de, departArtefact, ecranActuel, elementDe, elementsDe, jouerEffets,
   miseEnPlaceDe, montrer, nomFichier, nomPublic, poser, reglerArtefact, segment, sonner, sorteFil,
-  type EffetsJoues, type Fait, type OutilFil, type PreparationFil,
+  type ChoixJet, type EffetsJoues, type Fait, type OutilFil, type PreparationFil,
 } from './effets.js';
 import {
   MODULE_FIL, MOTIF_NOM_TIRE, schemaCleParticipant, schemaJetPublic,
@@ -312,7 +312,7 @@ export function moduleFil(p: PreparationFil): ModuleSeance<EtatFil> {
   };
 
   const jetCite = (l: Lecture<unknown>, etat: EtatFil, c: Commande, hasard: Hasard): Decision => {
-    const d = c.donnees as { jet: JetDemande; sujet: string; lance: LanceurJetCite; total?: number };
+    const d = c.donnees as { jet: JetDemande; sujet: string; lance: LanceurJetCite; total?: number; choix?: ChoixJet };
     const outil = outilDuJet(d.jet.cle);
     if (!outil) return refus('jet_inconnu', `Le jet « ${d.jet.cle} » n’existe pas dans ce système de jeu.`, 'jet.cle');
     const libelle = libelleJet(d.jet);
@@ -329,7 +329,8 @@ export function moduleFil(p: PreparationFil): ModuleSeance<EtatFil> {
     }
     const lu = { ...l, systeme: outil.systeme };
     if (!outil.jets.candidats(lu, d.jet.cle).some((x) => x.participant === d.sujet)) return refus('sujet_impossible', 'Ce jet ne se fait pas pour cette personne.', 'sujet');
-    const des = outil.jets.preparer(lu, d.jet.cle, d.sujet);
+    const des = outil.jets.preparer(lu, d.jet.cle, d.sujet, d.choix);
+    if ('refus' in des) return refus('choix_impossible', des.refus, 'choix');
     const r = lancerDes(des.des, hasard, des.garder);
     const bonus = des.bonus + r.plus;
     const formule = des.garder ? undefined : formuleDe(r.n, r.faces, bonus);

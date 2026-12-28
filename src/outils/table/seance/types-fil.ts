@@ -280,8 +280,10 @@ export type MiseEnPlace = (typeof MISES_EN_PLACE)[number];
  * - `noter`, `note_retirer`: a session note.
  * - `jet_libre`: a free roll, by a formula or by a total said at the table (exactly one of the two).
  * - `jet_cite`: a roll cited in a text, with its threshold SHOWN and no verdict. `lance` says who rolls the dice:
- *   - `app`: the app rolls, with the dice the tool of the game system prepares (`jets.preparer`); `total` is refused;
- *   - `table`: the player rolls on the table. With `total`, the roll is done (the total said aloud); WITHOUT `total` it is
+ *   - `app`: the app rolls, with the dice the tool of the game system prepares (`jets.preparer`); `total` is refused.
+ *     `choix` is what was chosen before the dice, in the words of that tool (its attribute): it counts in the total, which
+ *     falls once. The core reads nothing of it, and the tool refuses what it does not know (`choix_impossible`);
+ *   - `table`: the player rolls on the table. With `total`, the roll is done (the total said aloud, which counts everything: `choix` is refused); WITHOUT `total` it is
  *     PENDING and waits for a `jet_completer`: its entry files it in `/jets_attente`, under its drawn name.
  *   Every cited roll receives a name drawn by `hasard.cle()`, written in `cles` of its entry.
  * - `jet_completer`: what is added after the roll, daughter of that roll. `jet` is the DRAWN NAME of the roll completed,
@@ -311,8 +313,9 @@ export const schemasCommandesFil = {
   note_retirer: z.strictObject({ note: z.string().min(1) }),
   jet_libre: z.strictObject({ formule: z.string().regex(MOTIF_FORMULE).optional(), total: z.int().optional(), sujet: refParticipant().optional() })
     .refine((d) => (d.formule === undefined) !== (d.total === undefined), { message: 'exactly one of formule, total' }),
-  jet_cite: z.strictObject({ jet: schemaJetDemande, sujet: refParticipant(), lance: z.enum(LANCEURS_JET_CITE), total: z.int().optional() })
-    .refine((d) => d.lance === 'table' || d.total === undefined, { message: 'a total is given only for a roll made on the table', path: ['total'] }),
+  jet_cite: z.strictObject({ jet: schemaJetDemande, sujet: refParticipant(), lance: z.enum(LANCEURS_JET_CITE), total: z.int().optional(), choix: z.record(z.string().min(1).max(40), z.string().min(1).max(80)).optional() })
+    .refine((d) => d.lance === 'table' || d.total === undefined, { message: 'a total is given only for a roll made on the table', path: ['total'] })
+    .refine((d) => d.lance === 'app' || d.choix === undefined, { message: 'a total said at the table counts everything: nothing is chosen for it', path: ['choix'] }),
   jet_completer: z.strictObject({
     jet: z.string().regex(MOTIF_NOM_TIRE),
     total: z.int().optional(),

@@ -41,7 +41,7 @@ test('les règles de la page sont celles du serveur, membre à membre', () => {
   assert.equal(reglesSwn.contexte(part), serveur.contexte(part));
 });
 
-test('hors ligne, un jet cité se joue avec les vraies règles : qui peut, les dés, l’attribut après', async () => {
+test('hors ligne, un jet cité se joue avec les vraies règles : qui peut, les dés, l’attribut choisi avant', async () => {
   const acces = accesEssai(S.paquet, S.bail);
   const { candidats, sans_fiche } = await lireCandidatsJet(acces, 'negoce', lireCatalogue);
   assert.deepEqual([candidats.map((c) => [c.participant, c.bonus]), sans_fiche], [[[TEO, 1], [ILSE, 0], [DORIAN, -1], [MINA, -1]], []]);
@@ -51,8 +51,8 @@ test('hors ligne, un jet cité se joue avec les vraies règles : qui peut, les d
   const { entree } = r.entrees[0]!;
   assert.deepEqual([entree.jets![0]!.bonus, entree.jets![0]!.source, entree.jets![0]!.seuil], [1, 'app', 9]);
   const int = candidats[0]!.attributs.find((a) => a.id === 'INT')!;
-  const suite = await acces.commander([fil('jet_completer', { jet: entree.cles![0], bonus: int.mod, sys: { attribut: int.id } })]);
-  assert.equal(suite.entrees[0]!.entree.cause, entree.id);
+  const avec = (await acces.commander([fil('jet_cite', { jet, sujet: TEO, lance: 'app', choix: { attribut: int.id } })])).entrees[0]!.entree.jets![0]!;
+  assert.deepEqual([avec.bonus, avec.total], [1 + int.mod, avec.des!.reduce((s, d) => s + (d.garde ? d.valeur : 0), 1 + int.mod)]);
 
   // A ship never rolls, and a skill the loaded catalogue does not have is refused in words.
   await assert.rejects(acces.commander([fil('jet_cite', { jet, sujet: COLIBRI, lance: 'app' })]), { code: 'refuse' });

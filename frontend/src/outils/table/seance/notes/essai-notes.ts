@@ -16,9 +16,19 @@ const jets: NonNullable<OutilFil['jets']> = {
   verifier: (cle) => ['reparation', 'persuasion'].includes(cle),
   // The characters only: a ship does not repair a gate.
   candidats: (l) => l.espaces('entite:pj.').map((e) => ({ participant: e.slice('entite:'.length), bonus: 1 })),
-  preparer: () => ({ des: '2d6', bonus: 1, sys: {} }),
+  preparer: (_l, _cle, _sujet, choix) => ({ des: '2d6', bonus: 1 + (ATTRIBUTS.find((a) => a.id === choix?.attribut)?.mod ?? 0), sys: { ...choix } }),
 };
-const outil: OutilSeance = { outil: OUTIL, modules: {}, regles: async () => ({ modules: () => [], mesures: [], genresParticipant: [], jets, contexte: () => null }) };
+const ATTRIBUTS = [{ id: 'VIF', mod: 2 }, { id: 'FIN', mod: 0 }, { id: 'DUR', mod: -1 }];
+const outil: OutilSeance = {
+  outil: OUTIL, modules: {},
+  candidats: async (acces, cle) => ({
+    candidats: jets.verifier(cle, null) ? Object.entries((await acces.lireFil()).etat.participants).filter(([c]) => c.startsWith('pj.')).map(([participant, x]) => ({ participant, nom: x.nom, bonus: 1, des: 2, attributs: ATTRIBUTS })) : [],
+    sans_fiche: [],
+  }),
+  regles: async () => ({ modules: () => [], mesures: [], genresParticipant: [], jets, contexte: () => null }),
+};
+/** Puts the invented tool among those of the page: a panel reads it as it reads any other. */
+export const poserOutilEssai = (outils: readonly OutilSeance[], plus: Partial<OutilSeance> = {}): void => { (outils as OutilSeance[]).push({ ...outil, ...plus }); };
 
 /** The buttons the example sketches, as the Markdown reader of the server marks them (`src/services/markdown.ts`). */
 export const balisesDuServeur = (html: string): string => html
@@ -31,10 +41,10 @@ export const LIENS_EXEMPLE = {
 };
 
 /** The access of the GM on this package, played by the page. */
-export function accesJoue(paquet: Paquet, bail: Bail, options: { univers?: number; adresseMedia?: (ref: string) => string } = {}): AccesSeance {
+export function accesJoue(paquet: Paquet, bail: Bail, options: { univers?: number; adresseMedia?: (ref: string) => string; /** Real tools beside the invented one. */ outils?: readonly OutilSeance[] } = {}): AccesSeance {
   const lu: Paquet = { ...paquet, scenes: paquet.scenes.map((s) => ({ ...s, html: balisesDuServeur(s.html) })), contributions: { ...paquet.contributions, [OUTIL]: {} } };
   const depot = depotMemoire({ univers: options.univers ?? 1, paquet: lu, bail, ...(options.adresseMedia ? { adresseMedia: options.adresseMedia } : {}) });
-  return accesMoteur({ depot, monter: (p) => monterJeu(p, [outil]) });
+  return accesMoteur({ depot, monter: (p) => monterJeu(p, [outil, ...(options.outils ?? [])]) });
 }
 
 /** Takes back what the evening of the example found, moved and marked: a table where everything is still to be done. */

@@ -100,4 +100,6 @@
 @media (pointer: coarse) {
   .sp-element, .sp-texte summary { min-height: 44px; }
   .sp-texte summary { display: flex; align-items: center; }
+  .sp-editeur :is(.bouton, .case, .champ input, .champ select) { min-height: 44px; }
+  .sp-editeur .bouton-icone { width: 44px; height: 44px; }
 }

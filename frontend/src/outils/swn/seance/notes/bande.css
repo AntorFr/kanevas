@@ -1,0 +1,11 @@
+/* The band at the foot of « Pour toi »: two columns between hairlines, at rest while the note scrolls above. */
+.ts-bande { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; max-height: 45%; overflow-y: auto; border-top: 1px solid var(--bord); background: var(--bord); }
+.ts-bande-case { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--e-2); min-width: 0; padding: 6px 10px 6px 6px; background: var(--s-bloc); }
+.ts-bande-case:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.ts-bande-qui { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 52px; margin: 0; padding: 0; border: 0; background: none; color: var(--encre); font: 400 var(--t-16)/1.25 var(--police-texte); text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ts-bande-qui:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--rayon-champ); }
+.ts-bande-navire { flex: none; width: 64px; height: 46px; }
+.ts-bande-mots { display: grid; min-width: 0; }
+.ts-bande-mots > :where(b) { font-weight: 600; overflow-wrap: anywhere; }
+.ts-bande-mots > :where(small) { color: var(--encre-2); font-size: var(--t-14); }
+.ts-bande-reglage { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2); padding-left: 4px; color: var(--encre-2); font-size: var(--t-16); }

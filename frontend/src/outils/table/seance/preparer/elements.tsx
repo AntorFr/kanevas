@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { ElementPaquet } from '../../../../../../src/outils/table/seance/paquet';
 import { Alerte, BoiteDialogue, Bouton, BoutonIcone, Champ, Pastille } from '../../../../ui';
 import type { PorteurElements } from '../donnees/port';
-import { GENRES_PROPOSES, estDuSocle, libelleGenre, nomDElement } from './champs';
+import { GENRES_PROPOSES, estDuSocle, genresApportes, libelleGenre, nomDElement } from './champs';
 import { echanger, elementDuManque, scenarioDeSection, sectionNue, situer, type ElementSitue } from './composition';
 import { titreScenario, useGeste, usePage, type Lecture } from './contexte';
 import { Editeur, type Depart } from './editeur';
@@ -137,39 +137,34 @@ function Groupe({ groupe, aCorriger, filtre, situe, onAjouter }: { groupe: Group
   );
 }
 
-const AUTRE = 'autre';
-
 /** What a new element is, and where it lives: its genre, and the scenario or the session that carries it. */
 function NouvelElement({ section, emportee, onChoisir, onFermer }: { section: string | null; emportee: boolean; onChoisir: (d: Depart) => void; onFermer: () => void }) {
   const { lecture } = usePage();
   const { scenarios, seance, preparation: { elements } } = lecture;
   const [genre, setGenre] = useState<string>('hote');
-  const [autre, setAutre] = useState('');
   const deLaScene = section === null ? undefined : scenarioDeSection(section, scenarios);
   const lisibles = scenarios.filter((s) => s.fiche !== null);
   const [porteur, setPorteur] = useState(deLaScene?.fiche ?? lisibles[0]?.fiche ?? '');
-  const apportes = [...new Set(elements.filter((e) => !estDuSocle(e.genre)).map((e) => e.genre))];
+  const avecForme = new Set(genresApportes().map((g) => g.genre));
+  // A genre nobody on the page knows is only offered when the session already has one, which shows its shape.
+  const inconnus = [...new Set(elements.map((e) => e.genre).filter((g) => !estDuSocle(g) && !avecForme.has(g)))];
 
   function choisir(): void {
     const s = lisibles.find((x) => x.fiche === porteur);
-    const choisi = genre === AUTRE ? autre.trim() : genre;
-    // Of a genre a tool brings, the page knows the shape by an element already there: the new one starts from it.
-    const modele = elements.find((e) => e.genre === choisi && !estDuSocle(choisi));
+    const modele = inconnus.includes(genre) ? elements.find((e) => e.genre === genre) : undefined;
     onChoisir({
-      porteur: s ? { scenario: s.fiche! } : { seance: seance.cle }, cle: null, genre: choisi,
+      porteur: s ? { scenario: s.fiche! } : { seance: seance.cle }, cle: null, genre,
       section: section === null || (s && s !== deLaScene) ? null : s ? sectionNue(section, s.prefixe) : section,
       ...(modele ? { donnees: modele.donnees, forme: modele.forme } : {}),
     });
   }
   return (
     <BoiteDialogue variante="principale" icone={Plus} formulaire focusChamp titre="Nouvel élément" texte="Dans un scénario, il sert à toutes les séances qui le jouent ; dans la séance, à elle seule."
-      action="Continuer" sansEcriture desactive={(genre === AUTRE && !/^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*$/.test(autre.trim())) || (porteur === '' && emportee)} onConfirmer={choisir} onFermer={onFermer}>
+      action="Continuer" sansEcriture desactive={porteur === '' && emportee} onConfirmer={choisir} onFermer={onFermer}>
       <Champ etiquette="Genre" liste value={genre} onChange={(e: Choix) => setGenre(e.target.value)}>
         {GENRES_PROPOSES.map((g) => <option key={g.genre} value={g.genre}>{g.libelle}</option>)}
-        {apportes.map((g) => <option key={g} value={g}>{libelleGenre(g)}</option>)}
-        <option value={AUTRE}>Un autre, apporté par un outil…</option>
+        {[...avecForme, ...inconnus].map((g) => <option key={g} value={g}>{libelleGenre(g)}</option>)}
       </Champ>
-      {genre === AUTRE && <Champ etiquette="Clé du genre" value={autre} maxLength={64} placeholder="outil/genre" onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAutre(e.target.value)} />}
       <Champ etiquette="Il appartient à" liste value={porteur} onChange={(e: Choix) => setPorteur(e.target.value)}>
         {lisibles.map((s) => <option key={s.fiche} value={s.fiche!}>{titreScenario(lecture, s.fiche)}</option>)}
         {!emportee && <option value="">Cette séance seulement</option>}

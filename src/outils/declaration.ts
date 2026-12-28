@@ -143,7 +143,7 @@ export interface ContributionSeance {
   jets?: {
     verifier(cle: string, ctx: unknown): boolean;
     candidats(l: Lecture<unknown>, cle: string): { participant: string; bonus: number }[];
-    preparer(l: Lecture<unknown>, cle: string, sujet: string): { des: string; garder?: { n: number; sens: 'haut' | 'bas' }; bonus: number; sys: Record<string, unknown> };
+    preparer(l: Lecture<unknown>, cle: string, sujet: string, choix?: Record<string, string>): { des: string; garder?: { n: number; sens: 'haut' | 'bas' }; bonus: number; sys: Record<string, unknown> } | { refus: string };
   };
   /** The participants (by durable source) this account holds through the tool's own links. Read at every request (§ 10.2). */
   lies(db: Db, universId: number, compteId: number): { genre: string; source: string }[];

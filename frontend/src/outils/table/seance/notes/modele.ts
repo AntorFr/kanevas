@@ -6,6 +6,7 @@
 // brings the whole core and its schemas into a page that only reads.
 import type { Approche, DonneesSocle, GenreSocle } from '../../../../../../src/outils/table/seance/elements';
 import type { EtatFil, JetDemande, Vue } from '../../../../../../src/outils/table/seance/types-fil';
+import { sansSeuil } from '../../../../../../src/outils/table/seance/liens';
 import type { ElementPaquet } from '../../../../../../src/outils/table/seance/paquet';
 import type { FichierPrepare, PreparationJouee, SceneJouee, SonPrepare } from '../donnees/port';
 
@@ -153,12 +154,56 @@ export interface Lieu {
   postes: Poste[];
   issues: ElementNote<'issue'>[];
   rappels: ElementNote<'rappel'>[];
+  /** Nothing was cut out for this place: the part of the text of the scene that is about it, as the server rendered it. */
+  texte?: TexteCoupe;
 }
+/** One heading of a text: what is said to the players (its quoted blocks), and what stays with the GM. */
+export interface TexteCoupe { titre: string | null; lire: string; reste: string }
 export const LIEU_SCENE = '~scene';
 export const LIEU_ISSUES = '~issues';
 export const LIEU_A_PART = '~a-part';
 
 const poste = (genre: Poste['genre']) => (element: ElementNote<'obstacle'> | ElementNote<'hote'>): Poste => ({ genre, cle: element.cle, element }) as Poste;
+
+const VIDES = new Set(['br', 'hr', 'img', 'input', 'wbr', 'source', 'col']);
+/** The blocks a rendered text is made of, whole: what is inside one (a list, a block of the GM) is never cut. */
+function blocsDe(html: string): { balise: string; html: string }[] {
+  const blocs: { balise: string; html: string }[] = [];
+  let [niveau, debut, balise] = [0, 0, ''];
+  const poser = (fin: number) => { const x = html.slice(debut, fin); if (x.trim() !== '') blocs.push({ balise, html: x.trim() }); debut = fin; balise = ''; };
+  for (const m of html.matchAll(/<(\/?)([a-z][a-z0-9]*)\b[^>]*>/gi)) {
+    const nom = m[2]!.toLowerCase();
+    if (VIDES.has(nom)) continue;
+    if (m[1] === '') {
+      if (niveau === 0) { poser(m.index); balise = nom; }
+      niveau += 1;
+    } else if (niveau > 0 && (niveau -= 1) === 0) poser(m.index + m[0].length);
+  }
+  poser(html.length);
+  return blocs;
+}
+/**
+ * The text of a scene nothing was cut out of, cut at its headings: one moment each, when there are two at least (the highest level
+ * that has two). In each, a quoted block is what is read aloud: Markdown has no other mark for it, and a quote inside a block of
+ * the GM stays theirs. Nothing is lost: what is neither goes to the GM.
+ */
+export function couperTexte(html: string): TexteCoupe[] {
+  const blocs = blocsDe(html);
+  const niveau = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].find((h) => blocs.filter((b) => b.balise === h).length > 1);
+  const parts: { titre: string | null; blocs: typeof blocs }[] = [{ titre: null, blocs: [] }];
+  for (const b of blocs) if (b.balise === niveau) parts.push({ titre: texteDuHtml(b.html), blocs: [] }); else parts.at(-1)!.blocs.push(b);
+  if (parts.length > 1 && parts[0]!.blocs.length === 0) parts.shift();
+  const coller = (l: typeof blocs) => l.map((b) => b.html).join('');
+  return parts.map((x) => ({
+    titre: x.titre, reste: coller(x.blocs.filter((b) => b.balise !== 'blockquote')),
+    lire: coller(x.blocs.filter((b) => b.balise === 'blockquote')).replace(/<\/?blockquote\b[^>]*>/gi, ''),
+  }));
+}
+/** What is read aloud, for the screen the players look at: no roll, no link, no key. */
+export const lirePourJoueurs = (html: string): string => html
+  .replace(/<button\b[^>]*>[\s\S]*?<\/button>/gi, '')
+  .replace(/<span class="lien-seance"[^>]*?(?: data-seuil="(\d+)")?>([\s\S]*?)<\/span>/g, (_t, seuil: string | undefined, mots: string) => (seuil === undefined ? mots : sansSeuil(mots, Number(seuil))))
+  .replace(/<\/?a\b[^>]*>/gi, '').replace(/<img\b[^>]*>/gi, '');
 
 /**
  * The places of a scene, in order: its moments, before them what the scene holds outside of any moment, after them its ways
@@ -185,6 +230,10 @@ export function lieuxDe(p: Preparation, scene: SceneJouee): Lieu[] {
   }));
   const libres = postesDe(null, false);
   if (lieux.length === 0 || libres.length > 0) lieux.unshift({ cle: LIEU_SCENE, titre: 'La scène', moment: null, postes: libres, issues: [], rappels: rappelsDe(null) });
+  // Without a passage nor a moment, the text is all there is: its own headings are the moments.
+  if (lieux[0]!.cle === LIEU_SCENE && lieux[0]!.postes.length === 0) {
+    lieux.splice(0, 1, ...couperTexte(scene.html).map((texte, i): Lieu => ({ ...lieux[0]!, cle: i === 0 ? LIEU_SCENE : `${LIEU_SCENE}-${i + 1}`, titre: texte.titre ?? 'La scène', texte })));
+  }
   if (issues.length > 0 && !lieux.some((l) => l.issues.length > 0)) lieux.push({ cle: LIEU_ISSUES, titre: 'La suite', moment: null, postes: [], issues, rappels: [] });
   const aPart = [...elementsDe(p, 'obstacle').filter((e) => e.section === null).map(poste('obstacle')), ...elementsDe(p, 'hote').filter((e) => e.section === null).map(poste('hote'))];
   if (aPart.length > 0) lieux.push({ cle: LIEU_A_PART, titre: 'À part', moment: null, postes: aPart, issues: [], rappels: [] });
@@ -349,6 +398,12 @@ function motsDe(v: unknown, champ = ''): string[] {
   if (Array.isArray(v)) return v.flatMap((x) => motsDe(x, champ));
   return typeof v === 'object' && v !== null ? Object.entries(v).flatMap(([k, x]) => motsDe(x, k)) : [];
 }
+/** The words of a place, and of what is open in it: who they name is who the band shows. */
+export const motsDuLieu = (lieu: Lieu, poste: Poste | null): string =>
+  [lieu.titre, ...(lieu.texte ? [texteDuHtml(`${lieu.texte.lire} ${lieu.texte.reste}`)] : []), ...motsDe([lieu.moment?.donnees, poste?.element.donnees, ...lieu.issues.map((i) => i.donnees)])].join(' ');
+/** The actions a text already offers as keys: they are not offered twice. */
+export const actionsCitees = (html: string): Set<string> => new Set([...html.matchAll(/data-lien="action" data-cle="([^"]*)"/g)].map((m) => m[1]!));
+
 /** Letter by letter, without case nor accent: the same length as the text, so that a place in one is a place in the other. */
 const plat = (texte: string): string => texte.split('').map((c) => (c.normalize('NFD')[0] ?? c).toLowerCase()[0] ?? c).join('').replace(/’/g, "'");
 
@@ -361,9 +416,12 @@ export function chercher(p: Preparation, texte: string, courante: string | null)
   if (cherche.length < 2) return [];
   const scenes = scenesDe(p);
   return [...scenes.filter((s) => s.cle === courante), ...scenes.filter((s) => s.cle !== courante)].flatMap((scene) => {
-    const debut: Adresse = { scene: scene.cle, lieu: lieuxDe(p, scene)[0]!.cle, poste: null };
+    const places = lieuxDe(p, scene);
+    const debut: Adresse = { scene: scene.cle, lieu: places[0]!.cle, poste: null };
     const lus = [
-      { mots: scene.titre, adresse: debut }, { mots: texteDuHtml(scene.html), adresse: debut },
+      { mots: scene.titre, adresse: debut }, ...(places.some((l) => l.texte)
+        ? places.flatMap((l) => (l.texte ? [l.texte.titre ?? '', texteDuHtml(l.texte.lire), texteDuHtml(l.texte.reste)].filter(Boolean).map((mots) => ({ mots, adresse: { ...debut, lieu: l.cle } })) : []))
+        : [{ mots: texteDuHtml(scene.html), adresse: debut }]),
       ...p.elements.filter((e) => scene.section !== null && e.section === scene.section).flatMap((e) => motsDe(e.donnees).map((mots) => ({ mots, adresse: adresseDe(p, e.cle, scene.cle) ?? debut }))),
     ];
     return lus.flatMap(({ mots, adresse }) => {

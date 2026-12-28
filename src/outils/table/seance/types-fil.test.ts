@@ -143,6 +143,8 @@ test('un jet cité dit qui lance : l\'app, ou le joueur sur la table, avec son t
   assert.equal(c.jet_cite.safeParse({ ...jet, lance: 'table' }).success, true, 'lancé sur la table, en attente de son total');
   assert.equal(c.jet_cite.safeParse({ ...jet, lance: 'app', total: 11 }).success, false, 'un total ne se donne que pour un jet de table');
   assert.equal(c.jet_cite.safeParse(jet).success, false, 'sans lance, on ne sait pas qui lance');
+  assert.equal(c.jet_cite.safeParse({ ...jet, lance: 'app', choix: { attribut: 'DEX' } }).success, true, 'ce qui se choisit avant les dés');
+  assert.equal(c.jet_cite.safeParse({ ...jet, lance: 'table', total: 11, choix: { attribut: 'DEX' } }).success, false, 'un total dicté comprend tout');
   assert.equal(c.jet_cite.safeParse({ ...jet, lance: 'serveur' }).success, false);
 });
 
