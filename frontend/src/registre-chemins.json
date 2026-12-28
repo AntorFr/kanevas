@@ -38,6 +38,8 @@
   "/univers/:id/outils/battlemap/assets",
   "/univers/:id/outils/battlemap/cartes/:cid/affichage",
   "/univers/:id/outils/battlemap/cartes/:cid/jeu",
+  "/univers/:id/outils/table/seance/:cible/affichage",
+  "/univers/:id/outils/table/seance/:cible/jeu",
   "/univers/:id/parametres",
   "/univers/:id/recherche",
   "/univers/:id/sons",

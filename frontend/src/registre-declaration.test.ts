@@ -41,13 +41,17 @@ test('plus spécifique gagne, comme le routeur : /outils/m/o n’est pas /:a/:b'
   assert.equal(reg.declarationDe('/univers/1/lieux/ma-fiche', registre)!.outil, 'base');
 });
 
-test('registre réel : E-30 est diffuser, aucun écran ne déclare sansCadre, nature n’est jamais autre chose', () => {
+test('registre réel : E-30 et l’écran des joueurs d’une séance sont diffuser, aucun écran ne déclare sansCadre, nature n’est jamais autre chose', () => {
   const e30 = reg.declarationDe('/univers/1/outils/battlemap/cartes/5/affichage')!;
   assert.equal(e30.nature, 'diffuser');
   assert.equal(e30.ecran.nature, 'diffuser');
   assert.equal(e30.outil, undefined);
   assert.ok(reg.ecrans.every((e) => !('sansCadre' in e)));
-  assert.deepEqual(reg.ecrans.filter((e) => e.nature === 'diffuser').map((e) => e.chemin), ['/univers/:id/outils/battlemap/cartes/:cid/affichage']);
+  const joueurs = reg.declarationDe('/univers/1/outils/table/seance/une-seance/affichage')!;
+  assert.deepEqual([joueurs.nature, joueurs.ecran.nature, joueurs.outil], ['diffuser', 'diffuser', undefined]);
+  assert.deepEqual(reg.ecrans.filter((e) => e.nature === 'diffuser').map((e) => e.chemin), [
+    '/univers/:id/outils/battlemap/cartes/:cid/affichage', '/univers/:id/outils/table/seance/:cible/affichage',
+  ]);
 });
 
 test('registre réel : table de déclarations de docs/ecrans.md', () => {
@@ -65,6 +69,10 @@ test('registre réel : table de déclarations de docs/ecrans.md', () => {
   assert.deepEqual(t('/univers/1/cartes/2'), ['surface', false, 'cartes']); // E-11 fills the surface (its refusals fall back to documents)
   assert.deepEqual(t('/univers/1/outils/battlemap/cartes/2/jeu'), ['surface', false, 'cartes']);
   assert.deepEqual(t('/univers/1/outils/battlemap/assets'), ['documents', false, 'battlemap/assets']);
+  // The session of play: the list and the page of a session are documents, the game screen is a surface; all three are on the line of the tool.
+  assert.deepEqual(t('/univers/1/outils/table/seance'), ['documents', false, 'table/seance']);
+  assert.deepEqual(t('/univers/1/outils/table/seance/une-seance'), ['documents', false, 'table/seance']);
+  assert.deepEqual(t('/univers/1/outils/table/seance/une-seance/jeu'), ['surface', false, 'table/seance']);
   for (const l of ['mediatheque', 'membres', 'parametres', 'acces-api', 'historique']) assert.deepEqual(t(`/univers/1/${l}`), ['documents', false, l]);
 });
 

@@ -30,15 +30,18 @@ const CHEMINS_DE_MAIN = [
   '/univers/:id/recherche', '/univers/:id/systeme', '/univers/nouveau',
   // Added by `main` after the epic's start (kanevas-sons): the sound libraries and the table of a sheet.
   '/sons', '/sons/:cle', '/systemes/:sid/sons', '/systemes/:sid/sons/:cle', '/univers/:id/fiches/:fid/table', '/univers/:id/sons', '/univers/:id/sons/:cle',
+  // Added by the session of play (epic kanevas-table): the game screen and the players' screen of a session.
+  '/univers/:id/outils/table/seance/:cible/affichage', '/univers/:id/outils/table/seance/:cible/jeu',
 ];
 
 const sources = (dossier: string): string[] => readdirSync(dossier, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? sources(join(dossier, e.name)) : /\.(tsx?|css)$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [join(dossier, e.name)] : []);
 
-test('E-30 est déclaré diffuser, et lui seul', () => {
+test('E-30 et l’écran des joueurs d’une séance sont déclarés diffuser, et eux seuls', () => {
   const diffuses = reg.ecrans.filter((e) => e.nature === 'diffuser').map((e) => e.chemin);
-  assert.deepEqual(diffuses, ['/univers/:id/outils/battlemap/cartes/:cid/affichage']);
+  assert.deepEqual(diffuses, ['/univers/:id/outils/battlemap/cartes/:cid/affichage', '/univers/:id/outils/table/seance/:cible/affichage']);
   assert.equal(reg.declarationDe('/univers/7/outils/battlemap/cartes/3/affichage')!.nature, 'diffuser');
+  assert.equal(reg.declarationDe('/univers/7/outils/table/seance/une-seance/affichage')!.nature, 'diffuser');
 });
 
 test('un écran sans nature déclarée est un écran documents', () => {
@@ -54,7 +57,7 @@ test('le champ sansCadre n’existe plus : ni sur un écran, ni dans un fichier 
   assert.deepEqual(fautifs, []);
 });
 
-test('les adresses enregistrées sont celles de main : aucune perdue, aucune ajoutée hors l’écran de démonstration de la surface (AD-menu-6)', () => {
+test('les adresses enregistrées sont celles de main : aucune perdue, aucune ajoutée hors l’écran de démonstration de la surface et les deux écrans de la séance (AD-menu-6)', () => {
   assert.deepEqual(reg.ecrans.map((e) => e.chemin).sort(), [...CHEMINS_DE_MAIN, '/univers/:id/demo-surface'].sort());
 });
 

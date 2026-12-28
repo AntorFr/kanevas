@@ -2,7 +2,7 @@
 
 Preparing a session and running it at the table: a journal of entries, state documents folded from it, a players' screen, play without a connection on the tablet. Two tools: the core `table/seance` (module `table`) and the rules of a game system, `swn/seance` (module `swn`). Code: `src/outils/table/` (declaration, activation rule, and the pure folder `seance/`), `src/outils/swn/seance/` (the rules side), `src/routes/import-table.ts` (the token door), `src/db/migrations/0070-seance.sql` (the tables `seance_*`).
 
-This page is a skeleton: it states what is frozen today — the two tools, the frontier between them, the contracts and the two decisions. The services, the doors and the screens are written into it as they land.
+This page is a skeleton: it states what is frozen today — the two tools, the frontier between them, the contracts of the server and of the page, and the four decisions. The services, the doors and the screens are written into it as they land.
 
 ## The two tools
 
@@ -58,12 +58,36 @@ A tool that brings rules declares `seance` in its declaration; the core reads th
 
 In a session every roll is written in the entry it decided, die by die, and is never rolled again: AD-seance-2, [ad-seance-2](../../adr/ad-seance-2-the-rolls-of-a-session-are-kept-in-its-journal.md). A roll made from a character sheet outside a session keeps the rule of the characters ([personnages-tranches.md](personnages-tranches.md), AD-personnages-jouer-2).
 
+## The page
+
+The screens of the session are the site's, online and in the app. Code: `frontend/src/outils/table/seance/` (the core), `frontend/src/outils/swn/seance/` (the game system), `frontend/src/ecrans/seance-jeu.tsx` and `seance-affichage.tsx`.
+
+| Address | Screen |
+|---|---|
+| `/univers/:id/outils/table/seance` | the list of sessions: the generic screen of a tool |
+| `/univers/:id/outils/table/seance/:cible` | one session in preparation: the generic screen with a target; `:cible` is the key of the session |
+| `/univers/:id/outils/table/seance/:cible/jeu` | the game screen, a surface; the two modes « Préparer » and « Jouer » name the session by the same parameter |
+| `/univers/:id/outils/table/seance/:cible/affichage` | the players' screen, outside the frame |
+
+| File (under `frontend/src/outils/table/seance/`) | What it freezes |
+|---|---|
+| `donnees/port.ts` | the access of the screens to a session: the session in play (`AccesSeance`), the players' view (`AccesVue`), the preparation (`AccesPreparation`), the sound output (`SortieSon`); the codes of a failure; where the access stands (the server, or the device under its lease) |
+| `donnees/contrat.ts` | the bridge between the page and the app, version 1: the local scheme `kanevas-local://localhost` and what it serves, the envelope, the refusals, a strict schema per message, per reply and per event |
+| `modules.ts` | the registry of the page per session module: the GM's panel, the drawing on the players' screen, the sentences of the journal; per tool, the pure rules the page runs in the app |
+| `modes.ts` | the four addresses and the two modes |
+
+`src/outils/table/seance/exemples/` holds the example session, invented from end to end (`seance-exemple.ts`, completed by `src/outils/swn/seance/exemples/seance-exemple.ts` for what a game system brings, and filed whole as `paquet.json`), and one JSON example per message, reply and event of the bridge (`pont/`), generated from it. The states of the entities and of the episodes of the game system in that example are provisional until their modules are written.
+
+Outside `donnees/`, no source of the session names the API, the network nor the bridge (`donnees/source.test.ts`): AD-seance-3, [ad-seance-3](../../adr/ad-seance-3-in-the-app-a-session-is-played-without-a-connection.md). In the app the page runs the pure rules itself: AD-seance-4, [ad-seance-4](../../adr/ad-seance-4-the-page-runs-the-pure-rules-of-the-session.md).
+
 ## Decisions
 
 | ID | Decision | ADR |
 |---|---|---|
 | AD-seance-1 | **A tool declares what it brings to the session of play, and that link has its own activation rule** — refines AD-137 | [ad-seance-1](../../adr/ad-seance-1-a-tool-declares-what-it-brings-to-the-session.md) |
 | AD-seance-2 | **The rolls of a session are kept in its journal, die by die** — amends AD-personnages-jouer-2 for the session only | [ad-seance-2](../../adr/ad-seance-2-the-rolls-of-a-session-are-kept-in-its-journal.md) |
+| AD-seance-3 | **In the app, a session is played without a connection, behind one access** — amends R-7 of the characters for the session in the app only | [ad-seance-3](../../adr/ad-seance-3-in-the-app-a-session-is-played-without-a-connection.md) |
+| AD-seance-4 | **The page runs the pure rules of the session, the same files as the server** — amends « The browser carries no rule » for the session only | [ad-seance-4](../../adr/ad-seance-4-the-page-runs-the-pure-rules-of-the-session.md) |
 
 ## To be written with their slices
 

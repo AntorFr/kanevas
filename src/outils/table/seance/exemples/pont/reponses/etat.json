@@ -1,0 +1,12 @@
+{
+  "app": "1.0.0",
+  "appareil": "Tablette de la table",
+  "ecran": {
+    "branche": true,
+    "largeur": 1920,
+    "hauteur": 1080
+  },
+  "reseau": false,
+  "jeton": true,
+  "univers": 7
+}
