@@ -220,7 +220,9 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
     await p.waitForSelector('text=Étape 1 sur 4');
     await verifier(p);
     await capturer(p, 'actions-chauffe');
-    await p.locator('.ts-geste').getByRole('button', { name: 'Annuler', exact: true }).click();
+    // The journal is in sight: the way back is its own key, and the column says nothing.
+    assert.equal(await p.locator('.ts-geste').count(), 0);
+    await touche(p, /^Annuler : /).last().click();
     await p.waitForSelector('.ts-crs-preparation');
     await fermerPage(p);
   });
