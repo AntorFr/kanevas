@@ -2871,30 +2871,80 @@
         "profil": {
           "espece": "humain",
           "dv": 1,
+          "pv_fixe": null,
           "ca": 13,
           "attaque": 1,
           "bonus_degats": 0,
-          "moral": 8,
-          "sauvegarde": 15,
-          "competence": 1,
           "deplacement_m": 10,
+          "moral": 8,
+          "competence": 1,
+          "sauvegardes": {
+            "physique": 15,
+            "evasion": 15,
+            "mentale": 15
+          },
+          "escouade": {
+            "defaut": 4,
+            "max": 8
+          },
+          "ressources": {},
           "actions": {
             "fusil": {
+              "moment": "action",
+              "actif": true,
+              "avec_bonus": true,
+              "fois": 1,
+              "par": "membre",
               "nom": "Fusil du relais",
               "t": "arme",
               "arme": "fusil-du-relais",
-              "degats": "1d10",
               "portee_m": 100,
+              "degats": "1d10",
               "ordre": 0
             },
             "matraque": {
+              "moment": "action",
+              "actif": true,
+              "avec_bonus": true,
+              "fois": 1,
+              "par": "membre",
               "nom": "Matraque",
               "t": "naturelle",
               "degats": "1d4",
               "ordre": 1
             }
-          }
+          },
+          "declencheurs": {
+            "debandade": {
+              "nom": "Débandade",
+              "quand": {
+                "t": "effectif_sous",
+                "fraction": 0.5
+              },
+              "tactique": "Ils décrochent vers la passerelle.",
+              "une_fois": true,
+              "ordre": 0
+            }
+          },
+          "traits": {},
+          "tactique": "Tiennent la passerelle et tirent à couvert.",
+          "note": null,
+          "portrait": null,
+          "fiche": null,
+          "butin": [
+            {
+              "nom": "Cellules d’énergie",
+              "qte": 2
+            },
+            {
+              "nom": "Solde du mois",
+              "credits": 40
+            }
+          ],
+          "manques": []
         },
+        "reglages": {},
+        "armes": {},
         "camp": "ennemi",
         "nom": "Gardes du relais",
         "derive": {
@@ -2919,9 +2969,12 @@
           }
         },
         "ressources": {},
+        "scene_effort": null,
         "usages": {},
         "declenches": {},
-        "objets": {}
+        "objets": {},
+        "objets_depart": {},
+        "reperes": {}
       },
       "pli": {
         "source": {
@@ -2932,30 +2985,80 @@
         "profil": {
           "espece": "humain",
           "dv": 1,
+          "pv_fixe": null,
           "ca": 13,
           "attaque": 1,
           "bonus_degats": 0,
-          "moral": 8,
-          "sauvegarde": 15,
-          "competence": 1,
           "deplacement_m": 10,
+          "moral": 8,
+          "competence": 1,
+          "sauvegardes": {
+            "physique": 15,
+            "evasion": 15,
+            "mentale": 15
+          },
+          "escouade": {
+            "defaut": 4,
+            "max": 8
+          },
+          "ressources": {},
           "actions": {
             "fusil": {
+              "moment": "action",
+              "actif": true,
+              "avec_bonus": true,
+              "fois": 1,
+              "par": "membre",
               "nom": "Fusil du relais",
               "t": "arme",
               "arme": "fusil-du-relais",
-              "degats": "1d10",
               "portee_m": 100,
+              "degats": "1d10",
               "ordre": 0
             },
             "matraque": {
+              "moment": "action",
+              "actif": true,
+              "avec_bonus": true,
+              "fois": 1,
+              "par": "membre",
               "nom": "Matraque",
               "t": "naturelle",
               "degats": "1d4",
               "ordre": 1
             }
-          }
+          },
+          "declencheurs": {
+            "debandade": {
+              "nom": "Débandade",
+              "quand": {
+                "t": "effectif_sous",
+                "fraction": 0.5
+              },
+              "tactique": "Ils décrochent vers la passerelle.",
+              "une_fois": true,
+              "ordre": 0
+            }
+          },
+          "traits": {},
+          "tactique": "Tiennent la passerelle et tirent à couvert.",
+          "note": null,
+          "portrait": null,
+          "fiche": null,
+          "butin": [
+            {
+              "nom": "Cellules d’énergie",
+              "qte": 2
+            },
+            {
+              "nom": "Solde du mois",
+              "credits": 40
+            }
+          ],
+          "manques": []
         },
+        "reglages": {},
+        "armes": {},
         "camp": "ennemi",
         "nom": "Gardes du relais",
         "derive": {
@@ -2980,9 +3083,12 @@
           }
         },
         "ressources": {},
+        "scene_effort": null,
         "usages": {},
         "declenches": {},
-        "objets": {}
+        "objets": {},
+        "objets_depart": {},
+        "reperes": {}
       },
       "pli_rang": 25,
       "depart": {
@@ -2994,30 +3100,80 @@
         "profil": {
           "espece": "humain",
           "dv": 1,
+          "pv_fixe": null,
           "ca": 13,
           "attaque": 1,
           "bonus_degats": 0,
-          "moral": 8,
-          "sauvegarde": 15,
-          "competence": 1,
           "deplacement_m": 10,
+          "moral": 8,
+          "competence": 1,
+          "sauvegardes": {
+            "physique": 15,
+            "evasion": 15,
+            "mentale": 15
+          },
+          "escouade": {
+            "defaut": 4,
+            "max": 8
+          },
+          "ressources": {},
           "actions": {
             "fusil": {
+              "moment": "action",
+              "actif": true,
+              "avec_bonus": true,
+              "fois": 1,
+              "par": "membre",
               "nom": "Fusil du relais",
               "t": "arme",
               "arme": "fusil-du-relais",
-              "degats": "1d10",
               "portee_m": 100,
+              "degats": "1d10",
               "ordre": 0
             },
             "matraque": {
+              "moment": "action",
+              "actif": true,
+              "avec_bonus": true,
+              "fois": 1,
+              "par": "membre",
               "nom": "Matraque",
               "t": "naturelle",
               "degats": "1d4",
               "ordre": 1
             }
-          }
+          },
+          "declencheurs": {
+            "debandade": {
+              "nom": "Débandade",
+              "quand": {
+                "t": "effectif_sous",
+                "fraction": 0.5
+              },
+              "tactique": "Ils décrochent vers la passerelle.",
+              "une_fois": true,
+              "ordre": 0
+            }
+          },
+          "traits": {},
+          "tactique": "Tiennent la passerelle et tirent à couvert.",
+          "note": null,
+          "portrait": null,
+          "fiche": null,
+          "butin": [
+            {
+              "nom": "Cellules d’énergie",
+              "qte": 2
+            },
+            {
+              "nom": "Solde du mois",
+              "credits": 40
+            }
+          ],
+          "manques": []
         },
+        "reglages": {},
+        "armes": {},
         "camp": "ennemi",
         "nom": "Gardes du relais",
         "derive": {
@@ -3042,9 +3198,12 @@
           }
         },
         "ressources": {},
+        "scene_effort": null,
         "usages": {},
         "declenches": {},
-        "objets": {}
+        "objets": {},
+        "objets_depart": {},
+        "reperes": {}
       },
       "alerte": null
     },
@@ -3061,31 +3220,91 @@
         "profil": {
           "espece": "humain",
           "dv": 4,
+          "pv_fixe": 20,
           "ca": 15,
           "attaque": 5,
           "bonus_degats": 1,
-          "moral": 11,
-          "sauvegarde": 13,
-          "competence": 2,
           "deplacement_m": 10,
+          "moral": 11,
+          "competence": 2,
+          "sauvegardes": {
+            "physique": 13,
+            "evasion": 13,
+            "mentale": 13
+          },
+          "escouade": null,
+          "ressources": {
+            "ecran": {
+              "nom": "Écran de ceinture",
+              "genre": "reserve",
+              "max": 6,
+              "absorbe": true,
+              "recharge": "combat",
+              "depart": 6,
+              "ordre": 0
+            }
+          },
           "actions": {
             "pistolet": {
+              "moment": "action",
+              "actif": true,
+              "avec_bonus": true,
+              "fois": 2,
+              "par": "membre",
               "nom": "Pistolet court",
               "t": "arme",
               "arme": "pistolet-court",
-              "degats": "1d6",
-              "fois": 2,
               "portee_m": 30,
+              "degats": "1d6",
               "ordre": 0
             },
             "ordre": {
+              "moment": "action",
+              "actif": true,
               "nom": "Ordre bref",
               "t": "pouvoir",
+              "effets": [
+                {
+                  "t": "texte",
+                  "dit": "Une escouade alliée agit aussitôt."
+                }
+              ],
               "cible": "allies",
+              "limite": {
+                "usages": 1,
+                "par": "combat"
+              },
               "ordre": 1
             }
-          }
+          },
+          "declencheurs": {
+            "fuite": {
+              "nom": "Fuite vers La Mante",
+              "quand": {
+                "t": "pv_sous",
+                "fraction": 0.5
+              },
+              "tactique": "Elle court au hangar.",
+              "une_fois": true,
+              "ordre": 0
+            }
+          },
+          "traits": {
+            "sang-froid": {
+              "nom": "Sang-froid",
+              "texte": "Ne teste pas le moral tant qu’un garde est debout.",
+              "ordre": 0
+            }
+          },
+          "tactique": "Reste derrière ses gardes et vise celui qui parle.",
+          "note": null,
+          "portrait": "portrait-rhea-maddox",
+          "fiche": "rhea-maddox",
+          "butin": [],
+          "manques": []
         },
+        "reglages": {},
+        "armes": {},
         "camp": "ennemi",
         "nom": "Rhea Maddox",
         "derive": {
@@ -3099,17 +3318,35 @@
         },
         "ressources": {
           "ecran": {
-            "niveau": 6,
+            "reste": 0,
             "max": 6
           }
         },
+        "scene_effort": null,
         "usages": {},
         "declenches": {
           "fuite": {
-            "round": 1
+            "ordre": 1,
+            "round": 1,
+            "episode": "embuscade-au-relais"
           }
         },
-        "objets": {}
+        "objets": {},
+        "objets_depart": {},
+        "reperes": {
+          "/membres/m1/pv": {
+            "seance": 20,
+            "fiche": 20
+          },
+          "/ressources/ecran/reste": {
+            "seance": 6,
+            "fiche": 6
+          },
+          "/objets": {
+            "seance": {},
+            "fiche": {}
+          }
+        }
       },
       "pli": {
         "source": {
@@ -3120,31 +3357,91 @@
         "profil": {
           "espece": "humain",
           "dv": 4,
+          "pv_fixe": 20,
           "ca": 15,
           "attaque": 5,
           "bonus_degats": 1,
-          "moral": 11,
-          "sauvegarde": 13,
-          "competence": 2,
           "deplacement_m": 10,
+          "moral": 11,
+          "competence": 2,
+          "sauvegardes": {
+            "physique": 13,
+            "evasion": 13,
+            "mentale": 13
+          },
+          "escouade": null,
+          "ressources": {
+            "ecran": {
+              "nom": "Écran de ceinture",
+              "genre": "reserve",
+              "max": 6,
+              "absorbe": true,
+              "recharge": "combat",
+              "depart": 6,
+              "ordre": 0
+            }
+          },
           "actions": {
             "pistolet": {
+              "moment": "action",
+              "actif": true,
+              "avec_bonus": true,
+              "fois": 2,
+              "par": "membre",
               "nom": "Pistolet court",
               "t": "arme",
               "arme": "pistolet-court",
-              "degats": "1d6",
-              "fois": 2,
               "portee_m": 30,
+              "degats": "1d6",
               "ordre": 0
             },
             "ordre": {
+              "moment": "action",
+              "actif": true,
               "nom": "Ordre bref",
               "t": "pouvoir",
+              "effets": [
+                {
+                  "t": "texte",
+                  "dit": "Une escouade alliée agit aussitôt."
+                }
+              ],
               "cible": "allies",
+              "limite": {
+                "usages": 1,
+                "par": "combat"
+              },
               "ordre": 1
             }
-          }
+          },
+          "declencheurs": {
+            "fuite": {
+              "nom": "Fuite vers La Mante",
+              "quand": {
+                "t": "pv_sous",
+                "fraction": 0.5
+              },
+              "tactique": "Elle court au hangar.",
+              "une_fois": true,
+              "ordre": 0
+            }
+          },
+          "traits": {
+            "sang-froid": {
+              "nom": "Sang-froid",
+              "texte": "Ne teste pas le moral tant qu’un garde est debout.",
+              "ordre": 0
+            }
+          },
+          "tactique": "Reste derrière ses gardes et vise celui qui parle.",
+          "note": null,
+          "portrait": "portrait-rhea-maddox",
+          "fiche": "rhea-maddox",
+          "butin": [],
+          "manques": []
         },
+        "reglages": {},
+        "armes": {},
         "camp": "ennemi",
         "nom": "Rhea Maddox",
         "derive": {
@@ -3158,13 +3455,29 @@
         },
         "ressources": {
           "ecran": {
-            "niveau": 6,
+            "reste": 6,
             "max": 6
           }
         },
+        "scene_effort": null,
         "usages": {},
         "declenches": {},
-        "objets": {}
+        "objets": {},
+        "objets_depart": {},
+        "reperes": {
+          "/membres/m1/pv": {
+            "seance": 20,
+            "fiche": 20
+          },
+          "/ressources/ecran/reste": {
+            "seance": 6,
+            "fiche": 6
+          },
+          "/objets": {
+            "seance": {},
+            "fiche": {}
+          }
+        }
       },
       "pli_rang": 26,
       "depart": {
@@ -3176,31 +3489,91 @@
         "profil": {
           "espece": "humain",
           "dv": 4,
+          "pv_fixe": 20,
           "ca": 15,
           "attaque": 5,
           "bonus_degats": 1,
-          "moral": 11,
-          "sauvegarde": 13,
-          "competence": 2,
           "deplacement_m": 10,
+          "moral": 11,
+          "competence": 2,
+          "sauvegardes": {
+            "physique": 13,
+            "evasion": 13,
+            "mentale": 13
+          },
+          "escouade": null,
+          "ressources": {
+            "ecran": {
+              "nom": "Écran de ceinture",
+              "genre": "reserve",
+              "max": 6,
+              "absorbe": true,
+              "recharge": "combat",
+              "depart": 6,
+              "ordre": 0
+            }
+          },
           "actions": {
             "pistolet": {
+              "moment": "action",
+              "actif": true,
+              "avec_bonus": true,
+              "fois": 2,
+              "par": "membre",
               "nom": "Pistolet court",
               "t": "arme",
               "arme": "pistolet-court",
-              "degats": "1d6",
-              "fois": 2,
               "portee_m": 30,
+              "degats": "1d6",
               "ordre": 0
             },
             "ordre": {
+              "moment": "action",
+              "actif": true,
               "nom": "Ordre bref",
               "t": "pouvoir",
+              "effets": [
+                {
+                  "t": "texte",
+                  "dit": "Une escouade alliée agit aussitôt."
+                }
+              ],
               "cible": "allies",
+              "limite": {
+                "usages": 1,
+                "par": "combat"
+              },
               "ordre": 1
             }
-          }
+          },
+          "declencheurs": {
+            "fuite": {
+              "nom": "Fuite vers La Mante",
+              "quand": {
+                "t": "pv_sous",
+                "fraction": 0.5
+              },
+              "tactique": "Elle court au hangar.",
+              "une_fois": true,
+              "ordre": 0
+            }
+          },
+          "traits": {
+            "sang-froid": {
+              "nom": "Sang-froid",
+              "texte": "Ne teste pas le moral tant qu’un garde est debout.",
+              "ordre": 0
+            }
+          },
+          "tactique": "Reste derrière ses gardes et vise celui qui parle.",
+          "note": null,
+          "portrait": "portrait-rhea-maddox",
+          "fiche": "rhea-maddox",
+          "butin": [],
+          "manques": []
         },
+        "reglages": {},
+        "armes": {},
         "camp": "ennemi",
         "nom": "Rhea Maddox",
         "derive": {
@@ -3214,13 +3587,29 @@
         },
         "ressources": {
           "ecran": {
-            "niveau": 6,
+            "reste": 6,
             "max": 6
           }
         },
+        "scene_effort": null,
         "usages": {},
         "declenches": {},
-        "objets": {}
+        "objets": {},
+        "objets_depart": {},
+        "reperes": {
+          "/membres/m1/pv": {
+            "seance": 20,
+            "fiche": 20
+          },
+          "/ressources/ecran/reste": {
+            "seance": 6,
+            "fiche": 6
+          },
+          "/objets": {
+            "seance": {},
+            "fiche": {}
+          }
+        }
       },
       "alerte": null
     },
@@ -5722,30 +6111,80 @@
                 "profil": {
                   "espece": "humain",
                   "dv": 1,
+                  "pv_fixe": null,
                   "ca": 13,
                   "attaque": 1,
                   "bonus_degats": 0,
-                  "moral": 8,
-                  "sauvegarde": 15,
-                  "competence": 1,
                   "deplacement_m": 10,
+                  "moral": 8,
+                  "competence": 1,
+                  "sauvegardes": {
+                    "physique": 15,
+                    "evasion": 15,
+                    "mentale": 15
+                  },
+                  "escouade": {
+                    "defaut": 4,
+                    "max": 8
+                  },
+                  "ressources": {},
                   "actions": {
                     "fusil": {
+                      "moment": "action",
+                      "actif": true,
+                      "avec_bonus": true,
+                      "fois": 1,
+                      "par": "membre",
                       "nom": "Fusil du relais",
                       "t": "arme",
                       "arme": "fusil-du-relais",
-                      "degats": "1d10",
                       "portee_m": 100,
+                      "degats": "1d10",
                       "ordre": 0
                     },
                     "matraque": {
+                      "moment": "action",
+                      "actif": true,
+                      "avec_bonus": true,
+                      "fois": 1,
+                      "par": "membre",
                       "nom": "Matraque",
                       "t": "naturelle",
                       "degats": "1d4",
                       "ordre": 1
                     }
-                  }
+                  },
+                  "declencheurs": {
+                    "debandade": {
+                      "nom": "Débandade",
+                      "quand": {
+                        "t": "effectif_sous",
+                        "fraction": 0.5
+                      },
+                      "tactique": "Ils décrochent vers la passerelle.",
+                      "une_fois": true,
+                      "ordre": 0
+                    }
+                  },
+                  "traits": {},
+                  "tactique": "Tiennent la passerelle et tirent à couvert.",
+                  "note": null,
+                  "portrait": null,
+                  "fiche": null,
+                  "butin": [
+                    {
+                      "nom": "Cellules d’énergie",
+                      "qte": 2
+                    },
+                    {
+                      "nom": "Solde du mois",
+                      "credits": 40
+                    }
+                  ],
+                  "manques": []
                 },
+                "reglages": {},
+                "armes": {},
                 "camp": "ennemi",
                 "nom": "Gardes du relais",
                 "derive": {
@@ -5770,9 +6209,12 @@
                   }
                 },
                 "ressources": {},
+                "scene_effort": null,
                 "usages": {},
                 "declenches": {},
-                "objets": {}
+                "objets": {},
+                "objets_depart": {},
+                "reperes": {}
               }
             }
           ],
@@ -5818,10 +6260,10 @@
             },
             "amorce": {
               "profil": "rhea-maddox",
+              "camp": "ennemi",
               "ajustements": {
                 "moral": 11
-              },
-              "camp": "ennemi"
+              }
             }
           },
           "cles": [
@@ -5860,31 +6302,91 @@
                 "profil": {
                   "espece": "humain",
                   "dv": 4,
+                  "pv_fixe": 20,
                   "ca": 15,
                   "attaque": 5,
                   "bonus_degats": 1,
-                  "moral": 11,
-                  "sauvegarde": 13,
-                  "competence": 2,
                   "deplacement_m": 10,
+                  "moral": 11,
+                  "competence": 2,
+                  "sauvegardes": {
+                    "physique": 13,
+                    "evasion": 13,
+                    "mentale": 13
+                  },
+                  "escouade": null,
+                  "ressources": {
+                    "ecran": {
+                      "nom": "Écran de ceinture",
+                      "genre": "reserve",
+                      "max": 6,
+                      "absorbe": true,
+                      "recharge": "combat",
+                      "depart": 6,
+                      "ordre": 0
+                    }
+                  },
                   "actions": {
                     "pistolet": {
+                      "moment": "action",
+                      "actif": true,
+                      "avec_bonus": true,
+                      "fois": 2,
+                      "par": "membre",
                       "nom": "Pistolet court",
                       "t": "arme",
                       "arme": "pistolet-court",
-                      "degats": "1d6",
-                      "fois": 2,
                       "portee_m": 30,
+                      "degats": "1d6",
                       "ordre": 0
                     },
                     "ordre": {
+                      "moment": "action",
+                      "actif": true,
                       "nom": "Ordre bref",
                       "t": "pouvoir",
+                      "effets": [
+                        {
+                          "t": "texte",
+                          "dit": "Une escouade alliée agit aussitôt."
+                        }
+                      ],
                       "cible": "allies",
+                      "limite": {
+                        "usages": 1,
+                        "par": "combat"
+                      },
                       "ordre": 1
                     }
-                  }
+                  },
+                  "declencheurs": {
+                    "fuite": {
+                      "nom": "Fuite vers La Mante",
+                      "quand": {
+                        "t": "pv_sous",
+                        "fraction": 0.5
+                      },
+                      "tactique": "Elle court au hangar.",
+                      "une_fois": true,
+                      "ordre": 0
+                    }
+                  },
+                  "traits": {
+                    "sang-froid": {
+                      "nom": "Sang-froid",
+                      "texte": "Ne teste pas le moral tant qu’un garde est debout.",
+                      "ordre": 0
+                    }
+                  },
+                  "tactique": "Reste derrière ses gardes et vise celui qui parle.",
+                  "note": null,
+                  "portrait": "portrait-rhea-maddox",
+                  "fiche": "rhea-maddox",
+                  "butin": [],
+                  "manques": []
                 },
+                "reglages": {},
+                "armes": {},
                 "camp": "ennemi",
                 "nom": "Rhea Maddox",
                 "derive": {
@@ -5898,13 +6400,29 @@
                 },
                 "ressources": {
                   "ecran": {
-                    "niveau": 6,
+                    "reste": 6,
                     "max": 6
                   }
                 },
+                "scene_effort": null,
                 "usages": {},
                 "declenches": {},
-                "objets": {}
+                "objets": {},
+                "objets_depart": {},
+                "reperes": {
+                  "/membres/m1/pv": {
+                    "seance": 20,
+                    "fiche": 20
+                  },
+                  "/ressources/ecran/reste": {
+                    "seance": 6,
+                    "fiche": 6
+                  },
+                  "/objets": {
+                    "seance": {},
+                    "fiche": {}
+                  }
+                }
               }
             }
           ],
@@ -7015,9 +7533,21 @@
           },
           "donnees": {
             "membre": "m1",
-            "delta": -11
+            "delta": -17
           },
           "ecarts": [
+            {
+              "espace": "entite:pnj.rhea-maddox",
+              "chemin": "/ressources/ecran/reste",
+              "g": "nombre",
+              "delta": -6,
+              "bornes": [
+                0,
+                {
+                  "chemin": "/ressources/ecran/max"
+                }
+              ]
+            },
             {
               "espace": "entite:pnj.rhea-maddox",
               "chemin": "/membres/m1/pv",
@@ -7035,15 +7565,18 @@
             "modele": "swn.pnj.pv",
             "donnees": {
               "qui": "pnj.rhea-maddox",
-              "delta": -11
+              "membre": "m1",
+              "perdu": 11,
+              "absorbe": 6,
+              "tombe": false
             }
           },
           "mesures": [
             {
-              "nom": "swn.pnj.pv_perdus",
+              "nom": "swn.pv_perdus",
               "valeur": 11,
               "cible": "pnj.rhea-maddox",
-              "ecart": 0
+              "ecart": 1
             }
           ],
           "annulable": "toujours"
@@ -7079,7 +7612,9 @@
               "chemin": "/declenches/fuite",
               "g": "valeur",
               "apres": {
-                "round": 1
+                "ordre": 1,
+                "round": 1,
+                "episode": "embuscade-au-relais"
               }
             }
           ],
@@ -7184,12 +7719,7 @@
             "scene": "relais"
           },
           "donnees": {
-            "membres": [
-              "m2",
-              "m3",
-              "m4"
-            ],
-            "fuite": true
+            "en_fuite": true
           },
           "ecarts": [
             {
@@ -7215,7 +7745,12 @@
             "modele": "swn.pnj.fuite",
             "donnees": {
               "qui": "embuscade-au-relais.gardes",
-              "membres": 3
+              "membres": [
+                "m2",
+                "m3",
+                "m4"
+              ],
+              "en_fuite": true
             }
           },
           "annulable": "toujours"
@@ -9291,7 +9826,7 @@
       "profils": {
         "gardes-du-relais": {
           "nom": "Gardes du relais",
-          "resume": "Miliciens du relais ; escouade, 1 DV",
+          "version": 2,
           "donnees": {
             "v": 1,
             "espece": "humain",
@@ -9351,7 +9886,7 @@
         },
         "rhea-maddox": {
           "nom": "Rhea Maddox",
-          "resume": "Celle qui tient le relais ; 4 DV",
+          "version": 2,
           "donnees": {
             "v": 1,
             "espece": "humain",
@@ -9425,6 +9960,18 @@
             ],
             "tactique": "Reste derrière ses gardes et vise celui qui parle."
           }
+        }
+      },
+      "armes": {
+        "fusil-du-relais": {
+          "nom": "Fusil du relais",
+          "degats": "1d10",
+          "portee": "100/300"
+        },
+        "pistolet-court": {
+          "nom": "Pistolet court",
+          "degats": "1d6",
+          "portee": "30/100"
         }
       },
       "vaisseaux_combat": {
