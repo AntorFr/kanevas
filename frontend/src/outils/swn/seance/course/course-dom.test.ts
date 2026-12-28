@@ -267,7 +267,15 @@ describe('La course dans la vraie coquille, jouée par la page (DOM réel)', { .
     await capturer(p, 'regler');
     await touche(p, 'Brèche de coque').click();
     await attendre(p, (e) => Object.keys(e.v.heron.crises).length === 1);
+    await p.getByRole('group', { name: 'Dégâts à Le Héron' }).getByRole('button', { name: /^3/ }).click();
+    await attendre(p, (e) => e.v.heron.pv === e.v.heron.pv_max - 3);
+    await touche(p, 'Parasites').click();
+    await attendre(p, (e) => e.v.heron.carte === 'parasites');
     await touche(p, 'Fermer').click();
+    await touche(p, /^Jouer la carte : Parasites/).click();
+    await p.getByRole('group', { name: 'Contre qui' }).getByRole('button', { name: /Mante/ }).click();
+    // Taken now, or at the next stage from a ship that has played: the dice of the order say which.
+    await attendre(p, (e) => e.v.heron.carte === null && (e.v.mante.pc < 3 || e.v.mante.malus === 2));
     await touche(p, /^Le tour de rade : voir les étapes/).click();
     await p.waitForSelector('[role=dialog]');
     await verifier(p);
