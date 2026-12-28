@@ -1,7 +1,7 @@
 import { jsonCanonique } from '../outils/catalogue-json.js';
 import type { z } from 'zod';
 import type { Db } from '../db/db.js';
-import { applicable, type CibleCatalogue, type DeclarationCatalogue, type DeclarationOutil, type LigneCatalogue } from '../outils/declaration.js';
+import { applicable, type CibleCatalogue, type ContexteVerification, type DeclarationCatalogue, type DeclarationOutil, type LigneCatalogue } from '../outils/declaration.js';
 import { roleDe, vueMJ } from './droits.js';
 import { ErreurService, introuvable, refuse } from './erreurs.js';
 import { surSourceModifiee } from './crochets-outils.js';
@@ -15,6 +15,25 @@ export interface RapportCatalogue {
   version: string; apercu: boolean; natures: Record<string, CompteursCatalogue>;
   remplacements: number; absents: number; refus: RefusCatalogue[]; refusTotal: number;
   versionCatalogue: string | null;
+  /** What the check noticed without refusing (a link that names no sheet): present only when there is something to say. */
+  signalements?: RefusCatalogue[];
+}
+/**
+ * What `importCatalogue` hands to `verifier`, on top of the contract `ContexteVerification`: a nature whose references leave
+ * its own catalogue (a sheet, the catalogue of another tool) reads them itself, through the functions of who owns them.
+ */
+export interface ContexteImport extends ContexteVerification {
+  db: Db; acteur: Acteur;
+  /** The level of the import, and the game system it belongs to. */
+  cible: CibleCatalogue; systemeId: number;
+  /** The key of the element being checked. */
+  cle: string;
+  /** The other elements of the file placed BEFORE this one that still hold and that `filtre` keeps. */
+  avant(nature: string, filtre: (donnees: Record<string, unknown>, cle: string) => boolean): string[];
+  /** What the target level sees beside the file: its rows and, for a universe, those of the system, that the file does not write. */
+  ailleurs(nature: string): ElementResolu[];
+  /** Says something about the element without refusing it. */
+  signaler(champ: string, raison: string): void;
 }
 export type OrigineCatalogue = 'systeme' | 'univers' | 'remplace' | 'retire';
 export interface ElementResolu extends LigneCatalogue { origine: OrigineCatalogue }
@@ -92,12 +111,17 @@ function issueReason(issue: z.core.$ZodIssue): string {
   switch (issue.code) {
     case 'invalid_type': return issue.expected === 'number' ? 'nombre attendu'
       : issue.expected === 'int' ? 'entier attendu'
-      : issue.expected === 'boolean' ? 'oui ou non attendu' : 'texte attendu';
+      : issue.expected === 'boolean' ? 'oui ou non attendu'
+      : issue.expected === 'array' ? 'liste attendue'
+      : issue.expected === 'object' ? 'objet attendu' : 'texte attendu';
     case 'too_small': return `au moins ${issue.minimum}`;
     case 'too_big': return `au plus ${issue.maximum}`;
     case 'invalid_value': return `valeur attendue : ${issue.values.join(', ')}`;
     case 'not_multiple_of': return `multiple de ${String(issue.divisor).replace('.', ',')} attendu`;
     case 'unrecognized_keys': return 'champ inconnu';
+    case 'invalid_format': return 'forme inattendue';
+    case 'invalid_union': return issue.discriminator ? 'genre inconnu' : 'forme inattendue';
+    case 'custom': return 'valeur refusée';
     default: return 'texte attendu';
   }
 }
@@ -119,7 +143,48 @@ function parseFile(fichier: unknown, cle: string, catalogue: DeclarationCatalogu
   return fichier as Record<string, unknown> & { version: string };
 }
 
-/** Both entry points recompute the same report against the current target level. */
+/** One element of a file whose shape holds; `faute` once its references do not. */
+interface Candidat { nature: string; cle: string; donnees: Record<string, unknown>; faute: { champ: string; raison: string } | null; dits: { champ: string; raison: string }[] }
+
+/**
+ * Second pass of an import: the references of the elements whose shape holds. Every one of them is visible to every other,
+ * wherever it stands in the file, then what the target level already holds. An element refused here stops being visible:
+ * whoever had asked for it is checked again, and what is refused stays refused, so the pass always ends.
+ */
+function verifierReferences(candidats: readonly Candidat[], catalogue: DeclarationCatalogue,
+  base: { db: Db; acteur: Acteur; cible: CibleCatalogue; systemeId: number; stocke(nature: string, cle: string): Record<string, unknown> | null; vus(nature: string): ElementResolu[] }): void {
+  if (!catalogue.verifier) return;
+  const lot = new Map(candidats.map((c) => [key(c.nature, c.cle), c]));
+  const rangs = new Map(candidats.map((c, i) => [c, i]));
+  const demandeurs = new Map<string, Set<Candidat>>();
+  const file = [...candidats];
+  const { stocke, vus, ...commun } = base;
+  for (let i = 0; i < file.length; i++) {
+    const c = file[i]!;
+    if (c.faute) continue;
+    c.dits = [];
+    const noter = (k: string) => { (demandeurs.get(k) ?? demandeurs.set(k, new Set()).get(k)!).add(c); };
+    const lire = (nature: string, cle: string): Record<string, unknown> | null => {
+      const autre = lot.get(key(nature, cle));
+      if (!autre || autre.faute) return stocke(nature, cle);
+      noter(key(nature, cle));
+      return autre.donnees;
+    };
+    const ctx: ContexteImport = {
+      ...commun, cle: c.cle, donnees: lire, existe: (nature, cle) => lire(nature, cle) !== null,
+      avant: (nature, filtre) => candidats.slice(0, rangs.get(c)).filter((a) => a.nature === nature && !a.faute && filtre(a.donnees, a.cle)).map((a) => a.cle),
+      ailleurs: (nature) => vus(nature).filter((l) => lot.get(key(nature, l.cle))?.faute !== null),
+      signaler: (champ, raison) => { c.dits.push({ champ, raison }); },
+    };
+    c.faute = catalogue.verifier(c.nature, c.donnees, ctx);
+    if (c.faute) for (const d of demandeurs.get(key(c.nature, c.cle)) ?? []) file.push(d);
+  }
+}
+
+/**
+ * Both entry points recompute the same report against the current target level, in two passes: the shapes of the whole file,
+ * then the references between its elements, whatever their order in the file.
+ */
 function importCatalogue(db: Db, acteur: Acteur, cible: CibleOutils, cle: string, fichier: unknown, apercu: boolean): RapportCatalogue {
   const run = () => {
     const { catalogue, systemeId } = writeGuard(db, acteur, cible, cle);
@@ -128,58 +193,63 @@ function importCatalogue(db: Db, acteur: Acteur, cible: CibleOutils, cle: string
     const rapport: RapportCatalogue = { version: file.version, apercu, natures: {}, remplacements: 0,
       absents: 0, refus: [], refusTotal: 0, versionCatalogue: lireLigneOutil(db, cible, cle)?.version_catalogue ?? null };
     const present = new Set<string>();
-    const valides = new Set<string>();
     const retires = cible.niveau === 'univers'
       ? new Set(catalogue.stockage.retraits(db, cible.id).map((r) => key(r.nature, r.cle))) : new Set<string>();
-    // Valid elements of the file, then the catalogue visible at the target level (a system import sees its own level only).
-    const valeurs = new Map<string, Record<string, unknown>>();
-    const trouve = (nature: string, cle: string): Record<string, unknown> | null =>
-      valeurs.get(key(nature, cle)) ?? catalogue.stockage.lirePar(db, target, nature, cle)?.donnees
+    // The catalogue visible at the target level (a system import sees its own level only).
+    const stocke = (nature: string, cle: string): Record<string, unknown> | null =>
+      catalogue.stockage.lirePar(db, target, nature, cle)?.donnees
       ?? (cible.niveau === 'univers' && !retires.has(key(nature, cle)) ? catalogue.stockage.lirePar(db, { systemeId }, nature, cle)?.donnees ?? null : null);
-    const existe = (nature: string, cle: string) => valides.has(key(nature, cle))
-      || catalogue.stockage.lirePar(db, target, nature, cle) !== null
-      || (cible.niveau === 'univers' && !retires.has(key(nature, cle))
-        && catalogue.stockage.lirePar(db, { systemeId }, nature, cle) !== null);
-    let changed = false;
-    const reject = (nature: string, elementKey: string, champ: string, raison: string) => {
-      rapport.natures[nature]!.refuses++;
-      rapport.refusTotal++;
-      if (rapport.refus.length < 1000) rapport.refus.push({ nature, cle: elementKey, champ, raison });
-    };
+
+    const listes = new Map<string, ElementResolu[]>();
+    const vus = (nature: string): ElementResolu[] => listes.get(nature) ?? listes.set(nature, cible.niveau === 'univers'
+      ? resolve(db, cible.id, cle, nature).filter((l) => l.origine !== 'retire')
+      : catalogue.stockage.lister(db, target, nature).map((l) => ({ ...l, origine: 'systeme' }))).get(nature)!;
+
+    // First pass: keys and shapes. The lines keep the order of the file, for the report.
+    const lignes: (Candidat | { nature: string; cle: string; faute: { champ: string; raison: string } })[] = [];
     for (const nature of catalogue.natures) {
-      const counts = rapport.natures[nature.nom] = { ajoutes: 0, modifies: 0, inchanges: 0, refuses: 0 };
+      rapport.natures[nature.nom] = { ajoutes: 0, modifies: 0, inchanges: 0, refuses: 0 };
       const seen = new Set<string>();
       for (const item of (Object.hasOwn(file, nature.nom) ? file[nature.nom] : []) as unknown[]) {
         const itemKey = object(item) && typeof item.cle === 'string' ? item.cle : '';
-        if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(itemKey)) {
-          reject(nature.nom, itemKey, 'cle', 'clé invalide'); continue;
-        }
+        const refuser = (champ: string, raison: string) => { lignes.push({ nature: nature.nom, cle: itemKey, faute: { champ, raison } }); };
+        if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(itemKey)) { refuser('cle', 'clé invalide'); continue; }
         present.add(key(nature.nom, itemKey));
-        if (seen.has(itemKey)) { reject(nature.nom, itemKey, 'cle', 'clé en double dans le fichier'); continue; }
+        if (seen.has(itemKey)) { refuser('cle', 'clé en double dans le fichier'); continue; }
         seen.add(itemKey);
         const { cle: _cle, ...fields } = item as Record<string, unknown>;
         const parsed = nature.schema.safeParse(catalogue.preparer?.(nature.nom, fields) ?? fields);
         if (!parsed.success) {
           const issue = parsed.error.issues[0]!;
-          const champ = issue.code === 'unrecognized_keys' ? issue.keys[0]! : issue.path.map(String).join('.');
-          reject(nature.nom, itemKey, champ, issueReason(issue)); continue;
+          refuser([...issue.path, ...(issue.code === 'unrecognized_keys' ? [issue.keys[0]!] : [])].map(String).join('.'), issueReason(issue)); continue;
         }
-        const donnees = parsed.data as Record<string, unknown>;
-        const verdict = catalogue.verifier?.(nature.nom, donnees, { existe, donnees: trouve });
-        if (verdict) { reject(nature.nom, itemKey, verdict.champ, verdict.raison); continue; }
-        valides.add(key(nature.nom, itemKey));
-        valeurs.set(key(nature.nom, itemKey), donnees);
-        const old = catalogue.stockage.lirePar(db, target, nature.nom, itemKey);
-        const gardees = catalogue.conserve?.(nature.nom, donnees) ?? donnees;
-        const status = !old ? 'ajoutes' : old.nom !== donnees.nom || jsonCanonique(old.donnees) !== jsonCanonique(gardees) ? 'modifies' : 'inchanges';
-        counts[status]++;
-        if (status !== 'inchanges') {
-          changed = true;
-          if (status === 'ajoutes' && cible.niveau === 'univers' &&
-            catalogue.stockage.lirePar(db, { systemeId }, nature.nom, itemKey)) rapport.remplacements++;
-        }
-        if (!apercu) catalogue.stockage.ecrire(db, target, nature.nom, { cle: itemKey, donnees, versionCatalogue: file.version });
+        lignes.push({ nature: nature.nom, cle: itemKey, donnees: parsed.data as Record<string, unknown>, faute: null, dits: [] });
       }
+    }
+    // Second pass: references.
+    verifierReferences(lignes.filter((l): l is Candidat => 'donnees' in l), catalogue, { db, acteur, cible: target, systemeId, stocke, vus });
+
+    let changed = false;
+    for (const l of lignes) {
+      const counts = rapport.natures[l.nature]!;
+      if (l.faute) {
+        counts.refuses++;
+        rapport.refusTotal++;
+        if (rapport.refus.length < 1000) rapport.refus.push({ nature: l.nature, cle: l.cle, ...l.faute });
+        continue;
+      }
+      const { nature, donnees, dits } = l as Candidat;
+      for (const d of dits) if ((rapport.signalements ??= []).length < 1000) rapport.signalements.push({ nature, cle: l.cle, ...d });
+      const old = catalogue.stockage.lirePar(db, target, nature, l.cle);
+      const gardees = catalogue.conserve?.(nature, donnees) ?? donnees;
+      const status = !old ? 'ajoutes' : old.nom !== donnees.nom || jsonCanonique(old.donnees) !== jsonCanonique(gardees) ? 'modifies' : 'inchanges';
+      counts[status]++;
+      if (status !== 'inchanges') {
+        changed = true;
+        if (status === 'ajoutes' && cible.niveau === 'univers' &&
+          catalogue.stockage.lirePar(db, { systemeId }, nature, l.cle)) rapport.remplacements++;
+      }
+      if (!apercu) catalogue.stockage.ecrire(db, target, nature, { cle: l.cle, donnees, versionCatalogue: file.version });
     }
     rapport.absents = catalogue.stockage.lister(db, target).filter((r) => !present.has(key(r.nature, r.cle))).length;
     if (!apercu && changed) {
