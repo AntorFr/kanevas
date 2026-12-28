@@ -290,7 +290,7 @@ export function outilsSeance(ctx: ContexteOutil): Outil[] {
     ),
     outil(
       'seance_element_poser',
-      'Crée ou remplace UN élément de préparation, sur un scénario (`scenario`, rejouable d’une séance à l’autre) ou sur une séance (`seance`), un seul des deux. `element` : sa clé (minuscules, chiffres, tirets) ; `genre` et `donnees` : voir seance_elements_lire avec `genre`. `section` : la scène qui le porte (absente, l’élément n’a plus de scène) ; `position` : son rang (absent, il le garde) ; `forme` : celle du genre par défaut. Modifier un élément existant demande sa `version_lue`. Rien d’autre n’est touché.',
+      'Crée ou remplace UN élément de préparation, sur un scénario (`scenario`, rejouable d’une séance à l’autre) ou sur une séance (`seance`), un seul des deux. `element` : sa clé (minuscules, chiffres, tirets) ; `genre` et `donnees` : voir seance_elements_lire avec `genre`. `section` : la section qui le porte, comme seance_lire la dit (`section` sur un scénario, `section_seance` sur une séance quand elle diffère ; absente, l’élément n’a plus de scène) ; `position` : son rang (absent, il le garde) ; `forme` : celle du genre par défaut. Modifier un élément existant demande sa `version_lue`. Rien d’autre n’est touché.',
       z.strictObject({
         ...PORTEUR,
         element: schemaElementPose.shape.cle,
