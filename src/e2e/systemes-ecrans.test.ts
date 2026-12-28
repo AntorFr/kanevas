@@ -134,10 +134,10 @@ describe('kanevas-il-systemes-ecrans', { skip: skipBrowser }, () => {
 
   test('E-1 : deux cartes par nom, rôle, système, 2 membres ; Teo vide', opts, async () => {
     await va(antor, '/');
-    // « Essai Kanka » (kanevas-import) and the two trial universes (kanevas-outils-cadre) are seeded too:
-    // this test is about the two others, picked by name.
+    // « Essai Kanka » (kanevas-import), the two trial universes (kanevas-outils-cadre) and « Les Confins d'essai » (the
+    // session of play) are seeded too: this test is about the two others, picked by name.
     const cartes = antor.locator('.carte-dessin');
-    assert.equal(await cartes.count(), 5);
+    assert.equal(await cartes.count(), 6);
     const lameCarte = cartes.filter({ hasText: /Lame d.Ébène/ });
     assert.equal(await lameCarte.count(), 1);
     const t0 = await lameCarte.innerText();
@@ -207,7 +207,7 @@ describe('kanevas-il-systemes-ecrans', { skip: skipBrowser }, () => {
     try {
       await antor.evaluate(() => window.dispatchEvent(new Event('offline')));
       await antor.getByText(/Connexion perdue/).first().waitFor();
-      assert.equal(await antor.locator('.carte-dessin').count(), 5); // + « Essai Kanka », « Éneria d'essai », « Univers voisin »
+      assert.equal(await antor.locator('.carte-dessin').count(), 6); // + « Essai Kanka », « Éneria d'essai », « Univers voisin », « Les Confins d'essai »
       const b = antor.getByRole('button', { name: /Créer un univers/ }).or(antor.getByRole('link', { name: /Créer un univers/ })).first();
       assert.ok((await b.isDisabled()) || (await b.getAttribute('aria-disabled')) === 'true');
       await photo(antor, 'hors-ligne-e1');
