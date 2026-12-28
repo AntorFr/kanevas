@@ -846,8 +846,7 @@ test('droits : la session du second sur le compte de l’admin ne crée ni n’o
     assert.ok([400, 403].includes(hausse.status), `statut ${hausse.status}`);
 
     const liste = (await (await api(m, admin, 'GET', '/api/compte/jetons')).json()) as { jetons: Array<Record<string, any>> };
-    assert.deepEqual(liste.jetons.map((j) => j.nom), ['Lecteur'], 'aucun jeton « Pirate » n’est né');
-    assert.equal(JSON.stringify(liste).includes('administrateur'), false);
+    assert.deepEqual(liste.jetons.map((j) => [j.nom, j.niveauTous]), [['Lecteur', 'lecture']], 'aucun jeton « Pirate » n’est né, « Lecteur » reste en lecture');
   });
 });
 
