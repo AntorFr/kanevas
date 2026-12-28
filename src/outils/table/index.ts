@@ -1,0 +1,24 @@
+import type { DeclarationAide, DeclarationModule } from '../declaration.js';
+import { CLE_SOCLE_SEANCE } from './activation.js';
+
+/**
+ * The session of play (AD-seance-1): sessions, journal, states, lease, package, upload, preparation, players' screen,
+ * displays. It knows no game system: the rules come from the tools that declare a `seance` contribution. Open to a token
+ * (`parJeton`): agents write the preparation, the app takes the package away.
+ */
+export const tableSeance: DeclarationAide = {
+  cle: CLE_SOCLE_SEANCE, parJeton: true, libelle: 'Séance', description: 'La séance de jeu : préparation, journal, écran des joueurs, jeu à la table et hors connexion.',
+  type: 'aide', portee: 'tous', dependances: [],
+  visibiliteParDefaut: { mj: true, joueur: false }, usages: [], reglages: {},
+  ecran: { libelle: 'Séances', icone: 'Dices', phrase: 'Préparer une séance et la mener à la table', groupe: 'univers' },
+};
+
+/** The module `table` applies to every game system; it is laid last in the list of modules. */
+export const table: DeclarationModule = {
+  nom: 'table', libelle: 'Table de jeu', reglagesCommuns: {}, outils: [tableSeance],
+  // Loaded at registration of the routes (same cycle as `swn` and `battlemap`).
+  routes: async (app, garde) => {
+    const { enregistrerTable, porteSession } = await import('./routes.js');
+    enregistrerTable(app, porteSession(garde));
+  },
+};

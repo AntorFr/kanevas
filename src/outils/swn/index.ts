@@ -11,6 +11,7 @@ import { illustrationsVivantes } from '../../services/swn/illustration-vivante.j
 import { outilsAssistant } from './assistant.js';
 import { elementsGalaxie } from './elements-agentiques.js';
 import { outilVaisseau } from './assistant-vaisseaux.js';
+import { swnSeance } from './seance/index.js';
 import type { DeclarationCarte, DeclarationGenerateur, DeclarationModule, SectionGeree } from '../declaration.js';
 
 export const swnGalaxie: DeclarationCarte = {
@@ -92,7 +93,7 @@ export const swn: DeclarationModule = {
     portee_saut: { libelle: 'Portée de saut', aide: 'Cases par niveau de moteur : la portée est p × (moteur + 1).',
       niveau: 'systeme+univers', forme: { type: 'nombre', min: 1, max: 20, entier: true }, defaut: 5 },
   },
-  outils: [swnGalaxie, swnVaisseaux, swnPersonnages],
+  outils: [swnGalaxie, swnVaisseaux, swnPersonnages, swnSeance],
   elementsAgentiques: elementsGalaxie,
   // Loaded at registration of the routes: a static import closes a cycle
   // (registre → swn → routes → routes/fiches → fiches → types-fiche → droits → outils → registre).

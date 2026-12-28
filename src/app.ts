@@ -13,6 +13,7 @@ import { enregistrerImportOutils } from './routes/import-outils.js';
 import { enregistrerImportCarteSpatiale } from './routes/import-carte-spatiale.js';
 import { enregistrerImportPersonnages } from './routes/import-personnages.js';
 import { enregistrerImportSons } from './routes/import-sons-api.js';
+import { enregistrerImportTable } from './routes/import-table.js';
 import { enregistrerRoutesSystemes } from './routes/import-systemes.js';
 import { enregistrerElementsAgentiques } from './routes/instance-agentique.js';
 import { registerInstanceRoutes } from './routes/instance.js';
@@ -43,6 +44,7 @@ export async function buildApp() {
       enregistrerImportOutils,
       enregistrerImportCarteSpatiale,
       enregistrerImportPersonnages,
+      enregistrerImportTable,
     ],
     instance: [(scope) => enregistrerElementsAgentiques(scope, '/api/v1/instance', { config: { portee: 'instance' } })],
     gardees: [
