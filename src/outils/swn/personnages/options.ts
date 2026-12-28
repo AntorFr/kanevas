@@ -67,7 +67,7 @@ export function possibilites(P: Histoire, ix: Index, reglages: Reglages | null |
     const deja = new Set<string>(E.techniques.filter((id: string) => !choisies.includes(id)))
     const sauvage = !psyOk
     const choix = Object.values(ix.tech)
-      .filter(T => !deja.has(T.cle) && (sauvage ? T.niveau <= 1 : (!T.base && td.par_discipline[T.discipline] && T.niveau <= E.competences[T.discipline])))
+      .filter(T => (T.repetable || !deja.has(T.cle)) && (sauvage ? T.niveau <= 1 : (!T.base && td.par_discipline[T.discipline] && T.niveau <= E.competences[T.discipline])))
       .map(T => ({ id: T.cle, nom: T.nom, discipline: ix.comp[T.discipline]?.nom ?? T.discipline, id_discipline: T.discipline, niveau: T.niveau, base: T.base, resume: T.resume ?? null,
         choisie: choisies.includes(T.cle), ...juge({ geste: 'prendre_technique_gratuite', id: T.cle }) }))
     const retraits = choisies.map(id => ({ id, ...juge({ geste: 'retirer_technique_gratuite', id }) }))
