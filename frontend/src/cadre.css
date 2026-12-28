@@ -226,6 +226,34 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
   .haute-doc .ariane .maillon.milieu:not(.dernier) { flex-shrink: 0; }
 }
 
+/* From 760 px the universe's and the tool's names stay readable (240 and 200 px at most): the trail alone gives way, the
+   ancestors first, then the current title, cut with « … ». Only a trail down to its floor makes the names give way, rather than
+   a crumb being painted under the buttons. */
+@media (min-width: 760px) {
+  .haute-doc .menu-univers-racine { flex: 0 1 auto; min-width: 72px; }
+  .haute-doc .nom-outil { flex: 0 1 auto; }
+  .haute-doc .ariane { flex: 0 1000000 auto; min-width: max(150px, calc(var(--avant, 0) * (8ch + 28px) + 58px)); }
+  .haute-doc .ariane .maillon.dernier { flex: 0 1 auto; min-width: calc(3ch + 28px); }
+  .haute-doc .ariane .maillon:not(.dernier):not(.plie) { flex-shrink: 1000000; }
+}
+/* At 760 px the trail already shows its type as an icon alone (the phone rule): it is never cut in half. */
+@media (min-width: 760px) and (max-width: 760px) {
+  .haute-doc .ariane .maillon.milieu:not(.dernier) { flex-shrink: 0; }
+}
+/* Below 1100 px the Mode toggle takes its short words, as the role pill and « Rechercher » go: the trail needs the room. */
+@media (min-width: 760px) and (max-width: 1099px) {
+  .haute-doc .mode .lib-long { display: none; }
+}
+/* Narrower still, the bar tightens its own spacing and the toggle drops its icons before any name is cut. */
+@media (min-width: 760px) and (max-width: 899px) {
+  .haute.haute-doc { gap: var(--e-1); padding: 0 var(--e-3); }
+  .haute-doc .mode button svg { display: none; }
+}
+/* A touch crumb is 44 px wide with its chevron: the floor of the trail takes two of them and the title. */
+@media (pointer: coarse) and (min-width: 760px) {
+  .haute-doc .ariane { min-width: max(200px, calc(var(--avant, 0) * (8ch + 28px) + 118px)); }
+}
+
 /* « Retour à … » (AD-annexe-5): before the search button, whole from 760 px. The breadcrumb yields first; where the bar is
    narrow the tool's name (below 1200 px, and on a phone) then the long form of the Mode toggle (below 1000 px) make room too,
    so that the universe name stays readable. */
