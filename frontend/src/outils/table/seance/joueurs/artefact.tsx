@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef } from 'react';
 
 import type { DemandeArtefact, MessageArtefact } from '../../../../../../src/outils/table/seance/manifeste';
 
-/** The page of a display opened when nobody says which one: the view of the players names no page (`VueRendue`, genre `artefact`). */
-export const ENTREE_PAR_DEFAUT = 'index.html';
+/**
+ * The path asked when nobody says which page a display opens on: none. The view of the players names no page (`VueRendue`, genre
+ * `artefact`), and the server, or the app, leads an address without a path to the page of entry of the manifest.
+ */
+export const ENTREE_PAR_DEFAUT = '';
 
 const objet = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 /** What a copy of the GM may ask: a partial change of the state. Anything else is ignored; the server checks the fields. */

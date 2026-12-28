@@ -4,6 +4,7 @@ import type { DonneesSocle } from '../../../../../../src/outils/table/seance/ele
 import type { Manifeste } from '../../../../../../src/outils/table/seance/manifeste';
 import type { ElementPaquet } from '../../../../../../src/outils/table/seance/paquet';
 import type { Branche, Calque, EtatFil, VueTable } from '../../../../../../src/outils/table/seance/types-fil';
+import { convient, type Publiee } from '../artefacts/publications';
 import type { PreparationJouee } from '../donnees/port';
 
 type Genre = 'suivi' | 'jalon' | 'compteur' | 'image';
@@ -125,8 +126,8 @@ export interface ChampArtefact {
   forme: { genre: 'nombre'; min: number; max: number } | { genre: 'choix'; valeurs: string[] } | { genre: 'oui_non' } | { genre: 'texte'; max: number } | { genre: 'lu' };
   /** What it follows, `null` when it follows nothing. A field that follows something is not set by hand. */
   suit: { branche: Branche; nom: string } | null;
-  /** What it may follow: the counters shown to the players, for a field that takes a number. */
-  sources: { compteur: string; nom: string }[];
+  /** What it may follow: the counters shown to the players, for a field that takes a number, and what the episodes publish in its shape. */
+  sources: { branche: Branche; nom: string }[];
 }
 
 /** A key of the schema as words: `points_restants`, « Points restants ». A `title` of the schema wins. */
@@ -143,14 +144,27 @@ export function etatPourLeMj(manifeste: Manifeste, range: EtatFil['artefacts'][s
   return { ...base, ...Object.fromEntries(suivis.filter((c) => Object.hasOwn(vus, c)).map((c) => [c, vus[c]])) };
 }
 
-/** The settings of a display, one a field of its state. What no key can set (a list, an object) is only read. */
-export function champsDe(p: PreparationJouee, fil: EtatFil, cle: string, vue: VueTable['vue']): ChampArtefact[] {
+/** The fields of a state in the order their author gave: the LIST `ordre` the deposit writes. An object comes out of the bridge of the app sorted. */
+function enOrdre({ properties, ordre }: NonNullable<Manifeste['etat']>): [string, Record<string, unknown>][] {
+  const rangs = Array.isArray(ordre) ? ordre : [];
+  const rang = (champ: string): number => { const i = rangs.indexOf(champ); return i < 0 ? rangs.length : i; };
+  return Object.entries(properties).sort(([a], [b]) => rang(a) - rang(b));
+}
+
+/**
+ * The settings of a display, one a field of its state. What no key can set (a list, an object) is only read. `publiees` is what the
+ * modules of the session publish (`usePublications`): a field may follow those of an episode under way, or of the scene.
+ */
+export function champsDe(p: PreparationJouee, fil: EtatFil, cle: string, vue: VueTable['vue'], publiees: readonly Publiee[] = []): ChampArtefact[] {
   const m = manifesteDe(p, cle);
   if (!m?.etat) return [];
   const range = de(fil.artefacts, cle);
   const etat = etatPourLeMj(m, range, vue);
   const compteurs = elements(p, 'compteur').filter((e) => e.donnees.aux_joueurs && e.donnees.pour === 'tous');
-  return Object.entries(m.etat.properties).map(([champ, schema]) => {
+  const nomDeDonnee = (episode: string, donnee: string): string => `${de(fil.episodes, episode)?.titre ?? nomDeCle(episode)} (${nomDeCle(donnee)})`;
+  const suivables = Object.entries(fil.episodes).filter(([, e]) => e.statut === 'en_cours' || (e.scene !== null && e.scene === fil.scene))
+    .flatMap(([episode, e]) => publiees.filter((d) => d.module === e.module).map((d) => ({ ...d, episode })));
+  return enOrdre(m.etat).map(([champ, schema]) => {
     const branche = de(range?.branches, champ);
     const nombre = schema.type === 'integer' || schema.type === 'number';
     const borne = (v: unknown, defaut: number): number => (typeof v === 'number' ? v : defaut);
@@ -163,9 +177,12 @@ export function champsDe(p: PreparationJouee, fil: EtatFil, cle: string, vue: Vu
       champ, nom: nomDuChamp(champ, schema), valeur: etat[champ], reserve: m.reserve_mj?.includes(champ) === true, forme,
       suit: branche === undefined ? null : {
         branche,
-        nom: 'compteur' in branche ? elements(p, 'compteur').find((e) => e.cle === branche.compteur)?.donnees.nom ?? nomDeCle(branche.compteur) : `${de(fil.episodes, branche.episode)?.titre ?? nomDeCle(branche.episode)} (${nomDeCle(branche.donnee)})`,
+        nom: 'compteur' in branche ? elements(p, 'compteur').find((e) => e.cle === branche.compteur)?.donnees.nom ?? nomDeCle(branche.compteur) : nomDeDonnee(branche.episode, branche.donnee),
       },
-      sources: m.branchables?.includes(champ) && nombre ? compteurs.map((e) => ({ compteur: e.cle, nom: e.donnees.nom })) : [],
+      sources: !m.branchables?.includes(champ) ? [] : [
+        ...(nombre ? compteurs.map((e) => ({ branche: { compteur: e.cle }, nom: e.donnees.nom })) : []),
+        ...suivables.filter((d) => convient(schema, d.schema)).map((d) => ({ branche: { episode: d.episode, donnee: d.donnee }, nom: nomDeDonnee(d.episode, d.donnee) })),
+      ],
     };
   });
 }

@@ -2,6 +2,8 @@ import { ChevronLeft, ChevronRight, Eye, EyeOff, Lock, Siren } from 'lucide-reac
 import { useState, type ReactNode } from 'react';
 
 import type { Manifeste } from '../../../../../../src/outils/table/seance/manifeste';
+import type { Branche } from '../../../../../../src/outils/table/seance/types-fil';
+import { usePublications } from '../artefacts/publications';
 import type { PropsPanneauSeance } from '../coquille/registre';
 import { useSeance } from '../donnees/contexte';
 import { ChampTable, PanneauTable, Reglage, SegmentsTable, ToucheTable } from '../ui';
@@ -72,7 +74,7 @@ const direValeur = (v: unknown): string => (v === undefined || v === null || v =
 function LigneChamp({ artefact, c, gestes: { ouvert, faire } }: { artefact: string; c: ChampArtefact; gestes: GestesEcran }) {
   const [saisie, setSaisie] = useState<string | null>(null);
   const poser = (valeur: unknown): Promise<boolean> => faire('artefact', { artefact, etat: { [c.champ]: valeur } });
-  const brancher = (compteur: string | null): void => void faire('artefact', { artefact, branches: { [c.champ]: compteur === null ? null : { compteur } } });
+  const brancher = (branche: Branche | null): void => void faire('artefact', { artefact, branches: { [c.champ]: branche } });
   const f = c.forme;
   const main = (): ReactNode => {
     if (f.genre === 'nombre') {
@@ -96,7 +98,7 @@ function LigneChamp({ artefact, c, gestes: { ouvert, faire } }: { artefact: stri
     <Ligne large nom={c.nom} sous={c.reserve ? <><Lock size={14} strokeWidth={2} aria-hidden="true" />MJ seul</> : c.suit ? `Suit : ${c.suit.nom}` : undefined}>
       <div className="ts-calque-reglage">
         {c.suit ? <><span>{direValeur(c.valeur)}</span><ToucheTable marge="serree" disabled={!ouvert} onClick={() => brancher(null)}>Ne plus suivre</ToucheTable></> : main()}
-        {!c.suit && c.sources.map((s) => <ToucheTable key={s.compteur} marge="serree" disabled={!ouvert} nom={`${c.nom} : suivre ${s.nom}`} onClick={() => brancher(s.compteur)}>Suivre {s.nom}</ToucheTable>)}
+        {!c.suit && c.sources.map((s) => <ToucheTable key={JSON.stringify(s.branche)} marge="serree" disabled={!ouvert} nom={`${c.nom} : suivre ${s.nom}`} onClick={() => brancher(s.branche)}>Suivre {s.nom}</ToucheTable>)}
       </div>
     </Ligne>
   );
@@ -129,11 +131,12 @@ export default function PanneauEcranJoueurs({ onFermer }: PropsPanneauSeance) {
   const [copie, setCopie] = useState<'joueurs' | 'mj'>('joueurs');
   const demandee = fil.etat.ecran.vue;
   const manifeste = demandee.genre === 'artefact' ? manifesteDe(preparation, demandee.artefact) : undefined;
+  const publiees = usePublications((manifeste?.branchables?.length ?? 0) > 0);
   const cache = demandee.genre === 'rien' && fil.etat.ecran.garde !== null;
   const auMj = manifeste !== undefined && copie === 'mj';
 
   let lignes: ReactNode = null;
-  if (vue && demandee.genre === 'artefact') lignes = champsDe(preparation, fil.etat, demandee.artefact, vue.vue).map((c) => <LigneChamp key={`${demandee.artefact}/${c.champ}`} artefact={demandee.artefact} c={c} gestes={gestes} />);
+  if (vue && demandee.genre === 'artefact') lignes = champsDe(preparation, fil.etat, demandee.artefact, vue.vue, publiees).map((c) => <LigneChamp key={`${demandee.artefact}/${c.champ}`} artefact={demandee.artefact} c={c} gestes={gestes} />);
   else if (vue && demandee.genre !== 'portrait' && !cache) {
     lignes = <>{rangees(preparation, fil.etat, vue).map((r) => <LigneCalque key={`${r.genre}/${r.cle}`} r={r} gestes={gestes} />)}<LigneAnnonce annonce={annonceDe(fil.etat)} gestes={gestes} /></>;
   }

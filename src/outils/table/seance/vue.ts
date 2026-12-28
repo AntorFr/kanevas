@@ -1,5 +1,5 @@
 import type { ModuleSeance } from './contrat.js';
-import { artefactDe, coteJoueurs, de, elementDe, fauteDeSchema, jetonMedia, nomPublic, type PreparationFil } from './effets.js';
+import { artefactDe, coteJoueurs, de, elementDe, etatTenu, fauteDeSchema, jetonMedia, nomPublic, type PreparationFil } from './effets.js';
 import { lecture } from './appliquer.js';
 import { MODULE_FIL, type VueParticipant } from './entree.js';
 import type { Etats, Regles } from './frontiere.js';
@@ -118,7 +118,7 @@ export function etatArtefact(e: EntreesVue, cle: string, pour: 'table' | 'mj'): 
   const fil = lecture(e.etats, e.regles, MODULE_FIL).etat<EtatFil>('fil');
   const a = artefactDe(e.preparation, cle);
   if (!fil || !a) return null;
-  const { etat = { ...a.manifeste.etat_depart }, branches = {} } = de(fil.artefacts, cle) ?? {};
+  const { etat, branches } = etatTenu(a.manifeste, de(fil.artefacts, cle));
   const complet: Record<string, unknown> = { ...etat };
   const fautes: string[] = [];
   for (const [champ, branche] of Object.entries(branches)) {

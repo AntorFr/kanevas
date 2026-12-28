@@ -11,6 +11,7 @@ import { extraireLiensSeance } from '../markdown.js';
 import { declarationOutil, listerCartesOutils } from '../outils.js';
 import { lireSon, type SonVue } from '../sons.js';
 import type { Acteur, SectionVue } from '../types.js';
+import { affichageTient } from './archive-artefact.js';
 import { citations, elementsDeSeance, genresConnus, misesEnPlaceEnTrop, sectionsDeSeance, type Citation, type GenreConnu, type SectionScenario } from './elements.js';
 import { contributionsActives, exigerPreparation, ligneSeance, scenariosDe, type LigneScenario, type LigneSeance, type OutilContribuant } from './gardes.js';
 import { debutDeCle, participantsDe, scenesDe, type LigneScene, type ParticipantSeance } from './seances.js';
@@ -23,8 +24,8 @@ import { debutDeCle, participantsDe, scenesDe, type LigneScene, type Participant
 /**
  * The words of `quoi` (`schemaManque`). They are part of the contract of the doors: a screen names each of them.
  *
- * What is cited and unknown: `son`, `image` (no such file in the library), `fiche`, `carte`, `artefact` (a display without
- * its archive), `affichage` (neither a display, an image nor an action), `jet` (a roll the game system does not know),
+ * What is cited and unknown: `son`, `image` (no such file in the library), `fiche`, `carte`, `artefact` (a display never laid,
+ * or whose archive was replaced in the library since), `affichage` (neither a display, an image nor an action), `jet` (a roll the game system does not know),
  * `scene`, `lieu` (neither a scene nor an element), `moment`, `compteur`, `suivi`, `jalon`, `trouvaille`, `episode`,
  * `donnee` (a datum no module of that episode publishes), `participant` (absent from the list, or its sheet cannot start),
  * `action` (a text of a scene carries `action:<key>` and no action has that key; `jet` serves a `jet:` link too).
@@ -145,7 +146,6 @@ export function manquesDe(db: Db, acteur: Acteur, universId: number, m: Matiere)
   const presents = new Set(m.participants.map((p) => p.cle));
   const attendus = new Set(m.participants.map((p) => debutDeCle(p.genre)));
   const outilDe = (cle: string | undefined): OutilContribuant | null => m.genres.get(parGenre.get(cle ?? '') ?? '')?.outil ?? null;
-  const artefacts = new Set((db.prepare('SELECT cle FROM seance_artefacts WHERE univers_id = ?').all(universId) as { cle: string }[]).map((a) => a.cle));
   let cartes: Set<string> | undefined;
   const lesCartes = (): Set<string> => (cartes ??= new Set(listerCartesOutils(db, acteur, universId).map((c) => String(c.id))));
   // One context per tool that checks rolls, built only when an element cites one. No such tool: a roll cannot be judged.
@@ -166,8 +166,8 @@ export function manquesDe(db: Db, acteur: Acteur, universId: number, m: Matiere)
       case 'fichier': return fichierConnu(db, acteur, universId, c.cle) !== null;
       case 'fiche': return resoudreFiche(db, universId, c.cle, acteur.compteId) !== null;
       case 'carte': return lesCartes().has(c.cle);
-      case 'artefact': return artefacts.has(c.cle);
-      case 'affichage': return artefacts.has(c.cle) || ['image', 'action'].includes(parGenre.get(c.cle) ?? '');
+      case 'artefact': return affichageTient(db, universId, c.cle);
+      case 'affichage': return affichageTient(db, universId, c.cle) || ['image', 'action'].includes(parGenre.get(c.cle) ?? '');
       case 'jet': return jetConnu(c.cle);
       case 'scene': return scenes.has(c.cle);
       case 'lieu': return scenes.has(c.cle) || parGenre.has(c.cle);

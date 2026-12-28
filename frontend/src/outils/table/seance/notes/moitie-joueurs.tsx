@@ -1,5 +1,6 @@
 import { Eye, ScrollText } from 'lucide-react';
 
+import { reglagesPrepares } from '../artefacts/montrer';
 import { useCoquille } from '../coquille/etat';
 import { useSeance } from '../donnees/contexte';
 import type { SceneJouee } from '../donnees/port';
@@ -93,7 +94,7 @@ export function MoitieJoueurs({ scene, lieu, poste, onMontrer }: PropsMoitie) {
         return (
           <ToucheTable
             key={cle} variante="table" large icone={Eye} choisie={vu} disabled={!ouvert}
-            onClick={() => void (vu ? faire('L’écran d’avant est remis.', commandeFil('remettre_ecran', {})) : faire(`Affichage montré : ${titre}.`, commandeFil('montrer', { vue: { genre: 'artefact', artefact: cle, reglages: {} } })))}
+            onClick={() => void (vu ? faire('L’écran d’avant est remis.', commandeFil('remettre_ecran', {})) : faire(`Affichage montré : ${titre}.`, commandeFil('montrer', { vue: { genre: 'artefact', artefact: cle, reglages: reglagesPrepares(p, cle, etat.scene) } })))}
           >
             {vu ? `${titre}, à l’écran` : `Montrer : ${titre}`}
           </ToucheTable>

@@ -18,8 +18,6 @@ const { PORTEES_PARTICIPANT } = await import('./seance/types-fil.js');
 const { ROUTES_SEANCE, RACINE_SEANCE, RACINE_SEANCE_JETON } = portes;
 
 const S = `/seances/${SEANCE}`;
-/** The addresses of `portes.ts` this server does not lay yet: laying a display, and the bytes of its archive. */
-const PAS_ENCORE = ['PUT /artefacts/:cle', 'GET /artefacts/:cle/fichiers/*', 'GET /seances/:cle/vue/artefacts/:artefact/*'];
 /** To play and to be told at once are matters of the screens: a token prepares. */
 const PAS_PAR_JETON = ['GET /seances/:cle/flux', 'POST /seances/:cle/commandes'];
 
@@ -38,11 +36,11 @@ const refuse = (r: { statusCode: number; body: string; json(): unknown }, statut
   if (champ !== undefined) assert.equal(c.champ, champ);
 };
 
-test('chaque route nommée au contrat est servie aux deux portes, sauf celles qui sont dites ici', async () => {
+test('chaque route nommée au contrat est servie aux deux portes, sauf le flux par jeton', async () => {
   const w = await mondeTable();
   const absentes = (racine: string) => ROUTES_SEANCE.filter((r) => !w.app.hasRoute({ method: r.methode, url: `${racine}${r.chemin}` })).map((r) => `${r.methode} ${r.chemin}`);
-  assert.deepEqual(absentes(RACINE_SEANCE), PAS_ENCORE);
-  assert.deepEqual(absentes(RACINE_SEANCE_JETON).sort(), [...PAS_ENCORE, ...PAS_PAR_JETON].sort());
+  assert.deepEqual(absentes(RACINE_SEANCE), []);
+  assert.deepEqual(absentes(RACINE_SEANCE_JETON), PAS_PAR_JETON);
   await w.app.close();
 });
 
@@ -151,7 +149,7 @@ for (const nom of ['session', 'jeton'] as const) {
 
     test('les artefacts : listés avec leur manifeste et leurs fichiers, puis retirés ; le fichier reste', async () => {
       const { artefacts } = lu(await appel('GET', '/artefacts'), portes.schemaArtefactsLus);
-      assert.deepEqual(artefacts.map((a) => [a.cle, a.fichier, a.version, a.contenu.length]), [['tableau-de-course', 'plan-du-quai', 1, 4]]);
+      assert.deepEqual(artefacts.map((a) => [a.cle, a.fichier, a.version, a.contenu.length]), [['tableau-de-course', 'archive-du-tableau', 1, 4]]);
       assert.equal((await appel('DELETE', '/artefacts/tableau-de-course')).statusCode, 204);
       assert.equal((await appel('DELETE', '/artefacts/tableau-de-course')).statusCode, 404);
       assert.deepEqual(lu(await appel('GET', '/artefacts'), portes.schemaArtefactsLus).artefacts, []);
@@ -316,8 +314,9 @@ test('une lecture n’écrit rien, et n’est jamais un POST', async () => {
   const w = await mondeTable();
   await w.ouvrir();
   await w.jouer({ sorte: 'table/fil:lancer', donnees: { scene: 'quai', mise_en_place: 'tout' } });
-  const chemins = ROUTES_SEANCE.filter((r) => r.methode === 'GET' && !PAS_ENCORE.includes(`GET ${r.chemin}`) && !r.chemin.endsWith('/flux'))
-    .map((r) => r.chemin.replace(':cle', SEANCE).replace(':fiche', encodeURIComponent(w.balise.cle)).replace(':journal', '1').replace(':jeton', 'x'));
+  const chemins = ROUTES_SEANCE.filter((r) => r.methode === 'GET' && !r.chemin.endsWith('/flux'))
+    .map((r) => r.chemin.replace(':cle', SEANCE).replace(':fiche', encodeURIComponent(w.balise.cle))
+      .replace(':journal', '1').replace(':jeton', 'x').replace(':artefact', 'tableau-de-course').replace('*', 'index.html'));
   assert.ok(chemins.length > 12);
   // The first use of a token stamps the token, which is not of the session.
   await w.portes.jeton('GET', '/seances');
@@ -335,9 +334,10 @@ describe('qui n’a pas le droit de voir n’apprend rien', () => {
   after(() => w.app.close());
 
   /** Every route laid, with an address that would answer the GM. */
-  const adresses = () => ROUTES_SEANCE.filter((r) => !PAS_ENCORE.includes(`${r.methode} ${r.chemin}`)).map((r) => [r.methode, r.chemin
+  const adresses = () => ROUTES_SEANCE.map((r) => [r.methode, r.chemin
     .replace(':cle', r.chemin.startsWith('/artefacts') ? 'tableau-de-course' : SEANCE).replace(':fiche', encodeURIComponent(w.balise.cle))
-    .replace(':participant', 'pj.ilse-varn').replace(':element', 'ronde').replace(':journal', '1').replace(':jeton', 'x')] as const);
+    .replace(':participant', 'pj.ilse-varn').replace(':element', 'ronde').replace(':journal', '1').replace(':jeton', 'x')
+    .replace(':artefact', 'tableau-de-course').replace('*', 'index.html')] as const);
   /** The 404 of an address nobody laid, once its own words (method, path) are taken out. */
   const inconnue = async (appel: Appel): Promise<string> => (await appel('GET', '/adresse-que-personne-ne-pose')).body;
 
