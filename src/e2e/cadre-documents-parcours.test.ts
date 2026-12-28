@@ -385,7 +385,8 @@ test('barre haute à 390 px, fiche rangée au titre long : la page ne déborde p
   const ref = racine(antor).split('/')[2]!;
   const long = 'La Taverne du Kraken aux mille lanternes et aux comptoirs sans fin du vieux port';
   const adresses: string[] = [];
-  for (const titres of [['Le Grand Vide', long], ['La Haute Mer', 'Le Môle', `${long}, côté sud`]]) {
+  // Le dernier cas renverse le partage : titre court sous un ancêtre long, c'est l'ancêtre qui cède et le titre reste entier.
+  for (const titres of [['Le Grand Vide', long], ['La Haute Mer', 'Le Môle', `${long}, côté sud`], [`${long}, côté nord`, 'Port']]) {
     adresses.push(await antor.evaluate(async ([univers, liste]: [string, string[]]) => {
       const comptes = await (await fetch('/api/univers')).json();
       const u = ((comptes.univers ?? comptes) as { id: number; cle?: string }[]).find((x) => [String(x.id), x.cle].includes(univers))!;
@@ -403,12 +404,18 @@ test('barre haute à 390 px, fiche rangée au titre long : la page ne déborde p
     }, [ref, titres] as [string, string[]]));
   }
   await antor.setViewportSize({ width: 390, height: 800 });
-  const debords: number[] = [];
+  const vus: { debord: number; largeur: number; entier: boolean }[] = [];
   for (const adresse of adresses) {
     await antor.goto(adresse);
     await attendre(antor);
     await antor.locator('.haute-doc .ariane .maillon.dernier').waitFor();
-    debords.push(await antor.evaluate(() => document.documentElement.scrollWidth - window.innerWidth));
+    vus.push(await antor.evaluate(() => {
+      const t = document.querySelector('.haute-doc .ariane .maillon.dernier .tronque')!;
+      return { debord: document.documentElement.scrollWidth - window.innerWidth, largeur: t.getBoundingClientRect().width, entier: t.scrollWidth <= t.clientWidth };
+    }));
   }
-  assert.deepEqual(debords, [0, 0]);
+  assert.deepEqual(vus.map((v) => v.debord), [0, 0, 0]);
+  // Un titre coupé reste lisible, jamais réduit à rien pour faire tenir la barre.
+  assert.ok(vus[0]!.largeur >= 150 && vus[1]!.largeur >= 150, `titre long réduit : ${JSON.stringify(vus)}`);
+  assert.ok(vus[2]!.entier, `titre court coupé : ${JSON.stringify(vus[2])}`);
 });
