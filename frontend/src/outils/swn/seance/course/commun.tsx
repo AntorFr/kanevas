@@ -1,0 +1,49 @@
+import { X, CircleAlert } from 'lucide-react';
+import type { ReactNode } from 'react';
+
+import { ALire, Portrait, ToucheDe, ToucheTable, type Cible, type FamilleTable } from '../../../table/seance/ui';
+import { armureDe, caDe, estChasseur, vitesseDe } from '../../../../../../src/outils/swn/seance/course-regles';
+import { useCourse } from './contexte';
+import { campDe } from './lecture';
+import { nomDe, type Course } from './modele';
+import './course.css';
+
+/** The picture of a competitor, lying down, whole in its box; its initials when there is none. */
+export function ImageVaisseau({ cle, tour, eteint }: { cle: string; tour?: boolean; eteint?: boolean }) {
+  const c = useCourse();
+  return <Portrait nom={nomDe(c, cle)} src={c.image(cle)} taille="plein" tour={tour} eteint={eteint} />;
+}
+
+/** What a gesture of several calls could not finish: it stays until it is closed. */
+export function MotEchec({ texte, onFermer }: { texte: string | null; onFermer: () => void }) {
+  if (texte === null) return null;
+  return (
+    <div className="ts-crs-echec" role="alert">
+      <CircleAlert size={18} strokeWidth={1.75} aria-hidden="true" />
+      <span>{texte}</span>
+      <ToucheTable forme="icone" variante="fantome" icone={X} nom="Fermer ce message" onClick={onFermer} />
+    </div>
+  );
+}
+
+/** The die of the app, beside a number the players say. */
+export const DeApp = ({ famille = 'comp', nom, onLancer }: { famille?: FamilleTable; nom: string; onLancer: () => void }) => {
+  const { libre } = useCourse();
+  return <ToucheDe famille={famille} nom={nom} disabled={!libre} onClick={onLancer} />;
+};
+
+/** The competitors one may aim at, as keys: their side, their picture, and what `dire` says of each. */
+export function useCibles(): (cles: readonly string[], dire?: (cle: string) => ReactNode) => Cible[] {
+  const c = useCourse();
+  return (cles, dire) => cles.map((cle) => {
+    const v = c.etat.v[cle];
+    const precision = dire?.(cle);
+    return { cle, nom: nomDe(c, cle), src: c.image(cle), camp: v ? campDe(v) : estChasseur(cle) || cle === 'patrouille' ? 'ennemi' : 'neutre', ...(precision === undefined ? {} : { precision }) };
+  });
+}
+
+/** The figures of a ship, as they count now. */
+export const chiffresDe = (c: Course, cle: string): { ca: number; armure: number; vitesse: number } => { const v = c.etat.v[cle]!; return { ca: caDe(v), armure: armureDe(v), vitesse: vitesseDe(v) }; };
+
+/** A text of the preparation that the GM reads aloud; nothing when there is none. */
+export const Lecture = ({ children }: { children?: string }) => (children ? <ALire>{children}</ALire> : null);
