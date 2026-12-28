@@ -2,7 +2,6 @@
 // preparation itself.
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { appeler } from '../../../../api';
 import type { LectureResolution } from '../../../../../../src/outils/swn/seance/profil';
 import type { ArmeSaisie, Equipage, SourceCombat } from '../../../../../../src/outils/swn/seance/types-combat';
 import { cleDepuis } from '../../../table/seance/preparer/composition';
@@ -46,11 +45,6 @@ export function CataloguesLus({ univers, children }: { univers: number; children
     return () => { actif = false; };
   }, [univers, deja, essai]);
   return deja ? <>{children}</> : <Donnes.Provider value={{ lus, relire: () => setEssai((n) => n + 1) }}>{children}</Donnes.Provider>;
-}
-
-export async function lireCompetences(univers: number): Promise<{ cle: string; nom: string }[]> {
-  const lu = await appeler<{ natures?: { competences?: { cle: string; nom: string }[] } }>('GET', `/api/univers/${univers}/outils/swn/personnages/catalogue`);
-  return (lu.natures?.competences ?? []).map(({ cle, nom }) => ({ cle, nom })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 }
 
 /** The longest key a line is given: behind the key of its element and the prefix of its scenario, it names a participant. */

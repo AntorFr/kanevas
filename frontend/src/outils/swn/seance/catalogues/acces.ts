@@ -173,6 +173,12 @@ export function accesCataloguesHttp(universId: number, suffixe = '', appeler: Ap
   return acces;
 }
 
+/** The skills of the characters' catalogue, by name: what a text may cite as a roll. */
+export async function lireCompetences(univers: number): Promise<{ cle: string; nom: string }[]> {
+  const lu = await appelerSite<{ natures?: { competences?: { cle: string; nom: string }[] } }>('GET', `/api/univers/${univers}/outils/swn/personnages/catalogue`);
+  return (lu.natures?.competences ?? []).map(({ cle, nom }) => ({ cle, nom })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+}
+
 /** What to say of a gesture that failed. */
 export function direErreur(e: unknown): string {
   if (e instanceof ElementChange) return 'Cet élément a changé depuis que vous l’avez ouvert : rien n’a été enregistré. Rechargez la page pour repartir de sa version actuelle.';

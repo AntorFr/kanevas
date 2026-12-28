@@ -11,4 +11,4 @@ export const GENRES_ELEMENT: readonly GenreElementPage[] = [
 ];
 
 /** The rolls a text may cite: the skills of the characters' catalogue. */
-export const jetsCitables = (univers: number): Promise<{ cle: string; nom: string }[]> => import('./donnees').then((m) => m.lireCompetences(univers));
+export const jetsCitables = (univers: number): Promise<{ cle: string; nom: string }[]> => import('../catalogues/acces').then((m) => m.lireCompetences(univers));
