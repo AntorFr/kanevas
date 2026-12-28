@@ -175,6 +175,124 @@ describe('outils sans système, de bout en bout', { timeout: 900000 }, () => {
     await outil('Galaxie').waitFor();
   });
 
+  const poster = async (url: string, data: object) => {
+    const r = await antor.request.post(srv.base + url, { data });
+    assert.ok(r.status() < 300, `${url} ${r.status()} ${await r.text()}`);
+    return r.status() === 204 ? null : r.json();
+  };
+  // A universe without a game system, and one attached to a system of its own.
+  const deuxUnivers = async (sans: string, avec: string) => {
+    const lande = (await poster('/api/univers', { nom: sans })).id as number;
+    const port = (await poster('/api/univers', { nom: avec })).id as number;
+    const sys = (await poster('/api/systemes', { nom: `Système de ${avec}` })).id as number;
+    const r = await antor.request.put(`${srv.base}/api/univers/${port}/systeme`, { data: { systemeId: sys } });
+    assert.ok(r.status() < 300, await r.text());
+    return { lande, port };
+  };
+  const niveau = (univers: string, valeur: '—' | 'Lecture + écriture') => antor.getByRole('list', { name: /par univers/ })
+    .getByRole('listitem').filter({ hasText: univers }).getByRole('radio', { name: valeur, exact: true }).click();
+  const cases = () => antor.getByRole('group', { name: 'Ce que le jeton peut faire' });
+  const caseDe = (n: string) => cases().getByRole('checkbox', { name: new RegExp(`^${n}`) });
+  const nouveauJeton = async (nom: string) => {
+    await aller('/compte/jetons');
+    await antor.getByRole('button', { name: 'Créer un jeton' }).first().click();
+    await antor.getByLabel('Nom').fill(nom);
+    await antor.getByRole('radio', { name: 'Une liste d’univers' }).click();
+  };
+  const grisee = async (n: string) => (await caseDe(n).getAttribute('aria-disabled')) === 'true';
+
+  test('E-16 : un nom déjà pris ou vide est dit sous le champ, la saisie gardée', opts, async () => {
+    await aller('/systemes');
+    await antor.getByRole('button', { name: rxExact('Créer un système') }).click();
+    const d = antor.getByRole('dialog', { name: 'Créer un système de jeu' });
+    await d.getByRole('button', { name: rxExact('Créer le système') }).click();
+    await d.getByText('Erreur : Le nom est obligatoire.').waitFor();
+    await d.getByLabel('Nom du système').fill('CoF Mini');
+    await d.getByRole('button', { name: rxExact('Créer le système') }).click();
+    await d.getByText('Erreur : Un système porte déjà ce nom.').waitFor();
+    assert.equal(await d.getByLabel('Nom du système').inputValue(), 'CoF Mini');
+    await antor.screenshot({ path: `${CAP}/systeme-nom-pris.png` });
+  });
+
+  test('E-23 : le choix suit les univers cochés ; la case grisée se rejoint au clavier et Espace ne la coche pas', opts, async () => {
+    await deuxUnivers('Landegrise', 'Portneuf');
+    await nouveauJeton('Suit les univers');
+    for (const n of ['Galaxie', 'Génération', 'Cartes']) assert.equal(await grisee(n), true, `sans univers : ${n}`);
+    await niveau('Landegrise', 'Lecture + écriture');
+    assert.equal(await grisee('Cartes'), false);
+    assert.equal(await grisee('Galaxie'), true);
+    // Tab reaches the greyed box; Space changes nothing
+    await caseDe('Contenu').focus();
+    let atteinte = false;
+    for (let i = 0; i < 12 && !atteinte; i++) {
+      await antor.keyboard.press('Tab');
+      atteinte = await caseDe('Galaxie').evaluate((e: Any) => e === e.ownerDocument.activeElement);
+    }
+    assert.equal(atteinte, true, 'Tab atteint « Galaxie »');
+    await antor.keyboard.press('Space');
+    assert.equal(await caseDe('Galaxie').isChecked(), false);
+
+    await niveau('Portneuf', 'Lecture + écriture');
+    assert.equal(await grisee('Galaxie'), false);
+    await caseDe('Galaxie').check();
+    await niveau('Portneuf', '—');
+    assert.equal(await grisee('Galaxie'), true);
+    assert.equal(await caseDe('Galaxie').isChecked(), false, 'retiré : décochée');
+    await cases().getByText('Stars Without Number · Demande un univers qui a un système de jeu.').first().waitFor();
+    await niveau('Portneuf', 'Lecture + écriture');
+    assert.equal(await caseDe('Galaxie').isChecked(), true, 'remis : cochée de nouveau');
+  });
+
+  test('E-23 : un refus du serveur montre sa raison sans « Réessayer », saisie gardée ; une panne garde « Impossible d’enregistrer. »', opts, async () => {
+    const { lande } = await deuxUnivers('Marnesable', 'Portvieux');
+    const mira = (await connecte(browser, srv.base, 'Mira')).page;
+    await poster(`/api/univers/${lande}/membres`, { username: 'mira', role: 'mj' });
+    await nouveauJeton('Jeton refusé');
+    await niveau('Marnesable', 'Lecture + écriture');
+    await caseDe('Génération').check();
+    await caseDe('Cartes').check();
+
+    await antor.route('**/api/compte/jetons', (route: Any) => (route.request().method() === 'POST' ? route.abort() : route.continue()));
+    const dialogue = antor.getByRole('dialog');
+    await antor.getByRole('button', { name: rxExact('Créer le jeton') }).click();
+    await dialogue.getByText(rx('Impossible d’enregistrer.')).waitFor();
+    await dialogue.getByRole('button', { name: rxExact('Réessayer') }).waitFor();
+    await antor.unroute('**/api/compte/jetons');
+
+    // the role of GM is lost while the box is open
+    const moi = ((await (await mira.request.get(`${srv.base}/api/univers/${lande}/membres`)).json()) as Any);
+    const liste = (Array.isArray(moi) ? moi : moi.membres) as Any[];
+    const ligne = liste.find((m) => m.username === 'antor');
+    const patch = await mira.request.patch(`${srv.base}/api/univers/${lande}/membres/${ligne.compteId ?? ligne.id}`, { data: { role: 'joueur' } });
+    assert.ok(patch.status() < 300, await patch.text());
+    const reponse = antor.waitForResponse((r: Any) => r.request().method() === 'POST' && /\/api\/compte\/jetons$/.test(r.url()));
+    await dialogue.getByRole('button', { name: rxExact('Réessayer') }).click();
+    assert.equal((await reponse).status(), 400);
+    await dialogue.getByText(rx('Indisponible dans les univers choisis : Génération, Cartes.')).waitFor();
+    assert.equal(await dialogue.getByRole('button', { name: rxExact('Réessayer') }).count(), 0);
+    assert.equal(await dialogue.getByText(rx('Impossible d’enregistrer.')).count(), 0);
+    assert.equal(await antor.getByLabel('Nom').inputValue(), 'Jeton refusé');
+    await cases().getByText(rx('Vous n’êtes MJ d’aucun des univers choisis.')).first().waitFor();
+    await antor.screenshot({ path: `${CAP}/jeton-refus.png` });
+    await mira.context().close();
+  });
+
+  test('« Modifier les accès » : un outil porté devenu indisponible reste coché avec sa raison et se décoche', opts, async () => {
+    const { port } = await deuxUnivers('Haute-Lune', 'Portlune');
+    await poster('/api/compte/jetons', { nom: 'Porte Galaxie', dureeJours: 30, contenu: true, outils: ['swn/galaxie'],
+      acces: { tous: false, univers: [{ universId: port, niveau: 'ecriture' }] } });
+    await aller('/compte/jetons');
+    await antor.getByRole('button', { name: 'Modifier les accès de Porte Galaxie' }).click();
+    await niveau('Portlune', '—');
+    await niveau('Haute-Lune', 'Lecture + écriture');
+    await cases().getByText('Stars Without Number · Demande un univers qui a un système de jeu.').first().waitFor();
+    assert.equal(await caseDe('Galaxie').isChecked(), true);
+    await antor.screenshot({ path: `${CAP}/jeton-porte.png` });
+    await caseDe('Galaxie').click();
+    assert.equal(await caseDe('Galaxie').isChecked(), false);
+    assert.equal(await grisee('Galaxie'), true);
+  });
+
   test('une joueuse n’a pas « Créer un système »', opts, async () => {
     const lea = (await connecte(browser, srv.base, 'Léa')).page;
     await lea.goto('/systemes');

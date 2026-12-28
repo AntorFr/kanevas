@@ -255,3 +255,183 @@ describe('B-sans-systeme-3 : un système créé depuis sa page, rattaché à auc
     assert.ok(((await w.ses('antor', 'GET', '/api/systemes')).json() as Any[]).some((s) => s.id === sid));
   });
 });
+
+describe('B-sans-systeme-1 : détacher un système ne rouvre rien de ce qu’il fermait', () => {
+  const BIB = 'battlemap/assets';
+  const GEN = 'battlemap/generation';
+  const CARTES = 'battlemap/cartes';
+
+  // « Brume » with Léa as a player, attached to « Système d'essai » whose responsible is Antor.
+  async function rattachee() {
+    const w = await monde();
+    const antor = w.un('SELECT id FROM comptes WHERE username = ?', 'antor').id as number;
+    ajouterMembre(w.app.db, antor, w.brume, 'lea', 'joueur');
+    const S = w.un('SELECT id FROM systemes_jeu WHERE nom = ?', "Système d'essai").id as number;
+    const ok = async (url: string, payload: object) => {
+      const r = await w.ses('antor', 'PUT', url, payload);
+      assert.ok(r.statusCode < 300, `${url} ${r.statusCode} ${r.body}`);
+    };
+    const rattacher = (systemeId: number | null) => ok(`/api/univers/${w.brume}/systeme`, { systemeId });
+    const auSysteme = (cle: string, quoi: 'activation' | 'visibilite', corps: object) => ok(`/api/systemes/${S}/outils/${cle}/${quoi}`, corps);
+    const aLUnivers = (cle: string, quoi: 'activation' | 'visibilite', corps: object) => ok(`${w.outils}/${cle}/${quoi}`, corps);
+    const autreSysteme = async () => {
+      const r = await w.ses('antor', 'POST', '/api/systemes', { nom: 'Dés & Dragons' });
+      assert.equal(r.statusCode, 201, r.body);
+      return r.json().id as number;
+    };
+    const voit = async (qui: string, cle: string) => (await w.entrees(qui)).includes(cle);
+    await rattacher(S);
+    return { ...w, S, rattacher, auSysteme, aLUnivers, autreSysteme, voit };
+  }
+
+  test('nominal : Bibliothèque activée dans l’univers, fermée aux joueurs par le système : après détachement, la joueuse ne l’a pas', async () => {
+    const w = await rattachee();
+    await w.aLUnivers(BIB, 'activation', { active: true });
+    await w.auSysteme(BIB, 'visibilite', { joueur: false });
+    assert.equal(await w.voit('lea', BIB), false, 'fermée tant que le système est là');
+    await w.rattacher(null);
+    assert.equal(await w.voit('lea', BIB), false, 'le détachement l’a rouverte');
+    assert.equal(await w.voit('antor', BIB), true, 'le MJ la garde');
+  });
+
+  test('bord : fermée au MJ par le système, elle le reste au détachement', async () => {
+    const w = await rattachee();
+    await w.aLUnivers(CARTES, 'activation', { active: true });
+    await w.auSysteme(CARTES, 'visibilite', { mj: false });
+    assert.equal(await w.voit('antor', CARTES), false);
+    await w.rattacher(null);
+    assert.equal(await w.voit('antor', CARTES), false);
+    assert.equal(await w.voit('lea', CARTES), true, 'les joueurs gardent le défaut');
+  });
+
+  test('bord : une valeur posée par l’univers reste la sienne', async () => {
+    const w = await rattachee();
+    await w.aLUnivers(BIB, 'activation', { active: true });
+    await w.aLUnivers(BIB, 'visibilite', { joueur: true });
+    await w.auSysteme(BIB, 'visibilite', { joueur: false });
+    await w.rattacher(null);
+    assert.equal(await w.voit('lea', BIB), true);
+  });
+
+  test('la valeur recopiée reste un choix de l’univers quand un système est rattaché ensuite', async () => {
+    const w = await rattachee();
+    await w.aLUnivers(BIB, 'activation', { active: true });
+    await w.auSysteme(BIB, 'visibilite', { joueur: false });
+    await w.rattacher(null);
+    // the other system leaves the declared default, which would open the library to the players
+    await w.rattacher(await w.autreSysteme());
+    assert.equal(await w.voit('lea', BIB), false);
+  });
+
+  test('exclusion : passer d’un système à un autre ne recopie rien', async () => {
+    const w = await rattachee();
+    await w.aLUnivers(BIB, 'activation', { active: true });
+    await w.auSysteme(BIB, 'visibilite', { joueur: false });
+    await w.rattacher(await w.autreSysteme());
+    assert.equal(await w.voit('lea', BIB), true, 'l’univers suit le nouveau système');
+    await w.rattacher(null);
+    assert.equal(await w.voit('lea', BIB), true);
+    await w.rattacher(w.S);
+    assert.equal(await w.voit('lea', BIB), false, 'et de nouveau le premier');
+  });
+
+  test('bord : un outil que seul le système activait est désactivé au détachement ; réactivé, il part de la visibilité déclarée', async () => {
+    const w = await rattachee();
+    await w.auSysteme(CARTES, 'activation', { active: true });
+    await w.auSysteme(CARTES, 'visibilite', { joueur: false });
+    assert.equal(await w.voit('antor', CARTES), true);
+    await w.rattacher(null);
+    assert.equal(await w.voit('antor', CARTES), false, 'défaut : désactivé');
+    await w.aLUnivers(CARTES, 'activation', { active: true });
+    assert.equal(await w.voit('lea', CARTES), true);
+  });
+
+  test('exclusion : rien n’est recopié pour un outil que la ligne de l’univers dit « Désactivé »', async () => {
+    const w = await rattachee();
+    await w.aLUnivers(CARTES, 'activation', { active: false });
+    await w.auSysteme(CARTES, 'visibilite', { joueur: false });
+    await w.rattacher(null);
+    await w.aLUnivers(CARTES, 'activation', { active: true });
+    assert.equal(await w.voit('lea', CARTES), true);
+  });
+
+  test('bord : une ouverture aux joueurs qui n’est pas le défaut est recopiée aussi', async () => {
+    const w = await rattachee();
+    await w.aLUnivers(BIB, 'activation', { active: true });
+    await w.aLUnivers(GEN, 'activation', { active: true });
+    await w.auSysteme(GEN, 'visibilite', { joueur: true });
+    await w.rattacher(null);
+    assert.equal(await w.voit('lea', GEN), true);
+  });
+
+  test('dans un univers rattaché, un système de n’importe quel nom offre les outils de SWN', async () => {
+    const w = await rattachee();
+    await w.rattacher(await w.autreSysteme());
+    assert.ok(await w.etat('swn/galaxie'));
+    assert.ok(await w.etat('swn/vaisseaux'));
+  });
+});
+
+describe('B-sans-systeme-1 : choix, réglages et catalogue d’un univers sans système', () => {
+  test('`null` rend l’outil désactivé', async () => {
+    const w = await monde();
+    await w.troisOutils();
+    const r = await w.activer('battlemap/cartes', null);
+    assert.ok(r.statusCode < 300, r.body);
+    const barre = await w.entrees();
+    assert.ok(!barre.includes('battlemap/cartes'), String(barre));
+    assert.ok(barre.includes('battlemap/assets'), String(barre));
+  });
+
+  test('un réglage et un catalogue d’univers s’écrivent et se relisent ; le niveau système n’existe pas', async () => {
+    const w = await monde();
+    assert.ok((await w.activer('essai/g')).statusCode < 300);
+    const avant = await w.etat('essai/g');
+    const pose = await w.ses('antor', 'PUT', `${w.outils}/essai/g/reglages`,
+      { version: avant.versionReglages?.univers ?? avant.version_reglages?.univers ?? 0, valeurs: { marge: 42 } });
+    assert.ok(pose.statusCode < 300, pose.body);
+    assert.match(JSON.stringify(await w.etat('essai/g')), /[:\[]42[,}\]]/);
+    const G = `${w.outils}/essai/g/catalogue`;
+    const app = await w.ses('antor', 'POST', `${G}/application`,
+      { catalogue: 'essai/g', version: 'brume-1', coques: [{ cle: 'barge', nom: 'Barge de Brume', masse: 3, cout: 7 }] });
+    assert.equal(app.statusCode, 200, app.body);
+    const lu = await w.ses('antor', 'GET', G);
+    assert.equal(lu.statusCode, 200, lu.body);
+    assert.ok(lu.body.includes('Barge de Brume'), lu.body);
+    // the level is a parameter of the token's catalogue routes
+    const j = await w.jeton('antor', [w.brume], ['essai/g']);
+    assert.equal(j.statusCode, 201, j.body);
+    const route = `/api/v1/univers/${w.brume}/outils/essai/g/catalogue`;
+    const fichier = { catalogue: 'essai/g', version: 'brume-2', coques: [{ cle: 'barge', nom: 'Barge de Brume', masse: 4, cout: 7 }] };
+    const univers = await w.tok(j.json().valeur, 'PUT', route, fichier);
+    assert.equal(univers.statusCode, 200, univers.body);
+    const sys = await w.tok(j.json().valeur, 'PUT', `${route}?niveau=systeme`, fichier);
+    assert.equal(sys.statusCode, 404, sys.body);
+  });
+});
+
+describe('B-sans-systeme-2 : un compte qui n’est plus MJ', () => {
+  test('il ne reçoit que les outils que portent ses jetons, actifs, révoqués ou expirés, nommés, disponibles nulle part', async () => {
+    const w = await monde();
+    const creer = async (outil: string) => {
+      const r = await w.jeton('antor', [w.brume], [outil]);
+      assert.equal(r.statusCode, 201, r.body);
+      return r.json().jeton.id as number;
+    };
+    const offrables = async () => (await w.ses('antor', 'GET', '/api/compte/jetons')).json().outilsOffrables as Any[];
+    w.app.db.prepare('DELETE FROM jetons_api WHERE compte_id = (SELECT id FROM comptes WHERE username = ?)').run('antor');
+    await creer('battlemap/generation');
+    const revoque = await creer('battlemap/cartes');
+    const expire = await creer('battlemap/assets');
+    assert.ok((await w.ses('antor', 'DELETE', `/api/compte/jetons/${revoque}`)).statusCode < 300);
+    w.app.db.prepare('UPDATE jetons_api SET cree_le = ?, expire_le = ? WHERE id = ?')
+      .run('2020-01-01T00:00:00.000Z', '2020-02-01T00:00:00.000Z', expire);
+    w.app.db.prepare("UPDATE membres SET role = 'joueur' WHERE compte_id = (SELECT id FROM comptes WHERE username = ?)").run('antor');
+    const o = await offrables();
+    assert.deepEqual(o.map((x) => [x.cle, x.libelle, x.univers]).sort(), [
+      ['battlemap/assets', 'Bibliothèque', []],
+      ['battlemap/cartes', 'Cartes', []],
+      ['battlemap/generation', 'Génération', []],
+    ]);
+  });
+});
