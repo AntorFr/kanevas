@@ -92,6 +92,14 @@ test('un genre de participant appartient à un module d\'entité de l\'outil', (
   refus(contribution({ genresParticipant: [{ genre: 'jeu/heros', module: 'jeu/absent', libelle: 'Héros' }] }), /names no entity module/);
 });
 
+test('un genre de participant peut dire que les joueurs le jouent ; la marque est « true » ou absente, rien d\'autre', () => {
+  const heros = { genre: 'jeu/heros', module: 'jeu/heros', libelle: 'Héros' };
+  verifierDeclaration(jeu(contribution({ genresParticipant: [{ ...heros, joueurs: true }] })));
+  verifierDeclaration(jeu(contribution({ genresParticipant: [heros] })));
+  refus(contribution({ genresParticipant: [{ ...heros, joueurs: false as never }] }), /joueurs/);
+  refus(contribution({ genresParticipant: [{ ...heros, joueur: true } as never] }), /joueur/);
+});
+
 test('un effet apporté porte son propre littéral, et ne reprend pas un nom du socle', () => {
   const appliquer = () => ({ ecarts: [] });
   refus(contribution({ genresEffet: [{ effet: 'jeu/lumiere', schema: z.strictObject({ effet: z.literal('jeu/brume') }), appliquer }] }), /does not carry its own literal/);

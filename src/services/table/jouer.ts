@@ -1,8 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
 import type { Db } from '../../db/db.js';
-import type { ContributionSeance, DeclarationOutil } from '../../outils/declaration.js';
-import { modulesActifs } from '../../outils/registre.js';
 import { appliquerLot, type Applique, type Auteur, type Seance } from '../../outils/table/seance/appliquer.js';
 import { bascules, estLue, type Ligne, type LigneLue } from '../../outils/table/seance/compter.js';
 import { REFUS_JOUEUR, type CommandeEnvoyee, type ElementLu, type Hasard, type ModuleSeance, type Refus } from '../../outils/table/seance/contrat.js';
@@ -12,8 +10,8 @@ import type { StatutSeance } from '../../outils/table/seance/paquet.js';
 import { schemaLotCommandes, schemaLotCommandesJoueur, type LotReponse } from '../../outils/table/seance/portes.js';
 import { roleDe, vueMJ } from '../droits.js';
 import { ErreurService, introuvable, refuse } from '../erreurs.js';
-import { resoudreOutil } from '../outils.js';
 import type { Acteur } from '../types.js';
+import { contributionsActives } from './gardes.js';
 import {
   lecteurDe, lireDocuments, rangerDocuments, suivreParticipants, suivreStatut, type LigneSeance, type Moteur,
 } from './etats.js';
@@ -208,17 +206,6 @@ export interface SocleDuMoteur {
   decideur?: DecideurSocle;
   apport?: Moteur['apport'];
   phrase?: Moteur['phrase'];
-}
-
-/** The tools active in a universe that bring something to the session, the core knowing none of them by name. */
-export function contributionsActives(db: Db, universId: number): { cle: string; seance: ContributionSeance }[] {
-  const active = (o: DeclarationOutil): boolean => {
-    try { return resoudreOutil(db, universId, o.cle).active; } catch (e) {
-      if (e instanceof ErreurService && e.code === introuvable().code) return false;
-      throw e;
-    }
-  };
-  return modulesActifs().flatMap((m) => m.outils).flatMap((o) => (o.seance && active(o) ? [{ cle: o.cle, seance: o.seance }] : []));
 }
 
 /**

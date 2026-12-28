@@ -57,15 +57,97 @@ The state of a space is the fold, from its base (`pli`, `pli_rang`), of the delt
 | File (under `src/outils/table/seance/`) | What it does |
 |---|---|
 | `ecarts.ts` | what one delta does to one document, or why it means nothing there; a bound is read in the document when folding |
-| `compter.ts` | what counts in a journal; the rows of `seance_annulations` and `seance_remises` (`projections`); whether an entry may be undone (`refusAnnulable`); what the button « Annuler » aims at (`dernierGeste`) |
+| `compter.ts` | what counts in a journal; the rows of `seance_annulations` and `seance_remises` (`projections`); whether an entry may be undone (`refusAnnulable`); whether an undo may be undone (`refusRetablir`); what the button « Annuler » aims at (`dernierGeste`) |
 | `plier.ts` | the fold of a space, from its base |
 | `appliquer.ts` | the cycle of a command: `appliquer`, `appliquerLot` (all or nothing), `recevoir` (files an entry already played elsewhere, never refuses), `lireJournal` |
 | `frontiere.ts` | the rules a session plays by (`assemblerRegles`) and the border a decision crosses; a breach throws `FauteModule`, it is never a refusal of play |
-| `joueur.ts` | the references a player sends, translated; what one reader receives of a public part (`partsRecues`) |
+| `joueur.ts` | the references a player sends, translated; what one reader receives of a public part (`partsRecues`); which received parts no longer hold (`refsMortes`); what an entry takes back (`refsAReprendre`) |
 | `hasard.ts` | the counted chance and the chance of a control replay |
 | `empreinte.ts` | the canonical JSON and the fingerprint, without any function of Node or of the browser |
 
+What a player still sees is exactly what counts. An entry that changes what counts (undo, redo, change, reset) says in its own public part, by a list `annule`, which earlier parts no longer hold; a part that is itself taken back takes nothing back any more. The core computes the list; a module never writes it. An undo is not undone when another entry that counts wrote the same field while the one it would give back did not count: the refusal is `ecrit_depuis`.
+
 A document whose `etat` is `null` does not exist: its creation was undone. Its row stays, because redoing the creation folds it again. `monde-noyau.ts` is an invented world for the tests of the core; the product does not load it.
+
+## The thread and the players' screen
+
+| File (under `src/outils/table/seance/`) | What it does |
+|---|---|
+| `effets.ts` | the effects, pure: a button of the preparation and a gesture of the GM write the same thing. Alone, an effect that means nothing is refused; in a list it is skipped and the entry says so |
+| `fil.ts` | the module `table/fil`, made for one session from its preparation (`moduleFil`) |
+| `socle.ts` | the eleven kinds of the core decided on the thread; what only the caller can read comes in `apport` |
+| `liens.ts` | the addresses `jet:<key>:<threshold>` and `action:<key>`; one that does not read is refused, never guessed |
+| `dire.ts` | the sentences of the journal, made when reading; an entry carries the titles it needs |
+| `vue.ts` | what the players' screen receives, BUILT (`construireVue`); a piece that holds a hidden name is dropped whole and reported to the GM |
+
+Counters, marks and displays exist from the opening (a counter starts at 0): undoing a gesture, in any order, takes away nothing of what the others wrote. What is added to the preparation afterwards is created by its first gesture, undone only as the last one. Sounds are ASKED in the state (music, backgrounds) or leave as an order (one-shot): nothing plays here.
+
+## The preparation
+
+| File | What it does |
+|---|---|
+| `src/services/table/gardes.ts` | who may prepare, the guards of the version and of the lease, the tools that contribute, what the play already touched; writes nothing |
+| `src/services/table/seances.ts` | the sessions, their scenarios, scenes and expected participants; handing a participant to a member |
+| `src/services/table/elements.ts` | the elements of a scenario or of a session, by batch, and what an element cites (`citations`) |
+| `src/services/table/manques.ts` | what would keep from playing, and where it is cited |
+| `src/services/table/preparation.ts` | everything at once for the page, and the reserve of passing characters, read apart |
+
+- The preparation exists for a GM outside player mode. A player, a GM of another universe and an unknown key get the same `introuvable`.
+- A batch of elements is all or nothing. One stale `version_lue` is counted in the report and the others are written; a stale print of the whole refuses the batch. The elements of a scenario are also a nature of import (`elements`), applied to the scenario's sheet.
+- Under a lease the session and its own elements are closed; handing a participant over stays open, and so do the elements of the scenarios.
+- What the play touched does not leave: a scene cited, an element used, the scenario that carries it. A counter at 0 and an empty mark are the start the opening lays, not a use.
+- The sections of an annex scenario carry its prefix when the session is read whole, and none when the scenario is read alone.
+- A missing thing never refuses a write: it is said by `manques`.
+- A list is replaced as a whole and raises the version of the session only when something changed.
+
+## The journal and the states on the server
+
+| File | What it does |
+|---|---|
+| `src/services/table/jouer.ts` | the cycle of a command: one batch, one transaction, all or nothing; the followers are told after it. `rangerJeu` is the only way in for the states |
+| `src/services/table/journal.ts` | the only writer of the entries, what counts, the durable actions; the journal as a GM reads it and as a player does; the annex journals |
+| `src/services/table/etats.ts` | the documents and their versions; what follows the journal (status, participants); who reads and whom they hold (`tenusParmi`, one rule for the preparation and for the play) |
+| `src/services/table/donnees.ts` | what the session keeps in a universe: counted, erased; the delegations of a member who leaves |
+
+- An entry is never changed, never deleted alone: erasing is deleting its row of `seance_journaux`.
+- The status and the participants are read back from the journal and the thread: undoing an arrival takes its row away. A status that moves raises the version of the session.
+- A gesture sent twice is played once: the second answer names the same entries, with the versions of today.
+- An entry that does not read keeps its text, its place and its refusal; it counts for nothing.
+- The rules are built with the eyes of a GM, whoever plays.
+- Who holds a participant also holds what that participant is aboard of: a kind of participant says who is linked to it (`lies`).
+
+## The entities of the game system
+
+The tool `swn/seance` brings three entities (`swn/pj`, `swn/pnj`, `swn/vaisseau`), their measures and their kinds of participant, and a catalogue of two natures (`profils`, `vaisseaux_combat`): `src/outils/swn/seance/index.ts`. A kind of participant marked `joueurs` is the players' side. The reader of the combat sheets reaches the lore sheets, which the declaration cannot import: the module lays it when its routes are registered (`brancherLectureCombats`).
+
+### A player character (`swn/pj`)
+
+`src/outils/swn/seance/pj.ts` is the entity `swn/pj`. Its state holds the history of the character, frozen at the opening, and what the session changes: hit points, strain, Effort, places, charges, differences of stock, credits. The sheet shown in session is COMPUTED from them by the Characters tool (`ficheDeSeance`); there is no second formula of an AC, a bonus to hit or hit points.
+
+- `derive` holds only the numbers the fold reads as bounds. They are laid when the history changes.
+- `stock` holds a difference for a line of the sheet, a whole quantity for a line born in session (`s-…`).
+- Only an episode writes in this state from outside, by the paths of `modulePj.chemins`; the game master corrects the numbers.
+- What changes the possessions carries a durable action, for the report. The durable sheet never moves during the game.
+
+`src/services/swn/table-personnages.ts` reads the durable sheet through the functions of the Characters tool, with its rights.
+
+### The NPCs (`swn/pnj`)
+
+One participant for a whole squad, each member with its own hit points (`membres.m1`…); the chief is a participant of its own. The profile is resolved when the NPC comes in and never changes afterwards: what the GM sets is beside it (`reglages`, `armes`), and `profilEnJeu` reads the figures of now (profile, then triggers played, then settings). A blow goes to the reserves that absorb, then to the first member standing; what is beyond its hit points is lost. A trigger is proposed, never played alone.
+
+A NAMED NPC (its profile states `fiche`, and it is alone) keeps hit points, resources and objects from one session to the next (`swn_pnj_etats`). Only the report writes them.
+
+### The combat profiles
+
+Nature `profils`, two levels. A profile inherits from a `base`: figures it does not state, lists merged by key, `sans` to take away; four profiles at most in the chain. The import refuses an unknown base, an unknown weapon or object when the equipment catalogue is not empty, and a second profile on the same `fiche`. A sheet that does not exist is ignored and reported (`signalements`). `profilsDeFiche` gives the profiles of a sheet; a reader who cannot read one of the linked sheets gets nothing, not even a count.
+
+### The ships (`swn/vaisseau`)
+
+One hull, one place: the card of a ship, the notes and the space fight read and write the document `entite:<ship>`; the race keeps its own copies. The combat sheet is frozen RESOLVED at the start. The figures in play come from three layers, the last that speaks wins: the sheet and its variant, what the encounter adjusts, what the GM sets. Those aboard hold the ship. The durable state (`swn_vaisseaux_etat`) is written by the report only, over the version read; no row means intact, and only what differs is stored.
+
+### The combat sheets of ships
+
+Nature `vaisseaux_combat`, two levels. The hull is either taken from a design (never typed again: an extra figure is refused) or typed in. A sheet of the system level has a typed-in hull. One combat sheet at most per lore sheet and per level, held by the storage; the universe's wins over the system's. The figures of a design are read at each read, never stored. A players' ship carries no crew figure: command points, skills and bonuses are computed from the characters' sheets. An NPC crew is set as a whole; default bonus to hit: skill + 2.
 
 ## How the core finds the rules
 
@@ -90,12 +172,33 @@ The screens of the session are the site's, online and in the app. Code: `fronten
 |---|---|
 | `donnees/port.ts` | the access of the screens to a session: the session in play (`AccesSeance`), the players' view (`AccesVue`), the preparation (`AccesPreparation`), the sound output (`SortieSon`); the codes of a failure; where the access stands (the server, or the device under its lease) |
 | `donnees/contrat.ts` | the bridge between the page and the app, version 1: the local scheme `kanevas-local://localhost` and what it serves, the envelope, the refusals, a strict schema per message, per reply and per event |
-| `modules.ts` | the registry of the page per session module: the GM's panel, the drawing on the players' screen, the sentences of the journal; per tool, the pure rules the page runs in the app |
+| `modules.ts` | the registry of the page per session module: the GM's panel, the drawing on the players' screen, the sentences of the journal; per tool, the pure rules the page runs in the app and what it adds to the shell of the game screen (`coquille`) |
 | `modes.ts` | the four addresses and the two modes |
 
-`src/outils/table/seance/exemples/` holds the example session, invented from end to end (`seance-exemple.ts`, completed by `src/outils/swn/seance/exemples/seance-exemple.ts` for what a game system brings, and filed whole as `paquet.json`), and one JSON example per message, reply and event of the bridge (`pont/`), generated from it. The states of the entities and of the episodes of the game system in that example are provisional until their modules are written.
+`src/outils/table/seance/exemples/` holds the example session, invented from end to end (`seance-exemple.ts`, completed by `src/outils/swn/seance/exemples/seance-exemple.ts` for what a game system brings, and filed whole as `paquet.json`), and one JSON example per message, reply and event of the bridge (`pont/`), generated from it. The states of the episodes of the game system in that example are provisional until their modules are written; those of the three entities come from their modules.
 
 Outside `donnees/`, no source of the session names the API, the network nor the bridge (`donnees/source.test.ts`): AD-seance-3, [ad-seance-3](../../adr/ad-seance-3-in-the-app-a-session-is-played-without-a-connection.md). In the app the page runs the pure rules itself: AD-seance-4, [ad-seance-4](../../adr/ad-seance-4-the-page-runs-the-pure-rules-of-the-session.md).
+
+## The engine of the page
+
+The screens speak to one port (`donnees/port.ts`), never to a server nor to the app.
+
+| File (under `frontend/src/outils/table/seance/donnees/`) | What it does |
+|---|---|
+| `moteur.ts` | the port played by the page itself: one gesture at a time, decided by the core, filed whole or not at all |
+| `depot.ts` | what the engine needs of a store: texts to read, one gesture to file, the players' view to show |
+| `depot-memoire.ts`, `depot-pont.ts` | the store in memory (tests, screens without an app) and the local base of the app, through its bridge |
+| `http.ts` | the same port over the server: session, preparation, players' view |
+| `son-web.ts` | the sound that comes out in a browser: it does what it is told and decides nothing |
+| `essai-commun.ts` | one series of gestures and the core's outcome, which every realisation is held to: the engine of the page, and the server (`src/services/table/essai-commun.test.ts`) |
+
+- After a failed write the engine reads the store again: the gesture is there or it is not, never guessed.
+- A gesture whose answer is lost keeps its token until the session moves, so that trying again never plays it twice.
+- Reading or writing the durable sheets (`rafraichir`, `reporter`) needs the server: refused with `en_ligne_seulement`.
+- Every twentieth gesture files the prints of every state, for the upload to compare.
+- The players' access asks for the view and nothing else, and tells its screen only when the view has changed.
+
+The components of the table are under `frontend/src/outils/table/seance/ui/` and are taken from its `index.ts`, which brings the palette and the three style sheets; `planche.tsx` is their control board.
 
 ## Decisions
 
@@ -108,4 +211,4 @@ Outside `donnees/`, no source of the session names the API, the network nor the 
 
 ## To be written with their slices
 
-The preparation and its doors; the lease, the package and the upload; the players' screen; the rights of a GM and of a player; the entities and the episodes of the game system; the screens.
+The doors (routes) of the preparation and of the play; the lease, the package and the upload; the report to the durable sheets; the episodes of the game system; the screens.

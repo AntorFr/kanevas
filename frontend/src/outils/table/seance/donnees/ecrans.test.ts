@@ -92,9 +92,16 @@ test('les deux modes nomment la séance par le même paramètre : le cadre rempl
   assert.equal(outils.outilClient('table/seance')!.modes, modes.MODES_SEANCE);
 });
 
-test('le registre des écrans par module de séance : vide pour l’instant, un outil par système, aucune clé en double', () => {
+test('le registre des écrans par module de séance : les phrases du socle et des trois entités, un outil par système, aucune clé en double', () => {
   assert.deepEqual(OUTILS_SEANCE.map((o) => o.outil), ['swn/seance']);
-  assert.deepEqual(Object.keys(MODULES_SEANCE), []);
+  // Sentences only for now: no panel and no drawing on the players' screen is registered yet.
+  assert.deepEqual(Object.keys(MODULES_SEANCE), ['table/fil', 'table/socle', 'swn/pj', 'swn/pnj', 'swn/vaisseau']);
+  for (const [cle, ecrans] of Object.entries(MODULES_SEANCE)) assert.deepEqual([cle, Object.keys(ecrans)], [cle, ['phrases']]);
+  // « Annulé : … » says again the gesture it takes back, in the words of the module that made it.
+  const note = { modele: 'fil.noter', donnees: { texte: 'La grille est ouverte.' } };
+  const redite = MODULES_SEANCE['table/fil']!.phrases!(note, {});
+  assert.equal(redite, 'Note : « La grille est ouverte. »');
+  assert.ok(MODULES_SEANCE['table/socle']!.phrases!({ modele: 'socle.annuler', donnees: { sorte: 'table/fil:noter', dit: note } }, {}).includes(redite));
   assert.equal(ecransDuModule('swn/sol'), undefined);
   assert.equal(ecransDuModule('toString'), undefined);
 

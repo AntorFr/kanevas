@@ -4,11 +4,12 @@ import { z } from 'zod';
 import type { Db } from '../../db/db.js';
 import type { ContributionSeance } from '../../outils/declaration.js';
 import { modulesActifs } from '../../outils/registre.js';
-import type { Bail, StatutSeance } from '../../outils/table/seance/paquet.js';
+import type { Bail } from '../../outils/table/seance/paquet.js';
 import { roleDe, vueMJ } from '../droits.js';
 import { ErreurService, introuvable } from '../erreurs.js';
 import { resoudreOutil } from '../outils.js';
 import type { Acteur } from '../types.js';
+import type { LigneSeance } from './etats.js';
 
 /**
  * What the services of the preparation of a session share (session model § 1, 2, 7, 10): who may prepare, the row of a
@@ -32,19 +33,8 @@ export const REFUS_PREPARATION = {
 
 const perimee = () => new ErreurService('conflit', 'Cette séance a changé depuis que vous l’avez ouverte.', REFUS_PREPARATION.perimee);
 
-/** The row of a session. */
-export interface LigneSeance {
-  id: number;
-  univers_id: number;
-  cle: string;
-  titre: string;
-  serie: string;
-  statut: StatutSeance;
-  ouverture: string;
-  version: number;
-  ouverte_le: string | null;
-  close_le: string | null;
-}
+/** The row of a session: one definition, in `etats.ts`. */
+export type { LigneSeance } from './etats.js';
 
 /** A scenario of a session as stored; `fiche_id` is null once its sheet is gone, `fiche_cle` stays. */
 export interface LigneScenario { position: number; fiche_id: number | null; fiche_cle: string | null; prefixe: string }

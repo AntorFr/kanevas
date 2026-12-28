@@ -23,12 +23,18 @@ const regle: ModuleSeance = {
   vide: () => ({}), valider: (brut) => ({ etat: brut }), migrer: (etat) => etat, decider: () => ({ entrees: [] }),
   vue: () => ({}), dire: () => '', publie: { classement: { schema: z.array(z.string()), lire: () => [] } },
 };
+/** A boat, held by those aboard: its state names them (`ModuleSeance.participants`, as the crew of a ship). */
+const barque: ModuleSeance = {
+  cle: 'jeu/barque', role: 'entite', regles: 1, forme: 1, commandes: {}, chemins: [],
+  vide: () => ({ a_bord: [] }), valider: (brut) => ({ etat: brut }), migrer: (etat) => etat, decider: () => ({ entrees: [] }),
+  vue: () => ({}), dire: () => '', participants: (etat) => (etat as { a_bord: string[] }).a_bord,
+};
 const lignes = z.array(z.strictObject({ cle: z.string().min(1), profil: z.string().min(1) }));
 
 /** The invented contribution: a kind of participant, a genre of element (shape 2: the title was `nom` in shape 1), an effect, rolls. */
 const seance: ContributionSeance = {
-  modules: () => [regle], mesures: [],
-  genresParticipant: [{ genre: 'jeu/heros', module: 'jeu/heros', libelle: 'Héros' }],
+  modules: () => [regle, barque], mesures: [],
+  genresParticipant: [{ genre: 'jeu/heros', module: 'jeu/heros', libelle: 'Héros' }, { genre: 'jeu/barque', module: 'jeu/barque', libelle: 'Barque' }],
   genresElement: [{
     genre: 'jeu/duel', libelle: 'Duel', forme: 2, schema: z.strictObject({ titre: z.string().min(1), lignes }),
     migrer: (d) => { const { nom, ...reste } = d as { nom: string }; return { titre: nom, ...reste }; },

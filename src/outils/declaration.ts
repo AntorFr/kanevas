@@ -112,8 +112,12 @@ export interface ContributionSeance {
   modules(): ModuleSeance[];
   /** The only measures its modules may write (§ 3.8). */
   mesures: { nom: string; libelle: string; unite: string }[];
-  /** The kinds of participant it brings, each owned by one of its entity modules: `swn/pj` -> module `swn/pj`. */
-  genresParticipant: { genre: string; module: string; libelle: string }[];
+  /**
+   * The kinds of participant it brings, each owned by one of its entity modules: `swn/pj` -> module `swn/pj`.
+   * `joueurs: true`: the players play this kind. The thread then names its participants to the table (a roll, a find), gives
+   * them a line in the directory and a counter of their own; without the mark it says nothing of them.
+   */
+  genresParticipant: { genre: string; module: string; libelle: string; joueurs?: true }[];
   /** The genres of element of preparation it brings (§ 7.5): a strict schema, a shape version, and its migration. */
   genresElement: {
     genre: string; libelle: string; forme: number; schema: z.ZodObject;
@@ -286,7 +290,7 @@ const schemaStrict = z.instanceof(z.ZodObject).refine((s) => s._zod.def.catchall
 const seance = z.strictObject({
   modules: fonction,
   mesures: z.array(z.strictObject({ nom: z.string().regex(MOTIF_NOM_POINTE), libelle: z.string().min(1), unite: z.string() })),
-  genresParticipant: z.array(z.strictObject({ genre: z.string().regex(MOTIF_CLE_MODULE), module: z.string().regex(MOTIF_CLE_MODULE), libelle: z.string().min(1) })),
+  genresParticipant: z.array(z.strictObject({ genre: z.string().regex(MOTIF_CLE_MODULE), module: z.string().regex(MOTIF_CLE_MODULE), libelle: z.string().min(1), joueurs: z.literal(true).optional() })),
   genresElement: z.array(z.strictObject({
     genre: z.string().regex(MOTIF_CLE_MODULE), libelle: z.string().min(1), forme: z.number().int().min(1),
     schema: schemaStrict, migrer: fonction, verifier: fonction.optional(),

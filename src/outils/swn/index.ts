@@ -102,5 +102,7 @@ export const swn: DeclarationModule = {
     m.routesGalaxie(app, garde);
     (await import('./routes-vaisseaux.js')).routesVaisseaux(app, garde);
     (await import('./routes-personnages.js')).routesPersonnages(app, garde);
+    // The session rules start a ship from its combat sheet, read with the figures of its design: same cycle, same remedy.
+    (await import('./seance/index.js')).brancherLectureCombats((await import('../../services/swn/lecture-combat.js')).lireCombats);
   },
 };

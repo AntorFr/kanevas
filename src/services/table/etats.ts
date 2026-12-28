@@ -1,7 +1,7 @@
 import type { Db } from '../../db/db.js';
 import { lecture, type Seance } from '../../outils/table/seance/appliquer.js';
 import { compter, entreeCompte, estLue, type Ligne } from '../../outils/table/seance/compter.js';
-import type { CommandeEnvoyee, Hasard, Noms } from '../../outils/table/seance/contrat.js';
+import type { CommandeEnvoyee, Hasard, ModuleSeance, Noms } from '../../outils/table/seance/contrat.js';
 import { MODULE_SOCLE, type Entree } from '../../outils/table/seance/entree.js';
 import { documentDe, type Etats, type Regles } from '../../outils/table/seance/frontiere.js';
 import type { Tenu } from '../../outils/table/seance/joueur.js';
@@ -169,21 +169,30 @@ export interface Lecteur { seance: LigneSeance; mj: boolean; tenus: Tenu[] }
  * The participants an account holds in a session (§ 10.2), computed at every request: those a tool links to it, those handed to
  * it for this session, and an entity whose own participants (`ModuleSeance.participants`: the crew of a ship) include one
  * of them. A participant taken back is held by nobody. The caller has checked that the account is a member today.
+ *
+ * The ONE rule: the play asks it with its engine (`tenusDe`), the preparation with the tools active in the universe
+ * (`participantsTenus` of `seances.ts`). The modules are asked for only when the account holds someone directly.
  */
-export function tenusDe(db: Db, moteur: Moteur, acteur: Acteur, seance: LigneSeance, etats: Etats = lireDocuments(db, seance.id)): Tenu[] {
+export function tenusParmi(
+  db: Db, seanceId: number, compteId: number, lies: readonly Lie[],
+  modules: () => ReadonlyMap<string, Pick<ModuleSeance, 'participants'>>, etats: Etats = lireDocuments(db, seanceId),
+): Tenu[] {
   const lignes = db.prepare('SELECT cle, pid, genre, source_cle, compte_id FROM seance_participants WHERE seance_id = ? AND retire = 0 ORDER BY cle')
-    .all(seance.id) as { cle: string; pid: string; genre: string; source_cle: string | null; compte_id: number | null }[];
-  const lies = moteur.lies?.(db, seance.univers_id, acteur.compteId) ?? [];
-  const directs = new Set(lignes.filter((l) => l.compte_id === acteur.compteId
+    .all(seanceId) as { cle: string; pid: string; genre: string; source_cle: string | null; compte_id: number | null }[];
+  const directs = new Set(lignes.filter((l) => l.compte_id === compteId
     || lies.some((x) => x.genre === l.genre && x.source === l.source_cle)).map((l) => l.cle));
   if (directs.size === 0) return [];
-  const { modules } = moteur.regles(db, acteur, seance);
+  const tous = modules();
   const equipe = (cle: string): readonly string[] => {
     const doc = documentDe(etats, `entite:${cle}`);
-    return (doc && modules.get(doc.module)?.participants?.(doc.etat)) ?? [];
+    return (doc && tous.get(doc.module)?.participants?.(doc.etat)) ?? [];
   };
   return lignes.filter((l) => directs.has(l.cle) || equipe(l.cle).some((c) => directs.has(c))).map(({ cle, pid }) => ({ cle, pid }));
 }
+
+/** Whom an account holds, as the play asks it: the links and the modules are those of its engine. */
+export const tenusDe = (db: Db, moteur: Moteur, acteur: Acteur, seance: LigneSeance, etats?: Etats): Tenu[] =>
+  tenusParmi(db, seance.id, acteur.compteId, moteur.lies?.(db, seance.univers_id, acteur.compteId) ?? [], () => moteur.regles(db, acteur, seance).modules, etats);
 
 /**
  * Who is asking for this session (§ 10.1), or `introuvable`: an unknown key, a universe the account is not in, and a

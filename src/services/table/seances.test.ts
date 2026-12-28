@@ -190,6 +190,22 @@ test('les participants attendus : clé courte, identifiant public tiré, et ceux
   assert.equal(erreur(() => poser(3, [])).detail, 'seance_commencee');
 });
 
+test('qui tient un participant tient aussi le vaisseau où il est à bord : la règle du jeu, demandée par la préparation', () => {
+  const m = monde();
+  S.poserSeance(m.db, m.mj, m.u, 'soir', { titre: 'Le soir', ouverture: 'participants' });
+  S.poserParticipants(m.db, m.mj, m.u, 'soir', { version_lue: 1, participants: [
+    { genre: 'jeu/heros', source: 'ilse-varn' }, { genre: 'jeu/heros', source: 'noor-castellan' }, { genre: 'jeu/barque', source: 'la-barque' }] });
+  const tenus = () => S.participantsTenus(m.db, m.u, id(m, 'soir'), m.lea);
+  assert.deepEqual(tenus(), ['heros.ilse-varn'], 'personne à bord : seulement celle que l’outil lui lie');
+  const embarquer = (aBord: string[]) => m.db.prepare(`INSERT OR REPLACE INTO seance_etats (seance_id, espace, module, forme, etat, pli, depart, modifie_le)
+    VALUES (?, 'entite:barque.la-barque', 'jeu/barque', 1, ?, '{}', '{}', '2031-01-01T00:00:00.000Z')`).run(id(m, 'soir'), JSON.stringify({ a_bord: aBord }));
+  embarquer(['heros.noor-castellan']);
+  assert.deepEqual(tenus(), ['heros.ilse-varn'], 'une autre est à bord : la barque n’est pas à elle');
+  embarquer(['heros.noor-castellan', 'heros.ilse-varn']);
+  assert.deepEqual(tenus(), ['barque.la-barque', 'heros.ilse-varn']);
+  assert.deepEqual(S.participantsTenus(m.db, m.u, id(m, 'soir'), m.mj.compteId), [], 'le MJ ne tient personne par ses droits');
+});
+
 test('confier : un membre de l’univers seulement, et reprendre', () => {
   const m = monde();
   S.poserSeance(m.db, m.mj, m.u, 'soir', { titre: 'Le soir' });

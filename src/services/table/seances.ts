@@ -13,7 +13,9 @@ import { exigerRole, roleDe, vueMJ } from '../droits.js';
 import { ErreurService, introuvable } from '../erreurs.js';
 import { chargerFiche } from '../fiches.js';
 import type { Acteur } from '../types.js';
+import { retirerJournal } from './donnees.js';
 import { clesTropLonguesSousPrefixe, REFUS_ELEMENT, sectionsDeSeance } from './elements.js';
+import { tenusParmi } from './etats.js';
 import {
   bailActif, contributionsActives, dejaJoue, exigerPreparation, ligneSeance, lireCorps, nomTire, refusChamp,
   REFUS_PREPARATION, scenariosDe, seanceAEcrire, type LigneScenario, type LigneSeance, type OutilContribuant,
@@ -54,15 +56,14 @@ const maintenant = () => new Date().toISOString();
 // ───────────────────────────────────────────────────────────── who reads
 
 /**
- * The participants this account holds in a session (§ 10.2): those handed to it, and those the active tools link to it,
- * read at every call. A removed participant is held by nobody.
+ * The participants this account holds in a session (§ 10.2), read at every call: those handed to it, those the active tools
+ * link to it, and a ship whose crew holds one of them. The rule is the play's own (`tenusParmi`), asked here with the tools
+ * active in the universe: a player the crew alone holds reads the session as the play will let them play it.
  */
 export function participantsTenus(db: Db, universId: number, seanceId: number, compteId: number): string[] {
-  const lignes = db.prepare('SELECT cle, genre, source_cle, compte_id FROM seance_participants WHERE seance_id = ? AND retire = 0 ORDER BY cle')
-    .all(seanceId) as { cle: string; genre: string; source_cle: string | null; compte_id: number | null }[];
-  if (lignes.length === 0) return [];
-  const lies = contributionsActives(db, universId).flatMap((o) => o.seance.lies(db, universId, compteId));
-  return lignes.filter((p) => p.compte_id === compteId || lies.some((l) => l.genre === p.genre && l.source === p.source_cle)).map((p) => p.cle);
+  const outils = contributionsActives(db, universId);
+  return tenusParmi(db, seanceId, compteId, outils.flatMap((o) => o.seance.lies(db, universId, compteId)),
+    () => new Map(outils.flatMap((o) => o.seance.modules().map((m) => [m.cle, m] as const)))).map((t) => t.cle);
 }
 
 /** Whether this account reads the session as a player (§ 10.1): by its opening, `personne` by default. An unknown word opens nothing. */
@@ -142,10 +143,8 @@ export function poserSeance(db: Db, acteur: Acteur, universId: number, cle: stri
 export function supprimerSeance(db: Db, acteur: Acteur, universId: number, cle: string): void {
   db.transaction(() => {
     const l = seanceAEcrire(db, acteur, universId, cle);
-    if (db.prepare("SELECT 1 FROM seance_journaux WHERE seance_id = ? AND genre = 'branche' AND regle_le IS NULL").get(l.id)) {
-      throw new ErreurService('conflit', 'Une branche de cette séance n’est pas réglée : réglez-la d’abord.', REFUS_PREPARATION.branche);
-    }
-    db.prepare("DELETE FROM seance_journaux WHERE seance_id = ? AND genre = 'seance'").run(l.id);
+    // The journal goes first, whole, by the one function that ends it (same refusal while a branch is not settled).
+    retirerJournal(db, l.id);
     db.prepare('DELETE FROM seance_seances WHERE id = ?').run(l.id);
   })();
 }

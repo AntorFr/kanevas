@@ -239,17 +239,20 @@ test('le lot de l’import compte les éléments, dès que l’outil de la séan
   const jeton = { ...brut, universId: m.u };
   const poserEnLot = (elements: unknown[], lotId: number) => E.poserElements(m.db, m.mj, m.u, m.scenario, { elements }, { jeton, lotId });
   const sans = ouvrirLot(m.db, jeton, undefined, outilSeance.cle).lot.lotId;
-  assert.deepEqual([erreur(() => poserEnLot([compteur('a')], sans)).detail, lire(m, m.scenario).elements.length], ['lot_autre_outil', 0]);
-  outilSeance.importation = { natures: [{ nom: E.NATURE_LOT_ELEMENTS, libelle: 'Élément', libellePluriel: 'Éléments' }], appliquer: () => ({}) };
+  // The tool declares the nature (`src/outils/table/index.ts`): taken away for one call, the batch refuses the elements.
+  const declaree = outilSeance.importation!;
+  assert.deepEqual(declaree.natures.map((n) => n.nom), [E.NATURE_LOT_ELEMENTS]);
+  delete outilSeance.importation;
   try {
-    poserEnLot([compteur('a'), compteur('b')], sans);
-    poserEnLot([compteur('a'), compteur('b', { version_lue: 7 })], sans);
-    const lot = lireLot(m.db, jeton, sans);
-    assert.deepEqual((lot.compteurs as unknown as Record<string, unknown>)[E.NATURE_LOT_ELEMENTS], { creees: 2, mises_a_jour: 0, inchangees: 1, refusees: 1 });
-    assert.deepEqual(lot.rapport.map((r) => [r.cle, r.code]), [['b', 'element_perime']]);
-    cloreLot(m.db, jeton, sans);
-    assert.equal(erreur(() => poserEnLot([compteur('c')], sans)).detail, 'lot_clos');
+    assert.deepEqual([erreur(() => poserEnLot([compteur('a')], sans)).detail, lire(m, m.scenario).elements.length], ['lot_autre_outil', 0]);
   } finally {
-    delete outilSeance.importation;
+    outilSeance.importation = declaree;
   }
+  poserEnLot([compteur('a'), compteur('b')], sans);
+  poserEnLot([compteur('a'), compteur('b', { version_lue: 7 })], sans);
+  const lot = lireLot(m.db, jeton, sans);
+  assert.deepEqual((lot.compteurs as unknown as Record<string, unknown>)[E.NATURE_LOT_ELEMENTS], { creees: 2, mises_a_jour: 0, inchangees: 1, refusees: 1 });
+  assert.deepEqual(lot.rapport.map((r) => [r.cle, r.code]), [['b', 'element_perime']]);
+  cloreLot(m.db, jeton, sans);
+  assert.equal(erreur(() => poserEnLot([compteur('c')], sans)).detail, 'lot_clos');
 });

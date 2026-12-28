@@ -24,8 +24,10 @@ import type { z } from 'zod';
 import type { Lecture, ModuleSeance, Noms } from '../../../../../src/outils/table/seance/contrat';
 import type { Ecart } from '../../../../../src/outils/table/seance/ecarts';
 import type { Dit, Ordre } from '../../../../../src/outils/table/seance/entree';
+import { direFil, direSocle } from '../../../../../src/outils/table/seance/dire';
 import type { VueTable } from '../../../../../src/outils/table/seance/types-fil';
 import { SWN_SEANCE } from '../../swn/seance/registre';
+import type { CoquilleOutil } from './coquille/registre';
 import type { EtatLu } from './donnees/port';
 
 /** The shape of a session module key, `<module>/<name>` (the pattern of `MOTIF_CLE_MODULE` in the module contract). */
@@ -123,20 +125,27 @@ export interface ReglesOutil {
  * - `modules`: what the page draws and says for each of its session modules, by module key (`swn/sol`).
  * - `regles`: its pure rules, loaded on demand and only when the page itself plays. Absent: the tool has none yet, and a
  *   session that names one of its modules cannot be played without a connection.
+ * - `coquille`: what it brings to the shell of the game screen (`coquille/registre.ts`): its tabs, its panels, the place
+ *   of the scene, the right-hand column. Absent: the tool fills nothing of the shell.
  */
 export interface OutilSeance {
   outil: string;
   modules: Readonly<Record<string, EcransModule>>;
   regles?: () => Promise<ReglesOutil>;
+  coquille?: CoquilleOutil;
 }
 
 // ───────────────────────────────────────────────────────────── the registry
 
 /**
- * The lines of the core itself: the thread (`table/fil`) and the kinds of the core (`table/socle`). EMPTY for now: the
- * slice of the thread names its lines (its `dire`, its panel) in its assembly sheet.
+ * The lines of the core itself: the thread (`table/fil`) and the kinds of the core (`table/socle`). Their sentences are the
+ * `dire` of the server (`dire.ts`). « Annulé : … » says again the gesture it takes back, so the core's sentences read those
+ * of every other module, through the table gathered below (read when a sentence is asked, never when the page loads).
  */
-const SOCLE: Readonly<Record<string, EcransModule>> = {};
+const SOCLE: Readonly<Record<string, EcransModule>> = {
+  'table/fil': { phrases: direFil },
+  'table/socle': { phrases: (dit, noms) => direSocle(dit, noms, (module) => ecransDuModule(module)?.phrases) },
+};
 
 /** The tools that bring session modules to the page, in the order of the modules of the server (`src/outils/modules.ts`). */
 export const OUTILS_SEANCE: readonly OutilSeance[] = [SWN_SEANCE];

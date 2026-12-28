@@ -1,11 +1,17 @@
-// The two tools of the session of play, as they are registered (AD-seance-1, session model § 9.1): declared, and empty.
+// The two tools of the session of play, as they are registered (AD-seance-1, session model § 9.1): the core, and what the
+// game system brings to it (its three entities, the two natures of its catalogue).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 process.env.NODE_ENV = 'test';
 const { verifierDeclaration } = await import('../declaration.js');
 const { swn } = await import('../swn/index.js');
-const { table } = await import('./index.js');
+const { brancherLectureCombats } = await import('../swn/seance/index.js');
+const { migrate, openDb } = await import('../../db/db.js');
+const { assurerCompte } = await import('../../services/comptes.js');
+const { creerUnivers } = await import('../../services/univers.js');
+const { NATURE_ELEMENTS, table } = await import('./index.js');
+const { NATURE_LOT_ELEMENTS } = await import('../../services/table/elements.js');
 const { enregistrerTable, porteSession } = await import('./routes.js');
 
 test('le module table porte un seul outil, table/seance : une aide pour tout système, sans dépendance, offerte à un jeton', () => {
@@ -17,19 +23,47 @@ test('le module table porte un seul outil, table/seance : une aide pour tout sys
   assert.deepEqual(socle.visibiliteParDefaut, { mj: true, joueur: false });
   assert.equal(socle.seance, undefined, 'le socle ne contribue pas : il reçoit');
   assert.equal(socle.catalogue, undefined);
+  // What the services of the session hand to the declaration: its data, the leaving of a member, the nature of a batch.
+  assert.deepEqual([typeof socle.donnees?.compter, typeof socle.donnees?.effacer, typeof socle.membreRetire], ['function', 'function', 'function']);
+  assert.deepEqual(socle.importation?.natures.map((n) => n.nom), [NATURE_ELEMENTS]);
+  assert.equal(NATURE_ELEMENTS, NATURE_LOT_ELEMENTS, 'la nature déclarée est celle que le service des éléments compte dans un lot');
 });
 
-test('swn/seance dépend des personnages et des vaisseaux, et déclare une contribution vide', () => {
+test('swn/seance dépend des personnages et des vaisseaux, et apporte ses trois entités et les deux natures de son catalogue', () => {
   verifierDeclaration(swn);
   const regles = swn.outils.find((o) => o.cle === 'swn/seance')!;
   assert.deepEqual([regles.type, regles.portee, regles.dependances], ['aide', 'tous', ['swn/personnages', 'swn/vaisseaux']]);
   assert.deepEqual(swn.outils.filter((o) => o.seance).map((o) => o.cle), ['swn/seance']);
   const s = regles.seance!;
-  assert.deepEqual(s.modules(), []);
-  assert.deepEqual([s.mesures, s.genresParticipant, s.genresElement, s.genresEffet, s.jets], [[], [], [], undefined, undefined]);
-  assert.deepEqual(s.lies(undefined as never, 1, 1), []);
-  assert.deepEqual(s.reserve(undefined as never, { compteId: 1 }, 1), []);
+  assert.deepEqual(s.modules().map((m) => [m.cle, m.role]), [['swn/pj', 'entite'], ['swn/pnj', 'entite'], ['swn/vaisseau', 'entite']]);
+  // The hit points lost and given back serve a character and an NPC: one declaration, no measure twice.
+  assert.deepEqual(s.mesures.map((m) => m.nom), [
+    'swn.pv_perdus', 'swn.pv_rendus', 'swn.effort_engage', 'swn.effort_rendu',
+    'swn.vaisseau.coque_perdue', 'swn.vaisseau.coque_rendue', 'swn.vaisseau.coque_reglee',
+  ]);
+  // Only the characters are the players' own kind: a ship is theirs or their opponents'.
+  assert.deepEqual(s.genresParticipant.map((g) => [g.genre, g.module, g.joueurs]), [['swn/pj', 'swn/pj', true], ['swn/pnj', 'swn/pnj', undefined], ['swn/vaisseau', 'swn/vaisseau', undefined]]);
+  assert.deepEqual([s.genresElement, s.genresEffet, s.jets], [[], undefined, undefined]);
+  assert.deepEqual(regles.catalogue?.natures.map((n) => n.nom), ['profils', 'vaisseaux_combat']);
+  assert.deepEqual([typeof regles.donnees?.compter, typeof regles.donnees?.effacer], ['function', 'function']);
+  // A kind it does not bring starts nothing, and reports nothing.
+  assert.equal(s.amorcer(undefined as never, { compteId: 1 }, 1, { genre: 'swn/inconnu', source: 'x' }), null);
   assert.equal(swn.outils.at(-1)!.cle, 'swn/seance', 'inscrit après les outils dont il dépend');
+});
+
+test('un vaisseau ne s’amorce qu’une fois le lecteur des fiches de combat posé, et c’est lui qui est appelé', () => {
+  const s = swn.outils.find((o) => o.cle === 'swn/seance')!.seance!;
+  const db = openDb(':memory:');
+  migrate(db);
+  const mj = { compteId: assurerCompte(db, 'antor').id };
+  const u = creerUnivers(db, mj.compteId, { nom: 'Les confins' }).id;
+  const amorcer = () => s.amorcer(db, mj, u, { genre: 'swn/vaisseau', source: 'le-colibri' });
+  // Before the routes of the module are registered nothing reads a combat sheet: a developer error, said as such.
+  assert.throws(amorcer, /reader of the combat sheets is not laid/);
+  const demandes: (readonly string[] | undefined)[] = [];
+  brancherLectureCombats((_db, _acteur, _univers, cles) => { demandes.push(cles); return { combats: [] }; });
+  assert.throws(amorcer, (e: { code?: string }) => e.code === 'introuvable');
+  assert.deepEqual(demandes, [['le-colibri']]);
 });
 
 test('les routes du module table sont chargées par import différé, et ne posent encore aucune adresse', () => {

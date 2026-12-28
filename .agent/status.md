@@ -25,8 +25,8 @@ Releases ; le plan et le différé dans le magasin.
   `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`, jets locaux à la page).
   Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre.
   Reste : `creer`, `monter`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
-- **Séance de jeu** (`epic/kanevas-table`, pas dans `main`), vague 0 : outils `table/seance` et `swn/seance`, migration 0070
-  (19 tables), contrats, noyau pur du journal, palette de la table. Ni service, ni porte, ni écran rempli. Doc : `outils/seance.md`.
+- **Séance de jeu** (`epic/kanevas-table`, pas dans `main`), vague 1 : services (`services/table/`), entités `swn/pj`,
+  `pnj`, `vaisseau`, catalogue de `swn/seance`, moteur de la page, composants (`ui/`). Ni porte, ni épisode, ni accès branché. Doc : `outils/seance.md`.
 - **Doc de navigation en double** : `docs/systemes/outils/navigation*.md` (copie de `kanevas-personnages`, à retirer) ; `socle/navigation*.md` fait foi.
 - **Suite lente** : le socle entier a dépassé 120 min (`delai:` : 180 min) ; un jeu coupé par
   l'échéance n'est pas un rouge, il se relance.

@@ -41,6 +41,8 @@ One file per tool, one section per nature, each element carrying a `cle` (`^[a-z
 
 **An element** is checked alone: `cle`, then the nature's schema, then the tool's `verifier`. An element that fails is refused with `{ nature, cle, champ, raison }` and the rest goes through; a repeated key refuses its second occurrence (`champ: 'cle'`, « clé en double dans le fichier »). The reason is built from the schema issue: `nombre attendu` / `texte attendu` / `oui ou non attendu` (also for a missing field), `entier attendu`, `au moins N`, `au plus N`, `valeur attendue : a, b`, `champ inconnu`. For each valid element, `lirePar` on the **target level** decides `ajoute` (no row at that level), `modifie` (the canonical JSON of `donnees` or `nom` differs) or `inchange`.
 
+**Two passes.** An import reads the shapes of the whole file, then its references (the tool's `verifier`, which receives the elements of the file that passed the first pass), whatever their order. An element refused takes with it those that name it; the field of an unknown key is its full path (`donnees.coque.pv`). `signalements` (absent when empty) says what was noticed without being refused.
+
 The result:
 
 ```
