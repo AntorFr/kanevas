@@ -124,12 +124,12 @@ test('une archive remplacée dans la médiathèque ne sert plus rien tant qu’e
   assert.equal(script(), FICHIERS_ESSAI['tableau.js']);
 
   // The library gives the same file other bytes: the row stays, the stored name changes.
-  const neuf = await ranger(m, archiveEssai(M, { ...FICHIERS_ESSAI, 'tableau.js': '// neuf' }));
+  const neuf = await ranger(m, archiveEssai(M, { ...FICHIERS_ESSAI, 'tableau.js': 'neuf();' }));
   const disque = m.db.prepare('SELECT disque FROM fichiers WHERE id = ?').pluck().get(Number(neuf)) as string;
   m.db.prepare("UPDATE fichiers SET disque = 'x' WHERE id = ?").run(Number(neuf));
   m.db.prepare('UPDATE fichiers SET disque = ? WHERE id = ?').run(disque, Number(fichier));
   assert.equal(erreur(script).code, 'introuvable');
   assert.deepEqual([affichageTient(m.db, m.u, 'tableau'), manques()], [false, ['tableau']]);
   assert.equal(deposerArtefact(m.db, m.mj, m.u, 'tableau', { fichier, version_lue: 1 }).version, 2);
-  assert.deepEqual([script(), manques()], ['// neuf', []]);
+  assert.deepEqual([script(), manques()], ['neuf();', []]);
 });
