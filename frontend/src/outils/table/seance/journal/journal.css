@@ -7,8 +7,10 @@
 .ts-touche:where(.ts-suivi-annuler) { white-space: normal; }
 .ts-suivi-vise { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
-/* Two columns as high as the centre allows: the journal scrolls in its own, the panel does not. */
-.ts-suivi-deux { display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: var(--e-4); height: 820px; max-height: calc(100vh - 210px); }
+/* Two columns as high as the centre allows: the journal scrolls in its own, the panel does not. The height is what the body of
+   the panel leaves, never a share of the window: under the frame the centre is lower than the window says (its banner, a notch). */
+.ts-suivi-deux { display: grid; grid-template-columns: 372px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--e-4); height: 820px; }
+.ts-panneau-corps > .ts-suivi-deux { flex: 0 1 820px; height: auto; min-height: 0; }
 .ts-suivi-deux > :where(.ts-regie-journal) { align-self: start; max-height: 100%; }
 .ts-suivi-deux :where(.ts-jets) { overflow-y: auto; scrollbar-width: none; }
 
