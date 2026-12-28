@@ -82,8 +82,9 @@ The product's screens are illustrated by `docs/maquettes/` (one HTML mockup per 
    from the session or from a token.
 3. **What a reader cannot read does not exist for them.** An unreadable resource answers like an unknown address; no count or
    placeholder of hidden things is ever given; a refusal never confirms existence.
-4. **Every route is behind the session** (AD-15) except the health check, sign-in, the brand files (AD-135) and the token
-   scopes, which open only with a Bearer token and ignore the cookie. Stub mode (`KANEVAS_STUB=1`, AD-55) replaces the
+4. **Every route is behind the session** (AD-15) except the health check, sign-in, the brand files (AD-135), the token
+   scopes, which open only with a Bearer token and ignore the cookie, and the files of an animated display of a session
+   (`/api/affichages/*`, AD-seance-5: a signed ticket whose account's rights are read again at each file). Stub mode (`KANEVAS_STUB=1`, AD-55) replaces the
    identity provider and refuses to start with an `OIDC_*` variable set.
 5. **Player mode can only restrict** (AD-39) and is computed by the service, never in the browser.
 6. **Every action a human initiates has a screen** (AD-53); the assistant and the token APIs are second paths, never the only one.

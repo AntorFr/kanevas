@@ -1,10 +1,8 @@
 // The example session with a SECOND race, complete (warm-up, standing start, patrol, crates, arrival), played for real by the engine of
 // the page with the module of the race: for the tests of this folder alone, never imported by a screen. The first race is the one of
 // the example, its first stage already run. Everything here is INVENTED, and belongs to no campaign and to no book.
-import type { ModuleSeance } from '../../../../../../src/outils/table/seance/contrat';
 import { SCENES } from '../../../../../../src/outils/table/seance/exemples/seance-exemple';
 import type { Bail, Paquet } from '../../../../../../src/outils/table/seance/paquet';
-import { MESURES_COURSE, course } from '../../../../../../src/outils/swn/seance/course';
 import type { ElementCourse } from '../../../../../../src/outils/swn/seance/elements-course';
 import { depotMemoire } from '../../../table/seance/donnees/depot-memoire';
 import { monterJeu } from '../../../table/seance/donnees/jeu';
@@ -37,13 +35,8 @@ const ELEMENT: ElementCourse = {
   ],
 };
 
-export const OUTIL_COURSE: OutilSeance = {
-  ...OUTIL_ESSAI,
-  regles: async () => {
-    const r = await OUTIL_ESSAI.regles!();
-    return { ...r, modules: () => [...r.modules(), course as unknown as ModuleSeance], mesures: [...r.mesures, ...MESURES_COURSE] };
-  },
-};
+/** The pure rules of the game system as the page registers them (`reglesSwn`): they bring the race and its measures with the entities. */
+export const OUTIL_COURSE: OutilSeance = { ...OUTIL_ESSAI };
 
 export function paquetCourse(paquet: Paquet): Paquet {
   const p = paquetEssai(paquet);

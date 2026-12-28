@@ -65,14 +65,22 @@ One row per test file that the socle chooses for any change of the build (served
 | `frontend/src/outils/swn/galaxie/mode-besoin.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/outils/swn/personnages/allure-source.test.ts` | It names a folder that holds `frontend/src/outils/swn/personnages/allure-composants.test.ts`. |
 | `frontend/src/outils/swn/personnages/lecture-seule-besoin.test.ts` | It names a folder that holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/outils/swn/seance/carte/carte-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; its folder also holds `frontend/src/barre-titres.test.ts`. |
 | `frontend/src/outils/swn/seance/catalogues/bout-en-bout.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; its folder also holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/outils/swn/seance/course/course-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; the test beside it lists its folder. |
 | `frontend/src/outils/swn/seance/entites/entites-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; the test beside it lists its folder. |
+| `frontend/src/outils/swn/seance/espace/espace-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; the test beside it lists its folder. |
+| `frontend/src/outils/swn/seance/sol/sol-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; the test beside it lists its folder. |
+| `frontend/src/outils/table/seance/artefacts/cadre-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser, in front of the real routes of the displays: every change of a screen or a shared component may turn it red; its folder also holds `frontend/src/barre-titres.test.ts`. |
 | `frontend/src/outils/table/seance/coquille/coquille-dom.test.ts` | Serves the built application: every change of the build chooses it; it also reads sources of `frontend/src/`, whose literals reach other tests. |
 | `frontend/src/outils/table/seance/donnees/ecrans.test.ts` | Renders the screens the addresses of the session answer with, through the whole registry of the screens: it names a folder that holds `frontend/src/barre-titres.test.ts`. |
 | `frontend/src/outils/table/seance/donnees/source.test.ts` | It names a folder that holds `frontend/src/outils/table/seance/donnees/contrat.test.ts`. |
 | `frontend/src/outils/table/seance/joueurs/joueurs-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; it also reads the example session, whose literals reach `src/outils/table/seance/appliquer.test.ts`. |
 | `frontend/src/outils/table/seance/joueurs/vue.test.ts` | Loads the sources of the players' screen through vite, from the root of the frontend: every change of a component it draws may turn it red; its folder also holds `frontend/src/barre-titres.test.ts`. |
 | `frontend/src/outils/table/seance/notes/notes-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; its folder also holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/outils/table/seance/preparer/bout-en-bout.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; its folder also holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/outils/table/seance/regie/regie-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; the test beside it (`regie.test.ts`) lists its folder. |
+| `frontend/src/outils/table/seance/report/report-dom.test.ts` | Serves the sources of the whole frontend with vite, to a real browser: every change of a screen or a shared component may turn it red; its folder also holds `frontend/src/barre-titres.test.ts`. |
 | `frontend/src/registre-chemins.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/registre-declaration.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/saisie-en-cours.test.ts` | `frontend/src/outils/registre.ts`, which it reaches, names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
@@ -95,10 +103,13 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/outils/swn/carte-modes-memoire-ecran-besoin.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
 | `src/outils/swn/carte-systeme-edition-ecran.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
 | `src/outils/swn/carte-systeme-palette-besoin-ecran.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
+| `src/outils/swn/carte/purete.test.ts` | It names a folder that holds `src/outils/swn/carte/lecteur.test.ts`: it follows every import of the pure map. |
 | `src/outils/swn/galaxie-etoiles-systemes-verification-ecran.test.ts` | Imports `src/e2e/harnais.test.ts`, which walks `src/` to judge the build it serves. |
+| `src/outils/swn/liens-ensemble-besoin.test.ts` | It names a folder that holds `src/outils/swn/carte/lecteur.test.ts`: a word `carte` of its texts reads as the folder `src/outils/swn/carte/`. |
 | `src/outils/swn/personnages/source.test.ts` | It names a folder that holds `src/outils/swn/personnages/calcul.test.ts`. |
 | `src/outils/swn/regles/ecriture.test.ts` | It names a folder that holds `src/outils/swn/regles/forme.test.ts`. |
 | `src/outils/swn/regles/regles.test.ts` | It names a folder that holds `src/outils/swn/regles/ecriture.test.ts`. |
+| `src/outils/swn/routes-carte.test.ts` | It names a folder that holds `src/outils/swn/carte/lecteur.test.ts`: the end `/carte` of the address reads as the folder `src/outils/swn/carte/`. |
 | `src/outils/swn/routes-personnages-gerer-besoin.test.ts` | It names a folder that holds `src/outils/swn/personnages/calcul.test.ts`. |
 | `src/outils/swn/routes-personnages-gerer-verif.test.ts` | It names a folder that holds `src/outils/swn/personnages/calcul.test.ts`. |
 | `src/outils/swn/routes-personnages.test.ts` | It names a folder that holds `src/outils/swn/personnages/calcul.test.ts`. |

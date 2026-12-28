@@ -2,7 +2,7 @@ import type { Db } from '../../db/db.js';
 import type { ContributionSeance } from '../../outils/declaration.js';
 import { MODULE_SOCLE } from '../../outils/table/seance/entree.js';
 import { documentDe } from '../../outils/table/seance/frontiere.js';
-import { schemaBailDemande, type Bail, type StatutBail, type VersionModule } from '../../outils/table/seance/paquet.js';
+import { schemaBailDemande, type Bail, type REFUS_EMPORT, type StatutBail, type VersionModule } from '../../outils/table/seance/paquet.js';
 import { FRAICHEURS, schemaFraicheur, type Fraicheur } from '../../outils/table/seance/portes.js';
 import type { EtatFil } from '../../outils/table/seance/types-fil.js';
 import { empreinte } from '../empreintes.js';
@@ -30,10 +30,10 @@ export interface LigneBail {
   versions: string; depuis_rang: number; dernier_n: number; statut: StatutBail; fin_rang: number | null; pris_le: string; rendu_le: string | null;
 }
 
-/** The refusals of the lease that `REFUS_EMPORT` does not name, as `detail`. All are `conflit`, but the last one (`refuse`). */
+/** The refusals the lease raises by itself, as `detail`: the first is named by `REFUS_EMPORT` (`conflit`), the last is a `refuse`. */
 export const REFUS_BAIL = {
   /** Only an open session is taken away: opening it reads the sheets, which a device cannot do. */
-  nonOuverte: 'seance_non_ouverte',
+  nonOuverte: 'seance_non_ouverte' satisfies keyof typeof REFUS_EMPORT,
   /** Breaking a lease is a gesture of the site, not of a token (§ 11.1). */
   rompreAuSite: 'rompre_sur_le_site',
 } as const;

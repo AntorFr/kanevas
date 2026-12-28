@@ -20,17 +20,16 @@ import type { LigneSeance, Moteur } from './etats.js';
 import { contributionsActives, scenariosDe } from './gardes.js';
 import { moteurDesOutils, type SocleDuMoteur } from './jouer.js';
 import { fichierConnu, sectionDeScene, sonConnu } from './manques.js';
-import { scenesDe } from './seances.js';
+import { portraitsDesParticipants } from './portraits.js';
+import { participantsDe, scenesDe } from './seances.js';
 
 /**
  * The engine a session is played and read with on the server: the real thread, closed over the preparation of ONE session, the
  * decider of the core, and the starts the opening needs. It is what `moteurDesOutils` (`jouer.ts`) asks for as `SocleDuMoteur`.
  *
  * It reads the preparation again at every batch, so it renders no text and lists no library: a file, a sound or a sheet is
- * looked for when, and only when, the thread or the view names it.
- *
- * WHAT IT DOES NOT SAY. Which file is the picture of a participant (`PreparationFil.portrait`): only the tool that owns the
- * sheet knows, and `ContributionSeance` has no word for it yet. Until it has one, a portrait is drawn without its picture.
+ * looked for when, and only when, the thread or the view names it. The picture of a participant is read the same way, once
+ * and for everyone, the first time the view asks for one (`portraits.ts`).
  */
 
 /** A record that reads each key the first time it is asked for, and holds only what exists. It is asked by key, never listed. */
@@ -87,6 +86,7 @@ function preparationDeSeance(db: Db, acteur: Acteur, seance: LigneSeance, contex
   const outils = contributionsActives(db, u);
   const scenarios = scenariosDe(db, seance.id);
   const sections = sectionsDeSeance(db, acteur, u, scenarios);
+  let portraits: Map<string, string> | undefined;
   return {
     elements: elementsDeSeance(db, seance, scenarios, sections, genresConnus(outils)),
     scenes: scenesDe(db, seance.id).map((s) => ({
@@ -101,6 +101,7 @@ function preparationDeSeance(db: Db, acteur: Acteur, seance: LigneSeance, contex
       return f ? { nom: f.nom } : undefined;
     }),
     fiches: aLaDemande((cle) => ficheMontree(db, acteur, u, cle)),
+    portrait: (cle) => (portraits ??= portraitsDesParticipants(db, acteur, u, seance.id, participantsDe(db, seance.id), outils)).get(cle) ?? null,
     outils: outils.map((o) => outilFil(o.seance, contexte)),
   };
 }

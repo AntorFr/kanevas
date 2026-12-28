@@ -2,7 +2,7 @@
 
 ## Status
 
-In force. Amends the invariant « The browser carries no rule: it displays what the server returns » ([vaisseaux.md](../systemes/vaisseaux.md), invariant 1) **for the session of play only**.
+In force. Amends the invariant « The browser carries no rule: it displays what the server returns » ([vaisseaux.md](../systemes/vaisseaux.md), invariant 1) **for the session of play only**. Amended by AD-seance-5 for the animated displays of the session.
 
 ## Context
 

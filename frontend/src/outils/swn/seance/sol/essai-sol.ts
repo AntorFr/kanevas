@@ -2,8 +2,7 @@
 // alone, never imported by a screen. The characters are those of `../entites/essai-entites`; the fight of the example is over, so a
 // test plays it anew. The dice are given by the caller when it wants to know what falls.
 import type { Bail, Paquet } from '../../../../../../src/outils/table/seance/paquet';
-import type { Hasard, ModuleSeance } from '../../../../../../src/outils/table/seance/contrat';
-import { sol } from '../../../../../../src/outils/swn/seance/sol';
+import type { Hasard } from '../../../../../../src/outils/table/seance/contrat';
 import { depotMemoire, type DepotMemoire } from '../../../table/seance/donnees/depot-memoire';
 import { monterJeu } from '../../../table/seance/donnees/jeu';
 import { accesMoteur } from '../../../table/seance/donnees/moteur';
@@ -11,14 +10,8 @@ import type { AccesSeance } from '../../../table/seance/donnees/port';
 import type { OutilSeance } from '../../../table/seance/modules';
 import { CONTEXTE_ESSAI, OUTIL_ESSAI, paquetEssai } from '../entites/essai-entites';
 
-/** The entities of the game system and its fight on the ground, as the page will register their pure rules. */
-export const OUTIL_SOL: OutilSeance = {
-  ...OUTIL_ESSAI,
-  regles: async () => {
-    const regles = await OUTIL_ESSAI.regles!();
-    return { ...regles, modules: () => [...regles.modules(), sol as unknown as ModuleSeance] };
-  },
-};
+/** The pure rules of the game system as the page registers them (`reglesSwn`): they bring the fight on the ground with the entities. */
+export const OUTIL_SOL: OutilSeance = { ...OUTIL_ESSAI };
 
 /** The invented catalogue with one power more: the technique « echo », of the psychic, throws a shot again. */
 export const CONTEXTE_REPONSE = structuredClone(CONTEXTE_ESSAI);

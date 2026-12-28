@@ -6,10 +6,10 @@
 // line in `modules.ts`). A tool that has none yet brings nothing: a command of one of its modules is refused by the core as an
 // unknown module, and the session plays with the rest.
 //
-// WHAT THE PACKAGE DOES NOT SAY. It names the file behind each key (`fichiers`), not WHICH key is the portrait of a participant
-// or of a lore sheet: `PreparationFil.portrait` and `.fiches` are left out here, and a portrait is drawn without its picture.
+// The pictures of the participants and of the lore sheets come from `paquet.portraits`, for the VIEW alone. A package made before
+// that member draws people without their picture.
 import { phrase } from '../../../../../../src/outils/table/seance/dire';
-import { preparationDuPaquet, type OutilFil, type PreparationFil } from '../../../../../../src/outils/table/seance/effets';
+import { de, preparationDuPaquet, type OutilFil, type PreparationFil } from '../../../../../../src/outils/table/seance/effets';
 import { moduleFil } from '../../../../../../src/outils/table/seance/fil';
 import { assemblerRegles } from '../../../../../../src/outils/table/seance/frontiere';
 import type { Paquet } from '../../../../../../src/outils/table/seance/paquet';
@@ -35,10 +35,16 @@ export async function monterJeu(paquet: Paquet, outils: readonly OutilSeance[] =
   const preparation: PreparationFil = { ...preparationDuPaquet(paquet), outils: apports };
   const regles = assemblerRegles({ fil: moduleFil(preparation), socle: decideurSocle, outils: apports, element: (cle) => paquet.elements.find((e) => e.cle === cle) });
   const empreintes = empreintesParCle(paquet);
+  // For the view alone: handed to the thread, a sheet without a picture would be refused as unknown (`fiche_inconnue`).
+  const { portraits = {} } = paquet;
+  const illustree: PreparationFil = {
+    ...preparation, portrait: (cle) => de(portraits, cle) ?? null,
+    fiches: Object.fromEntries(Object.entries(portraits).map(([cle, portrait]) => [cle, { nom: cle, portrait }])),
+  };
   return {
     regles,
     vue: (etats) => {
-      const { vue, medias } = construireVue({ etats, regles, preparation });
+      const { vue, medias } = construireVue({ etats, regles, preparation: illustree });
       // A token whose file is not in the package is left out: the screen draws the name without its picture.
       return { vue, medias: Object.fromEntries(Object.entries(medias).flatMap(([jeton, cle]) => (empreintes.has(cle) ? [[jeton, empreintes.get(cle)!]] : []))) };
     },

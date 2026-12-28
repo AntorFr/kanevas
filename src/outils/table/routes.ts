@@ -24,6 +24,7 @@ import type { Acteur } from '../../services/types.js';
 import { CLE_SOCLE_SEANCE } from './activation.js';
 import { enregistrerArtefacts } from './routes-artefacts.js';
 import { enregistrerHorsLigne } from './routes-hors-ligne.js';
+import { enregistrerReport } from './routes-report.js';
 import { schemaEtatsDemande, schemaJournalRegler } from './seance/portes.js';
 
 const RACINE = '/api/univers/:id/outils/table';
@@ -193,6 +194,7 @@ export function enregistrerTable(app: FastifyInstance, porte: Porte): void {
 
   // The package, the lease, the freshness and the upload: on both doors, the app takes a session away by token.
   enregistrerHorsLigne(app, porte, { moteur: moteurSeance, signaler });
+  enregistrerReport(app, porte, { moteur: moteurSeance, signaler });
 
   // What follows is a matter of the screens: to play, and to be told at once (as AD-battlemap-api-6; a script reads `…/versions`).
   if (porte.jeton) return;

@@ -110,5 +110,7 @@ export const swn: DeclarationModule = {
     // What the import of a catalogue does not give: one profile, one resolved combat sheet, what belongs to a sheet.
     const seance = await import('./seance/routes.js');
     seance.enregistrerSeanceSwn(app, seance.porteSession(garde));
+    // The star map of a session, for its tab on the site (the app finds it in its package).
+    (await import('./routes-carte.js')).enregistrerCarteSeance(app, seance.porteSession(garde));
   },
 };

@@ -24,11 +24,10 @@ Releases ; le plan et le différé, dans le magasin.
   `-jouer` (`des.ts`, `PUT /:pid/jeu` sous `version_jeu`, jets locaux à la page).
   Pièges : `/catalogue` avant `/:pid` ; personnage illisible = 404 de route inconnue ; aucun texte du livre.
   Reste : `creer`, `monter`, E-46, équiper, impression, assistant. Doc : `outils/personnages*.md`.
-- **Séance de jeu** (`epic/kanevas-table`, pas dans `main`), vague 2 : routes aux deux portes, outils MCP `seance_*` et
-  `swn_*`, bail, paquet et remontée, épisodes `swn/sol`, `espace`, `course`, écran de jeu (Notes, Personnages, journal,
-  annulation), écran des joueurs, page des deux catalogues. Manquent : page de préparation, onglets Combat, Vaisseaux,
-  Course, Carte, dépôt d'un affichage, règles pures de la page (jeu dans l'app), adresse de l'accueil de l'app.
-  Doc : `outils/seance.md`.
+- **Séance de jeu** (`epic/kanevas-table`, pas dans `main`), vague 3 : page de préparation, écran de jeu aux six onglets
+  (Notes, Personnages, Combat, Vaisseaux, Course, Carte), régie (colonne, son, ouvrir et clore), écran des joueurs,
+  affichages animés (AD-seance-5), report, emporter et rapporter, accueil de l'app (`/table`), règles pures côté page.
+  Manquent : carte montrée et pointée aux joueurs, « une fiche a changé » dans l'app. Doc : `outils/seance.md`.
 - **Doc de navigation en double** : `outils/navigation*.md` (copie de `kanevas-personnages`) est à retirer ; `socle/navigation*.md` fait foi.
 - **Suite lente** : le socle entier dépasse 120 min (`delai:` : 180 min) ; un jeu coupé par l'échéance se relance, ce n'est pas un rouge.
 - **Pellicule** : `mediatheque/pellicule.md`. Hors tranche : transformer les fiches existantes, défilement automatique,

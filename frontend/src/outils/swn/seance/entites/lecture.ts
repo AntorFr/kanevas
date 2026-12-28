@@ -45,15 +45,21 @@ const plat = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').to
 export const nomDeCle = (cle: string): string => cle.split('-').map((m) => m.charAt(0).toUpperCase() + m.slice(1)).join(' ');
 /** The picture and the name of a lore sheet: those of a file that bears its name. The preparation carries the key alone. */
 function personneDeFiche(p: PreparationJouee, fiche: string): { nom: string; portrait: string | null } {
+  const dite = de(p.fiches ?? {}, fiche);
   const f = fichiersDe(p).find((x) => plat(x.nom) === fiche);
-  return f ? { nom: f.nom, portrait: f.media } : { nom: nomDeCle(fiche), portrait: null };
+  return { nom: dite?.nom ?? f?.nom ?? nomDeCle(fiche), portrait: dite?.portrait ?? f?.media ?? null };
 }
-/** The medium of a participant: the file its state names, else a file that bears its name. */
+/**
+ * The medium of a participant: the file its state names (someone who came in since the preparation was read is only there),
+ * else the picture the preparation says, else a file that bears its name.
+ */
 export function portraitDe(m: Monde, participant: string): string | null {
   const cle = etatDe<EtatPnj>(m, PNJ, participant)?.profil.portrait ?? etatDe<EtatVaisseau>(m, VAISSEAU, participant)?.combat.portrait;
   const nom = de(m.fil.participants, participant)?.nom;
   const f = fichiersDe(m.preparation);
-  return (f.find((x) => x.cle === cle) ?? (nom === undefined ? undefined : f.find((x) => plat(x.nom) === plat(nom))))?.media ?? null;
+  return f.find((x) => x.cle === cle)?.media
+    ?? m.preparation.participants.find((x) => x.cle === participant)?.portrait
+    ?? (nom === undefined ? undefined : f.find((x) => plat(x.nom) === plat(nom)))?.media ?? null;
 }
 
 // ───────────────────────────────────────────────────────────── the people

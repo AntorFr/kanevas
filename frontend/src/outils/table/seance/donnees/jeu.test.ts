@@ -90,12 +90,16 @@ test('la page joue sur ce jeu : un geste d’un module de l’outil, une image m
   assert.equal(phrases['essai/heros:vie'], 'Un héros est blessé.');
 });
 
-test('la séance d’exemple se lit sans les règles du système : ce que le paquet nomme par clé a son fichier, portraits compris', async () => {
-  // The registry of the page as it is: the game system has registered no rules yet.
+test('la page inscrit les règles du système : la séance d’exemple a tous ses modules', async () => {
   const jeu = await monterJeu(S.paquet);
+  assert.deepEqual([...jeu.regles.modules.keys()].sort(), ['swn/course', 'swn/espace', 'swn/pj', 'swn/pnj', 'swn/sol', 'swn/vaisseau', 'table/fil']);
+});
+
+test('la séance d’exemple se lit sans les règles du système : ce que le paquet nomme par clé a son fichier, portraits compris', async () => {
+  const jeu = await monterJeu(S.paquet, []);
   assert.deepEqual([...jeu.regles.modules.keys()], ['table/fil']);
   const depot = depotMemoire({ univers: S.univers, paquet: S.paquet, bail: S.bail });
-  const acces = accesMoteur({ depot, monter: monterJeu });
+  const acces = accesMoteur({ depot, monter: (p) => monterJeu(p, []) });
   assert.equal((await acces.lireSeance()).entete.cle, S.paquet.seance.cle);
   assert.ok(schemaVueTable.safeParse((await acces.lireVue()).vue).success);
 

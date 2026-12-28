@@ -92,4 +92,7 @@
 /* Who rolls. */
 .ts-note-qui { display: grid; gap: var(--ecart-h); }
 .ts-note-personne { display: flex; align-items: center; gap: var(--e-3); padding: 6px var(--e-3); font-size: var(--t-18); text-align: left; }
+.ts-note-bonus { margin-left: auto; font-variant-numeric: tabular-nums; }
+.ts-note-attributs { display: grid; gap: 6px; }
+.ts-note-attributs .ts-segments [role="radiogroup"] { display: grid; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ts-note-lance { margin: 0; padding: 0; list-style: none; }

@@ -1,6 +1,7 @@
 import { Eye } from 'lucide-react';
 import { useState } from 'react';
 
+import { reglagesPrepares } from '../artefacts/montrer';
 import type { PropsPanneauSeance } from '../coquille/registre';
 import { useSeance } from '../donnees/contexte';
 import { commandeFil } from '../gestes';
@@ -41,7 +42,7 @@ export default function PanneauImages({ onFermer }: PropsPanneauSeance) {
                 <ToucheTable
                   key={a.cle} variante="table" large icone={Eye} choisie={a.montre} disabled={ferme}
                   nom={a.montre ? `${a.nom} : à l’écran, remettre l’écran d’avant` : `Montrer aux joueurs : ${a.nom}`}
-                  onClick={() => void g.jouer([a.montre ? commandeFil('remettre_ecran', {}) : commandeFil('montrer', { vue: { genre: 'artefact', artefact: a.cle, reglages: {} } })])}
+                  onClick={() => void g.jouer([a.montre ? commandeFil('remettre_ecran', {}) : commandeFil('montrer', { vue: { genre: 'artefact', artefact: a.cle, reglages: reglagesPrepares(preparation, a.cle, fil.etat.scene) } })])}
                 >
                   {a.nom}
                 </ToucheTable>

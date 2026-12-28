@@ -13,6 +13,8 @@
 //
 // One more entry per TOOL, `regles`: the pure rules of its modules, which the page runs itself when it plays without a
 // connection in the app (AD-seance-4). They are requested only then: online, the server decides and the page never loads them.
+// One more case: the settings of a display that has a field to plug read the names of the published data there
+// (`artefacts/publications.ts`, AD-seance-5).
 //
 // WHO WRITES WHERE. This file is the only one under `outils/table/` that names a game system: it lists the registries of
 // the tools (`OUTILS_SEANCE`), as `outils/registre.ts` lists the tools. A tool writes its lines in its own registry
@@ -28,7 +30,7 @@ import { direFil, direSocle } from '../../../../../src/outils/table/seance/dire'
 import type { VueTable } from '../../../../../src/outils/table/seance/types-fil';
 import { SWN_SEANCE } from '../../swn/seance/registre';
 import type { CoquilleOutil } from './coquille/registre';
-import type { EtatLu } from './donnees/port';
+import type { AccesSeance, EtatLu } from './donnees/port';
 
 /** The shape of a session module key, `<module>/<name>` (the pattern of `MOTIF_CLE_MODULE` in the module contract). */
 const MOTIF_CLE = /^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*$/;
@@ -136,7 +138,16 @@ export interface OutilSeance {
   modules: Readonly<Record<string, EcransModule>>;
   regles?: () => Promise<ReglesOutil>;
   coquille?: CoquilleOutil;
+  /**
+   * Who may make a cited roll, the strongest first, with what the GM compares before choosing: read online as in the app, and never
+   * asked of the rules above (online, the page does not load them). Absent: « Qui lance ? » lists everyone, without figures.
+   */
+  candidats?: (acces: AccesSeance, cle: string) => Promise<CandidatsLus>;
 }
+/** One who may make a roll. `bonus` is counted by the dice; `attributs` is what may be added once they are seen. */
+export interface CandidatLu { participant: string; nom: string; bonus: number; des: number; attributs: { id: string; mod: number }[] }
+/** `sans_fiche`: those nothing can be worked out for, whose dice are thrown at the table. */
+export interface CandidatsLus { candidats: CandidatLu[]; sans_fiche: { participant: string; nom: string }[] }
 
 // ───────────────────────────────────────────────────────────── the registry
 

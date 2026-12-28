@@ -18,7 +18,7 @@ const { renderToStaticMarkup: rendre } = require('react-dom/server') as typeof i
 const vite = await createServer({ configFile: false, root: import.meta.dirname, server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 const { JournalMontre } = (await vite.ssrLoadModule('./journal.tsx')) as typeof import('./journal');
 const { PanneauJournalMontre } = (await vite.ssrLoadModule('./panneau.tsx')) as typeof import('./panneau');
-const { default: BandeauDeSeance, BandeauMontre } = (await vite.ssrLoadModule('./bandeau.tsx')) as typeof import('./bandeau');
+const { default: BandeauDeSeance, BandeauMontre, jetFlotte } = (await vite.ssrLoadModule('./bandeau.tsx')) as typeof import('./bandeau');
 const { JetsMontres, lancerLibre } = (await vite.ssrLoadModule('./des.tsx')) as typeof import('./des');
 const { ContexteCoquille } = (await vite.ssrLoadModule('../coquille/etat.ts')) as typeof import('../coquille/etat');
 const { FournisseurSeanceTenue, tenueFixe } = (await vite.ssrLoadModule('../donnees/contexte.tsx')) as typeof import('../donnees/contexte');
@@ -117,6 +117,13 @@ test('un jet sans journal à l’écran montre ses dés et son total, sans verdi
   assert.match(flottant, /Dernier jet.*Dorian Hale, 1d20.*<b class="ts-jet-total">14<\/b>.*Annuler<\/button>/s);
   assert.doesNotMatch(flottant, /réussi|raté|ts-jet-verdict/i);
   assert.doesNotMatch(bandeau(b), /Dernier jet/);
+});
+
+test('le dernier jet ne flotte pas là où le journal est déjà à l’écran : son panneau, le combat, les vaisseaux, la course', () => {
+  assert.deepEqual(['notes', 'personnages', 'carte'].map((o) => jetFlotte(null, o)), [true, true, true]);
+  assert.deepEqual(['combat', 'vaisseaux', 'course'].map((o) => jetFlotte(null, o)), [false, false, false]);
+  assert.equal(jetFlotte('journal', 'notes'), false);
+  assert.equal(jetFlotte('regie-sons', 'notes'), true);
 });
 
 test('tablette montrée aux joueurs : rien du bandeau n’est dans la page', () => {

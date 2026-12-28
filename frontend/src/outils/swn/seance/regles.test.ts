@@ -36,6 +36,7 @@ test('les règles de la page sont celles du serveur, membre à membre', () => {
   }
   // What the server brings that the page does not know would be missing without a word when it plays alone.
   assert.deepEqual([serveur.genresEffet, reglesSwn.genresEffet], [undefined, undefined]);
+  assert.equal(reglesSwn.jets, serveur.jets);
   const part = { catalogue: 1 };
   assert.equal(reglesSwn.contexte(part), serveur.contexte(part));
 });

@@ -1,5 +1,7 @@
 import { natureVaisseauxCombat, stockageVaisseauxCombat, verifierElementCombat } from '../../../services/swn/catalogue-combat.js';
 import { composerCatalogue, natureProfils } from '../../../services/swn/catalogue-seance.js';
+import { paquetCarte } from '../../../services/swn/paquet-carte.js';
+import { proposerReportPersonnage, reporterPersonnage } from '../../../services/swn/report-personnages.js';
 import { amorcerPersonnage, descendrePersonnages, personnagesLies, reservePersonnages } from '../../../services/swn/table-personnages.js';
 import { amorcerPnj, descendrePnj, donneesPnj, proposerReportPnj, reporterPnj, reservePnj } from '../../../services/swn/table-pnj.js';
 import {
@@ -15,6 +17,7 @@ import { genreCourse } from './elements-course.js';
 import { genreEngagement } from './elements-espace.js';
 import { genreRencontre } from './elements-sol.js';
 import { espace } from './espace.js';
+import { jetsSwn } from './jets.js';
 import { CLE_PJ, MESURES_PJ, ecartsRafraichir as rafraichirPj, modulePj, type ContextePj, type EtatPj } from './pj.js';
 import { MODULE_PNJ, pnj } from './pnj.js';
 import { sol } from './sol.js';
@@ -92,6 +95,8 @@ export const swnSeance: DeclarationAide = {
       if (genre === MODULE_VAISSEAU) return rafraichirVaisseau(espace, etat as EtatVaisseau, schemaAmorceVaisseau.parse(amorce));
       return [];
     },
+    // The rolls cited in a text: a skill of the loaded catalogue, for the characters alone.
+    jets: jetsSwn,
     // What each episode is born of: an encounter (`swn/sol`), an engagement (`swn/espace`), a race (`swn/course`).
     genresElement: [genreRencontre, genreEngagement, genreCourse],
     // A ship is held by those aboard (`participants` of its module), an NPC by nobody.
@@ -106,19 +111,22 @@ export const swnSeance: DeclarationAide = {
       ...reservePersonnages(db, acteur, universId), ...reservePnj(db, acteur, universId), ...reserveVaisseaux(db, acteur, universId, combats),
     ],
     // `vaisseaux`: the start of every combat sheet that has its figures, by its key. The fight in space is born of them and the
-    // race copies their figures; without them a line that names a combat sheet cannot come in.
+    // race copies their figures; without them a line that names a combat sheet cannot come in. `carte`: the whole star map of the
+    // universe, for the tab of the GM in the app; no module reads it.
     descendre: (db, acteur, universId) => ({
       ...descendrePnj(db, acteur, universId), personnages: descendrePersonnages(db, acteur, universId),
       vaisseaux: Object.fromEntries(reserveVaisseaux(db, acteur, universId, combats).map((r) => [r.source, r.amorce])),
+      carte: paquetCarte(db, acteur, universId),
     }),
     contexte: (part) => part,
-    // The report of a character is not written yet: nothing is proposed for it, so nothing is written.
     proposerReport: (db, acteur, universId, p) => {
+      if (p.genre === CLE_PJ) return proposerReportPersonnage(db, acteur, universId, p);
       if (p.genre === MODULE_PNJ) return proposerReportPnj(db, acteur, universId, p);
       if (p.genre === MODULE_VAISSEAU) return proposerReportVaisseau(db, acteur, universId, p);
       return [];
     },
     reporter: (db, acteur, universId, p, choix) => {
+      if (p.genre === CLE_PJ) return reporterPersonnage(db, acteur, universId, p, choix);
       if (p.genre === MODULE_PNJ) return reporterPnj(db, acteur, universId, p, choix);
       if (p.genre === MODULE_VAISSEAU) return reporterVaisseau(db, acteur, universId, p, choix);
       return { ecarts: [], durables: [] };

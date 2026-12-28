@@ -10,6 +10,8 @@ import {
 } from './paquet.js';
 import { LECTURES_SON, schemaGainDb, schemaVueTable } from './types-fil.js';
 
+export { schemaReportEcrire, schemaReportLu } from './report.js';
+
 /**
  * The shapes of the routes of the session (session model § 7.8, § 3.8, § 10.2, § 11.5): what each one reads in its body
  * and what it answers. One service function, three doors: the screen (`/api/univers/:id/outils/table/seance`), the token
@@ -548,6 +550,9 @@ export const ROUTES_SEANCE = [
   /** Query `bail` (the pen aimed at) and `rompre=1` (session door only). */
   { methode: 'DELETE', chemin: '/seances/:cle/bail', reponse: 'schemaBail' },
   { methode: 'PUT', chemin: '/seances/:cle/remontee', corps: 'schemaRemontee', reponse: 'schemaRemonteeReponse' },
+  /** What the session gives back to the sheets (`report.ts`); online only. */
+  { methode: 'GET', chemin: '/seances/:cle/report', reponse: 'schemaReportLu' },
+  { methode: 'PUT', chemin: '/seances/:cle/report', corps: 'schemaReportEcrire', reponse: 'schemaLotReponse' },
 ] as const satisfies readonly { methode: 'GET' | 'PUT' | 'POST' | 'DELETE'; chemin: string; corps?: string; reponse?: string }[];
 
 /** The MCP tools of the session (§ 7.8). None plays: an agent prepares and reads back, it does not lead. */

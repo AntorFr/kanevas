@@ -278,9 +278,10 @@ export const schemaLirePaquet = z.strictObject({ v, type: z.literal('lire_paquet
 export const schemaLirePaquetReponse = z.strictObject({ paquet: z.string().min(2) });
 
 /**
- * `supprimer_paquet`: removes from the device a package that was only DOWNLOADED: its text, and the media no other package
- * of the device lists. Nothing happens on the server. A package a party was created on is refused (`partie_existante`): what
- * was played here leaves by `remonter`, never by this message. Sent twice, it is refused the second time (`paquet_inconnu`).
+ * `supprimer_paquet`: removes a package from the device: its text, and the media no other package lists; with it the party laid
+ * on it, its states, its journal and its marks. Nothing happens on the server. Accepted when the package was only downloaded, or
+ * when the lease of its party is over (`rendu`, `rompu`) AND nothing is left to bring back (`a_remonter` 0). Otherwise
+ * `partie_existante`: what was played here leaves by `remonter` first. Sent twice, it is refused the second time (`paquet_inconnu`).
  */
 export const schemaSupprimerPaquet = z.strictObject({ v, type: z.literal('supprimer_paquet'), empreinte: schemaEmpreinte });
 /** The reply to `supprimer_paquet`. */

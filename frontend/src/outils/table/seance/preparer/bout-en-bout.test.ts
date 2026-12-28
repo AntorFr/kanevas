@@ -279,6 +279,8 @@ describe('La page de préparation sur les vrais services (DOM réel)', { skip: p
     await bouton(p, 'Attendre').first().click();
     await dit(p, '« Ilse Varn » attendu');
     await bouton(p, 'Ajouter quelqu’un').click();
+    // The kinds the page's own game system registers come first in the list: the kind of this world is chosen.
+    await dans(p).getByLabel('Genre').selectOption('jeu/heros');
     await dans(p).getByLabel('Clé', { exact: true }).fill('personne-ici');
     await dans(p).getByRole('button', { name: 'Ajouter', exact: true }).click();
     await dans(p).waitFor({ state: 'detached' });

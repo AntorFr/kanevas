@@ -79,7 +79,7 @@ test('prendre le bail : l\'empreinte du paquet lu et les versions des modules de
 });
 
 test('les quatre refus de l\'emport ont leur code HTTP', () => {
-  assert.deepEqual(REFUS_EMPORT, { paquet_perime: 409, page_perimee: 409, seance_emportee: 423, seance_perimee: 409 });
+  assert.deepEqual(REFUS_EMPORT, { seance_non_ouverte: 409, paquet_perime: 409, page_perimee: 409, seance_emportee: 423, seance_perimee: 409 });
 });
 
 test('une remontée porte ses entrées en texte, octet pour octet, et dit si c\'est la fin', () => {

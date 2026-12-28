@@ -13,7 +13,7 @@ export type { Approche };
 
 /** An element of one genre of the core, its data under their type (checked by the server or the package, never here). */
 export type ElementNote<G extends GenreSocle> = Omit<ElementPaquet, 'donnees'> & { donnees: DonneesSocle[G] };
-type Preparation = Pick<PreparationJouee, 'scenes' | 'elements' | 'participants' | 'artefacts' | 'fichiers'>;
+type Preparation = Pick<PreparationJouee, 'scenes' | 'elements' | 'participants' | 'artefacts' | 'fichiers' | 'fiches'>;
 
 const de = <T,>(o: Readonly<Record<string, T>> | undefined, cle: string): T | undefined => (o !== undefined && Object.hasOwn(o, cle) ? o[cle] : undefined);
 
@@ -41,19 +41,23 @@ const fichiersDe = (p: Preparation): FichierPrepare[] => [...p.scenes.flatMap((s
 export const fichierDe = (p: Preparation, cle: string): FichierPrepare | undefined => fichiersDe(p).find((f) => f.cle === cle);
 
 /**
- * Who a lore sheet is about. The preparation carries the KEY of the sheet and nothing else: the name and the picture are those
- * of a file that bears the very name of the sheet, else the name is read from the key. What is shown to the players goes by
- * the key (`montrer`, a portrait), never by this guess.
+ * Who a lore sheet is about: what the preparation says of the sheets it cites (`fiches`: the name online, the picture online and
+ * in the app). Where it says nothing (a package carries no name), the name and the picture are those of a file that bears the
+ * very name of the sheet, else the name is read from the key. What is shown to the players goes by the key (`montrer`, a
+ * portrait), never by this guess.
  */
 export function personneDe(p: Preparation, fiche: string): { nom: string; media: string | null } {
+  const dite = de(p.fiches, fiche);
   const f = fichiersDe(p).find((x) => surnom(x.nom) === fiche);
-  return f ? { nom: f.nom, media: f.media } : { nom: fiche.split('-').map(nomDeCle).join(' '), media: null };
+  return { nom: dite?.nom ?? f?.nom ?? fiche.split('-').map(nomDeCle).join(' '), media: dite?.portrait ?? f?.media ?? null };
 }
 
-/** The picture of a participant: a file that bears their name, as for a lore sheet. */
-export const portraitDe = (p: Preparation, nom: string): string | null => fichiersDe(p).find((f) => surnom(f.nom) === surnom(nom))?.media ?? null;
-/** The name of a sound: the preparation gives its key, and its file only when it lists it. */
-export const nomSon = (p: Preparation, cle: string): string => fichierDe(p, cle)?.nom ?? nomDeCle(cle);
+/** The picture of a participant: the one the preparation says, else a file that bears their name, as for a lore sheet. */
+export const portraitDe = (p: Preparation, nom: string): string | null =>
+  p.participants.find((x) => x.nom === nom)?.portrait ?? fichiersDe(p).find((f) => surnom(f.nom) === surnom(nom))?.media ?? null;
+/** The name of a sound: the one its scene says, else the name of its file when the preparation lists it, else its key. */
+export const nomSon = (p: Preparation, cle: string): string =>
+  p.scenes.flatMap((s) => s.sons).find((x) => x.cle === cle)?.nom ?? fichierDe(p, cle)?.nom ?? nomDeCle(cle);
 
 /** The name of a participant, in play or only expected. */
 export const nomParticipant = (p: Preparation, fil: EtatFil, cle: string): string => de(fil.participants, cle)?.nom ?? p.participants.find((x) => x.cle === cle)?.nom ?? nomDeCle(cle);

@@ -6,6 +6,7 @@ import { useTitreAriane } from '../../../../cadre-contexte';
 import { Alerte, BoiteDialogue, Chargement, ErreurChargement, Menu, Onglets, PageIntrouvable, idOnglet, idPanneau } from '../../../../ui';
 import type { Entourage } from '../donnees/entourage';
 import { estErreurAcces, type AccesPreparation } from '../donnees/port';
+import { RompreEmprunt } from '../emporter/rompre';
 import { CHEMIN_SEANCES, CHEMIN_SEANCE_JEU } from '../modes';
 import { APart } from './a-part';
 import { Affichages } from './affichages';
@@ -107,6 +108,7 @@ export function PageLue({ univers, acces, entourage, lecture, relire, poserManqu
           <span>Suivie par : {OUVERTURES.find((o) => o.cle === seance.ouverture)!.libelle.toLowerCase()}</span>
         </p>
         {emportee && <Alerte sens="avertissement">{direEmportee(seance.bail)}</Alerte>}
+        {emportee && <RompreEmprunt univers={univers} seance={seance} onRompue={relire} />}
         <Onglets etiquette="Parties de la préparation" prefixe="sp" onglets={onglets} actif={actif} onChange={(o) => aller({ onglet: o })} />
         <div role="tabpanel" id={idPanneau('sp', actif)} aria-labelledby={idOnglet('sp', actif)}>
           {actif === 'deroule' && <Deroule />}

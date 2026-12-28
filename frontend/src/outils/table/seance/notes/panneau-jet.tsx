@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { Jet } from '../../../../../../src/outils/table/seance/entree';
 import type { PropsPanneauSeance } from '../coquille/registre';
 import { useSeance } from '../donnees/contexte';
+import { OUTILS_SEANCE, type CandidatsLus } from '../modules';
 import { ClavierNombre, JetTable, PanneauTable, Portrait, SegmentsTable, ToucheTable } from '../ui';
 import { AvisGeste } from './avis';
 import { commandeFil, useGestesNotes } from './gestes';
@@ -27,7 +28,19 @@ export default function PanneauJet({ onFermer }: PropsPanneauSeance) {
   const { ouvert, faireUneFois } = useGestesNotes();
   const [qui, setQui] = useState<string | null>(null);
   const [tous, setTous] = useState(false);
-  const [fait, setFait] = useState<{ nom: string; jet: Jet } | null>(null);
+  const [fait, setFait] = useState<{ cle: string; nom: string; tire?: string; jet: Jet; attribut?: { id: string; mod: number; entree: string } } | null>(null);
+  // Without an answer (no tool gives one, or it failed), everyone is listed, without figures.
+  const [lus, setLus] = useState<CandidatsLus | null>(null);
+  const cle = voulu?.jet.cle;
+  useEffect(() => {
+    if (cle === undefined) return;
+    let vivant = true;
+    setLus(null);
+    for (const o of OUTILS_SEANCE) o.candidats?.(acces, cle).then((r) => { if (vivant && r.candidats.length + r.sans_fiche.length > 0) setLus(r); }, () => {});
+    return () => { vivant = false; };
+  }, [acces, cle]);
+  // An undo made here takes back the attribute or the roll: what was shown of it is no longer true.
+  useEffect(() => { if (avis && avis.cible === null && !avis.echec) setFait(null); }, [avis]);
   if (!voulu) return <PanneauTable titre="Un jet" largeur={480} onFermer={onFermer}><p className="ts-note-vide">Aucun jet demandé.</p></PanneauTable>;
   const { jet, attente } = voulu;
   const attendu = attente === undefined ? undefined : fil.etat.jets_attente[attente];
@@ -39,11 +52,25 @@ export default function PanneauJet({ onFermer }: PropsPanneauSeance) {
       ? await faireUneFois(`${phrase} : ${total}.`, commandeFil('jet_completer', { jet: attente, total }))
       : await faireUneFois(lance === 'app' ? `${phrase}.` : `${phrase} : ${total ?? 'total attendu'}.`, commandeFil('jet_cite', { jet, sujet, lance, ...(total === undefined ? {} : { total }) }));
     const lu = r?.entrees[0]?.entree.jets?.[0];
-    if (lu) setFait({ nom: nom(sujet), jet: lu });
+    const tire = r?.entrees[0]?.entree.cles?.[0];
+    if (lu) setFait({ cle: sujet, nom: nom(sujet), jet: lu, ...(lance === 'app' && tire !== undefined ? { tire } : {}) });
     else if (r) onFermer();
   };
 
-  const personnes = presents(preparation, fil.etat);
+  /** The attribute, once the dice are seen: added to the roll in the journal; another choice takes the place of the first. */
+  const ajouter = async (id: string, mod: number) => {
+    if (!fait?.tire || fait.attribut?.id === id) return;
+    const r = await faireUneFois(`${fait.nom}, ${direJet(jet)} : ${id}.`, {
+      ...commandeFil('jet_completer', { jet: fait.tire, bonus: mod, sys: { attribut: id } }), ...(fait.attribut ? { remplace: fait.attribut.entree } : {}),
+    });
+    const entree = r?.entrees[0]?.entree.id;
+    if (entree !== undefined) setFait({ ...fait, attribut: { id, mod, entree } });
+  };
+
+  const personnes: { cle: string; nom: string; attendu: boolean; bonus?: number }[] = lus
+    ? [...lus.candidats.map((c) => ({ cle: c.participant, nom: c.nom, attendu: true, bonus: c.bonus })), ...(lance === 'table' ? lus.sans_fiche.map((c) => ({ cle: c.participant, nom: c.nom, attendu: true })) : [])]
+    : presents(preparation, fil.etat);
+  const attributs = lus?.candidats.find((c) => c.participant === fait?.cle)?.attributs ?? [];
   const montrees = personnes.filter((x) => tous || x.attendu);
   const image = (n: string): string | null => { const media = portraitDe(preparation, n); return media === null ? null : acces.adresseMedia(media); };
   const saisi = attente !== undefined ? attendu?.sujet ?? null : lance === 'table' ? qui : null;
@@ -54,9 +81,18 @@ export default function PanneauJet({ onFermer }: PropsPanneauSeance) {
           <ul className="ts-note-lance">
             <JetTable
               famille="comp" titre={fait.nom} detail={nomDuJet(jet)} recent des={(fait.jet.des ?? []).map((d) => ({ valeur: d.valeur, faces: d.faces, garde: d.garde }))}
-              bonus={fait.jet.bonus ? [signe(fait.jet.bonus)] : []} total={fait.jet.total ?? 0} dit={`seuil ${jet.seuil}`}
+              bonus={[...(fait.jet.bonus ? [signe(fait.jet.bonus)] : []), ...(fait.attribut ? [`${signe(fait.attribut.mod)} ${fait.attribut.id}`] : [])]} total={(fait.jet.total ?? 0) + (fait.attribut?.mod ?? 0)} dit={`seuil ${jet.seuil}`}
             />
           </ul>
+          {fait.tire !== undefined && attributs.length > 0 && (
+            <div className="ts-note-attributs">
+              <span className="ts-petit">Avec quel attribut ?</span>
+              <SegmentsTable
+                large nom="Attribut ajouté au jet" disabled={!ouvert} valeur={fait.attribut?.id ?? ''} onChange={(id) => void ajouter(id, attributs.find((a) => a.id === id)!.mod)}
+                options={attributs.map((a) => ({ valeur: a.id, libelle: `${a.id} ${signe(a.mod)}` }))}
+              />
+            </div>
+          )}
           <div className="ts-actions">
             {attente === undefined && <ToucheTable onClick={() => { setFait(null); setQui(null); }}>Un autre lance</ToucheTable>}
             <ToucheTable onClick={onFermer}>Fermer</ToucheTable>
@@ -78,7 +114,7 @@ export default function PanneauJet({ onFermer }: PropsPanneauSeance) {
           <div className="ts-note-qui">
             {montrees.map((x) => (
               <ToucheTable key={x.cle} forme="libre" className="ts-note-personne" disabled={!ouvert} onClick={() => (lance === 'app' ? void inscrire(x.cle) : setQui(x.cle))}>
-                <Portrait nom={x.nom} src={image(x.nom)} taille="s" /><span>{x.nom}</span>
+                <Portrait nom={x.nom} src={image(x.nom)} taille="s" /><span>{x.nom}</span>{x.bonus !== undefined && <b className="ts-note-bonus">{signe(x.bonus)}</b>}
               </ToucheTable>
             ))}
           </div>

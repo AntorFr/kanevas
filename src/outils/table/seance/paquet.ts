@@ -242,7 +242,7 @@ export const HORS_EMPREINTE = ['empreinte', 'version_kanevas'] as const;
 
 /**
  * The body that takes a lease (§ 11.1 `POST …/bail`): the print of the package downloaded, the name of the device, and the
- * modules of the page. Refusals: `paquet_perime`, `page_perimee`, `seance_emportee`.
+ * modules of the page. Refusals: `seance_non_ouverte`, `paquet_perime`, `page_perimee`, `seance_emportee`.
  */
 export const schemaBailDemande = z.strictObject({
   empreinte: schemaEmpreinte,
@@ -273,8 +273,11 @@ export type Bail = z.infer<typeof schemaBail>;
  *
  * `seance_emportee` (§ 11.1 « `423`, avec l'appareil et depuis quand »): the answer carries the code ONLY. The screen that
  * receives it reads the session again and shows `bail.appareil` and `bail.pris_le` of `schemaSeanceLue` (`portes.ts`).
+ *
+ * `seance_non_ouverte`: only an open session is taken away (opening it reads the sheets, which a device cannot do).
  */
 export const REFUS_EMPORT = {
+  seance_non_ouverte: 409,
   paquet_perime: 409,
   page_perimee: 409,
   seance_emportee: 423,

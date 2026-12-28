@@ -43,6 +43,11 @@ export function BandeauMontre({ bandeau: b, occupe, jetFlottant, onAnnuler, onRe
 /** The panel that shows the journal, by its key in the registry of the shell. */
 export const CLE_PANNEAU_JOURNAL = 'journal';
 
+/** The tabs whose part shows the journal of what is played there: the fight on the ground, the fight in space, the race. */
+const ONGLETS_A_JOURNAL: readonly string[] = ['combat', 'vaisseaux', 'course'];
+/** Whether the last roll floats over the centre: never where the journal is already in sight, or it would be said twice. */
+export const jetFlotte = (panneau: string | null, onglet: string): boolean => panneau !== CLE_PANNEAU_JOURNAL && !ONGLETS_A_JOURNAL.includes(onglet);
+
 /** The banner, wired. ONE of them on the game screen, over the centre: its nearest positioned ancestor must be the centre. */
 export default function BandeauDeSeance() {
   const j = useJournal();
@@ -51,7 +56,7 @@ export default function BandeauDeSeance() {
   if (montrable) return null;
   return (
     <BandeauMontre
-      bandeau={j.bandeau} occupe={j.occupe} jetFlottant={panneau !== CLE_PANNEAU_JOURNAL && onglet !== 'combat'}
+      bandeau={j.bandeau} occupe={j.occupe} jetFlottant={jetFlotte(panneau, onglet)}
       onAnnuler={(id) => void j.tenue.annuler(id)} onRetablir={(id) => void j.tenue.retablir(id)} onFermer={j.tenue.fermerBandeau}
     />
   );

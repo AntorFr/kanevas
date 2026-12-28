@@ -20,7 +20,7 @@ The tools framework (`src/outils/`, `services/outils.ts`, `routes/outils.ts`, `D
 | [personnages-tranches.md](outils/personnages-tranches.md) | The characters' slices: `AD-personnages-socle-1` to `9` (read-only object), `AD-personnages-jouer-1` to `7` (play) and `AD-personnages-import-1` to `6` (import door) |
 | [personnages-gerer.md](outils/personnages-gerer.md) | The characters' management slice: `AD-personnages-gerer-1` to `6` (the GM's gestures, portrait, base link, departure hooks, history lines, seed) |
 | [personnages-import.md](outils/personnages-import.md) | The import of characters and of their catalogue by token: the request, the history format, the report |
-| [seance.md](outils/seance.md) | The session of play: the two tools `table/seance` and `swn/seance`, the frontier between the core and a game system, the contracts of the pure folders and of the page, `AD-seance-1` to `AD-seance-4` |
+| [seance.md](outils/seance.md) | The session of play: the two tools `table/seance` and `swn/seance`, the frontier between the core and a game system, the contracts of the pure folders and of the page, `AD-seance-1` to `AD-seance-5` |
 
 ## Needs
 
@@ -114,6 +114,7 @@ The decisions AD-121 to AD-136 of the tools framework are stated, with the optio
 | AD-seance-2 | **The rolls of a session are kept in its journal, die by die** (amends AD-personnages-jouer-2 for the session only); told in [seance.md](outils/seance.md) | `../adr/ad-seance-2-the-rolls-of-a-session-are-kept-in-its-journal.md` | in force |
 | AD-seance-3 | **In the app, a session is played without a connection, behind one access** (amends R-7 of the characters for the session in the app only); told in [seance.md](outils/seance.md) | `../adr/ad-seance-3-in-the-app-a-session-is-played-without-a-connection.md` | in force |
 | AD-seance-4 | **The page runs the pure rules of the session, the same files as the server** (amends « The browser carries no rule » for the session only); told in [seance.md](outils/seance.md) | `../adr/ad-seance-4-the-page-runs-the-pure-rules-of-the-session.md` | in force |
+| AD-seance-5 | **An animated display is an archive served in an isolated frame, at an open address that carries a ticket** (amends AD-15, AD-37, AD-66, AD-111 and AD-seance-4); told in [seance.md](outils/seance.md) | `../adr/ad-seance-5-a-display-runs-in-an-isolated-frame.md` | in force |
 | AD-navigation-univers-1 to 10, AD-menu-1 to 7, AD-ouverture-1 to 6 | **Navigation of a universe**: a screen declares its nature, the menu is read from registries, quick opening composes the search; stated with their rejections in [navigation.md](outils/navigation.md), [navigation-menu.md](outils/navigation-menu.md), [navigation-ouverture.md](outils/navigation-ouverture.md) | — | in force |
 | AD-personnages-1 to 16, AD-personnages-allure-1 and 2 | **The characters**: one pure module computes, the history is stored, one guard function, one import door; stated in [personnages-conception.md](outils/personnages-conception.md) | — | in force |
 | AD-personnages-socle-1 to 9, AD-personnages-jouer-1 to 7, AD-personnages-import-1 to 6 | **The characters' slices**: the read-only object, play and the import door; stated in [personnages-tranches.md](outils/personnages-tranches.md) | — | in force |

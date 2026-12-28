@@ -40,16 +40,18 @@ test('l’adresse d’un onglet : les autres paramètres sont gardés, l’ongle
   for (const o of ONGLETS) assert.equal(ongletDeLAdresse(adresseDeLOnglet('?mode=joueur', o), ONGLETS), o);
 });
 
-test('le registre de la page : les notes et les personnages, les panneaux du socle dans l’ordre, la scène, la colonne et les messages', () => {
-  assert.deepEqual(Object.keys(COQUILLE.parties), ['notes', 'personnages']);
+test('le registre de la page : une partie par onglet, les panneaux du socle puis ceux du système de jeu, la scène, la colonne et les messages', () => {
+  assert.deepEqual(Object.keys(COQUILLE.parties), ['notes', 'personnages', 'combat', 'vaisseaux', 'course', 'carte']);
   assert.deepEqual(COQUILLE.panneaux.map((p) => [p.cle, p.touche?.nom, p.auMj]), [
     ['notes-scenes', undefined, true], ['notes-texte', undefined, true], ['notes-jet', undefined, true],
     ['journal', 'Dés et journal', true], ['ecran-joueurs', undefined, true],
     ['regie-images', undefined, true], ['regie-sons', undefined, true], ['regie-volume', undefined, true], ['regie-enchainer', undefined, true],
+    ['report', 'Report sur les fiches', true], ['combat-sol', undefined, true],
   ]);
   assert.deepEqual([typeof COQUILLE.scene, typeof COQUILLE.regie, typeof COQUILLE.messages], ['function', 'function', 'function']);
-  // No part fills the tab « Course » yet.
-  assert.equal(aUneCourse(COQUILLE, seance), false);
+  // The tab « Course » is shown for a session that has a race: the example session has one.
+  assert.equal(aUneCourse(COQUILLE, seance), true);
+  assert.equal(aUneCourse(COQUILLE, { ...seance, preparation: { ...seance.preparation, elements: seance.preparation.elements.filter((e) => e.genre !== 'swn/course') }, fil: { ...seance.fil, etat: { ...seance.fil.etat, episodes: {} } } }), false);
 });
 
 test('le registre rassemble le socle puis chaque outil : une partie par onglet, les panneaux dans l’ordre, une scène, une colonne, une place pour les messages', () => {

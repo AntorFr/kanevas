@@ -104,12 +104,16 @@ test('les deux modes nomment la séance par le même paramètre : le cadre rempl
   assert.equal(outils.outilClient('table/seance')!.modes, modes.MODES_SEANCE);
 });
 
-test('le registre des écrans par module de séance : les phrases du socle, des trois entités et des trois épisodes, la fiche de chaque entité, un outil par système, aucune clé en double', () => {
+test('le registre des écrans par module de séance : les phrases de chacun, la fiche de chaque entité, le dessin de chaque épisode chez les joueurs, le panneau de la course, un outil par système, aucune clé en double', () => {
   assert.deepEqual(OUTILS_SEANCE.map((o) => o.outil), ['swn/seance']);
-  // Every module says its sentences; the three entities have the GM's sheet. No episode has a panel nor a drawing on the players' screen yet.
+  // The game system brings its pure rules (the play without a connection) and says who may make a cited roll: both loaded on demand.
+  assert.deepEqual(OUTILS_SEANCE.map((o) => [typeof o.regles, typeof o.candidats]), [['function', 'function']]);
+  // Every module says its sentences; the three entities have the GM's sheet; the three episodes draw themselves on the players' screen,
+  // and the race has a panel of its own.
   assert.deepEqual(Object.keys(MODULES_SEANCE), ['table/fil', 'table/socle', 'swn/pj', 'swn/pnj', 'swn/vaisseau', 'swn/sol', 'swn/espace', 'swn/course']);
   const ENTITES = ['swn/pj', 'swn/pnj', 'swn/vaisseau'];
-  for (const [cle, ecrans] of Object.entries(MODULES_SEANCE)) assert.deepEqual([cle, Object.keys(ecrans).sort()], [cle, ENTITES.includes(cle) ? ['panneau', 'phrases'] : ['phrases']]);
+  const ATTENDUS: Record<string, string[]> = { 'swn/sol': ['phrases', 'vueJoueurs'], 'swn/espace': ['phrases', 'vueJoueurs'], 'swn/course': ['panneau', 'phrases', 'vueJoueurs'] };
+  for (const [cle, ecrans] of Object.entries(MODULES_SEANCE)) assert.deepEqual([cle, Object.keys(ecrans).sort()], [cle, ENTITES.includes(cle) ? ['panneau', 'phrases'] : (ATTENDUS[cle] ?? ['phrases'])]);
   // « Annulé : … » says again the gesture it takes back, in the words of the module that made it.
   const note = { modele: 'fil.noter', donnees: { texte: 'La grille est ouverte.' } };
   const redite = MODULES_SEANCE['table/fil']!.phrases!(note, {});

@@ -7,6 +7,7 @@ process.env.NODE_ENV = 'test';
 const { verifierDeclaration } = await import('../declaration.js');
 const { swn } = await import('../swn/index.js');
 const { brancherLectureCombats } = await import('../swn/seance/index.js');
+const { jetsSwn } = await import('../swn/seance/jets.js');
 const { migrate, openDb } = await import('../../db/db.js');
 const { assurerCompte } = await import('../../services/comptes.js');
 const { creerUnivers } = await import('../../services/univers.js');
@@ -48,7 +49,7 @@ test('swn/seance dépend des personnages et des vaisseaux, et apporte ses trois 
   assert.deepEqual(s.genresParticipant.map((g) => [g.genre, g.module, g.joueurs]), [['swn/pj', 'swn/pj', true], ['swn/pnj', 'swn/pnj', undefined], ['swn/vaisseau', 'swn/vaisseau', undefined]]);
   // Each episode is born of its own genre of element.
   assert.deepEqual(s.genresElement.map((g) => g.genre), ['swn/rencontre', 'swn/engagement', 'swn/course']);
-  assert.deepEqual([s.genresEffet, s.jets], [undefined, undefined]);
+  assert.deepEqual([s.genresEffet, s.jets], [undefined, jetsSwn]);
   assert.deepEqual(regles.catalogue?.natures.map((n) => n.nom), ['profils', 'vaisseaux_combat']);
   assert.deepEqual([typeof regles.donnees?.compter, typeof regles.donnees?.effacer], ['function', 'function']);
   // A kind it does not bring starts nothing, and reports nothing.

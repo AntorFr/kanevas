@@ -28,6 +28,7 @@ import { registerSuiviRoutes } from './routes/suivi.js';
 import { registerSystemesRoutes } from './routes/systemes.js';
 import { registerUniversRoutes } from './routes/univers.js';
 import { TOUS_LES_MODULES } from './outils/modules.js';
+import { registerAffichagesRoutes } from './outils/table/routes-artefacts.js';
 
 /**
  * The whole application: `monterApp` with every part, in the order of the routes of production and of the stub — the only
@@ -36,7 +37,7 @@ import { TOUS_LES_MODULES } from './outils/modules.js';
 export async function buildApp() {
   return monterApp({
     modules: TOUS_LES_MODULES,
-    ouvertes: [registerAuthRoutes, registerBouchonRoutes, registerInstanceSonsJeton, registerMcpRoutes],
+    ouvertes: [registerAuthRoutes, registerBouchonRoutes, registerInstanceSonsJeton, registerMcpRoutes, registerAffichagesRoutes],
     api: [
       (scope, app) => enregistrerRoutesSystemes(scope, app),
       enregistrerImportBattlemap,
