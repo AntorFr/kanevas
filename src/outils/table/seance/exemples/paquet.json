@@ -1163,7 +1163,7 @@
     "fil": {
       "module": "table/fil",
       "forme": 1,
-      "version": 36,
+      "version": 38,
       "etat": {
         "sel": "0335ou9i",
         "scene": "sillage",
@@ -1419,7 +1419,8 @@
               }
             }
           }
-        }
+        },
+        "jets_attente": {}
       },
       "pli": {
         "sel": "0335ou9i",
@@ -1516,7 +1517,8 @@
         "marques": {},
         "trouvailles": {},
         "notes": {},
-        "artefacts": {}
+        "artefacts": {},
+        "jets_attente": {}
       },
       "pli_rang": 1,
       "depart": {
@@ -1614,7 +1616,8 @@
         "marques": {},
         "trouvailles": {},
         "notes": {},
-        "artefacts": {}
+        "artefacts": {},
+        "jets_attente": {}
       },
       "alerte": null
     },
@@ -3835,7 +3838,8 @@
                 "marques": {},
                 "trouvailles": {},
                 "notes": {},
-                "artefacts": {}
+                "artefacts": {},
+                "jets_attente": {}
               }
             },
             {
@@ -4706,7 +4710,22 @@
           "cles": [
             "8pejjbs9"
           ],
-          "ecarts": [],
+          "ecarts": [
+            {
+              "espace": "fil",
+              "chemin": "/jets_attente/8pejjbs9",
+              "g": "valeur",
+              "apres": {
+                "jet": {
+                  "cle": "persuasion",
+                  "seuil": 9,
+                  "libelle": "Persuasion"
+                },
+                "sujet": "pj.mina-ostrow",
+                "lance": "table"
+              }
+            }
+          ],
           "dit": {
             "modele": "fil.jet_attendu",
             "donnees": {
@@ -4754,7 +4773,13 @@
               "seuil": 9
             }
           ],
-          "ecarts": [],
+          "ecarts": [
+            {
+              "espace": "fil",
+              "chemin": "/jets_attente/8pejjbs9",
+              "g": "valeur"
+            }
+          ],
           "dit": {
             "modele": "fil.jet_complete",
             "donnees": {

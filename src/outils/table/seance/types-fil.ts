@@ -177,6 +177,25 @@ export const schemaSonDemande = z.strictObject({
 /** The music and the backgrounds that must play (§ 8.1). */
 export type SonDemande = z.infer<typeof schemaSonDemande>;
 
+/** Who rolls the dice of a cited roll (§ 7.6): the app, or the player on the table. */
+export const LANCEURS_JET_CITE = ['app', 'table'] as const;
+/** Who rolls a cited roll (§ 7.6). */
+export type LanceurJetCite = (typeof LANCEURS_JET_CITE)[number];
+
+/**
+ * A cited roll that WAITS for what completes it (§ 7.6): rolled on the table, its total not said yet. `jet` is the roll
+ * asked, `sujet` the participant who rolls (its key: the state names nobody by a reference), `lance` who rolls the dice.
+ * It is filed in the state under the DRAWN NAME the roll received (`cles` of its entry), the name a `jet_completer` gives
+ * back, and it is removed when that command arrives. Neither a total nor an entry id: the roll made is in the journal.
+ */
+export const schemaJetAttente = z.strictObject({
+  jet: schemaJetDemande,
+  sujet: schemaCleParticipant,
+  lance: z.enum(LANCEURS_JET_CITE),
+});
+/** A cited roll waiting for its total (§ 7.6). */
+export type JetAttente = z.infer<typeof schemaJetAttente>;
+
 /** The mark of a way through an obstacle (§ 8.1 `/marques`): shown, never applied. */
 export const MARQUES_APPROCHE = ['reussi', 'rate'] as const;
 /** The mark of a way through: passed or failed (§ 8.1). */
@@ -191,6 +210,8 @@ export type MarqueApproche = (typeof MARQUES_APPROCHE)[number];
  * - `soirees`: by number. `suivis`: the stage each tracker is at. `compteurs`: the value, and the values per participant.
  * - `marques`: by element then by way. `trouvailles`: who found it, `null` for nobody in particular.
  * - `notes`: session notes, under a drawn name. `artefacts`: the state of each display, and its plugs by field.
+ * - `jets_attente`: the cited rolls that wait for their total, by drawn name; empty when none waits (not in the example of
+ *   § 8.1: added when the cited roll received its field `lance`).
  */
 export const schemaEtatFil = z.strictObject({
   sel: z.string().regex(MOTIF_NOM_TIRE),
@@ -217,16 +238,12 @@ export const schemaEtatFil = z.strictObject({
     etat: z.record(z.string(), z.unknown()),
     branches: z.record(z.string(), schemaBranche),
   })),
+  jets_attente: z.record(z.string().regex(MOTIF_NOM_TIRE), schemaJetAttente),
 });
 /** The state `fil` of a session (§ 8.1). */
 export type EtatFil = z.infer<typeof schemaEtatFil>;
 /** The shape version of the state `fil` this file describes. */
 export const FORME_ETAT_FIL = 1;
-
-/** Who rolls the dice of a cited roll (§ 7.6): the app, or the player on the table. */
-export const LANCEURS_JET_CITE = ['app', 'table'] as const;
-/** Who rolls a cited roll (§ 7.6). */
-export type LanceurJetCite = (typeof LANCEURS_JET_CITE)[number];
 
 /**
  * The order of a one-shot sound (§ 7.4, § 3.1 `$defs.ordre`): what the command `son` with `lecture: 'bruitage'` and the
@@ -265,10 +282,11 @@ export type MiseEnPlace = (typeof MISES_EN_PLACE)[number];
  * - `jet_cite`: a roll cited in a text, with its threshold SHOWN and no verdict. `lance` says who rolls the dice:
  *   - `app`: the app rolls, with the dice the tool of the game system prepares (`jets.preparer`); `total` is refused;
  *   - `table`: the player rolls on the table. With `total`, the roll is done (the total said aloud); WITHOUT `total` it is
- *     PENDING and waits for a `jet_completer`.
+ *     PENDING and waits for a `jet_completer`: its entry files it in `/jets_attente`, under its drawn name.
  *   Every cited roll receives a name drawn by `hasard.cle()`, written in `cles` of its entry.
- * - `jet_completer`: what is added after the roll, daughter of that roll, with no delta. `jet` is the DRAWN NAME of the
- *   roll completed, never an entry id: a player may send this command and never receives the id of an entry (§ 10.4).
+ * - `jet_completer`: what is added after the roll, daughter of that roll. `jet` is the DRAWN NAME of the roll completed,
+ *   never an entry id: a player may send this command and never receives the id of an entry (§ 10.4). Its one delta
+ *   removes the roll from `/jets_attente` when it waited there; completing a roll that did not wait changes no state.
  */
 export const schemasCommandesFil = {
   lancer: z.strictObject({ scene: cleCourte, mise_en_place: z.enum(MISES_EN_PLACE) }),

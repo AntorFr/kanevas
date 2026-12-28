@@ -187,7 +187,7 @@ const fil: ModuleSeance<EtatFil> = {
   vide: (amorce) => ({
     sel: (amorce as { sel: string }).sel, scene: null, scenes_lancees: [], soirees: {}, participants: {}, episodes: {},
     ecran: { vue: { genre: 'rien' }, calques: {}, garde: null, vus: {} }, son: { musique: null, fonds: {} },
-    suivis: {}, compteurs: {}, marques: {}, trouvailles: {}, notes: {}, artefacts: {},
+    suivis: {}, compteurs: {}, marques: {}, trouvailles: {}, notes: {}, artefacts: {}, jets_attente: {},
   }),
   valider: valider(schemaEtatFil),
   migrer: (e) => e as EtatFil,

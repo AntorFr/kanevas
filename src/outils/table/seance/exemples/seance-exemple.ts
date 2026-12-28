@@ -380,7 +380,7 @@ export const FIL_DEPART_EXEMPLE: EtatFil = {
   sel: SEL_EXEMPLE, scene: null, scenes_lancees: [], soirees: {}, participants: PARTICIPANTS_EXEMPLE, episodes: {},
   ecran: { vue: { genre: 'rien' }, calques: {}, garde: null, vus: {} },
   son: { musique: null, fonds: {} },
-  suivis: {}, compteurs: {}, marques: {}, trouvailles: {}, notes: {}, artefacts: {},
+  suivis: {}, compteurs: {}, marques: {}, trouvailles: {}, notes: {}, artefacts: {}, jets_attente: {},
 };
 
 /**
@@ -484,6 +484,7 @@ export const GESTES_SOCLE_EXEMPLE = {
     [{ sorte: 'table/fil:compteur', donnees: { sur: 'mefiance', delta: 1 }, ecarts: [nb(FIL, '/compteurs/mefiance/valeur', 1, [0, 6])], dit: { modele: 'fil.compteur', donnees: { sur: 'mefiance', delta: 1 } }, phrase: 'Méfiance du quai : +1.' }],
     [{
       sorte: 'table/fil:jet_cite', etiquette: 'jet-mina', donnees: { jet: { cle: 'persuasion', seuil: 9, libelle: 'Persuasion' }, sujet: 'pj.mina-ostrow', lance: 'table' },
+      ecarts: [val(FIL, `/jets_attente/${JET_MINA}`, { jet: { cle: 'persuasion', seuil: 9, libelle: 'Persuasion' }, sujet: 'pj.mina-ostrow', lance: 'table' })],
       jets: [{ cle: 'persuasion', des: null, total: null, source: 'table', sujet: 'pj.mina-ostrow', seuil: 9 }],
       cles: [JET_MINA], vues: { 'pj.mina-ostrow': 'portrait' },
       dit: { modele: 'fil.jet_attendu', donnees: { qui: 'pj.mina-ostrow', libelle: 'Persuasion', seuil: 9 } },
@@ -491,6 +492,7 @@ export const GESTES_SOCLE_EXEMPLE = {
     }],
     [{
       sorte: 'table/fil:jet_completer', cause: 'jet-mina', donnees: { jet: JET_MINA, total: 11 },
+      ecarts: [val(FIL, `/jets_attente/${JET_MINA}`)],
       jets: [{ cle: 'persuasion', des: null, total: 11, source: 'table', sujet: 'pj.mina-ostrow', seuil: 9 }],
       public: { table: { modele: 'fil.jet', donnees: { libelle: 'Persuasion', jet: { des: null, total: 11, source: 'table', sujet: pidExemple('pj.mina-ostrow') } } } },
       dit: { modele: 'fil.jet_complete', donnees: { qui: 'pj.mina-ostrow', libelle: 'Persuasion', total: 11, seuil: 9 } },

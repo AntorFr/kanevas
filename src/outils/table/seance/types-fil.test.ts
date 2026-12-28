@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import { verifierModuleSeance, type ModuleSeance } from './contrat.js';
 import { COMMANDES_FIL } from './entree.js';
 import {
-  GENRES_CALQUE, GENRES_VUE, LANCEURS_JET_CITE, schemaCalque, schemaEtatFil, schemaOrdreSon, schemaParticipantFil, schemaSonDemande,
+  GENRES_CALQUE, GENRES_VUE, LANCEURS_JET_CITE, schemaCalque, schemaEtatFil, schemaJetAttente, schemaOrdreSon, schemaParticipantFil,
+  schemaSonDemande,
   schemaVue, schemaVueTable, schemasCommandesFil,
 } from './types-fil.js';
 
@@ -29,6 +30,7 @@ const etat = (plus: object = {}) => ({
   trouvailles: { 'cle-rouillee': { par: 'j.antor' }, levier: { par: null } },
   notes: { n1a2b3c4: { texte: 'Ils ont promis de revenir.', scene: 'port', soiree: 1 } },
   artefacts: { 'tableau-des-scores': { etat: { manche: 2 }, branches: { classement: { episode: 'regate', donnee: 'classement' } } } },
+  jets_attente: { a1b2c3d4: { jet: { cle: 'forcer-une-porte', seuil: 9, libelle: 'Forcer une porte' }, sujet: 'j.antor', lance: 'table' } },
   ...plus,
 });
 
@@ -150,6 +152,27 @@ test('compléter un jet le désigne par son nom tiré, jamais par un identifiant
   assert.equal(c.jet_completer.safeParse({ jet: 'a1b2c3d4', bonus: 1, sys: { attribut: 'adresse' } }).success, true);
   assert.equal(c.jet_completer.safeParse({ jet: 'a7.12', total: 11 }).success, false);
   assert.equal(c.jet_completer.safeParse({ total: 11 }).success, false);
+});
+
+test('un jet cité en attente a sa place dans l\'état du fil, sous le nom tiré que jet_completer rendra', () => {
+  const attente = { jet: { cle: 'forcer-une-porte', seuil: 9 }, sujet: 'j.antor', lance: 'table' };
+  const NOM = 'a1b2c3d4';
+  assert.deepEqual(schemaJetAttente.parse(attente), attente);
+  assert.equal(schemaEtatFil.safeParse(etat({ jets_attente: { [NOM]: attente } })).success, true);
+  assert.equal(schemasCommandesFil.jet_completer.safeParse({ jet: NOM, total: 11 }).success, true, 'le même nom désigne le jet à compléter');
+  assert.equal(schemaEtatFil.safeParse(etat({ jets_attente: {} })).success, true, 'aucun jet n\'attend : la collection est vide');
+  const { jets_attente: _attente, ...sans } = etat();
+  assert.equal(schemaEtatFil.safeParse(sans).success, false, 'la place existe toujours, même vide : un état n\'a qu\'une écriture');
+  assert.equal(schemaEtatFil.safeParse(etat({ jets_attente: { 'a7.12': attente } })).success, false, 'jamais sous un identifiant d\'entrée');
+  assert.equal(schemaEtatFil.safeParse(etat({ jets_attente: { 'jet-1': attente } })).success, false, 'un nom tiré, pas un nom choisi');
+  assert.equal(schemaJetAttente.safeParse({ ...attente, total: 11 }).success, false, 'un jet qui a son total n\'attend plus');
+  assert.equal(schemaJetAttente.safeParse({ ...attente, entree: 'a7.12' }).success, false, 'ni identifiant d\'entrée');
+  assert.equal(schemaJetAttente.safeParse({ ...attente, sujet: 'p4m8x2k7' }).success, false, 'le sujet est une clé de participant, pas une référence');
+  assert.equal(schemaJetAttente.safeParse({ ...attente, lance: 'serveur' }).success, false);
+  for (const champ of ['jet', 'sujet', 'lance'] as const) {
+    const { [champ]: _retire, ...reste } = attente;
+    assert.equal(schemaJetAttente.safeParse(reste).success, false, `sans ${champ}`);
+  }
 });
 
 test('l\'ordre d\'un bruitage : le son et, au besoin, son gain, rien d\'autre', () => {

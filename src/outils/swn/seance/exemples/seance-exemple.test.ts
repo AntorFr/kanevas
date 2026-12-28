@@ -81,6 +81,23 @@ test('chaque document d’état passe son enveloppe ; le fil passe son zod, à l
   assert.deepEqual([pv(S.paquet.etats, 'pj.ilse-varn'), pv(S.paquet.etats, 'pj.mina-ostrow'), pv(S.suite.etats, 'pj.mina-ostrow')], [14, 11, 8]);
 });
 
+test('le jet cité lancé à la table attend dans le fil sous son nom tiré, et le total dicté l’en retire', () => {
+  const entrees = S.paquet.journal.entrees.map((l) => schemaEntree.parse(l.entree));
+  const attendu = entrees.find((e) => e.sorte === 'table/fil:jet_cite' && (e.donnees as { lance: string; total?: number }).lance === 'table'
+    && (e.donnees as { total?: number }).total === undefined)!;
+  const nom = attendu.cles![0]!;
+  assert.match(nom, MOTIF_NOM_TIRE);
+  const { jet, sujet, lance } = attendu.donnees as { jet: unknown; sujet: string; lance: string };
+  assert.deepEqual(attendu.ecarts, [{ espace: 'fil', chemin: `/jets_attente/${nom}`, g: 'valeur', apres: { jet, sujet, lance } }]);
+  const complete = entrees.find((e) => e.sorte === 'table/fil:jet_completer')!;
+  assert.equal((complete.donnees as { jet: string }).jet, nom);
+  assert.equal(complete.cause, attendu.id, 'fille du jet');
+  assert.deepEqual(complete.ecarts, [{ espace: 'fil', chemin: `/jets_attente/${nom}`, g: 'valeur' }], 'retiré : plus rien n’attend');
+  const lanceParApp = entrees.find((e) => e.sorte === 'table/fil:jet_cite' && (e.donnees as { lance: string }).lance === 'app')!;
+  assert.deepEqual(lanceParApp.ecarts, [], 'un jet que l’app lance n’attend rien');
+  assert.deepEqual(fil(S.paquet.etats).jets_attente, {});
+});
+
 test('chaque geste de l’appareil porte ses lignes et les seuls documents qu’il a touchés', () => {
   assert.deepEqual(S.suite.gestes.map((g) => Object.keys(g.etats)), [['fil'], ['fil'], ['entite:pj.mina-ostrow'], ['fil']]);
   for (const g of S.suite.gestes) for (const doc of Object.values(g.etats)) schemaEtatPaquet.parse(doc);
