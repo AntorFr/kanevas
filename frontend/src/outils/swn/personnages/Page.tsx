@@ -13,7 +13,8 @@ import { FournisseurJets } from './jets';
 import { FournisseurEnJeu } from './FournisseurEnJeu';
 import { useNiveau } from './action-niveau';
 import { FournisseurEnNiveau } from './FournisseurEnNiveau';
-import { AlertesNiveau, BandeauNiveau, BoutonsNiveau, Experience, PastilleLibre } from './montee';
+import { AlertesNiveau, BandeauNiveau, BoutonsNiveau, Experience, PastilleLibre, resteAuxTalents } from './montee';
+import { cartesDuNiveau, TechniquesDues } from './talents-niveau';
 import { Journal } from './Journal';
 import { MarqueRegles } from './marque-regles';
 import { OngletCreation, OngletEquipement, OngletFiche, OngletPsy, OngletTalents } from './Contenus';
@@ -81,7 +82,11 @@ function PageLue({ universId, initiale, suffixe, onIntrouvable, onglet: brut, ch
   const f = useMemo(() => ({ ...vue.fiche, competences: [...vue.fiche.competences, ...vue.non_apprises] }), [vue]);
   const psychique = f.disciplines.length > 0;
   const onglet = ongletDe(brut, psychique);
-  const onglets = ONGLETS.filter((o) => o.id !== 'psy' || psychique);
+  const aFaire = monte && vue.droits.monter && resteAuxTalents(vue);
+  const onglets = ONGLETS.filter((o) => o.id !== 'psy' || psychique)
+    .map((o) => (o.id === 'talents' && aFaire ? { ...o, marque: <span className="pj-a-faire">à faire</span> } : o));
+  // The gestures of a level live with the banner.
+  const enMontee = monte && vue.droits.monter && niveau.ouvert;
   const classe = [f.classe?.nom, ...f.partielles.map((p) => p.nom)].filter(Boolean).join(' / ');
   const a = jeu.alea;
   return (
@@ -123,7 +128,7 @@ function PageLue({ universId, initiale, suffixe, onIntrouvable, onglet: brut, ch
         </div>
       </header>
       {!niveau.ouvert && monte && <AlertesNiveau n={niveau} />}
-      {monte && <BandeauNiveau vue={vue} n={niveau} />}
+      {monte && <BandeauNiveau vue={vue} n={niveau} onChoisir={() => changerOnglet('talents')} />}
       {vue.perime && <Alerte sens="avertissement">Le catalogue a changé depuis le dernier enregistrement.</Alerte>}
       <Onglets
         variante="chemise"
@@ -134,13 +139,17 @@ function PageLue({ universId, initiale, suffixe, onIntrouvable, onglet: brut, ch
         onChange={changerOnglet}
       />
       <div role="tabpanel" id={idPanneau('perso', onglet)} aria-labelledby={`perso-onglet-${onglet}`}>
-        {onglet === 'fiche' && (
-          <FournisseurEnNiveau vue={vue} n={niveau} actif={monte && niveau.ouvert}>
-            <OngletFiche f={f} psychique={psychique} />
-          </FournisseurEnNiveau>
-        )}
-        {onglet === 'talents' && <OngletTalents f={f} />}
-        {onglet === 'psy' && <OngletPsy f={f} />}
+        <FournisseurEnNiveau vue={vue} n={niveau} actif={enMontee}>
+          {onglet === 'fiche' && <OngletFiche f={f} psychique={psychique} />}
+          {onglet === 'talents' && (
+            <OngletTalents
+              f={f}
+              cartes={enMontee ? cartesDuNiveau(vue, niveau) : null}
+              gratuites={enMontee && <TechniquesDues vue={vue} n={niveau} />}
+            />
+          )}
+          {onglet === 'psy' && <OngletPsy f={f} />}
+        </FournisseurEnNiveau>
         {onglet === 'equipement' && <OngletEquipement f={f} />}
         {onglet === 'creation' && <OngletCreation f={f} />}
         {onglet === 'journal' && (

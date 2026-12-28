@@ -20,6 +20,7 @@ export function CarteTalent({
   prendre,
   raison,
   marque,
+  tenu,
 }: {
   nom: string;
   resume?: string | null;
@@ -40,6 +41,8 @@ export function CarteTalent({
   raison?: string | null;
   /** The card is chosen or held: « pris au niveau 2 », written after a « ✓ ». */
   marque?: string | null;
+  /** Held, and yet `prendre` is offered (its next level): the mark is written and « Prendre » stays. */
+  tenu?: string | null;
 }) {
   const titre = useId();
   const a = useAide(nom);
@@ -49,14 +52,14 @@ export function CarteTalent({
   const choisie = competences?.some((c) => c.id === competence) ? competence : '';
   const refusee = !marque && Boolean(raison);
   return (
-    <article className={`carte-talent${marque ? ' prise' : ''}${refusee ? ' refusee' : ''}`} aria-labelledby={titre}>
+    <article className={`carte-talent${marque || tenu ? ' prise' : ''}${refusee ? ' refusee' : ''}`} aria-labelledby={titre}>
       <div className="carte-talent-tete">
         <h3 id={titre}>{nom}</h3>
         {aide !== undefined && a.bouton}
       </div>
       {aide !== undefined && a.ouverte && <TexteAide id={a.id} texte={aide || 'Aucune description.'} />}
       {resume && <p className="carte-talent-resume">{resume}</p>}
-      {marque && <p className="carte-talent-marque">{`✓ ${marque}`}</p>}
+      {(marque || tenu) && <p className="carte-talent-marque">{`✓ ${marque || tenu}`}</p>}
       {refusee && <p className="carte-talent-raison">{raison}</p>}
       {children}
       {!marque && !refusee && prendre && (

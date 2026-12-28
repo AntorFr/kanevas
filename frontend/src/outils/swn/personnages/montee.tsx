@@ -71,6 +71,10 @@ export function AlertesNiveau({ n }: { n: Niveau }) {
   );
 }
 
+/** The steps played on « Talents et classe »: the talent and the free techniques. */
+const playeeAuxTalents = (nom: string) => nom === 'Un talent' || nom.includes('technique');
+export const resteAuxTalents = (vue: VuePersonnage) => (vue.fiche.etapes ?? []).some((e) => !e.fait && playeeAuxTalents(e.nom));
+
 /** The boxes of points the character has a kind for; at 0 a box fades. */
 function boites(vue: VuePersonnage): BoitePoints[] {
   const o = vue.options!;
@@ -89,7 +93,7 @@ function boites(vue: VuePersonnage): BoitePoints[] {
 }
 
 /** The level-up banner and the confirmation of « Annuler le passage au niveau N ». */
-export function BandeauNiveau({ vue, n }: { vue: VuePersonnage; n: Niveau }) {
+export function BandeauNiveau({ vue, n, onChoisir }: { vue: VuePersonnage; n: Niveau; onChoisir: () => void }) {
   const [confirme, setConfirme] = useState(false);
   const niveau = vue.fiche.niveau;
   if (!n.ouvert || !vue.options || !vue.droits.monter) return null;
@@ -97,7 +101,7 @@ export function BandeauNiveau({ vue, n }: { vue: VuePersonnage; n: Niveau }) {
     <>
       <BandeauEtapes
         titre={`Passage au niveau ${niveau}`}
-        etapes={vue.fiche.etapes ?? []}
+        etapes={(vue.fiche.etapes ?? []).map((e) => (playeeAuxTalents(e.nom) ? { ...e, onChoisir } : e))}
         points={boites(vue)}
         onFini={n.fermer}
         annuler={{

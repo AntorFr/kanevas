@@ -9,7 +9,7 @@ import type { OptionCompetence, VuePersonnage } from './types';
 export const points = (n: number) => `${n} pt${n > 1 ? 's' : ''}`;
 
 /** A purchase button: « +1 · N pts », named with what it buys. Busy while its own write is in flight, inert while another is. */
-function Achat({ n, action, libelle, objet }: { n: Niveau; action: ActionNiveau; libelle: string; objet: string }) {
+export function Achat({ n, action, libelle, objet }: { n: Niveau; action: ActionNiveau; libelle: string; objet: string }) {
   return (
     <Bouton
       variante="achat" petit ecrit aria-label={`${libelle}, ${objet}`} enCours={n.enCours === cleAction(action)} disabled={n.inerte}
@@ -109,6 +109,22 @@ export function FournisseurEnNiveau({ vue, n, actif, children }: { vue: VuePerso
         return { action, nouveau: faits.length > 0, neuf: faits.length > 0, cout: offre ? detailCout(offre, o.points.reste_expert) : null };
       },
       ajoutees: o.competences.filter((c) => !tenues.has(c.id)).map((c) => ({ cle: c.id, nom: c.nom, niveau: -1, psychique: c.psy, resume: c.resume, description: c.description })),
+      technique: (id) => {
+        const offre = o.techniques.find((t) => t.id === id);
+        const faits = achetes('technique', id);
+        const dernier = faits[faits.length - 1];
+        // A technique known and not repeatable is not « refused »: its row says nothing.
+        const motif = dernier ? rompu : offre && !offre.ok && (!offre.connue || rompu !== undefined) ? offre.raison : undefined;
+        const action = offre || dernier ? (
+          <>
+            {dernier && <Annuler n={n} action={{ geste: 'annuler_achat', type: 'technique', id }} objet={offre?.nom ?? id} raison={dernier.ok ? null : dernier.raison ?? null} />}
+            {offre?.ok && <Achat n={n} action={{ geste: 'acheter', type: 'technique', id }} objet={offre.nom} libelle={`Acheter · ${points(offre.a_payer)}`} />}
+            {motif && <span className="pj-raison">{motif}</span>}
+          </>
+        ) : null;
+        return { action, nouveau: faits.length > 0 };
+      },
+      techniques: o.techniques.filter((t) => !vue.fiche.techniques.some((x) => x.id === t.id)),
       sante: pv ? (
         <PvDuNiveau
           key={`${pv.niveau}:${pv.des?.join(',')}:${pv.pv}`} pv={pv} n={n} relancer={vue.droits.relancer}

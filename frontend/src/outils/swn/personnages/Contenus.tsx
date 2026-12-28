@@ -127,11 +127,14 @@ export function OngletFiche({ f, psychique }: { f: FichePersonnage; psychique: b
   );
 }
 
-export function OngletTalents({ f }: { f: FichePersonnage }) {
+/** `cartes` replaces the list of the talents at a level that gives one; `gratuites` sits under either. */
+export function OngletTalents({ f, cartes, gratuites }: { f: FichePersonnage; cartes?: { aide?: string; contenu: ReactNode } | null; gratuites?: ReactNode }) {
   return (
-    <div className="personnage-colonne">
-      <BlocFamille famille="ident" titre="Talents">
-        {f.talents.length === 0 ? (
+    <div className={cartes ? 'pj-talents' : 'personnage-colonne'}>
+      <BlocFamille famille="ident" titre="Talents" aide={cartes?.aide}>
+        {cartes ? (
+          cartes.contenu
+        ) : f.talents.length === 0 ? (
           <EtatVide titre="Aucun talent pris." />
         ) : (
           <ListeValeurs etiquette="Talents">
@@ -140,6 +143,7 @@ export function OngletTalents({ f }: { f: FichePersonnage }) {
             ))}
           </ListeValeurs>
         )}
+        {gratuites}
       </BlocFamille>
       <BlocFamille famille="ident" titre={f.classe ? `Classe : ${f.classe.nom}` : 'Classe'}>
         <ListeValeurs etiquette="Capacités de classe">
@@ -153,23 +157,47 @@ export function OngletTalents({ f }: { f: FichePersonnage }) {
 }
 
 export function OngletPsy({ f }: { f: FichePersonnage }) {
+  // The purchases, only while the banner is open: the disciplines and techniques offered join those held.
+  const enNiveau = useContext(ContexteEnNiveau);
+  const disciplines: { cle: string; nom: string; niveau: number | null; resume: string | null; description: string | null }[] = [
+    ...f.disciplines,
+    ...(enNiveau?.ajoutees ?? []).filter((c) => c.psychique).map((c) => ({ ...c, niveau: null })),
+  ];
+  const techniques = [
+    ...f.techniques,
+    ...(enNiveau?.techniques ?? []).map((t) => ({ ...t, discipline_nom: t.discipline, niveau: t.niveau })),
+  ].sort((x, y) => (x.discipline_nom ?? '').localeCompare(y.discipline_nom ?? '', 'fr') || x.niveau - y.niveau || x.nom.localeCompare(y.nom, 'fr'));
   return (
     <div className="personnage-colonne">
       <BlocFamille famille="psy" titre="Disciplines">
         <ListeValeurs etiquette="Disciplines">
-          {f.disciplines.map((d) => (
-            <LigneValeur key={d.cle} nom={d.nom} pourquoi={d.resume ?? undefined} valeur={d.niveau} aide={aideDe(d.nom, null, d.description)} />
-          ))}
+          {disciplines.map((d) => {
+            const n = enNiveau?.competence(d.cle);
+            const aide = aideDe(d.nom, null, d.description);
+            return (
+              <LigneValeur
+                key={d.cle} nom={d.nom} pourquoi={d.resume ?? undefined} valeur={d.niveau ?? undefined} grisee={d.niveau === null}
+                nouveau={n?.nouveau} action={n?.action}
+                aide={n?.cout ? { ...aide, texte: [aide.texte, n.cout].filter(Boolean).join(' — ') } : aide}
+              />
+            );
+          })}
         </ListeValeurs>
       </BlocFamille>
       <BlocFamille famille="psy" titre="Techniques">
-        {f.techniques.length === 0 ? (
+        {techniques.length === 0 ? (
           <EtatVide titre="Aucune technique." />
         ) : (
           <ListeValeurs etiquette="Techniques">
-            {f.techniques.map((t) => (
-              <LigneValeur key={t.id} nom={t.nom} pourquoi={[t.discipline_nom, t.resume].filter(Boolean).join(' · ')} valeur={`niveau ${t.niveau}`} aide={aideDe(t.nom, null, t.description)} />
-            ))}
+            {techniques.map((t) => {
+              const n = enNiveau?.technique(t.id);
+              return (
+                <LigneValeur
+                  key={t.id} nom={t.nom} pourquoi={[t.discipline_nom, t.resume].filter(Boolean).join(' · ')} valeur={`niveau ${t.niveau}`}
+                  nouveau={n?.nouveau} action={n?.action} aide={aideDe(t.nom, null, t.description)}
+                />
+              );
+            })}
           </ListeValeurs>
         )}
       </BlocFamille>

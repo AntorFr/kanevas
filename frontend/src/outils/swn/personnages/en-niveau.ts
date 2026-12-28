@@ -1,6 +1,6 @@
 import { createContext, type ReactNode } from 'react';
 
-import type { Competence } from './types';
+import type { Competence, OptionTechnique } from './types';
 
 /**
  * What the level-up banner adds to the tabs of the sheet while it is open (« the gestures of a level live with the banner »): the
@@ -11,6 +11,9 @@ export interface EnNiveau {
   competence: (cle: string) => { action: ReactNode; nouveau: boolean; neuf: boolean; cout: string | null };
   /** Skills offered that the sheet does not list (a psychic discipline not learnt). */
   ajoutees: Competence[];
+  technique: (id: string) => { action: ReactNode; nouveau: boolean };
+  /** Techniques offered that the sheet does not hold. */
+  techniques: OptionTechnique[];
   sante: ReactNode;
 }
 

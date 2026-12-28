@@ -7,13 +7,15 @@ import type { VuePersonnage } from './types';
 /** One level action as the route takes it (AD-personnages-monter-4). */
 export type ActionNiveau =
   | { geste: 'passer_niveau' | 'annuler_niveau' }
-  | { geste: 'acheter' | 'annuler_achat'; type: 'attribut' | 'competence'; id: string }
+  | { geste: 'acheter' | 'annuler_achat'; type: 'attribut' | 'competence' | 'technique'; id: string }
+  | { geste: 'choisir_talent'; id: string; niveau: number; competence?: string; competence_bonus?: string }
+  | { geste: 'prendre_technique_gratuite' | 'retirer_technique_gratuite'; id: string }
   | { geste: 'poser_des_pv'; niveau: number; des: number[] }
   | { geste: 'poser_pv'; niveau: number; pv: number }
   | { geste: 'relancer'; jet: { type: 'pv_niveau'; niveau: number }; des: number[] };
 
 /** The name of an action in flight, to mark its own control busy. */
-export const cleAction = (a: ActionNiveau): string => ('type' in a ? `${a.geste}:${a.type}:${a.id}` : a.geste);
+export const cleAction = (a: ActionNiveau): string => ('type' in a ? `${a.geste}:${a.type}:${a.id}` : 'id' in a ? `${a.geste}:${a.id}` : a.geste);
 
 /** What the banner says first of a write that failed; a conflict and a refusal are the page's. */
 export type EchecNiveau = { k: 'module'; texte: string } | { k: 'serveur'; action: ActionNiveau };

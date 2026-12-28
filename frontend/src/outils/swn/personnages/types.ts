@@ -11,7 +11,11 @@ export interface LignePersonnage {
 }
 
 export interface Competence { cle: string; nom: string; niveau: number; attribut?: string | null; psychique: boolean; resume: string | null; description: string | null }
-export interface Talent { cle: string; nom: string; niveau: number; resume: string | null; description: string | null; texte: string[] }
+/** `bonus`: the key of the bonus skill; `pris_au`: the level it was last taken at (1 at creation, `null` from an imported base). */
+export interface Talent {
+  cle: string; id: string; nom: string; niveau: number; competence: string | null; bonus: string | null; type: string | null; pris_au?: number | null;
+  resume: string | null; description: string | null; texte: string[];
+}
 export interface Technique { id: string; nom: string; niveau: number; discipline_nom: string | null; resume: string | null; description: string | null }
 export interface Discipline { cle: string; nom: string; niveau: number; resume: string | null; description: string | null }
 export interface Trait { source: string; source_nom: string; nom: string; resume: string | null; description: string | null }
@@ -36,6 +40,28 @@ export interface OptionCompetence extends Verdict {
 }
 export interface OptionAttribut extends Verdict { id: string; score: number; mod: number; mod_apres: number; cout?: number }
 
+/** A talent the level may give; `bonus` lists the bonus skills to choose among, `competence` is that of a repeatable talent. */
+export interface OptionTalent {
+  id: string; nom: string; niveau: number; type?: string | null; competence: string | null; bonus: string[]; nouveau: boolean;
+  texte?: string | null; resume: string | null; description: string | null; raison?: string;
+}
+export interface OptionTechnique extends Verdict {
+  id: string; nom: string; discipline: string; id_discipline: string; niveau: number; a_payer: number; connue?: boolean;
+  resume: string | null; description: string | null;
+}
+export interface OptionGratuite extends Verdict {
+  id: string; nom: string; discipline: string; id_discipline: string; niveau: number; choisie: boolean;
+  resume: string | null; description: string | null;
+}
+export interface TechniquesGratuites {
+  dues: number;
+  /** Key `*`: any discipline (the wild psychic's power). */
+  par_discipline: Record<string, number>;
+  choisies: string[];
+  choix: OptionGratuite[];
+  retraits: (Verdict & { id: string })[];
+}
+
 /** What the level in progress offers, each verdict the module's (`options.ts`); `null` when no level was gained. */
 export interface Options {
   niveau: number;
@@ -43,6 +69,10 @@ export interface Options {
   expert: boolean; psychique: boolean;
   competences: OptionCompetence[];
   attributs: OptionAttribut[];
+  techniques: OptionTechnique[];
+  gratuites: TechniquesGratuites | null;
+  /** `null`: the level gives no talent. */
+  talents: { permis: OptionTalent[]; exclus: OptionTalent[]; choisi: { id: string; competence?: string } | null } | null;
   annulations: (Verdict & { type: string; id: string })[];
 }
 
