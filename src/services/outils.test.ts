@@ -221,12 +221,13 @@ test('résolution : réglages communs à part, mêmes règles', () => {
   assert.deepEqual(r.versionReglages, { systeme: 0, univers: 0 });
 });
 
-test('résolution : outil inconnu ou univers sans système → introuvable', () => {
+test('résolution : outil inconnu, ou demandant un système dans un univers qui n\'en a pas → introuvable', () => {
   const { db, antor, u1 } = monde();
   assert.equal(err(() => o.resoudreOutil(db, u1, 'essai/zzz')).code, 'introuvable');
   assert.equal(err(() => o.resoudreOutil(db, u1, 'ailleurs/a')).code, 'introuvable');
   const nu = creerUnivers(db, antor, { nom: 'Nu' }).id;
-  assert.equal(err(() => o.resoudreOutil(db, nu, 'essai/a')).code, 'introuvable');
+  assert.equal(o.resoudreOutil(db, nu, 'essai/a').active, false); // valid for every game: resolves (AD-sans-systeme-1)
+  assert.equal(err(() => o.resoudreOutil(db, nu, 'swn/galaxie')).code, 'introuvable');
   assert.equal(err(() => o.resoudreOutil(db, 9999, 'essai/a')).code, 'introuvable');
 });
 
@@ -349,7 +350,10 @@ test('écritures : droits au niveau système (responsable) et univers (MJ), mode
   // MJ d'un autre univers : introuvable
   const u3 = creerUnivers(db, etranger, { nom: 'U3' }).id;
   assert.equal(err(ecrire(etranger, U(u1))).code, 'introuvable');
-  assert.equal(err(ecrire(etranger, U(u3))).code, 'introuvable'); // univers sans système
+  // univers sans système : son MJ y active un outil valable pour tous les jeux, les autres non (AD-sans-systeme-1)
+  ecrire(etranger, U(u3))();
+  assert.equal(o.resoudreOutil(db, u3, 'essai/a').active, true);
+  assert.equal(err(ecrire(mira, U(u3))).code, 'introuvable');
   assert.equal(ligne(db, 'outils_systeme', 'systeme_id', sys, 'essai/a'), undefined);
 });
 
