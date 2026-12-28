@@ -245,6 +245,16 @@ test('une séance descendue de nouveau reste celle qu’on joue : le paquet qui 
   apres.acces.fermer();
 });
 
+test('emporter et rapporter s’ouvrent depuis l’accueil ; une séance seulement descendue y mène au lieu de rester muette', async () => {
+  const { acces, etat } = await lu(app({ seances: () => ({ seances: [LOCALE, AUTRE] }), lire_paquet: (m: { empreinte: string }) => ({ paquet: JSON.stringify(m.empreinte === LOCALE.empreinte ? S.paquet : paquetDe('escale-a-brume', 'Escale à Brume', { scene: null, soirees: {} })) }) }));
+  assert.doesNotMatch(ecran(etat), /Emporter, rapporter/, 'only where someone opens it');
+  const html = ecran(etat, { onEmporter: rien });
+  assert.match(html, /Emporter, rapporter<\/button>/);
+  assert.match(html, /<button type="button" class="ts-touche ts-accueil-carte">.*Escale à Brume/s);
+  assert.equal(pleines(html), 1);
+  acces.fermer();
+});
+
 test('une page qui n’a pas les règles du paquet ne dit pas « prête »', async () => {
   const acces = accueilDuPont(app().pont, []);
   const { seances } = await jusqua(acces, (e) => e.pret);
