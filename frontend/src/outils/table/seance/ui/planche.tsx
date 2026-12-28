@@ -3,6 +3,8 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { classeFamille, FAMILLES_TABLE, PanneauTable, QuestionTable, RacineTable, ToucheTable, type FamilleTable } from './index';
 import './planche.css';
+import { Chiffres, Choix, Personnes, TouchesSuite } from './planche-primitives';
+import { PlancheColonne, PlancheCombat, PlancheFiches, PlancheNotes } from './planche-structure';
 
 /**
  * The control board: every component of the session table, in every state, on one page. A tool, not a screen: no route leads to it.
@@ -152,8 +154,12 @@ function Palette() {
   );
 }
 
-/** The parts of the board, in order. */
-export const PARTIES = [Touches, Panneaux, Palette];
+/**
+ * The parts of the board, in order: the keys, the panels and the palette, then the primitives (`planche-primitives.tsx`) and the
+ * components of structure (`planche-structure.tsx`). Those two files and this one import each other: they export functions,
+ * which are there before their module has run, never an array.
+ */
+export const PARTIES = [Touches, Panneaux, Palette, TouchesSuite, Choix, Chiffres, Personnes, PlancheColonne, PlancheCombat, PlancheNotes, PlancheFiches];
 
 /** The board, or one of its parts (1 for the first). */
 export function Planche({ partie }: { partie?: number }) {

@@ -1,35 +1,15 @@
 /* The layout of the screens of the session table: the right-hand column, the order of a fight, the journal, the notes, the
    stations. After ui.css. No colour here: palette.css holds them all. One class per rule, the order of the file decides. */
 
-.ts-regie-section, .ts-bloc, .ts-moitie, .ts-apercu, .ts-apercu-vue, .ts-etape, .ts-facon, .ts-encadre, .ts-egalite, .ts-sceau, .ts-ordre-image, .ts-ruban-image, .ts-dernier-jet, .ts-ordre-mini { corner-shape: superellipse(1.3); }
+.ts-regie-section, .ts-moitie, .ts-apercu, .ts-apercu-vue, .ts-etape, .ts-facon, .ts-encadre, .ts-egalite, .ts-sceau, .ts-ordre-image, .ts-ruban-image, .ts-dernier-jet, .ts-ordre-mini { corner-shape: superellipse(1.3); }
 /* What is read by a screen reader only. */
 .ts-lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ts-petit { display: block; color: var(--encre-2); font-size: var(--t-14); font-weight: 400; line-height: 1.3; }
 .ts-vide { margin: 0; padding: 14px; color: var(--encre-2); }
 
-/* ---- Stand-ins (remplacants.tsx): to be removed with the file ---- */
-.ts-case-prov { display: inline-flex; align-items: baseline; justify-content: center; box-sizing: border-box; min-width: 52px; height: var(--cible); margin: 0; padding: 0 6px; border: 2px solid var(--ct-trait); border-radius: var(--rayon-champ); background: var(--s-puits); box-shadow: var(--case-ombre); color: var(--ct); font: 600 29px/40px var(--police-texte); font-variant-numeric: tabular-nums; }
-.ts-case-prov > :where(small) { font-size: var(--t-16); }
-.ts-case-touche { cursor: pointer; box-shadow: var(--case-ombre), inset 0 -3px 0 var(--pied, var(--ct)); }
-.ts-case-touche:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-.ts-case-zero { border-color: var(--case-zero); background: var(--case-zero); color: var(--s-puits); box-shadow: none; }
-.ts-case-parti { border-style: dashed; border-color: var(--trait-champ); color: var(--encre-3); box-shadow: none; }
-.ts-image-prov { box-sizing: border-box; display: grid; place-items: center; overflow: hidden; border: 3px solid transparent; border-radius: var(--rayon-champ); background: var(--s-fumee); color: var(--encre); font: 600 var(--t-16)/1 var(--police-texte); }
-.ts-image-prov > :where(img) { width: 100%; height: 100%; object-fit: cover; }
-.ts-image-prov:where(.ts-camp-joueur) { border-color: var(--camp-joueur); }
-.ts-image-prov:where(.ts-camp-ennemi) { border-color: var(--camp-ennemi); }
-.ts-image-prov:where(.ts-camp-allie) { border-color: var(--camp-allie); }
-.ts-image-prov:where(.ts-camp-neutre) { border-style: dashed; border-color: var(--camp-neutre); }
-
-/* ---- Block: a plaque at the colour of the family, then the body ---- */
-.ts-bloc { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: var(--rayon-panneau); background: var(--s-bloc); box-shadow: var(--r-pose); color: var(--encre); }
-.ts-bloc-plaque { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: var(--e-3); min-height: 26px; margin: 5px 5px 1px; padding: 3px 9px; border-radius: 14px 14px 7px 7px; background: var(--plaque-fond); box-shadow: var(--plaque-relief); color: var(--blanc); text-shadow: var(--plaque-ombre-texte); }
-.ts-bloc-outillee { padding: 4px 9px 7px; }
-.ts-bloc-titre { margin: 0; min-width: 0; font: 700 var(--t-14)/1.25 var(--police-pj-titre); letter-spacing: .09em; text-transform: uppercase; }
-.ts-bloc-aide { flex: none; display: inline-flex; align-items: center; gap: 18px; margin-left: auto; font-size: var(--t-14); line-height: 1.25; }
-.ts-bloc-mj-seul { flex: none; display: inline-flex; align-items: center; gap: 5px; box-sizing: border-box; height: 26px; padding: 0 9px; border-radius: 13px; background: var(--s-pastille); box-shadow: inset 0 0 0 1.5px var(--pastille-mj-cerne); color: var(--mj); font: 500 var(--t-14)/1 var(--police-texte); text-shadow: none; white-space: nowrap; }
-.ts-bloc-corps { flex: 1; min-height: 0; padding: var(--e-3) 14px; }
-.ts-bloc-nu { padding: 0; }
+/* ---- Blocks: the recipe is `.ts-bloc` of primitives.css (`BlocTable`). Those that hold a list that scrolls are a column. ---- */
+.ts-journal, .ts-regie-journal, .ts-ordre { display: flex; flex-direction: column; overflow: hidden; }
+.ts-journal > :where(h2), .ts-regie-journal > :where(h2), .ts-ordre > :where(h2) { flex: none; }
 
 /* ---- The right-hand column: 344 px, never scrolls ---- */
 .ts-regie { box-sizing: border-box; flex: none; display: flex; flex-direction: column; gap: 10px; width: 344px; min-height: 0; padding: var(--e-3); border-left: 1px solid var(--bord); background: var(--s-colonne); }
@@ -66,10 +46,6 @@
 .ts-sons-ligne { display: flex; align-items: center; gap: var(--e-2); min-height: var(--cible); margin-left: -10px; }
 .ts-sons-joue { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; }
 .ts-sons-rien { color: var(--texte-2); }
-.ts-son { display: flex; align-items: center; gap: var(--e-2); min-height: 50px; padding: var(--ecart-vu) 10px; line-height: 1.2; }
-.ts-son > :where(svg) { color: var(--k-encre-2); }
-.ts-son-nom { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.ts-son-nom > :where(small) { display: block; }
 
 /* ---- Rolls ---- */
 .ts-jets { margin: 0; padding: 0; list-style: none; }
@@ -112,6 +88,9 @@
 .ts-ruban-vaisseaux :where(.ts-ruban-image) { width: 78px; height: 49px; }
 
 /* ---- The order of a fight ---- */
+/* In the plaque: the title, the key that leads back, then what is said of the fight and its round, at the far end. */
+.ts-ordre > :where(h2) { justify-content: flex-start; gap: var(--e-3); }
+.ts-ordre > :where(h2) > :where(small) { order: 1; display: inline-flex; align-items: center; gap: 18px; margin-left: auto; }
 .ts-ordre-tous { min-height: 28px; position: relative; font-size: var(--t-14); }
 .ts-ordre-tous::after { content: ""; position: absolute; inset: -8px 0; } /* 44 px under the finger */
 .ts-ordre-rang { display: flex; align-items: stretch; gap: 10px; padding: var(--e-3) var(--e-3) var(--e-3) 6px; }
@@ -135,7 +114,7 @@
 .ts-ordre-tour :where(.ts-ordre-ligne, .ts-ordre-phrase, .ts-ordre-groupe) { color: var(--blanc); }
 .ts-ordre-groupe { display: inline-flex; color: var(--encre-2); }
 .ts-ordre-groupe > :where(svg) { width: 13px; }
-.ts-ordre-hors :where(img, .ts-image-prov) { filter: grayscale(1) brightness(.55); }
+.ts-ordre-hors :where(img, .ts-portrait) { filter: grayscale(1) brightness(.55); }
 .ts-ordre-hors :where(.ts-ordre-nom) { color: var(--encre-3); }
 .ts-ordre-separateur { flex: 0 0 22px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 8px; color: var(--encre-2); font-size: var(--t-14); font-weight: 700; }
 .ts-ordre-separateur::after { content: ""; flex: 1; width: 2px; border-radius: 1px; background: var(--trait-champ); }
@@ -183,7 +162,6 @@
 
 /* ---- The journal ---- */
 .ts-journal { height: 100%; }
-.ts-journal > :where(.ts-bloc-corps) { display: flex; flex-direction: column; }
 .ts-journal-file { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .ts-journal-file::-webkit-scrollbar { display: none; }
 .ts-journal-file :where(ul) { margin: 0; padding: 0; list-style: none; }
@@ -196,7 +174,7 @@
 .ts-entree-suite { grid-column: 1 / -1; margin: 8px 10px 0 0; }
 .ts-entree-menu { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: var(--e-3); margin: 10px 10px 2px 0; }
 .ts-acteur { text-decoration: underline 3px; text-underline-offset: 4px; }
-.ts-acteur-joueur { text-decoration-color: var(--camp-joueur); }
+.ts-acteur-joueurs { text-decoration-color: var(--camp-joueur); }
 .ts-acteur-ennemi { text-decoration-color: var(--camp-ennemi); }
 .ts-acteur-allie { text-decoration-color: var(--camp-allie); }
 .ts-acteur-neutre { text-decoration-style: dashed; text-decoration-color: var(--camp-neutre); }
@@ -275,7 +253,8 @@
 .ts-propre-regle:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 3px; }
 .ts-propre-de { display: grid; place-items: center; flex: none; width: 48px; height: 48px; }
 .ts-propre-pas { display: inline-flex; align-items: center; gap: var(--ecart-l); }
-.ts-propre-pas > :where(.ts-case-prov) { min-width: 68px; }
+.ts-propre-pas .case-boite-chiffre { min-width: 68px; }
+.ts-propre-pas .case-boite-chiffre :where(small) { font-size: var(--t-16); letter-spacing: 0; }
 .ts-propre-texte { flex: 1; min-width: 200px; line-height: 1.4; }
 .ts-propre-aide { flex: 1; min-width: 200px; color: var(--encre-2); font-size: var(--t-14); line-height: 1.35; }
 .ts-jauge { display: inline-flex; }
@@ -289,7 +268,7 @@
 .ts-propre-serree > :where(.ts-propre-nom) { min-width: 0; gap: var(--e-2); }
 .ts-propre-serree :where(.ts-propre-nom b, .ts-propre-regle) { font-size: var(--t-16); }
 .ts-propre-serree :where(.ts-propre-de) { width: var(--cible); height: var(--cible); }
-.ts-propre-serree :where(.ts-propre-pas > .ts-case-prov) { min-width: 56px; }
+.ts-propre-serree .ts-propre-pas .case-boite-chiffre { min-width: 56px; }
 
 @media (prefers-reduced-motion: reduce) {
   .ts-dernier-jet { animation: none; }

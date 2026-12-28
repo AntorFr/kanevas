@@ -1,14 +1,15 @@
 import { Ellipsis, Undo2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { BlocTable } from './bloc-table';
+import { BlocTable, MjSeul } from './blocs-table';
+import type { CampTable } from './camp';
 import { ToucheTable } from './touche-table';
 
 /** One line of the journal, already worded: this component holds no rule and reads no entry. */
 export type EntreeJournal = {
   cle: string;
   /** Who did it, underlined at the colour of its side; dashes for someone neutral. */
-  acteur?: { nom: string; camp: 'joueur' | 'ennemi' | 'allie' | 'neutre' };
+  acteur?: { nom: string; camp: CampTable };
   titre: ReactNode;
   detail?: ReactNode;
   /** What the rules ask of the GM after it (`EncadreMj`), or what is still to settle. */
@@ -58,7 +59,7 @@ export function JournalSeance({ attente = [], rounds, menu, onMenu, onRetour, an
   const ligne = (e: EntreeJournal) => <Entree key={e.cle} entree={e} ouverte={menu === e.cle} onMenu={onMenu} onRetour={onRetour} />;
   const vide = attente.length === 0 && rounds.every((r) => r.entrees.length === 0);
   return (
-    <BlocTable famille="ident" titre="Journal" mjSeul bord="aucun" className="ts-journal">
+    <BlocTable famille="ident" titre="Journal" outils={<MjSeul />} nu className="ts-journal">
       <div className="ts-journal-file">
         {attente.length > 0 && <section aria-label="À régler"><h3 className="ts-journal-round">À régler</h3><ul>{attente.map(ligne)}</ul></section>}
         {rounds.filter((r) => r.entrees.length > 0).map((r) => <section key={r.titre} aria-label={r.titre}><h3 className="ts-journal-round">{r.titre}</h3><ul>{r.entrees.map(ligne)}</ul></section>)}

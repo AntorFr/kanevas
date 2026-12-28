@@ -1,9 +1,9 @@
 import { Check, Dices, Minus, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { BlocTable } from './bloc-table';
+import { BlocTable, MjSeul } from './blocs-table';
+import { CaseTable } from './chiffres';
 import { classeFamille, type FamilleTable } from './racine';
-import { CaseProvisoire } from './remplacants';
 import { ToucheTable } from './touche-table';
 
 /** A thing that exists for this session only: a gauge, a counter, a yes or no, a text. */
@@ -35,7 +35,8 @@ function Reglage({ e, serree }: { e: ElementPropre; serree?: boolean }) {
     <>
       <span className="ts-propre-pas" role="group" aria-label={e.nom}>
         <ToucheTable forme="ronde" icone={Minus} nom={`${e.nom} : un de moins`} disabled={valeur <= min} onClick={() => onFixer(valeur - 1)} />
-        <CaseProvisoire famille={e.famille} valeur={valeur} sur={max} nom={`${e.nom} : ${valeur}${max === undefined ? '' : ` sur ${max}`}`} onToucher={f.onSaisir} />
+        {/* The name says the value: the figure is a node (its maximum small after it), which the box does not read. */}
+        <CaseTable seule famille={e.famille} nom={`${e.nom} : ${valeur}${max === undefined ? '' : ` sur ${max}`}`} valeur={<span>{valeur}{max !== undefined && <small>/{max}</small>}</span>} onToucher={f.onSaisir} />
         <ToucheTable forme="ronde" icone={Plus} nom={`${e.nom} : un de plus`} disabled={max !== undefined && valeur >= max} onClick={() => onFixer(valeur + 1)} />
       </span>
       {f.type === 'jauge' && max !== undefined && !serree && (
@@ -72,7 +73,7 @@ export function LignePropre({ element: e, serree }: { element: ElementPropre; se
 export function PropreSeance({ seance, elements }: { seance: string; elements: ElementPropre[] }) {
   if (elements.length === 0) return null;
   return (
-    <BlocTable famille="ident" titre={`Propre à la séance · ${seance}`} mjSeul>
+    <BlocTable famille="ident" titre={`Propre à la séance · ${seance}`} outils={<MjSeul />}>
       <div className="ts-propres">{elements.map((e) => <LignePropre key={e.cle} element={e} />)}</div>
     </BlocTable>
   );

@@ -3,12 +3,15 @@ import { useState, type ReactNode } from 'react';
 
 import { ActionPoste, ActionsPostes } from './action-poste';
 import { ALire } from './a-lire';
+import { Camp, type CampTable } from './camp';
 import { CheminEtapes, ReperesEtape, type EtapeChemin } from './chemin-etapes';
+import { CaseTable } from './chiffres';
 import { FaconDeFaire } from './facon-de-faire';
 import { JournalSeance, type EntreeJournal } from './journal-seance';
 import { EncadreMj, MoitiesTable } from './moities';
 import { OrdreCombat, OrdreMini, type SeparateurOrdre, type TeteOrdre } from './ordre-combat';
 import { OrdreEgalites, type LigneEgalite } from './ordre-egalites';
+import { Portrait } from './portrait';
 import { EtatPlanche, PartiePlanche, RangeePlanche } from './planche';
 import { LignePropre, PropreSeance, type ElementPropre } from './propre-seance';
 import { RacineTable } from './racine';
@@ -17,7 +20,6 @@ import { ApercuEcran, RegieEcran } from './regie-ecran';
 import { DernierJet, RegieJournal, type JetCourt } from './regie-journal';
 import { RegieSons } from './regie-sons';
 import { RegieSuite, RegieSuiteFaite, RegieTour } from './regie-tour';
-import { CaseProvisoire, ImageProvisoire } from './remplacants';
 import { RubanTable, type VisageRuban } from './ruban';
 import { SelecteurScene } from './selecteur-scene';
 import { ToucheTable } from './touche-table';
@@ -28,23 +30,25 @@ import './planche-structure.css';
 // (`EcranExemple`), to lay beside the validated design. The people and the places are those of the example session.
 
 const rien = () => {};
-type Camp = 'joueur' | 'ennemi' | 'allie' | 'neutre';
-const initiales = (nom: string) => nom.split(/\s+/).map((m) => m[0]).join('').slice(0, 2).toUpperCase();
-const image = (nom: string, camp?: Camp) => <ImageProvisoire initiales={initiales(nom)} camp={camp} />;
-const vie = (nom: string, valeur: number, etat?: 'normal' | 'zero' | 'parti') => <CaseProvisoire famille="sante" valeur={valeur} etat={etat} nom={`${nom} : ${valeur} points`} onToucher={rien} />;
-const tete = (nom: string, camp: Camp, points: number, ca: number, plus: Partial<TeteOrdre> = {}): TeteOrdre =>
-  ({ cle: nom, nom, image: image(nom, camp), chiffre: vie(nom, points, points === 0 ? 'zero' : 'normal'), ligne: <>CA <b>{ca}</b></>, ...plus });
+/** The picture of someone, stretched to the box it is given; the name is written beside it, so the frame of the side has no word. */
+const image = (nom: string, camp?: CampTable, eteint?: boolean) => {
+  const portrait = <Portrait nom={nom} taille="plein" eteint={eteint} />;
+  return camp ? <Camp camp={camp} mot={false}>{portrait}</Camp> : portrait;
+};
+const vie = (nom: string, valeur: number, etat?: 'zero' | 'parti') => <CaseTable seule famille="sante" nom={`${nom}, points de vie`} valeur={valeur} etat={etat} onToucher={rien} geste="régler" />;
+const tete = (nom: string, camp: CampTable, points: number, ca: number, plus: Partial<TeteOrdre> = {}): TeteOrdre =>
+  ({ cle: nom, nom, image: image(nom, camp, plus.hors), chiffre: vie(nom, points, points === 0 ? 'zero' : undefined), ligne: <>CA <b>{ca}</b></>, ...plus });
 const coupure = (separateur: string, dit: string): SeparateurOrdre => ({ cle: dit, separateur, dit });
 
 const PERSONNES: (TeteOrdre | SeparateurOrdre)[] = [
-  tete('Ilse Varn', 'joueur', 32, 17), tete('Dorian Hale', 'joueur', 41, 16), tete('Gardes du relais', 'ennemi', 12, 14, { groupe: { debout: 2, effectif: 3 } }),
+  tete('Ilse Varn', 'joueurs', 32, 17), tete('Dorian Hale', 'joueurs', 41, 16), tete('Gardes du relais', 'ennemi', 12, 14, { groupe: { debout: 2, effectif: 3 } }),
   tete('Rhea Maddox', 'ennemi', 24, 16, { marque: { icone: <EyeOff size={14} strokeWidth={2} />, dit: 'cachée aux joueurs' } }),
-  tete('Mina Ostrow', 'joueur', 28, 14), tete('Teo Brandt', 'joueur', 19, 15), tete('Veilleurs', 'ennemi', 9, 13, { groupe: { debout: 3, effectif: 3 } }),
-  tete('Docker', 'neutre', 6, 10), tete('Noor Castellan', 'joueur', 22, 13), tete('Drone du quai', 'allie', 8, 15),
+  tete('Mina Ostrow', 'joueurs', 28, 14), tete('Teo Brandt', 'joueurs', 19, 15), tete('Veilleurs', 'ennemi', 9, 13, { groupe: { debout: 3, effectif: 3 } }),
+  tete('Docker', 'neutre', 6, 10), tete('Noor Castellan', 'joueurs', 22, 13), tete('Drone du quai', 'allie', 8, 15),
   coupure('R2', 'Round 2'), tete('Capitaine', 'ennemi', 0, 16, { hors: true }),
 ];
 const VAISSEAUX: (TeteOrdre | SeparateurOrdre)[] = [
-  tete('Le Colibri', 'joueur', 20, 16), tete('La Mante', 'joueur', 20, 14), tete('Le Butor', 'ennemi', 8, 16), tete('Le Butor 2', 'ennemi', 8, 16),
+  tete('Le Colibri', 'joueurs', 20, 16), tete('La Mante', 'joueurs', 20, 14), tete('Le Butor', 'ennemi', 8, 16), tete('Le Butor 2', 'ennemi', 8, 16),
   tete('La tourelle du relais', 'ennemi', 0, 0, { chiffre: undefined, ligne: undefined, phrase: 'Encore 3 tours' }), tete('Le Busard', 'ennemi', 0, 0, { chiffre: undefined, ligne: undefined, phrase: 'Détruit', hors: true }),
 ];
 
@@ -56,7 +60,7 @@ const ROUNDS: { titre: string; entrees: EntreeJournal[] }[] = [
   ] },
   { titre: 'Round 1', entrees: [
     { cle: 'e3', acteur: { nom: 'Gardes du relais', camp: 'ennemi' }, titre: 'n° 3 à terre', suite: jet('Gardes du relais'), retour: 'Le garde n° 3 se relève.' },
-    { cle: 'e2', acteur: { nom: 'Dorian Hale', camp: 'joueur' }, titre: 'Fusil du relais, 17 ≥ 14', detail: '1d10 + 1 : 8', annulee: 'annulé, ne compte plus' },
+    { cle: 'e2', acteur: { nom: 'Dorian Hale', camp: 'joueurs' }, titre: 'Fusil du relais, 17 ≥ 14', detail: '1d10 + 1 : 8', annulee: 'annulé, ne compte plus' },
     { cle: 'e1', titre: 'Initiative des adversaires', detail: 'Gardes du relais 6, Rhea Maddox 5, Veilleurs 3' },
   ] },
 ];
@@ -70,7 +74,7 @@ const ETAPES: EtapeChemin[] = [
   { cle: 'reserve', nom: 'La réserve', etat: 'a-venir' }, { cle: 'balise', nom: 'La balise', etat: 'a-venir' },
 ];
 const GENS: VisageRuban[][] = [
-  ['Ilse Varn', 'Dorian Hale', 'Mina Ostrow', 'Teo Brandt', 'Noor Castellan'].map((nom) => ({ cle: nom, nom, image: image(nom, 'joueur') })),
+  ['Ilse Varn', 'Dorian Hale', 'Mina Ostrow', 'Teo Brandt', 'Noor Castellan'].map((nom) => ({ cle: nom, nom, image: image(nom, 'joueurs') })),
   ['Rhea Maddox', 'Tallow', 'Chef du quai', 'Veilleur', 'Docker', 'Pilote', 'Contremaître', 'Guetteuse', 'Mécanicien', 'Capitaine'].map((nom) => ({ cle: nom, nom, image: image(nom), montre: nom === 'Tallow' })),
 ];
 const LECTURE = 'Le sas s’ouvre sur un quai presque vide. Un homme en combinaison grise vous attend, une tablette sous le bras.\n\n« Vous êtes en retard », dit-il sans lever les yeux.';
@@ -93,7 +97,7 @@ const sons = (enCours: string[]) => (
 
 function Egalites() {
   const [cles, setCles] = useState(['Ilse Varn', 'Dorian Hale', 'Rhea Maddox']);
-  const lignes: LigneEgalite[] = cles.map((nom, i) => ({ cle: nom, nom, image: image(nom, nom === 'Rhea Maddox' ? 'ennemi' : 'joueur'), detail: i === 0 ? 'relance 5' : i === 1 ? 'relance 3' : undefined }));
+  const lignes: LigneEgalite[] = cles.map((nom, i) => ({ cle: nom, nom, image: image(nom, nom === 'Rhea Maddox' ? 'ennemi' : 'joueurs'), detail: i === 0 ? 'relance 5' : i === 1 ? 'relance 3' : undefined }));
   return <OrdreEgalites titre="Égalité à 6, à départager" aide="Glisse pour changer l’ordre." lignes={lignes} relance={{ libelle: '1d8', onToucher: rien }} onOrdre={setCles} />;
 }
 
@@ -119,7 +123,7 @@ const facons = (ouverte: boolean) => (
 
 export function PlancheColonne() {
   return (
-    <PartiePlanche titre="La colonne de droite" texte="344 px, la même dans tous les onglets. Elle ne défile pas : chaque bloc garde sa place, les sons restent en bas.">
+    <PartiePlanche titre="8. La colonne de droite" texte="344 px, la même dans tous les onglets. Elle ne défile pas : chaque bloc garde sa place, les sons restent en bas.">
       <div className="ps-colonnes">
         <EtatPlanche nom="en combat"><RegieTable ecran={ecran('montre', 'Le quai 9 + l’initiative')} tour={<><RegieTour initiative={{ montree: true, onBasculer: rien }} alerte={{ sonne: false, onBasculer: rien }} /><RegieSuite rang="Ensuite · Scène 2" titre="Le relais Kestrel" details={['Image : surprise, à confirmer', 'Sons : Le bruit du quai']} principale={false} onEnchainer={rien} /></>} sons={sons(['Le bruit du quai', 'L’alarme'])} /></EtatPlanche>
         <EtatPlanche nom="l’alerte sonne, on vient d’enchaîner"><RegieTable ecran={ecran('alerte', 'L’alerte, par-dessus le quai')} tour={<><RegieTour alerte={{ sonne: true, onBasculer: rien }} /><RegieSuiteFaite rang="C’est parti · Scène 2" titre="Le relais Kestrel" onAnnuler={rien} /></>} journal={<RegieJournal jets={JETS} combien={2} />} sons={sons([])} /></EtatPlanche>
@@ -144,7 +148,7 @@ export function PlancheColonne() {
 export function PlancheCombat() {
   const [menu, setMenu] = useState<string | null>('e3');
   return (
-    <PartiePlanche titre="Le combat" texte="Toute la largeur pour l’ordre : qui joue, qui vient, ce qu’il leur reste. Toucher une tête la regarde ; seule la touche passe le tour.">
+    <PartiePlanche titre="9. Le combat" texte="Toute la largeur pour l’ordre : qui joue, qui vient, ce qu’il leur reste. Toucher une tête la regarde ; seule la touche passe le tour.">
       <div className="ps-pile">
         <OrdreCombat titre="Embuscade au relais" round={1} aide="touche les PV pour les changer" onTous={rien} tetes={PERSONNES} tour="Dorian Hale" regardee="Mina Ostrow" onRegarder={rien} suivant={{ precision: 'Gardes du relais', onToucher: rien }} onAjouter={rien} onFinir={rien} />
         <OrdreCombat titre="Accrochage dans le sillage" format="vaisseaux" round={2} tetes={VAISSEAUX} tour="Le Colibri" onRegarder={rien} suivant={{ raison: 'Un tir à régler', onToucher: rien }} onAjouter={rien} onFinir={rien} />
@@ -155,7 +159,7 @@ export function PlancheCombat() {
         <div className="ps-panneau"><Egalites /></div>
       </RangeePlanche>
       <RangeePlanche nom="Journal" regle="Ce qui attend d’abord, puis round par round. Chaque ligne se reprend seule ; annulée, elle reste, barrée.">
-        <div className="ps-journal"><JournalSeance attente={[{ cle: 'a1', acteur: { nom: 'Ilse Varn', camp: 'joueur' }, titre: 'Pistolet court, 15', detail: 'Sur qui ?', suite: <div className="ts-reperes"><ToucheTable marge="serree">Gardes n° 1</ToucheTable><ToucheTable marge="serree">Rhea Maddox</ToucheTable></div> }]} rounds={ROUNDS} menu={menu} onMenu={setMenu} onRetour={rien} annuler={{ onToucher: rien }} des={<span className="ts-petit">les dés libres (D2)</span>} /></div>
+        <div className="ps-journal"><JournalSeance attente={[{ cle: 'a1', acteur: { nom: 'Ilse Varn', camp: 'joueurs' }, titre: 'Pistolet court, 15', detail: 'Sur qui ?', suite: <div className="ts-reperes"><ToucheTable marge="serree">Gardes n° 1</ToucheTable><ToucheTable marge="serree">Rhea Maddox</ToucheTable></div> }]} rounds={ROUNDS} menu={menu} onMenu={setMenu} onRetour={rien} annuler={{ onToucher: rien }} des={<span className="ts-petit">les dés libres (D2)</span>} /></div>
         <div className="ps-journal ps-court"><JournalSeance rounds={[]} menu={null} onMenu={rien} onRetour={rien} annuler={{ onToucher: rien, raison: 'Rien à reprendre' }} /></div>
       </RangeePlanche>
       <RangeePlanche nom="Action de poste" regle="Le nom, le prix, le jet. Impossible : elle reste à sa place, éteinte, et dit pourquoi.">
@@ -167,7 +171,7 @@ export function PlancheCombat() {
 
 export function PlancheNotes() {
   return (
-    <PartiePlanche titre="Les notes" texte="Ce qui se dit aux joueurs d’un côté, ce qui est au MJ de l’autre. Un obstacle : les façons de le passer, avec leur jet.">
+    <PartiePlanche titre="10. Les notes" texte="Ce qui se dit aux joueurs d’un côté, ce qui est au MJ de l’autre. Un obstacle : les façons de le passer, avec leur jet.">
       <div className="ps-pile">
         <CheminEtapes nom="Le chemin du relais" etapes={ETAPES} courante="relais" onChoisir={rien} />
         <MoitiesTable joueurs={<ALire place="moitie">{LECTURE}</ALire>} mj={<><EncadreMj icone={Siren}><b>Méfiance à 4</b> : la ronde passe deux fois plus souvent.</EncadreMj>{facons(true)}<EncadreMj forte icone={Siren}><b>Méfiance à 6</b> : la ronde donne l’alerte.</EncadreMj></>} />
@@ -182,7 +186,7 @@ export function PlancheNotes() {
 export function PlancheFiches() {
   const [visage, setVisage] = useState('Mina Ostrow');
   return (
-    <PartiePlanche titre="Les fiches" texte="Le ruban passe d’une personne à l’autre ; ce qui n’existe que pour cette séance a son bloc.">
+    <PartiePlanche titre="11. Les fiches" texte="Le ruban passe d’une personne à l’autre ; ce qui n’existe que pour cette séance a son bloc.">
       <div className="ps-pile">
         <RubanTable retour={{ icone: LayoutGrid, nom: 'Tous les personnages', onToucher: rien }} groupes={GENS} courant={visage} onChoisir={setVisage} />
         <RubanTable format="vaisseaux" nom="Passer à un autre vaisseau" retour={{ icone: ArrowLeft, nom: 'Revenir au combat', onToucher: rien }} groupes={[['Le Colibri', 'La Mante'].map((nom) => ({ cle: nom, nom, image: image(nom) })), [{ cle: 'Le Butor', nom: 'Le Butor', image: image('Le Butor') }]]} courant="La Mante" onChoisir={rien} />

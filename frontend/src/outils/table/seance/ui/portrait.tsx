@@ -16,8 +16,8 @@ const LARGEURS = { s: 40, m: 72, l: 128, xl: 176 } as const;
 export function Portrait({ nom, src, taille = 'm', tour, montre, eteint, cadrage, dit }: {
   nom: string;
   src?: string | null;
-  /** 40, 72, 128, 176, or a width in pixels. */
-  taille?: keyof typeof LARGEURS | number;
+  /** 40, 72, 128, 176, or a width in pixels; `plein` fills the box it is put in, whatever its shape (a head of the order, a ship). */
+  taille?: keyof typeof LARGEURS | number | 'plein';
   tour?: boolean;
   montre?: boolean;
   eteint?: boolean;
@@ -26,11 +26,11 @@ export function Portrait({ nom, src, taille = 'm', tour, montre, eteint, cadrage
   /** Accessible name, when the name is not written beside it. */
   dit?: string;
 }) {
-  const largeur = typeof taille === 'number' ? taille : LARGEURS[taille];
-  const classes = ['ts-portrait', largeur >= 100 && 'ts-grand', tour && 'ts-tour', montre && 'ts-montre', eteint && 'ts-eteint'].filter(Boolean).join(' ');
-  const style = { width: largeur, ...(cadrage === undefined ? {} : { '--ts-cadrage': `${cadrage}%` }) } as CSSProperties;
+  const largeur = taille === 'plein' ? undefined : typeof taille === 'number' ? taille : LARGEURS[taille];
+  const classes = ['ts-portrait', largeur === undefined ? 'ts-plein' : largeur >= 100 && 'ts-grand', tour && 'ts-tour', montre && 'ts-montre', eteint && 'ts-eteint'].filter(Boolean).join(' ');
+  const style = { ...(largeur === undefined ? {} : { width: largeur }), ...(cadrage === undefined ? {} : { '--ts-cadrage': `${cadrage}%` }) } as CSSProperties;
   return (
-    <span className={classes} style={style} {...(dit ? { role: 'img', 'aria-label': dit } : {})}>
+    <span className={classes} {...(Object.keys(style).length ? { style } : {})} {...(dit ? { role: 'img', 'aria-label': dit } : {})}>
       {src ? <img src={src} alt="" /> : <span className="ts-initiales" aria-hidden="true">{initiales(nom)}</span>}
     </span>
   );

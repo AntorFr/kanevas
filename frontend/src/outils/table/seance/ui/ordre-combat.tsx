@@ -1,7 +1,7 @@
 import { ArrowLeft, Flag, Plus, User } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { BlocTable } from './bloc-table';
+import { BlocTable } from './blocs-table';
 import { useGarderVisible } from './garder-visible';
 import { ToucheTable } from './touche-table';
 
@@ -76,7 +76,7 @@ export function OrdreCombat({ titre, round, aide, onTous, tetes, tour, regardee,
   const file = useGarderVisible<HTMLOListElement>(tour);
   return (
     <BlocTable
-      famille="combat" titre={titre} bord="aucun" className={`ts-ordre${format === 'vaisseaux' ? ' ts-ordre-vaisseaux' : ''}`}
+      famille="combat" titre={titre} nu className={`ts-ordre${format === 'vaisseaux' ? ' ts-ordre-vaisseaux' : ''}`}
       outils={onTous && <ToucheTable icone={ArrowLeft} marge="etroite" className="ts-ordre-tous" onClick={onTous}>Tous les combats</ToucheTable>}
       aide={<>{aide}<b>Round {round}</b></>}
     >

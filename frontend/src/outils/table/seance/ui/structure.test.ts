@@ -38,7 +38,6 @@ const css = readFileSync(new URL('./structure.css', import.meta.url), 'utf8').re
 const SOURCES: [string, string][] = [
   ['a-lire', readFileSync(new URL('./a-lire.tsx', import.meta.url), 'utf8')],
   ['action-poste', readFileSync(new URL('./action-poste.tsx', import.meta.url), 'utf8')],
-  ['bloc-table', readFileSync(new URL('./bloc-table.tsx', import.meta.url), 'utf8')],
   ['chemin-etapes', readFileSync(new URL('./chemin-etapes.tsx', import.meta.url), 'utf8')],
   ['facon-de-faire', readFileSync(new URL('./facon-de-faire.tsx', import.meta.url), 'utf8')],
   ['garder-visible', readFileSync(new URL('./garder-visible.ts', import.meta.url), 'utf8')],
@@ -52,7 +51,6 @@ const SOURCES: [string, string][] = [
   ['regie-journal', readFileSync(new URL('./regie-journal.tsx', import.meta.url), 'utf8')],
   ['regie-sons', readFileSync(new URL('./regie-sons.tsx', import.meta.url), 'utf8')],
   ['regie-tour', readFileSync(new URL('./regie-tour.tsx', import.meta.url), 'utf8')],
-  ['remplacants', readFileSync(new URL('./remplacants.tsx', import.meta.url), 'utf8')],
   ['ruban', readFileSync(new URL('./ruban.tsx', import.meta.url), 'utf8')],
   ['selecteur-scene', readFileSync(new URL('./selecteur-scene.tsx', import.meta.url), 'utf8')],
   ['planche-structure', readFileSync(new URL('./planche-structure.tsx', import.meta.url), 'utf8')],
@@ -240,7 +238,7 @@ test('journal : à régler d’abord, un retour par ligne, une ligne annulée re
   const p = { menu: 'b', onMenu: rien, onRetour: rien, annuler: { onToucher: rien, raison: 'Rien à reprendre' } };
   const html = r(JournalSeance, {
     ...p, attente: [e('a', { suite: 'SUR QUI' })],
-    rounds: [{ titre: 'Round 1', entrees: [e('b', { acteur: { nom: 'Ilse', camp: 'joueur' }, retour: 'Rend 4 points.' }), e('c', { annulee: 'annulé', retour: 'x', suite: 'PLUS RIEN' }), e('d', { acteur: { nom: 'Docker', camp: 'neutre' } })] }, { titre: 'Round 0', entrees: [] }],
+    rounds: [{ titre: 'Round 1', entrees: [e('b', { acteur: { nom: 'Ilse', camp: 'joueurs' }, retour: 'Rend 4 points.' }), e('c', { annulee: 'annulé', retour: 'x', suite: 'PLUS RIEN' }), e('d', { acteur: { nom: 'Docker', camp: 'neutre' } })] }, { titre: 'Round 0', entrees: [] }],
   });
   assert.ok(html.indexOf('SUR QUI') < html.indexOf('Round 1'));
   assert.doesNotMatch(html, /Round 0|PLUS RIEN|Rien encore/);
@@ -248,7 +246,7 @@ test('journal : à régler d’abord, un retour par ligne, une ligne annulée re
   assert.match(html, /aria-label="Menu : Ilse titre-b" aria-expanded="true"/);
   assert.match(html, /Rend 4 points\..*Annuler l’action/);
   assert.match(html, /<s>titre-c<\/s>.*annulé/);
-  assert.match(html, /ts-acteur-joueur">Ilse.*ts-acteur-neutre">Docker/);
+  assert.match(html, /ts-acteur-joueurs">Ilse.*ts-acteur-neutre">Docker/);
   assert.match(regle('.ts-acteur-neutre'), /dashed/);
   assert.match(html, / disabled=""[^>]*>.*Rien à reprendre/);
   assert.match(html, /MJ seul/);
@@ -320,17 +318,17 @@ test('propre à la séance : les quatre formes, arrêtées à leurs bouts ; serr
   assert.match(r(LignePropre, { element: e({ type: 'case', oui: true, onBasculer: rien }) }), /aria-label="Méfiance : oui" aria-pressed="true"/);
   assert.match(r(LignePropre, { element: e({ type: 'texte', texte: 'Pistolet court' }) }), /Pistolet court/);
   assert.equal(r(PropreSeance, { seance: 'Le quai 9', elements: [] }), '');
-  assert.match(r(PropreSeance, { seance: 'Le quai 9', elements: [e({ type: 'texte', texte: 'x' })] }), /Propre à la séance · Le quai 9<\/h2>.*MJ seul/);
+  assert.match(r(PropreSeance, { seance: 'Le quai 9', elements: [e({ type: 'texte', texte: 'x' })] }), /<h2><span[^>]*>Propre à la séance · Le quai 9<\/span>.*MJ seul.*<\/h2>/);
 });
 
 test('mesures : 44 px au moins sous le doigt, 14 px au moins pour un texte, ni opacité ni position fixe', () => {
-  for (const [s, p] of [['.ts-selecteur', 'height'], ['.ts-ordre-qui', 'height'], ['.ts-ordre-mini-tete', 'height'], ['.ts-ordre-mini-tete', 'width'], ['.ts-ruban-image', 'height'], ['.ts-ruban-image', 'width'], ['.ts-etape', 'min-height'], ['.ts-jauge-cran', 'height'], ['.ts-jauge-cran', 'width'], ['.ts-case-prov', 'height'], ['.ts-son', 'min-height'], ['.ts-acte', 'min-height'], ['.ts-propre-de', 'height'], ['.ts-egalite', 'min-height']] as const)
+  for (const [s, p] of [['.ts-selecteur', 'height'], ['.ts-ordre-qui', 'height'], ['.ts-ordre-mini-tete', 'height'], ['.ts-ordre-mini-tete', 'width'], ['.ts-ruban-image', 'height'], ['.ts-ruban-image', 'width'], ['.ts-etape', 'min-height'], ['.ts-jauge-cran', 'height'], ['.ts-jauge-cran', 'width'], ['.ts-propre-pas .case-boite-chiffre', 'min-width'], ['.ts-acte', 'min-height'], ['.ts-propre-de', 'height'], ['.ts-egalite', 'min-height']] as const)
     assert.ok(nombre(s, p) >= 44, `${s} ${p}`);
   // Two small pieces of text whose zone is larger than what is seen: 8 px above and below 28, 12 px above and below a line of 20.
   assert.ok(nombre('.ts-ordre-tous', 'min-height') + 2 * 8 >= 44 && /inset: -8px 0/.test(regle('.ts-ordre-tous::after')));
   assert.ok(16 * 1.25 + 2 * 12 >= 44 && /inset: -12px -4px/.test(regle('.ts-propre-regle::after')));
   const tailles = [...css.matchAll(/font-size:\s*([^;}]+)/g), ...css.matchAll(/font:\s*(?:\d+ )?([^/;]+)\//g)].map((m) => m[1]!);
-  assert.ok(tailles.length >= 35);
+  assert.ok(tailles.length >= 30);
   for (const t of tailles) assert.ok(parseFloat(t.replace(/^var\(--t-(\d+)\)$/, '$1')) >= 14, t);
   assert.doesNotMatch(css, /opacity|position: fixed/);
 });

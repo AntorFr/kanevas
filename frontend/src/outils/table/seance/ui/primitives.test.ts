@@ -178,6 +178,8 @@ test('Portrait, camp : les initiales sans les petits mots ; le tour, le montré 
   for (const [nom, i] of [['Ilse Varn', 'IV'], ['La Mante', 'M'], ['Gardes du relais', 'GR'], ['L’Ombre', 'O'], ['le', 'L'], ['Élan', 'É'], ['  ', '?']]) assert.equal(P.initiales(nom), i, nom);
   assert.match(html(P.Portrait, { nom: 'Ilse Varn' }), /^<span class="ts-portrait" style="width:72px"><span class="ts-initiales" aria-hidden="true">IV<\/span><\/span>$/);
   assert.match(html(P.Portrait, { nom: 'Ilse Varn', src: 'x.webp', taille: 'l', tour: true, montre: true, eteint: true, cadrage: 20, dit: 'Ilse Varn' }), /<span class="ts-portrait ts-grand ts-tour ts-montre ts-eteint" style="width:128px;--ts-cadrage:20%" role="img" aria-label="Ilse Varn"><img src="x.webp" alt=""\/>/);
+  // Stretched: no width of its own, it fills the box it is put in.
+  assert.equal(html(P.Portrait, { nom: 'Le Colibri', taille: 'plein' }), '<span class="ts-portrait ts-plein"><span class="ts-initiales" aria-hidden="true">C</span></span>');
   const mots = P.CAMPS.map((camp: string) => html(P.Camp, { camp }, 'x').match(/ts-camp-mot">([^<]+)/)?.[1]);
   assert.deepEqual(mots, [undefined, undefined, 'allié', 'neutre']);
   assert.doesNotMatch(html(P.Camp, { camp: 'allie', mot: false }, 'x'), /ts-camp-mot/);

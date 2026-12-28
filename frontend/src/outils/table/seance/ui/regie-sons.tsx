@@ -1,27 +1,10 @@
-import { AudioWaveform, Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 
 import { SectionRegie } from './regie';
+import { ToucheSon } from './touche-son';
 import { ToucheTable } from './touche-table';
 
-/** A sound under the finger: lit while it plays. Also used in the notes of a scene. */
-export function ToucheSon({ nom, joue, ambiance, raison, onToucher }: {
-  nom: string;
-  joue: boolean;
-  /** A background that lasts, not a short sound. */
-  ambiance?: boolean;
-  /** Why it cannot play here (« pas sur cet iPad »). */
-  raison?: string;
-  onToucher: () => void;
-}) {
-  const Icone = ambiance ? AudioWaveform : Volume2;
-  return (
-    <ToucheTable forme="libre" className="ts-son" choisie={joue} disabled={raison !== undefined} onClick={onToucher}>
-      <Icone size={16} strokeWidth={1.75} aria-hidden="true" />
-      <span className="ts-son-nom">{nom}{raison && <small>{raison}</small>}</span>
-    </ToucheTable>
-  );
-}
-
+/** A sound at hand in the column; `ambiance`: a background that lasts, not a short sound. Drawn by `ToucheSon` (`touche-son.tsx`). */
 export type SonFavori = { cle: string; nom: string; joue: boolean; ambiance?: boolean; raison?: string };
 
 /** Last block of the column, always at its foot: what plays, one key to stop it all, two to four sounds at hand, all the others. */
@@ -48,7 +31,7 @@ export function RegieSons({ enCours, muet, onVolume, volumeOuvert, onToutCouper,
       </div>
       {favoris.length > 0 && (
         <div className="ts-regie-deux">
-          {favoris.map((s) => <ToucheSon key={s.cle} nom={s.nom} joue={s.joue} ambiance={s.ambiance} raison={s.raison} onToucher={() => onSon(s.cle)} />)}
+          {favoris.map((s) => <ToucheSon key={s.cle} titre={s.nom} lecture={s.ambiance ? 'fond' : 'bruitage'} joue={s.joue} raison={s.raison} onClick={() => onSon(s.cle)} />)}
         </div>
       )}
       <ToucheTable large ouverte={tousOuverts} onClick={onTous}>Tous les sons</ToucheTable>

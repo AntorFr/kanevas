@@ -47,6 +47,8 @@
 /* ---- Keys laid out for one use ---- */
 .ts-son { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 50px; padding: 4px 8px 4px 10px; font-weight: 400; }
 .ts-son > :where(span) { min-width: 0; overflow-wrap: break-word; }
+.ts-son-nom { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.2; }
+.ts-son-nom > :where(small) { display: block; }
 .ts-son > :where(svg) { color: var(--k-encre-2); }
 .ts-son:where([aria-pressed="true"]) > :where(svg) { color: inherit; fill: currentColor; }
 .ts-touche-de { display: inline-grid; place-items: center; width: 48px; height: 48px; flex: none; }
@@ -141,6 +143,8 @@
 .ts-portrait::after { content: ""; position: absolute; inset: 0; border-radius: inherit; corner-shape: inherit; box-shadow: var(--image-lisere); pointer-events: none; }
 .ts-initiales { position: absolute; inset: 0; display: grid; place-content: center; color: var(--texte-2); font: 600 var(--t-22)/1 var(--police-titre); }
 .ts-portrait:where(.ts-grand) > :where(.ts-initiales) { font-size: var(--t-40); }
+.ts-portrait:where(.ts-plein) { width: 100%; height: 100%; aspect-ratio: auto; }
+.ts-portrait:where(.ts-plein) > :where(.ts-initiales) { font-size: var(--t-16); }
 .ts-portrait:where(.ts-montre) { box-shadow: 0 0 0 3px var(--table); }
 .ts-portrait:where(.ts-tour) { box-shadow: var(--anneau); }
 .ts-portrait:where(.ts-tour.ts-montre) { box-shadow: var(--anneau), 0 0 0 7.5px var(--table); }
@@ -153,6 +157,7 @@
 /* The side is the frame, drawn on the picture: it takes no place, and a ring around still says whose turn it is. */
 .ts-camp > :where(.ts-portrait)::after { box-sizing: border-box; border: var(--trait-camp) solid var(--camp); box-shadow: none; }
 .ts-camp:where(.ts-camp-neutre) > :where(.ts-portrait)::after { border-style: dashed; }
+.ts-camp > .ts-plein { border-radius: inherit; }
 .ts-camp-mot { position: absolute; left: 50%; bottom: -6px; z-index: 1; padding: 1px 7px; border-radius: 7px; translate: -50% 0; background: var(--camp); color: var(--sur-accent); font: 700 var(--t-14)/1.2 var(--police-texte); white-space: nowrap; }
 
 /* ---- Who is hit ---- */

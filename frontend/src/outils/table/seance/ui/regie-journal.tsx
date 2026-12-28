@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { BlocTable, PastilleMj } from './bloc-table';
+import { BlocTable, MjSeul } from './blocs-table';
 import { classeFamille, type FamilleTable } from './racine';
 import { ToucheTable } from './touche-table';
 
@@ -39,7 +39,7 @@ export function RegieJournal({ jets, des, combien = 5 }: {
   combien?: number;
 }) {
   return (
-    <BlocTable famille="ident" titre="Derniers jets" mjSeul bord="aucun" className="ts-regie-journal">
+    <BlocTable famille="ident" titre="Derniers jets" outils={<MjSeul />} nu className="ts-regie-journal">
       {des && <div className="ts-journal-bac">{des}</div>}
       {jets.length
         ? <ol className="ts-jets">{jets.slice(0, combien).map((j) => <li key={j.cle}><LigneJet jet={j} /></li>)}</ol>
@@ -57,7 +57,7 @@ export function DernierJet({ jet, children, onFermer }: {
 }) {
   return (
     <div className="ts-dernier-jet" role="status">
-      <div className="ts-dernier-tete"><b>Dernier jet</b><PastilleMj /><ToucheTable forme="icone" variante="fantome" icone={X} nom="Fermer le dernier jet" onClick={onFermer} /></div>
+      <div className="ts-dernier-tete"><b>Dernier jet</b><MjSeul /><ToucheTable forme="icone" variante="fantome" icone={X} nom="Fermer le dernier jet" onClick={onFermer} /></div>
       <div className="ts-dernier-corps"><LigneJet jet={jet} />{children}</div>
     </div>
   );
