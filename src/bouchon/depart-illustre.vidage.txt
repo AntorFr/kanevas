@@ -560,7 +560,7 @@
 {"univers_id":6,"outil":"swn/vaisseaux","active":1,"visibilite_mj":null,"visibilite_joueur":null,"reglages":"{}","version_reglages":0,"version_catalogue":null}
 {"univers_id":13,"outil":"swn/personnages","active":null,"visibilite_mj":null,"visibilite_joueur":null,"reglages":"{}","version_reglages":0,"version_catalogue":"armes-confins-1"}
 {"univers_id":13,"outil":"swn/seance","active":1,"visibilite_mj":null,"visibilite_joueur":null,"reglages":"{}","version_reglages":0,"version_catalogue":"confins-1"}
-{"univers_id":13,"outil":"table/seance","active":1,"visibilite_mj":null,"visibilite_joueur":null,"reglages":"{}","version_reglages":0,"version_catalogue":null}
+{"univers_id":13,"outil":"table/seance","active":1,"visibilite_mj":1,"visibilite_joueur":1,"reglages":"{}","version_reglages":0,"version_catalogue":null}
 ## pieces_jointes (0)
 ## propositions (0)
 ## recherche_fiches (57)
@@ -1090,7 +1090,7 @@
 {"seance_id":1,"cle":"sillage","position":2,"titre":"Le sillage","section_id":62,"section_cle":"le-sillage"}
 {"seance_id":2,"cle":"ferraille","position":0,"titre":"La ferraille","section_id":63,"section_cle":"la-ferraille"}
 ## seance_seances (2)
-{"id":1,"univers_id":13,"cle":"la-balise-muette","titre":"La balise muette","serie":"Les Confins","statut":"preparee","ouverture":"personne","mj_id":1,"version":4,"cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","ouverte_le":null,"close_le":null}
+{"id":1,"univers_id":13,"cle":"la-balise-muette","titre":"La balise muette","serie":"Les Confins","statut":"preparee","ouverture":"membres","mj_id":1,"version":4,"cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","ouverte_le":null,"close_le":null}
 {"id":2,"univers_id":13,"cle":"les-epaves-de-cendrefer","titre":"Les épaves de Cendrefer","serie":"Les Confins","statut":"preparee","ouverture":"personne","mj_id":1,"version":3,"cree_le":"<masque:horloge>","modifie_le":"<masque:horloge>","ouverte_le":null,"close_le":null}
 ## sections (63)
 {"id":1,"fiche_id":1,"titre":"Apparence","ordre":1,"contenu":"Grand, voûté. Il règne sur [[12|Port-Sel]].","version":2,"modifie_le":"<masque:horloge>","joueurs_lisent":1,"joueurs_ecrivent":0,"auteur_id":null,"auteur_lit":0,"auteur_ecrit":0,"cle":"apparence","contenu_public":"Grand, voûté. Il règne sur [[12|Port-Sel]].","gere_par":null,"source_version":null}

@@ -14,7 +14,7 @@ import { creerFiche, lireFiche } from '../../services/fiches.js';
 import { ajouterFichier, assurerFichier } from '../../services/fichiers.js';
 import type { JetonRequete } from '../../services/jetons.js';
 import { ajouterMembre } from '../../services/membres.js';
-import { poserActivation } from '../../services/outils.js';
+import { poserActivation, poserVisibilite } from '../../services/outils.js';
 import { ecrireContenu } from '../../services/sections.js';
 import { attendreMesures } from '../../services/sons-mesures.js';
 import { deposerSon, poserSonsDeSection, type EntreeSonSaisie } from '../../services/sons.js';
@@ -415,6 +415,7 @@ export async function semerSeance(db: Db, racine: string = attachmentsDir): Prom
   const niveau = { niveau: 'univers' as const, id: u };
   // The core first: a tool that brings rules is refused while the session is off.
   for (const cle of ['table/seance', 'swn/seance']) poserActivation(db, antorId, niveau, cle, true);
+  poserVisibilite(db, antorId, niveau, 'table/seance', { mj: true, joueur: true }); // the players' screen reads by it
   semerGalaxieEssai(db, u);
 
   // Sounds, then pictures under their keys: the sheets, the catalogues and the elements name them.
@@ -499,7 +500,7 @@ export async function semerSeance(db: Db, racine: string = attachmentsDir): Prom
 
   // « La balise muette », ready.
   const scenes = { quai: 'quai', relais: 'relais', sillage: 'sillage' };
-  let version = poserSeance(db, antor, u, SEANCE_PRETE, { titre: 'La balise muette', serie: 'Les Confins' }).version;
+  let version = poserSeance(db, antor, u, SEANCE_PRETE, { titre: 'La balise muette', serie: 'Les Confins', ouverture: 'membres' }).version;
   version = poserScenarios(db, antor, u, SEANCE_PRETE, { version_lue: version, scenarios: [{ fiche: balise.cle }] }).version;
   version = poserScenes(db, antor, u, SEANCE_PRETE, {
     version_lue: version,
