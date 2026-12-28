@@ -9,6 +9,7 @@ import { BlocSystemes, lignesSystemes, type ListeSystemes } from './systemes';
 import { Alerte, Bouton, Case, ChoixSegmente, Champ, Fenetre, ListeAcces, ValeurCopiable, type ChoixAcces } from '../../ui';
 import {
   corpsAcces,
+  casesOutils,
   corpsSystemes,
   formeDe,
   formeVide,
@@ -82,7 +83,8 @@ export function FormulaireJeton({
   const [ouvertLe, setOuvertLe] = useState(jeton?.modifieParAdmin?.le ?? null);
   const [courant, setCourant] = useState<JetonVue | undefined>(jeton);
   const [enCours, setEnCours] = useState(false);
-  const [echec, setEchec] = useState<string | null>(null);
+  // `refus`: the server answered 4xx with its own sentence, which stays until the next change; else it did not arrive.
+  const [echec, setEchec] = useState<{ texte: string; refus: boolean } | null>(null);
   const [changes, setChanges] = useState(false);
   const [revoque, setRevoque] = useState(false);
   const [montre, setMontre] = useState<{ nom: string; valeur: string } | null>(null);
@@ -124,7 +126,11 @@ export function FormulaireJeton({
   const lignesSys = lus.etat === 'ok' ? lignesSystemes(lus.liste, sys, courant, refus) : [];
   const attendSystemes = !creation && lus.etat === 'chargement';
 
+  /** Called by every change of the box: a refusal no longer says anything about what is typed. */
+  const changer = () => setEchec((e) => (e?.refus ? null : e));
+
   function poserSysteme(id: number, v: NiveauSysteme) {
+    changer();
     setRefus((r) => {
       if (!r.has(id)) return r;
       const n = new Set(r);
@@ -133,13 +139,13 @@ export function FormulaireJeton({
     });
     setSys((m) => ({ ...m, [id]: v }));
   }
-  // A tool the token carries and the owner can no longer offer stays listed (by its key), checked and clearable.
-  const portesNonOffrables: OutilOffrable[] = (courant?.outils ?? [])
-    .filter((c) => !outilsOffrables.some((o) => o.cle === c))
-    .map((c) => ({ cle: c, libelle: c, module: '', libelleModule: '', univers: [] }));
-  const outilsListes = [...outilsOffrables, ...portesNonOffrables];
+  // Recomputed at each change of the accesses, without a request (AD-sans-systeme-2); only the checked boxes are sent.
+  const cases = casesOutils(outilsOffrables, outils, courant?.outils ?? [], forme, univers, admin);
+  const envoyes = cases.filter((c) => c.coche).map((c) => c.outil.cle);
+  const mjQuelquePart = univers.some((u) => u.role === 'mj');
 
   function poser(id: number, v: ChoixAcces) {
+    changer();
     setSansListe(false);
     setForme((f) => (f.tous ? { ...f, exceptions: { ...f.exceptions, [id]: v } } : { ...f, liste: { ...f.liste, [id]: v } }));
   }
@@ -148,7 +154,7 @@ export function FormulaireJeton({
     e?.preventDefault();
     if (enCours || attendSystemes) return;
     if (creation && nom.trim() === '') return setNomVide(true);
-    if (!contenu && outils.length === 0) return setSansPermission(true);
+    if (!contenu && envoyes.length === 0) return setSansPermission(true);
     if (listeVide(forme)) return setSansListe(true);
     setEnCours(true);
     setEchec(null);
@@ -162,7 +168,7 @@ export function FormulaireJeton({
           dureeJours: Number(duree),
           acces: corpsAcces(forme),
           contenu,
-          outils,
+          outils: envoyes,
           ...systemes,
         });
         setMontre({ nom: nom.trim(), valeur: r.valeur });
@@ -184,11 +190,14 @@ export function FormulaireJeton({
           }
           return;
         }
-        await appeler('PATCH', url, { acces: corpsAcces(forme), contenu, outils, ...systemes });
+        await appeler('PATCH', url, { acces: corpsAcces(forme), contenu, outils: envoyes, ...systemes });
         onChange('Accès enregistrés.');
         onFermer();
       }
     } catch (err) {
+      const refuse = err instanceof ErreurApi && err.statut >= 400 && err.statut < 500;
+      const panne = { texte: 'Impossible d’enregistrer.', refus: false };
+      const dit = refuse ? { texte: err.message, refus: true } : panne;
       if (err instanceof ErreurApi && err.code === 'jeton_revoque') {
         setRevoque(true);
         onChange();
@@ -204,11 +213,14 @@ export function FormulaireJeton({
           const lisibles = new Map(r.liste.map((x) => [x.id, x]));
           setRefus(new Set(r.liste.filter((x) => !x.peutEcrire && sys[x.id] === 'ecriture' && jeton?.systemes?.find((a) => a.id === x.id)?.niveau !== 'ecriture').map((x) => x.id)));
           // A system no longer read and not carried by the token leaves the form.
-          if (!r.liste.some((x) => !x.peutEcrire && sys[x.id] === 'ecriture')) setEchec('Impossible d’enregistrer.');
+          if (!r.liste.some((x) => !x.peutEcrire && sys[x.id] === 'ecriture')) setEchec(dit);
           setSys((m) => Object.fromEntries(Object.entries(m).filter(([id]) => lisibles.has(Number(id)) || jeton?.systemes?.some((a) => a.id === Number(id)))));
-        } else setEchec('Impossible d’enregistrer.');
+        } else setEchec(dit);
+      } else {
+        setEchec(dit);
+        // Refused on the tools (a role of GM lost meanwhile): read them and the universes again, the boxes grey.
+        if (refuse && err.details?.champ === 'outils') onChange();
       }
-      else setEchec('Impossible d’enregistrer.');
     } finally {
       setEnCours(false);
     }
@@ -246,9 +258,20 @@ export function FormulaireJeton({
                 value={nom}
                 maxLength={NOM_MAX}
                 erreur={nomVide && nom.trim() === '' ? 'le nom est obligatoire.' : undefined}
-                onChange={(e: { target: { value: string } }) => setNom(e.target.value)}
+                onChange={(e: { target: { value: string } }) => {
+                  changer();
+                  setNom(e.target.value);
+                }}
               />
-              <ChoixSegmente legende="Durée" options={DUREES} valeur={duree} onChange={setDuree} />
+              <ChoixSegmente
+                legende="Durée"
+                options={DUREES}
+                valeur={duree}
+                onChange={(v) => {
+                  changer();
+                  setDuree(v);
+                }}
+              />
             </>
           )}
           <span id="lib-permissions" className="titre-liste-acces">
@@ -260,17 +283,20 @@ export function FormulaireJeton({
               detail="fiches, sections, relations, fichiers, cartes, export"
               checked={contenu}
               onChange={(e) => {
+                changer();
                 setSansPermission(false);
                 setContenu(e.target.checked);
               }}
             />
-            {outilsListes.map((o) => (
+            {cases.map(({ outil: o, detail, coche, indisponible }) => (
               <Case
                 key={o.cle}
                 etiquette={o.libelle}
-                detail={o.libelleModule}
-                checked={outils.includes(o.cle)}
+                detail={detail}
+                indisponible={indisponible}
+                checked={coche}
                 onChange={(e) => {
+                  changer();
                   setSansPermission(false);
                   setOutils((l) => (e.target.checked ? [...l, o.cle] : l.filter((c) => c !== o.cle)));
                 }}
@@ -281,7 +307,11 @@ export function FormulaireJeton({
                 Un seul jeton peut tout faire, ou créez-en un par script : les accès ci-dessous valent pour tout ce que vous cochez.
               </p>
             )}
-            {outilsListes.length === 0 && <p className="note-jeton">Aucun outil de vos univers ne reçoit de catalogue par l’API.</p>}
+            {(!mjQuelquePart || cases.length === 0) && (
+              <p className="note-jeton">
+                {admin ? 'Aucun outil des univers de ce compte ne reçoit de catalogue par l’API.' : 'Aucun outil de vos univers ne reçoit de catalogue par l’API.'}
+              </p>
+            )}
             {sansPermission && (
               <p role="alert" className="erreur-boite">
                 Cochez au moins une permission.
@@ -294,6 +324,7 @@ export function FormulaireJeton({
             options={modes(admin)}
             valeur={forme.tous ? 'tous' : 'liste'}
             onChange={(v) => {
+              changer();
               setSansListe(false);
               setNiveauPerdu(v === 'liste' && forme.niveauTous === 'administrateur');
               setForme((f) => ({ ...f, tous: v === 'tous', niveauTous: v === 'liste' && f.niveauTous === 'administrateur' ? 'ecriture' : f.niveauTous }));
@@ -310,6 +341,7 @@ export function FormulaireJeton({
                   options={offreAdmin ? [...NIVEAUX, NIVEAU_ADMIN] : NIVEAUX}
                   valeur={forme.niveauTous}
                   onChange={(v) => {
+                    changer();
                     setNiveauPerdu(false);
                     setForme((f) => ({ ...f, niveauTous: v }));
                   }}
@@ -354,11 +386,11 @@ export function FormulaireJeton({
               : 'Un jeton n’a jamais plus de droits que votre compte : là où vous êtes joueur, il agit en joueur.'}
           </p>
           {changes && <Alerte>Les accès ont changé.</Alerte>}
-          {echec && <Alerte>{echec}</Alerte>}
+          {echec && <Alerte>{echec.texte}</Alerte>}
           <div className="fenetre-actions">
             <Bouton onClick={onFermer}>Annuler</Bouton>
             <Bouton variante="principal" type="submit" ecrit enCours={enCours} disabled={attendSystemes}>
-              {enCours ? (creation ? 'Création…' : 'Enregistrement…') : echec ? 'Réessayer' : creation ? 'Créer le jeton' : 'Enregistrer'}
+              {enCours ? (creation ? 'Création…' : 'Enregistrement…') : echec && !echec.refus ? 'Réessayer' : creation ? 'Créer le jeton' : 'Enregistrer'}
             </Bouton>
           </div>
         </form>
