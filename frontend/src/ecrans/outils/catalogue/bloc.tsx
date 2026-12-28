@@ -14,11 +14,12 @@ export function BlocCatalogue({ base, niveau, outil, catalogue, outils, ecriture
 }) {
   const [open, setOpen] = useState(false);
   const [elements, setElements] = useState(false);
-  const levels = niveau === 'systeme' ? ['systeme'] as const : ['systeme', 'univers'] as const;
+  const levels = niveau === 'systeme' ? ['systeme'] as const
+    : catalogue.systeme ? ['systeme', 'univers'] as const : ['univers'] as const;
   return <div className="catalogue-bloc">
     <h3>Catalogue</h3>
     {levels.map((level) => {
-      const summary = catalogue[level];
+      const summary = catalogue[level]!;
       const counts = catalogue.natures.filter(({ nom }) => (summary.comptes[nom] ?? 0) > 0)
         .map(({ nom, libelle, libellePluriel }) => {
           const count = summary.comptes[nom]!;
@@ -36,7 +37,7 @@ export function BlocCatalogue({ base, niveau, outil, catalogue, outils, ecriture
     <Bouton icone={List} aria-expanded={elements} onClick={() => setElements(!elements)}>Voir les éléments</Bouton>
     </div>
     {!ecriture && niveau === 'systeme' && <p className="catalogue-note">Seul le responsable du système importe le catalogue.</p>}
-    {elements && <ElementsCatalogue key={`${niveau}/${catalogue.systeme.version}/${catalogue.univers.version}`} base={base} niveau={niveau} outil={outil} catalogue={catalogue} ecriture={ecriture} />}
+    {elements && <ElementsCatalogue key={`${niveau}/${catalogue.systeme?.version}/${catalogue.univers.version}`} base={base} niveau={niveau} outil={outil} catalogue={catalogue} ecriture={ecriture} />}
     {open && <ImportDialog base={base} level={niveau} catalogue={catalogue} tools={outils} tool={outil}
       onClose={() => setOpen(false)} onApplied={recharger} />}
   </div>;
