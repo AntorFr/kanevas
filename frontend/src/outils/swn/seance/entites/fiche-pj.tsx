@@ -1,7 +1,9 @@
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, FileText } from 'lucide-react';
 
 import type { EtatPj } from '../../../../../../src/outils/swn/seance/pj';
 import type { Fiche } from '../../../../../../src/outils/swn/personnages/types';
+import { useQuitterSurface } from '../../../../cadre/retour';
+import { useEtatAcces, useSeance } from '../../../table/seance/donnees/contexte';
 import type { PropsPanneau } from '../../../table/seance/modules';
 import { BlocTable, Capacite, CaseTable, Effort, PastilleTable, Reglage, ToucheTable } from '../../../table/seance/ui';
 import { CadrePanneau, Cases, PortraitDe, Reglee, TableArmes, useJets, useReglerPv } from './commun';
@@ -38,6 +40,21 @@ function Sante({ participant, nom, etat }: PropsBloc) {
   );
 }
 
+/**
+ * The way to the whole sheet, in the Characters tool: a page of the site, which reads the server and does not come down with the
+ * session. It leaves with « Retour à la séance ». Off without a connection, and in the app, which plays without one: it says so.
+ */
+function FicheComplete({ id }: { id: number }) {
+  const { quitterSurface } = useQuitterSurface();
+  const { univers } = useSeance().seance;
+  const acces = useEtatAcces();
+  const raison = acces.mode === 'local' ? 'Sur le site, en ligne' : acces.connexion === 'perdue' ? 'Connexion perdue' : undefined;
+  return (
+    <ToucheTable role="link" marge="serree" className="ts-ent-complete" icone={FileText} disabled={raison !== undefined} precision={raison}
+      onClick={() => quitterSurface(`/univers/${univers}/outils/swn/personnages/${id}`)}>Fiche complète</ToucheTable>
+  );
+}
+
 function Tete({ participant, nom, etat, fiche }: PropsBloc & { fiche: Fiche | null }) {
   const monde = useMonde();
   const jets = useJets(participant, nom);
@@ -53,6 +70,7 @@ function Tete({ participant, nom, etat, fiche }: PropsBloc & { fiche: Fiche | nu
           {bord && <p>{bord.nom}</p>}
           {bord && bord.postes.length > 0 && <p>{bord.postes.map((p) => NOMS_POSTES[p]).join(', ')}</p>}
           {hors && <PastilleTable>Hors de combat</PastilleTable>}
+          <FicheComplete id={etat.source.id} />
         </div>
       </header>
       <Sante {...{ participant, nom, etat }} />

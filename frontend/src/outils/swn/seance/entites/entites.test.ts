@@ -13,12 +13,13 @@ import type { EtatPj } from '../../../../../../src/outils/swn/seance/pj';
 import type { EtatPnj } from '../../../../../../src/outils/swn/seance/pnj';
 import type { EtatVaisseau } from '../../../../../../src/outils/swn/seance/vaisseau';
 import type { CommandeEnvoyee } from '../../../../../../src/outils/table/seance/contrat';
-import type { AccesSeance } from '../../../table/seance/donnees/port';
+import type { AccesSeance, EtatAcces } from '../../../table/seance/donnees/port';
 import type { MondeLu } from './monde';
 
 const require = createRequire(import.meta.url);
 const { createElement: h } = require('react') as typeof import('react');
 const { renderToStaticMarkup } = require('react-dom/server') as typeof import('react-dom/server');
+const { MemoryRouter } = await import('react-router-dom');
 const vite = await createServer({
   configFile: false, ssr: { external: ['react-router-dom', 'react-router'] }, root: import.meta.dirname,
   server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent',
@@ -53,14 +54,15 @@ async function mondeDe(a: AccesSeance, plus: Partial<MondeLu> = {}): Promise<Mon
   const [preparation, fil, etats] = await Promise.all([a.lirePreparation(), a.lireFil(), a.lireEtats()]);
   return { fil: fil.etat, preparation, etats, ctx: CONTEXTE_ESSAI, catalogue: 'pret', pret: true, ...plus };
 }
-/** The part, or the panel of one entity, on what the access holds now. */
-async function rendre(a: AccesSeance, quoi: { ouverte?: string | null; panneau?: string; montrable?: boolean; monde?: Partial<MondeLu> } = {}): Promise<string> {
+/** The part, or the panel of one entity, on what the access holds now. `lien`: the state the access says it is in. */
+async function rendre(acces: AccesSeance, quoi: { ouverte?: string | null; panneau?: string; montrable?: boolean; monde?: Partial<MondeLu>; lien?: EtatAcces } = {}): Promise<string> {
+  const a: AccesSeance = quoi.lien ? { ...acces, etat: () => quoi.lien! } : acces;
   const [seance, preparation, fil, monde] = await Promise.all([a.lireSeance(), a.lirePreparation(), a.lireFil(), mondeDe(a, quoi.monde)]);
   if (quoi.ouverte !== undefined) memoireDe(a).changer({ ouverte: quoi.ouverte });
   const coquille = { onglet: 'personnages', onglets: ['notes', 'personnages'], allerA: () => {}, panneau: null, ouvrir: () => {}, fermer: () => {}, montrable: quoi.montrable ?? false, rendreMontrable: () => {} };
   const document = quoi.panneau === undefined ? null : monde.etats[`entite:${quoi.panneau}`]!;
   const dedans = document ? h(PANNEAUX[document.module as keyof typeof PANNEAUX], { espace: `entite:${quoi.panneau}`, document }) : h(Personnages);
-  return renderToStaticMarkup(h(FournisseurSeanceTenue, { tenue: tenueFixe({ etat: 'ouverte', acces: a, seance, preparation, fil }) }, h(ContexteCoquille.Provider, { value: coquille as never }, h(FournisseurMonde, { monde, children: dedans }))));
+  return renderToStaticMarkup(h(MemoryRouter, null, h(FournisseurSeanceTenue, { tenue: tenueFixe({ etat: 'ouverte', acces: a, seance, preparation, fil }) }, h(ContexteCoquille.Provider, { value: coquille as never }, h(FournisseurMonde, { monde, children: dedans })))));
 }
 /** The files of this folder, tests apart: named one by one, so that the reach of this test is read. */
 const SOURCES: [string, string][] = [
@@ -180,16 +182,50 @@ test('la fiche d’un vaisseau : coque en case, systèmes, équipage par poste, 
   for (const m of ['Commandement', 'Écrans levés', 'Lance à ions +5 3d6 10 chauffe']) assert.ok(mante.includes(m) || mante.includes('Lance à ions chauffe +5 3d6 10'), `${m} : ${mante}`);
 });
 
-test('tablette montrable : aucun chiffre, aucune touche, aucun PNJ ; les panneaux des trois entités ne rendent rien', async () => {
+test('tablette tournée vers les joueurs : la CA et les PV de chacun, − et + ; ni PNJ, ni fiche, ni note ; les panneaux ne rendent rien', async () => {
   const a = await ouvrir();
+  const joueurs = ['Ilse Varn', 'Dorian Hale', 'Mina Ostrow', 'Teo Brandt'];
   for (const ouverte of [null, ILSE, RHEA]) {
     const html = await rendre(a, { ouverte, montrable: true });
     assert.match(mots(html), /^Les joueurs/);
-    assert.match(mots(html), /Ilse Varn Le Colibri/);
-    assert.doesNotMatch(mots(html), /\d|PV|Rhea|Gardes|Osric|MJ/);
-    assert.doesNotMatch(html, /<(button|input)|compteur-saisie|aria-label="[^"]*\d/);
+    for (const cle of [ILSE, DORIAN]) {
+      const e = await etat<EtatPj>(a, cle);
+      assert.ok(mots(html).includes(`CA ${L.ficheDe(e, CONTEXTE_ESSAI)!.ca} ${cle === ILSE ? 'Ilse Varn' : 'Dorian Hale'} Le Colibri ${e.jeu.pv_actuels} PV`), mots(html));
+    }
+    assert.doesNotMatch(mots(html), /Rhea|Gardes|Osric|Pell|MJ|Sa dette|Réserve d’air|Fiche complète/);
+    // The only keys are − and +, two for each character; nothing is typed, nothing opens.
+    assert.deepEqual([...html.matchAll(/<button[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]), joueurs.flatMap((n) => [`Retirer un : PV de ${n}`, `Ajouter un : PV de ${n}`]));
+    assert.equal(html.match(/<button/g)!.length, 8);
+    assert.doesNotMatch(html, /<input|<a |Ouvrir la fiche/);
   }
+  // Without the catalogue the armour class is unknown: it is left out, the hit points stay.
+  const sans = await rendre(a, { montrable: true, monde: { ctx: null, catalogue: 'absent' } });
+  assert.doesNotMatch(mots(sans), /CA|NaN|undefined/);
+  assert.match(sans, /Retirer un : PV de Ilse Varn/);
   for (const panneau of [ILSE, RHEA, COLIBRI]) assert.equal(await rendre(a, { panneau, montrable: true }), '');
+});
+
+test('tablette tournée vers les joueurs : un geste refusé sur un personnage se dit, un refus sur un PNJ jamais', async () => {
+  const a = await ouvrir();
+  const g = gestesDe(a);
+  await g.faire('x', surEntite('swn/pnj', 'pv', RHEA, { membre: 'inconnu', delta: -1 }));
+  assert.ok(memoireDe(a).lire().avis!.echec);
+  assert.match(await rendre(a), /role="alert"/);
+  assert.doesNotMatch(await rendre(a, { montrable: true }), /role="alert"/);
+  await g.faire('x', surEntite('swn/pj', 'usage', ILSE, { capacite: 'zzz', fait: 'zzz' }));
+  assert.ok(memoireDe(a).lire().avis!.echec);
+  assert.match(await rendre(a, { montrable: true }), /role="alert"/);
+});
+
+test('« Fiche complète » : ouverte en ligne ; éteinte avec sa raison sans connexion et dans l’app ; jamais sur un PNJ', async () => {
+  const a = await ouvrir();
+  const lien = async (l?: EtatAcces, ou: { ouverte?: string; panneau?: string } = { ouverte: ILSE }): Promise<string[]> =>
+    [...(await rendre(a, { ...ou, ...(l ? { lien: l } : {}) })).matchAll(/<button[^>]*role="link"[^>]*>.*?<\/button>/g)].map(([x]) => `${/ disabled=""/.test(x) ? 'éteint' : 'actif'} : ${mots(x)}`);
+  for (const connexion of ['connexion', 'direct', 'sondage'] as const) assert.deepEqual(await lien({ mode: 'serveur', connexion }), ['actif : Fiche complète']);
+  assert.deepEqual(await lien({ mode: 'serveur', connexion: 'perdue' }), ['éteint : Fiche complète Connexion perdue']);
+  assert.deepEqual(await lien(), ['éteint : Fiche complète Sur le site, en ligne']);
+  assert.deepEqual(await lien({ mode: 'serveur', connexion: 'direct' }, { panneau: ILSE }), ['actif : Fiche complète']);
+  assert.deepEqual(await lien({ mode: 'serveur', connexion: 'direct' }, { ouverte: RHEA }), []);
 });
 
 test('à zéro : portrait éteint et « Hors de combat », partout ; un point rendu, la mention part', async () => {
@@ -340,7 +376,7 @@ test('un refus et une panne se disent, et rien n’est à annuler', async () => 
   const a = await ouvrir();
   const g = gestesDe(a);
   assert.equal(await g.faire('x', surEntite('swn/pj', 'effort', ILSE, { duree: 'jour', delta: 9 })), null);
-  assert.deepEqual(memoireDe(a).lire().avis, { phrase: 'Il ne reste que 0 point(s) d\'Effort.', cible: null, echec: true });
+  assert.deepEqual(memoireDe(a).lire().avis, { phrase: 'Il ne reste que 0 point(s) d\'Effort.', cible: null, echec: true, espace: `entite:${ILSE}` });
   await gestesDe({ ...a, commander: () => Promise.reject(new Error('coupé')) }).faire('x', surFil('masquer', {}));
 });
 

@@ -47,7 +47,7 @@ export function gestesDe(acces: AccesSeance): Gestes {
       tenue.changer({ avis: { phrase, cible: mere && mere.annulable !== 'jamais' ? mere.id : null } });
       return r;
     } catch (e) {
-      tenue.changer({ avis: { phrase: direEchec(e), cible: null, echec: true } });
+      tenue.changer({ avis: { phrase: direEchec(e), cible: null, echec: true, ...(commande.espace === undefined ? {} : { espace: commande.espace }) } });
       return null;
     }
   };

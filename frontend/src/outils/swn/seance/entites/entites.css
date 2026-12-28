@@ -63,6 +63,7 @@
 .ts-ent-qui > :where(div) { align-self: center; display: grid; justify-items: start; gap: 2px; padding: 10px var(--e-4); color: var(--encre-2); line-height: 1.35; }
 .ts-ent-qui :where(p) > :where(b) { color: var(--encre); font-weight: 600; }
 .ts-ent-qui :where(h1), .ts-ent-droite :where(h1) { margin: 0; color: var(--encre); font: 500 var(--t-32)/1.08 var(--police-titre); letter-spacing: -.01em; }
+.ts-ent-complete { margin-top: 6px; }
 .ts-ent-navire { grid-template-columns: 160px minmax(0, 1fr); }
 .ts-ent-navire :where(.ts-touche) { margin-top: 6px; }
 .ts-ent-reglees { display: grid; gap: var(--ecart-h); }

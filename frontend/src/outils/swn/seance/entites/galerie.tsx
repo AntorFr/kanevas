@@ -10,25 +10,31 @@ import { useMonde } from './monde';
 /** Under this many, the people of a group are drawn wide, name beside the face. */
 const LARGES = 4;
 
-/** A player: their face, their armour class over its foot, their hit points to set. Touching the face or the name opens the sheet. */
-function CarteJoueur({ personne: x, onOuvrir }: { personne: Personne; onOuvrir: () => void }) {
+/**
+ * A player: their face, their armour class over its foot, their hit points to set. Touching the face or the name opens the sheet.
+ * Without `onOuvrir`, the card the players themselves read: the same figures, − and + alone, and nothing opens.
+ */
+function CarteJoueur({ personne: x, onOuvrir }: { personne: Personne; onOuvrir?: () => void }) {
   const monde = useMonde();
   const pv = useReglerPv();
   const etat = etatDe<EtatPj>(monde, PJ, x.cle);
   const ca = etat && ficheDe(etat, monde.ctx)?.ca;
   const bord = bordDe(monde, x.cle);
+  const visage = (
+    <>
+      <PortraitDe personne={x} taille="plein" eteint={x.hors} montre={onOuvrir && estMontre(monde.fil, x.vue)} />
+      {typeof ca === 'number' && <span className="ts-ent-ca">CA <b>{ca}</b></span>}
+    </>
+  );
   return (
     <li className="ts-ent-carte">
-      <button type="button" className="ts-ent-visage" aria-label={`Ouvrir la fiche de ${x.nom}`} onClick={onOuvrir}>
-        <PortraitDe personne={x} taille="plein" eteint={x.hors} montre={estMontre(monde.fil, x.vue)} />
-        {typeof ca === 'number' && <span className="ts-ent-ca">CA <b>{ca}</b></span>}
-      </button>
+      {onOuvrir ? <button type="button" className="ts-ent-visage" aria-label={`Ouvrir la fiche de ${x.nom}`} onClick={onOuvrir}>{visage}</button> : <span className="ts-ent-visage">{visage}</span>}
       <div>
-        <button type="button" className="ts-ent-nom" onClick={onOuvrir}>{x.nom}</button>
+        {onOuvrir ? <button type="button" className="ts-ent-nom" onClick={onOuvrir}>{x.nom}</button> : <b className="ts-ent-nom">{x.nom}</b>}
         <span className="ts-petit">{x.hors ? 'Hors de combat' : bord?.nom ?? ''}</span>
         {etat && (
           <div className="ts-ent-pv">
-            <Reglage famille="sante" saisie gris nom={`PV de ${x.nom}`} valeur={etat.jeu.pv_actuels} maximum={etat.derive.pv_max} desactive={!pv.ouvert} onChange={(n) => pv.pj(x.cle, x.nom, etat.jeu.pv_actuels, n)} />
+            <Reglage famille="sante" saisie={onOuvrir !== undefined} gris nom={`PV de ${x.nom}`} valeur={etat.jeu.pv_actuels} maximum={etat.derive.pv_max} desactive={!pv.ouvert} onChange={(n) => pv.pj(x.cle, x.nom, etat.jeu.pv_actuels, n)} />
             <small aria-hidden="true">PV</small>
           </div>
         )}
@@ -80,17 +86,15 @@ export function Galerie({ gens, onOuvrir }: { gens: Gens; onOuvrir: (cle: string
   );
 }
 
-/** The gallery while the tablet is shown to the players: their characters, their faces and their names. No figure, no key, nobody else. */
+/**
+ * The gallery while the tablet is turned to the players: their characters, each with their armour class and their hit points, which
+ * they set. Nobody else, no sheet, no note. The players' SCREEN is another view, which never has a hit point.
+ */
 export function GalerieMontrable({ gens }: { gens: Gens }) {
-  const monde = useMonde();
   return (
     <div className="ts-ent-fiche">
       <BlocTable famille="ident" titre="Les joueurs">
-        <ul className="ts-ent-cartes">
-          {gens.joueurs.map((x) => (
-            <li key={x.cle} className="ts-ent-carte"><span className="ts-ent-visage"><PortraitDe personne={x} taille="plein" /></span><div><b className="ts-ent-nom">{x.nom}</b><span className="ts-petit">{bordDe(monde, x.cle)?.nom}</span></div></li>
-          ))}
-        </ul>
+        <ul className="ts-ent-cartes">{gens.joueurs.map((x) => <CarteJoueur key={x.cle} personne={x} />)}</ul>
       </BlocTable>
     </div>
   );
