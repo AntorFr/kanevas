@@ -333,13 +333,13 @@ describe('kanevas-illustrations (B) : tests qui changent le monde', { timeout: 6
     assert.equal(await antor.getByRole('link', { name: /^Quête \d{3}/ }).count(), 101);
   });
 
-  test('B-31 vide : un compte MJ sans système lit « Un système se rattache depuis les paramètres d’un univers que vous menez. » et le lien « Mes univers »', opts, async () => {
+  test('B-31 vide : un compte MJ sans système lit « Créez-en un, puis rattachez-le depuis les paramètres d’un univers que vous menez. » et le lien « Mes univers »', opts, async () => {
     const teo = m.comptes.Teo;
     const r = await api(teo, 'POST', '/api/univers', m.srv.base, undefined, { nom: 'Brume' });
     assert.equal(r.statut, 201);
     await aller(teo, '/systemes', 'Systèmes de jeu');
     await teo.getByText(rx('Aucun système de jeu pour l’instant.')).first().waitFor();
-    await teo.getByText('Un système se rattache depuis les paramètres d’un univers que vous menez.').first().waitFor();
+    await teo.getByText('Créez-en un, puis rattachez-le depuis les paramètres d’un univers que vous menez.').first().waitFor();
     assert.equal(await teo.getByRole('main').getByRole('link', { name: 'Mes univers' }).count(), 1);
     // an unattached universe has no « Système de jeu » block and no system on its old address
     const brume = JSON.parse(r.corps).id;
