@@ -50,5 +50,6 @@ test('le libellé d\'un jet perd son seuil, et lui seul', () => {
   for (const texte of ['Réparation 8', 'Réparation (8)', 'Réparation : 8', 'Réparation, 8']) assert.deepEqual(jetDuLien(lien, texte), { cle: 'reparation', seuil: 8, libelle: 'Réparation' }, texte);
   assert.deepEqual(jetDuLien(lien, '8'), { cle: 'reparation', seuil: 8 });
   assert.equal(sansSeuil('Porte 18', 8), 'Porte 18');
+  assert.equal(sansSeuil('Froid -2', -2), 'Froid');
   assert.ok(schemaJetDemande.safeParse(jetDuLien(lien, 'x'.repeat(400))).success);
 });

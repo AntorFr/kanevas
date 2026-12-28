@@ -113,6 +113,15 @@ test('un module qui laisse passer un secret perd sa pièce entière, et le MJ le
   assert.deepEqual(construireVue(entrees(p0)).fautes, []);
 });
 
+test('un nom à trait d\'union ou à parenthèses se reconnaît aussi', () => {
+  const prep = { ...P, outils: [outilEssai({ duel: { vue: () => ({ texte: 'Voici Jean-Luc (dit [X]).' }) } })] };
+  const p = duel(partieFil(prep));
+  calque(p, 'ordre', { genre: 'episode', episode: EMBUSCADE });
+  assert.equal(vue(p, prep).calques.ordre?.genre, 'episode');
+  p.jouer(p.socle('corriger', { espace: 'fil', chemin: `/participants/${VIGILES}/nom`, valeur: 'Jean-Luc (dit [X])' }));
+  assert.deepEqual(vue(p, prep).calques, {});
+});
+
 test('un portrait est seul, même quand son image manque', () => {
   const p = duel(partieFil());
   p.jouer(fil('lancer', { scene: 'quai', mise_en_place: 'tout' }));

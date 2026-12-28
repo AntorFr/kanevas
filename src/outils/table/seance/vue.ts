@@ -81,7 +81,7 @@ function garde(e: EntreesVue, fil: EtatFil, vues: ReadonlyMap<string, VuePartici
     interdits.set(x.pid, `the public id of ${cle}, which is not shown`);
     if (vue === 'cache') for (const ep of Object.values(fil.episodes)) if (Object.hasOwn(ep.alias, cle)) interdits.set(ep.alias[cle]!, `the alias of ${cle}, which is hidden`);
     // A name someone shown also bears tells nothing. One or two letters, or a word in lower case, would match any text.
-    if (x.nom.length > 2 && !montres.has(x.nom)) noms.push({ nom: x.nom, motif: new RegExp(`(?<![\\p{L}\\p{N}])${x.nom.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u') });
+    if (x.nom.length > 2 && !montres.has(x.nom)) noms.push({ nom: x.nom, motif: new RegExp(`(?<![\\p{L}\\p{N}])${x.nom.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u') });
   }
   return (piece) => {
     let trouve: string | null = null;

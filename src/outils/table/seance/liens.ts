@@ -50,7 +50,7 @@ export function verifierLien(adresse: string, sait: { jet?: (cle: string) => boo
 
 /** A label without the number to reach: « Réparation 8 » is what the GM reads, « Réparation » what a player may. */
 export const sansSeuil = (libelle: string, seuil: number): string =>
-  libelle.replace(new RegExp(`(?<![\\p{L}\\p{N}])${String(seuil).replace('-', '\\-')}(?![\\p{L}\\p{N}])`, 'gu'), ' ').replace(/[\s:,(–-]*\s*\)?\s*$/u, '').replace(/\s+/g, ' ').trim();
+  libelle.replace(new RegExp(`(?<![\\p{L}\\p{N}])${seuil}(?![\\p{L}\\p{N}])`, 'gu'), ' ').replace(/[\s:,(–-]*\s*\)?\s*$/u, '').replace(/\s+/g, ' ').trim();
 
 /** The roll a link asks for, as the commands of the thread take it; `texte` is what the link shows. */
 export function jetDuLien(l: Extract<Lien, { genre: 'jet' }>, texte = ''): JetDemande {
