@@ -72,10 +72,11 @@ function Vaisseau() {
   const document = useEtats().etats[espace];
   return document ? h(PanneauVaisseau, { espace, document }) : null;
 }
+// With the banner of the journal, as the registry of the page lays it: it carries the one « Annuler » of a gesture.
 const registre = rassemblerCoquille({ parties: [
   { onglet: 'personnages', charger: () => import('/src/outils/swn/seance/entites/personnages.tsx') },
   { onglet: 'vaisseaux', charger: async () => ({ default: Vaisseau }) },
-] }, []);
+], messages: () => import('/src/outils/table/seance/journal/bandeau.tsx') }, []);
 function Jeu() {
   const { id, cible } = useParams();
   return h(FournisseurSeanceTenue, { tenue }, h(Coquille, { univers: id, cible, registre }));
@@ -189,7 +190,8 @@ describe('Les personnages dans la vraie coquille, joués par la page (DOM réel)
     const pv = p.getByRole('textbox', { name: 'PV de Dorian Hale' });
     await touche(p, 'Retirer un : PV de Dorian Hale').click();
     await touche(p, 'Retirer un : PV de Dorian Hale').click();
-    await p.waitForSelector('.ts-ent-avis:has-text("Dorian Hale")');
+    await p.waitForSelector('.ts-centre .ts-geste:has-text("Dorian Hale")');
+    assert.deepEqual([await p.locator('.ts-ent-avis').count(), await p.getByRole('button', { name: 'Annuler', exact: true }).count()], [0, 1]);
     await p.waitForFunction("document.querySelector('input[aria-label=\"PV de Dorian Hale\"]').value === '20'");
     assert.equal((await etatDe(p, 'pj.dorian-hale')).jeu.pv_actuels, 20);
     await verifier(p);

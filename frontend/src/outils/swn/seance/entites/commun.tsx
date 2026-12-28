@@ -10,16 +10,17 @@ import { useMemoire } from './memoire';
 import { MondeDeLaSeance, useMedia, useMonde } from './monde';
 import './entites.css';
 
-/** What the last gesture did, and what takes it back. It stays until the next one: nobody races a countdown at a table. */
+/**
+ * What a gesture on a sheet could not do: nothing was written, and why. It stays until the next gesture or until it is closed.
+ * What WAS done is said once, by the banner of the journal of the game screen, which carries the one key « Annuler ».
+ */
 export function AvisGeste() {
   const { avis, tenue } = useMemoire();
-  const { annuler, ouvert } = useGestes();
-  if (!avis) return null;
+  if (!avis?.echec) return null;
   return (
-    <div className={`ts-ent-avis${avis.echec ? ' ts-ent-avis-echec' : ''}`} role={avis.echec ? 'alert' : 'status'}>
-      {avis.echec && <CircleAlert size={18} strokeWidth={1.75} aria-hidden="true" />}
+    <div className="ts-ent-avis ts-ent-avis-echec" role="alert">
+      <CircleAlert size={18} strokeWidth={1.75} aria-hidden="true" />
       <span>{avis.phrase}</span>
-      {avis.cible !== null && <ToucheTable marge="serree" icone={Undo2} disabled={!ouvert} onClick={() => void annuler(avis.cible!, avis.phrase)}>Annuler</ToucheTable>}
       <ToucheTable forme="icone" variante="fantome" icone={X} nom="Fermer ce message" onClick={() => tenue.changer({ avis: null })} />
     </div>
   );

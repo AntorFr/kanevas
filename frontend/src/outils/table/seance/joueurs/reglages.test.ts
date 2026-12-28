@@ -230,5 +230,5 @@ test('la copie du MJ ne peut demander qu’un changement d’état ; un échec s
   assert.deepEqual(lireDemande({ type: 'kanevas.artefact.demande', etat: { tour: 3 } }), { type: 'kanevas.artefact.demande', etat: { tour: 3 } });
   for (const autre of [null, 'x', { type: 'kanevas.artefact', etat: {} }, { type: 'kanevas.artefact.demande', etat: [1] }, { type: 'kanevas.artefact.demande', etat: {}, commande: 'table/fil:masquer' }]) assert.equal(lireDemande(autre), null);
   assert.equal(direEchec(new ErreurAcces('refuse', 'x', { code: 'c', raison: 'Il n’y a rien à remettre.' })), 'Il n’y a rien à remettre.');
-  assert.match(direEchec(new Error('x')), /rien n’est écrit/);
+  assert.match(direEchec(new Error('x')), /Rien n’a été écrit/);
 });

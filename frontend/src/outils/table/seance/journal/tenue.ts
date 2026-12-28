@@ -35,9 +35,20 @@ export interface TenueJournal {
   abonner(surChangement: () => void): () => void;
   /** Plays commands; the failure is said in the banner. Whether they were written. */
   jouer(commandes: readonly CommandeEnvoyee[]): Promise<boolean>;
+  /**
+   * The same, and hands what was written (`null`: nothing, the banner says why). `tu`: the caller shows the way back of this
+   * gesture itself (`taire`): the banner never offers it, not even for the time of one reading.
+   */
+  ecrire(commandes: readonly CommandeEnvoyee[], options?: { tu?: boolean }): Promise<ResultatCommandes | null>;
   annuler(id: string): Promise<boolean>;
   retablir(id: string): Promise<boolean>;
   fermerBandeau(): void;
+  /**
+   * The way back of this entry is shown elsewhere on the screen (the dice of a roll made from a sheet, the block « Ensuite » of
+   * the column): the banner says nothing of it, now or when the journal is read. ONE way back per gesture; the journal keeps
+   * its own, as for any line.
+   */
+  taire(id: string): void;
 }
 
 /** Calls `f` once after `ms`; returns what cancels it. */
@@ -73,6 +84,10 @@ export function tenirJournal(acces: AccesSeance, minuteur: Minuteur = minuteurRe
   // The first reading of a turn is not something that was just done.
   let reprise = true;
   const abonnes = new Set<() => void>();
+  // The entries whose way back another part of the screen shows (`taire`).
+  const tues = new Set<string>();
+  // How many gestures written from here wait for their answer and will be silenced: what is read meanwhile offers nothing.
+  let muets = 0;
   const poser = (de: Partial<JournalTenu>): void => { tenu = { ...tenu, ...de }; for (const f of [...abonnes]) f(); };
 
   function poserBandeau(bandeau: Bandeau | null): Partial<JournalTenu> {
@@ -106,9 +121,11 @@ export function tenirJournal(acces: AccesSeance, minuteur: Minuteur = minuteurRe
         try {
           const journal = await lireSuite(t, tout ? JOURNAL_VIDE : tenu.journal);
           if (journal === null) return;
-          const b = reprise || journal === tenu.journal ? null : bandeauDe(journal, avant);
+          const dit = reprise || journal === tenu.journal ? null : bandeauDe(journal, avant);
+          // A gesture someone else shows: said there, and what the banner still offered is about an older gesture.
+          const tu = dit?.genre === 'fait' && (muets > 0 || tues.has(dit.visee.id));
           reprise = false;
-          poser({ journal, pret: true, enRetard: false, ...(b ? poserBandeau(b) : {}) });
+          poser({ journal, pret: true, enRetard: false, ...(tu ? poserBandeau(null) : dit ? poserBandeau(dit) : {}) });
         } catch {
           if (t !== tour) return;
           poser({ enRetard: true });
@@ -124,16 +141,26 @@ export function tenirJournal(acces: AccesSeance, minuteur: Minuteur = minuteurRe
     else if (Object.keys(c.versions).length > 0 || !c.preparation) void relire('suite');
   };
 
-  async function jouer(commandes: readonly CommandeEnvoyee[]): Promise<boolean> {
-    if (tenu.occupe) return false;
+  async function ecrire(commandes: readonly CommandeEnvoyee[], options: { tu?: boolean } = {}): Promise<ResultatCommandes | null> {
+    if (tenu.occupe) return null;
     poser({ occupe: true });
     let ecrit: ResultatCommandes | null = null;
     let raison = '';
+    // The access signals its write before it answers: the journal may be read again before the entry is known.
+    if (options.tu) muets += 1;
     try { ecrit = await acces.commander(commandes); } catch (e) { raison = direEchec(e); }
+    if (ecrit && options.tu) for (const { entree } of ecrit.entrees) taire(entree.id);
+    if (options.tu) muets -= 1;
     poser({ occupe: false, ...(ecrit ? {} : poserBandeau({ genre: 'echec', phrase: raison })) });
     // The access signals its own writes; reading again costs one empty page when it already did.
     if (ecrit && arreter) await relire('suite');
-    return ecrit !== null;
+    return ecrit;
+  }
+  const jouer = async (commandes: readonly CommandeEnvoyee[]): Promise<boolean> => (await ecrire(commandes)) !== null;
+  function taire(id: string): void {
+    tues.add(id);
+    // The journal may have been read before the part said so.
+    if (tenu.bandeau?.genre === 'fait' && tenu.bandeau.visee.id === id) poser(poserBandeau(null));
   }
   const viser = (sorte: string) => (id: string) => jouer([{ sorte, forme: 1, donnees: { cible: id } }]);
 
@@ -161,9 +188,11 @@ export function tenirJournal(acces: AccesSeance, minuteur: Minuteur = minuteurRe
       };
     },
     jouer,
+    ecrire,
     annuler: viser(SORTE_ANNULER),
     retablir: viser(SORTE_RETABLIR),
     fermerBandeau: () => poser(poserBandeau(null)),
+    taire,
   };
 }
 

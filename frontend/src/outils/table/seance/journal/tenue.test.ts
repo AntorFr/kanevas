@@ -122,6 +122,31 @@ test('un geste joué par une autre partie de l’écran a son bandeau aussi ; un
   arreter();
 });
 
+test('un seul chemin de retour par geste : ce qu’une autre partie de l’écran reprend elle-même n’est pas offert par le bandeau', async () => {
+  const acces = jouable();
+  const { tenue, arreter } = await suivie(acces);
+  // Written from here and kept silent: the caller gets the entry, the banner offers nothing, not even for one reading.
+  const vus: (string | null)[] = [];
+  const fin = tenue.abonner(() => vus.push(offert(tenue.lire().bandeau)));
+  const ecrit = await tenue.ecrire([fil('noter', { texte: 'Reprise ailleurs.' })], { tu: true });
+  assert.equal(ecrit?.entrees.length, 1);
+  assert.deepEqual([...new Set(vus)], [null]);
+  assert.equal(derniere(tenue.lire().journal).entree.id, ecrit!.entrees[0]!.entree.id, 'the journal keeps its line, and its own way back');
+  fin();
+  // Written by another part, which says so once its answer came: the banner that was already up comes down.
+  const r = await acces.commander([fil('noter', { texte: 'Dite ailleurs.' })]);
+  await jusqua(tenue, () => tenue.lire().bandeau !== null);
+  tenue.taire(r.entrees[0]!.entree.id);
+  assert.equal(tenue.lire().bandeau, null);
+  // The next gesture is offered as any other; a gesture that is not silenced keeps its banner.
+  assert.equal(await tenue.jouer([fil('noter', { texte: 'Dite ici.' })]), true);
+  assert.equal(tenue.lire().bandeau?.phrase, 'Note : « Dite ici. »');
+  // A refusal is said, silenced or not.
+  assert.equal(await tenue.ecrire([fil('lancer', { scene: 'nulle-part', mise_en_place: 'tout' })], { tu: true }), null);
+  assert.equal(tenue.lire().bandeau?.genre, 'echec');
+  arreter();
+});
+
 test('un geste refusé dit sa raison dans le bandeau, et rien n’est écrit', async () => {
   const acces = jouable();
   const { tenue, arreter } = await suivie(acces);
