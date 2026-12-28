@@ -177,6 +177,7 @@ One row per test file that the socle chooses for any change of the build (served
 | `src/services/sons-ecrivain.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
 | `src/services/sons-mesures.test.ts` | Scans every source of `src/services/`: narrowing it would weaken what it proves. |
 | `src/services/swn/catalogue-aspects.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
+| `src/services/swn/catalogue-seance.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/services/swn/catalogue-vaisseaux.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/services/swn/ecriture-carte.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |
 | `src/services/swn/ecriture-elements.test.ts` | Scans every source of `src/`: narrowing it would weaken what it proves. |

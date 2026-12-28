@@ -187,17 +187,17 @@ test('compter, effacer un niveau : les profils et les retraits de l\'univers, pa
   assert.equal(code(() => stockage.lirePar(m.db, { universId: m.u }, 'autre', 'x')), 'introuvable');
 });
 
-/** The files of the module's services that write this table, by its name or by a constant that holds it. */
+/** The files of `src/` that write this table, tests apart, by its name or by a constant that holds it. */
 function ecrivains(table: string): string[] {
   const verbe = '(?:INSERT(?:\\s+OR\\s+\\w+)?\\s+INTO|UPDATE|DELETE\\s+FROM)\\s+';
   const parNom = new RegExp(`${verbe}${table}\\b`);
   const parConstante = new RegExp(`${verbe}\\$\\{TABLE\\}`);
-  return readdirSync('src/services/swn').filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).filter((f) => {
-    const s = readFileSync(join('src/services/swn', f), 'utf8');
+  return (readdirSync('src', { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).filter((f) => {
+    const s = readFileSync(join('src', f), 'utf8');
     return parNom.test(s) || (s.includes(`'${table}'`) && parConstante.test(s));
   });
 }
 test('un seul fichier écrit les profils, un seul l\'état gardé des PNJ', () => {
-  assert.deepEqual(ecrivains('swn_catalogue_profils'), ['catalogue-seance.ts']);
-  assert.deepEqual(ecrivains('swn_pnj_etats'), ['table-pnj.ts']);
+  assert.deepEqual(ecrivains('swn_catalogue_profils'), [join('services', 'swn', 'catalogue-seance.ts')]);
+  assert.deepEqual(ecrivains('swn_pnj_etats'), [join('services', 'swn', 'table-pnj.ts')]);
 });

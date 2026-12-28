@@ -65,7 +65,7 @@ const resolu = (cle: string, p: Profil, l = lecture(), ajustements = {}): Profil
 };
 const nu: Profil = { v: 1, espece: 'humain', dv: 1, ca: 10, attaque: 0, sauvegarde: 15 };
 
-test('les deux exemples du modèle passent, le schéma puis les références', () => {
+test('les deux profils donnés par le modèle passent, le schéma puis les références', () => {
   for (const [cle, p] of Object.entries(PROFILS)) {
     assert.deepEqual(migrerProfil(p), p);
     assert.equal(verifierProfil(cle, p, lecture()), null);
