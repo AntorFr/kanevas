@@ -27,7 +27,11 @@ import type { ParticipantFil, VueTable } from '../../../table/seance/types-fil.j
 import type { CombatResolu, FicheCombat } from '../types-combat.js';
 import type { Profil } from '../types-profil.js';
 
-/** What is provisional in this file: the modules whose state and commands are not fixed yet, and the genres of element not yet schematised. */
+/**
+ * What is provisional in this file: the modules whose state and commands are not fixed yet, and the genres of element not yet
+ * schematised. The list of the modules is also the one of the package: `swn/pj` stays in it although its shape is FIXED
+ * (`pj.ts`; `pj.test.ts` checks the states, the start and the two gestures written here).
+ */
 export const PROVISOIRE_EXEMPLE = {
   modules: ['swn/pj', 'swn/pnj', 'swn/vaisseau', 'swn/sol', 'swn/espace', 'swn/course'],
   genres: ['swn/rencontre', 'swn/engagement', 'swn/course'],
@@ -147,16 +151,30 @@ export const COMBATS_RESOLUS_EXEMPLE: Record<string, CombatResolu> = {
 
 // ───────────────────────────────────────────────────────────── the starts of the entities (PROVISIONAL shapes)
 
-/** The state of a character at the opening, after the extract of the session model (§ 4.1). PROVISIONAL. */
-const pj = (cle: string, id: number, classe: string, pvMax: number, effortMax: number, credits: number, equipement: { ligne: number; id: string; qte: number }[]) => ({
+/** The start of a character as its adaptor reads it (`schemaAmorcePj`): nothing is unfolded yet. */
+const amorcePj = (cle: string, id: number, classe: string, credits: number, equipement: { ligne: number; id: string; qte: number }[]) => ({
   source: { outil: 'swn/personnages', cle, id, version: 12, version_jeu: 31, catalogue: '4.2', reglages: '1' },
   histoire: { classe, niveaux: [], equipement, ligne_suivante: equipement.length + 1 },
-  xp: 3, credits, libre: false,
-  derive: { pv_max: pvMax, effort_max: effortMax, stock: {} },
+  xp: 3, credits, libre: false, jeu: {},
+});
+/**
+ * The state of a character at the opening (`schemaEtatPj`). The figures are laid by hand: the catalogue of the example holds no
+ * character entry to compute them from.
+ */
+const pj = (cle: string, id: number, classe: string, pvMax: number, effortMax: number, credits: number, equipement: { ligne: number; id: string; qte: number }[]) => ({
+  ...amorcePj(cle, id, classe, credits, equipement),
+  derive: {
+    pv_max: pvMax, effort_max: effortMax, tension_max: 11, credits_plancher: -credits, charges: {},
+    stock: Object.fromEntries(equipement.map((e) => [String(e.ligne), { plancher: -e.qte }])),
+  },
   jeu: { pv_actuels: pvMax, tension: 0, effort_engage: { scene: 0, jour: 0 }, lignes: Object.fromEntries(equipement.map((e) => [String(e.ligne), { etat: 'pret' }])) },
   scene_effort: null,
-  stock: {}, credits_delta: 0, usages: {},
-  reperes: { '/jeu/pv_actuels': { seance: pvMax, fiche: pvMax }, '/jeu/tension': { seance: 0, fiche: 0 } },
+  stock: Object.fromEntries(equipement.map((e) => [String(e.ligne), { delta: 0 }])), credits_delta: 0, usages: {},
+  reperes: {
+    '/jeu/pv_actuels': { seance: pvMax, fiche: pvMax }, '/jeu/tension': { seance: 0, fiche: 0 },
+    '/jeu/effort_engage/scene': { seance: 0, fiche: 0 }, '/jeu/effort_engage/jour': { seance: 0, fiche: 0 },
+    ...Object.fromEntries(equipement.map((e) => [`/jeu/lignes/${e.ligne}/etat`, { seance: 'pret', fiche: 'pret' }])),
+  },
 });
 
 /** The state of an NPC or of a squad at its entry, after the extract of the session model (§ 6.5). PROVISIONAL. */
@@ -261,9 +279,10 @@ const dans = (episode: string, e: EntreeExemple): EntreeExemple => ({ espace: `e
 /** A character commits a point of Effort for the scene (entity `swn/pj`). */
 const EFFORT_DE_MINA: GesteExemple[] = [[{
   sorte: 'swn/pj:effort', espace: entite(MINA), pour: MINA, donnees: { duree: 'scene', delta: 1 },
-  ecarts: [nb(entite(MINA), '/jeu/effort_engage/scene', 1, [0, { chemin: '/derive/effort_max' }]), val(entite(MINA), '/scene_effort', SCENES.quai)],
-  public: { table: null, soi: { [MINA]: { modele: 'swn.pj.effort', donnees: { duree: 'scene', engage: 1 } } } },
-  dit: { modele: 'swn.pj.effort', donnees: { qui: MINA, duree: 'scene', delta: 1 } }, noms: noms(MINA), phrase: 'Mina Ostrow engage 1 point d’Effort pour la scène.',
+  ecarts: [nb(entite(MINA), '/jeu/effort_engage/scene', 1, [0, { chemin: '/derive/effort_max' }]), { espace: entite(MINA), chemin: '/scene_effort', g: 'valeur', avant: null, apres: SCENES.quai }],
+  mesures: [{ nom: 'swn.effort_engage', valeur: 1, cible: MINA, ecart: 0 }],
+  public: { table: null, soi: { [MINA]: { modele: 'swn.pj.effort', donnees: { duree: 'scene', delta: 1, engage: 1 } } } },
+  dit: { modele: 'swn.pj.effort', donnees: { qui: MINA, duree: 'scene', delta: 1, engage: 1 } }, noms: noms(MINA), phrase: 'Mina Ostrow engage 1 point d’Effort pour la scène.',
 }]];
 
 const ligneSol = (vue: string) => ({ init: null, de: null, rang: null, present: true, vue });
@@ -523,9 +542,9 @@ const COURSE_ETAPE_1: GesteExemple[] = [
 const SUITE_PV: GesteExemple[] = [[{
   sorte: 'swn/pj:pv', espace: entite(MINA), pour: MINA, donnees: { delta: -3 },
   ecarts: [nb(entite(MINA), '/jeu/pv_actuels', -3, [0, { chemin: '/derive/pv_max' }])],
-  mesures: [{ nom: 'swn.pj.pv_perdus', valeur: 3, cible: MINA, ecart: 0 }],
-  public: { table: { modele: 'swn.pj.touche', donnees: { qui: pidExemple(MINA) } }, soi: { [MINA]: { modele: 'swn.pj.pv', donnees: { perdu: 3, reste: 8 } } } },
-  dit: { modele: 'swn.pj.pv', donnees: { qui: MINA, delta: -3 } }, noms: noms(MINA), phrase: 'Mina Ostrow : −3 PV.',
+  mesures: [{ nom: 'swn.pv_perdus', valeur: 3, cible: MINA, ecart: 0 }],
+  public: { table: { modele: 'swn.pj.touche', donnees: { qui: pidExemple(MINA) } }, soi: { [MINA]: { modele: 'swn.pj.pv', donnees: { delta: -3, reste: 8 } } } },
+  dit: { modele: 'swn.pj.pv', donnees: { qui: MINA, delta: -3, reste: 8 } }, noms: noms(MINA), phrase: 'Mina Ostrow : −3 PV, reste 8.',
 }]];
 
 // ───────────────────────────────────────────────────────────── the files and the views the game system adds
@@ -610,7 +629,7 @@ export const SEANCE_EXEMPLE: SeanceExemple = composerSeanceExemple({
   modules: PROVISOIRE_EXEMPLE.modules.map((cle) => ({ cle, regles: 1, forme: 1 })),
   reserve: [
     // A character of the universe who may walk in without notice, and a ship that has a combat sheet. PROVISIONAL starts.
-    { genre: 'swn/pj', source: 'noor-castellan', nom: 'Noor Castellan', amorce: pj('noor-castellan', 45, 'guerrier', 18, 0, 60, [{ ligne: 1, id: 'fusil-d-assaut', qte: 1 }]) },
+    { genre: 'swn/pj', source: 'noor-castellan', nom: 'Noor Castellan', amorce: amorcePj('noor-castellan', 45, 'guerrier', 60, [{ ligne: 1, id: 'fusil-d-assaut', qte: 1 }]) },
     { genre: 'swn/vaisseau', source: 'le-butor', nom: 'Le Butor', amorce: { combat: 'le-butor', resolu: COMBATS_RESOLUS_EXEMPLE['le-butor'] } },
   ],
   contributions: {
