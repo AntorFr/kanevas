@@ -39,9 +39,9 @@ const ouvrir = (paquet = AU_QUAI) => {
 test('une jauge : une brique par point, de l’ambre au rouge, et la tour tient toujours dans sa place', () => {
   assert.deepEqual([nombreDeBriques(-2), nombreDeBriques(0), nombreDeBriques(6), nombreDeBriques(900)], [0, 0, 6, 60]);
   assert.deepEqual([rangBrique(0), rangBrique(9), rangBrique(30)], [0, 100, 100]);
-  for (const surUnOrdre of [false, true]) for (let n = 1; n <= 60; n++) {
+  for (const surUnOrdre of [false, true]) for (let n = 1; n <= nombreDeBriques(900, surUnOrdre); n++) {
     const h = hauteurBrique(n, surUnOrdre);
-    assert.ok(h > 0.3 && h <= 5.4 && n * (h + 0.25) <= (surUnOrdre ? 38 : 74) + 1e-9, `${n} : ${h}`);
+    assert.ok(h > 0.3 && h <= 5.4 && n * (h + 0.25) <= (surUnOrdre ? 26 : 74) + 1e-9, `${n} : ${h}`);
   }
 });
 

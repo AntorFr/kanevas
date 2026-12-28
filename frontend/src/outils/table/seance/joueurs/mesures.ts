@@ -5,10 +5,12 @@ export const PLANCHER_CQH = 4.5;
 
 /** The most bricks drawn: beyond, a brick would be thinner than a line. */
 const BRIQUES_MAX = 60;
+/** The same above an order, where the tower has a third of the place. */
+const BRIQUES_MAX_ORDRE = 40;
 /** How many bricks a gauge draws: one a point. Under zero, none. */
-export const nombreDeBriques = (valeur: number): number => Math.min(BRIQUES_MAX, Math.max(0, valeur));
-/** The height of a brick: 5.4, less when the tower would leave its place (78, or 42 above an order). */
-export const hauteurBrique = (nombre: number, surUnOrdre: boolean): number => Math.min(5.4, (surUnOrdre ? 38 : 74) / Math.max(1, nombre) - 0.25);
+export const nombreDeBriques = (valeur: number, surUnOrdre = false): number => Math.min(surUnOrdre ? BRIQUES_MAX_ORDRE : BRIQUES_MAX, Math.max(0, valeur));
+/** The height of a brick: 5.4, less when the tower would leave its place (78; above an order 26, its name under it). */
+export const hauteurBrique = (nombre: number, surUnOrdre: boolean): number => Math.min(5.4, (surUnOrdre ? 26 : 74) / Math.max(1, nombre) - 0.25);
 /** From amber to red in ten bricks, in percent. */
 export const rangBrique = (index: number): number => Math.round(Math.min(1, index / 9) * 100);
 
