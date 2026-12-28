@@ -824,3 +824,69 @@ test('noms : le MJ qui saisit un nom porté par un compte en place et par l\'arr
     assert.ok(!JSON.stringify(membres).toLowerCase().includes('marie'), JSON.stringify(membres));
   });
 });
+
+// ---- Le second n'a jamais l'admin : ni par les routes d'instance, ni par un jeton qu'il se donnerait
+
+test('droits : la session du second sur le compte de l’admin ne crée ni n’obtient un jeton de niveau Administrateur, même l’estampille admin fraîche', async () => {
+  await avecMonde({}, async (m) => {
+    const admin = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+    await api(m, admin, 'PATCH', '/api/moi', { mail: 'maitre@maison.example' });
+    const second = await ouvrir(m, SECOND, { sub: 'c-9', email: 'maitre@maison.example', groups: ['parents'] });
+    assert.equal((await moi(m, second)).username, 'maitre', 'même compte');
+
+    const demande = { nom: 'Pirate', dureeJours: 30, acces: { tous: true, niveauTous: 'administrateur' } };
+    const refus = await api(m, second, 'POST', '/api/compte/jetons', demande);
+    assert.equal(refus.status, 403);
+    assert.equal(((await refus.json()) as Record<string, any>).code, 'niveau_insuffisant');
+
+    const cree = await api(m, second, 'POST', '/api/compte/jetons', { nom: 'Lecteur', dureeJours: 30, acces: { tous: true, niveauTous: 'lecture' } });
+    assert.equal(cree.status, 201);
+    const id = ((await cree.json()) as { jeton: { id: number } }).jeton.id;
+    const hausse = await api(m, second, 'PATCH', `/api/compte/jetons/${id}`, { acces: { tous: true, niveauTous: 'administrateur' } });
+    assert.ok([400, 403].includes(hausse.status), `statut ${hausse.status}`);
+
+    const liste = (await (await api(m, admin, 'GET', '/api/compte/jetons')).json()) as { jetons: Array<Record<string, any>> };
+    assert.deepEqual(liste.jetons.map((j) => j.nom), ['Lecteur'], 'aucun jeton « Pirate » n’est né');
+    assert.equal(JSON.stringify(liste).includes('administrateur'), false);
+  });
+});
+
+test('droits : chaque famille de routes d’instance répond « introuvable » à la session du second de l’admin, et répond à sa session Authelia', async () => {
+  await avecMonde({}, async (m) => {
+    const admin = await ouvrir(m, PRINCIPAL, AUTHELIA_ADMIN);
+    await api(m, admin, 'PATCH', '/api/moi', { mail: 'maitre@maison.example' });
+    const second = await ouvrir(m, SECOND, { sub: 'c-9', email: 'maitre@maison.example', groups: ['parents'] });
+    for (const route of ['/api/instance/univers', '/api/instance/reglages', '/api/instance/jetons', '/api/instance/systemes', '/api/instance/assistant/jeton', '/api/instance/image/codex']) {
+      assert.equal((await api(m, admin, 'GET', route)).status, 200, `Authelia ${route}`);
+      assert.equal((await api(m, second, 'GET', route)).status, 404, `second ${route}`);
+    }
+    assert.equal((await api(m, second, 'PUT', '/api/instance/reglages', { fichiersMaxMo: 1 })).status, 404);
+    assert.deepEqual(await (await api(m, admin, 'GET', '/api/instance/reglages')).json(), { fichiersMaxMo: 75 }, 'rien n’est écrit');
+  });
+});
+
+// ---- La source du claim : userinfo, sinon le jeton d'identité ; email_verified se lit dans la même source
+
+test('clé : le mail de userinfo l’emporte sur celui du jeton d’identité, et seul le « email_verified » de sa source compte', async () => {
+  await avecMonde({}, async (m) => {
+    m.second!.etat.idTokenClaims = { email: 'autre@invites.example', email_verified: false };
+    const c = await moi(m, await ouvrir(m, SECOND, { sub: 'c-7', email: 'ines@invites.example' }));
+    assert.equal(c.mail, 'ines@invites.example');
+
+    m.second!.etat.idTokenClaims = { email: 'ines@invites.example', email_verified: true };
+    const r = await seConnecter(m, SECOND, { sub: 'c-8', email: 'ines@invites.example', email_verified: false });
+    assert.equal(r.rappel.status, 401);
+    assert.equal(r.cookie, null);
+  });
+});
+
+test('connexion : la page de choix s’affiche aussi avec une session ouverte', async () => {
+  await avecMonde({}, async (m) => {
+    const lea = await ouvrir(m, PRINCIPAL, AUTHELIA_LEA);
+    const res = await fetch(`${m.base}/connexion`, { headers: { cookie: lea }, redirect: 'manual' });
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.match(html, /href="\/api\/auth\/oidc\/login"/);
+    assert.match(html, /href="\/api\/auth\/oidc\/second\/login"/);
+  });
+});

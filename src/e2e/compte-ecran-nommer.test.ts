@@ -185,3 +185,50 @@ test('E-connexion-2 : le compte ne se charge pas, « Impossible de charger votre
   await p.getByRole('button', { name: 'Réessayer' }).click();
   await p.getByLabel('Identifiant de connexion').and(p.locator('[value="antor"]')).waitFor();
 });
+
+test('E-connexion-2 : au-delà de 40 caractères « Enregistrer » est inactif ; un échec d’enregistrement se lit au-dessus des boutons, la saisie reste', opts, async () => {
+  const { page: p, ctx } = await connecte(browser, srv.base, 'antor');
+  await p.goto('/compte');
+  await p.getByLabel('Identifiant de connexion').and(p.locator('[value="antor"]')).waitFor();
+  const pseudo = p.getByLabel('Pseudo');
+  const enregistrer = p.getByRole('button', { name: rxExact('Enregistrer') });
+  await pseudo.fill('a'.repeat(41));
+  await p.getByText('41/40').waitFor();
+  assert.equal(await enregistrer.isDisabled(), true);
+  await pseudo.fill('Antor le Sage');
+  await p.getByText('13/40').waitFor();
+  assert.equal(await enregistrer.isDisabled(), false);
+
+  const echec = async (corps: string, message: string) => {
+    await p.route('**/api/moi', (route: Any) =>
+      route.request().method() === 'PATCH'
+        ? route.fulfill({ status: 500, contentType: 'application/json', body: corps })
+        : route.continue());
+    await enregistrer.click();
+    const lu = p.getByText(message);
+    await lu.waitFor();
+    assert.ok((await lu.boundingBox()).y < (await enregistrer.boundingBox()).y, `${message} au-dessus des boutons`);
+    assert.equal(await pseudo.inputValue(), 'Antor le Sage');
+    assert.equal(await p.getByText('Compte enregistré').count(), 0);
+    await p.unroute('**/api/moi');
+  };
+  await echec('{"message":"Erreur interne."}', 'Erreur interne.');
+  await echec('{}', 'Impossible d’enregistrer.');
+  await ctx.close();
+});
+
+test('E-1 : avec un pseudo, l’accueil vide dit « Connecté en tant que » le pseudo et demande de donner l’identifiant', opts, async () => {
+  const { page: p, ctx } = await connecte(browser, srv.base, 'teo');
+  await p.goto('/compte');
+  await p.getByLabel('Identifiant de connexion').and(p.locator('[value="teo"]')).waitFor();
+  await p.getByLabel('Pseudo').fill('Dame Brume');
+  const reponse = p.waitForResponse((r: Any) => r.url().endsWith('/api/moi') && r.request().method() === 'PATCH');
+  await p.getByRole('button', { name: rxExact('Enregistrer') }).click();
+  assert.equal((await reponse).status(), 200);
+  await p.getByText('Compte enregistré').waitFor();
+  await p.goto('/');
+  await p.getByText('Donnez votre identifiant à votre MJ').waitFor();
+  assert.ok((await p.locator('body').innerText()).includes('Connecté en tant que Dame Brume'));
+  assert.equal(await p.locator('.accueil-vide .identifiant [title]').first().getAttribute('title'), 'teo');
+  await ctx.close();
+});
