@@ -1,0 +1,191 @@
+// What the players' screen receives (session model § 8.2), judged ON THE BYTES sent: nothing hidden, nothing of the GM.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { jetonMedia, type PreparationFil } from './effets.js';
+import { DORIAN, EMBUSCADE, ILSE, MINA, VIGILES, fil, outilEssai, partieFil, preparationEssai, reglesFil } from './exemples/monde-fil.js';
+import { ARTEFACT_EXEMPLE, ELEMENTS_SOCLE_EXEMPLE } from './exemples/seance-exemple.js';
+import type { Partie } from './monde-noyau.js';
+import { schemaVueTable, type EtatFil, type VueTable } from './types-fil.js';
+import { construireVue, etatArtefact, retraits, vueTable, type EntreesVue } from './vue.js';
+
+const P = preparationEssai();
+const entrees = (p: Partie, preparation: PreparationFil = P): EntreesVue => ({ etats: p.seance.etats, regles: p.regles, preparation });
+/** The view as it is sent: it must hold its own schema, and stay the same once written in JSON. */
+const vue = (p: Partie, preparation?: PreparationFil): VueTable => {
+  const v = vueTable(entrees(p, preparation));
+  assert.deepEqual(schemaVueTable.parse(v), JSON.parse(JSON.stringify(v)));
+  return v;
+};
+const octets = (p: Partie, preparation?: PreparationFil): string => JSON.stringify(vue(p, preparation));
+const jeton = (p: Partie, cle: string): string => jetonMedia(p.etat<EtatFil>('fil').sel, cle);
+const montrer = (p: Partie, v: object): string => p.jouer(fil('montrer', { vue: v }));
+const calque = (p: Partie, nom: string, pose: object | null): string => p.jouer(fil('calque', { calque: nom, pose }));
+const duel = (p: Partie): Partie => { p.jouer(p.socle('episode_creer', { cle: EMBUSCADE, module: 'essai/duel', element: EMBUSCADE })); return p; };
+const voir = (p: Partie, qui: string, vu: string): string => p.jouer({ sorte: 'essai/duel:entrer', donnees: { qui, vue: vu } });
+
+test('avant l\'ouverture et avant la première scène, l\'écran attend', () => {
+  const attente = { v: 1, vue: { genre: 'rien' }, calques: {}, annuaire: {}, efface: [], calme: false };
+  assert.deepEqual(vueTable({ etats: {}, regles: reglesFil(P), preparation: P }), attente);
+  assert.deepEqual(vue(partieFil()), attente);
+  assert.equal(vueTable({ ...entrees(partieFil()), calme: true }).calme, true);
+});
+
+test('une image, une jauge et un suivi : des jetons, et ni maximum, ni seuil, ni étape à venir', () => {
+  const p = partieFil();
+  p.jouer(fil('lancer', { scene: 'quai', mise_en_place: 'tout' }));
+  calque(p, 'ronde', { genre: 'suivi', suivi: 'ronde' });
+  assert.equal(vue(p).calques.ronde, undefined, 'aucune étape encore');
+  p.jouer(fil('jalon', { suivi: 'ronde', jalon: 'ronde-loin' }));
+  assert.deepEqual(vue(p), {
+    v: 1, vue: { genre: 'image', media: jeton(p, 'plan-du-quai'), titre: 'Le quai 9' },
+    calques: { mefiance: { genre: 'compteur', nom: 'Méfiance du quai', presentation: 'jauge', valeur: 0 }, ronde: { genre: 'suivi', nom: 'Au loin', media: jeton(p, 'ronde-au-loin') } },
+    annuaire: {}, efface: [], calme: false,
+  });
+  for (const mot of ['plan-du-quai', 'ronde-au-loin', 'max', 'seuil', 'Laisser les joueurs', 'La ronde des gardes', 'On vous observe']) assert.ok(!octets(p).includes(mot), mot);
+  assert.deepEqual(Object.values(construireVue(entrees(p)).medias).sort(), ['plan-du-quai', 'ronde-au-loin']);
+});
+
+test('sur les octets : ni nom caché, ni clé, ni nombre de choses cachées', () => {
+  const p = duel(partieFil());
+  calque(p, 'ordre', { genre: 'episode', episode: EMBUSCADE });
+  const fil0 = p.etat<EtatFil>('fil');
+  const secrets = [VIGILES, EMBUSCADE, 'Vigiles', fil0.participants[VIGILES]!.pid, 'portrait-vigiles'];
+  for (const s of secrets) assert.ok(!octets(p).includes(s), `silhouette : ${s}`);
+  const alias = fil0.episodes[EMBUSCADE]!.alias[VIGILES]!;
+  assert.deepEqual(vue(p).annuaire[alias], { nom: null, media: null });
+  assert.deepEqual(vue(p).annuaire[p.pid(DORIAN)], { nom: 'Dorian Hale', media: jeton(p, 'portrait-dorian') });
+
+  voir(p, VIGILES, 'cache');
+  for (const s of [...secrets, alias]) assert.ok(!octets(p).includes(s), `caché : ${s}`);
+  assert.deepEqual(Object.keys(vue(p).annuaire), [p.pid(DORIAN)]);
+  // One hidden or two: the same bytes.
+  const avant = octets(p);
+  voir(p, MINA, 'cache');
+  assert.equal(octets(p), avant);
+
+  voir(p, VIGILES, 'portrait');
+  assert.deepEqual(vue(p).annuaire[p.pid(VIGILES)], { nom: null, media: jeton(p, 'portrait-vigiles') }, 'un adversaire montré n\'a pas de nom');
+  assert.ok(!octets(p).includes('Vigiles'));
+});
+
+test('sur les octets : un compteur par personne ne nomme ni un caché ni une silhouette', () => {
+  const p = duel(partieFil());
+  p.jouer(fil('compteur', { sur: 'air', valeur: 5, participant: DORIAN }));
+  p.jouer(fil('compteur', { sur: 'air', valeur: 4, participant: VIGILES }));
+  calque(p, 'air', { genre: 'compteur', sur: 'air' });
+  const par = () => (vue(p).calques.air as { par: Record<string, number> }).par;
+  assert.equal(par()[p.pid(DORIAN)], 5);
+  assert.equal(Object.keys(par()).length, 4);
+  voir(p, ILSE, 'cache');
+  assert.equal(Object.keys(par()).length, 3);
+  assert.ok(!octets(p).includes(p.pid(ILSE)) && !octets(p).includes('Ilse'));
+});
+
+test('un compteur devenu réservé au MJ disparaît de l\'écran', () => {
+  const p = partieFil();
+  calque(p, 'mefiance', { genre: 'compteur', sur: 'mefiance' });
+  montrer(p, { genre: 'compteur', sur: 'mefiance' });
+  assert.equal(vue(p).vue.genre, 'compteur');
+  const change = { ...P, elements: ELEMENTS_SOCLE_EXEMPLE.map((e) => (e.cle === 'mefiance' ? { ...e, donnees: { ...e.donnees, aux_joueurs: false } } : e)) };
+  assert.deepEqual([vue(p, change).vue, vue(p, change).calques], [{ genre: 'rien' }, {}]);
+});
+
+test('un module qui laisse passer un secret perd sa pièce entière, et le MJ le sait', () => {
+  const p0 = partieFil();
+  const secrets: Record<string, (p: Partie) => unknown> = {
+    'une clé': () => ({ liste: [{ qui: VIGILES }] }),
+    'un nom dans une phrase': () => ({ texte: 'Les Vigiles arrivent' }),
+    'un espace en clé': () => ({ [`entite:${VIGILES}`]: 1 }),
+    'l\'identifiant public d\'une silhouette': (p) => ({ qui: p.pid(VIGILES) }),
+    'une panne': () => { throw new Error('panne'); },
+  };
+  for (const [nom, donnees] of Object.entries(secrets)) {
+    const outil = outilEssai({ duel: { vue: () => donnees(p) } });
+    const prep = { ...P, outils: [outil] };
+    const p: Partie = duel(partieFil(prep));
+    calque(p, 'ordre', { genre: 'episode', episode: EMBUSCADE });
+    montrer(p, { genre: 'episode', episode: EMBUSCADE });
+    const v = construireVue(entrees(p, prep));
+    assert.deepEqual([v.vue.vue, v.vue.calques], [{ genre: 'rien' }, {}], nom);
+    assert.equal(v.fautes.length, 2, nom);
+  }
+  assert.deepEqual(construireVue(entrees(p0)).fautes, []);
+});
+
+test('un nom à trait d\'union ou à parenthèses se reconnaît aussi', () => {
+  const prep = { ...P, outils: [outilEssai({ duel: { vue: () => ({ texte: 'Voici Jean-Luc (dit [X]).' }) } })] };
+  const p = duel(partieFil(prep));
+  calque(p, 'ordre', { genre: 'episode', episode: EMBUSCADE });
+  assert.equal(vue(p, prep).calques.ordre?.genre, 'episode');
+  p.jouer(p.socle('corriger', { espace: 'fil', chemin: `/participants/${VIGILES}/nom`, valeur: 'Jean-Luc (dit [X])' }));
+  assert.deepEqual(vue(p, prep).calques, {});
+});
+
+test('un portrait est seul, même quand son image manque', () => {
+  const p = duel(partieFil());
+  p.jouer(fil('lancer', { scene: 'quai', mise_en_place: 'tout' }));
+  calque(p, 'alerte', { genre: 'alerte', teinte: 'rouge' });
+  montrer(p, { genre: 'portrait', fiche: 'osric-tallow' });
+  assert.deepEqual(vue(p), { v: 1, vue: { genre: 'portrait', media: jeton(p, 'portrait-osric-tallow') }, calques: {}, annuaire: {}, efface: [], calme: false });
+  montrer(p, { genre: 'portrait', fiche: 'sans-image' });
+  assert.deepEqual([vue(p).vue, vue(p).calques], [{ genre: 'rien' }, {}]);
+  montrer(p, { genre: 'portrait', participant: VIGILES });
+  assert.ok(!octets(p).includes('Vigiles') && !octets(p).includes(VIGILES));
+});
+
+test('un affichage reçoit ses branchements, jamais ce qui est réservé au MJ', () => {
+  const p = duel(partieFil());
+  p.jouer(fil('artefact', { artefact: ARTEFACT_EXEMPLE, etat: { tour: 1, note_mj: 'La Mante triche.' }, branches: { classement: { episode: EMBUSCADE, donnee: 'classement' } } }));
+  calque(p, 'mefiance', { genre: 'compteur', sur: 'mefiance' });
+  montrer(p, { genre: 'artefact', artefact: ARTEFACT_EXEMPLE, reglages: { titre: 'La course' } });
+  assert.deepEqual(vue(p).vue, { genre: 'artefact', artefact: ARTEFACT_EXEMPLE, reglages: { titre: 'La course' }, etat: { classement: [{ nom: 'Premiers', points: 0 }], tour: 1 } });
+  assert.deepEqual(vue(p).calques, {});
+  assert.ok(!octets(p).includes('triche') && !octets(p).includes('note_mj'));
+  assert.equal(etatArtefact(entrees(p), ARTEFACT_EXEMPLE, 'mj')!.etat.note_mj, 'La Mante triche.');
+  p.jouer({ sorte: 'essai/duel:debuter' });
+  assert.deepEqual((vue(p).vue as { etat: { classement: unknown } }).etat.classement, [{ nom: 'Premiers', points: 1 }], 'il suit l\'épisode sans aucun geste');
+});
+
+test('un branchement qui ne donne rien de lisible laisse la dernière valeur écrite', () => {
+  const p = duel(partieFil());
+  p.jouer(fil('artefact', { artefact: ARTEFACT_EXEMPLE, etat: { classement: [{ nom: 'A', points: 2 }] } }));
+  p.jouer(fil('artefact', { artefact: ARTEFACT_EXEMPLE, branches: { classement: { episode: EMBUSCADE, donnee: 'texte' } } }));
+  const lu = etatArtefact(entrees(p), ARTEFACT_EXEMPLE, 'table')!;
+  assert.deepEqual(lu.etat.classement, [{ nom: 'A', points: 2 }]);
+  assert.equal(lu.fautes.length, 1);
+  assert.equal(etatArtefact(entrees(p), 'absent', 'table'), null);
+});
+
+test('une image retirée de la médiathèque laisse l\'écran d\'attente', () => {
+  const p = partieFil();
+  montrer(p, { genre: 'image', image: 'plan-du-quai' });
+  assert.deepEqual(vue(p, { ...P, fichiers: {} }).vue, { genre: 'rien' });
+});
+
+test('retraits : une alerte efface un suivi, et les compteurs seulement pendant un épisode', () => {
+  const c = { a: { genre: 'alerte' }, s: { genre: 'suivi' }, j: { genre: 'compteur' }, e: { genre: 'episode' }, t: { genre: 'annonce' } } as const;
+  assert.deepEqual(retraits({ s: c.s, j: c.j, e: c.e }), {});
+  assert.deepEqual(Object.keys(retraits({ a: c.a, s: c.s, j: c.j })), ['s']);
+  assert.deepEqual(Object.keys(retraits(c)), ['s', 'j']);
+  const p = partieFil();
+  p.jouer(fil('jalon', { suivi: 'ronde', jalon: 'ronde-loin' }));
+  calque(p, 'ronde', { genre: 'suivi', suivi: 'ronde' });
+  calque(p, 'alerte', { genre: 'alerte', teinte: 'rouge' });
+  assert.deepEqual(vue(p).efface, ['ronde']);
+  assert.ok(vue(p).calques.ronde, 'il reste dans la vue, l\'écran le fait disparaître');
+  assert.ok(!octets(p).includes('alerte.'), 'la raison n\'est que pour le MJ');
+  assert.equal(construireVue(entrees(p)).raisons.ronde, 'S’efface pendant l’alerte.');
+});
+
+test('annuler « montrer » rend l\'écran d\'avant, sur les octets de la vue', () => {
+  const p = partieFil();
+  p.jouer(fil('lancer', { scene: 'quai', mise_en_place: 'tout' }));
+  const avant = octets(p);
+  for (const v of [{ genre: 'portrait', fiche: 'osric-tallow' }, { genre: 'image', image: 'salle-des-machines' }, { genre: 'rien' }, { genre: 'artefact', artefact: ARTEFACT_EXEMPLE, reglages: {} }]) {
+    const id = montrer(p, v);
+    assert.notEqual(octets(p), avant);
+    p.annuler(id);
+    assert.equal(octets(p), avant, v.genre);
+  }
+});
