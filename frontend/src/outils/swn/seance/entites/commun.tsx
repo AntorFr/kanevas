@@ -96,14 +96,14 @@ export function useReglerPv() {
 }
 
 /** The portrait alone on the players' screen, and the screen before given back by the same key. Not offered without a picture. */
-export function MontrerPortrait({ personne, large }: { personne: Pick<Personne, 'nom' | 'portrait' | 'vue'>; large?: boolean }) {
+export function MontrerPortrait({ personne, large, mot = 'Montrer le portrait' }: { personne: Pick<Personne, 'nom' | 'portrait' | 'vue'>; large?: boolean; mot?: string }) {
   const { fil } = useMonde();
   const { faire, ouvert } = useGestes();
   if (personne.portrait === null) return null;
   const montre = estMontre(fil, personne.vue);
   return montre
     ? <ToucheTable variante="table" choisie icone={EyeOff} large={large} disabled={!ouvert} nom="Les joueurs voient ce portrait : remettre l’écran d’avant" onClick={() => void faire('L’écran d’avant est remis', surFil(fil.ecran.garde ? 'remettre_ecran' : 'masquer', {}))}>Remettre l’écran d’avant</ToucheTable>
-    : <ToucheTable variante="table" choisie={false} icone={Eye} large={large} disabled={!ouvert} onClick={() => void faire(`Portrait montré : ${personne.nom}`, surFil('montrer', { vue: { genre: 'portrait', ...personne.vue } }))}>Montrer le portrait</ToucheTable>;
+    : <ToucheTable variante="table" choisie={false} icone={Eye} large={large} disabled={!ouvert} onClick={() => void faire(`Portrait montré : ${personne.nom}`, surFil('montrer', { vue: { genre: 'portrait', ...personne.vue } }))}>{mot}</ToucheTable>;
 }
 
 /** The picture of someone, from the preparation; their initials when there is none. */

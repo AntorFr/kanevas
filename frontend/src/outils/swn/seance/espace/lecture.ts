@@ -1,8 +1,8 @@
-// What the screen of the space fight reads: the fights of the scene, the figures of a ship, what each post may do, what waits for
+// What the screen of the space fight reads: the fights of the session, the figures of a ship, what each post may do, what waits for
 // an answer. Pure. Every rule is `espace-regles.ts`, the one the server applies: nothing is computed twice here.
 import type { Lecture } from '../../../../../../src/outils/table/seance/contrat';
 import { cleEpisode } from '../../../../../../src/outils/table/seance/contrat';
-import { schemaElementEngagement, GENRE_ENGAGEMENT, type LigneEngagement } from '../../../../../../src/outils/swn/seance/elements-espace';
+import { schemaElementEngagement, GENRE_ENGAGEMENT, type ElementEngagement } from '../../../../../../src/outils/swn/seance/elements-espace';
 import { MODULE_ESPACE } from '../../../../../../src/outils/swn/seance/espace';
 import {
   ACTIONS, CRISES, Combat, DIFFICULTE_CRISE, DIFFICULTE_DEPASSER, FUITE_MAX, MALUS_VISE, aNous, armesDe, auPoste, bonusContre, bonusDeTir, ca, campDe, conclure, cout, difficulte,
@@ -14,7 +14,8 @@ import { chiffres, equipageEnJeu, hors, nomSysteme, type EtatVaisseau, type Post
 import type { EpisodeFil } from '../../../../../../src/outils/table/seance/types-fil';
 import type { SeanceJouee } from '../../../table/seance/donnees/port';
 import type { CampTable } from '../../../table/seance/ui';
-import { NOMS_CLASSES, NOMS_POSTES, VAISSEAU, des, ditQualites as qualites, etatDe, portraitDe, sceneEnCours, signe, type Monde } from '../entites/lecture';
+import { sceneDuCombat, type Adversaire, type Combat as CombatListe, type Montrable } from '../sol/lecture';
+import { NOMS_CLASSES, NOMS_POSTES, VAISSEAU, des, ditQualites as qualites, etatDe, portraitDe, signe, type Monde } from '../entites/lecture';
 
 const possede = (o: object, cle: string): boolean => Object.hasOwn(o, cle);
 
@@ -39,74 +40,58 @@ export function combatDe(m: Monde, cle: string): Combat | null {
 
 // ───────────────────────────────────────────────────────────── the fights
 
-/** Where a fight stands: prepared and never opened, opened and not begun, under way, over. */
-export type EtatRencontre = 'prete' | 'preparation' | 'cours' | 'finie';
-export interface Rencontre {
-  /** What names it on the screen: the key of its episode, else that of its element. */
-  id: string;
-  /** The key of its episode; `null` while it was never opened. */
-  episode: string | null;
-  /** The key of its element of preparation; `null` when it was improvised. */
-  element: string | null;
-  titre: string;
-  etat: EtatRencontre;
-  round: number;
-  /** Who plays now, when it is under way. */
-  tour: string | null;
-  engages: { nom: string; camp: CampTable; portrait: string | null }[];
-}
-export interface Rencontres { scene: { titre: string; rang: number } | null; ici: Rencontre[]; ailleurs: Rencontre[] }
-
 /** The name of a fighter: that of the thread, or of the installation. */
 export const nomDe = (c: Combat, cle: string): string => c.e.vx[cle]?.fixe?.nom ?? c.l.participant(cle)?.nom ?? cle;
 
-function engagesPrevus(m: Monde, lignes: readonly LigneEngagement[]): Rencontre['engages'] {
-  return lignes.map(({ source, nom, camp, portrait }) => {
-    const participant = 'participant' in source ? source.participant : 'combat' in source ? `vaisseau.${source.combat}` : null;
-    const reserve = 'combat' in source ? m.preparation.reserve.find((r) => r.genre === VAISSEAU && r.source === source.combat)?.nom : undefined;
-    const dit = nom ?? (participant === null ? undefined : m.fil.participants[participant]?.nom) ?? reserve ?? ('combat' in source ? nomLisible(source.combat) : 'Vaisseau');
-    const image = m.preparation.fichiers?.find((f) => f.cle === portrait)?.media;
-    return { nom: dit, camp, portrait: image ?? (participant === null ? null : portraitDe(m, participant)) };
-  });
-}
 const nomLisible = (cle: string): string => cle.split('-').map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(' ');
+/** Who a prepared fight will put there, but the players: a line of the same sheet and name twice is one face, counted. */
+function prevus(m: Monde, d: ElementEngagement): Adversaire[] {
+  const out: Adversaire[] = [];
+  for (const { cle, source, nom, camp, portrait } of d.lignes) {
+    const participant = 'participant' in source ? source.participant : 'combat' in source ? `vaisseau.${source.combat}` : null;
+    const connu = participant === null ? undefined : m.fil.participants[participant];
+    const reserve = 'combat' in source ? m.preparation.reserve.find((r) => r.genre === VAISSEAU && r.source === source.combat)?.nom : undefined;
+    const dit = nom ?? connu?.nom ?? reserve ?? ('combat' in source ? nomLisible(source.combat) : 'Vaisseau');
+    // The players' ship is theirs whatever the line says: it is in the session, with them aboard.
+    if ((camp === 'joueurs') || (participant !== null && etatDe<EtatVaisseau>(m, VAISSEAU, participant)?.camp === 'joueurs')) continue;
+    const pareil = out.find((x) => x.nom === dit && x.camp === camp);
+    if (pareil) { pareil.nombre += 1; continue; }
+    const image = m.preparation.fichiers?.find((f) => f.cle === portrait)?.media;
+    out.push({ cle, nom: dit, camp, nombre: 1, media: image ?? (participant === null ? null : portraitDe(m, participant)) });
+  }
+  return [...out, ...d.installations.map((i): Adversaire => ({ cle: i.cle, nom: i.nom, camp: i.camp, nombre: 1, media: null }))];
+}
 
-function rencontreOuverte(m: Monde, cle: string, ep: EpisodeFil): Rencontre {
-  const c = combatDe(m, cle);
-  const cours = c?.e.phase === 'cours';
-  return {
-    id: cle, episode: cle, element: ep.element, titre: ep.titre, etat: ep.statut === 'fini' ? 'finie' : cours ? 'cours' : 'preparation',
-    round: c?.e.round ?? 0, tour: c && cours && c.e.courant !== null ? nomDe(c, c.e.courant) : null,
-    engages: c ? ordre(c).map((v) => ({ nom: nomDe(c, v), camp: campDe(c, v), portrait: portraitDe(m, v) })) : [],
-  };
-}
 /**
- * The space fights: those of the scene in play (its elements, opened or not, and what was improvised there), then those left open
- * in another scene. A prepared fight that was played again is one line per time, the first one first.
+ * Every space fight of the session, whatever its scene, as the list of the fights reads one. A prepared fight is one line, the last
+ * time it was opened; another time still under way keeps its own.
  */
-export function rencontresDe(m: Monde): Rencontres {
-  const scene = sceneEnCours(m);
-  const episodes = Object.entries(m.fil.episodes).filter(([, e]) => e.module === MODULE_ESPACE);
-  const prevus = m.preparation.elements.filter((e) => e.genre === GENRE_ENGAGEMENT && scene !== null && scene.section !== null && e.section === scene.section).sort((a, b) => a.position - b.position);
-  const ici: Rencontre[] = prevus.flatMap((e) => {
-    const joues = episodes.filter(([, ep]) => ep.element === e.cle);
-    if (joues.length > 0) return joues.map(([cle, ep]) => rencontreOuverte(m, cle, ep));
-    const d = schemaElementEngagement.safeParse(e.donnees);
-    return d.success ? [{ id: e.cle, episode: null, element: e.cle, titre: d.data.titre, etat: 'prete' as const, round: 0, tour: null, engages: engagesPrevus(m, d.data.lignes) }] : [];
-  });
-  const vus = new Set(ici.map((r) => r.id));
-  const autres = episodes.filter(([cle]) => !vus.has(cle));
-  ici.push(...autres.filter(([, ep]) => scene !== null && ep.scene === scene.cle).map(([cle, ep]) => rencontreOuverte(m, cle, ep)));
-  return {
-    scene: scene && { titre: scene.titre, rang: scene.position + 1 }, ici,
-    ailleurs: autres.filter(([, ep]) => ep.statut !== 'fini' && (scene === null || ep.scene !== scene.cle)).map(([cle, ep]) => rencontreOuverte(m, cle, ep)),
+export function combatsEspace(m: Monde): CombatListe[] {
+  const ouvert = ([cle, ep]: [string, EpisodeFil]): CombatListe => {
+    const c = combatDe(m, cle);
+    const cours = c?.e.phase === 'cours';
+    return {
+      genre: 'espace', cle, element: ep.element, episode: cle, titre: ep.titre, scene: sceneDuCombat(m, ep.scene), ici: ep.scene !== null && ep.scene === m.fil.scene,
+      statut: ep.statut === 'fini' ? 'fini' : cours ? 'cours' : 'preparation', round: c?.e.round ?? 0, tour: c && cours && ep.statut !== 'fini' && c.e.courant !== null ? nomDe(c, c.e.courant) : null,
+      adversaires: c ? ordre(c).filter((v) => campDe(c, v) !== 'joueurs').map((v) => ({ cle: v, nom: nomDe(c, v), camp: campDe(c, v), nombre: 1, media: portraitDe(m, v) })) : [],
+    };
   };
+  const episodes = Object.entries(m.fil.episodes).filter(([, e]) => e.module === MODULE_ESPACE);
+  const vus = new Set<string>();
+  const out: CombatListe[] = [];
+  for (const e of m.preparation.elements.filter((x) => x.genre === GENRE_ENGAGEMENT).sort((a, b) => a.position - b.position)) {
+    const siens = episodes.filter(([, ep]) => ep.element === e.cle).sort(([a], [b]) => rangDeReprise(b) - rangDeReprise(a));
+    siens.forEach(([cle]) => vus.add(cle));
+    if (siens.length > 0) { out.push(...siens.filter(([, ep], i) => i === 0 || ep.statut === 'en_cours').map(ouvert)); continue; }
+    const d = schemaElementEngagement.safeParse(e.donnees);
+    if (!d.success) continue;
+    const scene = sceneDuCombat(m, m.preparation.scenes.find((s) => s.section !== null && s.section === e.section)?.cle);
+    out.push({ genre: 'espace', cle: e.cle, element: e.cle, episode: null, titre: d.data.titre, scene, ici: scene !== null && scene.cle === m.fil.scene, statut: 'prepare', round: 0, adversaires: prevus(m, d.data) });
+  }
+  return [...out, ...episodes.filter(([cle]) => !vus.has(cle)).map(ouvert)];
 }
-/** The fight the tab opens on by itself: the only one under way in the scene. */
-export function enCoursIci(r: Rencontres): string | null {
-  const l = r.ici.filter((x) => x.etat === 'cours');
-  return l.length === 1 ? l[0]!.episode : null;
-}
+/** The number of a fight played anew: `<key>.2`. */
+const rangDeReprise = (cle: string): number => Number(/\.(\d+)$/.exec(cle)?.[1] ?? 1);
 /** The key of the episode a prepared fight opens: its own, or the first free one when it is played again. */
 export function cleAOuvrir(m: Pick<Monde, 'fil'>, element: string, scenarios: SeanceJouee['scenarios']): string {
   const prefixe = scenarios.find((s) => s.prefixe !== '' && m.fil.scene?.startsWith(`${s.prefixe}.`))?.prefixe ?? '';
@@ -119,13 +104,24 @@ export function cleAOuvrir(m: Pick<Monde, 'fil'>, element: string, scenarios: Se
 // ───────────────────────────────────────────────────────────── the ships
 
 export interface Navire { cle: string; nom: string; etat: EtatVaisseau; portrait: string | null }
-/** The ships of the session: the players', then the others. One taken out is not listed. */
+/** The ships of the session: the players', then the others. One taken out is not listed, nor one that only lived for a fight that is over. */
 export function naviresDe(m: Monde): { nous: Navire[]; autres: Navire[] } {
   const tous = Object.entries(m.fil.participants).flatMap(([cle, p]): Navire[] => {
-    const etat = p.retire || p.genre !== VAISSEAU ? null : etatDe<EtatVaisseau>(m, VAISSEAU, cle);
+    if (p.retire || p.genre !== VAISSEAU || (p.episode !== null && m.fil.episodes[p.episode]?.statut === 'fini')) return [];
+    const etat = etatDe<EtatVaisseau>(m, VAISSEAU, cle);
     return etat ? [{ cle, nom: p.nom, etat, portrait: portraitDe(m, cle) }] : [];
   });
   return { nous: tous.filter((n) => n.etat.camp === 'joueurs'), autres: tous.filter((n) => n.etat.camp !== 'joueurs') };
+}
+/** The fights of the session a ship is in, or will be: opened and not over, or prepared and never opened. */
+export function combatsAvec(m: Monde, vaisseau: string): CombatListe[] {
+  const combat = etatDe<EtatVaisseau>(m, VAISSEAU, vaisseau)?.source?.cle;
+  return combatsEspace(m).filter((x) => {
+    if (x.statut === 'fini') return false;
+    if (x.episode !== null) return Object.hasOwn(combatDe(m, x.episode)?.e.vx ?? {}, vaisseau);
+    const d = schemaElementEngagement.safeParse(m.preparation.elements.find((e) => e.cle === x.element)?.donnees);
+    return d.success && d.data.lignes.some(({ source }) => ('participant' in source ? source.participant === vaisseau : 'combat' in source && source.combat === combat && vaisseau === `vaisseau.${combat}`));
+  });
 }
 
 /** What a ship shows of itself now, effects and crises counted. `null`: it has none (an installation). */
@@ -168,6 +164,22 @@ export function egalites(c: Combat): { init: number; cles: string[] }[] {
     // The command puts EVERYONE of that initiative in order, whatever their side.
     return { init, cles: ordre(c).filter((v) => c.e.vx[v]!.init === init) };
   });
+}
+
+/** What the tablet turned to the players shows of the fight. A ship in silhouette has neither name nor picture; a hidden one is not there. */
+export function montrableDe(m: Monde, c: Combat): Montrable {
+  if (c.e.phase !== 'cours') return { titre: 'Lancez l’initiative !', round: null, qui: null, suite: [] };
+  const camp = (v: string) => campDe(c, v);
+  // Never the name of an opponent: the picture says what the players see of it.
+  const visage = (v: string) => { const vu = c.e.vx[v]!.vue === 'portrait'; return { nom: vu && camp(v) === 'joueurs' ? nomDe(c, v) : null, media: vu ? portraitDe(m, v) : null }; };
+  // An installation is never told to the players, as on their own screen.
+  const la = ordre(c).filter((v) => !horsJeu(c, v) && !estInstallation(c, v) && c.e.vx[v]!.vue !== 'cache');
+  const i = la.indexOf(c.e.courant ?? '');
+  const qui = i < 0 ? null : visage(la[i]!);
+  // The key of a ship names it: the row is keyed by rank.
+  const suite = i < 0 ? la : [...la.slice(i + 1), ...la.slice(0, i)];
+  const titre = qui === null ? 'À suivre' : camp(la[i]!) === 'joueurs' ? `Au tour de ${qui.nom ?? 'quelqu’un'}` : camp(la[i]!) === 'allie' ? 'Un allié joue' : camp(la[i]!) === 'ennemi' ? 'Les adversaires jouent' : 'Quelqu’un joue';
+  return { titre, round: c.e.round, qui, suite: suite.map((v, n) => ({ cle: String(n), ...visage(v) })) };
 }
 
 // ───────────────────────────────────────────────────────────── what may be done

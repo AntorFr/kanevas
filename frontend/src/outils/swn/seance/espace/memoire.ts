@@ -1,4 +1,4 @@
-// What the tab « Vaisseaux » remembers: what it shows, who is looked at. State of THIS SCREEN, never of the session: one memory per
+// What the ships remember: the sheet the tab « Vaisseaux » shows, and who is looked at in a fight. State of THIS SCREEN, never of the session: one memory per
 // access, so that a round trip by another tab comes back to the same place.
 import { useSyncExternalStore } from 'react';
 
@@ -6,15 +6,17 @@ import { useSeance } from '../../../table/seance/donnees/contexte';
 import type { AccesSeance } from '../../../table/seance/donnees/port';
 
 export interface MemoireEspace {
-  /** `null`: nothing was chosen yet, the tab opens on the fight under way. */
-  lieu: null | { genre: 'tous' } | { genre: 'combat'; episode: string } | { genre: 'fiche'; vaisseau: string; retour: string | null };
-  /** The ship looked at in the fight, when it is not the one whose turn it is. */
-  regardee: string | null;
+  /** The ship whose sheet the tab « Vaisseaux » shows: a participant, or a combat sheet of the catalogue; `null`: the gallery. */
+  fiche: { vaisseau: string } | { catalogue: string } | null;
+  /** The fight that sheet was opened from: its way back leads there. */
+  retour: string | null;
+  recherche: string;
+  /** The ship looked at in a fight, when it is not the one whose turn it is. */
+  regardee: { episode: string; v: string } | null;
   /** The member chosen on each ship. */
   membres: Readonly<Record<string, string>>;
-  recherche: string;
 }
-const DEPART: MemoireEspace = { lieu: null, regardee: null, membres: {}, recherche: '' };
+const DEPART: MemoireEspace = { fiche: null, retour: null, recherche: '', regardee: null, membres: {} };
 export interface TenueEspace { lire(): MemoireEspace; changer(plus: Partial<MemoireEspace>): void; abonner(f: () => void): () => void }
 const memoires = new WeakMap<AccesSeance, TenueEspace>();
 
@@ -33,9 +35,8 @@ export function memoireEspace(acces: AccesSeance): TenueEspace {
   return tenue;
 }
 
-/** Opens a space fight, or the sheet of a ship, from another part of the screen. The caller then shows the tab « Vaisseaux ». */
-export const ouvrirCombat = (acces: AccesSeance, episode: string): void => memoireEspace(acces).changer({ lieu: { genre: 'combat', episode }, regardee: null });
-export const ouvrirVaisseau = (acces: AccesSeance, vaisseau: string): void => memoireEspace(acces).changer({ lieu: { genre: 'fiche', vaisseau, retour: null } });
+/** Opens the sheet of a ship from another part of the screen; from a fight, `retour` names it. The caller then shows the tab « Vaisseaux ». */
+export const ouvrirVaisseau = (acces: AccesSeance, vaisseau: string, retour: string | null = null): void => memoireEspace(acces).changer({ fiche: { vaisseau }, retour });
 
 export function useMemoireEspace(): MemoireEspace & { tenue: TenueEspace } {
   const tenue = memoireEspace(useSeance().acces);

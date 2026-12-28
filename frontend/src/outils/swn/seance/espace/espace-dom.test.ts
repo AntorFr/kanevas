@@ -68,7 +68,14 @@ await acces.commander([{ sorte: 'table/fil:lancer', forme: 1, donnees: { scene: 
 window.__acces = acces;
 window.__montree = () => montree()?.vue;
 const tenue = tenirSeance(() => acces);
-const registre = rassemblerCoquille({ parties: [{ onglet: 'vaisseaux', charger: () => import('/src/outils/swn/seance/espace/vaisseaux.tsx') }] }, []);
+const registre = rassemblerCoquille({
+  parties: [
+    { onglet: 'personnages', charger: () => import('/src/outils/swn/seance/entites/personnages.tsx') },
+    { onglet: 'combat', charger: () => import('/src/outils/swn/seance/sol/combat.tsx') },
+    { onglet: 'vaisseaux', charger: () => import('/src/outils/swn/seance/espace/vaisseaux.tsx') },
+  ],
+  panneaux: [{ cle: 'combat-sol', charger: () => import('/src/outils/swn/seance/sol/panneaux.tsx'), auMj: true }],
+}, []);
 const ESPACE = { vueJoueurs: () => import('/src/outils/swn/seance/espace/vue-joueurs.tsx') };
 /** The players' screen, given what a table that is under way shows of it. */
 const Tele = () => h('div', { style: { width: '1280px' } }, h(VueJoueurs, { vue: window.__vue, adresseMedia: (ref) => '/essai-media/' + ref, adresseArtefact: () => '', ecrans: (cle) => (cle === 'swn/espace' ? ESPACE : undefined) }));
@@ -98,7 +105,7 @@ let browser: Any;
 const erreurs: string[] = [];
 
 /** The tab of the example session on the reference tablet: 1366 × 1024, a finger for a pointer. Or the players' screen, given its view. */
-async function page(options: { attendre?: string; vue?: VueTable } = {}): Promise<Any> {
+async function page(options: { attendre?: string; vue?: VueTable; onglet?: 'combat' | 'vaisseaux' } = {}): Promise<Any> {
   const contexte = await browser.newContext({ viewport: options.vue ? { width: 1280, height: 720 } : { width: 1366, height: 1024 }, hasTouch: true, colorScheme: 'light' });
   contexte.setDefaultTimeout(8000);
   const p = await contexte.newPage();
@@ -114,13 +121,14 @@ async function page(options: { attendre?: string; vue?: VueTable } = {}): Promis
   await p.addInitScript(([essai, vue]: [unknown, unknown]) => { Object.assign(window as Any, { __essai: essai, __vue: vue }); }, [{ paquet: SEANCE_EXEMPLE.paquet, bail: SEANCE_EXEMPLE.bail, univers: UNIVERS_EXEMPLE }, options.vue]);
   p.on('pageerror', (e: Error) => erreurs.push(e.message));
   // Loading is slow on a busy machine; what the screen owes the finger stays under 8 s.
-  await p.goto(`${base}${JEU}?onglet=vaisseaux`, { timeout: 30_000 });
-  await p.waitForSelector(options.attendre ?? '.ts-esp-rencontre');
+  await p.goto(`${base}${JEU}?onglet=${options.onglet ?? 'combat'}`, { timeout: 30_000 });
+  await p.waitForSelector(options.attendre ?? '.ts-sol-combat');
   await p.evaluate('document.fonts.ready');
   return p;
 }
 const fermerPage = (p: Any): Promise<void> => p.context().close();
 const touche = (p: Any, nom: string | RegExp) => p.getByRole('button', { name: nom, ...(typeof nom === 'string' ? { exact: true } : {}) });
+const onglet = (p: Any, nom: string): Promise<void> => p.getByRole('tab', { name: nom, exact: true }).click();
 const capturer = async (p: Any, nom: string): Promise<void> => {
   if (!CAPTURES) return;
   mkdirSync(CAPTURES, { recursive: true });
@@ -136,7 +144,8 @@ const cibles = (p: Any): Promise<string[]> => p.evaluate(`[...document.querySele
 }).filter((c) => c.l < 43.9 || c.h < 43.9).map((c) => c.nom + ' ' + c.l + ' × ' + c.h)`);
 /** Nothing goes out sideways, and no text is under 14 px. */
 const tenue = (p: Any): Promise<string[]> => p.evaluate(`[
-  ...[...document.querySelectorAll('.ts-centre .ts-ent-defile, .ts-centre .ts-ent-fiche, .ts-centre .ts-bloc, .ts-centre .ts-bloc-corps, .ts-centre .ts-panneau-corps, .ts-ent, .ts-esp-combat, .ts-esp-preparer, .ts-esp-carte, .ts-esp-colonne, .ts-esp-deux, .ts-esp-suivi')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className + ' overflows'),
+  ...[...document.querySelectorAll('.ts-centre .ts-ent-defile, .ts-centre .ts-ent-fiche, .ts-centre .ts-bloc, .ts-centre .ts-bloc-corps, .ts-centre .ts-panneau-corps, .ts-ent, .ts-esp-combat, .ts-esp-preparer, .ts-esp-carte, .ts-esp-colonne, .ts-esp-deux, .ts-esp-suivi, .ts-sol-defile, .ts-sol-combat, .ts-nav, .ts-nav > div, .ts-nav-membre, .ts-nav-lignes > li, .ts-esp-tuile, .ts-esp-navire > div, .ts-acte')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className + ' overflows'),
+  ...[...(document.querySelector('.ts-panneau') ?? document.querySelector('.ts-centre')).querySelectorAll('.ts-principal')].slice(1).map((e) => 'a second filled key: ' + e.textContent),
   ...[...document.querySelectorAll('.ts-centre *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 14).map((e) => e.textContent.trim() + ' is under 14 px'),
 ]`);
 const verifier = async (p: Any): Promise<void> => { assert.deepEqual([await cibles(p), await tenue(p)], [[], []]); };
@@ -159,7 +168,7 @@ async function combat(): Promise<Any> {
 const etatNavire = (p: Any, v: string): Promise<Any> => p.evaluate(`window.__acces.lireEtats(['entite:${v}']).then((e) => e['entite:${v}'].etat)`);
 const dialogue = async (p: Any, image: string): Promise<void> => { await p.waitForSelector('[role=dialog]'); await capturer(p, image); await verifier(p); };
 const regler = async (p: Any, nom: string, n: number): Promise<void> => { const x = p.getByRole('textbox', { name: nom }); await x.fill(String(n)); await x.press('Enter'); };
-const membre = (p: Any, nom: string): Promise<void> => p.locator('.ts-esp-membre', { hasText: nom }).click();
+const membre = (p: Any, nom: string): Promise<void> => p.locator('.ts-bord-membre', { hasText: nom }).click();
 
 describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel)', { ...opts, timeout: 120000 }, () => {
   before(async () => {
@@ -201,11 +210,26 @@ describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel
     let p = await page();
     await capturer(p, 'combats');
     await verifier(p);
-    await touche(p, 'Rouvrir').click();
+    await touche(p, 'Autres gestes : Accrochage dans le sillage').click();
+    await dialogue(p, 'combat-autres-gestes');
+    await touche(p, 'Le rouvrir où il s’est arrêté').click();
     await p.waitForSelector('.ts-esp-combat');
     await touche(p, 'Tous les combats').click();
     await touche(p, 'Reprendre : Accrochage dans le sillage').waitFor();
+    await capturer(p, 'combats-en-cours');
     await verifier(p);
+    // Leaving the tab and coming back leads to the fight, not to the list.
+    await onglet(p, 'Vaisseaux');
+    await p.waitForSelector('.ts-esp-navire');
+    await onglet(p, 'Combat');
+    await p.waitForSelector('.ts-esp-combat');
+    await touche(p, 'Tous les combats').click();
+    await touche(p, 'Autres gestes : Accrochage dans le sillage').click();
+    await touche(p, 'Le remettre au départ…').click();
+    await dialogue(p, 'combat-remettre');
+    await touche(p, 'Remettre au départ').click();
+    await touche(p, 'Reprendre : Accrochage dans le sillage').click();
+    await p.waitForSelector('.ts-esp-preparer');
     await fermerPage(p);
     p = await page();
     await touche(p, 'Rejouer : Accrochage dans le sillage').click();
@@ -222,6 +246,30 @@ describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel
     await touche(p, 'Débuter le combat').click();
     await p.waitForSelector('.ts-esp-combat');
     assert.equal((await etatCombat(p)).phase, 'cours');
+    await fermerPage(p);
+  });
+
+  test('un combat en vaisseau que rien n’a préparé : on choisit son genre, un nom, et il s’ouvre vide', async () => {
+    const p = await page();
+    await touche(p, 'Nouveau combat').click();
+    await touche(p, /^En vaisseau/).click();
+    await p.getByRole('textbox', { name: 'Nom du combat' }).fill('Au large');
+    await dialogue(p, 'combat-nouveau');
+    await touche(p, 'Créer le combat').click();
+    await p.waitForSelector('.ts-esp-preparer');
+    await p.getByRole('heading', { name: 'Au large' }).waitFor();
+    await verifier(p);
+    await fermerPage(p);
+  });
+
+  test('les dés tiennent sur une rangée et laissent au journal plus de la moitié de sa colonne', async () => {
+    const p = await combat();
+    const m = await p.evaluate(`(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return {
+      rangees: new Set([...document.querySelectorAll('.ts-des-libres button')].map((b) => Math.round(b.getBoundingClientRect().top))).size,
+      dedans: [...document.querySelectorAll('.ts-des-libres button')].every((b) => b.getBoundingClientRect().right <= r('.ts-journal').right),
+      journal: r('.ts-journal-file').height, colonne: r('.ts-esp-suivi').height }; })()`);
+    assert.deepEqual([m.rangees, m.dedans], [1, true]);
+    assert.ok(m.journal > m.colonne * 0.6, `${m.journal} px sur ${m.colonne}`);
     await fermerPage(p);
   });
 
@@ -378,26 +426,55 @@ describe('Le combat spatial dans la vraie coquille, joué par la page (DOM réel
     await verifier(p);
     await touche(p, 'Revenir au combat').click();
     await carte(p, 'Le Colibri');
-    await touche(p, 'Tous les combats').click();
+    await onglet(p, 'Vaisseaux');
+    await p.waitForSelector('.ts-esp-navire');
+    await capturer(p, 'galerie');
+    await verifier(p);
     await touche(p, 'Ouvrir la fiche de La Mante').click();
     await p.waitForSelector('article[aria-label="Fiche de La Mante"]');
+    await capturer(p, 'fiche-mj');
     await verifier(p);
+    await touche(p, 'Dégâts…').click();
+    await dialogue(p, 'fiche-degats');
+    await touche(p, '4 de dégâts').click();
+    await p.waitForFunction("document.querySelector('input[aria-label=\"Coque de La Mante\"]').value === '17'");
+    await p.getByRole('radio', { name: 'Désactivé' }).first().click();
+    await p.waitForSelector('text=Tout réparer');
+    // The fight says the same hull: there is only one.
+    await p.locator('.ts-esp-seance button').first().click();
+    await p.waitForSelector('button[aria-label^="PV de La Mante"]:has-text("17")');
+    await onglet(p, 'Vaisseaux');
     await touche(p, 'Tous les vaisseaux').click();
+    await p.waitForSelector('.ts-esp-tuile strong:text("17")');
     await touche(p, 'Ouvrir la fiche de Le Butor').click();
-    await dialogue(p, 'catalogue');
+    await p.waitForSelector('article[aria-label="Fiche de Le Butor"]');
+    await capturer(p, 'fiche-catalogue');
+    await verifier(p);
+    // Someone aboard opens their own sheet.
+    await p.locator('.ts-ruban-visage', { hasText: 'Le Colibri' }).click();
+    await touche(p, 'Changer les postes de Le Colibri').click();
+    await dialogue(p, 'fiche-postes');
     await touche(p, 'Fermer').click();
+    await touche(p, 'Ouvrir la fiche de Teo Brandt').click();
+    await p.waitForSelector('article[aria-label*="Teo Brandt"]');
+    await onglet(p, 'Vaisseaux');
     await touche(p, 'Cacher ce qui est au MJ, pour montrer la tablette aux joueurs').click();
-    await p.waitForFunction("!document.querySelector('.ts-esp-rencontre')");
+    await p.waitForFunction("!document.querySelector('.ts-ruban')");
     assert.equal(await p.locator('.ts-centre :is(button, input)').count(), 0);
     assert.doesNotMatch(await p.locator('.ts-centre').innerText(), /\d|PV|Mante|Butor/);
     await capturer(p, 'montrable');
+    await onglet(p, 'Combat');
+    await p.waitForSelector('.ts-sol-tourne h1');
+    assert.equal(await p.locator('.ts-centre :is(button, input)').count(), 0);
+    assert.doesNotMatch((await p.locator('.ts-centre').innerText()).replace(/Round 1/i, ''), /\d|PV|Mante/);
+    await capturer(p, 'montrable-combat');
     await fermerPage(p);
   });
 
-  test('l’écran des joueurs : l’ordre montré par sa touche, le nom de qui joue, le round, aucun autre chiffre', async () => {
+  test('l’écran des joueurs : l’ordre montré, le nom de qui joue, le round, aucun autre chiffre', async () => {
     const p = await combat();
-    await touche(p, 'Montrer l’ordre aux joueurs').click();
-    await touche(p, 'Retirer l’ordre de l’écran des joueurs').waitFor();
+    // The order is shown by the key of the column at the right (`regie/`): here, by what that key sends.
+    await p.evaluate(`window.__acces.commander([{ sorte: 'table/fil:calque', forme: 1, donnees: { calque: 'initiative', pose: { genre: 'episode', episode: '${EP}' } } }]).then(() => undefined)`);
     const vue = await p.evaluate('window.__montree()') as VueTable;
     await fermerPage(p);
     // The core gives a picture to whoever the package has a portrait for; the example names none yet.

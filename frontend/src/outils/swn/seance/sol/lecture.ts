@@ -53,8 +53,9 @@ function image(p: PreparationJouee, cle: string | undefined, nom: string): strin
 
 export type StatutCombat = 'prepare' | 'preparation' | 'cours' | 'fini';
 export interface Adversaire { cle: string; nom: string; media: string | null; camp: CampTable; nombre: number }
-/** One fight of the list: prepared for the session, or opened (its episode). */
+/** One fight of the list, on the ground or between ships: prepared for the session, or opened (its episode). */
 export interface Combat {
+  genre: 'sol' | 'espace';
   /** Unique in the list. */
   cle: string;
   /** The element of preparation it is born of; `null` for an improvised one. */
@@ -68,10 +69,22 @@ export interface Combat {
   ici: boolean;
   statut: StatutCombat;
   round: number;
+  /** Who plays now, when the list says it. */
+  tour?: string | null;
   adversaires: Adversaire[];
 }
 
+/** What is under way first, then the scene in play, then the other scenes in their order. */
+export function ranger(l: readonly Combat[]): Combat[] {
+  const enCours = (c: Combat): number => (c.statut === 'cours' ? 0 : c.ici ? 1 : 2);
+  return l.map((c, i) => ({ c, i })).sort((a, b) => enCours(a.c) - enCours(b.c) || (a.c.ici && b.c.ici ? RANG_STATUT[a.c.statut] - RANG_STATUT[b.c.statut] : 0) || (a.c.scene?.rang ?? 99) - (b.c.scene?.rang ?? 99) || a.i - b.i).map((x) => x.c);
+}
 const RANG_STATUT: Record<StatutCombat, number> = { cours: 0, preparation: 1, prepare: 2, fini: 3 };
+/** The scene a fight belongs to, with its rank. */
+export function sceneDuCombat({ preparation: { scenes } }: Pick<Monde, 'preparation'>, cle: string | null | undefined): Combat['scene'] {
+  const i = scenes.findIndex((s) => s.cle === cle);
+  return i < 0 ? null : { cle: scenes[i]!.cle, rang: i + 1, titre: scenes[i]!.titre };
+}
 /** The number of a fight played anew: `<key>.2`. */
 const reprise = (cle: string, element: string): number => (cle === element ? 1 : Number(cle.slice(element.length + 1)) || 0);
 
@@ -81,16 +94,13 @@ const reprise = (cle: string, element: string): number => (cle === element ? 1 :
  */
 export function combatsDe(m: Monde, profils: Profils = {}): Combat[] {
   const { scenes, elements } = m.preparation;
-  const sceneDe = (cle: string | null | undefined): Combat['scene'] => {
-    const i = scenes.findIndex((s) => s.cle === cle);
-    return i < 0 ? null : { cle: scenes[i]!.cle, rang: i + 1, titre: scenes[i]!.titre };
-  };
+  const sceneDe = (cle: string | null | undefined): Combat['scene'] => sceneDuCombat(m, cle);
   const l = lectureDe(m, profils);
   const ouvert = (episode: string): Combat => {
     const e = m.fil.episodes[episode]!;
     const etat = etatSol(m, episode);
     return {
-      cle: episode, element: e.element, episode, titre: e.titre, scene: sceneDe(e.scene), ici: e.scene !== null && e.scene === m.fil.scene,
+      genre: 'sol', cle: episode, element: e.element, episode, titre: e.titre, scene: sceneDe(e.scene), ici: e.scene !== null && e.scene === m.fil.scene,
       statut: e.statut === 'fini' ? 'fini' : etat?.phase === 'cours' ? 'cours' : 'preparation', round: etat?.round ?? 0,
       adversaires: etat ? tousDansLOrdre(l, etat).filter((c) => !estPj(l, c)).map((c) => { const x = combattantDe(m, l, etat, c); return { cle: c, nom: x.nom, media: x.media, camp: x.camp, nombre: x.effectif }; }) : [],
     };
@@ -105,13 +115,12 @@ export function combatsDe(m: Monde, profils: Profils = {}): Combat[] {
     const d = x.donnees as unknown as Rencontre;
     const scene = sceneDe(scenes.find((s) => s.section !== null && s.section === x.section)?.cle);
     out.push({
-      cle: x.cle, element: x.cle, episode: null, titre: d.titre, scene, ici: scene !== null && scene.cle === m.fil.scene, statut: 'prepare', round: 0,
+      genre: 'sol', cle: x.cle, element: x.cle, episode: null, titre: d.titre, scene, ici: scene !== null && scene.cle === m.fil.scene, statut: 'prepare', round: 0,
       adversaires: d.lignes.map((y) => { const nom = nomDeLigne(y, profils); return { cle: y.cle, nom, media: image(m.preparation, y.portrait, nom), camp: y.camp, nombre: y.nombre ?? 1 }; }),
     });
   }
   out.push(...episodes.filter((c) => !vus.has(c)).map(ouvert));
-  const enCours = (c: Combat): number => (c.statut === 'cours' ? 0 : c.ici ? 1 : 2);
-  return out.map((c, i) => ({ c, i })).sort((a, b) => enCours(a.c) - enCours(b.c) || (a.c.ici && b.c.ici ? RANG_STATUT[a.c.statut] - RANG_STATUT[b.c.statut] : 0) || (a.c.scene?.rang ?? 99) - (b.c.scene?.rang ?? 99) || a.i - b.i).map((x) => x.c);
+  return ranger(out);
 }
 export const nomDeLigne = (x: LigneRencontre, profils: Profils): string => x.nom ?? de(profils, (x.pnj ?? x.profil)!)?.nom ?? nomDeCle((x.pnj ?? x.profil)!);
 
