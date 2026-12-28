@@ -8,7 +8,7 @@
 // Under the surface frame the bar is drawn IN the top row of the frame, between the pill and the commands (`CentreSurface`,
 // the centre variant), and the frame's root takes the palette of the table for as long. Outside a surface frame (a test,
 // a board) the bar is drawn in place, at the top of the shell.
-import { LayoutList, RotateCcw, Users } from 'lucide-react';
+import { CircleStop, LayoutList, RotateCcw, Users } from 'lucide-react';
 import { lazy, Suspense, useCallback, useMemo, useState, type ComponentType } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -17,8 +17,11 @@ import { useEtatDeVue, useQuitterSurface } from '../../../../cadre/retour';
 import { CentreSurface, CommandesSurface } from '../../../../cadre/surface';
 import { Onglets, PageIntrouvable, idOnglet, idPanneau, type EntreeMenu } from '../../../../ui';
 import { porteDeLApp, useOuverture, useReessayer } from '../donnees/contexte';
-import { CHEMIN_SEANCES } from '../modes';
+import { commandeSocle } from '../gestes';
+import { journalDe } from '../journal/tenue';
+import { CHEMIN_ACCUEIL_APP, CHEMIN_SEANCES } from '../modes';
 import type { ComposantCharge } from '../modules';
+import { OuvrirSeance } from '../regie/ouvrir';
 import { CLASSE_RACINE, RacineTable, ToucheTable } from '../ui';
 import { ContexteCoquille, type EtatCoquille } from './etat';
 import { LIBELLES_ONGLETS, adresseDeLOnglet, ongletDeLAdresse, ongletsMontres, type CleOnglet } from './onglets';
@@ -56,8 +59,11 @@ export interface PropsCoquille {
  *
  * - While the session opens, and when it could not be opened, the shell is drawn all the same, with a message in the centre
  *   (and « Réessayer » after a failure): the screen keeps its measures.
+ * - A session that is prepared and was never opened is offered to its GM to open (`regie/ouvrir.tsx`): the shell is drawn
+ *   around the offer, without a column. Closing a session, and opening a closed one again, are in the menu « … ».
  * - A session that does not exist for this reader, and a reader who is not its GM, get « Page introuvable. »: the screen
  *   never says which of the two it is.
+ * - « Changer de séance » leads to the list of the sessions of the universe; in the app, to its home (`CHEMIN_ACCUEIL_APP`).
  */
 export function Coquille({ univers, cible, registre = COQUILLE }: PropsCoquille) {
   const ouverture = useOuverture();
@@ -71,7 +77,7 @@ export function Coquille({ univers, cible, registre = COQUILLE }: PropsCoquille)
   // Read once: the tag does not change while the page lives.
   const [dansLApp] = useState(() => porteDeLApp() !== null);
 
-  useTitreAriane(ouverte?.seance.entete.titre);
+  useTitreAriane(ouverte?.seance.entete.titre ?? (ouverture.etat === 'preparee' ? ouverture.seance.entete.titre : undefined));
 
   const course = aUneCourse(registre, ouverte);
   const onglets = useMemo(() => ongletsMontres(course), [course]);
@@ -104,10 +110,21 @@ export function Coquille({ univers, cible, registre = COQUILLE }: PropsCoquille)
   );
 
   // The one series of commands of the surface: no part, no panel declares another.
-  const secondaires = useMemo<EntreeMenu[]>(
-    () => (dansLApp ? [] : [{ libelle: 'Changer de séance', icone: LayoutList, onChoisir: () => quitterSurface(CHEMIN_SEANCES.replace(':id', encodeURIComponent(univers))) }]),
-    [dansLApp, quitterSurface, univers],
-  );
+  // The status as the menu reads it: only the GM of a session that is read closes it or opens it again.
+  const acces = ouverte && ouverte.seance.role === 'mj' ? ouverte.acces : null;
+  const statut = acces ? ouverte!.seance.entete.statut : null;
+  const secondaires = useMemo<EntreeMenu[]>(() => {
+    // Through the store of the journal: a refusal is said by its banner, mounted over the centre. Closing is not undone: it is opened again.
+    const jouer = (nom: 'clore' | 'rouvrir') => () => { if (acces) void journalDe(acces).jouer([commandeSocle(nom)]); };
+    return [
+      ...(statut === 'ouverte' ? [{ libelle: 'Clore la séance', icone: CircleStop, onChoisir: jouer('clore') }] : []),
+      ...(statut === 'close' ? [{ libelle: 'Rouvrir la séance', icone: RotateCcw, onChoisir: jouer('rouvrir') }] : []),
+      // The app holds its sessions itself: its home lists them. Online, the list of the universe does.
+      dansLApp
+        ? { libelle: 'Changer de séance', icone: LayoutList, onChoisir: () => navigate(CHEMIN_ACCUEIL_APP) }
+        : { libelle: 'Changer de séance', icone: LayoutList, onChoisir: () => quitterSurface(CHEMIN_SEANCES.replace(':id', encodeURIComponent(univers))) },
+    ];
+  }, [acces, statut, dansLApp, navigate, quitterSurface, univers]);
 
   if ((ouverture.etat === 'echec' && ouverture.code === 'introuvable') || (ouverte && ouverte.seance.role !== 'mj')) return <PageIntrouvable />;
 
@@ -158,6 +175,7 @@ export function Coquille({ univers, cible, registre = COQUILLE }: PropsCoquille)
                   <ToucheTable icone={RotateCcw} onClick={reessayer}>Réessayer</ToucheTable>
                 </div>
               )}
+              {ouverture.etat === 'preparee' && <OuvrirSeance acces={ouverture.acces} seance={ouverture.seance} preparation={ouverture.preparation} onRelire={reessayer} />}
               {Partie && <Suspense fallback={null}><Partie key={onglet} /></Suspense>}
             </div>
             {Panneau && <Suspense fallback={null}><Panneau key={ouvert!.cle} onFermer={fermer} /></Suspense>}
