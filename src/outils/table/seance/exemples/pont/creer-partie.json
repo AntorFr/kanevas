@@ -128,7 +128,7 @@
       "rang": 18,
       "id": "srv.18",
       "entree": "{\"v\":1,\"id\":\"srv.18\",\"le\":\"2027-03-06T20:14:06.000Z\",\"sorte\":\"table/socle:annuler\",\"forme\":1,\"regles\":1,\"acteur\":{\"compte\":3,\"role\":\"mj\",\"porte\":\"ecran\"},\"ou\":{\"soiree\":1,\"scene\":\"quai\"},\"donnees\":{\"cible\":\"srv.17\"},\"ecarts\":[],\"dit\":{\"modele\":\"socle.annuler\",\"donnees\":{}},\"cible\":\"srv.17\",\"annulable\":\"jamais\"}",
-      "public": "{\"v\":1,\"ref\":\"7p712bg9\",\"annule\":\"7nng7wbi\"}"
+      "public": "{\"v\":1,\"ref\":\"7p712bg9\",\"annule\":[\"7nng7wbi\"]}"
     },
     {
       "rang": 19,
@@ -230,7 +230,7 @@
       "rang": 35,
       "id": "srv.35",
       "entree": "{\"v\":1,\"id\":\"srv.35\",\"le\":\"2027-03-06T20:25:51.000Z\",\"sorte\":\"swn/sol:reaction\",\"forme\":1,\"regles\":1,\"acteur\":{\"compte\":3,\"role\":\"mj\",\"pour\":\"pj.ilse-varn\",\"porte\":\"ecran\"},\"ou\":{\"soiree\":1,\"scene\":\"relais\",\"episode\":\"embuscade-au-relais\"},\"donnees\":{\"tir\":\"t-czsg1cz9\",\"reaction\":\"esquive\"},\"jets\":[{\"cle\":\"relance\",\"formule\":\"1d20+2\",\"des\":[{\"faces\":20,\"valeur\":13,\"garde\":true}],\"bonus\":2,\"total\":15,\"source\":\"app\",\"sujet\":\"pj.ilse-varn\",\"seuil\":14}],\"ecarts\":[{\"espace\":\"episode:embuscade-au-relais\",\"chemin\":\"/tirs/t-czsg1cz9/regle\",\"g\":\"valeur\",\"apres\":{\"rate\":true,\"par\":\"reaction\"}}],\"dit\":{\"modele\":\"swn.sol.reaction\",\"donnees\":{\"qui\":\"pj.ilse-varn\",\"reaction\":\"esquive\",\"total\":15}},\"vues\":{\"pj.ilse-varn\":\"portrait\",\"embuscade-au-relais.gardes\":\"silhouette\"},\"remplace\":\"srv.34\",\"annulable\":\"toujours\"}",
-      "public": "{\"v\":1,\"ref\":\"8ffvfgp0\",\"table\":{\"modele\":\"swn.sol.esquive\",\"donnees\":{\"qui\":\"0iiy51l0\"}}}"
+      "public": "{\"v\":1,\"ref\":\"8ffvfgp0\",\"table\":{\"modele\":\"swn.sol.esquive\",\"donnees\":{\"qui\":\"0iiy51l0\"}},\"annule\":[\"8dwal1k9\"]}"
     },
     {
       "rang": 36,

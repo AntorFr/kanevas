@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { compter, estLue, pourquoi, type Ligne } from './compter.js';
 import { estRefParticipant } from './contrat.js';
 import type { PartPublique, PartRecue } from './entree.js';
 import type { EtatFil } from './types-fil.js';
@@ -68,28 +69,84 @@ export function contient(valeur: unknown, interne: (texte: string) => boolean): 
 /** A participant a reader holds: its key, to find their part, and its `pid`, the only name of it that leaves. */
 export interface Tenu { cle: string; pid: string }
 
+/** The earlier parts a public part takes back, in one form whichever it was written in (§ 3.2). */
+export const refsReprises = (p: { annule?: string | readonly string[] | undefined }): readonly string[] =>
+  (p.annule === undefined ? [] : typeof p.annule === 'string' ? [p.annule] : p.annule);
+
+/**
+ * The parts that no longer hold, among parts in the order of the journal (§ 3.2): those a LATER part that holds takes back.
+ * One reading for everyone: the page of a player on the lines it received, the core on the whole journal. A name that is not
+ * the one of an earlier part has no effect.
+ */
+export function refsMortes(parts: readonly { ref: string; annule?: string | readonly string[] | undefined }[]): Set<string> {
+  const mortes = new Set<string>();
+  const vues = new Set<string>();
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]!;
+    vues.add(p.ref);
+    if (!mortes.has(p.ref)) for (const r of refsReprises(p)) if (!vues.has(r)) mortes.add(r);
+  }
+  return mortes;
+}
+
+/**
+ * What the last entry of a journal must take back so that a reader shows exactly what counts (§ 3.2, § 3.4): after it, a part
+ * with a text holds if and only if its entry counts for the GM (`pourquoi` says nothing). Undo, redo, change and reset all
+ * go through here.
+ *
+ * From the last part to the first: one that holds and whose entry no longer counts is taken back; so is one without any text
+ * that keeps back a part whose entry counts again. The parts it had taken back are met further on, and judged in their turn.
+ * In the order of the journal.
+ */
+export function refsAReprendre(journal: readonly Ligne[]): string[] {
+  const c = compter(journal);
+  const lignes = journal.filter(estLue).filter((l) => l.pliee && l.public !== null);
+  const comptent = new Set(lignes.filter((l) => 'table' in l.public! && pourquoi(c, l) === null).map((l) => l.public!.ref));
+  const mortes = new Set<string>();
+  const out: string[] = [];
+  for (const { public: p } of lignes.reverse()) {
+    const { ref } = p!;
+    if (mortes.has(ref)) continue;
+    const reprises = refsReprises(p!);
+    if ('table' in p! ? !comptent.has(ref) : reprises.some((r) => comptent.has(r))) out.push(ref);
+    else for (const r of reprises) mortes.add(r);
+  }
+  return out.reverse();
+}
+
 /**
  * What ONE reader receives of the public part of an entry (§ 3.2, § 10.4): their own part if they have one, otherwise the
  * one of the table; never both, never the part of someone else, never a key. Empty when there is nothing for them: the
  * entry is then left out, and nothing says that it exists.
  *
  * - One line per participant when they hold several that each have a part; `pour` (its `pid`) then says which.
- * - An undo is read by those who read what it undoes, and by nobody else: `parRef` gives the stored part of a `ref`.
- *   When the part it names is itself an undo, that one no longer holds: the first part counts again.
+ * - What it takes back (`annule`) is told to those who had received it, and to nobody else: `parRef` gives the stored part of
+ *   a `ref`. When there is no text for them, only that is left. On several lines, each of them says it.
  */
 export function partsRecues(
   publique: PartPublique | null | undefined, tenus: readonly Tenu[], parRef: (ref: string) => PartPublique | null | undefined,
 ): PartRecue[] {
+  const siennesDe = (p: PartPublique): Tenu[] => ('table' in p ? tenus.filter((t) => p.soi !== undefined && Object.hasOwn(p.soi, t.cle)) : []);
+  // Whether this reader received something of a part. A knot of names, which only a forged upload can hold, reads as nothing.
+  const recues = new Map<string, boolean>();
+  const recue = (ref: string): boolean => {
+    const deja = recues.get(ref);
+    if (deja !== undefined) return deja;
+    recues.set(ref, false);
+    const p = parRef(ref);
+    const oui = !!p && (('table' in p && (p.table !== null || siennesDe(p).length > 0)) || refsReprises(p).some(recue));
+    recues.set(ref, oui);
+    return oui;
+  };
   if (!publique) return [];
-  if ('annule' in publique) {
-    const vues = new Set([publique.ref]);
-    let cible = parRef(publique.annule);
-    while (cible && 'annule' in cible && !vues.has(cible.ref)) { vues.add(cible.ref); cible = parRef(cible.annule); }
-    const lue = cible && !('annule' in cible) && partsRecues(cible, tenus, parRef).length > 0;
-    return lue ? [{ v: 1, ref: publique.ref, annule: publique.annule }] : [];
+  const { v, ref } = publique;
+  recues.set(ref, false);
+  const reprises = refsReprises(publique).filter(recue);
+  const annule = reprises.length > 0 ? { annule: reprises } : {};
+  const siennes = siennesDe(publique);
+  if ('table' in publique && siennes.length > 0) {
+    return siennes.map((t) => ({ v, ref, part: publique.soi![t.cle]!, ...(siennes.length > 1 ? { pour: t.pid } : {}), ...annule }));
   }
-  const { v, ref, table, soi = {} } = publique;
-  const siennes = tenus.filter((t) => Object.hasOwn(soi, t.cle));
-  if (siennes.length === 0) return table ? [{ v, ref, part: table }] : [];
-  return siennes.map((t) => ({ v, ref, part: soi[t.cle]!, ...(siennes.length > 1 ? { pour: t.pid } : {}) }));
+  if ('table' in publique && publique.table) return [{ v, ref, part: publique.table, ...annule }];
+  return reprises.length > 0 ? [{ v, ref, annule: reprises }] : [];
 }

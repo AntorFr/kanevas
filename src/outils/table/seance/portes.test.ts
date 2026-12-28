@@ -109,7 +109,7 @@ test('le journal d\'un joueur : sa propre demande, un curseur qui est un ref, de
   assert.equal(schemaJournalDemandeJoueur.safeParse({ apres: 'k7f2qd9a', episode: 'duel-du-quai' }).success, false, 'aucun filtre');
   assert.equal(schemaJournalDemande.safeParse({ apres: 'k7f2qd9a' }).success, false, 'le MJ garde le rang');
   const part = { modele: 'essai.duel.touche', donnees: { sur: 'p4m8x2k7' } };
-  const lu = { parts: [{ v: 1, ref: 'k7f2qd9a', part }, { v: 1, ref: 'm3n4p5q6', annule: 'k7f2qd9a' }], curseur: 'm3n4p5q6' };
+  const lu = { parts: [{ v: 1, ref: 'k7f2qd9a', part }, { v: 1, ref: 'm3n4p5q6', annule: ['k7f2qd9a'] }], curseur: 'm3n4p5q6' };
   assert.equal(schemaJournalJoueur.safeParse(lu).success, true);
   assert.equal(schemaJournalJoueur.safeParse({ parts: [], curseur: null }).success, true);
   assert.equal(schemaJournalJoueur.safeParse({ parts: [{ v: 1, ref: 'k7f2qd9a', table: part, soi: { 'j.antor': part } }], curseur: null }).success, false,

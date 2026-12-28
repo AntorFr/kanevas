@@ -102,7 +102,12 @@ test('la part publique : une entrée vue de la table, ou l\'annulation d\'une pa
     soi: { 'j.antor': { modele: 'essai.duel.touche', donnees: { perdu: 4 } } } };
   assert.equal(schemaPartPublique.safeParse(part).success, true);
   assert.equal(schemaPartPublique.safeParse({ v: 1, ref: 'k7f2qd9a', table: null }).success, true);
-  assert.equal(schemaPartPublique.safeParse({ v: 1, ref: 'm3n4p5q6', annule: 'k7f2qd9a' }).success, true);
+  const reprise = { v: 1, ref: 'm3n4p5q6', annule: ['k7f2qd9a', 'a1b2c3d4'] };
+  assert.equal(schemaPartPublique.safeParse(reprise).success, true, 'une part peut n\'être que des reprises');
+  assert.deepEqual(schemaPartPublique.parse({ ...part, annule: ['m3n4p5q6'] }), { ...part, annule: ['m3n4p5q6'] }, 'ou dire quelque chose et reprendre à la fois');
+  assert.deepEqual(schemaPartPublique.parse({ ...reprise, annule: 'k7f2qd9a' }), { ...reprise, annule: 'k7f2qd9a' }, 'la première forme, un seul nom, se lit encore');
+  for (const annule of [[], ['srv.12'], [1]]) assert.equal(schemaPartPublique.safeParse({ ...reprise, annule }).success, false, JSON.stringify(annule));
+  assert.equal(schemaPartPublique.safeParse({ ...part, annule: 'm3n4p5q6' }).success, false, 'à côté d\'un texte, toujours une liste');
   assert.equal(schemaPartPublique.safeParse({ ...part, id: 'a7.12' }).success, false, 'jamais l\'identifiant de l\'entrée');
   assert.equal(schemaPartPublique.safeParse({ v: 1, ref: 'a7.12', table: null }).success, false);
   assert.equal(schemaJetPublic.safeParse({ des: [{ faces: 20, valeur: 14, garde: true }], total: 16, source: 'app', sujet: 'p4m8x2k7' }).success, true);
@@ -120,13 +125,15 @@ test('une part reçue par un lecteur : sa part ou celle de la table, jamais la f
   const part = { modele: 'essai.duel.touche', donnees: { sur: 'p4m8x2k7', perdu: 4 } };
   assert.equal(schemaPartRecue.safeParse({ v: 1, ref: 'k7f2qd9a', part }).success, true);
   assert.equal(schemaPartRecue.safeParse({ v: 1, ref: 'k7f2qd9a', part, pour: 'p4m8x2k7' }).success, true, 'un lecteur qui tient plusieurs participants');
-  assert.equal(schemaPartRecue.safeParse({ v: 1, ref: 'm3n4p5q6', annule: 'k7f2qd9a' }).success, true);
+  assert.equal(schemaPartRecue.safeParse({ v: 1, ref: 'm3n4p5q6', annule: ['k7f2qd9a'] }).success, true);
+  assert.equal(schemaPartRecue.safeParse({ v: 1, ref: 'm3n4p5q6', part, annule: ['k7f2qd9a'] }).success, true, 'un règlement changé : le nouveau, et l\'ancien à retirer');
+  assert.equal(schemaPartRecue.safeParse({ v: 1, ref: 'm3n4p5q6', annule: 'k7f2qd9a' }).success, false, 'reçue, toujours une liste');
   assert.equal(schemaPartRecue.safeParse({ v: 1, ref: 'k7f2qd9a', part, pour: 'j.antor' }).success, false, 'jamais une clé de participant');
   assert.equal(schemaPartRecue.safeParse({ v: 1, ref: 'k7f2qd9a', table: part, soi: { 'j.antor': part } }).success, false, 'jamais la forme rangée');
   assert.equal(schemaPartRecue.safeParse({ v: 1, ref: 'k7f2qd9a', part, table: part }).success, false, 'jamais les deux parts');
   assert.equal(schemaPartRecue.safeParse({ v: 1, ref: 'k7f2qd9a', part: null }).success, false, 'une entrée sans part pour ce lecteur est omise');
   assert.equal(schemaPartRecue.safeParse({ v: 1, ref: 'k7f2qd9a', part, rang: 12 }).success, false);
-  assert.equal(schemaPartRecue.safeParse({ v: 1, ref: 'm3n4p5q6', annule: 'k7f2qd9a', pour: 'p4m8x2k7' }).success, false);
+  assert.equal(schemaPartRecue.safeParse({ v: 1, ref: 'm3n4p5q6', annule: ['k7f2qd9a'], pour: 'p4m8x2k7' }).success, false);
 });
 
 test('un jet public nomme son lanceur par un nom tiré ou par personne, jamais par une clé', () => {

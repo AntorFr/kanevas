@@ -86,12 +86,15 @@ const figurant: ModuleSeance<{ nombre: number }> = {
   vue: () => null, dire: phrase,
 };
 
-/** The state of a duel: its turn, its blows, and how the table sees each fighter. */
-export interface Duel { tour: number; main: string | null; coups: Record<string, { force: number; sur: string | null }>; lignes: Record<string, 'portrait' | 'silhouette' | 'cache'> }
+/**
+ * The state of a duel: its turn, its blows, and how the table sees each fighter. `regle` is laid whole by the settlement of a
+ * blow, and holds what its target answered (`parade`).
+ */
+export interface Duel { tour: number; main: string | null; coups: Record<string, { force: number; sur: string | null; regle?: { parade: string | null } }>; lignes: Record<string, 'portrait' | 'silhouette' | 'cache'> }
 const vuParticipant = z.enum(['portrait', 'silhouette', 'cache']);
 const etatDuel = z.strictObject({
   tour: z.int().min(0), main: z.string().nullable(),
-  coups: z.record(z.string(), z.strictObject({ force: z.int(), sur: z.string().nullable() })), lignes: z.record(z.string(), vuParticipant),
+  coups: z.record(z.string(), z.strictObject({ force: z.int(), sur: z.string().nullable(), regle: z.strictObject({ parade: z.string().nullable() }).optional() })), lignes: z.record(z.string(), vuParticipant),
 });
 const partCoup = z.strictObject({ modele: z.literal('essai.duel.touche'), donnees: z.strictObject({ sur: z.string().nullable() }) });
 const partCoupSoi = z.strictObject({ modele: z.literal('essai.duel.touche'), donnees: z.strictObject({ sur: z.string(), perdu: z.int() }) });
@@ -102,6 +105,7 @@ const commandesDuel: Record<string, DefCommande> = {
   suivant: { forme: 1, schema: z.strictObject({}) },
   frapper: { forme: 1, schema: z.strictObject({}) },
   regler: { forme: 1, schema: z.strictObject({ coup: z.string(), sur: refParticipant() }), public: { table: partCoup, soi: partCoupSoi } },
+  parer: { forme: 1, schema: z.strictObject({ coup: z.string(), parade: z.string() }), joueur: true },
   defier: { forme: 1, schema: z.strictObject({ contre: refParticipant() }), joueur: true },
   rallier: { forme: 1, schema: z.strictObject({ nom: z.string(), profondeur: z.int().optional() }) },
 };
@@ -124,7 +128,9 @@ const duel: ModuleSeance<Duel> = {
   migrer: (e) => e as Duel,
   participants: (e) => Object.keys(e.lignes),
   vues: (e) => e.lignes,
-  verifierJoueur: (l, c) => l.etat<Duel>(c.espace!)!.lignes[c.donnees.contre as string] !== undefined,
+  verifierJoueur: (l, c) => (c.sorte.endsWith(':parer')
+    ? l.etat<Duel>(c.espace!)!.coups[c.donnees.coup as string]?.sur === c.acteur.pour
+    : l.etat<Duel>(c.espace!)!.lignes[c.donnees.contre as string] !== undefined),
   decider: (l, c, hasard): Decision => {
     const espace = c.espace!;
     const etat = l.etat<Duel>(espace)!;
@@ -158,12 +164,15 @@ const duel: ModuleSeance<Duel> = {
           ecarts: [
             { espace: `entite:${sur}`, chemin: '/vie', g: 'nombre', delta: -coup.force, bornes: BORNES_VIE },
             { espace, chemin: `/coups/${c.donnees.coup as string}/sur`, g: 'valeur', apres: sur },
+            { espace, chemin: `/coups/${c.donnees.coup as string}/regle`, g: 'valeur', apres: { parade: null } },
           ],
           mesures: [{ nom: 'essai.perdus', valeur: perdu, cible: sur, ecart: 0 }],
           dit: { modele: 'essai.duel.touche', donnees: { sur, perdu } },
           public: { table: { modele: 'essai.duel.touche', donnees: { sur: nom } }, ...(nom ? { soi: { [sur]: { modele: 'essai.duel.touche', donnees: { sur: nom, perdu } } } } : {}) },
         })] };
       }
+      // The answer of a player to a blow: a delta on the state of the episode, never an entry in place of another.
+      case 'parer': return { entrees: [entree(c, { ecarts: [{ espace, chemin: `/coups/${c.donnees.coup as string}/regle/parade`, g: 'valeur', avant: null, apres: c.donnees.parade }] })] };
       case 'defier': return { entrees: [entree(c, { ecarts: [{ espace, chemin: '/main', g: 'valeur', apres: c.donnees.contre }] })] };
       default: {
         const p = (c.donnees.profondeur as number | undefined) ?? 1;
@@ -251,7 +260,8 @@ export class Partie {
   /** Plays, and keeps what comes out unless it is refused. */
   essayer(commande: object | object[], auteur: Partial<Auteur> = {}, plus: Partial<Ecriture> = {}): Resultat {
     this.heure += 1;
-    const le = `2030-01-09T20:${String(Math.floor(this.heure / 60)).padStart(2, '0')}:${String(this.heure % 60).padStart(2, '0')}.000Z`;
+    const deux = (n: number): string => String(n).padStart(2, '0');
+    const le = `2030-01-${deux(9 + Math.floor(this.heure / 14400))}T${deux(20 + Math.floor(this.heure / 3600) % 4)}:${deux(Math.floor(this.heure / 60) % 60)}:${deux(this.heure % 60)}.000Z`;
     const r = appliquerLot(this.seance, this.regles, { compte: 1, role: 'mj', porte: 'ecran', ...auteur },
       (Array.isArray(commande) ? commande : [commande]).map((c) => ({ forme: 1, donnees: {}, ...c as object })),
       { plume: 'srv', dernierN: this.n, le, hasard: this.hasard, ...plus });

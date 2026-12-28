@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { recevoir, type Seance } from './appliquer.js';
-import { compter, entreeCompte, type LigneLue } from './compter.js';
-import type { Ecart } from './ecarts.js';
+import { compter, entreeCompte, pourquoi, type LigneLue } from './compter.js';
+import { appliquerEcart, type Ecart } from './ecarts.js';
+import { partsRecues, refsMortes } from './joueur.js';
 import { HEROS_ESSAI, Partie, SEANCE_VIDE, hasardSeme, reglesEssai } from './monde-noyau.js';
 import { plier, replier } from './plier.js';
 
@@ -42,6 +43,24 @@ function geste(p: Partie, tirer: () => number, toujours = false): object {
   }
   return un(choix)();
 }
+/** One command at random among those that settle blows and change what counts: undos, redos, changes and resets, mostly recent. */
+function reprise(p: Partie, tirer: () => number): object {
+  const un = <T,>(l: readonly T[]): T | undefined => l[Math.floor(tirer() * l.length)];
+  const recentes = (fin: string): string[] => lues(p).filter((l) => l.entree.sorte.endsWith(fin)).slice(-6).map((l) => l.entree.id);
+  const sur = un(['j.antor', 'j.lise']);
+  const coup = un(Object.keys(p.etat<{ coups: object }>('episode:quai').coups).slice(-3)) ?? 'c-rien';
+  const regler = { sorte: 'essai/duel:regler', espace: 'episode:quai', donnees: { coup, sur } };
+  const des = tirer();
+  if (des < 0.2) return { sorte: 'essai/duel:frapper', espace: 'episode:quai' };
+  if (des < 0.4) return { ...regler, ...(tirer() < 0.5 ? { cause: un(recentes(':frapper')) } : {}) };
+  if (des < 0.55) {
+    const id = un(recentes(':regler'));
+    return id === undefined ? regler : { ...regler, remplace: id, donnees: { ...p.ligne(id).entree.donnees, sur } };
+  }
+  if (des < 0.75) return p.socle('annuler', { cible: un([...recentes(':regler'), ...recentes(':frapper'), ...recentes(':remettre')]) ?? 'srv.1' });
+  if (des < 0.95) return p.socle('retablir', { cible: un(recentes(':annuler')) ?? 'srv.1' });
+  return p.socle('remettre', { espaces: tirer() < 0.5 ? ['episode:quai'] : ['episode:quai', `entite:${sur}`], repere: 'debut' });
+}
 /** The state folded from nothing, by the plainest code there is. */
 function toutReplier(s: Seance): Record<string, unknown> {
   return Object.fromEntries(Object.keys(s.etats).map((espace) => [espace, replier(s.journal, espace, { pli: null, pli_rang: 0 })]));
@@ -74,6 +93,49 @@ test('à chaque pas, l\'état est le pli des écarts qui comptent, d\'où qu\'on
     }
   }
   assert.ok(joues > 400 && refuses > 50, `${joues} jouées, ${refuses} refusées : le tirage doit faire les deux`);
+});
+
+test('à chaque pas, ce que lit un joueur montre exactement ce qui compte, et un coup n\'a jamais deux règlements vivants', () => {
+  const lecteurs = [[], [{ cle: 'j.lise', pid: 'x' }], [{ cle: 'j.lise', pid: 'x' }, { cle: 'j.antor', pid: 'y' }]];
+  let reprises = 0;
+  const refuses = new Set<string>();
+  for (let graine = 1; graine <= 100; graine++) {
+    const p = Partie.enDuel(undefined, graine);
+    const { reel } = hasardSeme(graine * 53);
+    for (let i = 0; i < 60; i++) {
+      const joue = p.essayer(reprise(p, reel));
+      if ('refus' in joue) { refuses.add(joue.refus.code); continue; }
+      const c = compter(p.seance.journal);
+      const lignes = lues(p);
+      const parRef = new Map(lignes.flatMap((l) => (l.public ? [[l.public.ref, l.public] as const] : [])));
+      const comptent = lignes.filter((l) => l.public && 'table' in l.public && pourquoi(c, l) === null).map((l) => l.public!.ref);
+      for (const tenus of lecteurs) {
+        const recues = lignes.flatMap((l) => partsRecues(l.public, tenus, (r) => parRef.get(r)));
+        const mortes = refsMortes(recues);
+        assert.deepEqual([...new Set(recues.filter((r) => 'part' in r && !mortes.has(r.ref)).map((r) => r.ref))], comptent, `graine ${graine}, pas ${i}`);
+      }
+      reprises += p.ligne(lignes.at(-1)!.entree.id).public?.annule === undefined ? 0 : 1;
+      const regles = lignes.filter((l) => l.entree.sorte.endsWith(':regler') && entreeCompte(c, l)).map((l) => l.entree.donnees.coup);
+      assert.equal(new Set(regles).size, regles.length, `graine ${graine}, pas ${i} : deux règlements vivants`);
+    }
+  }
+  assert.ok(reprises > 400 && refuses.has('ecrit_depuis'), `${reprises} reprises, refus : ${[...refuses].join(', ')}`);
+});
+
+test('plier d\'une traite rend ce que rend chaque écart plié sur une copie, sans toucher ni la base ni les écarts', () => {
+  for (const graine of GRAINES) {
+    const p = Partie.enDuel(undefined, graine);
+    const { reel } = hasardSeme(graine * 71);
+    for (let i = 0; i < 40; i++) p.essayer(geste(p, reel));
+    for (const [espace, doc] of Object.entries(p.seance.etats)) {
+      const ecarts = lues(p).flatMap((l) => l.entree.ecarts.filter((e) => e.espace === espace));
+      const copie = JSON.stringify([doc.pli, ecarts]);
+      let attendu: unknown = doc.pli;
+      for (const e of ecarts) { const r = appliquerEcart(attendu, e); if ('doc' in r) attendu = r.doc; }
+      assert.equal(JSON.stringify(plier(doc.pli, ecarts).doc), JSON.stringify(attendu), `graine ${graine}, ${espace}`);
+      assert.equal(JSON.stringify([doc.pli, ecarts]), copie);
+    }
+  }
 });
 
 test('annuler puis rétablir rend le même état, pour toute entrée qui s\'annule', () => {

@@ -10,7 +10,7 @@ import type { Decision, ModuleSeance } from './contrat.js';
 import { ANNULABLES_IMPOSES, MODULE_SOCLE, SORTE_ILLISIBLE, schemaEntree, type PartPublique } from './entree.js';
 import { FauteModule } from './frontiere.js';
 import { hasardRejoue } from './hasard.js';
-import { partsRecues } from './joueur.js';
+import { partsRecues, refsMortes } from './joueur.js';
 import { BORNES_VIE, HEROS_ESSAI, MODULES_ESSAI, Partie, SEANCE_VIDE, hasardSeme, reglesEssai, type Duel } from './monde-noyau.js';
 import type { EtatFil } from './types-fil.js';
 
@@ -19,6 +19,15 @@ const etats = (p: Partie): unknown => Object.fromEntries(Object.entries(p.seance
 const vie = (p: Partie, cle: string): number => p.etat<{ vie: number }>(`entite:${cle}`).vie;
 const regler = (coup: string, sur: string, plus: object = {}): object => ({ sorte: 'essai/duel:regler', espace: QUAI, donnees: { coup, sur }, ...plus });
 const joueur = (...tenus: string[]): Partial<Auteur> => ({ compte: 9, role: 'joueur', porte: 'ecran', tenus });
+/** The stored part of an entry that says something. */
+const partDe = (p: Partie, id: string): Extract<PartPublique, { table: unknown }> => p.ligne(id).public as Extract<PartPublique, { table: unknown }>;
+const parRef = (p: Partie) => (ref: string): PartPublique | null => (p.seance.journal as LigneLue[]).find((l) => l.public?.ref === ref)?.public ?? null;
+/** The names of the texts the table still shows, read as a player's page reads them. */
+const montre = (p: Partie): string[] => {
+  const recues = (p.seance.journal as LigneLue[]).flatMap((l) => partsRecues(l.public, [], parRef(p)));
+  const mortes = refsMortes(recues);
+  return recues.filter((r) => 'part' in r && !mortes.has(r.ref)).map((r) => r.ref);
+};
 /** What a command gave, when it must pass. */
 const passe = (p: Partie, c: object | object[], a: Partial<Auteur> = {}): Applique => {
   const r = p.essayer(c, a);
@@ -289,6 +298,74 @@ test('les suites d\'une décision naissent filles, au plus deux niveaux', () => 
   faute(p, 'decision_invalide', { sorte: 'essai/duel:rallier', espace: QUAI, donnees: { nom: 'trop', profondeur: 4 } });
 });
 
+test('dans un geste, une commande ne nomme pas de cause : elle est fille du geste', () => {
+  const p = Partie.enDuel();
+  const { coup, id } = p.frapper();
+  const reglement = { ...regler(coup, 'j.lise'), forme: 1 };
+  const r = p.essayer(p.socle('geste', { commandes: [{ ...reglement, cause: id }] }));
+  assert.ok('refus' in r);
+  assert.deepEqual([r.refus.code, r.refus.champ], ['champ_interdit', 'cause']);
+  const mere = p.jouer(p.socle('geste', { commandes: [reglement] }));
+  assert.equal((p.seance.journal.at(-1) as LigneLue).entree.cause, mere);
+});
+
+test('annuler, ou rétablir, ce qui rendrait un état que son module refuse se refuse, et rien ne bouge', () => {
+  const p = Partie.enDuel();
+  const corriger = (delta: number): string => p.jouer(p.socle('corriger', { espace: 'entite:j.lise', chemin: '/vie', delta }));
+  const soin = corriger(3);
+  const perte = corriger(-8);
+  assert.equal(vie(p, 'j.lise'), 1);
+  assert.equal(p.refus(p.socle('annuler', { cible: soin })), 'etat_invalide', 'sans le soin : 6 - 8');
+  const undo = p.annuler(perte);
+  p.annuler(soin);
+  assert.equal(p.refus(p.socle('retablir', { cible: undo })), 'etat_invalide');
+  assert.equal(vie(p, 'j.lise'), 6);
+});
+
+test('rétablir après avoir rejoué se refuse : jamais deux règlements vivants pour un coup', () => {
+  const p = Partie.enDuel();
+  const { coup, force } = p.frapper();
+  const undo = p.annuler(p.jouer(regler(coup, 'j.antor')));
+  const rejoue = p.jouer(regler(coup, 'j.antor'));
+  const r = p.essayer(p.socle('retablir', { cible: undo }));
+  assert.ok('refus' in r);
+  assert.deepEqual([r.refus.code, r.refus.champ], ['ecrit_depuis', 'cible']);
+  const second = p.annuler(rejoue);
+  p.retablir(undo);
+  assert.equal(vie(p, 'j.antor'), 10 - force);
+  assert.equal(p.refus(p.socle('retablir', { cible: second })), 'ecrit_depuis', 'le premier est revenu : l\'autre ne revient pas à côté');
+});
+
+// ---- What the decider of the core decides.
+
+test('un participant sort de la séance avec son motif, et l\'annuler le ramène', () => {
+  const p = Partie.enDuel();
+  const sorti = (): unknown => p.etat<EtatFil>('fil').participants['j.lise']!.sorti;
+  const motif = 'parti';
+  const r = passe(p, p.socle('participant_sortir', { cle: 'j.lise', motif }));
+  assert.deepEqual([sorti(), r.touches], [{ motif }, ['fil']]);
+  assert.equal(vie(p, 'j.lise'), 6, 'son état reste');
+  p.annuler(r.lignes[0]!.entree.id);
+  assert.equal(sorti(), null);
+  assert.equal(p.refus(p.socle('participant_sortir', { cle: 'j.personne', motif })), 'participant_inconnu');
+  assert.equal(p.refus(p.socle('participant_sortir', { cle: 'j.lise', motif: '' })), 'donnees_invalides');
+});
+
+test('rafraîchir écrit ce que l\'appelant a relu dans l\'état des participants nommés, et d\'eux seuls', () => {
+  const p = Partie.enDuel();
+  const ecart = (espace: string, chemin = '/derive/vie_max'): object => ({ espace, chemin, g: 'valeur', apres: 12 });
+  const commande = p.socle('rafraichir', { participants: ['j.lise'] });
+  const id = p.jouer(commande, {}, { apport: [ecart('entite:j.lise')] });
+  assert.deepEqual(p.etat('entite:j.lise').derive, { vie_max: 12 }, 'un champ que le MJ ne corrige pas à la main');
+  p.annuler(id);
+  assert.deepEqual(p.etat('entite:j.lise').derive, { vie_max: 6 });
+  const avant = p.seance;
+  for (const e of [ecart('entite:j.antor'), ecart(QUAI, '/tour'), ecart('fil', '/scene'), ecart('entite:j.lise', '')]) {
+    assert.throws(() => p.essayer(commande, {}, { apport: [e] }), (x: unknown) => x instanceof FauteModule && x.code === 'ecart_interdit', JSON.stringify(e));
+  }
+  assert.equal(p.seance, avant);
+});
+
 // ---- The chance.
 
 test('un hasard rejoué rend les mêmes jets et les mêmes noms, donc la même entrée', () => {
@@ -408,7 +485,7 @@ test('la part publique est rangée à part, sous un nom tiré ; chacun lit la si
   assert.deepEqual(partsRecues(deux, [{ cle: 'j.lise', pid: 'a' }, { cle: 'j.antor', pid: 'b' }], () => null).map((x) => 'pour' in x && x.pour), ['a', 'b']);
 });
 
-test('annuler reprend la part publique de l\'entrée et de ses filles, et seul celui qui l\'avait lue l\'apprend', () => {
+test('annuler écrit une entrée, dont la part reprend celles de l\'entrée et de ses filles, et seul celui qui les avait lues l\'apprend', () => {
   const p = Partie.enDuel();
   const un = p.frapper();
   const premier = p.jouer(regler(un.coup, 'j.lise', { cause: un.id }));
@@ -416,17 +493,76 @@ test('annuler reprend la part publique de l\'entrée et de ses filles, et seul c
   const second = p.jouer(regler(`c-${p.ligne(deux).entree.cles![0]!}`, 'j.antor', { cause: deux }));
   const refs = [premier, second].map((id) => p.ligne(id).public!.ref);
   const r = passe(p, p.socle('annuler', { cible: un.id }));
-  assert.deepEqual(r.lignes.map((l) => l.public && 'annule' in l.public && l.public.annule), refs);
-  assert.deepEqual(r.lignes[1]!.entree.cause, r.lignes[0]!.entree.id);
-  const parRef = (ref: string): PartPublique | null => (p.seance.journal as LigneLue[]).find((l) => l.public?.ref === ref)?.public ?? null;
-  const cachee: PartPublique = { ...(p.ligne(premier).public as Extract<PartPublique, { table: unknown }>), table: null };
-  const undo = r.lignes[0]!.public;
-  assert.equal(partsRecues(undo, [], parRef).length, 1);
-  assert.equal(partsRecues(undo, [], () => cachee).length, 0);
-  assert.equal(partsRecues(undo, [{ cle: 'j.lise', pid: 'x' }], () => cachee).length, 1);
-  const redo = passe(p, p.socle('retablir', { cible: r.lignes[0]!.entree.id }));
-  assert.deepEqual(redo.lignes.map((l) => l.public && 'annule' in l.public && l.public.annule), r.lignes.map((l) => l.public!.ref));
-  assert.equal(partsRecues(redo.lignes[0]!.public, [], parRef).length, 1);
+  const undo = r.lignes[0]!.public!;
+  assert.equal(r.lignes.length, 1);
+  assert.deepEqual(undo, { v: 1, ref: undo.ref, annule: refs });
+  assert.deepEqual(partsRecues(undo, [], parRef(p)), [undo]);
+  const cachee: PartPublique = { ...partDe(p, premier), table: null };
+  const avecCachee = (ref: string): PartPublique | null => (ref === refs[0] ? cachee : parRef(p)(ref));
+  assert.deepEqual(partsRecues(undo, [], avecCachee), [{ v: 1, ref: undo.ref, annule: [refs[1]] }], 'celle qu\'il n\'a pas reçue ne se nomme pas');
+  assert.deepEqual(partsRecues(undo, [{ cle: 'j.lise', pid: 'x' }], avecCachee), [undo]);
+  assert.deepEqual(partsRecues(undo, [], () => null), [], 'rien reçu : rien ne dit qu\'une annulation existe');
+  const redo = passe(p, p.socle('retablir', { cible: r.lignes[0]!.entree.id })).lignes[0]!.public!;
+  assert.deepEqual(redo, { v: 1, ref: redo.ref, annule: [undo.ref] });
+  assert.deepEqual(partsRecues(redo, [], parRef(p)), [redo]);
+  assert.deepEqual(partsRecues(redo, [], () => null), []);
+});
+
+test('annuler ce que personne n\'avait lu n\'écrit aucune part', () => {
+  const p = Partie.enDuel();
+  const { id } = p.frapper();
+  assert.equal(passe(p, p.socle('annuler', { cible: id })).lignes[0]!.public, null);
+});
+
+test('un règlement changé reprend l\'ancien dans sa propre part ; annuler le changement rend l\'ancien au lecteur', () => {
+  const p = Partie.enDuel();
+  const { coup } = p.frapper();
+  const premier = p.jouer(regler(coup, 'j.lise'));
+  const second = p.jouer(regler(coup, 'j.antor', { remplace: premier }));
+  const part = partDe(p, second);
+  assert.deepEqual(part.annule, [partDe(p, premier).ref]);
+  assert.deepEqual(partsRecues(part, [], parRef(p)), [{ v: 1, ref: part.ref, part: part.table, annule: part.annule }]);
+  assert.deepEqual(montre(p), [part.ref]);
+  const troisieme = p.jouer(regler(coup, 'j.lise', { remplace: second }));
+  assert.deepEqual(montre(p), [partDe(p, troisieme).ref], 'changer deux fois ne rend pas le premier');
+  p.annuler(troisieme);
+  assert.deepEqual(montre(p), [part.ref]);
+  p.annuler(premier);
+  assert.deepEqual(montre(p), [], 'annuler le premier emporte son changement');
+});
+
+test('un changement que la table ne voit pas retire quand même l\'ancien règlement à ceux qui l\'avaient lu', () => {
+  const muet = { decider: (...a: Parameters<ModuleSeance['decider']>): Decision => {
+    const d = MODULES_ESSAI.duel.decider(...a);
+    return 'refus' in d || a[1].remplace === undefined ? d : { ...d, entrees: d.entrees.map(({ public: _tue, ...e }) => e) };
+  } };
+  const p = Partie.enDuel(reglesEssai({ duel: muet }));
+  const { coup } = p.frapper();
+  const premier = p.jouer(regler(coup, 'j.lise'));
+  const { public: part } = p.ligne(p.jouer(regler(coup, 'j.antor', { remplace: premier })));
+  assert.deepEqual(part, { v: 1, ref: part!.ref, annule: [partDe(p, premier).ref] });
+});
+
+test('une remise retire aux lecteurs ce qu\'elle ôte en entier, et l\'annuler le leur rend', () => {
+  const p = Partie.enDuel();
+  const [a, b] = [p.frapper(), p.frapper()];
+  const [un, deux] = [p.jouer(regler(a.coup, 'j.antor')), p.jouer(regler(b.coup, 'j.lise'))];
+  const refs = [un, deux].map((id) => partDe(p, id).ref);
+  const id = p.jouer(p.socle('remettre', { espaces: [QUAI, 'entite:j.antor'], repere: 'debut' }));
+  assert.deepEqual(montre(p), [refs[1]], 'le second garde ce qu\'il a fait à Lise, qui n\'est pas remise');
+  p.annuler(id);
+  assert.deepEqual(montre(p), refs);
+});
+
+test('la première forme d\'une annulation, un seul nom, se lit comme une liste d\'un nom', () => {
+  const texte: PartPublique = { v: 1, ref: 'a1a1a1a1', table: { modele: 'm', donnees: {} } };
+  const undo: PartPublique = { v: 1, ref: 'b2b2b2b2', annule: 'a1a1a1a1' };
+  assert.deepEqual(partsRecues(undo, [], () => texte), [{ v: 1, ref: 'b2b2b2b2', annule: ['a1a1a1a1'] }]);
+  assert.deepEqual([...refsMortes([texte, undo])], ['a1a1a1a1']);
+  assert.deepEqual([...refsMortes([texte, undo, { ref: 'c3c3c3c3', annule: ['b2b2b2b2'] }])], ['b2b2b2b2'], 'l\'annulation annulée rend la part');
+  const noeud: Record<string, PartPublique> = { d4d4d4d4: { v: 1, ref: 'd4d4d4d4', annule: ['e5e5e5e5'] }, e5e5e5e5: { v: 1, ref: 'e5e5e5e5', annule: ['d4d4d4d4'] } };
+  assert.deepEqual(partsRecues(noeud.d4d4d4d4, [], (r) => noeud[r]), [], 'un nœud de noms ne bloque pas la lecture');
+  assert.deepEqual([...refsMortes(Object.values(noeud))], ['d4d4d4d4'], 'on ne reprend que ce qui vient avant');
 });
 
 test('rétablir l\'annulation d\'un changement n\'annule pas l\'entrée changée', () => {
@@ -496,6 +632,30 @@ test('un joueur est refusé sans jamais apprendre pourquoi', () => {
   non(defier(antor));
 });
 
+test('la réaction d\'un joueur est un écart sur l\'état de l\'épisode : elle ne remplace rien, et suit le règlement auquel elle répond', () => {
+  const p = Partie.enDuel();
+  const { coup } = p.frapper();
+  const premier = p.jouer(regler(coup, 'j.lise'));
+  const blessee = vie(p, 'j.lise');
+  const parer = (parade: string, plus: object = {}): object => ({ sorte: 'essai/duel:parer', pour: p.pid('j.lise'), donnees: { coup, parade }, ...plus });
+  const parade = (): unknown => p.etat<Duel>(QUAI).coups[coup]!.regle?.parade;
+  const id = p.jouer(parer('esquive'), joueur('j.lise'));
+  const { entree: e } = p.ligne(id);
+  assert.deepEqual([e.remplace, e.cause, e.acteur.role, e.acteur.pour, e.ecarts.map((x) => x.espace)], [undefined, undefined, 'joueur', 'j.lise', [QUAI]]);
+  assert.equal(parade(), 'esquive');
+  assert.equal(vie(p, 'j.lise'), blessee, 'le règlement compte toujours : c\'est au MJ de le changer');
+  assert.equal(p.refus(parer('écran', { remplace: premier }), joueur('j.lise')), 'refuse');
+  assert.equal(p.refus({ ...parer('écran'), pour: p.pid('j.antor') }, joueur('j.antor')), 'refuse', 'le coup n\'est pas sur lui');
+
+  const undo = p.annuler(premier);
+  assert.equal(parade(), undefined, 'sans règlement, la réaction n\'a plus d\'effet');
+  p.retablir(undo);
+  assert.equal(parade(), 'esquive', 'et revient avec lui');
+  p.jouer(regler(coup, 'j.antor', { remplace: premier }));
+  assert.equal(parade(), null, 'un règlement changé attend une nouvelle réponse');
+  assert.equal(p.refus(parer('écran'), joueur('j.lise')), 'refuse');
+});
+
 test('une commande ouverte aux joueurs dont le module ne vérifie rien reste fermée', () => {
   const { verifierJoueur: _sans, ...reste } = MODULES_ESSAI.heros;
   const p = Partie.ouverte(reglesEssai({ heros: { ...reste, verifierJoueur: undefined } as unknown as Partial<ModuleSeance> }));
@@ -517,6 +677,7 @@ const herosForme2 = (): Partial<ModuleSeance> => {
 test('un changement de forme s\'écrit une fois, à la première commande qui touche l\'espace, et devient la base du pli', () => {
   const p = Partie.enDuel();
   const vieille = p.jouer({ sorte: 'essai/heros:vie', pour: 'j.lise', donnees: { delta: -2 } });
+  const undo = p.annuler(p.jouer({ sorte: 'essai/heros:niveau', pour: 'j.lise', donnees: { vie_max: 9 } }));
   const q = new Partie(reglesEssai({ heros: herosForme2() }), 8);
   q.seance = p.seance;
   q.n = p.n;
@@ -527,6 +688,7 @@ test('un changement de forme s\'écrit une fois, à la première commande qui to
   assert.deepEqual([doc.forme, doc.pli_rang, (doc.depart as { rang: number }).rang, (doc.depart as { vie: number }).vie], [2, r.lignes[0]!.rang, 1, 6]);
   assert.equal(q.seance.etats['entite:j.antor']!.forme, 1, 'un espace qu\'on ne touche pas attend');
   assert.equal(q.refus(q.socle('annuler', { cible: vieille })), 'entree_trop_ancienne');
+  assert.equal(q.refus(q.socle('retablir', { cible: undo })), 'entree_trop_ancienne', 'pas un conflit : personne n\'a joué ce changement de forme');
   assert.equal(q.refus(q.socle('annuler', { cible: r.lignes[0]!.entree.id })), 'non_annulable');
   const ancienne = appliquer(q.seance, p.regles, { compte: 1, role: 'mj', porte: 'ecran' }, { ...suivant, forme: 1, donnees: {} }, { plume: 'srv', dernierN: q.n, le: '2030-01-09T21:00:00Z', hasard: q.hasard });
   assert.equal('refus' in ancienne && ancienne.refus.code, 'page_perimee', 'une page d\'avant ne joue pas sur un état d\'après');
