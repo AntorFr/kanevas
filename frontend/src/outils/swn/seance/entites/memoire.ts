@@ -13,6 +13,8 @@ export interface Avis {
   cible: string | null;
   /** Nothing was written: `phrase` says why. */
   echec?: boolean;
+  /** The document the gesture was about, when it was about one: the players only read what is about a character of theirs. */
+  espace?: string;
 }
 
 /** One roll as the entry of the journal keeps it. */

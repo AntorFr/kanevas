@@ -3,7 +3,7 @@ import { useEffect, useRef, type PointerEvent } from 'react';
 
 import { useCoquille } from '../../../table/seance/coquille/etat';
 import { RubanTable } from '../../../table/seance/ui';
-import { Pied, PortraitDe } from './commun';
+import { AvisGeste, Pied, PortraitDe } from './commun';
 import { FichePj } from './fiche-pj';
 import { FichePnj } from './fiche-pnj';
 import { Galerie, GalerieMontrable } from './galerie';
@@ -41,7 +41,7 @@ function Ecran() {
   const page = useRef<HTMLDivElement>(null);
   // Another sheet starts at its top.
   useEffect(() => { page.current?.scrollTo({ top: 0 }); }, [x?.cle]);
-  if (montrable) return <div className="ts-ent"><div className="ts-ent-defile"><GalerieMontrable gens={gens} /></div></div>;
+  if (montrable) return <div className="ts-ent"><div className="ts-ent-defile"><GalerieMontrable gens={gens} /></div><div className="ts-ent-pied"><AvisGeste parmi={gens.joueurs} /></div></div>;
   const visage = (y: Personne) => ({ cle: y.cle, nom: y.nom, image: <PortraitDe personne={y} taille="plein" eteint={y.hors} />, montre: estMontre(monde.fil, y.vue) });
   return (
     <div className="ts-ent">

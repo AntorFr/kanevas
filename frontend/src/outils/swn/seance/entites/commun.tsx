@@ -13,10 +13,11 @@ import './entites.css';
 /**
  * What a gesture on a sheet could not do: nothing was written, and why. It stays until the next gesture or until it is closed.
  * What WAS done is said once, by the banner of the journal of the game screen, which carries the one key « Annuler ».
+ * `parmi`: only what is about one of these participants is said (the tablet turned to the players).
  */
-export function AvisGeste() {
+export function AvisGeste({ parmi }: { parmi?: readonly Personne[] }) {
   const { avis, tenue } = useMemoire();
-  if (!avis?.echec) return null;
+  if (!avis?.echec || (parmi && !parmi.some((x) => avis.espace === `entite:${x.cle}`))) return null;
   return (
     <div className="ts-ent-avis ts-ent-avis-echec" role="alert">
       <CircleAlert size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -151,7 +152,7 @@ export const useTitreSeance = (): string => useSeance().seance.entete.titre;
 /** What a message of this screen lies on: the foot of its place, over nothing one was about to touch. */
 export const Pied = () => <div className="ts-ent-pied"><AvisGeste /><JetDeFiche /></div>;
 
-/** The place of a sheet shown by itself, by the core. While the tablet is shown to the players nothing of it is rendered: it is all figures. */
+/** The place of a sheet shown by itself, by the core. While the tablet is shown to the players nothing of it is rendered: a sheet is the GM's. */
 export function CadrePanneau({ children }: { children: ReactNode }) {
   if (useContext(ContexteCoquille)?.montrable) return null;
   return <MondeDeLaSeance><div className="ts-ent"><div className="ts-ent-defile">{children}</div><Pied /></div></MondeDeLaSeance>;

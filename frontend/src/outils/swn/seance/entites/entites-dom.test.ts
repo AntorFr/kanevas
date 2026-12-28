@@ -62,7 +62,10 @@ import { useEtats } from '/src/outils/table/seance/donnees/contexte.tsx';
 import PanneauVaisseau from '/src/outils/swn/seance/entites/fiche-vaisseau.tsx';
 
 const { paquet, bail, univers } = window.__essai;
-const acces = accesEssai(paquet, bail, { univers, adresseMedia: (ref) => '/essai-media/' + ref });
+const local = accesEssai(paquet, bail, { univers, adresseMedia: (ref) => '/essai-media/' + ref });
+// With ?acces=serveur: the same play, said to be online.
+const enLigne = { mode: 'serveur', connexion: 'direct' };
+const acces = new URLSearchParams(location.search).get('acces') === 'serveur' ? { ...local, etat: () => enLigne } : local;
 await acces.commander([{ sorte: 'table/fil:lancer', forme: 1, donnees: { scene: 'relais', mise_en_place: 'tout' } }]);
 window.__acces = acces;
 const tenue = tenirSeance(() => acces);
@@ -86,6 +89,7 @@ createRoot(document.getElementById('racine')).render(
   h(FournisseurCadre, null, h(FournisseurToasts, null, h(FournisseurOuverture, null,
     h(BrowserRouter, null, h(Routes, null, h(Route, { element: h(Cadre) },
       h(Route, { path: '/univers/:id/outils/table/seance/:cible/jeu', element: h(Jeu) }),
+      h(Route, { path: '/univers/:id/outils/swn/personnages/:cible', element: h('p', { id: 'fiche-de-l-outil' }) }),
     )))))),
 );
 `;
@@ -103,7 +107,7 @@ let browser: Any;
 const erreurs: string[] = [];
 
 /** A part of the example session on the reference tablet: 1366 × 1024, a finger for a pointer. */
-async function page(options: { onglet?: string; attendre?: string; catalogue?: boolean } = {}): Promise<Any> {
+async function page(options: { onglet?: string; attendre?: string; catalogue?: boolean; enLigne?: boolean } = {}): Promise<Any> {
   const contexte = await browser.newContext({ viewport: { width: 1366, height: 1024 }, hasTouch: true, colorScheme: 'light' });
   const p = await contexte.newPage();
   await p.route('**/api/**', (r: Any) => {
@@ -118,7 +122,7 @@ async function page(options: { onglet?: string; attendre?: string; catalogue?: b
   await p.route('**/essai-media/*', (r: Any) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: dessin(r.request().url().split('/').at(-1)!) }));
   await p.addInitScript((essai: unknown) => { (window as Any).__essai = essai; }, { paquet: SEANCE_EXEMPLE.paquet, bail: SEANCE_EXEMPLE.bail, univers: UNIVERS_EXEMPLE });
   p.on('pageerror', (e: Error) => erreurs.push(e.message));
-  await p.goto(`${base}${JEU}?onglet=${options.onglet ?? 'personnages'}`);
+  await p.goto(`${base}${JEU}?onglet=${options.onglet ?? 'personnages'}${options.enLigne ? '&acces=serveur' : ''}`);
   await p.waitForSelector(options.attendre ?? '.ts-ent-carte .ts-ent-ca');
   await p.evaluate('document.fonts.ready');
   return p;
@@ -314,7 +318,7 @@ describe('Les personnages dans la vraie coquille, joués par la page (DOM réel)
     await fermerPage(p);
   });
 
-  test('sans catalogue, la fiche le dit et les PV se règlent encore ; la tablette montrable ne garde aucun chiffre', async () => {
+  test('sans catalogue, la fiche le dit et les PV se règlent encore', async () => {
     const p = await page({ catalogue: false, attendre: '.ts-ent-carte' });
     await ouvrir(p, 'Mina Ostrow');
     await p.waitForSelector('text=ne se calcule pas ici');
@@ -322,12 +326,54 @@ describe('Les personnages dans la vraie coquille, joués par la page (DOM réel)
     await capturer(p, 'pj-sans-catalogue');
     await touche(p, 'Retirer un : PV de Mina Ostrow').click();
     await p.waitForFunction("document.querySelector('input[aria-label=\"PV de Mina Ostrow\"]').value === '10'");
-    await touche(p, 'Cacher ce qui est au MJ, pour montrer la tablette aux joueurs').click();
-    await p.waitForSelector('.ts-ent-cartes');
-    assert.equal(await p.locator('.ts-centre :is(button, input)').count(), 0);
-    assert.doesNotMatch(await p.locator('.ts-centre').innerText(), /\d|PV|Rhea|Gardes/);
-    await capturer(p, 'montrable');
     await fermerPage(p);
+  });
+
+  test('la tablette tournée vers les joueurs : chacun lit sa CA et règle ses PV du doigt ; rien des PNJ, et le MJ retrouve son écran', async () => {
+    const p = await page();
+    await touche(p, 'Cacher ce qui est au MJ, pour montrer la tablette aux joueurs').click();
+    await p.waitForFunction("!document.querySelector('.ts-centre .ts-ent-outils')");
+    assert.equal(await p.locator('.ts-centre button').count(), 8);
+    assert.equal(await p.locator('.ts-centre input').count(), 0);
+    assert.equal(await p.locator('.ts-centre .ts-ent-ca').count(), 4);
+    assert.doesNotMatch(await p.locator('.ts-centre').innerText(), /Rhea|Gardes|Osric|Pell|MJ/);
+    await verifier(p);
+    const dorian = p.getByRole('group', { name: /^PV de Dorian Hale/ }).first();
+    await touche(p, 'Retirer un : PV de Dorian Hale').tap();
+    await touche(p, 'Retirer un : PV de Dorian Hale').tap();
+    await p.waitForFunction("[...document.querySelectorAll('.ts-ent-carte')].some((e) => /Dorian Hale[^]*\\b20\\b/.test(e.innerText))");
+    assert.equal((await etatDe(p, 'pj.dorian-hale')).jeu.pv_actuels, 20);
+    await touche(p, 'Ajouter un : PV de Dorian Hale').tap();
+    await p.waitForFunction("[...document.querySelectorAll('.ts-ent-carte')].some((e) => /Dorian Hale[^]*\\b21\\b/.test(e.innerText))");
+    assert.equal(await dorian.isVisible(), true);
+    // A touch on the face opens nothing.
+    await p.locator('.ts-ent-carte .ts-ent-visage').first().tap();
+    assert.equal(await p.locator('.ts-centre article').count(), 0);
+    await verifier(p);
+    await capturer(p, 'montrable');
+    await touche(p, 'Tablette montrable aux joueurs : revenir à mon écran').click();
+    await p.waitForSelector('.ts-centre .ts-ent-outils');
+    assert.equal(await p.getByRole('textbox', { name: 'PV de Dorian Hale' }).inputValue(), '21');
+    await fermerPage(p);
+  });
+
+  test('« Fiche complète » : en ligne elle mène à la fiche de l’outil Personnages, d’où l’on revient à la séance ; dans l’app elle dit pourquoi non', async () => {
+    const p = await page({ enLigne: true });
+    await ouvrir(p, 'Ilse Varn');
+    await verifier(p);
+    await capturer(p, 'pj-en-ligne');
+    await p.getByRole('link', { name: 'Fiche complète' }).click();
+    await p.waitForSelector('#fiche-de-l-outil', { state: 'attached' });
+    assert.equal(new URL(p.url()).pathname, `/univers/${UNIVERS_EXEMPLE}/outils/swn/personnages/41`);
+    const retour = await p.evaluate('history.state.usr.retour');
+    assert.equal(retour.libelle, 'la séance');
+    assert.match(retour.adresse, /\/jeu\?onglet=personnages/);
+    await fermerPage(p);
+    const app = await page();
+    await ouvrir(app, 'Ilse Varn');
+    const eteint = app.getByRole('link', { name: /Fiche complète/ });
+    assert.deepEqual([await eteint.isDisabled(), await eteint.innerText()], [true, 'Fiche complète\nSur le site, en ligne']);
+    await fermerPage(app);
   });
 
   test('rien ne casse en route : aucune erreur dans la page', () => assert.deepEqual(erreurs, []));
