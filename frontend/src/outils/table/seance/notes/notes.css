@@ -47,6 +47,7 @@
 .ts-note-section > :where(.ts-note-titre) { margin: 0; }
 .ts-note-facons { display: grid; gap: 14px; }
 .ts-note-facons > :where(.ts-note-titre) { margin: 0 0 -6px; }
+.ts-facon-detail > .ts-note-issue { color: var(--encre); font-weight: 600; }
 .ts-note-fait { margin: 0; color: var(--encre-2); font-size: var(--t-16); line-height: 1.4; }
 .ts-note-fait > :where(strong) { color: var(--encre); font-weight: 600; }
 .ts-note-parole { font-style: italic; }

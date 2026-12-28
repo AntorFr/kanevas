@@ -256,6 +256,54 @@ describe('Les notes d’une scène dans la vraie coquille, jouées par la page (
     await fermerPage(p);
   });
 
+  test('une épreuve : on touche son jet, on dit le total, et la suite s’affiche, sans touche « Passé » ni « Raté »', async () => {
+    const p = await page();
+    await lieu(p, 'Les entrepôts').click();
+    const epreuve = p.locator('.ts-facon:has-text("Crocheter le verrou")');
+    await epreuve.waitFor();
+    assert.equal(await touche(p, /^(Passé|Raté)$/).count(), 0);
+    await verifier(p);
+    await capturer(p, 'epreuve-avant');
+
+    await epreuve.getByRole('button', { name: 'Réparation 8', exact: true }).click();
+    await p.waitForSelector('[role=dialog]:has-text("Qui lance ?")');
+    await p.getByRole('radio', { name: 'À la table', exact: true }).click();
+    await touche(p, 'Dorian Hale').click();
+    await touche(p, 'Total 4').click();
+    await p.waitForSelector('[role=dialog]:has-text("Raté, inscrit au journal")');
+    await p.waitForSelector('text=Une diode rouge s’allume.');
+    await verifier(p);
+    await capturer(p, 'epreuve-jet-rate');
+    await touche(p, 'Fermer').last().click();
+    await p.waitForSelector('[role=dialog]', { state: 'detached' });
+    await epreuve.getByRole('button', { name: 'Méfiance du quai +1', exact: true }).waitFor();
+    await verifier(p);
+    await capturer(p, 'epreuve-apres-rate');
+
+    await epreuve.getByRole('button', { name: 'Réparation 8', exact: true }).click();
+    await p.waitForSelector('[role=dialog]:has-text("Qui lance ?")');
+    await touche(p, 'Dorian Hale').click();
+    await touche(p, 'Total 9').click();
+    await p.waitForSelector('[role=dialog]:has-text("Réussi, inscrit au journal")');
+    await p.waitForSelector('text=Le verrou cède sans bruit.');
+    await verifier(p);
+    await capturer(p, 'epreuve-jet-reussi');
+    assert.equal((await filDe(p)).marques['grille-des-entrepots'].crocheter, 'reussi');
+    await touche(p, 'Fermer').last().click();
+    await p.waitForSelector('[role=dialog]', { state: 'detached' });
+    await capturer(p, 'epreuve-apres-reussi');
+
+    // « Le total plus tard » shows no result: the panel closes, the notes keep the roll in sight.
+    await epreuve.getByRole('button', { name: 'Réparation 8', exact: true }).click();
+    await touche(p, 'Dorian Hale').click();
+    await touche(p, 'Le total plus tard').click();
+    await p.waitForSelector('[role=dialog]', { state: 'detached' });
+    await touche(p, 'Dire le total').click();
+    await touche(p, 'Total 3').click();
+    await p.waitForSelector('[role=dialog]:has-text("Raté, inscrit au journal")');
+    await fermerPage(p);
+  });
+
   test('un geste se voit et se défait sur place ; rendre la tablette montrable retire la moitié du MJ du document', async () => {
     const p = await page();
     await lieu(p, 'Les entrepôts').click();
@@ -265,8 +313,8 @@ describe('Les notes d’une scène dans la vraie coquille, jouées par la page (
     // The banner of the journal covers the foot of the centre: no key moved.
     await p.waitForSelector('.ts-centre .ts-geste');
     await p.waitForSelector('.ts-facon-ouverte:has-text("Passer le badge")');
-    await p.locator('.ts-facon:has-text("Crocheter le verrou")').getByRole('button', { name: 'Raté', exact: true }).click();
-    await p.waitForSelector('text=Une diode rouge s’allume.');
+    await p.locator('.ts-facon:has-text("Fouiller les caisses")').getByRole('button', { name: 'Fait', exact: true }).click();
+    await p.waitForSelector('.ts-facon:has-text("Fouiller les caisses") >> text=Ils ont : Journal du relais');
     await verifier(p);
     await capturer(p, 'marque');
     await badge.click();

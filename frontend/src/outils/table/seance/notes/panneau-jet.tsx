@@ -7,7 +7,8 @@ import { ClavierNombre, JetTable, PanneauTable, Portrait, SegmentsTable, ToucheT
 import { AvisGeste } from './avis';
 import { commandeFil, useGestesNotes } from './gestes';
 import { useMemoireNotes } from './memoire';
-import { direJet, nomDuJet, nomParticipant, portraitDe, presents, signe } from './modele';
+import { direJet, marqueDe, nomDuJet, nomParticipant, portraitDe, presents, signe } from './modele';
+import { faconDuJet } from './suite-jet';
 import './notes.css';
 
 /** The key of the panel of a cited roll in the registry of the shell. */
@@ -17,7 +18,8 @@ const LANCEURS = [{ valeur: 'app', libelle: 'L’app lance' }, { valeur: 'table'
 
 /**
  * A roll the notes ask for: who rolls, then the roll itself, filed in the journal by one command. The threshold is SHOWN beside
- * the total and nothing says passed or failed: the app does not know everything that is added at the table.
+ * the total. Asked by a way through, the total also marks that way passed or failed (`suite-jet.ts`), and the panel says it;
+ * a roll asked from anywhere else says neither.
  *
  * « À la table » the player rolls real dice: their total is typed, or waited for (the notes keep it in sight until it is said).
  */
@@ -32,12 +34,17 @@ export default function PanneauJet({ onFermer }: PropsPanneauSeance) {
   const { jet, attente } = voulu;
   const attendu = attente === undefined ? undefined : fil.etat.jets_attente[attente];
   const nom = (cle: string) => nomParticipant(preparation, fil.etat, cle);
+  const facon = faconDuJet(jet.sys);
+  const issue = facon && typeof fait?.jet.total === 'number' ? marqueDe(fil.etat, facon.element, facon.approche) : null;
+  const inscrit = issue === null ? 'Inscrit au journal' : `${issue === 'reussi' ? 'Réussi' : 'Raté'}, inscrit au journal`;
 
   const inscrire = async (sujet: string, total?: number) => {
     const phrase = `${nom(sujet)}, ${direJet(jet)}`;
     const r = attente !== undefined
       ? await faireUneFois(`${phrase} : ${total}.`, commandeFil('jet_completer', { jet: attente, total }))
       : await faireUneFois(lance === 'app' ? `${phrase}.` : `${phrase} : ${total ?? 'total attendu'}.`, commandeFil('jet_cite', { jet, sujet, lance, ...(total === undefined ? {} : { total }) }));
+    // A total said later: there is nothing to show yet, the notes keep the roll in sight.
+    if (r && lance === 'table' && total === undefined) return onFermer();
     const lu = r?.entrees[0]?.entree.jets?.[0];
     if (lu) setFait({ nom: nom(sujet), jet: lu });
     else if (r) onFermer();
@@ -48,7 +55,7 @@ export default function PanneauJet({ onFermer }: PropsPanneauSeance) {
   const image = (n: string): string | null => { const media = portraitDe(preparation, n); return media === null ? null : acces.adresseMedia(media); };
   const saisi = attente !== undefined ? attendu?.sujet ?? null : lance === 'table' ? qui : null;
   return (
-    <PanneauTable titre={direJet(jet)} sousTitre={fait ? 'Inscrit au journal' : saisi ? `${nom(saisi)} : quel total ?` : 'Qui lance ?'} largeur={480} onFermer={onFermer}>
+    <PanneauTable titre={direJet(jet)} sousTitre={fait ? inscrit : saisi ? `${nom(saisi)} : quel total ?` : 'Qui lance ?'} largeur={480} onFermer={onFermer}>
       {fait ? (
         <>
           <ul className="ts-note-lance">
