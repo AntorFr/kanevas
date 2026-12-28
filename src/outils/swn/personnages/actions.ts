@@ -115,8 +115,9 @@ function verrou(s: Situation, id: string): string | null {
   return ligne && niveauDe(s.histoire) < ligne.niveau_perso_min ? `le niveau ${vers} s'ouvre au niveau ${ligne.niveau_perso_min} du personnage` : null
 }
 
-/** Removes the level's free techniques the discipline `disc` no longer gives (a purchase of it was undone). */
-function retirerGratuitesSansDroit(s: Situation, Q: Histoire, disc: string): void {
+/** Removes the level's free techniques it no longer gives: those of the discipline `disc` (a purchase of it was undone), or of
+ *  any discipline without it (the talent changed). */
+function retirerGratuitesSansDroit(s: Situation, Q: Histoire, disc?: string): void {
   const N = niveauEnCours(Q)
   if (!N?.techniques_gratuites?.length) return
   const sans = copie(Q)
@@ -124,12 +125,13 @@ function retirerGratuitesSansDroit(s: Situation, Q: Histoire, disc: string): voi
   const F = calculerEtat(sans, s.ix, s.reglages)
   const dues: Record<string, number> = F.techniques_dues?.par_discipline ?? {}
   if (dues['*'] !== undefined) return
-  let gardees = 0
+  const gardees: Record<string, number> = {}
   N.techniques_gratuites = N.techniques_gratuites.filter((id) => {
     const T = s.ix.tech[id]
-    if (!T || T.discipline !== disc) return true
-    if (gardees >= (dues[disc] ?? 0) || T.niveau > F.competences[disc]) return false
-    gardees++
+    if (!T || (disc !== undefined && T.discipline !== disc)) return true
+    const d: string = T.discipline, n = gardees[d] ?? 0
+    if (n >= (dues[d] ?? 0) || T.niveau > F.competences[d]) return false
+    gardees[d] = n + 1
     return true
   })
 }
@@ -214,7 +216,7 @@ export function juger(s: Situation, action: ActionNiveau): Issue {
         if (c && ix.comp[c] && estPsy(ix, c) && !(K.psychique || K.psyPartiel)) return non(`${ix.comp[c]!.nom} est psychique : interdit ici`)
       }
       N.talent = { id, ...(niveau === undefined ? {} : { niveau }), ...(competence === undefined ? {} : { competence }), ...(competence_bonus === undefined ? {} : { competence_bonus }) }
-      delete N.techniques_gratuites   // chosen again with the new talent
+      retirerGratuitesSansDroit(s, Q)   // what only the former talent gave goes with it
     } else if (action.geste === 'poser_des_pv' || action.geste === 'relancer') {
       const vise = action.geste === 'relancer' ? (action.jet?.type === 'pv_niveau' ? action.jet.niveau : null) : action.niveau
       if (vise !== L) return non('Ce niveau n\'est pas en cours.')
