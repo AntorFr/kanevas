@@ -1,0 +1,133 @@
+// The state of the thread (session model § 8.1), its commands, and the view built for the players' screen (§ 8.2).
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { verifierModuleSeance, type ModuleSeance } from './contrat.js';
+import { COMMANDES_FIL } from './entree.js';
+import {
+  GENRES_CALQUE, GENRES_VUE, schemaCalque, schemaEtatFil, schemaSonDemande, schemaVue, schemaVueTable, schemasCommandesFil,
+} from './types-fil.js';
+
+const etat = (plus: object = {}) => ({
+  sel: 'k7f2qd9a', scene: 'port', scenes_lancees: ['port'],
+  soirees: { 1: { ouverte_le: '2031-03-04T19:00:00.000Z', fermee_le: null } },
+  participants: {
+    'j.antor': { nom: 'Antor Gram', genre: 'essai/heros', pid: 'p4m8x2', portee: 'seance', episode: null,
+      source: { outil: 'essai/heros', cle: 'antor-gram', id: 12 }, retire: false, sorti: null },
+    'g.vigiles-a': { nom: 'Vigiles', genre: 'essai/figurant', pid: 'q9w3e7', portee: 'episode', episode: 'duel-du-quai',
+      source: null, retire: false, sorti: { motif: 'hors_jeu' } },
+  },
+  episodes: { 'duel-du-quai': { module: 'essai/duel', titre: 'Sur le quai', scene: 'port', statut: 'en_cours', element: 'duel-du-quai',
+    alias: { 'g.vigiles-a': 'a1b2c3d4' } } },
+  ecran: { vue: { genre: 'image', image: 'vue-du-port' }, calques: { alerte: { genre: 'alerte', teinte: 'rouge' } },
+    garde: null, vus: { 'vue-du-port': true } },
+  son: { musique: { son: 'port-de-nuit', gain_db: -6 }, fonds: { 'foule-des-quais': { gain_db: -12 } } },
+  suivis: { traversee: { jalon: 'mi-chemin' } },
+  compteurs: { mefiance: { valeur: 2, par: {} }, fatigue: { valeur: 0, par: { 'j.antor': 1 } } },
+  marques: { grille: { forcer: 'rate' } },
+  trouvailles: { 'cle-rouillee': { par: 'j.antor' }, levier: { par: null } },
+  notes: { n1a2b3c4: { texte: 'Ils ont promis de revenir.', scene: 'port', soiree: 1 } },
+  artefacts: { 'tableau-des-scores': { etat: { manche: 2 }, branches: { classement: { episode: 'regate', donnee: 'classement' } } } },
+  ...plus,
+});
+
+test('un état du fil complet passe le zod ; un champ inconnu ou manquant est refusé', () => {
+  assert.deepEqual(schemaEtatFil.parse(etat()), etat());
+  assert.equal(schemaEtatFil.safeParse(etat({ meteo: 'pluie' })).success, false);
+  const { son: _son, ...sans } = etat();
+  assert.equal(schemaEtatFil.safeParse(sans).success, false);
+  assert.equal(schemaEtatFil.safeParse(etat({ soirees: { 0: { ouverte_le: '2031-03-04T19:00:00.000Z', fermee_le: null } } })).success, false);
+  assert.equal(schemaEtatFil.safeParse(etat({ marques: { grille: { forcer: 'peut-etre' } } })).success, false);
+  assert.equal(schemaEtatFil.safeParse(etat({ ecran: { vue: { genre: 'rien' }, calques: {}, garde: { vue: { genre: 'rien' }, calques: {} }, vus: {} } })).success, true);
+});
+
+test('le son demandé : une musique au plus, des fonds par clé, des gains bornés', () => {
+  assert.equal(schemaSonDemande.safeParse({ musique: null, fonds: {} }).success, true);
+  assert.equal(schemaSonDemande.safeParse({ musique: { son: 'port-de-nuit', gain_db: 13 }, fonds: {} }).success, false);
+  assert.equal(schemaSonDemande.safeParse({ musique: null, fonds: { vent: { gain_db: -25 } } }).success, false);
+  assert.equal(schemaSonDemande.safeParse({ musique: null, fonds: {}, bruitages: [] }).success, false, 'un bruitage ne dure pas : il n\'est pas dans l\'état');
+});
+
+test('la vue demandée, par genre : un exemple accepté et un refusé', () => {
+  const cas: Record<(typeof GENRES_VUE)[number], [object, object]> = {
+    rien: [{ genre: 'rien' }, { genre: 'rien', image: 'x' }],
+    image: [{ genre: 'image', image: 'vue-du-port', titre: 'Le port' }, { genre: 'image' }],
+    portrait: [{ genre: 'portrait', participant: 'g.vigiles-a' }, { genre: 'portrait', participant: 'g.vigiles-a', fiche: 'la-capitaine' }],
+    titre: [{ genre: 'titre', texte: 'Acte II', sous_titre: 'Le chenal' }, { genre: 'titre' }],
+    compteur: [{ genre: 'compteur', sur: 'mefiance' }, { genre: 'compteur' }],
+    carte: [{ genre: 'carte', carte: 'plan-du-port' }, { genre: 'carte', carte: '' }],
+    episode: [{ genre: 'episode', episode: 'duel-du-quai' }, { genre: 'episode', module: 'essai/duel' }],
+    artefact: [{ genre: 'artefact', artefact: 'tableau-des-scores', reglages: { titre: 'Régate' } }, { genre: 'artefact', artefact: 'tableau-des-scores' }],
+  };
+  for (const genre of GENRES_VUE) {
+    assert.equal(schemaVue.safeParse(cas[genre][0]).success, true, genre);
+    assert.equal(schemaVue.safeParse(cas[genre][1]).success, false, genre);
+  }
+  assert.equal(schemaVue.safeParse({ genre: 'portrait', fiche: 'la-capitaine' }).success, true);
+  assert.equal(schemaVue.safeParse({ genre: 'portrait' }).success, false);
+  assert.equal(schemaVue.safeParse({ genre: 'video', fichier: 'x' }).success, false);
+});
+
+test('un calque, par genre : un exemple accepté et un refusé', () => {
+  const cas: Record<(typeof GENRES_CALQUE)[number], [object, object]> = {
+    suivi: [{ genre: 'suivi', suivi: 'traversee' }, { genre: 'suivi' }],
+    compteur: [{ genre: 'compteur', sur: 'mefiance' }, { genre: 'compteur', sur: 'mefiance', valeur: 3 }],
+    alerte: [{ genre: 'alerte', teinte: 'rouge', clignote: true }, { genre: 'alerte', teinte: 'vert' }],
+    annonce: [{ genre: 'annonce', texte: 'La marée monte.' }, { genre: 'annonce', texte: '' }],
+    episode: [{ genre: 'episode', episode: 'duel-du-quai' }, { genre: 'episode' }],
+  };
+  for (const genre of GENRES_CALQUE) {
+    assert.equal(schemaCalque.safeParse(cas[genre][0]).success, true, genre);
+    assert.equal(schemaCalque.safeParse(cas[genre][1]).success, false, genre);
+  }
+});
+
+test('le fil a un schéma strict pour chacune de ses dix-huit commandes, et ils tiennent le contrat d\'un module', () => {
+  assert.deepEqual(Object.keys(schemasCommandesFil), [...COMMANDES_FIL]);
+  const commandes = Object.fromEntries(Object.entries(schemasCommandesFil).map(([nom, schema]) => [nom, { forme: 1, schema }]));
+  const fil = { cle: 'table/fil', role: 'fil', regles: 1, forme: 1, commandes, chemins: [],
+    vide: () => ({}), valider: () => ({ etat: {} }), migrer: (e: unknown) => e, decider: () => ({ entrees: [] }),
+    vue: () => ({}), dire: () => '' } as unknown as ModuleSeance;
+  assert.deepEqual(verifierModuleSeance(fil), []);
+});
+
+test('les commandes du fil : lancer et sa mise en place, compteur, trouvaille, artefact, jets', () => {
+  const c = schemasCommandesFil;
+  for (const mise_en_place of ['tout', 'sans_ecran', 'rien']) assert.equal(c.lancer.safeParse({ scene: 'port', mise_en_place }).success, true);
+  assert.equal(c.lancer.safeParse({ scene: 'port' }).success, false, 'la mise en place se dit toujours');
+  assert.equal(c.lancer.safeParse({ scene: 'port', mise_en_place: 'ecran' }).success, false);
+  assert.equal(c.masquer.safeParse({}).success, true);
+  assert.equal(c.masquer.safeParse({ tout: true }).success, false);
+  assert.equal(c.compteur.safeParse({ sur: 'mefiance', delta: -1 }).success, true);
+  assert.equal(c.compteur.safeParse({ sur: 'mefiance' }).success, false);
+  assert.equal(c.trouvaille.safeParse({ trouvaille: 'levier', par: null }).success, true);
+  assert.equal(c.trouvaille.safeParse({ trouvaille: 'levier' }).success, false);
+  assert.equal(c.marque.safeParse({ element: 'grille', approche: 'forcer', marque: null }).success, true);
+  assert.equal(c.artefact.safeParse({ artefact: 'tableau-des-scores', etat: { manche: 3 }, branches: { chrono: null } }).success, true);
+  assert.equal(c.son.safeParse({ lecture: 'fond', son: 'vent', actif: false }).success, true);
+  assert.equal(c.jet_libre.safeParse({ formule: '2d6+1', sujet: 'j.antor' }).success, true);
+  assert.equal(c.jet_libre.safeParse({ total: 9 }).success, true, 'un total dicté, lancé sur la table');
+  assert.equal(c.jet_libre.safeParse({ formule: '2d6', total: 9 }).success, false);
+  assert.equal(c.jet_cite.safeParse({ jet: { cle: 'forcer-une-porte', seuil: 9 }, sujet: 'j.antor' }).success, true);
+  assert.equal(c.jet_cite.safeParse({ jet: { cle: 'forcer-une-porte', seuil: 9 } }).success, false, 'un jet cité a un lanceur');
+  assert.equal(c.jet_completer.safeParse({ jet: 'a7.12', total: 11 }).success, true);
+});
+
+test('la vue de l\'écran des joueurs est construite : jetons de média, annuaire par référence visible, rien d\'autre', () => {
+  const vue = { v: 1, vue: { genre: 'image', media: 'm-3f9a', titre: null },
+    calques: { alerte: { genre: 'alerte', teinte: 'rouge', clignote: true },
+      jauge: { genre: 'compteur', nom: 'Marée', presentation: 'jauge', valeur: 3, par: { p4m8x2: 1 } },
+      duel: { genre: 'episode', module: 'essai/duel', donnees: { tour: 'p4m8x2' } } },
+    annuaire: { p4m8x2: { nom: 'Antor Gram', media: 'm-77c1' }, q9w3e7: { nom: null, media: null } },
+    efface: ['k7f2qd9a'], calme: false };
+  assert.deepEqual(schemaVueTable.parse(vue), vue);
+  assert.equal(schemaVueTable.safeParse({ ...vue, vue: { genre: 'image', image: 'vue-du-port', titre: null } }).success, false, 'jamais une clé d\'élément');
+  assert.equal(schemaVueTable.safeParse({ ...vue, annuaire: { 'j.antor': { nom: 'Antor Gram', media: null } } }).success, false, 'jamais une clé de participant');
+  assert.equal(schemaVueTable.safeParse({ ...vue, son: { musique: null, fonds: {} } }).success, false, 'les sons ne passent pas par la vue');
+  for (const v of [{ genre: 'rien' }, { genre: 'portrait', media: 'm-77c1' }, { genre: 'titre', texte: 'Acte II', sous_titre: null },
+    { genre: 'compteur', nom: 'Marée', presentation: 'texte', valeur: 3 }, { genre: 'carte', carte: 'plan-du-port' },
+    { genre: 'episode', module: 'essai/duel', donnees: null },
+    { genre: 'artefact', artefact: 'tableau-des-scores', reglages: {}, etat: { manche: 2 } }]) {
+    assert.equal(schemaVueTable.safeParse({ ...vue, vue: v }).success, true, JSON.stringify(v));
+  }
+});
