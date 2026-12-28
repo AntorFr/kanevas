@@ -37,9 +37,9 @@ const CHEMINS_DE_MAIN = [
 const sources = (dossier: string): string[] => readdirSync(dossier, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? sources(join(dossier, e.name)) : /\.(tsx?|css)$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [join(dossier, e.name)] : []);
 
-test('E-30 et l’écran des joueurs d’une séance sont déclarés diffuser, et eux seuls', () => {
+test('E-30, l’écran des joueurs d’une séance et l’accueil de l’app sont déclarés diffuser, et eux seuls', () => {
   const diffuses = reg.ecrans.filter((e) => e.nature === 'diffuser').map((e) => e.chemin);
-  assert.deepEqual(diffuses, ['/univers/:id/outils/battlemap/cartes/:cid/affichage', '/univers/:id/outils/table/seance/:cible/affichage']);
+  assert.deepEqual(diffuses, ['/univers/:id/outils/battlemap/cartes/:cid/affichage', '/table', '/univers/:id/outils/table/seance/:cible/affichage']);
   assert.equal(reg.declarationDe('/univers/7/outils/battlemap/cartes/3/affichage')!.nature, 'diffuser');
   assert.equal(reg.declarationDe('/univers/7/outils/table/seance/une-seance/affichage')!.nature, 'diffuser');
 });
@@ -57,8 +57,8 @@ test('le champ sansCadre n’existe plus : ni sur un écran, ni dans un fichier 
   assert.deepEqual(fautifs, []);
 });
 
-test('les adresses enregistrées sont celles de main : aucune perdue, aucune ajoutée hors l’écran de démonstration de la surface et les deux écrans de la séance (AD-menu-6)', () => {
-  assert.deepEqual(reg.ecrans.map((e) => e.chemin).sort(), [...CHEMINS_DE_MAIN, '/univers/:id/demo-surface'].sort());
+test('les adresses enregistrées sont celles de main : aucune perdue, aucune ajoutée hors l’écran de démonstration de la surface, les deux écrans de la séance et l’accueil de l’app (AD-menu-6)', () => {
+  assert.deepEqual(reg.ecrans.map((e) => e.chemin).sort(), [...CHEMINS_DE_MAIN, '/univers/:id/demo-surface', '/table'].sort());
 });
 
 test('chaque adresse de main répond encore à une adresse concrète', () => {

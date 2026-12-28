@@ -152,6 +152,69 @@ test('l’ouverture en panne dit son code ; « Réessayer » rouvre, sans bâtir
   assert.equal((tenue.lire() as Any).etat, 'ouverte');
 });
 
+test('une séance seulement préparée n’est pas « introuvable » : elle attend que son MJ l’ouvre, et se lit ouverte au premier signal', async () => {
+  const f = faux();
+  const monde = { statut: 'preparee', role: 'mj', fil: false, preparation: true };
+  const a = f.acces as Any;
+  a.lireSeance = async () => ({ role: monde.role, entete: { statut: monde.statut, titre: 'La balise muette' } });
+  a.lirePreparation = async () => { if (!monde.preparation) throw new ErreurAcces('indisponible'); return { scenes: [], manques: [{ quoi: 'son', cle: 'alarme', ou: 'Le quai 9' }] }; };
+  a.lireFil = async () => { if (!monde.fil) throw new ErreurAcces('introuvable'); return { module: 'table/fil', forme: 1, version: 1, etat: {}, alerte: null }; };
+  const tenue = tenirSeance(() => f.acces);
+  let vus = 0;
+  tenue.abonner(() => { vus += 1; });
+  await laisser();
+  let o = tenue.lire() as Any;
+  assert.deepEqual([o.etat, o.acces === f.acces, o.seance.entete.statut, o.preparation.manques.length], ['preparee', true, 'preparee', 1]);
+  // A signal that changes nothing reads again without a blink: the screen never goes back to « Ouverture… ».
+  const avant = vus;
+  f.signaler({ versions: {} });
+  assert.equal((tenue.lire() as Any).etat, 'preparee');
+  await laisser();
+  assert.equal((tenue.lire() as Any).etat, 'preparee');
+  assert.ok(vus > avant);
+  // Opened (here or elsewhere): the access signals, and the store holds the session.
+  monde.statut = 'ouverte';
+  monde.fil = true;
+  f.signaler({ versions: { fil: 1 } });
+  await laisser();
+  o = tenue.lire() as Any;
+  assert.deepEqual([o.etat, o.fil.version, o.seance.entete.statut], ['ouverte', 1, 'ouverte']);
+
+  // The preparation that does not read keeps nothing from opening; « relire » asks again.
+  const g = faux();
+  const autre = { ...monde, statut: 'preparee', fil: false, preparation: false };
+  const b = g.acces as Any;
+  b.lireSeance = async () => ({ role: autre.role, entete: { statut: autre.statut } });
+  b.lirePreparation = async () => { throw new ErreurAcces('indisponible'); };
+  b.lireFil = async () => { if (!autre.fil) throw new ErreurAcces('introuvable'); return { module: 'table/fil', forme: 1, version: 1, etat: {}, alerte: null }; };
+  const sans = tenirSeance(() => g.acces);
+  await laisser();
+  assert.deepEqual([(sans.lire() as Any).etat, (sans.lire() as Any).preparation], ['preparee', null]);
+  sans.reessayer();
+  await laisser();
+  assert.equal((sans.lire() as Any).etat, 'preparee');
+});
+
+test('sans fil, une séance qui n’est pas « préparée », ou qu’un autre que son MJ lit, reste introuvable', async () => {
+  for (const [statut, role] of [['ouverte', 'mj'], ['close', 'mj'], ['preparee', 'joueur']] as const) {
+    const f = faux();
+    const a = f.acces as Any;
+    a.lireSeance = async () => ({ role, entete: { statut } });
+    a.lireFil = async () => { throw new ErreurAcces('introuvable'); };
+    const tenue = tenirSeance(() => f.acces);
+    await laisser();
+    assert.deepEqual(tenue.lire(), { etat: 'echec', code: 'introuvable' }, `${statut} ${role}`);
+  }
+  // A thread that fails for another reason is a failure of the opening, whatever the status.
+  const f = faux();
+  const a = f.acces as Any;
+  a.lireSeance = async () => ({ role: 'mj', entete: { statut: 'preparee' } });
+  a.lireFil = async () => { throw new ErreurAcces('indisponible'); };
+  const tenue = tenirSeance(() => f.acces);
+  await laisser();
+  assert.deepEqual(tenue.lire(), { etat: 'echec', code: 'indisponible' });
+});
+
 test('aucune réalisation : l’ouverture échoue tout de suite, et « Réessayer » la redemande', async () => {
   let essais = 0;
   const tenue = tenirSeance(() => { essais += 1; throw new ErreurAcces('indisponible'); });

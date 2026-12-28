@@ -14,6 +14,7 @@ import { Dices, type LucideIcon } from 'lucide-react';
 import type { SeanceOuverte } from '../donnees/contexte';
 import { OUTILS_SEANCE, type ComposantCharge } from '../modules';
 import { COQUILLE_NOTES } from '../notes/registre';
+import { COQUILLE_REGIE } from '../regie/registre';
 import { ONGLETS, type CleOnglet } from './onglets';
 
 /** The shape of the key of a panel: lower case, digits and hyphens (it rides in the state of the view, `EtatVue.panneau.onglet`). */
@@ -118,8 +119,8 @@ export function rassemblerCoquille(socle: CoquilleOutil, outils: readonly { outi
 
 /**
  * The lines of the core itself: the notes and the scene of the bar (`notes/`), the panel of the dice and of the journal and the
- * brief messages (`journal/`), the enlarged players' screen (`joueurs/`), and the column. The map has no line yet. Each slice
- * names its line in its assembly sheet.
+ * brief messages (`journal/`), the enlarged players' screen (`joueurs/`), and the column with its panels (`regie/`). The map
+ * has no line yet. Each slice names its line in its assembly sheet.
  */
 export const SOCLE_COQUILLE: CoquilleOutil = {
   parties: [...COQUILLE_NOTES.parties],
@@ -128,9 +129,10 @@ export const SOCLE_COQUILLE: CoquilleOutil = {
     { cle: 'journal', charger: () => import('../journal/panneau'), touche: { nom: 'Dés et journal', icone: Dices }, auMj: true },
     // The key the block of the column opens (`PANNEAU_ECRAN` of `joueurs/bloc-ecran.tsx`), written out: this file loads no screen.
     { cle: 'ecran-joueurs', charger: () => import('../joueurs/panneau-ecran'), auMj: true },
+    ...COQUILLE_REGIE.panneaux,
   ],
   scene: COQUILLE_NOTES.scene,
-  regie: () => import('./regie'),
+  regie: COQUILLE_REGIE.regie,
   messages: () => import('../journal/bandeau'),
 };
 

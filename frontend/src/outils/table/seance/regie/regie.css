@@ -1,0 +1,25 @@
+/* The panels of the column: grids of keys and of pictures, and the lines of the volume. Measures only: every colour is a token of `ui/palette.css`. */
+.ts-regie-groupe { display: grid; gap: var(--e-3); min-width: 0; }
+.ts-regie-titre { display: flex; align-items: baseline; gap: 6px; margin: 0; color: var(--texte-2); font: 500 var(--t-16)/1.3 var(--police-texte); }
+.ts-regie-titre > :where(small) { font: 400 var(--t-14)/1.3 var(--police-texte); }
+/* Four keys a row over the whole centre; two where the centre is narrower than the tablet's. */
+.ts-regie-touches { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--e-2); }
+.ts-regie-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); }
+.ts-regie-vide { margin: 0; color: var(--texte-2); }
+.ts-regie-volumes { display: grid; margin: 0; padding: 0; list-style: none; }
+.ts-regie-volumes > :where(li) { display: flex; align-items: center; justify-content: space-between; gap: var(--e-4); padding: var(--e-3) 0; border-top: 1px solid var(--trait); }
+.ts-regie-volumes > :where(li:first-child) { padding-top: 0; border-top: 0; }
+.ts-regie-volume-nom { display: grid; min-width: 0; }
+.ts-regie-volume-nom > :where(small) { color: var(--texte-2); font-size: var(--t-14); }
+.ts-regie-etat { display: grid; gap: var(--e-3); }
+.ts-regie-etat > :where(p) { margin: 0; }
+/* The offer to open a session, in the middle of the centre: it keeps its own height, whatever the part's place would give it. */
+.ts-partie > .ts-ouvrir { flex: none; margin: auto; }
+.ts-ouvrir { display: flex; flex-direction: column; align-items: center; gap: var(--e-4); max-width: 560px; padding: var(--e-5); text-align: center; }
+.ts-ouvrir > :where(h2) { margin: 0; font: 500 var(--t-22)/1.2 var(--police-titre); }
+.ts-ouvrir > :where(p) { margin: 0; color: var(--texte-2); }
+.ts-ouvrir-manques { display: grid; gap: var(--e-2); margin: 0; padding: 0; list-style: none; text-align: left; }
+/* The column never scrolls on the tablet: each block keeps to its place. In a window lower than its blocks (a small laptop)
+   it scrolls rather than hide its foot: the sounds must stay within reach. */
+.ts-colonne > .ts-regie { overflow-y: auto; scrollbar-width: none; }
+.ts-colonne > .ts-regie::-webkit-scrollbar { display: none; }

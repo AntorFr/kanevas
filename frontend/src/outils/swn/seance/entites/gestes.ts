@@ -3,22 +3,13 @@ import { useMemo } from 'react';
 
 import type { CommandeEnvoyee } from '../../../../../../src/outils/table/seance/contrat';
 import { useEcritureOuverte, useSeance } from '../../../table/seance/donnees/contexte';
-import { estErreurAcces, type AccesSeance, type ResultatCommandes } from '../../../table/seance/donnees/port';
+import type { AccesSeance, ResultatCommandes } from '../../../table/seance/donnees/port';
+import { direEchec } from '../../../table/seance/gestes';
+import { journalDe } from '../../../table/seance/journal/tenue';
 import type { FamilleTable } from '../../../table/seance/ui';
 import { memoireDe, type AttributDuJet, type JetLu } from './memoire';
 
-/** Why a gesture was not made, for the GM. Nothing was written, whatever the reason. */
-export function direEchec(e: unknown): string {
-  switch (estErreurAcces(e) ? e.code : 'indisponible') {
-    case 'refuse': return (estErreurAcces(e) && e.refus?.raison) || 'Ce geste est refusé.';
-    case 'seance_perimee': return 'La séance a changé entre-temps : recommence.';
-    case 'seance_emportee': return 'La séance est emportée sur un appareil : elle ne se joue plus ici.';
-    case 'partie_verrouillee': return 'La partie est rendue au site : cet appareil ne l’écrit plus.';
-    case 'introuvable': return 'La séance n’existe plus.';
-    case 'invalide': return 'Ce geste ne s’écrit pas.';
-    default: return 'Pas de réponse : rien n’est écrit. Recommence.';
-  }
-}
+export { direEchec };
 
 /** A command of an entity, on its own document. */
 export const surEntite = (module: 'swn/pj' | 'swn/pnj' | 'swn/vaisseau', nom: string, participant: string, donnees: Record<string, unknown>): CommandeEnvoyee =>
@@ -72,7 +63,8 @@ export function gestesDe(acces: AccesSeance): Gestes {
       const r = await faire(`${nom} · ${quoi}`, surEntite('swn/pj', 'jet', participant, donnees));
       if (!r) return;
       const { id, cles } = r.entrees[0]!.entree;
-      // The dice say what was done: no second message over them.
+      // The dice say what was done and carry « Annuler ce jet »: no second message over them, here or in the banner of the journal.
+      journalDe(acces).taire(id);
       tenue.changer({ avis: null, jet: { entree: id, participant, nom: `${nom} · ${quoi}`, famille, jets: jetsDe(r), ...(valeurs && cles?.[0] ? { attribut: { valeurs, jet: cles[0], choisi: null } } : {}) } });
     },
     async completer(attribut) {

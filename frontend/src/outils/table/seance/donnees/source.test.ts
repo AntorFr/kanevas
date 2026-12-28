@@ -7,7 +7,7 @@
 //   2. The page of the core names no game system: under `outils/table/seance/` only `modules.ts`, which lists the registries
 //      of the tools, imports from a folder of one (AD-seance-1).
 //
-// What is judged: every source that is not a test under `outils/table/seance/` and under `outils/swn/seance/`, and the two
+// What is judged: every source that is not a test under `outils/table/seance/` and under `outils/swn/seance/`, and the three
 // screens of the session. The folder `outils/swn/seance/catalogues/` is NOT judged by rule 1: it manages two catalogues on
 // a page of documents, with a connection by nature, and nothing of it is drawn in the game screen.
 //
@@ -19,7 +19,7 @@ import { test } from 'node:test';
 
 const SOCLE = 'frontend/src/outils/table/seance';
 const SYSTEME = 'frontend/src/outils/swn/seance';
-const ECRANS = ['frontend/src/ecrans/seance-jeu.tsx', 'frontend/src/ecrans/seance-affichage.tsx'];
+const ECRANS = ['frontend/src/ecrans/seance-jeu.tsx', 'frontend/src/ecrans/seance-affichage.tsx', 'frontend/src/ecrans/seance-accueil.tsx'];
 /** The only file of the core's page that may import from a game system. */
 const REGISTRE = 'frontend/src/outils/table/seance/modules.ts';
 

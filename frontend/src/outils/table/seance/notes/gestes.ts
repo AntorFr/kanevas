@@ -3,28 +3,12 @@
 import { useMemo } from 'react';
 
 import type { CommandeEnvoyee } from '../../../../../../src/outils/table/seance/contrat';
-import type { schemasCommandesFil } from '../../../../../../src/outils/table/seance/types-fil';
-import type { z } from 'zod';
 import { useEcritureOuverte, useSeance } from '../donnees/contexte';
-import { estErreurAcces, type AccesSeance, type ResultatCommandes } from '../donnees/port';
+import type { AccesSeance, ResultatCommandes } from '../donnees/port';
+import { commandeFil, direEchec } from '../gestes';
 import { memoireDe } from './memoire';
 
-type NomCommande = keyof typeof schemasCommandesFil;
-/** A command of the thread, its data held to the schema of the core. */
-export const commandeFil = <N extends NomCommande>(nom: N, donnees: z.input<(typeof schemasCommandesFil)[N]>): CommandeEnvoyee => ({ sorte: `table/fil:${nom}`, forme: 1, donnees: donnees as Record<string, unknown> });
-
-/** Why a gesture was not made, for the GM. Nothing was written, whatever the reason. */
-export function direEchec(e: unknown): string {
-  switch (estErreurAcces(e) ? e.code : 'indisponible') {
-    case 'refuse': return (estErreurAcces(e) && e.refus?.raison) || 'Ce geste est refusé.';
-    case 'seance_perimee': return 'La séance a changé entre-temps : recommence.';
-    case 'seance_emportee': return 'La séance est emportée sur un appareil : elle ne se joue plus ici.';
-    case 'partie_verrouillee': return 'La partie est rendue au site : cet appareil ne l’écrit plus.';
-    case 'introuvable': return 'La séance n’existe plus.';
-    case 'invalide': return 'Ce geste ne s’écrit pas : la préparation est à revoir.';
-    default: return 'Pas de réponse : rien n’est écrit. Recommence.';
-  }
-}
+export { commandeFil, direEchec };
 
 /** What a list of effects skipped, as its entry says it. */
 function sautesDe(r: ResultatCommandes): string[] {

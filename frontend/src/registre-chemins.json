@@ -16,6 +16,7 @@
   "/systemes/:sid/sons/:cle",
   "/systemes/:sid/types/:type",
   "/systemes/:sid/univers",
+  "/table",
   "/univers/:id",
   "/univers/:id/:a/:b",
   "/univers/:id/acces-api",

@@ -10,6 +10,11 @@ export const CHEMIN_SEANCE_PREPARER = '/univers/:id/outils/table/seance/:cible';
 export const CHEMIN_SEANCE_JEU = '/univers/:id/outils/table/seance/:cible/jeu';
 /** The address of the players' screen of one session (`ecrans/seance-affichage.tsx`, outside the frame). */
 export const CHEMIN_SEANCE_AFFICHAGE = '/univers/:id/outils/table/seance/:cible/affichage';
+/**
+ * The address of the home of the app (`ecrans/seance-accueil.tsx`, outside the frame): the sessions the device holds. It names
+ * no universe: the device may hold sessions of several. Outside the app it answers « Page introuvable. ».
+ */
+export const CHEMIN_ACCUEIL_APP = '/table';
 
 /**
  * The two modes of a session of play (AD-surfaces-3, on the model of `outils/battlemap/modes.ts`): « Préparer » (the page of

@@ -339,7 +339,7 @@ describe('La coquille de l’écran de jeu dans le vrai cadre surface (DOM réel
     await fermerPage(p);
   });
 
-  test('une seule série de commandes : « Commandes » porte « Préparer | Jouer » puis « Changer de séance », l’assistant garde sa place', async () => {
+  test('une seule série de commandes : « Commandes » porte « Préparer | Jouer » puis « Clore la séance » et « Changer de séance », l’assistant garde sa place', async () => {
     const p = await page();
     assert.equal(await p.locator('.commandes').count(), 1);
     assert.equal(await p.locator('.commandes-surface-sur-place').count(), 0, 'in the frame, never in place');
@@ -351,7 +351,7 @@ describe('La coquille de l’écran de jeu dans le vrai cadre surface (DOM réel
     const modes = p.locator('[role=radiogroup][aria-label="Mode de l’outil"]');
     assert.deepEqual(await modes.locator('[role=radio]').allTextContents(), ['Préparer', 'Jouer']);
     assert.equal(await modes.locator('[aria-checked=true]').textContent(), 'Jouer');
-    assert.deepEqual(await p.getByRole('menuitem').allTextContents(), ['Changer de séance']);
+    assert.deepEqual(await p.getByRole('menuitem').allTextContents(), ['Clore la séance', 'Changer de séance']);
     await capturer(p, 'kanevas-coquille-commandes');
 
     // Leaving for the list: the frame is the frame of every surface again, and the assistant's slot was never remounted.

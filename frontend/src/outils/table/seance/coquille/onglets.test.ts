@@ -45,6 +45,7 @@ test('le registre de la page : les notes et les personnages, les panneaux du soc
   assert.deepEqual(COQUILLE.panneaux.map((p) => [p.cle, p.touche?.nom, p.auMj]), [
     ['notes-scenes', undefined, true], ['notes-texte', undefined, true], ['notes-jet', undefined, true],
     ['journal', 'Dés et journal', true], ['ecran-joueurs', undefined, true],
+    ['regie-images', undefined, true], ['regie-sons', undefined, true], ['regie-volume', undefined, true], ['regie-enchainer', undefined, true],
   ]);
   assert.deepEqual([typeof COQUILLE.scene, typeof COQUILLE.regie, typeof COQUILLE.messages], ['function', 'function', 'function']);
   // No part fills the tab « Course » yet.
