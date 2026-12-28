@@ -9,13 +9,13 @@
 //
 // ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 // │ PROVISIONAL. The states of the rule entities and of the episodes are NOT fixed yet: they are at the end of wave 1  │
-// │ (entities) and with each episode module. Everything this file writes under `swn/pj`, `swn/pnj`, `swn/vaisseau`,   │
+// │ (entities) and with each episode module. Everything this file writes under `swn/pj`, `swn/vaisseau`,              │
 // │ `swn/sol`, `swn/espace` and `swn/course` (state documents, data of commands, sentence templates, measures, public │
 // │ parts, what an episode shows the table) and the data of the three genres `swn/rencontre`, `swn/engagement` and    │
 // │ `swn/course` follow the EXTRACTS of the session model (§ 4.1, § 5.3 to § 5.5, § 6.5, § 7.5) and nothing more. The  │
 // │ slice that fixes a shape rewrites its share here. `PROVISOIRE_EXEMPLE` lists them for a test to read.             │
 // │ FIXED already, and checked by a test: the profiles (`schemaProfil`), the combat sheets (`schemaFicheCombat`) and   │
-// │ the resolved ones (`schemaCombatResolu`).                                                                         │
+// │ the resolved ones (`schemaCombatResolu`); the NPCs (`swn/pnj`): their starts, states and commands.                │
 // └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 import type { ElementPaquet } from '../../../table/seance/paquet.js';
 import {
@@ -24,13 +24,15 @@ import {
   type EntreeExemple, type FichierExemple, type GesteExemple, type SeanceExemple,
 } from '../../../table/seance/exemples/seance-exemple.js';
 import type { ParticipantFil, VueTable } from '../../../table/seance/types-fil.js';
+import { ecartsDeclencheur, pnj as modulePnj, type AmorcePnj, type ContextePnj, type EtatPnj } from '../pnj.js';
 import type { CombatResolu, FicheCombat } from '../types-combat.js';
 import type { Profil } from '../types-profil.js';
 
 /**
  * What is provisional in this file: the modules whose state and commands are not fixed yet, and the genres of element not yet
- * schematised. The list of the modules is also the one of the package: `swn/pj` stays in it although its shape is FIXED
- * (`pj.ts`; `pj.test.ts` checks the states, the start and the two gestures written here).
+ * schematised. The list of the modules is also the one of the package: `swn/pj` and `swn/pnj` stay in it although their shapes
+ * are FIXED (`pj.ts`: `pj.test.ts` checks the states, the start and the two gestures written here; `pnj.ts` makes the states
+ * written here, and `pnj.test.ts` plays the gestures again).
  */
 export const PROVISOIRE_EXEMPLE = {
   modules: ['swn/pj', 'swn/pnj', 'swn/vaisseau', 'swn/sol', 'swn/espace', 'swn/course'],
@@ -177,14 +179,15 @@ const pj = (cle: string, id: number, classe: string, pvMax: number, effortMax: n
   },
 });
 
-/** The state of an NPC or of a squad at its entry, after the extract of the session model (§ 6.5). PROVISIONAL. */
-const pnj = (profil: string, nom: string, pvMax: number, membres: number, resolu: Record<string, unknown>, ressources: Record<string, unknown> = {}) => ({
-  source: { profil, version: 2, catalogue: '4.2' },
-  profil: resolu, camp: 'ennemi', nom,
-  derive: { pv_max: pvMax },
-  membres: Object.fromEntries(Array.from({ length: membres }, (_, i) => [`m${i + 1}`, { pv: pvMax, fuite: false }])),
-  ressources, usages: {}, declenches: {}, objets: {},
-});
+/** The profiles and the weapons they name, as the package carries them (`ContextePnj`). */
+const CONTEXTE_PNJ: ContextePnj = {
+  catalogue: '4.2', profils: Object.fromEntries(Object.entries(PROFILS_EXEMPLE).map(([cle, p]) => [cle, { nom: p.nom, version: 2, donnees: p.donnees }])),
+  armes: { 'fusil-du-relais': { nom: 'Fusil du relais', degats: '1d10', portee: '100/300' }, 'pistolet-court': { nom: 'Pistolet court', degats: '1d6', portee: '30/100' } },
+};
+/** The starts of the squad and of its chief, and the states their module makes of them. */
+const AMORCE_GARDES: AmorcePnj = { profil: 'gardes-du-relais', nombre: 4, nom: 'Gardes du relais', camp: 'ennemi' };
+const AMORCE_RHEA: AmorcePnj = { profil: 'rhea-maddox', camp: 'ennemi', ajustements: { moral: 11 } };
+const etatPnj = (amorce: AmorcePnj): EtatPnj => modulePnj.vide(amorce, CONTEXTE_PNJ);
 
 /** The state of a ship at its entry: its resolved combat sheet, frozen, its hull, its systems by id, who sits where. PROVISIONAL. */
 const vaisseau = (combat: string, nom: string, camp: string, postes: Record<string, string>) => {
@@ -207,15 +210,6 @@ const DEPARTS = {
   [MINA]: { module: 'swn/pj', forme: 1, etat: pj('mina-ostrow', 43, 'psychique', 11, 3, 150, [{ ligne: 1, id: 'trousse-de-soin', qte: 1 }]) },
   [TEO]: { module: 'swn/pj', forme: 1, etat: pj('teo-brandt', 44, 'expert', 12, 0, 310, [{ ligne: 1, id: 'outils', qte: 1 }, { ligne: 2, id: 'pistolet-court', qte: 1 }]) },
   [COLIBRI]: { module: 'swn/vaisseau', forme: 1, etat: vaisseau('le-colibri', 'Le Colibri', 'joueurs', { pilote: ILSE, canonnier: DORIAN, mecanicien: TEO, comms: MINA }) },
-};
-
-const PROFIL_GARDES = {
-  espece: 'humain', dv: 1, ca: 13, attaque: 1, bonus_degats: 0, moral: 8, sauvegarde: 15, competence: 1, deplacement_m: 10,
-  actions: { fusil: { nom: 'Fusil du relais', t: 'arme', arme: 'fusil-du-relais', degats: '1d10', portee_m: 100, ordre: 0 }, matraque: { nom: 'Matraque', t: 'naturelle', degats: '1d4', ordre: 1 } },
-};
-const PROFIL_RHEA = {
-  espece: 'humain', dv: 4, ca: 15, attaque: 5, bonus_degats: 1, moral: 11, sauvegarde: 13, competence: 2, deplacement_m: 10,
-  actions: { pistolet: { nom: 'Pistolet court', t: 'arme', arme: 'pistolet-court', degats: '1d6', fois: 2, portee_m: 30, ordre: 0 }, ordre: { nom: 'Ordre bref', t: 'pouvoir', cible: 'allies', ordre: 1 } },
 };
 
 // ───────────────────────────────────────────────────────────── the elements the game system brings (PROVISIONAL shapes)
@@ -299,8 +293,8 @@ const COMBAT_AU_SOL: GesteExemple[] = [
   gesteEpisodeCreer({
     cle: SOL, module: 'swn/sol', forme: 1, element: SOL, titre: 'Embuscade au relais', scene: SCENES.relais, etat: SOL_DEPART, alias: { [GARDES]: ALIAS_GARDES },
     nes: [
-      { cle: GARDES, participant: NES[GARDES]!, module: 'swn/pnj', forme: 1, amorce: { profil: 'gardes-du-relais', nombre: 4, nom: 'Gardes du relais', camp: 'ennemi' }, etat: pnj('gardes-du-relais', 'Gardes du relais', 5, 4, PROFIL_GARDES) },
-      { cle: RHEA, participant: NES[RHEA]!, module: 'swn/pnj', forme: 1, amorce: { profil: 'rhea-maddox', ajustements: { moral: 11 }, camp: 'ennemi' }, etat: pnj('rhea-maddox', 'Rhea Maddox', 20, 1, PROFIL_RHEA, { ecran: { niveau: 6, max: 6 } }) },
+      { cle: GARDES, participant: NES[GARDES]!, module: 'swn/pnj', forme: 1, amorce: AMORCE_GARDES, etat: etatPnj(AMORCE_GARDES) },
+      { cle: RHEA, participant: NES[RHEA]!, module: 'swn/pnj', forme: 1, amorce: AMORCE_RHEA, etat: etatPnj(AMORCE_RHEA) },
     ],
   }),
   [{
@@ -384,14 +378,15 @@ const COMBAT_AU_SOL: GesteExemple[] = [
     dit: { modele: 'swn.sol.etat_pose', donnees: { sur: RHEA, etat: 'sonne' } }, noms: noms(RHEA), phrase: 'Rhea Maddox est sonnée jusqu’au round 2.',
   })],
   [{
-    sorte: 'swn/pnj:pv', etiquette: 'coup-sur-rhea', espace: entite(RHEA), donnees: { membre: 'm1', delta: -11 },
-    ecarts: [nb(entite(RHEA), '/membres/m1/pv', -11, [0, { chemin: '/derive/pv_max' }])],
-    mesures: [{ nom: 'swn.pnj.pv_perdus', valeur: 11, cible: RHEA, ecart: 0 }],
-    dit: { modele: 'swn.pnj.pv', donnees: { qui: RHEA, delta: -11 } }, noms: noms(RHEA), phrase: 'Rhea Maddox : −11 PV (à la main).',
+    sorte: 'swn/pnj:pv', etiquette: 'coup-sur-rhea', espace: entite(RHEA), donnees: { membre: 'm1', delta: -17 },
+    // The reserve that absorbs goes first; the hit points take the rest.
+    ecarts: [nb(entite(RHEA), '/ressources/ecran/reste', -6, [0, { chemin: '/ressources/ecran/max' }]), nb(entite(RHEA), '/membres/m1/pv', -11, [0, { chemin: '/derive/pv_max' }])],
+    mesures: [{ nom: 'swn.pv_perdus', valeur: 11, cible: RHEA, ecart: 1 }],
+    dit: { modele: 'swn.pnj.pv', donnees: { qui: RHEA, membre: 'm1', perdu: 11, absorbe: 6, tombe: false } }, noms: noms(RHEA), phrase: 'Rhea Maddox : 11 PV perdus, 6 absorbés.',
   }],
   [dans(SOL, {
     sorte: 'swn/sol:declencher', cause: 'coup-sur-rhea', donnees: { qui: RHEA, declencheur: 'fuite' },
-    ecarts: [val(entite(RHEA), '/declenches/fuite', { round: 1 })],
+    ecarts: ecartsDeclencheur(etatPnj(AMORCE_RHEA), RHEA, 'fuite', { round: 1, episode: SOL }),
     dit: { modele: 'swn.sol.declencheur', donnees: { qui: RHEA, declencheur: 'fuite' } }, noms: noms(RHEA), phrase: 'Rhea Maddox : Fuite vers La Mante.',
   })],
   [dans(SOL, {
@@ -401,9 +396,9 @@ const COMBAT_AU_SOL: GesteExemple[] = [
     dit: { modele: 'swn.sol.test', donnees: { qui: GARDES, genre: 'moral', total: 10, seuil: 8 } }, noms: noms(GARDES), phrase: 'Gardes du relais, moral : 10 (seuil 8).',
   })],
   [{
-    sorte: 'swn/pnj:fuite', espace: entite(GARDES), donnees: { membres: ['m2', 'm3', 'm4'], fuite: true },
+    sorte: 'swn/pnj:fuite', espace: entite(GARDES), donnees: { en_fuite: true },
     ecarts: [val(entite(GARDES), '/membres/m2/fuite', true), val(entite(GARDES), '/membres/m3/fuite', true), val(entite(GARDES), '/membres/m4/fuite', true)],
-    dit: { modele: 'swn.pnj.fuite', donnees: { qui: GARDES, membres: 3 } }, noms: noms(GARDES), phrase: 'Gardes du relais : trois membres en fuite.',
+    dit: { modele: 'swn.pnj.fuite', donnees: { qui: GARDES, membres: ['m2', 'm3', 'm4'], en_fuite: true } }, noms: noms(GARDES), phrase: 'Gardes du relais : 3 membres en fuite.',
   }],
   [{ sorte: 'table/socle:episode_clore', episode: SOL, donnees: { cle: SOL }, ecarts: [val(FIL, `/episodes/${SOL}/statut`, 'fini')], dit: { modele: 'socle.episode_clore', donnees: { titre: 'Embuscade au relais' } }, phrase: 'Épisode fini : Embuscade au relais.' }],
   [{ sorte: 'table/fil:calque', donnees: { calque: 'ordre', pose: null }, ecarts: [val(FIL, '/ecran/calques/ordre')], dit: { modele: 'fil.calque', donnees: { calque: 'ordre', pose: false } }, phrase: 'L’ordre du combat n’est plus montré.' }],
@@ -634,7 +629,7 @@ export const SEANCE_EXEMPLE: SeanceExemple = composerSeanceExemple({
   ],
   contributions: {
     // PROVISIONAL: what each tool hands the page so that its rules run without the server.
-    'swn/seance': { catalogue: '4.2', profils: PROFILS_EXEMPLE, vaisseaux_combat: FICHES_COMBAT_EXEMPLE, combats_resolus: COMBATS_RESOLUS_EXEMPLE },
+    'swn/seance': { ...CONTEXTE_PNJ, vaisseaux_combat: FICHES_COMBAT_EXEMPLE, combats_resolus: COMBATS_RESOLUS_EXEMPLE },
     'swn/personnages': { catalogue: '4.2', reglages: '1' },
   },
   fichiers: FICHIERS,

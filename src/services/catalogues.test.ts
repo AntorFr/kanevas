@@ -18,6 +18,7 @@ const c = await import('./catalogues.js');
 const { catalogueEssai } = await import('../outils/essai/catalogue.js');
 const { verifierDeclaration } = await import('../outils/declaration.js');
 type Db = ReturnType<typeof openDb>;
+import type * as ImportC from './catalogues.js';
 
 const OUTIL = 'essai/g';
 const EXEMPLE = JSON.parse(readFileSync(new URL('../outils/essai/exemples/catalogue-essai.json', import.meta.url), 'utf8'));
@@ -183,6 +184,53 @@ test('refus par élément : champ inconnu, type, clé invalide', () => {
   assert.equal(nb(db), 1);
   assert.ok(r.refus.find((x) => x.cle === 'a' && x.champ === 'cout'));
   assert.ok(r.refus.find((x) => x.cle === 'b' && x.champ === 'extra'));
+});
+
+/** Plays `fn` with a check on the invented catalogue: the name of an arme is the key of another one, which must exist. */
+function avecReferences(fn: () => void, dire: (d: Record<string, unknown>, ctx: ImportC.ContexteImport) => void = () => {}) {
+  const avant = catalogueEssai.verifier;
+  catalogueEssai.verifier = (nature, d, ctx) => {
+    if (nature !== 'armes') return null;
+    dire(d, ctx as ImportC.ContexteImport);
+    return ctx.existe('armes', d.nom as string) ? null : { champ: 'nom', raison: `arme inconnue : ${d.nom}` };
+  };
+  try { fn(); } finally { if (avant) catalogueEssai.verifier = avant; else delete catalogueEssai.verifier; }
+}
+const arme = (cle: string, nom: string) => ({ cle, nom, masse: 1, cout: 1, portee: 'courte' });
+const fichierArmes = (...armes: object[]) => ({ catalogue: OUTIL, version: 'v', armes });
+
+test('deux passes : une référence se résout dans les deux sens du fichier, et l\'aperçu dit ce que fera l\'application', () => {
+  const { db, antor, sys } = monde();
+  avecReferences(() => {
+    const f = fichierArmes(arme('a', 'b'), arme('b', 'a'));
+    const vu = c.previsualiserCatalogue(db, A(antor), S(sys), OUTIL, f);
+    assert.equal(nb(db), 0);
+    const fait = c.appliquerCatalogue(db, A(antor), S(sys), OUTIL, f);
+    assert.deepEqual([vu.natures, vu.refus, fait.refus], [fait.natures, [], []]);
+    assert.equal(nb(db), 2);
+  });
+});
+
+test('deux passes : un élément refusé entraîne ceux qui le nomment, dans l\'ordre du fichier ; un élément déjà rangé suffit', () => {
+  const { db, antor, sys } = monde();
+  avecReferences(() => {
+    const f = fichierArmes(arme('a', 'b'), arme('b', 'c'), arme('c', 'perdue'), arme('d', 'd'));
+    const r = c.appliquerCatalogue(db, A(antor), S(sys), OUTIL, f);
+    assert.deepEqual(r.refus.map((x) => [x.cle, x.raison]), [['a', 'arme inconnue : b'], ['b', 'arme inconnue : c'], ['c', 'arme inconnue : perdue']]);
+    assert.equal(nb(db), 1);
+    assert.deepEqual(c.appliquerCatalogue(db, A(antor), S(sys), OUTIL, fichierArmes(arme('e', 'd'))).refus, []);
+  });
+});
+
+test('un signalement se lit au rapport sans rien refuser, et le champ n\'y est que s\'il y a quelque chose à dire', () => {
+  const { db, antor, sys } = monde();
+  const f = fichierArmes(arme('a', 'a'), arme('b', 'a'));
+  avecReferences(() => {
+    const r = c.appliquerCatalogue(db, A(antor), S(sys), OUTIL, f);
+    assert.deepEqual(r.signalements, [{ nature: 'armes', cle: 'b', champ: 'nom', raison: 'à relire' }]);
+    assert.equal(r.refusTotal, 0);
+  }, (_d, ctx) => { if (ctx.cle === 'b') ctx.signaler('nom', 'à relire'); });
+  avecReferences(() => assert.ok(!('signalements' in c.appliquerCatalogue(db, A(antor), S(sys), OUTIL, f))));
 });
 
 test('niveaux : gardes d\'écriture', () => {
