@@ -1,0 +1,53 @@
+/* The shell of the game screen: the bar at the top, its tabs, the centre and the place of the right-hand column.
+   No colour here: palette.css holds them all. The measures are those of the reference tablet (1366 x 1024): a bar of 65 px,
+   its hairline included, a column of 344 px, and the centre is what remains (1022 x 959). */
+
+/* The two measures, where the shell and the frame's root read them. Under the surface frame the bar is in the frame's top row
+   (`CentreSurface`): `--h-centre` gives that row the height of the bar, and the root, which wears the palette meanwhile, keeps
+   the frame's own layout (surface.css). */
+.ts-coquille, .ts-coquille-cadre { --ts-h-barre: 65px; --ts-l-colonne: 344px; }
+.ts-coquille-cadre { --h-centre: var(--ts-h-barre); }
+
+/* The whole place it is given: the surface of the frame, or the box of a board. */
+.ts-racine.ts-coquille { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+/* The head: as high as the bar, and its hairline across the whole width. Under the frame it starts under what the frame keeps
+   at the top (`--haut`: the stub's banner, the notch) and stays empty: the bar is drawn above it, in the frame's row. */
+.ts-coquille-tete { flex: none; box-sizing: border-box; display: flex; height: calc(var(--haut, 0px) + var(--ts-h-barre)); padding-top: var(--haut, 0px); border-bottom: 1px solid var(--trait-barre); }
+
+/* The bar: where we are on the left, the tabs in the middle, the keys on the right; both sides share what the tabs leave. */
+.ts-barre { flex: 1 1 auto; min-width: 0; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; column-gap: var(--e-2); padding: 0 var(--e-3); color: var(--texte); }
+.centre-surface > .ts-barre { padding: 0; }
+.ts-barre-gauche, .ts-barre-droite { display: flex; align-items: center; min-width: 0; }
+.ts-barre-droite { justify-content: flex-end; gap: var(--e-1); }
+.ts-barre-droite > :where(.commandes-surface-sur-place) { display: flex; align-items: center; gap: var(--e-1); }
+
+/* The tabs: as high as the bar; the one shown is white, with a glow at its foot and a line of light over the hairline. */
+.ts-barre-onglets { display: flex; min-width: 0; }
+.ts-barre-onglets .onglets-liste { display: flex; align-items: stretch; gap: var(--e-1); margin: 0; border-bottom: 0; overflow: visible; }
+.ts-barre-onglets .onglets-liste [role="tab"] { position: relative; flex: none; box-sizing: border-box; min-width: var(--cible); min-height: var(--cible); margin: 0; padding: 2px var(--e-4) 0; border: 0; border-radius: 0; background: none; color: var(--texte-2); font: 500 var(--t-16)/1.2 var(--police-texte); white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: color var(--duree); }
+.ts-barre-onglets .onglets-liste [role="tab"]::after { content: ""; position: absolute; left: 50%; right: 50%; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--onglet-trait); transition: left var(--duree) var(--courbe), right var(--duree) var(--courbe); }
+.ts-barre-onglets .onglets-liste [role="tab"][aria-selected="true"] { color: var(--blanc); font-weight: 600; background: var(--onglet-lueur); }
+.ts-barre-onglets .onglets-liste [role="tab"][aria-selected="true"]::after { left: var(--e-4); right: var(--e-4); }
+
+/* The body: the centre takes what the column leaves. Under the frame it stops above the foot slot (the sounds' bar). */
+.ts-corps { flex: 1 1 auto; min-height: 0; display: flex; padding-bottom: var(--h-pied, 0px); }
+/* The centre is positioned: a panel and a question lay themselves over it, never over the column (ui.css). */
+.ts-centre { flex: 1 1 auto; min-width: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+/* The place of a part: it fills the centre and lays itself out; what it positions stays inside. */
+.ts-partie { flex: 1 1 auto; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.ts-partie > :where(*) { flex: 1 1 auto; min-height: 0; }
+.ts-partie > :where(.ts-message) { flex: none; }
+
+/* The place of the column: its width is the shell's; what fills it draws its own ground. Empty, it keeps the ground of a column. */
+.ts-colonne { flex: none; box-sizing: border-box; width: var(--ts-l-colonne); min-height: 0; display: flex; flex-direction: column; }
+.ts-colonne > :where(*) { flex: 1 1 auto; min-height: 0; }
+.ts-colonne-vide { background: var(--s-colonne); }
+
+/* What the centre says while the session opens, or when it could not be opened. */
+.ts-message { margin: auto; display: flex; flex-direction: column; align-items: center; gap: var(--e-4); padding: var(--e-5); color: var(--texte-2); font-size: var(--t-16); text-align: center; }
+.ts-message :where(p) { margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-barre-onglets .onglets-liste [role="tab"], .ts-barre-onglets .onglets-liste [role="tab"]::after { transition: none; }
+}
