@@ -20,8 +20,8 @@ const { ROUTES_SEANCE, RACINE_SEANCE, RACINE_SEANCE_JETON } = portes;
 const S = `/seances/${SEANCE}`;
 /** The addresses of `portes.ts` this server does not lay yet: laying a display, and the bytes of its archive. */
 const PAS_ENCORE = ['PUT /artefacts/:cle', 'GET /artefacts/:cle/fichiers/*', 'GET /seances/:cle/vue/artefacts/:artefact/*'];
-/** The stream is a matter of the screens. */
-const PAS_PAR_JETON = ['GET /seances/:cle/flux'];
+/** To play and to be told at once are matters of the screens: a token prepares. */
+const PAS_PAR_JETON = ['GET /seances/:cle/flux', 'POST /seances/:cle/commandes'];
 
 /** An answer of 200, read by the strict schema its route names. */
 function lu<T>(r: { statusCode: number; body: string; json(): unknown }, schema: z.ZodType<T>): T {
@@ -164,7 +164,8 @@ for (const nom of ['session', 'jeton'] as const) {
     let appel: Appel;
     before(async () => { w = await mondeTable(); appel = w.portes[nom]; await w.preparer(); });
     after(() => w.app.close());
-    const jouer = (...commandes: Parameters<Monde['lot']>) => appel('POST', `${S}/commandes`, w.lot(...commandes));
+    // Only a screen plays; what was played is then read through each door.
+    const jouer = (...commandes: Parameters<Monde['lot']>) => w.portes.session('POST', `${S}/commandes`, w.lot(...commandes));
 
     test('ouvrir amorce chacun par son outil ; une fiche qui ne se lit plus refuse, et dit laquelle', async () => {
       fiches.illisibles.add('dorian-hale');
@@ -173,7 +174,7 @@ for (const nom of ['session', 'jeton'] as const) {
       fiches.illisibles.clear();
       const r = lu(await jouer({ sorte: 'table/socle:ouvrir' }), portes.schemaLotReponse);
       assert.deepEqual(r.versions, { fil: 1, 'entite:pj.ilse-varn': 1, 'entite:pj.dorian-hale': 1 });
-      assert.equal(r.entrees[0]!.entree.acteur.porte, nom === 'jeton' ? 'jeton' : 'ecran');
+      assert.equal(r.entrees[0]!.entree.acteur.porte, 'ecran');
       assert.equal(lu(await appel('GET', S), portes.schemaSeanceLue).statut, 'ouverte');
     });
 
@@ -182,12 +183,12 @@ for (const nom of ['session', 'jeton'] as const) {
       refuse(faux, 400, 'scene_inconnue', 'scene');
       assert.equal((faux.json() as { index: number }).index, 1);
       const lot = w.lot({ sorte: 'table/fil:lancer', donnees: { scene: 'quai', mise_en_place: 'tout' } });
-      const une = lu(await appel('POST', `${S}/commandes`, lot), portes.schemaLotReponse);
-      const deux = lu(await appel('POST', `${S}/commandes`, lot), portes.schemaLotReponse);
+      const une = lu(await w.portes.session('POST', `${S}/commandes`, lot), portes.schemaLotReponse);
+      const deux = lu(await w.portes.session('POST', `${S}/commandes`, lot), portes.schemaLotReponse);
       assert.deepEqual(deux, une);
       assert.equal(une.versions.fil, 2);
-      refuse(await appel('POST', `${S}/commandes`, { ...w.lot({ sorte: 'table/fil:noter', donnees: { texte: 'x' } }), attendus: { fil: 1 } }), 409, 'seance_perimee');
-      refuse(await appel('POST', `${S}/commandes`, { commandes: [] }), 400, 'lot_invalide');
+      refuse(await w.portes.session('POST', `${S}/commandes`, { ...w.lot({ sorte: 'table/fil:noter', donnees: { texte: 'x' } }), attendus: { fil: 1 } }), 409, 'seance_perimee');
+      refuse(await w.portes.session('POST', `${S}/commandes`, { commandes: [] }), 400, 'lot_invalide');
       refuse(await jouer({ sorte: 'table/socle:reporter', donnees: { participant: 'pj.ilse-varn', choix: [] } }), 400, 'commande_reservee');
     });
 

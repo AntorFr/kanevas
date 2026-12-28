@@ -13541,6 +13541,16 @@
       "nom": "La Mante"
     }
   ],
+  "portraits": {
+    "osric-tallow": "portrait-osric-tallow",
+    "pj.ilse-varn": "portrait-ilse-varn",
+    "pj.dorian-hale": "portrait-dorian-hale",
+    "pj.mina-ostrow": "portrait-mina-ostrow",
+    "pj.teo-brandt": "portrait-teo-brandt",
+    "pnj.rhea-maddox": "portrait-rhea-maddox",
+    "vaisseau.le-colibri": "portrait-le-colibri",
+    "vaisseau.la-mante": "portrait-la-mante"
+  },
   "medias": [
     {
       "sha256": "0001000100010001000100010001000100010001000100010001000100010001",

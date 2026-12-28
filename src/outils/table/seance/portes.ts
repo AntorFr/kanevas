@@ -169,6 +169,9 @@ export const schemaElementsLus = z.strictObject({ elements: z.array(schemaElemen
  *
  * `fiche` is the key of the scenario sheet the scene comes from, as `PUT …/scenes` takes it: a page that writes the list
  * again gives it back without guessing it from a prefix. `null` when the scene has no text, or when its sheet is gone.
+ *
+ * `section` is the BARE key of the section in that sheet, as `PUT …/scenes` takes it too. The elements, the thread and the
+ * package name a section of an annex scenario behind the prefix of its scenario: `sectionEnSeance` gives that name.
  */
 export const schemaScenePreparation = z.strictObject({
   cle: cleCourte,
@@ -178,22 +181,47 @@ export const schemaScenePreparation = z.strictObject({
   section: cleFiche.nullable(),
   html: z.string(),
   sons: z.array(z.strictObject({
-    cle: cleFiche, adresse: z.string().min(1), lecture: z.enum(LECTURES_SON), boucle: z.boolean(), gain_db: schemaGainDb,
+    cle: cleFiche, nom: z.string(), adresse: z.string().min(1), lecture: z.enum(LECTURES_SON), boucle: z.boolean(), gain_db: schemaGainDb,
   })),
   fichiers: z.array(z.strictObject({ cle: cleFiche, adresse: z.string().min(1), nom: z.string() })),
 });
 
 /**
+ * The key of a section as a session names it (`schemaElementPaquet.section`, `schemaScenePaquet.section`): bare in the main
+ * scenario, whose prefix is empty; behind the prefix in an annex one, unless the name would not fit.
+ */
+export const nomDeSection = (prefixe: string, cle: string): string =>
+  prefixe === '' || prefixe.length + 1 + cle.length > 200 ? cle : `${prefixe}.${cle}`;
+
+/** The name the elements give to the section of a scene of `schemaPreparation`; `null` when the scene has no text. */
+export const sectionEnSeance = (
+  scenarios: readonly { fiche: string | null; prefixe: string }[], scene: { fiche: string | null; section: string | null },
+): string | null =>
+  (scene.section === null ? null : nomDeSection(scenarios.find((s) => s.fiche !== null && s.fiche === scene.fiche)?.prefixe ?? '', scene.section));
+
+/**
  * A participant of the preparation read online: as the package lists it, and WHO HOLDS IT for this session. `confie` is the
  * account the GM handed it to (`PUT …/participants/:participant/confie`, § 10.2), `null` when it was handed to nobody. The
  * link of a sheet to its player is not said here: it belongs to the tool.
+ *
+ * `source` is the durable identity, as `PUT …/participants` takes it with `genre`: a page that writes the list again gives it
+ * back. `null` for someone who entered during the play from no sheet. `portrait` is the ADDRESS of their picture, `null`
+ * without one.
  */
-export const schemaParticipantPreparation = schemaParticipantPaquet.extend({ confie: z.int().min(1).nullable() });
+export const schemaParticipantPreparation = schemaParticipantPaquet.extend({
+  source: z.string().min(1).max(200).nullable(),
+  confie: z.int().min(1).nullable(),
+  portrait: z.string().min(1).nullable(),
+});
+
+/** A lore sheet the preparation cites: its name for the GM, and the ADDRESS of its illustration, `null` without one. */
+export const schemaFichePreparation = z.strictObject({ nom: z.string(), portrait: z.string().min(1).nullable() });
 
 /**
  * `GET /seances/:cle/preparation` (§ 7.8): everything at once. GM outside player mode, and nobody else: for any other
  * reader the elements do not exist. `reserve` is who may walk in without notice (§ 4.2), each with a start ready to play:
- * the same lines as `GET /seances/:cle/reserve`.
+ * the same lines as `GET /seances/:cle/reserve`. `fiches` holds each lore sheet an element cites, under the key it is cited
+ * by; one that does not exist is not there, it is in `manques`.
  */
 export const schemaPreparation = z.strictObject({
   seance: schemaSeanceLue,
@@ -201,6 +229,7 @@ export const schemaPreparation = z.strictObject({
   scenes: z.array(schemaScenePreparation),
   elements: z.array(schemaElementPaquet),
   participants: z.array(schemaParticipantPreparation),
+  fiches: z.record(cleFiche, schemaFichePreparation),
   reserve: z.array(schemaReserve),
   manques: z.array(schemaManque),
 });
@@ -523,7 +552,7 @@ export const ROUTES_SEANCE = [
 
 /** The MCP tools of the session (§ 7.8). None plays: an agent prepares and reads back, it does not lead. */
 export const OUTILS_MCP_SEANCE = [
-  'seance_lister', 'seance_lire', 'seance_poser', 'seance_composer',
+  'seance_lister', 'seance_lire', 'seance_poser', 'seance_composer', 'seance_supprimer',
   'seance_elements_lire', 'seance_element_poser', 'seance_element_retirer', 'seance_manques',
-  'seance_artefact_poser', 'seance_journal_lire',
+  'seance_artefacts_lister', 'seance_artefact_poser', 'seance_artefact_retirer', 'seance_journal_lire', 'seance_branche_regler',
 ] as const;

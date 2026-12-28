@@ -7,11 +7,19 @@ import {
   schemaElementsPoser, schemaJournalAnnexeLu, schemaJournalDemande, schemaJournalDemandeJoueur, schemaJournalJoueur,
   schemaJournalLu, schemaJournalRegler, schemaJournauxAnnexesLus, schemaLigneJournal,
   schemaLotCommandes, schemaLotCommandesJoueur, schemaLotReponseJoueur, schemaRapportElements, schemaScenariosPoser,
-  ROUTES_SEANCE, SIGNAUX_FLUX, schemaEtatLu, schemaEtatsDemande, schemaEtatsLus, schemaJeuLu, schemaOrphelinsLus, schemaParticipantPreparation, schemaPreparation,
-  schemaReserveLue, schemaScenePreparation, schemaScenesPoser, schemaSeanceLue, schemaSeancePoser, schemaVersionsLues, schemaVueLue,
+  ROUTES_SEANCE, SIGNAUX_FLUX, schemaEtatLu, schemaEtatsDemande, schemaEtatsLus, schemaJeuLu, schemaOrphelinsLus, schemaFichePreparation, schemaParticipantPreparation, schemaPreparation,
+  schemaReserveLue, schemaScenePreparation, schemaScenesPoser, schemaSeanceLue, schemaSeancePoser, schemaVersionsLues, schemaVueLue, nomDeSection, sectionEnSeance,
 } from './portes.js';
 
 const EMPREINTE = '0123456789abcdef0123456789abcdef';
+
+test('une section a son nom de séance derrière le préfixe de son scénario ; nue dans le principal, ou quand le nom ne tiendrait pas', () => {
+  const scenarios = [{ fiche: 'la-regate', prefixe: '' }, { fiche: 'le-retour', prefixe: 'bis' }, { fiche: null, prefixe: 'ter' }];
+  const nom = (fiche: string | null, section: string | null) => sectionEnSeance(scenarios, { fiche, section });
+  assert.deepEqual([nom('la-regate', 'le-port'), nom('le-retour', 'le-port'), nom('le-retour', null), nom(null, null)], ['le-port', 'bis.le-port', null, null]);
+  assert.equal(nomDeSection('bis', 's'.repeat(196)), `bis.${'s'.repeat(196)}`);
+  assert.equal(nomDeSection('bis', 's'.repeat(197)), 's'.repeat(197));
+});
 
 test('les deux portes ont leur racine, sous l\'outil table/seance', () => {
   assert.equal(RACINE_SEANCE, '/api/univers/:id/outils/table/seance');
@@ -84,9 +92,10 @@ test('un lot de commandes : un geste nommé, cent commandes pour le MJ, dix pour
   assert.equal(schemaLotReponseJoueur.safeParse({ ok: true, entrees: [] }).success, false);
 });
 
-test('les dix outils MCP de la séance sont nommés, sans doublon', () => {
-  assert.equal(OUTILS_MCP_SEANCE.length, 10);
-  assert.equal(new Set([...OUTILS_MCP_SEANCE]).size, 10);
+test('les quatorze outils MCP de la séance sont nommés, sans doublon ; aucun ne joue ni ne confie', () => {
+  assert.equal(OUTILS_MCP_SEANCE.length, 14);
+  assert.equal(new Set([...OUTILS_MCP_SEANCE]).size, 14);
+  assert.ok(!OUTILS_MCP_SEANCE.some((nom) => /commande|jouer|confier/.test(nom)));
   for (const nom of OUTILS_MCP_SEANCE) assert.match(nom, /^seance_[a-z_]+$/);
 });
 
@@ -173,21 +182,28 @@ test('séance emportée : la séance relue porte l\'appareil et la date du bail'
   assert.equal(schemaSeanceLue.safeParse({ ...seance, bail: null }).success, true);
 });
 
-test('la préparation lue dit la fiche d\'une scène, qui tient un participant, et porte la réserve', () => {
+test('la préparation lue dit la fiche d\'une scène, d\'où vient un participant, qui le tient et son portrait, et porte la réserve', () => {
   const scene = { cle: 'quai', position: 0, titre: 'Le quai 9', fiche: 'la-balise', section: 'le-quai', html: '', sons: [], fichiers: [] };
   assert.equal(schemaScenePreparation.safeParse(scene).success, true);
   assert.equal(schemaScenePreparation.safeParse({ ...scene, fiche: null, section: null }).success, true, 'une scène sans texte');
   const { fiche: _fiche, ...sansFiche } = scene;
   assert.equal(schemaScenePreparation.safeParse(sansFiche).success, false);
-  const p = { cle: 'heros.ilse-varn', pid: 'n7x00000001', genre: 'jeu/heros', nom: 'Ilse Varn' };
+  const p = { cle: 'heros.ilse-varn', pid: 'n7x00000001', genre: 'jeu/heros', nom: 'Ilse Varn', source: 'ilse-varn', portrait: null };
   assert.equal(schemaParticipantPreparation.safeParse({ ...p, confie: 12 }).success, true);
   assert.equal(schemaParticipantPreparation.safeParse({ ...p, confie: null }).success, true);
   assert.equal(schemaParticipantPreparation.safeParse(p).success, false, 'personne se dit, il ne se tait pas');
   assert.equal(schemaParticipantPreparation.safeParse({ ...p, confie: 0 }).success, false);
+  assert.equal(schemaParticipantPreparation.safeParse({ ...p, confie: null, source: null, portrait: '/api/univers/1/fichiers/7' }).success, true);
+  const { source: _source, ...sansSource } = p;
+  assert.equal(schemaParticipantPreparation.safeParse({ ...sansSource, confie: null }).success, false, 'sans source se dit aussi');
+  assert.equal(schemaFichePreparation.safeParse({ nom: 'Garrick Pell', portrait: null }).success, true);
+  assert.equal(schemaFichePreparation.safeParse({ nom: 'Garrick Pell' }).success, false);
+  const son = { cle: 'alarme', nom: 'Alarme', adresse: '/sons/alarme', lecture: 'bruitage', boucle: false, gain_db: 0 };
+  assert.equal(schemaScenePreparation.safeParse({ ...scene, sons: [son] }).success, true);
   const reserve = [{ genre: 'jeu/heros', source: 'noor-castellan', nom: 'Noor Castellan', amorce: { vie: 10 } }];
   assert.equal(schemaReserveLue.safeParse({ reserve }).success, true);
   assert.equal(schemaReserveLue.safeParse({ reserve: [{ ...reserve[0], nom: '' }] }).success, false);
-  assert.deepEqual(Object.keys(schemaPreparation.shape), ['seance', 'scenarios', 'scenes', 'elements', 'participants', 'reserve', 'manques']);
+  assert.deepEqual(Object.keys(schemaPreparation.shape), ['seance', 'scenarios', 'scenes', 'elements', 'participants', 'fiches', 'reserve', 'manques']);
 });
 
 test('les états lus ont leur schéma : module, forme, version, état, alerte, par espace', () => {

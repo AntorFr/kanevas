@@ -56,6 +56,10 @@ test('le paquet nomme ses fichiers par leur clé, ceux qu\'aucune scène ne list
   assert.equal(schemaFichierPaquet.safeParse(portrait).success, true);
   assert.equal(schemaFichierPaquet.safeParse({ ...portrait, media: 'abc' }).success, false, 'une empreinte, pas une adresse');
   assert.equal(schemaFichierPaquet.safeParse({ ...portrait, adresse: '/x' }).success, false);
+  // Whose picture it is: by participant, by sheet. A package made before this field still reads.
+  assert.equal(schemaPaquet.safeParse(paquet()).success, true);
+  assert.equal(schemaPaquet.safeParse(paquet({ portraits: { 'pj.antor': 'portrait-antor', 'la-capitaine': '12' } })).success, true);
+  assert.equal(schemaPaquet.safeParse(paquet({ portraits: { 'pj.antor': null } })).success, false, 'sans portrait, on n\'y est pas');
 });
 
 test('l\'empreinte du paquet ne compte ni elle-même, ni la version de Kanevas', () => {

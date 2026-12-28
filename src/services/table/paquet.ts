@@ -4,8 +4,7 @@ import { FORME_SOCLE, REGLES_SOCLE } from '../../outils/table/seance/appliquer.j
 import { MODULE_SOCLE, SORTE_ILLISIBLE } from '../../outils/table/seance/entree.js';
 import type { Regles } from '../../outils/table/seance/frontiere.js';
 import { HORS_EMPREINTE, VERSION_FORMAT, type Paquet, type VersionModule } from '../../outils/table/seance/paquet.js';
-import type { Preparation } from '../../outils/table/seance/portes.js';
-import { resoudreFiche } from '../cles.js';
+import { sectionEnSeance } from '../../outils/table/seance/portes.js';
 import { empreinte } from '../empreintes.js';
 import type { FichierRow } from '../fichiers.js';
 import { ouvrirSon } from '../sons.js';
@@ -16,7 +15,9 @@ import { lireDocuments, type Moteur } from './etats.js';
 import { contributionsActives, ligneSeance } from './gardes.js';
 import { journalDeSeance, lireRangees } from './journal.js';
 import { fichierConnu, sonConnu } from './manques.js';
-import { lirePreparation } from './preparation.js';
+import { ficheMontree } from './moteur.js';
+import { imagesDe } from './portraits.js';
+import { preparer } from './preparation.js';
 import { participantsDe } from './seances.js';
 
 /**
@@ -49,29 +50,6 @@ function textesDe(v: unknown, dans: Set<string> = new Set()): Set<string> {
   return dans;
 }
 
-/**
- * The files and the sheets a document names as a picture: the fields `portrait` (the key or the id of a file) and `fiche` (the
- * key of a sheet), at any depth. The core knows no game system: this is the ONE convention it asks of what a tool brings.
- * With `noms`, only under a thing of one of these names (its key, or its field `cle`): a catalogue holds many people the
- * session never meets.
- */
-function imagesDe(v: unknown, noms?: ReadonlySet<string>, retenu = noms === undefined): { portraits: string[]; fiches: string[] } {
-  const sortie = { portraits: [] as string[], fiches: [] as string[] };
-  if (typeof v !== 'object' || v === null) return sortie;
-  const o = v as Objet;
-  const ici = retenu || (typeof o.cle === 'string' && noms!.has(o.cle));
-  if (ici && !Array.isArray(v)) {
-    if (typeof o.portrait === 'string' || typeof o.portrait === 'number') sortie.portraits.push(String(o.portrait));
-    if (typeof o.fiche === 'string') sortie.fiches.push(o.fiche);
-  }
-  for (const [cle, x] of Object.entries(o)) {
-    const { portraits, fiches } = imagesDe(x, noms, ici || (!Array.isArray(v) && noms!.has(cle)));
-    sortie.portraits.push(...portraits);
-    sortie.fiches.push(...fiches);
-  }
-  return sortie;
-}
-
 /** The rules and shapes the server plays by: the core's own first, then those of the tools, in their order. */
 export const modulesDesRegles = (regles: Regles): VersionModule[] => [
   { cle: MODULE_SOCLE, regles: REGLES_SOCLE, forme: FORME_SOCLE },
@@ -101,7 +79,7 @@ export type Construit = { paquet: Paquet } | { aHacher: string[] };
  */
 export function construirePaquet(db: Db, moteur: Moteur, acteur: Acteur, universId: number, cle: string, connus: Hachages): Construit {
   // A GM outside player mode, or `introuvable`: the preparation is read first, and holds the guard.
-  const p: Preparation = lirePreparation(db, acteur, universId, cle);
+  const { preparation: p, portraits: connusPour } = preparer(db, acteur, universId, cle);
   const seance = ligneSeance(db, universId, cle);
   const etats = lireDocuments(db, seance.id);
   const journal = journalDeSeance(db, seance.id);
@@ -148,9 +126,9 @@ export function construirePaquet(db: Db, moteur: Moteur, acteur: Acteur, univers
   };
 
   const adresseSite = new RegExp(`/api/univers/${universId}/fichiers/([0-9]+)(\\?[^"'\\s<>]*)?`, 'g');
-  const scenes = p.scenes.map(({ fiche: _fiche, ...s }): Paquet['scenes'][number] => {
+  const scenes = p.scenes.map(({ fiche, ...s }): Paquet['scenes'][number] => {
     const ou = `scène « ${s.titre} »`.slice(0, 200);
-    const sons = s.sons.map(({ adresse: _adresse, ...son }) => ({ ...son, media: mediaSon(son.cle) }));
+    const sons = s.sons.map(({ adresse: _adresse, nom: _nom, ...son }) => ({ ...son, media: mediaSon(son.cle) }));
     // A sound the text itself plays (`son:cle:…`) is a button in the rendered text: its bytes go with the scene.
     for (const [, joue] of s.html.matchAll(/ data-son="([^"]+)"/g)) {
       const son = sons.some((x) => x.cle === joue) ? null : sonConnu(db, acteur, universId, joue!);
@@ -160,7 +138,8 @@ export function construirePaquet(db: Db, moteur: Moteur, acteur: Acteur, univers
       const sha = media(rangee(Number(id)), ou);
       return sha === null ? '' : `${ADRESSE_MEDIA_LOCALE}${sha}`;
     });
-    return { ...s, html, sons, fichiers: s.fichiers.flatMap((f) => fichier(f.cle, ou) ?? []) };
+    // The thread and the screens find the elements of a scene by this name.
+    return { ...s, section: sectionEnSeance(p.scenarios, { fiche, section: s.section }), html, sons, fichiers: s.fichiers.flatMap((f) => fichier(f.cle, ou) ?? []) };
   });
 
   // What no scene lists: the files an element of no scene cites, those the screen shows now, and the portraits.
@@ -173,12 +152,14 @@ export function construirePaquet(db: Db, moteur: Moteur, acteur: Acteur, univers
   const noms = new Set([...textesDe(p.elements.map((e) => e.donnees)), ...sources, ...p.reserve.map((r) => r.source)]);
   const images = [imagesDe(Object.fromEntries(Object.entries(etats).map(([espace, d]) => [espace, d.etat]))), imagesDe(p.reserve), imagesDe(contributions, noms)];
   for (const portrait of images.flatMap((i) => i.portraits)) fichier(portrait, 'portraits');
+  const portraits: NonNullable<Paquet['portraits']> = {};
+  for (const { cle: qui } of p.participants) {
+    const image = connusPour.get(qui);
+    if (image !== undefined && fichier(image, 'portraits')) portraits[qui] = image;
+  }
   for (const fiche of new Set([...[...cites, ...montre].filter((c) => c.nature === 'fiche').map((c) => c.cle), ...images.flatMap((i) => i.fiches)])) {
-    const id = resoudreFiche(db, universId, fiche, acteur.compteId)?.id;
-    const f = id === undefined ? undefined : db.prepare('SELECT illustration_fichier_id AS image FROM fiches WHERE id = ? AND univers_id = ?')
-      .get(id, universId) as { image: number | null } | undefined;
-    // Named by its id, as the engine of the server names the picture of a sheet.
-    if (f && f.image !== null) fichier(String(f.image), 'portraits');
+    const image = connusPour.get(fiche) ?? ficheMontree(db, acteur, universId, fiche)?.portrait;
+    if (image && fichier(image, 'portraits')) portraits[fiche] = image;
   }
 
   // The displays the preparation cites, and those the play already holds.
@@ -206,7 +187,7 @@ export function construirePaquet(db: Db, moteur: Moteur, acteur: Acteur, univers
         ...(l.pliee ? {} : { pliee: false as const }), ...(l.sorte === SORTE_ILLISIBLE ? { sorte: SORTE_ILLISIBLE } : {}),
       })),
     },
-    contributions, artefacts, fichiers: [...fichiers.values()], medias: [...medias.values()], manques,
+    contributions, artefacts, fichiers: [...fichiers.values()], portraits, medias: [...medias.values()], manques,
   };
   // As the app will read it: what JSON drops must not count in the print.
   const lu = JSON.parse(JSON.stringify(corps)) as Omit<Paquet, 'empreinte'>;

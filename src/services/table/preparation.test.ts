@@ -13,9 +13,10 @@ const { lirePreparation, lireReserve } = await import('./preparation.js');
 const { schemaReserveLue } = await import('../../outils/table/seance/portes.js');
 const { poserElements } = await import('./elements.js');
 const S = await import('./seances.js');
-const { schemaPreparation } = await import('../../outils/table/seance/portes.js');
+const { schemaPreparation, sectionEnSeance } = await import('../../outils/table/seance/portes.js');
+const { contributionsActives } = await import('./gardes.js');
 const { deposerSon, poserSonsDeSection } = await import('../sons.js');
-const { ajouterFichier } = await import('../fichiers.js');
+const { ajouterFichier, choisirIllustration } = await import('../fichiers.js');
 const { ecrireContenu } = await import('../sections.js');
 const { poserActivation } = await import('../outils.js');
 
@@ -54,7 +55,8 @@ test('tout est lu d’un coup : texte rendu, sons et fichiers avec leur adresse,
   ecrireContenu(m.db, m.mj.compteId, m.u, m.balise.id, m.balise.sections[0]!.id, 'Le quai est **vide**.', version.version);
   const p = schemaPreparation.parse(lirePreparation(m.db, m.mj, m.u, 'soir'));
   assert.deepEqual([p.seance.version, p.scenarios.map((s) => s.prefixe), p.elements.map((e) => e.cle)], [4, ['', 'dette'], ['alarme', 'ronde', 'proche']]);
-  assert.deepEqual(p.participants.map((x) => [x.cle, x.nom, Object.keys(x).sort()]), [['heros.ilse-varn', 'Ilse Varn', ['cle', 'confie', 'genre', 'nom', 'pid']]]);
+  assert.deepEqual(p.participants.map((x) => [x.cle, x.nom, Object.keys(x).sort()]), [['heros.ilse-varn', 'Ilse Varn', ['cle', 'confie', 'genre', 'nom', 'pid', 'portrait', 'source']]]);
+  assert.deepEqual([p.participants[0]!.source, p.participants[0]!.portrait, p.fiches], ['ilse-varn', null, {}]);
   // Who holds a participant: nobody, then the account it was handed to.
   assert.equal(p.participants[0]!.confie, null);
   S.confierParticipant(m.db, m.mj, m.u, 'soir', 'heros.ilse-varn', { compteId: m.joueuse.compteId });
@@ -66,22 +68,75 @@ test('tout est lu d’un coup : texte rendu, sons et fichiers avec leur adresse,
   // The sheet a scene comes from, as the list of scenes takes it back: the second scenario is named by its own key.
   assert.deepEqual([quai!.fiche, relais!.fiche, pause!.fiche], [m.balise.cle, m.balise.cle, null]);
   assert.deepEqual(autre!.fiche, p.scenarios[1]!.fiche);
-  assert.deepEqual([quai!.section, relais!.section, autre!.section, pause!.section], ['le-quai', 'le-relais', 'dette.le-quai', null], 'deux sections de même clé ne se confondent pas');
+  assert.deepEqual([quai!.section, relais!.section, autre!.section, pause!.section], ['le-quai', 'le-relais', 'le-quai', null], 'la clé que `PUT …/scenes` reprend');
+  assert.deepEqual(p.scenes.map((x) => sectionEnSeance(p.scenarios, x)), ['le-quai', 'le-relais', 'dette.le-quai', null], 'le nom que les éléments lui donnent : deux sections de même clé ne se confondent pas');
   assert.match(quai!.html, /<strong>vide<\/strong>/);
   const son = (cle: string) => `/api/univers/${m.u}/sons/${cle}/fichier`;
   assert.deepEqual(quai!.sons, [
-    { cle: foule.cle, adresse: son(foule.cle), lecture: 'fond', boucle: true, gain_db: -6 },
-    { cle: theme.cle, adresse: son(theme.cle), lecture: 'fond', boucle: false, gain_db: 0 },
+    { cle: foule.cle, nom: 'Foule', adresse: son(foule.cle), lecture: 'fond', boucle: true, gain_db: -6 },
+    { cle: theme.cle, nom: 'Thème', adresse: son(theme.cle), lecture: 'fond', boucle: false, gain_db: 0 },
   ]);
   const fichier = (f: { id: number; jeton: string; nom: string }) => ({ cle: String(f.id), adresse: `/api/univers/${m.u}/fichiers/${f.id}?v=${encodeURIComponent(f.jeton)}`, nom: f.nom });
   assert.deepEqual(quai!.fichiers, [fichier(plan), fichier(garde)], 'le jalon d’un suivi sert dans les scènes de ce suivi');
   assert.deepEqual(relais!.sons, [
-    { cle: sirene.cle, adresse: son(sirene.cle), lecture: 'bruitage', boucle: false, gain_db: 0 },
-    { cle: theme.cle, adresse: son(theme.cle), lecture: 'musique', boucle: true, gain_db: 0 },
+    { cle: sirene.cle, nom: 'Sirène', adresse: son(sirene.cle), lecture: 'bruitage', boucle: false, gain_db: 0 },
+    { cle: theme.cle, nom: 'Thème', adresse: son(theme.cle), lecture: 'musique', boucle: true, gain_db: 0 },
   ], 'les sons que ses éléments citent');
   assert.deepEqual(relais!.fichiers, [fichier(garde)]);
   assert.deepEqual([pause!.html, pause!.sons, pause!.fichiers], ['', [], []]);
   assert.deepEqual(p.manques, [{ quoi: 'son', cle: 'son-absent', ou: 'élément « proche »' }]);
+});
+
+test('ce qui est lu se réécrit tel quel : les scènes et les participants, sans que rien ne change', async () => {
+  const { m } = await prepare();
+  const p = lirePreparation(m.db, m.mj, m.u, 'soir');
+  const scenes = p.scenes.map(({ cle, titre, fiche, section }) => ({ cle, titre, ...(fiche !== null && section !== null ? { fiche, section } : {}) }));
+  assert.equal(S.poserScenes(m.db, m.mj, m.u, 'soir', { version_lue: 4, scenes }).version, 4);
+  const participants = p.participants.map(({ genre, source, nom }) => ({ genre, source: source!, nom }));
+  assert.equal(S.poserParticipants(m.db, m.mj, m.u, 'soir', { version_lue: 4, participants }).version, 4);
+});
+
+test('la fiche d’une scène est la clé d’aujourd’hui, comme celle de son scénario', async () => {
+  const { m } = await prepare();
+  m.db.prepare("UPDATE seance_scenarios SET fiche_cle = 'aventure:ancienne-cle'").run();
+  const p = lirePreparation(m.db, m.mj, m.u, 'soir');
+  assert.deepEqual(p.scenarios.map((s) => s.fiche), [m.balise.cle, m.dette.cle]);
+  assert.deepEqual(p.scenes.map((s) => s.fiche), [m.balise.cle, m.balise.cle, m.dette.cle, null]);
+});
+
+test('le portrait d’un participant : son état s’il joue, sinon le départ que lit son outil, sinon ce que l’outil apporte pour lui', async () => {
+  const { m, plan, garde } = await prepare();
+  const adresse = (f: { id: number; jeton: string }) => `/api/univers/${m.u}/fichiers/${f.id}?v=${encodeURIComponent(f.jeton)}`;
+  const lu = () => schemaPreparation.parse(lirePreparation(m.db, m.mj, m.u, 'soir')).participants[0]!.portrait;
+  const outil = contributionsActives(m.db, m.u)[0]!.seance;
+  const { amorcer, descendre } = outil;
+  try {
+    outil.descendre = () => ({ jets: [], gens: { 'ilse-varn': { portrait: garde.id }, autre: { portrait: plan.id } } });
+    assert.equal(lu(), adresse(garde), 'la part de l’outil, sous le nom de sa source seulement');
+    choisirIllustration(m.db, m.mj, m.u, m.lieu.id, plan.id);
+    outil.amorcer = () => ({ histoire: { fiche: m.lieu.cle } });
+    assert.equal(lu(), adresse(plan), 'l’illustration de la fiche que nomme son départ');
+    outil.amorcer = () => ({ portrait: 'jamais-deposee', fiche: m.lieu.cle });
+    assert.equal(lu(), adresse(plan), 'un fichier disparu ne cache pas la fiche');
+    m.db.prepare("INSERT INTO seance_etats (seance_id, espace, module, forme, etat, pli, depart, modifie_le) SELECT id, 'entite:heros.ilse-varn', 'jeu/heros', 1, ?, '{}', '{}', '2031-01-01T00:00:00.000Z' FROM seance_seances WHERE cle = 'soir'")
+      .run(JSON.stringify({ portrait: String(garde.id) }));
+    assert.equal(lu(), adresse(garde), 'l’état de la partie passe devant');
+    m.db.prepare("DELETE FROM seance_etats WHERE espace LIKE 'entite:%'").run();
+    outil.descendre = descendre;
+    outil.amorcer = () => amorcer(m.db, m.mj, m.u, { genre: 'jeu/heros', source: 'personne-ici' });
+    assert.equal(lu(), null, 'une fiche qui ne se lit plus : pas de portrait, et la préparation se lit');
+  } finally { outil.amorcer = amorcer; outil.descendre = descendre; }
+});
+
+test('une fiche citée par un élément donne son nom et son portrait, sous la clé citée ; une fiche inconnue est dans les manques', async () => {
+  const { m, plan } = await prepare();
+  const lire = () => schemaPreparation.parse(lirePreparation(m.db, m.mj, m.u, 'soir'));
+  poserElements(m.db, m.mj, m.u, { seance: 'soir' }, { elements: [
+    { cle: 'maitre', genre: 'hote', forme: 1, donnees: { fiche: m.lieu.cle } }, { cle: 'absent', genre: 'hote', forme: 1, donnees: { fiche: 'personne-connue' } }] });
+  assert.deepEqual(lire().fiches, { [m.lieu.cle]: { nom: 'Le quai 9', portrait: null } });
+  choisirIllustration(m.db, m.mj, m.u, m.lieu.id, plan.id);
+  assert.deepEqual(lire().fiches, { [m.lieu.cle]: { nom: 'Le quai 9', portrait: `/api/univers/${m.u}/fichiers/${plan.id}?v=${encodeURIComponent(plan.jeton)}` } });
+  assert.ok(lire().manques.some((x) => x.quoi === 'fiche' && x.cle === 'personne-connue'));
 });
 
 test('lire la préparation et la réserve n’écrit rien', async () => {

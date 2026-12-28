@@ -753,6 +753,7 @@ export const SEANCE_EXEMPLE: SeanceExemple = composerSeanceExemple({
     'swn/personnages': { catalogue: '4.2', reglages: '1' },
   },
   fichiers: FICHIERS,
+  portraits: Object.fromEntries([ILSE, DORIAN, MINA, TEO, RHEA, COLIBRI, MANTE].map((cle) => [cle, `portrait-${cle.slice(cle.indexOf('.') + 1)}`])),
   deroule: [
     gesteOuvrir(DEPARTS),
     ...GESTES_SOCLE_EXEMPLE.soiree,

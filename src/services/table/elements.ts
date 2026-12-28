@@ -2,7 +2,7 @@ import type { Db } from '../../db/db.js';
 import { clesEpisodeTropLongues, REFUS_CLE_TROP_LONGUE } from '../../outils/table/seance/contrat.js';
 import { GENRES_SOCLE, genresElementSocle, schemaActionAvec, type GenreElementSocle } from '../../outils/table/seance/elements.js';
 import type { ElementPaquet } from '../../outils/table/seance/paquet.js';
-import { REFUS_ELEMENTS_PERIMES, schemaElementsPoser, type ElementPose, type RapportElements } from '../../outils/table/seance/portes.js';
+import { nomDeSection, REFUS_ELEMENTS_PERIMES, schemaElementsPoser, type ElementPose, type RapportElements } from '../../outils/table/seance/portes.js';
 import { resoudreFiche } from '../cles.js';
 import { empreinte, jsonCanonique } from '../empreintes.js';
 import { ErreurService, introuvable } from '../erreurs.js';
@@ -99,10 +99,6 @@ export function clesTropLonguesSousPrefixe(db: Db, ficheId: number, prefixe: str
  * files joined to it, each by its key, or by its id when it has none.
  */
 export interface SectionScenario { id: number; ficheId: number; cle: string; nom: string; fichiers: string[] }
-
-/** The key of a section as a session names it: bare in the main scenario, behind the prefix in another one, like an element. */
-const nomDeSection = (prefixe: string, cle: string): string =>
-  prefixe === '' || prefixe.length + 1 + cle.length > 200 ? cle : `${prefixe}.${cle}`;
 
 /** The sections of a scenario, in order, read through the service of the sheets. */
 export function sectionsDeScenario(db: Db, acteur: Acteur, universId: number, ficheId: number, prefixe = ''): SectionScenario[] {

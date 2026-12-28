@@ -5,7 +5,9 @@ import type { LectureSon } from '../../outils/table/seance/types-fil.js';
 import type { Acteur } from '../types.js';
 import { citations } from './elements.js';
 import { contributionsActives, exigerPreparation, ligneSeance } from './gardes.js';
-import { fichierConnu, lireMatiere, manquesDe, sectionDeScene, sonConnu, type Matiere } from './manques.js';
+import { fichierConnu, lireMatiere, manquesDe, sectionDeScene, sonConnu, type FichierConnu, type Matiere } from './manques.js';
+import { ficheMontree } from './moteur.js';
+import { portraitsDesParticipants } from './portraits.js';
 import { lireSeance, participantsDe, scenariosLus, type LigneScene, type ParticipantSeance } from './seances.js';
 
 /**
@@ -14,6 +16,9 @@ import { lireSeance, participantsDe, scenariosLus, type LigneScene, type Partici
  */
 
 type SceneLue = Preparation['scenes'][number];
+
+/** Where the page fetches a file of the library: its address changes with its bytes. */
+const adresseFichier = (universId: number, f: FichierConnu): string => `/api/univers/${universId}/fichiers/${f.id}?v=${encodeURIComponent(f.jeton)}`;
 
 /** The elements whose media a scene needs: those of its section, and those of no section, a tracker and its stages only where it serves. */
 function elementsDeScene(m: Matiere, s: LigneScene): ElementPaquet[] {
@@ -33,14 +38,14 @@ function elementsDeScene(m: Matiere, s: LigneScene): ElementPaquet[] {
  * its section first, then from the elements of the scene that cite one its section does not hold: every medium the scene
  * may play or show has its address here. What the library does not hold is in `manques`, not here.
  */
-function sceneLue(db: Db, acteur: Acteur, universId: number, m: Matiere, s: LigneScene): SceneLue {
+function sceneLue(db: Db, acteur: Acteur, universId: number, m: Matiere, scenarios: Preparation['scenarios'], s: LigneScene): SceneLue {
   const vue = s.section_id === null ? undefined : m.vues.get(s.section_id);
   const cites = elementsDeScene(m, s).flatMap((e) => citations(e.genre, e.donnees));
   const sons = new Map<string, SceneLue['sons'][number]>();
   const adresseSon = (cle: string) => `/api/univers/${universId}/sons/${encodeURIComponent(cle)}/fichier`;
   for (const x of vue?.sons ?? []) {
     if (x.son && !sons.has(x.son.cle)) {
-      sons.set(x.son.cle, { cle: x.son.cle, adresse: adresseSon(x.son.cle), lecture: x.lecture ?? x.son.type, boucle: x.boucle, gain_db: x.gainDb });
+      sons.set(x.son.cle, { cle: x.son.cle, nom: x.son.nom, adresse: adresseSon(x.son.cle), lecture: x.lecture ?? x.son.type, boucle: x.boucle, gain_db: x.gainDb });
     }
   }
   for (const c of cites) {
@@ -48,32 +53,54 @@ function sceneLue(db: Db, acteur: Acteur, universId: number, m: Matiere, s: Lign
     const son = sonConnu(db, acteur, universId, c.cle);
     if (!son) continue;
     const lecture = (c.lecture as LectureSon | undefined) ?? son.type;
-    sons.set(c.cle, { cle: c.cle, adresse: adresseSon(c.cle), lecture, boucle: lecture !== 'bruitage', gain_db: 0 });
+    sons.set(c.cle, { cle: c.cle, nom: son.nom, adresse: adresseSon(c.cle), lecture, boucle: lecture !== 'bruitage', gain_db: 0 });
   }
   const fichiers = new Map<string, SceneLue['fichiers'][number]>();
   const joints = m.sections.find((x) => x.id === s.section_id)?.fichiers ?? [];
   for (const cle of [...joints, ...cites.filter((c) => c.nature === 'fichier').map((c) => c.cle)]) {
     const f = fichiers.has(cle) ? null : fichierConnu(db, acteur, universId, cle);
-    if (f) fichiers.set(cle, { cle, adresse: `/api/univers/${universId}/fichiers/${f.id}?v=${encodeURIComponent(f.jeton)}`, nom: f.nom });
+    if (f) fichiers.set(cle, { cle, adresse: adresseFichier(universId, f), nom: f.nom });
   }
-  const ficheId = m.sections.find((x) => x.id === s.section_id)?.ficheId;
-  const fiche = ficheId === undefined ? null : m.scenarios.find((x) => x.fiche_id === ficheId)?.fiche_cle ?? null;
-  return { cle: s.cle, position: s.position, titre: s.titre, fiche, section: sectionDeScene(m, s), html: vue?.html ?? '', sons: [...sons.values()], fichiers: [...fichiers.values()] };
+  const section = m.sections.find((x) => x.id === s.section_id);
+  // As `scenarios` names it today: the key kept with the session is only the memory of a sheet that is gone.
+  const fiche = section === undefined ? null : scenarios[m.scenarios.findIndex((x) => x.fiche_id === section.ficheId)]?.fiche ?? null;
+  return { cle: s.cle, position: s.position, titre: s.titre, fiche, section: section?.cle ?? null, html: vue?.html ?? '', sons: [...sons.values()], fichiers: [...fichiers.values()] };
 }
 
-/** The whole preparation of a session (`GET /seances/:cle/preparation`). A GM outside player mode, or `introuvable`. */
-export function lirePreparation(db: Db, acteur: Acteur, universId: number, cle: string): Preparation {
+/**
+ * The whole preparation, and whose picture is which file of the library: `portraits`, by the key of a participant or of a sheet
+ * an element cites. The package needs the key where the page needs an address.
+ */
+export function preparer(db: Db, acteur: Acteur, universId: number, cle: string): { preparation: Preparation; portraits: Map<string, string> } {
   const m = lireMatiere(db, acteur, universId, cle);
-  return {
+  const scenarios = scenariosLus(db, universId, m.scenarios);
+  const portraits = portraitsDesParticipants(db, acteur, universId, m.seance.id, m.participants, m.outils);
+  const adresse = (image: string | null | undefined): string | null => {
+    const f = image === null || image === undefined ? null : fichierConnu(db, acteur, universId, image);
+    return f && adresseFichier(universId, f);
+  };
+  const fiches: Preparation['fiches'] = {};
+  for (const c of new Set(m.elements.flatMap((e) => citations(e.genre, e.donnees)).filter((x) => x.nature === 'fiche').map((x) => x.cle))) {
+    const f = ficheMontree(db, acteur, universId, c);
+    if (!f) continue;
+    fiches[c] = { nom: f.nom, portrait: adresse(f.portrait) };
+    if (f.portrait !== null) portraits.set(c, f.portrait);
+  }
+  const preparation = {
     seance: lireSeance(db, acteur, universId, cle),
-    scenarios: scenariosLus(db, universId, m.scenarios),
-    scenes: m.scenes.map((s) => sceneLue(db, acteur, universId, m, s)),
+    scenarios,
+    scenes: m.scenes.map((s) => sceneLue(db, acteur, universId, m, scenarios, s)),
     elements: m.elements,
-    participants: m.participants.map(({ source: _source, ...p }) => p),
+    participants: m.participants.map((p) => ({ ...p, portrait: adresse(portraits.get(p.cle)) })),
+    fiches,
     reserve: reserveDe(db, acteur, universId, m.participants),
     manques: manquesDe(db, acteur, universId, m),
   };
+  return { preparation, portraits };
 }
+
+/** The whole preparation of a session (`GET /seances/:cle/preparation`). A GM outside player mode, or `introuvable`. */
+export const lirePreparation = (db: Db, acteur: Acteur, universId: number, cle: string): Preparation => preparer(db, acteur, universId, cle).preparation;
 
 /** What the active tools hold in reserve, less those who are already in the session: one sheet read per character. */
 function reserveDe(db: Db, acteur: Acteur, universId: number, participants: readonly ParticipantSeance[]): ReserveLue['reserve'] {

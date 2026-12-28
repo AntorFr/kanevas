@@ -1,0 +1,103 @@
+/* The preparation of the sessions of play: a page of documents, in the theme of Kanevas (never the palette of the table).
+   Rows on the page with a thin rule between them, no card. Colours only through tokens. */
+.sp-section { margin-top: var(--e-6); }
+.sp-section-tete { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e-2) var(--e-3); }
+.sp-section-tete h2 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.sp-section-tete h2:focus { outline: none; }
+.sp-section h3 { font: 600 var(--t-14)/1.4 var(--police-texte); color: var(--texte); }
+.sp-section code { font-size: .92em; overflow-wrap: anywhere; }
+.sp-aide, .sp-vide { max-width: 68ch; margin: var(--e-2) 0 0; font-size: var(--t-13); color: var(--texte-3); }
+.sp-vide { margin-top: var(--e-3); }
+.sp-serie, .sp-date { margin-left: var(--e-2); font-weight: 400; font-size: var(--t-12); color: var(--texte-3); }
+.sp-date { flex: none; white-space: nowrap; }
+.sp-suite { margin-top: var(--e-4); }
+.sp-entete { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e-1) var(--e-3); margin: var(--e-3) 0 0; font-size: var(--t-13); color: var(--texte-2); }
+/* The page may be the first one opened: the sheet's own styles, where this rule also is, are then not loaded. */
+.sp-page a.bouton { display: inline-flex; text-decoration: none; }
+.sp-page > .etat.alerte { margin-top: var(--e-4); }
+
+/* Rows */
+.sp-liste { list-style: none; margin: var(--e-3) 0 0; padding: 0; }
+.sp-liste > li { display: flex; align-items: center; gap: var(--e-3); min-height: 48px; padding: var(--e-1) 0; border-top: 1px solid var(--bord); }
+.sp-liste > li:last-child { border-bottom: 1px solid var(--bord); }
+.sp-liste > li > svg { flex: none; color: var(--texte-3); }
+.sp-nom { flex: 1; min-width: 0; font-size: var(--t-14); font-weight: 500; overflow-wrap: anywhere; }
+.sp-nom small { display: block; font-size: var(--t-12); font-weight: 400; color: var(--texte-3); }
+.sp-gestes { display: inline-flex; flex: none; }
+.sp-rang { flex: none; width: 20px; text-align: right; font-size: var(--t-13); color: var(--texte-3); font-variant-numeric: tabular-nums; }
+.sp-scenes > li, .sp-branches > li { align-items: flex-start; padding: var(--e-2) 0; }
+.sp-scenes .sp-rang { padding-top: 1px; }
+.sp-scene { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--e-1) var(--e-3); }
+.sp-scene .sp-nom { flex: 1 1 14rem; }
+.sp-comptes { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+.sp-texte { flex: 1 1 100%; }
+.sp-texte summary { width: fit-content; padding: 2px 0; font-size: var(--t-13); font-weight: 500; color: var(--texte-2); cursor: pointer; }
+.sp-texte[open] summary { margin-bottom: var(--e-2); }
+.sp-medias { margin: var(--e-2) 0 0; font-size: var(--t-13); color: var(--texte-2); overflow-wrap: anywhere; }
+.sp-confie { flex: 0 1 220px; }
+.sp-confie .champ { margin: 0; }
+.sp-confie .lib-champ { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sp-reserve { margin-top: var(--e-6); }
+.sp-journal { flex: 1 1 100%; margin: 0; padding-left: var(--e-5); font-size: var(--t-13); color: var(--texte-2); }
+
+/* Elements */
+.sp-filtre .champ { display: flex; align-items: center; gap: var(--e-2); margin: 0; }
+.sp-filtre .champ > .lib-champ { margin: 0; white-space: nowrap; }
+.sp-groupe-elements { margin-top: var(--e-5); }
+.sp-groupe-tete { display: flex; align-items: center; gap: var(--e-3); }
+.sp-groupe-tete h3 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sp-groupe-tete + .sp-liste, .sp-groupe-tete + .sp-vide { margin-top: var(--e-1); }
+.sp-element { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--e-3); min-height: 40px; padding: 0 var(--e-2); margin-left: calc(-1 * var(--e-2)); border: 0; border-radius: var(--rayon-champ);
+  background: none; color: var(--texte); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--duree); }
+.sp-element:hover { background: var(--surface-2); }
+.sp-genre { flex: none; width: 88px; font-size: var(--t-12); font-weight: 500; color: var(--texte-3); }
+
+/* What is missing */
+.sp-manques > li { align-items: flex-start; gap: var(--e-4); padding: var(--e-3) 0; }
+.sp-manque { flex: 1; min-width: 0; max-width: 68ch; }
+.sp-manque p { margin: 0; font-size: var(--t-14); overflow-wrap: anywhere; }
+.sp-manques .bouton { margin-left: auto; flex: none; }
+.sp-manque-ou { color: var(--texte-3); }
+.sp-manque .sp-manque-ou { font-size: var(--t-13); }
+.sp-manque .sp-manque-remede { margin-top: var(--e-1); color: var(--texte-2); }
+
+/* The form of an element: short fields side by side, long ones and groups across */
+.sp-editeur .sp-section-tete { margin-top: var(--e-3); }
+.sp-editeur .segments { width: fit-content; margin: var(--e-2) 0 var(--e-3); }
+.sp-champs-tete, .sp-groupe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--e-4); align-items: start; }
+.sp-champs-tete { margin-top: var(--e-3); }
+.sp-large, .sp-ajouts { grid-column: 1 / -1; }
+.sp-groupe .champ textarea { min-height: 72px; font: var(--t-14)/1.6 var(--police-texte); field-sizing: content; }
+.sp-editeur .sp-brut textarea { min-height: 96px; font-family: ui-monospace, monospace; font-size: var(--t-13); line-height: 1.5; }
+.sp-case { align-self: center; padding: var(--e-3) 0; }
+.sp-ajouts { display: flex; flex-wrap: wrap; gap: var(--e-1); margin: var(--e-1) 0; }
+.sp-bloc { min-width: 0; margin: var(--e-3) 0; padding-left: var(--e-4); border-left: 1px solid var(--bord-fort); }
+.sp-bloc-tete { display: flex; align-items: center; justify-content: space-between; min-height: 28px; font-size: var(--t-13); font-weight: 600; color: var(--texte); }
+.sp-lignes { list-style: none; margin: 0; padding: 0; }
+.sp-lignes > li { display: flex; align-items: flex-start; gap: var(--e-2); padding: var(--e-1) 0; }
+.sp-lignes:not(.simples) > li + li { border-top: 1px solid var(--bord); }
+.sp-ligne-corps { flex: 1; min-width: 0; }
+.sp-ligne-gestes { display: inline-flex; flex: none; padding-top: var(--e-2); }
+.sp-lignes.simples > li { padding: 0; }
+.sp-lignes.simples .champ { margin: var(--e-1) 0; }
+.sp-lignes.simples .sp-ligne-corps .lib-champ { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sp-lignes.simples .sp-ligne-gestes { padding-top: var(--e-2); }
+.sp-faute { margin: var(--e-1) 0; font-size: var(--t-12); font-weight: 500; color: var(--danger); }
+.sp-pied { display: flex; justify-content: flex-end; gap: var(--e-2); margin-top: var(--e-5); padding-top: var(--e-4); border-top: 1px solid var(--bord); }
+.sp-saisie { min-width: 0; margin: 0; padding: 0; border: 0; }
+.sp-cases .case { flex-direction: row; align-items: baseline; font-size: var(--t-13); }
+.sp-cases { display: flex; flex-direction: column; gap: var(--e-2); max-height: 40vh; overflow-y: auto; }
+
+@media (max-width: 760px) {
+  .sp-champs-tete, .sp-groupe { grid-template-columns: minmax(0, 1fr); }
+  .sp-liste > li { flex-wrap: wrap; }
+  .sp-element { flex-basis: 100%; }
+  /* Under the name and its gestures, which stay on one line. */
+  .sp-confie { flex: 1 1 100%; order: 1; }
+  .sp-lignes:not(.simples) > li { flex-direction: column; }
+  .sp-lignes:not(.simples) .sp-ligne-corps { width: 100%; }
+}
+@media (pointer: coarse) {
+  .sp-element, .sp-texte summary { min-height: 44px; }
+  .sp-texte summary { display: flex; align-items: center; }
+}

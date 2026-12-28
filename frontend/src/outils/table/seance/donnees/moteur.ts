@@ -21,7 +21,8 @@ import { refusDuPont, type PartieLocale } from './contrat';
 import { lireEtatsEnTexte, relireJournal, type ContenuDepot, type Depot, type GesteARanger } from './depot';
 import { hasardDuNavigateur } from './hasard';
 import {
-  ErreurAcces, estErreurAcces, type AccesSeance, type Changement, type DemandeJournal, type EtatAcces, type EtatLu, type PageJournal, type RefusDeJeu, type ResultatCommandes,
+  ErreurAcces, estErreurAcces, type AccesSeance, type Changement, type DemandeJournal, type EtatAcces, type EtatLu, type PageJournal, type PreparationJouee, type RefusDeJeu,
+  type ResultatCommandes,
 } from './port';
 import { erreurDuRefus } from './refus';
 
@@ -54,6 +55,16 @@ export interface OptionsMoteur {
 export const PAGE_JOURNAL = 200;
 /** Every how many gestures the prints of the states are filed, for the upload to compare (§ 11.3). */
 export const GESTES_PAR_REPERE = 20;
+
+/** Those expected and the sheets cited, each with its picture: the package names it apart, by key (`portraits`). */
+function portraitsDuPaquet({ participants, fichiers, portraits = {} }: Paquet): Pick<PreparationJouee, 'participants' | 'fiches'> {
+  const media = (cle: string): string | null => fichiers.find((f) => f.cle === (Object.hasOwn(portraits, cle) ? portraits[cle] : undefined))?.media ?? null;
+  const siens = new Set(participants.map((p) => p.cle));
+  return {
+    participants: participants.map((p) => ({ ...p, portrait: media(p.cle) })),
+    fiches: Object.fromEntries(Object.keys(portraits).filter((cle) => !siens.has(cle)).map((cle) => [cle, { portrait: media(cle) }])),
+  };
+}
 
 /** What is in memory: the party as filed, and the same read. */
 interface Memoire { contenu: ContenuDepot; partie: PartieLocale; seance: Seance; jeu: Jeu; statut: StatutSeance }
@@ -285,7 +296,7 @@ export function accesMoteur(options: OptionsMoteur): AccesSeance {
       };
     }),
     lirePreparation: () => lire(({ contenu: { paquet } }) => ({
-      scenes: paquet.scenes, elements: paquet.elements, participants: paquet.participants, fichiers: paquet.fichiers, reserve: paquet.reserve, manques: paquet.manques,
+      scenes: paquet.scenes, elements: paquet.elements, ...portraitsDuPaquet(paquet), fichiers: paquet.fichiers, reserve: paquet.reserve, manques: paquet.manques,
       artefacts: paquet.artefacts.map(({ cle, manifeste, contenu }) => ({ cle, manifeste, contenu })),
     })),
     lireEtats: (espaces) => lire((m) => lireDocuments(m, espaces)),

@@ -199,6 +199,9 @@ export type Manque = z.infer<typeof schemaManque>;
  * - `contributions`: the share of each tool, by tool key, as its `descendre` returned it.
  * - `fichiers`: the files of the media library the session may show BY KEY, each once: those the scenes list, and those no
  *   scene lists (the portrait of a participant, of a sheet). Without it a key outside a scene has no bytes on the device.
+ * - `portraits`: whose picture is which file: under the key of a participant, or of a lore sheet, the key of a line of
+ *   `fichiers`. The two never meet: the key of a participant has a dot, the key of a sheet has none. Whoever has no picture is
+ *   not in it. Optional, so that a package already on a device still reads; the server always writes it.
  * - Under a lease the app writes the journal and the states, nothing else: all the rest is read only (§ 1.2).
  */
 export const schemaPaquet = z.strictObject({
@@ -220,6 +223,7 @@ export const schemaPaquet = z.strictObject({
     manifeste: z.record(z.string(), z.unknown()), contenu: z.array(schemaFichierArtefact),
   })),
   fichiers: z.array(schemaFichierPaquet),
+  portraits: z.record(cleFiche, cleFiche).optional(),
   medias: z.array(schemaMediaPaquet),
   manques: z.array(schemaManque),
 });
