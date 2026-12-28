@@ -22,6 +22,7 @@ import {
 } from '../../services/table/seances.js';
 import type { Acteur } from '../../services/types.js';
 import { CLE_SOCLE_SEANCE } from './activation.js';
+import { enregistrerArtefacts } from './routes-artefacts.js';
 import { enregistrerHorsLigne } from './routes-hors-ligne.js';
 import { schemaEtatsDemande, schemaJournalRegler } from './seance/portes.js';
 
@@ -147,7 +148,6 @@ export function enregistrerTable(app: FastifyInstance, porte: Porte): void {
   lire('/seances/:cle/preparation', (request) => lirePreparation(db, ...de(request), cle(request)));
   lire('/seances/:cle/reserve', (request) => lireReserve(db, ...de(request), cle(request)));
   lire('/seances/:cle/manques', (request) => lireManques(db, ...de(request), cle(request)));
-  // Laying a display (`PUT`) and the bytes of its archive come with the reading of archives: these addresses are not laid yet.
   lire('/artefacts', (request) => listerArtefacts(db, ...de(request)));
   ecrire('DELETE', '/artefacts/:cle', (request) => retirerArtefact(db, ...de(request), cle(request)), { seance: false });
 
@@ -191,6 +191,9 @@ export function enregistrerTable(app: FastifyInstance, porte: Porte): void {
     if (f.type.startsWith('image/')) return reply.type(f.type).header('Content-Disposition', 'inline').send(f.flux);
     return reply.type('application/octet-stream').header('Content-Disposition', dispositionAttachement(f.nom)).send(f.flux);
   });
+
+  // Laying a display, and the bytes of its archive in their isolated frame.
+  enregistrerArtefacts(app, porte, { signaler });
 
   // The package, the lease, the freshness and the upload: on both doors, the app takes a session away by token.
   enregistrerHorsLigne(app, porte, { moteur: moteurSeance, signaler });

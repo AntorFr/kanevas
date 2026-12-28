@@ -133,6 +133,15 @@ export async function ouvrirMediaVue(
   return ouvrirFichierParReference(db, auxYeuxDuMj(db, acteur, lecteur.seance), universId, medias[jeton]!);
 }
 
+/**
+ * The display the view of this reader shows, `null` when it shows none: its files are open to them ONLY while it does (§ 8.3), as
+ * a medium is. A display whose view was dropped (it would have told a secret) is not shown.
+ */
+export function artefactMontre(db: Db, acteur: Acteur, universId: number, cle: string): string | null {
+  const { vue } = vueDuLecteur(db, acteur, lecteurDe(db, moteurSeance, acteur, universId, cle), true).lue.vue;
+  return vue.genre === 'artefact' ? vue.artefact : null;
+}
+
 // ---- What the stream compares.
 
 /**

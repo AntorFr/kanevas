@@ -6,11 +6,12 @@ import { lecture } from './appliquer.js';
 import type { ElementLu } from './contrat.js';
 import { appliquerEcart } from './ecarts.js';
 import {
-  avancer, calquer, compter, coteJoueurs, couperSons, elementDe, fauteDeSchema, jetonMedia, jouerEffets, miseEnPlaceDe, montrer, nomPublic, preparationDuPaquet, reglerArtefact, sonner,
+  avancer, calquer, compter, coteJoueurs, couperSons, elementDe, etatTenu, fauteDeSchema, jetonMedia, jouerEffets, miseEnPlaceDe, montrer, nomPublic, preparationDuPaquet, reglerArtefact, sonner,
   type Fait, type PreparationFil,
 } from './effets.js';
 import { EMBUSCADE, ILSE, MINA, VIGILES, DORIAN, partieFil, preparationEssai } from './exemples/monde-fil.js';
 import { ARTEFACT_EXEMPLE, ELEMENTS_SOCLE_EXEMPLE, SCENES_EXEMPLE } from './exemples/seance-exemple.js';
+import type { Manifeste } from './manifeste.js';
 import { schemaOrdreSon, type EtatFil } from './types-fil.js';
 
 const P = preparationEssai();
@@ -230,4 +231,21 @@ test('la préparation d\'un paquet : ses scènes, ses éléments, ses affichages
 test('un geste sur un élément au nom d\'une propriété de prototype ne trouve rien', () => {
   assert.equal(refus(calquer(P, depart(), 'constructor', { genre: 'compteur', sur: 'constructor' })), 'compteur_inconnu');
   assert.ok(!('refus' in calquer(P, depart(), 'constructor', { genre: 'alerte', teinte: 'rouge' })));
+});
+
+test('un affichage redéposé en pleine séance : ce qui tient encore reste, le reste repart, et aucun geste n’est bloqué', () => {
+  const e = apres(depart(), reglerArtefact(P, depart(), { artefact: ARTEFACT_EXEMPLE, etat: { tour: 2, note_mj: 'La Mante triche.' }, branches: { classement: { episode: EMBUSCADE, donnee: 'classement' } } }));
+  const avant = P.artefacts!.find((a) => a.cle === ARTEFACT_EXEMPLE)!.manifeste;
+  assert.equal(etatTenu(avant, e.artefacts[ARTEFACT_EXEMPLE]), e.artefacts[ARTEFACT_EXEMPLE], 'nothing is written for nothing');
+  // The new archive: `tour` became a word, `classement` left, `phase` came.
+  const manifeste: Manifeste = {
+    v: 1, nom: 'Tableau', entree: 'index.html', etat_depart: { tour: 'premier', phase: 1, note_mj: '' }, reserve_mj: ['note_mj'],
+    etat: { type: 'object', additionalProperties: false, required: ['tour', 'phase', 'note_mj'], properties: { tour: { type: 'string' }, phase: { type: 'integer' }, note_mj: { type: 'string' } } },
+  };
+  const Q = preparationEssai({ artefacts: [{ cle: ARTEFACT_EXEMPLE, manifeste }] });
+  assert.deepEqual(etatTenu(manifeste, e.artefacts[ARTEFACT_EXEMPLE]), { etat: { tour: 'premier', phase: 1, note_mj: 'La Mante triche.' }, branches: {} });
+  const regle = apres(e, reglerArtefact(Q, e, { artefact: ARTEFACT_EXEMPLE, etat: { phase: 3 } }));
+  assert.deepEqual(regle.artefacts[ARTEFACT_EXEMPLE], { etat: { tour: 'premier', phase: 3, note_mj: 'La Mante triche.' }, branches: {} });
+  const montre = apres(e, montrer(Q, e, { genre: 'artefact', artefact: ARTEFACT_EXEMPLE, reglages: {} }));
+  assert.deepEqual(montre.artefacts[ARTEFACT_EXEMPLE], etatTenu(manifeste, e.artefacts[ARTEFACT_EXEMPLE]));
 });

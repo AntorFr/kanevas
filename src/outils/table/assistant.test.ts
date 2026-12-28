@@ -66,7 +66,8 @@ type Cli = InstanceType<typeof Client>;
 
 const LECTURES = ['seance_elements_lire', 'seance_journal_lire', 'seance_lire', 'seance_lister', 'seance_manques'];
 const ECRITURES = ['seance_composer', 'seance_element_poser', 'seance_element_retirer', 'seance_poser'];
-const TOUS = [...LECTURES, ...ECRITURES].sort();
+// Laying a display is offered from the moment its routes are laid (`routes-artefacts.ts`).
+const TOUS = [...LECTURES, ...ECRITURES, 'seance_artefact_poser'].sort();
 
 const apps: { close(): Promise<unknown> }[] = [];
 after(async () => { for (const a of apps) await a.close(); });
@@ -354,6 +355,7 @@ test('seance_journal_lire : les phrases, les filtres, le curseur ; et aucun outi
 test('seance_artefact_poser : absent tant que le service des affichages n’est pas branché', async () => {
   const m = await monde();
   const c = await m.client(m.antor);
+  brancherDepotArtefact(null);
   assert.ok(!(await noms(c)).includes('seance_artefact_poser'));
   const recus: unknown[] = [];
   brancherDepotArtefact((_db, _acteur, universId, cle, corps) => {

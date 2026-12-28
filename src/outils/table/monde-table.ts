@@ -18,15 +18,18 @@ import { assurerFichier } from '../../services/fichiers.js';
 import { creerJeton } from '../../services/jetons.js';
 import { ajouterMembre } from '../../services/membres.js';
 import { poserActivation, poserVisibilite } from '../../services/outils.js';
+import { deposerArtefact } from '../../services/table/artefacts.js';
 import { poserElements } from '../../services/table/elements.js';
 import { creerEtRattacherSysteme } from '../../services/systemes.js';
 import { creerUnivers } from '../../services/univers.js';
 import type { ContributionSeance, DeclarationModule } from '../declaration.js';
 import { CLE_SOCLE_SEANCE } from './activation.js';
+import { archiveEssai } from './archive-essai.js';
 import { table } from './index.js';
+import { registerAffichagesRoutes } from './routes-artefacts.js';
 import type { ElementLu, ModuleSeance } from './seance/contrat.js';
 import { outilEssai } from './seance/exemples/monde-fil.js';
-import { ARTEFACT_EXEMPLE, CONTENU_ARTEFACT_EXEMPLE, ELEMENTS_SOCLE_EXEMPLE, MANIFESTE_EXEMPLE } from './seance/exemples/seance-exemple.js';
+import { ARTEFACT_EXEMPLE, ELEMENTS_SOCLE_EXEMPLE } from './seance/exemples/seance-exemple.js';
 import type { Duel } from './seance/monde-noyau.js';
 import type { LotReponse } from './seance/portes.js';
 
@@ -75,7 +78,7 @@ const regles: DeclarationModule = {
 
 /** The application: the stub sign-in, the tools, the batches of the import, and both doors of the session. */
 export const monterTable = () => monterApp({
-  modules: [table, regles], ouvertes: [registerBouchonRoutes], api: [enregistrerImportContenu, enregistrerImportTable], gardees: [registerOutilsRoutes],
+  modules: [table, regles], ouvertes: [registerBouchonRoutes, registerAffichagesRoutes], api: [enregistrerImportContenu, enregistrerImportTable], gardees: [registerOutilsRoutes],
 });
 
 export type Methode = 'GET' | 'PUT' | 'POST' | 'DELETE';
@@ -88,6 +91,8 @@ export interface CommandeEssai { sorte: string; donnees?: object; espace?: strin
 /** The key of the session the world lays, of its three scenes, and of the duel of its second one. */
 export const SEANCE = 'balise-muette-1';
 export const DUEL = 'embuscade-des-vigiles';
+/** The key, in the library, of the archive of the display. */
+export const ARCHIVE_ESSAI = 'archive-du-tableau';
 
 /**
  * Antor leads « Les confins », where the session and the invented tool are on; Léa plays Ilse Varn there, Teo plays nobody;
@@ -122,18 +127,21 @@ export async function mondeTable() {
     elements: ELEMENTS_SOCLE_EXEMPLE.filter((e) => e.cle.startsWith('dette.')).map((e) => pose({ ...e, cle: e.cle.slice('dette.'.length) })),
   });
 
-  /** A picture of the library under a key, kept to the GM: what a view shows is opened by the view, not by the library. */
   const semis = creerJeton(db, antor, { nom: 'Semis', dureeJours: 30, contenu: true, acces: { tous: false, univers: [{ universId: u, niveau: 'ecriture' }] } }).jeton;
+  /** A file of the library under a key, kept to the GM; under a key already taken, it replaces the bytes. */
+  const fichier = async (cle: string, nom: string, octets: Buffer): Promise<void> => {
+    await assurerFichier(db, { ...semis, universId: u, niveau: 'ecriture' }, null, cle, { nom, visibilite: 'mj', flux: (async function* () { yield octets; })() });
+  };
+  /** A picture of the library under a key, kept to the GM: what a view shows is opened by the view, not by the library. */
   const image = async (cle: string, cote = 8): Promise<Buffer> => {
     const png = pngPlat([40, 60, 80], cote);
-    await assurerFichier(db, { ...semis, universId: u, niveau: 'ecriture' }, null, cle, { nom: `${cle}.png`, visibilite: 'mj', flux: (async function* () { yield png; })() });
+    await fichier(cle, `${cle}.png`, png);
     return png;
   };
   const plan = await image('plan-du-quai');
   await image('salle-des-machines', 12);
-  db.prepare(`INSERT INTO seance_artefacts (univers_id, cle, fichier_id, manifeste, contenu, modifie_le)
-    SELECT ?, ?, id, ?, ?, '2031-01-01T00:00:00.000Z' FROM fichiers WHERE cle_origine = 'plan-du-quai'`)
-    .run(u, ARTEFACT_EXEMPLE, JSON.stringify(MANIFESTE_EXEMPLE), JSON.stringify(CONTENU_ARTEFACT_EXEMPLE));
+  await fichier(ARCHIVE_ESSAI, 'tableau.zip', archiveEssai());
+  deposerArtefact(db, { compteId: antor }, u, ARTEFACT_EXEMPLE, { fichier: ARCHIVE_ESSAI });
 
   const entetes: Record<string, { cookie: string }> = {};
   for (const compte of Object.keys(comptes)) {
@@ -196,7 +204,7 @@ export async function mondeTable() {
       SELECT id, 'b1', 'Tablette', ?, '[]', '{}', 0, '2031-01-01T00:00:00.000Z' FROM seance_seances WHERE cle = ?`).run('0'.repeat(32), SEANCE);
   };
   return {
-    app, db, u, ailleurs, comptes, entetes, balise, dette, plan, image, session, jeton, valeurJeton, portes, ouvrirAux, lot, jouer, preparer, ouvrir, emporter,
+    app, db, u, ailleurs, comptes, entetes, balise, dette, plan, image, fichier, session, jeton, valeurJeton, portes, ouvrirAux, lot, jouer, preparer, ouvrir, emporter,
   };
 }
 export type MondeTable = Awaited<ReturnType<typeof mondeTable>>;

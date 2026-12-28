@@ -14,7 +14,6 @@ type Monde = Awaited<ReturnType<typeof mondeTable>>;
 const { ROUTES_SEANCE } = portes;
 
 const S = `/seances/${SEANCE}`;
-const PAS_ENCORE = ['PUT /artefacts/:cle', 'GET /artefacts/:cle/fichiers/*', 'GET /seances/:cle/vue/artefacts/:artefact/*'];
 const code = (r: { json(): unknown }) => (r.json() as { code?: string }).code;
 
 let w: Monde;
@@ -22,9 +21,10 @@ before(async () => { w = await mondeTable(); await w.ouvrir(); await w.jouer({ s
 after(() => w.app.close());
 
 /** Every route the token door lays, with an address that answers the GM. */
-const adresses = () => ROUTES_SEANCE.filter((r) => !PAS_ENCORE.includes(`${r.methode} ${r.chemin}`) && !r.chemin.endsWith('/flux')).map((r) => [r.methode, r.chemin
+const adresses = () => ROUTES_SEANCE.filter((r) => !r.chemin.endsWith('/flux')).map((r) => [r.methode, r.chemin
   .replace(':cle', r.chemin.startsWith('/artefacts') ? 'tableau-de-course' : SEANCE).replace(':fiche', encodeURIComponent(w.balise.cle))
-  .replace(':participant', 'pj.ilse-varn').replace(':element', 'ronde').replace(':journal', '1').replace(':jeton', 'x')] as const);
+  .replace(':participant', 'pj.ilse-varn').replace(':element', 'ronde').replace(':journal', '1').replace(':jeton', 'x')
+  .replace(':artefact', 'tableau-de-course').replace('*', 'index.html')] as const);
 
 test('un jeton de lecture lit tout ce que lit le MJ, et est refusé sur chaque écriture ; rien ne bouge', async () => {
   const lecture = w.jeton('antor', 'lecture');
@@ -34,7 +34,7 @@ test('un jeton de lecture lit tout ce que lit le MJ, et est refusé sur chaque �
   for (const [methode, chemin] of adresses()) {
     const r = await lecture(methode, chemin, methode === 'GET' ? undefined : {});
     if (methode !== 'GET') { ecritures += 1; assert.deepEqual([r.statusCode, code(r)], [403, 'lecture_seule'], `${methode} ${chemin}`); }
-    else if (!/journaux\/1|medias/.test(chemin)) assert.deepEqual([r.statusCode, r.body], [200, (await w.portes.session('GET', chemin)).body], chemin);
+    else if (!/journaux\/1|medias|index\.html/.test(chemin)) assert.deepEqual([r.statusCode, r.body], [200, (await w.portes.session('GET', chemin)).body], chemin);
   }
   assert.ok(ecritures >= 12);
   assert.equal(w.db.prepare('SELECT total_changes()').pluck().get(), avant);

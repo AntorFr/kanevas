@@ -167,13 +167,19 @@ export function nomPublic(l: Lecture<unknown>, p: PreparationFil, cle: string): 
 // ---- Displays: their state against the schemas of their manifest.
 
 const convertis = new WeakMap<object, z.ZodType | null>();
-/** What is wrong with a value against a JSON schema of a manifest (§ 7.7); `null` when it fits. A schema that does not read fits nothing. */
-export function fauteDeSchema(schema: Readonly<Record<string, unknown>>, valeur: unknown): string | null {
+const convertir = (schema: Readonly<Record<string, unknown>>): z.ZodType | null => {
   let zod = convertis.get(schema);
   if (zod === undefined) {
     try { zod = z.fromJSONSchema(schema as Parameters<typeof z.fromJSONSchema>[0]); } catch { zod = null; }
     convertis.set(schema, zod);
   }
+  return zod;
+};
+/** Whether a JSON schema of a manifest can be judged at all: what the deposit of a display asks of each field. */
+export const schemaSeLit = (schema: Readonly<Record<string, unknown>>): boolean => convertir(schema) !== null;
+/** What is wrong with a value against a JSON schema of a manifest (§ 7.7); `null` when it fits. A schema that does not read fits nothing. */
+export function fauteDeSchema(schema: Readonly<Record<string, unknown>>, valeur: unknown): string | null {
+  const zod = convertir(schema);
   if (zod === null) return 'le manifeste ne se lit pas';
   const lu = zod.safeParse(valeur);
   if (lu.success) return null;
@@ -183,6 +189,19 @@ export function fauteDeSchema(schema: Readonly<Record<string, unknown>>, valeur:
 
 /** The state a display starts from. */
 export const departArtefact = (m: Manifeste): EtatFil['artefacts'][string] => ({ etat: { ...m.etat_depart }, branches: {} });
+/**
+ * The written state of a display, brought back to its manifest when it no longer fits it (the archive was laid again while the
+ * session runs): the fields and the plugs that still hold stay, the others start again. The same object when nothing is wrong,
+ * so that nothing is written for nothing.
+ */
+export function etatTenu(m: Manifeste, range: EtatFil['artefacts'][string] | undefined): EtatFil['artefacts'][string] {
+  if (range === undefined) return departArtefact(m);
+  const branches = Object.entries(range.branches).filter(([champ]) => m.branchables?.includes(champ));
+  const tient = m.etat ? fauteDeSchema(m.etat, range.etat) === null : Object.keys(range.etat).length === 0;
+  if (tient && branches.length === Object.keys(range.branches).length) return range;
+  const bons = Object.entries(range.etat).filter(([champ, v]) => { const s = de(m.etat?.properties, champ); return s !== undefined && fauteDeSchema(s, v) === null; });
+  return { etat: tient ? range.etat : { ...m.etat_depart, ...Object.fromEntries(bons) }, branches: Object.fromEntries(branches) };
+}
 export const artefactDe = (p: PreparationFil, cle: string): ArtefactPrepare | undefined => p.artefacts?.find((a) => a.cle === cle);
 
 // ---- One effect.
@@ -247,7 +266,8 @@ export function montrer(p: PreparationFil, etat: EtatFil, vue: Vue, depuis?: str
       if (!a) return non('artefact_inconnu', `L’affichage « ${vue.artefact} » n’existe pas.`, 'vue.artefact');
       const faute = a.manifeste.reglages ? fauteDeSchema(a.manifeste.reglages, vue.reglages) : Object.keys(vue.reglages).length > 0 ? 'cet affichage n’a pas de réglage' : null;
       if (faute) return non('reglages_invalides', `Les réglages de « ${a.manifeste.nom} » ne vont pas : ${faute}.`, 'vue.reglages');
-      if (!de(etat.artefacts, vue.artefact)) ecarts.push(poser(`/artefacts/${segment(vue.artefact)}`, departArtefact(a.manifeste)));
+      const tenu = etatTenu(a.manifeste, de(etat.artefacts, vue.artefact));
+      if (tenu !== de(etat.artefacts, vue.artefact)) ecarts.push(poser(`/artefacts/${segment(vue.artefact)}`, tenu));
       break;
     }
     default:
@@ -356,7 +376,7 @@ export function reglerArtefact(p: PreparationFil, etat: EtatFil, d: { artefact: 
   if (!a) return non('artefact_inconnu', `L’affichage « ${d.artefact} » n’existe pas.`, 'artefact');
   const m = a.manifeste;
   const range = de(etat.artefacts, d.artefact);
-  const avant = range ?? departArtefact(m);
+  const avant = etatTenu(m, range);
   const branches: Record<string, Branche> = { ...avant.branches };
   const ecritures: [string, Branche | null][] = [];
   for (const [champ, b] of Object.entries(d.branches ?? {})) {
@@ -384,7 +404,8 @@ export function reglerArtefact(p: PreparationFil, etat: EtatFil, d: { artefact: 
     if (faute) return non('etat_invalide', `« ${m.nom} » refuse ce changement : ${faute}.`, 'etat');
   }
   const base = `/artefacts/${segment(d.artefact)}`;
-  if (!range) return { ecarts: [poser(base, { etat: apres, branches })], cree: true };
+  // Never written yet, or no longer as its manifest wants it: written whole.
+  if (avant !== range) return { ecarts: [poser(base, { etat: apres, branches })], cree: true };
   return { ecarts: [
     ...change.map(([champ, v]) => poser(`${base}/etat/${segment(champ)}`, v)),
     ...ecritures.map(([champ, b]) => (b === null ? poser(`${base}/branches/${segment(champ)}`) : poser(`${base}/branches/${segment(champ)}`, b))),
