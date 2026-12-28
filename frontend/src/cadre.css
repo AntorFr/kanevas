@@ -220,6 +220,10 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
   .colonne-arbre.ouverte { transform: none; visibility: visible; }
   .arbre { position: static; max-height: none; height: 100%; }
   .arbre .item { min-height: 44px; }
+  /* The type crumb, an icon only here, is not counted by --avant: the current title gives way too, after the ancestors. */
+  .haute-doc .ariane .maillon.dernier { flex: 0 1 auto; }
+  .haute-doc .ariane .maillon:not(.dernier):not(.plie) { flex-shrink: 1000000; }
+  .haute-doc .ariane .maillon.milieu:not(.dernier) { flex-shrink: 0; }
 }
 
 /* « Retour à … » (AD-annexe-5): before the search button, whole from 760 px. The breadcrumb yields first; where the bar is
