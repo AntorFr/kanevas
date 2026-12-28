@@ -157,3 +157,14 @@ describe('marcheur sur les autres classes', () => {
     })
   }
 })
+
+describe('AD-personnages-monter-1 : offerte si et seulement si acceptée, technique gratuite répétable', () => {
+  test('règle 5 : une technique répétable déjà connue, acceptée comme gratuite, est offerte', () => {
+    // « Peau » is repeatable and held since the base; level 2 raises Biokinésie from 1 to 2: one free technique is due.
+    const connue = base('psychique', { biokinesie: 1 }, { techniques: ['peau'] })
+    const h = jouer(connue, passer, passer, acheter('biokinesie'))
+    assert.ok('histoire' in appliquerAction(h, gratuite('peau'), contexte))
+    const offre = lire(h).options!.gratuites.choix.find((x: any) => x.id === 'peau')
+    assert.equal(offre?.ok, true, 'accepted but not offered')
+  })
+})
