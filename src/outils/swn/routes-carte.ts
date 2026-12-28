@@ -7,7 +7,8 @@ import type { Porte } from '../table/routes.js';
 
 /**
  * The star map of a session, for its tab on the site: `GET …/outils/swn/seance/carte`, the very document the app finds in its
- * package (`carte/paquet.ts`), so the tab has one way to read. It is the GM's: a player, the GM in Player mode and a closed tool
+ * package (`carte/paquet.ts`), so the tab has one way to read. Laid on the token door too: the package a token
+ * takes away holds the same document. It is the GM's: a player, the GM in Player mode and a closed tool
  * get the 404 of an unregistered path.
  */
 export function enregistrerCarteSeance(app: FastifyInstance, porte: Porte): void {
