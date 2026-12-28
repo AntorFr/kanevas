@@ -63,6 +63,7 @@ test('le paquet porte tout ce qu’il faut pour jouer, et passe son schéma', as
   const p = schemaPaquet.parse(await lire());
   assert.deepEqual([p.version_format, p.seance.cle, p.seance.statut, p.scenes.map((s) => s.cle), p.elements.map((e) => e.cle)], [1, 'soir', 'preparee', ['quai', 'pause'], ['alerte', 'renfort']]);
   assert.deepEqual(p.participants.map((x) => Object.keys(x).sort()), [['cle', 'genre', 'nom', 'pid']], 'ni source ni compte');
+  assert.deepEqual(p.portraits, { [m.lieu.cle]: String(lieu.id) }, 'la fiche citée, et personne sans portrait');
   assert.deepEqual(p.reserve.map((r) => r.source), ['noor-castellan']);
   assert.deepEqual(p.contributions, { 'jeu/regles': { jets: ['adresse'] } });
   assert.deepEqual(p.modules[0], { cle: 'table/socle', regles: 1, forme: 1 });
@@ -98,13 +99,28 @@ test('les portraits de ceux que la séance peut voir partent avec elle, pas ceux
     outil.descendre = () => ({ jets: ['adresse'], profils: { vigile: { nom: 'Vigile', donnees: { portrait: 'img:visage' } }, inconnu: { donnees: { portrait: String(plan.id) } } } });
     const p = await lire();
     assert.deepEqual(p.fichiers.filter((f) => f.cle === 'img:visage'), [{ cle: 'img:visage', media: sha(octets('visage.png')), nom: visage.nom }]);
+    assert.ok(!Object.hasOwn(p.portraits!, 'heros.ilse-varn'));
     assert.ok(!p.fichiers.some((f) => f.cle === String(plan.id)), 'personne ne nomme cet autre profil');
     // The picture a character carries is named by its id in its own history.
     poserFil(m, 'soir', {});
     m.db.prepare("INSERT INTO seance_etats (seance_id, espace, module, forme, etat, pli, depart, modifie_le) SELECT id, 'entite:heros.ilse-varn', 'jeu/heros', 1, ?, '{}', '{}', '2031-01-01T00:00:00.000Z' FROM seance_seances WHERE cle = 'soir'")
       .run(JSON.stringify({ histoire: { identite: { portrait: plan.id } } }));
-    assert.ok((await lire()).fichiers.some((f) => f.cle === String(plan.id)));
+    const jouee = await lire();
+    assert.ok(jouee.fichiers.some((f) => f.cle === String(plan.id)));
+    assert.equal(jouee.portraits!['heros.ilse-varn'], String(plan.id), 'le portrait dit de qui il est');
+    for (const cle of Object.values(jouee.portraits!)) assert.ok(jouee.fichiers.some((f) => f.cle === cle), cle);
   } finally { outil.descendre = avant; }
+});
+
+test('une scène d’un scénario annexe porte dans le paquet la section que nomment ses éléments', async () => {
+  const { m, lire } = await prepare();
+  S.poserScenarios(m.db, m.mj, m.u, 'soir', { version_lue: 4, scenarios: [{ fiche: m.balise.cle }, { fiche: m.dette.cle, prefixe: 'dette' }] });
+  S.poserScenes(m.db, m.mj, m.u, 'soir', { version_lue: 5, scenes: [{ cle: 'quai', titre: 'Le quai 9', fiche: m.balise.cle, section: 'le-quai' }, { cle: 'comptoir', titre: 'Le comptoir', fiche: m.dette.cle, section: 'le-comptoir' }] });
+  poserElements(m.db, m.mj, m.u, { scenario: m.dette.cle }, { elements: [{ cle: 'creancier', genre: 'hote', section: 'le-comptoir', forme: 1, donnees: { fiche: m.lieu.cle } }] });
+  const p = schemaPaquet.parse(await lire());
+  assert.deepEqual(p.scenes.map((s) => s.section), ['le-quai', 'dette.le-comptoir']);
+  assert.equal(p.elements.find((e) => e.cle === 'dette.creancier')!.section, p.scenes[1]!.section);
+  assert.ok(p.scenes.every((s) => s.sons.every((x) => !('nom' in x))));
 });
 
 test('l’empreinte est celle du paquet sans elle-même ni la version du site, la même tant que rien ne change', async () => {

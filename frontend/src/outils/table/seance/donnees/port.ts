@@ -118,9 +118,10 @@ export const ecritureOuverte = (etat: EtatAcces): boolean => (etat.mode === 'ser
  */
 export type RefMedia = string;
 
-/** A sound a scene prepared (session model § 7.1): how it plays, whether it loops, its gain in decibels (an integer, −24 to 12). */
+/** A sound a scene prepared (session model § 7.1): how it plays, whether it loops, its gain in decibels (an integer, −24 to 12). `nom` is absent in the app: a package does not name its sounds. */
 export interface SonPrepare {
   cle: string;
+  nom?: string;
   media: RefMedia;
   lecture: LectureSon;
   boucle: boolean;
@@ -137,7 +138,8 @@ export interface FichierPrepare {
 /**
  * A scene as it is played (session model § 7.4, § 11.2 `scenes`). `html` is the text RENDERED for the GM: links, images and
  * rights are already resolved, the media addresses are those of this access, and the links `jet:` and `action:` are buttons
- * that carry their key. `section` is the key of the section of the scenario that carries the scene, `null` when it has none.
+ * that carry their key. `section` is the name the ELEMENTS give to the section that carries the scene, behind the prefix of an
+ * annex scenario, `null` when it has none.
  * Online, `fiche` is the key of the scenario sheet the scene comes from (`schemaScenePreparation`); a package does not say it.
  */
 export interface SceneJouee {
@@ -154,9 +156,12 @@ export interface SceneJouee {
 /**
  * A participant expected before the opening (session model § 11.2 `participants`): its key, its public id, its kind, its name.
  * Online the preparation also says who holds it for this session (`confie`: the account the GM handed it to, `null` for
- * nobody); a package does not carry it.
+ * nobody) and the durable identity its tool knows it by (`source`); a package carries neither. `portrait` is its picture,
+ * `null` without one.
  */
-export type ParticipantAttendu = z.infer<typeof schemaParticipantPaquet> & { confie?: number | null };
+export type ParticipantAttendu = z.infer<typeof schemaParticipantPaquet> & { confie?: number | null; source?: string | null; portrait?: RefMedia | null };
+/** A lore sheet the preparation cites: its picture, and its name, which a package does not carry. */
+export interface FichePreparee { nom?: string; portrait: RefMedia | null }
 /** A ready start for someone who may walk in without notice (session model § 4.2 `reserve`). */
 export type DepartEnReserve = z.infer<typeof schemaReserve>;
 
@@ -204,6 +209,8 @@ export interface PreparationJouee {
   scenes: SceneJouee[];
   elements: ElementPaquet[];
   participants: ParticipantAttendu[];
+  /** The lore sheets the elements cite, by the key they are cited by. One that does not exist is not there. */
+  fiches?: Readonly<Record<string, FichePreparee>>;
   /** In the app: the pictures a key names and no scene lists (a portrait), as the package gives them. Absent online. */
   fichiers?: FichierPrepare[];
   reserve: DepartEnReserve[];

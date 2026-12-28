@@ -6,6 +6,7 @@
 import type { z } from 'zod';
 
 import type { CommandeEnvoyee, Hasard } from '../../../../../../src/outils/table/seance/contrat';
+import { sectionEnSeance } from '../../../../../../src/outils/table/seance/portes';
 import type {
   JeuLu, LotReponse, Preparation, RapportElements, VersionsLues, VueLue, schemaArtefactsLus, schemaElementsLus, schemaJournalLu, schemaManquesLus, schemaSeancesLues,
 } from '../../../../../../src/outils/table/seance/portes';
@@ -117,10 +118,10 @@ function suivi(url: string, recharger: () => Promise<void>, reseau: Reseau) {
 
 const preparationJouee = (p: Preparation, artefacts: ArtefactJoue[]): PreparationJouee => ({
   scenes: p.scenes.map((s) => ({
-    ...s, sons: s.sons.map(({ adresse, ...x }) => ({ ...x, media: adresse })), fichiers: s.fichiers.map(({ adresse, ...x }) => ({ ...x, media: adresse })),
+    ...s, section: sectionEnSeance(p.scenarios, s), sons: s.sons.map(({ adresse, ...x }) => ({ ...x, media: adresse })), fichiers: s.fichiers.map(({ adresse, ...x }) => ({ ...x, media: adresse })),
   })),
   // The reserve says who may walk in; the server starts the one who does by itself.
-  elements: p.elements, participants: p.participants, reserve: p.reserve, artefacts, manques: p.manques,
+  elements: p.elements, participants: p.participants, fiches: p.fiches, reserve: p.reserve, artefacts, manques: p.manques,
 });
 
 // ───────────────────────────────────────────────────────────── the GM, in play

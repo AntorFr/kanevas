@@ -60,7 +60,7 @@ const artefactsPrepares = (db: Db, universId: number): ArtefactPrepare[] =>
     });
 
 /** A lore sheet as a portrait shows it: its name for the GM, and the reference of its picture when it has one. */
-function ficheMontree(db: Db, acteur: Acteur, universId: number, cle: string): { nom: string; portrait: string | null } | undefined {
+export function ficheMontree(db: Db, acteur: Acteur, universId: number, cle: string): { nom: string; portrait: string | null } | undefined {
   const r = resoudreFiche(db, universId, cle, acteur.compteId);
   if (!r) return undefined;
   try {

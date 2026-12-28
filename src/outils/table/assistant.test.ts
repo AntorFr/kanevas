@@ -28,6 +28,8 @@ const { creerJeton } = await import('../../services/jetons.js');
 const { ajouterMembre } = await import('../../services/membres.js');
 const { poserActivation } = await import('../../services/outils.js');
 const { creerEtRattacherSysteme } = await import('../../services/systemes.js');
+const { suivreSeance } = await import('../../services/table/flux.js');
+const { ouvrirAnnexe } = await import('../../services/table/journal.js');
 const { jouer, moteurDesOutils } = await import('../../services/table/jouer.js');
 const { creerUnivers } = await import('../../services/univers.js');
 const { phrase } = await import('./seance/dire.js');
@@ -64,8 +66,8 @@ const jeu: DeclarationModule = {
 poserModules([{ ...table, outils: [{ ...tableSeance, outilsAssistant: outilsSeance }] }, jeu]);
 type Cli = InstanceType<typeof Client>;
 
-const LECTURES = ['seance_elements_lire', 'seance_journal_lire', 'seance_lire', 'seance_lister', 'seance_manques'];
-const ECRITURES = ['seance_composer', 'seance_element_poser', 'seance_element_retirer', 'seance_poser'];
+const LECTURES = ['seance_artefacts_lister', 'seance_elements_lire', 'seance_journal_lire', 'seance_lire', 'seance_lister', 'seance_manques'];
+const ECRITURES = ['seance_artefact_retirer', 'seance_branche_regler', 'seance_composer', 'seance_element_poser', 'seance_element_retirer', 'seance_poser', 'seance_supprimer'];
 const TOUS = [...LECTURES, ...ECRITURES].sort();
 
 const apps: { close(): Promise<unknown> }[] = [];
@@ -346,9 +348,89 @@ test('seance_journal_lire : les phrases, les filtres, le curseur ; et aucun outi
   await ok(c, 'seance_element_poser', { seance: 's', element: 'x', genre: 'trouvaille', donnees: { nom: 'X', sert: 'rien' } });
   await ok(c, 'seance_element_retirer', { seance: 's', element: 'x', version_lue: 1 });
   await ok(c, 'seance_lister');
+  await ok(c, 'seance_artefacts_lister');
   await ok(c, 'seance_manques', { seance: 's' });
   await ok(c, 'seance_elements_lire', { seance: 's' });
   assert.equal(photo(), avant);
+});
+
+test('seance_supprimer : la version lue est exigée, une branche à régler la retient, puis tout part sauf les scénarios', async () => {
+  const m = await monde();
+  const c = await m.client(m.antor);
+  await ok(c, 'seance_poser', { seance: 's', titre: 'Soirée' });
+  await ok(c, 'seance_element_poser', { seance: 's', element: 'x', genre: 'trouvaille', donnees: { nom: 'X', sert: 'rien' } });
+  jouerALaTable(m, 's', [{ sorte: 'table/socle:ouvrir' }]);
+  await non(c, 'seance_supprimer', { seance: 's' }, 'invalide', 'version_lue');
+  await non(c, 'seance_supprimer', { seance: 'inconnue', version_lue: 1 }, 'introuvable');
+  const { version } = (await ok(c, 'seance_lire', { seance: 's' })).seance;
+  await non(c, 'seance_supprimer', { seance: 's', version_lue: version + 1 }, 'seance_perimee');
+
+  const { id } = m.db.prepare("SELECT id FROM seance_seances WHERE cle = 's'").get() as { id: number };
+  const annexe = ouvrirAnnexe(m.db, { universId: m.u, genre: 'branche', seanceId: id, compteId: m.antor, origine: 's:b1:x', le: '2031-01-01T00:00:00.000Z' }).id;
+  assert.equal((await appel(c, 'seance_supprimer', { seance: 's', version_lue: version })).refus, true);
+  assert.equal(m.compte('seance_seances'), 1);
+  // seance_branche_regler: marked, marked again without effect, taken back; the living session does not move.
+  const etats = () => JSON.stringify(m.db.prepare('SELECT * FROM seance_etats').all());
+  const avant = etats();
+  await non(c, 'seance_branche_regler', { seance: 's', journal: 999, regle: true }, 'introuvable');
+  await non(c, 'seance_branche_regler', { seance: 's', journal: annexe }, 'invalide', 'regle');
+  const regler = (regle: boolean) => ok(c, 'seance_branche_regler', { seance: 's', journal: annexe, regle });
+  const reglee = await regler(true);
+  assert.equal(reglee.inchangee, false);
+  assert.ok(reglee.journal.regle_le);
+  assert.equal(reglee.evenement.libelle, 'Partie jouée à part réglée (séance « Soirée »)');
+  const encore = await regler(true);
+  assert.deepEqual([encore.inchangee, encore.evenement, encore.journal.regle_le], [true, undefined, reglee.journal.regle_le]);
+  assert.equal((await regler(false)).journal.regle_le, null);
+  await regler(true);
+  assert.equal(etats(), avant);
+
+  const partie = await ok(c, 'seance_supprimer', { seance: 's', version_lue: version });
+  assert.deepEqual([partie.supprimee, partie.evenement.libelle, partie.evenement.cible], ['s', 'Séance « Soirée » supprimée', { type: 'seance' }]);
+  assert.deepEqual([m.compte('seance_seances'), m.compte('seance_elements'), m.compte('seance_entrees')], [0, 0, 0]);
+  await non(c, 'seance_supprimer', { seance: 's', version_lue: version }, 'introuvable');
+});
+
+test('seance_artefacts_lister et seance_artefact_retirer : la liste sans les fichiers, par pages ; retirer demande la version lue', async () => {
+  const m = await monde();
+  const c = await m.client(m.antor);
+  assert.deepEqual(await ok(c, 'seance_artefacts_lister'), { artefacts: [], curseur: null });
+  const fichier = m.db.prepare("INSERT INTO fichiers (univers_id, nom, type, taille, disque, cle_origine, visibilite, ajoute_par, ajoute_le) VALUES (?, 'tableau.zip', 'application/zip', 1, 'x', 'archive-tableau', 'mj', ?, '2031-01-01T00:00:00.000Z')").run(m.u, m.antor).lastInsertRowid;
+  const poser = m.db.prepare("INSERT INTO seance_artefacts (univers_id, cle, fichier_id, manifeste, contenu, modifie_le) VALUES (?, ?, ?, ?, ?, '2031-01-01T00:00:00.000Z')");
+  for (let i = 0; i < PAGE_OUTILS_SEANCE + 1; i++) {
+    poser.run(m.u, `tableau-${String(i).padStart(2, '0')}`, fichier, JSON.stringify({ v: 1, nom: 'Tableau', entree: 'index.html' }), JSON.stringify([{ chemin: 'index.html', type: 'text/html', taille: 1, decalage: 0, compresse: 1, methode: 0 }]));
+  }
+  const p1 = await ok(c, 'seance_artefacts_lister');
+  assert.equal(p1.artefacts.length, PAGE_OUTILS_SEANCE);
+  assert.deepEqual(p1.artefacts[0], { cle: 'tableau-00', fichier: 'archive-tableau', forme: 1, manifeste: { v: 1, nom: 'Tableau', entree: 'index.html' }, version: 1, fichiers: 1 });
+  assert.deepEqual((await ok(c, 'seance_artefacts_lister', { curseur: p1.curseur })).artefacts.map((x: Any) => x.cle), [`tableau-${PAGE_OUTILS_SEANCE}`]);
+  await non(c, 'seance_artefacts_lister', { curseur: 'nulle' }, 'curseur_invalide', 'curseur');
+  await non(c, 'seance_artefact_retirer', { artefact: 'tableau-00' }, 'invalide', 'version_lue');
+  await non(c, 'seance_artefact_retirer', { artefact: 'tableau-00', version_lue: 2 }, 'artefact_perime', 'version_lue');
+  await non(c, 'seance_artefact_retirer', { artefact: 'inconnu', version_lue: 1 }, 'introuvable');
+  const retire = await ok(c, 'seance_artefact_retirer', { artefact: 'tableau-00', version_lue: 1 });
+  assert.deepEqual([retire.retire, retire.evenement.libelle], ['tableau-00', 'Affichage « tableau-00 » retiré']);
+  assert.equal(m.compte('seance_artefacts'), PAGE_OUTILS_SEANCE);
+  assert.equal(m.compte('fichiers'), 1, 'l’archive reste dans la médiathèque');
+});
+
+test('une écriture d’un agent prévient l’écran ouvert ; une lecture, un refus et une écriture sans effet ne disent rien', async () => {
+  const m = await monde();
+  const c = await m.client(m.antor);
+  await ok(c, 'seance_poser', { seance: 's', titre: 'Soirée' });
+  const signaux: string[] = [];
+  const suivi = suivreSeance(m.db, { compteId: m.antor }, m.u, 's', false, { ecrire: (t) => { signaux.push(t); }, fermer: () => {} });
+  suivi.commencer();
+  try {
+    const tour = async () => { await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r)); return signaux.splice(0).length; };
+    assert.equal(await tour(), 1);
+    await ok(c, 'seance_lire', { seance: 's' });
+    await non(c, 'seance_poser', { seance: 's', titre: 'Autre' }, 'seance_existante');
+    await ok(c, 'seance_poser', { seance: 's', titre: 'Soirée', version_lue: 1 });
+    assert.equal(await tour(), 0);
+    await ok(c, 'seance_element_poser', { seance: 's', element: 'x', genre: 'trouvaille', donnees: { nom: 'X', sert: 'rien' } });
+    assert.equal(await tour(), 1);
+  } finally { suivi.liberer(); }
 });
 
 test('seance_artefact_poser : absent tant que le service des affichages n’est pas branché', async () => {

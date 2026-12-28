@@ -5,14 +5,16 @@ import type { Evenement, Outil, Resultat } from '../../services/assistant/types.
 import { vueMJ } from '../../services/droits.js';
 import { ErreurService, introuvable } from '../../services/erreurs.js';
 import { chargerFiche } from '../../services/fiches.js';
+import { listerArtefacts, retirerArtefact } from '../../services/table/artefacts.js';
 import { ficheScenario, genresConnus, lireElements, poserElements, retirerElement, type PorteurElements } from '../../services/table/elements.js';
-import { contributionsActives, ligneSeance } from '../../services/table/gardes.js';
+import { signaler } from '../../services/table/flux.js';
+import { contributionsActives, seanceAEcrire } from '../../services/table/gardes.js';
 import { moteurDesOutils } from '../../services/table/jouer.js';
-import { lireJournalMj, listerAnnexes } from '../../services/table/journal.js';
+import { lireJournalMj, listerAnnexes, reglerAnnexe } from '../../services/table/journal.js';
 import { lireManques } from '../../services/table/manques.js';
 import { lirePreparation } from '../../services/table/preparation.js';
 import {
-  lireSeance, listerSeances, participantsDe, poserParticipants, poserScenarios, poserScenes, poserSeance,
+  lireSeance, listerSeances, poserParticipants, poserScenarios, poserScenes, poserSeance, supprimerSeance,
 } from '../../services/table/seances.js';
 import type { Acteur } from '../../services/types.js';
 import type { ContexteOutil } from '../declaration.js';
@@ -21,7 +23,7 @@ import { moduleFil } from './seance/fil.js';
 import type { ElementPaquet } from './seance/paquet.js';
 import {
   schemaArtefactPoser, schemaElementPose, schemaJournalDemande, schemaParticipantsPoser, schemaScenariosPoser, schemaScenesPoser,
-  schemaSeancePoser, type schemaArtefactLu,
+  schemaSeancePoser, sectionEnSeance, type schemaArtefactLu,
 } from './seance/portes.js';
 
 /**
@@ -31,6 +33,7 @@ import {
  * Thin over `src/services/table/`, the same functions as the screens and the token routes; no SQL here (AD-27). Account,
  * universe and role are closed over, never a parameter. Offered to a GM alone: for anyone else the preparation does not
  * exist. A refusal is `{ok:false, erreur, code, champ}` and carries no event; only a write that changed something does (AD-76).
+ * A write that passed tells the open screens, as the routes do (`signaler`).
  */
 
 // ───────────────────────────────────────────────────────────── the displays
@@ -147,11 +150,9 @@ export function outilsSeance(ctx: ContexteOutil): Outil[] {
       (a) => {
         const p = lirePreparation(db, acteur, universId, a.seance);
         const scenes = p.scenes.map((s) => {
-          // In an annex scenario the read names the section behind its prefix, and the composition takes it bare.
-          const prefixe = p.scenarios.find((x) => x.fiche === s.fiche)?.prefixe ?? '';
-          const nue = prefixe && s.section?.startsWith(`${prefixe}.`) ? s.section.slice(prefixe.length + 1) : s.section;
+          const enSeance = sectionEnSeance(p.scenarios, s);
           return {
-            cle: s.cle, titre: s.titre, fiche: s.fiche, section: nue, ...(nue === s.section ? {} : { section_seance: s.section }),
+            cle: s.cle, titre: s.titre, fiche: s.fiche, section: s.section, ...(enSeance === s.section ? {} : { section_seance: enSeance }),
             sons: s.sons.map(({ adresse: _adresse, ...son }) => son),
             fichiers: s.fichiers.map(({ cle, nom }) => ({ cle, nom })),
             html: s.html,
@@ -162,14 +163,13 @@ export function outilsSeance(ctx: ContexteOutil): Outil[] {
           if (!scene) throw introuvable();
           return { ok: true, donnees: { seance: p.seance, scene } };
         }
-        const { id } = ligneSeance(db, universId, a.seance);
         return {
           ok: true,
           donnees: {
             seance: p.seance,
             scenarios: p.scenarios,
             scenes: scenes.map(({ html: _html, ...s }) => s),
-            participants: participantsDe(db, id).map(({ cle, genre, source, nom, confie }) => ({ cle, genre, source, nom, confie })),
+            participants: p.participants.map(({ cle, genre, source, nom, confie }) => ({ cle, genre, source, nom, confie })),
             reserve: p.reserve.map(({ genre, source, nom }) => ({ genre, source, nom })),
             manques: p.manques.length,
           },
@@ -235,6 +235,24 @@ export function outilsSeance(ctx: ContexteOutil): Outil[] {
         });
         const annexes = journal === undefined && apres === undefined ? listerAnnexes(db, moteur, acteur, universId, cle) : {};
         return { ok: true, donnees: { ...page, ...annexes } };
+      },
+    ),
+    outil(
+      'seance_artefacts_lister',
+      'Liste les affichages animés de l’univers : clé, `fichier` (la clé de son archive dans la médiathèque), `manifeste` (ce qu’il attend et ses gestes), nombre de fichiers de l’archive et `version`. Paginée : `curseur`.',
+      z.strictObject({ curseur: curseur.optional() }),
+      (a) => {
+        const { artefacts } = listerArtefacts(db, acteur, universId);
+        const debut = a.curseur === undefined ? 0 : artefacts.findIndex((x) => x.cle === a.curseur) + 1;
+        if (a.curseur !== undefined && debut === 0) throw refus('curseur_invalide', 'curseur', 'Le curseur est invalide.');
+        const page = artefacts.slice(debut, debut + PAGE_OUTILS_SEANCE);
+        return {
+          ok: true,
+          donnees: {
+            artefacts: page.map(({ contenu, ...x }) => ({ ...x, fichiers: contenu.length })),
+            curseur: debut + PAGE_OUTILS_SEANCE < artefacts.length ? page.at(-1)!.cle : null,
+          },
+        };
       },
     ),
   ];
@@ -336,6 +354,51 @@ export function outilsSeance(ctx: ContexteOutil): Outil[] {
         return { ok: true, donnees: { retire: a.element }, evenement: ecrit(`Élément « ${a.element} » retiré (${lieu.mot})`, lieu.cible) };
       },
     ),
+    outil(
+      'seance_supprimer',
+      'Supprime une séance (`seance`) avec sa composition, ses propres éléments et TOUT ce qui y a été joué : rien ne la ramène, demandez l’accord du MJ avant. Ses scénarios et leurs éléments restent. `version_lue` : sa `version` lue par seance_lire. Refusée tant qu’un appareil l’a emportée ou qu’une branche n’est pas réglée (seance_branche_regler).',
+      z.strictObject({ seance, version_lue: version }),
+      (a) => {
+        const titre = db.transaction(() => {
+          const l = seanceAEcrire(db, acteur, universId, a.seance, a.version_lue);
+          supprimerSeance(db, acteur, universId, a.seance);
+          return l.titre;
+        })();
+        return { ok: true, donnees: { supprimee: a.seance }, evenement: ecrit(`Séance « ${titre} » supprimée`, { type: 'seance' }) };
+      },
+    ),
+    outil(
+      'seance_branche_regler',
+      'Marque réglée une partie jouée à part (branche ou orphelin remonté d’un appareil), une fois son contenu repris où il faut, ou enlève cette marque (`regle` : false). `seance` : la séance ; `journal` : son `id`, donné par `journaux` de seance_journal_lire. La partie elle-même n’est pas ajoutée à la séance et reste lisible.',
+      z.strictObject({ seance, journal: z.int().min(1), regle: z.boolean() }),
+      (a) => {
+        const moteur = moteurDeLecture();
+        const { avant, journal } = db.transaction(() => ({
+          avant: listerAnnexes(db, moteur, acteur, universId, a.seance).journaux.find((j) => j.id === a.journal)?.regle_le ?? null,
+          journal: reglerAnnexe(db, moteur, acteur, universId, a.seance, a.journal, a.regle),
+        }))();
+        const inchangee = (avant !== null) === a.regle;
+        const dit = a.regle ? 'réglée' : 'à régler de nouveau';
+        return {
+          ok: true, donnees: { journal, inchangee },
+          ...(inchangee ? {} : { evenement: ecrit(`Partie jouée à part ${dit} (séance « ${titreDe(a.seance)} »)`, { type: 'seance', cle: a.seance }) }),
+        };
+      },
+    ),
+    outil(
+      'seance_artefact_retirer',
+      'Retire un affichage animé de l’univers. `artefact` : sa clé ; `version_lue` : sa `version` lue par seance_artefacts_lister. Son archive reste dans la médiathèque ; un élément qui le cite encore apparaît dans seance_manques.',
+      z.strictObject({ artefact: seance, version_lue: version }),
+      (a) => {
+        db.transaction(() => {
+          const l = listerArtefacts(db, acteur, universId).artefacts.find((x) => x.cle === a.artefact);
+          if (!l) throw introuvable();
+          if (l.version !== a.version_lue) throw refus('artefact_perime', 'version_lue', `L’affichage « ${a.artefact} » a changé depuis que vous l’avez lu.`);
+          retirerArtefact(db, acteur, universId, a.artefact);
+        })();
+        return { ok: true, donnees: { retire: a.artefact }, evenement: ecrit(`Affichage « ${a.artefact} » retiré`, { type: 'seance' }) };
+      },
+    ),
   ];
 
   const deposer = deposerArtefact;
@@ -353,5 +416,14 @@ export function outilsSeance(ctx: ContexteOutil): Outil[] {
     ));
   }
 
-  return [...lectures, ...ecritures];
+  // Any followed session of the universe: an element of a scenario and a display serve several.
+  const signalee = (o: Outil): Outil => ({
+    ...o,
+    async executer(args) {
+      const r = await o.executer(args);
+      if (r.ok && r.evenement) signaler(universId);
+      return r;
+    },
+  });
+  return [...lectures, ...ecritures.map(signalee)];
 }

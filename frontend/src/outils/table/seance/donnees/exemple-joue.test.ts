@@ -150,7 +150,14 @@ test('la séance d’exemple se joue en mémoire de bout en bout : la soirée du
 test('la préparation du paquet se lit telle quelle : scènes, sons, éléments, affichages, manques', async () => {
   const { acces } = jouerSur(S.paquet, S.bail);
   const p = await acces.lirePreparation();
-  assert.deepEqual([p.scenes, p.elements, p.participants, p.reserve, p.manques], [S.paquet.scenes, S.paquet.elements, S.paquet.participants, S.paquet.reserve, S.paquet.manques]);
+  assert.deepEqual([p.scenes, p.elements, p.reserve, p.manques], [S.paquet.scenes, S.paquet.elements, S.paquet.reserve, S.paquet.manques]);
+  const media = (cle: string) => S.paquet.fichiers.find((f) => f.cle === cle)!.media;
+  assert.deepEqual(p.participants, S.paquet.participants.map((x) => ({ ...x, portrait: x.cle.endsWith('.gardes') ? null : media(`portrait-${x.cle.split('.')[1]!}`) })), 'chacun son portrait, l’escouade sans');
+  assert.deepEqual(p.fiches, { 'osric-tallow': { portrait: media('portrait-osric-tallow') } }, 'le portrait d’une fiche citée ; son nom n’est pas dans le paquet');
+  // A package made before `portraits` still reads: everyone without a picture.
+  const { portraits: _p, ...ancien } = S.paquet;
+  const avant = await jouerSur(ancien, S.bail).acces.lirePreparation();
+  assert.deepEqual([avant.participants.every((x) => x.portrait === null), avant.fiches], [true, {}]);
   assert.deepEqual(p.artefacts.map((a) => Object.keys(a)), [['cle', 'manifeste', 'contenu']]);
   const [affichage] = S.paquet.artefacts;
   assert.equal(acces.adresseArtefact(affichage!.cle, 'images/fond clair.png'), `/_app/artefacts/${affichage!.media}/images/fond%20clair.png`);

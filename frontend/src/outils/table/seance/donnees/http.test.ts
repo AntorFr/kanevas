@@ -70,8 +70,8 @@ test('la séance, la préparation, les états, le journal et la vue se lisent au
   const seance = { ...S.paquet.seance, ouverte_le: '2027-03-06T19:00:00.000Z', close_le: null, bail: S.bail };
   const preparation = {
     seance, scenarios: S.paquet.scenarios, elements: S.paquet.elements, manques: S.paquet.manques,
-    participants: S.paquet.participants.map((x, i) => ({ ...x, confie: i === 0 ? 12 : null })), reserve: S.paquet.reserve,
-    scenes: S.paquet.scenes.map((s) => ({ ...s, fiche: S.paquet.scenarios[0]!.fiche, sons: s.sons.map(({ media: _m, ...x }) => ({ ...x, adresse: `/sons/${x.cle}` })), fichiers: s.fichiers.map(({ media: _m, ...x }) => ({ ...x, adresse: `/fichiers/${x.cle}` })) })),
+    participants: S.paquet.participants.map((x, i) => ({ ...x, source: x.nom, portrait: i === 0 ? '/fichiers/7' : null, confie: i === 0 ? 12 : null })), fiches: { 'osric-tallow': { nom: 'Osric Tallow', portrait: '/fichiers/8' } }, reserve: S.paquet.reserve,
+    scenes: S.paquet.scenes.map((s) => ({ ...s, fiche: S.paquet.scenarios[0]!.fiche, sons: s.sons.map(({ media: _m, ...x }) => ({ ...x, nom: `Son ${x.cle}`, adresse: `/sons/${x.cle}` })), fichiers: s.fichiers.map(({ media: _m, ...x }) => ({ ...x, adresse: `/fichiers/${x.cle}` })) })),
   };
   assert.ok(schemaPreparation.safeParse(preparation).success);
   const { module, forme, version, etat, alerte } = S.paquet.etats.fil!;
@@ -95,11 +95,16 @@ test('la séance, la préparation, les états, le journal et la vue se lisent au
   assert.deepEqual(await acces.lireSeance(), { univers: 7, role: 'mj', entete: S.paquet.seance, bail: S.bail, scenarios: S.paquet.scenarios, modules: S.paquet.modules });
   const p = await acces.lirePreparation();
   const [scene] = S.paquet.scenes;
-  assert.deepEqual(p.scenes[0]!.sons, scene!.sons.map((x) => ({ ...x, media: `/sons/${x.cle}` })));
+  assert.deepEqual(p.scenes[0]!.sons, scene!.sons.map((x) => ({ ...x, nom: `Son ${x.cle}`, media: `/sons/${x.cle}` })));
   assert.deepEqual(p.scenes[0]!.fichiers, scene!.fichiers.map((x) => ({ ...x, media: `/fichiers/${x.cle}` })));
   assert.deepEqual([p.reserve, p.artefacts, p.manques], [S.paquet.reserve, [{ cle: a!.cle, manifeste: a!.manifeste, contenu: a!.contenu }], S.paquet.manques]);
   assert.ok(p.reserve.length > 0, 'la réserve de la préparation arrive aux écrans');
   assert.deepEqual([p.participants[0]!.confie, p.scenes[0]!.fiche], [12, S.paquet.scenarios[0]!.fiche], 'qui tient un participant, la fiche d’une scène');
+  assert.deepEqual([p.participants[0]!.source, p.participants[0]!.portrait, p.fiches], [preparation.participants[0]!.source, '/fichiers/7', preparation.fiches], 'd’où il vient, son portrait, les fiches citées');
+  assert.deepEqual(p.scenes.map((x) => x.section), S.paquet.scenes.map((x) => x.section));
+  // A scene of the annex scenario: read under its own key, given to the screens under the name its elements carry.
+  const annexe = serveur({ [`GET ${JEU}/preparation`]: { ...preparation, scenes: [{ ...preparation.scenes[0]!, fiche: S.paquet.scenarios[1]!.fiche, section: 'le-comptoir' }] }, [`GET ${RACINE}/artefacts`]: { artefacts: [] } });
+  assert.equal((await accesSeanceHttp(7, CLE, annexe.reseau).lirePreparation()).scenes[0]!.section, 'dette.le-comptoir');
   assert.deepEqual(Object.keys(await acces.lireEtats()), ['fil']);
   assert.deepEqual(await acces.lireEtats(['entite:pj.a', 'episode:b']), {});
   assert.deepEqual(await acces.lireFil(), fil);
