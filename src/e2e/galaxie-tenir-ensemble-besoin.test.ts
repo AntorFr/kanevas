@@ -222,7 +222,9 @@ test('P-18 étape 4 / E-21 : Antor place « Port Noir » (hexagone vide), trace 
   await page.screenshot({ path: '/tmp/shots/tenir-route.png' });
   const repR = page.waitForResponse((r: Any) => r.url().includes('/routes') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Tracer', exact: true }).click();
-  assert.equal((await repR).status(), 201);
+  const tracee = await repR;
+  assert.equal(tracee.status(), 201);
+  const idRoute: number = (await tracee.json()).id;
   // dessiner
   await page.getByRole('button', { name: 'Dessiner une zone' }).click();
   await page.getByText('Touchez les sommets du contour, puis « Terminer ».').waitFor();
@@ -237,8 +239,8 @@ test('P-18 étape 4 / E-21 : Antor place « Port Noir » (hexagone vide), trace 
   const c = await lire(m, 'antor', galerie(m, m.gid, '/contenu'));
   assert.deepEqual([c.json.systemes, c.json.routes, c.json.zones], [5, 4, 2]);
   const v = await blocs(m, 'antor');
-  assert.equal(v.json.routes.find((r: Any) => r.id === 4).longueur, 6);
-  assert.equal(v.json.routes.find((r: Any) => r.id === 4).publique, false);
+  assert.equal(v.json.routes.find((r: Any) => r.id === idRoute).longueur, 6);
+  assert.equal(v.json.routes.find((r: Any) => r.id === idRoute).publique, false);
   assert.equal(v.json.systemes.find((s: Any) => s.nom === 'Port Noir').secret, true);
   // mode Joueur
   // the name of a zone is shown only when it fits its polygon (AD-zonesroutes-4): the new secret zone is asked by its drawing
