@@ -14,10 +14,11 @@ import { useMedia } from './media';
 import { retourDeEntree } from './retour';
 
 /** The bar keeps the universe's and the tool's names whole: where it has no room left for them beside the trail, ancestors fold. */
-const TROIS_REPLIES = '(max-width: 1279px)';
-const DEUX_REPLIES = '(max-width: 1199px)';
-/** On a narrow touch screen (B-172) the 44 px crumbs leave no room even for one. */
-const UN_REPLIE = '(pointer: coarse) and (max-width: 899px)';
+const TROIS_REPLIES = '(min-width: 760px) and (max-width: 1279px)';
+/** Touch (B-172): the 44 px crumbs fold two below 1100 px, on the second row of a phone too. */
+const DEUX_REPLIES = '(min-width: 760px) and (max-width: 1199px), (pointer: coarse) and (max-width: 1099px)';
+/** Where the bar is narrowest, and narrower for a finger, there is no room even for one. */
+const UN_REPLIE = '(min-width: 760px) and (max-width: 799px), (pointer: coarse) and (min-width: 760px) and (max-width: 899px)';
 
 /** Phone width (docs/ecrans.md, E-9 header): the trail folds its ancestors into the « … » menu. */
 const TELEPHONE_ARIANE = '(max-width: 480px)';

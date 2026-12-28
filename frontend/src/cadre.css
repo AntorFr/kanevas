@@ -243,6 +243,8 @@ main.principal { flex: 1; min-width: 0; padding: var(--e-5) 28px; width: 100%; m
 /* Below 1100 px the Mode toggle takes its short words, as the role pill and « Rechercher » go: the trail needs the room. */
 @media (min-width: 760px) and (max-width: 1099px) {
   .haute-doc .mode .lib-long { display: none; }
+  /* A very long universe name, cut anyway, is cut shorter here: a title of ordinary length stays whole. */
+  .haute-doc .bouton-univers { max-width: 180px; }
 }
 /* Narrower still, the bar tightens its own spacing and the toggle drops its icons before any name is cut. */
 @media (min-width: 760px) and (max-width: 899px) {
