@@ -487,11 +487,14 @@ class Cycle {
     return 'impossible' in r ? this.seance.etats : r.etats;
   }
 
-  /** Refuses to change what counts under the base of a fold, or when a reset already took everything away (§ 3.4). */
+  /**
+   * Refuses to change what counts under the base of a fold, or when a reset already took everything away (§ 3.4). What was undone
+   * one by one is no reset: a daughter that no longer counts by itself is not something left to give back.
+   */
   repliable(id: string, b: readonly Bascule[]): void {
     if (b.some((x) => sousLaBase(this.seance.etats, x))) refuser(REFUS_ENTREE_TROP_ANCIENNE, 'Cette entrée est trop ancienne : corrigez à la main.');
     const { entrees } = this.compte;
-    const ecarts = [...descendance(this.seance.journal, id)].reduce((n, x) => n + entrees.get(x)!.entree.ecarts.length, 0);
+    const ecarts = [...descendance(this.seance.journal, id)].filter((x) => !this.compte.sans.has(x)).reduce((n, x) => n + entrees.get(x)!.entree.ecarts.length, 0);
     if (ecarts > 0 && b.every((x) => x.ecarts.length === 0)) refuser(REFUS_DEJA_REMISE, 'Une remise a déjà rendu tout ce que cette entrée avait changé.');
   }
 

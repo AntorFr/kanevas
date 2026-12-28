@@ -248,6 +248,19 @@ test('annuler ce qu\'une remise a déjà entièrement rendu se refuse', () => {
   assert.equal(p.refus(p.socle('annuler', { cible: id })), 'deja_remise');
 });
 
+test('annuler ce qui suivait une entrée ne la ferme pas : on l\'annule ensuite, même quand elle n\'avait elle-même rien changé', () => {
+  const p = duelQui(() => entree({}));
+  const avant = vie(p, 'j.antor');
+  const jet = p.jouer(suivant);
+  assert.equal(p.ligne(jet).entree.ecarts.length, 0);
+  const suite = p.jouer({ sorte: 'essai/heros:vie', pour: 'j.antor', cause: jet, donnees: { delta: -2 } });
+  assert.equal(vie(p, 'j.antor'), avant - 2);
+  p.annuler(suite);
+  p.annuler(jet);
+  assert.equal(vie(p, 'j.antor'), avant);
+  assert.equal(p.refus(p.socle('annuler', { cible: jet })), 'deja_annulee');
+});
+
 test('« dernier » : un tour ne s\'annule qu\'après ceux d\'ensuite', () => {
   const p = Partie.enDuel();
   const [un, deux] = [p.jouer(suivant), p.jouer(suivant)];
