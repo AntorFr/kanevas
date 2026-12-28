@@ -67,7 +67,7 @@ export function Choix() {
     <PartiePlanche titre="5. Les choix" texte="Ce qui est choisi est enfoncé, allumé et cerné, quelle que soit la forme.">
       <Rangee nom="Segments" regle="Un choix parmi quelques-uns, tous visibles. La piste est en creux.">
         <Etat nom="un réglage"><div style={{ width: 236 }}><SegmentsTable large nom="Quoi" options={[{ valeur: 'd', libelle: 'Dégâts' }, { valeur: 's', libelle: 'Soins' }]} valeur="d" onChange={rien} /></div></Etat>
-        <Etat nom="ce que voient les joueurs"><div style={{ width: 236 }}><SegmentsTable large nom="À l’écran" ton="table" options={[{ valeur: 'e', libelle: 'L’étape' }, { valeur: 'c', libelle: 'Le classement' }]} valeur="e" onChange={rien} /></div></Etat>
+        <Etat nom="ce que voient les joueurs"><div style={{ width: 300 }}><SegmentsTable large nom="À l’écran" ton="table" options={[{ valeur: 'e', libelle: 'L’étape' }, { valeur: 'c', libelle: 'Le classement' }]} valeur="e" onChange={rien} /></div></Etat>
         <Etat nom="un système abîmé"><div style={{ width: 354 }}><SegmentsTable large nom="État du système" ton="abime" options={[{ valeur: 'ok', libelle: 'En état' }, { valeur: 'off', libelle: 'Coupé' }, { valeur: 'ko', libelle: 'Détruit' }]} valeur="off" onChange={rien} /></div></Etat>
         <Etat nom="à la largeur de ses mots, désactivés"><div><SegmentsTable nom="Quoi" disabled options={[{ valeur: 'd', libelle: 'Dégâts' }, { valeur: 's', libelle: 'Soins' }]} valeur="d" onChange={rien} /></div></Etat>
       </Rangee>

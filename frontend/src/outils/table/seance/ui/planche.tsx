@@ -71,10 +71,6 @@ function Touches() {
         <EtatPlanche nom="appuyée"><ToucheTable forme="ronde" icone={Plus} nom="Ajouter un" appui /></EtatPlanche>
         <EtatPlanche nom="au bout de l’échelle"><ToucheTable forme="ronde" icone={Minus} nom="Enlever un" disabled /></EtatPlanche>
       </RangeePlanche>
-      <RangeePlanche nom="Repère" regle="Un fait acquis, ou pas encore. Une touche, puis enfoncée et turquoise.">
-        <EtatPlanche nom="pas encore"><ToucheTable variante="repere" precision="pas encore" choisie={false}>La clé</ToucheTable></EtatPlanche>
-        <EtatPlanche nom="acquis"><ToucheTable variante="repere" precision="trouvée" choisie>La clé</ToucheTable></EtatPlanche>
-      </RangeePlanche>
       <RangeePlanche nom="Touche dépensée" regle="Une fois par scène. Enfoncée, sans lumière. Un toucher la rend.">
         <EtatPlanche nom="disponible"><ToucheTable marge="serree" depensee={false}>Utiliser</ToucheTable></EtatPlanche>
         <EtatPlanche nom="dépensée"><ToucheTable marge="serree" icone={Check} depensee>Utilisée</ToucheTable></EtatPlanche>
