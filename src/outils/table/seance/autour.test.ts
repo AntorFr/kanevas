@@ -68,10 +68,14 @@ test('les noms d’un journal : chacun de ceux qu’il a nommés, même reparti 
 
 // The engine of the page is held to the same rule by `frontend/src/outils/table/seance/donnees/source.test.ts`.
 test('source : le service du serveur n’a plus sa copie de ces règles', () => {
-  const sources = ['src/services/table/etats.ts', 'src/services/table/jouer.ts', 'src/services/table/journal.ts'];
-  for (const chemin of sources) {
-    const texte = readFileSync(chemin, 'utf8');
-    assert.doesNotMatch(texte, /(?:function|const) (?:aPlat|statutDuJournal|refusDuStatut|refusDuLot|nomsDuJournal|nomsCites)\b/, chemin);
-    assert.match(texte, /seance\/autour/, chemin);
+  // Each path is a literal at its read: the reach of this test is read from its source.
+  const sources = {
+    'etats.ts': readFileSync('src/services/table/etats.ts', 'utf8'),
+    'jouer.ts': readFileSync('src/services/table/jouer.ts', 'utf8'),
+    'journal.ts': readFileSync('src/services/table/journal.ts', 'utf8'),
+  };
+  for (const [nom, texte] of Object.entries(sources)) {
+    assert.doesNotMatch(texte, /(?:function|const) (?:aPlat|statutDuJournal|refusDuStatut|refusDuLot|nomsDuJournal|nomsCites)\b/, nom);
+    assert.match(texte, /seance\/autour/, nom);
   }
 });
