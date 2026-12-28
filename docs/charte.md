@@ -863,3 +863,7 @@ The mockup `docs/maquettes/e46-creation-personnage.html` decides the look; its `
 - **`Journal`** (the sheet's) takes the address it reads, for a character or for the draft.
 - « Qui joue ce personnage ? » is `ListeChoix` with `Avatar`, as in the GM's menu; the base's window is `Fenetre` `large`, « Poser la base » and « Modifier la base… » `Bouton` `mj`; « Lancer pour moi » and « Mettre à 14 » are `Bouton` `achat`, « annuler » and « Retirer » `petit` `fantome` `danger`; « Changer » and « Fermer » `petit` `fantome`; « à compléter » is the « à faire » pill, never `Pastille` `mj`.
 - Under `pointer: coarse`, every command above is at least 44 px high.
+
+### Components of `kanevas-personnages-progression` (verdict of the guardian, 2026-12-28)
+
+Existing, extended: `ErreurChargement` (`frontend/src/ui/etats.tsx`) gains `detail?: ReactNode`, read in its full-page form only: a paragraph between the title and the actions, inside the same `role="alert"`, for the cause of the failure and the way out of it. Style in `frontend/src/ui/ui.css`, `.page-message p`: `margin-top: var(--e-3)`, `--texte-2`; a link in it takes `--accent-texte`. Measured in the `--pj-bloc` card above: 6,64 / 8,38 and 6,92 / 6,95. Without `detail` the rendering is unchanged. No token, no new component; `PageIntrouvable` (a refusal, no « Réessayer »), the empty states and `Alerte` (in line, a second alert in the first) do not hold this role.
