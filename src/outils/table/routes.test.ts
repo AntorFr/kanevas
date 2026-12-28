@@ -323,7 +323,8 @@ test('une lecture n’écrit rien, et n’est jamais un POST', async () => {
   const avant = w.db.prepare('SELECT total_changes()').pluck().get();
   for (const chemin of chemins) for (const appel of [w.portes.session, w.portes.jeton]) await appel('GET', chemin);
   assert.equal(w.db.prepare('SELECT total_changes()').pluck().get(), avant);
-  assert.deepEqual(ROUTES_SEANCE.filter((r) => (r.methode as string) === 'POST').map((r) => r.chemin), ['/seances/:cle/commandes']);
+  // The two POST of the session are writes: the commands of the play, and the lease a device takes.
+  assert.deepEqual(ROUTES_SEANCE.filter((r) => (r.methode as string) === 'POST').map((r) => r.chemin), ['/seances/:cle/commandes', '/seances/:cle/bail']);
   await w.app.close();
 });
 

@@ -216,8 +216,11 @@ export type EtatCourse = z.infer<typeof schemaEtatCourse>;
 
 // ---- What the tool hands, and the element.
 
-/** The part of the context of the tool the race reads. The sheets already resolved: this file computes no design. */
-export interface ContexteCourse extends Partial<ContextePj> { combats_resolus?: Record<string, CombatResolu> }
+/**
+ * The part of the context of the tool the race reads: the starts of the ships by the key of their combat sheet, the same share
+ * the fight in space is born of (`vaisseaux`). Only their resolved figures are read: this file computes no design.
+ */
+export interface ContexteCourse extends Partial<ContextePj> { vaisseaux?: Readonly<Record<string, { combat: CombatResolu }>> }
 export type LectureCourse = Lecture<ContexteCourse>;
 
 const lus = new WeakMap<object, ElementCourse>();
@@ -267,7 +270,7 @@ export function engagerConcurrent(l: LectureCourse, c: ConcurrentElement, ordre:
     } };
   }
   const brut = 'combat' in c.source
-    ? (l.systeme?.combats_resolus && possede(l.systeme.combats_resolus, c.source.combat) ? l.systeme.combats_resolus[c.source.combat]! : null)
+    ? (l.systeme?.vaisseaux && possede(l.systeme.vaisseaux, c.source.combat) ? l.systeme.vaisseaux[c.source.combat]!.combat : null)
     : resoudreFicheCombat(c.source.libre).combat;
   if (!brut) return { raison: `La fiche de combat de « ${c.nom} » n’est pas dans la séance.` };
   const { combat } = ajusterCombat(brut, a);

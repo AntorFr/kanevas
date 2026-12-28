@@ -29,21 +29,26 @@ test('le module table porte un seul outil, table/seance : une aide pour tout sys
   assert.equal(NATURE_ELEMENTS, NATURE_LOT_ELEMENTS, 'la nature déclarée est celle que le service des éléments compte dans un lot');
 });
 
-test('swn/seance dépend des personnages et des vaisseaux, et apporte ses trois entités et les deux natures de son catalogue', () => {
+test('swn/seance dépend des personnages et des vaisseaux, et apporte ses trois entités, ses trois épisodes et les deux natures de son catalogue', () => {
   verifierDeclaration(swn);
   const regles = swn.outils.find((o) => o.cle === 'swn/seance')!;
   assert.deepEqual([regles.type, regles.portee, regles.dependances], ['aide', 'tous', ['swn/personnages', 'swn/vaisseaux']]);
   assert.deepEqual(swn.outils.filter((o) => o.seance).map((o) => o.cle), ['swn/seance']);
   const s = regles.seance!;
-  assert.deepEqual(s.modules().map((m) => [m.cle, m.role]), [['swn/pj', 'entite'], ['swn/pnj', 'entite'], ['swn/vaisseau', 'entite']]);
+  assert.deepEqual(s.modules().map((m) => [m.cle, m.role]), [
+    ['swn/pj', 'entite'], ['swn/pnj', 'entite'], ['swn/vaisseau', 'entite'], ['swn/sol', 'episode'], ['swn/espace', 'episode'], ['swn/course', 'episode'],
+  ]);
   // The hit points lost and given back serve a character and an NPC: one declaration, no measure twice.
   assert.deepEqual(s.mesures.map((m) => m.nom), [
     'swn.pv_perdus', 'swn.pv_rendus', 'swn.effort_engage', 'swn.effort_rendu',
     'swn.vaisseau.coque_perdue', 'swn.vaisseau.coque_rendue', 'swn.vaisseau.coque_reglee',
+    'swn.course.pv_perdus', 'swn.course.pv_rendus', 'swn.course.points', 'swn.course.points_chauffe',
   ]);
   // Only the characters are the players' own kind: a ship is theirs or their opponents'.
   assert.deepEqual(s.genresParticipant.map((g) => [g.genre, g.module, g.joueurs]), [['swn/pj', 'swn/pj', true], ['swn/pnj', 'swn/pnj', undefined], ['swn/vaisseau', 'swn/vaisseau', undefined]]);
-  assert.deepEqual([s.genresElement, s.genresEffet, s.jets], [[], undefined, undefined]);
+  // Each episode is born of its own genre of element.
+  assert.deepEqual(s.genresElement.map((g) => g.genre), ['swn/rencontre', 'swn/engagement', 'swn/course']);
+  assert.deepEqual([s.genresEffet, s.jets], [undefined, undefined]);
   assert.deepEqual(regles.catalogue?.natures.map((n) => n.nom), ['profils', 'vaisseaux_combat']);
   assert.deepEqual([typeof regles.donnees?.compter, typeof regles.donnees?.effacer], ['function', 'function']);
   // A kind it does not bring starts nothing, and reports nothing.
@@ -80,7 +85,8 @@ test('un vaisseau ne s’amorce qu’une fois le lecteur des fiches de combat po
 test('les routes du module table sont chargées par import différé, et toutes sous l’adresse de la séance', () => {
   assert.equal(typeof table.routes, 'function');
   const adresses: string[] = [];
-  const app = { route: ({ url }: { url: string }) => { adresses.push(url); }, addHook: () => {} };
+  const noter = (url: string) => { adresses.push(url); };
+  const app = { route: ({ url }: { url: string }) => noter(url), get: noter, post: noter, put: noter, delete: noter, addHook: () => {} };
   const garde = () => async () => {};
   const porte = porteSession(garde as never);
   assert.equal(porte.racine, '/api/univers/:id/outils/table');

@@ -103,6 +103,12 @@ export const swn: DeclarationModule = {
     (await import('./routes-vaisseaux.js')).routesVaisseaux(app, garde);
     (await import('./routes-personnages.js')).routesPersonnages(app, garde);
     // The session rules start a ship from its combat sheet, read with the figures of its design: same cycle, same remedy.
-    (await import('./seance/index.js')).brancherLectureCombats((await import('../../services/swn/lecture-combat.js')).lireCombats);
+    const combats = await import('../../services/swn/lecture-combat.js');
+    (await import('./seance/index.js')).brancherLectureCombats(combats.lireCombats);
+    // The block « Combat » of a lore sheet reads the combat sheets through the same reader.
+    (await import('./seance/blocs-fiche.js')).brancherBlocCombats(combats);
+    // What the import of a catalogue does not give: one profile, one resolved combat sheet, what belongs to a sheet.
+    const seance = await import('./seance/routes.js');
+    seance.enregistrerSeanceSwn(app, seance.porteSession(garde));
   },
 };

@@ -588,7 +588,7 @@ const course = (() => {
   const lecture = {
     etat: (espace: string) => etats[espace], espaces: (prefixe: string) => Object.keys(etats).filter((e) => e.startsWith(prefixe)), participant: (cle: string) => participants[cle],
     element: (cle: string) => { const e = ELEMENTS.find((x) => x.cle === cle); return e && { cle, genre: e.genre, forme: e.forme, donnees: e.donnees }; },
-    systeme: { combats_resolus: COMBATS_RESOLUS_EXEMPLE }, le: '2030-01-09T21:00:00.000Z',
+    systeme: { vaisseaux: VAISSEAUX_EXEMPLE }, le: '2030-01-09T21:00:00.000Z',
   } as unknown as LectureCourse;
   const ne = moduleCourse.naitre!(lecture, { cle: COURSE, genre: 'swn/course', forme: 1, donnees: ELEMENT_COURSE } as never, undefined as never);
   let etat = ne.etat;
@@ -749,7 +749,7 @@ export const SEANCE_EXEMPLE: SeanceExemple = composerSeanceExemple({
   ],
   contributions: {
     // PROVISIONAL: what each tool hands the page so that its rules run without the server.
-    'swn/seance': { ...CONTEXTE_PNJ, vaisseaux: VAISSEAUX_EXEMPLE, vaisseaux_combat: FICHES_COMBAT_EXEMPLE, combats_resolus: COMBATS_RESOLUS_EXEMPLE },
+    'swn/seance': { ...CONTEXTE_PNJ, vaisseaux: VAISSEAUX_EXEMPLE, vaisseaux_combat: FICHES_COMBAT_EXEMPLE },
     'swn/personnages': { catalogue: '4.2', reglages: '1' },
   },
   fichiers: FICHIERS,

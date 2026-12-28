@@ -25,7 +25,8 @@ const [MAELLE] = JSON.parse(readFileSync('src/outils/swn/exemples/personnages-es
 const VIGIE_PROFIL = { v: 1, espece: 'humain', dv: 1, pv_fixe: 4, ca: 12, attaque: 1, moral: 8, competence: 1, sauvegarde: 15, deplacement_m: 10, bonus_degats: 0, actions: [] };
 const CTX: ContexteCourse & Partial<ContextePnj> = {
   profils: { vigie: { nom: 'Vigie', version: 1, donnees: VIGIE_PROFIL as unknown as Profil } }, armes: {},
-  personnages: { catalogue: { version, natures } as Catalogue, reglages: { version: '1' } }, combats_resolus: COMBATS_RESOLUS_EXEMPLE,
+  personnages: { catalogue: { version, natures } as Catalogue, reglages: { version: '1' } },
+  vaisseaux: Object.fromEntries(Object.entries(COMBATS_RESOLUS_EXEMPLE).map(([cle, combat]) => [cle, { combat }])),
 };
 
 const COLIBRI = 'vaisseau.le-colibri';

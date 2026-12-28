@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-import type { ContexteVerification } from '../../declaration.js';
 import { VUES_PARTICIPANT } from '../../table/seance/entree.js';
 import { CAMPS, MEMBRES_MAX } from './pnj.js';
 import { MOTIF_CLE_PROFIL } from './profil.js';
@@ -10,6 +9,16 @@ import { NATURE_PROFILS, PROFONDEUR_BASE, schemaAjustementsProfil } from './type
  * The genre of element `swn/rencontre` (session model § 7.5): a ground fight as it is prepared, before anyone plays. The
  * episode module `swn/sol` reads it at its birth, and takes the same lines when something enters in the middle of a fight.
  */
+
+/**
+ * What the check reads of the catalogue: the two readers of `ContexteVerification` (`src/outils/declaration.ts`), said again
+ * here. This file is pure and the page loads it (the sentences of the ground fight): it imports nothing of the declaration,
+ * which reaches the services.
+ */
+interface ContexteVerification {
+  existe(nature: string, cle: string): boolean;
+  donnees(nature: string, cle: string): Record<string, unknown> | null;
+}
 
 /** The genre of element, and its shape. */
 export const GENRE_RENCONTRE = 'swn/rencontre';

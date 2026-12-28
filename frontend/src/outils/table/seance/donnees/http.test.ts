@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import * as paquet from '../../../../../../src/outils/table/seance/paquet';
 import * as portes from '../../../../../../src/outils/table/seance/portes';
 import { ROUTES_SEANCE, schemaEtatsLus, schemaJeuLu, schemaLotCommandes, schemaPreparation, schemaVersionsLues, schemaVueLue } from '../../../../../../src/outils/table/seance/portes';
 import { SEANCE_EXEMPLE as S } from '../../../../../../src/outils/swn/seance/exemples/seance-exemple';
@@ -136,9 +137,9 @@ test('chaque adresse que la page appelle est une route nommée par les contrats,
     const chemin = adresse.slice('/api/univers/7/outils/table/seance'.length).split('?')[0]!;
     assert.ok(routes.some((r) => r.methode === methode && r.motif.test(chemin)), `${methode} ${chemin}`);
   }
-  // A route names its body and its answer by the name of a schema this file exports.
+  // A route names its body and its answer by the name of a schema `portes.ts` exports, or `paquet.ts` for what a device takes away.
   for (const r of ROUTES_SEANCE) for (const nom of [('corps' in r ? r.corps : undefined), ('reponse' in r ? r.reponse : undefined)]) {
-    if (nom !== undefined) assert.equal(typeof (portes as Record<string, unknown>)[nom], 'object', `${r.methode} ${r.chemin}: ${nom}`);
+    if (nom !== undefined) assert.equal(typeof ({ ...paquet, ...portes } as Record<string, unknown>)[nom], 'object', `${r.methode} ${r.chemin}: ${nom}`);
   }
   assert.equal(new Set(ROUTES_SEANCE.map((r) => `${r.methode} ${r.chemin}`)).size, ROUTES_SEANCE.length);
   assert.ok(schemaVersionsLues.safeParse({ versions: { fil: 4, 'entite:pj.a': 0 }, seance: 2, bail: null, preparation: 'p1' } satisfies VersionsLues).success);

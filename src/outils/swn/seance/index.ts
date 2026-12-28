@@ -8,8 +8,16 @@ import {
 } from '../../../services/swn/table-vaisseaux.js';
 import type { DeclarationAide } from '../../declaration.js';
 import type { ModuleSeance } from '../../table/seance/contrat.js';
+import { outilsSeanceSwn } from './assistant.js';
+import { blocCombat } from './blocs-fiche.js';
+import { MESURES_COURSE, course } from './course.js';
+import { genreCourse } from './elements-course.js';
+import { genreEngagement } from './elements-espace.js';
+import { genreRencontre } from './elements-sol.js';
+import { espace } from './espace.js';
 import { CLE_PJ, MESURES_PJ, ecartsRafraichir as rafraichirPj, modulePj, type ContextePj, type EtatPj } from './pj.js';
 import { MODULE_PNJ, pnj } from './pnj.js';
+import { sol } from './sol.js';
 import {
   MESURES_VAISSEAU, MODULE_VAISSEAU, ecartsRafraichir as rafraichirVaisseau, schemaAmorceVaisseau, vaisseau, type EtatVaisseau,
 } from './vaisseau.js';
@@ -31,8 +39,9 @@ const combats: LireCombats = (db, acteur, universId, cles) => {
  * The rules of the game system for the session of play (AD-seance-1): entities, episodes, the combat profile of an NPC,
  * the combat sheet of a ship, the report. It needs the characters and the ships, whose sheets it reads through their own
  * functions. It brings the three entities (a character, an NPC or a squad, a ship) and the two natures of its catalogue
- * (`profils`, `vaisseaux_combat`); the episodes and the genres of element come with their own modules. The contribution is
- * what holds the activation rule: this tool is never active without the core of the session.
+ * (`profils`, `vaisseaux_combat`), the three episodes (the fight on the ground, the fight in space, the race) and the genre of
+ * element each one is born of. The contribution is what holds the activation rule: this tool is never active without the core
+ * of the session.
  */
 export const swnSeance: DeclarationAide = {
   cle: 'swn/seance', libelle: 'Règles de séance', description: 'Les règles de Stars Without Number pour la séance de jeu : personnages, PNJ, vaisseaux, combats, course.',
@@ -44,6 +53,10 @@ export const swnSeance: DeclarationAide = {
     [natureProfils, { nature: natureVaisseauxCombat, stockage: stockageVaisseauxCombat, verifier: verifierElementCombat }],
     { lister: retraitsSeance, poser: poserRetraitSeance, compter: compterRetraitsSeance, effacer: effacerRetraitsSeance },
   ),
+  // The tools of an agent for the two catalogues: it prepares and reads back, it never plays.
+  outilsAssistant: outilsSeanceSwn,
+  // On a lore sheet: the profile and the combat sheet that ARE this sheet, and those that belong to it.
+  blocsFiche: blocCombat,
   // What the tool keeps besides its catalogue: the durable states of the named NPCs and of the ships.
   donnees: {
     compter: (db, portee) => [
@@ -58,9 +71,12 @@ export const swnSeance: DeclarationAide = {
     },
   },
   seance: {
-    modules: () => [modulePj as unknown as ModuleSeance, pnj as unknown as ModuleSeance, vaisseau as unknown as ModuleSeance],
+    modules: () => [
+      modulePj as unknown as ModuleSeance, pnj as unknown as ModuleSeance, vaisseau as unknown as ModuleSeance,
+      sol as unknown as ModuleSeance, espace as unknown as ModuleSeance, course as unknown as ModuleSeance,
+    ],
     // The hit points lost and given back are one measure for a character and for an NPC: declared once.
-    mesures: [...MESURES_PJ, ...MESURES_VAISSEAU],
+    mesures: [...MESURES_PJ, ...MESURES_VAISSEAU, ...MESURES_COURSE],
     // Only the characters are the players' own kind: a ship is theirs or their opponents', which its state says, not its kind.
     genresParticipant: [
       { genre: CLE_PJ, module: CLE_PJ, libelle: 'Personnage', joueurs: true },
@@ -76,7 +92,8 @@ export const swnSeance: DeclarationAide = {
       if (genre === MODULE_VAISSEAU) return rafraichirVaisseau(espace, etat as EtatVaisseau, schemaAmorceVaisseau.parse(amorce));
       return [];
     },
-    genresElement: [],
+    // What each episode is born of: an encounter (`swn/sol`), an engagement (`swn/espace`), a race (`swn/course`).
+    genresElement: [genreRencontre, genreEngagement, genreCourse],
     // A ship is held by those aboard (`participants` of its module), an NPC by nobody.
     lies: (db, universId, compteId) => personnagesLies(db, universId, compteId),
     amorcer: (db, acteur, universId, { genre, source }) => {
@@ -88,7 +105,12 @@ export const swnSeance: DeclarationAide = {
     reserve: (db, acteur, universId) => [
       ...reservePersonnages(db, acteur, universId), ...reservePnj(db, acteur, universId), ...reserveVaisseaux(db, acteur, universId, combats),
     ],
-    descendre: (db, acteur, universId) => ({ ...descendrePnj(db, acteur, universId), personnages: descendrePersonnages(db, acteur, universId) }),
+    // `vaisseaux`: the start of every combat sheet that has its figures, by its key. The fight in space is born of them and the
+    // race copies their figures; without them a line that names a combat sheet cannot come in.
+    descendre: (db, acteur, universId) => ({
+      ...descendrePnj(db, acteur, universId), personnages: descendrePersonnages(db, acteur, universId),
+      vaisseaux: Object.fromEntries(reserveVaisseaux(db, acteur, universId, combats).map((r) => [r.source, r.amorce])),
+    }),
     contexte: (part) => part,
     // The report of a character is not written yet: nothing is proposed for it, so nothing is written.
     proposerReport: (db, acteur, universId, p) => {

@@ -9,10 +9,11 @@
 // What a registered component receives: nothing but what its line says. It reads the session with the hooks of
 // `donnees/contexte.tsx` (`useSeance`, `useEtats`, `useEcritureOuverte`) and the state of the shell with `useCoquille`
 // (`etat.ts`). It mounts neither `CommandesSurface` nor `CentreSurface` nor `useEtatDeVue`: the shell does, once.
-import type { LucideIcon } from 'lucide-react';
+import { Dices, type LucideIcon } from 'lucide-react';
 
 import type { SeanceOuverte } from '../donnees/contexte';
 import { OUTILS_SEANCE, type ComposantCharge } from '../modules';
+import { COQUILLE_NOTES } from '../notes/registre';
 import { ONGLETS, type CleOnglet } from './onglets';
 
 /** The shape of the key of a panel: lower case, digits and hyphens (it rides in the state of the view, `EtatVue.panneau.onglet`). */
@@ -56,31 +57,36 @@ export interface PanneauSeance {
  * - `parties`: its tabs. - `panneaux`: its panels.
  * - `scene`: the left of the bar, where we are in the session (the scene under way; it opens the panel it wants).
  * - `regie`: the right-hand column, 344 px wide, the whole height under the bar. It draws its own ground.
+ * - `messages`: the brief messages, mounted once over the centre whatever the tab and the panel. It lays itself out.
  */
 export interface CoquilleOutil {
   parties?: readonly PartieSeance[];
   panneaux?: readonly PanneauSeance[];
   scene?: ComposantCharge<object>;
   regie?: ComposantCharge<object>;
+  messages?: ComposantCharge<object>;
 }
 
-/** Everything that fills the shell, gathered: one part per tab at most, the panels in order, one scene, one column. */
+/** Everything that fills the shell, gathered: one part per tab at most, the panels in order, one scene, one column, one place for the messages. */
 export interface RegistreCoquille {
   parties: Readonly<Partial<Record<CleOnglet, PartieSeance>>>;
   panneaux: readonly PanneauSeance[];
   scene: ComposantCharge<object> | null;
   regie: ComposantCharge<object> | null;
+  messages: ComposantCharge<object> | null;
 }
 
 /**
  * Gathers the lines of the core, then of each tool. It throws, when the page loads, on a tab filled twice, on a panel key
- * that is not one or is registered twice, and on a second scene or a second column: a slip of assembly, never a state of play.
+ * that is not one or is registered twice, and on a second scene, a second column or a second place for the messages: a slip of
+ * assembly, never a state of play.
  */
 export function rassemblerCoquille(socle: CoquilleOutil, outils: readonly { outil: string; coquille?: CoquilleOutil }[]): RegistreCoquille {
   const parties: Partial<Record<CleOnglet, PartieSeance>> = {};
   const panneaux: PanneauSeance[] = [];
   let scene: ComposantCharge<object> | null = null;
   let regie: ComposantCharge<object> | null = null;
+  let messages: ComposantCharge<object> | null = null;
   const poser = (c: CoquilleOutil, qui: string): void => {
     for (const p of c.parties ?? []) {
       if (!(ONGLETS as readonly string[]).includes(p.onglet)) throw new Error(`Shell registry: « ${p.onglet} » (${qui}) is not a tab.`);
@@ -100,17 +106,33 @@ export function rassemblerCoquille(socle: CoquilleOutil, outils: readonly { outi
       if (regie) throw new Error(`Shell registry: the right-hand column is filled twice (${qui}).`);
       regie = c.regie;
     }
+    if (c.messages) {
+      if (messages) throw new Error(`Shell registry: the place of the messages is filled twice (${qui}).`);
+      messages = c.messages;
+    }
   };
   poser(socle, 'core');
   for (const o of outils) if (o.coquille) poser(o.coquille, o.outil);
-  return { parties, panneaux, scene, regie };
+  return { parties, panneaux, scene, regie, messages };
 }
 
 /**
- * The lines of the core itself: the notes, the map, the scene of the bar, the column, the panels of the thread. EMPTY for
- * now: each slice names its line in its assembly sheet.
+ * The lines of the core itself: the notes and the scene of the bar (`notes/`), the panel of the dice and of the journal and the
+ * brief messages (`journal/`), the enlarged players' screen (`joueurs/`), and the column. The map has no line yet. Each slice
+ * names its line in its assembly sheet.
  */
-export const SOCLE_COQUILLE: CoquilleOutil = {};
+export const SOCLE_COQUILLE: CoquilleOutil = {
+  parties: [...COQUILLE_NOTES.parties],
+  panneaux: [
+    ...COQUILLE_NOTES.panneaux,
+    { cle: 'journal', charger: () => import('../journal/panneau'), touche: { nom: 'Dés et journal', icone: Dices }, auMj: true },
+    // The key the block of the column opens (`PANNEAU_ECRAN` of `joueurs/bloc-ecran.tsx`), written out: this file loads no screen.
+    { cle: 'ecran-joueurs', charger: () => import('../joueurs/panneau-ecran'), auMj: true },
+  ],
+  scene: COQUILLE_NOTES.scene,
+  regie: () => import('./regie'),
+  messages: () => import('../journal/bandeau'),
+};
 
 /** What fills the shell of the game screen: the lines of the core, then those of each tool that brings session modules. */
 export const COQUILLE: RegistreCoquille = rassemblerCoquille(SOCLE_COQUILLE, OUTILS_SEANCE);

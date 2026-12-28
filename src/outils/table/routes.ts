@@ -22,6 +22,7 @@ import {
 } from '../../services/table/seances.js';
 import type { Acteur } from '../../services/types.js';
 import { CLE_SOCLE_SEANCE } from './activation.js';
+import { enregistrerHorsLigne } from './routes-hors-ligne.js';
 import { schemaEtatsDemande, schemaJournalRegler } from './seance/portes.js';
 
 const RACINE = '/api/univers/:id/outils/table';
@@ -190,6 +191,9 @@ export function enregistrerTable(app: FastifyInstance, porte: Porte): void {
     if (f.type.startsWith('image/')) return reply.type(f.type).header('Content-Disposition', 'inline').send(f.flux);
     return reply.type('application/octet-stream').header('Content-Disposition', dispositionAttachement(f.nom)).send(f.flux);
   });
+
+  // The package, the lease, the freshness and the upload: on both doors, the app takes a session away by token.
+  enregistrerHorsLigne(app, porte, { moteur: moteurSeance, signaler });
 
   // The stream is a matter of the screens (as AD-battlemap-api-6): a script reads `…/versions`.
   if (porte.jeton) return;

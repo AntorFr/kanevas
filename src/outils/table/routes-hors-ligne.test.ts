@@ -47,8 +47,10 @@ async function monter() {
   // The door of the screens, whose root the token door follows under `/api/v1`.
   const nue = porteSession(() => async () => undefined);
   const racines = { site: nue.racine, jeton: nue.racine.replace('/api/', '/api/v1/') };
+  // The module without its own routes: they lay these five addresses with the engine of the server, and this test lays them with
+  // an engine it holds (seeded chance, a clock it counts).
   const app = await monterApp({
-    modules: [table], ouvertes: [registerBouchonRoutes],
+    modules: [{ ...table, routes: undefined }], ouvertes: [registerBouchonRoutes],
     gardees: [registerOutilsRoutes, async (scope: FastifyInstance) => {
       enregistrerHorsLigne(scope, { ...nue, garde: garde(scope, nue.acteur, nue.universId) }, options);
     }],

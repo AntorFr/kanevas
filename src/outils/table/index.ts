@@ -1,6 +1,7 @@
 import { donneesSeance, retirerDelegations } from '../../services/table/donnees.js';
 import type { DeclarationAide, DeclarationModule } from '../declaration.js';
 import { CLE_SOCLE_SEANCE } from './activation.js';
+import { outilsSeance } from './assistant.js';
 
 /** The nature a batch of the import counts the elements of preparation under (`NATURE_LOT_ELEMENTS` of `services/table/elements.ts`). */
 export const NATURE_ELEMENTS = 'elements';
@@ -25,6 +26,8 @@ export const tableSeance: DeclarationAide = {
     appliquer: async (db, acteur, universId, cible, corps) =>
       (await import('../../services/table/elements.js')).poserElements(db, acteur, universId, { scenario: String(cible) }, corps),
   },
+  // The tools of an agent: it prepares a session and reads it back, it never plays.
+  outilsAssistant: outilsSeance,
   ecran: { libelle: 'Séances', icone: 'Dices', phrase: 'Préparer une séance et la mener à la table', groupe: 'univers' },
 };
 

@@ -1,10 +1,9 @@
-import { z } from 'zod';
-
 import type { Db } from '../../db/db.js';
 import type { ContributionSeance } from '../../outils/declaration.js';
-import { MODULE_SOCLE, schemaCleParticipant } from '../../outils/table/seance/entree.js';
+import { MODULE_SOCLE } from '../../outils/table/seance/entree.js';
 import { documentDe } from '../../outils/table/seance/frontiere.js';
-import { schemaBailDemande, schemaPlume, type Bail, type StatutBail, type VersionModule } from '../../outils/table/seance/paquet.js';
+import { schemaBailDemande, type Bail, type StatutBail, type VersionModule } from '../../outils/table/seance/paquet.js';
+import { FRAICHEURS, schemaFraicheur, type Fraicheur } from '../../outils/table/seance/portes.js';
 import type { EtatFil } from '../../outils/table/seance/types-fil.js';
 import { empreinte } from '../empreintes.js';
 import { ErreurService, introuvable } from '../erreurs.js';
@@ -119,17 +118,8 @@ export function rendreBail(db: Db, moteur: Moteur, acteur: Acteur, universId: nu
   }).immediate();
 }
 
-/** What a sheet became since the session copied it (§ 11.1): the same, changed, or no longer readable. */
-export const FRAICHEURS = ['meme', 'change', 'illisible'] as const;
-/**
- * The answer of `GET …/fraicheur`: the lease that holds the session if there is one, and, for each participant that has a sheet
- * its tool can read again, whether refreshing it would change something. An improvised participant is left out.
- */
-export const schemaFraicheur = z.strictObject({
-  bail: schemaPlume.nullable(),
-  participants: z.array(z.strictObject({ cle: schemaCleParticipant, nom: z.string().min(1).max(200), fraicheur: z.enum(FRAICHEURS) })),
-});
-export type Fraicheur = z.infer<typeof schemaFraicheur>;
+// The shape of the answer of `GET …/fraicheur` is with the other shapes read (`portes.ts`); kept here by name for those who import it.
+export { FRAICHEURS, schemaFraicheur, type Fraicheur };
 
 /**
  * Whether the sheets the session copied have changed on the site (`GET …/fraicheur`), for a GM outside player mode. What is
