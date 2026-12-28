@@ -36,8 +36,6 @@ export interface PageSeance {
   aller(requete: Record<string, string>, alors?: () => void): void;
   /** Says whether a draft would be lost by leaving. */
   noterBrouillon(brouillon: boolean): void;
-  /** The source of each participant this page wrote, by key: the preparation does not say it (`sourceDe`). */
-  sources: Map<string, string>;
 }
 const Contexte = createContext<PageSeance | null>(null);
 export const FournisseurPage = Contexte.Provider;

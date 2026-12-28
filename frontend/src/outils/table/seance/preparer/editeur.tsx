@@ -93,7 +93,7 @@ export function EditeurLu({ depart, lu, voisins, onFermer, onDupliquer, onRelire
     if (ecrit && !refuse) onFermer(lu ? undefined : nomLu);
   }
 
-  const titre = lu ? nomDElement(lu) : `Nouvel élément : ${libelleGenre(genre).toLowerCase()}`;
+  const titre = lu ? nomDElement(lu, lecture.preparation) : `Nouvel élément : ${libelleGenre(genre).toLowerCase()}`;
   const faute = [...fautes][0];
   return (
     <section className="sp-section sp-editeur" aria-labelledby="sp-editeur">
@@ -132,7 +132,7 @@ export function EditeurLu({ depart, lu, voisins, onFermer, onDupliquer, onRelire
         </div>
       )}
       {suppression && lu && (
-        <BoiteDialogue titre={`Supprimer « ${nomDElement(lu)} » ?`} texte={'seance' in porteur ? 'Il disparaît de cette séance.' : 'Il disparaît du scénario, donc de toutes les séances qui le jouent.'}
+        <BoiteDialogue titre={`Supprimer « ${nomDElement(lu, lecture.preparation)} » ?`} texte={'seance' in porteur ? 'Il disparaît de cette séance.' : 'Il disparaît du scénario, donc de toutes les séances qui le jouent.'}
           action="Supprimer l’élément" enCours={retirer.enCours} onFermer={() => setSuppression(false)}
           onConfirmer={() => void retirer.faire(async () => { await acces.retirerElement(porteur, lu.cle); dire.current(false); await relire(); }, 'Élément supprimé').then((ok) => { if (ok) onFermer(); })}>
           {retirer.erreur && <Alerte>{retirer.erreur}</Alerte>}

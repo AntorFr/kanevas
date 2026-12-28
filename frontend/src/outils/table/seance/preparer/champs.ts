@@ -143,12 +143,13 @@ function fondre(a: Noeud, b: Noeud): Noeud {
   };
 }
 
-/** What names an element for a reader: its title, its name, its label, what it cites, else its key. */
-export function nomDElement(e: Pick<ElementPaquet, 'cle' | 'donnees'>): string {
-  for (const champ of ['nom', 'titre', 'libelle', 'fonction', 'son', 'fiche']) {
-    const v = e.donnees[champ];
-    if (typeof v === 'string' && v !== '') return v;
-  }
+/** What names an element for a reader: its title, its name, its label, what it cites (by its name when `p` knows it), else its key. */
+export function nomDElement(e: Pick<ElementPaquet, 'cle' | 'donnees'>, p?: Pick<PreparationJouee, 'scenes' | 'fiches'>): string {
+  const texte = (champ: string): string | undefined => { const v = e.donnees[champ]; return typeof v === 'string' && v !== '' ? v : undefined; };
+  for (const champ of ['nom', 'titre', 'libelle', 'fonction']) { const v = texte(champ); if (v !== undefined) return v; }
+  const [son, fiche] = [texte('son'), texte('fiche')];
+  if (son !== undefined) return p?.scenes.flatMap((s) => s.sons).find((x) => x.cle === son)?.nom ?? son;
+  if (fiche !== undefined) return (p?.fiches && Object.hasOwn(p.fiches, fiche) ? p.fiches[fiche]!.nom : undefined) ?? fiche;
   return e.cle;
 }
 
@@ -253,15 +254,15 @@ export const natureCitee = (champ: string): NatureCitee | undefined => CITE[cham
  * `voisins` are the elements of the list that carries it, by the keys that list knows.
  */
 export function citables(p: PreparationJouee, voisins: readonly Pick<ElementPaquet, 'cle' | 'genre' | 'donnees'>[]): Record<NatureCitee, Citable[]> {
-  const parGenre = (...genres: string[]): Citable[] => voisins.filter((e) => genres.includes(e.genre)).map((e) => ({ cle: e.cle, nom: nomDElement(e) }));
+  const parGenre = (...genres: string[]): Citable[] => voisins.filter((e) => genres.includes(e.genre)).map((e) => ({ cle: e.cle, nom: nomDElement(e, p) }));
   const uniques = (liste: Citable[]): Citable[] => [...new Map(liste.map((c) => [c.cle, c])).values()];
   const scenes = p.scenes.map((s) => ({ cle: s.cle, nom: s.titre }));
   const artefacts = p.artefacts.map((a) => ({ cle: a.cle, nom: typeof a.manifeste.nom === 'string' ? a.manifeste.nom : a.cle }));
   return {
     compteur: parGenre('compteur'), moment: parGenre('moment'), suivi: parGenre('suivi'), jalon: parGenre('jalon'), trouvaille: parGenre('trouvaille'),
-    son: uniques(p.scenes.flatMap((s) => s.sons.map((x) => ({ cle: x.cle, nom: x.cle })))),
+    son: uniques(p.scenes.flatMap((s) => s.sons.map((x) => ({ cle: x.cle, nom: x.nom ?? x.cle })))),
     fichier: uniques(p.scenes.flatMap((s) => s.fichiers.map((x) => ({ cle: x.cle, nom: x.nom })))),
-    scene: scenes, lieu: [...scenes, ...voisins.map((e) => ({ cle: e.cle, nom: nomDElement(e) }))],
+    scene: scenes, lieu: [...scenes, ...voisins.map((e) => ({ cle: e.cle, nom: nomDElement(e, p) }))],
     participant: p.participants.map((x) => ({ cle: x.cle, nom: x.nom })),
     artefact: artefacts, affichage: [...parGenre('image', 'action'), ...artefacts],
     episode: voisins.filter((e) => !estDuSocle(e.genre)).map((e) => ({ cle: e.cle, nom: nomDElement(e) })),

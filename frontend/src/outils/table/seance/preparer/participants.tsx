@@ -1,7 +1,7 @@
 import { Pencil, Plus, Trash2, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { Alerte, BoiteDialogue, Bouton, BoutonIcone, Champ } from '../../../../ui';
+import { Alerte, Avatar, BoiteDialogue, Bouton, BoutonIcone, Champ } from '../../../../ui';
 import type { Membre } from '../donnees/entourage';
 import type { ParticipantAttendu } from '../donnees/port';
 import { OUTILS_SEANCE } from '../modules';
@@ -30,7 +30,7 @@ export function nomDuGenre(genre: string, genres: ReadonlyMap<string, string> = 
 
 /** Who is expected at the table, and who holds whom on their own screen. */
 export function Participants() {
-  const { acces, entourage, lecture, emportee, relire, sources } = usePage();
+  const { acces, entourage, lecture, emportee, relire } = usePage();
   const geste = useGeste();
   const confier = useGeste();
   const genres = useGenres();
@@ -49,16 +49,15 @@ export function Participants() {
 
   const poser = (changer: (liste: ParticipantAPoser[]) => ParticipantAPoser[], dit: string): Promise<boolean> => {
     setAvis(null);
-    const lus = participantsAPoser(participants, sources);
+    const lus = participantsAPoser(participants);
     if ('inconnus' in lus) {
-      setAvis(`La liste ne peut pas être changée d’ici : Kanevas ne dit pas de quelle fiche vient ${lus.inconnus.map((n) => `« ${n} »`).join(', ')}. Rien n’a été écrit.`);
+      setAvis(`La liste ne peut pas être changée d’ici : aucune fiche derrière ${lus.inconnus.map((n) => `« ${n} »`).join(', ')}. Rien n’a été écrit.`);
       return Promise.resolve(false);
     }
     return geste.faire(async () => {
       const liste = changer(lus.participants);
       await acces.poserParticipants(seance.cle, { version_lue: seance.version, participants: liste });
-      const apres = (await relire()).preparation.participants;
-      if (apres.length === liste.length) apres.forEach((p, i) => sources.set(p.cle, liste[i]!.source));
+      await relire();
     }, dit, relire);
   };
 
@@ -76,6 +75,7 @@ export function Participants() {
         <ul className="sp-liste">
           {participants.map((p, i) => (
             <li key={p.cle}>
+              <Avatar nom={p.nom} taille="moyen" image={p.portrait ? acces.adresseMedia(p.portrait) : null} />
               <span className="sp-nom">{p.nom}<small>{nomDuGenre(p.genre, genres)}</small></span>
               <span className="sp-confie">
                 <Champ etiquette={`« ${p.nom} » est tenu par`} liste value={p.confie ?? ''} disabled={confier.enCours}

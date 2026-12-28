@@ -113,7 +113,7 @@ function Groupe({ groupe, aCorriger, filtre, situe, onAjouter }: { groupe: Group
       {situes.length === 0 ? <p className="sp-vide">Rien encore : la scène n’a que son texte.</p> : (
         <ul className="sp-liste">
           {situes.map(({ element: e, place }, i) => {
-            const nom = nomDElement(e);
+            const nom = nomDElement(e, lecture.preparation);
             const [haut, bas] = [voisin(i, -1), voisin(i, 1)];
             const fige = !place || filtre || geste.enCours || (emportee && 'seance' in place.porteur);
             const origine = place && porteurDit(lecture, place);

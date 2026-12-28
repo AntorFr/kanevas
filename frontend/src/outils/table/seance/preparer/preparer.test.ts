@@ -61,7 +61,7 @@ test('le déroulé montre les scénarios et leurs préfixes, les scènes dans l�
   assert.deepEqual(lignes(html), ['La balise muette', 'Une dette à solder', 'Le quai 9', 'Le relais Kestrel', 'Le sillage']);
   assert.match(html, /Scénario principal/);
   assert.match(html, /<code>dette\.<\/code>/);
-  assert.match(html, new RegExp(`<a class="bouton principal" href="/univers/${UNIVERS_EXEMPLE}/outils/table/seance/${paquet.seance.cle}/jeu"`));
+  assert.match(html, new RegExp(`<a class="bouton principal" href="/univers/${UNIVERS_EXEMPLE}/outils/table/seance/${paquet.seance.cle}/jeu"[^>]*>.*? Ouvrir la séance</a>`));
   assert.equal(compter(html, /<summary>Lire la scène<\/summary>/g), paquet.scenes.length);
   assert.ok(html.includes('data-action="declencher-l-alarme"'), 'the prepared text is the server’s own HTML');
   for (const geste of ['Ajouter un scénario', 'Ajouter des scènes', 'Changer le préfixe de « Une dette à solder »', 'Retirer la scène « Le sillage » de la séance']) assert.ok(html.includes(geste), geste);
@@ -71,6 +71,10 @@ test('les participants : chacun son nom et qui le tient, la réserve à un clic 
   const html = await page('participants');
   assert.deepEqual(lignes(html), [...paquet.participants, ...paquet.reserve].map((p) => p.nom));
   assert.equal(compter(html, /est tenu par/g), paquet.participants.length);
+  // Each with their picture; whoever has none keeps their initials.
+  const media = paquet.fichiers.find((f) => f.cle === 'portrait-ilse-varn')!.media;
+  assert.equal(compter(html, new RegExp(`<img class="avatar-image" src="${media}"`, 'g')), 1);
+  assert.match(await page('participants', PREPAREE, { portraits: {} }), /<span class="avatar moyen" aria-hidden="true">IV<\/span>/);
   assert.match(html, /Ajouter quelqu’un/);
   assert.equal(compter(html, /Attendre<\/button>/g), paquet.reserve.length);
   const ouverte = await page('participants', { ...PREPAREE, seance: { statut: 'ouverte' } });
@@ -230,12 +234,17 @@ test('les scènes : la section d’un scénario annexe retrouve sa clé nue, une
   ]);
 });
 
-test('la source d’un participant : la réponse, puis ce que la page a écrit ; jamais devinée de sa clé', () => {
-  const p = (cle: string, source?: string) => ({ cle, pid: cle, genre: 'jeu/heros', nom: cle, ...(source ? { source } : {}) });
-  const connues = new Map([['heros.ilse', 'personnage:ilse']]);
-  assert.deepEqual([C.sourceDe(p('heros.ilse', 'autre'), connues), C.sourceDe(p('heros.ilse'), connues), C.sourceDe(p('heros.mina'), connues)], ['autre', 'personnage:ilse', null]);
-  assert.deepEqual(C.participantsAPoser([p('heros.ilse'), p('heros.mina')], connues), { inconnus: ['heros.mina'] });
-  assert.deepEqual(C.participantsAPoser([p('heros.ilse')], connues), { participants: [{ genre: 'jeu/heros', source: 'personnage:ilse', nom: 'heros.ilse' }] });
+test('les participants : chacun est réécrit avec sa source ; sans source, il est nommé et rien n’est deviné de sa clé', () => {
+  const p = (cle: string, source: string | null) => ({ cle, pid: cle, genre: 'jeu/heros', nom: cle, source });
+  assert.deepEqual(C.participantsAPoser([p('heros.ilse', 'personnage:ilse')]), { participants: [{ genre: 'jeu/heros', source: 'personnage:ilse', nom: 'heros.ilse' }] });
+  assert.deepEqual(C.participantsAPoser([p('heros.ilse', 'personnage:ilse'), p('heros.mina', null)]), { inconnus: ['heros.mina'] });
+});
+
+test('un élément porte le nom de ce qu’il cite : celui de la fiche, celui du son ; sa clé quand rien ne le dit', () => {
+  const p = { scenes: [{ cle: 'a', position: 0, titre: 'A', section: null, html: '', fichiers: [], sons: [{ cle: 'alarme', nom: 'Alarme du pont', media: 'x', lecture: 'bruitage' as const, boucle: false, gain_db: 0 }] }], fiches: { 'garrick-pell': { nom: 'Garrick Pell', portrait: null } } };
+  const nom = (donnees: Record<string, unknown>, q?: typeof p) => F.nomDElement({ cle: 'e', donnees }, q);
+  assert.deepEqual([nom({ son: 'alarme' }, p), nom({ fiche: 'garrick-pell' }, p), nom({ son: 'cloche' }, p), nom({ fiche: 'garrick-pell' }), nom({ titre: 'T', son: 'alarme' }, p), nom({})],
+    ['Alarme du pont', 'Garrick Pell', 'cloche', 'garrick-pell', 'T', 'e']);
 });
 
 test('un élément est écrit dans la liste qui le porte, sous la clé que cette liste connaît', () => {

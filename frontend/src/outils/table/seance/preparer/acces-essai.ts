@@ -19,7 +19,12 @@ export function preparationDuPaquet(paquet: Paquet, essai: EssaiPreparation = {}
   const appels: [string, ...unknown[]][] = [];
   const propres = new Set(essai.propres);
   let seance: SeanceLue = { ...paquet.seance, ouverte_le: null, close_le: null, bail: null, ...essai.seance };
-  let { scenarios, elements, participants, manques } = paquet;
+  let { scenarios, elements, manques } = paquet;
+  const media = (cle: string) => paquet.fichiers.find((f) => f.cle === paquet.portraits?.[cle])?.media ?? null;
+  // What only the server says: where someone comes from. The key stands for it here, and the names are the example's own.
+  let participants = paquet.participants.map((p) => ({ ...p, source: p.cle.slice(p.cle.indexOf('.') + 1), portrait: media(p.cle) }));
+  const fiches = Object.fromEntries(Object.entries(paquet.portraits ?? {}).filter(([cle]) => !cle.includes('.'))
+    .map(([cle, fichier]) => [cle, { nom: paquet.fichiers.find((f) => f.cle === fichier)?.nom, portrait: media(cle) }]));
   const scenes = paquet.scenes;
   const noter = <T>(nom: string, args: unknown[], rend: () => T): Promise<T> => {
     appels.push([nom, ...args]);
@@ -41,11 +46,11 @@ export function preparationDuPaquet(paquet: Paquet, essai: EssaiPreparation = {}
     supprimerSeance: (cle) => noter('supprimerSeance', [cle], () => {}),
     poserScenarios: (cle, c) => noter('poserScenarios', [cle, c], () => { scenarios = c.scenarios.map((s, position) => ({ position, fiche: s.fiche, prefixe: s.prefixe ?? '' })); return ecrit(); }),
     poserScenes: (cle, c) => noter('poserScenes', [cle, c], ecrit),
-    poserParticipants: (cle, c) => noter('poserParticipants', [cle, c], () => { participants = participants.filter((p) => c.participants.some((x) => x.nom === p.nom)); return ecrit(); }),
+    poserParticipants: (cle, c) => noter('poserParticipants', [cle, c], () => { participants = participants.flatMap((p) => { const x = c.participants.find((y) => y.genre === p.genre && y.source === p.source); return x ? [{ ...p, nom: x.nom ?? p.nom }] : []; }); return ecrit(); }),
     confier: (cle, participant, compteId) => noter('confier', [cle, participant, compteId], () => {}),
     lirePreparation: (cle) => noter('lirePreparation', [cle], () => {
       if (cle !== seance.cle) throw new ErreurAcces('introuvable');
-      return { seance, scenarios, preparation: { scenes, elements, participants, reserve: paquet.reserve, artefacts: artefacts.map(({ cle: c, manifeste, contenu }) => ({ cle: c, manifeste, contenu })), manques } };
+      return { seance, scenarios, preparation: { scenes, elements, participants, fiches, reserve: paquet.reserve, artefacts: artefacts.map(({ cle: c, manifeste, contenu }) => ({ cle: c, manifeste, contenu })), manques } };
     }),
     lireManques: (cle) => noter('lireManques', [cle], () => (manques = [])),
     lireElements: (p) => noter('lireElements', [p], () => ({ elements: porte(p), empreinte: '0'.repeat(32) })),

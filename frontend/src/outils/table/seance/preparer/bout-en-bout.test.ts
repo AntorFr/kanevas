@@ -99,9 +99,6 @@ async function soir(): Promise<{ m: Monde } & ReturnType<typeof acces>> {
   return { m, ...a };
 }
 
-/** What the page remembers of those it wrote. */
-const SOURCES = new Map([['heros.ilse-varn', 'ilse-varn'], ['barque.le-colibri', 'le-colibri']]);
-
 test('ce que la page relit puis réécrit tel quel ne change rien à la séance, version comprise', async () => {
   const { prep, m } = await soir();
   const { seance, scenarios, preparation } = await prep.lirePreparation('soir');
@@ -112,7 +109,7 @@ test('ce que la page relit puis réécrit tel quel ne change rien à la séance,
   const scenes = C.scenesAPoser(preparation.scenes, scenarios);
   assert.deepEqual(scenes.map((s) => s.section), ['le-quai', 'le-comptoir', undefined]);
   assert.equal((await prep.poserScenes('soir', { version_lue: 4, scenes })).version, 4);
-  const lus = C.participantsAPoser(preparation.participants, SOURCES);
+  const lus = C.participantsAPoser(preparation.participants);
   assert.ok('participants' in lus);
   assert.equal((await prep.poserParticipants('soir', { version_lue: 4, participants: lus.participants })).version, 4);
 });
@@ -121,7 +118,7 @@ test('retirer quelqu’un garde aux autres leur clé, leur identité et qui les 
   const { prep, m } = await soir();
   const avant = (await prep.lirePreparation('soir')).preparation.participants;
   await prep.confier('soir', avant[1]!.cle, m.lea);
-  const lus = C.participantsAPoser(avant, SOURCES);
+  const lus = C.participantsAPoser(avant);
   assert.ok('participants' in lus);
   await prep.poserParticipants('soir', { version_lue: 4, participants: lus.participants.slice(1) });
   const apres = (await prep.lirePreparation('soir')).preparation.participants;
@@ -276,7 +273,7 @@ describe('La page de préparation sur les vrais services (DOM réel)', { skip: p
     await dans(p).waitFor({ state: 'detached' });
     await bouton(p, 'Monter la scène « Le comptoir »').click();
     await dit(p, 'Scènes réordonnées');
-    assert.deepEqual(lire().scenes.map((s) => [s.cle, s.section]), [['le-quai', 'le-quai'], ['le-comptoir', 'dette.le-comptoir'], ['le-relais', 'le-relais']]);
+    assert.deepEqual(lire().scenes.map((s) => [s.cle, s.section]), [['le-quai', 'le-quai'], ['le-comptoir', 'le-comptoir'], ['le-relais', 'le-relais']]);
 
     await p.getByRole('tab', { name: 'Participants' }).click();
     await bouton(p, 'Attendre').first().click();
@@ -355,11 +352,20 @@ describe('La page de préparation sur les vrais services (DOM réel)', { skip: p
     await bouton(p, /^Relire l’élément/).click();
     await p.waitForFunction(() => [...document.querySelectorAll('input')].some((i) => i.value === 'cloche'));
 
-    // Nobody says where these two come from, and this page did not write them: nothing is guessed, nothing is lost.
+    // This page did not write these two: it was opened after them, and changes the list all the same.
+    const attendus = async () => (await prep.lirePreparation('soir')).preparation.participants.map((x) => [x.cle, x.source, x.nom]);
     await p.getByRole('tab', { name: 'Participants' }).click();
+    await bouton(p, 'Renommer « Ilse Varn »').click();
+    await dans(p).getByLabel('Nom').fill('Ilse');
+    await dans(p).getByRole('button', { name: 'Renommer' }).click();
+    await dit(p, 'Nom changé');
     await bouton(p, 'Retirer « Le Colibri » de la séance').click();
-    await p.getByText(/Kanevas ne dit pas de quelle fiche vient « Ilse Varn », « Le Colibri »/).waitFor();
-    assert.equal((await prep.lirePreparation('soir')).preparation.participants.length, 2);
+    await dit(p, '« Le Colibri » retiré');
+    assert.deepEqual(await attendus(), [['heros.ilse-varn', 'ilse-varn', 'Ilse']]);
+    await p.reload();
+    await bouton(p, 'Attendre').first().click();
+    await dit(p, '« Noor Castellan » attendu');
+    assert.deepEqual((await attendus()).map(([cle]) => cle), ['heros.ilse-varn', 'heros.noor-castellan']);
 
     emporter(m, 'soir');
     await p.goto(`${base}/univers/${m.u}/outils/table/seance/soir`);

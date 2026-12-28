@@ -76,22 +76,14 @@ export function scenesAPoser(scenes: readonly ScenePreparee[], scenarios: readon
 // ───────────────────────────────────────────────────────────── participants
 
 /**
- * The source of a participant, which the server asks back with the whole list and does not say in the preparation: the
- * answer once it carries one, else what this page wrote itself (`connues`, by key), else `null`. It is NEVER guessed from the
- * key, which drops the type of a sheet (`personnage:ilse-varn` gives `pj.ilse-varn`): a wrong source would make somebody else
- * of them, without the account they were handed to.
+ * The participants as they are written back, or the names of those that come from no sheet, which the list cannot name. The
+ * source is NEVER guessed from the key, which drops the type of a sheet (`personnage:ilse-varn` gives `pj.ilse-varn`): a wrong
+ * one would make somebody else of them, without the account they were handed to.
  */
-export const sourceDe = (p: ParticipantAttendu & { source?: string | null }, connues: ReadonlyMap<string, string> = new Map()): string | null =>
-  p.source ?? connues.get(p.cle) ?? null;
-
-/** The participants as they are written back, or the names of those whose source is not known. */
-export function participantsAPoser(
-  participants: readonly ParticipantAttendu[], connues: ReadonlyMap<string, string> = new Map(),
-): { participants: ParticipantAPoser[] } | { inconnus: string[] } {
-  const lus = participants.map((p) => ({ p, source: sourceDe(p, connues) }));
-  const inconnus = lus.filter((x) => x.source === null).map((x) => x.p.nom);
+export function participantsAPoser(participants: readonly ParticipantAttendu[]): { participants: ParticipantAPoser[] } | { inconnus: string[] } {
+  const inconnus = participants.filter((p) => !p.source).map((p) => p.nom);
   if (inconnus.length > 0) return { inconnus };
-  return { participants: lus.map(({ p, source }) => ({ genre: p.genre, source: source!, nom: p.nom })) };
+  return { participants: participants.map((p) => ({ genre: p.genre, source: p.source!, nom: p.nom })) };
 }
 
 // ───────────────────────────────────────────────────────────── elements

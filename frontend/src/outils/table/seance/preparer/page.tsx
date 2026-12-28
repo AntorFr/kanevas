@@ -57,7 +57,6 @@ export function PageLue({ univers, acces, entourage, lecture, relire, poserManqu
   const [suppression, setSuppression] = useState(false);
   const [depart, setDepart] = useState<(() => void) | null>(null);
   const brouillon = useRef(false);
-  const [sources] = useState(() => new Map<string, string>());
   const naviguer = useNavigate();
   const geste = useGeste();
   const { seance, preparation, aPart } = lecture;
@@ -86,8 +85,8 @@ export function PageLue({ univers, acces, entourage, lecture, relire, poserManqu
     ...(aPart.length === 0 ? [] : [{ id: 'a-part' as const, libelle: aRegler === 0 ? 'Joué à part' : `Joué à part (${aRegler})` }]),
   ];
   const actif = onglets.find((o) => o.id === requete.get('onglet'))?.id ?? 'deroule';
-  const page = useMemo((): PageSeance => ({ univers, acces, entourage, lecture, emportee, relire, poserManques, aller, noterBrouillon, sources }),
-    [univers, acces, entourage, lecture, emportee, relire, poserManques, aller, noterBrouillon, sources]);
+  const page = useMemo((): PageSeance => ({ univers, acces, entourage, lecture, emportee, relire, poserManques, aller, noterBrouillon }),
+    [univers, acces, entourage, lecture, emportee, relire, poserManques, aller, noterBrouillon]);
 
   return (
     <FournisseurPage value={page}>
@@ -96,7 +95,7 @@ export function PageLue({ univers, acces, entourage, lecture, relire, poserManqu
         <div className="tete-liste">
           <span className="glyphe-type"><NotebookPen size={20} strokeWidth={1.75} aria-hidden="true" /></span>
           <h1>{seance.titre}</h1>
-          <Link className="bouton principal" to={generatePath(CHEMIN_SEANCE_JEU, { id: String(univers), cible: seance.cle })}><CirclePlay size={14} strokeWidth={1.75} aria-hidden="true" /> Jouer</Link>
+          <Link className="bouton principal" to={generatePath(CHEMIN_SEANCE_JEU, { id: String(univers), cible: seance.cle })}><CirclePlay size={14} strokeWidth={1.75} aria-hidden="true" /> Ouvrir la séance</Link>
           {!emportee && <Menu etiquette="Autres gestes sur la séance" icone={Ellipsis} entrees={[
             { libelle: 'Modifier la séance', icone: Pencil, onChoisir: () => { geste.oublier(); setEnTete(true); } },
             { libelle: 'Supprimer la séance', icone: Trash2, danger: true, onChoisir: () => { geste.oublier(); setSuppression(true); } },

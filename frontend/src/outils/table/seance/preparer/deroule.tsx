@@ -136,7 +136,7 @@ function Scenes() {
                     <details className="sp-texte">
                       <summary>Lire la scène</summary>
                       <Markdown html={s.html} label={`Texte de « ${s.titre} »`} />
-                      {s.sons.length > 0 && <p className="sp-medias"><b>Sons</b> {s.sons.map((x) => x.cle).join(', ')}</p>}
+                      {s.sons.length > 0 && <p className="sp-medias"><b>Sons</b> {s.sons.map((x) => x.nom ?? x.cle).join(', ')}</p>}
                       {s.fichiers.length > 0 && <p className="sp-medias"><b>Images</b> {s.fichiers.map((x) => x.nom).join(', ')}</p>}
                     </details>
                   )}

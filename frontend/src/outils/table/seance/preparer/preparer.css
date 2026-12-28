@@ -12,6 +12,8 @@
 .sp-date { flex: none; white-space: nowrap; }
 .sp-suite { margin-top: var(--e-4); }
 .sp-entete { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e-1) var(--e-3); margin: var(--e-3) 0 0; font-size: var(--t-13); color: var(--texte-2); }
+/* The page may be the first one opened: the sheet's own styles, where this rule also is, are then not loaded. */
+.sp-page a.bouton { display: inline-flex; text-decoration: none; }
 .sp-page > .etat.alerte { margin-top: var(--e-4); }
 
 /* Rows */
@@ -90,7 +92,8 @@
   .sp-champs-tete, .sp-groupe { grid-template-columns: minmax(0, 1fr); }
   .sp-liste > li { flex-wrap: wrap; }
   .sp-element { flex-basis: 100%; }
-  .sp-confie { flex: 1 1 100%; }
+  /* Under the name and its gestures, which stay on one line. */
+  .sp-confie { flex: 1 1 100%; order: 1; }
   .sp-lignes:not(.simples) > li { flex-direction: column; }
   .sp-lignes:not(.simples) .sp-ligne-corps { width: 100%; }
 }
