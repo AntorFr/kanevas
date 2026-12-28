@@ -219,7 +219,9 @@ Nature `profils`, two levels. A profile inherits from a `base`: figures it does 
 
 ### The ships (`swn/vaisseau`)
 
-One hull, one place: the card of a ship, the notes and the space fight read and write the document `entite:<ship>`; the race keeps its own copies. The combat sheet is frozen RESOLVED at the start. The figures in play come from three layers, the last that speaks wins: the sheet and its variant, what the encounter adjusts, what the GM sets. Those aboard hold the ship. The durable state (`swn_vaisseaux_etat`) is written by the report only, over the version read; no row means intact, and only what differs is stored.
+One hull, one place: the card of a ship, the notes and the space fight read and write the document `entite:<ship>`; the race keeps its own copies. The combat sheet is frozen RESOLVED at the start. The figures in play come from three layers, the last that speaks wins: the sheet, what the encounter adjusts, what the GM sets. Those aboard hold the ship. The durable state (`swn_vaisseaux_etat`) is written by the report only, over the version read; no row means intact, and only what differs is stored.
+
+A ship has one set of figures. What the GM changes at the table (AC, armour, speed, hull at most, weapons, crew figures) and that differs from the sheet is a durable action, `regler_fiche` or `armer_fiche`: the report shows it as a line done by hand (`direDurable`), with what became of it since. A weapon to dodge belongs to an installation, never to a ship.
 
 ### The combat sheets of ships
 
@@ -231,7 +233,7 @@ Three episode modules, each born of an element of its own genre; `swn/seance` de
 
 ### The fight on the ground (`swn/sol`)
 
-An episode module (`src/outils/swn/seance/sol.ts`), born of an element `swn/rencontre` (`elements-sol.ts`). Its state holds the order, the turn, the shots to settle, what waits for a choice, the states laid and the smoke; hit points, Effort and resources stay in the entities. The app rolls and adds; the GM settles each shot, chooses who is in an area and reads morale. A squad throws one die per member standing; a blow goes to the first one standing and its excess is lost. A member taken out of a squad no longer counts in it. The answer of a player to a shot (`reaction`) is a delta on the settlement it answers and its daughter; the GM then settles again in place of the first one. The players' screen gets the order and the turn under drawn names, and no figure.
+An episode module (`src/outils/swn/seance/sol.ts`), born of an element `swn/rencontre` (`elements-sol.ts`). Its state holds the order, the turn, the shots to settle, what waits for a choice, the states laid and the smoke; hit points, Effort and resources stay in the entities. The app rolls and adds; the GM settles each shot, chooses who is in an area and reads morale. A squad throws one die per member standing; a blow goes to the first one standing and its excess is lost. A member taken out of a squad no longer counts in it. Morale is proposed at the first loss and when half of the group is down, once each; the GM may test it at any time, and nobody runs by themselves. A character who was hit is offered what their techniques, talents and class answer a blow with: throw the shot again, cancel it, absorb some of it (the catalogue mark `defense`, `schemaDefense`). An answer (`reaction`) is a delta on the settlement it answers and its daughter, and carries what it cost; the GM then settles again in place of the first one, which pays that cost again. A use « once per scene » is written by `swn/pj:usage`, a consequence of the answer: undone with it. The players' screen gets the order and the turn under drawn names, and no figure.
 
 ### The space fight (`swn/espace`)
 
@@ -251,14 +253,17 @@ A batch is written by the import of every catalogue (`PUT …/outils/swn/seance/
 | `GET /vaisseaux_combat/:cle` | a combat sheet with its figures (`combat`, `manques`) |
 | `GET /fiches/:fiche/profils` | the profile that IS this sheet, and those that belong to it |
 | `GET /fiches/:fiche/vaisseaux_combat` | the same for the combat sheets |
+| `GET /catalogue/:nature/:cle/usages` | what uses an element: `seances` still to play (where, in words), `profils` that inherit from it or call it in; the GM's |
+| `DELETE /catalogue/:nature/:cle?version=&confirme=true` | deletes an element the universe wrote |
+| `PUT /catalogue/:nature/:cle/original` `{version, confirme?}` | erases the universe's version of an element of the game system, which comes back, neither hidden nor withdrawn |
 
 By token only, at the addresses the session has for every tool: `GET /catalogue?niveau=&nature=&curseur=`, `PUT /catalogue/:nature/:cle/masque`, `PUT /catalogue/:nature/:cle/retrait`. As the import, they answer while the tool is off.
 
-Eleven MCP tools prepare the two catalogues (`src/outils/swn/seance/assistant.ts`); none plays. A write goes through the import, takes the version that was read as soon as the key exists, and writes the universe alone. They are the GM's, even when the tool is open to the players.
+Fifteen MCP tools prepare the two catalogues (`src/outils/swn/seance/assistant.ts`); none plays. A write goes through the import, takes the version that was read as soon as the key exists, and writes the universe alone. They are the GM's, even when the tool is open to the players.
 
 The page of the two catalogues is `frontend/src/outils/swn/seance/catalogues/`, a page of documents in the theme of the reader: `?onglet=profils|vaisseaux`, then `&element=<key>`, or `&nouveau=1` (`&copie=<key>`, `&base=<key>`). It writes the universe only; editing an element of the game system makes the universe's own. The form is drawn from the schemas the server checks (`champs.ts`); a field or a value without a French word fails a test. The figures of a hull taken from a design are read, never typed. The block « Combat » of a lore sheet (`src/outils/swn/seance/blocs-fiche.ts`) lists the profile and the combat sheet that ARE this sheet, then those that belong to it: profiles for the GM alone, ships as the service gives them to the reader.
 
-Removing an element written for the universe exists nowhere: it is hidden, not deleted.
+Deleting and going back to the original erase for good (`src/services/swn/suppression-catalogue.ts`). Both take the version that was read, and both answer 409 `element_utilise`, naming who uses the element, until the caller confirms. A closed session does not count. Nothing already in play changes. As the rest of the tidying, they answer while the tool is off.
 
 ## How the core finds the rules
 
@@ -391,9 +396,9 @@ opening of a session.
 `notes/` fills the tab « Notes », the scene of the bar, and three panels: `notes-scenes`, `notes-texte`, `notes-jet`.
 
 - A scene is read place by place (its moments, then its outcomes and asides). Each place has two halves: what the players see and hear, what is the GM's. While the tablet is shown to the players, the GM's half is not in the document.
-- The server renders `jet:` and `action:` links as inert marked spans. The page turns them into keys: an action sends `table/fil:agir`; a roll opens « Qui lance ? » and is written with its threshold, never a verdict.
+- The server renders `jet:` and `action:` links as inert marked spans. The page turns them into keys: an action sends `table/fil:agir`; a roll opens « Qui lance ? » and is written with its threshold. A roll asked by a way through carries that way (`sys.facon`): once its total is known, the page marks the way passed (total at least the threshold) or failed (`table/fil:marque`, daughter of what gave the total) and the text of that outcome is shown. A roll cited anywhere else says neither.
 - Reading another scene writes nothing. Launching one is a single command, so one undo takes its whole setting back.
-- A consequence is offered as a key; marking a way passed or failed applies nothing by itself.
+- A consequence is offered as a key; a mark applies nothing by itself. Only a way without a roll is marked by hand (« Fait »).
 - Where the GM is reading is the memory of the screen (`memoire.ts`), one per access, never the session's.
 
 ### The players' screen
@@ -416,7 +421,9 @@ opening of a session.
 - The figures of a character are computed by the Characters tool on the state of the session. Its catalogue is read by `donnees/part-outil.ts`: from the package in the app, from the server on the site. Without it, the sheet says so and keeps what the state says by itself.
 - A roll shows its dice and its total, never a verdict. The attribute of a skill is added after the dice, by a command that completes the roll: the sheet and the journal show the same total.
 - Who is in the scene is worked out: the hosts of its section, and whoever one of its episodes names.
-- While the tablet is shown to the players, no figure, no key and no NPC is in the document.
+- The tablet turned to the players shows every player character with its armour class and its hit points, set by − and +. No NPC, no sheet, no note, no typed box. « No hit points » is a rule of the players' SCREEN (the second display) alone.
+- A refusal is shown there only when it is about a player character (`Avis.espace`); any other stays for the GM.
+- « Fiche complète », on the panel of a player character, leads to the page of the Characters tool, with « Retour à la séance ». It is on when the server answers (`EtatAcces.mode === 'serveur'`, link not lost), and off with its reason otherwise.
 
 ### The fights on the ground
 

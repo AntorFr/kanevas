@@ -35,17 +35,18 @@ export interface Catalogue {
  *  - origines    : { code_competence_gratuite, codes_croissance[], codes_apprentissage[], codes_competences_rapides[] }
  *  - classes     : { relance_competence?, rate_touche? (dice codes: a re-roll offered after a skill test, an attack that hits anyway),
  *                  code: 'expert' | 'guerrier' | 'psychique' | 'aventurier' | 'expert_partiel' | 'guerrier_partiel'
- *                  | 'psychique_partiel', traits?: [{ nom, resume?, description? }] }
+ *                  | 'psychique_partiel', traits?: [{ nom, resume?, description? }], defense? }
  *  - talents     : { type: 'combat' | 'non_combat', repetable?, niveau_1?, niveau_2?, competence_bonus? (key | keys),
  *                  psychique?: 'requis' | 'interdit', effets_calc? }
  *      effets_calc: { pv_par_niveau?, ca_minimum?: { base, par_demi_niveau }, degats_competence?: 'distance' | 'melee',
  *                     mains_nues?: string[], initiative?, des_test?: { competence: key | 'choisie', des: 3 | 4, des_niveau_2?, situation? },
- *                     initiative_garde_meilleur?, rate_degats?: { formule, competence, niveau_min }, formation_psychique?, psychique_sauvage?, effort?, effort_sauvage?: [n1, n2] }
+ *                     initiative_garde_meilleur?, rate_degats?: { formule, competence, niveau_min }, formation_psychique?, psychique_sauvage?, effort?, effort_sauvage?: [n1, n2], defense? }
  *  - disciplines : { competence?: key (default: its own key), effort_seuils?: number[] }
- *  - techniques  : { discipline, niveau, base?, repetable? }   (`base`: the discipline's basic power, level 0)
+ *  - techniques  : { discipline, niveau, base?, repetable?, defense? }   (`base`: the discipline's basic power, level 0)
  *  - equipement  : { categorie, ca?, bouclier?, enc?, charges?, degats?, competence?, attribut?, proprietes?, bonus_toucher?,
  *                    sans_jet?, degats_fixes?, choc?, portee?, chargeur?, modes?, effet_calc?, reduction_degats?, notes_fiche? }
  *  - especes     : no effect (AD-personnages-6)
+ * `defense`: what answers a blow in session, read by the fight on the ground (`schemaDefense`, `seance/sol.ts`); this tool ignores it.
  */
 
 export interface Progression {

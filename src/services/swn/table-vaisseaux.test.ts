@@ -149,6 +149,8 @@ test('le report : les actions durables se listent, se cochent, et un choix qui n
   assert.deepEqual(lignes.map((l) => (l.sorte === 'durable' ? [l.entree, l.statut, l.jouable, l.libelle] : l)), [
     ['srv.3', 'a_faire', false, 'Créer la fiche de combat de « Le Butor »'], ['srv.5', 'a_defaire', false, 'Créer la fiche de combat de « Le Butor »'],
   ]);
+  const retouche = proposer(m, aReporter(enSeance(m, 'le-butor'), [durable(6, 'a_faire', { type: 'regler_fiche', valeurs: { ca: 17 } })]))[0]!;
+  assert.match(retouche.sorte === 'durable' ? retouche.libelle : '', /^« Le Butor » : CA 17 .*Modifier sa fiche de combat$/, 'une retouche des chiffres se dit pour ce qu\'elle est');
   const choisir = (n: number, statut: 'fait' | 'ecarte' | 'defait'): ChoixReport => ({ v: 1, sorte: 'durable', entree: `srv.${n}`, n: 1, statut });
   assert.deepEqual(reporter(m, p, [choisir(3, 'ecarte'), choisir(5, 'defait')]), {
     ecarts: [], durables: [{ entree: 'srv.3', n: 1, statut: 'ecarte', resultat: null }, { entree: 'srv.5', n: 1, statut: 'defait', resultat: null }],

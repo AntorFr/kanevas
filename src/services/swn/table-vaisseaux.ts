@@ -2,7 +2,7 @@ import type { Db } from '../../db/db.js';
 import type { ChoixReport, LigneReport, ParticipantAReporter, ResultatReport } from '../../outils/table/seance/contrat.js';
 import type { AjustementsCombat, CombatResolu } from '../../outils/swn/seance/types-combat.js';
 import {
-  DURABLE_INTACT, FORME_DURABLE, MODULE_VAISSEAU, appliquerReport, lignesReport, schemaDurableVaisseau, vaisseau,
+  DURABLE_INTACT, FORME_DURABLE, MODULE_VAISSEAU, appliquerReport, direDurable, lignesReport, schemaDurableVaisseau, vaisseau,
   type AmorceVaisseau, type DurableVaisseau, type EtatVaisseau,
 } from '../../outils/swn/seance/vaisseau.js';
 import { resoudreFiche } from '../cles.js';
@@ -133,13 +133,6 @@ function ficheDuReport(db: Db, universId: number, e: EtatVaisseau): number | nul
   return id == null ? null : resoudreFiche(db, universId, String(id))?.id ?? null;
 }
 
-const LIBELLES_CAMP = { joueurs: 'aux joueurs', allie: 'un allié', ennemi: 'un ennemi', neutre: 'neutre' } as const;
-function libelleDurable(e: EtatVaisseau, action: Record<string, unknown>): string {
-  if (action.type === 'creer_fiche') return `Créer la fiche de combat de « ${e.nom.slice(0, 120)} »`;
-  const vers = LIBELLES_CAMP[action.vers as keyof typeof LIBELLES_CAMP] ?? 'à d\'autres';
-  return `« ${e.nom.slice(0, 120)} » change de mains : ${vers}. Mettre ses relations à jour`;
-}
-
 /** What the report shows of a ship: its fields against its durable state, then the actions still to do, which the GM does by hand. */
 export function proposerReportVaisseau(db: Db, acteur: Acteur, universId: number, p: ParticipantAReporter): LigneReport[] {
   garde(db, acteur, universId);
@@ -148,7 +141,7 @@ export function proposerReportVaisseau(db: Db, acteur: Acteur, universId: number
   return [
     ...(fiche === null ? [] : lignesReport(e, lireLigne(db, universId, fiche).etat)),
     ...p.durables.filter((d) => d.statut === 'a_faire' || d.statut === 'a_defaire')
-      .map((d): LigneReport => ({ sorte: 'durable', entree: d.entree, n: d.n, libelle: libelleDurable(e, d.action), statut: d.statut, action: d.action, jouable: false })),
+      .map((d): LigneReport => ({ sorte: 'durable', entree: d.entree, n: d.n, libelle: direDurable(e, d.action), statut: d.statut, action: d.action, jouable: false })),
   ];
 }
 
