@@ -1,0 +1,39 @@
+{
+  "v": 1,
+  "type": "joueurs",
+  "vue": {
+    "v": 1,
+    "vue": {
+      "genre": "artefact",
+      "artefact": "tableau-de-course",
+      "reglages": {
+        "titre": "Course des épaves"
+      },
+      "etat": {
+        "classement": [
+          {
+            "nom": "La Mante",
+            "points": 5
+          },
+          {
+            "nom": "Le Butor",
+            "points": 3
+          },
+          {
+            "nom": "Le Colibri",
+            "points": 1
+          }
+        ],
+        "tour": 1
+      }
+    },
+    "calques": {},
+    "annuaire": {},
+    "efface": [],
+    "calme": false
+  },
+  "medias": {},
+  "artefacts": {
+    "tableau-de-course": "000d000d000d000d000d000d000d000d000d000d000d000d000d000d000d000d"
+  }
+}
