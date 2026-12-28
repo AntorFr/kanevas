@@ -64,6 +64,8 @@ One row per test file that the socle chooses for any change of the build (served
 | `frontend/src/outils/swn/galaxie/mode-besoin.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/outils/swn/personnages/allure-source.test.ts` | It names a folder that holds `frontend/src/outils/swn/personnages/allure-composants.test.ts`. |
 | `frontend/src/outils/swn/personnages/lecture-seule-besoin.test.ts` | It names a folder that holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/outils/table/seance/donnees/ecrans.test.ts` | Renders the screens the addresses of the session answer with, through the whole registry of the screens: it names a folder that holds `frontend/src/barre-titres.test.ts`. |
+| `frontend/src/outils/table/seance/donnees/source.test.ts` | It names a folder that holds `frontend/src/outils/table/seance/donnees/contrat.test.ts`. |
 | `frontend/src/registre-chemins.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/registre-declaration.test.ts` | It names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
 | `frontend/src/saisie-en-cours.test.ts` | `frontend/src/outils/registre.ts`, which it reaches, names a folder that holds `frontend/src/outils/swn/galaxie/adresse-astre-besoin.test.ts`. |
