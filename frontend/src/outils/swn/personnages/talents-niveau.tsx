@@ -26,10 +26,12 @@ const prisAu = (niveau: number | null | undefined) => (niveau ? `pris au niveau 
 export function cartesDuNiveau(vue: VuePersonnage, n: Niveau): { aide?: string; contenu: ReactNode } | null {
   const t = vue.options?.talents;
   if (!t) return null;
+  const choisi = t.choisi ? cleDe(t.choisi.id, t.choisi.competence) : null;
+  const bonus = vue.fiche.talents.find((x) => x.cle === choisi)?.bonus;
   return {
     aide: t.choisi ? undefined : `niveau ${vue.fiche.niveau} : un talent à prendre`,
-    // A new choice closes « Choisir un autre talent ».
-    contenu: <Cartes key={t.choisi ? cleDe(t.choisi.id, t.choisi.competence) : ''} vue={vue} n={n} />,
+    // A new choice, or a new bonus skill for the same talent, closes « Choisir un autre talent ».
+    contenu: <Cartes key={JSON.stringify([choisi, bonus])} vue={vue} n={n} />,
   };
 }
 
@@ -49,7 +51,8 @@ function Cartes({ vue, n }: { vue: VuePersonnage; n: Niveau }) {
       ? { geste: 'choisir_talent', id: offre.id, niveau: offre.niveau, competence, competence_bonus: competence }
       : { geste: 'choisir_talent', id: offre.id, niveau: offre.niveau, ...(competence ? { competence_bonus: competence } : {}) };
     // The same choice again writes nothing: the cards only come back to the talent taken.
-    if (change && cleDe(offre.id, offre.competence ? competence : null) === choisi && !(offre.bonus.length > 1)) return setChange(false);
+    const memeBonus = !(offre.bonus.length > 1) || vue.fiche.talents.some((x) => x.cle === choisi && x.bonus === competence);
+    if (change && cleDe(offre.id, offre.competence ? competence : null) === choisi && memeBonus) return setChange(false);
     void n.agir(action);
   };
   const geste = (offre: OptionTalent) => ({ enCours: n.enCours === cleAction({ geste: 'choisir_talent', id: offre.id, niveau: offre.niveau }), attente: n.inerte });
