@@ -28,20 +28,20 @@ export function AvisGeste() {
 const NOMS_JETS: Readonly<Record<string, string>> = { toucher: 'Toucher', degats: 'Dégâts' };
 /**
  * The dice of the last roll made from a sheet. No verdict: the GM knows what is added at the table. A skill is rolled first, its
- * attribute chosen after: the total then shown counts it, and the journal keeps the dice and the level.
+ * attribute chosen after: it is written as what completes the roll, so this total and the one of the journal are the same.
  */
 export function JetDeFiche() {
   const { jet, tenue } = useMemoire();
-  const { annuler, ouvert } = useGestes();
+  const { annuler, completer, ouvert } = useGestes();
   if (!jet) return null;
   const { attribut } = jet;
-  const ajout = attribut?.valeurs.find((v) => v.id === attribut.choisi);
+  const ajout = attribut?.choisi;
   return (
       <DernierJet onFermer={() => tenue.changer({ jet: null })} jet={{
         cle: jet.entree, nom: jet.nom, famille: jet.famille,
         des: jet.jets.slice(0, 1).flatMap((j) => j.des.map((d, i) => <De key={i} faces={d.faces} valeur={d.valeur} taille={40} ecarte={!d.garde} />)),
-        total: jet.jets[0]?.total === null || !jet.jets[0] ? '…' : jet.jets[0].total + (ajout?.mod ?? 0),
-        detail: [des(jet.jets[0]?.formule ?? ''), ajout && `${signe(ajout.mod)} ${ajout.id}`, jet.jets[0]?.seuil !== undefined && `à atteindre : ${jet.jets[0].seuil}`].filter(Boolean).join(' '),
+        total: jet.jets[0]?.total === null || !jet.jets[0] ? '…' : jet.jets[0].total + (ajout?.bonus ?? 0),
+        detail: [des(jet.jets[0]?.formule ?? ''), ajout && `${signe(ajout.bonus)} ${ajout.id}`, jet.jets[0]?.seuil !== undefined && `à atteindre : ${jet.jets[0].seuil}`].filter(Boolean).join(' '),
       }}>
         {jet.jets.slice(1).map((j) => (
           <p className="ts-ent-suite" key={j.cle}>
@@ -51,7 +51,7 @@ export function JetDeFiche() {
         {attribut && (
           <div className="ts-ent-attributs">
             <span className="ts-petit">Avec quel attribut ?</span>
-            <SegmentsTable large nom="Attribut ajouté au jet" valeur={attribut.choisi ?? ''} onChange={(id) => tenue.changer({ jet: { ...jet, attribut: { ...attribut, choisi: id } } })}
+            <SegmentsTable large nom="Attribut ajouté au jet" valeur={ajout?.id ?? ''} disabled={!ouvert} onChange={(id) => void completer(id)}
               options={attribut.valeurs.map((v) => ({ valeur: v.id, libelle: `${v.id} ${signe(v.mod)}` }))} />
           </div>
         )}
@@ -68,7 +68,7 @@ export function useJets(participant: string, nom: string) {
     ouvert,
     attribut: (id: string) => void jeter(qui, NOMS_ATTRIBUTS[id] ?? id, 'attr', { genre: 'attribut', attribut: id }),
     competence: (c: { cle: string | null; nom: string }, valeurs: { id: string; mod: number }[]) =>
-      void jeter(qui, c.nom, 'comp', { genre: 'competence', ...(c.cle === null ? {} : { competence: c.cle }) }, { choisi: null, valeurs }),
+      void jeter(qui, c.nom, 'comp', { genre: 'competence', ...(c.cle === null ? {} : { competence: c.cle }) }, valeurs),
     sauvegarde: (cle: string, dit: string) => void jeter(qui, `Sauvegarde ${dit}`, 'attr', { genre: 'sauvegarde', sauvegarde: cle }),
     initiative: () => void jeter(qui, 'Initiative', 'combat', { genre: 'initiative' }),
     arme: (dit: string) => void jeter(qui, dit, 'combat', { genre: 'attaque', arme: dit }),

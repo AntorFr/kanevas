@@ -33,7 +33,16 @@ export interface JetMontre {
   famille: FamilleTable;
   jets: JetLu[];
   /** A skill rolled without its attribute: it is chosen once the dice are seen. */
-  attribut?: { choisi: string | null; valeurs: { id: string; mod: number }[] };
+  attribut?: AttributDuJet;
+}
+/** The attribute of a skill roll. */
+export interface AttributDuJet {
+  /** What each would add, to choose by. */
+  valeurs: { id: string; mod: number }[];
+  /** The name the roll drew: how the command that completes it says which roll. */
+  jet: string;
+  /** The one counted: its entry, which another choice replaces, and what that entry added. */
+  choisi: { id: string; entree: string; bonus: number } | null;
 }
 
 export interface MemoireEntites {

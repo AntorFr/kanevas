@@ -5,7 +5,7 @@ import type { CommandeEnvoyee } from '../../../../../../src/outils/table/seance/
 import { useEcritureOuverte, useSeance } from '../../../table/seance/donnees/contexte';
 import { estErreurAcces, type AccesSeance, type ResultatCommandes } from '../../../table/seance/donnees/port';
 import type { FamilleTable } from '../../../table/seance/ui';
-import { memoireDe, type JetLu, type JetMontre } from './memoire';
+import { memoireDe, type AttributDuJet, type JetLu } from './memoire';
 
 /** Why a gesture was not made, for the GM. Nothing was written, whatever the reason. */
 export function direEchec(e: unknown): string {
@@ -37,9 +37,14 @@ export interface Gestes {
   faire(phrase: string, commande: CommandeEnvoyee): Promise<ResultatCommandes | null>;
   /** Takes back the last gesture. */
   annuler(cible: string, phrase: string): Promise<void>;
-  /** Rolls for a character, and shows the dice. */
-  jeter(qui: { participant: string; nom: string }, quoi: string, famille: FamilleTable, donnees: Record<string, unknown>, attribut?: JetMontre['attribut']): Promise<void>;
+  /** Rolls for a character, and shows the dice. `valeurs`: what each attribute would add, when it is chosen after the dice. */
+  jeter(qui: { participant: string; nom: string }, quoi: string, famille: FamilleTable, donnees: Record<string, unknown>, valeurs?: AttributDuJet['valeurs']): Promise<void>;
+  /** Counts an attribute in the skill roll shown, in the journal too; another choice takes the place of the first. */
+  completer(attribut: string): Promise<void>;
 }
+
+/** The accesses on which an attribute is being written: a second touch meanwhile would count a second one. */
+const enCours = new WeakSet<AccesSeance>();
 
 /** The gestures on one access. The hook below hands them to a component; a test takes them as they are. */
 export function gestesDe(acces: AccesSeance): Gestes {
@@ -63,10 +68,28 @@ export function gestesDe(acces: AccesSeance): Gestes {
       const { avis, jet } = tenue.lire();
       tenue.changer({ avis: avis && { ...avis, cible: null }, ...(jet?.entree === cible ? { jet: null } : {}) });
     },
-    async jeter({ participant, nom }, quoi, famille, donnees, attribut) {
+    async jeter({ participant, nom }, quoi, famille, donnees, valeurs) {
       const r = await faire(`${nom} · ${quoi}`, surEntite('swn/pj', 'jet', participant, donnees));
+      if (!r) return;
+      const { id, cles } = r.entrees[0]!.entree;
       // The dice say what was done: no second message over them.
-      if (r) tenue.changer({ avis: null, jet: { entree: r.entrees[0]!.entree.id, participant, nom: `${nom} · ${quoi}`, famille, jets: jetsDe(r), ...(attribut ? { attribut } : {}) } });
+      tenue.changer({ avis: null, jet: { entree: id, participant, nom: `${nom} · ${quoi}`, famille, jets: jetsDe(r), ...(valeurs && cles?.[0] ? { attribut: { valeurs, jet: cles[0], choisi: null } } : {}) } });
+    },
+    async completer(attribut) {
+      const { jet } = tenue.lire();
+      const { attribut: attente } = jet ?? {};
+      if (!jet || !attente || attente.choisi?.id === attribut || enCours.has(acces)) return;
+      enCours.add(acces);
+      try {
+        const r = await faire(`${jet.nom} : ${attribut}`, {
+          ...surEntite('swn/pj', 'jet_completer', jet.participant, { jet: attente.jet, attribut }), ...(attente.choisi ? { remplace: attente.choisi.entree } : {}),
+        });
+        const entree = r?.entrees[0]?.entree;
+        // Another roll may have been made meanwhile: what is shown is then no longer this one.
+        const montre = tenue.lire().jet;
+        if (!entree || montre?.entree !== jet.entree) return;
+        tenue.changer({ avis: null, jet: { ...montre, attribut: { ...attente, choisi: { id: attribut, entree: entree.id, bonus: entree.jets?.[0]?.bonus ?? 0 } } } });
+      } finally { enCours.delete(acces); }
     },
   };
 }

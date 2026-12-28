@@ -18,7 +18,7 @@ export interface MondeLu extends Monde {
 
 const lus = new WeakMap<AccesSeance, Promise<ContextePj>>();
 /** The catalogue of the characters, asked once per access; a failure is asked again at the next mount. */
-function lireContexte(acces: AccesSeance, univers: number, seance: string): Promise<ContextePj> {
+export function lireContexte(acces: AccesSeance, univers: number, seance: string): Promise<ContextePj> {
   let lecture = lus.get(acces);
   if (!lecture) {
     lecture = lirePartOutil({ univers, seance, outil: 'swn/seance', chemin: 'swn/personnages/catalogue' }).then(({ source, part }) => {
@@ -66,7 +66,7 @@ function Lecteur({ children }: { children: ReactNode }) {
   return <FournisseurMonde monde={monde}>{children}</FournisseurMonde>;
 }
 /** The site serves the catalogue without the version of the settings: the start of each character names it. */
-function avecReglages(ctx: ContextePj | null, etats: Monde['etats']): ContextePj | null {
+export function avecReglages(ctx: ContextePj | null, etats: Monde['etats']): ContextePj | null {
   if (!ctx || ctx.personnages.reglages.version !== undefined) return ctx;
   const pj = Object.values(etats).find((e) => e.module === PJ)?.etat as EtatPj | undefined;
   return pj ? { personnages: { ...ctx.personnages, reglages: { ...ctx.personnages.reglages, version: pj.source.reglages } } } : ctx;

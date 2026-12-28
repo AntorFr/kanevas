@@ -4,7 +4,7 @@ import {
   analyserDes, attaque, calculer, initiative, lancer, sauvegarde, testCompetence,
   type Catalogue, type De, type Fiche, type Histoire, type Jeu, type LigneEquipement, type Reglages,
 } from '../personnages/index.js';
-import { MOTIF_FORMULE, schemaJetPublic, schemaPid, type Dit, type Durable, type Jet, type Mesure, type PartLue } from '../../table/seance/entree.js';
+import { MOTIF_FORMULE, MOTIF_NOM_TIRE, schemaJetPublic, schemaPid, type Dit, type Durable, type Jet, type Mesure, type PartLue } from '../../table/seance/entree.js';
 import type { Ecart, EcartNombre } from '../../table/seance/ecarts.js';
 import type { CheminOuvert, Commande, Decision, DefCommande, EntreeDecidee, Hasard, Lecture, ModuleSeance, Noms } from '../../table/seance/contrat.js';
 import type { EtatFil } from '../../table/seance/types-fil.js';
@@ -337,6 +337,16 @@ const commandes: Record<string, DefCommande> = {
     }),
     public: { table: part('swn.pj.jet', { qui: schemaPid, genre: z.enum(GENRES_JET_PJ), quoi: z.string().nullable(), jets: z.array(schemaJetPublic) }) },
   },
+  /**
+   * The attribute of a skill roll, chosen once its dice are seen: `jet` is the name drawn by that roll, on the same character. The
+   * module works out what it adds, and the journal then shows the whole total (`jetComplet`). A roll takes ONE attribute: to change
+   * it, the command carries `remplace` with the entry of the first choice. The game master's alone: a player cannot replace an
+   * entry, and would add a second one.
+   */
+  jet_completer: {
+    forme: 1, schema: z.strictObject({ jet: z.string().regex(MOTIF_NOM_TIRE), attribut: z.string().min(1).max(8) }),
+    suit: { champ: 'jet', sortes: [`${CLE_PJ}:jet`] },
+  },
 };
 
 /** What others may write (§ 5.1): any episode, never a named module. `/scene_effort` goes with the Effort of the scene. */
@@ -382,6 +392,16 @@ function jetInscrit(cle: string, sujet: string, source: Jet['source'], r: { des:
     cle, ...(MOTIF_FORMULE.test(formule) ? { formule } : {}), des: r.des.map((d) => ({ faces: r.faces, valeur: d.valeur, garde: d.garde })),
     bonus: r.bonus, total: r.total, source, sujet, ...plus,
   };
+}
+
+/**
+ * What an attribute adds to a test, by share: its modifier, and the penalty the armour puts on it. The two are those of
+ * `testCompetence`, which counts them when the attribute is known before the dice. `null` for an attribute the sheet does not have.
+ */
+export function partsAttribut(fiche: Fiche, attribut: string): { nom: string; valeur: number }[] | null {
+  if (!Object.hasOwn(fiche.mods ?? {}, attribut)) return null;
+  const malus = Number(fiche.malus_tests?.[attribut]) || 0;
+  return [{ nom: attribut, valeur: Number(fiche.mods[attribut]) || 0 }, ...(malus === 0 ? [] : [{ nom: 'armure', valeur: malus }])];
 }
 
 const NOMS_SAUVEGARDE: Record<string, string> = { physique: 'physique', evasion: 'évasion', mentale: 'mentale' };
@@ -605,7 +625,19 @@ function decider(l: Lecture<ContextePj>, c: Commande, hasard: Hasard): Decision 
         modele: 'swn.pj.jet',
         donnees: { qui: pid, genre, quoi: r.quoi, jets: r.jets.map((j) => ({ famille: j.cle, des: j.des ?? null, total: j.total ?? null, source: j.source, sujet: pid })) },
       };
+      // A skill rolled without its attribute is completed later: the name drawn here is how the attribute finds this roll.
+      if (genre === 'competence' && c.donnees.attribut === undefined && c.donnees.total === undefined) hasard.cle();
       return une({ jets: r.jets }, 'swn.pj.jet', { genre, quoi: r.quoi, jets: totaux }, table ? { table } : {});
+    }
+    case 'jet_completer': {
+      // The core found the roll by its drawn name (`suit`): without it, no roll that still counts waits for an attribute.
+      if (c.cause === undefined) return refus('jet_inconnu', 'Ce jet n\'attend pas de caractéristique.', 'jet');
+      const attribut = c.donnees.attribut as string;
+      const parts = partsAttribut(ficheDeSeance(etat, l.systeme), attribut);
+      if (parts === null) return refus('attribut_inconnu', 'Cette caractéristique n\'existe pas.', 'attribut');
+      const bonus = somme(parts);
+      // `bonus_attribut` beside the `bonus` of the roll: `sys` is merged by key, and the share of the skill must stay.
+      return une({ jets: [{ cle: 'complement', bonus, source: 'table', sujet: qui, sys: { attribut, bonus_attribut: parts } }] }, 'swn.pj.jet_complete', { attribut, bonus });
     }
     default: return refus('commande_inconnue', 'Cette commande n\'existe pas.');
   }
@@ -671,6 +703,7 @@ function dire(dit: Dit, noms: Noms): string {
       const totaux = d.jets.map((j) => `${(j.cle ?? j.famille) === 'degats' ? 'dégâts ' : ''}${j.total ?? '?'}`).join(', ');
       return phrase(`${nomDuJet(d.genre, d.quoi)}, ${totaux}`);
     }
+    case 'swn.pj.jet_complete': return phrase(`${dit.donnees.attribut as string} compté dans le jet, ${signe(dit.donnees.bonus as number)}`);
     default: return phrase(dit.modele);
   }
 }
