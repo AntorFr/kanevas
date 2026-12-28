@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { MOTIF_CLE_MODULE } from './contrat.js';
 import { schemaEspace } from './ecarts.js';
-import { schemaPartPublique } from './entree.js';
+import { SORTE_ILLISIBLE, schemaCleParticipant, schemaEntree, schemaPartPublique, schemaPid } from './entree.js';
 import { schemaFichierArtefact } from './manifeste.js';
 import { LECTURES_SON, schemaGainDb } from './types-fil.js';
 
@@ -14,6 +14,8 @@ import { LECTURES_SON, schemaGainDb } from './types-fil.js';
 
 /** The version of the package and of the upload this file describes (§ 11.2, § 11.6: the server reads N and N−1). */
 export const VERSION_FORMAT = 1;
+/** The id of the published schema of a package, `version_format` 1 (§ 11.2). */
+export const ID_SCHEMA_PAQUET = 'kanevas:table/seance/paquet/1';
 
 /** A print of the canonical JSON of a document: 32 hexadecimal characters (§ 11.2), the length of `seance_baux.empreinte_paquet`. */
 export const schemaEmpreinte = z.string().regex(/^[0-9a-f]{32}$/);
@@ -66,8 +68,8 @@ export type ScenarioSeance = z.infer<typeof schemaScenarioSeance>;
 
 /** A participant as the package lists it (§ 11.2 `participants`): its key, its public id, its kind, its name. */
 export const schemaParticipantPaquet = z.strictObject({
-  cle: cleCourte,
-  pid: z.string().regex(/^[a-z0-9]{6,16}$/),
+  cle: schemaCleParticipant,
+  pid: schemaPid,
   genre: z.string().min(1).max(64),
   nom: z.string().min(1).max(200),
 });
@@ -133,7 +135,9 @@ export type EtatPaquet = z.infer<typeof schemaEtatPaquet>;
 
 /**
  * One row of a journal (§ 11.2 `journal.entrees`): its rank, the entry as filed and its public part. `entree` normally
- * passes `schemaEntree`; an entry that could not be read is kept as it came and is not checked here.
+ * passes `schemaEntree`; an entry that could not be read is kept as it came and is not checked here (`repliEntreeIllisible`).
+ * `public` is always a readable part or `null`: an uploaded public part that is not JSON, or that fails
+ * `schemaPartPublique`, is filed as `null`, so that the entry is read by the GM alone.
  */
 export const schemaLigneJournalPaquet = z.strictObject({
   rang: z.int().min(1),
@@ -203,6 +207,13 @@ export const schemaPaquet = z.strictObject({
 /** The package of a session (§ 11.2). */
 export type Paquet = z.infer<typeof schemaPaquet>;
 
+/**
+ * The JSON schema published with the contract (§ 11.2 « publié avec son schéma JSON »): the one of the zod above, under its
+ * id. The app validates a package against it. The file of examples the same sentence asks for is NOT here: it comes with
+ * the example session.
+ */
+export const schemaJsonPaquet: Record<string, unknown> = { $id: ID_SCHEMA_PAQUET, ...z.toJSONSchema(schemaPaquet) };
+
 /** The fields of a package its print leaves out (§ 11.2): otherwise each release would make every package stale. */
 export const HORS_EMPREINTE = ['empreinte', 'version_kanevas'] as const;
 
@@ -234,7 +245,12 @@ export const schemaBail = z.strictObject({
 /** A lease: which device holds, or held, the pen (§ 11.1). */
 export type Bail = z.infer<typeof schemaBail>;
 
-/** The refusals of the take-away gestures (§ 11.1, § 11.5), with the HTTP status the door answers. */
+/**
+ * The refusals of the take-away gestures (§ 11.1, § 11.5), with the HTTP status the door answers.
+ *
+ * `seance_emportee` (§ 11.1 « `423`, avec l'appareil et depuis quand »): the answer carries the code ONLY. The screen that
+ * receives it reads the session again and shows `bail.appareil` and `bail.pris_le` of `schemaSeanceLue` (`portes.ts`).
+ */
 export const REFUS_EMPORT = {
   paquet_perime: 409,
   page_perimee: 409,
@@ -304,3 +320,35 @@ export type RemonteeReponse = z.infer<typeof schemaRemonteeReponse>;
  */
 export const origineJournal = (cleSeance: string, plume: string, empreintePaquet: string): string =>
   `${cleSeance}:${plume}:${empreintePaquet}`;
+
+/** The columns of `seance_entrees` an unreadable entry still needs (§ 2.3, table 8): all are required by the base. */
+export interface RepliEntreeIllisible { id: string; plume: string; sorte: string; le: string; entree: string; pliee: 0; refus: string }
+
+/**
+ * Whether the text of an uploaded entry reads as an entry (§ 11.4, step 3): JSON, and the envelope of `schemaEntree`.
+ */
+export function entreeLisible(texte: string): boolean {
+  try { return schemaEntree.safeParse(JSON.parse(texte)).success; } catch { return false; }
+}
+
+/**
+ * The fallback that files an entry whose envelope cannot be read (§ 11.4, step 3 « l'entrée reste rangée », against § 2.3
+ * where `entree` must be JSON and `sorte` and `le` are required). A played game is never refused, so the row is written
+ * with:
+ *
+ * - `id`: `<pen of the lease>.<n>`, the id the upload gave its place; `plume`: the pen of the lease;
+ * - `sorte`: the reserved `table/socle:illisible`, whatever the text says;
+ * - `le`: the hour the server RECEIVED it (the caller's clock: this file reads none);
+ * - `entree`: the text received when it is JSON, otherwise that text encoded as a JSON string;
+ * - `pliee`: 0, and `refus`: why.
+ *
+ * The row is never folded and never rewritten. The journal reads it as its unreadable case (`schemaLigneJournal`).
+ */
+export function repliEntreeIllisible(d: { bail: string; n: number; texte: string; recuLe: string; refus: string }): RepliEntreeIllisible {
+  let json = true;
+  try { JSON.parse(d.texte); } catch { json = false; }
+  return {
+    id: `${d.bail}.${d.n}`, plume: d.bail, sorte: SORTE_ILLISIBLE, le: d.recuLe,
+    entree: json ? d.texte : JSON.stringify(d.texte), pliee: 0, refus: d.refus.slice(0, 500),
+  };
+}

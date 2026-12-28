@@ -189,3 +189,40 @@ test('deux outils qui apportent le même genre : le second est refusé à l\'act
   poserActivation(db, antor, U(u1), 'jeu/carnet', true);
   assert.equal(resoudreOutil(db, u1, 'jeu/variante').active, true);
 });
+
+test('au niveau du système, la règle juge aussi chaque univers qui hérite : couper la séance y est refusé tant qu\'un univers garde ses règles', () => {
+  const { db, antor, u1, u2, sys } = monde();
+  poserActivation(db, antor, S(sys), 'table/seance', true);
+  poserActivation(db, antor, U(u2), 'jeu/regles', true);
+  assert.deepEqual(err(() => poserActivation(db, antor, S(sys), 'table/seance', false)), { code: 'conflit', detail: 'seance_contribution',
+    message: 'Univers « U2 » : Règles du jeu demande Séance : désactivez-le d\'abord.' });
+  assert.equal(resoudreOutil(db, u2, 'table/seance').active, true, 'le refus ne laisse rien d\'écrit');
+  assert.equal(resoudreOutil(db, u1, 'table/seance').active, true);
+  poserActivation(db, antor, U(u2), 'table/seance', true);
+  poserActivation(db, antor, S(sys), 'table/seance', false);
+  assert.equal(resoudreOutil(db, u1, 'table/seance').active, false, 'l\'univers qui hérite suit le système');
+  assert.equal(resoudreOutil(db, u2, 'table/seance').active, true, 'l\'univers qui a sa propre valeur n\'est pas jugé : rien n\'y change');
+  assert.equal(resoudreOutil(db, u2, 'jeu/regles').active, true);
+});
+
+test('au niveau du système : activer des règles est refusé si un univers qui en hérite a coupé la séance chez lui', () => {
+  const { db, antor, u1, u2, sys } = monde();
+  poserActivation(db, antor, S(sys), 'table/seance', true);
+  poserActivation(db, antor, U(u1), 'table/seance', false);
+  assert.deepEqual(err(() => poserActivation(db, antor, S(sys), 'jeu/regles', true)), { code: 'conflit', detail: 'seance_socle',
+    message: 'Univers « U1 » : Règles du jeu demande la séance de jeu : activez-la d\'abord.' });
+  assert.equal(resoudreOutil(db, u2, 'jeu/regles').active, false, 'rien n\'est écrit, même pour l\'univers qui pouvait');
+  poserActivation(db, antor, U(u1), 'jeu/regles', false);
+  poserActivation(db, antor, S(sys), 'jeu/regles', true);
+  assert.equal(resoudreOutil(db, u2, 'jeu/regles').active, true);
+  assert.equal(resoudreOutil(db, u1, 'jeu/regles').active, false, 'l\'univers sans séance garde ses règles coupées');
+});
+
+test('au niveau du système : un genre déjà apporté dans un univers qui hérite refuse le second outil, et nomme l\'univers', () => {
+  const { db, antor, u2, sys } = monde();
+  for (const cle of ['table/seance', 'jeu/regles']) poserActivation(db, antor, S(sys), cle, true);
+  poserActivation(db, antor, S(sys), 'jeu/regles', false);
+  poserActivation(db, antor, U(u2), 'jeu/regles', true);
+  assert.deepEqual(err(() => poserActivation(db, antor, S(sys), 'jeu/variante', true)), { code: 'conflit', detail: 'seance_genre',
+    message: 'Univers « U2 » : Variante et Règles du jeu apportent le même genre « jeu/heros » : un seul des deux peut être actif.' });
+});

@@ -36,7 +36,7 @@ The core reads the contributions of the tools **active in the universe**. It imp
 
 A **closed** session stays readable whatever happens: its journal carries the data of its sentences, and the code of a tool that is turned off stays in the server. Nothing in the rule looks at a closed or a prepared session.
 
-The first, the second and the fourth refusal are judged at the level the activation is written (system or universe), as `dependances` are. The third is judged universe by universe: turning a tool off at the system level looks at every universe that inherits the value, and leaves alone a universe that keeps the tool on.
+The four refusals are judged universe by universe. A write made in a universe is judged there. A write made at the level of a game system is judged at that level, then in every universe that inherits the value written, with what is active in that universe: cutting `table/seance` for a system is refused while one of its universes keeps a contributing tool on by a value of its own, and the text then starts with « Univers « <nom> » : ». A universe that has its own value for the tool written is left alone: the write does not change what is active there.
 
 ## Rejected options
 

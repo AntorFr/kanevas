@@ -8,7 +8,15 @@ import { z } from 'zod';
  * The schema has NO `cle`: the key, the name and the summary are in the envelope of the catalogue element (§ 6.1). One
  * nature for NPCs and monsters: `espece` tells them apart, the rules are the same. No string to parse but the dice formula.
  * A default of the model is NOT laid by the zod: an absent field stays absent, and its default is a constant below,
- * applied when the profile is resolved, so that an heir writes only its differences.
+ * applied when the profile is resolved, so that an heir writes only its differences. The PUBLISHED schema still says them:
+ * `default`, `description` and `uniqueItems` are metadata of the zod (`.meta()`), which the conversion carries and the
+ * parsing ignores.
+ *
+ * Weapons and objects (§ 6.1, § 6.2 « chaque `arme`, `objet` […] désigne quelque chose qui existe »): `arme` of an action and
+ * `objet` of a loot line are keys of the equipment catalogue of ANOTHER tool, `swn/personnages`. Neither this schema nor
+ * `contribution.jets` (which checks the key of a cited roll, and nothing else) can see that catalogue. The check belongs
+ * to the SERVICE that writes and resolves the profiles, which reads the catalogue of `swn/personnages` through that
+ * tool's own functions; a key it cannot check then, or that is gone later, is listed in `manques`.
  */
 
 /** The id of the published schema of a profile, shape 1 (§ 6.2). */
@@ -39,10 +47,10 @@ export type Formule = z.infer<typeof schemaFormule>;
 export const schemaRessource = z.strictObject({
   cle: z.string(),
   nom: z.string(),
-  genre: z.enum(['effort', 'usages', 'reserve']),
+  genre: z.enum(['effort', 'usages', 'reserve']).meta({ description: 'effort: commits (scene, day); usages: counts; reserve: absorbs or empties' }),
   max: z.int().min(1).max(99),
-  depart: z.int().min(0).max(99).optional(),
-  absorbe: z.boolean().optional(),
+  depart: z.int().min(0).max(99).optional().meta({ description: 'level at the start; absent: the maximum' }),
+  absorbe: z.boolean().optional().meta({ default: false, description: 'reserve: takes the damage before the hit points' }),
   recharge: z.enum(['jamais', 'round', 'combat', 'scene', 'jour']).optional(),
 });
 /** A resource of a profile (§ 6.2). */
@@ -55,7 +63,8 @@ export type Ressource = z.infer<typeof schemaRessource>;
 export const schemaCout = z.strictObject({
   ressource: z.string(),
   montant: z.int().min(1),
-  engagement: z.enum(['maintenu', 'scene', 'jour']).optional(),
+  engagement: z.enum(['maintenu', 'scene', 'jour']).optional()
+    .meta({ description: 'for Effort: the point comes back when the effect ends, at the end of the scene, or the next day; absent: spent' }),
 });
 /** What an action costs (§ 6.2). */
 export type Cout = z.infer<typeof schemaCout>;
@@ -100,16 +109,22 @@ const communs = {
   cle: z.string(),
   nom: z.string(),
   texte: z.string().max(500).optional(),
-  moment: z.enum(['action', 'reaction', 'gratuit', 'passif']).optional(),
-  actif: z.boolean().optional(),
+  moment: z.enum(['action', 'reaction', 'gratuit', 'passif']).optional().meta({ default: 'action' }),
+  actif: z.boolean().optional().meta({ default: true, description: 'false: becomes available only through a trigger' }),
 };
 const couts = z.array(schemaCout).max(4);
 const limite = z.strictObject({ usages: z.int().min(1), par: z.enum(['round', 'combat', 'scene', 'jour']) });
-const recharge = z.strictObject({ faces: z.literal([4, 6, 8, 10, 12, 20]), seuil: z.int().min(2) });
+const recharge = z.strictObject({ faces: z.literal([4, 6, 8, 10, 12, 20]), seuil: z.int().min(2) })
+  .meta({ description: 'unavailable after use; one die at the start of its turn, available again when the die reaches the threshold' });
 const effets = z.array(schemaEffetProfil).max(8);
-const fois = z.int().min(1).max(9);
-const par = z.enum(['membre', 'escouade']);
+const fois = z.int().min(1).max(9).optional().meta({ default: 1, description: 'per round and per member' });
+const par = z.enum(['membre', 'escouade']).optional()
+  .meta({ default: 'membre', description: 'escouade: one roll for the whole squad; membre: one shot per standing member' });
 const portee = z.int().min(0);
+const arme = z.string().meta({ description: 'key of the equipment catalogue; damage = the dice of the weapon + bonus_degats' });
+const toucher = z.int().optional().meta({ description: 'replaces `attaque` for this action' });
+const avecBonus = z.boolean().optional().meta({ default: true, description: 'adds bonus_degats' });
+const serie = z.array(z.string()).min(2).max(6).meta({ description: 'keys of actions done in a row' });
 
 /**
  * One action of a profile (§ 6.2 `$defs.action` and the table by `t`): attacks and powers in ONE list. A discriminated
@@ -126,29 +141,29 @@ const portee = z.int().min(0);
  */
 export const schemaActionProfil = z.discriminatedUnion('t', [
   z.strictObject({
-    ...communs, t: z.literal('arme'), arme: z.string(),
-    toucher: z.int().optional(), fois: fois.optional(), par: par.optional(), portee_m: portee.optional(),
-    avec_bonus: z.boolean().optional(), couts: couts.optional(), limite: limite.optional(), effets: effets.optional(),
+    ...communs, t: z.literal('arme'), arme,
+    toucher, fois, par, portee_m: portee.optional(),
+    avec_bonus: avecBonus, couts: couts.optional(), limite: limite.optional(), effets: effets.optional(),
   }),
   z.strictObject({
     ...communs, t: z.literal('naturelle'), degats: schemaFormule,
-    toucher: z.int().optional(), fois: fois.optional(), par: par.optional(), portee_m: portee.optional(),
-    avec_bonus: z.boolean().optional(), couts: couts.optional(), limite: limite.optional(), recharge: recharge.optional(),
+    toucher, fois, par, portee_m: portee.optional(),
+    avec_bonus: avecBonus, couts: couts.optional(), limite: limite.optional(), recharge: recharge.optional(),
     effets: effets.optional(),
   }),
   z.strictObject({
     ...communs, t: z.literal('zone'), zone: schemaZone, degats: schemaFormule.optional(), effets: effets.optional(),
-    sauvegarde: schemaSauvegardeAction.optional(), portee_m: portee.optional(), avec_bonus: z.boolean().optional(),
+    sauvegarde: schemaSauvegardeAction.optional(), portee_m: portee.optional(), avec_bonus: avecBonus,
     couts: couts.optional(), limite: limite.optional(), recharge: recharge.optional(),
   }).refine((a) => a.degats !== undefined || a.effets !== undefined, { message: 'a zone needs degats or effets', path: ['degats'] }),
   z.strictObject({
-    ...communs, t: z.literal('serie'), serie: z.array(z.string()).min(2).max(6),
+    ...communs, t: z.literal('serie'), serie,
     couts: couts.optional(), limite: limite.optional(),
   }),
   z.strictObject({
     ...communs, t: z.literal('pouvoir'), effets, cible: z.enum(['soi', 'une', 'plusieurs', 'zone', 'allies']),
     zone: schemaZone.optional(), sauvegarde: schemaSauvegardeAction.optional(), portee_m: portee.optional(),
-    toucher: z.int().optional(), couts: couts.optional(), limite: limite.optional(), recharge: recharge.optional(),
+    toucher, couts: couts.optional(), limite: limite.optional(), recharge: recharge.optional(),
   }),
 ]);
 /** One action of a profile (§ 6.2). */
@@ -179,9 +194,9 @@ export const schemaDeclencheur = z.strictObject({
     z.strictObject({ t: z.enum(['debut_combat', 'debut_de_tour', 'touche', 'allie_a_terre', 'premiere_perte']) }),
     z.strictObject({ t: z.literal('round'), n: z.int().min(1) }),
   ]),
-  une_fois: z.boolean().optional(),
-  tactique: z.string().max(500).optional(),
-  active: z.array(z.string()).optional(),
+  une_fois: z.boolean().optional().meta({ default: true }),
+  tactique: z.string().max(500).optional().meta({ description: 'what it does from now on; replaces the tactic shown' }),
+  active: z.array(z.string()).optional().meta({ description: 'keys of actions that become available' }),
   retire: z.array(z.string()).optional(),
   change: schemaChangeProfil.optional(),
   effets: z.array(schemaEffetProfil).max(4).optional(),
@@ -210,18 +225,22 @@ const sansDoublon = (cles: string[]) => new Set(cles).size === cles.length;
 export const schemaProfil = z.strictObject({
   v: z.literal(1),
   espece: z.enum(['humain', 'creature', 'robot', 'autre']),
-  base: z.string().optional(),
-  sans: z.array(z.string()).max(32).optional(),
-  fiche: z.string().optional(),
-  appartient: z.array(z.string()).refine(sansDoublon, { message: 'duplicate key' }).optional(),
-  portrait: z.string().optional(),
+  base: z.string().optional().meta({ description: 'key of a profile it inherits from; every field absent here comes from it' }),
+  sans: z.array(z.string()).max(32).optional()
+    .meta({ description: 'keys of inherited actions, resources, traits or triggers not to keep' }),
+  fiche: z.string().optional().meta({ description: 'key of the lore sheet of a named NPC; one profile at most per sheet' }),
+  appartient: z.array(z.string()).refine(sansDoublon, { message: 'duplicate key' }).optional().meta({
+    uniqueItems: true,
+    description: 'keys of lore sheets this profile belongs to (faction, people, place); as many as wanted; a sheet lists its standard profiles this way',
+  }),
+  portrait: z.string().optional().meta({ description: 'key of a file of the media library' }),
   dv: z.int().min(1).max(30).optional(),
-  pv_fixe: z.int().min(1).max(999).optional(),
+  pv_fixe: z.int().min(1).max(999).optional().meta({ description: 'absent: round(4.5 × DV), the same for each member' }),
   ca: z.int().min(0).max(30).optional(),
-  attaque: z.int().min(-5).max(30).optional(),
-  bonus_degats: z.int().min(0).max(20).optional(),
+  attaque: z.int().min(-5).max(30).optional().meta({ description: 'bonus to hit of the profile' }),
+  bonus_degats: z.int().min(0).max(20).optional().meta({ description: 'added to the dice of the weapon, whatever the weapon in hand' }),
   deplacement_m: z.int().min(0).max(60).optional(),
-  moral: z.int().min(2).max(12).nullable().optional(),
+  moral: z.int().min(2).max(12).nullable().optional().meta({ description: 'null: never tests' }),
   competence: z.int().min(0).max(6).optional(),
   sauvegarde: z.int().min(2).max(20).optional(),
   sauvegardes: z.strictObject({
@@ -234,14 +253,18 @@ export const schemaProfil = z.strictObject({
   traits: z.array(z.strictObject({ cle: z.string(), nom: z.string(), texte: z.string().max(500) })).max(8).optional(),
   tactique: z.string().max(1000).optional(),
   butin: z.array(z.strictObject({
-    nom: z.string(), objet: z.string().optional(), qte: z.int().min(1).optional(), credits: z.int().min(0).optional(),
+    nom: z.string(), objet: z.string().optional().meta({ description: 'key of the equipment catalogue' }), qte: z.int().min(1).optional(), credits: z.int().min(0).optional(),
   })).max(20).optional(),
   note: z.string().max(1000).optional(),
 });
 /** The combat profile of an NPC or a monster, as the catalogue stores it (§ 6.2). */
 export type Profil = z.infer<typeof schemaProfil>;
 
-/** The JSON schema published for a profile (§ 6.2): the one of the zod above, under its id. */
+/**
+ * The JSON schema published for a profile (§ 6.2): the one of the zod above, under its id. It carries what the model
+ * writes for whoever authors a profile from it: `uniqueItems` on `appartient` (the zod holds it by a refinement the
+ * conversion would lose), the `default` of each field that has one, and the `description` of the fields.
+ */
 export const schemaJsonProfil: Record<string, unknown> = { $id: ID_SCHEMA_PROFIL, ...z.toJSONSchema(schemaProfil) };
 
 /**

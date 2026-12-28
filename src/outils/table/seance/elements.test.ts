@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { z } from 'zod';
 
 import {
-  EFFETS_SOCLE, GENRES_SOCLE, genresElementSocle, schemaAction, schemaActionAvec, schemaApproche, schemaEffet,
+  EFFETS_SOCLE, GENRES_SOCLE, genresElementSocle, schemaAction, schemaActionAvec, schemaApproche, schemaEffet, schemaObstacle,
   schemasEffetsSocle, type GenreSocle,
 } from './elements.js';
 
@@ -27,7 +27,7 @@ const EXEMPLES: Record<GenreSocle, { bon: object; mauvais: object }> = {
     bon: { titre: 'La grille du chenal', approches: [approche, { cle: 'ruser', libelle: 'Passer par la vase', ouverte_par: ['plan-des-egouts'],
       reussi: { lire: 'La grille cède.', trouvaille: 'cle-rouillee' }, rate: { effets: [{ sur: 'mefiance', delta: 2 }], alerte: true } }],
     remplir: { sur: 'eau', max: 6 } },
-    mauvais: { titre: 'La grille du chenal', approches: [] },
+    mauvais: { titre: 'La grille du chenal' },
   },
   suivi: { bon: { titre: 'La traversée', jauge: 'eau', scenes: ['chenal'] }, mauvais: { titre: '' } },
   jalon: {
@@ -145,4 +145,9 @@ test('schemaActionAvec ajoute les effets apportés par un outil, sans ouvrir le 
   assert.equal(avec.safeParse({ libelle: 'Nuit', effets: [{ effet: 'essai/lumiere', teinte: 'vert' }] }).success, false);
   assert.equal(avec.safeParse({ libelle: 'Nuit', effets: [{ effet: 'essai/brume' }] }).success, false);
   assert.equal(schemaActionAvec([]), schemaAction);
+});
+
+test('un obstacle peut n\'avoir aucune approche : seulement un compteur à remplir', () => {
+  assert.equal(schemaObstacle.safeParse({ titre: 'La cale qui prend l\'eau', approches: [], remplir: { sur: 'eau', max: 6 } }).success, true);
+  assert.equal(schemaObstacle.safeParse({ titre: 'La cale qui prend l\'eau', remplir: { sur: 'eau', max: 6 } }).success, false, 'le champ reste requis');
 });

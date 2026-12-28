@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { MOTIF_CLE_MODULE, STATUTS_EPISODE, refParticipant } from './contrat.js';
-import { MOTIF_FORMULE, MOTIF_NOM_TIRE } from './entree.js';
+import { MOTIF_FORMULE, MOTIF_NOM_TIRE, schemaCleParticipant, schemaPid } from './entree.js';
 
 /**
  * The state `fil` of a session (session model § 8.1), the data of the commands of `table/fil`, and the view BUILT for the
@@ -105,18 +105,28 @@ export const PORTEES_PARTICIPANT = ['seance', 'episode'] as const;
 export type PorteeParticipant = (typeof PORTEES_PARTICIPANT)[number];
 
 /**
+ * The durable identity of a participant (§ 8.1 `/participants/<key>/source`, § 3.8): the tool that owns its sheet, the key
+ * of that sheet, and its id when the sheet has one. Copied in `seance_participants` (`source_outil`, `source_cle`,
+ * `source_id`).
+ */
+export const schemaSourceParticipant = z.strictObject({ outil: z.string().min(1), cle: z.string().min(1).max(200), id: z.int().nullable() });
+/** The durable identity of a participant (§ 8.1). */
+export type SourceParticipant = z.infer<typeof schemaSourceParticipant>;
+
+/**
  * A participant in the thread (§ 8.1 `/participants/<key>`, § 4.1): the source of the projection `seance_participants`.
- * `pid` is its public id, drawn at random. `source` is its durable identity, `null` for an improvised one. `sorti` says
+ * `pid` is its public id, ALWAYS drawn by `hasard.cle()` (8 to 16 characters: `schemaPid`). `source` is its durable
+ * identity, `null` for an improvised one. `sorti` says
  * why it left play (a free word: `mort`, `parti`, `capture`…); it stays readable. Who HOLDS it is not here: it is a right
  * (§ 10.2).
  */
 export const schemaParticipantFil = z.strictObject({
   nom: z.string().min(1).max(200),
   genre: z.string().min(1).max(64),
-  pid: z.string().regex(/^[a-z0-9]{6,16}$/),
+  pid: schemaPid,
   portee: z.enum(PORTEES_PARTICIPANT),
   episode: cleCourte.nullable(),
-  source: z.strictObject({ outil: z.string().min(1), cle: z.string().min(1).max(200), id: z.int().nullable() }).nullable(),
+  source: schemaSourceParticipant.nullable(),
   retire: z.boolean(),
   sorti: z.strictObject({ motif: z.string().min(1).max(64) }).nullable(),
 });
@@ -134,7 +144,7 @@ export const schemaEpisodeFil = z.strictObject({
   scene: cleCourte.nullable(),
   statut: z.enum(STATUTS_EPISODE),
   element: cle.nullable(),
-  alias: z.record(z.string(), z.string().regex(MOTIF_NOM_TIRE)),
+  alias: z.record(schemaCleParticipant, z.string().regex(MOTIF_NOM_TIRE)),
 });
 /** An episode as the thread lists it (§ 8.1). */
 export type EpisodeFil = z.infer<typeof schemaEpisodeFil>;
@@ -190,14 +200,14 @@ export const schemaEtatFil = z.strictObject({
     ouverte_le: z.iso.datetime({ offset: true }),
     fermee_le: z.iso.datetime({ offset: true }).nullable(),
   })),
-  participants: z.record(z.string(), schemaParticipantFil),
+  participants: z.record(schemaCleParticipant, schemaParticipantFil),
   episodes: z.record(z.string(), schemaEpisodeFil),
   ecran: schemaEcranFil,
   son: schemaSonDemande,
   suivis: z.record(z.string(), z.strictObject({ jalon: cle })),
-  compteurs: z.record(z.string(), z.strictObject({ valeur: z.int(), par: z.record(z.string(), z.int()) })),
+  compteurs: z.record(z.string(), z.strictObject({ valeur: z.int(), par: z.record(schemaCleParticipant, z.int()) })),
   marques: z.record(z.string(), z.record(z.string(), z.enum(MARQUES_APPROCHE))),
-  trouvailles: z.record(z.string(), z.strictObject({ par: z.string().min(1).max(64).nullable() })),
+  trouvailles: z.record(z.string(), z.strictObject({ par: schemaCleParticipant.nullable() })),
   notes: z.record(z.string(), z.strictObject({
     texte: z.string().min(1).max(2000),
     scene: cleCourte.nullable(),
@@ -213,6 +223,23 @@ export type EtatFil = z.infer<typeof schemaEtatFil>;
 /** The shape version of the state `fil` this file describes. */
 export const FORME_ETAT_FIL = 1;
 
+/** Who rolls the dice of a cited roll (§ 7.6): the app, or the player on the table. */
+export const LANCEURS_JET_CITE = ['app', 'table'] as const;
+/** Who rolls a cited roll (§ 7.6). */
+export type LanceurJetCite = (typeof LANCEURS_JET_CITE)[number];
+
+/**
+ * The order of a one-shot sound (§ 7.4, § 3.1 `$defs.ordre`): what the command `son` with `lecture: 'bruitage'` and the
+ * effect `son` write in `ordres` of their entry, and what the page and the app play ONCE. `gain_db` absent: the gain of
+ * the sound as prepared. Strict: the writer and the player of the order read the same shape.
+ */
+export const schemaOrdreSon = z.strictObject({
+  genre: z.literal('son'),
+  donnees: z.strictObject({ son: cle, gain_db: schemaGainDb.optional() }),
+});
+/** The order that plays a one-shot sound once (§ 7.4). */
+export type OrdreSon = z.infer<typeof schemaOrdreSon>;
+
 /** What launching a scene applies of its setting (§ 7.4): everything, everything but the screen, or nothing. */
 export const MISES_EN_PLACE = ['tout', 'sans_ecran', 'rien'] as const;
 /** How much of a scene's setting a launch applies (§ 7.4). */
@@ -227,7 +254,7 @@ export type MiseEnPlace = (typeof MISES_EN_PLACE)[number];
  * - `montrer`: changes the view; a portrait or a display puts the screen before in `garde`.
  * - `masquer`: view `rien`, layers removed, the screen before goes to `garde`. `remettre_ecran`: gives `garde` back.
  * - `calque`: lays a layer under a key, or removes it (`null`).
- * - `son`: changes the sound ASKED; a one-shot sound leaves in `ordres`. `sons_couper`: stops what plays.
+ * - `son`: changes the sound ASKED; a one-shot sound leaves in `ordres`, as a `schemaOrdreSon`. `sons_couper`: stops what plays.
  * - `jalon`: moves a tracker to a stage. `compteur`: adds (`delta`) or sets (`valeur`), exactly one of the two.
  * - `marque`: marks a way through, or removes the mark (`null`); applies nothing.
  * - `trouvaille`: who found it, or `null`.
@@ -235,8 +262,13 @@ export type MiseEnPlace = (typeof MISES_EN_PLACE)[number];
  *   manifest's schema; `branches` plugs a field (`null` unplugs it).
  * - `noter`, `note_retirer`: a session note.
  * - `jet_libre`: a free roll, by a formula or by a total said at the table (exactly one of the two).
- * - `jet_cite`: a roll cited in a text, with its threshold SHOWN and no verdict; without `total` it waits for one.
- * - `jet_completer`: what is added after the roll, daughter of that roll, with no delta; `jet` names the roll completed.
+ * - `jet_cite`: a roll cited in a text, with its threshold SHOWN and no verdict. `lance` says who rolls the dice:
+ *   - `app`: the app rolls, with the dice the tool of the game system prepares (`jets.preparer`); `total` is refused;
+ *   - `table`: the player rolls on the table. With `total`, the roll is done (the total said aloud); WITHOUT `total` it is
+ *     PENDING and waits for a `jet_completer`.
+ *   Every cited roll receives a name drawn by `hasard.cle()`, written in `cles` of its entry.
+ * - `jet_completer`: what is added after the roll, daughter of that roll, with no delta. `jet` is the DRAWN NAME of the
+ *   roll completed, never an entry id: a player may send this command and never receives the id of an entry (§ 10.4).
  */
 export const schemasCommandesFil = {
   lancer: z.strictObject({ scene: cleCourte, mise_en_place: z.enum(MISES_EN_PLACE) }),
@@ -261,9 +293,10 @@ export const schemasCommandesFil = {
   note_retirer: z.strictObject({ note: z.string().min(1) }),
   jet_libre: z.strictObject({ formule: z.string().regex(MOTIF_FORMULE).optional(), total: z.int().optional(), sujet: refParticipant().optional() })
     .refine((d) => (d.formule === undefined) !== (d.total === undefined), { message: 'exactly one of formule, total' }),
-  jet_cite: z.strictObject({ jet: schemaJetDemande, sujet: refParticipant(), total: z.int().optional() }),
+  jet_cite: z.strictObject({ jet: schemaJetDemande, sujet: refParticipant(), lance: z.enum(LANCEURS_JET_CITE), total: z.int().optional() })
+    .refine((d) => d.lance === 'table' || d.total === undefined, { message: 'a total is given only for a roll made on the table', path: ['total'] }),
   jet_completer: z.strictObject({
-    jet: z.string().min(1).max(64),
+    jet: z.string().regex(MOTIF_NOM_TIRE),
     total: z.int().optional(),
     bonus: z.int().optional(),
     sys: z.record(z.string(), z.unknown()).optional(),
@@ -272,8 +305,11 @@ export const schemasCommandesFil = {
 
 /** A token that names a medium in a view (§ 8.2): the short print of (session `sel`, file key); never a key nor a content hash. */
 const jetonMedia = z.string().min(1).max(64);
-/** How a view names a participant (§ 8.2): its `pid`, or its episode alias when shown as a shape; never its key. */
-const refVisible = z.string().regex(/^[a-z0-9]{6,16}$/);
+/**
+ * How a view names a participant (§ 8.2): its `pid`, or its episode alias when shown as a shape; never its key. Both are
+ * names drawn by `hasard.cle()`.
+ */
+const refVisible = z.string().regex(MOTIF_NOM_TIRE);
 
 /** How a counter draws itself (§ 7.3 `compteur.presentation`). */
 export const PRESENTATIONS_COMPTEUR = ['jauge', 'compteur', 'case', 'texte'] as const;

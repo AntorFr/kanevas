@@ -2,9 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { z } from 'zod';
+
+import { MOTIF_SORTE } from './entree.js';
 import {
-  HORS_EMPREINTE, REFUS_EMPORT, VERSION_FORMAT, origineJournal, schemaBail, schemaBailDemande, schemaPaquet, schemaRemontee,
-  schemaRemonteeReponse,
+  HORS_EMPREINTE, ID_SCHEMA_PAQUET, REFUS_EMPORT, VERSION_FORMAT, entreeLisible, origineJournal, repliEntreeIllisible, schemaBail,
+  schemaBailDemande, schemaJsonPaquet, schemaPaquet, schemaRemontee, schemaRemonteeReponse,
 } from './paquet.js';
 
 const SHA = 'c'.repeat(64);
@@ -19,7 +22,7 @@ const paquet = (plus: object = {}) => ({
     fichiers: [{ cle: 'vue-du-port', media: SHA, nom: 'vue-du-port.webp' }] }],
   elements: [{ cle: 'vue-du-port', genre: 'image', section: 'le-port', position: 0, forme: 1, version: 2,
     donnees: { fichier: 'vue-du-port', titre: 'Le port', surprise: false } }],
-  participants: [{ cle: 'j.antor', pid: 'p4m8x2', genre: 'essai/heros', nom: 'Antor Gram' }],
+  participants: [{ cle: 'j.antor', pid: 'p4m8x2k7', genre: 'essai/heros', nom: 'Antor Gram' }],
   reserve: [{ genre: 'essai/heros', source: 'une-invitee', nom: 'Une invitée', amorce: { niveau: 1 } }],
   modules: [{ cle: 'table/fil', regles: 1, forme: 1 }, { cle: 'essai/duel', regles: 2, forme: 1 }],
   etats: { fil: { module: 'table/fil', forme: 1, version: 4, etat: {}, pli: {}, pli_rang: 0, depart: {}, alerte: null } },
@@ -86,4 +89,42 @@ test('la réponse à une remontée dit où c\'est rangé et ce qui n\'a pas pu �
 
 test('l\'origine d\'un journal rejouable : la séance, la plume, l\'empreinte du paquet', () => {
   assert.equal(origineJournal('regate-d-hiver', 'a7', EMPREINTE), `regate-d-hiver:a7:${EMPREINTE}`);
+});
+
+test('le schéma publié kanevas:table/seance/paquet/1 est celui du zod', () => {
+  assert.equal(ID_SCHEMA_PAQUET, 'kanevas:table/seance/paquet/1');
+  assert.equal(schemaJsonPaquet.$id, ID_SCHEMA_PAQUET);
+  const { $id: _id, ...corps } = schemaJsonPaquet;
+  assert.deepEqual(corps, z.toJSONSchema(schemaPaquet));
+  const s = corps as { type: string; additionalProperties: boolean; required: string[]; properties: Record<string, any> };
+  assert.equal(s.type, 'object');
+  assert.equal(s.additionalProperties, false);
+  assert.deepEqual([...s.required].sort(), ['artefacts', 'contributions', 'elements', 'empreinte', 'etats', 'journal', 'manques', 'medias',
+    'modules', 'participants', 'reserve', 'scenarios', 'scenes', 'seance', 'version_format', 'version_kanevas']);
+  assert.equal(s.properties.version_format.const, 1);
+  assert.equal(s.properties.participants.items.properties.pid.pattern, '^[a-z0-9]{8,16}$');
+});
+
+test('un participant du paquet : une clé de participant et un pid d\'au moins huit caractères', () => {
+  const p = paquet().participants[0]!;
+  assert.equal(schemaPaquet.safeParse(paquet({ participants: [{ ...p, pid: 'k7f2qd' }] })).success, false);
+  assert.equal(schemaPaquet.safeParse(paquet({ participants: [{ ...p, cle: 'antor' }] })).success, false, 'sans préfixe de genre');
+  assert.equal(schemaPaquet.safeParse(paquet({ participants: [{ ...p, cle: 'j/antor' }] })).success, false, 'jamais de barre');
+});
+
+test('une entrée illisible reste rangée : ses colonnes obligatoires viennent de la règle de repli', () => {
+  const recuLe = '2031-03-05T08:00:00.000Z';
+  const pasJson = repliEntreeIllisible({ bail: 'a7', n: 42, texte: 'pas du json {', recuLe, refus: 'enveloppe illisible' });
+  assert.deepEqual(pasJson, { id: 'a7.42', plume: 'a7', sorte: 'table/socle:illisible', le: recuLe,
+    entree: '"pas du json {"', pliee: 0, refus: 'enveloppe illisible' });
+  assert.equal(JSON.parse(pasJson.entree), 'pas du json {', 'le texte reçu, rangé en chaîne JSON');
+  assert.equal(MOTIF_SORTE.test(pasJson.sorte), true);
+  const horsForme = repliEntreeIllisible({ bail: 'a7', n: 43, texte: '{"v":9,"sorte":"x"}', recuLe, refus: 'x'.repeat(600) });
+  assert.equal(horsForme.entree, '{"v":9,"sorte":"x"}', 'du JSON est rangé tel quel');
+  assert.equal(horsForme.sorte, 'table/socle:illisible', 'jamais la sorte que le texte prétend');
+  assert.equal(horsForme.refus.length, 500);
+  assert.equal(entreeLisible('pas du json {'), false);
+  assert.equal(entreeLisible('{"v":9}'), false);
+  assert.equal(entreeLisible(JSON.stringify({ v: 1, id: 'a7.12', le: recuLe, sorte: 'table/fil:noter', forme: 1, regles: 1,
+    acteur: { role: 'mj', porte: 'app' }, donnees: {}, ecarts: [], annulable: 'toujours' })), true);
 });

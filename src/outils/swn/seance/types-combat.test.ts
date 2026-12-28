@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  DEFAUT_BONUS_COURSE, bonusParDefaut, schemaAjustementsCombat, schemaBonusCourse, schemaCombatResolu, schemaCoque,
-  schemaEquipage, schemaFicheCombat, schemaSourceCombat,
+  CLASSES_VAISSEAU, DEFAUT_BONUS_COURSE, bonusParDefaut, classeDeRang, rangDeClasse, schemaAjustementsCombat, schemaArmeResolue,
+  schemaArmeSaisie, schemaBonusCourse, schemaCombatResolu, schemaCoque, schemaEquipage, schemaFicheCombat, schemaSourceCombat,
 } from './types-combat.js';
 
 const saisie = { source: 'saisie', classe: 'fregate', pv: 40, ca: 15, armure: 5, vitesse: 2,
@@ -72,4 +72,40 @@ test('les ajustements d\'un vaisseau dans une rencontre, et le bonus de course',
   assert.equal(schemaBonusCourse.safeParse(-2).success, true);
   assert.equal(schemaBonusCourse.safeParse(1.5).success, false);
   assert.equal(DEFAUT_BONUS_COURSE, 0);
+});
+
+test('la classe d\'un vaisseau est une liste fermée de codes, qui suit le rang 1 à 4 d\'une conception', () => {
+  assert.deepEqual([...CLASSES_VAISSEAU], ['chasseur', 'fregate', 'croiseur', 'capital']);
+  assert.deepEqual([1, 2, 3, 4].map(classeDeRang), ['chasseur', 'fregate', 'croiseur', 'capital']);
+  assert.deepEqual([0, 5, 1.5].map(classeDeRang), [null, null, null]);
+  assert.deepEqual(CLASSES_VAISSEAU.map(rangDeClasse), [1, 2, 3, 4]);
+  for (const classe of CLASSES_VAISSEAU) assert.equal(schemaCoque.safeParse({ ...saisie, classe }).success, true, classe);
+  for (const classe of ['Frégate', 'frégate', '2', 2, 'corvette', '']) assert.equal(schemaCoque.safeParse({ ...saisie, classe }).success, false, String(classe));
+  const resolu = { v: 1, origine: 'saisie', conception: null, classe: 'croiseur', pv: 60, ca: 14, armure: 10, vitesse: null,
+    rang_moteur: null, armes: [], systemes: [], variantes: [], equipage: { genre: 'joueurs' } };
+  assert.equal(schemaCombatResolu.safeParse(resolu).success, true);
+  assert.equal(schemaCombatResolu.safeParse({ ...resolu, classe: '3' }).success, false);
+});
+
+test('coque.conception porte la clé de la fiche de lore qui porte la conception', () => {
+  assert.equal(schemaCoque.safeParse({ source: 'conception', conception: 'le-heron-gris' }).success, true);
+  assert.equal(schemaCoque.safeParse({ source: 'conception', conception: '' }).success, false);
+  assert.equal(schemaCoque.safeParse({ source: 'conception', conception: 'x'.repeat(201) }).success, false, 'une clé de fiche : 200 au plus');
+  assert.equal(schemaCoque.safeParse({ source: 'conception', conception: 41 }).success, false, 'jamais l\'identifiant de la conception');
+});
+
+test('une arme à esquiver porte sa difficulté, saisie comme résolue ; une arme ordinaire ne porte rien', () => {
+  const arme = { cle: 'torpille', nom: 'Torpille', degats: '3d8' };
+  assert.equal(schemaArmeSaisie.safeParse(arme).success, true);
+  assert.equal(schemaArmeSaisie.safeParse({ ...arme, esquive: 9 }).success, true);
+  assert.equal(schemaArmeSaisie.safeParse({ ...arme, esquive: true }).success, false);
+  const resolue = { ...arme, id: 'torpille', perforant: 0, traits: [] };
+  assert.equal(schemaArmeResolue.safeParse(resolue).success, true);
+  assert.equal(schemaArmeResolue.safeParse({ ...resolue, esquive: 9 }).success, true);
+  assert.equal(schemaArmeResolue.safeParse({ ...resolue, esquive: '9' }).success, false);
+});
+
+test('un vaisseau déjà en séance et un équipier sont nommés par une clé de participant', () => {
+  assert.equal(schemaSourceCombat.safeParse({ participant: 'heron' }).success, false);
+  assert.equal(schemaAjustementsCombat.safeParse({ equipiers: [{ participant: 'j/antor', postes: ['pilote'] }] }).success, false);
 });

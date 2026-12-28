@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { schemaCleParticipant } from '../../table/seance/entree.js';
+
 /**
  * The combat sheet of a ship (session model § 6.6): the `donnees` of an element of the catalogue nature `vaisseaux_combat`
  * of the tool `swn/seance`, shape 1; the shape it takes once RESOLVED, which the session freezes; and what an encounter or
@@ -15,13 +17,37 @@ export const NATURE_VAISSEAUX_COMBAT = 'vaisseaux_combat';
 
 const sansDoublon = (cles: string[]) => new Set(cles).size === cles.length;
 
-/** A weapon typed in by hand (§ 6.6 `coque.armes`): its key, its name, its damage as written, what it pierces, its traits. */
+/**
+ * The class of a ship, as a CLOSED list of codes (§ 6.6 `classe`, § 7.5): French words, lower case, no accent. The rules
+ * read it (what a hit costs to repair, what happens at zero hull points), so a free text is refused. The order is the
+ * rank of the hull in a design: `coque.classe` of the Ships tool is 1 to 4 (`src/outils/swn/regles/vaisseau.ts`).
+ */
+export const CLASSES_VAISSEAU = ['chasseur', 'fregate', 'croiseur', 'capital'] as const;
+/** The class of a ship (§ 6.6). */
+export type ClasseVaisseau = (typeof CLASSES_VAISSEAU)[number];
+/** The class code of the rank a design carries (`coque.classe`, 1 to 4); `null` for any other number. */
+export const classeDeRang = (rang: number): ClasseVaisseau | null => CLASSES_VAISSEAU[rang - 1] ?? null;
+/** The rank (1 to 4) a design would carry for this class code. */
+export const rangDeClasse = (classe: ClasseVaisseau): number => CLASSES_VAISSEAU.indexOf(classe) + 1;
+
+/**
+ * `esquive` of a weapon (§ 5.4 « Arme à esquiver »): present, the weapon is one to DODGE, with no roll to hit; the pilot aimed
+ * at rolls against this difficulty. Absent: an ordinary weapon. The field is PROVISIONAL: whether such a weapon exists on a
+ * ship, or only on an installation of an engagement, is a question of rules still put to the owner of the game.
+ */
+const esquive = z.int();
+
+/**
+ * A weapon typed in by hand (§ 6.6 `coque.armes`): its key, its name, its damage as written, what it pierces, its traits,
+ * and `esquive` when it is a weapon to dodge.
+ */
 export const schemaArmeSaisie = z.strictObject({
   cle: z.string(),
   nom: z.string(),
   degats: z.string(),
   perforant: z.int().min(0).optional(),
   traits: z.array(z.string()).optional(),
+  esquive: esquive.optional(),
 });
 /** A weapon of a hull typed in by hand (§ 6.6). */
 export type ArmeSaisie = z.infer<typeof schemaArmeSaisie>;
@@ -29,17 +55,22 @@ export type ArmeSaisie = z.infer<typeof schemaArmeSaisie>;
 /**
  * The hull of a combat sheet (§ 6.6 `coque`), by its `source`.
  *
- * - `conception`: the key of a design. Hit points, AC, armour, speed, weapons and systems are COMPUTED from it, never typed:
- *   the combat sheet cannot say them again, hence cannot contradict them. A changed design changes the sheet at the next read.
- * - `saisie`: a ship with no detailed sheet, figures typed by hand.
+ * - `conception`: hit points, AC, armour, speed, weapons and systems are COMPUTED from a design, never typed: the combat
+ *   sheet cannot say them again, hence cannot contradict them. A changed design changes the sheet at the next read.
+ *   `conception` is THE KEY OF THE LORE SHEET THAT CARRIES THE DESIGN (`fiches.cle`, 200 characters at most). A design has
+ *   no key of its own: `swn_conceptions` has an `id` and `fiche_id UNIQUE` (migration 0024), one design at most per sheet,
+ *   and `lireConception` takes the id of that sheet (`src/services/swn/conceptions.ts`). Never the id of the design, never
+ *   `coque_cle`, which is the key of the hull in the catalogue. A design belongs to ONE universe
+ *   (`swn_conceptions.univers_id`): the key is resolved in the universe that reads the sheet.
+ * - `saisie`: a ship with no detailed sheet, figures typed by hand; `classe` is one of `CLASSES_VAISSEAU`.
  *
  * Going from one to the other does not change the key of the sheet.
  */
 export const schemaCoque = z.discriminatedUnion('source', [
-  z.strictObject({ source: z.literal('conception'), conception: z.string() }),
+  z.strictObject({ source: z.literal('conception'), conception: z.string().min(1).max(200) }),
   z.strictObject({
     source: z.literal('saisie'),
-    classe: z.string(),
+    classe: z.enum(CLASSES_VAISSEAU),
     pv: z.int().min(1),
     ca: z.int(),
     armure: z.int().min(0),
@@ -113,6 +144,7 @@ export const schemaArmeResolue = z.strictObject({
   degats: z.string(),
   perforant: z.int().min(0),
   traits: z.array(z.string()),
+  esquive: esquive.optional(),
 });
 /** A weapon of a resolved combat sheet (§ 6.6). */
 export type ArmeResolue = z.infer<typeof schemaArmeResolue>;
@@ -121,7 +153,9 @@ export type ArmeResolue = z.infer<typeof schemaArmeResolue>;
  * The combat sheet once RESOLVED (§ 6.6 « En séance », § 4.2): the figures in full, whatever the hull's source, so that the
  * package taken away suffices offline. The entity `swn/vaisseau` freezes it at its start.
  *
- * - `origine`: where the figures came from; `conception` is then the key of the design, else `null`.
+ * - `origine`: where the figures came from; `conception` is then the key of the lore sheet that carries the design
+ *   (`schemaCoque`), else `null`.
+ * - `classe`: one of `CLASSES_VAISSEAU`, whatever the origin; for a design, `classeDeRang(coque.classe)`.
  * - `pv` is the maximum of the hull. `vitesse` is `null` for a ship that does not move (a station).
  * - `rang_moteur`: the drive rating computed from the design (§ 7.5); `null` when the hull is typed in, which has none.
  * - `systemes`: the other systems, each with an id of its own.
@@ -129,8 +163,8 @@ export type ArmeResolue = z.infer<typeof schemaArmeResolue>;
 export const schemaCombatResolu = z.strictObject({
   v: z.literal(1),
   origine: z.enum(['conception', 'saisie']),
-  conception: z.string().nullable(),
-  classe: z.string(),
+  conception: z.string().min(1).max(200).nullable(),
+  classe: z.enum(CLASSES_VAISSEAU),
   pv: z.int().min(1),
   ca: z.int(),
   armure: z.int().min(0),
@@ -155,7 +189,7 @@ export type CombatResolu = z.infer<typeof schemaCombatResolu>;
  */
 export const schemaSourceCombat = z.union([
   z.strictObject({ combat: z.string().min(1) }),
-  z.strictObject({ participant: z.string().min(1).max(64) }),
+  z.strictObject({ participant: schemaCleParticipant }),
   z.strictObject({ libre: schemaFicheCombat.refine((f) => f.coque.source === 'saisie', { message: 'an improvised ship has a typed-in hull', path: ['coque', 'source'] }) }),
 ]);
 /** The source of a ship in an encounter or a race (§ 6.6). */
@@ -173,7 +207,7 @@ export const schemaAjustementsCombat = z.strictObject({
   initiative: z.int().optional(),
   variantes: z.array(schemaVariante).optional(),
   equipiers: z.array(z.strictObject({
-    participant: z.string().min(1).max(64),
+    participant: schemaCleParticipant,
     postes: z.array(z.string().min(1)).min(1),
     capitaine_stellaire: z.boolean().optional(),
   })).optional(),

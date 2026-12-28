@@ -34,24 +34,25 @@ Every schema is a strict zod: an unknown field is refused. A default the model s
 | File (under `src/outils/table/seance/`) | What it freezes |
 |---|---|
 | `ecarts.ts` | the three kinds of delta (`nombre`, `valeur`, `ensemble`), the bounds of a number, why an entry no longer counts |
-| `entree.ts` | the envelope of a journal entry and its published schema `kanevas:table/seance/entree/1`; a roll and its dice; the sentence data (`dit`); measures, durable actions, orders; the public part of an entry; the names of the commands of the core and of the thread |
-| `contrat.ts` | `ModuleSeance`, the contract of a pure session module, with `Lecture`, `Hasard`, `Commande`, `Decision`; `refParticipant()`; the faults of code and the refusals; the six kinds that change what counts; the creation of an episode; the shapes of the report; `verifierModuleSeance` |
+| `entree.ts` | the envelope of a journal entry and its published schema `kanevas:table/seance/entree/1`; a roll and its dice; the sentence data (`dit`); measures, durable actions, orders; the public part of an entry, as filed and as a player receives it; the names of the commands of the core and of the thread, and when each can be undone; the patterns of a drawn name and of a participant key; the kind reserved for an entry that could not be read |
+| `contrat.ts` | `ModuleSeance`, the contract of a pure session module, with `Lecture`, `Hasard`, `Commande`, `Decision`; `refParticipant()`; the faults of code and the refusals; the durable actions an entity module declares; the command as the app sends it and as a player sends it; the six kinds that change what counts; the creation of an episode and the length of the keys it lays; the shapes of the report; `verifierModuleSeance` |
+| `types-socle.ts` | the data of the nineteen commands of the core (`schemasCommandesSocle`) |
 | `types-fil.ts` | the state of the thread (what the GM shows: view, layers, asked sound, counters, marks, finds, notes, displays), its eighteen commands, and the view built for the players' screen |
 | `elements.ts` | the twelve genres of element of preparation the core owns, an approach and its roll, the seven effects of an action, the setting-up of a scene |
 | `manifeste.ts` | the manifest of a display, what it keeps from the table, the messages between the page and its isolated frame |
-| `paquet.ts` | the package the app takes away, the lease, the upload and its answer, the refusals of taking away |
-| `portes.ts` | the bodies and the answers of the doors: sessions, composition, elements in batch, preparation, journal, batches of commands, the players' view; the names of the assistant's tools |
+| `paquet.ts` | the package the app takes away and its published schema `kanevas:table/seance/paquet/1`, the lease, the upload and its answer, the refusals of taking away, the entry filed in place of one that could not be read |
+| `portes.ts` | the bodies and the answers of the doors: sessions, composition, elements in batch, preparation, journal and its side journals, batches of commands, the players' view; the names of the assistant's tools |
 
 | File (under `src/outils/swn/seance/`) | What it freezes |
 |---|---|
 | `types-profil.ts` | the combat profile of an NPC (catalogue nature `profils`) and its published schema `kanevas:swn/seance/profil/1`: resources, actions by kind, effects, triggers, the link to a sheet (`fiche`) and to what it belongs to (`appartient`) |
-| `types-combat.ts` | the combat sheet of a ship (catalogue nature `vaisseaux_combat`): a hull taken from a design or typed in, a crew set as a whole (the players, or NPCs), the resolved sheet, how an encounter or a race names a ship, the race bonus |
+| `types-combat.ts` | the combat sheet of a ship (catalogue nature `vaisseaux_combat`): a hull taken from a design or typed in, a crew set as a whole (the players, or NPCs), the four classes of ship, the resolved sheet, how an encounter or a race names a ship, the race bonus |
 
 The states of the entities and of the episodes of the game system are not frozen here: each is written with its module.
 
 ## How the core finds the rules
 
-A tool that brings rules declares `seance` in its declaration; the core reads the contributions of the tools active in the universe. The field, what is checked at registration and the four refusals of the activation rule are stated in AD-seance-1: [ad-seance-1](../../adr/ad-seance-1-a-tool-declares-what-it-brings-to-the-session.md). The rule itself is the pure function `refusActivationSeance` (`src/outils/table/activation.ts`), called by `poserActivation`.
+A tool that brings rules declares `seance` in its declaration; the core reads the contributions of the tools active in the universe. The field, what is checked at registration and the four refusals of the activation rule are stated in AD-seance-1: [ad-seance-1](../../adr/ad-seance-1-a-tool-declares-what-it-brings-to-the-session.md). The rule itself is the pure function `refusActivationSeance` (`src/outils/table/activation.ts`), called by `poserActivation`, at the level written and, for a write at the level of the game system, in every universe that follows it.
 
 ## Rolls
 

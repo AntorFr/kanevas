@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { schemaCleParticipant } from './entree.js';
 import { LECTURES_SON, PRESENTATIONS_COMPTEUR, schemaBranche, schemaCalque, schemaGainDb, schemaJetDemande, schemaVue } from './types-fil.js';
 
 /**
@@ -18,8 +19,8 @@ const cle = z.string().min(1).max(200);
 const titre = z.string().min(1).max(200);
 /** A text the GM reads or follows. */
 const texte = z.string().min(1).max(8000);
-/** The key of a participant of the session (§ 4.1): 64 characters at most. */
-const participant = z.string().min(1).max(64);
+/** The key of a participant of the session (§ 2.3, § 4.1). */
+const participant = schemaCleParticipant;
 
 /**
  * One way through an obstacle, or of dealing with a host (§ 7.3 `Approche`).
@@ -89,14 +90,17 @@ export const schemaHote = z.strictObject({
   suspect: z.strictObject({ sur: cle, delta: z.int() }).optional(),
 });
 
-/** `obstacle`: a passage to get through, with its ways (§ 7.3). `remplir` fills a counter, roll after roll. */
+/**
+ * `obstacle`: a passage to get through, with its ways (§ 7.3). `remplir` fills a counter, roll after roll. `approches` is
+ * required and has NO minimum: an obstacle that is only a counter to fill has none.
+ */
 export const schemaObstacle = z.strictObject({
   titre,
   moment: cle.optional(),
   lire: texte.optional(),
   image: cle.optional(),
   sons: sons.optional(),
-  approches: z.array(schemaApproche).min(1).max(32),
+  approches: z.array(schemaApproche).max(32),
   ensuite: z.array(schemaApproche).max(32).optional(),
   savoir: savoir.optional(),
   remplir: z.strictObject({ sur: cle, max: z.int().min(1), jet: schemaJetDemande.optional() }).optional(),

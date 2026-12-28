@@ -135,3 +135,37 @@ test('les ajustements d\'un PNJ dans une rencontre sont une liste fermée de cha
   assert.equal(schemaAjustementsProfil.safeParse({ espece: 'robot' }).success, false);
   assert.equal(schemaAjustementsProfil.safeParse({ ca: 99 }).success, false);
 });
+
+test('le schéma publié du profil porte uniqueItems, les défauts et les descriptions, sans que le zod applique un défaut', () => {
+  const texte = JSON.stringify(schemaJsonProfil);
+  const s = schemaJsonProfil as { properties: Record<string, any> };
+  assert.equal(s.properties.appartient.uniqueItems, true);
+  assert.equal(schemaProfil.safeParse({ v: 1, espece: 'humain', appartient: ['a', 'a'] }).success, false, 'le zod le tient par un raffinement');
+  for (const champ of ['base', 'sans', 'fiche', 'appartient', 'portrait', 'pv_fixe', 'attaque', 'bonus_degats', 'moral']) {
+    assert.equal(typeof s.properties[champ].description, 'string', champ);
+  }
+  for (const defaut of ['"default":false', '"default":true', '"default":"action"', '"default":1', '"default":"membre"']) {
+    assert.ok(texte.includes(defaut), defaut);
+  }
+  const trouve = (noeud: unknown, cle: string, out: any[] = []): any[] => {
+    if (noeud && typeof noeud === 'object') {
+      for (const [k, v] of Object.entries(noeud)) { if (k === cle) out.push(v); trouve(v, cle, out); }
+    }
+    return out;
+  };
+  const defauts = (champ: string) => [...new Set(trouve(schemaJsonProfil, champ).filter((v) => v && typeof v === 'object' && 'default' in v).map((v) => v.default))];
+  assert.deepEqual(defauts('absorbe'), [false]);
+  assert.deepEqual(defauts('moment'), ['action']);
+  assert.deepEqual(defauts('actif'), [true]);
+  assert.deepEqual(defauts('avec_bonus'), [true]);
+  assert.deepEqual(defauts('fois'), [1]);
+  assert.deepEqual(defauts('par'), ['membre']);
+  assert.deepEqual(defauts('une_fois'), [true]);
+  const profil = schemaProfil.parse({ v: 1, espece: 'creature', dv: 1, ca: 12, attaque: 1, sauvegarde: 15,
+    ressources: [{ cle: 'carapace', nom: 'Carapace', genre: 'reserve', max: 4 }],
+    actions: [{ cle: 'morsure', nom: 'Morsure', t: 'naturelle', degats: '1d4' }],
+    declencheurs: [{ cle: 'fuite', nom: 'Fuite', quand: { t: 'premiere_perte' } }] });
+  assert.equal('absorbe' in profil.ressources![0]!, false);
+  assert.deepEqual(Object.keys(profil.actions![0]!).sort(), ['cle', 'degats', 'nom', 't']);
+  assert.equal('une_fois' in profil.declencheurs![0]!, false);
+});

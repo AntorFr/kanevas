@@ -5,16 +5,17 @@ import { test } from 'node:test';
 import { verifierModuleSeance, type ModuleSeance } from './contrat.js';
 import { COMMANDES_FIL } from './entree.js';
 import {
-  GENRES_CALQUE, GENRES_VUE, schemaCalque, schemaEtatFil, schemaSonDemande, schemaVue, schemaVueTable, schemasCommandesFil,
+  GENRES_CALQUE, GENRES_VUE, LANCEURS_JET_CITE, schemaCalque, schemaEtatFil, schemaOrdreSon, schemaParticipantFil, schemaSonDemande,
+  schemaVue, schemaVueTable, schemasCommandesFil,
 } from './types-fil.js';
 
 const etat = (plus: object = {}) => ({
   sel: 'k7f2qd9a', scene: 'port', scenes_lancees: ['port'],
   soirees: { 1: { ouverte_le: '2031-03-04T19:00:00.000Z', fermee_le: null } },
   participants: {
-    'j.antor': { nom: 'Antor Gram', genre: 'essai/heros', pid: 'p4m8x2', portee: 'seance', episode: null,
+    'j.antor': { nom: 'Antor Gram', genre: 'essai/heros', pid: 'p4m8x2k7', portee: 'seance', episode: null,
       source: { outil: 'essai/heros', cle: 'antor-gram', id: 12 }, retire: false, sorti: null },
-    'g.vigiles-a': { nom: 'Vigiles', genre: 'essai/figurant', pid: 'q9w3e7', portee: 'episode', episode: 'duel-du-quai',
+    'g.vigiles-a': { nom: 'Vigiles', genre: 'essai/figurant', pid: 'q9w3e7r5', portee: 'episode', episode: 'duel-du-quai',
       source: null, retire: false, sorti: { motif: 'hors_jeu' } },
   },
   episodes: { 'duel-du-quai': { module: 'essai/duel', titre: 'Sur le quai', scene: 'port', statut: 'en_cours', element: 'duel-du-quai',
@@ -108,17 +109,16 @@ test('les commandes du fil : lancer et sa mise en place, compteur, trouvaille, a
   assert.equal(c.jet_libre.safeParse({ formule: '2d6+1', sujet: 'j.antor' }).success, true);
   assert.equal(c.jet_libre.safeParse({ total: 9 }).success, true, 'un total dicté, lancé sur la table');
   assert.equal(c.jet_libre.safeParse({ formule: '2d6', total: 9 }).success, false);
-  assert.equal(c.jet_cite.safeParse({ jet: { cle: 'forcer-une-porte', seuil: 9 }, sujet: 'j.antor' }).success, true);
-  assert.equal(c.jet_cite.safeParse({ jet: { cle: 'forcer-une-porte', seuil: 9 } }).success, false, 'un jet cité a un lanceur');
-  assert.equal(c.jet_completer.safeParse({ jet: 'a7.12', total: 11 }).success, true);
+  assert.equal(c.jet_cite.safeParse({ jet: { cle: 'forcer-une-porte', seuil: 9 }, sujet: 'j.antor', lance: 'app' }).success, true);
+  assert.equal(c.jet_cite.safeParse({ jet: { cle: 'forcer-une-porte', seuil: 9 }, lance: 'app' }).success, false, 'un jet cité a un lanceur');
 });
 
 test('la vue de l\'écran des joueurs est construite : jetons de média, annuaire par référence visible, rien d\'autre', () => {
   const vue = { v: 1, vue: { genre: 'image', media: 'm-3f9a', titre: null },
     calques: { alerte: { genre: 'alerte', teinte: 'rouge', clignote: true },
-      jauge: { genre: 'compteur', nom: 'Marée', presentation: 'jauge', valeur: 3, par: { p4m8x2: 1 } },
-      duel: { genre: 'episode', module: 'essai/duel', donnees: { tour: 'p4m8x2' } } },
-    annuaire: { p4m8x2: { nom: 'Antor Gram', media: 'm-77c1' }, q9w3e7: { nom: null, media: null } },
+      jauge: { genre: 'compteur', nom: 'Marée', presentation: 'jauge', valeur: 3, par: { p4m8x2k7: 1 } },
+      duel: { genre: 'episode', module: 'essai/duel', donnees: { tour: 'p4m8x2k7' } } },
+    annuaire: { p4m8x2k7: { nom: 'Antor Gram', media: 'm-77c1' }, q9w3e7r5: { nom: null, media: null } },
     efface: ['k7f2qd9a'], calme: false };
   assert.deepEqual(schemaVueTable.parse(vue), vue);
   assert.equal(schemaVueTable.safeParse({ ...vue, vue: { genre: 'image', image: 'vue-du-port', titre: null } }).success, false, 'jamais une clé d\'élément');
@@ -130,4 +130,44 @@ test('la vue de l\'écran des joueurs est construite : jetons de média, annuair
     { genre: 'artefact', artefact: 'tableau-des-scores', reglages: {}, etat: { manche: 2 } }]) {
     assert.equal(schemaVueTable.safeParse({ ...vue, vue: v }).success, true, JSON.stringify(v));
   }
+});
+
+test('un jet cité dit qui lance : l\'app, ou le joueur sur la table, avec son total ou en attente', () => {
+  const c = schemasCommandesFil;
+  const jet = { jet: { cle: 'forcer-une-porte', seuil: 9 }, sujet: 'j.antor' };
+  assert.deepEqual([...LANCEURS_JET_CITE], ['app', 'table']);
+  assert.equal(c.jet_cite.safeParse({ ...jet, lance: 'app' }).success, true, 'l\'app lance les dés');
+  assert.equal(c.jet_cite.safeParse({ ...jet, lance: 'table', total: 11 }).success, true, 'lancé sur la table, total dicté');
+  assert.equal(c.jet_cite.safeParse({ ...jet, lance: 'table' }).success, true, 'lancé sur la table, en attente de son total');
+  assert.equal(c.jet_cite.safeParse({ ...jet, lance: 'app', total: 11 }).success, false, 'un total ne se donne que pour un jet de table');
+  assert.equal(c.jet_cite.safeParse(jet).success, false, 'sans lance, on ne sait pas qui lance');
+  assert.equal(c.jet_cite.safeParse({ ...jet, lance: 'serveur' }).success, false);
+});
+
+test('compléter un jet le désigne par son nom tiré, jamais par un identifiant d\'entrée', () => {
+  const c = schemasCommandesFil;
+  assert.equal(c.jet_completer.safeParse({ jet: 'a1b2c3d4', total: 11 }).success, true);
+  assert.equal(c.jet_completer.safeParse({ jet: 'a1b2c3d4', bonus: 1, sys: { attribut: 'adresse' } }).success, true);
+  assert.equal(c.jet_completer.safeParse({ jet: 'a7.12', total: 11 }).success, false);
+  assert.equal(c.jet_completer.safeParse({ total: 11 }).success, false);
+});
+
+test('l\'ordre d\'un bruitage : le son et, au besoin, son gain, rien d\'autre', () => {
+  assert.equal(schemaOrdreSon.safeParse({ genre: 'son', donnees: { son: 'coup-sourd' } }).success, true);
+  assert.equal(schemaOrdreSon.safeParse({ genre: 'son', donnees: { son: 'coup-sourd', gain_db: -6 } }).success, true);
+  assert.equal(schemaOrdreSon.safeParse({ genre: 'son', donnees: { son: 'coup-sourd', gain_db: 13 } }).success, false);
+  assert.equal(schemaOrdreSon.safeParse({ genre: 'son', donnees: { son: 'coup-sourd', boucle: true } }).success, false);
+  assert.equal(schemaOrdreSon.safeParse({ genre: 'son', donnees: {} }).success, false);
+  assert.equal(schemaOrdreSon.safeParse({ genre: 'image', donnees: { son: 'coup-sourd' } }).success, false);
+  assert.equal(schemaOrdreSon.safeParse({ genre: 'son', donnees: { son: 'coup-sourd' }, lecture: 'bruitage' }).success, false);
+});
+
+test('dans le fil, un pid a au moins huit caractères et un participant est rangé sous une clé de participant', () => {
+  const p = etat().participants['j.antor'];
+  assert.equal(schemaParticipantFil.safeParse(p).success, true);
+  assert.equal(schemaParticipantFil.safeParse({ ...p, pid: 'k7f2qd' }).success, false, 'les exemples à six caractères sont périmés');
+  assert.equal(schemaEtatFil.safeParse(etat({ participants: { 'j/antor': p } })).success, false);
+  assert.equal(schemaEtatFil.safeParse(etat({ participants: { antor: p } })).success, false);
+  assert.equal(schemaEtatFil.safeParse(etat({ trouvailles: { levier: { par: 'p4m8x2k7' } } })).success, false, 'celui qui trouve est nommé par sa clé');
+  assert.equal(schemaVueTable.safeParse({ v: 1, vue: { genre: 'rien' }, calques: {}, annuaire: { k7f2qd: { nom: null, media: null } }, efface: [], calme: true }).success, false);
 });

@@ -15,7 +15,8 @@ const moduleSeance = (cle: string, role: ModuleSeance['role'], plus: Partial<Mod
   vue: () => ({}), dire: () => '', ...plus,
 });
 const contribution = (plus: Partial<ContributionSeance> = {}): ContributionSeance => ({
-  modules: () => [moduleSeance('jeu/heros', 'entite'), moduleSeance('jeu/duel', 'episode')],
+  modules: () => [moduleSeance('jeu/heros', 'entite'),
+    moduleSeance('jeu/duel', 'episode', { naitre: () => ({ etat: {}, titre: null, participants: [], deja: [] }) })],
   mesures: [{ nom: 'jeu.coups', libelle: 'Coups portés', unite: 'coup' }],
   genresParticipant: [{ genre: 'jeu/heros', module: 'jeu/heros', libelle: 'Héros' }],
   genresElement: [{ genre: 'jeu/duel', libelle: 'Duel', forme: 1, schema: z.strictObject({ titre: z.string() }), migrer: (d) => d }],
@@ -64,6 +65,14 @@ test('un module de séance hors contrat arrête l\'inscription : commande de jou
   refus(contribution({ modules: () => [moduleSeance('jeu/heros', 'entite', { commandes })] }), /needs `verifierJoueur`/);
   verifierDeclaration(jeu(contribution({ modules: () => [moduleSeance('jeu/heros', 'entite', { commandes, verifierJoueur: () => true })] })));
   refus(contribution({ modules: () => [moduleSeance('jeu/heros', 'acteur' as 'entite')] }), /unknown role/);
+});
+
+test('un module d\'épisode sans naitre, ou des actions durables hors contrat, arrêtent l\'inscription', () => {
+  refus(contribution({ modules: () => [moduleSeance('jeu/heros', 'entite'), moduleSeance('jeu/duel', 'episode')] }), /an episode module needs `naitre`/);
+  const perd = { forme: 1, schema: z.strictObject({ type: z.literal('perd'), quoi: z.string() }) };
+  verifierDeclaration(jeu(contribution({ modules: () => [moduleSeance('jeu/heros', 'entite', { durables: { perd } })] })));
+  refus(contribution({ modules: () => [moduleSeance('jeu/heros', 'entite', { durables: { perd: { forme: 1, schema: z.object({}) } } })] }),
+    /durable action perd: its schema must be a strict object/);
 });
 
 test('tout nom apporté est celui du module de l\'outil, et n\'est apporté qu\'une fois', () => {

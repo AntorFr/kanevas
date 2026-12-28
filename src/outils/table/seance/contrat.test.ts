@@ -4,9 +4,10 @@ import { test } from 'node:test';
 import { z } from 'zod';
 
 import {
-  FAUTES_DE_CODE, MAX_COMMANDES_LOT, estRefParticipant, refParticipant, schemaChoixReport, schemaCommandeEnvoyee,
+  CLE_EPISODE_MAX, FAUTES_DE_CODE, MARGE_REJEU, MAX_COMMANDES_LOT, REFUS_CLE_TROP_LONGUE, cleEpisode, clesEpisodeTropLongues,
+  estRefParticipant, refParticipant, schemaChoixReport, schemaCommandeEnvoyee, schemaCommandeJoueur,
   schemaEpisodeCreer, schemaLigneReport, schemaParticipantAReporter, schemaResultatReport, schemasCeQuiCompte,
-  verifierModuleSeance, type Decision, type ModuleSeance,
+  verifierModuleSeance, type Commande, type Decision, type ModuleSeance, type Naissance, type Proposition,
 } from './contrat.js';
 
 interface Jauge { niveau: number; qui: string | null }
@@ -102,6 +103,7 @@ test('refParticipant marque l\'instance que le socle sait retrouver dans un sch�
 test('une commande envoyée ne porte ni compte, ni rôle, ni porte', () => {
   const ok = { sorte: 'essai/jauge:monter', forme: 1, donnees: { de: 2 }, pour: 'j.antor' };
   assert.equal(schemaCommandeEnvoyee.safeParse(ok).success, true);
+  assert.equal(schemaCommandeEnvoyee.safeParse({ ...ok, ou: { scene: 'port' } }).success, false, 'ou est composé par le socle');
   assert.equal(schemaCommandeEnvoyee.safeParse({ ...ok, acteur: { role: 'mj' } }).success, false);
   assert.equal(schemaCommandeEnvoyee.safeParse({ ...ok, sorte: 'monter' }).success, false);
   assert.equal(schemaCommandeEnvoyee.safeParse({ ...ok, forme: 0 }).success, false);
@@ -137,6 +139,9 @@ test('le report : un participant, ses lignes, les choix du MJ et le résultat', 
     durables: [{ entree: 'a7.12', n: 1, forme: 1, action: { gagne: 'une lampe' }, statut: 'a_faire', resultat: null }] };
   assert.equal(schemaParticipantAReporter.safeParse(p).success, true);
   assert.equal(schemaParticipantAReporter.safeParse({ ...p, fiche: 4 }).success, false);
+  assert.equal(schemaParticipantAReporter.safeParse({ ...p, source: null }).success, true, 'un participant improvisé n\'a pas de source');
+  assert.equal(schemaParticipantAReporter.safeParse({ ...p, source: '' }).success, false);
+  assert.equal(schemaParticipantAReporter.safeParse({ ...p, cle: 'antor' }).success, false);
   const champ = { sorte: 'champ', chemin: '/niveau', libelle: 'Niveau', repere: { seance: 2, fiche: 2 }, seance: 3, fiche: 4,
     proposition: 'conflit', difference: 5 };
   assert.equal(schemaLigneReport.safeParse(champ).success, true);
@@ -150,6 +155,101 @@ test('le report : un participant, ses lignes, les choix du MJ et le résultat', 
     durables: [{ entree: 'a7.12', n: 1, statut: 'fait', resultat: { objet: 'lampe' } }] }).success, true);
 });
 
-test('les fautes de code du cycle d\'une commande sont quatre, nommées', () => {
-  assert.deepEqual([...FAUTES_DE_CODE], ['ecart_interdit', 'mesure_inconnue', 'public_invalide', 'hasard_cache']);
+test('les fautes de code du cycle d\'une commande sont cinq, nommées', () => {
+  assert.deepEqual([...FAUTES_DE_CODE], ['ecart_interdit', 'mesure_inconnue', 'public_invalide', 'hasard_cache', 'durable_invalide']);
+});
+
+test('une commande envoyée nomme son espace, l\'entrée remplacée, sa cause, et celui pour qui l\'on agit par une référence', () => {
+  const c = { sorte: 'essai/duel:regler', forme: 1, donnees: {} };
+  assert.equal(schemaCommandeEnvoyee.safeParse({ ...c, espace: 'episode:duel-du-quai', remplace: 'a7.12', cause: 'srv.4', pour: 'j.antor' }).success, true);
+  assert.equal(schemaCommandeEnvoyee.safeParse({ ...c, remplace: 'k7f2qd9a' }).success, false, 'un identifiant d\'entrée, pas un nom tiré');
+  assert.equal(schemaCommandeEnvoyee.safeParse({ ...c, cause: 'a7' }).success, false);
+  assert.equal(schemaCommandeEnvoyee.safeParse({ ...c, espace: '' }).success, false);
+  assert.equal(estRefParticipant(schemaCommandeEnvoyee.shape.pour.unwrap()), true, 'pour est traduit par le socle');
+  assert.equal(schemaCommandeEnvoyee.safeParse({ ...c, pour: 'p4m8x2k7' }).success, true, 'un joueur envoie un pid ou un alias');
+});
+
+test('la commande d\'un joueur : pour est requis, et ni espace, ni identifiant d\'entrée', () => {
+  const c = { sorte: 'essai/duel:parer', forme: 1, donnees: {}, pour: 'p4m8x2k7' };
+  assert.equal(schemaCommandeJoueur.safeParse(c).success, true);
+  assert.equal(estRefParticipant(schemaCommandeJoueur.shape.pour), true);
+  const { pour: _pour, ...sans } = c;
+  assert.equal(schemaCommandeJoueur.safeParse(sans).success, false);
+  for (const plus of [{ espace: 'episode:duel-du-quai' }, { remplace: 'a7.12' }, { cause: 'a7.12' }]) {
+    assert.equal(schemaCommandeJoueur.safeParse({ ...c, ...plus }).success, false, JSON.stringify(plus));
+  }
+});
+
+test('un module décide avec la commande reçue : il recopie remplace et cause, qu\'il n\'apprend que par elle', () => {
+  const recue: Commande = { ...commande, espace: 'jauge', remplace: 'a7.12', cause: 'a7.11' };
+  const m = jauge({ decider: (_l, c): Decision => ({ entrees: [{
+    sorte: c.sorte, forme: c.forme, regles: 1, donnees: c.donnees, annulable: 'toujours', ecarts: [],
+    ...(c.remplace ? { remplace: c.remplace } : {}), ...(c.cause ? { cause: c.cause } : {}),
+  }] }) });
+  const d = m.decider(lecture({}), recue, hasard);
+  assert.ok('entrees' in d);
+  assert.equal(d.entrees[0]!.remplace, 'a7.12');
+  assert.equal(d.entrees[0]!.cause, 'a7.11');
+});
+
+test('une proposition porte une commande telle qu\'on l\'envoie : son espace et celui pour qui l\'on agit', () => {
+  const p: Proposition = { cle: 'souffler', dit: { modele: 'essai.jauge.souffle', donnees: {} },
+    commande: { sorte: 'essai/jauge:monter', forme: 1, donnees: { de: -1 }, espace: 'entite:j.antor', pour: 'j.antor' } };
+  assert.equal(schemaCommandeEnvoyee.safeParse(p.commande).success, true);
+});
+
+test('un module d\'épisode doit avoir naitre ; il naît préparé de son élément, improvisé de null', () => {
+  const duel = (plus: Partial<ModuleSeance> = {}) => ({ ...jauge(), cle: 'essai/duel', role: 'episode', ...plus }) as ModuleSeance;
+  assert.deepEqual(verifierModuleSeance(duel()), ['essai/duel: an episode module needs `naitre`']);
+  const naitre: NonNullable<ModuleSeance['naitre']> = (_l, element): Naissance => element === null
+    ? { etat: { niveau: 0, qui: null }, titre: null, participants: [], deja: [] }
+    : { etat: { niveau: 0, qui: null }, titre: String(element.donnees.titre),
+      participants: [
+        { cle: `${element.cle}.vigiles-a`, module: 'essai/figurant', genre: 'essai/figurant', nom: 'Vigiles', amorce: { nombre: 3 },
+          portee: 'episode', source: null },
+        { cle: 'g.la-capitaine', module: 'essai/figurant', genre: 'essai/figurant', nom: 'La capitaine', amorce: {},
+          portee: 'seance', source: { outil: 'essai/figurants', cle: 'la-capitaine-du-port', id: null } },
+      ],
+      deja: ['j.antor'],
+      ecarts: [{ espace: 'entite:j.antor', chemin: '/niveau', g: 'nombre', delta: 1 }] };
+  assert.deepEqual(verifierModuleSeance(duel({ naitre })), []);
+  const improvise = naitre(lecture({}), null, hasard);
+  assert.deepEqual(improvise, { etat: { niveau: 0, qui: null }, titre: null, participants: [], deja: [] });
+  const prepare = naitre(lecture({}), { cle: 'duel-du-quai', genre: 'essai/duel', forme: 1, section: null, position: 0, donnees: { titre: 'Sur le quai' } }, hasard);
+  assert.equal(prepare.titre, 'Sur le quai');
+  assert.deepEqual(prepare.participants.map((p) => [p.cle, p.portee, p.source?.cle ?? null]),
+    [['duel-du-quai.vigiles-a', 'episode', null], ['g.la-capitaine', 'seance', 'la-capitaine-du-port']]);
+  assert.equal(prepare.ecarts!.length, 1, 'les réglages de ceux qui sont déjà là sortent en écarts');
+  assert.deepEqual(verifierModuleSeance(jauge()), [], 'une entité n\'a pas à naître');
+});
+
+test('un module d\'entité déclare ses actions durables : une forme et un schéma strict par type', () => {
+  const consommer = { forme: 2, schema: z.strictObject({ type: z.literal('consommer'), ligne: z.int(), n: z.int().min(1) }),
+    anciennes: { 1: (a: unknown) => a } };
+  assert.deepEqual(verifierModuleSeance(jauge({ durables: { consommer } })), []);
+  assert.equal(consommer.schema.safeParse({ type: 'consommer', ligne: 7, n: 1 }).success, true);
+  assert.equal(consommer.schema.safeParse({ type: 'consommer', ligne: 7, n: 1, raison: 'x' }).success, false);
+  const fautes = (durables: unknown) => verifierModuleSeance(jauge({ durables } as Partial<ModuleSeance<Jauge>>));
+  assert.match(fautes({ consommer: { forme: 1, schema: z.object({ type: z.literal('consommer') }) } })[0]!, /durable action consommer: its schema must be a strict object/);
+  assert.match(fautes({ consommer: { forme: 0, schema: z.strictObject({}) } })[0]!, /durable action consommer: `forme`/);
+  assert.match(fautes({ Consommer: { forme: 1, schema: z.strictObject({}) } })[0]!, /invalid durable action name/);
+  assert.match(fautes({ consommer: { forme: 1, schema: z.strictObject({}), anciennes: { 1: (a: unknown) => a } } })[0]!, /invalid older shape/);
+  assert.match(fautes('consommer')[0]!, /`durables` must be an object/);
+  const episode = { ...jauge({ durables: { consommer } }), role: 'episode', naitre: () => ({ etat: {}, titre: null, participants: [], deja: [] }) } as unknown as ModuleSeance;
+  assert.deepEqual(verifierModuleSeance(episode), ['essai/jauge: only an entity module declares durable actions']);
+});
+
+test('une clé d\'épisode et celles de ses participants tiennent en 64 caractères, rejeu compris, ou l\'élément est refusé à l\'écriture', () => {
+  assert.equal(cleEpisode('', 'duel-du-quai'), 'duel-du-quai');
+  assert.equal(cleEpisode('bis', 'duel-du-quai'), 'bis.duel-du-quai');
+  assert.deepEqual(clesEpisodeTropLongues('bis', 'duel-du-quai', ['vigiles-a', 'vigiles-b']), []);
+  const max = CLE_EPISODE_MAX - MARGE_REJEU;
+  assert.equal(max, 61);
+  assert.deepEqual(clesEpisodeTropLongues('', 'a'.repeat(max)), []);
+  assert.deepEqual(clesEpisodeTropLongues('', 'a'.repeat(max + 1)), ['a'.repeat(max + 1)]);
+  const longue = 'e'.repeat(64);
+  assert.deepEqual(clesEpisodeTropLongues('p'.repeat(24), longue), [`${'p'.repeat(24)}.${longue}`], 'ce que le modèle laissait passer : 89 caractères');
+  assert.deepEqual(clesEpisodeTropLongues('bis', 'e'.repeat(50), ['court', 'une-ligne-bien-trop-longue']), ['bis.' + 'e'.repeat(50) + '.une-ligne-bien-trop-longue']);
+  assert.deepEqual(clesEpisodeTropLongues('', 'e'.repeat(55), ['abcde', 'abcdef']), ['e'.repeat(55) + '.abcdef'], '61 tient, 62 non');
+  assert.equal(REFUS_CLE_TROP_LONGUE, 'cle_trop_longue');
 });

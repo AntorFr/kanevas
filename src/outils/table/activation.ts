@@ -11,6 +11,12 @@ export const CLE_SOCLE_SEANCE = 'table/seance';
  * - `seance_contribution`: the core is turned off while a tool that contributes is on.
  * - `seance_ouverte`: a tool that contributes is turned off while an OPEN session holds a space of one of its modules.
  * - `seance_genre`: two active tools declare the same kind of participant, genre of element or effect.
+ *
+ * The model states the rule UNIVERSE BY UNIVERSE. The service (`poserActivation`) therefore judges a write twice when it
+ * is made at the level of a game system: at that level, then in EVERY universe that inherits the value written, with what
+ * is active in that universe. Cutting the core for a system is refused while one of its universes keeps a contributing
+ * tool on by a value of its own, and so on for the other refusals; the text then starts with the name of the universe.
+ * A universe that has its own value for the tool written is not touched by the write, and is not judged.
  */
 export const REFUS_ACTIVATION_SEANCE = ['seance_socle', 'seance_contribution', 'seance_ouverte', 'seance_genre'] as const;
 /** One refusal of the activation rule of the session; `message` is the text shown to the GM. */
@@ -22,7 +28,7 @@ export interface DemandeActivationSeance {
   outil: DeclarationOutil;
   /** Whether it is active once the write is resolved (a universe that inherits follows its system). */
   active: boolean;
-  /** Every OTHER tool that applies to the game system and is active at the same target. */
+  /** Every OTHER tool that applies to the game system and is active where the rule is judged (the system level, or one universe). */
   actifs: readonly DeclarationOutil[];
   /** An open session that holds a space of one of these modules, or `null`. Called only when a contributor is turned off. */
   seanceOuverte(modules: readonly string[]): { titre: string } | null;

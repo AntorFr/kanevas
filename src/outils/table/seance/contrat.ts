@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
-import { GENRES_ECART, schemaEcart, schemaEspace, type GenreEcart } from './ecarts.js';
+import { GENRES_ECART, schemaEcart, schemaEspace, type Ecart, type GenreEcart } from './ecarts.js';
 import {
-  MOTIF_ID_ENTREE, MOTIF_SORTE,
+  MOTIF_ID_ENTREE, MOTIF_SORTE, schemaCleParticipant,
   type ActeurEntree, type Dit, type Entree, type Ou, type PartLue, type VueParticipant,
 } from './entree.js';
+import type { PorteeParticipant, SourceParticipant } from './types-fil.js';
 
 /**
  * The contract of a session module (session model § 5.1) and of the gestures on an episode (§ 5.2).
@@ -27,8 +28,11 @@ export const MOTIF_NOM_COMMANDE = /^[a-z][a-z0-9_]*$/;
  * A session module (§ 5.1): the pure rules that own ONE kind of state document. `E` is its state, `C` the context its
  * tool hands it (resolved catalogue, settings).
  *
- * - `vide` makes the starting state from a start (`amorce`): thread and entity; an improvised episode starts from it too.
- * - `naitre` (episode) reads the prepared element and returns its state AND its participants.
+ * - `vide` makes the starting state from a start (`amorce`): THREAD AND ENTITY ONLY. The core never calls it to start an
+ *   episode.
+ * - `naitre` is REQUIRED for an episode module, and it is the only way an episode starts. Prepared: it reads the element
+ *   and returns its state AND its participants. Improvised: the core calls `naitre(lecture, null, hasard)`, which returns
+ *   the empty state (§ 5.2 « état vide ») and no participant.
  * - `valider` is the owner's check of a document after a fold; `migrer` brings an older shape to `forme`.
  * - `decider` turns an accepted command into entries, with a COUNTED chance; it never writes.
  * - `verifierJoueur` is required as soon as one command is `joueur`.
@@ -38,6 +42,9 @@ export const MOTIF_NOM_COMMANDE = /^[a-z][a-z0-9_]*$/;
  * - `publie`: named public data, with a schema, that a display may follow (§ 7.7, § 8.2).
  * - `dire` makes the sentence of the journal, the same on the screen and for an agent (§ 3.8).
  * - `propositions`: what the app suggests and never applies alone.
+ * - `durables` (entity): the durable actions its participants may carry (§ 3.1 `$defs.durable`, § 4.4), by the `type` of
+ *   the action. A durable action written for a participant is checked against the declaration of the entity module that
+ *   owns that participant, whoever decided the entry.
  */
 export interface ModuleSeance<E = unknown, C = unknown> {
   cle: string;
@@ -62,6 +69,21 @@ export interface ModuleSeance<E = unknown, C = unknown> {
   publie?: Record<string, DonneePubliee<E, C>>;
   dire(dit: Dit, noms: Noms): string;
   propositions?(l: Lecture<C>, espace: string): Proposition[];
+  durables?: Record<string, DefDurable>;
+}
+
+/**
+ * One durable action an entity module declares (§ 4.4 « Tout module d'entité peut en déclarer », § 3.1 `$defs.durable`): the
+ * shape version written in `durable.forme`, and the strict schema of `durable.action`, which carries its own literal
+ * `type` (`{ type: 'consommer', ligne, n }`). `anciennes` reads the older shapes at the report; nothing is ever rewritten.
+ *
+ * Checked at the border with the measures and the public parts (§ 5.1, step 4): an action whose `type` its entity module
+ * does not declare, or that fails this schema, is the fault of code `durable_invalide`.
+ */
+export interface DefDurable {
+  forme: number;
+  schema: z.ZodObject;
+  anciennes?: Record<number, (action: unknown) => unknown>;
 }
 
 /**
@@ -78,6 +100,11 @@ export interface DonneePubliee<E = unknown, C = unknown> {
  * `refParticipant()`. `joueur`: a player may send it, for a participant they hold (`acteur.pour`); such a command carries
  * NO field of arbitration (§ 10.3). `public`: strict schemas of the two public parts; without it the entry has none.
  * `anciennes`: readers of older shapes of `donnees`, to READ old entries; nothing is ever rewritten.
+ *
+ * What a `public` schema must hold (§ 3.2; no check of the core can): no figure the table does not see; the roll of an
+ * opponent never goes into a public part; for a target the reader does not hold, never the amount lost, only what the
+ * table sees. The amount goes into `soi`, for the one who holds the target. Participants are named there as the table
+ * sees them: `pid`, episode alias, or `null`.
  */
 export interface DefCommande {
   forme: number;
@@ -101,6 +128,10 @@ export interface CheminOuvert {
 /**
  * A command as a module decides it (§ 5.1): the kind, the shape of its data, the data already checked by the command's
  * schema, who acts, where, and the space aimed at when the module owns several (an entity, an episode).
+ *
+ * `ou` is composed by the core (`schemaOu`). `remplace` and `cause` are the entry ids the sender named
+ * (`schemaCommandeEnvoyee`), already checked by the core: the module copies them on the entry it decides. It is the ONLY way
+ * a module learns an entry id: it never reads the journal.
  */
 export interface Commande {
   sorte: string;
@@ -109,6 +140,8 @@ export interface Commande {
   acteur: ActeurEntree;
   ou: Ou;
   espace?: string;
+  remplace?: string;
+  cause?: string;
 }
 
 /** A participant as a module may read it (§ 5.1 `Lecture.participant`): never its durable sheet. */
@@ -151,13 +184,39 @@ export interface Hasard {
 }
 
 /**
- * What an episode returns at its birth (§ 5.1, § 5.2): its starting state, the participants that are born with it (each
- * with the start its entity module turns into a state), and `deja`, the keys of those already in the session.
+ * A participant that is born with an episode (§ 5.1 `Naissance.participants`, § 4.1, § 8.1 `/participants`): what the core
+ * needs to file it in the thread. `amorce` is the start its entity module turns into a state. `portee` says how far it
+ * lives: `seance` for a named one (it keeps its state after the episode), `episode` for a squad or an anonymous one.
+ * `source` is its durable identity, `null` for one that has none; the report needs it.
+ */
+export interface ParticipantNe {
+  cle: string;
+  module: string;
+  genre: string;
+  nom: string;
+  amorce: unknown;
+  portee: PorteeParticipant;
+  source: SourceParticipant | null;
+}
+
+/**
+ * What an episode returns at its birth (§ 5.1, § 5.2).
+ *
+ * - `etat`: its starting state.
+ * - `titre`: the title the thread lists it under (`/episodes/<key>/titre`). `null` ONLY when `element` is `null`: an
+ *   improvised episode takes the title of its command.
+ * - `participants`: those that are born with it.
+ * - `deja`: the keys of those already in the session; they keep their state.
+ * - `ecarts`: the settings the element gives to participants of `deja` (§ 5.2: « +1 DV pour ce combat »), as deltas. They
+ *   cross the border like any delta of an episode module (paths its owner opened to the role `episode`), and the core
+ *   lays them on the entry `episode_creer`: undoing the creation undoes them.
  */
 export interface Naissance<E = unknown> {
   etat: E;
-  participants: { cle: string; module: string; genre: string; nom: string; amorce: unknown }[];
+  titre: string | null;
+  participants: ParticipantNe[];
   deja: string[];
+  ecarts?: Ecart[];
 }
 
 /**
@@ -180,12 +239,12 @@ export type Decision = { entrees: EntreeDecidee[]; suites?: Commande[] } | { ref
 
 /**
  * What the app suggests without applying it (§ 5.1): a function of the state, nothing stored. The GM taps, and it is an
- * ordinary command.
+ * ordinary command: `commande` is a command as it is SENT, so it may name its space and the participant acted for.
  */
 export interface Proposition {
   cle: string;
   dit: Dit;
-  commande: { sorte: string; forme: number; donnees: Record<string, unknown> };
+  commande: CommandeEnvoyee;
 }
 
 /**
@@ -219,9 +278,10 @@ export const estRefParticipant = (schema: unknown): boolean =>
 
 /**
  * The faults of code the core raises when a decision crosses a border (§ 5.1, step 4): a delta outside what the owner
- * opened, an undeclared measure, a public part that fails its schema, a die rolled and not written. Never a refusal of play.
+ * opened, an undeclared measure, a public part that fails its schema, a die rolled and not written, a durable action its
+ * entity module does not declare or that fails its schema (`DefDurable`). Never a refusal of play.
  */
-export const FAUTES_DE_CODE = ['ecart_interdit', 'mesure_inconnue', 'public_invalide', 'hasard_cache'] as const;
+export const FAUTES_DE_CODE = ['ecart_interdit', 'mesure_inconnue', 'public_invalide', 'hasard_cache', 'durable_invalide'] as const;
 /** One fault of code of the command cycle (§ 5.1). */
 export type FauteDeCode = (typeof FAUTES_DE_CODE)[number];
 
@@ -243,17 +303,42 @@ export const MAX_COMMANDES_LOT = 100;
 export const PROFONDEUR_SUITES = 2;
 
 /**
- * A command as it is SENT (§ 11.5, § 3.4 `geste`): the kind, the shape, the data; `pour` is the participant acted for,
- * which the core copies to `acteur.pour`. The account, the role and the door are never sent: the door sets them.
+ * A command as a GM SENDS it (§ 11.5, § 3.4 `geste`, § 5.1). The account, the role and the door are never sent: the door
+ * sets them. `ou` is never sent either: the core composes it.
+ *
+ * - `espace`: the space aimed at, when the module owns several (which entity, which episode). The core deduces
+ *   `ou.episode` from it.
+ * - `remplace`: the id of the entry this command replaces (§ 3.4 « Changer », the defensive reroll). `cause`: the id of the
+ *   entry it follows from (a reaction, the settling of something thrown earlier). The GM reads both ids in the journal;
+ *   the core checks they exist and hands them to the module in `Commande`.
+ * - `pour`: the participant acted for, as a `refParticipant()`. The core translates it and writes the KEY in
+ *   `acteur.pour`, the only field of an entry that says who acts in the fiction.
  */
 export const schemaCommandeEnvoyee = z.strictObject({
   sorte: z.string().max(128).regex(MOTIF_SORTE),
   forme: z.int().min(1),
   donnees: z.record(z.string(), z.unknown()),
-  pour: z.string().min(1).max(64).optional(),
+  espace: schemaEspace.optional(),
+  remplace: z.string().regex(MOTIF_ID_ENTREE).optional(),
+  cause: z.string().regex(MOTIF_ID_ENTREE).optional(),
+  pour: refParticipant().optional(),
 });
 /** A command as a screen or the app sends it (§ 11.5). */
 export type CommandeEnvoyee = z.infer<typeof schemaCommandeEnvoyee>;
+
+/**
+ * A command as a PLAYER sends it (§ 10.3): the kind, the shape, the data, and `pour`, REQUIRED, a `pid` or an episode alias
+ * of a participant this account holds. No `espace`, `remplace` nor `cause`: a space carries an internal key and the other
+ * two are entry ids, none of which a player ever receives. The core finds the space from `pour` and from the command.
+ */
+export const schemaCommandeJoueur = z.strictObject({
+  sorte: z.string().max(128).regex(MOTIF_SORTE),
+  forme: z.int().min(1),
+  donnees: z.record(z.string(), z.unknown()),
+  pour: refParticipant(),
+});
+/** A command as a player sends it (§ 10.3). */
+export type CommandeJoueur = z.infer<typeof schemaCommandeJoueur>;
 
 /**
  * The data of the six kinds of the core that change WHAT COUNTS (§ 3.4). None carries a delta but `corriger` and `migrer`.
@@ -279,10 +364,43 @@ export const schemasCeQuiCompte = {
   geste: z.strictObject({ commandes: z.array(schemaCommandeEnvoyee).min(1).max(MAX_COMMANDES_LOT) }),
 } as const;
 
+/** The key of an episode is 64 characters at most, as the column `seance_participants.episode` (§ 2.3). */
+export const CLE_EPISODE_MAX = 64;
+/** What a key keeps free for the suffix of an episode played anew (§ 5.2 `<key>.2`): up to `.99`. */
+export const MARGE_REJEU = 3;
+/** The refusal of an element whose episode key, or a participant key born of it, would not fit (§ 5.2, § 2.3). */
+export const REFUS_CLE_TROP_LONGUE = 'cle_trop_longue';
+
+/**
+ * The key of the episode an element opens (§ 5.2, § 1.1): the key of the element, after the prefix of its scenario and a
+ * dot when the scenario is not the main one.
+ */
+export const cleEpisode = (prefixe: string, cleElement: string): string =>
+  prefixe === '' ? cleElement : `${prefixe}.${cleElement}`;
+
+/**
+ * The keys that would NOT fit, for an element that opens an episode (§ 5.2, § 2.3): the key of the episode
+ * (`<prefix>.<element>`) and the key of each participant born of it (`<episode>.<line>`) must hold in 64 characters, the
+ * room for the suffix of a replay included. Empty when everything fits.
+ *
+ * The model allows an element key of 64 characters and a prefix of 24, which together overflow. The service calls this
+ * when it WRITES such an element (and when it gives its scenario a prefix) and refuses with `cle_trop_longue`: an
+ * episode that cannot open is never discovered in play. `lignes` are the keys of the lines of the element that become
+ * participants; the tool that brings the genre says which.
+ */
+export function clesEpisodeTropLongues(prefixe: string, cleElement: string, lignes: readonly string[] = []): string[] {
+  const episode = cleEpisode(prefixe, cleElement);
+  const max = CLE_EPISODE_MAX - MARGE_REJEU;
+  return [episode, ...lignes.map((ligne) => `${episode}.${ligne}`)].filter((cle) => cle.length > max);
+}
+
 /**
  * The data of `table/socle:episode_creer` (§ 5.2): open a PREPARED episode (`element` is the key of its element of
- * preparation, which `naitre` reads), or improvise one (a title, possibly a scene; empty state, composed afterwards).
- * `cle` is the key of the episode: the one of its element, or a drawn name (`e-…`); played anew, `<key>.2`.
+ * preparation, which `naitre` reads), or improvise one (a title, possibly a scene; `naitre` receives `null`, the state is
+ * empty and composed afterwards). `cle` is the key of the episode: the one of its element (`cleEpisode`), or a drawn name
+ * (`e-…`); played anew, `<key>.2`.
+ *
+ * A finished episode is NOT reopened by this kind: reopening is undoing its `episode_clore` (`ANNULABLES_IMPOSES`).
  */
 export const schemaEpisodeCreer = z.union([
   z.strictObject({ cle: z.string().min(1).max(64), module: z.string().regex(MOTIF_CLE_MODULE), element: z.string().min(1) }),
@@ -321,11 +439,14 @@ export const schemaDurableAReporter = z.strictObject({
  * A participant handed to its tool for the report (§ 4.5, § 9.2 `proposerReport`): its key and kind, its durable source,
  * the space and the state of its entity in the session (with its two markers per field, `/reperes`), and the durable
  * actions of the entries that still count.
+ *
+ * `source` is `null` for an improvised participant (§ 4.6, § 6.5): it has no sheet to compare with, so its report returns
+ * `durable` lines ONLY (the action `creer_fiche` that proposes to make it a sheet), never a `champ` line.
  */
 export const schemaParticipantAReporter = z.strictObject({
-  cle: z.string().min(1).max(64),
+  cle: schemaCleParticipant,
   genre: z.string().min(1).max(64),
-  source: z.string().min(1).max(200),
+  source: z.string().min(1).max(200).nullable(),
   espace: schemaEspace,
   etat: z.unknown(),
   durables: z.array(schemaDurableAReporter),
@@ -407,7 +528,8 @@ const estVersion = (v: unknown): boolean => Number.isInteger(v) && (v as number)
 /**
  * The faults of a module against this contract, one line each; empty when it holds (§ 5.1, § 9.2: checked at startup).
  * It checks what a type cannot: the key and the command names fit the pattern of a kind, every command schema is strict,
- * a `joueur` command comes with `verifierJoueur`, an open path names a kind of delta and a role.
+ * a `joueur` command comes with `verifierJoueur`, an open path names a kind of delta and a role, an episode module has
+ * `naitre`, and only an entity module declares durable actions, each with a strict schema.
  */
 export function verifierModuleSeance(module: ModuleSeance): string[] {
   const m = module as unknown as Record<string, unknown>;
@@ -442,6 +564,18 @@ export function verifierModuleSeance(module: ModuleSeance): string[] {
     }
   }
   if (joueur && !estFonction(m.verifierJoueur)) dire('a `joueur` command needs `verifierJoueur`');
+  if (m.role === 'episode' && !estFonction(m.naitre)) dire('an episode module needs `naitre`');
+  const durables = Object.entries((m.durables !== null && typeof m.durables === 'object' ? m.durables : {}) as Record<string, DefDurable>);
+  if (m.durables !== undefined && (m.durables === null || typeof m.durables !== 'object')) dire('`durables` must be an object');
+  if (durables.length > 0 && m.role !== 'entite') dire('only an entity module declares durable actions');
+  for (const [type, def] of durables) {
+    if (!MOTIF_NOM_COMMANDE.test(type)) dire(`invalid durable action name « ${type} »`);
+    if (!estVersion(def.forme)) dire(`durable action ${type}: \`forme\` must be an integer from 1`);
+    if (!estStrict(def.schema)) dire(`durable action ${type}: its schema must be a strict object`);
+    for (const [forme, lire] of Object.entries(def.anciennes ?? {})) {
+      if (!/^[1-9][0-9]*$/.test(forme) || Number(forme) >= def.forme || !estFonction(lire)) dire(`durable action ${type}: invalid older shape « ${forme} »`);
+    }
+  }
   if (!Array.isArray(m.chemins)) dire('missing `chemins`');
   for (const c of (Array.isArray(m.chemins) ? m.chemins : []) as CheminOuvert[]) {
     if (typeof c.chemin !== 'string' || !/^(\/[^/]+)+$/.test(c.chemin)) dire(`invalid open path « ${String(c.chemin)} »`);

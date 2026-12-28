@@ -262,15 +262,26 @@ export function poserActivation(db: Db, compte: number | Acteur, cible: CibleOut
     }
     // AD-seance-1: the core of the session and the tools that bring it rules are not linked by `dependances`.
     if (outil.seance || cle === CLE_SOCLE_SEANCE) {
-      const refus = refusActivationSeance({
-        outil, active: resolution(db, cible, cle).active,
-        actifs: modulesActifs().flatMap((m) => m.outils)
-          .filter((o) => o.cle !== cle && applicable(o, systeme.nom) && resolution(db, cible, o.cle).active),
-        seanceOuverte: (modules) => seanceOuverteSans(db, cible, cle, modules),
-      });
-      if (refus) throw new ErreurService('conflit', refus.message, refus.detail);
+      const juger = (ou: CibleOutils, univers?: string): void => {
+        const refus = refusActivationSeance({
+          outil, active: resolution(db, ou, cle).active,
+          actifs: modulesActifs().flatMap((m) => m.outils)
+            .filter((o) => o.cle !== cle && applicable(o, systeme.nom) && resolution(db, ou, o.cle).active),
+          seanceOuverte: (modules) => seanceOuverteSans(db, ou, cle, modules),
+        });
+        if (refus) throw new ErreurService('conflit', univers === undefined ? refus.message : `Univers « ${univers} » : ${refus.message}`, refus.detail);
+      };
+      juger(cible);
+      // The rule holds universe by universe: a write at the system level is also judged in every universe that inherits it.
+      if (cible.niveau === 'systeme') for (const u of universQuiHeritent(db, cible.id, cle)) juger({ niveau: 'univers', id: u.id }, u.nom);
     }
   })();
+}
+/** The universes of a game system that have no activation of their own for this tool: they follow the system's (AD-seance-1). */
+function universQuiHeritent(db: Db, systemeId: number, cle: string): { id: number; nom: string }[] {
+  return db.prepare(`SELECT u.id, u.nom FROM univers u WHERE u.systeme_id = ? AND NOT EXISTS (
+      SELECT 1 FROM outils_univers o WHERE o.univers_id = u.id AND o.outil = ? AND o.active IS NOT NULL
+    ) ORDER BY u.id`).all(systemeId, cle) as { id: number; nom: string }[];
 }
 /** An open session that holds a space of one of these modules, in a universe where the tool is no longer active (AD-seance-1). */
 function seanceOuverteSans(db: Db, cible: CibleOutils, cle: string, modules: readonly string[]): { titre: string } | null {

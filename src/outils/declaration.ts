@@ -125,7 +125,11 @@ export interface ContributionSeance {
     effet: string; schema: z.ZodObject;
     appliquer(l: Lecture<unknown>, effet: unknown): { ecarts: Ecart[]; ordres?: Ordre[] };
   }[];
-  /** The rolls cited in a text (§ 7.6): whether the key exists, who may roll, and with which dice. The core knows the shape only. */
+  /**
+   * The rolls cited in a text (§ 7.6): whether the key exists, who may roll, and with which dice. The core knows the shape only.
+   * `verifier` checks the key of a CITED ROLL and nothing else: the weapons and objects a profile names (§ 6.1, § 6.2) are
+   * checked by the service of the profiles, which reads the equipment catalogue of the tool that owns it; else `manques`.
+   */
   jets?: {
     verifier(cle: string, ctx: unknown): boolean;
     candidats(l: Lecture<unknown>, cle: string): { participant: string; bonus: number }[];

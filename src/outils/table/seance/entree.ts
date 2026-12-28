@@ -19,6 +19,21 @@ export const MOTIF_ID_ENTREE = /^[a-z][a-z0-9]{1,11}\.[1-9][0-9]{0,8}$/;
 export const MOTIF_SORTE = /^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*:[a-z][a-z0-9_]*$/;
 /** A name drawn at random for something born in play (§ 3.1): a shot, a pending roll, a picked line, a `pid`. */
 export const MOTIF_NOM_TIRE = /^[a-z0-9]{8,16}$/;
+/**
+ * The public id of a participant (§ 3.1, § 8.2): ALWAYS drawn by `hasard.cle()`, hence 8 to 16 characters, in every contract.
+ * The column `seance_participants.pid` is wider (6 to 16) and the examples of the model show six characters: both are
+ * out of date, a `pid` of six characters is refused everywhere.
+ */
+export const schemaPid = z.string().regex(MOTIF_NOM_TIRE);
+/**
+ * The key of a participant (§ 2.3, « Précisions »): short and proper to the session, `<kind>.<short key>` or, for one born in
+ * an episode, `<episode>.<line>`. Never a `/`: the key serves in JSON pointers. It is NOT the key of the durable sheet.
+ */
+export const MOTIF_CLE_PARTICIPANT = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+$/;
+/** The key of a participant is 64 characters at most, as the column `seance_participants.cle` (§ 2.3). */
+export const CLE_PARTICIPANT_MAX = 64;
+/** The zod of a participant key WRITTEN or STORED (§ 2.3): every contract that files one uses it. */
+export const schemaCleParticipant = z.string().max(CLE_PARTICIPANT_MAX).regex(MOTIF_CLE_PARTICIPANT);
 /** The name of a sentence template (`dit.modele`) and of a measure (§ 3.1): dotted lower case. */
 export const MOTIF_NOM_POINTE = /^[a-z][a-z0-9_.]*$/;
 /** A dice formula of an entry (§ 3.1 `$defs.formule`): the only text with a pattern, `2d6+1`. */
@@ -40,7 +55,15 @@ export type SourceJet = (typeof SOURCES_JET)[number];
 export const VUES_PARTICIPANT = ['portrait', 'silhouette', 'cache'] as const;
 /** How the table sees a participant: shown, shown as a shape with no name, or hidden (§ 3.2). */
 export type VueParticipant = (typeof VUES_PARTICIPANT)[number];
-/** When an entry may be undone (§ 3.4): always, only as the last gesture that counts, until the next marker, never. */
+/**
+ * When an entry may be undone (§ 3.4).
+ *
+ * - `toujours`: at any time.
+ * - `dernier`: only while it is the last gesture that counts OF ITS EPISODE, or of the session when it falls outside any
+ *   episode. Undo and redo entries, entries that no longer count and the daughters of the gesture aimed at are not counted.
+ * - `repere`: as long as no more recent entry OF THE SAME EPISODE, that counts, carries `ou.repere`.
+ * - `jamais`: never.
+ */
 export const ANNULABLES = ['toujours', 'dernier', 'repere', 'jamais'] as const;
 /** When an entry may be undone (§ 3.4). */
 export type Annulable = (typeof ANNULABLES)[number];
@@ -66,7 +89,7 @@ export const schemaJet = z.strictObject({
   bonus: z.int().optional(),
   total: z.int().nullable().optional(),
   source: z.enum(SOURCES_JET),
-  sujet: z.string().optional(),
+  sujet: schemaCleParticipant.optional(),
   famille: z.string().optional(),
   seuil: z.int().optional(),
   sys: z.record(z.string(), z.unknown()).optional(),
@@ -98,11 +121,13 @@ export type Mesure = z.infer<typeof schemaMesure>;
 
 /**
  * A durable action an entry asks of a sheet (§ 3.1 `$defs.durable`, § 4.4): `n` numbers it within the entry, `action` has
- * the schema kept by the entity module of the participant, at shape `forme`.
+ * the schema kept by the entity module of the participant, at shape `forme`. The entity module DECLARES its durable
+ * actions (`ModuleSeance.durables`, by the `type` the action carries): the core checks each one when a decision crosses
+ * the border, as it does the measures.
  */
 export const schemaDurable = z.strictObject({
   n: z.int().min(1),
-  participant: z.string(),
+  participant: schemaCleParticipant,
   forme: z.int().min(1),
   action: z.record(z.string(), z.unknown()),
 });
@@ -127,7 +152,7 @@ export type Ordre = z.infer<typeof schemaOrdre>;
 export const schemaActeurEntree = z.strictObject({
   compte: z.int().nullable().optional(),
   role: z.enum(ROLES_ACTEUR),
-  pour: z.string().optional(),
+  pour: schemaCleParticipant.optional(),
   porte: z.enum(PORTES_ACTEUR),
 });
 /** The actor of an entry: account, role, the participant acted for, the door (§ 3.1). */
@@ -136,6 +161,11 @@ export type ActeurEntree = z.infer<typeof schemaActeurEntree>;
 /**
  * Where in the session an entry falls (§ 3.1 `ou`): evening, scene, episode. `repere` names the state BEFORE this entry
  * (« debut », « etape-3 »): resets and the `repere` undo rule read it (§ 3.4).
+ *
+ * `ou` is COMPOSED BY THE CORE, never sent: the evening and the scene are read in the thread, the episode follows from the
+ * space the command aims at. The core lays `soiree` on EVERY entry written while an evening is open (§ 1.1): the filter
+ * `soiree` of the journal depends on it. It is absent only outside an evening (the opening of the session, what is
+ * written between two evenings) and in a free journal.
  */
 export const schemaOu = z.strictObject({
   soiree: z.int().min(1).optional(),
@@ -165,7 +195,7 @@ export const schemaEntree = z.strictObject({
     .describe('the names drawn at random for this entry, in the order asked'),
   ecarts: z.array(schemaEcart).max(500),
   dit: schemaDit.optional().describe('what makes the sentence of the journal; data, never a text'),
-  vues: z.record(z.string(), z.enum(VUES_PARTICIPANT)).optional()
+  vues: z.record(schemaCleParticipant, z.enum(VUES_PARTICIPANT)).optional()
     .describe('what the table saw of each participant named, at the moment of the entry'),
   mesures: z.array(schemaMesure).max(32).optional(),
   durables: z.array(schemaDurable).max(16).optional(),
@@ -194,15 +224,19 @@ export const schemaPartLue = z.strictObject({
 export type PartLue = z.infer<typeof schemaPartLue>;
 
 /**
- * The public part of an ordinary entry (§ 3.2), the column `seance_entrees.public`: written once, never rebuilt. `table` is
- * what the whole table reads, or `null`; `soi` is, per participant key, what the player who holds that participant reads
- * IN ADDITION. `ref` is a random name: the cursor of a player's reading, never an entry id nor a rank.
+ * The public part of an ordinary entry AS STORED (§ 3.2), the column `seance_entrees.public`: written once, never rebuilt.
+ * `table` is what the whole table reads, or `null`; `soi` is, per participant key, what the player who holds that
+ * participant reads. `ref` is a random name: the cursor of a player's reading, never an entry id nor a rank.
+ *
+ * The rule of reading (§ 3.2): a reader gets THEIR `soi` part if they have one, otherwise the one of the table; never both,
+ * never the part of someone else, never an internal key. This stored shape therefore NEVER leaves the server towards a
+ * player: what a reader receives is `schemaPartRecue`.
  */
 export const schemaPartPubliqueEntree = z.strictObject({
   v: z.literal(1),
   ref: z.string().regex(MOTIF_NOM_TIRE),
   table: schemaPartLue.nullable(),
-  soi: z.record(z.string(), schemaPartLue).optional(),
+  soi: z.record(schemaCleParticipant, schemaPartLue).optional(),
 });
 /**
  * The public part of an undo (§ 3.2): it names the `ref` of its target, for the same readers as the target and never more.
@@ -218,15 +252,38 @@ export const schemaPartPublique = z.union([schemaPartPubliqueEntree, schemaPartP
 export type PartPublique = z.infer<typeof schemaPartPublique>;
 
 /**
+ * The public part AS ONE READER RECEIVES IT (§ 3.2, § 10.4): `{ v, ref, part, pour? }`, or `{ v, ref, annule }` for an undo.
+ *
+ * - `part` is the reader's own `soi` part when they have one, otherwise the part of the table. Never both.
+ * - `pour` is the `pid` of the participant the part is for. It is present only when the reader holds SEVERAL participants
+ *   that each have a `soi` part in the entry: there is then one line per participant, all with the same `ref`.
+ * - An entry with neither part for this reader is LEFT OUT: no line, nothing that says it exists.
+ * - Never a participant key, an entry id, a rank nor a time.
+ */
+export const schemaPartRecue = z.union([
+  z.strictObject({ v: z.literal(1), ref: z.string().regex(MOTIF_NOM_TIRE), part: schemaPartLue, pour: schemaPid.optional() }),
+  schemaPartPubliqueAnnulation,
+]);
+/** One line of what a player reads of the journal (§ 10.4). */
+export type PartRecue = z.infer<typeof schemaPartRecue>;
+
+/**
  * A roll as a public part may show it (§ 3.2): no threshold, no bonus, no `sys`, no key. `sujet` names the roller as the
  * table sees them (a `pid`, an episode alias), `null` when hidden. A module's public schema reuses this shape.
+ *
+ * Two rules of § 3.2 that no schema can hold, and that every module writing a public part must hold:
+ *
+ * - THE ROLL OF AN OPPONENT NEVER GOES INTO A PUBLIC PART. `sujet: null` is not a way to publish the roll of a hidden
+ *   roller with its name masked: that roll is simply not there.
+ * - For a target the reader does not hold: NEVER THE AMOUNT LOST, only what the table sees (« hit », « down »). The amount
+ *   goes into the `soi` part of the one who holds the target, and nowhere else.
  */
 export const schemaJetPublic = z.strictObject({
   famille: z.string().optional(),
   des: z.array(schemaDe).max(100).nullable(),
   total: z.int().nullable(),
   source: z.enum(SOURCES_JET),
-  sujet: z.string().nullable(),
+  sujet: z.string().regex(MOTIF_NOM_TIRE).nullable(),
 });
 /** A roll shown to the table: its dice and total, nothing the table does not see (§ 3.2). */
 export type JetPublic = z.infer<typeof schemaJetPublic>;
@@ -251,6 +308,34 @@ export const COMMANDES_SOCLE = [
 ] as const;
 /** One command of `table/socle` (§ 3.7). */
 export type CommandeSocle = (typeof COMMANDES_SOCLE)[number];
+
+/**
+ * The value of `annulable` the model IMPOSES on kinds of the core (§ 3.4, § 4.2, § 4.5, § 5.2); the core writes it and
+ * refuses any other. The kinds left out have no imposed value.
+ *
+ * - `remettre`: `dernier` (a reset is undone only as the last gesture that counts).
+ * - `ouvrir`, `reporter`, `migrer`: `jamais`.
+ * - `annuler`, `retablir`: `jamais`. An undo is taken back by `retablir`, and a redo by a new `annuler`: neither is ever
+ *   the target of an undo.
+ * - `episode_clore`: `toujours`. REOPENING A FINISHED EPISODE IS UNDOING ITS CLOSURE: there is no twentieth kind, and
+ *   `episode_creer` on the key of a finished episode is not a reopening.
+ */
+export const ANNULABLES_IMPOSES = {
+  remettre: 'dernier',
+  ouvrir: 'jamais',
+  reporter: 'jamais',
+  migrer: 'jamais',
+  annuler: 'jamais',
+  retablir: 'jamais',
+  episode_clore: 'toujours',
+} as const satisfies Partial<Record<CommandeSocle, Annulable>>;
+
+/**
+ * The kind RESERVED for an entry whose envelope could not be read (§ 11.4, step 3). It is not a command: no module
+ * decides it and it is not one of the nineteen. It only fills the column `sorte` of a row that is kept and never folded
+ * (`repliEntreeIllisible` in `paquet.ts`).
+ */
+export const SORTE_ILLISIBLE = `${MODULE_SOCLE}:illisible`;
 
 /** The commands of `table/fil` (§ 3.7); their data are in `types-fil.ts` (§ 8.1). */
 export const COMMANDES_FIL = [
