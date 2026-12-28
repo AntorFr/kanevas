@@ -13,7 +13,7 @@ import { after, before, describe, test } from 'node:test';
 import react from '@vitejs/plugin-react';
 import { createServer, type ViteDevServer } from 'vite';
 
-import { accesCataloguesHttp, ElementChange } from './acces';
+import { accesCataloguesHttp, ElementChange, ElementUtilise } from './acces';
 
 process.env.NODE_ENV = 'test';
 process.env.KANEVAS_STUB = '1';
@@ -26,6 +26,8 @@ const { lireCatalogueGestion } = await import('../../../../../../src/services/ca
 const { creerFiche } = await import('../../../../../../src/services/fiches');
 const { poserActivation, poserVisibilite } = await import('../../../../../../src/services/outils');
 const { lireCombat } = await import('../../../../../../src/services/swn/lecture-combat');
+const { poserElements } = await import('../../../../../../src/services/table/elements');
+const { poserSeance } = await import('../../../../../../src/services/table/seances');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -92,6 +94,11 @@ async function monde() {
   return { app, u, sys, mj, univers, fiches, orak, acces, importer, repondre, garde, donnees: (nature: string, cle: string): Any => garde(nature, cle)?.donnees.donnees };
 }
 type Monde = Awaited<ReturnType<typeof monde>>;
+/** A prepared session with one ground fight against a profile. */
+function preparer(m: Monde, cle: string, titre: string, profil: string): void {
+  poserSeance(m.app.db, m.mj, m.u, cle, { titre });
+  poserElements(m.app.db, m.mj, m.u, { seance: cle }, { elements: [{ cle: `combat-${cle}`, genre: 'swn/rencontre', forme: 1, donnees: { titre: 'Le hangar', lignes: [{ cle: 'a', profil, camp: 'ennemi', vue: 'silhouette' }] } }] });
+}
 
 // ───────────────────────────────────────────────────────────── the accesses
 
@@ -137,6 +144,21 @@ test('les conceptions viennent avec la clé de leur fiche ; ce que le lecteur n�
     await assert.rejects(autre.lister('profils'), (e: Any) => e.statut === 404);
     assert.equal(await autre.lireCombat('la-mante'), null, 'the ship of an NPC crew');
   }
+});
+
+test('effacer dit d’abord ce qui s’en sert, et n’écrit qu’une fois confirmé ; un joueur ne lit ni n’efface', async () => {
+  const m = await monde();
+  const a = m.acces();
+  preparer(m, 'soir', 'Le quai 9', 'gardes-du-relais');
+  assert.deepEqual(await a.lireUsages('profils', 'gardes-du-relais'), { seances: [{ cle: 'soir', titre: 'Le quai 9', statut: 'preparee', ou: ['combat au sol « Le hangar »'] }], profils: [] });
+  await assert.rejects(a.effacer('supprimer', 'profils', 'gardes-du-relais', 1, false), ElementUtilise);
+  await assert.rejects(a.effacer('supprimer', 'profils', 'gardes-du-relais', 7, true), ElementChange);
+  await assert.rejects(a.effacer('original', 'profils', 'gardes-du-relais', 1, true), /pas d’original/);
+  await assert.rejects(m.acces('lea').effacer('supprimer', 'profils', 'gardes-du-relais', 1, true), (e: Any) => e.statut === 404);
+  await assert.rejects(m.acces('lea').lireUsages('profils', 'gardes-du-relais'), (e: Any) => e.statut === 404);
+  assert.ok(m.garde('profils', 'gardes-du-relais'));
+  await a.effacer('supprimer', 'profils', 'gardes-du-relais', 1, true);
+  assert.equal(m.garde('profils', 'gardes-du-relais'), undefined);
 });
 
 // ───────────────────────────────────────────────────────────── the page, in a real DOM
@@ -364,6 +386,66 @@ describe('La gestion des profils et des vaisseaux sur les vraies routes (DOM ré
     await bouton(p, 'Enregistrer').click();
     await p.getByText('Cet élément a changé depuis que vous l’avez ouvert', { exact: false }).waitFor();
     assert.equal(m.garde('vaisseaux_combat', 'le-butor').nom, 'Le Butor noir');
+  });
+
+  test('supprimer un profil : la boîte nomme la séance préparée, annuler ne touche à rien, confirmer ramène à la liste', async () => {
+    const m = await monde();
+    preparer(m, 'soir', 'Le quai 9', 'gardes-du-relais');
+    const p = await ouvrir(m);
+    const boite = p.getByRole('alertdialog');
+    await bouton(p, 'Gestes sur « Gardes du relais »').click();
+    await p.getByRole('menuitem', { name: 'Supprimer…' }).click();
+    await boite.getByText('1 séance s’en sert :').waitFor();
+    assert.match(await boite.innerText(), /Séance « Le quai 9 », préparée\s+combat au sol « Le hangar »/);
+    await boite.getByRole('button', { name: 'Annuler' }).click();
+    await boite.waitFor({ state: 'detached' });
+    assert.ok(m.garde('profils', 'gardes-du-relais'));
+
+    await bouton(p, 'Gestes sur « Gardes du relais »').click();
+    await p.getByRole('menuitem', { name: 'Supprimer…' }).click();
+    await boite.getByRole('button', { name: 'Supprimer le profil' }).click();
+    await dit(p, '« Gardes du relais » supprimé');
+    await bouton(p, 'Gestes sur « Gardes du relais »').waitFor({ state: 'detached' });
+    assert.equal(m.garde('profils', 'gardes-du-relais'), undefined);
+
+    // From its editor, with something typed: the box is the only question.
+    await bouton(p, /^Rhea Maddox/).click();
+    await section(p, 'Chiffres').getByLabel('CA', { exact: true }).fill('11');
+    await bouton(p, 'Autres gestes').click();
+    await p.getByRole('menuitem', { name: 'Supprimer…' }).click();
+    await boite.getByText('Aucune séance à jouer ne s’en sert.').waitFor();
+    // A session takes it in while the box is open: nothing goes, and the box says it.
+    preparer(m, 'autre', 'La relève', 'rhea-maddox');
+    await boite.getByRole('button', { name: 'Supprimer le profil' }).click();
+    await boite.getByText('Séance « La relève », préparée', { exact: false }).waitFor();
+    assert.ok(m.garde('profils', 'rhea-maddox'));
+    await boite.getByRole('button', { name: 'Supprimer le profil' }).click();
+    await dit(p, '« Rhea Maddox » supprimé');
+    await p.getByRole('tab', { name: /Profils/ }).waitFor();
+    assert.equal(await p.getByRole('alertdialog').count(), 0);
+    assert.equal(adresse(p).get('element'), null);
+    assert.equal(m.garde('profils', 'rhea-maddox'), undefined);
+    assert.deepEqual(erreurs, []);
+  });
+
+  test('revenir à l’original d’un vaisseau remplacé : la page ouverte reprend les chiffres du système', async () => {
+    const m = await monde();
+    const butor = FICHES_COMBAT_EXEMPLE['le-butor']!;
+    await m.importer({ vaisseaux_combat: [{ cle: 'le-butor', ...butor, nom: 'Le Butor d’origine', donnees: { ...butor.donnees, coque: { ...butor.donnees.coque, pv: 77 } } }] }, `systemes/${m.sys}`);
+    const p = await ouvrir(m, '?onglet=vaisseaux&element=le-butor');
+    const pv = section(p, 'Coque').getByLabel('PV', { exact: true });
+    await pv.fill('41');
+    await bouton(p, 'Autres gestes').click();
+    assert.equal(await p.getByRole('menuitem', { name: 'Supprimer…' }).count(), 0);
+    await p.getByRole('menuitem', { name: 'Revenir à l’original…' }).click();
+    const boite = p.getByRole('alertdialog');
+    await boite.getByText('Aucune séance à jouer ne s’en sert.').waitFor();
+    await boite.getByRole('button', { name: 'Revenir à l’original' }).click();
+    await p.getByRole('heading', { level: 1, name: 'Le Butor d’origine' }).waitFor();
+    assert.equal(await pv.inputValue(), '77');
+    assert.deepEqual([m.garde('vaisseaux_combat', 'le-butor').origine, m.donnees('vaisseaux_combat', 'le-butor').coque.pv], ['systeme', 77]);
+    assert.equal(await p.getByText('Modifications non enregistrées').count(), 0);
+    assert.deepEqual(erreurs, []);
   });
 
   test('un joueur ouvre le vaisseau qu’il pilote, en lecture ; le reste de la page n’existe pas pour lui', async () => {

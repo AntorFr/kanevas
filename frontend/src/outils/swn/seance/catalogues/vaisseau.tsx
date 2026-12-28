@@ -1,5 +1,5 @@
 // The editor of the combat sheet of a ship: its hull, taken from a design (its figures are then read, never typed) or typed in;
-// its crew, the players' or NPCs set as a whole; its variants and its links to the lore.
+// its crew, the players' or NPCs set as a whole; its links to the lore.
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -9,7 +9,7 @@ import { resoudreFicheCombat, type ManqueCombat } from '../../../../../../src/ou
 import { schemaFicheCombat, type ArmeSaisie, type CombatResolu, type Coque, type Equipage, type FicheCombat } from '../../../../../../src/outils/swn/seance/types-combat';
 import type { AccesCatalogues, ConceptionChoisie, VueCombat } from './acces';
 import { Identite, PageAtelier, Section, useAtelier } from './atelier';
-import { NOEUD_COMBAT, avecChamp, libelleValeur, noeudDeCoque, type ChampDe, type Donnees } from './champs';
+import { avecChamp, libelleValeur, noeudDeCoque, type ChampDe, type Donnees } from './champs';
 import { ChampChoix, ChampNombre, Faute, FournisseurFormulaire, Groupe } from './formulaire';
 import { ChampFiches, useFiches } from './liens';
 import {
@@ -20,17 +20,17 @@ import {
 type Saisie = Extract<Coque, { source: 'saisie' }>;
 type DePnj = Extract<Equipage, { genre: 'pnj' }>;
 const CHAMPS_COQUE: readonly ChampDe[] = ['classe', 'pv', 'ca', 'armure', 'vitesse', 'armes', 'systemes'].map((nom) => ({ nom, noeud: noeudDeCoque(nom), requis: nom !== 'systemes' }));
-const CHAMP_VARIANTES: ChampDe = { nom: 'variantes', noeud: NOEUD_COMBAT.properties!.variantes!, requis: false };
 
 /** An empty line of a list of words says nothing: it is not sent. */
 const sansVides = (mots: readonly string[] | undefined): string[] => (mots ?? []).map((m) => m.trim()).filter((m) => m !== '');
-export function preparerCombat(f: FicheCombat): FicheCombat {
+/** The sheet as it is sent. A ship has one set of figures, and no weapon to dodge: neither variants nor `esquive` is written. */
+export function preparerCombat({ variantes: _variantes, ...f }: FicheCombat & { variantes?: unknown }): FicheCombat {
   if (f.coque.source === 'conception') return f;
   const { systemes, armes, ...coque } = f.coque;
   const lesSystemes = sansVides(systemes);
   return { ...f, coque: {
     ...coque,
-    armes: armes.map(({ traits, ...arme }) => { const t = sansVides(traits); return t.length === 0 ? arme : { ...arme, traits: t }; }),
+    armes: armes.map(({ traits, esquive: _esquive, ...arme }: ArmeSaisie & { esquive?: unknown }) => { const t = sansVides(traits); return t.length === 0 ? arme : { ...arme, traits: t }; }),
     ...(lesSystemes.length === 0 ? {} : { systemes: lesSystemes }),
   } };
 }
@@ -116,7 +116,6 @@ export function EditeurVaisseau({ univers, acces, suffixe, element, depart, tous
               {choisie && <p className="cat-aide">Ces chiffres ne se saisissent pas ici : ils suivent la <Link to={`/univers/${univers}/outils/swn/vaisseaux?fiche=${choisie.fiche}${suffixe.replace(/^\?/, '&')}`}>conception de « {choisie.titre} »</Link>.</p>}
             </>
           ) : <Groupe champs={CHAMPS_COQUE} chemin="coque" valeur={coque as unknown as Donnees} onChange={(v) => changerCoque(v as unknown as Saisie)} />}
-          <Groupe champs={[CHAMP_VARIANTES]} chemin="" valeur={f as unknown as Donnees} onChange={(v) => donnees(() => v as unknown as FicheCombat)} />
         </Section>
         <Section titre="Équipage">
           <Segments legende="Qui est à bord" options={[{ valeur: 'pnj', libelle: 'Des PNJ' }, { valeur: 'joueurs', libelle: 'Les joueurs' }]} valeur={equipage.genre} onChange={changerGenre} />
@@ -194,7 +193,7 @@ function joueDe(f: FicheCombat, suivie: VueCombat | null): { combat: CombatResol
   if (!schemaFicheCombat.safeParse(f).success) return null;
   if (f.coque.source === 'saisie') return resoudreFicheCombat(f);
   if (!suivie) return null;
-  return { combat: suivie.combat && { ...suivie.combat, equipage: f.equipage, variantes: f.variantes ?? [] }, manques: suivie.manques.filter((m) => m.quoi !== 'bonus_sans_arme') };
+  return { combat: suivie.combat && { ...suivie.combat, equipage: f.equipage }, manques: suivie.manques.filter((m) => m.quoi !== 'bonus_sans_arme') };
 }
 function VaisseauJoue({ vu }: { vu: ReturnType<typeof joueDe> }) {
   return (
@@ -213,11 +212,10 @@ export function FicheJouee({ c }: { c: CombatResolu }) {
       <p>{direEquipage(c.equipage).replace(/^é/, 'É')}{c.equipage.genre === 'pnj' && c.equipage.initiative !== undefined ? `, initiative ${signe(c.equipage.initiative)}` : ''}</p>
       {c.armes.length > 0 && <><h3>Armes</h3><ul>{c.armes.map((x) => <li key={x.id}><strong>{x.nom}</strong> <span>{direArme(x, c.equipage)}</span></li>)}</ul></>}
       {c.systemes.length > 0 && <><h3>Systèmes</h3><p>{c.systemes.map((s) => s.nom).join(', ')}</p></>}
-      {c.variantes.length > 0 && <><h3>Variantes</h3><ul>{c.variantes.map((v) => <li key={v.nom}><strong>{v.nom}</strong> <span>{[v.ca === undefined ? '' : `CA ${v.ca}`, v.vitesse === undefined ? '' : `vitesse ${v.vitesse}`].filter(Boolean).join(' · ')}</span></li>)}</ul></>}
     </>
   );
 }
 const direArme = (x: ArmeSaisie & { perforant?: number }, e: Equipage): string => [
-  x.degats, ...(x.esquive !== undefined ? [`à esquiver, difficulté ${x.esquive}`] : e.genre === 'pnj' ? [`${signe(e.bonus?.[x.cle] ?? bonusHabituel(e, x.cle))} pour toucher`] : []),
+  x.degats, ...(e.genre === 'pnj' ? [`${signe(e.bonus?.[x.cle] ?? bonusHabituel(e, x.cle))} pour toucher`] : []),
   ...((x.perforant ?? 0) > 0 ? [`perforant ${x.perforant}`] : []), ...(x.traits ?? []),
 ].filter(Boolean).join(' · ');

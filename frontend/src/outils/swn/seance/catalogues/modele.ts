@@ -9,6 +9,7 @@ import {
   schemaFicheCombat, type ArmeSaisie, type CombatResolu, type Coque, type Equipage, type FicheCombat,
 } from '../../../../../../src/outils/swn/seance/types-combat';
 import { REQUIS_SANS_BASE, schemaProfil, type Profil } from '../../../../../../src/outils/swn/seance/types-profil';
+import type { GesteEffacer, UsagesElement } from './acces';
 import { fautesDe, libelleValeur, type ListeProfil } from './champs';
 
 export type Nature = 'profils' | 'vaisseaux_combat';
@@ -149,8 +150,8 @@ export function fautesCombat(f: FicheCombat): Map<string, string> {
 export function saisieDepuis(c: CombatResolu): Extract<Coque, { source: 'saisie' }> {
   return {
     source: 'saisie', classe: c.classe, pv: c.pv, ca: c.ca, armure: c.armure, vitesse: c.vitesse ?? 0,
-    armes: c.armes.map(({ cle, nom, degats, perforant, traits, esquive }) => ({
-      cle, nom, degats, ...(perforant > 0 ? { perforant } : {}), ...(traits.length > 0 ? { traits: [...traits] } : {}), ...(esquive === undefined ? {} : { esquive }),
+    armes: c.armes.map(({ cle, nom, degats, perforant, traits }) => ({
+      cle, nom, degats, ...(perforant > 0 ? { perforant } : {}), ...(traits.length > 0 ? { traits: [...traits] } : {}),
     })),
     ...(c.systemes.length > 0 ? { systemes: c.systemes.map((s) => s.nom) } : {}),
   };
@@ -259,6 +260,20 @@ export function direManque(m: ManqueCombat): string {
 export function direManqueProfil(m: string): string {
   const [quoi, ...cle] = m.split(':');
   return quoi === 'profil' ? `Le profil « ${cle.join(':')} » n’existe plus.` : `« ${cle.join(':')} » n’est pas au catalogue d’équipement.`;
+}
+
+/** What uses an element, said before it goes: a sentence, one line each, and what follows from it. */
+export function direUsages({ seances, profils }: UsagesElement, geste: GesteEffacer): { phrase: string; lignes: { cle: string; texte: string; ou: string[] }[]; suite: string | null } {
+  if (seances.length + profils.length === 0) return { phrase: 'Aucune séance à jouer ne s’en sert.', lignes: [], suite: null };
+  const quoi = [...(seances.length > 0 ? [pluriel(seances.length, 'séance')] : []), ...(profils.length > 0 ? [profils.length > 1 ? `${profils.length} autres profils` : '1 autre profil'] : [])];
+  return {
+    phrase: `${quoi.join(' et ')} ${seances.length + profils.length > 1 ? 's’en servent' : 's’en sert'} :`,
+    lignes: [
+      ...seances.map((s) => ({ cle: `s ${s.cle}`, texte: `Séance « ${s.titre} », ${s.statut === 'ouverte' ? 'en cours' : 'préparée'}`, ou: s.ou })),
+      ...profils.map((p) => ({ cle: `p ${p.cle}`, texte: `Profil « ${p.nom} », ${p.lien === 'herite' ? 'qui en hérite' : 'qui l’appelle en renfort'}`, ou: [] })),
+    ],
+    suite: geste === 'original' ? 'Ils prendront les chiffres de l’original, sauf ce qui est déjà en jeu.' : 'Ce qui est déjà en jeu continue ; le reste sera à corriger avant de jouer.',
+  };
 }
 
 export const ORIGINES: Readonly<Record<Origine, string>> = { systeme: 'Système', univers: 'Univers', remplace: 'Remplacé pour l’univers', retire: 'Retiré de l’univers' };

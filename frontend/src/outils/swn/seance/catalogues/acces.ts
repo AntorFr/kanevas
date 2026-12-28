@@ -27,6 +27,16 @@ export type Ecrit = { ecrit: false; fautes: Map<string, string> } | { ecrit: tru
 
 /** The element moved since it was read: nothing was written. */
 export class ElementChange extends Error {}
+/** Something uses the element, and nobody has said yet that they know it: nothing was written. */
+export class ElementUtilise extends Error {}
+
+/** What uses an element, as `GET …/catalogue/:nature/:cle/usages` gives it: the sessions to play (`ou` in words) and the other profiles. */
+export interface UsagesElement {
+  seances: { cle: string; titre: string; statut: 'preparee' | 'ouverte'; ou: string[] }[];
+  profils: { cle: string; nom: string; lien: 'herite' | 'appelle' }[];
+}
+/** What erases the universe's version of an element: `supprimer` leaves nothing, `original` gives the one of the game system back. */
+export type GesteEffacer = 'supprimer' | 'original';
 
 export interface AccesCatalogues {
   /** Every element of a nature, hidden and withdrawn ones included. A 404 (`introuvable`) for whoever does not manage. */
@@ -43,6 +53,10 @@ export interface AccesCatalogues {
   ecrire<N extends Nature>(nature: N, element: AEcrire<N>, versionLue: number | null): Promise<Ecrit>;
   masquer(nature: Nature, cle: string, masque: boolean, version: number): Promise<void>;
   retirer(nature: Nature, cle: string, retire: boolean): Promise<void>;
+  /** The sessions to play and the profiles that use an element. */
+  lireUsages(nature: Nature, cle: string): Promise<UsagesElement>;
+  /** `confirme`: its uses were shown, and the GM goes on. */
+  effacer(geste: GesteEffacer, nature: Nature, cle: string, version: number, confirme: boolean): Promise<void>;
 }
 
 type Appeler = <T>(methode: string, chemin: string, corps?: unknown) => Promise<T>;
@@ -142,6 +156,17 @@ export function accesCataloguesHttp(universId: number, suffixe = '', appeler: Ap
       } catch (e) { if (statutDe(e) === 409) throw new ElementChange(); throw e; }
     },
     retirer: async (nature, cle, retire) => { await appeler('PUT', `${outil}/catalogue/${nature}/${encodeURIComponent(cle)}/retrait`, { retire }); },
+    lireUsages: (nature, cle) => appeler('GET', avec(`${outil}/catalogue/${nature}/${encodeURIComponent(cle)}/usages`)),
+    async effacer(geste, nature, cle, version, confirme) {
+      const element = `${outil}/catalogue/${nature}/${encodeURIComponent(cle)}`;
+      try {
+        if (geste === 'original') await appeler('PUT', avec(`${element}/original`), { version, confirme });
+        else await appeler('DELETE', avec(element, { version: String(version), confirme: String(confirme) }));
+      } catch (e) {
+        if (statutDe(e) !== 409) throw e;
+        throw (e as { details?: { code?: unknown } }).details?.code === 'element_utilise' ? new ElementUtilise() : new ElementChange();
+      }
+    },
   };
   return acces;
 }

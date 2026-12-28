@@ -77,8 +77,8 @@ test('chaque champ des deux schémas a son champ d’écran, son nom et ses choi
   const { v: _v, sans: _s, fiche: _f, appartient: _a, ...profil } = C.NOEUD_PROFIL.properties!;
   for (const [nom, noeud] of Object.entries(profil)) marcher(nom, noeud);
   for (const nom of ['classe', 'pv', 'ca', 'armure', 'vitesse', 'armes', 'systemes']) marcher(nom, C.noeudDeCoque(nom));
-  marcher('', C.NOEUD_VARIANTE);
-  for (const nom of ['recharge', 'perforant', 'modificateurs', 'esquive', 'fraction']) assert.ok(vus.has(nom), nom);
+  for (const nom of ['recharge', 'perforant', 'modificateurs', 'fraction']) assert.ok(vus.has(nom), nom);
+  assert.equal(vus.has('esquive'), false, 'a weapon to dodge is an installation’s, never a ship’s');
 });
 
 test('une ligne neuve ne dit rien que personne n’a choisi, et changer de genre garde ce que les deux partagent', () => {
@@ -145,6 +145,29 @@ test('les chiffres d’une conception saisis à leur tour font une fiche valable
   const net = preparerCombat(sale).coque as typeof coque;
   assert.deepEqual([net.systemes, 'traits' in net.armes[0]!], [['Soute'], false]);
   for (const e of [M.PROFIL_VIDE, M.COMBAT_VIDE]) assert.ok((e === M.PROFIL_VIDE ? schemaProfil : schemaFicheCombat).safeParse(e).success);
+});
+
+test('un vaisseau n’a qu’un jeu de chiffres, et ses armes ne s’esquivent pas : une ancienne variante n’est ni montrée ni réécrite', () => {
+  const mante = FICHES_COMBAT_EXEMPLE['la-mante']!;
+  const coque = mante.donnees.coque as Extract<FicheCombat['coque'], { source: 'saisie' }>;
+  const ancienne = { ...mante.donnees, coque: { ...coque, armes: coque.armes.map((a) => ({ ...a, esquive: 9 })) }, variantes: [{ cle: 'renforcee', nom: 'Renforcée', pv: 32 }] } as unknown as FicheCombat;
+  const net = preparerCombat(ancienne);
+  assert.equal('variantes' in net, false);
+  assert.ok(net.coque.source === 'saisie' && net.coque.armes.length > 0 && net.coque.armes.every((a) => !('esquive' in a)));
+  assert.equal(schemaFicheCombat.safeParse(net).success, true);
+  const html = page('?onglet=vaisseaux&element=la-mante', { vaisseaux: [element('la-mante', { nom: 'La Mante', donnees: ancienne })] });
+  assert.doesNotMatch(texte(html), /variante|Renforcée|esquiv/i);
+});
+
+test('avant d’effacer, la page dit quelles séances et quels profils s’en servent, et ce que cela change', () => {
+  assert.deepEqual(M.direUsages({ seances: [], profils: [] }, 'supprimer'), { phrase: 'Aucune séance à jouer ne s’en sert.', lignes: [], suite: null });
+  const seance = { cle: 'soir', titre: 'Le quai 9', statut: 'preparee' as const, ou: ['combat au sol « Le hangar »'] };
+  const un = M.direUsages({ seances: [seance], profils: [] }, 'original');
+  assert.deepEqual([un.phrase, un.lignes.map((l) => l.texte), un.lignes[0]!.ou], ['1 séance s’en sert :', ['Séance « Le quai 9 », préparée'], seance.ou]);
+  const deux = M.direUsages({ seances: [{ ...seance, statut: 'ouverte' }], profils: [{ cle: 'a', nom: 'Sergent', lien: 'herite' }, { cle: 'b', nom: 'Sirène', lien: 'appelle' }] }, 'supprimer');
+  assert.equal(deux.phrase, '1 séance et 2 autres profils s’en servent :');
+  assert.deepEqual(deux.lignes.map((l) => l.texte), ['Séance « Le quai 9 », en cours', 'Profil « Sergent », qui en hérite', 'Profil « Sirène », qui l’appelle en renfort']);
+  assert.notEqual(deux.suite, un.suite);
 });
 
 // ───────────────────────────────────────────────────────────── the page

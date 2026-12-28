@@ -79,9 +79,13 @@ export const LISTES_PROFIL = ['actions', 'ressources', 'declencheurs', 'traits']
 export type ListeProfil = (typeof LISTES_PROFIL)[number];
 export const noeudDeLigne = (champ: ListeProfil | 'butin'): Noeud => NOEUD_PROFIL.properties![champ]!.items!;
 const SAISIE = NOEUD_COMBAT.properties!.coque!.oneOf!.find((n) => n.properties!.source!.const === 'saisie')!;
-/** The node of a field of a hull typed in by hand. */
-export const noeudDeCoque = (champ: string): Noeud => SAISIE.properties![champ]!;
-export const NOEUD_VARIANTE = NOEUD_COMBAT.properties!.variantes!.items!;
+/** The node of a field of a hull typed in by hand. A weapon to dodge is an installation's, never a ship's: a ship does not offer it. */
+export function noeudDeCoque(champ: string): Noeud {
+  const noeud = SAISIE.properties![champ]!;
+  if (champ !== 'armes') return noeud;
+  const { esquive: _esquive, ...properties } = noeud.items!.properties!;
+  return { ...noeud, items: { ...noeud.items!, properties } };
+}
 
 /** The value a new field starts from: what cannot be left out, and nothing a reader has not said. */
 export function valeurInitiale(noeud: Noeud): unknown {
@@ -154,7 +158,7 @@ const LIBELLES: Readonly<Record<string, string>> = {
   modificateurs: 'Modificateurs', sur: 'Sur', valeur: 'Valeur', profil: 'Profil', nombre: 'Combien', delta: 'Ajouter (négatif : retirer)', genre: 'Genre', depart: 'Niveau au début',
   absorbe: 'Prend les dégâts avant les PV', quand: 'Quand', fraction: 'Fraction (0,5 : la moitié)', n: 'Round', une_fois: 'Une seule fois', active: 'Rend disponibles', retire: 'Rend indisponibles',
   change: 'Change ses chiffres', objet: 'Objet du catalogue', qte: 'Quantité', credits: 'Crédits',
-  classe: 'Classe', pv: 'PV', armure: 'Armure', vitesse: 'Vitesse', armes: 'Armes', systemes: 'Systèmes', perforant: 'Perforant', esquive: 'À esquiver, difficulté', variantes: 'Variantes',
+  classe: 'Classe', pv: 'PV', armure: 'Armure', vitesse: 'Vitesse', armes: 'Armes', systemes: 'Systèmes', perforant: 'Perforant',
   pc: 'Points de commandement', initiative: 'Initiative', bonus: 'Bonus pour toucher', niveau: 'Qualité',
 };
 /** A word that reads otherwise under its parent. */
@@ -191,7 +195,7 @@ export const aUneValeurDite = (champ: string, valeur: string | number): boolean 
 
 const AJOUTS: Readonly<Record<string, string>> = {
   actions: 'une action', ressources: 'une ressource', declencheurs: 'un déclencheur', traits: 'un trait', butin: 'une ligne de butin', effets: 'un effet', couts: 'un coût', serie: 'une action',
-  modificateurs: 'un modificateur', active: 'une action', retire: 'une action', armes: 'une arme', systemes: 'un système', variantes: 'une variante',
+  modificateurs: 'un modificateur', active: 'une action', retire: 'une action', armes: 'une arme', systemes: 'un système',
 };
 /** « Ajouter … » : what one line of a list is. The traits of a weapon are words. */
 export const libelleAjout = (nom: string, parent = ''): string => (parent === 'armes' && nom === 'traits' ? 'un trait' : AJOUTS[nom] ?? 'une ligne');

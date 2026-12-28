@@ -70,6 +70,12 @@
 .cat-choix-fiche > .champ, .cat-choix-fiche > .liste-liens { width: 100%; position: static; }
 .cat-reste { display: flex; align-items: center; gap: var(--e-1); margin: 0; font-size: var(--t-13); color: var(--texte-2); }
 
+/* What uses an element about to go, in its confirmation */
+.cat-usages { margin-top: var(--e-3); font-size: var(--t-13); }
+.cat-usages ul { max-height: 240px; overflow-y: auto; margin: var(--e-2) 0; padding-left: var(--e-4); }
+.cat-usages li { overflow-wrap: anywhere; }
+.cat-usages small { display: block; color: var(--texte-2); font-size: var(--t-12); }
+
 /* What the session takes away */
 .cat-joue { padding: var(--e-4); border: 1px solid var(--bord); border-radius: var(--rayon-panneau); background: var(--surface); font-size: var(--t-13); display: flex; flex-direction: column; gap: var(--e-2); }
 .cat-page .cat-joue h2 { margin: 0; font-size: var(--t-16); }
