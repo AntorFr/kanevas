@@ -8,7 +8,8 @@
 //
 // What a registered component receives: nothing but what its line says. It reads the session with the hooks of
 // `donnees/contexte.tsx` (`useSeance`, `useEtats`, `useEcritureOuverte`) and the state of the shell with `useCoquille`
-// (`etat.ts`). It mounts neither `CommandesSurface` nor `CentreSurface` nor `useEtatDeVue`: the shell does, once.
+// (`etat.ts`). It mounts neither `CommandesSurface` nor `CentreSurface` nor `useEtatDeVue`: the shell does, once;
+// a part says what is open in it with `useSelectionDeVue` (`etat.ts`).
 import { Dices, type LucideIcon } from 'lucide-react';
 
 import type { SeanceOuverte } from '../donnees/contexte';

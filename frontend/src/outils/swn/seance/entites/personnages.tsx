@@ -1,7 +1,7 @@
 import { LayoutGrid } from 'lucide-react';
 import { useEffect, useRef, type PointerEvent } from 'react';
 
-import { useCoquille } from '../../../table/seance/coquille/etat';
+import { useCoquille, useSelectionDeVue } from '../../../table/seance/coquille/etat';
 import { RubanTable } from '../../../table/seance/ui';
 import { AvisGeste, Pied, PortraitDe } from './commun';
 import { FichePj } from './fiche-pj';
@@ -37,6 +37,8 @@ function Ecran() {
   const tous = toutLeMonde(gens);
   const x = montrable ? undefined : tous.find((y) => y.cle === ouverte);
   const ouvrir = (cle: string | null) => tenue.changer({ ouverte: cle, jet: null });
+  // « Retour à la séance », from the whole sheet: the sheet that was left, when that person is still there.
+  useSelectionDeVue(() => (x ? [x.cle] : []), ([cle]) => { if (tous.some((y) => y.cle === cle)) ouvrir(cle!); });
   const balayage = useBalayage((pas) => { if (x) ouvrir(voisin(tous, x.cle, pas)); });
   const page = useRef<HTMLDivElement>(null);
   // Another sheet starts at its top.

@@ -9,7 +9,7 @@
 // the centre variant), and the frame's root takes the palette of the table for as long. Outside a surface frame (a test,
 // a board) the bar is drawn in place, at the top of the shell.
 import { CircleStop, LayoutList, RotateCcw, Users } from 'lucide-react';
-import { lazy, Suspense, useCallback, useMemo, useState, type ComponentType } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useRef, useState, type ComponentType } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useTitreAriane } from '../../../../cadre-contexte';
@@ -23,7 +23,7 @@ import { CHEMIN_ACCUEIL_APP, CHEMIN_SEANCES } from '../modes';
 import type { ComposantCharge } from '../modules';
 import { OuvrirSeance } from '../regie/ouvrir';
 import { CLASSE_RACINE, RacineTable, ToucheTable } from '../ui';
-import { ContexteCoquille, type EtatCoquille } from './etat';
+import { ContexteCoquille, ContexteSelection, type EtatCoquille, type SelectionDeVue } from './etat';
 import { LIBELLES_ONGLETS, adresseDeLOnglet, ongletDeLAdresse, ongletsMontres, type CleOnglet } from './onglets';
 import { COQUILLE, aUneCourse, type RegistreCoquille } from './registre';
 import './coquille.css';
@@ -74,6 +74,8 @@ export function Coquille({ univers, cible, registre = COQUILLE }: PropsCoquille)
   const { quitterSurface } = useQuitterSurface();
   const [panneau, setPanneau] = useState<string | null>(null);
   const [montrable, setMontrable] = useState(false);
+  const lireSelection = useRef<(() => readonly string[]) | null>(null);
+  const [rendue, setRendue] = useState<readonly string[] | null>(null);
   // Read once: the tag does not change while the page lives.
   const [dansLApp] = useState(() => porteDeLApp() !== null);
 
@@ -85,6 +87,7 @@ export function Coquille({ univers, cible, registre = COQUILLE }: PropsCoquille)
   const { pathname, search, state } = location;
   const allerA = useCallback((o: CleOnglet) => {
     if (!onglets.includes(o)) return;
+    setRendue(null);
     const suite = adresseDeLOnglet(search, o);
     if (suite !== (search === '?' ? '' : search)) navigate({ pathname, search: suite }, { replace: true, state });
   }, [onglets, navigate, pathname, search, state]);
@@ -97,17 +100,26 @@ export function Coquille({ univers, cible, registre = COQUILLE }: PropsCoquille)
     if (m) setPanneau(null);
   }, []);
 
-  // What « Retour à la séance » gives back: the tab rides in the address; the open panel rides in the state of the view.
+  // What « Retour à la séance » gives back: the tab rides in the address; the open panel, and what is open in the part, ride in the
+  // state of the view. The part is not there yet when the state is read: it takes its share when it mounts.
   useEtatDeVue(
     'la séance',
-    () => (panneau ? { panneau: { ouvert: true, onglet: panneau } } : {}),
-    (e) => { if (e.panneau?.ouvert && e.panneau.onglet && ouvrable(e.panneau.onglet, false)) setPanneau(e.panneau.onglet); },
+    () => {
+      const selection = lireSelection.current?.() ?? [];
+      return { ...(panneau ? { panneau: { ouvert: true, onglet: panneau } } : {}), ...(selection.length > 0 ? { selection: [...selection] } : {}) };
+    },
+    (e) => {
+      if (e.panneau?.ouvert && e.panneau.onglet && ouvrable(e.panneau.onglet, false)) setPanneau(e.panneau.onglet);
+      if (e.selection?.length) setRendue(e.selection);
+    },
   );
 
   const etat = useMemo<EtatCoquille>(
     () => ({ onglet, onglets, allerA, panneau, ouvrir, fermer, montrable, rendreMontrable }),
     [onglet, onglets, allerA, panneau, ouvrir, fermer, montrable, rendreMontrable],
   );
+
+  const selection = useMemo<SelectionDeVue>(() => ({ lire: lireSelection, rendue, prendre: () => setRendue(null) }), [rendue]);
 
   // The one series of commands of the surface: no part, no panel declares another.
   // The status as the menu reads it: only the GM of a session that is read closes it or opens it again.
@@ -176,7 +188,7 @@ export function Coquille({ univers, cible, registre = COQUILLE }: PropsCoquille)
                 </div>
               )}
               {ouverture.etat === 'preparee' && <OuvrirSeance acces={ouverture.acces} seance={ouverture.seance} preparation={ouverture.preparation} onRelire={reessayer} />}
-              {Partie && <Suspense fallback={null}><Partie key={onglet} /></Suspense>}
+              {Partie && <ContexteSelection.Provider value={selection}><Suspense fallback={null}><Partie key={onglet} /></Suspense></ContexteSelection.Provider>}
             </div>
             {Panneau && <Suspense fallback={null}><Panneau key={ouvert!.cle} onFermer={fermer} /></Suspense>}
             {Messages && <Suspense fallback={null}><Messages /></Suspense>}

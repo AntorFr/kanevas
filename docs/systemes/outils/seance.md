@@ -423,7 +423,7 @@ opening of a session.
 - Who is in the scene is worked out: the hosts of its section, and whoever one of its episodes names.
 - The tablet turned to the players shows every player character with its armour class and its hit points, set by − and +. No NPC, no sheet, no note, no typed box. « No hit points » is a rule of the players' SCREEN (the second display) alone.
 - A refusal is shown there only when it is about a player character (`Avis.espace`); any other stays for the GM.
-- « Fiche complète », on the panel of a player character, leads to the page of the Characters tool, with « Retour à la séance ». It is on when the server answers (`EtatAcces.mode === 'serveur'`, link not lost), and off with its reason otherwise.
+- « Fiche complète », on the panel of a player character, leads to the page of the Characters tool, with « Retour à la séance », which opens the sheet that was left (`useSelectionDeVue`). It is on when the server answers (`EtatAcces.mode === 'serveur'`, link not lost), and off with its reason otherwise.
 
 ### The fights on the ground
 
