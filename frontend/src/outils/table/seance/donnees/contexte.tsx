@@ -34,9 +34,16 @@ export interface SeanceOuverte {
  *
  * - `ouverture`: the first read is under way.
  * - `ouverte`: the session is read; the parts of the screen are drawn.
+ * - `preparee`: the session exists for this GM and was never opened (its status is `preparee`, it has no thread yet). Nothing
+ *   of it is played: the screen offers to open it (`table/socle:ouvrir`, through `acces`), and the store reads again as soon
+ *   as the access signals. `preparation` is `null` when it could not be read; what is missing is in `preparation.manques`.
  * - `echec`: it could not be opened, or it went away (`introuvable` on a later read). `code` says why (`CODES_ERREUR_ACCES`).
  */
-export type Ouverture = { etat: 'ouverture' } | ({ etat: 'ouverte' } & SeanceOuverte) | { etat: 'echec'; code: CodeErreurAcces };
+export type Ouverture =
+  | { etat: 'ouverture' }
+  | ({ etat: 'ouverte' } & SeanceOuverte)
+  | { etat: 'preparee'; acces: AccesSeance; seance: SeanceJouee; preparation: PreparationJouee | null }
+  | { etat: 'echec'; code: CodeErreurAcces };
 
 /** The store of one session: what the provider holds. */
 export interface TenueSeance {
@@ -46,7 +53,7 @@ export interface TenueSeance {
   abonner(surChangement: () => void): () => void;
   /** Relays every signal of the access, after the store noted what it must read again. Returns the function that stops. */
   suivre(surChangement: (changement: Changement) => void): () => void;
-  /** After a failure: opens again. Does nothing otherwise. */
+  /** After a failure, or on a session that is only prepared: reads again. Does nothing otherwise. */
   reessayer(): void;
   /** Stops following and closes the access. The store is not used afterwards. */
   fermer(): void;
@@ -117,6 +124,12 @@ export function tenirSeance(ouvrir: () => AccesSeance): TenueSeance {
 
   function recevoir(changement: Changement): void {
     if (ferme) return;
+    // A session that was only prepared may just have been opened, here or elsewhere: everything is read again, without a blink.
+    if (ouverture.etat === 'preparee') {
+      void demarrer(true);
+      for (const f of [...suiveurs]) f(changement);
+      return;
+    }
     if (changement.seance) aRelire.seance = true;
     if (changement.preparation) aRelire.preparation = true;
     if (Object.hasOwn(changement.versions, 'fil') && !(ouverture.etat === 'ouverte' && ouverture.fil.version === changement.versions.fil)) aRelire.fil = true;
@@ -124,20 +137,30 @@ export function tenirSeance(ouvrir: () => AccesSeance): TenueSeance {
     for (const f of [...suiveurs]) f(changement);
   }
 
-  async function demarrer(): Promise<void> {
+  /** `discret`: what is shown stays until the answer comes (a prepared session read again at a signal). */
+  async function demarrer(discret = false): Promise<void> {
     const t = ++tour;
     aRelire.seance = aRelire.preparation = aRelire.fil = false;
-    if (ouverture.etat !== 'ouverture') poser(EN_OUVERTURE);
+    if (!discret && ouverture.etat !== 'ouverture') poser(EN_OUVERTURE);
     try {
       if (!acces) {
         acces = ouvrir();
         arreter = acces.suivre(recevoir);
       }
       const a = acces;
-      const [seance, preparation, fil] = await Promise.all([a.lireSeance(), a.lirePreparation(), a.lireFil()]);
+      const [seance, preparation, fil] = await Promise.allSettled([a.lireSeance(), a.lirePreparation(), a.lireFil()]);
       if (t !== tour) return;
-      poser({ etat: 'ouverte', acces: a, seance, preparation, fil });
-      void relire();
+      if (seance.status === 'fulfilled' && preparation.status === 'fulfilled' && fil.status === 'fulfilled') {
+        poser({ etat: 'ouverte', acces: a, seance: seance.value, preparation: preparation.value, fil: fil.value });
+        void relire();
+        return;
+      }
+      // No thread, and the session says it was never opened: it is there, for its GM, and waits to be opened.
+      if (seance.status === 'fulfilled' && seance.value.role === 'mj' && seance.value.entete.statut === 'preparee' && fil.status === 'rejected' && estErreurAcces(fil.reason, 'introuvable')) {
+        poser({ etat: 'preparee', acces: a, seance: seance.value, preparation: preparation.status === 'fulfilled' ? preparation.value : null });
+        return;
+      }
+      throw [seance, preparation, fil].find((r) => r.status === 'rejected')!.reason;
     } catch (e) {
       if (t === tour) poser({ etat: 'echec', code: codeDe(e) });
     }
@@ -156,7 +179,9 @@ export function tenirSeance(ouvrir: () => AccesSeance): TenueSeance {
       return () => void suiveurs.delete(surChangement);
     },
     reessayer() {
-      if (!ferme && ouverture.etat === 'echec') void demarrer();
+      if (ferme) return;
+      if (ouverture.etat === 'echec') void demarrer();
+      else if (ouverture.etat === 'preparee') void demarrer(true);
     },
     fermer() {
       if (ferme) return;
