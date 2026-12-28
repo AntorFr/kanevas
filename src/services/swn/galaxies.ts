@@ -18,7 +18,7 @@ export interface LigneGalaxie {
 }
 export interface LigneSysteme {
   id: number; galaxie_id: number; cle: string; nom: string; q: number; r: number; taille: number;
-  couleur: string | null; classe: string | null; voile: string | null; notes: string; secret: number; promu: number; version: number;
+  couleur: string | null; classe: string | null; voile: string | null; transition: number | null; notes: string; secret: number; promu: number; version: number;
 }
 export interface LigneRoute {
   id: number; galaxie_id: number; depuis_id: number; vers_id: number; publique: number; longueur: number; version: number; type_lien: string | null;

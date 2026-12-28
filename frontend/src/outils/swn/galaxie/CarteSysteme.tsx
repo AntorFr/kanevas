@@ -14,6 +14,7 @@ import { APPUI_LONG_MS, DELAI_FLECHES_MS, pasFleche } from '../../../ui/glisser'
 import { centreDe, centresDesRangs, reperesReference, coteDemande, libelleDistance, pointsDeSaut, disposer, formationAuPoint, orbitesAstres, placeApresPas, placeDepuisPoint, placeDepuisPointCompagne, autourDUneCompagne, orbiteDepuisRayon, PORTEE_COURONNE, RAYON_MIN_PX, rayonOrbite, sensDeTraine, trajectoireDeComete, U, type CorpsPlace, type Disposition, type Plan } from './carte-geometrie';
 import { lireJetonsCiel } from './ciel-dessin';
 import { ajusteReference, ANNEAU_COMETE, aspectDessus, cleDessus, DECALAGE_CENTRE_PX, retourneVignette, TETE_COMETE, vignetteComete, ZOOM_CIBLE_REF, dessinerFondSysteme, dessinerNuageReference, dessinerRocs, dimensionsReference, echelleComete, haloEtoile, obstaclesDeTrace, traceComete, nuageDe, rochersDAmas, placerLunesReference, rochersDeCeinture, U_REF, zoomReference, ZOOM_NOMS_LUNES, ZOOM_ORBITES_LUNES, ZOOM_REF_MAX, ZOOM_REF_MIN, type Roc } from './ciel-systeme';
+import { useSourceCarte } from './source-carte';
 import { typeDeRoute, type FamilleRoute } from './type-route';
 import { COULEUR_ROUTE, hash32, rng } from './ciel-galaxie';
 import { Sprites, dessineurDuCoeur } from './carte-sprites';
@@ -82,6 +83,8 @@ interface Props {
   /** « Voyage » (AD-modes-3): the travel bar at the foot of the map, and the pick of a jump point's neighbour as the arrival. */
   barreVoyage?: ReactNode;
   surArrivee?: (saut: SautOuvert) => void;
+  /** A jump point touched: the caller says what is there, in place of the map's own card (which links to the page of the neighbour). */
+  onSaut?: (saut: SautOuvert) => void;
   /** The display choices (AD-modes-2), held by the screen with the mode: names, orbits, hours, jump routes. */
   affichage?: { noms: boolean; orbites: boolean; heures: boolean; routes: boolean };
   /** The controls of the mode, top left (AD-modes-2). */
@@ -158,11 +161,12 @@ export default function CarteSysteme(props: Props | PropsPortrait) {
   return 'portrait' in props ? <CartePortrait {...props} /> : <CarteSystemeComplete {...props} />;
 }
 
-function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, decritPar, selection, onSelection, selectionElement = null, onSelectionElement, selectionZone = null, onSelectionZone, children, surEchap, reserveBas = 0, barreBas, barreVoyage, surArrivee, affichage = { noms: true, orbites: true, heures: true, routes: true }, commandes, modeEdition = true }: Props) {
+function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, decritPar, selection, onSelection, selectionElement = null, onSelectionElement, selectionZone = null, onSelectionZone, children, surEchap, reserveBas = 0, barreBas, barreVoyage, surArrivee, onSaut, affichage = { noms: true, orbites: true, heures: true, routes: true }, commandes, modeEdition = true }: Props) {
   const racine = useRef<HTMLDivElement>(null);
   const cadre = useRef<HTMLDivElement>(null);
   const plein = usePleinEcran();
   const surface = useSurface();
+  const source = useSourceCarte();
   const [hauteur, setHauteur] = useState<number | undefined>(undefined);
   const [relance, setRelance] = useState(0);
   const toile = useRef<HTMLCanvasElement>(null);
@@ -199,8 +203,10 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, decritP
   /** Opens (or, when open, closes) the card of a jump point; its arrow's button gets the focus back. */
   const ouvrirSaut = (s: SortieDessinee, bouton: HTMLElement | null) => {
     if (saut?.q === s.q && saut.r === s.r) { fermerSaut(true); return; }
+    const ouvert = { q: s.q, r: s.r, nom: s.nom, distance: s.distance, type: s.type === '' ? null : s.type };
+    if (onSaut) { onSaut(ouvert); return; }
     fleche.current = bouton;
-    setSaut({ q: s.q, r: s.r, nom: s.nom, distance: s.distance, type: s.type === '' ? null : s.type });
+    setSaut(ouvert);
   };
   /** The jump point under the pointer: its name turns gold and underlined, as in the reference. */
   const [survolSaut, setSurvolSaut] = useState<string | null>(null);
@@ -242,12 +248,13 @@ function CarteSystemeComplete({ interieur, base, adresseVoisin, suffixe, decritP
   // The exits: a second read of the tool, under the same guards; a failure draws none (the map is not blocked by it).
   useEffect(() => {
     let vivant = true;
-    lire<SortieSysteme[]>(`${base}/interieur/${interieur.q}/${interieur.r}/sorties${suffixe}`).then(
+    const lues = source ? source.sorties(interieur.q, interieur.r) : lire<SortieSysteme[]>(`${base}/interieur/${interieur.q}/${interieur.r}/sorties${suffixe}`);
+    lues.then(
       (l) => { if (vivant && Array.isArray(l)) setSorties(l); },
       () => { if (vivant) setSorties([]); },
     );
     return () => { vivant = false; };
-  }, [base, interieur.q, interieur.r, suffixe]);
+  }, [base, interieur.q, interieur.r, suffixe, source]);
 
   // The interior as shown: the places set by hand over the one the answer gave (a moon follows its planet in `disposer`).
   const affiche = useMemo<InterieurSysteme>(() => (
