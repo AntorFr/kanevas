@@ -201,7 +201,7 @@ const capturer = async (p: Any, nom: string): Promise<void> => {
   await p.screenshot({ path: join(CAPTURES, `kanevas-${nom}.png`), animations: 'disabled' });
 };
 /** What a finger may touch in the column and in what is laid over the centre: never under 44 px, a zone wider than its drawing included. */
-const cibles = (p: Any): Promise<string[]> => p.evaluate(`[...document.querySelectorAll('.ts-colonne :is(button, input), .ts-centre .ts-voile :is(button, input), .ts-centre .ts-geste button, .ts-centre .ts-ouvrir button')].filter((e) => e.getClientRects().length).map((e) => {
+const cibles = (p: Any): Promise<string[]> => p.evaluate(`[...document.querySelectorAll('.ts-colonne :is(button, input), .ts-centre .ts-voile :is(button, input), .ts-centre .ts-ouvrir button')].filter((e) => e.getClientRects().length).map((e) => {
   const r = e.getBoundingClientRect(), z = getComputedStyle(e, '::after');
   const zone = z.content !== 'none' && z.position === 'absolute' ? { l: parseFloat(z.width) || 0, h: parseFloat(z.height) || 0 } : { l: 0, h: 0 };
   const c = e.closest('.ts-champ'), b = c ? c.getBoundingClientRect() : r;
@@ -211,7 +211,7 @@ const cibles = (p: Any): Promise<string[]> => p.evaluate(`[...document.querySele
 const tenue = (p: Any): Promise<string[]> => p.evaluate(`[
   ...[...document.querySelectorAll('.ts-colonne, .ts-colonne .ts-regie, .ts-centre .ts-panneau-corps')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className + ' overflows sideways'),
   ...[...document.querySelectorAll('.ts-colonne .ts-regie')].filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => e.className + ' is higher than its place'),
-  ...[...document.querySelectorAll('.ts-colonne *, .ts-centre .ts-voile *, .ts-centre .ts-geste *, .ts-centre .ts-ouvrir *')].filter((e) => !e.closest('.ts-apercu') && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 14).map((e) => e.textContent.trim() + ' is under 14 px'),
+  ...[...document.querySelectorAll('.ts-colonne *, .ts-centre .ts-voile *, .ts-centre .ts-ouvrir *')].filter((e) => !e.closest('.ts-apercu') && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 14).map((e) => e.textContent.trim() + ' is under 14 px'),
 ]`);
 const verifier = async (p: Any): Promise<void> => { assert.deepEqual([await cibles(p), await tenue(p)], [[], []]); };
 /** Lifts the block of a browser that waits for a touch, then waits until the two sounds the first scene asks for are heard. */
@@ -268,7 +268,7 @@ describe('La colonne de droite dans la vraie coquille, jouée par la page (DOM r
     assert.equal(await colonne(p).locator('.ts-regie-journal, .ts-jets').count(), 0);
     // The first block: the preview, what they see in words, the pictures, hide everything.
     assert.match(await colonne(p).locator('.ts-regie-vu').textContent(), /^Le quai 9/);
-    for (const nom of ['Images', 'Tout masquer', 'Initiative', 'Alerte', 'Enchaîner', 'Tout couper', 'Alarme', 'Tous les sons']) assert.equal(await colonne(p).getByRole('button', { name: nom, exact: true }).count(), 1, nom);
+    for (const nom of ['Images', 'Tout masquer', 'Méfiance du quai : un de moins', 'Méfiance du quai : un de plus, 0 maintenant', 'Alerte', 'Enchaîner', 'Tout couper', 'Alarme', 'Tous les sons']) assert.equal(await colonne(p).getByRole('button', { name: nom, exact: true }).count(), 1, nom);
     assert.match(await colonne(p).locator('.ts-suite-quoi').textContent(), /Ensuite · Scène 2.*Le relais Kestrel.*Image : Le relais Kestrel.*Sons : Tension, Machines du relais/s);
     assert.match(await colonne(p).locator('.ts-sons-joue').textContent(), /Theme des confins · Ambiance du quai/);
     assert.deepEqual(await pleines(p), ['Enchaîner']);
@@ -283,7 +283,7 @@ describe('La colonne de droite dans la vraie coquille, jouée par la page (DOM r
     await colonne(p).getByText('C’est parti · Scène 2').waitFor();
     assert.equal((await filDe(p)).scene, 'relais');
     assert.equal(await annulers(p), 1, 'the block has the way back, the banner of the journal stays silent');
-    assert.equal(await p.locator('.ts-centre .ts-geste').count(), 0);
+    assert.equal(await p.locator('.ts-geste').count(), 0);
     await verifier(p);
     await capturer(p, 'enchaine');
     await colonne(p).getByRole('button', { name: 'Annuler', exact: true }).click();
@@ -331,7 +331,7 @@ describe('La colonne de droite dans la vraie coquille, jouée par la page (DOM r
     await verifier(p);
     await capturer(p, 'images');
     await images.getByRole('button', { name: /La ronde, au loin/ }).click();
-    await p.locator('.ts-centre .ts-geste').waitFor();
+    await p.locator('.ts-geste').waitFor();
     assert.equal((await filDe(p)).ecran.vue.image, 'ronde-au-loin');
     assert.equal(await annulers(p), 1);
     await verifier(p);
@@ -357,7 +357,7 @@ describe('La colonne de droite dans la vraie coquille, jouée par la page (DOM r
     await p.waitForFunction("window.__entendus.includes('alarme')");
     assert.deepEqual(Object.keys((await filDe(p)).son.fonds), ['ambiance-du-quai']);
     // « Tout couper » is the gesture of the session: the output follows, and the banner takes it back.
-    await p.locator('.ts-centre .ts-geste').waitFor();
+    await p.locator('.ts-geste').waitFor();
     await colonne(p).getByRole('button', { name: 'Tout couper', exact: true }).click();
     await colonne(p).getByText('Rien ne joue').waitFor();
     await p.waitForFunction("window.__sortie().sons.filter((s) => s.lecture !== 'bruitage').length === 0");
@@ -392,12 +392,12 @@ describe('La colonne de droite dans la vraie coquille, jouée par la page (DOM r
     await colonne(p).getByRole('button', { name: 'Tous les sons', exact: true }).click();
     const sons = panneau(p, 'Sons');
     await sons.waitFor();
-    assert.deepEqual(await sons.locator('.ts-regie-titre').allTextContents(), ['D’une autre scène· un toucher les arrête', 'Fonds· ils s’ajoutent', 'Musiques· une à la fois', 'Bruitages']);
+    assert.deepEqual(await sons.locator('.ts-regie-titre').allTextContents(), ['D’une autre scène· un toucher les arrête', 'Fonds· ils s’ajoutent', 'Musiques· une à la fois', 'Bruitages', 'Scène 2 · Le relais Kestrel', 'Scène 3 · Le sillage']);
     // Four keys a row on the tablet, as wide as the centre allows.
     assert.equal(await sons.locator('.ts-regie-touches').first().evaluate((e: Any) => getComputedStyle(e).gridTemplateColumns.split(' ').length), 4);
     await verifier(p);
     await capturer(p, 'sons');
-    await sons.getByRole('button', { name: /Machines du relais/ }).click();
+    await sons.getByRole('button', { name: /Machines du relais/ }).first().click();
     await p.waitForFunction("window.__acces.lireFil().then((f) => !('machines-du-relais' in f.etat.son.fonds))");
     await sons.getByText('D’une autre scène').waitFor({ state: 'detached' });
     // A music that plays stops at a touch, and starts again at the next.
@@ -412,12 +412,48 @@ describe('La colonne de droite dans la vraie coquille, jouée par la page (DOM r
     await verifier(p);
     await capturer(p, 'volume');
     const avant = (await p.evaluate('window.__acces.lireJournal().then((j) => j.lignes.length)')) as number;
-    await volume.getByRole('button', { name: 'Baisser : Musique', exact: true }).click();
-    await p.waitForFunction('window.__sortie().volumes.musique === 0.9');
-    for (let i = 0; i < 10; i += 1) await volume.getByRole('button', { name: 'Baisser : Général', exact: true }).click({ force: i > 0 }).catch(() => {});
+    await volume.getByRole('slider', { name: 'Volume : Musique', exact: true }).fill('0.6');
+    await p.waitForFunction('window.__sortie().volumes.musique === 0.6');
+    // A finger on the track sets it too: the whole height of 44 px answers.
+    const piste = await volume.getByRole('slider', { name: 'Volume : Fonds', exact: true }).boundingBox();
+    await p.touchscreen.tap(piste.x + piste.width / 2, piste.y + 3);
+    await p.waitForFunction('window.__sortie().volumes.fond === 0.5');
+    // The icon cuts a line, and gives back the level it had.
+    await volume.getByRole('button', { name: 'Couper : Musique', exact: true }).click();
+    await p.waitForFunction('window.__sortie().volumes.musique === 0');
+    assert.match(await volume.locator('li').nth(1).textContent(), /coupé/);
+    await volume.getByRole('button', { name: 'Remettre : Musique', exact: true }).click();
+    await p.waitForFunction('window.__sortie().volumes.musique === 0.6');
+    await volume.getByRole('button', { name: 'Couper : Général', exact: true }).click();
     await p.waitForFunction('window.__sortie().volumes.general === 0');
     await colonne(p).getByRole('button', { name: 'Régler le volume, à zéro', exact: true }).waitFor();
     assert.equal(await p.evaluate('window.__acces.lireJournal().then((j) => j.lignes.length)'), avant, 'a volume writes nothing in the session');
+    await fermerPage(p);
+  });
+
+  test('le bloc du moment : l’étape suivante, le compteur, l’alerte ; le message se pose dans la colonne sans recouvrir ni déplacer une touche', async () => {
+    const p = await page();
+    await p.evaluate("window.__acces.commander([{ sorte: 'table/fil:jalon', forme: 1, donnees: { suivi: 'ronde', jalon: 'ronde-loin' } }])");
+    await colonne(p).getByText('1 sur').waitFor();
+    const places = (): Promise<unknown> => p.evaluate("[...document.querySelectorAll('.ts-coquille button')].filter((e) => !e.closest('.ts-geste')).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); })");
+    await p.locator('.ts-geste').waitFor({ state: 'detached', timeout: 9000 });
+    const avant = await places();
+    await colonne(p).getByRole('button', { name: /^Méfiance du quai : un de plus/ }).click();
+    await p.locator('.ts-geste').waitFor();
+    await colonne(p).getByRole('button', { name: 'Méfiance du quai : un de plus, 1 maintenant', exact: true }).waitFor();
+    assert.equal((await filDe(p)).compteurs.mefiance.valeur, 1);
+    assert.deepEqual(await places(), avant, 'no key moved');
+    // Nothing of the message lies on a key.
+    assert.deepEqual(await p.evaluate("(() => { const g = document.querySelector('.ts-geste').getBoundingClientRect(); return [...document.querySelectorAll('.ts-coquille button')].filter((e) => !e.closest('.ts-geste') && e.getClientRects().length).filter((e) => { const r = e.getBoundingClientRect(); return r.left < g.right && r.right > g.left && r.top < g.bottom && r.bottom > g.top; }).map((e) => e.textContent); })()"), []);
+    await verifier(p);
+    await capturer(p, 'moment');
+    await p.locator('.ts-geste').getByRole('button', { name: 'Annuler', exact: true }).click();
+    await colonne(p).getByRole('button', { name: 'Méfiance du quai : un de plus, 0 maintenant', exact: true }).waitFor();
+    // A roll: who, what for, the total.
+    await p.evaluate("window.__acces.commander([{ sorte: 'table/fil:jet_libre', forme: 1, donnees: { formule: '2d6' } }])");
+    await p.locator('.ts-geste').getByText('Dernier jet').waitFor();
+    await verifier(p);
+    await capturer(p, 'dernier-jet');
     await fermerPage(p);
   });
 
@@ -447,11 +483,26 @@ describe('La colonne de droite dans la vraie coquille, jouée par la page (DOM r
     const p = await page();
     await touche(p, 'Commandes').click();
     await p.getByRole('menuitem', { name: 'Clore la séance', exact: true }).click();
+    // It asks first, and says what is still open; giving up changes nothing.
+    const question = p.getByRole('alertdialog', { name: 'Clore la séance ?' });
+    await question.waitFor();
+    assert.match(await question.textContent(), /Reste ouvert.*« La course des épaves » n’est pas terminé\..*Les joueurs voient encore : Le quai 9.*2 sons jouent et s’arrêteront : Theme des confins, Ambiance du quai\./s);
+    assert.deepEqual(await pleines(p), ['Clore']);
+    await verifier(p);
+    await capturer(p, 'clore');
+    await question.getByRole('button', { name: 'Continuer à jouer', exact: true }).click();
+    await question.waitFor({ state: 'detached' });
+    assert.equal((await p.evaluate('window.__acces.lireSeance().then((s) => s.entete.statut)')), 'ouverte');
+    await touche(p, 'Commandes').click();
+    await p.getByRole('menuitem', { name: 'Clore la séance', exact: true }).click();
+    await question.getByRole('button', { name: 'Clore', exact: true }).click();
     const close = colonne(p).getByRole('region', { name: 'Séance close', exact: true });
     await close.waitFor();
     assert.equal((await p.evaluate('window.__acces.lireSeance().then((s) => s.entete.statut)')), 'close');
     assert.equal(await touche(p, /^Enchaîner/).isDisabled(), true);
     assert.match(await colonne(p).locator('.ts-regie-section[aria-label^="Ensuite"]').textContent(), /La séance est close/);
+    assert.deepEqual((await filDe(p)).son, { musique: null, fonds: {} }, 'the sounds stop with it');
+    await p.waitForFunction('window.__sortie().sons.length === 0');
     assert.equal(await annulers(p), 0, 'closing is not undone: it is opened again');
     await verifier(p);
     await capturer(p, 'close');

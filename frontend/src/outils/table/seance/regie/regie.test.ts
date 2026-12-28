@@ -15,7 +15,7 @@ import { sortieEssai } from './essai-regie';
 import { commandeImage, commandeSon, enchainer } from './gestes';
 import { tenirLecteur } from './lecteur';
 import { SECONDES_ENCHAINER, regieDe, tenirRegie } from './memoire';
-import { VUE_VIDE, imagesOffertes, momentDe, rangFait, sonsEnCours, sonsOfferts, suiteDe } from './modele';
+import { VUE_VIDE, direJouent, imagesOffertes, momentDe, resteOuvert, rangFait, sonsEnCours, sonsOfferts, suiteDe } from './modele';
 import { FONDU_GAIN_S, FONDU_S, accorder, bruitagesDe, sonsConnus, sonsDemandes } from './sons-regles';
 
 /** The example session at the start of its evening: everything still to be done, the first scene launched or not. */
@@ -42,6 +42,16 @@ test('« Ensuite » : la scène d’après dans l’ordre de la séance, ce que 
   assert.equal(suiteDe(p, { ...(await fil()), scene: 'disparue' }), null);
 });
 
+test('« Ensuite » d’une scène sans mise en place : son image et ses sons sont dits prêts, jamais comme s’ils partaient avec elle', async () => {
+  const { p, fil } = await table();
+  const image = { ...p.elements.find((e) => e.genre === 'image')!, cle: 'relais-au-loin', section: p.scenes.find((s) => s.cle === 'relais')!.section, donnees: { fichier: 'relais-kestrel', titre: 'Le relais, au loin' } };
+  const sans: PreparationJouee = { ...p, elements: [...p.elements.filter((e) => !(e.genre === 'action' && e.section === image.section)), image] };
+  assert.deepEqual(suiteDe(sans, await fil())?.details, ['Image prête : Le relais, au loin', 'Sons prêts : Machines du relais, Tension']);
+  const cachee = { ...sans, elements: sans.elements.map((e) => (e === image ? { ...image, donnees: { ...image.donnees, surprise: true } } : e)) };
+  const suite = suiteDe(cachee, await fil());
+  assert.deepEqual([suite?.details[0], suite?.surprise], ['Image prête : surprise, à confirmer', null]);
+});
+
 test('« Ensuite » avant tout lancement propose la première scène ; une surprise jamais vue est signalée', async () => {
   const { p, fil } = await table();
   const avant = suiteDe(p, { ...(await fil()), scene: null });
@@ -55,18 +65,30 @@ test('« Ensuite » avant tout lancement propose la première scène ; une surpr
   }
 });
 
-test('le bloc du moment : l’ordre de l’épisode en cours et l’alerte ; sans épisode, l’alerte seulement quand elle sonne', async () => {
+test('le bloc du moment : l’ordre de l’épisode en cours et l’alerte ; hors combat, le suivi et le compteur de la scène ; l’alerte tant qu’elle sonne', async () => {
   const { acces, p, fil } = await table();
   const f = await fil();
-  const m = momentDe(p, f, VUE_VIDE);
+  // The race of the example belongs to another scene: it does not hide what the scene in play follows, but on its own tab.
+  const calmeIci = momentDe(p, f, VUE_VIDE);
+  assert.deepEqual([calmeIci.initiative, calmeIci.suivi?.suivi, calmeIci.compteur?.sur, calmeIci.alerte?.pose], [undefined, 'ronde', 'mefiance', false]);
+  await acces.commander([commandeFil('jalon', { suivi: 'ronde', jalon: calmeIci.suivi!.jalons[0]!.cle })]);
+  const range = momentDe(p, await fil(), VUE_VIDE).suivi!;
+  assert.deepEqual([range.rang, range.image], [0, 'ronde-au-loin']);
+  const m = momentDe(p, f, VUE_VIDE, true);
   assert.deepEqual([m.initiative?.cle, m.initiative?.pose, m.initiative?.titre, m.alerte?.pose], ['ordre', false, 'La course des épaves', false]);
   // The layer the key lays is the one the players' screen knows.
   await acces.commander([commandeFil('calque', { calque: m.initiative!.cle, pose: m.initiative!.calque })]);
-  assert.equal(momentDe(p, await fil(), VUE_VIDE).initiative?.pose, true);
-  const calme: EtatFil = { ...f, episodes: {} };
-  assert.deepEqual(momentDe(p, calme, VUE_VIDE), {});
+  assert.equal(momentDe(p, await fil(), VUE_VIDE, true).initiative?.pose, true);
+  // An episode of the scene in play comes before what it follows.
+  const ici: EtatFil = { ...f, episodes: Object.fromEntries(Object.entries(f.episodes).map(([k, e]) => [k, { ...e, scene: f.scene }])) };
+  assert.deepEqual(Object.keys(momentDe(p, ici, VUE_VIDE)), ['initiative', 'alerte']);
+  const calme: EtatFil = { ...f, episodes: {}, scene: null, ecran: { ...f.ecran, calques: {} } };
+  // A counter of no scene is offered in all of them; without one, nothing is.
+  assert.deepEqual(Object.keys(momentDe(p, calme, VUE_VIDE)), ['compteur', 'alerte']);
+  const sans = { ...p, elements: p.elements.filter((e) => e.genre !== 'compteur') };
+  assert.deepEqual(momentDe(sans, calme, VUE_VIDE), {});
   const sonne: EtatFil = { ...calme, ecran: { ...calme.ecran, calques: { alerte: { genre: 'alerte', teinte: 'rouge' } } } };
-  assert.deepEqual(momentDe(p, sonne, VUE_VIDE), { alerte: { cle: 'alerte', calque: { genre: 'alerte', teinte: 'rouge' }, pose: true } });
+  assert.deepEqual(momentDe(sans, sonne, VUE_VIDE), { alerte: { cle: 'alerte', calque: { genre: 'alerte', teinte: 'rouge' }, pose: true } });
 });
 
 test('le panneau des images : les écrans animés, les images de la scène avec ce qui est à l’écran, puis ses autres fichiers', async () => {
@@ -99,13 +121,17 @@ test('les sons de la scène : rangés par façon de jouer, les favoris sous la m
   let o = sonsOfferts(p, await fil(), connus);
   assert.deepEqual([cles(o.fonds), cles(o.musiques), cles(o.bruitages)], [['ambiance-du-quai'], ['theme-des-confins'], ['alarme']]);
   // The favourite the scene marks: a one-shot sound, which is never « playing ».
-  assert.deepEqual(o.favoris.map((s) => [s.cle, s.lecture, s.joue]), [['alarme', 'bruitage', false]]);
+  assert.deepEqual(o.favoris.map((s) => [s.cle, s.lecture, s.joue]), [['alarme', 'bruitage', false], ['theme-des-confins', 'musique', true], ['ambiance-du-quai', 'fond', true]], 'the marked one, then the others, up to four');
   assert.deepEqual(o.fonds.map((s) => s.joue).concat(o.musiques.map((s) => s.joue)), [true, true]);
   // A background of another scene plays: it is offered apart, so that a touch stops it.
   await acces.commander([commandeFil('son', { lecture: 'fond', son: 'machines-du-relais', gain_db: -12 })]);
   o = sonsOfferts(p, await fil(), connus);
   assert.deepEqual(o.ailleurs.map((s) => [s.cle, s.lecture, s.joue]), [['machines-du-relais', 'fond', true]]);
   assert.deepEqual(sonsEnCours(await fil(), connus), ['Theme des confins', 'Ambiance du quai', 'Machines du relais']);
+  assert.deepEqual([direJouent(['A', 'B']), direJouent(['A', 'B', 'C'])], [['A', 'B'], ['A', 'et 2 autres']]);
+  // The other scenes of the session follow, in their order, each with its own way of playing.
+  assert.deepEqual(o.autres.map((a) => [a.scene.cle, cles(a.sons)]), p.scenes.filter((s) => s.cle !== 'quai' && s.sons.length > 0).map((s) => [s.cle, ['fond', 'musique', 'bruitage'].flatMap((l) => s.sons.filter((x) => x.lecture === l).map((x) => x.cle))]));
+  assert.equal(o.autres[0]!.sons.find((s) => s.cle === 'machines-du-relais')?.joue, true);
   await acces.commander([commandeSon(o.ailleurs[0]!)]);
   assert.deepEqual(cles(sonsOfferts(p, await fil(), connus).ailleurs), []);
   // A music that plays stops at a touch; a one-shot sound leaves no state.
@@ -341,6 +367,22 @@ test('clore une séance ne s’annule pas : on la rouvre, et elle se rejoue', as
   assert.equal((await acces.lireSeance()).entete.statut, 'ouverte');
   await acces.commander([commandeFil('masquer', {})]);
   assert.notEqual((await fil()).ecran.garde, null);
+});
+
+test('clore dit ce qui reste ouvert : les épisodes en cours, les jets qui attendent, ce que voient les joueurs', async () => {
+  const { p, fil } = await table();
+  const f = await fil();
+  assert.deepEqual(resteOuvert(p, { ...f, episodes: {}, jets_attente: {} }, null), []);
+  const dits = resteOuvert(p, { ...f, jets_attente: { p4m8x2k7: {} as EtatFil['jets_attente'][string] } }, { ...VUE_VIDE, vue: { genre: 'image', media: 'j', titre: null } });
+  assert.deepEqual(dits, ['« La course des épaves » n’est pas terminé.', 'Un jet attend son total.', 'Les joueurs voient encore : Le quai 9.']);
+});
+
+test('clore fait taire un bruitage encore en cours, et lui seul', async () => {
+  const sortie = sortieEssai([{ id: 'alarme', media: 'm', nom: 'Alarme', lecture: 'bruitage', boucle: false, gainDb: 0, fonduS: 0 }]);
+  const lecteur = tenirLecteur({ sortie, survit: true, pret: Promise.resolve() });
+  lecteur.taireBruitages();
+  await lecteur.repos();
+  assert.deepEqual([sortie.ordres, sortie.etat().sons], [[`tout couper en ${FONDU_S} s (bruitage)`], []]);
 });
 
 test('un échec se dit d’une seule façon sur tout l’écran : les parties importent la même fonction', async () => {

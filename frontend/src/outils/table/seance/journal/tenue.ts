@@ -4,7 +4,7 @@ import type { CommandeEnvoyee } from '../../../../../../src/outils/table/seance/
 import { dernierGeste, refusAnnulable } from '../../../../../../src/outils/table/seance/compter';
 import type { AccesSeance, Changement, ResultatCommandes } from '../donnees/port';
 import { direEchec } from './echecs';
-import { JOURNAL_VIDE, SORTE_ANNULER, SORTE_RETABLIR, aRetablir, allonger, estDite, ligneDe, type Journal, type LigneDite, type Visee } from './lecture';
+import { JOURNAL_VIDE, SORTE_ANNULER, SORTE_RETABLIR, aRetablir, allonger, estComplement, estDite, jetDeLEntree, ligneDe, type Journal, type LigneDite, type Visee } from './lecture';
 
 /** How long what was just done stays offered, in seconds. The journal keeps the way back afterwards. */
 export const SECONDES_BANDEAU = 6;
@@ -27,6 +27,8 @@ export interface JournalTenu {
   bandeau: Bandeau | null;
   /** A gesture asked from here is on its way: its keys wait. */
   occupe: boolean;
+  /** How many journals are on the screen (`montrer`): where there is one, its key « Annuler » is the way back. */
+  vus: number;
 }
 
 export interface TenueJournal {
@@ -49,13 +51,21 @@ export interface TenueJournal {
    * its own, as for any line.
    */
   taire(id: string): void;
+  /** A journal is on the screen, until the returned function is called. */
+  montrer(): () => void;
 }
 
 /** Calls `f` once after `ms`; returns what cancels it. */
 export type Minuteur = (f: () => void, ms: number) => () => void;
 const minuteurReel: Minuteur = (f, ms) => { const t = setTimeout(f, ms); return () => clearTimeout(t); };
 
-const VIDE: JournalTenu = { journal: JOURNAL_VIDE, pret: false, enRetard: false, bandeau: null, occupe: false };
+const VIDE: JournalTenu = { journal: JOURNAL_VIDE, pret: false, enRetard: false, bandeau: null, occupe: false, vus: 0 };
+
+/** What a line says, in the words of its roll when it completes one: « le total de « Dorian Hale, Perception » ». */
+function phraseDe(j: Journal, l: LigneDite): string {
+  const jet = estComplement(l.entree.sorte) ? jetDeLEntree(j, l) : null;
+  return jet === null ? l.phrase : `le total de « ${jet.nom} ».`;
+}
 
 /** What the lines after rank `avant` call for: the way back from the last gesture, or from its undo. `null` when there is none. */
 export function bandeauDe(j: Journal, avant: number): Bandeau | null {
@@ -63,14 +73,14 @@ export function bandeauDe(j: Journal, avant: number): Bandeau | null {
   if (!l || l.rang <= avant || !estDite(l) || l.entree.acteur.role !== 'mj') return null;
   if (l.entree.sorte === SORTE_ANNULER) {
     const defait = l.entree.cible === undefined ? undefined : ligneDe(j, l.entree.cible);
-    return l.compte ? { genre: 'annule', visee: aRetablir(j, l.entree.id), phrase: defait ? `Annulé : ${defait.phrase}` : l.phrase, ligne: l } : null;
+    return l.compte ? { genre: 'annule', visee: aRetablir(j, l.entree.id), phrase: defait ? `Annulé : ${phraseDe(j, defait)}` : l.phrase, ligne: l } : null;
   }
   // Given back: what may be undone again is the gesture, not the « Rétabli ».
   const undo = l.entree.sorte === SORTE_RETABLIR && l.entree.cible !== undefined ? ligneDe(j, l.entree.cible) : undefined;
   const id = undo ? undo.entree.cible : dernierGeste(j.noyau)?.entree.id;
   const vise = id === undefined ? undefined : ligneDe(j, id);
   if (!vise || (!undo && vise.rang <= avant) || refusAnnulable(j.noyau, vise.entree.id) !== null) return null;
-  return { genre: 'fait', visee: { id: vise.entree.id, phrase: vise.phrase, raison: null }, phrase: undo ? `Rétabli : ${vise.phrase}` : vise.phrase, ligne: vise };
+  return { genre: 'fait', visee: { id: vise.entree.id, phrase: vise.phrase, raison: null }, phrase: undo ? `Rétabli : ${phraseDe(j, vise)}` : vise.phrase, ligne: vise };
 }
 
 export function tenirJournal(acces: AccesSeance, minuteur: Minuteur = minuteurReel): TenueJournal {
@@ -193,6 +203,11 @@ export function tenirJournal(acces: AccesSeance, minuteur: Minuteur = minuteurRe
     retablir: viser(SORTE_RETABLIR),
     fermerBandeau: () => poser(poserBandeau(null)),
     taire,
+    montrer() {
+      let la = true;
+      poser({ vus: tenu.vus + 1 });
+      return () => { if (la) { la = false; poser({ vus: tenu.vus - 1 }); } };
+    },
   };
 }
 

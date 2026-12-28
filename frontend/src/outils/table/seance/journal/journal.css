@@ -14,13 +14,21 @@
 .ts-suivi-deux > :where(.ts-regie-journal) { align-self: start; max-height: 100%; }
 .ts-suivi-deux :where(.ts-jets) { overflow-y: auto; scrollbar-width: none; }
 
-/* What was just done, at the foot of the centre, above a panel. */
-.ts-geste { position: absolute; left: 50%; bottom: var(--e-4); z-index: var(--etage-message); translate: -50% 0; box-sizing: border-box; display: flex; align-items: center; gap: var(--e-3); width: max-content; max-width: min(720px, calc(100% - 2 * var(--e-4))); padding: 10px 10px 13px 18px; overflow: hidden; border-radius: var(--rayon-panneau); background: var(--s-panneau); box-shadow: var(--r-flottant); animation: ts-monte var(--duree) var(--courbe); }
+/* What was just done, in the place the column leaves between « Ensuite » and the sounds: the column always keeps it, so
+   the message covers no key and moves none. The dice of a roll take a second line when that place is high enough for them. */
+.ts-geste-place { flex: 1 1 0; min-height: 56px; display: flex; flex-direction: column; justify-content: flex-end; container-type: size; }
+.ts-geste { position: relative; box-sizing: border-box; display: flex; flex-flow: row wrap; align-items: center; gap: var(--e-2); max-height: 100%; min-height: 56px; padding: 5px 8px 7px var(--e-3); overflow: hidden; border-radius: var(--rayon-panneau); background: var(--s-panneau); box-shadow: var(--r-pose); animation: ts-monte var(--duree) var(--courbe); }
 .ts-geste > :where(svg) { flex: none; color: var(--danger); }
-.ts-geste > :where(.ts-touche) { flex: none; }
-.ts-geste-mots { min-width: 0; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35; }
-.ts-geste-echec { box-shadow: var(--r-flottant), inset 4px 0 0 var(--danger); }
-.ts-geste-suite { display: flex; justify-content: flex-end; margin-top: var(--e-3); }
+.ts-geste > :where(.ts-touche, .ts-jet-total) { flex: none; }
+.ts-geste > :where(.ts-jet-total) { color: var(--texte); }
+.ts-geste-mots { flex: 1 1 0; min-width: 0; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: var(--t-14); line-height: 1.25; }
+.ts-geste-mots > :where(small) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); color: var(--texte-2); font-size: var(--t-14); }
+.ts-geste-mots > :where(b) { font-weight: 600; }
+.ts-geste-des { flex: 0 0 100%; display: none; flex-wrap: wrap; gap: var(--e-1); }
+@container (min-height: 108px) { .ts-geste-des { display: flex; } }
+.ts-geste-echec > :where(.ts-geste-mots) { -webkit-line-clamp: 3; line-height: 1.15; }
+@container (min-height: 74px) { .ts-geste-mots:has(> small) { -webkit-line-clamp: 3; } .ts-geste-mots > :where(small) { position: static; display: block; width: auto; height: auto; clip-path: none; } }
+.ts-geste-echec { box-shadow: var(--r-pose), inset 4px 0 0 var(--danger); }
 
 @media (prefers-reduced-motion: reduce) {
   .ts-geste { animation: none; }

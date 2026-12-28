@@ -2,7 +2,7 @@ import { Undo2, Redo2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import { JournalSeance, ToucheTable, type EntreeJournal } from '../ui';
-import { useJournal, type JournalUtilise } from './crochets';
+import { useJournal, useJournalVisible, type JournalUtilise } from './crochets';
 import { LIGNES_MONTREES, sections, type LigneDite, type LigneMontree } from './lecture';
 import './journal.css';
 
@@ -59,5 +59,6 @@ export function JournalMontre({ j, onAnnuler, onRetablir, lieu = j.lieu, habille
 /** The journal of the open session, wired: what a fight lays at its right, and the panel « Dés et journal » beside the rolls. */
 export function JournalDeSeance(props: Pick<PropsJournalMontre, 'lieu' | 'habiller' | 'attente' | 'des'>) {
   const j = useJournal();
+  useJournalVisible(j);
   return <JournalMontre {...props} j={j} onAnnuler={(id) => void j.tenue.annuler(id)} onRetablir={(id) => void j.tenue.retablir(id)} />;
 }

@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { createServer } from 'vite';
 
 import { SEANCE_EXEMPLE as S } from '../../../../../../src/outils/swn/seance/exemples/seance-exemple';
-import { JOURNAL_VIDE, aAnnuler, allonger, estDite, lieuDeScene, type Journal, type LigneDite } from './lecture';
+import { JOURNAL_VIDE, aAnnuler, allonger, estDite, jetsDe, lieuDeScene, type Journal, type LigneDite } from './lecture';
 import type { JournalUtilise } from './crochets';
 import type { Bandeau, TenueJournal } from './tenue';
 
@@ -18,7 +18,7 @@ const { renderToStaticMarkup: rendre } = require('react-dom/server') as typeof i
 const vite = await createServer({ configFile: false, root: import.meta.dirname, server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 const { JournalMontre } = (await vite.ssrLoadModule('./journal.tsx')) as typeof import('./journal');
 const { PanneauJournalMontre } = (await vite.ssrLoadModule('./panneau.tsx')) as typeof import('./panneau');
-const { default: BandeauDeSeance, BandeauMontre, jetFlotte } = (await vite.ssrLoadModule('./bandeau.tsx')) as typeof import('./bandeau');
+const { default: BandeauDeSeance, BandeauMontre, bandeauDit, jetDuBandeau } = (await vite.ssrLoadModule('./bandeau.tsx')) as typeof import('./bandeau');
 const { JetsMontres, lancerLibre } = (await vite.ssrLoadModule('./des.tsx')) as typeof import('./des');
 const { ContexteCoquille } = (await vite.ssrLoadModule('../coquille/etat.ts')) as typeof import('../coquille/etat');
 const { FournisseurSeanceTenue, tenueFixe } = (await vite.ssrLoadModule('../donnees/contexte.tsx')) as typeof import('../donnees/contexte');
@@ -29,7 +29,7 @@ const rien = (): void => {};
 const EXEMPLE = allonger(JOURNAL_VIDE, S.lignes);
 const lieu = lieuDeScene(Object.fromEntries(S.paquet.scenes.map((s) => [s.cle, s.titre])));
 const utilise = (journal: Journal, de: Partial<JournalUtilise> = {}): JournalUtilise => ({
-  journal, pret: true, enRetard: false, bandeau: null, occupe: false, tenue: { jouer: async () => true } as unknown as TenueJournal, fermee: null, dernier: aAnnuler(journal), lieu, ...de,
+  journal, pret: true, enRetard: false, bandeau: null, occupe: false, vus: 0, tenue: { jouer: async () => true } as unknown as TenueJournal, fermee: null, dernier: aAnnuler(journal), lieu, ...de,
 });
 const journal = (j: JournalUtilise, plus = {}): string => rendre(h(JournalMontre, { j, onAnnuler: rien, onRetablir: rien, ...plus }));
 const fil = S.lignes.filter((l): l is LigneDite => estDite(l) && l.entree.sorte === 'table/fil:noter');
@@ -95,7 +95,7 @@ test('le panneau « Dés et journal » : les dés libres, cinq derniers jets au 
   assert.match(ferme, /Connexion perdue/);
 });
 
-const bandeau = (b: Bandeau | null, plus = {}): string => rendre(h(BandeauMontre, { bandeau: b, occupe: false, jetFlottant: false, onAnnuler: rien, onRetablir: rien, onFermer: rien, ...plus }));
+const bandeau = (b: Bandeau | null, plus = {}): string => rendre(h(BandeauMontre, { bandeau: b, occupe: false, onAnnuler: rien, onRetablir: rien, onFermer: rien, ...plus }));
 const visee = { id: 'b3.1', phrase: 'Note.', raison: null };
 
 test('le bandeau : « Annuler » après un geste, « Rétablir » après une annulation, la raison après un échec', () => {
@@ -110,20 +110,33 @@ test('le bandeau : « Annuler » après un geste, « Rétablir » après une ann
   assert.doesNotMatch(echec, /Annuler|Rétablir/);
 });
 
-test('un jet sans journal à l’écran montre ses dés et son total, sans verdict, avec « Annuler » ; journal ouvert, le bandeau suffit', () => {
+test('le dernier jet : qui, pour quoi et le total, avec « Annuler », sans verdict', () => {
   const jet = S.lignes.find((l): l is LigneDite => estDite(l) && l.entree.sorte === 'table/fil:jet_libre')!;
   const b: Bandeau = { genre: 'fait', visee, phrase: jet.phrase, ligne: jet };
-  const flottant = bandeau(b, { jetFlottant: true });
-  assert.match(flottant, /Dernier jet.*Dorian Hale, 1d20.*<b class="ts-jet-total">14<\/b>.*Annuler<\/button>/s);
-  assert.doesNotMatch(flottant, /réussi|raté|ts-jet-verdict/i);
-  assert.doesNotMatch(bandeau(b), /Dernier jet/);
+  const html = bandeau(b, { jet: jetDuBandeau(EXEMPLE, b) });
+  assert.match(html, /Dernier jet.*Dorian Hale, 1d20.*<b class="ts-jet-total">14<\/b>.*Annuler<\/button>/s);
+  assert.doesNotMatch(html, /réussi|raté|ts-jet-verdict/i);
 });
 
-test('le dernier jet ne flotte pas là où le journal est déjà à l’écran : son panneau, le combat, les vaisseaux, la course', () => {
-  assert.deepEqual(['notes', 'personnages', 'carte'].map((o) => jetFlotte(null, o)), [true, true, true]);
-  assert.deepEqual(['combat', 'vaisseaux', 'course'].map((o) => jetFlotte(null, o)), [false, false, false]);
-  assert.equal(jetFlotte('journal', 'notes'), false);
-  assert.equal(jetFlotte('regie-sons', 'notes'), true);
+test('un jet complété dit le jet et son total entier, jamais « Jet complété »', () => {
+  const plus = S.lignes.find((l): l is LigneDite => estDite(l) && l.compte && l.entree.sorte === 'table/fil:jet_completer')!;
+  const mere = S.lignes.find((l): l is LigneDite => estDite(l) && l.entree.id === plus.entree.cause)!;
+  const b: Bandeau = { genre: 'fait', visee, phrase: 'Jet complété : 11.', ligne: plus };
+  const jet = jetDuBandeau(EXEMPLE, b)!;
+  assert.deepEqual([jet.jet.total, jet.nom.startsWith('Mina Ostrow')], [plus.entree.jets![0]!.total, true]);
+  assert.equal(jet.nom, jetsDe(mere)[0]!.nom);
+  const html = bandeau(b, { jet });
+  assert.ok(html.includes(jet.nom) && html.includes(`<b class="ts-jet-total">${plus.entree.jets![0]!.total}</b>`));
+  assert.doesNotMatch(html, /complété/);
+  assert.equal(jetDuBandeau(EXEMPLE, { genre: 'fait', visee, phrase: 'Note.', ligne: fil[0]! }), null);
+});
+
+test('pas de message là où un journal est à l’écran, sauf ce qui n’a pas été écrit ; un autre panneau posé dessus le fait revenir', () => {
+  const fait: Bandeau = { genre: 'fait', visee, phrase: 'Note.', ligne: fil[0]! };
+  const echec: Bandeau = { genre: 'echec', phrase: 'Rien n’a été écrit.' };
+  assert.deepEqual([bandeauDit(null, 0, null), bandeauDit(fait, 0, null), bandeauDit(fait, 0, 'regie-sons')], [false, true, true]);
+  assert.deepEqual([bandeauDit(fait, 1, null), bandeauDit(fait, 1, 'journal'), bandeauDit(fait, 1, 'regie-sons')], [false, false, true]);
+  assert.deepEqual([bandeauDit(echec, 1, null), bandeauDit(echec, 1, 'journal')], [true, true]);
 });
 
 test('tablette montrée aux joueurs : rien du bandeau n’est dans la page', () => {

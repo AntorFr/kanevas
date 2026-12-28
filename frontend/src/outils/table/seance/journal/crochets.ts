@@ -1,5 +1,5 @@
 // The journal as a part, a panel or the column of the game screen reads it: the store of its access, and why its keys are off.
-import { useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import { useEtatAcces, useSeance } from '../donnees/contexte';
 import { raisonFermee } from './echecs';
@@ -26,4 +26,9 @@ export function useJournal(): JournalUtilise {
   const dernier = useMemo(() => aAnnuler(tenu.journal, { enLigne }), [tenu.journal, enLigne]);
   const lieu = useMemo(() => lieuDeScene(Object.fromEntries(preparation.scenes.map((s) => [s.cle, s.titre]))), [preparation.scenes]);
   return { ...tenu, tenue, fermee: raisonFermee(etat, seance), dernier, lieu };
+}
+
+/** Says that a journal is on the screen while the caller is: the brief message then leaves the way back to its key « Annuler ». */
+export function useJournalVisible({ tenue }: Pick<JournalUtilise, 'tenue'>): void {
+  useEffect(() => tenue.montrer(), [tenue]);
 }

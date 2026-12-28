@@ -1,6 +1,6 @@
 import type { PropsPanneauSeance } from '../coquille/registre';
 import { PanneauTable } from '../ui';
-import { useJournal, type JournalUtilise } from './crochets';
+import { useJournal, useJournalVisible, type JournalUtilise } from './crochets';
 import { JetsMontres, lancerLibre } from './des';
 import { JournalMontre } from './journal';
 import './journal.css';
@@ -19,5 +19,7 @@ export function PanneauJournalMontre({ j, onFermer }: { j: JournalUtilise; onFer
 
 /** The panel « Dés et journal » of the shell. */
 export default function PanneauJournal({ onFermer }: PropsPanneauSeance) {
-  return <PanneauJournalMontre j={useJournal()} onFermer={onFermer} />;
+  const j = useJournal();
+  useJournalVisible(j);
+  return <PanneauJournalMontre j={j} onFermer={onFermer} />;
 }

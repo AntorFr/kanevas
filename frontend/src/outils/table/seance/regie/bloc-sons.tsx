@@ -8,7 +8,7 @@ import { commandeFil } from '../gestes';
 import { RegieSons, SectionRegie, ToucheTable } from '../ui';
 import { commandeSon, useGestesRegie } from './gestes';
 import { lecteurDe } from './lecteur';
-import { sonsEnCours, sonsOfferts } from './modele';
+import { direJouent, sonsEnCours, sonsOfferts } from './modele';
 import { sonsConnus } from './sons-regles';
 
 /** The keys of the panels of the sounds, in the registry of the shell. */
@@ -27,12 +27,13 @@ export function useSonDeSeance(acces: AccesSeance) {
  * that waits for a touch before any sound says so above, with the key that lifts it.
  */
 export function BlocSons() {
-  const { acces, preparation, fil } = useSeance();
+  const { acces, seance, preparation, fil } = useSeance();
   const { panneau, ouvrir, fermer } = useCoquille();
   const g = useGestesRegie();
   const { lecteur, sortie, refuses, inconnus } = useSonDeSeance(acces);
   const connus = useMemo(() => sonsConnus(preparation), [preparation]);
   const { favoris } = sonsOfferts(preparation, fil.etat, connus);
+  const close = seance.entete.statut === 'close';
   const basculer = (cle: string) => () => (panneau === cle ? fermer() : ouvrir(cle));
   return (
     <>
@@ -42,10 +43,10 @@ export function BlocSons() {
         </SectionRegie>
       )}
       <RegieSons
-        enCours={sonsEnCours(fil.etat, connus, refuses, inconnus)} muet={sortie.volumes.general === 0}
+        enCours={close ? [] : direJouent(sonsEnCours(fil.etat, connus, refuses, inconnus))} muet={sortie.volumes.general === 0}
         onVolume={basculer(PANNEAU_VOLUME)} volumeOuvert={panneau === PANNEAU_VOLUME}
         onToutCouper={() => void g.jouer([commandeFil('sons_couper', {})])}
-        favoris={favoris.map((s) => ({ cle: s.cle, nom: s.nom, joue: s.joue, ambiance: s.lecture !== 'bruitage' }))}
+        favoris={(close || sortie.bloque ? [] : favoris).map((s) => ({ cle: s.cle, nom: s.nom, joue: s.joue, ambiance: s.lecture !== 'bruitage' }))}
         onSon={(cle) => { const s = favoris.find((x) => x.cle === cle); if (s) void g.jouer([commandeSon(s)]); }}
         onTous={basculer(PANNEAU_SONS)} tousOuverts={panneau === PANNEAU_SONS}
       />
