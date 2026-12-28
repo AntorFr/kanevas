@@ -20,6 +20,7 @@ The tools framework (`src/outils/`, `services/outils.ts`, `routes/outils.ts`, `D
 | [personnages-tranches.md](outils/personnages-tranches.md) | The characters' slices: `AD-personnages-socle-1` to `9` (read-only object), `AD-personnages-jouer-1` to `7` (play) and `AD-personnages-import-1` to `6` (import door) |
 | [personnages-gerer.md](outils/personnages-gerer.md) | The characters' management slice: `AD-personnages-gerer-1` to `6` (the GM's gestures, portrait, base link, departure hooks, history lines, seed) |
 | [personnages-import.md](outils/personnages-import.md) | The import of characters and of their catalogue by token: the request, the history format, the report |
+| [personnages-eneria.md](outils/personnages-eneria.md) | The conversion of Éneria's character data (private repository) and the proof on its two reference characters: `AD-personnages-eneria-1` to `4` |
 
 ## Needs
 
@@ -113,3 +114,4 @@ The decisions AD-121 to AD-136 of the tools framework are stated, with the optio
 | AD-personnages-1 to 17, AD-personnages-allure-1 and 2 | **The characters**: one pure module computes, the history is stored, one guard function, one import door; stated in [personnages-conception.md](outils/personnages-conception.md) | — | in force |
 | AD-personnages-socle-1 to 9, AD-personnages-jouer-1 to 7, AD-personnages-import-1 to 6 | **The characters' slices**: the read-only object, play and the import door; stated in [personnages-tranches.md](outils/personnages-tranches.md) | — | in force |
 | AD-personnages-gerer-1 to 6 | **The characters' management**: gestures, portrait, base link, departure hooks, history lines; stated in [personnages-gerer.md](outils/personnages-gerer.md) | — | in force |
+| AD-personnages-eneria-1 to 4 | **Éneria's data and the proof**: one conversion script in the private repository, the progression copied from its source, values frozen by the prototype, a replay on a stub instance; stated in [personnages-eneria.md](outils/personnages-eneria.md) | — | in force |
