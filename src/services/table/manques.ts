@@ -207,12 +207,21 @@ export function manquesDe(db: Db, acteur: Acteur, universId: number, m: Matiere)
     for (const c of citations(e.genre, e.donnees)) if (!connu(c)) dire(mot(c), c.cle, element(e));
   }
   for (const e of misesEnPlaceEnTrop(m.elements)) dire('mise_en_place', e.cle, element(e));
-  // The links of the texts of the scenes (§ 7.4, § 7.6), judged on the source by the one reader of Markdown.
+  // The links of the texts of the scenes (§ 7.4, § 7.6), judged on the source by the one reader of Markdown. The source of
+  // a section comes with its view when the GM may write it; one its tool manages is read again in the form that carries it.
   const sait = { jet: jetConnu, action: (cle: string) => parGenre.get(cle) === 'action' };
+  const sources = new Map<number, Map<number, string | undefined>>();
+  const source = (s: LigneScene): string => {
+    const vue = m.vues.get(s.section_id!);
+    if (vue?.contenu !== undefined) return vue.contenu;
+    const ficheId = m.sections.find((x) => x.id === s.section_id)?.ficheId;
+    if (ficheId === undefined) return '';
+    if (!sources.has(ficheId)) sources.set(ficheId, new Map(lireFiche(db, acteur, universId, ficheId, 'markdown').sections.map((x) => [x.id, x.contenu])));
+    return sources.get(ficheId)!.get(s.section_id!) ?? '';
+  };
   for (const s of m.scenes) {
     if (s.section_id === null) continue;
-    const texte = (db.prepare('SELECT contenu FROM sections WHERE id = ?').get(s.section_id) as { contenu: string } | undefined)?.contenu ?? '';
-    for (const adresse of extraireLiensSeance(texte)) {
+    for (const adresse of extraireLiensSeance(source(s))) {
       const refus = verifierLien(adresse, sait);
       const lu = lireLien(adresse);
       if (refus === null || lu === null) continue;
