@@ -16,7 +16,7 @@ import type { EtatFil } from '../../table/seance/types-fil.js';
 import type { Catalogue } from '../personnages/index.js';
 import { espace, espacesARemettre, MODULE_ESPACE, schemaVueEspace, type ContexteEspace, type VueEspace, type VueMembre } from './espace.js';
 import { degats, schemaEtatEspace, type EtatEspace, type JetEspace, type TirEspace } from './espace-regles.js';
-import { COMBATS_RESOLUS_EXEMPLE } from './exemples/seance-exemple.js';
+import { COMBATS_RESOLUS_EXEMPLE, SEANCE_EXEMPLE } from './exemples/seance-exemple.js';
 import { MESURES_PJ, modulePj, type AmorcePj } from './pj.js';
 import type { CombatResolu } from './types-combat.js';
 import { MESURES_VAISSEAU, vaisseau, type AmorceVaisseau, type EtatVaisseau } from './vaisseau.js';
@@ -891,4 +891,13 @@ test('les phrases que le hasard n\'atteint pas', () => {
   const id = joue(p, 'trancher', { jet: jetDe(p, 'esquive')[0], res: 'fait' });
   assert.equal(dit(id), 'La Mante : esquive réussie.');
   assert.equal(etat(p).tirs[dernierTir(p)]!.regle!.sur, null);
+});
+
+test('la séance d\'exemple : son combat spatial est lisible par le module, du premier état au dernier', () => {
+  const { journal, etats } = SEANCE_EXEMPLE.paquet;
+  const entrees = (journal.entrees as { entree: Entree }[]).map((l) => l.entree).filter((e) => e.sorte.startsWith(`${MODULE_ESPACE}:`));
+  assert.deepEqual(entrees.map((e) => e.sorte.split(':')[1]), ['debuter', 'soutenir', 'agir', 'total', 'trancher', 'tirer', 'tir_total', 'tir_degats', 'regler', 'suivant']);
+  for (const e of entrees) assert.ok(espace.commandes[e.sorte.split(':')[1]!]!.schema.safeParse(e.donnees).success, e.sorte);
+  assert.ok('etat' in espace.valider(etats['episode:accrochage']!.etat, CONTEXTE as never));
+  assert.deepEqual([M, 'vaisseau.le-colibri'].map((k) => (etats[`entite:${k}`]!.etat as EtatVaisseau).coque.pv), [21, 14]);
 });
