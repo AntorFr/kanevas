@@ -27,6 +27,8 @@ Releases ; le plan et le différé, dans le magasin.
 - **Séance de jeu** (`epic/kanevas-table`, pas dans `main`), vague 3 : page de préparation, écran de jeu aux six onglets
   (Notes, Personnages, Combat, Vaisseaux, Course, Carte), régie (colonne, son, ouvrir et clore), écran des joueurs,
   affichages animés (AD-seance-5), report, emporter et rapporter, accueil de l'app (`/table`), règles pures côté page.
+  Corrections Q1 à Q5 réunies : vaisseau à un seul jeu de chiffres, moral et défenses au sol, catalogues (supprimer, revenir
+  à l'original), épreuve jugée par son jet, « Changer le total ».
   Manquent : carte montrée et pointée aux joueurs, « une fiche a changé » dans l'app. Doc : `outils/seance.md`.
 - **Doc de navigation en double** : `outils/navigation*.md` (copie de `kanevas-personnages`) est à retirer ; `socle/navigation*.md` fait foi.
 - **Suite lente** : le socle entier dépasse 120 min (`delai:` : 180 min) ; un jeu coupé par l'échéance se relance, ce n'est pas un rouge.
