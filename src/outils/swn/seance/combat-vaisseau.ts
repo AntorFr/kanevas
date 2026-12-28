@@ -1,7 +1,7 @@
 import { traitsLus, type ProfilCombat } from '../regles/profil-combat.js';
 import {
   bonusParDefaut, classeDeRang, schemaCombatResolu, schemaFicheCombat,
-  type AjustementsCombat, type ArmeResolue, type CombatResolu, type Equipage, type FicheCombat,
+  type AjustementsCombat, type ArmeResolue, type ArmeSaisie, type CombatResolu, type Equipage, type FicheCombat,
 } from './types-combat.js';
 
 /**
@@ -19,9 +19,10 @@ export const SYSTEME_MOTEURS = 'moteurs';
  *   playable ship (no hull point, unknown class). There is then no resolved sheet.
  * - `arme_retiree`, `arme_sans_degats`, `rang_moteur_inconnu`: see `AlerteProfil`; the sheet is playable without them.
  * - `bonus_sans_arme`: the crew has a bonus for a weapon the ship does not carry (the design has changed); it is ignored.
+ * - `ajustement_sans_arme`: the sheet adjusts a weapon its design no longer has; that adjustment is ignored.
  */
 export const MANQUES_COMBAT = [
-  'conception_introuvable', 'conception_inutilisable', 'arme_retiree', 'arme_sans_degats', 'rang_moteur_inconnu', 'bonus_sans_arme',
+  'conception_introuvable', 'conception_inutilisable', 'arme_retiree', 'arme_sans_degats', 'rang_moteur_inconnu', 'bonus_sans_arme', 'ajustement_sans_arme',
 ] as const;
 /** One thing a sheet lacks. */
 export interface ManqueCombat { quoi: (typeof MANQUES_COMBAT)[number]; cle: string }
@@ -51,6 +52,9 @@ export function verifierFicheCombat(f: FicheCombat, niveau?: 'systeme' | 'univer
   if (f.coque.source === 'conception') {
     if (niveau === 'systeme') return { champ: 'coque.source', raison: 'une conception appartient à un univers : au niveau du système, la coque est saisie' };
     if (estIdentifiant(f.coque.conception)) return { champ: 'coque.conception', raison: 'clé de fiche attendue, pas un numéro' };
+    const plus = f.coque.ajustements?.armes_en_plus ?? [];
+    const i = plus.findIndex((a, n) => !CLE_ARME.test(a.cle) || plus.findIndex((b) => b.cle === a.cle) !== n);
+    if (i >= 0) return { champ: `coque.ajustements.armes_en_plus.${i}.cle`, raison: 'minuscules, chiffres, tirets, 64 au plus, une fois chacune' };
   } else {
     const armes = f.coque.armes;
     const i = armes.findIndex((a) => !CLE_ARME.test(a.cle));
@@ -69,11 +73,11 @@ const cleDuNom = (nom: string): string =>
 
 /**
  * Gives each weapon and system an id of its own within the ship: its key, then `<key>-2`, `<key>-3`… An id that is the plain
- * key of another one is skipped, so that adding a second laser never renames the weapon keyed `laser-2`.
+ * key of another one is skipped, so that adding a second laser never renames the weapon keyed `laser-2`. `deja`: ids already given.
  */
-function identifiants(cles: readonly string[]): string[] {
+function identifiants(cles: readonly string[], deja: readonly string[] = []): string[] {
   const reserves = new Set<string>([SYSTEME_MOTEURS, ...cles]);
-  const pris = new Set<string>([SYSTEME_MOTEURS]);
+  const pris = new Set<string>([SYSTEME_MOTEURS, ...deja]);
   return cles.map((cle) => {
     let id = cle;
     for (let n = 2; pris.has(id) || (id !== cle && reserves.has(id)); n++) id = `${cle}-${n}`;
@@ -86,9 +90,11 @@ function identifiants(cles: readonly string[]): string[] {
  * Resolves a combat sheet (§ 6.6): every figure in full, wherever the hull comes from. `conception` is what the service read
  * for a hull taken from a design, `null` when it found none; it is ignored for a hull typed in. The crew is passed on as it
  * is: an NPC crew keeps its few numbers (`bonusArme` gives the default), a players' crew has none.
+ *
+ * `sans_ajustements`: the same as the design alone would give it, present only when the sheet adjusts its design.
  */
-export function resoudreFicheCombat(f: FicheCombat, conception: ConceptionLue | null = null): { combat: CombatResolu | null; manques: ManqueCombat[] } {
-  const manques: ManqueCombat[] = [];
+export function resoudreFicheCombat(f: FicheCombat, conception: ConceptionLue | null = null): { combat: CombatResolu | null; manques: ManqueCombat[]; sans_ajustements?: CombatResolu } {
+  let manques: ManqueCombat[] = [];
   const { coque } = f;
   let chiffres: Pick<CombatResolu, 'origine' | 'conception' | 'classe' | 'pv' | 'ca' | 'armure' | 'vitesse' | 'rang_moteur'>;
   let armes: Omit<ArmeResolue, 'id'>[];
@@ -109,21 +115,40 @@ export function resoudreFicheCombat(f: FicheCombat, conception: ConceptionLue | 
     systemes = p.systemes;
     manques.push(...p.alertes.map((a) => ({ quoi: a.code, cle: a.cle })));
   }
-  if (f.equipage.genre === 'pnj') {
-    for (const cle of Object.keys(f.equipage.bonus ?? {})) if (!armes.some((a) => a.cle === cle)) manques.push({ quoi: 'bonus_sans_arme', cle });
-  }
   const ids = identifiants([...armes, ...systemes].map((s) => s.cle));
-  const lu = schemaCombatResolu.safeParse({
-    v: 1, ...chiffres,
-    armes: armes.map((a, i) => ({ id: ids[i]!, ...a })),
+  let portees: ArmeResolue[] = armes.map((a, i) => ({ id: ids[i]!, ...a }));
+  const nu = { chiffres, portees };
+  const ajuste = coque.source === 'conception' ? coque.ajustements : undefined;
+  if (ajuste !== undefined) {
+    const { armes: parId = {}, armes_en_plus: enPlus = [], vitesse, ...directs } = ajuste;
+    // What does not move stays so: a speed is for a hull that has engines.
+    chiffres = { ...chiffres, ...directs, ...(vitesse === undefined || chiffres.vitesse === null ? {} : { vitesse }) };
+    for (const id of Object.keys(parId)) if (!portees.some((a) => a.id === id)) manques.push({ quoi: 'ajustement_sans_arme', cle: id });
+    const lue = (a: Omit<ArmeSaisie, 'cle'>) => ({ nom: a.nom, degats: a.degats, perforant: a.perforant ?? 0, traits: traitsLus(a.traits ?? []) });
+    const idsEnPlus = identifiants(enPlus.map((a) => a.cle), ids);
+    portees = [
+      ...portees.flatMap((a) => (Object.hasOwn(parId, a.id) ? (parId[a.id] === null ? [] : [{ ...a, ...lue(parId[a.id]!) }]) : [a])),
+      ...enPlus.map((a, i) => ({ id: idsEnPlus[i]!, cle: a.cle, ...lue(a) })),
+    ];
+    // A weapon taken off, or given its damage here, lacks nothing any more.
+    manques = manques.filter((m) => m.quoi !== 'arme_sans_degats' || portees.some((a) => a.cle === m.cle && a.degats.trim() === ''));
+  }
+  if (f.equipage.genre === 'pnj') {
+    for (const cle of Object.keys(f.equipage.bonus ?? {})) if (!portees.some((a) => a.cle === cle)) manques.push({ quoi: 'bonus_sans_arme', cle });
+  }
+  const resolu = (c: typeof chiffres, p: ArmeResolue[]) => schemaCombatResolu.safeParse({
+    v: 1, ...c,
+    armes: p,
     systemes: systemes.map((s, i) => ({ id: ids[armes.length + i]!, nom: s.nom })),
     equipage: f.equipage,
     ...(f.fiche === undefined ? {} : { fiche: f.fiche }),
     ...(f.portrait === undefined ? {} : { portrait: f.portrait }),
   });
+  const lu = resolu(chiffres, portees);
   // Never half a ship: figures the contract refuses (a class out of range, a fraction) can only come from a design's catalogue.
   if (!lu.success) return { combat: null, manques: [{ quoi: 'conception_inutilisable', cle: chiffres.conception ?? '' }] };
-  return { combat: lu.data, manques };
+  const seule = ajuste === undefined ? undefined : resolu(nu.chiffres, nu.portees);
+  return { combat: lu.data, manques, ...(seule?.success ? { sans_ajustements: seule.data } : {}) };
 }
 
 /**

@@ -154,7 +154,7 @@ export function outilsSeanceSwn(ctx: ContexteOutil): Outil[] {
   const combats = outilsDe(ctx, {
     nature: NATURE_VAISSEAUX_COMBAT, prefixe: 'swn_vaisseau_combat', un: 'une fiche de combat de vaisseau', des: 'fiches de combat des vaisseaux',
     donnees: schemaFicheCombat,
-    forme: '`coque` : soit `conception` (la clé de la fiche de lore qui porte la conception ; ses chiffres sont calculés, ne les écrivez pas), soit `saisie` avec ses chiffres. `equipage` : `joueurs` sans aucun chiffre, ou `pnj` réglé dans son ensemble.',
+    forme: '`coque` : soit `conception` (la clé de la fiche de lore qui porte la conception ; ses chiffres sont calculés, ne les écrivez pas ; `ajustements`, s\'il y en a, est ce que le report d\'une séance a changé pour ce seul vaisseau : renvoyez-le tel quel, sauf demande du MJ), soit `saisie` avec ses chiffres. `equipage` : `joueurs` sans aucun chiffre, ou `pnj` réglé dans son ensemble.',
     lire: async (c) => (await import('../../../services/swn/lecture-combat.js')).lireCombat(db, acteur, universId, c),
     deFiche: async (f) => (await services()).combatsDeFiche(db, acteur, universId, f),
   });

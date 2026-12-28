@@ -2,6 +2,7 @@
 // the MCP door: `monterApi` with the star map's module, the module of the session, and the doors of these catalogues. Never
 // `buildApp` nor `semerBouchon`. Not a test file; a test sets its environment before it imports this.
 import { enregistrerImportSeanceSwn } from '../../routes/import-seance-swn.js';
+import { enregistrerImportTable } from '../../routes/import-table.js';
 import { monterApi, semerMondeApi } from '../../routes/monde-routes-api.js';
 import { cleDeUnivers, changerCleFiche } from '../../services/cles.js';
 import { creerFiche } from '../../services/fiches.js';
@@ -50,7 +51,7 @@ export const fichierSysteme = (version = 'systeme-1') => ({
  * sheets carry the keys the example names, and « Vent d'Orak » has a design.
  */
 export async function mondeCatalogues() {
-  const app = await monterApi({ modules: [avecPortes, table], api: [enregistrerImportSeanceSwn] });
+  const app = await monterApi({ modules: [avecPortes, table], api: [enregistrerImportSeanceSwn, enregistrerImportTable] });
   semerMondeApi(app.db, SEMIS_CARTE_SPATIALE);
   const un = <T>(sql: string, ...p: unknown[]) => app.db.prepare(sql).get(...p) as T;
   const id = (compte: string) => un<{ id: number }>('SELECT id FROM comptes WHERE username = ?', compte).id;

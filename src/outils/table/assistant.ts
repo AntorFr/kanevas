@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { z } from 'zod';
 
 import type { Db } from '../../db/db.js';
@@ -6,21 +8,25 @@ import { vueMJ } from '../../services/droits.js';
 import { ErreurService, introuvable } from '../../services/erreurs.js';
 import { chargerFiche } from '../../services/fiches.js';
 import { listerArtefacts, retirerArtefact } from '../../services/table/artefacts.js';
+import { listerMembres } from '../../services/membres.js';
 import { ficheScenario, genresConnus, lireElements, poserElements, retirerElement, type PorteurElements } from '../../services/table/elements.js';
 import { signaler } from '../../services/table/flux.js';
 import { contributionsActives, seanceAEcrire } from '../../services/table/gardes.js';
 import { moteurDesOutils } from '../../services/table/jouer.js';
 import { lireJournalMj, listerAnnexes, reglerAnnexe } from '../../services/table/journal.js';
+import { moteurSeance } from '../../services/table/moteur.js';
 import { lireManques } from '../../services/table/manques.js';
 import { lirePreparation } from '../../services/table/preparation.js';
+import { ecrireReport, lireReport } from '../../services/table/report.js';
 import {
-  lireSeance, listerSeances, poserParticipants, poserScenarios, poserScenes, poserSeance, supprimerSeance,
+  confierParticipant, lireSeance, listerSeances, poserParticipants, poserScenarios, poserScenes, poserSeance, supprimerSeance,
 } from '../../services/table/seances.js';
 import type { Acteur } from '../../services/types.js';
 import type { ContexteOutil } from '../declaration.js';
 import { phrase } from './seance/dire.js';
 import { moduleFil } from './seance/fil.js';
 import type { ElementPaquet } from './seance/paquet.js';
+import { schemaReportEcrire } from './seance/report.js';
 import {
   schemaArtefactPoser, schemaElementPose, schemaJournalDemande, schemaParticipantsPoser, schemaScenariosPoser, schemaScenesPoser,
   schemaSeancePoser, sectionEnSeance, type schemaArtefactLu,
@@ -28,7 +34,8 @@ import {
 
 /**
  * The tools of the session for the in-app assistant and the MCP door (session model § 7.8): an agent PREPARES a session and
- * reads it back, it never leads one. No tool here sends a command of the play, so none writes the journal or a state.
+ * reads it back, it never leads one. No tool here sends a command of the play. One writes an entry: `seance_report_ecrire`, on a
+ * CLOSED session only, gives back to the sheets what the GM chose.
  *
  * Thin over `src/services/table/`, the same functions as the screens and the token routes; no SQL here (AD-27). Account,
  * universe and role are closed over, never a parameter. Offered to a GM alone: for anyone else the preparation does not
@@ -145,7 +152,7 @@ export function outilsSeance(ctx: ContexteOutil): Outil[] {
     ),
     outil(
       'seance_lire',
-      'Lit une séance (`seance` : sa clé) telle qu’elle sera jouée : en-tête et `version`, scénarios, scènes (fiche, section, sons, fichiers), participants (genre et source, à redonner à seance_composer), réserve (qui peut encore être ajouté) et nombre de manques. Avec `scene` (la clé d’une scène), cette scène seule et son texte rendu en HTML. La `section` d’une scène est celle que seance_composer attend ; `section_seance`, quand elle diffère, celle d’un élément posé sur la séance.',
+      'Lit une séance (`seance` : sa clé) telle qu’elle sera jouée : en-tête et `version`, scénarios, scènes (fiche, section, sons, fichiers), participants (genre et source, à redonner à seance_composer ; `confie` : le membre qui le tient), `membres` de l’univers, réserve (qui peut encore être ajouté) et nombre de manques. Avec `scene` (la clé d’une scène), cette scène seule et son texte rendu en HTML. La `section` d’une scène est celle que seance_composer attend ; `section_seance`, quand elle diffère, celle d’un élément posé sur la séance.',
       z.strictObject({ seance, scene: seance.optional() }),
       (a) => {
         const p = lirePreparation(db, acteur, universId, a.seance);
@@ -163,13 +170,15 @@ export function outilsSeance(ctx: ContexteOutil): Outil[] {
           if (!scene) throw introuvable();
           return { ok: true, donnees: { seance: p.seance, scene } };
         }
+        const membres = listerMembres(db, acteur.compteId, universId);
         return {
           ok: true,
           donnees: {
             seance: p.seance,
             scenarios: p.scenarios,
             scenes: scenes.map(({ html: _html, ...s }) => s),
-            participants: p.participants.map(({ cle, genre, source, nom, confie }) => ({ cle, genre, source, nom, confie })),
+            participants: p.participants.map(({ cle, genre, source, nom, confie }) => ({ cle, genre, source, nom, confie: membres.find((m) => m.compteId === confie)?.username ?? null })),
+            membres: membres.map(({ username, role }) => ({ membre: username, role })),
             reserve: p.reserve.map(({ genre, source, nom }) => ({ genre, source, nom })),
             manques: p.manques.length,
           },
@@ -253,6 +262,20 @@ export function outilsSeance(ctx: ContexteOutil): Outil[] {
             curseur: debut + PAGE_OUTILS_SEANCE < artefacts.length ? page.at(-1)!.cle : null,
           },
         };
+      },
+    ),
+    outil(
+      'seance_report_lire',
+      'Lit ce qu’une séance (`seance`) propose de rendre aux fiches durables, participant par participant : `lignes`, chacune avec ce que vaut la fiche, ce que vaut la séance et une `proposition` (`conflit` : les deux ont changé) ou une action (`durable`), et l’`empreinte` à redonner à seance_report_ecrire. `illisible` dit pourquoi une fiche ne se compare pas ; `emportee` nomme l’appareil qui tient la séance : rien n’est alors proposé. `participant` : lui seul. N’écrit rien. Paginé : `curseur`.',
+      z.strictObject({ seance, participant: schemaReportEcrire.shape.participant.optional(), curseur: curseur.optional() }),
+      (a) => {
+        const { statut, emportee, participants } = lireReport(db, acteur, universId, a.seance);
+        const retenus = a.participant === undefined ? participants : participants.filter((p) => p.cle === a.participant);
+        if (a.participant !== undefined && emportee === null && retenus.length === 0) throw introuvable();
+        const debut = a.curseur === undefined ? 0 : retenus.findIndex((p) => p.cle === a.curseur) + 1;
+        if (a.curseur !== undefined && debut === 0) throw refus('curseur_invalide', 'curseur', 'Le curseur est invalide.');
+        const page = retenus.slice(debut, debut + PAGE_OUTILS_SEANCE);
+        return { ok: true, donnees: { statut, emportee, participants: page, curseur: debut + PAGE_OUTILS_SEANCE < retenus.length ? page.at(-1)!.cle : null } };
       },
     ),
   ];
@@ -352,6 +375,39 @@ export function outilsSeance(ctx: ContexteOutil): Outil[] {
         })();
         const lieu = lieuDe(porteur);
         return { ok: true, donnees: { retire: a.element }, evenement: ecrit(`Élément « ${a.element} » retiré (${lieu.mot})`, lieu.cible) };
+      },
+    ),
+    outil(
+      'seance_confier',
+      'Confie un participant d’une séance à un membre de l’univers, qui le tiendra pour cette séance, ou le reprend. `seance` : la séance ; `participant` : sa clé ; `membre` : son identifiant, lu dans `membres` de seance_lire, ou `null` pour ne le confier à personne.',
+      z.strictObject({ seance, participant: schemaReportEcrire.shape.participant, membre: z.string().min(1).max(200).nullable() }),
+      (a) => {
+        const { inchangee, nom } = db.transaction(() => {
+          const membre = a.membre === null ? undefined : listerMembres(db, acteur.compteId, universId).find((m) => m.username === a.membre);
+          if (a.membre !== null && !membre) throw refus('membre_inconnu', 'membre', 'Ce membre n’est pas dans l’univers.');
+          const p = lirePreparation(db, acteur, universId, a.seance).participants.find((x) => x.cle === a.participant);
+          if (!p) throw introuvable();
+          const compteId = membre?.compteId ?? null;
+          if (p.confie !== compteId) confierParticipant(db, acteur, universId, a.seance, a.participant, { compteId });
+          return { inchangee: p.confie === compteId, nom: p.nom };
+        })();
+        const dit = a.membre === null ? 'n’est plus confié' : `confié à ${a.membre}`;
+        return {
+          ok: true, donnees: { participant: a.participant, confie: a.membre, inchangee },
+          ...(inchangee ? {} : { evenement: ecrit(`« ${nom} » ${dit} (séance « ${titreDe(a.seance)} »)`, { type: 'seance', cle: a.seance }) }),
+        };
+      },
+    ),
+    outil(
+      'seance_report_ecrire',
+      'Écrit sur la fiche d’UN participant ce que le MJ a choisi de rendre d’une séance CLOSE ; refusé (`seance_non_close`) tant qu’elle ne l’est pas. Montrez-lui d’abord seance_report_lire et n’envoyez que les lignes qu’il a nommées, jamais toutes d’office, surtout celles marquées `attend` ; une ligne non envoyée reste proposée. `empreinte` : celle lue pour ce participant. `choix` : pour un champ `{v:1, sorte:"champ", chemin, choix}` (`seance` : la fiche prend la valeur de la séance ; `fiche` : elle garde la sienne ; `difference` : le changement s’ajoute à la sienne, si la ligne en donne une) ; pour une action `{v:1, sorte:"durable", entree, n, statut}` (`fait`, `ecarte`, `defait`). Rend ce qu’il reste à reporter.',
+      z.strictObject({ seance, participant: schemaReportEcrire.shape.participant, empreinte: schemaReportEcrire.shape.empreinte, choix: schemaReportEcrire.shape.choix }),
+      (a) => {
+        const { seance: cle, ...corps } = a;
+        // The entry says « jeton »: an agent has no door of its own in the journal, it plays nothing (`PORTES_ACTEUR`).
+        ecrireReport(db, moteurSeance, acteur, universId, cle, { ...corps, geste: randomUUID() }, { porte: 'jeton' });
+        const reste = lireReport(db, acteur, universId, cle).participants.find((p) => p.cle === a.participant)!;
+        return { ok: true, donnees: { reste }, evenement: ecrit(`Report de « ${reste.nom} » écrit (séance « ${titreDe(cle)} »)`, { type: 'seance', cle }) };
       },
     ),
     outil(

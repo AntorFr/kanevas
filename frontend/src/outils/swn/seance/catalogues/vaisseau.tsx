@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { Alerte, BoutonIcone, Champ, Segments, type EntreeMenu } from '../../../../ui';
+import { Alerte, Bouton, BoutonIcone, Champ, Segments, type EntreeMenu } from '../../../../ui';
 import { resoudreFicheCombat, type ManqueCombat } from '../../../../../../src/outils/swn/seance/combat-vaisseau';
 import { schemaFicheCombat, type ArmeSaisie, type CombatResolu, type Coque, type Equipage, type FicheCombat } from '../../../../../../src/outils/swn/seance/types-combat';
 import type { AccesCatalogues, ConceptionChoisie, VueCombat } from './acces';
@@ -13,7 +13,7 @@ import { avecChamp, libelleValeur, noeudDeCoque, type ChampDe, type Donnees } fr
 import { ChampChoix, ChampNombre, Faute, FournisseurFormulaire, Groupe } from './formulaire';
 import { ChampFiches, useFiches } from './liens';
 import {
-  COQUE_VIDE, EQUIPAGE_VIDE, armesParCle, bonusHabituel, cleSuivie, direEquipage, direManque, fautesCombat, poserBonus, saisieDepuis, signe, suivreArmes,
+  COQUE_VIDE, EQUIPAGE_VIDE, armesParCle, bonusHabituel, cleSuivie, direAjustements, direEquipage, direManque, fautesCombat, poserBonus, saisieDepuis, signe, suivreArmes,
   type Brouillon, type ElementCombat,
 } from './modele';
 
@@ -61,17 +61,17 @@ export function EditeurVaisseau({ univers, acces, suffixe, element, depart, tous
     acces.lireCombat(element!.cle).then((v) => { if (actif) setVue(v); }, () => { if (actif) setVueEchouee(true); });
     return () => { actif = false; };
   }, [acces, lueSous]); // eslint-disable-line react-hooks/exhaustive-deps
-  const suivie = coque.source === 'conception' && enregistree?.source === 'conception' && enregistree.conception === coque.conception ? vue : null;
+  const suivie = coque.source === 'conception' && enregistree?.source === 'conception' && enregistree.conception === coque.conception ? sansChangements(coque, vue) : null;
 
   // Going from one hull to the other loses nothing of either while the page is open; so does the crew.
-  const gardees = useRef<{ saisie?: Saisie; conception?: string; pnj?: DePnj }>({});
+  const gardees = useRef<{ saisie?: Saisie; conception?: Extract<Coque, { source: 'conception' }>; pnj?: DePnj }>({});
   const changerSource = (source: Coque['source']) => donnees((d) => {
     if (d.coque.source === source) return d;
     if (d.coque.source === 'saisie') {
       gardees.current.saisie = d.coque;
-      return { ...d, coque: { source: 'conception', conception: gardees.current.conception ?? '' } };
+      return { ...d, coque: gardees.current.conception ?? { source: 'conception', conception: '' } };
     }
-    gardees.current.conception = d.coque.conception;
+    gardees.current.conception = d.coque;
     const saisie = gardees.current.saisie ?? (suivie?.combat ? saisieDepuis(suivie.combat) : COQUE_VIDE);
     return { ...d, coque: saisie, equipage: suivreArmes(d.equipage, [], saisie.armes) };
   });
@@ -113,6 +113,14 @@ export function EditeurVaisseau({ univers, acces, suffixe, element, depart, tous
               <ChampChoix etiquette="Conception" valeur={coque.conception} options={conceptions.map((c) => ({ cle: c.cle, nom: `${c.titre} (${c.coque})` }))} erreur={fautes.get('coque.conception')} onChange={(c) => donnees((d) => ({ ...d, coque: { source: 'conception', conception: c ?? '' } }))} />
               {conceptions.length === 0 && <p className="cat-aide">Aucune conception dans cet univers : dessinez le vaisseau dans le <Link to={`/univers/${univers}/outils/swn/vaisseaux`}>concepteur de vaisseaux</Link>, ou saisissez ses chiffres ici.</p>}
               <CoqueLue vue={suivie} echec={vueEchouee} />
+              {coque.ajustements && (
+                <div className="cat-cadre" role="group" aria-label="Changé après une séance">
+                  <p className="cat-cadre-titre">Changé après une séance</p>
+                  <p className="cat-aide">Ces changements ne valent que pour cette fiche de combat : la conception n’a pas bougé.</p>
+                  <ul className="cat-ajustes">{direAjustements(coque.ajustements, vue?.sans_ajustements).map((dit) => <li key={dit}>{dit}</li>)}</ul>
+                  <Bouton onClick={() => donnees((d) => ({ ...d, coque: { source: 'conception', conception: coque.conception } }))}>Revenir aux chiffres de la conception</Bouton>
+                </div>
+              )}
               {choisie && <p className="cat-aide">Ces chiffres ne se saisissent pas ici : ils suivent la <Link to={`/univers/${univers}/outils/swn/vaisseaux?fiche=${choisie.fiche}${suffixe.replace(/^\?/, '&')}`}>conception de « {choisie.titre} »</Link>.</p>}
             </>
           ) : <Groupe champs={CHAMPS_COQUE} chemin="coque" valeur={coque as unknown as Donnees} onChange={(v) => changerCoque(v as unknown as Saisie)} />}
@@ -188,6 +196,12 @@ function EquipagePnj({ equipage, armes, connues, fautes, onChange }: {
   );
 }
 
+/** What was read, as the draft stands: once it gives up the changes of a session, the figures are the design's own again. */
+function sansChangements(coque: Extract<Coque, { source: 'conception' }>, vue: VueCombat | null): VueCombat | null {
+  if (coque.ajustements !== undefined || vue?.sans_ajustements === undefined) return vue;
+  const { sans_ajustements: combat, ...reste } = vue;
+  return { ...reste, combat: combat!, manques: vue.manques.filter((m) => m.quoi !== 'ajustement_sans_arme') };
+}
 /** The sheet with the crew of the draft: resolved here for a hull typed in, from what the server read for a design. */
 function joueDe(f: FicheCombat, suivie: VueCombat | null): { combat: CombatResolu | null; manques: ManqueCombat[] } | null {
   if (!schemaFicheCombat.safeParse(f).success) return null;

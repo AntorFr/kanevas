@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { schemaChoixReport, type LigneReport } from '../../../../../../src/outils/table/seance/contrat';
-import { MAX_CHOIX, choixDe, cleLigne, decisionInitiale, direCote, direEnvoi, enClair, estALaMain, optionsDe } from './choix';
+import { MAX_CHOIX, choixDe, cleLigne, cocheDe, decisionInitiale, direCote, direEnvoi, enClair, estALaMain, optionsDe } from './choix';
 import { REPORT_ESSAI } from './essai-report';
 
 const ILSE = REPORT_ESSAI.participants[0]!;
@@ -37,6 +37,18 @@ test('ce qui part : un choix par ligne décidée, à sa forme, et jamais ce qui 
   const avec = choixDe(ILSE, { [cleLigne(ILSE.cle, PV)]: 'difference', [cleLigne(ILSE.cle, CARNET!)]: 'fait', [cleLigne(ILSE.cle, FUSEES!)]: 'ecarte', [cleLigne(ILSE.cle, TROUSSE!)]: 'plus_tard' });
   assert.deepEqual(avec.map((c) => (c.sorte === 'champ' ? c.choix : `${c.entree} ${c.statut}`)), ['difference', 'seance', 'seance', 'fiche', 'se.11 ecarte', 'se.14 fait', 'se.12 fait']);
   assert.equal(choixDe({ cle: 'x', lignes: Array.from({ length: 230 }, () => FUSEES!) }, {}).length, MAX_CHOIX);
+});
+
+test('un vaisseau : rien n’est choisi d’avance ; une ligne sans conflit se coche, un conflit garde ses choix', () => {
+  const colibri = REPORT_ESSAI.participants[1]!;
+  assert.ok(colibri.lignes.every((l) => l.attend));
+  assert.deepEqual(choixDe(colibri, {}), []);
+  assert.deepEqual(colibri.lignes.map((l) => cocheDe(l)?.decision ?? null), ['seance', null, 'seance', 'seance', 'seance']);
+  assert.deepEqual(ILSE.lignes.map(cocheDe), ILSE.lignes.map(() => null), 'les autres lignes ne se cochent pas');
+  const [ca, vitesse] = colibri.lignes as [LigneReport, LigneReport];
+  assert.deepEqual(choixDe(colibri, { [cleLigne(colibri.cle, ca)]: 'seance', [cleLigne(colibri.cle, vitesse)]: 'fiche' }).map((c) => c.sorte === 'champ' && [c.chemin, c.choix]), [['/chiffres/ca', 'seance'], ['/chiffres/vitesse', 'fiche']]);
+  const creer: LigneReport = { sorte: 'durable', entree: 'se.20', n: 1, libelle: 'Créer la fiche de combat', statut: 'a_faire', action: { type: 'creer_fiche' }, jouable: true, attend: true };
+  assert.deepEqual([decisionInitiale(creer), cocheDe(creer)?.decision, cocheDe(creer)?.sinon.valeur, cocheDe({ ...creer, jouable: false })], ['plus_tard', 'fait', 'ecarte', null]);
 });
 
 test('un choix ne passe jamais à une ligne dont les valeurs ont changé, ni à celle d’un autre', () => {

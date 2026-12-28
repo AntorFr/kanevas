@@ -5,6 +5,8 @@ import { schemaReportEcrire, schemaReportLu, type ReportLu } from '../../../../.
 
 const champ = (chemin: string, libelle: string, avant: unknown, seance: unknown, fiche: unknown, proposition: 'ecrire' | 'garder' | 'conflit', difference?: number): LigneReport =>
   ({ sorte: 'champ', chemin, libelle, repere: { seance: avant, fiche: avant }, seance, fiche, proposition, ...(difference === undefined ? {} : { difference }) });
+/** A line of a ship: nothing of it is chosen in advance. */
+const attend = (l: LigneReport): LigneReport => ({ ...l, attend: true });
 const action = (n: number, libelle: string, jouable: boolean, statut: 'a_faire' | 'a_defaire' = 'a_faire'): LigneReport =>
   ({ sorte: 'durable', entree: `se.${n}`, n: 1, libelle, statut, action: { type: 'essai' }, jouable });
 
@@ -23,7 +25,11 @@ export const REPORT_ESSAI: ReportLu = schemaReportLu.parse({
     },
     {
       cle: 'vaisseau.le-colibri', nom: 'Le Colibri', genre: 'essai/vaisseau', illisible: null, empreinte: '2'.repeat(32),
-      lignes: [champ('/coque', 'Coque', 20, 13, 20, 'ecrire', 13), champ('/systemes/brouilleur', 'Brouilleur', 'sain', 'desactive', 'sain', 'ecrire')],
+      lignes: [
+        champ('/chiffres/ca', 'CA', 15, 17, 15, 'ecrire'), champ('/chiffres/vitesse', 'Vitesse', 3, 4, 2, 'conflit'),
+        champ('/armes/lance-de-fortune', 'Arme : Lance de fortune', 'absente', 'Lance de fortune, 2d6, perforant 5', 'absente', 'ecrire'),
+        champ('/coque', 'Coque', 20, 13, 20, 'ecrire', 13), champ('/systemes/brouilleur', 'Brouilleur', 'sain', 'desactive', 'sain', 'ecrire'),
+      ].map(attend),
     },
     { cle: 'pnj.osric-tallow', nom: 'Osric Tallow', genre: 'essai/pnj', illisible: 'Sa fiche n’est plus là.', empreinte: '3'.repeat(32), lignes: [] },
     { cle: 'pj.dorian-hale', nom: 'Dorian Hale', genre: 'essai/pj', illisible: null, empreinte: '4'.repeat(32), lignes: [] },

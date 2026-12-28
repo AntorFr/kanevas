@@ -25,6 +25,8 @@ export interface OptionsReportRoutes {
  * | `GET /seances/:cle/report` | what the session proposes to give back (`schemaReportLu`); writes nothing |
  * | `PUT /seances/:cle/report` | the choices for one participant, written (`schemaReportEcrire` → `schemaLotReponse`) |
  *
+ * By token the writing is for a closed session: else 409 `seance_non_close`. The reading is always allowed.
+ *
  * Both are for a GM outside player mode: for anyone else the address does not exist. A session held by a device answers 423.
  * Any other refusal keeps the status of its code, and says which choice is at fault (`champ`).
  */

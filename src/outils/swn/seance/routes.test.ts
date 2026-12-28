@@ -63,6 +63,15 @@ test('un profil se lit écrit et déplié, par les deux portes : les dés de ses
   }
 });
 
+test('la carte d’une séance se lit par les deux portes, la même', async () => {
+  const m = await rempli();
+  const [parSession, parJeton] = portes(m).map(([, lire]) => lire) as [(c: string) => Promise<Reponse>, (c: string) => Promise<Reponse>];
+  const carte = ok(await parJeton('/carte'));
+  assert.ok(carte.galaxies[0].systemes.length > 0);
+  assert.deepEqual(carte, ok(await parSession('/carte')));
+  assert.equal((await m.parJeton(m.jeton('antor', 'lecture', ['table/seance']), 'GET', '/carte')).statusCode, 401, 'un jeton sans cet outil ne la lit pas');
+});
+
 test('un profil hérite d’un profil du système : la lecture le déplie', async () => {
   const m = await rempli();
   ok(await m.parJeton(m.ecriture, 'PUT', '/catalogue?niveau=systeme', fichierSysteme()));

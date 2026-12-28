@@ -88,6 +88,7 @@
 .cat-joue dt { color: var(--texte-2); }
 .cat-joue dd { margin: 0; font-variant-numeric: tabular-nums; }
 .cat-manques li { color: var(--danger); }
+.cat-ajustes { margin: 0; padding-left: var(--e-4); font-size: var(--t-13); color: var(--texte); }
 .cat-coque { display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-4); margin: 0; font-variant-numeric: tabular-nums; }
 .cat-coque dt { color: var(--texte-2); font-size: var(--t-12); }
 .cat-coque dd { margin: 0; font-weight: 600; }

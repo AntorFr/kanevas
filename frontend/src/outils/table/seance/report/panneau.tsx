@@ -6,8 +6,8 @@ import type { ReportParticipant } from '../../../../../../src/outils/table/seanc
 import type { PropsPanneauSeance } from '../coquille/registre';
 import { useEtatAcces, useSeance } from '../donnees/contexte';
 import { accesReportHttp } from '../donnees/report';
-import { BlocTable, PanneauTable, PastilleTable, SegmentsTable, ToucheTable } from '../ui';
-import { choixDe, cleLigne, decisionDe, direCote, direEnvoi, enClair, estALaMain, optionsDe, type Decision, type Decisions } from './choix';
+import { BlocTable, Coche, PanneauTable, PastilleTable, SegmentsTable, ToucheTable } from '../ui';
+import { choixDe, cleLigne, cocheDe, decisionDe, direCote, direEnvoi, enClair, estALaMain, optionsDe, type Decision, type Decisions } from './choix';
 import { tenirReport, type EtatReport } from './tenue';
 import './report.css';
 
@@ -21,6 +21,7 @@ function detailDe(l: LigneReport, decision: Decision): ReactNode {
 function LigneMontree({ l, decision, ferme, onChoisir }: { l: LigneReport; decision: Decision; ferme: boolean; onChoisir: (d: Decision) => void }) {
   const options = optionsDe(l);
   const detail = detailDe(l, decision);
+  const coche = cocheDe(l);
   return (
     <li className="ts-report-ligne">
       <div className="ts-report-dit">
@@ -28,15 +29,23 @@ function LigneMontree({ l, decision, ferme, onChoisir }: { l: LigneReport; decis
         {detail && <small>{detail}</small>}
         {l.sorte === 'champ' && l.proposition === 'conflit' && decision === 'plus_tard' && <small className="ts-report-conflit">Les deux ont changé : à vous de choisir.</small>}
       </div>
-      {options.length > 0 && <SegmentsTable nom={`${l.libelle} : que garder ?`} options={options} valeur={decision} disabled={ferme} onChange={onChoisir} />}
+      {coche && (
+        <div className="ts-report-coche">
+          <Coche nom={`${l.libelle} : reporter`} cochee={decision === coche.decision} disabled={ferme} onChange={(oui) => onChoisir(oui ? coche.decision : 'plus_tard')}>Reporter</Coche>
+          <ToucheTable marge="serree" nom={`${l.libelle} : ${coche.sinon.libelle.toLowerCase()}`} choisie={decision === coche.sinon.valeur} disabled={ferme} onClick={() => onChoisir(decision === coche.sinon.valeur ? 'plus_tard' : coche.sinon.valeur)}>{coche.sinon.libelle}</ToucheTable>
+        </div>
+      )}
+      {!coche && options.length > 0 && <SegmentsTable nom={`${l.libelle} : que garder ?`} options={options} valeur={decision} disabled={ferme} onChange={onChoisir} />}
     </li>
   );
 }
 
-function Participant({ p, etat, decisions, ferme, onChoisir, onEcrire }: {
+function Participant({ p, etat, decisions, ferme, premier, onChoisir, onEcrire }: {
   p: ReportParticipant; etat: EtatReport; decisions: Decisions;
   /** Why nothing can be written, `null` when it can. */
   ferme: string | null;
+  /** The first who has something to write: his key is the full one, the only one of the panel. */
+  premier: boolean;
   onChoisir: (cle: string, d: Decision) => void;
   onEcrire: () => void;
 }) {
@@ -65,7 +74,7 @@ function Participant({ p, etat, decisions, ferme, onChoisir, onEcrire }: {
         )}
         {p.illisible === null && (
           <div className="ts-actions">
-            <ToucheTable variante="principal" nom={`Écrire sur la fiche de ${p.nom}`} precision={etat.ecrit === p.cle ? 'Un instant' : ferme ?? direEnvoi(p.lignes.length, envoyees)} disabled={ferme !== null || etat.ecrit !== null || envoyees === 0} onClick={onEcrire}>
+            <ToucheTable variante={premier ? 'principal' : undefined} nom={`Écrire sur la fiche de ${p.nom}`} precision={etat.ecrit === p.cle ? 'Un instant' : ferme ?? direEnvoi(p.lignes.length, envoyees)} disabled={ferme !== null || etat.ecrit !== null || envoyees === 0} onClick={onEcrire}>
               Écrire sur la fiche
             </ToucheTable>
           </div>
@@ -97,6 +106,7 @@ export default function PanneauReport({ onFermer }: PropsPanneauSeance) {
   const ferme = lien.mode === 'serveur' && lien.connexion === 'perdue' ? 'Connexion perdue' : null;
   const aRegler = lu?.participants.filter((p) => p.lignes.length > 0 || p.illisible !== null) ?? [];
   const calmes = lu?.participants.filter((p) => !aRegler.includes(p)) ?? [];
+  const premier = aRegler.find((p) => choixDe(p, decisions).length > 0)?.cle;
   let corps: ReactNode;
   if (!enLigne) corps = <p className="ts-report-mot">Le report se fait sur le site, une fois la séance revenue de cet appareil. Rien n’est perdu : ce que la soirée a changé l’attend.</p>;
   else if (lu === null) corps = etat.echec === null ? <p className="ts-report-mot" role="status">Lecture des fiches…</p> : null;
@@ -107,7 +117,7 @@ export default function PanneauReport({ onFermer }: PropsPanneauSeance) {
         {aRegler.length === 0 && <p className="ts-report-mot">Rien à reporter : les fiches disent déjà la même chose que la séance.</p>}
         {aRegler.map((p) => (
           <Participant
-            key={p.cle} p={p} etat={etat} decisions={decisions} ferme={ferme}
+            key={p.cle} p={p} etat={etat} decisions={decisions} ferme={ferme} premier={p.cle === premier}
             onChoisir={(ligne, d) => setDecisions((x) => ({ ...x, [ligne]: d }))} onEcrire={() => void tenue.ecrire(p, choixDe(p, decisions))}
           />
         ))}

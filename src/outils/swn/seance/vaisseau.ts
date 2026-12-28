@@ -18,7 +18,7 @@ import {
  * The combat sheet is frozen at the start (`combat`), already resolved: this file computes no design. Three layers give the
  * figures in play, the last one that speaks wins: the sheet, what the encounter adjusts (`ajustements`), what the GM sets at the
  * table (`reglages`, `armes_posees`). Play never writes in the frozen sheet, so « as at the start » is always possible. A ship
- * has ONE set of figures: what the GM changes of them at the table is proposed at the report, to carry on its sheet.
+ * has ONE set of figures: what the GM changes of them at the table is compared with its sheet at the report (`report-vaisseau.ts`).
  *
  * What belongs to a turn (command points left, actions done, crises, effects) is in the episode, not here.
  */
@@ -421,20 +421,10 @@ const commandes: Record<string, DefCommande> = {
   garder: { forme: 1, schema: z.strictObject({}) },
 };
 
-const schemaValeursFiche = z.strictObject({
-  ca: z.int().optional(), vitesse: z.int().optional(), armure: z.int().min(0).optional(), pv_max: z.int().min(1).optional(),
-  pc_max: z.int().min(0).optional(), competence: z.int().optional(), initiative: z.int().optional(), bonus: bonusParArme.optional(),
-});
-type ValeursFiche = z.infer<typeof schemaValeursFiche>;
-const schemaArmeFiche = z.strictObject({ nom: z.string(), degats: z.string(), perforant: z.int().min(0), traits: z.array(z.string()), bonus: z.int().optional() });
-
 const durables: Record<string, DefDurable> = {
   change_de_mains: { forme: 1, schema: z.strictObject({ type: z.literal('change_de_mains'), de: z.enum(CAMPS_VAISSEAU), vers: z.enum(CAMPS_VAISSEAU) }) },
+  /** The report writes it: the improvised ship becomes a combat sheet of the universe. */
   creer_fiche: { forme: 1, schema: z.strictObject({ type: z.literal('creer_fiche'), nom: nomCourt }) },
-  /** Figures the GM set at the table, to carry on the sheet: only those the sheet has and says otherwise. */
-  regler_fiche: { forme: 1, schema: z.strictObject({ type: z.literal('regler_fiche'), valeurs: schemaValeursFiche }) },
-  /** A weapon laid, changed or set aside at the table, to carry on the sheet. */
-  armer_fiche: { forme: 1, schema: z.strictObject({ type: z.literal('armer_fiche'), geste: z.enum(['ajouter', 'changer', 'oter']), id: z.string().min(1).max(200), arme: schemaArmeFiche }) },
 };
 
 /** What others may write here. `corriger` has no bound, so the hull and the engines are not open to it: `pv` and `systeme` do it. */
@@ -459,31 +449,6 @@ const une = (c: Commande, ecarts: Ecart[], s: Suite): Decision => ({
     ...(c.remplace === undefined ? {} : { remplace: c.remplace }), ...(c.cause === undefined ? {} : { cause: c.cause }),
   }],
 });
-
-/** What the sheet says of each figure the GM may set, a players' crew having none; `undefined`: the sheet has no such figure. */
-function valeursFiche(e: EtatVaisseau): Omit<ValeursFiche, 'bonus'> {
-  const { combat: c } = e;
-  const pnj = c.equipage.genre === 'pnj' && !parEquipiers(e) ? c.equipage : null;
-  return {
-    ca: c.ca, armure: c.armure, pv_max: c.pv, ...(c.vitesse === null ? {} : { vitesse: c.vitesse }),
-    ...(pnj === null ? {} : { pc_max: pnj.pc, competence: pnj.competence, initiative: pnj.initiative ?? 0 }),
-  };
-}
-/** The action that proposes figures at the report; none for an improvised ship, nor for a figure that is the sheet's. */
-function aReporter(e: EtatVaisseau, cle: string, action: Record<string, unknown> | null): Pick<Suite, 'durables'> {
-  return e.source === null || action === null ? {} : { durables: [{ n: 1, participant: cle, forme: 1, action }] };
-}
-function reglageDeFiche(e: EtatVaisseau, donnees: Record<string, unknown>): Record<string, unknown> | null {
-  const fiche: Record<string, number | undefined> = valeursFiche(e);
-  const { equipage: eq, armes } = e.combat;
-  const valeurs: Record<string, unknown> = Object.fromEntries(Object.entries(donnees).filter(([k, v]) => typeof v === 'number' && fiche[k] !== undefined && fiche[k] !== v));
-  if (eq.genre === 'pnj' && !parEquipiers(e)) {
-    const bonus = Object.entries((donnees.bonus ?? {}) as Record<string, number | null>)
-      .filter(([cle, v]) => v !== null && armes.some((a) => a.cle === cle) && v !== (eq.bonus?.[cle] ?? bonusParDefaut(eq.competence)));
-    if (bonus.length > 0) valeurs.bonus = Object.fromEntries(bonus);
-  }
-  return Object.keys(valeurs).length === 0 ? null : { type: 'regler_fiche', valeurs };
-}
 
 /** The public parts of a change of the hull: only of the players' ship, and the figures for those aboard only. */
 function partsCoque(l: Lecture, espace: string, e: EtatVaisseau, bouge: number): EntreeDecidee['public'] {
@@ -620,7 +585,7 @@ const gestes: Record<string, Geste> = {
       ...Object.entries(bonus ?? {}).map(([cle, v]) => valeur(espace, `/reglages/bonus/${seg(cle)}`, v ?? undefined, e.reglages.bonus[cle])),
     ];
     if (pv_max === undefined && ecarts.length === 0) return refus('rien_a_faire', 'Il faut dire quel chiffre régler.');
-    const suite: Suite = { dit: { modele: 'swn.vaisseau.regler', donnees: { v: cleDe(espace), valeurs: c.donnees } }, ...aReporter(e, cleDe(espace), reglageDeFiche(e, c.donnees)) };
+    const suite: Suite = { dit: { modele: 'swn.vaisseau.regler', donnees: { v: cleDe(espace), valeurs: c.donnees } } };
     if (pv_max === undefined) return une(c, ecarts, suite);
     const max = pv_max ?? e.combat.pv;
     return une(c, [...ecarts, valeur(espace, '/derive/pv_max', max, e.derive.pv_max), ecartCoque(espace, 0)],
@@ -630,10 +595,8 @@ const gestes: Record<string, Geste> = {
     const { id, garde } = c.donnees as { id: string; garde: boolean };
     const arme = armesEnJeu(e).find((a) => a.id === id);
     if (arme === undefined) return refus('arme_inconnue', 'Ce vaisseau n’a pas cette arme.', 'id');
-    const { nom, degats, perforant, traits } = arme;
     return une(c, [valeur(espace, `/armes_otees/${seg(id)}`, garde ? undefined : true)], {
-      dit: { modele: garde ? 'swn.vaisseau.arme_gardee' : 'swn.vaisseau.arme_otee', donnees: { v: cleDe(espace), arme: nom } },
-      ...aReporter(e, cleDe(espace), garde || arme.posee ? null : { type: 'armer_fiche', geste: 'oter', id, arme: { nom, degats, perforant, traits } }),
+      dit: { modele: garde ? 'swn.vaisseau.arme_gardee' : 'swn.vaisseau.arme_otee', donnees: { v: cleDe(espace), arme: arme.nom } },
     });
   },
   arme_poser: (_l, c, espace, e, hasard) => {
@@ -651,7 +614,6 @@ const gestes: Record<string, Geste> = {
       ...(fiche ? [valeur(espace, `/reglages/bonus/${seg(fiche.cle)}`, bonus, e.reglages.bonus[fiche.cle])] : []),
     ], {
       dit: { modele: connu ? 'swn.vaisseau.arme_changee' : 'swn.vaisseau.arme_posee', donnees: { v: cleDe(espace), arme: nom } },
-      ...aReporter(e, cleDe(espace), { type: 'armer_fiche', geste: fiche ? 'changer' : 'ajouter', id, arme: { nom, degats, perforant, traits, ...(bonus === undefined ? {} : { bonus }) } }),
     });
   },
   comme_au_depart: (_l, c, espace, e) => une(c, [
@@ -720,50 +682,21 @@ function dire(dit: Dit, noms: Noms): string {
   }
 }
 
-/** What a figure is worth in play now, in the words of `regler`. */
-function chiffreEnJeu(e: EtatVaisseau, champ: string): number | null {
-  const c = chiffres(e);
-  return champ === 'pc_max' ? c.pc : (c as unknown as Record<string, number | null>)[champ] ?? null;
-}
 const LIBELLES_REPORT_CAMP: Record<CampVaisseau, string> = { joueurs: 'aux joueurs', allie: 'un allié', ennemi: 'un ennemi', neutre: 'neutre' };
 /**
- * A durable action of a ship as the report shows it (§ 4.5): what the GM has to do by hand, and what has become of it since in the
- * session, so that an older change is never carried over a newer one. 200 characters at most, as the report asks.
+ * A durable action of a ship as the report shows it (§ 4.5), 200 characters at most. What the GM changed of the figures and of the
+ * weapons is no action: the report compares them with the sheet (`report-vaisseau.ts`). `defaire`: its entry was undone since.
  */
-export function direDurable(e: EtatVaisseau, action: Record<string, unknown>): string {
+export function direDurable(e: EtatVaisseau, action: Record<string, unknown>, defaire = false): string {
   const nom = e.nom.slice(0, 60);
-  if (action.type === 'creer_fiche') return `Créer la fiche de combat de « ${nom} »`;
+  if (action.type === 'creer_fiche') {
+    return defaire ? `Annulé dans la séance : la fiche de combat créée pour « ${nom} » est à supprimer du catalogue` : `Créer la fiche de combat de « ${nom} »`;
+  }
   if (action.type === 'change_de_mains') {
     return `« ${nom} » change de mains : ${LIBELLES_REPORT_CAMP[action.vers as CampVaisseau] ?? 'à d’autres'}. Mettre ses relations à jour`;
   }
-  const { origine } = e.combat;
-  const ou = (coque: boolean): string => (coque && origine === 'conception' ? 'Modifier sa conception' : 'Modifier sa fiche de combat');
-  if (action.type === 'regler_fiche') {
-    const { bonus = {}, ...valeurs } = action.valeurs as ValeursFiche;
-    const mots = [
-      ...Object.entries(valeurs).map(([k, n]) => { const la = chiffreEnJeu(e, k); return `${LIBELLES_REGLAGE[k] ?? k} ${n}${la === n ? '' : ` (depuis : ${la ?? '–'})`}`; }),
-      ...Object.entries(bonus).map(([cle, n]) => {
-        const arme = armesEnJeu(e).find((a) => a.cle === cle);
-        return `${(arme?.nom ?? cle).slice(0, 40)} ${signe(n)} pour toucher${arme?.bonus === n ? '' : ` (depuis : ${arme?.bonus == null ? '–' : signe(arme.bonus)})`}`;
-      }),
-    ];
-    const coque = ['ca', 'vitesse', 'armure', 'pv_max'].some((k) => k in valeurs);
-    return court(`« ${nom} » : ${mots.join(', ')}`, `. ${ou(coque)}`);
-  }
-  if (action.type === 'armer_fiche') {
-    const { geste, id, arme } = action as unknown as { geste: 'ajouter' | 'changer' | 'oter'; id: string; arme: z.infer<typeof schemaArmeFiche> };
-    const la = armesEnJeu(e).find((a) => a.id === id);
-    const quoi = { ajouter: 'arme en plus', changer: 'arme changée', oter: 'arme en moins' }[geste];
-    const detail = geste === 'oter' ? '' : ` (${[arme.degats, ...(arme.perforant > 0 ? [`perforant ${arme.perforant}`] : []), ...arme.traits.map((t) => t.replace(/_/g, ' ')), ...(arme.bonus === undefined ? [] : [`${signe(arme.bonus)} pour toucher`])].join(', ')})`;
-    const pareille = la !== undefined && la.nom === arme.nom && la.degats === arme.degats && la.perforant === arme.perforant && la.traits.join() === arme.traits.join();
-    const depuis = geste === 'oter' ? (la?.gardee ? ', remise depuis' : '')
-      : la === undefined ? ', retirée depuis' : !la.gardee ? ', mise de côté depuis' : pareille ? '' : ', changée depuis';
-    return court(`« ${nom} » : ${quoi}, ${arme.nom}${detail}`, `${depuis}. ${ou(true)}`);
-  }
   return `« ${nom} » : à reporter à la main`;
 }
-/** A text and its end within the length of a line of the report: the end is never the part that is cut. */
-const court = (texte: string, fin: string): string => (texte.length + fin.length <= 200 ? texte : `${texte.slice(0, 199 - fin.length)}…`) + fin;
 
 // ---- What the players see.
 

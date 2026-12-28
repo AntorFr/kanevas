@@ -21,7 +21,7 @@ const { poserModules } = await import('../../outils/registre.js');
 const { swn } = await import('../../outils/swn/index.js');
 const { table } = await import('../../outils/table/index.js');
 const { brancherLectureCombats, swnSeance } = await import('../../outils/swn/seance/index.js');
-const { COMBATS_RESOLUS_EXEMPLE, SEANCE_EXEMPLE } = await import('../../outils/swn/seance/exemples/seance-exemple.js');
+const { COMBATS_RESOLUS_EXEMPLE, FICHES_COMBAT_EXEMPLE, SEANCE_EXEMPLE } = await import('../../outils/swn/seance/exemples/seance-exemple.js');
 const { schemaReportLu } = await import('../../outils/table/seance/report.js');
 const { ErreurService } = await import('../erreurs.js');
 const { jouer, lireSeance } = await import('../table/jouer.js');
@@ -62,7 +62,13 @@ function monde() {
   appliquerCatalogue(db, mj, { niveau: 'univers', id: u }, 'swn/personnages', exemple('catalogue-essai-personnages.json'));
   const { id } = P.poserPersonnage(db, mj, u, { cle: MAELLE.cle, nom: MAELLE.histoire.identite.nom, histoire: MAELLE.histoire, etat_jeu: MAELLE.etat_jeu, xp: MAELLE.xp, credits: MAELLE.credits, compteId: lea });
   changerCleFiche(db, mj, u, creerFiche(db, antor, u, { type: 'objet', titre: 'Le Colibri' }).id, 'le-colibri');
-  brancherLectureCombats((_db, _a, _u, cles) => ({ combats: [{ cle: 'le-colibri', nom: 'Le Colibri', version: 3, combat: COMBATS_RESOLUS_EXEMPLE['le-colibri']! }].filter((c) => cles === undefined || cles.includes(c.cle)) }));
+  const lireLeCombat = (_db: unknown, _a: unknown, _u: unknown, cles?: readonly string[]) => ({
+    combats: [{ cle: 'le-colibri', nom: 'Le Colibri', version: 3, combat: COMBATS_RESOLUS_EXEMPLE['le-colibri']!, donnees: FICHES_COMBAT_EXEMPLE['le-colibri']!.donnees }]
+      .filter((c) => cles === undefined || cles.includes(c.cle)),
+  });
+  brancherLectureCombats(lireLeCombat);
+  // No figure of the ship moves here: its combat sheet is read, never written (`outils/swn/seance/report-combat.test.ts` writes it).
+  V.brancherFichesCombat({ lire: lireLeCombat, ecrire: () => assert.fail('aucune fiche de combat à écrire'), creer: () => assert.fail('aucune fiche de combat à créer') });
 
   poserSeance(db, mj, u, CLE, { titre: 'La balise muette' });
   poserParticipants(db, mj, u, CLE, { version_lue: 1, participants: [{ genre: 'swn/pj', source: MAELLE.cle }, { genre: 'swn/vaisseau', source: 'le-colibri' }] });

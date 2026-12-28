@@ -68,12 +68,24 @@ const optionsAction = (l: LigneAction): OptionReport[] => (l.statut === 'a_defai
 export const optionsDe = (l: LigneReport): OptionReport[] => (estAccordee(l) ? [] : l.sorte === 'champ' ? optionsChamp(l) : optionsAction(l));
 
 /**
- * What a line is worth before anyone touches it: what one side alone changed goes the way it went; a conflict, and what is done
- * by hand, wait for the GM.
+ * What a line is worth before anyone touches it: what one side alone changed goes the way it went; a conflict, what is done by
+ * hand, and what its tool never chooses in advance (`attend`) wait for the GM.
  */
 export function decisionInitiale(l: LigneReport): Decision {
+  if (l.attend) return 'plus_tard';
   if (l.sorte === 'champ') return l.proposition === 'conflit' ? 'plus_tard' : l.proposition === 'ecrire' ? 'seance' : 'fiche';
   return !l.jouable ? 'plus_tard' : l.statut === 'a_defaire' ? 'defait' : 'fait';
+}
+
+/**
+ * What a tick writes: a line nothing chose in advance, and that has one way to go, is ticked or not; `sinon` settles it the other
+ * way, so that it is not proposed again. A conflict keeps its choices: a tick would hide that the sheet moved too. `null` for any
+ * other line.
+ */
+export function cocheDe(l: LigneReport): { decision: Decision; sinon: OptionReport } | null {
+  if (!l.attend || optionsDe(l).length === 0) return null;
+  if (l.sorte === 'champ') return l.proposition === 'ecrire' ? { decision: 'seance', sinon: { valeur: 'fiche', libelle: 'Garder la fiche' } } : null;
+  return l.jouable && l.statut === 'a_faire' ? { decision: 'fait', sinon: { valeur: 'ecarte', libelle: 'Laisser de côté' } } : null;
 }
 
 /** The choice in force for a line. */

@@ -45,10 +45,30 @@ export const schemaArmeSaisie = z.strictObject({
 export type ArmeSaisie = z.infer<typeof schemaArmeSaisie>;
 
 /**
+ * What a combat sheet ADJUSTS of the design it takes its hull from: the report writes it when the GM carries over what he
+ * changed at the table, and the design never moves. Each figure given replaces the one of the design, whatever that becomes.
+ *
+ * - `armes`: by the id the weapon has on the resolved design (`laser`, `laser-2`): what it is instead, or `null`: taken off.
+ *   One the design no longer has is ignored, and signalled.
+ * - `armes_en_plus`: the weapons the design does not have.
+ */
+export const schemaAjustementsCoque = z.strictObject({
+  ca: z.int().optional(),
+  vitesse: z.int().optional(),
+  armure: z.int().min(0).optional(),
+  pv: z.int().min(1).optional(),
+  armes: z.record(z.string().min(1).max(200), schemaArmeSaisie.omit({ cle: true }).nullable()).optional(),
+  armes_en_plus: z.array(schemaArmeSaisie).optional(),
+});
+/** What a combat sheet adjusts of its design. */
+export type AjustementsCoque = z.infer<typeof schemaAjustementsCoque>;
+
+/**
  * The hull of a combat sheet (§ 6.6 `coque`), by its `source`.
  *
  * - `conception`: hit points, AC, armour, speed, weapons and systems are COMPUTED from a design, never typed: the combat
- *   sheet cannot say them again, hence cannot contradict them. A changed design changes the sheet at the next read.
+ *   sheet cannot say them again. A changed design changes the sheet at the next read. `ajustements`: the few it sets
+ *   otherwise, on purpose.
  *   `conception` is THE KEY OF THE LORE SHEET THAT CARRIES THE DESIGN (`fiches.cle`, 200 characters at most). A design has
  *   no key of its own: the table of the designs has an `id` and `fiche_id UNIQUE` (migration 0024), one design at most per
  *   sheet, and `lireConception` takes the id of that sheet (`src/services/swn/conceptions.ts`). Never the id of the design,
@@ -60,7 +80,7 @@ export type ArmeSaisie = z.infer<typeof schemaArmeSaisie>;
  * Going from one to the other does not change the key of the sheet.
  */
 export const schemaCoque = z.discriminatedUnion('source', [
-  z.strictObject({ source: z.literal('conception'), conception: z.string().min(1).max(200) }),
+  z.strictObject({ source: z.literal('conception'), conception: z.string().min(1).max(200), ajustements: schemaAjustementsCoque.optional() }),
   z.strictObject({
     source: z.literal('saisie'),
     classe: z.enum(CLASSES_VAISSEAU),
