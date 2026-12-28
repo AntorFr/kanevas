@@ -179,6 +179,11 @@
   transaction) never writes `masque` nor the withdrawals (B-48) and changes the catalogue version only when an element is added or modified;
   no gesture hides a system element. A token with no `jetons_outils` row opens no tool route, a token without the `contenu` permission (`jetons_api.contenu`, AD-jeton-unique-1) opens no content route
   (`config.portee` of each route in `routes/import.ts`).
+- Session of play (`docs/systemes/outils/seance.md`, AD-seance-1 to 5): tools `table/seance` and `swn/seance`. What
+  `src/outils/table/seance/` and `src/outils/swn/seance/` mark as pure also runs in the page: one set of rules, never a copy
+  (AD-seance-4), and the core names no game system. A journal entry is never deleted alone (a trigger). A token prepares, reads
+  back and reports; it never opens, plays or closes. The stub world seeds its session universe last, « Les Confins d'essai »
+  (`src/bouchon/semis/seance.ts`).
 - Managed sections (`kanevas-outils-sections-gerees`, migration 0020, AD-127/128): a section with `gere_par` (`module/outil/type`) is written
   only by its tool. `ecrireContenu` refuses it (`refuse`, `detail: 'section_geree'`) unless its last parameter `geree` is passed — and
   **only `services/sections-gerees.ts` passes it** (`poserSectionGeree`, on behalf of the account, never more rights than it has;

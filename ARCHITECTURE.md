@@ -21,7 +21,7 @@ assistant's model (Claude, with the subscription token) and the image engine (`c
  MCP client (Bearer token) ───────┘        │
                                            ├─ routes/      thin: parse, guard, call a service, answer
                                            ├─ services/    the only code that reads or writes the tables (AD-2)
-                                           ├─ outils/      tool modules (SWN, battlemap) behind one declaration
+                                           ├─ outils/      tool modules (SWN, battlemap, session) behind one declaration
                                            ├─ core/ + rust/  pure computation, Rust compiled to Wasm, loaded by both sides
                                            └─ db/          better-sqlite3, numbered migrations applied at startup
  volume /data: the database, session.key, claude/oauth-token, attachments/
@@ -62,6 +62,7 @@ decisions.
 | assistant | [assistant.md](docs/systemes/assistant.md) | the member's assistant, the tool catalogue, the MCP door, update proposals, the agentic library |
 | api | [api.md](docs/systemes/api.md) | the token API, tokens and levels, batches, import by key, reads and export, instance routes |
 | outils | [outils.md](docs/systemes/outils.md) | the tools framework, catalogues, managed sections, deletion of a tool's data |
+| seance | [outils/seance.md](docs/systemes/outils/seance.md) | the session of play: preparation, journal and states, game screen, players' screen, play without a connection |
 | systemes-jeu | [systemes-jeu.md](docs/systemes/systemes-jeu.md) | game systems, their elements, customisation, the system space |
 | carte-spatiale | [carte-spatiale.md](docs/systemes/carte-spatiale.md) | the galaxy tool: hexes, systems, bodies, elements, settings, sky, rendering |
 | vaisseaux | [vaisseaux.md](docs/systemes/vaisseaux.md) | the ship designer and the rules it carries |
@@ -99,7 +100,7 @@ The product's screens are illustrated by `docs/maquettes/` (one HTML mockup per 
 10. **No ORM** (AD-5, AD-14): SQLite through `better-sqlite3`, numbered SQL migrations applied at startup; a migration takes
     the next number when its slice merges (AD-51).
 11. **One router, one registry in the frontend** (AD-16, AD-57): a screen is a file of `frontend/src/ecrans/` registered in
-    `registre.ts`; menu entries live in `menu.ts`; colours come only from `ui/tokens.css`; the application bundles its
+    `registre.ts`; menu entries live in `menu.ts`; colours come only from `ui/tokens.css`, but for the night map and the session of play, which have their own palettes; the application bundles its
     fonts and icons (AD-92).
 12. **Visibility is computed, never stored**: a sheet has none of its own; the state of a managed section, of a proposal, of a
     system's readability is derived at each read.
@@ -133,6 +134,8 @@ The product's screens are illustrated by `docs/maquettes/` (one HTML mockup per 
 - **Errors**: services raise `ErreurService` (`introuvable`, `refuse`, `invalide`, `conflit`) with a `detail` or `champ`;
   routes map them to HTTP, tools to `{ok: false, erreur}` with the interface's words and no event.
 - **Concurrency**: a section, a map text, a galaxy row carry a `version`; a stale write answers `conflit`.
+- **Session of play**: every roll is kept in the journal (AD-seance-2); in the app a session is played without a
+  connection (AD-seance-3), the page running the same pure rules as the server (AD-seance-4).
 - **History and keys**: every write is attributed and recorded (`historique`); keys of universes, sheets and sections are
   drawn and changed in `services/cles.ts` only (AD-146).
 - **Language**: the public repository is in English (code, comments, README, `docs/`, ADRs, release notes); interface labels
