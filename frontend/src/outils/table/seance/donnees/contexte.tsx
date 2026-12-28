@@ -6,12 +6,13 @@
 // - `FournisseurSeance` builds it when the screen mounts; `FournisseurSeanceTenue` hands one already built (a test, a board).
 // - The hooks are what a part of the screen imports: `useSeance`, `useEtats`, `useEtatAcces`, `useEcritureOuverte`.
 // - `ouvrirAcces` chooses the realisation ONCE, from the tag the app writes in the page (`contrat.ts`), never from
-//   `navigator.onLine`. `REALISATIONS` names them: the hand that assembles a wave writes the two lines.
+//   `navigator.onLine`. `REALISATIONS` names them; `branchement.ts` writes them.
 //
 // A screen never patches what it holds from a signal: the store reads again (`port.ts`, « a change is a SIGNAL »).
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import type { EtatFil } from '../../../../../../src/outils/table/seance/types-fil';
+import { accesDeLApp, accesDuSite } from './branchement';
 import { BALISE_APP, PORTES_APP, type PorteApp } from './contrat';
 import {
   ErreurAcces, ecritureOuverte, estErreurAcces,
@@ -186,11 +187,11 @@ export interface DemandeAcces {
 export type OuvreurAcces = (demande: DemandeAcces) => AccesSeance;
 
 /**
- * The two realisations of the access of the GM: `site` (the server answers, `http.ts`) and `app` (the page plays on the
- * local base behind the bridge, `moteur.ts`). EMPTY for now: both are written by another slice, and these two lines by the
- * hand that assembles the wave. While a line is `null`, the screen opens on « Impossible d’ouvrir la séance. ».
+ * The two realisations of the access of the GM (`branchement.ts`): `site` (the server answers, `http.ts`) and `app` (the page
+ * plays on the local base behind the bridge, `moteur.ts`). A line that is `null`, as a test may hand one, opens the screen
+ * on « Impossible d’ouvrir la séance. ».
  */
-export const REALISATIONS: { site: OuvreurAcces | null; app: OuvreurAcces | null } = { site: null, app: null };
+export const REALISATIONS: { site: OuvreurAcces | null; app: OuvreurAcces | null } = { site: accesDuSite, app: accesDeLApp };
 
 /**
  * Whose view the page runs in, read from the tag the app writes in `index.html` (`BALISE_APP`); `null` on the site, and

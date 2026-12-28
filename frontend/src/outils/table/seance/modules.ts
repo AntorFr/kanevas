@@ -96,7 +96,9 @@ export interface EcransModule {
  *
  * - `modules`: the pure modules of the tool (entities, episodes).
  * - `mesures`: the only measures its modules may write.
- * - `genresParticipant`: the kinds of participant it brings, each owned by one of its entity modules.
+ * - `genresParticipant`: the kinds of participant it brings, each owned by one of its entity modules; `joueurs: true` on a kind
+ *   the players play.
+ * - `joueurs`: whose side ONE participant is on, for a kind both sides use; its answer wins over the mark of the kind.
  * - `genresEffet`: the effects of an action it brings: a strict schema and the pure function state -> deltas.
  * - `jets`: the rolls cited in a text: who may roll, and with which dice.
  * - `contexte`: the context handed to the modules, built from the share of the tool in the package (`paquet.contributions[outil]`).
@@ -104,7 +106,8 @@ export interface EcransModule {
 export interface ReglesOutil {
   modules(): ModuleSeance[];
   mesures: { nom: string; libelle: string; unite: string }[];
-  genresParticipant: { genre: string; module: string; libelle: string }[];
+  genresParticipant: { genre: string; module: string; libelle: string; joueurs?: true }[];
+  joueurs?(participant: { cle: string; genre: string; etat: unknown }): boolean | undefined;
   genresEffet?: {
     effet: string;
     schema: z.ZodObject;

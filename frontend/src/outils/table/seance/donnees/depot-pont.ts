@@ -49,6 +49,15 @@ export function pontDeLApp(fenetre: FenetreApp = laFenetre()): Pont | null {
   };
 }
 
+let deLaPage: Pont | null = null;
+/**
+ * THE bridge of this page, `null` outside the app. The app calls the last receiver laid: a second `pontDeLApp()` on the same
+ * window would make the first one deaf. Every part of the page that needs the bridge asks this one.
+ */
+export function pontDeLaPage(): Pont | null {
+  return (deLaPage ??= pontDeLApp());
+}
+
 /** The players' screen in the app: a view with NO bridge, which is handed what it shows by the event `vue`. */
 export function accesVueApp(fenetre: FenetreApp = laFenetre()): AccesVue {
   const { acces, recevoir } = accesVueRecue({ media: adresseMediaLocale, artefact: adresseArtefactLocale });

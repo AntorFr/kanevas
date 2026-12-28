@@ -199,6 +199,8 @@ The screens speak to one port (`donnees/port.ts`), never to a server nor to the 
 | `depot.ts` | what the engine needs of a store: texts to read, one gesture to file, the players' view to show |
 | `depot-memoire.ts`, `depot-pont.ts` | the store in memory (tests, screens without an app) and the local base of the app, through its bridge |
 | `http.ts` | the same port over the server: session, preparation, players' view |
+| `jeu.ts` | the game of a package (`monterJeu`): the rules, the players' view and the words of the journal, from the thread, the core and the pure rules of each tool whose share the package carries |
+| `branchement.ts` | the two realisations the game screen opens: on the site the universe the address names (id or key) is read once and only its GM goes on; in the app the session is the one of the device the address names, by the id of its universe |
 | `son-web.ts` | the sound that comes out in a browser: it does what it is told and decides nothing |
 | `essai-commun.ts` | one series of gestures and the core's outcome, which every realisation is held to: the engine of the page, and the server (`src/services/table/essai-commun.test.ts`) |
 
@@ -207,6 +209,8 @@ The screens speak to one port (`donnees/port.ts`), never to a server nor to the 
 - Reading or writing the durable sheets (`rafraichir`, `reporter`) needs the server: refused with `en_ligne_seulement`.
 - Every twentieth gesture files the prints of every state, for the upload to compare.
 - The players' access asks for the view and nothing else, and tells its screen only when the view has changed.
+- For now the game screen is the GM's alone: any other reader gets « Page introuvable. », and the session is not asked.
+- The package names the file behind a key, not which key is the portrait of a participant or of a lore sheet: in the app a portrait is drawn without its picture.
 
 The components of the table are under `frontend/src/outils/table/seance/ui/` and are taken from its `index.ts`, which brings the palette and the three style sheets; `planche.tsx` is their control board.
 
