@@ -67,8 +67,12 @@ test('sur les octets : ni nom caché, ni clé, ni nombre de choses cachées', ()
   assert.equal(octets(p), avant);
 
   voir(p, VIGILES, 'portrait');
-  assert.deepEqual(vue(p).annuaire[p.pid(VIGILES)], { nom: null, media: jeton(p, 'portrait-vigiles') }, 'un adversaire montré n\'a pas de nom');
-  assert.ok(!octets(p).includes('Vigiles'));
+  const nom = fil0.participants[VIGILES]!.nom;
+  assert.deepEqual(vue(p).annuaire[p.pid(VIGILES)], { nom, media: jeton(p, 'portrait-vigiles') }, 'un adversaire que le MJ a rendu visible a son nom');
+  for (const vu of ['silhouette', 'cache']) {
+    voir(p, VIGILES, vu);
+    for (const s of secrets) assert.ok(!octets(p).includes(s), `redevenu ${vu} : ${s}`);
+  }
 });
 
 test('sur les octets : un compteur par personne ne nomme ni un caché ni une silhouette', () => {
@@ -106,11 +110,13 @@ test('un module qui laisse passer un secret perd sa pièce entière, et le MJ le
     const outil = outilEssai({ duel: { vue: () => donnees(p), schemaVue: z.unknown() } });
     const prep = { ...P, outils: [outil] };
     const p: Partie = duel(partieFil(prep));
-    calque(p, 'ordre', { genre: 'episode', episode: EMBUSCADE });
-    montrer(p, { genre: 'episode', episode: EMBUSCADE });
-    const v = construireVue(entrees(p, prep));
-    assert.deepEqual([v.vue.vue, v.vue.calques], [{ genre: 'rien' }, {}], nom);
-    assert.equal(v.fautes.length, 2, nom);
+    // As a layer, then as the whole view: one episode at a time is on their screen.
+    for (const poser of [() => calque(p, 'ordre', { genre: 'episode', episode: EMBUSCADE }), () => montrer(p, { genre: 'episode', episode: EMBUSCADE })]) {
+      poser();
+      const v = construireVue(entrees(p, prep));
+      assert.deepEqual([v.vue.vue, v.vue.calques], [{ genre: 'rien' }, {}], nom);
+      assert.equal(v.fautes.length, 1, nom);
+    }
   }
   assert.deepEqual(construireVue(entrees(p0)).fautes, []);
 });

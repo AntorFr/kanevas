@@ -56,6 +56,26 @@ test('calque : posé, retiré, et il suit l\'écran mis de côté', () => {
   assert.deepEqual(apres(e, calquer(P, e, 'alerte', null)).ecran, { ...e.ecran, calques: {}, garde: { ...e.ecran.garde!, calques: {} } });
 });
 
+test('un seul ordre à l\'écran : le dernier montré remplace l\'autre, sur l\'écran comme sur celui mis de côté', () => {
+  const deux = avec({ ...element('duel-un', 'episode', {}), genre: 'essai/duel' }, { ...element('duel-deux', 'episode', {}), genre: 'essai/duel' });
+  const un = { genre: 'episode', episode: 'duel-un' } as const, autre = { genre: 'episode', episode: 'duel-deux' } as const;
+  const alerte = { genre: 'alerte', teinte: 'rouge' } as const;
+  let e = apres(depart(), calquer(deux, depart(), 'alerte', alerte));
+  e = apres(e, calquer(deux, e, 'ordre-un', un));
+  e = apres(e, calquer(deux, e, 'ordre-deux', autre));
+  assert.deepEqual(e.ecran.calques, { alerte, 'ordre-deux': autre }, 'les autres calques restent');
+  // The screen put away by a portrait follows: the order that comes back with the picture is the last one shown.
+  e = apres(e, montrer(deux, e, { genre: 'portrait', fiche: 'osric-tallow' }));
+  e = apres(e, calquer(deux, e, 'ordre-un', un));
+  assert.deepEqual([e.ecran.calques, e.ecran.garde?.calques], [{ alerte, 'ordre-un': un }, { alerte, 'ordre-un': un }]);
+  // The whole view and a layer: never two at once either.
+  e = apres(e, montrer(deux, e, autre));
+  assert.deepEqual([e.ecran.vue, e.ecran.calques], [autre, { alerte }]);
+  e = apres(e, calquer(deux, e, 'ordre-un', un));
+  assert.deepEqual([e.ecran.vue, e.ecran.calques], [{ genre: 'rien' }, { alerte, 'ordre-un': un }]);
+  assert.deepEqual(apres(e, calquer(deux, e, 'ordre-un', null)).ecran.calques, { alerte });
+});
+
 test('calque : son nom ne peut être celui d\'un participant, et son contenu doit exister', () => {
   const e = depart();
   assert.equal(refus(calquer(P, e, ILSE, { genre: 'alerte', teinte: 'rouge' })), 'calque_interdit');
