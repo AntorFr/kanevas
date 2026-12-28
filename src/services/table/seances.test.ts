@@ -249,7 +249,8 @@ test('un seul fichier écrit chaque table de la préparation, et aucun de ces se
   const sources = Object.fromEntries(readdirSync(dossier).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'monde-essai.ts')
     .map((f) => [f, readFileSync(`${dossier}/${f}`, 'utf8')]));
   const ecrivains = (t: string) => Object.entries(sources).filter(([, s]) => new RegExp(`\\b(INSERT INTO|UPDATE|DELETE FROM)\\s+${t}\\b`).test(s)).map(([f]) => f);
-  assert.deepEqual(ecrivains('seance_elements'), ['elements.ts']);
+  // The hook of the tool's data erases them with the whole universe; no other file writes one.
+  assert.deepEqual(ecrivains('seance_elements').filter((f) => f !== 'donnees.ts'), ['elements.ts']);
   assert.deepEqual(ecrivains('seance_scenarios'), ['seances.ts']);
   assert.deepEqual(ecrivains('seance_scenes'), ['seances.ts']);
   assert.ok(ecrivains('seance_seances').includes('seances.ts'));
