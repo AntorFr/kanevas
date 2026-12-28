@@ -16,6 +16,9 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - **Tests** : la suite attestée et ses niveaux sont déclarés dans `.sdlc.yaml` (`tests:`) ; `attester --publier` pose
   `tests-complets` sur le commit poussé. Node ≥ 20 sur l'hôte : `npm ci && npm run build:wasm && npm run typecheck && npm test`.
   Les tests d'écran (`src/e2e/`) exigent Playwright et Chromium ; les mesures de sonie réelles exigent `ffmpeg`/`ffprobe`.
+- **Outils sans système de jeu** : un outil `portee: 'tous'` (`battlemap/*`, `essai/*`) s'active et sert dans un univers sans
+  système, à l'écran comme par jeton ; les outils `swn/*` (`'avec-systeme'`) demandent un système, quel qu'il soit. E-16 crée un
+  système rattaché à aucun univers, que son responsable lit. Pages `outils/cadre.md`, `api/jetons.md`, `systemes-jeu/systemes.md`.
 - **Rust → Wasm** : `rust/modules/` (`coeur`, `battlemap-core`, `exemple`), compilé par `npm run build:wasm` seul ; rien de Rust à l'exécution.
 - **Livraison** : tag `v*` → image `ghcr.io/antorfr/kanevas` (contenu attesté) ; le déploiement est un changement de `k8s-home-lab`.
 - **Epics en cours sur leur branche, doc encore à l'ancienne** : `kanevas-navigation-univers`, `kanevas-personnages`,
@@ -31,11 +34,16 @@ versions et les Releases ; le plan et le différé dans le magasin de pilotage.
 - Les commentaires du code qui citent `docs/ecrans.md`, `docs/donnees.md`, `docs/parcours.md` renvoient à des pages retirées :
   la correspondance donne la page qui les porte ; à reprendre au fil des changements de ces fichiers.
 - Doc écrite en français avant la règle « anglais » de `CLAUDE.md` : non traduite, par décision (une feature de traduction à part).
+- Défauts mineurs connus : l'unicité sans casse d'un nom de système ne vaut qu'en ASCII (« É » et « é » diffèrent) ; à 390 px,
+  le message « créé » d'un nom de 80 caractères sans espace déborde de sa boîte ; sur E-20, le refus de dépendance reste
+  affiché après l'activation de l'outil demandé, jusqu'au geste suivant sur sa carte.
 - Code mort connu, non traité : `export { ErreurService }` (`droits.ts`), option `limite` de `listerFiches`,
   `blocsVisibles`/`blocsSectionVisibles` jumeaux.
 
 ## Pièges encore vrais
 
+- **Un univers sans système a `systeme_id` à NULL, l'espace d'un système aussi** : écarter l'espace d'abord (`systemeDeCible`,
+  `services/outils.ts`) ; `systeme` vaut `null` dans les vues d'outils d'un univers sans système.
 - **Un seul chemin vers les données** : seuls `src/services/` lisent ou écrivent les tables ; routes et outils d'agent n'ont pas de
   SQL. Chaque sous-système nomme ses écrivains uniques (clés, historique, sections, fichiers, éléments, systèmes) ; un test
   de lecture du source échoue sur tout autre.

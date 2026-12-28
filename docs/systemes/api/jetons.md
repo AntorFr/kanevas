@@ -35,7 +35,7 @@ One `onRequest` hook (AD-jetons-1) guards `/api/v1/univers/:id` and its alias `/
 
 ## Permissions
 
-A token's **permissions** add up (AD-jeton-unique-1): `contenu` (sheets, sections, relations, files, maps, export, history, `/mcp`) and any number of offerable **tools**; at least one. One key can import a galaxy and write sheets, or several keys split the work; the accesses are shared by all its permissions.
+A token's **permissions** add up (AD-jeton-unique-1): `contenu` (sheets, sections, relations, files, maps, export, history, `/mcp`) and any number of **tools** (those that are available, below); at least one. One key can import a galaxy and write sheets, or several keys split the work; the accesses are shared by all its permissions.
 
 | Route family (`config.portee`) | Opens when the token… |
 |---|---|
@@ -65,7 +65,7 @@ The instance admin may create a « Tous mes univers » token of level **Administ
 - **B-94** — Every member manages **their own tokens** on E-23: name, lifetime (7, 30, 90, 365 days), the universes (a list, each at `lecture` or `lecture + écriture`, or « tous mes univers » at one level, which covers the universes joined later); the value is shown once; accesses can be changed afterwards; the token can be revoked. A token never exceeds its account's rights.
 - **B-95** — The instance admin sees every token of the instance on E-5 (name, owner, accesses, last use), revokes any and changes its accesses; the owner reads « Modifié par l'admin » or « Révoqué par l'admin » on E-23. « Tous mes univers » takes exceptions, so the admin cuts one universe without cutting the others or the ones to come; the owner may change the accesses again.
 - **B-96** — Everything a token writes is attributed to its account, naming the token.
-- **B-jeton-1** — A token's permissions add up: « Contenu » and any offerable tools, at least one; one key can do everything, or several split the work; the accesses are shared.
+- **B-jeton-1** — A token's permissions add up: « Contenu » and any available tools, at least one; one key can do everything, or several split the work; the accesses are shared.
 - **B-jeton-2** — The owner (or the admin) changes the permissions of an active token after creation, with the creation's rule; the value never changes.
 - **B-sans-systeme-2** — The token box lets the owner check only the tools **available in the universes chosen**, greys the others with the reason, follows the universes as they are chosen, and shows the server's reason when a save is refused. *(P-sans-systeme-1)*
 - **B-jeton-admin-1** — The instance admin creates, on E-23, a « Tous mes univers » token of level Administrateur; it alone opens the instance routes of the API so that a script or an agent administers the instance without a browser; no other account is offered the level.
