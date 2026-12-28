@@ -1,0 +1,138 @@
+/* The fights on the ground: where the pieces of ui/ sit. No colour is written here: palette.css holds them all. Measures of the
+   validated design: 16 px around, 12 px between the blocks, the band across the top, then two columns. */
+.ts-sol { box-sizing: border-box; height: 100%; min-height: 0; display: flex; flex-direction: column; }
+/* The resets weigh less than one class: a piece of ui/ keeps its own margins, padding and colours. */
+:where(.ts-sol, .ts-sol-panneau) :is(ul, ol, h1, h2, p) { margin: 0; padding: 0; list-style: none; }
+:where(.ts-sol, .ts-sol-panneau) small { color: var(--encre-2); font-size: var(--t-14); font-weight: 400; }
+.ts-sol-defile { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--e-3); overflow-y: auto; overscroll-behavior: contain; padding: var(--e-4); }
+.ts-sol-defile > :where(*) { flex: none; }
+.ts-sol-entete { display: flex; align-items: center; justify-content: space-between; gap: var(--e-4); }
+.ts-sol-entete :where(span) { color: var(--texte-2); }
+.ts-sol-entete :where(h1) { font: 500 var(--t-32)/1.12 var(--police-titre); letter-spacing: -.01em; }
+.ts-sol-tete { display: block; width: 44px; height: 55px; }
+.ts-sol-tete > :where(.ts-camp) { display: block; height: 100%; }
+.ts-sol-nom { min-width: 0; display: grid; gap: 1px; line-height: 1.3; }
+.ts-sol-nom :where(b) { font-weight: 600; overflow-wrap: anywhere; }
+
+/* ---- The list ---- */
+.ts-sol-combat { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e-3) var(--e-4); padding: var(--e-4); }
+.ts-sol-combat + .ts-sol-combat { border-top: 1px solid var(--trait); }
+.ts-sol-en-cours::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--accent); }
+.ts-sol-combat-mots { display: grid; align-content: center; gap: 4px; }
+.ts-sol-combat-mots > :where(.ts-petit) { display: flex; align-items: center; gap: 6px; }
+.ts-sol-combat-mots :where(h2) { font: 500 var(--t-24)/1.2 var(--police-titre); }
+.ts-sol-combat-mots > :where(p) { display: flex; align-items: center; gap: var(--e-3); color: var(--texte-2); }
+.ts-sol-combat-touches { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: var(--ecart-h); min-width: 188px; }
+.ts-sol-faces { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; gap: var(--e-3) var(--e-4); }
+.ts-sol-faces > :where(li) { width: 84px; display: grid; justify-items: center; gap: 5px; font-size: var(--t-14); line-height: 1.25; text-align: center; }
+.ts-sol-faces > :where(.ts-sol-reste) { align-self: center; color: var(--texte-2); }
+
+/* ---- The preparation ---- */
+.ts-sol-deux { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 344px; gap: var(--e-3); align-items: start; }
+.ts-sol-deux > :where(div) { display: grid; gap: var(--e-3); min-width: 0; }
+.ts-sol-groupe, .ts-sol-joueurs > :where(li) { display: grid; align-items: center; gap: 10px; min-height: 64px; padding: 6px 10px; }
+.ts-sol-groupe { grid-template-columns: 44px minmax(0, 1fr) 92px 164px auto 44px; }
+.ts-sol-groupe + .ts-sol-groupe, .ts-sol-joueurs > :where(li + li) { border-top: 1px solid var(--trait); }
+.ts-sol-joueurs > :where(li) { grid-template-columns: 44px 44px minmax(0, 1fr) auto; }
+.ts-sol-joueurs > :where(.ts-sol-saisi) { background: var(--accent-fond); box-shadow: inset 4px 0 0 var(--accent); }
+.ts-sol-chiffres { color: var(--encre-2); font-size: var(--t-14); line-height: 1.45; }
+.ts-sol-chiffres :where(b) { color: var(--encre); }
+.ts-sol-saisie { display: grid; gap: 10px; padding: var(--e-3) 14px 14px; border-radius: var(--rayon-panneau); background: var(--s-bloc); box-shadow: var(--r-pose); }
+.ts-sol-depart { align-self: end; width: 344px; display: grid; gap: var(--ecart-h); }
+
+/* ---- The fight under way ---- */
+.ts-sol-conduite { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-4); }
+.ts-sol-conduite > :where(*) { flex: none; }
+/* The border of the key eats 2 px of its zone under the finger. */
+.ts-sol-conduite .ts-ordre-tous::after { inset: -9px 0; }
+.ts-sol-fumee { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 var(--e-3); border-radius: var(--rayon-carte); background: var(--s-fumee); box-shadow: var(--r-pose); }
+.ts-sol-fumee > :where(span) { flex: 1; color: var(--texte-2); }
+.ts-sol-conduite > :where(.ts-sol-cote) { flex: 1; }
+.ts-sol-cote { min-height: 0; display: grid; grid-template-columns: 492px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--e-3); }
+.ts-sol-journal { min-height: 0; min-width: 0; }
+/* The free dice hold in one row: the height goes to the journal. */
+.ts-sol-journal .ts-des-libres > :where(button) { min-width: 53px; }
+.ts-sol-carte { min-height: 0; display: flex; flex-direction: column; border-radius: var(--rayon-panneau); overflow: hidden; background: var(--s-bloc); box-shadow: var(--r-pose); }
+.ts-sol-carte-tour { box-shadow: 0 0 0 2px var(--accent), var(--r-portee); }
+.ts-sol-carte-tete { flex: none; display: grid; grid-template-columns: 92px minmax(0, 1fr); min-height: 124px; background: var(--s-tete); }
+.ts-sol-carte-portrait > :where(.ts-camp) { display: block; height: 100%; }
+.ts-sol-carte-tete > :where(div) { display: grid; align-content: center; gap: 2px; min-width: 0; padding: 6px 10px 10px 14px; }
+.ts-sol-carte-haut, .ts-sol-carte-bas { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); }
+.ts-sol-carte-haut > :where(:last-child) { margin-left: auto; }
+.ts-sol-carte-tete :where(h2) { font: 500 var(--t-22)/1.2 var(--police-titre); overflow-wrap: anywhere; }
+.ts-sol-carte-bas > :where(.ts-petit) { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.ts-sol-carte-bas :where(b) { color: var(--encre); }
+.ts-sol-carte-bas > :where(.ts-touche) { flex: none; }
+.ts-sol-carte-corps { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--e-3); overflow-y: auto; overscroll-behavior: contain; padding: var(--e-3) 14px 18px; }
+.ts-sol-carte-corps > :where(*) { flex: none; }
+.ts-sol-pv { display: flex; align-items: center; gap: 10px; }
+.ts-sol-pv > :where(span) { display: grid; line-height: 1.25; }
+.ts-sol-pv > :where(.ts-etiquettes) { display: flex; flex-wrap: wrap; }
+.ts-sol-membres { display: grid; gap: var(--ecart-h); }
+.ts-sol-membres > :where(span) { display: flex; align-items: baseline; gap: 10px; }
+.ts-sol-membres > :where(div) { display: flex; flex-wrap: wrap; gap: var(--ecart-h); }
+.ts-sol-membres > :where(div) > :where(span) { display: grid; justify-items: center; gap: 4px; }
+.ts-sol-ligne { display: flex; align-items: center; gap: var(--ecart-h); min-height: 52px; padding-top: 6px; border-top: 1px solid var(--trait); }
+.ts-sol-ligne > :where(svg) { flex: none; }
+.ts-sol-ligne > :where(span) { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+.ts-sol-ligne > :where(.ts-touche) { flex: none; }
+.ts-sol-ligne > :where(span) > :where(b) { font-weight: 600; }
+.ts-sol-tests { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--ecart-h) var(--ecart-l); }
+.ts-sol-tests > :where(.ts-touche) { grid-column: span 2; }
+.ts-sol-tests > :where(.ts-touche):nth-child(-n + 2):nth-last-child(n + 4) { grid-column: span 3; }
+
+/* ---- What waits, above the journal ---- */
+.ts-sol-tirs { display: grid; gap: var(--e-3); }
+.ts-sol-tir { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px 10px; }
+.ts-sol-tir + .ts-sol-tir { padding-top: var(--e-3); border-top: 1px solid var(--trait); }
+.ts-sol-tir > :where(span) { display: grid; line-height: 1.25; }
+.ts-sol-tir :where(strong) { font: 800 var(--t-22)/1.1 var(--police-texte); font-variant-numeric: tabular-nums; }
+.ts-sol-tir > :where(span:not(.ts-sol-tir-touches)) { display: block; }
+.ts-sol-tir :where(small) { display: block; }
+.ts-sol-tir :where(small) > :where(b) { color: var(--encre); }
+.ts-sol-tir > :where(.ts-sol-tir-touches) { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ecart-h); }
+.ts-sol-paire { display: inline-flex; flex-wrap: wrap; gap: var(--ecart-h); }
+
+/* ---- The panels ---- */
+.ts-sol-panneau { display: grid; gap: var(--e-3); }
+.ts-sol-degats { display: grid; gap: var(--e-3); margin-top: var(--e-4); padding-top: var(--e-4); border-top: 1px solid var(--trait); }
+.ts-sol-degats > :where(div:first-child) { display: flex; align-items: center; gap: var(--e-3); min-height: 48px; }
+.ts-sol-degats > :where(div:first-child) > :where(.ts-petit) { flex: 1; }
+.ts-sol-degats :where(strong) { color: var(--encre); font: 800 var(--t-22)/1.1 var(--police-texte); }
+.ts-sol-pv-grand { display: flex; align-items: center; justify-content: center; gap: var(--e-3); }
+.ts-sol-pv-grand > :where(strong) { color: var(--fam-sante-texte); font: 800 var(--t-52)/1 var(--police-texte); font-variant-numeric: tabular-nums; }
+.ts-sol-pv-grand > :where(.ts-sol-zero) { color: var(--encre-3); }
+.ts-sol-choix { display: flex; flex-wrap: wrap; gap: var(--ecart-h); }
+.ts-sol-suites { padding-top: var(--e-3); border-top: 1px solid var(--trait); }
+.ts-sol-champ { display: grid; gap: var(--ecart-h); }
+.ts-sol-champ > :where(b) { font-weight: 600; }
+.ts-sol-reglages-deux { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ecart-h); }
+.ts-sol-offerts { max-height: 440px; overflow-y: auto; }
+.ts-sol-offerts > :where(li:not(.ts-vide)) { display: flex; align-items: center; gap: var(--e-3); min-height: 60px; padding: 4px 0; }
+.ts-sol-offerts > :where(li + li) { border-top: 1px solid var(--trait); }
+.ts-sol-offerts > :where(li) > :where(.ts-sol-nom) { flex: 1; }
+.ts-sol-offerts > :where(li) > :where(.ts-touche) { flex: none; }
+.ts-sol-offerts-bas { max-height: 180px; }
+.ts-sol-fiche { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--e-4) 28px; }
+.ts-sol-fiche :where(.ts-sol-reglages-deux) { flex-wrap: nowrap; }
+.ts-sol-fiche :where(b) { font-weight: 600; }
+.ts-sol-formule { font: 800 var(--t-22)/1.1 var(--police-texte); font-variant-numeric: tabular-nums; }
+.ts-sol-des { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ecart-h); }
+.ts-sol-ecrire { display: flex; align-items: center; gap: var(--ecart-h); }
+.ts-sol-ecrire > :where(.ts-champ) { flex: 1; }
+.ts-sol-ecrire > :where(.ts-touche) { flex: none; }
+.ts-sol-coches { display: grid; }
+.ts-sol-zone { margin: 0; padding: 0; list-style: none; }
+.ts-sol-zone > :where(li) { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px 330px; align-items: center; gap: var(--e-3); min-height: 66px; padding: 5px 0; border-top: 1px solid var(--trait); }
+.ts-sol-zone :where(small), .ts-sol-zone-degats :where(small) { color: var(--encre-2); font-size: var(--t-14); }
+.ts-sol-zone-degats { border-top: 0; }
+.ts-sol-pied { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ecart-h); margin-top: var(--e-4); }
+.ts-sol-pied > :where(:last-child) { margin-left: auto; min-width: 240px; }
+
+/* ---- The tablet turned to the players ---- */
+.ts-sol-tourne { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-4); padding: var(--e-4); text-align: center; }
+.ts-sol-tourne :where(h1) { font: 500 var(--t-52)/1.1 var(--police-titre); }
+.ts-sol-round { color: var(--texte-2); font: 700 var(--t-18)/1.2 var(--police-pj-titre); letter-spacing: .06em; text-transform: uppercase; }
+.ts-sol-grand { display: block; width: 288px; height: 360px; }
+.ts-sol-tourne :where(ol) { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e-3); margin-top: var(--e-4); }
+.ts-sol-tourne :where(li) { width: 88px; display: grid; justify-items: center; gap: 6px; font-size: var(--t-14); line-height: 1.25; }
