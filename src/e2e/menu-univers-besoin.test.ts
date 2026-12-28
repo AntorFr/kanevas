@@ -15,11 +15,15 @@
 //   B-172                : at 390 px the menu is one column over the whole screen, the tree is a drawer
 //   B-165 / B-161        : the table display (E-30) has no bar and no menu
 //   B-174                : `#pied-cadre` has no height when empty, shows a mounted content at the foot
+// Second pass, on the full stub world (describe at the end of the file):
+//   B-170 / P-49 / B-157 : every line of the menu and of the tree of a GM and of a player opens a real screen, with the same menu
+//   B-162 exclusion      : no sheet under the types of the tree
+//   E-42 / states        : « / » inert while the menu is open; universe loading; lost connection; the account outside a universe at 390 px
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { after, before, test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 import {
   type Any,
   ajouterMembre,
@@ -30,6 +34,7 @@ import {
   creerFiche,
   creerUnivers,
   launch,
+  ouvrirArbre,
   ouvrirMenuUnivers,
   skipBrowser,
   startServer,
@@ -344,4 +349,188 @@ test('B-174 : l’emplacement du pied n’a aucune hauteur vide, un contenu mont
   await antor.screenshot({ path: join(CAPTURES, 'pied-cadre.png') });
   await mesure("document.getElementById('sons-essai').remove()");
   assert.equal(await mesure("document.getElementById('pied-cadre').getBoundingClientRect().height"), 0, 'vidé de nouveau : aucune hauteur');
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+const UNIVERS = 'Éneria';
+
+describe('E-42 rien ne se perd, dans le monde de départ du bouchon', { skip: skipBrowser }, () => {
+  let srv: Awaited<ReturnType<typeof startServer>>;
+  let browser: Any;
+  let antor: Any;
+  let lea: Any;
+  let id = 0;
+
+  before(async () => {
+    srv = await startServer({ KANEVAS_SANS_SEMIS: '' });
+    browser = await launch();
+    antor = (await connecte(browser, srv.base, 'Antor')).page;
+    lea = (await connecte(browser, srv.base, 'Léa')).page;
+    // the universe where Antor is GM and Léa is a player, with the most sheets
+    const moi = (await (await antor.request.get('/api/univers')).json()) as Array<{ id: number; nom: string }>;
+    const elle = (await (await lea.request.get('/api/univers')).json()) as Array<{ id: number; nom: string }>;
+    const commun = moi.find((u) => u.nom.startsWith(UNIVERS) && elle.some((e) => e.id === u.id)) ?? moi.find((u) => elle.some((e) => e.id === u.id));
+    assert.ok(commun, `un univers commun : ${JSON.stringify(moi)} / ${JSON.stringify(elle)}`);
+    id = commun.id;
+  });
+
+  after(async () => {
+    await browser?.close();
+    srv?.stop();
+  });
+
+  const aller = async (p: Any, url: string) => {
+    await p.goto(url);
+    await attendre(p);
+  };
+  const menuDialogue = (p: Any) => p.getByRole('dialog', { name: /^Menu de l.univers$/ });
+
+  const lireLiens = async (racine: Any): Promise<Array<{ nom: string; href: string }>> => {
+    const liens: Array<{ nom: string; href: string }> = [];
+    for (const a of await racine.getByRole('link').all()) {
+      liens.push({ nom: ((await a.innerText()) as string).split('\n')[0]!.trim(), href: (await a.getAttribute('href'))! });
+    }
+    return liens;
+  };
+
+  /** The links of the open menu, as « name » → address. The first text line of a link is its name, the second its sentence. */
+  const liensMenu = async (p: Any): Promise<Array<{ nom: string; href: string }>> => {
+    const menu = await ouvrirMenuUnivers(p);
+    await menu.getByRole('link', { name: /^Cartes/ }).waitFor();
+    await attendre(p);
+    const liens = await lireLiens(menu);
+    await p.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+    return liens;
+  };
+  const liensArbre = async (p: Any): Promise<Array<{ nom: string; href: string }>> => {
+    const arbre = await ouvrirArbre(p);
+    await arbre.getByRole('link', { name: 'Comptes-rendus' }).waitFor();
+    await attendre(p);
+    return lireLiens(arbre);
+  };
+
+  const parcourir = async (p: Any, attendues: string[]) => {
+    await aller(p, `/univers/${id}`);
+    const menu = await liensMenu(p);
+    const noms = menu.map((l) => l.nom);
+    for (const nom of attendues) assert.ok(noms.includes(nom), `la ligne « ${nom} » est au menu : ${JSON.stringify(noms)}`);
+    const arbre = await liensArbre(p);
+    const pertes: string[] = [];
+    for (const { nom, href } of [...menu, ...arbre]) {
+      await aller(p, href);
+      if (await p.getByText('Page introuvable.').count()) pertes.push(`« ${nom} » (${href}) : Page introuvable.`);
+      // inside this universe: the button of the universe, no sidebar, the same menu
+      if (new RegExp(`^/univers/[^/]+`).test(new URL(p.url()).pathname)) {
+        if ((await p.locator('header .bouton-univers').count()) !== 1) pertes.push(`« ${nom} » : pas de bouton d’univers`);
+        if (await p.getByRole('complementary', { name: 'Barre latérale' }).count()) pertes.push(`« ${nom} » : une barre latérale`);
+        const ici = (await liensMenu(p)).map((l) => l.nom);
+        if (JSON.stringify(ici) !== JSON.stringify(noms)) pertes.push(`« ${nom} » : menu différent ${JSON.stringify(ici)}`);
+      }
+    }
+    assert.deepEqual(pertes, []);
+  };
+
+  test('B-157/B-170 : chaque ligne du menu et de l’arbre du MJ ouvre son écran, avec le même menu partout', async () => {
+    await parcourir(antor, [
+      'Base de connaissance', 'Cartes', 'Concepteur de vaisseaux', 'Médiathèque', 'Sons', 'Membres', 'Paramètres',
+      'Accès par API', 'Historique', 'Mes univers', 'Systèmes de jeu', 'Sonothèque', 'Mes jetons d’API',
+    ].filter((n) => n !== 'Mes univers'));
+  });
+
+  test('B-157/B-170 : chaque ligne du menu et de l’arbre de la joueuse ouvre son écran', async () => {
+    await parcourir(lea, ['Base de connaissance', 'Cartes', 'Médiathèque', 'Systèmes de jeu', 'Mes jetons d’API']);
+  });
+
+  test('B-162 : l’arbre ne liste que les types, aucune fiche sous eux', async () => {
+    const reponse = await antor.request.get(`/api/univers/${id}/fiches`);
+    assert.equal(reponse.status(), 200);
+    const corps = (await reponse.json()) as Any;
+    const fiches = (Array.isArray(corps) ? corps : corps.fiches) as Array<{ id: number; titre: string }>;
+    assert.ok(fiches.length >= 3, `des fiches dans le monde de départ : ${fiches.length}`);
+    await aller(antor, `/univers/${id}/fiche/${fiches[0]!.id}`);
+    const arbre = await ouvrirArbre(antor);
+    await arbre.getByRole('link', { name: 'Personnages' }).waitFor();
+    await attendre(antor);
+    const lignes = ((await arbre.innerText()) as string).split('\n').map((l) => l.trim()).filter(Boolean);
+    const fuites = fiches.map((f) => f.titre).filter((t) => lignes.includes(t));
+    assert.deepEqual(fuites, [], 'titres de fiches dans l’arbre');
+    const liens = (await lireLiens(arbre)).map((l) => l.href);
+    assert.deepEqual(liens.filter((h) => /\/fiche\//.test(h)), [], 'aucun lien de l’arbre ne mène à une fiche');
+  });
+
+  test('E-42 : « / » ne fait rien tant que le menu est ouvert', async () => {
+    await aller(antor, `/univers/${id}`);
+    const menu = await ouvrirMenuUnivers(antor);
+    await menu.getByRole('link', { name: /^Cartes/ }).waitFor();
+    await antor.keyboard.press('/');
+    assert.equal(await antor.getByRole('dialog').count(), 1, 'le menu reste le seul dialogue');
+    assert.equal(await menu.isVisible(), true);
+    await antor.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+    await antor.keyboard.press('/');
+    await antor.getByRole('dialog').first().waitFor({ state: 'visible' });
+    assert.equal(await menuDialogue(antor).isVisible(), false);
+    await antor.keyboard.press('Escape');
+  });
+
+  test('cadre documents : univers en cours de chargement, bouton « … » désactivé, la recherche déjà là', async () => {
+    const { ctx, page } = await connecte(browser, srv.base, 'Antor');
+    let lacher: () => void = () => {};
+    const attente = new Promise<void>((r) => (lacher = r));
+    await aller(page, `/univers/${id}`);
+    const adresse = new URL(page.url()).pathname; // the universe's own address (its readable reference)
+    // nothing about the universe has answered yet: neither its own read nor the account's list
+    await page.route((u: URL) => /^\/api\/univers(\/[^/]+)?$/.test(u.pathname), async (r: Any) => {
+      await attente;
+      await r.continue();
+    });
+    await page.goto(adresse);
+    const bouton = page.locator('header .bouton-univers');
+    await bouton.waitFor({ state: 'visible' });
+    assert.equal(await bouton.isDisabled(), true, 'le bouton de l’univers est désactivé');
+    assert.ok(((await bouton.innerText()) as string).includes('…'), 'il montre « … »');
+    assert.equal(await page.locator('header').getByRole('button', { name: /Rechercher/ }).or(page.locator('header').getByRole('link', { name: /Rechercher/ })).count(), 1);
+    lacher();
+    await page.waitForFunction("!document.querySelector('header .bouton-univers').disabled");
+    await ctx.close();
+  });
+
+  test('E-42 : connexion perdue, le bandeau le dit, le menu reste ouvert et ses liens mènent', async () => {
+    const { ctx, page } = await connecte(browser, srv.base, 'Antor');
+    await aller(page, `/univers/${id}`);
+    const menu = await ouvrirMenuUnivers(page);
+    await menu.getByRole('link', { name: /^Membres/ }).waitFor();
+    await ctx.setOffline(true);
+    await page.getByText('Connexion perdue. Ce que vous voyez peut être dépassé ; rien n’est enregistré tant qu’elle ne revient pas.').waitFor();
+    assert.equal(await menu.isVisible(), true, 'le menu reste ouvert');
+    await menu.getByRole('link', { name: /^Membres/ }).click();
+    await page.waitForURL(/\/membres$/);
+    await ctx.setOffline(false);
+    await ctx.close();
+  });
+
+  test('hors univers : le compte est en haut à droite, l’initiale seule à 390 px, son menu porte jetons et déconnexion', async () => {
+    const { ctx, page } = await connecte(browser, srv.base, 'Antor');
+    for (const url of ['/', '/systemes']) {
+      await aller(page, url);
+      const bouton = page.locator('header .compte-haut button').first();
+      await bouton.waitFor({ state: 'visible' });
+      const boite = (await bouton.boundingBox())!;
+      assert.ok(boite.x > 1280 / 2 && boite.y < 80, `${url} : en haut à droite (${boite.x}, ${boite.y})`);
+      assert.match((await bouton.innerText()) as string, /antor/i, `${url} : initiale et nom`);
+      assert.equal(await page.locator('aside').getByText('Se déconnecter').count(), 0);
+      assert.equal(await page.locator('aside .menu-declencheur').count(), 0, `${url} : plus de compte dans la barre latérale`);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await aller(page, '/systemes');
+    const bouton = page.locator('header .compte-haut button').first();
+    const texte = ((await bouton.innerText()) as string).trim();
+    assert.match(texte, /^A[A-Z]?$/, `390 px : l’initiale seule, sans le nom : « ${texte} »`);
+    assert.ok(await bouton.getAttribute('aria-label'), 'le bouton garde un libellé de compte');
+    await bouton.click();
+    await page.getByText('Mes jetons d’API').waitFor({ state: 'visible' });
+    await page.getByText('Se déconnecter').waitFor({ state: 'visible' });
+    await ctx.close();
+  });
 });
