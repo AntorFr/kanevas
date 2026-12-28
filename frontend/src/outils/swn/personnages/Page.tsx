@@ -11,6 +11,9 @@ import { Gestes } from './Gestes';
 import { FournisseurJeu, useGestes } from './jeu';
 import { FournisseurJets } from './jets';
 import { FournisseurEnJeu } from './FournisseurEnJeu';
+import { useNiveau } from './action-niveau';
+import { FournisseurEnNiveau } from './FournisseurEnNiveau';
+import { AlertesNiveau, BandeauNiveau, BoutonsNiveau, Experience, PastilleLibre } from './montee';
 import { Journal } from './Journal';
 import { MarqueRegles } from './marque-regles';
 import { OngletCreation, OngletEquipement, OngletFiche, OngletPsy, OngletTalents } from './Contenus';
@@ -71,22 +74,22 @@ function PageLue({ universId, initiale, suffixe, onIntrouvable, onglet: brut, ch
   const jeu = useGestes(universId, initiale, suffixe);
   const { vue } = jeu;
   useTitreAriane(vue.nom);
+  const niveau = useNiveau(universId, jeu, suffixe);
+  // A refused write takes the controls of the level away with those of play.
+  const monte = jeu.jouable;
   // « Compétences » is one list, the skills not learnt included: each can be rolled (B-178).
   const f = useMemo(() => ({ ...vue.fiche, competences: [...vue.fiche.competences, ...vue.non_apprises] }), [vue]);
   const psychique = f.disciplines.length > 0;
   const onglet = ongletDe(brut, psychique);
   const onglets = ONGLETS.filter((o) => o.id !== 'psy' || psychique);
   const classe = [f.classe?.nom, ...f.partielles.map((p) => p.nom)].filter(Boolean).join(' / ');
-  const xp =
-    f.xp === null ? null : f.xp_restants !== null && f.xp_restants > 0 ? `${f.xp} XP, encore ${f.xp_restants} XP pour le niveau ${f.niveau + 1}` : `${f.xp} XP`;
-
   const a = jeu.alea;
   return (
     <FournisseurJeu valeur={jeu}>
     <FournisseurJets fiche={f}>
     <FournisseurEnJeu fiche={f}>
     <div className="personnage-page">
-      {perdue && <Alerte>Connexion perdue.</Alerte>}
+      {perdue && !niveau.horsLigne && <Alerte>Connexion perdue.</Alerte>}
       {a?.k === 'conflit' && <Alerte sens="avertissement" action={<Bouton onClick={jeu.recharger}>Recharger</Bouton>}>Cette fiche a changé</Alerte>}
       {a?.k === 'refus' && <Alerte>Vous ne pouvez pas modifier ce personnage.</Alerte>}
       {a?.k === 'hors_ligne' && <Alerte action={<Bouton onClick={jeu.reessayer}>Réessayer</Bouton>}>Connexion perdue — rien n'a été enregistré.</Alerte>}
@@ -102,16 +105,25 @@ function PageLue({ universId, initiale, suffixe, onIntrouvable, onglet: brut, ch
           )}
           <p>{[classe, f.origine?.nom, `niveau ${f.niveau}`].filter(Boolean).join(' · ')}</p>
           <MarqueRegles problemes={vue.problemes} />
-          <p className="personnage-entete-sous">{[xp, f.credits !== null ? `${f.credits} crédits` : null].filter(Boolean).join(' · ')}</p>
         </div>
-        <Gestes
-          universId={universId}
-          suffixe={suffixe}
-          vue={vue}
-          onVue={jeu.adopter}
-          onIntrouvable={onIntrouvable}
-        />
+        <div className="personnage-entete-droite">
+          <Experience vue={vue} />
+          <PastilleLibre vue={vue} />
+          {f.credits !== null && <p className="personnage-entete-sous">{f.credits} crédits</p>}
+          <div className="personnage-entete-actions">
+            {monte && <BoutonsNiveau vue={vue} n={niveau} />}
+            <Gestes
+              universId={universId}
+              suffixe={suffixe}
+              vue={vue}
+              onVue={jeu.adopter}
+              onIntrouvable={onIntrouvable}
+            />
+          </div>
+        </div>
       </header>
+      {!niveau.ouvert && monte && <AlertesNiveau n={niveau} />}
+      {monte && <BandeauNiveau vue={vue} n={niveau} />}
       {vue.perime && <Alerte sens="avertissement">Le catalogue a changé depuis le dernier enregistrement.</Alerte>}
       <Onglets
         variante="chemise"
@@ -122,7 +134,11 @@ function PageLue({ universId, initiale, suffixe, onIntrouvable, onglet: brut, ch
         onChange={changerOnglet}
       />
       <div role="tabpanel" id={idPanneau('perso', onglet)} aria-labelledby={`perso-onglet-${onglet}`}>
-        {onglet === 'fiche' && <OngletFiche f={f} psychique={psychique} />}
+        {onglet === 'fiche' && (
+          <FournisseurEnNiveau vue={vue} n={niveau} actif={monte && niveau.ouvert}>
+            <OngletFiche f={f} psychique={psychique} />
+          </FournisseurEnNiveau>
+        )}
         {onglet === 'talents' && <OngletTalents f={f} />}
         {onglet === 'psy' && <OngletPsy f={f} />}
         {onglet === 'equipement' && <OngletEquipement f={f} />}

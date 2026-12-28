@@ -1,6 +1,7 @@
 import type { Db } from '../../db/db.js';
 import type { BlocFiche } from '../../outils/declaration.js';
 import { appliquerAction, calculer, etapesNiveau, lireEtatJeu, normaliserJeu, NATURES, type ActionNiveau, type Catalogue, type Entree, type Histoire, type Jeu, type Reglages, type Resultat } from '../../outils/swn/personnages/index.js';
+import { calculerEtat } from '../../outils/swn/personnages/calcul.js';
 import { compBonusDe, indexer } from '../../outils/swn/personnages/indexation.js';
 import { resoudreElements } from '../catalogues.js';
 import { brancherCrochetsPersonnages, declarationPersonnages } from './catalogue-personnages.js';
@@ -712,6 +713,74 @@ export function ficheDeValeursConservees(db: Db, universId: number, v: ValeursPe
   } catch {
     return null;
   }
+}
+
+// ---- what a level line of the journal names (kanevas-personnages-monter) ----
+
+export interface DetailNiveau { niveau?: number; nom?: string }
+
+const ATTRIBUTS_NOMS: Record<string, string> = { FOR: 'Force', DEX: 'Dextérité', CON: 'Constitution', INT: 'Intelligence', SAG: 'Sagesse', CHA: 'Charisme' };
+const GESTES_NIVEAU = ['passer_niveau', 'annuler_niveau', 'acheter', 'annuler_achat', 'choisir_talent', 'poser_des_pv', 'poser_pv', 'relancer',
+  'prendre_technique_gratuite', 'retirer_technique_gratuite'];
+
+/** The elements of `a` that `b` has not, each as often as it is missing. */
+function enPlus(a: string[], b: string[]): string[] {
+  const reste = [...b];
+  return a.filter((x) => {
+    const i = reste.indexOf(x);
+    if (i < 0) return true;
+    reste.splice(i, 1);
+    return false;
+  });
+}
+
+/**
+ * For the journal of a character: what each level line did, read from the history before it (kept by the line) and after it (the
+ * next line's, else the row now). Nothing once the values are purged. No guard: the journal's reader holds its own.
+ */
+export function detailsDeNiveau(db: Db, universId: number, lignes: (LigneRow & { geste: string | null })[]): Map<number, DetailNiveau> {
+  const sortie = new Map<number, DetailNiveau>();
+  const miennes = lignes.filter((l) => l.geste !== null && GESTES_NIVEAU.includes(l.geste) && l.valeur_avant !== null && l.objet_cle !== null);
+  if (miennes.length === 0) return sortie;
+  const ix = indexer(catalogueResolu(db, universId));
+  const reglages = reglagesDe(db, universId);
+  const courant = valeursCourantesPersonnage(db, universId, miennes[0]!.objet_cle!);
+  for (const l of miennes) {
+    const avant = (JSON.parse(l.valeur_avant!) as { histoire?: Histoire }).histoire;
+    const apres = valeurApres(db, l, 'histoire', courant) as Histoire | undefined;
+    if (!avant || !apres) continue;
+    const dernier = (h: Histoire) => (h.niveaux ?? []).reduce<NonNullable<Histoire['niveaux']>[number] | undefined>((m, n) => (!m || n.niveau > m.niveau ? n : m), undefined);
+    const geste = l.geste!;
+    const N = dernier(geste === 'annuler_niveau' ? avant : apres);
+    if (!N) continue;
+    if (geste !== 'acheter' && geste !== 'annuler_achat' && geste !== 'choisir_talent' && !geste.endsWith('technique_gratuite')) {
+      sortie.set(l.id, { niveau: N.niveau });
+      continue;
+    }
+    const M = dernier(avant)?.niveau === N.niveau ? dernier(avant) : undefined;
+    let nom: string | undefined;
+    if (geste === 'choisir_talent') nom = N.talent ? ix.tal[N.talent.id]?.nom : undefined;
+    else if (geste.endsWith('technique_gratuite')) {
+      const [a, b] = [N.techniques_gratuites ?? [], M?.techniques_gratuites ?? []];
+      const id = (geste === 'prendre_technique_gratuite' ? enPlus(a, b) : enPlus(b, a))[0];
+      nom = id === undefined ? undefined : ix.tech[id]?.nom;
+    } else {
+      const cles = (n: typeof N | undefined) => (n?.achats ?? []).map((a) => `${a.type}:${a.id}`);
+      const change = (geste === 'acheter' ? enPlus(cles(N), cles(M)) : enPlus(cles(M), cles(N)))[0];
+      const [type, id] = change?.split(/:(.*)/s) ?? [];
+      if (type === 'attribut') nom = ATTRIBUTS_NOMS[id!];
+      else if (type === 'technique') nom = ix.tech[id!]?.nom;
+      else if (type === 'competence' && ix.comp[id!]) {
+        // The rank bought, or the one taken back.
+        const h = geste === 'acheter' ? apres : avant;
+        let rang: unknown;
+        try { rang = calculerEtat(h, ix, reglages).competences[id!]; } catch { rang = undefined; }
+        nom = typeof rang === 'number' ? `${ix.comp[id!]!.nom}-${rang}` : ix.comp[id!]!.nom;
+      }
+    }
+    if (nom !== undefined) sortie.set(l.id, { nom });
+  }
+  return sortie;
 }
 
 // ---- the history detail of a character line (AD-personnages-gerer-5), asked by `historique.ts` through its hook ----

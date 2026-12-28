@@ -22,6 +22,30 @@ export interface Objet {
   mods: { cle: string; nom: string }[]; resume: string | null; description: string | null;
 }
 
+/** The level's hit points: the dice or the typed maximum, and the figures the module computed. */
+export interface PvNiveau {
+  niveau: number; des: number[] | null; pv: number | null; con: number;
+  par_niveau: { nom: string; valeur: number }[];
+  total: number | null; ancien: number; nouveau: number | null;
+}
+
+interface Verdict { ok: boolean; raison?: string }
+export interface OptionCompetence extends Verdict {
+  id: string; nom: string; actuel?: number; vers: number; cout?: number; a_payer?: number; expert?: boolean; psy: boolean; reserve: number;
+  resume: string | null; description: string | null;
+}
+export interface OptionAttribut extends Verdict { id: string; score: number; mod: number; mod_apres: number; cout?: number }
+
+/** What the level in progress offers, each verdict the module's (`options.ts`); `null` when no level was gained. */
+export interface Options {
+  niveau: number;
+  points: { reste: number; reste_expert: number; reste_psy: number; reste_comp: number; formation: { competence: string; reste: number } | null };
+  expert: boolean; psychique: boolean;
+  competences: OptionCompetence[];
+  attributs: OptionAttribut[];
+  annulations: (Verdict & { type: string; id: string })[];
+}
+
 export interface FichePersonnage {
   identite: { nom?: string };
   classe: { nom: string } | null;
@@ -29,7 +53,10 @@ export interface FichePersonnage {
   traits_classe: Trait[];
   origine: { nom: string } | null;
   espece: { nom: string } | null;
-  niveau: number; xp: number | null; credits: number | null; xp_restants: number | null;
+  niveau: number; xp: number | null; credits: number | null; xp_restants: number | null; xp_prochain: number;
+  /** The steps of the level in progress and its hit points as written out (AD-personnages-monter-1). */
+  etapes?: { nom: string; fait: boolean }[];
+  pv_niveau?: PvNiveau | null;
   attributs: { id: string; score: number; mod: number }[];
   competences: Competence[];
   sauvegardes: { physique: number; evasion: number; mentale: number };
@@ -42,6 +69,7 @@ export interface FichePersonnage {
   armes: Arme[]; equipement: Objet[];
   enc: { pret: number; pret_max: number; range: number; range_max: number; etat: string };
   talents: Talent[]; techniques: Technique[]; disciplines: Discipline[];
+  reserves?: Record<string, number>;
   creation: { methode: string | null; attributs: Record<string, number> | null; des_attributs: Record<string, number[]> | null; mode_historique: string | null; loisir: string | null };
 }
 
@@ -53,11 +81,11 @@ export interface Jeu {
   versions_enregistrees?: { catalogue?: string | number; reglages?: string | number };
 }
 
-export interface DroitsPersonnage { identite: boolean; supprimer: boolean; xp: boolean; lier: boolean; libre: boolean }
+export interface DroitsPersonnage { identite: boolean; supprimer: boolean; xp: boolean; lier: boolean; libre: boolean; monter: boolean; relancer: boolean }
 
 export interface VuePersonnage {
   id: number; nom: string; joueur: { nom: string } | null;
-  fiche: FichePersonnage; non_apprises: Competence[]; erreurs: string[]; problemes: string[] | null; perime: boolean;
+  fiche: FichePersonnage; non_apprises: Competence[]; options: Options | null; erreurs: string[]; problemes: string[] | null; perime: boolean;
   version_jeu: number; etat_jeu: Jeu;
   droits: DroitsPersonnage; version: number; xp: number; libre: boolean; notes: string;
   ficheDeLaBase: { id: number; titre: string } | null; portrait: { id: number; url: string } | null;
@@ -69,4 +97,6 @@ export interface LigneJournal {
   geste: string | null;
   /** The state before a `jeu` line (kept 30 days); absent after. */
   valeurAvant?: unknown;
+  /** What a level gesture named: its level, the element bought, undone or taken. */
+  detail?: { niveau?: number; nom?: string };
 }
