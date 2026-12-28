@@ -1,0 +1,298 @@
+/* The layout of the screens of the session table: the right-hand column, the order of a fight, the journal, the notes, the
+   stations. After ui.css. No colour here: palette.css holds them all. One class per rule, the order of the file decides. */
+
+.ts-regie-section, .ts-bloc, .ts-moitie, .ts-apercu, .ts-apercu-vue, .ts-etape, .ts-facon, .ts-encadre, .ts-egalite, .ts-sceau, .ts-ordre-image, .ts-ruban-image, .ts-dernier-jet, .ts-ordre-mini { corner-shape: superellipse(1.3); }
+/* What is read by a screen reader only. */
+.ts-lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ts-petit { display: block; color: var(--encre-2); font-size: var(--t-14); font-weight: 400; line-height: 1.3; }
+.ts-vide { margin: 0; padding: 14px; color: var(--encre-2); }
+
+/* ---- Stand-ins (remplacants.tsx): to be removed with the file ---- */
+.ts-case-prov { display: inline-flex; align-items: baseline; justify-content: center; box-sizing: border-box; min-width: 52px; height: var(--cible); margin: 0; padding: 0 6px; border: 2px solid var(--ct-trait); border-radius: var(--rayon-champ); background: var(--s-puits); box-shadow: var(--case-ombre); color: var(--ct); font: 600 29px/40px var(--police-texte); font-variant-numeric: tabular-nums; }
+.ts-case-prov > :where(small) { font-size: var(--t-16); }
+.ts-case-touche { cursor: pointer; box-shadow: var(--case-ombre), inset 0 -3px 0 var(--pied, var(--ct)); }
+.ts-case-touche:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ts-case-zero { border-color: var(--case-zero); background: var(--case-zero); color: var(--s-puits); box-shadow: none; }
+.ts-case-parti { border-style: dashed; border-color: var(--trait-champ); color: var(--encre-3); box-shadow: none; }
+.ts-image-prov { box-sizing: border-box; display: grid; place-items: center; overflow: hidden; border: 3px solid transparent; border-radius: var(--rayon-champ); background: var(--s-fumee); color: var(--encre); font: 600 var(--t-16)/1 var(--police-texte); }
+.ts-image-prov > :where(img) { width: 100%; height: 100%; object-fit: cover; }
+.ts-image-prov:where(.ts-camp-joueur) { border-color: var(--camp-joueur); }
+.ts-image-prov:where(.ts-camp-ennemi) { border-color: var(--camp-ennemi); }
+.ts-image-prov:where(.ts-camp-allie) { border-color: var(--camp-allie); }
+.ts-image-prov:where(.ts-camp-neutre) { border-style: dashed; border-color: var(--camp-neutre); }
+
+/* ---- Block: a plaque at the colour of the family, then the body ---- */
+.ts-bloc { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: var(--rayon-panneau); background: var(--s-bloc); box-shadow: var(--r-pose); color: var(--encre); }
+.ts-bloc-plaque { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: var(--e-3); min-height: 26px; margin: 5px 5px 1px; padding: 3px 9px; border-radius: 14px 14px 7px 7px; background: var(--plaque-fond); box-shadow: var(--plaque-relief); color: var(--blanc); text-shadow: var(--plaque-ombre-texte); }
+.ts-bloc-outillee { padding: 4px 9px 7px; }
+.ts-bloc-titre { margin: 0; min-width: 0; font: 700 var(--t-14)/1.25 var(--police-pj-titre); letter-spacing: .09em; text-transform: uppercase; }
+.ts-bloc-aide { flex: none; display: inline-flex; align-items: center; gap: 18px; margin-left: auto; font-size: var(--t-14); line-height: 1.25; }
+.ts-bloc-mj-seul { flex: none; display: inline-flex; align-items: center; gap: 5px; box-sizing: border-box; height: 26px; padding: 0 9px; border-radius: 13px; background: var(--s-pastille); box-shadow: inset 0 0 0 1.5px var(--pastille-mj-cerne); color: var(--mj); font: 500 var(--t-14)/1 var(--police-texte); text-shadow: none; white-space: nowrap; }
+.ts-bloc-corps { flex: 1; min-height: 0; padding: var(--e-3) 14px; }
+.ts-bloc-nu { padding: 0; }
+
+/* ---- The right-hand column: 344 px, never scrolls ---- */
+.ts-regie { box-sizing: border-box; flex: none; display: flex; flex-direction: column; gap: 10px; width: 344px; min-height: 0; padding: var(--e-3); border-left: 1px solid var(--bord); background: var(--s-colonne); }
+.ts-regie-section { flex: none; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: var(--e-3); border-radius: var(--rayon-panneau); background: var(--s-bloc); box-shadow: var(--r-pose); }
+.ts-regie-deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ecart-h); }
+.ts-regie-pile { display: grid; gap: var(--ecart-h); }
+.ts-regie :where(.ts-mots) { white-space: normal; }
+.ts-regie-note { margin: 0; color: var(--texte-2); }
+.ts-regie-ecran { padding: 0 0 var(--e-3); }
+.ts-regie-ecran > :where(:not(.ts-apercu)) { margin-inline: var(--e-3); }
+.ts-regie-ecran > :where(.ts-large) { width: auto; }
+.ts-apercu { box-sizing: border-box; display: block; width: 100%; margin: 0; padding: 5px; border: 0; border-radius: var(--rayon-panneau); background: var(--s-ecran); box-shadow: inset 0 0 0 2px var(--table); }
+.ts-apercu:where(button) { cursor: pointer; }
+.ts-apercu:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ts-apercu-rien { box-shadow: inset 0 0 0 1px var(--bord-champ); }
+.ts-apercu-alerte { box-shadow: inset 0 0 0 3px var(--danger); }
+.ts-apercu-debranche { box-shadow: none; outline: 2px dashed var(--bord-champ); outline-offset: -2px; }
+.ts-apercu-vue { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--rayon-champ); background: var(--s-ecran); }
+.ts-apercu-vue > :where(*) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ts-regie-vu { display: flex; align-items: flex-start; gap: var(--e-2); margin-block: 0; color: var(--texte-2); line-height: 1.3; }
+.ts-regie-vu > :where(svg) { flex: none; margin-top: 1px; }
+.ts-regie-voient { color: var(--table); font-weight: 500; }
+/* What comes next */
+.ts-suite-quoi { display: grid; gap: 2px; }
+.ts-suite-rang { color: var(--texte-2); font: 700 var(--t-14)/1.4 var(--police-pj-titre); letter-spacing: .06em; text-transform: uppercase; }
+.ts-suite-titre { margin: 4px 0; font: 500 var(--t-22)/1.2 var(--police-titre); }
+.ts-suite-petit { font: 500 var(--t-19)/1.25 var(--police-titre); }
+.ts-suite-detail { color: var(--texte-2); font-size: var(--t-14); line-height: 1.4; }
+.ts-suite-faite { position: relative; overflow: hidden; }
+.ts-suite-barre { position: absolute; inset: auto 0 0; height: 3px; background: var(--accent); transform-origin: left; animation: ts-se-vide var(--ts-secondes, 6s) linear forwards; }
+@keyframes ts-se-vide { to { transform: scaleX(0); } }
+/* Sounds */
+.ts-regie-sons { margin-top: auto; }
+.ts-sons-ligne { display: flex; align-items: center; gap: var(--e-2); min-height: var(--cible); margin-left: -10px; }
+.ts-sons-joue { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; }
+.ts-sons-rien { color: var(--texte-2); }
+.ts-son { display: flex; align-items: center; gap: var(--e-2); min-height: 50px; padding: var(--ecart-vu) 10px; line-height: 1.2; }
+.ts-son > :where(svg) { color: var(--k-encre-2); }
+.ts-son-nom { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ts-son-nom > :where(small) { display: block; }
+
+/* ---- Rolls ---- */
+.ts-jets { margin: 0; padding: 0; list-style: none; }
+.ts-jets > :where(li) { padding: 10px 14px; border-top: 1px solid var(--trait); }
+.ts-jets > :where(li:first-child) { border-top: 0; }
+.ts-jet-court { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px var(--e-3); line-height: 1.3; }
+.ts-jet-nom { font-weight: 600; }
+.ts-jet-des { display: inline-flex; align-items: center; gap: var(--e-2); }
+.ts-jet-total { color: var(--ct); font: 800 var(--t-26)/1 var(--police-texte); font-variant-numeric: tabular-nums; }
+.ts-jet-verdict { font-weight: 600; }
+.ts-jet-detail { grid-column: 1 / -1; color: var(--encre-2); font-size: var(--t-14); }
+.ts-dernier-jet { position: absolute; right: var(--e-4); bottom: var(--e-4); z-index: var(--etage-jet); box-sizing: border-box; width: 360px; max-width: calc(100% - 2 * var(--e-4)); border-radius: var(--rayon-panneau); background: var(--s-panneau); box-shadow: var(--r-flottant); animation: ts-monte var(--duree) var(--courbe); }
+.ts-dernier-tete { display: flex; align-items: center; gap: var(--e-2); padding: 4px 4px 4px 16px; border-bottom: 1px solid var(--bord); }
+.ts-dernier-tete > :where(b) { flex: 1; font-weight: 600; }
+.ts-dernier-corps { display: grid; gap: var(--e-3); padding: var(--e-3) 16px 16px; }
+
+/* ---- The scene being played, in the top bar ---- */
+.ts-selecteur { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--e-3); max-width: 330px; height: 52px; margin: 0; padding: 0 var(--e-2); border: 0; border-radius: var(--rayon-carte); background: none; color: var(--texte); font: 400 var(--t-16)/1.25 var(--police-texte); text-align: left; cursor: pointer; }
+.ts-selecteur:where([aria-expanded="true"], :active) { background: var(--surface-2); }
+.ts-selecteur:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ts-sceau { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--rayon-champ); background: var(--sceau-courant); color: var(--sur-accent); font: 600 var(--t-19)/1 var(--police-titre); font-variant-numeric: lining-nums; }
+.ts-selecteur-mots { display: grid; min-width: 0; }
+.ts-selecteur-statut { color: var(--accent-texte); font-size: var(--t-14); }
+.ts-selecteur-titre { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.ts-selecteur-fleche { flex: none; color: var(--texte-3); }
+
+/* ---- The ribbon of faces ---- */
+.ts-ruban { display: flex; align-items: flex-start; gap: var(--e-2); min-width: 0; }
+.ts-ruban-file { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; margin-top: -6px; padding: 6px 28px 6px 6px; overflow-x: auto; scrollbar-width: none; mask: linear-gradient(90deg, currentcolor calc(100% - 36px), transparent); }
+.ts-ruban-file::-webkit-scrollbar { display: none; }
+.ts-ruban-trait { flex: none; width: 1px; height: var(--cible); background: var(--bord-fort); }
+.ts-ruban-visage { flex: none; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 48px; margin: 0; padding: 0; border: 0; background: none; color: var(--encre-2); font: 500 var(--t-14)/1.15 var(--police-texte); text-align: center; white-space: nowrap; cursor: pointer; }
+.ts-ruban-visage:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--rayon-champ); }
+.ts-ruban-visage:where([aria-current]) { color: var(--encre); }
+.ts-ruban-image { display: block; width: var(--cible); height: var(--cible); border-radius: var(--rayon-champ); }
+.ts-ruban-image > :where(*) { width: 100%; height: 100%; border-radius: inherit; }
+.ts-ruban-montre > :where(.ts-ruban-image) { box-shadow: 0 0 0 3px var(--table); }
+.ts-ruban-visage[aria-current] > :where(.ts-ruban-image) { box-shadow: var(--anneau); }
+.ts-ruban-vaisseaux :where(.ts-ruban-visage) { width: 86px; white-space: normal; }
+.ts-ruban-vaisseaux :where(.ts-ruban-image) { width: 78px; height: 49px; }
+
+/* ---- The order of a fight ---- */
+.ts-ordre-tous { min-height: 28px; position: relative; font-size: var(--t-14); }
+.ts-ordre-tous::after { content: ""; position: absolute; inset: -8px 0; } /* 44 px under the finger */
+.ts-ordre-rang { display: flex; align-items: stretch; gap: 10px; padding: var(--e-3) var(--e-3) var(--e-3) 6px; }
+.ts-ordre-file { flex: 1; min-width: 0; display: flex; align-items: stretch; gap: 3px; margin: -6px 0; padding: 6px; overflow-x: auto; scrollbar-width: none; list-style: none; }
+.ts-ordre-file::-webkit-scrollbar { display: none; }
+.ts-ordre-tete { flex: 1 0 58px; max-width: 98px; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding-bottom: 3px; border-radius: var(--rayon-carte); }
+.ts-ordre-tour { flex: 0 0 82px; background: var(--tour-colonne); }
+.ts-ordre-qui { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 9px; width: 100%; height: 117px; margin: 0; padding: 0; border: 0; background: none; color: var(--encre-2); font: 500 var(--t-14)/1.15 var(--police-texte); text-align: center; cursor: pointer; }
+.ts-ordre-qui:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--rayon-carte); }
+.ts-ordre-tour > :where(.ts-ordre-qui) { color: var(--blanc); font-weight: 700; }
+.ts-ordre-image { flex: none; position: relative; display: block; width: 52px; aspect-ratio: 4 / 5; border-radius: var(--rayon-champ); }
+.ts-ordre-image > :where(:first-child) { width: 100%; height: 100%; border-radius: inherit; }
+.ts-ordre-qui[aria-pressed="true"] > :where(.ts-ordre-image) { box-shadow: 0 0 0 2.5px var(--encre-2); }
+.ts-ordre-tour :where(.ts-ordre-image) { width: 56px; }
+.ts-ordre-tour > :where(.ts-ordre-qui) > :where(.ts-ordre-image) { box-shadow: var(--anneau); }
+.ts-ordre-nom { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; height: 33px; overflow: hidden; overflow-wrap: anywhere; }
+.ts-ordre-marque { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--s-pastille); box-shadow: inset 0 0 0 1px var(--bord-champ); color: var(--encre); }
+.ts-ordre-phrase { display: grid; place-items: center; min-height: var(--cible); color: var(--encre-2); font-size: var(--t-14); line-height: 1.2; text-align: center; }
+.ts-ordre-ligne { color: var(--encre-2); font-size: var(--t-14); line-height: 1.25; white-space: nowrap; }
+.ts-ordre-ligne > :where(b) { color: var(--encre); }
+.ts-ordre-tour :where(.ts-ordre-ligne, .ts-ordre-phrase, .ts-ordre-groupe) { color: var(--blanc); }
+.ts-ordre-groupe { display: inline-flex; color: var(--encre-2); }
+.ts-ordre-groupe > :where(svg) { width: 13px; }
+.ts-ordre-hors :where(img, .ts-image-prov) { filter: grayscale(1) brightness(.55); }
+.ts-ordre-hors :where(.ts-ordre-nom) { color: var(--encre-3); }
+.ts-ordre-separateur { flex: 0 0 22px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 8px; color: var(--encre-2); font-size: var(--t-14); font-weight: 700; }
+.ts-ordre-separateur::after { content: ""; flex: 1; width: 2px; border-radius: 1px; background: var(--trait-champ); }
+.ts-ordre-touches { flex: none; display: flex; flex-direction: column; gap: var(--ecart-h); width: 136px; }
+.ts-ordre-suivant { min-height: 72px; }
+.ts-ordre-suivant :where(.ts-mots) { white-space: normal; }
+/* Ships: wide pictures, fewer of them. */
+.ts-ordre-vaisseaux :where(.ts-ordre-file) { gap: 8px; }
+.ts-ordre-vaisseaux :where(.ts-ordre-tete) { flex: 0 1 112px; min-width: 92px; max-width: none; }
+.ts-ordre-vaisseaux :where(.ts-ordre-tour) { flex: 0 1 128px; }
+.ts-ordre-vaisseaux :where(.ts-ordre-qui) { height: 124px; }
+.ts-ordre-vaisseaux :where(.ts-ordre-image) { width: calc(100% - 4px); aspect-ratio: 8 / 5; }
+.ts-ordre-vaisseaux :where(.ts-ordre-separateur) { flex: 0 0 22px; min-width: 0; }
+/* In one strip */
+.ts-ordre-mini { display: flex; align-items: center; gap: var(--e-3); min-width: 0; min-height: 56px; padding: 0 var(--e-3); border-radius: var(--rayon-carte); background: var(--s-bloc); box-shadow: var(--r-pose); }
+.ts-ordre-mini-round { flex: none; color: var(--texte-2); font: 700 var(--t-14)/1.2 var(--police-pj-titre); letter-spacing: .06em; text-transform: uppercase; }
+.ts-ordre-mini-qui { flex: none; display: flex; align-items: baseline; gap: var(--e-2); max-width: 50%; }
+.ts-ordre-mini-qui > :where(b) { font: 500 var(--t-19)/1.2 var(--police-titre); }
+.ts-ordre-mini-qui > :where(span) { color: var(--texte-2); font-size: var(--t-14); }
+.ts-ordre-mini-file { flex: 1; min-width: 0; display: flex; margin: 0; padding: 6px; overflow-x: auto; scrollbar-width: none; list-style: none; }
+.ts-ordre-mini-file::-webkit-scrollbar { display: none; }
+.ts-ordre-mini-file > :where(li:first-child) { margin-left: auto; }
+.ts-ordre-mini-tete { display: grid; place-items: center; width: var(--cible); height: var(--cible); margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.ts-ordre-mini-tete:where(:focus-visible) { outline: 2px solid var(--focus); border-radius: var(--rayon-champ); }
+.ts-ordre-mini-image { display: block; width: 36px; height: 36px; border-radius: var(--rayon-item); }
+.ts-ordre-mini-image > :where(*) { width: 100%; height: 100%; border-radius: inherit; }
+.ts-ordre-mini-file > [aria-current] :where(.ts-ordre-mini-image) { box-shadow: var(--anneau); }
+.ts-ordre-mini-vaisseaux :where(.ts-ordre-mini-tete) { width: 62px; }
+.ts-ordre-mini-vaisseaux :where(.ts-ordre-mini-image) { width: 56px; height: 35px; }
+
+/* ---- Equals of one initiative ---- */
+.ts-egalites { display: grid; gap: 10px; }
+.ts-egalites-tete { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); }
+.ts-egalites-tete :where(b) { font-weight: 600; }
+.ts-egalites-liste { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ts-egalite { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 52px; padding: 4px 4px 4px 10px; border-radius: var(--rayon-carte); background: var(--s-voilee); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ts-egalite-glisse { transition: translate var(--duree) var(--courbe); }
+.ts-egalite-tenue { position: relative; z-index: 1; background: var(--s-carte); box-shadow: var(--r-flottant); cursor: grabbing; }
+.ts-egalite-poignee { flex: none; color: var(--encre-3); }
+.ts-egalite-image { flex: none; display: block; width: 38px; height: 38px; border-radius: var(--rayon-item); }
+.ts-egalite-image > :where(*) { width: 100%; height: 100%; border-radius: inherit; }
+.ts-egalites-vaisseaux :where(.ts-egalite-image) { width: 72px; height: 45px; }
+.ts-egalite-nom { flex: 1; min-width: 0; line-height: 1.25; }
+.ts-egalite-nom > :where(b) { font-weight: 500; }
+
+/* ---- The journal ---- */
+.ts-journal { height: 100%; }
+.ts-journal > :where(.ts-bloc-corps) { display: flex; flex-direction: column; }
+.ts-journal-file { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.ts-journal-file::-webkit-scrollbar { display: none; }
+.ts-journal-file :where(ul) { margin: 0; padding: 0; list-style: none; }
+.ts-journal-round { margin: 0; padding: var(--e-3) 14px 4px; color: var(--encre-2); font: 700 var(--t-14)/1.3 var(--police-texte); }
+.ts-entree { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--e-2); align-items: start; padding: 10px 4px 10px 14px; border-top: 1px solid var(--trait); line-height: 1.3; }
+.ts-entree > :where(.ts-icone) { margin-block: -8px; }
+.ts-entree-titre { font-weight: 600; }
+.ts-entree-detail { display: block; margin-top: 3px; color: var(--encre-2); }
+.ts-entree-annulee :where(.ts-entree-titre) { color: var(--encre-3); font-weight: 500; }
+.ts-entree-suite { grid-column: 1 / -1; margin: 8px 10px 0 0; }
+.ts-entree-menu { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: var(--e-3); margin: 10px 10px 2px 0; }
+.ts-acteur { text-decoration: underline 3px; text-underline-offset: 4px; }
+.ts-acteur-joueur { text-decoration-color: var(--camp-joueur); }
+.ts-acteur-ennemi { text-decoration-color: var(--camp-ennemi); }
+.ts-acteur-allie { text-decoration-color: var(--camp-allie); }
+.ts-acteur-neutre { text-decoration-style: dashed; text-decoration-color: var(--camp-neutre); }
+.ts-journal-pied { flex: none; display: flex; align-items: center; gap: var(--e-3); padding: 10px 14px; border-top: 1px solid var(--trait); }
+.ts-journal-bac { flex: 1; min-width: 0; padding: 6px var(--e-2); border-radius: var(--rayon-champ); background: var(--s-bac); box-shadow: var(--r-creux); }
+.ts-regie-journal :where(.ts-journal-bac) { margin: 10px 14px; }
+
+/* ---- Notes: the steps, the ways, the two halves, a text to read ---- */
+.ts-chemin { display: grid; grid-template-columns: repeat(var(--ts-colonnes), minmax(0, 1fr)); gap: var(--ecart-h); margin: 0; padding: 0; list-style: none; }
+.ts-etape { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 100%; height: 100%; min-height: 84px; margin: 0; padding: 10px 6px 8px; border: 0; border-radius: var(--rayon-carte); background: var(--s-bloc); box-shadow: var(--r-pose); color: var(--encre-2); font: 500 var(--t-16)/1.2 var(--police-texte); text-align: center; cursor: pointer; }
+.ts-etape:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+.ts-etape-rond { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--etape-rond); color: var(--encre); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ts-etape-libre > :where(.ts-etape-rond) { background: var(--etape-rond-libre); color: var(--blanc); }
+.ts-etape-faite > :where(.ts-etape-rond) { background: none; box-shadow: inset 0 0 0 2.5px var(--fam-comp-texte); color: var(--fam-comp-texte); }
+.ts-etape-precision { color: var(--fam-comp-texte); font-size: var(--t-14); font-weight: 400; }
+.ts-etape:where([aria-current]) { background: var(--etape-fond); box-shadow: 0 0 0 2px var(--accent), var(--r-portee); color: var(--blanc); }
+.ts-etape[aria-current] > :where(.ts-etape-rond) { background: var(--etape-numero); box-shadow: none; color: var(--etape-numero-encre); }
+.ts-etape[aria-current] > :where(.ts-etape-precision) { color: var(--blanc); }
+.ts-reperes { display: flex; flex-wrap: wrap; gap: var(--ecart-h); }
+
+.ts-facon { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px var(--e-3); padding: var(--e-3) 14px; border-radius: var(--rayon-carte); background: var(--s-carte); box-shadow: var(--r-pose); }
+.ts-facon-fermee { background: var(--s-carte-fermee); box-shadow: var(--r-carte-fermee); }
+.ts-facon-ouverte { background: var(--s-carte-ouverte); box-shadow: inset 0 0 0 2.5px var(--fam-comp-texte), var(--r-portee); }
+.ts-facon-mots > :where(h3) { margin: 0; font: 600 var(--t-18)/1.3 var(--police-texte); }
+.ts-facon-detail { color: var(--encre-2); line-height: 1.35; }
+.ts-facon-detail > :where(p), .ts-facon-reponse > :where(p) { margin: 0; }
+.ts-facon-acquis { display: inline-flex; align-items: center; gap: 6px; color: var(--fam-comp-texte); font-weight: 600; }
+.ts-facon-reponse { grid-column: 1 / -1; padding-top: 10px; border-top: 1px solid var(--trait-titre); line-height: 1.4; }
+
+.ts-moities { display: grid; grid-template-columns: 45fr 55fr; gap: 14px; min-height: 0; }
+.ts-moities-seule { grid-template-columns: minmax(0, 1fr); }
+.ts-moitie { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--rayon-panneau); }
+.ts-moitie-joueurs { background: var(--moitie-joueurs); box-shadow: var(--r-moitie-joueurs); }
+.ts-moitie-mj { background: var(--s-bloc); box-shadow: var(--r-pose); }
+.ts-moitie-titre { flex: none; display: flex; align-items: center; gap: var(--e-2); min-height: var(--cible); margin: 0; padding: 0 16px; font: 600 var(--t-16)/1.25 var(--police-texte); }
+.ts-moitie-joueurs > :where(.ts-moitie-titre) { background: var(--moitie-joueurs-titre); box-shadow: inset 0 3px 0 var(--table), inset 0 -1px 0 var(--moitie-joueurs-filet); color: var(--table-encre); }
+.ts-moitie-mj > :where(.ts-moitie-titre) { background: var(--trame-mj); box-shadow: inset 0 3px 0 var(--mj), inset 0 -1px 0 var(--moitie-mj-filet); color: var(--mj); }
+.ts-moitie-corps { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px; overflow-y: auto; scrollbar-width: none; }
+.ts-moitie-corps::-webkit-scrollbar { display: none; }
+.ts-moitie-corps > :where(*) { flex: none; margin-block: 0; }
+
+.ts-encadre { display: flex; align-items: center; gap: var(--e-3); padding: 6px 6px 6px 14px; min-height: 40px; border-radius: var(--rayon-carte); background: var(--trame-mj), var(--mj-fond); box-shadow: inset 4px 0 0 var(--mj), inset 0 0 0 1.5px var(--mj-bord); line-height: 1.35; }
+.ts-encadre-icone { flex: none; color: var(--mj); }
+.ts-encadre-texte { flex: 1; min-width: 0; padding-block: 4px; }
+.ts-encadre-texte > :where(p) { margin: 0; }
+.ts-encadre-forte { background: var(--menace-forte); box-shadow: inset 4px 0 0 var(--danger), inset 0 0 0 1.5px var(--menace-forte-cerne); }
+.ts-encadre-forte > :where(.ts-encadre-icone) { color: var(--danger-texte); }
+
+.ts-lire { font: 400 var(--t-26)/1.44 var(--police-lecture); }
+.ts-lire > :where(p) { margin: 0 0 .5em; }
+.ts-lire > :where(p:last-child) { margin-bottom: 0; }
+.ts-lire-seul { padding: 16px 24px 18px 28px; border-left: 4px solid var(--table); border-radius: 0 var(--rayon-panneau) var(--rayon-panneau) 0; background: var(--s-lecture); box-shadow: var(--r-pose); }
+.ts-lire-moitie { font-size: var(--t-24); line-height: 1.42; }
+.ts-lire-grand { font-size: 28px; }
+.ts-lire-pastille { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; height: 26px; margin-bottom: 8px; padding: 0 10px; border-radius: 13px; background: var(--s-pastille); box-shadow: inset 0 0 0 1.5px var(--table-bord); color: var(--table); font: 500 var(--t-14)/1 var(--police-texte); }
+
+/* ---- The actions of a station ---- */
+.ts-postes { display: grid; grid-template-columns: repeat(var(--ts-colonnes), minmax(0, 1fr)); gap: var(--e-3); align-items: start; }
+.ts-poste-titre { margin: 0 0 14px; padding: 0 2px 7px; border-bottom: 1px solid var(--trait-titre); font: 600 var(--t-16)/1.3 var(--police-texte); }
+.ts-actes { display: grid; gap: var(--ecart-h); }
+.ts-acte { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 0 6px; width: 100%; min-height: 46px; padding: 3px 8px; line-height: 1.25; }
+.ts-acte-nom { min-width: 0; overflow-wrap: anywhere; }
+.ts-acte-prix { color: var(--fam-objet-texte); font-weight: 800; white-space: nowrap; }
+.ts-acte-dessous { grid-column: 1 / -1; }
+.ts-acte:where([aria-pressed="true"]) > :where(.ts-acte-prix) { color: var(--blanc); }
+.ts-acte:where(:disabled) > :where(.ts-acte-prix) { color: var(--encre-eteinte); }
+
+/* ---- What belongs to this session only ---- */
+.ts-propre { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 10px 0; border-top: 1px solid var(--trait); }
+.ts-propres > :where(.ts-propre:first-child) { padding-top: 0; border-top: 0; }
+.ts-propres > :where(.ts-propre:last-child) { padding-bottom: 0; }
+.ts-propre-nom { display: flex; align-items: center; gap: var(--e-3); min-width: 190px; line-height: 1.25; }
+.ts-propre-nom :where(b), .ts-propre-regle { color: var(--ct); font: 700 var(--t-18)/1.25 var(--police-texte); }
+.ts-propre-regle { position: relative; display: block; margin: 0; padding: 0; border: 0; background: none; text-align: left; text-decoration: underline dotted 1.5px; text-underline-offset: 4px; cursor: pointer; }
+.ts-propre-regle::after { content: ""; position: absolute; inset: -12px -4px; }
+.ts-propre-regle:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 3px; }
+.ts-propre-de { display: grid; place-items: center; flex: none; width: 48px; height: 48px; }
+.ts-propre-pas { display: inline-flex; align-items: center; gap: var(--ecart-l); }
+.ts-propre-pas > :where(.ts-case-prov) { min-width: 68px; }
+.ts-propre-texte { flex: 1; min-width: 200px; line-height: 1.4; }
+.ts-propre-aide { flex: 1; min-width: 200px; color: var(--encre-2); font-size: var(--t-14); line-height: 1.35; }
+.ts-jauge { display: inline-flex; }
+.ts-jauge-cran { display: grid; align-items: center; width: 46px; height: var(--cible); margin: 0; padding: 0 2px; border: 0; background: none; cursor: pointer; }
+.ts-jauge-cran > :where(span) { display: block; box-sizing: border-box; height: 22px; border-radius: 3px; box-shadow: inset 0 0 0 2px var(--ct-trait); }
+.ts-jauge-plein > :where(span) { background: var(--ct-plein); box-shadow: none; }
+.ts-jauge-cran:first-child > :where(span) { border-radius: 11px 3px 3px 11px; }
+.ts-jauge-cran:last-child > :where(span) { border-radius: 3px 11px 11px 3px; }
+.ts-jauge-cran:where(:focus-visible) { outline: 2px solid var(--focus); }
+.ts-propre-serree { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 0; border-top: 0; }
+.ts-propre-serree > :where(.ts-propre-nom) { min-width: 0; gap: var(--e-2); }
+.ts-propre-serree :where(.ts-propre-nom b, .ts-propre-regle) { font-size: var(--t-16); }
+.ts-propre-serree :where(.ts-propre-de) { width: var(--cible); height: var(--cible); }
+.ts-propre-serree :where(.ts-propre-pas > .ts-case-prov) { min-width: 56px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-dernier-jet { animation: none; }
+  .ts-suite-barre { display: none; }
+  .ts-egalite-glisse { transition: none; }
+}

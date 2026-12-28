@@ -1,0 +1,23 @@
+/* The layout of the part « structure » of the control board, and of its example screens. No component is dressed here. */
+.ps-colonnes { display: flex; gap: 32px; align-items: stretch; padding: 14px 0 20px; }
+.ps-colonnes > .pl-etat { grid-template-rows: 1fr auto; }
+.ps-colonnes .ts-regie { min-height: 860px; height: 100%; }
+.ps-colonne { display: grid; gap: 10px; width: 320px; }
+.ps-pile { display: grid; gap: 16px; }
+.pl-partie > .ps-pile { width: 990px; padding: 8px 0 20px; }
+.ps-panneau { width: 560px; }
+.ps-etroit { display: grid; gap: 10px; width: 465px; }
+.ps-journal { width: 489px; height: 720px; }
+.ps-court { height: 200px; }
+.ps-postes { width: 585px; }
+.ps-bas { height: 180px; }
+.ps-vue { display: grid; place-items: center; background: var(--s-ciel); font: 600 var(--t-22)/1.2 var(--police-titre); }
+.ps-ecran { display: grid; grid-template: 65px minmax(0, 1fr) / minmax(0, 1fr) auto; width: 1366px; height: 1024px; overflow: hidden; }
+.ps-barre { grid-column: 1 / -1; display: flex; align-items: center; padding: 0 12px; border-bottom: 1px solid var(--bord); }
+.ps-centre { display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 16px; }
+.ps-centre > .ts-moities, .ps-centre > .ps-deux { flex: 1; min-height: 0; }
+.ps-deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ps-large { grid-template-columns: 614px minmax(0, 1fr); }
+.ps-vide, .ps-carte { border-radius: var(--rayon-panneau); background: var(--s-bloc); box-shadow: var(--r-pose); }
+.ps-vide { display: grid; place-items: center; color: var(--texte-3); }
+.ps-carte { padding: 16px 14px; }
