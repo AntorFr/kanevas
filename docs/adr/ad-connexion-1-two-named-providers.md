@@ -10,7 +10,7 @@ Guests sign in without the home network: a second OIDC provider sits beside Auth
 
 ## Decision
 
-`services/oidc.ts` knows two providers by name, `principal` (`OIDC_*`) and `second` (`OIDC_SECOND_*`), each with its scopes, matching key and button label. The four identity variables of the second go together (a partial set counts as absent, with a warning naming the missing variables) and it requires the principal one. Both use standard OIDC only (discovery, Authorization Code with PKCE S256, `client_secret_basic`, userinfo); nothing names a vendor. Without the second provider, sign-in is that of one provider.
+`services/oidc.ts` knows two providers by name, `principal` (`OIDC_*`) and `second` (`OIDC_SECOND_*`), each with its scopes, matching key and button label. The four identity variables of the second go together (a partial set counts as absent, with a warning naming the missing variables) and it requires the principal one. Both use standard OIDC only (discovery, Authorization Code with PKCE S256, `client_secret_basic`, userinfo); the sign-in code names no vendor (the page saying the main provider does not answer still names Authelia). Without the second provider, sign-in is that of one provider.
 
 ## Rejected options
 
