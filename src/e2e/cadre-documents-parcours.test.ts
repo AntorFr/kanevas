@@ -291,9 +291,16 @@ test('au doigt, deux ou trois ancêtres : ni le fil, ni son menu « … », ni �
         await page.goto(adresse);
         await attendre(page);
         if (retour) {
-          await page.evaluate((a: string) => history.replaceState({ ...history.state, usr: { retour: { adresse: a, libelle: 'la carte', cle: 'essai' } } }, ''), `${racine(antor)}/cartes`);
-          await page.reload();
+          // Écrire et recharger d'un seul geste : le routeur ne connaît pas cet état, une réécriture de l'adresse entre les deux l'effacerait.
+          await Promise.all([
+            page.waitForEvent('load'),
+            page.evaluate((a: string) => {
+              history.replaceState({ ...history.state, usr: { retour: { adresse: a, libelle: 'la carte', cle: 'essai' } } }, '');
+              location.reload();
+            }, `${racine(antor)}/cartes`),
+          ]);
           await attendre(page);
+          await page.getByRole('button', { name: 'Retour à la carte' }).waitFor();
         }
         await page.locator('#assistant-bouton button').waitFor();
         await page.locator('.haute-doc .ariane .maillon.dernier').waitFor();
