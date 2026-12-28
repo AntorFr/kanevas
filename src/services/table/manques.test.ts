@@ -110,6 +110,26 @@ test('le son manquant d’une section, la section supprimée et la fiche du scé
   ]);
 });
 
+test('les liens « jet: » et « action: » du texte d’une scène : une clé inconnue et une adresse illisible sont dites, une bonne ne l’est pas', () => {
+  const m = soir();
+  const [quai] = m.balise.sections;
+  const ecrire = (texte: string) => m.db.prepare('UPDATE sections SET contenu = ? WHERE id = ?').run(texte, quai!.id);
+  poser(m, [action('alarme', [{ effet: 'jeu/lumiere', force: 1 }])]);
+  ecrire('Tenter [Adresse 8](jet:adresse:8) ou [L’alarme](action:alarme). Un exemple en code : `[x](action:absente)`.');
+  assert.deepEqual(manques(m), []);
+  ecrire('[Magie 9](jet:magie:9), [Fuir](action:fuite), [Fuir](action:fuite), [Mal écrit](jet:adresse) et [Mal écrite](action:Alarme).');
+  assert.deepEqual(manques(m), [
+    { quoi: 'jet', cle: 'magie', ou: 'scène « Le quai 9 »' },
+    { quoi: 'action', cle: 'fuite', ou: 'scène « Le quai 9 »' },
+    { quoi: 'lien', cle: 'jet:adresse', ou: 'scène « Le quai 9 » : « jet:adresse » ne se lit pas : un jet s’écrit jet:clé:nombre, par exemple jet:reparation:8.' },
+    { quoi: 'lien', cle: 'action:Alarme', ou: 'scène « Le quai 9 » : « action:Alarme » ne se lit pas : une action s’écrit action:clé, par exemple action:alarme.' },
+  ]);
+  // An element of another genre is not an action.
+  poser(m, [{ cle: 'fuite', genre: 'trouvaille', donnees: { nom: 'Fuite', sert: 'Rien.' } }]);
+  assert.deepEqual(quoi(m).slice(0, 2), [['jet', 'magie'], ['action', 'fuite']]);
+  for (const [q] of quoi(m)) assert.ok((QUOI_MANQUE as readonly string[]).includes(q!), q);
+});
+
 test('un participant dont la fiche ne se lit pas, avant l’ouverture seulement', () => {
   const m = soir();
   S.poserParticipants(m.db, m.mj, m.u, 'soir', { version_lue: 3, participants: [{ genre: 'jeu/heros', source: 'personne-ici' }, { genre: 'jeu/heros', source: 'ilse-varn' }] });

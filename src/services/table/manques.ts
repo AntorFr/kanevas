@@ -1,11 +1,13 @@
 import type { Db } from '../../db/db.js';
 import type { ContexteVerification } from '../../outils/declaration.js';
+import { lireLien, verifierLien } from '../../outils/table/seance/liens.js';
 import type { ElementPaquet, Manque } from '../../outils/table/seance/paquet.js';
 import { resoudreElements } from '../catalogues.js';
 import { resoudreFiche } from '../cles.js';
 import { ErreurService } from '../erreurs.js';
 import { lireFiche } from '../fiches.js';
 import { detailFichier, fichierDeCle } from '../fichiers.js';
+import { extraireLiensSeance } from '../markdown.js';
 import { declarationOutil, listerCartesOutils } from '../outils.js';
 import { lireSon, type SonVue } from '../sons.js';
 import type { Acteur, SectionVue } from '../types.js';
@@ -24,13 +26,15 @@ import { debutDeCle, participantsDe, scenesDe, type LigneScene, type Participant
  * What is cited and unknown: `son`, `image` (no such file in the library), `fiche`, `carte`, `artefact` (a display without
  * its archive), `affichage` (neither a display, an image nor an action), `jet` (a roll the game system does not know),
  * `scene`, `lieu` (neither a scene nor an element), `moment`, `compteur`, `suivi`, `jalon`, `trouvaille`, `episode`,
- * `donnee` (a datum no module of that episode publishes), `participant` (absent from the list, or its sheet cannot start).
+ * `donnee` (a datum no module of that episode publishes), `participant` (absent from the list, or its sheet cannot start),
+ * `action` (a text of a scene carries `action:<key>` and no action has that key; `jet` serves a `jet:` link too).
  * What is wrong by itself: `scenario` and `section` (deleted), `genre` (an element whose tool is off or gone), `element` (it no
- * longer reads, or its tool refuses it: the reason is in `ou`), `mise_en_place` (a second one for the same scene).
+ * longer reads, or its tool refuses it: the reason is in `ou`), `mise_en_place` (a second one for the same scene), `lien` (a
+ * link of a text that is almost `jet:` or `action:` and does not read: the address is the key, the reason is in `ou`).
  */
 export const QUOI_MANQUE = [
   'son', 'image', 'fiche', 'carte', 'artefact', 'affichage', 'jet', 'scene', 'lieu', 'moment', 'compteur', 'suivi', 'jalon', 'trouvaille',
-  'episode', 'donnee', 'participant', 'scenario', 'section', 'genre', 'element', 'mise_en_place',
+  'episode', 'donnee', 'participant', 'action', 'scenario', 'section', 'genre', 'element', 'mise_en_place', 'lien',
 ] as const;
 type Quoi = (typeof QUOI_MANQUE)[number];
 
@@ -203,6 +207,19 @@ export function manquesDe(db: Db, acteur: Acteur, universId: number, m: Matiere)
     for (const c of citations(e.genre, e.donnees)) if (!connu(c)) dire(mot(c), c.cle, element(e));
   }
   for (const e of misesEnPlaceEnTrop(m.elements)) dire('mise_en_place', e.cle, element(e));
+  // The links of the texts of the scenes (§ 7.4, § 7.6), judged on the source by the one reader of Markdown.
+  const sait = { jet: jetConnu, action: (cle: string) => parGenre.get(cle) === 'action' };
+  for (const s of m.scenes) {
+    if (s.section_id === null) continue;
+    const texte = (db.prepare('SELECT contenu FROM sections WHERE id = ?').get(s.section_id) as { contenu: string } | undefined)?.contenu ?? '';
+    for (const adresse of extraireLiensSeance(texte)) {
+      const refus = verifierLien(adresse, sait);
+      const lu = lireLien(adresse);
+      if (refus === null || lu === null) continue;
+      if ('faute' in lu) dire('lien', adresse, `${scene(s)} : ${refus.raison}`);
+      else dire(lu.genre, lu.cle, scene(s));
+    }
+  }
   return [...manques.values()];
 }
 

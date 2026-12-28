@@ -76,7 +76,7 @@ A document whose `etat` is `null` does not exist: its creation was undone. Its r
 | `effets.ts` | the effects, pure: a button of the preparation and a gesture of the GM write the same thing. Alone, an effect that means nothing is refused; in a list it is skipped and the entry says so |
 | `fil.ts` | the module `table/fil`, made for one session from its preparation (`moduleFil`) |
 | `socle.ts` | the eleven kinds of the core decided on the thread; what only the caller can read comes in `apport` |
-| `liens.ts` | the addresses `jet:<key>:<threshold>` and `action:<key>`; one that does not read is refused, never guessed |
+| `liens.ts` | the addresses `jet:<key>:<threshold>` and `action:<key>`; one that does not read is refused, never guessed. The one Markdown reader (`src/services/markdown.ts`) admits them and renders them inert and marked (`<span class="lien-seance" data-lien="jet" data-cle data-seuil>`, `data-lien="action"`): the page makes keys of them. The list of what is missing judges those of the texts of the scenes (`verifierLien`): `jet`, `action`, or `lien` for an address that does not read |
 | `dire.ts` | the sentences of the journal, made when reading; an entry carries the titles it needs |
 | `vue.ts` | what the players' screen receives, BUILT (`construireVue`); a piece that holds a hidden name is dropped whole and reported to the GM |
 
